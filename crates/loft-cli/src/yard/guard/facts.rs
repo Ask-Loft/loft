@@ -116,16 +116,17 @@ fn approval(log: &YardLog, block: &Block) -> Approval {
     }
 }
 
-/// Whether the latest plan the person approved pre-approves the specification's edits.
+/// Whether the latest plan the person approved, by the time and then the revision of the
+/// approval, pre-approves the specification's edits.
 fn preapproved(log: &YardLog) -> bool {
     log.blocks()
         .filter(|block| block.kind == Kind::Plan)
         .filter_map(|block| {
             let response = block.counted(log)?;
             matches!(response.given, Given::Outcome { verdict: Verdict::Approved, .. })
-                .then_some((response.act.at, block))
+                .then_some(((response.act.at, response.act.revision), block))
         })
-        .max_by_key(|(at, _)| *at)
+        .max_by_key(|(when, _)| *when)
         .is_some_and(|(_, block)| {
             matches!(&block.current().body, Body::Plan(plan) if plan.preapproves_spec_edits)
         })

@@ -246,6 +246,55 @@ fn an_approved_plan_that_pre_approves_spec_edits_takes_the_place_of_the_approval
     assert_eq!(hook(&yard, &commit, None)["hookOutput"], json!({}));
 }
 
+/// A plan `id` that pre-approves the specification's edits where `preapproves` says so, sent
+/// and then decided by the person with `verdict`.
+fn decided_plan(yard: &Yard, id: &str, preapproves: bool, verdict: &str) {
+    let plan = json!([{"id": id, "kind": "plan", "stage": "build", "title": id, "markdown": "x",
+        "preapprovesSpecEdits": preapproves}]);
+    yard.write("s1", &plan.to_string(), &["--send"]);
+    let answer = json!([{"block": id, "verdict": verdict}]);
+    yard.answer("s1", &answer.to_string());
+}
+
+#[test]
+fn a_rejected_plan_pre_approves_nothing_and_a_later_approved_plan_without_it_ends_the_pre_approval()
+{
+    let (mut yard, _served) = served();
+    yard.git = yard
+        .git
+        .clone()
+        .with("M ", "spec/products/reading-list/product.yaml");
+    let view = r#"[{"id": "v1", "kind": "loft", "stage": "build", "view": "spec-change"}]"#;
+    yard.write("s1", view, &[]);
+    let commit = running(&yard, "git commit -m spec");
+    decided_plan(&yard, "p1", true, "rejected");
+    assert!(
+        denied(&hook(&yard, &commit, None)).is_some_and(|r| r.contains("spec-commit-before-gate")),
+        "a rejected plan pre-approves nothing"
+    );
+    decided_plan(&yard, "p2", true, "approved");
+    assert_eq!(hook(&yard, &commit, None)["hookOutput"], json!({}));
+    decided_plan(&yard, "p3", false, "approved");
+    assert!(
+        denied(&hook(&yard, &commit, None)).is_some_and(|r| r.contains("spec-commit-before-gate")),
+        "a later approved plan without the field ends the pre-approval"
+    );
+}
+
+#[test]
+fn at_warn_a_main_agent_s_turn_in_spec_ends_and_the_breach_is_kept_as_told() {
+    let (mut yard, served) = served();
+    in_spec(&yard, &served);
+    at_level(&mut yard, "warn");
+    let stop = input(&yard, "Stop", "s1");
+    let ended = hook(&yard, &stop, None);
+    assert_ne!(ended["hookOutput"]["decision"], "block", "{ended}");
+    assert_eq!(
+        guards(&yard),
+        [("turn-end-in-spec".to_owned(), "told".to_owned())]
+    );
+}
+
 #[test]
 fn a_main_agent_s_turn_in_spec_is_kept_going_once_and_a_subagent_s_is_not() {
     let (yard, served) = served();

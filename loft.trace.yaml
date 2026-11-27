@@ -35100,6 +35100,12 @@ links:
       - file: "crates/loft-cli/tests/yard_claude_guards.rs"
         name: "at_warn_a_hard_breach_goes_through_and_the_agent_is_told_and_at_record_it_is_only_kept"
         body: 2ec4a914644010744519e0e4ff0bdc03ff8045a00f5019783cacb6cb8c4c3db4
+  - node: 01a21e01-0049-7466-8c54-e525a3d1696f
+    reviewed: 205dec8ccc579f1fa4ad94286c2d2d33a2f1af0df4e100530b10f6914d2bf055
+    tests:
+      - file: "crates/loft-cli/tests/yard_claude_guards.rs"
+        name: "at_warn_a_main_agent_s_turn_in_spec_ends_and_the_breach_is_kept_as_told"
+        body: db786cf9e6a5910b20ff9701bb6d39e8f0537b0972c1f0ba0df1ed25724f0c73
   - node: 01a21e01-0049-7466-8c54-e527fac5797d
     reviewed: c864c247898fe341a72204f79a4f3e2c5ed9f539c912063cc7d6a25d4b4dd343
     tests:
@@ -35424,6 +35430,18 @@ links:
       - file: "crates/loft-cli/tests/yard_claude_guards.rs"
         name: "an_approved_plan_that_pre_approves_spec_edits_takes_the_place_of_the_approval"
         body: 80cec1720d296b461a29943f5bd33ad3c0c7d1d1f2ea3f823d5045973cc25d9d
+  - node: 01a21e01-0049-7466-8c54-e55f718d10b8
+    reviewed: d07c2b3d1a26b4a6037e2456d67b5ba9a9f8ae658cd10da1e949ab7ab02f5b59
+    tests:
+      - file: "crates/loft-cli/tests/yard_claude_guards.rs"
+        name: "a_rejected_plan_pre_approves_nothing_and_a_later_approved_plan_without_it_ends_the_pre_approval"
+        body: 2b2429f2fcd7c17d7456bb654379298b88bf283202bb35db82157803955aa840
+  - node: 01a21e01-0049-7466-8c54-e560210cb059
+    reviewed: 33b46fea0692f78256331338b423f62cad85fdd59aa393ed3db1c7d68cbfa5f0
+    tests:
+      - file: "crates/loft-cli/tests/yard_claude_guards.rs"
+        name: "a_rejected_plan_pre_approves_nothing_and_a_later_approved_plan_without_it_ends_the_pre_approval"
+        body: 2b2429f2fcd7c17d7456bb654379298b88bf283202bb35db82157803955aa840
   - node: 01a21e01-0049-7466-8c54-e561e37fa025
     reviewed: 2aafa99612f58879f70bc1f2282b225c527b5a518031acccb705adfeac977be3
     tests:
