@@ -11,6 +11,7 @@ mod handoff;
 mod hook;
 mod mode;
 mod plan;
+mod spec;
 mod store;
 
 use std::path::PathBuf;
@@ -104,6 +105,7 @@ fn answer(hook: &Hook, input: &Input) -> Value {
                 let _ = handoff::leave(hook, pid, at);
             }
             let _ = mode::forget(hook);
+            let _ = spec::forget(hook);
             json!({})
         }
         "PostCompact" => {
@@ -114,6 +116,9 @@ fn answer(hook: &Hook, input: &Input) -> Value {
         event if mode::CARRY.contains(&event) => {
             if let Ok(Some(kind)) = mode::heard(hook) {
                 super::post::to_running(&hook.main_event(kind, at));
+            }
+            if let Ok(Some(event)) = spec::heard(hook, at) {
+                super::post::to_running(&event);
             }
             json!({})
         }

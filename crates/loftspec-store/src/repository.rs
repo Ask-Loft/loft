@@ -132,6 +132,17 @@ impl GitCommand {
         Ok(Some(text(&succeeded(&call, output)?)))
     }
 
+    /// Whether `spec/` beside `root` holds a change against the commit checked out, a file
+    /// added that git does not ignore included.
+    ///
+    /// # Errors
+    ///
+    /// `root` is not inside a repository, or git fails or cannot be run.
+    pub fn spec_changed(&self, root: &Path) -> Result<bool, StoreError> {
+        let prefix = self.prefix(root)?;
+        Ok(!modified(&self.status(root)?, &prefix).is_empty())
+    }
+
     fn status(&self, root: &Path) -> Result<Vec<u8>, StoreError> {
         let call = STATUS;
         succeeded(&call, self.run(root, &call)?)

@@ -124,6 +124,7 @@ mod yard_callers;
 mod yard_capabilities;
 mod yard_claude_events;
 mod yard_claude_hook;
+mod yard_claude_spec_state;
 mod yard_close;
 mod yard_codex;
 mod yard_codex_cachewrite;

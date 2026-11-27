@@ -88,6 +88,33 @@ impl Hook {
         }
     }
 
+    /// The agent that runs the hook.
+    pub fn agent(&self) -> yardlog::Agent {
+        let host = yardlog::act::CLAUDE_CODE;
+        match self.field("agent_id") {
+            Some(id) => yardlog::Agent::sub_in(
+                host,
+                &self.session,
+                id,
+                self.field("agent_type").unwrap_or(SUBAGENT),
+            ),
+            None => yardlog::Agent::main_in(host, &self.session),
+        }
+    }
+
+    /// An event of `kind` of the agent that runs the hook, at `at`: the main agent's, or one
+    /// that names the subagent by its id and type.
+    pub fn agent_event(&self, kind: &str, at: Time) -> Value {
+        let mut event = self.main_event(kind, at);
+        if let Some(id) = self.field("agent_id") {
+            event["agent"] = serde_json::json!({
+                "id": id,
+                "type": self.field("agent_type").unwrap_or(SUBAGENT),
+            });
+        }
+        event
+    }
+
     /// An event of `kind` of the session's main agent at `at`, as the page server takes it: no
     /// agent, and nothing of the hook's words.
     pub fn main_event(&self, kind: &str, at: Time) -> Value {
