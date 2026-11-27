@@ -14,8 +14,8 @@ import { agentKey, hostName, ms } from '../lib/format.js';
  *   executions?: { started: string, ended?: string, assignee?: Actor }[],
  *   reached: number, blocks?: Block[] }} Block
  * @typedef {{ key: string, state: string, blocks: string[], sent: Act, sentReached?: number, agent?: Actor }} Submission
- * @typedef {{ mode: 'plan' | 'spec', started: string, ended?: string, agent: string,
- *   host?: string, type?: string }} Stretch
+ * @typedef {{ agent: string, host?: string, subagent?: string, type?: string }} StretchAgent
+ * @typedef {StretchAgent & { mode: 'plan' | 'spec', started: string, ended?: string }} Stretch
  */
 
 /**
@@ -165,12 +165,24 @@ export function activityHost(activity) {
 export function sessionStretches(activity) {
   const host = activityHost(activity);
   return /** @type {const} */ (['plan', 'spec']).flatMap((mode) =>
-    (activity[mode] ?? []).map((span) => {
-      const agent = agentKey({ host, session: activity.session, agent: span.agent });
-      const type = span.agent ? { type: span.type ?? 'subagent' } : {};
-      return { mode, started: span.started, ended: span.ended, agent, host, ...type };
-    }),
+    (activity[mode] ?? []).map((span) => ({
+      mode,
+      started: span.started,
+      ended: span.ended,
+      ...stretchAgent({ host, session: activity.session, agent: span.agent, agentType: span.type }),
+    })),
   );
+}
+
+/**
+ * The agent of a stretch, from the agent an act or an activity names: its page identity, its
+ * host and, for a subagent, its id and its type where one is given.
+ * @param {{ host?: string, session?: string, agent?: string, agentType?: string }} by
+ * @returns {StretchAgent}
+ */
+function stretchAgent(by) {
+  const subagent = by.agent ? { subagent: by.agent, ...(by.agentType ? { type: by.agentType } : {}) } : {};
+  return { agent: by.session ? agentKey(by) : '', host: by.host, ...subagent };
 }
 
 /**
@@ -184,12 +196,13 @@ export function writtenAt(block) {
 }
 
 /**
- * The agent that wrote a block's current version, by its page identity; empty where no agent
- * wrote it.
+ * The agent that wrote a block as it counts for a stretch, by its page identity: a listed task's
+ * lister, else the writer of its current version; empty where no agent wrote it.
  * @param {Block} block
  */
 function writer(block) {
-  const by = block.version.act.by;
+  const listed = block.kind === 'task' && block.times?.listed;
+  const by = (listed ? block.versions?.[0]?.act?.by : undefined) ?? block.version.act.by;
   return by?.session ? agentKey(by) : '';
 }
 
@@ -199,7 +212,8 @@ function writer(block) {
  */
 function agentLabel(stretch) {
   const host = hostName(stretch.host);
-  return stretch.type ? `${host} · ${stretch.type} subagent` : host;
+  if (!stretch.subagent) return host;
+  return stretch.type ? `${host} · ${stretch.type} subagent` : `${host} · subagent`;
 }
 
 /**
@@ -207,15 +221,18 @@ function agentLabel(stretch) {
  * or spec mode drawn together under it; a block another agent wrote meanwhile is drawn outside.
  * Every plan has a Plan mode band of its writer, using its presentation and decision when no
  * native plan stretch of its writer covers it. These per-plan bands add no native activity.
- * Where the stage's blocks were written by more than one agent, each band names its agent.
+ * Where the stage's blocks were written by more than one agent, each band names its agent. A
+ * stretch that another agent's block divides goes on in a band marked `continued`.
  * @param {Block[]} blocks
  * @param {Stretch[]} modes
  * @param {number} now
- * @returns {({ block: Block } | { stretch: Stretch, blocks: Block[], label?: string })[]}
+ * @returns {({ block: Block } | { stretch: Stretch, blocks: Block[], label?: string, continued?: boolean })[]}
  */
 export function grouped(blocks, modes, now) {
-  /** @type {({ block: Block } | { stretch: Stretch, blocks: Block[], label?: string })[]} */
+  /** @type {({ block: Block } | { stretch: Stretch, blocks: Block[], label?: string, continued?: boolean })[]} */
   const items = [];
+  /** @type {Set<Stretch>} */
+  const begun = new Set();
   const writers = blocks.map(writer);
   const named = new Set(writers.filter(Boolean)).size > 1;
   for (const [index, block] of blocks.entries()) {
@@ -225,13 +242,15 @@ export function grouped(blocks, modes, now) {
     const covers = (mode) => Boolean(by) && mode.agent === by && at >= ms(mode.started) && at <= (mode.ended ? ms(mode.ended) : now);
     /** @type {Stretch | undefined} */
     const stretch = block.kind === 'plan'
-      ? modes.find((mode) => mode.mode === 'plan' && covers(mode)) ?? planBand(block, by)
+      ? modes.find((mode) => mode.mode === 'plan' && covers(mode)) ?? planBand(block)
       : modes.find(covers);
     const last = items[items.length - 1];
     if (stretch && last && 'stretch' in last && last.stretch === stretch) {
       last.blocks.push(block);
     } else if (stretch) {
-      items.push({ stretch, blocks: [block], ...(named ? { label: agentLabel(stretch) } : {}) });
+      const continued = begun.has(stretch) ? { continued: true } : {};
+      begun.add(stretch);
+      items.push({ stretch, blocks: [block], ...(named ? { label: agentLabel(stretch) } : {}), ...continued });
     } else {
       items.push({ block });
     }
@@ -243,13 +262,10 @@ export function grouped(blocks, modes, now) {
  * The Plan mode band a plan that no native stretch covers has of its own: from its presentation
  * to its decision, its writer's.
  * @param {Block} block
- * @param {string} agent its writer's page identity
  * @returns {Stretch}
  */
-function planBand(block, agent) {
-  const by = block.version.act.by ?? {};
-  const type = by.agent ? { type: by.agentType ?? 'subagent' } : {};
-  return { mode: 'plan', started: writtenAt(block), ended: block.outcome?.act?.at, agent, host: by.host, ...type };
+function planBand(block) {
+  return { mode: 'plan', started: writtenAt(block), ended: block.outcome?.act?.at, ...stretchAgent(block.version.act.by ?? {}) };
 }
 
 /**

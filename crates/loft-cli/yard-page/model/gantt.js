@@ -127,8 +127,8 @@ function activities(log, now) {
     return {
     session: activity.session,
     turns: (activity.turns ?? []).map((turn) => span(turn)),
-    bands: stretches.filter((band) => !band.type),
-    subagentBands: stretches.filter((band) => band.type),
+    bands: stretches.filter((band) => !band.subagent),
+    subagentBands: stretches.filter((band) => band.subagent),
     subagents: (activity.subagents ?? []).map((run) => ({
       ...span(run),
       agent: agentKey({ host, session: activity.session, agent: run.agent }),
@@ -313,7 +313,7 @@ function row(stage, span, agent, { loft, subagents, waits, turns }, cap) {
   // A subagent's run kept with no stage, as an older file keeps it, works for the main agent's.
   const helpers = subagents
     .filter((run) => (run.stage ? run.stage === stage.key : !stage.owner.agent && within(run, span)))
-    .map(({ from, to, type, bands }) => ({ from, to, type, bands }));
+    .map(({ from, to, type, bands }) => ({ from, to, type, bands: clipped(bands, span) }));
   const views = (stage.blocks ?? [])
     .filter((block) => block.kind === 'loft' && block.version.body.recorded?.at)
     .map((block) => ({ at: ms(block.version.body.recorded.at), view: block.version.body.view, id: block.id }));

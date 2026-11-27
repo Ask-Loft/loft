@@ -389,7 +389,7 @@ function stagePane(stage, context) {
 /**
  * The blocks written during one stretch of plan or spec mode, under a band that names it and,
  * where the stage holds more than one agent's blocks, its agent.
- * @param {{ stretch: any, blocks: any[], label?: string }} item
+ * @param {{ stretch: any, blocks: any[], label?: string, continued?: boolean }} item
  * @param {import('./blocks.js').Context & { now: number }} context
  */
 function stretchBand(item, context) {
@@ -406,8 +406,7 @@ function stretchBand(item, context) {
       { class: 'mode-head' },
       h('strong', {}, mode),
       item.label ? [' · ', h('span', { class: 'mode-agent' }, item.label)] : null,
-      ` from ${when(stretch.started)} `,
-      lasted,
+      item.continued ? ', continued' : [` from ${when(stretch.started)} `, lasted],
     ),
     item.blocks.map((block) => card(block, context)),
   );

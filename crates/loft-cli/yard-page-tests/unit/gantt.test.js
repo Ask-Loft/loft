@@ -357,6 +357,15 @@ test('a subagent\'s stretch of spec mode is shaded and hatched across its run in
   assert.equal(drawn.querySelectorAll('.lane-overlay .band-fill').length, 0);
 });
 
+test('a subagent\'s stretch over its run is shaded only within the bar of the stage the run is drawn in', () => {
+  const one = timed('one', MAIN, 0, 100);
+  const shown = log([one, timed('two', MAIN, 100, 300)], {
+    activity: [activity({ subagents: [{ agent: 'a2', type: 'Explore', stage: one.key, ...span(50, 200) }], spec: [{ ...span(50, 200), agent: 'a2', type: 'Explore' }] })],
+  });
+  const [row] = chart(shown, T0 + 600_000).lanes[0].rows;
+  assert.deepEqual(row.subagents[0].bands.map((band) => [(band.from - T0) / 1000, (band.to - T0) / 1000]), [[50, 100]]);
+});
+
 test('where the chart holds more than one session each stretch in the track of modes names its session\'s host on hover', () => {
   const codex = { host: 'codex', session: 'c1' };
   const shown = log([timed('one', MAIN, 0, 300), timed('two', codex, 100, 300)], {
