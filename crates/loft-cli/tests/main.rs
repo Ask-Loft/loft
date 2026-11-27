@@ -168,6 +168,7 @@ mod yard_serve_delegation;
 mod yard_serve_events;
 mod yard_serve_inherited;
 mod yard_serve_logs;
+mod yard_serve_modes;
 mod yard_serve_networks;
 mod yard_serve_page_data;
 mod yard_serve_spelling;

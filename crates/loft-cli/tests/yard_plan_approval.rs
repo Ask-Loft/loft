@@ -155,6 +155,20 @@ fn a_plan_a_subagent_presented_moves_that_subagent_and_leaves_its_main_agent_pla
 }
 
 #[test]
+fn a_codex_plan_approved_on_the_page_moves_its_agent_while_codex_still_names_plan() {
+    let (yard, served) = presented(false, &["--host", "codex"]);
+    approve(&yard, &served);
+    let ended: Vec<Value> = log(&yard, "codex~s1")
+        .into_iter()
+        .filter(|event| event["kind"] == "plan.end")
+        .collect();
+    assert_eq!(ended.len(), 1);
+    assert_eq!(ended[0]["host"], "codex");
+    assert_eq!(ended[0]["by"], "person");
+    assert!(ended[0].get("agent").is_none(), "{}", ended[0]);
+}
+
+#[test]
 fn a_plan_presented_outside_plan_mode_moves_its_agent_when_approved() {
     let (yard, served) = presented(false, &[]);
     planned(&yard);

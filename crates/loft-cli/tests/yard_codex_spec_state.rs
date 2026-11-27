@@ -4,7 +4,7 @@
 use serde_json::{Value, json};
 
 use crate::yard::Yard;
-use crate::yard_codex::{event, hook, state};
+use crate::yard_codex::{event, hook, plan_update, state};
 
 /// A `PostToolUse` of the Codex session's main agent, or of the subagent `agent`.
 fn tool_end(yard: &Yard, call: &str, agent: Option<&str>) -> Value {
@@ -82,4 +82,27 @@ fn a_codex_tree_with_no_specification_queues_no_answer() {
     let yard = Yard::new();
     hook(&yard, &tool_end(&yard, "c-1", None));
     assert_eq!(states(&yard), []);
+}
+
+#[test]
+fn a_codex_update_plan_moves_no_agent() {
+    let yard = Yard::with_spec();
+    let mut updated = plan_update(
+        event(&yard, "PostToolUse"),
+        &[("Write the code", "in_progress")],
+    );
+    updated["tool_use_id"] = json!("c-1");
+    hook(&yard, &updated);
+    let kinds: Vec<String> = state(&yard)["events"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|event| event["kind"].as_str().unwrap().to_owned())
+        .collect();
+    assert!(
+        kinds
+            .iter()
+            .all(|kind| !matches!(kind.as_str(), "plan.start" | "plan.sent" | "plan.end")),
+        "{kinds:?}"
+    );
 }
