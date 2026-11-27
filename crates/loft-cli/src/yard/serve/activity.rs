@@ -8,7 +8,7 @@ use std::collections::BTreeMap;
 
 use loftspec::yaml::{Out, write};
 use yardlog::Time;
-use yardlog::modes::{Input, Mode, Modes, Stretch};
+use yardlog::modes::{Mode, Modes, Stretch};
 
 use crate::yard::event::{Event, Who};
 
@@ -131,7 +131,7 @@ impl Activity {
                 changed |= start(&mut self.turns, at);
             }
         }
-        if let Some(input) = mode_input(event) {
+        if let Some(input) = crate::yard::modes::input(event) {
             changed |= self.modes.apply(&event.agent(), input, at);
         }
         changed |= match event.kind.as_str() {
@@ -248,27 +248,6 @@ impl Activity {
         }
         write(&Out::Mapping(fields))
     }
-}
-
-/// What `event` tells the mode machine, where it tells it anything (the Feature "Keep each
-/// agent's mode"): the host's plan mode, the person's approval of a plan, a plan sent, a stage
-/// made active, an edit under `spec/`, whether `spec/` holds a change and a subagent's run ending.
-fn mode_input(event: &Event) -> Option<Input> {
-    Some(match event.kind.as_str() {
-        "plan.start" => Input::HostPlan(true),
-        "plan.approved" => Input::PlanApproved,
-        // An approval recorded before `plan.approved` was its own kind.
-        "plan.end" if event.by_person() => Input::PlanApproved,
-        "plan.end" => Input::HostPlan(false),
-        "plan.sent" => Input::PlanSent,
-        "stage.active" => Input::StageActive,
-        "tool.start" if event.edits_spec() => Input::SpecEdit,
-        "spec.state" => Input::SpecState {
-            changed: event.posted["changed"].as_bool()?,
-        },
-        "subagent.end" => Input::RunEnded,
-        _ => return None,
-    })
 }
 
 /// A stretch of plan or spec mode as the activity file writes it: when it started and ended,

@@ -23666,7 +23666,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/plugin_hooks.rs"
         name: "the_claude_code_plugins_hooks_record_holds_only_the_command_hooks_that_run_loft_yard_claude_hook"
-        body: 4932fed7a6c61d4313c2aad289e6bf30070ce56f297a353f805069bb342a7220
+        body: 8a0493e93741eddc8e47cecd7cd8aee3eae4c0bc9de9c512208bc49265efcb67
   - node: 01a144ee-c59e-7325-802c-d71e478c6971
     reviewed: a8e7865b7c32261c3575a15d9a16df55f2ee43b9ae69ce220b201a9d9c92891e
     tests:
@@ -35064,6 +35064,288 @@ links:
       - file: "crates/yardlog/tests/consult.rs"
         name: "the_sums_leave_out_a_file_of_another_format_and_are_partial"
         body: b6fffcee0cfa67d005d2474e316e141e0c57cbc0479b573d292baef450473c9d
+  - node: 01a21e01-0049-7466-8c54-e5206ee871ed
+    reviewed: 682c08ba6f1d8f80cba87eb8d612777e2c6c7478e523d5a67344a8276de52342
+    tests:
+      - file: "crates/yardlog/src/guards/tests.rs"
+        name: "no_level_is_enforce_and_an_unknown_one_is_enforce_and_named"
+        body: abcd30c17a60223682bb1e5ba9a0f1766f77670a2146c9c2d8f6921e0fd4334e
+      - file: "crates/loft-cli/tests/yard_claude_guards.rs"
+        name: "an_edit_outside_spec_is_denied_in_spec_naming_the_gate_and_kept_as_a_guard_event"
+        body: b848ab72c9254391bac4303cf89d30320ea6be889151716e7bc0530192cf346c
+  - node: 01a21e01-0049-7466-8c54-e521c2790e9f
+    reviewed: 0ee7413040f8f75c4b564fb4e3e2833fa47a9046a023c1ed8151d37b058520bf
+    tests:
+      - file: "crates/yardlog/src/guards/tests.rs"
+        name: "enforce_refuses_a_hard_breach_and_tells_of_a_soft_one_warn_tells_and_record_keeps"
+        body: bd16872ceef0c44ff3ab82b62c2da2388dde0fbbece1d0a8f44ff3d6b8af509e
+      - file: "crates/loft-cli/tests/yard_claude_guards.rs"
+        name: "an_edit_outside_spec_is_denied_in_spec_naming_the_gate_and_kept_as_a_guard_event"
+        body: b848ab72c9254391bac4303cf89d30320ea6be889151716e7bc0530192cf346c
+  - node: 01a21e01-0049-7466-8c54-e52232cba25a
+    reviewed: b5c9d1306b96e145fd652a80032cd2adaf49d29108ce2e169bd52b2d7d67251a
+    tests:
+      - file: "crates/yardlog/src/guards/tests.rs"
+        name: "enforce_refuses_a_hard_breach_and_tells_of_a_soft_one_warn_tells_and_record_keeps"
+        body: bd16872ceef0c44ff3ab82b62c2da2388dde0fbbece1d0a8f44ff3d6b8af509e
+      - file: "crates/loft-cli/tests/yard_claude_guards.rs"
+        name: "a_build_with_no_approved_plan_is_warned_once_in_its_stage_and_the_edit_goes_through"
+        body: affbb2cbcaa07d7b430f921c70fb74a0f6a7879d9858f2b2e953ff6ed10f3b5d
+  - node: 01a21e01-0049-7466-8c54-e524f38d42b8
+    reviewed: fb3b6d60904ee19a4c53661bbeae45ec70231189cc106fe0fe953ee28261774c
+    tests:
+      - file: "crates/loft-cli/tests/yard_claude_guards.rs"
+        name: "at_warn_a_hard_breach_goes_through_and_the_agent_is_told_and_at_record_it_is_only_kept"
+        body: 2ec4a914644010744519e0e4ff0bdc03ff8045a00f5019783cacb6cb8c4c3db4
+  - node: 01a21e01-0049-7466-8c54-e527fac5797d
+    reviewed: c864c247898fe341a72204f79a4f3e2c5ed9f539c912063cc7d6a25d4b4dd343
+    tests:
+      - file: "crates/loft-cli/tests/yard_claude_guards.rs"
+        name: "at_warn_a_hard_breach_goes_through_and_the_agent_is_told_and_at_record_it_is_only_kept"
+        body: 2ec4a914644010744519e0e4ff0bdc03ff8045a00f5019783cacb6cb8c4c3db4
+  - node: 01a21e01-0049-7466-8c54-e528bf63f6e1
+    reviewed: 921824490455d5cd3f6e0dace5c87b6506af4e2ad8abe1e5b7dc1c0a637b39b2
+    tests:
+      - file: "crates/loft-cli/tests/yard_claude_guards.rs"
+        name: "at_warn_a_hard_breach_goes_through_and_the_agent_is_told_and_at_record_it_is_only_kept"
+        body: 2ec4a914644010744519e0e4ff0bdc03ff8045a00f5019783cacb6cb8c4c3db4
+  - node: 01a21e01-0049-7466-8c54-e52af751d090
+    reviewed: 6c4d7e063d7872d3735435b3f170b133c05a296745de4a3bb2e1c60ff9922027
+    tests:
+      - file: "crates/loft-cli/tests/yard_claude_guards.rs"
+        name: "an_unknown_level_acts_as_enforce_and_is_named_as_the_session_starts"
+        body: dd894cfecece1e1563ea8a1e6272ebb868fce8c05080f8208f4bc5ef4498f849
+  - node: 01a21e01-0049-7466-8c54-e52bcb450e2b
+    reviewed: fdcb17336db6d45d2eec4842197554cca021282fc4395f666879f702f83e0cc8
+    tests:
+      - file: "crates/loft-cli/tests/yard_claude_guards.rs"
+        name: "an_unknown_level_acts_as_enforce_and_is_named_as_the_session_starts"
+        body: dd894cfecece1e1563ea8a1e6272ebb868fce8c05080f8208f4bc5ef4498f849
+      - file: "crates/yardlog/src/guards/tests.rs"
+        name: "no_level_is_enforce_and_an_unknown_one_is_enforce_and_named"
+        body: abcd30c17a60223682bb1e5ba9a0f1766f77670a2146c9c2d8f6921e0fd4334e
+  - node: 01a21e01-0049-7466-8c54-e52e6bb2845c
+    reviewed: 14b4c07d9cfdbba1063f969888c0696c20d38bd6638e97e9af4f169e8ab23e18
+    tests:
+      - file: "crates/loft-cli/tests/yard_claude_guards.rs"
+        name: "an_edit_outside_spec_is_denied_in_spec_naming_the_gate_and_kept_as_a_guard_event"
+        body: b848ab72c9254391bac4303cf89d30320ea6be889151716e7bc0530192cf346c
+      - file: "crates/yardlog/src/guards/tests.rs"
+        name: "a_refusal_in_spec_names_the_steps_of_the_gate_still_to_take_in_order"
+        body: f099b8291bb6a0d6c6ba6fdbfa0c4d9aca087c72da0062ad5ae658a79a1cafc7
+  - node: 01a21e01-0049-7466-8c54-e52f820d5a22
+    reviewed: f1c663312cfcc0eb664a46218e5bc0eaf802b3cb7e57eb9f2b05d78e61f93119
+    tests:
+      - file: "crates/loft-cli/tests/yard_claude_guards.rs"
+        name: "an_edit_outside_spec_is_denied_in_spec_naming_the_gate_and_kept_as_a_guard_event"
+        body: b848ab72c9254391bac4303cf89d30320ea6be889151716e7bc0530192cf346c
+      - file: "crates/yardlog/src/guards/tests.rs"
+        name: "a_refusal_in_spec_names_the_steps_of_the_gate_still_to_take_in_order"
+        body: f099b8291bb6a0d6c6ba6fdbfa0c4d9aca087c72da0062ad5ae658a79a1cafc7
+  - node: 01a21e01-0049-7466-8c54-e5318ef292ee
+    reviewed: 91f11713772366331ec7d81f35357fbded36dc70e652eeae2b15741e44164d53
+    tests:
+      - file: "crates/loft-cli/tests/yard_claude_guards.rs"
+        name: "an_edit_outside_spec_is_denied_in_spec_naming_the_gate_and_kept_as_a_guard_event"
+        body: b848ab72c9254391bac4303cf89d30320ea6be889151716e7bc0530192cf346c
+      - file: "crates/loft-cli/tests/yard_claude_guards.rs"
+        name: "at_warn_a_hard_breach_goes_through_and_the_agent_is_told_and_at_record_it_is_only_kept"
+        body: 2ec4a914644010744519e0e4ff0bdc03ff8045a00f5019783cacb6cb8c4c3db4
+  - node: 01a21e01-0049-7466-8c54-e5326c6ce5c8
+    reviewed: 18021bc65b1085fe3c9850e5752d7be8d89bdd51981daaf4f66c230ba0949a34
+    tests:
+      - file: "crates/loft-cli/tests/yard_claude_guards.rs"
+        name: "an_edit_outside_spec_is_denied_in_spec_naming_the_gate_and_kept_as_a_guard_event"
+        body: b848ab72c9254391bac4303cf89d30320ea6be889151716e7bc0530192cf346c
+  - node: 01a21e01-0049-7466-8c54-e537fbda77d6
+    reviewed: cc6b77f6304e20db7c786bd7a5a6364264ec13a94cc9e33614aa514796bef2ee
+    tests:
+      - file: "crates/loft-cli/tests/yard_claude_guards.rs"
+        name: "an_edit_outside_spec_is_denied_in_spec_naming_the_gate_and_kept_as_a_guard_event"
+        body: b848ab72c9254391bac4303cf89d30320ea6be889151716e7bc0530192cf346c
+      - file: "crates/yardlog/src/guards/tests.rs"
+        name: "an_edit_outside_spec_is_refused_in_spec_and_an_edit_under_spec_trace_or_outside_is_let_through"
+        body: 8686669a2028fb036d801c15857fc41f89cc867f36c0e3a274a360832ef0168b
+  - node: 01a21e01-0049-7466-8c54-e53826331bb0
+    reviewed: 54f755659719465727caf456493d9b8e7f6a26e1fef45980ab6f3283bfad5165
+    tests:
+      - file: "crates/loft-cli/tests/yard_claude_guards.rs"
+        name: "an_edit_under_spec_of_the_trace_file_or_outside_the_tree_goes_through_in_spec"
+        body: 1639bf801586c19d89cfbaf58220978e8dba947203e1383d05ff3e2fe17b018d
+      - file: "crates/yardlog/src/guards/tests.rs"
+        name: "an_edit_outside_spec_is_refused_in_spec_and_an_edit_under_spec_trace_or_outside_is_let_through"
+        body: 8686669a2028fb036d801c15857fc41f89cc867f36c0e3a274a360832ef0168b
+  - node: 01a21e02-1d23-74d4-9364-4a22017f217a
+    reviewed: ab761955ce8e824c73e076e72993966457c35e5b1bd60b371f0584fa76fa8488
+    tests:
+      - file: "crates/loft-cli/tests/yard_claude_guards.rs"
+        name: "an_edit_under_spec_of_the_trace_file_or_outside_the_tree_goes_through_in_spec"
+        body: 1639bf801586c19d89cfbaf58220978e8dba947203e1383d05ff3e2fe17b018d
+  - node: 01a21e01-0049-7466-8c54-e5395773a94a
+    reviewed: 040703deece231f1d1052b0bbcf5770ad65f6de3b88eb074a17e76d5719590b4
+    tests:
+      - file: "crates/loft-cli/tests/yard_claude_guards.rs"
+        name: "an_edit_under_spec_of_the_trace_file_or_outside_the_tree_goes_through_in_spec"
+        body: 1639bf801586c19d89cfbaf58220978e8dba947203e1383d05ff3e2fe17b018d
+      - file: "crates/yardlog/src/guards/tests.rs"
+        name: "an_edit_outside_spec_is_refused_in_spec_and_an_edit_under_spec_trace_or_outside_is_let_through"
+        body: 8686669a2028fb036d801c15857fc41f89cc867f36c0e3a274a360832ef0168b
+  - node: 01a21e01-0049-7466-8c54-e53b2a883559
+    reviewed: 5f4b8b6ed0fa72cf9b2d31d21d39f1155c51d2a8b310a53f483cc5249f4b4c6a
+    tests:
+      - file: "crates/yardlog/src/guards/tests.rs"
+        name: "a_patch_of_spec_and_other_files_is_refused_and_one_of_either_alone_is_let_through"
+        body: e49b1ae99daf4d24f136eb91a14d319d67022c4a2491c64c391d00dd36c89127
+  - node: 01a21e01-0049-7466-8c54-e53c22e04b7a
+    reviewed: db5affebc4e48821e6f90f8dcaf5b65b8925868f25436084d234f829d1022d4e
+    tests:
+      - file: "crates/yardlog/src/guards/tests.rs"
+        name: "a_patch_of_spec_and_other_files_is_refused_and_one_of_either_alone_is_let_through"
+        body: e49b1ae99daf4d24f136eb91a14d319d67022c4a2491c64c391d00dd36c89127
+  - node: 01a21e01-0049-7466-8c54-e53eeab097f1
+    reviewed: a157ccc2ce99051ed0982cd3a0aa08b636861ba2e541bb0757b279e13ba70545
+    tests:
+      - file: "crates/loft-cli/tests/yard_claude_guards.rs"
+        name: "a_commit_of_spec_and_other_files_is_denied_naming_the_spec_files_to_commit_alone"
+        body: e4d402dbbecf2ce6da976c947be6c16e1c968fb6a97182537342490f939adf82
+      - file: "crates/yardlog/src/guards/tests.rs"
+        name: "a_commit_of_spec_and_other_files_is_refused_naming_the_spec_files_and_the_trace_and_yard_count_for_neither"
+        body: 3e8d0d9d1d2bea3a04e59dd798db15e065de2c31a9d09a39453f78543b44d6ff
+  - node: 01a21e01-0049-7466-8c54-e53fa53d1053
+    reviewed: ec97c6013d8c272ddf47444ae7bc571b99f6e29dac29769a3e8746f68bc05c35
+    tests:
+      - file: "crates/loft-cli/tests/yard_claude_guards.rs"
+        name: "a_commit_with_all_counts_the_tracked_changes_it_would_stage"
+        body: 06d905db3777454ecbd1ad9478986fb3d8ca03e10b034ef16c524f841e49ba26
+      - file: "crates/loft-cli/src/yard/consult/commits.rs"
+        name: "a_git_commit_is_found_with_all_or_without"
+        body: 93900a390c24e5ec426be44e92c72bc4584b5a38bec3824658ceeb8af388cf84
+  - node: 01a21e01-0049-7466-8c54-e5409fc9fe62
+    reviewed: c385d71a898dcc6e6fb9b682c323ccf1a549e0f1930fd41d6314736ae377e6c0
+    tests:
+      - file: "crates/yardlog/src/guards/tests.rs"
+        name: "a_commit_of_spec_and_other_files_is_refused_naming_the_spec_files_and_the_trace_and_yard_count_for_neither"
+        body: 3e8d0d9d1d2bea3a04e59dd798db15e065de2c31a9d09a39453f78543b44d6ff
+  - node: 01a21e01-0049-7466-8c54-e5418c297b0c
+    reviewed: ec9e883ac8f4c3f2bc85d84bf1223272fbf7de905e148fdd2a98d9985d2e0eda
+    tests:
+      - file: "crates/yardlog/src/guards/tests.rs"
+        name: "a_commit_of_spec_and_other_files_is_refused_naming_the_spec_files_and_the_trace_and_yard_count_for_neither"
+        body: 3e8d0d9d1d2bea3a04e59dd798db15e065de2c31a9d09a39453f78543b44d6ff
+  - node: 01a21e01-0049-7466-8c54-e5447bddff00
+    reviewed: 7454cf51942446ecc9453f48256b96cc43cade3b6ff0f69b01cda6b651dc2bd9
+    tests:
+      - file: "crates/yardlog/src/guards/tests.rs"
+        name: "a_commit_of_spec_waits_for_the_checks_the_view_at_the_state_root_and_the_approval"
+        body: eb53863999eec1519324900f218015d5e9ba0ef89b8c9acb8e7fef0829c5e700
+  - node: 01a21e01-0049-7466-8c54-e5454b3790b3
+    reviewed: f221c0a18d524ad0c3cc04b707b83006f5835887ae7187c8fdff938c8f49cf6d
+    tests:
+      - file: "crates/loft-cli/tests/yard_claude_guards.rs"
+        name: "a_commit_of_spec_alone_is_denied_until_a_view_at_the_state_root_is_approved"
+        body: 8089d56c4d712ef54ea771d37421a5c34a3d831dafe3fab2d354d532fbfc0cb1
+      - file: "crates/yardlog/src/guards/tests.rs"
+        name: "a_commit_of_spec_waits_for_the_checks_the_view_at_the_state_root_and_the_approval"
+        body: eb53863999eec1519324900f218015d5e9ba0ef89b8c9acb8e7fef0829c5e700
+  - node: 01a21e01-0049-7466-8c54-e5460927fbca
+    reviewed: be6e8f233c1b1beb8669170a7c4b69fc08a80f37a0fdc5458527db2ca487b206
+    tests:
+      - file: "crates/loft-cli/tests/yard_claude_guards.rs"
+        name: "a_commit_of_spec_alone_is_denied_until_a_view_at_the_state_root_is_approved"
+        body: 8089d56c4d712ef54ea771d37421a5c34a3d831dafe3fab2d354d532fbfc0cb1
+      - file: "crates/yardlog/src/guards/tests.rs"
+        name: "a_commit_of_spec_waits_for_the_checks_the_view_at_the_state_root_and_the_approval"
+        body: eb53863999eec1519324900f218015d5e9ba0ef89b8c9acb8e7fef0829c5e700
+  - node: 01a21e01-0049-7466-8c54-e547a558286d
+    reviewed: c3bd33951b008e5dd275084959ad87c2790717b715819aef4f7ae87626402013
+    tests:
+      - file: "crates/loft-cli/tests/yard_claude_guards.rs"
+        name: "a_commit_of_spec_alone_is_denied_until_a_view_at_the_state_root_is_approved"
+        body: 8089d56c4d712ef54ea771d37421a5c34a3d831dafe3fab2d354d532fbfc0cb1
+  - node: 01a21e01-0049-7466-8c54-e548f941975b
+    reviewed: 053ed71c2cbe914d6a2d011bd43709292a2901a7f952267652924c6164282ca2
+    tests:
+      - file: "crates/loft-cli/tests/yard_claude_guards.rs"
+        name: "an_approved_plan_that_pre_approves_spec_edits_takes_the_place_of_the_approval"
+        body: 80cec1720d296b461a29943f5bd33ad3c0c7d1d1f2ea3f823d5045973cc25d9d
+      - file: "crates/yardlog/src/guards/tests.rs"
+        name: "a_pre_approval_takes_the_place_of_the_approval_and_of_no_other_step"
+        body: 7ffa611190057f497e5058d7a46f767357209745c311591f83a499c379f14afd
+  - node: 01a21e01-0049-7466-8c54-e5521fb66e5d
+    reviewed: 883417f77a40afd148c660c1cc1d0761e034bed020b438bd670d40d2cadb1f0e
+    tests:
+      - file: "crates/loft-cli/tests/yard_claude_guards.rs"
+        name: "a_main_agent_s_turn_in_spec_is_kept_going_once_and_a_subagent_s_is_not"
+        body: 1b0b5e438e8c69ceb061072f2e27ff024665b7ee16443e7d874ddf7d81a5af4c
+      - file: "crates/yardlog/src/guards/tests.rs"
+        name: "a_turn_in_spec_is_kept_going_once_until_an_approval_is_open_or_approved_or_pre_approved"
+        body: b461130a212c01411f4b06e4efcd47b37685e1f5241c93361b84d8a6131abfe3
+  - node: 01a21e01-0049-7466-8c54-e5532d069089
+    reviewed: 9504e05bf507e1917dc730a7b71e567d920dbe1be0e3069b239ed4fb89085ef4
+    tests:
+      - file: "crates/yardlog/src/guards/tests.rs"
+        name: "a_turn_in_spec_is_kept_going_once_until_an_approval_is_open_or_approved_or_pre_approved"
+        body: b461130a212c01411f4b06e4efcd47b37685e1f5241c93361b84d8a6131abfe3
+  - node: 01a21e01-0049-7466-8c54-e5541565d383
+    reviewed: 76824a76cada72c06c0b39fe95d9095e2af46b32bf360466f830074b1de6615c
+    tests:
+      - file: "crates/yardlog/src/guards/tests.rs"
+        name: "a_turn_in_spec_is_kept_going_once_until_an_approval_is_open_or_approved_or_pre_approved"
+        body: b461130a212c01411f4b06e4efcd47b37685e1f5241c93361b84d8a6131abfe3
+  - node: 01a21e01-0049-7466-8c54-e556174b7082
+    reviewed: 1b38bee3d7e34d8c81d334ab3e9c5a7b261423aecf9432c33cb4c4ed0a6a44cb
+    tests:
+      - file: "crates/yardlog/src/guards/tests.rs"
+        name: "an_edit_in_plan_is_refused_but_for_markdown_outside_spec_and_files_outside_the_tree"
+        body: b70455777bc2cfbded1f7d57ec8322e403f37c6628a8adf9ba15e6c06c3a462d
+  - node: 01a21e01-0049-7466-8c54-e557d859bfb3
+    reviewed: 6baf390cbd09eecf89a03d72b117a01a19ff006f53c27a98535805f9848b50c5
+    tests:
+      - file: "crates/loft-cli/tests/yard_claude_guards.rs"
+        name: "an_edit_in_plan_is_denied_but_for_markdown_and_names_the_plan_to_send"
+        body: 4beb23ad09f1ce62a4cdfc921d3c3ca7319960baa3314338616d988bbae04fd6
+      - file: "crates/yardlog/src/guards/tests.rs"
+        name: "an_edit_in_plan_is_refused_but_for_markdown_outside_spec_and_files_outside_the_tree"
+        body: b70455777bc2cfbded1f7d57ec8322e403f37c6628a8adf9ba15e6c06c3a462d
+  - node: 01a21e01-0049-7466-8c54-e558d8ef8922
+    reviewed: 7d5f5dc487c8b4bf1668e6813b76a81543d4a8122161b62e6a556cdb22b7bb6b
+    tests:
+      - file: "crates/yardlog/src/guards/tests.rs"
+        name: "an_edit_in_plan_is_refused_but_for_markdown_outside_spec_and_files_outside_the_tree"
+        body: b70455777bc2cfbded1f7d57ec8322e403f37c6628a8adf9ba15e6c06c3a462d
+  - node: 01a21e01-0049-7466-8c54-e55a06ad0314
+    reviewed: ae10975a315eea8f5822109a66354cb1ed9257e3e08ec2852b480ae9d060b3d3
+    tests:
+      - file: "crates/loft-cli/tests/yard_claude_guards.rs"
+        name: "a_build_with_no_approved_plan_is_warned_once_in_its_stage_and_the_edit_goes_through"
+        body: affbb2cbcaa07d7b430f921c70fb74a0f6a7879d9858f2b2e953ff6ed10f3b5d
+  - node: 01a21e01-0049-7466-8c54-e55b2f2b8040
+    reviewed: 4dd7066b077054082d2741fbc0dc419682de7196e484859031672db4e0861882
+    tests:
+      - file: "crates/loft-cli/tests/yard_claude_guards.rs"
+        name: "a_build_with_no_approved_plan_is_warned_once_in_its_stage_and_the_edit_goes_through"
+        body: affbb2cbcaa07d7b430f921c70fb74a0f6a7879d9858f2b2e953ff6ed10f3b5d
+      - file: "crates/yardlog/src/guards/tests.rs"
+        name: "a_build_with_no_approved_plan_is_warned_once_in_a_stage_and_not_once_a_plan_is_approved"
+        body: a0bb0d2bf173a89f02bebd332e6003895d0e396a4234ddf4e5bf3958d8a13555
+  - node: 01a21e01-0049-7466-8c54-e55c9070f814
+    reviewed: 8160ca4f191a36d815c182aa776bdd55c069b4d5015339bc9948631118fe98a5
+    tests:
+      - file: "crates/yardlog/src/guards/tests.rs"
+        name: "a_build_with_no_approved_plan_is_warned_once_in_a_stage_and_not_once_a_plan_is_approved"
+        body: a0bb0d2bf173a89f02bebd332e6003895d0e396a4234ddf4e5bf3958d8a13555
+  - node: 01a21e01-0049-7466-8c54-e55ed1b12205
+    reviewed: 90e37efcbf1e0a7bbe670acdef790b813581cf674b006fe0bad5bbe139162907
+    tests:
+      - file: "crates/loft-cli/tests/yard_claude_guards.rs"
+        name: "an_approved_plan_that_pre_approves_spec_edits_takes_the_place_of_the_approval"
+        body: 80cec1720d296b461a29943f5bd33ad3c0c7d1d1f2ea3f823d5045973cc25d9d
+  - node: 01a21e01-0049-7466-8c54-e561e37fa025
+    reviewed: 2aafa99612f58879f70bc1f2282b225c527b5a518031acccb705adfeac977be3
+    tests:
+      - file: "crates/yardlog/src/guards/tests.rs"
+        name: "a_pre_approval_takes_the_place_of_the_approval_and_of_no_other_step"
+        body: 7ffa611190057f497e5058d7a46f767357209745c311591f83a499c379f14afd
   - node: 01a21e01-0049-7466-8c54-e5640d4e705e
     reviewed: 09bca8c020cc302121c5e22095602eaeb8190431af88972d9182d17cb6c41004
     tests:
@@ -36185,7 +36467,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/plugin_hooks.rs"
         name: "the_claude_code_plugins_hooks_record_holds_only_the_command_hooks_that_run_loft_yard_claude_hook"
-        body: 4932fed7a6c61d4313c2aad289e6bf30070ce56f297a353f805069bb342a7220
+        body: 8a0493e93741eddc8e47cecd7cd8aee3eae4c0bc9de9c512208bc49265efcb67
   - node: 01a183e9-dfd2-74b1-a45a-14c0b6bfae37
     reviewed: 7fa34b7a2892b5bd9d4e204a8cd40f272ef02e5a0daeca683e3e74fd0b3971c0
     tests:
@@ -36203,7 +36485,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/plugin_hooks.rs"
         name: "the_claude_code_plugins_hooks_record_holds_only_the_command_hooks_that_run_loft_yard_claude_hook"
-        body: 4932fed7a6c61d4313c2aad289e6bf30070ce56f297a353f805069bb342a7220
+        body: 8a0493e93741eddc8e47cecd7cd8aee3eae4c0bc9de9c512208bc49265efcb67
   - node: 01a218cc-9b78-72be-83c3-b6d050db797b
     reviewed: 94b5c977c226dc62ca48b6dcdcbfa74ebea5e04b6ec1e83ac7d4cf5766a19037
     tests:

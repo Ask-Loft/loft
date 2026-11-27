@@ -7,6 +7,7 @@
 //! A hook it does not serve, or one it cannot serve because Yard Log or the page server cannot be
 //! reached, it answers with nothing, so that Claude Code goes on as it would without the plugin.
 
+mod guard;
 mod handoff;
 mod hook;
 mod mode;
@@ -97,9 +98,10 @@ fn answer(hook: &Hook, input: &Input) -> Value {
             if let Some(pid) = input.host_pid {
                 let _ = handoff::take(hook, pid, at);
             }
-            context(hook, input.port)
+            with_note(context(hook, input.port), hook, guard::unknown_level(hook))
         }
         "SubagentStart" => context(hook, input.port),
+        "PreToolUse" => guard::before_tool(hook, at),
         "SessionEnd" => {
             if let Some(pid) = input.host_pid {
                 let _ = handoff::leave(hook, pid, at);
@@ -114,6 +116,11 @@ fn answer(hook: &Hook, input: &Input) -> Value {
         }
         "PermissionRequest" => plan::decide(hook, input.port),
         event if mode::CARRY.contains(&event) => {
+            let kept = if event == "Stop" {
+                guard::before_stop(hook, at)
+            } else {
+                json!({})
+            };
             let mode = mode::heard(hook).ok().flatten();
             let events: Vec<Value> = mode
                 .map(|kind| hook.main_event(kind, at))
@@ -123,7 +130,7 @@ fn answer(hook: &Hook, input: &Input) -> Value {
             if !events.is_empty() {
                 super::post::to_running(&Value::Array(events));
             }
-            json!({})
+            kept
         }
         _ => json!({}),
     }
@@ -141,5 +148,19 @@ fn context(hook: &Hook, port: u16) -> Value {
     json!({"hookSpecificOutput": {
         "hookEventName": hook.event(),
         "additionalContext": format!("{text}\n{FOOTER}"),
+    }})
+}
+
+/// `output`, a session's context, with `note` after it where there is one.
+fn with_note(output: Value, hook: &Hook, note: Option<String>) -> Value {
+    let Some(note) = note else {
+        return output;
+    };
+    let text = output["hookSpecificOutput"]["additionalContext"]
+        .as_str()
+        .map_or_else(|| note.clone(), |text| format!("{text}\n{note}"));
+    json!({"hookSpecificOutput": {
+        "hookEventName": hook.event(),
+        "additionalContext": text,
     }})
 }

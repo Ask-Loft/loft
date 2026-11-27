@@ -35,7 +35,8 @@
                   "enum": [
                     "SessionStart",
                     "SubagentStart",
-                    "PermissionRequest"
+                    "PermissionRequest",
+                    "PreToolUse"
                   ]
                 },
                 "additionalContext": {
@@ -94,8 +95,23 @@
                       "type": "string"
                     }
                   }
+                },
+                "permissionDecision": {
+                  "type": "string",
+                  "enum": [
+                    "deny"
+                  ]
+                },
+                "permissionDecisionReason": {
+                  "type": "string"
                 }
               }
+            },
+            "decision": {
+              "const": "block"
+            },
+            "reason": {
+              "type": "string"
             }
           }
         },

@@ -123,6 +123,7 @@ mod yard_base;
 mod yard_callers;
 mod yard_capabilities;
 mod yard_claude_events;
+mod yard_claude_guards;
 mod yard_claude_hook;
 mod yard_claude_spec_state;
 mod yard_close;
