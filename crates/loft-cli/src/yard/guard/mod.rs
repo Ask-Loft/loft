@@ -10,7 +10,7 @@ mod facts;
 use std::path::{Path, PathBuf};
 
 use serde_json::{Value, json};
-use yardlog::guards::{self, Action, Breach, Facts, Level, Response, Rule};
+use yardlog::guards::{self, Action, Breach, Facts, File, Level, Response, Rule};
 use yardlog::modes::{Mode, Modes};
 use yardlog::{Agent, Time, YardLog, identity};
 use yardlog_store::home::Home;
@@ -115,4 +115,21 @@ fn replay(home: &Home, agent: &Agent, log: &YardLog) -> Replayed {
         mode: modes.mode(agent),
         warned_in_stage,
     }
+}
+
+/// The file at `path`, placed against the tree whose top is `root`, both by their real paths:
+/// a file not yet written by the real path of its nearest directory that is.
+pub fn file_at(root: &Path, path: &Path) -> File {
+    File::at(&real(root), &real(path))
+}
+
+/// `path` with its nearest part that exists resolved on disk, and the rest kept as written.
+fn real(path: &Path) -> PathBuf {
+    for base in path.ancestors() {
+        if let Ok(resolved) = base.canonicalize() {
+            let rest = path.strip_prefix(base).unwrap_or(Path::new(""));
+            return resolved.join(rest);
+        }
+    }
+    path.to_owned()
 }

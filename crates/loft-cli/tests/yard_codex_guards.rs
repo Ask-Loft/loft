@@ -1,0 +1,107 @@
+//! The guards in the Codex Yard hook: before a tool call that patches files, and as a main
+//! agent's turn would end, through the shipped binary with simulated git and a running page
+//! server that keeps the session's event log.
+
+use serde_json::{Value, json};
+
+use crate::served::Served;
+use crate::yard::Yard;
+use crate::yard_codex::{event, hook, state};
+use crate::yard_serve_events::{dir, post};
+
+/// A repository holding the Reading List's `spec/`, with Yard Log open on an active stage and
+/// its page server serving it.
+fn served() -> (Yard, Served) {
+    let yard = Yard::with_spec();
+    let stage = r#"[{"id": "build", "kind": "stage", "title": "Build", "status": "active"}]"#;
+    yard.write("s1", stage, &[]);
+    let served = Served::start(&yard, &["--tree", &yard.scratch.0.display().to_string()]);
+    (yard, served)
+}
+
+/// Moves the Codex session's main agent to `spec`, by a patch under `spec/` its page server
+/// hears.
+fn in_spec(yard: &Yard, served: &Served) {
+    let patch = json!({"host": "codex", "session": "codex-session", "dir": dir(yard),
+        "at": "2026-01-01T00:00:00Z", "kind": "tool.start", "tool": "apply_patch", "call": "c0",
+        "edits": ["spec"]});
+    post(served, &[patch]);
+}
+
+/// A `PreToolUse` of the Codex session's main agent that patches `paths`.
+fn patching(yard: &Yard, paths: &[&str]) -> Value {
+    let files: Vec<String> = paths
+        .iter()
+        .map(|path| format!("*** Update File: {path}\n@@\n-a\n+b\n"))
+        .collect();
+    let patch = format!("*** Begin Patch\n{}*** End Patch\n", files.concat());
+    let mut start = event(yard, "PreToolUse");
+    start["tool_name"] = json!("apply_patch");
+    start["tool_use_id"] = json!("c-1");
+    start["tool_input"] = json!(patch);
+    start
+}
+
+/// The reason the hook's document denies its tool call with, where it denies it.
+fn denied(document: &Value) -> Option<&str> {
+    let specific = &document["hookOutput"]["hookSpecificOutput"];
+    (specific["permissionDecision"] == "deny")
+        .then(|| specific["permissionDecisionReason"].as_str())?
+}
+
+/// The rules of the `guard` events the Codex session queued.
+fn guards(yard: &Yard) -> Vec<String> {
+    state(yard)["events"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|event| event["kind"] == "guard")
+        .map(|event| event["rule"].as_str().unwrap().to_owned())
+        .collect()
+}
+
+#[test]
+fn a_codex_patch_of_spec_and_other_files_is_denied_through_its_native_hook() {
+    let (yard, _served) = served();
+    let output = hook(
+        &yard,
+        &patching(
+            &yard,
+            &["spec/products/reading-list/product.yaml", "src/lib.rs"],
+        ),
+    );
+    let reason = denied(&output).expect("the patch is denied");
+    assert!(reason.contains("spec-and-code-in-one-edit"), "{reason}");
+    assert_eq!(guards(&yard), ["spec-and-code-in-one-edit"]);
+}
+
+#[test]
+fn a_codex_patch_of_spec_alone_goes_through_and_one_of_code_is_denied_in_spec() {
+    let (yard, served) = served();
+    in_spec(&yard, &served);
+    let spec = hook(
+        &yard,
+        &patching(&yard, &["spec/products/reading-list/product.yaml"]),
+    );
+    assert!(denied(&spec).is_none(), "{spec}");
+    let code = hook(&yard, &patching(&yard, &["src/lib.rs"]));
+    assert!(
+        denied(&code).is_some_and(|reason| reason.contains("code-in-spec")),
+        "{code}"
+    );
+}
+
+#[test]
+fn a_codex_main_agent_s_turn_in_spec_is_kept_going_once_in_each_turn() {
+    let (yard, served) = served();
+    in_spec(&yard, &served);
+    let stop = event(&yard, "Stop");
+    let kept = hook(&yard, &stop)["hookOutput"].clone();
+    assert_eq!(kept["decision"], "block", "{kept}");
+    let reason = kept["reason"].as_str().unwrap();
+    assert!(reason.contains("turn-end-in-spec"), "{reason}");
+    assert_eq!(hook(&yard, &stop)["hookOutput"], json!({}));
+    let mut next = stop;
+    next["turn_id"] = json!("turn-two");
+    assert_eq!(hook(&yard, &next)["hookOutput"]["decision"], "block");
+}

@@ -35157,6 +35157,15 @@ links:
       - file: "crates/loft-cli/tests/yard_claude_guards.rs"
         name: "an_edit_outside_spec_is_denied_in_spec_naming_the_gate_and_kept_as_a_guard_event"
         body: b848ab72c9254391bac4303cf89d30320ea6be889151716e7bc0530192cf346c
+  - node: 01a21e01-0049-7466-8c54-e53301fec366
+    reviewed: b8cd44de93469f7449e0c04b0927700a992ed542dc3ca1f637d2d1e2a76caaaa
+    tests:
+      - file: "crates/loft-cli/tests/yard_codex_guards.rs"
+        name: "a_codex_patch_of_spec_and_other_files_is_denied_through_its_native_hook"
+        body: 8caec7de64430d5bda1e1b43eabbc5592c838286957bf25209197960b69f9b83
+      - file: "crates/loft-cli/tests/yard_codex_guards.rs"
+        name: "a_codex_patch_of_spec_alone_goes_through_and_one_of_code_is_denied_in_spec"
+        body: 2ffcdc2bb79418d422de4c09e2c0b2b011721f5719e77c67c99ce94801228be6
   - node: 01a21e01-0049-7466-8c54-e537fbda77d6
     reviewed: cc6b77f6304e20db7c786bd7a5a6364264ec13a94cc9e33614aa514796bef2ee
     tests:
@@ -35193,12 +35202,18 @@ links:
   - node: 01a21e01-0049-7466-8c54-e53b2a883559
     reviewed: 5f4b8b6ed0fa72cf9b2d31d21d39f1155c51d2a8b310a53f483cc5249f4b4c6a
     tests:
+      - file: "crates/loft-cli/tests/yard_codex_guards.rs"
+        name: "a_codex_patch_of_spec_and_other_files_is_denied_through_its_native_hook"
+        body: 8caec7de64430d5bda1e1b43eabbc5592c838286957bf25209197960b69f9b83
       - file: "crates/yardlog/src/guards/tests.rs"
         name: "a_patch_of_spec_and_other_files_is_refused_and_one_of_either_alone_is_let_through"
         body: e49b1ae99daf4d24f136eb91a14d319d67022c4a2491c64c391d00dd36c89127
   - node: 01a21e01-0049-7466-8c54-e53c22e04b7a
     reviewed: db5affebc4e48821e6f90f8dcaf5b65b8925868f25436084d234f829d1022d4e
     tests:
+      - file: "crates/loft-cli/tests/yard_codex_guards.rs"
+        name: "a_codex_patch_of_spec_alone_goes_through_and_one_of_code_is_denied_in_spec"
+        body: 2ffcdc2bb79418d422de4c09e2c0b2b011721f5719e77c67c99ce94801228be6
       - file: "crates/yardlog/src/guards/tests.rs"
         name: "a_patch_of_spec_and_other_files_is_refused_and_one_of_either_alone_is_let_through"
         body: e49b1ae99daf4d24f136eb91a14d319d67022c4a2491c64c391d00dd36c89127
@@ -35274,6 +35289,9 @@ links:
   - node: 01a21e01-0049-7466-8c54-e5521fb66e5d
     reviewed: 883417f77a40afd148c660c1cc1d0761e034bed020b438bd670d40d2cadb1f0e
     tests:
+      - file: "crates/loft-cli/tests/yard_codex_guards.rs"
+        name: "a_codex_main_agent_s_turn_in_spec_is_kept_going_once_in_each_turn"
+        body: 4b55b34b2b987d8493c32915c6542fce7d0207702dfd236400fd16fffe8cafdb
       - file: "crates/loft-cli/tests/yard_claude_guards.rs"
         name: "a_main_agent_s_turn_in_spec_is_kept_going_once_and_a_subagent_s_is_not"
         body: 1b0b5e438e8c69ceb061072f2e27ff024665b7ee16443e7d874ddf7d81a5af4c

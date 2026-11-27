@@ -4,7 +4,7 @@
 //! without the spec gate's approval, the turn is kept going once. Each breach is posted as a
 //! `guard` event of the agent, at every level.
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use loftspec_store::repository::GitCommand;
 use serde_json::{Value, json};
@@ -87,7 +87,7 @@ fn tool_action(hook: &Hook, root: &Path) -> Option<Action> {
     let input = &hook.raw()["tool_input"];
     if let Some((_, field)) = EDITS.iter().find(|(name, _)| *name == tool) {
         let path = Path::new(input[*field].as_str()?);
-        return Some(Action::Edit(vec![file_at(root, path)]));
+        return Some(Action::Edit(vec![guard::file_at(root, path)]));
     }
     if tool != "Bash" {
         return None;
@@ -102,21 +102,4 @@ fn tool_action(hook: &Hook, root: &Path) -> Option<Action> {
     Some(Action::Commit(
         paths.iter().map(|path| File::relative(path)).collect(),
     ))
-}
-
-/// The file at `path`, placed against the tree whose top is `root`, both by their real paths:
-/// a file not yet written by the real path of its nearest directory that is.
-fn file_at(root: &Path, path: &Path) -> File {
-    File::at(&real(root), &real(path))
-}
-
-/// `path` with its nearest part that exists resolved on disk, and the rest kept as written.
-fn real(path: &Path) -> PathBuf {
-    for base in path.ancestors() {
-        if let Ok(resolved) = base.canonicalize() {
-            let rest = path.strip_prefix(base).unwrap_or(Path::new(""));
-            return resolved.join(rest);
-        }
-    }
-    path.to_owned()
 }
