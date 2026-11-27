@@ -256,7 +256,7 @@
           }
         },
         "ownLastRead": {
-          "description": "With --submissions: the caller’s own recorded read revision, excluding fallback reads",
+          "description": "With --submissions: the caller\u2019s own recorded read revision, excluding fallback reads",
           "type": [
             "integer",
             "null"
@@ -1187,6 +1187,43 @@
         },
         "adapter": {
           "$ref": "#/$defs/adapter"
+        },
+        "guards": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "at",
+              "rule",
+              "response"
+            ],
+            "properties": {
+              "at": {
+                "type": "string"
+              },
+              "rule": {
+                "type": "string"
+              },
+              "response": {
+                "type": "string",
+                "enum": [
+                  "refused",
+                  "told",
+                  "recorded"
+                ]
+              },
+              "agent": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string"
+              },
+              "stage": {
+                "type": "string"
+              }
+            }
+          }
         }
       }
     },

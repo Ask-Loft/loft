@@ -8,7 +8,7 @@
 // (`until.js`).
 
 import { agentKey, ms, who } from '../lib/format.js';
-import { activityHost, blocksByKey, sessionStretches } from './log.js';
+import { activityHost, blocksByKey, guardMarks, sessionStretches } from './log.js';
 import { caps, until } from './until.js';
 
 /** Idle time longer than this, in milliseconds, is folded to a fixed width. */
@@ -94,12 +94,17 @@ export function chart(log, at) {
   const idle = turns.length ? subtract([{ from: start, to: end }], turns) : [];
   // A subagent's stretches lie in its own work only; the track of modes holds main agents'.
   const bands = sessions.flatMap((activity) => activity.bands);
+  // Every agent's guard marks lie on the track of modes, at the time each was made.
+  const guards = guardMarks(log)
+    .map((mark) => ({ ...mark, at: ms(mark.at) }))
+    .filter((mark) => mark.at >= start && mark.at <= end);
   return {
     start,
     end,
     lanes,
     idle: idle.map((span) => ({ ...span, folded: span.to - span.from > FOLD_AFTER })),
     bands,
+    guards,
     several: sessions.length > 1,
     summary: summary(turns.length ? turns : [{ from: start, to: end }], lanes),
   };

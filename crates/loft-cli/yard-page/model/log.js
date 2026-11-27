@@ -1,6 +1,7 @@
 // What the page works out from a branch's Yard Log as the page server gives it: the blocks by
 // key, the decisions each question is settled by, the open submissions, what waits on the
-// person, what changed since the last visit, and each agent's stretches of plan and spec mode.
+// person, what changed since the last visit, each agent's stretches of plan and spec mode, and
+// the guards' refusals and warnings.
 
 import { agentKey, hostName, ms } from '../lib/format.js';
 
@@ -16,6 +17,9 @@ import { agentKey, hostName, ms } from '../lib/format.js';
  * @typedef {{ key: string, state: string, blocks: string[], sent: Act, sentReached?: number, agent?: Actor }} Submission
  * @typedef {{ agent: string, host?: string, subagent?: string, type?: string }} StretchAgent
  * @typedef {StretchAgent & { mode: 'plan' | 'spec', started: string, ended?: string }} Stretch
+ * @typedef {StretchAgent & { at: string, rule: string, response: 'refused' | 'told' | 'recorded', stage?: string }} GuardMark
+ * @typedef {{ block: Block } | { guard: GuardMark, label: string }
+ *   | { stretch: Stretch, blocks: Block[], label?: string, continued?: boolean, guards?: GuardMark[] }} Item
  */
 
 /**
@@ -175,6 +179,84 @@ export function sessionStretches(activity) {
 }
 
 /**
+ * Every guard's mark across every session's activity, in the order they were made: each a
+ * refusal, a warning or a breach only kept, with its rule, its agent as a stretch names one and
+ * the stage its agent was working in.
+ * @param {any} log
+ * @returns {GuardMark[]}
+ */
+export function guardMarks(log) {
+  const found = (log?.activity ?? []).flatMap(sessionGuards);
+  return found.sort((a, b) => ms(a.at) - ms(b.at));
+}
+
+/**
+ * One session's activity's guard marks, each naming its agent as `sessionStretches` does.
+ * @param {any} activity
+ * @returns {GuardMark[]}
+ */
+export function sessionGuards(activity) {
+  const host = activityHost(activity);
+  return (activity.guards ?? []).map((/** @type {any} */ guard) => ({
+    at: guard.at,
+    rule: guard.rule,
+    response: guard.response,
+    ...(guard.stage ? { stage: guard.stage } : {}),
+    ...stretchAgent({ host, session: activity.session, agent: guard.agent, agentType: guard.type }),
+  }));
+}
+
+const DID = { refused: 'Refused', told: 'Warned', recorded: 'Kept' };
+
+/**
+ * What a guard did, in a word: refused the act, warned of it, or only kept it.
+ * @param {GuardMark} mark
+ */
+export function guardDid(mark) {
+  return DID[mark.response] ?? mark.response;
+}
+
+/**
+ * The items `grouped` gives with a stage's guard marks among them. A mark its agent earned during
+ * one of its stretches goes on that stretch's band, on the part of it under way at the time; any
+ * other mark is a line of its own, naming its agent, before the first item that came after it.
+ * @param {Item[]} items
+ * @param {GuardMark[]} marks in the order they were made
+ * @param {number} now
+ * @returns {Item[]}
+ */
+export function withGuards(items, marks, now) {
+  /** @type {Item[]} */
+  const placed = items.map((item) => ('stretch' in item ? { ...item, guards: /** @type {GuardMark[]} */ ([]) } : item));
+  for (const mark of marks) {
+    const at = ms(mark.at);
+    const parts = placed.filter(
+      (item) => 'stretch' in item && item.stretch.agent === mark.agent && at >= ms(item.stretch.started)
+        && at <= (item.stretch.ended ? ms(item.stretch.ended) : now),
+    );
+    const part = parts.filter((item) => itemAt(item) <= at).at(-1) ?? parts[0];
+    if (part && 'stretch' in part) {
+      part.guards?.push(mark);
+      continue;
+    }
+    const after = placed.findIndex((item) => itemAt(item) > at);
+    const line = { guard: mark, label: agentLabel(mark) };
+    if (after < 0) placed.push(line);
+    else placed.splice(after, 0, line);
+  }
+  return placed;
+}
+
+/**
+ * The time an item counts from: its block's, its first block's, or its mark's.
+ * @param {Item} item
+ */
+function itemAt(item) {
+  if ('guard' in item) return ms(item.guard.at);
+  return ms(writtenAt('block' in item ? item.block : item.blocks[0]));
+}
+
+/**
  * The agent of a stretch, from the agent an act or an activity names: its page identity, its
  * host and, for a subagent, its id and its type where one is given.
  * @param {{ host?: string, session?: string, agent?: string, agentType?: string }} by
@@ -207,10 +289,10 @@ function writer(block) {
 }
 
 /**
- * The words that name a stretch's agent: its host and, for a subagent, its type.
- * @param {Stretch} stretch
+ * The words that name a stretch's or a mark's agent: its host and, for a subagent, its type.
+ * @param {StretchAgent} stretch
  */
-function agentLabel(stretch) {
+export function agentLabel(stretch) {
   const host = hostName(stretch.host);
   if (!stretch.subagent) return host;
   return stretch.type ? `${host} · ${stretch.type} subagent` : `${host} · subagent`;

@@ -15,6 +15,7 @@ import {
   changedSince,
   decisionsByQuestion,
   openSubmissions,
+  guardMarks,
   stretches,
   waitingBlocks,
 } from '../model/log.js';
@@ -120,7 +121,7 @@ export function logView(log, context) {
         ? tokensView(log)
         : view === 'consultation'
           ? consultationView(log)
-          : timeline(log, { ...blockContext, order, modes: stretches(log), now: context.now, chosen: context.chosen, onChoose: context.onChoose }),
+          : timeline(log, { ...blockContext, order, modes: stretches(log), guards: guardMarks(log), now: context.now, chosen: context.chosen, onChoose: context.onChoose }),
   );
   return section;
 }

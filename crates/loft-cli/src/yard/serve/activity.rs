@@ -45,6 +45,17 @@ struct Run {
     stage: Option<String>,
 }
 
+/// A breach a guard kept (the Feature "Guard each mode"): when, its rule, what the guard did,
+/// and for a subagent's, its id and type.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Guarded {
+    at: Time,
+    rule: String,
+    response: String,
+    who: Who,
+    stage: Option<String>,
+}
+
 /// A shell command that ran `loft`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct LoftRun {
@@ -67,6 +78,8 @@ pub struct Activity {
     /// Each agent's mode, and its stretches of plan and spec mode.
     modes: Modes,
     loft: Vec<LoftRun>,
+    /// The breaches the guards kept, in the order they came.
+    guards: Vec<Guarded>,
     /// The `loft` runs still going on, by their tool call's id.
     open_loft: BTreeMap<String, usize>,
     /// Whether an event of the session was kept yet.
@@ -141,12 +154,30 @@ impl Activity {
             "subagent.end" => self.run_ended(event),
             "tool.start" => self.tool_started(event, stage),
             "tool.end" => self.tool_ended(event),
+            "guard" => self.guarded(event, stage),
             _ => false,
         };
         if changed {
             self.last_ended = Some(at);
         }
         changed
+    }
+
+    fn guarded(&mut self, event: &Event, stage: Option<&str>) -> bool {
+        let (Some(rule), Some(response)) = (
+            event.posted["rule"].as_str(),
+            event.posted["response"].as_str(),
+        ) else {
+            return false;
+        };
+        self.guards.push(Guarded {
+            at: event.at,
+            rule: rule.to_owned(),
+            response: response.to_owned(),
+            who: event.who.clone(),
+            stage: stage.map(ToOwned::to_owned),
+        });
+        true
     }
 
     fn run_started(&mut self, event: &Event, stage: Option<&str>) -> bool {
@@ -246,6 +277,10 @@ impl Activity {
             let runs = self.loft.iter().map(loft_run);
             fields.push(("loft", Out::Sequence(runs.collect())));
         }
+        if !self.guards.is_empty() {
+            let guards = self.guards.iter().map(guard_fields);
+            fields.push(("guards", Out::Sequence(guards.collect())));
+        }
         write(&Out::Mapping(fields))
     }
 }
@@ -286,6 +321,24 @@ fn loft_run(run: &LoftRun) -> Out {
         fields.push(("failed", Out::Plain(failed.to_string())));
     }
     if let Some(stage) = &run.stage {
+        fields.push(("stage", Out::Token(stage.clone())));
+    }
+    Out::Mapping(fields)
+}
+
+/// A breach as the activity file writes it: when, its rule, what the guard did, and for a
+/// subagent's, its id and type.
+fn guard_fields(guard: &Guarded) -> Out {
+    let mut fields = vec![
+        ("at", time(guard.at)),
+        ("rule", Out::Token(guard.rule.clone())),
+        ("response", Out::Token(guard.response.clone())),
+    ];
+    if let Who::Sub { id, kind } = &guard.who {
+        fields.push(("agent", Out::Token(id.clone())));
+        fields.push(("type", Out::Token(kind.clone())));
+    }
+    if let Some(stage) = &guard.stage {
         fields.push(("stage", Out::Token(stage.clone())));
     }
     Out::Mapping(fields)

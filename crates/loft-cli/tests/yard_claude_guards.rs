@@ -8,6 +8,7 @@ use crate::served::Served;
 use crate::yard::Yard;
 use crate::yard_claude_hook::{context, hook, input};
 use crate::yard_serve_events::{dir, log, post};
+use crate::yard_serve_page_data::log_of;
 
 const AT: &str = "2026-01-01T00:00:00Z";
 
@@ -91,6 +92,20 @@ fn an_edit_outside_spec_is_denied_in_spec_naming_the_gate_and_kept_as_a_guard_ev
         .find(|event| event["kind"] == "guard")
         .unwrap();
     assert!(event.get("agent").is_none(), "{event}");
+}
+
+#[test]
+fn a_refusal_reaches_the_page_in_its_session_s_activity_with_its_rule_and_its_stage() {
+    let (yard, served) = served();
+    in_spec(&yard, &served);
+    assert!(denied(&hook(&yard, &editing(&yard, "src/lib.rs"), None)).is_some());
+    let read = log_of(&yard, &served, "feature");
+    let guards = &read["activity"][0]["guards"];
+    assert_eq!(guards.as_array().map(Vec::len), Some(1), "{read}");
+    assert_eq!(guards[0]["rule"], "code-in-spec");
+    assert_eq!(guards[0]["response"], "refused");
+    assert_eq!(guards[0]["stage"], read["stages"][0]["key"], "{read}");
+    assert!(guards[0].get("agent").is_none(), "{guards}");
 }
 
 #[test]

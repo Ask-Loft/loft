@@ -35181,6 +35181,18 @@ links:
       - file: "crates/loft-cli/tests/yard_write_guards.rs"
         name: "a_stage_made_active_or_a_plan_sent_in_spec_is_refused_and_writes_nothing"
         body: edd3f42e42970fd7670faab4219fa912faedc615bdc754738886426e558d65a9
+  - node: 01a21e01-0049-7466-8c54-e535d7cd0e97
+    reviewed: a616d80868150c084d09f95846583232fd8170e75cb1a09bd49060c8d91f07c2
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/timeline.test.js"
+        name: "a guard's refusal is marked on its agent's band of the stretch it was made in, and a warning outside every stretch is a line of its own that names its agent"
+        body: fa8b58cb04ebd04dc9fbcb73faa1547c4db8c208300ab5d8b10f508f8ad58136
+      - file: "crates/loft-cli/yard-page-tests/unit/gantt.test.js"
+        name: "each guard's mark is a tick in the track of modes at its time, naming what it did, its rule and its agent on hover"
+        body: c99a7056906238ace8c7aace4de0045817b4e915ae9b9dcb702e2f364acbb47a
+      - file: "crates/loft-cli/tests/yard_claude_guards.rs"
+        name: "a_refusal_reaches_the_page_in_its_session_s_activity_with_its_rule_and_its_stage"
+        body: 962d49d3c0dcbea110691f2a3f1cf075d1cd3c827ecb6bc165a666e05841363c
   - node: 01a21e01-0049-7466-8c54-e537fbda77d6
     reviewed: cc6b77f6304e20db7c786bd7a5a6364264ec13a94cc9e33614aa514796bef2ee
     tests:

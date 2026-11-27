@@ -13,6 +13,7 @@ import * as kept from '../lib/kept.js';
 import * as prefs from '../lib/prefs.js';
 import { separator } from '../lib/separator.js';
 import { FOLD, chart, folds, minimumWidth, place, scale, ticks } from '../model/gantt.js';
+import { agentLabel, guardDid } from '../model/log.js';
 import { summary } from '../model/consultation.js';
 import { consultLine } from './consult-line.js';
 
@@ -227,9 +228,20 @@ function head(model, marks, draw) {
             name.length * LETTER <= wide - 6 ? h('span', { class: 'band-label' }, name) : null,
           );
         }),
+        model.guards.map((/** @type {any} */ mark) =>
+          h('span', { class: `guard-tick guard-tick--${mark.response}`, style: draw.left(mark.at), title: guardTitle(mark) }),
+        ),
       ),
     ),
   );
+}
+
+/**
+ * The words on hover of a guard's tick: what it did, the rule broken, when, and by which agent.
+ * @param {any} mark
+ */
+function guardTitle(mark) {
+  return `${guardDid(mark)}: the rule ${mark.rule}, ${when(new Date(mark.at).toISOString())} · ${agentLabel(mark)}`;
 }
 
 /**
