@@ -70,6 +70,12 @@
           "items": {
             "$ref": "#/$defs/error"
           }
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       }
     },
@@ -199,7 +205,8 @@
             "stale",
             "held",
             "nothing-to-send",
-            "view"
+            "view",
+            "guard"
           ]
         },
         "message": {

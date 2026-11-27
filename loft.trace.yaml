@@ -35094,6 +35094,9 @@ links:
   - node: 01a21e01-0049-7466-8c54-e524f38d42b8
     reviewed: fb3b6d60904ee19a4c53661bbeae45ec70231189cc106fe0fe953ee28261774c
     tests:
+      - file: "crates/loft-cli/tests/yard_write_guards.rs"
+        name: "at_warn_a_refused_write_is_written_with_its_warning"
+        body: c0ac499046e106aaf58f4aebc63a88b50cc1600728208074ee2e29760ae2e9a8
       - file: "crates/loft-cli/tests/yard_claude_guards.rs"
         name: "at_warn_a_hard_breach_goes_through_and_the_agent_is_told_and_at_record_it_is_only_kept"
         body: 2ec4a914644010744519e0e4ff0bdc03ff8045a00f5019783cacb6cb8c4c3db4
@@ -35142,6 +35145,12 @@ links:
       - file: "crates/yardlog/src/guards/tests.rs"
         name: "a_refusal_in_spec_names_the_steps_of_the_gate_still_to_take_in_order"
         body: f099b8291bb6a0d6c6ba6fdbfa0c4d9aca087c72da0062ad5ae658a79a1cafc7
+  - node: 01a21e01-0049-7466-8c54-e5309a773818
+    reviewed: 8177bb04b6b43822e6e97029e791455401034c911f7d2dbd41e93d1e68e82b44
+    tests:
+      - file: "crates/loft-cli/tests/yard_write_guards.rs"
+        name: "a_stage_made_active_or_a_plan_sent_in_spec_is_refused_and_writes_nothing"
+        body: edd3f42e42970fd7670faab4219fa912faedc615bdc754738886426e558d65a9
   - node: 01a21e01-0049-7466-8c54-e5318ef292ee
     reviewed: 91f11713772366331ec7d81f35357fbded36dc70e652eeae2b15741e44164d53
     tests:
@@ -35166,6 +35175,12 @@ links:
       - file: "crates/loft-cli/tests/yard_codex_guards.rs"
         name: "a_codex_patch_of_spec_alone_goes_through_and_one_of_code_is_denied_in_spec"
         body: 2ffcdc2bb79418d422de4c09e2c0b2b011721f5719e77c67c99ce94801228be6
+  - node: 01a21e01-0049-7466-8c54-e53408a4b315
+    reviewed: fbaefc0bb418fa21afac8e24687ef77c16fc67329534986bc25dad32afbed740
+    tests:
+      - file: "crates/loft-cli/tests/yard_write_guards.rs"
+        name: "a_stage_made_active_or_a_plan_sent_in_spec_is_refused_and_writes_nothing"
+        body: edd3f42e42970fd7670faab4219fa912faedc615bdc754738886426e558d65a9
   - node: 01a21e01-0049-7466-8c54-e537fbda77d6
     reviewed: cc6b77f6304e20db7c786bd7a5a6364264ec13a94cc9e33614aa514796bef2ee
     tests:
@@ -35286,6 +35301,45 @@ links:
       - file: "crates/yardlog/src/guards/tests.rs"
         name: "a_pre_approval_takes_the_place_of_the_approval_and_of_no_other_step"
         body: 7ffa611190057f497e5058d7a46f767357209745c311591f83a499c379f14afd
+  - node: 01a21e01-0049-7466-8c54-e54acfa46d7e
+    reviewed: 23d210dfe36052aac61f1e02605ad6a53e15c008ca0c304bf4dd3c7275b6dfe8
+    tests:
+      - file: "crates/loft-cli/tests/yard_write_guards.rs"
+        name: "an_approval_sent_while_the_latest_view_was_recorded_at_another_state_root_is_refused"
+        body: 1e317ab7e791e52b5fd6e607e41bb615afc67f4c47a302f68419b1f3f1961087
+      - file: "crates/loft-cli/tests/yard_write_guards.rs"
+        name: "an_approval_sent_in_spec_needs_a_view_at_the_state_root_in_yard_log_or_in_its_own_batch"
+        body: 47d5945f564ee006a801c7df39e8a3cd8fb385a05990f5e164929cb2a264c616
+  - node: 01a21e01-0049-7466-8c54-e54b782f5dad
+    reviewed: 690b79dc8963c5cbe92048f26c11d3885fa4d3505aca0c15abd6a709b79d1281
+    tests:
+      - file: "crates/loft-cli/tests/yard_write_guards.rs"
+        name: "an_approval_sent_in_spec_needs_a_view_at_the_state_root_in_yard_log_or_in_its_own_batch"
+        body: 47d5945f564ee006a801c7df39e8a3cd8fb385a05990f5e164929cb2a264c616
+  - node: 01a21e01-0049-7466-8c54-e54cd0e0a826
+    reviewed: 58da0514fae03567433cf374ecadce8ebad52db2f4018ea3a8f44eff5a9a253b
+    tests:
+      - file: "crates/loft-cli/tests/yard_write_guards.rs"
+        name: "an_approval_sent_in_build_needs_no_view"
+        body: 1025ba38bd2ce84c6c75baa3360a54764357334ac5eb0bd8c6c3721b5ed8e242
+  - node: 01a21e01-0049-7466-8c54-e54e01ad42e1
+    reviewed: c1b3b2538c23418435013cfc4699cc26cc815b53ac5972688d2dac49966c84ca
+    tests:
+      - file: "crates/loft-cli/tests/yard_write_guards.rs"
+        name: "a_stage_made_active_or_a_plan_sent_in_spec_is_refused_and_writes_nothing"
+        body: edd3f42e42970fd7670faab4219fa912faedc615bdc754738886426e558d65a9
+  - node: 01a21e01-0049-7466-8c54-e54fec7afe06
+    reviewed: 58f0d89cb1bbd84749cee7073ac782a9d4c79364f189557af97b617ffa39f2ef
+    tests:
+      - file: "crates/loft-cli/tests/yard_write_guards.rs"
+        name: "a_stage_made_active_or_a_plan_sent_in_spec_is_refused_and_writes_nothing"
+        body: edd3f42e42970fd7670faab4219fa912faedc615bdc754738886426e558d65a9
+  - node: 01a21e01-0049-7466-8c54-e550a6e2959f
+    reviewed: 46a6da1073f13989bd9b02900d4dbfbb6fa8734a40456703f85fa61c784c69ef
+    tests:
+      - file: "crates/loft-cli/tests/yard_write_guards.rs"
+        name: "other_blocks_are_written_in_spec"
+        body: fb8d1e92570cd51d07fd843ae31f82fe6dc81891393958d6f11772b2c73f0a98
   - node: 01a21e01-0049-7466-8c54-e5521fb66e5d
     reviewed: 883417f77a40afd148c660c1cc1d0761e034bed020b438bd670d40d2cadb1f0e
     tests:

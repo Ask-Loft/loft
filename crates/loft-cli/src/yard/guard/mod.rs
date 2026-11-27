@@ -60,16 +60,29 @@ pub fn open_log(dir: &Path) -> Option<(YardLog, PathBuf)> {
 pub fn judge(
     home: Option<&Home>,
     agent: &Agent,
+    place: (&YardLog, &Path),
+    action: &Action,
+) -> Option<Judged> {
+    judge_with(home, agent, place, action, |_| {})
+}
+
+/// As [`judge`], with the facts read changed by `adjust` first, as a write that holds a view of
+/// its own changes them.
+pub fn judge_with(
+    home: Option<&Home>,
+    agent: &Agent,
     (log, root): (&YardLog, &Path),
     action: &Action,
+    adjust: impl FnOnce(&mut Facts),
 ) -> Option<Judged> {
     let replayed = home.map_or(UNHEARD, |home| replay(home, agent, log));
     let checks = matches!(action, Action::Commit(files)
         if files.iter().any(|file| file.place() == guards::Place::Spec));
-    let facts = Facts {
+    let mut facts = Facts {
         gate: facts::gate(log, root, checks),
         plans: facts::plans(log, agent, replayed.warned_in_stage),
     };
+    adjust(&mut facts);
     let breach = guards::judge(replayed.mode, action, facts)?;
     let (level, _) = level(root);
     Some(Judged {

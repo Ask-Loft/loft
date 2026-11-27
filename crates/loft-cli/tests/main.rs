@@ -195,4 +195,5 @@ mod yard_views;
 mod yard_wait;
 mod yard_working_tree;
 mod yard_write;
+mod yard_write_guards;
 mod yard_write_mode_events;
