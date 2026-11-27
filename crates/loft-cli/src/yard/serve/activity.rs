@@ -120,10 +120,11 @@ impl Activity {
         let at = event.at;
         let main = event.who.is_main();
         let mut changed = metadata_changed;
-        if !self.heard && !event.by_person() {
+        if !self.heard && !event.by_person() && !event.made_by_write() {
             self.heard = true;
             // A turn under way when Yard Log opened is kept from the first event heard of it;
-            // an event the person made, such as an approval's, is not one of the session's own.
+            // an event the person made, such as an approval's, is not one of the session's own,
+            // and one a write of Yard Log made is no sign of a turn.
             if main && event.kind != "turn.start" {
                 changed |= start(&mut self.turns, at);
             }

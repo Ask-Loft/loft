@@ -72,6 +72,15 @@ pub(crate) fn log(yard: &Yard, session: &str) -> Vec<Value> {
         .collect()
 }
 
+/// The events of session `session`'s event log that its agents posted, leaving out those a
+/// write of Yard Log made, such as a stage made active.
+pub(crate) fn posted_log(yard: &Yard, session: &str) -> Vec<Value> {
+    log(yard, session)
+        .into_iter()
+        .filter(|event| event["via"] != "write")
+        .collect()
+}
+
 /// The key of the stage `shape` and of the one submission.
 pub(crate) fn keys(yard: &Yard) -> (String, String) {
     let read = yard.read("s1", &[]);
@@ -135,7 +144,7 @@ fn an_event_whose_branch_has_no_yard_log_or_a_closed_one_is_not_recorded() {
         ],
     );
     assert_eq!(posted["skipped"], 2);
-    assert_eq!(log(&yard, "s1"), Vec::<Value>::new());
+    assert_eq!(posted_log(&yard, "s1"), Vec::<Value>::new());
     assert!(session_file(&yard, "activity", "s1").is_none());
     assert!(session_file(&yard, "tokens", "s1").is_none());
 }

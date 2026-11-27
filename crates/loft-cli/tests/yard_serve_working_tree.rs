@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 
 use crate::common::Scratch;
 use crate::yard::{BRANCH, Yard};
-use crate::yard_serve_events::{event, log, open, post, session_file, tokens};
+use crate::yard_serve_events::{event, open, post, posted_log, session_file, tokens};
 
 const THERE: &str = r#"[{"id": "there", "kind": "stage", "title": "There", "status": "active"}]"#;
 const THERE_DONE: &str =
@@ -42,7 +42,7 @@ fn a_main_agent_s_event_is_filed_under_the_worktree_that_holds_its_working_stage
     let there = Scratch::empty();
     work_there(&yard, &there, THERE);
     post(&served, &[request(&yard, 1, 7)]);
-    let kept = log(&yard, "s1");
+    let kept = posted_log(&yard, "s1");
     assert_eq!(kept[0]["tree"], top(&there).as_str(), "{kept:?}");
     let text = tokens_there(&there).unwrap();
     assert!(text.contains("tokens:\n  input: 7\n"), "{text}");
@@ -63,7 +63,7 @@ fn the_events_of_a_turn_whose_working_stage_moves_are_split_where_it_moved() {
     );
     work_there(&yard, &there, THERE_DONE);
     post(&served, &[request(&yard, 2, 5)]);
-    let trees: Vec<Value> = log(&yard, "s1")
+    let trees: Vec<Value> = posted_log(&yard, "s1")
         .iter()
         .map(|line| line["tree"].clone())
         .collect();
@@ -82,7 +82,10 @@ fn a_worktree_whose_yard_log_is_closed_never_takes_an_event() {
     let tree = there.0.display().to_string();
     yard.run(&["close", "--session", "s1", "--tree", &tree]);
     post(&served, &[request(&yard, 1, 2)]);
-    assert_eq!(log(&yard, "s1")[0]["tree"], top(&yard.scratch).as_str());
+    assert_eq!(
+        posted_log(&yard, "s1")[0]["tree"],
+        top(&yard.scratch).as_str()
+    );
 }
 
 #[test]
@@ -98,7 +101,7 @@ fn a_subagent_in_a_worktree_of_its_own_files_its_events_there_while_its_main_age
     sub["agent"] = json!({ "id": "a1", "type": "Explore" });
     let main = event(&yard, "turn.start", 0, &json!({}));
     post(&served, &[main, sub]);
-    let kept = log(&yard, "s1");
+    let kept = posted_log(&yard, "s1");
     assert_eq!(kept[0]["tree"], top(&there).as_str(), "{kept:?}");
     assert_eq!(kept[1]["tree"], top(&own).as_str(), "{kept:?}");
 }

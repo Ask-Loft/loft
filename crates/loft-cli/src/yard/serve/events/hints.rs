@@ -1,6 +1,7 @@
 //! What a batch of events tells the machine beside the session's files: that each session is
 //! live, and where each session's main agent works. Both are hints, which an event the person
-//! made, such as an approval's, never gives.
+//! made, such as an approval's, never gives; an event a write of Yard Log made tells that its
+//! session is live, but not where its main agent works.
 
 use std::collections::HashMap;
 use std::path::Path;
@@ -35,10 +36,9 @@ pub(super) fn hear(home: &Home, events: &[Event]) {
 /// with where the main agent is now.
 pub(super) fn note_main_dirs(home: &Home, events: &[Event]) {
     let mut last: HashMap<(&str, &str), &str> = HashMap::new();
-    for event in events
-        .iter()
-        .filter(|event| matches!(event.who, Who::Main) && !event.by_person())
-    {
+    for event in events.iter().filter(|event| {
+        matches!(event.who, Who::Main) && !event.by_person() && !event.made_by_write()
+    }) {
         last.insert(
             (event.host.as_str(), event.session.as_str()),
             event.dir.as_str(),

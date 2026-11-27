@@ -29,7 +29,8 @@ fn log(yard: &Yard) -> Vec<Value> {
     fs::read_to_string(yard.scratch.home().join(".yard/events/s1.jsonl"))
         .unwrap()
         .lines()
-        .map(|line| serde_json::from_str(line).unwrap())
+        .map(|line| serde_json::from_str::<Value>(line).unwrap())
+        .filter(|event| event["via"] != "write")
         .collect()
 }
 
