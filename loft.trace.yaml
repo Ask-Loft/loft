@@ -31998,6 +31998,18 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/gantt.test.js"
         name: "each stretch of plan or spec mode is drawn in the track of modes and shaded over every lane, labeled with its mode and its length on hover"
         body: 0ba47a08d2c589b23f10f57d7c6e29e32cd72b172a0adbcb2719e65b2dbae274
+  - node: 01a21e01-004a-74be-8e11-771266ad3c8f
+    reviewed: b88924e3daacd0c654ba10036b05d2663c7da9d533f0808d8f4514def939455e
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/gantt.test.js"
+        name: "a subagent's stretch of plan mode is shaded across its own lane and in no other, and stays out of the track of modes"
+        body: ccd33cd286d00ecf5788df4867485058dfc5e175274f37a63cdab5daec191209
+  - node: 01a21e01-004a-74be-8e11-7713b944b19d
+    reviewed: 019e0dc0de3c17984c0340ff88df3f51beb55af1d313ecec82fd0ced01e346c0
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/gantt.test.js"
+        name: "where the chart holds more than one session each stretch in the track of modes names its session's host on hover"
+        body: 2bd1a564afb8ad2984ab1e0309c3287279414d9dcf25d148bddb94e53892aa50
   - node: 01a1646f-546d-7042-befd-eb7fd8a33165
     reviewed: 88b8e5702eb6aee00627b54bf7d07060f8be358cacd5c7dd537315f2c4cadac9
     tests:
@@ -32016,6 +32028,12 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/gantt.test.js"
         name: "each stretch of plan or spec mode is drawn in the track of modes and shaded over every lane, labeled with its mode and its length on hover"
         body: 0ba47a08d2c589b23f10f57d7c6e29e32cd72b172a0adbcb2719e65b2dbae274
+  - node: 01a21e01-004a-74be-8e11-7714d186e1dd
+    reviewed: 090c2882be1a866bc5fb0166cc5d73b6396339c67c246d7443420a4da144ff9a
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/gantt.test.js"
+        name: "a subagent's stretch of spec mode is shaded and hatched across its run in the bar of the stage it worked for, and in no lane"
+        body: a6112c4e6aa04dec8c2f0d3f900150904684b66b55d17761d05df78915424dc6
   - node: 01a1a7e1-2b67-777d-ab6f-d4c0f9768d94
     reviewed: 79ca99db616f8ae22122415971dd862fe4255655d46702d846af7b1ff85d42ec
     tests:

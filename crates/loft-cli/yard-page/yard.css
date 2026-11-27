@@ -1029,6 +1029,7 @@ svg[id^="diagram-"] .label { display: revert; gap: normal; color: inherit; font-
 .seg--wait { background: var(--series-wait); z-index: 4; border: 0; padding: 0; cursor: pointer; }
 .seg--work { background: var(--series-work); opacity: 0.55; }
 .seg--subagent { background: var(--series-subagent); z-index: 4; cursor: pointer; }
+.track-cell > .run-band { top: 5px; bottom: auto; height: 14px; z-index: 4; pointer-events: none; }
 .stage-bar { z-index: 3; padding: 0; border: 1.25px solid var(--signal); border-radius: 2px; background: none; cursor: pointer; }
 .stage-bar.status--done { border-color: var(--done); }
 .stage-bar.status--dropped { border-color: var(--drop); border-style: dashed; }
