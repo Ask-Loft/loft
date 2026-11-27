@@ -30242,28 +30242,55 @@ links:
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/timeline.test.js"
         name: "the blocks written during one stretch of plan mode are drawn together under a band that names it"
-        body: 1ed6b8b5d6ead141132a980194144e9cbccf2b63fc177168fa281712b5c0cd88
+        body: 7c5ac2b7eff7e8b4f5801b13025ecc4a6c2376c0d7cb791f1df488342fb1cf00
       - file: "crates/loft-cli/yard-page-tests/unit/timeline.test.js"
         name: "a band of spec mode is told apart from a band of plan mode by its class, its hatching and its label"
-        body: 089a8d4acfec4c614cbee67ad3ccf17bb3049227c161d60dda98460d195007c3
+        body: ad16206e9d4994b5ad8a60e7994c42e9b80a36a82a57f51334fd574eb4905ce6
   - node: 01a1646f-546d-7042-befd-eb32c1f70c7e
     reviewed: 97148d77b7d85116a8d2f074e535def9e01c59367e3bf824c531208a16042693
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/timeline.test.js"
         name: "the blocks written during one stretch of plan mode are drawn together under a band that names it"
-        body: 1ed6b8b5d6ead141132a980194144e9cbccf2b63fc177168fa281712b5c0cd88
+        body: 7c5ac2b7eff7e8b4f5801b13025ecc4a6c2376c0d7cb791f1df488342fb1cf00
   - node: 01a1646f-546d-7042-befd-eb35c3a78477
     reviewed: 895743b1f3fc5695da0eb97e93d3fa500e7877212a9684134812d5ca2f5de841
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/timeline.test.js"
         name: "the blocks written during one stretch of plan mode are drawn together under a band that names it"
-        body: 1ed6b8b5d6ead141132a980194144e9cbccf2b63fc177168fa281712b5c0cd88
+        body: 7c5ac2b7eff7e8b4f5801b13025ecc4a6c2376c0d7cb791f1df488342fb1cf00
+  - node: 01a21e01-004a-74be-8e11-770f0c5988d0
+    reviewed: dc87e3234e3bfae5d8b503cb806987a2fddb4229be5a9134b2bd4ca1606ea1d0
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/timeline.test.js"
+        name: "a block counts for a stretch only where its writer is the stretch's agent, and another agent's block is drawn outside the band"
+        body: 071b4df90e8849d3243a6b821d20eff5a7233bdcc7501fbd5bec05fb6d97d19f
+      - file: "crates/loft-cli/yard-page-tests/unit/timeline.test.js"
+        name: "a subagent's stretch holds only that subagent's blocks, and its main agent's blocks meanwhile stay outside it"
+        body: a2d1efac094bfe5c4b6a8430bc9fc1b75488dc44a8291db26f9a071c89547cf5
+      - file: "crates/loft-cli/yard-page-tests/unit/timeline.test.js"
+        name: "every agent's stretches are read from the activity, each naming its agent, its host and a subagent's type"
+        body: fd093b776582462bb95eead7f829e7307cdb34260955f6b7a1258cbc8a5645bc
+  - node: 01a21e01-004a-74be-8e11-77100e8114df
+    reviewed: f65a73f1781d56db4b7cd6d18a5c84a92f1de75906cf16a2e2bef671c8f0a58d
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/timeline.test.js"
+        name: "a block counts for a stretch only where its writer is the stretch's agent, and another agent's block is drawn outside the band"
+        body: 071b4df90e8849d3243a6b821d20eff5a7233bdcc7501fbd5bec05fb6d97d19f
+      - file: "crates/loft-cli/yard-page-tests/unit/timeline.test.js"
+        name: "a subagent's stretch holds only that subagent's blocks, and its main agent's blocks meanwhile stay outside it"
+        body: a2d1efac094bfe5c4b6a8430bc9fc1b75488dc44a8291db26f9a071c89547cf5
+  - node: 01a21e01-004a-74be-8e11-7711073fb33e
+    reviewed: dd47ce48ebac558ec433aeb4187a9b2aa1e0f1ec14ed9e166ecab6a8ff9e96af
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/timeline.test.js"
+        name: "where a stage holds blocks of more than one agent each band names its agent's host and a subagent's type, and otherwise none"
+        body: bf478ff84f2444230a6818ba679753ea411be8341304d84d6ec601338b2152e0
   - node: 01a1646f-546d-7042-befd-eb3400bc25ff
     reviewed: 99673fcb23eda96376fae1f7738162ea0ae8819d77fd94fa5b4360496b164243
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/timeline.test.js"
         name: "a band of spec mode is told apart from a band of plan mode by its class, its hatching and its label"
-        body: 089a8d4acfec4c614cbee67ad3ccf17bb3049227c161d60dda98460d195007c3
+        body: ad16206e9d4994b5ad8a60e7994c42e9b80a36a82a57f51334fd574eb4905ce6
   - node: 01a17b28-3826-7755-a564-ddfae0c6fd36
     reviewed: db97d0adbd0e8583c8c19c755e550b93655d871f2947d48c64f24f59c0092957
     tests:
@@ -30278,25 +30305,25 @@ links:
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/timeline.test.js"
         name: "a plan fallback band uses its current presentation and decision times and contains that plan alone"
-        body: 42074392937b509ea58f62796b3d6afc7491d11496bd5ecfac49f5da2df7e8f2
+        body: 852cb239db28a8ab02bcee635d3543b72258c5bcf0dcdf10e1ab44bc5acb329d
   - node: 01a17b28-c0f9-7056-82dd-76cfcc7c78cc
     reviewed: 8c8d850ceb53207c6b74ec2bc9213b59532f9e64b82697ae7f3b725283089dcc
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/timeline.test.js"
         name: "a plan fallback band uses its current presentation and decision times and contains that plan alone"
-        body: 42074392937b509ea58f62796b3d6afc7491d11496bd5ecfac49f5da2df7e8f2
+        body: 852cb239db28a8ab02bcee635d3543b72258c5bcf0dcdf10e1ab44bc5acb329d
   - node: 01a17b28-3826-7755-a564-ddfc714df647
     reviewed: 0300b10c59c7e7f81919d7c1b78928aa18442f6e9efb749efafa4c7aff826556
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/timeline.test.js"
         name: "a plan within native plan activity reuses its band once and otherwise receives its own Plan mode band"
-        body: 3c98340c7c8f9de04a0a5a9662bf5290627cef8f44c6a826f6dbeec2344235b8
+        body: c75af9b2990111ef6cd95c1debcc6ce1e4be8e5f9a2eff82f5e8e87beb7b0059
   - node: 01a17b28-3826-7755-a564-ddfd119e623a
     reviewed: 6ee2246026ce2f15cddbbe88015af83b55453016d98839f0afddbbbe53111ff8
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/timeline.test.js"
         name: "a plan fallback band uses its current presentation and decision times and contains that plan alone"
-        body: 42074392937b509ea58f62796b3d6afc7491d11496bd5ecfac49f5da2df7e8f2
+        body: 852cb239db28a8ab02bcee635d3543b72258c5bcf0dcdf10e1ab44bc5acb329d
   - node: 01a1646f-546d-7042-befd-eb37bdcb84e2
     reviewed: db44386511e9b90551f457cb58857f9358672c39fc983b1afadb08754dfbaadc
     tests:

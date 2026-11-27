@@ -83,6 +83,21 @@ export function agentKey(by) {
   return by.agent ? `${session}/${by.agent}` : session;
 }
 
+/** The names of the hosts Yard knows, by the name its records give each. */
+const HOSTS = new Map([
+  ['claude-code', 'Claude Code'],
+  ['codex', 'Codex'],
+]);
+
+/**
+ * The name of the host an agent runs in, or the host as its records give it where Yard knows no
+ * other name for it.
+ * @param {string | undefined} host
+ */
+export function hostName(host) {
+  return HOSTS.get(String(host)) ?? String(host ?? 'an unknown host');
+}
+
 /**
  * A word with its count: `1 block`, `3 blocks`.
  * @param {number} count
