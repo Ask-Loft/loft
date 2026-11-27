@@ -30242,28 +30242,67 @@ links:
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/timeline.test.js"
         name: "the blocks written during one stretch of plan mode are drawn together under a band that names it"
-        body: 1ed6b8b5d6ead141132a980194144e9cbccf2b63fc177168fa281712b5c0cd88
+        body: 7c5ac2b7eff7e8b4f5801b13025ecc4a6c2376c0d7cb791f1df488342fb1cf00
       - file: "crates/loft-cli/yard-page-tests/unit/timeline.test.js"
         name: "a band of spec mode is told apart from a band of plan mode by its class, its hatching and its label"
-        body: 089a8d4acfec4c614cbee67ad3ccf17bb3049227c161d60dda98460d195007c3
+        body: ad16206e9d4994b5ad8a60e7994c42e9b80a36a82a57f51334fd574eb4905ce6
   - node: 01a1646f-546d-7042-befd-eb32c1f70c7e
     reviewed: 97148d77b7d85116a8d2f074e535def9e01c59367e3bf824c531208a16042693
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/timeline.test.js"
         name: "the blocks written during one stretch of plan mode are drawn together under a band that names it"
-        body: 1ed6b8b5d6ead141132a980194144e9cbccf2b63fc177168fa281712b5c0cd88
+        body: 7c5ac2b7eff7e8b4f5801b13025ecc4a6c2376c0d7cb791f1df488342fb1cf00
   - node: 01a1646f-546d-7042-befd-eb35c3a78477
     reviewed: 895743b1f3fc5695da0eb97e93d3fa500e7877212a9684134812d5ca2f5de841
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/timeline.test.js"
+        name: "a listed task counts for the stretch of the agent that listed it, whoever wrote its current version"
+        body: a5f023f76cc95309307b530057e08f237803ae2602b19bbe8259572a9a24fc43
+      - file: "crates/loft-cli/yard-page-tests/unit/timeline.test.js"
         name: "the blocks written during one stretch of plan mode are drawn together under a band that names it"
-        body: 1ed6b8b5d6ead141132a980194144e9cbccf2b63fc177168fa281712b5c0cd88
+        body: 7c5ac2b7eff7e8b4f5801b13025ecc4a6c2376c0d7cb791f1df488342fb1cf00
+  - node: 01a21e01-004a-74be-8e11-770f0c5988d0
+    reviewed: dc87e3234e3bfae5d8b503cb806987a2fddb4229be5a9134b2bd4ca1606ea1d0
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/timeline.test.js"
+        name: "a listed task counts for the stretch of the agent that listed it, whoever wrote its current version"
+        body: a5f023f76cc95309307b530057e08f237803ae2602b19bbe8259572a9a24fc43
+      - file: "crates/loft-cli/yard-page-tests/unit/timeline.test.js"
+        name: "a block counts for a stretch only where its writer is the stretch's agent, and another agent's block is drawn outside the band"
+        body: 071b4df90e8849d3243a6b821d20eff5a7233bdcc7501fbd5bec05fb6d97d19f
+      - file: "crates/loft-cli/yard-page-tests/unit/timeline.test.js"
+        name: "a subagent's stretch holds only that subagent's blocks, and its main agent's blocks meanwhile stay outside it"
+        body: bd57b6833e928cf6fe014d7797d2a6983a24628bbd8909d90c5b0cbd21fab6d1
+      - file: "crates/loft-cli/yard-page-tests/unit/timeline.test.js"
+        name: "every agent's stretches are read from the activity, each naming its agent, its host and a subagent's type"
+        body: 72976df9fbb82aa78346100a8bd67adc1fa0ce776d0322b551fdabe0cc76ca45
+  - node: 01a21e01-004a-74be-8e11-77100e8114df
+    reviewed: f65a73f1781d56db4b7cd6d18a5c84a92f1de75906cf16a2e2bef671c8f0a58d
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/timeline.test.js"
+        name: "a stretch that another agent's block divides goes on in a band marked as continued, naming its start and length once"
+        body: a58fe8c5ffaf2f51d59a5a6a12af409287c25db345c18ce78f226d7a2de933d2
+      - file: "crates/loft-cli/yard-page-tests/unit/timeline.test.js"
+        name: "a block counts for a stretch only where its writer is the stretch's agent, and another agent's block is drawn outside the band"
+        body: 071b4df90e8849d3243a6b821d20eff5a7233bdcc7501fbd5bec05fb6d97d19f
+      - file: "crates/loft-cli/yard-page-tests/unit/timeline.test.js"
+        name: "a subagent's stretch holds only that subagent's blocks, and its main agent's blocks meanwhile stay outside it"
+        body: bd57b6833e928cf6fe014d7797d2a6983a24628bbd8909d90c5b0cbd21fab6d1
+  - node: 01a21e01-004a-74be-8e11-7711073fb33e
+    reviewed: dd47ce48ebac558ec433aeb4187a9b2aa1e0f1ec14ed9e166ecab6a8ff9e96af
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/timeline.test.js"
+        name: "a subagent whose type is not recorded is named a subagent once"
+        body: bef3a254bab8af4c6e80e2fd7af5b98bae14ee7637622bdbb095bb00c28459f4
+      - file: "crates/loft-cli/yard-page-tests/unit/timeline.test.js"
+        name: "where a stage holds blocks of more than one agent each band names its agent's host and a subagent's type, and otherwise none"
+        body: bc109cf836d7fb8d89c9a853b002cad5d3e16f96d4c0a1f9fa677c269cf7604b
   - node: 01a1646f-546d-7042-befd-eb3400bc25ff
     reviewed: 99673fcb23eda96376fae1f7738162ea0ae8819d77fd94fa5b4360496b164243
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/timeline.test.js"
         name: "a band of spec mode is told apart from a band of plan mode by its class, its hatching and its label"
-        body: 089a8d4acfec4c614cbee67ad3ccf17bb3049227c161d60dda98460d195007c3
+        body: ad16206e9d4994b5ad8a60e7994c42e9b80a36a82a57f51334fd574eb4905ce6
   - node: 01a17b28-3826-7755-a564-ddfae0c6fd36
     reviewed: db97d0adbd0e8583c8c19c755e550b93655d871f2947d48c64f24f59c0092957
     tests:
@@ -30278,25 +30317,25 @@ links:
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/timeline.test.js"
         name: "a plan fallback band uses its current presentation and decision times and contains that plan alone"
-        body: 42074392937b509ea58f62796b3d6afc7491d11496bd5ecfac49f5da2df7e8f2
+        body: 852cb239db28a8ab02bcee635d3543b72258c5bcf0dcdf10e1ab44bc5acb329d
   - node: 01a17b28-c0f9-7056-82dd-76cfcc7c78cc
     reviewed: 8c8d850ceb53207c6b74ec2bc9213b59532f9e64b82697ae7f3b725283089dcc
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/timeline.test.js"
         name: "a plan fallback band uses its current presentation and decision times and contains that plan alone"
-        body: 42074392937b509ea58f62796b3d6afc7491d11496bd5ecfac49f5da2df7e8f2
+        body: 852cb239db28a8ab02bcee635d3543b72258c5bcf0dcdf10e1ab44bc5acb329d
   - node: 01a17b28-3826-7755-a564-ddfc714df647
     reviewed: 0300b10c59c7e7f81919d7c1b78928aa18442f6e9efb749efafa4c7aff826556
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/timeline.test.js"
         name: "a plan within native plan activity reuses its band once and otherwise receives its own Plan mode band"
-        body: 3c98340c7c8f9de04a0a5a9662bf5290627cef8f44c6a826f6dbeec2344235b8
+        body: c75af9b2990111ef6cd95c1debcc6ce1e4be8e5f9a2eff82f5e8e87beb7b0059
   - node: 01a17b28-3826-7755-a564-ddfd119e623a
     reviewed: 6ee2246026ce2f15cddbbe88015af83b55453016d98839f0afddbbbe53111ff8
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/timeline.test.js"
         name: "a plan fallback band uses its current presentation and decision times and contains that plan alone"
-        body: 42074392937b509ea58f62796b3d6afc7491d11496bd5ecfac49f5da2df7e8f2
+        body: 852cb239db28a8ab02bcee635d3543b72258c5bcf0dcdf10e1ab44bc5acb329d
   - node: 01a1646f-546d-7042-befd-eb37bdcb84e2
     reviewed: db44386511e9b90551f457cb58857f9358672c39fc983b1afadb08754dfbaadc
     tests:
@@ -31971,6 +32010,18 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/gantt.test.js"
         name: "each stretch of plan or spec mode is drawn in the track of modes and shaded over every lane, labeled with its mode and its length on hover"
         body: 0ba47a08d2c589b23f10f57d7c6e29e32cd72b172a0adbcb2719e65b2dbae274
+  - node: 01a21e01-004a-74be-8e11-771266ad3c8f
+    reviewed: b88924e3daacd0c654ba10036b05d2663c7da9d533f0808d8f4514def939455e
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/gantt.test.js"
+        name: "a subagent's stretch of plan mode is shaded across its own lane and in no other, and stays out of the track of modes"
+        body: ccd33cd286d00ecf5788df4867485058dfc5e175274f37a63cdab5daec191209
+  - node: 01a21e01-004a-74be-8e11-7713b944b19d
+    reviewed: 019e0dc0de3c17984c0340ff88df3f51beb55af1d313ecec82fd0ced01e346c0
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/gantt.test.js"
+        name: "where the chart holds more than one session each stretch in the track of modes names its session's host on hover"
+        body: 2bd1a564afb8ad2984ab1e0309c3287279414d9dcf25d148bddb94e53892aa50
   - node: 01a1646f-546d-7042-befd-eb7fd8a33165
     reviewed: 88b8e5702eb6aee00627b54bf7d07060f8be358cacd5c7dd537315f2c4cadac9
     tests:
@@ -31989,6 +32040,15 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/gantt.test.js"
         name: "each stretch of plan or spec mode is drawn in the track of modes and shaded over every lane, labeled with its mode and its length on hover"
         body: 0ba47a08d2c589b23f10f57d7c6e29e32cd72b172a0adbcb2719e65b2dbae274
+  - node: 01a21e01-004a-74be-8e11-7714d186e1dd
+    reviewed: 090c2882be1a866bc5fb0166cc5d73b6396339c67c246d7443420a4da144ff9a
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/gantt.test.js"
+        name: "a subagent's stretch over its run is shaded only within the bar of the stage the run is drawn in"
+        body: 29e6b833c407edcf29cf440128ee9d80cb0dc8c47bc4126c064862ad5adc344a
+      - file: "crates/loft-cli/yard-page-tests/unit/gantt.test.js"
+        name: "a subagent's stretch of spec mode is shaded and hatched across its run in the bar of the stage it worked for, and in no lane"
+        body: c333f54dd8d77eb6683334cd5d95033b2c5a7d333a371e50a1c4ea7306bddcff
   - node: 01a1a7e1-2b67-777d-ab6f-d4c0f9768d94
     reviewed: 79ca99db616f8ae22122415971dd862fe4255655d46702d846af7b1ff85d42ec
     tests:

@@ -2,12 +2,13 @@
 // each lane holding its stages with their tasks, Loft runs, Loft views, the runs of the subagents
 // that owned no stage and worked for them, waits on the person and the agent's own work between
 // them; the idle time outside the main agent's turns and the subagents' runs, folded where it is
-// long; the stretches of plan and spec mode; and where the time that was not idle went. What has
+// long; the stretches of plan and spec mode, a main agent's across the chart and a subagent's in
+// its own work; and where the time that was not idle went. What has
 // no recorded end runs to now while its session is heard, and to its last event once it stopped
 // (`until.js`).
 
 import { agentKey, ms, who } from '../lib/format.js';
-import { blocksByKey } from './log.js';
+import { activityHost, blocksByKey, sessionStretches } from './log.js';
 import { caps, until } from './until.js';
 
 /** Idle time longer than this, in milliseconds, is folded to a fixed width. */
@@ -91,6 +92,7 @@ export function chart(log, at) {
   const start = starts.length ? Math.min(...starts) : now;
   const end = ends.length ? Math.max(...ends, start + 1000) : now;
   const idle = turns.length ? subtract([{ from: start, to: end }], turns) : [];
+  // A subagent's stretches lie in its own work only; the track of modes holds main agents'.
   const bands = sessions.flatMap((activity) => activity.bands);
   return {
     start,
@@ -98,13 +100,16 @@ export function chart(log, at) {
     lanes,
     idle: idle.map((span) => ({ ...span, folded: span.to - span.from > FOLD_AFTER })),
     bands,
+    several: sessions.length > 1,
     summary: summary(turns.length ? turns : [{ from: start, to: end }], lanes),
   };
 }
 
 /**
  * Each session's activity with its times in milliseconds, a stretch still going on ending now, or
- * at the session's last event once it stopped.
+ * at the session's last event once it stopped. Its main agent's stretches are its `bands`, each
+ * with its host; a subagent's are `subagentBands`, each with the subagent's page identity. An
+ * activity that names no host is Claude Code's.
  * @param {any} log
  * @param {number} now
  */
@@ -112,26 +117,27 @@ function activities(log, now) {
   const cap = caps(log, now);
   return (log?.activity ?? []).map((activity) => {
     const end = cap(activity);
+    const host = activityHost(activity);
+    /** @param {{ started: string, ended?: string }} item */
     const span = (item) => {
       const from = ms(item.started);
       return { from, to: item.ended ? ms(item.ended) : Math.max(from, end) };
     };
+    const stretches = sessionStretches(activity).map((stretch) => ({ ...stretch, ...span(stretch), open: !stretch.ended }));
     return {
     session: activity.session,
     turns: (activity.turns ?? []).map((turn) => span(turn)),
-    bands: [
-      ...(activity.plan ?? []).map((item) => ({ mode: 'plan', ...span(item), open: !item.ended })),
-      ...(activity.spec ?? []).map((item) => ({ mode: 'spec', ...span(item), open: !item.ended })),
-    ],
+    bands: stretches.filter((band) => !band.subagent),
+    subagentBands: stretches.filter((band) => band.subagent),
     subagents: (activity.subagents ?? []).map((run) => ({
       ...span(run),
-      agent: agentKey({ host: activity.host, session: activity.session, agent: run.agent }),
+      agent: agentKey({ host, session: activity.session, agent: run.agent }),
       type: run.type ?? 'subagent',
       stage: run.stage,
     })),
     loft: (activity.loft ?? []).map((run) => ({
       ...span(run),
-      agent: agentKey({ host: activity.host, session: activity.session, ...(run.agent === 'main' ? {} : { agent: run.agent }) }),
+      agent: agentKey({ host, session: activity.session, ...(run.agent === 'main' ? {} : { agent: run.agent }) }),
       stage: run.stage,
       name: (run.commands ?? []).join(' '),
       failed: run.failed === true,
@@ -193,9 +199,18 @@ function laneList(log, cap, sessions, turns, waits) {
     lane.stages.push(stage);
     lanes.set(key, lane);
   }
+  /** @type {Map<string, any[]>} */
+  const byAgent = new Map();
+  for (const band of sessions.flatMap((activity) => activity.subagentBands)) {
+    byAgent.set(band.agent, [...(byAgent.get(band.agent) ?? []), band]);
+  }
+  const own = (agent) => byAgent.get(agent) ?? [];
   const spans = {
     loft: sessions.flatMap((activity) => activity.loft),
-    subagents: sessions.flatMap((activity) => activity.subagents).filter((run) => !lanes.has(run.agent)),
+    subagents: sessions
+      .flatMap((activity) => activity.subagents)
+      .filter((run) => !lanes.has(run.agent))
+      .map((run) => ({ ...run, bands: clipped(own(run.agent), run) })),
     waits,
     turns,
   };
@@ -208,10 +223,20 @@ function laneList(log, cap, sessions, turns, waits) {
       if (to < from) to = from;
       return row(stage, { from, to }, agentKey(stage.owner), spans, cap);
     });
-    return { key: lane.key, label: lane.label, main: lane.main, sessions: lane.main ? sessionStarts(stages) : [], rows };
+    const bands = lane.main ? [] : own(lane.key);
+    return { key: lane.key, label: lane.label, main: lane.main, sessions: lane.main ? sessionStarts(stages) : [], bands, rows };
   });
   const first = (lane) => Math.min(...lane.rows.map((row) => row.stage.from));
   return built.sort((a, b) => Number(b.main) - Number(a.main) || first(a) - first(b));
+}
+
+/**
+ * The parts of `bands` that lie within `span`, each keeping its mode.
+ * @param {{ mode: string, from: number, to: number }[]} bands
+ * @param {Span} span
+ */
+function clipped(bands, span) {
+  return bands.flatMap(({ mode, from, to }) => intersect([{ from, to }], [span]).map((part) => ({ mode, ...part })));
 }
 
 /**
@@ -288,7 +313,7 @@ function row(stage, span, agent, { loft, subagents, waits, turns }, cap) {
   // A subagent's run kept with no stage, as an older file keeps it, works for the main agent's.
   const helpers = subagents
     .filter((run) => (run.stage ? run.stage === stage.key : !stage.owner.agent && within(run, span)))
-    .map(({ from, to, type }) => ({ from, to, type }));
+    .map(({ from, to, type, bands }) => ({ from, to, type, bands: clipped(bands, span) }));
   const views = (stage.blocks ?? [])
     .filter((block) => block.kind === 'loft' && block.version.body.recorded?.at)
     .map((block) => ({ at: ms(block.version.body.recorded.at), view: block.version.body.view, id: block.id }));
