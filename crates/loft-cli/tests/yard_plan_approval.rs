@@ -138,21 +138,30 @@ fn a_plan_rejected_on_the_page_leaves_its_session_s_plan_span_going_on() {
 }
 
 #[test]
-fn a_plan_a_subagent_presented_ends_no_plan_span_when_approved() {
+fn a_plan_a_subagent_presented_moves_that_subagent_and_leaves_its_main_agent_planning() {
     let (yard, served) = presented(true, &["--agent", "planner", "--agent-type", "Plan"]);
     planned(&yard);
     approve(&yard, &served);
     builds(&yard);
-    assert_planning(&yard);
+    assert_plan(&yard, &format!("  - started: {AT}\n"));
+    let ended: Vec<Value> = log(&yard, "s1")
+        .into_iter()
+        .filter(|event| event["kind"] == "plan.end")
+        .collect();
+    assert_eq!(ended.len(), 1);
+    assert_eq!(ended[0]["agent"]["id"], "planner");
+    assert_eq!(ended[0]["agent"]["type"], "Plan");
+    assert_eq!(ended[0]["by"], "person");
 }
 
 #[test]
-fn a_plan_presented_outside_plan_mode_ends_no_plan_span_when_approved() {
+fn a_plan_presented_outside_plan_mode_moves_its_agent_when_approved() {
     let (yard, served) = presented(false, &[]);
     planned(&yard);
     approve(&yard, &served);
     builds(&yard);
-    assert_planning(&yard);
+    assert_ended(&yard, DECIDED);
+    assert_eq!(kinds(&yard), ["plan.start", "plan.end"]);
 }
 
 #[test]

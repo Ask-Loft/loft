@@ -1,8 +1,9 @@
-//! The end of a session's plan mode that the person's approval makes (the decision "A plan's
-//! approval ends its session's plan mode"): a host that ends `ExitPlanMode` itself may go on
-//! reporting the mode `plan` after the person approved the plan on the page, so the approval of
-//! a plan a session's main agent presented in plan mode ends that session's stretch of plan mode
-//! by an event of its own, kept in the session's event log like every other.
+//! The end of an agent's plan mode that the person's approval makes (the Feature "Keep each
+//! agent's mode"): the approval of a plan an agent presented, a session's main agent or a
+//! subagent, in its host's plan mode or not, moves that agent from `plan` to `build` by an event
+//! of its own, made by the person and kept in its session's event log like every other. A host
+//! that ends `ExitPlanMode` itself, or Codex, whose plan mode the page cannot change, may go on
+//! reporting the mode `plan` after the approval.
 
 use std::path::Path;
 
@@ -14,12 +15,12 @@ use yardlog::respond::{Answered, Reply};
 use yardlog::{Agent, BlockKey, Time, YardLog};
 
 use super::caller::Continuations;
-use super::event::main_event;
+use super::event::agent_event;
 
-/// The `plan.end` event, at `at`, of each session whose main agent presented in plan mode a plan
-/// that `replies` approved and `answered` recorded, and of the latest session that
+/// The `plan.end` event, at `at`, of each agent that presented a plan that `replies` approved
+/// and `answered` recorded, and, for a session's main agent, of the latest session that
 /// `continuations` record as continuing it, in the tree `tree`: none for a plan decided
-/// elsewhere first, rejected, presented by a subagent or presented outside plan mode.
+/// elsewhere first or rejected.
 pub fn events(
     log: &YardLog,
     (replies, answered): (&[Reply], &Answered),
@@ -32,14 +33,17 @@ pub fn events(
         .iter()
         .filter(|reply| {
             let approved = matches!(&reply.given, Given::Outcome { verdict, .. } if *verdict == Verdict::Approved);
-            approved && answered.recorded.contains(&reply.block) && in_plan_mode(log, reply.block)
+            approved && answered.recorded.contains(&reply.block)
         })
-        .filter_map(|reply| presenter(log, reply.block).filter(|agent| agent.subagent.is_none()))
+        .filter_map(|reply| presenter(log, reply.block))
         .flat_map(|agent| {
-            let latest = continuations.and_then(|known| latest(known, agent));
-            let sessions = std::iter::once(agent.session.clone()).chain(latest);
-            sessions.map(|session| {
-                let mut event = main_event(&agent.host, &session, &dir, "plan.end", at);
+            let latest = agent
+                .is_main()
+                .then(|| continuations.and_then(|known| latest(known, agent)))
+                .flatten()
+                .map(|session| Agent::main_in(&agent.host, &session));
+            std::iter::once(agent.clone()).chain(latest).map(|agent| {
+                let mut event = agent_event(&agent, &dir, "plan.end", at);
                 event["by"] = "person".into();
                 event
             })
