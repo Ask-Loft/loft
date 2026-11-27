@@ -2,11 +2,8 @@
 //! mode"): an agent leaves `spec` once a tool call of its ends with `spec/` holding no change.
 //! Each agent's last answer is kept in `~/.yard/claude/spec.json`, and a change of it is a
 //! `spec.state` event of that agent; an agent first heard counts as having seen no change. The
-//! answer comes from git, for the tree that holds `spec/` above the agent's working directory.
+//! answer comes from git, for the tree that holds `spec/` at or above the agent's working tree.
 
-use std::path::{Path, PathBuf};
-
-use loftspec_store::repository::GitCommand;
 use serde_json::{Value, json};
 use yardlog::Time;
 use yardlog_store::home::Home;
@@ -24,12 +21,9 @@ pub fn heard(hook: &Hook, at: Time) -> Result<Option<Value>, String> {
     let agent = hook.agent();
     let dir = working_tree::resolve(Home::from_env().as_ref(), &agent, hook.dir())
         .unwrap_or_else(|_| hook.dir().to_owned());
-    let Some(root) = holding_spec(&dir) else {
+    let Some(changed) = crate::yard::spec_state::changed(&dir) else {
         return Ok(None);
     };
-    let changed = GitCommand::default()
-        .spec_changed(&root)
-        .map_err(|error| error.to_string())?;
     let Some(store) = Store::of_home() else {
         return Ok(None);
     };
@@ -62,11 +56,4 @@ fn key(hook: &Hook) -> String {
         hook.session(),
         hook.field("agent_id").unwrap_or("main")
     )
-}
-
-/// The nearest directory at or above `dir` that holds `spec/loftspec.yaml`.
-fn holding_spec(dir: &Path) -> Option<PathBuf> {
-    dir.ancestors()
-        .find(|each| each.join("spec").join("loftspec.yaml").is_file())
-        .map(Path::to_path_buf)
 }

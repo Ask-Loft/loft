@@ -38,6 +38,7 @@ mod render_log;
 mod serve;
 mod session_files;
 mod sessions;
+mod spec_state;
 mod standing;
 mod task;
 mod totals;

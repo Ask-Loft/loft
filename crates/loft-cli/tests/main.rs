@@ -134,6 +134,7 @@ mod yard_codex_delegation;
 mod yard_codex_notifications;
 mod yard_codex_outbox;
 mod yard_codex_skill;
+mod yard_codex_spec_state;
 mod yard_codex_tasks;
 mod yard_codex_usage;
 mod yard_codex_watch;
