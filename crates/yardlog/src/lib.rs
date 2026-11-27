@@ -17,6 +17,7 @@ pub mod keys;
 pub mod lineage;
 pub mod log;
 pub mod merge;
+pub mod modes;
 pub mod published;
 pub mod query;
 pub mod respond;
