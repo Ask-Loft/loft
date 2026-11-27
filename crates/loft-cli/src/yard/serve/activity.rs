@@ -1,12 +1,14 @@
 //! A session's activity in one branch's Yard Log, as its events build it: each of the main
-//! agent's turns, each subagent's run, each stretch of the main agent's plan mode and of its spec
-//! mode, and each shell command that runs `loft`, with when it started and when it ended. The
-//! page server keeps it in `activity/<session id>.yaml` in Yard Log's folder.
+//! agent's turns, each subagent's run, each stretch of each agent's plan mode and spec mode, as
+//! the mode machine (`yardlog::modes`) gives them, and each shell command that runs `loft`, with
+//! when it started and when it ended. The page server keeps it in `activity/<session id>.yaml` in
+//! Yard Log's folder.
 
 use std::collections::BTreeMap;
 
 use loftspec::yaml::{Out, write};
-use yardlog::Time;
+use yardlog::modes::{Input, Mode, Modes, Stretch};
+use yardlog::{Agent, Time};
 
 use crate::yard::event::{Event, Who};
 
@@ -62,8 +64,8 @@ pub struct Activity {
     last_ended: Option<Time>,
     turns: Vec<Span>,
     runs: Vec<Run>,
-    plan: Vec<Span>,
-    spec: Vec<Span>,
+    /// Each agent's mode, and its stretches of plan and spec mode.
+    modes: Modes,
     loft: Vec<LoftRun>,
     /// The `loft` runs still going on, by their tool call's id.
     open_loft: BTreeMap<String, usize>,
@@ -129,19 +131,14 @@ impl Activity {
                 changed |= start(&mut self.turns, at);
             }
         }
+        if let Some(input) = mode_input(event) {
+            changed |= self.modes.apply(&agent_of(event), input, at);
+        }
         changed |= match event.kind.as_str() {
             "turn.start" if main => start(&mut self.turns, at),
-            "turn.end" if main => {
-                let spec = end(&mut self.spec, at);
-                end(&mut self.turns, at) | spec
-            }
+            "turn.end" if main => end(&mut self.turns, at),
             "subagent.start" => self.run_started(event, stage),
             "subagent.end" => self.run_ended(event),
-            "plan.start" if main => {
-                let spec = end(&mut self.spec, at);
-                start(&mut self.plan, at) | spec
-            }
-            "plan.end" if main => end(&mut self.plan, at),
             "tool.start" => self.tool_started(event, stage),
             "tool.end" => self.tool_ended(event),
             _ => false,
@@ -182,15 +179,6 @@ impl Activity {
 
     fn tool_started(&mut self, event: &Event, stage: Option<&str>) -> bool {
         let mut changed = false;
-        // Spec mode is the main agent's alone: from its first edit under `spec/` to its next
-        // edit of another file.
-        if event.who.is_main() {
-            changed |= match event.spec() {
-                Some(true) => start(&mut self.spec, event.at),
-                Some(false) => end(&mut self.spec, event.at),
-                None => false,
-            };
-        }
         let commands = event.loft();
         if let (false, Some(call)) = (commands.is_empty(), event.call()) {
             self.open_loft.insert(call.to_owned(), self.loft.len());
@@ -243,11 +231,17 @@ impl Activity {
             let runs = self.runs.iter().map(subagent_run);
             fields.push(("subagents", Out::Sequence(runs.collect())));
         }
-        if !self.plan.is_empty() {
-            fields.push(("plan", spans(&self.plan)));
-        }
-        if !self.spec.is_empty() {
-            fields.push(("spec", spans(&self.spec)));
+        for mode in [Mode::Plan, Mode::Spec] {
+            let stretches: Vec<Out> = self
+                .modes
+                .stretches()
+                .iter()
+                .filter(|stretch| stretch.mode == mode)
+                .map(stretch_fields)
+                .collect();
+            if !stretches.is_empty() {
+                fields.push((mode.name(), Out::Sequence(stretches)));
+            }
         }
         if !self.loft.is_empty() {
             let runs = self.loft.iter().map(loft_run);
@@ -255,6 +249,48 @@ impl Activity {
         }
         write(&Out::Mapping(fields))
     }
+}
+
+/// The agent an event names.
+fn agent_of(event: &Event) -> Agent {
+    match &event.who {
+        Who::Main => Agent::main_in(&event.host, &event.session),
+        Who::Sub { id, kind } => Agent::sub_in(&event.host, &event.session, id, kind),
+    }
+}
+
+/// What `event` tells the mode machine, where it tells it anything (the Feature "Keep each
+/// agent's mode"): the host's plan mode, the person's approval of a plan, a plan sent, a stage
+/// made active, an edit under `spec/`, whether `spec/` holds a change and a subagent's run ending.
+fn mode_input(event: &Event) -> Option<Input> {
+    Some(match event.kind.as_str() {
+        "plan.start" => Input::HostPlan(true),
+        "plan.end" if event.by_person() => Input::PlanApproved,
+        "plan.end" => Input::HostPlan(false),
+        "plan.sent" => Input::PlanSent,
+        "stage.active" => Input::StageActive,
+        "tool.start" if event.edits_spec() => Input::SpecEdit,
+        "spec.state" => Input::SpecState {
+            changed: event.posted["changed"].as_bool()?,
+        },
+        "subagent.end" => Input::RunEnded,
+        _ => return None,
+    })
+}
+
+/// A stretch of plan or spec mode as the activity file writes it: when it started and ended,
+/// and for a subagent's, its id and type.
+fn stretch_fields(stretch: &Stretch) -> Out {
+    let mut fields = Span {
+        started: stretch.started,
+        ended: stretch.ended,
+    }
+    .fields();
+    if let Some(sub) = &stretch.agent.subagent {
+        fields.push(("agent", Out::Token(sub.id.clone())));
+        fields.push(("type", Out::Token(sub.kind.clone())));
+    }
+    Out::Mapping(fields)
 }
 
 fn subagent_run(run: &Run) -> Out {

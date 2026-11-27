@@ -171,6 +171,15 @@ impl Event {
         self.posted["spec"].as_bool()
     }
 
+    /// Whether a tool call's start edits a file under the tree's `spec/`: a Claude Code edit that
+    /// says so, or a Codex patch whose edited classes hold `spec`.
+    pub fn edits_spec(&self) -> bool {
+        self.spec() == Some(true)
+            || strings(&self.posted["edits"])
+                .iter()
+                .any(|class| class == "spec")
+    }
+
     /// Whether a tool call's end says it failed.
     pub fn failed(&self) -> Option<bool> {
         self.posted["failed"].as_bool()
