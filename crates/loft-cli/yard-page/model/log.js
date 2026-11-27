@@ -18,7 +18,7 @@ import { agentKey, hostName, ms } from '../lib/format.js';
  * @typedef {{ agent: string, host?: string, subagent?: string, type?: string }} StretchAgent
  * @typedef {StretchAgent & { mode: 'plan' | 'spec', started: string, ended?: string }} Stretch
  * @typedef {StretchAgent & { at: string, rule: string, response: 'refused' | 'told' | 'recorded', stage?: string }} GuardMark
- * @typedef {{ block: Block } | { guard: GuardMark, label: string }
+ * @typedef {{ block: Block } | { guard: GuardMark }
  *   | { stretch: Stretch, blocks: Block[], label?: string, continued?: boolean, guards?: GuardMark[] }} Item
  */
 
@@ -195,7 +195,7 @@ export function guardMarks(log) {
  * @param {any} activity
  * @returns {GuardMark[]}
  */
-export function sessionGuards(activity) {
+function sessionGuards(activity) {
   const host = activityHost(activity);
   return (activity.guards ?? []).map((/** @type {any} */ guard) => ({
     at: guard.at,
@@ -217,34 +217,46 @@ export function guardDid(mark) {
 }
 
 /**
- * The items `grouped` gives with a stage's guard marks among them. A mark its agent earned during
- * one of its stretches goes on that stretch's band, on the part of it under way at the time; any
- * other mark is a line of its own, naming its agent, before the first item that came after it.
+ * The items `grouped` gives for the stage whose key is `stage`, with the stage's guard marks
+ * among them. A mark its agent earned during one of its stretches goes on that stretch's band,
+ * on the part of it under way at the time; any other mark is a line of its own before the first
+ * item that came after it.
  * @param {Item[]} items
- * @param {GuardMark[]} marks in the order they were made
+ * @param {GuardMark[]} marks every mark, in the order they were made
+ * @param {string} stage
  * @param {number} now
  * @returns {Item[]}
  */
-export function withGuards(items, marks, now) {
+export function withGuards(items, marks, stage, now) {
   /** @type {Item[]} */
-  const placed = items.map((item) => ('stretch' in item ? { ...item, guards: /** @type {GuardMark[]} */ ([]) } : item));
-  for (const mark of marks) {
+  const placed = items.map((item) => ('stretch' in item ? { ...item, guards: [] } : item));
+  for (const mark of marks.filter((each) => each.stage === stage)) {
     const at = ms(mark.at);
-    const parts = placed.filter(
-      (item) => 'stretch' in item && item.stretch.agent === mark.agent && at >= ms(item.stretch.started)
-        && at <= (item.stretch.ended ? ms(item.stretch.ended) : now),
-    );
-    const part = parts.filter((item) => itemAt(item) <= at).at(-1) ?? parts[0];
-    if (part && 'stretch' in part) {
-      part.guards?.push(mark);
+    /** @type {{ guards: GuardMark[] }[]} */
+    const parts = [];
+    for (const item of placed) {
+      if ('stretch' in item && covers(item.stretch, mark.agent, at, now)) parts.push(/** @type {any} */ (item));
+    }
+    const part = parts.filter((item) => itemAt(/** @type {Item} */ (item)) <= at).at(-1) ?? parts[0];
+    if (part) {
+      part.guards.push(mark);
       continue;
     }
     const after = placed.findIndex((item) => itemAt(item) > at);
-    const line = { guard: mark, label: agentLabel(mark) };
-    if (after < 0) placed.push(line);
-    else placed.splice(after, 0, line);
+    placed.splice(after < 0 ? placed.length : after, 0, { guard: mark });
   }
   return placed;
+}
+
+/**
+ * Whether `stretch` is the agent `by`'s and goes on at `at`, an open one until `now`.
+ * @param {Stretch} stretch
+ * @param {string} by
+ * @param {number} at
+ * @param {number} now
+ */
+function covers(stretch, by, at, now) {
+  return Boolean(by) && stretch.agent === by && at >= ms(stretch.started) && at <= (stretch.ended ? ms(stretch.ended) : now);
 }
 
 /**
@@ -321,11 +333,11 @@ export function grouped(blocks, modes, now) {
     const at = ms(writtenAt(block));
     const by = writers[index];
     /** @param {Stretch} mode */
-    const covers = (mode) => Boolean(by) && mode.agent === by && at >= ms(mode.started) && at <= (mode.ended ? ms(mode.ended) : now);
+    const covering = (mode) => covers(mode, by, at, now);
     /** @type {Stretch | undefined} */
     const stretch = block.kind === 'plan'
-      ? modes.find((mode) => mode.mode === 'plan' && covers(mode)) ?? planBand(block)
-      : modes.find(covers);
+      ? modes.find((mode) => mode.mode === 'plan' && covering(mode)) ?? planBand(block)
+      : modes.find(covering);
     const last = items[items.length - 1];
     if (stretch && last && 'stretch' in last && last.stretch === stretch) {
       last.blocks.push(block);

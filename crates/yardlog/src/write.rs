@@ -11,7 +11,6 @@ use crate::input::{Fault, Input, Request};
 use crate::keys::{BlockKey, Handle, SubmissionKey, VersionKey};
 use crate::lineage::Lineage;
 use crate::log::{Block, Change, Happened, StageEntry, StageFile, Submission, Version, YardLog};
-use crate::query::State;
 
 /// Who writes, when, and how.
 #[derive(Debug, Clone)]
@@ -407,9 +406,5 @@ pub(crate) fn fault(input: &Input, field: &str, message: impl Into<String>) -> F
 
 /// Whether a submission that holds `key` is open.
 pub(crate) fn holder(log: &YardLog, key: BlockKey) -> Option<SubmissionKey> {
-    log.root
-        .submissions
-        .iter()
-        .find(|s| s.blocks.contains(&key) && s.state(log) == State::Open)
-        .map(|s| s.key)
+    log.open_holder(key).map(|submission| submission.key)
 }

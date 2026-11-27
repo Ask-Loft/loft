@@ -577,7 +577,7 @@ test('each guard\'s mark is a tick in the track of modes at its time, naming wha
     })],
   });
   const now = T0 + 260_000;
-  assert.deepEqual(chart(shown, now).guards.map((mark) => [(mark.at - T0) / 1000, mark.rule]), [[30, 'code-in-spec'], [90, 'build-without-approved-plan']]);
+  assert.deepEqual(chart(shown, now).guards.map((mark) => [(Date.parse(mark.at) - T0) / 1000, mark.rule]), [[30, 'code-in-spec'], [90, 'build-without-approved-plan']]);
   const ticks = [...gantt(shown, { width: 1200, now, onPick: () => {} }).querySelectorAll('.gantt-head .mode-track .guard-tick')];
   assert.deepEqual(ticks.map((tick) => tick.className), ['guard-tick guard-tick--refused', 'guard-tick guard-tick--told']);
   assert.match(ticks[0].getAttribute('title'), /^Refused: the rule code-in-spec, .* · Claude Code$/);

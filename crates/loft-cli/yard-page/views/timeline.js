@@ -12,7 +12,7 @@ import { separator } from '../lib/separator.js';
 import * as kept from '../lib/kept.js';
 import * as prefs from '../lib/prefs.js';
 import { count, length, ms, when, who } from '../lib/format.js';
-import { drawnInQuestion, grouped, guardDid, ordered, withGuards } from '../model/log.js';
+import { agentLabel, drawnInQuestion, grouped, guardDid, ordered, withGuards } from '../model/log.js';
 import { card } from './blocks.js';
 import { consultLine } from './consult-line.js';
 import { summary } from '../model/consultation.js';
@@ -380,11 +380,7 @@ function stagePane(stage, context) {
       ? h(
           'div',
           { class: 'blocks' },
-          withGuards(
-            grouped(blocks, context.modes, context.now),
-            (context.guards ?? []).filter((mark) => mark.stage === stage.key),
-            context.now,
-          ).map((item) => {
+          withGuards(grouped(blocks, context.modes, context.now), context.guards ?? [], stage.key, context.now).map((item) => {
             if ('stretch' in item) return stretchBand(item, context);
             if ('guard' in item) return guardLine(item);
             return card(item.block, context);
@@ -438,8 +434,8 @@ function guardChip(mark) {
 
 /**
  * A guard's mark made outside its agent's stretches, on a line of its own that names its agent.
- * @param {{ guard: import('../model/log.js').GuardMark, label: string }} item
+ * @param {{ guard: import('../model/log.js').GuardMark }} item
  */
 function guardLine(item) {
-  return h('p', { class: 'guard-line' }, guardChip(item.guard), h('span', { class: 'mode-agent' }, item.label));
+  return h('p', { class: 'guard-line' }, guardChip(item.guard), h('span', { class: 'mode-agent' }, agentLabel(item.guard)));
 }

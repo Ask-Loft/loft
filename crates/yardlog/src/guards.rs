@@ -127,6 +127,7 @@ impl File {
     pub fn place(&self) -> Place {
         match self.path.as_deref() {
             None => Place::Outside,
+            // The trace file, named here as `loftspec` names it: neither model depends on the other.
             Some("loft.trace.yaml") => Place::Neither,
             Some(path) if path.starts_with(".yard/") => Place::Neither,
             Some(path) if path.starts_with("spec/") => Place::Spec,
@@ -158,6 +159,23 @@ pub enum Action {
     PlanSent,
     /// Sending an approval.
     ApprovalSent,
+}
+
+impl Action {
+    /// Whether no rule can break the action, in any mode and under any facts: an edit of files
+    /// that lie neither under `spec/` nor elsewhere in the tree, a commit of no file under
+    /// `spec/`, and a turn's end already kept going once. A guard reads no facts for it.
+    #[must_use]
+    pub fn inert(&self) -> bool {
+        match self {
+            Self::Edit(files) => files
+                .iter()
+                .all(|file| matches!(file.place(), Place::Neither | Place::Outside)),
+            Self::Commit(files) => files.iter().all(|file| file.place() != Place::Spec),
+            Self::TurnEnd { kept_going } => *kept_going,
+            Self::StageActive | Self::PlanSent | Self::ApprovalSent => false,
+        }
+    }
 }
 
 /// The state of the approval that follows the latest `spec-change` view.
@@ -249,7 +267,7 @@ impl Rule {
 pub struct Breach {
     pub rule: Rule,
     pub mode: Mode,
-    pub what: String,
+    pub what: &'static str,
     pub steps: Vec<String>,
 }
 
@@ -277,19 +295,15 @@ impl Breach {
 /// one: the rules are asked in a fixed order and the first broken one is the breach.
 #[must_use]
 pub fn judge(mode: Mode, action: &Action, facts: Facts) -> Option<Breach> {
-    let breach = |rule, what: &str, steps| Breach {
+    let breach = |rule, what, steps| Breach {
         rule,
         mode,
-        what: what.to_owned(),
+        what,
         steps,
     };
     match action {
-        Action::Edit(files) => {
-            edit(mode, files, facts).map(|(rule, what, steps)| breach(rule, &what, steps))
-        }
-        Action::Commit(files) => {
-            commit(files, facts.gate).map(|(rule, what, steps)| breach(rule, &what, steps))
-        }
+        Action::Edit(files) => edit(mode, files, facts),
+        Action::Commit(files) => commit(mode, files, facts.gate),
         Action::TurnEnd { kept_going } => (mode == Mode::Spec
             && !kept_going
             && !matches!(facts.gate.approval, Approval::Open | Approval::Approved)
@@ -317,8 +331,6 @@ pub fn judge(mode: Mode, action: &Action, facts: Facts) -> Option<Breach> {
         }),
     }
 }
-
-type Found = (Rule, String, Vec<String>);
 
 const CHECKS: &str = "Make `loft fmt --check` and `loft check --fail-on warning` pass.";
 const VIEW: &str = "Record a `spec-change` view of the specification as it now stands.";
@@ -352,14 +364,20 @@ fn gate(facts: Gate, commit: bool) -> Vec<String> {
     steps
 }
 
-fn edit(mode: Mode, files: &[File], facts: Facts) -> Option<Found> {
+fn edit(mode: Mode, files: &[File], facts: Facts) -> Option<Breach> {
+    let breach = |rule, what, steps| Breach {
+        rule,
+        mode,
+        what,
+        steps,
+    };
     let places: Vec<Place> = files.iter().map(File::place).collect();
     let spec = places.contains(&Place::Spec);
     let elsewhere = places.contains(&Place::Elsewhere);
     if spec && elsewhere {
-        return Some((
+        return Some(breach(
             Rule::SpecAndCodeInOneEdit,
-            "one edit changes files under `spec/` and files elsewhere in the tree.".to_owned(),
+            "one edit changes files under `spec/` and files elsewhere in the tree.",
             vec![
                 "Edit the files under `spec/` in an edit of their own.".to_owned(),
                 "Edit the other files in another edit.".to_owned(),
@@ -367,9 +385,9 @@ fn edit(mode: Mode, files: &[File], facts: Facts) -> Option<Found> {
         ));
     }
     match mode {
-        Mode::Spec if elsewhere => Some((
+        Mode::Spec if elsewhere => Some(breach(
             Rule::CodeInSpec,
-            "a file outside `spec/` is edited before the specification passes its gate.".to_owned(),
+            "a file outside `spec/` is edited before the specification passes its gate.",
             gate(facts.gate, true),
         )),
         Mode::Plan
@@ -383,16 +401,16 @@ fn edit(mode: Mode, files: &[File], facts: Facts) -> Option<Found> {
             } else {
                 "Send your plan for the person's decision."
             };
-            Some((
+            Some(breach(
                 Rule::EditInPlan,
-                "a file of the tree is edited while planning.".to_owned(),
+                "a file of the tree is edited while planning.",
                 vec![step.to_owned()],
             ))
         }
         Mode::Build if elsewhere && !facts.plans.approved && !facts.plans.warned_in_stage => {
-            Some((
+            Some(breach(
                 Rule::BuildWithoutPlan,
-                "the build has no approved plan.".to_owned(),
+                "the build has no approved plan.",
                 vec!["Send a plan of the build for the person's approval.".to_owned()],
             ))
         }
@@ -400,7 +418,13 @@ fn edit(mode: Mode, files: &[File], facts: Facts) -> Option<Found> {
     }
 }
 
-fn commit(files: &[File], facts: Gate) -> Option<Found> {
+fn commit(mode: Mode, files: &[File], facts: Gate) -> Option<Breach> {
+    let breach = |rule, what, steps| Breach {
+        rule,
+        mode,
+        what,
+        steps,
+    };
     let spec: Vec<&str> = files
         .iter()
         .filter(|file| file.place() == Place::Spec)
@@ -410,9 +434,9 @@ fn commit(files: &[File], facts: Gate) -> Option<Found> {
         return None;
     }
     if files.iter().any(|file| file.place() == Place::Elsewhere) {
-        return Some((
+        return Some(breach(
             Rule::SpecAndCodeInOneCommit,
-            "one commit holds files under `spec/` and files elsewhere in the tree.".to_owned(),
+            "one commit holds files under `spec/` and files elsewhere in the tree.",
             vec![format!(
                 "Commit {} alone, then the other files.",
                 spec.join(", ")
@@ -423,9 +447,9 @@ fn commit(files: &[File], facts: Gate) -> Option<Found> {
         || !facts.view_at_root
         || !(facts.preapproved || facts.approval == Approval::Approved);
     open.then(|| {
-        (
+        breach(
             Rule::SpecCommitBeforeGate,
-            "`spec/` is committed before the specification passes its gate.".to_owned(),
+            "`spec/` is committed before the specification passes its gate.",
             gate(facts, false),
         )
     })

@@ -98,7 +98,7 @@ fn answer(hook: &Hook, input: &Input) -> Value {
             if let Some(pid) = input.host_pid {
                 let _ = handoff::take(hook, pid, at);
             }
-            with_note(context(hook, input.port), hook, guard::unknown_level(hook))
+            context(hook, input.port)
         }
         "SubagentStart" => context(hook, input.port),
         "PreToolUse" => guard::before_tool(hook, at),
@@ -148,19 +148,5 @@ fn context(hook: &Hook, port: u16) -> Value {
     json!({"hookSpecificOutput": {
         "hookEventName": hook.event(),
         "additionalContext": format!("{text}\n{FOOTER}"),
-    }})
-}
-
-/// `output`, a session's context, with `note` after it where there is one.
-fn with_note(output: Value, hook: &Hook, note: Option<String>) -> Value {
-    let Some(note) = note else {
-        return output;
-    };
-    let text = output["hookSpecificOutput"]["additionalContext"]
-        .as_str()
-        .map_or_else(|| note.clone(), |text| format!("{text}\n{note}"));
-    json!({"hookSpecificOutput": {
-        "hookEventName": hook.event(),
-        "additionalContext": text,
     }})
 }

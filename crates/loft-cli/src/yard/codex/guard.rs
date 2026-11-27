@@ -7,100 +7,61 @@
 
 use std::path::Path;
 
-use loftspec_store::repository::GitCommand;
-use serde_json::{Value, json};
-use yardlog::guards::{Action, File, Response};
-use yardlog_store::home::Home;
+use serde_json::Value;
+use yardlog::guards::Response;
 
-use super::consulted::input_text;
+use super::consulted::Call as Parsed;
 use super::state::State;
 use super::translate::{Hook, HookKind};
-use crate::yard::consult::{commands_of, git_commits, patched, runs_in};
-use crate::yard::guard::{self, Judged};
+use crate::yard::consult::git_commit;
+use crate::yard::guard::{self, Call, Judged};
 
-/// A breach the hook's action makes, with its `guard` event.
-pub struct Guarded {
-    judged: Judged,
-    event: Value,
-}
-
-/// The breach of the tool call or the turn's end that `hook` starts, judged before the session's
-/// lock is taken, as what a call consults is.
-pub fn judge(hook: &Hook) -> Option<Guarded> {
+/// The breach of the tool call `parsed`, or of the main agent's turn's end, that `hook` starts,
+/// judged before the session's lock is taken, as what a call consults is.
+pub fn judge(hook: &Hook, parsed: Option<&Parsed>) -> Option<Judged> {
     let agent = hook.agent()?;
-    let dir = Path::new(hook.dir());
-    let (log, root) = guard::open_log(dir)?;
-    let action = match hook.kind() {
-        HookKind::PreToolUse => tool_action(hook, &root)?,
-        HookKind::Stop if agent.is_main() => Action::TurnEnd { kept_going: false },
+    let call = match hook.kind() {
+        HookKind::PreToolUse => tool_call(parsed?)?,
+        HookKind::Stop if agent.is_main() => Call::TurnEnd { kept_going: false },
         _ => return None,
     };
-    let judged = guard::judge(Home::from_env().as_ref(), &agent, (&log, &root), &action)?;
-    let at = crate::yard::now().ok()?;
-    let event = judged.event(&agent, dir, at);
-    Some(Guarded { judged, event })
+    guard::judge_call(&agent, Path::new(hook.dir()), call)
 }
 
-/// Keeps `guarded` under the session's lock: a turn kept going once already goes through, and
+/// Keeps `judged` under the session's lock: a turn kept going once already goes through, and
 /// one kept going now is remembered; gives the breach that stands, with its event queued.
-pub fn keep(guarded: Option<Guarded>, hook: &Hook, state: &mut State) -> Option<Guarded> {
-    let guarded = guarded?;
-    if hook.kind() == HookKind::Stop && guarded.judged.response == Response::Refuse {
+pub fn keep(judged: Option<Judged>, hook: &Hook, state: &mut State) -> Option<Judged> {
+    let judged = judged?;
+    if hook.kind() == HookKind::Stop && judged.response() == Response::Refuse {
         let turn = hook.0["turn_id"].as_str().unwrap_or_default().to_owned();
         if state.kept_turn.as_deref() == Some(turn.as_str()) {
             return None;
         }
         state.kept_turn = Some(turn);
     }
-    state.keep(vec![guarded.event.clone()]);
-    Some(guarded)
+    if let (Some(agent), Ok(at)) = (hook.agent(), crate::yard::now()) {
+        state.keep(vec![judged.event(&agent, Path::new(hook.dir()), at)]);
+    }
+    Some(judged)
 }
 
 /// Codex's output for a breach: a denial, context, a turn kept going, or nothing.
-pub fn reply(hook: &Hook, guarded: &Guarded) -> Option<Value> {
-    let message = guarded.judged.breach.message();
-    match (hook.kind(), guarded.judged.response) {
-        (HookKind::PreToolUse, Response::Refuse) => Some(json!({"hookSpecificOutput": {
-            "hookEventName": "PreToolUse",
-            "permissionDecision": "deny",
-            "permissionDecisionReason": message,
-        }})),
-        (HookKind::PreToolUse, Response::Tell) => Some(json!({"hookSpecificOutput": {
-            "hookEventName": "PreToolUse",
-            "additionalContext": message,
-        }})),
-        (HookKind::Stop, Response::Refuse) => Some(json!({"decision": "block", "reason": message})),
+pub fn reply(hook: &Hook, judged: &Judged) -> Option<Value> {
+    match hook.kind() {
+        HookKind::PreToolUse => judged.before_tool(),
+        HookKind::Stop => judged.before_stop(),
         _ => None,
     }
 }
 
-/// What the tool call `hook` starts, for the guards: a patch of the files it names, or a commit
-/// of the files a `git commit` it runs would hold.
-fn tool_action(hook: &Hook, root: &Path) -> Option<Action> {
-    let text = input_text(&hook.0["tool_input"])?;
-    let dir = hook.dir();
-    let (edited, patched_in) = match hook.0["tool_name"].as_str()? {
-        "apply_patch" => (patched(text), dir.to_owned()),
-        "Bash" => {
-            let commands = commands_of(text);
-            if let Some(at) = runs_in(&commands, dir, "apply_patch") {
-                (patched(text), at)
-            } else {
-                let commit = git_commits(&commands).into_iter().next()?;
-                let at = commit
-                    .directory
-                    .map_or_else(|| Path::new(dir).to_owned(), |sub| Path::new(dir).join(sub));
-                let paths = GitCommand::default().committed(&at, commit.all).ok()?;
-                return Some(Action::Commit(
-                    paths.iter().map(|path| File::relative(path)).collect(),
-                ));
-            }
-        }
-        _ => return None,
-    };
-    let files = edited
-        .iter()
-        .map(|path| guard::file_at(root, &Path::new(&patched_in).join(path)))
-        .collect();
-    Some(Action::Edit(files))
+/// What the tool call `parsed` starts, for the guards: a patch of the files it names, or a
+/// `git commit` it runs.
+fn tool_call(parsed: &Parsed) -> Option<Call> {
+    if !parsed.edited.is_empty() {
+        let at = Path::new(&parsed.patched_in);
+        return Some(Call::Edit(
+            parsed.edited.iter().map(|path| at.join(path)).collect(),
+        ));
+    }
+    git_commit(&parsed.commands, &parsed.dir).map(Call::Commit)
 }

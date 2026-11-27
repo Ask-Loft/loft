@@ -1,37 +1,43 @@
 //! The `git commit` a shell command runs (the Feature "Guard each mode"): whether a simple
-//! command commits, with `--all` or not, and in which directory `-C` names, so that a guard can
-//! read what the commit would hold before it runs.
+//! command commits, with `--all` or not, and the directory it commits in, as `cd`, subshells and
+//! `-C` move it, so that a guard can read what the commit would hold before it runs.
 
-use super::words::{Word, assignments};
+use super::paths::resolve;
+use super::readers::{Here, Simple, simple};
+use super::words::Word;
 
 /// A `git commit` a shell command runs.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Commit {
     /// Whether it stages the tracked files changed, with `-a` or `--all`.
     pub all: bool,
-    /// The directory `-C` names, where one does, as the command writes it.
-    pub directory: Option<String>,
+    /// The directory it commits in.
+    pub dir: String,
 }
 
 /// The short options of `git commit` that take the word after them, or the rest of their own.
 const TAKES_ARGUMENT: &str = "mFcCt";
 
-/// Each `git commit` the simple commands run, in the order they run.
-pub fn git_commits(commands: &[Vec<Word>]) -> Vec<Commit> {
-    commands.iter().filter_map(|words| commit(words)).collect()
+/// The first `git commit` the simple commands run from `dir` run, where one does.
+pub fn git_commit(commands: &[Vec<Word>], dir: &str) -> Option<Commit> {
+    let mut here = Here::new(dir);
+    commands.iter().find_map(|all| {
+        let Simple { program, args, .. } = simple(all)?;
+        if here.moves(program, &args) || program != "git" {
+            return None;
+        }
+        commit(&args, &here.dir)
+    })
 }
 
-fn commit(words: &[Word]) -> Option<Commit> {
-    let mut rest = words[assignments(words)..].iter();
-    let program = rest.next()?;
-    if program.quoted || !(program.text == "git" || program.text.ends_with("/git")) {
-        return None;
-    }
-    let mut directory = None;
+/// The commit `git` `args` makes, run in `here`, where it commits.
+fn commit(args: &[&Word], here: &str) -> Option<Commit> {
+    let mut rest = args.iter();
+    let mut dir = here.to_owned();
     loop {
         let word = rest.next()?;
         match word.text.as_str() {
-            "-C" => directory = Some(rest.next()?.text.clone()),
+            "-C" => dir = resolve(&rest.next()?.text, &dir)?,
             "-c" => {
                 rest.next()?;
             }
@@ -43,7 +49,7 @@ fn commit(words: &[Word]) -> Option<Commit> {
     let all = rest
         .filter(|word| !word.quoted)
         .any(|word| stages_all(&word.text));
-    Some(Commit { all, directory })
+    Some(Commit { all, dir })
 }
 
 /// Whether the option `word` is `--all`, or a cluster of short options that holds `a` before any
@@ -71,54 +77,72 @@ fn stages_all(word: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::{Commit, git_commits};
+    use super::{Commit, git_commit};
     use crate::yard::consult::commands_of;
 
-    fn commits(command: &str) -> Vec<Commit> {
-        git_commits(&commands_of(command))
+    fn commit(command: &str) -> Option<Commit> {
+        git_commit(&commands_of(command), "/work/tree")
     }
 
-    fn plain(all: bool) -> Commit {
+    fn at(dir: &str, all: bool) -> Commit {
         Commit {
             all,
-            directory: None,
+            dir: dir.to_owned(),
         }
+    }
+
+    fn here(all: bool) -> Commit {
+        at("/work/tree", all)
     }
 
     #[test]
     fn a_git_commit_is_found_with_all_or_without() {
-        assert_eq!(commits("git commit -m 'spec: x'"), [plain(false)]);
-        assert_eq!(commits("git commit -am 'x'"), [plain(true)]);
-        assert_eq!(commits("git commit --all -m x"), [plain(true)]);
-        assert_eq!(commits("git commit -a"), [plain(true)]);
-        assert_eq!(commits("git commit -ma"), [plain(false)]);
-        assert_eq!(commits("git commit --amend --no-edit"), [plain(false)]);
-        assert_eq!(commits("git commit -m '-a'"), [plain(false)]);
+        assert_eq!(commit("git commit -m 'spec: x'"), Some(here(false)));
+        assert_eq!(commit("git commit -am 'x'"), Some(here(true)));
+        assert_eq!(commit("git commit --all -m x"), Some(here(true)));
+        assert_eq!(commit("git commit -a"), Some(here(true)));
+        assert_eq!(commit("git commit -ma"), Some(here(false)));
+        assert_eq!(commit("git commit --amend --no-edit"), Some(here(false)));
+        assert_eq!(commit("git commit -m '-a'"), Some(here(false)));
     }
 
     #[test]
     fn a_commit_is_found_through_options_assignments_and_other_commands() {
-        let directory = Commit {
-            all: false,
-            directory: Some("../tree".to_owned()),
-        };
-        assert_eq!(commits("git -C ../tree commit -m x"), [directory]);
         assert_eq!(
-            commits("git -c user.name=x --no-pager commit -m x"),
-            [plain(false)]
+            commit("git -c user.name=x --no-pager commit -m x"),
+            Some(here(false))
         );
         assert_eq!(
-            commits("GIT_AUTHOR_NAME=x /usr/bin/git commit -m x"),
-            [plain(false)]
+            commit("GIT_AUTHOR_NAME=x /usr/bin/git commit -m x"),
+            Some(here(false))
         );
-        assert_eq!(commits("git add spec && git commit -m x"), [plain(false)]);
+        assert_eq!(commit("git add spec && git commit -m x"), Some(here(false)));
+    }
+
+    #[test]
+    fn a_commit_runs_in_the_directory_cd_subshells_and_dash_c_move_it_to() {
+        assert_eq!(
+            commit("git -C ../other commit -m x"),
+            Some(at("/work/other", false))
+        );
+        assert_eq!(
+            commit("cd sub && git commit -m x"),
+            Some(at("/work/tree/sub", false))
+        );
+        assert_eq!(
+            commit("(cd sub && true) && git commit -m x"),
+            Some(here(false))
+        );
+        assert_eq!(
+            commit("cd /elsewhere && git -C repo commit -am x"),
+            Some(at("/elsewhere/repo", true))
+        );
     }
 
     #[test]
     fn other_git_commands_and_other_programs_commit_nothing() {
-        assert_eq!(commits("git status && git log --oneline"), []);
-        assert_eq!(commits("echo git commit"), []);
-        assert_eq!(commits("'git' commit -m x"), []);
-        assert_eq!(commits("git show commit"), []);
+        assert_eq!(commit("git status && git log --oneline"), None);
+        assert_eq!(commit("echo git commit"), None);
+        assert_eq!(commit("git show commit"), None);
     }
 }

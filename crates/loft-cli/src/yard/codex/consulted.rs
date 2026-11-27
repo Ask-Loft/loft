@@ -12,7 +12,7 @@ use yardlog_store::home::Home;
 
 use super::translate::{Hook, HookKind};
 use crate::yard::consult::{
-    Class, class_of, commands_of, loft_names, ordered, patched, read_paths, runs_in,
+    Class, Word, class_of, commands_of, loft_names, ordered, patched, read_paths, runs_in,
 };
 use crate::yard::serve::trees;
 
@@ -32,7 +32,7 @@ fn known_trees(dir: &str) -> Vec<String> {
 }
 
 /// The text of the tool's input that holds its command or its patch.
-pub(super) fn input_text(input: &Value) -> Option<&str> {
+fn input_text(input: &Value) -> Option<&str> {
     input.as_str().or_else(|| {
         ["command", "input", "patch"]
             .iter()
@@ -44,50 +44,69 @@ fn names(classes: &[Class]) -> Value {
     json!(classes.iter().map(|class| class.name()).collect::<Vec<_>>())
 }
 
-/// The fields a `PreToolUse` hook's `tool.start` gains for what its call consults: each command
-/// parsed once, and the known trees looked up only where there is a path to class. Worked out
-/// before the session's lock is taken, since it may ask git for the worktree.
-pub fn fields(hook: &Hook) -> Map<String, Value> {
-    let mut fields = Map::new();
+/// A `PreToolUse` call's input, parsed once for what it consults and for the guards: the
+/// hook's directory by its real path, its shell commands, and the files a patch it applies
+/// edits with the directory it patches in.
+pub struct Call {
+    pub dir: String,
+    pub commands: Vec<Vec<Word>>,
+    pub edited: Vec<String>,
+    pub patched_in: String,
+}
+
+/// The `PreToolUse` call `hook` starts, parsed, where it runs a shell command or a patch.
+pub fn call(hook: &Hook) -> Option<Call> {
     if hook.kind() != HookKind::PreToolUse {
-        return fields;
+        return None;
     }
-    let Some(text) = input_text(&hook.0["tool_input"]) else {
-        return fields;
-    };
+    let text = input_text(&hook.0["tool_input"])?;
     // The trees are named as git names them, by their real paths, so the directory is too.
     let dir = Path::new(hook.dir())
         .canonicalize()
         .map_or_else(|_| hook.dir().to_owned(), |dir| dir.display().to_string());
-    let dir = dir.as_str();
-    let (loft, read, edited, patched_in) = match hook.0["tool_name"].as_str() {
-        Some("Bash") => {
+    match hook.0["tool_name"].as_str()? {
+        "Bash" => {
             let commands = commands_of(text);
-            let (edited, patched_in) = match runs_in(&commands, dir, "apply_patch") {
+            let (edited, patched_in) = match runs_in(&commands, &dir, "apply_patch") {
                 Some(at) => (patched(text), at),
-                None => (Vec::new(), dir.to_owned()),
+                None => (Vec::new(), dir.clone()),
             };
-            (
-                loft_names(&commands),
-                read_paths(&commands, dir),
+            Some(Call {
+                dir,
+                commands,
                 edited,
                 patched_in,
-            )
+            })
         }
-        Some("apply_patch") => (Vec::new(), Vec::new(), patched(text), dir.to_owned()),
-        _ => return fields,
+        "apply_patch" => Some(Call {
+            patched_in: dir.clone(),
+            dir,
+            commands: Vec::new(),
+            edited: patched(text),
+        }),
+        _ => None,
+    }
+}
+
+/// The fields a `PreToolUse` hook's `tool.start` gains for what its `call` consults, the known
+/// trees looked up only where there is a path to class. Worked out before the session's lock is
+/// taken, since it may ask git for the worktree.
+pub fn fields(call: Option<&Call>) -> Map<String, Value> {
+    let mut fields = Map::new();
+    let Some(call) = call else {
+        return fields;
     };
+    let dir = call.dir.as_str();
+    let loft = loft_names(&call.commands);
+    let read = read_paths(&call.commands, dir);
+    let (edited, patched_in) = (&call.edited, &call.patched_in);
     let trees = if read.is_empty() && edited.is_empty() {
         Vec::new()
     } else {
         known_trees(dir)
     };
     let reads = ordered(read.iter().map(|(path, from)| class_of(path, from, &trees)));
-    let edits = ordered(
-        edited
-            .iter()
-            .map(|path| class_of(path, &patched_in, &trees)),
-    );
+    let edits = ordered(edited.iter().map(|path| class_of(path, patched_in, &trees)));
     for (name, value, empty) in [
         ("loft", json!(loft), loft.is_empty()),
         ("reads", names(&reads), reads.is_empty()),

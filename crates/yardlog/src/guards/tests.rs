@@ -349,3 +349,31 @@ fn no_level_is_enforce_and_an_unknown_one_is_enforce_and_named() {
         (Level::Enforce, Some("strict".to_owned()))
     );
 }
+
+#[test]
+fn an_inert_action_breaks_no_rule_in_any_mode_under_any_facts() {
+    let inert = [
+        edit(&["loft.trace.yaml", ".yard/feat/x.yaml"]),
+        Action::Edit(vec![outside()]),
+        Action::Commit(files(&["src/lib.rs"])),
+        Action::TurnEnd { kept_going: true },
+    ];
+    for action in &inert {
+        assert!(action.inert(), "{action:?}");
+        for mode in [Mode::Build, Mode::Plan, Mode::Spec] {
+            assert_eq!(
+                rule(mode, action, Facts::default()),
+                None,
+                "{action:?} in {mode:?}"
+            );
+        }
+    }
+    for action in [
+        edit(&["src/lib.rs"]),
+        Action::Commit(files(&["spec/x.yaml"])),
+        Action::TurnEnd { kept_going: false },
+        Action::ApprovalSent,
+    ] {
+        assert!(!action.inert(), "{action:?}");
+    }
+}

@@ -4,13 +4,13 @@
 
 use std::path::Path;
 
+use loftspec::codec::Files;
 use loftspec::lint::Severity;
 use loftspec::publish::ReadTree;
 use loftspec_store::repository::GitCommand;
 use yardlog::body::{Body, Kind, Recorded, Verdict, View};
 use yardlog::guards::{Approval, Gate, Level, Plans};
 use yardlog::log::{Block, Given};
-use yardlog::query::State;
 use yardlog::{Agent, YardLog};
 
 /// The level `loft.guards` names in the local configuration of the repository at `root`, and
@@ -23,16 +23,26 @@ pub fn level(root: &Path) -> (Level, Option<String>) {
     Level::read(value.as_deref())
 }
 
+/// What of the tree a guard reads: its state root, and whether the checks pass.
+#[derive(Debug, Clone, Copy)]
+pub struct Read {
+    pub root: bool,
+    pub checks: bool,
+}
+
 /// Where the specification of the tree at `root` stands on its way through the spec gate, as
-/// Yard Log `log` holds it, with the checks asked where `checks` says so.
-pub fn gate(log: &YardLog, root: &Path, checks: bool) -> Gate {
+/// Yard Log `log` holds it, with the tree read once, and only for what `read` asks.
+pub fn gate(log: &YardLog, root: &Path, read: Read) -> Gate {
+    let files = (read.root || read.checks)
+        .then(|| crate::stop::read_files(root).ok())
+        .flatten();
     let blocks: Vec<&Block> = log.blocks().collect();
     let view = blocks
         .iter()
         .rposition(|block| spec_change(block).is_some());
-    let state_root = state_root(root);
-    let view_at_root = state_root.is_some()
-        && view.and_then(|at| spec_change(blocks[at])?.state_root.clone()) == state_root;
+    let tree_root = files.as_ref().filter(|_| read.root).and_then(state_root);
+    let view_at_root = tree_root.is_some()
+        && view.and_then(|at| spec_change(blocks[at])?.state_root.clone()) == tree_root;
     let approval = view
         .and_then(|at| {
             blocks[at + 1..]
@@ -41,7 +51,7 @@ pub fn gate(log: &YardLog, root: &Path, checks: bool) -> Gate {
         })
         .map_or(Approval::Unsent, |block| approval(log, block));
     Gate {
-        checks_pass: checks.then(|| checks_pass(root)),
+        checks_pass: read.checks.then(|| files.as_ref().is_some_and(checks_pass)),
         view_at_root,
         approval,
         preapproved: preapproved(log),
@@ -53,17 +63,22 @@ pub fn plans(log: &YardLog, agent: &Agent, warned_in_stage: bool) -> Plans {
     let plans = || log.blocks().filter(|block| block.kind == Kind::Plan);
     let waiting = plans().any(|block| {
         decided(log, block).is_none()
-            && log.root.submissions.iter().any(|submission| {
-                submission.blocks.contains(&block.key)
-                    && submission.state(log) == State::Open
-                    && submission.sender().agent() == Some(agent)
-            })
+            && log
+                .open_holder(block.key)
+                .is_some_and(|submission| submission.sender().agent() == Some(agent))
     });
     Plans {
         approved: plans().any(|block| decided(log, block) == Some(Verdict::Approved)),
         waiting,
         warned_in_stage,
     }
+}
+
+/// The state root of the tree `files`, where its specification reads and its references
+/// resolve.
+fn state_root(files: &Files) -> Option<String> {
+    let tree = ReadTree::read(files).ok()?;
+    tree.roots().ok().map(|(_, state)| state.to_string())
 }
 
 /// Where and when a block's `spec-change` view was recorded, where the block is one.
@@ -74,23 +89,13 @@ fn spec_change(block: &Block) -> Option<&Recorded> {
     }
 }
 
-/// The state root of the tree at `root`, where its specification reads.
-fn state_root(root: &Path) -> Option<String> {
-    let files = crate::stop::read_files(root).ok()?;
-    let tree = ReadTree::read(&files).ok()?;
-    tree.roots().ok().map(|(_, state)| state.to_string())
-}
-
-/// Whether `loft fmt --check` and `loft check --fail-on warning` pass over the tree at `root`.
-fn checks_pass(root: &Path) -> bool {
-    let Ok(files) = crate::stop::read_files(root) else {
-        return false;
-    };
+/// Whether `loft fmt --check` and `loft check --fail-on warning` pass over the tree `files`.
+fn checks_pass(files: &Files) -> bool {
     let formatted =
-        loftspec::fmt::format(&files).is_ok_and(|formatted| formatted.changed.is_empty());
+        loftspec::fmt::format(files).is_ok_and(|formatted| formatted.changed.is_empty());
     formatted
-        && crate::check::Report::of(&files, None)
-            .is_ok_and(|report| report.outcome(Some(Severity::Warning)) == "passed")
+        && crate::check::Report::of(files, None)
+            .is_ok_and(|report| report.outcome(Some(Severity::Warning)) == crate::check::PASSED)
 }
 
 /// The person's verdict on an approval or a plan, where they gave one.
@@ -106,12 +111,7 @@ fn approval(log: &YardLog, block: &Block) -> Approval {
     match decided(log, block) {
         Some(Verdict::Approved) => Approval::Approved,
         Some(_) => Approval::Rejected,
-        None if log.root.submissions.iter().any(|submission| {
-            submission.blocks.contains(&block.key) && submission.state(log) == State::Open
-        }) =>
-        {
-            Approval::Open
-        }
+        None if log.open_holder(block.key).is_some() => Approval::Open,
         None => Approval::Unsent,
     }
 }

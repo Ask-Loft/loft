@@ -19,13 +19,12 @@ fn judge(
     agent: &Agent,
     (log, root): (&YardLog, &Path),
     (inputs, send): (&[Input], bool),
-    activates: bool,
     at: Time,
 ) -> Vec<Judged> {
     let sends =
         |kind: fn(&Request) -> bool| send && inputs.iter().any(|input| kind(&input.request));
-    let actions = [
-        (activates, Action::StageActive),
+    let actions: Vec<Action> = [
+        (activates(Some(log), inputs), Action::StageActive),
         (
             sends(|request| matches!(request, Request::Plan(_))),
             Action::PlanSent,
@@ -34,21 +33,21 @@ fn judge(
             sends(|request| matches!(request, Request::Approval(_))),
             Action::ApprovalSent,
         ),
-    ];
+    ]
+    .into_iter()
+    .filter_map(|(taken, action)| taken.then_some(action))
+    .collect();
     // A `spec-change` view the batch records is computed over the tree as it now stands.
     let viewed = inputs.iter().any(|input| {
         matches!(&input.request, Request::Loft(request) if request.view == yardlog::body::View::SpecChange)
     });
-    let home = Home::from_env();
-    let judged: Vec<Judged> = actions
-        .into_iter()
-        .filter(|(taken, _)| *taken)
-        .filter_map(|(_, action)| {
-            guard::judge_with(home.as_ref(), agent, (log, root), &action, |facts| {
-                facts.gate.view_at_root |= viewed;
-            })
-        })
-        .collect();
+    let judged = guard::judge(
+        Home::from_env().as_ref(),
+        agent,
+        (log, root),
+        &actions,
+        viewed,
+    );
     let events: Vec<serde_json::Value> = judged
         .iter()
         .map(|judged| judged.event(agent, root, at))
@@ -70,16 +69,12 @@ pub fn screen(
     at: Time,
 ) -> Result<Vec<Judged>, Failure> {
     let judged = match log_of(held) {
-        Some(log) if log.root.closed.is_none() => judge(
-            agent,
-            (log, &branch.place().tree),
-            batch,
-            activates(Some(log), batch.0),
-            at,
-        ),
+        Some(log) if log.root.closed.is_none() => {
+            judge(agent, (log, &branch.place().tree), batch, at)
+        }
         _ => Vec::new(),
     };
-    let refusals = refusals(&judged);
+    let refusals = words(&judged, Response::Refuse);
     if refusals.is_empty() {
         return Ok(judged);
     }
@@ -93,11 +88,6 @@ pub fn screen(
     })
 }
 
-/// The refusals among `judged`, each a breach's words.
-fn refusals(judged: &[Judged]) -> Vec<String> {
-    words(judged, Response::Refuse)
-}
-
 /// The warnings among `judged`, each a breach's words.
 pub fn warnings(judged: &[Judged]) -> Vec<String> {
     words(judged, Response::Tell)
@@ -106,7 +96,7 @@ pub fn warnings(judged: &[Judged]) -> Vec<String> {
 fn words(judged: &[Judged], response: Response) -> Vec<String> {
     judged
         .iter()
-        .filter(|judged| judged.response == response)
+        .filter(|judged| judged.response() == response)
         .map(|judged| judged.breach.message())
         .collect()
 }

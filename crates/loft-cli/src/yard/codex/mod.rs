@@ -113,7 +113,8 @@ fn handle(hook: &translate::Hook, port: u16) -> Result<Value> {
         return Ok(json!({}));
     }
     let files = state::Files::of(hook)?;
-    let consulted = consulted::fields(hook);
+    let call = consulted::call(hook);
+    let consulted = consulted::fields(call.as_ref());
     // Asked of git before the session's lock is taken, as what a call consults is.
     let spec = (hook.kind() == translate::HookKind::PostToolUse)
         .then(|| {
@@ -124,7 +125,7 @@ fn handle(hook: &translate::Hook, port: u16) -> Result<Value> {
         .map(|(_, changed)| changed);
     // Serializes hooks and task mirrors for this session; the worker never holds this lock
     // while posting, so an unavailable page cannot delay a native tool.
-    let guarded = guard::judge(hook);
+    let guarded = guard::judge(hook, call.as_ref());
     let (caller, disposition, ended, guarded) = files.update(|state| {
         let caller = hook.caller(state);
         let disposition =
@@ -168,7 +169,7 @@ fn handle(hook: &translate::Hook, port: u16) -> Result<Value> {
     }
     if let Some(reply) = guarded
         .as_ref()
-        .and_then(|guarded| guard::reply(hook, guarded))
+        .and_then(|judged| guard::reply(hook, judged))
     {
         return Ok(reply);
     }

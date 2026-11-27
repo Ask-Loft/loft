@@ -12,11 +12,11 @@ mod paths;
 mod readers;
 mod words;
 
-pub use commits::git_commits;
+pub use commits::{Commit, git_commit};
 pub use patch::patched;
 pub use paths::{Class, class_of, ordered};
 pub use readers::{read_paths, runs_in};
-pub use words::{commands_of, loft_names};
+pub use words::{Word, commands_of, loft_names};
 
 #[cfg(test)]
 mod tests;

@@ -337,14 +337,14 @@ fn git_paths(args: &[&Word]) -> Option<(Vec<String>, Option<String>)> {
 }
 
 /// The directory a command's simple commands run in, as `cd` and subshells move it.
-struct Here {
-    dir: String,
+pub(super) struct Here {
+    pub(super) dir: String,
     /// The directories to return to as each subshell ends: a `cd` within one ends with it.
     saved: Vec<String>,
 }
 
 impl Here {
-    fn new(dir: &str) -> Self {
+    pub(super) fn new(dir: &str) -> Self {
         Self {
             dir: dir.to_owned(),
             saved: Vec::new(),
@@ -352,7 +352,7 @@ impl Here {
     }
 
     /// Takes in the simple command `program` `args`: whether it only moves the directory.
-    fn moves(&mut self, program: &str, args: &[&Word]) -> bool {
+    pub(super) fn moves(&mut self, program: &str, args: &[&Word]) -> bool {
         match program {
             "(" => self.saved.push(self.dir.clone()),
             ")" => {
@@ -371,16 +371,16 @@ impl Here {
 }
 
 /// A simple command past its assignments and redirections.
-struct Simple<'a> {
+pub(super) struct Simple<'a> {
     /// The program it runs, by its name.
-    program: &'a str,
-    args: Vec<&'a Word>,
+    pub(super) program: &'a str,
+    pub(super) args: Vec<&'a Word>,
     /// The files its input is redirected from.
     inputs: Vec<String>,
 }
 
 /// The simple command `all` runs, where it runs one.
-fn simple(all: &[Word]) -> Option<Simple<'_>> {
+pub(super) fn simple(all: &[Word]) -> Option<Simple<'_>> {
     let (words, inputs) = redirections(&all[assignments(all)..]);
     let (first, args) = words.split_first()?;
     let program = first.text.rsplit('/').next().unwrap_or_default();

@@ -35121,6 +35121,9 @@ links:
   - node: 01a21e01-0049-7466-8c54-e52af751d090
     reviewed: 6c4d7e063d7872d3735435b3f170b133c05a296745de4a3bb2e1c60ff9922027
     tests:
+      - file: "crates/loft-cli/tests/yard_codex_guards.rs"
+        name: "a_codex_session_starts_with_an_unknown_level_of_the_guards_named_in_its_context"
+        body: 33c24b5758ba8f308acfb22e4c4489a42a2b7d8dfbd856ed28e2a0794cd06914
       - file: "crates/loft-cli/tests/yard_claude_guards.rs"
         name: "an_unknown_level_acts_as_enforce_and_is_named_as_the_session_starts"
         body: dd894cfecece1e1563ea8a1e6272ebb868fce8c05080f8208f4bc5ef4498f849
@@ -35195,7 +35198,7 @@ links:
         body: fa8b58cb04ebd04dc9fbcb73faa1547c4db8c208300ab5d8b10f508f8ad58136
       - file: "crates/loft-cli/yard-page-tests/unit/gantt.test.js"
         name: "each guard's mark is a tick in the track of modes at its time, naming what it did, its rule and its agent on hover"
-        body: c99a7056906238ace8c7aace4de0045817b4e915ae9b9dcb702e2f364acbb47a
+        body: d99c24eed149c0cc9c80276e560065aa96a9931543d2b8b10e45e89ad9e636c5
       - file: "crates/loft-cli/tests/yard_claude_guards.rs"
         name: "a_refusal_reaches_the_page_in_its_session_s_activity_with_its_rule_and_its_stage"
         body: 962d49d3c0dcbea110691f2a3f1cf075d1cd3c827ecb6bc165a666e05841363c
@@ -35253,6 +35256,9 @@ links:
   - node: 01a21e01-0049-7466-8c54-e53eeab097f1
     reviewed: a157ccc2ce99051ed0982cd3a0aa08b636861ba2e541bb0757b279e13ba70545
     tests:
+      - file: "crates/loft-cli/src/yard/consult/commits.rs"
+        name: "a_commit_runs_in_the_directory_cd_subshells_and_dash_c_move_it_to"
+        body: 69cfd2039d847851432356a2f9eb0ade531e7db0623aba15f86a8dac38e9343b
       - file: "crates/loft-cli/tests/yard_claude_guards.rs"
         name: "a_commit_of_spec_and_other_files_is_denied_naming_the_spec_files_to_commit_alone"
         body: e4d402dbbecf2ce6da976c947be6c16e1c968fb6a97182537342490f939adf82
@@ -35267,7 +35273,7 @@ links:
         body: 06d905db3777454ecbd1ad9478986fb3d8ca03e10b034ef16c524f841e49ba26
       - file: "crates/loft-cli/src/yard/consult/commits.rs"
         name: "a_git_commit_is_found_with_all_or_without"
-        body: 93900a390c24e5ec426be44e92c72bc4584b5a38bec3824658ceeb8af388cf84
+        body: 641ffe23be591cf31c947c18108ccc6b12726d1ce3893264d1b7cb4c6679f25d
   - node: 01a21e01-0049-7466-8c54-e5409fc9fe62
     reviewed: c385d71a898dcc6e6fb9b682c323ccf1a549e0f1930fd41d6314736ae377e6c0
     tests:

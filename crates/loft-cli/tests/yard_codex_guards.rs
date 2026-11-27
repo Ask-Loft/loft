@@ -105,3 +105,14 @@ fn a_codex_main_agent_s_turn_in_spec_is_kept_going_once_in_each_turn() {
     next["turn_id"] = json!("turn-two");
     assert_eq!(hook(&yard, &next)["hookOutput"]["decision"], "block");
 }
+
+#[test]
+fn a_codex_session_starts_with_an_unknown_level_of_the_guards_named_in_its_context() {
+    let (mut yard, _served) = served();
+    yard.git = yard.git.clone().with_config("loft.guards", "strict");
+    let output = hook(&yard, &event(&yard, "SessionStart"));
+    let context = output["hookOutput"]["hookSpecificOutput"]["additionalContext"]
+        .as_str()
+        .unwrap_or_default();
+    assert!(context.contains("`loft.guards` is `strict`"), "{output}");
+}

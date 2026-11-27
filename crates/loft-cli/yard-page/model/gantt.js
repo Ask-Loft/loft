@@ -95,9 +95,7 @@ export function chart(log, at) {
   // A subagent's stretches lie in its own work only; the track of modes holds main agents'.
   const bands = sessions.flatMap((activity) => activity.bands);
   // Every agent's guard marks lie on the track of modes, at the time each was made.
-  const guards = guardMarks(log)
-    .map((mark) => ({ ...mark, at: ms(mark.at) }))
-    .filter((mark) => mark.at >= start && mark.at <= end);
+  const guards = guardMarks(log).filter((mark) => ms(mark.at) >= start && ms(mark.at) <= end);
   return {
     start,
     end,

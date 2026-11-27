@@ -4,17 +4,14 @@
 //! without the spec gate's approval, the turn is kept going once. Each breach is posted as a
 //! `guard` event of the agent, at every level.
 
-use std::path::Path;
+use std::path::PathBuf;
 
-use loftspec_store::repository::GitCommand;
 use serde_json::{Value, json};
 use yardlog::Time;
-use yardlog::guards::{Action, File, Response};
-use yardlog_store::home::Home;
 
 use super::hook::Hook;
-use crate::yard::consult::{commands_of, git_commits};
-use crate::yard::guard::{self, Judged};
+use crate::yard::consult::{commands_of, git_commit};
+use crate::yard::guard::{self, Call, Judged};
 
 /// The tools whose input names the one file they edit, and the field that names it.
 const EDITS: [(&str, &str); 4] = [
@@ -26,22 +23,10 @@ const EDITS: [(&str, &str); 4] = [
 
 /// Claude Code's output for a `PreToolUse` hook: a denial, context or nothing.
 pub fn before_tool(hook: &Hook, at: Time) -> Value {
-    let Some(judged) = judged(hook, at, |root| tool_action(hook, root)) else {
-        return json!({});
-    };
-    let message = judged.breach.message();
-    match judged.response {
-        Response::Refuse => json!({"hookSpecificOutput": {
-            "hookEventName": "PreToolUse",
-            "permissionDecision": "deny",
-            "permissionDecisionReason": message,
-        }}),
-        Response::Tell => json!({"hookSpecificOutput": {
-            "hookEventName": "PreToolUse",
-            "additionalContext": message,
-        }}),
-        Response::Record => json!({}),
-    }
+    tool_call(hook)
+        .and_then(|call| judged(hook, at, call))
+        .and_then(|judged| judged.before_tool())
+        .unwrap_or_else(|| json!({}))
 }
 
 /// Claude Code's output for a `Stop` hook: a main agent's turn kept going once, or nothing.
@@ -50,56 +35,31 @@ pub fn before_stop(hook: &Hook, at: Time) -> Value {
         return json!({});
     }
     let kept_going = hook.raw()["stop_hook_active"].as_bool() == Some(true);
-    match judged(hook, at, |_| Some(Action::TurnEnd { kept_going })) {
-        Some(judged) if judged.response == Response::Refuse => {
-            json!({"decision": "block", "reason": judged.breach.message()})
-        }
-        _ => json!({}),
-    }
+    judged(hook, at, Call::TurnEnd { kept_going })
+        .and_then(|judged| judged.before_stop())
+        .unwrap_or_else(|| json!({}))
 }
 
-/// The line that tells an agent, as its session starts, that `loft.guards` holds an unknown
-/// value, where it does.
-pub fn unknown_level(hook: &Hook) -> Option<String> {
-    let (_, root) = guard::open_log(hook.dir())?;
-    let (_, unknown) = guard::level(&root);
-    unknown.map(|value| {
-        format!(
-            "`loft.guards` is `{value}`, which is none of `enforce`, `warn` and `record`; the guards act as at `enforce`."
-        )
-    })
-}
-
-/// The breach of the action `action` gives in the hook's tree, posted as a `guard` event.
-fn judged(hook: &Hook, at: Time, action: impl FnOnce(&Path) -> Option<Action>) -> Option<Judged> {
-    let (log, root) = guard::open_log(hook.dir())?;
-    let action = action(&root)?;
+/// The breach `call` of the hook's agent makes, posted as a `guard` event.
+fn judged(hook: &Hook, at: Time, call: Call) -> Option<Judged> {
     let agent = hook.agent();
-    let judged = guard::judge(Home::from_env().as_ref(), &agent, (&log, &root), &action)?;
+    let judged = guard::judge_call(&agent, hook.dir(), call)?;
     crate::yard::post::to_running(&judged.event(&agent, hook.dir(), at));
     Some(judged)
 }
 
-/// What the tool call `hook` starts, for the guards: an edit of the file it names, or a commit
-/// of the files a `git commit` it runs would hold.
-fn tool_action(hook: &Hook, root: &Path) -> Option<Action> {
+/// What the tool call `hook` starts, for the guards: an edit of the file it names, or a
+/// `git commit` it runs.
+fn tool_call(hook: &Hook) -> Option<Call> {
     let tool = hook.field("tool_name")?;
     let input = &hook.raw()["tool_input"];
     if let Some((_, field)) = EDITS.iter().find(|(name, _)| *name == tool) {
-        let path = Path::new(input[*field].as_str()?);
-        return Some(Action::Edit(vec![guard::file_at(root, path)]));
+        return Some(Call::Edit(vec![PathBuf::from(input[*field].as_str()?)]));
     }
     if tool != "Bash" {
         return None;
     }
     let commands = commands_of(input["command"].as_str()?);
-    let commit = git_commits(&commands).into_iter().next()?;
-    let dir = commit.directory.map_or_else(
-        || hook.dir().to_owned(),
-        |directory| hook.dir().join(directory),
-    );
-    let paths = GitCommand::default().committed(&dir, commit.all).ok()?;
-    Some(Action::Commit(
-        paths.iter().map(|path| File::relative(path)).collect(),
-    ))
+    let dir = hook.dir().display().to_string();
+    git_commit(&commands, &dir).map(Call::Commit)
 }
