@@ -4,6 +4,7 @@ use std::path::Path;
 use std::sync::OnceLock;
 
 use serde_json::{Value, json};
+use yardlog::Agent;
 use yardlog::identity::is_session_id;
 
 use super::Result;
@@ -108,6 +109,15 @@ impl Hook {
     pub fn dir(&self) -> &str {
         self.0["cwd"].as_str().unwrap_or_default()
     }
+    /// The agent the hook's own fields name, without the adapter's state: the session's main
+    /// agent, or a subagent with its type; none for a subagent whose type it does not give.
+    pub fn agent(&self) -> Option<Agent> {
+        match (self.0["agent_id"].as_str(), self.0["agent_type"].as_str()) {
+            (None, _) => Some(Agent::main_in(HOST, self.session())),
+            (Some(id), Some(kind)) => Some(Agent::sub_in(HOST, self.session(), id, kind)),
+            (Some(_), None) => None,
+        }
+    }
     /// The native event's name, as Codex gave it.
     pub fn name(&self) -> &str {
         self.0["hook_event_name"].as_str().unwrap_or_default()
@@ -196,14 +206,17 @@ fn describe(event: &mut Value, state: &mut State) {
     }
 }
 
-/// The events a hook posts, the session's first and each turn's start with the descriptor, and
-/// a tool call's start with what it `consulted`.
+/// The events a hook posts, the session's first and each turn's start with the descriptor, a
+/// tool call's start with what it `consulted`, and a tool call's end with a `spec.state` where
+/// `spec`, whether `spec/` holds a change, asked only at a tool call's end, differs from its
+/// agent's last answer.
 pub fn events(
     hook: &Hook,
     state: &mut State,
     consulted: &serde_json::Map<String, Value>,
+    spec: Option<bool>,
 ) -> Result<Vec<Value>> {
-    let mut events = translated(hook, state, consulted)?;
+    let mut events = translated(hook, state, consulted, spec)?;
     for event in &mut events {
         describe(event, state);
     }
@@ -214,22 +227,9 @@ fn translated(
     hook: &Hook,
     state: &mut State,
     consulted: &serde_json::Map<String, Value>,
+    spec: Option<bool>,
 ) -> Result<Vec<Value>> {
-    if hook.kind() == HookKind::SubagentStart
-        && let (Some(id), Some(kind)) = (hook.0["agent_id"].as_str(), hook.0["agent_type"].as_str())
-    {
-        state.subagents.insert(id.to_owned(), kind.to_owned());
-    }
-    if matches!(
-        hook.kind(),
-        HookKind::SessionStart | HookKind::UserPromptSubmit
-    ) {
-        state.stopped = false;
-    }
-    if hook.kind() == HookKind::SessionEnd {
-        state.stopped = true;
-        state.subagents.clear();
-    }
+    track(hook, state);
     let Some(caller) = hook.caller(state) else {
         return Ok(vec![]);
     };
@@ -265,32 +265,94 @@ fn translated(
         _ => return Ok(events),
     };
     let mut event = base(kind);
-    if matches!(kind, "tool.start" | "tool.end") {
-        let (Some(tool), Some(call)) =
-            (hook.0["tool_name"].as_str(), hook.0["tool_use_id"].as_str())
-        else {
-            return Ok(events);
-        };
-        event["tool"] = json!(tool);
-        event["call"] = json!(call);
-        if kind == "tool.start" {
-            for (name, value) in consulted {
-                event[name] = value.clone();
-            }
-        }
-        if kind == "tool.end" {
-            if let Some(code) = hook.0["tool_response"]["exit_code"].as_i64() {
-                event["failed"] = json!(code != 0);
-            } else if let Some(failed) = hook.0["tool_response"]["isError"].as_bool() {
-                event["failed"] = json!(failed);
-            }
-        }
+    if matches!(kind, "tool.start" | "tool.end") && !tool_call(hook, consulted, &mut event) {
+        return Ok(events);
+    }
+    if edits_spec(consulted) {
+        // The edit moves the agent to `spec`, so the answer that `spec/` is clean at its end is
+        // news even where `spec/` held no change before it.
+        state.spec.insert(spec_key(&caller), true);
     }
     events.push(event);
+    if let Some(changed) = spec
+        && answered(state, &caller, changed)
+    {
+        let mut answer = base("spec.state");
+        answer["changed"] = json!(changed);
+        events.push(answer);
+    }
     if hook.kind() == HookKind::SubagentStop
         && let Some(id) = hook.0["agent_id"].as_str()
     {
         state.subagents.remove(id);
     }
     Ok(events)
+}
+
+/// Whether `changed`, whether `spec/` holds a change, differs from `caller`'s last answer, which
+/// it replaces: only a `true` answer is kept, and an agent with none kept has seen no change.
+fn answered(state: &mut State, caller: &Caller, changed: bool) -> bool {
+    let key = spec_key(caller);
+    let was = if changed {
+        state.spec.insert(key, true).is_some()
+    } else {
+        state.spec.remove(&key).is_some()
+    };
+    was != changed
+}
+
+/// The key of `caller`'s answer in the adapter's state: its subagent's id, or `main`.
+fn spec_key(caller: &Caller) -> String {
+    caller
+        .agent
+        .as_ref()
+        .map_or_else(|| "main".to_owned(), |(id, _)| id.clone())
+}
+
+/// Whether what a tool call's start `consulted` names an edit under `spec/`.
+fn edits_spec(consulted: &serde_json::Map<String, Value>) -> bool {
+    consulted
+        .get("edits")
+        .and_then(Value::as_array)
+        .is_some_and(|classes| classes.iter().any(|class| class == "spec"))
+}
+
+/// Keeps what `hook` tells of the session's subagents and whether it stopped.
+fn track(hook: &Hook, state: &mut State) {
+    if hook.kind() == HookKind::SubagentStart
+        && let (Some(id), Some(kind)) = (hook.0["agent_id"].as_str(), hook.0["agent_type"].as_str())
+    {
+        state.subagents.insert(id.to_owned(), kind.to_owned());
+    }
+    if matches!(
+        hook.kind(),
+        HookKind::SessionStart | HookKind::UserPromptSubmit
+    ) {
+        state.stopped = false;
+    }
+    if hook.kind() == HookKind::SessionEnd {
+        state.stopped = true;
+        state.subagents.clear();
+    }
+}
+
+/// Gives a tool call's `event` its tool, its call and, for a start, what it `consulted` or, for
+/// an end, whether it failed; false where the hook names no tool or no call.
+fn tool_call(hook: &Hook, consulted: &serde_json::Map<String, Value>, event: &mut Value) -> bool {
+    let (Some(tool), Some(call)) = (hook.0["tool_name"].as_str(), hook.0["tool_use_id"].as_str())
+    else {
+        return false;
+    };
+    event["tool"] = json!(tool);
+    event["call"] = json!(call);
+    if hook.kind() == HookKind::PreToolUse {
+        for (name, value) in consulted {
+            event[name] = value.clone();
+        }
+    } else if let Some(code) = hook.0["tool_response"]["exit_code"].as_i64() {
+        event["failed"] = json!(code != 0);
+    } else if let Some(failed) = hook.0["tool_response"]["isError"].as_bool() {
+        event["failed"] = json!(failed);
+    }
+    true
 }

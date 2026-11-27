@@ -111,7 +111,7 @@ fn a_plan_mode_plan_approved_on_the_page_ends_its_session_s_plan_span_while_the_
     approve(&yard, &served);
     builds(&yard);
     assert_ended(&yard, DECIDED);
-    assert_eq!(kinds(&yard), ["plan.start", "plan.end"]);
+    assert_eq!(kinds(&yard), ["plan.start", "plan.approved"]);
 }
 
 #[test]
@@ -121,7 +121,7 @@ fn a_plan_mode_plan_approved_in_the_terminal_ends_its_session_s_plan_span() {
     yard.answer("s1", r#"[{"block": "p1", "verdict": "approved"}]"#);
     builds(&yard);
     assert_ended(&yard, AT);
-    assert_eq!(kinds(&yard), ["plan.start", "plan.end"]);
+    assert_eq!(kinds(&yard), ["plan.start", "plan.approved"]);
 }
 
 #[test]
@@ -138,21 +138,44 @@ fn a_plan_rejected_on_the_page_leaves_its_session_s_plan_span_going_on() {
 }
 
 #[test]
-fn a_plan_a_subagent_presented_ends_no_plan_span_when_approved() {
+fn a_plan_a_subagent_presented_moves_that_subagent_and_leaves_its_main_agent_planning() {
     let (yard, served) = presented(true, &["--agent", "planner", "--agent-type", "Plan"]);
     planned(&yard);
     approve(&yard, &served);
     builds(&yard);
-    assert_planning(&yard);
+    assert_plan(&yard, &format!("  - started: {AT}\n"));
+    let ended: Vec<Value> = log(&yard, "s1")
+        .into_iter()
+        .filter(|event| event["kind"] == "plan.approved")
+        .collect();
+    assert_eq!(ended.len(), 1);
+    assert_eq!(ended[0]["agent"]["id"], "planner");
+    assert_eq!(ended[0]["agent"]["type"], "Plan");
+    assert_eq!(ended[0]["by"], "person");
 }
 
 #[test]
-fn a_plan_presented_outside_plan_mode_ends_no_plan_span_when_approved() {
+fn a_codex_plan_approved_on_the_page_moves_its_agent_while_codex_still_names_plan() {
+    let (yard, served) = presented(false, &["--host", "codex"]);
+    approve(&yard, &served);
+    let ended: Vec<Value> = log(&yard, "codex~s1")
+        .into_iter()
+        .filter(|event| event["kind"] == "plan.approved")
+        .collect();
+    assert_eq!(ended.len(), 1);
+    assert_eq!(ended[0]["host"], "codex");
+    assert_eq!(ended[0]["by"], "person");
+    assert!(ended[0].get("agent").is_none(), "{}", ended[0]);
+}
+
+#[test]
+fn a_plan_presented_outside_plan_mode_moves_its_agent_when_approved() {
     let (yard, served) = presented(false, &[]);
     planned(&yard);
     approve(&yard, &served);
     builds(&yard);
-    assert_planning(&yard);
+    assert_ended(&yard, DECIDED);
+    assert_eq!(kinds(&yard), ["plan.start", "plan.approved"]);
 }
 
 #[test]
@@ -195,7 +218,7 @@ fn enter_plan_mode_starts_a_new_plan_span_and_ends_the_spec_span_while_the_host_
     );
     assert_eq!(
         kinds(&yard),
-        ["plan.start", "plan.end", "tool.start", "plan.start"]
+        ["plan.start", "plan.approved", "tool.start", "plan.start"]
     );
 }
 
@@ -231,7 +254,7 @@ fn the_approval_s_event_names_the_person_as_who_made_it() {
     approve(&yard, &served);
     let events = log(&yard, "s1");
     let last = events.last().unwrap();
-    assert_eq!(last["kind"], "plan.end", "{last}");
+    assert_eq!(last["kind"], "plan.approved", "{last}");
     assert_eq!(last["by"], "person", "{last}");
 }
 
@@ -241,7 +264,7 @@ fn an_approval_is_not_taken_as_a_sign_that_its_session_is_live() {
     let before = home_text(&yard, "sessions.json");
     approve(&yard, &served);
     assert_eq!(home_text(&yard, "sessions.json"), before);
-    assert_eq!(kinds(&yard), ["plan.end"]);
+    assert_eq!(kinds(&yard), ["plan.approved"]);
 }
 
 #[test]
@@ -253,14 +276,14 @@ fn an_approval_leaves_the_directory_kept_for_its_session_s_main_agent_as_it_was(
     fs::write(&dirs, json!({"s1": main_dir}).to_string()).unwrap();
     approve(&yard, &served);
     assert_eq!(yard.home_file("session-dirs.json"), json!({"s1": main_dir}));
-    assert_eq!(kinds(&yard), ["plan.end"]);
+    assert_eq!(kinds(&yard), ["plan.approved"]);
 }
 
 #[test]
 fn an_approval_that_is_the_first_event_heard_of_its_session_starts_no_turn() {
     let (yard, served) = presented(true, &[]);
     approve(&yard, &served);
-    assert_eq!(kinds(&yard), ["plan.end"]);
+    assert_eq!(kinds(&yard), ["plan.approved"]);
     let activity = session_file(&yard, "activity", "s1").unwrap_or_default();
     assert!(!activity.contains("turns:"), "{activity}");
 }
@@ -286,4 +309,14 @@ fn an_approval_also_ends_the_plan_span_of_the_latest_session_that_continues_its_
     );
     assert_ended(&yard, DECIDED);
     assert_eq!(log(&yard, "s2"), Vec::<Value>::new());
+}
+
+#[test]
+fn an_approval_recorded_as_the_person_s_plan_end_still_moves_its_agent() {
+    let (yard, served) = presented(true, &[]);
+    planned(&yard);
+    let approval = json!({"session": "s1", "dir": dir(&yard), "at": DECIDED, "kind": "plan.end", "by": "person"});
+    post(&served, &[approval]);
+    builds(&yard);
+    assert_ended(&yard, DECIDED);
 }

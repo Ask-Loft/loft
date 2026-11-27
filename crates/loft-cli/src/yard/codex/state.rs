@@ -23,6 +23,8 @@ pub struct State {
     pub planning: Option<bool>,
     pub stopped: bool,
     pub subagents: BTreeMap<String, String>,
+    /// The agents, by their agent id or `main`, whose last answer was that `spec/` holds a change.
+    pub spec: BTreeMap<String, bool>,
     pub ended_tasks: BTreeSet<String>,
     /// Whether an event of the session carried the adapter's descriptor yet.
     pub described: bool,

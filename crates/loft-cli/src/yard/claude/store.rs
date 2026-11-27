@@ -16,6 +16,9 @@ pub const HANDOFFS: &str = "handoffs.json";
 /// Each session's last permission mode, whether it is `plan`, by its session id.
 pub const MODES: &str = "modes.json";
 
+/// Each agent's last answer to whether `spec/` holds a change, by its session and agent id.
+pub const SPEC: &str = "spec.json";
+
 /// `~/.yard/claude/`, where a home is known.
 pub struct Store(PathBuf);
 
