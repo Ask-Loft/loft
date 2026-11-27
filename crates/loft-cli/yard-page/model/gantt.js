@@ -8,7 +8,7 @@
 // (`until.js`).
 
 import { agentKey, ms, who } from '../lib/format.js';
-import { blocksByKey } from './log.js';
+import { activityHost, blocksByKey, sessionStretches } from './log.js';
 import { caps, until } from './until.js';
 
 /** Idle time longer than this, in milliseconds, is folded to a fixed width. */
@@ -84,7 +84,6 @@ export function chart(log, at) {
   const turns = union(sessions.flatMap((activity) => [...activity.turns, ...activity.subagents]));
   const waits = submissionSpans(log, now);
   const lanes = laneList(log, cap, sessions, turns, waits);
-  // A subagent's stretches lie in its own work only; the track of modes holds main agents'.
   const drawn = lanes.flatMap((lane) =>
     lane.rows.flatMap((row) => [row.stage, ...row.tasks, ...row.loft, ...row.subagents, ...row.submissions]),
   );
@@ -93,6 +92,7 @@ export function chart(log, at) {
   const start = starts.length ? Math.min(...starts) : now;
   const end = ends.length ? Math.max(...ends, start + 1000) : now;
   const idle = turns.length ? subtract([{ from: start, to: end }], turns) : [];
+  // A subagent's stretches lie in its own work only; the track of modes holds main agents'.
   const bands = sessions.flatMap((activity) => activity.bands);
   return {
     start,
@@ -100,7 +100,7 @@ export function chart(log, at) {
     lanes,
     idle: idle.map((span) => ({ ...span, folded: span.to - span.from > FOLD_AFTER })),
     bands,
-    sessions: sessions.length,
+    several: sessions.length > 1,
     summary: summary(turns.length ? turns : [{ from: start, to: end }], lanes),
   };
 }
@@ -117,26 +117,18 @@ function activities(log, now) {
   const cap = caps(log, now);
   return (log?.activity ?? []).map((activity) => {
     const end = cap(activity);
-    const host = activity.host ?? 'claude-code';
+    const host = activityHost(activity);
+    /** @param {{ started: string, ended?: string }} item */
     const span = (item) => {
       const from = ms(item.started);
       return { from, to: item.ended ? ms(item.ended) : Math.max(from, end) };
     };
-    const stretches = /** @type {const} */ (['plan', 'spec']).flatMap((mode) =>
-      (activity[mode] ?? []).map((item) => ({
-        mode,
-        ...span(item),
-        open: !item.ended,
-        host,
-        agent: agentKey({ host, session: activity.session, agent: item.agent }),
-        main: !item.agent,
-      })),
-    );
+    const stretches = sessionStretches(activity).map((stretch) => ({ ...stretch, ...span(stretch), open: !stretch.ended }));
     return {
     session: activity.session,
     turns: (activity.turns ?? []).map((turn) => span(turn)),
-    bands: stretches.filter((band) => band.main).map(({ mode, from, to, open }) => ({ mode, from, to, open, host })),
-    subagentBands: stretches.filter((band) => !band.main).map(({ mode, from, to, agent }) => ({ mode, from, to, agent })),
+    bands: stretches.filter((band) => !band.type),
+    subagentBands: stretches.filter((band) => band.type),
     subagents: (activity.subagents ?? []).map((run) => ({
       ...span(run),
       agent: agentKey({ host, session: activity.session, agent: run.agent }),
@@ -207,8 +199,12 @@ function laneList(log, cap, sessions, turns, waits) {
     lane.stages.push(stage);
     lanes.set(key, lane);
   }
-  const stretches = sessions.flatMap((activity) => activity.subagentBands);
-  const own = (agent) => stretches.filter((band) => band.agent === agent).map(({ mode, from, to }) => ({ mode, from, to }));
+  /** @type {Map<string, any[]>} */
+  const byAgent = new Map();
+  for (const band of sessions.flatMap((activity) => activity.subagentBands)) {
+    byAgent.set(band.agent, [...(byAgent.get(band.agent) ?? []), band]);
+  }
+  const own = (agent) => byAgent.get(agent) ?? [];
   const spans = {
     loft: sessions.flatMap((activity) => activity.loft),
     subagents: sessions
@@ -240,9 +236,7 @@ function laneList(log, cap, sessions, turns, waits) {
  * @param {Span} span
  */
 function clipped(bands, span) {
-  return bands
-    .map((band) => ({ mode: band.mode, from: Math.max(band.from, span.from), to: Math.min(band.to, span.to) }))
-    .filter((band) => band.to > band.from);
+  return bands.flatMap(({ mode, from, to }) => intersect([{ from, to }], [span]).map((part) => ({ mode, ...part })));
 }
 
 /**

@@ -32033,7 +32033,7 @@ links:
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/gantt.test.js"
         name: "a subagent's stretch of spec mode is shaded and hatched across its run in the bar of the stage it worked for, and in no lane"
-        body: a6112c4e6aa04dec8c2f0d3f900150904684b66b55d17761d05df78915424dc6
+        body: c333f54dd8d77eb6683334cd5d95033b2c5a7d333a371e50a1c4ea7306bddcff
   - node: 01a1a7e1-2b67-777d-ab6f-d4c0f9768d94
     reviewed: 79ca99db616f8ae22122415971dd862fe4255655d46702d846af7b1ff85d42ec
     tests:

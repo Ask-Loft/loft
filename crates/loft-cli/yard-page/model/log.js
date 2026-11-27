@@ -141,19 +141,36 @@ export function changedSince(log, last) {
  * @returns {Stretch[]}
  */
 export function stretches(log) {
-  /** @type {Stretch[]} */
-  const found = [];
-  for (const activity of log?.activity ?? []) {
-    const host = activity.host ?? 'claude-code';
-    for (const mode of /** @type {const} */ (['plan', 'spec'])) {
-      for (const span of activity[mode] ?? []) {
-        const agent = agentKey({ host, session: activity.session, agent: span.agent });
-        const type = span.agent ? { type: span.type ?? 'subagent' } : {};
-        found.push({ mode, started: span.started, ended: span.ended, agent, host, ...type });
-      }
-    }
-  }
+  const found = (log?.activity ?? []).flatMap(sessionStretches);
   return found.sort((a, b) => ms(a.started) - ms(b.started));
+}
+
+/**
+ * The host of a session's activity: the one it names, else Claude Code, whose older files name
+ * none.
+ * @param {any} activity
+ * @returns {string}
+ */
+export function activityHost(activity) {
+  return activity.host ?? 'claude-code';
+}
+
+/**
+ * One session's activity's stretches of plan mode and of spec mode, the one reader of them: each
+ * names its agent by its page identity, its host and, for a subagent, its type. An activity that
+ * names no host is Claude Code's.
+ * @param {any} activity
+ * @returns {Stretch[]}
+ */
+export function sessionStretches(activity) {
+  const host = activityHost(activity);
+  return /** @type {const} */ (['plan', 'spec']).flatMap((mode) =>
+    (activity[mode] ?? []).map((span) => {
+      const agent = agentKey({ host, session: activity.session, agent: span.agent });
+      const type = span.agent ? { type: span.type ?? 'subagent' } : {};
+      return { mode, started: span.started, ended: span.ended, agent, host, ...type };
+    }),
+  );
 }
 
 /**
@@ -171,7 +188,7 @@ export function writtenAt(block) {
  * wrote it.
  * @param {Block} block
  */
-export function writer(block) {
+function writer(block) {
   const by = block.version.act.by;
   return by?.session ? agentKey(by) : '';
 }
@@ -180,7 +197,7 @@ export function writer(block) {
  * The words that name a stretch's agent: its host and, for a subagent, its type.
  * @param {Stretch} stretch
  */
-export function agentLabel(stretch) {
+function agentLabel(stretch) {
   const host = hostName(stretch.host);
   return stretch.type ? `${host} · ${stretch.type} subagent` : host;
 }
@@ -199,10 +216,11 @@ export function agentLabel(stretch) {
 export function grouped(blocks, modes, now) {
   /** @type {({ block: Block } | { stretch: Stretch, blocks: Block[], label?: string })[]} */
   const items = [];
-  const named = new Set(blocks.map(writer).filter(Boolean)).size > 1;
-  for (const block of blocks) {
+  const writers = blocks.map(writer);
+  const named = new Set(writers.filter(Boolean)).size > 1;
+  for (const [index, block] of blocks.entries()) {
     const at = ms(writtenAt(block));
-    const by = writer(block);
+    const by = writers[index];
     /** @param {Stretch} mode */
     const covers = (mode) => Boolean(by) && mode.agent === by && at >= ms(mode.started) && at <= (mode.ended ? ms(mode.ended) : now);
     /** @type {Stretch | undefined} */

@@ -353,7 +353,7 @@ test('a subagent\'s stretch of spec mode is shaded and hatched across its run in
   assert.deepEqual(row.subagents[0].bands.map((band) => [band.mode, (band.from - T0) / 1000, (band.to - T0) / 1000]), [['spec', 30, 80]]);
   assert.deepEqual(model.bands, []);
   const drawn = gantt(shown, { width: 1200, now: T0 + 600_000, onPick: () => {} });
-  assert.equal(drawn.querySelectorAll('.stage-row .run-band.band-fill--spec').length, 1);
+  assert.equal(drawn.querySelectorAll('.stage-row .run-band--spec').length, 1);
   assert.equal(drawn.querySelectorAll('.lane-overlay .band-fill').length, 0);
 });
 

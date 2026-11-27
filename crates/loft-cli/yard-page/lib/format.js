@@ -95,7 +95,7 @@ const HOSTS = new Map([
  * @param {string | undefined} host
  */
 export function hostName(host) {
-  return HOSTS.get(String(host)) ?? String(host ?? 'an unknown host');
+  return HOSTS.get(host ?? '') ?? host ?? 'an unknown host';
 }
 
 /**

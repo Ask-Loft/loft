@@ -220,7 +220,7 @@ function head(model, marks, draw) {
         model.bands.map((band) => {
           const name = band.mode === 'plan' ? 'Plan mode' : 'Spec mode';
           const wide = draw.px(band.to) - draw.px(band.from);
-          const host = model.sessions > 1 ? ` · ${hostName(band.host)}` : '';
+          const host = model.several ? ` · ${hostName(band.host)}` : '';
           return h(
             'span',
             { class: `mode mode--${band.mode}`, style: draw.span(band.from, band.to), title: `${name}, ${length(band.to - band.from)}${band.open ? ' so far' : ''}${host}` },
@@ -249,7 +249,7 @@ function laneBlock(model, lane, index, marks, draw) {
     h(
       'div',
       { class: 'lane-overlay' },
-      [...model.bands, ...(lane.bands ?? [])].map((band) => h('span', { class: `band-fill band-fill--${band.mode}`, style: draw.span(band.from, band.to) })),
+      [...model.bands, ...lane.bands].map((band) => h('span', { class: `band-fill band-fill--${band.mode}`, style: draw.span(band.from, band.to) })),
       marks.map((time) => h('span', { class: 'grid-line', style: draw.left(time) })),
       folds(model).map((span) => h('span', { class: 'idle-gap', style: draw.span(span.from, span.to) })),
       sessions.map((session) =>
@@ -331,8 +331,8 @@ function stageRows(row, draw) {
             }),
           ),
         row.subagents
-          .flatMap((run) => run.bands ?? [])
-          .map((band) => h('span', { class: `band-fill band-fill--${band.mode} run-band`, style: draw.span(band.from, band.to) })),
+          .flatMap((run) => run.bands)
+          .map((band) => h('span', { class: `run-band run-band--${band.mode}`, style: draw.span(band.from, band.to) })),
         row.segments
           .filter((segment) => segment.kind === 'wait')
           .map((segment) =>
