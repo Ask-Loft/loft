@@ -31,7 +31,7 @@ fn full() -> YardLog {
             {"id": "d1", "kind": "decision", "stage": "design", "title": "D", "consequence": "C", "question": "q1"},
             {"id": "t1", "kind": "task", "stage": "build", "title": "T", "detail": "true", "state": "active"},
             {"id": "t2", "kind": "task", "stage": "build", "title": "F", "state": "open", "type": "fix"},
-            {"id": "p1", "kind": "plan", "stage": "build", "title": "P", "markdown": "1. one\n2. two\n", "path": "plan.md", "planMode": true},
+            {"id": "p1", "kind": "plan", "stage": "build", "title": "P", "markdown": "1. one\n2. two\n", "path": "plan.md", "planMode": true, "preapprovesSpecEdits": true},
             {"id": "a1", "kind": "approval", "stage": "build", "title": "A", "markdown": ""},
             {"id": "n2", "kind": "note", "stage": "build", "markdown": "12", "tone": "warning", "folded": true, "title": "null"},
             {"id": "l1", "kind": "loft", "stage": "build", "view": "findings", "note": "N",

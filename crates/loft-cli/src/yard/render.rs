@@ -119,6 +119,9 @@ pub fn body(body: &Body) -> Value {
             fields.insert("markdown".to_owned(), json!(plan.markdown));
             put(&mut fields, "path", text(plan.path.as_ref()));
             fields.insert("planMode".to_owned(), json!(plan.plan_mode));
+            if plan.preapproves_spec_edits {
+                fields.insert("preapprovesSpecEdits".to_owned(), json!(true));
+            }
         }
         Body::Loft(loft) => return super::render_loft::loft(loft),
     }

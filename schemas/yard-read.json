@@ -515,6 +515,9 @@
         "dirty": {
           "type": "boolean"
         },
+        "stateRoot": {
+          "type": "string"
+        },
         "loft": {
           "type": "string"
         },
@@ -730,6 +733,9 @@
               "type": "string"
             },
             "planMode": {
+              "type": "boolean"
+            },
+            "preapprovesSpecEdits": {
               "type": "boolean"
             }
           }

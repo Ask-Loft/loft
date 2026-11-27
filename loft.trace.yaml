@@ -26223,6 +26223,12 @@ links:
       - file: "crates/yardlog/tests/answers.rs"
         name: "a_plan_rewritten_after_its_outcome_has_none_until_decided_again"
         body: 5b8212ada9221210651e4c9e1f1740b08873100ce96082f41426eb4c97339421
+  - node: 01a21e01-004a-74be-8e11-771587373d98
+    reviewed: 8ea043ffa594b08beb5e0362543d9428065dbdaf1fa88a8112191932dc72a716
+    tests:
+      - file: "crates/loft-cli/tests/yard_preapproval.rs"
+        name: "a_plan_keeps_its_pre_approval_and_a_plan_without_the_field_pre_approves_nothing"
+        body: 4f46aa20a055644d15d0fd29e1079afec26dd1d1c19b7f598788aa4bc0d9b0be
   - node: 01a1646f-546e-76cb-8b4f-f2886e33378e
     reviewed: a440ecaa942d026b83d6a5e3c116e52bbfef95a13dfe662b00d02a14c29f2950
     tests:
