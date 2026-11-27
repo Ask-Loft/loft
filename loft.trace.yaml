@@ -33753,15 +33753,6 @@ links:
       - file: "crates/loft-cli/tests/yard_serve_events.rs"
         name: "a_subagent_s_spec_edits_and_plan_mode_are_not_kept_as_stretches"
         body: db8b8795dae14db782b549d7cbabd2979dabcd22f14b34e8fa5d823453cc1d15
-  - node: 01a1646f-546d-7042-befd-eaf6e893accc
-    reviewed: 8c588a48e59546511bd6a7c9d97f1300c1bc0e82684bb6e6a10e1691f07521aa
-    tests:
-      - file: "crates/loft-cli/tests/yard_serve_events.rs"
-        name: "turns_runs_plan_and_spec_mode_and_loft_runs_are_kept_with_when_they_started_and_ended"
-        body: b09173021bd3bac0c6c75d56cc71e80088572f76ed820a1c2dca584f0b3d5d43
-      - file: "crates/loft-cli/tests/yard_serve_events.rs"
-        name: "a_subagent_s_spec_edits_and_plan_mode_are_not_kept_as_stretches"
-        body: db8b8795dae14db782b549d7cbabd2979dabcd22f14b34e8fa5d823453cc1d15
   - node: 01a1646f-546d-7042-befd-eaf743bef7f9
     reviewed: 93497563ed5c8a24180cf9f9af23c0c81384a9a5510882612c2f68f60c878c99
     tests:

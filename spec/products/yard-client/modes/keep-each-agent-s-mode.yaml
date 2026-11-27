@@ -1,0 +1,181 @@
+key: 01a21e01-0049-7466-8c54-e56272aa01bf
+slug: keep-each-agent-s-mode
+name: "Keep each agent's mode"
+body: |
+  Each agent that works on a branch whose Yard Log is open is in one of three modes at any time: `build`, `plan` or `spec`. `build` is the default, the mode of everything that is neither planning nor writing the specification; later work may divide it further. A session's main agent and each of its subagents have a mode of their own, on Claude Code and on Codex alike, so that what each one wrote is told apart from what the others wrote at the same time.
+
+  One machine gives every agent's mode, from the session's events and from Yard Log: the host's plan mode, the edits and tool calls the hooks hear, the plans an agent sends, the stages it makes active and the person's decisions. The page server, the hooks, the guards ("Guard each mode") and the page read the mode from that one machine.
+
+  Codex reports its plan mode as a permission mode, heard at its next hook; an approval on the page does not move Codex out of it, and `update_plan` is a list of steps, not a plan. Claude Code enters plan mode through `EnterPlanMode`, and a plan approved on the page ends it.
+realizes:
+  - 01a16469-559e-73c4-85f2-71a8fdbbeaf7
+  - 01a16469-559e-73c4-85f2-71afd78c6e3e
+  - 01a16469-559e-73c4-85f2-71b98f3a0df7
+  - 01a1787c-f7fc-7749-a978-1a96e6c41c4a
+  - 01a183e9-dfcb-7796-a0a4-3ca11fc1a795
+requirements:
+  - key: 01a21e01-0049-7466-8c54-e563016ddfb8
+    statement:
+      form: ubiquitous
+      system: "Yard Client"
+      shall: "hold each agent of a session in exactly one of the modes `build`, `plan` and `spec`, and keep each stretch of `plan` and of `spec` with its agent, the time it started and the time it ended."
+    criteria:
+      - key: 01a21e01-0049-7466-8c54-e5640d4e705e
+        name: "An agent is in `build` from the first event heard of it until a transition moves it."
+      - key: 01a21e01-0049-7466-8c54-e565fe7dd053
+        name: "Each agent is told apart by its host, its session and, for a subagent, its agent id."
+      - key: 01a21e01-0049-7466-8c54-e5664971fddf
+        name: "A stretch of `plan` or `spec` names the host, the session and, for a subagent, the agent id and type of the agent that was in it."
+      - key: 01a21e01-0049-7466-8c54-e56746089472
+        name: "The time an agent is in neither `plan` nor `spec` is its time in `build`, and no stretch of `build` is kept."
+      - key: 01a21e01-0049-7466-8c54-e568cb1c16f0
+        name: "Replaying a session's event log and Yard Log gives the same stretches as the events gave as they arrived."
+  - key: 01a21e01-0049-7466-8c54-e5692f188932
+    statement:
+      form: event_driven
+      when: "the host reports that a session's main agent entered its plan mode"
+      system: "Yard Client"
+      shall: "move the main agent to `plan` from the time the host reported it."
+    criteria:
+      - key: 01a21e01-0049-7466-8c54-e56a9fba5b2a
+        name: "Claude Code's `EnterPlanMode` moves the main agent to `plan` when it starts."
+      - key: 01a21e01-0049-7466-8c54-e56b7490c19f
+        name: "A Claude Code hook that names the permission mode `plan` after another mode moves the main agent to `plan`."
+      - key: 01a21e01-0049-7466-8c54-e56ca1c286f8
+        name: "A Codex hook that names the permission mode `plan` after another mode moves the main agent to `plan` at the time of that hook."
+      - key: 01a21e01-0049-7466-8c54-e56d55e025b8
+        name: "A hook that names the same permission mode as the hook before it moves no agent."
+      - key: 01a21e01-0049-7466-8c54-e56ec2771212
+        name: "A subagent's own permission mode moves no agent."
+      - key: 01a21e01-0049-7466-8c54-e56f180e0ec0
+        name: "The host's plan mode entered by an agent in `spec` ends its stretch of `spec`."
+  - key: 01a21e01-0049-7466-8c54-e57037013946
+    statement:
+      form: event_driven
+      when: "an agent sends a `plan` block in a submission"
+      system: "Yard Client"
+      shall: "move that agent to `plan` from the time of the sending."
+    criteria:
+      - key: 01a21e01-0049-7466-8c54-e5713f5b08a9
+        name: "A plan sent by a session's main agent outside the host's plan mode moves the main agent to `plan`."
+      - key: 01a21e01-0049-7466-8c54-e572e7276535
+        name: "A plan sent by a subagent moves that subagent to `plan`, and leaves its main agent's mode as it was."
+      - key: 01a21e01-0049-7466-8c54-e5737c487c49
+        name: "A `plan` block written without being sent moves no agent."
+      - key: 01a21e01-0049-7466-8c54-e574d947ae8f
+        name: "Codex's `update_plan` moves no agent."
+  - key: 01a21ab4-1b40-722d-a2f1-edda3118da28
+    statement:
+      form: event_driven
+      when: "the person approves, on the page or in the terminal, a plan that an agent presented"
+      system: "Yard Client"
+      shall: "move that agent from `plan` to `build` at the time of the approval, by an event of the agent kept in its session's event log."
+    criteria:
+      - key: 01a21ab4-1b40-722d-a2f1-eddb67395023
+        name: "A plan approved on the page moves its agent to `build` while the session's hooks still name the permission mode `plan`, on Claude Code and on Codex."
+      - key: 01a21ab4-1b40-722d-a2f1-eddc5528b2e1
+        name: "A plan approved in the terminal moves its agent to `build`."
+      - key: 01a21ab4-1b40-722d-a2f1-eddd22f0b0ca
+        name: "A rejected plan leaves its agent in `plan`."
+      - key: 01a21ab4-1b40-722d-a2f1-edde5c4d7cc6
+        name: "A plan that a subagent presented moves that subagent to `build`, and leaves its main agent's mode as it was."
+      - key: 01a21ab4-1b40-722d-a2f1-eddf0231230f
+        name: "A plan presented outside the host's plan mode moves its agent to `build` once it is approved."
+      - key: 01a21ab4-1b40-722d-a2f1-ede02e7314fe
+        name: "A hook that still names the permission mode `plan` after the approval starts no new stretch of `plan`."
+      - key: 01a21ab4-1b40-722d-a2f1-ede10a699b91
+        name: "A page server that rebuilds the session's activity from its event log moves the agent at the time of the approval."
+      - key: 01a21ac6-1872-7517-9002-aaa10deb896a
+        name: "A plan approved after its session was continued by `/clear` or a resume also moves the main agent of the latest session that continues it to `build`."
+      - key: 01a21ac6-1872-7517-9002-aaa2b2db3109
+        name: "The approval's event names the person as who made it, with `by` set to `person`."
+      - key: 01a21ac6-1872-7517-9002-aaa3061378a0
+        name: "An event the person made is not taken as a sign that its session is live."
+      - key: 01a21ac6-1872-7517-9002-aaa49731d775
+        name: "An event the person made leaves the directory kept as where its session's main agent works as it was."
+      - key: 01a21ac6-1872-7517-9002-aaa50d9abef4
+        name: "An event the person made that is the first heard of its session in a Yard Log starts no turn."
+  - key: 01a21e01-0049-7466-8c54-e575117e3a87
+    statement:
+      form: event_driven
+      when: "the host reports that a session's main agent left its plan mode"
+      system: "Yard Client"
+      shall: "move the main agent from `plan` to `build`."
+    criteria:
+      - key: 01a21e01-0049-7466-8c54-e576cb09adf5
+        name: "A Claude Code hook that names another permission mode after `plan` moves the main agent from `plan` to `build`."
+      - key: 01a21e01-0049-7466-8c54-e577840c0331
+        name: "A Codex hook that names another permission mode after `plan` moves the main agent from `plan` to `build`."
+      - key: 01a21e01-0049-7466-8c54-e578c3c91912
+        name: "The host leaving its plan mode moves no agent that is in `build` or `spec`."
+  - key: 01a21e01-0049-7466-8c54-e579843cae7a
+    statement:
+      form: event_driven
+      when: "an agent in `build` starts an edit of a file under its tree's `spec/`"
+      system: "Yard Client"
+      shall: "move that agent to `spec` from the start of the edit."
+    criteria:
+      - key: 01a21e01-0049-7466-8c54-e57a175b9cbb
+        name: "A Claude Code edit of a file under `spec/` moves its agent to `spec`."
+      - key: 01a21e01-0049-7466-8c54-e57b534d1c39
+        name: "A Codex patch that edits a file under `spec/` moves its agent to `spec`."
+      - key: 01a21e01-0049-7466-8c54-e57cfc3d8539
+        name: "A subagent's edit under `spec/` moves that subagent to `spec`, and leaves its main agent's mode as it was."
+      - key: 01a21e01-0049-7466-8c54-e57d534918f3
+        name: "An edit under `spec/` by an agent in `plan` leaves it in `plan`."
+      - key: 01a21e01-0049-7466-8c54-e57e90c3a7b3
+        name: "An edit of a file outside the tree moves no agent."
+  - key: 01a21e01-0049-7466-8c54-e57f77324a79
+    statement:
+      form: event_driven
+      when: "a tool call of an agent in `spec` ends while its tree's `spec/` holds no change against the commit checked out"
+      system: "Yard Client"
+      shall: "move that agent from `spec` to `build` at the end of that tool call."
+    criteria:
+      - key: 01a21e01-0049-7466-8c54-e580f08b0ebe
+        name: "A commit of every change under `spec/` moves its agent from `spec` to `build` at the end of the tool call that made it."
+      - key: 01a21e01-0049-7466-8c54-e5817766e395
+        name: "Reverting every change under `spec/` moves its agent from `spec` to `build`."
+      - key: 01a21e01-8f85-75ee-9f6b-bf43cd861787
+        name: "Each tool call's end tells Yard Client whether the tree's `spec/` holds a change against the commit checked out, and its event holds nothing else of it."
+      - key: 01a21e01-0049-7466-8c54-e5824c621fdf
+        name: "An edit of another file leaves an agent in `spec` while `spec/` holds a change."
+      - key: 01a21e01-0049-7466-8c54-e583d55763e8
+        name: "A recorded `spec-change` view and a decided approval leave an agent in `spec` while `spec/` holds a change."
+  - key: 01a21e01-0049-7466-8c54-e584198d551d
+    statement:
+      form: event_driven
+      when: "an agent makes a stage `active`"
+      system: "Yard Client"
+      shall: "move that agent from `plan` or `spec` to `build`."
+    criteria:
+      - key: 01a21e01-0049-7466-8c54-e58510f73ba8
+        name: "Writing a stage `active` moves its writer from `plan` to `build`."
+      - key: 01a21e01-0049-7466-8c54-e586588f79b6
+        name: "Writing a stage `active` moves its writer from `spec` to `build`."
+      - key: 01a21e01-0049-7466-8c54-e5870a6675b0
+        name: "Writing a stage `planned`, `done` or `dropped` moves no agent."
+      - key: 01a21e01-0049-7466-8c54-e588de9f8a38
+        name: "Writing again a stage that was already `active` moves no agent."
+  - key: 01a21e01-0049-7466-8c54-e589db115874
+    statement:
+      form: event_driven
+      when: "a turn of a session's main agent ends"
+      system: "Yard Client"
+      shall: "leave the mode of each of the session's agents as it was."
+    criteria:
+      - key: 01a21e01-0049-7466-8c54-e58a61336cc4
+        name: "An agent in `plan` stays in `plan` across the end of a turn."
+      - key: 01a21e01-0049-7466-8c54-e58b1d0f0990
+        name: "An agent in `spec` stays in `spec` across the end of a turn."
+  - key: 01a21e01-0049-7466-8c54-e58ca5ee1ce6
+    statement:
+      form: event_driven
+      when: "a subagent's run ends"
+      system: "Yard Client"
+      shall: "end the subagent's stretch of `plan` or `spec` at the end of its run."
+    criteria:
+      - key: 01a21e01-0049-7466-8c54-e58d86d1505a
+        name: "A subagent in `spec` when its run ends has its stretch of `spec` ended at that time."
+      - key: 01a21e01-0049-7466-8c54-e58ecc681731
+        name: "A subagent in `plan` when its run ends has its stretch of `plan` ended at that time."

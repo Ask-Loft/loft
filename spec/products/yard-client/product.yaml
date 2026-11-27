@@ -107,6 +107,14 @@ featureGroups:
       - 01a1646f-546d-7042-befd-eb166bb457fe
       - 01a1c32b-8dbe-7792-8bde-87a2fd521f0a
       - 01a1c32b-8dbe-7792-8bde-87c761980c06
+  - key: 01a21e01-0049-7466-8c54-e58fe0f0efed
+    slug: modes
+    name: "Modes"
+    body: "The mode each agent is in as it works on a branch whose Yard Log is open, `build`, `plan` or `spec`, and the guards that hold each mode to its work."
+    features:
+      - 01a21e01-0049-7466-8c54-e51e0b382545
+      - 01a21e01-0049-7466-8c54-e52ca43f3207
+      - 01a21e01-0049-7466-8c54-e56272aa01bf
   - key: 01a16469-55a3-716f-a42c-3a3efe7ff9ba
     slug: claude-code-mod
     name: "Claude adapter"

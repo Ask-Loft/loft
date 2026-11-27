@@ -1,0 +1,62 @@
+key: 01a21e01-0049-7466-8c54-e51e0b382545
+slug: choose-how-strictly-the-guards-act
+name: "Choose how strictly the guards act"
+body: |
+  A repository chooses how strictly the guards ("Guard each mode") act, in its local git configuration under `loft.guards`, so that the choice belongs to the clone and never to a file of the tree. Three levels are offered: `enforce` refuses a breach of a hard rule and warns of a breach of a soft one, `warn` lets everything through and tells the agent, and `record` tells nobody and keeps the breach for the page.
+
+  ```text
+  git config --local loft.guards warn
+  ```
+realizes:
+  - 01a16469-559e-73c4-85f2-71a7729da1ec
+  - 01a1787c-f7fc-7749-a978-1a96e6c41c4a
+  - 01a183e9-dfcb-7796-a0a4-3ca11fc1a795
+mentions:
+  - 01a12ff0-f5e5-7095-8fa8-24b80bc83d86
+requirements:
+  - key: 01a21e01-0049-7466-8c54-e51f44844623
+    statement:
+      form: optional
+      where: "the repository's local configuration sets `loft.guards` to `enforce`, or sets no `loft.guards`"
+      system: "the guards"
+      shall: "refuse an action that breaks a hard rule, and warn the agent of an action that breaks a soft rule."
+    criteria:
+      - key: 01a21e01-0049-7466-8c54-e5206ee871ed
+        name: "With no `loft.guards`, the guards act as at `enforce`."
+      - key: 01a21e01-0049-7466-8c54-e521c2790e9f
+        name: "At `enforce`, an action that breaks a hard rule is refused."
+      - key: 01a21e01-0049-7466-8c54-e52232cba25a
+        name: "At `enforce`, an action that breaks the soft rule goes through with a warning."
+  - key: 01a21e01-0049-7466-8c54-e52359b8b2f2
+    statement:
+      form: optional
+      where: "the repository's local configuration sets `loft.guards` to `warn`"
+      system: "the guards"
+      shall: "let every action through, and tell the agent of each rule it breaks as the hook's context or the write's warning."
+    criteria:
+      - key: 01a21e01-0049-7466-8c54-e524f38d42b8
+        name: "At `warn`, an action that breaks a hard rule goes through, and the agent is told the rule and the next step."
+      - key: 01a21e01-0049-7466-8c54-e525a3d1696f
+        name: "At `warn`, no turn is kept going."
+  - key: 01a21e01-0049-7466-8c54-e52633cd5b70
+    statement:
+      form: optional
+      where: "the repository's local configuration sets `loft.guards` to `record`"
+      system: "the guards"
+      shall: "let every action through, tell the agent nothing, and keep each breach for the page."
+    criteria:
+      - key: 01a21e01-0049-7466-8c54-e527fac5797d
+        name: "At `record`, no action is refused, and no hook context or warning names a rule."
+      - key: 01a21e01-0049-7466-8c54-e528bf63f6e1
+        name: "At `record`, each breach is kept in the session's event log, as at every level."
+  - key: 01a21e01-0049-7466-8c54-e5292cc065a7
+    statement:
+      form: unwanted
+      if: "the repository's local configuration sets `loft.guards` to any other value"
+      system: "the guards"
+      shall: "act as at `enforce`, and tell the agent once in each session that the value is unknown."
+    criteria:
+      - key: 01a21e01-0049-7466-8c54-e52af751d090
+        name: "An unknown value is named in the agent's context at the start of its session."
+      - key: 01a21e01-0049-7466-8c54-e52bcb450e2b
+        name: "An unknown value is read as `enforce` for every guard."
