@@ -8,6 +8,7 @@ use std::{env, fs};
 use serde::{Deserialize, Serialize};
 
 mod base;
+mod index;
 mod launcher;
 mod stopped;
 mod yard;
@@ -123,6 +124,8 @@ pub enum Call {
     Launcher,
     /// A call of Yard Client's store.
     Yard(YardCall),
+    /// A call that reads what a commit would hold.
+    Index(index::IndexCall),
 }
 
 /// A call that fails with a scripted exit code and message.
@@ -413,6 +416,7 @@ impl GitScenario {
             Call::Stopped(call) => stopped::answer(call, &operands, repository),
             Call::Base(call) => base::answer(call, &operands, repository, input),
             Call::Yard(call) => yard::answer(call, &operands, repository, &yard::directory(args)),
+            Call::Index(call) => index::answer(call, repository),
         }
     }
 }
@@ -489,6 +493,7 @@ fn parse(args: &[String]) -> Option<(Call, Vec<&str>)> {
                 stopped::parse(rest).map(|(call, operands)| (Call::Stopped(call), operands))
             })
             .or_else(|| base::parse(rest).map(|(call, operands)| (Call::Base(call), operands)))
-            .or_else(|| yard::parse(rest).map(|(call, operands)| (Call::Yard(call), operands))),
+            .or_else(|| yard::parse(rest).map(|(call, operands)| (Call::Yard(call), operands)))
+            .or_else(|| index::parse(rest).map(|(call, operands)| (Call::Index(call), operands))),
     }
 }

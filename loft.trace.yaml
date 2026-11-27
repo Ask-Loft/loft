@@ -20433,6 +20433,24 @@ links:
       - file: "crates/software-plant/tests/git.rs"
         name: "config_set_sets_the_name_in_the_scenario_the_executable_reads"
         body: aaf4011bf4418eab29a7e45ff046a06b27a2245f381bd968edddddc5af1c6fb0
+  - node: 01a21e65-a60f-77c1-a2c3-0ab61bc07ae0
+    reviewed: 833d1be73471fbcdc24d2392d88c405986acab8308f9461b104a5976d087d8d9
+    tests:
+      - file: "crates/loftspec-store/tests/git_contract_index.rs"
+        name: "the_simulator_lists_the_staged_and_the_unstaged_paths_as_real_git_does"
+        body: f615d31f71bfdee30cc3f73da9d98f04251cbd554665e23dbd2be5179cd19cac
+  - node: 01a21e65-a60f-77c1-a2c3-0ab7578962e9
+    reviewed: e9c7ea29ae55203eca0599d3504231b2e99e58660de4becb21b35baadc7307c5
+    tests:
+      - file: "crates/loftspec-store/tests/git_contract_index.rs"
+        name: "the_simulator_lists_the_staged_and_the_unstaged_paths_as_real_git_does"
+        body: f615d31f71bfdee30cc3f73da9d98f04251cbd554665e23dbd2be5179cd19cac
+  - node: 01a21e65-a60f-77c1-a2c3-0ab8e3c9ca49
+    reviewed: c1ccaac736d07483024de144ae39a78fbc83d25184b75de4207fec09f594013d
+    tests:
+      - file: "crates/loftspec-store/tests/git_contract_index.rs"
+        name: "the_port_reads_the_same_files_a_commit_would_hold_from_the_simulator_and_real_git"
+        body: 50ce1ffe988390e382bf34d7c1b54c49ca65ebcb5d3d96598818b80253a48ca1
   - node: 01a130de-573a-77b2-b40b-d43b5f268e1a
     reviewed: 4041b838f4305c86a21554759614571a50c64ddfeb6dc85f4548ddbe07f0b14b
     tests:

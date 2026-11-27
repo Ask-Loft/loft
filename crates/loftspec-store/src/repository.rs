@@ -31,6 +31,12 @@ pub const STATUS: [&str; 6] = [
     SPEC,
 ];
 
+/// The paths staged in the index, from the top level, each ended by a NUL.
+pub const STAGED: [&str; 4] = ["diff", "--cached", "--name-only", "-z"];
+/// The tracked paths changed in the working tree and not staged, as `git commit --all` would
+/// stage them, from the top level, each ended by a NUL.
+pub const UNSTAGED: [&str; 3] = ["diff", "--name-only", "-z"];
+
 /// A name's value in the repository's local configuration; exit 1 when it is unset.
 pub const CONFIG_GET: [&str; 3] = ["config", "--local", "--get"];
 /// Sets a name in the repository's local configuration.
@@ -150,6 +156,23 @@ impl GitCommand {
     fn status(&self, root: &Path) -> Result<Vec<u8>, StoreError> {
         let call = STATUS;
         succeeded(&call, self.run(root, &call)?)
+    }
+
+    /// The paths, from the top level of the repository that holds `root`, that a commit would
+    /// hold: those staged and, where `all` says so, the tracked ones changed and not staged, as
+    /// `git commit --all` stages them.
+    ///
+    /// # Errors
+    ///
+    /// `root` is not inside a repository, or git fails or cannot be run.
+    pub fn committed(&self, root: &Path, all: bool) -> Result<Vec<String>, StoreError> {
+        let mut paths = names(&succeeded(&STAGED, self.run(root, &STAGED)?)?);
+        if all {
+            paths.extend(names(&succeeded(&UNSTAGED, self.run(root, &UNSTAGED)?)?));
+            paths.sort_unstable();
+            paths.dedup();
+        }
+        Ok(paths)
     }
 
     /// A name's value in the local configuration of the repository that holds `root`, or none.
@@ -331,4 +354,12 @@ fn modified(status: &[u8], prefix: &str) -> Vec<String> {
     paths.sort();
     paths.dedup();
     paths
+}
+
+/// The NUL-ended paths of a `--name-only -z` listing.
+fn names(out: &[u8]) -> Vec<String> {
+    out.split(|byte| *byte == 0)
+        .filter(|name| !name.is_empty())
+        .map(|name| String::from_utf8_lossy(name).into_owned())
+        .collect()
 }
