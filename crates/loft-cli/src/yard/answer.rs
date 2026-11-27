@@ -88,7 +88,7 @@ pub struct Recorded {
     pub fields: Value,
     /// An error for each block answered or decided elsewhere first.
     pub errors: Vec<Value>,
-    /// The `plan.end` event of each session whose plan in plan mode the answers approved.
+    /// The `plan.approved` event of each session whose plan in plan mode the answers approved.
     pub plan_ends: Vec<Value>,
 }
 

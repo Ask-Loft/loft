@@ -115,8 +115,12 @@ fn handle(hook: &translate::Hook, port: u16) -> Result<Value> {
     let consulted = consulted::fields(hook);
     // Asked of git before the session's lock is taken, as what a call consults is.
     let spec = (hook.kind() == translate::HookKind::PostToolUse)
-        .then(|| crate::yard::spec_state::changed(std::path::Path::new(hook.dir())))
-        .flatten();
+        .then(|| {
+            let agent = hook.agent();
+            crate::yard::spec_state::changed(agent.as_ref(), std::path::Path::new(hook.dir()))
+        })
+        .flatten()
+        .map(|(_, changed)| changed);
     // Serializes hooks and task mirrors for this session; the worker never holds this lock
     // while posting, so an unavailable page cannot delay a native tool.
     let (caller, disposition, ended) = files.update(|state| {

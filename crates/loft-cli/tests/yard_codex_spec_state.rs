@@ -106,3 +106,17 @@ fn a_codex_update_plan_moves_no_agent() {
         "{kinds:?}"
     );
 }
+
+#[test]
+fn a_codex_edit_under_spec_that_leaves_it_clean_queues_a_clean_answer() {
+    let yard = Yard::with_spec();
+    let mut started = event(&yard, "PreToolUse");
+    started["tool_name"] = json!("apply_patch");
+    started["tool_use_id"] = json!("c-1");
+    started["tool_input"] = json!(
+        "*** Begin Patch\n*** Update File: spec/products/reading-list/product.yaml\n@@\n-a\n+a\n*** End Patch\n"
+    );
+    hook(&yard, &started);
+    hook(&yard, &tool_end(&yard, "c-1", None));
+    assert_eq!(states(&yard), [(false, None)]);
+}

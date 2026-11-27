@@ -256,6 +256,8 @@ impl Activity {
 fn mode_input(event: &Event) -> Option<Input> {
     Some(match event.kind.as_str() {
         "plan.start" => Input::HostPlan(true),
+        "plan.approved" => Input::PlanApproved,
+        // An approval recorded before `plan.approved` was its own kind.
         "plan.end" if event.by_person() => Input::PlanApproved,
         "plan.end" => Input::HostPlan(false),
         "plan.sent" => Input::PlanSent,

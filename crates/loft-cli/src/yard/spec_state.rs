@@ -1,22 +1,37 @@
-//! Whether the specification beside a directory holds a change against the commit checked out
-//! (the Feature "Keep each agent's mode"), as the Claude and Codex hooks ask at a tool call's end:
-//! git answers for the nearest directory at or above it that holds `spec/loftspec.yaml`.
+//! Whether the specification beside an agent's working tree holds a change against the commit
+//! checked out (the Feature "Keep each agent's mode"), as the Claude and Codex hooks ask at a tool
+//! call's end: git answers for the nearest directory at or above the tree that holds
+//! `spec/loftspec.yaml`.
 
 use std::path::{Path, PathBuf};
 
 use loftspec::codec::MANIFEST;
 use loftspec_store::repository::GitCommand;
+use yardlog::Agent;
+use yardlog_store::home::Home;
 
-/// Whether `spec/` beside the tree that holds `dir` holds a change; none where no directory at
-/// or above `dir` holds a specification or git cannot answer.
-pub fn changed(dir: &Path) -> Option<bool> {
-    let root = holding_spec(dir)?;
-    GitCommand::default().spec_changed(&root).ok()
+use super::working_tree;
+
+/// The specification's directory beside `agent`'s working tree, which its hook names `dir`, and
+/// whether its `spec/` holds a change; none where no specification lies at or above `dir` or git
+/// cannot answer. With no agent named, `dir` is its working tree. The working tree, which may ask
+/// git, is resolved only once a specification is found above `dir`.
+pub fn changed(agent: Option<&Agent>, dir: &Path) -> Option<(PathBuf, bool)> {
+    holding_spec(dir)?;
+    let tree = agent
+        .and_then(|agent| working_tree::resolve(Home::from_env().as_ref(), agent, dir).ok())
+        .unwrap_or_else(|| dir.to_owned());
+    let root = holding_spec(&tree)?;
+    let changed = GitCommand::default().spec_changed(&root).ok()?;
+    Some((root, changed))
 }
 
-/// Whether a directory at or above `dir` holds a specification.
-pub fn holds_spec(dir: &Path) -> bool {
-    holding_spec(dir).is_some()
+/// Whether to post an agent's answer `changed`, where it was last kept as holding a change
+/// (`was`) and its tool call `edited` a file under `spec/`: where the answer differs from the
+/// last, and where an edit under `spec/` leaves it clean, since that edit moved the agent to
+/// `spec` though the answer kept is the same.
+pub const fn news(was: bool, changed: bool, edited: bool) -> bool {
+    was != changed || (edited && !changed)
 }
 
 /// The nearest directory at or above `dir` that holds the specification's manifest.

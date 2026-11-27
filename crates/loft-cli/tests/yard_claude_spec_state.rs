@@ -115,3 +115,18 @@ fn the_answers_are_kept_in_the_yard_home_and_forgotten_as_the_session_ends() {
     hook(&yard, &ended, None);
     assert_eq!(yard.home_file("claude/spec.json"), json!({}));
 }
+
+#[test]
+fn an_edit_under_spec_that_leaves_it_clean_posts_a_clean_answer() {
+    let (yard, _served) = served();
+    let mut ended = tool_end(&yard, None);
+    ended["tool_name"] = json!("Edit");
+    let file = yard
+        .scratch
+        .0
+        .join("spec/products/reading-list/product.yaml");
+    ended["tool_input"] = json!({"file_path": file.display().to_string()});
+    hook(&yard, &ended, None);
+    hook(&yard, &tool_end(&yard, None), None);
+    assert_eq!(states(&yard), [(false, None)]);
+}

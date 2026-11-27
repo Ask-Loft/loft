@@ -25379,7 +25379,7 @@ links:
         body: 57e00a634a1e04eaafebe1e1192d67f534c9964557c5b2d6cf21334df738343d
       - file: "crates/loft-cli/tests/yard_plan_approval.rs"
         name: "enter_plan_mode_starts_a_new_plan_span_and_ends_the_spec_span_while_the_host_reports_plan"
-        body: cdf9d84ee6604643f4500752b8557b6a386f4d43552ab1267c044d20bba8bd59
+        body: ad4f5c8cc3ed33fe3e264867a65b5c379c15a7cb202cfc83e04d92bc09b431d8
   - node: 01a183e9-dfd2-74b1-a45a-14ac7d3db027
     reviewed: bff07257ec4a73bfde059c491243f63e457ba1b1ec18849e0b93432acb2e470b
     tests:
@@ -25403,7 +25403,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard_plan_approval.rs"
         name: "enter_plan_mode_starts_a_new_plan_span_and_ends_the_spec_span_while_the_host_reports_plan"
-        body: cdf9d84ee6604643f4500752b8557b6a386f4d43552ab1267c044d20bba8bd59
+        body: ad4f5c8cc3ed33fe3e264867a65b5c379c15a7cb202cfc83e04d92bc09b431d8
   - node: 01a21ab4-1b3f-7102-9108-135f8f5b8b58
     reviewed: b6f8290815294d6e1062454d2f1125bf987a587027a6c9df72f0a6e86276d77c
     tests:
@@ -35024,7 +35024,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard_plan_approval.rs"
         name: "enter_plan_mode_starts_a_new_plan_span_and_ends_the_spec_span_while_the_host_reports_plan"
-        body: cdf9d84ee6604643f4500752b8557b6a386f4d43552ab1267c044d20bba8bd59
+        body: ad4f5c8cc3ed33fe3e264867a65b5c379c15a7cb202cfc83e04d92bc09b431d8
   - node: 01a21e01-0049-7466-8c54-e56b7490c19f
     reviewed: 8ba4f492d2218378c78311f5b8dba106af55f2110b5fe45a12bd3479cf8b3a06
     tests:
@@ -35102,16 +35102,16 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard_plan_approval.rs"
         name: "a_codex_plan_approved_on_the_page_moves_its_agent_while_codex_still_names_plan"
-        body: 8b35c9f8d77e59f6ff17e886eb701e733a81ce11e49df092263cc4e7a1773a52
+        body: e6107d1f0ebfc9bf7def1d027bf221c0800a2ffb5876cf5b24dd34877cff33a2
       - file: "crates/loft-cli/tests/yard_plan_approval.rs"
         name: "a_plan_mode_plan_approved_on_the_page_ends_its_session_s_plan_span_while_the_host_reports_plan"
-        body: 1a8103212dbc40a3c47c7fb09f4f6c0ccf8683dd46076b849c3297d826df16c9
+        body: ff701164463db45eb4f6f0fdef891c76540744f6fe3f08fd908d047de525581a
   - node: 01a21ab4-1b40-722d-a2f1-eddc5528b2e1
     reviewed: 0e8e24b9478c13b713a2d12151e1ad83e39ac2394fd47ec3d5a78ece4cfaa716
     tests:
       - file: "crates/loft-cli/tests/yard_plan_approval.rs"
         name: "a_plan_mode_plan_approved_in_the_terminal_ends_its_session_s_plan_span"
-        body: 9379c3c600e771088e3dd7e480fd75ab2731cdde851f7621d510417873b32c1c
+        body: ecb76561a1d04c1fac5ee19be49357f7b87198c505765cfbe669e6ba147ad095
   - node: 01a21ab4-1b40-722d-a2f1-eddd22f0b0ca
     reviewed: 6307db052245b3b1c593182ce7fb44e3152aa8f4100360bf49501a0de4c1c245
     tests:
@@ -35123,25 +35123,28 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard_plan_approval.rs"
         name: "a_plan_a_subagent_presented_moves_that_subagent_and_leaves_its_main_agent_planning"
-        body: 5f847c8b4a30576e2da6155bf586bad9d1bde59724c7fa8c6e3ae41d717f19c0
+        body: 03236e7b515c7eb13a8f3f2c89f31b063b988111dfda5615a73ac76c0baabbbf
   - node: 01a21ab4-1b40-722d-a2f1-eddf0231230f
     reviewed: e5c369a031bdf11c79e92328fee97b71079851289bf6f8a190906ed68f9408d4
     tests:
       - file: "crates/loft-cli/tests/yard_plan_approval.rs"
         name: "a_plan_presented_outside_plan_mode_moves_its_agent_when_approved"
-        body: a3dd549515a09d63f247d86be18816ad5881988bd4ce744daa88f1b1443d9507
+        body: d9b72f77105ec00d1ed40459c142ec52eedd0906cfa148d81f2f92c8718be385
   - node: 01a21ab4-1b40-722d-a2f1-ede02e7314fe
     reviewed: b2d6ece69c940e9c0e330c26bd65b8bead53451c7307ca576990dc867bf632c8
     tests:
       - file: "crates/loft-cli/tests/yard_plan_approval.rs"
         name: "a_plan_mode_plan_approved_on_the_page_ends_its_session_s_plan_span_while_the_host_reports_plan"
-        body: 1a8103212dbc40a3c47c7fb09f4f6c0ccf8683dd46076b849c3297d826df16c9
+        body: ff701164463db45eb4f6f0fdef891c76540744f6fe3f08fd908d047de525581a
   - node: 01a21ab4-1b40-722d-a2f1-ede10a699b91
     reviewed: 34483eca05f676e307ee6428251270a4a1e77ad8a321a700823771c45019078f
     tests:
       - file: "crates/loft-cli/tests/yard_plan_approval.rs"
         name: "a_page_server_that_rebuilds_the_activity_from_the_event_log_ends_the_plan_span_at_the_approval"
         body: 287d9cffa78ee144f44179edb856f9b907d2e02b19279806f027a80827b6be98
+      - file: "crates/loft-cli/tests/yard_plan_approval.rs"
+        name: "an_approval_recorded_as_the_person_s_plan_end_still_moves_its_agent"
+        body: 2d06f2a4ef099c07cdfbc84a83448fa9c98e67eadda3f229394322128cdb96f5
   - node: 01a21ac6-1872-7517-9002-aaa10deb896a
     reviewed: 9d217fc7a2f80c64810bd86d292abb08c94458edf0bcd3967761fb4912397e4d
     tests:
@@ -35153,25 +35156,25 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard_plan_approval.rs"
         name: "the_approval_s_event_names_the_person_as_who_made_it"
-        body: 83331a566affb097b9fe22f36d8f721e0dd4f5c4e5b7ac10cc7dba16e2bb6dbe
+        body: c063fd8eeb2c359379315e007393ab2512df022d43a7a54084cd44c51262e641
   - node: 01a21ac6-1872-7517-9002-aaa3061378a0
     reviewed: b5f4c4beff71f5c7af5832a478f7523ec6249dd645f8d7a674a4c5c66d4d5ef5
     tests:
       - file: "crates/loft-cli/tests/yard_plan_approval.rs"
         name: "an_approval_is_not_taken_as_a_sign_that_its_session_is_live"
-        body: 5e16052416ad19ec59e39163397f46d24ed19abe84a62ab4d4490e8038a01c8c
+        body: c671866411c983464ddc8904cfa8817723f50a58fde75453ab81061ad370da86
   - node: 01a21ac6-1872-7517-9002-aaa49731d775
     reviewed: a2c30124376162dcca499ea9bc7d67c0e341116a83807579c1e869ce42e558c4
     tests:
       - file: "crates/loft-cli/tests/yard_plan_approval.rs"
         name: "an_approval_leaves_the_directory_kept_for_its_session_s_main_agent_as_it_was"
-        body: e403e6e5aca31996237dbd133e658ff60684a3137fa73f8b3672f6a4f707082e
+        body: 29e4010526d1072322458f97ba5bfcff16a579bc69d17049925e8d03a45cbfd7
   - node: 01a21ac6-1872-7517-9002-aaa50d9abef4
     reviewed: 7b3be4baa76993e427aace1268543ab37a9e515b98d6601a9447c4039b80eabb
     tests:
       - file: "crates/loft-cli/tests/yard_plan_approval.rs"
         name: "an_approval_that_is_the_first_event_heard_of_its_session_starts_no_turn"
-        body: 8e28556379a5baeeeb6b483fad737589d77bafb54ea4047e24a28dee604b88db
+        body: 54c525579072b99fa724c572ed2bbf620c5d05672b7a39fcb8843fb634cfaa71
   - node: 01a21e01-0049-7466-8c54-e576cb09adf5
     reviewed: 7a6984133d9a7b0f890713f9c8141ac5fd6363940582ce4c2cc0cc82596db974
     tests:
@@ -35241,6 +35244,12 @@ links:
       - file: "crates/loft-cli/tests/yard_claude_spec_state.rs"
         name: "a_change_of_spec_is_posted_once_each_way_and_nothing_while_it_holds"
         body: 14f6f898ab73ea5dbc47cc782c9ac602e299f6abbc1e4b78e7e220f858c798db
+      - file: "crates/loft-cli/tests/yard_claude_spec_state.rs"
+        name: "an_edit_under_spec_that_leaves_it_clean_posts_a_clean_answer"
+        body: 8a24df31e3c4714b921419b2360c0945d8f0ef5ce102888e54960bc33e38790a
+      - file: "crates/loft-cli/tests/yard_codex_spec_state.rs"
+        name: "a_codex_edit_under_spec_that_leaves_it_clean_queues_a_clean_answer"
+        body: 9975af56b8283fce1a92e5915609b4dbf8ac3e6af47f93d5e435af1b18bd6660
   - node: 01a21e01-8f85-75ee-9f6b-bf43cd861787
     reviewed: 2d353e12291ddf0ed20a8ed5f0267f4653656a3ff6158136779c5f6dd3e294d8
     tests:

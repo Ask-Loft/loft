@@ -4,6 +4,7 @@ use std::path::Path;
 use std::sync::OnceLock;
 
 use serde_json::{Value, json};
+use yardlog::Agent;
 use yardlog::identity::is_session_id;
 
 use super::Result;
@@ -107,6 +108,15 @@ impl Hook {
     }
     pub fn dir(&self) -> &str {
         self.0["cwd"].as_str().unwrap_or_default()
+    }
+    /// The agent the hook's own fields name, without the adapter's state: the session's main
+    /// agent, or a subagent with its type; none for a subagent whose type it does not give.
+    pub fn agent(&self) -> Option<Agent> {
+        match (self.0["agent_id"].as_str(), self.0["agent_type"].as_str()) {
+            (None, _) => Some(Agent::main_in(HOST, self.session())),
+            (Some(id), Some(kind)) => Some(Agent::sub_in(HOST, self.session(), id, kind)),
+            (Some(_), None) => None,
+        }
     }
     /// The native event's name, as Codex gave it.
     pub fn name(&self) -> &str {
@@ -258,6 +268,11 @@ fn translated(
     if matches!(kind, "tool.start" | "tool.end") && !tool_call(hook, consulted, &mut event) {
         return Ok(events);
     }
+    if edits_spec(consulted) {
+        // The edit moves the agent to `spec`, so the answer that `spec/` is clean at its end is
+        // news even where `spec/` held no change before it.
+        state.spec.insert(spec_key(&caller), true);
+    }
     events.push(event);
     if let Some(changed) = spec
         && answered(state, &caller, changed)
@@ -276,17 +291,30 @@ fn translated(
 
 /// Whether `changed`, whether `spec/` holds a change, differs from `caller`'s last answer, which
 /// it replaces: only a `true` answer is kept, and an agent with none kept has seen no change.
-fn answered(state: &mut State, caller: &super::commands::Caller, changed: bool) -> bool {
-    let key = caller
-        .agent
-        .as_ref()
-        .map_or_else(|| "main".to_owned(), |(id, _)| id.clone());
+fn answered(state: &mut State, caller: &Caller, changed: bool) -> bool {
+    let key = spec_key(caller);
     let was = if changed {
         state.spec.insert(key, true).is_some()
     } else {
         state.spec.remove(&key).is_some()
     };
     was != changed
+}
+
+/// The key of `caller`'s answer in the adapter's state: its subagent's id, or `main`.
+fn spec_key(caller: &Caller) -> String {
+    caller
+        .agent
+        .as_ref()
+        .map_or_else(|| "main".to_owned(), |(id, _)| id.clone())
+}
+
+/// Whether what a tool call's start `consulted` names an edit under `spec/`.
+fn edits_spec(consulted: &serde_json::Map<String, Value>) -> bool {
+    consulted
+        .get("edits")
+        .and_then(Value::as_array)
+        .is_some_and(|classes| classes.iter().any(|class| class == "spec"))
 }
 
 /// Keeps what `hook` tells of the session's subagents and whether it stopped.
