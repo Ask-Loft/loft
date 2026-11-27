@@ -73,6 +73,18 @@ requirements:
         name: "`config --local --get <name>` exits 1 and prints nothing for a name the scenario does not set."
       - key: 01a13070-3230-7079-8674-0f944ae80a03
         name: "`config --local <name> <value>` sets the name in the scenario."
+  - key: 01a21e65-a60f-77c1-a2c3-0ab50a4a73ea
+    statement:
+      form: ubiquitous
+      system: "The git simulator"
+      shall: "answer the calls with which the guards read what a commit would hold from the status entries its scenario scripts."
+    criteria:
+      - key: 01a21e65-a60f-77c1-a2c3-0ab61bc07ae0
+        name: "`diff --cached --name-only -z` prints, sorted and each ended by a NUL, the path from the top level of each entry whose index column marks a change."
+      - key: 01a21e65-a60f-77c1-a2c3-0ab7578962e9
+        name: "`diff --name-only -z` prints, sorted and each ended by a NUL, the path from the top level of each tracked entry whose working-tree column marks a change."
+      - key: 01a21e65-a60f-77c1-a2c3-0ab8e3c9ca49
+        name: "Neither call prints an untracked file."
   - key: 01a130de-573a-77b2-b40b-d43a68f8b582
     statement:
       form: ubiquitous
