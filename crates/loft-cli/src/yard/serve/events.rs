@@ -16,8 +16,8 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use serde_json::{Value, json};
+use yardlog::YardLog;
 use yardlog::adapter::Descriptor;
-use yardlog::{Agent, YardLog};
 use yardlog_store::git::YardGit;
 use yardlog_store::home::Home;
 use yardlog_store::session::SessionFile;
@@ -30,7 +30,7 @@ use super::activity::Activity;
 use super::consulted;
 use super::http::Response;
 use super::newest::Newest;
-use crate::yard::event::{Event, Who};
+use crate::yard::event::{Event, Who, agent_of};
 use crate::yard::event_ids::Receipts;
 use crate::yard::session_files;
 use crate::yard::totals;
@@ -141,13 +141,6 @@ impl<'a> StageQuery<'a> {
     }
 }
 
-fn agent_of(host: &str, session: &str, who: &Who) -> Agent {
-    match who {
-        Who::Main => Agent::main_in(host, session),
-        Who::Sub { id, kind } => Agent::sub_in(host, session, id, kind),
-    }
-}
-
 /// The store and open Yard Log of the branch the directory `dir` is on, where it has one.
 fn open_at(dir: &str) -> Option<(YardStore, YardLog)> {
     let place = Place::locate(&YardGit::default(), Path::new(dir)).ok()?;
@@ -162,7 +155,7 @@ fn open_at(dir: &str) -> Option<(YardStore, YardLog)> {
 /// The directory of the working tree of `event`'s agent: the worktree its session wrote in
 /// whose Yard Log holds its working stage, else the directory the event names.
 fn working_dir(home: &Home, event: &Event) -> String {
-    let agent = agent_of(&event.host, &event.session, &event.who);
+    let agent = event.agent();
     let dir = Path::new(&event.dir);
     working_tree::resolve(Some(home), &agent, dir)
         .map_or_else(|_| event.dir.clone(), |tree| tree.display().to_string())

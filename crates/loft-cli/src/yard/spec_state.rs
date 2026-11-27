@@ -4,6 +4,7 @@
 
 use std::path::{Path, PathBuf};
 
+use loftspec::codec::MANIFEST;
 use loftspec_store::repository::GitCommand;
 
 /// Whether `spec/` beside the tree that holds `dir` holds a change; none where no directory at
@@ -13,9 +14,14 @@ pub fn changed(dir: &Path) -> Option<bool> {
     GitCommand::default().spec_changed(&root).ok()
 }
 
-/// The nearest directory at or above `dir` that holds `spec/loftspec.yaml`.
+/// Whether a directory at or above `dir` holds a specification.
+pub fn holds_spec(dir: &Path) -> bool {
+    holding_spec(dir).is_some()
+}
+
+/// The nearest directory at or above `dir` that holds the specification's manifest.
 fn holding_spec(dir: &Path) -> Option<PathBuf> {
     dir.ancestors()
-        .find(|each| each.join("spec").join("loftspec.yaml").is_file())
+        .find(|each| each.join("spec").join(MANIFEST).is_file())
         .map(Path::to_path_buf)
 }

@@ -36,9 +36,10 @@ pub(super) fn hear(home: &Home, events: &[Event]) {
 /// with where the main agent is now.
 pub(super) fn note_main_dirs(home: &Home, events: &[Event]) {
     let mut last: HashMap<(&str, &str), &str> = HashMap::new();
-    for event in events.iter().filter(|event| {
-        matches!(event.who, Who::Main) && !event.by_person() && !event.made_by_write()
-    }) {
+    for event in events
+        .iter()
+        .filter(|event| matches!(event.who, Who::Main) && event.made_where_it_works())
+    {
         last.insert(
             (event.host.as_str(), event.session.as_str()),
             event.dir.as_str(),

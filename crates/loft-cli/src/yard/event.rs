@@ -47,6 +47,14 @@ pub fn main_event(host: &str, session: &str, dir: &str, kind: &str, at: Time) ->
     })
 }
 
+/// The agent a host's session and `who` name.
+pub fn agent_of(host: &str, session: &str, who: &Who) -> yardlog::Agent {
+    match who {
+        Who::Main => yardlog::Agent::main_in(host, session),
+        Who::Sub { id, kind } => yardlog::Agent::sub_in(host, session, id, kind),
+    }
+}
+
 /// An event of `kind` of `agent` at `at`: its session's main agent's, or one that names the
 /// subagent by its id and type.
 pub fn agent_event(agent: &yardlog::Agent, dir: &str, kind: &str, at: Time) -> Value {
@@ -171,13 +179,24 @@ impl Event {
         self.posted["spec"].as_bool()
     }
 
+    /// The agent the event names.
+    pub fn agent(&self) -> yardlog::Agent {
+        agent_of(&self.host, &self.session, &self.who)
+    }
+
     /// Whether a tool call's start edits a file under the tree's `spec/`: a Claude Code edit that
-    /// says so, or a Codex patch whose edited classes hold `spec`.
+    /// says so, or a call whose edited classes hold `spec`, as a Codex patch's do.
     pub fn edits_spec(&self) -> bool {
         self.spec() == Some(true)
-            || strings(&self.posted["edits"])
-                .iter()
-                .any(|class| class == "spec")
+            || self.posted["edits"]
+                .as_array()
+                .is_some_and(|classes| classes.iter().any(|class| class == "spec"))
+    }
+
+    /// Whether the session's agent made the event where it works: neither the person, as an
+    /// approval's is, nor a write of Yard Log, whose directory is the tree written.
+    pub fn made_where_it_works(&self) -> bool {
+        !self.by_person() && !self.made_by_write()
     }
 
     /// Whether a tool call's end says it failed.

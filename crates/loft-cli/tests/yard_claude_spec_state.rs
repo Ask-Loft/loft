@@ -1,8 +1,6 @@
 //! Whether `spec/` holds a change, as the Claude Yard hook hears it at each `PostToolUse` and
 //! posts it to a running page server as a `spec.state` event of the agent the hook names.
 
-use std::fs;
-
 use serde_json::{Value, json};
 
 use crate::served::Served;
@@ -52,10 +50,6 @@ fn changed(yard: &mut Yard) {
         .with(" M", "spec/products/reading-list/product.yaml");
 }
 
-fn committed(yard: &mut Yard) {
-    yard.rebased();
-}
-
 #[test]
 fn a_change_of_spec_is_posted_once_each_way_and_nothing_while_it_holds() {
     let (mut yard, _served) = served();
@@ -63,7 +57,7 @@ fn a_change_of_spec_is_posted_once_each_way_and_nothing_while_it_holds() {
     changed(&mut yard);
     hook(&yard, &tool_end(&yard, None), None);
     hook(&yard, &tool_end(&yard, None), None);
-    committed(&mut yard);
+    yard.rebased();
     hook(&yard, &tool_end(&yard, None), None);
     assert_eq!(states(&yard), [(true, None), (false, None)]);
 }
@@ -115,12 +109,9 @@ fn the_answers_are_kept_in_the_yard_home_and_forgotten_as_the_session_ends() {
     let (mut yard, _served) = served();
     changed(&mut yard);
     hook(&yard, &tool_end(&yard, None), None);
-    let path = yard.scratch.home().join(".yard/claude/spec.json");
-    let kept: Value = serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
-    assert_eq!(kept, json!({"s1/main": true}));
+    assert_eq!(yard.home_file("claude/spec.json"), json!({"s1/main": true}));
     let mut ended = input(&yard, "SessionEnd", "s1");
     ended["reason"] = json!("exit");
     hook(&yard, &ended, None);
-    let kept: Value = serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
-    assert_eq!(kept, json!({}));
+    assert_eq!(yard.home_file("claude/spec.json"), json!({}));
 }

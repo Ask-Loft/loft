@@ -34985,7 +34985,7 @@ links:
     tests:
       - file: "crates/yardlog/src/modes/tests.rs"
         name: "an_agent_is_in_build_until_a_transition_moves_it"
-        body: d0b1be46118ff93c14d2b6edd4c9f902cdf6335de67cac1f0876d735b97c5215
+        body: ce9ef281e11a7b0d7de5d99f4b79da04d71dad8166f4e3708a830dbf4e02db9d
   - node: 01a21e01-0049-7466-8c54-e565fe7dd053
     reviewed: 0589e9c54add5bbbce69f48b16159a4fdf1879dfb82469caee36812676240cb7
     tests:
@@ -35189,7 +35189,7 @@ links:
     tests:
       - file: "crates/yardlog/src/modes/tests.rs"
         name: "the_host_leaving_its_plan_mode_moves_no_agent_in_build_or_spec"
-        body: 04852e2bf91460101035e441a30d70adcea50c4e70b7b0c634da1bf385a48bf0
+        body: f27d0e0b5ebc03d53c586b847f1274c380edf6325610eb3ddf1ae344d48a4bf8
   - node: 01a21e01-0049-7466-8c54-e57a175b9cbb
     reviewed: 9fea2c44a8799c555403178ba78d023d92811640a958c06791acf31ddfd7e71d
     tests:
@@ -35231,7 +35231,7 @@ links:
         body: 7231588ad3d19970c42ea248bd8b40b257c67d7c8b95b04f526cbf1930888299
       - file: "crates/loft-cli/tests/yard_claude_spec_state.rs"
         name: "a_change_of_spec_is_posted_once_each_way_and_nothing_while_it_holds"
-        body: 290c9bf259a22af5a6c42d812d2badda778a588614a1fe1f855fbf22c47b5795
+        body: 14f6f898ab73ea5dbc47cc782c9ac602e299f6abbc1e4b78e7e220f858c798db
   - node: 01a21e01-0049-7466-8c54-e5817766e395
     reviewed: 5985f97390674ef332f459f331f13cc01f9fb9e8bf6b2d35b6bbaf229fa7bdea
     tests:
@@ -35240,13 +35240,13 @@ links:
         body: 10a3e80a3441968cb51c063a72af0d6a65715dc9624567a6ea31b05dea30c4a1
       - file: "crates/loft-cli/tests/yard_claude_spec_state.rs"
         name: "a_change_of_spec_is_posted_once_each_way_and_nothing_while_it_holds"
-        body: 290c9bf259a22af5a6c42d812d2badda778a588614a1fe1f855fbf22c47b5795
+        body: 14f6f898ab73ea5dbc47cc782c9ac602e299f6abbc1e4b78e7e220f858c798db
   - node: 01a21e01-8f85-75ee-9f6b-bf43cd861787
     reviewed: 2d353e12291ddf0ed20a8ed5f0267f4653656a3ff6158136779c5f6dd3e294d8
     tests:
       - file: "crates/loft-cli/tests/yard_claude_spec_state.rs"
         name: "a_change_of_spec_is_posted_once_each_way_and_nothing_while_it_holds"
-        body: 290c9bf259a22af5a6c42d812d2badda778a588614a1fe1f855fbf22c47b5795
+        body: 14f6f898ab73ea5dbc47cc782c9ac602e299f6abbc1e4b78e7e220f858c798db
       - file: "crates/loft-cli/tests/yard_claude_spec_state.rs"
         name: "only_a_tool_call_s_end_is_heard_for_spec"
         body: a3c0c697a801ae872fa50e00e78ae86c257db773dec1f7f72c913862a61ca545
@@ -35261,7 +35261,7 @@ links:
         body: d7e4e976a53c81fccebd6a3be16fb538f2be911aee0e24cbe23e26b83be7fdd4
       - file: "crates/loft-cli/tests/yard_claude_spec_state.rs"
         name: "the_answers_are_kept_in_the_yard_home_and_forgotten_as_the_session_ends"
-        body: 899ae85728a26797cab1477b7a382358e3f4afe24bc858864fc62365513fd04b
+        body: 30437b95cacb5b4839b9aa35a17330907702aaed453ebd623aedea462d43fc34
   - node: 01a21e01-0049-7466-8c54-e5824c621fdf
     reviewed: 6d7fb0bc7372a2df2114253a56aafb51c81d6a45482baccf38f5fc6a006cc8cf
     tests:

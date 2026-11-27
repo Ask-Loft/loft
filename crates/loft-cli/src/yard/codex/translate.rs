@@ -198,7 +198,8 @@ fn describe(event: &mut Value, state: &mut State) {
 
 /// The events a hook posts, the session's first and each turn's start with the descriptor, a
 /// tool call's start with what it `consulted`, and a tool call's end with a `spec.state` where
-/// `spec`, whether `spec/` holds a change, differs from its agent's last answer.
+/// `spec`, whether `spec/` holds a change, asked only at a tool call's end, differs from its
+/// agent's last answer.
 pub fn events(
     hook: &Hook,
     state: &mut State,
@@ -258,8 +259,12 @@ fn translated(
         return Ok(events);
     }
     events.push(event);
-    if let Some(changed) = spec.filter(|_| hook.kind() == HookKind::PostToolUse) {
-        events.extend(answered(state, &caller, changed, base("spec.state")));
+    if let Some(changed) = spec
+        && answered(state, &caller, changed)
+    {
+        let mut answer = base("spec.state");
+        answer["changed"] = json!(changed);
+        events.push(answer);
     }
     if hook.kind() == HookKind::SubagentStop
         && let Some(id) = hook.0["agent_id"].as_str()
@@ -269,24 +274,19 @@ fn translated(
     Ok(events)
 }
 
-/// `event`, a `spec.state` of `caller`, saying whether `spec/` holds a change, where `changed`
-/// differs from the caller's last answer, which it replaces; an agent first heard counts as
-/// having seen no change.
-fn answered(
-    state: &mut State,
-    caller: &super::commands::Caller,
-    changed: bool,
-    mut event: Value,
-) -> Option<Value> {
+/// Whether `changed`, whether `spec/` holds a change, differs from `caller`'s last answer, which
+/// it replaces: only a `true` answer is kept, and an agent with none kept has seen no change.
+fn answered(state: &mut State, caller: &super::commands::Caller, changed: bool) -> bool {
     let key = caller
         .agent
         .as_ref()
         .map_or_else(|| "main".to_owned(), |(id, _)| id.clone());
-    let was = state.spec.insert(key, changed).unwrap_or(false);
-    (was != changed).then(|| {
-        event["changed"] = json!(changed);
-        event
-    })
+    let was = if changed {
+        state.spec.insert(key, true).is_some()
+    } else {
+        state.spec.remove(&key).is_some()
+    };
+    was != changed
 }
 
 /// Keeps what `hook` tells of the session's subagents and whether it stopped.

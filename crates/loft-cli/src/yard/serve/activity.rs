@@ -7,8 +7,8 @@
 use std::collections::BTreeMap;
 
 use loftspec::yaml::{Out, write};
+use yardlog::Time;
 use yardlog::modes::{Input, Mode, Modes, Stretch};
-use yardlog::{Agent, Time};
 
 use crate::yard::event::{Event, Who};
 
@@ -122,7 +122,7 @@ impl Activity {
         let at = event.at;
         let main = event.who.is_main();
         let mut changed = metadata_changed;
-        if !self.heard && !event.by_person() && !event.made_by_write() {
+        if !self.heard && event.made_where_it_works() {
             self.heard = true;
             // A turn under way when Yard Log opened is kept from the first event heard of it;
             // an event the person made, such as an approval's, is not one of the session's own,
@@ -132,7 +132,7 @@ impl Activity {
             }
         }
         if let Some(input) = mode_input(event) {
-            changed |= self.modes.apply(&agent_of(event), input, at);
+            changed |= self.modes.apply(&event.agent(), input, at);
         }
         changed |= match event.kind.as_str() {
             "turn.start" if main => start(&mut self.turns, at),
@@ -178,20 +178,19 @@ impl Activity {
     }
 
     fn tool_started(&mut self, event: &Event, stage: Option<&str>) -> bool {
-        let mut changed = false;
         let commands = event.loft();
-        if let (false, Some(call)) = (commands.is_empty(), event.call()) {
-            self.open_loft.insert(call.to_owned(), self.loft.len());
-            self.loft.push(LoftRun {
-                commands,
-                who: event.who.clone(),
-                span: Span::from(event.at),
-                failed: None,
-                stage: stage.map(ToOwned::to_owned),
-            });
-            changed = true;
-        }
-        changed
+        let (false, Some(call)) = (commands.is_empty(), event.call()) else {
+            return false;
+        };
+        self.open_loft.insert(call.to_owned(), self.loft.len());
+        self.loft.push(LoftRun {
+            commands,
+            who: event.who.clone(),
+            span: Span::from(event.at),
+            failed: None,
+            stage: stage.map(ToOwned::to_owned),
+        });
+        true
     }
 
     fn tool_ended(&mut self, event: &Event) -> bool {
@@ -248,14 +247,6 @@ impl Activity {
             fields.push(("loft", Out::Sequence(runs.collect())));
         }
         write(&Out::Mapping(fields))
-    }
-}
-
-/// The agent an event names.
-fn agent_of(event: &Event) -> Agent {
-    match &event.who {
-        Who::Main => Agent::main_in(&event.host, &event.session),
-        Who::Sub { id, kind } => Agent::sub_in(&event.host, &event.session, id, kind),
     }
 }
 

@@ -9,7 +9,9 @@
 //! `yard_wait`, and the hook, which still runs, must not refuse that wait.
 
 use serde_json::{Value, json};
+use yardlog::body::Body;
 use yardlog::query::State;
+use yardlog::{BlockKey, YardLog};
 use yardlog_store::home::Home;
 
 use super::hook::Hook;
@@ -17,7 +19,6 @@ use crate::cli::{Format, Output};
 use crate::yard::args::{Beyond, WaitArgs, Writer};
 use crate::yard::branch::{Branch, log_of};
 use crate::yard::caller::{Caller, Continuations};
-use crate::yard::plan_end;
 use crate::yard::wait::{LONGEST, watch};
 use crate::yard::working_tree::{Follows, target};
 
@@ -59,12 +60,7 @@ fn newest(hook: &Hook, port: u16) -> Option<String> {
                 .agent()
                 .is_some_and(|sender| continuations.identity(sender) == mine)
         })
-        .filter(|submission| {
-            submission
-                .blocks
-                .iter()
-                .any(|key| plan_end::in_plan_mode(log, *key))
-        })
+        .filter(|submission| submission.blocks.iter().any(|key| in_plan_mode(log, *key)))
         .max_by_key(|submission| (submission.sending().at, submission.sending().revision))
         .map(|submission| submission.key.to_string())
 }
@@ -125,4 +121,11 @@ fn rejection(reason: Option<&str>) -> String {
         Some(reason) => format!("The person rejected the plan on the Yard page: {reason}"),
         None => "The person rejected the plan on the Yard page.".to_owned(),
     }
+}
+
+/// Whether `block` is a plan presented in plan mode.
+fn in_plan_mode(log: &YardLog, block: BlockKey) -> bool {
+    log.block(block).is_some_and(
+        |(_, block)| matches!(&block.current().body, Body::Plan(plan) if plan.plan_mode),
+    )
 }

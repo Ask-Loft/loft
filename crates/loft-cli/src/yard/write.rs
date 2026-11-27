@@ -6,8 +6,9 @@
 use std::path::Path;
 
 use serde_json::{Value, json};
-use yardlog::body::{Body, Status};
+use yardlog::body::Status;
 use yardlog::input::{Fault, Input, Request, read_batch};
+use yardlog::log::Block;
 use yardlog::write::{Context, Refusal, Reports, Written};
 use yardlog::{Format, Time, YardLog};
 use yardlog_store::Held;
@@ -109,10 +110,17 @@ fn attempt(dir: &Path, args: WriteArgs) -> Result<Value, Failure> {
         Ok(applied) => {
             wrote(&agent, &branch.place().tree, at);
             let tree = branch.place().tree.display().to_string();
-            for kind in &applied.moves {
-                let mut event = super::event::agent_event(&agent, &tree, kind, applied.at);
-                event["via"] = "write".into();
-                super::post::to_running(&event);
+            let events: Vec<Value> = applied
+                .moves
+                .iter()
+                .map(|kind| {
+                    let mut event = super::event::agent_event(&agent, &tree, kind, applied.at);
+                    event["via"] = "write".into();
+                    event
+                })
+                .collect();
+            if !events.is_empty() {
+                super::post::to_running(&Value::Array(events));
             }
             Ok(result(&branch, &applied))
         }
@@ -166,9 +174,7 @@ fn activates(current: Option<&YardLog>, inputs: &[Input]) -> bool {
         };
         let was_active = current
             .and_then(|log| log.find(&input.id))
-            .is_some_and(|block| {
-                matches!(&block.current().body, Body::Stage(was) if was.status == Status::Active)
-            });
+            .is_some_and(Block::is_active);
         stage.status == Status::Active && !was_active
     })
 }

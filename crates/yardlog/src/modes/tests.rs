@@ -15,7 +15,7 @@ fn sub() -> Agent {
 
 /// The modes after `inputs`, each applied in turn a second apart.
 fn after(inputs: &[(&Agent, Input)]) -> Modes {
-    let mut modes = Modes::new();
+    let mut modes = Modes::default();
     for (second, (agent, input)) in (0..).zip(inputs) {
         modes.apply(agent, *input, at(second));
     }
@@ -33,7 +33,7 @@ fn stretch(mode: Mode, agent: &Agent, started: u64, ended: Option<u64>) -> Stret
 
 #[test]
 fn an_agent_is_in_build_until_a_transition_moves_it() {
-    let modes = Modes::new();
+    let modes = Modes::default();
     assert_eq!(modes.mode(&main()), Mode::Build);
     assert_eq!(modes.stretches(), []);
 }
@@ -102,7 +102,7 @@ fn the_host_s_plan_mode_entered_in_spec_ends_the_stretch_of_spec() {
 
 #[test]
 fn the_host_leaving_its_plan_mode_moves_no_agent_in_build_or_spec() {
-    let mut modes = Modes::new();
+    let mut modes = Modes::default();
     assert!(!modes.apply(&main(), Input::HostPlan(false), at(0)));
     modes.apply(&main(), Input::SpecEdit, at(1));
     assert!(!modes.apply(&main(), Input::HostPlan(false), at(2)));
@@ -196,7 +196,7 @@ fn a_stage_made_active_returns_its_writer_to_build() {
 
 #[test]
 fn a_stage_made_active_moves_no_agent_in_build() {
-    let mut modes = Modes::new();
+    let mut modes = Modes::default();
     assert!(!modes.apply(&main(), Input::StageActive, at(0)));
 }
 

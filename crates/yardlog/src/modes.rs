@@ -68,13 +68,6 @@ pub struct Modes {
 }
 
 impl Modes {
-    #[must_use]
-    pub const fn new() -> Self {
-        Self {
-            stretches: Vec::new(),
-        }
-    }
-
     /// The stretches kept, in the order they started.
     #[must_use]
     pub fn stretches(&self) -> &[Stretch] {
@@ -90,10 +83,14 @@ impl Modes {
 
     /// Moves `agent` as `input` at `at` says; gives whether anything changed.
     pub fn apply(&mut self, agent: &Agent, input: Input, at: Time) -> bool {
-        let Some(next) = transition(agent, self.mode(agent), input) else {
+        let open = self.open(agent);
+        let mode = open.map_or(Mode::Build, |index| self.stretches[index].mode);
+        let Some(next) = transition(agent, mode, input) else {
             return false;
         };
-        self.end(agent, at);
+        if let Some(index) = open {
+            self.stretches[index].ended = Some(at);
+        }
         if next != Mode::Build {
             self.stretches.push(Stretch {
                 mode: next,
@@ -106,18 +103,10 @@ impl Modes {
     }
 
     /// The index of `agent`'s stretch still going on.
-    #[must_use]
     fn open(&self, agent: &Agent) -> Option<usize> {
         self.stretches
             .iter()
             .rposition(|stretch| stretch.ended.is_none() && stretch.agent.same(agent))
-    }
-
-    /// Ends `agent`'s stretch still going on at `at`.
-    fn end(&mut self, agent: &Agent, at: Time) {
-        if let Some(index) = self.open(agent) {
-            self.stretches[index].ended = Some(at);
-        }
     }
 }
 

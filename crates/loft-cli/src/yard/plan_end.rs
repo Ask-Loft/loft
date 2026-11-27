@@ -8,7 +8,7 @@
 use std::path::Path;
 
 use serde_json::Value;
-use yardlog::body::{Body, Verdict};
+use yardlog::body::Verdict;
 use yardlog::log::Given;
 use yardlog::query::State;
 use yardlog::respond::{Answered, Reply};
@@ -37,10 +37,9 @@ pub fn events(
         })
         .filter_map(|reply| presenter(log, reply.block))
         .flat_map(|agent| {
-            let latest = agent
-                .is_main()
-                .then(|| continuations.and_then(|known| latest(known, agent)))
-                .flatten()
+            let latest = continuations
+                .filter(|_| agent.is_main())
+                .and_then(|known| latest(known, agent))
                 .map(|session| Agent::main_in(&agent.host, &session));
             std::iter::once(agent.clone()).chain(latest).map(|agent| {
                 let mut event = agent_event(&agent, &dir, "plan.end", at);
@@ -62,13 +61,6 @@ fn latest(continuations: &Continuations, agent: &Agent) -> Option<String> {
         seen.push(next);
     }
     seen.pop().filter(|last| *last != agent.session)
-}
-
-/// Whether `block` is a plan presented in plan mode.
-pub fn in_plan_mode(log: &YardLog, block: BlockKey) -> bool {
-    log.block(block).is_some_and(
-        |(_, block)| matches!(&block.current().body, Body::Plan(plan) if plan.plan_mode),
-    )
 }
 
 /// The agent that sent the latest submission of `block` not withdrawn, where an agent sent it.

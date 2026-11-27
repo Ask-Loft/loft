@@ -1,11 +1,9 @@
 //! Recorded assignments determine activity and usage attribution without inventing counters.
 
-use std::fs;
-
 use serde_json::{Value, json};
 
 use crate::yard::{BRANCH, Yard};
-use crate::yard_serve_events::{event, keys, open, post, session_file};
+use crate::yard_serve_events::{event, keys, open, post, posted_log, session_file};
 
 fn write(yard: &Yard, batch: &Value) {
     let result = yard.write("s1", &batch.to_string(), &[]);
@@ -26,12 +24,7 @@ fn request(yard: &Yard, second: u32) -> Value {
 }
 
 fn log(yard: &Yard) -> Vec<Value> {
-    fs::read_to_string(yard.scratch.home().join(".yard/events/s1.jsonl"))
-        .unwrap()
-        .lines()
-        .map(|line| serde_json::from_str::<Value>(line).unwrap())
-        .filter(|event| event["via"] != "write")
-        .collect()
+    posted_log(yard, "s1")
 }
 
 #[test]
