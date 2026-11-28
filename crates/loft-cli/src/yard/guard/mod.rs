@@ -6,6 +6,7 @@
 //! branch whose Yard Log is open, never on facts it could not read, and reads no fact for an
 //! action that no rule can break.
 
+mod after;
 mod facts;
 
 use std::path::{Path, PathBuf};
@@ -22,18 +23,25 @@ use super::branch::{Branch, log_of};
 use super::consult::Commit;
 use super::{event, totals, working_tree};
 
+pub use after::{Before, after, before, shell_call};
 pub use facts::level;
 
-/// A breach of a rule, and the level of the repository it was made in.
+/// A breach of a rule, the level of the repository it was made in, and whether the action was
+/// already made when the guard judged it.
 pub struct Judged {
     pub breach: Breach,
     pub level: Level,
+    pub made: bool,
 }
 
 impl Judged {
-    /// What the guard does with the breach at its level.
+    /// What the guard does with the breach at its level: only keep it, where it was already made.
     pub fn response(&self) -> Response {
-        self.level.respond(&self.breach)
+        if self.made {
+            Response::Record
+        } else {
+            self.level.respond(&self.breach)
+        }
     }
 
     /// The `guard` event of the breach, of `agent` in `dir` at `at`: its rule, the agent's mode,
@@ -171,7 +179,11 @@ pub fn judge(
     let (level, _) = level(root);
     breaches
         .into_iter()
-        .map(|breach| Judged { breach, level })
+        .map(|breach| Judged {
+            breach,
+            level,
+            made: false,
+        })
         .collect()
 }
 

@@ -135,3 +135,38 @@ fn a_codex_session_starts_with_an_unknown_level_of_the_guards_named_in_its_conte
         .unwrap_or_default();
     assert!(context.contains("`loft.guards` is `strict`"), "{output}");
 }
+
+#[test]
+fn a_commit_a_codex_shell_call_made_that_holds_spec_and_code_is_recorded_once_made() {
+    let (mut yard, _served) = served();
+    yard.git = yard.git.clone().head("c0", &["README.md"]);
+    let mut start = event(&yard, "PreToolUse");
+    start["tool_name"] = json!("Bash");
+    start["tool_use_id"] = json!("c-2");
+    start["tool_input"] = json!({"command": "sh scripts/save.sh"});
+    assert_eq!(hook(&yard, &start)["hookOutput"], json!({}));
+    assert!(
+        state(&yard)["heads"]["c-2"].is_object(),
+        "the call is watched"
+    );
+    yard.git = yard.git.clone().head(
+        "c1",
+        &["spec/products/reading-list/product.yaml", "src/lib.rs"],
+    );
+    let mut end = start;
+    end["hook_event_name"] = json!("PostToolUse");
+    hook(&yard, &end);
+    assert_eq!(guards(&yard), ["spec-and-code-in-one-commit"]);
+    let queued = state(&yard);
+    let guard = queued["events"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|event| event["kind"] == "guard")
+        .unwrap();
+    assert_eq!(guard["response"], "recorded");
+    assert!(
+        queued["heads"].get("c-2").is_none(),
+        "the call is forgotten"
+    );
+}

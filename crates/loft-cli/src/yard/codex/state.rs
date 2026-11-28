@@ -31,6 +31,8 @@ pub struct State {
     pub usage: super::usage::Usage,
     /// The turn the guards kept going once, so that its next end goes through.
     pub kept_turn: Option<String>,
+    /// The commit checked out before each watched shell call, by the call.
+    pub heads: BTreeMap<String, crate::yard::guard::Before>,
     pub notifications: super::notification_state::Ledger,
 }
 

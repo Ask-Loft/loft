@@ -3,29 +3,77 @@
 //! hook's context at `warn`, and nothing at `record`; as a main agent's turn would end in `spec`
 //! without the spec gate's approval, the turn is kept going once, which the adapter's state
 //! remembers by the turn, since Codex does not say that a turn was kept going. Each breach is
-//! queued as a `guard` event of the agent.
+//! queued as a `guard` event of the agent. Before a shell call that runs no commit the guard
+//! reads whole, the commit checked out is kept in the session's state by the call, and after it
+//! a commit made since that holds `spec/` and other files is recorded.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use serde_json::Value;
 use yardlog::guards::Response;
 
 use super::consulted::Call as Parsed;
-use super::state::State;
+use super::state::{Files, State};
 use super::translate::{Hook, HookKind, refused_end};
 use crate::yard::consult::git_commit;
-use crate::yard::guard::{self, Call, Judged};
+use crate::yard::guard::{self, Before, Call, Judged};
+
+/// The most shell calls whose commit a session's state keeps at once.
+const WATCHED: usize = 64;
 
 /// The breach of the tool call `parsed`, or of the main agent's turn's end, that `hook` starts,
-/// judged before the session's lock is taken, as what a call consults is.
-pub fn judge(hook: &Hook, parsed: Option<&Parsed>) -> Option<Judged> {
-    let agent = hook.agent()?;
-    let call = match hook.kind() {
-        HookKind::PreToolUse => tool_call(parsed?)?,
-        HookKind::Stop if agent.is_main() => Call::TurnEnd { kept_going: false },
-        _ => return None,
+/// judged before the session's lock is taken, as what a call consults is; and for a shell call
+/// that no breach stops and whose commit the guard does not read whole, the commit checked out.
+pub fn judge(hook: &Hook, parsed: Option<&Parsed>) -> (Option<Judged>, Option<Before>) {
+    let Some(agent) = hook.agent() else {
+        return (None, None);
     };
-    guard::judge_call(&agent, Path::new(hook.dir()), call)
+    let (call, watched) = match (hook.kind(), parsed) {
+        (HookKind::PreToolUse, Some(parsed)) => tool_call(parsed),
+        (HookKind::Stop, _) if agent.is_main() => (Some(Call::TurnEnd { kept_going: false }), None),
+        _ => (None, None),
+    };
+    let judged = call.and_then(|call| guard::judge_call(&agent, Path::new(hook.dir()), call));
+    let before = watched
+        .filter(|_| judged.is_none())
+        .and_then(|dir| guard::before(&dir));
+    (judged, before)
+}
+
+/// The breach of the commit a watched shell call made, where `hook` ends one, read before the
+/// session's lock is taken.
+pub fn made(hook: &Hook, files: &Files) -> Option<Judged> {
+    if hook.kind() != HookKind::PostToolUse {
+        return None;
+    }
+    let call = hook.0["tool_use_id"].as_str()?;
+    let before = files.peek(|state| state.heads.get(call).cloned()).ok()??;
+    guard::after(&hook.agent()?, &before)
+}
+
+/// Keeps, under the session's lock, the commit checked out before a watched shell call, and
+/// forgets it as the call ends, queuing the event of the commit the call made.
+pub fn watch(hook: &Hook, state: &mut State, before: Option<Before>, made: Option<&Judged>) {
+    let Some(call) = hook.0["tool_use_id"].as_str() else {
+        return;
+    };
+    match hook.kind() {
+        HookKind::PreToolUse => {
+            if let Some(before) = before {
+                state.heads.insert(call.to_owned(), before);
+                while state.heads.len() > WATCHED {
+                    state.heads.pop_first();
+                }
+            }
+        }
+        HookKind::PostToolUse => {
+            state.heads.remove(call);
+            if let (Some(judged), Some(agent), Ok(at)) = (made, hook.agent(), crate::yard::now()) {
+                state.keep(vec![judged.event(&agent, Path::new(hook.dir()), at)]);
+            }
+        }
+        _ => {}
+    }
 }
 
 /// Keeps `judged` under the session's lock: a turn kept going once already goes through, and
@@ -61,13 +109,14 @@ pub fn reply(hook: &Hook, judged: &Judged) -> Option<Value> {
 }
 
 /// What the tool call `parsed` starts, for the guards: a patch of the files it names, or a
-/// `git commit` it runs.
-fn tool_call(parsed: &Parsed) -> Option<Call> {
+/// `git commit` it runs; and for a shell call, the directory to watch where the guard does not
+/// read its commit whole.
+fn tool_call(parsed: &Parsed) -> (Option<Call>, Option<PathBuf>) {
     if !parsed.edited.is_empty() {
         let at = Path::new(&parsed.patched_in);
-        return Some(Call::Edit(
-            parsed.edited.iter().map(|path| at.join(path)).collect(),
-        ));
+        let edit = Call::Edit(parsed.edited.iter().map(|path| at.join(path)).collect());
+        return (Some(edit), None);
     }
-    git_commit(&parsed.commands, &parsed.dir).map(Call::Commit)
+    let commit = git_commit(&parsed.commands, &parsed.dir);
+    guard::shell_call(commit, Path::new(&parsed.dir))
 }

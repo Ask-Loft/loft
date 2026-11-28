@@ -61,7 +61,7 @@ pub fn denied(document: &Value) -> Option<&str> {
 }
 
 /// The `guard` events of session `s1`'s event log: each one's rule and response.
-fn guards(yard: &Yard) -> Vec<(String, String)> {
+pub fn guards(yard: &Yard) -> Vec<(String, String)> {
     log(yard, "s1")
         .iter()
         .filter(|event| event["kind"] == "guard")

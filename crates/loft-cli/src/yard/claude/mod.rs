@@ -108,6 +108,7 @@ fn answer(hook: &Hook, input: &Input) -> Value {
             }
             let _ = mode::forget(hook);
             let _ = spec::forget(hook);
+            let _ = guard::forget(hook);
             json!({})
         }
         "PostCompact" => {
@@ -122,10 +123,14 @@ fn answer(hook: &Hook, input: &Input) -> Value {
                 json!({})
             };
             let mode = mode::heard(hook).ok().flatten();
+            let committed = (event == "PostToolUse")
+                .then(|| guard::after_tool(hook, at))
+                .flatten();
             let events: Vec<Value> = mode
                 .map(|kind| hook.main_event(kind, at))
                 .into_iter()
                 .chain(spec::heard(hook, at).ok().flatten())
+                .chain(committed)
                 .collect();
             if !events.is_empty() {
                 super::post::to_running(&Value::Array(events));
