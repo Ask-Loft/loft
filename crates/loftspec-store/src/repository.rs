@@ -31,11 +31,26 @@ pub const STATUS: [&str; 6] = [
     SPEC,
 ];
 
-/// The paths staged in the index, from the top level, each ended by a NUL.
-pub const STAGED: [&str; 4] = ["diff", "--cached", "--name-only", "-z"];
+/// The paths staged in the index, from the top level, each ended by a NUL; a rename is its two
+/// paths, as every call that reads what a commit would hold gives it.
+pub const STAGED: [&str; 5] = ["diff", "--cached", "--name-only", "--no-renames", "-z"];
 /// The tracked paths changed in the working tree and not staged, as `git commit --all` would
 /// stage them, from the top level, each ended by a NUL.
-pub const UNSTAGED: [&str; 3] = ["diff", "--name-only", "-z"];
+pub const UNSTAGED: [&str; 4] = ["diff", "--name-only", "--no-renames", "-z"];
+/// The tracked paths changed against `HEAD`, staged or not, that the pathspecs after it name,
+/// as a commit given those pathspecs holds them, from the top level, each ended by a NUL.
+pub const CHANGED: [&str; 6] = ["diff", "HEAD", "--name-only", "--no-renames", "-z", "--"];
+
+/// What a `git commit` is given that changes what it holds.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Committing {
+    /// `-a` or `--all`: the tracked files changed are staged first.
+    pub all: bool,
+    /// `-i` or `--include`: the files staged are held beside those the pathspecs name.
+    pub include: bool,
+    /// The pathspecs, as written, relative to the directory the commit runs in.
+    pub paths: Vec<String>,
+}
 
 /// A name's value in the repository's local configuration; exit 1 when it is unset.
 pub const CONFIG_GET: [&str; 3] = ["config", "--local", "--get"];
@@ -158,20 +173,35 @@ impl GitCommand {
         succeeded(&call, self.run(root, &call)?)
     }
 
-    /// The paths, from the top level of the repository that holds `root`, that a commit would
-    /// hold: those staged and, where `all` says so, the tracked ones changed and not staged, as
-    /// `git commit --all` stages them.
+    /// The paths, from the top level of the repository that holds `root`, that `commit` run
+    /// there would hold: given no pathspecs, those staged and, with `--all`, the tracked ones
+    /// changed and not staged; given pathspecs, the tracked ones changed that they name and,
+    /// with `--include`, those staged as well.
     ///
     /// # Errors
     ///
     /// `root` is not inside a repository, or git fails or cannot be run.
-    pub fn committed(&self, root: &Path, all: bool) -> Result<Vec<String>, StoreError> {
-        let mut paths = names(&succeeded(&STAGED, self.run(root, &STAGED)?)?);
-        if all {
-            paths.extend(names(&succeeded(&UNSTAGED, self.run(root, &UNSTAGED)?)?));
-            paths.sort_unstable();
-            paths.dedup();
+    pub fn committed(&self, root: &Path, commit: &Committing) -> Result<Vec<String>, StoreError> {
+        let listed = |call: &[&str]| -> Result<Vec<String>, StoreError> {
+            Ok(names(&succeeded(call, self.run(root, call)?)?))
+        };
+        let mut paths = Vec::new();
+        if commit.paths.is_empty() || commit.include {
+            paths.extend(listed(&STAGED)?);
         }
+        if commit.paths.is_empty() {
+            if commit.all {
+                paths.extend(listed(&UNSTAGED)?);
+            }
+        } else {
+            let call: Vec<&str> = CHANGED
+                .into_iter()
+                .chain(commit.paths.iter().map(String::as_str))
+                .collect();
+            paths.extend(listed(&call)?);
+        }
+        paths.sort_unstable();
+        paths.dedup();
         Ok(paths)
     }
 

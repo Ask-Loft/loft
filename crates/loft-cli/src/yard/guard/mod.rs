@@ -98,7 +98,7 @@ pub fn judge_call(agent: &Agent, dir: &Path, call: Call) -> Option<Judged> {
         Call::Commit(commit) => {
             let (log, root) = open_log(None, agent, Path::new(&commit.dir))?;
             let paths = GitCommand::default()
-                .committed(Path::new(&commit.dir), commit.all)
+                .committed(Path::new(&commit.dir), &commit.committing)
                 .ok()?;
             let files = paths.iter().map(|path| File::relative(path)).collect();
             (log, root, Action::Commit(files))

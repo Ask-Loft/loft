@@ -1,51 +1,76 @@
 //! The files a commit would hold, as the git simulator answers for them from its status
-//! entries: the paths staged in the index, and the tracked paths changed in the working tree
-//! that `git commit --all` would stage.
+//! entries: the paths staged in the index, the tracked paths changed in the working tree that
+//! `git commit --all` would stage, and the tracked paths changed against `HEAD` that a commit's
+//! pathspecs name. A rename is its two paths, as `--no-renames` gives it.
 
 use serde::{Deserialize, Serialize};
 
-use super::{Reply, Repository};
+use super::{Entry, Reply, Repository, scope, within};
 
 /// The calls with which Loft reads what a commit would hold.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum IndexCall {
-    /// `git diff --cached --name-only -z`
+    /// `git diff --cached --name-only --no-renames -z`
     Staged,
-    /// `git diff --name-only -z`
+    /// `git diff --name-only --no-renames -z`
     Unstaged,
+    /// `git diff HEAD --name-only --no-renames -z -- <pathspec>…`
+    Changed,
 }
 
 pub(super) fn parse<'a>(rest: &[&'a str]) -> Option<(IndexCall, Vec<&'a str>)> {
     match rest {
-        ["diff", "--cached", "--name-only", "-z"] => Some((IndexCall::Staged, Vec::new())),
-        ["diff", "--name-only", "-z"] => Some((IndexCall::Unstaged, Vec::new())),
+        ["diff", "--cached", "--name-only", "--no-renames", "-z"] => {
+            Some((IndexCall::Staged, Vec::new()))
+        }
+        ["diff", "--name-only", "--no-renames", "-z"] => Some((IndexCall::Unstaged, Vec::new())),
+        [
+            "diff",
+            "HEAD",
+            "--name-only",
+            "--no-renames",
+            "-z",
+            "--",
+            pathspecs @ ..,
+        ] if !pathspecs.is_empty() => Some((IndexCall::Changed, pathspecs.to_vec())),
         _ => None,
     }
 }
 
-/// The paths from the top level, sorted, each ended by a NUL: those whose index column the
-/// status entries mark for a staged call, those whose working-tree column marks a tracked change
-/// for an unstaged one.
-pub(super) fn answer(call: IndexCall, repository: &Repository) -> Reply {
-    let column = match call {
-        IndexCall::Staged => 0,
-        IndexCall::Unstaged => 1,
+/// The paths from the top level, sorted, each ended by a NUL, of the tracked entries the call
+/// asks for: those whose index column marks a change for a staged call, those whose
+/// working-tree column does for an unstaged one, and for a call with pathspecs those whose
+/// either column does and that a pathspec, read from the scenario's prefix, names. A renamed
+/// entry gives its original path as well as its new one.
+pub(super) fn answer(call: IndexCall, pathspecs: &[&str], repository: &Repository) -> Reply {
+    let marked = |entry: &Entry, column: usize| {
+        entry
+            .code
+            .as_bytes()
+            .get(column)
+            .is_some_and(|mark| *mark != b' ')
     };
+    let scopes: Vec<String> = pathspecs
+        .iter()
+        .map(|pathspec| scope(&repository.prefix, pathspec))
+        .collect();
+    let named =
+        |path: &str| call != IndexCall::Changed || scopes.iter().any(|scope| within(path, scope));
     let mut paths: Vec<&str> = repository
         .status
         .iter()
         .filter(|entry| entry.code != "??")
-        .filter(|entry| {
-            entry
-                .code
-                .as_bytes()
-                .get(column)
-                .is_some_and(|mark| *mark != b' ')
+        .filter(|entry| match call {
+            IndexCall::Staged => marked(entry, 0),
+            IndexCall::Unstaged => marked(entry, 1),
+            IndexCall::Changed => marked(entry, 0) || marked(entry, 1),
         })
-        .map(|entry| entry.path.as_str())
+        .flat_map(|entry| std::iter::once(entry.path.as_str()).chain(entry.from.as_deref()))
+        .filter(|path| named(path))
         .collect();
     paths.sort_unstable();
+    paths.dedup();
     let mut out = Vec::new();
     for path in paths {
         out.extend_from_slice(path.as_bytes());

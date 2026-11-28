@@ -416,7 +416,7 @@ impl GitScenario {
             Call::Stopped(call) => stopped::answer(call, &operands, repository),
             Call::Base(call) => base::answer(call, &operands, repository, input),
             Call::Yard(call) => yard::answer(call, &operands, repository, &yard::directory(args)),
-            Call::Index(call) => index::answer(call, repository),
+            Call::Index(call) => index::answer(call, &operands, repository),
         }
     }
 }

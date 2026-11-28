@@ -1,14 +1,15 @@
-//! The git contract for what a commit would hold: each scenario changes, stages and adds files in
-//! a scratch repository with real git and scripts the same status for the simulator, and the two
-//! must list the staged paths and the tracked paths changed alike, byte for byte, and give the
-//! repository port the same files a commit would hold, with `--all` and without.
+//! The git contract for what a commit would hold: each scenario changes, stages, adds and renames
+//! files in a scratch repository with real git and scripts the same status for the simulator,
+//! and the two must list the staged paths, the tracked paths changed and those a commit's
+//! pathspecs name alike, byte for byte, and give the repository port the same files a commit
+//! would hold, with `--all`, with pathspecs and with `--include`.
 
 use std::path::PathBuf;
 use std::process::Command;
 
 use crate::common::Scratch;
 use crate::real_git::{git, real_git, reply, simulated};
-use loftspec_store::repository::{GitCommand, STAGED, UNSTAGED};
+use loftspec_store::repository::{CHANGED, Committing, GitCommand, STAGED, UNSTAGED};
 use software_plant::GitScenario;
 
 /// A repository holding `spec/tags.yaml`, `README.md` and `src/lib.rs`, committed on `main`.
@@ -28,7 +29,7 @@ fn clean() -> GitScenario {
 
 type Case = (&'static str, fn(&Scratch) -> PathBuf, fn() -> GitScenario);
 
-const CASES: [Case; 3] = [
+const CASES: [Case; 4] = [
     ("clean", committed, clean),
     (
         "staged under spec and elsewhere, a tracked change unstaged and a file untracked",
@@ -60,7 +61,45 @@ const CASES: [Case; 3] = [
         },
         || clean().with("MM", "src/lib.rs"),
     ),
+    (
+        "a file renamed out of spec and a tracked change unstaged",
+        |dir| {
+            let root = committed(dir);
+            git(&dir.0, &["mv", "spec/tags.yaml", "src/tags.yaml"]);
+            dir.put("src/lib.rs", "changed\n");
+            root
+        },
+        || {
+            clean()
+                .renamed("spec/tags.yaml", "src/tags.yaml")
+                .with(" M", "src/lib.rs")
+        },
+    ),
 ];
+
+/// The pathspecs each scenario's commit is given, as the guard passes them on.
+const PATHSPECS: [&[&str]; 3] = [&["spec"], &["src/lib.rs", "spec/"], &["."]];
+
+/// What a commit is given in each scenario, beside its pathspecs: `--all`, then `--include`.
+fn committing() -> Vec<Committing> {
+    let mut shapes = vec![
+        Committing::default(),
+        Committing {
+            all: true,
+            ..Committing::default()
+        },
+    ];
+    for paths in PATHSPECS {
+        for include in [false, true] {
+            shapes.push(Committing {
+                include,
+                paths: paths.iter().map(|path| (*path).to_owned()).collect(),
+                ..Committing::default()
+            });
+        }
+    }
+    shapes
+}
 
 #[test]
 fn the_simulator_lists_the_staged_and_the_unstaged_paths_as_real_git_does() {
@@ -69,7 +108,11 @@ fn the_simulator_lists_the_staged_and_the_unstaged_paths_as_real_git_does() {
         let root = build(&repository);
         let plant = Scratch::new();
         let simulator = scenario().install(&plant.0);
-        for call in [&STAGED[..], &UNSTAGED[..]] {
+        let changed = PATHSPECS.map(|paths| [&CHANGED[..], paths].concat());
+        let calls = [&STAGED[..], &UNSTAGED[..]]
+            .into_iter()
+            .chain(changed.iter().map(Vec::as_slice));
+        for call in calls {
             let real = real_git().arg("-C").arg(&root).args(call).output().unwrap();
             let simulated = simulator
                 .apply(&mut Command::new("git"))
@@ -91,12 +134,12 @@ fn the_port_reads_the_same_files_a_commit_would_hold_from_the_simulator_and_real
         let plant = Scratch::new();
         let real = GitCommand::from_command(real_git);
         let simulator = simulated(&scenario(), &plant.0);
-        for all in [false, true] {
-            let expected = real.committed(&root, all).unwrap();
+        for commit in committing() {
+            let expected = real.committed(&root, &commit).unwrap();
             assert_eq!(
-                simulator.committed(&root, all).unwrap(),
+                simulator.committed(&root, &commit).unwrap(),
                 expected,
-                "{name}, all: {all}"
+                "{name}, {commit:?}"
             );
         }
     }
@@ -104,12 +147,34 @@ fn the_port_reads_the_same_files_a_commit_would_hold_from_the_simulator_and_real
     let (_, build, _) = CASES[1];
     let root = build(&repository);
     let real = GitCommand::from_command(real_git);
+    let all = |all| Committing {
+        all,
+        ..Committing::default()
+    };
     assert_eq!(
-        real.committed(&root, false).unwrap(),
+        real.committed(&root, &all(false)).unwrap(),
         ["spec/tags.yaml", "src/new.rs"]
     );
     assert_eq!(
-        real.committed(&root, true).unwrap(),
+        real.committed(&root, &all(true)).unwrap(),
         ["README.md", "spec/tags.yaml", "src/new.rs"]
+    );
+    let only = |include| Committing {
+        include,
+        paths: vec!["README.md".to_owned()],
+        ..Committing::default()
+    };
+    assert_eq!(real.committed(&root, &only(false)).unwrap(), ["README.md"]);
+    assert_eq!(
+        real.committed(&root, &only(true)).unwrap(),
+        ["README.md", "spec/tags.yaml", "src/new.rs"]
+    );
+    let repository = Scratch::new();
+    let (_, build, _) = CASES[3];
+    let root = build(&repository);
+    assert_eq!(
+        real.committed(&root, &all(false)).unwrap(),
+        ["spec/tags.yaml", "src/tags.yaml"],
+        "a rename is its two paths"
     );
 }
