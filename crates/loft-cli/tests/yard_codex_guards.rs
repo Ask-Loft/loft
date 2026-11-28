@@ -170,3 +170,42 @@ fn a_commit_a_codex_shell_call_made_that_holds_spec_and_code_is_recorded_once_ma
         "the call is forgotten"
     );
 }
+
+#[test]
+fn at_warn_a_codex_turn_in_spec_ends_with_the_host_s_message_and_the_next_prompt_hands_it_to_the_model()
+ {
+    let (mut yard, served) = served();
+    in_spec(&yard, &served);
+    yard.git = yard.git.clone().with_config("loft.guards", "warn");
+    let ended = hook(&yard, &event(&yard, "Stop"))["hookOutput"].clone();
+    // The properties of Codex's `stop.command.output` schema, which admits no other.
+    let allowed = [
+        "continue",
+        "decision",
+        "reason",
+        "stopReason",
+        "suppressOutput",
+        "systemMessage",
+    ];
+    let fields = ended.as_object().expect("an output object");
+    assert!(
+        fields.keys().all(|key| allowed.contains(&key.as_str())),
+        "{ended}"
+    );
+    assert_ne!(ended["decision"], "block", "{ended}");
+    let message = ended["systemMessage"].as_str().unwrap_or_default();
+    assert!(message.contains("turn-end-in-spec"), "{ended}");
+    let context = |output: &Value| {
+        output["hookOutput"]["hookSpecificOutput"]["additionalContext"]
+            .as_str()
+            .unwrap_or_default()
+            .to_owned()
+    };
+    let prompted = hook(&yard, &event(&yard, "UserPromptSubmit"));
+    assert!(
+        context(&prompted).contains("turn-end-in-spec"),
+        "{prompted}"
+    );
+    let again = hook(&yard, &event(&yard, "UserPromptSubmit"));
+    assert!(!context(&again).contains("turn-end-in-spec"), "{again}");
+}

@@ -18,6 +18,9 @@ use super::translate::{Hook, HookKind, refused_end};
 use crate::yard::consult::git_commit;
 use crate::yard::guard::{self, Before, Call, Judged};
 
+/// The most breaches told at a turn's end that a session's state keeps for the next prompt.
+const TOLD: usize = 8;
+
 /// The most shell calls whose commit a session's state keeps at once.
 const WATCHED: usize = 64;
 
@@ -82,6 +85,11 @@ pub fn watch(hook: &Hook, state: &mut State, before: Option<Before>, made: Optio
 pub fn keep(judged: Option<Judged>, hook: &Hook, state: &mut State) -> Option<Judged> {
     let judged = judged?;
     let refused = judged.response() == Response::Refuse;
+    if hook.kind() == HookKind::Stop && judged.response() == Response::Tell {
+        state.told.push(judged.breach.message());
+        let over = state.told.len().saturating_sub(TOLD);
+        state.told.drain(..over);
+    }
     if hook.kind() == HookKind::Stop && refused {
         let turn = hook.0["turn_id"].as_str().unwrap_or_default().to_owned();
         if state.kept_turn.as_deref() == Some(turn.as_str()) {
@@ -99,11 +107,17 @@ pub fn keep(judged: Option<Judged>, hook: &Hook, state: &mut State) -> Option<Ju
     Some(judged)
 }
 
-/// Codex's output for a breach: a denial, context, a turn kept going, or nothing.
+/// Codex's output for a breach: a denial, context, a turn kept going, the host's message as a
+/// turn ends, which is the one field of Codex's `Stop` output that carries words without keeping
+/// the turn going and which Codex shows the person as a warning, or nothing. The model hears a
+/// breach told at a turn's end with the next prompt's context.
 pub fn reply(hook: &Hook, judged: &Judged) -> Option<Value> {
-    match hook.kind() {
-        HookKind::PreToolUse => judged.before_tool(),
-        HookKind::Stop => judged.before_stop(),
+    match (hook.kind(), judged.response()) {
+        (HookKind::PreToolUse, _) => judged.before_tool(),
+        (HookKind::Stop, Response::Tell) => {
+            Some(serde_json::json!({"systemMessage": judged.breach.message()}))
+        }
+        (HookKind::Stop, _) => judged.before_stop(),
         _ => None,
     }
 }

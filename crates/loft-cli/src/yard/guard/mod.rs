@@ -74,11 +74,19 @@ impl Judged {
         }
     }
 
-    /// The output of a hook as a turn would end, which Claude Code and Codex read alike: the
-    /// turn kept going with the breach's words where the guard refuses its end.
+    /// The output of Claude Code's hook as a turn would end: the turn kept going with the
+    /// breach's words where the guard refuses its end, and the words handed to the model where
+    /// it tells of the breach.
     pub fn before_stop(&self) -> Option<Value> {
-        (self.response() == Response::Refuse)
-            .then(|| json!({"decision": "block", "reason": self.breach.message()}))
+        let message = self.breach.message();
+        match self.response() {
+            Response::Refuse => Some(json!({"decision": "block", "reason": message})),
+            Response::Tell => Some(json!({"hookSpecificOutput": {
+                "hookEventName": "Stop",
+                "additionalContext": message,
+            }})),
+            Response::Record => None,
+        }
     }
 }
 

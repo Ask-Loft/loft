@@ -35176,11 +35176,20 @@ links:
         name: "at_warn_a_hard_breach_goes_through_and_the_agent_is_told_and_at_record_it_is_only_kept"
         body: 2ec4a914644010744519e0e4ff0bdc03ff8045a00f5019783cacb6cb8c4c3db4
   - node: 01a21e01-0049-7466-8c54-e525a3d1696f
-    reviewed: 205dec8ccc579f1fa4ad94286c2d2d33a2f1af0df4e100530b10f6914d2bf055
+    reviewed: ea99d14f1ce4ce43286a4b5297c90b1695f70285de0c6fb27c4a1ae0456145e7
     tests:
+      - file: "crates/loft-cli/tests/yard_codex_guards.rs"
+        name: "at_warn_a_codex_turn_in_spec_ends_with_the_host_s_message_and_the_next_prompt_hands_it_to_the_model"
+        body: 68a98129ae24f19e2bc8422f3c27706c4d178ca5f7e24f98d451dbc3ebdf551d
       - file: "crates/loft-cli/tests/yard_claude_guards.rs"
-        name: "at_warn_a_main_agent_s_turn_in_spec_ends_and_the_breach_is_kept_as_told"
-        body: db786cf9e6a5910b20ff9701bb6d39e8f0537b0972c1f0ba0df1ed25724f0c73
+        name: "at_warn_a_main_agent_s_turn_in_spec_ends_with_the_breach_handed_to_the_model_and_kept_as_told"
+        body: 9c172669cb795b946483a3d3175c26e835e96770a2ce658b4e770d706f2bfed7
+  - node: 01a222ec-0f55-702d-af3e-5349d74caab7
+    reviewed: 2e9e4aaa90d922e960dd7a03a45f9c7c2ba44df377b1ac5b8a3dcbf454532ad5
+    tests:
+      - file: "crates/loft-cli/tests/yard_write_guards.rs"
+        name: "at_warn_the_text_output_of_a_write_names_each_warning_as_its_json_does"
+        body: e3e906b425108d1a127c1b729a10619a142889d3c9a3c99fd97d2625b48cfa64
   - node: 01a21e01-0049-7466-8c54-e527fac5797d
     reviewed: c864c247898fe341a72204f79a4f3e2c5ed9f539c912063cc7d6a25d4b4dd343
     tests:

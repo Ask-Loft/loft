@@ -36,7 +36,8 @@
                     "SessionStart",
                     "SubagentStart",
                     "PermissionRequest",
-                    "PreToolUse"
+                    "PreToolUse",
+                    "Stop"
                   ]
                 },
                 "additionalContext": {

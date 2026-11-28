@@ -31,6 +31,9 @@ pub struct State {
     pub usage: super::usage::Usage,
     /// The turn the guards kept going once, so that its next end goes through.
     pub kept_turn: Option<String>,
+    /// The breaches the guards told of as a turn ended, which Codex's `Stop` output cannot hand
+    /// to the model, kept for the context of the next prompt.
+    pub told: Vec<String>,
     /// The commit checked out before each watched shell call, by the call.
     pub heads: BTreeMap<String, crate::yard::guard::Before>,
     pub notifications: super::notification_state::Ledger,
