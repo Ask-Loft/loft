@@ -125,6 +125,10 @@ requirements:
         name: "An edit under `spec/` by an agent in `plan` leaves it in `plan`."
       - key: 01a21e01-0049-7466-8c54-e57e90c3a7b3
         name: "An edit of a file outside the tree moves no agent."
+      - key: 01a21fc2-ab38-768d-8123-f3449329f689
+        name: "An edit that is refused or fails leaves its agent in the mode it was in, and keeps no stretch of `spec` for it."
+      - key: 01a21fc2-ab38-768d-8123-f34510759a6a
+        name: "A Codex tool call that a guard refuses is kept as ended and failed, as a Claude Code one is."
   - key: 01a21e01-0049-7466-8c54-e57f77324a79
     statement:
       form: event_driven

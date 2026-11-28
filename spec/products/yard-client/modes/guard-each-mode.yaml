@@ -75,6 +75,10 @@ requirements:
         name: "A commit whose staged files lie under `spec/` and elsewhere is refused before it runs."
       - key: 01a21e01-0049-7466-8c54-e53fa53d1053
         name: "A commit run with `--all` counts the changes of tracked files it would stage."
+      - key: 01a21fc2-ab38-768d-8123-f3420f669d4b
+        name: "A commit given pathspecs counts the changes of the tracked files they name, and with `--include` the staged files as well."
+      - key: 01a21fc2-ab38-768d-8123-f34382faa0c4
+        name: "A file renamed out of `spec/` counts as a change under `spec/`."
       - key: 01a21e01-0049-7466-8c54-e5409fc9fe62
         name: "Files under `.yard/` and the trace file `loft.trace.yaml` count as neither under `spec/` nor elsewhere."
       - key: 01a21e01-0049-7466-8c54-e5418c297b0c

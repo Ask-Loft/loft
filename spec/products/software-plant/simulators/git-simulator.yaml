@@ -80,11 +80,15 @@ requirements:
       shall: "answer the calls with which the guards read what a commit would hold from the status entries its scenario scripts."
     criteria:
       - key: 01a21e65-a60f-77c1-a2c3-0ab61bc07ae0
-        name: "`diff --cached --name-only -z` prints, sorted and each ended by a NUL, the path from the top level of each entry whose index column marks a change."
+        name: "`diff --cached --name-only --no-renames -z` prints, sorted and each ended by a NUL, the path from the top level of each entry whose index column marks a change."
       - key: 01a21e65-a60f-77c1-a2c3-0ab7578962e9
-        name: "`diff --name-only -z` prints, sorted and each ended by a NUL, the path from the top level of each tracked entry whose working-tree column marks a change."
+        name: "`diff --name-only --no-renames -z` prints, sorted and each ended by a NUL, the path from the top level of each tracked entry whose working-tree column marks a change."
+      - key: 01a21fc2-ab37-72d7-ba25-8412243e3c5d
+        name: "`diff HEAD --name-only --no-renames -z -- <pathspec>…` prints, sorted and each ended by a NUL, the path from the top level of each tracked entry whose index or working-tree column marks a change and that a pathspec, read from the scenario's prefix, names as the path itself or a directory above it."
+      - key: 01a21fc2-ab37-72d7-ba25-84133dea5b4b
+        name: "Each call prints the original path of a renamed entry as well as its new one."
       - key: 01a21e65-a60f-77c1-a2c3-0ab8e3c9ca49
-        name: "Neither call prints an untracked file."
+        name: "No call prints an untracked file."
   - key: 01a130de-573a-77b2-b40b-d43a68f8b582
     statement:
       form: ubiquitous
