@@ -182,7 +182,7 @@ impl Action {
     }
 }
 
-/// The state of the approval that follows the latest `spec-change` view.
+/// The state of the approval that follows the latest `spec-change` view in its stage.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Approval {
     /// No approval follows the view, or none was sent.

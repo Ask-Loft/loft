@@ -32,21 +32,33 @@ pub struct Read {
 
 /// Where the specification of the tree at `root` stands on its way through the spec gate, as
 /// Yard Log `log` holds it, with the tree read once, and only for what `read` asks: the view
-/// recorded last, and the approval sent last since it was, both by time and then revision.
+/// recorded last, by time and then revision, and the approval that follows it in its stage,
+/// placed after it and sent last since it was.
 pub fn gate(log: &YardLog, root: &Path, read: Read) -> Gate {
     let files = (read.root || read.checks)
         .then(|| crate::stop::read_files(root).ok())
         .flatten();
     let view = log
-        .blocks()
-        .filter_map(|block| Some((when(&block.current().act), spec_change(block)?)))
-        .max_by_key(|(at, _)| *at);
+        .stages
+        .iter()
+        .flat_map(|file| {
+            file.blocks.iter().enumerate().filter_map(|(place, block)| {
+                let recorded = spec_change(block)?;
+                Some((
+                    when(&block.current().act),
+                    recorded,
+                    &file.blocks[place + 1..],
+                ))
+            })
+        })
+        .max_by_key(|(at, _, _)| *at);
     let tree_root = files.as_ref().filter(|_| read.root).and_then(state_root);
     let view_at_root = tree_root.is_some()
-        && view.and_then(|(_, recorded)| recorded.state_root.clone()) == tree_root;
+        && view.and_then(|(_, recorded, _)| recorded.state_root.clone()) == tree_root;
     let approval = view
-        .and_then(|(viewed, _)| {
-            log.blocks()
+        .and_then(|(viewed, _, after)| {
+            after
+                .iter()
                 .filter(|block| block.kind == Kind::Approval)
                 .filter_map(|block| Some((sent(log, block).filter(|at| *at >= viewed)?, block)))
                 .max_by_key(|(at, _)| *at)

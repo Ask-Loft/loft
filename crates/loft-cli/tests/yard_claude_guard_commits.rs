@@ -138,27 +138,45 @@ fn viewed(yard: &Yard, stage: &str, id: &str) {
 }
 
 #[test]
-fn an_approval_counts_for_the_view_recorded_last_only_where_it_was_sent_after_it() {
+fn an_approval_counts_for_the_view_only_in_its_stage_placed_after_it_and_sent_since() {
     let (mut yard, _served) = served();
     yard.git = yard.git.clone().with("M ", PRODUCT);
     let review = r#"[{"id": "review", "kind": "stage", "title": "Review", "status": "planned"}]"#;
     yard.write("s1", review, &[]);
     let commit = running(&yard, "git commit -m spec");
+    let early = r#"[{"id": "a0", "kind": "approval", "stage": "build", "title": "Spec", "markdown": "a0"}]"#;
+    yard.write("s1", early, &[]);
     viewed(&yard, "build", "v1");
     approved(&yard, "review", "a1");
+    let other_stage = denied(&hook(&yard, &commit, None))
+        .expect("an approval in another stage does not count")
+        .to_owned();
+    assert!(
+        other_stage.contains("spec-commit-before-gate"),
+        "{other_stage}"
+    );
+    approved(&yard, "build", "a0");
+    let placed_before = denied(&hook(&yard, &commit, None))
+        .expect("an approval placed before the view does not count, sent after it or not")
+        .to_owned();
+    assert!(
+        placed_before.contains("Next: 1. Send an approval after the view"),
+        "{placed_before}"
+    );
+    approved(&yard, "build", "a2");
     assert_eq!(hook(&yard, &commit, None)["hookOutput"], json!({}));
     let path = yard.scratch.0.join(PRODUCT);
     let text = std::fs::read_to_string(&path).unwrap();
     std::fs::write(&path, text.replacen("name: \"", "name: \"The ", 1)).unwrap();
     viewed(&yard, "build", "v2");
     let reason = denied(&hook(&yard, &commit, None))
-        .expect("the approval in the later stage was sent before the view recorded last")
+        .expect("the approval was sent before the view recorded last")
         .to_owned();
     assert!(
         reason.contains("Next: 1. Send an approval after the view"),
         "{reason}"
     );
-    approved(&yard, "build", "a2");
+    approved(&yard, "build", "a3");
     assert_eq!(hook(&yard, &commit, None)["hookOutput"], json!({}));
 }
 

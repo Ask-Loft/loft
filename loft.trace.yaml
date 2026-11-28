@@ -35392,26 +35392,35 @@ links:
         name: "a_commit_of_spec_waits_for_the_checks_the_view_at_the_state_root_and_the_approval"
         body: c91abc955a31f7e2cc99f6f58d0346b40ae396d554caaa19cbb93725fe866f88
   - node: 01a21e01-0049-7466-8c54-e5460927fbca
-    reviewed: be6e8f233c1b1beb8669170a7c4b69fc08a80f37a0fdc5458527db2ca487b206
+    reviewed: c3245eeb6342ebb42f138a1c86f8d4d1630485f50c871d23fb7e25db52554dc0
     tests:
       - file: "crates/loft-cli/tests/yard_claude_guard_commits.rs"
-        name: "an_approval_counts_for_the_view_recorded_last_only_where_it_was_sent_after_it"
-        body: 5bb3e373a2455ce28345121175127f2021a4b6e4290c09654b06ba539a43bca6
+        name: "an_approval_counts_for_the_view_only_in_its_stage_placed_after_it_and_sent_since"
+        body: 220d912811fff714399ce924a258d649f89d912312742c5cc7bd7a6bef7cb68e
       - file: "crates/loft-cli/tests/yard_claude_guard_commits.rs"
         name: "a_commit_of_spec_alone_is_denied_until_a_view_at_the_state_root_is_approved"
         body: 8089d56c4d712ef54ea771d37421a5c34a3d831dafe3fab2d354d532fbfc0cb1
       - file: "crates/yardlog/src/guards/tests.rs"
         name: "a_commit_of_spec_waits_for_the_checks_the_view_at_the_state_root_and_the_approval"
-        body: eb53863999eec1519324900f218015d5e9ba0ef89b8c9acb8e7fef0829c5e700
+        body: c91abc955a31f7e2cc99f6f58d0346b40ae396d554caaa19cbb93725fe866f88
   - node: 01a21e01-0049-7466-8c54-e547a558286d
-    reviewed: c3bd33951b008e5dd275084959ad87c2790717b715819aef4f7ae87626402013
+    reviewed: d2544c3f70d8e55031097de82d370409ae942407ba6f77d1ca9e85c2aee51851
     tests:
+      - file: "crates/loft-cli/tests/yard_claude_guard_commits.rs"
+        name: "an_approval_counts_for_the_view_only_in_its_stage_placed_after_it_and_sent_since"
+        body: 220d912811fff714399ce924a258d649f89d912312742c5cc7bd7a6bef7cb68e
       - file: "crates/loft-cli/tests/yard_claude_guard_commits.rs"
         name: "a_withdrawn_approval_does_not_hide_a_later_one_the_person_approved"
         body: 7ab2c3d764dfc3e9c7f5314f9b8f9a33001d63d0a3aebaace3afdecc269a9ceb
       - file: "crates/loft-cli/tests/yard_claude_guard_commits.rs"
         name: "a_commit_of_spec_alone_is_denied_until_a_view_at_the_state_root_is_approved"
         body: 8089d56c4d712ef54ea771d37421a5c34a3d831dafe3fab2d354d532fbfc0cb1
+  - node: 01a222ec-0f55-702d-af3e-534b7c47db0e
+    reviewed: 59c84d983466c35b1679c84d8b3f7500bb6e753ff538cb8ebc140e648e5ca318
+    tests:
+      - file: "crates/loft-cli/tests/yard_claude_guard_commits.rs"
+        name: "an_approval_counts_for_the_view_only_in_its_stage_placed_after_it_and_sent_since"
+        body: 220d912811fff714399ce924a258d649f89d912312742c5cc7bd7a6bef7cb68e
   - node: 01a21e01-0049-7466-8c54-e548f941975b
     reviewed: 053ed71c2cbe914d6a2d011bd43709292a2901a7f952267652924c6164282ca2
     tests:
