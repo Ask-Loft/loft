@@ -127,7 +127,7 @@ impl File {
     pub fn place(&self) -> Place {
         match self.path.as_deref() {
             None => Place::Outside,
-            // The trace file, named here as `loftspec` names it: neither model depends on the other.
+            // The trace file, named here as the Format names it: neither model depends on the other.
             Some("loft.trace.yaml") => Place::Neither,
             Some(path) if path.starts_with(".yard/") => Place::Neither,
             Some(path) if path.starts_with("spec/") => Place::Spec,
