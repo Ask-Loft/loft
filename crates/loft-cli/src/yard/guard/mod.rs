@@ -12,7 +12,7 @@ use std::path::{Path, PathBuf};
 
 use loftspec_store::repository::GitCommand;
 use serde_json::{Value, json};
-use yardlog::guards::{self, Action, Breach, Facts, File, Level, Response, Rule};
+use yardlog::guards::{self, Action, Breach, Facts, File, Level, Place, Response, Rule};
 use yardlog::modes::{Mode, Modes};
 use yardlog::{Agent, Time, YardLog, identity};
 use yardlog_store::home::Home;
@@ -97,11 +97,8 @@ pub fn judge_call(agent: &Agent, dir: &Path, call: Call) -> Option<Judged> {
         }
         Call::Commit(commit) => {
             let (log, root) = open_log(None, agent, Path::new(&commit.dir))?;
-            let paths = GitCommand::default()
-                .committed(Path::new(&commit.dir), &commit.committing)
-                .ok()?;
-            let files = paths.iter().map(|path| File::relative(path)).collect();
-            (log, root, Action::Commit(files))
+            let action = commit_action(&root, &commit)?;
+            (log, root, action)
         }
         Call::TurnEnd { kept_going } => {
             let (log, root) = open_log(home.as_ref(), agent, dir)?;
@@ -109,6 +106,22 @@ pub fn judge_call(agent: &Agent, dir: &Path, call: Call) -> Option<Judged> {
         }
     };
     judge(home.as_ref(), agent, (&log, &root), &[action], false).pop()
+}
+
+/// The commit `commit` makes in the worktree whose top is `root`: the files it would hold and,
+/// where any lies under `spec/`, those of `spec/` whose content in the working tree it would
+/// not hold; none where git cannot tell.
+fn commit_action(root: &Path, commit: &Commit) -> Option<Action> {
+    let git = GitCommand::default();
+    let dir = Path::new(&commit.dir);
+    let paths = git.committed(dir, &commit.committing).ok()?;
+    let files: Vec<File> = paths.iter().map(|path| File::relative(path)).collect();
+    let left_behind = if files.iter().any(|file| file.place() == Place::Spec) {
+        git.left_behind(root, dir, &commit.committing).ok()?
+    } else {
+        Vec::new()
+    };
+    Some(Action::Commit { files, left_behind })
 }
 
 /// The breaches of `actions` of `agent`, in the worktree whose top is `root` and whose open Yard
@@ -129,7 +142,7 @@ pub fn judge(
     // Only a commit of `spec/` and the rules of `spec` read where the gate stands.
     let commits_spec = actions
         .iter()
-        .any(|action| matches!(action, Action::Commit(_)) && !action.inert());
+        .any(|action| matches!(action, Action::Commit { .. }) && !action.inert());
     let read = facts::Read {
         root: !viewed && (replayed.mode == Mode::Spec || commits_spec),
         checks: commits_spec,

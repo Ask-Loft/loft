@@ -232,3 +232,27 @@ fn a_rejected_plan_pre_approves_nothing_and_a_later_approved_plan_without_it_end
         "a later approved plan without the field ends the pre-approval"
     );
 }
+
+#[test]
+fn a_commit_of_spec_that_would_not_hold_the_working_trees_spec_is_denied_naming_the_paths() {
+    let (mut yard, _served) = served();
+    let untracked = "spec/products/reading-list/more.yaml";
+    yard.git = yard.git.clone().with("MM", PRODUCT);
+    let reason = denied(&hook(&yard, &running(&yard, "git commit -m spec"), None))
+        .expect("the commit leaves the unstaged change behind")
+        .to_owned();
+    assert!(reason.contains("spec-commit-differs-from-tree"), "{reason}");
+    assert!(reason.contains("git add spec/"), "{reason}");
+    assert!(reason.contains(PRODUCT), "{reason}");
+    let all = hook(&yard, &running(&yard, "git commit -am spec"), None);
+    assert!(
+        denied(&all).is_some_and(|reason| !reason.contains("differs-from-tree")),
+        "--all holds the change, and the gate is what is left"
+    );
+    yard.git = yard.git.clone().with("??", untracked);
+    let reason = denied(&hook(&yard, &running(&yard, "git commit -am spec"), None))
+        .expect("the commit leaves the untracked file behind")
+        .to_owned();
+    assert!(reason.contains("spec-commit-differs-from-tree"), "{reason}");
+    assert!(reason.contains(untracked), "{reason}");
+}

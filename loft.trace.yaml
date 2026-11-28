@@ -20453,7 +20453,7 @@ links:
         body: cad608262dd7fe879efbaa11af47ff16e11ccab80a55652579b31b18beeaf941
       - file: "crates/loftspec-store/tests/git_contract_index.rs"
         name: "the_port_reads_the_same_files_a_commit_would_hold_from_the_simulator_and_real_git"
-        body: 73bdc13283a58e0cb4a572081688bae7076c1de57bb54a8285db11944b190770
+        body: 53099d6e0131532d4e10d4ec5b3094f1200cd0af3b0ed95c35ec2ce0be8ebd73
   - node: 01a21fc2-ab37-72d7-ba25-84133dea5b4b
     reviewed: 148e501d6c62e5584cf4e5ab9421a84771d3e08dd56f9db2f37f65a51366d8d9
     tests:
@@ -20462,13 +20462,13 @@ links:
         body: cad608262dd7fe879efbaa11af47ff16e11ccab80a55652579b31b18beeaf941
       - file: "crates/loftspec-store/tests/git_contract_index.rs"
         name: "the_port_reads_the_same_files_a_commit_would_hold_from_the_simulator_and_real_git"
-        body: 73bdc13283a58e0cb4a572081688bae7076c1de57bb54a8285db11944b190770
+        body: 53099d6e0131532d4e10d4ec5b3094f1200cd0af3b0ed95c35ec2ce0be8ebd73
   - node: 01a21e65-a60f-77c1-a2c3-0ab8e3c9ca49
     reviewed: 3a63e8a013b7f2fe6e4dc3fd3d430dd5532cdc4fc3fab649f7f46cef845abf15
     tests:
       - file: "crates/loftspec-store/tests/git_contract_index.rs"
         name: "the_port_reads_the_same_files_a_commit_would_hold_from_the_simulator_and_real_git"
-        body: 73bdc13283a58e0cb4a572081688bae7076c1de57bb54a8285db11944b190770
+        body: 53099d6e0131532d4e10d4ec5b3094f1200cd0af3b0ed95c35ec2ce0be8ebd73
   - node: 01a222ec-0f54-76a2-bbc1-a33a9f2aee59
     reviewed: 305f04298122a5dd9e4babe132ac327e9ea31130a58f06b7607b052029e26fb7
     tests:
@@ -35336,7 +35336,7 @@ links:
         body: e4d402dbbecf2ce6da976c947be6c16e1c968fb6a97182537342490f939adf82
       - file: "crates/yardlog/src/guards/tests.rs"
         name: "a_commit_of_spec_and_other_files_is_refused_naming_the_spec_files_and_the_trace_and_yard_count_for_neither"
-        body: 3e8d0d9d1d2bea3a04e59dd798db15e065de2c31a9d09a39453f78543b44d6ff
+        body: c0356a3f21678ec85413b9a82005d56e0c85dfdf50aed615b383fbf668610283
   - node: 01a21e01-0049-7466-8c54-e53fa53d1053
     reviewed: ec97c6013d8c272ddf47444ae7bc571b99f6e29dac29769a3e8746f68bc05c35
     tests:
@@ -35363,25 +35363,25 @@ links:
         body: 7ab1905747f216dfa692fda54e6c105dad3d98348be536d004a4eef6317fc6aa
       - file: "crates/loftspec-store/tests/git_contract_index.rs"
         name: "the_port_reads_the_same_files_a_commit_would_hold_from_the_simulator_and_real_git"
-        body: 73bdc13283a58e0cb4a572081688bae7076c1de57bb54a8285db11944b190770
+        body: 53099d6e0131532d4e10d4ec5b3094f1200cd0af3b0ed95c35ec2ce0be8ebd73
   - node: 01a21e01-0049-7466-8c54-e5409fc9fe62
     reviewed: c385d71a898dcc6e6fb9b682c323ccf1a549e0f1930fd41d6314736ae377e6c0
     tests:
       - file: "crates/yardlog/src/guards/tests.rs"
         name: "a_commit_of_spec_and_other_files_is_refused_naming_the_spec_files_and_the_trace_and_yard_count_for_neither"
-        body: 3e8d0d9d1d2bea3a04e59dd798db15e065de2c31a9d09a39453f78543b44d6ff
+        body: c0356a3f21678ec85413b9a82005d56e0c85dfdf50aed615b383fbf668610283
   - node: 01a21e01-0049-7466-8c54-e5418c297b0c
     reviewed: ec9e883ac8f4c3f2bc85d84bf1223272fbf7de905e148fdd2a98d9985d2e0eda
     tests:
       - file: "crates/yardlog/src/guards/tests.rs"
         name: "a_commit_of_spec_and_other_files_is_refused_naming_the_spec_files_and_the_trace_and_yard_count_for_neither"
-        body: 3e8d0d9d1d2bea3a04e59dd798db15e065de2c31a9d09a39453f78543b44d6ff
+        body: c0356a3f21678ec85413b9a82005d56e0c85dfdf50aed615b383fbf668610283
   - node: 01a21e01-0049-7466-8c54-e5447bddff00
     reviewed: 7454cf51942446ecc9453f48256b96cc43cade3b6ff0f69b01cda6b651dc2bd9
     tests:
       - file: "crates/yardlog/src/guards/tests.rs"
         name: "a_commit_of_spec_waits_for_the_checks_the_view_at_the_state_root_and_the_approval"
-        body: eb53863999eec1519324900f218015d5e9ba0ef89b8c9acb8e7fef0829c5e700
+        body: c91abc955a31f7e2cc99f6f58d0346b40ae396d554caaa19cbb93725fe866f88
   - node: 01a21e01-0049-7466-8c54-e5454b3790b3
     reviewed: f221c0a18d524ad0c3cc04b707b83006f5835887ae7187c8fdff938c8f49cf6d
     tests:
@@ -35390,7 +35390,7 @@ links:
         body: 8089d56c4d712ef54ea771d37421a5c34a3d831dafe3fab2d354d532fbfc0cb1
       - file: "crates/yardlog/src/guards/tests.rs"
         name: "a_commit_of_spec_waits_for_the_checks_the_view_at_the_state_root_and_the_approval"
-        body: eb53863999eec1519324900f218015d5e9ba0ef89b8c9acb8e7fef0829c5e700
+        body: c91abc955a31f7e2cc99f6f58d0346b40ae396d554caaa19cbb93725fe866f88
   - node: 01a21e01-0049-7466-8c54-e5460927fbca
     reviewed: be6e8f233c1b1beb8669170a7c4b69fc08a80f37a0fdc5458527db2ca487b206
     tests:
@@ -35420,7 +35420,19 @@ links:
         body: 80cec1720d296b461a29943f5bd33ad3c0c7d1d1f2ea3f823d5045973cc25d9d
       - file: "crates/yardlog/src/guards/tests.rs"
         name: "a_pre_approval_takes_the_place_of_the_approval_and_of_no_other_step"
-        body: 7ffa611190057f497e5058d7a46f767357209745c311591f83a499c379f14afd
+        body: 1e2bdd0e04c272d43d7c19204a3f7bb2d294db80ae077551059e168afa9044ad
+  - node: 01a222ec-0f55-702d-af3e-534d665f141b
+    reviewed: 90b2ea2339772336b4178becd3d7785a0c8589a077699e6177d28829249cf68e
+    tests:
+      - file: "crates/loft-cli/tests/yard_claude_guard_commits.rs"
+        name: "a_commit_of_spec_that_would_not_hold_the_working_trees_spec_is_denied_naming_the_paths"
+        body: 657cca48689f1340189837ed74e16f8c6f21050e4f978ce05af449abcbb9da23
+      - file: "crates/yardlog/src/guards/tests.rs"
+        name: "a_commit_that_would_not_hold_spec_as_the_working_tree_does_is_refused_naming_the_paths"
+        body: 47f060af749074e29610db5b02238973cc38584ababfd9d951f563fa612a8028
+      - file: "crates/loftspec-store/tests/git_contract_index.rs"
+        name: "the_port_names_what_a_commit_would_leave_behind_under_spec"
+        body: ad9e0deedfc3810af9f25e5b42f10dc8e2cec958ed778a9aa348e8ec04d363f2
   - node: 01a21e01-0049-7466-8c54-e54acfa46d7e
     reviewed: 23d210dfe36052aac61f1e02605ad6a53e15c008ca0c304bf4dd3c7275b6dfe8
     tests:
@@ -35552,7 +35564,7 @@ links:
     tests:
       - file: "crates/yardlog/src/guards/tests.rs"
         name: "a_pre_approval_takes_the_place_of_the_approval_and_of_no_other_step"
-        body: 7ffa611190057f497e5058d7a46f767357209745c311591f83a499c379f14afd
+        body: 1e2bdd0e04c272d43d7c19204a3f7bb2d294db80ae077551059e168afa9044ad
   - node: 01a21e01-0049-7466-8c54-e5640d4e705e
     reviewed: 09bca8c020cc302121c5e22095602eaeb8190431af88972d9182d17cb6c41004
     tests:
