@@ -12,7 +12,7 @@ use yardlog::guards::Response;
 
 use super::consulted::Call as Parsed;
 use super::state::State;
-use super::translate::{Hook, HookKind};
+use super::translate::{Hook, HookKind, refused_end};
 use crate::yard::consult::git_commit;
 use crate::yard::guard::{self, Call, Judged};
 
@@ -29,10 +29,12 @@ pub fn judge(hook: &Hook, parsed: Option<&Parsed>) -> Option<Judged> {
 }
 
 /// Keeps `judged` under the session's lock: a turn kept going once already goes through, and
-/// one kept going now is remembered; gives the breach that stands, with its event queued.
+/// one kept going now is remembered; gives the breach that stands, with its event queued, and
+/// for a tool call refused, the call's failed end.
 pub fn keep(judged: Option<Judged>, hook: &Hook, state: &mut State) -> Option<Judged> {
     let judged = judged?;
-    if hook.kind() == HookKind::Stop && judged.response() == Response::Refuse {
+    let refused = judged.response() == Response::Refuse;
+    if hook.kind() == HookKind::Stop && refused {
         let turn = hook.0["turn_id"].as_str().unwrap_or_default().to_owned();
         if state.kept_turn.as_deref() == Some(turn.as_str()) {
             return None;
@@ -40,7 +42,11 @@ pub fn keep(judged: Option<Judged>, hook: &Hook, state: &mut State) -> Option<Ju
         state.kept_turn = Some(turn);
     }
     if let (Some(agent), Ok(at)) = (hook.agent(), crate::yard::now()) {
-        state.keep(vec![judged.event(&agent, Path::new(hook.dir()), at)]);
+        let mut events = vec![judged.event(&agent, Path::new(hook.dir()), at)];
+        if hook.kind() == HookKind::PreToolUse && refused {
+            events.extend(refused_end(hook, state, &at.to_string()));
+        }
+        state.keep(events);
     }
     Some(judged)
 }

@@ -35160,6 +35160,9 @@ links:
   - node: 01a21e01-0049-7466-8c54-e5309a773818
     reviewed: 8177bb04b6b43822e6e97029e791455401034c911f7d2dbd41e93d1e68e82b44
     tests:
+      - file: "crates/loft-cli/tests/yard_codex_guards.rs"
+        name: "a_refused_codex_patch_ends_failed_and_leaves_its_agent_in_build"
+        body: 22cf76f504207c2dd189a07be25b4372548fbb08fd34c360a50d878bc0fbccc7
       - file: "crates/loft-cli/tests/yard_write_guards.rs"
         name: "a_stage_made_active_or_a_plan_sent_in_spec_is_refused_and_writes_nothing"
         body: edd3f42e42970fd7670faab4219fa912faedc615bdc754738886426e558d65a9
@@ -35477,13 +35480,13 @@ links:
     tests:
       - file: "crates/yardlog/src/modes/tests.rs"
         name: "each_agent_is_told_apart_by_its_host_its_session_and_its_agent_id"
-        body: 089f92c093eefd5cd789842fe6ad84ff63f149de8d279ae01d1e98459a81198d
+        body: 3d626f1a2f29310e42ef6af7840db5a96de00ae05da2a8f555e8b46dcceb1c73
   - node: 01a21e01-0049-7466-8c54-e5664971fddf
     reviewed: 012d48a5389ff001ff2906fbda8c66cd77b9a66cfd039c2b078672268b42f701
     tests:
       - file: "crates/yardlog/src/modes/tests.rs"
         name: "a_stretch_names_its_agent_and_when_it_started_and_ended"
-        body: dd276d4300332d528e1289000f7fa2a30b2b8337245cfc4d8aab99a77ab44124
+        body: 777aff48bf5befcced9c8d035647fab0b7845ff786183c0a005ea2e6c5bd96c2
       - file: "crates/loft-cli/tests/yard_serve_modes.rs"
         name: "a_subagent_s_spec_edits_are_kept_as_its_own_stretch_and_its_permission_mode_is_not"
         body: db4903edfa78aab2a85a9354dab8c98b6ac4037e7662e47ddacb87c3d6eacf81
@@ -35492,7 +35495,7 @@ links:
     tests:
       - file: "crates/yardlog/src/modes/tests.rs"
         name: "a_stage_made_active_returns_its_writer_to_build"
-        body: 94b61bce9753b2f4e1e6bbce822e57107e964f6761ad631c92b3dd7fc5a08d83
+        body: 0fff2e450b00c41e511b0a6696195c9f1b6239aef2dd9a5aa4a611ceedf2684e
       - file: "crates/loft-cli/tests/yard_serve_modes.rs"
         name: "a_plan_sent_starts_plan_mode_and_a_stage_made_active_ends_it"
         body: e0aaff7cd473ff050bdad29f8ee057935329bfde994484b4c7cb0b7b67ecae62
@@ -35501,7 +35504,7 @@ links:
     tests:
       - file: "crates/yardlog/src/modes/tests.rs"
         name: "the_same_inputs_in_the_same_order_give_the_same_stretches"
-        body: 09c4af04f9d2bf57a1c52b49ed5449c95f9b390048e6c1024d9688b6c0ecd1d6
+        body: bb68462463434ec844f6f2e3f4689bb08777694aad61693689831f1804c4efba
       - file: "crates/loft-cli/tests/yard_plan_approval.rs"
         name: "a_page_server_that_rebuilds_the_activity_from_the_event_log_ends_the_plan_span_at_the_approval"
         body: 287d9cffa78ee144f44179edb856f9b907d2e02b19279806f027a80827b6be98
@@ -35549,7 +35552,7 @@ links:
     tests:
       - file: "crates/yardlog/src/modes/tests.rs"
         name: "the_host_s_plan_mode_entered_in_spec_ends_the_stretch_of_spec"
-        body: b0a639267a2c1a38a2b8e41faf21b74f6e1784e58d9401d30377a21921fb1cc9
+        body: e1ea594359e34a7d372ca7bf0504fef60fd827cfa845cdc6dd1996af4bbb6f99
       - file: "crates/loft-cli/tests/yard_serve_events.rs"
         name: "turns_runs_plan_and_spec_mode_and_loft_runs_are_kept_with_when_they_started_and_ended"
         body: b09173021bd3bac0c6c75d56cc71e80088572f76ed820a1c2dca584f0b3d5d43
@@ -35678,7 +35681,7 @@ links:
     tests:
       - file: "crates/yardlog/src/modes/tests.rs"
         name: "the_host_leaving_its_plan_mode_moves_no_agent_in_build_or_spec"
-        body: f27d0e0b5ebc03d53c586b847f1274c380edf6325610eb3ddf1ae344d48a4bf8
+        body: 3db622395d1728ab129873047fb5279262f5725b374deca8700bc3c4c0784996
   - node: 01a21e01-0049-7466-8c54-e57a175b9cbb
     reviewed: 9fea2c44a8799c555403178ba78d023d92811640a958c06791acf31ddfd7e71d
     tests:
@@ -35699,19 +35702,40 @@ links:
         body: db4903edfa78aab2a85a9354dab8c98b6ac4037e7662e47ddacb87c3d6eacf81
       - file: "crates/yardlog/src/modes/tests.rs"
         name: "an_edit_under_spec_moves_an_agent_in_build_to_spec"
-        body: dec3abe8add8ed2f079d94f3769857f1f931b6ff9dff260d519ed7fd8c150dd8
+        body: 3ee3de1f3a764ac7f708ce13cfff2974c7be38402dc18a73518935848238174c
   - node: 01a21e01-0049-7466-8c54-e57d534918f3
     reviewed: f442d0049e1093e45661b3463ee74d40792a4bf774629ca736736d591553de82
     tests:
       - file: "crates/yardlog/src/modes/tests.rs"
         name: "an_edit_under_spec_leaves_an_agent_in_plan_in_plan"
-        body: f9ba629c88a9e705b066271a4c5c23aa511fe1a0c8ace09697fe4be736e2a98e
+        body: fbeb18c568cf22e99fe16080c332d509a6e5918715ecf51f30a0ccc9571f5444
   - node: 01a21e01-0049-7466-8c54-e57e90c3a7b3
     reviewed: 927be4af2201ecb9b7f40e54e6eb6913919f198c9a6af8c110807b6ae83595ca
     tests:
       - file: "crates/loft-cli/tests/yard_serve_modes.rs"
         name: "an_edit_outside_spec_starts_no_stretch"
         body: 7dc3770b226332a83a63be4592b00f30294efc6175d8ae7606e9ea21f377ea08
+  - node: 01a21fc2-ab38-768d-8123-f3449329f689
+    reviewed: 6f819b0a5aa0bd02899b8ec1ee1821331705bab6fddc34f10838f7917c7b9423
+    tests:
+      - file: "crates/yardlog/src/modes/tests.rs"
+        name: "an_edit_whose_call_fails_leaves_its_agent_in_build_and_keeps_no_stretch"
+        body: 60cf2fbb1069a6b6ce95cf6effa4739489b652f1854c2f9dcef8ec286f38c81a
+      - file: "crates/yardlog/src/modes/tests.rs"
+        name: "only_the_failure_of_the_call_that_moved_an_agent_takes_its_stretch_back"
+        body: 962d6469d11ea9ca9c21d71df4d059e25ff6d10aae8c6d88184a94c8dab94b52
+      - file: "crates/yardlog/src/modes/tests.rs"
+        name: "a_failure_takes_back_one_agent_s_stretch_and_keeps_those_started_after_it"
+        body: a7fe6322ca7aa3a2b1592b6b4f27a42f2ca65221ab0e00bb96785befc8f671c1
+      - file: "crates/loft-cli/tests/yard_claude_guards.rs"
+        name: "an_edit_under_spec_whose_call_fails_leaves_its_agent_in_build"
+        body: 5936261925d89b4dcce36158c71e02a07ed8ac5ae65fc667de1e4dd2fe9e595b
+  - node: 01a21fc2-ab38-768d-8123-f34510759a6a
+    reviewed: 55642f81a462d707475e3893629369464ca09c438adc58a6a700c83896d6e383
+    tests:
+      - file: "crates/loft-cli/tests/yard_codex_guards.rs"
+        name: "a_refused_codex_patch_ends_failed_and_leaves_its_agent_in_build"
+        body: 22cf76f504207c2dd189a07be25b4372548fbb08fd34c360a50d878bc0fbccc7
   - node: 01a21e01-0049-7466-8c54-e580f08b0ebe
     reviewed: cc610b05b283887deb670dec2b52859af87f92536e3640072c7826d351f5691b
     tests:
@@ -35726,7 +35750,7 @@ links:
     tests:
       - file: "crates/yardlog/src/modes/tests.rs"
         name: "spec_ends_only_when_spec_holds_no_change"
-        body: 10a3e80a3441968cb51c063a72af0d6a65715dc9624567a6ea31b05dea30c4a1
+        body: ef2a41edbc8f5ce03a9719bab7fa3bf3865fcea6c69622d6e987912c78eca395
       - file: "crates/loft-cli/tests/yard_claude_spec_state.rs"
         name: "a_change_of_spec_is_posted_once_each_way_and_nothing_while_it_holds"
         body: 14f6f898ab73ea5dbc47cc782c9ac602e299f6abbc1e4b78e7e220f858c798db
@@ -35768,16 +35792,16 @@ links:
     tests:
       - file: "crates/yardlog/src/modes/tests.rs"
         name: "an_approval_moves_no_agent_that_is_not_in_plan"
-        body: 7823c6865b6a0ae13fde4f0af5a3ab3ba2d2a54bc6aca1c133de3152eae03ab7
+        body: 69e6ef3c8037a3c582bbaf19346064587503aa7b96dd2d767e5a0c227279ba90
       - file: "crates/yardlog/src/modes/tests.rs"
         name: "spec_ends_only_when_spec_holds_no_change"
-        body: 10a3e80a3441968cb51c063a72af0d6a65715dc9624567a6ea31b05dea30c4a1
+        body: ef2a41edbc8f5ce03a9719bab7fa3bf3865fcea6c69622d6e987912c78eca395
   - node: 01a21e01-0049-7466-8c54-e58510f73ba8
     reviewed: a912a7db0c5c0e62575d7c8c60579533ff4c5b989ab9e267769522e53e60dc09
     tests:
       - file: "crates/yardlog/src/modes/tests.rs"
         name: "a_stage_made_active_returns_its_writer_to_build"
-        body: 94b61bce9753b2f4e1e6bbce822e57107e964f6761ad631c92b3dd7fc5a08d83
+        body: 0fff2e450b00c41e511b0a6696195c9f1b6239aef2dd9a5aa4a611ceedf2684e
       - file: "crates/loft-cli/tests/yard_serve_modes.rs"
         name: "a_plan_sent_starts_plan_mode_and_a_stage_made_active_ends_it"
         body: e0aaff7cd473ff050bdad29f8ee057935329bfde994484b4c7cb0b7b67ecae62
@@ -35786,7 +35810,7 @@ links:
     tests:
       - file: "crates/yardlog/src/modes/tests.rs"
         name: "a_stage_made_active_returns_its_writer_to_build"
-        body: 94b61bce9753b2f4e1e6bbce822e57107e964f6761ad631c92b3dd7fc5a08d83
+        body: 0fff2e450b00c41e511b0a6696195c9f1b6239aef2dd9a5aa4a611ceedf2684e
       - file: "crates/loft-cli/tests/yard_serve_modes.rs"
         name: "a_plan_sent_starts_plan_mode_and_a_stage_made_active_ends_it"
         body: e0aaff7cd473ff050bdad29f8ee057935329bfde994484b4c7cb0b7b67ecae62
@@ -35822,7 +35846,7 @@ links:
     tests:
       - file: "crates/yardlog/src/modes/tests.rs"
         name: "a_subagent_s_stretch_of_spec_ends_with_its_run"
-        body: 5d761dbfa531779aaf5a536e6f86a00288c050fc23cf707582976bc5aa725b77
+        body: 9042c9a5e5e4a2d1625696226ab506660c0d2d508c862a8b6a26bca69786d25a
       - file: "crates/loft-cli/tests/yard_serve_modes.rs"
         name: "a_subagent_s_spec_edits_are_kept_as_its_own_stretch_and_its_permission_mode_is_not"
         body: db4903edfa78aab2a85a9354dab8c98b6ac4037e7662e47ddacb87c3d6eacf81

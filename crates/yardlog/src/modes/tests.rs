@@ -17,7 +17,7 @@ fn sub() -> Agent {
 fn after(inputs: &[(&Agent, Input)]) -> Modes {
     let mut modes = Modes::default();
     for (second, (agent, input)) in (0..).zip(inputs) {
-        modes.apply(agent, *input, at(second));
+        modes.apply(agent, input.clone(), at(second));
     }
     modes
 }
@@ -41,7 +41,7 @@ fn an_agent_is_in_build_until_a_transition_moves_it() {
 #[test]
 fn each_agent_is_told_apart_by_its_host_its_session_and_its_agent_id() {
     let codex = Agent::main_in("codex", "s-1");
-    let modes = after(&[(&main(), Input::SpecEdit), (&sub(), Input::PlanSent)]);
+    let modes = after(&[(&main(), Input::SpecEdit(None)), (&sub(), Input::PlanSent)]);
     assert_eq!(modes.mode(&main()), Mode::Spec);
     assert_eq!(modes.mode(&sub()), Mode::Plan);
     assert_eq!(modes.mode(&codex), Mode::Build);
@@ -55,7 +55,7 @@ fn each_agent_is_told_apart_by_its_host_its_session_and_its_agent_id() {
 #[test]
 fn a_stretch_names_its_agent_and_when_it_started_and_ended() {
     let modes = after(&[
-        (&sub(), Input::SpecEdit),
+        (&sub(), Input::SpecEdit(None)),
         (&sub(), Input::SpecState { changed: false }),
     ]);
     assert_eq!(modes.stretches(), [stretch(Mode::Spec, &sub(), 0, Some(1))]);
@@ -90,7 +90,10 @@ fn a_subagent_s_own_permission_mode_moves_no_agent() {
 
 #[test]
 fn the_host_s_plan_mode_entered_in_spec_ends_the_stretch_of_spec() {
-    let modes = after(&[(&main(), Input::SpecEdit), (&main(), Input::HostPlan(true))]);
+    let modes = after(&[
+        (&main(), Input::SpecEdit(None)),
+        (&main(), Input::HostPlan(true)),
+    ]);
     assert_eq!(
         modes.stretches(),
         [
@@ -104,7 +107,7 @@ fn the_host_s_plan_mode_entered_in_spec_ends_the_stretch_of_spec() {
 fn the_host_leaving_its_plan_mode_moves_no_agent_in_build_or_spec() {
     let mut modes = Modes::default();
     assert!(!modes.apply(&main(), Input::HostPlan(false), at(0)));
-    modes.apply(&main(), Input::SpecEdit, at(1));
+    modes.apply(&main(), Input::SpecEdit(None), at(1));
     assert!(!modes.apply(&main(), Input::HostPlan(false), at(2)));
     assert_eq!(modes.mode(&main()), Mode::Spec);
 }
@@ -124,7 +127,7 @@ fn an_approved_plan_moves_its_agent_to_build() {
 
 #[test]
 fn an_approval_moves_no_agent_that_is_not_in_plan() {
-    let mut modes = after(&[(&main(), Input::SpecEdit)]);
+    let mut modes = after(&[(&main(), Input::SpecEdit(None))]);
     assert!(!modes.apply(&main(), Input::PlanApproved, at(5)));
     assert_eq!(modes.mode(&main()), Mode::Spec);
 }
@@ -146,7 +149,10 @@ fn a_hook_that_still_names_plan_after_the_approval_starts_no_new_stretch() {
 
 #[test]
 fn an_edit_under_spec_moves_an_agent_in_build_to_spec() {
-    let modes = after(&[(&main(), Input::SpecEdit), (&sub(), Input::SpecEdit)]);
+    let modes = after(&[
+        (&main(), Input::SpecEdit(None)),
+        (&sub(), Input::SpecEdit(None)),
+    ]);
     assert_eq!(modes.mode(&main()), Mode::Spec);
     assert_eq!(modes.mode(&sub()), Mode::Spec);
 }
@@ -154,13 +160,13 @@ fn an_edit_under_spec_moves_an_agent_in_build_to_spec() {
 #[test]
 fn an_edit_under_spec_leaves_an_agent_in_plan_in_plan() {
     let mut modes = after(&[(&main(), Input::PlanSent)]);
-    assert!(!modes.apply(&main(), Input::SpecEdit, at(5)));
+    assert!(!modes.apply(&main(), Input::SpecEdit(None), at(5)));
     assert_eq!(modes.mode(&main()), Mode::Plan);
 }
 
 #[test]
 fn spec_ends_only_when_spec_holds_no_change() {
-    let mut modes = after(&[(&main(), Input::SpecEdit)]);
+    let mut modes = after(&[(&main(), Input::SpecEdit(None))]);
     assert!(!modes.apply(&main(), Input::SpecState { changed: true }, at(5)));
     assert_eq!(modes.mode(&main()), Mode::Spec);
     assert!(modes.apply(&main(), Input::SpecState { changed: false }, at(6)));
@@ -182,7 +188,7 @@ fn a_stage_made_active_returns_its_writer_to_build() {
     let modes = after(&[
         (&main(), Input::PlanSent),
         (&main(), Input::StageActive),
-        (&main(), Input::SpecEdit),
+        (&main(), Input::SpecEdit(None)),
         (&main(), Input::StageActive),
     ]);
     assert_eq!(
@@ -202,7 +208,7 @@ fn a_stage_made_active_moves_no_agent_in_build() {
 
 #[test]
 fn a_subagent_s_stretch_of_spec_ends_with_its_run() {
-    let modes = after(&[(&sub(), Input::SpecEdit), (&sub(), Input::RunEnded)]);
+    let modes = after(&[(&sub(), Input::SpecEdit(None)), (&sub(), Input::RunEnded)]);
     assert_eq!(modes.stretches(), [stretch(Mode::Spec, &sub(), 0, Some(1))]);
 }
 
@@ -214,7 +220,7 @@ fn a_subagent_s_stretch_of_plan_ends_with_its_run() {
 
 #[test]
 fn a_run_ending_moves_no_main_agent() {
-    let mut modes = after(&[(&main(), Input::SpecEdit)]);
+    let mut modes = after(&[(&main(), Input::SpecEdit(None))]);
     assert!(!modes.apply(&main(), Input::RunEnded, at(5)));
     assert_eq!(modes.mode(&main()), Mode::Spec);
 }
@@ -222,10 +228,59 @@ fn a_run_ending_moves_no_main_agent() {
 #[test]
 fn the_same_inputs_in_the_same_order_give_the_same_stretches() {
     let inputs = [
-        (&main(), Input::SpecEdit),
+        (&main(), Input::SpecEdit(None)),
         (&sub(), Input::PlanSent),
         (&main(), Input::SpecState { changed: false }),
         (&sub(), Input::PlanApproved),
     ];
     assert_eq!(after(&inputs), after(&inputs));
+}
+
+fn edit(call: &str) -> Input {
+    Input::SpecEdit(Some(call.to_owned()))
+}
+
+fn failed(call: &str) -> Input {
+    Input::CallFailed(call.to_owned())
+}
+
+#[test]
+fn an_edit_whose_call_fails_leaves_its_agent_in_build_and_keeps_no_stretch() {
+    let modes = after(&[(&main(), edit("c1")), (&main(), failed("c1"))]);
+    assert_eq!(modes.mode(&main()), Mode::Build);
+    assert_eq!(modes.stretches(), []);
+}
+
+#[test]
+fn only_the_failure_of_the_call_that_moved_an_agent_takes_its_stretch_back() {
+    let modes = after(&[
+        (&main(), edit("c1")),
+        (&main(), edit("c2")),
+        (&main(), failed("c2")),
+        (&sub(), failed("c1")),
+    ]);
+    assert_eq!(modes.mode(&main()), Mode::Spec);
+    assert_eq!(modes.stretches(), [stretch(Mode::Spec, &main(), 0, None)]);
+}
+
+#[test]
+fn a_failure_takes_back_one_agent_s_stretch_and_keeps_those_started_after_it() {
+    let modes = after(&[
+        (&main(), edit("c1")),
+        (&sub(), edit("c2")),
+        (&main(), failed("c1")),
+        (&sub(), failed("c2")),
+    ]);
+    assert_eq!(modes.mode(&main()), Mode::Build);
+    assert_eq!(modes.mode(&sub()), Mode::Build);
+    assert_eq!(modes.stretches(), []);
+    let ended = after(&[
+        (&main(), edit("c1")),
+        (&main(), Input::SpecState { changed: false }),
+        (&main(), failed("c1")),
+    ]);
+    assert_eq!(
+        ended.stretches(),
+        [stretch(Mode::Spec, &main(), 0, Some(1))]
+    );
 }

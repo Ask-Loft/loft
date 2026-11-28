@@ -76,6 +76,25 @@ fn a_codex_patch_of_spec_and_other_files_is_denied_through_its_native_hook() {
 }
 
 #[test]
+fn a_refused_codex_patch_ends_failed_and_leaves_its_agent_in_build() {
+    let (yard, served) = served();
+    let both = ["spec/products/reading-list/product.yaml", "src/lib.rs"];
+    let refused = hook(&yard, &patching(&yard, &both));
+    assert!(denied(&refused).is_some(), "{refused}");
+    let queued = state(&yard)["events"].as_array().unwrap().clone();
+    let ends: Vec<&Value> = queued
+        .iter()
+        .filter(|event| event["kind"] == "tool.end")
+        .collect();
+    assert_eq!(ends.len(), 1, "{queued:?}");
+    assert_eq!(ends[0]["call"], "c-1");
+    assert_eq!(ends[0]["failed"], true);
+    post(&served, &queued);
+    let code = hook(&yard, &patching(&yard, &["src/lib.rs"]));
+    assert!(denied(&code).is_none(), "{code}");
+}
+
+#[test]
 fn a_codex_patch_of_spec_alone_goes_through_and_one_of_code_is_denied_in_spec() {
     let (yard, served) = served();
     in_spec(&yard, &served);
