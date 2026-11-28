@@ -41,6 +41,21 @@ pub const UNSTAGED: [&str; 4] = ["diff", "--name-only", "--no-renames", "-z"];
 /// as a commit given those pathspecs holds them, from the top level, each ended by a NUL.
 pub const CHANGED: [&str; 6] = ["diff", "HEAD", "--name-only", "--no-renames", "-z", "--"];
 
+/// The commit checked out; exit 1, printing nothing, before the first commit.
+pub const HEAD: [&str; 4] = ["rev-parse", "-q", "--verify", "HEAD"];
+/// The paths the commit checked out changes against its first parent, or holds where it has
+/// none, from the top level, each ended by a NUL.
+pub const HEAD_FILES: [&str; 8] = [
+    "diff-tree",
+    "--root",
+    "--no-commit-id",
+    "--name-only",
+    "--no-renames",
+    "-r",
+    "-z",
+    "HEAD",
+];
+
 /// What a `git commit` is given that changes what it holds.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Committing {
@@ -203,6 +218,37 @@ impl GitCommand {
         paths.sort_unstable();
         paths.dedup();
         Ok(paths)
+    }
+
+    /// The commit checked out in the repository that holds `root`, or none before its first
+    /// commit.
+    ///
+    /// # Errors
+    ///
+    /// `root` is not inside a repository, or git fails or cannot be run.
+    pub fn head(&self, root: &Path) -> Result<Option<String>, StoreError> {
+        let output = self.run(root, &HEAD)?;
+        if git::outside_a_repository(&output) {
+            return Err(StoreError::NotARepository(root.to_owned()));
+        }
+        if output.status.code() == Some(1) {
+            return Ok(None);
+        }
+        Ok(Some(text(&succeeded(&HEAD, output)?)))
+    }
+
+    /// The paths, from the top level, that the commit checked out changes against its first
+    /// parent, or holds where it has none.
+    ///
+    /// # Errors
+    ///
+    /// No commit is checked out, `root` is not inside a repository, or git fails or cannot be
+    /// run.
+    pub fn head_files(&self, root: &Path) -> Result<Vec<String>, StoreError> {
+        Ok(names(&succeeded(
+            &HEAD_FILES,
+            self.run(root, &HEAD_FILES)?,
+        )?))
     }
 
     /// A name's value in the local configuration of the repository that holds `root`, or none.

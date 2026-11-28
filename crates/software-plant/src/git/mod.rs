@@ -8,12 +8,14 @@ use std::{env, fs};
 use serde::{Deserialize, Serialize};
 
 mod base;
+mod head;
 mod index;
 mod launcher;
 mod stopped;
 mod yard;
 
 pub use base::{Base, BaseCall, BaseFile};
+pub use head::{Head, HeadCall};
 pub use launcher::ALIAS as LAUNCHER_ALIAS;
 pub use stopped::{IndexEntry, LockBlob, Operation, Stopped, StoppedCall};
 pub use yard::{Yard, YardCall};
@@ -80,6 +82,9 @@ pub struct Repository {
     /// What `git merge-base HEAD <revision>` gives each revision, by the revision.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub bases: BTreeMap<String, Base>,
+    /// The commit checked out, or none before the first commit.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub head: Option<Head>,
     /// The commit `git log -1 --format=%H -- loft.lock.json` gives: the last to write the lock.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub lock_written: Option<String>,
@@ -126,6 +131,8 @@ pub enum Call {
     Yard(YardCall),
     /// A call that reads what a commit would hold.
     Index(index::IndexCall),
+    /// A call that reads the commit checked out.
+    Head(HeadCall),
 }
 
 /// A call that fails with a scripted exit code and message.
@@ -183,6 +190,7 @@ impl GitScenario {
                 stopped: None,
                 git_dir: None,
                 bases: BTreeMap::new(),
+                head: None,
                 lock_written: None,
                 lock_history: Vec::new(),
                 yard: Yard::default(),
@@ -253,61 +261,6 @@ impl GitScenario {
             .config
             .insert(name.to_owned(), value.to_owned());
         self
-    }
-
-    /// The same repository stopped in a merge of `head`.
-    #[must_use]
-    pub fn merging(self, head: &str) -> Self {
-        self.stopped_in(Operation::Merge, head, None)
-    }
-
-    /// The same repository stopped in a rebase that replays `head`, of the branch `head_name`
-    /// names (`refs/heads/<branch>` or `detached HEAD`).
-    #[must_use]
-    pub fn rebasing(self, head: &str, head_name: &str) -> Self {
-        self.stopped_in(Operation::Rebase, head, Some(head_name))
-    }
-
-    fn stopped_in(mut self, operation: Operation, head: &str, head_name: Option<&str>) -> Self {
-        self.repository_mut().stopped = Some(Stopped {
-            operation,
-            head: head.to_owned(),
-            head_name: head_name.map(str::to_owned),
-            locks: BTreeMap::new(),
-            unmerged: Vec::new(),
-        });
-        self
-    }
-
-    /// The same stopped repository with `loft.lock.json` at `revision` holding `text`, stored as
-    /// the object `object`.
-    #[must_use]
-    pub fn lock_at(mut self, revision: &str, object: &str, text: &str) -> Self {
-        let lock = LockBlob {
-            object: object.to_owned(),
-            text: text.to_owned(),
-        };
-        self.stopped_mut().locks.insert(revision.to_owned(), lock);
-        self
-    }
-
-    /// The same stopped repository with one more index entry of an unmerged path.
-    #[must_use]
-    pub fn unmerged(mut self, mode: &str, object: &str, stage: u8, path: &str) -> Self {
-        self.stopped_mut().unmerged.push(IndexEntry {
-            mode: mode.to_owned(),
-            object: object.to_owned(),
-            stage,
-            path: path.to_owned(),
-        });
-        self
-    }
-
-    fn stopped_mut(&mut self) -> &mut Stopped {
-        self.repository_mut()
-            .stopped
-            .as_mut()
-            .expect("a stopped merge or rebase")
     }
 
     /// The same scenario with `call` failing with `code` and `message`.
@@ -417,6 +370,7 @@ impl GitScenario {
             Call::Base(call) => base::answer(call, &operands, repository, input),
             Call::Yard(call) => yard::answer(call, &operands, repository, &yard::directory(args)),
             Call::Index(call) => index::answer(call, &operands, repository),
+            Call::Head(call) => head::answer(call, repository),
         }
     }
 }
@@ -494,6 +448,7 @@ fn parse(args: &[String]) -> Option<(Call, Vec<&str>)> {
             })
             .or_else(|| base::parse(rest).map(|(call, operands)| (Call::Base(call), operands)))
             .or_else(|| yard::parse(rest).map(|(call, operands)| (Call::Yard(call), operands)))
-            .or_else(|| index::parse(rest).map(|(call, operands)| (Call::Index(call), operands))),
+            .or_else(|| index::parse(rest).map(|(call, operands)| (Call::Index(call), operands)))
+            .or_else(|| head::parse(rest).map(|call| (Call::Head(call), Vec::new()))),
     }
 }

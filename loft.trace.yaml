@@ -20469,6 +20469,24 @@ links:
       - file: "crates/loftspec-store/tests/git_contract_index.rs"
         name: "the_port_reads_the_same_files_a_commit_would_hold_from_the_simulator_and_real_git"
         body: 73bdc13283a58e0cb4a572081688bae7076c1de57bb54a8285db11944b190770
+  - node: 01a222ec-0f54-76a2-bbc1-a33a9f2aee59
+    reviewed: 305f04298122a5dd9e4babe132ac327e9ea31130a58f06b7607b052029e26fb7
+    tests:
+      - file: "crates/loftspec-store/tests/git_contract_head.rs"
+        name: "the_simulator_names_the_head_commit_and_lists_its_paths_as_real_git_does"
+        body: 70578ad7ad89a57b79fa4b2b1630ab3f9bb6a2289edb456586c84db17a424084
+      - file: "crates/loftspec-store/tests/git_contract_head.rs"
+        name: "the_port_reads_the_same_head_commit_from_the_simulator_and_real_git"
+        body: 93b78e5981127065d47f0710891ebdcbb226d15432c82bd627c7346e089b7e9c
+  - node: 01a222ec-0f54-76a2-bbc1-a33b35236fc6
+    reviewed: 8872db7519facf7b634bbd25b95a23d39cf406d37afff086ebe43a4b87dae06c
+    tests:
+      - file: "crates/loftspec-store/tests/git_contract_head.rs"
+        name: "the_simulator_names_the_head_commit_and_lists_its_paths_as_real_git_does"
+        body: 70578ad7ad89a57b79fa4b2b1630ab3f9bb6a2289edb456586c84db17a424084
+      - file: "crates/loftspec-store/tests/git_contract_head.rs"
+        name: "the_port_reads_the_same_head_commit_from_the_simulator_and_real_git"
+        body: 93b78e5981127065d47f0710891ebdcbb226d15432c82bd627c7346e089b7e9c
   - node: 01a130de-573a-77b2-b40b-d43b5f268e1a
     reviewed: 4041b838f4305c86a21554759614571a50c64ddfeb6dc85f4548ddbe07f0b14b
     tests:
