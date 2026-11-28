@@ -86,7 +86,7 @@ requirements:
       - key: 01a21fc2-ab37-72d7-ba25-8412243e3c5d
         name: "`diff HEAD --name-only --no-renames -z -- <pathspec>…` prints, sorted and each ended by a NUL, the path from the top level of each tracked entry whose index or working-tree column marks a change and that a pathspec, read from the scenario's prefix, names as the path itself or a directory above it."
       - key: 01a21fc2-ab37-72d7-ba25-84133dea5b4b
-        name: "Each call prints the original path of a renamed entry as well as its new one."
+        name: "The staged call and the call with pathspecs print the original path of a renamed entry as well as its new one, and the unstaged call prints only the new path of a rename changed again in the working tree."
       - key: 01a21e65-a60f-77c1-a2c3-0ab8e3c9ca49
         name: "No call prints an untracked file."
       - key: 01a222ec-0f54-76a2-bbc1-a33a9f2aee59

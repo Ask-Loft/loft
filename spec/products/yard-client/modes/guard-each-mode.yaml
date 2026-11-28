@@ -114,6 +114,8 @@ requirements:
         name: "A pre-approval is read from the version of the plan the person decided, and a plan whose `preapprovesSpecEdits` changes after its decision pre-approves nothing until it is decided again."
       - key: 01a222ec-0f55-702d-af3e-534d665f141b
         name: "A commit of `spec/` is refused while what it would hold under `spec/` differs from the working tree's `spec/`: an untracked file under `spec/`, a change under `spec/` it leaves out, or, in a commit given neither `--all` nor pathspecs, an unstaged change to a file under `spec/`."
+      - key: 01a22323-d82d-7456-bf65-9725dd14a1eb
+        name: "A file under `spec/` with a path component that begins with `.`, such as an editor's swap file, is no part of what the commit must hold."
   - key: 01a21e01-0049-7466-8c54-e54921148e6c
     statement:
       form: unwanted
