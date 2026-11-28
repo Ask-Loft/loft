@@ -227,6 +227,67 @@ fn a_commit_of_spec_alone_is_denied_until_a_view_at_the_state_root_is_approved()
     assert_eq!(hook(&yard, &commit, None)["hookOutput"], json!({}));
 }
 
+const PRODUCT: &str = "spec/products/reading-list/product.yaml";
+
+/// Sends approval `id` in stage `stage`, which the person approves.
+fn approved(yard: &Yard, stage: &str, id: &str) {
+    let approval = json!([{"id": id, "kind": "approval", "stage": stage, "title": "Spec",
+        "markdown": id}]);
+    yard.write("s1", &approval.to_string(), &["--send"]);
+    yard.answer(
+        "s1",
+        &json!([{"block": id, "verdict": "approved"}]).to_string(),
+    );
+}
+
+/// Records the `spec-change` view `id` in stage `stage`.
+fn viewed(yard: &Yard, stage: &str, id: &str) {
+    let view = json!([{"id": id, "kind": "loft", "stage": stage, "view": "spec-change"}]);
+    yard.write("s1", &view.to_string(), &[]);
+}
+
+#[test]
+fn an_approval_counts_for_the_view_recorded_last_only_where_it_was_sent_after_it() {
+    let (mut yard, _served) = served();
+    yard.git = yard.git.clone().with("M ", PRODUCT);
+    let review = r#"[{"id": "review", "kind": "stage", "title": "Review", "status": "planned"}]"#;
+    yard.write("s1", review, &[]);
+    let commit = running(&yard, "git commit -m spec");
+    viewed(&yard, "build", "v1");
+    approved(&yard, "review", "a1");
+    assert_eq!(hook(&yard, &commit, None)["hookOutput"], json!({}));
+    let path = yard.scratch.0.join(PRODUCT);
+    let text = std::fs::read_to_string(&path).unwrap();
+    std::fs::write(&path, text.replacen("name: \"", "name: \"The ", 1)).unwrap();
+    viewed(&yard, "build", "v2");
+    let reason = denied(&hook(&yard, &commit, None))
+        .expect("the approval in the later stage was sent before the view recorded last")
+        .to_owned();
+    assert!(
+        reason.contains("Next: 1. Send an approval after the view"),
+        "{reason}"
+    );
+    approved(&yard, "build", "a2");
+    assert_eq!(hook(&yard, &commit, None)["hookOutput"], json!({}));
+}
+
+#[test]
+fn a_withdrawn_approval_does_not_hide_a_later_one_the_person_approved() {
+    let (mut yard, _served) = served();
+    yard.git = yard.git.clone().with("M ", PRODUCT);
+    let gate = r#"[{"id": "v1", "kind": "loft", "stage": "build", "view": "spec-change"},
+        {"id": "a1", "kind": "approval", "stage": "build", "title": "Spec", "markdown": "x"}]"#;
+    let sent = yard.write("s1", gate, &["--send"]);
+    let submission = sent["submission"].as_str().unwrap();
+    yard.run(&["withdraw", "--session", "s1", "--submission", submission]);
+    let second =
+        r#"[{"id": "a2", "kind": "approval", "stage": "build", "title": "Spec", "markdown": "y"}]"#;
+    yard.write("s1", second, &["--send"]);
+    yard.answer("s1", r#"[{"block": "a2", "verdict": "approved"}]"#);
+    let commit = running(&yard, "git commit -m spec");
+    assert_eq!(hook(&yard, &commit, None)["hookOutput"], json!({}));
+}
+
 #[test]
 fn an_approved_plan_that_pre_approves_spec_edits_takes_the_place_of_the_approval() {
     let (mut yard, _served) = served();

@@ -10,8 +10,8 @@ use loftspec::publish::ReadTree;
 use loftspec_store::repository::GitCommand;
 use yardlog::body::{Body, Kind, Recorded, Verdict, View};
 use yardlog::guards::{Approval, Gate, Level, Plans};
-use yardlog::log::{Block, Given};
-use yardlog::{Agent, YardLog};
+use yardlog::log::{Block, Given, Happened};
+use yardlog::{Act, Agent, Time, YardLog};
 
 /// The level `loft.guards` names in the local configuration of the repository at `root`, and
 /// the value where it names none of the three; `enforce` where git cannot tell.
@@ -31,25 +31,27 @@ pub struct Read {
 }
 
 /// Where the specification of the tree at `root` stands on its way through the spec gate, as
-/// Yard Log `log` holds it, with the tree read once, and only for what `read` asks.
+/// Yard Log `log` holds it, with the tree read once, and only for what `read` asks: the view
+/// recorded last, and the approval sent last since it was, both by time and then revision.
 pub fn gate(log: &YardLog, root: &Path, read: Read) -> Gate {
     let files = (read.root || read.checks)
         .then(|| crate::stop::read_files(root).ok())
         .flatten();
-    let blocks: Vec<&Block> = log.blocks().collect();
-    let view = blocks
-        .iter()
-        .rposition(|block| spec_change(block).is_some());
+    let view = log
+        .blocks()
+        .filter_map(|block| Some((when(&block.current().act), spec_change(block)?)))
+        .max_by_key(|(at, _)| *at);
     let tree_root = files.as_ref().filter(|_| read.root).and_then(state_root);
     let view_at_root = tree_root.is_some()
-        && view.and_then(|at| spec_change(blocks[at])?.state_root.clone()) == tree_root;
+        && view.and_then(|(_, recorded)| recorded.state_root.clone()) == tree_root;
     let approval = view
-        .and_then(|at| {
-            blocks[at + 1..]
-                .iter()
-                .find(|block| block.kind == Kind::Approval)
+        .and_then(|(viewed, _)| {
+            log.blocks()
+                .filter(|block| block.kind == Kind::Approval)
+                .filter_map(|block| Some((sent(log, block).filter(|at| *at >= viewed)?, block)))
+                .max_by_key(|(at, _)| *at)
         })
-        .map_or(Approval::Unsent, |block| approval(log, block));
+        .map_or(Approval::Unsent, |(_, block)| approval(log, block));
     Gate {
         checks_pass: read.checks.then(|| files.as_ref().is_some_and(checks_pass)),
         view_at_root,
@@ -79,6 +81,27 @@ pub fn plans(log: &YardLog, agent: &Agent, warned_in_stage: bool) -> Plans {
 fn state_root(files: &Files) -> Option<String> {
     let tree = ReadTree::read(files).ok()?;
     tree.roots().ok().map(|(_, state)| state.to_string())
+}
+
+/// When an Act was made, by its time and then its revision.
+fn when(act: &Act) -> (Time, u64) {
+    (act.at, act.revision)
+}
+
+/// When the block was last sent, in the latest submission that holds it, where it was.
+fn sent(log: &YardLog, block: &Block) -> Option<(Time, u64)> {
+    log.root
+        .submissions
+        .iter()
+        .filter(|submission| submission.blocks.contains(&block.key))
+        .filter_map(|submission| {
+            let send = submission
+                .changes
+                .iter()
+                .find(|change| change.what == Happened::Sent)?;
+            Some(when(&send.act))
+        })
+        .max()
 }
 
 /// Where and when a block's `spec-change` view was recorded, where the block is one.
@@ -124,7 +147,7 @@ fn preapproved(log: &YardLog) -> bool {
         .filter_map(|block| {
             let response = block.counted(log)?;
             matches!(response.given, Given::Outcome { verdict: Verdict::Approved, .. })
-                .then_some(((response.act.at, response.act.revision), block))
+                .then_some((when(&response.act), block))
         })
         .max_by_key(|(when, _)| *when)
         .is_some_and(|(_, block)| {
