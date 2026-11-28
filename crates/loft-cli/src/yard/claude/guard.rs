@@ -1,17 +1,23 @@
 //! The guards in Claude Code's command hooks (the Feature "Guard each mode"): before a tool call
 //! that edits a file or runs `git commit`, a breach is a denial with its reason at `enforce`, the
 //! hook's context at `warn`, and nothing at `record`; as a main agent's turn would end in `spec`
-//! without the spec gate's approval, the turn is kept going once. Each breach is posted as a
-//! `guard` event of the agent, at every level.
+//! without the spec gate's approval, the turn is kept going once at `enforce`, and the breach is
+//! handed to the model at `warn`. Each breach is posted as a `guard` event of the agent, at every
+//! level. Before a shell call that no breach stops, the commit checked out is kept in
+//! `~/.yard/claude/heads/<session>/<call>`, and after it a commit made since that holds `spec/`
+//! and other files is recorded.
 
+use std::fs;
 use std::path::PathBuf;
 
 use serde_json::{Value, json};
 use yardlog::Time;
+use yardlog::guards::Response;
 
 use super::hook::Hook;
+use super::store::{HEADS, Store};
 use crate::yard::consult::{commands_of, git_commit};
-use crate::yard::guard::{self, Call, Judged};
+use crate::yard::guard::{self, Before, Call, Judged};
 
 /// The tools whose input names the one file they edit, and the field that names it.
 const EDITS: [(&str, &str); 4] = [
@@ -21,23 +27,91 @@ const EDITS: [(&str, &str); 4] = [
     ("NotebookEdit", "notebook_path"),
 ];
 
-/// Claude Code's output for a `PreToolUse` hook: a denial, context or nothing.
+/// Claude Code's output for a `PreToolUse` hook: a denial, context or nothing. A shell call
+/// that no breach stops or tells of is watched.
 pub fn before_tool(hook: &Hook, at: Time) -> Value {
-    tool_call(hook)
-        .and_then(|call| judged(hook, at, call))
+    let (call, watched) = tool_call(hook);
+    let judged = call.and_then(|call| judged(hook, at, call));
+    if let Some(before) = watched.and_then(|dir| guard::before(judged.as_ref(), &dir)) {
+        let _ = keep_head(hook, &before);
+    }
+    judged
         .and_then(|judged| judged.before_tool())
         .unwrap_or_else(|| json!({}))
 }
 
-/// Claude Code's output for a `Stop` hook: a main agent's turn kept going once, or nothing.
+/// Claude Code's output for a `Stop` hook: a main agent's turn kept going once, the breach handed
+/// to the model where the guard tells of it, or nothing.
 pub fn before_stop(hook: &Hook, at: Time) -> Value {
     if hook.is_subagent() {
         return json!({});
     }
     let kept_going = hook.raw()["stop_hook_active"].as_bool() == Some(true);
-    judged(hook, at, Call::TurnEnd { kept_going })
-        .and_then(|judged| judged.before_stop())
-        .unwrap_or_else(|| json!({}))
+    let Some(judged) = judged(hook, at, Call::TurnEnd { kept_going }) else {
+        return json!({});
+    };
+    match judged.response() {
+        Response::Tell => json!({"hookSpecificOutput": {
+            "hookEventName": "Stop",
+            "additionalContext": judged.breach.message(),
+        }}),
+        _ => judged.before_stop().unwrap_or_else(|| json!({})),
+    }
+}
+
+/// The `guard` events of the commits a watched shell call made, where `hook` ends one, that hold
+/// files under `spec/` and files elsewhere.
+pub fn after_tool(hook: &Hook, at: Time) -> Vec<Value> {
+    let Some(path) = head_file(hook) else {
+        return Vec::new();
+    };
+    let kept = fs::read(&path).ok();
+    let _ = fs::remove_file(&path);
+    let Some(before) = kept.and_then(|kept| serde_json::from_slice::<Before>(&kept).ok()) else {
+        return Vec::new();
+    };
+    let agent = hook.agent();
+    guard::after(&agent, &before)
+        .iter()
+        .map(|judged| judged.event(&agent, hook.dir(), at))
+        .collect()
+}
+
+/// Forgets the commits kept for the session's calls as it ends.
+pub fn forget(hook: &Hook) {
+    if let Some(store) = Store::of_home() {
+        let _ = fs::remove_dir_all(store.path(HEADS).join(file_name(hook.session())));
+    }
+}
+
+/// Keeps `before` for the shell call `hook` starts.
+fn keep_head(hook: &Hook, before: &Before) -> Option<()> {
+    let path = head_file(hook)?;
+    fs::create_dir_all(path.parent()?).ok()?;
+    fs::write(&path, serde_json::to_vec(before).ok()?).ok()
+}
+
+/// The file that keeps the commit checked out before the shell call of `hook`.
+fn head_file(hook: &Hook) -> Option<PathBuf> {
+    if hook.field("tool_name")? != "Bash" {
+        return None;
+    }
+    let call = file_name(hook.field("tool_use_id")?);
+    let session = file_name(hook.session());
+    Some(Store::of_home()?.path(HEADS).join(session).join(call))
+}
+
+/// `name` as one file name: every character but a letter, a digit, `-` and `_` replaced by `_`.
+fn file_name(name: &str) -> String {
+    name.chars()
+        .map(|c| {
+            if c.is_ascii_alphanumeric() || c == '-' {
+                c
+            } else {
+                '_'
+            }
+        })
+        .collect()
 }
 
 /// The breach `call` of the hook's agent makes, posted as a `guard` event.
@@ -49,17 +123,25 @@ fn judged(hook: &Hook, at: Time, call: Call) -> Option<Judged> {
 }
 
 /// What the tool call `hook` starts, for the guards: an edit of the file it names, or a
-/// `git commit` it runs.
-fn tool_call(hook: &Hook) -> Option<Call> {
-    let tool = hook.field("tool_name")?;
+/// `git commit` it runs; and for a shell call, the directory to watch.
+fn tool_call(hook: &Hook) -> (Option<Call>, Option<PathBuf>) {
+    let Some(tool) = hook.field("tool_name") else {
+        return (None, None);
+    };
     let input = &hook.raw()["tool_input"];
     if let Some((_, field)) = EDITS.iter().find(|(name, _)| *name == tool) {
-        return Some(Call::Edit(vec![PathBuf::from(input[*field].as_str()?)]));
+        let edit = input[*field]
+            .as_str()
+            .map(|path| Call::Edit(vec![PathBuf::from(path)]));
+        return (edit, None);
     }
     if tool != "Bash" {
-        return None;
+        return (None, None);
     }
-    let commands = commands_of(input["command"].as_str()?);
+    let Some(command) = input["command"].as_str() else {
+        return (None, None);
+    };
     let dir = hook.dir().display().to_string();
-    git_commit(&commands, &dir).map(Call::Commit)
+    let (call, watched) = guard::shell_call(git_commit(&commands_of(command), &dir), hook.dir());
+    (call, Some(watched))
 }

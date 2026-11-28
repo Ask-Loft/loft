@@ -29,7 +29,7 @@ fn clean() -> GitScenario {
 
 type Case = (&'static str, fn(&Scratch) -> PathBuf, fn() -> GitScenario);
 
-const CASES: [Case; 4] = [
+const CASES: [Case; 6] = [
     ("clean", committed, clean),
     (
         "staged under spec and elsewhere, a tracked change unstaged and a file untracked",
@@ -73,6 +73,42 @@ const CASES: [Case; 4] = [
             clean()
                 .renamed("spec/tags.yaml", "src/tags.yaml")
                 .with(" M", "src/lib.rs")
+        },
+    ),
+    (
+        "under spec a file staged and changed again, one changed unstaged and one untracked",
+        |dir| {
+            let root = committed(dir);
+            dir.put("spec/more.yaml", "more\n");
+            git(&dir.0, &["add", "spec/more.yaml"]);
+            git(&dir.0, &["commit", "--quiet", "-m", "more"]);
+            dir.put("spec/tags.yaml", "staged\n");
+            git(&dir.0, &["add", "spec/tags.yaml"]);
+            dir.put("spec/tags.yaml", "changed again\n");
+            dir.put("spec/more.yaml", "changed\n");
+            dir.put("spec/new.yaml", "untracked\n");
+            root
+        },
+        || {
+            clean()
+                .with("MM", "spec/tags.yaml")
+                .with(" M", "spec/more.yaml")
+                .with("??", "spec/new.yaml")
+        },
+    ),
+    (
+        "under spec a file renamed and changed again, and a hidden file untracked",
+        |dir| {
+            let root = committed(dir);
+            git(&dir.0, &["mv", "spec/tags.yaml", "spec/labels.yaml"]);
+            dir.put("spec/labels.yaml", "changed\n");
+            dir.put("spec/.DS_Store", "finder\n");
+            root
+        },
+        || {
+            clean()
+                .renamed_as("RM", "spec/tags.yaml", "spec/labels.yaml")
+                .with("??", "spec/.DS_Store")
         },
     ),
 ];
@@ -141,6 +177,15 @@ fn the_port_reads_the_same_files_a_commit_would_hold_from_the_simulator_and_real
                 expected,
                 "{name}, {commit:?}"
             );
+            let behind = real
+                .left_behind(&root, &real.held(&root, &commit).unwrap())
+                .unwrap();
+            let held = simulator.held(&root, &commit).unwrap();
+            assert_eq!(
+                simulator.left_behind(&root, &held).unwrap(),
+                behind,
+                "{name}, {commit:?}: left behind"
+            );
         }
     }
     let repository = Scratch::new();
@@ -176,5 +221,70 @@ fn the_port_reads_the_same_files_a_commit_would_hold_from_the_simulator_and_real
         real.committed(&root, &all(false)).unwrap(),
         ["spec/tags.yaml", "src/tags.yaml"],
         "a rename is its two paths"
+    );
+}
+
+#[test]
+fn the_port_names_what_a_commit_would_leave_behind_under_spec() {
+    let repository = Scratch::new();
+    let (_, build, _) = CASES[4];
+    let root = build(&repository);
+    let real = GitCommand::from_command(real_git);
+    let behind = |commit: Committing| {
+        let held = real.held(&root, &commit).unwrap();
+        real.left_behind(&root, &held).unwrap()
+    };
+    assert_eq!(
+        behind(Committing::default()),
+        ["spec/more.yaml", "spec/new.yaml", "spec/tags.yaml"],
+        "a plain commit leaves the unstaged changes and the untracked file"
+    );
+    let all = Committing {
+        all: true,
+        ..Committing::default()
+    };
+    assert_eq!(
+        behind(all),
+        ["spec/new.yaml"],
+        "--all leaves the untracked file"
+    );
+    let named = |paths: &[&str]| Committing {
+        paths: paths.iter().map(|path| (*path).to_owned()).collect(),
+        ..Committing::default()
+    };
+    assert_eq!(behind(named(&["spec"])), ["spec/new.yaml"]);
+    assert_eq!(
+        behind(named(&["spec/tags.yaml"])),
+        ["spec/more.yaml", "spec/new.yaml"],
+        "a pathspec leaves out the changes it does not name"
+    );
+    let (_, build, _) = CASES[5];
+    let repository = Scratch::new();
+    let root = build(&repository);
+    let all = Committing {
+        all: true,
+        ..Committing::default()
+    };
+    let held = real.held(&root, &all).unwrap();
+    assert_eq!(
+        real.left_behind(&root, &held).unwrap(),
+        Vec::<String>::new(),
+        "--all holds both paths of a rename changed again, and a hidden file is not the tree's"
+    );
+    let held = real.held(&root, &Committing::default()).unwrap();
+    assert_eq!(
+        real.left_behind(&root, &held).unwrap(),
+        ["spec/labels.yaml"],
+        "a plain commit leaves the change to the new path behind, not the path it left"
+    );
+    let (_, build, _) = CASES[1];
+    let repository = Scratch::new();
+    let root = build(&repository);
+    let held = real.held(&root, &Committing::default()).unwrap();
+    let staged = real.left_behind(&root, &held);
+    assert_eq!(
+        staged.unwrap(),
+        Vec::<String>::new(),
+        "a staged change is held"
     );
 }

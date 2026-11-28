@@ -6,13 +6,14 @@
 //! branch whose Yard Log is open, never on facts it could not read, and reads no fact for an
 //! action that no rule can break.
 
+mod after;
 mod facts;
 
 use std::path::{Path, PathBuf};
 
 use loftspec_store::repository::GitCommand;
 use serde_json::{Value, json};
-use yardlog::guards::{self, Action, Breach, Facts, File, Level, Response, Rule};
+use yardlog::guards::{self, Action, Breach, Facts, File, Level, Place, Response, Rule};
 use yardlog::modes::{Mode, Modes};
 use yardlog::{Agent, Time, YardLog, identity};
 use yardlog_store::home::Home;
@@ -22,18 +23,25 @@ use super::branch::{Branch, log_of};
 use super::consult::Commit;
 use super::{event, totals, working_tree};
 
+pub use after::{Before, after, before, shell_call};
 pub use facts::level;
 
-/// A breach of a rule, and the level of the repository it was made in.
+/// A breach of a rule, the level of the repository it was made in, and whether the action was
+/// already made when the guard judged it.
 pub struct Judged {
     pub breach: Breach,
     pub level: Level,
+    pub made: bool,
 }
 
 impl Judged {
-    /// What the guard does with the breach at its level.
+    /// What the guard does with the breach at its level: only keep it, where it was already made.
     pub fn response(&self) -> Response {
-        self.level.respond(&self.breach)
+        if self.made {
+            Response::Record
+        } else {
+            self.level.respond(&self.breach)
+        }
     }
 
     /// The `guard` event of the breach, of `agent` in `dir` at `at`: its rule, the agent's mode,
@@ -67,7 +75,8 @@ impl Judged {
     }
 
     /// The output of a hook as a turn would end, which Claude Code and Codex read alike: the
-    /// turn kept going with the breach's words where the guard refuses its end.
+    /// turn kept going with the breach's words where the guard refuses its end. Each adapter
+    /// gives its host's words for a breach it only tells of.
     pub fn before_stop(&self) -> Option<Value> {
         (self.response() == Response::Refuse)
             .then(|| json!({"decision": "block", "reason": self.breach.message()}))
@@ -97,11 +106,8 @@ pub fn judge_call(agent: &Agent, dir: &Path, call: Call) -> Option<Judged> {
         }
         Call::Commit(commit) => {
             let (log, root) = open_log(None, agent, Path::new(&commit.dir))?;
-            let paths = GitCommand::default()
-                .committed(Path::new(&commit.dir), &commit.committing)
-                .ok()?;
-            let files = paths.iter().map(|path| File::relative(path)).collect();
-            (log, root, Action::Commit(files))
+            let action = commit_action(&root, &commit)?;
+            (log, root, action)
         }
         Call::TurnEnd { kept_going } => {
             let (log, root) = open_log(home.as_ref(), agent, dir)?;
@@ -109,6 +115,25 @@ pub fn judge_call(agent: &Agent, dir: &Path, call: Call) -> Option<Judged> {
         }
     };
     judge(home.as_ref(), agent, (&log, &root), &[action], false).pop()
+}
+
+/// The commit `commit` makes in the worktree whose top is `root`: the files it would hold and,
+/// where it holds files under `spec/` alone, those of `spec/` whose content in the working tree
+/// it would not hold; none where git cannot tell.
+fn commit_action(root: &Path, commit: &Commit) -> Option<Action> {
+    let git = GitCommand::default();
+    let dir = Path::new(&commit.dir);
+    let held = git.held(dir, &commit.committing).ok()?;
+    let files: Vec<File> = held.paths.iter().map(|path| File::relative(path)).collect();
+    let places: Vec<Place> = files.iter().map(File::place).collect();
+    // A commit of `spec/` and other files breaks its rule whatever it leaves behind, and where git
+    // cannot tell what is left behind, that rule alone goes unasked: the gate still stands.
+    let left_behind = if places.contains(&Place::Spec) && !places.contains(&Place::Elsewhere) {
+        git.left_behind(root, &held).unwrap_or_default()
+    } else {
+        Vec::new()
+    };
+    Some(Action::Commit { files, left_behind })
 }
 
 /// The breaches of `actions` of `agent`, in the worktree whose top is `root` and whose open Yard
@@ -129,7 +154,7 @@ pub fn judge(
     // Only a commit of `spec/` and the rules of `spec` read where the gate stands.
     let commits_spec = actions
         .iter()
-        .any(|action| matches!(action, Action::Commit(_)) && !action.inert());
+        .any(|action| matches!(action, Action::Commit { .. }) && !action.inert());
     let read = facts::Read {
         root: !viewed && (replayed.mode == Mode::Spec || commits_spec),
         checks: commits_spec,
@@ -158,7 +183,11 @@ pub fn judge(
     let (level, _) = level(root);
     breaches
         .into_iter()
-        .map(|breach| Judged { breach, level })
+        .map(|breach| Judged {
+            breach,
+            level,
+            made: false,
+        })
         .collect()
 }
 

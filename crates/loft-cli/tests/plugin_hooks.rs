@@ -22,10 +22,11 @@ use serde_json::json;
 const CLAUDE_HOOK: &str = "LOFT_TELEMETRY=off LOFT_UPDATE_CHECK=off exec sh \"${CLAUDE_PLUGIN_ROOT}/hooks/run-loft.sh\" yard claude hook --host-pid \"$PPID\"";
 
 /// The events the plugin's command hooks serve.
-const EVENTS: [&str; 9] = [
+const EVENTS: [&str; 10] = [
     "PermissionRequest",
     "PostCompact",
     "PostToolUse",
+    "PostToolUseFailure",
     "PreToolUse",
     "SessionEnd",
     "SessionStart",
@@ -50,6 +51,8 @@ fn the_claude_code_plugins_hooks_record_holds_only_the_command_hooks_that_run_lo
             "PermissionRequest" => Some(json!("ExitPlanMode")),
             // The guards read only the tools that edit a file or run a shell command.
             "PreToolUse" => Some(json!("Edit|MultiEdit|Write|NotebookEdit|Bash")),
+            // A failed shell call may still have made commits, which the guards read.
+            "PostToolUseFailure" => Some(json!("Bash")),
             _ => None,
         };
         assert_eq!(groups[0].get("matcher"), matcher.as_ref(), "{name}");

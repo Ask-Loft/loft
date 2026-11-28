@@ -135,3 +135,71 @@ fn a_codex_session_starts_with_an_unknown_level_of_the_guards_named_in_its_conte
         .unwrap_or_default();
     assert!(context.contains("`loft.guards` is `strict`"), "{output}");
 }
+
+#[test]
+fn a_commit_a_codex_shell_call_made_that_holds_spec_and_code_is_recorded_once_made() {
+    let (mut yard, _served) = served();
+    yard.git = yard.git.clone().committed("c0", &["README.md"]);
+    let mut start = event(&yard, "PreToolUse");
+    start["tool_name"] = json!("Bash");
+    start["tool_use_id"] = json!("c-2");
+    start["tool_input"] = json!({"command": "sh scripts/save.sh"});
+    assert_eq!(hook(&yard, &start)["hookOutput"], json!({}));
+    assert_eq!(state(&yard)["heads"][0][0], "c-2", "the call is watched");
+    yard.git = yard.git.clone().committed(
+        "c1",
+        &["spec/products/reading-list/product.yaml", "src/lib.rs"],
+    );
+    let mut end = start;
+    end["hook_event_name"] = json!("PostToolUse");
+    hook(&yard, &end);
+    assert_eq!(guards(&yard), ["spec-and-code-in-one-commit"]);
+    let queued = state(&yard);
+    let guard = queued["events"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|event| event["kind"] == "guard")
+        .unwrap();
+    assert_eq!(guard["response"], "recorded");
+    assert_eq!(queued["heads"], json!([]), "the call is forgotten");
+}
+
+#[test]
+fn at_warn_a_codex_turn_in_spec_ends_with_the_host_s_message_and_the_next_prompt_hands_it_to_the_model()
+ {
+    let (mut yard, served) = served();
+    in_spec(&yard, &served);
+    yard.git = yard.git.clone().with_config("loft.guards", "warn");
+    let ended = hook(&yard, &event(&yard, "Stop"))["hookOutput"].clone();
+    // The properties of Codex's `stop.command.output` schema, which admits no other.
+    let allowed = [
+        "continue",
+        "decision",
+        "reason",
+        "stopReason",
+        "suppressOutput",
+        "systemMessage",
+    ];
+    let fields = ended.as_object().expect("an output object");
+    assert!(
+        fields.keys().all(|key| allowed.contains(&key.as_str())),
+        "{ended}"
+    );
+    assert_ne!(ended["decision"], "block", "{ended}");
+    let message = ended["systemMessage"].as_str().unwrap_or_default();
+    assert!(message.contains("turn-end-in-spec"), "{ended}");
+    let context = |output: &Value| {
+        output["hookOutput"]["hookSpecificOutput"]["additionalContext"]
+            .as_str()
+            .unwrap_or_default()
+            .to_owned()
+    };
+    let prompted = hook(&yard, &event(&yard, "UserPromptSubmit"));
+    assert!(
+        context(&prompted).contains("turn-end-in-spec"),
+        "{prompted}"
+    );
+    let again = hook(&yard, &event(&yard, "UserPromptSubmit"));
+    assert!(!context(&again).contains("turn-end-in-spec"), "{again}");
+}

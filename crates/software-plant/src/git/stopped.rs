@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
-use super::{Reply, Repository};
+use super::{GitScenario, Reply, Repository};
 
 /// The lock's path from the working directory, after a revision.
 const LOCK_AT: &str = ":./loft.lock.json";
@@ -72,6 +72,63 @@ pub struct IndexEntry {
     pub object: String,
     pub stage: u8,
     pub path: String,
+}
+
+impl GitScenario {
+    /// The same repository stopped in a merge of `head`.
+    #[must_use]
+    pub fn merging(self, head: &str) -> Self {
+        self.stopped_in(Operation::Merge, head, None)
+    }
+
+    /// The same repository stopped in a rebase that replays `head`, of the branch `head_name`
+    /// names (`refs/heads/<branch>` or `detached HEAD`).
+    #[must_use]
+    pub fn rebasing(self, head: &str, head_name: &str) -> Self {
+        self.stopped_in(Operation::Rebase, head, Some(head_name))
+    }
+
+    fn stopped_in(mut self, operation: Operation, head: &str, head_name: Option<&str>) -> Self {
+        self.repository_mut().stopped = Some(Stopped {
+            operation,
+            head: head.to_owned(),
+            head_name: head_name.map(str::to_owned),
+            locks: BTreeMap::new(),
+            unmerged: Vec::new(),
+        });
+        self
+    }
+
+    /// The same stopped repository with `loft.lock.json` at `revision` holding `text`, stored as
+    /// the object `object`.
+    #[must_use]
+    pub fn lock_at(mut self, revision: &str, object: &str, text: &str) -> Self {
+        let lock = LockBlob {
+            object: object.to_owned(),
+            text: text.to_owned(),
+        };
+        self.stopped_mut().locks.insert(revision.to_owned(), lock);
+        self
+    }
+
+    /// The same stopped repository with one more index entry of an unmerged path.
+    #[must_use]
+    pub fn unmerged(mut self, mode: &str, object: &str, stage: u8, path: &str) -> Self {
+        self.stopped_mut().unmerged.push(IndexEntry {
+            mode: mode.to_owned(),
+            object: object.to_owned(),
+            stage,
+            path: path.to_owned(),
+        });
+        self
+    }
+
+    fn stopped_mut(&mut self) -> &mut Stopped {
+        self.repository_mut()
+            .stopped
+            .as_mut()
+            .expect("a stopped merge or rebase")
+    }
 }
 
 /// The call the arguments make and its operand, after any `-C` pairs were taken off.

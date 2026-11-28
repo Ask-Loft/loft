@@ -149,8 +149,12 @@ impl File {
 pub enum Action {
     /// An edit of these files, one or a patch of several.
     Edit(Vec<File>),
-    /// A commit of these files, the ones staged and, with `--all`, the tracked ones changed.
-    Commit(Vec<File>),
+    /// A commit of these files, the ones staged and, with `--all`, the tracked ones changed,
+    /// and the paths under `spec/` whose content in the working tree it would not hold.
+    Commit {
+        files: Vec<File>,
+        left_behind: Vec<String>,
+    },
     /// The end of a session's main agent's turn, already kept going once or not.
     TurnEnd { kept_going: bool },
     /// Making a stage `active`.
@@ -171,14 +175,14 @@ impl Action {
             Self::Edit(files) => files
                 .iter()
                 .all(|file| matches!(file.place(), Place::Neither | Place::Outside)),
-            Self::Commit(files) => files.iter().all(|file| file.place() != Place::Spec),
+            Self::Commit { files, .. } => files.iter().all(|file| file.place() != Place::Spec),
             Self::TurnEnd { kept_going } => *kept_going,
             Self::StageActive | Self::PlanSent | Self::ApprovalSent => false,
         }
     }
 }
 
-/// The state of the approval that follows the latest `spec-change` view.
+/// The state of the approval that follows the latest `spec-change` view in its stage.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Approval {
     /// No approval follows the view, or none was sent.
@@ -229,6 +233,7 @@ pub enum Rule {
     CodeInSpec,
     SpecAndCodeInOneEdit,
     SpecAndCodeInOneCommit,
+    SpecCommitDiffersFromTree,
     SpecCommitBeforeGate,
     ApprovalWithoutView,
     StageOrPlanInSpec,
@@ -245,6 +250,7 @@ impl Rule {
             Self::CodeInSpec => "code-in-spec",
             Self::SpecAndCodeInOneEdit => "spec-and-code-in-one-edit",
             Self::SpecAndCodeInOneCommit => "spec-and-code-in-one-commit",
+            Self::SpecCommitDiffersFromTree => "spec-commit-differs-from-tree",
             Self::SpecCommitBeforeGate => "spec-commit-before-gate",
             Self::ApprovalWithoutView => "approval-without-spec-change-view",
             Self::StageOrPlanInSpec => "stage-or-plan-in-spec",
@@ -303,7 +309,7 @@ pub fn judge(mode: Mode, action: &Action, facts: Facts) -> Option<Breach> {
     };
     match action {
         Action::Edit(files) => edit(mode, files, facts),
-        Action::Commit(files) => commit(mode, files, facts.gate),
+        Action::Commit { files, left_behind } => commit(mode, files, left_behind, facts.gate),
         Action::TurnEnd { kept_going } => (mode == Mode::Spec
             && !kept_going
             && !matches!(facts.gate.approval, Approval::Open | Approval::Approved)
@@ -418,7 +424,7 @@ fn edit(mode: Mode, files: &[File], facts: Facts) -> Option<Breach> {
     }
 }
 
-fn commit(mode: Mode, files: &[File], facts: Gate) -> Option<Breach> {
+fn commit(mode: Mode, files: &[File], left_behind: &[String], facts: Gate) -> Option<Breach> {
     let breach = |rule, what, steps| Breach {
         rule,
         mode,
@@ -441,6 +447,19 @@ fn commit(mode: Mode, files: &[File], facts: Gate) -> Option<Breach> {
                 "Commit {} alone, then the other files.",
                 spec.join(", ")
             )],
+        ));
+    }
+    if !left_behind.is_empty() {
+        return Some(breach(
+            Rule::SpecCommitDiffersFromTree,
+            "the commit would not hold `spec/` as the working tree holds it, the state the gate checked.",
+            vec![
+                format!(
+                    "Stage all of `spec/` with `git add spec/`: {} differ.",
+                    left_behind.join(", ")
+                ),
+                "Commit `spec/` again.".to_owned(),
+            ],
         ));
     }
     let open = facts.checks_pass != Some(true)

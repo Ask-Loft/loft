@@ -61,7 +61,7 @@ pub fn denied(document: &Value) -> Option<&str> {
 }
 
 /// The `guard` events of session `s1`'s event log: each one's rule and response.
-fn guards(yard: &Yard) -> Vec<(String, String)> {
+pub fn guards(yard: &Yard) -> Vec<(String, String)> {
     log(yard, "s1")
         .iter()
         .filter(|event| event["kind"] == "guard")
@@ -199,13 +199,19 @@ fn an_unknown_level_acts_as_enforce_and_is_named_as_the_session_starts() {
 }
 
 #[test]
-fn at_warn_a_main_agent_s_turn_in_spec_ends_and_the_breach_is_kept_as_told() {
+fn at_warn_a_main_agent_s_turn_in_spec_ends_with_the_breach_handed_to_the_model_and_kept_as_told() {
     let (mut yard, served) = served();
     in_spec(&yard, &served);
     at_level(&mut yard, "warn");
     let stop = input(&yard, "Stop", "s1");
     let ended = hook(&yard, &stop, None);
     assert_ne!(ended["hookOutput"]["decision"], "block", "{ended}");
+    let output = &ended["hookOutput"]["hookSpecificOutput"];
+    assert_eq!(output["hookEventName"], "Stop", "{ended}");
+    assert!(
+        context(&ended).is_some_and(|text| text.contains("turn-end-in-spec")),
+        "{ended}"
+    );
     assert_eq!(
         guards(&yard),
         [("turn-end-in-spec".to_owned(), "told".to_owned())]

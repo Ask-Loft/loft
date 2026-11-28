@@ -187,7 +187,8 @@ stage with no approved plan draws a warning, once, and is let through. A refusal
 the next step: take that step rather than work around the refusal. Leave `loft.guards`, the guards'
 level, to the person. Set a plan's `preapprovesSpecEdits` only where the person asked that its build
 edit `spec/` without a separate approval: approving the plan stands in for the gate's approval
-alone, and every other step of the gate remains.
+alone, and every other step of the gate remains. A plan whose Markdown or `preapprovesSpecEdits`
+changes after the person decides it waits for a new decision.
 
 ## Commit `.yard/` with the work
 

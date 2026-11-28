@@ -29,12 +29,17 @@ pub fn run(root: &Path, args: WriteArgs) -> Finished {
     let as_json = args.output.json();
     let written = attempt(root, args).map(|fields| (OUTCOME, fields));
     failure::end(SCHEMA, as_json, written, |_, fields| {
-        format!(
+        let mut text = format!(
             "Yard Log of {} at revision {}; {}",
             fields["branch"].as_str().unwrap_or_default(),
             fields["revision"],
             super::read::page_line(&fields["page"])
-        )
+        );
+        for warning in fields["warnings"].as_array().into_iter().flatten() {
+            text.push_str("\nwarning: ");
+            text.push_str(warning.as_str().unwrap_or_default());
+        }
+        text
     })
 }
 

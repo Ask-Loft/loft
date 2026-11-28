@@ -121,3 +121,27 @@ fn at_warn_a_refused_write_is_written_with_its_warning() {
     let warning = written["warnings"][0].as_str().unwrap();
     assert!(warning.contains("stage-or-plan-in-spec"), "{warning}");
 }
+
+#[test]
+fn at_warn_the_text_output_of_a_write_names_each_warning_as_its_json_does() {
+    let (mut yard, _served) = in_spec();
+    yard.git = yard.git.clone().with_config("loft.guards", "warn");
+    let input = yard.scratch.home().join("text-input.json");
+    std::fs::write(&input, ACTIVE).unwrap();
+    let output = yard
+        .scratch
+        .command(Some(&yard.git), &yard.clock)
+        .args(["yard", "write", "--session", "s1", "--input"])
+        .arg(&input)
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{output:?}");
+    let text = String::from_utf8_lossy(&output.stdout);
+    let warnings: Vec<&str> = text
+        .lines()
+        .filter_map(|line| line.strip_prefix("warning: "))
+        .collect();
+    assert_eq!(warnings.len(), 1, "{text}");
+    assert!(warnings[0].contains("stage-or-plan-in-spec"), "{text}");
+    assert!(warnings[0].contains("Next:"), "{text}");
+}

@@ -7,6 +7,14 @@ fn files(paths: &[&str]) -> Vec<File> {
     paths.iter().map(|path| File::relative(path)).collect()
 }
 
+/// A commit of `paths` that leaves nothing of `spec/` behind.
+fn commit(paths: &[&str]) -> Action {
+    Action::Commit {
+        files: files(paths),
+        left_behind: Vec::new(),
+    }
+}
+
 fn outside() -> File {
     File::at(Path::new("/work/tree"), Path::new("/elsewhere/notes.txt"))
 }
@@ -129,7 +137,7 @@ fn a_patch_of_spec_and_other_files_is_refused_and_one_of_either_alone_is_let_thr
 #[test]
 fn a_commit_of_spec_and_other_files_is_refused_naming_the_spec_files_and_the_trace_and_yard_count_for_neither()
  {
-    let mixed = Action::Commit(files(&["spec/a.yaml", "src/lib.rs"]));
+    let mixed = commit(&["spec/a.yaml", "src/lib.rs"]);
     let breach = judge(Mode::Build, &mixed, at(PASSED)).unwrap();
     assert_eq!(breach.rule, Rule::SpecAndCodeInOneCommit);
     assert!(
@@ -137,19 +145,15 @@ fn a_commit_of_spec_and_other_files_is_refused_naming_the_spec_files_and_the_tra
         "{:?}",
         breach.steps
     );
-    let alone = Action::Commit(files(&[
-        "spec/a.yaml",
-        "loft.trace.yaml",
-        ".yard/feat/x/s.yaml",
-    ]));
+    let alone = commit(&["spec/a.yaml", "loft.trace.yaml", ".yard/feat/x/s.yaml"]);
     assert_eq!(rule(Mode::Spec, &alone, at(PASSED)), None);
-    let code = Action::Commit(files(&["src/lib.rs", "loft.trace.yaml"]));
+    let code = commit(&["src/lib.rs", "loft.trace.yaml"]);
     assert_eq!(rule(Mode::Build, &code, Facts::default()), None);
 }
 
 #[test]
 fn a_commit_of_spec_waits_for_the_checks_the_view_at_the_state_root_and_the_approval() {
-    let commit = Action::Commit(files(&["spec/a.yaml"]));
+    let commit = commit(&["spec/a.yaml"]);
     assert_eq!(rule(Mode::Spec, &commit, at(PASSED)), None);
     for gate in [
         Gate {
@@ -186,8 +190,35 @@ fn a_commit_of_spec_waits_for_the_checks_the_view_at_the_state_root_and_the_appr
 }
 
 #[test]
+fn a_commit_that_would_not_hold_spec_as_the_working_tree_does_is_refused_naming_the_paths() {
+    let behind = Action::Commit {
+        files: files(&["spec/a.yaml"]),
+        left_behind: vec!["spec/b.yaml".to_owned(), "spec/c.yaml".to_owned()],
+    };
+    for mode in [Mode::Build, Mode::Plan, Mode::Spec] {
+        let breach = judge(mode, &behind, at(PASSED)).unwrap();
+        assert_eq!(breach.rule, Rule::SpecCommitDiffersFromTree);
+        assert!(breach.rule.hard());
+        assert!(
+            breach.steps[0].contains("git add spec/")
+                && breach.steps[0].contains("spec/b.yaml, spec/c.yaml"),
+            "{:?}",
+            breach.steps
+        );
+    }
+    let code = Action::Commit {
+        files: files(&["src/lib.rs"]),
+        left_behind: vec!["spec/b.yaml".to_owned()],
+    };
+    assert!(
+        code.inert(),
+        "a commit of no file under `spec/` is never judged"
+    );
+}
+
+#[test]
 fn a_pre_approval_takes_the_place_of_the_approval_and_of_no_other_step() {
-    let commit = Action::Commit(files(&["spec/a.yaml"]));
+    let commit = commit(&["spec/a.yaml"]);
     let preapproved = Gate {
         approval: Approval::Unsent,
         preapproved: true,
@@ -355,7 +386,7 @@ fn an_inert_action_breaks_no_rule_in_any_mode_under_any_facts() {
     let inert = [
         edit(&["loft.trace.yaml", ".yard/feat/x.yaml"]),
         Action::Edit(vec![outside()]),
-        Action::Commit(files(&["src/lib.rs"])),
+        commit(&["src/lib.rs"]),
         Action::TurnEnd { kept_going: true },
     ];
     for action in &inert {
@@ -370,7 +401,7 @@ fn an_inert_action_breaks_no_rule_in_any_mode_under_any_facts() {
     }
     for action in [
         edit(&["src/lib.rs"]),
-        Action::Commit(files(&["spec/x.yaml"])),
+        commit(&["spec/x.yaml"]),
         Action::TurnEnd { kept_going: false },
         Action::ApprovalSent,
     ] {
