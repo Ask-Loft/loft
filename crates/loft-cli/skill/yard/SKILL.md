@@ -34,8 +34,7 @@ block that an open submission holds cannot change: withdraw the submission first
   than one option. The person can always answer in their own words as well, after the options.
 - `approval`: `title` and `markdown`: something the person approves, or rejects with a reason.
 - `plan`: `title`, `markdown` and, for a plan file within the tree, its `path` relative to the tree.
-  Never set `planMode`: the adapter sets it on a plan presented through the host's plan mode. Set
-  `preapprovesSpecEdits` only as "Keep to your mode" says.
+  Never set `planMode`: the adapter sets it on a plan presented through the host's plan mode.
 - `decision`: `title`, `consequence`, and the `question` it settles, by the question's id.
 - `task`: `title`, `state` (`open`, `active`, `done` or `dropped`), `detail` and `type`
   (`regular`, the default, or `fix`), with optional `assignee`: an agent's `host` and `session`,
@@ -244,13 +243,13 @@ the person approves the change, and not before, alone and as one commit.
 Where the working tree holds a Loft specification, guards hold each agent to its mode's work.
 `build` is the default. `plan` runs from the host's plan mode, or a `plan` you send, until the
 person approves it or the host leaves plan mode. `spec` runs from an edit under `spec/` until
-`spec/` holds no change, committed or reverted. Making a stage `active` returns you to `build`; an
-edit refused or failed moves you nowhere. In `spec`, work on `spec/` alone until it is approved and
-committed as above; in `plan`, edit only Markdown; never change or commit `spec/` and other files
-together. A refusal names its rule and the next step: take that step rather than work around the
-refusal. The level in `loft.guards` (`enforce`, `warn` or `record`) is the person's to set. Set a
-plan's `preapprovesSpecEdits` only where the person asked for spec edits during its build without
-their own approval: approved, that plan stands in for it.
+`spec/` holds no change, committed or reverted. Making a stage `active` returns you to `build`; a
+refused or failed edit leaves your mode as it is. In `spec`, edit only `spec/` and the trace file
+until it is approved and committed as above. In `plan`, edit only Markdown, or less where the host's
+planning rules say so. Never change `spec/` and other files in one edit. A refusal names its rule
+and the next step: take that step rather than work around the refusal. Leave `loft.guards`, the
+guards' level, to the person. Set a plan's `preapprovesSpecEdits` only where the person asked that
+its build edit `spec/` without a separate approval: approving the plan approves those edits.
 
 ## Plan the build once the change is approved
 

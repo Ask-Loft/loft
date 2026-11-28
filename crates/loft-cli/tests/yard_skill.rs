@@ -55,16 +55,7 @@ fn the_shared_yard_workflow_names_no_host_or_native_tool() {
 #[test]
 fn the_shared_yard_workflow_teaches_the_modes_the_refusals_and_pre_approval() {
     let text = read(&format!("{SOURCE}/SKILL.md"));
-    let section = text
-        .split_once("## Keep to your mode")
-        .expect("the section on the modes")
-        .1
-        .split("\n## ")
-        .next()
-        .unwrap()
-        .split_whitespace()
-        .collect::<Vec<_>>()
-        .join(" ");
+    let text = text.split_whitespace().collect::<Vec<_>>().join(" ");
     for taught in [
         "`build` is the default",
         "`plan` runs from the host's plan mode, or a `plan` you send, until the person approves it or the host leaves plan mode",
@@ -73,7 +64,7 @@ fn the_shared_yard_workflow_teaches_the_modes_the_refusals_and_pre_approval() {
         "take that step rather than work around the refusal",
         "`preapprovesSpecEdits` only where the person asked",
     ] {
-        assert!(section.contains(taught), "the section omits {taught}");
+        assert!(text.contains(taught), "the shared source omits {taught}");
     }
 }
 

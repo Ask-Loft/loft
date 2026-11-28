@@ -7,9 +7,9 @@ installed, and the plugin's hooks enabled and trusted in Codex.
 ### Caller and operations
 
 Use the identity supplied by the session hook: `--host codex --session SESSION`, plus `--agent AGENT
---agent-type TYPE` for a subagent. Keep it in another worktree, and never supply another caller's.
-Give that identity and `--format json` to the six operations below; they are not for every `loft
-yard` command.
+--agent-type TYPE` for a subagent. Keep it when you work in another worktree; never supply another
+caller's. Give that identity and `--format json` to the six operations below; they are not for every
+`loft yard` command.
 
 | Operation | Command |
 | --- | --- |
@@ -163,20 +163,21 @@ task TASK-ID --type fix` with your caller arguments, which changes that field al
 mirrored task and write its whole block with `type: fix`; later mirrors retain that classification.
 Unbound steps need a working stage: none is mirrored while your active assigned tasks lie in more
 than one stage. A step mirrored into a stage you do not own is assigned to you. Keep stages, notes,
-decisions and Loft reports yourself. For delegated work, claim or assign the existing task through a
-normal Yard write first. Use its exact ID as the prefix of every bound native step: `[yard:TASK-ID]
-Local checklist wording`. The adapter updates that task in its original stage without creating
-another task or requiring a worker-owned stage. The prefix binds identity; the wording does not
-rename the task. Retain the prefix on every update. Unknown, malformed or duplicate bindings create
-no replacement; removing a bound step leaves the task unchanged. Another assignee's progress and
-terminal delegated tasks are preserved.
+decisions and Loft reports yourself.
 
-An agent's end returns its still-active assignments to open, as the shared workflow says: a
-subagent's stop, an interruption and the session's end each count, the main agent's `Stop` at the
-end of an uninterrupted turn does not. Late native updates from an ended worker are ignored, and
-ambiguous actor identity changes no task. A new Codex session does not continue an earlier one.
-Startup context lists your assigned task IDs and original stages apart from your own stage; read
-Yard Log for any assignments omitted from that bounded context.
+For delegated work, claim or assign the existing task through a normal Yard write first. Use its
+exact ID as the prefix of every bound native step: `[yard:TASK-ID] Local checklist wording`. The
+adapter updates that task in its original stage without creating another task or requiring a
+worker-owned stage. The prefix binds identity; the wording does not rename the task. Retain the
+prefix on every update. Unknown, malformed or duplicate bindings create no replacement; removing a
+bound step leaves the task unchanged. Another assignee's progress and terminal delegated tasks are
+preserved.
+
+An agent's end returns its still-active assignments to open, as the shared workflow says; the main
+agent's `Stop` at the end of an uninterrupted turn is not an end. Late native updates from an ended
+worker are ignored, and ambiguous actor identity changes no task. A new Codex session does not
+continue an earlier one. Startup context lists your assigned task IDs and original stages apart from
+your own stage; read Yard Log for any assignments omitted from that bounded context.
 
 Native hooks carry no token counters. During an identified native turn, the worker observes
 latest-request usage from an already running local Codex app server over its Unix-domain WebSocket,

@@ -34,8 +34,7 @@ block that an open submission holds cannot change: withdraw the submission first
   than one option. The person can always answer in their own words as well, after the options.
 - `approval`: `title` and `markdown`: something the person approves, or rejects with a reason.
 - `plan`: `title`, `markdown` and, for a plan file within the tree, its `path` relative to the tree.
-  Never set `planMode`: the adapter sets it on a plan presented through the host's plan mode. Set
-  `preapprovesSpecEdits` only as "Keep to your mode" says.
+  Never set `planMode`: the adapter sets it on a plan presented through the host's plan mode.
 - `decision`: `title`, `consequence`, and the `question` it settles, by the question's id.
 - `task`: `title`, `state` (`open`, `active`, `done` or `dropped`), `detail` and `type`
   (`regular`, the default, or `fix`), with optional `assignee`: an agent's `host` and `session`,
@@ -244,13 +243,13 @@ the person approves the change, and not before, alone and as one commit.
 Where the working tree holds a Loft specification, guards hold each agent to its mode's work.
 `build` is the default. `plan` runs from the host's plan mode, or a `plan` you send, until the
 person approves it or the host leaves plan mode. `spec` runs from an edit under `spec/` until
-`spec/` holds no change, committed or reverted. Making a stage `active` returns you to `build`; an
-edit refused or failed moves you nowhere. In `spec`, work on `spec/` alone until it is approved and
-committed as above; in `plan`, edit only Markdown; never change or commit `spec/` and other files
-together. A refusal names its rule and the next step: take that step rather than work around the
-refusal. The level in `loft.guards` (`enforce`, `warn` or `record`) is the person's to set. Set a
-plan's `preapprovesSpecEdits` only where the person asked for spec edits during its build without
-their own approval: approved, that plan stands in for it.
+`spec/` holds no change, committed or reverted. Making a stage `active` returns you to `build`; a
+refused or failed edit leaves your mode as it is. In `spec`, edit only `spec/` and the trace file
+until it is approved and committed as above. In `plan`, edit only Markdown, or less where the host's
+planning rules say so. Never change `spec/` and other files in one edit. A refusal names its rule
+and the next step: take that step rather than work around the refusal. Leave `loft.guards`, the
+guards' level, to the person. Set a plan's `preapprovesSpecEdits` only where the person asked that
+its build edit `spec/` without a separate approval: approving the plan approves those edits.
 
 ## Plan the build once the change is approved
 
@@ -308,9 +307,9 @@ installed, and the plugin's hooks enabled and trusted in Codex.
 ### Caller and operations
 
 Use the identity supplied by the session hook: `--host codex --session SESSION`, plus `--agent AGENT
---agent-type TYPE` for a subagent. Keep it in another worktree, and never supply another caller's.
-Give that identity and `--format json` to the six operations below; they are not for every `loft
-yard` command.
+--agent-type TYPE` for a subagent. Keep it when you work in another worktree; never supply another
+caller's. Give that identity and `--format json` to the six operations below; they are not for every
+`loft yard` command.
 
 | Operation | Command |
 | --- | --- |
@@ -464,20 +463,21 @@ task TASK-ID --type fix` with your caller arguments, which changes that field al
 mirrored task and write its whole block with `type: fix`; later mirrors retain that classification.
 Unbound steps need a working stage: none is mirrored while your active assigned tasks lie in more
 than one stage. A step mirrored into a stage you do not own is assigned to you. Keep stages, notes,
-decisions and Loft reports yourself. For delegated work, claim or assign the existing task through a
-normal Yard write first. Use its exact ID as the prefix of every bound native step: `[yard:TASK-ID]
-Local checklist wording`. The adapter updates that task in its original stage without creating
-another task or requiring a worker-owned stage. The prefix binds identity; the wording does not
-rename the task. Retain the prefix on every update. Unknown, malformed or duplicate bindings create
-no replacement; removing a bound step leaves the task unchanged. Another assignee's progress and
-terminal delegated tasks are preserved.
+decisions and Loft reports yourself.
 
-An agent's end returns its still-active assignments to open, as the shared workflow says: a
-subagent's stop, an interruption and the session's end each count, the main agent's `Stop` at the
-end of an uninterrupted turn does not. Late native updates from an ended worker are ignored, and
-ambiguous actor identity changes no task. A new Codex session does not continue an earlier one.
-Startup context lists your assigned task IDs and original stages apart from your own stage; read
-Yard Log for any assignments omitted from that bounded context.
+For delegated work, claim or assign the existing task through a normal Yard write first. Use its
+exact ID as the prefix of every bound native step: `[yard:TASK-ID] Local checklist wording`. The
+adapter updates that task in its original stage without creating another task or requiring a
+worker-owned stage. The prefix binds identity; the wording does not rename the task. Retain the
+prefix on every update. Unknown, malformed or duplicate bindings create no replacement; removing a
+bound step leaves the task unchanged. Another assignee's progress and terminal delegated tasks are
+preserved.
+
+An agent's end returns its still-active assignments to open, as the shared workflow says; the main
+agent's `Stop` at the end of an uninterrupted turn is not an end. Late native updates from an ended
+worker are ignored, and ambiguous actor identity changes no task. A new Codex session does not
+continue an earlier one. Startup context lists your assigned task IDs and original stages apart from
+your own stage; read Yard Log for any assignments omitted from that bounded context.
 
 Native hooks carry no token counters. During an identified native turn, the worker observes
 latest-request usage from an already running local Codex app server over its Unix-domain WebSocket,
