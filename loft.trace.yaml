@@ -27528,6 +27528,15 @@ links:
       - file: "crates/yardlog/tests/answers.rs"
         name: "a_decided_plan_sent_again_unchanged_waits_for_a_new_outcome"
         body: e1b2889d7fe064edd9b7c0549445e2feddd97d92ee1956403dabf59c4eb598bc
+  - node: 01a222ec-0f54-76a2-bbc1-a33c6360b486
+    reviewed: ebdcc68db8d43b19b22133176fb520c3be8031307175b68315d7b14906c4e94f
+    tests:
+      - file: "crates/yardlog/tests/answers.rs"
+        name: "a_plan_whose_pre_approval_changes_after_its_outcome_has_none_until_decided_again"
+        body: 3a37615cd8f6113ce2698402d7f63b00ddf826f761432e495dba8aa055f16c22
+      - file: "crates/yardlog/tests/answers.rs"
+        name: "a_plan_rewritten_after_its_outcome_has_none_until_decided_again"
+        body: 5b8212ada9221210651e4c9e1f1740b08873100ce96082f41426eb4c97339421
   - node: 01a1646f-546c-7521-9643-bbf7da5107e5
     reviewed: 31478f93fdea69515564e1c23d1bc86bfba8ec7e6b39178f067dd3ad521d614e
     tests:
@@ -35430,6 +35439,15 @@ links:
       - file: "crates/yardlog/src/guards/tests.rs"
         name: "a_pre_approval_takes_the_place_of_the_approval_and_of_no_other_step"
         body: 1e2bdd0e04c272d43d7c19204a3f7bb2d294db80ae077551059e168afa9044ad
+  - node: 01a222ec-0f55-702d-af3e-534c953cd13e
+    reviewed: 4539a08e7cf962ec663d8778dfdb6fe9b1508ed39395cd45f19ffd6b0b778e3e
+    tests:
+      - file: "crates/loft-cli/tests/yard_claude_guard_commits.rs"
+        name: "a_plan_whose_pre_approval_is_turned_on_after_its_decision_pre_approves_nothing_until_decided_again"
+        body: d9d32aa9b98b1854df6d4e8c48e28917e6151f329c91bd02c2e5b563933d9897
+      - file: "crates/yardlog/tests/answers.rs"
+        name: "a_plan_whose_pre_approval_changes_after_its_outcome_has_none_until_decided_again"
+        body: 3a37615cd8f6113ce2698402d7f63b00ddf826f761432e495dba8aa055f16c22
   - node: 01a222ec-0f55-702d-af3e-534d665f141b
     reviewed: 90b2ea2339772336b4178becd3d7785a0c8589a077699e6177d28829249cf68e
     tests:

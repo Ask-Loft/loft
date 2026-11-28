@@ -274,3 +274,22 @@ fn a_commit_of_spec_that_would_not_hold_the_working_trees_spec_is_denied_naming_
     assert!(reason.contains("spec-commit-differs-from-tree"), "{reason}");
     assert!(reason.contains(untracked), "{reason}");
 }
+
+#[test]
+fn a_plan_whose_pre_approval_is_turned_on_after_its_decision_pre_approves_nothing_until_decided_again()
+ {
+    let (mut yard, _served) = served();
+    yard.git = yard.git.clone().with("M ", PRODUCT);
+    viewed(&yard, "build", "v1");
+    let commit = running(&yard, "git commit -m spec");
+    decided_plan(&yard, "p1", false, "approved");
+    let turned_on = json!([{"id": "p1", "kind": "plan", "stage": "build", "title": "p1",
+        "markdown": "x", "preapprovesSpecEdits": true}]);
+    yard.write("s1", &turned_on.to_string(), &[]);
+    assert!(
+        denied(&hook(&yard, &commit, None)).is_some_and(|r| r.contains("spec-commit-before-gate")),
+        "the person decided the plan before it pre-approved anything"
+    );
+    decided_plan(&yard, "p1", true, "approved");
+    assert_eq!(hook(&yard, &commit, None)["hookOutput"], json!({}));
+}
