@@ -92,7 +92,9 @@ requirements:
       - key: 01a222ec-0f54-76a2-bbc1-a33a9f2aee59
         name: "`rev-parse -q --verify HEAD` prints the head commit the scenario scripts, and exits 1 printing nothing where it scripts none."
       - key: 01a222ec-0f54-76a2-bbc1-a33b35236fc6
-        name: "`diff-tree --root --no-commit-id --name-only --no-renames -r -z HEAD` prints, sorted and each ended by a NUL, the paths the scenario scripts for the head commit."
+        name: "`diff-tree --root --no-commit-id --name-only --no-renames -r -z <commit>` prints, sorted and each ended by a NUL, the paths the scenario scripts for that commit."
+      - key: 01a2230e-ecf2-72fe-b0d0-043ca6a39265
+        name: "`log -g -z --date=unix -n <count> --format=%H%x09%gd%x09%gs HEAD` prints, newest first and each ended by a NUL, the newest `<count>` reflog entries the scenario scripts, or all where it scripts fewer, each as its commit, `HEAD@{<seconds>}` and its subject, separated by tabs."
   - key: 01a130de-573a-77b2-b40b-d43a68f8b582
     statement:
       form: ubiquitous

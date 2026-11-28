@@ -87,6 +87,10 @@ requirements:
         name: "A commit that holds both and that the guard could not read before it ran is kept as a breach once it is made."
       - key: 01a222ec-0f55-702d-af3e-534af6694d0d
         name: "A commit given `--pathspec-from-file`, or run with `--amend`, counts as one the guard could not read before it ran."
+      - key: 01a2230e-ecf3-76e2-96bc-09fb03b79f40
+        name: "Only a commit that git's reflog records as made since the call started counts as made by it: a checkout, a pull, a merge, a reset or a rebase that moves the head commit is not kept as a breach."
+      - key: 01a2230e-ecf3-76e2-96bc-09fc78ed2e79
+        name: "Each commit a call makes is read, not only the last, and a call that fails is read as one that succeeds."
   - key: 01a21e01-0049-7466-8c54-e54344ff1e6c
     statement:
       form: unwanted
