@@ -11,6 +11,7 @@ pub mod package;
 pub mod server;
 mod settings;
 mod write;
+mod yard;
 
 use std::fmt;
 use std::io;
@@ -63,9 +64,14 @@ const YARD_SOURCE: &[(&str, &str)] = source![
     "yard":
     "SKILL.md",
     "agents/claude.md",
+    "agents/claude/planning.md",
+    "agents/claude/specification.md",
+    "agents/claude/waves.md",
     "agents/codex.md",
-    "agents/codex/planning-workflow.md",
+    "agents/codex/planning.md",
     "agents/codex/usage.md",
+    "agents/codex/waves.md",
+    "agents/codex/worktrees-and-delegation.md",
     "references/planning.md",
     "references/specification.md",
     "references/waves.md",

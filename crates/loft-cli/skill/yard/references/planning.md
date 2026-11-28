@@ -1,15 +1,5 @@
 # Planning
 
-## Plan, then wait to be asked to build
-
-Begin no stage that builds the change unless the person asked for the build as well as the plan.
-Where they asked you to plan, shape or specify the change, stop once the plan is written, and
-leave the build's stages `planned`: they show the road ahead without starting down it. Tell the
-person the plan is ready and that the build waits for them to ask for it. A plan the person
-approved counts as asking for the build it describes, through any supported approval interface.
-A question they answered does not, and a change to the specification the person approved does not
-count as asking for its build: it settles what is built, not when.
-
 ## Plan at the start of each branch
 
 When work that builds a change begins on a branch, each wave's branch included, plan the

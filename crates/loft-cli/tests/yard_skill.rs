@@ -5,6 +5,7 @@
 use std::collections::BTreeSet;
 use std::fs;
 
+use crate::common::disclosure::{disclosed, names};
 use crate::common::{Scratch, stderr, workspace};
 
 const SKILL: &str = "plugins/claude/loft/skills/yard";
@@ -69,7 +70,10 @@ fn the_shared_yard_workflow_teaches_the_modes_the_refusals_and_pre_approval() {
 
 #[test]
 fn the_claude_yard_adaptation_holds_the_native_tools_dialogs_tasks_and_planning() {
-    let text = read(&format!("{SOURCE}/agents/claude.md"));
+    let text = disclosed(
+        &format!("{SOURCE}/agents/claude.md"),
+        &format!("{SOURCE}/agents/claude"),
+    );
     assert_eq!(tool_names(&text), tool_names(&read(TOOLS)));
     for native in [
         "AskUserQuestion",
@@ -124,37 +128,17 @@ fn read(path: &str) -> String {
     fs::read_to_string(workspace().join(path)).unwrap_or_else(|_| panic!("no {path}"))
 }
 
-/// The text of `SKILL.md` under `directory` and of each file of its `references/`, in the order
-/// of their names, with every run of white space one space, so a phrase reads across lines.
-pub fn disclosed(directory: &str) -> String {
-    let mut text = read(&format!("{directory}/SKILL.md"));
-    for reference in references(directory) {
-        text.push('\n');
-        text.push_str(&read(&format!("{directory}/references/{reference}")));
-    }
-    text.split_whitespace().collect::<Vec<_>>().join(" ")
-}
-
-/// The names of the files of `references/` under `directory`, sorted; none where it has none.
-pub fn references(directory: &str) -> Vec<String> {
-    let Ok(entries) = fs::read_dir(workspace().join(directory).join("references")) else {
-        return Vec::new();
-    };
-    let mut names: Vec<String> = entries
-        .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
-        .collect();
-    names.sort();
-    names
-}
-
 /// The shared workflow's source, its references included.
 fn shared() -> String {
-    disclosed(SOURCE)
+    disclosed(
+        &format!("{SOURCE}/SKILL.md"),
+        &format!("{SOURCE}/references"),
+    )
 }
 
 /// The Claude package's text, its references included.
 fn skill() -> String {
-    disclosed(SKILL)
+    disclosed(&format!("{SKILL}/SKILL.md"), &format!("{SKILL}/references"))
 }
 
 /// Holds the skill to each phrase.
@@ -185,12 +169,7 @@ fn tool_names(text: &str) -> BTreeSet<String> {
 
 #[test]
 fn the_yard_skill_md_is_at_most_500_lines_beside_its_references_and_names_itself_alone() {
-    let mut files: Vec<String> = fs::read_dir(workspace().join(SKILL))
-        .unwrap()
-        .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
-        .collect();
-    files.sort();
-    assert_eq!(files, ["SKILL.md", "references"]);
+    assert_eq!(names(SKILL), ["SKILL.md", "references"]);
     let text = read(&format!("{SKILL}/SKILL.md"));
     assert!(
         text.lines().count() <= 500,

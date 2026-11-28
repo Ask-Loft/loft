@@ -13,3 +13,8 @@ End each wave with a review of the wave's changes as its last task, run as the h
 says. Fix the review's confirmed findings as `regular` tasks and list them in the stage's issue
 note. Ask the person, as one decision point, about the findings you dispute or that would change
 the scope.
+
+## The wave's review in Claude Code
+
+A wave's review is `/simplify`, then `/code-review`, each run with the Skill tool: `/simplify`
+applies its cleanups, and `/code-review` reports the findings you then fix or put to the person.

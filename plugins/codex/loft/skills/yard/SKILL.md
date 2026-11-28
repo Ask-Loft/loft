@@ -16,7 +16,6 @@ step produced, the decisions and the reports of Loft. Use the adaptation's opera
 write, wait, withdraw, close and record a publish. Each result gives the revision and the page's
 address; give the person the address when they ask where to answer.
 
-
 ## Route the situation
 
 Read a reference completely before the step it covers; one reading in a conversation is enough.
@@ -77,12 +76,6 @@ gives you the revision you last read when the session starts. Base each write on
 last read, in `basedOn`. A write refused because Yard Log changed names the blocks that changed
 under you: read them, then write again on the new revision.
 
-A read gives each `loft` block's report by its size in `reportBytes`, not the report: a report
-can run to hundreds of kilobytes, and the page draws them for the person. It also gives the number
-of items of each list it counts in `reportCounts`, such as 45 items in `graph.diff`: check what a report
-holds by its counts, and read it whole only for what they do not say. Where you need what a report
-holds, read with `reports` as well as `since`, so that only the reports you need come back.
-
 ## Open a stage for each step
 
 Before each step of the work, write a stage for it, `active`, with a goal that names what the step
@@ -90,8 +83,17 @@ leaves done ("The store reads and writes Yard Log as YAML", not "Work on the sto
 step ends, mark the stage `done`, or `dropped` with a note on why, before you open the next. Write
 the stages you foresee as `planned`, so the person sees the road ahead.
 
-Each agent can own one active stage. Before you work in another worktree or hand a task to another
-agent, read [`references/worktrees-and-delegation.md`](references/worktrees-and-delegation.md).
+Each agent can own one active stage.
+
+## Plan, then wait to be asked to build
+
+Begin no stage that builds the change unless the person asked for the build as well as the plan.
+Where they asked you to plan, shape or specify the change, stop once the plan is written, and
+leave the build's stages `planned`: they show the road ahead without starting down it. Tell the
+person the plan is ready and that the build waits for them to ask for it. A plan the person
+approved counts as asking for the build it describes, through any supported approval interface.
+A question they answered does not, and a change to the specification the person approved does not
+count as asking for its build: it settles what is built, not when.
 
 ## Keep each task true as you go
 
@@ -269,19 +271,6 @@ check what work is already done, and do not repeat completed work because anothe
 Interruption or session end disarms automatic continuation. A later genuine user prompt can rearm
 monitoring; an adapter-generated notification cannot. Normal turn completion leaves monitoring armed.
 
-### Planning workflow
-
-Use this workflow when the person asks for a plan, at the start of each branch that builds a
-change, waves included, and for the build plan required after specification approval and its
-separate commit. At a branch's start, suggest that the person switch Codex to Plan mode; the
-suggestion changes no mode. A changed requirement needs a plan for only the steps it affects.
-Keep implementation stages planned until the person has approved their plan and native mode
-permits their build. A wave's closing review runs `codex review --base PARENT`, naming the parent
-branch; work through what it reports as the shared workflow says.
-
-Read [`references/planning-workflow.md`](references/planning-workflow.md) completely before you
-plan: its planning boundary, its three phases and how to present the plan and wait.
-
 ### Plan steps
 
 The adapter mirrors successful `update_plan` calls into your working stage, the one your briefing
@@ -299,14 +288,6 @@ classification.
 Unbound steps need a working stage: none is mirrored while your active assigned tasks lie in more
 than one stage. A step mirrored into a stage you do not own is assigned to you. Keep stages,
 notes, decisions and Loft reports yourself.
-
-For delegated work, claim or assign the existing task through a normal Yard write first. Use
-its exact ID as the prefix of every bound native step: `[yard:TASK-ID] Local checklist wording`.
-The adapter updates that task in its original stage without creating another task or requiring
-a worker-owned stage. The prefix binds identity; the wording does not rename the task. Retain
-the prefix on every update. Unknown, malformed or duplicate bindings create no replacement;
-removing a bound step leaves the task unchanged. Another assignee's progress and terminal
-delegated tasks are preserved.
 
 An identified end or interruption returns your still-active assignments to open, retaining their
 assignee and execution history; it never implies completion. A subagent's stop, an interruption

@@ -70,19 +70,6 @@ check what work is already done, and do not repeat completed work because anothe
 Interruption or session end disarms automatic continuation. A later genuine user prompt can rearm
 monitoring; an adapter-generated notification cannot. Normal turn completion leaves monitoring armed.
 
-### Planning workflow
-
-Use this workflow when the person asks for a plan, at the start of each branch that builds a
-change, waves included, and for the build plan required after specification approval and its
-separate commit. At a branch's start, suggest that the person switch Codex to Plan mode; the
-suggestion changes no mode. A changed requirement needs a plan for only the steps it affects.
-Keep implementation stages planned until the person has approved their plan and native mode
-permits their build. A wave's closing review runs `codex review --base PARENT`, naming the parent
-branch; work through what it reports as the shared workflow says.
-
-Read [`references/planning-workflow.md`](references/planning-workflow.md) completely before you
-plan: its planning boundary, its three phases and how to present the plan and wait.
-
 ### Plan steps
 
 The adapter mirrors successful `update_plan` calls into your working stage, the one your briefing
@@ -100,14 +87,6 @@ classification.
 Unbound steps need a working stage: none is mirrored while your active assigned tasks lie in more
 than one stage. A step mirrored into a stage you do not own is assigned to you. Keep stages,
 notes, decisions and Loft reports yourself.
-
-For delegated work, claim or assign the existing task through a normal Yard write first. Use
-its exact ID as the prefix of every bound native step: `[yard:TASK-ID] Local checklist wording`.
-The adapter updates that task in its original stage without creating another task or requiring
-a worker-owned stage. The prefix binds identity; the wording does not rename the task. Retain
-the prefix on every update. Unknown, malformed or duplicate bindings create no replacement;
-removing a bound step leaves the task unchanged. Another assignee's progress and terminal
-delegated tasks are preserved.
 
 An identified end or interruption returns your still-active assignments to open, retaining their
 assignee and execution history; it never implies completion. A subagent's stop, an interruption

@@ -16,7 +16,6 @@ step produced, the decisions and the reports of Loft. Use the adaptation's opera
 write, wait, withdraw, close and record a publish. Each result gives the revision and the page's
 address; give the person the address when they ask where to answer.
 
-
 ## Route the situation
 
 Read a reference completely before the step it covers; one reading in a conversation is enough.
@@ -77,12 +76,6 @@ gives you the revision you last read when the session starts. Base each write on
 last read, in `basedOn`. A write refused because Yard Log changed names the blocks that changed
 under you: read them, then write again on the new revision.
 
-A read gives each `loft` block's report by its size in `reportBytes`, not the report: a report
-can run to hundreds of kilobytes, and the page draws them for the person. It also gives the number
-of items of each list it counts in `reportCounts`, such as 45 items in `graph.diff`: check what a report
-holds by its counts, and read it whole only for what they do not say. Where you need what a report
-holds, read with `reports` as well as `since`, so that only the reports you need come back.
-
 ## Open a stage for each step
 
 Before each step of the work, write a stage for it, `active`, with a goal that names what the step
@@ -90,8 +83,17 @@ leaves done ("The store reads and writes Yard Log as YAML", not "Work on the sto
 step ends, mark the stage `done`, or `dropped` with a note on why, before you open the next. Write
 the stages you foresee as `planned`, so the person sees the road ahead.
 
-Each agent can own one active stage. Before you work in another worktree or hand a task to another
-agent, read [`references/worktrees-and-delegation.md`](references/worktrees-and-delegation.md).
+Each agent can own one active stage.
+
+## Plan, then wait to be asked to build
+
+Begin no stage that builds the change unless the person asked for the build as well as the plan.
+Where they asked you to plan, shape or specify the change, stop once the plan is written, and
+leave the build's stages `planned`: they show the road ahead without starting down it. Tell the
+person the plan is ready and that the build waits for them to ask for it. A plan the person
+approved counts as asking for the build it describes, through any supported approval interface.
+A question they answered does not, and a change to the specification the person approved does not
+count as asking for its build: it settles what is built, not when.
 
 ## Keep each task true as you go
 
@@ -262,35 +264,6 @@ owner's review. The end of an uninterrupted turn of the main agent leaves them a
 After `/clear` or a resume, Claude Code goes on under a new session id, and the plugin records
 that the new session continues the one that ended. It keeps that session's stages, tasks and
 open submissions, and starts from the revision it last read.
-
-## Plan the build in plan mode once the change is approved
-
-Once the person has approved a change to `spec/` and it is committed, call `EnterPlanMode` before
-you write any code of the build, even where the person asked for the build as well. In plan mode,
-read the specification back and present the build as a plan with `ExitPlanMode`, worked out from
-the specification the person approved: which criteria each step meets, and the tests that will
-verify them. The build begins only once the person approves that plan; a plan they reject you
-revise in plan mode with their reason, and present again.
-
-A plan you present with `ExitPlanMode` reaches Yard Log as a `plan` block and may be approved or
-rejected on the page or in the terminal. Approved on the page, it ends plan mode and you go on in
-auto mode. Rejected on the page, `ExitPlanMode` is denied with the person's reason: revise the plan
-in plan mode and present it again.
-
-Where the host ends `ExitPlanMode` before the person decided the plan, as a host that shows no
-plan dialog does, nobody has rejected it: wait with `yard_wait` on the submission its result names,
-and act on the person's decision as on one given in the terminal.
-
-Where the person changes a requirement once the plan is approved, have the change approved through
-the spec gate, then commit the change to `spec/` and record its `spec-change` view before you write
-any code that meets it. Then call `EnterPlanMode` and present with `ExitPlanMode` only the steps
-whose criteria the change touches, each as it now stands. The steps of the approved plan that the
-change leaves untouched stand, and are not presented again.
-
-At the start of a branch that builds a change, call `EnterPlanMode` before its first code; where
-the specification changes first, that is the plan mode above. A wave's review is `/simplify`, then
-`/code-review`, each run with the Skill tool: `/simplify` applies its cleanups, and `/code-review`
-reports the findings you then fix or put to the person.
 
 Record the publish with `yard_published` on the base branch once `loft publish` is committed.
 Where `yard_read` reports that git ignores `.yard/`, commit nothing of `.yard/`.

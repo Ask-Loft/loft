@@ -16,7 +16,6 @@ step produced, the decisions and the reports of Loft. Use the adaptation's opera
 write, wait, withdraw, close and record a publish. Each result gives the revision and the page's
 address; give the person the address when they ask where to answer.
 
-
 ## Route the situation
 
 Read a reference completely before the step it covers; one reading in a conversation is enough.
@@ -77,12 +76,6 @@ gives you the revision you last read when the session starts. Base each write on
 last read, in `basedOn`. A write refused because Yard Log changed names the blocks that changed
 under you: read them, then write again on the new revision.
 
-A read gives each `loft` block's report by its size in `reportBytes`, not the report: a report
-can run to hundreds of kilobytes, and the page draws them for the person. It also gives the number
-of items of each list it counts in `reportCounts`, such as 45 items in `graph.diff`: check what a report
-holds by its counts, and read it whole only for what they do not say. Where you need what a report
-holds, read with `reports` as well as `since`, so that only the reports you need come back.
-
 ## Open a stage for each step
 
 Before each step of the work, write a stage for it, `active`, with a goal that names what the step
@@ -90,8 +83,17 @@ leaves done ("The store reads and writes Yard Log as YAML", not "Work on the sto
 step ends, mark the stage `done`, or `dropped` with a note on why, before you open the next. Write
 the stages you foresee as `planned`, so the person sees the road ahead.
 
-Each agent can own one active stage. Before you work in another worktree or hand a task to another
-agent, read [`references/worktrees-and-delegation.md`](references/worktrees-and-delegation.md).
+Each agent can own one active stage.
+
+## Plan, then wait to be asked to build
+
+Begin no stage that builds the change unless the person asked for the build as well as the plan.
+Where they asked you to plan, shape or specify the change, stop once the plan is written, and
+leave the build's stages `planned`: they show the road ahead without starting down it. Tell the
+person the plan is ready and that the build waits for them to ask for it. A plan the person
+approved counts as asking for the build it describes, through any supported approval interface.
+A question they answered does not, and a change to the specification the person approved does not
+count as asking for its build: it settles what is built, not when.
 
 ## Keep each task true as you go
 

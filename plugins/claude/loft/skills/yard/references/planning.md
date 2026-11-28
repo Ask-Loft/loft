@@ -1,15 +1,5 @@
 # Planning
 
-## Plan, then wait to be asked to build
-
-Begin no stage that builds the change unless the person asked for the build as well as the plan.
-Where they asked you to plan, shape or specify the change, stop once the plan is written, and
-leave the build's stages `planned`: they show the road ahead without starting down it. Tell the
-person the plan is ready and that the build waits for them to ask for it. A plan the person
-approved counts as asking for the build it describes, through any supported approval interface.
-A question they answered does not, and a change to the specification the person approved does not
-count as asking for its build: it settles what is built, not when.
-
 ## Plan at the start of each branch
 
 When work that builds a change begins on a branch, each wave's branch included, plan the
@@ -29,3 +19,18 @@ Once the person approves the implementation plan, register every planned impleme
 in Yard Log before the first implementation task starts. Use the host adaptation's task
 mirroring when available, or write explicit `task` blocks otherwise. Put each task in its
 stage, ready to be marked `active` when its work begins.
+
+## Plan mode in Claude Code
+
+At the start of a branch that builds a change, call `EnterPlanMode` before its first code; where the
+specification changes first, that is the plan mode of
+[`references/specification.md`](references/specification.md).
+
+A plan you present with `ExitPlanMode` reaches Yard Log as a `plan` block and may be approved or
+rejected on the page or in the terminal. Approved on the page, it ends plan mode and you go on in
+auto mode. Rejected on the page, `ExitPlanMode` is denied with the person's reason: revise the plan
+in plan mode and present it again.
+
+Where the host ends `ExitPlanMode` before the person decided the plan, as a host that shows no
+plan dialog does, nobody has rejected it: wait with `yard_wait` on the submission its result names,
+and act on the person's decision as on one given in the terminal.

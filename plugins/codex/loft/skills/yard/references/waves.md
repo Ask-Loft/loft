@@ -13,3 +13,8 @@ End each wave with a review of the wave's changes as its last task, run as the h
 says. Fix the review's confirmed findings as `regular` tasks and list them in the stage's issue
 note. Ask the person, as one decision point, about the findings you dispute or that would change
 the scope.
+
+## The wave's review on Codex
+
+A wave's closing review runs `codex review --base PARENT`, naming the parent branch; work through
+what it reports as the shared workflow says.

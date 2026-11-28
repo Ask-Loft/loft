@@ -22,6 +22,12 @@ is a later block.
   merged and its Yard Log closed: name the branch whose Yard Log the merge brought in, and commit
   `.yard/` after it. It is the one block that closed Yard Log takes.
 
+A read gives each `loft` block's report by its size in `reportBytes`, not the report: a report
+can run to hundreds of kilobytes, and the page draws them for the person. It also gives the number
+of items of each list it counts in `reportCounts`, such as 45 items in `graph.diff`: check what a report
+holds by its counts, and read it whole only for what they do not say. Where you need what a report
+holds, read with `reports` as well as `since`, so that only the reports you need come back.
+
 Put what the report does not say in the block's `note`: why the change is shaped as it is, or what
 the person should look at. A refused `loft` block names the command that failed and why: fix the
 cause rather than writing the report as a note.

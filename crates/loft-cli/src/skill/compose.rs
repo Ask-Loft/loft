@@ -1,8 +1,7 @@
 //! Composition for a host: the skill's host-neutral source becomes one host's package. The
 //! Claude Code package takes the frontmatter fragment, the route bullet and the host reference
 //! under `agents/claude/`, and holds no `agents/` directory; the Codex package keeps
-//! `agents/openai.yaml` alone. No package carries another host's adaptation. The `yard` skill
-//! composes for each host with a Yard adapter: its shared workflow, then that host's adaptation.
+//! `agents/openai.yaml` alone. No package carries another host's adaptation.
 
 use std::fmt;
 
@@ -59,8 +58,10 @@ pub enum ComposeError {
     Budget { length: usize, limit: usize },
     /// The router does not name the anchor bullet exactly once.
     Anchor(usize),
-    /// A host's reference has the name of a shared reference: its path in the package.
-    Collision(String),
+    /// A `yard` package holds a reference its `SKILL.md` does not link: its path.
+    Unlinked(String),
+    /// A `yard` package's `SKILL.md` links a reference the package does not hold: its path.
+    Dangling(String),
 }
 
 impl fmt::Display for ComposeError {
@@ -85,10 +86,18 @@ impl fmt::Display for ComposeError {
                 formatter,
                 "the router names `{ANCHOR}` {count} times, not once"
             ),
-            Self::Collision(path) => write!(
-                formatter,
-                "a host reference and a shared reference are both `{path}`"
-            ),
+            Self::Unlinked(path) => {
+                write!(
+                    formatter,
+                    "`SKILL.md` does not link `{path}`, which the package holds"
+                )
+            }
+            Self::Dangling(path) => {
+                write!(
+                    formatter,
+                    "`SKILL.md` links `{path}`, which the package does not hold"
+                )
+            }
         }
     }
 }
@@ -130,44 +139,11 @@ pub fn compose(host: Host, source: &[(&str, &str)]) -> Result<Files, ComposeErro
     Ok(files)
 }
 
-/// The `yard` package whose host adaptation lies at `adaptation` in `source`: its `SKILL.md`,
-/// the shared workflow followed by a line break and the adaptation, and beside it the shared
-/// `references/` and, as references too, the files of the host's own folder, the adaptation's
-/// path without `.md`.
-///
-/// # Errors
-///
-/// [`ComposeError::Missing`] for a source without the shared workflow or the adaptation, and
-/// [`ComposeError::Collision`] for a host reference named as a shared one is.
-pub fn compose_yard(
-    adaptation: &'static str,
-    source: &[(&str, &str)],
-) -> Result<Files, ComposeError> {
-    let skill_md = format!(
-        "{}\n{}",
-        find(source, "SKILL.md")?,
-        find(source, adaptation)?
-    );
-    let folder = format!("{}/", adaptation.trim_end_matches(".md"));
-    let mut files = vec![("SKILL.md".to_owned(), skill_md)];
-    for (path, text) in source {
-        let name = if path.starts_with("references/") {
-            (*path).to_owned()
-        } else if let Some(name) = path.strip_prefix(folder.as_str()) {
-            format!("references/{name}")
-        } else {
-            continue;
-        };
-        if files.iter().any(|(each, _)| *each == name) {
-            return Err(ComposeError::Collision(name));
-        }
-        files.push((name, (*text).to_owned()));
-    }
-    Ok(files)
-}
-
 /// The text of the file at `path` in `source`.
-fn find<'a>(source: &[(&str, &'a str)], path: &'static str) -> Result<&'a str, ComposeError> {
+pub(super) fn find<'a>(
+    source: &[(&str, &'a str)],
+    path: &'static str,
+) -> Result<&'a str, ComposeError> {
     source
         .iter()
         .find(|(each, _)| *each == path)
@@ -242,7 +218,7 @@ fn budget(frontmatter: &[&str], added: &[&str]) -> Result<(), ComposeError> {
 
 #[cfg(test)]
 mod tests {
-    use super::{ComposeError, Host, LISTING_BUDGET, compose, compose_yard};
+    use super::{ComposeError, Host, LISTING_BUDGET, compose};
 
     const SKILL_MD: &str = "---\nname: x\ndescription: d\n---\n\n- Read `references/the-loop.md`\n  first.\n- Read `references/b.md`.\n";
 
@@ -335,70 +311,5 @@ mod tests {
                 format!("the fragment defines `{field}`, which `SKILL.md` owns")
             );
         }
-    }
-
-    #[test]
-    fn a_yard_package_is_the_shared_workflow_a_blank_line_and_its_host_adaptation() {
-        let source = [
-            ("SKILL.md", "shared\n"),
-            ("agents/claude.md", "claude\n"),
-            ("agents/codex.md", "codex\n"),
-        ];
-        assert_eq!(
-            compose_yard("agents/codex.md", &source),
-            Ok(vec![(
-                "SKILL.md".to_owned(),
-                "shared\n\ncodex\n".to_owned()
-            )])
-        );
-    }
-
-    #[test]
-    fn a_yard_source_without_the_adaptation_does_not_compose() {
-        let source = [("SKILL.md", "shared\n")];
-        assert_eq!(
-            compose_yard("agents/claude.md", &source),
-            Err(ComposeError::Missing("agents/claude.md"))
-        );
-    }
-
-    #[test]
-    fn a_yard_package_holds_the_shared_references_and_its_own_host_s_alone() {
-        let source = [
-            ("SKILL.md", "shared\n"),
-            ("agents/claude.md", "claude\n"),
-            ("agents/claude/plan-mode.md", "plan mode\n"),
-            ("agents/codex.md", "codex\n"),
-            ("agents/codex/usage.md", "usage\n"),
-            ("references/waves.md", "waves\n"),
-        ];
-        let paths: Vec<String> = compose_yard("agents/codex.md", &source)
-            .unwrap()
-            .into_iter()
-            .map(|(path, _)| path)
-            .collect();
-        assert_eq!(
-            paths,
-            ["SKILL.md", "references/usage.md", "references/waves.md"]
-        );
-    }
-
-    #[test]
-    fn a_host_reference_named_as_a_shared_one_does_not_compose() {
-        let source = [
-            ("SKILL.md", "shared\n"),
-            ("agents/codex.md", "codex\n"),
-            ("agents/codex/waves.md", "host waves\n"),
-            ("references/waves.md", "waves\n"),
-        ];
-        let refused = compose_yard("agents/codex.md", &source);
-        assert_eq!(
-            refused,
-            Err(ComposeError::Collision("references/waves.md".to_owned()))
-        );
-        assert_eq!(
-            refused.unwrap_err().to_string(),
-            "a host reference and a shared reference are both `references/waves.md`"
-        );
     }
 }

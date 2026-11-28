@@ -64,35 +64,6 @@ After `/clear` or a resume, Claude Code goes on under a new session id, and the 
 that the new session continues the one that ended. It keeps that session's stages, tasks and
 open submissions, and starts from the revision it last read.
 
-## Plan the build in plan mode once the change is approved
-
-Once the person has approved a change to `spec/` and it is committed, call `EnterPlanMode` before
-you write any code of the build, even where the person asked for the build as well. In plan mode,
-read the specification back and present the build as a plan with `ExitPlanMode`, worked out from
-the specification the person approved: which criteria each step meets, and the tests that will
-verify them. The build begins only once the person approves that plan; a plan they reject you
-revise in plan mode with their reason, and present again.
-
-A plan you present with `ExitPlanMode` reaches Yard Log as a `plan` block and may be approved or
-rejected on the page or in the terminal. Approved on the page, it ends plan mode and you go on in
-auto mode. Rejected on the page, `ExitPlanMode` is denied with the person's reason: revise the plan
-in plan mode and present it again.
-
-Where the host ends `ExitPlanMode` before the person decided the plan, as a host that shows no
-plan dialog does, nobody has rejected it: wait with `yard_wait` on the submission its result names,
-and act on the person's decision as on one given in the terminal.
-
-Where the person changes a requirement once the plan is approved, have the change approved through
-the spec gate, then commit the change to `spec/` and record its `spec-change` view before you write
-any code that meets it. Then call `EnterPlanMode` and present with `ExitPlanMode` only the steps
-whose criteria the change touches, each as it now stands. The steps of the approved plan that the
-change leaves untouched stand, and are not presented again.
-
-At the start of a branch that builds a change, call `EnterPlanMode` before its first code; where
-the specification changes first, that is the plan mode above. A wave's review is `/simplify`, then
-`/code-review`, each run with the Skill tool: `/simplify` applies its cleanups, and `/code-review`
-reports the findings you then fix or put to the person.
-
 Record the publish with `yard_published` on the base branch once `loft publish` is committed.
 Where `yard_read` reports that git ignores `.yard/`, commit nothing of `.yard/`.
 When the branch's work is finished, close Yard Log with `yard_close`, commit the closed Yard Log

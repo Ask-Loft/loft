@@ -13,7 +13,7 @@ use std::path::Path;
 use serde_json::json;
 
 use super::compose::{self, Files, Host};
-use super::{SOURCE, YARD_PAGE_SOURCE, YARD_SOURCE, discovery, write};
+use super::{SOURCE, YARD_PAGE_SOURCE, YARD_SOURCE, discovery, write, yard};
 use crate::finish::Finished;
 use crate::json;
 use crate::out::outln;
@@ -62,7 +62,7 @@ fn packages(plugins: &[Plugin]) -> Vec<Package> {
             // The sources are embedded, and their tests compose them for every host.
             let spec = compose::compose(plugin.host, SOURCE).expect("the embedded skill composes");
             let yard = plugin.yard.map(|adaptation| {
-                compose::compose_yard(adaptation, YARD_SOURCE).expect("the embedded yard composes")
+                yard::compose(adaptation, YARD_SOURCE).expect("the embedded yard composes")
             });
             [
                 Package {
