@@ -134,18 +134,26 @@ pub fn judge(
         root: !viewed && (replayed.mode == Mode::Spec || commits_spec),
         checks: commits_spec,
     };
-    let mut gate = facts::gate(log, root, read);
-    gate.view_at_root |= viewed;
-    let facts = Facts {
-        gate,
-        plans: facts::plans(log, agent, replayed.warned_in_stage),
+    let plans = facts::plans(log, agent, replayed.warned_in_stage);
+    let judged_with = |read| {
+        let mut gate = facts::gate(log, root, read);
+        gate.view_at_root |= viewed;
+        let facts = Facts { gate, plans };
+        actions
+            .iter()
+            .filter_map(|action| guards::judge(replayed.mode, action, facts))
+            .collect::<Vec<Breach>>()
     };
-    let breaches: Vec<Breach> = actions
-        .iter()
-        .filter_map(|action| guards::judge(replayed.mode, action, facts))
-        .collect();
+    let mut breaches = judged_with(read);
     if breaches.is_empty() {
         return Vec::new();
+    }
+    // A refusal in `spec` names the steps of the gate still to take, the checks among them.
+    if replayed.mode == Mode::Spec && !read.checks {
+        breaches = judged_with(facts::Read {
+            checks: true,
+            ..read
+        });
     }
     let (level, _) = level(root);
     breaches

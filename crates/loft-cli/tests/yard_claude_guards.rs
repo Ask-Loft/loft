@@ -95,6 +95,29 @@ fn an_edit_outside_spec_is_denied_in_spec_naming_the_gate_and_kept_as_a_guard_ev
 }
 
 #[test]
+fn a_refusal_in_spec_names_the_checks_only_while_they_fail() {
+    let (yard, served) = served();
+    in_spec(&yard, &served);
+    let reason = denied(&hook(&yard, &editing(&yard, "src/lib.rs"), None))
+        .expect("the edit is denied")
+        .to_owned();
+    assert!(
+        reason.contains("Next: 1. Record a `spec-change` view"),
+        "{reason}"
+    );
+    let path = yard.scratch.0.join(PRODUCT);
+    let text = std::fs::read_to_string(&path).unwrap();
+    std::fs::write(&path, format!("{text}\n\n")).unwrap();
+    let reason = denied(&hook(&yard, &editing(&yard, "src/lib.rs"), None))
+        .expect("the edit is denied")
+        .to_owned();
+    assert!(
+        reason.contains("Next: 1. Make `loft fmt --check`"),
+        "{reason}"
+    );
+}
+
+#[test]
 fn a_refusal_reaches_the_page_in_its_session_s_activity_with_its_rule_and_its_stage() {
     let (yard, served) = served();
     in_spec(&yard, &served);

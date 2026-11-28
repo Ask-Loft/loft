@@ -35149,6 +35149,9 @@ links:
     reviewed: f1c663312cfcc0eb664a46218e5bc0eaf802b3cb7e57eb9f2b05d78e61f93119
     tests:
       - file: "crates/loft-cli/tests/yard_claude_guards.rs"
+        name: "a_refusal_in_spec_names_the_checks_only_while_they_fail"
+        body: eaf5bec9e0be67a23c8c92308abbc2ce9282caefb14bf1c4cf370b31c7cbf360
+      - file: "crates/loft-cli/tests/yard_claude_guards.rs"
         name: "an_edit_outside_spec_is_denied_in_spec_naming_the_gate_and_kept_as_a_guard_event"
         body: b848ab72c9254391bac4303cf89d30320ea6be889151716e7bc0530192cf346c
       - file: "crates/yardlog/src/guards/tests.rs"
