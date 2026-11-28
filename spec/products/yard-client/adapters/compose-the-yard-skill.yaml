@@ -2,7 +2,7 @@ key: 01a177f9-8294-77e4-aa6e-705fbff4e41f
 slug: compose-the-yard-skill
 name: "Compose the Yard skill"
 body: |
-  The shared Yard workflow has one source under `crates/loft-cli/skill/yard/`, disclosed in steps: its `SKILL.md` holds what every session needs and routes to the files of `references/`, each read only when its situation comes up. The shared source names no host or native host tool; the Claude-specific tools, task metadata, automatic mirroring and plan-mode instructions lie in `agents/claude.md`, and a host's situational instructions in its own folder, `agents/<host>/`. Composition appends the host's adaptation to the common `SKILL.md`, within its name, description fields and 500-line ceiling, and places beside it the shared references and the host's own, so the agent's context holds only what its step needs.
+  The shared Yard workflow has one source under `crates/loft-cli/skill/yard/`, disclosed in steps: its `SKILL.md` holds what every session needs and routes to the files of `references/`, each read only when its situation comes up. The shared source names no host or native host tool; the Claude-specific tools, task metadata, automatic mirroring and plan-mode instructions lie in `agents/claude.md`, and a host's situational instructions in its own folder, `agents/<host>/`. Composition appends the host's adaptation to the common `SKILL.md`, within its name, description fields and 500-line ceiling, and places beside it the shared references, each followed by the host's file of the same name where it has one, and the host's references of its own, so the agent's context holds only what its step needs and a situation's host instructions come with its shared ones.
 
   The Codex adaptation lies in agents/codex.md beside the shared source. It describes the six Yard CLI operations, page-based questions and plans, automatic plan-step mirroring and the limits of native integration. Both plugins carry the composition for their own adapter. Codex, which offers a plugin no command of its own, also carries a skill `yard-page` that gives the person the Yard page's address through `loft yard page`, as Claude Code's `/yard-pane` does. The existing specification skill's installation is unchanged: loft skill install installs loft-spec alone. `loft` embeds the Yard source and composes the Yard packages, as it composes `loft-spec`: `loft skill package` rewrites them, and a guard detects drift.
 
@@ -33,7 +33,9 @@ requirements:
       - key: 01a222c1-6a9b-715f-9f8d-7392c8aefbe6
         name: "A package's SKILL.md links each reference the package holds, with when to read it, and each link names a file the package holds."
       - key: 01a222c1-6a9b-715f-9f8d-739309a36953
-        name: "The composition refuses a host reference whose name a shared reference already has."
+        name: "A host reference whose name a shared reference has is appended to that reference, after a line break, as the adaptation is to `SKILL.md`."
+      - key: 01a222cb-cde3-755c-b8ea-db7b3e6e2c20
+        name: "The composition refuses a package whose SKILL.md leaves a reference it holds unlinked, or links one it does not hold."
       - key: 01a1787c-f803-70b1-b946-b71b18646046
         name: "The Codex adaptation names caller identity, revision handling, all six Yard CLI operations, task mirroring and page-based submissions."
       - key: 01a1d144-b627-70b3-a7fa-119f826bb1a9
