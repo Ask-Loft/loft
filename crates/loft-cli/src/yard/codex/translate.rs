@@ -289,6 +289,24 @@ fn translated(
     Ok(events)
 }
 
+/// The failed end of the tool call `hook` starts, for a call a guard refuses: Codex runs no
+/// `PostToolUse` for a call denied before it ran, which would leave it under way and its edit's
+/// move to `spec` standing.
+pub fn refused_end(hook: &Hook, state: &State, at: &str) -> Option<Value> {
+    let caller = hook.caller(state)?;
+    let mut event = envelope(
+        "tool.end",
+        (hook.session(), hook.dir()),
+        caller.agent.as_ref(),
+        hook.0["turn_id"].as_str(),
+        at,
+    );
+    event["tool"] = json!(hook.0["tool_name"].as_str()?);
+    event["call"] = json!(hook.0["tool_use_id"].as_str()?);
+    event["failed"] = json!(true);
+    Some(event)
+}
+
 /// Whether `changed`, whether `spec/` holds a change, differs from `caller`'s last answer, which
 /// it replaces: only a `true` answer is kept, and an agent with none kept has seen no change.
 fn answered(state: &mut State, caller: &Caller, changed: bool) -> bool {

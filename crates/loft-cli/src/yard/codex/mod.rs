@@ -5,6 +5,7 @@ mod app_server;
 mod commands;
 mod consulted;
 mod context;
+mod guard;
 mod notification_discovery;
 mod notification_hooks;
 mod notification_state;
@@ -112,7 +113,8 @@ fn handle(hook: &translate::Hook, port: u16) -> Result<Value> {
         return Ok(json!({}));
     }
     let files = state::Files::of(hook)?;
-    let consulted = consulted::fields(hook);
+    let call = consulted::call(hook);
+    let consulted = consulted::fields(call.as_ref());
     // Asked of git before the session's lock is taken, as what a call consults is.
     let spec = (hook.kind() == translate::HookKind::PostToolUse)
         .then(|| {
@@ -123,12 +125,13 @@ fn handle(hook: &translate::Hook, port: u16) -> Result<Value> {
         .map(|(_, changed)| changed);
     // Serializes hooks and task mirrors for this session; the worker never holds this lock
     // while posting, so an unavailable page cannot delay a native tool.
-    let (caller, disposition, ended) = files.update(|state| {
+    let guarded = guard::judge(hook, call.as_ref());
+    let (caller, disposition, ended, guarded) = files.update(|state| {
         let caller = hook.caller(state);
         let disposition =
             notification_hooks::record(hook, caller.as_ref(), &mut state.notifications);
         if disposition == notification_hooks::Disposition::Canceled {
-            return Ok((caller, disposition, false));
+            return Ok((caller, disposition, false, None));
         }
         let events = translate::events(hook, state, &consulted, spec)?;
         let key = caller.as_ref().map(task_writes::actor_key);
@@ -141,8 +144,9 @@ fn handle(hook: &translate::Hook, port: u16) -> Result<Value> {
         }
         usage::native(hook, state);
         state.keep(events);
+        let guarded = guard::keep(guarded, hook, state);
         let ended = key.is_some_and(|key| state.ended_tasks.contains(&key));
-        Ok((caller, disposition, ended))
+        Ok((caller, disposition, ended, guarded))
     })?;
     if disposition == notification_hooks::Disposition::Canceled {
         return Ok(
@@ -162,6 +166,12 @@ fn handle(hook: &translate::Hook, port: u16) -> Result<Value> {
     }
     if disposition != notification_hooks::Disposition::Notification {
         observer::readiness(&files, hook);
+    }
+    if let Some(reply) = guarded
+        .as_ref()
+        .and_then(|judged| guard::reply(hook, judged))
+    {
+        return Ok(reply);
     }
     let Some(caller) = caller else {
         return Ok(json!({}));

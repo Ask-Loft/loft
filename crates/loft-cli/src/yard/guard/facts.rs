@@ -1,0 +1,156 @@
+//! The facts a guard reads without judgment (the Feature "Guard each mode"): what Yard Log holds
+//! of the spec gate and of the plans, the tree's state root, whether the checks pass, and the
+//! repository's level.
+
+use std::path::Path;
+
+use loftspec::codec::Files;
+use loftspec::lint::Severity;
+use loftspec::publish::ReadTree;
+use loftspec_store::repository::GitCommand;
+use yardlog::body::{Body, Kind, Recorded, Verdict, View};
+use yardlog::guards::{Approval, Gate, Level, Plans};
+use yardlog::log::{Block, Given, Happened};
+use yardlog::{Act, Agent, Time, YardLog};
+
+/// The level `loft.guards` names in the local configuration of the repository at `root`, and
+/// the value where it names none of the three; `enforce` where git cannot tell.
+pub fn level(root: &Path) -> (Level, Option<String>) {
+    let value = GitCommand::default()
+        .config_get(root, "loft.guards")
+        .ok()
+        .flatten();
+    Level::read(value.as_deref())
+}
+
+/// What of the tree a guard reads: its state root, and whether the checks pass.
+#[derive(Debug, Clone, Copy)]
+pub struct Read {
+    pub root: bool,
+    pub checks: bool,
+}
+
+/// Where the specification of the tree at `root` stands on its way through the spec gate, as
+/// Yard Log `log` holds it, with the tree read once, and only for what `read` asks: the view
+/// recorded last, and the approval sent last since it was, both by time and then revision.
+pub fn gate(log: &YardLog, root: &Path, read: Read) -> Gate {
+    let files = (read.root || read.checks)
+        .then(|| crate::stop::read_files(root).ok())
+        .flatten();
+    let view = log
+        .blocks()
+        .filter_map(|block| Some((when(&block.current().act), spec_change(block)?)))
+        .max_by_key(|(at, _)| *at);
+    let tree_root = files.as_ref().filter(|_| read.root).and_then(state_root);
+    let view_at_root = tree_root.is_some()
+        && view.and_then(|(_, recorded)| recorded.state_root.clone()) == tree_root;
+    let approval = view
+        .and_then(|(viewed, _)| {
+            log.blocks()
+                .filter(|block| block.kind == Kind::Approval)
+                .filter_map(|block| Some((sent(log, block).filter(|at| *at >= viewed)?, block)))
+                .max_by_key(|(at, _)| *at)
+        })
+        .map_or(Approval::Unsent, |(_, block)| approval(log, block));
+    Gate {
+        checks_pass: read.checks.then(|| files.as_ref().is_some_and(checks_pass)),
+        view_at_root,
+        approval,
+        preapproved: preapproved(log),
+    }
+}
+
+/// What Yard Log's plans say for `agent`, warned already in its working stage or not.
+pub fn plans(log: &YardLog, agent: &Agent, warned_in_stage: bool) -> Plans {
+    let plans = || log.blocks().filter(|block| block.kind == Kind::Plan);
+    let waiting = plans().any(|block| {
+        decided(log, block).is_none()
+            && log
+                .open_holder(block.key)
+                .is_some_and(|submission| submission.sender().agent() == Some(agent))
+    });
+    Plans {
+        approved: plans().any(|block| decided(log, block) == Some(Verdict::Approved)),
+        waiting,
+        warned_in_stage,
+    }
+}
+
+/// The state root of the tree `files`, where its specification reads and its references
+/// resolve.
+fn state_root(files: &Files) -> Option<String> {
+    let tree = ReadTree::read(files).ok()?;
+    tree.roots().ok().map(|(_, state)| state.to_string())
+}
+
+/// When an Act was made, by its time and then its revision.
+fn when(act: &Act) -> (Time, u64) {
+    (act.at, act.revision)
+}
+
+/// When the block was last sent, in the latest submission that holds it, where it was.
+fn sent(log: &YardLog, block: &Block) -> Option<(Time, u64)> {
+    log.root
+        .submissions
+        .iter()
+        .filter(|submission| submission.blocks.contains(&block.key))
+        .filter_map(|submission| {
+            let send = submission
+                .changes
+                .iter()
+                .find(|change| change.what == Happened::Sent)?;
+            Some(when(&send.act))
+        })
+        .max()
+}
+
+/// Where and when a block's `spec-change` view was recorded, where the block is one.
+fn spec_change(block: &Block) -> Option<&Recorded> {
+    match &block.current().body {
+        Body::Loft(loft) if loft.view == View::SpecChange => Some(&loft.recorded),
+        _ => None,
+    }
+}
+
+/// Whether `loft fmt --check` and `loft check --fail-on warning` pass over the tree `files`.
+fn checks_pass(files: &Files) -> bool {
+    let formatted =
+        loftspec::fmt::format(files).is_ok_and(|formatted| formatted.changed.is_empty());
+    formatted
+        && crate::check::Report::of(files, None)
+            .is_ok_and(|report| report.outcome(Some(Severity::Warning)) == crate::check::PASSED)
+}
+
+/// The person's verdict on an approval or a plan, where they gave one.
+fn decided(log: &YardLog, block: &Block) -> Option<Verdict> {
+    match &block.counted(log)?.given {
+        Given::Outcome { verdict, .. } => Some(*verdict),
+        Given::Answer { .. } => None,
+    }
+}
+
+/// The state of an approval: decided, sent in a submission still open, or neither.
+fn approval(log: &YardLog, block: &Block) -> Approval {
+    match decided(log, block) {
+        Some(Verdict::Approved) => Approval::Approved,
+        Some(_) => Approval::Rejected,
+        None if log.open_holder(block.key).is_some() => Approval::Open,
+        None => Approval::Unsent,
+    }
+}
+
+/// Whether the latest plan the person approved, by the time and then the revision of the
+/// approval, pre-approves the specification's edits.
+fn preapproved(log: &YardLog) -> bool {
+    log.blocks()
+        .filter(|block| block.kind == Kind::Plan)
+        .filter_map(|block| {
+            let response = block.counted(log)?;
+            matches!(response.given, Given::Outcome { verdict: Verdict::Approved, .. })
+                .then_some((when(&response.act), block))
+        })
+        .max_by_key(|(when, _)| *when)
+        .is_some_and(|(_, block)| {
+            matches!(&block.current().body, Body::Plan(plan) if plan.preapproves_spec_edits)
+        })
+}

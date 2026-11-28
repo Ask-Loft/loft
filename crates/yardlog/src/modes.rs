@@ -30,13 +30,17 @@ impl Mode {
 }
 
 /// What moves an agent between modes.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Input {
     /// The host reports its plan mode entered (`true`) or left (`false`); heard for a session's
     /// main agent only.
     HostPlan(bool),
-    /// An edit of a file under the tree's `spec/` starts.
-    SpecEdit,
+    /// An edit of a file under the tree's `spec/` starts, in the tool call it names where it
+    /// names one.
+    SpecEdit(Option<String>),
+    /// The tool call it names ends failed, refused or not: an edit under `spec/` it started
+    /// moved its agent nowhere.
+    CallFailed(String),
     /// A tool call ends, with `spec/` holding a change against the commit checked out or not.
     SpecState {
         /// Whether `spec/` holds a change.
@@ -65,6 +69,9 @@ pub struct Stretch {
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Modes {
     stretches: Vec<Stretch>,
+    /// Each stretch of `spec` still going on that an edit started, by its index, with the tool
+    /// call that made the edit, so that the call's failure takes it back.
+    by_edit: Vec<(usize, String)>,
 }
 
 impl Modes {
@@ -84,20 +91,47 @@ impl Modes {
     /// Moves `agent` as `input` at `at` says; gives whether anything changed.
     pub fn apply(&mut self, agent: &Agent, input: Input, at: Time) -> bool {
         let open = self.open(agent);
+        if let Input::CallFailed(call) = &input {
+            return open.is_some_and(|index| self.take_back(index, call));
+        }
         let mode = open.map_or(Mode::Build, |index| self.stretches[index].mode);
-        let Some(next) = transition(agent, mode, input) else {
+        let Some(next) = transition(agent, mode, &input) else {
             return false;
         };
         if let Some(index) = open {
             self.stretches[index].ended = Some(at);
+            self.by_edit.retain(|(by, _)| *by != index);
         }
         if next != Mode::Build {
+            if let Input::SpecEdit(Some(call)) = input {
+                self.by_edit.push((self.stretches.len(), call));
+            }
             self.stretches.push(Stretch {
                 mode: next,
                 agent: agent.clone(),
                 started: at,
                 ended: None,
             });
+        }
+        true
+    }
+
+    /// Takes back the stretch at `index` where the edit of tool call `call` started it, as if
+    /// the edit had never been made; gives whether it did.
+    fn take_back(&mut self, index: usize, call: &str) -> bool {
+        let Some(at) = self
+            .by_edit
+            .iter()
+            .position(|(by, made)| *by == index && made == call)
+        else {
+            return false;
+        };
+        self.by_edit.remove(at);
+        self.stretches.remove(index);
+        for (by, _) in &mut self.by_edit {
+            if *by > index {
+                *by -= 1;
+            }
         }
         true
     }
@@ -111,7 +145,7 @@ impl Modes {
 }
 
 /// The mode `input` moves `agent`, now in `mode`, to; none where it moves it nowhere.
-fn transition(agent: &Agent, mode: Mode, input: Input) -> Option<Mode> {
+fn transition(agent: &Agent, mode: Mode, input: &Input) -> Option<Mode> {
     let to = |from: bool, next: Mode| from.then_some(next);
     match input {
         // The host's plan mode is the session's, heard for its main agent alone, and only a
@@ -119,9 +153,10 @@ fn transition(agent: &Agent, mode: Mode, input: Input) -> Option<Mode> {
         Input::HostPlan(_) if !agent.is_main() => None,
         Input::RunEnded if agent.is_main() => None,
         Input::HostPlan(true) | Input::PlanSent => to(mode != Mode::Plan, Mode::Plan),
-        Input::SpecEdit => to(mode == Mode::Build, Mode::Spec),
+        Input::SpecEdit(_) => to(mode == Mode::Build, Mode::Spec),
         Input::HostPlan(false) | Input::PlanApproved => to(mode == Mode::Plan, Mode::Build),
         Input::SpecState { changed } => to(!changed && mode == Mode::Spec, Mode::Build),
+        Input::CallFailed(_) => None,
         Input::StageActive | Input::RunEnded => to(mode != Mode::Build, Mode::Build),
     }
 }

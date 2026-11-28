@@ -5,7 +5,7 @@
 
 use crate::act::{Act, Actor, Agent, Time};
 use crate::body::{Body, Status, TaskState};
-use crate::keys::Key;
+use crate::keys::{BlockKey, Key};
 use crate::log::{Arrival, Block, Happened, Response, Submission, Version, YardLog};
 
 /// The revision at which a record reached this copy: where a merge brought it, the revision of
@@ -189,6 +189,14 @@ impl YardLog {
                 && stage
                     .owner()
                     .is_some_and(|owner| self.lineage.same(owner, agent))
+        })
+    }
+
+    /// The open submission that holds the block `key`, where one does.
+    #[must_use]
+    pub fn open_holder(&self, key: BlockKey) -> Option<&Submission> {
+        self.root.submissions.iter().find(|submission| {
+            submission.blocks.contains(&key) && submission.state(self) == State::Open
         })
     }
 }

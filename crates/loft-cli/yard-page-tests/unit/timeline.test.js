@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 
 import * as prefs from '../../yard-page/lib/prefs.js';
-import { blocksByKey, changedSince, decisionsByQuestion, grouped, ordered, stretches } from '../../yard-page/model/log.js';
+import { blocksByKey, changedSince, decisionsByQuestion, grouped, guardMarks, ordered, stretches } from '../../yard-page/model/log.js';
 import { chart } from '../../yard-page/model/gantt.js';
 import { card } from '../../yard-page/views/blocks.js';
 import { failedLog, logHead, logView, unreadable } from '../../yard-page/views/log.js';
@@ -733,4 +733,40 @@ test('the pane holds its stage within 900 pixels, and a note’s, an approval’
   assert.match(css, /\.stage \{[^}]*max-width: 900px; \}/);
   assert.match(css, /:is\(\.block--note, \.block--approval, \.block--loft\) \.prose > :not\(\.table-wrap, pre\) \{ max-width: none; \}/);
   assert.match(css, /^\.prose > :not\(\.table-wrap, pre\) \{ max-width: 75ch; \}/m, 'other blocks keep their measure');
+});
+
+test('a guard\'s refusal is marked on its agent\'s band of the stretch it was made in, and a warning outside every stretch is a line of its own that names its agent', () => {
+  const first = block('note', 'm1', { html: '' }, { at: '2026-01-01T10:01:00Z' });
+  const later = block('note', 'm2', { html: '' }, { at: '2026-01-01T10:06:00Z' });
+  const made = stage('s', 'S', 'active', [first, later]);
+  const elsewhere = stage('t', 'T', 'done', []);
+  const shown = log([made, elsewhere], {
+    activity: [{
+      session: 's1',
+      spec: [{ started: '2026-01-01T10:00:00Z', ended: '2026-01-01T10:05:00Z' }],
+      guards: [
+        { at: '2026-01-01T10:02:00Z', rule: 'code-in-spec', response: 'refused', stage: made.key },
+        { at: '2026-01-01T10:05:30Z', rule: 'build-without-approved-plan', response: 'told', stage: made.key },
+        { at: '2026-01-01T10:05:40Z', rule: 'edit-in-plan', response: 'refused', stage: elsewhere.key },
+        { at: '2026-01-01T10:05:50Z', rule: 'code-in-spec', response: 'recorded', agent: 'a1', type: 'Explore', stage: made.key },
+      ],
+    }],
+  });
+  const marks = guardMarks(shown);
+  assert.deepEqual(marks.map((mark) => [mark.rule, mark.agent, mark.type ?? null]), [
+    ['code-in-spec', 's1', null],
+    ['build-without-approved-plan', 's1', null],
+    ['edit-in-plan', 's1', null],
+    ['code-in-spec', 's1/a1', 'Explore'],
+  ]);
+  const drawn = timeline(shown, context(shown, { modes: stretches(shown), guards: marks, chosen: { stage: 's' } }));
+  const items = [...drawn.querySelector('.blocks').children].map((item) => item.className.split(' ')[0]);
+  assert.deepEqual(items, ['mode-band', 'guard-line', 'guard-line', 'block']);
+  const onBand = [...drawn.querySelectorAll('.mode-band--spec .guard-mark')];
+  assert.deepEqual(onBand.map((mark) => mark.textContent), ['Refused code-in-spec']);
+  assert.ok(onBand[0].classList.contains('guard-mark--refused'));
+  assert.match(onBand[0].getAttribute('title'), /^Refused at .*: the rule code-in-spec$/);
+  const lines = [...drawn.querySelectorAll('.guard-line')].map((line) => line.textContent);
+  assert.deepEqual(lines, ['Warned build-without-approved-planClaude Code', 'Kept code-in-specClaude Code · Explore subagent']);
+  assert.equal(drawn.textContent.includes('edit-in-plan'), false, 'a mark of another stage is drawn in that stage only');
 });

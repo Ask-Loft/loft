@@ -11,6 +11,7 @@ pub mod consult;
 pub mod datum;
 pub mod delegation;
 pub mod format;
+pub mod guards;
 pub mod identity;
 pub mod input;
 pub mod keys;

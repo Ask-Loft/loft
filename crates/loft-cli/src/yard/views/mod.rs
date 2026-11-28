@@ -53,12 +53,14 @@ impl Views<'_> {
     fn reported(&self, request: &LoftRequest) -> Result<(Recorded, Value), Stop> {
         let git = GitCommand::default();
         let state = git.state(self.tree)?;
-        let recorded = self.recorded(&git, &state);
+        let mut recorded = self.recorded(&git, &state);
         let opened = Opened::open(self.tree)?;
         let base = request.base.as_deref().unwrap_or(self.base);
         let report = match request.view {
             View::SpecChange => {
                 let tree = ReadTree::read(&opened.files)?;
+                // A tree whose references do not resolve has no state root; its view records none.
+                recorded.state_root = tree.roots().ok().map(|(_, state)| state.to_string());
                 let based = base::read_tree(&git, self.tree, base)?;
                 let mut status = status::Report::of(&opened.store, &tree, || Ok(state))?;
                 status.compare(&based, &tree);
@@ -124,6 +126,7 @@ impl Views<'_> {
             commit,
             branch: state.branch.clone(),
             dirty: !state.modified.is_empty(),
+            state_root: None,
             loft: version::VERSION.to_owned(),
             at: self.at,
         }

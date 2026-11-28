@@ -565,3 +565,22 @@ test('a quiet Yard Log stops growing, unless a submission is open', () => {
   const asking = { ...quiet, sent: [{ key: 'sub', agent: elsewhere, blocks: [], state: 'open', changes: [{ what: 'sent', act: act(at(150), 2) }] }] };
   assert.equal(chart(asking, T0 + 9_000_000).end, T0 + 9_000_000, 'an open submission still waits on the person');
 });
+
+test('each guard\'s mark is a tick in the track of modes at its time, naming what it did, its rule and its agent on hover', () => {
+  const shown = log([timed('one', MAIN, 0, 300)], {
+    activity: [activity({
+      spec: [span(10, 70)],
+      guards: [
+        { at: at(30), rule: 'code-in-spec', response: 'refused' },
+        { at: at(90), rule: 'build-without-approved-plan', response: 'told', agent: 'a1', type: 'Explore' },
+      ],
+    })],
+  });
+  const now = T0 + 260_000;
+  assert.deepEqual(chart(shown, now).guards.map((mark) => [(Date.parse(mark.at) - T0) / 1000, mark.rule]), [[30, 'code-in-spec'], [90, 'build-without-approved-plan']]);
+  const ticks = [...gantt(shown, { width: 1200, now, onPick: () => {} }).querySelectorAll('.gantt-head .mode-track .guard-tick')];
+  assert.deepEqual(ticks.map((tick) => tick.className), ['guard-tick guard-tick--refused', 'guard-tick guard-tick--told']);
+  assert.match(ticks[0].getAttribute('title'), /^Refused: the rule code-in-spec, .* · Claude Code$/);
+  assert.match(ticks[1].getAttribute('title'), /^Warned: the rule build-without-approved-plan, .* · Claude Code · Explore subagent$/);
+  assert.ok(ticks[0].style.left, 'a tick stands at its time');
+});

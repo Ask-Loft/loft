@@ -193,6 +193,7 @@ fn request(kind: Kind, fields: &mut Fields<'_>) -> Request {
             markdown: fields.markdown("markdown"),
             path: fields.relative_path("path"),
             plan_mode: fields.flag("planMode"),
+            preapproves_spec_edits: fields.flag("preapprovesSpecEdits"),
         }),
         Kind::Loft => Request::Loft(loft(fields)),
     }

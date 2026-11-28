@@ -544,6 +544,14 @@ body:has(.modal--docked[open]) :is(.main:not(:has(> .view--timeline)), .stage-li
 .mode-head strong { font-family: var(--mono); font-size: 11.5px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; margin-right: 4px; }
 .mode-band--plan .mode-head strong { color: var(--plan); }
 .mode-band--spec .mode-head strong { color: var(--spec); }
+.guard-marks { display: flex; flex-wrap: wrap; gap: 6px; }
+.guard-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 6px 0; font-size: 13px; color: var(--muted); }
+.guard-mark { display: inline-flex; align-items: baseline; gap: 6px; font-size: 12px; line-height: 20px; padding: 0 7px; border: 1px solid currentColor; background: var(--surface); }
+.guard-mark code { font-family: var(--mono); font-size: 11.5px; color: var(--ink); }
+.guard-did { font-family: var(--mono); font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+.guard-mark--refused { color: var(--danger); background: var(--danger-soft); }
+.guard-mark--told { color: var(--wait); background: var(--wait-soft); }
+.guard-mark--recorded { color: var(--muted); }
 
 /* The blocks. */
 
@@ -995,6 +1003,9 @@ svg[id^="diagram-"] .label { display: revert; gap: normal; color: inherit; font-
 .band-label { display: block; padding: 0 4px; font-size: 10px; font-weight: 600; line-height: 14px; }
 .mode--plan .band-label { color: var(--plan); }
 .mode--spec .band-label { color: var(--spec); }
+.guard-tick { position: absolute; top: -3px; bottom: -3px; width: 3px; margin-left: -1px; z-index: 2; background: var(--muted); box-shadow: 0 0 0 1px var(--surface); }
+.guard-tick--refused { background: var(--danger); }
+.guard-tick--told { background: var(--wait); }
 .gantt-lane { --lane-bg: var(--surface); position: relative; background: var(--lane-bg); padding-bottom: 6px; }
 .gantt-lane.lane--odd { --lane-bg: var(--surface-2); }
 .lane-overlay { position: absolute; top: 0; bottom: 0; left: var(--names); right: 0; z-index: 1; pointer-events: none; }

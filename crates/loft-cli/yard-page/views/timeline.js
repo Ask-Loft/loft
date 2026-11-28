@@ -12,7 +12,7 @@ import { separator } from '../lib/separator.js';
 import * as kept from '../lib/kept.js';
 import * as prefs from '../lib/prefs.js';
 import { count, length, ms, when, who } from '../lib/format.js';
-import { drawnInQuestion, grouped, ordered } from '../model/log.js';
+import { agentLabel, drawnInQuestion, grouped, guardDid, ordered, withGuards } from '../model/log.js';
 import { card } from './blocks.js';
 import { consultLine } from './consult-line.js';
 import { summary } from '../model/consultation.js';
@@ -51,7 +51,7 @@ export const LIST = { width: 360, least: 240, most: 640, step: 16 };
 
 /**
  * @typedef {import('./blocks.js').Context & {
- *   order: 'newest' | 'oldest', modes: any[], now: number,
+ *   order: 'newest' | 'oldest', modes: any[], guards?: import('../model/log.js').GuardMark[], now: number,
  *   chosen?: { stage?: string, block?: string },
  *   onChoose?: (stage: string, block?: string) => void,
  *   consulted?: Map<string, import('../model/consultation.js').StageSums>,
@@ -380,7 +380,11 @@ function stagePane(stage, context) {
       ? h(
           'div',
           { class: 'blocks' },
-          grouped(blocks, context.modes, context.now).map((item) => ('stretch' in item ? stretchBand(item, context) : card(item.block, context))),
+          withGuards(grouped(blocks, context.modes, context.now), context.guards ?? [], stage.key, context.now).map((item) => {
+            if ('stretch' in item) return stretchBand(item, context);
+            if ('guard' in item) return guardLine(item);
+            return card(item.block, context);
+          }),
         )
       : h('p', { class: 'empty' }, 'No block has been written in this stage yet.'),
   );
@@ -389,7 +393,7 @@ function stagePane(stage, context) {
 /**
  * The blocks written during one stretch of plan or spec mode, under a band that names it and,
  * where the stage holds more than one agent's blocks, its agent.
- * @param {{ stretch: any, blocks: any[], label?: string, continued?: boolean }} item
+ * @param {{ stretch: any, blocks: any[], label?: string, continued?: boolean, guards?: import('../model/log.js').GuardMark[] }} item
  * @param {import('./blocks.js').Context & { now: number }} context
  */
 function stretchBand(item, context) {
@@ -408,6 +412,30 @@ function stretchBand(item, context) {
       item.label ? [' · ', h('span', { class: 'mode-agent' }, item.label)] : null,
       item.continued ? ', continued' : [` from ${when(stretch.started)} `, lasted],
     ),
+    item.guards?.length ? h('p', { class: 'guard-marks' }, item.guards.map(guardChip)) : null,
     item.blocks.map((block) => card(block, context)),
   );
+}
+
+/**
+ * A guard's mark: what it did and the rule broken, with its time on hover.
+ * @param {import('../model/log.js').GuardMark} mark
+ */
+function guardChip(mark) {
+  const did = guardDid(mark);
+  return h(
+    'span',
+    { class: ['guard-mark', `guard-mark--${mark.response}`], title: `${did} at ${when(mark.at)}: the rule ${mark.rule}` },
+    h('span', { class: 'guard-did' }, did),
+    ' ',
+    h('code', {}, mark.rule),
+  );
+}
+
+/**
+ * A guard's mark made outside its agent's stretches, on a line of its own that names its agent.
+ * @param {{ guard: import('../model/log.js').GuardMark }} item
+ */
+function guardLine(item) {
+  return h('p', { class: 'guard-line' }, guardChip(item.guard), h('span', { class: 'mode-agent' }, agentLabel(item.guard)));
 }

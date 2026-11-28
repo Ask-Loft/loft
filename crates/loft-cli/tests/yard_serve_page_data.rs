@@ -27,7 +27,7 @@ fn log(yard: &Yard, served: &Served) -> Value {
 }
 
 /// `yard`'s Yard Log of `branch` as the page reads it from `served`, held to the read schema.
-fn log_of(yard: &Yard, served: &Served, branch: &str) -> Value {
+pub fn log_of(yard: &Yard, served: &Served, branch: &str) -> Value {
     let tree = yard.scratch.0.canonicalize().unwrap().display().to_string();
     let reply = served.get(&format!("/api/log?tree={tree}&branch={branch}"));
     let schema = fs::read_to_string(workspace().join("schemas/yard-read.json")).unwrap();

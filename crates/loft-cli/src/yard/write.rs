@@ -10,7 +10,7 @@ use yardlog::body::Status;
 use yardlog::input::{Fault, Input, Request, read_batch};
 use yardlog::log::Block;
 use yardlog::write::{Context, Refusal, Reports, Written};
-use yardlog::{Format, Time, YardLog};
+use yardlog::{Agent, Format, Time, YardLog};
 use yardlog_store::Held;
 
 use super::args::{DEFAULT_BASE, WriteArgs};
@@ -65,6 +65,7 @@ fn attempt(dir: &Path, args: WriteArgs) -> Result<Value, Failure> {
         Err(faults) => return Err(branch.refused(&held, faults.iter().map(fault).collect())),
     };
     branch.refuse_if_merged(&held)?;
+    let judged = guard::screen(&branch, &held, &agent, (&inputs, args.send), at)?;
     let context = Context {
         at,
         agent: agent.clone(),
@@ -109,22 +110,33 @@ fn attempt(dir: &Path, args: WriteArgs) -> Result<Value, Failure> {
     match applied {
         Ok(applied) => {
             wrote(&agent, &branch.place().tree, at);
-            let tree = branch.place().tree.display().to_string();
-            let events: Vec<Value> = applied
-                .moves
-                .iter()
-                .map(|kind| {
-                    let mut event = super::event::agent_event(&agent, &tree, kind, applied.at);
-                    event["via"] = "write".into();
-                    event
-                })
-                .collect();
-            if !events.is_empty() {
-                super::post::to_running(&Value::Array(events));
+            post_moves(&agent, &branch, &applied);
+            let mut written = result(&branch, &applied);
+            let warnings = guard::warnings(&judged);
+            if !warnings.is_empty() {
+                written["warnings"] = json!(warnings);
             }
-            Ok(result(&branch, &applied))
+            Ok(written)
         }
         Err(refusal) => Err(refusal_of(&branch, &branch.store.read()?, &refusal)),
+    }
+}
+
+/// Posts the events of its writer's mode that a written batch makes (the Feature "Keep each
+/// agent's mode"): a plan sent and a stage made `active`.
+fn post_moves(agent: &Agent, branch: &Branch, applied: &Applied) {
+    let tree = branch.place().tree.display().to_string();
+    let events: Vec<Value> = applied
+        .moves
+        .iter()
+        .map(|kind| {
+            let mut event = super::event::agent_event(agent, &tree, kind, applied.at);
+            event["via"] = "write".into();
+            event
+        })
+        .collect();
+    if !events.is_empty() {
+        super::post::to_running(&Value::Array(events));
     }
 }
 
@@ -167,7 +179,7 @@ fn apply(
 
 /// Whether `inputs` make a stage `active` that `current` does not hold as `active` (the Feature
 /// "Keep each agent's mode"): writing again a stage already active moves its writer nowhere.
-fn activates(current: Option<&YardLog>, inputs: &[Input]) -> bool {
+pub(super) fn activates(current: Option<&YardLog>, inputs: &[Input]) -> bool {
     inputs.iter().any(|input| {
         let Request::Stage(stage) = &input.request else {
             return false;
@@ -243,6 +255,8 @@ pub(super) fn refusal_of(branch: &Branch, held: &Held, refusal: &Refusal) -> Fai
     }
     Failure::Refused { fields, errors }
 }
+
+mod guard;
 
 #[cfg(test)]
 mod tests;
