@@ -23780,19 +23780,19 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard_skill.rs"
         name: "the_shared_yard_workflow_names_no_host_or_native_tool"
-        body: 723c24ff3560d8d68acd4d80416b06b2da354b17e5b2b722637ef702f7c3443b
+        body: 83b4e93a652442800c5850965853e1ba4e8e45a557b266cc4212955b64d5303a
   - node: 01a177f9-8294-77e4-aa6e-7062ff87c95e
     reviewed: 399bbfed3230352b3d13c77a3922077b1b10144bbd9079027b62b52f66a60b91
     tests:
       - file: "crates/loft-cli/tests/yard_skill.rs"
         name: "the_claude_yard_adaptation_holds_the_native_tools_dialogs_tasks_and_planning"
-        body: f1e9062f4d7aaf584a95bc0d82ac1d35a14fa18856bff25567de4893e29f83ec
+        body: 0babd9ef1bc3d760a864d1dba1d22d605b0d88d442d7e6fd73aadb7c9fd6347c
   - node: 01a177f9-8294-77e4-aa6e-7063a3a5f1a5
-    reviewed: 4820312c5ba86df88f663bb9bf49c4927696cf357856fa85ff22e703efee3c93
+    reviewed: ccdc1b39926d0e04c6df1bbedc857f7b3fdeeab50769adc89d94defaa4caf876
     tests:
       - file: "crates/loft-cli/tests/yard_skill.rs"
-        name: "the_yard_skill_is_one_file_of_at_most_500_lines_whose_frontmatter_holds_its_name_and_description_alone"
-        body: 3c03b449d53c29c945effeee46d034144cb635a501e9625b98a084ca0431ebb4
+        name: "the_yard_skill_md_is_at_most_500_lines_beside_its_references_and_names_itself_alone"
+        body: 8e0014b16e8d668c5bb0455911d58d530840de77ee4c77a181e5132af1f4d137
   - node: 01a177f9-8294-77e4-aa6e-7064fd177e6d
     reviewed: 7d50a000b94b285c708139c31db7bbf9d1c28922e9abfc0eb84650462a75737c
     tests:
@@ -23808,9 +23808,12 @@ links:
   - node: 01a1835b-df01-7555-84b6-2dc33427b39a
     reviewed: 9a75784bf29b8b82aefbcc09095393bef9d57e8d1e681062215e820901c722da
     tests:
-      - file: "crates/loft-cli/src/skill/compose.rs"
-        name: "a_yard_package_is_the_shared_workflow_a_blank_line_and_its_host_adaptation"
-        body: 0509a281b198808ff8f068919b213fea90d6cc4adebe02277d093857b4d13253
+      - file: "crates/loft-cli/src/skill/yard.rs"
+        name: "the_embedded_yard_source_lists_every_file_of_the_source_and_composes_for_each_host"
+        body: 99cb5a8a95862011157369bb0c882f34ded79b5d11ecc571501bac15684c1f27
+      - file: "crates/loft-cli/src/skill/yard.rs"
+        name: "a_yard_skill_md_is_the_shared_workflow_a_blank_line_and_its_host_adaptation"
+        body: 3b81365258c95efba55852f084d06e02a016292fbad041c296ec5bb0ca3097d7
       - file: "crates/loft-cli/tests/plugins.rs"
         name: "the_packaging_script_runs_loft_skill_package_and_composes_nothing_itself"
         body: 1c7c8033577285f8fa5d3c7a6ebee1d7c60ee0bf786c64639a6e03409aab44a6
@@ -23818,14 +23821,41 @@ links:
         name: "each_committed_package_equals_the_composition_for_its_host"
         body: c6868b6dbd6776409d19a18e143dc7d3397fe59f504b94cc5a5b3cfc433da1ad
   - node: 01a1787c-f803-70b1-b946-b71adb17c6f4
-    reviewed: 62d4ee13fff906105387ea4a9a28965ef04bcebbb8457023a4f0e52eaf31473f
+    reviewed: 17e173642541a8f3eb34119f68112778674c7b902962e993a552fd6eb79ac932
     tests:
       - file: "crates/loft-cli/tests/yard_codex_skill.rs"
         name: "the_codex_yard_package_opens_with_the_shared_source_and_ends_with_its_codex_adaptation"
-        body: d888c6eafa1440521060a54d95d599df61ba255f4adf9d426a12d12692bf329e
+        body: df45c6d6d38ecd9e56490e837a3f2014947c9c55c1b4e3a57a307e98088a1611
       - file: "crates/loft-cli/tests/plugins.rs"
         name: "each_committed_package_equals_the_composition_for_its_host"
         body: c6868b6dbd6776409d19a18e143dc7d3397fe59f504b94cc5a5b3cfc433da1ad
+  - node: 01a222c1-6a9b-715f-9f8d-739196f5a68f
+    reviewed: 599726b93ad34dfe774c311e01cb91d36d312763426e15b11617f15ccc7c0347
+    tests:
+      - file: "crates/loft-cli/src/skill/yard.rs"
+        name: "a_yard_package_holds_the_shared_references_and_its_own_host_s_alone"
+        body: 135d95691fdc59c73151a0ac631284055a1da8ee803cf35992d173d98c73cf71
+  - node: 01a222c1-6a9b-715f-9f8d-7392c8aefbe6
+    reviewed: 8b3a26285c9ad942f61c1d085e3bec143353234ca896759ebe0d31bf1c77f2c0
+    tests:
+      - file: "crates/loft-cli/src/skill/yard.rs"
+        name: "a_package_whose_skill_md_and_references_do_not_link_one_to_one_does_not_compose"
+        body: 2352c74bdfb713d95709592cedc14a9b620738561740a997b5a97e7b2809f8c6
+  - node: 01a222c1-6a9b-715f-9f8d-739309a36953
+    reviewed: 5d70aa26548e2e46ada3ac7cf42090b1cc9d0d24ebe795b005d8247ce2fdff35
+    tests:
+      - file: "crates/loft-cli/src/skill/yard.rs"
+        name: "a_host_reference_named_as_a_shared_one_follows_it_after_a_line_break"
+        body: 9bb6ff566b874b1e7d635c404ebc023f3d2d9ca32c2785ff31dcac96b30628fe
+  - node: 01a222cb-cde3-755c-b8ea-db7b3e6e2c20
+    reviewed: 66eba5ee5e7353f5c71fcde0e243c49a7bd938da2d19a211fc4c6352449563fa
+    tests:
+      - file: "crates/loft-cli/src/skill/yard.rs"
+        name: "a_link_with_an_anchor_a_title_or_a_leading_dot_names_its_reference"
+        body: ff81d4b4397733146750f0c114058c8f5ffe68802db01ab859041da3825b69ac
+      - file: "crates/loft-cli/src/skill/yard.rs"
+        name: "a_package_whose_skill_md_and_references_do_not_link_one_to_one_does_not_compose"
+        body: 2352c74bdfb713d95709592cedc14a9b620738561740a997b5a97e7b2809f8c6
   - node: 01a1787c-f803-70b1-b946-b71b18646046
     reviewed: b43fd2c88b52f4fb3c10d2ab52c90399d8569f877c6c627a268ed247d4544311
     tests:
@@ -23855,25 +23885,25 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard_codex_skill.rs"
         name: "codex_planning_explores_then_clarifies_intent_and_implementation"
-        body: a69f560ca9540f714d67c1da2041eb156972d71078515f6c135e8e5753d60d11
+        body: 5b3be14a96ad5ec19c26cb9d24b0e924b96a0fc5bc0fce985051f84480c56426
   - node: 01a1795d-05c7-708c-baca-72700fd10cf5
     reviewed: 3a9c3687e57643e5a0be41483ce4ed3f0221872bb619b450f50deaf38ce2cef3
     tests:
       - file: "crates/loft-cli/tests/yard_codex_skill.rs"
         name: "codex_planning_explores_then_clarifies_intent_and_implementation"
-        body: a69f560ca9540f714d67c1da2041eb156972d71078515f6c135e8e5753d60d11
+        body: 5b3be14a96ad5ec19c26cb9d24b0e924b96a0fc5bc0fce985051f84480c56426
   - node: 01a1795d-05c7-708c-baca-7271de73e0ec
     reviewed: 42fee063f88c781510eca9aaf18bf1abf4e2ad28be4eb7e412de76bd1072115a
     tests:
       - file: "crates/loft-cli/tests/yard_codex_skill.rs"
         name: "codex_planning_explores_then_clarifies_intent_and_implementation"
-        body: a69f560ca9540f714d67c1da2041eb156972d71078515f6c135e8e5753d60d11
+        body: 5b3be14a96ad5ec19c26cb9d24b0e924b96a0fc5bc0fce985051f84480c56426
   - node: 01a1795d-05c7-708c-baca-727239cec815
     reviewed: 7e798349213b3060f1033e10045a5029cf71fa739fe1f9dbaf0c2d1e193b28cc
     tests:
       - file: "crates/loft-cli/tests/yard_codex_skill.rs"
         name: "codex_planning_explores_then_clarifies_intent_and_implementation"
-        body: a69f560ca9540f714d67c1da2041eb156972d71078515f6c135e8e5753d60d11
+        body: 5b3be14a96ad5ec19c26cb9d24b0e924b96a0fc5bc0fce985051f84480c56426
   - node: 01a1795d-05c7-708c-baca-7273d8668d3a
     reviewed: 0796a8c698ef71e9fbe328e29f02ff4a9c09b761a116e7821de0aa7f0e1a493c
     tests:
@@ -36863,37 +36893,37 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard_skill.rs"
         name: "the_shared_yard_workflow_defines_bounded_implementation_tasks"
-        body: ceb4a7234f1b97c507645d5293d789cf77d5b86dd5b66ae708d19a95d179baf8
+        body: 40cc9d382cb5c5681841ac5222306ecad064644dd23e50ca4e35f89839167486
   - node: 01a179ce-71a7-726e-acc9-01dc3b7f4fe5
     reviewed: 2d3d5018779de631c211289326ceffa0d5082e300d6021249ccc7f67b4e6d7ab
     tests:
       - file: "crates/loft-cli/tests/yard_skill.rs"
         name: "the_shared_yard_workflow_defines_bounded_implementation_tasks"
-        body: ceb4a7234f1b97c507645d5293d789cf77d5b86dd5b66ae708d19a95d179baf8
+        body: 40cc9d382cb5c5681841ac5222306ecad064644dd23e50ca4e35f89839167486
   - node: 01a179ce-71a7-726e-acc9-01dd66cc26e5
     reviewed: bf11fb684c524c4e9d89828b05c9b908e8517c035e97e932989a6ecb73d249b3
     tests:
       - file: "crates/loft-cli/tests/yard_skill.rs"
         name: "the_shared_yard_workflow_defines_bounded_implementation_tasks"
-        body: ceb4a7234f1b97c507645d5293d789cf77d5b86dd5b66ae708d19a95d179baf8
+        body: 40cc9d382cb5c5681841ac5222306ecad064644dd23e50ca4e35f89839167486
   - node: 01a179ce-71a7-726e-acc9-01de6de2d389
     reviewed: 25ddf55933e3efc07313f6cd5e410be0bde8cdecb807a41d65518a1523525544
     tests:
       - file: "crates/loft-cli/tests/yard_skill.rs"
         name: "the_shared_yard_workflow_defines_bounded_implementation_tasks"
-        body: ceb4a7234f1b97c507645d5293d789cf77d5b86dd5b66ae708d19a95d179baf8
+        body: 40cc9d382cb5c5681841ac5222306ecad064644dd23e50ca4e35f89839167486
   - node: 01a179ce-71a7-726e-acc9-01e0de97c444
     reviewed: 2053e4618c390e170deba0da00f3b54a180b52a3c68c9a34ea7ce1136fd721e3
     tests:
       - file: "crates/loft-cli/tests/yard_skill.rs"
         name: "the_shared_yard_workflow_registers_all_planned_tasks_before_implementation"
-        body: 6fdf9c8e9286522b5fbe7b3e6d8e34b21a95c6157ddf7d7697b9ff1db0025fb6
+        body: e1189001bf468236370f7184f17d4f26e285082df0c66233605b650c84cedb91
   - node: 01a179ce-71a7-726e-acc9-01e1b6416ad2
     reviewed: f3e25eb5a82b30e90e550eae260f3b0999e0d5fa2d34172c5dd771411658fe29
     tests:
       - file: "crates/loft-cli/tests/yard_skill.rs"
         name: "the_shared_yard_workflow_registers_all_planned_tasks_before_implementation"
-        body: 6fdf9c8e9286522b5fbe7b3e6d8e34b21a95c6157ddf7d7697b9ff1db0025fb6
+        body: e1189001bf468236370f7184f17d4f26e285082df0c66233605b650c84cedb91
   - node: 01a1646f-546c-7521-9643-bc883a0f6321
     reviewed: dc3409a578535a28fe18ab3e7ef79b2866afa71e5b681ddb373a58d8df9f56b8
     tests:
@@ -37248,6 +37278,24 @@ links:
       - file: "crates/loft-cli/tests/yard_skill.rs"
         name: "the_yard_skill_tells_the_agent_to_end_each_wave_with_a_review"
         body: 4904fbd00beeac5006ac82b6842a2f231a78e24f359127ad2f9913394e3a67c5
+  - node: 01a21e01-0049-7466-8c54-e51b7a2816e5
+    reviewed: 78c16d83615179286ca16eb8476ca376b0852038fc15cac38b615da75c1fba03
+    tests:
+      - file: "crates/loft-cli/tests/yard_skill.rs"
+        name: "the_shared_yard_workflow_teaches_the_modes_the_refusals_and_pre_approval"
+        body: af8df9110c24dc90e423aa69f2b60894784db480527c34f1072f463026f3a9b5
+  - node: 01a21e01-0049-7466-8c54-e51ca4ed11b6
+    reviewed: bcd199f5d0a0271db7b7017a72617aec27f9035925db0d7048f84d2ea4a772ae
+    tests:
+      - file: "crates/loft-cli/tests/yard_skill.rs"
+        name: "the_shared_yard_workflow_teaches_the_modes_the_refusals_and_pre_approval"
+        body: af8df9110c24dc90e423aa69f2b60894784db480527c34f1072f463026f3a9b5
+  - node: 01a21e01-0049-7466-8c54-e51d7276d124
+    reviewed: 505218cdfe32a96ad56297e05298ca19ca8b8bccf38ddfa8f2c11c2b176e647c
+    tests:
+      - file: "crates/loft-cli/tests/yard_skill.rs"
+        name: "the_shared_yard_workflow_teaches_the_modes_the_refusals_and_pre_approval"
+        body: af8df9110c24dc90e423aa69f2b60894784db480527c34f1072f463026f3a9b5
   - node: 01a1646f-546c-7521-9643-bca80176474a
     reviewed: 913de329f798b46a0229348fddc3516d31e1de1282021c565a383121f1071beb
     tests:
@@ -38653,11 +38701,11 @@ links:
         name: "no_published_crate_depends_on_software_plant"
         body: 095754942003458ec89cffa65a57dd56e4b0ce9cd33a5ad044f3661cb5658beb
   - node: 01a16469-559e-73c4-85f2-71b8ff75fdc3
-    reviewed: 046b1af44631ea79745ac78d8e5eab4767d5275148263675556353ddea8cbd62
+    reviewed: edeb40152131f9b14f0991cd23ed0ade63e6ba3dc52fed3cea2569eb6227e3dd
     tests:
       - file: "crates/loft-cli/tests/yard_skill.rs"
-        name: "the_yard_skill_is_one_file_of_at_most_500_lines_whose_frontmatter_holds_its_name_and_description_alone"
-        body: 3c03b449d53c29c945effeee46d034144cb635a501e9625b98a084ca0431ebb4
+        name: "the_yard_skill_md_is_at_most_500_lines_beside_its_references_and_names_itself_alone"
+        body: 8e0014b16e8d668c5bb0455911d58d530840de77ee4c77a181e5132af1f4d137
   - node: 01a16469-559e-73c4-85f2-71b4a2bf4563
     reviewed: 5f7092c37644dda0481bb5d8f636b7be8a1369dc5a8e1e6e84c2674644fb87c0
     tests:

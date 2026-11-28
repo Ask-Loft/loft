@@ -93,7 +93,7 @@ change, or v1 reverts it.
   `types/index.d.ts` and its tests are `tests/`, written with Claude Code's test kit. It learns
   of the tree and of Yard Log only from `loft … --format json` (the accepted decision "Yard
   Client is a mod over loft"), and reaches the page server only to post its events. Beside `skills/loft-spec/` it
-  holds the composed `yard` skill, `skills/yard/SKILL.md`, for the Claude adapter.
+  holds the composed `yard` skill, `skills/yard/`, for the Claude adapter.
   CI runs `claude plugin validate plugins/claude/loft` and `claude plugin test
   plugins/claude/loft` under a pinned Claude Code; run both after a change to the mod, and
   type-check it with TypeScript once a session has loaded the plugin and written its types.
@@ -184,14 +184,17 @@ text goes to standard error only.
   rule and no other warning; a `fragment` is shown and not run. The lint guide describes every
   rule the linter defines. `crates/loft-cli/tests/skill.rs` holds the source to these rules and
   to each reference's opening and contents.
-- The `yard` skill has its shared workflow at `crates/loft-cli/skill/yard/SKILL.md`, with no
-  host or native tool names, and its adaptations at `agents/claude.md` and `agents/codex.md` beside it. Change
-  those sources and run `scripts/package-skill.sh`; never edit the plugin package by hand.
-  `loft skill package` composes it: it appends the selected adaptation to the shared source,
-  making each plugin's single `skills/yard/SKILL.md`. `crates/loft-cli/tests/yard_skill.rs` and `yard_codex_skill.rs` hold it to that composition,
-  to at most 500 lines, to naming exactly the adapter's tools and to each habit its Feature
-  states. Only hosts with a Yard adapter receive a Yard package; `loft skill install` continues
-  to install the specification skill alone.
+- The `yard` skill's shared source under `crates/loft-cli/skill/yard/` names no host or native
+  tool. Its `SKILL.md` holds what every session needs and links each file of `references/` with
+  when to read it. Each host's adaptation lies at `agents/<host>.md`, and its situational text in
+  `agents/<host>/`: a file named as a shared reference is appended to it, any other is a reference
+  of the host's own. Change those sources and run `scripts/package-skill.sh`; never edit the
+  plugin package by hand. `loft skill package` composes each plugin's `skills/yard/`, the shared
+  `SKILL.md` followed by the adaptation with the references beside it, and refuses a package whose
+  `SKILL.md` and references do not link one to one. `crates/loft-cli/tests/yard_skill.rs` and
+  `yard_codex_skill.rs` hold it to that composition, its `SKILL.md` to at most 500 lines, to naming
+  exactly the adapter's tools and to each habit its Feature states. Only hosts with a Yard adapter
+  receive a Yard package; `loft skill install` continues to install the specification skill alone.
 - The Codex plugin also carries the `yard-page` skill, whose one source is
   `crates/loft-cli/skill/yard-page/SKILL.md`, listed in `YARD_PAGE_SOURCE`: it has the agent run
   `loft yard page` and relay its words, since Codex offers a plugin no command of its own. The
