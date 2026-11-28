@@ -152,29 +152,18 @@ fn approval(log: &YardLog, block: &Block) -> Approval {
 }
 
 /// Whether the latest plan the person approved, by the time and then the revision of the
-/// approval, pre-approves the specification's edits in the version the person decided.
+/// approval, pre-approves the specification's edits. A change of the field after the decision
+/// leaves the plan undecided (`Block::counted`), so its current version is the one decided.
 fn preapproved(log: &YardLog) -> bool {
     log.blocks()
         .filter(|block| block.kind == Kind::Plan)
         .filter_map(|block| {
             let response = block.counted(log)?;
-            matches!(
-                response.given,
-                Given::Outcome {
-                    verdict: Verdict::Approved,
-                    ..
-                }
-            )
-            .then(|| (when(&response.act), block))
+            matches!(response.given, Given::Outcome { verdict: Verdict::Approved, .. })
+                .then_some((when(&response.act), block))
         })
         .max_by_key(|(when, _)| *when)
-        .is_some_and(|(decided, block)| {
-            block
-                .ordered()
-                .into_iter()
-                .rfind(|version| when(&version.act) <= decided)
-                .is_some_and(|version| {
-                    matches!(&version.body, Body::Plan(plan) if plan.preapproves_spec_edits)
-                })
+        .is_some_and(|(_, block)| {
+            matches!(&block.current().body, Body::Plan(plan) if plan.preapproves_spec_edits)
         })
 }

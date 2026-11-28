@@ -309,7 +309,7 @@ pub fn judge(mode: Mode, action: &Action, facts: Facts) -> Option<Breach> {
     };
     match action {
         Action::Edit(files) => edit(mode, files, facts),
-        Action::Commit { files, left_behind } => commit(mode, (files, left_behind), facts.gate),
+        Action::Commit { files, left_behind } => commit(mode, files, left_behind, facts.gate),
         Action::TurnEnd { kept_going } => (mode == Mode::Spec
             && !kept_going
             && !matches!(facts.gate.approval, Approval::Open | Approval::Approved)
@@ -424,7 +424,7 @@ fn edit(mode: Mode, files: &[File], facts: Facts) -> Option<Breach> {
     }
 }
 
-fn commit(mode: Mode, (files, left_behind): (&[File], &[String]), facts: Gate) -> Option<Breach> {
+fn commit(mode: Mode, files: &[File], left_behind: &[String], facts: Gate) -> Option<Breach> {
     let breach = |rule, what, steps| Breach {
         rule,
         mode,

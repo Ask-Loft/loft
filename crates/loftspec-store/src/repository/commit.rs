@@ -46,9 +46,11 @@ pub struct Committing {
     pub paths: Vec<String>,
 }
 
-/// What a commit would hold, and the paths of those it takes from the working tree.
-struct Held {
-    paths: Vec<String>,
+/// What a commit would hold, from the top level, and the paths of those it takes from the
+/// working tree rather than the index.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Held {
+    pub paths: Vec<String>,
     from_tree: Vec<String>,
 }
 
@@ -74,24 +76,18 @@ impl GitCommand {
     }
 
     /// The paths under `spec/` beside `tree`, from the top level, whose content in the working
-    /// tree `commit`, run in `dir`, would not hold: an untracked file, a change the commit
+    /// tree a commit that holds `held` would not hold: an untracked file, a change the commit
     /// leaves out, and a change it holds as staged while the working tree changed it again.
     ///
     /// # Errors
     ///
-    /// `tree` or `dir` is not inside a repository, or git fails or cannot be run.
-    pub fn left_behind(
-        &self,
-        tree: &Path,
-        dir: &Path,
-        commit: &Committing,
-    ) -> Result<Vec<String>, StoreError> {
+    /// `tree` is not inside a repository, or git fails or cannot be run.
+    pub fn left_behind(&self, tree: &Path, held: &Held) -> Result<Vec<String>, StoreError> {
         let status = self.status(tree)?;
         if status.is_empty() {
             return Ok(Vec::new());
         }
         let under = format!("{}{SPEC}/", self.prefix(tree)?);
-        let held = &self.held(dir, commit)?;
         let mut paths: Vec<String> = records(&status)
             .iter()
             .flat_map(|record| {
@@ -118,7 +114,11 @@ impl GitCommand {
 
     /// What `commit` run in `root` would hold, and which of those paths it takes from the
     /// working tree rather than the index.
-    fn held(&self, root: &Path, commit: &Committing) -> Result<Held, StoreError> {
+    ///
+    /// # Errors
+    ///
+    /// `root` is not inside a repository, or git fails or cannot be run.
+    pub fn held(&self, root: &Path, commit: &Committing) -> Result<Held, StoreError> {
         let listed = |call: &[&str]| -> Result<Vec<String>, StoreError> {
             Ok(names(&succeeded(call, self.run(root, call)?)?))
         };
@@ -156,10 +156,7 @@ impl GitCommand {
         if git::outside_a_repository(&output) {
             return Err(StoreError::NotARepository(root.to_owned()));
         }
-        if output.status.code() == Some(1) {
-            return Ok(None);
-        }
-        Ok(Some(text(&succeeded(&HEAD, output)?)))
+        Ok(git::if_found(&HEAD, output)?.map(|out| text(&out)))
     }
 
     /// The paths, from the top level, that the commit checked out changes against its first

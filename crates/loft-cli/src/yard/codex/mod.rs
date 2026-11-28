@@ -127,6 +127,7 @@ fn handle(hook: &translate::Hook, port: u16) -> Result<Value> {
     // while posting, so an unavailable page cannot delay a native tool.
     let (guarded, watched) = guard::judge(hook, call.as_ref());
     let made = guard::made(hook, &files);
+    let mut told = Vec::new();
     let (caller, disposition, ended, guarded) = files.update(|state| {
         let caller = hook.caller(state);
         let disposition =
@@ -145,8 +146,11 @@ fn handle(hook: &translate::Hook, port: u16) -> Result<Value> {
         }
         usage::native(hook, state);
         state.keep(events);
-        guard::watch(hook, state, watched, made.as_ref());
-        let guarded = guard::keep(guarded, hook, state);
+        guard::watch(hook, state, watched);
+        let guarded = guard::keep(guarded.or(made), hook, state);
+        if hook.kind() == translate::HookKind::UserPromptSubmit {
+            told = std::mem::take(&mut state.told);
+        }
         let ended = key.is_some_and(|key| state.ended_tasks.contains(&key));
         Ok((caller, disposition, ended, guarded))
     })?;
@@ -183,7 +187,7 @@ fn handle(hook: &translate::Hook, port: u16) -> Result<Value> {
             let briefing = commands::briefing(hook.dir(), &caller, port);
             Ok(context::start(hook, &caller, &briefing))
         }
-        translate::HookKind::UserPromptSubmit => Ok(context::prompt(hook, &caller)),
+        translate::HookKind::UserPromptSubmit => Ok(context::prompt(hook, &caller, &told)),
         _ => Ok(json!({})),
     }
 }

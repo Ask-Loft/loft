@@ -162,9 +162,12 @@ fn the_port_reads_the_same_files_a_commit_would_hold_from_the_simulator_and_real
                 expected,
                 "{name}, {commit:?}"
             );
-            let behind = real.left_behind(&root, &root, &commit).unwrap();
+            let behind = real
+                .left_behind(&root, &real.held(&root, &commit).unwrap())
+                .unwrap();
+            let held = simulator.held(&root, &commit).unwrap();
             assert_eq!(
-                simulator.left_behind(&root, &root, &commit).unwrap(),
+                simulator.left_behind(&root, &held).unwrap(),
                 behind,
                 "{name}, {commit:?}: left behind"
             );
@@ -212,7 +215,10 @@ fn the_port_names_what_a_commit_would_leave_behind_under_spec() {
     let (_, build, _) = CASES[4];
     let root = build(&repository);
     let real = GitCommand::from_command(real_git);
-    let behind = |commit: Committing| real.left_behind(&root, &root, &commit).unwrap();
+    let behind = |commit: Committing| {
+        let held = real.held(&root, &commit).unwrap();
+        real.left_behind(&root, &held).unwrap()
+    };
     assert_eq!(
         behind(Committing::default()),
         ["spec/more.yaml", "spec/new.yaml", "spec/tags.yaml"],
@@ -240,7 +246,8 @@ fn the_port_names_what_a_commit_would_leave_behind_under_spec() {
     let (_, build, _) = CASES[1];
     let repository = Scratch::new();
     let root = build(&repository);
-    let staged = real.left_behind(&root, &root, &Committing::default());
+    let held = real.held(&root, &Committing::default()).unwrap();
+    let staged = real.left_behind(&root, &held);
     assert_eq!(
         staged.unwrap(),
         Vec::<String>::new(),

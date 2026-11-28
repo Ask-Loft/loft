@@ -74,19 +74,12 @@ impl Judged {
         }
     }
 
-    /// The output of Claude Code's hook as a turn would end: the turn kept going with the
-    /// breach's words where the guard refuses its end, and the words handed to the model where
-    /// it tells of the breach.
+    /// The output of a hook as a turn would end, which Claude Code and Codex read alike: the
+    /// turn kept going with the breach's words where the guard refuses its end. Each adapter
+    /// gives its host's words for a breach it only tells of.
     pub fn before_stop(&self) -> Option<Value> {
-        let message = self.breach.message();
-        match self.response() {
-            Response::Refuse => Some(json!({"decision": "block", "reason": message})),
-            Response::Tell => Some(json!({"hookSpecificOutput": {
-                "hookEventName": "Stop",
-                "additionalContext": message,
-            }})),
-            Response::Record => None,
-        }
+        (self.response() == Response::Refuse)
+            .then(|| json!({"decision": "block", "reason": self.breach.message()}))
     }
 }
 
@@ -125,15 +118,17 @@ pub fn judge_call(agent: &Agent, dir: &Path, call: Call) -> Option<Judged> {
 }
 
 /// The commit `commit` makes in the worktree whose top is `root`: the files it would hold and,
-/// where any lies under `spec/`, those of `spec/` whose content in the working tree it would
-/// not hold; none where git cannot tell.
+/// where it holds files under `spec/` alone, those of `spec/` whose content in the working tree
+/// it would not hold; none where git cannot tell.
 fn commit_action(root: &Path, commit: &Commit) -> Option<Action> {
     let git = GitCommand::default();
     let dir = Path::new(&commit.dir);
-    let paths = git.committed(dir, &commit.committing).ok()?;
-    let files: Vec<File> = paths.iter().map(|path| File::relative(path)).collect();
-    let left_behind = if files.iter().any(|file| file.place() == Place::Spec) {
-        git.left_behind(root, dir, &commit.committing).ok()?
+    let held = git.held(dir, &commit.committing).ok()?;
+    let files: Vec<File> = held.paths.iter().map(|path| File::relative(path)).collect();
+    let places: Vec<Place> = files.iter().map(File::place).collect();
+    // A commit of `spec/` and other files breaks its rule whatever it leaves behind.
+    let left_behind = if places.contains(&Place::Spec) && !places.contains(&Place::Elsewhere) {
+        git.left_behind(root, &held).ok()?
     } else {
         Vec::new()
     };

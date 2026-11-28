@@ -1,15 +1,18 @@
 //! The guards in Claude Code's command hooks (the Feature "Guard each mode"): before a tool call
 //! that edits a file or runs `git commit`, a breach is a denial with its reason at `enforce`, the
 //! hook's context at `warn`, and nothing at `record`; as a main agent's turn would end in `spec`
-//! without the spec gate's approval, the turn is kept going once. Each breach is posted as a
-//! `guard` event of the agent, at every level. Before a shell call that runs no commit the guard
-//! reads whole, the commit checked out is kept in `~/.yard/claude/heads.json` by the session and
-//! the call, and after it a commit made since that holds `spec/` and other files is recorded.
+//! without the spec gate's approval, the turn is kept going once at `enforce`, and the breach is
+//! handed to the model at `warn`. Each breach is posted as a `guard` event of the agent, at every
+//! level. Before a shell call that no breach stops, the commit checked out is kept in
+//! `~/.yard/claude/heads/<session>/<call>`, and after it a commit made since that holds `spec/`
+//! and other files is recorded.
 
+use std::fs;
 use std::path::PathBuf;
 
 use serde_json::{Value, json};
 use yardlog::Time;
+use yardlog::guards::Response;
 
 use super::hook::Hook;
 use super::store::{HEADS, Store};
@@ -25,75 +28,84 @@ const EDITS: [(&str, &str); 4] = [
 ];
 
 /// Claude Code's output for a `PreToolUse` hook: a denial, context or nothing. A shell call
-/// whose commit no breach stops before it runs is watched, where the guard does not read its
-/// commit whole.
+/// that no breach stops or tells of is watched.
 pub fn before_tool(hook: &Hook, at: Time) -> Value {
     let (call, watched) = tool_call(hook);
     let judged = call.and_then(|call| judged(hook, at, call));
-    if judged.is_none()
-        && let Some(dir) = watched
-    {
-        let _ = keep_head(hook, &dir);
+    if let Some(before) = watched.and_then(|dir| guard::before(judged.as_ref(), &dir)) {
+        let _ = keep_head(hook, &before);
     }
     judged
         .and_then(|judged| judged.before_tool())
         .unwrap_or_else(|| json!({}))
 }
 
+/// Claude Code's output for a `Stop` hook: a main agent's turn kept going once, the breach handed
+/// to the model where the guard tells of it, or nothing.
+pub fn before_stop(hook: &Hook, at: Time) -> Value {
+    if hook.is_subagent() {
+        return json!({});
+    }
+    let kept_going = hook.raw()["stop_hook_active"].as_bool() == Some(true);
+    let Some(judged) = judged(hook, at, Call::TurnEnd { kept_going }) else {
+        return json!({});
+    };
+    match judged.response() {
+        Response::Tell => json!({"hookSpecificOutput": {
+            "hookEventName": "Stop",
+            "additionalContext": judged.breach.message(),
+        }}),
+        _ => judged.before_stop().unwrap_or_else(|| json!({})),
+    }
+}
+
 /// The `guard` event of the commit a watched shell call made, where `hook` ends one and the
 /// commit holds files under `spec/` and files elsewhere.
 pub fn after_tool(hook: &Hook, at: Time) -> Option<Value> {
-    let key = call_key(hook)?;
-    let store = Store::of_home().filter(|store| store.holds(HEADS))?;
-    let kept = store.update(HEADS, |heads| heads.remove(&key)).ok()??;
-    let before: Before = serde_json::from_value(kept).ok()?;
+    let path = head_file(hook)?;
+    let kept = fs::read(&path).ok()?;
+    let _ = fs::remove_file(&path);
+    let before: Before = serde_json::from_slice(&kept).ok()?;
     let agent = hook.agent();
     let judged = guard::after(&agent, &before)?;
     Some(judged.event(&agent, hook.dir(), at))
 }
 
 /// Forgets the commits kept for the session's calls as it ends.
-pub fn forget(hook: &Hook) -> Result<(), String> {
-    let Some(store) = Store::of_home().filter(|store| store.holds(HEADS)) else {
-        return Ok(());
-    };
-    let session = format!("{}/", hook.session());
-    store.update(HEADS, |heads| {
-        heads.retain(|key, _| !key.starts_with(&session));
-    })
+pub fn forget(hook: &Hook) {
+    if let Some(store) = Store::of_home() {
+        let _ = fs::remove_dir_all(store.path(HEADS).join(file_name(hook.session())));
+    }
 }
 
-/// Keeps the commit checked out in `dir` before the shell call `hook` starts.
-fn keep_head(hook: &Hook, dir: &std::path::Path) -> Result<(), String> {
-    let (Some(key), Some(store)) = (call_key(hook), Store::of_home()) else {
-        return Ok(());
-    };
-    let Some(before) = guard::before(dir) else {
-        return Ok(());
-    };
-    let value = serde_json::to_value(before).map_err(|error| error.to_string())?;
-    store.update(HEADS, |heads| {
-        heads.insert(key, value);
-    })
+/// Keeps `before` for the shell call `hook` starts.
+fn keep_head(hook: &Hook, before: &Before) -> Option<()> {
+    let path = head_file(hook)?;
+    fs::create_dir_all(path.parent()?).ok()?;
+    fs::write(&path, serde_json::to_vec(before).ok()?).ok()
 }
 
-/// The key of a shell call: its session and its tool use id.
-fn call_key(hook: &Hook) -> Option<String> {
+/// The file that keeps the commit checked out before the shell call of `hook`.
+fn head_file(hook: &Hook) -> Option<PathBuf> {
     if hook.field("tool_name")? != "Bash" {
         return None;
     }
-    Some(format!("{}/{}", hook.session(), hook.field("tool_use_id")?))
+    let call = file_name(hook.field("tool_use_id")?);
+    let session = file_name(hook.session());
+    Some(Store::of_home()?.path(HEADS).join(session).join(call))
 }
 
-/// Claude Code's output for a `Stop` hook: a main agent's turn kept going once, or nothing.
-pub fn before_stop(hook: &Hook, at: Time) -> Value {
-    if hook.is_subagent() {
-        return json!({});
-    }
-    let kept_going = hook.raw()["stop_hook_active"].as_bool() == Some(true);
-    judged(hook, at, Call::TurnEnd { kept_going })
-        .and_then(|judged| judged.before_stop())
-        .unwrap_or_else(|| json!({}))
+/// `name` as one file name: every character but a letter, a digit, `-` and `_` replaced by `_`.
+fn file_name(name: &str) -> String {
+    name.chars()
+        .map(|c| {
+            if c.is_ascii_alphanumeric() || c == '-' {
+                c
+            } else {
+                '_'
+            }
+        })
+        .collect()
 }
 
 /// The breach `call` of the hook's agent makes, posted as a `guard` event.
@@ -105,23 +117,25 @@ fn judged(hook: &Hook, at: Time, call: Call) -> Option<Judged> {
 }
 
 /// What the tool call `hook` starts, for the guards: an edit of the file it names, or a
-/// `git commit` it runs; and for a shell call, the directory to watch where the guard does not
-/// read its commit whole.
+/// `git commit` it runs; and for a shell call, the directory to watch.
 fn tool_call(hook: &Hook) -> (Option<Call>, Option<PathBuf>) {
     let Some(tool) = hook.field("tool_name") else {
         return (None, None);
     };
     let input = &hook.raw()["tool_input"];
     if let Some((_, field)) = EDITS.iter().find(|(name, _)| *name == tool) {
-        let call = input[*field]
+        let edit = input[*field]
             .as_str()
             .map(|path| Call::Edit(vec![PathBuf::from(path)]));
-        return (call, None);
+        return (edit, None);
     }
-    let (true, Some(command)) = (tool == "Bash", input["command"].as_str()) else {
+    if tool != "Bash" {
+        return (None, None);
+    }
+    let Some(command) = input["command"].as_str() else {
         return (None, None);
     };
-    let commands = commands_of(command);
     let dir = hook.dir().display().to_string();
-    guard::shell_call(git_commit(&commands, &dir), hook.dir())
+    let (call, watched) = guard::shell_call(git_commit(&commands_of(command), &dir), hook.dir());
+    (call, Some(watched))
 }

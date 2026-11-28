@@ -35,7 +35,7 @@ pub const fn news(was: bool, changed: bool, edited: bool) -> bool {
 }
 
 /// The nearest directory at or above `dir` that holds the specification's manifest.
-fn holding_spec(dir: &Path) -> Option<PathBuf> {
+pub fn holding_spec(dir: &Path) -> Option<PathBuf> {
     dir.ancestors()
         .find(|each| each.join("spec").join(MANIFEST).is_file())
         .map(Path::to_path_buf)

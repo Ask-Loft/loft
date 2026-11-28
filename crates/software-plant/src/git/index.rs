@@ -5,7 +5,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::{Entry, Reply, Repository, scope, within};
+use super::{Entry, Reply, Repository, nul_ended, scope, within};
 
 /// The calls with which Loft reads what a commit would hold.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -57,7 +57,7 @@ pub(super) fn answer(call: IndexCall, pathspecs: &[&str], repository: &Repositor
         .collect();
     let named =
         |path: &str| call != IndexCall::Changed || scopes.iter().any(|scope| within(path, scope));
-    let mut paths: Vec<&str> = repository
+    let paths: Vec<&str> = repository
         .status
         .iter()
         .filter(|entry| entry.code != "??")
@@ -69,12 +69,5 @@ pub(super) fn answer(call: IndexCall, pathspecs: &[&str], repository: &Repositor
         .flat_map(|entry| std::iter::once(entry.path.as_str()).chain(entry.from.as_deref()))
         .filter(|path| named(path))
         .collect();
-    paths.sort_unstable();
-    paths.dedup();
-    let mut out = Vec::new();
-    for path in paths {
-        out.extend_from_slice(path.as_bytes());
-        out.push(0);
-    }
-    Reply::ok(out)
+    nul_ended(paths)
 }

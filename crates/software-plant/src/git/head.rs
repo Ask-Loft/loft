@@ -3,7 +3,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::{GitScenario, Reply, Repository};
+use super::{GitScenario, Reply, Repository, nul_ended};
 
 /// What git prints, with exit code 128, for `diff-tree … HEAD` before the first commit.
 const NO_HEAD: &str = "fatal: ambiguous argument 'HEAD': unknown revision or path not in the \
@@ -65,17 +65,7 @@ pub(super) fn answer(call: HeadCall, repository: &Repository) -> Reply {
     match (call, &repository.head) {
         (HeadCall::Commit, Some(head)) => Reply::ok(format!("{}\n", head.commit)),
         (HeadCall::Commit, None) => Reply::fail(1, ""),
-        (HeadCall::Files, Some(head)) => {
-            let mut files: Vec<&str> = head.files.iter().map(String::as_str).collect();
-            files.sort_unstable();
-            files.dedup();
-            let mut out = Vec::new();
-            for file in files {
-                out.extend_from_slice(file.as_bytes());
-                out.push(0);
-            }
-            Reply::ok(out)
-        }
+        (HeadCall::Files, Some(head)) => nul_ended(head.files.iter().map(String::as_str).collect()),
         (HeadCall::Files, None) => Reply::fail(128, NO_HEAD),
     }
 }

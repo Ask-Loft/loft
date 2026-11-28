@@ -18,7 +18,7 @@ mod base;
 mod commit;
 
 pub use base::{BATCH, LIST_TREE, LOCK_HISTORY, LOCK_WRITTEN, MERGE_BASE, MergeBase};
-pub use commit::{CHANGED, Committing, HEAD, HEAD_FILES, STAGED, UNSTAGED};
+pub use commit::{CHANGED, Committing, HEAD, HEAD_FILES, Held, STAGED, UNSTAGED};
 
 /// The working directory's path from the repository's top level.
 pub const SHOW_PREFIX: [&str; 2] = ["rev-parse", "--show-prefix"];

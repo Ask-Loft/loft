@@ -400,6 +400,18 @@ impl Repository {
     }
 }
 
+/// What a `--name-only -z` listing of `paths` prints: each path once, sorted, ended by a NUL.
+fn nul_ended(mut paths: Vec<&str>) -> Reply {
+    paths.sort_unstable();
+    paths.dedup();
+    let mut out = Vec::new();
+    for path in paths {
+        out.extend_from_slice(path.as_bytes());
+        out.push(0);
+    }
+    Reply::ok(out)
+}
+
 /// A pathspec relative to the working directory, as a path from the top level.
 fn scope(prefix: &str, pathspec: &str) -> String {
     let pathspec = pathspec.trim_end_matches('/');

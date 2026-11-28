@@ -36,15 +36,12 @@ pub fn start(hook: &Hook, caller: &Caller, briefing: &Result<Value>) -> Value {
 }
 
 /// The context with a later prompt: whether decision notifications reach the caller, and each
-/// breach the guards told of as the last turn ended, taken from the session's state.
-pub fn prompt(hook: &Hook, caller: &Caller) -> Value {
-    let told = super::state::Files::of(hook)
-        .and_then(|files| files.update(|state| Ok(std::mem::take(&mut state.told))))
-        .unwrap_or_default();
+/// breach the guards told of as the last turn ended.
+pub fn prompt(hook: &Hook, caller: &Caller, told: &[String]) -> Value {
     let mut text = notifications(hook, caller).to_owned();
     for breach in told {
         text.push('\n');
-        text.push_str(&breach);
+        text.push_str(breach);
     }
     output(hook, &text)
 }

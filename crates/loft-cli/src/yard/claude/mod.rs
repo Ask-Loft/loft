@@ -108,7 +108,7 @@ fn answer(hook: &Hook, input: &Input) -> Value {
             }
             let _ = mode::forget(hook);
             let _ = spec::forget(hook);
-            let _ = guard::forget(hook);
+            guard::forget(hook);
             json!({})
         }
         "PostCompact" => {

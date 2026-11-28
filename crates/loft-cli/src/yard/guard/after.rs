@@ -1,7 +1,7 @@
 //! The commits a guard could not read whole before they ran (the Feature "Guard each mode"):
-//! before a shell call that runs no commit the guard reads whole, a hook keeps the commit
-//! checked out; after it, a commit made since that holds files under `spec/` and files elsewhere
-//! is kept as a breach, recorded whatever the repository's level, since it is already made.
+//! before a shell call in a tree that holds a specification, a hook keeps the commit checked
+//! out; after it, a commit made since that holds files under `spec/` and files elsewhere is kept
+//! as a breach, recorded whatever the repository's level, since it is already made.
 
 use std::path::{Path, PathBuf};
 
@@ -23,26 +23,28 @@ pub struct Before {
 }
 
 /// What a hook does before a shell call that runs `commit`, or none, from `dir`: the commit to
-/// judge before it runs, where the guard reads any of it, and the directory to watch, where the
-/// guard does not read it whole.
-pub fn shell_call(commit: Option<Commit>, dir: &Path) -> (Option<Call>, Option<PathBuf>) {
-    match commit {
-        None => (None, Some(dir.to_owned())),
-        Some(commit) if commit.read_whole() => (Some(Call::Commit(commit)), None),
-        Some(commit) => {
-            let watched = PathBuf::from(&commit.dir);
-            // An amend holds at least what it is given; pathspecs in a file leave nothing read.
-            let call = (!commit.from_file).then_some(Call::Commit(commit));
-            (call, Some(watched))
-        }
-    }
+/// judge before it runs, where the guard reads any of it, and the directory to watch, since a
+/// call may make commits the guard does not read whole: one in a script, an amend, a second
+/// commit after the first, or pathspecs read from a file, which leave nothing read.
+pub fn shell_call(commit: Option<Commit>, dir: &Path) -> (Option<Call>, PathBuf) {
+    let watched = commit
+        .as_ref()
+        .map_or_else(|| dir.to_owned(), |commit| PathBuf::from(&commit.dir));
+    let call = commit.filter(|commit| !commit.from_file).map(Call::Commit);
+    (call, watched)
 }
 
-/// The commit checked out in `dir`, kept before a shell call; none outside a repository.
-pub fn before(dir: &Path) -> Option<Before> {
-    let head = GitCommand::default().head(dir).ok()?;
+/// The commit checked out in `watched`, kept before a shell call that no breach stopped or
+/// told of; none where the call was judged, where no tree at or above `watched` holds a
+/// specification, or outside a repository.
+pub fn before(judged: Option<&Judged>, watched: &Path) -> Option<Before> {
+    if judged.is_some() {
+        return None;
+    }
+    crate::yard::spec_state::holding_spec(watched)?;
+    let head = GitCommand::default().head(watched).ok()?;
     Some(Before {
-        dir: dir.display().to_string(),
+        dir: watched.display().to_string(),
         head,
     })
 }
