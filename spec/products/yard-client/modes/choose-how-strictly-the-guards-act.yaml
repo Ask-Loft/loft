@@ -37,7 +37,9 @@ requirements:
       - key: 01a21e01-0049-7466-8c54-e524f38d42b8
         name: "At `warn`, an action that breaks a hard rule goes through, and the agent is told the rule and the next step."
       - key: 01a21e01-0049-7466-8c54-e525a3d1696f
-        name: "At `warn`, no turn is kept going."
+        name: "At `warn`, no turn is kept going, and a turn's end that breaks a rule shows the breach in the host's message to the agent."
+      - key: 01a222ec-0f55-702d-af3e-5349d74caab7
+        name: "At `warn`, the text output of `loft yard write` names each warning, as its JSON does."
   - key: 01a21e01-0049-7466-8c54-e52633cd5b70
     statement:
       form: optional

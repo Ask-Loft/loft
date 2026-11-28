@@ -85,6 +85,8 @@ requirements:
         name: "A commit that holds files under `spec/` alone, or none under it, is let through."
       - key: 01a21e01-0049-7466-8c54-e54280c99aed
         name: "A commit that holds both and that the guard could not read before it ran is kept as a breach once it is made."
+      - key: 01a222ec-0f55-702d-af3e-534af6694d0d
+        name: "A commit given `--pathspec-from-file`, or run with `--amend`, counts as one the guard could not read before it ran."
   - key: 01a21e01-0049-7466-8c54-e54344ff1e6c
     statement:
       form: unwanted
@@ -97,11 +99,17 @@ requirements:
       - key: 01a21e01-0049-7466-8c54-e5454b3790b3
         name: "A commit of `spec/` is refused while no `spec-change` view was recorded at the tree's state root."
       - key: 01a21e01-0049-7466-8c54-e5460927fbca
-        name: "A commit of `spec/` is refused while the approval that follows that view is unsent, open or rejected."
+        name: "A commit of `spec/` is refused while the approval that follows that view in its stage is unsent, open or rejected."
       - key: 01a21e01-0049-7466-8c54-e547a558286d
-        name: "A commit of `spec/` is let through once the person approves the approval that follows that view."
+        name: "A commit of `spec/` is let through once the person approves the approval that follows that view in its stage."
+      - key: 01a222ec-0f55-702d-af3e-534b7c47db0e
+        name: "An approval in another stage, or placed before the view, does not count for the view."
       - key: 01a21e01-0049-7466-8c54-e548f941975b
         name: "A commit of `spec/` is let through with no approval of its own while an approved build plan pre-approves the specification's edits."
+      - key: 01a222ec-0f55-702d-af3e-534c953cd13e
+        name: "A pre-approval is read from the version of the plan the person decided, and a plan whose `preapprovesSpecEdits` changes after its decision pre-approves nothing until it is decided again."
+      - key: 01a222ec-0f55-702d-af3e-534d665f141b
+        name: "A commit of `spec/` is refused while what it would hold under `spec/` differs from the working tree's `spec/`: an untracked file under `spec/`, a change under `spec/` it leaves out, or, in a commit given neither `--all` nor pathspecs, an unstaged change to a file under `spec/`."
   - key: 01a21e01-0049-7466-8c54-e54921148e6c
     statement:
       form: unwanted

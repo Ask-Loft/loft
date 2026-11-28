@@ -46,3 +46,5 @@ requirements:
         name: "A submission's state never returns to `open`."
       - key: 01a16a51-12f0-765c-abd9-0fb6be8e1702
         name: "A block sent again in a later submission is answered or decided there only by an answer or outcome given after that send."
+      - key: 01a222ec-0f54-76a2-bbc1-a33c6360b486
+        name: "A plan whose Markdown or `preapprovesSpecEdits` changes after its outcome waits for an outcome given after the change."
