@@ -59,6 +59,8 @@ pub enum ComposeError {
     Budget { length: usize, limit: usize },
     /// The router does not name the anchor bullet exactly once.
     Anchor(usize),
+    /// A host's reference has the name of a shared reference: its path in the package.
+    Collision(String),
 }
 
 impl fmt::Display for ComposeError {
@@ -82,6 +84,10 @@ impl fmt::Display for ComposeError {
             Self::Anchor(count) => write!(
                 formatter,
                 "the router names `{ANCHOR}` {count} times, not once"
+            ),
+            Self::Collision(path) => write!(
+                formatter,
+                "a host reference and a shared reference are both `{path}`"
             ),
         }
     }
@@ -124,12 +130,15 @@ pub fn compose(host: Host, source: &[(&str, &str)]) -> Result<Files, ComposeErro
     Ok(files)
 }
 
-/// The `yard` package whose host adaptation lies at `adaptation` in `source`: one `SKILL.md`,
-/// the shared workflow followed by a line break and the adaptation.
+/// The `yard` package whose host adaptation lies at `adaptation` in `source`: its `SKILL.md`,
+/// the shared workflow followed by a line break and the adaptation, and beside it the shared
+/// `references/` and, as references too, the files of the host's own folder, the adaptation's
+/// path without `.md`.
 ///
 /// # Errors
 ///
-/// [`ComposeError::Missing`] for a source without the shared workflow or the adaptation.
+/// [`ComposeError::Missing`] for a source without the shared workflow or the adaptation, and
+/// [`ComposeError::Collision`] for a host reference named as a shared one is.
 pub fn compose_yard(
     adaptation: &'static str,
     source: &[(&str, &str)],
@@ -139,7 +148,22 @@ pub fn compose_yard(
         find(source, "SKILL.md")?,
         find(source, adaptation)?
     );
-    Ok(vec![("SKILL.md".to_owned(), skill_md)])
+    let folder = format!("{}/", adaptation.trim_end_matches(".md"));
+    let mut files = vec![("SKILL.md".to_owned(), skill_md)];
+    for (path, text) in source {
+        let name = if path.starts_with("references/") {
+            (*path).to_owned()
+        } else if let Some(name) = path.strip_prefix(folder.as_str()) {
+            format!("references/{name}")
+        } else {
+            continue;
+        };
+        if files.iter().any(|(each, _)| *each == name) {
+            return Err(ComposeError::Collision(name));
+        }
+        files.push((name, (*text).to_owned()));
+    }
+    Ok(files)
 }
 
 /// The text of the file at `path` in `source`.
@@ -335,6 +359,46 @@ mod tests {
         assert_eq!(
             compose_yard("agents/claude.md", &source),
             Err(ComposeError::Missing("agents/claude.md"))
+        );
+    }
+
+    #[test]
+    fn a_yard_package_holds_the_shared_references_and_its_own_host_s_alone() {
+        let source = [
+            ("SKILL.md", "shared\n"),
+            ("agents/claude.md", "claude\n"),
+            ("agents/claude/plan-mode.md", "plan mode\n"),
+            ("agents/codex.md", "codex\n"),
+            ("agents/codex/usage.md", "usage\n"),
+            ("references/waves.md", "waves\n"),
+        ];
+        let paths: Vec<String> = compose_yard("agents/codex.md", &source)
+            .unwrap()
+            .into_iter()
+            .map(|(path, _)| path)
+            .collect();
+        assert_eq!(
+            paths,
+            ["SKILL.md", "references/usage.md", "references/waves.md"]
+        );
+    }
+
+    #[test]
+    fn a_host_reference_named_as_a_shared_one_does_not_compose() {
+        let source = [
+            ("SKILL.md", "shared\n"),
+            ("agents/codex.md", "codex\n"),
+            ("agents/codex/waves.md", "host waves\n"),
+            ("references/waves.md", "waves\n"),
+        ];
+        let refused = compose_yard("agents/codex.md", &source);
+        assert_eq!(
+            refused,
+            Err(ComposeError::Collision("references/waves.md".to_owned()))
+        );
+        assert_eq!(
+            refused.unwrap_err().to_string(),
+            "a host reference and a shared reference are both `references/waves.md`"
         );
     }
 }
