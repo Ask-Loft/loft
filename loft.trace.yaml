@@ -23780,7 +23780,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard_skill.rs"
         name: "the_shared_yard_workflow_names_no_host_or_native_tool"
-        body: 723c24ff3560d8d68acd4d80416b06b2da354b17e5b2b722637ef702f7c3443b
+        body: ef3151b456535e2960b3eea16cd02df206651645d9f4a5623fc23008af4fe121
   - node: 01a177f9-8294-77e4-aa6e-7062ff87c95e
     reviewed: 399bbfed3230352b3d13c77a3922077b1b10144bbd9079027b62b52f66a60b91
     tests:
@@ -37248,6 +37248,24 @@ links:
       - file: "crates/loft-cli/tests/yard_skill.rs"
         name: "the_yard_skill_tells_the_agent_to_end_each_wave_with_a_review"
         body: 4904fbd00beeac5006ac82b6842a2f231a78e24f359127ad2f9913394e3a67c5
+  - node: 01a21e01-0049-7466-8c54-e51b7a2816e5
+    reviewed: 78c16d83615179286ca16eb8476ca376b0852038fc15cac38b615da75c1fba03
+    tests:
+      - file: "crates/loft-cli/tests/yard_skill.rs"
+        name: "the_shared_yard_workflow_teaches_the_modes_the_refusals_and_pre_approval"
+        body: 40d715c6420e3e2022718cf88990891d761c3360fae384389610f681309b2d7e
+  - node: 01a21e01-0049-7466-8c54-e51ca4ed11b6
+    reviewed: bcd199f5d0a0271db7b7017a72617aec27f9035925db0d7048f84d2ea4a772ae
+    tests:
+      - file: "crates/loft-cli/tests/yard_skill.rs"
+        name: "the_shared_yard_workflow_teaches_the_modes_the_refusals_and_pre_approval"
+        body: 40d715c6420e3e2022718cf88990891d761c3360fae384389610f681309b2d7e
+  - node: 01a21e01-0049-7466-8c54-e51d7276d124
+    reviewed: 505218cdfe32a96ad56297e05298ca19ca8b8bccf38ddfa8f2c11c2b176e647c
+    tests:
+      - file: "crates/loft-cli/tests/yard_skill.rs"
+        name: "the_shared_yard_workflow_teaches_the_modes_the_refusals_and_pre_approval"
+        body: 40d715c6420e3e2022718cf88990891d761c3360fae384389610f681309b2d7e
   - node: 01a1646f-546c-7521-9643-bca80176474a
     reviewed: 913de329f798b46a0229348fddc3516d31e1de1282021c565a383121f1071beb
     tests:

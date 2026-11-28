@@ -34,7 +34,8 @@ block that an open submission holds cannot change: withdraw the submission first
   than one option. The person can always answer in their own words as well, after the options.
 - `approval`: `title` and `markdown`: something the person approves, or rejects with a reason.
 - `plan`: `title`, `markdown` and, for a plan file within the tree, its `path` relative to the tree.
-  Never set `planMode`: the adapter sets it on a plan presented through the host's plan mode.
+  Never set `planMode`: the adapter sets it on a plan presented through the host's plan mode. Set
+  `preapprovesSpecEdits` only as "Keep to your mode" says.
 - `decision`: `title`, `consequence`, and the `question` it settles, by the question's id.
 - `task`: `title`, `state` (`open`, `active`, `done` or `dropped`), `detail` and `type`
   (`regular`, the default, or `fix`), with optional `assignee`: an agent's `host` and `session`,
@@ -237,6 +238,19 @@ Where the person rejects the change, the reason says what to change: revise `spe
 committing it, then record a new `spec-change` block and send a new approval right after it. Each
 round is a new pair, so each approval stands beside the change it asks about. Commit `spec/` once
 the person approves the change, and not before, alone and as one commit.
+
+## Keep to your mode
+
+Where the working tree holds a Loft specification, guards hold each agent to its mode's work.
+`build` is the default. `plan` runs from the host's plan mode, or a `plan` you send, until the
+person approves it or the host leaves plan mode. `spec` runs from an edit under `spec/` until
+`spec/` holds no change, committed or reverted. Making a stage `active` returns you to `build`; an
+edit refused or failed moves you nowhere. In `spec`, work on `spec/` alone until it is approved and
+committed as above; in `plan`, edit only Markdown; never change or commit `spec/` and other files
+together. A refusal names its rule and the next step: take that step rather than work around the
+refusal. The level in `loft.guards` (`enforce`, `warn` or `record`) is the person's to set. Set a
+plan's `preapprovesSpecEdits` only where the person asked for spec edits during its build without
+their own approval: approved, that plan stands in for it.
 
 ## Plan the build once the change is approved
 
