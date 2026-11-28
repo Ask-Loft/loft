@@ -27,7 +27,8 @@ Read a reference completely before the step it covers; one reading in a conversa
   Loft specification (`spec/loftspec.yaml`), before you change `spec/`, record a `loft` block or
   plan a build on a changed specification.
 - Read [`references/worktrees-and-delegation.md`](references/worktrees-and-delegation.md) before you
-  work in a worktree other than your own directory, or hand a task to another agent.
+  work in a worktree other than your own directory, hand a task to another agent or take up a
+  task handed to you.
 - Read [`references/waves.md`](references/waves.md) when work spans more than one subsystem or more
   than eight tasks, and before a wave's closing review.
 
@@ -76,6 +77,12 @@ gives you the revision you last read when the session starts. Base each write on
 last read, in `basedOn`. A write refused because Yard Log changed names the blocks that changed
 under you: read them, then write again on the new revision.
 
+A read gives each `loft` block's report by its size in `reportBytes`, not the report: a report
+can run to hundreds of kilobytes, and the page draws them for the person. It also gives the number
+of items of each list it counts in `reportCounts`, such as 45 items in `graph.diff`: check what a report
+holds by its counts, and read it whole only for what they do not say. Where you need what a report
+holds, read with `reports` as well as `since`, so that only the reports you need come back.
+
 ## Open a stage for each step
 
 Before each step of the work, write a stage for it, `active`, with a goal that names what the step
@@ -83,7 +90,9 @@ leaves done ("The store reads and writes Yard Log as YAML", not "Work on the sto
 step ends, mark the stage `done`, or `dropped` with a note on why, before you open the next. Write
 the stages you foresee as `planned`, so the person sees the road ahead.
 
-Each agent can own one active stage.
+Each agent can own one active stage. A subagent executing an assigned task keeps that task in
+its recorded stage, without taking ownership of the stage or opening a stage just to execute it.
+For independent work, it opens a stage of its own.
 
 ## Plan, then wait to be asked to build
 

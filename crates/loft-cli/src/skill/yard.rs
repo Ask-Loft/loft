@@ -51,7 +51,8 @@ fn linked(files: &Files) -> Result<(), ComposeError> {
         .1
         .split("](")
         .skip(1)
-        .filter_map(|rest| rest.split_once(')').map(|(target, _)| target))
+        .filter_map(|rest| rest.split([')', ' ', '#']).next())
+        .map(|target| target.trim_start_matches("./"))
         .filter(|target| target.starts_with("references/"))
         .collect();
     if let Some(path) = held.difference(&links).next() {
@@ -155,5 +156,52 @@ mod tests {
             compose("agents/codex.md", &dangling),
             Err(ComposeError::Dangling("references/usage.md".to_owned()))
         );
+    }
+
+    #[test]
+    fn a_link_with_an_anchor_a_title_or_a_leading_dot_names_its_reference() {
+        let source = [
+            (
+                "SKILL.md",
+                "[a](./references/a.md) [b](references/b.md#part) [c](references/c.md \"C\")\n",
+            ),
+            ("agents/codex.md", "codex\n"),
+            ("references/a.md", "a\n"),
+            ("references/b.md", "b\n"),
+            ("references/c.md", "c\n"),
+        ];
+        assert!(compose("agents/codex.md", &source).is_ok());
+    }
+
+    /// The paths, from `root`, of every file under `folder`.
+    fn files_under(root: &std::path::Path, folder: &std::path::Path) -> Vec<String> {
+        let mut files = Vec::new();
+        for entry in std::fs::read_dir(folder).unwrap() {
+            let path = entry.unwrap().path();
+            if path.is_dir() {
+                files.extend(files_under(root, &path));
+                continue;
+            }
+            let relative = path.strip_prefix(root).unwrap().to_string_lossy();
+            files.push(relative.replace('\\', "/"));
+        }
+        files
+    }
+
+    #[test]
+    fn the_embedded_yard_source_lists_every_file_of_the_source_and_composes_for_each_host() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("skill/yard");
+        let mut on_disk = files_under(&root, &root);
+        on_disk.sort();
+        let mut listed: Vec<String> = crate::skill::YARD_SOURCE
+            .iter()
+            .map(|(path, _)| (*path).to_owned())
+            .collect();
+        listed.sort();
+        assert_eq!(listed, on_disk);
+        for adaptation in ["agents/claude.md", "agents/codex.md"] {
+            let composed = compose(adaptation, crate::skill::YARD_SOURCE);
+            assert!(composed.is_ok(), "{adaptation}: {composed:?}");
+        }
     }
 }

@@ -14,9 +14,7 @@ to it, into another worktree.
 
 ## Delegate a task
 
-A subagent executing an assigned task keeps that task in its recorded stage, without taking
-ownership of the stage or opening a stage just to execute it. For independent work, it opens a stage
-of its own. A subagent that works on another branch keeps that branch's Yard Log.
+A subagent that works on another branch keeps that branch's Yard Log.
 
 Delegate by naming the existing task's id and stage explicitly. Record its assignment, or have
 the worker claim the unassigned unfinished task for itself, before execution. Give the worker

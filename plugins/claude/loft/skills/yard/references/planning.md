@@ -24,7 +24,7 @@ stage, ready to be marked `active` when its work begins.
 
 At the start of a branch that builds a change, call `EnterPlanMode` before its first code; where the
 specification changes first, that is the plan mode of
-[`references/specification.md`](references/specification.md).
+[`specification.md`](specification.md).
 
 A plan you present with `ExitPlanMode` reaches Yard Log as a `plan` block and may be approved or
 rejected on the page or in the terminal. Approved on the page, it ends plan mode and you go on in

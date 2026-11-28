@@ -23809,6 +23809,9 @@ links:
     reviewed: 9a75784bf29b8b82aefbcc09095393bef9d57e8d1e681062215e820901c722da
     tests:
       - file: "crates/loft-cli/src/skill/yard.rs"
+        name: "the_embedded_yard_source_lists_every_file_of_the_source_and_composes_for_each_host"
+        body: 99cb5a8a95862011157369bb0c882f34ded79b5d11ecc571501bac15684c1f27
+      - file: "crates/loft-cli/src/skill/yard.rs"
         name: "a_yard_skill_md_is_the_shared_workflow_a_blank_line_and_its_host_adaptation"
         body: 3b81365258c95efba55852f084d06e02a016292fbad041c296ec5bb0ca3097d7
       - file: "crates/loft-cli/tests/plugins.rs"
@@ -23822,7 +23825,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard_codex_skill.rs"
         name: "the_codex_yard_package_opens_with_the_shared_source_and_ends_with_its_codex_adaptation"
-        body: d888c6eafa1440521060a54d95d599df61ba255f4adf9d426a12d12692bf329e
+        body: df45c6d6d38ecd9e56490e837a3f2014947c9c55c1b4e3a57a307e98088a1611
       - file: "crates/loft-cli/tests/plugins.rs"
         name: "each_committed_package_equals_the_composition_for_its_host"
         body: c6868b6dbd6776409d19a18e143dc7d3397fe59f504b94cc5a5b3cfc433da1ad
@@ -23847,6 +23850,9 @@ links:
   - node: 01a222cb-cde3-755c-b8ea-db7b3e6e2c20
     reviewed: 66eba5ee5e7353f5c71fcde0e243c49a7bd938da2d19a211fc4c6352449563fa
     tests:
+      - file: "crates/loft-cli/src/skill/yard.rs"
+        name: "a_link_with_an_anchor_a_title_or_a_leading_dot_names_its_reference"
+        body: ff81d4b4397733146750f0c114058c8f5ffe68802db01ab859041da3825b69ac
       - file: "crates/loft-cli/src/skill/yard.rs"
         name: "a_package_whose_skill_md_and_references_do_not_link_one_to_one_does_not_compose"
         body: 2352c74bdfb713d95709592cedc14a9b620738561740a997b5a97e7b2809f8c6

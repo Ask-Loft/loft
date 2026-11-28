@@ -62,7 +62,8 @@ fn packages(plugins: &[Plugin]) -> Vec<Package> {
             // The sources are embedded, and their tests compose them for every host.
             let spec = compose::compose(plugin.host, SOURCE).expect("the embedded skill composes");
             let yard = plugin.yard.map(|adaptation| {
-                yard::compose(adaptation, YARD_SOURCE).expect("the embedded yard composes")
+                yard::compose(adaptation, YARD_SOURCE)
+                    .unwrap_or_else(|error| panic!("the embedded yard does not compose: {error}"))
             });
             [
                 Package {

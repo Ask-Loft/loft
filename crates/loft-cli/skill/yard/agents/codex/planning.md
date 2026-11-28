@@ -29,7 +29,8 @@ the mode.
 
 `update_plan` is an execution-progress checklist: it does not enter or exit native Plan mode,
 present a reviewable build plan or approve it. Do not use it to start implementation tasks while
-planning. Once the build is approved and permitted, use the task-mirroring workflow below.
+planning. Once the build is approved and permitted, use the task mirroring of the Codex adaptation
+in `SKILL.md`.
 
 ### 1. Explore the repository
 
@@ -48,9 +49,9 @@ high-impact uncertainties before choosing an implementation approach.
 
 Required questions go through Yard submissions: group one decision point's questions, give
 meaningful options with a recommendation and its reasoning, send them together and wait for the
-answers as described above. Ask only questions whose answers affect the plan or settle an
-important assumption. Do not replace an unanswered required decision with an assumed default.
-Record low-impact defaults that need no question as assumptions in the plan.
+answers as the Codex adaptation in `SKILL.md` describes. Ask only questions whose answers affect the
+plan or settle an important assumption. Do not replace an unanswered required decision with an
+assumed default. Record low-impact defaults that need no question as assumptions in the plan.
 
 ### 3. Resolve implementation
 
@@ -68,10 +69,10 @@ interfaces, tests and assumptions. Group steps by behavior or subsystem rather t
 every file. Include risks and compatibility or rollout work where they affect implementation.
 
 Submit the plan with `--send`, give the person the Yard page address, then await and read the
-outcome using automatic monitoring or explicit waiting above. Leave the build's stages `planned` and wait for approval
-before implementation. No question answer, timeout or native plan rendering counts as Yard plan
-approval. An approved Yard plan authorizes only its described build when native mode and
-permissions allow it.
+outcome using the automatic monitoring or explicit waiting of the Codex adaptation in `SKILL.md`.
+Leave the build's stages `planned` and wait for approval before implementation. No question answer,
+timeout or native plan rendering counts as Yard plan approval. An approved Yard plan authorizes only
+its described build when native mode and permissions allow it.
 
 Revise a rejected plan as a complete replacement, addressing the person's reason, and send it
 in a new submission for approval. Withdraw any superseded submission that is still pending.
