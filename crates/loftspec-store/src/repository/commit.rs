@@ -8,7 +8,7 @@ use loft_ports::git;
 
 use super::{GitCommand, succeeded, text};
 use crate::StoreError;
-use crate::fs::SPEC;
+use crate::fs::{SPEC, hidden};
 
 /// The paths staged in the index, from the top level, each ended by a NUL; a rename is its two
 /// paths, as every call that reads what a commit would hold gives it.
@@ -98,7 +98,8 @@ impl GitCommand {
 
     /// The paths under `spec/` beside `tree`, from the top level, whose content in the working
     /// tree a commit that holds `held` would not hold: an untracked file, a change the commit
-    /// leaves out, and a change it holds as staged while the working tree changed it again.
+    /// leaves out, and a change it holds as staged while the working tree changed it again. A
+    /// path with a component that begins with `.` is left out, as the reader leaves it out.
     ///
     /// # Errors
     ///
@@ -109,25 +110,29 @@ impl GitCommand {
             return Ok(Vec::new());
         }
         let under = format!("{}{SPEC}/", self.prefix(tree)?);
-        let mut paths: Vec<String> = records(&status)
-            .iter()
-            .flat_map(|record| {
-                let unstaged = record
-                    .code
-                    .as_bytes()
-                    .get(1)
-                    .is_some_and(|mark| *mark != b' ');
-                std::iter::once(&record.path)
-                    .chain(&record.from)
-                    .filter(move |path| {
-                        record.code == "??"
-                            || !held.paths.contains(path)
-                            || (unstaged && !held.from_tree.contains(path))
-                    })
-            })
-            .filter(|path| path.starts_with(&under))
-            .cloned()
-            .collect();
+        let behind = |path: &String, unstaged: bool, untracked: bool| {
+            path.starts_with(&under)
+                && !path.split('/').any(hidden)
+                && (untracked
+                    || !held.paths.contains(path)
+                    || (unstaged && !held.from_tree.contains(path)))
+        };
+        let mut paths: Vec<String> = Vec::new();
+        for record in records(&status) {
+            let untracked = record.code == "??";
+            let unstaged = record
+                .code
+                .as_bytes()
+                .get(1)
+                .is_some_and(|mark| *mark != b' ');
+            // The working-tree column speaks of the new path of a rename, not of the one it left.
+            if behind(&record.path, unstaged, untracked) {
+                paths.push(record.path.clone());
+            }
+            if let Some(from) = record.from.filter(|from| behind(from, false, false)) {
+                paths.push(from);
+            }
+        }
         paths.sort_unstable();
         paths.dedup();
         Ok(paths)

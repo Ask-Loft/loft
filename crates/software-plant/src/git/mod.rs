@@ -245,9 +245,16 @@ impl GitScenario {
 
     /// The same repository with a staged rename of `from` to `to`.
     #[must_use]
-    pub fn renamed(mut self, from: &str, to: &str) -> Self {
+    pub fn renamed(self, from: &str, to: &str) -> Self {
+        self.renamed_as("R ", from, to)
+    }
+
+    /// The same repository with a rename of `from` to `to` whose status code is `code`, such as
+    /// `RM` for one changed again in the working tree.
+    #[must_use]
+    pub fn renamed_as(mut self, code: &str, from: &str, to: &str) -> Self {
         self.repository_mut().status.push(Entry {
-            code: "R ".to_owned(),
+            code: code.to_owned(),
             path: to.to_owned(),
             from: Some(from.to_owned()),
         });

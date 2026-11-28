@@ -20455,7 +20455,7 @@ links:
         name: "the_port_reads_the_same_files_a_commit_would_hold_from_the_simulator_and_real_git"
         body: 506c8c951502ed805125ad0bf5908075a5850620a266b734852fcc2b970788d4
   - node: 01a21fc2-ab37-72d7-ba25-84133dea5b4b
-    reviewed: 148e501d6c62e5584cf4e5ab9421a84771d3e08dd56f9db2f37f65a51366d8d9
+    reviewed: cff1b07dea14d552b8506057c7cdb1527b0502cc1eaabb27ac377c42f823cc5c
     tests:
       - file: "crates/loftspec-store/tests/git_contract_index.rs"
         name: "the_simulator_lists_the_staged_and_the_unstaged_paths_as_real_git_does"
@@ -35420,7 +35420,7 @@ links:
         body: fc88d5f5043f686dc7304a1c823da85b7fa4a42ac6ac3d3f57b0561677498ec7
       - file: "crates/loft-cli/tests/yard_codex_guards.rs"
         name: "a_commit_a_codex_shell_call_made_that_holds_spec_and_code_is_recorded_once_made"
-        body: 9842539d301807364dbae4de5ce05daf3eb9ed5a2863bfcc82d52482e5fe0e01
+        body: 273bc833ffc51ea27fdc528ecd7da22dd42916854a316b5f5758a965ba0d6a02
   - node: 01a222ec-0f55-702d-af3e-534af6694d0d
     reviewed: edb5b3ea001a4995c2a66cd2c138a421126ef4e8f6caa0e8896fc3a810fd1f2e
     tests:
@@ -35434,6 +35434,9 @@ links:
     reviewed: dadf98bc72c854554f0a7d689e6d93e358013afe0009767904c0382e6c872092
     tests:
       - file: "crates/loft-cli/tests/yard_claude_guard_after.rs"
+        name: "on_an_orphan_branch_only_the_commits_of_the_call_are_read"
+        body: 43959699b65718c871d069d1b8606a4df7b6a920bd438fcae4e5c66faee54c64
+      - file: "crates/loft-cli/tests/yard_claude_guard_after.rs"
         name: "a_checkout_a_merge_or_a_reset_onto_a_mixed_commit_records_nothing"
         body: 4ee9277965bc297fcfd880ee519a075058dcfb1b510470b5979fbf29c3ea8f5a
       - file: "crates/loftspec-store/tests/git_contract_head.rs"
@@ -35442,6 +35445,12 @@ links:
   - node: 01a2230e-ecf3-76e2-96bc-09fc78ed2e79
     reviewed: 265c05f153a4dafb3cb7ef908d495a27c26a2be2deef3e975502983c3316db9b
     tests:
+      - file: "crates/loft-cli/tests/yard_claude_guard_after.rs"
+        name: "a_call_told_of_a_breach_before_it_ran_still_has_its_later_commits_read"
+        body: 9395343ef09b4b21db73d4e891b50ed46bab1341e33e071e81889042ec91e783
+      - file: "crates/loft-cli/src/yard/codex/guard.rs"
+        name: "a_full_watch_list_forgets_its_oldest_call_whatever_the_calls_are_named"
+        body: f83d278f0ef979b60fc99d2e2b3c51cdaf3e61590e778b88286e340c91a79c62
       - file: "crates/loft-cli/tests/yard_claude_guard_after.rs"
         name: "each_commit_a_call_makes_is_read_and_a_failed_call_is_read_too"
         body: 251cfe19ce191524ac60d1909295a82fb97d6771bfcfb94b48cae3a108d9f58f
@@ -35522,7 +35531,13 @@ links:
         body: 47f060af749074e29610db5b02238973cc38584ababfd9d951f563fa612a8028
       - file: "crates/loftspec-store/tests/git_contract_index.rs"
         name: "the_port_names_what_a_commit_would_leave_behind_under_spec"
-        body: 361a540578bd2e6a84782e39c85095668e71825fdba8445cfdae06c1d0e9cb68
+        body: 183f1ffe44a39c91ed8b473cbbe682d5b8228629812ed701d11b0d5632dabb91
+  - node: 01a22323-d82d-7456-bf65-9725dd14a1eb
+    reviewed: c5e12310453378b8859c45b8419b4da0f87d89048ed322531aebf62b47660664
+    tests:
+      - file: "crates/loftspec-store/tests/git_contract_index.rs"
+        name: "the_port_names_what_a_commit_would_leave_behind_under_spec"
+        body: 183f1ffe44a39c91ed8b473cbbe682d5b8228629812ed701d11b0d5632dabb91
   - node: 01a21e01-0049-7466-8c54-e54acfa46d7e
     reviewed: 23d210dfe36052aac61f1e02605ad6a53e15c008ca0c304bf4dd3c7275b6dfe8
     tests:

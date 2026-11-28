@@ -29,7 +29,7 @@ fn clean() -> GitScenario {
 
 type Case = (&'static str, fn(&Scratch) -> PathBuf, fn() -> GitScenario);
 
-const CASES: [Case; 5] = [
+const CASES: [Case; 6] = [
     ("clean", committed, clean),
     (
         "staged under spec and elsewhere, a tracked change unstaged and a file untracked",
@@ -94,6 +94,21 @@ const CASES: [Case; 5] = [
                 .with("MM", "spec/tags.yaml")
                 .with(" M", "spec/more.yaml")
                 .with("??", "spec/new.yaml")
+        },
+    ),
+    (
+        "under spec a file renamed and changed again, and a hidden file untracked",
+        |dir| {
+            let root = committed(dir);
+            git(&dir.0, &["mv", "spec/tags.yaml", "spec/labels.yaml"]);
+            dir.put("spec/labels.yaml", "changed\n");
+            dir.put("spec/.DS_Store", "finder\n");
+            root
+        },
+        || {
+            clean()
+                .renamed_as("RM", "spec/tags.yaml", "spec/labels.yaml")
+                .with("??", "spec/.DS_Store")
         },
     ),
 ];
@@ -242,6 +257,25 @@ fn the_port_names_what_a_commit_would_leave_behind_under_spec() {
         behind(named(&["spec/tags.yaml"])),
         ["spec/more.yaml", "spec/new.yaml"],
         "a pathspec leaves out the changes it does not name"
+    );
+    let (_, build, _) = CASES[5];
+    let repository = Scratch::new();
+    let root = build(&repository);
+    let all = Committing {
+        all: true,
+        ..Committing::default()
+    };
+    let held = real.held(&root, &all).unwrap();
+    assert_eq!(
+        real.left_behind(&root, &held).unwrap(),
+        Vec::<String>::new(),
+        "--all holds both paths of a rename changed again, and a hidden file is not the tree's"
+    );
+    let held = real.held(&root, &Committing::default()).unwrap();
+    assert_eq!(
+        real.left_behind(&root, &held).unwrap(),
+        ["spec/labels.yaml"],
+        "a plain commit leaves the change to the new path behind, not the path it left"
     );
     let (_, build, _) = CASES[1];
     let repository = Scratch::new();

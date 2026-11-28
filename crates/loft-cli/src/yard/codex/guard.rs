@@ -50,7 +50,13 @@ pub fn made(hook: &Hook, files: &Files) -> Vec<Judged> {
         return Vec::new();
     };
     files
-        .peek(|state| state.heads.get(call).cloned())
+        .peek(|state| {
+            state
+                .heads
+                .iter()
+                .find(|(kept, _)| kept == call)
+                .map(|(_, before)| before.clone())
+        })
         .ok()
         .flatten()
         .map_or_else(Vec::new, |before| guard::after(&agent, &before))
@@ -76,14 +82,12 @@ pub fn watch(hook: &Hook, state: &mut State, before: Option<Before>) {
     };
     match (hook.kind(), before) {
         (HookKind::PreToolUse, Some(before)) => {
-            state.heads.insert(call.to_owned(), before);
-            while state.heads.len() > WATCHED {
-                state.heads.pop_first();
-            }
+            state.heads.retain(|(kept, _)| kept != call);
+            state.heads.push((call.to_owned(), before));
+            let over = state.heads.len().saturating_sub(WATCHED);
+            state.heads.drain(..over);
         }
-        (HookKind::PostToolUse, _) => {
-            state.heads.remove(call);
-        }
+        (HookKind::PostToolUse, _) => state.heads.retain(|(kept, _)| kept != call),
         _ => {}
     }
 }
@@ -142,4 +146,45 @@ fn tool_call(parsed: &Parsed) -> (Option<Call>, Option<PathBuf>) {
     let commit = git_commit(&parsed.commands, &parsed.dir);
     let (call, watched) = guard::shell_call(commit, Path::new(&parsed.dir));
     (call, Some(watched))
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::{State, WATCHED, watch};
+    use crate::yard::codex::translate::Hook;
+    use crate::yard::guard::Before;
+
+    fn starting(call: &str) -> Hook {
+        let hook = json!({"session_id": "s", "cwd": "/w", "hook_event_name": "PreToolUse",
+            "turn_id": "t", "tool_name": "Bash", "tool_use_id": call});
+        Hook::read(hook).unwrap()
+    }
+
+    fn kept() -> Before {
+        Before {
+            dir: "/w".to_owned(),
+            born: true,
+            mark: None,
+            told_first: false,
+        }
+    }
+
+    #[test]
+    fn a_full_watch_list_forgets_its_oldest_call_whatever_the_calls_are_named() {
+        let mut state = State::default();
+        for at in 0..WATCHED {
+            watch(
+                &starting(&format!("call-{at:03}")),
+                &mut state,
+                Some(kept()),
+            );
+        }
+        watch(&starting("aaa-newest"), &mut state, Some(kept()));
+        let calls: Vec<&str> = state.heads.iter().map(|(call, _)| call.as_str()).collect();
+        assert_eq!(calls.len(), WATCHED);
+        assert_eq!(calls.first(), Some(&"call-001"), "the oldest call went");
+        assert_eq!(calls.last(), Some(&"aaa-newest"), "the newest call stays");
+    }
 }

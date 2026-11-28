@@ -99,6 +99,14 @@ impl GitScenario {
         self.logged(commit, at, subject, files)
     }
 
+    /// The same repository on a branch with no commit yet, as `git switch --orphan` leaves it:
+    /// the reflog of the other branches stays.
+    #[must_use]
+    pub fn orphan(mut self) -> Self {
+        self.repository_mut().head.commit = None;
+        self
+    }
+
     fn next_entry(&self) -> u64 {
         let reflog = self
             .repository

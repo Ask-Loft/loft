@@ -145,10 +145,7 @@ fn a_commit_a_codex_shell_call_made_that_holds_spec_and_code_is_recorded_once_ma
     start["tool_use_id"] = json!("c-2");
     start["tool_input"] = json!({"command": "sh scripts/save.sh"});
     assert_eq!(hook(&yard, &start)["hookOutput"], json!({}));
-    assert!(
-        state(&yard)["heads"]["c-2"].is_object(),
-        "the call is watched"
-    );
+    assert_eq!(state(&yard)["heads"][0][0], "c-2", "the call is watched");
     yard.git = yard.git.clone().committed(
         "c1",
         &["spec/products/reading-list/product.yaml", "src/lib.rs"],
@@ -165,10 +162,7 @@ fn a_commit_a_codex_shell_call_made_that_holds_spec_and_code_is_recorded_once_ma
         .find(|event| event["kind"] == "guard")
         .unwrap();
     assert_eq!(guard["response"], "recorded");
-    assert!(
-        queued["heads"].get("c-2").is_none(),
-        "the call is forgotten"
-    );
+    assert_eq!(queued["heads"], json!([]), "the call is forgotten");
 }
 
 #[test]

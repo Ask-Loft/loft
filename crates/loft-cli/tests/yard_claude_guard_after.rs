@@ -180,3 +180,37 @@ fn a_breach_told_before_a_call_is_not_recorded_again_after_it() {
         [("spec-and-code-in-one-commit".to_owned(), "told".to_owned())]
     );
 }
+
+#[test]
+fn on_an_orphan_branch_only_the_commits_of_the_call_are_read() {
+    let (mut yard, _served) = served();
+    yard.git = yard.git.clone().committed("c0", &BOTH).orphan();
+    let first = |git: GitScenario| git.moved("c1", "commit (initial): docs", &[PRODUCT]);
+    ran(
+        &mut yard,
+        ("t1", "git commit -m docs"),
+        first,
+        "PostToolUse",
+    );
+    assert_eq!(
+        guards(&yard),
+        Vec::new(),
+        "the other branch's mixed commit is not the call's"
+    );
+}
+
+#[test]
+fn a_call_told_of_a_breach_before_it_ran_still_has_its_later_commits_read() {
+    let (mut yard, _served) = served();
+    yard.git = yard
+        .git
+        .clone()
+        .with_config("loft.guards", "warn")
+        .with("M ", PRODUCT)
+        .committed("c0", &[PRODUCT]);
+    let chained = ("t1", "git commit -m spec && git commit -am code");
+    let both = |git: GitScenario| git.committed("c1", &[PRODUCT]).committed("c2", &BOTH);
+    ran(&mut yard, chained, both, "PostToolUse");
+    let told = ("spec-commit-before-gate".to_owned(), "told".to_owned());
+    assert_eq!(guards(&yard), [vec![told], recorded(1)].concat());
+}

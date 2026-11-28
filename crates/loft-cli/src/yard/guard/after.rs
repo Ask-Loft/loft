@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 use loftspec_store::repository::{GitCommand, Logged};
 use serde::{Deserialize, Serialize};
 use yardlog::Agent;
-use yardlog::guards::{self, Action, Facts, File, Rule};
+use yardlog::guards::{self, Action, Facts, File, Response, Rule};
 use yardlog_store::home::Home;
 
 use super::{Call, Judged, UNHEARD, level, open_log, replay};
@@ -19,12 +19,14 @@ use crate::yard::consult::Commit;
 const WALKED: usize = 64;
 
 /// What a hook keeps before a shell call: the directory it watches, whether a commit was checked
-/// out there, and the newest reflog entry, by its commit, selector and subject.
+/// out there, the newest reflog entry, by its commit, selector and subject, and whether the
+/// guard already told of the breach of the call's first commit.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Before {
     pub dir: String,
     pub born: bool,
     pub mark: Option<[String; 3]>,
+    pub told_first: bool,
 }
 
 /// An entry as [`Before`] keeps it.
@@ -44,11 +46,11 @@ pub fn shell_call(commit: Option<Commit>, dir: &Path) -> (Option<Call>, PathBuf)
     (call, watched)
 }
 
-/// The commit checked out in `watched`, kept before a shell call that no breach stopped or
-/// told of; none where the call was judged, where no tree at or above `watched` holds a
-/// specification, or outside a repository.
+/// What `before` keeps of the commits checked out in `watched` before a shell call that no
+/// breach stopped; none where the guard refused the call, where no tree at or above `watched`
+/// holds a specification, or outside a repository.
 pub fn before(judged: Option<&Judged>, watched: &Path) -> Option<Before> {
-    if judged.is_some() {
+    if judged.is_some_and(|judged| judged.response() == Response::Refuse) {
         return None;
     }
     crate::yard::spec_state::holding_spec(watched)?;
@@ -63,12 +65,16 @@ pub fn before(judged: Option<&Judged>, watched: &Path) -> Option<Before> {
         dir: watched.display().to_string(),
         born,
         mark,
+        // The commit read before the call is its first: its mixed files were told of already.
+        told_first: judged.is_some_and(|judged| judged.breach.rule == Rule::SpecAndCodeInOneCommit),
     })
 }
 
 /// The commits the reflog records as made since `before`, oldest first: those of the entries
-/// above the one kept, or every entry where no commit was checked out; none where the kept entry
-/// is not among the newest read, or where none was kept though a commit was checked out.
+/// above the one kept, or, where no commit was checked out, those down to the newest first
+/// commit of a branch, since an orphan branch keeps the reflog of the others; none where the
+/// kept entry is not among the newest read, or where none was kept though a commit was checked
+/// out.
 fn made_since(git: &GitCommand, before: &Before) -> Vec<String> {
     let entries = git
         .reflog(Path::new(&before.dir), WALKED)
@@ -81,7 +87,15 @@ fn made_since(git: &GitCommand, before: &Before) -> Vec<String> {
             Some(newer) => &entries[..newer],
             None => return Vec::new(),
         },
-        None if !before.born => &entries[..],
+        None if !before.born => {
+            match entries
+                .iter()
+                .position(|entry| entry.subject.starts_with("commit (initial)"))
+            {
+                Some(first) => &entries[..=first],
+                None => return Vec::new(),
+            }
+        }
         None => return Vec::new(),
     };
     since
@@ -97,8 +111,10 @@ fn made_since(git: &GitCommand, before: &Before) -> Vec<String> {
 pub fn after(agent: &Agent, before: &Before) -> Vec<Judged> {
     let git = GitCommand::default();
     let dir = Path::new(&before.dir);
+    let skipped = usize::from(before.told_first);
     let actions: Vec<Action> = made_since(&git, before)
         .iter()
+        .skip(skipped)
         .filter_map(|commit| git.commit_files(dir, commit).ok())
         .map(|paths| Action::Commit {
             files: paths.iter().map(|path| File::relative(path)).collect(),

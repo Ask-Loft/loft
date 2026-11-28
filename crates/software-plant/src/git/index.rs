@@ -42,7 +42,8 @@ pub(super) fn parse<'a>(rest: &[&'a str]) -> Option<(IndexCall, Vec<&'a str>)> {
 /// asks for: those whose index column marks a change for a staged call, those whose
 /// working-tree column does for an unstaged one, and for a call with pathspecs those whose
 /// either column does and that a pathspec, read from the scenario's prefix, names. A renamed
-/// entry gives its original path as well as its new one.
+/// entry gives its original path as well as its new one, but to the unstaged call, which gives
+/// only the new path of a rename changed again.
 pub(super) fn answer(call: IndexCall, pathspecs: &[&str], repository: &Repository) -> Reply {
     let marked = |entry: &Entry, column: usize| {
         entry
@@ -66,7 +67,14 @@ pub(super) fn answer(call: IndexCall, pathspecs: &[&str], repository: &Repositor
             IndexCall::Unstaged => marked(entry, 1),
             IndexCall::Changed => marked(entry, 0) || marked(entry, 1),
         })
-        .flat_map(|entry| std::iter::once(entry.path.as_str()).chain(entry.from.as_deref()))
+        // The path a rename left is a change of the index alone: the unstaged call omits it.
+        .flat_map(|entry| {
+            let left = entry
+                .from
+                .as_deref()
+                .filter(|_| call != IndexCall::Unstaged);
+            std::iter::once(entry.path.as_str()).chain(left)
+        })
         .filter(|path| named(path))
         .collect();
     nul_ended(paths)

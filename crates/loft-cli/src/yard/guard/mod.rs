@@ -126,9 +126,10 @@ fn commit_action(root: &Path, commit: &Commit) -> Option<Action> {
     let held = git.held(dir, &commit.committing).ok()?;
     let files: Vec<File> = held.paths.iter().map(|path| File::relative(path)).collect();
     let places: Vec<Place> = files.iter().map(File::place).collect();
-    // A commit of `spec/` and other files breaks its rule whatever it leaves behind.
+    // A commit of `spec/` and other files breaks its rule whatever it leaves behind, and where git
+    // cannot tell what is left behind, that rule alone goes unasked: the gate still stands.
     let left_behind = if places.contains(&Place::Spec) && !places.contains(&Place::Elsewhere) {
-        git.left_behind(root, &held).ok()?
+        git.left_behind(root, &held).unwrap_or_default()
     } else {
         Vec::new()
     };
