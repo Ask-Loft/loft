@@ -59,16 +59,22 @@ pub fn before_stop(hook: &Hook, at: Time) -> Value {
     }
 }
 
-/// The `guard` event of the commit a watched shell call made, where `hook` ends one and the
-/// commit holds files under `spec/` and files elsewhere.
-pub fn after_tool(hook: &Hook, at: Time) -> Option<Value> {
-    let path = head_file(hook)?;
-    let kept = fs::read(&path).ok()?;
+/// The `guard` events of the commits a watched shell call made, where `hook` ends one, that hold
+/// files under `spec/` and files elsewhere.
+pub fn after_tool(hook: &Hook, at: Time) -> Vec<Value> {
+    let Some(path) = head_file(hook) else {
+        return Vec::new();
+    };
+    let kept = fs::read(&path).ok();
     let _ = fs::remove_file(&path);
-    let before: Before = serde_json::from_slice(&kept).ok()?;
+    let Some(before) = kept.and_then(|kept| serde_json::from_slice::<Before>(&kept).ok()) else {
+        return Vec::new();
+    };
     let agent = hook.agent();
-    let judged = guard::after(&agent, &before)?;
-    Some(judged.event(&agent, hook.dir(), at))
+    guard::after(&agent, &before)
+        .iter()
+        .map(|judged| judged.event(&agent, hook.dir(), at))
+        .collect()
 }
 
 /// Forgets the commits kept for the session's calls as it ends.

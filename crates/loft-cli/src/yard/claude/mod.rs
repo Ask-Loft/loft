@@ -116,6 +116,13 @@ fn answer(hook: &Hook, input: &Input) -> Value {
             json!({})
         }
         "PermissionRequest" => plan::decide(hook, input.port),
+        "PostToolUseFailure" => {
+            let committed = guard::after_tool(hook, at);
+            if !committed.is_empty() {
+                super::post::to_running(&Value::Array(committed));
+            }
+            json!({})
+        }
         event if mode::CARRY.contains(&event) => {
             let kept = if event == "Stop" {
                 guard::before_stop(hook, at)
@@ -123,9 +130,11 @@ fn answer(hook: &Hook, input: &Input) -> Value {
                 json!({})
             };
             let mode = mode::heard(hook).ok().flatten();
-            let committed = (event == "PostToolUse")
-                .then(|| guard::after_tool(hook, at))
-                .flatten();
+            let committed = if event == "PostToolUse" {
+                guard::after_tool(hook, at)
+            } else {
+                Vec::new()
+            };
             let events: Vec<Value> = mode
                 .map(|kind| hook.main_event(kind, at))
                 .into_iter()

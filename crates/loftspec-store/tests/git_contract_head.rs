@@ -1,14 +1,15 @@
-//! The git contract for the commit checked out: each scenario commits in a scratch repository
-//! with real git, a first commit, a later one and an amend of it, or none at all, and scripts
-//! the same head commit for the simulator, and the two must name the commit and list its paths
-//! alike, byte for byte, and give the repository port the same answers.
+//! The git contract for the commit checked out and the commits made: each scenario commits,
+//! amends, checks out or resets in a scratch repository with real git, and scripts the reflog
+//! and the paths of each commit real git gives for the simulator; the two must name the head
+//! commit, walk the reflog and list each commit's paths alike, byte for byte, and give the
+//! repository port the same answers.
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use crate::common::Scratch;
-use crate::real_git::{git, git_output, real_git, reply, simulated};
-use loftspec_store::repository::{GitCommand, HEAD, HEAD_FILES};
+use crate::real_git::{git, real_git, reply, simulated};
+use loftspec_store::repository::{COMMIT_FILES, GitCommand, HEAD, Logged, REFLOG, REFLOG_OF};
 use software_plant::GitScenario;
 
 fn initialized(dir: &Scratch) -> PathBuf {
@@ -49,73 +50,91 @@ fn amended(dir: &Scratch) -> PathBuf {
     root
 }
 
-type Case = (
-    &'static str,
-    fn(&Scratch) -> PathBuf,
-    &'static [&'static str],
-);
+/// A branch checked out with a commit of its own, then `main` checked out again.
+fn checked_out(dir: &Scratch) -> PathBuf {
+    let root = first(dir);
+    git(&root, &["checkout", "--quiet", "-b", "other"]);
+    dir.put("src/lib.rs", "lib\n");
+    git(&root, &["add", "."]);
+    git(&root, &["commit", "--quiet", "-m", "other"]);
+    git(&root, &["checkout", "--quiet", "main"]);
+    root
+}
 
-const CASES: [Case; 4] = [
-    ("before the first commit", initialized, &[]),
+/// The second commit reset away.
+fn reset(dir: &Scratch) -> PathBuf {
+    let root = second(dir);
+    git(&root, &["reset", "--quiet", "--hard", "HEAD~1"]);
+    root
+}
+
+type Case = (&'static str, fn(&Scratch) -> PathBuf);
+
+const CASES: [Case; 6] = [
+    ("before the first commit", initialized),
+    ("a first commit", first),
     (
-        "a first commit",
-        first,
-        &["README.md", "old.txt", "spec/tags.yaml"],
-    ),
-    (
-        "a commit that changes, adds, removes and renames",
+        "a second commit that changes, adds, removes and renames",
         second,
-        &[
-            "README.md",
-            "docs/README.md",
-            "old.txt",
-            "spec/tags.yaml",
-            "src/lib.rs",
-        ],
     ),
-    (
-        "an amended commit",
-        amended,
-        &[
-            "README.md",
-            "docs/README.md",
-            "notes.txt",
-            "old.txt",
-            "spec/tags.yaml",
-            "src/lib.rs",
-        ],
-    ),
+    ("an amended commit", amended),
+    ("a branch checked out and back", checked_out),
+    ("a commit reset away", reset),
 ];
 
-/// The scenario that scripts the head commit real git gives `root`, changing `files`.
-fn scripted(root: &Path, files: &[&str]) -> GitScenario {
-    let head = git_output(root, &HEAD);
-    let scenario = GitScenario::clean_on("main");
-    if head.status.success() {
-        scenario.head(String::from_utf8_lossy(&head.stdout).trim_end(), files)
-    } else {
-        scenario
+/// The reflog call for `count` entries.
+fn reflog_call(count: &str) -> Vec<&str> {
+    REFLOG.into_iter().chain([count]).chain(REFLOG_OF).collect()
+}
+
+/// The scenario that scripts the reflog and the paths of each commit real git gives `root`.
+fn scripted(root: &Path) -> GitScenario {
+    let real = GitCommand::from_command(real_git);
+    let mut scenario = GitScenario::clean_on("main");
+    for entry in real.reflog(root, 64).unwrap_or_default().iter().rev() {
+        let files = real.commit_files(root, &entry.commit).unwrap();
+        let files: Vec<&str> = files.iter().map(String::as_str).collect();
+        let at = entry.at.trim_start_matches("HEAD@{").trim_end_matches('}');
+        scenario = scenario.logged(&entry.commit, at.parse().unwrap(), &entry.subject, &files);
     }
+    scenario
 }
 
 #[test]
-fn the_simulator_names_the_head_commit_and_lists_its_paths_as_real_git_does() {
-    for (name, build, files) in CASES {
+fn the_simulator_walks_the_reflog_and_lists_each_commits_paths_as_real_git_does() {
+    for (name, build) in CASES {
         let repository = Scratch::new();
         let root = build(&repository);
         let plant = Scratch::new();
-        let simulator = scripted(&root, files).install(&plant.0);
-        let mut calls = vec![&HEAD[..]];
-        if !files.is_empty() {
-            calls.push(&HEAD_FILES[..]);
-        }
+        let scenario = scripted(&root);
+        let simulator = scenario.clone().install(&plant.0);
+        let real = GitCommand::from_command(real_git);
+        let commits: Vec<String> = real
+            .reflog(&root, 64)
+            .unwrap_or_default()
+            .into_iter()
+            .map(|entry| entry.commit)
+            .chain(["HEAD".to_owned()])
+            .collect();
+        let files: Vec<Vec<&str>> = commits
+            .iter()
+            .map(|commit| COMMIT_FILES.into_iter().chain([commit.as_str()]).collect())
+            .collect();
+        let calls = [HEAD.to_vec(), reflog_call("64"), reflog_call("1")]
+            .into_iter()
+            .chain(files);
         for call in calls {
-            let real = real_git().arg("-C").arg(&root).args(call).output().unwrap();
+            let real = real_git()
+                .arg("-C")
+                .arg(&root)
+                .args(&call)
+                .output()
+                .unwrap();
             let simulated = simulator
                 .apply(&mut Command::new("git"))
                 .arg("-C")
                 .arg(&root)
-                .args(call)
+                .args(&call)
                 .output()
                 .unwrap();
             assert_eq!(reply(&simulated), reply(&real), "{name}: git {call:?}");
@@ -123,24 +142,72 @@ fn the_simulator_names_the_head_commit_and_lists_its_paths_as_real_git_does() {
     }
 }
 
+/// The subjects of the reflog entries that record a commit made, newest first.
+fn made(entries: &[Logged]) -> Vec<String> {
+    entries
+        .iter()
+        .filter(|entry| entry.made())
+        .map(|entry| entry.subject.clone())
+        .collect()
+}
+
 #[test]
-fn the_port_reads_the_same_head_commit_from_the_simulator_and_real_git() {
+fn the_port_reads_the_same_reflog_and_commits_from_the_simulator_and_real_git() {
     let mut heads = Vec::new();
-    for (name, build, files) in CASES {
+    for (name, build) in CASES {
         let repository = Scratch::new();
         let root = build(&repository);
         let plant = Scratch::new();
         let real = GitCommand::from_command(real_git);
-        let simulator = simulated(&scripted(&root, files), &plant.0);
+        let simulator = simulated(&scripted(&root), &plant.0);
         let head = real.head(&root).unwrap();
         assert_eq!(simulator.head(&root).unwrap(), head, "{name}");
-        assert_eq!(head.is_some(), !files.is_empty(), "{name}");
-        if head.is_some() {
-            let listed = real.head_files(&root).unwrap();
-            assert_eq!(listed, files, "{name}");
-            assert_eq!(simulator.head_files(&root).unwrap(), listed, "{name}");
+        let reflog = real.reflog(&root, 64).unwrap_or_default();
+        assert_eq!(
+            simulator.reflog(&root, 64).unwrap_or_default(),
+            reflog,
+            "{name}"
+        );
+        for entry in &reflog {
+            let files = real.commit_files(&root, &entry.commit).unwrap();
+            assert_eq!(
+                simulator.commit_files(&root, &entry.commit).unwrap(),
+                files,
+                "{name}"
+            );
         }
-        heads.push(head);
+        heads.push((head, made(&reflog)));
     }
-    assert_ne!(heads[2], heads[3], "an amend checks out a new commit");
+    assert_eq!(
+        heads[0],
+        (None, Vec::new()),
+        "nothing before the first commit"
+    );
+    assert_eq!(heads[1].1, ["commit (initial): first"]);
+    assert_eq!(
+        heads[3].1[0], "commit (amend): second",
+        "an amend is a commit made"
+    );
+    assert_ne!(heads[2].0, heads[3].0, "an amend checks out a new commit");
+    assert_eq!(
+        heads[4].1[0], "commit: other",
+        "a checkout records no commit"
+    );
+    assert_eq!(heads[5].1[0], "commit: second", "a reset records no commit");
+    assert_eq!(heads[2].1, ["commit: second", "commit (initial): first"]);
+    let repository = Scratch::new();
+    let root = second(&repository);
+    let real = GitCommand::from_command(real_git);
+    let files = real.commit_files(&root, "HEAD").unwrap();
+    assert_eq!(
+        files,
+        [
+            "README.md",
+            "docs/README.md",
+            "old.txt",
+            "spec/tags.yaml",
+            "src/lib.rs"
+        ],
+        "a rename is its two paths"
+    );
 }

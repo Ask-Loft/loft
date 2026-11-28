@@ -15,7 +15,7 @@ mod stopped;
 mod yard;
 
 pub use base::{Base, BaseCall, BaseFile};
-pub use head::{Head, HeadCall};
+pub use head::{Head, HeadCall, Logged};
 pub use launcher::ALIAS as LAUNCHER_ALIAS;
 pub use stopped::{IndexEntry, LockBlob, Operation, Stopped, StoppedCall};
 pub use yard::{Yard, YardCall};
@@ -82,9 +82,9 @@ pub struct Repository {
     /// What `git merge-base HEAD <revision>` gives each revision, by the revision.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub bases: BTreeMap<String, Base>,
-    /// The commit checked out, or none before the first commit.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub head: Option<Head>,
+    /// The commit checked out, the reflog of `HEAD` and the paths of each scripted commit.
+    #[serde(default, skip_serializing_if = "Head::is_empty")]
+    pub head: Head,
     /// The commit `git log -1 --format=%H -- loft.lock.json` gives: the last to write the lock.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub lock_written: Option<String>,
@@ -190,7 +190,7 @@ impl GitScenario {
                 stopped: None,
                 git_dir: None,
                 bases: BTreeMap::new(),
-                head: None,
+                head: Head::default(),
                 lock_written: None,
                 lock_history: Vec::new(),
                 yard: Yard::default(),
@@ -370,7 +370,7 @@ impl GitScenario {
             Call::Base(call) => base::answer(call, &operands, repository, input),
             Call::Yard(call) => yard::answer(call, &operands, repository, &yard::directory(args)),
             Call::Index(call) => index::answer(call, &operands, repository),
-            Call::Head(call) => head::answer(call, repository),
+            Call::Head(call) => head::answer(call, &operands, repository),
         }
     }
 }
@@ -461,6 +461,6 @@ fn parse(args: &[String]) -> Option<(Call, Vec<&str>)> {
             .or_else(|| base::parse(rest).map(|(call, operands)| (Call::Base(call), operands)))
             .or_else(|| yard::parse(rest).map(|(call, operands)| (Call::Yard(call), operands)))
             .or_else(|| index::parse(rest).map(|(call, operands)| (Call::Index(call), operands)))
-            .or_else(|| head::parse(rest).map(|call| (Call::Head(call), Vec::new()))),
+            .or_else(|| head::parse(rest).map(|(call, operands)| (Call::Head(call), operands))),
     }
 }

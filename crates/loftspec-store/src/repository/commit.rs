@@ -22,9 +22,9 @@ pub const CHANGED: [&str; 6] = ["diff", "HEAD", "--name-only", "--no-renames", "
 
 /// The commit checked out; exit 1, printing nothing, before the first commit.
 pub const HEAD: [&str; 4] = ["rev-parse", "-q", "--verify", "HEAD"];
-/// The paths the commit checked out changes against its first parent, or holds where it has
-/// none, from the top level, each ended by a NUL.
-pub const HEAD_FILES: [&str; 8] = [
+/// The paths a commit changes against its first parent, or holds where it has none, from the
+/// top level, each ended by a NUL; completed by the commit.
+pub const COMMIT_FILES: [&str; 7] = [
     "diff-tree",
     "--root",
     "--no-commit-id",
@@ -32,8 +32,29 @@ pub const HEAD_FILES: [&str; 8] = [
     "--no-renames",
     "-r",
     "-z",
-    "HEAD",
 ];
+/// The newest entries of the reflog of `HEAD`, each its commit, `HEAD@{<seconds>}` and its
+/// subject, separated by tabs and ended by a NUL; `-n` is completed by the count.
+pub const REFLOG: [&str; 5] = ["log", "-g", "-z", "--date=unix", "-n"];
+/// The format and the reference that follow the count of [`REFLOG`].
+pub const REFLOG_OF: [&str; 2] = ["--format=%H%x09%gd%x09%gs", "HEAD"];
+
+/// One entry of the reflog of `HEAD`: the commit it came to name, the entry's selector
+/// `HEAD@{<seconds>}` and its subject, such as `commit: …` or `checkout: …`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Logged {
+    pub commit: String,
+    pub at: String,
+    pub subject: String,
+}
+
+impl Logged {
+    /// Whether the entry records a commit made, an amend or a first commit included.
+    #[must_use]
+    pub fn made(&self) -> bool {
+        self.subject.starts_with("commit:") || self.subject.starts_with("commit (")
+    }
+}
 
 /// What a `git commit` is given that changes what it holds.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -159,18 +180,44 @@ impl GitCommand {
         Ok(git::if_found(&HEAD, output)?.map(|out| text(&out)))
     }
 
-    /// The paths, from the top level, that the commit checked out changes against its first
-    /// parent, or holds where it has none.
+    /// The paths, from the top level, that `commit` changes against its first parent, or holds
+    /// where it has none.
+    ///
+    /// # Errors
+    ///
+    /// `commit` names no commit, `root` is not inside a repository, or git fails or cannot be
+    /// run.
+    pub fn commit_files(&self, root: &Path, commit: &str) -> Result<Vec<String>, StoreError> {
+        let call: Vec<&str> = COMMIT_FILES.into_iter().chain([commit]).collect();
+        Ok(names(&succeeded(&call, self.run(root, &call)?)?))
+    }
+
+    /// The newest `count` entries of the reflog of `HEAD` in the repository that holds `root`,
+    /// newest first.
     ///
     /// # Errors
     ///
     /// No commit is checked out, `root` is not inside a repository, or git fails or cannot be
     /// run.
-    pub fn head_files(&self, root: &Path) -> Result<Vec<String>, StoreError> {
-        Ok(names(&succeeded(
-            &HEAD_FILES,
-            self.run(root, &HEAD_FILES)?,
-        )?))
+    pub fn reflog(&self, root: &Path, count: usize) -> Result<Vec<Logged>, StoreError> {
+        let count = count.to_string();
+        let call: Vec<&str> = REFLOG
+            .into_iter()
+            .chain([count.as_str()])
+            .chain(REFLOG_OF)
+            .collect();
+        let out = succeeded(&call, self.run(root, &call)?)?;
+        Ok(names(&out)
+            .into_iter()
+            .filter_map(|record| {
+                let mut fields = record.splitn(3, '\t');
+                Some(Logged {
+                    commit: fields.next()?.to_owned(),
+                    at: fields.next()?.to_owned(),
+                    subject: fields.next()?.to_owned(),
+                })
+            })
+            .collect())
     }
 }
 

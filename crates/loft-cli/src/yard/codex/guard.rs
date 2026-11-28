@@ -41,15 +41,31 @@ pub fn judge(hook: &Hook, parsed: Option<&Parsed>) -> (Option<Judged>, Option<Be
     (judged, before)
 }
 
-/// The breach of the commit a watched shell call made, where `hook` ends one, read before the
+/// The breaches of the commits a watched shell call made, where `hook` ends one, read before the
 /// session's lock is taken.
-pub fn made(hook: &Hook, files: &Files) -> Option<Judged> {
-    if hook.kind() != HookKind::PostToolUse || hook.0["tool_name"].as_str()? != "Bash" {
-        return None;
+pub fn made(hook: &Hook, files: &Files) -> Vec<Judged> {
+    let watched = hook.kind() == HookKind::PostToolUse && hook.0["tool_name"] == "Bash";
+    let (Some(call), Some(agent), true) = (hook.0["tool_use_id"].as_str(), hook.agent(), watched)
+    else {
+        return Vec::new();
+    };
+    files
+        .peek(|state| state.heads.get(call).cloned())
+        .ok()
+        .flatten()
+        .map_or_else(Vec::new, |before| guard::after(&agent, &before))
+}
+
+/// Queues, under the session's lock, the events of the commits a watched shell call made.
+pub fn keep_made(made: &[Judged], hook: &Hook, state: &mut State) {
+    if let (Some(agent), Ok(at)) = (hook.agent(), crate::yard::now()) {
+        let dir = Path::new(hook.dir());
+        state.keep(
+            made.iter()
+                .map(|judged| judged.event(&agent, dir, at))
+                .collect(),
+        );
     }
-    let call = hook.0["tool_use_id"].as_str()?;
-    let before = files.peek(|state| state.heads.get(call).cloned()).ok()??;
-    guard::after(&hook.agent()?, &before)
 }
 
 /// Keeps, under the session's lock, the commit checked out before a watched shell call, and

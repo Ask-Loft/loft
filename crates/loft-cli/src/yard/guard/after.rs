@@ -1,11 +1,12 @@
 //! The commits a guard could not read whole before they ran (the Feature "Guard each mode"):
-//! before a shell call in a tree that holds a specification, a hook keeps the commit checked
-//! out; after it, a commit made since that holds files under `spec/` and files elsewhere is kept
-//! as a breach, recorded whatever the repository's level, since it is already made.
+//! before a shell call in a tree that holds a specification, a hook keeps the newest entry of the
+//! reflog of `HEAD`; after it, each commit the reflog records as made since that holds files
+//! under `spec/` and files elsewhere is kept as a breach, recorded whatever the repository's
+//! level, since it is already made. A checkout, a merge or a reset moves `HEAD` and makes none.
 
 use std::path::{Path, PathBuf};
 
-use loftspec_store::repository::GitCommand;
+use loftspec_store::repository::{GitCommand, Logged};
 use serde::{Deserialize, Serialize};
 use yardlog::Agent;
 use yardlog::guards::{self, Action, Facts, File, Rule};
@@ -14,12 +15,21 @@ use yardlog_store::home::Home;
 use super::{Call, Judged, UNHEARD, level, open_log, replay};
 use crate::yard::consult::Commit;
 
-/// What a hook keeps before a shell call: the directory it watches and the commit checked out
-/// there, none before the first commit.
+/// The most reflog entries a hook reads after a shell call, looking for the one it kept.
+const WALKED: usize = 64;
+
+/// What a hook keeps before a shell call: the directory it watches, whether a commit was checked
+/// out there, and the newest reflog entry, by its commit, selector and subject.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Before {
     pub dir: String,
-    pub head: Option<String>,
+    pub born: bool,
+    pub mark: Option<[String; 3]>,
+}
+
+/// An entry as [`Before`] keeps it.
+fn mark(entry: Logged) -> [String; 3] {
+    [entry.commit, entry.at, entry.subject]
 }
 
 /// What a hook does before a shell call that runs `commit`, or none, from `dir`: the commit to
@@ -42,38 +52,76 @@ pub fn before(judged: Option<&Judged>, watched: &Path) -> Option<Before> {
         return None;
     }
     crate::yard::spec_state::holding_spec(watched)?;
-    let head = GitCommand::default().head(watched).ok()?;
+    let git = GitCommand::default();
+    let born = git.head(watched).ok()?.is_some();
+    let mark = if born {
+        git.reflog(watched, 1).ok()?.into_iter().next().map(mark)
+    } else {
+        None
+    };
     Some(Before {
         dir: watched.display().to_string(),
-        head,
+        born,
+        mark,
     })
 }
 
-/// The breach of the commit `agent` made since `before`, where one was made and holds files
-/// under `spec/` and files elsewhere in a tree whose Yard Log is open.
-pub fn after(agent: &Agent, before: &Before) -> Option<Judged> {
+/// The commits the reflog records as made since `before`, oldest first: those of the entries
+/// above the one kept, or every entry where no commit was checked out; none where the kept entry
+/// is not among the newest read, or where none was kept though a commit was checked out.
+fn made_since(git: &GitCommand, before: &Before) -> Vec<String> {
+    let entries = git
+        .reflog(Path::new(&before.dir), WALKED)
+        .unwrap_or_default();
+    let since = match &before.mark {
+        Some(kept) => match entries
+            .iter()
+            .position(|entry| mark(entry.clone()) == *kept)
+        {
+            Some(newer) => &entries[..newer],
+            None => return Vec::new(),
+        },
+        None if !before.born => &entries[..],
+        None => return Vec::new(),
+    };
+    since
+        .iter()
+        .rev()
+        .filter(|entry| entry.made())
+        .map(|entry| entry.commit.clone())
+        .collect()
+}
+
+/// The breaches of the commits `agent`'s call made since `before`, oldest first: one for each
+/// that holds files under `spec/` and files elsewhere in a tree whose Yard Log is open.
+pub fn after(agent: &Agent, before: &Before) -> Vec<Judged> {
     let git = GitCommand::default();
     let dir = Path::new(&before.dir);
-    let head = git.head(dir).ok()??;
-    if before.head.as_ref() == Some(&head) {
-        return None;
+    let actions: Vec<Action> = made_since(&git, before)
+        .iter()
+        .filter_map(|commit| git.commit_files(dir, commit).ok())
+        .map(|paths| Action::Commit {
+            files: paths.iter().map(|path| File::relative(path)).collect(),
+            left_behind: Vec::new(),
+        })
+        .filter(|action| !action.inert())
+        .collect();
+    if actions.is_empty() {
+        return Vec::new();
     }
-    let paths = git.head_files(dir).ok()?;
-    let action = Action::Commit {
-        files: paths.iter().map(|path| File::relative(path)).collect(),
-        left_behind: Vec::new(),
+    let Some((log, root)) = open_log(None, agent, dir) else {
+        return Vec::new();
     };
-    if action.inert() {
-        return None;
-    }
-    let (log, root) = open_log(None, agent, dir)?;
     let mode = Home::from_env().map_or(UNHEARD.mode, |home| replay(&home, agent, &log).mode);
-    let breach = guards::judge(mode, &action, Facts::default())
-        .filter(|breach| breach.rule == Rule::SpecAndCodeInOneCommit)?;
     let (level, _) = level(&root);
-    Some(Judged {
-        breach,
-        level,
-        made: true,
-    })
+    actions
+        .iter()
+        .filter_map(|action| guards::judge(mode, action, Facts::default()))
+        .filter(|breach| breach.rule == Rule::SpecAndCodeInOneCommit)
+        .map(|breach| Judged {
+            breach,
+            level,
+            made: true,
+        })
+        .collect()
 }

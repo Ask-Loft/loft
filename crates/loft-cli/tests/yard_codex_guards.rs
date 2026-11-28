@@ -139,7 +139,7 @@ fn a_codex_session_starts_with_an_unknown_level_of_the_guards_named_in_its_conte
 #[test]
 fn a_commit_a_codex_shell_call_made_that_holds_spec_and_code_is_recorded_once_made() {
     let (mut yard, _served) = served();
-    yard.git = yard.git.clone().head("c0", &["README.md"]);
+    yard.git = yard.git.clone().committed("c0", &["README.md"]);
     let mut start = event(&yard, "PreToolUse");
     start["tool_name"] = json!("Bash");
     start["tool_use_id"] = json!("c-2");
@@ -149,7 +149,7 @@ fn a_commit_a_codex_shell_call_made_that_holds_spec_and_code_is_recorded_once_ma
         state(&yard)["heads"]["c-2"].is_object(),
         "the call is watched"
     );
-    yard.git = yard.git.clone().head(
+    yard.git = yard.git.clone().committed(
         "c1",
         &["spec/products/reading-list/product.yaml", "src/lib.rs"],
     );

@@ -147,7 +147,8 @@ fn handle(hook: &translate::Hook, port: u16) -> Result<Value> {
         usage::native(hook, state);
         state.keep(events);
         guard::watch(hook, state, watched);
-        let guarded = guard::keep(guarded.or(made), hook, state);
+        guard::keep_made(&made, hook, state);
+        let guarded = guard::keep(guarded, hook, state);
         if hook.kind() == translate::HookKind::UserPromptSubmit {
             told = std::mem::take(&mut state.told);
         }
