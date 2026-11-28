@@ -13,11 +13,19 @@ fn read(path: &str) -> String {
     fs::read_to_string(workspace().join(path)).unwrap()
 }
 
+/// The Codex adaptation's text, its own references after it in the order of their names.
 fn adaptation() -> String {
-    read(&format!("{SOURCE}/agents/codex.md"))
-        .split_whitespace()
-        .collect::<Vec<_>>()
-        .join(" ")
+    let mut text = read(&format!("{SOURCE}/agents/codex.md"));
+    let mut names: Vec<String> = fs::read_dir(workspace().join(SOURCE).join("agents/codex"))
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
+        .collect();
+    names.sort();
+    for name in names {
+        text.push('\n');
+        text.push_str(&read(&format!("{SOURCE}/agents/codex/{name}")));
+    }
+    text.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
 #[test]
@@ -129,9 +137,9 @@ fn codex_planning_retains_its_versioned_upstream_source_and_attribution() {
 fn codex_planning_explores_then_clarifies_intent_and_implementation() {
     let text = adaptation();
     let phases = [
-        "#### 1. Explore the repository",
-        "#### 2. Clarify intent",
-        "#### 3. Resolve implementation",
+        "## 1. Explore the repository",
+        "## 2. Clarify intent",
+        "## 3. Resolve implementation",
     ];
     let positions: Vec<_> = phases
         .iter()

@@ -57,9 +57,20 @@ const SOURCE: &[(&str, &str)] = source![
     "references/writing-rules.md",
 ];
 
-/// The `yard` skill's source: its shared workflow and each host's adaptation.
-const YARD_SOURCE: &[(&str, &str)] =
-    source!["yard": "SKILL.md", "agents/claude.md", "agents/codex.md"];
+/// The `yard` skill's source: its shared workflow and references, and each host's adaptation
+/// and its own references.
+const YARD_SOURCE: &[(&str, &str)] = source![
+    "yard":
+    "SKILL.md",
+    "agents/claude.md",
+    "agents/codex.md",
+    "agents/codex/planning-workflow.md",
+    "agents/codex/usage.md",
+    "references/planning.md",
+    "references/specification.md",
+    "references/waves.md",
+    "references/worktrees-and-delegation.md",
+];
 
 /// The `yard-page` skill's source, which a host with no command of its own for the Yard page
 /// carries as it is.

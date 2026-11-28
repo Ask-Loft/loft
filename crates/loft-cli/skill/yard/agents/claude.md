@@ -82,11 +82,11 @@ Where the host ends `ExitPlanMode` before the person decided the plan, as a host
 plan dialog does, nobody has rejected it: wait with `yard_wait` on the submission its result names,
 and act on the person's decision as on one given in the terminal.
 
-Where the person changes a requirement once the plan is approved, commit the change to `spec/` and
-record its `spec-change` view before you write any code that meets it. Then call `EnterPlanMode`
-and present with `ExitPlanMode` only the steps whose criteria the change touches, each as it now
-stands. The steps of the approved plan that the change leaves untouched stand, and are not
-presented again.
+Where the person changes a requirement once the plan is approved, have the change approved through
+the spec gate, then commit the change to `spec/` and record its `spec-change` view before you write
+any code that meets it. Then call `EnterPlanMode` and present with `ExitPlanMode` only the steps
+whose criteria the change touches, each as it now stands. The steps of the approved plan that the
+change leaves untouched stand, and are not presented again.
 
 At the start of a branch that builds a change, call `EnterPlanMode` before its first code; where
 the specification changes first, that is the plan mode above. A wave's review is `/simplify`, then
