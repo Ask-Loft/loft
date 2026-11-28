@@ -430,3 +430,18 @@ fn a_build_with_no_approved_plan_is_warned_once_in_its_stage_and_the_edit_goes_t
     let second = hook(&yard, &editing(&yard, "src/main.rs"), None);
     assert_eq!(second["hookOutput"], json!({}));
 }
+
+#[test]
+fn an_agent_with_no_working_stage_is_warned_of_a_build_with_no_approved_plan_once() {
+    let yard = Yard::with_spec();
+    let stage = r#"[{"id": "build", "kind": "stage", "title": "Build", "status": "planned"}]"#;
+    yard.write("s1", stage, &[]);
+    let _served = Served::start(&yard, &["--tree", &yard.scratch.0.display().to_string()]);
+    let first = hook(&yard, &editing(&yard, "src/lib.rs"), None);
+    assert!(
+        context(&first).is_some_and(|text| text.contains("build-without-approved-plan")),
+        "{first}"
+    );
+    let second = hook(&yard, &editing(&yard, "src/main.rs"), None);
+    assert_eq!(second["hookOutput"], json!({}));
+}

@@ -35428,6 +35428,9 @@ links:
     reviewed: 4dd7066b077054082d2741fbc0dc419682de7196e484859031672db4e0861882
     tests:
       - file: "crates/loft-cli/tests/yard_claude_guards.rs"
+        name: "an_agent_with_no_working_stage_is_warned_of_a_build_with_no_approved_plan_once"
+        body: 1b646d07a3c475f7cf13d034effadc2e20c3cb6d8069dd7b7a9f5e2aba7d0a6e
+      - file: "crates/loft-cli/tests/yard_claude_guards.rs"
         name: "a_build_with_no_approved_plan_is_warned_once_in_its_stage_and_the_edit_goes_through"
         body: affbb2cbcaa07d7b430f921c70fb74a0f6a7879d9858f2b2e953ff6ed10f3b5d
       - file: "crates/yardlog/src/guards/tests.rs"

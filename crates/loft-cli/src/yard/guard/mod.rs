@@ -198,7 +198,7 @@ const UNHEARD: Replayed = Replayed {
 };
 
 /// The mode `agent` is in, as its session's event log gives it, and whether it was warned of a
-/// build with no approved plan in its working stage of `log`.
+/// build with no approved plan in its working stage of `log`, or while it has none.
 fn replay(home: &Home, agent: &Agent, log: &YardLog) -> Replayed {
     let key = identity::session_key(&agent.host, &agent.session);
     let stage = log
@@ -214,7 +214,6 @@ fn replay(home: &Home, agent: &Agent, log: &YardLog) -> Replayed {
         warned_in_stage |= event.kind == "guard"
             && event.posted["rule"] == Rule::BuildWithoutPlan.name()
             && event.agent() == *agent
-            && stage.is_some()
             && logged.stage == stage.as_deref();
     });
     Replayed {
