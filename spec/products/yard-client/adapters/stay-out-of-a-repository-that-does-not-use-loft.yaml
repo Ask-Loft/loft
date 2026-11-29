@@ -28,6 +28,8 @@ requirements:
         name: "A `.yard/` directory that holds no Yard Log shows nothing."
       - key: 01a21c37-045d-7584-a2b8-5792d6a38798
         name: "A directory above the top of the worktree shows nothing, and a directory reached through a link is looked at by its real path."
+      - key: 01a226c1-52bc-7126-ab87-1bdd7fc8783d
+        name: "Neither `~/.yard/` nor the directory `LOFT_YARD_HOME` names is taken for a `.yard/` directory that holds Yard Log."
       - key: 01a21c37-045d-7584-a2b8-579303f931bd
         name: "An agent whose working stage lies in another worktree works in a tree that uses Loft, whatever its own directory holds."
       - key: 01a21c5b-c155-757a-af09-34a047bc7dd3
@@ -78,7 +80,11 @@ requirements:
       shall: "leave Yard Client off for the session without telling the person."
     criteria:
       - key: 01a21c37-045d-7584-a2b8-57a2ddcdcc5e
-        name: "The mod learns whether the working tree uses Loft from `loft yard protocol`, run in the session's directory."
+        name: "The mod learns whether the working tree uses Loft from `loft yard protocol`, run in the session's directory, and run again naming the session where the directory's working tree does not use Loft."
+      - key: 01a226c1-52bc-7126-ab87-1bde8d6b8e15
+        name: "A session whose working stage lies in another worktree that uses Loft gets Yard Client, whatever its directory holds."
+      - key: 01a226c1-52bc-7126-ab87-1bdf644df169
+        name: "While Yard Client is off for a working tree that does not use Loft, each session start, after `/clear` or a resume included, is checked again."
       - key: 01a21c37-045d-7584-a2b8-57a3258edb7b
         name: "No Yard tool and no `/yard-pane` command is registered."
       - key: 01a21c37-045d-7584-a2b8-57a4887fcc5e
