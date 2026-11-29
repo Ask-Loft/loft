@@ -9,9 +9,10 @@ use crate::yard::Yard;
 use crate::yard_serve_events::{dir, log, post};
 
 /// A repository holding the Reading List's `spec/`, with Yard Log open on a planned stage, its
-/// page server serving it and session `s1`'s main agent in `spec`.
+/// page server serving it and session `s1`'s main agent in `spec`, with a change under `spec/`
+/// that git sees.
 fn in_spec() -> (Yard, Served) {
-    let yard = Yard::with_spec();
+    let mut yard = Yard::with_spec();
     let stage = r#"[{"id": "next", "kind": "stage", "title": "Next", "status": "planned"},
         {"id": "build", "kind": "stage", "title": "Build", "status": "active"}]"#;
     yard.write("s1", stage, &[]);
@@ -19,6 +20,10 @@ fn in_spec() -> (Yard, Served) {
     let edit = json!({"session": "s1", "dir": dir(&yard), "at": "2026-01-01T00:00:00Z",
         "kind": "tool.start", "tool": "Edit", "call": "e0", "spec": true});
     post(&served, &[edit]);
+    yard.git = yard
+        .git
+        .clone()
+        .with("M ", crate::yard_claude_guards::PRODUCT);
     (yard, served)
 }
 

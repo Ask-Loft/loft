@@ -150,7 +150,7 @@ pub fn judge(
     if actions.iter().all(Action::inert) {
         return Vec::new();
     }
-    let replayed = home.map_or(UNHEARD, |home| replay(home, agent, log));
+    let replayed = home.map_or(UNHEARD, |home| replay(home, agent, log, root));
     // Only a commit of `spec/` and the rules of `spec` read where the gate stands.
     let commits_spec = actions
         .iter()
@@ -227,8 +227,11 @@ const UNHEARD: Replayed = Replayed {
 };
 
 /// The mode `agent` is in, as its session's event log gives it, and whether it was warned of a
-/// build with no approved plan in its working stage of `log`, or while it has none.
-fn replay(home: &Home, agent: &Agent, log: &YardLog) -> Replayed {
+/// build with no approved plan in its working stage of `log`, or while it has none. An agent
+/// the log leaves in `spec` is in `build` where git says the `spec/` of the worktree whose top
+/// is `root` holds no change: spec ends once `spec/` is clean, though no answer said so, as for
+/// edits heard before the hooks gave one.
+fn replay(home: &Home, agent: &Agent, log: &YardLog, root: &Path) -> Replayed {
     let key = identity::session_key(&agent.host, &agent.session);
     let stage = log
         .working_stage(agent, None)
@@ -245,8 +248,14 @@ fn replay(home: &Home, agent: &Agent, log: &YardLog) -> Replayed {
             && event.agent() == *agent
             && logged.stage == stage.as_deref();
     });
+    let mut mode = modes.mode(agent);
+    if mode == Mode::Spec
+        && super::spec_state::changed(None, root).is_some_and(|(_, changed)| !changed)
+    {
+        mode = Mode::Build;
+    }
     Replayed {
-        mode: modes.mode(agent),
+        mode,
         warned_in_stage,
     }
 }

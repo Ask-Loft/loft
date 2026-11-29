@@ -25,8 +25,10 @@ pub fn served() -> (Yard, Served) {
     (yard, served)
 }
 
-/// Moves session `s1`'s main agent to `spec`, by an edit under `spec/` its page server hears.
-fn in_spec(yard: &Yard, served: &Served) {
+/// Moves session `s1`'s main agent to `spec`, by an edit under `spec/` its page server hears,
+/// which leaves a change under `spec/` that git sees.
+fn in_spec(yard: &mut Yard, served: &Served) {
+    yard.git = yard.git.clone().with("M ", PRODUCT);
     let edit = json!({"session": "s1", "dir": dir(yard), "at": AT, "kind": "tool.start",
         "tool": "Edit", "call": "e0", "spec": true});
     post(served, &[edit]);
@@ -80,8 +82,8 @@ fn at_level(yard: &mut Yard, level: &str) {
 
 #[test]
 fn an_edit_outside_spec_is_denied_in_spec_naming_the_gate_and_kept_as_a_guard_event() {
-    let (yard, served) = served();
-    in_spec(&yard, &served);
+    let (mut yard, served) = served();
+    in_spec(&mut yard, &served);
     let document = hook(&yard, &editing(&yard, "src/lib.rs"), None);
     let reason = denied(&document).expect("the edit is denied");
     assert!(reason.contains("`code-in-spec` (mode `spec`)"), "{reason}");
@@ -98,6 +100,23 @@ fn an_edit_outside_spec_is_denied_in_spec_naming_the_gate_and_kept_as_a_guard_ev
 }
 
 #[test]
+fn an_agent_its_events_leave_in_spec_is_in_build_for_a_guard_once_git_says_spec_is_clean() {
+    let (yard, served) = served();
+    // An edit under `spec/` heard before the hooks told whether `spec/` holds a change, and no
+    // answer since: git says it is clean.
+    let edit = json!({"session": "s1", "dir": dir(&yard), "at": AT, "kind": "tool.start",
+        "tool": "Edit", "call": "e0", "spec": true});
+    post(&served, &[edit]);
+    let document = hook(&yard, &editing(&yard, "src/lib.rs"), None);
+    assert_eq!(denied(&document), None, "{document}");
+    assert!(
+        !guards(&yard).iter().any(|(rule, _)| rule == "code-in-spec"),
+        "{:?}",
+        guards(&yard)
+    );
+}
+
+#[test]
 fn an_edit_under_spec_whose_call_fails_leaves_its_agent_in_build() {
     let (yard, served) = served();
     let start = json!({"session": "s1", "dir": dir(&yard), "at": AT, "kind": "tool.start",
@@ -111,8 +130,8 @@ fn an_edit_under_spec_whose_call_fails_leaves_its_agent_in_build() {
 
 #[test]
 fn a_refusal_in_spec_names_the_checks_only_while_they_fail() {
-    let (yard, served) = served();
-    in_spec(&yard, &served);
+    let (mut yard, served) = served();
+    in_spec(&mut yard, &served);
     let reason = denied(&hook(&yard, &editing(&yard, "src/lib.rs"), None))
         .expect("the edit is denied")
         .to_owned();
@@ -134,8 +153,8 @@ fn a_refusal_in_spec_names_the_checks_only_while_they_fail() {
 
 #[test]
 fn a_refusal_reaches_the_page_in_its_session_s_activity_with_its_rule_and_its_stage() {
-    let (yard, served) = served();
-    in_spec(&yard, &served);
+    let (mut yard, served) = served();
+    in_spec(&mut yard, &served);
     assert!(denied(&hook(&yard, &editing(&yard, "src/lib.rs"), None)).is_some());
     let read = log_of(&yard, &served, "feature");
     let guards = &read["activity"][0]["guards"];
@@ -148,8 +167,8 @@ fn a_refusal_reaches_the_page_in_its_session_s_activity_with_its_rule_and_its_st
 
 #[test]
 fn an_edit_under_spec_of_the_trace_file_or_outside_the_tree_goes_through_in_spec() {
-    let (yard, served) = served();
-    in_spec(&yard, &served);
+    let (mut yard, served) = served();
+    in_spec(&mut yard, &served);
     for path in ["spec/products/reading-list/product.yaml", "loft.trace.yaml"] {
         let document = hook(&yard, &editing(&yard, path), None);
         assert_eq!(document["hookOutput"], json!({}), "{path}");
@@ -163,7 +182,7 @@ fn an_edit_under_spec_of_the_trace_file_or_outside_the_tree_goes_through_in_spec
 #[test]
 fn at_warn_a_hard_breach_goes_through_and_the_agent_is_told_and_at_record_it_is_only_kept() {
     let (mut yard, served) = served();
-    in_spec(&yard, &served);
+    in_spec(&mut yard, &served);
     at_level(&mut yard, "warn");
     let told = hook(&yard, &editing(&yard, "src/lib.rs"), None);
     assert!(denied(&told).is_none());
@@ -186,7 +205,7 @@ fn at_warn_a_hard_breach_goes_through_and_the_agent_is_told_and_at_record_it_is_
 #[test]
 fn an_unknown_level_acts_as_enforce_and_is_named_as_the_session_starts() {
     let (mut yard, served) = served();
-    in_spec(&yard, &served);
+    in_spec(&mut yard, &served);
     at_level(&mut yard, "strict");
     assert!(denied(&hook(&yard, &editing(&yard, "src/lib.rs"), None)).is_some());
     let mut start = input(&yard, "SessionStart", "s1");
@@ -201,7 +220,7 @@ fn an_unknown_level_acts_as_enforce_and_is_named_as_the_session_starts() {
 #[test]
 fn at_warn_a_main_agent_s_turn_in_spec_ends_with_the_breach_handed_to_the_model_and_kept_as_told() {
     let (mut yard, served) = served();
-    in_spec(&yard, &served);
+    in_spec(&mut yard, &served);
     at_level(&mut yard, "warn");
     let stop = input(&yard, "Stop", "s1");
     let ended = hook(&yard, &stop, None);
@@ -220,8 +239,8 @@ fn at_warn_a_main_agent_s_turn_in_spec_ends_with_the_breach_handed_to_the_model_
 
 #[test]
 fn a_main_agent_s_turn_in_spec_is_kept_going_once_and_a_subagent_s_is_not() {
-    let (yard, served) = served();
-    in_spec(&yard, &served);
+    let (mut yard, served) = served();
+    in_spec(&mut yard, &served);
     let stop = input(&yard, "Stop", "s1");
     let kept = hook(&yard, &stop, None);
     assert_eq!(kept["hookOutput"]["decision"], "block", "{kept}");

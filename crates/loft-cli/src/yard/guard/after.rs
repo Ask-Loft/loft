@@ -128,7 +128,7 @@ pub fn after(agent: &Agent, before: &Before) -> Vec<Judged> {
     let Some((log, root)) = open_log(None, agent, dir) else {
         return Vec::new();
     };
-    let mode = Home::from_env().map_or(UNHEARD.mode, |home| replay(&home, agent, &log).mode);
+    let mode = Home::from_env().map_or(UNHEARD.mode, |home| replay(&home, agent, &log, &root).mode);
     let (level, _) = level(&root);
     actions
         .iter()

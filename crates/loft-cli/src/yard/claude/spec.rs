@@ -1,8 +1,8 @@
 //! Whether `spec/` holds a change, heard at each `PostToolUse` (the Feature "Keep each agent's
 //! mode"): an agent leaves `spec` once a tool call of its ends with `spec/` holding no change.
-//! Each agent's last `true` answer is kept in `~/.yard/claude/spec.json`, and a change of it is
-//! a `spec.state` event of that agent; an agent with no answer kept has seen no change. The
-//! answer comes from git, for the tree that holds `spec/` at or above the agent's working tree.
+//! Each agent's last answer is kept in `~/.yard/claude/spec.json`, and its first answer and each
+//! change of it is a `spec.state` event of that agent. The answer comes from git, for the tree
+//! that holds `spec/` at or above the agent's working tree.
 
 use std::path::Path;
 
@@ -13,9 +13,8 @@ use super::hook::Hook;
 use super::store::{SPEC, Store};
 use crate::yard::event;
 
-/// The `spec.state` event `hook` makes, where it ends a tool call and its agent's last answer
-/// changed; none where no tree at or above its directory holds a specification. Only a `true`
-/// answer is kept: an agent with none kept has seen no change.
+/// The `spec.state` event `hook` makes, where it ends a tool call and its agent's answer is its
+/// first or changed; none where no tree at or above its directory holds a specification.
 pub fn heard(hook: &Hook, at: Time) -> Result<Option<Value>, String> {
     if hook.event() != "PostToolUse" {
         return Ok(None);
@@ -30,11 +29,9 @@ pub fn heard(hook: &Hook, at: Time) -> Result<Option<Value>, String> {
     let edited = edited_under(hook, &root.join("spec"));
     let key = key(&agent);
     let moved = store.update(SPEC, |kept| {
-        let was = if changed {
-            kept.insert(key, true.into()).is_some()
-        } else {
-            kept.remove(&key).is_some()
-        };
+        let was = kept
+            .insert(key, changed.into())
+            .and_then(|was| was.as_bool());
         crate::yard::spec_state::news(was, changed, edited)
     })?;
     Ok(moved.then(|| {

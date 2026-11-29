@@ -20,8 +20,12 @@ fn served() -> (Yard, Served) {
 }
 
 /// Moves the Codex session's main agent to `spec`, by a patch under `spec/` its page server
-/// hears.
-fn in_spec(yard: &Yard, served: &Served) {
+/// hears, which leaves a change under `spec/` that git sees.
+fn in_spec(yard: &mut Yard, served: &Served) {
+    yard.git = yard
+        .git
+        .clone()
+        .with("M ", crate::yard_claude_guards::PRODUCT);
     let patch = json!({"host": "codex", "session": "codex-session", "dir": dir(yard),
         "at": "2026-01-01T00:00:00Z", "kind": "tool.start", "tool": "apply_patch", "call": "c0",
         "edits": ["spec"]});
@@ -96,8 +100,8 @@ fn a_refused_codex_patch_ends_failed_and_leaves_its_agent_in_build() {
 
 #[test]
 fn a_codex_patch_of_spec_alone_goes_through_and_one_of_code_is_denied_in_spec() {
-    let (yard, served) = served();
-    in_spec(&yard, &served);
+    let (mut yard, served) = served();
+    in_spec(&mut yard, &served);
     let spec = hook(
         &yard,
         &patching(&yard, &["spec/products/reading-list/product.yaml"]),
@@ -112,8 +116,8 @@ fn a_codex_patch_of_spec_alone_goes_through_and_one_of_code_is_denied_in_spec() 
 
 #[test]
 fn a_codex_main_agent_s_turn_in_spec_is_kept_going_once_in_each_turn() {
-    let (yard, served) = served();
-    in_spec(&yard, &served);
+    let (mut yard, served) = served();
+    in_spec(&mut yard, &served);
     let stop = event(&yard, "Stop");
     let kept = hook(&yard, &stop)["hookOutput"].clone();
     assert_eq!(kept["decision"], "block", "{kept}");
@@ -169,7 +173,7 @@ fn a_commit_a_codex_shell_call_made_that_holds_spec_and_code_is_recorded_once_ma
 fn at_warn_a_codex_turn_in_spec_ends_with_the_host_s_message_and_the_next_prompt_hands_it_to_the_model()
  {
     let (mut yard, served) = served();
-    in_spec(&yard, &served);
+    in_spec(&mut yard, &served);
     yard.git = yard.git.clone().with_config("loft.guards", "warn");
     let ended = hook(&yard, &event(&yard, "Stop"))["hookOutput"].clone();
     // The properties of Codex's `stop.command.output` schema, which admits no other.
