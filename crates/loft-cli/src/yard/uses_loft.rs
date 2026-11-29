@@ -14,7 +14,7 @@ use std::path::{Path, PathBuf};
 use serde_json::{Value, json};
 use yardlog::Agent;
 use yardlog_store::git::YardGit;
-use yardlog_store::home::Home;
+use yardlog_store::home::{HOME_DIR, Home};
 
 use super::working_tree;
 
@@ -25,26 +25,26 @@ pub const SETTING: &str = "loft.yard";
 /// The entry that marks the top of a worktree.
 const GIT: &str = ".git";
 
-/// What shows that a working tree uses Loft.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// What shows that a working tree uses Loft, with the file or directory that shows it.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Shown {
     /// The Format's manifest, `spec/loftspec.yaml`.
-    Spec,
+    Spec(PathBuf),
     /// The Format's lock, `loft.lock.json`.
-    Lock,
-    /// A Yard Log of any branch under `.yard/`.
-    YardLog,
+    Lock(PathBuf),
+    /// The `.yard/` directory that holds a Yard Log of any branch.
+    YardLog(PathBuf),
     /// `loft.yard` set to true in git's configuration.
     Config,
 }
 
 impl Shown {
     /// The name `loft yard protocol` reports it by.
-    pub const fn name(self) -> &'static str {
+    pub const fn name(&self) -> &'static str {
         match self {
-            Self::Spec => "spec",
-            Self::Lock => "lock",
-            Self::YardLog => "yard-log",
+            Self::Spec(_) => "spec",
+            Self::Lock(_) => "lock",
+            Self::YardLog(_) => "yard-log",
             Self::Config => "config",
         }
     }
@@ -65,14 +65,20 @@ pub fn of_agent(dir: &Path, agent: &Agent) -> Option<Shown> {
         .or_else(|| configured(&dir))
 }
 
+/// What shows that the working tree of `dir` uses Loft: as the command hooks decide it for
+/// `agent`, where a caller is named, else for `dir` alone.
+pub fn of(dir: &Path, agent: Option<&Agent>) -> Option<Shown> {
+    agent.map_or_else(|| of_dir(dir), |agent| of_agent(dir, agent))
+}
+
 /// `dir` by its real path, as git and Yard Log's place name it, where it resolves.
 fn real(dir: &Path) -> PathBuf {
     dir.canonicalize().unwrap_or_else(|_| dir.to_owned())
 }
 
-/// The report `loft yard protocol` gives of the working tree of `dir`.
-pub fn report(dir: &Path) -> Value {
-    match of_dir(dir) {
+/// The report `loft yard protocol` gives of what `shown` shows.
+pub fn report(shown: Option<&Shown>) -> Value {
+    match shown {
         Some(shown) => json!({"usesLoft": true, "by": shown.name()}),
         None => json!({"usesLoft": false}),
     }
@@ -80,31 +86,44 @@ pub fn report(dir: &Path) -> Value {
 
 /// What `dir`, or a directory above it up to the top of its worktree, holds that shows Loft.
 fn held(dir: &Path) -> Option<Shown> {
-    let home = Home::from_env().map(|home| real(home.dir()));
+    let machine = machine_homes();
     for each in dir.ancestors() {
-        if each
+        let manifest = each
             .join(loftspec_store::fs::SPEC)
-            .join(loftspec::codec::MANIFEST)
-            .is_file()
-        {
-            return Some(Shown::Spec);
+            .join(loftspec::codec::MANIFEST);
+        if manifest.is_file() {
+            return Some(Shown::Spec(manifest));
         }
-        if each.join(loftspec::publish::LOCK).is_file() {
-            return Some(Shown::Lock);
+        let lock = each.join(loftspec::publish::LOCK);
+        if lock.is_file() {
+            return Some(Shown::Lock(lock));
         }
         let yard = each.join(yardlog_store::YARD);
-        // The machine's own `~/.yard/` holds no Yard Log, and may hold many directories.
         if yard.is_dir()
-            && home.as_ref() != Some(&yard)
+            && !machine.contains(&yard)
             && yardlog_store::session::branches(each).is_ok_and(|branches| !branches.is_empty())
         {
-            return Some(Shown::YardLog);
+            return Some(Shown::YardLog(yard));
         }
         if each.join(GIT).symlink_metadata().is_ok() {
             break;
         }
     }
     None
+}
+
+/// The machine's own directories, by their real paths, which hold no Yard Log and may hold many
+/// directories: the one `LOFT_YARD_HOME` names, and the person's `~/.yard/` whatever it names.
+fn machine_homes() -> Vec<PathBuf> {
+    let person = std::env::home_dir()
+        .filter(|home| home.is_absolute())
+        .map(|home| home.join(HOME_DIR));
+    Home::from_env()
+        .map(|home| home.dir().to_owned())
+        .into_iter()
+        .chain(person)
+        .map(|dir| real(&dir))
+        .collect()
 }
 
 /// What the agent's working tree holds, where its working stage lies in a worktree other than

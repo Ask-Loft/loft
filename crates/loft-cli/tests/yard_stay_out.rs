@@ -233,6 +233,30 @@ fn what_the_working_tree_holds_shows_it_before_loft_yard_is_read() {
 }
 
 #[test]
+fn neither_the_person_s_yard_home_nor_the_one_loft_yard_home_names_is_taken_for_yard_log() {
+    let scratch = Scratch::empty();
+    let home = scratch.home();
+    let moved = home.join("dev/.yard");
+    for yard in [home.join(".yard"), moved.clone()] {
+        fs::create_dir_all(yard.join("main")).unwrap();
+        fs::write(yard.join("main").join(yardlog::codec::ROOT), "").unwrap();
+    }
+    fs::create_dir_all(home.join("dev/sub")).unwrap();
+    let output = scratch
+        .command(None, &Clock::fixed(EPOCH))
+        .current_dir(home.join("dev/sub"))
+        .env("LOFT_YARD_HOME", &moved)
+        .args(["yard", "protocol", "--format", "json"])
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{}", stderr(&output));
+    assert_eq!(
+        document("protocol", &output)["workingTree"],
+        json!({"usesLoft": false})
+    );
+}
+
+#[test]
 fn in_an_empty_repository_the_claude_hooks_answer_nothing_and_write_nothing() {
     let yard = Yard::new();
     let before = snapshot(&yard.scratch.0);
@@ -318,7 +342,8 @@ fn a_running_page_server_hears_nothing_of_a_session_in_an_empty_repository() {
 }
 
 #[test]
-fn without_json_the_report_says_whether_the_working_tree_uses_loft_and_how_to_turn_it_on() {
+fn without_json_the_report_says_whether_the_working_tree_uses_loft_names_what_shows_it_and_how_to_turn_it_on()
+ {
     let empty = Scratch::empty();
     let said = stdout(&empty.loft(&["yard", "protocol"]));
     assert!(
@@ -328,10 +353,31 @@ fn without_json_the_report_says_whether_the_working_tree_uses_loft_and_how_to_tu
     );
     let specified = Scratch::with_reading_list();
     let said = stdout(&specified.loft(&["yard", "protocol"]));
-    assert!(
-        said.contains("This working tree uses Loft: `spec/loftspec.yaml` shows it."),
-        "{said}"
+    let top = specified.0.canonicalize().unwrap();
+    let manifest = top.join("spec/loftspec.yaml");
+    let line = format!(
+        "This working tree uses Loft: `{}` shows it.",
+        manifest.display()
     );
+    assert!(said.contains(&line), "{said}");
+    fs::remove_dir_all(top.join("spec")).unwrap();
+    fs::write(top.join("loft.lock.json"), "{}").unwrap();
+    let said = stdout(&specified.loft(&["yard", "protocol"]));
+    let lock = top.join("loft.lock.json");
+    let line = format!(
+        "This working tree uses Loft: `{}` shows it.",
+        lock.display()
+    );
+    assert!(said.contains(&line), "{said}");
+    let logged = Yard::new();
+    logged.write("s1", ASK, &[]);
+    let said = stdout(&logged.scratch.loft(&["yard", "protocol"]));
+    let yard = logged.scratch.0.canonicalize().unwrap().join(".yard");
+    let line = format!(
+        "This working tree uses Loft: `{}/` holds a Yard Log.",
+        yard.display()
+    );
+    assert!(said.contains(&line), "{said}");
 }
 
 #[cfg(unix)]

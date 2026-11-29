@@ -21,11 +21,18 @@ Unreleased below, and those of each 2.4 release still to come.
   worker still stops at its session's end where the tree stopped using Loft meanwhile. The Claude
   Code mod, where its `loft` speaks a protocol it speaks, stays off for such a session without a
   notice: no Yard tools, no page server and no events, and `AskUserQuestion` and `ExitPlanMode` no
-  longer open Yard Log in the working tree.
+  longer open Yard Log in the working tree. It decides for its session as the command hooks do: a
+  session whose working stage lies in another worktree that uses Loft gets Yard Client wherever it
+  started, and while Yard Client is off each session start, after `/clear` or a resume, checks
+  again. A new session started in a folder that holds several repositories, and is none of them,
+  gets no Yard tools unless `git config --global loft.yard true`. The machine's own `~/.yard/`,
+  and the directory `LOFT_YARD_HOME` names, never count as a Yard Log.
   `loft yard protocol` reports whether the working tree of its directory uses Loft, and what shows
-  it, as `workingTree`; its schema becomes `loft-yard-protocol/3`, and the protocol stays 4. The
-  `yard` skill's description names the repositories it applies to. A repository where an earlier
-  plugin already wrote `.yard/` counts as one that uses Loft until that directory is removed.
+  it, as `workingTree`, and with `--session` (and `--host`) that of the session's main agent;
+  without `--format json` it names the file that shows it. Its schema becomes
+  `loft-yard-protocol/3`, and the protocol stays 4. The `yard` skill's description names the
+  repositories it applies to. A repository where an earlier plugin already wrote `.yard/` counts
+  as one that uses Loft until that directory is removed; `loft yard protocol` names it.
 - `loft pull` reads a document its remote serves to anyone, a public document, without a sign-in.
   Where it has no sign-in it can send to the remote's address (none is kept, there is no
   configuration directory, the one kept is for another origin, or its refresh is refused) and

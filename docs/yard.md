@@ -103,7 +103,16 @@ in a repository that keeps only Yard Log, ignores `.yard/` and has a fresh workt
 monorepo whose `spec/` lies in a package, turn Yard Client on with `git config loft.yard true`,
 which every worktree of the repository shares; `git config --global loft.yard true` turns it on
 in every repository. `loft yard protocol` says whether the directory it runs in uses Loft, and
-what shows it. The Codex plugin follows the same rule.
+names the file that shows it, such as a `.yard/` an earlier plugin left behind. The Codex plugin
+follows the same rule.
+
+A session's work can lie in another worktree. Where a session already keeps its working stage in a
+worktree that uses Loft, as after a resume, Yard Client acts for it wherever it started: the
+Claude Code mod asks `loft yard protocol --session` for it, as the command hooks decide. While
+Yard Client is off, each session start, after `/clear` or a resume, checks again. A new session
+started in a folder that holds several repositories, and is none of them, gets no Yard tools, so
+it cannot reach a worktree through `tree`: start it in one of the repositories, or set
+`git config --global loft.yard true`.
 
 The plugin works the same on every machine. Where an organization manages Claude Code, or the
 session is signed in with a Team or Enterprise account, Claude Code's built-in guard skips a

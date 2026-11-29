@@ -28461,6 +28461,12 @@ links:
       - file: "crates/loft-cli/tests/yard_stay_out.rs"
         name: "a_directory_reached_through_a_link_is_looked_at_by_its_real_path"
         body: e8f0ae39f3a34483c0f2161035a99f409513251b86619c6fe6b770ca8aed7e55
+  - node: 01a226c1-52bc-7126-ab87-1bdd7fc8783d
+    reviewed: cb386344f74386c234cbbacd53c1dcce0961426b58a8067f0503eab01831f0a4
+    tests:
+      - file: "crates/loft-cli/tests/yard_stay_out.rs"
+        name: "neither_the_person_s_yard_home_nor_the_one_loft_yard_home_names_is_taken_for_yard_log"
+        body: 073c412422ef025a0925d8a26ed01c2026711639fd53a3b74450f77aa64e9d79
   - node: 01a21c37-045d-7584-a2b8-579303f931bd
     reviewed: 2760ded1bbfe4ee58a0510b96ae7b2ae814378603fb34d8950d2c43c5ec9a0a8
     tests:
@@ -39736,8 +39742,32 @@ links:
     reviewed: 2cfbe5b7f78e4446a3d31a185abdda2281b4f6886d8fbdb3581f5c4a2bee1a85
     tests:
       - file: "crates/loft-cli/tests/yard_stay_out.rs"
-        name: "without_json_the_report_says_whether_the_working_tree_uses_loft_and_how_to_turn_it_on"
-        body: 7e8bf697ee6de87db163fc154722537825bb671684239f4c842fe24db0b04f13
+        name: "without_json_the_report_says_whether_the_working_tree_uses_loft_names_what_shows_it_and_how_to_turn_it_on"
+        body: c3f68d3ec8d3149fdbdf3971d8f994ca4c754e2cf29e5e846b36b27f6d5b0bfb
+  - node: 01a226c1-52bc-7126-ab87-1be0120ce998
+    reviewed: a1a0cec3d4dcbd56517a88ecde8352ce78c336428f3786995ab6a85e9f4248d0
+    tests:
+      - file: "crates/loft-cli/tests/yard_stay_out.rs"
+        name: "without_json_the_report_says_whether_the_working_tree_uses_loft_names_what_shows_it_and_how_to_turn_it_on"
+        body: c3f68d3ec8d3149fdbdf3971d8f994ca4c754e2cf29e5e846b36b27f6d5b0bfb
+  - node: 01a226c1-52bc-7126-ab87-1be2a29305bb
+    reviewed: cb06b26d8b6b6c3376457814fc5243e8c95a5ba563cfb07dd50ef491e0eb1672
+    tests:
+      - file: "crates/loft-cli/tests/yard_protocol.rs"
+        name: "a_session_whose_working_stage_lies_in_another_worktree_that_uses_loft_is_reported_as_using_it"
+        body: b1fbe1392d68b3261cd60db79a8fccdfb37640ea4f792f0c43eddf31fe4f30f0
+  - node: 01a226c1-52bc-7126-ab87-1be385e092a6
+    reviewed: e92aa3a3148d7c0a23a459d6849b43f54b34ef709db9b1d49342d51a228a48f3
+    tests:
+      - file: "crates/loft-cli/tests/yard_protocol.rs"
+        name: "a_session_with_no_working_stage_in_another_worktree_gets_the_report_of_the_directory"
+        body: 144e68f19cb749bb2853c97de8e1ffc23d176c7b1ec9d5ff6379b35d5e2ece4a
+  - node: 01a226c1-52bc-7126-ab87-1be4616d0a68
+    reviewed: 3e1d148fa830e5230be30c515e3f13b730a1c410c4127bc300566044c0eb95a9
+    tests:
+      - file: "crates/loft-cli/tests/yard_protocol.rs"
+        name: "host_names_the_session_s_host_and_claude_code_is_taken_where_it_names_none"
+        body: 4c99e9a0866d7cac1fc8e2da6c8d5413b06bc9cdb1c63418fdcb72a4b9706106
   - node: 01a1646f-546d-7042-befd-ea48725f8d5f
     reviewed: c58de20e11a7eccf4fdb1ececbe7a17f67f3b6eaec27882d756d4ba7a7b603c2
     tests:

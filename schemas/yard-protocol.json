@@ -49,7 +49,7 @@
         "workingTree": {
           "type": "object",
           "additionalProperties": false,
-          "description": "Whether Yard Client acts in the working tree of the directory the command runs in: where the directory, or one above it up to the top of its worktree, holds spec/loftspec.yaml, loft.lock.json or a Yard Log of any branch, or where git's configuration sets loft.yard to true.",
+          "description": "Whether Yard Client acts in the working tree of the directory the command runs in, or, where --session names a session, in that of the session's main agent, whose working stage may lie in another worktree: where it, or a directory above it up to the top of its worktree, holds spec/loftspec.yaml, loft.lock.json or a Yard Log of any branch, or where git's configuration sets loft.yard to true.",
           "required": [
             "usesLoft"
           ],
