@@ -8,6 +8,8 @@ const OUTSIDE = { usesLoft: false }
 const PLAIN = '/work/plain'
 
 const PROTOCOL = ['loft', 'yard', 'protocol', '--format', 'json']
+/** The check run again for the session, where its directory shows nothing. */
+const SESSION_PROTOCOL = ['loft', 'yard', 'protocol', '--session', SESSION, '--format', 'json']
 const TOOLS = ['yard_read', 'yard_write', 'yard_wait', 'yard_withdraw', 'yard_close', 'yard_published']
 const QUESTIONS = [{ question: 'Which?', header: 'Pick', multiSelect: false, options: [{ label: 'A', description: '' }, { label: 'B', description: '' }] }]
 
@@ -19,12 +21,48 @@ async function step($: Engine, turnId: string, agentId?: string) {
   for await (const _ of $.turn.step({ turnId, index: 0, model: 'claude-test-1', messageCount: 1, ...(agentId ? { agentId } : {}) } as never)) void _
 }
 
-test('the mod learns whether the working tree uses Loft from loft yard protocol, run in the directory the session starts in', async ($, on) => {
+test('the mod learns whether the working tree uses Loft from loft yard protocol, run in the directory the session starts in, and run again naming the session where that directory shows nothing', async ($, on) => {
   const w = world(on, { workingTree: OUTSIDE })
   w.state.cwd = PLAIN
   await start($, PLAIN)
-  expect(w.state.runs.map(run => ({ argv: run.argv, cwd: run.cwd }))).toEqual([{ argv: PROTOCOL, cwd: PLAIN }])
+  expect(w.state.runs.map(run => ({ argv: run.argv, cwd: run.cwd }))).toEqual([
+    { argv: PROTOCOL, cwd: PLAIN },
+    { argv: SESSION_PROTOCOL, cwd: PLAIN },
+  ])
   expect(w.state.tools).toEqual([])
+})
+
+test('a session whose working stage lies in another worktree that uses Loft gets Yard Client, whatever its directory holds', async ($, on) => {
+  const w = world(on, { workingTree: OUTSIDE, sessionTree: { usesLoft: true, by: 'yard-log' } })
+  w.state.cwd = PLAIN
+  await start($, PLAIN)
+  expect(w.state.tools.map(tool => tool.name)).toEqual(TOOLS)
+  expect(w.state.commands.map(command => command.name)).toEqual(['yard-pane'])
+  expect(w.state.toasts).toEqual([])
+})
+
+test('while Yard Client is off for a working tree that does not use Loft, each session start, after /clear or a resume included, is checked again', async ($, on) => {
+  const w = world(on, { workingTree: OUTSIDE })
+  await start($)
+  expect(w.state.tools).toEqual([])
+  await $.session.end({ reason: 'clear', sessionId: SESSION } as never)
+  w.state.session = 'session-2'
+  await start($)
+  expect(w.state.tools).toEqual([])
+  // `loft init` ran meanwhile, say: the directory now shows that it uses Loft.
+  await $.session.end({ reason: 'resume', sessionId: 'session-2' } as never)
+  w.state.session = 'session-3'
+  w.state.workingTree = { usesLoft: true, by: 'spec' }
+  await start($)
+  expect(w.state.tools.map(tool => tool.name)).toEqual(TOOLS)
+  expect(yardRuns(w).filter(run => run.startsWith('protocol'))).toEqual([
+    'protocol --format json',
+    `protocol --session ${SESSION} --format json`,
+    'protocol --format json',
+    'protocol --session session-2 --format json',
+    'protocol --format json',
+  ])
+  expect(w.state.toasts).toEqual([])
 })
 
 test('in a working tree that does not use Loft, no Yard tool and no /yard-pane command is registered, and a run of the command opens no pane', async ($, on) => {
@@ -84,7 +122,7 @@ test("in a working tree that does not use Loft, AskUserQuestion and ExitPlanMode
   const drawn = await $.ui.render(ASKING)
   expect(drawn).toMatchObject({ type: 'engine' })
   expect(Object.keys(drawn as object).sort()).toEqual(['ref', 'type'])
-  expect(yardRuns(w)).toEqual(['protocol --format json'])
+  expect(yardRuns(w)).toEqual(['protocol --format json', `protocol --session ${SESSION} --format json`])
 })
 
 test('in a working tree that does not use Loft, the mod shows no notice, not even of a yardListen entry it would name', { options: { yardListen: 'machine.example.ts.net' } }, async ($, on) => {
@@ -131,7 +169,7 @@ test('in a working tree that does not use Loft, the mod runs no loft command but
   await w.clock.advance(30000)
   await $.session.end({ reason: 'other', sessionId: 'session-2' } as never)
   await w.clock.settle()
-  expect(w.state.runs.map(run => run.argv)).toEqual([PROTOCOL])
+  expect(w.state.runs.map(run => run.argv)).toEqual([PROTOCOL, SESSION_PROTOCOL])
   expect(w.state.toasts).toEqual([])
 })
 

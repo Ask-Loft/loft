@@ -3,11 +3,12 @@
 // agent's questions, plans and tasks to Yard Log and the session's events to the page server.
 // Otherwise they leave Claude Code as it is and tell the person once (the Features "Yard's tools",
 // "Keep the mod and loft in step" and "Start with the session"). Where the protocol is one this
-// mod speaks and the check shows that the session's working tree does not use Loft, they leave
-// Claude Code as it is and say nothing, and run no other `loft` command (the Feature "Stay out of
-// a repository that does not use Loft"). They
-// hook no event that Claude Code's built-in guard passes over for a user's mod: the plugin's
-// command hooks serve those (the Feature "The Loft plugin").
+// mod speaks and the check, run again for the session where its directory shows nothing, shows
+// that the session's working tree does not use Loft, they leave Claude Code as it is and say
+// nothing, run no other `loft` command, and check again at the next session start (the Feature
+// "Stay out of a repository that does not use Loft"). They hook no event that Claude Code's
+// built-in guard passes over for a user's mod: the plugin's command hooks serve those (the
+// Feature "The Loft plugin").
 
 import type { EngineInterface, On, PluginOptions } from 'claude-code'
 
@@ -48,8 +49,13 @@ async function enable($: EngineInterface, cwd: string): Promise<boolean> {
   const protocol = checked.doc?.protocol
   if (!succeeded(checked) || typeof protocol !== 'number') return off($, checked, cwd, undefined, tried.slice(1))
   if (protocol < PROTOCOLS.oldest || protocol > PROTOCOLS.newest) return off($, checked, cwd, protocol)
-  // A working tree that does not use Loft is left as it would be without the plugin, silently.
-  if (isWithoutLoft(checked.doc)) return false
+  // A working tree that does not use Loft is left as it would be without the plugin, silently,
+  // unless the session's working stage lies in another worktree that does; the next session start,
+  // after `/clear` or a resume, checks again.
+  if (isWithoutLoft(checked.doc) && !(await isSessionUsingLoft($, cwd))) {
+    state.enabling = undefined
+    return false
+  }
   state.settings.protocol = protocol
   state.adapter = protocol >= 2 ? descriptor(PLUGIN_VERSION, protocol) : undefined
   await Promise.all(TOOL_NAMES.map(name => $.tool.register(specOf(name))))
@@ -108,6 +114,18 @@ async function homeOf($: EngineInterface): Promise<string | undefined> {
 function isWithoutLoft(doc: Doc): boolean {
   const tree = doc.workingTree
   return isObject(tree) && tree.usesLoft === false
+}
+
+/**
+ * Whether `loft yard protocol`, run again naming the session, reports that the session's working
+ * tree uses Loft, as the command hooks decide it: its working stage may lie in another worktree. A
+ * `loft` that reports the working tree takes `--session`; a run that fails counts as no.
+ */
+async function isSessionUsingLoft($: EngineInterface, cwd: string): Promise<boolean> {
+  const session = await $.session.id()
+  const checked = await yard($, state.settings, cwd, ['protocol', '--session', session], { beyond: false })
+  const tree = checked.doc?.workingTree
+  return succeeded(checked) && isObject(tree) && tree.usesLoft === true
 }
 
 /**
