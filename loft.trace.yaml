@@ -35368,6 +35368,9 @@ links:
     reviewed: ddc3bf8546a63033db7e9dc33a0a80df4bb0907012e1c48acc553ccbf759991e
     tests:
       - file: "crates/loft-cli/tests/yard_codex_guards_held.rs"
+        name: "a_waiting_event_is_heard_in_time_among_those_that_reached_the_log_another_way"
+        body: ede91c06de62f2cff6fe1be7a7b616c968c3cd95cfe851b310fbecb1b7e901fb
+      - file: "crates/loft-cli/tests/yard_codex_guards_held.rs"
         name: "a_codex_write_right_after_a_waiting_patch_of_spec_is_judged_in_spec"
         body: b01820b74888965256b579a2fb8b43154b8a21332658b8e13e89744544efb53e
       - file: "crates/loft-cli/tests/yard_codex_guards_held.rs"

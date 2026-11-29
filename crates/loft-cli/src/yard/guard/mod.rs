@@ -9,21 +9,22 @@
 
 mod after;
 mod facts;
+mod replay;
 
-use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 use loftspec_store::repository::GitCommand;
 use serde_json::{Value, json};
-use yardlog::guards::{self, Action, Breach, Facts, File, Level, Place, Response, Rule};
-use yardlog::modes::{Mode, Modes};
-use yardlog::{Agent, Time, YardLog, identity};
+use yardlog::guards::{self, Action, Breach, Facts, File, Level, Place, Response};
+use yardlog::modes::Mode;
+use yardlog::{Agent, Time, YardLog};
 use yardlog_store::home::Home;
 
 use super::args::{Beyond, DEFAULT_PORT};
 use super::branch::{Branch, log_of};
 use super::consult::Commit;
-use super::{event, totals, working_tree};
+use super::{event, working_tree};
+use replay::replay;
 
 pub use after::{Before, after, before, shell_call};
 pub use facts::level;
@@ -224,65 +225,6 @@ pub fn unknown_level(root: &Path) -> Option<String> {
             "`loft.guards` is `{value}`, which is none of `enforce`, `warn` and `record`; the guards act as at `enforce`."
         )
     })
-}
-
-/// What a session's event log tells a guard of an agent.
-struct Replayed {
-    mode: Mode,
-    warned_in_stage: bool,
-}
-
-/// The mode `agent` is in, as its session's event log in the machine's home gives it and then
-/// the events its adapter still holds, and whether it was warned of a build with no approved
-/// plan in its working stage of `log`, or while it has none. A held event the event log already
-/// holds, one being posted that the page server kept, is heard once, where the log has it. A
-/// held warning was given in the working stage, since the page server has not yet placed it.
-fn replay(agent: &Agent, log: &YardLog) -> Replayed {
-    let key = identity::session_key(&agent.host, &agent.session);
-    let stage = log
-        .working_stage(agent, None)
-        .map(|stage| stage.to_string());
-    let mut modes = Modes::default();
-    let mut warned_in_stage = false;
-    let mut logged = BTreeSet::new();
-    let mut hear = |event: &event::Event, in_stage: bool| {
-        if let Some(input) = super::modes::input(event) {
-            modes.apply(&event.agent(), input, event.at);
-        }
-        warned_in_stage |= event.kind == "guard"
-            && event.posted["rule"] == Rule::BuildWithoutPlan.name()
-            && event.agent() == *agent
-            && in_stage;
-    };
-    if let Some(home) = Home::from_env() {
-        totals::replay(&home, &key, |kept| {
-            logged.insert(heard_as(&kept.event));
-            hear(&kept.event, kept.stage == stage.as_deref());
-        });
-    }
-    let held = super::codex::held(agent);
-    for event in held.iter().filter_map(|held| event::Event::read(held).ok()) {
-        if !logged.contains(&heard_as(&event)) {
-            hear(&event, true);
-        }
-    }
-    Replayed {
-        mode: modes.mode(agent),
-        warned_in_stage,
-    }
-}
-
-/// What tells one event of a session from another as the mode machine hears it: its time, its
-/// kind, its agent, the tool call it names and the answer it gives.
-fn heard_as(event: &event::Event) -> String {
-    format!(
-        "{} {} {:?} {} {}",
-        event.at,
-        event.kind,
-        event.agent(),
-        event.posted["call"],
-        event.posted["changed"]
-    )
 }
 
 /// Whether git says the `spec/` of the worktree whose top is `root` holds no change.

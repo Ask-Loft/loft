@@ -42,21 +42,15 @@ pub fn judge(hook: &Hook, parsed: Option<&Parsed>) -> (Option<Judged>, Option<Be
     (judged, before)
 }
 
-/// The events the state of `agent`'s Codex session still holds, oldest first: those being
-/// posted, which the page server may already keep, then those waiting; none for an agent of
+/// The events the state of `agent`'s Codex session still holds, each oldest first: the batch
+/// being posted, which the page server may already keep, and those waiting; none for an agent of
 /// another host, or where the state cannot be read.
-pub fn held(agent: &Agent) -> Vec<Value> {
+pub fn held(agent: &Agent) -> (Vec<Value>, Vec<Value>) {
     if agent.host != super::commands::HOST {
-        return Vec::new();
+        return (Vec::new(), Vec::new());
     }
     Files::of_session(&agent.session)
-        .and_then(|files| {
-            files.peek(|state| {
-                let mut held = state.in_flight;
-                held.extend(state.events);
-                held
-            })
-        })
+        .and_then(|files| files.peek(|state| (state.in_flight, state.events)))
         .unwrap_or_default()
 }
 

@@ -102,3 +102,23 @@ fn a_codex_write_right_after_a_waiting_patch_of_spec_is_judged_in_spec() {
         "{written}"
     );
 }
+
+#[test]
+fn a_waiting_event_is_heard_in_time_among_those_that_reached_the_log_another_way() {
+    let (yard, served) = served();
+    let at = |second: u32| format!("2026-01-01T00:00:0{second}Z");
+    let of_main = |kind: &str, second: u32| {
+        json!({"host": "codex", "session": "codex-session", "dir": dir(&yard),
+            "at": at(second), "kind": kind})
+    };
+    post(&served, &[of_main("plan.start", 0)]);
+    hook(&yard, &event(&yard, "UserPromptSubmit"));
+    let mut edit = spec_patch(&yard);
+    edit["at"] = json!(at(1));
+    queue(&yard, "events", &edit);
+    let mut approved = of_main("plan.approved", 2);
+    approved["by"] = json!("person");
+    post(&served, &[approved]);
+    let code = hook(&yard, &patching_as(&yard, "c-2", "src/lib.rs"));
+    assert!(denied(&code).is_none(), "{code}");
+}
