@@ -310,7 +310,7 @@ fn a_yard_log_of_a_newer_format_is_listed_as_such_and_takes_no_answer() {
     let text = fs::read_to_string(&root).unwrap();
     fs::write(
         &root,
-        text.replace("format: yardlog/1", "format: yardlog/9"),
+        text.replace("format: yardlog/2", "format: yardlog/9"),
     )
     .unwrap();
     let served = Served::start(&yard, &["--tree", &yard.scratch.0.display().to_string()]);

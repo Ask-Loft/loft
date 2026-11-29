@@ -150,6 +150,7 @@ mod yard_delegation;
 #[cfg(unix)]
 mod yard_dogfood;
 mod yard_event_ids;
+mod yard_format_versions;
 mod yard_home;
 mod yard_hosts;
 mod yard_live_sessions;
