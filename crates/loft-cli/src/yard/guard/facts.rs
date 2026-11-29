@@ -10,7 +10,7 @@ use loftspec::publish::ReadTree;
 use loftspec_store::repository::GitCommand;
 use yardlog::body::{Body, Kind, Recorded, Verdict, View};
 use yardlog::guards::{Approval, Gate, Level, Plans};
-use yardlog::log::{Block, Given, Happened};
+use yardlog::log::{Block, Given, Happened, Response};
 use yardlog::{Act, Agent, Time, YardLog};
 
 /// The level `loft.guards` names in the local configuration of the repository at `root`, and
@@ -32,8 +32,8 @@ pub struct Read {
 
 /// Where the specification of the tree at `root` stands on its way through the spec gate, as
 /// Yard Log `log` holds it, with the tree read once, and only for what `read` asks: the view
-/// recorded last, by time and then revision, and the approval that follows it in its stage,
-/// placed after it and sent last since it was.
+/// recorded last, by time and then revision, and the approval placed directly after it in its
+/// stage, where it was sent since the view was recorded.
 pub fn gate(log: &YardLog, root: &Path, read: Read) -> Gate {
     let files = (read.root || read.checks)
         .then(|| crate::stop::read_files(root).ok())
@@ -47,7 +47,7 @@ pub fn gate(log: &YardLog, root: &Path, read: Read) -> Gate {
                 Some((
                     when(&block.current().act),
                     recorded,
-                    &file.blocks[place + 1..],
+                    file.blocks.get(place + 1),
                 ))
             })
         })
@@ -56,14 +56,12 @@ pub fn gate(log: &YardLog, root: &Path, read: Read) -> Gate {
     let view_at_root = tree_root.is_some()
         && view.and_then(|(_, recorded, _)| recorded.state_root.clone()) == tree_root;
     let approval = view
-        .and_then(|(viewed, _, after)| {
-            after
-                .iter()
-                .filter(|block| block.kind == Kind::Approval)
-                .filter_map(|block| Some((sent(log, block).filter(|at| *at >= viewed)?, block)))
-                .max_by_key(|(at, _)| *at)
+        .and_then(|(viewed, _, next)| {
+            next.filter(|block| {
+                block.kind == Kind::Approval && sent(log, block).is_some_and(|at| at >= viewed)
+            })
         })
-        .map_or(Approval::Unsent, |(_, block)| approval(log, block));
+        .map_or(Approval::Unsent, |block| approval(log, block));
     Gate {
         checks_pass: read.checks.then(|| files.as_ref().is_some_and(checks_pass)),
         view_at_root,
@@ -151,19 +149,40 @@ fn approval(log: &YardLog, block: &Block) -> Approval {
     }
 }
 
-/// Whether the latest plan the person approved, by the time and then the revision of the
-/// approval, pre-approves the specification's edits. A change of the field after the decision
-/// leaves the plan undecided (`Block::counted`), so its current version is the one decided.
+/// Whether the latest approval the person gave any plan, by its time and then its revision,
+/// pre-approves the specification's edits: it does while it still counts for its plan and the
+/// plan pre-approves them. A plan rewritten or sent again since loses its approval
+/// (`Block::counted`) and ends a pre-approval with it, rather than giving an earlier plan's
+/// approval back; and since a change of the field resets the decision, the plan's current
+/// version is the one decided.
 fn preapproved(log: &YardLog) -> bool {
     log.blocks()
         .filter(|block| block.kind == Kind::Plan)
-        .filter_map(|block| {
-            let response = block.counted(log)?;
-            matches!(response.given, Given::Outcome { verdict: Verdict::Approved, .. })
-                .then_some((when(&response.act), block))
+        .flat_map(|block| {
+            block
+                .responses
+                .iter()
+                .map(move |response| (block, response))
         })
-        .max_by_key(|(when, _)| *when)
-        .is_some_and(|(_, block)| {
-            matches!(&block.current().body, Body::Plan(plan) if plan.preapproves_spec_edits)
+        .filter(|(_, response)| approves(response))
+        .max_by_key(|(_, response)| when(&response.act))
+        .is_some_and(|(block, latest)| {
+            // The plan's decision since its last send or rewrite is an approval, and the latest
+            // approval was given since: two approvals of one send both count.
+            block
+                .counted(log)
+                .is_some_and(|counted| approves(counted) && when(&counted.act) <= when(&latest.act))
+                && matches!(&block.current().body, Body::Plan(plan) if plan.preapproves_spec_edits)
         })
+}
+
+/// Whether the person approved in `response`.
+fn approves(response: &Response) -> bool {
+    matches!(
+        response.given,
+        Given::Outcome {
+            verdict: Verdict::Approved,
+            ..
+        }
+    )
 }

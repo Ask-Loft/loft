@@ -150,10 +150,12 @@ pub enum Action {
     /// An edit of these files, one or a patch of several.
     Edit(Vec<File>),
     /// A commit of these files, the ones staged and, with `--all`, the tracked ones changed,
-    /// and the paths under `spec/` whose content in the working tree it would not hold.
+    /// the paths under `spec/` whose content in the working tree it would not hold, and the
+    /// files under `spec/` git ignores, which no commit holds.
     Commit {
         files: Vec<File>,
         left_behind: Vec<String>,
+        ignored: Vec<String>,
     },
     /// The end of a session's main agent's turn, already kept going once or not.
     TurnEnd { kept_going: bool },
@@ -309,7 +311,11 @@ pub fn judge(mode: Mode, action: &Action, facts: Facts) -> Option<Breach> {
     };
     match action {
         Action::Edit(files) => edit(mode, files, facts),
-        Action::Commit { files, left_behind } => commit(mode, files, left_behind, facts.gate),
+        Action::Commit {
+            files,
+            left_behind,
+            ignored,
+        } => commit(mode, files, left_behind, ignored, facts.gate),
         Action::TurnEnd { kept_going } => (mode == Mode::Spec
             && !kept_going
             && !matches!(facts.gate.approval, Approval::Open | Approval::Approved)
@@ -361,7 +367,7 @@ fn gate(facts: Gate, commit: bool) -> Vec<String> {
             Approval::Rejected if facts.view_at_root => steps.push(
                 "Change the specification as the rejection asks, record a new view and send a new approval.".to_owned(),
             ),
-            _ => steps.push("Send an approval after the view, and wait for the person's decision.".to_owned()),
+            _ => steps.push("Send an approval placed directly after the view, and wait for the person's decision.".to_owned()),
         }
     }
     if commit {
@@ -424,7 +430,13 @@ fn edit(mode: Mode, files: &[File], facts: Facts) -> Option<Breach> {
     }
 }
 
-fn commit(mode: Mode, files: &[File], left_behind: &[String], facts: Gate) -> Option<Breach> {
+fn commit(
+    mode: Mode,
+    files: &[File],
+    left_behind: &[String],
+    ignored: &[String],
+    facts: Gate,
+) -> Option<Breach> {
     let breach = |rule, what, steps| Breach {
         rule,
         mode,
@@ -449,17 +461,26 @@ fn commit(mode: Mode, files: &[File], left_behind: &[String], facts: Gate) -> Op
             )],
         ));
     }
-    if !left_behind.is_empty() {
+    let mut steps: Vec<String> = [
+        (
+            ignored,
+            "Remove the files git ignores under `spec/`, or stop ignoring them: {}.",
+        ),
+        (
+            left_behind,
+            "Stage all of `spec/` with `git add spec/`: {} differ.",
+        ),
+    ]
+    .into_iter()
+    .filter(|(paths, _)| !paths.is_empty())
+    .map(|(paths, step)| step.replace("{}", &paths.join(", ")))
+    .collect();
+    if !steps.is_empty() {
+        steps.push("Commit `spec/` again.".to_owned());
         return Some(breach(
             Rule::SpecCommitDiffersFromTree,
             "the commit would not hold `spec/` as the working tree holds it, the state the gate checked.",
-            vec![
-                format!(
-                    "Stage all of `spec/` with `git add spec/`: {} differ.",
-                    left_behind.join(", ")
-                ),
-                "Commit `spec/` again.".to_owned(),
-            ],
+            steps,
         ));
     }
     let open = facts.checks_pass != Some(true)

@@ -1243,6 +1243,10 @@
               },
               "stage": {
                 "type": "string"
+              },
+              "commit": {
+                "description": "The commit a breach kept once it was made names",
+                "type": "string"
               }
             }
           }

@@ -76,6 +76,23 @@ pub fn guards(yard: &Yard) -> Vec<(String, String)> {
         .collect()
 }
 
+/// Sends approval `id` in stage `stage`, which the person approves.
+pub fn approved(yard: &Yard, stage: &str, id: &str) {
+    let approval = json!([{"id": id, "kind": "approval", "stage": stage, "title": "Spec",
+        "markdown": id}]);
+    yard.write("s1", &approval.to_string(), &["--send"]);
+    yard.answer(
+        "s1",
+        &json!([{"block": id, "verdict": "approved"}]).to_string(),
+    );
+}
+
+/// Records the `spec-change` view `id` in stage `stage`.
+pub fn viewed(yard: &Yard, stage: &str, id: &str) {
+    let view = json!([{"id": id, "kind": "loft", "stage": stage, "view": "spec-change"}]);
+    yard.write("s1", &view.to_string(), &[]);
+}
+
 fn at_level(yard: &mut Yard, level: &str) {
     yard.git = yard.git.clone().with_config("loft.guards", level);
 }

@@ -17,7 +17,7 @@ import { agentKey, hostName, ms } from '../lib/format.js';
  * @typedef {{ key: string, state: string, blocks: string[], sent: Act, sentReached?: number, agent?: Actor }} Submission
  * @typedef {{ agent: string, host?: string, subagent?: string, type?: string }} StretchAgent
  * @typedef {StretchAgent & { mode: 'plan' | 'spec', started: string, ended?: string }} Stretch
- * @typedef {StretchAgent & { at: string, rule: string, response: 'refused' | 'told' | 'recorded', stage?: string }} GuardMark
+ * @typedef {StretchAgent & { at: string, rule: string, response: 'refused' | 'told' | 'recorded', stage?: string, commit?: string }} GuardMark
  * @typedef {{ block: Block } | { guard: GuardMark }
  *   | { stretch: Stretch, blocks: Block[], label?: string, continued?: boolean, guards?: GuardMark[] }} Item
  */
@@ -181,13 +181,22 @@ export function sessionStretches(activity) {
 /**
  * Every guard's mark across every session's activity, in the order they were made: each a
  * refusal, a warning or a breach only kept, with its rule, its agent as a stretch names one and
- * the stage its agent was working in.
+ * the stage its agent was working in. A commit that shell calls running at once each found once
+ * it was made is marked once, by the first breach that names it.
  * @param {any} log
  * @returns {GuardMark[]}
  */
 export function guardMarks(log) {
   const found = (log?.activity ?? []).flatMap(sessionGuards);
-  return found.sort((a, b) => ms(a.at) - ms(b.at));
+  const seen = new Set();
+  return found
+    .sort((a, b) => ms(a.at) - ms(b.at))
+    .filter((mark) => {
+      if (!mark.commit) return true;
+      if (seen.has(mark.commit)) return false;
+      seen.add(mark.commit);
+      return true;
+    });
 }
 
 /**
@@ -202,6 +211,7 @@ function sessionGuards(activity) {
     rule: guard.rule,
     response: guard.response,
     ...(guard.stage ? { stage: guard.stage } : {}),
+    ...(guard.commit ? { commit: guard.commit } : {}),
     ...stretchAgent({ host, session: activity.session, agent: guard.agent, agentType: guard.type }),
   }));
 }

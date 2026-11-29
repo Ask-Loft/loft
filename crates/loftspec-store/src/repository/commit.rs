@@ -1,6 +1,7 @@
 //! What a commit would hold and what it held: the files `git commit` takes from the index and
 //! from the working tree, given `--all`, pathspecs or `--include`, what of `spec/` it would
-//! leave behind, and the commit checked out with the paths it changes.
+//! leave behind, the files under `spec/` git ignores, which no commit holds, and the commit
+//! checked out with the paths it changes.
 
 use std::path::Path;
 
@@ -19,6 +20,17 @@ pub const UNSTAGED: [&str; 4] = ["diff", "--name-only", "--no-renames", "-z"];
 /// The tracked paths changed against `HEAD`, staged or not, that the pathspecs after it name,
 /// as a commit given those pathspecs holds them, from the top level, each ended by a NUL.
 pub const CHANGED: [&str; 6] = ["diff", "HEAD", "--name-only", "--no-renames", "-z", "--"];
+/// The files git ignores in the working tree that the pathspecs after it name, from the top
+/// level, each ended by a NUL.
+pub const IGNORED: [&str; 7] = [
+    "ls-files",
+    "-z",
+    "--others",
+    "--ignored",
+    "--exclude-standard",
+    "--full-name",
+    "--",
+];
 
 /// The commit checked out; exit 1, printing nothing, before the first commit.
 pub const HEAD: [&str; 4] = ["rev-parse", "-q", "--verify", "HEAD"];
@@ -99,7 +111,8 @@ impl GitCommand {
     /// The paths under `spec/` beside `tree`, from the top level, whose content in the working
     /// tree a commit that holds `held` would not hold: an untracked file, a change the commit
     /// leaves out, and a change it holds as staged while the working tree changed it again. A
-    /// path with a component that begins with `.` is left out, as the reader leaves it out.
+    /// path with a component under `spec/` that begins with `.` is left out, as the reader
+    /// leaves it out.
     ///
     /// # Errors
     ///
@@ -111,8 +124,7 @@ impl GitCommand {
         }
         let under = format!("{}{SPEC}/", self.prefix(tree)?);
         let behind = |path: &String, unstaged: bool, untracked: bool| {
-            path.starts_with(&under)
-                && !path.split('/').any(hidden)
+            read_under(&under, path)
                 && (untracked
                     || !held.paths.contains(path)
                     || (unstaged && !held.from_tree.contains(path)))
@@ -136,6 +148,26 @@ impl GitCommand {
         paths.sort_unstable();
         paths.dedup();
         Ok(paths)
+    }
+
+    /// The files under `spec/` beside `tree`, from the top level, that git ignores, which no
+    /// commit holds though the reader reads them. A path with a component under `spec/` that
+    /// begins with `.` is left out, as the reader leaves it out.
+    ///
+    /// # Errors
+    ///
+    /// `tree` is not inside a repository, or git fails or cannot be run.
+    pub fn ignored_under_spec(&self, tree: &Path) -> Result<Vec<String>, StoreError> {
+        let call: Vec<&str> = IGNORED.into_iter().chain([SPEC]).collect();
+        let listed = names(&succeeded(&call, self.run(tree, &call)?)?);
+        if listed.is_empty() {
+            return Ok(listed);
+        }
+        let under = format!("{}{SPEC}/", self.prefix(tree)?);
+        Ok(listed
+            .into_iter()
+            .filter(|path| read_under(&under, path))
+            .collect())
     }
 
     /// What `commit` run in `root` would hold, and which of those paths it takes from the
@@ -224,6 +256,13 @@ impl GitCommand {
             })
             .collect())
     }
+}
+
+/// Whether the reader reads `path` as a file of the tree whose `spec/` is `under`, both from the
+/// top level: it lies under `spec/`, and no component below `spec/` begins with `.`.
+fn read_under(under: &str, path: &str) -> bool {
+    path.strip_prefix(under)
+        .is_some_and(|rest| !rest.split('/').any(hidden))
 }
 
 /// The records of a porcelain v1 `-z` status.

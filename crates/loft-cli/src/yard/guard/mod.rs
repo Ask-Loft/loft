@@ -29,18 +29,18 @@ use replay::replay;
 pub use after::{Before, after, before, shell_call};
 pub use facts::level;
 
-/// A breach of a rule, the level of the repository it was made in, and whether the action was
-/// already made when the guard judged it.
+/// A breach of a rule, the level of the repository it was made in, and, where the guard judged
+/// a commit already made, that commit.
 pub struct Judged {
     pub breach: Breach,
     pub level: Level,
-    pub made: bool,
+    pub commit: Option<String>,
 }
 
 impl Judged {
     /// What the guard does with the breach at its level: only keep it, where it was already made.
     pub fn response(&self) -> Response {
-        if self.made {
+        if self.commit.is_some() {
             Response::Record
         } else {
             self.level.respond(&self.breach)
@@ -48,7 +48,8 @@ impl Judged {
     }
 
     /// The `guard` event of the breach, of `agent` in `dir` at `at`: its rule, the agent's mode,
-    /// what the guard did and at which level, and the breach in words.
+    /// what the guard did and at which level, the breach in words, and the commit it made, by
+    /// which the page keeps a commit two calls found as one breach.
     pub fn event(&self, agent: &Agent, dir: &Path, at: Time) -> Value {
         let mut event = event::agent_event(agent, &dir.display().to_string(), "guard", at);
         event["rule"] = json!(self.breach.rule.name());
@@ -56,6 +57,9 @@ impl Judged {
         event["response"] = json!(self.response().name());
         event["level"] = json!(self.level.name());
         event["message"] = json!(self.breach.message());
+        if let Some(commit) = &self.commit {
+            event["commit"] = json!(commit);
+        }
         event
     }
 
@@ -122,21 +126,29 @@ pub fn judge_call(agent: &Agent, dir: &Path, call: Call) -> Option<Judged> {
 
 /// The commit `commit` makes in the worktree whose top is `root`: the files it would hold and,
 /// where it holds files under `spec/` alone, those of `spec/` whose content in the working tree
-/// it would not hold; none where git cannot tell.
+/// it would not hold and those git ignores there; none where git cannot tell.
 fn commit_action(root: &Path, commit: &Commit) -> Option<Action> {
     let git = GitCommand::default();
     let dir = Path::new(&commit.dir);
     let held = git.held(dir, &commit.committing).ok()?;
     let files: Vec<File> = held.paths.iter().map(|path| File::relative(path)).collect();
-    let places: Vec<Place> = files.iter().map(File::place).collect();
     // A commit of `spec/` and other files breaks its rule whatever it leaves behind, and where git
     // cannot tell what is left behind, that rule alone goes unasked: the gate still stands.
-    let left_behind = if places.contains(&Place::Spec) && !places.contains(&Place::Elsewhere) {
-        git.left_behind(root, &held).unwrap_or_default()
-    } else {
-        Vec::new()
-    };
-    Some(Action::Commit { files, left_behind })
+    let places: Vec<Place> = files.iter().map(File::place).collect();
+    let (left_behind, ignored) =
+        if places.contains(&Place::Spec) && !places.contains(&Place::Elsewhere) {
+            (
+                git.left_behind(root, &held).unwrap_or_default(),
+                git.ignored_under_spec(root).unwrap_or_default(),
+            )
+        } else {
+            (Vec::new(), Vec::new())
+        };
+    Some(Action::Commit {
+        files,
+        left_behind,
+        ignored,
+    })
 }
 
 /// The breaches of `actions` of `agent`, in the worktree whose top is `root` and whose open Yard
@@ -149,6 +161,17 @@ pub fn judge(
     actions: &[Action],
     viewed: bool,
 ) -> Vec<Judged> {
+    let judged = judge_each(agent, (log, root), actions, viewed);
+    judged.into_iter().map(|(_, judged)| judged).collect()
+}
+
+/// The breaches [`judge`] gives, each with the place of its action among `actions`.
+fn judge_each(
+    agent: &Agent,
+    (log, root): (&YardLog, &Path),
+    actions: &[Action],
+    viewed: bool,
+) -> Vec<(usize, Judged)> {
     if actions.iter().all(Action::inert) {
         return Vec::new();
     }
@@ -168,15 +191,17 @@ pub fn judge(
         let facts = Facts { gate, plans };
         actions
             .iter()
-            .filter_map(|action| guards::judge(mode, action, facts))
-            .collect::<Vec<Breach>>()
+            .enumerate()
+            .filter_map(|(at, action)| Some((at, guards::judge(mode, action, facts)?)))
+            .collect::<Vec<(usize, Breach)>>()
     };
     let mut mode = replayed.mode;
     let mut breaches = judged_with(mode, read);
     // Spec ends once `spec/` is clean, though no event said so, as for edits heard before the
     // hooks answered. Git is asked only where `spec` breaks a rule: every rule `build` holds an
-    // action to, `spec` holds it to as well.
-    if mode == Mode::Spec && !breaches.is_empty() && spec_clean(root) {
+    // action to, `spec` holds it to as well. No rule over a commit reads the mode.
+    let reads_mode = |at: &usize| !matches!(actions[*at], Action::Commit { .. });
+    if mode == Mode::Spec && breaches.iter().map(|(at, _)| at).any(reads_mode) && spec_clean(root) {
         mode = Mode::Build;
         breaches = judged_with(mode, read);
     }
@@ -196,10 +221,13 @@ pub fn judge(
     let (level, _) = level(root);
     breaches
         .into_iter()
-        .map(|breach| Judged {
-            breach,
-            level,
-            made: false,
+        .map(|(at, breach)| {
+            let judged = Judged {
+                breach,
+                level,
+                commit: None,
+            };
+            (at, judged)
         })
         .collect()
 }

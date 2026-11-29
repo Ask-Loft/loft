@@ -786,3 +786,22 @@ test('a stage that holds guard marks and no block the timeline shows is drawn wi
   const bare = timeline(shown, context(shown, { modes: stretches(shown), guards: [], chosen: { stage: 't' } }));
   assert.equal(bare.querySelector('.stage .empty')?.textContent, 'No block has been written in this stage yet.');
 });
+
+test('a commit that two sessions\' shell calls each kept once it was made is marked once, by the first breach that names it', () => {
+  const made = stage('s', 'S', 'active', []);
+  const kept = (/** @type {string} */ at, /** @type {string} */ commit) =>
+    ({ at, rule: 'spec-and-code-in-one-commit', response: 'recorded', stage: made.key, commit });
+  const shown = log([made], {
+    activity: [
+      { session: 's2', guards: [kept('2026-01-01T10:02:05Z', 'c1'), kept('2026-01-01T10:03:00Z', 'c2')] },
+      { session: 's1', guards: [kept('2026-01-01T10:02:00Z', 'c1'), kept('2026-01-01T10:02:01Z', 'c1')] },
+      { session: 's3', guards: [{ at: '2026-01-01T10:04:00Z', rule: 'code-in-spec', response: 'refused', stage: made.key }] },
+    ],
+  });
+  const marks = guardMarks(shown);
+  assert.deepEqual(marks.map((mark) => [mark.agent, mark.commit ?? null]), [
+    ['s1', 'c1'],
+    ['s2', 'c2'],
+    ['s3', null],
+  ]);
+});

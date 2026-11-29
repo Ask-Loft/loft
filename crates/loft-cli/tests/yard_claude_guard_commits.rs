@@ -5,7 +5,7 @@
 use serde_json::json;
 
 use crate::yard::Yard;
-use crate::yard_claude_guards::{PRODUCT, denied, running, served};
+use crate::yard_claude_guards::{PRODUCT, approved, denied, running, served, viewed};
 use crate::yard_claude_hook::hook;
 
 #[test]
@@ -120,23 +120,6 @@ fn a_commit_of_spec_alone_is_denied_until_a_view_at_the_state_root_is_approved()
     assert_eq!(hook(&yard, &commit, None)["hookOutput"], json!({}));
 }
 
-/// Sends approval `id` in stage `stage`, which the person approves.
-fn approved(yard: &Yard, stage: &str, id: &str) {
-    let approval = json!([{"id": id, "kind": "approval", "stage": stage, "title": "Spec",
-        "markdown": id}]);
-    yard.write("s1", &approval.to_string(), &["--send"]);
-    yard.answer(
-        "s1",
-        &json!([{"block": id, "verdict": "approved"}]).to_string(),
-    );
-}
-
-/// Records the `spec-change` view `id` in stage `stage`.
-fn viewed(yard: &Yard, stage: &str, id: &str) {
-    let view = json!([{"id": id, "kind": "loft", "stage": stage, "view": "spec-change"}]);
-    yard.write("s1", &view.to_string(), &[]);
-}
-
 #[test]
 fn an_approval_counts_for_the_view_only_in_its_stage_placed_after_it_and_sent_since() {
     let (mut yard, _served) = served();
@@ -160,7 +143,7 @@ fn an_approval_counts_for_the_view_only_in_its_stage_placed_after_it_and_sent_si
         .expect("an approval placed before the view does not count, sent after it or not")
         .to_owned();
     assert!(
-        placed_before.contains("Next: 1. Send an approval after the view"),
+        placed_before.contains("Next: 1. Send an approval placed directly after the view"),
         "{placed_before}"
     );
     approved(&yard, "build", "a2");
@@ -173,15 +156,44 @@ fn an_approval_counts_for_the_view_only_in_its_stage_placed_after_it_and_sent_si
         .expect("the approval was sent before the view recorded last")
         .to_owned();
     assert!(
-        reason.contains("Next: 1. Send an approval after the view"),
+        reason.contains("Next: 1. Send an approval placed directly after the view"),
         "{reason}"
     );
     approved(&yard, "build", "a3");
     assert_eq!(hook(&yard, &commit, None)["hookOutput"], json!({}));
+    std::fs::write(&path, text.replacen("name: \"", "name: \"A ", 1)).unwrap();
+    viewed(&yard, "build", "v3");
+    let between = r#"[{"id": "n1", "kind": "note", "stage": "build", "markdown": "between"}]"#;
+    yard.write("s1", between, &[]);
+    approved(&yard, "build", "a4");
+    assert!(
+        denied(&hook(&yard, &commit, None)).is_some_and(|r| r.contains("spec-commit-before-gate")),
+        "an approval placed after another block that follows the view does not count"
+    );
 }
 
 #[test]
-fn a_withdrawn_approval_does_not_hide_a_later_one_the_person_approved() {
+fn only_the_approval_placed_directly_after_the_view_counts_for_it() {
+    let (mut yard, _served) = served();
+    yard.git = yard.git.clone().with("M ", PRODUCT);
+    let commit = running(&yard, "git commit -m spec");
+    viewed(&yard, "build", "v1");
+    let note = r#"[{"id": "n1", "kind": "note", "stage": "build", "markdown": "n1"}]"#;
+    yard.write("s1", note, &[]);
+    approved(&yard, "build", "a1");
+    assert!(
+        denied(&hook(&yard, &commit, None)).is_some(),
+        "a note lies between the view and the approval"
+    );
+    let placed = json!([{"id": "a2", "kind": "approval", "stage": "build", "title": "Spec",
+        "markdown": "a2", "after": "v1"}]);
+    yard.write("s1", &placed.to_string(), &["--send"]);
+    yard.answer("s1", r#"[{"block": "a2", "verdict": "approved"}]"#);
+    assert_eq!(hook(&yard, &commit, None)["hookOutput"], json!({}));
+}
+
+#[test]
+fn a_withdrawn_approval_written_again_and_approved_counts_for_the_view() {
     let (mut yard, _served) = served();
     yard.git = yard.git.clone().with("M ", PRODUCT);
     let gate = r#"[{"id": "v1", "kind": "loft", "stage": "build", "view": "spec-change"},
@@ -189,10 +201,10 @@ fn a_withdrawn_approval_does_not_hide_a_later_one_the_person_approved() {
     let sent = yard.write("s1", gate, &["--send"]);
     let submission = sent["submission"].as_str().unwrap();
     yard.run(&["withdraw", "--session", "s1", "--submission", submission]);
-    let second =
-        r#"[{"id": "a2", "kind": "approval", "stage": "build", "title": "Spec", "markdown": "y"}]"#;
-    yard.write("s1", second, &["--send"]);
-    yard.answer("s1", r#"[{"block": "a2", "verdict": "approved"}]"#);
+    let again =
+        r#"[{"id": "a1", "kind": "approval", "stage": "build", "title": "Spec", "markdown": "y"}]"#;
+    yard.write("s1", again, &["--send"]);
+    yard.answer("s1", r#"[{"block": "a1", "verdict": "approved"}]"#);
     let commit = running(&yard, "git commit -m spec");
     assert_eq!(hook(&yard, &commit, None)["hookOutput"], json!({}));
 }
@@ -292,4 +304,49 @@ fn a_plan_whose_pre_approval_is_turned_on_after_its_decision_pre_approves_nothin
     );
     decided_plan(&yard, "p1", true, "approved");
     assert_eq!(hook(&yard, &commit, None)["hookOutput"], json!({}));
+}
+
+#[test]
+fn a_later_plan_rewritten_or_sent_again_does_not_revive_an_earlier_pre_approval() {
+    let (mut yard, _served) = served();
+    yard.git = yard.git.clone().with("M ", PRODUCT);
+    viewed(&yard, "build", "v1");
+    let commit = running(&yard, "git commit -m spec");
+    decided_plan(&yard, "p1", true, "approved");
+    decided_plan(&yard, "p2", false, "approved");
+    let rewritten = json!([{"id": "p2", "kind": "plan", "stage": "build", "title": "p2",
+        "markdown": "rewritten", "preapprovesSpecEdits": false}]);
+    yard.write("s1", &rewritten.to_string(), &[]);
+    assert!(
+        denied(&hook(&yard, &commit, None)).is_some_and(|r| r.contains("spec-commit-before-gate")),
+        "rewriting the later plan leaves the earlier one's pre-approval ended"
+    );
+    let sent = yard.write("s1", &rewritten.to_string(), &["--send"]);
+    assert!(
+        denied(&hook(&yard, &commit, None)).is_some_and(|r| r.contains("spec-commit-before-gate")),
+        "sending the later plan again leaves the earlier one's pre-approval ended"
+    );
+    let submission = sent["submission"].as_str().unwrap();
+    yard.run(&["withdraw", "--session", "s1", "--submission", submission]);
+    decided_plan(&yard, "p1", true, "approved");
+    assert_eq!(hook(&yard, &commit, None)["hookOutput"], json!({}));
+}
+
+#[test]
+fn a_commit_of_spec_while_git_ignores_a_file_under_it_is_denied_naming_the_file() {
+    let (mut yard, _served) = served();
+    let ignored = "spec/products/reading-list/old.bak";
+    yard.git = yard
+        .git
+        .clone()
+        .with("M ", PRODUCT)
+        .with_ignored_file(ignored);
+    viewed(&yard, "build", "v1");
+    approved(&yard, "build", "a1");
+    let reason = denied(&hook(&yard, &running(&yard, "git commit -m spec"), None))
+        .expect("the commit would not hold the ignored file the reader reads")
+        .to_owned();
+    assert!(reason.contains("spec-commit-differs-from-tree"), "{reason}");
+    assert!(reason.contains(ignored), "{reason}");
+    assert!(reason.contains("git ignores"), "{reason}");
 }
