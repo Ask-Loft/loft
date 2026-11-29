@@ -1041,6 +1041,28 @@
         }
       }
     },
+    "stretch": {
+      "description": "A stretch of plan or spec mode: when it started and ended, and for a subagent's, its id and type",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "started"
+      ],
+      "properties": {
+        "started": {
+          "type": "string"
+        },
+        "ended": {
+          "type": "string"
+        },
+        "agent": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string"
+        }
+      }
+    },
     "counts": {
       "type": "object",
       "additionalProperties": false,
@@ -1135,13 +1157,13 @@
         "plan": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/span"
+            "$ref": "#/$defs/stretch"
           }
         },
         "spec": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/span"
+            "$ref": "#/$defs/stretch"
           }
         },
         "loft": {

@@ -35739,6 +35739,9 @@ links:
   - node: 01a21e01-0049-7466-8c54-e5664971fddf
     reviewed: 012d48a5389ff001ff2906fbda8c66cd77b9a66cfd039c2b078672268b42f701
     tests:
+      - file: "crates/loft-cli/tests/yard_serve_page_data.rs"
+        name: "a_subagent_s_stretches_of_plan_and_spec_reach_the_page_with_its_id_and_type"
+        body: 75c22fce179c9cacd491901032826be2ef412c115105ec71532f2ef7c253f227
       - file: "crates/yardlog/src/modes/tests.rs"
         name: "a_stretch_names_its_agent_and_when_it_started_and_ended"
         body: 777aff48bf5befcced9c8d035647fab0b7845ff786183c0a005ea2e6c5bd96c2
