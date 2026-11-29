@@ -315,7 +315,7 @@ pub fn judge(mode: Mode, action: &Action, facts: Facts) -> Option<Breach> {
             files,
             left_behind,
             ignored,
-        } => commit(mode, files, [left_behind, ignored], facts.gate),
+        } => commit(mode, files, left_behind, ignored, facts.gate),
         Action::TurnEnd { kept_going } => (mode == Mode::Spec
             && !kept_going
             && !matches!(facts.gate.approval, Approval::Open | Approval::Approved)
@@ -430,8 +430,13 @@ fn edit(mode: Mode, files: &[File], facts: Facts) -> Option<Breach> {
     }
 }
 
-fn commit(mode: Mode, files: &[File], differ: [&[String]; 2], facts: Gate) -> Option<Breach> {
-    let [left_behind, ignored] = differ;
+fn commit(
+    mode: Mode,
+    files: &[File],
+    left_behind: &[String],
+    ignored: &[String],
+    facts: Gate,
+) -> Option<Breach> {
     let breach = |rule, what, steps| Breach {
         rule,
         mode,
@@ -456,20 +461,21 @@ fn commit(mode: Mode, files: &[File], differ: [&[String]; 2], facts: Gate) -> Op
             )],
         ));
     }
-    if !left_behind.is_empty() || !ignored.is_empty() {
-        let mut steps = Vec::new();
-        if !ignored.is_empty() {
-            steps.push(format!(
-                "Remove the files git ignores under `spec/`, or stop ignoring them: {}.",
-                ignored.join(", ")
-            ));
-        }
-        if !left_behind.is_empty() {
-            steps.push(format!(
-                "Stage all of `spec/` with `git add spec/`: {} differ.",
-                left_behind.join(", ")
-            ));
-        }
+    let mut steps: Vec<String> = [
+        (
+            ignored,
+            "Remove the files git ignores under `spec/`, or stop ignoring them: {}.",
+        ),
+        (
+            left_behind,
+            "Stage all of `spec/` with `git add spec/`: {} differ.",
+        ),
+    ]
+    .into_iter()
+    .filter(|(paths, _)| !paths.is_empty())
+    .map(|(paths, step)| step.replace("{}", &paths.join(", ")))
+    .collect();
+    if !steps.is_empty() {
         steps.push("Commit `spec/` again.".to_owned());
         return Some(breach(
             Rule::SpecCommitDiffersFromTree,

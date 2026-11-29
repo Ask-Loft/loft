@@ -11,9 +11,9 @@ use std::path::{Path, PathBuf};
 use loftspec_store::repository::{GitCommand, Logged};
 use serde::{Deserialize, Serialize};
 use yardlog::Agent;
-use yardlog::guards::{self, Action, Facts, File, Gate, Place, Response};
+use yardlog::guards::{Action, File, Response};
 
-use super::{Call, Judged, facts, level, open_log, replay};
+use super::{Call, Judged, judge_each, open_log};
 use crate::yard::consult::Commit;
 
 /// The most reflog entries a hook reads after a shell call, looking for the one it kept.
@@ -44,9 +44,7 @@ pub fn shell_call(commit: Option<Commit>, dir: &Path) -> (Option<Call>, PathBuf)
     let watched = commit
         .as_ref()
         .map_or_else(|| dir.to_owned(), |commit| PathBuf::from(&commit.dir));
-    let call = commit
-        .filter(|commit| !commit.from_file && !commit.amend)
-        .map(Call::Commit);
+    let call = commit.filter(|commit| !commit.unread).map(Call::Commit);
     (call, watched)
 }
 
@@ -117,7 +115,7 @@ pub fn after(agent: &Agent, before: &Before) -> Vec<Judged> {
     let git = GitCommand::default();
     let dir = Path::new(&before.dir);
     let skipped = usize::from(before.told_first);
-    let commits: Vec<(String, Action)> = made_since(&git, before)
+    let (commits, actions): (Vec<String>, Vec<Action>) = made_since(&git, before)
         .into_iter()
         .skip(skipped)
         .filter_map(|commit| {
@@ -129,43 +127,18 @@ pub fn after(agent: &Agent, before: &Before) -> Vec<Judged> {
             };
             (!action.inert()).then_some((commit, action))
         })
-        .collect();
-    if commits.is_empty() {
+        .unzip();
+    if actions.is_empty() {
         return Vec::new();
     }
     let Some((log, root)) = open_log(None, agent, dir) else {
         return Vec::new();
     };
-    // Only a commit of `spec/` alone waits on the gate; one that mixes breaks its rule whatever
-    // the gate says, so the tree is read only for the first.
-    let spec_alone = commits.iter().any(|(_, action)| {
-        matches!(action, Action::Commit { files, .. }
-            if files.iter().all(|file| file.place() != Place::Elsewhere))
-    });
-    let gate = if spec_alone {
-        let read = facts::Read {
-            root: true,
-            checks: true,
-        };
-        facts::gate(&log, &root, read)
-    } else {
-        Gate::default()
-    };
-    let facts = Facts {
-        gate,
-        ..Facts::default()
-    };
-    let mode = replay(agent, &log).mode;
-    let (level, _) = level(&root);
-    commits
+    judge_each(agent, (&log, &root), &actions, false)
         .into_iter()
-        .filter_map(|(commit, action)| {
-            Some(Judged {
-                breach: guards::judge(mode, &action, facts)?,
-                level,
-                made: true,
-                commit: Some(commit),
-            })
+        .map(|(at, judged)| Judged {
+            commit: Some(commits[at].clone()),
+            ..judged
         })
         .collect()
 }

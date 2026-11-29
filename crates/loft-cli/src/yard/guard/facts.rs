@@ -57,8 +57,9 @@ pub fn gate(log: &YardLog, root: &Path, read: Read) -> Gate {
         && view.and_then(|(_, recorded, _)| recorded.state_root.clone()) == tree_root;
     let approval = view
         .and_then(|(viewed, _, next)| {
-            next.filter(|block| block.kind == Kind::Approval)
-                .filter(|block| sent(log, block).is_some_and(|at| at >= viewed))
+            next.filter(|block| {
+                block.kind == Kind::Approval && sent(log, block).is_some_and(|at| at >= viewed)
+            })
         })
         .map_or(Approval::Unsent, |block| approval(log, block));
     Gate {

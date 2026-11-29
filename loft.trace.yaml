@@ -35558,7 +35558,7 @@ links:
         body: 8eda3624bf07fb0258bf76092b6b3a9f7bb4c9f64ed4bc55c53366a97d97306d
       - file: "crates/loft-cli/tests/yard_claude_guard_after.rs"
         name: "a_call_that_commits_nothing_new_or_only_spec_past_its_gate_or_only_code_records_nothing"
-        body: 7aabf5e9414d7a1a93ba6e809d5050af2a9d35bf0e2cb991fcfa8eb62c7d87f9
+        body: 417d6c4521295c4706df28c8e97121e3b56a4dc1b871437e83543f79c83b0595
       - file: "crates/loft-cli/tests/yard_claude_guard_after.rs"
         name: "a_second_commit_of_a_call_after_one_the_guard_read_is_recorded"
         body: 38390713d95726c83ab88e8159de298214036430d43d240a4bb88531b1710e70
@@ -35573,7 +35573,7 @@ links:
         body: dc203c9589ad280136c8e6684a22736f5a12af8d5194f7a4e83435721197314c
       - file: "crates/loft-cli/src/yard/consult/commits.rs"
         name: "pathspecs_read_from_a_file_and_an_amend_leave_the_guard_nothing_to_read_before_it_runs"
-        body: 46a130371284030d6400cc6650225d7caae3780c7e971b1f3aa265e1794f75d3
+        body: c10913d9155249f71c014d5a76c919fdeff38981a846834faed581597ac3aa95
   - node: 01a2230e-ecf3-76e2-96bc-09fb03b79f40
     reviewed: dadf98bc72c854554f0a7d689e6d93e358013afe0009767904c0382e6c872092
     tests:
@@ -35690,7 +35690,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard_claude_guard_commits.rs"
         name: "a_commit_of_spec_while_git_ignores_a_file_under_it_is_denied_naming_the_file"
-        body: 43d905289b52cc67115109a88c88922145162f9a40ae196457b78092c9b29a51
+        body: 07116879130ec504fe1aafc30608de66ed9410c02108d79efb73d49349cb544e
       - file: "crates/yardlog/src/guards/tests.rs"
         name: "a_commit_of_spec_while_git_ignores_a_file_under_it_is_refused_naming_the_file"
         body: 3bb293220087567d8d06527feca44311fea4de296de9cfbfde1568d1e7d5bbc2
@@ -35699,7 +35699,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard_claude_guard_after.rs"
         name: "a_commit_of_spec_staged_in_the_same_call_is_judged_against_the_gate_once_made"
-        body: cf8a0629b91db8cbeaa8948711361f724855c75bd9cbfa63c9bf1844bc3dc33c
+        body: a7c3403b2c985c1d44b444f69b6f932b3e64774795c203c5f8301904c6bdfc59
       - file: "crates/loft-cli/tests/yard_claude_guard_after.rs"
         name: "a_second_commit_of_a_call_after_one_the_guard_read_is_recorded"
         body: 38390713d95726c83ab88e8159de298214036430d43d240a4bb88531b1710e70

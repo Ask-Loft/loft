@@ -17,10 +17,9 @@ pub struct Commit {
     pub committing: Committing,
     /// The directory it commits in.
     pub dir: String,
-    /// `--pathspec-from-file`: its pathspecs are in a file the guard does not read.
-    pub from_file: bool,
-    /// `--amend`: it rewrites the commit checked out, which holds more than the index.
-    pub amend: bool,
+    /// What it holds cannot be read before it runs: its pathspecs are in a file the guard does
+    /// not read (`--pathspec-from-file`), or it rewrites the commit checked out (`--amend`).
+    pub unread: bool,
 }
 
 /// The short options of `git commit` that take the word after them, or the rest of their own.
@@ -80,8 +79,7 @@ fn commit(args: &[&Word], here: &str) -> Option<Commit> {
 /// `--pathspec-from-file`, each option's argument passed over.
 fn committing<'a>(mut words: impl Iterator<Item = &'a str>, dir: String) -> Commit {
     let mut committing = Committing::default();
-    let mut from_file = false;
-    let mut amend = false;
+    let mut unread = false;
     while let Some(word) = words.next() {
         match word {
             "--" => {
@@ -91,16 +89,16 @@ fn committing<'a>(mut words: impl Iterator<Item = &'a str>, dir: String) -> Comm
             }
             "--all" => committing.all = true,
             "--include" => committing.include = true,
-            "--amend" => amend = true,
+            "--amend" => unread = true,
             long if LONG_TAKES_ARGUMENT.contains(&long) => {
-                from_file |= long == FROM_FILE;
+                unread |= long == FROM_FILE;
                 words.next();
             }
             long if long
                 .strip_prefix(FROM_FILE)
                 .is_some_and(|rest| rest.starts_with('=')) =>
             {
-                from_file = true;
+                unread = true;
             }
             long if long.starts_with("--") => {}
             cluster if cluster.len() > 1 && cluster.starts_with('-') => {
@@ -114,8 +112,7 @@ fn committing<'a>(mut words: impl Iterator<Item = &'a str>, dir: String) -> Comm
     Commit {
         committing,
         dir,
-        from_file,
-        amend,
+        unread,
     }
 }
 
@@ -152,8 +149,7 @@ mod tests {
                 ..Committing::default()
             },
             dir: dir.to_owned(),
-            from_file: false,
-            amend: false,
+            unread: false,
         }
     }
 
@@ -246,21 +242,24 @@ mod tests {
 
     #[test]
     fn pathspecs_read_from_a_file_and_an_amend_leave_the_guard_nothing_to_read_before_it_runs() {
-        let amend = commit("git commit --amend --no-edit").expect("a commit");
-        assert!(amend.amend && !amend.from_file);
-        assert!(!commit("git commit -m x").expect("a commit").amend);
+        assert!(
+            commit("git commit --amend --no-edit")
+                .expect("a commit")
+                .unread
+        );
+        assert!(!commit("git commit -m x").expect("a commit").unread);
         for command in [
             "git commit --pathspec-from-file paths.txt -m x",
             "git commit --pathspec-from-file=paths.txt -m x",
         ] {
             let from_file = commit(command).expect("a commit");
-            assert!(from_file.from_file, "{command}");
+            assert!(from_file.unread, "{command}");
             assert!(from_file.committing.paths.is_empty(), "{command}");
         }
         assert!(
             !commit("git commit -m '--pathspec-from-file=x'")
                 .unwrap()
-                .from_file
+                .unread
         );
     }
 }

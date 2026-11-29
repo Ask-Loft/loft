@@ -5,7 +5,7 @@
 use serde_json::json;
 
 use crate::yard::Yard;
-use crate::yard_claude_guards::{PRODUCT, denied, running, served};
+use crate::yard_claude_guards::{PRODUCT, approved, denied, running, served, viewed};
 use crate::yard_claude_hook::hook;
 
 #[test]
@@ -118,23 +118,6 @@ fn a_commit_of_spec_alone_is_denied_until_a_view_at_the_state_root_is_approved()
     );
     yard.answer("s1", r#"[{"block": "a1", "verdict": "approved"}]"#);
     assert_eq!(hook(&yard, &commit, None)["hookOutput"], json!({}));
-}
-
-/// Sends approval `id` in stage `stage`, which the person approves.
-fn approved(yard: &Yard, stage: &str, id: &str) {
-    let approval = json!([{"id": id, "kind": "approval", "stage": stage, "title": "Spec",
-        "markdown": id}]);
-    yard.write("s1", &approval.to_string(), &["--send"]);
-    yard.answer(
-        "s1",
-        &json!([{"block": id, "verdict": "approved"}]).to_string(),
-    );
-}
-
-/// Records the `spec-change` view `id` in stage `stage`.
-fn viewed(yard: &Yard, stage: &str, id: &str) {
-    let view = json!([{"id": id, "kind": "loft", "stage": stage, "view": "spec-change"}]);
-    yard.write("s1", &view.to_string(), &[]);
 }
 
 #[test]
@@ -358,10 +341,8 @@ fn a_commit_of_spec_while_git_ignores_a_file_under_it_is_denied_naming_the_file(
         .clone()
         .with("M ", PRODUCT)
         .with_ignored_file(ignored);
-    let gate = r#"[{"id": "v1", "kind": "loft", "stage": "build", "view": "spec-change"},
-        {"id": "a1", "kind": "approval", "stage": "build", "title": "Spec", "markdown": "x"}]"#;
-    yard.write("s1", gate, &["--send"]);
-    yard.answer("s1", r#"[{"block": "a1", "verdict": "approved"}]"#);
+    viewed(&yard, "build", "v1");
+    approved(&yard, "build", "a1");
     let reason = denied(&hook(&yard, &running(&yard, "git commit -m spec"), None))
         .expect("the commit would not hold the ignored file the reader reads")
         .to_owned();

@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 use software_plant::GitScenario;
 
 use crate::yard::Yard;
-use crate::yard_claude_guards::{PRODUCT, guards, running, served};
+use crate::yard_claude_guards::{PRODUCT, approved, guards, running, served, viewed};
 use crate::yard_claude_hook::hook;
 use crate::yard_serve_events::log;
 use crate::yard_serve_page_data::log_of;
@@ -59,19 +59,12 @@ fn a_commit_a_script_makes_that_holds_spec_and_code_is_recorded_once_made() {
     assert_eq!(guards(&yard), recorded(1));
 }
 
-/// Records a `spec-change` view of the tree and an approval of it that the person approves.
-fn past_the_gate(yard: &Yard) {
-    let gate = r#"[{"id": "v1", "kind": "loft", "stage": "build", "view": "spec-change"},
-        {"id": "a1", "kind": "approval", "stage": "build", "title": "Spec", "markdown": "x"}]"#;
-    yard.write("s1", gate, &["--send"]);
-    yard.answer("s1", r#"[{"block": "a1", "verdict": "approved"}]"#);
-}
-
 #[test]
 fn a_call_that_commits_nothing_new_or_only_spec_past_its_gate_or_only_code_records_nothing() {
     let (mut yard, _served) = served();
     yard.git = yard.git.clone().committed("c0", &BOTH);
-    past_the_gate(&yard);
+    viewed(&yard, "build", "v1");
+    approved(&yard, "build", "a1");
     ran(&mut yard, ("t1", "ls"), |git| git, "PostToolUse");
     let script = ("t2", "sh scripts/save.sh");
     ran(
@@ -251,7 +244,8 @@ fn a_commit_of_spec_staged_in_the_same_call_is_judged_against_the_gate_once_made
     assert_eq!(output, json!({}), "the index held nothing before the call");
     let before_gate = ("spec-commit-before-gate".to_owned(), "recorded".to_owned());
     assert_eq!(guards(&yard), std::slice::from_ref(&before_gate));
-    past_the_gate(&yard);
+    viewed(&yard, "build", "v1");
+    approved(&yard, "build", "a1");
     let again = ("t2", "git add spec/ && git commit -m spec");
     ran(
         &mut yard,

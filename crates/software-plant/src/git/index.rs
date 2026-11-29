@@ -51,10 +51,11 @@ pub(super) fn parse<'a>(rest: &[&'a str]) -> Option<(IndexCall, Vec<&'a str>)> {
     }
 }
 
-/// The paths from the top level, sorted, each ended by a NUL, of the tracked entries the call
-/// asks for: those whose index column marks a change for a staged call, those whose
-/// working-tree column does for an unstaged one, and for a call with pathspecs those whose
-/// either column does and that a pathspec, read from the scenario's prefix, names. A renamed
+/// The paths from the top level, sorted, each ended by a NUL, of the entries the call asks for:
+/// the tracked ones whose index column marks a change for a staged call, those whose
+/// working-tree column does for an unstaged one, and those whose either column does for a call
+/// with pathspecs; or, for the ignored call, the files the scenario ignores. A call with
+/// pathspecs gives only the paths a pathspec, read from the scenario's prefix, names. A renamed
 /// entry gives its original path as well as its new one, but to the unstaged call, which gives
 /// only the new path of a rename changed again.
 pub(super) fn answer(call: IndexCall, pathspecs: &[&str], repository: &Repository) -> Reply {
@@ -62,13 +63,11 @@ pub(super) fn answer(call: IndexCall, pathspecs: &[&str], repository: &Repositor
         .iter()
         .map(|pathspec| scope(&repository.prefix, pathspec))
         .collect();
+    // Only the calls with pathspecs are given any, as `parse` reads them.
+    let named = |path: &&str| scopes.is_empty() || scopes.iter().any(|scope| within(path, scope));
     if call == IndexCall::Ignored {
-        let named = repository.ignored_files.iter().map(String::as_str);
-        return nul_ended(
-            named
-                .filter(|path| scopes.iter().any(|scope| within(path, scope)))
-                .collect(),
-        );
+        let ignored = repository.ignored_files.iter().map(String::as_str);
+        return nul_ended(ignored.filter(named).collect());
     }
     let marked = |entry: &Entry, column: usize| {
         entry
@@ -77,8 +76,6 @@ pub(super) fn answer(call: IndexCall, pathspecs: &[&str], repository: &Repositor
             .get(column)
             .is_some_and(|mark| *mark != b' ')
     };
-    let named =
-        |path: &str| call != IndexCall::Changed || scopes.iter().any(|scope| within(path, scope));
     let paths: Vec<&str> = repository
         .status
         .iter()
@@ -86,7 +83,7 @@ pub(super) fn answer(call: IndexCall, pathspecs: &[&str], repository: &Repositor
         .filter(|entry| match call {
             IndexCall::Staged => marked(entry, 0),
             IndexCall::Unstaged => marked(entry, 1),
-            IndexCall::Changed | IndexCall::Ignored => marked(entry, 0) || marked(entry, 1),
+            _ => marked(entry, 0) || marked(entry, 1),
         })
         // The path a rename left is a change of the index alone: the unstaged call omits it.
         .flat_map(|entry| {
@@ -96,7 +93,7 @@ pub(super) fn answer(call: IndexCall, pathspecs: &[&str], repository: &Repositor
                 .filter(|_| call != IndexCall::Unstaged);
             std::iter::once(entry.path.as_str()).chain(left)
         })
-        .filter(|path| named(path))
+        .filter(named)
         .collect();
     nul_ended(paths)
 }

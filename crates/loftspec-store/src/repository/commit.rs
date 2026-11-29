@@ -111,7 +111,8 @@ impl GitCommand {
     /// The paths under `spec/` beside `tree`, from the top level, whose content in the working
     /// tree a commit that holds `held` would not hold: an untracked file, a change the commit
     /// leaves out, and a change it holds as staged while the working tree changed it again. A
-    /// path with a component that begins with `.` is left out, as the reader leaves it out.
+    /// path with a component under `spec/` that begins with `.` is left out, as the reader
+    /// leaves it out.
     ///
     /// # Errors
     ///
@@ -123,8 +124,7 @@ impl GitCommand {
         }
         let under = format!("{}{SPEC}/", self.prefix(tree)?);
         let behind = |path: &String, unstaged: bool, untracked: bool| {
-            path.starts_with(&under)
-                && !path.split('/').any(hidden)
+            read_under(&under, path)
                 && (untracked
                     || !held.paths.contains(path)
                     || (unstaged && !held.from_tree.contains(path)))
@@ -160,13 +160,13 @@ impl GitCommand {
     pub fn ignored_under_spec(&self, tree: &Path) -> Result<Vec<String>, StoreError> {
         let call: Vec<&str> = IGNORED.into_iter().chain([SPEC]).collect();
         let listed = names(&succeeded(&call, self.run(tree, &call)?)?);
+        if listed.is_empty() {
+            return Ok(listed);
+        }
         let under = format!("{}{SPEC}/", self.prefix(tree)?);
         Ok(listed
             .into_iter()
-            .filter(|path| {
-                path.strip_prefix(&under)
-                    .is_some_and(|rest| !rest.split('/').any(hidden))
-            })
+            .filter(|path| read_under(&under, path))
             .collect())
     }
 
@@ -256,6 +256,13 @@ impl GitCommand {
             })
             .collect())
     }
+}
+
+/// Whether the reader reads `path` as a file of the tree whose `spec/` is `under`, both from the
+/// top level: it lies under `spec/`, and no component below `spec/` begins with `.`.
+fn read_under(under: &str, path: &str) -> bool {
+    path.strip_prefix(under)
+        .is_some_and(|rest| !rest.split('/').any(hidden))
 }
 
 /// The records of a porcelain v1 `-z` status.
