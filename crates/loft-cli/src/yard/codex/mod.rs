@@ -19,6 +19,7 @@ mod translate;
 mod usage;
 mod watch;
 
+pub use guard::held;
 pub use usage::classify_event;
 
 use std::path::PathBuf;
@@ -125,7 +126,7 @@ fn handle(hook: &translate::Hook, port: u16) -> Result<Value> {
         .map(|(_, changed)| changed);
     // Serializes hooks and task mirrors for this session; the worker never holds this lock
     // while posting, so an unavailable page cannot delay a native tool.
-    let (guarded, watched) = guard::judge(hook, call.as_ref(), &files);
+    let (guarded, watched) = guard::judge(hook, call.as_ref());
     let made = guard::made(hook, &files);
     let mut told = Vec::new();
     let (caller, disposition, ended, guarded) = files.update(|state| {

@@ -40,7 +40,7 @@ fn judge(
     let viewed = inputs.iter().any(|input| {
         matches!(&input.request, Request::Loft(request) if request.view == yardlog::body::View::SpecChange)
     });
-    let judged = guard::judge(agent, (log, root), &actions, viewed, Vec::new);
+    let judged = guard::judge(agent, (log, root), &actions, viewed);
     let events: Vec<serde_json::Value> = judged
         .iter()
         .map(|judged| judged.event(agent, root, at))

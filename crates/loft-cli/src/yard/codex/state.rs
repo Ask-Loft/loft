@@ -56,6 +56,11 @@ pub struct Files(pub PathBuf);
 
 impl Files {
     pub fn of(hook: &Hook) -> Result<Self> {
+        Self::of_session(hook.session())
+    }
+
+    /// The state files of the Codex session `session`.
+    pub fn of_session(session: &str) -> Result<Self> {
         let root = std::env::var_os("PLUGIN_DATA")
             .filter(|path| !path.is_empty())
             .map(PathBuf::from)
@@ -64,7 +69,7 @@ impl Files {
         if !root.is_absolute() {
             return Err("PLUGIN_DATA must be an absolute directory".to_owned());
         }
-        Ok(Self(root.join(hook.session())))
+        Ok(Self(root.join(session)))
     }
 
     pub fn lock(&self) -> Result<Locked> {

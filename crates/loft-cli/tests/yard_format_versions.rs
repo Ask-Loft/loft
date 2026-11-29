@@ -143,3 +143,16 @@ fn recording_a_publish_in_closed_yard_log_in_the_first_format_keeps_that_format(
         "publish"
     );
 }
+
+#[test]
+fn an_answer_to_open_yard_log_in_the_first_format_writes_it_in_the_second() {
+    let yard = Yard::new();
+    yard.write("s1", ASK, &["--send"]);
+    yard.reformat(BRANCH, "yardlog/1");
+    yard.answer("s1", r#"[{"block": "q1", "labels": ["Top"]}]"#);
+    assert!(root(&yard.folder(BRANCH)).starts_with("format: yardlog/2\n"));
+    assert_eq!(
+        block(&yard.read("s1", &[]), "q1")["answer"]["labels"],
+        serde_json::json!(["Top"])
+    );
+}

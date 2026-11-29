@@ -10,6 +10,7 @@
 mod after;
 mod facts;
 
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 use loftspec_store::repository::GitCommand;
@@ -93,15 +94,8 @@ pub enum Call {
 }
 
 /// The breach that `call` of `agent`, made in `dir`, makes, judged in the agent's working tree,
-/// or for a commit in the tree it commits in; none where Yard Log there is not open. `held`
-/// gives the events of the agent's session its adapter still holds, oldest first, which the
-/// guard reads after those its event log holds, and only where it judges an action.
-pub fn judge_call(
-    agent: &Agent,
-    dir: &Path,
-    call: Call,
-    held: impl FnOnce() -> Vec<Value>,
-) -> Option<Judged> {
+/// or for a commit in the tree it commits in; none where Yard Log there is not open.
+pub fn judge_call(agent: &Agent, dir: &Path, call: Call) -> Option<Judged> {
     if matches!(call, Call::TurnEnd { kept_going: true }) {
         return None;
     }
@@ -122,7 +116,7 @@ pub fn judge_call(
             (log, root, Action::TurnEnd { kept_going })
         }
     };
-    judge(agent, (&log, &root), &[action], false, held).pop()
+    judge(agent, (&log, &root), &[action], false).pop()
 }
 
 /// The commit `commit` makes in the worktree whose top is `root`: the files it would hold and,
@@ -147,19 +141,17 @@ fn commit_action(root: &Path, commit: &Commit) -> Option<Action> {
 /// The breaches of `actions` of `agent`, in the worktree whose top is `root` and whose open Yard
 /// Log is `log`, with what the repository's level makes of each; `viewed` where the write that
 /// holds them records a `spec-change` view of the tree as it now stands. Every fact is read
-/// once for all the actions, and none where no rule can break any of them. `held` gives the
-/// events of the agent's session its adapter still holds, as [`judge_call`] reads them.
+/// once for all the actions, and none where no rule can break any of them.
 pub fn judge(
     agent: &Agent,
     (log, root): (&YardLog, &Path),
     actions: &[Action],
     viewed: bool,
-    held: impl FnOnce() -> Vec<Value>,
 ) -> Vec<Judged> {
     if actions.iter().all(Action::inert) {
         return Vec::new();
     }
-    let replayed = replay(agent, log, &held());
+    let replayed = replay(agent, log);
     // Only a commit of `spec/` and the rules of `spec` read where the gate stands.
     let commits_spec = actions
         .iter()
@@ -241,17 +233,18 @@ struct Replayed {
 }
 
 /// The mode `agent` is in, as its session's event log in the machine's home gives it and then
-/// the events its adapter still `held`, and whether it was warned of a build with no approved
-/// plan in its working stage of `log`, or while it has none. A held event may also have been
-/// delivered: it moves an agent as it would once. A held warning was given in the working stage,
-/// since the page server has not yet placed it.
-fn replay(agent: &Agent, log: &YardLog, held: &[Value]) -> Replayed {
+/// the events its adapter still holds, and whether it was warned of a build with no approved
+/// plan in its working stage of `log`, or while it has none. A held event the event log already
+/// holds, one being posted that the page server kept, is heard once, where the log has it. A
+/// held warning was given in the working stage, since the page server has not yet placed it.
+fn replay(agent: &Agent, log: &YardLog) -> Replayed {
     let key = identity::session_key(&agent.host, &agent.session);
     let stage = log
         .working_stage(agent, None)
         .map(|stage| stage.to_string());
     let mut modes = Modes::default();
     let mut warned_in_stage = false;
+    let mut logged = BTreeSet::new();
     let mut hear = |event: &event::Event, in_stage: bool| {
         if let Some(input) = super::modes::input(event) {
             modes.apply(&event.agent(), input, event.at);
@@ -262,18 +255,34 @@ fn replay(agent: &Agent, log: &YardLog, held: &[Value]) -> Replayed {
             && in_stage;
     };
     if let Some(home) = Home::from_env() {
-        totals::replay(&home, &key, |logged| {
-            hear(&logged.event, logged.stage == stage.as_deref());
+        totals::replay(&home, &key, |kept| {
+            logged.insert(heard_as(&kept.event));
+            hear(&kept.event, kept.stage == stage.as_deref());
         });
     }
+    let held = super::codex::held(agent);
     for event in held.iter().filter_map(|held| event::Event::read(held).ok()) {
-        hear(&event, true);
+        if !logged.contains(&heard_as(&event)) {
+            hear(&event, true);
+        }
     }
-    let mode = modes.mode(agent);
     Replayed {
-        mode,
+        mode: modes.mode(agent),
         warned_in_stage,
     }
+}
+
+/// What tells one event of a session from another as the mode machine hears it: its time, its
+/// kind, its agent, the tool call it names and the answer it gives.
+fn heard_as(event: &event::Event) -> String {
+    format!(
+        "{} {} {:?} {} {}",
+        event.at,
+        event.kind,
+        event.agent(),
+        event.posted["call"],
+        event.posted["changed"]
+    )
 }
 
 /// Whether git says the `spec/` of the worktree whose top is `root` holds no change.

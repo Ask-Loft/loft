@@ -29281,6 +29281,9 @@ links:
     reviewed: 3a67c6526863d25222b6f95a5707692251f8607163f97179b6537ba31e124f3b
     tests:
       - file: "crates/loft-cli/tests/yard_format_versions.rs"
+        name: "an_answer_to_open_yard_log_in_the_first_format_writes_it_in_the_second"
+        body: 744072419b1c19ebf923981f9aebb643e57e645eb909b8205916b3a730fdd730
+      - file: "crates/loft-cli/tests/yard_format_versions.rs"
         name: "a_write_to_open_yard_log_in_the_first_format_upgrades_it_whole_and_names_the_format_it_left"
         body: c645c76e00a0f81cb3123eab268acbc56933bebe2fd81a9d7c7a1ada3f815472
   - node: 01a1646f-546e-76cb-8b4f-f206684b3dda
@@ -35365,6 +35368,9 @@ links:
     reviewed: ddc3bf8546a63033db7e9dc33a0a80df4bb0907012e1c48acc553ccbf759991e
     tests:
       - file: "crates/loft-cli/tests/yard_codex_guards_held.rs"
+        name: "a_codex_write_right_after_a_waiting_patch_of_spec_is_judged_in_spec"
+        body: b01820b74888965256b579a2fb8b43154b8a21332658b8e13e89744544efb53e
+      - file: "crates/loft-cli/tests/yard_codex_guards_held.rs"
         name: "a_codex_patch_of_code_right_after_a_waiting_patch_of_spec_is_denied"
         body: 010ce65d05c3c7c8d04ae2016c914751622f197ec9e937ea1809fe7bc9b83323
       - file: "crates/loft-cli/tests/yard_codex_guards_held.rs"
@@ -35385,6 +35391,9 @@ links:
   - node: 01a228d7-a35f-769f-911e-0f6204b8cad8
     reviewed: a9c7591f4c575d0159040860da8b9739d5c3fc3f22c1cc7d478bc9fd4133553e
     tests:
+      - file: "crates/loft-cli/tests/yard_codex_guards_held.rs"
+        name: "a_held_patch_the_page_server_kept_before_a_stage_was_made_active_does_not_undo_it"
+        body: 12b2a8984dc705df9c9d164a160be43aa9d28b9586d0526bd495202aeba3b1c8
       - file: "crates/loft-cli/tests/yard_codex_guards_held.rs"
         name: "a_held_event_the_page_server_already_keeps_moves_the_agent_once"
         body: b0c1fa191c8df8c03d500b06e3fe86195f0acab17cd8aaa0cc338d4621073df0

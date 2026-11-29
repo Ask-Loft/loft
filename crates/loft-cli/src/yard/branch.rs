@@ -127,12 +127,20 @@ impl<R> From<YardStoreError> for Unapplied<R> {
 
 impl Branch {
     /// Applies `change` under Yard Log's lock: its value, or what it refused with, where it
-    /// refused and nothing was written.
+    /// refused and nothing was written. Yard Log left open in an older format is written in
+    /// this `loft`'s, so that no write leaves a field of a newer format under an older name.
     pub fn update<T, R>(
         &self,
         change: impl FnOnce(Option<YardLog>) -> Result<(YardLog, T), Unapplied<R>>,
     ) -> Result<Result<T, R>, Failure> {
-        match self.store.update(change) {
+        let upgraded = |current| {
+            let (mut next, value): (YardLog, T) = change(current)?;
+            if !next.is_closed() {
+                next.upgrade_format();
+            }
+            Ok((next, value))
+        };
+        match self.store.update(upgraded) {
             Ok(updated) => Ok(Ok(updated.value)),
             Err(Unapplied::Store(error)) => Err(error.into()),
             Err(Unapplied::Refused(refused)) => Ok(Err(refused)),
