@@ -1,8 +1,9 @@
 //! The guards in the Claude Yard hook after a shell call whose commits they could not read
-//! whole before it ran: a script that commits, an amend, a second commit and pathspecs read from
-//! a file. Each commit git's reflog records as made since the call started that holds `spec/`
-//! and other files is recorded, at every level, and a checkout, a merge or a reset records
-//! nothing, through the shipped binary with simulated git and a running page server.
+//! whole before it ran: a script that commits, an amend, a second commit, one whose files the
+//! call stages and pathspecs read from a file. Each commit git's reflog records as made since the
+//! call started that holds `spec/` and other files, or `spec/` before its gate, is recorded with
+//! its commit, at every level, and a checkout, a merge or a reset records nothing, through the
+//! shipped binary with simulated git and a running page server.
 
 use serde_json::{Value, json};
 use software_plant::GitScenario;
@@ -10,6 +11,8 @@ use software_plant::GitScenario;
 use crate::yard::Yard;
 use crate::yard_claude_guards::{PRODUCT, guards, running, served};
 use crate::yard_claude_hook::hook;
+use crate::yard_serve_events::log;
+use crate::yard_serve_page_data::log_of;
 
 const BOTH: [&str; 2] = [PRODUCT, "src/lib.rs"];
 
@@ -56,10 +59,19 @@ fn a_commit_a_script_makes_that_holds_spec_and_code_is_recorded_once_made() {
     assert_eq!(guards(&yard), recorded(1));
 }
 
+/// Records a `spec-change` view of the tree and an approval of it that the person approves.
+fn past_the_gate(yard: &Yard) {
+    let gate = r#"[{"id": "v1", "kind": "loft", "stage": "build", "view": "spec-change"},
+        {"id": "a1", "kind": "approval", "stage": "build", "title": "Spec", "markdown": "x"}]"#;
+    yard.write("s1", gate, &["--send"]);
+    yard.answer("s1", r#"[{"block": "a1", "verdict": "approved"}]"#);
+}
+
 #[test]
-fn a_call_that_commits_nothing_new_or_only_spec_or_only_code_records_nothing() {
+fn a_call_that_commits_nothing_new_or_only_spec_past_its_gate_or_only_code_records_nothing() {
     let (mut yard, _served) = served();
     yard.git = yard.git.clone().committed("c0", &BOTH);
+    past_the_gate(&yard);
     ran(&mut yard, ("t1", "ls"), |git| git, "PostToolUse");
     let script = ("t2", "sh scripts/save.sh");
     ran(
@@ -125,7 +137,12 @@ fn each_commit_a_call_makes_is_read_and_a_failed_call_is_read_too() {
 #[test]
 fn an_amend_and_pathspecs_from_a_file_are_recorded_after_they_run_at_enforce_too() {
     let (mut yard, _served) = served();
-    yard.git = yard.git.clone().committed("c0", &[PRODUCT]);
+    yard.git = yard
+        .git
+        .clone()
+        .with("M ", PRODUCT)
+        .with("M ", "src/lib.rs")
+        .committed("c0", &[PRODUCT]);
     let amend = |git: GitScenario| git.moved("c1", "commit (amend): x", &BOTH);
     let output = ran(
         &mut yard,
@@ -136,7 +153,7 @@ fn an_amend_and_pathspecs_from_a_file_are_recorded_after_they_run_at_enforce_too
     assert_eq!(
         output,
         json!({}),
-        "an amend of nothing staged breaks no rule before it runs"
+        "an amend is not read before it runs, whatever the index holds"
     );
     let from_file = ("t2", "git commit --pathspec-from-file=paths.txt -m x");
     ran(
@@ -155,7 +172,12 @@ fn a_second_commit_of_a_call_after_one_the_guard_read_is_recorded() {
     let chained = ("t1", "git commit -m x && git commit -am y");
     let both = |git: GitScenario| git.committed("c1", &[PRODUCT]).committed("c2", &BOTH);
     ran(&mut yard, chained, both, "PostToolUse");
-    assert_eq!(guards(&yard), recorded(1));
+    let before_gate = ("spec-commit-before-gate".to_owned(), "recorded".to_owned());
+    assert_eq!(
+        guards(&yard),
+        [vec![before_gate], recorded(1)].concat(),
+        "the first commit read before the call held nothing; once made, it holds `spec/`"
+    );
 }
 
 #[test]
@@ -185,7 +207,7 @@ fn a_breach_told_before_a_call_is_not_recorded_again_after_it() {
 fn on_an_orphan_branch_only_the_commits_of_the_call_are_read() {
     let (mut yard, _served) = served();
     yard.git = yard.git.clone().committed("c0", &BOTH).orphan();
-    let first = |git: GitScenario| git.moved("c1", "commit (initial): docs", &[PRODUCT]);
+    let first = |git: GitScenario| git.moved("c1", "commit (initial): docs", &["README.md"]);
     ran(
         &mut yard,
         ("t1", "git commit -m docs"),
@@ -213,4 +235,70 @@ fn a_call_told_of_a_breach_before_it_ran_still_has_its_later_commits_read() {
     ran(&mut yard, chained, both, "PostToolUse");
     let told = ("spec-commit-before-gate".to_owned(), "told".to_owned());
     assert_eq!(guards(&yard), [vec![told], recorded(1)].concat());
+}
+
+#[test]
+fn a_commit_of_spec_staged_in_the_same_call_is_judged_against_the_gate_once_made() {
+    let (mut yard, _served) = served();
+    yard.git = yard.git.clone().committed("c0", &BOTH);
+    let staged = ("t1", "git add spec/ && git commit -m spec");
+    let output = ran(
+        &mut yard,
+        staged,
+        |git| git.committed("c1", &[PRODUCT]),
+        "PostToolUse",
+    );
+    assert_eq!(output, json!({}), "the index held nothing before the call");
+    let before_gate = ("spec-commit-before-gate".to_owned(), "recorded".to_owned());
+    assert_eq!(guards(&yard), std::slice::from_ref(&before_gate));
+    past_the_gate(&yard);
+    let again = ("t2", "git add spec/ && git commit -m spec");
+    ran(
+        &mut yard,
+        again,
+        |git| git.committed("c2", &[PRODUCT]),
+        "PostToolUse",
+    );
+    assert_eq!(
+        guards(&yard),
+        [before_gate],
+        "once the gate lets `spec/` through, its commit is kept as nothing"
+    );
+}
+
+#[test]
+fn a_breach_kept_once_its_commit_is_made_names_the_commit_each_call_found() {
+    let (mut yard, served) = served();
+    yard.git = yard.git.clone().committed("c0", &[PRODUCT]);
+    let start = |yard: &Yard, call: &str| {
+        let mut start = running(yard, "sh scripts/save.sh");
+        start["tool_use_id"] = json!(call);
+        hook(yard, &start, None);
+        start
+    };
+    let first = start(&yard, "t1");
+    let second = start(&yard, "t2");
+    yard.git = yard.git.clone().committed("c1", &BOTH);
+    for mut call in [first, second] {
+        call["hook_event_name"] = json!("PostToolUse");
+        hook(&yard, &call, None);
+    }
+    let commits: Vec<Value> = log(&yard, "s1")
+        .iter()
+        .filter(|event| event["kind"] == "guard")
+        .map(|event| event["commit"].clone())
+        .collect();
+    assert_eq!(
+        commits,
+        [json!("c1"), json!("c1")],
+        "both calls running at once find the commit; the page marks it once"
+    );
+    let read = log_of(&yard, &served, "feature");
+    let kept = read["activity"][0]["guards"].as_array().cloned();
+    let named: Vec<Value> = kept
+        .unwrap_or_default()
+        .iter()
+        .map(|guard| guard["commit"].clone())
+        .collect();
+    assert_eq!(named, [json!("c1"), json!("c1")], "{read}");
 }

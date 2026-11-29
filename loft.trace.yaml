@@ -35376,6 +35376,21 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/timeline.test.js"
         name: "a stage that holds guard marks and no block the timeline shows is drawn with its marks"
         body: 88856e8345006512091184861be432e19a0e5ddd60adccd524d40dafc59c3fee
+  - node: 01a2297f-a1c7-775c-a4d2-d6b4947ec2ac
+    reviewed: a9df0bbfddfe0bf9a0abeb2900c4bf4cfd48eabf5b86401e590f0dc9421c9a8e
+    tests:
+      - file: "crates/loft-cli/tests/yard_claude_guard_after.rs"
+        name: "a_breach_kept_once_its_commit_is_made_names_the_commit_each_call_found"
+        body: 5c56c57f6acfb8b023896294f669264f6c3c7c638b31734f2ca7b98446be7115
+      - file: "crates/loft-cli/tests/yard_claude_guard_after.rs"
+        name: "a_breach_told_before_a_call_is_not_recorded_again_after_it"
+        body: 90b0f72e42df09758e7fdc118c07eefd244c514c19b6d4d001d8fcc073b91b44
+      - file: "crates/loft-cli/tests/yard_claude_guard_after.rs"
+        name: "a_call_told_of_a_breach_before_it_ran_still_has_its_later_commits_read"
+        body: 9395343ef09b4b21db73d4e891b50ed46bab1341e33e071e81889042ec91e783
+      - file: "crates/loft-cli/yard-page-tests/unit/timeline.test.js"
+        name: "a commit that two sessions' shell calls each kept once it was made is marked once, by the first breach that names it"
+        body: b67b0c6e401ec77bc32e756a3283ab1386d9bc05b8b21c905183151e9fc601f6
   - node: 01a228d7-a35f-769f-911e-0f5f18fb8d03
     reviewed: ddc3bf8546a63033db7e9dc33a0a80df4bb0907012e1c48acc553ccbf759991e
     tests:
@@ -35542,11 +35557,11 @@ links:
         name: "a_commit_a_script_makes_that_holds_spec_and_code_is_recorded_once_made"
         body: 8eda3624bf07fb0258bf76092b6b3a9f7bb4c9f64ed4bc55c53366a97d97306d
       - file: "crates/loft-cli/tests/yard_claude_guard_after.rs"
-        name: "a_call_that_commits_nothing_new_or_only_spec_or_only_code_records_nothing"
-        body: 5a910c1a6806a23b309129607e1ee56c5936d4b37d1ac43429433e36c74dbf90
+        name: "a_call_that_commits_nothing_new_or_only_spec_past_its_gate_or_only_code_records_nothing"
+        body: 7aabf5e9414d7a1a93ba6e809d5050af2a9d35bf0e2cb991fcfa8eb62c7d87f9
       - file: "crates/loft-cli/tests/yard_claude_guard_after.rs"
         name: "a_second_commit_of_a_call_after_one_the_guard_read_is_recorded"
-        body: fc88d5f5043f686dc7304a1c823da85b7fa4a42ac6ac3d3f57b0561677498ec7
+        body: 38390713d95726c83ab88e8159de298214036430d43d240a4bb88531b1710e70
       - file: "crates/loft-cli/tests/yard_codex_guards.rs"
         name: "a_commit_a_codex_shell_call_made_that_holds_spec_and_code_is_recorded_once_made"
         body: 273bc833ffc51ea27fdc528ecd7da22dd42916854a316b5f5758a965ba0d6a02
@@ -35555,16 +35570,16 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard_claude_guard_after.rs"
         name: "an_amend_and_pathspecs_from_a_file_are_recorded_after_they_run_at_enforce_too"
-        body: 10fad042d680ef1247f4d282fd1b2703d4174c96d27441157c4474b1cb93bedb
+        body: dc203c9589ad280136c8e6684a22736f5a12af8d5194f7a4e83435721197314c
       - file: "crates/loft-cli/src/yard/consult/commits.rs"
-        name: "pathspecs_read_from_a_file_leave_the_guard_nothing_to_read_and_an_amend_is_a_commit"
-        body: da54bc4c375d39c1eeb7f840b986402a928fab579c44e1f7d3ff51fe1d00d9e1
+        name: "pathspecs_read_from_a_file_and_an_amend_leave_the_guard_nothing_to_read_before_it_runs"
+        body: 46a130371284030d6400cc6650225d7caae3780c7e971b1f3aa265e1794f75d3
   - node: 01a2230e-ecf3-76e2-96bc-09fb03b79f40
     reviewed: dadf98bc72c854554f0a7d689e6d93e358013afe0009767904c0382e6c872092
     tests:
       - file: "crates/loft-cli/tests/yard_claude_guard_after.rs"
         name: "on_an_orphan_branch_only_the_commits_of_the_call_are_read"
-        body: 43959699b65718c871d069d1b8606a4df7b6a920bd438fcae4e5c66faee54c64
+        body: 9fcf169561a2a542071a7f6bfe4d821ecde7d51261eaa6dd8b163572ff042b3d
       - file: "crates/loft-cli/tests/yard_claude_guard_after.rs"
         name: "a_checkout_a_merge_or_a_reset_onto_a_mixed_commit_records_nothing"
         body: 4ee9277965bc297fcfd880ee519a075058dcfb1b510470b5979fbf29c3ea8f5a
@@ -35585,7 +35600,7 @@ links:
         body: 251cfe19ce191524ac60d1909295a82fb97d6771bfcfb94b48cae3a108d9f58f
       - file: "crates/loft-cli/tests/yard_claude_guard_after.rs"
         name: "a_second_commit_of_a_call_after_one_the_guard_read_is_recorded"
-        body: fc88d5f5043f686dc7304a1c823da85b7fa4a42ac6ac3d3f57b0561677498ec7
+        body: 38390713d95726c83ab88e8159de298214036430d43d240a4bb88531b1710e70
   - node: 01a21e01-0049-7466-8c54-e5447bddff00
     reviewed: 7454cf51942446ecc9453f48256b96cc43cade3b6ff0f69b01cda6b651dc2bd9
     tests:
@@ -35679,6 +35694,18 @@ links:
       - file: "crates/yardlog/src/guards/tests.rs"
         name: "a_commit_of_spec_while_git_ignores_a_file_under_it_is_refused_naming_the_file"
         body: 3bb293220087567d8d06527feca44311fea4de296de9cfbfde1568d1e7d5bbc2
+  - node: 01a2297f-a1c7-775c-a4d2-d6b64729c3dd
+    reviewed: ac8909117507b2a15755f75ff1739922e4ba9fd80f068757a80e5e62bc1f3a48
+    tests:
+      - file: "crates/loft-cli/tests/yard_claude_guard_after.rs"
+        name: "a_commit_of_spec_staged_in_the_same_call_is_judged_against_the_gate_once_made"
+        body: cf8a0629b91db8cbeaa8948711361f724855c75bd9cbfa63c9bf1844bc3dc33c
+      - file: "crates/loft-cli/tests/yard_claude_guard_after.rs"
+        name: "a_second_commit_of_a_call_after_one_the_guard_read_is_recorded"
+        body: 38390713d95726c83ab88e8159de298214036430d43d240a4bb88531b1710e70
+      - file: "crates/loft-cli/tests/yard_claude_guard_after.rs"
+        name: "an_amend_and_pathspecs_from_a_file_are_recorded_after_they_run_at_enforce_too"
+        body: dc203c9589ad280136c8e6684a22736f5a12af8d5194f7a4e83435721197314c
   - node: 01a21e01-0049-7466-8c54-e54acfa46d7e
     reviewed: 23d210dfe36052aac61f1e02605ad6a53e15c008ca0c304bf4dd3c7275b6dfe8
     tests:

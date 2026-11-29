@@ -46,7 +46,7 @@ struct Run {
 }
 
 /// A breach a guard kept (the Feature "Guard each mode"): when, its rule, what the guard did,
-/// and for a subagent's, its id and type.
+/// for a subagent's, its id and type, and for one kept once its commit was made, the commit.
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct Guarded {
     at: Time,
@@ -54,6 +54,7 @@ struct Guarded {
     response: String,
     who: Who,
     stage: Option<String>,
+    commit: Option<String>,
 }
 
 /// A shell command that ran `loft`.
@@ -176,6 +177,7 @@ impl Activity {
             response: response.to_owned(),
             who: event.who.clone(),
             stage: stage.map(ToOwned::to_owned),
+            commit: event.posted["commit"].as_str().map(ToOwned::to_owned),
         });
         true
     }
@@ -326,8 +328,8 @@ fn loft_run(run: &LoftRun) -> Out {
     Out::Mapping(fields)
 }
 
-/// A breach as the activity file writes it: when, its rule, what the guard did, and for a
-/// subagent's, its id and type.
+/// A breach as the activity file writes it: when, its rule, what the guard did, for a
+/// subagent's, its id and type, and the commit it names.
 fn guard_fields(guard: &Guarded) -> Out {
     let mut fields = vec![
         ("at", time(guard.at)),
@@ -340,6 +342,9 @@ fn guard_fields(guard: &Guarded) -> Out {
     }
     if let Some(stage) = &guard.stage {
         fields.push(("stage", Out::Token(stage.clone())));
+    }
+    if let Some(commit) = &guard.commit {
+        fields.push(("commit", Out::Token(commit.clone())));
     }
     Out::Mapping(fields)
 }

@@ -1,7 +1,8 @@
 //! The `git commit` a shell command runs (the Feature "Guard each mode"): whether a simple
 //! command commits, with `--all` or not, and the directory it commits in, as `cd`, subshells and
 //! `-C` move it, so that a guard can read what the commit would hold before it runs, and whether
-//! its pathspecs are read from a file, which leaves the guard nothing to read.
+//! its pathspecs are read from a file or it amends the commit checked out, which leaves the guard
+//! nothing to read before it runs.
 
 use loftspec_store::repository::Committing;
 
@@ -18,6 +19,8 @@ pub struct Commit {
     pub dir: String,
     /// `--pathspec-from-file`: its pathspecs are in a file the guard does not read.
     pub from_file: bool,
+    /// `--amend`: it rewrites the commit checked out, which holds more than the index.
+    pub amend: bool,
 }
 
 /// The short options of `git commit` that take the word after them, or the rest of their own.
@@ -78,6 +81,7 @@ fn commit(args: &[&Word], here: &str) -> Option<Commit> {
 fn committing<'a>(mut words: impl Iterator<Item = &'a str>, dir: String) -> Commit {
     let mut committing = Committing::default();
     let mut from_file = false;
+    let mut amend = false;
     while let Some(word) = words.next() {
         match word {
             "--" => {
@@ -87,6 +91,7 @@ fn committing<'a>(mut words: impl Iterator<Item = &'a str>, dir: String) -> Comm
             }
             "--all" => committing.all = true,
             "--include" => committing.include = true,
+            "--amend" => amend = true,
             long if LONG_TAKES_ARGUMENT.contains(&long) => {
                 from_file |= long == FROM_FILE;
                 words.next();
@@ -110,6 +115,7 @@ fn committing<'a>(mut words: impl Iterator<Item = &'a str>, dir: String) -> Comm
         committing,
         dir,
         from_file,
+        amend,
     }
 }
 
@@ -147,6 +153,7 @@ mod tests {
             },
             dir: dir.to_owned(),
             from_file: false,
+            amend: false,
         }
     }
 
@@ -238,8 +245,10 @@ mod tests {
     }
 
     #[test]
-    fn pathspecs_read_from_a_file_leave_the_guard_nothing_to_read_and_an_amend_is_a_commit() {
-        assert_eq!(commit("git commit --amend --no-edit"), Some(here(false)));
+    fn pathspecs_read_from_a_file_and_an_amend_leave_the_guard_nothing_to_read_before_it_runs() {
+        let amend = commit("git commit --amend --no-edit").expect("a commit");
+        assert!(amend.amend && !amend.from_file);
+        assert!(!commit("git commit -m x").expect("a commit").amend);
         for command in [
             "git commit --pathspec-from-file paths.txt -m x",
             "git commit --pathspec-from-file=paths.txt -m x",

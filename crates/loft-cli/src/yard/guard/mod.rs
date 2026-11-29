@@ -30,11 +30,12 @@ pub use after::{Before, after, before, shell_call};
 pub use facts::level;
 
 /// A breach of a rule, the level of the repository it was made in, and whether the action was
-/// already made when the guard judged it.
+/// already made when the guard judged it, with the commit it made where it made one.
 pub struct Judged {
     pub breach: Breach,
     pub level: Level,
     pub made: bool,
+    pub commit: Option<String>,
 }
 
 impl Judged {
@@ -48,7 +49,8 @@ impl Judged {
     }
 
     /// The `guard` event of the breach, of `agent` in `dir` at `at`: its rule, the agent's mode,
-    /// what the guard did and at which level, and the breach in words.
+    /// what the guard did and at which level, the breach in words, and the commit it made, by
+    /// which the page keeps a commit two calls found as one breach.
     pub fn event(&self, agent: &Agent, dir: &Path, at: Time) -> Value {
         let mut event = event::agent_event(agent, &dir.display().to_string(), "guard", at);
         event["rule"] = json!(self.breach.rule.name());
@@ -56,6 +58,9 @@ impl Judged {
         event["response"] = json!(self.response().name());
         event["level"] = json!(self.level.name());
         event["message"] = json!(self.breach.message());
+        if let Some(commit) = &self.commit {
+            event["commit"] = json!(commit);
+        }
         event
     }
 
@@ -208,6 +213,7 @@ pub fn judge(
             breach,
             level,
             made: false,
+            commit: None,
         })
         .collect()
 }
