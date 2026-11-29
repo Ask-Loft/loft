@@ -19,6 +19,7 @@ mod translate;
 mod usage;
 mod watch;
 
+pub use guard::held;
 pub use usage::classify_event;
 
 use std::path::PathBuf;

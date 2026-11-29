@@ -343,6 +343,8 @@ function firstLine(text) {
 function stagePane(stage, context) {
   const body = stage.version.body;
   const blocks = shownBlocks(stage, context);
+  // A stage whose only items are guard marks is drawn with them, not said to be empty.
+  const items = withGuards(grouped(blocks, context.modes, context.now), context.guards ?? [], stage.key, context.now);
   const owner = stage.owner;
   const times = stage.times ?? {};
   return h(
@@ -376,11 +378,11 @@ function stagePane(stage, context) {
           )
         : null,
     ),
-    blocks.length
+    items.length
       ? h(
           'div',
           { class: 'blocks' },
-          withGuards(grouped(blocks, context.modes, context.now), context.guards ?? [], stage.key, context.now).map((item) => {
+          items.map((item) => {
             if ('stretch' in item) return stretchBand(item, context);
             if ('guard' in item) return guardLine(item);
             return card(item.block, context);

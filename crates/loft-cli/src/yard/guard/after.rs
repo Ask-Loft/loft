@@ -10,9 +10,8 @@ use loftspec_store::repository::{GitCommand, Logged};
 use serde::{Deserialize, Serialize};
 use yardlog::Agent;
 use yardlog::guards::{self, Action, Facts, File, Response, Rule};
-use yardlog_store::home::Home;
 
-use super::{Call, Judged, UNHEARD, level, open_log, replay};
+use super::{Call, Judged, level, open_log, replay};
 use crate::yard::consult::Commit;
 
 /// The most reflog entries a hook reads after a shell call, looking for the one it kept.
@@ -128,7 +127,7 @@ pub fn after(agent: &Agent, before: &Before) -> Vec<Judged> {
     let Some((log, root)) = open_log(None, agent, dir) else {
         return Vec::new();
     };
-    let mode = Home::from_env().map_or(UNHEARD.mode, |home| replay(&home, agent, &log).mode);
+    let mode = replay(agent, &log).mode;
     let (level, _) = level(&root);
     actions
         .iter()

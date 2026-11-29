@@ -10,6 +10,7 @@
 use std::path::{Path, PathBuf};
 
 use serde_json::Value;
+use yardlog::Agent;
 use yardlog::guards::Response;
 
 use super::consulted::Call as Parsed;
@@ -39,6 +40,18 @@ pub fn judge(hook: &Hook, parsed: Option<&Parsed>) -> (Option<Judged>, Option<Be
     let judged = call.and_then(|call| guard::judge_call(&agent, Path::new(hook.dir()), call));
     let before = watched.and_then(|dir| guard::before(judged.as_ref(), &dir));
     (judged, before)
+}
+
+/// The events the state of `agent`'s Codex session still holds, each oldest first: the batch
+/// being posted, which the page server may already keep, and those waiting; none for an agent of
+/// another host, or where the state cannot be read.
+pub fn held(agent: &Agent) -> (Vec<Value>, Vec<Value>) {
+    if agent.host != super::commands::HOST {
+        return (Vec::new(), Vec::new());
+    }
+    Files::of_session(&agent.session)
+        .and_then(|files| files.peek(|state| (state.in_flight, state.events)))
+        .unwrap_or_default()
 }
 
 /// The breaches of the commits a watched shell call made, where `hook` ends one, read before the

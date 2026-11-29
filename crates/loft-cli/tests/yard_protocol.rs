@@ -52,8 +52,11 @@ fn the_report_gives_loft_s_own_version() {
 #[test]
 fn the_report_lists_every_format_it_reads_and_names_the_one_it_writes() {
     let report = protocol(&Scratch::empty(), None);
-    assert_eq!(report["formats"]["writes"], "yardlog/1");
-    assert_eq!(report["formats"]["reads"], serde_json::json!(["yardlog/1"]));
+    assert_eq!(report["formats"]["writes"], "yardlog/2");
+    assert_eq!(
+        report["formats"]["reads"],
+        serde_json::json!(["yardlog/1", "yardlog/2"])
+    );
 }
 
 #[test]

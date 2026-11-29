@@ -135,6 +135,7 @@ mod yard_codex_consult;
 mod yard_codex_contract;
 mod yard_codex_delegation;
 mod yard_codex_guards;
+mod yard_codex_guards_held;
 mod yard_codex_notifications;
 mod yard_codex_outbox;
 mod yard_codex_skill;
@@ -150,6 +151,7 @@ mod yard_delegation;
 #[cfg(unix)]
 mod yard_dogfood;
 mod yard_event_ids;
+mod yard_format_versions;
 mod yard_home;
 mod yard_hosts;
 mod yard_live_sessions;

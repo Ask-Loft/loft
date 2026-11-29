@@ -51,15 +51,16 @@ fn changed(yard: &mut Yard) {
 }
 
 #[test]
-fn a_change_of_spec_is_posted_once_each_way_and_nothing_while_it_holds() {
+fn the_first_answer_and_each_change_of_spec_are_posted_once_and_nothing_while_it_holds() {
     let (mut yard, _served) = served();
+    hook(&yard, &tool_end(&yard, None), None);
     hook(&yard, &tool_end(&yard, None), None);
     changed(&mut yard);
     hook(&yard, &tool_end(&yard, None), None);
     hook(&yard, &tool_end(&yard, None), None);
     yard.rebased();
     hook(&yard, &tool_end(&yard, None), None);
-    assert_eq!(states(&yard), [(true, None), (false, None)]);
+    assert_eq!(states(&yard), [(false, None), (true, None), (false, None)]);
 }
 
 #[test]
@@ -84,7 +85,7 @@ fn a_change_outside_spec_is_no_change_of_spec() {
     let (mut yard, _served) = served();
     yard.git = yard.git.clone().with(" M", "src/lib.rs");
     hook(&yard, &tool_end(&yard, None), None);
-    assert_eq!(states(&yard), []);
+    assert_eq!(states(&yard), [(false, None)]);
 }
 
 #[test]
@@ -110,6 +111,12 @@ fn the_answers_are_kept_in_the_yard_home_and_forgotten_as_the_session_ends() {
     changed(&mut yard);
     hook(&yard, &tool_end(&yard, None), None);
     assert_eq!(yard.home_file("claude/spec.json"), json!({"s1/main": true}));
+    yard.rebased();
+    hook(&yard, &tool_end(&yard, None), None);
+    assert_eq!(
+        yard.home_file("claude/spec.json"),
+        json!({"s1/main": false})
+    );
     let mut ended = input(&yard, "SessionEnd", "s1");
     ended["reason"] = json!("exit");
     hook(&yard, &ended, None);

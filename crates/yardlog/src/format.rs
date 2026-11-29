@@ -9,7 +9,7 @@ pub struct Format(u32);
 
 impl Format {
     /// The format this `loft` writes, and the newest it reads.
-    pub const CURRENT: Self = Self(1);
+    pub const CURRENT: Self = Self(2);
 
     #[must_use]
     pub const fn new(version: u32) -> Self {

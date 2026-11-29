@@ -38,6 +38,35 @@ requirements:
         name: "A refusal of a write is the outcome of `loft yard write`, with the reason as its error."
       - key: 01a21e01-0049-7466-8c54-e535d7cd0e97
         name: "The page marks each refusal and warning on its agent's band and in the Gantt chart, with its rule."
+      - key: 01a228d7-a35f-769f-911e-0f5d152a5936
+        name: "A stage that holds refusals or warnings and no block the timeline shows is drawn on the timeline with its marks."
+  - key: 01a228d7-a35f-769f-911e-0f5e98aa396b
+    statement:
+      form: ubiquitous
+      system: "The guards"
+      shall: "read an agent's mode from every event of its session heard before the action, whether its adapter has delivered the event or still holds it, and from Yard Log."
+    criteria:
+      - key: 01a228d7-a35f-769f-911e-0f5f18fb8d03
+        name: "On Codex, a guard reads the events that the adapter still holds for the session after those it has delivered, in the order they were heard."
+      - key: 01a228d7-a35f-769f-911e-0f60b565a5a0
+        name: "An edit outside `spec/` started right after an edit under `spec/` whose event the Codex adapter still holds is refused."
+      - key: 01a228d7-a35f-769f-911e-0f61e6ac036b
+        name: "An event that the Codex adapter still holds and that moved the agent out of `spec` lets the next edit outside `spec/` through."
+      - key: 01a228d7-a35f-769f-911e-0f6204b8cad8
+        name: "An event that was delivered and that the adapter still holds moves the agent as it would once."
+  - key: 01a228d7-a35f-769f-911e-0f631deb8fe6
+    statement:
+      form: state_driven
+      while: "an agent's tree's `spec/` holds no change against the commit checked out"
+      system: "the guards"
+      shall: "read the agent in `build` where its events leave it in `spec`."
+    criteria:
+      - key: 01a228d7-a35f-769f-911e-0f64a296993a
+        name: "An agent whose events leave it in `spec` is read in `build` by a guard where git says `spec/` holds no change."
+      - key: 01a228d7-a35f-769f-911e-0f65f6bc64e6
+        name: "An agent whose events leave it in `spec` stays in `spec` for a guard while `spec/` holds a change."
+      - key: 01a228d7-a35f-769f-911e-0f6630e4a17e
+        name: "A session whose edits under `spec/` were heard before its adapter told Yard Client whether `spec/` holds a change is let out of `spec` once `spec/` is clean."
   - key: 01a21e01-0049-7466-8c54-e5368dd90fce
     statement:
       form: unwanted

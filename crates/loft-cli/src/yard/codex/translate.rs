@@ -307,16 +307,11 @@ pub fn refused_end(hook: &Hook, state: &State, at: &str) -> Option<Value> {
     Some(event)
 }
 
-/// Whether `changed`, whether `spec/` holds a change, differs from `caller`'s last answer, which
-/// it replaces: only a `true` answer is kept, and an agent with none kept has seen no change.
+/// Whether `changed`, whether `spec/` holds a change, is `caller`'s first answer or differs from
+/// its last, which it replaces.
 fn answered(state: &mut State, caller: &Caller, changed: bool) -> bool {
-    let key = spec_key(caller);
-    let was = if changed {
-        state.spec.insert(key, true).is_some()
-    } else {
-        state.spec.remove(&key).is_some()
-    };
-    was != changed
+    let was = state.spec.insert(spec_key(caller), changed);
+    crate::yard::spec_state::news(was, changed, false)
 }
 
 /// The key of `caller`'s answer in the adapter's state: its subagent's id, or `main`.

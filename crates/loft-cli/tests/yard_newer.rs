@@ -13,14 +13,9 @@ fn newer() -> Yard {
     let note = r#"[{"id": "n1", "kind": "note", "stage": "shape", "markdown": "Kept."}]"#;
     yard.write("s1", ASK, &[]);
     yard.write("s1", note, &[]);
+    yard.reformat(BRANCH, "yardlog/3");
     let folder = yard.folder(BRANCH);
     let root = folder.join("yardlog.yaml");
-    let text = fs::read_to_string(&root).unwrap();
-    fs::write(
-        &root,
-        text.replace("format: yardlog/1", "format: yardlog/2"),
-    )
-    .unwrap();
     for entry in fs::read_dir(&folder).unwrap() {
         let path = entry.unwrap().path();
         if path == root {
@@ -41,7 +36,7 @@ fn newer() -> Yard {
 fn a_read_of_a_newer_format_gives_the_records_this_loft_knows_and_counts_those_it_left_out() {
     let yard = newer();
     let read = yard.read("s1", &[]);
-    assert_eq!(read["yardLog"]["format"], "yardlog/2");
+    assert_eq!(read["yardLog"]["format"], "yardlog/3");
     assert_eq!(read["leftOut"], 1);
     assert_eq!(block(&read, "n1")["version"]["body"]["markdown"], "Kept.");
     let stage = &read["stages"][0];
@@ -64,7 +59,7 @@ fn a_write_to_a_newer_format_is_refused_naming_both_formats_and_changes_no_file(
     assert_eq!(refused["errors"][0]["kind"], "newer");
     let message = refused["errors"][0]["message"].as_str().unwrap();
     assert!(
-        message.contains("yardlog/2") && message.contains("yardlog/1"),
+        message.contains("yardlog/3") && message.contains("yardlog/2"),
         "{message}"
     );
     assert!(snapshot(&yard.scratch.0) == before, "a file changed");

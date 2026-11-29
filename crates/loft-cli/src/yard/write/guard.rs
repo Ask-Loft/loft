@@ -8,7 +8,6 @@ use std::path::Path;
 use yardlog::guards::{Action, Response};
 use yardlog::input::{Input, Request};
 use yardlog::{Agent, Time, YardLog};
-use yardlog_store::home::Home;
 
 use super::{Branch, Failure, Held, activates, failure, log_of, revision_of};
 use crate::yard::guard::{self, Judged};
@@ -41,13 +40,7 @@ fn judge(
     let viewed = inputs.iter().any(|input| {
         matches!(&input.request, Request::Loft(request) if request.view == yardlog::body::View::SpecChange)
     });
-    let judged = guard::judge(
-        Home::from_env().as_ref(),
-        agent,
-        (log, root),
-        &actions,
-        viewed,
-    );
+    let judged = guard::judge(agent, (log, root), &actions, viewed);
     let events: Vec<serde_json::Value> = judged
         .iter()
         .map(|judged| judged.event(agent, root, at))

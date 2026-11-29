@@ -1,27 +1,30 @@
 //! The guards where an agent acts (the Features "Guard each mode" and "Choose how strictly the
 //! guards act"): the hooks hand a [`Call`] of an agent to [`judge_call`], and `loft yard write`
-//! its actions to [`judge`], which reads the agent's mode from its session's event log and the
-//! facts from Yard Log, the tree and git, asks `yardlog::guards` which rule each action breaks,
+//! its actions to [`judge`], which reads the agent's mode from its session's event log, then from
+//! the events its adapter still holds, in `build` where git says `spec/` is clean, and the facts
+//! from Yard Log, the tree and git, asks `yardlog::guards` which rule each action breaks,
 //! and gives each breach with what the repository's level makes of it. A guard acts only on a
 //! branch whose Yard Log is open, never on facts it could not read, and reads no fact for an
 //! action that no rule can break.
 
 mod after;
 mod facts;
+mod replay;
 
 use std::path::{Path, PathBuf};
 
 use loftspec_store::repository::GitCommand;
 use serde_json::{Value, json};
-use yardlog::guards::{self, Action, Breach, Facts, File, Level, Place, Response, Rule};
-use yardlog::modes::{Mode, Modes};
-use yardlog::{Agent, Time, YardLog, identity};
+use yardlog::guards::{self, Action, Breach, Facts, File, Level, Place, Response};
+use yardlog::modes::Mode;
+use yardlog::{Agent, Time, YardLog};
 use yardlog_store::home::Home;
 
 use super::args::{Beyond, DEFAULT_PORT};
 use super::branch::{Branch, log_of};
 use super::consult::Commit;
-use super::{event, totals, working_tree};
+use super::{event, working_tree};
+use replay::replay;
 
 pub use after::{Before, after, before, shell_call};
 pub use facts::level;
@@ -114,7 +117,7 @@ pub fn judge_call(agent: &Agent, dir: &Path, call: Call) -> Option<Judged> {
             (log, root, Action::TurnEnd { kept_going })
         }
     };
-    judge(home.as_ref(), agent, (&log, &root), &[action], false).pop()
+    judge(agent, (&log, &root), &[action], false).pop()
 }
 
 /// The commit `commit` makes in the worktree whose top is `root`: the files it would hold and,
@@ -141,7 +144,6 @@ fn commit_action(root: &Path, commit: &Commit) -> Option<Action> {
 /// holds them records a `spec-change` view of the tree as it now stands. Every fact is read
 /// once for all the actions, and none where no rule can break any of them.
 pub fn judge(
-    home: Option<&Home>,
     agent: &Agent,
     (log, root): (&YardLog, &Path),
     actions: &[Action],
@@ -150,7 +152,7 @@ pub fn judge(
     if actions.iter().all(Action::inert) {
         return Vec::new();
     }
-    let replayed = home.map_or(UNHEARD, |home| replay(home, agent, log));
+    let replayed = replay(agent, log);
     // Only a commit of `spec/` and the rules of `spec` read where the gate stands.
     let commits_spec = actions
         .iter()
@@ -160,25 +162,36 @@ pub fn judge(
         checks: commits_spec,
     };
     let plans = facts::plans(log, agent, replayed.warned_in_stage);
-    let judged_with = |read| {
+    let judged_with = |mode, read| {
         let mut gate = facts::gate(log, root, read);
         gate.view_at_root |= viewed;
         let facts = Facts { gate, plans };
         actions
             .iter()
-            .filter_map(|action| guards::judge(replayed.mode, action, facts))
+            .filter_map(|action| guards::judge(mode, action, facts))
             .collect::<Vec<Breach>>()
     };
-    let mut breaches = judged_with(read);
+    let mut mode = replayed.mode;
+    let mut breaches = judged_with(mode, read);
+    // Spec ends once `spec/` is clean, though no event said so, as for edits heard before the
+    // hooks answered. Git is asked only where `spec` breaks a rule: every rule `build` holds an
+    // action to, `spec` holds it to as well.
+    if mode == Mode::Spec && !breaches.is_empty() && spec_clean(root) {
+        mode = Mode::Build;
+        breaches = judged_with(mode, read);
+    }
     if breaches.is_empty() {
         return Vec::new();
     }
     // A refusal in `spec` names the steps of the gate still to take, the checks among them.
-    if replayed.mode == Mode::Spec && !read.checks {
-        breaches = judged_with(facts::Read {
-            checks: true,
-            ..read
-        });
+    if mode == Mode::Spec && !read.checks {
+        breaches = judged_with(
+            mode,
+            facts::Read {
+                checks: true,
+                ..read
+            },
+        );
     }
     let (level, _) = level(root);
     breaches
@@ -214,41 +227,9 @@ pub fn unknown_level(root: &Path) -> Option<String> {
     })
 }
 
-/// What a session's event log tells a guard of an agent.
-struct Replayed {
-    mode: Mode,
-    warned_in_stage: bool,
-}
-
-/// An agent of whom no event log tells anything: in `build`, and warned of nothing.
-const UNHEARD: Replayed = Replayed {
-    mode: Mode::Build,
-    warned_in_stage: false,
-};
-
-/// The mode `agent` is in, as its session's event log gives it, and whether it was warned of a
-/// build with no approved plan in its working stage of `log`, or while it has none.
-fn replay(home: &Home, agent: &Agent, log: &YardLog) -> Replayed {
-    let key = identity::session_key(&agent.host, &agent.session);
-    let stage = log
-        .working_stage(agent, None)
-        .map(|stage| stage.to_string());
-    let mut modes = Modes::default();
-    let mut warned_in_stage = false;
-    totals::replay(home, &key, |logged| {
-        let event = &logged.event;
-        if let Some(input) = super::modes::input(event) {
-            modes.apply(&event.agent(), input, event.at);
-        }
-        warned_in_stage |= event.kind == "guard"
-            && event.posted["rule"] == Rule::BuildWithoutPlan.name()
-            && event.agent() == *agent
-            && logged.stage == stage.as_deref();
-    });
-    Replayed {
-        mode: modes.mode(agent),
-        warned_in_stage,
-    }
+/// Whether git says the `spec/` of the worktree whose top is `root` holds no change.
+fn spec_clean(root: &Path) -> bool {
+    super::spec_state::changed(None, root).is_some_and(|(_, changed)| !changed)
 }
 
 /// The file at `path`, placed against the tree whose top is `root`, both by their real paths:

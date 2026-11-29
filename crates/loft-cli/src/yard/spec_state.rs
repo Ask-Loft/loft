@@ -26,12 +26,13 @@ pub fn changed(agent: Option<&Agent>, dir: &Path) -> Option<(PathBuf, bool)> {
     Some((root, changed))
 }
 
-/// Whether to post an agent's answer `changed`, where it was last kept as holding a change
-/// (`was`) and its tool call `edited` a file under `spec/`: where the answer differs from the
-/// last, and where an edit under `spec/` leaves it clean, since that edit moved the agent to
-/// `spec` though the answer kept is the same.
-pub const fn news(was: bool, changed: bool, edited: bool) -> bool {
-    was != changed || (edited && !changed)
+/// Whether to post an agent's answer `changed`, where its last answer kept is `was` and its
+/// tool call `edited` a file under `spec/`: where it is the agent's first answer, where it
+/// differs from the last, and where an edit under `spec/` leaves it clean, since that edit moved
+/// the agent to `spec` though the answer kept is the same. An agent's first answer is news even
+/// when clean: its edits under `spec/` may have been heard before any answer was kept.
+pub fn news(was: Option<bool>, changed: bool, edited: bool) -> bool {
+    was != Some(changed) || (edited && !changed)
 }
 
 /// The nearest directory at or above `dir` that holds the specification's manifest.

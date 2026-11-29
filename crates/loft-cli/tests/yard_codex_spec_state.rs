@@ -44,15 +44,16 @@ fn changed(yard: &mut Yard) {
 }
 
 #[test]
-fn a_codex_change_of_spec_is_queued_once_each_way_and_nothing_while_it_holds() {
+fn a_codex_first_answer_and_each_change_of_spec_are_queued_once_and_nothing_while_it_holds() {
     let mut yard = Yard::with_spec();
     hook(&yard, &tool_end(&yard, "c-1", None));
+    hook(&yard, &tool_end(&yard, "c-1b", None));
     changed(&mut yard);
     hook(&yard, &tool_end(&yard, "c-2", None));
     hook(&yard, &tool_end(&yard, "c-3", None));
     yard.rebased();
     hook(&yard, &tool_end(&yard, "c-4", None));
-    assert_eq!(states(&yard), [(true, None), (false, None)]);
+    assert_eq!(states(&yard), [(false, None), (true, None), (false, None)]);
 }
 
 #[test]

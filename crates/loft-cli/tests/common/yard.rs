@@ -158,6 +158,20 @@ impl Yard {
         self.scratch.0.join(".yard").join(branch)
     }
 
+    /// Makes `branch`'s Yard Log, written in this `loft`'s format, name the format `to` instead,
+    /// as a `loft` of another format would have written it.
+    pub fn reformat(&self, branch: &str, to: &str) {
+        let root = self.folder(branch).join("yardlog.yaml");
+        let text = fs::read_to_string(&root).unwrap();
+        let current = format!("format: {}\n", yardlog::Format::CURRENT);
+        assert!(text.starts_with(&current), "{text}");
+        fs::write(
+            &root,
+            text.replacen(&current, &format!("format: {to}\n"), 1),
+        )
+        .unwrap();
+    }
+
     /// The directory of the live copies of the session files of `branch`'s Yard Log, in the
     /// worktree's git directory.
     pub fn live(&self, branch: &str) -> PathBuf {
@@ -175,6 +189,14 @@ impl Yard {
 /// HEAD is [`HEAD`], with the person named.
 fn spec_based_on_now(scratch: &Scratch) -> GitScenario {
     based_on_now(scratch)
+        .base("HEAD", HEAD)
+        .with_config("user.name", "Ada Reader")
+        .with_config("user.email", "ada@example.com")
+}
+
+/// A repository on `branch` whose HEAD is [`HEAD`], with the person named.
+pub fn on_head(branch: &str) -> GitScenario {
+    GitScenario::clean_on(branch)
         .base("HEAD", HEAD)
         .with_config("user.name", "Ada Reader")
         .with_config("user.email", "ada@example.com")
