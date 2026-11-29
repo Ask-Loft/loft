@@ -18,11 +18,18 @@ Format and the hashing algorithm carry their own versions, which `loft --version
   worker still stops at its session's end where the tree stopped using Loft meanwhile. The Claude
   Code mod, where its `loft` speaks a protocol it speaks, stays off for such a session without a
   notice: no Yard tools, no page server and no events, and `AskUserQuestion` and `ExitPlanMode` no
-  longer open Yard Log in the working tree.
+  longer open Yard Log in the working tree. It decides for its session as the command hooks do: a
+  session whose working stage lies in another worktree that uses Loft gets Yard Client wherever it
+  started, and while Yard Client is off each session start, after `/clear` or a resume, checks
+  again. A new session started in a folder that holds several repositories, and is none of them,
+  gets no Yard tools unless `git config --global loft.yard true`. The machine's own `~/.yard/`,
+  and the directory `LOFT_YARD_HOME` names, never count as a Yard Log.
   `loft yard protocol` reports whether the working tree of its directory uses Loft, and what shows
-  it, as `workingTree`; its schema becomes `loft-yard-protocol/3`, and the protocol stays 4. The
-  `yard` skill's description names the repositories it applies to. A repository where an earlier
-  plugin already wrote `.yard/` counts as one that uses Loft until that directory is removed.
+  it, as `workingTree`, and with `--session` (and `--host`) that of the session's main agent;
+  without `--format json` it names the file that shows it. Its schema becomes
+  `loft-yard-protocol/3`, and the protocol stays 4. The `yard` skill's description names the
+  repositories it applies to. A repository where an earlier plugin already wrote `.yard/` counts
+  as one that uses Loft until that directory is removed; `loft yard protocol` names it.
 - Yard Client keeps each agent's mode, `build`, `plan` or `spec`, for a session's main agent and
   each subagent, on Claude Code and on Codex alike, from one mode machine over the session's
   events and Yard Log. Spec mode begins with an edit under `spec/` and ends only once `spec/`

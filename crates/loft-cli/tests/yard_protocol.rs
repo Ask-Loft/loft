@@ -1,16 +1,17 @@
 //! `loft yard protocol` as a process: the protocol's version, `loft`'s own, and the formats it
 //! reads and writes, the same inside and outside a repository, with nothing written; and the
 //! record of each protocol version's fields, which a field removed or renamed from a yard
-//! command's schema breaks until the protocol's version is raised.
+//! command's schema breaks until the protocol's version is raised; and, for a session the host
+//! names, whether the working tree of its main agent uses Loft.
 
 use std::fs;
 
-use serde_json::Value;
+use serde_json::{Value, json};
 use software_plant::{Clock, GitScenario};
 
 use crate::common::{EPOCH, Scratch, workspace};
 use crate::snapshot::snapshot;
-use crate::yard::document;
+use crate::yard::{Yard, document};
 use crate::yard_commands::schema_fields;
 
 fn protocol(scratch: &Scratch, git: Option<&GitScenario>) -> Value {
@@ -157,4 +158,62 @@ fn host_aware_callers_and_adapter_descriptors_use_protocol_two_or_later() {
 #[test]
 fn the_report_gives_protocol_four_for_listen_and_join() {
     assert_eq!(protocol(&Scratch::empty(), None)["protocol"], 4);
+}
+
+/// A Yard whose session `s1` keeps its working stage in another worktree, which it returns.
+fn working_elsewhere() -> (Yard, Scratch) {
+    let yard = Yard::new();
+    let there = Scratch::empty();
+    yard.write(
+        "s1",
+        r#"[{"id":"there","kind":"stage","title":"There","status":"active"}]"#,
+        &["--tree", &there.0.display().to_string()],
+    );
+    (yard, there)
+}
+
+/// What `loft yard protocol` run in the Yard's tree with `args` reports of the working tree.
+fn working_tree(yard: &Yard, args: &[&str]) -> Value {
+    let mut all = vec!["protocol"];
+    all.extend_from_slice(args);
+    document("protocol", &yard.run(&all))["workingTree"].clone()
+}
+
+#[test]
+fn a_session_whose_working_stage_lies_in_another_worktree_that_uses_loft_is_reported_as_using_it() {
+    let (yard, _there) = working_elsewhere();
+    assert_eq!(
+        working_tree(&yard, &["--session", "s1"]),
+        json!({"usesLoft": true, "by": "yard-log"})
+    );
+    assert_eq!(working_tree(&yard, &[]), json!({"usesLoft": false}));
+}
+
+#[test]
+fn a_session_with_no_working_stage_in_another_worktree_gets_the_report_of_the_directory() {
+    let (yard, _there) = working_elsewhere();
+    assert_eq!(
+        working_tree(&yard, &["--session", "s2"]),
+        working_tree(&yard, &[])
+    );
+    yard.write("s3", crate::yard::ASK, &[]);
+    assert_eq!(
+        working_tree(&yard, &["--session", "s2"]),
+        json!({"usesLoft": true, "by": "yard-log"})
+    );
+}
+
+#[test]
+fn host_names_the_session_s_host_and_claude_code_is_taken_where_it_names_none() {
+    let (yard, _there) = working_elsewhere();
+    let claude = json!({"usesLoft": true, "by": "yard-log"});
+    assert_eq!(
+        working_tree(&yard, &["--host", "claude-code", "--session", "s1"]),
+        claude
+    );
+    assert_eq!(working_tree(&yard, &["--session", "s1"]), claude);
+    assert_eq!(
+        working_tree(&yard, &["--host", "codex", "--session", "s1"]),
+        json!({"usesLoft": false})
+    );
 }
