@@ -134,7 +134,13 @@ export type WorkingTree = { usesLoft: boolean; by?: string } | 'unreported'
 
 export function world(
   on: On,
-  options: { protocol?: number | 'none' | 'unrunnable'; serve?: 'serving' | 'running'; home?: string; workingTree?: WorkingTree } = {},
+  options: {
+    protocol?: number | 'none' | 'unrunnable'
+    serve?: 'serving' | 'running'
+    home?: string
+    workingTree?: WorkingTree
+    sessionTree?: WorkingTree
+  } = {},
 ) {
   const clock = mock.clock(on, { now: Date.UTC(2026, 9, 22, 9, 30, 0) })
   mock.env(on, { HOME })
@@ -146,6 +152,8 @@ export function world(
     home: options.home,
     /** Whether the working tree uses Loft, as `loft yard protocol` reports it. */
     workingTree: options.workingTree ?? ({ usesLoft: true, by: 'spec' } as WorkingTree),
+    /** What a run that names `--session` reports of the session's working tree; by default the directory's. */
+    sessionTree: options.sessionTree as WorkingTree | undefined,
     serve: options.serve ?? 'running',
     read: readDoc(),
     /** What each command answers, over the defaults, by subcommand. */
@@ -311,8 +319,9 @@ export function world(
     if (given) return out(given.doc, given.exitCode ?? 0)
     switch (sub) {
       case 'protocol': {
-        const tree = state.workingTree === 'unreported' ? {} : { workingTree: state.workingTree }
-        const schema = state.workingTree === 'unreported' ? 'loft-yard-protocol/2' : 'loft-yard-protocol/3'
+        const reported = e.argv.includes('--session') ? (state.sessionTree ?? state.workingTree) : state.workingTree
+        const tree = reported === 'unreported' ? {} : { workingTree: reported }
+        const schema = reported === 'unreported' ? 'loft-yard-protocol/2' : 'loft-yard-protocol/3'
         return out({ schema, outcome: 'ok', errors: [], protocol: state.protocol, loft: '2.2.1', formats: {}, ...(state.home === undefined ? {} : { home: state.home }), ...tree })
       }
       case 'read':

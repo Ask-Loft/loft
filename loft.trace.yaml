@@ -28567,11 +28567,23 @@ links:
         name: "a_running_page_server_hears_nothing_of_a_session_in_an_empty_repository"
         body: eeaf586d102af3d50fb396f4b8886fccedd7d5613845cad47f4f3088b4f507d9
   - node: 01a21c37-045d-7584-a2b8-57a2ddcdcc5e
-    reviewed: b2f750c6a210343ac92c712d99c56329a9bf8ddfe616b859327052bb1a13140f
+    reviewed: 3851d4c89b59bd8a1b9471a6512235a627ce241cce8063089e2143e90f74de1f
     tests:
       - file: "plugins/claude/loft/tests/yard-elsewhere.test.ts"
-        name: "the mod learns whether the working tree uses Loft from loft yard protocol, run in the directory the session starts in"
-        body: dd53ab5f504d2f543ac881e5513a4d94235c14c443c576a9c52b78b89542577f
+        name: "the mod learns whether the working tree uses Loft from loft yard protocol, run in the directory the session starts in, and run again naming the session where that directory shows nothing"
+        body: 929c946c10473a0fc8025bfdd70d1e81a1be052ed14ba6c8a0860e5eedbe429d
+  - node: 01a226c1-52bc-7126-ab87-1bde8d6b8e15
+    reviewed: 6204e56e9033ab412da9f3e53e64fde6aa4bc962812b1981bd2801f98580f496
+    tests:
+      - file: "plugins/claude/loft/tests/yard-elsewhere.test.ts"
+        name: "a session whose working stage lies in another worktree that uses Loft gets Yard Client, whatever its directory holds"
+        body: d97377865abf7b6067d8109debe3fe2a848188ff4d33866d714b48853760e555
+  - node: 01a226c1-52bc-7126-ab87-1bdf644df169
+    reviewed: 8682acb2e8def32c91eb1f4948a93f8ebe4fae3631e38e247ecbac545c974f08
+    tests:
+      - file: "plugins/claude/loft/tests/yard-elsewhere.test.ts"
+        name: "while Yard Client is off for a working tree that does not use Loft, each session start, after /clear or a resume included, is checked again"
+        body: 124a9d2253f97406cf3f66de7b94dbbc11c9bdbb0f89e10f42437f9f91476132
   - node: 01a21c37-045d-7584-a2b8-57a3258edb7b
     reviewed: bbf2f2d12997b9af3a9d90f9996dd5bf07c02cd9d14ecba60648d38e0235b30e
     tests:
@@ -28595,7 +28607,7 @@ links:
     tests:
       - file: "plugins/claude/loft/tests/yard-elsewhere.test.ts"
         name: "in a working tree that does not use Loft, AskUserQuestion and ExitPlanMode show Claude Code's own dialogs alone, and no Yard Log is opened"
-        body: ab5694c88c6aa66ea9a162860ab69263f2d2e2088efb848fc7f147e570cec8f6
+        body: 18fb2687822843b24b882b8299404c929f7ba2211d4e5c0975a5290b3f0314b4
   - node: 01a21c37-045d-7584-a2b8-57a7c71b8b04
     reviewed: 58a62d762d82f46536a7faa8450708f5e1f17e463bba59470c6056f8b3d50983
     tests:
@@ -28607,7 +28619,7 @@ links:
     tests:
       - file: "plugins/claude/loft/tests/yard-elsewhere.test.ts"
         name: "in a working tree that does not use Loft, the mod runs no loft command but loft yard protocol, whatever the session does"
-        body: c6a95de04c28490dbcd55becc8dcf7081f65f94e7bc506d4c7215bf710d39474
+        body: 5c9d2035819ad953c2a3242afae90306a45fc2bb592136cc0eac16a7dc253849
   - node: 01a21c37-045d-7584-a2b8-57a99bb37797
     reviewed: 55d7887505afa48c5a65a0d961fc0f0ac2624760f0e70081724495035a7eb1c0
     tests:
