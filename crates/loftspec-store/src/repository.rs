@@ -19,7 +19,8 @@ mod commit;
 
 pub use base::{BATCH, LIST_TREE, LOCK_HISTORY, LOCK_WRITTEN, MERGE_BASE, MergeBase};
 pub use commit::{
-    CHANGED, COMMIT_FILES, Committing, HEAD, Held, Logged, REFLOG, REFLOG_OF, STAGED, UNSTAGED,
+    CHANGED, COMMIT_FILES, Committing, HEAD, Held, IGNORED, Logged, REFLOG, REFLOG_OF, STAGED,
+    UNSTAGED,
 };
 
 /// The working directory's path from the repository's top level.

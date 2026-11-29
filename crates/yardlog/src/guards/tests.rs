@@ -12,6 +12,7 @@ fn commit(paths: &[&str]) -> Action {
     Action::Commit {
         files: files(paths),
         left_behind: Vec::new(),
+        ignored: Vec::new(),
     }
 }
 
@@ -194,6 +195,7 @@ fn a_commit_that_would_not_hold_spec_as_the_working_tree_does_is_refused_naming_
     let behind = Action::Commit {
         files: files(&["spec/a.yaml"]),
         left_behind: vec!["spec/b.yaml".to_owned(), "spec/c.yaml".to_owned()],
+        ignored: Vec::new(),
     };
     for mode in [Mode::Build, Mode::Plan, Mode::Spec] {
         let breach = judge(mode, &behind, at(PASSED)).unwrap();
@@ -209,10 +211,40 @@ fn a_commit_that_would_not_hold_spec_as_the_working_tree_does_is_refused_naming_
     let code = Action::Commit {
         files: files(&["src/lib.rs"]),
         left_behind: vec!["spec/b.yaml".to_owned()],
+        ignored: vec!["spec/old.bak".to_owned()],
     };
     assert!(
         code.inert(),
         "a commit of no file under `spec/` is never judged"
+    );
+}
+
+#[test]
+fn a_commit_of_spec_while_git_ignores_a_file_under_it_is_refused_naming_the_file() {
+    let ignoring = Action::Commit {
+        files: files(&["spec/a.yaml"]),
+        left_behind: Vec::new(),
+        ignored: vec!["spec/old.bak".to_owned()],
+    };
+    for mode in [Mode::Build, Mode::Plan, Mode::Spec] {
+        let breach = judge(mode, &ignoring, at(PASSED)).unwrap();
+        assert_eq!(breach.rule, Rule::SpecCommitDiffersFromTree);
+        assert!(
+            breach.steps[0].contains("git ignores") && breach.steps[0].contains("spec/old.bak"),
+            "{:?}",
+            breach.steps
+        );
+        assert_eq!(breach.steps.len(), 2, "{:?}", breach.steps);
+    }
+    let both = Action::Commit {
+        files: files(&["spec/a.yaml"]),
+        left_behind: vec!["spec/b.yaml".to_owned()],
+        ignored: vec!["spec/old.bak".to_owned()],
+    };
+    let steps = judge(Mode::Build, &both, at(PASSED)).unwrap().steps;
+    assert!(
+        steps[0].contains("spec/old.bak") && steps[1].contains("spec/b.yaml"),
+        "{steps:?}"
     );
 }
 

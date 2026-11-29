@@ -122,7 +122,7 @@ pub fn judge_call(agent: &Agent, dir: &Path, call: Call) -> Option<Judged> {
 
 /// The commit `commit` makes in the worktree whose top is `root`: the files it would hold and,
 /// where it holds files under `spec/` alone, those of `spec/` whose content in the working tree
-/// it would not hold; none where git cannot tell.
+/// it would not hold and those git ignores there; none where git cannot tell.
 fn commit_action(root: &Path, commit: &Commit) -> Option<Action> {
     let git = GitCommand::default();
     let dir = Path::new(&commit.dir);
@@ -131,12 +131,20 @@ fn commit_action(root: &Path, commit: &Commit) -> Option<Action> {
     let places: Vec<Place> = files.iter().map(File::place).collect();
     // A commit of `spec/` and other files breaks its rule whatever it leaves behind, and where git
     // cannot tell what is left behind, that rule alone goes unasked: the gate still stands.
-    let left_behind = if places.contains(&Place::Spec) && !places.contains(&Place::Elsewhere) {
-        git.left_behind(root, &held).unwrap_or_default()
+    let spec_alone = places.contains(&Place::Spec) && !places.contains(&Place::Elsewhere);
+    let (left_behind, ignored) = if spec_alone {
+        (
+            git.left_behind(root, &held).unwrap_or_default(),
+            git.ignored_under_spec(root).unwrap_or_default(),
+        )
     } else {
-        Vec::new()
+        (Vec::new(), Vec::new())
     };
-    Some(Action::Commit { files, left_behind })
+    Some(Action::Commit {
+        files,
+        left_behind,
+        ignored,
+    })
 }
 
 /// The breaches of `actions` of `agent`, in the worktree whose top is `root` and whose open Yard

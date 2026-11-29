@@ -69,6 +69,10 @@ pub struct Repository {
     /// What `git status` reports, each path from the top level.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub status: Vec<Entry>,
+    /// The files git ignores in the working tree, each path from the top level, which no
+    /// status entry and no listing of what a commit would hold names.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub ignored_files: Vec<String>,
     /// The repository's local configuration, by name.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub config: BTreeMap<String, String>,
@@ -186,6 +190,7 @@ impl GitScenario {
                 prefix: String::new(),
                 branch: Some(branch.to_owned()),
                 status: Vec::new(),
+                ignored_files: Vec::new(),
                 config: BTreeMap::new(),
                 stopped: None,
                 git_dir: None,
@@ -240,6 +245,13 @@ impl GitScenario {
             path: path.to_owned(),
             from: None,
         });
+        self
+    }
+
+    /// The same repository with one more file that git ignores, its path from the top level.
+    #[must_use]
+    pub fn with_ignored_file(mut self, path: &str) -> Self {
+        self.repository_mut().ignored_files.push(path.to_owned());
         self
     }
 

@@ -118,6 +118,7 @@ pub fn after(agent: &Agent, before: &Before) -> Vec<Judged> {
         .map(|paths| Action::Commit {
             files: paths.iter().map(|path| File::relative(path)).collect(),
             left_behind: Vec::new(),
+            ignored: Vec::new(),
         })
         .filter(|action| !action.inert())
         .collect();

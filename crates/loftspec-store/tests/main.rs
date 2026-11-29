@@ -12,6 +12,7 @@ mod conformance;
 mod git_contract;
 mod git_contract_base;
 mod git_contract_head;
+mod git_contract_ignored;
 mod git_contract_index;
 mod git_contract_stopped;
 mod journal;
