@@ -5,6 +5,35 @@ Format and the hashing algorithm carry their own versions, which `loft --version
 
 ## Unreleased
 
+- Yard Client keeps each agent's mode, `build`, `plan` or `spec`, for a session's main agent and
+  each subagent, on Claude Code and on Codex alike, from one mode machine over the session's
+  events and Yard Log. Spec mode begins with an edit under `spec/` and ends only once `spec/`
+  holds no change, and making a stage `active` returns its writer to `build`. The Yard page draws
+  each agent's stretches of plan and spec mode on its own band, and each block under the band of
+  the agent that wrote it, where it used to match blocks to modes by time across every session.
+  A spec band no longer spills over the build that follows the specification's approval.
+- Guards hold each mode to its work, in the hosts' hooks and in `loft yard write`. While its
+  specification has not passed its gate, an agent is refused an edit outside `spec/`, a stage
+  made `active`, a plan sent and the end of its turn with no approval sent. The gate is passed
+  once the checks pass, a `spec-change` view is recorded at the tree's state root, and the person
+  approves the approval placed directly after it. A commit of `spec/` is refused until then, and
+  while it would not hold `spec/` as the working tree holds it: an untracked, unstaged or
+  ignored file under `spec/`. An edit or a commit that mixes `spec/` with other files is refused,
+  an edit while planning is refused, and code with no approved plan is warned of once in each
+  stage. A commit the guard cannot read before it runs, such as one in a script, one staged in
+  the same shell call, `--amend` or `--pathspec-from-file`, is recorded once made where it breaks
+  a rule. Each refusal and warning is kept in the session's event log and marked on the page.
+- A build plan may pre-approve the specification's edits with `preapprovesSpecEdits`: once the
+  person approves it, the gate takes its approval as given until another plan is approved.
+- `git config --local loft.guards` chooses how strictly the guards act: `enforce`, the default,
+  refuses a breach of a hard rule; `warn` lets everything through and tells the agent; `record`
+  tells nobody and keeps the breach for the page.
+- Yard Log's format is now `yardlog/2`. A release of `loft` before it says that a newer `loft`
+  is needed, where it used to reject a log holding the new fields with an unknown-field error. An
+  open `yardlog/1` log is upgraded at its next change, and a closed one stays as it was written.
+- The `yard` skill teaches the modes and the spec gate, with a reference for each step it routes
+  to.
+
 ## 2.4.3 (2026-11-27)
 
 - A Claude Code session whose `yardListen` setting is empty no longer narrows the Yard page
