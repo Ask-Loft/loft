@@ -83,7 +83,7 @@ pub(super) fn answer(call: IndexCall, pathspecs: &[&str], repository: &Repositor
         .filter(|entry| match call {
             IndexCall::Staged => marked(entry, 0),
             IndexCall::Unstaged => marked(entry, 1),
-            _ => marked(entry, 0) || marked(entry, 1),
+            IndexCall::Changed | IndexCall::Ignored => marked(entry, 0) || marked(entry, 1),
         })
         // The path a rename left is a change of the index alone: the unstaged call omits it.
         .flat_map(|entry| {

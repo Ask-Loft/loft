@@ -143,7 +143,7 @@ fn an_approval_counts_for_the_view_only_in_its_stage_placed_after_it_and_sent_si
         .expect("an approval placed before the view does not count, sent after it or not")
         .to_owned();
     assert!(
-        placed_before.contains("Next: 1. Send an approval after the view"),
+        placed_before.contains("Next: 1. Send an approval placed directly after the view"),
         "{placed_before}"
     );
     approved(&yard, "build", "a2");
@@ -156,7 +156,7 @@ fn an_approval_counts_for_the_view_only_in_its_stage_placed_after_it_and_sent_si
         .expect("the approval was sent before the view recorded last")
         .to_owned();
     assert!(
-        reason.contains("Next: 1. Send an approval after the view"),
+        reason.contains("Next: 1. Send an approval placed directly after the view"),
         "{reason}"
     );
     approved(&yard, "build", "a3");

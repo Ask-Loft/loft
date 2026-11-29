@@ -10,7 +10,7 @@ use loftspec::publish::ReadTree;
 use loftspec_store::repository::GitCommand;
 use yardlog::body::{Body, Kind, Recorded, Verdict, View};
 use yardlog::guards::{Approval, Gate, Level, Plans};
-use yardlog::log::{Block, Given, Happened};
+use yardlog::log::{Block, Given, Happened, Response};
 use yardlog::{Act, Agent, Time, YardLog};
 
 /// The level `loft.guards` names in the local configuration of the repository at `root`, and
@@ -164,20 +164,25 @@ fn preapproved(log: &YardLog) -> bool {
                 .iter()
                 .map(move |response| (block, response))
         })
-        .filter(|(_, response)| {
-            matches!(
-                response.given,
-                Given::Outcome {
-                    verdict: Verdict::Approved,
-                    ..
-                }
-            )
-        })
+        .filter(|(_, response)| approves(response))
         .max_by_key(|(_, response)| when(&response.act))
-        .is_some_and(|(block, response)| {
+        .is_some_and(|(block, latest)| {
+            // The plan's decision since its last send or rewrite is an approval, and the latest
+            // approval was given since: two approvals of one send both count.
             block
                 .counted(log)
-                .is_some_and(|counted| counted.key == response.key)
+                .is_some_and(|counted| approves(counted) && when(&counted.act) <= when(&latest.act))
                 && matches!(&block.current().body, Body::Plan(plan) if plan.preapproves_spec_edits)
         })
+}
+
+/// Whether the person approved in `response`.
+fn approves(response: &Response) -> bool {
+    matches!(
+        response.given,
+        Given::Outcome {
+            verdict: Verdict::Approved,
+            ..
+        }
+    )
 }

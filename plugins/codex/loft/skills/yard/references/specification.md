@@ -32,16 +32,18 @@ Where the working tree holds a Loft specification, the specification comes first
 after it, and the person settles what the change says before anything is planned on it. Once a
 change to `spec/` passes the checks, record its `spec-change` view, then send an `approval` of the
 change right after its `spec-change` block, in the same stage: its Markdown says what changed and
-what the person should look at, and the block above draws the change itself. Only an approval
-placed after the view, in its stage, and sent after it counts for the gate: one in another stage,
-or placed above the view and sent later, does not.
+what the person should look at, and the block above draws the change itself. Only the approval
+placed directly after the view, in its stage, and sent after it counts for the gate: one in
+another stage, placed above the view, or placed after another block that follows the view does
+not.
 
 Where the person rejects the change, the reason says what to change: revise `spec/` without
 committing it, then record a new `spec-change` block and send a new approval right after it. Each
 round is a new pair, so each approval stands beside the change it asks about. Commit `spec/` once
 the person approves the change, and not before, alone and as one commit. Stage all of `spec/` with
 `git add spec/` before that commit, so that it holds what the view showed: a commit that would
-leave a file under `spec/` untracked, unstaged or outside its pathspecs is refused. Make it with
+leave a file under `spec/` untracked, unstaged or outside its pathspecs is refused, and so is one
+made while git ignores a file under `spec/`, which the view reads and no commit holds. Make it with
 neither `--amend` nor `--pathspec-from-file`, which the guard cannot read before they run. These
 steps are the spec gate.
 

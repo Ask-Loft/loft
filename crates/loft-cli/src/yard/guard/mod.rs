@@ -199,8 +199,9 @@ fn judge_each(
     let mut breaches = judged_with(mode, read);
     // Spec ends once `spec/` is clean, though no event said so, as for edits heard before the
     // hooks answered. Git is asked only where `spec` breaks a rule: every rule `build` holds an
-    // action to, `spec` holds it to as well.
-    if mode == Mode::Spec && !breaches.is_empty() && spec_clean(root) {
+    // action to, `spec` holds it to as well. No rule over a commit reads the mode.
+    let reads_mode = |at: &usize| !matches!(actions[*at], Action::Commit { .. });
+    if mode == Mode::Spec && breaches.iter().map(|(at, _)| at).any(reads_mode) && spec_clean(root) {
         mode = Mode::Build;
         breaches = judged_with(mode, read);
     }

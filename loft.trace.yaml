@@ -35573,7 +35573,7 @@ links:
         body: dc203c9589ad280136c8e6684a22736f5a12af8d5194f7a4e83435721197314c
       - file: "crates/loft-cli/src/yard/consult/commits.rs"
         name: "pathspecs_read_from_a_file_and_an_amend_leave_the_guard_nothing_to_read_before_it_runs"
-        body: c10913d9155249f71c014d5a76c919fdeff38981a846834faed581597ac3aa95
+        body: 5693adef17b9af030a53d2a7f3d01ba37e75b5014041ef189a5d6de9c0102360
   - node: 01a2230e-ecf3-76e2-96bc-09fb03b79f40
     reviewed: dadf98bc72c854554f0a7d689e6d93e358013afe0009767904c0382e6c872092
     tests:
@@ -35621,7 +35621,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard_claude_guard_commits.rs"
         name: "an_approval_counts_for_the_view_only_in_its_stage_placed_after_it_and_sent_since"
-        body: b7d763faee741c53214b2faf2adb8695851b0d4fa5a36d2cb0181efe71c3826d
+        body: a5be4da059259ebff679df09a0b16367540fee369a52915eb73f99b0f253936d
       - file: "crates/loft-cli/tests/yard_claude_guard_commits.rs"
         name: "a_commit_of_spec_alone_is_denied_until_a_view_at_the_state_root_is_approved"
         body: 8089d56c4d712ef54ea771d37421a5c34a3d831dafe3fab2d354d532fbfc0cb1
@@ -35633,7 +35633,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard_claude_guard_commits.rs"
         name: "an_approval_counts_for_the_view_only_in_its_stage_placed_after_it_and_sent_since"
-        body: b7d763faee741c53214b2faf2adb8695851b0d4fa5a36d2cb0181efe71c3826d
+        body: a5be4da059259ebff679df09a0b16367540fee369a52915eb73f99b0f253936d
       - file: "crates/loft-cli/tests/yard_claude_guard_commits.rs"
         name: "a_withdrawn_approval_written_again_and_approved_counts_for_the_view"
         body: 2469bfa57e53955ca0748a3d3d0aee28a82f022eea8e08797d5c1a0a0b5dfdd0
@@ -35648,7 +35648,7 @@ links:
         body: ac68aba591ff3163b4965e1df800b1414d56f346f0a14e8633711ebb7bca646d
       - file: "crates/loft-cli/tests/yard_claude_guard_commits.rs"
         name: "an_approval_counts_for_the_view_only_in_its_stage_placed_after_it_and_sent_since"
-        body: b7d763faee741c53214b2faf2adb8695851b0d4fa5a36d2cb0181efe71c3826d
+        body: a5be4da059259ebff679df09a0b16367540fee369a52915eb73f99b0f253936d
   - node: 01a21e01-0049-7466-8c54-e548f941975b
     reviewed: 053ed71c2cbe914d6a2d011bd43709292a2901a7f952267652924c6164282ca2
     tests:

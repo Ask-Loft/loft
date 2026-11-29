@@ -42,6 +42,9 @@ const LONG_TAKES_ARGUMENT: [&str; 12] = [
     FROM_FILE,
 ];
 
+/// The option that rewrites the commit checked out.
+const AMEND: &str = "--amend";
+
 /// The option that reads a commit's pathspecs from a file.
 const FROM_FILE: &str = "--pathspec-from-file";
 
@@ -89,7 +92,8 @@ fn committing<'a>(mut words: impl Iterator<Item = &'a str>, dir: String) -> Comm
             }
             "--all" => committing.all = true,
             "--include" => committing.include = true,
-            "--amend" => unread = true,
+            // git takes an unambiguous abbreviation of a long option: `--am` is `--amend`.
+            long if long.len() >= 4 && AMEND.starts_with(long) => unread = true,
             long if LONG_TAKES_ARGUMENT.contains(&long) => {
                 unread |= long == FROM_FILE;
                 words.next();
@@ -242,11 +246,10 @@ mod tests {
 
     #[test]
     fn pathspecs_read_from_a_file_and_an_amend_leave_the_guard_nothing_to_read_before_it_runs() {
-        assert!(
-            commit("git commit --amend --no-edit")
-                .expect("a commit")
-                .unread
-        );
+        for amend in ["--amend", "--amen", "--am"] {
+            let command = format!("git commit {amend} --no-edit");
+            assert!(commit(&command).expect("a commit").unread, "{command}");
+        }
         assert!(!commit("git commit -m x").expect("a commit").unread);
         for command in [
             "git commit --pathspec-from-file paths.txt -m x",
