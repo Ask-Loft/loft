@@ -5,7 +5,7 @@ context: "A person may enable the Loft plugin for themselves rather than for a p
 state:
   kind: accepted
   selectedOption: 01a21c37-0456-7725-b4e6-ee5b147e1c67
-  outcome: "Yard Client acts only for an agent whose working tree, or a directory above it within its worktree, holds `spec/loftspec.yaml`, `loft.lock.json` or Yard Log of any branch, or where git's configuration sets `loft.yard` to true. Everywhere else the command hooks answer nothing and write nothing, and the mod, which learns the answer from `loft yard protocol`, stays off for the session without a notice."
+  outcome: "Yard Client acts only for an agent whose working tree, or a directory above it within its worktree, holds `spec/loftspec.yaml`, `loft.lock.json` or Yard Log of any branch, or where git's configuration sets `loft.yard` to true. Everywhere else the command hooks answer nothing and write nothing, and the mod, which learns the answer for its session from `loft yard protocol`, stays off for the session without a notice."
 drivers:
   - key: 01a21c37-0456-7725-b4e6-ee57ed996db6
     kind: local
@@ -111,12 +111,15 @@ consequences:
   - key: 01a21c37-0456-7725-b4e6-ee61b01c0ce8
     kind: cost
     statement: "In a repository that does not use Loft, each hook still starts `loft`, which asks git for `loft.yard` before it answers nothing."
+  - key: 01a226c1-52bb-758c-913e-0a905e073543
+    kind: cost
+    statement: "A session started in a folder that holds several repositories and is none of them gets no Yard tools, and so reaches no worktree through `tree`, unless `loft.yard` is set in the person's global configuration or its working stage already lies in a worktree that uses Loft."
   - key: 01a21c37-0456-7725-b4e6-ee625afcb58f
     kind: risk
     statement: "A repository where an earlier plugin wrote `.yard/` uses Loft until that directory is removed."
   - key: 01a21c37-0456-7725-b4e6-ee63c7d597cf
     kind: obligation
-    statement: "`loft yard protocol` reports whether the working tree of its directory uses Loft, so that the mod decides without reading files itself."
+    statement: "`loft yard protocol` reports whether the working tree of its directory, or of the session it names, uses Loft, so that the mod decides as the command hooks do without reading files itself."
 subjects:
   - role: affected
     node: 01a1646f-546c-7521-9643-bc5a6be5a9e6
