@@ -35355,6 +35355,33 @@ links:
       - file: "crates/loft-cli/tests/yard_claude_guards.rs"
         name: "a_refusal_reaches_the_page_in_its_session_s_activity_with_its_rule_and_its_stage"
         body: 34b05d1da146cdd192ca74e73f2adc543677360fc426f270ca00e4167c4e206a
+  - node: 01a228d7-a35f-769f-911e-0f5f18fb8d03
+    reviewed: ddc3bf8546a63033db7e9dc33a0a80df4bb0907012e1c48acc553ccbf759991e
+    tests:
+      - file: "crates/loft-cli/tests/yard_codex_guards_held.rs"
+        name: "a_codex_patch_of_code_right_after_a_waiting_patch_of_spec_is_denied"
+        body: 999795e4e6d6f0b5aa7b59754332cc4438d6a93d584c389712bf2c6d39d0f94a
+      - file: "crates/loft-cli/tests/yard_codex_guards_held.rs"
+        name: "a_held_answer_that_spec_is_clean_lets_the_next_codex_patch_of_code_through"
+        body: 02b625c0237fd1835e81a5ca147a1e39d56b457042791627f632e917dfe8f268
+  - node: 01a228d7-a35f-769f-911e-0f60b565a5a0
+    reviewed: 8062582f9dd82e5cbc681e5c0a127790341cc8244c64fb37381ff9adceac3398
+    tests:
+      - file: "crates/loft-cli/tests/yard_codex_guards_held.rs"
+        name: "a_codex_patch_of_code_right_after_a_waiting_patch_of_spec_is_denied"
+        body: 999795e4e6d6f0b5aa7b59754332cc4438d6a93d584c389712bf2c6d39d0f94a
+  - node: 01a228d7-a35f-769f-911e-0f61e6ac036b
+    reviewed: 91a21946c6ab26fbf37d5935d191801b002ee769d968e3ce934fe2b1d9b6cbdb
+    tests:
+      - file: "crates/loft-cli/tests/yard_codex_guards_held.rs"
+        name: "a_held_answer_that_spec_is_clean_lets_the_next_codex_patch_of_code_through"
+        body: 02b625c0237fd1835e81a5ca147a1e39d56b457042791627f632e917dfe8f268
+  - node: 01a228d7-a35f-769f-911e-0f6204b8cad8
+    reviewed: a9c7591f4c575d0159040860da8b9739d5c3fc3f22c1cc7d478bc9fd4133553e
+    tests:
+      - file: "crates/loft-cli/tests/yard_codex_guards_held.rs"
+        name: "a_held_event_the_page_server_already_keeps_moves_the_agent_once"
+        body: 275c68021118f3dc6c8b69d563fa77c59f42cd646d4d1c2e82ee6d40128f7250
   - node: 01a228d7-a35f-769f-911e-0f64a296993a
     reviewed: a02a322e2928c2f77122da962232ca5940fd02a065e848a3813b97aa8a9ebce8
     tests:

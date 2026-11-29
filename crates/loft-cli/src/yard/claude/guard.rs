@@ -117,7 +117,7 @@ fn file_name(name: &str) -> String {
 /// The breach `call` of the hook's agent makes, posted as a `guard` event.
 fn judged(hook: &Hook, at: Time, call: Call) -> Option<Judged> {
     let agent = hook.agent();
-    let judged = guard::judge_call(&agent, hook.dir(), call)?;
+    let judged = guard::judge_call(&agent, hook.dir(), call, &[])?;
     crate::yard::post::to_running(&judged.event(&agent, hook.dir(), at));
     Some(judged)
 }

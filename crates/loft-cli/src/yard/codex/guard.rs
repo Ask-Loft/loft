@@ -25,9 +25,14 @@ const TOLD: usize = 8;
 const WATCHED: usize = 64;
 
 /// The breach of the tool call `parsed`, or of the main agent's turn's end, that `hook` starts,
-/// judged before the session's lock is taken, as what a call consults is; and for a shell call
-/// that no breach stops or tells of, the commit checked out.
-pub fn judge(hook: &Hook, parsed: Option<&Parsed>) -> (Option<Judged>, Option<Before>) {
+/// judged before the session's lock is taken, as what a call consults is, with the mode read
+/// from the events the page server keeps and then from those the session's state in `files`
+/// still holds; and for a shell call that no breach stops or tells of, the commit checked out.
+pub fn judge(
+    hook: &Hook,
+    parsed: Option<&Parsed>,
+    files: &Files,
+) -> (Option<Judged>, Option<Before>) {
     let Some(agent) = hook.agent() else {
         return (None, None);
     };
@@ -36,9 +41,18 @@ pub fn judge(hook: &Hook, parsed: Option<&Parsed>) -> (Option<Judged>, Option<Be
         (HookKind::Stop, _) if agent.is_main() => (Some(Call::TurnEnd { kept_going: false }), None),
         _ => (None, None),
     };
-    let judged = call.and_then(|call| guard::judge_call(&agent, Path::new(hook.dir()), call));
+    let judged =
+        call.and_then(|call| guard::judge_call(&agent, Path::new(hook.dir()), call, &held(files)));
     let before = watched.and_then(|dir| guard::before(judged.as_ref(), &dir));
     (judged, before)
+}
+
+/// The events the session's state still holds, oldest first: those being posted, which the page
+/// server may already keep, then those waiting.
+fn held(files: &Files) -> Vec<Value> {
+    files
+        .peek(|state| [state.in_flight, state.events].concat())
+        .unwrap_or_default()
 }
 
 /// The breaches of the commits a watched shell call made, where `hook` ends one, read before the

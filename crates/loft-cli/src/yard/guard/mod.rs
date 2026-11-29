@@ -92,8 +92,10 @@ pub enum Call {
 }
 
 /// The breach that `call` of `agent`, made in `dir`, makes, judged in the agent's working tree,
-/// or for a commit in the tree it commits in; none where Yard Log there is not open.
-pub fn judge_call(agent: &Agent, dir: &Path, call: Call) -> Option<Judged> {
+/// or for a commit in the tree it commits in; none where Yard Log there is not open. `held` are
+/// the events of the agent's session its adapter still holds, oldest first, which the guard
+/// reads after those its event log holds.
+pub fn judge_call(agent: &Agent, dir: &Path, call: Call, held: &[Value]) -> Option<Judged> {
     if matches!(call, Call::TurnEnd { kept_going: true }) {
         return None;
     }
@@ -114,7 +116,14 @@ pub fn judge_call(agent: &Agent, dir: &Path, call: Call) -> Option<Judged> {
             (log, root, Action::TurnEnd { kept_going })
         }
     };
-    judge(home.as_ref(), agent, (&log, &root), &[action], false).pop()
+    judge_heard(
+        (home.as_ref(), held),
+        agent,
+        (&log, &root),
+        &[action],
+        false,
+    )
+    .pop()
 }
 
 /// The commit `commit` makes in the worktree whose top is `root`: the files it would hold and,
@@ -143,6 +152,18 @@ fn commit_action(root: &Path, commit: &Commit) -> Option<Action> {
 pub fn judge(
     home: Option<&Home>,
     agent: &Agent,
+    place: (&YardLog, &Path),
+    actions: &[Action],
+    viewed: bool,
+) -> Vec<Judged> {
+    judge_heard((home, &[]), agent, place, actions, viewed)
+}
+
+/// [`judge`], with the mode read from the session's event log in `home` and then from the
+/// events its adapter still holds.
+fn judge_heard(
+    heard: (Option<&Home>, &[Value]),
+    agent: &Agent,
     (log, root): (&YardLog, &Path),
     actions: &[Action],
     viewed: bool,
@@ -150,7 +171,7 @@ pub fn judge(
     if actions.iter().all(Action::inert) {
         return Vec::new();
     }
-    let replayed = home.map_or(UNHEARD, |home| replay(home, agent, log, root));
+    let replayed = replay(heard, agent, log, root);
     // Only a commit of `spec/` and the rules of `spec` read where the gate stands.
     let commits_spec = actions
         .iter()
@@ -220,34 +241,42 @@ struct Replayed {
     warned_in_stage: bool,
 }
 
-/// An agent of whom no event log tells anything: in `build`, and warned of nothing.
-const UNHEARD: Replayed = Replayed {
-    mode: Mode::Build,
-    warned_in_stage: false,
-};
-
-/// The mode `agent` is in, as its session's event log gives it, and whether it was warned of a
-/// build with no approved plan in its working stage of `log`, or while it has none. An agent
-/// the log leaves in `spec` is in `build` where git says the `spec/` of the worktree whose top
-/// is `root` holds no change: spec ends once `spec/` is clean, though no answer said so, as for
-/// edits heard before the hooks gave one.
-fn replay(home: &Home, agent: &Agent, log: &YardLog, root: &Path) -> Replayed {
+/// The mode `agent` is in, as its session's event log in `home` gives it and then the events
+/// its adapter still `held`, and whether it was warned of a build with no approved plan in its
+/// working stage of `log`, or while it has none. A held event may also have been delivered: it
+/// moves an agent as it would once. A held warning was given in the working stage, since the
+/// page server has not yet placed it. An agent the events leave in `spec` is in `build` where
+/// git says the `spec/` of the worktree whose top is `root` holds no change: spec ends once
+/// `spec/` is clean, though no answer said so, as for edits heard before the hooks gave one.
+fn replay(
+    (home, held): (Option<&Home>, &[Value]),
+    agent: &Agent,
+    log: &YardLog,
+    root: &Path,
+) -> Replayed {
     let key = identity::session_key(&agent.host, &agent.session);
     let stage = log
         .working_stage(agent, None)
         .map(|stage| stage.to_string());
     let mut modes = Modes::default();
     let mut warned_in_stage = false;
-    totals::replay(home, &key, |logged| {
-        let event = &logged.event;
+    let mut hear = |event: &event::Event, in_stage: bool| {
         if let Some(input) = super::modes::input(event) {
             modes.apply(&event.agent(), input, event.at);
         }
         warned_in_stage |= event.kind == "guard"
             && event.posted["rule"] == Rule::BuildWithoutPlan.name()
             && event.agent() == *agent
-            && logged.stage == stage.as_deref();
-    });
+            && in_stage;
+    };
+    if let Some(home) = home {
+        totals::replay(home, &key, |logged| {
+            hear(&logged.event, logged.stage == stage.as_deref());
+        });
+    }
+    for event in held.iter().filter_map(|held| event::Event::read(held).ok()) {
+        hear(&event, true);
+    }
     let mut mode = modes.mode(agent);
     if mode == Mode::Spec
         && super::spec_state::changed(None, root).is_some_and(|(_, changed)| !changed)
