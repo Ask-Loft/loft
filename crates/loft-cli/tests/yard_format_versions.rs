@@ -6,29 +6,21 @@ use std::fs;
 use std::path::Path;
 
 use serde_json::Value;
-use software_plant::GitScenario;
 
 use crate::snapshot::snapshot;
-use crate::yard::{ASK, BRANCH, HEAD, Yard, block};
+use crate::yard::{ASK, BRANCH, Yard, block, on_head as on};
+use crate::yard_published::merged;
 
 /// The root file of Yard Log in `folder`.
 fn root(folder: &Path) -> String {
     fs::read_to_string(folder.join("yardlog.yaml")).unwrap()
 }
 
-/// Makes Yard Log of `branch` over as a `loft` that writes `yardlog/1` wrote it.
-fn first_format(yard: &Yard, branch: &str) {
-    let path = yard.folder(branch).join("yardlog.yaml");
-    let text = root(&yard.folder(branch));
-    assert!(text.starts_with("format: yardlog/2\n"), "{text}");
-    fs::write(path, text.replacen("yardlog/2", "yardlog/1", 1)).unwrap();
-}
-
 /// [`ASK`] written in `yardlog/1`.
 fn older() -> Yard {
     let yard = Yard::new();
     yard.write("s1", ASK, &[]);
-    first_format(&yard, BRANCH);
+    yard.reformat(BRANCH, "yardlog/1");
     yard
 }
 
@@ -93,7 +85,7 @@ fn a_write_to_open_yard_log_in_the_first_format_upgrades_it_whole_and_names_the_
 fn a_plan_s_pre_approval_and_a_view_s_state_root_are_written_in_the_second_format() {
     let yard = Yard::with_spec();
     yard.write("s1", ASK, &[]);
-    first_format(&yard, "feature");
+    yard.reformat("feature", "yardlog/1");
     let batch = r#"[
       {"id": "p1", "kind": "plan", "stage": "shape", "title": "Build it", "markdown": "Steps.",
        "preapprovesSpecEdits": true},
@@ -111,21 +103,11 @@ fn a_plan_s_pre_approval_and_a_view_s_state_root_are_written_in_the_second_forma
     assert!(stages.contains("stateRoot:"), "{stages}");
 }
 
-/// A repository on `branch` whose HEAD is [`HEAD`], with the person named.
-fn on(branch: &str) -> GitScenario {
-    GitScenario::clean_on(branch)
-        .base("HEAD", HEAD)
-        .with_config("user.name", "Ada Reader")
-        .with_config("user.email", "ada@example.com")
-}
-
-/// The Reading List's tree with closed Yard Log of [`BRANCH`] in `yardlog/1`.
+/// The Reading List's tree with closed Yard Log of [`BRANCH`] in `yardlog/1`, on that branch.
 fn closed_older() -> Yard {
-    let mut yard = Yard::with_spec();
+    let mut yard = merged();
     yard.git = on(BRANCH);
-    yard.write("s1", ASK, &[]);
-    yard.run(&["close", "--session", "s1"]);
-    first_format(&yard, BRANCH);
+    yard.reformat(BRANCH, "yardlog/1");
     yard
 }
 

@@ -41,8 +41,8 @@ pub fn judge(
         (HookKind::Stop, _) if agent.is_main() => (Some(Call::TurnEnd { kept_going: false }), None),
         _ => (None, None),
     };
-    let judged =
-        call.and_then(|call| guard::judge_call(&agent, Path::new(hook.dir()), call, &held(files)));
+    let judged = call
+        .and_then(|call| guard::judge_call(&agent, Path::new(hook.dir()), call, || held(files)));
     let before = watched.and_then(|dir| guard::before(judged.as_ref(), &dir));
     (judged, before)
 }
@@ -51,7 +51,11 @@ pub fn judge(
 /// server may already keep, then those waiting.
 fn held(files: &Files) -> Vec<Value> {
     files
-        .peek(|state| [state.in_flight, state.events].concat())
+        .peek(|state| {
+            let mut held = state.in_flight;
+            held.extend(state.events);
+            held
+        })
         .unwrap_or_default()
 }
 

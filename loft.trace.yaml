@@ -29333,7 +29333,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard_format_versions.rs"
         name: "a_plan_s_pre_approval_and_a_view_s_state_root_are_written_in_the_second_format"
-        body: 9ef442c47f45962b1889412be84902b10748e5550145b54a2b762a0395433ddd
+        body: da69f12b98223dd28e6daf1e1d8a7023e2d3b635ffaf03929215754ebcd16704
   - node: 01a1646f-546e-76cb-8b4f-f211c919436f
     reviewed: 96a655be6ad71d9f2acb019ddaecaae0a398786cce4c130e8114bf71e4c17cee
     tests:
@@ -29477,7 +29477,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard_serve_logs.rs"
         name: "a_yard_log_of_a_newer_format_is_listed_as_such_and_takes_no_answer"
-        body: 1569667905060a14792687c65be59796b03db6064c71ba6f4e135da86dcc063e
+        body: 694b186e1b20811e305a874d6f34b3c153abaf2ea9efba7665a7657a486d65f8
   - node: 01a182b6-3c58-7235-ad04-3935b21edbc8
     reviewed: 26bbc5a957624ba08257f4daa1ad4fb2b12d197b3a0fc00fa866b26bf64bbbb1
     tests:
@@ -35366,28 +35366,28 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard_codex_guards_held.rs"
         name: "a_codex_patch_of_code_right_after_a_waiting_patch_of_spec_is_denied"
-        body: 999795e4e6d6f0b5aa7b59754332cc4438d6a93d584c389712bf2c6d39d0f94a
+        body: 010ce65d05c3c7c8d04ae2016c914751622f197ec9e937ea1809fe7bc9b83323
       - file: "crates/loft-cli/tests/yard_codex_guards_held.rs"
         name: "a_held_answer_that_spec_is_clean_lets_the_next_codex_patch_of_code_through"
-        body: 02b625c0237fd1835e81a5ca147a1e39d56b457042791627f632e917dfe8f268
+        body: 82a6ad34f5b48cc589205ae3ebd7e5bcccc32b6c5876de3ccffedba24c96049c
   - node: 01a228d7-a35f-769f-911e-0f60b565a5a0
     reviewed: 8062582f9dd82e5cbc681e5c0a127790341cc8244c64fb37381ff9adceac3398
     tests:
       - file: "crates/loft-cli/tests/yard_codex_guards_held.rs"
         name: "a_codex_patch_of_code_right_after_a_waiting_patch_of_spec_is_denied"
-        body: 999795e4e6d6f0b5aa7b59754332cc4438d6a93d584c389712bf2c6d39d0f94a
+        body: 010ce65d05c3c7c8d04ae2016c914751622f197ec9e937ea1809fe7bc9b83323
   - node: 01a228d7-a35f-769f-911e-0f61e6ac036b
     reviewed: 91a21946c6ab26fbf37d5935d191801b002ee769d968e3ce934fe2b1d9b6cbdb
     tests:
       - file: "crates/loft-cli/tests/yard_codex_guards_held.rs"
         name: "a_held_answer_that_spec_is_clean_lets_the_next_codex_patch_of_code_through"
-        body: 02b625c0237fd1835e81a5ca147a1e39d56b457042791627f632e917dfe8f268
+        body: 82a6ad34f5b48cc589205ae3ebd7e5bcccc32b6c5876de3ccffedba24c96049c
   - node: 01a228d7-a35f-769f-911e-0f6204b8cad8
     reviewed: a9c7591f4c575d0159040860da8b9739d5c3fc3f22c1cc7d478bc9fd4133553e
     tests:
       - file: "crates/loft-cli/tests/yard_codex_guards_held.rs"
         name: "a_held_event_the_page_server_already_keeps_moves_the_agent_once"
-        body: 275c68021118f3dc6c8b69d563fa77c59f42cd646d4d1c2e82ee6d40128f7250
+        body: b0c1fa191c8df8c03d500b06e3fe86195f0acab17cd8aaa0cc338d4621073df0
   - node: 01a228d7-a35f-769f-911e-0f64a296993a
     reviewed: a02a322e2928c2f77122da962232ca5940fd02a065e848a3813b97aa8a9ebce8
     tests:

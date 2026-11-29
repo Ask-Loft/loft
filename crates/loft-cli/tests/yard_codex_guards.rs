@@ -6,34 +6,26 @@ use serde_json::{Value, json};
 
 use crate::served::Served;
 use crate::yard::Yard;
+use crate::yard_claude_guards::{PRODUCT, denied, served};
 use crate::yard_codex::{event, hook, state};
 use crate::yard_serve_events::{dir, post};
 
-/// A repository holding the Reading List's `spec/`, with Yard Log open on an active stage and
-/// its page server serving it.
-fn served() -> (Yard, Served) {
-    let yard = Yard::with_spec();
-    let stage = r#"[{"id": "build", "kind": "stage", "title": "Build", "status": "active"}]"#;
-    yard.write("s1", stage, &[]);
-    let served = Served::start(&yard, &["--tree", &yard.scratch.0.display().to_string()]);
-    (yard, served)
+/// The patch under `spec/`, call `c0`, that moves the Codex session's main agent to `spec`.
+pub(crate) fn spec_patch(yard: &Yard) -> Value {
+    json!({"host": "codex", "session": "codex-session", "dir": dir(yard),
+        "at": "2026-01-01T00:00:00Z", "kind": "tool.start", "tool": "apply_patch", "call": "c0",
+        "edits": ["spec"]})
 }
 
 /// Moves the Codex session's main agent to `spec`, by a patch under `spec/` its page server
 /// hears, which leaves a change under `spec/` that git sees.
 fn in_spec(yard: &mut Yard, served: &Served) {
-    yard.git = yard
-        .git
-        .clone()
-        .with("M ", crate::yard_claude_guards::PRODUCT);
-    let patch = json!({"host": "codex", "session": "codex-session", "dir": dir(yard),
-        "at": "2026-01-01T00:00:00Z", "kind": "tool.start", "tool": "apply_patch", "call": "c0",
-        "edits": ["spec"]});
-    post(served, &[patch]);
+    yard.git = yard.git.clone().with("M ", PRODUCT);
+    post(served, &[spec_patch(yard)]);
 }
 
-/// A `PreToolUse` of the Codex session's main agent that patches `paths`.
-fn patching(yard: &Yard, paths: &[&str]) -> Value {
+/// A `PreToolUse` of the Codex session's main agent, call `c-1`, that patches `paths`.
+pub(crate) fn patching(yard: &Yard, paths: &[&str]) -> Value {
     let files: Vec<String> = paths
         .iter()
         .map(|path| format!("*** Update File: {path}\n@@\n-a\n+b\n"))
@@ -44,13 +36,6 @@ fn patching(yard: &Yard, paths: &[&str]) -> Value {
     start["tool_use_id"] = json!("c-1");
     start["tool_input"] = json!(patch);
     start
-}
-
-/// The reason the hook's document denies its tool call with, where it denies it.
-fn denied(document: &Value) -> Option<&str> {
-    let specific = &document["hookOutput"]["hookSpecificOutput"];
-    (specific["permissionDecision"] == "deny")
-        .then(|| specific["permissionDecisionReason"].as_str())?
 }
 
 /// The rules of the `guard` events the Codex session queued.

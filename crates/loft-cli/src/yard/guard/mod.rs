@@ -1,7 +1,8 @@
 //! The guards where an agent acts (the Features "Guard each mode" and "Choose how strictly the
 //! guards act"): the hooks hand a [`Call`] of an agent to [`judge_call`], and `loft yard write`
-//! its actions to [`judge`], which reads the agent's mode from its session's event log and the
-//! facts from Yard Log, the tree and git, asks `yardlog::guards` which rule each action breaks,
+//! its actions to [`judge`], which reads the agent's mode from its session's event log, then from
+//! the events its adapter still holds, in `build` where git says `spec/` is clean, and the facts
+//! from Yard Log, the tree and git, asks `yardlog::guards` which rule each action breaks,
 //! and gives each breach with what the repository's level makes of it. A guard acts only on a
 //! branch whose Yard Log is open, never on facts it could not read, and reads no fact for an
 //! action that no rule can break.
@@ -92,10 +93,15 @@ pub enum Call {
 }
 
 /// The breach that `call` of `agent`, made in `dir`, makes, judged in the agent's working tree,
-/// or for a commit in the tree it commits in; none where Yard Log there is not open. `held` are
-/// the events of the agent's session its adapter still holds, oldest first, which the guard
-/// reads after those its event log holds.
-pub fn judge_call(agent: &Agent, dir: &Path, call: Call, held: &[Value]) -> Option<Judged> {
+/// or for a commit in the tree it commits in; none where Yard Log there is not open. `held`
+/// gives the events of the agent's session its adapter still holds, oldest first, which the
+/// guard reads after those its event log holds, and only where it judges an action.
+pub fn judge_call(
+    agent: &Agent,
+    dir: &Path,
+    call: Call,
+    held: impl FnOnce() -> Vec<Value>,
+) -> Option<Judged> {
     if matches!(call, Call::TurnEnd { kept_going: true }) {
         return None;
     }
@@ -116,14 +122,7 @@ pub fn judge_call(agent: &Agent, dir: &Path, call: Call, held: &[Value]) -> Opti
             (log, root, Action::TurnEnd { kept_going })
         }
     };
-    judge_heard(
-        (home.as_ref(), held),
-        agent,
-        (&log, &root),
-        &[action],
-        false,
-    )
-    .pop()
+    judge(agent, (&log, &root), &[action], false, held).pop()
 }
 
 /// The commit `commit` makes in the worktree whose top is `root`: the files it would hold and,
@@ -148,30 +147,19 @@ fn commit_action(root: &Path, commit: &Commit) -> Option<Action> {
 /// The breaches of `actions` of `agent`, in the worktree whose top is `root` and whose open Yard
 /// Log is `log`, with what the repository's level makes of each; `viewed` where the write that
 /// holds them records a `spec-change` view of the tree as it now stands. Every fact is read
-/// once for all the actions, and none where no rule can break any of them.
+/// once for all the actions, and none where no rule can break any of them. `held` gives the
+/// events of the agent's session its adapter still holds, as [`judge_call`] reads them.
 pub fn judge(
-    home: Option<&Home>,
-    agent: &Agent,
-    place: (&YardLog, &Path),
-    actions: &[Action],
-    viewed: bool,
-) -> Vec<Judged> {
-    judge_heard((home, &[]), agent, place, actions, viewed)
-}
-
-/// [`judge`], with the mode read from the session's event log in `home` and then from the
-/// events its adapter still holds.
-fn judge_heard(
-    heard: (Option<&Home>, &[Value]),
     agent: &Agent,
     (log, root): (&YardLog, &Path),
     actions: &[Action],
     viewed: bool,
+    held: impl FnOnce() -> Vec<Value>,
 ) -> Vec<Judged> {
     if actions.iter().all(Action::inert) {
         return Vec::new();
     }
-    let replayed = replay(heard, agent, log, root);
+    let replayed = replay(agent, log, &held());
     // Only a commit of `spec/` and the rules of `spec` read where the gate stands.
     let commits_spec = actions
         .iter()
@@ -181,25 +169,36 @@ fn judge_heard(
         checks: commits_spec,
     };
     let plans = facts::plans(log, agent, replayed.warned_in_stage);
-    let judged_with = |read| {
+    let judged_with = |mode, read| {
         let mut gate = facts::gate(log, root, read);
         gate.view_at_root |= viewed;
         let facts = Facts { gate, plans };
         actions
             .iter()
-            .filter_map(|action| guards::judge(replayed.mode, action, facts))
+            .filter_map(|action| guards::judge(mode, action, facts))
             .collect::<Vec<Breach>>()
     };
-    let mut breaches = judged_with(read);
+    let mut mode = replayed.mode;
+    let mut breaches = judged_with(mode, read);
+    // Spec ends once `spec/` is clean, though no event said so, as for edits heard before the
+    // hooks answered. Git is asked only where `spec` breaks a rule: every rule `build` holds an
+    // action to, `spec` holds it to as well.
+    if mode == Mode::Spec && !breaches.is_empty() && spec_clean(root) {
+        mode = Mode::Build;
+        breaches = judged_with(mode, read);
+    }
     if breaches.is_empty() {
         return Vec::new();
     }
     // A refusal in `spec` names the steps of the gate still to take, the checks among them.
-    if replayed.mode == Mode::Spec && !read.checks {
-        breaches = judged_with(facts::Read {
-            checks: true,
-            ..read
-        });
+    if mode == Mode::Spec && !read.checks {
+        breaches = judged_with(
+            mode,
+            facts::Read {
+                checks: true,
+                ..read
+            },
+        );
     }
     let (level, _) = level(root);
     breaches
@@ -241,19 +240,12 @@ struct Replayed {
     warned_in_stage: bool,
 }
 
-/// The mode `agent` is in, as its session's event log in `home` gives it and then the events
-/// its adapter still `held`, and whether it was warned of a build with no approved plan in its
-/// working stage of `log`, or while it has none. A held event may also have been delivered: it
-/// moves an agent as it would once. A held warning was given in the working stage, since the
-/// page server has not yet placed it. An agent the events leave in `spec` is in `build` where
-/// git says the `spec/` of the worktree whose top is `root` holds no change: spec ends once
-/// `spec/` is clean, though no answer said so, as for edits heard before the hooks gave one.
-fn replay(
-    (home, held): (Option<&Home>, &[Value]),
-    agent: &Agent,
-    log: &YardLog,
-    root: &Path,
-) -> Replayed {
+/// The mode `agent` is in, as its session's event log in the machine's home gives it and then
+/// the events its adapter still `held`, and whether it was warned of a build with no approved
+/// plan in its working stage of `log`, or while it has none. A held event may also have been
+/// delivered: it moves an agent as it would once. A held warning was given in the working stage,
+/// since the page server has not yet placed it.
+fn replay(agent: &Agent, log: &YardLog, held: &[Value]) -> Replayed {
     let key = identity::session_key(&agent.host, &agent.session);
     let stage = log
         .working_stage(agent, None)
@@ -269,24 +261,24 @@ fn replay(
             && event.agent() == *agent
             && in_stage;
     };
-    if let Some(home) = home {
-        totals::replay(home, &key, |logged| {
+    if let Some(home) = Home::from_env() {
+        totals::replay(&home, &key, |logged| {
             hear(&logged.event, logged.stage == stage.as_deref());
         });
     }
     for event in held.iter().filter_map(|held| event::Event::read(held).ok()) {
         hear(&event, true);
     }
-    let mut mode = modes.mode(agent);
-    if mode == Mode::Spec
-        && super::spec_state::changed(None, root).is_some_and(|(_, changed)| !changed)
-    {
-        mode = Mode::Build;
-    }
+    let mode = modes.mode(agent);
     Replayed {
         mode,
         warned_in_stage,
     }
+}
+
+/// Whether git says the `spec/` of the worktree whose top is `root` holds no change.
+fn spec_clean(root: &Path) -> bool {
+    super::spec_state::changed(None, root).is_some_and(|(_, changed)| !changed)
 }
 
 /// The file at `path`, placed against the tree whose top is `root`, both by their real paths:

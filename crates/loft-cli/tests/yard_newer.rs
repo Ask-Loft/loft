@@ -13,14 +13,9 @@ fn newer() -> Yard {
     let note = r#"[{"id": "n1", "kind": "note", "stage": "shape", "markdown": "Kept."}]"#;
     yard.write("s1", ASK, &[]);
     yard.write("s1", note, &[]);
+    yard.reformat(BRANCH, "yardlog/3");
     let folder = yard.folder(BRANCH);
     let root = folder.join("yardlog.yaml");
-    let text = fs::read_to_string(&root).unwrap();
-    fs::write(
-        &root,
-        text.replace("format: yardlog/2", "format: yardlog/3"),
-    )
-    .unwrap();
     for entry in fs::read_dir(&folder).unwrap() {
         let path = entry.unwrap().path();
         if path == root {

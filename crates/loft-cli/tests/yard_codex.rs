@@ -30,12 +30,22 @@ pub fn hook(yard: &Yard, event: &Value) -> Value {
     serde_json::from_slice(&output.stdout).unwrap()
 }
 
-pub fn state(yard: &Yard) -> Value {
-    let file = yard
-        .scratch
+/// The Codex session's adapter state file.
+pub fn state_path(yard: &Yard) -> std::path::PathBuf {
+    yard.scratch
         .home()
-        .join(".yard/codex/codex-session/state.json");
-    serde_json::from_slice(&fs::read(file).unwrap()).unwrap()
+        .join(".yard/codex/codex-session/state.json")
+}
+
+pub fn state(yard: &Yard) -> Value {
+    serde_json::from_slice(&fs::read(state_path(yard)).unwrap()).unwrap()
+}
+
+/// Puts `request` in the adapter's queue `field`: `events`, or the detached `in_flight` batch.
+pub fn queue(yard: &Yard, field: &str, request: &Value) {
+    let mut kept = state(yard);
+    kept[field].as_array_mut().unwrap().push(request.clone());
+    fs::write(state_path(yard), kept.to_string()).unwrap();
 }
 
 /// Yard Log as the Codex session reads it.
