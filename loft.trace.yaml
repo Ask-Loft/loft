@@ -35355,6 +35355,12 @@ links:
       - file: "crates/loft-cli/tests/yard_claude_guards.rs"
         name: "a_refusal_reaches_the_page_in_its_session_s_activity_with_its_rule_and_its_stage"
         body: 34b05d1da146cdd192ca74e73f2adc543677360fc426f270ca00e4167c4e206a
+  - node: 01a228d7-a35f-769f-911e-0f5d152a5936
+    reviewed: 2eade0f0a6631e0409caf5d208e98d0d70af8b0015af92281b9e7941bc99da9f
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/timeline.test.js"
+        name: "a stage that holds guard marks and no block the timeline shows is drawn with its marks"
+        body: 88856e8345006512091184861be432e19a0e5ddd60adccd524d40dafc59c3fee
   - node: 01a228d7-a35f-769f-911e-0f5f18fb8d03
     reviewed: ddc3bf8546a63033db7e9dc33a0a80df4bb0907012e1c48acc553ccbf759991e
     tests:

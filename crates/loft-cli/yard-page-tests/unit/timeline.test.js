@@ -770,3 +770,19 @@ test('a guard\'s refusal is marked on its agent\'s band of the stretch it was ma
   assert.deepEqual(lines, ['Warned build-without-approved-planClaude Code', 'Kept code-in-specClaude Code · Explore subagent']);
   assert.equal(drawn.textContent.includes('edit-in-plan'), false, 'a mark of another stage is drawn in that stage only');
 });
+
+test('a stage that holds guard marks and no block the timeline shows is drawn with its marks', () => {
+  const empty = stage('t', 'T', 'active', []);
+  const shown = log([empty], {
+    activity: [{
+      session: 's1',
+      guards: [{ at: '2026-01-01T10:05:40Z', rule: 'edit-in-plan', response: 'refused', stage: empty.key }],
+    }],
+  });
+  const drawn = timeline(shown, context(shown, { modes: stretches(shown), guards: guardMarks(shown), chosen: { stage: 't' } }));
+  const lines = [...drawn.querySelectorAll('.blocks .guard-line')].map((line) => line.textContent);
+  assert.deepEqual(lines, ['Refused edit-in-planClaude Code']);
+  assert.equal(drawn.querySelector('.stage .empty'), null, 'not said to be empty');
+  const bare = timeline(shown, context(shown, { modes: stretches(shown), guards: [], chosen: { stage: 't' } }));
+  assert.equal(bare.querySelector('.stage .empty')?.textContent, 'No block has been written in this stage yet.');
+});
