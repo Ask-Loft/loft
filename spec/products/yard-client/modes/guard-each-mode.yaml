@@ -40,6 +40,8 @@ requirements:
         name: "The page marks each refusal and warning on its agent's band and in the Gantt chart, with its rule."
       - key: 01a228d7-a35f-769f-911e-0f5d152a5936
         name: "A stage that holds refusals or warnings and no block the timeline shows is drawn on the timeline with its marks."
+      - key: 01a2297f-a1c7-775c-a4d2-d6b4947ec2ac
+        name: "A breach kept once its commit is made names the commit, and each commit is kept as one breach: one the guard told of before it ran is not kept again once it is made, and one that two shell calls running at once both find is marked once on the page."
   - key: 01a228d7-a35f-769f-911e-0f5e98aa396b
     statement:
       form: ubiquitous
@@ -136,7 +138,7 @@ requirements:
       - key: 01a21e01-0049-7466-8c54-e547a558286d
         name: "A commit of `spec/` is let through once the person approves the approval that follows that view in its stage."
       - key: 01a222ec-0f55-702d-af3e-534b7c47db0e
-        name: "An approval in another stage, or placed before the view, does not count for the view."
+        name: "Only the approval placed directly after the view in its stage counts for the view: one in another stage, one placed before the view, and one placed after another block that follows the view do not."
       - key: 01a21e01-0049-7466-8c54-e548f941975b
         name: "A commit of `spec/` is let through with no approval of its own while an approved build plan pre-approves the specification's edits."
       - key: 01a222ec-0f55-702d-af3e-534c953cd13e
@@ -145,6 +147,10 @@ requirements:
         name: "A commit of `spec/` is refused while what it would hold under `spec/` differs from the working tree's `spec/`: an untracked file under `spec/`, a change under `spec/` it leaves out, or, in a commit given neither `--all` nor pathspecs, an unstaged change to a file under `spec/`."
       - key: 01a22323-d82d-7456-bf65-9725dd14a1eb
         name: "A file under `spec/` with a path component that begins with `.`, such as an editor's swap file, is no part of what the commit must hold."
+      - key: 01a2297f-a1c7-775c-a4d2-d6b530af22ba
+        name: "A commit of `spec/` is refused while the working tree holds a file under `spec/` that git ignores, naming the file to remove or stop ignoring."
+      - key: 01a2297f-a1c7-775c-a4d2-d6b64729c3dd
+        name: "A commit of `spec/` that the guard could not judge before it ran, such as one whose files a `git add` in the same shell call stages, one given `--pathspec-from-file`, one run with `--amend` or one a script makes, is kept as a breach once it is made where the spec gate, read from the tree as the call leaves it, did not let it."
   - key: 01a21e01-0049-7466-8c54-e54921148e6c
     statement:
       form: unwanted
@@ -223,5 +229,7 @@ requirements:
         name: "A rejected plan pre-approves nothing."
       - key: 01a21e01-0049-7466-8c54-e560210cb059
         name: "A later approved plan that does not pre-approve the specification's edits ends the pre-approval."
+      - key: 01a2297f-a1c7-775c-a4d2-d6b7fba622ef
+        name: "The latest approval given to any plan decides the pre-approval: a plan approved later ends an earlier plan's pre-approval though it is rewritten or sent again afterward."
       - key: 01a21e01-0049-7466-8c54-e561e37fa025
         name: "The pre-approval leaves every other step of the spec gate in place."

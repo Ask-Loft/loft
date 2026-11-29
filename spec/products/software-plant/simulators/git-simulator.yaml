@@ -89,6 +89,8 @@ requirements:
         name: "The staged call and the call with pathspecs print the original path of a renamed entry as well as its new one, and the unstaged call prints only the new path of a rename changed again in the working tree."
       - key: 01a21e65-a60f-77c1-a2c3-0ab8e3c9ca49
         name: "No call prints an untracked file."
+      - key: 01a2297f-a1c6-7273-862f-87d85be9d347
+        name: "`ls-files -z --others --ignored --exclude-standard --full-name -- <pathspec>…` prints, sorted and each ended by a NUL, the path from the top level of each file the scenario scripts as ignored that a pathspec, read from the scenario's prefix, names, and no other call prints an ignored file."
       - key: 01a222ec-0f54-76a2-bbc1-a33a9f2aee59
         name: "`rev-parse -q --verify HEAD` prints the head commit the scenario scripts, and exits 1 printing nothing where it scripts none."
       - key: 01a222ec-0f54-76a2-bbc1-a33b35236fc6
