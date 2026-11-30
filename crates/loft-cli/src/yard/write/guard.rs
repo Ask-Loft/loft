@@ -36,10 +36,11 @@ fn judge(
     .into_iter()
     .filter_map(|(taken, action)| taken.then_some(action))
     .collect();
-    // A `spec-change` view the batch records is computed over the tree as it now stands.
+    // A `spec-change` view the batch records is computed over the tree as it now stands, and
+    // records its state root only where the tree has one.
     let viewed = inputs.iter().any(|input| {
         matches!(&input.request, Request::Loft(request) if request.view == yardlog::body::View::SpecChange)
-    });
+    }) && guard::has_state_root(root);
     let judged = guard::judge(agent, (log, root), &actions, viewed);
     let events: Vec<serde_json::Value> = judged
         .iter()

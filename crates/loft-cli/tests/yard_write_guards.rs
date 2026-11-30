@@ -86,6 +86,26 @@ fn an_approval_sent_in_spec_needs_a_view_at_the_state_root_in_yard_log_or_in_its
 }
 
 #[test]
+fn a_view_in_the_same_write_lets_no_approval_through_where_the_tree_has_no_state_root() {
+    let (yard, _served) = in_spec();
+    let feature = yard
+        .scratch
+        .0
+        .join("spec/products/reading-list/sharing/share-a-list.yaml");
+    let mut text = std::fs::read_to_string(&feature).unwrap();
+    text.push_str("mentions:\n  - 01a00000-0000-7000-8000-000000000000\n");
+    std::fs::write(&feature, text).unwrap();
+    let with_view = r#"[{"id": "v1", "kind": "loft", "stage": "build", "view": "spec-change"},
+        {"id": "a1", "kind": "approval", "stage": "build", "title": "A", "markdown": "x"}]"#;
+    let written = yard.write("s1", with_view, &["--send"]);
+    assert!(
+        refused_by(&written)
+            .is_some_and(|reason| reason.contains("approval-without-spec-change-view")),
+        "{written}"
+    );
+}
+
+#[test]
 fn an_approval_sent_while_the_latest_view_was_recorded_at_another_state_root_is_refused() {
     let (yard, _served) = in_spec();
     yard.write(

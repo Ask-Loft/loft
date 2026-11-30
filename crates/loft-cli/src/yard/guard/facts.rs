@@ -86,6 +86,16 @@ pub fn plans(log: &YardLog, agent: &Agent, warned_in_stage: bool) -> Plans {
     }
 }
 
+/// Whether the tree at `root` has a state root: its specification reads and its references
+/// resolve.
+pub fn has_state_root(root: &Path) -> bool {
+    crate::stop::read_files(root)
+        .ok()
+        .as_ref()
+        .and_then(state_root)
+        .is_some()
+}
+
 /// The state root of the tree `files`, where its specification reads and its references
 /// resolve.
 fn state_root(files: &Files) -> Option<String> {

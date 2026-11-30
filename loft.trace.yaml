@@ -35736,6 +35736,12 @@ links:
       - file: "crates/loft-cli/tests/yard_write_guards.rs"
         name: "an_approval_sent_in_spec_needs_a_view_at_the_state_root_in_yard_log_or_in_its_own_batch"
         body: 47d5945f564ee006a801c7df39e8a3cd8fb385a05990f5e164929cb2a264c616
+  - node: 01a22c2b-0e59-7556-81eb-eb38071a1104
+    reviewed: cc2b4f071e973c11e878ba3150bd1c030cea0cfbd54b4a585200e0d5cfb3cda6
+    tests:
+      - file: "crates/loft-cli/tests/yard_write_guards.rs"
+        name: "a_view_in_the_same_write_lets_no_approval_through_where_the_tree_has_no_state_root"
+        body: b183abe6032d4df9a92a99e2ec809efcf0d49a34c7910e84213540f1bd487737
   - node: 01a21e01-0049-7466-8c54-e54cd0e0a826
     reviewed: 58da0514fae03567433cf374ecadce8ebad52db2f4018ea3a8f44eff5a9a253b
     tests:
