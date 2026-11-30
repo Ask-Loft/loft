@@ -17,7 +17,7 @@ use yardlog::guards::Response;
 use super::hook::Hook;
 use super::store::{HEADS, Store};
 use crate::yard::consult::{commands_of, git_commit};
-use crate::yard::guard::{self, Before, Call, Judged};
+use crate::yard::guard::{self, Before, Call, Judged, Watched};
 
 /// The most shell calls whose commit a session keeps at once.
 const WATCHED: usize = 64;
@@ -35,7 +35,7 @@ const EDITS: [(&str, &str); 4] = [
 pub fn before_tool(hook: &Hook, at: Time) -> Value {
     let (call, watched) = tool_call(hook);
     let judged = call.and_then(|call| judged(hook, at, call));
-    if let Some(before) = watched.and_then(|dir| guard::before(judged.as_ref(), &dir)) {
+    if let Some(before) = watched.and_then(|watched| guard::before(judged.as_ref(), &watched)) {
         let _ = keep_head(hook, &before);
     }
     judged
@@ -144,7 +144,7 @@ fn judged(hook: &Hook, at: Time, call: Call) -> Option<Judged> {
 
 /// What the tool call `hook` starts, for the guards: an edit of the file it names, or a
 /// `git commit` it runs; and for a shell call, the directory to watch.
-fn tool_call(hook: &Hook) -> (Option<Call>, Option<PathBuf>) {
+fn tool_call(hook: &Hook) -> (Option<Call>, Option<Watched>) {
     let Some(tool) = hook.field("tool_name") else {
         return (None, None);
     };

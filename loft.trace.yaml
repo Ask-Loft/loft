@@ -35619,6 +35619,12 @@ links:
       - file: "crates/loft-cli/tests/yard_claude_guard_commits.rs"
         name: "a_commit_whose_index_an_earlier_command_of_the_call_changes_is_not_judged_before_it_runs"
         body: ff233bf05d4908df9a2d39d9990d4dc98d870f7f72193e1a0e9173d53dc11a08
+  - node: 01a22c2b-0e59-7556-81eb-eb35ca13a29d
+    reviewed: dcdefeebd1321991367616809a918ce8bfe97fd2c2a20361ff1b2bcd12abfddc
+    tests:
+      - file: "crates/loft-cli/tests/yard_claude_guard_after.rs"
+        name: "a_commit_that_concludes_a_merge_a_cherry_pick_or_a_revert_is_neither_denied_nor_kept"
+        body: 6c30bc6639c68b5270e7d07fcbd89999d6ba5239ac5d7b927609056430a7ecb1
   - node: 01a2230e-ecf3-76e2-96bc-09fb03b79f40
     reviewed: dadf98bc72c854554f0a7d689e6d93e358013afe0009767904c0382e6c872092
     tests:

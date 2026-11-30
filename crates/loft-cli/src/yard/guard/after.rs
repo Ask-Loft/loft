@@ -4,7 +4,8 @@
 //! under `spec/` and files elsewhere, or files under `spec/` the spec gate, read from the tree as
 //! the call leaves it, did not let through, is kept as a breach that names the commit, recorded
 //! whatever the repository's level, since it is already made. A checkout, a merge or a reset
-//! moves `HEAD` and makes none.
+//! moves `HEAD` and makes none, and a commit that concludes a merge, a cherry-pick or a revert
+//! carries work the agent did not split, so it is neither judged nor kept.
 
 use std::path::{Path, PathBuf};
 
@@ -20,14 +21,25 @@ use crate::yard::consult::Commit;
 const WALKED: usize = 64;
 
 /// What a hook keeps before a shell call: the directory it watches, whether a commit was checked
-/// out there, the newest reflog entry, by its commit, selector and subject, and whether the
-/// guard already told of the breach of the call's first commit.
+/// out there, the newest reflog entry, by its commit, selector and subject, whether the guard
+/// already told of the breach of the call's first commit, and whether that commit concludes a
+/// merge, a cherry-pick or a revert.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Before {
     pub dir: String,
     pub born: bool,
     pub mark: Option<[String; 3]>,
     pub told_first: bool,
+    #[serde(default)]
+    pub concludes: bool,
+}
+
+/// What a hook watches of a shell call: the directory, and whether the commit the call runs
+/// first concludes a merge, a cherry-pick or a revert stopped there.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Watched {
+    pub dir: PathBuf,
+    pub concludes: bool,
 }
 
 /// An entry as [`Before`] keeps it.
@@ -39,22 +51,36 @@ fn mark(entry: Logged) -> [String; 3] {
 /// judge before it runs, where the guard reads any of it, and the directory to watch, since a
 /// call may make commits the guard does not read whole: one in a script, a second commit after
 /// the first, or one whose files a `git add` of the same call stages; and pathspecs read from a
-/// file or an amend, which leave nothing read.
-pub fn shell_call(commit: Option<Commit>, dir: &Path) -> (Option<Call>, PathBuf) {
+/// file or an amend, which leave nothing read. A commit that concludes a merge, a cherry-pick or
+/// a revert is not judged.
+pub fn shell_call(commit: Option<Commit>, dir: &Path) -> (Option<Call>, Watched) {
     let watched = commit
         .as_ref()
         .map_or_else(|| dir.to_owned(), |commit| PathBuf::from(&commit.dir));
-    let call = commit.filter(|commit| !commit.unread).map(Call::Commit);
-    (call, watched)
+    let concludes = commit.is_some() && GitCommand::default().concluding(&watched).unwrap_or(false);
+    let call = commit
+        .filter(|commit| !commit.unread && !concludes)
+        .map(Call::Commit);
+    (
+        call,
+        Watched {
+            dir: watched,
+            concludes,
+        },
+    )
 }
 
 /// What `before` keeps of the commits checked out in `watched` before a shell call that no
 /// breach stopped; none where the guard refused the call, where no tree at or above `watched`
 /// holds a specification, or outside a repository.
-pub fn before(judged: Option<&Judged>, watched: &Path) -> Option<Before> {
+pub fn before(judged: Option<&Judged>, watched: &Watched) -> Option<Before> {
     if judged.is_some_and(|judged| judged.response() == Response::Refuse) {
         return None;
     }
+    let Watched {
+        dir: watched,
+        concludes,
+    } = watched;
     crate::yard::spec_state::holding_spec(watched)?;
     let git = GitCommand::default();
     let born = git.head(watched).ok()?.is_some();
@@ -69,6 +95,7 @@ pub fn before(judged: Option<&Judged>, watched: &Path) -> Option<Before> {
         mark,
         // The commit read before the call is its first, and its breach was kept already.
         told_first: judged.is_some(),
+        concludes: *concludes,
     })
 }
 
@@ -111,9 +138,17 @@ fn made_since(git: &GitCommand, before: &Before) -> Vec<String> {
     since
         .iter()
         .rev()
-        .filter(|entry| entry.made())
+        .filter(|entry| entry.made() && !concludes(entry))
         .map(|entry| entry.commit.clone())
         .collect()
+}
+
+/// Whether `entry` records a commit that concludes a merge or a cherry-pick, which carries
+/// another branch's work.
+fn concludes(entry: &Logged) -> bool {
+    ["commit (merge)", "commit (cherry-pick)"]
+        .iter()
+        .any(|subject| entry.subject.starts_with(subject))
 }
 
 /// The breaches of the commits `agent`'s call made since `before`, oldest first, each naming its
@@ -122,7 +157,7 @@ fn made_since(git: &GitCommand, before: &Before) -> Vec<String> {
 pub fn after(agent: &Agent, before: &Before) -> Vec<Judged> {
     let git = GitCommand::default();
     let dir = Path::new(&before.dir);
-    let skipped = usize::from(before.told_first);
+    let skipped = usize::from(before.told_first || before.concludes);
     let (commits, actions): (Vec<String>, Vec<Action>) = made_since(&git, before)
         .into_iter()
         .skip(skipped)

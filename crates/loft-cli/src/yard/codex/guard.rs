@@ -7,7 +7,7 @@
 //! reads whole, the commit checked out is kept in the session's state by the call, and after it
 //! a commit made since that holds `spec/` and other files is recorded.
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use serde_json::Value;
 use yardlog::Agent;
@@ -17,7 +17,7 @@ use super::consulted::Call as Parsed;
 use super::state::{Files, State};
 use super::translate::{Hook, HookKind, refused_end};
 use crate::yard::consult::git_commit;
-use crate::yard::guard::{self, Before, Call, Judged};
+use crate::yard::guard::{self, Before, Call, Judged, Watched};
 
 /// The most breaches told at a turn's end that a session's state keeps for the next prompt.
 const TOLD: usize = 8;
@@ -52,7 +52,7 @@ pub fn judge(
         _ => (None, None),
     };
     let judged = call.and_then(|call| guard::judge_call(agent, Path::new(hook.dir()), call));
-    let before = watched.and_then(|dir| guard::before(judged.as_ref(), &dir));
+    let before = watched.and_then(|watched| guard::before(judged.as_ref(), &watched));
     (judged, before)
 }
 
@@ -169,7 +169,7 @@ pub fn reply(hook: &Hook, judged: &Judged) -> Option<Value> {
 
 /// What the tool call `parsed` starts, for the guards: a patch of the files it names, or a
 /// `git commit` it runs; and for a shell call, the directory to watch.
-fn tool_call(parsed: &Parsed) -> (Option<Call>, Option<PathBuf>) {
+fn tool_call(parsed: &Parsed) -> (Option<Call>, Option<Watched>) {
     if !parsed.edited.is_empty() {
         let at = Path::new(&parsed.patched_in);
         let edit = Call::Edit(parsed.edited.iter().map(|path| at.join(path)).collect());
@@ -200,6 +200,7 @@ mod tests {
             born: true,
             mark: None,
             told_first: false,
+            concludes: false,
         }
     }
 
