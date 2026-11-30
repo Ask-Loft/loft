@@ -202,6 +202,29 @@ fn a_rejection_in_the_terminal_may_leave_the_reason_out() {
 }
 
 #[test]
+fn a_plan_whose_pre_approval_changes_after_its_outcome_has_none_until_decided_again() {
+    let mut log = planned();
+    let plan = |title: &str, preapproves: bool| json!([{"id": "p1", "kind": "plan", "stage": "design", "title": title, "markdown": "Do it.", "preapprovesSpecEdits": preapproves}]);
+    sent(&mut log, &plan("P", false), 2);
+    log.answer(
+        &[outcome(&log, "p1", Verdict::Approved, None)],
+        &person(Channel::Page, 3),
+    )
+    .unwrap();
+    write(
+        &mut log,
+        &plan("Renamed", false),
+        &context(&main_agent(), 4),
+    );
+    assert!(
+        log.find(&handle("p1")).unwrap().counted(&log).is_some(),
+        "a change of neither the Markdown nor the pre-approval keeps the outcome"
+    );
+    write(&mut log, &plan("Renamed", true), &context(&main_agent(), 5));
+    assert!(log.find(&handle("p1")).unwrap().counted(&log).is_none());
+}
+
+#[test]
 fn a_plan_rewritten_after_its_outcome_has_none_until_decided_again() {
     let mut log = planned();
     let plan = |markdown: &str| json!([{"id": "p1", "kind": "plan", "stage": "design", "title": "P", "markdown": markdown, "planMode": true}]);

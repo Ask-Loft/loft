@@ -6,6 +6,7 @@
 pub mod calls;
 pub mod connected;
 pub mod copies;
+pub mod disclosure;
 #[cfg(unix)]
 pub mod npm;
 pub mod oauth;

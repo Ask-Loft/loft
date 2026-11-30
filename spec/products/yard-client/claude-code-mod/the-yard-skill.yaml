@@ -307,3 +307,16 @@ requirements:
         name: "The skill says to ask the person, as one decision point, about the findings the agent disputes or that would change the scope."
       - key: 01a1a75a-9d00-7185-8c68-c2ad0eb92742
         name: "The skill says to run `/simplify` and then `/code-review` as the review."
+  - key: 01a21e01-0049-7466-8c54-e51abdbd25c0
+    statement:
+      form: optional
+      where: "the working tree holds a Loft specification"
+      system: "the `yard` skill"
+      shall: "tell the agent that the guards hold each of its modes to its work, and that a refusal names the next step to take."
+    criteria:
+      - key: 01a21e01-0049-7466-8c54-e51b7a2816e5
+        name: "The skill names the modes `build`, `plan` and `spec`, and what moves an agent into and out of each."
+      - key: 01a21e01-0049-7466-8c54-e51ca4ed11b6
+        name: "The skill says to take the step a refusal names, rather than work around the refusal."
+      - key: 01a21e01-0049-7466-8c54-e51d7276d124
+        name: "The skill says that a build plan pre-approves the specification's edits of its build only where the person asked for it, through the plan's `preapprovesSpecEdits` field."

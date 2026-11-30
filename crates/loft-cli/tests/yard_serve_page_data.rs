@@ -27,7 +27,7 @@ fn log(yard: &Yard, served: &Served) -> Value {
 }
 
 /// `yard`'s Yard Log of `branch` as the page reads it from `served`, held to the read schema.
-fn log_of(yard: &Yard, served: &Served, branch: &str) -> Value {
+pub fn log_of(yard: &Yard, served: &Served, branch: &str) -> Value {
     let tree = yard.scratch.0.canonicalize().unwrap().display().to_string();
     let reply = served.get(&format!("/api/log?tree={tree}&branch={branch}"));
     let schema = fs::read_to_string(workspace().join("schemas/yard-read.json")).unwrap();
@@ -97,6 +97,25 @@ fn the_page_reads_every_markdown_field_of_a_stage_and_its_blocks_rendered_by_lof
     assert_eq!(
         body("t1")["detailHtml"],
         "<p>Also <code>5ddbbfe</code></p>\n"
+    );
+}
+
+#[test]
+fn a_bare_address_in_a_block_s_markdown_reaches_the_page_as_a_link() {
+    let yard = Yard::new();
+    yard.write(
+        "s1",
+        r#"[
+  {"id": "shape", "kind": "stage", "title": "Shape it", "status": "active"},
+  {"id": "n1", "kind": "note", "stage": "shape", "markdown": "See https://example.com/plan."}
+]"#,
+        &[],
+    );
+    let served = served(&yard);
+    let html = block(&log(&yard, &served), "n1")["version"]["body"]["html"].clone();
+    assert_eq!(
+        html,
+        "<p>See <a href=\"https://example.com/plan\">https://example.com/plan</a>.</p>\n"
     );
 }
 
@@ -179,6 +198,33 @@ fn an_activity_file_that_names_no_host_reaches_the_page_as_a_claude_code_session
     let read = log(&yard, &served);
     assert_eq!(read["activity"][0]["session"], "s1", "{read}");
     assert_eq!(read["activity"][0]["host"], "claude-code");
+}
+
+#[test]
+fn a_subagent_s_stretches_of_plan_and_spec_reach_the_page_with_its_id_and_type() {
+    let yard = Yard::new();
+    yard.write("s1", NOTES, &[]);
+    let folder = yard.folder(BRANCH).join("activity");
+    fs::create_dir_all(&folder).unwrap();
+    let stretch = |started: u32| {
+        format!(
+            "  - started: 2026-01-01T10:00:{started:02}Z\n    ended: 2026-01-01T10:00:{:02}Z\n    agent: a1\n    type: Explore\n",
+            started + 1
+        )
+    };
+    let file = format!(
+        "session: s1\nlastEnded: 2026-01-01T10:00:09Z\nplan:\n{}spec:\n{}",
+        stretch(2),
+        stretch(4)
+    );
+    fs::write(folder.join("s1.yaml"), file).unwrap();
+    let served = served(&yard);
+    let read = log(&yard, &served);
+    let session = &read["activity"][0];
+    for mode in ["plan", "spec"] {
+        assert_eq!(session[mode][0]["agent"], "a1", "{read}");
+        assert_eq!(session[mode][0]["type"], "Explore", "{read}");
+    }
 }
 
 #[test]

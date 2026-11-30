@@ -8,10 +8,12 @@
 //! reached, it answers with nothing, so that Claude Code goes on as it would without the plugin;
 //! so it answers every hook whose working tree does not use Loft, writing nothing (`uses_loft`).
 
+mod guard;
 mod handoff;
 mod hook;
 mod mode;
 mod plan;
+mod spec;
 mod store;
 
 use std::path::PathBuf;
@@ -24,7 +26,7 @@ use crate::finish::Finished;
 use crate::json;
 use hook::Hook;
 
-const SCHEMA: &str = "loft-yard-claude-hook/1";
+const SCHEMA: &str = "loft-yard-claude-hook/2";
 
 /// What the context adds to the briefing for Claude Code: the tool the agent reads with.
 const FOOTER: &str = "Read Yard Log with `yard_read` before writing.";
@@ -104,23 +106,55 @@ fn answer(hook: &Hook, input: &Input) -> Value {
             context(hook, input.port)
         }
         "SubagentStart" => context(hook, input.port),
+        "PreToolUse" => guard::before_tool(hook, at),
         "SessionEnd" => {
             if let Some(pid) = input.host_pid {
                 let _ = handoff::leave(hook, pid, at);
             }
             let _ = mode::forget(hook);
+            let _ = spec::forget(hook);
+            guard::forget(hook);
             json!({})
         }
         "PostCompact" => {
-            post(&hook.main_event("compaction", at));
+            super::post::to_running(&hook.main_event("compaction", at));
             json!({})
         }
         "PermissionRequest" => plan::decide(hook, input.port),
-        event if mode::CARRY.contains(&event) => {
-            if let Ok(Some(kind)) = mode::heard(hook) {
-                post(&hook.main_event(kind, at));
+        "PostToolUseFailure" => {
+            let events: Vec<Value> = spec::heard(hook, at)
+                .ok()
+                .flatten()
+                .into_iter()
+                .chain(guard::after_tool(hook, at))
+                .collect();
+            if !events.is_empty() {
+                super::post::to_running(&Value::Array(events));
             }
             json!({})
+        }
+        event if mode::CARRY.contains(&event) => {
+            let kept = if event == "Stop" {
+                guard::before_stop(hook, at)
+            } else {
+                json!({})
+            };
+            let mode = mode::heard(hook).ok().flatten();
+            let committed = if event == "PostToolUse" {
+                guard::after_tool(hook, at)
+            } else {
+                Vec::new()
+            };
+            let events: Vec<Value> = mode
+                .map(|kind| hook.main_event(kind, at))
+                .into_iter()
+                .chain(spec::heard(hook, at).ok().flatten())
+                .chain(committed)
+                .collect();
+            if !events.is_empty() {
+                super::post::to_running(&Value::Array(events));
+            }
+            kept
         }
         _ => json!({}),
     }
@@ -134,13 +168,6 @@ fn served(hook: &Hook, input: &Input, at: yardlog::Time) -> bool {
             && input
                 .host_pid
                 .is_some_and(|pid| handoff::pending(hook, pid, at)))
-}
-
-/// Posts an event to the page server that runs; an event no page server takes is dropped.
-fn post(event: &Value) {
-    if let Some(home) = yardlog_store::home::Home::from_env() {
-        let _ = super::post::events(&home, event);
-    }
 }
 
 /// The calling agent's briefing as context, followed by the line that tells it how to read Yard

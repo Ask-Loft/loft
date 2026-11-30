@@ -162,7 +162,7 @@ fn a_branch_s_yard_log_reads_as_loft_yard_read_gives_it_with_every_version() {
             tree(&yard.scratch)
         ))
         .json();
-    assert_eq!(read["schema"], "loft-yard-read/3");
+    assert_eq!(read["schema"], "loft-yard-read/4");
     assert_eq!(read["inherited"], false);
     let question = block(&read, "q1");
     let versions = question["versions"].as_array().unwrap();
@@ -306,13 +306,7 @@ fn a_block_decided_elsewhere_first_keeps_its_first_outcome() {
 fn a_yard_log_of_a_newer_format_is_listed_as_such_and_takes_no_answer() {
     let yard = Yard::new();
     yard.write("s1", ASK, &["--send"]);
-    let root = yard.folder(BRANCH).join("yardlog.yaml");
-    let text = fs::read_to_string(&root).unwrap();
-    fs::write(
-        &root,
-        text.replace("format: yardlog/1", "format: yardlog/9"),
-    )
-    .unwrap();
+    yard.reformat(BRANCH, "yardlog/9");
     let served = Served::start(&yard, &["--tree", &yard.scratch.0.display().to_string()]);
     let listing = served.get("/api/trees").json();
     let log = &listing["repositories"][0]["trees"][0]["logs"][0];

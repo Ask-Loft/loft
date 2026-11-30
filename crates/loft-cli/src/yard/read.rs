@@ -24,7 +24,7 @@ use super::working_tree::{Follows, target};
 use crate::cli::Output;
 use crate::finish::Finished;
 
-pub const SCHEMA: &str = "loft-yard-read/3";
+pub const SCHEMA: &str = "loft-yard-read/4";
 const OUTCOME: &str = "read";
 
 /// What a read read, as `--mark-read` records it: Yard Log's key and the revision.
@@ -61,7 +61,7 @@ fn detached(place: &Place, port: u16) -> Value {
 }
 
 /// The calling agent's briefing, as `loft yard read --context --mark-read` gives it: the read
-/// it shows is recorded as the agent's last.
+/// it shows is recorded as the agent's last, and an unknown level of the guards is named.
 pub fn briefing_of(dir: &Path, agent: Runner, port: u16) -> Result<Value, Failure> {
     let args = ReadArgs {
         since: None,
@@ -78,7 +78,15 @@ pub fn briefing_of(dir: &Path, agent: Runner, port: u16) -> Result<Value, Failur
             format: Some(crate::cli::Format::Json),
         },
     };
-    document(dir, args)
+    let mut briefing = document(dir, args)?;
+    // Where Yard Log is open, the guards act, and an unknown level of theirs is named.
+    let note = (briefing["yardLog"]["closedBy"] == "open")
+        .then(|| super::guard::unknown_level(Path::new(briefing["tree"].as_str()?)))
+        .flatten();
+    if let (Some(note), Some(text)) = (note, briefing["context"]["text"].as_str()) {
+        briefing["context"]["text"] = json!(format!("{text}\n{note}"));
+    }
+    Ok(briefing)
 }
 
 pub fn document(dir: &Path, args: ReadArgs) -> Result<Value, Failure> {

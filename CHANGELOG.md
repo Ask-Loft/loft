@@ -8,31 +8,6 @@ Format and the hashing algorithm carry their own versions, which `loft --version
 What 2.5.0 will hold beyond the releases of 2.4, which it holds as well: the entries under
 Unreleased below, and those of each 2.4 release still to come.
 
-- Yard Client acts only in a repository that uses Loft, so the Loft plugin can stay enabled for a
-  person in every project (#37). A working tree uses Loft where its directory, or one above it up
-  to the top of its worktree, holds `spec/loftspec.yaml`, `loft.lock.json` or a Yard Log of any
-  branch under `.yard/`, or where `git config loft.yard true` turns Yard Client on, for every
-  worktree of the repository, or with `--global` for every repository; git reads the value as a
-  boolean, so an empty value or one that is no boolean turns nothing on. Elsewhere
-  `loft yard claude hook`, `loft yard codex hook` and `loft yard codex watch` answer every hook
-  with nothing and write nothing, neither a lock under `.git/` nor a file in `~/.yard/`, and start
-  no worker; until now each briefed the agent toward Yard and left files in any repository. A
-  session that continues after `/clear` one that Yard Client served is served too, and a Codex
-  worker still stops at its session's end where the tree stopped using Loft meanwhile. The Claude
-  Code mod, where its `loft` speaks a protocol it speaks, stays off for such a session without a
-  notice: no Yard tools, no page server and no events, and `AskUserQuestion` and `ExitPlanMode` no
-  longer open Yard Log in the working tree. It decides for its session as the command hooks do: a
-  session whose working stage lies in another worktree that uses Loft gets Yard Client wherever it
-  started, and while Yard Client is off each session start, after `/clear` or a resume, checks
-  again. A new session started in a folder that holds several repositories, and is none of them,
-  gets no Yard tools unless `git config --global loft.yard true`. The machine's own `~/.yard/`,
-  and the directory `LOFT_YARD_HOME` names, never count as a Yard Log.
-  `loft yard protocol` reports whether the working tree of its directory uses Loft, and what shows
-  it, as `workingTree`, and with `--session` (and `--host`) that of the session's main agent;
-  without `--format json` it names the file that shows it. Its schema becomes
-  `loft-yard-protocol/3`, and the protocol stays 4. The `yard` skill's description names the
-  repositories it applies to. A repository where an earlier plugin already wrote `.yard/` counts
-  as one that uses Loft until that directory is removed; `loft yard protocol` names it.
 - `loft pull` reads a document its remote serves to anyone, a public document, without a sign-in.
   Where it has no sign-in it can send to the remote's address (none is kept, there is no
   configuration directory, the one kept is for another origin, or its refresh is refused) and
@@ -215,7 +190,152 @@ Unreleased below, and those of each 2.4 release still to come.
   alone does not settle them. `schemas/check.json` lists the rule, and the published lint defaults state it. This
   repository's specification defines `KB` and `MB` as terms.
 
+## 2.4.4-alpha.1 (2026-11-30)
+
+The first prerelease of 2.4.4: `npm install @ask-loft/loft@alpha`, or
+`cargo install --locked loft-cli --version 2.4.4-alpha.1`. It lets you try each agent's mode,
+`build`, `plan` or `spec`, kept for a session's main agent and each subagent on Claude Code and on
+Codex, with the Yard page drawing each agent's stretches of plan and spec mode on its own band.
+It also lets you try the guards that hold each mode to its work: an edit outside `spec/` while
+the specification waits for its gate, a commit that mixes `spec/` with code, a stage made active
+or a plan sent in `spec`, and a turn ended in `spec` with no approval sent. Choose how strictly
+they act with `git config --local loft.guards enforce`, `warn` or `record`. Yard Log's format is
+now `yardlog/2`, and `loft yard read`, `loft yard write` and `loft yard claude hook` write new
+versions of their output schemas; update the plugins with `loft`. Yard Client now acts only in a
+repository that uses Loft, so the Loft plugin can stay enabled in every project. The entries under
+Unreleased below list everything 2.4.4 will hold.
+
 ## Unreleased
+
+- Yard Client acts only in a repository that uses Loft, so the Loft plugin can stay enabled for a
+  person in every project (#37). A working tree uses Loft where its directory, or one above it up
+  to the top of its worktree, holds `spec/loftspec.yaml`, `loft.lock.json` or a Yard Log of any
+  branch under `.yard/`, or where `git config loft.yard true` turns Yard Client on, for every
+  worktree of the repository, or with `--global` for every repository; git reads the value as a
+  boolean, so an empty value or one that is no boolean turns nothing on. Elsewhere
+  `loft yard claude hook`, `loft yard codex hook` and `loft yard codex watch` answer every hook
+  with nothing and write nothing, neither a lock under `.git/` nor a file in `~/.yard/`, and start
+  no worker; until now each briefed the agent toward Yard and left files in any repository. A
+  session that continues after `/clear` one that Yard Client served is served too, and a Codex
+  worker still stops at its session's end where the tree stopped using Loft meanwhile. The Claude
+  Code mod, where its `loft` speaks a protocol it speaks, stays off for such a session without a
+  notice: no Yard tools, no page server and no events, and `AskUserQuestion` and `ExitPlanMode` no
+  longer open Yard Log in the working tree. It decides for its session as the command hooks do: a
+  session whose working stage lies in another worktree that uses Loft gets Yard Client wherever it
+  started, and while Yard Client is off each session start, after `/clear` or a resume, checks
+  again. A new session started in a folder that holds several repositories, and is none of them,
+  gets no Yard tools unless `git config --global loft.yard true`. The machine's own `~/.yard/`,
+  and the directory `LOFT_YARD_HOME` names, never count as a Yard Log.
+  `loft yard protocol` reports whether the working tree of its directory uses Loft, and what shows
+  it, as `workingTree`, and with `--session` (and `--host`) that of the session's main agent;
+  without `--format json` it names the file that shows it. Its schema becomes
+  `loft-yard-protocol/3`, and the protocol stays 4. The `yard` skill's description names the
+  repositories it applies to. A repository where an earlier plugin already wrote `.yard/` counts
+  as one that uses Loft until that directory is removed; `loft yard protocol` names it.
+- Yard Client keeps each agent's mode, `build`, `plan` or `spec`, for a session's main agent and
+  each subagent, on Claude Code and on Codex alike, from one mode machine over the session's
+  events and Yard Log. Spec mode begins with an edit under `spec/` and ends only once `spec/`
+  holds no change, and making a stage `active` returns its writer to `build`. The Yard page draws
+  each agent's stretches of plan and spec mode on its own band, and each block under the band of
+  the agent that wrote it, where it used to match blocks to modes by time across every session.
+  A spec band no longer spills over the build that follows the specification's approval.
+- Guards hold each mode to its work, in the hosts' hooks and in `loft yard write`. While its
+  specification has not passed its gate, an agent is refused an edit outside `spec/`, a stage
+  made `active`, a plan sent and the end of its turn with no approval sent. The gate is passed
+  once the checks pass, a `spec-change` view is recorded at the tree's state root, and the person
+  approves the approval placed directly after it. A commit of `spec/` is refused until then, and
+  while it would not hold `spec/` as the working tree holds it: an untracked, unstaged or
+  ignored file under `spec/`. An edit or a commit that mixes `spec/` with other files is refused,
+  an edit while planning is refused, and code with no approved plan is warned of once in each
+  stage. A commit the guard cannot read before it runs, such as one in a script, one whose index
+  an earlier git command of the same shell call changes, `--amend` or `--pathspec-from-file`, is
+  recorded once made where it breaks a rule. A commit that concludes a merge, cherry-pick or
+  revert is neither refused nor recorded, and `loft.lock.json` and `spec/labels.yaml`, which only
+  `loft publish` writes, count as neither specification nor code. Each refusal and warning is
+  kept in the session's event log and marked on the page.
+- A build plan may pre-approve the specification's edits with `preapprovesSpecEdits`: once the
+  person approves it, the gate takes its approval as given until another plan is approved.
+- `git config --local loft.guards` chooses how strictly the guards act: `enforce`, the default,
+  refuses a breach of a hard rule; `warn` lets everything through and tells the agent; `record`
+  tells nobody and keeps the breach for the page.
+- Yard Log's format is now `yardlog/2`. A release of `loft` before it says that a newer `loft`
+  is needed, where it used to reject a log holding the new fields with an unknown-field error. An
+  open `yardlog/1` log is upgraded at its next change, and a closed one stays as it was written.
+- The `yard` skill teaches the modes and the spec gate, with a reference for each step it routes
+  to.
+- Three outputs gain fields for the modes and the guards, each at a new version. `loft yard read
+  --format json` writes the schema `loft-yard-read/4`: a tree's `stateRoot`, a plan's
+  `preapprovesSpecEdits`, each subagent's stretch of plan or spec mode and each guard's mark.
+  `loft yard write --format json` writes `loft-yard-write/2`: its `warnings`, the error code
+  `guard`, a tree's `stateRoot` and a plan's `preapprovesSpecEdits`. `loft yard claude hook
+  --format json` writes `loft-yard-claude-hook/2`, which answers `PreToolUse` and `Stop` too and
+  may deny a tool or block the end of a turn.
+
+## 2.4.3 (2026-11-27)
+
+- A Claude Code session whose `yardListen` setting is empty no longer narrows the Yard page
+  server to the loopback interface. A session that loads only the project's settings, such
+  as a reviewer started with `claude -p --setting-sources project`, used to replace a page server
+  listening on the address `yardListen` names, such as a tailnet address, with one on the
+  loopback interface alone, and the page then stayed closed to other devices after it ended. Such
+  a session now joins the running page server. Emptying `yardListen` therefore no longer closes
+  the page to other devices at the next session: run `loft yard serve` to do so.
+  ([#38](https://github.com/Ask-Loft/loft/issues/38))
+- A Claude Code session's plan mode ends on the Yard page's Gantt chart when the person approves
+  its plan, on the page or in the terminal. Under a host built on the Agent SDK, which ends
+  `ExitPlanMode` itself and keeps reporting plan mode after the plan is approved on the page,
+  the work that followed the approval used to be shown as planning until the host's next run.
+  A rejected plan keeps plan mode going while the agent revises it. Entering plan mode again
+  with `EnterPlanMode` now always starts a new stretch of plan mode and ends a stretch of spec
+  mode, where the host had gone on reporting plan mode in between.
+  ([#41](https://github.com/Ask-Loft/loft/issues/41))
+
+## 2.4.2 (2026-11-26)
+
+- Yard Client finds a `loft` installed with `cargo install` where the app that starts Claude Code
+  never read the shell's startup files, as an app opened from the desktop or a host built on the
+  Agent SDK does. While the Claude Code plugin's `loftCommand` setting is `loft`, the mod and the
+  plugin's command hooks now run the `loft` on the search path, else the one in `$CARGO_HOME/bin`
+  or `~/.cargo/bin`, where they used to leave Yard Client off without a word to the agent. Where
+  no `loft` can be run, the session's start tells the agent that Yard Client is off, what was
+  tried and how to turn it on, and every other hook stays silent instead of failing on each tool
+  call. The command hooks run through a new launcher, `hooks/run-loft.sh`.
+  ([#39](https://github.com/Ask-Loft/loft/issues/39))
+- The Yard page server keeps a session it has heard of in about 3 KB of memory, where it used to
+  take about 13 KB: what a session keeps for each Yard Log is now held apart from the map that
+  finds it, so the map's empty slots no longer take its full size. With the 256 sessions it keeps
+  at most, that is about 3 MB less.
+- The Yard page keeps what waits on you within its sidebar. A branch's or worktree's name with
+  nowhere to break, such as `feature/XYZ-0000_some_very_long_branch_name_without_spaces`, used to
+  widen the list past the sidebar's edge and cut every line of it; any name in the sidebar now
+  breaks where it meets the edge. Each waiting question, approval or plan takes at most three
+  lines there, ending in an ellipsis, and gives its whole text while the pointer rests on it; the
+  panel of what waits still shows it in full.
+  ([#26](https://github.com/Ask-Loft/loft/issues/26))
+- The Yard page's sidebar can be widened: drag its right edge, or focus it and press the arrow
+  keys left and right. It opens 248 pixels wide and stays between 200 and 480, always leaving 120
+  pixels of the window beside it, and the width chosen is kept in this browser. In a window
+  narrower than 860 pixels the sidebar laid over the page is sized the same way.
+- Every edge the Yard page lets you drag ends a drag the browser cancels where it reached, and
+  drags by the main button only. Such a drag used to stay in hand, so the edge followed a pointer
+  that merely passed over it.
+- The Yard page draws a bare `http://`, `https://` or `mailto:` address in a block's Markdown as
+  a link where GitHub does, where it used to show it as text: the page server now renders
+  Markdown with comrak, a port of GitHub's renderer. An `_`, `*` or `~` within an address stays
+  part of it rather than making emphasis, and a mark or quote that ends a sentence, or a closing
+  parenthesis the address does not open, stays out of the link. An address in code, in a link the
+  Markdown writes out or after a `[` that opens no link stays as it is. A `www.` address and a
+  bare email address stay text, and a node's name still shows an address as text.
+- A link to a web address in a block's Markdown or in a node's name opens in a new tab, so
+  following it leaves the Yard page as it was; a screen reader hears that it does, and text copied
+  from the block does not hold those words. A link written to a file, or to an address that begins
+  with `//`, is drawn as its text, and an image or a link within a link as its text.
+- Following a footnote on the Yard page, a link to a heading of its block, or another link to a
+  place within the page, brings that place into view and moves the focus to it, where it used to
+  replace the Yard Log shown; opened in a new tab, it shows that same Yard Log.
+- A link to the address of a Yard Log, written as its route or as the page's full address, opens
+  that Yard Log in the same tab.
+- A table column that a block's Markdown aligns to the right or to the center stays so aligned.
 
 ## 2.4.1 (2026-11-22)
 

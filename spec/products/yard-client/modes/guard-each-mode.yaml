@@ -1,0 +1,249 @@
+key: 01a21e01-0049-7466-8c54-e52ca43f3207
+slug: guard-each-mode
+name: "Guard each mode"
+body: |
+  The guards hold each agent to the work of its mode, as "Keep each agent's mode" gives it. They run where an agent acts: in the host's hook before a tool call starts, after it ends and before a turn ends, and in `loft yard write` before it writes. Each guard is a fixed rule over the agent's mode and over facts read without judgment: whether `spec/` holds a change, the tree's state root, what `loft fmt --check` and `loft check --fail-on warning` report, and what Yard Log holds.
+
+  The spec gate is the way out of `spec` that the yard skill describes: the checks pass, a `spec-change` view is recorded at the tree's state root, the approval that follows it is approved or an approved build plan pre-approves it, and `spec/` is committed alone. A guard that refuses names the next step of the gate, or of the plan's decision, so that the agent takes it rather than guess.
+
+  How strictly the guards act is the repository's choice ("Choose how strictly the guards act"). The rule against code without an approved plan is soft; every other rule here is hard.
+realizes:
+  - 01a16469-559e-73c4-85f2-71a7729da1ec
+  - 01a16469-559e-73c4-85f2-71b98f3a0df7
+  - 01a1787c-f7fc-7749-a978-1a96e6c41c4a
+  - 01a183e9-dfcb-7796-a0a4-3ca11fc1a795
+mentions:
+  - 01a12ff0-f5e5-7095-8fa8-24b80bc83d86
+requirements:
+  - key: 01a21e01-0049-7466-8c54-e52da129755e
+    statement:
+      form: event_driven
+      when: "a guard refuses an action or warns of it"
+      system: "the guards"
+      shall: "name the rule, the agent's mode and the next step that lets the action through, and keep the breach as an event of the agent."
+    criteria:
+      - key: 01a21e01-0049-7466-8c54-e52e6bb2845c
+        name: "A refusal or a warning names its rule by the rule's name."
+      - key: 01a21e01-0049-7466-8c54-e52f820d5a22
+        name: "A refusal in `spec` names, in order, the steps of the spec gate still to take."
+      - key: 01a21e01-0049-7466-8c54-e5309a773818
+        name: "A refusal changes nothing in the tree, in Yard Log or in the agent's mode."
+      - key: 01a21e01-0049-7466-8c54-e5318ef292ee
+        name: "Each refusal and each warning is kept in the session's event log with its rule, its agent and its time."
+      - key: 01a22c2b-0e59-7556-81eb-eb32af4ad022
+        name: "A warning or a record of a breach by `loft yard write` is kept only once the batch is written: a batch refused for another reason keeps none."
+      - key: 01a21e01-0049-7466-8c54-e5326c6ce5c8
+        name: "On Claude Code, a refusal before a tool call denies the call through a command hook, with the reason."
+      - key: 01a21e01-0049-7466-8c54-e53301fec366
+        name: "On Codex, a refusal before a tool call denies the call through its native hook, with the reason."
+      - key: 01a21e01-0049-7466-8c54-e53408a4b315
+        name: "A refusal of a write is the outcome of `loft yard write`, with the reason as its error."
+      - key: 01a21e01-0049-7466-8c54-e535d7cd0e97
+        name: "The page marks each refusal and warning on its agent's band and in the Gantt chart, with its rule."
+      - key: 01a228d7-a35f-769f-911e-0f5d152a5936
+        name: "A stage that holds refusals or warnings and no block the timeline shows is drawn on the timeline with its marks."
+      - key: 01a2297f-a1c7-775c-a4d2-d6b4947ec2ac
+        name: "A breach kept once its commit is made names the commit, and each commit is kept as one breach: one the guard told of before it ran is not kept again once it is made, and one that two shell calls running at once both find is marked once on the page."
+  - key: 01a228d7-a35f-769f-911e-0f5e98aa396b
+    statement:
+      form: ubiquitous
+      system: "The guards"
+      shall: "read an agent's mode from every event of its session heard before the action, whether its adapter has delivered the event or still holds it, and from Yard Log."
+    criteria:
+      - key: 01a228d7-a35f-769f-911e-0f5f18fb8d03
+        name: "On Codex, a guard reads the events that the adapter still holds for the session after those it has delivered, in the order they were heard."
+      - key: 01a228d7-a35f-769f-911e-0f60b565a5a0
+        name: "An edit outside `spec/` started right after an edit under `spec/` whose event the Codex adapter still holds is refused."
+      - key: 01a228d7-a35f-769f-911e-0f61e6ac036b
+        name: "An event that the Codex adapter still holds and that moved the agent out of `spec` lets the next edit outside `spec/` through."
+      - key: 01a228d7-a35f-769f-911e-0f6204b8cad8
+        name: "An event that was delivered and that the adapter still holds moves the agent as it would once."
+  - key: 01a228d7-a35f-769f-911e-0f631deb8fe6
+    statement:
+      form: state_driven
+      while: "an agent's tree's `spec/` holds no change against the commit checked out"
+      system: "the guards"
+      shall: "read the agent in `build` where its events leave it in `spec`."
+    criteria:
+      - key: 01a228d7-a35f-769f-911e-0f64a296993a
+        name: "An agent whose events leave it in `spec` is read in `build` by a guard where git says `spec/` holds no change."
+      - key: 01a228d7-a35f-769f-911e-0f65f6bc64e6
+        name: "An agent whose events leave it in `spec` stays in `spec` for a guard while `spec/` holds a change."
+      - key: 01a228d7-a35f-769f-911e-0f6630e4a17e
+        name: "A session whose edits under `spec/` were heard before its adapter told Yard Client whether `spec/` holds a change is let out of `spec` once `spec/` is clean."
+  - key: 01a21e01-0049-7466-8c54-e5368dd90fce
+    statement:
+      form: unwanted
+      if: "an agent in `spec` starts an edit of a file of its tree outside `spec/`"
+      system: "the guards"
+      shall: "refuse the edit, naming the steps of the spec gate still to take."
+    criteria:
+      - key: 01a21e01-0049-7466-8c54-e537fbda77d6
+        name: "An edit of a file of the tree outside `spec/` is refused while its agent is in `spec`."
+      - key: 01a21e01-0049-7466-8c54-e53826331bb0
+        name: "An edit of a file under `spec/` is let through while its agent is in `spec`."
+      - key: 01a21e02-1d23-74d4-9364-4a22017f217a
+        name: "An edit of the trace file `loft.trace.yaml` is let through while its agent is in `spec`."
+      - key: 01a21e01-0049-7466-8c54-e5395773a94a
+        name: "An edit of a file outside the tree is let through."
+  - key: 01a21e01-0049-7466-8c54-e53a97473ed1
+    statement:
+      form: unwanted
+      if: "an agent starts an edit that changes files under `spec/` and other files of its tree at once"
+      system: "the guards"
+      shall: "refuse the edit, naming the two edits to make instead."
+    criteria:
+      - key: 01a21e01-0049-7466-8c54-e53b2a883559
+        name: "A Codex patch that changes a file under `spec/` and a file elsewhere in the tree is refused."
+      - key: 01a21e01-0049-7466-8c54-e53c22e04b7a
+        name: "A patch that changes files under `spec/` alone, or none under it, is let through."
+  - key: 01a21e01-0049-7466-8c54-e53d55d1a8e5
+    statement:
+      form: unwanted
+      if: "an agent starts a commit that holds files under `spec/` and other files of its tree"
+      system: "the guards"
+      shall: "refuse the commit, naming the files under `spec/` to commit alone."
+    criteria:
+      - key: 01a21e01-0049-7466-8c54-e53eeab097f1
+        name: "A commit whose staged files lie under `spec/` and elsewhere is refused before it runs."
+      - key: 01a21e01-0049-7466-8c54-e53fa53d1053
+        name: "A commit run with `--all` counts the changes of tracked files it would stage."
+      - key: 01a21fc2-ab38-768d-8123-f3420f669d4b
+        name: "A commit given pathspecs counts the changes of the tracked files they name, and with `--include` the staged files as well."
+      - key: 01a21fc2-ab38-768d-8123-f34382faa0c4
+        name: "A file renamed out of `spec/` counts as a change under `spec/`."
+      - key: 01a21e01-0049-7466-8c54-e5409fc9fe62
+        name: "Files under `.yard/` and the trace file `loft.trace.yaml` count as neither under `spec/` nor elsewhere."
+      - key: 01a22c2b-0e59-7556-81eb-eb33f7cebd20
+        name: "The lock `loft.lock.json` and `spec/labels.yaml`, which only `loft publish` writes, count as neither under `spec/` nor elsewhere, so the commit of a publish is let through."
+      - key: 01a21e01-0049-7466-8c54-e5418c297b0c
+        name: "A commit that holds files under `spec/` alone, or none under it, is let through."
+      - key: 01a21e01-0049-7466-8c54-e54280c99aed
+        name: "A commit that holds both and that the guard could not read before it ran is kept as a breach once it is made."
+      - key: 01a222ec-0f55-702d-af3e-534af6694d0d
+        name: "A commit given `--pathspec-from-file`, or run with `--amend`, counts as one the guard could not read before it ran."
+      - key: 01a22c2b-0e59-7556-81eb-eb34e48455ae
+        name: "A commit whose index an earlier command of the same shell call changes, such as `git add`, `git reset` or `git restore --staged`, counts as one the guard could not read before it ran."
+      - key: 01a22c2b-0e59-7556-81eb-eb35ca13a29d
+        name: "A commit that concludes a merge, a cherry-pick or a revert, while git names `MERGE_HEAD`, `CHERRY_PICK_HEAD` or `REVERT_HEAD`, is neither refused before it runs nor kept as a breach once it is made, and a commit git's reflog records as concluding a merge or a cherry-pick is never kept as a breach."
+      - key: 01a2230e-ecf3-76e2-96bc-09fb03b79f40
+        name: "Only a commit that git's reflog records as made since the call started counts as made by it: a checkout, a pull, a merge, a reset or a rebase that moves the head commit is not kept as a breach."
+      - key: 01a22c2b-0e59-7556-81eb-eb36b3c9452d
+        name: "Where no commit was checked out before a call, only the commits the call made on the branch it started on count: none where the branch still has no commit after it, and none older than an entry of the reflog that records no commit, such as a checkout."
+      - key: 01a2230e-ecf3-76e2-96bc-09fc78ed2e79
+        name: "Each commit a call makes is read, not only the last, and a call that fails is read as one that succeeds."
+      - key: 01a22c2b-0e59-7556-81eb-eb375d0116d1
+        name: "On Claude Code, a session keeps the commit checked out before at most 64 shell calls at once, and drops the oldest."
+  - key: 01a21e01-0049-7466-8c54-e54344ff1e6c
+    statement:
+      form: unwanted
+      if: "an agent starts a commit that holds files under `spec/` before the spec gate lets it"
+      system: "the guards"
+      shall: "refuse the commit, naming the steps of the spec gate still to take."
+    criteria:
+      - key: 01a21e01-0049-7466-8c54-e5447bddff00
+        name: "A commit of `spec/` is refused while `loft fmt --check` or `loft check --fail-on warning` fails."
+      - key: 01a21e01-0049-7466-8c54-e5454b3790b3
+        name: "A commit of `spec/` is refused while no `spec-change` view was recorded at the tree's state root."
+      - key: 01a21e01-0049-7466-8c54-e5460927fbca
+        name: "A commit of `spec/` is refused while the approval that follows that view in its stage is unsent, open or rejected."
+      - key: 01a21e01-0049-7466-8c54-e547a558286d
+        name: "A commit of `spec/` is let through once the person approves the approval that follows that view in its stage."
+      - key: 01a222ec-0f55-702d-af3e-534b7c47db0e
+        name: "Only the approval placed directly after the view in its stage counts for the view: one in another stage, one placed before the view, and one placed after another block that follows the view do not."
+      - key: 01a21e01-0049-7466-8c54-e548f941975b
+        name: "A commit of `spec/` is let through with no approval of its own while an approved build plan pre-approves the specification's edits."
+      - key: 01a222ec-0f55-702d-af3e-534c953cd13e
+        name: "A pre-approval is read from the version of the plan the person decided, and a plan whose `preapprovesSpecEdits` changes after its decision pre-approves nothing until it is decided again."
+      - key: 01a222ec-0f55-702d-af3e-534d665f141b
+        name: "A commit of `spec/` is refused while what it would hold under `spec/` differs from the working tree's `spec/`: an untracked file under `spec/`, a change under `spec/` it leaves out, or, in a commit given neither `--all` nor pathspecs, an unstaged change to a file under `spec/`."
+      - key: 01a22323-d82d-7456-bf65-9725dd14a1eb
+        name: "A file under `spec/` with a path component that begins with `.`, such as an editor's swap file, is no part of what the commit must hold."
+      - key: 01a2297f-a1c7-775c-a4d2-d6b530af22ba
+        name: "A commit of `spec/` is refused while the working tree holds a file under `spec/` that git ignores, naming the file to remove or stop ignoring."
+      - key: 01a2297f-a1c7-775c-a4d2-d6b64729c3dd
+        name: "A commit of `spec/` that the guard could not judge before it ran, such as one whose files a `git add` in the same shell call stages, one given `--pathspec-from-file`, one run with `--amend` or one a script makes, is kept as a breach once it is made where the spec gate, read from the tree as the call leaves it, did not let it."
+  - key: 01a21e01-0049-7466-8c54-e54921148e6c
+    statement:
+      form: unwanted
+      if: "an agent in `spec` sends an approval while no `spec-change` view was recorded at the tree's state root"
+      system: "`loft yard write`"
+      shall: "refuse the write, naming the view to record first."
+    criteria:
+      - key: 01a21e01-0049-7466-8c54-e54acfa46d7e
+        name: "An approval sent while the latest `spec-change` view was recorded at another state root is refused."
+      - key: 01a21e01-0049-7466-8c54-e54b782f5dad
+        name: "An approval sent in the same write as a `spec-change` view recorded at the tree's state root is let through."
+      - key: 01a22c2b-0e59-7556-81eb-eb38071a1104
+        name: "A `spec-change` view in the same write counts for the approval only where the tree's state root can be computed: an approval sent with a view of a tree whose references do not resolve is refused."
+      - key: 01a21e01-0049-7466-8c54-e54cd0e0a826
+        name: "An approval sent by an agent in `build` or `plan` is let through."
+  - key: 01a21e01-0049-7466-8c54-e54da839f09b
+    statement:
+      form: unwanted
+      if: "an agent in `spec` makes a stage `active` or sends a plan"
+      system: "`loft yard write`"
+      shall: "refuse the write, naming the steps of the spec gate still to take."
+    criteria:
+      - key: 01a21e01-0049-7466-8c54-e54e01ad42e1
+        name: "Writing a stage `active` is refused while its writer is in `spec`."
+      - key: 01a21e01-0049-7466-8c54-e54fec7afe06
+        name: "Sending a plan is refused while its sender is in `spec`."
+      - key: 01a21e01-0049-7466-8c54-e550a6e2959f
+        name: "Writing a note, a question, an approval, a decision, a task or a `loft` block is let through while its writer is in `spec`."
+  - key: 01a21e01-0049-7466-8c54-e551c4a425ae
+    statement:
+      form: unwanted
+      if: "a session's main agent in `spec` would end its turn while no approval follows its latest `spec-change` view, open or approved, and no approved build plan pre-approves the specification's edits"
+      system: "the guards"
+      shall: "keep the turn going, naming the steps of the spec gate still to take."
+    criteria:
+      - key: 01a21e01-0049-7466-8c54-e5521fb66e5d
+        name: "A turn is kept going once, and a second end of the same turn is let through."
+      - key: 01a21e01-0049-7466-8c54-e5532d069089
+        name: "A turn whose agent has an open approval of its latest `spec-change` view ends."
+      - key: 01a21e01-0049-7466-8c54-e5541565d383
+        name: "A turn whose agent is in `build` or `plan` ends."
+  - key: 01a21e01-0049-7466-8c54-e555d323176d
+    statement:
+      form: unwanted
+      if: "an agent in `plan` starts an edit of a file of its tree"
+      system: "the guards"
+      shall: "refuse the edit, naming the plan that waits for the person's decision or the plan still to send."
+    criteria:
+      - key: 01a21e01-0049-7466-8c54-e556174b7082
+        name: "An edit of a file under `spec/` is refused while its agent is in `plan`."
+      - key: 01a21e01-0049-7466-8c54-e557d859bfb3
+        name: "An edit of a file of the tree outside `spec/` is refused while its agent is in `plan`, unless the file is Markdown."
+      - key: 01a21e01-0049-7466-8c54-e558d8ef8922
+        name: "An edit of a file outside the tree is let through while its agent is in `plan`."
+  - key: 01a21e01-0049-7466-8c54-e559f2d2a8b3
+    statement:
+      form: unwanted
+      if: "an agent in `build` starts its first edit in a stage of a file of its tree outside `spec/` while no plan of Yard Log is approved"
+      system: "the guards"
+      shall: "warn the agent that its build has no approved plan."
+    criteria:
+      - key: 01a21e01-0049-7466-8c54-e55a06ad0314
+        name: "The warning reaches the agent as the hook's context, and the edit goes through."
+      - key: 01a21e01-0049-7466-8c54-e55b2f2b8040
+        name: "The warning is given once for each stage."
+      - key: 01a21e01-0049-7466-8c54-e55c9070f814
+        name: "No warning is given once a plan of Yard Log is approved."
+  - key: 01a21e01-0049-7466-8c54-e55dcd9f36fe
+    statement:
+      form: optional
+      where: "the person has approved a build plan that pre-approves the specification's edits"
+      system: "the guards"
+      shall: "take the spec gate's approval as given for each `spec-change` view recorded until another plan is approved."
+    criteria:
+      - key: 01a21e01-0049-7466-8c54-e55ed1b12205
+        name: "A plan pre-approves the specification's edits only once the person approves it."
+      - key: 01a21e01-0049-7466-8c54-e55f718d10b8
+        name: "A rejected plan pre-approves nothing."
+      - key: 01a21e01-0049-7466-8c54-e560210cb059
+        name: "A later approved plan that does not pre-approve the specification's edits ends the pre-approval."
+      - key: 01a2297f-a1c7-775c-a4d2-d6b7fba622ef
+        name: "The latest approval given to any plan decides the pre-approval: a plan approved later ends an earlier plan's pre-approval though it is rewritten or sent again afterward."
+      - key: 01a21e01-0049-7466-8c54-e561e37fa025
+        name: "The pre-approval leaves every other step of the spec gate in place."

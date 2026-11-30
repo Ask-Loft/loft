@@ -16,8 +16,8 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use serde_json::{Value, json};
+use yardlog::YardLog;
 use yardlog::adapter::Descriptor;
-use yardlog::{Agent, YardLog};
 use yardlog_store::git::YardGit;
 use yardlog_store::home::Home;
 use yardlog_store::session::SessionFile;
@@ -30,7 +30,7 @@ use super::activity::Activity;
 use super::consulted;
 use super::http::Response;
 use super::newest::Newest;
-use crate::yard::event::{Event, Who};
+use crate::yard::event::{Event, Who, agent_of};
 use crate::yard::event_ids::Receipts;
 use crate::yard::session_files;
 use crate::yard::totals;
@@ -45,8 +45,9 @@ struct Kept {
     consultation: Option<Consultation>,
 }
 
-/// What one session keeps, by the tree and branch of each Yard Log it keeps it in.
-type ByLog = BTreeMap<(String, String), Kept>;
+/// What one session keeps, by the tree and branch of each Yard Log it keeps it in. Boxed: a
+/// map's leaf holds eleven slots, mostly empty for the one Yard Log a session usually keeps in.
+type ByLog = BTreeMap<(String, String), Box<Kept>>;
 
 #[derive(Default)]
 struct SessionKept {
@@ -140,13 +141,6 @@ impl<'a> StageQuery<'a> {
     }
 }
 
-fn agent_of(host: &str, session: &str, who: &Who) -> Agent {
-    match who {
-        Who::Main => Agent::main_in(host, session),
-        Who::Sub { id, kind } => Agent::sub_in(host, session, id, kind),
-    }
-}
-
 /// The store and open Yard Log of the branch the directory `dir` is on, where it has one.
 fn open_at(dir: &str) -> Option<(YardStore, YardLog)> {
     let place = Place::locate(&YardGit::default(), Path::new(dir)).ok()?;
@@ -161,7 +155,7 @@ fn open_at(dir: &str) -> Option<(YardStore, YardLog)> {
 /// The directory of the working tree of `event`'s agent: the worktree its session wrote in
 /// whose Yard Log holds its working stage, else the directory the event names.
 fn working_dir(home: &Home, event: &Event) -> String {
-    let agent = agent_of(&event.host, &event.session, &event.who);
+    let agent = event.agent();
     let dir = Path::new(&event.dir);
     working_tree::resolve(Some(home), &agent, dir)
         .map_or_else(|_| event.dir.clone(), |tree| tree.display().to_string())
@@ -304,17 +298,19 @@ fn replay(home: &Home, session: &str) -> SessionKept {
 impl Sessions {
     /// Records the events `body` holds, one event or a list of them in the order they happened.
     pub fn record(&self, home: &Home, body: &[u8]) -> Response {
-        let posted = match serde_json::from_slice::<Value>(body) {
-            Ok(Value::Array(events)) => events,
-            Ok(event @ Value::Object(_)) => vec![event],
-            _ => {
-                return Response::refused(
-                    400,
-                    "input",
-                    "the request's body is no event or list of events",
-                );
-            }
-        };
+        match serde_json::from_slice::<Value>(body) {
+            Ok(Value::Array(events)) => self.record_events(home, &events),
+            Ok(event @ Value::Object(_)) => self.record_events(home, &[event]),
+            _ => Response::refused(
+                400,
+                "input",
+                "the request's body is no event or list of events",
+            ),
+        }
+    }
+
+    /// Records `posted`, events in the order they happened.
+    pub fn record_events(&self, home: &Home, posted: &[Value]) -> Response {
         let mut recorded = 0;
         let mut skipped = 0;
         let mut rejected = Vec::new();
@@ -326,8 +322,8 @@ impl Sessions {
             }
         }
         let (indices, events): (Vec<usize>, Vec<Event>) = read.into_iter().unzip();
-        hear(home, &events);
-        note_main_dirs(home, &events);
+        hints::hear(home, &events);
+        hints::note_main_dirs(home, &events);
         // git and Yard Log are read before the sessions are locked, so that one session's batch
         // does not hold another's posts while it reads them.
         let arrived = arrivals(&events, |event| working_dir(home, event), open_at);
@@ -460,37 +456,7 @@ fn keep(
     Ok(kept.texts(changed))
 }
 
-/// Records each session a batch holds events of as heard: an event a mod posts tells the page
-/// server its session is live, as its beat does.
-fn hear(home: &Home, events: &[Event]) {
-    let Ok(at) = crate::yard::now() else {
-        return;
-    };
-    let mut sessions: Vec<String> = events.iter().map(Event::session_key).collect();
-    sessions.sort_unstable();
-    sessions.dedup();
-    for session in sessions {
-        // Liveness is a hint for take-up: a failed write of it loses no event.
-        let _ = crate::yard::sessions::heard(home, &session, at);
-    }
-}
-
-/// Records, for each session whose main agent `events` name, the directory of its last event
-/// there, before the batch finds its agents' working trees, so that its subagents are compared
-/// with where the main agent is now.
-fn note_main_dirs(home: &Home, events: &[Event]) {
-    let mut last: HashMap<(&str, &str), &str> = HashMap::new();
-    for event in events.iter().filter(|event| matches!(event.who, Who::Main)) {
-        last.insert(
-            (event.host.as_str(), event.session.as_str()),
-            event.dir.as_str(),
-        );
-    }
-    for ((host, session), dir) in last {
-        // Where the main agent works is a hint for its subagents: a failed write loses no event.
-        let _ = working_tree::note_main_dir(home, &Agent::main_in(host, session), Path::new(dir));
-    }
-}
+mod hints;
 
 #[cfg(test)]
 mod tests;

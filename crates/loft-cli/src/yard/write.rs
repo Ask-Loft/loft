@@ -6,9 +6,11 @@
 use std::path::Path;
 
 use serde_json::{Value, json};
+use yardlog::body::Status;
 use yardlog::input::{Fault, Input, Request, read_batch};
+use yardlog::log::Block;
 use yardlog::write::{Context, Refusal, Reports, Written};
-use yardlog::{Format, Time, YardLog};
+use yardlog::{Agent, Format, Time, YardLog};
 use yardlog_store::Held;
 
 use super::args::{DEFAULT_BASE, WriteArgs};
@@ -20,26 +22,34 @@ use super::views::Views;
 use super::working_tree::{Follows, target, wrote};
 use crate::finish::Finished;
 
-const SCHEMA: &str = "loft-yard-write/1";
+const SCHEMA: &str = "loft-yard-write/2";
 const OUTCOME: &str = "written";
 
 pub fn run(root: &Path, args: WriteArgs) -> Finished {
     let as_json = args.output.json();
     let written = attempt(root, args).map(|fields| (OUTCOME, fields));
     failure::end(SCHEMA, as_json, written, |_, fields| {
-        format!(
+        let mut text = format!(
             "Yard Log of {} at revision {}; {}",
             fields["branch"].as_str().unwrap_or_default(),
             fields["revision"],
             super::read::page_line(&fields["page"])
-        )
+        );
+        for warning in fields["warnings"].as_array().into_iter().flatten() {
+            text.push_str("\nwarning: ");
+            text.push_str(warning.as_str().unwrap_or_default());
+        }
+        text
     })
 }
 
-/// What a write applied: the batch's result, and the format Yard Log was upgraded from.
+/// What a write applied: the batch's result, the format Yard Log was upgraded from, and the
+/// kinds of the events of the writer's mode it makes, at the time it was applied.
 struct Applied {
     written: Written,
     upgraded_from: Option<Format>,
+    moves: Vec<&'static str>,
+    at: Time,
 }
 
 fn attempt(dir: &Path, args: WriteArgs) -> Result<Value, Failure> {
@@ -60,6 +70,7 @@ fn attempt(dir: &Path, args: WriteArgs) -> Result<Value, Failure> {
         Err(faults) => return Err(branch.refused(&held, faults.iter().map(fault).collect())),
     };
     branch.refuse_if_merged(&held)?;
+    let judged = guard::screen(&branch, &held, &agent, (&inputs, args.send), at)?;
     let context = Context {
         at,
         agent: agent.clone(),
@@ -104,9 +115,34 @@ fn attempt(dir: &Path, args: WriteArgs) -> Result<Value, Failure> {
     match applied {
         Ok(applied) => {
             wrote(&agent, &branch.place().tree, at);
-            Ok(result(&branch, &applied))
+            guard::post(&judged, &agent, &branch.place().tree, at);
+            post_moves(&agent, &branch, &applied);
+            let mut written = result(&branch, &applied);
+            let warnings = guard::warnings(&judged);
+            if !warnings.is_empty() {
+                written["warnings"] = json!(warnings);
+            }
+            Ok(written)
         }
         Err(refusal) => Err(refusal_of(&branch, &branch.store.read()?, &refusal)),
+    }
+}
+
+/// Posts the events of its writer's mode that a written batch makes (the Feature "Keep each
+/// agent's mode"): a plan sent and a stage made `active`.
+fn post_moves(agent: &Agent, branch: &Branch, applied: &Applied) {
+    let tree = branch.place().tree.display().to_string();
+    let events: Vec<Value> = applied
+        .moves
+        .iter()
+        .map(|kind| {
+            let mut event = super::event::agent_event(agent, &tree, kind, applied.at);
+            event["via"] = "write".into();
+            event
+        })
+        .collect();
+    if !events.is_empty() {
+        super::post::to_running(&Value::Array(events));
     }
 }
 
@@ -121,19 +157,44 @@ fn apply(
 ) -> Result<(YardLog, Applied), Unapplied<Refusal>> {
     context.at = now().map_err(Unapplied::Failed)?;
     let (branch, base) = location;
+    let activates = activates(current.as_ref(), inputs);
     let mut log =
         current.unwrap_or_else(|| YardLog::open(branch, base, context.at, context.agent.clone()));
     let upgraded_from = log.upgrade_format();
     let written = log
         .write(inputs, &context, reports)
         .map_err(Unapplied::Refused)?;
+    let sends_plan = written.submission.is_some()
+        && inputs
+            .iter()
+            .any(|input| matches!(input.request, Request::Plan(_)));
+    let moves = [(sends_plan, "plan.sent"), (activates, "stage.active")]
+        .into_iter()
+        .filter_map(|(moves, kind)| moves.then_some(kind))
+        .collect();
     Ok((
         log,
         Applied {
             written,
             upgraded_from,
+            moves,
+            at: context.at,
         },
     ))
+}
+
+/// Whether `inputs` make a stage `active` that `current` does not hold as `active` (the Feature
+/// "Keep each agent's mode"): writing again a stage already active moves its writer nowhere.
+pub(super) fn activates(current: Option<&YardLog>, inputs: &[Input]) -> bool {
+    inputs.iter().any(|input| {
+        let Request::Stage(stage) = &input.request else {
+            return false;
+        };
+        let was_active = current
+            .and_then(|log| log.find(&input.id))
+            .is_some_and(Block::is_active);
+        stage.status == Status::Active && !was_active
+    })
 }
 
 /// The base branch a write records as it opens Yard Log: the one `--base` names; else the local
@@ -200,6 +261,8 @@ pub(super) fn refusal_of(branch: &Branch, held: &Held, refusal: &Refusal) -> Fai
     }
     Failure::Refused { fields, errors }
 }
+
+mod guard;
 
 #[cfg(test)]
 mod tests;

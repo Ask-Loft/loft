@@ -1,0 +1,83 @@
+key: 01a21e01-0041-71b5-901a-03bf91806359
+slug: guards-hold-each-mode-to-its-work
+title: "Guards hold each mode to its work"
+context: "The yard skill tells an agent to have a change to the specification approved and committed alone before its code, and not to build while it plans. Nothing checked it: an agent could edit code with the specification uncommitted, commit both together, or send its build plan before the specification was approved, and the page showed it only afterwards as code written first. Both hosts run Yard's command hooks before a tool call, after it and before a turn ends, and every write of Yard Log goes through `loft yard write`."
+state:
+  kind: accepted
+  selectedOption: 01a21e01-0041-71b5-901a-03c327a5db8f
+  outcome: "Fixed rules over an agent's mode and facts read without judgment, the state of `spec/`, the tree's state root, `loft check` and Yard Log, run in the hooks and in `loft yard write`, refuse or warn of a breach and name the next step that lets the action through. A build plan the person approves may pre-approve the specification edits of its build. The repository's local git configuration chooses how strictly the guards act: `enforce`, the default, refuses a breach of a hard rule and warns of a soft one, `warn` only tells the agent and `record` only keeps the breach for the page."
+drivers:
+  - key: 01a21e01-0041-71b5-901a-03c03e30725d
+    kind: local
+    label: "Deterministic"
+    statement: "The same mode, tree and Yard Log give the same answer, whichever agent or host asks."
+  - key: 01a21e01-0041-71b5-901a-03c1d09cc2f2
+    kind: local
+    label: "The person's control"
+    statement: "The person decides how strictly a repository is held and which edits of the specification need no approval of their own."
+  - key: 01a21e01-0041-71b5-901a-03c255524634
+    kind: local
+    label: "No ceremony"
+    statement: "An agent that follows the yard skill meets no guard."
+options:
+  - key: 01a21e01-0041-71b5-901a-03c327a5db8f
+    title: "Deterministic guards"
+    description: "The hooks and `loft yard write` ask fixed rules before an action and refuse, warn or record by the repository's level."
+  - key: 01a21e01-0041-71b5-901a-03c4305f7f02
+    title: "The skill alone"
+    description: "The yard skill tells the agent what to do in each mode, and nothing checks it."
+  - key: 01a21e01-0041-71b5-901a-03c5fe6e99a1
+    title: "Record breaches only"
+    description: "Every action goes through, and the page marks each breach afterwards."
+assessments:
+  - option: 01a21e01-0041-71b5-901a-03c327a5db8f
+    driver: 01a21e01-0041-71b5-901a-03c03e30725d
+    rating: supports
+    rationale: "each rule reads facts, not the agent's account"
+  - option: 01a21e01-0041-71b5-901a-03c327a5db8f
+    driver: 01a21e01-0041-71b5-901a-03c1d09cc2f2
+    rating: supports
+    rationale: "the level and the pre-approval are the person's"
+  - option: 01a21e01-0041-71b5-901a-03c327a5db8f
+    driver: 01a21e01-0041-71b5-901a-03c255524634
+    rating: supports
+    rationale: "the rules are the skill's own steps"
+  - option: 01a21e01-0041-71b5-901a-03c4305f7f02
+    driver: 01a21e01-0041-71b5-901a-03c03e30725d
+    rating: conflicts
+    rationale: "the agent's reading of the skill decides"
+  - option: 01a21e01-0041-71b5-901a-03c4305f7f02
+    driver: 01a21e01-0041-71b5-901a-03c1d09cc2f2
+    rating: neutral
+    rationale: "the person can only correct afterwards"
+  - option: 01a21e01-0041-71b5-901a-03c4305f7f02
+    driver: 01a21e01-0041-71b5-901a-03c255524634
+    rating: supports
+    rationale: "nothing is added"
+  - option: 01a21e01-0041-71b5-901a-03c5fe6e99a1
+    driver: 01a21e01-0041-71b5-901a-03c03e30725d
+    rating: supports
+    rationale: "the same rules decide what is marked"
+  - option: 01a21e01-0041-71b5-901a-03c5fe6e99a1
+    driver: 01a21e01-0041-71b5-901a-03c1d09cc2f2
+    rating: conflicts
+    rationale: "a breach is seen only once it is done"
+  - option: 01a21e01-0041-71b5-901a-03c5fe6e99a1
+    driver: 01a21e01-0041-71b5-901a-03c255524634
+    rating: supports
+    rationale: "nothing stops the agent"
+consequences:
+  - key: 01a21e01-0041-71b5-901a-03c6e01ba528
+    kind: benefit
+    statement: "An agent that skips a step of the specification's approval is told the step at the action that skips it."
+  - key: 01a21e01-0041-71b5-901a-03c7e398c04c
+    kind: cost
+    statement: "Each hook before a tool call reads the state of `spec/`, and a commit or a refusal also runs `loft check`."
+  - key: 01a21e01-0041-71b5-901a-03c8efbfcb8e
+    kind: risk
+    statement: "A commit made in a way the guard cannot read before it runs is caught only after it is made."
+subjects:
+  - role: outcome
+    node: 01a21e01-0049-7466-8c54-e51e0b382545
+  - role: outcome
+    node: 01a21e01-0049-7466-8c54-e52ca43f3207

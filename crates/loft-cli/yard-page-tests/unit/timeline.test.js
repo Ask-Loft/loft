@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 
 import * as prefs from '../../yard-page/lib/prefs.js';
-import { blocksByKey, changedSince, decisionsByQuestion, grouped, ordered, stretches } from '../../yard-page/model/log.js';
+import { blocksByKey, changedSince, decisionsByQuestion, grouped, guardMarks, ordered, stretches } from '../../yard-page/model/log.js';
 import { chart } from '../../yard-page/model/gantt.js';
 import { card } from '../../yard-page/views/blocks.js';
 import { failedLog, logHead, logView, unreadable } from '../../yard-page/views/log.js';
@@ -373,7 +373,7 @@ test('the blocks written during one stretch of plan mode are drawn together unde
   const inside = block('note', 'in', { markdown: 'x', html: '', folded: false }, { at: '2026-01-01T10:01:00Z' });
   const outside = block('note', 'out', { markdown: 'y', html: '', folded: false }, { at: '2026-01-01T10:09:00Z' });
   const task = block('task', 'listed', { title: 'T', state: 'open' }, { at: '2026-01-01T10:10:00Z', more: { times: { listed: '2026-01-01T10:02:00Z' } } });
-  const modes = [{ mode: 'plan', started: '2026-01-01T10:00:30Z', ended: '2026-01-01T10:03:00Z' }];
+  const modes = [{ mode: 'plan', started: '2026-01-01T10:00:30Z', ended: '2026-01-01T10:03:00Z', agent: 's1' }];
   const items = grouped([inside, task, outside], modes, Date.now());
   assert.equal(items.length, 2);
   assert.deepEqual(items[0].blocks.map((each) => each.id), ['in', 'listed']);
@@ -386,7 +386,7 @@ test('the blocks written during one stretch of plan mode are drawn together unde
 
 test('a band of spec mode is told apart from a band of plan mode by its class, its hatching and its label', () => {
   const inside = block('note', 'in', { markdown: 'x', html: '', folded: false }, { at: '2026-01-01T10:01:00Z' });
-  const modes = [{ mode: 'spec', started: '2026-01-01T10:00:30Z' }];
+  const modes = [{ mode: 'spec', started: '2026-01-01T10:00:30Z', agent: 's1' }];
   const shown = log([stage('s', 'S', 'active', [inside])]);
   const drawn = timeline(shown, context(shown, { modes }));
   const band = drawn.querySelector('.mode-band--spec');
@@ -512,7 +512,7 @@ test('a plan fallback band uses its current presentation and decision times and 
   const beforeChart = chart(shown, Date.parse('2026-01-01T12:00:00Z'));
   const items = grouped([before, plan, after], [], Date.now());
   assert.equal(items.length, 3);
-  assert.deepEqual(items[1].stretch, { mode: 'plan', started: plan.version.act.at, ended: plan.outcome.act.at });
+  assert.deepEqual(items[1].stretch, { mode: 'plan', started: plan.version.act.at, ended: plan.outcome.act.at, agent: 's1', host: 'claude-code' });
   assert.deepEqual(items[1].blocks, [plan]);
   const drawn = timeline(shown, context(shown));
   assert.match(drawn.querySelector('.mode-head').textContent, /Plan mode from .* for 3 min/);
@@ -527,7 +527,7 @@ test('a plan fallback band uses its current presentation and decision times and 
 test('a plan within native plan activity reuses its band once and otherwise receives its own Plan mode band', () => {
   const plan = block('plan', 'p1', { title: 'Build', html: '' }, { at: '2026-01-01T10:01:00Z' });
   const note = block('note', 'n1', { html: '' }, { at: '2026-01-01T10:02:00Z' });
-  const span = { mode: 'plan', started: '2026-01-01T10:00:00Z', ended: '2026-01-01T10:03:00Z' };
+  const span = { mode: 'plan', started: '2026-01-01T10:00:00Z', ended: '2026-01-01T10:03:00Z', agent: 's1' };
   const shown = log([stage('s', 'S', 'active', [plan, note])]);
   const items = grouped([plan, note], [span], Date.now());
   assert.equal(items.length, 1);
@@ -540,6 +540,92 @@ test('a plan within native plan activity reuses its band once and otherwise rece
   assert.equal(fallback.querySelectorAll('.mode-band--plan article').length, 1);
   assert.equal(fallback.querySelector('.mode-band--plan article').dataset.kind, 'plan');
   assert.equal(fallback.querySelector('.mode-band--spec article').dataset.kind, 'note');
+});
+
+test('a block counts for a stretch only where its writer is the stretch\'s agent, and another agent\'s block is drawn outside the band', () => {
+  const mine = block('note', 'mine', { html: '' }, { at: '2026-01-01T10:01:00Z' });
+  const theirs = block('note', 'theirs', { html: '' }, { at: '2026-01-01T10:02:00Z', by: EXPLORE });
+  const other = block('note', 'other', { html: '' }, { at: '2026-01-01T10:02:30Z', by: { host: 'codex', session: 's1' } });
+  const person = block('note', 'person', { html: '' }, { at: '2026-01-01T10:02:40Z', by: PERSON });
+  const spec = { mode: 'spec', started: '2026-01-01T10:00:00Z', ended: '2026-01-01T10:05:00Z', agent: 's1' };
+  const items = grouped([mine, theirs, other, person], [spec], Date.now());
+  assert.deepEqual(items.map((item) => ('stretch' in item ? item.blocks.map((each) => each.id) : item.block.id)), [['mine'], 'theirs', 'other', 'person']);
+  const shown = log([stage('s', 'S', 'active', [mine, theirs, other, person])]);
+  const drawn = timeline(shown, context(shown, { modes: [spec] }));
+  assert.equal(drawn.querySelectorAll('.mode-band--spec article.block').length, 1);
+  assert.equal(drawn.querySelectorAll('article.block').length, 4);
+});
+
+test('a subagent\'s stretch holds only that subagent\'s blocks, and its main agent\'s blocks meanwhile stay outside it', () => {
+  const main = block('note', 'main', { html: '' }, { at: '2026-01-01T10:01:00Z' });
+  const sub = block('note', 'sub', { html: '' }, { at: '2026-01-01T10:02:00Z', by: EXPLORE });
+  const spec = { mode: 'spec', started: '2026-01-01T10:00:00Z', ended: '2026-01-01T10:05:00Z', agent: 's1/a1', host: 'claude-code', subagent: 'a1', type: 'Explore' };
+  const items = grouped([main, sub], [spec], Date.now());
+  assert.equal(items[0].block.id, 'main');
+  assert.deepEqual(items[1].blocks.map((each) => each.id), ['sub']);
+});
+
+test('where a stage holds blocks of more than one agent each band names its agent\'s host and a subagent\'s type, and otherwise none', () => {
+  const main = block('note', 'main', { html: '' }, { at: '2026-01-01T10:01:00Z' });
+  const sub = block('note', 'sub', { html: '' }, { at: '2026-01-01T10:02:00Z', by: EXPLORE });
+  const codex = block('note', 'codex', { html: '' }, { at: '2026-01-01T10:03:00Z', by: { host: 'codex', session: 'c1' } });
+  const modes = [
+    { mode: 'spec', started: '2026-01-01T10:00:00Z', ended: '2026-01-01T10:05:00Z', agent: 's1', host: 'claude-code' },
+    { mode: 'spec', started: '2026-01-01T10:00:00Z', ended: '2026-01-01T10:05:00Z', agent: 's1/a1', host: 'claude-code', subagent: 'a1', type: 'Explore' },
+    { mode: 'plan', started: '2026-01-01T10:00:00Z', ended: '2026-01-01T10:05:00Z', agent: 'codex~c1', host: 'codex' },
+  ];
+  const shown = log([stage('s', 'S', 'active', [main, sub, codex])]);
+  const drawn = timeline(shown, context(shown, { modes }));
+  assert.deepEqual([...drawn.querySelectorAll('.mode-agent')].map((each) => each.textContent), ['Claude Code', 'Claude Code · Explore subagent', 'Codex']);
+  assert.match(drawn.querySelector('.mode-head').textContent, /^Spec mode · Claude Code from /);
+  const alone = log([stage('s', 'S', 'active', [main])]);
+  assert.equal(timeline(alone, context(alone, { modes })).querySelectorAll('.mode-agent').length, 0);
+});
+
+test('a listed task counts for the stretch of the agent that listed it, whoever wrote its current version', () => {
+  const task = block('task', 't1', { title: 'T', state: 'done' }, { at: '2026-01-01T10:09:00Z', by: EXPLORE, more: { times: { listed: '2026-01-01T10:01:00Z' } } });
+  task.versions.unshift({ ...task.version, act: act('2026-01-01T10:01:00Z', 1) });
+  const plan = { mode: 'plan', started: '2026-01-01T10:00:00Z', ended: '2026-01-01T10:05:00Z', agent: 's1', host: 'claude-code' };
+  const items = grouped([task], [plan], Date.now());
+  assert.equal(items[0].stretch, plan);
+});
+
+test('a stretch that another agent\'s block divides goes on in a band marked as continued, naming its start and length once', () => {
+  const first = block('note', 'm1', { html: '' }, { at: '2026-01-01T10:01:00Z' });
+  const between = block('note', 'sub', { html: '' }, { at: '2026-01-01T10:02:00Z', by: EXPLORE });
+  const second = block('note', 'm2', { html: '' }, { at: '2026-01-01T10:03:00Z' });
+  const plan = { mode: 'plan', started: '2026-01-01T10:00:00Z', ended: '2026-01-01T10:05:00Z', agent: 's1', host: 'claude-code' };
+  const items = grouped([first, between, second], [plan], Date.now());
+  assert.deepEqual(items.map((item) => ('stretch' in item ? Boolean(item.continued) : 'block')), [false, 'block', true]);
+  const shown = log([stage('s', 'S', 'active', [first, between, second])]);
+  const heads = [...timeline(shown, context(shown, { modes: [plan] })).querySelectorAll('.mode-head')].map((head) => head.textContent);
+  assert.match(heads[0], /from .* for 5 min/);
+  assert.match(heads[1], /continued$/);
+  assert.doesNotMatch(heads[1], /from /);
+});
+
+test('a subagent whose type is not recorded is named a subagent once', () => {
+  const main = block('note', 'main', { html: '' }, { at: '2026-01-01T10:01:00Z' });
+  const sub = block('note', 'sub', { html: '' }, { at: '2026-01-01T10:02:00Z', by: { host: 'claude-code', session: 's1', agent: 'a9' } });
+  const shown = log([stage('s', 'S', 'active', [main, sub])], {
+    activity: [{ session: 's1', spec: [{ started: '2026-01-01T10:00:00Z', ended: '2026-01-01T10:05:00Z', agent: 'a9' }] }],
+  });
+  const labels = [...timeline(shown, context(shown, { modes: stretches(shown) })).querySelectorAll('.mode-agent')].map((each) => each.textContent);
+  assert.deepEqual(labels, ['Claude Code · subagent']);
+});
+
+test('every agent\'s stretches are read from the activity, each naming its agent, its host and a subagent\'s type', () => {
+  const shown = log([], {
+    activity: [
+      { session: 's1', plan: [{ started: '2026-01-01T10:00:00Z', ended: '2026-01-01T10:01:00Z' }], spec: [{ started: '2026-01-01T10:02:00Z', agent: 'a1', type: 'Explore' }] },
+      { session: 'c1', host: 'codex', plan: [{ started: '2026-01-01T10:03:00Z' }] },
+    ],
+  });
+  assert.deepEqual(stretches(shown), [
+    { mode: 'plan', started: '2026-01-01T10:00:00Z', ended: '2026-01-01T10:01:00Z', agent: 's1', host: 'claude-code' },
+    { mode: 'spec', started: '2026-01-01T10:02:00Z', ended: undefined, agent: 's1/a1', host: 'claude-code', subagent: 'a1', type: 'Explore' },
+    { mode: 'plan', started: '2026-01-01T10:03:00Z', ended: undefined, agent: 'codex~c1', host: 'codex' },
+  ]);
 });
 
 /** A lone stage that holds a note, a task, a question and an approval. */
@@ -647,4 +733,75 @@ test('the pane holds its stage within 900 pixels, and a note’s, an approval’
   assert.match(css, /\.stage \{[^}]*max-width: 900px; \}/);
   assert.match(css, /:is\(\.block--note, \.block--approval, \.block--loft\) \.prose > :not\(\.table-wrap, pre\) \{ max-width: none; \}/);
   assert.match(css, /^\.prose > :not\(\.table-wrap, pre\) \{ max-width: 75ch; \}/m, 'other blocks keep their measure');
+});
+
+test('a guard\'s refusal is marked on its agent\'s band of the stretch it was made in, and a warning outside every stretch is a line of its own that names its agent', () => {
+  const first = block('note', 'm1', { html: '' }, { at: '2026-01-01T10:01:00Z' });
+  const later = block('note', 'm2', { html: '' }, { at: '2026-01-01T10:06:00Z' });
+  const made = stage('s', 'S', 'active', [first, later]);
+  const elsewhere = stage('t', 'T', 'done', []);
+  const shown = log([made, elsewhere], {
+    activity: [{
+      session: 's1',
+      spec: [{ started: '2026-01-01T10:00:00Z', ended: '2026-01-01T10:05:00Z' }],
+      guards: [
+        { at: '2026-01-01T10:02:00Z', rule: 'code-in-spec', response: 'refused', stage: made.key },
+        { at: '2026-01-01T10:05:30Z', rule: 'build-without-approved-plan', response: 'told', stage: made.key },
+        { at: '2026-01-01T10:05:40Z', rule: 'edit-in-plan', response: 'refused', stage: elsewhere.key },
+        { at: '2026-01-01T10:05:50Z', rule: 'code-in-spec', response: 'recorded', agent: 'a1', type: 'Explore', stage: made.key },
+      ],
+    }],
+  });
+  const marks = guardMarks(shown);
+  assert.deepEqual(marks.map((mark) => [mark.rule, mark.agent, mark.type ?? null]), [
+    ['code-in-spec', 's1', null],
+    ['build-without-approved-plan', 's1', null],
+    ['edit-in-plan', 's1', null],
+    ['code-in-spec', 's1/a1', 'Explore'],
+  ]);
+  const drawn = timeline(shown, context(shown, { modes: stretches(shown), guards: marks, chosen: { stage: 's' } }));
+  const items = [...drawn.querySelector('.blocks').children].map((item) => item.className.split(' ')[0]);
+  assert.deepEqual(items, ['mode-band', 'guard-line', 'guard-line', 'block']);
+  const onBand = [...drawn.querySelectorAll('.mode-band--spec .guard-mark')];
+  assert.deepEqual(onBand.map((mark) => mark.textContent), ['Refused code-in-spec']);
+  assert.ok(onBand[0].classList.contains('guard-mark--refused'));
+  assert.match(onBand[0].getAttribute('title'), /^Refused at .*: the rule code-in-spec$/);
+  const lines = [...drawn.querySelectorAll('.guard-line')].map((line) => line.textContent);
+  assert.deepEqual(lines, ['Warned build-without-approved-planClaude Code', 'Kept code-in-specClaude Code · Explore subagent']);
+  assert.equal(drawn.textContent.includes('edit-in-plan'), false, 'a mark of another stage is drawn in that stage only');
+});
+
+test('a stage that holds guard marks and no block the timeline shows is drawn with its marks', () => {
+  const empty = stage('t', 'T', 'active', []);
+  const shown = log([empty], {
+    activity: [{
+      session: 's1',
+      guards: [{ at: '2026-01-01T10:05:40Z', rule: 'edit-in-plan', response: 'refused', stage: empty.key }],
+    }],
+  });
+  const drawn = timeline(shown, context(shown, { modes: stretches(shown), guards: guardMarks(shown), chosen: { stage: 't' } }));
+  const lines = [...drawn.querySelectorAll('.blocks .guard-line')].map((line) => line.textContent);
+  assert.deepEqual(lines, ['Refused edit-in-planClaude Code']);
+  assert.equal(drawn.querySelector('.stage .empty'), null, 'not said to be empty');
+  const bare = timeline(shown, context(shown, { modes: stretches(shown), guards: [], chosen: { stage: 't' } }));
+  assert.equal(bare.querySelector('.stage .empty')?.textContent, 'No block has been written in this stage yet.');
+});
+
+test('a commit that two sessions\' shell calls each kept once it was made is marked once, by the first breach that names it', () => {
+  const made = stage('s', 'S', 'active', []);
+  const kept = (/** @type {string} */ at, /** @type {string} */ commit) =>
+    ({ at, rule: 'spec-and-code-in-one-commit', response: 'recorded', stage: made.key, commit });
+  const shown = log([made], {
+    activity: [
+      { session: 's2', guards: [kept('2026-01-01T10:02:05Z', 'c1'), kept('2026-01-01T10:03:00Z', 'c2')] },
+      { session: 's1', guards: [kept('2026-01-01T10:02:00Z', 'c1'), kept('2026-01-01T10:02:01Z', 'c1')] },
+      { session: 's3', guards: [{ at: '2026-01-01T10:04:00Z', rule: 'code-in-spec', response: 'refused', stage: made.key }] },
+    ],
+  });
+  const marks = guardMarks(shown);
+  assert.deepEqual(marks.map((mark) => [mark.agent, mark.commit ?? null]), [
+    ['s1', 'c1'],
+    ['s2', 'c2'],
+    ['s3', null],
+  ]);
 });

@@ -56,6 +56,28 @@ fn a_spec_change_view_holds_what_loft_status_prints_against_the_base_branch() {
 }
 
 #[test]
+fn a_spec_change_view_records_the_state_root_of_the_tree_it_was_computed_over() {
+    let yard = Yard::with_spec();
+    let rendered = yard.scratch.loft(&["render", "--json", "out/state.json"]);
+    assert!(rendered.status.success());
+    let state: Value =
+        serde_json::from_slice(&fs::read(yard.scratch.0.join("out/state.json")).unwrap()).unwrap();
+    let body = recorded(&yard, "spec-change", "");
+    assert_eq!(body["recorded"]["stateRoot"], state["stateRoot"]);
+    change_a_criterion(&yard);
+    let batch = r#"[{"id": "v2", "kind": "loft", "stage": "shape", "view": "spec-change"}]"#;
+    yard.write("s1", batch, &[]);
+    let read = yard.read("s1", &[]);
+    let changed = &block(&read, "v2")["version"]["body"]["recorded"]["stateRoot"];
+    assert!(
+        changed.is_string() && *changed != state["stateRoot"],
+        "{changed}"
+    );
+    let publish = recorded(&Yard::with_spec(), "publish", "");
+    assert!(publish["recorded"].get("stateRoot").is_none(), "{publish}");
+}
+
+#[test]
 fn a_view_compares_with_the_base_revision_the_block_names() {
     let yard = Yard::with_spec();
     // The command's base branch names no commit the repository holds; the block's base does.

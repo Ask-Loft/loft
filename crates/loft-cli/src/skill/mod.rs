@@ -11,6 +11,7 @@ pub mod package;
 pub mod server;
 mod settings;
 mod write;
+mod yard;
 
 use std::fmt;
 use std::io;
@@ -57,9 +58,25 @@ const SOURCE: &[(&str, &str)] = source![
     "references/writing-rules.md",
 ];
 
-/// The `yard` skill's source: its shared workflow and each host's adaptation.
-const YARD_SOURCE: &[(&str, &str)] =
-    source!["yard": "SKILL.md", "agents/claude.md", "agents/codex.md"];
+/// The `yard` skill's source: its shared workflow and references, and each host's adaptation
+/// and its own references.
+const YARD_SOURCE: &[(&str, &str)] = source![
+    "yard":
+    "SKILL.md",
+    "agents/claude.md",
+    "agents/claude/planning.md",
+    "agents/claude/specification.md",
+    "agents/claude/waves.md",
+    "agents/codex.md",
+    "agents/codex/planning.md",
+    "agents/codex/usage.md",
+    "agents/codex/waves.md",
+    "agents/codex/worktrees-and-delegation.md",
+    "references/planning.md",
+    "references/specification.md",
+    "references/waves.md",
+    "references/worktrees-and-delegation.md",
+];
 
 /// The `yard-page` skill's source, which a host with no command of its own for the Yard page
 /// carries as it is.

@@ -23,10 +23,19 @@ pub struct State {
     pub planning: Option<bool>,
     pub stopped: bool,
     pub subagents: BTreeMap<String, String>,
+    /// Each agent's last answer, by its agent id or `main`: whether `spec/` held a change.
+    pub spec: BTreeMap<String, bool>,
     pub ended_tasks: BTreeSet<String>,
     /// Whether an event of the session carried the adapter's descriptor yet.
     pub described: bool,
     pub usage: super::usage::Usage,
+    /// The turn the guards kept going once, so that its next end goes through.
+    pub kept_turn: Option<String>,
+    /// The breaches the guards told of as a turn ended, which Codex's `Stop` output cannot hand
+    /// to the model, kept for the context of the next prompt.
+    pub told: Vec<String>,
+    /// What was kept before each watched shell call, by the call, oldest first.
+    pub heads: Vec<(String, crate::yard::guard::Before)>,
     pub notifications: super::notification_state::Ledger,
 }
 
@@ -50,6 +59,11 @@ pub struct Files(pub PathBuf);
 
 impl Files {
     pub fn of(hook: &Hook) -> Result<Self> {
+        Self::of_session(hook.session())
+    }
+
+    /// The state files of the Codex session `session`.
+    pub fn of_session(session: &str) -> Result<Self> {
         let root = std::env::var_os("PLUGIN_DATA")
             .filter(|path| !path.is_empty())
             .map(PathBuf::from)
@@ -58,7 +72,7 @@ impl Files {
         if !root.is_absolute() {
             return Err("PLUGIN_DATA must be an absolute directory".to_owned());
         }
-        Ok(Self(root.join(hook.session())))
+        Ok(Self(root.join(session)))
     }
 
     pub fn lock(&self) -> Result<Locked> {
