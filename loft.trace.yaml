@@ -16910,25 +16910,37 @@ links:
     tests:
       - file: "crates/loft-cli/tests/setup_report.rs"
         name: "the_plugin_step_brings_an_installed_plugin_to_this_version"
-        body: e48aa3cd9d1a425d20dc01c542c4f49babbf08adcdd9a441d64a982838e1b53e
+        body: d03df5669513cbb1ebfb5bb6188bd043e94259707d5b16a8060c4070d2dd6809
   - node: 01a18504-d7d1-7279-8543-2543107375b3
     reviewed: bd6587c514e43fe768b7f0dd369c1d7c9ee6a146edf9f53ee84845d129552385
     tests:
       - file: "crates/loft-cli/tests/setup_report.rs"
         name: "the_plugin_step_brings_an_installed_plugin_to_this_version"
-        body: e48aa3cd9d1a425d20dc01c542c4f49babbf08adcdd9a441d64a982838e1b53e
+        body: d03df5669513cbb1ebfb5bb6188bd043e94259707d5b16a8060c4070d2dd6809
   - node: 01a18504-d7d1-7279-8543-2544719f9b2f
-    reviewed: 3f2330124e8ed69b28d981a558370cb914aaf3ba018d11d2ef04479d93338558
+    reviewed: cc99aa25c59bb93bd3c86a41d6bf88b02bf2881d2b63777ed412fdcc06adfd76
     tests:
       - file: "crates/loft-cli/tests/setup_report.rs"
         name: "the_plugin_step_brings_an_installed_plugin_to_this_version"
-        body: e48aa3cd9d1a425d20dc01c542c4f49babbf08adcdd9a441d64a982838e1b53e
+        body: d03df5669513cbb1ebfb5bb6188bd043e94259707d5b16a8060c4070d2dd6809
+  - node: 01a22d1b-7fe2-704b-8ae3-74301fbd140f
+    reviewed: 0ae8bc1a1993d536983122fda3045a97ce31c0b714b97de5e10aefc08905a9e8
+    tests:
+      - file: "crates/loft-cli/tests/setup_report.rs"
+        name: "the_plugin_step_brings_an_installed_plugin_to_this_version"
+        body: d03df5669513cbb1ebfb5bb6188bd043e94259707d5b16a8060c4070d2dd6809
+  - node: 01a22d1b-7fe2-704b-8ae3-7431a7e53481
+    reviewed: 4855430c4b3b2dff80c04f39be06e03be96b0312e731336003cc72cc2b0c7814
+    tests:
+      - file: "crates/loft-cli/tests/setup_report.rs"
+        name: "the_plugin_step_brings_an_installed_plugin_to_this_version"
+        body: d03df5669513cbb1ebfb5bb6188bd043e94259707d5b16a8060c4070d2dd6809
   - node: 01a18504-d7d1-7279-8543-25451c05bdf8
     reviewed: ec1e0bc5c7434601af3c507f941e3056b5e4f164feefd110988a6be453634fdd
     tests:
       - file: "crates/loft-cli/tests/setup_report.rs"
         name: "the_plugin_step_brings_an_installed_plugin_to_this_version"
-        body: e48aa3cd9d1a425d20dc01c542c4f49babbf08adcdd9a441d64a982838e1b53e
+        body: d03df5669513cbb1ebfb5bb6188bd043e94259707d5b16a8060c4070d2dd6809
   - node: 01a12e66-85dc-70ec-b5ed-93e254c4d234
     reviewed: 66cc6c26ad69647b264578f3a3c80a5c1ccc711c9704d65b25e8d83484bec700
     tests:

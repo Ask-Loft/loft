@@ -83,6 +83,16 @@ Unreleased below list everything 2.4.4 will hold.
   `guard`, a tree's `stateRoot` and a plan's `preapprovesSpecEdits`. `loft yard claude hook
   --format json` writes `loft-yard-claude-hook/2`, which answers `PreToolUse` and `Stop` too and
   may deny a tool or block the end of a turn.
+- The step that `loft init` and `loft skill install` give for the Claude Code plugin no longer
+  undoes what they wrote. It named `claude plugin marketplace remove ask-loft`, which, with no
+  scope, removes the marketplace from every scope: run in the project, it emptied
+  `enabledPlugins` and `extraKnownMarketplaces` in the project's `.claude/settings.json`,
+  uninstalled the plugin and deleted its saved options. The step now names
+  `claude plugin marketplace remove ask-loft --scope user`,
+  `claude plugin marketplace add Ask-Loft/loft@v<version>` and
+  `claude plugin update loft@ask-loft --scope user`, or `claude plugin install loft@ask-loft`
+  where the plugin is not installed. Where an earlier removal emptied the project's settings,
+  `loft skill install` writes both entries again.
 
 ## 2.4.3 (2026-11-27)
 
