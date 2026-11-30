@@ -25,7 +25,7 @@ use crate::finish::Finished;
 use crate::json;
 use hook::Hook;
 
-const SCHEMA: &str = "loft-yard-claude-hook/1";
+const SCHEMA: &str = "loft-yard-claude-hook/2";
 
 /// What the context adds to the briefing for Claude Code: the tool the agent reads with.
 const FOOTER: &str = "Read Yard Log with `yard_read` before writing.";

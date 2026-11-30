@@ -33,6 +33,13 @@ Format and the hashing algorithm carry their own versions, which `loft --version
   open `yardlog/1` log is upgraded at its next change, and a closed one stays as it was written.
 - The `yard` skill teaches the modes and the spec gate, with a reference for each step it routes
   to.
+- Three outputs gain fields for the modes and the guards, each at a new version. `loft yard read
+  --format json` writes the schema `loft-yard-read/4`: a tree's `stateRoot`, a plan's
+  `preapprovesSpecEdits`, each subagent's stretch of plan or spec mode and each guard's mark.
+  `loft yard write --format json` writes `loft-yard-write/2`: its `warnings`, the error code
+  `guard`, a tree's `stateRoot` and a plan's `preapprovesSpecEdits`. `loft yard claude hook
+  --format json` writes `loft-yard-claude-hook/2`, which answers `PreToolUse` and `Stop` too and
+  may deny a tool or block the end of a turn.
 
 ## 2.4.3 (2026-11-27)
 

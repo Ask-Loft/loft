@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "loft-yard-write-1.json",
-  "title": "The result of `loft yard write --format json`, version 1: the blocks a batch wrote, or why it was refused",
+  "$id": "loft-yard-write-2.json",
+  "title": "The result of `loft yard write --format json`, version 2: the blocks a batch wrote, or why it was refused",
   "oneOf": [
     {
       "type": "object",
@@ -60,7 +60,7 @@
           "type": "string"
         },
         "schema": {
-          "const": "loft-yard-write/1"
+          "const": "loft-yard-write/2"
         },
         "outcome": {
           "const": "written"
@@ -116,7 +116,7 @@
           }
         },
         "schema": {
-          "const": "loft-yard-write/1"
+          "const": "loft-yard-write/2"
         },
         "outcome": {
           "const": "refused"
@@ -139,7 +139,7 @@
       ],
       "properties": {
         "schema": {
-          "const": "loft-yard-write/1"
+          "const": "loft-yard-write/2"
         },
         "outcome": {
           "const": "error"

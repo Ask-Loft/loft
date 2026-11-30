@@ -22,7 +22,7 @@ use super::views::Views;
 use super::working_tree::{Follows, target, wrote};
 use crate::finish::Finished;
 
-const SCHEMA: &str = "loft-yard-write/1";
+const SCHEMA: &str = "loft-yard-write/2";
 const OUTCOME: &str = "written";
 
 pub fn run(root: &Path, args: WriteArgs) -> Finished {

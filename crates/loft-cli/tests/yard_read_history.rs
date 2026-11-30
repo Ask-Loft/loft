@@ -27,7 +27,7 @@ fn submission_history_retains_answered_withdrawn_and_open_submissions() {
     assert!(output.status.success());
     let open = yard.write("s1", &question("q3"), &["--send"])["submission"].clone();
     let read = yard.read("s1", &["--submissions"]);
-    assert_eq!(read["schema"], "loft-yard-read/3");
+    assert_eq!(read["schema"], "loft-yard-read/4");
     let sent = read["sent"].as_array().unwrap();
     assert_eq!(sent.len(), 3);
     for (submission, key, state) in [

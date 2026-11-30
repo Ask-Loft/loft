@@ -24650,7 +24650,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard_commands.rs"
         name: "each_yard_command_prints_one_document_its_own_schema_holds"
-        body: ebf5a03212c4a2dc85e4568df5d4df3be0f5fb3a2f9529251f9441211c30e0d4
+        body: 511087eb097ff37dafc8b83fbd7087334a37a1bcb9cc0bafa510fd3a24af432d
   - node: 01a17989-a8b9-74b1-9049-07443fdd010e
     reviewed: cb64361c8ed7d4ba1bd954c0cc5d7aab4b7c55d5609cb4e989cf4d1bc260b592
     tests:
@@ -25052,7 +25052,7 @@ links:
         body: 479b655d6a6380b1d70f4ec6cacc7274b38c31d5f3fa62a4316ecd471c8a0561
       - file: "crates/loft-cli/src/yard/codex/notification_discovery/tests.rs"
         name: "incomplete_or_unsupported_history_is_not_authoritative"
-        body: cfe521167cc402628421213d0074ac7d38c0a62ff2f7558c4b24601fdaf7949c
+        body: b8a35011fcf5c99f1247c4724261c3e4c980e194a2648b65c630a1ff76d0e8ce
   - node: 01a17afd-c25e-744a-84c1-0861f01f91e7
     reviewed: 902cfb0744f25e32adc4aa48cba738c850ab162995521103ee8a9167b1cae412
     tests:
@@ -25829,7 +25829,7 @@ links:
         body: f7b549795aafb2ef229d52b0db2d981b1ca0e5e49435f0100019f5c8c2e4f3cd
       - file: "crates/loft-cli/tests/yard_serve_logs.rs"
         name: "a_branch_s_yard_log_reads_as_loft_yard_read_gives_it_with_every_version"
-        body: e8d6e54aa97ed794f424b74830381b57193b2eb51d1f8cb54753e1de33b0ee8f
+        body: 9c7e27b6bea624575dc7332a1159484e397aab74cd74d1332c5cf57df9b5867b
   - node: 01a1646f-546e-76cb-8b4f-f25598041253
     reviewed: e27f13bea89c675e784f3f4d5ecfc35bd7510b9350201fc8ad6b870dbc582e37
     tests:
@@ -25922,19 +25922,19 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard_read_history.rs"
         name: "submission_history_retains_answered_withdrawn_and_open_submissions"
-        body: 186d0e928dc800d31541c780d670634d44d06ad627bf352b5657a83b406a09a7
+        body: 67112fd06a0c33688a5fa4f8f1e7b2e0d672c623abf5143f65f9a0712e99b162
   - node: 01a17afd-c25f-722a-ae3f-483c121a4c30
     reviewed: 69babe998bdf3ed61c011308b20e0bd04402cbe4f40a7457d1fba8d6fdf83992
     tests:
       - file: "crates/loft-cli/tests/yard_read_history.rs"
         name: "submission_history_retains_answered_withdrawn_and_open_submissions"
-        body: 186d0e928dc800d31541c780d670634d44d06ad627bf352b5657a83b406a09a7
+        body: 67112fd06a0c33688a5fa4f8f1e7b2e0d672c623abf5143f65f9a0712e99b162
   - node: 01a17afd-c25f-722a-ae3f-483dd642f05b
     reviewed: 5fcae3c657b825c31639cf25139ec169733ce90306363d1987f3471b473916af
     tests:
       - file: "crates/loft-cli/tests/yard_read_history.rs"
         name: "submission_history_retains_answered_withdrawn_and_open_submissions"
-        body: 186d0e928dc800d31541c780d670634d44d06ad627bf352b5657a83b406a09a7
+        body: 67112fd06a0c33688a5fa4f8f1e7b2e0d672c623abf5143f65f9a0712e99b162
   - node: 01a17afd-c25f-722a-ae3f-483e4e411436
     reviewed: 3cccb2963fd079438ccf8489ed69fd77fe8ec87d2bdd83f15cbd2f4143e517cc
     tests:
@@ -38336,13 +38336,13 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard_commands.rs"
         name: "each_yard_command_prints_one_document_its_own_schema_holds"
-        body: ebf5a03212c4a2dc85e4568df5d4df3be0f5fb3a2f9529251f9441211c30e0d4
+        body: 511087eb097ff37dafc8b83fbd7087334a37a1bcb9cc0bafa510fd3a24af432d
   - node: 01a1646f-546d-7042-befd-ea4d859a6f03
     reviewed: e3639f6455b24eed94333fa4a304d289dad64e278b5fe2a3600e553338402675
     tests:
       - file: "crates/loft-cli/tests/yard_commands.rs"
         name: "each_yard_command_prints_one_document_its_own_schema_holds"
-        body: ebf5a03212c4a2dc85e4568df5d4df3be0f5fb3a2f9529251f9441211c30e0d4
+        body: 511087eb097ff37dafc8b83fbd7087334a37a1bcb9cc0bafa510fd3a24af432d
   - node: 01a1646f-546d-7042-befd-ea4ee183f9f9
     reviewed: 4f39839ca98658c67ed14e7fda627fafe4db01d0e8edd9c689870b33d4b509f4
     tests:

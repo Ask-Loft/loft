@@ -24,7 +24,7 @@ use super::working_tree::{Follows, target};
 use crate::cli::Output;
 use crate::finish::Finished;
 
-pub const SCHEMA: &str = "loft-yard-read/3";
+pub const SCHEMA: &str = "loft-yard-read/4";
 const OUTCOME: &str = "read";
 
 /// What a read read, as `--mark-read` records it: Yard Log's key and the revision.
