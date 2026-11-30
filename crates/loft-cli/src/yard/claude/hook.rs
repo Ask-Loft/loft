@@ -88,11 +88,17 @@ impl Hook {
         }
     }
 
-    /// The agent that runs the hook, as [`Hook::runner`] names it.
+    /// The agent that runs the hook, as Yard Log names it: the subagent its `agent_id` names,
+    /// else the session's main agent.
     pub fn agent(&self) -> yardlog::Agent {
-        crate::yard::caller::Caller::new(&self.runner())
-            .agent
-            .expect("a hook always names its session")
+        let host = yardlog::act::CLAUDE_CODE;
+        match self.field("agent_id") {
+            Some(id) => {
+                let kind = self.field("agent_type").unwrap_or(SUBAGENT);
+                yardlog::Agent::sub_in(host, &self.session, id, kind)
+            }
+            None => yardlog::Agent::main_in(host, &self.session),
+        }
     }
 
     /// An event of `kind` of the session's main agent at `at`, as the page server takes it: no
