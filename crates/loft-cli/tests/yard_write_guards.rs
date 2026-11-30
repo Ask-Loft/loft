@@ -146,6 +146,24 @@ fn at_warn_a_refused_write_is_written_with_its_warning() {
 }
 
 #[test]
+fn at_warn_a_write_refused_for_another_reason_keeps_no_warning() {
+    let (mut yard, _served) = in_spec();
+    yard.git = yard.git.clone().with_config("loft.guards", "warn");
+    let guards = |yard: &Yard| {
+        log(yard, "s1")
+            .iter()
+            .filter(|event| event["kind"] == "guard")
+            .count()
+    };
+    let stale = yard.write("s1", ACTIVE, &["--based-on", "0"]);
+    assert_eq!(stale["outcome"], "refused", "{stale}");
+    assert_eq!(guards(&yard), 0, "nothing was written");
+    let written = yard.write("s1", ACTIVE, &[]);
+    assert_eq!(written["outcome"], "written", "{written}");
+    assert_eq!(guards(&yard), 1);
+}
+
+#[test]
 fn at_warn_the_text_output_of_a_write_names_each_warning_as_its_json_does() {
     let (mut yard, _served) = in_spec();
     yard.git = yard.git.clone().with_config("loft.guards", "warn");

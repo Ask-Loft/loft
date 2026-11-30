@@ -115,6 +115,7 @@ fn attempt(dir: &Path, args: WriteArgs) -> Result<Value, Failure> {
     match applied {
         Ok(applied) => {
             wrote(&agent, &branch.place().tree, at);
+            guard::post(&judged, &agent, &branch.place().tree, at);
             post_moves(&agent, &branch, &applied);
             let mut written = result(&branch, &applied);
             let warnings = guard::warnings(&judged);

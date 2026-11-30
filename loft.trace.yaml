@@ -35337,6 +35337,12 @@ links:
       - file: "crates/loft-cli/tests/yard_claude_guards.rs"
         name: "at_warn_a_hard_breach_goes_through_and_the_agent_is_told_and_at_record_it_is_only_kept"
         body: 38c131ae08b2cc6b062eac0e9644b103810c943c87153c05c9866ae58fdb32f1
+  - node: 01a22c2b-0e59-7556-81eb-eb32af4ad022
+    reviewed: 2368dd633a4e21e75b452d89c655fb840e6f59aedb57ea77b8e4e72664bb24a6
+    tests:
+      - file: "crates/loft-cli/tests/yard_write_guards.rs"
+        name: "at_warn_a_write_refused_for_another_reason_keeps_no_warning"
+        body: beb133daf7dee9a1efbab65493d882e2990a0438a60b4e6f869609f5c1767321
   - node: 01a21e01-0049-7466-8c54-e5326c6ce5c8
     reviewed: 18021bc65b1085fe3c9850e5752d7be8d89bdd51981daaf4f66c230ba0949a34
     tests:
