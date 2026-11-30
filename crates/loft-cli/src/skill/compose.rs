@@ -1,8 +1,7 @@
 //! Composition for a host: the skill's host-neutral source becomes one host's package. The
 //! Claude Code package takes the frontmatter fragment, the route bullet and the host reference
 //! under `agents/claude/`, and holds no `agents/` directory; the Codex package keeps
-//! `agents/openai.yaml` alone. No package carries another host's adaptation. The `yard` skill
-//! composes for each host with a Yard adapter: its shared workflow, then that host's adaptation.
+//! `agents/openai.yaml` alone. No package carries another host's adaptation.
 
 use std::fmt;
 
@@ -59,6 +58,10 @@ pub enum ComposeError {
     Budget { length: usize, limit: usize },
     /// The router does not name the anchor bullet exactly once.
     Anchor(usize),
+    /// A `yard` package holds a reference its `SKILL.md` does not link: its path.
+    Unlinked(String),
+    /// A `yard` package's `SKILL.md` links a reference the package does not hold: its path.
+    Dangling(String),
 }
 
 impl fmt::Display for ComposeError {
@@ -83,6 +86,18 @@ impl fmt::Display for ComposeError {
                 formatter,
                 "the router names `{ANCHOR}` {count} times, not once"
             ),
+            Self::Unlinked(path) => {
+                write!(
+                    formatter,
+                    "`SKILL.md` does not link `{path}`, which the package holds"
+                )
+            }
+            Self::Dangling(path) => {
+                write!(
+                    formatter,
+                    "`SKILL.md` links `{path}`, which the package does not hold"
+                )
+            }
         }
     }
 }
@@ -124,26 +139,11 @@ pub fn compose(host: Host, source: &[(&str, &str)]) -> Result<Files, ComposeErro
     Ok(files)
 }
 
-/// The `yard` package whose host adaptation lies at `adaptation` in `source`: one `SKILL.md`,
-/// the shared workflow followed by a line break and the adaptation.
-///
-/// # Errors
-///
-/// [`ComposeError::Missing`] for a source without the shared workflow or the adaptation.
-pub fn compose_yard(
-    adaptation: &'static str,
-    source: &[(&str, &str)],
-) -> Result<Files, ComposeError> {
-    let skill_md = format!(
-        "{}\n{}",
-        find(source, "SKILL.md")?,
-        find(source, adaptation)?
-    );
-    Ok(vec![("SKILL.md".to_owned(), skill_md)])
-}
-
 /// The text of the file at `path` in `source`.
-fn find<'a>(source: &[(&str, &'a str)], path: &'static str) -> Result<&'a str, ComposeError> {
+pub(super) fn find<'a>(
+    source: &[(&str, &'a str)],
+    path: &'static str,
+) -> Result<&'a str, ComposeError> {
     source
         .iter()
         .find(|(each, _)| *each == path)
@@ -218,7 +218,7 @@ fn budget(frontmatter: &[&str], added: &[&str]) -> Result<(), ComposeError> {
 
 #[cfg(test)]
 mod tests {
-    use super::{ComposeError, Host, LISTING_BUDGET, compose, compose_yard};
+    use super::{ComposeError, Host, LISTING_BUDGET, compose};
 
     const SKILL_MD: &str = "---\nname: x\ndescription: d\n---\n\n- Read `references/the-loop.md`\n  first.\n- Read `references/b.md`.\n";
 
@@ -311,30 +311,5 @@ mod tests {
                 format!("the fragment defines `{field}`, which `SKILL.md` owns")
             );
         }
-    }
-
-    #[test]
-    fn a_yard_package_is_the_shared_workflow_a_blank_line_and_its_host_adaptation() {
-        let source = [
-            ("SKILL.md", "shared\n"),
-            ("agents/claude.md", "claude\n"),
-            ("agents/codex.md", "codex\n"),
-        ];
-        assert_eq!(
-            compose_yard("agents/codex.md", &source),
-            Ok(vec![(
-                "SKILL.md".to_owned(),
-                "shared\n\ncodex\n".to_owned()
-            )])
-        );
-    }
-
-    #[test]
-    fn a_yard_source_without_the_adaptation_does_not_compose() {
-        let source = [("SKILL.md", "shared\n")];
-        assert_eq!(
-            compose_yard("agents/claude.md", &source),
-            Err(ComposeError::Missing("agents/claude.md"))
-        );
     }
 }

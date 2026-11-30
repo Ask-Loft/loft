@@ -27,6 +27,8 @@ requirements:
         name: "Subagent lifecycle events name the supplied subagent identifier and type."
       - key: 01a1787c-f803-70b1-b946-b6f43afbfc80
         name: "Events with an ambiguous actor are omitted rather than attributed to another agent."
+      - key: 01a22c2b-0e59-7556-81eb-eb317395201f
+        name: "A guard judges a tool call or a turn's end as the agent the adapter's state names for it: a tool hook that names no agent while subagents run is judged by no guard, and a subagent's hook that names no type takes the type the adapter keeps for it."
       - key: 01a1787c-f803-70b1-b946-b6f5954db924
         name: "UserPromptSubmit starts a turn while Stop or Interrupt ends the observed turn."
       - key: 01a1787c-f803-70b1-b946-b6f644f3357a
@@ -37,6 +39,10 @@ requirements:
         name: "PostCompact records compaction without invented sizes or usage."
       - key: 01a1787c-f803-70b1-b946-b6f85d931b15
         name: "Observed changes of permission_mode to or from plan produce plan activity events."
+      - key: 01a21e01-0048-74c7-8bad-8cbf66c7a46f
+        name: "A patch's start says whether it changes a file under the tree's `spec/`, a file elsewhere in the tree, or both, and holds nothing else of their paths."
+      - key: 01a21e01-0048-74c7-8bad-8cc0a24f9d08
+        name: "A tool call's end says whether the tree's `spec/` holds a change against the commit checked out, and holds nothing else of it."
       - key: 01a1787c-f803-70b1-b946-b6f9d60295bd
         name: "Events retain no prompt, assistant message, raw tool input or raw tool result."
       - key: 01a1787c-f803-70b1-b946-b6fa156f1f41

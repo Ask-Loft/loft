@@ -51,6 +51,7 @@ pub fn recorded() -> (Recorded, Datum) {
             commit: Some("0123abc".to_owned()),
             branch: Some("feat/x".to_owned()),
             dirty: false,
+            state_root: Some("d9cb9f74".to_owned()),
             loft: "2.2.1".to_owned(),
             at: at(0),
         },

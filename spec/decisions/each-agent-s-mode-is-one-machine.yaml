@@ -1,0 +1,103 @@
+key: 01a21e01-0041-71b5-901a-03b43db05074
+slug: each-agent-s-mode-is-one-machine
+title: "Each agent's mode is one machine"
+context: "The page draws the blocks an agent wrote while planning or writing the specification under a band of that mode. The modes were worked out in three places: the page server kept plan mode from the host and spec mode from the main agent's edits, the page invented a band for each plan the host never reported, and the page matched blocks to bands by time across every session. Spec mode ended only at a sign of other work, so a branch's spec approval, its commit, its build plan and the build's first tasks, all written before the first code edit, were drawn as spec mode in a stage that edited no specification. Subagents and Codex sessions had no spec mode, and a block written by one agent could fall under another's band."
+state:
+  kind: accepted
+  selectedOption: 01a21e01-0041-71b5-901a-03b97f8aac7e
+  outcome: "Every agent, a session's main agent and each subagent, on every host, is in one of the modes `build`, `plan` and `spec`, as one machine gives it from the session's events and from Yard Log; `build` is the default, a stage made active returns an agent to it, and spec mode ends when `spec/` holds no change. The page server, the hooks, the guards and the page read the modes from that machine, and the page draws a block under the band of the agent that wrote it."
+drivers:
+  - key: 01a21e01-0041-71b5-901a-03b592d6e835
+    kind: local
+    label: "One source"
+    statement: "Every reader of a mode, the page, the Gantt chart and the guards, reads the same mode for the same agent at the same time."
+  - key: 01a21e01-0041-71b5-901a-03b6c2eafe3c
+    kind: local
+    label: "Attribution"
+    statement: "What an agent wrote is drawn under that agent's mode, whatever other agents of the branch did at the same time."
+  - key: 01a21e01-0041-71b5-901a-03b78aacf023
+    kind: local
+    label: "Any host"
+    statement: "A mode is kept for Claude Code and for Codex alike, for main agents and subagents alike."
+  - key: 01a21e01-0041-71b5-901a-03b8c4b830db
+    kind: local
+    label: "A definite end"
+    statement: "Each mode ends at a fact that can be read without judgment, not at the next sign of other work."
+options:
+  - key: 01a21e01-0041-71b5-901a-03b97f8aac7e
+    title: "One machine per agent"
+    description: "One function replays a session's events and Yard Log into each agent's mode, with explicit transitions in and out of `plan` and `spec`, and every reader calls it."
+  - key: 01a21e01-0041-71b5-901a-03ba81613583
+    title: "Patch each mode where it is heard"
+    description: "Keep plan mode in the page server and spec mode from the main agent's edits, and add each missing end where a case shows it."
+  - key: 01a21e01-0041-71b5-901a-03bb7d83f394
+    title: "Infer bands from the blocks"
+    description: "Let the page decide from the kinds of blocks a stage holds which of them belong to planning or to the specification."
+assessments:
+  - option: 01a21e01-0041-71b5-901a-03b97f8aac7e
+    driver: 01a21e01-0041-71b5-901a-03b592d6e835
+    rating: supports
+    rationale: "every reader calls the same function"
+  - option: 01a21e01-0041-71b5-901a-03b97f8aac7e
+    driver: 01a21e01-0041-71b5-901a-03b6c2eafe3c
+    rating: supports
+    rationale: "each agent has its own machine"
+  - option: 01a21e01-0041-71b5-901a-03b97f8aac7e
+    driver: 01a21e01-0041-71b5-901a-03b78aacf023
+    rating: supports
+    rationale: "both adapters feed the same transitions"
+  - option: 01a21e01-0041-71b5-901a-03b97f8aac7e
+    driver: 01a21e01-0041-71b5-901a-03b8c4b830db
+    rating: supports
+    rationale: "each transition is a named fact"
+  - option: 01a21e01-0041-71b5-901a-03ba81613583
+    driver: 01a21e01-0041-71b5-901a-03b592d6e835
+    rating: conflicts
+    rationale: "the page and the page server keep modes apart"
+  - option: 01a21e01-0041-71b5-901a-03ba81613583
+    driver: 01a21e01-0041-71b5-901a-03b6c2eafe3c
+    rating: conflicts
+    rationale: "blocks are matched to bands by time"
+  - option: 01a21e01-0041-71b5-901a-03ba81613583
+    driver: 01a21e01-0041-71b5-901a-03b78aacf023
+    rating: conflicts
+    rationale: "spec mode is heard for Claude Code's main agent only"
+  - option: 01a21e01-0041-71b5-901a-03ba81613583
+    driver: 01a21e01-0041-71b5-901a-03b8c4b830db
+    rating: conflicts
+    rationale: "spec mode still ends at the next sign of other work"
+  - option: 01a21e01-0041-71b5-901a-03bb7d83f394
+    driver: 01a21e01-0041-71b5-901a-03b592d6e835
+    rating: conflicts
+    rationale: "the Gantt chart and the guards would not share the page's inference"
+  - option: 01a21e01-0041-71b5-901a-03bb7d83f394
+    driver: 01a21e01-0041-71b5-901a-03b6c2eafe3c
+    rating: neutral
+    rationale: "each block names its writer, but not its mode"
+  - option: 01a21e01-0041-71b5-901a-03bb7d83f394
+    driver: 01a21e01-0041-71b5-901a-03b78aacf023
+    rating: supports
+    rationale: "blocks look alike on every host"
+  - option: 01a21e01-0041-71b5-901a-03bb7d83f394
+    driver: 01a21e01-0041-71b5-901a-03b8c4b830db
+    rating: conflicts
+    rationale: "a block's kind does not say when its writer stopped planning"
+consequences:
+  - key: 01a21e01-0041-71b5-901a-03bc0d6ee90b
+    kind: benefit
+    statement: "The guards hold an agent to the same mode the page draws it in."
+  - key: 01a21e01-0041-71b5-901a-03bda7fac312
+    kind: obligation
+    statement: "Each tool call's end says whether `spec/` holds a change, so that the machine can end spec mode."
+  - key: 01a21e01-0041-71b5-901a-03be93564bcb
+    kind: cost
+    statement: "Time an agent spends waiting on the person's approval of its specification is drawn as spec mode, across the ends of turns."
+subjects:
+  - role: affected
+    node: 01a1646f-546d-7042-befd-eaefec18d7c5
+  - role: affected
+    node: 01a1646f-546d-7042-befd-eb213cfb9073
+  - role: affected
+    node: 01a1646f-546d-7042-befd-eb677bcc8418
+  - role: outcome
+    node: 01a21e01-0049-7466-8c54-e56272aa01bf

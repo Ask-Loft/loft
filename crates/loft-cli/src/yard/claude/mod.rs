@@ -7,10 +7,12 @@
 //! A hook it does not serve, or one it cannot serve because Yard Log or the page server cannot be
 //! reached, it answers with nothing, so that Claude Code goes on as it would without the plugin.
 
+mod guard;
 mod handoff;
 mod hook;
 mod mode;
 mod plan;
+mod spec;
 mod store;
 
 use std::path::PathBuf;
@@ -23,7 +25,7 @@ use crate::finish::Finished;
 use crate::json;
 use hook::Hook;
 
-const SCHEMA: &str = "loft-yard-claude-hook/1";
+const SCHEMA: &str = "loft-yard-claude-hook/2";
 
 /// What the context adds to the briefing for Claude Code: the tool the agent reads with.
 const FOOTER: &str = "Read Yard Log with `yard_read` before writing.";
@@ -99,11 +101,14 @@ fn answer(hook: &Hook, input: &Input) -> Value {
             context(hook, input.port)
         }
         "SubagentStart" => context(hook, input.port),
+        "PreToolUse" => guard::before_tool(hook, at),
         "SessionEnd" => {
             if let Some(pid) = input.host_pid {
                 let _ = handoff::leave(hook, pid, at);
             }
             let _ = mode::forget(hook);
+            let _ = spec::forget(hook);
+            guard::forget(hook);
             json!({})
         }
         "PostCompact" => {
@@ -111,11 +116,40 @@ fn answer(hook: &Hook, input: &Input) -> Value {
             json!({})
         }
         "PermissionRequest" => plan::decide(hook, input.port),
-        event if mode::CARRY.contains(&event) => {
-            if let Ok(Some(kind)) = mode::heard(hook) {
-                super::post::to_running(&hook.main_event(kind, at));
+        "PostToolUseFailure" => {
+            let events: Vec<Value> = spec::heard(hook, at)
+                .ok()
+                .flatten()
+                .into_iter()
+                .chain(guard::after_tool(hook, at))
+                .collect();
+            if !events.is_empty() {
+                super::post::to_running(&Value::Array(events));
             }
             json!({})
+        }
+        event if mode::CARRY.contains(&event) => {
+            let kept = if event == "Stop" {
+                guard::before_stop(hook, at)
+            } else {
+                json!({})
+            };
+            let mode = mode::heard(hook).ok().flatten();
+            let committed = if event == "PostToolUse" {
+                guard::after_tool(hook, at)
+            } else {
+                Vec::new()
+            };
+            let events: Vec<Value> = mode
+                .map(|kind| hook.main_event(kind, at))
+                .into_iter()
+                .chain(spec::heard(hook, at).ok().flatten())
+                .chain(committed)
+                .collect();
+            if !events.is_empty() {
+                super::post::to_running(&Value::Array(events));
+            }
+            kept
         }
         _ => json!({}),
     }

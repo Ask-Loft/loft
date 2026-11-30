@@ -3,9 +3,10 @@ slug: a-plan-s-approval-ends-its-session-s-plan-mode
 title: "A plan's approval ends its session's plan mode"
 context: "The page marks the stretches in which the main agent planned. Yard Client heard them only from the permission mode each hook names, and ended a stretch when the mode left `plan`. An Agent SDK host may answer `ExitPlanMode` itself: the person then approves the plan on the page, the agent goes on to build, and the host still reports `plan` until its next run, so the build was counted as planning. Yard Log holds the person's decision of every plan presented in plan mode, on every host."
 state:
-  kind: accepted
+  kind: superseded
   selectedOption: 01a21ab4-1b38-7737-8b7b-28d593613ed2
   outcome: "A stretch of plan mode ends when the person approves a plan its session's main agent presented in plan mode, or when the host reports another mode, whichever comes first, and `EnterPlanMode` always starts one."
+  successor: 01a21e01-0041-71b5-901a-03b43db05074
 drivers:
   - key: 01a21ab4-1b38-7737-8b7b-28d39e966910
     kind: local

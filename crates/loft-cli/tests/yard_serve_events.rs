@@ -72,6 +72,15 @@ pub(crate) fn log(yard: &Yard, session: &str) -> Vec<Value> {
         .collect()
 }
 
+/// The events of session `session`'s event log that its agents posted, leaving out those a
+/// write of Yard Log made, such as a stage made active.
+pub(crate) fn posted_log(yard: &Yard, session: &str) -> Vec<Value> {
+    log(yard, session)
+        .into_iter()
+        .filter(|event| event["via"] != "write")
+        .collect()
+}
+
 /// The key of the stage `shape` and of the one submission.
 pub(crate) fn keys(yard: &Yard) -> (String, String) {
     let read = yard.read("s1", &[]);
@@ -135,7 +144,7 @@ fn an_event_whose_branch_has_no_yard_log_or_a_closed_one_is_not_recorded() {
         ],
     );
     assert_eq!(posted["skipped"], 2);
-    assert_eq!(log(&yard, "s1"), Vec::<Value>::new());
+    assert_eq!(posted_log(&yard, "s1"), Vec::<Value>::new());
     assert!(session_file(&yard, "activity", "s1").is_none());
     assert!(session_file(&yard, "tokens", "s1").is_none());
 }
@@ -397,7 +406,7 @@ plan:
     ended: 2026-01-01T10:00:04Z
 spec:
   - started: 2026-01-01T10:00:01Z
-    ended: 2026-01-01T10:00:02Z
+    ended: 2026-01-01T10:00:03Z
 loft:
   - commands:
       - check
@@ -428,28 +437,6 @@ fn a_turn_under_way_when_yard_log_opened_is_kept_from_the_first_event_heard() {
         text.contains("turns:\n  - started: 2026-01-01T10:00:04Z\n"),
         "{text}"
     );
-}
-
-#[test]
-fn a_subagent_s_spec_edits_and_plan_mode_are_not_kept_as_stretches() {
-    let (yard, served) = open();
-    let sub = json!({ "id": "a1", "type": "Plan" });
-    post(
-        &served,
-        &[
-            event(&yard, "turn.start", 0, &json!({})),
-            event(
-                &yard,
-                "tool.start",
-                1,
-                &json!({ "agent": sub, "tool": "Edit", "call": "e1", "spec": true }),
-            ),
-            event(&yard, "plan.start", 2, &json!({ "agent": sub })),
-        ],
-    );
-    let text = session_file(&yard, "activity", "s1").unwrap();
-    assert!(!text.contains("spec:"), "{text}");
-    assert!(!text.contains("plan:"), "{text}");
 }
 
 #[test]

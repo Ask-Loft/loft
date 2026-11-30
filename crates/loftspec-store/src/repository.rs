@@ -15,8 +15,13 @@ use crate::StoreError;
 use crate::fs::{SPEC, hidden};
 
 mod base;
+mod commit;
 
 pub use base::{BATCH, LIST_TREE, LOCK_HISTORY, LOCK_WRITTEN, MERGE_BASE, MergeBase};
+pub use commit::{
+    CHANGED, COMMIT_FILES, Committing, HEAD, Held, IGNORED, Logged, REFLOG, REFLOG_OF, STAGED,
+    UNSTAGED,
+};
 
 /// The working directory's path from the repository's top level.
 pub const SHOW_PREFIX: [&str; 2] = ["rev-parse", "--show-prefix"];
@@ -40,6 +45,10 @@ pub const CONFIG_SET: [&str; 2] = ["config", "--local"];
 pub const MERGE_HEAD: [&str; 4] = ["rev-parse", "-q", "--verify", "MERGE_HEAD"];
 /// The commit a stopped rebase replays; exit 1 when no rebase stopped.
 pub const REBASE_HEAD: [&str; 4] = ["rev-parse", "-q", "--verify", "REBASE_HEAD"];
+/// The commit a stopped cherry-pick picks; exit 1 when no cherry-pick stopped.
+pub const CHERRY_PICK_HEAD: [&str; 4] = ["rev-parse", "-q", "--verify", "CHERRY_PICK_HEAD"];
+/// The commit a stopped revert reverts; exit 1 when no revert stopped.
+pub const REVERT_HEAD: [&str; 4] = ["rev-parse", "-q", "--verify", "REVERT_HEAD"];
 /// Where each backend of a stopped rebase keeps the branch it rebases.
 pub const REBASE_HEAD_NAMES: [&str; 2] = ["rebase-merge/head-name", "rebase-apply/head-name"];
 /// The index entries of every unmerged path in the repository, with their paths from the top
@@ -132,6 +141,21 @@ impl GitCommand {
         Ok(Some(text(&succeeded(&call, output)?)))
     }
 
+    /// Whether `spec/` beside `root` holds a change against the commit checked out, a file
+    /// added that git does not ignore included.
+    ///
+    /// # Errors
+    ///
+    /// `root` is not inside a repository, or git fails or cannot be run.
+    pub fn spec_changed(&self, root: &Path) -> Result<bool, StoreError> {
+        let status = self.status(root)?;
+        // A clean `spec/`, the common answer, needs no second call for the prefix.
+        if status.is_empty() {
+            return Ok(false);
+        }
+        Ok(!modified(&status, &self.prefix(root)?).is_empty())
+    }
+
     fn status(&self, root: &Path) -> Result<Vec<u8>, StoreError> {
         let call = STATUS;
         succeeded(&call, self.run(root, &call)?)
@@ -146,6 +170,21 @@ impl GitCommand {
         let call: Vec<&str> = CONFIG_GET.into_iter().chain([name]).collect();
         let output = self.run(root, &call)?;
         Ok(git::if_found(&call, output)?.map(|out| text(&out)))
+    }
+
+    /// Whether a `git commit` in the repository that holds `root` concludes a merge, a
+    /// cherry-pick or a revert stopped there.
+    ///
+    /// # Errors
+    ///
+    /// git fails or cannot be run.
+    pub fn concluding(&self, root: &Path) -> Result<bool, StoreError> {
+        for call in [MERGE_HEAD, CHERRY_PICK_HEAD, REVERT_HEAD] {
+            if self.verified(root, &call)? {
+                return Ok(true);
+            }
+        }
+        Ok(false)
     }
 
     /// The first line `<command> --version` prints when git runs it as it runs a merge driver:
@@ -293,23 +332,10 @@ fn text(stdout: &[u8]) -> String {
 /// The paths of porcelain v1 `-z` records, from the directory whose path from the top level is
 /// `prefix`, leaving out a path with a component that begins with `.`, as the reader does.
 fn modified(status: &[u8], prefix: &str) -> Vec<String> {
-    let mut fields = status
-        .split(|byte| *byte == 0)
-        .map(|field| String::from_utf8_lossy(field).into_owned());
-    let mut paths = Vec::new();
-    while let Some(record) = fields.next() {
-        let Some((code, path)) = record.split_at_checked(3) else {
-            continue;
-        };
-        paths.push(path.to_owned());
-        if code.contains(['R', 'C'])
-            && let Some(from) = fields.next()
-        {
-            paths.push(from);
-        }
-    }
-    let mut paths: Vec<String> = paths
+    let paths = commit::records(status)
         .into_iter()
+        .flat_map(|record| std::iter::once(record.path).chain(record.from));
+    let mut paths: Vec<String> = paths
         .map(|path| path.strip_prefix(prefix).map(str::to_owned).unwrap_or(path))
         .filter(|path| !path.split('/').any(hidden))
         .collect();

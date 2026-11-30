@@ -25,7 +25,7 @@ use crate::{base, version};
 const SCHEMA: &str = "loft-check/2";
 
 const FAILED: &str = "failed";
-const PASSED: &str = "passed";
+pub const PASSED: &str = "passed";
 
 /// What `loft check` was asked for.
 pub struct Options<'a> {

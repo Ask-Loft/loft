@@ -15,7 +15,7 @@ fn route() -> Route {
 }
 
 fn history() -> Value {
-    json!({"schema":"loft-yard-read/3","outcome":"read","revision":8,
+    json!({"schema":"loft-yard-read/4","outcome":"read","revision":8,
     "tree":"/work","branch":"feat/shelf","yardLog":{"key":"log","closedBy":"open"},
     "lastRead":8,"ownLastRead":null,"sent":[
         {"key":"pending","state":"open","reached":1,"agent":{"host":"codex","session":"session"}},
@@ -94,7 +94,7 @@ fn a_fresh_source_check_refuses_closed_withdrawn_or_different_logs_trees_and_bra
 #[test]
 fn incomplete_or_unsupported_history_is_not_authoritative() {
     for (field, value) in [
-        ("schema", json!("loft-yard-read/2")),
+        ("schema", json!("loft-yard-read/3")),
         ("outcome", json!("error")),
         ("leftOut", json!(1)),
         ("sent", Value::Null),

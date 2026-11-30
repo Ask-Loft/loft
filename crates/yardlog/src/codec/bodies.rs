@@ -70,6 +70,11 @@ pub(super) fn write_body(body: &Body) -> Vec<Field> {
             fields.push(("markdown", text(&plan.markdown)));
             optional(&mut fields, "path", plan.path.as_ref());
             flag(&mut fields, "planMode", plan.plan_mode);
+            flag(
+                &mut fields,
+                "preapprovesSpecEdits",
+                plan.preapproves_spec_edits,
+            );
         }
         Body::Loft(loft) => write_loft(&mut fields, loft),
     }
@@ -119,6 +124,7 @@ fn write_loft(fields: &mut Vec<Field>, loft: &Loft) {
     optional(&mut place, "commit", recorded.commit.as_ref());
     optional(&mut place, "branch", recorded.branch.as_ref());
     flag(&mut place, "dirty", recorded.dirty);
+    optional(&mut place, "stateRoot", recorded.state_root.as_ref());
     place.push(("loft", token(&recorded.loft)));
     place.push(("at", token(&recorded.at)));
     fields.push(("recorded", Out::Mapping(place)));
@@ -185,6 +191,7 @@ pub(super) fn read_body(kind: Kind, fields: &mut Fields<'_>) -> Read<Body> {
             markdown: fields.text("markdown")?,
             path: fields.optional_text("path")?,
             plan_mode: fields.flag("planMode")?,
+            preapproves_spec_edits: fields.flag("preapprovesSpecEdits")?,
         }),
         Kind::Loft => Body::Loft(Box::new(read_loft(fields)?)),
     })
@@ -234,6 +241,7 @@ fn read_loft(fields: &mut Fields<'_>) -> Read<Loft> {
         commit: place.optional_text("commit")?,
         branch: place.optional_text("branch")?,
         dirty: place.flag("dirty")?,
+        state_root: place.optional_text("stateRoot")?,
         loft: place.text("loft")?,
         at: place.time("at")?,
     };

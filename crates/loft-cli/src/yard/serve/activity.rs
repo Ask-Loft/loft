@@ -1,12 +1,14 @@
 //! A session's activity in one branch's Yard Log, as its events build it: each of the main
-//! agent's turns, each subagent's run, each stretch of the main agent's plan mode and of its spec
-//! mode, and each shell command that runs `loft`, with when it started and when it ended. The
-//! page server keeps it in `activity/<session id>.yaml` in Yard Log's folder.
+//! agent's turns, each subagent's run, each stretch of each agent's plan mode and spec mode, as
+//! the mode machine (`yardlog::modes`) gives them, and each shell command that runs `loft`, with
+//! when it started and when it ended. The page server keeps it in `activity/<session id>.yaml` in
+//! Yard Log's folder.
 
 use std::collections::BTreeMap;
 
 use loftspec::yaml::{Out, write};
 use yardlog::Time;
+use yardlog::modes::{Mode, Modes, Stretch};
 
 use crate::yard::event::{Event, Who};
 
@@ -43,6 +45,18 @@ struct Run {
     stage: Option<String>,
 }
 
+/// A breach a guard kept (the Feature "Guard each mode"): when, its rule, what the guard did,
+/// for a subagent's, its id and type, and for one kept once its commit was made, the commit.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Guarded {
+    at: Time,
+    rule: String,
+    response: String,
+    who: Who,
+    stage: Option<String>,
+    commit: Option<String>,
+}
+
 /// A shell command that ran `loft`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct LoftRun {
@@ -62,9 +76,11 @@ pub struct Activity {
     last_ended: Option<Time>,
     turns: Vec<Span>,
     runs: Vec<Run>,
-    plan: Vec<Span>,
-    spec: Vec<Span>,
+    /// Each agent's mode, and its stretches of plan and spec mode.
+    modes: Modes,
     loft: Vec<LoftRun>,
+    /// The breaches the guards kept, in the order they came.
+    guards: Vec<Guarded>,
     /// The `loft` runs still going on, by their tool call's id.
     open_loft: BTreeMap<String, usize>,
     /// Whether an event of the session was kept yet.
@@ -120,35 +136,50 @@ impl Activity {
         let at = event.at;
         let main = event.who.is_main();
         let mut changed = metadata_changed;
-        if !self.heard && !event.by_person() {
+        if !self.heard && event.made_where_it_works() {
             self.heard = true;
             // A turn under way when Yard Log opened is kept from the first event heard of it;
-            // an event the person made, such as an approval's, is not one of the session's own.
+            // an event the person made, such as an approval's, is not one of the session's own,
+            // and one a write of Yard Log made is no sign of a turn.
             if main && event.kind != "turn.start" {
                 changed |= start(&mut self.turns, at);
             }
         }
+        if let Some(input) = crate::yard::modes::input(event) {
+            changed |= self.modes.apply(&event.agent(), input, at);
+        }
         changed |= match event.kind.as_str() {
             "turn.start" if main => start(&mut self.turns, at),
-            "turn.end" if main => {
-                let spec = end(&mut self.spec, at);
-                end(&mut self.turns, at) | spec
-            }
+            "turn.end" if main => end(&mut self.turns, at),
             "subagent.start" => self.run_started(event, stage),
             "subagent.end" => self.run_ended(event),
-            "plan.start" if main => {
-                let spec = end(&mut self.spec, at);
-                start(&mut self.plan, at) | spec
-            }
-            "plan.end" if main => end(&mut self.plan, at),
             "tool.start" => self.tool_started(event, stage),
             "tool.end" => self.tool_ended(event),
+            "guard" => self.guarded(event, stage),
             _ => false,
         };
         if changed {
             self.last_ended = Some(at);
         }
         changed
+    }
+
+    fn guarded(&mut self, event: &Event, stage: Option<&str>) -> bool {
+        let (Some(rule), Some(response)) = (
+            event.posted["rule"].as_str(),
+            event.posted["response"].as_str(),
+        ) else {
+            return false;
+        };
+        self.guards.push(Guarded {
+            at: event.at,
+            rule: rule.to_owned(),
+            response: response.to_owned(),
+            who: event.who.clone(),
+            stage: stage.map(ToOwned::to_owned),
+            commit: event.posted["commit"].as_str().map(ToOwned::to_owned),
+        });
+        true
     }
 
     fn run_started(&mut self, event: &Event, stage: Option<&str>) -> bool {
@@ -180,29 +211,19 @@ impl Activity {
     }
 
     fn tool_started(&mut self, event: &Event, stage: Option<&str>) -> bool {
-        let mut changed = false;
-        // Spec mode is the main agent's alone: from its first edit under `spec/` to its next
-        // edit of another file.
-        if event.who.is_main() {
-            changed |= match event.spec() {
-                Some(true) => start(&mut self.spec, event.at),
-                Some(false) => end(&mut self.spec, event.at),
-                None => false,
-            };
-        }
         let commands = event.loft();
-        if let (false, Some(call)) = (commands.is_empty(), event.call()) {
-            self.open_loft.insert(call.to_owned(), self.loft.len());
-            self.loft.push(LoftRun {
-                commands,
-                who: event.who.clone(),
-                span: Span::from(event.at),
-                failed: None,
-                stage: stage.map(ToOwned::to_owned),
-            });
-            changed = true;
-        }
-        changed
+        let (false, Some(call)) = (commands.is_empty(), event.call()) else {
+            return false;
+        };
+        self.open_loft.insert(call.to_owned(), self.loft.len());
+        self.loft.push(LoftRun {
+            commands,
+            who: event.who.clone(),
+            span: Span::from(event.at),
+            failed: None,
+            stage: stage.map(ToOwned::to_owned),
+        });
+        true
     }
 
     fn tool_ended(&mut self, event: &Event) -> bool {
@@ -242,18 +263,43 @@ impl Activity {
             let runs = self.runs.iter().map(subagent_run);
             fields.push(("subagents", Out::Sequence(runs.collect())));
         }
-        if !self.plan.is_empty() {
-            fields.push(("plan", spans(&self.plan)));
-        }
-        if !self.spec.is_empty() {
-            fields.push(("spec", spans(&self.spec)));
+        for mode in [Mode::Plan, Mode::Spec] {
+            let stretches: Vec<Out> = self
+                .modes
+                .stretches()
+                .iter()
+                .filter(|stretch| stretch.mode == mode)
+                .map(stretch_fields)
+                .collect();
+            if !stretches.is_empty() {
+                fields.push((mode.name(), Out::Sequence(stretches)));
+            }
         }
         if !self.loft.is_empty() {
             let runs = self.loft.iter().map(loft_run);
             fields.push(("loft", Out::Sequence(runs.collect())));
         }
+        if !self.guards.is_empty() {
+            let guards = self.guards.iter().map(guard_fields);
+            fields.push(("guards", Out::Sequence(guards.collect())));
+        }
         write(&Out::Mapping(fields))
     }
+}
+
+/// A stretch of plan or spec mode as the activity file writes it: when it started and ended,
+/// and for a subagent's, its id and type.
+fn stretch_fields(stretch: &Stretch) -> Out {
+    let mut fields = Span {
+        started: stretch.started,
+        ended: stretch.ended,
+    }
+    .fields();
+    if let Some(sub) = &stretch.agent.subagent {
+        fields.push(("agent", Out::Token(sub.id.clone())));
+        fields.push(("type", Out::Token(sub.kind.clone())));
+    }
+    Out::Mapping(fields)
 }
 
 fn subagent_run(run: &Run) -> Out {
@@ -278,6 +324,27 @@ fn loft_run(run: &LoftRun) -> Out {
     }
     if let Some(stage) = &run.stage {
         fields.push(("stage", Out::Token(stage.clone())));
+    }
+    Out::Mapping(fields)
+}
+
+/// A breach as the activity file writes it: when, its rule, what the guard did, for a
+/// subagent's, its id and type, and the commit it names.
+fn guard_fields(guard: &Guarded) -> Out {
+    let mut fields = vec![
+        ("at", time(guard.at)),
+        ("rule", Out::Token(guard.rule.clone())),
+        ("response", Out::Token(guard.response.clone())),
+    ];
+    if let Who::Sub { id, kind } = &guard.who {
+        fields.push(("agent", Out::Token(id.clone())));
+        fields.push(("type", Out::Token(kind.clone())));
+    }
+    if let Some(stage) = &guard.stage {
+        fields.push(("stage", Out::Token(stage.clone())));
+    }
+    if let Some(commit) = &guard.commit {
+        fields.push(("commit", Out::Token(commit.clone())));
     }
     Out::Mapping(fields)
 }

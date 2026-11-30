@@ -5,6 +5,7 @@ mod app_server;
 mod commands;
 mod consulted;
 mod context;
+mod guard;
 mod notification_discovery;
 mod notification_hooks;
 mod notification_state;
@@ -18,6 +19,7 @@ mod translate;
 mod usage;
 mod watch;
 
+pub use guard::held;
 pub use usage::classify_event;
 
 use std::path::PathBuf;
@@ -112,17 +114,30 @@ fn handle(hook: &translate::Hook, port: u16) -> Result<Value> {
         return Ok(json!({}));
     }
     let files = state::Files::of(hook)?;
-    let consulted = consulted::fields(hook);
+    let call = consulted::call(hook);
+    let consulted = consulted::fields(call.as_ref());
+    // Asked of git before the session's lock is taken, as what a call consults is.
+    let spec = (hook.kind() == translate::HookKind::PostToolUse)
+        .then(|| {
+            let agent = hook.agent();
+            crate::yard::spec_state::changed(agent.as_ref(), std::path::Path::new(hook.dir()))
+        })
+        .flatten()
+        .map(|(_, changed)| changed);
     // Serializes hooks and task mirrors for this session; the worker never holds this lock
     // while posting, so an unavailable page cannot delay a native tool.
-    let (caller, disposition, ended) = files.update(|state| {
+    let agent = guard::agent(hook, &files);
+    let (guarded, watched) = guard::judge(hook, agent.as_ref(), call.as_ref());
+    let made = guard::made(hook, agent.as_ref(), &files);
+    let mut told = Vec::new();
+    let (caller, disposition, ended, guarded) = files.update(|state| {
         let caller = hook.caller(state);
         let disposition =
             notification_hooks::record(hook, caller.as_ref(), &mut state.notifications);
         if disposition == notification_hooks::Disposition::Canceled {
-            return Ok((caller, disposition, false));
+            return Ok((caller, disposition, false, None));
         }
-        let events = translate::events(hook, state, &consulted)?;
+        let events = translate::events(hook, state, &consulted, spec)?;
         let key = caller.as_ref().map(task_writes::actor_key);
         if let Some(key) = &key {
             if hook.kind().starts() {
@@ -133,8 +148,14 @@ fn handle(hook: &translate::Hook, port: u16) -> Result<Value> {
         }
         usage::native(hook, state);
         state.keep(events);
+        guard::watch(hook, state, watched);
+        guard::keep_made(&made, hook, agent.as_ref(), state);
+        let guarded = guard::keep(guarded, hook, agent.as_ref(), state);
+        if hook.kind() == translate::HookKind::UserPromptSubmit {
+            told = std::mem::take(&mut state.told);
+        }
         let ended = key.is_some_and(|key| state.ended_tasks.contains(&key));
-        Ok((caller, disposition, ended))
+        Ok((caller, disposition, ended, guarded))
     })?;
     if disposition == notification_hooks::Disposition::Canceled {
         return Ok(
@@ -155,6 +176,12 @@ fn handle(hook: &translate::Hook, port: u16) -> Result<Value> {
     if disposition != notification_hooks::Disposition::Notification {
         observer::readiness(&files, hook);
     }
+    if let Some(reply) = guarded
+        .as_ref()
+        .and_then(|judged| guard::reply(hook, judged))
+    {
+        return Ok(reply);
+    }
     let Some(caller) = caller else {
         return Ok(json!({}));
     };
@@ -163,7 +190,7 @@ fn handle(hook: &translate::Hook, port: u16) -> Result<Value> {
             let briefing = commands::briefing(hook.dir(), &caller, port);
             Ok(context::start(hook, &caller, &briefing))
         }
-        translate::HookKind::UserPromptSubmit => Ok(context::prompt(hook, &caller)),
+        translate::HookKind::UserPromptSubmit => Ok(context::prompt(hook, &caller, &told)),
         _ => Ok(json!({})),
     }
 }

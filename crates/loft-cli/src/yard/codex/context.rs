@@ -35,9 +35,15 @@ pub fn start(hook: &Hook, caller: &Caller, briefing: &Result<Value>) -> Value {
     output(hook, &text)
 }
 
-/// The context with a later prompt: whether decision notifications reach the caller.
-pub fn prompt(hook: &Hook, caller: &Caller) -> Value {
-    output(hook, notifications(hook, caller))
+/// The context with a later prompt: whether decision notifications reach the caller, and each
+/// breach the guards told of as the last turn ended.
+pub fn prompt(hook: &Hook, caller: &Caller, told: &[String]) -> Value {
+    let mut text = notifications(hook, caller).to_owned();
+    for breach in told {
+        text.push('\n');
+        text.push_str(breach);
+    }
+    output(hook, &text)
 }
 
 fn output(hook: &Hook, text: &str) -> Value {

@@ -5,6 +5,7 @@
 use std::collections::BTreeSet;
 use std::fs;
 
+use crate::common::disclosure::{disclosed, names};
 use crate::common::{Scratch, stderr, workspace};
 
 const SKILL: &str = "plugins/claude/loft/skills/yard";
@@ -13,7 +14,7 @@ const SOURCE: &str = "crates/loft-cli/skill/yard";
 
 #[test]
 fn the_shared_yard_workflow_names_no_host_or_native_tool() {
-    let text = read(&format!("{SOURCE}/SKILL.md"));
+    let text = shared();
     let lower = text.to_ascii_lowercase();
     for native in [
         "claude",
@@ -39,6 +40,7 @@ fn the_shared_yard_workflow_names_no_host_or_native_tool() {
         "## Record each choice",
         "## Record Loft's reports",
         "## Have the spec change approved",
+        "## Keep to your mode",
         "## Plan the build",
         "only the steps",
         "## Plan at the start of each branch",
@@ -52,8 +54,26 @@ fn the_shared_yard_workflow_names_no_host_or_native_tool() {
 }
 
 #[test]
+fn the_shared_yard_workflow_teaches_the_modes_the_refusals_and_pre_approval() {
+    let text = shared();
+    for taught in [
+        "`build` is the default",
+        "`plan` runs from the host's plan mode, or a `plan` you send, until the person approves it or the host leaves plan mode",
+        "`spec` runs from an edit under `spec/` until `spec/` holds no change",
+        "Making a stage `active` returns you to `build`",
+        "take that step rather than work around the refusal",
+        "`preapprovesSpecEdits` only where the person asked",
+    ] {
+        assert!(text.contains(taught), "the shared source omits {taught}");
+    }
+}
+
+#[test]
 fn the_claude_yard_adaptation_holds_the_native_tools_dialogs_tasks_and_planning() {
-    let text = read(&format!("{SOURCE}/agents/claude.md"));
+    let text = disclosed(
+        &format!("{SOURCE}/agents/claude.md"),
+        &format!("{SOURCE}/agents/claude"),
+    );
     assert_eq!(tool_names(&text), tool_names(&read(TOOLS)));
     for native in [
         "AskUserQuestion",
@@ -108,10 +128,17 @@ fn read(path: &str) -> String {
     fs::read_to_string(workspace().join(path)).unwrap_or_else(|_| panic!("no {path}"))
 }
 
-/// The skill's text with every run of white space one space, so a phrase reads across lines.
+/// The shared workflow's source, its references included.
+fn shared() -> String {
+    disclosed(
+        &format!("{SOURCE}/SKILL.md"),
+        &format!("{SOURCE}/references"),
+    )
+}
+
+/// The Claude package's text, its references included.
 fn skill() -> String {
-    let text = read(&format!("{SKILL}/SKILL.md"));
-    text.split_whitespace().collect::<Vec<_>>().join(" ")
+    disclosed(&format!("{SKILL}/SKILL.md"), &format!("{SKILL}/references"))
 }
 
 /// Holds the skill to each phrase.
@@ -141,13 +168,8 @@ fn tool_names(text: &str) -> BTreeSet<String> {
 }
 
 #[test]
-fn the_yard_skill_is_one_file_of_at_most_500_lines_whose_frontmatter_holds_its_name_and_description_alone()
- {
-    let files: Vec<String> = fs::read_dir(workspace().join(SKILL))
-        .unwrap()
-        .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
-        .collect();
-    assert_eq!(files, ["SKILL.md"]);
+fn the_yard_skill_md_is_at_most_500_lines_beside_its_references_and_names_itself_alone() {
+    assert_eq!(names(SKILL), ["SKILL.md", "references"]);
     let text = read(&format!("{SKILL}/SKILL.md"));
     assert!(
         text.lines().count() <= 500,
@@ -227,10 +249,7 @@ fn the_yard_skill_tells_the_agent_to_build_only_once_the_person_asks_for_the_bui
 
 #[test]
 fn the_shared_yard_workflow_defines_bounded_implementation_tasks() {
-    let text = read(&format!("{SOURCE}/SKILL.md"))
-        .split_whitespace()
-        .collect::<Vec<_>>()
-        .join(" ");
+    let text = shared();
     for phrase in [
         "Break each implementation plan into bounded tasks",
         "Each task has one concrete outcome",
@@ -243,10 +262,7 @@ fn the_shared_yard_workflow_defines_bounded_implementation_tasks() {
 
 #[test]
 fn the_shared_yard_workflow_registers_all_planned_tasks_before_implementation() {
-    let text = read(&format!("{SOURCE}/SKILL.md"))
-        .split_whitespace()
-        .collect::<Vec<_>>()
-        .join(" ");
+    let text = shared();
     for phrase in [
         "Once the person approves the implementation plan, register every planned implementation task in Yard Log before the first implementation task starts",
         "Use the host adaptation's task mirroring when available, or write explicit `task` blocks otherwise",

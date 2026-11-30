@@ -324,6 +324,58 @@ test('each stretch of plan or spec mode is drawn in the track of modes and shade
   assert.deepEqual([...drawn.querySelectorAll('.band-label')].map((label) => label.textContent), ['Plan mode', 'Spec mode']);
 });
 
+test('a subagent\'s stretch of plan mode is shaded across its own lane and in no other, and stays out of the track of modes', () => {
+  const shown = log([timed('one', MAIN, 0, 300), timed('scan', EXPLORE, 10, 200)], {
+    activity: [activity({ plan: [{ ...span(20, 80), agent: 'a1', type: 'Explore' }] })],
+  });
+  const model = chart(shown, T0 + 600_000);
+  assert.deepEqual(model.bands, []);
+  assert.deepEqual(model.lanes.map((lane) => lane.bands.map((band) => [band.mode, (band.from - T0) / 1000, (band.to - T0) / 1000])), [[], [['plan', 20, 80]]]);
+  const drawn = gantt(shown, { width: 1200, now: T0 + 600_000, onPick: () => {} });
+  const [main, sub] = [...drawn.querySelectorAll('.gantt-lane')].map((lane) => lane.querySelector(':scope > .lane-overlay'));
+  assert.equal(main.querySelectorAll('.band-fill').length, 0);
+  assert.equal(sub.querySelectorAll('.band-fill--plan').length, 1);
+  assert.equal(drawn.querySelectorAll('.gantt-head .mode-track .mode').length, 0);
+});
+
+test('a subagent\'s stretch of spec mode is shaded and hatched across its run in the bar of the stage it worked for, and in no lane', () => {
+  const one = timed('one', MAIN, 0, 300);
+  const shown = log([one], {
+    activity: [
+      activity({
+        subagents: [{ agent: 'a2', type: 'Explore', stage: one.key, ...span(20, 80) }],
+        spec: [{ ...span(30, 200), agent: 'a2', type: 'Explore' }],
+      }),
+    ],
+  });
+  const model = chart(shown, T0 + 600_000);
+  const [row] = model.lanes[0].rows;
+  assert.deepEqual(row.subagents[0].bands.map((band) => [band.mode, (band.from - T0) / 1000, (band.to - T0) / 1000]), [['spec', 30, 80]]);
+  assert.deepEqual(model.bands, []);
+  const drawn = gantt(shown, { width: 1200, now: T0 + 600_000, onPick: () => {} });
+  assert.equal(drawn.querySelectorAll('.stage-row .run-band--spec').length, 1);
+  assert.equal(drawn.querySelectorAll('.lane-overlay .band-fill').length, 0);
+});
+
+test('a subagent\'s stretch over its run is shaded only within the bar of the stage the run is drawn in', () => {
+  const one = timed('one', MAIN, 0, 100);
+  const shown = log([one, timed('two', MAIN, 100, 300)], {
+    activity: [activity({ subagents: [{ agent: 'a2', type: 'Explore', stage: one.key, ...span(50, 200) }], spec: [{ ...span(50, 200), agent: 'a2', type: 'Explore' }] })],
+  });
+  const [row] = chart(shown, T0 + 600_000).lanes[0].rows;
+  assert.deepEqual(row.subagents[0].bands.map((band) => [(band.from - T0) / 1000, (band.to - T0) / 1000]), [[50, 100]]);
+});
+
+test('where the chart holds more than one session each stretch in the track of modes names its session\'s host on hover', () => {
+  const codex = { host: 'codex', session: 'c1' };
+  const shown = log([timed('one', MAIN, 0, 300), timed('two', codex, 100, 300)], {
+    activity: [activity({ plan: [span(10, 70)] }), activity({ host: 'codex', session: 'c1', plan: [span(120, 180)] })],
+  });
+  const drawn = gantt(shown, { width: 1200, now: T0 + 600_000, onPick: () => {} });
+  const track = [...drawn.querySelectorAll('.gantt-head .mode-track .mode')];
+  assert.deepEqual(track.map((mode) => mode.getAttribute('title')), ['Plan mode, 1 min · Claude Code', 'Plan mode, 1 min · Codex']);
+});
+
 test('a label of the track of modes is drawn only where it fits within its stretch', () => {
   const shown = log([timed('one', MAIN, 0, 600)], { activity: [activity({ plan: [span(10, 14), span(100, 400)] })] });
   const drawn = gantt(shown, { width: 900, now: T0 + 600_000, onPick: () => {} });
@@ -512,4 +564,23 @@ test('a quiet Yard Log stops growing, unless a submission is open', () => {
   assert.equal(chart(quiet, T0 + 9_000_000).end, T0 + 200_000);
   const asking = { ...quiet, sent: [{ key: 'sub', agent: elsewhere, blocks: [], state: 'open', changes: [{ what: 'sent', act: act(at(150), 2) }] }] };
   assert.equal(chart(asking, T0 + 9_000_000).end, T0 + 9_000_000, 'an open submission still waits on the person');
+});
+
+test('each guard\'s mark is a tick in the track of modes at its time, naming what it did, its rule and its agent on hover', () => {
+  const shown = log([timed('one', MAIN, 0, 300)], {
+    activity: [activity({
+      spec: [span(10, 70)],
+      guards: [
+        { at: at(30), rule: 'code-in-spec', response: 'refused' },
+        { at: at(90), rule: 'build-without-approved-plan', response: 'told', agent: 'a1', type: 'Explore' },
+      ],
+    })],
+  });
+  const now = T0 + 260_000;
+  assert.deepEqual(chart(shown, now).guards.map((mark) => [(Date.parse(mark.at) - T0) / 1000, mark.rule]), [[30, 'code-in-spec'], [90, 'build-without-approved-plan']]);
+  const ticks = [...gantt(shown, { width: 1200, now, onPick: () => {} }).querySelectorAll('.gantt-head .mode-track .guard-tick')];
+  assert.deepEqual(ticks.map((tick) => tick.className), ['guard-tick guard-tick--refused', 'guard-tick guard-tick--told']);
+  assert.match(ticks[0].getAttribute('title'), /^Refused: the rule code-in-spec, .* · Claude Code$/);
+  assert.match(ticks[1].getAttribute('title'), /^Warned: the rule build-without-approved-plan, .* · Claude Code · Explore subagent$/);
+  assert.ok(ticks[0].style.left, 'a tick stands at its time');
 });

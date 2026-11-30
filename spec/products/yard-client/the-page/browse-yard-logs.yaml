@@ -304,9 +304,9 @@ requirements:
   - key: 01a1646f-546d-7042-befd-eb3071ddc29b
     statement:
       form: optional
-      where: "the session's activity holds stretches of the main agent's plan mode or spec mode"
+      where: "the activity of Yard Log's sessions holds stretches of an agent's `plan` or `spec` mode"
       system: "the page"
-      shall: "draw together, under a band that names the mode, the blocks of a stage that were written during one stretch of that mode."
+      shall: "draw together, under a band that names the mode, the blocks of a stage that one agent wrote during one of its own stretches of that mode."
     criteria:
       - key: 01a1646f-546d-7042-befd-eb3184fc5769
         name: "The band names when the stretch started and how long it lasted, or that it goes on."
@@ -314,6 +314,12 @@ requirements:
         name: "A block counts as written during a stretch where its current version was written during it."
       - key: 01a1646f-546d-7042-befd-eb35c3a78477
         name: "A task counts as written during a stretch where it was listed during it."
+      - key: 01a21e01-004a-74be-8e11-770f0c5988d0
+        name: "A block counts for a stretch only where the agent that wrote it, by its host, its session and its agent id, is the agent of the stretch."
+      - key: 01a21e01-004a-74be-8e11-77100e8114df
+        name: "A block that another agent wrote during a stretch is drawn outside its band."
+      - key: 01a21e01-004a-74be-8e11-7711073fb33e
+        name: "Where a stage holds blocks of more than one agent, each band names its agent's host and, for a subagent, its type."
       - key: 01a1646f-546d-7042-befd-eb3400bc25ff
         name: "A band of spec mode is told apart from a band of plan mode by its color, its hatching and its label."
   - key: 01a17b28-85cd-71b5-8420-67ee22ffafa7
