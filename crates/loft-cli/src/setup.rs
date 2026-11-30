@@ -160,9 +160,11 @@ fn plugin_step() -> String {
     format!(
         "the project pins the Claude Code plugin loft@ask-loft at v{VERSION}; a machine that added \
          the marketplace ask-loft before keeps its own entry until it is added again: run `claude \
-         plugin marketplace remove ask-loft`, `claude plugin marketplace add \
-         Ask-Loft/loft@v{VERSION}` and `claude plugin install loft@ask-loft`; `claude plugin \
-         list` shows the version installed"
+         plugin marketplace remove ask-loft --scope user`, `claude plugin marketplace add \
+         Ask-Loft/loft@v{VERSION}` and `claude plugin update loft@ask-loft --scope user`, or \
+         `claude plugin install loft@ask-loft` where the plugin is not installed; without \
+         `--scope user` the removal also removes the marketplace and the plugin from the \
+         project's `.claude/settings.json`; `claude plugin list` shows the version installed"
     )
 }
 
