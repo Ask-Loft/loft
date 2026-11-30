@@ -80,7 +80,9 @@ fn a_codex_tool_call_s_start_says_nothing_of_spec() {
 
 #[test]
 fn a_codex_tree_with_no_specification_queues_no_answer() {
-    let yard = Yard::new();
+    let mut yard = Yard::new();
+    // A repository that turns Yard Client on, though its tree holds no specification.
+    yard.git = yard.git.clone().with_config("loft.yard", "true");
     hook(&yard, &tool_end(&yard, "c-1", None));
     assert_eq!(states(&yard), []);
 }

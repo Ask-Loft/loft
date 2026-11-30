@@ -103,7 +103,7 @@ fn serve(
     port: u16,
     socket: Option<&PathBuf>,
 ) -> Result<Value> {
-    if super::uses_loft::of_agent(std::path::Path::new(hook.dir()), &hook.agent()).is_none() {
+    if super::uses_loft::of_agent(std::path::Path::new(hook.dir()), &hook.named_agent()).is_none() {
         if !watching {
             end_served(hook)?;
         }
