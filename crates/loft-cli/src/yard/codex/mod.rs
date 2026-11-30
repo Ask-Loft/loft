@@ -126,8 +126,9 @@ fn handle(hook: &translate::Hook, port: u16) -> Result<Value> {
         .map(|(_, changed)| changed);
     // Serializes hooks and task mirrors for this session; the worker never holds this lock
     // while posting, so an unavailable page cannot delay a native tool.
-    let (guarded, watched) = guard::judge(hook, call.as_ref());
-    let made = guard::made(hook, &files);
+    let agent = guard::agent(hook, &files);
+    let (guarded, watched) = guard::judge(hook, agent.as_ref(), call.as_ref());
+    let made = guard::made(hook, agent.as_ref(), &files);
     let mut told = Vec::new();
     let (caller, disposition, ended, guarded) = files.update(|state| {
         let caller = hook.caller(state);
@@ -148,8 +149,8 @@ fn handle(hook: &translate::Hook, port: u16) -> Result<Value> {
         usage::native(hook, state);
         state.keep(events);
         guard::watch(hook, state, watched);
-        guard::keep_made(&made, hook, state);
-        let guarded = guard::keep(guarded, hook, state);
+        guard::keep_made(&made, hook, agent.as_ref(), state);
+        let guarded = guard::keep(guarded, hook, agent.as_ref(), state);
         if hook.kind() == translate::HookKind::UserPromptSubmit {
             told = std::mem::take(&mut state.told);
         }

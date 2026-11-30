@@ -84,6 +84,35 @@ fn a_refused_codex_patch_ends_failed_and_leaves_its_agent_in_build() {
 }
 
 #[test]
+fn a_codex_guard_judges_a_tool_call_as_the_agent_the_adapter_s_state_names() {
+    let (mut yard, served) = served();
+    in_spec(&mut yard, &served);
+    let mut started = event(&yard, "SubagentStart");
+    started["agent_id"] = json!("worker");
+    started["agent_type"] = json!("builder");
+    hook(&yard, &started);
+    let unnamed = hook(&yard, &patching(&yard, &["src/lib.rs"]));
+    assert!(
+        denied(&unnamed).is_none(),
+        "while a subagent runs, a hook that names no agent is not the main agent's: {unnamed}"
+    );
+    let mut typeless = patching(
+        &yard,
+        &["spec/products/reading-list/product.yaml", "src/lib.rs"],
+    );
+    typeless["agent_id"] = json!("worker");
+    let output = hook(&yard, &typeless);
+    assert!(denied(&output).is_some(), "{output}");
+    let queued = state(&yard)["events"].as_array().unwrap().clone();
+    let guard = queued
+        .iter()
+        .find(|event| event["kind"] == "guard")
+        .expect("a guard event");
+    assert_eq!(guard["agent"]["id"], "worker", "{guard}");
+    assert_eq!(guard["agent"]["type"], "builder", "{guard}");
+}
+
+#[test]
 fn a_codex_patch_of_spec_alone_goes_through_and_one_of_code_is_denied_in_spec() {
     let (mut yard, served) = served();
     in_spec(&mut yard, &served);

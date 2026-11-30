@@ -24369,6 +24369,12 @@ links:
       - file: "crates/loft-cli/tests/yard_codex.rs"
         name: "a_codex_session_end_discards_subagents_before_the_session_resumes"
         body: ee4b22f94325ac8bb1a3ba06114dc68b865332c49e1df8b402aeb190a1549c0f
+  - node: 01a22c2b-0e59-7556-81eb-eb317395201f
+    reviewed: 18865f9afdff57f27f356c699fb092ce4573d0568ce398ce534ca5a350ba73fa
+    tests:
+      - file: "crates/loft-cli/tests/yard_codex_guards.rs"
+        name: "a_codex_guard_judges_a_tool_call_as_the_agent_the_adapter_s_state_names"
+        body: cc643c711054e6597c8799a8eed5013d9b6906f95e105a7b6feb1c29e3ebc3a0
   - node: 01a1787c-f803-70b1-b946-b6f5954db924
     reviewed: e44a1c73e162fe8072ae5cb042adc984819e8b6449015734810122268eeda1ba
     tests:
