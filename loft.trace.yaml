@@ -35628,6 +35628,12 @@ links:
       - file: "crates/loft-cli/tests/yard_claude_guard_after.rs"
         name: "a_second_commit_of_a_call_after_one_the_guard_read_is_recorded"
         body: 38390713d95726c83ab88e8159de298214036430d43d240a4bb88531b1710e70
+  - node: 01a22c2b-0e59-7556-81eb-eb375d0116d1
+    reviewed: b310a91ffd59e302722ea373ab01fd99d9be2fc1c178f2f93e7990298f8fe929
+    tests:
+      - file: "crates/loft-cli/tests/yard_claude_guard_after.rs"
+        name: "a_session_keeps_the_commit_of_at_most_64_shell_calls_and_drops_the_oldest"
+        body: c7b22c2500d127652d670222c076ccbca74603497aeec3e346692f481ef0e0e9
   - node: 01a21e01-0049-7466-8c54-e5447bddff00
     reviewed: 7454cf51942446ecc9453f48256b96cc43cade3b6ff0f69b01cda6b651dc2bd9
     tests:

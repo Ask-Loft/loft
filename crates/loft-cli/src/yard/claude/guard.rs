@@ -4,8 +4,8 @@
 //! without the spec gate's approval, the turn is kept going once at `enforce`, and the breach is
 //! handed to the model at `warn`. Each breach is posted as a `guard` event of the agent, at every
 //! level. Before a shell call that no breach stops, the commit checked out is kept in
-//! `~/.yard/claude/heads/<session>/<call>`, and after it a commit made since that holds `spec/`
-//! and other files is recorded.
+//! `~/.yard/claude/heads/<session>/<call>`, for at most 64 calls of a session, and after it a
+//! commit made since that holds `spec/` and other files is recorded.
 
 use std::fs;
 use std::path::PathBuf;
@@ -18,6 +18,9 @@ use super::hook::Hook;
 use super::store::{HEADS, Store};
 use crate::yard::consult::{commands_of, git_commit};
 use crate::yard::guard::{self, Before, Call, Judged};
+
+/// The most shell calls whose commit a session keeps at once.
+const WATCHED: usize = 64;
 
 /// The tools whose input names the one file they edit, and the field that names it.
 const EDITS: [(&str, &str); 4] = [
@@ -84,11 +87,28 @@ pub fn forget(hook: &Hook) {
     }
 }
 
-/// Keeps `before` for the shell call `hook` starts.
+/// Keeps `before` for the shell call `hook` starts, and of the session's calls only the newest
+/// [`WATCHED`]: a call whose end no hook hears, as one the person denies or interrupts, leaves
+/// its file behind.
 fn keep_head(hook: &Hook, before: &Before) -> Option<()> {
     let path = head_file(hook)?;
-    fs::create_dir_all(path.parent()?).ok()?;
-    fs::write(&path, serde_json::to_vec(before).ok()?).ok()
+    let session = path.parent()?;
+    fs::create_dir_all(session).ok()?;
+    fs::write(&path, serde_json::to_vec(before).ok()?).ok()?;
+    // The files are ordered by when they were written, which tells no time of its own.
+    let mut kept: Vec<_> = fs::read_dir(session)
+        .ok()?
+        .filter_map(|entry| {
+            let entry = entry.ok()?;
+            Some((entry.metadata().ok()?.modified().ok()?, entry.path()))
+        })
+        .collect();
+    kept.sort();
+    let over = kept.len().saturating_sub(WATCHED);
+    for (_, old) in &kept[..over] {
+        let _ = fs::remove_file(old);
+    }
+    Some(())
 }
 
 /// The file that keeps the commit checked out before the shell call of `hook`.
