@@ -117,9 +117,14 @@ fn answer(hook: &Hook, input: &Input) -> Value {
         }
         "PermissionRequest" => plan::decide(hook, input.port),
         "PostToolUseFailure" => {
-            let committed = guard::after_tool(hook, at);
-            if !committed.is_empty() {
-                super::post::to_running(&Value::Array(committed));
+            let events: Vec<Value> = spec::heard(hook, at)
+                .ok()
+                .flatten()
+                .into_iter()
+                .chain(guard::after_tool(hook, at))
+                .collect();
+            if !events.is_empty() {
+                super::post::to_running(&Value::Array(events));
             }
             json!({})
         }

@@ -36174,6 +36174,12 @@ links:
       - file: "crates/loft-cli/tests/yard_claude_spec_state.rs"
         name: "the_answers_are_kept_in_the_yard_home_and_forgotten_as_the_session_ends"
         body: d276fb4098536ff9b4bb79a07ddd6637bd3fc8368b1aee0dfa93803e2a5b9def
+  - node: 01a22c2b-0e5a-779e-a1df-4c4743ad3743
+    reviewed: 236928e80979b6f846916e2094d6fda7753564695abfa23d53b5517df29da9f2
+    tests:
+      - file: "crates/loft-cli/tests/yard_claude_spec_state.rs"
+        name: "a_tool_call_that_ends_failed_posts_its_answer_too"
+        body: 020bf3685e1cf5f2dabe54eb54c8212e8a20ffa04fbcef4b7cd8c5785ad24455
   - node: 01a228d7-a35f-769f-911e-0f6734cedc10
     reviewed: 17502cfaf7da33091db60c21f3bbab7da15d024ae6eaad51113367ccadd0ef86
     tests:

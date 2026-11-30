@@ -1,4 +1,4 @@
-//! Whether `spec/` holds a change, as the Claude Yard hook hears it at each `PostToolUse` and
+//! Whether `spec/` holds a change, as the Claude Yard hook hears it at each tool call's end and
 //! posts it to a running page server as a `spec.state` event of the agent the hook names.
 
 use serde_json::{Value, json};
@@ -78,6 +78,18 @@ fn a_subagent_s_answer_is_its_own_and_its_event_names_it() {
         .find(|event| event["kind"] == "spec.state")
         .unwrap();
     assert_eq!(event["agent"]["type"], "reviewer");
+}
+
+#[test]
+fn a_tool_call_that_ends_failed_posts_its_answer_too() {
+    let (mut yard, _served) = served();
+    changed(&mut yard);
+    hook(&yard, &tool_end(&yard, None), None);
+    yard.rebased();
+    let mut failed = tool_end(&yard, None);
+    failed["hook_event_name"] = json!("PostToolUseFailure");
+    hook(&yard, &failed, None);
+    assert_eq!(states(&yard), [(true, None), (false, None)]);
 }
 
 #[test]

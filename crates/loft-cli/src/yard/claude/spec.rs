@@ -16,7 +16,7 @@ use crate::yard::event;
 /// The `spec.state` event `hook` makes, where it ends a tool call and its agent's answer is its
 /// first or changed; none where no tree at or above its directory holds a specification.
 pub fn heard(hook: &Hook, at: Time) -> Result<Option<Value>, String> {
-    if hook.event() != "PostToolUse" {
+    if !matches!(hook.event(), "PostToolUse" | "PostToolUseFailure") {
         return Ok(None);
     }
     let Some(store) = Store::of_home() else {
