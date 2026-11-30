@@ -27,6 +27,8 @@ requirements:
         name: "Subagent lifecycle events name the supplied subagent identifier and type."
       - key: 01a1787c-f803-70b1-b946-b6f43afbfc80
         name: "Events with an ambiguous actor are omitted rather than attributed to another agent."
+      - key: 01a22c2b-0e59-7556-81eb-eb317395201f
+        name: "A guard judges a tool call or a turn's end as the agent the adapter's state names for it: a tool hook that names no agent while subagents run is judged by no guard, and a subagent's hook that names no type takes the type the adapter keeps for it."
       - key: 01a1787c-f803-70b1-b946-b6f5954db924
         name: "UserPromptSubmit starts a turn while Stop or Interrupt ends the observed turn."
       - key: 01a1787c-f803-70b1-b946-b6f644f3357a

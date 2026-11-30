@@ -142,6 +142,8 @@ requirements:
         name: "Reverting every change under `spec/` moves its agent from `spec` to `build`."
       - key: 01a21e01-8f85-75ee-9f6b-bf43cd861787
         name: "Each tool call's end tells Yard Client whether the tree's `spec/` holds a change against the commit checked out, and its event holds nothing else of it."
+      - key: 01a22c2b-0e5a-779e-a1df-4c4743ad3743
+        name: "A tool call that ends failed tells it as well, so a commit of `spec/` followed by a failing command in the same call still moves its agent out of `spec`."
       - key: 01a228d7-a35f-769f-911e-0f6734cedc10
         name: "The first answer an adapter gives for an agent is told to Yard Client whether `spec/` holds a change or not."
       - key: 01a21e01-0049-7466-8c54-e5824c621fdf

@@ -121,6 +121,16 @@ requirements:
         name: "`rev-parse -q --verify <revision>:./loft.lock.json` exits 1 and prints nothing for a revision that holds no lock."
       - key: 01a13183-078a-72f7-9a43-0aa67b0ea106
         name: "`cat-file blob <object>` prints the lock whose object id it names."
+  - key: 01a22c2b-0e58-752b-9ea3-73ec79125f38
+    statement:
+      form: ubiquitous
+      system: "The git simulator"
+      shall: "answer the calls with which a guard reads whether a `git commit` concludes a stopped cherry-pick or revert as its scenario scripts them."
+    criteria:
+      - key: 01a22c2b-0e58-752b-9ea3-73ed02a6fbd6
+        name: "`rev-parse -q --verify CHERRY_PICK_HEAD` prints the commit being picked in a stopped cherry-pick, and exits 1 and prints nothing when none is stopped."
+      - key: 01a22c2b-0e58-752b-9ea3-73ee2581145f
+        name: "`rev-parse -q --verify REVERT_HEAD` prints the commit being reverted in a stopped revert, and exits 1 and prints nothing when none is stopped."
   - key: 01a1315a-f185-7564-b075-5947e608e195
     statement:
       form: ubiquitous
