@@ -35504,7 +35504,7 @@ links:
         body: 69cfd2039d847851432356a2f9eb0ade531e7db0623aba15f86a8dac38e9343b
       - file: "crates/loft-cli/tests/yard_claude_guard_commits.rs"
         name: "a_commit_of_spec_and_other_files_is_denied_naming_the_spec_files_to_commit_alone"
-        body: e4d402dbbecf2ce6da976c947be6c16e1c968fb6a97182537342490f939adf82
+        body: 55fd45b40916d25328eb20c7b1fe402024b3533e0089d28fca846377144153cb
       - file: "crates/yardlog/src/guards/tests.rs"
         name: "a_commit_of_spec_and_other_files_is_refused_naming_the_spec_files_and_the_trace_and_yard_count_for_neither"
         body: c0356a3f21678ec85413b9a82005d56e0c85dfdf50aed615b383fbf668610283
@@ -35580,6 +35580,15 @@ links:
       - file: "crates/loft-cli/src/yard/consult/commits.rs"
         name: "pathspecs_read_from_a_file_and_an_amend_leave_the_guard_nothing_to_read_before_it_runs"
         body: 5693adef17b9af030a53d2a7f3d01ba37e75b5014041ef189a5d6de9c0102360
+  - node: 01a22c2b-0e59-7556-81eb-eb34e48455ae
+    reviewed: c99c961ed57a707858a8a6787699fc41060d85c3e11c6a495ffcf110820240ce
+    tests:
+      - file: "crates/loft-cli/src/yard/consult/commits.rs"
+        name: "a_commit_after_a_git_command_that_changes_the_index_is_unread"
+        body: 1500dfb645d630cf2e6e2f254e0349556d9ad884e1ab8209ea9d93bdf43dfe0a
+      - file: "crates/loft-cli/tests/yard_claude_guard_commits.rs"
+        name: "a_commit_whose_index_an_earlier_command_of_the_call_changes_is_not_judged_before_it_runs"
+        body: ff233bf05d4908df9a2d39d9990d4dc98d870f7f72193e1a0e9173d53dc11a08
   - node: 01a2230e-ecf3-76e2-96bc-09fb03b79f40
     reviewed: dadf98bc72c854554f0a7d689e6d93e358013afe0009767904c0382e6c872092
     tests:

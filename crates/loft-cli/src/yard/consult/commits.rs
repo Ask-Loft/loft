@@ -1,8 +1,8 @@
 //! The `git commit` a shell command runs (the Feature "Guard each mode"): whether a simple
 //! command commits, with `--all` or not, and the directory it commits in, as `cd`, subshells and
 //! `-C` move it, so that a guard can read what the commit would hold before it runs, and whether
-//! its pathspecs are read from a file or it amends the commit checked out, which leaves the guard
-//! nothing to read before it runs.
+//! its pathspecs are read from a file, it amends the commit checked out or an earlier git command
+//! of the call changes the index, which leaves the guard nothing to read before it runs.
 
 use loftspec_store::repository::Committing;
 
@@ -48,20 +48,55 @@ const AMEND: &str = "--amend";
 /// The option that reads a commit's pathspecs from a file.
 const FROM_FILE: &str = "--pathspec-from-file";
 
-/// The first `git commit` the simple commands run from `dir` run, where one does.
+/// The git commands that change the index, and so what a later commit of the same shell call
+/// holds.
+const CHANGES_INDEX: [&str; 17] = [
+    "add",
+    "rm",
+    "mv",
+    "reset",
+    "restore",
+    "stash",
+    "checkout",
+    "switch",
+    "apply",
+    "update-index",
+    "read-tree",
+    "merge",
+    "pull",
+    "cherry-pick",
+    "revert",
+    "rebase",
+    "am",
+];
+
+/// The first `git commit` the simple commands run from `dir` run, where one does; one that an
+/// earlier git command of the call may have changed the index for counts as unread.
 pub fn git_commit(commands: &[Vec<Word>], dir: &str) -> Option<Commit> {
     let mut here = Here::new(dir);
+    let mut staged = false;
     commands.iter().find_map(|all| {
         let Simple { program, args, .. } = simple(all)?;
         if here.moves(program, &args) || program != "git" {
             return None;
         }
-        commit(&args, &here.dir)
+        let (subcommand, mut rest, dir) = subcommand(&args, &here.dir)?;
+        if subcommand != "commit" {
+            staged |= CHANGES_INDEX.contains(&subcommand);
+            return None;
+        }
+        let mut commit = committing(&mut rest, dir);
+        commit.unread |= staged;
+        Some(commit)
     })
 }
 
-/// The commit `git` `args` makes, run in `here`, where it commits.
-fn commit(args: &[&Word], here: &str) -> Option<Commit> {
+/// The subcommand `git` `args` runs, run in `here`, the words after it, and the directory it
+/// runs in.
+fn subcommand<'a>(
+    args: &'a [&'a Word],
+    here: &str,
+) -> Option<(&'a str, impl Iterator<Item = &'a str>, String)> {
     let mut rest = args.iter().map(|word| word.text.as_str());
     let mut dir = here.to_owned();
     loop {
@@ -70,17 +105,15 @@ fn commit(args: &[&Word], here: &str) -> Option<Commit> {
             "-c" => {
                 rest.next()?;
             }
-            "commit" => break,
             option if option.starts_with('-') => {}
-            _ => return None,
+            subcommand => return Some((subcommand, rest, dir)),
         }
     }
-    Some(committing(rest, dir))
 }
 
 /// The commit in `dir` the words after `commit` make: `--all`, `--include`, the pathspecs and
 /// `--pathspec-from-file`, each option's argument passed over.
-fn committing<'a>(mut words: impl Iterator<Item = &'a str>, dir: String) -> Commit {
+fn committing<'a>(words: &mut impl Iterator<Item = &'a str>, dir: String) -> Commit {
     let mut committing = Committing::default();
     let mut unread = false;
     while let Some(word) = words.next() {
@@ -190,7 +223,6 @@ mod tests {
             commit("GIT_AUTHOR_NAME=x /usr/bin/git commit -m x"),
             Some(here(false))
         );
-        assert_eq!(commit("git add spec && git commit -m x"), Some(here(false)));
     }
 
     #[test]
@@ -242,6 +274,24 @@ mod tests {
             given("git commit -mx spec -- -odd"),
             (false, false, paths(&["spec", "-odd"]))
         );
+    }
+
+    #[test]
+    fn a_commit_after_a_git_command_that_changes_the_index_is_unread() {
+        for command in [
+            "git add spec && git commit -m x",
+            "git reset -q src && git commit -m x",
+            "git -C .. stash; git commit -m x",
+            "git restore --staged src && cd sub && git commit -m x",
+        ] {
+            assert!(commit(command).expect("a commit").unread, "{command}");
+        }
+        for command in [
+            "git status && git commit -m x",
+            "cargo test && git commit -m x",
+        ] {
+            assert!(!commit(command).expect("a commit").unread, "{command}");
+        }
     }
 
     #[test]
