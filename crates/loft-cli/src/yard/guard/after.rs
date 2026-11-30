@@ -73,10 +73,11 @@ pub fn before(judged: Option<&Judged>, watched: &Path) -> Option<Before> {
 }
 
 /// The commits the reflog records as made since `before`, oldest first: those of the entries
-/// above the one kept, or, where no commit was checked out, those down to the newest first
-/// commit of a branch, since an orphan branch keeps the reflog of the others; none where the
-/// kept entry is not among the newest read, or where none was kept though a commit was checked
-/// out.
+/// above the one kept, or, where no commit was checked out, those of the newest entries down to
+/// the branch's first commit, since an orphan branch keeps the reflog of the others, and none
+/// older than an entry that records no commit, such as a checkout; none where the kept entry is
+/// not among the newest read, where none was kept though a commit was checked out, or where
+/// still none is.
 fn made_since(git: &GitCommand, before: &Before) -> Vec<String> {
     let entries = git
         .reflog(Path::new(&before.dir), WALKED)
@@ -90,13 +91,20 @@ fn made_since(git: &GitCommand, before: &Before) -> Vec<String> {
             None => return Vec::new(),
         },
         None if !before.born => {
-            match entries
-                .iter()
-                .position(|entry| entry.subject.starts_with("commit (initial)"))
-            {
-                Some(first) => &entries[..=first],
-                None => return Vec::new(),
+            if !matches!(git.head(Path::new(&before.dir)), Ok(Some(_))) {
+                return Vec::new();
             }
+            let mut made = 0;
+            for entry in &entries {
+                if !entry.made() {
+                    break;
+                }
+                made += 1;
+                if entry.subject.starts_with("commit (initial)") {
+                    break;
+                }
+            }
+            &entries[..made]
         }
         None => return Vec::new(),
     };

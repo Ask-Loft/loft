@@ -215,6 +215,31 @@ fn on_an_orphan_branch_only_the_commits_of_the_call_are_read() {
 }
 
 #[test]
+fn a_call_that_starts_on_a_branch_with_no_commit_takes_no_older_commit_as_its_own() {
+    let (mut yard, _served) = served();
+    yard.git = yard
+        .git
+        .clone()
+        .moved("c0", "commit (initial): first", &["README.md"])
+        .committed("c1", &BOTH)
+        .orphan();
+    ran(&mut yard, ("t1", "ls"), |git| git, "PostToolUse");
+    assert_eq!(guards(&yard), Vec::new(), "the branch still has no commit");
+    let switched = |git: GitScenario| git.moved("c9", "checkout: moving from x to develop", &[]);
+    ran(
+        &mut yard,
+        ("t2", "git switch develop"),
+        switched,
+        "PostToolUse",
+    );
+    assert_eq!(
+        guards(&yard),
+        Vec::new(),
+        "a checkout makes no commit, and what came before it is not the call's"
+    );
+}
+
+#[test]
 fn a_call_told_of_a_breach_before_it_ran_still_has_its_later_commits_read() {
     let (mut yard, _served) = served();
     yard.git = yard

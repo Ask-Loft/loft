@@ -35607,6 +35607,12 @@ links:
       - file: "crates/loftspec-store/tests/git_contract_head.rs"
         name: "the_port_reads_the_same_reflog_and_commits_from_the_simulator_and_real_git"
         body: 068ae6cce99528af3bcbda4163597aba1eda758f6a6735891e0a77e54683d211
+  - node: 01a22c2b-0e59-7556-81eb-eb36b3c9452d
+    reviewed: 8025233b3a8725103b6ae3c6aaab13a2e4759cf825bb88b70f8cadb352472f54
+    tests:
+      - file: "crates/loft-cli/tests/yard_claude_guard_after.rs"
+        name: "a_call_that_starts_on_a_branch_with_no_commit_takes_no_older_commit_as_its_own"
+        body: 3834aa681da16877b99709d87f350ca7ee8549dcc15cc75c0673c9a5b5ae0087
   - node: 01a2230e-ecf3-76e2-96bc-09fc78ed2e79
     reviewed: 265c05f153a4dafb3cb7ef908d495a27c26a2be2deef3e975502983c3316db9b
     tests:
