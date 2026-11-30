@@ -35541,6 +35541,12 @@ links:
       - file: "crates/yardlog/src/guards/tests.rs"
         name: "a_commit_of_spec_and_other_files_is_refused_naming_the_spec_files_and_the_trace_and_yard_count_for_neither"
         body: c0356a3f21678ec85413b9a82005d56e0c85dfdf50aed615b383fbf668610283
+  - node: 01a22c2b-0e59-7556-81eb-eb33f7cebd20
+    reviewed: 458dcd4c440d37737665c4a2b55842d511193ac4bcf683399f6e423ef1ded080
+    tests:
+      - file: "crates/yardlog/src/guards/tests.rs"
+        name: "the_commit_of_a_publish_holds_neither_spec_nor_code_and_is_let_through"
+        body: 3a8d5f9ea735bc9d2a16e7f0545a1256214e0ae1e457275c8d8c0dd33068de3a
   - node: 01a21e01-0049-7466-8c54-e5418c297b0c
     reviewed: ec9e883ac8f4c3f2bc85d84bf1223272fbf7de905e148fdd2a98d9985d2e0eda
     tests:
