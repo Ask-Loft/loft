@@ -127,8 +127,9 @@ impl File {
     pub fn place(&self) -> Place {
         match self.path.as_deref() {
             None => Place::Outside,
-            // The trace file, named here as the Format names it: neither model depends on the other.
-            Some("loft.trace.yaml") => Place::Neither,
+            // The trace file, and the lock and labels only a publish writes, named here as the
+            // Format names them: neither model depends on the other.
+            Some("loft.trace.yaml" | "loft.lock.json" | "spec/labels.yaml") => Place::Neither,
             Some(path) if path.starts_with(".yard/") => Place::Neither,
             Some(path) if path.starts_with("spec/") => Place::Spec,
             Some(_) => Place::Elsewhere,

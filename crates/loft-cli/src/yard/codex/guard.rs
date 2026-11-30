@@ -7,7 +7,7 @@
 //! reads whole, the commit checked out is kept in the session's state by the call, and after it
 //! a commit made since that holds `spec/` and other files is recorded.
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use serde_json::Value;
 use yardlog::Agent;
@@ -17,7 +17,7 @@ use super::consulted::Call as Parsed;
 use super::state::{Files, State};
 use super::translate::{Hook, HookKind, refused_end};
 use crate::yard::consult::git_commit;
-use crate::yard::guard::{self, Before, Call, Judged};
+use crate::yard::guard::{self, Before, Call, Judged, Watched};
 
 /// The most breaches told at a turn's end that a session's state keeps for the next prompt.
 const TOLD: usize = 8;
@@ -25,11 +25,25 @@ const TOLD: usize = 8;
 /// The most shell calls whose commit a session's state keeps at once.
 const WATCHED: usize = 64;
 
-/// The breach of the tool call `parsed`, or of the main agent's turn's end, that `hook` starts,
-/// judged before the session's lock is taken, as what a call consults is; and for a shell call
-/// that no breach stops or tells of, the commit checked out.
-pub fn judge(hook: &Hook, parsed: Option<&Parsed>) -> (Option<Judged>, Option<Before>) {
-    let Some(agent) = hook.agent() else {
+/// The agent the hook's call belongs to, as the session's state names it, read before the
+/// session's lock is taken: none where the hook is ambiguous, as a tool hook that names no agent
+/// while subagents run is.
+pub fn agent(hook: &Hook, files: &Files) -> Option<Agent> {
+    files
+        .peek(|state| hook.caller(&state).map(|caller| caller.agent()))
+        .ok()
+        .flatten()
+}
+
+/// The breach of the tool call `parsed`, or of the main agent's turn's end, that `hook` starts
+/// for `agent`, judged before the session's lock is taken, as what a call consults is; and for a
+/// shell call that no breach stops or tells of, the commit checked out.
+pub fn judge(
+    hook: &Hook,
+    agent: Option<&Agent>,
+    parsed: Option<&Parsed>,
+) -> (Option<Judged>, Option<Before>) {
+    let Some(agent) = agent else {
         return (None, None);
     };
     let (call, watched) = match (hook.kind(), parsed) {
@@ -37,8 +51,8 @@ pub fn judge(hook: &Hook, parsed: Option<&Parsed>) -> (Option<Judged>, Option<Be
         (HookKind::Stop, _) if agent.is_main() => (Some(Call::TurnEnd { kept_going: false }), None),
         _ => (None, None),
     };
-    let judged = call.and_then(|call| guard::judge_call(&agent, Path::new(hook.dir()), call));
-    let before = watched.and_then(|dir| guard::before(judged.as_ref(), &dir));
+    let judged = call.and_then(|call| guard::judge_call(agent, Path::new(hook.dir()), call));
+    let before = watched.and_then(|watched| guard::before(judged.as_ref(), &watched));
     (judged, before)
 }
 
@@ -54,12 +68,11 @@ pub fn held(agent: &Agent) -> (Vec<Value>, Vec<Value>) {
         .unwrap_or_default()
 }
 
-/// The breaches of the commits a watched shell call made, where `hook` ends one, read before the
-/// session's lock is taken.
-pub fn made(hook: &Hook, files: &Files) -> Vec<Judged> {
+/// The breaches of the commits a watched shell call of `agent` made, where `hook` ends one, read
+/// before the session's lock is taken.
+pub fn made(hook: &Hook, agent: Option<&Agent>, files: &Files) -> Vec<Judged> {
     let watched = hook.kind() == HookKind::PostToolUse && hook.0["tool_name"] == "Bash";
-    let (Some(call), Some(agent), true) = (hook.0["tool_use_id"].as_str(), hook.agent(), watched)
-    else {
+    let (Some(call), Some(agent), true) = (hook.0["tool_use_id"].as_str(), agent, watched) else {
         return Vec::new();
     };
     files
@@ -72,16 +85,17 @@ pub fn made(hook: &Hook, files: &Files) -> Vec<Judged> {
         })
         .ok()
         .flatten()
-        .map_or_else(Vec::new, |before| guard::after(&agent, &before))
+        .map_or_else(Vec::new, |before| guard::after(agent, &before))
 }
 
-/// Queues, under the session's lock, the events of the commits a watched shell call made.
-pub fn keep_made(made: &[Judged], hook: &Hook, state: &mut State) {
-    if let (Some(agent), Ok(at)) = (hook.agent(), crate::yard::now()) {
+/// Queues, under the session's lock, the events of the commits a watched shell call of `agent`
+/// made.
+pub fn keep_made(made: &[Judged], hook: &Hook, agent: Option<&Agent>, state: &mut State) {
+    if let (Some(agent), Ok(at)) = (agent, crate::yard::now()) {
         let dir = Path::new(hook.dir());
         state.keep(
             made.iter()
-                .map(|judged| judged.event(&agent, dir, at))
+                .map(|judged| judged.event(agent, dir, at))
                 .collect(),
         );
     }
@@ -108,7 +122,12 @@ pub fn watch(hook: &Hook, state: &mut State, before: Option<Before>) {
 /// Keeps `judged` under the session's lock: a turn kept going once already goes through, and
 /// one kept going now is remembered; gives the breach that stands, with its event queued, and
 /// for a tool call refused, the call's failed end.
-pub fn keep(judged: Option<Judged>, hook: &Hook, state: &mut State) -> Option<Judged> {
+pub fn keep(
+    judged: Option<Judged>,
+    hook: &Hook,
+    agent: Option<&Agent>,
+    state: &mut State,
+) -> Option<Judged> {
     let judged = judged?;
     let refused = judged.response() == Response::Refuse;
     if hook.kind() == HookKind::Stop && judged.response() == Response::Tell {
@@ -123,8 +142,8 @@ pub fn keep(judged: Option<Judged>, hook: &Hook, state: &mut State) -> Option<Ju
         }
         state.kept_turn = Some(turn);
     }
-    if let (Some(agent), Ok(at)) = (hook.agent(), crate::yard::now()) {
-        let mut events = vec![judged.event(&agent, Path::new(hook.dir()), at)];
+    if let (Some(agent), Ok(at)) = (agent, crate::yard::now()) {
+        let mut events = vec![judged.event(agent, Path::new(hook.dir()), at)];
         if hook.kind() == HookKind::PreToolUse && refused {
             events.extend(refused_end(hook, state, &at.to_string()));
         }
@@ -150,7 +169,7 @@ pub fn reply(hook: &Hook, judged: &Judged) -> Option<Value> {
 
 /// What the tool call `parsed` starts, for the guards: a patch of the files it names, or a
 /// `git commit` it runs; and for a shell call, the directory to watch.
-fn tool_call(parsed: &Parsed) -> (Option<Call>, Option<PathBuf>) {
+fn tool_call(parsed: &Parsed) -> (Option<Call>, Option<Watched>) {
     if !parsed.edited.is_empty() {
         let at = Path::new(&parsed.patched_in);
         let edit = Call::Edit(parsed.edited.iter().map(|path| at.join(path)).collect());
@@ -181,6 +200,7 @@ mod tests {
             born: true,
             mark: None,
             told_first: false,
+            concludes: false,
         }
     }
 

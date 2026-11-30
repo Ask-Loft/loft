@@ -16,13 +16,9 @@ fn a_commit_of_spec_and_other_files_is_denied_naming_the_spec_files_to_commit_al
         .clone()
         .with("M ", "spec/products/reading-list/product.yaml")
         .with("M ", "src/lib.rs");
-    let reason = denied(&hook(
-        &yard,
-        &running(&yard, "git add -A && git commit -m x"),
-        None,
-    ))
-    .expect("the commit is denied")
-    .to_owned();
+    let reason = denied(&hook(&yard, &running(&yard, "git commit -m x"), None))
+        .expect("the commit is denied")
+        .to_owned();
     assert!(reason.contains("spec-and-code-in-one-commit"), "{reason}");
     assert!(
         reason.contains("spec/products/reading-list/product.yaml alone"),
@@ -260,6 +256,33 @@ fn a_rejected_plan_pre_approves_nothing_and_a_later_approved_plan_without_it_end
     assert!(
         denied(&hook(&yard, &commit, None)).is_some_and(|r| r.contains("spec-commit-before-gate")),
         "a later approved plan without the field ends the pre-approval"
+    );
+}
+
+#[test]
+fn a_commit_whose_index_an_earlier_command_of_the_call_changes_is_not_judged_before_it_runs() {
+    let (mut yard, _served) = served();
+    yard.git = yard
+        .git
+        .clone()
+        .with("MM", PRODUCT)
+        .with("M ", "src/lib.rs");
+    for call in [
+        "git add spec/ && git commit -m spec",
+        "git reset -q src && git commit -m spec",
+        "git -C . restore --staged src/lib.rs; git commit -m spec",
+    ] {
+        let output = hook(&yard, &running(&yard, call), None);
+        assert_eq!(output["hookOutput"], json!({}), "{call}");
+    }
+    let read = hook(
+        &yard,
+        &running(&yard, "git status && git commit -m spec"),
+        None,
+    );
+    assert!(
+        denied(&read).is_some(),
+        "git status changes no index: {read}"
     );
 }
 

@@ -153,6 +153,16 @@ fn a_commit_of_spec_and_other_files_is_refused_naming_the_spec_files_and_the_tra
 }
 
 #[test]
+fn the_commit_of_a_publish_holds_neither_spec_nor_code_and_is_let_through() {
+    for path in ["loft.lock.json", "spec/labels.yaml"] {
+        assert_eq!(File::relative(path).place(), Place::Neither, "{path}");
+    }
+    let publish = commit(&["spec/labels.yaml", "loft.lock.json"]);
+    assert_eq!(rule(Mode::Build, &publish, Facts::default()), None);
+    assert_eq!(rule(Mode::Spec, &publish, Facts::default()), None);
+}
+
+#[test]
 fn a_commit_of_spec_waits_for_the_checks_the_view_at_the_state_root_and_the_approval() {
     let commit = commit(&["spec/a.yaml"]);
     assert_eq!(rule(Mode::Spec, &commit, at(PASSED)), None);

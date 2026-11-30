@@ -20,9 +20,12 @@ Format and the hashing algorithm carry their own versions, which `loft --version
   while it would not hold `spec/` as the working tree holds it: an untracked, unstaged or
   ignored file under `spec/`. An edit or a commit that mixes `spec/` with other files is refused,
   an edit while planning is refused, and code with no approved plan is warned of once in each
-  stage. A commit the guard cannot read before it runs, such as one in a script, one staged in
-  the same shell call, `--amend` or `--pathspec-from-file`, is recorded once made where it breaks
-  a rule. Each refusal and warning is kept in the session's event log and marked on the page.
+  stage. A commit the guard cannot read before it runs, such as one in a script, one whose index
+  an earlier git command of the same shell call changes, `--amend` or `--pathspec-from-file`, is
+  recorded once made where it breaks a rule. A commit that concludes a merge, cherry-pick or
+  revert is neither refused nor recorded, and `loft.lock.json` and `spec/labels.yaml`, which only
+  `loft publish` writes, count as neither specification nor code. Each refusal and warning is
+  kept in the session's event log and marked on the page.
 - A build plan may pre-approve the specification's edits with `preapprovesSpecEdits`: once the
   person approves it, the gate takes its approval as given until another plan is approved.
 - `git config --local loft.guards` chooses how strictly the guards act: `enforce`, the default,

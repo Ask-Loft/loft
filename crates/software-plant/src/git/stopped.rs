@@ -19,6 +19,10 @@ pub enum StoppedCall {
     MergeHead,
     /// `git rev-parse -q --verify REBASE_HEAD`
     RebaseHead,
+    /// `git rev-parse -q --verify CHERRY_PICK_HEAD`
+    CherryPickHead,
+    /// `git rev-parse -q --verify REVERT_HEAD`
+    RevertHead,
     /// `git rev-parse --git-path <path>`
     GitPath,
     /// `git ls-files -u -z --full-name -- :/`
@@ -35,6 +39,8 @@ pub enum StoppedCall {
 pub enum Operation {
     Merge,
     Rebase,
+    CherryPick,
+    Revert,
 }
 
 /// A stopped merge or rebase.
@@ -42,7 +48,7 @@ pub enum Operation {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Stopped {
     pub operation: Operation,
-    /// The commit `MERGE_HEAD` or `REBASE_HEAD` names.
+    /// The commit `MERGE_HEAD`, `REBASE_HEAD`, `CHERRY_PICK_HEAD` or `REVERT_HEAD` names.
     pub head: String,
     /// What `rebase-merge/head-name` holds during a rebase: `refs/heads/<branch>`, or
     /// `detached HEAD`.
@@ -86,6 +92,18 @@ impl GitScenario {
     #[must_use]
     pub fn rebasing(self, head: &str, head_name: &str) -> Self {
         self.stopped_in(Operation::Rebase, head, Some(head_name))
+    }
+
+    /// The same repository stopped in a cherry-pick of `head`.
+    #[must_use]
+    pub fn picking(self, head: &str) -> Self {
+        self.stopped_in(Operation::CherryPick, head, None)
+    }
+
+    /// The same repository stopped in a revert of `head`.
+    #[must_use]
+    pub fn reverting(self, head: &str) -> Self {
+        self.stopped_in(Operation::Revert, head, None)
     }
 
     fn stopped_in(mut self, operation: Operation, head: &str, head_name: Option<&str>) -> Self {
@@ -136,6 +154,10 @@ pub(super) fn parse<'a>(rest: &[&'a str]) -> Option<(StoppedCall, Vec<&'a str>)>
     match rest {
         ["rev-parse", "-q", "--verify", "MERGE_HEAD"] => Some((StoppedCall::MergeHead, vec![])),
         ["rev-parse", "-q", "--verify", "REBASE_HEAD"] => Some((StoppedCall::RebaseHead, vec![])),
+        ["rev-parse", "-q", "--verify", "CHERRY_PICK_HEAD"] => {
+            Some((StoppedCall::CherryPickHead, vec![]))
+        }
+        ["rev-parse", "-q", "--verify", "REVERT_HEAD"] => Some((StoppedCall::RevertHead, vec![])),
         ["rev-parse", "--git-path", path] => Some((StoppedCall::GitPath, vec![*path])),
         ["ls-files", "-u", "-z", "--full-name", "--", ":/"] => {
             Some((StoppedCall::Unmerged, vec![]))
@@ -163,6 +185,8 @@ pub(super) fn answer(call: StoppedCall, operands: &[&str], repository: &Reposito
     match call {
         StoppedCall::MergeHead => head(Operation::Merge),
         StoppedCall::RebaseHead => head(Operation::Rebase),
+        StoppedCall::CherryPickHead => head(Operation::CherryPick),
+        StoppedCall::RevertHead => head(Operation::Revert),
         StoppedCall::GitPath => Reply::ok(format!("{}\n", git_path(repository, operands[0]))),
         StoppedCall::Unmerged => Reply::ok(unmerged(stopped)),
         StoppedCall::LockObject => stopped

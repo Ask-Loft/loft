@@ -215,6 +215,103 @@ fn on_an_orphan_branch_only_the_commits_of_the_call_are_read() {
 }
 
 #[test]
+fn a_call_that_starts_on_a_branch_with_no_commit_takes_no_older_commit_as_its_own() {
+    let (mut yard, _served) = served();
+    yard.git = yard
+        .git
+        .clone()
+        .moved("c0", "commit (initial): first", &["README.md"])
+        .committed("c1", &BOTH)
+        .orphan();
+    ran(&mut yard, ("t1", "ls"), |git| git, "PostToolUse");
+    assert_eq!(guards(&yard), Vec::new(), "the branch still has no commit");
+    let switched = |git: GitScenario| git.moved("c9", "checkout: moving from x to develop", &[]);
+    ran(
+        &mut yard,
+        ("t2", "git switch develop"),
+        switched,
+        "PostToolUse",
+    );
+    assert_eq!(
+        guards(&yard),
+        Vec::new(),
+        "a checkout makes no commit, and what came before it is not the call's"
+    );
+}
+
+#[test]
+fn a_session_keeps_the_commit_of_at_most_64_shell_calls_and_drops_the_oldest() {
+    let (mut yard, _served) = served();
+    yard.git = yard.git.clone().committed("c0", &[PRODUCT]);
+    let heads = yard.scratch.home().join(".yard/claude/heads/s1");
+    std::fs::create_dir_all(&heads).unwrap();
+    let past = std::time::SystemTime::now() - std::time::Duration::from_secs(3600);
+    for kept in 0..64u64 {
+        let file = std::fs::File::create(heads.join(format!("old-{kept:02}"))).unwrap();
+        file.set_modified(past + std::time::Duration::from_secs(kept))
+            .unwrap();
+    }
+    let mut start = running(&yard, "sh scripts/save.sh");
+    start["tool_use_id"] = json!("t-new");
+    hook(&yard, &start, None);
+    let mut names: Vec<String> = std::fs::read_dir(&heads)
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
+        .collect();
+    names.sort();
+    assert_eq!(names.len(), 64, "{names:?}");
+    assert!(names.contains(&"t-new".to_owned()), "{names:?}");
+    assert!(!names.contains(&"old-00".to_owned()), "{names:?}");
+}
+
+#[test]
+fn a_commit_that_concludes_a_merge_a_cherry_pick_or_a_revert_is_neither_denied_nor_kept() {
+    let concluded = [
+        ("merge", "commit (merge): Merge branch 'develop'"),
+        ("cherry-pick", "commit (cherry-pick): pick"),
+        ("revert", "commit: Revert \"pick\""),
+    ];
+    for (at, (operation, subject)) in concluded.into_iter().enumerate() {
+        let (mut yard, _served) = served();
+        let stopped = yard
+            .git
+            .clone()
+            .committed("c0", &[PRODUCT])
+            .with("M ", PRODUCT)
+            .with("M ", "src/lib.rs");
+        yard.git = match operation {
+            "merge" => stopped.merging("other"),
+            "cherry-pick" => stopped.picking("other"),
+            _ => stopped.reverting("other"),
+        };
+        let call = format!("t{at}");
+        let made = |git: GitScenario| git.moved("c1", subject, &BOTH);
+        let output = ran(
+            &mut yard,
+            (&call, "git commit --no-edit"),
+            made,
+            "PostToolUse",
+        );
+        assert_eq!(output, json!({}), "{operation}");
+        assert_eq!(guards(&yard), Vec::new(), "{operation}");
+    }
+    let (mut yard, _served) = served();
+    yard.git = yard.git.clone().committed("c0", &[PRODUCT]);
+    let merged = |git: GitScenario| git.moved("c1", "commit (merge): Merge branch 'x'", &BOTH);
+    ran(
+        &mut yard,
+        ("t9", "sh scripts/merge.sh"),
+        merged,
+        "PostToolUse",
+    );
+    assert_eq!(
+        guards(&yard),
+        Vec::new(),
+        "a merge's commit carries another branch's work"
+    );
+}
+
+#[test]
 fn a_call_told_of_a_breach_before_it_ran_still_has_its_later_commits_read() {
     let (mut yard, _served) = served();
     yard.git = yard

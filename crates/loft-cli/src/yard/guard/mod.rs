@@ -26,8 +26,8 @@ use super::consult::Commit;
 use super::{event, working_tree};
 use replay::replay;
 
-pub use after::{Before, after, before, shell_call};
-pub use facts::level;
+pub use after::{Before, Watched, after, before, shell_call};
+pub use facts::{has_state_root, level};
 
 /// A breach of a rule, the level of the repository it was made in, and, where the guard judged
 /// a commit already made, that commit.

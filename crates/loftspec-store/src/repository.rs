@@ -45,6 +45,10 @@ pub const CONFIG_SET: [&str; 2] = ["config", "--local"];
 pub const MERGE_HEAD: [&str; 4] = ["rev-parse", "-q", "--verify", "MERGE_HEAD"];
 /// The commit a stopped rebase replays; exit 1 when no rebase stopped.
 pub const REBASE_HEAD: [&str; 4] = ["rev-parse", "-q", "--verify", "REBASE_HEAD"];
+/// The commit a stopped cherry-pick picks; exit 1 when no cherry-pick stopped.
+pub const CHERRY_PICK_HEAD: [&str; 4] = ["rev-parse", "-q", "--verify", "CHERRY_PICK_HEAD"];
+/// The commit a stopped revert reverts; exit 1 when no revert stopped.
+pub const REVERT_HEAD: [&str; 4] = ["rev-parse", "-q", "--verify", "REVERT_HEAD"];
 /// Where each backend of a stopped rebase keeps the branch it rebases.
 pub const REBASE_HEAD_NAMES: [&str; 2] = ["rebase-merge/head-name", "rebase-apply/head-name"];
 /// The index entries of every unmerged path in the repository, with their paths from the top
@@ -166,6 +170,21 @@ impl GitCommand {
         let call: Vec<&str> = CONFIG_GET.into_iter().chain([name]).collect();
         let output = self.run(root, &call)?;
         Ok(git::if_found(&call, output)?.map(|out| text(&out)))
+    }
+
+    /// Whether a `git commit` in the repository that holds `root` concludes a merge, a
+    /// cherry-pick or a revert stopped there.
+    ///
+    /// # Errors
+    ///
+    /// git fails or cannot be run.
+    pub fn concluding(&self, root: &Path) -> Result<bool, StoreError> {
+        for call in [MERGE_HEAD, CHERRY_PICK_HEAD, REVERT_HEAD] {
+            if self.verified(root, &call)? {
+                return Ok(true);
+            }
+        }
+        Ok(false)
     }
 
     /// The first line `<command> --version` prints when git runs it as it runs a merge driver:

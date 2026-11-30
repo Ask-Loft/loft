@@ -30,6 +30,8 @@ requirements:
         name: "A refusal changes nothing in the tree, in Yard Log or in the agent's mode."
       - key: 01a21e01-0049-7466-8c54-e5318ef292ee
         name: "Each refusal and each warning is kept in the session's event log with its rule, its agent and its time."
+      - key: 01a22c2b-0e59-7556-81eb-eb32af4ad022
+        name: "A warning or a record of a breach by `loft yard write` is kept only once the batch is written: a batch refused for another reason keeps none."
       - key: 01a21e01-0049-7466-8c54-e5326c6ce5c8
         name: "On Claude Code, a refusal before a tool call denies the call through a command hook, with the reason."
       - key: 01a21e01-0049-7466-8c54-e53301fec366
@@ -112,16 +114,26 @@ requirements:
         name: "A file renamed out of `spec/` counts as a change under `spec/`."
       - key: 01a21e01-0049-7466-8c54-e5409fc9fe62
         name: "Files under `.yard/` and the trace file `loft.trace.yaml` count as neither under `spec/` nor elsewhere."
+      - key: 01a22c2b-0e59-7556-81eb-eb33f7cebd20
+        name: "The lock `loft.lock.json` and `spec/labels.yaml`, which only `loft publish` writes, count as neither under `spec/` nor elsewhere, so the commit of a publish is let through."
       - key: 01a21e01-0049-7466-8c54-e5418c297b0c
         name: "A commit that holds files under `spec/` alone, or none under it, is let through."
       - key: 01a21e01-0049-7466-8c54-e54280c99aed
         name: "A commit that holds both and that the guard could not read before it ran is kept as a breach once it is made."
       - key: 01a222ec-0f55-702d-af3e-534af6694d0d
         name: "A commit given `--pathspec-from-file`, or run with `--amend`, counts as one the guard could not read before it ran."
+      - key: 01a22c2b-0e59-7556-81eb-eb34e48455ae
+        name: "A commit whose index an earlier command of the same shell call changes, such as `git add`, `git reset` or `git restore --staged`, counts as one the guard could not read before it ran."
+      - key: 01a22c2b-0e59-7556-81eb-eb35ca13a29d
+        name: "A commit that concludes a merge, a cherry-pick or a revert, while git names `MERGE_HEAD`, `CHERRY_PICK_HEAD` or `REVERT_HEAD`, is neither refused before it runs nor kept as a breach once it is made, and a commit git's reflog records as concluding a merge or a cherry-pick is never kept as a breach."
       - key: 01a2230e-ecf3-76e2-96bc-09fb03b79f40
         name: "Only a commit that git's reflog records as made since the call started counts as made by it: a checkout, a pull, a merge, a reset or a rebase that moves the head commit is not kept as a breach."
+      - key: 01a22c2b-0e59-7556-81eb-eb36b3c9452d
+        name: "Where no commit was checked out before a call, only the commits the call made on the branch it started on count: none where the branch still has no commit after it, and none older than an entry of the reflog that records no commit, such as a checkout."
       - key: 01a2230e-ecf3-76e2-96bc-09fc78ed2e79
         name: "Each commit a call makes is read, not only the last, and a call that fails is read as one that succeeds."
+      - key: 01a22c2b-0e59-7556-81eb-eb375d0116d1
+        name: "On Claude Code, a session keeps the commit checked out before at most 64 shell calls at once, and drops the oldest."
   - key: 01a21e01-0049-7466-8c54-e54344ff1e6c
     statement:
       form: unwanted
@@ -162,6 +174,8 @@ requirements:
         name: "An approval sent while the latest `spec-change` view was recorded at another state root is refused."
       - key: 01a21e01-0049-7466-8c54-e54b782f5dad
         name: "An approval sent in the same write as a `spec-change` view recorded at the tree's state root is let through."
+      - key: 01a22c2b-0e59-7556-81eb-eb38071a1104
+        name: "A `spec-change` view in the same write counts for the approval only where the tree's state root can be computed: an approval sent with a view of a tree whose references do not resolve is refused."
       - key: 01a21e01-0049-7466-8c54-e54cd0e0a826
         name: "An approval sent by an agent in `build` or `plan` is let through."
   - key: 01a21e01-0049-7466-8c54-e54da839f09b

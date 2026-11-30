@@ -1,7 +1,8 @@
 //! The guards of `loft yard write` (the Feature "Guard each mode"): a batch that makes a stage
 //! `active` or sends a plan while its writer is in `spec`, or sends an approval in `spec` with no
 //! `spec-change` view at the tree's state root, in Yard Log or in the batch itself, is refused at
-//! `enforce` and written with a warning at `warn`. Each breach is posted as a `guard` event.
+//! `enforce` and written with a warning at `warn`. Each breach is posted as a `guard` event: a
+//! refusal at once, any other once the batch is written.
 
 use std::path::Path;
 
@@ -13,12 +14,11 @@ use super::{Branch, Failure, Held, activates, failure, log_of, revision_of};
 use crate::yard::guard::{self, Judged};
 
 /// The breaches of the batch `inputs`, sent or not, that `agent` writes in the tree whose top is
-/// `root` and whose Yard Log `log` is open, each posted as a `guard` event.
+/// `root` and whose Yard Log `log` is open.
 fn judge(
     agent: &Agent,
     (log, root): (&YardLog, &Path),
     (inputs, send): (&[Input], bool),
-    at: Time,
 ) -> Vec<Judged> {
     let sends =
         |kind: fn(&Request) -> bool| send && inputs.iter().any(|input| kind(&input.request));
@@ -36,11 +36,17 @@ fn judge(
     .into_iter()
     .filter_map(|(taken, action)| taken.then_some(action))
     .collect();
-    // A `spec-change` view the batch records is computed over the tree as it now stands.
+    // A `spec-change` view the batch records is computed over the tree as it now stands, and
+    // records its state root only where the tree has one.
     let viewed = inputs.iter().any(|input| {
         matches!(&input.request, Request::Loft(request) if request.view == yardlog::body::View::SpecChange)
-    });
-    let judged = guard::judge(agent, (log, root), &actions, viewed);
+    }) && guard::has_state_root(root);
+    guard::judge(agent, (log, root), &actions, viewed)
+}
+
+/// Posts each of `judged`, breaches of `agent`'s write in the tree whose top is `root`, as a
+/// `guard` event.
+pub fn post(judged: &[Judged], agent: &Agent, root: &Path, at: Time) {
     let events: Vec<serde_json::Value> = judged
         .iter()
         .map(|judged| judged.event(agent, root, at))
@@ -48,12 +54,12 @@ fn judge(
     if !events.is_empty() {
         crate::yard::post::to_running(&serde_json::Value::Array(events));
     }
-    judged
 }
 
 /// The breaches of the batch `inputs` that `agent` writes on `branch`, whose Yard Log is `held`:
-/// a refusal where the level refuses one, with nothing written; else the breaches, whose
-/// warnings the written result gives.
+/// a refusal where the level refuses one, with nothing written and its breaches posted; else the
+/// breaches, which [`post`] posts once the batch is written and whose warnings the written
+/// result gives.
 pub fn screen(
     branch: &Branch,
     held: &Held,
@@ -62,15 +68,18 @@ pub fn screen(
     at: Time,
 ) -> Result<Vec<Judged>, Failure> {
     let judged = match log_of(held) {
-        Some(log) if log.root.closed.is_none() => {
-            judge(agent, (log, &branch.place().tree), batch, at)
-        }
+        Some(log) if log.root.closed.is_none() => judge(agent, (log, &branch.place().tree), batch),
         _ => Vec::new(),
     };
     let refusals = words(&judged, Response::Refuse);
     if refusals.is_empty() {
         return Ok(judged);
     }
+    let refused: Vec<Judged> = judged
+        .into_iter()
+        .filter(|judged| judged.response() == Response::Refuse)
+        .collect();
+    post(&refused, agent, &branch.place().tree, at);
     let errors = refusals
         .iter()
         .map(|message| failure::error("guard", message))
