@@ -20574,6 +20574,24 @@ links:
       - file: "crates/software-plant/tests/git.rs"
         name: "the_lock_a_revision_holds_is_named_by_its_object_and_read_by_it"
         body: 01de4ff385e1afc6d247240945f5fd286324ea729c09501276e7ce1e44352071
+  - node: 01a22c2b-0e58-752b-9ea3-73ed02a6fbd6
+    reviewed: 89e995da14bbbb38cd0c2cb2d64ad340fdb135653fe8e857b8b10f74b9926fc8
+    tests:
+      - file: "crates/loftspec-store/tests/git_contract_concluding.rs"
+        name: "the_simulator_answers_whether_a_cherry_pick_or_a_revert_stopped_as_real_git_does"
+        body: 909d18efc373b32a89a2e8a9261198557a5771d03a1f3704be959c392d1f425c
+      - file: "crates/loftspec-store/tests/git_contract_concluding.rs"
+        name: "the_port_reads_whether_a_commit_concludes_what_stopped_alike_from_the_simulator_and_real_git"
+        body: 74cb08b22409a08ecb192bef1bd0331f30d0a8c956104a587d836fb9ee8068c2
+  - node: 01a22c2b-0e58-752b-9ea3-73ee2581145f
+    reviewed: 935357496e3d528a52dab5d9d77a766aeed7a6a56083c2013111165287cb1179
+    tests:
+      - file: "crates/loftspec-store/tests/git_contract_concluding.rs"
+        name: "the_simulator_answers_whether_a_cherry_pick_or_a_revert_stopped_as_real_git_does"
+        body: 909d18efc373b32a89a2e8a9261198557a5771d03a1f3704be959c392d1f425c
+      - file: "crates/loftspec-store/tests/git_contract_concluding.rs"
+        name: "the_port_reads_whether_a_commit_concludes_what_stopped_alike_from_the_simulator_and_real_git"
+        body: 74cb08b22409a08ecb192bef1bd0331f30d0a8c956104a587d836fb9ee8068c2
   - node: 01a1315a-f185-7564-b075-5948af47be87
     reviewed: af8e7a61ffbab2c022d1f2aff5f762629b3435137f90a3d6eaaaf3858d20c006
     tests:

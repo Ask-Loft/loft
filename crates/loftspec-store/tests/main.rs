@@ -11,6 +11,7 @@ mod clock_contract;
 mod conformance;
 mod git_contract;
 mod git_contract_base;
+mod git_contract_concluding;
 mod git_contract_head;
 mod git_contract_ignored;
 mod git_contract_index;
