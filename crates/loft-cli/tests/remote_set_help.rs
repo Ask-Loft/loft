@@ -20,7 +20,7 @@ fn beside_a_manifest_the_help_gives_the_form_with_its_document_key() {
         .key()
         .to_string();
     let help = help(&scratch);
-    let form = format!("https://<host>/loft/t/<tenant-slug>/api/v2/documents/{key}/remote");
+    let form = format!("https://<host>/loft/t/<organization-slug>/api/v2/documents/{key}/remote");
     assert!(help.contains(&form), "{help}");
     assert!(!help.contains("<documentKey>"), "{help}");
 }

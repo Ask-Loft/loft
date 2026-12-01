@@ -93,6 +93,12 @@ Unreleased below list everything 2.4.4 will hold.
   `claude plugin update loft@ask-loft --scope user`, or `claude plugin install loft@ask-loft`
   where the plugin is not installed. Where an earlier removal emptied the project's settings,
   `loft skill install` writes both entries again.
+- A document's address on a Loft server names an organization:
+  `https://<host>/loft/t/<organization-slug>/api/v2/documents/<documentKey>/remote`, in the help
+  and errors of `loft remote set`, the `loft-spec` skill and the docs, where it named a tenant.
+  The address itself is unchanged, and the skill asks for the organization slug. The docs give
+  Claude Code's install as terminal commands, `claude plugin marketplace add Ask-Loft/loft` and
+  `claude plugin install loft@ask-loft`, with the slash commands as the in-session alternative.
 
 ## 2.4.3 (2026-11-27)
 

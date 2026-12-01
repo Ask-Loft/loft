@@ -37,9 +37,9 @@ states in order and gives its labels, so a whole team publishes one document.
   has published.
 - The address is the document's own address on the server, never the server's address or
   another endpoint of it. A Loft server gives each document the address
-  `https://<host>/loft/t/<tenant-slug>/api/v2/documents/<documentKey>/remote`. Take
+  `https://<host>/loft/t/<organization-slug>/api/v2/documents/<documentKey>/remote`. Take
   `<documentKey>` from `documentKey` in `spec/loftspec.yaml`.
-- Ask the user for the server's host and the tenant slug where they have not given them, and
+- Ask the user for the server's host and the organization slug where they have not given them, and
   never guess either. Where the user gives a whole document address, use it as it is.
 - When `loft remote set` says the address may not be a document's remote, check the address
   against the form with the user rather than try another address.
