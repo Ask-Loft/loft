@@ -25,10 +25,10 @@ and any branch, and never meets the label collisions described below.
 your Loft server, not the server's address. A Loft server gives each document the address
 
 ```
-https://<host>/loft/t/<tenant-slug>/api/v2/documents/<documentKey>/remote
+https://<host>/loft/t/<organization-slug>/api/v2/documents/<documentKey>/remote
 ```
 
-where `<host>` is your Loft server, `<tenant-slug>` is your workspace's slug on it, and
+where `<host>` is your Loft server, `<organization-slug>` is your organization's slug on it, and
 `<documentKey>` is the `documentKey` in `spec/loftspec.yaml`. `loft` uses the address whole and
 adds each call's path under it, as in `<address>/head`. Run beside `spec/`, `loft remote set --help`
 gives the form with your `documentKey` filled in. An address whose first call gets no sign-in

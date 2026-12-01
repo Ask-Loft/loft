@@ -84,8 +84,15 @@ and permissions still govern what the agent may run.
 
 ### Claude Code
 
-Install the plugin (`/plugin marketplace add Ask-Loft/loft`, then `/plugin install loft@ask-loft`)
-and have `loft` on the path. The plugin and `loft` should be the same version: `loft init` and
+Install the plugin from a terminal:
+
+```sh
+claude plugin marketplace add Ask-Loft/loft
+claude plugin install loft@ask-loft
+```
+
+Inside a session, `/plugin marketplace add Ask-Loft/loft`, then `/plugin install loft@ask-loft`,
+does the same. Have `loft` on the path. The plugin and `loft` should be the same version: `loft init` and
 `loft skill install` end with a report that says whether the `loft` the hooks find is, and how to
 move an installed plugin to that version. The plugin's settings:
 
