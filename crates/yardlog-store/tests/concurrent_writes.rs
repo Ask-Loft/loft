@@ -48,7 +48,7 @@ fn writes_from_two_processes_at_once_are_each_applied() {
     let tree = Tree::new();
     let store = designed(&tree);
     let ready = tree.scratch.0.join("ready");
-    let place = tree.place(&tree.on("main"), &tree.top()).unwrap();
+    let place = tree.located("main");
     let mut child = Command::new(env::current_exe().unwrap())
         .args([HELPER_TEST, "--exact", "--include-ignored", "--nocapture"])
         .env(
