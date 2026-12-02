@@ -65,7 +65,7 @@ pub fn try_write(log: &mut YardLog, batch: &Value, context: &Context) -> Result<
         .iter()
         .map(|input| (input.id.clone(), Ok(recorded())))
         .collect();
-    log.write(&inputs, context, &reports)
+    yardlog::write::write(log, &inputs, context, &reports)
 }
 
 pub fn write(log: &mut YardLog, batch: &Value, context: &Context) -> Written {

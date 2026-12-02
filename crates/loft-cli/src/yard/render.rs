@@ -196,7 +196,7 @@ pub fn block(log: &YardLog, block: &Block, stage: Option<&Block>, every_version:
         let versions = block.ordered().into_iter().map(|v| version(block, v));
         fields.insert("versions".to_owned(), Value::Array(versions.collect()));
     }
-    let counted = block.counted(log).map(response);
+    let counted = log.counted(block).map(response);
     let name = if block.kind == yardlog::body::Kind::Question {
         "answer"
     } else {

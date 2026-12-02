@@ -197,6 +197,11 @@ Unreleased below, and those of each 2.4 release still to come.
   - `yardlog-store`: `YardStore::place` is gone. `YardStore::tree` and `YardStore::common_dir`
     give its worktree and common directory, and `YardStore::lease_as` and
     `YardStore::lease_holder` take and read a submission's lease.
+  - `yardlog`: `YardLog::write` is `yardlog::write::write`; `YardLog::read_partial` is
+    `yardlog::codec::partial::read`, and `Partial` is in `yardlog::codec::partial`;
+    `YardLog::change_task`, `YardLog::release` and `YardLog::change_tasks` are functions of
+    `yardlog::task_change`; `Block::counted(log)` is `YardLog::counted(block)`, and
+    `Submission::state(log)` is `YardLog::state_of(submission)`.
 
 ## Unreleased
 

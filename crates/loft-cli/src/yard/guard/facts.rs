@@ -143,7 +143,7 @@ fn checks_pass(files: &Files) -> bool {
 
 /// The person's verdict on an approval or a plan, where they gave one.
 fn decided(log: &YardLog, block: &Block) -> Option<Verdict> {
-    match &block.counted(log)?.given {
+    match &log.counted(block)?.given {
         Given::Outcome { verdict, .. } => Some(*verdict),
         Given::Answer { .. } => None,
     }
@@ -179,8 +179,7 @@ fn preapproved(log: &YardLog) -> bool {
         .is_some_and(|(block, latest)| {
             // The plan's decision since its last send or rewrite is an approval, and the latest
             // approval was given since: two approvals of one send both count.
-            block
-                .counted(log)
+            log.counted(block)
                 .is_some_and(|counted| approves(counted) && when(&counted.act) <= when(&latest.act))
                 && matches!(&block.current().body, Body::Plan(plan) if plan.preapproves_spec_edits)
         })

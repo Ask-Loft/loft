@@ -70,7 +70,7 @@ fn presenter(log: &YardLog, block: BlockKey) -> Option<&Agent> {
         .submissions
         .iter()
         .filter(|submission| submission.blocks.contains(&block))
-        .filter(|submission| submission.state(log) != State::Withdrawn)
+        .filter(|submission| log.state_of(submission) != State::Withdrawn)
         .max_by_key(|submission| (submission.sending().at, submission.sending().revision))
         .and_then(|submission| submission.sender().agent())
 }

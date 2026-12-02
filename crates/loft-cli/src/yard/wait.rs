@@ -171,7 +171,7 @@ impl Waiter<'_> {
             let outcome = if log.is_closed() || merged {
                 Some("closed")
             } else {
-                match found.state(log) {
+                match log.state_of(found) {
                     State::Answered => Some("answered"),
                     State::Withdrawn => Some("withdrawn"),
                     State::Open => (clock.elapsed() >= deadline).then_some("pending"),

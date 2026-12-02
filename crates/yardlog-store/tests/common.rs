@@ -166,8 +166,7 @@ pub fn try_write(store: &YardStore, batch: &Value) -> Result<Updated<Written>, F
             base: None,
             send: false,
         };
-        let written = log
-            .write(&inputs, &context, &Reports::new())
+        let written = yardlog::write::write(&mut log, &inputs, &context, &Reports::new())
             .map_err(Failed::Refused)?;
         Ok((log, written))
     })

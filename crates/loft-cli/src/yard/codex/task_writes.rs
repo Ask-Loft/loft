@@ -21,7 +21,7 @@ pub const fn wrote(change: &TaskChange) -> bool {
 /// Returns the caller's active tasks to open in one write, as `loft yard task --release` does.
 pub fn release(hook: &Hook, caller: &Caller, port: u16) -> Result<()> {
     commands::change_tasks(hook.dir(), caller, port, |log, context| {
-        let change = log.release(&context.agent, context)?;
+        let change = yardlog::task_change::release(log, &context.agent, context)?;
         Ok((wrote(&change), ()))
     })
     .map(|_| ())

@@ -165,7 +165,7 @@ pub fn mirror(hook: &Hook, caller: &Caller, port: u16) -> Result<()> {
         return Ok(());
     };
     commands::change_tasks(hook.dir(), caller, port, |log, context| {
-        let change = log.change_tasks(batch(log, caller, &steps), context)?;
+        let change = yardlog::task_change::change_tasks(log, batch(log, caller, &steps), context)?;
         Ok((wrote(&change), ()))
     })
     .map(|_| ())

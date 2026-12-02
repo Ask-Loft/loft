@@ -106,166 +106,6 @@ impl YardLog {
         }
     }
 
-    /// Writes a batch whole, or refuses it and changes nothing.
-    ///
-    /// # Errors
-    ///
-    /// The batch breaks a rule of Yard Log, a `loft` view could not be computed, or Yard Log is
-    /// closed or of a newer format.
-    pub fn write(
-        &mut self,
-        inputs: &[Input],
-        context: &Context,
-        reports: &Reports,
-    ) -> Result<Written, Refusal> {
-        if !self.root.format.is_known() {
-            return Err(Refusal::Newer(self.root.format));
-        }
-        if self.is_closed() {
-            return Err(Refusal::Closed);
-        }
-        let plan = Plan::check(self, inputs, context)?;
-        let mut next = self.clone();
-        let written = next.apply(inputs, context, &plan, reports)?;
-        let faults = next.active_stages(&context.agent, inputs);
-        if !faults.is_empty() {
-            return Err(Refusal::Faults(faults));
-        }
-        *self = next;
-        Ok(written)
-    }
-
-    fn apply(
-        &mut self,
-        inputs: &[Input],
-        context: &Context,
-        plan: &Plan,
-        reports: &Reports,
-    ) -> Result<Written, Refusal> {
-        let act = self.act(context.at, Actor::Agent(context.agent.clone()));
-        let revision = act.revision;
-        let mut blocks = Vec::new();
-        for input in inputs {
-            let body = Self::body(input, plan, reports)?;
-            let version = Version {
-                key: VersionKey::mint(),
-                act: act.clone(),
-                arrived: None,
-                body,
-            };
-            let key = match plan.existing.get(&input.id) {
-                Some(key) => {
-                    self.block_mut(*key)
-                        .expect("checked")
-                        .versions
-                        .push(version);
-                    *key
-                }
-                None => self.add(input, version, plan),
-            };
-            blocks.push((input.id.clone(), key));
-        }
-        let submission = context.send.then(|| self.send(&blocks, inputs, &act));
-        Ok(Written {
-            revision,
-            blocks,
-            submission,
-        })
-    }
-
-    fn body(input: &Input, plan: &Plan, reports: &Reports) -> Result<Body, Refusal> {
-        Ok(match &input.request {
-            Request::Stage(stage) => Body::Stage(stage.clone()),
-            Request::Note(note) => Body::Note(note.clone()),
-            Request::Question(question) => Body::Question(question.clone()),
-            Request::Approval(approval) => Body::Approval(approval.clone()),
-            Request::Task(task) => Body::Task(task.clone()),
-            Request::Plan(plan) => Body::Plan(plan.clone()),
-            Request::Decision {
-                title,
-                consequence,
-                question,
-            } => Body::Decision(Decision {
-                title: title.clone(),
-                consequence: consequence.clone(),
-                question: question.as_ref().map(|id| plan.keys[id]),
-            }),
-            Request::Loft(request) => {
-                let computed = reports
-                    .get(&input.id)
-                    .cloned()
-                    .unwrap_or_else(|| Err("no report was computed for it".to_owned()));
-                let (recorded, report) = computed.map_err(|error| Refusal::Report {
-                    block: input.id.clone(),
-                    view: request.view.as_str(),
-                    error,
-                })?;
-                Body::Loft(Box::new(Loft {
-                    view: request.view,
-                    note: request.note.clone(),
-                    base: request.base.clone(),
-                    decision: request.decision.clone(),
-                    reasons: request.reasons.clone(),
-                    recorded,
-                    report,
-                }))
-            }
-        })
-    }
-
-    /// Adds a new block, or a new stage with its file, where the batch places it.
-    fn add(&mut self, input: &Input, version: Version, plan: &Plan) -> BlockKey {
-        let key = plan.keys[&input.id];
-        let kind = input.request.kind();
-        let number = (kind == Kind::Decision).then(|| self.next_number());
-        let block = Block {
-            key,
-            id: input.id.clone(),
-            kind,
-            number,
-            versions: vec![version],
-            responses: Vec::new(),
-        };
-        let Some(stage) = &input.stage else {
-            let at = input.after.as_ref().map_or(self.stages.len(), |after| {
-                self.stages
-                    .iter()
-                    .position(|file| &file.stage.id == after)
-                    .expect("checked")
-                    + 1
-            });
-            self.root.stages.insert(
-                at,
-                StageEntry {
-                    key: key.stage(),
-                    id: input.id.clone(),
-                },
-            );
-            self.stages.insert(
-                at,
-                StageFile {
-                    stage: block,
-                    blocks: Vec::new(),
-                },
-            );
-            return key;
-        };
-        let file = self
-            .stages
-            .iter_mut()
-            .find(|file| &file.stage.id == stage)
-            .expect("checked");
-        let at = input.after.as_ref().map_or(file.blocks.len(), |after| {
-            file.blocks
-                .iter()
-                .position(|b| &b.id == after)
-                .expect("checked")
-                + 1
-        });
-        file.blocks.insert(at, block);
-        key
-    }
-
     fn next_number(&self) -> u32 {
         self.blocks()
             .filter_map(|block| block.number)
@@ -347,6 +187,35 @@ struct Plan {
     existing: BTreeMap<Handle, BlockKey>,
 }
 
+/// Writes a batch to `log` whole, or refuses it and changes nothing.
+///
+/// # Errors
+///
+/// The batch breaks a rule of Yard Log, a `loft` view could not be computed, or Yard Log is
+/// closed or of a newer format.
+pub fn write(
+    log: &mut YardLog,
+    inputs: &[Input],
+    context: &Context,
+    reports: &Reports,
+) -> Result<Written, Refusal> {
+    if !log.root.format.is_known() {
+        return Err(Refusal::Newer(log.root.format));
+    }
+    if log.is_closed() {
+        return Err(Refusal::Closed);
+    }
+    let plan = Plan::check(log, inputs, context)?;
+    let mut next = log.clone();
+    let written = plan.apply(&mut next, inputs, context, reports)?;
+    let faults = next.active_stages(&context.agent, inputs);
+    if !faults.is_empty() {
+        return Err(Refusal::Faults(faults));
+    }
+    *log = next;
+    Ok(written)
+}
+
 impl Plan {
     fn check(log: &YardLog, inputs: &[Input], context: &Context) -> Result<Self, Refusal> {
         let mut plan = Self {
@@ -396,6 +265,136 @@ impl Plan {
             return Err(Refusal::NothingToSend);
         }
         Ok(plan)
+    }
+
+    /// Applies the batch to `log`, as checked.
+    fn apply(
+        &self,
+        log: &mut YardLog,
+        inputs: &[Input],
+        context: &Context,
+        reports: &Reports,
+    ) -> Result<Written, Refusal> {
+        let act = log.act(context.at, Actor::Agent(context.agent.clone()));
+        let revision = act.revision;
+        let mut blocks = Vec::new();
+        for input in inputs {
+            let body = self.body(input, reports)?;
+            let version = Version {
+                key: VersionKey::mint(),
+                act: act.clone(),
+                arrived: None,
+                body,
+            };
+            let key = match self.existing.get(&input.id) {
+                Some(key) => {
+                    log.block_mut(*key).expect("checked").versions.push(version);
+                    *key
+                }
+                None => self.add(log, input, version),
+            };
+            blocks.push((input.id.clone(), key));
+        }
+        let submission = context.send.then(|| log.send(&blocks, inputs, &act));
+        Ok(Written {
+            revision,
+            blocks,
+            submission,
+        })
+    }
+
+    /// The body of the block `input` writes.
+    fn body(&self, input: &Input, reports: &Reports) -> Result<Body, Refusal> {
+        Ok(match &input.request {
+            Request::Stage(stage) => Body::Stage(stage.clone()),
+            Request::Note(note) => Body::Note(note.clone()),
+            Request::Question(question) => Body::Question(question.clone()),
+            Request::Approval(approval) => Body::Approval(approval.clone()),
+            Request::Task(task) => Body::Task(task.clone()),
+            Request::Plan(plan) => Body::Plan(plan.clone()),
+            Request::Decision {
+                title,
+                consequence,
+                question,
+            } => Body::Decision(Decision {
+                title: title.clone(),
+                consequence: consequence.clone(),
+                question: question.as_ref().map(|id| self.keys[id]),
+            }),
+            Request::Loft(request) => {
+                let computed = reports
+                    .get(&input.id)
+                    .cloned()
+                    .unwrap_or_else(|| Err("no report was computed for it".to_owned()));
+                let (recorded, report) = computed.map_err(|error| Refusal::Report {
+                    block: input.id.clone(),
+                    view: request.view.as_str(),
+                    error,
+                })?;
+                Body::Loft(Box::new(Loft {
+                    view: request.view,
+                    note: request.note.clone(),
+                    base: request.base.clone(),
+                    decision: request.decision.clone(),
+                    reasons: request.reasons.clone(),
+                    recorded,
+                    report,
+                }))
+            }
+        })
+    }
+
+    /// Adds a new block, or a new stage with its file, where the batch places it.
+    fn add(&self, log: &mut YardLog, input: &Input, version: Version) -> BlockKey {
+        let key = self.keys[&input.id];
+        let kind = input.request.kind();
+        let number = (kind == Kind::Decision).then(|| log.next_number());
+        let block = Block {
+            key,
+            id: input.id.clone(),
+            kind,
+            number,
+            versions: vec![version],
+            responses: Vec::new(),
+        };
+        let Some(stage) = &input.stage else {
+            let at = input.after.as_ref().map_or(log.stages.len(), |after| {
+                log.stages
+                    .iter()
+                    .position(|file| &file.stage.id == after)
+                    .expect("checked")
+                    + 1
+            });
+            log.root.stages.insert(
+                at,
+                StageEntry {
+                    key: key.stage(),
+                    id: input.id.clone(),
+                },
+            );
+            log.stages.insert(
+                at,
+                StageFile {
+                    stage: block,
+                    blocks: Vec::new(),
+                },
+            );
+            return key;
+        };
+        let file = log
+            .stages
+            .iter_mut()
+            .find(|file| &file.stage.id == stage)
+            .expect("checked");
+        let at = input.after.as_ref().map_or(file.blocks.len(), |after| {
+            file.blocks
+                .iter()
+                .position(|b| &b.id == after)
+                .expect("checked")
+                + 1
+        });
+        file.blocks.insert(at, block);
+        key
     }
 }
 

@@ -5,7 +5,7 @@
 
 mod acts;
 mod bodies;
-mod partial;
+pub mod partial;
 mod reader;
 mod root;
 pub mod session;
@@ -16,7 +16,6 @@ use std::fmt;
 
 use loft_common::yaml::{self, Node, Position, Value};
 
-pub use partial::Partial;
 pub use reader::ReadError;
 
 use crate::format::Format;

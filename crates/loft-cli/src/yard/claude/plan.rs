@@ -53,7 +53,7 @@ fn newest(hook: &Hook, port: u16) -> Option<String> {
     log.root
         .submissions
         .iter()
-        .filter(|submission| submission.state(log) == State::Open)
+        .filter(|submission| log.state_of(submission) == State::Open)
         .filter(|submission| {
             submission
                 .sender()

@@ -165,7 +165,7 @@ fn replies(log: &YardLog, named: &[Named]) -> Result<Vec<Reply>, Value> {
         .root
         .submissions
         .iter()
-        .filter(|submission| submission.state(log) != State::Withdrawn)
+        .filter(|submission| log.state_of(submission) != State::Withdrawn)
         .flat_map(|submission| submission.blocks.iter().copied())
         .collect();
     named

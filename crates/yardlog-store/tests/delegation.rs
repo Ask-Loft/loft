@@ -60,8 +60,7 @@ fn scenario(persisted: bool) {
             let before = tree.scratch.snapshot();
             let result = store.update(|current| -> Result<_, Failed> {
                 let mut log = current.unwrap_or_else(|| memory.clone());
-                let written = log
-                    .write(&inputs, &context, &Reports::new())
+                let written = yardlog::write::write(&mut log, &inputs, &context, &Reports::new())
                     .map_err(Failed::Refused)?;
                 Ok((log, written))
             });
@@ -73,7 +72,7 @@ fn scenario(persisted: bool) {
         } else {
             let before = memory.clone();
             assert_eq!(
-                memory.write(&inputs, &context, &Reports::new()).is_ok(),
+                yardlog::write::write(&mut memory, &inputs, &context, &Reports::new()).is_ok(),
                 accepted
             );
             if !accepted {

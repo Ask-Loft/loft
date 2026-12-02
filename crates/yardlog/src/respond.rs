@@ -116,7 +116,7 @@ impl YardLog {
         };
         for reply in replies {
             let (_, block) = next.block(reply.block).expect("checked");
-            if let Some(first) = block.counted(&next) {
+            if let Some(first) = next.counted(block) {
                 answered.elsewhere.push((reply.block, first.channel));
                 continue;
             }
@@ -145,7 +145,7 @@ impl YardLog {
         self.root
             .submissions
             .iter()
-            .filter(|s| s.state(self) == State::Open)
+            .filter(|s| self.state_of(s) == State::Open)
             .map(|s| s.key)
             .collect()
     }
@@ -157,7 +157,7 @@ impl YardLog {
             .copied()
             .filter(|key| {
                 self.submission(*key)
-                    .is_some_and(|s| s.state(self) == State::Answered)
+                    .is_some_and(|s| self.state_of(s) == State::Answered)
             })
             .collect();
         for submission in &mut self.root.submissions {
@@ -272,7 +272,7 @@ impl YardLog {
 
     fn must_be_open(&self, key: SubmissionKey) -> Result<(), Refused> {
         let submission = self.submission(key).ok_or(Refused::NoSubmission(key))?;
-        match submission.state(self) {
+        match self.state_of(submission) {
             State::Open => Ok(()),
             state => Err(Refused::NotOpen {
                 submission: key,

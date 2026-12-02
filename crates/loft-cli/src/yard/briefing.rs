@@ -95,7 +95,7 @@ fn open(log: &YardLog, agent: &Agent, continuations: &Continuations) -> Value {
     log.root
         .submissions
         .iter()
-        .filter(|submission| submission.state(log) == State::Open)
+        .filter(|submission| log.state_of(submission) == State::Open)
         .map(|submission| {
             let mine = continuations.identity_of(submission.sender()) == Some(caller.clone());
             json!({
@@ -112,7 +112,7 @@ fn responded(log: &YardLog, since: u64) -> Value {
     let mut found: Vec<(u64, Value)> = log
         .blocks()
         .filter_map(|block| {
-            let response = block.counted(log)?;
+            let response = log.counted(block)?;
             let revision = reached(&response.act, response.arrived);
             let given = match &response.given {
                 Given::Answer { .. } => "answered",

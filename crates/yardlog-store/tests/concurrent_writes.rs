@@ -148,7 +148,8 @@ fn a_lock_left_by_a_process_that_ended_is_taken_over_by_the_next_write() {
 /// The changes of a write of `log`'s next revision, with one more note, as a save would make them.
 fn next_revision(store: &YardStore) -> Changes {
     let mut next = read(store);
-    next.write(
+    yardlog::write::write(
+        &mut next,
         &yardlog::input::read_batch(&note("interrupted")).unwrap(),
         &yardlog::write::Context {
             at: crate::common::at(100),

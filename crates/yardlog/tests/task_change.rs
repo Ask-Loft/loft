@@ -60,13 +60,13 @@ fn a_changed_task_keeps_its_stage_assignee_and_every_field_not_given() {
     let mut log = prepared();
     let first = worker("first");
     let before = task(&log, "one");
-    let change = log
-        .change_task(
-            &handle("one"),
-            &state(TaskState::Active),
-            &context(&first, 3),
-        )
-        .unwrap();
+    let change = yardlog::task_change::change_task(
+        &mut log,
+        &handle("one"),
+        &state(TaskState::Active),
+        &context(&first, 3),
+    )
+    .unwrap();
     assert!(matches!(change, TaskChange::Changed { ref tasks, .. } if tasks == &[handle("one")]));
     let after = task(&log, "one");
     assert_eq!(
@@ -86,7 +86,7 @@ fn a_changed_task_keeps_its_stage_assignee_and_every_field_not_given() {
         kind: Some(TaskType::Regular),
         ..TaskPatch::default()
     };
-    log.change_task(&handle("one"), &patch, &context(&first, 4))
+    yardlog::task_change::change_task(&mut log, &handle("one"), &patch, &context(&first, 4))
         .unwrap();
     let after = task(&log, "one");
     assert_eq!(
@@ -106,9 +106,14 @@ fn a_change_applies_to_the_task_as_it_stands_without_a_revision_to_base_it_on() 
         title: Some("Renamed".to_owned()),
         ..TaskPatch::default()
     };
-    log.change_task(&handle("one"), &renamed, &context(&main_agent(), 3))
-        .unwrap();
-    log.change_task(&handle("one"), &state(TaskState::Done), &stale)
+    yardlog::task_change::change_task(
+        &mut log,
+        &handle("one"),
+        &renamed,
+        &context(&main_agent(), 3),
+    )
+    .unwrap();
+    yardlog::task_change::change_task(&mut log, &handle("one"), &state(TaskState::Done), &stale)
         .unwrap();
     let after = task(&log, "one");
     assert_eq!(
@@ -128,9 +133,13 @@ fn a_change_that_leaves_the_task_as_it_was_writes_nothing() {
         kind: Some(TaskType::Fix),
         mirror: false,
     };
-    let change = log
-        .change_task(&handle("one"), &patch, &context(&worker("first"), 3))
-        .unwrap();
+    let change = yardlog::task_change::change_task(
+        &mut log,
+        &handle("one"),
+        &patch,
+        &context(&worker("first"), 3),
+    )
+    .unwrap();
     assert_eq!(change, TaskChange::Unchanged);
     assert_eq!(log, before);
 }
@@ -139,7 +148,8 @@ fn a_change_that_leaves_the_task_as_it_was_writes_nothing() {
 fn a_change_the_delegation_rules_refuse_changes_no_block() {
     let mut log = prepared();
     let before = log.clone();
-    let refused = log.change_task(
+    let refused = yardlog::task_change::change_task(
+        &mut log,
         &handle("one"),
         &state(TaskState::Done),
         &context(&worker("other"), 3),
@@ -153,7 +163,8 @@ fn a_change_of_an_id_that_names_no_task_is_refused_naming_the_id() {
     let mut log = prepared();
     let before = log.clone();
     for id in ["missing", "build"] {
-        let Err(Refusal::Faults(faults)) = log.change_task(
+        let Err(Refusal::Faults(faults)) = yardlog::task_change::change_task(
+            &mut log,
             &handle(id),
             &state(TaskState::Done),
             &context(&main_agent(), 3),
@@ -177,13 +188,13 @@ fn mirrored(progress: TaskState) -> TaskPatch {
 fn a_mirrored_change_of_a_task_assigned_to_another_agent_writes_nothing() {
     let mut log = prepared();
     let before = log.clone();
-    let change = log
-        .change_task(
-            &handle("one"),
-            &mirrored(TaskState::Done),
-            &context(&worker("other"), 3),
-        )
-        .unwrap();
+    let change = yardlog::task_change::change_task(
+        &mut log,
+        &handle("one"),
+        &mirrored(TaskState::Done),
+        &context(&worker("other"), 3),
+    )
+    .unwrap();
     assert_eq!(change, TaskChange::Unchanged);
     assert_eq!(log, before);
 }
@@ -197,16 +208,17 @@ fn a_mirrored_change_of_an_unassigned_task_of_a_stage_the_agent_does_not_own_wri
         &context(&main_agent(), 3),
     );
     let before = log.clone();
-    let change = log
-        .change_task(
-            &handle("free"),
-            &mirrored(TaskState::Active),
-            &context(&worker("first"), 4),
-        )
-        .unwrap();
+    let change = yardlog::task_change::change_task(
+        &mut log,
+        &handle("free"),
+        &mirrored(TaskState::Active),
+        &context(&worker("first"), 4),
+    )
+    .unwrap();
     assert_eq!(change, TaskChange::Unchanged);
     assert_eq!(log, before);
-    log.change_task(
+    yardlog::task_change::change_task(
+        &mut log,
         &handle("free"),
         &mirrored(TaskState::Active),
         &context(&main_agent(), 5),
@@ -232,18 +244,18 @@ fn a_mirrored_change_of_a_done_or_dropped_task_keeps_its_state_and_applies_its_o
             title: Some(format!("Renamed {id}")),
             ..mirrored(TaskState::Active)
         };
-        log.change_task(&handle(id), &patch, &context(&first, 4))
+        yardlog::task_change::change_task(&mut log, &handle(id), &patch, &context(&first, 4))
             .unwrap();
         let after = task(&log, id);
         assert_eq!((after.state, after.title), (kept, format!("Renamed {id}")));
     }
-    let unchanged = log
-        .change_task(
-            &handle("one"),
-            &mirrored(TaskState::Open),
-            &context(&first, 5),
-        )
-        .unwrap();
+    let unchanged = yardlog::task_change::change_task(
+        &mut log,
+        &handle("one"),
+        &mirrored(TaskState::Open),
+        &context(&first, 5),
+    )
+    .unwrap();
     assert_eq!(unchanged, TaskChange::Unchanged);
 }
 
@@ -260,7 +272,8 @@ fn releasing_returns_the_agent_s_active_tasks_to_open_keeping_their_assignee() {
         &context(&first, 3),
     );
     let revision = log.root.revision;
-    let TaskChange::Changed { written, tasks } = log.release(&first, &context(&first, 4)).unwrap()
+    let TaskChange::Changed { written, tasks } =
+        yardlog::task_change::release(&mut log, &first, &context(&first, 4)).unwrap()
     else {
         panic!("nothing released");
     };
@@ -294,7 +307,7 @@ fn releasing_leaves_the_agent_s_finished_and_open_tasks_and_other_agents_tasks_a
         &context(&main_agent(), 4),
     );
     let before = log.clone();
-    log.release(&first, &context(&first, 5)).unwrap();
+    yardlog::task_change::release(&mut log, &first, &context(&first, 5)).unwrap();
     for id in ["one", "two", "three", "theirs"] {
         let block = log.find(&handle(id)).unwrap();
         assert_eq!(block, before.find(&handle(id)).unwrap(), "{id}");
@@ -306,9 +319,9 @@ fn releasing_leaves_the_agent_s_finished_and_open_tasks_and_other_agents_tasks_a
 fn releasing_an_agent_with_no_active_task_writes_nothing() {
     let mut log = prepared();
     let before = log.clone();
-    let change = log
-        .release(&worker("first"), &context(&worker("first"), 3))
-        .unwrap();
+    let change =
+        yardlog::task_change::release(&mut log, &worker("first"), &context(&worker("first"), 3))
+            .unwrap();
     assert_eq!(change, TaskChange::Unchanged);
     assert_eq!(log, before);
 }

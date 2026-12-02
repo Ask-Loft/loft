@@ -179,8 +179,8 @@ fn target(args: &TaskArgs) -> Result<Target, Failure> {
 /// Applies the change to Yard Log as it is under its lock: what it did, and whether it wrote.
 fn apply(log: &mut YardLog, target: &Target, context: &Context) -> Change<Done> {
     let change = match target {
-        Target::Task(id, patch) => log.change_task(id, patch, context),
-        Target::Release => log.release(&context.agent, context),
+        Target::Task(id, patch) => yardlog::task_change::change_task(log, id, patch, context),
+        Target::Release => yardlog::task_change::release(log, &context.agent, context),
     }?;
     let (changed, tasks) = match change {
         TaskChange::Changed { tasks, .. } => (true, tasks),

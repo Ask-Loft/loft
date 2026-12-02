@@ -19,36 +19,36 @@ pub struct Partial {
     pub left_out: usize,
 }
 
-impl YardLog {
-    /// Reads Yard Log of any format for what this `loft` can read of it, from its root and the
-    /// file of each stage the root lists, which `stage_bytes` gives by its name. A reference to
-    /// a record left out is dropped with it.
-    ///
-    /// # Errors
-    ///
-    /// The root does not read even so.
-    pub fn read_partial(
-        root_bytes: &[u8],
-        mut stage_bytes: impl FnMut(&str) -> Option<Vec<u8>>,
-    ) -> Result<Partial, FileError> {
-        let (read, left_out) = leniently(|| {
-            let node = parse(ROOT, root_bytes)?;
-            let mut root = root::read(&node).map_err(|error| FileError {
-                file: ROOT.to_owned(),
-                error,
-            })?;
-            let stages = keep_readable(&mut root.stages, &mut stage_bytes);
-            Ok(Self {
-                root,
-                stages,
-                lineage: Lineage::default(),
-            })
-        });
-        let mut log = read?;
-        log.drop_dangling();
-        Ok(Partial { log, left_out })
-    }
+/// Reads Yard Log of any format for what this `loft` can read of it, from its root and the
+/// file of each stage the root lists, which `stage_bytes` gives by its name. A reference to
+/// a record left out is dropped with it.
+///
+/// # Errors
+///
+/// The root does not read even so.
+pub fn read(
+    root_bytes: &[u8],
+    mut stage_bytes: impl FnMut(&str) -> Option<Vec<u8>>,
+) -> Result<Partial, FileError> {
+    let (read, left_out) = leniently(|| {
+        let node = parse(ROOT, root_bytes)?;
+        let mut root = root::read(&node).map_err(|error| FileError {
+            file: ROOT.to_owned(),
+            error,
+        })?;
+        let stages = keep_readable(&mut root.stages, &mut stage_bytes);
+        Ok(YardLog {
+            root,
+            stages,
+            lineage: Lineage::default(),
+        })
+    });
+    let mut log = read?;
+    log.drop_dangling();
+    Ok(Partial { log, left_out })
+}
 
+impl YardLog {
     /// Drops each reference to a block that Yard Log does not hold, and each submission left
     /// with no block.
     fn drop_dangling(&mut self) {

@@ -134,14 +134,22 @@ fn a_mirror_by_the_continuing_session_changes_the_task_assigned_to_the_ended_one
         ..TaskPatch::default()
     };
     let mut log = prepared(true);
-    let change = log
-        .change_task(&handle("mine"), &patch, &context(&continuing(), 3))
-        .unwrap();
+    let change = yardlog::task_change::change_task(
+        &mut log,
+        &handle("mine"),
+        &patch,
+        &context(&continuing(), 3),
+    )
+    .unwrap();
     assert!(matches!(change, TaskChange::Changed { .. }));
     let mut alone = prepared(false);
-    let unchanged = alone
-        .change_task(&handle("mine"), &patch, &context(&continuing(), 3))
-        .unwrap();
+    let unchanged = yardlog::task_change::change_task(
+        &mut alone,
+        &handle("mine"),
+        &patch,
+        &context(&continuing(), 3),
+    )
+    .unwrap();
     assert_eq!(unchanged, TaskChange::Unchanged);
 }
 

@@ -368,7 +368,7 @@ fn a_sent_batch_opens_a_submission_of_its_questions_approvals_and_plans_in_order
     assert_eq!(submission.blocks, expected);
     assert_eq!(submission.sender(), &Actor::Agent(subagent()));
     assert_eq!(submission.sending().at, at(2));
-    assert_eq!(submission.state(&log), yardlog::query::State::Open);
+    assert_eq!(log.state_of(submission), yardlog::query::State::Open);
 }
 
 #[test]
@@ -414,9 +414,8 @@ fn a_report_that_cannot_be_computed_refuses_the_batch() {
         {"id": "trace", "kind": "loft", "stage": "design", "view": "trace"}
     ]));
     let reports = [(handle("trace"), Err("no spec/".to_owned()))].into();
-    let refusal = log
-        .write(&inputs, &context(&main_agent(), 2), &reports)
-        .unwrap_err();
+    let refusal =
+        yardlog::write::write(&mut log, &inputs, &context(&main_agent(), 2), &reports).unwrap_err();
     assert!(
         matches!(&refusal, Refusal::Report { block, view: "trace", .. } if *block == handle("trace"))
     );
