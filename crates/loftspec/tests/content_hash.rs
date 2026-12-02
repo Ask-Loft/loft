@@ -2,15 +2,15 @@
 
 use crate::common;
 use crate::common::{component, criterion, feature, fresh_key, key, requirement, section};
-use loftspec::attributes::{
+use loftspec::base::content::attributes::{
     ConservationKind, QaKind, QualityAggregation, QualityBand, QualityTarget, VerificationFate,
 };
+use loftspec::base::content::statement::{EarsForm, Statement};
+use loftspec::base::names::TagName;
 use loftspec::canonical::{Domain, canonical_bytes, digest};
-use loftspec::hash::ContentHash;
 use loftspec::ids::{ConstraintId, FeatureGroupId, QualityAttributeId};
-use loftspec::names::TagName;
-use loftspec::statement::{EarsForm, Statement};
-use loftspec::tree::{
+use loftspec::model::hash::ContentHash;
+use loftspec::model::tree::{
     Constraint, Criterion, Details, Feature, FeatureGroup, QualityAttribute, Requirement,
 };
 

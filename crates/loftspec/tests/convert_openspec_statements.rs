@@ -3,8 +3,8 @@
 //! from them, with its first `SHALL` or `MUST` written as `shall` where that is what it takes.
 
 use crate::common::openspec::{converted, one, openspec, requirements};
-use loftspec::ext::ExtValue;
-use loftspec::statement::{Form, Statement};
+use loftspec::base::content::ext::ExtValue;
+use loftspec::base::content::statement::{Form, Statement};
 
 /// The statement and body of the one requirement whose text is `text`.
 fn split(text: &str) -> (Statement, Option<String>) {

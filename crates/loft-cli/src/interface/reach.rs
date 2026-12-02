@@ -4,9 +4,9 @@
 
 use std::collections::BTreeMap;
 
+use loftspec::change::publish::Lock;
 use loftspec::codec::{Files, ReadError};
-use loftspec::document::OtherDocument;
-use loftspec::publish::Lock;
+use loftspec::model::document::OtherDocument;
 use loftspec::slug::Slug;
 
 use super::refused;

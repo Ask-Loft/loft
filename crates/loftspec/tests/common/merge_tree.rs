@@ -3,12 +3,12 @@
 
 use std::fmt::Write as _;
 
+use loftspec::change::merge::{MergedTree, merge_file, merge_tree};
 use loftspec::codec::{self, Files};
-use loftspec::document::Document;
 use loftspec::ids::RequirementId;
-use loftspec::merge::{MergedTree, merge_file, merge_tree};
+use loftspec::model::document::Document;
+use loftspec::model::tree::{Feature, Requirement};
 use loftspec::paths::SpecPath;
-use loftspec::tree::{Feature, Requirement};
 
 use super::text::linted;
 use super::{criterion, feature, key, requirement, small_document};

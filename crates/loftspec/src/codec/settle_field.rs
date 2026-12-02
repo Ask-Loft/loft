@@ -14,8 +14,8 @@ use super::record::{Mode, Rec, Val};
 use super::resolve::resolve;
 use super::schema::{self, Item, Kind, Shape, SideShape, field, side_shape};
 use super::unresolve::unresolve;
-use crate::conflict::{Conflict, ConflictOwner, ConflictValue};
-use crate::document::Document;
+use crate::model::conflict::{Conflict, ConflictOwner, ConflictValue};
+use crate::model::document::Document;
 
 /// Why a conflict's field could not be settled.
 #[derive(Debug)]
@@ -148,7 +148,7 @@ fn item_value(value: &ConflictValue, item: Item) -> Option<Val> {
         }
         (Item::Ext, ConflictValue::Ext(ext)) => Some(Val::Ext {
             value: ext.clone(),
-            position: crate::yaml::Position::new(1, 1),
+            position: crate::base::yaml::Position::new(1, 1),
         }),
         _ => None,
     }

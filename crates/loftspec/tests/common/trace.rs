@@ -5,13 +5,13 @@ use std::collections::HashMap;
 
 use super::{key, small_document};
 use loftspec::canonical::Digest;
-use loftspec::document::Document;
-use loftspec::hash::{DocumentHashes, hash_document};
 use loftspec::identity::Key;
-use loftspec::trace::{
+use loftspec::inspect::trace::{
     Evidence, Lines, Link, LocatedTest, ParseError, ParsedFile, Reconciled, Test, TestFile,
     TestFiles, Trace, TraceRule, reconcile,
 };
+use loftspec::model::document::Document;
+use loftspec::model::hash::{DocumentHashes, hash_document};
 
 /// Test files held in memory; a path not held is missing. A stand-in grammar parses each file
 /// ending in `.rs`: every line that starts with `fn <name>(` is a test named `<name>`, its

@@ -3,9 +3,9 @@
 
 use std::collections::BTreeMap;
 
+use loftspec::base::content::ext::{self, Ext, ExtValue, FromJsonError, JsonProblem, MAX_INTEGER};
+use loftspec::base::names::Namespace;
 use loftspec::codec;
-use loftspec::ext::{self, Ext, ExtValue, FromJsonError, JsonProblem, MAX_INTEGER};
-use loftspec::names::Namespace;
 use proptest::prelude::*;
 use serde_json::{Value, json};
 

@@ -5,15 +5,15 @@ use crate::common::v1::{
     constraint, export, key, live_export, named, node, quality, read, tier, tree, uuid,
     with_identity_entry,
 };
-use loftspec::convert::v1::{Conversion, ConvertError, Finding, convert};
-use loftspec::hash::hash_document;
+use loftspec::base::content::statement::Statement;
+use loftspec::base::names::TagName;
 use loftspec::identity::{Key, Label, LabelPrefix};
 use loftspec::ids::{
     CategoryId, ComponentId, ConstraintId, DocumentId, FeatureGroupId, FeatureId, ProductId,
     QualityAttributeId, RequirementId, TagId,
 };
-use loftspec::names::TagName;
-use loftspec::statement::Statement;
+use loftspec::interop::convert::v1::{Conversion, ConvertError, Finding, convert};
+use loftspec::model::hash::hash_document;
 use serde_json::json;
 
 fn converted() -> Conversion {
@@ -341,7 +341,7 @@ fn a_live_v1_export_converts() {
     let facet_tags = export
         .nodes
         .iter()
-        .filter(|node| node.node_type == loftspec::convert::v1::export::NodeType::FacetTag)
+        .filter(|node| node.node_type == loftspec::interop::convert::v1::export::NodeType::FacetTag)
         .count();
     let hashes = hash_document(&conversion.document).expect("a converted export hashes");
     println!("state root {}", hashes.roots.state);

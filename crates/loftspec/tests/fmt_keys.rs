@@ -4,11 +4,11 @@
 use crate::common::key;
 use crate::common::text::formatted;
 use crate::common::text::{COMPONENT, DECISION, FEATURE, PRODUCT, edited, files, path, text};
+use loftspec::base::names::TagName;
+use loftspec::change::fmt::format;
 use loftspec::codec::{self, Files, Problem};
-use loftspec::document::Document;
-use loftspec::fmt::format;
 use loftspec::identity::{Key, Label};
-use loftspec::names::TagName;
+use loftspec::model::document::Document;
 
 /// One edit: the first `from` replaced by `to` in the file at `at`.
 type Edit = (&'static str, &'static str, &'static str);

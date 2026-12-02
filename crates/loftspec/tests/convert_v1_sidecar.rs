@@ -3,16 +3,16 @@
 
 use crate::common;
 use crate::common::v1::{convert_value, key, tree, uuid};
-use loftspec::attributes::VerificationFate;
+use loftspec::base::content::attributes::VerificationFate;
 use loftspec::codec;
-use loftspec::convert::v1::sidecar::{FORMAT, ScopeKind};
-use loftspec::convert::v1::{Conversion, ConvertError};
-use loftspec::hash::hash_document;
 use loftspec::identity::{Label, LabelPrefix};
 use loftspec::ids::{
     ComponentId, ConstraintId, DecisionId, DocumentId, NodeId, OptionId, QualityAttributeId,
     RequirementId,
 };
+use loftspec::interop::convert::v1::sidecar::{FORMAT, ScopeKind};
+use loftspec::interop::convert::v1::{Conversion, ConvertError};
+use loftspec::model::hash::hash_document;
 use serde_json::{Value, json};
 
 fn full_export() -> Value {

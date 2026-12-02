@@ -9,15 +9,17 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use loftspec::bindings::Bindings;
-use loftspec::copy::Copy as Pinned;
-use loftspec::decision::NodeRef;
-use loftspec::diff::{DecisionChanges, Subject, SubjectChange, content_changes, decision_changes};
-use loftspec::document::Document;
+use loftspec::compare::diff::{
+    DecisionChanges, Subject, SubjectChange, content_changes, decision_changes,
+};
 use loftspec::identity::Key;
 use loftspec::ids::ElementId;
 use loftspec::kind::NodeKind;
-use loftspec::node::Node;
+use loftspec::model::bindings::Bindings;
+use loftspec::model::copy::Copy as Pinned;
+use loftspec::model::decision::NodeRef;
+use loftspec::model::document::Document;
+use loftspec::model::node::Node;
 use serde_json::{Value, json};
 
 use super::graph_copies::{Copies, gained_interfaces, other_documents};

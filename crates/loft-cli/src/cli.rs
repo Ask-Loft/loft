@@ -5,7 +5,7 @@ use std::num::NonZeroUsize;
 use std::path::PathBuf;
 
 use clap::{Args, Parser, Subcommand, ValueEnum};
-use loftspec::lint::Severity;
+use loftspec::inspect::lint::Severity;
 
 use crate::yard::args::YardAction;
 use crate::{install, pull, review, switch_command};

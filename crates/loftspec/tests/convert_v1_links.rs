@@ -2,19 +2,19 @@
 //! Architecture Decisions with their elements and `subject` edges, and the derived-from record.
 
 use crate::common::v1::{convert_value, full_export, hash, key, uuid};
-use loftspec::attributes::Boundary;
+use loftspec::base::content::attributes::Boundary;
 use loftspec::canonical::Digest;
-use loftspec::convert::v1::{Conversion, ConvertError, Finding};
-use loftspec::decision::{ConsequenceKind, DecisionState, DriverPayload, NodeRef, Rating};
-use loftspec::document::DerivedFrom;
-use loftspec::edge::{Edge, SubjectRole};
-use loftspec::hash::{hash_document, hash_indexed_with_views};
 use loftspec::identity::Label;
 use loftspec::ids::{
     AuthoredStateId, ComponentId, CriterionId, DecisionId, ElementId, FeatureId, NodeId, OptionId,
     ProductId, RequirementId,
 };
-use loftspec::index::Indexed;
+use loftspec::interop::convert::v1::{Conversion, ConvertError, Finding};
+use loftspec::model::decision::{ConsequenceKind, DecisionState, DriverPayload, NodeRef, Rating};
+use loftspec::model::document::DerivedFrom;
+use loftspec::model::edge::{Edge, SubjectRole};
+use loftspec::model::hash::{hash_document, hash_indexed_with_views};
+use loftspec::model::index::Indexed;
 use serde_json::json;
 
 fn edges(conversion: &Conversion) -> &[Edge] {
@@ -327,7 +327,7 @@ fn scoped(mut export: serde_json::Value, scopes: &[(u32, serde_json::Value)]) ->
 fn boundary_of(conversion: &Conversion, n: u32) -> Option<Boundary> {
     let mut found = None;
     conversion.document.walk(&mut |node| {
-        if let loftspec::node::Node::Component(component) = node
+        if let loftspec::model::node::Node::Component(component) = node
             && component.id == Some(ComponentId::new(key(n)))
         {
             found = Some(component.boundary);

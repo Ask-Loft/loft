@@ -6,7 +6,7 @@
 
 use std::collections::BTreeMap;
 
-use loftspec::yaml::{Out, write};
+use loftspec::base::yaml::{Out, write};
 use yardlog::Time;
 use yardlog::modes::{Mode, Modes, Stretch};
 

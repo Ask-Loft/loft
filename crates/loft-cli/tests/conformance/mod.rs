@@ -3,7 +3,7 @@
 
 use std::path::Path;
 
-use loftspec::node::Node;
+use loftspec::model::node::Node;
 use loftspec_store::{DocumentStore, FileStore};
 
 use crate::commands::{COMMANDS, Entry};

@@ -6,10 +6,10 @@ use crate::common::fields::{assert_required, fields};
 use crate::common::full::{full_files, full_nested_document};
 use crate::common::small_document;
 use crate::common::text::{COMPONENT, FEATURE, PRODUCT, path, text};
-use loftspec::attributes::QualityBand;
+use loftspec::base::content::attributes::QualityBand;
+use loftspec::base::content::statement::{EarsForm, Statement};
+use loftspec::base::yaml::{Location, Position};
 use loftspec::codec::{self, Problem, Site};
-use loftspec::statement::{EarsForm, Statement};
-use loftspec::yaml::{Location, Position};
 
 const GROUP: &[&str] = &["featureGroups", "0"];
 const REQUIREMENT: &[&str] = &["requirements", "0"];

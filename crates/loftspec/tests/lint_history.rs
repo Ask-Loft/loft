@@ -8,18 +8,21 @@ use crate::common::lint::{findings, keys, of, severity};
 use crate::common::publishing::clean_main;
 use crate::common::text::{path, text};
 use crate::common::{key, label, small_document};
+use loftspec::base::content::statement::{EarsForm, Statement};
 use loftspec::canonical::Digest;
-use loftspec::check::check;
+use loftspec::change::publish::{
+    Made, Publication, PublishedAt, ReadTree, publish, record_decisions,
+};
 use loftspec::codec::{self, Files};
-use loftspec::decision::{DecisionState, StateKind};
-use loftspec::document::Document;
-use loftspec::edge::Edge;
 use loftspec::ids::{DecisionId, OptionId, RequirementId};
-use loftspec::lint::{Finding, RuleId, Severity};
+use loftspec::inspect::check::check;
+use loftspec::inspect::lint::{Finding, RuleId, Severity};
+use loftspec::model::bindings::LabelChange;
+use loftspec::model::decision::{DecisionState, StateKind};
+use loftspec::model::document::Document;
+use loftspec::model::edge::Edge;
+use loftspec::model::validate::validate;
 use loftspec::paths::LABELS;
-use loftspec::publish::{Made, Publication, PublishedAt, ReadTree, publish, record_decisions};
-use loftspec::statement::{EarsForm, Statement};
-use loftspec::validate::validate;
 
 /// The small document as a publish leaves it: its decision's binding records its state and its
 /// history.
@@ -149,7 +152,13 @@ fn a_decision_without_a_published_history_or_a_binding_is_not_v2_010() {
     let mut document = small_document();
     let bindings = &mut document.bindings;
     bindings
-        .record_published(decision_id(), Some(StateKind::Accepted), None)
+        .change(
+            decision_id(),
+            LabelChange::Published {
+                state: Some(StateKind::Accepted),
+                history: None,
+            },
+        )
         .unwrap();
     decision(&mut document).context.push_str(" Edited.");
     assert_eq!(found(&document, RuleId::V2010), []);
@@ -280,9 +289,15 @@ fn with_departed(state: StateKind) -> Document {
     bindings.bind(gone, label("ADR-5")).unwrap();
     let history = (state != StateKind::Proposed).then_some(history);
     bindings
-        .record_published(gone, Some(state), history)
+        .change(
+            gone,
+            LabelChange::Published {
+                state: Some(state),
+                history,
+            },
+        )
         .unwrap();
-    bindings.depart(gone).unwrap();
+    bindings.change(gone, LabelChange::Depart).unwrap();
     document
 }
 
@@ -315,7 +330,10 @@ fn the_finding_for_a_departed_decision_says_retiring_it_is_the_way_to_end_it() {
 /// formatter leaves the binding of a decision that came back.
 fn came_back() -> Document {
     let mut document = published();
-    document.bindings.depart(decision_id()).unwrap();
+    document
+        .bindings
+        .change(decision_id(), LabelChange::Depart)
+        .unwrap();
     document
 }
 

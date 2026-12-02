@@ -5,12 +5,12 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
-use loftspec::boundary::Boundaries;
-use loftspec::document::Document;
-use loftspec::edge::Edge;
 use loftspec::ids::{ComponentId, ElementId, NodeId};
-use loftspec::node::Node;
-use loftspec::tree::Feature;
+use loftspec::model::boundary::Boundaries;
+use loftspec::model::document::Document;
+use loftspec::model::edge::Edge;
+use loftspec::model::node::Node;
+use loftspec::model::tree::Feature;
 use loftspec_store::{DocumentStore, FileStore};
 
 const TAG: &str = "plant-simulator";

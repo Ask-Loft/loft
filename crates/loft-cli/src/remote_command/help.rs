@@ -6,8 +6,8 @@ use std::ffi::OsString;
 use std::path::Path;
 
 use clap::CommandFactory as _;
+use loftspec::base::yaml::{self, Value as Yaml};
 use loftspec::paths::MANIFEST;
-use loftspec::yaml::{self, Value as Yaml};
 
 use crate::cli::Cli;
 use crate::remote;

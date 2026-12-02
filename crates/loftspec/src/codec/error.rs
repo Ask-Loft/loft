@@ -5,10 +5,10 @@ use std::fmt;
 
 use serde_json::{Map, Value, json};
 
+use crate::base::manifest::ManifestError;
+use crate::base::yaml::{self, Location, Position};
 use crate::identity::Key;
-use crate::manifest::ManifestError;
 use crate::paths::SpecPath;
-use crate::yaml::{self, Location, Position};
 
 /// A position in one file.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
@@ -248,9 +248,9 @@ mod tests {
     use uuid::Uuid;
 
     use super::Problem;
+    use crate::base::manifest::ManifestError;
+    use crate::base::yaml::ErrorKind;
     use crate::identity::Key;
-    use crate::manifest::ManifestError;
-    use crate::yaml::ErrorKind;
 
     fn key(n: u32) -> Key {
         Key::from(Uuid::from_u128(n.into()))

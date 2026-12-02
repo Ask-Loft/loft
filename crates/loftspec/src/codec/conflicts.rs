@@ -8,11 +8,11 @@ use super::files::Tree;
 use super::files::node_files::filed_in_order;
 use super::record::{ConflictRec, Rec, Val};
 use super::schema::{self, Item, Kind, Shape, SideShape, field, side_shape};
-use crate::conflict::{Conflict, ConflictOwner, ConflictValue, FieldPath};
 use crate::identity::Key;
 use crate::ids::{
     CategoryId, ConsequenceId, DecisionId, DriverId, ElementId, NodeId, OptionId, TagId, TermId,
 };
+use crate::model::conflict::{Conflict, ConflictOwner, ConflictValue, FieldPath};
 use crate::paths::{Role, SpecPath};
 
 /// Every conflict the tree holds, in document order: the manifest's, each Product file's
@@ -164,11 +164,11 @@ pub(super) fn rec(conflict: &Conflict, host: Kind) -> ConflictRec {
 fn side_val(side: &ConflictValue, shape: SideShape) -> Val {
     match (shape, side) {
         (_, ConflictValue::Deleted) => Val::Null {
-            position: crate::yaml::Position::new(1, 1),
+            position: crate::base::yaml::Position::new(1, 1),
         },
         (_, ConflictValue::Ext(value)) => Val::Ext {
             value: value.clone(),
-            position: crate::yaml::Position::new(1, 1),
+            position: crate::base::yaml::Position::new(1, 1),
         },
         (SideShape::Field(Shape::List(item)), ConflictValue::List(items)) => {
             Val::List(items.iter().map(|each| item_val(each, item)).collect())

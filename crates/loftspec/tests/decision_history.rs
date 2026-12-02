@@ -4,13 +4,13 @@
 
 use crate::common::{key, label, small_document, small_document_with};
 use loftspec::canonical::{Digest, Domain, digest};
-use loftspec::decision::{Decision, DecisionState, NodeRef};
-use loftspec::document::Document;
-use loftspec::hash::{
+use loftspec::ids::{ComponentId, DecisionId, OptionId};
+use loftspec::model::decision::{Decision, DecisionState, NodeRef};
+use loftspec::model::document::Document;
+use loftspec::model::hash::{
     decision_history_hash, decision_history_view, hash_document, hash_indexed_with_views,
 };
-use loftspec::ids::{ComponentId, DecisionId, OptionId};
-use loftspec::index::Indexed;
+use loftspec::model::index::Indexed;
 use serde_json::{Value, json};
 
 fn decision() -> DecisionId {

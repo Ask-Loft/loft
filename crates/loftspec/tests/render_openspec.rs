@@ -1,11 +1,11 @@
 //! The `OpenSpec` projection: where each Feature is written, what its `spec.md` holds, how each
 //! Requirement, statement, scenario and Section is written, and the render map.
 
-use loftspec::document::Document;
-use loftspec::ext::ExtValue;
-use loftspec::names::Namespace;
-use loftspec::render::openspec::{OpenspecProjection, RENDER_MAP, RenderError, openspec};
-use loftspec::statement::Statement;
+use loftspec::base::content::ext::ExtValue;
+use loftspec::base::content::statement::Statement;
+use loftspec::base::names::Namespace;
+use loftspec::interop::render::openspec::{OpenspecProjection, RENDER_MAP, RenderError, openspec};
+use loftspec::model::document::Document;
 use serde_json::Value;
 
 use crate::common::openspec::{AUTH, converted, one, project as loftspec_project};
@@ -28,7 +28,7 @@ fn from_openspec(text: &str) -> Document {
 }
 
 /// Sets `field` of a node's `ext.openspec` to `value`.
-fn set(ext: &mut loftspec::ext::Ext, field: &str, value: &str) {
+fn set(ext: &mut loftspec::base::content::ext::Ext, field: &str, value: &str) {
     let namespace = Namespace::parse("openspec").unwrap();
     let entry = ext
         .entry(namespace)
@@ -39,7 +39,7 @@ fn set(ext: &mut loftspec::ext::Ext, field: &str, value: &str) {
     map.insert(field.to_owned(), ExtValue::Text(value.to_owned()));
 }
 
-fn first_feature(document: &mut Document) -> &mut loftspec::tree::Feature {
+fn first_feature(document: &mut Document) -> &mut loftspec::model::tree::Feature {
     &mut document.products[0].feature_groups[0].features[0]
 }
 
@@ -162,7 +162,7 @@ fn a_requirement_is_named_by_its_ext_name_else_its_label_else_its_key() {
     set(&mut requirement.details.ext, "name", "Write keys");
     assert!(only(&document).contains("### Requirement: Write keys\n"));
     let mut unlabeled = small_document();
-    unlabeled.bindings = loftspec::bindings::Bindings::default();
+    unlabeled.bindings = loftspec::model::bindings::Bindings::default();
     let heading = format!("### Requirement: {}\n", key(4));
     assert!(only(&unlabeled).contains(&heading));
 }
@@ -387,7 +387,7 @@ fn two_features_written_to_one_path_are_refused_naming_the_path_and_both() {
 }
 
 /// A Section nested `depth` levels below `section`, each named by its depth.
-fn nested(depth: u32) -> loftspec::tree::Section {
+fn nested(depth: u32) -> loftspec::model::tree::Section {
     let mut innermost = section(70 + depth, &format!("Depth {depth}"), "Deep.");
     for level in (1..depth).rev() {
         let mut outer = section(70 + level, &format!("Depth {level}"), "Deep.");

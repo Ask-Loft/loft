@@ -3,7 +3,7 @@
 
 use crate::common::interfaces::with_interface;
 use crate::common::merge_tree::{dump, file, merged, read};
-use loftspec::document::Document;
+use loftspec::model::document::Document;
 
 const INTERFACE_FILE: &str = "interfaces/document-lookup.yaml";
 

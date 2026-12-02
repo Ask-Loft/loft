@@ -7,11 +7,11 @@ use crate::common::fields::{assert_required, fields, scalar, scalars};
 use crate::common::full::full_files;
 use crate::common::text::{path, text};
 use crate::common::{key, product, small_document};
+use loftspec::base::names::{CategoryName, TagName};
+use loftspec::base::yaml::{Location, Position};
 use loftspec::codec::{self, Problem};
-use loftspec::document::{CategoryEntry, TagEntry};
 use loftspec::ids::{CategoryId, ProductId, TagId};
-use loftspec::names::{CategoryName, TagName};
-use loftspec::yaml::{Location, Position};
+use loftspec::model::document::{CategoryEntry, TagEntry};
 
 const MANIFEST: &str = "loftspec.yaml";
 const LABELS: &str = "labels.yaml";

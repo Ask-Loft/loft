@@ -1,9 +1,9 @@
 //! A file of the Format as a YAML tree without positions, which the edit generator changes and
 //! the merge properties read: read with `yaml::read`, written back with `yaml::write`.
 
+use loftspec::base::yaml::{self, Out, Style, Value};
 use loftspec::codec::schema;
 use loftspec::codec::schema::{Item, Kind, Shape, field};
-use loftspec::yaml::{self, Out, Style, Value};
 
 /// A YAML value without positions. A scalar is plain or text, as the reader gave its style.
 #[derive(Debug, Clone, PartialEq, Eq)]

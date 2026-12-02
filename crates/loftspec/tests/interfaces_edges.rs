@@ -5,14 +5,14 @@
 use crate::common::interfaces::{INTERFACE, MODEL, interface, provides, requires, with_interface};
 use crate::common::text::{COMPONENT, formatted, replaced, text};
 use crate::common::{component, key};
+use loftspec::change::fmt::format;
 use loftspec::codec::{self, Files};
-use loftspec::document::Document;
-use loftspec::edge::{Edge, EdgeKind};
-use loftspec::fmt::format;
-use loftspec::hash::{hash_document, hash_indexed_with_views};
 use loftspec::ids::{ComponentId, InterfaceId};
-use loftspec::index::Indexed;
-use loftspec::validate::{ValidationError, validate};
+use loftspec::model::document::Document;
+use loftspec::model::edge::{Edge, EdgeKind};
+use loftspec::model::hash::{hash_document, hash_indexed_with_views};
+use loftspec::model::index::Indexed;
+use loftspec::model::validate::{ValidationError, validate};
 use serde_json::{Value, json};
 
 const LATER: u32 = INTERFACE + 5;

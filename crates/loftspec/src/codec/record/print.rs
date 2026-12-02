@@ -2,8 +2,8 @@
 //! conflict's side holds a value of the field it names and a value can hold a record.
 
 use super::{ConflictRec, Rec, Val};
+use crate::base::yaml::Out;
 use crate::codec::schema::{self, Item, Kind, Scalar, Shape, SideShape, field, side_shape};
-use crate::yaml::Out;
 
 /// The record as the writer lays it out: its fields in order, an empty list left out
 /// (AC-798), each scalar in the style its shape gives, then its conflicts (AC-862).

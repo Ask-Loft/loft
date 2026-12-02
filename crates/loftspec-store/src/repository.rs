@@ -9,7 +9,7 @@ use std::process::{Command, Output};
 use std::{fs, io};
 
 use loft_ports::git::{self, Git};
-use loftspec::publish::{LOCK, Operation, RepoState, Stopped};
+use loftspec::change::publish::{LOCK, Operation, RepoState, Stopped};
 
 use crate::StoreError;
 use crate::fs::{SPEC, hidden};

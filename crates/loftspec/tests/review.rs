@@ -5,17 +5,17 @@
 
 use crate::common::interfaces::{INTERFACE, with_interface};
 use crate::common::{component, criterion, key, small_document, term};
-use loftspec::decision::DecisionState;
-use loftspec::document::Document;
-use loftspec::edge::Edge;
+use loftspec::compare::review::{Change, Fact, Packet, Unit, Via, pack};
 use loftspec::identity::Key;
 use loftspec::ids::{
     ComponentId, ConstraintId, CriterionId, DecisionId, ElementId, FeatureId, NodeId,
     QualityAttributeId, RequirementId,
 };
 use loftspec::kind::NodeKind;
-use loftspec::review::{Change, Fact, Packet, Unit, Via, pack};
-use loftspec::tree::{Constraint, Details};
+use loftspec::model::decision::DecisionState;
+use loftspec::model::document::Document;
+use loftspec::model::edge::Edge;
+use loftspec::model::tree::{Constraint, Details};
 
 fn keys(facts: impl IntoIterator<Item = NodeId>) -> Vec<Key> {
     facts.into_iter().map(NodeId::key).collect()
@@ -49,7 +49,7 @@ pub(crate) fn unit(packet: &Packet, scope: u32) -> &Unit {
         .unwrap()
 }
 
-pub(crate) fn criterion_mut(document: &mut Document) -> &mut loftspec::tree::Criterion {
+pub(crate) fn criterion_mut(document: &mut Document) -> &mut loftspec::model::tree::Criterion {
     &mut document.products[0].feature_groups[0].features[0].requirements[0].criteria[0]
 }
 
@@ -257,7 +257,10 @@ fn decisions_follow_their_labels_then_their_keys() {
         .collect();
     assert_eq!(order, ns(&[20, 49, 50]));
     let proposed = &unit(&packet, 3).decisions[1];
-    assert_eq!(proposed.state, loftspec::decision::StateKind::Proposed);
+    assert_eq!(
+        proposed.state,
+        loftspec::model::decision::StateKind::Proposed
+    );
     assert_eq!(proposed.outcome, None);
     assert!(matches!(
         document.decisions[1].state,

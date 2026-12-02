@@ -3,15 +3,15 @@
 
 use crate::common::decisions::{DECISION, add_decision, decision_id, set_state, superseded};
 use crate::common::{component, key, label, root, small_document};
-use loftspec::bindings::BindingError;
-use loftspec::decision::{DecisionState, NodeRef};
-use loftspec::document::Document;
-use loftspec::edge::{Edge, SubjectRole};
+use loftspec::base::names::TagName;
 use loftspec::identity::Label;
 use loftspec::ids::{ComponentId, ElementId, FeatureId, OptionId, ProductId, RequirementId};
-use loftspec::index::IntegrityError;
-use loftspec::names::TagName;
-use loftspec::validate::{ValidationError, validate};
+use loftspec::model::bindings::BindingError;
+use loftspec::model::decision::{DecisionState, NodeRef};
+use loftspec::model::document::Document;
+use loftspec::model::edge::{Edge, SubjectRole};
+use loftspec::model::index::IntegrityError;
+use loftspec::model::validate::{ValidationError, validate};
 
 fn retired() -> DecisionState {
     DecisionState::Retired {

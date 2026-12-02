@@ -4,9 +4,9 @@
 use crate::common::copies::{copy_at, owner};
 use crate::common::interfaces::INTERFACE;
 use crate::common::{criterion, key};
-use loftspec::diff::interface_changes;
+use loftspec::change::publish::publish_labels;
+use loftspec::compare::diff::interface_changes;
 use loftspec::ids::{CriterionId, NodeId};
-use loftspec::publish::publish_labels;
 
 fn criterion_id(n: u32) -> NodeId {
     NodeId::Criterion(CriterionId::new(key(n)))

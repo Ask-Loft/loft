@@ -3,10 +3,10 @@
 
 use crate::common::key;
 use crate::common::text::{FEATURE, PRODUCT, edited, files, path, with_feature_body};
+use loftspec::base::manifest::ManifestError;
+use loftspec::base::yaml::{Location, Position};
 use loftspec::codec::{self, Files, Problem, ReadError};
 use loftspec::identity::Key;
-use loftspec::manifest::ManifestError;
-use loftspec::yaml::{Location, Position};
 
 fn refused(files: &Files) -> Vec<ReadError> {
     codec::read(files).expect_err("refused")
@@ -249,7 +249,7 @@ fn a_former_label_reads_as_a_former_label() {
     let document = codec::read(&files).unwrap();
     assert!(document.edges.iter().any(|edge| matches!(
         edge,
-        loftspec::edge::Edge::Subject { subject: loftspec::decision::NodeRef::Former(label), .. }
+        loftspec::model::edge::Edge::Subject { subject: loftspec::model::decision::NodeRef::Former(label), .. }
             if label.to_string() == "CMP-9"
     )));
 }

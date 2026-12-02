@@ -4,8 +4,8 @@
 use crate::common::copies::{COPY, HANDLE, copy_at, owner, requiring};
 use crate::common::merge::merged_at;
 use crate::common::text::path;
+use loftspec::change::merge::{MergeError, TreeMergeError, merge_file, merge_tree};
 use loftspec::codec::{self, Files};
-use loftspec::merge::{MergeError, TreeMergeError, merge_file, merge_tree};
 
 /// The requiring document's files with its copy pinned at `sequence`.
 fn pinned(sequence: u64) -> Files {

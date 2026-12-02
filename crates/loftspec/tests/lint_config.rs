@@ -5,7 +5,7 @@ use crate::common::lint::{configured, keys_of};
 use crate::common::{key, small_document};
 use loftspec::codec::Problem;
 use loftspec::identity::Key;
-use loftspec::lint::{LintConfig, RuleId, Severity};
+use loftspec::inspect::lint::{LintConfig, RuleId, Severity};
 
 #[test]
 fn a_rule_listed_under_rules_can_be_disabled() {
@@ -46,7 +46,7 @@ fn without_a_lint_file_the_defaults_apply() {
 #[test]
 fn the_published_defaults_are_the_codes() {
     let published = include_str!("../../../testdata/golden/lint-defaults.yaml");
-    assert_eq!(loftspec::lint::defaults_text(), published);
+    assert_eq!(loftspec::inspect::lint::defaults_text(), published);
     let read = LintConfig::read(Some(published.as_bytes())).unwrap();
     assert_eq!(read, LintConfig::default());
 }

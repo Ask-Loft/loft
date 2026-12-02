@@ -9,16 +9,17 @@ use crate::common::text::{
     without_requirement,
 };
 use crate::common::{key, label, small_document};
-use loftspec::check::check;
-use loftspec::codec::{self, Files};
-use loftspec::identity::LabelPrefix;
-use loftspec::ids::{ConstraintId, RequirementId};
-use loftspec::index::Indexed;
-use loftspec::paths::LABELS;
-use loftspec::publish::{
+use loftspec::change::publish::{
     Allocated, Made, NamedAsFormer, Publication, PublishedAt, ReadTree, Refusal, publish,
     publish_labels,
 };
+use loftspec::codec::{self, Files};
+use loftspec::identity::LabelPrefix;
+use loftspec::ids::{ConstraintId, RequirementId};
+use loftspec::inspect::check::check;
+use loftspec::model::bindings::LabelChange;
+use loftspec::model::index::Indexed;
+use loftspec::paths::LABELS;
 
 const CONSTRAINT: &str = "00000000-0000-7000-8000-000000000007";
 
@@ -74,7 +75,10 @@ fn a_key_that_comes_back_as_another_kind_keeps_its_departed_label_as_an_alias() 
     document.bindings.unbind(constraint);
     let before = RequirementId::new(key(7));
     document.bindings.bind(before, label("RQ-9")).unwrap();
-    document.bindings.depart(before).unwrap();
+    document
+        .bindings
+        .change(before, LabelChange::Depart)
+        .unwrap();
     let counters = document.counters.clone();
     let labels = publish_labels(&mut document);
     assert_eq!(labels.given_back, []);

@@ -1,6 +1,6 @@
 //! A document's head as the remote names it: its publish sequence and state root.
 
-use loftspec::publish::Lock;
+use loftspec::change::publish::Lock;
 use serde_json::{Value, json};
 
 use crate::escaped::Escaped;

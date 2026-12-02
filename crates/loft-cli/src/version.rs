@@ -2,7 +2,7 @@
 //! lines (AC-589..AC-591) or as one JSON document (AC-682).
 
 use loftspec::FORMAT;
-use loftspec::manifest::ALGORITHM;
+use loftspec::base::manifest::ALGORITHM;
 use serde_json::json;
 
 use crate::json;

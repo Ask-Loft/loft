@@ -6,7 +6,7 @@
 use std::path::Path;
 
 use loftspec::codec::{self, Files, Sites};
-use loftspec::document::Document;
+use loftspec::model::document::Document;
 use loftspec_store::StoreError;
 use loftspec_store::repository::{GitCommand, MergeBase};
 

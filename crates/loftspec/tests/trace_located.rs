@@ -11,8 +11,10 @@ use crate::common::trace::{
 };
 use crate::common::{key, small_document};
 use loftspec::canonical::Digest;
-use loftspec::lint::Severity;
-use loftspec::trace::{Evidence, Found, Lines, TestFile, Trace, TraceRule, accept, accept_stale};
+use loftspec::inspect::lint::Severity;
+use loftspec::inspect::trace::{
+    Evidence, Found, Lines, TestFile, Trace, TraceRule, accept, accept_stale,
+};
 use sha2::{Digest as _, Sha256};
 
 /// The SHA-256 of `canonical`.
@@ -21,7 +23,7 @@ fn digest_of(canonical: &str) -> Digest {
 }
 
 /// The rules of the findings on criterion 5, in order.
-fn on_five(reconciled: &loftspec::trace::Reconciled) -> Vec<TraceRule> {
+fn on_five(reconciled: &loftspec::inspect::trace::Reconciled) -> Vec<TraceRule> {
     found(reconciled)
         .into_iter()
         .filter(|(_, node)| *node == key(5))
@@ -197,7 +199,7 @@ fn a_link_out_of_scope_yields_no_tr_006_tr_007_or_tr_008() {
     word.file = "tests/a.py".to_owned();
     tests_of(&mut link).push(word);
     let files = with(files(SOURCE), "tests/a.py", "five\n");
-    let on_eight = |document: &loftspec::document::Document| -> Vec<TraceRule> {
+    let on_eight = |document: &loftspec::model::document::Document| -> Vec<TraceRule> {
         found(&run(document, vec![link.clone()], &files))
             .into_iter()
             .filter(|(_, node)| *node == key(8))
@@ -207,7 +209,7 @@ fn a_link_out_of_scope_yields_no_tr_006_tr_007_or_tr_008() {
     assert_eq!(on_eight(&document), [TraceRule::Tr005]);
     // In scope, the same link yields each of them.
     document.components[0].component.quality_attributes[0].verification_fate =
-        Some(loftspec::attributes::VerificationFate::Proved);
+        Some(loftspec::base::content::attributes::VerificationFate::Proved);
     assert_eq!(
         on_eight(&document),
         [
@@ -280,7 +282,7 @@ fn accepting_the_stale_links_accepts_a_test_that_changed_and_records_its_body() 
 #[test]
 fn a_file_is_read_once_for_all_its_tests() {
     struct Counting(std::cell::RefCell<HashMap<String, usize>>);
-    impl loftspec::trace::TestFiles for Counting {
+    impl loftspec::inspect::trace::TestFiles for Counting {
         fn read(&self, path: &str) -> TestFile {
             *self.0.borrow_mut().entry(path.to_owned()).or_default() += 1;
             TestFile::Text(SOURCE.to_owned())
@@ -291,7 +293,7 @@ fn a_file_is_read_once_for_all_its_tests() {
     let trace = Trace {
         links: all_reviewed(&document),
     };
-    loftspec::trace::reconcile(&document, &hashes(&document), &trace, &counting);
+    loftspec::inspect::trace::reconcile(&document, &hashes(&document), &trace, &counting);
     assert_eq!(counting.0.borrow()["tests/a.rs"], 1);
 }
 

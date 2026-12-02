@@ -5,12 +5,12 @@
 use crate::common::lint::{findings, keys, of, severity};
 use crate::common::text::with_feature_body;
 use crate::common::{key, small_document};
-use loftspec::check::{Checked, check};
 use loftspec::codec::Files;
-use loftspec::document::Document;
 use loftspec::ids::SectionId;
-use loftspec::lint::{RuleId, Severity};
-use loftspec::tree::Section;
+use loftspec::inspect::check::{Checked, check};
+use loftspec::inspect::lint::{RuleId, Severity};
+use loftspec::model::document::Document;
+use loftspec::model::tree::Section;
 
 /// The small document with the Feature's body set to `body`.
 fn with_body(body: &str) -> Document {
@@ -40,7 +40,7 @@ fn each_construct_outside_the_subset_is_one_v2_009_naming_the_node_and_its_first
             name: "Notes".to_owned(),
             body: "Text.\n\n| a | b |\n|---|---|\n| 1 | 2 |\n".to_owned(),
             sections: Vec::new(),
-            ext: loftspec::ext::Ext::new(),
+            ext: loftspec::base::content::ext::Ext::new(),
         });
     let all = findings(&document);
     let found: Vec<_> = of(&all, RuleId::V2009)

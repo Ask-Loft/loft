@@ -6,8 +6,8 @@ use crate::common::merge::{
     CRITERION, feature, merge_at, merged, requirement, three_requirements, with,
 };
 use crate::common::text::{FEATURE, files, text};
+use loftspec::change::merge::{Input, MergeError, merge_file};
 use loftspec::codec;
-use loftspec::merge::{Input, MergeError, merge_file};
 use loftspec::paths::SpecPath;
 
 const SHALL: &str = "shall: \"write a key on every node.\"";
@@ -133,7 +133,7 @@ fn the_merged_file_is_in_the_formatter_s_canonical_layout() {
         "{text}"
     );
     assert_eq!(
-        loftspec::fmt::format(&files).unwrap().changed,
+        loftspec::change::fmt::format(&files).unwrap().changed,
         codec::Files::new()
     );
 }

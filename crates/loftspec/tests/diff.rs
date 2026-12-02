@@ -3,11 +3,11 @@
 //! with CON-2 (9) under FG-1 and QA-2 (10) under F-1.
 
 use crate::common::{criterion, key, small_document};
-use loftspec::diff::{NodeChanges, content_changes, node_changes};
-use loftspec::document::Document;
-use loftspec::edge::Edge;
+use loftspec::compare::diff::{NodeChanges, content_changes, node_changes};
 use loftspec::ids::{ComponentId, ConstraintId, CriterionId, FeatureId, NodeId};
-use loftspec::tree::Requirement;
+use loftspec::model::document::Document;
+use loftspec::model::edge::Edge;
+use loftspec::model::tree::Requirement;
 
 fn requirement(document: &mut Document) -> &mut Requirement {
     &mut document.products[0].feature_groups[0].features[0].requirements[0]

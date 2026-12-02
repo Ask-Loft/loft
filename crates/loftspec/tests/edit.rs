@@ -6,10 +6,10 @@ use crate::common::editing::{
     found_node, number,
 };
 use crate::common::key;
-use loftspec::document::Document;
-use loftspec::edge::Edge;
-use loftspec::edit::{self, Found};
+use loftspec::change::edit::{self, Found};
 use loftspec::ids::{ComponentId, NodeId};
+use loftspec::model::document::Document;
+use loftspec::model::edge::Edge;
 
 /// The edges of `document` whose source is one of `numbers`.
 fn edges_from(document: &Document, numbers: &[u32]) -> Vec<Edge> {

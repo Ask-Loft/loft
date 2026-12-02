@@ -7,10 +7,10 @@ use crate::common::interfaces::{INTERFACE, interface, with_interface};
 use crate::common::publishing::allocated;
 use crate::common::text::{path, text};
 use crate::common::{component, key, label, root, slug, small_document};
+use loftspec::change::publish::allocate;
 use loftspec::codec;
 use loftspec::identity::LabelPrefix;
 use loftspec::ids::{DecisionId, InterfaceId};
-use loftspec::publish::allocate;
 
 #[test]
 fn interfaces_are_labeled_after_the_root_components_and_before_the_decisions() {

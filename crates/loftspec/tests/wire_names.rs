@@ -1,14 +1,14 @@
 //! Each closed set of values has one spelling: the wire name `as_str` gives is the name the
 //! model's serde derive reads and writes, and every name parses back to its value.
 
-use loftspec::attributes::{
+use loftspec::base::content::attributes::{
     BandKind, ConservationKind, QaKind, QualityAggregation, QualityBand, VerificationFate,
 };
+use loftspec::base::content::statement::Form;
 use loftspec::codec::schema;
 use loftspec::codec::schema::{Field, Item, Kind, Scalar};
-use loftspec::decision::{ConsequenceKind, DriverKind, Rating, StateKind};
-use loftspec::edge::SubjectRole;
-use loftspec::statement::Form;
+use loftspec::model::decision::{ConsequenceKind, DriverKind, Rating, StateKind};
+use loftspec::model::edge::SubjectRole;
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 

@@ -17,7 +17,7 @@ mod tests;
 use std::cell::RefCell;
 use std::collections::HashMap;
 
-use loftspec::trace::{Lines, LocatedTest, ParseError, ParsedFile, TestFile, TestFiles};
+use loftspec::inspect::trace::{Lines, LocatedTest, ParseError, ParsedFile, TestFile, TestFiles};
 use tree_sitter::{Language, Node, Parser};
 
 /// The test files `files` reads, each parsed by the test locator once, however often the

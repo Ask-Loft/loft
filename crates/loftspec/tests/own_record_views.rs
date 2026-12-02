@@ -2,17 +2,18 @@
 //! binding, each the record as the writer writes it in canonical layout, without its key and
 //! without the records it holds.
 
+use loftspec::model::bindings::LabelChange;
 use std::collections::{BTreeMap, BTreeSet};
 
+use loftspec::base::content::ext::ExtValue;
+use loftspec::base::content::statement::Statement;
+use loftspec::base::names::{Namespace, TagName};
 use loftspec::codec;
-use loftspec::document::Document;
-use loftspec::ext::ExtValue;
 use loftspec::identity::Key;
 use loftspec::ids::RequirementId;
 use loftspec::kind::NodeKind;
 use loftspec::kind::RecordKind;
-use loftspec::names::{Namespace, TagName};
-use loftspec::statement::Statement;
+use loftspec::model::document::Document;
 use serde_json::{Value, json};
 
 use crate::common::full::{full_document, full_nested_document};
@@ -205,7 +206,7 @@ fn the_own_record_view_leaves_out_the_conflicts_its_record_carries() {
     let conflicted = codec::read(&on_requirement(SHALL_CONFLICT)).unwrap();
     assert_ne!(
         conflicted.conflicts,
-        [] as [loftspec::conflict::Conflict; 0]
+        [] as [loftspec::model::conflict::Conflict; 0]
     );
     let clean = small_document();
     assert_eq!(
@@ -348,7 +349,10 @@ fn the_own_record_view_holds_a_bindings_fields_as_the_writer_writes_them() {
     assert_eq!(view(&document, RecordKind::Binding, 4), requirement);
     let mut relabeled = document;
     let id = RequirementId::new(key(4));
-    relabeled.bindings.relabel(id, label("RQ-3")).unwrap();
+    relabeled
+        .bindings
+        .change(id, LabelChange::Relabel(label("RQ-3")))
+        .unwrap();
     assert_eq!(
         view(&relabeled, RecordKind::Binding, 4)["label"],
         json!("RQ-3")

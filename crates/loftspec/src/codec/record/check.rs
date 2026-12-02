@@ -4,13 +4,13 @@
 
 use super::foreign::{barred_crossing, foreign, foreign_kind};
 use super::{ConflictRec, Mode, Rec, Val};
+use crate::base::names::{CategoryName, TagName};
+use crate::base::yaml::{self, Style, Value};
 use crate::canonical::Digest;
 use crate::codec::error::{Located, Problem};
 use crate::codec::schema::{self, Field, Item, Kind, Scalar, Shape, SideShape, field, side_shape};
 use crate::identity::{Key, Label};
-use crate::names::{CategoryName, TagName};
 use crate::slug::Slug;
-use crate::yaml::{self, Style, Value};
 
 /// Checks a node as a record of `kind`.
 pub(crate) fn check(node: &yaml::Node, kind: Kind, mode: Mode) -> Result<Rec, Located> {

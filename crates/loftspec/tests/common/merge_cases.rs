@@ -4,9 +4,9 @@
 use std::fmt;
 use std::sync::LazyLock;
 
+use loftspec::change::merge::{MergeError, Merged, merge_file};
 use loftspec::codec::schema::Kind;
 use loftspec::codec::{self, Files};
-use loftspec::merge::{MergeError, Merged, merge_file};
 use loftspec::paths::SpecPath;
 use proptest::prelude::*;
 
@@ -115,7 +115,7 @@ pub fn unsettled(path: &str, bytes: &[u8]) -> Option<String> {
     if let Err(errors) = codec::read_tree(&files) {
         return Some(format!("does not read: {errors:?}"));
     }
-    match loftspec::fmt::format(&files) {
+    match loftspec::change::fmt::format(&files) {
         Err(errors) => Some(format!("does not format: {errors:?}")),
         Ok(formatted) => formatted.changed.get(&path).map(|changed| {
             format!(

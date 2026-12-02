@@ -1,10 +1,10 @@
 //! Linting a document in a test, and reading its findings: shared by the lint suites.
 
 use loftspec::codec::Sites;
-use loftspec::document::Document;
 use loftspec::identity::Key;
-use loftspec::lint::{Finding, LintConfig, RuleId, Severity, lint};
-use loftspec::tree::Requirement;
+use loftspec::inspect::lint::{Finding, LintConfig, RuleId, Severity, lint};
+use loftspec::model::document::Document;
+use loftspec::model::tree::Requirement;
 
 /// The keys each finding of `rule` names.
 pub fn keys_of(findings: &[Finding], rule: RuleId) -> Vec<Vec<Key>> {

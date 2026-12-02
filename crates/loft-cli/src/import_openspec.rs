@@ -6,9 +6,9 @@
 use std::path::Path;
 
 use loftspec::codec;
-use loftspec::convert::openspec::{Finding, convert};
 use loftspec::ids::DocumentId;
-use loftspec::lint::{LintConfig, RuleId, count_body_rule};
+use loftspec::inspect::lint::{LintConfig, RuleId, count_body_rule};
+use loftspec::interop::convert::openspec::{Finding, convert};
 use loftspec_store::FileStore;
 use loftspec_store::openspec::read_project;
 use loftspec_store::repository::GitCommand;

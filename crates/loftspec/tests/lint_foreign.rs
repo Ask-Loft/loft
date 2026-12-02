@@ -6,11 +6,11 @@ use crate::common::copies::{HANDLE, requiring};
 use crate::common::interfaces::INTERFACE;
 use crate::common::key;
 use crate::common::lint::findings;
-use loftspec::document::Document;
-use loftspec::edge::Edge;
+use loftspec::base::content::prose::label_spans;
 use loftspec::ids::{CriterionId, ElementId, NodeId, RequirementId};
-use loftspec::lint::RuleId;
-use loftspec::prose::label_spans;
+use loftspec::inspect::lint::RuleId;
+use loftspec::model::document::Document;
+use loftspec::model::edge::Edge;
 
 /// The small document's criterion, keyed 5.
 fn criterion() -> ElementId {

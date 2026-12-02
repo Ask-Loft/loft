@@ -10,16 +10,16 @@ use crate::common::text::{FEATURE, SHALL_CONFLICT, on_requirement};
 use crate::common::{
     component, feature, key, product, proposed_decision, root, small_document, term,
 };
-use loftspec::check::{Checked, check};
+use loftspec::change::merge::merge_file;
 use loftspec::codec::{self, Files};
-use loftspec::conflict::{Conflict, ConflictOwner, ConflictValue, FieldPath};
-use loftspec::document::Document;
 use loftspec::ids::{
     CategoryId, ComponentId, DecisionId, FeatureId, ProductId, RequirementId, TagId, TermId,
 };
-use loftspec::merge::merge_file;
+use loftspec::inspect::check::{Checked, check};
+use loftspec::model::conflict::{Conflict, ConflictOwner, ConflictValue, FieldPath};
+use loftspec::model::document::Document;
+use loftspec::model::validate::{ValidationError, validate};
 use loftspec::paths::SpecPath;
-use loftspec::validate::{ValidationError, validate};
 use serde_json::Value;
 
 fn conflict(owner: ConflictOwner, field: &str) -> Conflict {
@@ -346,8 +346,8 @@ fn a_mapping_side_enters_the_view_as_an_object_of_its_written_fields() {
 #[test]
 fn a_side_of_extension_data_enters_the_view_as_the_json_it_holds() {
     let mut ext = conflict(ConflictOwner::Manifest, "ext");
-    let namespace = loftspec::names::Namespace::parse("openspec").unwrap();
-    let value = loftspec::ext::ExtValue::Integer(-3);
+    let namespace = loftspec::base::names::Namespace::parse("openspec").unwrap();
+    let value = loftspec::base::content::ext::ExtValue::Integer(-3);
     ext.ours = Some(ConflictValue::Ext([(namespace, value)].into()));
     assert_eq!(ext.view()[3], serde_json::json!({"openspec": -3}));
 }

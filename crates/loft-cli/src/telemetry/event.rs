@@ -4,14 +4,13 @@
 use std::io::{self, IsTerminal};
 use std::time::Duration;
 
-use loftspec::publish::PublishedAt;
+use loftspec::change::publish::PublishedAt;
 use loftspec_store::clock::{Clock, SystemClock};
 use serde_json::{Value, json};
 
-use crate::environment;
 use crate::finish::Finished;
-use crate::install;
 use crate::version::VERSION;
+use crate::{environment, install};
 
 /// The schema an event follows, by name and version.
 pub const SCHEMA: &str = "loft-telemetry-event/2";

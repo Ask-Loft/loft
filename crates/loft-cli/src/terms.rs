@@ -7,10 +7,10 @@ use std::fmt::Write;
 use std::path::Path;
 
 use loftspec::codec::{self, ReadError};
-use loftspec::document::Document;
 use loftspec::identity::Key;
-use loftspec::lint::report::{Group, Mark, ProductSubjects};
-use loftspec::lint::{LintConfig, RuleId, TermReport, term_report};
+use loftspec::inspect::lint::report::{Group, Mark, ProductSubjects};
+use loftspec::inspect::lint::{LintConfig, RuleId, TermReport, term_report};
+use loftspec::model::document::Document;
 use loftspec::paths::{LINT, SpecPath};
 use serde_json::{Value, json};
 

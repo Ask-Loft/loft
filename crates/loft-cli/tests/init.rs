@@ -7,8 +7,8 @@ use crate::common::{Scratch, stderr, stdout};
 use crate::schema;
 use crate::skill_install::{CLAUDE, CODEX, installed};
 use crate::snapshot::snapshot;
-use loftspec::bindings::Counters;
-use loftspec::document::Document;
+use loftspec::model::counters::Counters;
+use loftspec::model::document::Document;
 use loftspec_store::{DocumentStore as _, FileStore};
 use serde_json::Value;
 use software_plant::real_git::git_output;
@@ -69,7 +69,7 @@ fn no_term_list_is_created() {
 fn the_created_tree_reads_validates_and_lints_clean() {
     let scratch = initialized();
     assert_eq!(
-        loftspec::validate::validate(&document(&scratch)),
+        loftspec::model::validate::validate(&document(&scratch)),
         Vec::new()
     );
     let check = scratch.loft(&["check", "--fail-on", "hint"]);

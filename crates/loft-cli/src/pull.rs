@@ -7,12 +7,12 @@
 use std::collections::BTreeSet;
 use std::path::Path;
 
+use loftspec::change::fmt::format;
+use loftspec::change::merge::merge_tree;
+use loftspec::change::publish::{LOCK, Lock};
 use loftspec::codec::{self, Files};
-use loftspec::document::Document;
-use loftspec::fmt::format;
-use loftspec::merge::merge_tree;
+use loftspec::model::document::Document;
 use loftspec::paths::{LABELS, MANIFEST, SpecPath};
-use loftspec::publish::{LOCK, Lock};
 use loftspec_store::FileStore;
 use loftspec_store::journal::{self, Changes, RootPath};
 use serde_json::{Value, json};

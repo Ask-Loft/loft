@@ -4,8 +4,8 @@
 use crate::common::decisions::decision;
 use crate::common::{key, section, term};
 use crate::lint_byte_units::{FEATURE, beside_binary, byte_units, named, one, with_bodies};
-use loftspec::document::Document;
-use loftspec::lint::Finding;
+use loftspec::inspect::lint::Finding;
+use loftspec::model::document::Document;
 
 /// The document stating `5 MB` beside `4 KiB`, with `text` once in a Component's body, once in a
 /// decision's context, once in a glossary Section and once in a term's definition.

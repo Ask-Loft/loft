@@ -7,11 +7,11 @@ use crate::common::fields::{assert_required, fields, scalar};
 use crate::common::full::{full_document, other_document};
 use crate::common::small_document;
 use crate::common::text::{path, replaced, text};
+use loftspec::base::yaml::Location;
 use loftspec::codec::{self, Files, ReadError};
-use loftspec::document::Document;
-use loftspec::hash::hash_document;
+use loftspec::model::document::Document;
+use loftspec::model::hash::hash_document;
 use loftspec::slug::Slug;
-use loftspec::yaml::Location;
 
 const MANIFEST: &str = "loftspec.yaml";
 const ENTRY: &[&str] = &["documents", "0"];

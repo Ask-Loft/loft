@@ -7,10 +7,10 @@ use crate::common::editing::{
     editable, feature_id, features, found_node, group, number,
 };
 use crate::common::{key, product};
-use loftspec::document::Document;
-use loftspec::edge::Edge;
-use loftspec::edit::{self, Parent, Refusal, Subtree};
+use loftspec::change::edit::{self, Parent, Refusal, Subtree};
 use loftspec::ids::{ComponentId, ProductId};
+use loftspec::model::document::Document;
+use loftspec::model::edge::Edge;
 
 /// The edges as a sorted list of their debug forms, whose order means nothing.
 fn edge_set(document: &Document) -> Vec<String> {

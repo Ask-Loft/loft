@@ -11,7 +11,7 @@ use super::files::{Files, Tree, keyed_records, read_file};
 use super::record::{Mode, Rec};
 use super::resolve::resolve;
 use super::{read_sited, written};
-use crate::document::Document;
+use crate::model::document::Document;
 
 /// The document and the sites reading a tree gives, or every read error it holds.
 pub(crate) type Read = Result<(Document, Sites), Vec<ReadError>>;
@@ -51,7 +51,7 @@ fn strictly_held(document: &Document, tree: &Tree) -> bool {
         .is_none_or(|source| source.publish_sequence > 0);
     let mut ext = true;
     document.walk(&mut |node| {
-        ext = ext && crate::ext::held(node.ext());
+        ext = ext && crate::base::content::ext::held(node.ext());
     });
     keyed && branch && sequence && ext
 }

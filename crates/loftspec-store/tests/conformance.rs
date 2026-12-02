@@ -5,23 +5,23 @@
 
 use crate::common::Scratch;
 use crate::fixtures::{LINT_CONFIG, converted, with_lint};
+use loftspec::base::content::statement::{EarsForm, Statement};
+use loftspec::base::names::TagName;
 use loftspec::codec;
-use loftspec::conflict::{Conflict, ConflictOwner, ConflictValue, FieldPath};
-use loftspec::document::{Document, TagEntry};
-use loftspec::edge::Edge;
 use loftspec::identity::Key;
 use loftspec::ids::{
     ComponentId, CriterionId, DocumentId, ElementId, FeatureGroupId, FeatureId, NodeId, ProductId,
     RequirementId, TagId,
 };
-use loftspec::names::TagName;
-use loftspec::paths::{LINT, SpecPath};
-use loftspec::slug::Slug;
-use loftspec::statement::{EarsForm, Statement};
-use loftspec::tree::{
+use loftspec::model::conflict::{Conflict, ConflictOwner, ConflictValue, FieldPath};
+use loftspec::model::document::{Document, TagEntry};
+use loftspec::model::edge::Edge;
+use loftspec::model::tree::{
     Component, Criterion, Details, Feature, FeatureGroup, Product, Requirement, RootComponent,
 };
-use loftspec::validate::{conflict_errors, validate};
+use loftspec::model::validate::{conflict_errors, validate};
+use loftspec::paths::{LINT, SpecPath};
+use loftspec::slug::Slug;
 use loftspec_store::{DocumentStore, FileStore, MemoryStore, Saved};
 
 const READING_LIST: &str =

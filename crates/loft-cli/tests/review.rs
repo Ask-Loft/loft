@@ -445,12 +445,12 @@ fn a_base_tree_that_does_not_read_is_refused_naming_the_commit_and_the_place() {
 fn packer_units(scratch: &Scratch, limit: usize, number: usize) -> Vec<Value> {
     let files = tree(&scratch.0);
     let (document, sites) = loftspec::codec::read_sited(&files).unwrap();
-    let version = loftspec::review::Version {
+    let version = loftspec::compare::review::Version {
         document: &document,
         sites: &sites,
     };
     let number = std::num::NonZeroUsize::new(number).unwrap();
-    let page = loftspec::review::page(version, None, None, limit, number).unwrap();
+    let page = loftspec::compare::review::page(version, None, None, limit, number).unwrap();
     page.units.into_iter().map(|paged| paged.unit).collect()
 }
 

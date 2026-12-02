@@ -9,8 +9,8 @@ use std::{env, fs, process};
 use crate::common::{isolate, tree};
 use crate::schema;
 use loftspec::codec;
-use loftspec::convert::v1::convert;
-use loftspec::convert::v1::export::Export;
+use loftspec::interop::convert::v1::convert;
+use loftspec::interop::convert::v1::export::Export;
 
 const READING_LIST: &str = concat!(
     env!("CARGO_MANIFEST_DIR"),
@@ -78,7 +78,7 @@ fn stderr(output: &Output) -> String {
     String::from_utf8(output.stderr.clone()).unwrap()
 }
 
-fn converted() -> loftspec::convert::v1::Conversion {
+fn converted() -> loftspec::interop::convert::v1::Conversion {
     convert(&Export::from_json(&fs::read_to_string(READING_LIST).unwrap()).unwrap()).unwrap()
 }
 

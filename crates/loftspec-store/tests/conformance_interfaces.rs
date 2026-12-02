@@ -5,12 +5,12 @@
 use crate::conformance::{
     Pair, created, criterion, key, linked, paths, tagged, walk, with_requirement,
 };
-use loftspec::document::Document;
-use loftspec::edge::Edge;
+use loftspec::base::content::statement::{EarsForm, Statement};
 use loftspec::ids::{ComponentId, InterfaceId, RequirementId};
+use loftspec::model::document::Document;
+use loftspec::model::edge::Edge;
+use loftspec::model::tree::{Component, Details, Interface, Requirement, RootComponent};
 use loftspec::slug::Slug;
-use loftspec::statement::{EarsForm, Statement};
-use loftspec::tree::{Component, Details, Interface, Requirement, RootComponent};
 use loftspec_store::Saved;
 
 const LEDGER: u32 = 30;

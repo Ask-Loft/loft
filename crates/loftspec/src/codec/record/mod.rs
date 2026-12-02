@@ -10,15 +10,14 @@ mod foreign;
 mod print;
 mod variants;
 
-use crate::codec::schema;
+use super::schema::{self, Kind, field};
 pub(crate) use check::check;
 pub(crate) use foreign::reference_kind;
 pub(crate) use print::to_out;
 
-use super::schema::{Kind, field};
-use crate::ext::Ext;
+use crate::base::content::ext::Ext;
+use crate::base::yaml::Position;
 use crate::identity::Key;
-use crate::yaml::Position;
 
 /// How strictly a record is read: every role but the formatter requires keys and slugs; the
 /// formatter accepts their absence and supplies them (RQ-59, RQ-213).

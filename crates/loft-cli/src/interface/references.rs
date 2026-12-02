@@ -3,9 +3,9 @@
 
 use std::collections::BTreeSet;
 
-use loftspec::copy;
-use loftspec::document::Document;
 use loftspec::identity::Key;
+use loftspec::model::copy;
+use loftspec::model::document::Document;
 
 /// A reference of the document to a node of a copy.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]

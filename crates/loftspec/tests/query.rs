@@ -3,7 +3,7 @@
 
 use crate::common::{key, small_document};
 use loftspec::ids::{NodeId, RequirementId};
-use loftspec::query::{identifies, named_nodes};
+use loftspec::inspect::query::{identifies, named_nodes};
 
 fn requirement() -> NodeId {
     RequirementId::new(key(4)).into()

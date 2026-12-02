@@ -2,12 +2,13 @@
 //! aliases and withdrawn labels, its departure and what a publish recorded in it, so that a
 //! caller who keeps bindings apart from the file builds them back binding by binding.
 
-use loftspec::bindings::{Binding, BindingError, Bindings};
 use loftspec::canonical::Digest;
 use loftspec::codec;
-use loftspec::decision::StateKind;
-use loftspec::document::Document;
 use loftspec::ids::{DecisionId, ElementId, FeatureId, RequirementId, SectionId};
+use loftspec::model::bindings::LabelChange;
+use loftspec::model::bindings::{Binding, BindingError, Bindings};
+use loftspec::model::decision::StateKind;
+use loftspec::model::document::Document;
 
 use crate::common::{key, label, small_document};
 
@@ -68,7 +69,7 @@ fn a_recorded_binding_keeps_whether_it_is_departed() {
     departed.withdrawn = vec![label("RQ-5")];
     let bindings = recorded(departed.clone());
     assert_eq!(only(&bindings), &departed);
-    assert!(bindings.is_departed(key(4)));
+    assert!(bindings.get(key(4)).is_some_and(|binding| binding.departed));
     assert_eq!(bindings.resolve(label("RQ-9")), None);
     assert_eq!(bindings.resolve(label("RQ-1")), None);
     assert!(!bindings.is_withdrawn(label("RQ-5")));
@@ -89,26 +90,33 @@ fn varied() -> Document {
     let mut document = small_document();
     let bindings = &mut document.bindings;
     bindings
-        .add_withdrawn(RequirementId::new(key(4)), label("RQ-7"))
+        .change(
+            RequirementId::new(key(4)),
+            LabelChange::AddWithdrawn(label("RQ-7")),
+        )
         .unwrap();
     bindings
-        .record_published(
+        .change(
             DecisionId::new(key(20)),
-            Some(StateKind::Accepted),
-            Some(Digest::from_bytes([3; 32])),
+            LabelChange::Published {
+                state: Some(StateKind::Accepted),
+                history: Some(Digest::from_bytes([3; 32])),
+            },
         )
         .unwrap();
     bindings
         .bind(RequirementId::new(key(70)), label("RQ-30"))
         .unwrap();
-    bindings.depart(RequirementId::new(key(70))).unwrap();
+    bindings
+        .change(RequirementId::new(key(70)), LabelChange::Depart)
+        .unwrap();
     let feature = &mut document.products[0].feature_groups[0].features[0];
     let requirement = feature.requirements.remove(0);
-    let promoted = loftspec::tree::Feature {
+    let promoted = loftspec::model::tree::Feature {
         id: Some(requirement.id.unwrap().promote()),
         slug: crate::common::slug("promoted"),
         name: "Promoted".to_owned(),
-        details: loftspec::tree::Details::default(),
+        details: loftspec::model::tree::Details::default(),
         requirements: Vec::new(),
         quality_attributes: Vec::new(),
     };

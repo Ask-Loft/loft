@@ -4,13 +4,13 @@
 use crate::common::text::formatted;
 use crate::common::text::{files, path, text};
 use crate::common::{key, small_document, term};
+use loftspec::change::fmt::format;
 use loftspec::codec::{self, Files, Problem};
-use loftspec::document::{Document, TermEntry};
-use loftspec::fmt::format;
-use loftspec::hash::{Views, hash_document, hash_indexed_with_views};
-use loftspec::index::Indexed;
+use loftspec::interop::render::render;
+use loftspec::model::document::{Document, TermEntry};
+use loftspec::model::hash::{Views, hash_document, hash_indexed_with_views};
+use loftspec::model::index::Indexed;
 use loftspec::paths::TERMS;
-use loftspec::render::render;
 use serde_json::{Value, json};
 
 /// The small document with a term list.

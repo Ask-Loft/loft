@@ -5,13 +5,13 @@
 use std::num::NonZeroU64;
 use std::path::Path;
 
+use loftspec::change::publish::Lock;
 use loftspec::codec::{self, CopyError, Files};
-use loftspec::copy::Copy;
-use loftspec::document::{Document, OtherDocument};
 use loftspec::identity::Key;
 use loftspec::ids::{ElementId, NodeId};
+use loftspec::model::copy::Copy;
+use loftspec::model::document::{Document, OtherDocument};
 use loftspec::paths::{MANIFEST, SpecPath};
-use loftspec::publish::Lock;
 use loftspec::slug::Slug;
 use serde_json::json;
 

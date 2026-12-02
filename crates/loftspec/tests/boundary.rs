@@ -4,18 +4,18 @@
 use crate::common;
 use crate::common::text::{COMPONENT, edited, files, text};
 use crate::common::{key, small_document};
-use loftspec::attributes::Boundary;
-use loftspec::boundary::Boundaries;
+use loftspec::base::content::attributes::Boundary;
 use loftspec::canonical::canonical_bytes;
 use loftspec::codec::{self, Problem, Sites};
-use loftspec::document::Document;
-use loftspec::hash::ContentHash;
 use loftspec::identity::Key;
 use loftspec::ids::{ComponentId, ConstraintId};
-use loftspec::lint::{LintConfig, RuleId, lint};
-use loftspec::render::render;
-use loftspec::tree::{Constraint, Details};
-use loftspec::validate::{ValidationError, validate};
+use loftspec::inspect::lint::{LintConfig, RuleId, lint};
+use loftspec::interop::render::render;
+use loftspec::model::boundary::Boundaries;
+use loftspec::model::document::Document;
+use loftspec::model::hash::ContentHash;
+use loftspec::model::tree::{Constraint, Details};
+use loftspec::model::validate::{ValidationError, validate};
 
 fn external_document() -> Document {
     let mut document = small_document();
@@ -64,7 +64,7 @@ fn another_boundary_value_is_an_error_at_its_position() {
 #[test]
 fn the_boundary_enters_the_content_view_as_written() {
     let mut component = small_document().components[0].component.clone();
-    let view = |component: &loftspec::tree::Component| {
+    let view = |component: &loftspec::model::tree::Component| {
         String::from_utf8(canonical_bytes(&component.content_view()[9])).unwrap()
     };
     assert_eq!(view(&component), "null");

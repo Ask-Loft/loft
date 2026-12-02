@@ -2,7 +2,7 @@
 //! the merged bindings for one conflict record over `bindings`.
 
 use crate::common::text::{files, text};
-use loftspec::merge::{Merged, merge_file};
+use loftspec::change::merge::{Merged, merge_file};
 use loftspec::paths::SpecPath;
 
 /// The small document's `spec/labels.yaml`.

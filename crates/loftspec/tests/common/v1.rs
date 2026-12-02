@@ -1,9 +1,9 @@
 //! Builders for small Loft v1 exports, as JSON, for the converter's tests. Every node is in
 //! document `uuid(0)`; node `n` has UUID `uuid(n)` and node hash `hash(n)`.
 
-use loftspec::convert::v1::export::Export;
-use loftspec::convert::v1::{Conversion, ConvertError, convert};
 use loftspec::identity::Key;
+use loftspec::interop::convert::v1::export::Export;
+use loftspec::interop::convert::v1::{Conversion, ConvertError, convert};
 use serde_json::{Value, json};
 
 /// The key of node `n`: `uuid(n)`.

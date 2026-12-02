@@ -5,12 +5,12 @@
 
 use std::collections::BTreeSet;
 
-use loftspec::bindings::BindingError;
-use loftspec::convert::v1::ConvertError;
-use loftspec::convert::v1::export::{Export, ExternalId};
+use loftspec::base::names::TagName;
 use loftspec::identity::LabelError;
 use loftspec::ids::{ElementId, ProductId};
-use loftspec::names::TagName;
+use loftspec::interop::convert::v1::ConvertError;
+use loftspec::interop::convert::v1::export::{Export, ExternalId};
+use loftspec::model::bindings::BindingError;
 use uuid::Uuid;
 
 use crate::common::key;

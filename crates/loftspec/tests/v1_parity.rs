@@ -11,8 +11,8 @@ use crate::common::parity::{
     Divergence, Facts, Normal, converted, explaining, register, unexplained, v1_forms, v1_lint,
     v2_forms, v2_lint,
 };
-use loftspec::convert::v1::convert;
-use loftspec::convert::v1::export::Export;
+use loftspec::interop::convert::v1::convert;
+use loftspec::interop::convert::v1::export::Export;
 
 struct Fixture {
     name: &'static str,

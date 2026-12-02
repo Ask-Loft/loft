@@ -6,13 +6,13 @@ use crate::common::fields::{fields, scalar, scalars};
 use crate::common::full::full_nested_document;
 use crate::common::text::{COMPONENT, FEATURE, PRODUCT, files, path, refused_in, text};
 use crate::common::{component, feature, key, product, root, slug, small_document};
+use loftspec::base::yaml::{self, ErrorKind, Node, Value};
 use loftspec::codec::{self, Files, Problem};
-use loftspec::document::Document;
-use loftspec::edge::Edge;
 use loftspec::ids::{ComponentId, CriterionId, FeatureGroupId, FeatureId, ProductId};
+use loftspec::model::document::Document;
+use loftspec::model::edge::Edge;
+use loftspec::model::tree::{Details, FeatureGroup};
 use loftspec::paths::SpecPath;
-use loftspec::tree::{Details, FeatureGroup};
-use loftspec::yaml::{self, ErrorKind, Node, Value};
 
 const LATER: &str = "products/example-product/identity/later.yaml";
 

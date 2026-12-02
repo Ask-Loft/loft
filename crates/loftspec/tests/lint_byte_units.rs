@@ -4,12 +4,12 @@
 use crate::common::decisions::{DECISION, decision, set_state, superseded};
 use crate::common::lint::{configured, findings, keys, of, severity};
 use crate::common::{key, section, small_document, term};
-use loftspec::decision::DecisionState;
-use loftspec::document::Document;
+use loftspec::base::content::statement::{EarsForm, Statement};
 use loftspec::identity::Key;
 use loftspec::ids::OptionId;
-use loftspec::lint::{Finding, RuleId, Severity};
-use loftspec::statement::{EarsForm, Statement};
+use loftspec::inspect::lint::{Finding, RuleId, Severity};
+use loftspec::model::decision::DecisionState;
+use loftspec::model::document::Document;
 
 /// The Feature F-1, keyed 3.
 pub(crate) const FEATURE: u32 = 3;
@@ -200,7 +200,7 @@ fn a_decision_is_read_in_every_state() {
 
 #[test]
 fn every_text_field_of_a_decision_is_read() {
-    let edits: [fn(&mut loftspec::decision::Decision); 9] = [
+    let edits: [fn(&mut loftspec::model::decision::Decision); 9] = [
         |decision| decision.title = "Pages of 5 MB".to_owned(),
         |decision| decision.options[0].title = "Pages of 5 MB".to_owned(),
         |decision| {
@@ -209,7 +209,7 @@ fn every_text_field_of_a_decision_is_read() {
             };
         },
         |decision| {
-            if let loftspec::decision::DriverPayload::Local { label, .. } =
+            if let loftspec::model::decision::DriverPayload::Local { label, .. } =
                 &mut decision.drivers[0].payload
             {
                 *label = "Pages of 5 MB".to_owned();
@@ -225,7 +225,7 @@ fn every_text_field_of_a_decision_is_read() {
             };
         },
         |decision| {
-            if let loftspec::decision::DriverPayload::Local { statement, .. } =
+            if let loftspec::model::decision::DriverPayload::Local { statement, .. } =
                 &mut decision.drivers[0].payload
             {
                 *statement = "A page fits in 5 MB.".to_owned();

@@ -7,12 +7,14 @@ use crate::common::copies::{HANDLE, OWNER, copy_at, owner, requiring, requiring_
 use crate::common::interfaces::{INTERFACE, MODEL, provides};
 use crate::common::{key, slug, small_document};
 use loftspec::canonical::{Digest, Domain, digest};
-use loftspec::decision::NodeRef;
-use loftspec::document::Document;
-use loftspec::edge::{Edge, SubjectRole};
-use loftspec::hash::{ContentHash, StateView, hash_document, hash_indexed_with_views, state_view};
 use loftspec::ids::{DecisionId, RequirementId};
-use loftspec::index::Indexed;
+use loftspec::model::decision::NodeRef;
+use loftspec::model::document::Document;
+use loftspec::model::edge::{Edge, SubjectRole};
+use loftspec::model::hash::{
+    ContentHash, StateView, hash_document, hash_indexed_with_views, state_view,
+};
+use loftspec::model::index::Indexed;
 use serde_json::{Value, json};
 
 /// [`requiring`] whose root Component provides the copied Interface and whose decision names

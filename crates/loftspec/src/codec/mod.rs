@@ -39,7 +39,7 @@ pub(crate) use files::canon::canonicalize;
 pub(crate) use resolve::nodes::statement_of;
 pub(crate) use strict::Strict;
 
-use crate::document::Document;
+use crate::model::document::Document;
 
 /// Reads a `spec/` tree into a document, as every role but the formatter does.
 ///
@@ -110,7 +110,7 @@ pub(crate) fn write_content(path: &SpecPath, role: Role, content: Content) -> Ve
 }
 
 /// The copies a tree holds that read; the reader reports the others.
-pub(crate) fn copies_of(tree: &Tree) -> Vec<crate::copy::Copy> {
+pub(crate) fn copies_of(tree: &Tree) -> Vec<crate::model::copy::Copy> {
     resolve::copies::copies(tree).0
 }
 

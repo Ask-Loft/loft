@@ -4,11 +4,11 @@
 use std::collections::BTreeMap;
 
 use loftspec::codec::{self, CopyError};
-use loftspec::copy::Copy;
-use loftspec::diff::{NodeChanges, interface_changes};
-use loftspec::document::Document;
+use loftspec::compare::diff::{NodeChanges, interface_changes};
 use loftspec::ids::NodeId;
-use loftspec::node::Node;
+use loftspec::model::copy::Copy;
+use loftspec::model::document::Document;
+use loftspec::model::node::Node;
 use serde_json::{Value, json};
 
 use super::super::entry_of;

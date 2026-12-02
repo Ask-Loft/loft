@@ -6,8 +6,8 @@ use std::process::Output;
 
 use crate::common::{EPOCH, Scratch, stderr, stdout};
 use crate::schema;
-use loftspec::conflict::{Conflict, ConflictOwner, ConflictValue, FieldPath};
-use loftspec::publish::{LOCK, Lock};
+use loftspec::change::publish::{LOCK, Lock};
+use loftspec::model::conflict::{Conflict, ConflictOwner, ConflictValue, FieldPath};
 use serde_json::Value;
 use software_plant::{Clock, GitScenario};
 

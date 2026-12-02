@@ -19,7 +19,7 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use loft_ports::sync::replace_synced;
-use loftspec::publish::PublishedAt as Time;
+use loftspec::change::publish::PublishedAt as Time;
 use serde_json::{Map, Value, json};
 use yardlog_store::lock::{self, Locked};
 

@@ -4,8 +4,8 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
+use loftspec::change::publish::{Lock, ReadTree, verify};
 use loftspec::codec::Files;
-use loftspec::publish::{Lock, ReadTree, verify};
 use loftspec_store::StoreError;
 use loftspec_store::repository::GitCommand;
 

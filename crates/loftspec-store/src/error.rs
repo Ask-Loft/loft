@@ -3,9 +3,9 @@
 use std::io;
 use std::path::{Path, PathBuf};
 
+use loftspec::change::publish::LockError;
 use loftspec::codec::ReadError;
-use loftspec::index::IndexErrors;
-use loftspec::publish::LockError;
+use loftspec::model::index::IndexErrors;
 
 #[derive(Debug, thiserror::Error)]
 pub enum StoreError {

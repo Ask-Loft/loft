@@ -6,10 +6,10 @@ use crate::common::small_document;
 use crate::common::text::{DECISION, FEATURE, PRODUCT, text};
 use crate::common::v1::{convert_value, full_export};
 use loftspec::codec::{self, Files};
-use loftspec::document::Document;
-use loftspec::edge::{Edge, SubjectRole};
-use loftspec::hash::hash_document;
 use loftspec::ids::{ComponentId, DecisionId};
+use loftspec::model::document::Document;
+use loftspec::model::edge::{Edge, SubjectRole};
+use loftspec::model::hash::hash_document;
 
 /// The document a tree reads as, or a panic listing the first read errors.
 fn read_back(files: &Files) -> Document {
@@ -104,7 +104,7 @@ fn writing_what_was_read_changes_no_byte() {
 #[ignore = "reads a local v1 export named by LOFTSPEC_V1_EXPORT; the export is not in this repository"]
 /// With `LOFTSPEC_TEXT_OUT` set, the written tree is left under that directory, for `loft fmt`.
 fn a_live_v1_export_round_trips_through_text() {
-    let document = loftspec::convert::v1::convert(&common::v1::live_export())
+    let document = loftspec::interop::convert::v1::convert(&common::v1::live_export())
         .unwrap()
         .document;
     let started = std::time::Instant::now();
@@ -115,10 +115,10 @@ fn a_live_v1_export_round_trips_through_text() {
     let read = started.elapsed();
     let state_root = assert_roots_match(&document, &back);
     assert_eq!(codec::write(&back), files, "a second write changes no byte");
-    let invalid = loftspec::validate::validate(&back);
+    let invalid = loftspec::model::validate::validate(&back);
     assert!(invalid.is_empty(), "{invalid:#?}");
     let started = std::time::Instant::now();
-    let formatted = loftspec::fmt::format(&files).unwrap();
+    let formatted = loftspec::change::fmt::format(&files).unwrap();
     let format = started.elapsed();
     assert!(
         formatted.changed.is_empty(),

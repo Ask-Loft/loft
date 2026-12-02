@@ -9,8 +9,8 @@ use std::collections::BTreeSet;
 use std::num::NonZeroU64;
 use std::path::Path;
 
-use loftspec::copy::Copy;
-use loftspec::document::Document;
+use loftspec::model::copy::Copy;
+use loftspec::model::document::Document;
 use loftspec::slug::Slug;
 use loftspec_store::journal::{self, Changes};
 use serde_json::{Value, json};

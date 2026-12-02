@@ -4,11 +4,11 @@ use crate::common;
 use crate::common::small_document;
 use loftspec::canonical::canonical_bytes;
 use loftspec::codec;
-use loftspec::hash::{
+use loftspec::interop::render::{Projections, render, render_tree};
+use loftspec::model::hash::{
     StateView, hash_document, hash_indexed_with_views, state_root as state_root_under,
 };
-use loftspec::index::Indexed;
-use loftspec::render::{Projections, render, render_tree};
+use loftspec::model::index::Indexed;
 use serde_json::Value;
 
 fn projections() -> Projections {

@@ -2,7 +2,7 @@
 
 use crate::common::small_document;
 use loftspec::kind::{NodeKind, UnknownKind};
-use loftspec::node::Node;
+use loftspec::model::node::Node;
 
 #[test]
 fn each_kind_holds_only_the_kinds_the_profile_allows() {

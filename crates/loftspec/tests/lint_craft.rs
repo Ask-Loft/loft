@@ -3,10 +3,10 @@
 
 use crate::common::lint::{added, configured, findings, keys, of, severity};
 use crate::common::{criterion, key, requirement, section, small_document};
-use loftspec::document::Document;
-use loftspec::lint::{Finding, LintConfig, RuleId, Severity, count_body_rule};
-use loftspec::statement::{EarsForm, Statement};
-use loftspec::tree::Criterion;
+use loftspec::base::content::statement::{EarsForm, Statement};
+use loftspec::inspect::lint::{Finding, LintConfig, RuleId, Severity, count_body_rule};
+use loftspec::model::document::Document;
+use loftspec::model::tree::Criterion;
 
 /// The small document with one more Requirement under F-1, keyed 60, holding `criteria`.
 fn with_criteria(criteria: Vec<Criterion>) -> Document {

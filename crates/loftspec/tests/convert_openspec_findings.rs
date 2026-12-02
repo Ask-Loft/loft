@@ -3,8 +3,8 @@
 //! project.
 
 use crate::common::openspec::{AUTH, converted, one, project};
-use loftspec::convert::openspec::{Conversion, Finding, Project, Rule};
 use loftspec::identity::Key;
+use loftspec::interop::convert::openspec::{Conversion, Finding, Project, Rule};
 
 fn of(conversion: &Conversion, rule: Rule) -> Vec<Finding> {
     conversion

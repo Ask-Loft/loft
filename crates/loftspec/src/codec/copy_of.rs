@@ -10,11 +10,11 @@ use super::resolve::resolve;
 use super::schema::{Kind, field};
 use super::{Files, write_content};
 use crate::canonical::Digest;
-use crate::copy::Copy;
-use crate::hash::ContentHash;
 use crate::identity::{Key, Label};
 use crate::ids::InterfaceId;
-use crate::node::Node;
+use crate::model::copy::Copy;
+use crate::model::hash::ContentHash;
+use crate::model::node::Node;
 use crate::paths::Role;
 use crate::slug::Slug;
 

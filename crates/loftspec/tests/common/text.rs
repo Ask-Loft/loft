@@ -1,7 +1,7 @@
 //! The small document's `spec/` tree, for the reader and formatter tests.
 
+use loftspec::change::fmt::format;
 use loftspec::codec::{self, Files, ReadError};
-use loftspec::fmt::format;
 use loftspec::paths::SpecPath;
 
 use super::small_document;

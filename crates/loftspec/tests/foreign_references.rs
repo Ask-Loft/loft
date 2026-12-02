@@ -8,12 +8,12 @@ use crate::common::interfaces::{INTERFACE, MODEL, provides, requires};
 use crate::common::key;
 use crate::common::text::{path, text};
 use loftspec::codec::{self, Files, Problem, ReadError};
-use loftspec::decision::NodeRef;
-use loftspec::document::Document;
-use loftspec::edge::{Edge, SubjectRole};
 use loftspec::identity::Key;
 use loftspec::ids::{CriterionId, DecisionId, ElementId, NodeId, RequirementId};
-use loftspec::validate::{ValidationError, validate};
+use loftspec::model::decision::NodeRef;
+use loftspec::model::document::Document;
+use loftspec::model::edge::{Edge, SubjectRole};
+use loftspec::model::validate::{ValidationError, validate};
 
 const COMPONENT: &str = "components/document-model.yaml";
 const FEATURE: &str = "products/example-product/identity/keys.yaml";

@@ -4,10 +4,10 @@ use crate::common::lint::{added, configured, findings, keys, of, severity};
 use crate::common::{
     component, criterion, key, requirement, root, small_document, with_hyphenated_tag,
 };
-use loftspec::document::Document;
-use loftspec::lint::{Finding, RuleId, Severity};
-use loftspec::statement::Statement;
-use loftspec::text::tokenize;
+use loftspec::base::content::statement::Statement;
+use loftspec::base::text::tokenize;
+use loftspec::inspect::lint::{Finding, RuleId, Severity};
+use loftspec::model::document::Document;
 
 /// The small document with one more Requirement under F-1, its statement stored as text.
 fn with_statement(text: &str) -> Document {
@@ -277,7 +277,7 @@ fn a_registry_term_the_node_does_not_list_is_lq_009() {
 #[test]
 fn a_node_that_lists_the_tag_or_sits_under_one_that_does_is_not_lq_009() {
     let mut document = small_document();
-    let tag = loftspec::names::TagName::parse("identity").unwrap();
+    let tag = loftspec::base::names::TagName::parse("identity").unwrap();
     document.products[0].details.tags.push(tag);
     assert_eq!(
         of(&findings(&document), RuleId::Lq009),
@@ -310,7 +310,7 @@ fn a_hyphenated_tag_matches_only_text_that_joins_its_words_by_hyphens() {
 fn a_tag_of_three_hyphenated_words_needs_every_hyphen() {
     let mut document = with_hyphenated_tag("Keys keep one-key-shape and one-key shape.");
     document.tags.last_mut().unwrap().name =
-        loftspec::names::TagName::parse("one-key-shape").unwrap();
+        loftspec::base::names::TagName::parse("one-key-shape").unwrap();
     let found = untagged_terms(&document);
     assert!(found.contains(&"one-key-shape".to_owned()), "{found:?}");
     document.products[0].details.body = Some("Keys keep one-key shape.".to_owned());
@@ -327,7 +327,7 @@ fn a_one_word_tag_matches_its_word_however_the_text_joins_it() {
 #[test]
 fn lq_009_does_not_read_a_constraint() {
     let mut document = small_document();
-    let tag = loftspec::names::TagName::parse("identity").unwrap();
+    let tag = loftspec::base::names::TagName::parse("identity").unwrap();
     document.products[0].details.tags.push(tag);
     document.components[0].constraints[0].name =
         "The document model shall keep identity rules.".to_owned();

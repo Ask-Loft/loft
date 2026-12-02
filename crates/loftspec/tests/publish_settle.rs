@@ -8,17 +8,17 @@ use std::num::NonZeroU64;
 use crate::common::publishing::clean_main;
 use crate::common::text::{files, path};
 use crate::common::{key, label, small_document};
-use loftspec::codec::{self, Files};
-use loftspec::document::Document;
-use loftspec::hash::hash_document;
-use loftspec::identity::LabelPrefix;
-use loftspec::ids::{ConstraintId, ElementId};
-use loftspec::merge::merge_file;
-use loftspec::paths::SpecPath;
-use loftspec::publish::{
+use loftspec::change::merge::merge_file;
+use loftspec::change::publish::{
     Lock, Made, Operation, Publication, PublishedAt, ReadTree, Refusal, Relabel, RepoState,
     Stopped, publish,
 };
+use loftspec::codec::{self, Files};
+use loftspec::identity::LabelPrefix;
+use loftspec::ids::{ConstraintId, ElementId};
+use loftspec::model::document::Document;
+use loftspec::model::hash::hash_document;
+use loftspec::paths::SpecPath;
 
 /// A binding as a labels file lists it: the key's number, its live label and its aliases.
 type Bind = (u32, &'static str, &'static [&'static str]);
@@ -226,7 +226,10 @@ fn the_settled_tree_checks_and_the_lock_pins_it_one_past_the_higher_sequence() {
     assert_eq!(settled.lock.publish_sequence.get(), 7);
     let roots = hash_document(&settled.document).unwrap().roots;
     assert_eq!(settled.lock.state_root, roots.state);
-    assert_eq!(loftspec::validate::validate(&settled.document), Vec::new());
+    assert_eq!(
+        loftspec::model::validate::validate(&settled.document),
+        Vec::new()
+    );
 }
 
 #[test]

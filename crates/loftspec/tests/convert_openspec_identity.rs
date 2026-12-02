@@ -5,11 +5,12 @@
 use std::fmt::Write as _;
 
 use crate::common::openspec::{AUTH, DOCUMENT, converted, document, features, one, project};
-use loftspec::bindings::{Bindings, Counters};
 use loftspec::codec;
-use loftspec::convert::openspec::{Provenance, SIDECAR, convert};
 use loftspec::identity::Key;
 use loftspec::ids::DocumentId;
+use loftspec::interop::convert::openspec::{Provenance, SIDECAR, convert};
+use loftspec::model::bindings::Bindings;
+use loftspec::model::counters::Counters;
 use sha2::{Digest, Sha256};
 use uuid::Builder;
 

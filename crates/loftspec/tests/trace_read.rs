@@ -3,7 +3,7 @@
 
 use crate::common::{key, small_document};
 use loftspec::codec::Problem;
-use loftspec::trace::{Evidence, Link, Test, Trace, TraceError, read, write};
+use loftspec::inspect::trace::{Evidence, Link, Test, Trace, TraceError, read, write};
 
 const DIGEST: &str = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
 

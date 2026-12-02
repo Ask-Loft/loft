@@ -2,10 +2,10 @@
 //! groups the term list decides, the order of the report, and the subjects of each Product.
 
 use crate::common::{criterion, key, requirement, small_document, term};
-use loftspec::document::Document;
-use loftspec::lint::report::{Group, Mark, Subject};
-use loftspec::lint::{FUNCTION_WORDS, LintConfig, RuleId, Severity, term_report};
-use loftspec::statement::{EarsForm, Statement};
+use loftspec::base::content::statement::{EarsForm, Statement};
+use loftspec::inspect::lint::report::{Group, Mark, Subject};
+use loftspec::inspect::lint::{FUNCTION_WORDS, LintConfig, RuleId, Severity, term_report};
+use loftspec::model::document::Document;
 
 /// The small document with one more Requirement under F-1, whose criteria are `texts`.
 fn with_criteria(texts: &[&str]) -> Document {

@@ -1,7 +1,7 @@
 //! The small document's Feature file and the edits the merge tests make to it.
 
+use loftspec::change::merge::{Merged, merge_file};
 use loftspec::codec;
-use loftspec::merge::{Merged, merge_file};
 use loftspec::paths::SpecPath;
 
 use super::text::{FEATURE, files, text};

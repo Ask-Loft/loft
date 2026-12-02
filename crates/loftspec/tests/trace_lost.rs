@@ -7,11 +7,11 @@ use crate::common::trace::{
     Files, SOURCE, all_reviewed, files, found, hashes, run, tested, tests_of,
 };
 use crate::common::{key, small_document};
-use loftspec::lint::Severity;
-use loftspec::trace::{Refusal, Trace, TraceRule, accept, accept_stale};
+use loftspec::inspect::lint::Severity;
+use loftspec::inspect::trace::{Refusal, Trace, TraceRule, accept, accept_stale};
 
 /// The rules of the findings on criterion 5, in order.
-fn on_five(reconciled: &loftspec::trace::Reconciled) -> Vec<TraceRule> {
+fn on_five(reconciled: &loftspec::inspect::trace::Reconciled) -> Vec<TraceRule> {
     found(reconciled)
         .into_iter()
         .filter(|(_, node)| *node == key(5))

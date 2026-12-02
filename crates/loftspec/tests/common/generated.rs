@@ -2,13 +2,14 @@
 //! properties edit it, then formatted and read; or a rich document edited at random in memory.
 //! Each reads, so the properties that hold of a read document hold of each.
 
+use loftspec::model::bindings::LabelChange;
 use std::collections::BTreeMap;
 
+use loftspec::base::content::ext::ExtValue;
+use loftspec::base::names::Namespace;
 use loftspec::codec;
-use loftspec::document::Document;
-use loftspec::ext::ExtValue;
 use loftspec::ids::RequirementId;
-use loftspec::names::Namespace;
+use loftspec::model::document::Document;
 use loftspec::paths::SpecPath;
 use proptest::prelude::*;
 
@@ -27,7 +28,10 @@ pub fn rich_document() -> Document {
         BTreeMap::from([(Namespace::parse("tool").unwrap(), ExtValue::Integer(3))]);
     let departed = RequirementId::new(key(99));
     document.bindings.bind(departed, label("RQ-40")).unwrap();
-    document.bindings.depart(departed).unwrap();
+    document
+        .bindings
+        .change(departed, LabelChange::Depart)
+        .unwrap();
     document
 }
 
@@ -44,7 +48,7 @@ fn file_edited(
     let bytes = edited(fixture.top, &files[&path], Side::Base, grown);
     let bytes = edited(fixture.top, &bytes, Side::Ours, edits);
     files.insert(path, bytes);
-    if let Ok(formatted) = loftspec::fmt::format(&files) {
+    if let Ok(formatted) = loftspec::change::fmt::format(&files) {
         files.extend(formatted.changed);
     }
     codec::read(&files).ok()

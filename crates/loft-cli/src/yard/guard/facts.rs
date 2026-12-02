@@ -4,9 +4,9 @@
 
 use std::path::Path;
 
+use loftspec::change::publish::ReadTree;
 use loftspec::codec::Files;
-use loftspec::lint::Severity;
-use loftspec::publish::ReadTree;
+use loftspec::inspect::lint::Severity;
 use loftspec_store::repository::GitCommand;
 use yardlog::guards::{Approval, Gate, Level, Plans};
 use yardlog::log::{Block, Given, Happened, Response};
@@ -135,7 +135,7 @@ fn spec_change(block: &Block) -> Option<&Recorded> {
 /// Whether `loft fmt --check` and `loft check --fail-on warning` pass over the tree `files`.
 fn checks_pass(files: &Files) -> bool {
     let formatted =
-        loftspec::fmt::format(files).is_ok_and(|formatted| formatted.changed.is_empty());
+        loftspec::change::fmt::format(files).is_ok_and(|formatted| formatted.changed.is_empty());
     formatted
         && crate::check::Report::of(files, None)
             .is_ok_and(|report| report.outcome(Some(Severity::Warning)) == crate::check::PASSED)

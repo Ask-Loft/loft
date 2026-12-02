@@ -8,18 +8,17 @@ use std::collections::BTreeSet;
 use std::path::Path;
 use std::process::ExitCode;
 
-use loftspec::check::{Change, Checked, LintConfigs, Split, check, check_against};
 use loftspec::codec::Files;
 use loftspec::identity::Key;
-use loftspec::lint::{Finding, Severity};
+use loftspec::inspect::check::{Change, Checked, LintConfigs, Split, check, check_against};
+use loftspec::inspect::lint::{Finding, Severity};
 use loftspec_store::repository::GitCommand;
 use serde_json::{Map, Value, json};
 
 use crate::finish::Finished;
-use crate::json;
 use crate::out::outln;
 use crate::stop::{self, Stop};
-use crate::{base, version};
+use crate::{base, json, version};
 
 /// The schema `--format json` writes to, by name and version (RQ-156).
 const SCHEMA: &str = "loft-check/3";

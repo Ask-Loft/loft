@@ -5,8 +5,8 @@
 
 use std::path::Path;
 
-use loftspec::document::Document;
-use loftspec::publish::Lock;
+use loftspec::change::publish::Lock;
+use loftspec::model::document::Document;
 use loftspec_store::repository::GitCommand;
 use serde_json::{Value, json};
 

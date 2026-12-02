@@ -53,13 +53,13 @@ const fn edges(name: &'static str, target: Target) -> Field {
     ordered(scalars(name, Scalar::Ref(target)), Order::ByKey)
 }
 
-use crate::attributes::{
+use crate::base::content::attributes::{
     BandKind, Boundary, ConservationKind, QaKind, QualityAggregation, VerificationFate,
 };
-use crate::decision::{ConsequenceKind, DriverKind, Rating, StateKind};
-use crate::edge::SubjectRole;
+use crate::base::content::statement::Form;
 use crate::identity::LabelPrefix;
-use crate::statement::Form;
+use crate::model::decision::{ConsequenceKind, DriverKind, Rating, StateKind};
+use crate::model::edge::SubjectRole;
 use Kind as K;
 use Scalar as S;
 

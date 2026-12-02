@@ -1,7 +1,7 @@
 //! The manifest's format and algorithm (F-5).
 
 use loftspec::FORMAT;
-use loftspec::manifest::{ALGORITHM, ManifestError, check_identifiers};
+use loftspec::base::manifest::{ALGORITHM, ManifestError, check_identifiers};
 
 #[test]
 fn the_format_and_algorithm_identifiers() {
@@ -32,7 +32,11 @@ fn the_connected_mark_enters_no_root() {
     let plain = crate::common::small_document();
     let mut connected = plain.clone();
     connected.connected = true;
-    let hashed = |document| loftspec::hash::hash_document(document).unwrap().roots;
+    let hashed = |document| {
+        loftspec::model::hash::hash_document(document)
+            .unwrap()
+            .roots
+    };
     assert_eq!(hashed(&connected), hashed(&plain));
 }
 
@@ -42,6 +46,10 @@ fn the_remote_s_address_enters_no_root() {
     connected.connected = true;
     let mut named = connected.clone();
     named.remote = Some("https://remote.example/documents/one".to_owned());
-    let hashed = |document| loftspec::hash::hash_document(document).unwrap().roots;
+    let hashed = |document| {
+        loftspec::model::hash::hash_document(document)
+            .unwrap()
+            .roots
+    };
     assert_eq!(hashed(&named), hashed(&connected));
 }

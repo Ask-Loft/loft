@@ -3,7 +3,7 @@
 //! read.
 
 use crate::common::openspec::{AUTH, converted, features, one, project, requirements, try_convert};
-use loftspec::convert::openspec::{ConvertError, Project};
+use loftspec::interop::convert::openspec::{ConvertError, Project};
 
 fn capability_ids(project: &Project) -> Vec<String> {
     converted(project)

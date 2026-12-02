@@ -7,11 +7,11 @@ use crate::common::interfaces::{INTERFACE, MODEL, provides, with_interface};
 use crate::common::small_document;
 use loftspec::canonical::{Domain, canonical_bytes, digest};
 use loftspec::codec;
-use loftspec::document::Document;
-use loftspec::hash::{
+use loftspec::model::document::Document;
+use loftspec::model::hash::{
     StateView, hash_document, hash_indexed_with_views, lint_digest, state_root, state_view,
 };
-use loftspec::index::Indexed;
+use loftspec::model::index::Indexed;
 use loftspec::paths::SpecPath;
 use serde_json::Value;
 

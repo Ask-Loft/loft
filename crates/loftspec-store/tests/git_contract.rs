@@ -8,7 +8,7 @@ use std::process::Command;
 
 use crate::common::Scratch;
 use crate::real_git::{git, real_git, reply, simulated, state};
-use loftspec::publish::RepoState;
+use loftspec::change::publish::RepoState;
 use loftspec_store::StoreError;
 use loftspec_store::merge_driver::{DRIVER, driver, install};
 use loftspec_store::repository::{

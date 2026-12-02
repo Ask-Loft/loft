@@ -4,7 +4,7 @@
 use std::path::Path;
 
 use loftspec::canonical::Digest;
-use loftspec::publish::{LOCK, ReadTree, Root, Unverified, verify};
+use loftspec::change::publish::{LOCK, ReadTree, Root, Unverified, verify};
 use loftspec_store::{FileStore, StoreError};
 use serde_json::json;
 

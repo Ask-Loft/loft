@@ -3,7 +3,7 @@
 //! the order of their session ids. A file that does not read is left out, since only its own
 //! session's events change it and the next event writes it whole again.
 
-use loftspec::yaml::{self, Node, Style, Value as Yaml};
+use loftspec::base::yaml::{self, Node, Style, Value as Yaml};
 use serde_json::{Map, Number, Value};
 use yardlog::codec::session::writes_over;
 use yardlog_store::YardStore;

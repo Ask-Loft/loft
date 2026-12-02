@@ -6,11 +6,11 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use loftspec::copy::Copy;
-use loftspec::diff::interface_changes;
-use loftspec::document::{Document, OtherDocument};
-use loftspec::edge::Edge;
+use loftspec::compare::diff::interface_changes;
 use loftspec::identity::Key;
+use loftspec::model::copy::Copy;
+use loftspec::model::document::{Document, OtherDocument};
+use loftspec::model::edge::Edge;
 use serde_json::{Value, json};
 
 use super::words;

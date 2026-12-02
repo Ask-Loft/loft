@@ -4,24 +4,25 @@
 //! stops short of a lock, gives no label and is prepared on any branch; one made as its remote
 //! allocates as any publish does; and each publish is based on the state its lock names.
 
+use loftspec::model::bindings::LabelChange;
 use std::num::NonZeroU64;
 
 use crate::common::publishing::{at, clean_main, clean_on};
 use crate::common::{key, label, small_document};
-use loftspec::bindings::Binding;
 use loftspec::canonical::Digest;
-use loftspec::codec::{self, Files};
-use loftspec::decision::NodeRef;
-use loftspec::document::Document;
-use loftspec::edge::{Edge, SubjectRole};
-use loftspec::fmt::format;
-use loftspec::hash::{Roots, hash_document};
-use loftspec::identity::LabelPrefix;
-use loftspec::ids::{ConstraintId, DecisionId};
-use loftspec::publish::{
+use loftspec::change::fmt::format;
+use loftspec::change::publish::{
     Allocated, Base, Lock, Made, Operation, Publication, ReadTree, Refusal, RepoState, Stopped,
     publish,
 };
+use loftspec::codec::{self, Files};
+use loftspec::identity::LabelPrefix;
+use loftspec::ids::{ConstraintId, DecisionId};
+use loftspec::model::bindings::Binding;
+use loftspec::model::decision::NodeRef;
+use loftspec::model::document::Document;
+use loftspec::model::edge::{Edge, SubjectRole};
+use loftspec::model::hash::{Roots, hash_document};
 
 fn on(branch: Option<&str>) -> RepoState {
     RepoState {
@@ -222,10 +223,17 @@ fn a_publish_made_as_the_remote_gives_back_a_departed_label() {
     let (files, lock) = connected();
     let mut document = codec::read(&files).unwrap();
     let constraint = ConstraintId::new(key(7));
-    document.bindings.depart(constraint).unwrap();
+    document
+        .bindings
+        .change(constraint, LabelChange::Depart)
+        .unwrap();
     let departed = codec::write(&document);
     let (tree, ..) = prepared(run(&departed, None, Some(&lock), Made::NotAsRemote));
-    assert!(tree.bindings.is_departed(key(7)));
+    assert!(
+        tree.bindings
+            .get(key(7))
+            .is_some_and(|binding| binding.departed)
+    );
     let Publication::Published { given_back, .. } =
         run(&departed, None, Some(&lock), Made::AsRemote).unwrap()
     else {
@@ -279,7 +287,12 @@ fn a_publish_made_as_the_remote_marks_departed_the_binding_of_a_key_that_left() 
     let publication = run(&without, None, Some(&lock), Made::AsRemote).unwrap();
     let (after, _) = applied(&without, publication);
     let published = codec::read(&after).unwrap();
-    assert!(published.bindings.is_departed(key(7)));
+    assert!(
+        published
+            .bindings
+            .get(key(7))
+            .is_some_and(|binding| binding.departed)
+    );
     let binding = published
         .bindings
         .iter()
