@@ -121,12 +121,12 @@ impl Tree {
         Place::locate(&simulated(scenario, &self.plant.0), dir)
     }
 
-    /// The store of `branch`'s Yard Log, called from the top of the worktree.
-    /// Where a call from the top of the tree, on `branch`, reaches Yard Log.
+    /// Where a call from the top of the worktree, on `branch`, reaches Yard Log.
     pub fn located(&self, branch: &str) -> Place {
         self.place(&self.on(branch), &self.top()).unwrap()
     }
 
+    /// The store of `branch`'s Yard Log, called from the top of the worktree.
     pub fn store(&self, branch: &str) -> YardStore {
         YardStore::new(self.located(branch)).unwrap()
     }
