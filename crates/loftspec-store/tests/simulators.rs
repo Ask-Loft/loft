@@ -31,19 +31,19 @@ const SUITES: [(&str, &str); 7] = [
     ),
     (
         "collector-simulator",
-        "crates/loft-cli/tests/collector_contract.rs",
+        "crates/loft-cli/tests/machine/telemetry/collector_contract.rs",
     ),
     (
         "release-feed-simulator",
-        "crates/loft-cli/tests/release_feed_contract.rs",
+        "crates/loft-cli/tests/machine/update/release_feed_contract.rs",
     ),
     (
         "remote-simulator",
-        "crates/loft-cli/tests/remote_contract.rs",
+        "crates/loft-cli/tests/connect/remote/contract/mod.rs",
     ),
     (
         "browser-simulator",
-        "crates/loft-cli/tests/browser_contract.rs",
+        "crates/loft-cli/tests/connect/remote/sign_in/browser_contract.rs",
     ),
     (
         "codex-app-server-simulator",

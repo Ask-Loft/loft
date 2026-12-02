@@ -13,7 +13,7 @@ use loftspec::slug::Slug;
 use crate::common::remote::others::{OWN_REMOTE, list};
 use crate::common::remote::signed_in::name_remote;
 use crate::common::{Scratch, tree};
-use crate::interfaces::{LOOKUP, add_lookup};
+use crate::connect::interface::{LOOKUP, add_lookup};
 
 /// The handle the tree lists the other document under.
 pub const HANDLE: &str = "shelves";

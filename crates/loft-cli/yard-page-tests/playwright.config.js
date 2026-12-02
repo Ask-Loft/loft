@@ -1,4 +1,4 @@
-// The browser suite runs against the page server that `tests/yard_page_browser.rs` starts, which
+// The browser suite runs against the page server that `tests/yard/page/browser.rs` starts, which
 // names it in the file `YARD_BROWSER_SETUP` names. Its tests share that server and its Yard Log,
 // so they run one at a time, in order.
 
