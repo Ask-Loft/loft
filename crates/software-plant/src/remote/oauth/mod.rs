@@ -10,6 +10,7 @@
 //! What the server holds and issues lies here; each endpoint lies in a module of its own.
 
 mod authorize;
+mod companions;
 mod metadata;
 mod register;
 mod token;
@@ -19,8 +20,9 @@ use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
 
-use super::State;
 use super::wire::{pairs, value};
+use super::{Metadata, RESOURCE, State, only, well_known};
+use crate::http::{Request, Response};
 
 pub(super) use authorize::authorize;
 pub(super) use metadata::{
@@ -272,4 +274,27 @@ impl Form {
         let named = self.0.iter().filter(|(field, _)| field == name);
         named.map(|(_, value)| value.clone()).collect()
     }
+}
+impl State {
+    /// The scopes that `resource` accepts, if the scenario serves it: the document's protected
+    /// resource, or a companion resource whose metadata vouches for it.
+    pub(crate) fn accepted(&self, resource: &str) -> Option<Vec<String>> {
+        if resource == self.resource() {
+            return Some(self.document_scopes());
+        }
+        self.companion_scopes(resource)
+    }
+}
+
+/// The answer of the second port, which stands for another origin: the metadata of each companion
+/// resource placed there, as its scenario serves it, and of the document's protected resource for
+/// a scenario that places it there; `not_found` to every other request.
+pub(crate) fn elsewhere(state: &mut State, request: &Request) -> Response {
+    let moved = state.scenario.metadata == Metadata::OnAnotherOrigin
+        && request.path == well_known(RESOURCE);
+    if moved {
+        let metadata = document_metadata(state, state.metadata_origin());
+        return only("GET", request, || Response::json(200, &metadata));
+    }
+    state.metadata_answer(request, true)
 }

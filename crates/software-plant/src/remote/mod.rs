@@ -13,7 +13,6 @@
 //! publish is published with the Format's own publisher, made as the document's remote, so its
 //! labels and its lock are the ones a remote would return.
 
-mod companion;
 mod documents;
 mod oauth;
 pub mod problem;
@@ -30,11 +29,10 @@ use serde_json::{Value, json};
 
 use crate::http::{Answer, Request, Responder, Response, Server, refusing_url};
 
-pub use companion::{Companion, CompanionFault};
 pub use documents::misstated_root;
 pub use oauth::Grant;
 use scenario::{Call, Held, Misstating, Mode};
-pub use scenario::{Consent, Metadata, RemoteScenario, Visibility};
+pub use scenario::{Companion, CompanionFault, Consent, Metadata, RemoteScenario, Visibility};
 
 /// The bearer token every scenario admits, as `LOFT_REMOTE_TOKEN` gives it to the binary.
 pub const TOKEN: &str = "simulator-token";
@@ -129,7 +127,7 @@ impl Remote {
         }));
         let (server, origin) = listen(&state, refusing, route);
         let (elsewhere, elsewhere_origin) = if placed_elsewhere {
-            let (server, origin) = listen(&state, refusing, companion::elsewhere);
+            let (server, origin) = listen(&state, refusing, oauth::elsewhere);
             (server, Some(origin))
         } else {
             (None, None)
@@ -377,7 +375,7 @@ fn route(state: &mut State, request: &Request) -> Response {
     if let Some(answer) = state.companion_metadata(request) {
         return answer;
     }
-    let resource_metadata = companion::well_known(RESOURCE);
+    let resource_metadata = well_known(RESOURCE);
     // A scenario that places the document's protected resource metadata on another origin
     // serves it there alone; one that names its protected resource there serves it here at the
     // address its challenge names, besides its usual one.
@@ -425,6 +423,14 @@ fn head_mark(held: &Held) -> Value {
             })
         },
     )
+}
+
+/// Where RFC 9728 places the protected resource metadata of the resource at `path`, a path that
+/// may end in a query: `/.well-known/oauth-protected-resource`, then the path without a
+/// terminating `/`, then the query.
+pub(crate) fn well_known(path: &str) -> String {
+    let (path, query) = path.find('?').map_or((path, ""), |at| path.split_at(at));
+    format!("{WELL_KNOWN}{}{query}", path.trim_end_matches('/'))
 }
 
 #[cfg(test)]

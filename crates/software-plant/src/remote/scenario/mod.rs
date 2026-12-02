@@ -6,7 +6,11 @@ use std::time::Duration;
 
 use serde_json::Value;
 
-use super::{Companion, StoredState};
+use super::StoredState;
+
+mod companion;
+
+pub use companion::{Companion, CompanionFault};
 
 /// How the person answers an authorization request.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
