@@ -42,7 +42,10 @@ fn copy(offset: u32, successor: u32) -> Decision {
 #[test]
 fn a_clean_document_indexes_every_element_and_its_place() {
     let document = small_document();
-    let index = document.index().unwrap().index().clone();
+    let index = loftspec::index::Indexed::of(&document)
+        .unwrap()
+        .index()
+        .clone();
     let feature = NodeId::from(FeatureId::new(key(3)));
     assert_eq!(index.element(key(3)), Some(ElementId::Node(feature)));
     assert_eq!(
@@ -91,7 +94,9 @@ fn every_integrity_error_is_reported_not_only_the_first() {
 fn a_key_carried_by_a_decision_element_and_a_node_is_carried_twice() {
     let mut document = small_document();
     document.decisions[0].options[1].id = OptionId::new(key(3));
-    let errors = document.index().unwrap_err().integrity;
+    let errors = loftspec::index::Indexed::of(&document)
+        .unwrap_err()
+        .integrity;
     assert!(
         errors.contains(&IntegrityError::DuplicateKey(key(3))),
         "{errors:?}"
@@ -103,7 +108,9 @@ fn a_successor_the_document_does_not_hold_is_unknown() {
     let mut document = small_document();
     document.decisions[0] = superseded_by(&document.decisions[0], 90);
     assert_eq!(
-        document.index().unwrap_err().integrity,
+        loftspec::index::Indexed::of(&document)
+            .unwrap_err()
+            .integrity,
         [IntegrityError::UnknownSuccessor {
             decision: DecisionId::new(key(20)),
             successor: DecisionId::new(key(90)),
@@ -115,7 +122,7 @@ fn a_successor_the_document_does_not_hold_is_unknown() {
 fn a_decision_that_supersedes_itself_is_reported_once() {
     let mut document = small_document();
     document.decisions[0] = superseded_by(&document.decisions[0], 20);
-    let errors = document.index().unwrap_err();
+    let errors = loftspec::index::Indexed::of(&document).unwrap_err();
     assert_eq!(
         errors.integrity,
         [IntegrityError::SupersedesItself(DecisionId::new(key(20)))]
@@ -127,7 +134,7 @@ fn a_decision_that_supersedes_itself_is_reported_once() {
 fn a_ring_of_successors_is_one_cycle_naming_every_member() {
     let mut document = small_document();
     document.decisions = vec![copy(0, 120), copy(100, 220), copy(200, 20)];
-    let errors = document.index().unwrap_err();
+    let errors = loftspec::index::Indexed::of(&document).unwrap_err();
     assert!(errors.integrity.is_empty(), "{:?}", errors.integrity);
     assert_eq!(
         errors.cycles,

@@ -129,7 +129,8 @@ fn the_export_is_canonical_json() {
 #[test]
 fn the_export_holds_every_nodes_view_key_and_label() {
     let export = export();
-    let (_, views) = hash_indexed_with_views(&small_document().index().unwrap());
+    let (_, views) =
+        hash_indexed_with_views(&loftspec::index::Indexed::of(&small_document()).unwrap());
     let nodes = export["nodes"].as_array().unwrap();
     assert_eq!(nodes.len(), views.nodes.len());
     let feature = nodes.iter().find(|node| node["label"] == "F-1").unwrap();

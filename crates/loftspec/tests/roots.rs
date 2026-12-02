@@ -215,7 +215,8 @@ fn a_superseded_decision_names_its_successor_by_the_successors_decision_view_has
     };
     let successor_id = successor.id;
     document.decisions.push(successor);
-    let (hashes, views) = hash_indexed_with_views(&document.index().unwrap());
+    let (hashes, views) =
+        hash_indexed_with_views(&loftspec::index::Indexed::of(&document).unwrap());
     let state = &views.decisions[&DecisionId::new(key(20))][2];
     assert_eq!(state["kind"], "superseded");
     assert_eq!(state["successor"], json!(hashes.decisions[&successor_id]));
@@ -393,7 +394,8 @@ fn the_decisions_root_is_over_the_decision_view_hashes_sorted_in_byte_order() {
     document
         .decisions
         .push(another_decision(40, "A second decision"));
-    let (hashes, views) = hash_indexed_with_views(&document.index().unwrap());
+    let (hashes, views) =
+        hash_indexed_with_views(&loftspec::index::Indexed::of(&document).unwrap());
     let in_key_order: Vec<Digest> = hashes.decisions.values().copied().collect();
     let mut sorted = in_key_order.clone();
     sorted.sort_by_key(|hash| *hash.as_bytes());

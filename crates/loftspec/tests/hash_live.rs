@@ -29,7 +29,9 @@ fn a_live_v1_export_hashes_in_reported_time() {
     });
     let with_views = fastest(5, || {
         assert_eq!(
-            hash_indexed_with_views(&document.index().unwrap()).0.roots,
+            hash_indexed_with_views(&loftspec::index::Indexed::of(&document).unwrap())
+                .0
+                .roots,
             roots
         );
     });

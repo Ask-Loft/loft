@@ -34,7 +34,7 @@ const ENTRY: &str = "- key: 00000000-0000-7000-8000-000000000050
 ";
 
 fn views(document: &Document) -> Views {
-    hash_indexed_with_views(&document.index().unwrap()).1
+    hash_indexed_with_views(&loftspec::index::Indexed::of(document).unwrap()).1
 }
 
 /// The root view named `name`, if the hasher computed one.

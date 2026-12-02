@@ -225,6 +225,9 @@ Unreleased below, and those of each 2.4 release still to come.
   - `loftspec`: settling a conflict is a module of its own above the codec, the edits and the
     merge: `settle`, `Settlement` and `SettleError` are in `loftspec::settle`, no longer
     `loftspec::conflict`, which holds the conflict model alone.
+  - `loftspec`: a document no longer indexes itself: `Document::index()` is
+    `Indexed::of(&document)`, and `Document::carried_keys()` is
+    `loftspec::index::carried_keys(&document)`.
 
 ## Unreleased
 

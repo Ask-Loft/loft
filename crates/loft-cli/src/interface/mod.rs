@@ -144,7 +144,7 @@ fn held<'a>(document: &'a Document, target: &str) -> Result<&'a Copy, Stop> {
 /// Refuses `copies`, the copies a command would leave in `document`, where two share a file or a
 /// node's key, or one holds a key an element of the document carries, which the reader refuses.
 fn clashing(document: &Document, copies: &[&Copy]) -> Result<(), Stop> {
-    let carried = document.carried_keys();
+    let carried = loftspec::index::carried_keys(document);
     for copy in copies {
         if let Some(key) = copy.keys().into_iter().find(|key| carried.contains(key)) {
             return Err(refused(format!(

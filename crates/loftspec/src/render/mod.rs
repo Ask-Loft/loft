@@ -8,6 +8,7 @@ mod json;
 mod markdown;
 pub mod openspec;
 
+use crate::index::Indexed;
 use std::collections::BTreeMap;
 
 use crate::document::Document;
@@ -40,7 +41,7 @@ pub fn render(document: &Document) -> Result<Projections, IndexErrors> {
 ///
 /// A document whose references do not resolve has no state root to stamp, and renders nothing.
 pub fn render_tree(document: &Document, lint: Option<&str>) -> Result<Projections, IndexErrors> {
-    let indexed = document.index()?;
+    let indexed = Indexed::of(document)?;
     let (hashes, views) = hash_indexed_with_views(&indexed);
     let state = state_root(document, &hashes.roots, StateView::HIGHEST, lint).to_string();
     let labels = Labels::of(document);

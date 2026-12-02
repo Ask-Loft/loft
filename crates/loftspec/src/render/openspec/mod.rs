@@ -9,6 +9,7 @@ mod findings;
 mod scan;
 mod spec;
 
+use crate::index::Indexed;
 use std::collections::{BTreeMap, BTreeSet};
 
 use serde::Serialize;
@@ -70,7 +71,7 @@ pub struct OpenspecProjection {
 /// A document whose references do not resolve, or in which two Features would be written to one
 /// path, renders nothing.
 pub fn openspec(document: &Document) -> Result<OpenspecProjection, RenderError> {
-    document.index().map_err(RenderError::Index)?;
+    Indexed::of(document).map_err(RenderError::Index)?;
     let labels = Labels::of(document);
     let several = document.products.len() > 1;
     let mut roots = Vec::new();

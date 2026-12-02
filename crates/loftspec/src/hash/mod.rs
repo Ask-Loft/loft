@@ -153,7 +153,7 @@ pub(crate) fn own_views(document: &Document) -> BTreeMap<NodeId, Value> {
 ///
 /// Every integrity error the document's index finds.
 pub fn hash_document(document: &Document) -> Result<DocumentHashes, IndexErrors> {
-    Ok(hash_indexed(&document.index()?))
+    Ok(hash_indexed(&Indexed::of(document)?))
 }
 
 /// Computes every content hash, decision view hash and root of an indexed document.

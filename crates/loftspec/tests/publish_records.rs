@@ -23,7 +23,7 @@ fn record(files: &Files, decision: DecisionId) -> (Option<StateKind>, Option<Dig
 }
 
 fn history(document: &Document, decision: DecisionId) -> Digest {
-    let indexed = document.index().unwrap();
+    let indexed = loftspec::index::Indexed::of(document).unwrap();
     let decisions = &indexed.document().decisions;
     decision_history_hash(decisions.iter().find(|each| each.id == decision).unwrap())
 }

@@ -169,7 +169,7 @@ fn a_name_that_only_another_kind_carries_matches_no_interface() {
 }
 
 fn edges_view(document: &Document) -> Value {
-    let (_, views) = hash_indexed_with_views(&document.index().unwrap());
+    let (_, views) = hash_indexed_with_views(&loftspec::index::Indexed::of(document).unwrap());
     views
         .roots
         .into_iter()
