@@ -1,6 +1,7 @@
 //! Yard Log's folder, `.yard/<branch>/` at the top of the worktree: reading its files, and the
 //! changes that turn them into the files of Yard Log as it is to be written.
 
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use loft_ports::journal::Changes;
@@ -10,7 +11,6 @@ use yardlog::YardLog;
 use yardlog::codec::ROOT;
 
 use crate::YardStoreError;
-use crate::store::Read;
 
 /// The directory at the top of the worktree that holds every branch's Yard Log.
 pub const YARD: &str = ".yard";
@@ -77,3 +77,12 @@ impl Folder {
         changes
     }
 }
+
+/// `branch`'s name as a single file name: `%` and `/` escaped, so that no two branches, nor a
+/// branch and a directory of another's, share a name.
+pub(crate) fn file_name(branch: &str) -> String {
+    branch.replace('%', "%25").replace('/', "%2F")
+}
+
+/// The bytes of each file of a Yard Log's folder that a read met, by name.
+pub(crate) type Read = BTreeMap<String, Vec<u8>>;

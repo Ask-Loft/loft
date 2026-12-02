@@ -193,6 +193,7 @@ Unreleased below, and those of each 2.4 release still to come.
   it, and no type lends out the fields it keeps; the command line is unchanged. Each move is a
   break of the library's API, with no alias kept at the old path:
   - `loft-ports`: `RelPath` is in `loft_ports::scope`, no longer `loft_ports::journal`.
+  - `yardlog-store`: `GIT_DIR_NAME` is in `yardlog_store::git`, no longer `yardlog_store::place`.
 
 ## Unreleased
 

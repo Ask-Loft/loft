@@ -11,10 +11,6 @@ use crate::YardStoreError;
 use crate::git::YardGit;
 use crate::lock::{self, Locked};
 
-/// The directory, under the worktree's own git directory, of Yard Log's locks, leases and
-/// journals, as `git rev-parse --git-path` is given it.
-pub const GIT_DIR_NAME: &str = "yard";
-
 /// The worktree a call runs in, and what git says of it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Place {

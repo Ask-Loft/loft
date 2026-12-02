@@ -16,9 +16,9 @@ use std::time::{Duration, UNIX_EPOCH};
 use yardlog::codec::ROOT;
 use yardlog::codec::session::FOLDERS;
 use yardlog_store::YARD;
+use yardlog_store::git::GIT_DIR_NAME;
 use yardlog_store::git::YardGit;
 use yardlog_store::home::Home;
-use yardlog_store::place::GIT_DIR_NAME;
 use yardlog_store::session::{branches, live_dir};
 
 use super::live::{Area, Digests};

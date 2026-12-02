@@ -3,16 +3,16 @@
 //! as it now is, and saves only the files whose bytes change, through the journal. A read takes
 //! the same lock for as long as it reads, so it never sees a write half done.
 
-use std::path::PathBuf;
+mod sessions;
 
-use std::collections::BTreeMap;
+use std::path::PathBuf;
 
 use loft_ports::journal::Journal;
 use yardlog::codec::{FileError, Partial, ROOT};
 use yardlog::log::Root;
 use yardlog::{Format, Lineage, YardLog};
 
-use crate::files::{Folder, YARD};
+use crate::files::{Folder, Read, YARD, file_name};
 use crate::home::{Home, HomeFile};
 use crate::lock;
 use crate::{Place, YardStoreError};
@@ -294,12 +294,3 @@ impl YardStore {
         Ok((value, read))
     }
 }
-
-/// `branch`'s name as a single file name: `%` and `/` escaped, so that no two branches, nor a
-/// branch and a directory of another's, share a name.
-pub(crate) fn file_name(branch: &str) -> String {
-    branch.replace('%', "%25").replace('/', "%2F")
-}
-
-/// The bytes of each file of a Yard Log's folder that a read met, by name.
-pub(crate) type Read = BTreeMap<String, Vec<u8>>;

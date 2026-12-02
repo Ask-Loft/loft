@@ -42770,7 +42770,7 @@ links:
     tests:
       - file: "crates/yardlog-store/tests/boundary.rs"
         name: "the_store_of_yard_log_writes_its_files_only_through_the_ports_journal"
-        body: 9eb868bb15c4c5210958d3af647119876accf6f985a5cf399eaca292803890b3
+        body: 6602c4a1f4fd9e7c8ef07e2ee357d2bc72b781cf2f3f325fb53091f8a8dbbac0
   - node: 01a16469-559e-73c4-85f2-71b51acd97b7
     reviewed: 30d8926af04ea1cf57b993a0acd04dae94b36e8ce99513e83612fa4061e10e32
     tests:
