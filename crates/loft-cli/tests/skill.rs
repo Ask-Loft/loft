@@ -6,8 +6,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::Path;
 
+use crate::common::skill::markdown::{rows_by_span, table, tables};
 use crate::common::{Scratch, skill_source, stdout};
-use crate::markdown::{rows_by_span, table, tables};
 use loftspec::inspect::lint::RuleId;
 use serde_json::Value;
 

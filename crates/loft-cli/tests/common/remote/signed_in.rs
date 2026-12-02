@@ -14,8 +14,8 @@ use software_plant::remote::wire::sha256_hex;
 use software_plant::remote::{Grant, Remote, StoredState};
 use software_plant::{BrowserScenario, Clock, GitScenario, InstalledBrowser};
 
-use super::remote::{History, spec};
-use super::{EPOCH, Scratch, tree};
+use crate::common::remote::{History, spec};
+use crate::common::{EPOCH, Scratch, tree};
 
 /// Rewrites the manifest under `scratch` to name `remote`, marked `connected` or not.
 pub fn name_remote(scratch: &Scratch, remote: Option<&str>, connected: bool) {

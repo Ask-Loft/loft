@@ -1,7 +1,7 @@
 //! The pre-approval of the specification's edits that a plan carries in its
 //! `preapprovesSpecEdits` field, as `loft yard write` keeps it and `loft yard read` gives it.
 
-use crate::yard::{Yard, block};
+use crate::common::yard::{Yard, block};
 
 #[test]
 fn a_plan_keeps_its_pre_approval_and_a_plan_without_the_field_pre_approves_nothing() {

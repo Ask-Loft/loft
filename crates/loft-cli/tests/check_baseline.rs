@@ -5,9 +5,9 @@
 use std::fs;
 use std::process::Output;
 
-use crate::base::{COMMIT, based_on_now};
+use crate::common::base::{COMMIT, based_on_now};
+use crate::common::schema;
 use crate::common::{EPOCH, Scratch, stderr, stdout};
-use crate::schema;
 use serde_json::Value;
 use sha2::{Digest as _, Sha256};
 use software_plant::{Clock, GitScenario};

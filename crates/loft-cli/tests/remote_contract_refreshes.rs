@@ -28,12 +28,12 @@
 use serde_json::{Value, json};
 use software_plant::remote::{Companion, Remote, RemoteScenario};
 
-use crate::common::calls::Answer;
-use crate::common::oauth::{
+use crate::common::remote::calls::Answer;
+use crate::common::remote::oauth::{
     KEY, UNSERVED, assert_oauth_error, assert_oauth_error_for, assert_same_answer, challenge_at,
     companion_metadata, discover, fetch, metadata, parameter, refresh_for, registered,
 };
-use crate::common::resources::{
+use crate::common::remote::resources::{
     Signed, companions_at, head_with, kept, kept_unexpired, signed_over,
 };
 use crate::remote_contract::assert_problem;

@@ -3,8 +3,8 @@
 
 use serde_json::Value;
 
-use crate::served::Served;
-use crate::yard::Yard;
+use crate::common::served::Served;
+use crate::common::yard::Yard;
 use crate::yard_serve_events::log;
 
 const STAGE: &str = r#"[{"id": "build", "kind": "stage", "title": "Build", "status": "planned"}]"#;

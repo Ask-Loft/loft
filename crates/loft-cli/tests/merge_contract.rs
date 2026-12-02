@@ -6,8 +6,8 @@ use std::collections::BTreeSet;
 use std::fs;
 use std::process::Output;
 
+use crate::common::repo::Repo;
 use crate::common::{Scratch, stderr, stdout};
-use crate::repo::Repo;
 
 const SHARE: &str = "products/reading-list/sharing/share-a-list.yaml";
 const ADD: &str = "products/reading-list/shelf/add-a-book.yaml";

@@ -10,13 +10,13 @@ use software_plant::http::{Answer, Request, Responder, Response, Server};
 use software_plant::remote::wire::{pairs, value};
 use software_plant::remote::{Metadata, Remote, RemoteScenario, document_address, document_path};
 
-use crate::common::calls::call;
-use crate::common::oauth::{named_elsewhere, parameter};
+use crate::common::remote::calls::call;
 use crate::common::remote::history;
-use crate::common::signed_in::{name_remote, run, sign_ins_file};
+use crate::common::remote::oauth::{named_elsewhere, parameter};
+use crate::common::remote::signed_in::{name_remote, run, sign_ins_file};
+use crate::common::schema;
 use crate::common::{Scratch, tree};
 use crate::remote_connect::{assert_nothing_written, published};
-use crate::schema;
 
 /// Runs `loft remote login` for a Reading List connected to a simulator of `scenario`, and gives
 /// the simulator, the scratch directory, the output and the addresses the browser was given.

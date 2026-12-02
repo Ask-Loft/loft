@@ -6,9 +6,9 @@ use std::fs;
 use serde_json::{Value, json};
 use yardlog_store::lock;
 
+use crate::common::snapshot::snapshot;
 use crate::common::stderr;
-use crate::snapshot::snapshot;
-use crate::yard::{ASK, Yard};
+use crate::common::yard::{ASK, Yard};
 
 /// The briefing of session `s1`'s subagent `w1`, or of its main agent where `agent` is none.
 fn context(yard: &Yard, agent: Option<&str>, extra: &[&str]) -> Value {

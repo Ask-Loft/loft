@@ -9,8 +9,8 @@ use serde_json::Value;
 use software_plant::GitScenario;
 use software_plant::git::Call;
 
+use crate::common::schema;
 use crate::common::{Scratch, stderr, stdout};
-use crate::schema;
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 

@@ -5,7 +5,7 @@
 use std::collections::BTreeSet;
 use std::fs;
 
-use crate::common::disclosure::{disclosed, names};
+use crate::common::skill::disclosure::{disclosed, names};
 use crate::common::{Scratch, stderr, workspace};
 
 const SKILL: &str = "plugins/claude/loft/skills/yard";

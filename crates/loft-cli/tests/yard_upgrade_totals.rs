@@ -8,9 +8,9 @@ use std::fs;
 
 use serde_json::{Value, json};
 
-use crate::served::Served;
-use crate::snapshot::snapshot;
-use crate::yard::{ASK, BRANCH, Yard};
+use crate::common::served::Served;
+use crate::common::snapshot::snapshot;
+use crate::common::yard::{ASK, BRANCH, Yard};
 use crate::yard_upgrade::{conforming, upgrade};
 
 /// A Codex session's totals as a page server wrote them before cache writes were classified:

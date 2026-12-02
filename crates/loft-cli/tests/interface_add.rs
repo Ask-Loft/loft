@@ -9,13 +9,13 @@ use serde_json::{Value, json};
 use software_plant::BrowserScenario;
 use software_plant::remote::{Remote, RemoteScenario, TOKEN, document_path};
 
-use crate::common::copies::{HANDLE, OTHER};
-use crate::common::others::{COPY, listing, shelves, shelves_remote};
 use crate::common::remote::History;
-use crate::common::signed_in::{self, keep, sign_ins};
+use crate::common::remote::copies::{HANDLE, OTHER};
+use crate::common::remote::others::{COPY, listing, shelves, shelves_remote};
+use crate::common::remote::signed_in::{self, keep, sign_ins};
+use crate::common::schema;
 use crate::common::{Scratch, stderr, stdout, tree};
 use crate::interfaces::LOOKUP;
-use crate::schema;
 
 /// A tree connected to its own remote, listing the other document where `listed`, with a
 /// sign-in to the other document's remote, which holds two states of it.

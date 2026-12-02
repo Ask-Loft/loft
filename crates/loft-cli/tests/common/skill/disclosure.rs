@@ -3,7 +3,7 @@
 
 use std::fs;
 
-use super::workspace;
+use crate::common::workspace;
 
 /// The text of `file` and of each file of `folder` after it, in the order of their names, with
 /// every run of white space one space, so a phrase reads across lines.

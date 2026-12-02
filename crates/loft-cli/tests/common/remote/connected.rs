@@ -9,9 +9,9 @@ use software_plant::http::Request;
 use software_plant::remote::{RESOURCE, Remote, RemoteScenario};
 use software_plant::{BrowserScenario, Clock, GitScenario};
 
-use super::remote::{History, history, with_criterion};
-use super::signed_in::{self, document, granted, keep, name_remote, repository};
-use super::{EPOCH, Scratch, tree};
+use crate::common::remote::signed_in::{self, document, granted, keep, name_remote, repository};
+use crate::common::remote::{History, history, with_criterion};
+use crate::common::{EPOCH, Scratch, tree};
 
 /// The key of the criterion each change adds.
 pub const ADDED: &str = "01a18e40-0000-7000-8000-000000000001";

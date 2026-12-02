@@ -3,18 +3,20 @@
 //! clock, and the git simulator for a command that reads the repository, with no `git` on the
 //! search path otherwise; or, for a contract suite, under real git.
 
-pub mod calls;
-pub mod connected;
-pub mod copies;
-pub mod disclosure;
+pub mod base;
+pub mod commands;
+pub mod help;
 #[cfg(unix)]
 pub mod npm;
-pub mod oauth;
-pub mod others;
 pub mod remote;
-pub mod resources;
-pub mod signed_in;
+pub mod repo;
+pub mod schema;
+pub mod served;
+pub mod skill;
+pub mod snapshot;
 pub mod telemetry;
+pub mod workflow;
+pub mod yard;
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};

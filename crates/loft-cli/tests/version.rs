@@ -1,7 +1,7 @@
 //! `loft --version` (F-46): the tool release with the format and the hashing algorithm it
 //! implements, on three fixed lines or as one JSON document.
 
-use crate::schema;
+use crate::common::schema;
 
 use std::process::{Command, Output};
 

@@ -4,8 +4,8 @@
 use std::fs;
 use std::process::Output;
 
+use crate::common::schema;
 use crate::common::{EPOCH, Scratch, stderr, stdout};
-use crate::schema;
 use loftspec::change::publish::{LOCK, Lock};
 use loftspec::model::conflict::{Conflict, ConflictOwner, ConflictValue, FieldPath};
 use serde_json::Value;

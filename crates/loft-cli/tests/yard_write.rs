@@ -4,9 +4,9 @@
 
 use serde_json::json;
 
+use crate::common::snapshot::snapshot;
 use crate::common::stderr;
-use crate::snapshot::snapshot;
-use crate::yard::{ASK, BRANCH, EPOCH_TEXT, Yard, block, document};
+use crate::common::yard::{ASK, BRANCH, EPOCH_TEXT, Yard, block, document};
 
 #[test]
 fn the_first_write_opens_the_branch_s_yard_log_with_a_root_whose_folder_follows_the_branch() {

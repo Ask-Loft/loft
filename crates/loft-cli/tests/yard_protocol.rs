@@ -9,9 +9,9 @@ use std::fs;
 use serde_json::{Value, json};
 use software_plant::{Clock, GitScenario};
 
+use crate::common::snapshot::snapshot;
+use crate::common::yard::{Yard, document};
 use crate::common::{EPOCH, Scratch, workspace};
-use crate::snapshot::snapshot;
-use crate::yard::{Yard, document};
 use crate::yard_commands::schema_fields;
 
 fn protocol(scratch: &Scratch, git: Option<&GitScenario>) -> Value {
@@ -196,7 +196,7 @@ fn a_session_with_no_working_stage_in_another_worktree_gets_the_report_of_the_di
         working_tree(&yard, &["--session", "s2"]),
         working_tree(&yard, &[])
     );
-    yard.write("s3", crate::yard::ASK, &[]);
+    yard.write("s3", crate::common::yard::ASK, &[]);
     assert_eq!(
         working_tree(&yard, &["--session", "s2"]),
         json!({"usesLoft": true, "by": "yard-log"})

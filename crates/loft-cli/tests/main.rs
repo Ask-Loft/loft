@@ -2,29 +2,9 @@
 //! this one, and the modules they share. One binary is linked once, and checked once by the
 //! operating system before its first run.
 
-#[path = "common/base.rs"]
-mod base;
 mod browser_contract;
-#[path = "common/commands.rs"]
-mod commands;
 mod common;
 mod conformance;
-#[path = "common/help.rs"]
-mod help;
-#[path = "common/markdown.rs"]
-mod markdown;
-#[path = "common/repo.rs"]
-mod repo;
-#[path = "common/schema.rs"]
-mod schema;
-#[path = "common/served.rs"]
-mod served;
-#[path = "common/snapshot.rs"]
-mod snapshot;
-#[path = "common/workflow.rs"]
-mod workflow;
-#[path = "common/yard.rs"]
-mod yard;
 
 mod american_english;
 mod check;

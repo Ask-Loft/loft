@@ -12,8 +12,8 @@ use std::process::Command;
 use serde_json::{Map, Value, json};
 use software_plant::{Clock, GitScenario};
 
-use crate::served::Served;
-use crate::yard::Yard;
+use crate::common::served::Served;
+use crate::common::yard::Yard;
 
 /// The Yard Log the page opens on: an active stage with a note, a planned one, and a question
 /// sent to the person.
@@ -80,7 +80,7 @@ fn the_page_meets_its_criteria_in_a_headless_browser() {
         "url": format!("http://127.0.0.1:{}/", served.port),
         "token": served.token(),
         "tree": yard.scratch.0.canonicalize().unwrap(),
-        "branch": crate::yard::BRANCH,
+        "branch": crate::common::yard::BRANCH,
         "driver": driver(&yard),
         "other": driver(&other),
         "unserved": unserved_driver,

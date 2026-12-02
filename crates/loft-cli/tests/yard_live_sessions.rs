@@ -6,8 +6,8 @@ use std::fs;
 
 use serde_json::json;
 
-use crate::snapshot::snapshot;
-use crate::yard::{BRANCH, Yard};
+use crate::common::snapshot::snapshot;
+use crate::common::yard::{BRANCH, Yard};
 use crate::yard_serve_consult::described;
 use crate::yard_serve_events::{event, open, post, tokens};
 

@@ -8,8 +8,10 @@ use loftspec::codec::schema;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 
+use crate::common::skill::markdown::{
+    Described, field_tables, rows_by_span, section, spans, table,
+};
 use crate::common::skill_source;
-use crate::markdown::{Described, field_tables, rows_by_span, section, spans, table};
 use loftspec::base::content::statement::{EarsForm, Form};
 use loftspec::codec::schema::{Field, Item, Kind, Scalar, Target, field};
 use loftspec::identity::Key;

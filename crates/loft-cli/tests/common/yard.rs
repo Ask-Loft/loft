@@ -10,9 +10,9 @@ use std::process::{Child, Output, Stdio};
 use serde_json::{Value, json};
 use software_plant::{Clock, GitScenario};
 
-use crate::base::based_on_now;
+use crate::common::base::based_on_now;
+use crate::common::schema;
 use crate::common::{EPOCH, Scratch, workspace};
-use crate::schema;
 
 /// The directory of the live copies of the session files of `branch`'s Yard Log in the worktree
 /// whose top is `tree`, in its git directory, `.git`.

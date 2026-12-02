@@ -7,12 +7,12 @@ use std::os::unix::fs::symlink;
 use std::path::Path;
 use std::process::Output;
 
+use crate::common::help;
+use crate::common::schema;
+use crate::common::snapshot::snapshot;
 use crate::common::telemetry::{asking, sent};
 use crate::common::{EPOCH, Scratch, skill_source, stderr, stdout};
-use crate::help;
-use crate::schema;
 use crate::skill_install::{CLAUDE, CODEX, installed};
-use crate::snapshot::snapshot;
 use serde_json::{Value, json};
 use software_plant::releases::Release;
 use software_plant::{Clock, ReleaseFeed};

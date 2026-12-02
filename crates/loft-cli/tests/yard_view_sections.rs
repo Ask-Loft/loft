@@ -4,7 +4,7 @@
 
 use serde_json::Value;
 
-use crate::yard::Yard;
+use crate::common::yard::Yard;
 use crate::yard_view_constraints::{ADD_A_BOOK, assert_boxed_beneath, diagram};
 use crate::yard_view_reports::node;
 

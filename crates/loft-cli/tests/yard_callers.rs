@@ -6,7 +6,7 @@
 use serde_json::json;
 
 use crate::common::stderr;
-use crate::yard::{ASK, BRANCH, Yard, block, document};
+use crate::common::yard::{ASK, BRANCH, Yard, block, document};
 
 #[test]
 fn a_command_run_without_agent_acts_for_the_session_s_main_agent() {

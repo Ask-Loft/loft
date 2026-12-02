@@ -1,6 +1,14 @@
 //! Published states for the remote's tests: the Reading List published once, then changed and
 //! published again, each state as a remote holds it.
 
+pub mod calls;
+pub mod connected;
+pub mod copies;
+pub mod oauth;
+pub mod others;
+pub mod resources;
+pub mod signed_in;
+
 use std::collections::BTreeMap;
 
 use loftspec::change::publish::{self, Lock, Made, Publication, PublishedAt, ReadTree};
@@ -10,7 +18,7 @@ use serde_json::Value;
 use software_plant::http::{Answer, Request, Responder, Response};
 use software_plant::remote::{Remote, StoredState, document_path};
 
-use super::{EPOCH, reading_list};
+use crate::common::{EPOCH, reading_list};
 
 /// A document's published history: its key and each state, from publish sequence 1.
 pub struct History {

@@ -6,8 +6,8 @@ use std::fs;
 
 use serde_json::json;
 
-use crate::served::Served;
-use crate::yard::{ASK, BRANCH, Yard};
+use crate::common::served::Served;
+use crate::common::yard::{ASK, BRANCH, Yard};
 use crate::yard_serve_logs::tree;
 
 #[test]

@@ -6,9 +6,9 @@ use std::fs;
 use std::process::Command;
 use std::sync::OnceLock;
 
-use crate::common::others::{self, listing, shelves_remote};
+use crate::common::remote::others::{self, listing, shelves_remote};
+use crate::common::remote::signed_in::{name_remote, place};
 use crate::common::remote::{History, history};
-use crate::common::signed_in::{name_remote, place};
 use crate::common::{EPOCH, Scratch};
 use software_plant::remote::{Remote, RemoteScenario, TOKEN};
 use software_plant::{Clock, GitScenario};

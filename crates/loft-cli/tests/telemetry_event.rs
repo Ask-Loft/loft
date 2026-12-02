@@ -4,10 +4,10 @@ use std::fs;
 use std::process::Command;
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use crate::common::repo::Repo;
+use crate::common::schema;
 use crate::common::telemetry::{EVENT_SCHEMA, Sent, events, sending, sent, sent_with, the_event};
 use crate::common::{EPOCH, Scratch, isolate, stderr, stdout};
-use crate::repo::Repo;
-use crate::schema;
 use loftspec::change::publish::PublishedAt;
 use serde_json::{Value, json};
 use software_plant::{Clock, Collector, GitScenario};

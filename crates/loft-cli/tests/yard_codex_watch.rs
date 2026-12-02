@@ -7,8 +7,8 @@ use std::time::Duration;
 use serde_json::{Value, json};
 use yardlog_store::lock;
 
-use crate::served::{LOOPBACK, Served, free_port, machine_address, within};
-use crate::yard::Yard;
+use crate::common::served::{LOOPBACK, Served, free_port, machine_address, within};
+use crate::common::yard::Yard;
 use crate::yard_codex::{Worker, event, hook, watch};
 
 fn worker<'a>(yard: &'a Yard, input: &Value, port: u16) -> Worker<'a> {

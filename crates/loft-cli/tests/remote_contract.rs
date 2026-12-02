@@ -12,7 +12,7 @@ use serde_json::{Value, json};
 use software_plant::remote::problem::CODES;
 use software_plant::remote::{Remote, RemoteScenario, StoredState, TOKEN};
 
-use crate::common::calls::{Answer, agent, call};
+use crate::common::remote::calls::{Answer, agent, call};
 use crate::common::remote::{History, history};
 
 pub fn get(remote: &Remote, path: &str) -> Answer {

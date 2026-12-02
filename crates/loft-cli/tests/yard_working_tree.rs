@@ -7,7 +7,7 @@ use std::fs;
 use serde_json::{Value, json};
 
 use crate::common::Scratch;
-use crate::yard::{ASK, BRANCH, Yard, block, document};
+use crate::common::yard::{ASK, BRANCH, Yard, block, document};
 use crate::yard_wait::wait;
 
 const THERE: &str = r#"[{"id": "there", "kind": "stage", "title": "There", "status": "active"}]"#;
@@ -159,7 +159,7 @@ fn each_write_records_its_worktree_and_time_for_the_session_and_a_read_records_n
     yard.write("s1", THERE, &["--tree", &path(&there)]);
     let record = yard.home_file("session-trees.json");
     let write = &record["s1"][top(&there).as_str()]["main"];
-    assert_eq!(write["at"], crate::yard::EPOCH_TEXT, "{record}");
+    assert_eq!(write["at"], crate::common::yard::EPOCH_TEXT, "{record}");
     assert!(write["order"].is_u64(), "{record}");
     let file = yard.scratch.home().join(".yard/session-trees.json");
     let before = fs::read(&file).unwrap();

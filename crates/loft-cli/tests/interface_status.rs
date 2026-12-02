@@ -7,7 +7,7 @@ use std::fs;
 use serde_json::Value;
 use software_plant::remote::Remote;
 
-use crate::common::others::COPY;
+use crate::common::remote::others::COPY;
 use crate::common::{Scratch, stderr, stdout, tree};
 use crate::interface_add::{conforming, interface, ready};
 
@@ -120,10 +120,10 @@ fn a_copy_whose_labels_differ_from_its_pinned_state_is_a_mismatch_naming_the_lab
 #[test]
 fn status_without_a_kept_sign_in_says_that_login_makes_one_and_opens_no_browser() {
     let (scratch, _remote) = holding(&["shelves:IF-1"], &[]);
-    crate::common::signed_in::keep(&scratch, &serde_json::json!({}));
+    crate::common::remote::signed_in::keep(&scratch, &serde_json::json!({}));
     let before = tree(&scratch.0);
     let args = ["interface", "status", "--format", "json"];
-    let (output, browser) = crate::common::signed_in::run(
+    let (output, browser) = crate::common::remote::signed_in::run(
         &scratch,
         &args,
         software_plant::BrowserScenario::Visiting,
@@ -144,10 +144,10 @@ fn status_without_a_kept_sign_in_says_that_login_makes_one_and_opens_no_browser(
 
 #[test]
 fn a_copy_whose_node_the_head_replaced_under_a_new_key_is_behind() {
-    let history = crate::common::others::rekeyed();
-    let remote = crate::common::others::shelves_remote(&history);
+    let history = crate::common::remote::others::rekeyed();
+    let remote = crate::common::remote::others::shelves_remote(&history);
     let scratch = Scratch::with_reading_list();
-    crate::common::others::listing(&scratch, &remote, true);
+    crate::common::remote::others::listing(&scratch, &remote, true);
     let output = interface(&scratch, &["add", "shelves:IF-1", "--at", "1"]);
     assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
     let (code, document) = status(&scratch);

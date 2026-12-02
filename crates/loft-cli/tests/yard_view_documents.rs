@@ -10,11 +10,11 @@ use loftspec::identity::Key;
 use loftspec::slug::Slug;
 use serde_json::Value;
 
-use crate::common::copies::{HANDLE, OTHER_REMOTE, copy_lookup};
-use crate::common::others::{ADDED, COPY, DROPPED, shelves};
+use crate::common::remote::copies::{HANDLE, OTHER_REMOTE, copy_lookup};
+use crate::common::remote::others::{ADDED, COPY, DROPPED, shelves};
 use crate::common::remote::spec;
+use crate::common::yard::Yard;
 use crate::interfaces::{LOOKUP, SHELF_STORE, add_lookup};
-use crate::yard::Yard;
 use crate::yard_view_constraints::diagram;
 use crate::yard_view_reports::node;
 

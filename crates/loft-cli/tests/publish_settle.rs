@@ -6,9 +6,9 @@
 use std::fs;
 use std::process::Output;
 
+use crate::common::schema;
+use crate::common::snapshot::snapshot;
 use crate::common::{EPOCH, Scratch, stderr, stdout};
-use crate::schema;
-use crate::snapshot::snapshot;
 use loftspec::change::merge::merge_file;
 use loftspec::paths::SpecPath;
 use serde_json::json;

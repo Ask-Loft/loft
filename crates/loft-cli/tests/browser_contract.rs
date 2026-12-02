@@ -10,7 +10,7 @@ use software_plant::http::{Answer, Request, Responder, Response, Server};
 use software_plant::{BrowserScenario, InstalledBrowser, browser_executable};
 
 use crate::common::Scratch;
-use crate::served::within;
+use crate::common::served::within;
 
 /// Redirects `/start` to `/landing`, and answers every other path with a page.
 struct Redirecting;

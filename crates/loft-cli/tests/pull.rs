@@ -12,9 +12,9 @@ use loftspec::paths::SpecPath;
 use software_plant::BrowserScenario;
 use software_plant::remote::{RemoteScenario, StoredState, document_path};
 
-use crate::common::connected::{Connected, connected, serve, written_lock};
+use crate::common::remote::connected::{Connected, connected, serve, written_lock};
+use crate::common::remote::signed_in::{self, document, name_remote, place};
 use crate::common::remote::{History, history, publish_at, spec, stored, wire};
-use crate::common::signed_in::{self, document, name_remote, place};
 use crate::common::{EPOCH, Scratch, tree};
 
 /// The Product's file, whose body the tests change.

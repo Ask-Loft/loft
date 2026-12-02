@@ -8,8 +8,8 @@ use software_plant::remote::{RemoteScenario, Visibility};
 use software_plant::{BrowserScenario, GitScenario};
 
 use crate::common::Scratch;
-use crate::common::connected::{connected, serve};
-use crate::common::signed_in::{self, document};
+use crate::common::remote::connected::{connected, serve};
+use crate::common::remote::signed_in::{self, document};
 use crate::remote_connect::codec_key;
 
 /// The words every line on the visibility begins with.

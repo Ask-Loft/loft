@@ -4,8 +4,8 @@ use std::fs;
 
 use serde_json::{Value, json};
 
-use crate::served::Served;
-use crate::yard::Yard;
+use crate::common::served::Served;
+use crate::common::yard::Yard;
 use crate::yard_serve_events::{event, open, post, session_file, tokens};
 
 fn request(yard: &Yard, id: &str, input: u64) -> Value {
@@ -84,7 +84,11 @@ fn an_identified_retry_repairs_derived_totals_after_replay_without_another_charg
     let sample = request(&yard, "recover-derived-totals", 7);
     post(&served, std::slice::from_ref(&sample));
     drop(served);
-    fs::remove_file(yard.live(crate::yard::BRANCH).join("tokens/s1.yaml")).unwrap();
+    fs::remove_file(
+        yard.live(crate::common::yard::BRANCH)
+            .join("tokens/s1.yaml"),
+    )
+    .unwrap();
     let served = Served::start(&yard, &[]);
     post(&served, &[sample]);
     assert_eq!(recorded(&yard, "s1"), 1);
@@ -95,7 +99,7 @@ fn an_identified_retry_repairs_derived_totals_after_replay_without_another_charg
 fn moving_an_identified_payload_to_another_tree_does_not_escape_its_session_receipt() {
     let (yard, served) = open();
     let other = Yard::new();
-    other.write("s1", crate::yard::ASK, &[]);
+    other.write("s1", crate::common::yard::ASK, &[]);
     let mut sample = request(&yard, "same-session-receipt", 7);
     post(&served, std::slice::from_ref(&sample));
     sample["dir"] = json!(other.scratch.0.canonicalize().unwrap());

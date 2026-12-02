@@ -7,8 +7,8 @@ use std::path::Path;
 
 use serde_json::Value;
 
-use crate::snapshot::snapshot;
-use crate::yard::{ASK, BRANCH, Yard, block, on_head as on};
+use crate::common::snapshot::snapshot;
+use crate::common::yard::{ASK, BRANCH, Yard, block, on_head as on};
 use crate::yard_published::merged;
 
 /// The root file of Yard Log in `folder`.

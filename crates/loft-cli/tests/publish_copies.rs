@@ -9,9 +9,9 @@ use serde_json::json;
 use software_plant::remote::{Remote, RemoteScenario};
 use software_plant::{BrowserScenario, Clock, InstalledBrowser};
 
-use crate::common::connected::{Connected, connected, paths};
-use crate::common::others::{COPY, list, shelves, shelves_remote, shelves_scenario};
-use crate::common::signed_in::{self, document, granted, keep, sign_ins};
+use crate::common::remote::connected::{Connected, connected, paths};
+use crate::common::remote::others::{COPY, list, shelves, shelves_remote, shelves_scenario};
+use crate::common::remote::signed_in::{self, document, granted, keep, sign_ins};
 use crate::common::{EPOCH, stderr, tree};
 
 /// A published, connected tree with a criterion to publish and a copy of the other document's

@@ -4,7 +4,7 @@
 
 use serde_json::json;
 
-use crate::yard::Yard;
+use crate::common::yard::Yard;
 use crate::yard_claude_guards::{PRODUCT, approved, denied, running, served, viewed};
 use crate::yard_claude_hook::hook;
 

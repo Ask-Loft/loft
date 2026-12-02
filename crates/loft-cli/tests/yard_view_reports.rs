@@ -8,7 +8,7 @@ use serde_json::Value;
 use software_plant::GitScenario;
 
 use crate::common::tree;
-use crate::yard::{Yard, block};
+use crate::common::yard::{Yard, block};
 
 /// The commit that last wrote the lock, in the tests that script one.
 const PUBLISHED: &str = "5ab1e0005ab1e0005ab1e0005ab1e0005ab1e000";

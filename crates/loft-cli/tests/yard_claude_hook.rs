@@ -6,8 +6,8 @@ use std::fs;
 use serde_json::{Value, json};
 use software_plant::{Clock, GitScenario};
 
+use crate::common::yard::{Yard, document};
 use crate::common::{EPOCH, stderr};
-use crate::yard::{Yard, document};
 
 /// The line the context ends with, as the Loft mod gives it.
 const FOOTER: &str = "Read Yard Log with `yard_read` before writing.";

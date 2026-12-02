@@ -16,8 +16,8 @@ use software_plant::http::{Answer, Request, Responder, Response, Server};
 use software_plant::remote::wire::{pairs, query, value};
 use software_plant::remote::{Remote, RemoteScenario};
 
-use crate::common::connected::{Connected, connected};
-use crate::common::signed_in::{granted, keep, name_remote, run, sign_ins_file};
+use crate::common::remote::connected::{Connected, connected};
+use crate::common::remote::signed_in::{granted, keep, name_remote, run, sign_ins_file};
 use crate::common::{Scratch, stderr, tree};
 
 /// Text that holds control characters of both ranges, a bidirectional control and a backslash.

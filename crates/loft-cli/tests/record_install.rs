@@ -5,8 +5,8 @@ use std::fs;
 use std::path::PathBuf;
 use std::process::Output;
 
+use crate::common::schema;
 use crate::common::{EPOCH, Scratch, stderr, stdout};
-use crate::schema;
 use serde_json::{Value, json};
 use software_plant::Clock;
 

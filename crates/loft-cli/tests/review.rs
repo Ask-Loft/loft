@@ -5,10 +5,10 @@
 use std::fs;
 use std::process::Output;
 
-use crate::base::{COMMIT, based_on_now};
+use crate::common::base::{COMMIT, based_on_now};
+use crate::common::schema;
+use crate::common::snapshot::snapshot;
 use crate::common::{EPOCH, Scratch, stderr, stdout, tree};
-use crate::schema;
-use crate::snapshot::snapshot;
 use serde_json::Value;
 use software_plant::{Clock, GitScenario};
 

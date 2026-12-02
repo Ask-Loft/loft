@@ -5,9 +5,9 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use crate::common::schema;
+use crate::common::snapshot::snapshot;
 use crate::common::{Scratch, stderr, stdout, tree};
-use crate::schema;
-use crate::snapshot::snapshot;
 use loftspec::codec;
 use loftspec::interop::convert::openspec::{Project, convert};
 use loftspec::model::document::Document;

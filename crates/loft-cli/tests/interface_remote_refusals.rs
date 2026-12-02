@@ -8,9 +8,9 @@ use serde_json::json;
 use software_plant::BrowserScenario;
 use software_plant::remote::{Remote, RemoteScenario, document_address};
 
-use crate::common::copies::{HANDLE, OTHER};
-use crate::common::others::{list, listing, shelves, shelves_remote};
-use crate::common::signed_in::{self, granted, keep, sign_ins};
+use crate::common::remote::copies::{HANDLE, OTHER};
+use crate::common::remote::others::{list, listing, shelves, shelves_remote};
+use crate::common::remote::signed_in::{self, granted, keep, sign_ins};
 use crate::common::{Scratch, stderr};
 use crate::interface_add::{conforming, interface, ready};
 

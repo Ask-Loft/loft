@@ -10,11 +10,11 @@ use loftspec::paths::SpecPath;
 use loftspec::slug::Slug;
 use software_plant::remote::{RemoteScenario, StoredState};
 
-use crate::common::connected::{Connected, connected};
-use crate::common::copies::{HANDLE, OTHER, OTHER_REMOTE};
-use crate::common::others::{COPY, shelves};
+use crate::common::remote::connected::{Connected, connected};
+use crate::common::remote::copies::{HANDLE, OTHER, OTHER_REMOTE};
+use crate::common::remote::others::{COPY, shelves};
+use crate::common::remote::signed_in::document;
 use crate::common::remote::{spec, stored};
-use crate::common::signed_in::document;
 use crate::common::{EPOCH, tree};
 use crate::interfaces::LOOKUP;
 use crate::pull::{BODY, PRODUCT, calls, pull};

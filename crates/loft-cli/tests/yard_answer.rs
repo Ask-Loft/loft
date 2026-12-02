@@ -5,8 +5,8 @@
 
 use serde_json::json;
 
-use crate::snapshot::snapshot;
-use crate::yard::{EPOCH_TEXT, Yard, block, document};
+use crate::common::snapshot::snapshot;
+use crate::common::yard::{EPOCH_TEXT, Yard, block, document};
 
 /// A sent batch of two questions, an approval and a plan.
 const ASKED: &str = r#"[

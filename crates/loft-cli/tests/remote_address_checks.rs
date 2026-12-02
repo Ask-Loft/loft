@@ -8,9 +8,9 @@ use std::process::Output;
 use software_plant::BrowserScenario;
 use software_plant::remote::{Remote, RemoteScenario, TOKEN};
 
-use crate::common::connected::{Connected, connected};
+use crate::common::remote::connected::{Connected, connected};
 use crate::common::remote::history;
-use crate::common::signed_in::{self, run, sign_ins_file};
+use crate::common::remote::signed_in::{self, run, sign_ins_file};
 use crate::common::{Scratch, tree};
 use crate::remote_connect::published;
 

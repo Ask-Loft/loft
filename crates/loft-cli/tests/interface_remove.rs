@@ -4,8 +4,8 @@
 
 use std::fs;
 
-use crate::common::others::COPY;
-use crate::common::signed_in::{self, keep, sign_ins};
+use crate::common::remote::others::COPY;
+use crate::common::remote::signed_in::{self, keep, sign_ins};
 use crate::common::{stderr, stdout, tree};
 use crate::interface_add::{conforming, interface, ready};
 use crate::interfaces::LOOKUP;

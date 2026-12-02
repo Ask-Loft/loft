@@ -8,9 +8,9 @@ use software_plant::BrowserScenario;
 use software_plant::http::{Answer, Request, Responder, Response, Server};
 use software_plant::remote::{RemoteScenario, TOKEN, document_address};
 
-use crate::common::connected::{Connected, connected};
 use crate::common::remote::Always;
-use crate::common::signed_in::{name_remote, run};
+use crate::common::remote::connected::{Connected, connected};
+use crate::common::remote::signed_in::{name_remote, run};
 use crate::common::{Scratch, stderr, tree};
 
 /// A response of `status` whose JSON `body` is padded with spaces to `length` bytes.

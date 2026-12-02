@@ -2,7 +2,7 @@
 
 use serde_json::json;
 
-use crate::yard::{ASK, Yard, document};
+use crate::common::yard::{ASK, Yard, document};
 
 fn question(id: &str) -> String {
     format!(

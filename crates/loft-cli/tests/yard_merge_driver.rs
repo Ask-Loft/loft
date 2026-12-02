@@ -11,9 +11,9 @@ use serde_json::{Value, json};
 use software_plant::Clock;
 use yardlog::codec::ROOT;
 
+use crate::common::schema;
+use crate::common::yard::{ASK, BRANCH, Yard};
 use crate::common::{EPOCH, stderr};
-use crate::schema;
-use crate::yard::{ASK, BRANCH, Yard};
 
 /// The three temporary files git hands the driver, at the top of the worktree.
 const INPUTS: [&str; 3] = [".merge_file_base", ".merge_file_ours", ".merge_file_theirs"];

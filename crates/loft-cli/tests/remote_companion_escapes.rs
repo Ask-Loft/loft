@@ -10,9 +10,9 @@ use serde_json::json;
 use software_plant::http::Server;
 use software_plant::remote::{Companion, CompanionFault, RESOURCE, RemoteScenario};
 
-use crate::common::connected::connected;
-use crate::common::oauth::RESOURCE_METADATA;
-use crate::common::signed_in::{granted_over, keep, kept_from};
+use crate::common::remote::connected::connected;
+use crate::common::remote::oauth::RESOURCE_METADATA;
+use crate::common::remote::signed_in::{granted_over, keep, kept_from};
 use crate::remote_escapes::{
     ESCAPED, HOSTILE, Spoiled, Spoiling, assert_named, assert_shown, login_at,
 };

@@ -6,7 +6,7 @@ use std::fs;
 use serde_json::{Value, json};
 
 use crate::common::Scratch;
-use crate::yard::{BRANCH, Yard};
+use crate::common::yard::{BRANCH, Yard};
 use crate::yard_serve_events::{event, open, post, posted_log, session_file, tokens};
 
 const THERE: &str = r#"[{"id": "there", "kind": "stage", "title": "There", "status": "active"}]"#;
@@ -28,7 +28,7 @@ fn work_there(yard: &Yard, there: &Scratch, batch: &str) {
 /// The live copy of session `s1`'s tokens file for the Yard Log of the worktree `there`, in its
 /// git directory, as text.
 fn tokens_there(there: &Scratch) -> Option<String> {
-    fs::read_to_string(crate::yard::live_at(&there.0, BRANCH).join("tokens/s1.yaml")).ok()
+    fs::read_to_string(crate::common::yard::live_at(&there.0, BRANCH).join("tokens/s1.yaml")).ok()
 }
 
 fn request(yard: &Yard, second: u32, input: u64) -> Value {

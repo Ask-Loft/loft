@@ -10,7 +10,7 @@ use yardlog::codec::ROOT;
 use yardlog::merge::merge_file;
 
 use crate::common::EPOCH;
-use crate::yard::{ASK, BRANCH, Yard, block};
+use crate::common::yard::{ASK, BRANCH, Yard, block};
 
 /// The files of a folder, by name.
 fn files(dir: &Path) -> BTreeMap<String, Vec<u8>> {

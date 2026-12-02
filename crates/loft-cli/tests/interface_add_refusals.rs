@@ -3,9 +3,9 @@
 //! held, a remote that serves the document itself, and a save its journal cannot make. Each
 //! exits 1 and writes nothing.
 
-use crate::common::connected::Connected;
-use crate::common::others::{listing, shelves, shelves_remote};
+use crate::common::remote::connected::Connected;
 use crate::common::remote::history;
+use crate::common::remote::others::{listing, shelves, shelves_remote};
 use crate::common::{Scratch, stderr, tree};
 use crate::interface_add::{conforming, interface, ready};
 use software_plant::remote::{Remote, RemoteScenario};
@@ -127,9 +127,9 @@ fn a_document_another_handle_lists_is_refused_naming_that_handle() {
 fn a_remote_that_holds_no_such_document_is_named_by_its_handle() {
     let (scratch, _history, remote) = ready(false);
     let address = format!("{}/documents/missing", remote.origin());
-    crate::common::signed_in::keep(
+    crate::common::remote::signed_in::keep(
         &scratch,
-        &serde_json::json!({ address.clone(): crate::common::signed_in::granted(&remote, 3600) }),
+        &serde_json::json!({ address.clone(): crate::common::remote::signed_in::granted(&remote, 3600) }),
     );
     let message = refused(&scratch, &["shelves:IF-1", "--remote", &address]);
     assert!(message.contains("shelves: the remote at"), "{message}");

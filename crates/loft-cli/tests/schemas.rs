@@ -8,9 +8,9 @@ use loftspec::inspect::lint::RuleId;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use crate::commands::COMMANDS;
+use crate::common::commands::COMMANDS;
+use crate::common::help;
 use crate::conformance::tagged_commands;
-use crate::help;
 use serde_json::{Value, json};
 
 fn schemas() -> PathBuf {

@@ -11,10 +11,10 @@ use software_plant::remote::wire::pairs;
 use software_plant::remote::{Companion, CompanionFault, RESOURCE, Remote, RemoteScenario};
 
 use crate::common::Scratch;
-use crate::common::copies::{HANDLE, OTHER};
-use crate::common::oauth::{RESOURCE_METADATA, companion_metadata, metadata, refresh};
-use crate::common::others::listing;
-use crate::common::signed_in::{self, sign_ins};
+use crate::common::remote::copies::{HANDLE, OTHER};
+use crate::common::remote::oauth::{RESOURCE_METADATA, companion_metadata, metadata, refresh};
+use crate::common::remote::others::listing;
+use crate::common::remote::signed_in::{self, sign_ins};
 use crate::remote_sign_in_refusals::login;
 
 /// Every value of `name` in the query of `url`, in order.

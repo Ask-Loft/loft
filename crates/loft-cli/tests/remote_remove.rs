@@ -6,7 +6,7 @@ use serde_json::json;
 use software_plant::BrowserScenario;
 use software_plant::remote::{Remote, RemoteScenario};
 
-use crate::common::signed_in::{
+use crate::common::remote::signed_in::{
     document, granted, keep, name_remote, run, sign_ins, sign_ins_file,
 };
 use crate::common::{Scratch, tree};
@@ -117,7 +117,7 @@ fn a_disconnect_says_to_commit_the_manifest() {
     let scratch = Scratch::with_reading_list();
     name_remote(
         &scratch,
-        Some(&crate::common::signed_in::example_address(
+        Some(&crate::common::remote::signed_in::example_address(
             "https://remote.example",
         )),
         true,
@@ -194,7 +194,7 @@ fn remove_is_refused_while_documents_lists_another_document_and_keeps_the_sign_i
     let remote = Remote::start(RemoteScenario::accepting("doc-remove"));
     let scratch = Scratch::with_reading_list();
     name_remote(&scratch, Some(&remote.address()), true);
-    crate::common::others::list(&scratch, "http://127.0.0.1:9/documents/shelves");
+    crate::common::remote::others::list(&scratch, "http://127.0.0.1:9/documents/shelves");
     keep(
         &scratch,
         &json!({ remote.address(): granted(&remote, 3600) }),

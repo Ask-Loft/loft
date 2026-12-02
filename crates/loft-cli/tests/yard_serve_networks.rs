@@ -5,8 +5,8 @@ use std::time::Duration;
 use serde_json::{Value, json};
 use yardlog_store::lock;
 
-use crate::served::{LOOPBACK, Served, first_document, free_port, machine_address, within};
-use crate::yard::Yard;
+use crate::common::served::{LOOPBACK, Served, first_document, free_port, machine_address, within};
+use crate::common::yard::Yard;
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 

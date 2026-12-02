@@ -8,11 +8,11 @@ use std::path::{Path, PathBuf};
 use loftspec_store::FileStore;
 use serde_json::{Value, json};
 
-use crate::commands::COMMANDS;
+use crate::common::commands::COMMANDS;
+use crate::common::schema::conforming;
+use crate::common::snapshot::snapshot;
 use crate::common::{Scratch, stderr, stdout};
 use crate::conformance::{tagged, tagged_commands};
-use crate::schema::conforming;
-use crate::snapshot::snapshot;
 
 const PRODUCT: &str = "products/reading-list/product.yaml";
 
@@ -56,7 +56,7 @@ fn each_command_that_reports_a_read_error_lists_reads_tree() {
     let tagged = tagged(TAG);
     for (slug, args, kind, _) in COMMANDS {
         let scratch = broken();
-        crate::commands::prepare(&scratch, kind);
+        crate::common::commands::prepare(&scratch, kind);
         let output = scratch.loft(args);
         let reports = output_text(&output)
             .lines()

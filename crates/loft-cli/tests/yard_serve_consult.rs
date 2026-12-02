@@ -5,8 +5,8 @@
 
 use serde_json::{Value, json};
 
-use crate::served::Served;
-use crate::yard::{ASK, BRANCH, Yard};
+use crate::common::served::Served;
+use crate::common::yard::{ASK, BRANCH, Yard};
 use crate::yard_serve_events::{dir, event, keys, open, post, session_file, tokens};
 
 /// A descriptor that declares `consults`, or one that does not.
@@ -321,7 +321,7 @@ fn the_page_server_gives_the_page_the_sums_as_the_command_reports_them() {
         let schema =
             std::fs::read_to_string(crate::common::workspace().join("schemas/yard-read.json"))
                 .unwrap();
-        crate::schema::conforming(&reply.body, &schema)
+        crate::common::schema::conforming(&reply.body, &schema)
     };
     assert_eq!(log()["consultationSums"]["measured"], false);
     post(

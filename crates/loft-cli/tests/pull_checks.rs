@@ -9,9 +9,9 @@ use software_plant::BrowserScenario;
 use software_plant::http::{Answer, Request, Responder, Response, Server};
 use software_plant::remote::{RemoteScenario, TOKEN, document_address};
 
-use crate::common::connected::{Connected, connected};
+use crate::common::remote::connected::{Connected, connected};
+use crate::common::remote::signed_in::{self, document, granted, keep, sign_ins_file};
 use crate::common::remote::{publish_at, spec, stored, wire, with_criterion};
-use crate::common::signed_in::{self, document, granted, keep, sign_ins_file};
 use crate::common::tree;
 use crate::pull::{BODY, DECISION, PRODUCT, behind, pull, with_body};
 
@@ -93,7 +93,7 @@ fn a_pull_with_nothing_to_write_reports_unchanged_naming_what_it_pulled() {
     assert_eq!(at_draft["outcome"], "unchanged");
     assert_eq!(at_draft["branch"], "feat/same");
     assert_eq!(tree(&run.scratch.0), before);
-    let (mut command, _) = crate::common::signed_in::command(
+    let (mut command, _) = crate::common::remote::signed_in::command(
         &run.scratch,
         software_plant::BrowserScenario::Absent,
         None,

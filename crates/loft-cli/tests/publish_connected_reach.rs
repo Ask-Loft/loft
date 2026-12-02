@@ -10,8 +10,8 @@ use software_plant::BrowserScenario;
 use software_plant::remote::wire::{pairs, value};
 use software_plant::remote::{RemoteScenario, TOKEN};
 
-use crate::common::connected::{Connected, connected};
-use crate::common::signed_in::{self, granted, keep, name_remote, sign_ins};
+use crate::common::remote::connected::{Connected, connected};
+use crate::common::remote::signed_in::{self, granted, keep, name_remote, sign_ins};
 use crate::common::tree;
 
 #[test]
@@ -19,7 +19,7 @@ fn the_environment_names_the_address_and_the_token_for_one_run() {
     let run = connected(1, 1, RemoteScenario::accepting);
     name_remote(
         &run.scratch,
-        Some(&crate::common::signed_in::example_address(
+        Some(&crate::common::remote::signed_in::example_address(
             "https://elsewhere.example",
         )),
         true,
@@ -56,7 +56,7 @@ fn without_a_sign_in_the_publish_is_refused_naming_the_address_and_login() {
     // The file holds a sign-in, but for another address.
     keep(
         &run.scratch,
-        &json!({ crate::common::signed_in::example_address("https://other.example"): granted(&run.remote, 3600) }),
+        &json!({ crate::common::remote::signed_in::example_address("https://other.example"): granted(&run.remote, 3600) }),
     );
     run.change();
     let output = run.publish();

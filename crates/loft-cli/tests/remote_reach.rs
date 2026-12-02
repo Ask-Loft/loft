@@ -10,8 +10,8 @@ use software_plant::remote::{RemoteScenario, TOKEN, document_address, document_p
 use software_plant::{BrowserScenario, Clock, Collector, ReleaseFeed};
 
 use crate::common::EPOCH;
-use crate::common::connected::{Connected, connected};
-use crate::common::signed_in::{self, granted, keep, sign_ins};
+use crate::common::remote::connected::{Connected, connected};
+use crate::common::remote::signed_in::{self, granted, keep, sign_ins};
 use crate::common::telemetry::{seen, sending};
 use crate::remote_sign_in_refusals::login;
 

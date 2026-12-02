@@ -4,8 +4,8 @@
 
 use serde_json::{Value, json};
 
-use crate::served::Served;
-use crate::yard::Yard;
+use crate::common::served::Served;
+use crate::common::yard::Yard;
 use crate::yard_serve_events::{event, keys, open, post, session_file, tokens};
 
 const EXPLORE: [&str; 4] = ["--agent", "a1", "--agent-type", "Explore"];

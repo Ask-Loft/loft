@@ -6,9 +6,9 @@
 use std::fs;
 use std::process::Output;
 
+use crate::common::schema;
+use crate::common::snapshot::{changed, snapshot};
 use crate::common::{EPOCH, Scratch, stderr};
-use crate::schema;
-use crate::snapshot::{changed, snapshot};
 use serde_json::Value;
 use software_plant::{Clock, GitScenario};
 

@@ -5,7 +5,7 @@
 
 use std::process::Output;
 
-use crate::commands::{COMMANDS, Fixture, fixture};
+use crate::common::commands::{COMMANDS, Fixture, fixture};
 use crate::common::{Scratch, stderr, stdout};
 use crate::conformance::{tagged, tagged_commands};
 use software_plant::GitScenario;

@@ -5,11 +5,11 @@
 use std::fs;
 use std::process::Output;
 
-use crate::commands::{Fixture, fixture};
+use crate::common::commands::{Fixture, fixture};
+use crate::common::snapshot::snapshot;
 use crate::common::{Scratch, stderr, stdout};
 use crate::conformance::tagged_commands;
 use crate::skill_install::{CLAUDE, CODEX};
-use crate::snapshot::snapshot;
 
 const TAG: &str = "writes-skill";
 const SETTINGS: &str = ".claude/settings.json";

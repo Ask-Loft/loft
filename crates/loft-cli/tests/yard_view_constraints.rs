@@ -6,7 +6,7 @@ use std::fs;
 
 use serde_json::Value;
 
-use crate::yard::Yard;
+use crate::common::yard::Yard;
 use crate::yard_view_reports::{CHANGE_LOG, node, parent, report};
 
 /// The Reading List's Product, whose Shelf Feature Group holds a Constraint.

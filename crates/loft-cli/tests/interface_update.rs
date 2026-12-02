@@ -8,7 +8,7 @@ use std::fs;
 use serde_json::Value;
 use software_plant::remote::Remote;
 
-use crate::common::others::COPY;
+use crate::common::remote::others::COPY;
 use crate::common::{Scratch, stderr, stdout};
 use crate::interface_add::{conforming, interface, ready};
 
@@ -162,7 +162,7 @@ fn a_copy_the_document_does_not_hold_is_refused() {
 /// state drops.
 fn mentioning_the_dropped_criterion() -> (Scratch, Remote) {
     let (scratch, remote) = pinned_at_first(&["shelves:IF-1"]);
-    let dropped = crate::common::others::DROPPED;
+    let dropped = crate::common::remote::others::DROPPED;
     scratch.edit(
         STORE,
         SCOPE,
@@ -209,9 +209,9 @@ fn an_update_whose_journal_cannot_save_moves_no_copy() {
 #[test]
 fn without_a_kept_sign_in_an_update_signs_the_person_in_to_the_other_remote_first() {
     let (scratch, remote) = pinned_at_first(&["shelves:IF-1"]);
-    crate::common::signed_in::keep(&scratch, &serde_json::json!({}));
+    crate::common::remote::signed_in::keep(&scratch, &serde_json::json!({}));
     let args = ["interface", "update"];
-    let (output, browser) = crate::common::signed_in::run(
+    let (output, browser) = crate::common::remote::signed_in::run(
         &scratch,
         &args,
         software_plant::BrowserScenario::Visiting,
@@ -219,7 +219,7 @@ fn without_a_kept_sign_in_an_update_signs_the_person_in_to_the_other_remote_firs
     );
     assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
     assert_eq!(browser.visits().len(), 1);
-    let kept = crate::common::signed_in::sign_ins(&scratch);
+    let kept = crate::common::remote::signed_in::sign_ins(&scratch);
     assert!(kept[remote.address()]["accessToken"].is_string());
 }
 
@@ -239,10 +239,10 @@ fn a_copy_at_the_head_that_is_not_the_copy_its_state_gives_is_taken_again() {
 
 #[test]
 fn two_copies_whose_interfaces_trade_slugs_both_keep_a_file() {
-    let history = crate::common::others::swapping();
-    let remote = crate::common::others::shelves_remote(&history);
+    let history = crate::common::remote::others::swapping();
+    let remote = crate::common::remote::others::shelves_remote(&history);
     let scratch = Scratch::with_reading_list();
-    crate::common::others::listing(&scratch, &remote, true);
+    crate::common::remote::others::listing(&scratch, &remote, true);
     for name in ["shelves:IF-1", "shelves:IF-2"] {
         let output = interface(&scratch, &["add", name, "--at", "1"]);
         assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
@@ -260,15 +260,15 @@ fn two_copies_whose_interfaces_trade_slugs_both_keep_a_file() {
 
 #[test]
 fn a_node_moved_to_another_copy_under_the_handle_is_not_dangling() {
-    let history = crate::common::others::moving();
-    let remote = crate::common::others::shelves_remote(&history);
+    let history = crate::common::remote::others::moving();
+    let remote = crate::common::remote::others::shelves_remote(&history);
     let scratch = Scratch::with_reading_list();
-    crate::common::others::listing(&scratch, &remote, true);
+    crate::common::remote::others::listing(&scratch, &remote, true);
     for name in ["shelves:IF-1", "shelves:IF-2"] {
         let output = interface(&scratch, &["add", name, "--at", "1"]);
         assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
     }
-    let dropped = crate::common::others::DROPPED;
+    let dropped = crate::common::remote::others::DROPPED;
     scratch.edit(
         STORE,
         SCOPE,

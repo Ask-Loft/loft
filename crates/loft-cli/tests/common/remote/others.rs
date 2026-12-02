@@ -14,10 +14,10 @@ use loftspec::slug::Slug;
 use serde_json::json;
 use software_plant::remote::{Remote, RemoteScenario};
 
-use super::copies::{HANDLE, OTHER};
-use super::remote::{History, publish_at, spec, stored};
-use super::signed_in::{granted, keep, name_remote};
-use super::{EPOCH, Scratch, tree};
+use crate::common::remote::copies::{HANDLE, OTHER};
+use crate::common::remote::signed_in::{granted, keep, name_remote};
+use crate::common::remote::{History, publish_at, spec, stored};
+use crate::common::{EPOCH, Scratch, tree};
 use crate::interfaces::add_lookup;
 
 /// The address of the tree's own remote, where nothing answers.

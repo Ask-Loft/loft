@@ -3,7 +3,7 @@
 
 use serde_json::json;
 
-use crate::yard::{Yard, document};
+use crate::common::yard::{Yard, document};
 
 #[test]
 fn loft_yard_continue_needs_no_git_repository() {

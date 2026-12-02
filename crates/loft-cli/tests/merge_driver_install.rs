@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 use std::{env, fs, process};
 
-use crate::schema;
+use crate::common::schema;
 use serde_json::{Value, json};
 use software_plant::GitScenario;
 

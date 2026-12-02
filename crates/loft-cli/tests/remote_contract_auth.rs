@@ -20,13 +20,13 @@ use software_plant::remote::wire::value;
 use software_plant::remote::{Remote, RemoteScenario, document_address};
 
 use crate::common::Scratch;
-use crate::common::oauth::{
+use crate::common::remote::oauth::{
     CALLBACK, GRANTS, KEY, REDIRECT, VERIFIER, assert_oauth_error, assert_oauth_error_for,
     assert_same_answer, authorize, client_metadata, coded, discover, exchange, form, location,
     metadata, refresh, register, register_as, registered,
 };
-use crate::common::resources::{Signed, kept, signed_over};
-use crate::common::signed_in::{kept_sign_in, name_remote, run};
+use crate::common::remote::resources::{Signed, kept, signed_over};
+use crate::common::remote::signed_in::{kept_sign_in, name_remote, run};
 use crate::remote_contract_refreshes::UNREFRESHED;
 
 #[test]

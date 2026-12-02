@@ -12,9 +12,9 @@ use serde_json::Value;
 use software_plant::Clock;
 use software_plant::real_git::setup_git;
 
+use crate::common::repo::Repo;
+use crate::common::yard::{ASK, block};
 use crate::common::{EPOCH, Scratch, stderr, stdout};
-use crate::repo::Repo;
-use crate::yard::{ASK, block};
 
 /// The branch both clones work on.
 const BRANCH: &str = "feat";

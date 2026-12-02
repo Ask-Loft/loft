@@ -9,15 +9,15 @@ use serde_json::{Value, json};
 use software_plant::Clock;
 use yardlog_store::lock;
 
-use crate::commands::{COMMANDS, fixture};
+use crate::common::commands::{COMMANDS, fixture};
+use crate::common::help;
+use crate::common::snapshot::snapshot;
+use crate::common::yard::{ASK, BRANCH, EPOCH_TEXT, Yard, block, document, name_server};
 use crate::common::{EPOCH, stderr, workspace};
 use crate::conformance::tagged;
-use crate::help;
-use crate::snapshot::snapshot;
-use crate::yard::{ASK, BRANCH, EPOCH_TEXT, Yard, block, document, name_server};
 
 /// The entries of the yard commands in the command table.
-fn yard_entries() -> Vec<crate::commands::Entry> {
+fn yard_entries() -> Vec<crate::common::commands::Entry> {
     COMMANDS
         .into_iter()
         .filter(|(_, args, ..)| args[0] == "yard")
@@ -55,7 +55,7 @@ fn each_yard_command_prints_one_document_its_own_schema_holds() {
         };
         assert_eq!(schema, format!("yard-{command}"), "{slug}");
         let scratch = fixture(kind);
-        let output = crate::commands::command(&scratch, kind)
+        let output = crate::common::commands::command(&scratch, kind)
             .args(args)
             .args(["--format", "json"])
             .output()

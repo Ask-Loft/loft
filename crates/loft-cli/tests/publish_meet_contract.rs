@@ -6,9 +6,9 @@
 use std::collections::BTreeMap;
 use std::fs;
 
+use crate::common::repo::Repo;
+use crate::common::snapshot::snapshot;
 use crate::common::{Scratch, stderr, stdout};
-use crate::repo::Repo;
-use crate::snapshot::snapshot;
 use software_plant::real_git::real_git;
 
 const SHARE: &str = "products/reading-list/sharing/share-a-list.yaml";

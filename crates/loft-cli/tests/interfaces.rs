@@ -4,9 +4,9 @@
 
 use std::fs;
 
-use crate::base::based_on_now;
+use crate::common::base::based_on_now;
+use crate::common::schema;
 use crate::common::{Scratch, stderr, stdout};
-use crate::schema;
 use crate::status::{json, status};
 use serde_json::Value;
 

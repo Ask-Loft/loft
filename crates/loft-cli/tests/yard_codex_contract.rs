@@ -5,8 +5,8 @@ use std::process::Command;
 use software_plant::real_git;
 use yardlog_store::lock;
 
+use crate::common::repo::Repo;
 use crate::common::{isolate, stderr, stdout, workspace};
-use crate::repo::Repo;
 
 #[test]
 #[ignore = "requires Codex 0.164.0 and Python 3; uses a loopback model fixture"]
@@ -31,7 +31,7 @@ fn real_codex_hooks_record_native_tool_activity_without_a_remote_model() {
     );
     let server = repo.0.home().join(".yard/server.lock");
     assert!(
-        crate::served::within(std::time::Duration::from_secs(3), || !server.exists()
+        crate::common::served::within(std::time::Duration::from_secs(3), || !server.exists()
             || !lock::is_held(&server).unwrap()),
         "Codex left its page-server child running"
     );

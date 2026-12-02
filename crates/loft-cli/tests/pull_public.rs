@@ -9,9 +9,9 @@ use serde_json::json;
 use software_plant::BrowserScenario;
 use software_plant::remote::{RemoteScenario, Visibility};
 
-use crate::common::connected::Connected;
+use crate::common::remote::connected::Connected;
+use crate::common::remote::signed_in::{self, document, granted, keep, kept_from, sign_ins_file};
 use crate::common::remote::{History, history, sent_to};
-use crate::common::signed_in::{self, document, granted, keep, kept_from, sign_ins_file};
 use crate::common::tree;
 use crate::pull::{behind, pull};
 

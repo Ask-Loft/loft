@@ -3,7 +3,7 @@
 use serde_json::{Value, json};
 
 use crate::common::Scratch;
-use crate::yard::{Yard, block};
+use crate::common::yard::{Yard, block};
 use crate::yard_codex::{event, hook, plan_update, read};
 
 fn stage(yard: &Yard) {
@@ -173,5 +173,5 @@ fn a_codex_plan_is_mirrored_into_the_working_stage_of_another_worktree() {
     let mirrored = &block(&theirs, "there")["blocks"][0];
     assert_eq!(mirrored["kind"], "task", "{theirs}");
     assert_eq!(mirrored["version"]["body"]["state"], "active");
-    assert!(!yard.folder(crate::yard::BRANCH).exists());
+    assert!(!yard.folder(crate::common::yard::BRANCH).exists());
 }

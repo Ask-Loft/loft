@@ -3,8 +3,8 @@
 
 use std::fs;
 
-use crate::snapshot::snapshot;
-use crate::yard::{ASK, BRANCH, Yard, block, document};
+use crate::common::snapshot::snapshot;
+use crate::common::yard::{ASK, BRANCH, Yard, block, document};
 
 /// [`ASK`] written, then its files made over as a newer `loft` might have written them: a later
 /// format, a field this `loft` does not know, and a block of a kind it does not know.

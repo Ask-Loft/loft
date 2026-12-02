@@ -6,8 +6,8 @@ use std::process::{Command, Output};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::{env, fs, process};
 
+use crate::common::schema;
 use crate::common::{isolate, tree};
-use crate::schema;
 use loftspec::codec;
 use loftspec::interop::convert::v1::convert;
 use loftspec::interop::convert::v1::export::Export;

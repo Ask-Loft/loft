@@ -7,10 +7,10 @@ use std::fs;
 
 use serde_json::{Value, json};
 
+use crate::common::schema;
+use crate::common::served::Served;
 use crate::common::workspace;
-use crate::schema;
-use crate::served::Served;
-use crate::yard::{BRANCH, Yard, block};
+use crate::common::yard::{BRANCH, Yard, block};
 
 const NOTES: &str = r#"[
   {"id": "shape", "kind": "stage", "title": "Shape it", "status": "active"},

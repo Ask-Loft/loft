@@ -4,7 +4,7 @@
 
 use std::fs;
 
-use crate::common::copies::{HANDLE, copy_lookup};
+use crate::common::remote::copies::{HANDLE, copy_lookup};
 use crate::common::stderr;
 use crate::reconcile::{findings, link, project, trace_text, write_trace};
 

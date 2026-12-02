@@ -6,7 +6,7 @@ use std::path::Path;
 use loftspec::model::node::Node;
 use loftspec_store::{DocumentStore, FileStore};
 
-use crate::commands::{COMMANDS, Entry};
+use crate::common::commands::{COMMANDS, Entry};
 
 /// The slugs of the Features in this repository's `spec/` that list `tag`.
 pub fn tagged(tag: &str) -> Vec<String> {

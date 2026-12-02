@@ -15,9 +15,9 @@ use sha2::Digest;
 use software_plant::Clock;
 use yardlog_store::lock;
 
+use crate::common::served::{Served, first_document, free_port, within};
+use crate::common::yard::{ASK, EPOCH_TEXT, Yard, document};
 use crate::common::{EPOCH, Scratch, stderr};
-use crate::served::{Served, first_document, free_port, within};
-use crate::yard::{ASK, EPOCH_TEXT, Yard, document};
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 

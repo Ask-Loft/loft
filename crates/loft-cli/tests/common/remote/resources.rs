@@ -12,9 +12,9 @@ use serde_json::{Value, json};
 use software_plant::remote::Remote;
 use ureq::http::Uri;
 
-use super::calls::{Answer, call};
-use super::oauth::{coded_for, exchange, fetch, refresh};
-use super::signed_in::{kept_sign_in, real_now};
+use crate::common::remote::calls::{Answer, call};
+use crate::common::remote::oauth::{coded_for, exchange, fetch, refresh};
+use crate::common::remote::signed_in::{kept_sign_in, real_now};
 
 /// The member of a remote's protected resource metadata that lists its companion resources.
 pub const COMPANION_RESOURCES: &str = "companion_resources";

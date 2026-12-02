@@ -2,8 +2,8 @@
 
 use serde_json::{Value, json};
 
-use crate::served::Served;
-use crate::yard::{ASK, Yard};
+use crate::common::served::Served;
+use crate::common::yard::{ASK, Yard};
 use crate::yard_serve_events::{event, post, session_file};
 
 /// A stage planned, not active: Yard Log open, with no working stage of the session's agents.
@@ -48,7 +48,7 @@ fn an_adapter_descriptor_is_kept_without_a_token_event_and_survives_replay() {
     assert_eq!(reply.status, 200);
     let schema =
         std::fs::read_to_string(crate::common::workspace().join("schemas/yard-read.json")).unwrap();
-    let read = crate::schema::conforming(&reply.body, &schema);
+    let read = crate::common::schema::conforming(&reply.body, &schema);
     assert_eq!(
         read["activity"][0]["adapter"]["capabilities"]["usage"],
         json!([])

@@ -32,12 +32,12 @@ use serde_json::{Value, json};
 use software_plant::remote::wire::value;
 use software_plant::remote::{Companion, CompanionFault, Remote, RemoteScenario};
 
-use crate::common::calls::Answer;
-use crate::common::oauth::{
+use crate::common::remote::calls::Answer;
+use crate::common::remote::oauth::{
     CALLBACK, KEY, UNSERVED, authorized, coded_for, companion_metadata, discover, exchange,
     location, registered,
 };
-use crate::common::resources::{companions_of, origin_of};
+use crate::common::remote::resources::{companions_of, origin_of};
 
 /// A client id that no remote registered.
 const UNREGISTERED: &str = "loft-contract-unregistered-client";

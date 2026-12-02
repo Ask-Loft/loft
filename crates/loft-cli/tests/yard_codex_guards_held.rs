@@ -4,8 +4,8 @@
 
 use serde_json::{Value, json};
 
-use crate::served::Served;
-use crate::yard::Yard;
+use crate::common::served::Served;
+use crate::common::yard::Yard;
 use crate::yard_claude_guards::{PRODUCT, denied};
 use crate::yard_codex::{event, hook, queue, state};
 use crate::yard_codex_guards::{patching, spec_patch};

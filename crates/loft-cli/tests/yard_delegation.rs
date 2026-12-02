@@ -1,6 +1,6 @@
 //! Assigned task identities and derived execution attempts through the unchanged JSON commands.
 
-use crate::yard::{Yard, block};
+use crate::common::yard::{Yard, block};
 
 #[test]
 fn assigned_workers_update_the_same_task_and_reads_expose_closed_execution_attempts() {

@@ -9,8 +9,8 @@ use software_plant::BrowserScenario;
 use software_plant::remote::{Companion, CompanionFault, Remote, RemoteScenario};
 
 use crate::common::Scratch;
-use crate::common::oauth::RESOURCE_METADATA;
-use crate::common::signed_in::{self, name_remote};
+use crate::common::remote::oauth::RESOURCE_METADATA;
+use crate::common::remote::signed_in::{self, name_remote};
 use crate::remote_sign_in_companions::{every, kept, targets, warnings};
 
 #[test]

@@ -8,9 +8,9 @@ use std::fs;
 
 use serde_json::{Value, json};
 
+use crate::common::snapshot::snapshot;
+use crate::common::yard::{EPOCH_TEXT, HEAD, Yard, block, document};
 use crate::interfaces::{LOOKUP, SHELF_STORE, add_lookup};
-use crate::snapshot::snapshot;
-use crate::yard::{EPOCH_TEXT, HEAD, Yard, block, document};
 
 /// The feature file the tests change.
 const SHARE: &str = "products/reading-list/sharing/share-a-list.yaml";

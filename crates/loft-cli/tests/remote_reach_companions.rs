@@ -13,11 +13,11 @@ use software_plant::remote::wire::{pairs, value};
 use software_plant::remote::{Companion, RESOURCE, Remote, RemoteScenario};
 use software_plant::{BrowserScenario, InstalledBrowser};
 
-use crate::common::connected::{Connected, connected};
-use crate::common::copies::HANDLE;
-use crate::common::oauth::{metadata, refresh};
-use crate::common::others::{listing, shelves, shelves_scenario};
-use crate::common::signed_in::{
+use crate::common::remote::connected::{Connected, connected};
+use crate::common::remote::copies::HANDLE;
+use crate::common::remote::oauth::{metadata, refresh};
+use crate::common::remote::others::{listing, shelves, shelves_scenario};
+use crate::common::remote::signed_in::{
     self, granted, granted_over, keep, kept_from, sign_ins, sign_ins_file,
 };
 use crate::common::{Scratch, tree};

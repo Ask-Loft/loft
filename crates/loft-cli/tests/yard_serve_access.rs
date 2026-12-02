@@ -8,9 +8,9 @@ use std::net::SocketAddr;
 
 use serde_json::{Value, json};
 
-use crate::served::{Served, machine_address};
-use crate::snapshot::snapshot;
-use crate::yard::{ASK, Yard};
+use crate::common::served::{Served, machine_address};
+use crate::common::snapshot::snapshot;
+use crate::common::yard::{ASK, Yard};
 
 /// Yard Log with `q1` sent and a page server serving its tree.
 fn asked() -> (Yard, Served) {
@@ -33,13 +33,13 @@ fn asked_listening(addresses: &[&str]) -> (Yard, Served) {
 fn answer(yard: &Yard) -> Value {
     json!({
         "tree": yard.scratch.0.canonicalize().unwrap().display().to_string(),
-        "branch": crate::yard::BRANCH,
+        "branch": crate::common::yard::BRANCH,
         "answers": [{ "block": "q1", "labels": ["Top"] }],
     })
 }
 
 /// Sends `body` to `path` with `head`'s lines after the request line.
-fn post(served: &Served, path: &str, lines: &str, body: &Value) -> crate::served::Reply {
+fn post(served: &Served, path: &str, lines: &str, body: &Value) -> crate::common::served::Reply {
     served.send(
         &format!("POST {path} HTTP/1.1\r\n{lines}"),
         body.to_string().as_bytes(),

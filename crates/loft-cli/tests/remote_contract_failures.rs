@@ -13,13 +13,13 @@ use software_plant::remote::{
     Companion, CompanionFault, Metadata, RESOURCE, Remote, RemoteScenario,
 };
 
-use crate::common::calls::call;
-use crate::common::oauth::{
+use crate::common::remote::calls::call;
+use crate::common::remote::oauth::{
     KEY, assert_oauth_error, assert_same_answer, authorize_for, coded, companion_metadata,
     exchange, fetch, location, metadata, parameter, refresh, register, registered, send_refresh,
 };
+use crate::common::remote::resources::{COMPANION_RESOURCES, origin_of, signed_over};
 use crate::common::remote::{spec, wire, with_criterion};
-use crate::common::resources::{COMPANION_RESOURCES, origin_of, signed_over};
 use crate::remote_contract::{assert_problem, holding, post};
 use crate::remote_contract_writes::{import_body, publish_body};
 

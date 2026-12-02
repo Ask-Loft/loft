@@ -17,8 +17,8 @@ use software_plant::remote::wire::{base64url, pairs, query, sha256, value};
 use ureq::Body;
 use ureq::http::Response;
 
-use super::calls::{Answer, TOKENS, agent, call, read, redacted};
-use super::resources::origin_path_and_query;
+use crate::common::remote::calls::{Answer, TOKENS, agent, call, read, redacted};
+use crate::common::remote::resources::origin_path_and_query;
 
 /// Where protected resource metadata lies on its resource's origin, before the resource's path
 /// (RFC 9728).

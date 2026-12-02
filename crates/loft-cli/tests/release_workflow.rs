@@ -9,8 +9,8 @@
 use std::fs;
 use std::path::Path;
 
+use crate::common::workflow::{Job, block, job, read};
 use crate::common::{PLATFORMS, listed, workspace};
-use crate::workflow::{Job, block, job, read};
 
 fn release() -> String {
     read(".github/workflows/release.yml")

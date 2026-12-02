@@ -5,7 +5,7 @@
 use serde_json::{Value, json};
 use software_plant::remote::{Remote, RemoteScenario, TOKEN, Visibility};
 
-use crate::common::calls::{Answer, call};
+use crate::common::remote::calls::{Answer, call};
 use crate::common::remote::history;
 use crate::remote_contract::{assert_problem, get};
 

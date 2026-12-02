@@ -4,9 +4,9 @@
 use std::fs;
 use std::process::Output;
 
+use crate::common::schema;
+use crate::common::snapshot::{changed, snapshot};
 use crate::common::{EPOCH, Scratch, stderr, stdout};
-use crate::schema;
-use crate::snapshot::{changed, snapshot};
 use loftspec::change::publish::{LOCK, Lock};
 use loftspec::codec::Files;
 use loftspec_store::FileStore;

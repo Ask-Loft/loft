@@ -7,7 +7,7 @@
 use std::io;
 use std::process::{Output, Stdio};
 
-use crate::commands::{COMMANDS, Fixture, command, fixture};
+use crate::common::commands::{COMMANDS, Fixture, command, fixture};
 use crate::common::stderr;
 
 /// One run of `loft`: a name for its failure messages, its arguments, its fixture, and whether

@@ -10,8 +10,8 @@ use serde_json::{Value, json};
 use software_plant::Clock;
 
 use crate::common::EPOCH;
-use crate::served::{Served, within};
-use crate::yard::{BRANCH, Yard, document};
+use crate::common::served::{Served, within};
+use crate::common::yard::{BRANCH, Yard, document};
 use crate::yard_claude_hook::{hook, input};
 use crate::yard_serve_events::{log, open, session_file};
 use crate::yard_wait::until_leased;

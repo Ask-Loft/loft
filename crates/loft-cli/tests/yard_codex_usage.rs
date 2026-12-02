@@ -8,8 +8,8 @@ use std::time::{Duration, Instant};
 use serde_json::{Value, json};
 use software_plant::codex::{CodexAppServer, Scenario};
 
-use crate::served::{Served, within};
-use crate::yard::Yard;
+use crate::common::served::{Served, within};
+use crate::common::yard::Yard;
 use crate::yard_codex::{event, hook, state, worker};
 
 fn setup() -> (Yard, CodexAppServer) {

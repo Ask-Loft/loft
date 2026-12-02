@@ -10,9 +10,9 @@ use loftspec::identity::Key;
 use loftspec::ids::DocumentId;
 use loftspec::slug::Slug;
 
-use super::others::{OWN_REMOTE, list};
-use super::signed_in::name_remote;
-use super::{Scratch, tree};
+use crate::common::remote::others::{OWN_REMOTE, list};
+use crate::common::remote::signed_in::name_remote;
+use crate::common::{Scratch, tree};
 use crate::interfaces::{LOOKUP, add_lookup};
 
 /// The handle the tree lists the other document under.

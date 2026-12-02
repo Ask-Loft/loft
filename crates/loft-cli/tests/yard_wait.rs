@@ -12,8 +12,8 @@ use serde_json::{Value, json};
 use software_plant::Clock;
 
 use crate::common::EPOCH;
-use crate::snapshot::snapshot;
-use crate::yard::{ASK, BRANCH, Yard, document};
+use crate::common::snapshot::snapshot;
+use crate::common::yard::{ASK, BRANCH, Yard, document};
 
 /// Sends [`ASK`] as session `session`'s main agent, and gives the submission's key.
 pub fn send(yard: &Yard, session: &str) -> String {

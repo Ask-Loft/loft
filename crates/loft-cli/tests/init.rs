@@ -3,10 +3,10 @@
 
 use std::fs;
 
+use crate::common::schema;
+use crate::common::snapshot::snapshot;
 use crate::common::{Scratch, stderr, stdout};
-use crate::schema;
 use crate::skill_install::{CLAUDE, CODEX, installed};
-use crate::snapshot::snapshot;
 use loftspec::model::counters::Counters;
 use loftspec::model::document::Document;
 use loftspec_store::{DocumentStore as _, FileStore};

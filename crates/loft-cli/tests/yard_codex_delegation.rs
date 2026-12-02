@@ -2,7 +2,7 @@
 
 use serde_json::{Value, json};
 
-use crate::yard::{Yard, block, document};
+use crate::common::yard::{Yard, block, document};
 use crate::yard_codex::{event, hook, plan_update, read_marked};
 
 fn setup() -> Yard {

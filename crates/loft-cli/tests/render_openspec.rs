@@ -5,9 +5,9 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use crate::common::schema;
+use crate::common::snapshot::snapshot;
 use crate::common::{Scratch, stderr, stdout};
-use crate::schema;
-use crate::snapshot::snapshot;
 use serde_json::Value;
 
 /// The `OpenSpec` directory of a fixture project under `testdata/openspec/`.

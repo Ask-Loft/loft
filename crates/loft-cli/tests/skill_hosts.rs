@@ -6,12 +6,12 @@ use std::path::Path;
 
 use serde_json::{Value, json};
 
+use crate::common::schema;
+use crate::common::snapshot::snapshot;
 use crate::common::{Scratch, stderr};
 #[cfg(unix)]
 use crate::common::{skill_source, stdout};
-use crate::schema;
 use crate::skill_install::{CLAUDE, CODEX};
-use crate::snapshot::snapshot;
 
 #[cfg(unix)]
 const SOURCE: &str = "crates/loft-cli/skill/loft-spec";

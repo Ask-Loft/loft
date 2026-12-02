@@ -11,8 +11,8 @@ use std::time::Duration;
 use serde_json::{Value, json};
 use software_plant::GitScenario;
 
-use crate::served::Served;
-use crate::yard::BRANCH;
+use crate::common::served::Served;
+use crate::common::yard::BRANCH;
 use crate::yard_serve_logs::{stream_until, tree, with_inherited};
 
 #[test]

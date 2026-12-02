@@ -12,10 +12,10 @@ use serde_json::json;
 use software_plant::BrowserScenario;
 use software_plant::remote::{Remote, RemoteScenario, StoredState, document_address};
 
-use crate::common::copies::{HANDLE, OTHER};
-use crate::common::others::{OWN_REMOTE, list, listing, shelves};
+use crate::common::remote::copies::{HANDLE, OTHER};
 use crate::common::remote::history;
-use crate::common::signed_in::{self, granted, keep, name_remote, run, sign_ins_file};
+use crate::common::remote::others::{OWN_REMOTE, list, listing, shelves};
+use crate::common::remote::signed_in::{self, granted, keep, name_remote, run, sign_ins_file};
 use crate::common::{Scratch, stdout, tree};
 use crate::remote_connect::{assert_nothing_written, codec_key};
 use crate::remote_escapes::{RULE, assert_named, shown};

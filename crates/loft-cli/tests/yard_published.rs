@@ -2,8 +2,8 @@
 //! Yard Log the merge brought in, in its last stage, after its close; refused on another branch,
 //! for Yard Log the base branch does not hold, and a second time, changing no file.
 
-use crate::snapshot::snapshot;
-use crate::yard::{ASK, BRANCH, Yard, block, document, on_head as on};
+use crate::common::snapshot::snapshot;
+use crate::common::yard::{ASK, BRANCH, Yard, block, document, on_head as on};
 
 /// The Reading List's tree with the closed Yard Log of [`BRANCH`], now on `develop`.
 pub(crate) fn merged() -> Yard {

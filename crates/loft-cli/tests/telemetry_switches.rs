@@ -3,9 +3,9 @@
 
 use std::fs;
 
+use crate::common::schema;
 use crate::common::telemetry::{TELEMETRY, UPDATE_CHECK, sending, state};
 use crate::common::{CLOSED, EPOCH, Scratch, stdout};
-use crate::schema;
 use serde_json::json;
 use software_plant::{Clock, Collector};
 

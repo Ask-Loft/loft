@@ -5,10 +5,10 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::common::BESIDE;
+use crate::common::skill::markdown::{rows_by_span, section, table};
+use crate::common::snapshot::{self, snapshot};
 use crate::common::{EPOCH, Scratch, stderr};
-use crate::markdown::{rows_by_span, section, table};
 use crate::skill_format::format;
-use crate::snapshot::{self, snapshot};
 use loftspec::change::publish::LOCK;
 use loftspec::inspect::trace::TRACE;
 use loftspec::interop::convert::v1::SIDECAR;

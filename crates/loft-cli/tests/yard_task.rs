@@ -5,9 +5,9 @@ use std::process::Output;
 
 use serde_json::Value;
 
+use crate::common::snapshot::snapshot;
 use crate::common::stderr;
-use crate::snapshot::snapshot;
-use crate::yard::{BRANCH, Yard, block, document};
+use crate::common::yard::{BRANCH, Yard, block, document};
 
 /// A stage of the main agent of `s1`, with `one` and `two` assigned to its subagent `w1` and
 /// `theirs` assigned to its subagent `w2`.

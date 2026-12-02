@@ -4,8 +4,8 @@
 use std::fs;
 use std::process::Command;
 
+use crate::common::schema;
 use crate::common::{EPOCH, Scratch, offline, stderr, stdout};
-use crate::schema;
 use serde_json::Value;
 use software_plant::{Clock, GitScenario};
 

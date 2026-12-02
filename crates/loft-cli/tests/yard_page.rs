@@ -12,8 +12,8 @@ use std::process::Output;
 use serde_json::json;
 use yardlog_store::lock;
 
-use crate::snapshot::snapshot;
-use crate::yard::{Yard, document, name_server};
+use crate::common::snapshot::snapshot;
+use crate::common::yard::{Yard, document, name_server};
 
 /// Runs `loft yard page` as a person would, printing words, not JSON.
 fn words(yard: &Yard) -> Output {

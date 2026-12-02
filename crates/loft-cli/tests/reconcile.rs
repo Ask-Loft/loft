@@ -5,9 +5,9 @@
 use std::fs;
 use std::process::Output;
 
+use crate::common::schema;
+use crate::common::snapshot::snapshot;
 use crate::common::{Scratch, stderr, stdout};
-use crate::schema;
-use crate::snapshot::snapshot;
 use serde_json::Value;
 
 pub(crate) const AC_1: &str = "00000000-0000-4000-8000-000000000029";

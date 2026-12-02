@@ -4,8 +4,8 @@
 
 use serde_json::json;
 
-use crate::snapshot::snapshot;
-use crate::yard::{ASK, BRANCH, EPOCH_TEXT, Yard, block, document};
+use crate::common::snapshot::snapshot;
+use crate::common::yard::{ASK, BRANCH, EPOCH_TEXT, Yard, block, document};
 
 const TWO: &str = r#"[
   {"id": "shape", "kind": "stage", "title": "Shape it", "status": "active"},

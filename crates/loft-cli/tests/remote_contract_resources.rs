@@ -28,12 +28,12 @@ use serde_json::{Value, json};
 use software_plant::remote::wire::value;
 use software_plant::remote::{Companion, CompanionFault, RESOURCE, Remote, RemoteScenario};
 
-use crate::common::oauth::{
+use crate::common::remote::oauth::{
     KEY, UNKNOWN_CODE, assert_oauth_error, authorize_for, challenge_at, coded_for,
     companion_metadata, discover, exchange, fetch, location, metadata, parameter, refresh,
     registered, send_companion_metadata, send_companion_metadata_within,
 };
-use crate::common::resources::{COMPANION_RESOURCES, companions_of, head_with, origin_of};
+use crate::common::remote::resources::{COMPANION_RESOURCES, companions_of, head_with, origin_of};
 use crate::remote_contract::assert_problem;
 
 /// What a remote's challenge, and the protected resource metadata it names, say of the remote's

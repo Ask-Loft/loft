@@ -3,10 +3,10 @@
 
 use std::process::Output;
 
+use crate::common::schema;
+use crate::common::snapshot::snapshot;
 use crate::common::{Scratch, stderr, stdout};
 use crate::reads_tree::broken;
-use crate::schema;
-use crate::snapshot::snapshot;
 use serde_json::Value;
 
 const ADD_A_BOOK: &str = "00000000-0000-4000-8000-00000000001e";

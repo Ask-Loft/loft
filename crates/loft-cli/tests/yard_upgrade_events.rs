@@ -8,8 +8,8 @@ use std::path::PathBuf;
 
 use serde_json::{Value, json};
 
-use crate::served::Served;
-use crate::yard::{ASK, BRANCH, Yard};
+use crate::common::served::Served;
+use crate::common::yard::{ASK, BRANCH, Yard};
 use crate::yard_codex_cachewrite::request;
 use crate::yard_serve_events::{event, log, post, session_file};
 use crate::yard_upgrade::upgrade;
@@ -185,7 +185,7 @@ fn the_events_of_a_session_whose_totals_are_in_the_current_format_are_moved_and_
     assert!(totals(&yard).contains("cacheWrite: 0"));
     let (code, result) = upgrade(&yard);
     assert_eq!(code, Some(0));
-    let counted = json!([{"branch":crate::yard::BRANCH,"host":"codex","session":"s1"}]);
+    let counted = json!([{"branch":crate::common::yard::BRANCH,"host":"codex","session":"s1"}]);
     assert_eq!(result["classified"], counted);
     for line in lines(&yard) {
         assert!(line["tokens"].get("cacheWrite").is_none(), "{line}");

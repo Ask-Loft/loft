@@ -8,9 +8,9 @@ use serde_json::{Value, json};
 use software_plant::remote::{RemoteScenario, document_path};
 use software_plant::{BrowserScenario, GitScenario};
 
-use crate::common::connected::{ADDED, Connected, connected, paths, serve};
+use crate::common::remote::connected::{ADDED, Connected, connected, paths, serve};
 use crate::common::remote::history;
-use crate::common::signed_in::{self, document, sign_ins};
+use crate::common::remote::signed_in::{self, document, sign_ins};
 use crate::common::{Scratch, tree};
 use crate::pull::DECISION;
 

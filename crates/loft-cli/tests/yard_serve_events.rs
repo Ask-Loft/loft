@@ -8,8 +8,8 @@ use std::path::{Path, PathBuf};
 
 use serde_json::{Value, json};
 
-use crate::served::Served;
-use crate::yard::{ASK, BRANCH, Yard};
+use crate::common::served::Served;
+use crate::common::yard::{ASK, BRANCH, Yard};
 
 /// Yard Log with its stage active for session `s1`'s main agent and `q1` sent, and a page server.
 pub(crate) fn open() -> (Yard, Served) {

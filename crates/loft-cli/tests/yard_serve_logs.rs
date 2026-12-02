@@ -12,10 +12,10 @@ use std::time::Duration;
 use serde_json::{Value, json};
 use software_plant::{Clock, GitScenario};
 
+use crate::common::served::Served;
+use crate::common::snapshot::snapshot;
+use crate::common::yard::{ASK, BRANCH, Yard, block};
 use crate::common::{EPOCH, Scratch};
-use crate::served::Served;
-use crate::snapshot::snapshot;
-use crate::yard::{ASK, BRANCH, Yard, block};
 
 /// The directory of `scratch`'s tree, as the page server names it.
 pub fn tree(scratch: &Scratch) -> String {

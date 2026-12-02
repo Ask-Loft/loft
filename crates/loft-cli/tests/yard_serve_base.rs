@@ -3,8 +3,8 @@
 
 use serde_json::json;
 
-use crate::served::Served;
-use crate::yard::{ASK, BRANCH, Yard};
+use crate::common::served::Served;
+use crate::common::yard::{ASK, BRANCH, Yard};
 
 #[test]
 fn the_page_server_checks_the_merge_against_the_base_branch_yard_log_records() {

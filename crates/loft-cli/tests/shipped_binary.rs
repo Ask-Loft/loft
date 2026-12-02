@@ -4,8 +4,8 @@
 //! feature, the release's build builds it with no feature flag, and every test that starts `loft` starts
 //! the binary Cargo built for this package.
 
+use crate::common::workflow::read;
 use crate::common::{shown, sources, workspace};
-use crate::workflow::read;
 use std::path::Path;
 
 /// The crates built into `loft`.

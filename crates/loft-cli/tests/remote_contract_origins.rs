@@ -7,9 +7,9 @@
 use serde_json::json;
 use software_plant::remote::{Metadata, RESOURCE, Remote, RemoteScenario};
 
-use crate::common::calls::call;
-use crate::common::oauth::{KEY, RESOURCE_METADATA, named_elsewhere};
-use crate::common::resources::origin_of;
+use crate::common::remote::calls::call;
+use crate::common::remote::oauth::{KEY, RESOURCE_METADATA, named_elsewhere};
+use crate::common::remote::resources::origin_of;
 use crate::remote_contract::assert_problem;
 
 #[test]

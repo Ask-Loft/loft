@@ -3,10 +3,10 @@
 
 use std::fs;
 
+use crate::common::schema;
+use crate::common::snapshot::snapshot;
 use crate::common::{Scratch, skill_source, stderr};
-use crate::schema;
 use crate::skill::split;
-use crate::snapshot::snapshot;
 use serde_json::{Value, json};
 
 pub const CLAUDE: &str = ".claude/skills/loft-spec";

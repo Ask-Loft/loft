@@ -2,8 +2,8 @@
 //! branch git's reflog says the branch was cut from; else the one `--default-base` names; else
 //! `develop`. A view with no base of its own compares with it.
 
-use crate::base::based_on;
-use crate::yard::{ASK, BRANCH, HEAD, Yard};
+use crate::common::base::based_on;
+use crate::common::yard::{ASK, BRANCH, HEAD, Yard};
 
 /// A batch that opens Yard Log with a spec-change view and no base of its own.
 const VIEW: &str = r#"[
@@ -94,6 +94,6 @@ fn a_view_written_as_yard_log_opens_compares_with_the_branch_it_was_cut_from() {
     assert_eq!(written["outcome"], "written", "{written}");
     let read = yard.read("s1", &["--reports"]);
     assert_eq!(read["yardLog"]["base"], "feat/yard");
-    let view = &crate::yard::block(&read, "v1")["version"]["body"]["report"];
+    let view = &crate::common::yard::block(&read, "v1")["version"]["body"]["report"];
     assert_eq!(view["status"]["base"]["revision"], "feat/yard", "{view}");
 }

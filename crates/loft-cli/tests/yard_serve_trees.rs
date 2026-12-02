@@ -6,8 +6,8 @@ use serde_json::json;
 
 #[cfg(unix)]
 use crate::common::Scratch;
-use crate::served::Served;
-use crate::yard::Yard;
+use crate::common::served::Served;
+use crate::common::yard::Yard;
 
 #[test]
 fn the_answer_to_a_session_heard_names_the_real_path_of_each_tree_served() {

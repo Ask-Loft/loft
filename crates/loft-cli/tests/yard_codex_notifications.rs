@@ -7,8 +7,8 @@ use std::time::Duration;
 use serde_json::{Value, json};
 use software_plant::codex::{CodexAppServer, NativeThread, Scenario};
 
-use crate::served::{Served, within};
-use crate::yard::{ASK, Yard, document};
+use crate::common::served::{Served, within};
+use crate::common::yard::{ASK, Yard, document};
 use crate::yard_codex::{event, hook, state, worker};
 
 fn peer(yard: &Yard) -> CodexAppServer {

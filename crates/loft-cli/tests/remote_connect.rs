@@ -6,10 +6,10 @@ use serde_json::{Value, json};
 use software_plant::remote::{Remote, RemoteScenario, document_path};
 use software_plant::{BrowserScenario, GitScenario};
 
-use crate::common::remote::{History, history};
-use crate::common::signed_in::{
+use crate::common::remote::signed_in::{
     document, granted, keep, lock_bytes, name_remote, repository, run, sign_ins, sign_ins_file,
 };
+use crate::common::remote::{History, history};
 use crate::common::{Scratch, tree};
 
 /// The name the converted Reading List's first Product carries.
@@ -321,7 +321,7 @@ fn set_for_a_connected_document_names_the_address_and_sends_only_a_sign_in_s_req
     let remote = Remote::start(RemoteScenario::accepting(&history.key));
     name_remote(
         &scratch,
-        Some(&crate::common::signed_in::example_address(
+        Some(&crate::common::remote::signed_in::example_address(
             "https://old.example",
         )),
         true,
@@ -414,8 +414,8 @@ fn an_address_that_may_not_be_contacted_is_refused_before_anything() {
         &scratch,
         &json!({ "https://other.example/doc": { "accessToken": "a" } }),
     );
-    let file = std::fs::read(crate::common::signed_in::sign_ins_file(&scratch)).unwrap();
-    let address = crate::common::signed_in::example_address("http://remote.example");
+    let file = std::fs::read(crate::common::remote::signed_in::sign_ins_file(&scratch)).unwrap();
+    let address = crate::common::remote::signed_in::example_address("http://remote.example");
     let (output, browser) = run(
         &scratch,
         &["remote", "set", &address, "--format", "json"],
@@ -431,7 +431,7 @@ fn an_address_that_may_not_be_contacted_is_refused_before_anything() {
     assert_eq!(browser.visits(), Vec::<String>::new());
     assert_eq!(tree(&scratch.0), before);
     assert_eq!(
-        std::fs::read(crate::common::signed_in::sign_ins_file(&scratch)).unwrap(),
+        std::fs::read(crate::common::remote::signed_in::sign_ins_file(&scratch)).unwrap(),
         file
     );
 }

@@ -8,7 +8,7 @@
 use serde_json::{Value, json};
 use software_plant::GitScenario;
 
-use crate::yard::Yard;
+use crate::common::yard::Yard;
 use crate::yard_claude_guards::{PRODUCT, approved, guards, running, served, viewed};
 use crate::yard_claude_hook::hook;
 use crate::yard_serve_events::log;

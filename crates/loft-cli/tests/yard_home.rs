@@ -5,9 +5,9 @@
 use std::fs;
 use std::path::PathBuf;
 
+use crate::common::served::{Served, free_port};
 use crate::common::stderr;
-use crate::served::{Served, free_port};
-use crate::yard::Yard;
+use crate::common::yard::Yard;
 
 /// A directory outside `~/.yard/` for `yard`'s runs to keep the machine's files in.
 fn moved(yard: &Yard) -> PathBuf {

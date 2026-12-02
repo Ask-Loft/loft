@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 
 use crate::common::EPOCH;
 use crate::common::workspace;
-use crate::yard::Yard;
+use crate::common::yard::Yard;
 use software_plant::Clock;
 
 #[test]

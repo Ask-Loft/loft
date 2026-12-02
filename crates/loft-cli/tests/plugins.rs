@@ -9,9 +9,9 @@
 use std::fs;
 use std::process::Command;
 
+use crate::common::schema;
+use crate::common::workflow::job;
 use crate::common::{Scratch, isolate, stderr, workspace};
-use crate::schema;
-use crate::workflow::job;
 use serde_json::{Value, json};
 
 pub(crate) fn read(path: &str) -> Value {

@@ -5,8 +5,8 @@
 
 use serde_json::{Value, json};
 
-use crate::served::Served;
-use crate::yard::{Yard, block, document};
+use crate::common::served::Served;
+use crate::common::yard::{Yard, block, document};
 use crate::yard_serve_events::{event, log, post, session_file, tokens};
 
 /// Stage `build`, active and `s1`'s main agent's, with `mine` assigned to that agent and

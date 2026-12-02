@@ -4,8 +4,8 @@
 
 use serde_json::json;
 
-use crate::snapshot::snapshot;
-use crate::yard::{ASK, BRANCH, EPOCH_TEXT, Yard, block, document};
+use crate::common::snapshot::snapshot;
+use crate::common::yard::{ASK, BRANCH, EPOCH_TEXT, Yard, block, document};
 
 const NOTES: &str = r#"[
   {"id": "build", "kind": "stage", "title": "Build it", "status": "planned"},
