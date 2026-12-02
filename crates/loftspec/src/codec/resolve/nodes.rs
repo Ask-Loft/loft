@@ -79,7 +79,7 @@ impl Resolver<'_> {
             .collect()
     }
 
-    pub(crate) fn product(&mut self, record: &Rec) -> Result<Product, ReadError> {
+    pub(super) fn product(&mut self, record: &Rec) -> Result<Product, ReadError> {
         let id = ProductId::new(key(record, field::KEY));
         Ok(Product {
             id: Some(id),
@@ -164,7 +164,7 @@ impl Resolver<'_> {
         })
     }
 
-    pub(crate) fn interface(&mut self, record: &Rec) -> Result<Interface, ReadError> {
+    pub(super) fn interface(&mut self, record: &Rec) -> Result<Interface, ReadError> {
         let id = InterfaceId::new(key(record, field::KEY));
         Ok(Interface {
             id: Some(id),
@@ -181,7 +181,7 @@ impl Resolver<'_> {
         })
     }
 
-    pub(crate) fn root_component(&mut self, record: &Rec) -> Result<RootComponent, ReadError> {
+    pub(super) fn root_component(&mut self, record: &Rec) -> Result<RootComponent, ReadError> {
         Ok(RootComponent {
             slug: slug(record),
             component: self.component(record)?,

@@ -6,7 +6,7 @@ mod labels;
 mod lock;
 mod repo;
 pub mod rewrite;
-pub mod settle;
+mod settle;
 
 use std::borrow::Cow;
 use std::fmt;

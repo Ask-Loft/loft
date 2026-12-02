@@ -10,7 +10,7 @@ use crate::codec::schema::{Kind, field};
 use crate::document::{CategoryEntry, Document, OtherDocument, TagEntry, TermEntry};
 use crate::identity::{Key, LabelPrefix};
 
-pub(crate) fn manifest(document: &Document) -> Rec {
+pub(super) fn manifest(document: &Document) -> Rec {
     let mut record = Rec::new(Kind::Manifest);
     record.set_text(field::FORMAT, crate::FORMAT);
     record.set_text(field::ALGORITHM, crate::manifest::ALGORITHM);
@@ -58,7 +58,7 @@ fn other_document(other: &OtherDocument) -> Rec {
     record
 }
 
-pub(crate) fn labels(document: &Document) -> Rec {
+pub(super) fn labels(document: &Document) -> Rec {
     let mut counters = Rec::new(Kind::Counters);
     for prefix in LabelPrefix::ALL {
         let next = document.counters.next(prefix);
@@ -76,7 +76,7 @@ pub(crate) fn labels(document: &Document) -> Rec {
 }
 
 /// A binding's record, as `spec/labels.yaml` holds it.
-pub(crate) fn binding_record(binding: &Binding) -> Rec {
+pub(super) fn binding_record(binding: &Binding) -> Rec {
     let mut record = Rec::new(Kind::Binding);
     record.set_text(field::KEY, binding.element.key().to_string());
     record.set_text(field::LABEL, binding.label.to_string());
@@ -100,7 +100,7 @@ pub(crate) fn binding_record(binding: &Binding) -> Rec {
     record
 }
 
-pub(crate) fn tag_record(tag: &TagEntry) -> Rec {
+pub(super) fn tag_record(tag: &TagEntry) -> Rec {
     entry(
         Kind::TagEntry,
         tag.id.key(),
@@ -109,7 +109,7 @@ pub(crate) fn tag_record(tag: &TagEntry) -> Rec {
     )
 }
 
-pub(crate) fn category_record(category: &CategoryEntry) -> Rec {
+pub(super) fn category_record(category: &CategoryEntry) -> Rec {
     let name = category.name.as_str();
     entry(
         Kind::CategoryEntry,
@@ -119,7 +119,7 @@ pub(crate) fn category_record(category: &CategoryEntry) -> Rec {
     )
 }
 
-pub(crate) fn term_record(term: &TermEntry) -> Rec {
+pub(super) fn term_record(term: &TermEntry) -> Rec {
     let mut record = entry(Kind::TermEntry, term.id.key(), &term.name, &term.definition);
     if !term.aliases.is_empty() {
         let aliases = term.aliases.iter().map(Val::scalar).collect();

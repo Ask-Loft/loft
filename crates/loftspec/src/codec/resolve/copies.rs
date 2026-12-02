@@ -117,7 +117,7 @@ pub(crate) fn copies(tree: &Tree) -> (Vec<Copy>, Vec<ReadError>) {
 }
 
 /// The node of each copy, by the copy's handle and the node's key.
-pub(crate) fn foreign(copies: &[Copy]) -> BTreeMap<(String, Key), NodeId> {
+pub(super) fn foreign(copies: &[Copy]) -> BTreeMap<(String, Key), NodeId> {
     let mut nodes = BTreeMap::new();
     for copy in copies {
         for id in copy.ids() {
@@ -129,7 +129,7 @@ pub(crate) fn foreign(copies: &[Copy]) -> BTreeMap<(String, Key), NodeId> {
 
 /// Each copy under a handle the manifest's `documents` does not list, and each key that a copy
 /// carries with an element of the document or with another copy.
-pub(crate) fn crossing(tree: &Tree, document: &Document) -> Vec<ReadError> {
+pub(super) fn crossing(tree: &Tree, document: &Document) -> Vec<ReadError> {
     let mut errors = Vec::new();
     for copy in &document.copies {
         let listed = document.connected

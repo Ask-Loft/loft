@@ -3,11 +3,11 @@
 use std::convert::Infallible;
 use std::fmt;
 
-use crate::paths::SpecPath;
 use serde_json::{Map, Value, json};
 
 use crate::identity::Key;
 use crate::manifest::ManifestError;
+use crate::paths::SpecPath;
 use crate::yaml::{self, Location, Position};
 
 /// A position in one file.

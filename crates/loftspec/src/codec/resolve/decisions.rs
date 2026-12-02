@@ -12,7 +12,7 @@ use crate::edge::{Edge, SubjectRole};
 use crate::ids::{ConsequenceId, DecisionId, DriverId, ElementId, OptionId};
 
 impl Resolver<'_> {
-    pub(crate) fn decision(&mut self, record: &Rec) -> Result<Decision, ReadError> {
+    pub(super) fn decision(&mut self, record: &Rec) -> Result<Decision, ReadError> {
         let id = DecisionId::new(key(record, field::KEY));
         let source = ElementId::Decision(id);
         self.mentions(record, source)?;

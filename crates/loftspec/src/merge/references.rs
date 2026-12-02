@@ -14,7 +14,8 @@ use super::exist::{Fate, keep};
 use super::flat::Parent;
 use super::place::Placed;
 use crate::codec::schema::{self, Item, Shape, Target};
-use crate::codec::{ConflictRec, Rec, SideShape, Val, holder_path, side_shape, variant_holds};
+use crate::codec::schema::{SideShape, side_shape};
+use crate::codec::{ConflictRec, Rec, Val, holder_path, variant_holds};
 use crate::identity::Key;
 
 /// Keeps every record a side deleted that a record the merge keeps references, and gives ours'

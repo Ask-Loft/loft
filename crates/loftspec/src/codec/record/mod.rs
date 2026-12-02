@@ -35,9 +35,9 @@ pub struct Rec {
     pub position: Position,
     /// The fields present, in the Format's order.
     pub fields: Vec<(&'static str, Val)>,
-    /// The conflict records it holds, apart from its fields: only a record whose kind
-    /// [`schema::hosts_conflicts`] has any, and the writer puts them after every other field
-    /// (AC-862).
+    /// The conflict records it holds, apart from its fields: only a record of a kind for which
+    /// [`schema::hosts_conflicts`] holds has any, and the writer puts them after every other
+    /// field (AC-862).
     pub conflicts: Vec<ConflictRec>,
 }
 

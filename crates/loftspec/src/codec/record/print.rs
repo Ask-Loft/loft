@@ -26,7 +26,7 @@ pub fn to_out(record: &Rec) -> Out {
     Out::Mapping(fields)
 }
 
-pub(crate) fn value_out(value: &Val, shape: Shape) -> Out {
+pub(super) fn value_out(value: &Val, shape: Shape) -> Out {
     match (shape, value) {
         (Shape::List(item), Val::List(items)) => {
             Out::Sequence(items.iter().map(|entry| item_out(entry, item)).collect())

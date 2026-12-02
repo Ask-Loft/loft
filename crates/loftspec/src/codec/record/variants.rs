@@ -47,7 +47,7 @@ const fn discriminant(kind: Kind) -> Option<(&'static str, &'static [&'static st
 }
 
 /// Requires a record to hold exactly the fields its variant takes.
-pub(crate) fn check(record: &Rec) -> Result<(), Located> {
+pub(super) fn check(record: &Rec) -> Result<(), Located> {
     let Some((selector, common)) = discriminant(record.kind) else {
         return Ok(());
     };

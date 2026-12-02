@@ -11,8 +11,6 @@ use super::files::node_files::{Under, node_files};
 use super::files::{Content, Tree};
 use super::record::{Rec, Val};
 use super::schema::{Kind, field};
-use super::unresolve::parts::{decision_fields, foreign_ref, node_ref, statement, target};
-use super::unresolve::singles::{category_record, labels, manifest, tag_record, term_record};
 use crate::copy::Copy;
 use crate::decision::Decision;
 use crate::document::Document;
@@ -27,6 +25,8 @@ use crate::tree::{
     Component, Constraint, Criterion, Details, Feature, FeatureGroup, Interface, Product,
     QualityAttribute, Requirement, Section,
 };
+use parts::{decision_fields, foreign_ref, node_ref, statement, target};
+use singles::{category_record, labels, manifest, tag_record, term_record};
 
 /// The record tree of a document.
 #[must_use]

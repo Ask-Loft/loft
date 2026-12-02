@@ -10,7 +10,7 @@ use crate::ids::{ElementId, NodeId};
 
 impl Resolver<'_> {
     /// The node of a copy that a reference of `source` into another document names.
-    pub(crate) fn foreign_node(
+    pub(super) fn foreign_node(
         &self,
         reference: &Rec,
         source: ElementId,

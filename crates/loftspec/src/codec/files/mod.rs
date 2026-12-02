@@ -9,8 +9,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use super::error::{Problem, ReadError};
 use super::record::{Mode, Rec, check, to_out};
-use super::schema::{Kind, field};
-use crate::codec::schema;
+use super::schema::{self, Kind, field};
 use crate::paths::{LINT, Role, SpecPath};
 use crate::yaml::{self, Out, Position, Value};
 
@@ -232,4 +231,57 @@ pub fn lint_configuration(files: &Files) -> Result<Option<&str>, ReadError> {
         return Ok(None);
     };
     (yaml::utf8(bytes).map(Some)).map_err(|error| ReadError::yaml(&path, error))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::kind_of;
+    use crate::paths::Role;
+
+    #[test]
+    fn a_role_is_kept_as_bytes_exactly_when_it_holds_no_record() {
+        let name = || "a".to_owned();
+        let roles = [
+            Role::Manifest,
+            Role::Labels,
+            Role::Tags,
+            Role::Categories,
+            Role::Terms,
+            Role::Lint,
+            Role::Product { product: name() },
+            Role::Feature {
+                product: name(),
+                group: name(),
+                feature: name(),
+            },
+            Role::Component { slug: name() },
+            Role::Interface { slug: name() },
+            Role::Decision { slug: name() },
+            Role::Copy {
+                handle: name(),
+                slug: name(),
+            },
+        ];
+        for role in roles {
+            // A new role fails to compile here until it joins the list above.
+            match role {
+                Role::Manifest
+                | Role::Labels
+                | Role::Tags
+                | Role::Categories
+                | Role::Terms
+                | Role::Lint
+                | Role::Product { .. }
+                | Role::Feature { .. }
+                | Role::Component { .. }
+                | Role::Interface { .. }
+                | Role::Decision { .. }
+                | Role::Copy { .. } => {}
+            }
+            let holds_record = kind_of(&role).is_some();
+            assert_eq!(role.is_bytes(), !holds_record, "{role:?}");
+            let copy = matches!(role, Role::Copy { .. });
+            assert_eq!(role.is_written(), holds_record || copy, "{role:?}");
+        }
+    }
 }

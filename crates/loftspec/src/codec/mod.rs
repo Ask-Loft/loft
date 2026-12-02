@@ -32,7 +32,6 @@ pub use record::{ConflictRec, Mode, Rec, Val};
 pub(crate) use record::{holder_path, variant_holds};
 pub(crate) use records::records;
 pub use resolve::resolve;
-pub use schema::{SideShape, side_shape};
 pub(crate) use settle_field::{FieldRefusal, settle_field};
 pub use unresolve::unresolve;
 

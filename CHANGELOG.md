@@ -232,6 +232,9 @@ Unreleased below, and those of each 2.4 release still to come.
     `Kind::fields`, `Kind::field`, `Kind::is_keyed` and `Kind::hosts_conflicts` are
     `codec::schema::fields_of(kind)`, `field_of(kind, name)`, `is_keyed(kind)` and
     `hosts_conflicts(kind)`.
+  - `loftspec`: `SideShape` and `side_shape` are in `loftspec::codec::schema`, no longer
+    `loftspec::codec`; `CopyError` and `copy_of` stay in `loftspec::codec`. The labels' own
+    settling, `loftspec::publish::settle`, is private to the publisher.
 
 ## Unreleased
 

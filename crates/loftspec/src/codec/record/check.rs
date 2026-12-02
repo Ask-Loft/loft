@@ -63,7 +63,7 @@ fn may_lack(field: &Field, mode: Mode) -> bool {
     mode == Mode::Formatting && field.supply.is_some()
 }
 
-pub(crate) fn check_shape(node: &yaml::Node, shape: Shape, mode: Mode) -> Result<Val, Located> {
+pub(super) fn check_shape(node: &yaml::Node, shape: Shape, mode: Mode) -> Result<Val, Located> {
     match shape {
         Shape::One(item) => check_item(node, item, mode),
         Shape::List(item) => match &node.value {
@@ -102,7 +102,7 @@ fn written_by_name(node: &yaml::Node) -> bool {
     matches!(&node.value, Value::Mapping(entries) if entries.iter().any(|entry| entry.key == field::NAME))
 }
 
-pub(crate) fn check_scalar(node: &yaml::Node, scalar: Scalar) -> Result<Val, Located> {
+pub(super) fn check_scalar(node: &yaml::Node, scalar: Scalar) -> Result<Val, Located> {
     let Value::Scalar(value) = &node.value else {
         return Err(Located::new(
             node.position,
