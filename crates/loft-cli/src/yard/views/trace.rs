@@ -17,9 +17,9 @@ use loftspec::model::node::Node;
 use loftspec_store::repository::GitCommand;
 use serde_json::{Value, json};
 
-use crate::opened::Opened;
 use crate::stop::Stop;
-use crate::{base, reconcile, status};
+use crate::tree::opened::Opened;
+use crate::tree::{base, reconcile, status};
 
 /// What a `trace` view is computed over: the tree under `root`, opened, the repository's
 /// `state`, and the `base` revision.

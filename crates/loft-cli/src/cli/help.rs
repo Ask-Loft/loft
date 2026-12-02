@@ -10,7 +10,7 @@ use loftspec::base::yaml::{self, Value as Yaml};
 use loftspec::paths::MANIFEST;
 
 use super::Cli;
-use crate::remote;
+use crate::connect::remote;
 
 /// The command line that parses `args`: `loft`'s own, with the help of `loft remote set`'s
 /// address naming the document of the manifest in `root` where `args` name `remote`.

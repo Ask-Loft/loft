@@ -13,8 +13,8 @@ use yardlog_store::home::Home;
 
 use crate::finish::Finished;
 use crate::json;
+use crate::machine::version::VERSION;
 use crate::out::outln;
-use crate::version::VERSION;
 
 use super::args::ProtocolArgs;
 use super::uses_loft::{self, Shown};

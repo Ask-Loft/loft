@@ -136,8 +136,9 @@ fn checks_pass(files: &Files) -> bool {
     let formatted =
         loftspec::change::fmt::format(files).is_ok_and(|formatted| formatted.changed.is_empty());
     formatted
-        && crate::check::Report::of(files, None)
-            .is_ok_and(|report| report.outcome(Some(Severity::Warning)) == crate::check::PASSED)
+        && crate::tree::check::Report::of(files, None).is_ok_and(|report| {
+            report.outcome(Some(Severity::Warning)) == crate::tree::check::PASSED
+        })
 }
 
 /// The person's verdict on an approval or a plan, where they gave one.

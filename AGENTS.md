@@ -82,8 +82,8 @@ change, or v1 reverts it.
   a router whose frontmatter holds only `name` and `description`; `references/`, one workflow
   each; and `agents/`, each host's adaptation (`openai.yaml` for Codex; a frontmatter fragment, a
   route bullet and a host reference under `claude/` for Claude Code). `loft` embeds it, and
-  `crates/loft-cli/src/skill/` composes one package per host, which `loft skill install` and
-  `loft init` write into a project.
+  `crates/loft-cli/src/project/skill/` composes one package per host, which
+  `loft skill install` and `loft init` write into a project.
 - `plugins/claude/loft/` and `plugins/codex/loft/` are the plugins, each holding its host's
   package under `skills/loft-spec/`; `.claude-plugin/marketplace.json` and
   `.agents/plugins/marketplace.json` list them. The Claude Code plugin also holds the Loft mod,
@@ -177,8 +177,8 @@ text goes to standard error only.
   replace it with a copy. Before editing `spec/`, load the source skill's router and the
   references it selects. The installer preserves this link and the packager checks it.
 - `SKILL.md` and the references name no host; whatever is particular to a host lies under
-  `agents/`. A new source file is also listed in `SOURCE` in `crates/loft-cli/src/skill/mod.rs`,
-  or in `YARD_SOURCE` for the `yard` skill.
+  `agents/`. A new source file is also listed in `SOURCE` in
+  `crates/loft-cli/src/project/skill/mod.rs`, or in `YARD_SOURCE` for the `yard` skill.
 - Every YAML block of a reference is marked: `path=` blocks form the reference's example tree,
   which passes `loft check --fail-on warning`; a `rule=` block is a wrong example that raises its
   rule and no other warning; a `fragment` is shown and not run. The lint guide describes every
@@ -249,8 +249,8 @@ simulator from the Software Plant in front of the unchanged binary under test:
   each address it was given.
 
 The command event, the update check and every request to a remote reach the network only
-through the network client (`crates/loft-cli/src/network.rs`), which accepts plain `http` only on
-the loopback interface, so `LOFT_TELEMETRY_ENDPOINT`, `LOFT_UPDATE_ENDPOINT` and a remote's
+through the network client (`crates/loft-cli/src/machine/network.rs`), which accepts plain
+`http` only on the loopback interface, so `LOFT_TELEMETRY_ENDPOINT`, `LOFT_UPDATE_ENDPOINT` and a remote's
 address can point a run at a simulator and at nothing else unencrypted. The only sockets opened
 elsewhere are the listen-only listeners of the Yard page server, on the loopback interface and on
 the addresses `--listen` names, and of a sign-in's loopback redirect, which

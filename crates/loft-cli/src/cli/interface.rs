@@ -4,7 +4,7 @@ use std::num::NonZeroU64;
 
 use clap::Subcommand;
 
-use crate::interface;
+use crate::connect::interface;
 use crate::out::format::Output;
 
 #[derive(Subcommand)]

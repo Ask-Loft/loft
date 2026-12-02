@@ -8,7 +8,7 @@ use serde_json::{Value, json};
 use yardlog_store::home::Home;
 use yardlog_store::lock;
 
-use crate::version::{VERSION, Version};
+use crate::machine::version::{VERSION, Version};
 
 use super::Result;
 use super::classify_event;

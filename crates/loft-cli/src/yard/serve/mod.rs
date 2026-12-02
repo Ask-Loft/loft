@@ -52,9 +52,9 @@ use super::page::SERVER_LOCK;
 use super::{clock, now, protocol, served, sessions};
 use crate::finish::Finished;
 use crate::json;
+use crate::machine::version::VERSION;
 use crate::out::format::Output;
 use crate::out::outln;
-use crate::version::VERSION;
 use events::Sessions;
 use listener::{Address, Listener, parse_address};
 

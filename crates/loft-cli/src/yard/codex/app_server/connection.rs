@@ -88,7 +88,7 @@ impl Connection {
             failed: false,
             account: Provenance::default(),
         };
-        connection.call("initialize", &json!({"clientInfo":{"name":"loft-yard","version":crate::version::VERSION},"capabilities":{"experimentalApi":true}}), deadline)?;
+        connection.call("initialize", &json!({"clientInfo":{"name":"loft-yard","version":crate::machine::version::VERSION},"capabilities":{"experimentalApi":true}}), deadline)?;
         connection.send(&json!({"method":"initialized"}))?;
         let loaded = connection.call("thread/loaded/list", &json!({}), deadline)?;
         if !loaded["data"]

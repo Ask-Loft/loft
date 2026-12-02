@@ -22,9 +22,10 @@ use yardlog::input::LoftRequest;
 use yardlog::record::body::{Recorded, View};
 use yardlog::record::datum::Datum;
 
-use crate::opened::Opened;
+use crate::machine::version;
 use crate::stop::Stop;
-use crate::{base, check, status, version};
+use crate::tree::opened::Opened;
+use crate::tree::{base, check, status};
 
 /// Computes the `loft` views of a batch over the tree under `tree`, the directory the command
 /// runs in, whose `spec/` the matching commands run there read; at `at`, comparing with `base`

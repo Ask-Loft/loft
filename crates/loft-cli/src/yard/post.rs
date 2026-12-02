@@ -11,7 +11,7 @@ pub fn post(home: &Home, port: u16, path: &str, body: &Value) -> bool {
         return false;
     };
     let token = String::from_utf8_lossy(&token);
-    crate::network::post_local_json(port, path, token.trim(), body.to_string().as_bytes())
+    crate::machine::network::post_local_json(port, path, token.trim(), body.to_string().as_bytes())
 }
 
 /// Posts `body`, one event or a batch of them, to the page server `~/.yard/server.json` names

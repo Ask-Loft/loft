@@ -184,7 +184,7 @@ impl Hook {
 pub fn descriptor() -> &'static Value {
     static DESCRIPTOR: OnceLock<Value> = OnceLock::new();
     DESCRIPTOR.get_or_init(|| {
-        json!({"format":yardlog::session::adapter::FORMAT, "version":crate::version::VERSION, "capabilities":{
+        json!({"format":yardlog::session::adapter::FORMAT, "version":crate::machine::version::VERSION, "capabilities":{
             "events":yardlog::session::adapter::EVENTS, "usage":yardlog::session::usage::COUNTERS,
             "nativeQuestions":false, "nativePlans":false, "taskMirroring":true, "consults":true
         }})
