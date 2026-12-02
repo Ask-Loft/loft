@@ -2,7 +2,7 @@
 //! followed by lowercase letters, digits and hyphens; a category name is one or more such
 //! segments joined by dots.
 
-use loftspec::names::{CategoryName, NameError, TagName};
+use loftspec::base::names::{CategoryName, NameError, TagName};
 
 #[test]
 fn a_tag_name_such_as_conversion_is_accepted() {

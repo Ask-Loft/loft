@@ -1,8 +1,8 @@
 //! What the Format reads in prose (F-14, F-21): label references (RQ-53) and Markdown
 //! heading lines in a body (RQ-54, RQ-100).
 
+use loftspec::base::content::prose::{heading_lines, label_references};
 use loftspec::identity::Label;
-use loftspec::prose::{heading_lines, label_references};
 
 fn labels(text: &str) -> Vec<String> {
     label_references(text)
@@ -71,7 +71,7 @@ fn text_that_only_resembles_a_heading_is_not_one() {
 }
 
 fn spans(text: &str) -> Vec<(&str, String, bool)> {
-    loftspec::prose::label_spans(text)
+    loftspec::base::content::prose::label_spans(text)
         .into_iter()
         .map(|span| {
             (
@@ -98,7 +98,7 @@ fn a_label_span_covers_the_label_alone_and_says_whether_a_document_qualifies_it(
 #[test]
 fn label_spans_find_the_references_label_references_finds() {
     for text in ["RQ-1, F-2 and ADR-3.", "RQ-1.5 RQ-2_ D-7/F-9 (CMP-4)", ""] {
-        let from_spans: Vec<_> = loftspec::prose::label_spans(text)
+        let from_spans: Vec<_> = loftspec::base::content::prose::label_spans(text)
             .into_iter()
             .map(|span| span.label)
             .collect();

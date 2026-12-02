@@ -9,7 +9,7 @@ use std::process::Output;
 use crate::common::{EPOCH, Scratch, stderr, stdout};
 use crate::schema;
 use crate::snapshot::snapshot;
-use loftspec::merge::merge_file;
+use loftspec::change::merge::merge_file;
 use loftspec::paths::SpecPath;
 use serde_json::json;
 use software_plant::{Clock, GitScenario};

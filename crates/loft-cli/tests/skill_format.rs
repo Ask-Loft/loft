@@ -10,11 +10,11 @@ use std::fs;
 
 use crate::common::skill_source;
 use crate::markdown::{Described, field_tables, rows_by_span, section, spans, table};
+use loftspec::base::content::statement::{EarsForm, Form};
 use loftspec::codec::schema::{Field, Item, Kind, Scalar, Target, field};
 use loftspec::identity::Key;
-use loftspec::lint::{LintConfig, RuleId, Severity};
-use loftspec::statement::{EarsForm, Form};
-use loftspec::trace::{FILE_FIELDS, FORMAT, LINK_FIELDS, TEST_FIELDS, TRACE};
+use loftspec::inspect::lint::{LintConfig, RuleId, Severity};
+use loftspec::inspect::trace::{FILE_FIELDS, FORMAT, LINK_FIELDS, TEST_FIELDS, TRACE};
 
 /// `references/format.md`.
 pub fn format() -> String {

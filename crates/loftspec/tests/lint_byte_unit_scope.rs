@@ -6,9 +6,9 @@ use crate::common::decisions::{decision, set_state, superseded};
 use crate::common::key;
 use crate::lint_byte_unit_definitions::{termed, with_text, with_text_stating};
 use crate::lint_byte_units::{FEATURE, beside_binary, byte_units, named, one};
-use loftspec::decision::DecisionState;
 use loftspec::ids::OptionId;
-use loftspec::lint::Finding;
+use loftspec::inspect::lint::Finding;
+use loftspec::model::decision::DecisionState;
 
 /// The text the tests below place where a definition may or may not count.
 const DEFINES_MB: &str = "MB = 1,000,000 bytes.";
@@ -97,7 +97,7 @@ fn a_count_in_parentheses_after_a_multiplied_unit_defines_nothing() {
 
 #[test]
 fn an_option_an_accepted_decision_did_not_select_defines_nothing() {
-    let unselected: [fn(&mut loftspec::decision::Decision); 3] = [
+    let unselected: [fn(&mut loftspec::model::decision::Decision); 3] = [
         |decision| decision.options[1].title = DEFINES_MB.to_owned(),
         |decision| decision.options[1].description = DEFINES_MB.to_owned(),
         |decision| decision.assessments[0].rationale = DEFINES_MB.to_owned(),
@@ -111,7 +111,7 @@ fn an_option_an_accepted_decision_did_not_select_defines_nothing() {
 
 #[test]
 fn an_accepted_decision_defines_in_its_selected_option_and_its_outcome() {
-    let in_force: [fn(&mut loftspec::decision::Decision); 4] = [
+    let in_force: [fn(&mut loftspec::model::decision::Decision); 4] = [
         |decision| decision.options[0].description = DEFINES_MB.to_owned(),
         |decision| decision.assessments[1].rationale = DEFINES_MB.to_owned(),
         |decision| decision.consequences[0].statement = DEFINES_MB.to_owned(),

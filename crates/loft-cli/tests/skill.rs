@@ -8,7 +8,7 @@ use std::path::Path;
 
 use crate::common::{Scratch, skill_source, stdout};
 use crate::markdown::{rows_by_span, table, tables};
-use loftspec::lint::RuleId;
+use loftspec::inspect::lint::RuleId;
 use serde_json::Value;
 
 fn text(path: &Path) -> String {

@@ -4,8 +4,8 @@
 //! memory, with deletions that take every reference to what they delete with them and edges
 //! that each side adds.
 
+use loftspec::change::merge::{TreeMergeError, merge_tree};
 use loftspec::codec::{self, Files};
-use loftspec::merge::{TreeMergeError, merge_tree};
 use loftspec::paths::SpecPath;
 use proptest::prelude::*;
 use proptest::test_runner::TestCaseError;

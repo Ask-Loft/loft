@@ -2,8 +2,8 @@
 //! after the change (the See a spec change Feature): a Requirement's statement, a criterion's
 //! name, a decision's title and outcome, and the name and body of any other node.
 
-use loftspec::decision::Decision;
-use loftspec::node::Node;
+use loftspec::model::decision::Decision;
+use loftspec::model::node::Node;
 use serde_json::{Value, json};
 
 /// The words of `node`.

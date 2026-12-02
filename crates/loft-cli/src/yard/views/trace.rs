@@ -8,13 +8,13 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
-use loftspec::document::Document;
+use loftspec::base::content::statement::Statement;
+use loftspec::change::publish::{ReadTree, RepoState};
 use loftspec::identity::Key;
+use loftspec::inspect::trace::{Evidence, Trace};
 use loftspec::kind::NodeKind;
-use loftspec::node::Node;
-use loftspec::publish::{ReadTree, RepoState};
-use loftspec::statement::Statement;
-use loftspec::trace::{Evidence, Trace};
+use loftspec::model::document::Document;
+use loftspec::model::node::Node;
 use loftspec_store::repository::GitCommand;
 use serde_json::{Value, json};
 

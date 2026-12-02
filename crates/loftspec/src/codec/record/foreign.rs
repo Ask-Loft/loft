@@ -3,9 +3,9 @@
 //! may hold, or, while formatting, of the handle and the node's label or name.
 
 use super::Mode;
+use crate::base::yaml::{self, Position, Value};
 use crate::codec::error::{Located, Problem};
 use crate::codec::schema::{Field, Kind, field};
-use crate::yaml::{self, Position, Value};
 
 /// Where a reference field that may not hold a reference into another document holds one.
 pub(super) fn barred_crossing(node: &yaml::Node, field: &Field) -> Option<Position> {

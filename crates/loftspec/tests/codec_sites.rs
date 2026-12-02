@@ -8,8 +8,8 @@ use crate::common::text::{
 };
 use crate::common::{component, key, proposed_decision, slug, small_document};
 use loftspec::codec::{self, Problem, ReadError};
+use loftspec::model::tree::RootComponent;
 use loftspec::paths::SpecPath;
-use loftspec::tree::RootComponent;
 
 const FEATURE_KEY: &str = "00000000-0000-7000-8000-000000000003";
 const REQUIREMENT_KEY: &str = "00000000-0000-7000-8000-000000000004";
@@ -242,7 +242,7 @@ fn a_decision_file_holds_one_decision() {
 /// The small document with two more root Components and two more decisions, slugged `a` and
 /// `a-z`: `-` sorts before `.`, so `a-z.yaml` comes before `a.yaml` in byte order though `a`
 /// comes before `a-z` as a slug, as a key and in the document.
-fn with_a_and_a_z() -> loftspec::document::Document {
+fn with_a_and_a_z() -> loftspec::model::document::Document {
     let mut document = small_document();
     for (n, at) in [(50, "a"), (51, "a-z")] {
         document.components.push(RootComponent {

@@ -1,10 +1,10 @@
 //! The hasher's time on a large converted document, against a local v1 export.
 
-use loftspec::index::Indexed;
+use loftspec::model::index::Indexed;
 use std::time::{Duration, Instant};
 
 use crate::common;
-use loftspec::hash::{hash_document, hash_indexed_with_views};
+use loftspec::model::hash::{hash_document, hash_indexed_with_views};
 
 /// The fastest of `runs` timings of `work`.
 fn fastest(runs: usize, mut work: impl FnMut()) -> Duration {
@@ -21,7 +21,7 @@ fn fastest(runs: usize, mut work: impl FnMut()) -> Duration {
 #[test]
 #[ignore = "reads a local v1 export named by LOFTSPEC_V1_EXPORT; the export is not in this repository"]
 fn a_live_v1_export_hashes_in_reported_time() {
-    let document = loftspec::convert::v1::convert(&common::v1::live_export())
+    let document = loftspec::interop::convert::v1::convert(&common::v1::live_export())
         .unwrap()
         .document;
     let roots = hash_document(&document).unwrap().roots;

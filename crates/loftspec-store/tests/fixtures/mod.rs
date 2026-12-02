@@ -1,9 +1,9 @@
 //! What the store tests that save documents share: converted v1 exports, and a scratch directory
 //! whose `spec/` holds a lint configuration the document does not.
 
-use loftspec::convert::v1::convert;
-use loftspec::convert::v1::export::Export;
-use loftspec::document::Document;
+use loftspec::interop::convert::v1::convert;
+use loftspec::interop::convert::v1::export::Export;
+use loftspec::model::document::Document;
 
 use crate::common::Scratch;
 

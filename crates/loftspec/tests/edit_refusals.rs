@@ -7,10 +7,10 @@ use crate::common::editing::{
 };
 use crate::common::text::path;
 use crate::common::{criterion, feature, key, requirement};
-use loftspec::document::Document;
-use loftspec::edit::{self, InsertRefused, Parent, Refusal, Subtree};
+use loftspec::change::edit::{self, InsertRefused, Parent, Refusal, Subtree};
 use loftspec::ids::{ComponentId, FeatureGroupId, NodeId, ProductId, RequirementId};
 use loftspec::kind::{NodeKind, ParentKind};
+use loftspec::model::document::Document;
 
 const UNHELD: u32 = 0x1ff;
 

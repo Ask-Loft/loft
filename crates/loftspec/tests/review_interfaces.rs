@@ -7,10 +7,10 @@ use crate::common::interfaces::{
 };
 use crate::common::key;
 use crate::review::{criterion_mut, ns, packed, unit};
-use loftspec::document::Document;
-use loftspec::edge::Edge;
+use loftspec::compare::review::{Change, Fact};
 use loftspec::identity::Key;
-use loftspec::review::{Change, Fact};
+use loftspec::model::document::Document;
+use loftspec::model::edge::Edge;
 
 fn provided(fact: &Fact) -> Vec<Key> {
     fact.provides.iter().map(|id| id.key()).collect()

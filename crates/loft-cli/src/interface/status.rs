@@ -5,9 +5,9 @@
 use std::path::Path;
 
 use loftspec::codec::{self, CopyError};
-use loftspec::copy::{Copy, CopyDifference};
-use loftspec::document::Document;
 use loftspec::identity::Label;
+use loftspec::model::copy::{Copy, CopyDifference};
+use loftspec::model::document::Document;
 use serde_json::{Value, json};
 
 use super::reach::{Remotes, unreadable};

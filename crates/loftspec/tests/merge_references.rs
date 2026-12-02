@@ -1,15 +1,15 @@
 //! A tree merge whose result references a record a side deleted: the record is kept, as the other
 //! side holds it, with a conflict record over its existence, so that the result always reads.
 
+use loftspec::change::edit;
+use loftspec::change::merge::{merge_file, merge_tree};
 use loftspec::codec;
-use loftspec::conflict::{Conflict, ConflictOwner, ConflictValue, FieldPath};
-use loftspec::document::Document;
-use loftspec::edge::Edge;
-use loftspec::edit;
 use loftspec::ids::{ComponentId, ConsequenceId, ElementId, FeatureId, NodeId, RequirementId};
-use loftspec::merge::{merge_file, merge_tree};
+use loftspec::model::conflict::{Conflict, ConflictOwner, ConflictValue, FieldPath};
+use loftspec::model::document::Document;
+use loftspec::model::edge::Edge;
+use loftspec::model::tree::Constraint;
 use loftspec::paths::SpecPath;
-use loftspec::tree::Constraint;
 
 use crate::common::merge_tree::{dump, merged, read};
 use crate::common::text::FEATURE;
@@ -266,11 +266,11 @@ fn a_record_no_place_can_take_is_not_kept_for_a_reference_and_the_merge_is_refus
     theirs
         .edges
         .retain(|edge| edge.source() != loftspec::ids::CriterionId::new(key(5)).into());
-    let promoted = loftspec::tree::Feature {
+    let promoted = loftspec::model::tree::Feature {
         id: Some(requirement.id.unwrap().promote()),
         slug: crate::common::slug("promoted"),
         name: "Promoted".to_owned(),
-        details: loftspec::tree::Details::default(),
+        details: loftspec::model::tree::Details::default(),
         requirements: Vec::new(),
         quality_attributes: Vec::new(),
     };
@@ -281,7 +281,10 @@ fn a_record_no_place_can_take_is_not_kept_for_a_reference_and_the_merge_is_refus
     }
     let refused = merge_tree(&base, &ours, &theirs).map(|_| ());
     assert!(
-        matches!(refused, Err(loftspec::merge::TreeMergeError::Unwritable(_))),
+        matches!(
+            refused,
+            Err(loftspec::change::merge::TreeMergeError::Unwritable(_))
+        ),
         "{refused:?}"
     );
 }

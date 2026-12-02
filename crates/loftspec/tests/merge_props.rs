@@ -3,8 +3,8 @@
 //! random edits and two sides made from it by independent random edits. Each law runs under
 //! `merge_file`, leaving out only the asymmetry the merge keeps by design.
 
+use loftspec::change::merge::Merged;
 use loftspec::codec::schema::field;
-use loftspec::merge::Merged;
 use proptest::prelude::*;
 use proptest::test_runner::TestCaseError;
 

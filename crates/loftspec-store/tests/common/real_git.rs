@@ -4,7 +4,7 @@
 use std::path::Path;
 use std::process::{Command, Output};
 
-use loftspec::publish::RepoState;
+use loftspec::change::publish::RepoState;
 use loftspec_store::StoreError;
 use loftspec_store::repository::{GitCommand, Repository as _};
 use software_plant::GitScenario;

@@ -4,7 +4,7 @@
 use std::io::{self, IsTerminal};
 use std::time::Duration;
 
-use loftspec::publish::PublishedAt;
+use loftspec::change::publish::PublishedAt;
 use loftspec_store::clock::{Clock, SystemClock};
 use serde_json::{Value, json};
 

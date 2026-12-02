@@ -9,13 +9,15 @@ use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use loftspec::convert::openspec::Project;
-use loftspec::render::openspec::{OpenspecProjection, RENDER_MAP};
+use loftspec::interop::convert::openspec::Project;
+use loftspec::interop::render::openspec::{OpenspecProjection, RENDER_MAP};
 
 use crate::StoreError;
 use crate::error::io_error;
 use crate::fs::{hidden, holds_entries, write_outputs};
-use loftspec::convert::openspec::layout::{ARCHIVE, CHANGES, CONFIG, PROJECT_MD, SPEC_FILE, SPECS};
+use loftspec::interop::convert::openspec::layout::{
+    ARCHIVE, CHANGES, CONFIG, PROJECT_MD, SPEC_FILE, SPECS,
+};
 
 /// The files of the `OpenSpec` directory `dir` that the converter takes.
 ///

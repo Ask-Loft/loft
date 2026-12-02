@@ -2,7 +2,7 @@
 //! template renders them back to the sentence byte for byte; anything else stays text.
 
 use crate::common::v1::live_export;
-use loftspec::statement::{EarsForm, Statement};
+use loftspec::base::content::statement::{EarsForm, Statement};
 
 fn form(sentence: &str) -> EarsForm {
     match Statement::parse(sentence) {
@@ -137,7 +137,7 @@ fn every_parsed_form_renders_back_to_its_sentence() {
 #[test]
 #[ignore = "reads a local v1 export named by LOFTSPEC_V1_EXPORT; no export is committed here"]
 fn every_requirement_of_a_live_export_parses_or_stays_text() {
-    use loftspec::convert::v1::export::Tier;
+    use loftspec::interop::convert::v1::export::Tier;
     let export = live_export();
     let names: Vec<&str> = export
         .nodes

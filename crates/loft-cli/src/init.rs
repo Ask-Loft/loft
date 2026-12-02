@@ -7,8 +7,8 @@
 use std::path::Path;
 
 use loftspec::codec;
-use loftspec::document::Document;
 use loftspec::ids::DocumentId;
+use loftspec::model::document::Document;
 use loftspec_store::FileStore;
 use serde_json::json;
 

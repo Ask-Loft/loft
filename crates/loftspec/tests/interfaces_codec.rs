@@ -8,9 +8,9 @@ use crate::common::small_document;
 use crate::common::text::{refused_in, replaced, text};
 use loftspec::codec::{self, Files, Problem, ReadError};
 use loftspec::kind::NodeKind;
-use loftspec::node::Node;
+use loftspec::model::node::Node;
 
-fn read_back(files: &Files) -> loftspec::document::Document {
+fn read_back(files: &Files) -> loftspec::model::document::Document {
     codec::read(files).unwrap_or_else(|errors| panic!("{errors:?}"))
 }
 

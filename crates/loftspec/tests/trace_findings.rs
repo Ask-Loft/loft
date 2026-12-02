@@ -6,11 +6,11 @@ use crate::common::trace::{
     Files, SOURCE, all_reviewed, files, found, hashes, reviewed, run, test, tested, tests_of,
 };
 use crate::common::{key, label, small_document};
-use loftspec::attributes::VerificationFate;
+use loftspec::base::content::attributes::VerificationFate;
 use loftspec::identity::Key;
 use loftspec::ids::CriterionId;
-use loftspec::lint::Severity;
-use loftspec::trace::{Refusal, TestFile, Trace, TraceRule, accept, accept_stale};
+use loftspec::inspect::lint::Severity;
+use loftspec::inspect::trace::{Refusal, TestFile, Trace, TraceRule, accept, accept_stale};
 use sha2::{Digest as _, Sha256};
 
 /// The digest of a test whose canonical text is `canonical`.

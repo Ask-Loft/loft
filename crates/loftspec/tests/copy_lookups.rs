@@ -9,10 +9,10 @@ use crate::common::interfaces::INTERFACE;
 use crate::common::key;
 use crate::common::text::replaced;
 use loftspec::codec;
-use loftspec::copy::{CopyDifference, Shared, clash, labeled, references};
-use loftspec::edge::{Edge, EdgeKind};
 use loftspec::identity::Label;
 use loftspec::ids::{ComponentId, ElementId, InterfaceId};
+use loftspec::model::copy::{CopyDifference, Shared, clash, labeled, references};
+use loftspec::model::edge::{Edge, EdgeKind};
 
 #[test]
 fn a_copy_names_its_interface_and_its_nodes_by_handle_and_label() {

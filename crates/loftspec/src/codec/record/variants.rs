@@ -3,11 +3,11 @@
 //! AC-777) and a quality band's kind (AC-765).
 
 use super::Rec;
-use crate::attributes::BandKind;
+use crate::base::content::attributes::BandKind;
+use crate::base::content::statement::Form;
 use crate::codec::error::{Located, Problem};
 use crate::codec::schema::{Kind, field};
-use crate::decision::{DriverKind, StateKind};
-use crate::statement::Form;
+use crate::model::decision::{DriverKind, StateKind};
 
 /// The fields each value of a record's discriminating field takes, besides the fields every
 /// record of its kind carries. Each match is exhaustive over its model kind, so a new variant

@@ -12,9 +12,9 @@ use super::records::own_view;
 use super::schema::Kind;
 use super::unresolve::one::written_record;
 use crate::canonical::{Digest, Domain, digest};
-use crate::document::Document;
 use crate::identity::Key;
 use crate::kind::RecordKind;
+use crate::model::document::Document;
 
 /// The kind of a record that has an own record view; none for a part of a record, such as a
 /// decision's option or a Requirement's statement, and for the manifest and the counters.

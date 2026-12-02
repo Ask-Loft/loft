@@ -10,8 +10,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use super::error::{Problem, ReadError};
 use super::record::{Mode, Rec, check, to_out};
 use super::schema::{self, Kind, field};
+use crate::base::yaml::{self, Out, Position, Value};
 use crate::paths::{LINT, Role, SpecPath};
-use crate::yaml::{self, Out, Position, Value};
 
 /// The bytes of each file under `spec/`, by path.
 pub type Files = BTreeMap<SpecPath, Vec<u8>>;

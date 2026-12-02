@@ -6,11 +6,11 @@
 use crate::common::comparing::compared;
 use crate::common::interfaces::{INTERFACE, MODEL, provides, with_interface};
 use crate::common::{criterion, key, product, requirement, section, small_document};
-use loftspec::diff::{Comparison, DecisionChange, Difference, NodeDifference};
-use loftspec::document::Document;
-use loftspec::edge::Edge;
+use loftspec::compare::diff::{Comparison, DecisionChange, Difference, NodeDifference};
 use loftspec::identity::Key;
 use loftspec::ids::{ConstraintId, DecisionId, NodeId, ProductId, RequirementId};
+use loftspec::model::document::Document;
+use loftspec::model::edge::Edge;
 use serde_json::{Value, json};
 
 /// The difference reported for the node keyed `n`.
@@ -104,7 +104,7 @@ fn a_node_whose_record_is_the_same_and_whose_parent_differs_is_moved_naming_each
     let comparison = compared(&small_document(), &constraint_moved_to_the_product());
     assert_eq!(reported(&comparison), [(9, Difference::Moved)]);
     let moved = node(&comparison, 9).unwrap();
-    let parent = |side: &Option<loftspec::diff::Side>| side.as_ref().unwrap().parent;
+    let parent = |side: &Option<loftspec::compare::diff::Side>| side.as_ref().unwrap().parent;
     assert_eq!(parent(&moved.older), Some(NodeId::FeatureGroup(fg())));
     assert_eq!(
         parent(&moved.newer),

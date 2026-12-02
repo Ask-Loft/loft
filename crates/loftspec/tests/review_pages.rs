@@ -6,10 +6,10 @@ use std::num::NonZeroUsize;
 
 use crate::common::{key, small_document};
 use loftspec::codec::{self, Sites};
-use loftspec::conflict::{Conflict, ConflictOwner, FieldPath};
-use loftspec::document::Document;
+use loftspec::compare::review::{Page, Refused, Version, page};
 use loftspec::ids::RequirementId;
-use loftspec::review::{Page, Refused, Version, page};
+use loftspec::model::conflict::{Conflict, ConflictOwner, FieldPath};
+use loftspec::model::document::Document;
 use serde_json::Value;
 
 fn version<'a>(document: &'a Document, sites: &'a Sites) -> Version<'a> {

@@ -7,7 +7,7 @@
 
 use std::str::FromStr as _;
 
-use loftspec::publish::PublishedAt as Time;
+use loftspec::change::publish::PublishedAt as Time;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::{Map, Value};

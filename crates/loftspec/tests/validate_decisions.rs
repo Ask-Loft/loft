@@ -6,11 +6,11 @@ use crate::common::decisions::{
     DECISION, add_decision, decision, decision_id, set_state, superseded,
 };
 use crate::common::{key, small_document};
-use loftspec::decision::DecisionState;
-use loftspec::edge::{Edge, SubjectRole};
 use loftspec::ids::{DecisionId, DriverId, OptionId};
-use loftspec::index::{IntegrityError, SupersessionCycle};
-use loftspec::validate::{ValidationError, validate};
+use loftspec::model::decision::DecisionState;
+use loftspec::model::edge::{Edge, SubjectRole};
+use loftspec::model::index::{IntegrityError, SupersessionCycle};
+use loftspec::model::validate::{ValidationError, validate};
 
 #[test]
 fn a_selected_option_of_another_decision_is_an_error_naming_the_decision() {

@@ -7,7 +7,7 @@
 
 use std::{env, fs};
 
-use loftspec::publish::PublishedAt;
+use loftspec::change::publish::PublishedAt;
 use serde_json::{Value, json};
 use software_plant::remote::Remote;
 use ureq::http::Uri;

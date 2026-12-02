@@ -7,15 +7,15 @@ use crate::common::text::{FEATURE, files, path};
 use crate::common::{
     component, criterion, feature, key, product, requirement, root, small_document,
 };
+use loftspec::base::content::statement::Statement;
+use loftspec::base::names::TagName;
 use loftspec::codec;
-use loftspec::document::{Document, TagEntry};
-use loftspec::edge::Edge;
 use loftspec::identity::{Key, LabelPrefix};
 use loftspec::ids::{ComponentId, FeatureId, RequirementId, TagId};
-use loftspec::lint::{Finding, LintConfig, RuleId, Severity, lint};
-use loftspec::names::TagName;
-use loftspec::statement::Statement;
-use loftspec::tree::{Constraint, Details};
+use loftspec::inspect::lint::{Finding, LintConfig, RuleId, Severity, lint};
+use loftspec::model::document::{Document, TagEntry};
+use loftspec::model::edge::Edge;
+use loftspec::model::tree::{Constraint, Details};
 
 fn tag(name: &str) -> TagName {
     TagName::parse(name).unwrap()

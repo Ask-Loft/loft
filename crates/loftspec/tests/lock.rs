@@ -3,11 +3,11 @@
 use std::num::NonZeroU64;
 
 use loftspec::canonical::Digest;
-use loftspec::document::DerivedFrom;
-use loftspec::hash::StateView;
+use loftspec::change::publish::{Lock, LockError, PublishedAt, TimeError};
 use loftspec::identity::Key;
 use loftspec::ids::{AuthoredStateId, DocumentId};
-use loftspec::publish::{Lock, LockError, PublishedAt, TimeError};
+use loftspec::model::document::DerivedFrom;
+use loftspec::model::hash::StateView;
 
 fn digest(byte: char) -> Digest {
     byte.to_string().repeat(64).parse().unwrap()

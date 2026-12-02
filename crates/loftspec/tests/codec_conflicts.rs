@@ -4,11 +4,11 @@
 use crate::common::text::{
     AFTER_CRITERIA, DECISION, FEATURE, SHALL_CONFLICT, edited, on_requirement, path, text,
 };
+use loftspec::base::yaml::{Location, Position};
+use loftspec::change::fmt::format;
 use loftspec::codec::schema;
 use loftspec::codec::schema::Kind;
 use loftspec::codec::{self, Files, Problem, field};
-use loftspec::fmt::format;
-use loftspec::yaml::{Location, Position};
 
 /// The one read error a tree gives.
 fn refused(files: &Files) -> (Problem, Option<Location>) {

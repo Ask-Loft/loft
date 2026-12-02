@@ -7,16 +7,16 @@ use crate::common::copies::{HANDLE, requiring};
 use crate::common::interfaces::{INTERFACE, MODEL, provides, requires};
 use crate::common::key;
 use crate::common::lint::findings;
-use loftspec::decision::NodeRef;
-use loftspec::diff::compare;
-use loftspec::diff::{content_changes, node_changes};
-use loftspec::document::Document;
-use loftspec::edge::{Edge, SubjectRole};
+use loftspec::compare::diff::compare;
+use loftspec::compare::diff::{content_changes, node_changes};
+use loftspec::compare::review::pack;
 use loftspec::ids::{CriterionId, DecisionId, ElementId, RequirementId};
-use loftspec::render::openspec::openspec;
-use loftspec::render::{render, render_tree};
-use loftspec::review::pack;
-use loftspec::validate::validate;
+use loftspec::interop::render::openspec::openspec;
+use loftspec::interop::render::{render, render_tree};
+use loftspec::model::decision::NodeRef;
+use loftspec::model::document::Document;
+use loftspec::model::edge::{Edge, SubjectRole};
+use loftspec::model::validate::validate;
 
 /// [`requiring`] with a foreign edge of each kind: its root Component provides the copied
 /// Interface, its criterion mentions the copied criterion, and its decision names the copied

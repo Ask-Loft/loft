@@ -4,18 +4,18 @@ use crate::common::interfaces::{INTERFACE, interface, with_interface};
 use crate::common::{
     component, fresh_key, key, label, product, root, small_document, small_document_with,
 };
-use loftspec::bindings::LabelChange;
+use loftspec::base::names::CategoryName;
 use loftspec::canonical::{Digest, Domain, digest};
-use loftspec::decision::DecisionState;
-use loftspec::document::{CategoryEntry, DerivedFrom, Document};
-use loftspec::edge::Edge;
-use loftspec::hash::{ContentHash, Roots, hash_document, hash_indexed_with_views};
 use loftspec::ids::{
     AuthoredStateId, CategoryId, ComponentId, DecisionId, DocumentId, ElementId, FeatureId,
     OptionId, RequirementId,
 };
-use loftspec::index::{Indexed, IntegrityError};
-use loftspec::names::CategoryName;
+use loftspec::model::bindings::LabelChange;
+use loftspec::model::decision::DecisionState;
+use loftspec::model::document::{CategoryEntry, DerivedFrom, Document};
+use loftspec::model::edge::Edge;
+use loftspec::model::hash::{ContentHash, Roots, hash_document, hash_indexed_with_views};
+use loftspec::model::index::{Indexed, IntegrityError};
 use serde_json::json;
 
 fn roots(document: &Document) -> Roots {
@@ -372,7 +372,7 @@ fn the_tree_hashes_are_the_node_hashes() {
 
 /// The small document's decision again, its element keys moved up by `by` and its title
 /// changed, so its view hash differs.
-fn another_decision(by: u32, title: &str) -> loftspec::decision::Decision {
+fn another_decision(by: u32, title: &str) -> loftspec::model::decision::Decision {
     let own = |n: u32| {
         if (20..30).contains(&n) {
             key(n + by)

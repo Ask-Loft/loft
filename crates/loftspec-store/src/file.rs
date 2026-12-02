@@ -4,12 +4,12 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use loftspec::change::publish::{LOCK, Lock};
 use loftspec::codec::{self, Files};
-use loftspec::convert::SidecarFile;
-use loftspec::document::Document;
+use loftspec::inspect::trace::{TRACE, TestFile, TestFiles};
+use loftspec::interop::convert::SidecarFile;
+use loftspec::model::document::Document;
 use loftspec::paths::SpecPath;
-use loftspec::publish::{LOCK, Lock};
-use loftspec::trace::{TRACE, TestFile, TestFiles};
 
 use crate::error::io_error;
 use crate::fs::{SPEC, hidden, holds_entries};

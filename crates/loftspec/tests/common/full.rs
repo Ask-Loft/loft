@@ -1,19 +1,19 @@
 //! The full document: the small document with every optional field of every record filled, for
 //! the tests that read the order of a written record's fields.
 
-use loftspec::attributes::{Boundary, ConservationKind};
-use loftspec::bindings::LabelChange;
+use loftspec::base::content::attributes::{Boundary, ConservationKind};
+use loftspec::base::names::TagName;
 use loftspec::canonical::Digest;
-use loftspec::decision::StateKind;
-use loftspec::document::{DerivedFrom, Document, OtherDocument};
-use loftspec::edge::Edge;
 use loftspec::ids::{
     AuthoredStateId, ComponentId, ConstraintId, CriterionId, DecisionId, DocumentId, ElementId,
     FeatureGroupId, FeatureId, InterfaceId, ProductId, QualityAttributeId, RequirementId,
     SectionId,
 };
-use loftspec::names::TagName;
-use loftspec::tree::{Details, Section};
+use loftspec::model::bindings::LabelChange;
+use loftspec::model::decision::StateKind;
+use loftspec::model::document::{DerivedFrom, Document, OtherDocument};
+use loftspec::model::edge::Edge;
+use loftspec::model::tree::{Details, Section};
 
 use super::{component, key, label, section, slug, small_document};
 
@@ -31,7 +31,7 @@ fn details(n: u32) -> Details {
         body: Some("A body.".to_owned()),
         tags: vec![TagName::parse("identity").unwrap()],
         sections: vec![notes(n)],
-        ext: loftspec::ext::Ext::new(),
+        ext: loftspec::base::content::ext::Ext::new(),
     }
 }
 

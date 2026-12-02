@@ -1,11 +1,11 @@
 //! `OpenSpec` projects written for the converter's tests, and the conversion of them.
 
-use loftspec::convert::openspec::{Conversion, ConvertError, Project, convert};
-use loftspec::ext::{Ext, ExtValue};
+use loftspec::base::content::ext::{Ext, ExtValue};
+use loftspec::base::names::Namespace;
 use loftspec::identity::Key;
 use loftspec::ids::DocumentId;
-use loftspec::names::Namespace;
-use loftspec::tree::{Feature, Requirement};
+use loftspec::interop::convert::openspec::{Conversion, ConvertError, Project, convert};
+use loftspec::model::tree::{Feature, Requirement};
 
 /// The document key the tests convert under.
 pub const DOCUMENT: &str = "01a13d20-0000-7000-8000-000000000001";

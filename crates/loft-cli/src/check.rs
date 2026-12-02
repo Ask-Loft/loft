@@ -8,10 +8,10 @@ use std::collections::BTreeSet;
 use std::path::Path;
 use std::process::ExitCode;
 
-use loftspec::check::{Change, Checked, LintConfigs, Split, check, check_against};
 use loftspec::codec::Files;
 use loftspec::identity::Key;
-use loftspec::lint::{Finding, Severity};
+use loftspec::inspect::check::{Change, Checked, LintConfigs, Split, check, check_against};
+use loftspec::inspect::lint::{Finding, Severity};
 use loftspec_store::repository::GitCommand;
 use serde_json::{Map, Value, json};
 

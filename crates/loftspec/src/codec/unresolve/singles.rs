@@ -4,16 +4,16 @@
 use std::num::NonZeroU64;
 
 use super::{keys, records};
-use crate::bindings::Binding;
 use crate::codec::record::{Rec, Val};
 use crate::codec::schema::{Kind, field};
-use crate::document::{CategoryEntry, Document, OtherDocument, TagEntry, TermEntry};
 use crate::identity::{Key, LabelPrefix};
+use crate::model::bindings::Binding;
+use crate::model::document::{CategoryEntry, Document, OtherDocument, TagEntry, TermEntry};
 
 pub(super) fn manifest(document: &Document) -> Rec {
     let mut record = Rec::new(Kind::Manifest);
     record.set_text(field::FORMAT, crate::FORMAT);
-    record.set_text(field::ALGORITHM, crate::manifest::ALGORITHM);
+    record.set_text(field::ALGORITHM, crate::base::manifest::ALGORITHM);
     record.set_text(field::DOCUMENT_KEY, document.id.key().to_string());
     if let Some(branch) = &document.publish_branch {
         record.set_text(field::PUBLISH_BRANCH, branch.as_str());

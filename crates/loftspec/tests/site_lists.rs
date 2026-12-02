@@ -3,13 +3,13 @@
 //! alone, and a subject without a site by its key.
 
 use crate::common::key;
-use loftspec::check::Placed;
+use loftspec::base::yaml::{Location, Position};
 use loftspec::codec::Site;
-use loftspec::index::IntegrityError;
-use loftspec::lint::{Finding, RuleId, Severity, Subject};
+use loftspec::inspect::check::Placed;
+use loftspec::inspect::lint::{Finding, RuleId, Severity, Subject};
+use loftspec::model::index::IntegrityError;
+use loftspec::model::validate::ValidationError;
 use loftspec::paths::SpecPath;
-use loftspec::validate::ValidationError;
-use loftspec::yaml::{Location, Position};
 
 fn site(path: &str, line: usize, column: usize) -> Site {
     Site {

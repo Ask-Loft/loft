@@ -6,9 +6,9 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::process::Output;
 
+use loftspec::change::publish::Lock;
 use loftspec::codec::Files;
 use loftspec::paths::SpecPath;
-use loftspec::publish::Lock;
 use software_plant::BrowserScenario;
 use software_plant::remote::{RemoteScenario, StoredState, document_path};
 
@@ -243,7 +243,7 @@ fn a_draft_is_written_over_a_tree_at_its_lock_leaving_the_lock_alone() {
     // The draft drops a decision, and `loft fmt` marks its binding departed.
     let mut files = with_body(&spec(&first.files), "A draft's body.");
     files.remove(&SpecPath::new(DECISION));
-    let formatted = loftspec::fmt::format(&files).unwrap().changed;
+    let formatted = loftspec::change::fmt::format(&files).unwrap().changed;
     files.extend(formatted);
     let draft = wire(&files);
     let key = run.history.key.clone();

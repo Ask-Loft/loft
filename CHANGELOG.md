@@ -221,26 +221,36 @@ Unreleased below, and those of each 2.4 release still to come.
     `SpecPath`, `Role` and the file names `MANIFEST`, `LABELS`, `TAGS`, `CATEGORIES`, `TERMS`
     and `LINT` are in `loftspec::paths`, no longer `loftspec::codec`; `RecordKind` is in
     `loftspec::kind`; and `Edge`, `EdgeKind`, `EdgeTarget` and `SubjectRole` are in
-    `loftspec::edge`, no longer `loftspec::document`.
+    `loftspec::model::edge`, no longer `loftspec::document`.
   - `loftspec`: settling a conflict is a module of its own above the codec, the edits and the
-    merge: `settle`, `Settlement` and `SettleError` are in `loftspec::settle`, no longer
-    `loftspec::conflict`, which holds the conflict model alone.
+    merge: `settle`, `Settlement` and `SettleError` are in `loftspec::change::settle`, no longer
+    `loftspec::conflict`; `loftspec::model::conflict` holds the conflict model alone.
   - `loftspec`: a document no longer indexes itself: `Document::index()` is
     `Indexed::of(&document)`, and `Document::carried_keys()` is
-    `loftspec::index::carried_keys(&document)`.
+    `loftspec::model::index::carried_keys(&document)`.
   - `loftspec`: a record kind is a plain name, and the schema answers what its tables say of it:
     `Kind::fields`, `Kind::field`, `Kind::is_keyed` and `Kind::hosts_conflicts` are
     `codec::schema::fields_of(kind)`, `field_of(kind, name)`, `is_keyed(kind)` and
     `hosts_conflicts(kind)`.
   - `loftspec`: `SideShape` and `side_shape` are in `loftspec::codec::schema`, no longer
     `loftspec::codec`; `CopyError` and `copy_of` stay in `loftspec::codec`. The labels' own
-    settling, `loftspec::publish::settle`, is private to the publisher.
+    settling, `loftspec::change::publish::settle`, is private to the publisher.
   - `loftspec`: `Boundaries::conflicts` gives an iterator rather than a slice.
   - `loftspec`: a binding's life after it is made goes through one entry point:
     `Bindings::relabel`, `add_alias`, `add_withdrawn`, `depart`, `restore` and
     `record_published` are `Bindings::change(element, LabelChange::…)`. `Bindings::is_departed`
     and `Bindings::has_withdrawn` are gone; `get` and `live` answer them. `Counters` is in
-    `loftspec::counters`, no longer `loftspec::bindings`.
+    `loftspec::model::counters`, no longer `loftspec::bindings`.
+  - `loftspec`'s modules are grouped by layer. `canonical`, `identity`, `ids`, `kind`, `paths`
+    and `slug` stay at the crate root. `manifest`, `names`, `text` and `yaml` are under
+    `loftspec::base`, with `attributes`, `ext`, `prose` and `statement` under
+    `loftspec::base::content`; `bindings`, `boundary`, `conflict`, `copy`, `counters`,
+    `decision`, `document`, `edge`, `hash`, `index`, `node`, `tree` and `validate` under
+    `loftspec::model`; `check`, `lint`, `report` and `trace` under `loftspec::inspect`; `edit`,
+    `fmt`, `merge`, `publish` and `settle` under `loftspec::change`; `diff`, `query` and
+    `review` under `loftspec::compare`; and `convert`, `import` and `render` under
+    `loftspec::interop`. `loftspec::codec` is where it was. For example,
+    `loftspec::document::Document` is `loftspec::model::document::Document`.
 
 ## Unreleased
 

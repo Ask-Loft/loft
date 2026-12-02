@@ -8,15 +8,15 @@
 use std::fs;
 use std::path::Path;
 
-use loftspec::check::{Checked, check, linted, validated};
+use loftspec::base::yaml::{Location, Position};
+use loftspec::change::publish::{Made, PublishedAt, ReadTree, publish};
 use loftspec::codec::{self, Files, read_sited};
-use loftspec::conflict::{Conflict, ConflictOwner, ConflictValue, FieldPath};
-use loftspec::document::Document;
-use loftspec::edge::Edge;
 use loftspec::ids::{ComponentId, ElementId, FeatureId, RequirementId};
+use loftspec::inspect::check::{Checked, check, linted, validated};
+use loftspec::model::conflict::{Conflict, ConflictOwner, ConflictValue, FieldPath};
+use loftspec::model::document::Document;
+use loftspec::model::edge::Edge;
 use loftspec::paths::{LINT, SpecPath};
-use loftspec::publish::{Made, PublishedAt, ReadTree, publish};
-use loftspec::yaml::{Location, Position};
 use proptest::prelude::*;
 use proptest::test_runner::TestCaseError;
 
@@ -332,15 +332,15 @@ fn unreadable() -> Vec<(&'static str, Document)> {
     let requirements = &mut twice.products[0].feature_groups[0].features[0].requirements;
     requirements.push(requirements[0].clone());
     let mut empty_ext = small_document();
-    let empty = loftspec::ext::ExtValue::List(Vec::new());
+    let empty = loftspec::base::content::ext::ExtValue::List(Vec::new());
     empty_ext.products[0].details.ext = std::collections::BTreeMap::from([(
-        loftspec::names::Namespace::parse("tool").unwrap(),
+        loftspec::base::names::Namespace::parse("tool").unwrap(),
         empty,
     )]);
     let mut branch = small_document();
     branch.publish_branch = Some(String::new());
     let mut sequence = small_document();
-    sequence.derived_from = Some(loftspec::document::DerivedFrom {
+    sequence.derived_from = Some(loftspec::model::document::DerivedFrom {
         authored_state_id: loftspec::ids::AuthoredStateId::new(key(80)),
         content_address: loftspec::canonical::Digest::from_bytes([1; 32]),
         publish_sequence: 0,

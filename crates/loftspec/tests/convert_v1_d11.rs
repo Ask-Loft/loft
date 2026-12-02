@@ -3,9 +3,9 @@
 //! without a finding to a pinned state root and to the sidecar recorded beside it.
 
 use loftspec::codec;
-use loftspec::convert::v1::export::Export;
-use loftspec::convert::v1::{Conversion, convert};
-use loftspec::hash::hash_document;
+use loftspec::interop::convert::v1::export::Export;
+use loftspec::interop::convert::v1::{Conversion, convert};
+use loftspec::model::hash::hash_document;
 
 const EXPORT: &str = include_str!("../../../testdata/v1/d11-sequence-3/loft-authored-state.json");
 const SIDECAR: &str = include_str!("../../../testdata/v1/d11-sequence-3/v1-sidecar.json");

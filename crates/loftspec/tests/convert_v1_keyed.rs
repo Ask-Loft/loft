@@ -3,8 +3,8 @@
 
 use crate::common::v1::{export, full_export, key, read, uuid};
 use loftspec::codec;
-use loftspec::convert::v1::{ConvertError, convert, convert_keyed};
 use loftspec::ids::{AuthoredStateId, DocumentId};
+use loftspec::interop::convert::v1::{ConvertError, convert, convert_keyed};
 use serde_json::{Value, json};
 
 /// An export with no node, registry entry, link or decision.

@@ -3,12 +3,12 @@
 //! a citation the publish cannot rewrite because the element also mentions the label's holder.
 
 use crate::common::{key, label, small_document};
-use loftspec::bindings::LabelChange;
 use loftspec::codec::Sites;
-use loftspec::document::Document;
-use loftspec::edge::Edge;
 use loftspec::ids::{ComponentId, FeatureId, RequirementId};
-use loftspec::lint::{Finding, LintConfig, RuleId, Severity, lint};
+use loftspec::inspect::lint::{Finding, LintConfig, RuleId, Severity, lint};
+use loftspec::model::bindings::LabelChange;
+use loftspec::model::document::Document;
+use loftspec::model::edge::Edge;
 
 /// The small document's Feature, whose body is `body`, mentioning the Requirement from which
 /// `RQ-9` was withdrawn.

@@ -4,9 +4,9 @@
 
 use crate::common::lint::{configured, findings, of};
 use crate::common::{criterion, key, requirement, small_document};
-use loftspec::document::Document;
-use loftspec::lint::{Finding, RuleId};
-use loftspec::statement::Statement;
+use loftspec::base::content::statement::Statement;
+use loftspec::inspect::lint::{Finding, RuleId};
+use loftspec::model::document::Document;
 
 const LQ_007_ON: &str = "rules:\n  - rule: LQ-007\n    enabled: true\n";
 

@@ -4,7 +4,7 @@
 
 use std::collections::BTreeSet;
 
-use loftspec::merge::order::{Anchor, PositionConflict, merge_order};
+use loftspec::change::merge::order::{Anchor, PositionConflict, merge_order};
 use proptest::prelude::*;
 
 /// The standard rule a caller gives for elements that both sides leave unchanged: an element

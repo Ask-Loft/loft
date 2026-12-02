@@ -1,23 +1,23 @@
 //! The publisher (F-27 to F-31): its preconditions, the lock and bindings it gives, idempotence,
 //! and verification of a lock against the tree.
 
-use loftspec::bindings::LabelChange;
+use loftspec::model::bindings::LabelChange;
 use std::num::NonZeroU64;
 
 use crate::common;
 use crate::common::publishing::{at, clean_on, publish_files};
 use crate::common::{key, small_document};
 use loftspec::canonical::Digest;
-use loftspec::codec::{self, Files};
-use loftspec::decision::NodeRef;
-use loftspec::document::{DerivedFrom, Document};
-use loftspec::edge::{Edge, SubjectRole};
-use loftspec::hash::hash_document;
-use loftspec::ids::{AuthoredStateId, DecisionId};
-use loftspec::paths::{LABELS, SpecPath};
-use loftspec::publish::{
+use loftspec::change::publish::{
     Lock, Publication, ReadTree, Refusal, RepoState, Root, Unverified, verify,
 };
+use loftspec::codec::{self, Files};
+use loftspec::ids::{AuthoredStateId, DecisionId};
+use loftspec::model::decision::NodeRef;
+use loftspec::model::document::{DerivedFrom, Document};
+use loftspec::model::edge::{Edge, SubjectRole};
+use loftspec::model::hash::hash_document;
+use loftspec::paths::{LABELS, SpecPath};
 
 /// Verifies a tree that reads.
 fn verify_files(files: &Files, lock: &Lock) -> Result<Digest, Unverified> {
@@ -135,7 +135,9 @@ fn a_lint_finding_does_not_refuse_a_publish() {
         "The writer is fast and/or cheap, etc.".to_owned();
     let files = codec::write(&document);
     assert!(
-        !loftspec::check::check(&files).findings().is_empty(),
+        !loftspec::inspect::check::check(&files)
+            .findings()
+            .is_empty(),
         "the tree has a finding"
     );
     assert!(publish_files(&files, &clean_on("main"), None, at(0)).is_ok());
@@ -175,8 +177,8 @@ fn a_publish_labels_every_node_and_changes_only_the_bindings() {
         assert!(published.bindings.label_of(node.id().unwrap()).is_some());
     });
     let mut expected = small_document();
-    loftspec::publish::allocate(&mut expected);
-    loftspec::publish::record_decisions(&mut expected);
+    loftspec::change::publish::allocate(&mut expected);
+    loftspec::change::publish::record_decisions(&mut expected);
     assert_eq!(labels, codec::write(&expected)[&SpecPath::new(LABELS)]);
 }
 

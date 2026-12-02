@@ -13,8 +13,8 @@ pub mod openspec;
 pub mod repository;
 
 use loftspec::codec::Files;
-use loftspec::document::Document;
-use loftspec::hash::{Roots, hash_document};
+use loftspec::model::document::Document;
+use loftspec::model::hash::{Roots, hash_document};
 use loftspec::paths::{Role, SpecPath};
 
 pub use error::StoreError;

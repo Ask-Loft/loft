@@ -3,7 +3,7 @@
 
 use std::path::Path;
 
-use loftspec::fmt::format;
+use loftspec::change::fmt::format;
 use loftspec_store::FileStore;
 use serde_json::json;
 

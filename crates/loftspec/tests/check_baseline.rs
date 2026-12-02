@@ -4,12 +4,12 @@
 
 use crate::common::text::{FEATURE, edited, files, path};
 use crate::common::{key, small_document};
-use loftspec::check::{Change, check_against, lint_against, split};
+use loftspec::base::content::statement::{EarsForm, Statement};
 use loftspec::codec::{Files, Site, Sites};
-use loftspec::document::Document;
-use loftspec::lint::{Finding, LintConfig, RuleId, Severity, Subject};
+use loftspec::inspect::check::{Change, check_against, lint_against, split};
+use loftspec::inspect::lint::{Finding, LintConfig, RuleId, Severity, Subject};
+use loftspec::model::document::Document;
 use loftspec::paths::LINT;
-use loftspec::statement::{EarsForm, Statement};
 
 /// A finding of `rule` naming the keys `subjects`, about `term`, on body line `body_line`.
 fn finding(
@@ -223,7 +223,7 @@ fn the_base_tree_s_validation_errors_are_not_reported() {
     let doubled = text.replacen("  - portable\n", "  - portable\n  - portable\n", 1);
     assert_ne!(doubled, text);
     base.insert(product, doubled.into_bytes());
-    assert!(loftspec::check::check(&base).has_errors());
+    assert!(loftspec::inspect::check::check(&base).has_errors());
     let baselined = check_against(&files(), &base).unwrap();
     assert!(!baselined.checked.has_errors());
 }

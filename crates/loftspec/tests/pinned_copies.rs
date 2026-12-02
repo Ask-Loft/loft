@@ -9,11 +9,11 @@ use crate::common::interfaces::{INTERFACE, with_interface};
 use crate::common::lint::findings;
 use crate::common::text::{indented, path, replaced, text};
 use crate::common::{key, small_document};
+use loftspec::change::fmt::format;
+use loftspec::change::publish::allocate;
 use loftspec::codec::{self, Files, Problem, ReadError};
-use loftspec::fmt::format;
-use loftspec::hash::{ContentHash, hash_document};
 use loftspec::identity::Key;
-use loftspec::publish::allocate;
+use loftspec::model::hash::{ContentHash, hash_document};
 
 fn files() -> Files {
     codec::write(&requiring())
@@ -183,7 +183,7 @@ fn the_linter_reports_no_finding_on_a_node_of_a_copy() {
 }
 
 /// The other document with its Interface holding no Requirement, which `V2-012` would report.
-fn owner_without_requirements() -> loftspec::document::Document {
+fn owner_without_requirements() -> loftspec::model::document::Document {
     let mut document = with_interface();
     document.id = loftspec::ids::DocumentId::new(key(OWNER));
     document.interfaces[0].requirements.clear();

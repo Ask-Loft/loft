@@ -2,20 +2,20 @@
 //! content hash and every lint rule, held by the state root through the extensions root, and
 //! carried by the JSON export.
 
-use loftspec::index::Indexed;
+use loftspec::model::index::Indexed;
 use std::collections::BTreeMap;
 
+use loftspec::base::content::ext::{self, Ext, ExtValue};
+use loftspec::base::names::Namespace;
 use loftspec::canonical::{Domain, digest};
-use loftspec::check::check;
+use loftspec::change::merge::merge_file;
 use loftspec::codec::{self, Files};
-use loftspec::document::Document;
-use loftspec::ext::{self, Ext, ExtValue};
-use loftspec::hash::{ContentHash, hash_document, hash_indexed_with_views};
-use loftspec::merge::merge_file;
-use loftspec::names::Namespace;
+use loftspec::inspect::check::check;
+use loftspec::interop::render::render;
+use loftspec::model::document::Document;
+use loftspec::model::hash::{ContentHash, hash_document, hash_indexed_with_views};
+use loftspec::model::tree::{Component, Details, Feature, Section};
 use loftspec::paths::SpecPath;
-use loftspec::render::render;
-use loftspec::tree::{Component, Details, Feature, Section};
 use serde_json::json;
 
 use crate::common::full::full_nested_document;
@@ -123,7 +123,7 @@ fn every_node(document: &mut Document, set: &mut impl FnMut(&mut Ext)) {
 }
 
 /// The small document's first Requirement, to change.
-fn first_requirement(document: &mut Document) -> &mut loftspec::tree::Requirement {
+fn first_requirement(document: &mut Document) -> &mut loftspec::model::tree::Requirement {
     &mut document.products[0].feature_groups[0].features[0].requirements[0]
 }
 

@@ -4,10 +4,10 @@
 
 use std::fs;
 
+use loftspec::change::publish::allocate;
 use loftspec::codec::{self, copy_of};
 use loftspec::identity::Key;
 use loftspec::ids::DocumentId;
-use loftspec::publish::allocate;
 use loftspec::slug::Slug;
 
 use super::others::{OWN_REMOTE, list};

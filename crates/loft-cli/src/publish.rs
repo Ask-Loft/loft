@@ -6,11 +6,11 @@
 
 use std::path::Path;
 
-use loftspec::check::Placed;
-use loftspec::codec::ReadError;
-use loftspec::publish::{
+use loftspec::change::publish::{
     Allocated, Lock, Made, Operation, Publication, PublishedAt, ReadTree, Refusal, Relabel, publish,
 };
+use loftspec::codec::ReadError;
+use loftspec::inspect::check::Placed;
 use loftspec_store::clock::{Clock as _, SystemClock};
 use loftspec_store::repository::{GitCommand, Repository as _};
 use loftspec_store::{FileStore, StoreError};

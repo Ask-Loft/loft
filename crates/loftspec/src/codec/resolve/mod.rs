@@ -13,18 +13,20 @@ use super::error::{Problem, ReadError};
 use super::files::Tree;
 use super::record::{Rec, Val};
 use super::schema::{Kind, field};
+use crate::base::names::{CategoryName, TagName};
+use crate::base::yaml::Position;
 use crate::canonical::Digest;
-use crate::decision::{NodeRef, StateKind};
-use crate::document::{CategoryEntry, DerivedFrom, Document, OtherDocument, TagEntry, TermEntry};
-use crate::edge::Edge;
 use crate::identity::{Key, Label, LabelPrefix};
 use crate::ids::{
     AuthoredStateId, CategoryId, DecisionId, DocumentId, ElementId, NodeId, TagId, TermId,
 };
-use crate::names::{CategoryName, TagName};
+use crate::model::decision::{NodeRef, StateKind};
+use crate::model::document::{
+    CategoryEntry, DerivedFrom, Document, OtherDocument, TagEntry, TermEntry,
+};
+use crate::model::edge::Edge;
 use crate::paths::{CATEGORIES, LABELS, MANIFEST, Role, SpecPath, TAGS, TERMS};
 use crate::slug::Slug;
-use crate::yaml::Position;
 
 /// Resolves a strictly read tree into a document.
 ///
@@ -425,7 +427,7 @@ impl<'t> Resolver<'t> {
             None if departed => ElementId::labeled(label.prefix(), key(binding, field::KEY)),
             _ => self.held(binding.get(field::KEY).expect("a checked key"))?,
         };
-        let fail = |error: crate::bindings::BindingError| {
+        let fail = |error: crate::model::bindings::BindingError| {
             ReadError::at(
                 &self.path,
                 Some(binding.position),
@@ -438,7 +440,7 @@ impl<'t> Resolver<'t> {
                 .map(|each| Label::parse(each.text().unwrap_or_default()).expect("a checked label"))
         };
         let history = binding.text(field::PUBLISHED_HISTORY);
-        let recorded = crate::bindings::Binding {
+        let recorded = crate::model::bindings::Binding {
             element,
             label,
             departed,

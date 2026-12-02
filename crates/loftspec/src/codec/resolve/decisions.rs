@@ -4,12 +4,12 @@ use super::{Resolver, checked, key, slug, text};
 use crate::codec::error::ReadError;
 use crate::codec::record::Rec;
 use crate::codec::schema::field;
-use crate::decision::{
+use crate::ids::{ConsequenceId, DecisionId, DriverId, ElementId, OptionId};
+use crate::model::decision::{
     Assessment, Consequence, ConsequenceKind, Decision, DecisionOption, DecisionState, Driver,
     DriverPayload, Rating, StateKind,
 };
-use crate::edge::{Edge, SubjectRole};
-use crate::ids::{ConsequenceId, DecisionId, DriverId, ElementId, OptionId};
+use crate::model::edge::{Edge, SubjectRole};
 
 impl Resolver<'_> {
     pub(super) fn decision(&mut self, record: &Rec) -> Result<Decision, ReadError> {

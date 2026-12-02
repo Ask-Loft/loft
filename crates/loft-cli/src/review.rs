@@ -6,11 +6,11 @@
 use std::num::NonZeroUsize;
 use std::path::Path;
 
-use loftspec::document::Document;
+use loftspec::change::publish::ReadTree;
+use loftspec::compare::query::named_nodes;
+use loftspec::compare::review::{Page, PagedUnit, Refused, Version, page};
 use loftspec::ids::NodeId;
-use loftspec::publish::ReadTree;
-use loftspec::query::named_nodes;
-use loftspec::review::{Page, PagedUnit, Refused, Version, page};
+use loftspec::model::document::Document;
 use loftspec_store::repository::GitCommand;
 use serde_json::{Value, json};
 

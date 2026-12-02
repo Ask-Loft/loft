@@ -2,7 +2,7 @@
 //! choice on the machine, and report the state the switches give. Neither reads a tree, sends
 //! an event or asks GitHub anything.
 
-use loftspec::publish::PublishedAt;
+use loftspec::change::publish::PublishedAt;
 use serde_json::{Map, Value, json};
 
 use crate::endpoints;

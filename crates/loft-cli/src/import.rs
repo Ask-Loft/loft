@@ -7,7 +7,7 @@ use std::{fs as stdfs, io};
 
 use loftspec::codec::{self, Site, Sites};
 use loftspec::identity::LabelPrefix;
-use loftspec::import::{ImportError, Imported, Reported, import};
+use loftspec::interop::import::{ImportError, Imported, Reported, import};
 use loftspec_store::FileStore;
 use serde_json::{Map, Value, json};
 

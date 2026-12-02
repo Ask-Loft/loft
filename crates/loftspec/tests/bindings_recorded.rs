@@ -2,13 +2,13 @@
 //! aliases and withdrawn labels, its departure and what a publish recorded in it, so that a
 //! caller who keeps bindings apart from the file builds them back binding by binding.
 
-use loftspec::bindings::LabelChange;
-use loftspec::bindings::{Binding, BindingError, Bindings};
 use loftspec::canonical::Digest;
 use loftspec::codec;
-use loftspec::decision::StateKind;
-use loftspec::document::Document;
 use loftspec::ids::{DecisionId, ElementId, FeatureId, RequirementId, SectionId};
+use loftspec::model::bindings::LabelChange;
+use loftspec::model::bindings::{Binding, BindingError, Bindings};
+use loftspec::model::decision::StateKind;
+use loftspec::model::document::Document;
 
 use crate::common::{key, label, small_document};
 
@@ -112,11 +112,11 @@ fn varied() -> Document {
         .unwrap();
     let feature = &mut document.products[0].feature_groups[0].features[0];
     let requirement = feature.requirements.remove(0);
-    let promoted = loftspec::tree::Feature {
+    let promoted = loftspec::model::tree::Feature {
         id: Some(requirement.id.unwrap().promote()),
         slug: crate::common::slug("promoted"),
         name: "Promoted".to_owned(),
-        details: loftspec::tree::Details::default(),
+        details: loftspec::model::tree::Details::default(),
         requirements: Vec::new(),
         quality_attributes: Vec::new(),
     };

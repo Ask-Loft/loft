@@ -3,11 +3,11 @@
 
 use std::collections::BTreeMap;
 
-use loftspec::document::Document;
-use loftspec::ext::ExtValue;
-use loftspec::names::Namespace;
-use loftspec::render::openspec::{Finding, Rule, openspec};
-use loftspec::statement::Statement;
+use loftspec::base::content::ext::ExtValue;
+use loftspec::base::content::statement::Statement;
+use loftspec::base::names::Namespace;
+use loftspec::interop::render::openspec::{Finding, Rule, openspec};
+use loftspec::model::document::Document;
 
 use crate::common::full::full_document;
 use crate::common::openspec::{converted, one, project};
@@ -185,7 +185,7 @@ fn a_repeated_requirement_name_within_a_spec_raises_or_006_and_across_specs_noth
 }
 
 /// Sets `field` of `ext.openspec` to `value`.
-fn put(ext: &mut loftspec::ext::Ext, field: &str, value: ExtValue) {
+fn put(ext: &mut loftspec::base::content::ext::Ext, field: &str, value: ExtValue) {
     let namespace = Namespace::parse("openspec").unwrap();
     let entry = ext
         .entry(namespace)
@@ -200,11 +200,11 @@ fn text(value: &str) -> ExtValue {
     ExtValue::Text(value.to_owned())
 }
 
-fn first_requirement(document: &mut Document) -> &mut loftspec::tree::Requirement {
+fn first_requirement(document: &mut Document) -> &mut loftspec::model::tree::Requirement {
     &mut document.products[0].feature_groups[0].features[0].requirements[0]
 }
 
-fn first_feature(document: &mut Document) -> &mut loftspec::tree::Feature {
+fn first_feature(document: &mut Document) -> &mut loftspec::model::tree::Feature {
     &mut document.products[0].feature_groups[0].features[0]
 }
 

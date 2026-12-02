@@ -5,20 +5,20 @@
 use std::collections::BTreeMap;
 
 use super::{Resolver, text};
+use crate::base::yaml;
 use crate::canonical::Digest;
 use crate::codec::error::{Problem, ReadError};
 use crate::codec::files::layout::Sites;
 use crate::codec::files::{Content, Tree};
 use crate::codec::record::{Mode, Rec};
 use crate::codec::schema::{Kind, field};
-use crate::copy::Copy;
-use crate::document::Document;
-use crate::hash::ContentHash;
 use crate::identity::{Key, Label};
 use crate::ids::NodeId;
+use crate::model::copy::Copy;
+use crate::model::document::Document;
+use crate::model::hash::ContentHash;
 use crate::paths::{Role, SpecPath};
 use crate::slug::Slug;
-use crate::yaml;
 
 /// The copy a file of the role `Role::Copy` holds.
 ///

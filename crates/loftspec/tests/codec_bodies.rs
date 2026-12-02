@@ -5,9 +5,9 @@ use crate::common::fields::scalar;
 use crate::common::text::PRODUCT;
 use crate::common::{key, section, small_document};
 use loftspec::codec;
-use loftspec::document::Document;
-use loftspec::hash::hash_document;
-use loftspec::tree::Section;
+use loftspec::model::document::Document;
+use loftspec::model::hash::hash_document;
+use loftspec::model::tree::Section;
 use proptest::prelude::*;
 
 /// The small document with its Feature's body set to `body`.

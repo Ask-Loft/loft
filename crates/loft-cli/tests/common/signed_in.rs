@@ -6,9 +6,9 @@ use std::fs;
 use std::path::PathBuf;
 use std::process::{Command, Output};
 
+use loftspec::change::publish::{Lock, PublishedAt};
 use loftspec::codec;
 use loftspec::paths::{MANIFEST, SpecPath};
-use loftspec::publish::{Lock, PublishedAt};
 use serde_json::{Value, json};
 use software_plant::remote::wire::sha256_hex;
 use software_plant::remote::{Grant, Remote, StoredState};

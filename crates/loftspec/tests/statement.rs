@@ -1,6 +1,6 @@
 //! The statement record and its render templates (F-10, F-11).
 
-use loftspec::statement::{EarsForm, Statement};
+use loftspec::base::content::statement::{EarsForm, Statement};
 
 fn slots(text: &str) -> String {
     text.to_owned()

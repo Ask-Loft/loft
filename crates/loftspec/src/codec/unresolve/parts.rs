@@ -1,12 +1,12 @@
 //! The records of a statement, a quality target and a decision's own fields.
 
-use crate::attributes::{QualityBand, QualityTarget};
+use crate::base::content::attributes::{QualityBand, QualityTarget};
+use crate::base::content::statement::Statement;
 use crate::codec::record::{Rec, Val};
 use crate::codec::schema::{Kind, field};
-use crate::decision::{Decision, DecisionState, DriverPayload, NodeRef};
 use crate::identity::Key;
+use crate::model::decision::{Decision, DecisionState, DriverPayload, NodeRef};
 use crate::slug::Slug;
-use crate::statement::Statement;
 
 /// A statement as `text`, or as `form` with its slots in template order (AC-751, AC-752).
 pub(super) fn statement(statement: &Statement) -> Rec {

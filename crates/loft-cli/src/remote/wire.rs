@@ -3,7 +3,7 @@
 
 use std::str::FromStr as _;
 
-use loftspec::publish::PublishedAt;
+use loftspec::change::publish::PublishedAt;
 
 use crate::percent::encode;
 

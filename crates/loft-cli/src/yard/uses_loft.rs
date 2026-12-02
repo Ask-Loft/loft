@@ -94,7 +94,7 @@ fn held(dir: &Path) -> Option<Shown> {
         if manifest.is_file() {
             return Some(Shown::Spec(manifest));
         }
-        let lock = each.join(loftspec::publish::LOCK);
+        let lock = each.join(loftspec::change::publish::LOCK);
         if lock.is_file() {
             return Some(Shown::Lock(lock));
         }

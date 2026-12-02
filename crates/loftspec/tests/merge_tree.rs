@@ -8,12 +8,12 @@ use crate::common::merge_tree::{
 };
 use crate::common::text::{FEATURE, PRODUCT};
 use crate::common::{feature, key, label, requirement, slug, small_document};
+use loftspec::base::content::statement::{EarsForm, Statement};
+use loftspec::change::fmt;
+use loftspec::change::merge::{MergeError, TreeMergeError, merge_tree};
 use loftspec::codec::{self, Files, Problem};
-use loftspec::fmt;
 use loftspec::ids::FeatureId;
-use loftspec::merge::{MergeError, TreeMergeError, merge_tree};
 use loftspec::paths::{LABELS, LINT, MANIFEST, SpecPath};
-use loftspec::statement::{EarsForm, Statement};
 
 const EDIT: &str = "Changed where it was.";
 
@@ -234,9 +234,13 @@ fn the_bindings_of_the_result_are_the_file_the_merge_driver_writes_for_the_three
     assert_eq!(merged.disputed, [label("F-2")]);
 }
 
-fn merge_label_files(base: &Files, ours: &Files, theirs: &Files) -> loftspec::merge::Merged {
+fn merge_label_files(
+    base: &Files,
+    ours: &Files,
+    theirs: &Files,
+) -> loftspec::change::merge::Merged {
     let path = SpecPath::new(LABELS);
-    loftspec::merge::merge_file(&path, &base[&path], &ours[&path], &theirs[&path]).unwrap()
+    loftspec::change::merge::merge_file(&path, &base[&path], &ours[&path], &theirs[&path]).unwrap()
 }
 
 const LINT_BASE: &str = "rules:\n  - rule: SH-002\n    enabled: false\n";
@@ -285,7 +289,7 @@ fn a_lint_configuration_both_sides_changed_apart_refuses_the_merge_naming_the_fi
 }
 
 /// The merges of moves that the merge driver alone would leave twice in the tree.
-fn moved_merges() -> Vec<loftspec::merge::MergedTree> {
+fn moved_merges() -> Vec<loftspec::change::merge::MergedTree> {
     let base = three_features();
     let mut apart = base.clone();
     let moving = requirements(&mut apart, 0).remove(0);

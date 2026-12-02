@@ -1,22 +1,22 @@
 //! Node records as typed nodes, with the edges they carry (RQ-168).
 
 use super::{Resolver, checked, key, optional, slug, text};
-use crate::attributes::{
+use crate::base::content::attributes::{
     BandKind, Boundary, ConservationKind, QaKind, QualityAggregation, QualityBand, QualityTarget,
     TechnicalBinding, VerificationFate,
 };
+use crate::base::content::ext::Ext;
+use crate::base::content::statement::{EarsForm, Form, Statement};
+use crate::base::names::{CategoryName, TagName};
 use crate::codec::error::ReadError;
 use crate::codec::record::{Rec, Val};
 use crate::codec::schema::field;
-use crate::edge::Edge;
-use crate::ext::Ext;
 use crate::ids::{
     ComponentId, ConstraintId, CriterionId, ElementId, FeatureGroupId, FeatureId, InterfaceId,
     NodeId, ProductId, QualityAttributeId, RequirementId, SectionId,
 };
-use crate::names::{CategoryName, TagName};
-use crate::statement::{EarsForm, Form, Statement};
-use crate::tree::{
+use crate::model::edge::Edge;
+use crate::model::tree::{
     Component, Constraint, Criterion, Details, Feature, FeatureGroup, Interface, Product,
     QualityAttribute, Requirement, RootComponent, Section,
 };

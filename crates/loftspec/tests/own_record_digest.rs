@@ -3,22 +3,22 @@
 //! else does: not the records it holds, its place among its siblings, its parent or its key. No
 //! root holds it.
 
-use loftspec::bindings::LabelChange;
+use loftspec::model::bindings::LabelChange;
 use std::collections::BTreeSet;
 
+use loftspec::base::content::ext::ExtValue;
+use loftspec::base::content::statement::{EarsForm, Statement};
+use loftspec::base::names::{Namespace, TagName};
 use loftspec::canonical::{Digest, Domain, digest};
 use loftspec::codec::{self, own_record_digest};
-use loftspec::decision::{DecisionState, Rating, StateKind};
-use loftspec::document::Document;
-use loftspec::edge::{Edge, SubjectRole};
-use loftspec::ext::ExtValue;
-use loftspec::hash::hash_document;
 use loftspec::ids::{ComponentId, CriterionId, DecisionId, OptionId, RequirementId};
 use loftspec::kind::RecordKind;
-use loftspec::names::{Namespace, TagName};
+use loftspec::model::decision::{DecisionState, Rating, StateKind};
+use loftspec::model::document::Document;
+use loftspec::model::edge::{Edge, SubjectRole};
+use loftspec::model::hash::hash_document;
+use loftspec::model::tree::{Feature, Requirement};
 use loftspec::paths::SpecPath;
-use loftspec::statement::{EarsForm, Statement};
-use loftspec::tree::{Feature, Requirement};
 use proptest::prelude::*;
 
 use crate::common::edits::{Side, edit, edited, growth};
@@ -185,7 +185,9 @@ fn a_change_to_an_edge_a_record_writes_changes_its_digest() {
 
 #[test]
 fn a_change_to_a_typed_attribute_changes_its_digest() {
-    use loftspec::attributes::{Boundary, ConservationKind, QaKind, VerificationFate};
+    use loftspec::base::content::attributes::{
+        Boundary, ConservationKind, QaKind, VerificationFate,
+    };
     each_changes(&[
         ("boundary", COMPONENT, 6, |d| {
             d.components[0].component.boundary = Some(Boundary::External);
@@ -257,7 +259,8 @@ fn a_change_to_a_registry_entry_or_a_binding_changes_its_digest() {
             d.tags[1].definition = "Other.".to_owned();
         }),
         ("name", RecordKind::Category, 32, |d| {
-            d.categories[0].name = loftspec::names::CategoryName::parse("runtime.os").unwrap();
+            d.categories[0].name =
+                loftspec::base::names::CategoryName::parse("runtime.os").unwrap();
         }),
         ("aliases", RecordKind::Term, 70, |d| {
             d.terms[0].aliases.push("line".to_owned());
@@ -468,7 +471,7 @@ proptest! {
         let bytes = edited(fixture.top, &files[&path], Side::Base, &grown);
         let bytes = edited(fixture.top, &bytes, Side::Ours, &edits);
         files.insert(path, bytes);
-        if let Ok(formatted) = loftspec::fmt::format(&files) {
+        if let Ok(formatted) = loftspec::change::fmt::format(&files) {
             files.extend(formatted.changed);
         }
         let read = codec::read(&files);

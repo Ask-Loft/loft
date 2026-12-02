@@ -15,7 +15,7 @@ mod words;
 
 use std::path::Path;
 
-use loftspec::publish::{ReadTree, RepoState};
+use loftspec::change::publish::{ReadTree, RepoState};
 use loftspec_store::repository::{GitCommand, MergeBase, Repository as _};
 use serde_json::{Value, json};
 use yardlog::Time;

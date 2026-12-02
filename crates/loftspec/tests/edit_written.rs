@@ -8,10 +8,10 @@ use crate::common::editing::{
 };
 use crate::common::text::path;
 use crate::common::{key, slug};
+use loftspec::change::edit::{self, Parent, Refusal, Subtree};
 use loftspec::codec;
-use loftspec::document::Document;
-use loftspec::edit::{self, Parent, Refusal, Subtree};
 use loftspec::ids::{ComponentId, FeatureGroupId, NodeId, ProductId, RequirementId};
+use loftspec::model::document::Document;
 use loftspec::slug::Slug;
 
 /// The slug of every node that carries one, by its ID.

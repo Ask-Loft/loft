@@ -6,13 +6,13 @@
 use std::collections::BTreeMap;
 
 use loftspec::codec::{self, Files};
-use loftspec::decision::{Decision, DecisionState, Driver, DriverPayload, NodeRef};
-use loftspec::document::Document;
-use loftspec::edge::Edge;
+use loftspec::compare::query::{element_fields, identifies};
 use loftspec::identity::Key;
 use loftspec::ids::OptionId;
-use loftspec::index::selected_option;
-use loftspec::query::{element_fields, identifies};
+use loftspec::model::decision::{Decision, DecisionState, Driver, DriverPayload, NodeRef};
+use loftspec::model::document::Document;
+use loftspec::model::edge::Edge;
+use loftspec::model::index::selected_option;
 use serde_json::{Map, Value, json};
 
 use crate::stop::Stop;

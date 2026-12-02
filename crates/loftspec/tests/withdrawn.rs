@@ -4,15 +4,15 @@
 use crate::common::fields::{scalar, scalars};
 use crate::common::text::{files, text};
 use crate::common::{key, label, small_document};
-use loftspec::bindings::LabelChange;
-use loftspec::bindings::{BindingError, Bindings};
 use loftspec::codec;
-use loftspec::counters::Counters;
-use loftspec::document::Document;
-use loftspec::hash::hash_document;
 use loftspec::identity::LabelPrefix;
 use loftspec::ids::RequirementId;
-use loftspec::validate::{ValidationError, validate};
+use loftspec::model::bindings::LabelChange;
+use loftspec::model::bindings::{BindingError, Bindings};
+use loftspec::model::counters::Counters;
+use loftspec::model::document::Document;
+use loftspec::model::hash::hash_document;
+use loftspec::model::validate::{ValidationError, validate};
 
 fn requirement() -> RequirementId {
     RequirementId::new(key(4))

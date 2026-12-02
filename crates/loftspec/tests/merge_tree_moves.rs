@@ -10,8 +10,8 @@ use crate::common::merge_tree::{
 };
 use crate::common::text::{COMPONENT, FEATURE};
 use crate::common::{component, criterion, key, requirement, root, slug};
-use loftspec::document::Document;
 use loftspec::ids::{ComponentId, CriterionId, RequirementId};
+use loftspec::model::document::Document;
 
 /// `base` with the Requirement keyed 41 moved from `Labels` to the end of `Keys`.
 fn moved_41(base: &Document) -> Document {

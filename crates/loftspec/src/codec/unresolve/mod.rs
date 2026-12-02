@@ -11,20 +11,20 @@ use super::files::node_files::{Under, node_files};
 use super::files::{Content, Tree};
 use super::record::{Rec, Val};
 use super::schema::{Kind, field};
-use crate::copy::Copy;
-use crate::decision::Decision;
-use crate::document::Document;
-use crate::edge::Edge;
-use crate::ext::Ext;
+use crate::base::content::ext::Ext;
 use crate::identity::Key;
 use crate::ids::{ElementId, NodeId};
-use crate::node::Node;
-use crate::paths::Role;
-use crate::slug::Slug;
-use crate::tree::{
+use crate::model::copy::Copy;
+use crate::model::decision::Decision;
+use crate::model::document::Document;
+use crate::model::edge::Edge;
+use crate::model::node::Node;
+use crate::model::tree::{
     Component, Constraint, Criterion, Details, Feature, FeatureGroup, Interface, Product,
     QualityAttribute, Requirement, Section,
 };
+use crate::paths::Role;
+use crate::slug::Slug;
 use parts::{decision_fields, foreign_ref, node_ref, statement, target};
 use singles::{category_record, labels, manifest, tag_record, term_record};
 

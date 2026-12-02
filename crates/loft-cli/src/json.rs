@@ -4,10 +4,10 @@
 
 use std::fmt::Display;
 
-use loftspec::check::Placed;
 use loftspec::codec::{ReadError, Site};
-use loftspec::lint::{Finding, Severity};
-use loftspec::report::{InfoFinding, InfoRule};
+use loftspec::inspect::check::Placed;
+use loftspec::inspect::lint::{Finding, Severity};
+use loftspec::inspect::report::{InfoFinding, InfoRule};
 use serde_json::{Map, Value, json};
 
 use crate::finish::Finished;

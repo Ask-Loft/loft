@@ -8,7 +8,7 @@ use crate::common::telemetry::{EVENT_SCHEMA, Sent, events, sending, sent, sent_w
 use crate::common::{EPOCH, Scratch, isolate, stderr, stdout};
 use crate::repo::Repo;
 use crate::schema;
-use loftspec::publish::PublishedAt;
+use loftspec::change::publish::PublishedAt;
 use serde_json::{Value, json};
 use software_plant::{Clock, Collector, GitScenario};
 

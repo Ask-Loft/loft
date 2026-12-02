@@ -2,12 +2,12 @@
 //! (Settling a conflict): a record kept or deleted, moved under another parent, or moved within
 //! its list, each by a side only.
 
-use loftspec::bindings::LabelChange;
-use loftspec::conflict::{Conflict, ConflictValue};
-use loftspec::document::Document;
+use loftspec::change::merge::Input;
+use loftspec::change::settle::{SettleError, Settlement, settle};
 use loftspec::ids::{ElementId, RequirementId};
-use loftspec::merge::Input;
-use loftspec::settle::{SettleError, Settlement, settle};
+use loftspec::model::bindings::LabelChange;
+use loftspec::model::conflict::{Conflict, ConflictValue};
+use loftspec::model::document::Document;
 
 use crate::common::merge_tree::{moved, requirements, three_features, two_features};
 use crate::common::settle::{
@@ -110,10 +110,10 @@ fn settling_a_record_conflict_by_deletion_deletes_every_record_beneath_it() {
     let mut theirs = base.clone();
     requirements(&mut theirs, 0).remove(1);
     let document = merge(&base, &ours, &theirs);
-    assert!(loftspec::edit::find(&document, key(62)).is_some());
+    assert!(loftspec::change::edit::find(&document, key(62)).is_some());
     let deleted = settled(&document, "record", &Settlement::Theirs);
     assert_eq!(keys_at(&deleted, 0), [4]);
-    assert!(loftspec::edit::find(&deleted, key(62)).is_none());
+    assert!(loftspec::change::edit::find(&deleted, key(62)).is_none());
 }
 
 #[test]
@@ -191,7 +191,7 @@ fn a_value_for_a_conflict_over_record_parent_or_position_is_refused_naming_its_f
         (position_conflict(), "position"),
     ] {
         let refused = settle(&document, over(&document, field).id(), &value());
-        let path = loftspec::conflict::FieldPath::new(field);
+        let path = loftspec::model::conflict::FieldPath::new(field);
         assert_eq!(refused, Err(SettleError::SideOnly(path)));
     }
 }
@@ -206,7 +206,7 @@ fn a_side_that_holds_nothing_for_a_conflict_over_a_records_place_is_refused_nami
     requirements(&mut theirs, 1).push(added());
     let document = merge(&base, &ours, &theirs);
     let refused = settle(&document, over(&document, "parent").id(), &Settlement::Base);
-    let field = loftspec::conflict::FieldPath::new("parent");
+    let field = loftspec::model::conflict::FieldPath::new("parent");
     let expected = SettleError::NoSide {
         side: Input::Base,
         field,
@@ -239,7 +239,7 @@ fn a_settlement_whose_document_would_not_read_is_refused_with_the_read_errors() 
         panic!("{refused:?}");
     };
     let mut deleted = document.clone();
-    loftspec::edit::detach(&mut deleted, second.into()).unwrap();
+    loftspec::change::edit::detach(&mut deleted, second.into()).unwrap();
     deleted.edges.retain(|edge| !names(edge, SECOND));
     deleted
         .bindings
@@ -255,7 +255,10 @@ fn a_record_conflict_names_the_element_it_settles() {
     let document = record_conflict(false);
     let owner = over(&document, "record").owner;
     let element = ElementId::Node(RequirementId::new(key(SECOND)).into());
-    assert_eq!(owner, loftspec::conflict::ConflictOwner::Element(element));
+    assert_eq!(
+        owner,
+        loftspec::model::conflict::ConflictOwner::Element(element)
+    );
 }
 
 /// The keys of the consequences of the decision at `at`.
@@ -323,7 +326,7 @@ fn kept_for_a_mention() -> Document {
     let second = RequirementId::new(key(SECOND));
     base.bindings.bind(second, label("RQ-3")).unwrap();
     let mut ours = base.clone();
-    ours.edges.push(loftspec::edge::Edge::Mentions {
+    ours.edges.push(loftspec::model::edge::Edge::Mentions {
         source: loftspec::ids::CriterionId::new(key(5)).into(),
         target: second.into(),
     });
@@ -332,9 +335,11 @@ fn kept_for_a_mention() -> Document {
     merge(&base, &ours, &theirs)
 }
 
-fn names(edge: &loftspec::edge::Edge, n: u32) -> bool {
+fn names(edge: &loftspec::model::edge::Edge, n: u32) -> bool {
     edge.target()
-        == loftspec::edge::EdgeTarget::Element(ElementId::Node(RequirementId::new(key(n)).into()))
+        == loftspec::model::edge::EdgeTarget::Element(ElementId::Node(
+            RequirementId::new(key(n)).into(),
+        ))
 }
 
 #[test]
@@ -354,7 +359,7 @@ fn named_by_a_retired_decision() -> Document {
     let mut retired = crate::common::proposed_decision(key(82), "retired-decision");
     let mut option = document.decisions[0].options[0].clone();
     option.id = loftspec::ids::OptionId::new(key(83));
-    retired.state = loftspec::decision::DecisionState::Retired {
+    retired.state = loftspec::model::decision::DecisionState::Retired {
         selected_option: option.id,
         outcome: "Kept for a while.".to_owned(),
         rationale: "No longer needed.".to_owned(),
@@ -364,10 +369,10 @@ fn named_by_a_retired_decision() -> Document {
     consequence.id = loftspec::ids::ConsequenceId::new(key(84));
     consequence.subject = Some(RequirementId::new(key(SECOND)).into());
     retired.consequences = vec![consequence];
-    document.edges.push(loftspec::edge::Edge::Subject {
+    document.edges.push(loftspec::model::edge::Edge::Subject {
         decision: retired.id,
         subject: RequirementId::new(key(SECOND)).into(),
-        role: loftspec::edge::SubjectRole::Affected,
+        role: loftspec::model::edge::SubjectRole::Affected,
     });
     document.decisions.push(retired);
     loftspec::codec::read(&loftspec::codec::write(&document)).expect("the document reads")
@@ -377,16 +382,16 @@ fn named_by_a_retired_decision() -> Document {
 fn settling_by_deletion_names_a_node_a_retired_decision_references_by_its_former_label() {
     let document = named_by_a_retired_decision();
     let deleted = settled(&document, "record", &Settlement::Theirs);
-    let former = loftspec::decision::NodeRef::Former(label("RQ-3"));
+    let former = loftspec::model::decision::NodeRef::Former(label("RQ-3"));
     let retired = deleted
         .decisions
         .iter()
         .find(|each| each.id.key() == key(82));
     assert_eq!(retired.unwrap().consequences[0].subject, Some(former));
-    let subject = loftspec::edge::Edge::Subject {
+    let subject = loftspec::model::edge::Edge::Subject {
         decision: loftspec::ids::DecisionId::new(key(82)),
         subject: former,
-        role: loftspec::edge::SubjectRole::Affected,
+        role: loftspec::model::edge::SubjectRole::Affected,
     };
     assert!(deleted.edges.contains(&subject), "{:?}", deleted.edges);
 }
@@ -397,27 +402,27 @@ fn settling_by_deletion_takes_the_conflict_records_of_what_it_deletes_with_them(
     let criterion = crate::common::criterion(key(62), "A slug is written.");
     requirements(&mut document, 0)[1].criteria.push(criterion);
     let owner = |n: u32, kind: fn(loftspec::identity::Key) -> loftspec::ids::NodeId| {
-        loftspec::conflict::ConflictOwner::Element(ElementId::Node(kind(key(n))))
+        loftspec::model::conflict::ConflictOwner::Element(ElementId::Node(kind(key(n))))
     };
     let held = || Some(ConflictValue::Scalar(key(SECOND).to_string()));
     document.conflicts = vec![
         Conflict {
             owner: owner(SECOND, |key| RequirementId::new(key).into()),
-            field: loftspec::conflict::FieldPath::new("record"),
+            field: loftspec::model::conflict::FieldPath::new("record"),
             base: held(),
             ours: held(),
             theirs: Some(ConflictValue::Deleted),
         },
         Conflict {
             owner: owner(62, |key| loftspec::ids::CriterionId::new(key).into()),
-            field: loftspec::conflict::FieldPath::new("name"),
+            field: loftspec::model::conflict::FieldPath::new("name"),
             base: None,
             ours: Some(ConflictValue::Scalar("Ours.".to_owned())),
             theirs: Some(ConflictValue::Scalar("Theirs.".to_owned())),
         },
         Conflict {
             owner: owner(4, |key| RequirementId::new(key).into()),
-            field: loftspec::conflict::FieldPath::new("body"),
+            field: loftspec::model::conflict::FieldPath::new("body"),
             base: None,
             ours: Some(ConflictValue::Scalar("Ours.".to_owned())),
             theirs: None,

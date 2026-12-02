@@ -8,7 +8,7 @@ use super::Tree;
 use crate::codec::record::Rec;
 use crate::codec::schema::field;
 use crate::identity::Key;
-use crate::node::Node;
+use crate::model::node::Node;
 use crate::paths::{MANIFEST, Role, SpecPath};
 use crate::slug::Slug;
 

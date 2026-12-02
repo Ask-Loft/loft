@@ -4,13 +4,13 @@
 //! targets by an index into the candidates it finds when it is applied, so a sequence of edits
 //! applies to any document and shrinks as proptest shrinks the indices.
 
-use loftspec::bindings::LabelChange;
-use loftspec::decision::{DecisionState, DriverPayload, NodeRef};
-use loftspec::document::Document;
-use loftspec::edge::{Edge, EdgeTarget};
-use loftspec::edit;
+use loftspec::change::edit;
 use loftspec::ids::{DecisionId, ElementId, NodeId};
 use loftspec::kind::NodeKind;
+use loftspec::model::bindings::LabelChange;
+use loftspec::model::decision::{DecisionState, DriverPayload, NodeRef};
+use loftspec::model::document::Document;
+use loftspec::model::edge::{Edge, EdgeTarget};
 use proptest::prelude::*;
 use proptest::sample::Index;
 

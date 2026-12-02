@@ -2,20 +2,20 @@
 //! as files in canonical layout. The writer yields paths and bytes; writing them to disk
 //! belongs to a store (CMP-4).
 
-mod conflicts;
-mod copy_of;
-mod error;
+pub(crate) mod conflicts;
+pub(crate) mod copy_of;
+pub(crate) mod error;
 pub mod field;
-mod files;
-mod held;
-mod own_record;
-mod record;
-mod records;
-mod resolve;
+pub(crate) mod files;
+pub(crate) mod held;
+pub(crate) mod own_record;
+pub(crate) mod record;
+pub(crate) mod records;
+pub(crate) mod resolve;
 pub mod schema;
-mod settle_field;
-mod strict;
-mod unresolve;
+pub(crate) mod settle_field;
+pub(crate) mod strict;
+pub(crate) mod unresolve;
 
 use crate::paths::{LABELS, Role, SpecPath};
 pub use conflicts::conflict_owner;
@@ -39,7 +39,7 @@ pub(crate) use files::canon::canonicalize;
 pub(crate) use resolve::nodes::statement_of;
 pub(crate) use strict::Strict;
 
-use crate::document::Document;
+use crate::model::document::Document;
 
 /// Reads a `spec/` tree into a document, as every role but the formatter does.
 ///
@@ -110,7 +110,7 @@ pub(crate) fn write_content(path: &SpecPath, role: Role, content: Content) -> Ve
 }
 
 /// The copies a tree holds that read; the reader reports the others.
-pub(crate) fn copies_of(tree: &Tree) -> Vec<crate::copy::Copy> {
+pub(crate) fn copies_of(tree: &Tree) -> Vec<crate::model::copy::Copy> {
     resolve::copies::copies(tree).0
 }
 

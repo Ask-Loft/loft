@@ -5,10 +5,10 @@
 use crate::common::publishing::clean_main;
 use crate::common::text::{DECISION, FEATURE, files, path, text};
 use crate::common::{key, label};
+use loftspec::change::publish::rewrite::rewrite;
+use loftspec::change::publish::{Made, Publication, PublishedAt, ReadTree, Relabel, publish};
 use loftspec::codec::{self, Files};
-use loftspec::hash::hash_document;
-use loftspec::publish::rewrite::rewrite;
-use loftspec::publish::{Made, Publication, PublishedAt, ReadTree, Relabel, publish};
+use loftspec::model::hash::hash_document;
 
 const CRITERION_NAME: &str = "name: \"Every node record carries a `key` field.\"";
 const MENTIONS_4: &str = "        mentions:\n          - 00000000-0000-7000-8000-000000000004\n";
@@ -40,7 +40,9 @@ fn citing(citation: &'static str) -> (&'static str, &'static str, String) {
     )
 }
 
-fn rewritten_tree(edits: &[(&str, &str, &str)]) -> (Files, loftspec::publish::rewrite::Rewrites) {
+fn rewritten_tree(
+    edits: &[(&str, &str, &str)],
+) -> (Files, loftspec::change::publish::rewrite::Rewrites) {
     let files = tree(edits);
     let document = codec::read(&files).unwrap();
     let rewrites = rewrite(&files, &document.bindings);

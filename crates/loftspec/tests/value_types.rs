@@ -4,7 +4,7 @@
 use std::fmt::Write as _;
 
 use loftspec::canonical::{Digest, Domain, digest};
-use loftspec::publish::PublishedAt;
+use loftspec::change::publish::PublishedAt;
 use proptest::prelude::*;
 use serde_json::json;
 

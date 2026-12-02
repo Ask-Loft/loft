@@ -4,7 +4,7 @@
 //! added to a command's output fails its schema until the schema names it, and every outcome is
 //! named in words.
 
-use loftspec::lint::RuleId;
+use loftspec::inspect::lint::RuleId;
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -201,7 +201,7 @@ fn the_check_schema_lists_exactly_the_rules_the_linter_defines() {
         .iter()
         .map(|rule| rule.as_str().unwrap())
         .collect();
-    let defined: Vec<&str> = loftspec::lint::RuleId::ALL
+    let defined: Vec<&str> = loftspec::inspect::lint::RuleId::ALL
         .iter()
         .filter(|rule| !RuleId::TERM_REPORT.contains(rule))
         .map(|rule| rule.as_str())
@@ -237,11 +237,11 @@ fn the_openspec_schemas_list_exactly_the_rules_import_and_render_define() {
     };
     assert_eq!(
         listed("import-openspec.json"),
-        loftspec::convert::openspec::Rule::NAMES
+        loftspec::interop::convert::openspec::Rule::NAMES
     );
     assert_eq!(
         listed("render.json"),
-        loftspec::render::openspec::Rule::NAMES
+        loftspec::interop::render::openspec::Rule::NAMES
     );
 }
 

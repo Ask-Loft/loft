@@ -3,9 +3,9 @@
 //! Criteria and Sections in source order.
 
 use crate::common::openspec::{AUTH, converted, features, one, openspec, project, requirements};
-use loftspec::convert::openspec::Project;
-use loftspec::ext::ExtValue;
-use loftspec::tree::Section;
+use loftspec::base::content::ext::ExtValue;
+use loftspec::interop::convert::openspec::Project;
+use loftspec::model::tree::Section;
 
 fn names(sections: &[Section]) -> Vec<&str> {
     sections

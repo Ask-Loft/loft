@@ -4,10 +4,10 @@
 
 use crate::common::full::{full_document, full_files};
 use crate::common::text::text;
+use loftspec::base::yaml::{self, Node, Value};
 use loftspec::canonical::Digest;
 use loftspec::codec::Files;
-use loftspec::hash::hash_document;
-use loftspec::yaml::{self, Node, Value};
+use loftspec::model::hash::hash_document;
 
 /// Every field name and every scalar under `node`.
 fn walk(node: &Node, names: &mut Vec<String>, scalars: &mut Vec<String>) {

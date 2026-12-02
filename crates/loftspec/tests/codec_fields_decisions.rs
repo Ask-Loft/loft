@@ -7,9 +7,9 @@ use crate::common::full::full_files;
 use crate::common::text::{DECISION, path, refused_in, text};
 use crate::common::{key, proposed_decision, small_document};
 use loftspec::codec::{self, Files, Problem};
-use loftspec::decision::DecisionState;
-use loftspec::document::Document;
 use loftspec::ids::{DecisionId, OptionId};
+use loftspec::model::decision::DecisionState;
+use loftspec::model::document::Document;
 
 const STATE: &[&str] = &["state"];
 const LOCAL: &[&str] = &["drivers", "0"];

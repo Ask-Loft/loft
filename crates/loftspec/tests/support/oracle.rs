@@ -1,7 +1,7 @@
 //! A conforming YAML parser as the reader's oracle (ADR-14): the same document read by both
 //! must give the same tree, scalar styles included.
 
-use loftspec::yaml::{self, Style, Value};
+use loftspec::base::yaml::{self, Style, Value};
 use saphyr_parser::{Event, Parser, ScalarStyle};
 
 /// A document as a plain tree both parsers can be compared on.

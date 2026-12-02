@@ -2,8 +2,8 @@
 //! and its lock, which they must verify against. Pull, publish and `loft interface` take states
 //! through it, from the document's own remote and from another document's.
 
+use loftspec::change::publish::Lock;
 use loftspec::codec::Files;
-use loftspec::publish::Lock;
 
 use super::{Client, RemoteError, files, history};
 use crate::escaped::Escaped;

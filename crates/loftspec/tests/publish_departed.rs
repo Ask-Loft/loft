@@ -9,17 +9,17 @@ use crate::common::text::{
     without_requirement,
 };
 use crate::common::{key, label, small_document};
-use loftspec::bindings::LabelChange;
-use loftspec::check::check;
-use loftspec::codec::{self, Files};
-use loftspec::identity::LabelPrefix;
-use loftspec::ids::{ConstraintId, RequirementId};
-use loftspec::index::Indexed;
-use loftspec::paths::LABELS;
-use loftspec::publish::{
+use loftspec::change::publish::{
     Allocated, Made, NamedAsFormer, Publication, PublishedAt, ReadTree, Refusal, publish,
     publish_labels,
 };
+use loftspec::codec::{self, Files};
+use loftspec::identity::LabelPrefix;
+use loftspec::ids::{ConstraintId, RequirementId};
+use loftspec::inspect::check::check;
+use loftspec::model::bindings::LabelChange;
+use loftspec::model::index::Indexed;
+use loftspec::paths::LABELS;
 
 const CONSTRAINT: &str = "00000000-0000-7000-8000-000000000007";
 

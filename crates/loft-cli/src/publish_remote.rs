@@ -10,10 +10,10 @@ use std::fmt::Display;
 use std::path::Path;
 
 use loftspec::canonical::{Digest, canonical_bytes};
+use loftspec::change::publish::{Lock, ReadTree, Unverified, verify};
 use loftspec::codec::Files;
-use loftspec::document::Document;
+use loftspec::model::document::Document;
 use loftspec::paths::{LABELS, SpecPath};
-use loftspec::publish::{Lock, ReadTree, Unverified, verify};
 use loftspec_store::FileStore;
 use serde_json::{Value, json};
 

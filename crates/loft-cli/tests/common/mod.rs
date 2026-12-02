@@ -22,8 +22,8 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::{env, fs, process};
 
 use loftspec::codec;
-use loftspec::convert::v1::convert;
-use loftspec::convert::v1::export::Export;
+use loftspec::interop::convert::v1::convert;
+use loftspec::interop::convert::v1::export::Export;
 use software_plant::real_git;
 use software_plant::{Clock, GitScenario, Installed};
 

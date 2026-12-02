@@ -4,10 +4,10 @@
 
 use std::collections::BTreeSet;
 
-use loftspec::bindings::Bindings;
-use loftspec::decision::NodeRef;
-use loftspec::edge::{Edge, EdgeKind, EdgeTarget};
 use loftspec::identity::Key;
+use loftspec::model::bindings::Bindings;
+use loftspec::model::decision::NodeRef;
+use loftspec::model::edge::{Edge, EdgeKind, EdgeTarget};
 use serde_json::{Value, json};
 
 use super::graph::{Decided, Documents};

@@ -6,10 +6,10 @@
 use std::path::Path;
 
 use loftspec::codec::{self, Site, Sites};
-use loftspec::document::Document;
+use loftspec::compare::query::{element_fields, identifies};
 use loftspec::identity::{Key, Label};
 use loftspec::ids::ElementId;
-use loftspec::query::{element_fields, identifies};
+use loftspec::model::document::Document;
 use serde_json::{Value, json};
 
 use crate::finish::Finished;

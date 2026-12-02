@@ -8,10 +8,10 @@ use super::singles::{binding_record, category_record, tag_record, term_record};
 use crate::codec::files::canon::sort;
 use crate::codec::record::Rec;
 use crate::codec::schema::{Kind, field};
-use crate::document::Document;
 use crate::identity::Key;
 use crate::kind::{NodeKind, RecordKind};
-use crate::node::Node;
+use crate::model::document::Document;
+use crate::model::node::Node;
 
 /// The record of kind `kind` keyed `key`, as the writer writes it; none where the document holds
 /// no such record. A binding is found by the key of the element it binds.

@@ -2,12 +2,12 @@
 //! value, giving a document that reads without the conflict record, and the owner of the
 //! conflicts a record holds.
 
+use loftspec::base::content::statement::{EarsForm, Statement};
+use loftspec::change::settle::{SettleError, Settlement, settle};
 use loftspec::codec;
-use loftspec::conflict::{Conflict, ConflictId, ConflictOwner, ConflictValue, FieldPath};
-use loftspec::document::Document;
 use loftspec::ids::{ElementId, RequirementId};
-use loftspec::settle::{SettleError, Settlement, settle};
-use loftspec::statement::{EarsForm, Statement};
+use loftspec::model::conflict::{Conflict, ConflictId, ConflictOwner, ConflictValue, FieldPath};
+use loftspec::model::document::Document;
 
 use crate::common::merge_tree::{edited, requirement_4};
 use crate::common::settle::{SECOND, THIRD, merge, over, refusal, settled, three_requirements};

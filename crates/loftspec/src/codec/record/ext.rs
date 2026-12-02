@@ -4,10 +4,10 @@
 use std::collections::BTreeMap;
 
 use super::Val;
+use crate::base::content::ext::{Ext, ExtValue, in_range};
+use crate::base::names::Namespace;
+use crate::base::yaml::{self, Out, Style, Value};
 use crate::codec::error::{Located, Problem};
-use crate::ext::{Ext, ExtValue, in_range};
-use crate::names::Namespace;
-use crate::yaml::{self, Out, Style, Value};
 
 const PLAIN: &str = "an integer, `true`, `false`, or text in double quotes";
 const INTEGER: &str = "an integer from -9007199254740991 to 9007199254740991";

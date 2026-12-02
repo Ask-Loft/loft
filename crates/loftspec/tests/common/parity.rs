@@ -4,14 +4,14 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use loftspec::boundary::Boundaries;
+use loftspec::base::content::statement::Statement;
 use loftspec::codec::{self, Sites};
-use loftspec::convert::v1::convert;
-use loftspec::convert::v1::export::Export;
-use loftspec::document::Document;
-use loftspec::lint::{self, LintConfig};
-use loftspec::node::Node;
-use loftspec::statement::Statement;
+use loftspec::inspect::lint::{self, LintConfig};
+use loftspec::interop::convert::v1::convert;
+use loftspec::interop::convert::v1::export::Export;
+use loftspec::model::boundary::Boundaries;
+use loftspec::model::document::Document;
+use loftspec::model::node::Node;
 use serde_json::Value;
 
 pub const REGISTER: &str = include_str!("../../../../testdata/v1/divergences.json");

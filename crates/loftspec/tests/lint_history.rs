@@ -8,19 +8,21 @@ use crate::common::lint::{findings, keys, of, severity};
 use crate::common::publishing::clean_main;
 use crate::common::text::{path, text};
 use crate::common::{key, label, small_document};
-use loftspec::bindings::LabelChange;
+use loftspec::base::content::statement::{EarsForm, Statement};
 use loftspec::canonical::Digest;
-use loftspec::check::check;
+use loftspec::change::publish::{
+    Made, Publication, PublishedAt, ReadTree, publish, record_decisions,
+};
 use loftspec::codec::{self, Files};
-use loftspec::decision::{DecisionState, StateKind};
-use loftspec::document::Document;
-use loftspec::edge::Edge;
 use loftspec::ids::{DecisionId, OptionId, RequirementId};
-use loftspec::lint::{Finding, RuleId, Severity};
+use loftspec::inspect::check::check;
+use loftspec::inspect::lint::{Finding, RuleId, Severity};
+use loftspec::model::bindings::LabelChange;
+use loftspec::model::decision::{DecisionState, StateKind};
+use loftspec::model::document::Document;
+use loftspec::model::edge::Edge;
+use loftspec::model::validate::validate;
 use loftspec::paths::LABELS;
-use loftspec::publish::{Made, Publication, PublishedAt, ReadTree, publish, record_decisions};
-use loftspec::statement::{EarsForm, Statement};
-use loftspec::validate::validate;
 
 /// The small document as a publish leaves it: its decision's binding records its state and its
 /// history.

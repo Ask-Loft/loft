@@ -4,15 +4,15 @@
 
 use crate::common::full::full_document;
 use crate::common::{key, label, proposed_decision, small_document};
-use loftspec::bindings::LabelChange;
-use loftspec::bindings::{BindingError, Bindings};
 use loftspec::canonical::Digest;
+use loftspec::change::publish::allocate;
 use loftspec::codec;
-use loftspec::decision::StateKind;
-use loftspec::hash::hash_document;
 use loftspec::ids::{DecisionId, RequirementId};
-use loftspec::publish::allocate;
-use loftspec::validate::{ValidationError, validate};
+use loftspec::model::bindings::LabelChange;
+use loftspec::model::bindings::{BindingError, Bindings};
+use loftspec::model::decision::StateKind;
+use loftspec::model::hash::hash_document;
+use loftspec::model::validate::{ValidationError, validate};
 
 #[test]
 fn a_departed_binding_enters_no_root() {

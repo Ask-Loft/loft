@@ -52,7 +52,7 @@ use std::process::ExitCode;
 use std::time::Instant;
 
 use clap::{CommandFactory, FromArgMatches as _};
-use loftspec::lint::Severity;
+use loftspec::inspect::lint::Severity;
 use loftspec_store::merge_driver::LAUNCHER;
 
 use cli::{Cli, Command, Format, ImportSource, MergeDriverArgs, SkillAction};

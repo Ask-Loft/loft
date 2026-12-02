@@ -7,8 +7,8 @@ use crate::common::text::{
     DECISION, FEATURE, cut, files, formatted, path, replaced, text, without_constraint,
     without_requirement,
 };
+use loftspec::change::fmt::format;
 use loftspec::codec::{self, Files};
-use loftspec::fmt::format;
 
 const LABELS: &str = "labels.yaml";
 const REQUIREMENT: &str = "00000000-0000-7000-8000-000000000004";

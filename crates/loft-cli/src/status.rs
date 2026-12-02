@@ -7,12 +7,14 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
+use loftspec::change::publish::{
+    LOCK, Lock, Operation, ReadTree, RepoState, Root, first_difference,
+};
 use loftspec::codec::{Site, Sites};
-use loftspec::diff::{content_changes, decision_changes};
-use loftspec::document::Document;
+use loftspec::compare::diff::{content_changes, decision_changes};
 use loftspec::identity::Key;
 use loftspec::ids::{DecisionId, NodeId};
-use loftspec::publish::{LOCK, Lock, Operation, ReadTree, RepoState, Root, first_difference};
+use loftspec::model::document::Document;
 use loftspec_store::repository::{GitCommand, Repository as _};
 use loftspec_store::{FileStore, StoreError};
 use serde_json::{Map, Value, json};

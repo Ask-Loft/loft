@@ -6,13 +6,13 @@ use crate::common::copies::{HANDLE, OWNER, copy_at, requiring, state_root};
 use crate::common::interfaces::{INTERFACE, MODEL, interface, provides, with_interface};
 use crate::common::text::{path, text};
 use crate::common::{criterion, key, requirement, slug};
+use loftspec::base::yaml::Location;
+use loftspec::change::fmt::format;
+use loftspec::change::publish::allocate;
 use loftspec::codec::{self, Files, Problem, copy_of};
-use loftspec::document::Document;
-use loftspec::edge::Edge;
-use loftspec::fmt::format;
 use loftspec::ids::{CriterionId, DocumentId, ElementId};
-use loftspec::publish::allocate;
-use loftspec::yaml::Location;
+use loftspec::model::document::Document;
+use loftspec::model::edge::Edge;
 
 const COMPONENT: &str = "components/document-model.yaml";
 const FEATURE: &str = "products/example-product/identity/keys.yaml";

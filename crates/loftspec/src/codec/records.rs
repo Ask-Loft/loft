@@ -11,8 +11,8 @@ use super::files::canon::canonicalize;
 use super::files::keyed_records;
 use super::record::{Rec, Val};
 use super::unresolve::unresolve_elements;
-use crate::document::Document;
 use crate::ids::{DecisionId, NodeId};
+use crate::model::document::Document;
 use crate::paths::SpecPath;
 
 /// The records of a document's nodes and decisions, by ID, and the file of each node without a
@@ -98,6 +98,6 @@ fn value_json(value: &Val, item: Item) -> Value {
         Val::Record(record) => json(record, false),
         Val::List(items) => items.iter().map(|entry| value_json(entry, item)).collect(),
         Val::Null { .. } => Value::Null,
-        Val::Ext { value, .. } => crate::ext::to_json(value),
+        Val::Ext { value, .. } => crate::base::content::ext::to_json(value),
     }
 }

@@ -2,18 +2,18 @@
 //! binding, each the record as the writer writes it in canonical layout, without its key and
 //! without the records it holds.
 
-use loftspec::bindings::LabelChange;
+use loftspec::model::bindings::LabelChange;
 use std::collections::{BTreeMap, BTreeSet};
 
+use loftspec::base::content::ext::ExtValue;
+use loftspec::base::content::statement::Statement;
+use loftspec::base::names::{Namespace, TagName};
 use loftspec::codec;
-use loftspec::document::Document;
-use loftspec::ext::ExtValue;
 use loftspec::identity::Key;
 use loftspec::ids::RequirementId;
 use loftspec::kind::NodeKind;
 use loftspec::kind::RecordKind;
-use loftspec::names::{Namespace, TagName};
-use loftspec::statement::Statement;
+use loftspec::model::document::Document;
 use serde_json::{Value, json};
 
 use crate::common::full::{full_document, full_nested_document};
@@ -206,7 +206,7 @@ fn the_own_record_view_leaves_out_the_conflicts_its_record_carries() {
     let conflicted = codec::read(&on_requirement(SHALL_CONFLICT)).unwrap();
     assert_ne!(
         conflicted.conflicts,
-        [] as [loftspec::conflict::Conflict; 0]
+        [] as [loftspec::model::conflict::Conflict; 0]
     );
     let clean = small_document();
     assert_eq!(

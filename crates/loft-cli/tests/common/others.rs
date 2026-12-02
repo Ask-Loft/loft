@@ -4,12 +4,12 @@
 
 use std::fs;
 
+use loftspec::change::publish::{Lock, publish_labels};
 use loftspec::codec;
-use loftspec::document::{Document, OtherDocument};
 use loftspec::identity::Key;
 use loftspec::ids::{CriterionId, DocumentId};
+use loftspec::model::document::{Document, OtherDocument};
 use loftspec::paths::{MANIFEST, SpecPath};
-use loftspec::publish::{Lock, publish_labels};
 use loftspec::slug::Slug;
 use serde_json::json;
 use software_plant::remote::{Remote, RemoteScenario};

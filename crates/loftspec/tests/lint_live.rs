@@ -5,12 +5,12 @@ use std::collections::BTreeMap;
 
 use crate::common;
 use loftspec::codec;
-use loftspec::lint::{LintConfig, lint};
+use loftspec::inspect::lint::{LintConfig, lint};
 
 #[test]
 #[ignore = "reads a local v1 export named by LOFTSPEC_V1_EXPORT; the export is not in this repository"]
 fn a_live_v1_export_lints() {
-    let document = loftspec::convert::v1::convert(&common::v1::live_export())
+    let document = loftspec::interop::convert::v1::convert(&common::v1::live_export())
         .unwrap()
         .document;
     let files = codec::write(&document);

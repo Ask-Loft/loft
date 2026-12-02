@@ -5,16 +5,16 @@
 use crate::conformance::{
     Pair, created, criterion, key, linked, paths, tagged, walk, with_requirement,
 };
+use loftspec::base::content::statement::{EarsForm, Statement};
 use loftspec::canonical::Digest;
+use loftspec::change::publish::allocate;
 use loftspec::codec::{self, copy_of};
-use loftspec::copy::Copy;
-use loftspec::document::{Document, OtherDocument};
-use loftspec::edge::Edge;
 use loftspec::ids::{ComponentId, DocumentId, InterfaceId, RequirementId};
-use loftspec::publish::allocate;
+use loftspec::model::copy::Copy;
+use loftspec::model::document::{Document, OtherDocument};
+use loftspec::model::edge::Edge;
+use loftspec::model::tree::{Details, Interface, Requirement};
 use loftspec::slug::Slug;
-use loftspec::statement::{EarsForm, Statement};
-use loftspec::tree::{Details, Interface, Requirement};
 use loftspec_store::Saved;
 
 const LEDGER: u32 = 30;

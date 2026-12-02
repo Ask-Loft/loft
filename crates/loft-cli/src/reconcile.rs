@@ -7,20 +7,20 @@
 use std::fmt;
 use std::path::Path;
 
+use loftspec::base::yaml::Location;
 use loftspec::canonical::Digest;
-use loftspec::check::hashed;
 use loftspec::codec::{self, Site, Sites, site_fields};
-use loftspec::copy::{Foreign, labeled};
-use loftspec::document::Document;
-use loftspec::hash::DocumentHashes;
 use loftspec::identity::{Key, Label};
 use loftspec::ids::ElementId;
-use loftspec::lint::Severity;
-use loftspec::trace::{
+use loftspec::inspect::check::hashed;
+use loftspec::inspect::lint::Severity;
+use loftspec::inspect::trace::{
     self, Evidence, Found, Reconciled, TRACE, TestFiles, Trace, TraceFinding, TraceRule, accept,
     accept_stale, reconcile,
 };
-use loftspec::yaml::Location;
+use loftspec::model::copy::{Foreign, labeled};
+use loftspec::model::document::Document;
+use loftspec::model::hash::DocumentHashes;
 use loftspec_store::FileStore;
 use serde_json::{Map, Value, json};
 

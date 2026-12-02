@@ -6,18 +6,18 @@ use std::num::NonZeroU64;
 use crate::common;
 use crate::common::publishing::allocated;
 use crate::common::{component, criterion, feature, key, label, root, slug, small_document};
+use loftspec::change::publish::{Allocated, allocate};
 use loftspec::codec;
-use loftspec::decision::NodeRef;
-use loftspec::document::Document;
-use loftspec::edge::{Edge, SubjectRole};
 use loftspec::identity::LabelPrefix;
 use loftspec::ids::{
     ComponentId, CriterionId, DecisionId, ElementId, FeatureId, NodeId, RequirementId, SectionId,
 };
-use loftspec::node::Node;
+use loftspec::model::decision::NodeRef;
+use loftspec::model::document::Document;
+use loftspec::model::edge::{Edge, SubjectRole};
+use loftspec::model::node::Node;
+use loftspec::model::tree::Section;
 use loftspec::paths::SpecPath;
-use loftspec::publish::{Allocated, allocate};
-use loftspec::tree::Section;
 
 fn counter(document: &Document, prefix: LabelPrefix) -> u64 {
     document.counters.next(prefix).get()
@@ -169,7 +169,7 @@ fn a_section_takes_no_label() {
         name: "Background".to_owned(),
         body: "Why keys.".to_owned(),
         sections: Vec::new(),
-        ext: loftspec::ext::Ext::new(),
+        ext: loftspec::base::content::ext::Ext::new(),
     });
     assert_eq!(allocated(&mut document), ["AC-1"]);
     assert_eq!(document.bindings.label_of(SectionId::new(key(49))), None);
@@ -183,7 +183,7 @@ fn a_label_bound_to_a_section_is_refused_by_the_reader() {
         name: "Background".to_owned(),
         body: "Why keys.".to_owned(),
         sections: Vec::new(),
-        ext: loftspec::ext::Ext::new(),
+        ext: loftspec::base::content::ext::Ext::new(),
     });
     let mut files = codec::write(&document);
     let labels = files.get_mut(&SpecPath::new("labels.yaml")).unwrap();

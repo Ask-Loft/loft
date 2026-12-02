@@ -3,9 +3,9 @@
 
 use crate::common::interfaces::provided_and_required;
 use crate::common::small_document;
-use loftspec::document::Document;
-use loftspec::publish::allocate;
-use loftspec::render::render;
+use loftspec::change::publish::allocate;
+use loftspec::interop::render::render;
+use loftspec::model::document::Document;
 
 /// The small document, published, whose root Component provides "Document lookup" (`IF-1`) and
 /// requires "Zeta feed" (`IF-2`).

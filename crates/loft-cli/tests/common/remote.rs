@@ -3,9 +3,9 @@
 
 use std::collections::BTreeMap;
 
+use loftspec::change::publish::{self, Lock, Made, Publication, PublishedAt, ReadTree};
 use loftspec::codec::Files;
 use loftspec::paths::SpecPath;
-use loftspec::publish::{self, Lock, Made, Publication, PublishedAt, ReadTree};
 use serde_json::Value;
 use software_plant::http::{Answer, Request, Responder, Response};
 use software_plant::remote::{Remote, StoredState, document_path};

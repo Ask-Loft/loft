@@ -6,10 +6,10 @@ use crate::common::copies::{HANDLE, SHELF, copy_at, owner, requiring, requiring_
 use crate::common::interfaces::{INTERFACE, MODEL, provides, requires};
 use crate::common::key;
 use crate::common::trace::{SOURCE, all_reviewed, files, found, hashes, run, tested};
-use loftspec::document::Document;
 use loftspec::identity::Key;
 use loftspec::ids::{CriterionId, NodeId};
-use loftspec::trace::{Link, Trace, TraceRule, write};
+use loftspec::inspect::trace::{Link, Trace, TraceRule, write};
+use loftspec::model::document::Document;
 
 /// The copied criterion.
 const ANSWER: u32 = INTERFACE + 2;

@@ -2,8 +2,8 @@
 //! each Vocabulary Entry's name becomes a tag name, and the sidecar keeps every name it changed.
 
 use crate::common::v1::{convert_value, full_export};
-use loftspec::convert::v1::{Conversion, ConvertError};
-use loftspec::names::TagName;
+use loftspec::base::names::TagName;
+use loftspec::interop::convert::v1::{Conversion, ConvertError};
 use serde_json::{Value, json};
 
 /// The Facet Tag on P-1 (`portable`) in the full export.

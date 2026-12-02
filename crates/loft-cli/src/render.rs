@@ -8,9 +8,9 @@
 use std::path::{Component, Path, PathBuf};
 
 use loftspec::codec;
-use loftspec::index::IndexErrors;
-use loftspec::render::openspec::{Finding, RENDER_MAP, RenderError, openspec};
-use loftspec::render::render_tree;
+use loftspec::interop::render::openspec::{Finding, RENDER_MAP, RenderError, openspec};
+use loftspec::interop::render::render_tree;
+use loftspec::model::index::IndexErrors;
 use loftspec_store::fs;
 use loftspec_store::openspec::{WriteProjectionError, write_projection};
 use serde_json::json;

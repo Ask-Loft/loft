@@ -9,12 +9,12 @@ use std::collections::BTreeMap;
 use crate::common::v1::key;
 
 use loftspec::codec;
-use loftspec::convert::v1::export::Export;
-use loftspec::convert::v1::{Conversion, Finding, convert};
-use loftspec::edge::Edge;
-use loftspec::hash::hash_document;
 use loftspec::identity::LabelPrefix;
 use loftspec::ids::{FeatureGroupId, NodeId, RequirementId};
+use loftspec::interop::convert::v1::export::Export;
+use loftspec::interop::convert::v1::{Conversion, Finding, convert};
+use loftspec::model::edge::Edge;
+use loftspec::model::hash::hash_document;
 
 const READING_LIST: &str =
     include_str!("../../../testdata/v1/reading-list/loft-authored-state.json");

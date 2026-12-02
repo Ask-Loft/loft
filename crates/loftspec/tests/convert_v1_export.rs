@@ -2,12 +2,14 @@
 //! strict: a field the v1 export does not define is an error, so a drift in the v1 format
 //! surfaces here and not as a wrong conversion.
 
-use loftspec::attributes::{QaKind, QualityAggregation, QualityBand, VerificationFate};
-use loftspec::convert::v1::export::{
+use loftspec::base::content::attributes::{
+    QaKind, QualityAggregation, QualityBand, VerificationFate,
+};
+use loftspec::interop::convert::v1::export::{
     ComponentScope, DecisionState, DriverPayload, ElementPayload, Export, NodeType, Tier,
 };
-use loftspec::decision::{ConsequenceKind, Rating};
-use loftspec::edge::SubjectRole;
+use loftspec::model::decision::{ConsequenceKind, Rating};
+use loftspec::model::edge::SubjectRole;
 use serde_json::{Value, json};
 
 use crate::common::v1::{element, export, hash, live_export, node, read, subject, uuid};
