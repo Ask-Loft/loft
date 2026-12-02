@@ -10,7 +10,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::Value;
 
-use super::{Keyed, NodeChange, change_of};
+use super::{Keyed, NodeChange, Parents, change_of};
 use crate::base::wire::wire_names;
 use crate::codec::records;
 use crate::ids::{DecisionId, NodeId};
@@ -181,6 +181,7 @@ pub fn compare(older: Version<'_>, newer: Version<'_>) -> Result<Comparison, Vec
 /// record, and each node's parent and children.
 struct Read {
     keyed: Keyed,
+    parents: Parents,
     decisions: BTreeMap<DecisionId, Value>,
     children: BTreeMap<NodeId, Vec<NodeId>>,
 }
@@ -216,9 +217,9 @@ impl Read {
             keyed: Keyed {
                 views: records.nodes,
                 order: Keyed::order_of(document),
-                parents: Some(parents),
                 written: BTreeMap::new(),
             },
+            parents,
             decisions: records.decisions,
             children,
         }
@@ -227,7 +228,7 @@ impl Read {
     fn side(&self, id: NodeId) -> Option<Side> {
         let record = self.keyed.views.get(&id)?.clone();
         Some(Side {
-            parent: (self.keyed.parents.as_ref()).and_then(|parents| parents.get(&id).copied()),
+            parent: self.parents.get(&id).copied(),
             record,
         })
     }
@@ -240,7 +241,15 @@ fn nodes(then: &Read, now: &Read) -> Vec<NodeDifference> {
             .children
             .get(id)
             .and_then(|older| reordering(older, &now.children[id]));
-        let difference = match (change_of(&then.keyed, &now.keyed, *id), &order) {
+        let difference = match (
+            change_of(
+                &then.keyed,
+                &now.keyed,
+                Some((&then.parents, &now.parents)),
+                *id,
+            ),
+            &order,
+        ) {
             (Some(NodeChange::Added), _) => Difference::Added,
             (Some(NodeChange::Changed), _) => Difference::Changed,
             (Some(NodeChange::Moved), _) => Difference::Moved,
