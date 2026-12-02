@@ -40,7 +40,7 @@ pub fn apply(
     })?;
     match applied {
         Ok(revision) => {
-            wrote(caller.agent(), &branch.place().tree, at);
+            wrote(caller.agent(), branch.tree(), at);
             Ok(branch.fields(revision))
         }
         Err(error) => Err(branch.refused(&branch.store.read()?, vec![error])),

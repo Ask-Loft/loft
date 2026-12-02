@@ -61,7 +61,7 @@ pub fn run(root: &Path, args: AnswerArgs) -> Finished {
 
 /// The person, as git names them for the repository: their name and email.
 pub fn person(branch: &Branch) -> Result<(String, String), Failure> {
-    let person = branch.git.person(&branch.place().tree)?;
+    let person = branch.git.person(branch.tree())?;
     match (person.name, person.email) {
         (Some(name), Some(email)) => Ok((name, email)),
         _ => Err(Failure::one(
@@ -123,7 +123,7 @@ pub fn record(branch: &Branch, named: &[Named], channel: Channel) -> Result<Reco
             (&replies, &answered),
             continuations.as_ref(),
             at,
-            &branch.place().tree,
+            branch.tree(),
         );
         let recorded = Recorded {
             fields,

@@ -114,8 +114,8 @@ fn attempt(dir: &Path, args: WriteArgs) -> Result<Value, Failure> {
     })?;
     match applied {
         Ok(applied) => {
-            wrote(&agent, &branch.place().tree, at);
-            guard::post(&judged, &agent, &branch.place().tree, at);
+            wrote(&agent, branch.tree(), at);
+            guard::post(&judged, &agent, branch.tree(), at);
             post_moves(&agent, &branch, &applied);
             let mut written = result(&branch, &applied);
             let warnings = guard::warnings(&judged);
@@ -131,7 +131,7 @@ fn attempt(dir: &Path, args: WriteArgs) -> Result<Value, Failure> {
 /// Posts the events of its writer's mode that a written batch makes (the Feature "Keep each
 /// agent's mode"): a plan sent and a stage made `active`.
 fn post_moves(agent: &Agent, branch: &Branch, applied: &Applied) {
-    let tree = branch.place().tree.display().to_string();
+    let tree = branch.tree().display().to_string();
     let events: Vec<Value> = applied
         .moves
         .iter()

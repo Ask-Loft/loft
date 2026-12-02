@@ -9,7 +9,8 @@ use std::time::Duration;
 use std::{env, fs, thread};
 
 use crate::common::{Failed, HELPER_ENV, HELPER_TEST, Tree, holding, read, wait_for, write};
-use loft_ports::journal::{Changes, RelPath};
+use loft_ports::journal::Changes;
+use loft_ports::path::RelPath;
 use serde_json::json;
 use yardlog_store::lock::{self, is_held};
 use yardlog_store::{Place, YardStore};
@@ -47,7 +48,7 @@ fn writes_from_two_processes_at_once_are_each_applied() {
     let tree = Tree::new();
     let store = designed(&tree);
     let ready = tree.scratch.0.join("ready");
-    let place = store.place();
+    let place = tree.located("main");
     let mut child = Command::new(env::current_exe().unwrap())
         .args([HELPER_TEST, "--exact", "--include-ignored", "--nocapture"])
         .env(

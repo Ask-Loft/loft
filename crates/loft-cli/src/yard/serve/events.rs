@@ -416,8 +416,7 @@ fn keep(
     event: &Event,
     arrival: &Arrival,
 ) -> Result<Vec<(SessionFile, String)>, String> {
-    let place = arrival.store.place();
-    let tree = place.tree.display().to_string();
+    let tree = arrival.store.tree().display().to_string();
     let branch = arrival.store.branch().to_owned();
     if !kept.contains_key(&event.session_key()) && kept.len() >= SESSIONS_KEPT {
         let gone = kept.keys().next().cloned();

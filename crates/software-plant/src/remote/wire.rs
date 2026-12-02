@@ -1,5 +1,6 @@
 //! The small pieces of the wire that the remote simulator reads and writes by hand: query
-//! strings and form bodies, percent-encoding, base64url and SHA-256 digests.
+//! strings and form bodies, percent-encoding, base64url and SHA-256 digests, and where RFC 9728
+//! places a resource's metadata.
 
 use std::fmt::Write as _;
 
@@ -114,6 +115,18 @@ pub fn sha256(bytes: &[u8]) -> [u8; 32] {
 #[must_use]
 pub fn sha256_hex(bytes: &[u8]) -> String {
     format!("{:x}", Sha256::digest(bytes))
+}
+
+/// Where a protected resource metadata document lies on its resource's origin, before the
+/// resource's path and query (RFC 9728).
+pub(crate) const WELL_KNOWN: &str = "/.well-known/oauth-protected-resource";
+
+/// Where RFC 9728 places the protected resource metadata of the resource at `path`, a path that
+/// may end in a query: `/.well-known/oauth-protected-resource`, then the path without a
+/// terminating `/`, then the query.
+pub(crate) fn well_known(path: &str) -> String {
+    let (path, query) = path.find('?').map_or((path, ""), |at| path.split_at(at));
+    format!("{WELL_KNOWN}{}{query}", path.trim_end_matches('/'))
 }
 
 #[cfg(test)]

@@ -24927,7 +24927,7 @@ links:
       - file: "crates/loft-cli/tests/remote_contract_resources.rs"
         name: "the_metadata_lists_each_companion_resource_and_each_names_itself_and_the_issuer"
         body: daf49165e3bb6d98dec82bc9a3ad1b62700086190583f4450b93d1b774d31447
-      - file: "crates/software-plant/src/remote/companion.rs"
+      - file: "crates/software-plant/src/remote/scenario/companion.rs"
         name: "a_scenario_lists_a_companion_resource_only_with_a_kind_and_a_metadata_address_of_its_own"
         body: d96394744551693077f032f6ecdf3023b0d86fa8b3357eb85650dca730d5b3b5
       - file: "crates/loft-cli/tests/remote_contract_resources.rs"
@@ -24939,7 +24939,7 @@ links:
       - file: "crates/loft-cli/tests/remote_contract_resources.rs"
         name: "the_metadata_lists_each_companion_resource_and_each_names_itself_and_the_issuer"
         body: daf49165e3bb6d98dec82bc9a3ad1b62700086190583f4450b93d1b774d31447
-      - file: "crates/software-plant/src/remote/companion.rs"
+      - file: "crates/software-plant/src/remote/scenario/companion.rs"
         name: "a_scenario_lists_a_companion_resource_only_with_a_kind_and_a_metadata_address_of_its_own"
         body: d96394744551693077f032f6ecdf3023b0d86fa8b3357eb85650dca730d5b3b5
       - file: "crates/loft-cli/tests/remote_contract_resources.rs"
@@ -24951,7 +24951,7 @@ links:
       - file: "crates/loft-cli/tests/remote_contract_resources.rs"
         name: "the_metadata_lists_each_companion_resource_and_each_names_itself_and_the_issuer"
         body: daf49165e3bb6d98dec82bc9a3ad1b62700086190583f4450b93d1b774d31447
-      - file: "crates/software-plant/src/remote/companion.rs"
+      - file: "crates/software-plant/src/remote/scenario/companion.rs"
         name: "a_scenario_lists_a_companion_resource_only_with_a_kind_and_a_metadata_address_of_its_own"
         body: d96394744551693077f032f6ecdf3023b0d86fa8b3357eb85650dca730d5b3b5
       - file: "crates/loft-cli/tests/remote_contract_resources.rs"
@@ -31421,7 +31421,7 @@ links:
         body: 951061b471f27569003beff40ed9b11251c1b9335df19a85ab9d24719bf06199
       - file: "crates/yardlog-store/tests/concurrent_writes.rs"
         name: "writes_from_two_processes_at_once_are_each_applied"
-        body: 506e56b149515f8ae3fb70f4efcbbe4939ba7491f7319ff7ea70d6a5cbab493c
+        body: 6e88d459a7d3e557af4ba6d4291d70d488adffd6e89a03cc6e3c6c6830b98e98
   - node: 01a1646f-546d-7042-befd-ebd2fe7be62d
     reviewed: 20853d81958ef16a4a6ea09c9ee29f05d5e4227ad563170ff04b6b43a17a388e
     tests:
@@ -42770,7 +42770,7 @@ links:
     tests:
       - file: "crates/yardlog-store/tests/boundary.rs"
         name: "the_store_of_yard_log_writes_its_files_only_through_the_ports_journal"
-        body: 9eb868bb15c4c5210958d3af647119876accf6f985a5cf399eaca292803890b3
+        body: 6602c4a1f4fd9e7c8ef07e2ee357d2bc72b781cf2f3f325fb53091f8a8dbbac0
   - node: 01a16469-559e-73c4-85f2-71b51acd97b7
     reviewed: 30d8926af04ea1cf57b993a0acd04dae94b36e8ce99513e83612fa4061e10e32
     tests:

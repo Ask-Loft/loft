@@ -36,18 +36,18 @@ impl Branch {
         Ok(Self { git, store, beyond })
     }
 
-    pub fn place(&self) -> &Place {
-        self.store.place()
+    /// The top of the worktree whose branch's Yard Log this is.
+    pub fn tree(&self) -> &Path {
+        self.store.tree()
     }
 
     /// Where the result says it acted: the tree, the branch and the repository's common
     /// directory.
     pub fn located(&self) -> Value {
-        let place = self.place();
         json!({
-            "tree": place.tree.display().to_string(),
+            "tree": self.tree().display().to_string(),
             "branch": self.store.branch(),
-            "commonDir": place.common_dir.display().to_string(),
+            "commonDir": self.store.common_dir().display().to_string(),
         })
     }
 
@@ -62,7 +62,7 @@ impl Branch {
 
     /// The branch's Yard Log on the page.
     pub fn page(&self) -> Value {
-        page::address(&self.place().tree, self.store.branch(), self.beyond.port)
+        page::address(self.tree(), self.store.branch(), self.beyond.port)
     }
 
     /// Whether the tip of the base branch `log`'s root records holds Yard Log's root, so that
@@ -73,7 +73,7 @@ impl Branch {
             return Ok(false);
         }
         let root = format!("{}/{ROOT}", self.store.folder_rel());
-        Ok(self.git.holds(&self.place().tree, base, &root)?)
+        Ok(self.git.holds(self.tree(), base, &root)?)
     }
 
     /// Whether Yard Log as it is held is open, and closed by its merge all the same.

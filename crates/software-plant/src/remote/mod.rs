@@ -13,7 +13,6 @@
 //! publish is published with the Format's own publisher, made as the document's remote, so its
 //! labels and its lock are the ones a remote would return.
 
-mod companion;
 mod documents;
 mod oauth;
 pub mod problem;
@@ -30,11 +29,11 @@ use serde_json::{Value, json};
 
 use crate::http::{Answer, Request, Responder, Response, Server, refusing_url};
 
-pub use companion::{Companion, CompanionFault};
 pub use documents::misstated_root;
 pub use oauth::Grant;
 use scenario::{Call, Held, Misstating, Mode};
-pub use scenario::{Consent, Metadata, RemoteScenario, Visibility};
+pub use scenario::{Companion, CompanionFault, Consent, Metadata, RemoteScenario, Visibility};
+use wire::well_known;
 
 /// The bearer token every scenario admits, as `LOFT_REMOTE_TOKEN` gives it to the binary.
 pub const TOKEN: &str = "simulator-token";
@@ -55,10 +54,6 @@ pub fn document_path(key: &str) -> String {
 pub fn document_address(origin: &str, key: &str) -> String {
     format!("{origin}{}", document_path(key))
 }
-
-/// Where a protected resource metadata document lies on its resource's origin, before the
-/// resource's path and query (RFC 9728).
-const WELL_KNOWN: &str = "/.well-known/oauth-protected-resource";
 
 /// A published state as the remote holds it: its lock record and the text of each file under
 /// `spec/`, by its path from the top of the tree.
@@ -129,7 +124,7 @@ impl Remote {
         }));
         let (server, origin) = listen(&state, refusing, route);
         let (elsewhere, elsewhere_origin) = if placed_elsewhere {
-            let (server, origin) = listen(&state, refusing, companion::elsewhere);
+            let (server, origin) = listen(&state, refusing, oauth::elsewhere);
             (server, Some(origin))
         } else {
             (None, None)
@@ -228,7 +223,7 @@ impl Remote {
     /// How many refreshes the token endpoint accepted.
     #[must_use]
     pub fn refreshes(&self) -> usize {
-        lock(&self.state).auth.refreshes
+        lock(&self.state).auth.refreshes()
     }
 
     /// A sign-in issued without a browser, as an accepted exchange would issue it: a registered
@@ -276,7 +271,7 @@ impl Remote {
 
     /// Moves the simulator's clock on by `by`, without waiting.
     pub fn advance(&self, by: Duration) {
-        lock(&self.state).auth.moved += by;
+        lock(&self.state).auth.advance(by);
     }
 
     /// Whether a request under the document's address bearing `token` is admitted now.
@@ -377,7 +372,7 @@ fn route(state: &mut State, request: &Request) -> Response {
     if let Some(answer) = state.companion_metadata(request) {
         return answer;
     }
-    let resource_metadata = companion::well_known(RESOURCE);
+    let resource_metadata = well_known(RESOURCE);
     // A scenario that places the document's protected resource metadata on another origin
     // serves it there alone; one that names its protected resource there serves it here at the
     // address its challenge names, besides its usual one.

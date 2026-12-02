@@ -68,7 +68,7 @@ pub fn screen(
     at: Time,
 ) -> Result<Vec<Judged>, Failure> {
     let judged = match log_of(held) {
-        Some(log) if log.root.closed.is_none() => judge(agent, (log, &branch.place().tree), batch),
+        Some(log) if log.root.closed.is_none() => judge(agent, (log, branch.tree()), batch),
         _ => Vec::new(),
     };
     let refusals = words(&judged, Response::Refuse);
@@ -79,7 +79,7 @@ pub fn screen(
         .into_iter()
         .filter(|judged| judged.response() == Response::Refuse)
         .collect();
-    post(&refused, agent, &branch.place().tree, at);
+    post(&refused, agent, branch.tree(), at);
     let errors = refusals
         .iter()
         .map(|message| failure::error("guard", message))
