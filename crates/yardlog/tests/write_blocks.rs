@@ -1,8 +1,8 @@
 //! Writing a batch of blocks: whole or not at all, every version kept.
 
 use serde_json::json;
-use yardlog::act::{Actor, Time};
-use yardlog::body::Body;
+use yardlog::actor::act::{Actor, Time};
+use yardlog::record::body::Body;
 use yardlog::write::{Context, Refusal};
 
 use crate::common::{
@@ -238,7 +238,7 @@ fn a_block_an_open_submission_holds_is_refused_until_the_submission_is_withdrawn
             submission
         }
     );
-    log.withdraw(submission, main_agent(), at(4)).unwrap();
+    yardlog::write::respond::withdraw(&mut log, submission, main_agent(), at(4)).unwrap();
     write(&mut log, &rewrite, &context(&main_agent(), 5));
 }
 
@@ -368,7 +368,7 @@ fn a_sent_batch_opens_a_submission_of_its_questions_approvals_and_plans_in_order
     assert_eq!(submission.blocks, expected);
     assert_eq!(submission.sender(), &Actor::Agent(subagent()));
     assert_eq!(submission.sending().at, at(2));
-    assert_eq!(submission.state(&log), yardlog::query::State::Open);
+    assert_eq!(log.state_of(submission), yardlog::log::query::State::Open);
 }
 
 #[test]
@@ -414,9 +414,8 @@ fn a_report_that_cannot_be_computed_refuses_the_batch() {
         {"id": "trace", "kind": "loft", "stage": "design", "view": "trace"}
     ]));
     let reports = [(handle("trace"), Err("no spec/".to_owned()))].into();
-    let refusal = log
-        .write(&inputs, &context(&main_agent(), 2), &reports)
-        .unwrap_err();
+    let refusal =
+        yardlog::write::write(&mut log, &inputs, &context(&main_agent(), 2), &reports).unwrap_err();
     assert!(
         matches!(&refusal, Refusal::Report { block, view: "trace", .. } if *block == handle("trace"))
     );
@@ -426,7 +425,7 @@ fn a_report_that_cannot_be_computed_refuses_the_batch() {
 #[test]
 fn closed_yard_log_refuses_every_batch() {
     let mut log = planned();
-    log.close(main_agent(), at(2)).unwrap();
+    yardlog::write::respond::close(&mut log, main_agent(), at(2)).unwrap();
     let refusal = try_write(
         &mut log,
         &json!([question("q1")]),

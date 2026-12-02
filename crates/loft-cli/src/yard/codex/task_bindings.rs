@@ -1,8 +1,8 @@
 //! Explicit plan-step references never mint a replacement task or infer a title match.
 
-use yardlog::body::TaskState;
 use yardlog::input::Input;
-use yardlog::task_change::TaskPatch;
+use yardlog::record::body::TaskState;
+use yardlog::write::task_change::TaskPatch;
 use yardlog::{Agent, Handle, YardLog};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -48,5 +48,7 @@ pub fn mirror(log: &YardLog, agent: &Agent, id: &Handle, state: TaskState) -> Op
         mirror: true,
         ..TaskPatch::default()
     };
-    log.patched(id, &patch, agent).ok().flatten()
+    yardlog::write::task_change::patched(log, id, &patch, agent)
+        .ok()
+        .flatten()
 }

@@ -11,7 +11,7 @@ use loft_common::yaml::{Out, write};
 use serde_json::Value;
 
 use crate::Time;
-use crate::usage::Counts;
+use crate::session::usage::Counts;
 
 /// A version of the totals format, `yardtokens/<n>`, which a totals file names as its `format`. A
 /// `loft` reads its own totals format and every older one, writes only its own, and leaves a file

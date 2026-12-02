@@ -4,7 +4,7 @@
 use pulldown_cmark::{Event, Parser, Tag};
 use serde_json::{Map, Value};
 
-use crate::keys::{Handle, Key};
+use crate::record::keys::{Handle, Key};
 
 /// A fault in a batch: the block, by its id or its place in the batch, the field, and what is
 /// wrong with it.
@@ -19,14 +19,14 @@ pub struct Fault {
 pub(super) struct Fields<'a> {
     map: &'a Map<String, Value>,
     pub(super) block: String,
-    pub(super) faults: Vec<Fault>,
+    faults: Vec<Fault>,
     read: Vec<&'static str>,
 }
 
 impl<'a> Fields<'a> {
     pub(super) fn assignee(&mut self) -> Option<crate::Agent> {
         let value = self.take("assignee")?;
-        match crate::identity::agent(value) {
+        match crate::actor::identity::agent(value) {
             Ok(agent) => Some(agent),
             Err(error) => {
                 self.fault("assignee", error);
@@ -50,6 +50,31 @@ impl<'a> Fields<'a> {
             field: field.to_owned(),
             message: message.into(),
         });
+    }
+
+    /// Whether a fault was found at `field`, or at a field under it, as `options.label` is
+    /// under `options`.
+    pub(super) fn has_fault_at(&self, field: &str) -> bool {
+        self.faults.iter().any(|fault| {
+            fault.field == field
+                || fault
+                    .field
+                    .strip_prefix(field)
+                    .is_some_and(|rest| rest.starts_with('.'))
+        })
+    }
+
+    /// Takes `faults`, found in a part of this block, as faults under `field`.
+    pub(super) fn adopt(&mut self, field: &str, faults: Vec<Fault>) {
+        self.faults.extend(faults.into_iter().map(|fault| Fault {
+            field: format!("{field}.{}", fault.field),
+            ..fault
+        }));
+    }
+
+    /// The faults found, without checking for fields left unread.
+    pub(super) fn into_faults(self) -> Vec<Fault> {
+        self.faults
     }
 
     fn take(&mut self, name: &'static str) -> Option<&'a Value> {

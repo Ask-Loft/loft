@@ -3,7 +3,7 @@
 //! `--reports`, its size and the number of items of each list it counts.
 
 use serde_json::{Map, Value, json};
-use yardlog::body::{Loft, Reason, Recorded};
+use yardlog::record::body::{Loft, Reason, Recorded};
 
 use super::render::{put, text};
 

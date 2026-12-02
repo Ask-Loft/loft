@@ -3,35 +3,19 @@
 //! to; the format's versions; its canonical YAML; and the merge of two copies. It performs no
 //! I/O: a store reads and writes its files, and the clock and the actor are given to it.
 
-pub mod act;
-pub mod adapter;
-pub mod body;
+pub mod actor;
 pub mod codec;
-pub mod consult;
-pub mod datum;
-pub mod delegation;
-pub mod format;
 pub mod guards;
-pub mod identity;
 pub mod input;
-pub mod keys;
-pub mod lineage;
 pub mod log;
 pub mod merge;
 pub mod modes;
-pub mod published;
-pub mod query;
-pub mod respond;
-mod rules;
-pub mod settle;
-pub mod task_change;
-pub mod totals;
-pub mod usage;
-mod working;
+pub mod record;
+pub mod session;
 pub mod write;
 
-pub use act::{Act, Actor, Agent, Channel, Time};
-pub use format::Format;
-pub use keys::{BlockKey, Handle, Key, StageKey, SubmissionKey, YardLogKey};
-pub use lineage::Lineage;
+pub use actor::act::{Act, Actor, Agent, Channel, Time};
+pub use actor::lineage::Lineage;
 pub use log::YardLog;
+pub use record::format::Format;
+pub use record::keys::{BlockKey, Handle, Key, StageKey, SubmissionKey, YardLogKey};

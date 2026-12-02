@@ -82,7 +82,12 @@ pub fn take(hook: &Hook, pid: u32, at: Time) -> Result<bool, String> {
     let Some(ended) = taken.and_then(|taken| ended(&taken, hook, at)) else {
         return Ok(false);
     };
-    record_continuation(&home, yardlog::act::CLAUDE_CODE, hook.session(), &ended)
-        .map_err(super::super::codex::message)?;
+    record_continuation(
+        &home,
+        yardlog::actor::act::CLAUDE_CODE,
+        hook.session(),
+        &ended,
+    )
+    .map_err(super::super::codex::message)?;
     Ok(true)
 }

@@ -4,7 +4,7 @@
 //! and its writes of Yard Log give moves each agent between them and keeps each stretch of `plan`
 //! and of `spec`. It performs no I/O: the same inputs in the same order give the same stretches.
 
-use crate::act::{Agent, Time};
+use crate::actor::act::{Agent, Time};
 
 /// The mode an agent is in.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -75,10 +75,11 @@ pub struct Modes {
 }
 
 impl Modes {
-    /// The stretches kept, in the order they started.
-    #[must_use]
-    pub fn stretches(&self) -> &[Stretch] {
-        &self.stretches
+    /// The stretches of `mode`, in the order they started.
+    pub fn stretches_of(&self, mode: Mode) -> impl Iterator<Item = &Stretch> {
+        self.stretches
+            .iter()
+            .filter(move |stretch| stretch.mode == mode)
     }
 
     /// The mode `agent` is in: that of its stretch still going on, else `build`.

@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 
 use serde_json::Value;
 use yardlog::Time;
-use yardlog::identity::is_session_id;
+use yardlog::actor::identity::is_session_id;
 
 use crate::yard::args::Runner;
 
@@ -80,7 +80,7 @@ impl Hook {
             .as_ref()
             .map(|_| self.field("agent_type").unwrap_or(SUBAGENT).to_owned());
         Runner {
-            host: yardlog::act::CLAUDE_CODE.to_owned(),
+            host: yardlog::actor::act::CLAUDE_CODE.to_owned(),
             session: Some(self.session.clone()),
             agent,
             agent_type,
@@ -91,7 +91,7 @@ impl Hook {
     /// The agent that runs the hook, as Yard Log names it: the subagent its `agent_id` names,
     /// else the session's main agent.
     pub fn agent(&self) -> yardlog::Agent {
-        let host = yardlog::act::CLAUDE_CODE;
+        let host = yardlog::actor::act::CLAUDE_CODE;
         match self.field("agent_id") {
             Some(id) => {
                 let kind = self.field("agent_type").unwrap_or(SUBAGENT);
@@ -105,7 +105,7 @@ impl Hook {
     /// agent, and nothing of the hook's words.
     pub fn main_event(&self, kind: &str, at: Time) -> Value {
         crate::yard::event::main_event(
-            yardlog::act::CLAUDE_CODE,
+            yardlog::actor::act::CLAUDE_CODE,
             &self.session,
             &self.dir.display().to_string(),
             kind,

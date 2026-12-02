@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 use serde_json::{Map, Value, json};
 use yardlog::YardLog;
 use yardlog::log::Submission;
-use yardlog::query::{State, reached};
+use yardlog::log::query::{State, reached};
 
 use super::caller::{Continuations, Identity};
 use super::render::{act, actor, block};
@@ -81,7 +81,7 @@ pub fn stages(log: &YardLog, selection: &Selection) -> Vec<Value> {
 pub fn submissions(log: &YardLog, continuations: &Continuations) -> Vec<Value> {
     let mut by_agent: BTreeMap<Option<Identity>, (Value, Vec<Value>)> = BTreeMap::new();
     for submission in &log.root.submissions {
-        if submission.state(log) != State::Open {
+        if log.state_of(submission) != State::Open {
             continue;
         }
         let sender = submission.sender();
@@ -130,7 +130,7 @@ pub fn sent(log: &YardLog) -> Value {
                     "key": submission.key.to_string(),
                     "agent": actor(submission.sender()),
                     "blocks": submission.blocks.iter().map(ToString::to_string).collect::<Vec<_>>(),
-                    "state": submission.state(log).as_str(),
+                    "state": log.state_of(submission).as_str(),
                     "reached": submission.reached(),
                     "changes": changes,
                 })

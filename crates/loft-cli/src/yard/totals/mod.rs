@@ -5,7 +5,7 @@
 use std::collections::BTreeMap;
 
 use serde_json::Value;
-use yardlog::totals::{Request, Totals};
+use yardlog::session::totals::{Request, Totals};
 use yardlog_store::home::Home;
 
 use super::event::{Event, strings};

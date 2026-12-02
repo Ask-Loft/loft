@@ -9,7 +9,7 @@ use std::iter::Peekable;
 use serde_json::Value;
 use yardlog::guards::Rule;
 use yardlog::modes::{Mode, Modes};
-use yardlog::{Agent, YardLog, identity};
+use yardlog::{Agent, YardLog, actor::identity};
 use yardlog_store::home::Home;
 
 use super::super::event::Event;

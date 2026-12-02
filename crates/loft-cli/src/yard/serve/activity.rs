@@ -72,7 +72,7 @@ struct LoftRun {
 pub struct Activity {
     session: String,
     host: String,
-    adapter: Option<yardlog::adapter::Descriptor>,
+    adapter: Option<yardlog::session::adapter::Descriptor>,
     last_ended: Option<Time>,
     turns: Vec<Span>,
     runs: Vec<Run>,
@@ -125,7 +125,7 @@ impl Activity {
         &mut self,
         event: &Event,
         stage: Option<&str>,
-        adapter: Option<&yardlog::adapter::Descriptor>,
+        adapter: Option<&yardlog::session::adapter::Descriptor>,
     ) -> bool {
         let metadata_changed =
             adapter.is_some_and(|adapter| self.adapter.as_ref() != Some(adapter));
@@ -264,13 +264,7 @@ impl Activity {
             fields.push(("subagents", Out::Sequence(runs.collect())));
         }
         for mode in [Mode::Plan, Mode::Spec] {
-            let stretches: Vec<Out> = self
-                .modes
-                .stretches()
-                .iter()
-                .filter(|stretch| stretch.mode == mode)
-                .map(stretch_fields)
-                .collect();
+            let stretches: Vec<Out> = self.modes.stretches_of(mode).map(stretch_fields).collect();
             if !stretches.is_empty() {
                 fields.push((mode.name(), Out::Sequence(stretches)));
             }

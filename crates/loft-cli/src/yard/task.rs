@@ -6,8 +6,8 @@
 use std::path::Path;
 
 use serde_json::{Value, json};
-use yardlog::body::{TaskState, TaskType};
-use yardlog::task_change::{TaskChange, TaskPatch};
+use yardlog::record::body::{TaskState, TaskType};
+use yardlog::write::task_change::{TaskChange, TaskPatch};
 use yardlog::write::{Context, Refusal};
 use yardlog::{Actor, Agent, Handle, YardLog};
 use yardlog_store::Held;
@@ -72,7 +72,7 @@ pub(super) fn under_lock<T>(
             base: None,
             send: false,
         };
-        log.upgrade_format();
+        yardlog::write::upgrade_format(&mut log);
         match change(&mut log, &context) {
             Ok((true, value)) => Ok((log, value)),
             Ok((false, value)) => Err(Unapplied::Refused(Stop::Unchanged(value))),
@@ -179,8 +179,10 @@ fn target(args: &TaskArgs) -> Result<Target, Failure> {
 /// Applies the change to Yard Log as it is under its lock: what it did, and whether it wrote.
 fn apply(log: &mut YardLog, target: &Target, context: &Context) -> Change<Done> {
     let change = match target {
-        Target::Task(id, patch) => log.change_task(id, patch, context),
-        Target::Release => log.release(&context.agent, context),
+        Target::Task(id, patch) => {
+            yardlog::write::task_change::change_task(log, id, patch, context)
+        }
+        Target::Release => yardlog::write::task_change::release(log, &context.agent, context),
     }?;
     let (changed, tasks) = match change {
         TaskChange::Changed { tasks, .. } => (true, tasks),
@@ -199,7 +201,7 @@ fn apply(log: &mut YardLog, target: &Target, context: &Context) -> Change<Done> 
 
 fn state_of(log: &YardLog, id: &Handle) -> TaskState {
     match log.find(id).map(|block| &block.current().body) {
-        Some(yardlog::body::Body::Task(task)) => task.state,
+        Some(yardlog::record::body::Body::Task(task)) => task.state,
         _ => unreachable!("a task changed or left as it was is a task"),
     }
 }

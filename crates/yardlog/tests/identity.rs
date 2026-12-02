@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 
 use serde_json::json;
-use yardlog::identity::SessionKey;
+use yardlog::actor::identity::SessionKey;
 use yardlog::{Agent, YardLog};
 
 use crate::common::{context, opened, write};
@@ -51,7 +51,7 @@ fn a_session_key_reads_back_as_the_host_and_session_it_was_made_from() {
     ] {
         let key = SessionKey::new(host, session);
         assert_eq!(key.to_string(), stored);
-        assert_eq!(yardlog::identity::session_key(host, session), stored);
+        assert_eq!(yardlog::actor::identity::session_key(host, session), stored);
         let read = SessionKey::parse(stored);
         assert_eq!(read, key);
         assert_eq!((read.host(), read.session()), (host, session));

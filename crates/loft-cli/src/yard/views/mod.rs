@@ -19,9 +19,9 @@ use loftspec::publish::{ReadTree, RepoState};
 use loftspec_store::repository::{GitCommand, MergeBase, Repository as _};
 use serde_json::{Value, json};
 use yardlog::Time;
-use yardlog::body::{Recorded, View};
-use yardlog::datum::Datum;
 use yardlog::input::LoftRequest;
+use yardlog::record::body::{Recorded, View};
+use yardlog::record::datum::Datum;
 
 use crate::opened::Opened;
 use crate::stop::Stop;

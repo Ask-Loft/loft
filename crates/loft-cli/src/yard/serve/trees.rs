@@ -13,9 +13,9 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use serde_json::{Value, json};
 use yardlog::YardLog;
-use yardlog::body::Body;
 use yardlog::codec::ROOT;
 use yardlog::log::{Block, Submission};
+use yardlog::record::body::Body;
 use yardlog_store::git::YardGit;
 use yardlog_store::home::{Home, HomeFile};
 use yardlog_store::session::branches;
@@ -168,7 +168,7 @@ fn open(log: &YardLog) -> Vec<(&Submission, Vec<&Block>)> {
                 .iter()
                 .filter_map(|key| log.block(*key))
                 .map(|(_, block)| block)
-                .filter(|block| block.counted(log).is_none())
+                .filter(|block| log.counted(block).is_none())
                 .collect();
             (submission, blocks)
         })

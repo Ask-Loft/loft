@@ -4,9 +4,9 @@
 
 use serde_json::{Value, json};
 use yardlog::Time;
-use yardlog::consult::{Call, Class, Consultation, Estimate, Live, Sums, reads_spec};
-use yardlog::totals::Who;
-use yardlog::usage::Counts;
+use yardlog::session::consult::{Call, Class, Consultation, Estimate, Live, Sums, reads_spec};
+use yardlog::session::totals::Who;
+use yardlog::session::usage::Counts;
 
 const MAIN: Who = Who::Main;
 

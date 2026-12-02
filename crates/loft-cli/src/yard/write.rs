@@ -6,9 +6,9 @@
 use std::path::Path;
 
 use serde_json::{Value, json};
-use yardlog::body::Status;
 use yardlog::input::{Fault, Input, Request, read_batch};
 use yardlog::log::Block;
+use yardlog::record::body::Status;
 use yardlog::write::{Context, Refusal, Reports, Written};
 use yardlog::{Agent, Format, Time, YardLog};
 use yardlog_store::Held;
@@ -160,10 +160,9 @@ fn apply(
     let activates = activates(current.as_ref(), inputs);
     let mut log =
         current.unwrap_or_else(|| YardLog::open(branch, base, context.at, context.agent.clone()));
-    let upgraded_from = log.upgrade_format();
-    let written = log
-        .write(inputs, &context, reports)
-        .map_err(Unapplied::Refused)?;
+    let upgraded_from = yardlog::write::upgrade_format(&mut log);
+    let written =
+        yardlog::write::write(&mut log, inputs, &context, reports).map_err(Unapplied::Refused)?;
     let sends_plan = written.submission.is_some()
         && inputs
             .iter()

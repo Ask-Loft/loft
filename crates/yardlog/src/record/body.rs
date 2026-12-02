@@ -1,8 +1,8 @@
 //! What one version of a block holds, for each of the eight kinds.
 
-use crate::act::Time;
-use crate::datum::Datum;
-use crate::keys::{BlockKey, Key};
+use crate::actor::act::Time;
+use crate::record::datum::Datum;
+use crate::record::keys::{BlockKey, Key};
 
 macro_rules! words {
     ($(#[$doc:meta])* $name:ident { $($variant:ident = $word:literal),* $(,)? }) => {
@@ -61,6 +61,14 @@ words! {
 words! {
     /// A task's state.
     TaskState { Open = "open", Active = "active", Done = "done", Dropped = "dropped" }
+}
+
+impl TaskState {
+    /// Whether the task's work is still to do or under way: `open` or `active`.
+    #[must_use]
+    pub const fn is_unfinished(self) -> bool {
+        matches!(self, Self::Open | Self::Active)
+    }
 }
 
 words! {

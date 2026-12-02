@@ -4,8 +4,6 @@
 
 use std::path::Path;
 
-use yardlog::YardLog;
-
 use super::args::CloseArgs;
 use super::working_tree::Follows;
 use super::{change, failure};
@@ -22,7 +20,7 @@ pub fn run(root: &Path, args: CloseArgs) -> Finished {
         args.writer,
         args.beyond,
         Follows::Directory,
-        YardLog::close,
+        yardlog::write::respond::close,
     );
     failure::end(
         SCHEMA,

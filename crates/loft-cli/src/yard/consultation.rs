@@ -7,9 +7,9 @@ use std::fmt::Write as _;
 use std::path::Path;
 
 use serde_json::{Map, Value, json};
-use yardlog::body::Body;
-use yardlog::consult::{Estimate, Scope, SessionSum, Sums, tallies};
 use yardlog::log::StageFile;
+use yardlog::record::body::Body;
+use yardlog::session::consult::{Estimate, Scope, SessionSum, Sums, tallies};
 use yardlog_store::git::YardGit;
 use yardlog_store::session::SessionFile;
 use yardlog_store::{Held, Place, YardStore};

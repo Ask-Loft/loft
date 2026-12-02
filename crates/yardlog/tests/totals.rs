@@ -4,8 +4,8 @@
 //! each zero cache-write count unavailable.
 
 use serde_json::json;
-use yardlog::totals::{Totals, TotalsFormat};
-use yardlog::usage::Counts;
+use yardlog::session::totals::{Totals, TotalsFormat};
+use yardlog::session::usage::Counts;
 
 #[test]
 fn every_totals_file_is_written_naming_the_current_totals_format() {

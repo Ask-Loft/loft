@@ -14,8 +14,8 @@ use std::collections::BTreeMap;
 use std::path::PathBuf;
 
 use serde_json::{Value, json};
-use yardlog::totals::{Totals, TotalsFormat};
-use yardlog::usage::Counts;
+use yardlog::session::totals::{Totals, TotalsFormat};
+use yardlog::session::usage::Counts;
 use yardlog_store::YardStore;
 use yardlog_store::home::Home;
 use yardlog_store::session::SessionFile;

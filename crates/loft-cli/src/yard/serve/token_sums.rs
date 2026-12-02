@@ -7,8 +7,8 @@
 use std::cmp::Reverse;
 
 use serde_json::{Value, json};
-use yardlog::totals::TotalsFormat;
-use yardlog::usage::Counts;
+use yardlog::session::totals::TotalsFormat;
+use yardlog::session::usage::Counts;
 
 /// The sums of `files`, the totals files as JSON, with `activities` the activity files: a session
 /// that kept activity and no totals file makes the sums partial.
@@ -157,8 +157,9 @@ impl Sums {
                 .sort_by_key(|(_, counts)| Reverse(counts.total()));
         }
         // The Claude Code main agent first, then the most tokens first.
-        let main =
-            |agent: &Agent| agent.host == yardlog::act::CLAUDE_CODE && agent.who == "main agent";
+        let main = |agent: &Agent| {
+            agent.host == yardlog::actor::act::CLAUDE_CODE && agent.who == "main agent"
+        };
         self.agents.sort_by(|a, b| {
             main(b)
                 .cmp(&main(a))
@@ -181,7 +182,7 @@ impl Sums {
             .agents
             .iter()
             .map(|agent| {
-                let who = if agent.host == yardlog::act::CLAUDE_CODE {
+                let who = if agent.host == yardlog::actor::act::CLAUDE_CODE {
                     agent.who.clone()
                 } else {
                     format!("{} {}", agent.host, agent.who)
@@ -225,7 +226,7 @@ impl Session {
 fn zeros(counts: &Value) -> Value {
     let fields = counts.as_object().into_iter().flatten();
     let zeros = fields
-        .filter(|(name, _)| yardlog::usage::COUNTERS.contains(&name.as_str()))
+        .filter(|(name, _)| yardlog::session::usage::COUNTERS.contains(&name.as_str()))
         .map(|(name, _)| (name.clone(), json!(0)));
     Value::Object(zeros.collect())
 }

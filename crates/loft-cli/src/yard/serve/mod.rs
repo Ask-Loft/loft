@@ -40,7 +40,7 @@ use std::time::Duration;
 
 use loft_ports::clock::Clock as _;
 use serde_json::{Value, json};
-use yardlog::identity::is_session_id;
+use yardlog::actor::identity::is_session_id;
 use yardlog_store::home::{Home, HomeFile};
 use yardlog_store::lock::{self, Locked};
 
@@ -179,7 +179,7 @@ fn start(args: &ServeArgs) -> Result<Started, Failure> {
         }
         sessions::heard(
             &home,
-            &yardlog::identity::session_key(&args.host, session),
+            &yardlog::actor::identity::session_key(&args.host, session),
             now()?,
         )?;
     }

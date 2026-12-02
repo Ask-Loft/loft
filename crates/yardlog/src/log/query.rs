@@ -3,10 +3,10 @@
 //! and a submission's state. Records are ordered by their Act's time, and by key between two of
 //! one time, so two copies that hold the same records derive the same.
 
-use crate::act::{Act, Actor, Agent, Time};
-use crate::body::{Body, Status, TaskState};
-use crate::keys::{BlockKey, Key};
+use crate::actor::act::{Act, Actor, Agent, Time};
 use crate::log::{Arrival, Block, Happened, Response, Submission, Version, YardLog};
+use crate::record::body::{Body, Status, TaskState, View};
+use crate::record::keys::{BlockKey, Key, SubmissionKey};
 
 /// The revision at which a record reached this copy: where a merge brought it, the revision of
 /// the settling, and otherwise the revision of its Act.
@@ -91,33 +91,6 @@ impl Block {
         responses
     }
 
-    /// The answer or outcome that counts: the first given after the block was last sent, and,
-    /// for a plan whose Markdown or `preapprovesSpecEdits` changed after it was decided, after
-    /// the change.
-    #[must_use]
-    pub fn counted(&self, log: &YardLog) -> Option<&Response> {
-        let reset = self.rewritten_at().max(self.sent_at(log));
-        self.ordered_responses()
-            .into_iter()
-            .find(|response| reset.is_none_or(|at| order(&response.act, response.key.key()) > at))
-    }
-
-    /// The send of the latest submission that holds the block.
-    fn sent_at(&self, log: &YardLog) -> Option<(Time, Key)> {
-        log.root
-            .submissions
-            .iter()
-            .filter(|submission| submission.blocks.contains(&self.key))
-            .filter_map(|submission| {
-                let sent = submission
-                    .changes
-                    .iter()
-                    .find(|c| c.what == Happened::Sent)?;
-                Some(order(&sent.act, submission.key.key()))
-            })
-            .max()
-    }
-
     /// The Act of the latest version of a plan whose Markdown or `preapprovesSpecEdits` differs
     /// from the one before it.
     fn rewritten_at(&self) -> Option<(Time, Key)> {
@@ -186,6 +159,75 @@ impl Block {
 }
 
 impl YardLog {
+    /// The answer or outcome of `block` that counts: the first given after it was last sent, and,
+    /// for a plan whose Markdown or `preapprovesSpecEdits` changed after it was decided, after
+    /// the change.
+    #[must_use]
+    pub fn counted<'b>(&self, block: &'b Block) -> Option<&'b Response> {
+        let reset = block.rewritten_at().max(self.sent_at(block));
+        block
+            .ordered_responses()
+            .into_iter()
+            .find(|response| reset.is_none_or(|at| order(&response.act, response.key.key()) > at))
+    }
+
+    /// The send of the latest submission that holds `block`.
+    fn sent_at(&self, block: &Block) -> Option<(Time, Key)> {
+        self.root
+            .submissions
+            .iter()
+            .filter(|submission| submission.blocks.contains(&block.key))
+            .filter_map(|submission| {
+                let sent = submission
+                    .changes
+                    .iter()
+                    .find(|c| c.what == Happened::Sent)?;
+                Some(order(&sent.act, submission.key.key()))
+            })
+            .max()
+    }
+
+    /// The state of `submission`: whichever came first of its withdrawal and the answer or
+    /// outcome that completed it, the withdrawal where both came in one second, and `open` while
+    /// neither has. Once it is no longer open it never is again.
+    #[must_use]
+    pub fn state_of(&self, submission: &Submission) -> State {
+        let recorded = |what| {
+            submission
+                .changes
+                .iter()
+                .filter(move |change| change.what == what)
+                .map(|change| change.act.at)
+                .min()
+        };
+        let withdrawn = recorded(Happened::Withdrawn);
+        let answered = recorded(Happened::Answered)
+            .into_iter()
+            .chain(self.completed(submission));
+        match (withdrawn, answered.min()) {
+            (Some(withdrawn), Some(answered)) if answered < withdrawn => State::Answered,
+            (Some(_), _) => State::Withdrawn,
+            (None, Some(_)) => State::Answered,
+            (None, None) => State::Open,
+        }
+    }
+
+    /// When the last of the blocks of `submission` was answered or decided by the response that
+    /// counts, once all of them are: a plan rewritten and sent again waits for an outcome given
+    /// after the rewrite.
+    fn completed(&self, submission: &Submission) -> Option<Time> {
+        submission
+            .blocks
+            .iter()
+            .map(|key| {
+                let (_, block) = self.block(*key)?;
+                self.counted(block).map(|response| response.act.at)
+            })
+            .collect::<Option<Vec<_>>>()?
+            .into_iter()
+            .max()
+    }
+
     /// The stages `active` for `agent`: those it, or a session of its chain, made `active` last,
     /// whatever type it names.
     pub fn active_stages_of<'a>(&'a self, agent: &'a Agent) -> impl Iterator<Item = &'a Block> {
@@ -201,7 +243,35 @@ impl YardLog {
     #[must_use]
     pub fn open_holder(&self, key: BlockKey) -> Option<&Submission> {
         self.root.submissions.iter().find(|submission| {
-            submission.blocks.contains(&key) && submission.state(self) == State::Open
+            submission.blocks.contains(&key) && self.state_of(submission) == State::Open
+        })
+    }
+
+    /// The keys of the submissions still open, in the order they were sent.
+    #[must_use]
+    pub fn open_submissions(&self) -> Vec<SubmissionKey> {
+        self.root
+            .submissions
+            .iter()
+            .filter(|s| self.state_of(s) == State::Open)
+            .map(|s| s.key)
+            .collect()
+    }
+
+    /// The publish recorded after the close, where one is: a `loft` block of the `publish` view
+    /// recorded on a branch other than Yard Log's own.
+    #[must_use]
+    pub fn published_after_close(&self) -> Option<&Block> {
+        self.blocks().find(|block| match &block.current().body {
+            Body::Loft(loft) => {
+                loft.view == View::Publish
+                    && loft
+                        .recorded
+                        .branch
+                        .as_ref()
+                        .is_some_and(|branch| *branch != self.root.branch)
+            }
+            _ => false,
         })
     }
 }
@@ -226,44 +296,6 @@ impl State {
 }
 
 impl Submission {
-    /// Its state: whichever came first of its withdrawal and the answer or outcome that
-    /// completed it, the withdrawal where both came in one second, and `open` while neither
-    /// has. Once it is no longer open it never is again.
-    #[must_use]
-    pub fn state(&self, log: &YardLog) -> State {
-        let recorded = |what| {
-            self.changes
-                .iter()
-                .filter(move |change| change.what == what)
-                .map(|change| change.act.at)
-                .min()
-        };
-        let withdrawn = recorded(Happened::Withdrawn);
-        let answered = recorded(Happened::Answered)
-            .into_iter()
-            .chain(self.completed(log));
-        match (withdrawn, answered.min()) {
-            (Some(withdrawn), Some(answered)) if answered < withdrawn => State::Answered,
-            (Some(_), _) => State::Withdrawn,
-            (None, Some(_)) => State::Answered,
-            (None, None) => State::Open,
-        }
-    }
-
-    /// When the last of its blocks was answered or decided by the response that counts, once all
-    /// of them are: a plan rewritten and sent again waits for an outcome given after the rewrite.
-    fn completed(&self, log: &YardLog) -> Option<Time> {
-        self.blocks
-            .iter()
-            .map(|key| {
-                let (_, block) = log.block(*key)?;
-                block.counted(log).map(|response| response.act.at)
-            })
-            .collect::<Option<Vec<_>>>()?
-            .into_iter()
-            .max()
-    }
-
     /// The Act of its send, or of the latest take-up.
     #[must_use]
     pub fn sending(&self) -> &Act {

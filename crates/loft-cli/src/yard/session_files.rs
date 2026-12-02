@@ -48,10 +48,10 @@ pub fn entries(store: &YardStore, kind: SessionFile) -> Vec<(String, Value)> {
             // A file written before files named their host is a Claude Code session's.
             if let Some(file) = value.as_object_mut() {
                 file.entry("host")
-                    .or_insert_with(|| Value::String(yardlog::act::CLAUDE_CODE.to_owned()));
+                    .or_insert_with(|| Value::String(yardlog::actor::act::CLAUDE_CODE.to_owned()));
             }
             if let Some(adapter) = value.get("adapter") {
-                let descriptor = yardlog::adapter::Descriptor::read(adapter).ok()?;
+                let descriptor = yardlog::session::adapter::Descriptor::read(adapter).ok()?;
                 value["adapter"] = descriptor.json();
             }
             Some((key, value))

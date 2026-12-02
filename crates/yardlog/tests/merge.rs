@@ -4,12 +4,12 @@ use std::collections::BTreeMap;
 
 use serde_json::json;
 use yardlog::YardLog;
-use yardlog::act::{Actor, Channel};
+use yardlog::actor::act::{Actor, Channel};
 use yardlog::codec::ROOT;
 use yardlog::log::Arrival;
+use yardlog::log::query::State;
 use yardlog::merge::merge_file;
-use yardlog::query::State;
-use yardlog::write::Context;
+use yardlog::write::{Context, respond, settle};
 
 use crate::common::{
     answer, at, context, handle, main_agent, opened, other_session, person, planned, question,
@@ -79,7 +79,7 @@ fn records_of_both_copies_join_by_key_with_every_version_once() {
     let intro = result.find(&handle("intro")).unwrap();
     assert_eq!(intro.versions.len(), 3);
     assert!(
-        matches!(&intro.current().body, yardlog::body::Body::Note(n) if n.markdown == "Theirs.")
+        matches!(&intro.current().body, yardlog::record::body::Body::Note(n) if n.markdown == "Theirs.")
     );
     let arrived: Vec<_> = intro
         .ordered()
@@ -128,22 +128,22 @@ fn a_submission_only_moves_forward_and_the_earlier_answer_counts() {
     answer(&mut theirs, "q1", "A", &person(Channel::Terminal, 20));
     let result = merged(Some(&base), &ours, &theirs);
     assert_eq!(
-        result.submission(key).unwrap().state(&result),
+        result.state_of(result.submission(key).unwrap()),
         State::Answered
     );
     let block = result.find(&handle("q1")).unwrap();
     assert_eq!(block.responses.len(), 2);
-    assert_eq!(block.counted(&result).unwrap().channel, Channel::Terminal);
+    assert_eq!(result.counted(block).unwrap().channel, Channel::Terminal);
     let ours_answer = &ours.find(&handle("q1")).unwrap().responses[0];
     assert!(
         block.responses.contains(ours_answer),
         "neither answer is rewritten"
     );
     let mut withdrawn = base.clone();
-    withdrawn.withdraw(key, main_agent(), at(5)).unwrap();
+    respond::withdraw(&mut withdrawn, key, main_agent(), at(5)).unwrap();
     let result = merged(Some(&base), &base, &withdrawn);
     assert_eq!(
-        result.submission(key).unwrap().state(&result),
+        result.state_of(result.submission(key).unwrap()),
         State::Withdrawn
     );
 }
@@ -152,8 +152,8 @@ fn a_submission_only_moves_forward_and_the_earlier_answer_counts() {
 fn yard_log_closed_in_either_copy_is_closed_by_the_earlier_close() {
     let base = planned();
     let (mut ours, mut theirs) = (base.clone(), base.clone());
-    ours.close(main_agent(), at(40)).unwrap();
-    theirs.close(other_session(), at(30)).unwrap();
+    respond::close(&mut ours, main_agent(), at(40)).unwrap();
+    respond::close(&mut theirs, other_session(), at(30)).unwrap();
     let result = merged(Some(&base), &ours, &theirs);
     assert_eq!(result.root.closed.unwrap().at, at(30));
 }
@@ -199,8 +199,7 @@ fn the_driver_changes_no_id_and_no_number_and_settling_does() {
         (Some(1), Some(1))
     );
     assert_eq!(ids(&result).iter().filter(|id| *id == "same").count(), 2);
-    let settling = result
-        .settle(at(50), Actor::Agent(main_agent()))
+    let settling = settle::settle(&mut result, at(50), Actor::Agent(main_agent()))
         .unwrap()
         .clone();
     assert_eq!(
@@ -228,7 +227,7 @@ fn of_two_records_written_at_one_time_the_greater_key_is_the_later() {
         &context(&other_session(), 10),
     );
     let mut result = merged(Some(&base), &ours, &theirs);
-    result.settle(at(50), Actor::Agent(main_agent()));
+    settle::settle(&mut result, at(50), Actor::Agent(main_agent()));
     let keys = [&ours, &theirs].map(|log| log.find(&handle("same")).unwrap().key);
     let later = keys.iter().max().unwrap();
     assert_eq!(result.block(*later).unwrap().1.id, handle("same-2"));
@@ -248,8 +247,7 @@ fn settling_marks_what_the_merge_brought_and_settles_only_once() {
         result.find(&handle("yours")).unwrap().versions[0].arrived,
         Some(Arrival::Pending)
     );
-    let revision = result
-        .settle(at(50), Actor::Agent(main_agent()))
+    let revision = settle::settle(&mut result, at(50), Actor::Agent(main_agent()))
         .unwrap()
         .act
         .revision;
@@ -258,7 +256,7 @@ fn settling_marks_what_the_merge_brought_and_settles_only_once() {
     assert_eq!(yours.reached(), revision);
     assert_eq!(result.find(&handle("intro")).unwrap().reached(), 1);
     assert_eq!(result.root.unsettled_since, None);
-    assert!(result.settle(at(60), Actor::Agent(main_agent())).is_none());
+    assert!(settle::settle(&mut result, at(60), Actor::Agent(main_agent())).is_none());
 }
 
 #[test]

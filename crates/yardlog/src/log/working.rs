@@ -1,7 +1,7 @@
 //! The one stage an agent works in, which every part of Yard Client that asks where an agent's
 //! work counts takes from here.
 
-use crate::delegation::StageContext;
+use crate::log::delegation::StageContext;
 use crate::{Agent, StageKey, YardLog};
 
 impl YardLog {

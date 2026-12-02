@@ -39,7 +39,7 @@ fn judge(
     // A `spec-change` view the batch records is computed over the tree as it now stands, and
     // records its state root only where the tree has one.
     let viewed = inputs.iter().any(|input| {
-        matches!(&input.request, Request::Loft(request) if request.view == yardlog::body::View::SpecChange)
+        matches!(&input.request, Request::Loft(request) if request.view == yardlog::record::body::View::SpecChange)
     }) && guard::has_state_root(root);
     guard::judge(agent, (log, root), &actions, viewed)
 }

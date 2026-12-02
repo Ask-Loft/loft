@@ -16,13 +16,13 @@ use std::fmt;
 
 use loft_common::yaml::{self, Node, Position, Value};
 
-pub use partial::Partial;
+pub use partial::{Partial, read as read_partial};
 pub use reader::ReadError;
 
-use crate::format::Format;
-use crate::keys::{Key, StageKey};
-use crate::lineage::Lineage;
+use crate::actor::lineage::Lineage;
 use crate::log::{StageFile, YardLog};
+use crate::record::format::Format;
+use crate::record::keys::{Key, StageKey};
 
 /// The root's file name in Yard Log's folder.
 pub const ROOT: &str = "yardlog.yaml";

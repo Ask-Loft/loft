@@ -12,8 +12,8 @@ use loft_ports::clock::Clock;
 
 use serde_json::{Value, json};
 use yardlog::log::Submission;
-use yardlog::query::State;
-use yardlog::respond::Refused;
+use yardlog::log::query::State;
+use yardlog::write::respond::Refused;
 use yardlog::{Agent, Key, SubmissionKey, YardLog};
 use yardlog_store::home::Home;
 use yardlog_store::lock::Locked;
@@ -171,7 +171,7 @@ impl Waiter<'_> {
             let outcome = if log.is_closed() || merged {
                 Some("closed")
             } else {
-                match found.state(log) {
+                match log.state_of(found) {
                     State::Answered => Some("answered"),
                     State::Withdrawn => Some("withdrawn"),
                     State::Open => (clock.elapsed() >= deadline).then_some("pending"),
@@ -251,7 +251,12 @@ impl Waiter<'_> {
         let taken = self.branch.update(|current| {
             // Gone from the tree since it was read: nothing is taken up, and the wait says so.
             let mut log = current.ok_or(Unapplied::Refused(None))?;
-            let taken = match log.take_up(self.key, self.agent.clone(), at) {
+            let taken = match yardlog::write::respond::take_up(
+                &mut log,
+                self.key,
+                self.agent.clone(),
+                at,
+            ) {
                 Ok(_) => true,
                 // Answered, withdrawn or closed since: the wait returns that instead.
                 Err(Refused::NotOpen { .. } | Refused::Closed) => false,

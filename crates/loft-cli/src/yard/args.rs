@@ -93,7 +93,7 @@ pub struct PageArgs {
 #[derive(Args)]
 pub struct ServeArgs {
     /// The agent host; omitted by legacy Claude callers.
-    #[arg(long, value_name = "HOST", default_value = yardlog::act::CLAUDE_CODE, value_parser = host)]
+    #[arg(long, value_name = "HOST", default_value = yardlog::actor::act::CLAUDE_CODE, value_parser = host)]
     pub host: String,
     /// The port to serve the page on.
     #[arg(long, value_name = "PORT", default_value_t = DEFAULT_PORT)]
@@ -126,7 +126,7 @@ pub struct ServeArgs {
 #[derive(Args)]
 pub struct ProtocolArgs {
     /// The host of the session `--session` names.
-    #[arg(long, value_name = "HOST", default_value = yardlog::act::CLAUDE_CODE, value_parser = host)]
+    #[arg(long, value_name = "HOST", default_value = yardlog::actor::act::CLAUDE_CODE, value_parser = host)]
     pub host: String,
     /// The id of the session whose main agent's working tree is reported, in place of the
     /// directory's.
@@ -140,7 +140,7 @@ pub struct ProtocolArgs {
 #[derive(Args, Clone, Default)]
 pub struct Runner {
     /// The agent host; omitted by legacy Claude callers.
-    #[arg(long, value_name = "HOST", default_value = yardlog::act::CLAUDE_CODE, value_parser = host)]
+    #[arg(long, value_name = "HOST", default_value = yardlog::actor::act::CLAUDE_CODE, value_parser = host)]
     pub host: String,
     /// The id of the session whose agent runs the command.
     #[arg(long, value_name = "ID")]
@@ -161,7 +161,7 @@ pub struct Runner {
 #[derive(Args, Clone)]
 pub struct Writer {
     /// The agent host; omitted by legacy Claude callers.
-    #[arg(long, value_name = "HOST", default_value = yardlog::act::CLAUDE_CODE, value_parser = host)]
+    #[arg(long, value_name = "HOST", default_value = yardlog::actor::act::CLAUDE_CODE, value_parser = host)]
     pub host: String,
     /// The id of the session whose agent runs the command.
     #[arg(long, value_name = "ID", required = true)]
@@ -373,7 +373,7 @@ pub struct UpgradeArgs {
 #[derive(Args)]
 pub struct ContinueArgs {
     /// The agent host; omitted by legacy Claude callers.
-    #[arg(long, value_name = "HOST", default_value = yardlog::act::CLAUDE_CODE, value_parser = host)]
+    #[arg(long, value_name = "HOST", default_value = yardlog::actor::act::CLAUDE_CODE, value_parser = host)]
     pub host: String,
     /// The id of the session that goes on.
     #[arg(long, value_name = "ID")]
@@ -387,7 +387,7 @@ pub struct ContinueArgs {
 
 /// Parses an open adapter identifier before a command can write anything.
 fn host(value: &str) -> Result<String, String> {
-    yardlog::identity::is_host_id(value)
+    yardlog::actor::identity::is_host_id(value)
         .then(|| value.to_owned())
         .ok_or_else(|| "a host starts with a lowercase letter and holds at most 64 lowercase letters, digits or hyphens".to_owned())
 }

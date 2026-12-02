@@ -1,6 +1,6 @@
 //! The class of a path among the known trees, by its words alone.
 
-pub use yardlog::consult::Class;
+pub use yardlog::session::consult::Class;
 
 /// The distinct classes of `classes`, in the order `spec`, `code`, `other`.
 pub fn ordered(classes: impl IntoIterator<Item = Class>) -> Vec<Class> {

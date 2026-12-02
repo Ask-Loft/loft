@@ -4,9 +4,9 @@
 //! what is particular to its host.
 
 use serde_json::{Value, json};
-use yardlog::body::{Body, TaskState};
+use yardlog::log::query::{State, reached};
 use yardlog::log::{Block, Given};
-use yardlog::query::{State, reached};
+use yardlog::record::body::{Body, TaskState};
 use yardlog::{Agent, YardLog};
 
 use super::caller::Continuations;
@@ -95,7 +95,7 @@ fn open(log: &YardLog, agent: &Agent, continuations: &Continuations) -> Value {
     log.root
         .submissions
         .iter()
-        .filter(|submission| submission.state(log) == State::Open)
+        .filter(|submission| log.state_of(submission) == State::Open)
         .map(|submission| {
             let mine = continuations.identity_of(submission.sender()) == Some(caller.clone());
             json!({
@@ -112,7 +112,7 @@ fn responded(log: &YardLog, since: u64) -> Value {
     let mut found: Vec<(u64, Value)> = log
         .blocks()
         .filter_map(|block| {
-            let response = block.counted(log)?;
+            let response = log.counted(block)?;
             let revision = reached(&response.act, response.arrived);
             let given = match &response.given {
                 Given::Answer { .. } => "answered",

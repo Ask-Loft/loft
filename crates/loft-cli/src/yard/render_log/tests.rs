@@ -18,7 +18,8 @@ fn an_open_submission_exposes_the_local_arrival_of_its_current_send() {
         {"id":"ask","kind":"approval","stage":"stage","title":"Proceed?","markdown":"Ready"}
     ]))
     .unwrap();
-    log.write(
+    yardlog::write::write(
+        &mut log,
         &inputs,
         &Context {
             at,
