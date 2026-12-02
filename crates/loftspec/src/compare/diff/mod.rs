@@ -53,14 +53,14 @@ impl NodeChanges {
 /// The nodes `document` added, changed, moved and removed against `base`.
 #[must_use]
 pub fn node_changes(base: &Document, document: &Document) -> NodeChanges {
-    changes(&Keyed::compared(base), &Keyed::compared(document), true)
+    changes(&Keyed::compared(base), &Keyed::compared(document))
 }
 
 /// The nodes `document` added, changed and removed against `base`, as [`node_changes`] gives
 /// them, without the moved: a node's change of parent alone is not a change of its content.
 #[must_use]
 pub fn content_changes(base: &Document, document: &Document) -> NodeChanges {
-    changes(&Keyed::compared(base), &Keyed::compared(document), false)
+    changes(&Keyed::content(base), &Keyed::content(document))
 }
 
 /// The nodes the Interface `newer` added, changed and removed against `older`, as
@@ -84,8 +84,8 @@ pub fn interface_changes(older: &Interface, newer: &Interface) -> NodeChanges {
 pub(crate) struct Keyed {
     pub views: BTreeMap<NodeId, Value>,
     pub order: Vec<NodeId>,
-    /// Each keyed node's parent, the nearest keyed node above it.
-    pub parents: Parents,
+    /// Each keyed node's parent, the nearest keyed node above it, where moves are told.
+    pub parents: Option<Parents>,
     /// The kind and target of each edge a node's record writes, where it writes one.
     pub written: BTreeMap<NodeId, BTreeSet<(EdgeKind, Key)>>,
 }
@@ -97,9 +97,18 @@ impl Keyed {
     /// changes the node.
     pub(crate) fn compared(document: &Document) -> Self {
         Self {
+            parents: Some(parents_of(document)),
+            ..Self::content(document)
+        }
+    }
+
+    /// A document's keyed nodes as [`Keyed::compared`] gives them, without their parents: what
+    /// a comparison of content alone, which tells no move, reads.
+    pub(crate) fn content(document: &Document) -> Self {
+        Self {
             views: own_views(document),
             order: Self::order_of(document),
-            parents: parents_of(document),
+            parents: None,
             written: (written(document).into_iter())
                 .filter_map(|(from, edges)| match from {
                     ElementId::Node(node) => Some((node, edges)),
@@ -167,14 +176,12 @@ pub(crate) enum NodeChange {
 }
 
 /// How `after` holds the node `id` it holds against `before`, telling a move only where both
-/// moves are asked for; none where it holds the node as `before` does.
-pub(crate) fn change_of(
-    before: &Keyed,
-    after: &Keyed,
-    track_moves: bool,
-    id: NodeId,
-) -> Option<NodeChange> {
-    let moved = track_moves && before.parents.get(&id) != after.parents.get(&id);
+/// hold their parents; none where it holds the node as `before` does.
+pub(crate) fn change_of(before: &Keyed, after: &Keyed, id: NodeId) -> Option<NodeChange> {
+    let moved = match (&before.parents, &after.parents) {
+        (Some(then), Some(now)) => then.get(&id) != now.get(&id),
+        _ => false,
+    };
     match before.views.get(&id) {
         None => Some(NodeChange::Added),
         Some(view)
@@ -188,12 +195,12 @@ pub(crate) fn change_of(
     }
 }
 
-/// The nodes `after` added, changed and removed against `before`, and the moved where moves are
-/// asked for.
-pub(crate) fn changes(before: &Keyed, after: &Keyed, track_moves: bool) -> NodeChanges {
+/// The nodes `after` added, changed and removed against `before`, and the moved where both hold
+/// their parents.
+pub(crate) fn changes(before: &Keyed, after: &Keyed) -> NodeChanges {
     let mut changes = NodeChanges::default();
     for id in &after.order {
-        let list = match change_of(before, after, track_moves, *id) {
+        let list = match change_of(before, after, *id) {
             Some(NodeChange::Added) => &mut changes.added,
             Some(NodeChange::Changed) => &mut changes.changed,
             Some(NodeChange::Moved) => &mut changes.moved,
