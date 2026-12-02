@@ -7,10 +7,10 @@ use std::num::NonZeroU64;
 
 use serde::{Deserialize, Serialize};
 
+use super::{PublishedAt, TimeError};
 use crate::FORMAT;
 use crate::base::manifest::{ALGORITHM, ManifestError, check_identifiers};
 use crate::canonical::Digest;
-use crate::change::publish::{PublishedAt, TimeError};
 use crate::identity::Key;
 use crate::ids::{AuthoredStateId, DocumentId};
 use crate::model::document::DerivedFrom;

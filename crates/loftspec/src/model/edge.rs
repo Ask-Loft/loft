@@ -3,10 +3,10 @@
 
 use serde::Deserialize;
 
+use super::decision::NodeRef;
 use crate::base::wire::wire_names;
 use crate::identity::Label;
 use crate::ids::{ComponentId, DecisionId, ElementId, FeatureId, InterfaceId, ProductId};
-use crate::model::decision::NodeRef;
 
 /// The type of an edge (F-13, F-14).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]

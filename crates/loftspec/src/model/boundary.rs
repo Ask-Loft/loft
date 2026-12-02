@@ -4,10 +4,10 @@
 
 use std::collections::BTreeSet;
 
+use super::document::Document;
+use super::tree::Component;
 use crate::base::content::attributes::Boundary;
 use crate::ids::{ComponentId, NodeId};
-use crate::model::document::Document;
-use crate::model::tree::Component;
 
 /// A Component that declares `private` beneath a Component whose boundary is `external`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

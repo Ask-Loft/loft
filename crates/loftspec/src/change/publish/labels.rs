@@ -3,13 +3,12 @@
 //! counters that never rewind and never give out a label again. A key that came back takes back
 //! the label it departed with, and the binding of a key that left is marked departed.
 
-use crate::model::bindings::LabelChange;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
 use crate::identity::{Key, Label, LabelPrefix};
 use crate::ids::{DecisionId, ElementId};
-use crate::model::bindings::Binding;
+use crate::model::bindings::{Binding, LabelChange};
 use crate::model::decision::StateKind;
 use crate::model::document::Document;
 use crate::model::hash::decision_history_hash;

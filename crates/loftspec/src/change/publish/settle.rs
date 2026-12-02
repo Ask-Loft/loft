@@ -5,7 +5,6 @@
 //! the other side's colliding labels. In a merge the pulled side is `theirs`; in a rebase, which
 //! replays the local commits onto the pulled ones, it is `ours`.
 
-use crate::model::bindings::LabelChange;
 use std::collections::{BTreeMap, BTreeSet};
 use std::num::NonZeroU64;
 
@@ -14,7 +13,7 @@ use super::{LOCK, Lock, Operation, Refusal, Relabel, Stopped};
 use crate::codec::field;
 use crate::identity::{Key, Label};
 use crate::ids::ElementId;
-use crate::model::bindings::Bindings;
+use crate::model::bindings::{Bindings, LabelChange};
 use crate::model::conflict::{ConflictOwner, ConflictValue};
 use crate::model::document::Document;
 use crate::paths::LABELS;

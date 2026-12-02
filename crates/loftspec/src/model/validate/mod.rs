@@ -7,13 +7,13 @@
 pub(crate) mod decisions;
 mod nodes;
 
+use super::bindings::BindingError;
+use super::conflict::{ConflictId, ConflictOwner, FieldPath};
+use super::document::Document;
+use super::index::{Index, IndexErrors, IntegrityError, SupersessionCycle};
 use crate::base::names::TagName;
 use crate::identity::{Key, Label};
 use crate::ids::{ComponentId, DecisionId, DriverId, ElementId, InterfaceId, NodeId, OptionId};
-use crate::model::bindings::BindingError;
-use crate::model::conflict::{ConflictId, ConflictOwner, FieldPath};
-use crate::model::document::Document;
-use crate::model::index::{Index, IndexErrors, IntegrityError, SupersessionCycle};
 
 /// A rule a document breaks.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]

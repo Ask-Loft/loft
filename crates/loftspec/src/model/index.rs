@@ -6,13 +6,13 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use super::copy::Foreign;
+use super::decision::{Decision, DecisionState, DriverPayload, NodeRef};
+use super::document::Document;
+use super::edge::EdgeTarget;
+use super::node::Node;
 use crate::identity::Key;
 use crate::ids::{DecisionId, ElementId, NodeId, OptionId};
-use crate::model::copy::Foreign;
-use crate::model::decision::{Decision, DecisionState, DriverPayload, NodeRef};
-use crate::model::document::Document;
-use crate::model::edge::EdgeTarget;
-use crate::model::node::Node;
 
 /// A document whose references all resolve.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]

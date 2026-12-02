@@ -6,9 +6,9 @@
 use std::collections::BTreeMap;
 
 use loftspec::codec::{self, Files};
-use loftspec::compare::query::{element_fields, identifies};
 use loftspec::identity::Key;
 use loftspec::ids::OptionId;
+use loftspec::inspect::query::{element_fields, identifies};
 use loftspec::model::decision::{Decision, DecisionState, Driver, DriverPayload, NodeRef};
 use loftspec::model::document::Document;
 use loftspec::model::edge::Edge;

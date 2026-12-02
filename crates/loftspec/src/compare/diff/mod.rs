@@ -21,7 +21,7 @@ use crate::ids::{DocumentId, ElementId, InterfaceId, NodeId};
 use crate::model::document::Document;
 use crate::model::edge::{EdgeKind, EdgeTarget};
 use crate::model::hash::own_views;
-use crate::model::index::Index;
+use crate::model::node::Node;
 use crate::model::tree::Interface;
 
 pub use compare::{
@@ -53,21 +53,14 @@ impl NodeChanges {
 /// The nodes `document` added, changed, moved and removed against `base`.
 #[must_use]
 pub fn node_changes(base: &Document, document: &Document) -> NodeChanges {
-    let (then, _, _) = Index::build(base);
-    let (now, _, _) = Index::build(document);
-    let (then_parent, now_parent) = (|id| then.parent(id), |id| now.parent(id));
-    changes(
-        &Keyed::compared(base),
-        &Keyed::compared(document),
-        Some((&then_parent, &now_parent)),
-    )
+    changes(&Keyed::compared(base), &Keyed::compared(document), true)
 }
 
 /// The nodes `document` added, changed and removed against `base`, as [`node_changes`] gives
 /// them, without the moved, which takes both documents indexed to tell.
 #[must_use]
 pub fn content_changes(base: &Document, document: &Document) -> NodeChanges {
-    changes(&Keyed::compared(base), &Keyed::compared(document), None)
+    changes(&Keyed::compared(base), &Keyed::compared(document), false)
 }
 
 /// The nodes the Interface `newer` added, changed and removed against `older`, as
@@ -91,6 +84,8 @@ pub fn interface_changes(older: &Interface, newer: &Interface) -> NodeChanges {
 pub(crate) struct Keyed {
     pub views: BTreeMap<NodeId, Value>,
     pub order: Vec<NodeId>,
+    /// Each keyed node's parent, the nearest keyed node above it.
+    pub parents: Parents,
     /// The kind and target of each edge a node's record writes, where it writes one.
     pub written: BTreeMap<NodeId, BTreeSet<(EdgeKind, Key)>>,
 }
@@ -104,6 +99,7 @@ impl Keyed {
         Self {
             views: own_views(document),
             order: Self::order_of(document),
+            parents: parents_of(document),
             written: (written(document).into_iter())
                 .filter_map(|(from, edges)| match from {
                     ElementId::Node(node) => Some((node, edges)),
@@ -143,8 +139,23 @@ pub(crate) fn written(document: &Document) -> BTreeMap<ElementId, BTreeSet<(Edge
 /// Component.
 pub(crate) type Parents = BTreeMap<NodeId, NodeId>;
 
-/// Each keyed node's parent in one version, as a lookup: none for a Product or a root Component.
-pub(crate) type ParentOf<'p> = &'p dyn Fn(NodeId) -> Option<NodeId>;
+/// Each keyed node's parent in `document`: the nearest keyed node above it.
+fn parents_of(document: &Document) -> Parents {
+    fn visit(node: Node<'_>, parent: Option<NodeId>, parents: &mut Parents) {
+        let id = node.id();
+        if let (Some(id), Some(parent)) = (id, parent) {
+            parents.insert(id, parent);
+        }
+        for child in node.children() {
+            visit(child, id.or(parent), parents);
+        }
+    }
+    let mut parents = Parents::new();
+    for root in document.root_nodes() {
+        visit(root, None, &mut parents);
+    }
+    parents
+}
 
 /// How a version holds a node it holds against another version.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -156,14 +167,14 @@ pub(crate) enum NodeChange {
 }
 
 /// How `after` holds the node `id` it holds against `before`, telling a move only where both
-/// sides' parents are given; none where it holds the node as `before` does.
+/// moves are asked for; none where it holds the node as `before` does.
 pub(crate) fn change_of(
     before: &Keyed,
     after: &Keyed,
-    parents: Option<(ParentOf<'_>, ParentOf<'_>)>,
+    track_moves: bool,
     id: NodeId,
 ) -> Option<NodeChange> {
-    let moved = parents.is_some_and(|(then, now)| then(id) != now(id));
+    let moved = track_moves && before.parents.get(&id) != after.parents.get(&id);
     match before.views.get(&id) {
         None => Some(NodeChange::Added),
         Some(view)
@@ -177,16 +188,12 @@ pub(crate) fn change_of(
     }
 }
 
-/// The nodes `after` added, changed and removed against `before`, and the moved where both
-/// sides' parents are given.
-pub(crate) fn changes(
-    before: &Keyed,
-    after: &Keyed,
-    parents: Option<(ParentOf<'_>, ParentOf<'_>)>,
-) -> NodeChanges {
+/// The nodes `after` added, changed and removed against `before`, and the moved where moves are
+/// asked for.
+pub(crate) fn changes(before: &Keyed, after: &Keyed, track_moves: bool) -> NodeChanges {
     let mut changes = NodeChanges::default();
     for id in &after.order {
-        let list = match change_of(before, after, parents, *id) {
+        let list = match change_of(before, after, track_moves, *id) {
             Some(NodeChange::Added) => &mut changes.added,
             Some(NodeChange::Changed) => &mut changes.changed,
             Some(NodeChange::Moved) => &mut changes.moved,

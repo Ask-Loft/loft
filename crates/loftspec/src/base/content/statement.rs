@@ -1,7 +1,7 @@
 //! A Requirement's sentence (F-10) and the fixed templates that render it (F-11).
 
-use crate::base::content::ears;
-pub use crate::base::content::ears::Form;
+use super::ears;
+pub use super::ears::Form;
 use crate::base::text::token_ranges;
 use crate::base::wire::wire_names;
 

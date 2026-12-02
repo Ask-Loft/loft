@@ -9,8 +9,8 @@ mod baseline;
 use std::convert::Infallible;
 use std::fmt;
 
+use super::lint::{Finding, LintConfig, lint};
 use crate::codec::{Files, ReadError, Site, Sites, read_sited, write_sites};
-use crate::inspect::lint::{Finding, LintConfig, lint};
 use crate::model::conflict::ConflictOwner;
 use crate::model::document::Document;
 use crate::model::hash::{DocumentHashes, hash_document};

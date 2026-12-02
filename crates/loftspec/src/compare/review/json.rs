@@ -6,8 +6,8 @@ use serde_json::{Value, json};
 
 use super::{Assertion, Change, Fact, Holder, Linked, Packet, Unit, WithCriteria};
 use crate::codec::Sites;
-use crate::compare::query::element_fields;
 use crate::identity::Key;
+use crate::inspect::query::element_fields;
 use crate::kind::NodeKind;
 
 pub(super) struct Render<'a> {

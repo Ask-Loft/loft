@@ -6,16 +6,15 @@
 use std::path::Path;
 
 use loftspec::codec::{self, Site, Sites};
-use loftspec::compare::query::{element_fields, identifies};
 use loftspec::identity::{Key, Label};
 use loftspec::ids::ElementId;
+use loftspec::inspect::query::{element_fields, identifies};
 use loftspec::model::document::Document;
 use serde_json::{Value, json};
 
 use crate::finish::Finished;
-use crate::json;
 use crate::out::{errln, outln};
-use crate::stop;
+use crate::{json, stop};
 
 /// The schema `--format json` writes to, by name and version (RQ-156).
 const SCHEMA: &str = "loft-find/2";

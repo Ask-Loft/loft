@@ -17,10 +17,9 @@ use crate::model::edge::Edge;
 use crate::model::index::Index;
 use crate::model::node::Node;
 
-use super::Linked;
 use super::links::{self, DecisionLinks, Phrases};
 use super::written::Written;
-use super::{Assertion, Change, Fact, Holder};
+use super::{Assertion, Change, Fact, Holder, Linked};
 
 /// Which side holds a node.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -96,9 +95,7 @@ impl<'a> Side<'a> {
         let mut tree = Self::of(document, Which::Tree);
         let base = base.map(|base| {
             let mut side = Self::of(base, Which::Base);
-            let (then, now) = (&side.index, &tree.index);
-            let (then_parent, now_parent) = (|id| then.parent(id), |id| now.parent(id));
-            let changes = changes(&side.keyed, &tree.keyed, Some((&then_parent, &now_parent)));
+            let changes = changes(&side.keyed, &tree.keyed, true);
             for (ids, change) in [
                 (&changes.added, Change::Added),
                 (&changes.changed, Change::Changed),

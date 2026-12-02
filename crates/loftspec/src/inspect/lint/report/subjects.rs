@@ -5,7 +5,7 @@
 use std::collections::BTreeMap;
 
 use super::super::context::Context;
-use super::super::rules::terms::phrase;
+use super::super::phrase;
 use super::{Mark, ProductSubjects, Subject};
 use crate::base::content::statement::Statement;
 use crate::base::text::lowercase;

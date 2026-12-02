@@ -2,18 +2,18 @@
 //! typed edges, the two registries, the term list, the decisions, the bindings and the record of
 //! a v1 source.
 
-use crate::model::conflict::Conflict;
-use crate::model::copy::Copy;
-use crate::model::edge::Edge;
+use super::conflict::Conflict;
+use super::copy::Copy;
+use super::edge::Edge;
 
+use super::bindings::Bindings;
+use super::counters::Counters;
+use super::decision::Decision;
+use super::node::Node;
+use super::tree::{Interface, Product, RootComponent};
 use crate::base::names::{CategoryName, TagName};
 use crate::canonical::Digest;
 use crate::ids::{AuthoredStateId, CategoryId, DocumentId, TagId, TermId};
-use crate::model::bindings::Bindings;
-use crate::model::counters::Counters;
-use crate::model::decision::Decision;
-use crate::model::node::Node;
-use crate::model::tree::{Interface, Product, RootComponent};
 use crate::slug::Slug;
 
 /// An entry of the tag registry.

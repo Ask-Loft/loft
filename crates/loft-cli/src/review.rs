@@ -7,18 +7,17 @@ use std::num::NonZeroUsize;
 use std::path::Path;
 
 use loftspec::change::publish::ReadTree;
-use loftspec::compare::query::named_nodes;
 use loftspec::compare::review::{Page, PagedUnit, Refused, Version, page};
 use loftspec::ids::NodeId;
+use loftspec::inspect::query::named_nodes;
 use loftspec::model::document::Document;
 use loftspec_store::repository::GitCommand;
 use serde_json::{Value, json};
 
 use crate::finish::Finished;
-use crate::json;
 use crate::out::outln;
 use crate::stop::{self, Stop};
-use crate::{base, version};
+use crate::{base, json, version};
 
 /// The schema `--format json` writes to, by name and version.
 const SCHEMA: &str = "loft-review/3";

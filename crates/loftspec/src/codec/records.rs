@@ -4,12 +4,12 @@
 
 use std::collections::BTreeMap;
 
-use super::schema::{self, Field, Item, Kind, Scalar, field};
 use serde_json::{Map, Value};
 
 use super::files::canon::canonicalize;
 use super::files::keyed_records;
 use super::record::{Rec, Val};
+use super::schema::{self, Field, Item, Kind, Scalar, field};
 use super::unresolve::unresolve_elements;
 use crate::ids::{DecisionId, NodeId};
 use crate::model::document::Document;

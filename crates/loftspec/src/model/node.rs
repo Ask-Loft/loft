@@ -3,13 +3,13 @@
 
 use std::borrow::Cow;
 
-use crate::base::content::ext::Ext;
-use crate::ids::NodeId;
-use crate::kind::NodeKind;
-use crate::model::tree::{
+use super::tree::{
     Component, Constraint, Criterion, Details, Feature, FeatureGroup, Interface, Product,
     QualityAttribute, Requirement, Section,
 };
+use crate::base::content::ext::Ext;
+use crate::ids::NodeId;
+use crate::kind::NodeKind;
 use crate::slug::Slug;
 
 /// A borrowed node of any kind.

@@ -2,10 +2,10 @@
 //! (F-3, F-4, F-5). Each view is RFC 8785 canonical JSON; each digest is domain-separated. The
 //! hasher takes an indexed document, so every reference it follows resolves.
 
-pub(crate) mod decisions;
-pub(crate) mod pins;
-pub(crate) mod state;
-pub(crate) mod tree;
+mod decisions;
+mod pins;
+mod state;
+mod tree;
 
 use std::collections::BTreeMap;
 
@@ -15,14 +15,14 @@ use serde_json::{Value, json};
 pub use state::{StateView, lint_digest, state_root, state_view};
 pub use tree::ContentHash;
 
+use super::decision::{Decision, DecisionState};
+use super::document::Document;
+use super::edge::{Edge, EdgeTarget, SubjectRole};
+use super::index::{IndexErrors, Indexed};
 use crate::base::content::ext::Ext;
 use crate::canonical::{Digest, Domain, canonical_bytes, digest, digest_array};
 use crate::identity::{Key, Label};
 use crate::ids::{DecisionId, ElementId, NodeId};
-use crate::model::decision::{Decision, DecisionState};
-use crate::model::document::Document;
-use crate::model::edge::{Edge, EdgeTarget, SubjectRole};
-use crate::model::index::{IndexErrors, Indexed};
 
 /// The content hash of every keyed node, by key.
 pub(crate) type NodeIndex = BTreeMap<Key, Digest>;

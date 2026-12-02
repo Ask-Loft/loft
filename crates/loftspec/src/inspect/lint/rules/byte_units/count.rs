@@ -2,8 +2,8 @@
 //! equal to the unit's value, 1000^k or 1024^k bytes for its power k, then `byte` or `bytes`,
 //! ending its sentence.
 
+use super::is_space;
 use crate::base::text::strip_prefix_ignoring_case;
-use crate::inspect::lint::rules::byte_units::is_space;
 use crate::inspect::lint::text::is_written_number;
 
 /// The marks that may follow a count of bytes that ends its sentence, beside the end of the

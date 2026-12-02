@@ -19,12 +19,11 @@ use loftspec_store::repository::{GitCommand, Repository as _};
 use loftspec_store::{FileStore, StoreError};
 use serde_json::{Map, Value, json};
 
-use crate::base;
 use crate::finish::Finished;
-use crate::json;
 use crate::opened::Opened;
 use crate::out::outln;
 use crate::stop::Stop;
+use crate::{base, json};
 
 /// The schema `--format json` writes to, by name and version.
 const SCHEMA: &str = "loft-status/3";

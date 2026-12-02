@@ -7,9 +7,8 @@ use crate::ids::NodeId;
 use crate::kind::{NodeKind, ParentKind};
 use crate::model::node::Node;
 
-use super::links;
 use super::side::{Pair, Side, Which};
-use super::{Assertion, Fact, Holder, Realized, Unit, WithCriteria};
+use super::{Assertion, Fact, Holder, Realized, Unit, WithCriteria, links};
 
 /// A scope and the side that holds it: the tree wherever it holds the node.
 type Scope = (Which, NodeId);

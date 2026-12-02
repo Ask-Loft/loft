@@ -3,8 +3,8 @@
 use std::collections::BTreeMap;
 use std::num::NonZeroU64;
 
+use super::bindings::{Binding, Bindings};
 use crate::identity::{Label, LabelPrefix};
-use crate::model::bindings::{Binding, Bindings};
 
 /// The next label value of each kind prefix (RQ-7), held beside the bindings in
 /// `spec/labels.yaml`. Every prefix has a counter; a counter never rewinds.

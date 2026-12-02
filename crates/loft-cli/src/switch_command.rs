@@ -5,13 +5,11 @@
 use loftspec::change::publish::PublishedAt;
 use serde_json::{Map, Value, json};
 
-use crate::endpoints;
 use crate::finish::Finished;
-use crate::json;
 use crate::out::outln;
-use crate::settings;
 use crate::stop::Stop;
 use crate::switches::{Switch, TELEMETRY, UPDATE_CHECK};
+use crate::{endpoints, json, settings};
 
 /// What the command does.
 #[derive(Clone, Copy)]

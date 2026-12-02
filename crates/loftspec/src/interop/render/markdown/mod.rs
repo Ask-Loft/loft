@@ -4,12 +4,15 @@
 //! Interfaces where the document has one, the decisions, the tag registry, the constraint
 //! categories and the `realizes` edges, each in its own section.
 
-use super::Nodes;
-use super::escape::{code_span, escape_inline};
+mod decisions;
+mod escape;
+
 use std::collections::BTreeMap;
 use std::fmt::Write;
 
-use super::{Labels, decisions};
+use escape::{code_span, escape_inline};
+
+use super::Labels;
 use crate::base::content::attributes::{
     QualityBand, QualityTarget, TechnicalBinding, VerificationFate,
 };
@@ -392,3 +395,6 @@ fn quality_target(
         code_span(&target.environment),
     );
 }
+
+/// Every keyed node of the document, by ID.
+type Nodes<'a> = BTreeMap<NodeId, Node<'a>>;

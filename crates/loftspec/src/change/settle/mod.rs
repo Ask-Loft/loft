@@ -6,8 +6,8 @@
 mod references;
 mod structure;
 
-use crate::change::edit;
-use crate::change::merge::Input;
+use super::edit;
+use super::merge::Input;
 use crate::codec::schema::field;
 use crate::codec::{self, FieldRefusal, ReadError};
 use crate::identity::Key;

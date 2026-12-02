@@ -3,7 +3,7 @@
 //! the severity info; none prevents the render.
 
 use crate::base::wire::wire_names;
-use crate::inspect::report::{InfoFinding, InfoRule};
+use crate::interop::report::{InfoFinding, InfoRule};
 
 /// The rule a finding follows; its wire name is its code.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]

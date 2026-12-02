@@ -2,20 +2,20 @@
 //! as files in canonical layout. The writer yields paths and bytes; writing them to disk
 //! belongs to a store (CMP-4).
 
-pub(crate) mod conflicts;
-pub(crate) mod copy_of;
-pub(crate) mod error;
+mod conflicts;
+mod copy_of;
+mod error;
 pub mod field;
-pub(crate) mod files;
-pub(crate) mod held;
-pub(crate) mod own_record;
-pub(crate) mod record;
-pub(crate) mod records;
-pub(crate) mod resolve;
+mod files;
+mod held;
+mod own_record;
+mod record;
+mod records;
+mod resolve;
 pub mod schema;
-pub(crate) mod settle_field;
-pub(crate) mod strict;
-pub(crate) mod unresolve;
+mod settle_field;
+mod strict;
+mod unresolve;
 
 use crate::paths::{LABELS, Role, SpecPath};
 pub use conflicts::conflict_owner;

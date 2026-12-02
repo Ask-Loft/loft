@@ -7,7 +7,7 @@ use std::fmt::Display;
 use loftspec::codec::{ReadError, Site};
 use loftspec::inspect::check::Placed;
 use loftspec::inspect::lint::{Finding, Severity};
-use loftspec::inspect::report::{InfoFinding, InfoRule};
+use loftspec::interop::report::{InfoFinding, InfoRule};
 use serde_json::{Map, Value, json};
 
 use crate::finish::Finished;

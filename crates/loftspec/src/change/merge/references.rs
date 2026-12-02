@@ -13,8 +13,7 @@ use super::conflict::Side;
 use super::exist::{Fate, keep};
 use super::flat::Parent;
 use super::place::Placed;
-use crate::codec::schema::{self, Item, Shape, Target};
-use crate::codec::schema::{SideShape, side_shape};
+use crate::codec::schema::{self, Item, Shape, SideShape, Target, side_shape};
 use crate::codec::{ConflictRec, Rec, Val, holder_path, variant_holds};
 use crate::identity::Key;
 

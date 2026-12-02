@@ -238,17 +238,17 @@ Unreleased below, and those of each 2.4 release still to come.
   - `loftspec`: `Boundaries::conflicts` gives an iterator rather than a slice.
   - `loftspec`: a binding's life after it is made goes through one entry point:
     `Bindings::relabel`, `add_alias`, `add_withdrawn`, `depart`, `restore` and
-    `record_published` are `Bindings::change(element, LabelChange::…)`. `Bindings::is_departed`
-    and `Bindings::has_withdrawn` are gone; `get` and `live` answer them. `Counters` is in
-    `loftspec::model::counters`, no longer `loftspec::bindings`.
+    `record_published` are `Bindings::change(element, LabelChange::…)`.
+    `Bindings::is_departed` and `Bindings::has_withdrawn` are gone: `get` and `live` answer
+    them. `Counters` is in `loftspec::model::counters`, no longer `loftspec::bindings`.
   - `loftspec`'s modules are grouped by layer. `canonical`, `identity`, `ids`, `kind`, `paths`
     and `slug` stay at the crate root. `manifest`, `names`, `text` and `yaml` are under
     `loftspec::base`, with `attributes`, `ext`, `prose` and `statement` under
     `loftspec::base::content`; `bindings`, `boundary`, `conflict`, `copy`, `counters`,
     `decision`, `document`, `edge`, `hash`, `index`, `node`, `tree` and `validate` under
-    `loftspec::model`; `check`, `lint`, `report` and `trace` under `loftspec::inspect`; `edit`,
-    `fmt`, `merge`, `publish` and `settle` under `loftspec::change`; `diff`, `query` and
-    `review` under `loftspec::compare`; and `convert`, `import` and `render` under
+    `loftspec::model`; `check`, `lint`, `query` and `trace` under `loftspec::inspect`; `edit`,
+    `fmt`, `merge`, `publish` and `settle` under `loftspec::change`; `diff` and `review` under
+    `loftspec::compare`; and `convert`, `import`, `render` and `report` under
     `loftspec::interop`. `loftspec::codec` is where it was. For example,
     `loftspec::document::Document` is `loftspec::model::document::Document`.
 

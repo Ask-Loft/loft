@@ -469,7 +469,7 @@ fn option_text(text: &mut String, key: &str, kind: &Kind) {
             let _ = writeln!(text, "    {key}: {default}");
         }
         Kind::Millionths(default) => {
-            let threshold = super::millionths::millionths_text(*default);
+            let threshold = super::millionths_text(*default);
             let _ = writeln!(text, "    {key}: {threshold}");
         }
         // No names: a list written with no value.

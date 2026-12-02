@@ -10,7 +10,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::Value;
 
-use super::{Keyed, NodeChange, ParentOf, Parents, change_of};
+use super::{Keyed, NodeChange, change_of};
 use crate::base::wire::wire_names;
 use crate::codec::records;
 use crate::ids::{DecisionId, NodeId};
@@ -182,7 +182,6 @@ pub fn compare(older: Version<'_>, newer: Version<'_>) -> Result<Comparison, Vec
 struct Read {
     keyed: Keyed,
     decisions: BTreeMap<DecisionId, Value>,
-    parents: Parents,
     children: BTreeMap<NodeId, Vec<NodeId>>,
 }
 
@@ -217,10 +216,10 @@ impl Read {
             keyed: Keyed {
                 views: records.nodes,
                 order: Keyed::order_of(document),
+                parents,
                 written: BTreeMap::new(),
             },
             decisions: records.decisions,
-            parents,
             children,
         }
     }
@@ -228,25 +227,20 @@ impl Read {
     fn side(&self, id: NodeId) -> Option<Side> {
         let record = self.keyed.views.get(&id)?.clone();
         Some(Side {
-            parent: self.parents.get(&id).copied(),
+            parent: self.keyed.parents.get(&id).copied(),
             record,
         })
     }
 }
 
 fn nodes(then: &Read, now: &Read) -> Vec<NodeDifference> {
-    let (then_parent, now_parent) = (
-        |id| then.parents.get(&id).copied(),
-        |id| now.parents.get(&id).copied(),
-    );
-    let parents: Option<(ParentOf<'_>, ParentOf<'_>)> = Some((&then_parent, &now_parent));
     let mut nodes = Vec::new();
     for id in &now.keyed.order {
         let order = then
             .children
             .get(id)
             .and_then(|older| reordering(older, &now.children[id]));
-        let difference = match (change_of(&then.keyed, &now.keyed, parents, *id), &order) {
+        let difference = match (change_of(&then.keyed, &now.keyed, true, *id), &order) {
             (Some(NodeChange::Added), _) => Difference::Added,
             (Some(NodeChange::Changed), _) => Difference::Changed,
             (Some(NodeChange::Moved), _) => Difference::Moved,

@@ -6,12 +6,12 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use super::edge::{Edge, EdgeKind, EdgeTarget};
+use super::node::Node;
+use super::tree::Interface;
 use crate::canonical::Digest;
 use crate::identity::{Key, Label};
 use crate::ids::{ElementId, NodeId};
-use crate::model::edge::{Edge, EdgeKind, EdgeTarget};
-use crate::model::node::Node;
-use crate::model::tree::Interface;
 use crate::paths::{Role, SpecPath};
 use crate::slug::Slug;
 

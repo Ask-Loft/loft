@@ -3,13 +3,12 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use super::ext;
 use super::findings::{Finding, Rule};
 use super::keys::{Identity, Keys, Kind};
 use super::placeholder::opens_with_marker;
 use super::read::{Child, Part, Requirement as SourceRequirement, Source, Spec};
 use super::sidecar::{OpenspecSidecar, Provenance, SourceFile};
-use super::statement;
+use super::{ext, statement};
 use crate::base::content::ext::Ext;
 use crate::base::content::statement::Statement;
 use crate::canonical::digest_bytes;

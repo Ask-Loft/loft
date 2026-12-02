@@ -3,7 +3,7 @@
 
 use std::fmt::Write;
 
-use super::Labels;
+use super::super::Labels;
 use super::Nodes;
 use super::escape::escape_inline;
 use crate::ids::{DecisionId, DriverId, OptionId};

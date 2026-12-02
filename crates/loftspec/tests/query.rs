@@ -2,8 +2,8 @@
 //! document, whose Requirement 4 carries the label RQ-2.
 
 use crate::common::{key, small_document};
-use loftspec::compare::query::{identifies, named_nodes};
 use loftspec::ids::{NodeId, RequirementId};
+use loftspec::inspect::query::{identifies, named_nodes};
 
 fn requirement() -> NodeId {
     RequirementId::new(key(4)).into()

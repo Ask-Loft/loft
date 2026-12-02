@@ -6,18 +6,18 @@
 //! hold Sections (AC-157). A node read without a key has none until the formatter mints one
 //! (AC-209).
 
+use std::ops::{Deref, DerefMut};
+
 use crate::base::content::attributes::{
     Boundary, ConservationKind, QaKind, QualityTarget, TechnicalBinding, VerificationFate,
 };
+use crate::base::content::ext::Ext;
+use crate::base::content::statement::Statement;
+use crate::base::names::TagName;
 use crate::ids::{
     ComponentId, ConstraintId, CriterionId, FeatureGroupId, FeatureId, InterfaceId, ProductId,
     QualityAttributeId, RequirementId, SectionId,
 };
-use std::ops::{Deref, DerefMut};
-
-use crate::base::content::ext::Ext;
-use crate::base::content::statement::Statement;
-use crate::base::names::TagName;
 use crate::slug::Slug;
 
 /// What every node kind but the Section carries besides its name and children: a body, the tags

@@ -38,6 +38,8 @@ struct Withdrawals<'a> {
 #[must_use]
 pub fn rewrite(files: &Files, bindings: &Bindings) -> Rewrites {
     let mut rewrites = Rewrites::default();
+    // Only a live binding's withdrawn label resolves a citation, so without one nothing is
+    // rewritten.
     if !bindings.live().any(|binding| !binding.withdrawn.is_empty()) {
         return rewrites;
     }

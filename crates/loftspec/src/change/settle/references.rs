@@ -4,11 +4,11 @@
 //! departed. A decision that is not settled and still names a node it took out keeps that name,
 //! so the settled document does not read.
 
-use crate::model::bindings::LabelChange;
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::identity::Label;
 use crate::ids::{ElementId, NodeId};
+use crate::model::bindings::LabelChange;
 use crate::model::decision::{Decision, DriverPayload, NodeRef};
 use crate::model::document::Document;
 use crate::model::edge::{Edge, EdgeTarget};

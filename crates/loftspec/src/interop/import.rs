@@ -2,17 +2,16 @@
 //! the label counters taken from a counters file (RQ-131, RQ-132, RQ-173) or set one above the
 //! highest label seen (RQ-133), and the conversion findings and the sidecar beside it.
 
-use crate::interop::convert::SidecarFile;
-use crate::interop::convert::v1::SIDECAR;
 use std::fmt;
 use std::num::NonZeroU64;
 
+use super::convert::SidecarFile;
+use super::convert::v1::export::Export;
+use super::convert::v1::{ConvertError, Finding, SIDECAR, convert};
 use crate::base::yaml::{self, Value};
 use crate::codec::{self, Files};
 use crate::identity::{Key, LabelPrefix};
 use crate::inspect::lint::{RuleId, Severity};
-use crate::interop::convert::v1::export::Export;
-use crate::interop::convert::v1::{ConvertError, Finding, convert};
 
 /// A conversion finding as a line of the lint report (AC-509): the key of the element it is
 /// about, the lint rule it anticipates where there is one, its severity and its message.

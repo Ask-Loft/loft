@@ -1,9 +1,9 @@
 //! Architecture Decisions: drivers, options, the assessment matrix and consequences, each element
 //! keyed (AC-181) and kept field for field from a v1 export (AC-257).
 
-use crate::base::wire::wire_names;
 use serde::Deserialize;
 
+use crate::base::wire::wire_names;
 use crate::identity::Label;
 use crate::ids::{ConsequenceId, DecisionId, DriverId, NodeId, OptionId};
 use crate::slug::Slug;
