@@ -2,10 +2,11 @@
 //! (Settling a conflict): a record kept or deleted, moved under another parent, or moved within
 //! its list, each by a side only.
 
-use loftspec::conflict::{Conflict, ConflictValue, SettleError, Settlement, settle};
+use loftspec::conflict::{Conflict, ConflictValue};
 use loftspec::document::Document;
 use loftspec::ids::{ElementId, RequirementId};
 use loftspec::merge::Input;
+use loftspec::settle::{SettleError, Settlement, settle};
 
 use crate::common::merge_tree::{moved, requirements, three_features, two_features};
 use crate::common::settle::{
@@ -313,7 +314,7 @@ fn kept_for_a_mention() -> Document {
     let second = RequirementId::new(key(SECOND));
     base.bindings.bind(second, label("RQ-3")).unwrap();
     let mut ours = base.clone();
-    ours.edges.push(loftspec::document::Edge::Mentions {
+    ours.edges.push(loftspec::edge::Edge::Mentions {
         source: loftspec::ids::CriterionId::new(key(5)).into(),
         target: second.into(),
     });
@@ -322,11 +323,9 @@ fn kept_for_a_mention() -> Document {
     merge(&base, &ours, &theirs)
 }
 
-fn names(edge: &loftspec::document::Edge, n: u32) -> bool {
+fn names(edge: &loftspec::edge::Edge, n: u32) -> bool {
     edge.target()
-        == loftspec::document::EdgeTarget::Element(ElementId::Node(
-            RequirementId::new(key(n)).into(),
-        ))
+        == loftspec::edge::EdgeTarget::Element(ElementId::Node(RequirementId::new(key(n)).into()))
 }
 
 #[test]
@@ -356,10 +355,10 @@ fn named_by_a_retired_decision() -> Document {
     consequence.id = loftspec::ids::ConsequenceId::new(key(84));
     consequence.subject = Some(RequirementId::new(key(SECOND)).into());
     retired.consequences = vec![consequence];
-    document.edges.push(loftspec::document::Edge::Subject {
+    document.edges.push(loftspec::edge::Edge::Subject {
         decision: retired.id,
         subject: RequirementId::new(key(SECOND)).into(),
-        role: loftspec::document::SubjectRole::Affected,
+        role: loftspec::edge::SubjectRole::Affected,
     });
     document.decisions.push(retired);
     loftspec::codec::read(&loftspec::codec::write(&document)).expect("the document reads")
@@ -375,10 +374,10 @@ fn settling_by_deletion_names_a_node_a_retired_decision_references_by_its_former
         .iter()
         .find(|each| each.id.key() == key(82));
     assert_eq!(retired.unwrap().consequences[0].subject, Some(former));
-    let subject = loftspec::document::Edge::Subject {
+    let subject = loftspec::edge::Edge::Subject {
         decision: loftspec::ids::DecisionId::new(key(82)),
         subject: former,
-        role: loftspec::document::SubjectRole::Affected,
+        role: loftspec::edge::SubjectRole::Affected,
     };
     assert!(deleted.edges.contains(&subject), "{:?}", deleted.edges);
 }

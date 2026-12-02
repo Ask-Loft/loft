@@ -103,13 +103,13 @@ fn each_entry_point_on_a_document_held_in_memory_is_public() {
 type Settle = fn(
     &Document,
     loftspec::conflict::ConflictId,
-    &loftspec::conflict::Settlement,
-) -> Result<Document, loftspec::conflict::SettleError>;
+    &loftspec::settle::Settlement,
+) -> Result<Document, loftspec::settle::SettleError>;
 type Owner = fn(&loftspec::codec::Rec) -> Option<loftspec::conflict::ConflictOwner>;
 
 #[test]
 fn settling_a_conflict_and_the_owner_of_a_records_conflicts_are_public() {
-    let settle: Settle = loftspec::conflict::settle;
+    let settle: Settle = loftspec::settle::settle;
     let owner: Owner = loftspec::codec::conflict_owner;
     let document = crate::common::small_document();
     let unknown = loftspec::conflict::Conflict {
@@ -120,10 +120,10 @@ fn settling_a_conflict_and_the_owner_of_a_records_conflicts_are_public() {
         theirs: None,
     }
     .id();
-    let refused = settle(&document, unknown, &loftspec::conflict::Settlement::Ours);
+    let refused = settle(&document, unknown, &loftspec::settle::Settlement::Ours);
     assert_eq!(
         refused,
-        Err(loftspec::conflict::SettleError::Unknown(unknown))
+        Err(loftspec::settle::SettleError::Unknown(unknown))
     );
     let manifest = loftspec::codec::Rec::new(loftspec::codec::schema::Kind::Manifest);
     assert_eq!(

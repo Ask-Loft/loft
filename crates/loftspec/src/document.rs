@@ -4,178 +4,16 @@
 
 use crate::conflict::Conflict;
 use crate::copy::Copy;
-use crate::wire::wire_names;
-use serde::Deserialize;
+use crate::edge::Edge;
 
 use crate::bindings::{Bindings, Counters};
 use crate::canonical::Digest;
-use crate::decision::{Decision, NodeRef};
-use crate::identity::Label;
-use crate::ids::{
-    AuthoredStateId, CategoryId, ComponentId, DecisionId, DocumentId, ElementId, FeatureId,
-    InterfaceId, ProductId, TagId, TermId,
-};
+use crate::decision::Decision;
+use crate::ids::{AuthoredStateId, CategoryId, DocumentId, TagId, TermId};
 use crate::names::{CategoryName, TagName};
+use crate::node::Node;
 use crate::slug::Slug;
 use crate::tree::{Interface, Product, RootComponent};
-
-/// The type of an edge (F-13, F-14).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub enum EdgeKind {
-    Realizes,
-    ScopedTo,
-    Mentions,
-    Subject,
-    Provides,
-    Requires,
-}
-
-impl EdgeKind {
-    #[must_use]
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::Realizes => "realizes",
-            Self::ScopedTo => "scoped_to",
-            Self::Mentions => "mentions",
-            Self::Subject => "subject",
-            Self::Provides => "provides",
-            Self::Requires => "requires",
-        }
-    }
-
-    /// The field of its source's record that writes an edge of this kind.
-    #[must_use]
-    pub const fn field(self) -> &'static str {
-        match self {
-            Self::Realizes => "realizes",
-            Self::ScopedTo => "scopedTo",
-            Self::Mentions => "mentions",
-            Self::Subject => "subjects",
-            Self::Provides => "provides",
-            Self::Requires => "requires",
-        }
-    }
-
-    /// Whether an edge of this kind may name a node of a copy of another document's Interface.
-    #[must_use]
-    pub const fn crosses(self) -> bool {
-        matches!(
-            self,
-            Self::Provides | Self::Requires | Self::Mentions | Self::Subject
-        )
-    }
-}
-
-/// The role a `subject` edge carries from a decision to a node.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum SubjectRole {
-    Affected,
-    Outcome,
-}
-
-wire_names!(SubjectRole {
-    Affected => "affected",
-    Outcome => "outcome",
-});
-
-/// A typed edge. Each type fixes the kinds at its two ends.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Edge {
-    /// A Feature realizes a Component (RQ-49).
-    Realizes {
-        feature: FeatureId,
-        component: ComponentId,
-    },
-    /// A Component is scoped to a Product (RQ-50).
-    ScopedTo {
-        component: ComponentId,
-        product: ProductId,
-    },
-    /// Prose of one element refers to another by label (RQ-53).
-    Mentions {
-        source: ElementId,
-        target: ElementId,
-    },
-    /// A decision names a node as its outcome or as affected (AC-184).
-    Subject {
-        decision: DecisionId,
-        subject: NodeRef,
-        role: SubjectRole,
-    },
-    /// A Component keeps the promise an Interface makes.
-    Provides {
-        component: ComponentId,
-        interface: InterfaceId,
-    },
-    /// A Component relies on the promise an Interface makes.
-    Requires {
-        component: ComponentId,
-        interface: InterfaceId,
-    },
-}
-
-/// The far end of an edge: an element, or the former label a `subject` edge may name.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum EdgeTarget {
-    Element(ElementId),
-    Former(Label),
-}
-
-impl Edge {
-    #[must_use]
-    pub const fn kind(self) -> EdgeKind {
-        match self {
-            Self::Realizes { .. } => EdgeKind::Realizes,
-            Self::ScopedTo { .. } => EdgeKind::ScopedTo,
-            Self::Mentions { .. } => EdgeKind::Mentions,
-            Self::Subject { .. } => EdgeKind::Subject,
-            Self::Provides { .. } => EdgeKind::Provides,
-            Self::Requires { .. } => EdgeKind::Requires,
-        }
-    }
-
-    #[must_use]
-    pub fn source(self) -> ElementId {
-        match self {
-            Self::Realizes { feature, .. } => feature.into(),
-            Self::ScopedTo { component, .. }
-            | Self::Provides { component, .. }
-            | Self::Requires { component, .. } => component.into(),
-            Self::Mentions { source, .. } => source,
-            Self::Subject { decision, .. } => decision.into(),
-        }
-    }
-
-    #[must_use]
-    pub fn target(self) -> EdgeTarget {
-        let element = |element: ElementId| EdgeTarget::Element(element);
-        match self {
-            Self::Realizes { component, .. } => element(component.into()),
-            Self::ScopedTo { product, .. } => element(product.into()),
-            Self::Provides { interface, .. } | Self::Requires { interface, .. } => {
-                element(interface.into())
-            }
-            Self::Mentions { target, .. } => element(target),
-            Self::Subject {
-                subject: NodeRef::Held(node),
-                ..
-            } => element(node.into()),
-            Self::Subject {
-                subject: NodeRef::Former(label),
-                ..
-            } => EdgeTarget::Former(label),
-        }
-    }
-
-    #[must_use]
-    pub const fn role(self) -> Option<SubjectRole> {
-        match self {
-            Self::Subject { role, .. } => Some(role),
-            _ => None,
-        }
-    }
-}
 
 /// An entry of the tag registry.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -282,6 +120,27 @@ impl Document {
             documents: Vec::new(),
             copies: Vec::new(),
             conflicts: Vec::new(),
+        }
+    }
+
+    /// The Products in the manifest's order, then the root Components, then the Interfaces.
+    pub fn root_nodes(&self) -> impl Iterator<Item = Node<'_>> {
+        let components = self
+            .components
+            .iter()
+            .map(|root| Node::Component(&root.component));
+        let interfaces = self.interfaces.iter().map(Node::Interface);
+        self.products
+            .iter()
+            .map(Node::Product)
+            .chain(components)
+            .chain(interfaces)
+    }
+
+    /// Visits every node of the document, parents before children.
+    pub fn walk<'a>(&'a self, visit: &mut impl FnMut(Node<'a>)) {
+        for root in self.root_nodes() {
+            root.walk(visit);
         }
     }
 }

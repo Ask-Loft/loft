@@ -3,24 +3,18 @@
 //! removed (RQ-126), and no hash of the document reads it. Each conflict is named by an
 //! identifier derived from it alone, which no file holds.
 
-mod references;
-mod settle;
-mod structure;
-
 /// The side of a conflict over `position` that puts the record first in its list.
 pub(crate) const FIRST: &str = "first";
 
-pub use settle::{SettleError, Settlement, settle};
-
-use crate::canonical::{Digest, Domain, digest};
-use crate::codec::RecordKind;
-use crate::codec::{LABELS, MANIFEST, SpecPath};
-use crate::ext::Ext;
 use serde_json::{Value, json};
 use std::fmt;
 
+use crate::canonical::{Digest, Domain, digest};
+use crate::ext::Ext;
 use crate::identity::Key;
 use crate::ids::{CategoryId, ConsequenceId, DriverId, ElementId, OptionId, TagId, TermId};
+use crate::kind::RecordKind;
+use crate::paths::{LABELS, MANIFEST, SpecPath};
 
 /// The record that holds a conflict: a node, a decision or a part of one with its own key, a
 /// registry entry, or the manifest or the bindings record, which carry no key.

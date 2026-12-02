@@ -2,11 +2,10 @@
 //! AC-131, AC-139, AC-140), a decision state's kind (AC-770..AC-775), a driver's kind (AC-776,
 //! AC-777) and a quality band's kind (AC-765).
 
-use super::error::{Located, Problem};
-use super::record::Rec;
-use super::schema::Kind;
-use super::schema::field;
+use super::Rec;
 use crate::attributes::BandKind;
+use crate::codec::error::{Located, Problem};
+use crate::codec::schema::{Kind, field};
 use crate::decision::{DriverKind, StateKind};
 use crate::statement::Form;
 
@@ -48,14 +47,11 @@ const fn discriminant(kind: Kind) -> Option<(&'static str, &'static [&'static st
 }
 
 /// Requires a record to hold exactly the fields its variant takes.
-pub(crate) fn check(record: &Rec) -> Result<(), Located> {
+pub(super) fn check(record: &Rec) -> Result<(), Located> {
     let Some((selector, common)) = discriminant(record.kind) else {
         return Ok(());
     };
-    let shape = |problem: String| Located {
-        position: record.position,
-        problem: Problem::Shape(problem),
-    };
+    let shape = |problem: String| Located::new(record.position, Problem::Shape(problem));
     if record.kind == Kind::Statement && record.get(field::TEXT).is_some() {
         return match record.fields.len() {
             1 => Ok(()),
@@ -65,14 +61,14 @@ pub(crate) fn check(record: &Rec) -> Result<(), Located> {
         };
     }
     let Some(value) = record.text(selector) else {
-        return Err(Located {
-            position: record.position,
-            problem: Problem::MissingField(if record.kind == Kind::Statement {
+        return Err(Located::new(
+            record.position,
+            Problem::MissingField(if record.kind == Kind::Statement {
                 field::TEXT
             } else {
                 selector
             }),
-        });
+        ));
     };
     let takes = variant(record.kind, value);
     for (name, _) in &record.fields {
@@ -81,10 +77,10 @@ pub(crate) fn check(record: &Rec) -> Result<(), Located> {
         }
     }
     match takes.iter().find(|name| record.get(name).is_none()) {
-        Some(missing) => Err(Located {
-            position: record.position,
-            problem: Problem::MissingField(missing),
-        }),
+        Some(missing) => Err(Located::new(
+            record.position,
+            Problem::MissingField(missing),
+        )),
         None => Ok(()),
     }
 }

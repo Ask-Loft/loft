@@ -217,6 +217,24 @@ Unreleased below, and those of each 2.4 release still to come.
     `YardLog::published_after_close` stay methods.
   - `yardlog`: `TaskState::is_unfinished` tells a task still to do or under way, and
     `Lineage::same_or_none` compares two optional agents.
+  - `loftspec`: the paths of a tree are in a module of their own below the codec:
+    `SpecPath`, `Role` and the file names `MANIFEST`, `LABELS`, `TAGS`, `CATEGORIES`, `TERMS`
+    and `LINT` are in `loftspec::paths`, no longer `loftspec::codec`; `RecordKind` is in
+    `loftspec::kind`; and `Edge`, `EdgeKind`, `EdgeTarget` and `SubjectRole` are in
+    `loftspec::edge`, no longer `loftspec::document`.
+  - `loftspec`: settling a conflict is a module of its own above the codec, the edits and the
+    merge: `settle`, `Settlement` and `SettleError` are in `loftspec::settle`, no longer
+    `loftspec::conflict`, which holds the conflict model alone.
+  - `loftspec`: a document no longer indexes itself: `Document::index()` is
+    `Indexed::of(&document)`, and `Document::carried_keys()` is
+    `loftspec::index::carried_keys(&document)`.
+  - `loftspec`: a record kind is a plain name, and the schema answers what its tables say of it:
+    `Kind::fields`, `Kind::field`, `Kind::is_keyed` and `Kind::hosts_conflicts` are
+    `codec::schema::fields_of(kind)`, `field_of(kind, name)`, `is_keyed(kind)` and
+    `hosts_conflicts(kind)`.
+  - `loftspec`: `SideShape` and `side_shape` are in `loftspec::codec::schema`, no longer
+    `loftspec::codec`; `CopyError` and `copy_of` stay in `loftspec::codec`. The labels' own
+    settling, `loftspec::publish::settle`, is private to the publisher.
 
 ## Unreleased
 

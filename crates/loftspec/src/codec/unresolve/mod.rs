@@ -1,27 +1,32 @@
 //! A typed document as the record tree its files hold: each record at its path (RQ-21..RQ-25),
 //! each edge in its source's record (RQ-168), and no derived value anywhere (RQ-29).
 
-use super::schema::field;
-use crate::ext::Ext;
+pub(super) mod one;
+pub(super) mod parts;
+pub(super) mod singles;
+
 use std::collections::BTreeMap;
 
-use super::files::{Content, Role, Tree};
-use super::node_files::{Under, node_files};
+use super::files::node_files::{Under, node_files};
+use super::files::{Content, Tree};
 use super::record::{Rec, Val};
-use super::schema::Kind;
-use super::unresolve_parts::{decision_fields, foreign_ref, node_ref, statement, target};
-use super::unresolve_singles::{category_record, labels, manifest, tag_record, term_record};
+use super::schema::{Kind, field};
 use crate::copy::Copy;
 use crate::decision::Decision;
-use crate::document::{Document, Edge};
+use crate::document::Document;
+use crate::edge::Edge;
+use crate::ext::Ext;
 use crate::identity::Key;
 use crate::ids::{ElementId, NodeId};
 use crate::node::Node;
+use crate::paths::Role;
 use crate::slug::Slug;
 use crate::tree::{
     Component, Constraint, Criterion, Details, Feature, FeatureGroup, Interface, Product,
     QualityAttribute, Requirement, Section,
 };
+use parts::{decision_fields, foreign_ref, node_ref, statement, target};
+use singles::{category_record, labels, manifest, tag_record, term_record};
 
 /// The record tree of a document.
 #[must_use]
@@ -46,7 +51,7 @@ pub fn unresolve(document: &Document) -> Tree {
     for copy in &document.copies {
         put(&mut tree, copy.role(), Content::Bytes(copy.bytes.clone()));
     }
-    super::resolve_conflicts::attach(&mut tree, &document.conflicts);
+    super::conflicts::attach(&mut tree, &document.conflicts);
     tree
 }
 
@@ -94,7 +99,7 @@ pub(crate) fn unresolve_elements(document: &Document) -> Tree {
 pub(crate) fn unresolve_labels(document: &Document) -> Tree {
     let mut tree = Tree::default();
     put(&mut tree, Role::Labels, Content::Record(labels(document)));
-    super::resolve_conflicts::attach(&mut tree, &document.conflicts);
+    super::conflicts::attach(&mut tree, &document.conflicts);
     tree
 }
 

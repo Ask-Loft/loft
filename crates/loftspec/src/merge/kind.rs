@@ -10,7 +10,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use super::flat::{Flat, Parent, holds_list};
 use super::record::merge_own;
 use crate::codec::schema::Kind;
-use crate::codec::{Rec, side_shape, variant_holds};
+use crate::codec::schema::side_shape;
+use crate::codec::{Rec, variant_holds};
 use crate::identity::Key;
 
 /// The own fields of each version of the record keyed `key`: base's where it holds the record,

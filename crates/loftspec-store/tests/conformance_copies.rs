@@ -8,7 +8,8 @@ use crate::conformance::{
 use loftspec::canonical::Digest;
 use loftspec::codec::{self, copy_of};
 use loftspec::copy::Copy;
-use loftspec::document::{Document, Edge, OtherDocument};
+use loftspec::document::{Document, OtherDocument};
+use loftspec::edge::Edge;
 use loftspec::ids::{ComponentId, DocumentId, InterfaceId, RequirementId};
 use loftspec::publish::allocate;
 use loftspec::slug::Slug;

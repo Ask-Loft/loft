@@ -7,10 +7,11 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::codec::schema::{Item, Kind, field};
-use crate::codec::{Content, Rec, Role, Tree, Val, keyed_records};
+use crate::codec::schema::{self, Item, Kind, field};
+use crate::codec::{Content, Rec, Tree, Val, keyed_records};
 use crate::decision::StateKind;
 use crate::identity::{Key, Label};
+use crate::paths::Role;
 
 /// The departed bindings of a tree: the live label of each key no element carries, and the key
 /// of each departed label whose key an element carries again.
@@ -124,8 +125,7 @@ fn settled(decision: &Rec) -> bool {
 fn each_node_ref(record: &mut Rec, each: &mut impl FnMut(&mut Val)) {
     let kind = record.kind;
     for (name, value) in &mut record.fields {
-        let node_ref = kind
-            .field(name)
+        let node_ref = schema::field_of(kind, name)
             .is_some_and(|(_, field)| field.shape.item() == Item::NodeRef);
         let items = match value {
             Val::List(items) => items.as_mut_slice(),

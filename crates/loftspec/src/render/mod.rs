@@ -13,7 +13,7 @@ use std::collections::BTreeMap;
 use crate::document::Document;
 use crate::hash::{StateView, hash_indexed_with_views, state_root};
 use crate::ids::ElementId;
-use crate::index::IndexErrors;
+use crate::index::{IndexErrors, Indexed};
 
 /// What one document renders to.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -40,7 +40,7 @@ pub fn render(document: &Document) -> Result<Projections, IndexErrors> {
 ///
 /// A document whose references do not resolve has no state root to stamp, and renders nothing.
 pub fn render_tree(document: &Document, lint: Option<&str>) -> Result<Projections, IndexErrors> {
-    let indexed = document.index()?;
+    let indexed = Indexed::of(document)?;
     let (hashes, views) = hash_indexed_with_views(&indexed);
     let state = state_root(document, &hashes.roots, StateView::HIGHEST, lint).to_string();
     let labels = Labels::of(document);

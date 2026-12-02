@@ -1,10 +1,11 @@
 //! `loft pull` of a head that lists another document and holds a copy of its Interface: the
 //! state verifies with its pins, and merges three ways into a tree with a change of its own.
 
-use loftspec::codec::{self, SpecPath, copy_of};
+use loftspec::codec::{self, copy_of};
 use loftspec::document::OtherDocument;
 use loftspec::identity::Key;
 use loftspec::ids::DocumentId;
+use loftspec::paths::SpecPath;
 use loftspec::publish::{self, Lock, Made, Publication, PublishedAt, ReadTree};
 use loftspec::slug::Slug;
 use software_plant::remote::{RemoteScenario, StoredState};

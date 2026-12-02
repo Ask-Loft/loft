@@ -3,6 +3,7 @@
 //! targets by an index into the candidates it finds when it is applied, so a sequence of edits
 //! applies to any tree and shrinks as proptest shrinks the indices.
 
+use loftspec::codec::schema;
 use loftspec::codec::schema::{Kind, field};
 use proptest::prelude::*;
 use proptest::sample::Index;
@@ -338,7 +339,7 @@ fn add_conflict(top: Top, root: &mut Y, record: Index, text: usize) {
 fn change_tags(top: Top, root: &mut Y, record: Index, change: &TagChange) {
     let tagged: Vec<At> = records(top, root)
         .into_iter()
-        .filter(|at| at.kind.field(field::TAGS).is_some())
+        .filter(|at| schema::field_of(at.kind, field::TAGS).is_some())
         .collect();
     let Some(at) = pick(&tagged, record) else {
         return;

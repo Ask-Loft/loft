@@ -11,11 +11,12 @@ use std::num::NonZeroU64;
 use super::labels::elements_in_order;
 use super::{LOCK, Lock, Operation, Refusal, Relabel, Stopped};
 use crate::bindings::Bindings;
-use crate::codec::{LABELS, field};
+use crate::codec::field;
 use crate::conflict::{ConflictOwner, ConflictValue};
 use crate::document::Document;
 use crate::identity::{Key, Label};
 use crate::ids::ElementId;
+use crate::paths::LABELS;
 
 /// Whether `path`, an unmerged path from the directory that holds `spec/`, is one a settling
 /// publish resolves: the bindings or the lock.

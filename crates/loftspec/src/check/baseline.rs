@@ -7,9 +7,10 @@
 use std::collections::BTreeMap;
 
 use crate::canonical::digest_bytes;
-use crate::codec::{Files, LINT, ReadError, Sites, SpecPath, read_sited};
+use crate::codec::{Files, ReadError, Sites, read_sited};
 use crate::document::Document;
 use crate::lint::{Finding, Identity, LintConfig, lint};
+use crate::paths::{LINT, SpecPath};
 
 use super::{Checked, checked_under, lint_config};
 

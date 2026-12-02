@@ -6,14 +6,16 @@ use std::num::NonZeroU64;
 use crate::common;
 use crate::common::publishing::allocated;
 use crate::common::{component, criterion, feature, key, label, root, slug, small_document};
-use loftspec::codec::{self, SpecPath};
+use loftspec::codec;
 use loftspec::decision::NodeRef;
-use loftspec::document::{Document, Edge, SubjectRole};
+use loftspec::document::Document;
+use loftspec::edge::{Edge, SubjectRole};
 use loftspec::identity::LabelPrefix;
 use loftspec::ids::{
     ComponentId, CriterionId, DecisionId, ElementId, FeatureId, NodeId, RequirementId, SectionId,
 };
 use loftspec::node::Node;
+use loftspec::paths::SpecPath;
 use loftspec::publish::{Allocated, allocate};
 use loftspec::tree::Section;
 

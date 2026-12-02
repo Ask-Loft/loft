@@ -2,16 +2,18 @@
 //! content hash and every lint rule, held by the state root through the extensions root, and
 //! carried by the JSON export.
 
+use loftspec::index::Indexed;
 use std::collections::BTreeMap;
 
 use loftspec::canonical::{Domain, digest};
 use loftspec::check::check;
-use loftspec::codec::{self, Files, SpecPath};
+use loftspec::codec::{self, Files};
 use loftspec::document::Document;
 use loftspec::ext::{self, Ext, ExtValue};
 use loftspec::hash::{ContentHash, hash_document, hash_indexed_with_views};
 use loftspec::merge::merge_file;
 use loftspec::names::Namespace;
+use loftspec::paths::SpecPath;
 use loftspec::render::render;
 use loftspec::tree::{Component, Details, Feature, Section};
 use serde_json::json;
@@ -395,7 +397,7 @@ fn the_extensions_root_is_the_digest_of_each_extended_node_key_and_ext_sorted_by
         walk_order, view,
         "the document's walk order is its key order"
     );
-    let index = document.index().unwrap();
+    let index = Indexed::of(&document).unwrap();
     let (hashes, views) = hash_indexed_with_views(&index);
     let extensions = hashes.roots.extensions.unwrap();
     assert_eq!(extensions, digest(Domain::Extensions, &view));

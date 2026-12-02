@@ -3,20 +3,19 @@
 //! canonical layout. Only the record's own edges are gathered, and the nodes it holds are left
 //! out of it, as its own record view leaves them out.
 
-use super::canon::sort;
-use super::own_record::RecordKind;
-use super::record::Rec;
-use super::schema::{Kind, field};
-use super::unresolve::Edges;
-use super::unresolve_singles::{binding_record, category_record, tag_record, term_record};
+use super::Edges;
+use super::singles::{binding_record, category_record, tag_record, term_record};
+use crate::codec::files::canon::sort;
+use crate::codec::record::Rec;
+use crate::codec::schema::{Kind, field};
 use crate::document::Document;
 use crate::identity::Key;
-use crate::kind::NodeKind;
+use crate::kind::{NodeKind, RecordKind};
 use crate::node::Node;
 
 /// The record of kind `kind` keyed `key`, as the writer writes it; none where the document holds
 /// no such record. A binding is found by the key of the element it binds.
-pub(super) fn written_record(document: &Document, kind: RecordKind, key: Key) -> Option<Rec> {
+pub(crate) fn written_record(document: &Document, kind: RecordKind, key: Key) -> Option<Rec> {
     let mut record = match kind {
         RecordKind::Node(node) => node_record(document, node, key)?,
         RecordKind::Decision => {

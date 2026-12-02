@@ -6,7 +6,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 use loftspec::boundary::Boundaries;
-use loftspec::document::{Document, Edge};
+use loftspec::document::Document;
+use loftspec::edge::Edge;
 use loftspec::ids::{ComponentId, ElementId, NodeId};
 use loftspec::node::Node;
 use loftspec::tree::Feature;

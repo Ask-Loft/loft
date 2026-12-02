@@ -1,8 +1,9 @@
 //! Conflicts that tree merges of the small document write, to settle, and the settlements made
 //! of them.
 
-use loftspec::conflict::{Conflict, SettleError, Settlement, settle};
+use loftspec::conflict::Conflict;
 use loftspec::document::Document;
+use loftspec::settle::{SettleError, Settlement, settle};
 
 use super::merge_tree::{merged, read, requirements};
 use super::{key, requirement, small_document};

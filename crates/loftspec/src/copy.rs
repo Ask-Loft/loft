@@ -7,11 +7,11 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::canonical::Digest;
-use crate::codec::{Role, SpecPath};
-use crate::document::{Edge, EdgeKind, EdgeTarget};
+use crate::edge::{Edge, EdgeKind, EdgeTarget};
 use crate::identity::{Key, Label};
 use crate::ids::{ElementId, NodeId};
 use crate::node::Node;
+use crate::paths::{Role, SpecPath};
 use crate::slug::Slug;
 use crate::tree::Interface;
 

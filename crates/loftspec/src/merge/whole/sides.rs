@@ -9,8 +9,9 @@ use super::super::flat::{
     COMPONENT_FILES, DECISION_FILES, FEATURE_FILES, Flat, INTERFACE_FILES, PRODUCT_FILES, Parent,
 };
 use super::TreeMergeError;
-use crate::codec::{Content, Files, Rec, Role, SpecPath, Tree, filed_in_order, read_tree};
+use crate::codec::{Content, Files, Rec, Tree, filed_in_order, read_tree};
 use crate::identity::Key;
+use crate::paths::{Role, SpecPath};
 
 /// The three trees, read; none for an empty base.
 pub(super) struct Trees {

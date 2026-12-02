@@ -5,7 +5,8 @@
 
 use std::collections::BTreeMap;
 
-use crate::document::{Document, Edge};
+use crate::document::Document;
+use crate::edge::Edge;
 use crate::identity::Key;
 use crate::ids::{ComponentId, ElementId, FeatureId, InterfaceId, NodeId, ProductId};
 

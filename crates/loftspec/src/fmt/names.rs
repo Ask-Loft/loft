@@ -5,9 +5,10 @@
 
 use std::collections::{BTreeSet, HashMap};
 
-use crate::codec::schema::{Kind, Target, field};
-use crate::codec::{Problem, ReadError, Rec, SpecPath, Tree, Val, keyed_records, statement_of};
+use crate::codec::schema::{self, Kind, Target, field};
+use crate::codec::{Problem, ReadError, Rec, Tree, Val, keyed_records, statement_of};
 use crate::kind::NodeKind;
+use crate::paths::SpecPath;
 
 use super::foreign::Foreign;
 
@@ -231,9 +232,8 @@ impl Resolver<'_> {
         };
         let kind = record.kind;
         for (name, value) in &mut record.fields {
-            let target = kind
-                .field(name)
-                .and_then(|(_, field)| field.shape.item().target());
+            let target =
+                schema::field_of(kind, name).and_then(|(_, field)| field.shape.item().target());
             self.field(value, target, local);
         }
     }

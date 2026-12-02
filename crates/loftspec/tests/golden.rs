@@ -6,11 +6,13 @@ use crate::common::copies::requiring;
 use crate::common::interfaces::{INTERFACE, MODEL, provides, with_interface};
 use crate::common::small_document;
 use loftspec::canonical::{Domain, canonical_bytes, digest};
-use loftspec::codec::{self, SpecPath};
+use loftspec::codec;
 use loftspec::document::Document;
 use loftspec::hash::{
     StateView, hash_document, hash_indexed_with_views, lint_digest, state_root, state_view,
 };
+use loftspec::index::Indexed;
+use loftspec::paths::SpecPath;
 use serde_json::Value;
 
 const SMALL_DOCUMENT: &str = include_str!("../../../testdata/golden/small-document.json");
@@ -25,7 +27,7 @@ struct Computed {
 }
 
 fn computed_views(document: &Document) -> Vec<Computed> {
-    let (_, kept) = hash_indexed_with_views(&document.index().unwrap());
+    let (_, kept) = hash_indexed_with_views(&Indexed::of(document).unwrap());
     let mut views = Vec::new();
     let mut push = |name: String, domain: Domain, view: &Value| {
         let canonical = String::from_utf8(canonical_bytes(view)).unwrap();

@@ -5,11 +5,13 @@
 use crate::common::publishing::published;
 use crate::common::{key, label, proposed_decision, small_document};
 use loftspec::canonical::Digest;
-use loftspec::codec::{self, Files, LABELS, SpecPath};
+use loftspec::codec::{self, Files};
 use loftspec::decision::{DecisionState, StateKind};
 use loftspec::document::Document;
 use loftspec::hash::decision_history_hash;
 use loftspec::ids::DecisionId;
+use loftspec::index::Indexed;
+use loftspec::paths::{LABELS, SpecPath};
 
 fn record(files: &Files, decision: DecisionId) -> (Option<StateKind>, Option<Digest>) {
     let document = codec::read(files).unwrap();
@@ -22,7 +24,7 @@ fn record(files: &Files, decision: DecisionId) -> (Option<StateKind>, Option<Dig
 }
 
 fn history(document: &Document, decision: DecisionId) -> Digest {
-    let indexed = document.index().unwrap();
+    let indexed = Indexed::of(document).unwrap();
     let decisions = &indexed.document().decisions;
     decision_history_hash(decisions.iter().find(|each| each.id == decision).unwrap())
 }

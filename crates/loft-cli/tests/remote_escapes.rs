@@ -9,7 +9,7 @@
 
 use std::process::Output;
 
-use loftspec::codec::MANIFEST;
+use loftspec::paths::MANIFEST;
 use serde_json::json;
 use software_plant::BrowserScenario;
 use software_plant::http::{Answer, Request, Responder, Response, Server};

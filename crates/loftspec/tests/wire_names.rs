@@ -4,9 +4,10 @@
 use loftspec::attributes::{
     BandKind, ConservationKind, QaKind, QualityAggregation, QualityBand, VerificationFate,
 };
+use loftspec::codec::schema;
 use loftspec::codec::schema::{Field, Item, Kind, Scalar};
 use loftspec::decision::{ConsequenceKind, DriverKind, Rating, StateKind};
-use loftspec::document::SubjectRole;
+use loftspec::edge::SubjectRole;
 use loftspec::statement::Form;
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
@@ -104,7 +105,7 @@ fn defined_fields() -> impl Iterator<Item = &'static Field> {
     Kind::ALL
         .into_iter()
         .filter(|kind| *kind != Kind::Counters)
-        .flat_map(Kind::fields)
+        .flat_map(schema::fields_of)
 }
 
 #[test]

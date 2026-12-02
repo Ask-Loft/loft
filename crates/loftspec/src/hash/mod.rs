@@ -17,7 +17,8 @@ pub use tree::ContentHash;
 
 use crate::canonical::{Digest, Domain, canonical_bytes, digest, digest_array};
 use crate::decision::{Decision, DecisionState};
-use crate::document::{Document, Edge, EdgeTarget, SubjectRole};
+use crate::document::Document;
+use crate::edge::{Edge, EdgeTarget, SubjectRole};
 use crate::ext::Ext;
 use crate::identity::{Key, Label};
 use crate::ids::{DecisionId, ElementId, NodeId};
@@ -152,7 +153,7 @@ pub(crate) fn own_views(document: &Document) -> BTreeMap<NodeId, Value> {
 ///
 /// Every integrity error the document's index finds.
 pub fn hash_document(document: &Document) -> Result<DocumentHashes, IndexErrors> {
-    Ok(hash_indexed(&document.index()?))
+    Ok(hash_indexed(&Indexed::of(document)?))
 }
 
 /// Computes every content hash, decision view hash and root of an indexed document.

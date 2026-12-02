@@ -1,4 +1,5 @@
-//! The closed set of node kinds (CON-4).
+//! The closed set of node kinds (CON-4), and the kinds of record that have an own record view:
+//! a node, a decision, a registry entry or a binding.
 
 use std::fmt;
 use std::str::FromStr;
@@ -143,4 +144,19 @@ impl FromStr for NodeKind {
             .find(|kind| kind.as_str() == text)
             .ok_or_else(|| UnknownKind(text.to_owned()))
     }
+}
+
+/// What an own record is the record of.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum RecordKind {
+    Node(NodeKind),
+    Decision,
+    /// An entry of the tag registry.
+    Tag,
+    /// An entry of the category registry.
+    Category,
+    /// An entry of the term list.
+    Term,
+    /// The binding of an element, keyed by the element's key.
+    Binding,
 }

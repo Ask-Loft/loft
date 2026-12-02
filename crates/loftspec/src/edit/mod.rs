@@ -15,13 +15,13 @@ use std::collections::BTreeSet;
 
 pub use subtree::{OwnedNode, Subtree};
 
-use crate::codec::SpecPath;
 use crate::decision::Decision;
 use crate::document::Document;
 use crate::identity::Key;
 use crate::ids::{ComponentId, NodeId};
 use crate::kind::{NodeKind, ParentKind};
 use crate::node::Node;
+use crate::paths::SpecPath;
 use crate::slug::Slug;
 use crate::tree::RootComponent;
 use files::{check_files, under};

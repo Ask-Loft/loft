@@ -1,10 +1,9 @@
 //! The orders the canonical layout fixes (RQ-36): each list field as its schema `Order` says
 //! (AC-807, AC-808), and registry entries by name, then key (AC-790).
 
-use super::files::{Content, Tree};
-use super::record::{Rec, Val};
-use super::schema::field;
-use super::schema::{Kind, Order};
+use super::{Content, Tree};
+use crate::codec::record::{Rec, Val};
+use crate::codec::schema::{self, Kind, Order, field};
 
 /// Sorts every list the canonical layout orders, throughout the tree.
 pub(crate) fn canonicalize(tree: &mut Tree) {
@@ -63,14 +62,14 @@ fn subject_order(subject: &Val) -> (&str, (bool, &str, &str)) {
 }
 
 /// Sorts every list the canonical layout orders in one record and the records inside it.
-pub(super) fn sort(record: &mut Rec) {
+pub(crate) fn sort(record: &mut Rec) {
     let kind = record.kind;
     for (name, value) in &mut record.fields {
         value.records_mut().for_each(sort);
         let Val::List(items) = value else {
             continue;
         };
-        let (_, field) = kind.field(name).expect("a field the schema defines");
+        let (_, field) = schema::field_of(kind, name).expect("a field the schema defines");
         match field.order {
             Order::Authored => {}
             Order::ByKey | Order::ByText => {

@@ -5,15 +5,17 @@
 
 use crate::common::Scratch;
 use crate::fixtures::{LINT_CONFIG, converted, with_lint};
-use loftspec::codec::{self, LINT, SpecPath};
+use loftspec::codec;
 use loftspec::conflict::{Conflict, ConflictOwner, ConflictValue, FieldPath};
-use loftspec::document::{Document, Edge, TagEntry};
+use loftspec::document::{Document, TagEntry};
+use loftspec::edge::Edge;
 use loftspec::identity::Key;
 use loftspec::ids::{
     ComponentId, CriterionId, DocumentId, ElementId, FeatureGroupId, FeatureId, NodeId, ProductId,
     RequirementId, TagId,
 };
 use loftspec::names::TagName;
+use loftspec::paths::{LINT, SpecPath};
 use loftspec::slug::Slug;
 use loftspec::statement::{EarsForm, Statement};
 use loftspec::tree::{

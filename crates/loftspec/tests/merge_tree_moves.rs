@@ -153,7 +153,7 @@ fn a_record_both_sides_moved_apart_from_a_parent_neither_holds_is_where_ours_put
     assert!(
         !merged
             .files
-            .contains_key(&loftspec::codec::SpecPath::new(LABELS_FEATURE))
+            .contains_key(&loftspec::paths::SpecPath::new(LABELS_FEATURE))
     );
     read(&merged);
 }

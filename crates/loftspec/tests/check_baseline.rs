@@ -5,9 +5,10 @@
 use crate::common::text::{FEATURE, edited, files, path};
 use crate::common::{key, small_document};
 use loftspec::check::{Change, check_against, lint_against, split};
-use loftspec::codec::{Files, LINT, Site, Sites};
+use loftspec::codec::{Files, Site, Sites};
 use loftspec::document::Document;
 use loftspec::lint::{Finding, LintConfig, RuleId, Severity, Subject};
+use loftspec::paths::LINT;
 use loftspec::statement::{EarsForm, Statement};
 
 /// A finding of `rule` naming the keys `subjects`, about `term`, on body line `body_line`.

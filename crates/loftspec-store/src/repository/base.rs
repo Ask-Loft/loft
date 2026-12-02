@@ -5,7 +5,8 @@
 use std::path::Path;
 use std::process::Output;
 
-use loftspec::codec::{Files, SpecPath};
+use loftspec::codec::Files;
+use loftspec::paths::SpecPath;
 use loftspec::publish::LOCK;
 
 use super::{GitCommand, succeeded, text};

@@ -10,7 +10,7 @@ use crate::common::key;
 use crate::common::text::replaced;
 use loftspec::codec;
 use loftspec::copy::{CopyDifference, Shared, clash, labeled, references};
-use loftspec::document::{Edge, EdgeKind};
+use loftspec::edge::{Edge, EdgeKind};
 use loftspec::identity::Label;
 use loftspec::ids::{ComponentId, ElementId, InterfaceId};
 

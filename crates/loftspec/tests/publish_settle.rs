@@ -8,12 +8,13 @@ use std::num::NonZeroU64;
 use crate::common::publishing::clean_main;
 use crate::common::text::{files, path};
 use crate::common::{key, label, small_document};
-use loftspec::codec::{self, Files, SpecPath};
+use loftspec::codec::{self, Files};
 use loftspec::document::Document;
 use loftspec::hash::hash_document;
 use loftspec::identity::LabelPrefix;
 use loftspec::ids::{ConstraintId, ElementId};
 use loftspec::merge::merge_file;
+use loftspec::paths::SpecPath;
 use loftspec::publish::{
     Lock, Made, Operation, Publication, PublishedAt, ReadTree, Refusal, Relabel, RepoState,
     Stopped, publish,

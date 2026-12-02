@@ -8,7 +8,8 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use loftspec::copy::Copy;
 use loftspec::diff::interface_changes;
-use loftspec::document::{Document, Edge, OtherDocument};
+use loftspec::document::{Document, OtherDocument};
+use loftspec::edge::Edge;
 use loftspec::identity::Key;
 use serde_json::{Value, json};
 

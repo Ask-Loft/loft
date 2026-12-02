@@ -4,12 +4,13 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use loftspec::codec::{self, RecordKind};
+use loftspec::codec;
 use loftspec::document::Document;
 use loftspec::ext::ExtValue;
 use loftspec::identity::Key;
 use loftspec::ids::RequirementId;
 use loftspec::kind::NodeKind;
+use loftspec::kind::RecordKind;
 use loftspec::names::{Namespace, TagName};
 use loftspec::statement::Statement;
 use serde_json::{Value, json};

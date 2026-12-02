@@ -13,7 +13,7 @@ use crate::attributes::{
 };
 use crate::canonical::Digest;
 use crate::decision::{ConsequenceKind, Rating};
-use crate::document::SubjectRole;
+use crate::edge::SubjectRole;
 use crate::identity::{Label, LabelError, LabelPrefix};
 use crate::names::CategoryName;
 

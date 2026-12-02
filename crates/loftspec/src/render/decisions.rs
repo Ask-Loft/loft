@@ -6,7 +6,8 @@ use std::fmt::Write;
 use super::Labels;
 use super::markdown::{Nodes, escape_inline};
 use crate::decision::{Decision, DecisionState, DriverPayload, NodeRef, StateKind};
-use crate::document::{Document, Edge};
+use crate::document::Document;
+use crate::edge::Edge;
 use crate::ids::{DecisionId, DriverId, OptionId};
 
 pub(super) fn render(out: &mut String, document: &Document, labels: &Labels, nodes: &Nodes<'_>) {

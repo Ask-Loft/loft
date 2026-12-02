@@ -6,7 +6,8 @@ use std::collections::BTreeMap;
 use super::ValidationError;
 use crate::copy::Foreign;
 use crate::decision::{Decision, DriverPayload, NodeRef, StateKind};
-use crate::document::{Document, Edge, SubjectRole};
+use crate::document::Document;
+use crate::edge::{Edge, SubjectRole};
 use crate::identity::Label;
 use crate::ids::DecisionId;
 

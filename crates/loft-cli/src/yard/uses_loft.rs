@@ -90,7 +90,7 @@ fn held(dir: &Path) -> Option<Shown> {
     for each in dir.ancestors() {
         let manifest = each
             .join(loftspec_store::fs::SPEC)
-            .join(loftspec::codec::MANIFEST);
+            .join(loftspec::paths::MANIFEST);
         if manifest.is_file() {
             return Some(Shown::Spec(manifest));
         }

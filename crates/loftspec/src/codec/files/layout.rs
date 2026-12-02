@@ -4,14 +4,15 @@
 //! slugs that match their names (RQ-211) and keys carried once (RQ-4). Checking is always
 //! strict; the formatter checks only after it has supplied what was missing.
 
-use super::schema::field;
 use std::collections::{BTreeMap, BTreeSet};
 
-use super::error::{Problem, ReadError, Site, SpecPath};
-use super::files::{Files, MANIFEST, Role, Tree, WrittenKey, keyed_records, read_file};
-use super::record::{Mode, Rec, Val};
+use super::{Files, Tree, WrittenKey, keyed_records, read_file};
+use crate::codec::error::{Problem, ReadError, Site};
+use crate::codec::record::{Mode, Rec, Val};
+use crate::codec::schema::field;
 use crate::identity::Key;
 use crate::manifest::check_identifiers;
+use crate::paths::{MANIFEST, Role, SpecPath};
 use crate::yaml::{Location, Position};
 
 /// Reads and checks every file of a tree, as every role but the formatter does.
@@ -322,7 +323,7 @@ impl Sites {
     /// The sites of the keys a writer found where it wrote them, each file's in path order and
     /// within a file in the order written; a key found twice has the site of the last, as
     /// [`Sites::of`] gives it.
-    pub(super) fn written<'p>(found: impl IntoIterator<Item = WrittenKey<'p>>) -> Self {
+    pub(crate) fn written<'p>(found: impl IntoIterator<Item = WrittenKey<'p>>) -> Self {
         let keys = found.into_iter().filter_map(|(path, text, position)| {
             Some((Key::parse(&text).ok()?, site(path, position)))
         });

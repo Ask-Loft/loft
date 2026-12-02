@@ -3,7 +3,8 @@
 
 use crate::common::{component, key, product};
 use crate::review::{criterion_mut, ns, packed, unit};
-use loftspec::document::{Document, Edge};
+use loftspec::document::Document;
+use loftspec::edge::Edge;
 use loftspec::identity::Key;
 use loftspec::ids::{ComponentId, FeatureId, ProductId};
 use loftspec::review::{Change, Fact};

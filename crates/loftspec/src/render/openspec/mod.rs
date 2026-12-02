@@ -21,7 +21,7 @@ use crate::convert::openspec::read::without_closing_run;
 use crate::document::Document;
 use crate::identity::Key;
 use crate::ids::{ElementId, FeatureId};
-use crate::index::IndexErrors;
+use crate::index::{IndexErrors, Indexed};
 use crate::node::Node;
 use crate::tree::{Feature, FeatureGroup};
 
@@ -70,7 +70,7 @@ pub struct OpenspecProjection {
 /// A document whose references do not resolve, or in which two Features would be written to one
 /// path, renders nothing.
 pub fn openspec(document: &Document) -> Result<OpenspecProjection, RenderError> {
-    document.index().map_err(RenderError::Index)?;
+    Indexed::of(document).map_err(RenderError::Index)?;
     let labels = Labels::of(document);
     let several = document.products.len() > 1;
     let mut roots = Vec::new();

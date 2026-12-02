@@ -6,7 +6,7 @@ mod labels;
 mod lock;
 mod repo;
 pub mod rewrite;
-pub mod settle;
+mod settle;
 
 use std::borrow::Cow;
 use std::fmt;
@@ -24,12 +24,11 @@ use settle::Settlement;
 
 use crate::canonical::Digest;
 use crate::check::{Placed, hashed, placed};
-use crate::codec::{
-    self, Files, LABELS, LINT, ReadError, Sites, SpecPath, lint_configuration, read_sited,
-};
+use crate::codec::{self, Files, ReadError, Sites, lint_configuration, read_sited};
 use crate::document::Document;
 use crate::hash::{Roots, StateView, hash_document, state_root};
 use crate::identity::{Key, Label};
+use crate::paths::{LABELS, LINT, SpecPath};
 use crate::validate::validate;
 
 /// A label that a publish replaced in an element: a citation it rewrote in the element's text,

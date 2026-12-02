@@ -5,15 +5,14 @@
 //! move, so the reader's checks of where each file lies wait for the document to be written
 //! again.
 
-use super::canon::canonicalize;
-use super::conflict::{SideShape, side_shape};
+use super::conflicts::{conflict_owner, rec};
 use super::error::{Problem, ReadError};
+use super::files::canon::canonicalize;
+use super::files::layout::{check_tree, parse_files};
 use super::files::write_files;
-use super::layout::{check_tree, parse_files};
 use super::record::{Mode, Rec, Val};
 use super::resolve::resolve;
-use super::resolve_conflicts::{conflict_owner, rec};
-use super::schema::{Item, Kind, Shape, field};
+use super::schema::{self, Item, Kind, Shape, SideShape, field, side_shape};
 use super::unresolve::unresolve;
 use crate::conflict::{Conflict, ConflictOwner, ConflictValue};
 use crate::document::Document;
@@ -144,8 +143,7 @@ fn item_value(value: &ConflictValue, item: Item) -> Option<Val> {
             Item::NodeRef | Item::Scalar(super::schema::Scalar::Ref(_)),
             ConflictValue::Record(fields),
         ) => {
-            let kind =
-                super::record_foreign::reference_kind(fields.iter().map(|(name, _)| name.as_str()));
+            let kind = super::record::reference_kind(fields.iter().map(|(name, _)| name.as_str()));
             record_value(kind, fields)
         }
         (Item::Ext, ConflictValue::Ext(ext)) => Some(Val::Ext {
@@ -159,7 +157,7 @@ fn item_value(value: &ConflictValue, item: Item) -> Option<Val> {
 fn record_value(kind: Kind, fields: &[(String, ConflictValue)]) -> Option<Val> {
     let mut record = Rec::new(kind);
     for (name, inner) in fields {
-        let (_, field) = kind.field(name)?;
+        let (_, field) = schema::field_of(kind, name)?;
         record.set(field.name, field_value(inner, field.shape)?);
     }
     Some(Val::Record(record))

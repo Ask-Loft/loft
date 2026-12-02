@@ -1,7 +1,8 @@
 //! One record's own record view and digest, found by its kind and key (Own record views): the
 //! entry the whole document's own records give it, without building any other record's.
 
-use loftspec::codec::{RecordKind, own_record, own_records};
+use loftspec::codec::{own_record, own_records};
+use loftspec::kind::RecordKind;
 use proptest::prelude::*;
 
 use crate::common::generated::{generated, rich_document};

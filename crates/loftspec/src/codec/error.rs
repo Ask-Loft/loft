@@ -7,34 +7,8 @@ use serde_json::{Map, Value, json};
 
 use crate::identity::Key;
 use crate::manifest::ManifestError;
+use crate::paths::SpecPath;
 use crate::yaml::{self, Location, Position};
-
-/// A path under `spec/`, with `/` between its parts.
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct SpecPath(String);
-
-impl SpecPath {
-    #[must_use]
-    pub fn new(path: &str) -> Self {
-        Self(path.to_owned())
-    }
-
-    #[must_use]
-    pub fn as_str(&self) -> &str {
-        &self.0
-    }
-
-    /// The parts of the path.
-    pub fn parts(&self) -> impl Iterator<Item = &str> {
-        self.0.split('/')
-    }
-}
-
-impl fmt::Display for SpecPath {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(formatter, "spec/{}", self.0)
-    }
-}
 
 /// A position in one file.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
@@ -162,6 +136,10 @@ pub(crate) struct Located {
 }
 
 impl Located {
+    pub(crate) const fn new(position: Position, problem: Problem) -> Self {
+        Self { position, problem }
+    }
+
     pub(crate) fn into_error(self, path: &SpecPath) -> ReadError {
         ReadError::at(path, Some(self.position), self.problem)
     }

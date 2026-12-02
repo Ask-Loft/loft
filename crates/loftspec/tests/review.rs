@@ -6,7 +6,8 @@
 use crate::common::interfaces::{INTERFACE, with_interface};
 use crate::common::{component, criterion, key, small_document, term};
 use loftspec::decision::DecisionState;
-use loftspec::document::{Document, Edge};
+use loftspec::document::Document;
+use loftspec::edge::Edge;
 use loftspec::identity::Key;
 use loftspec::ids::{
     ComponentId, ConstraintId, CriterionId, DecisionId, ElementId, FeatureId, NodeId,

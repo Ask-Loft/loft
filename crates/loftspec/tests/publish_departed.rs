@@ -10,9 +10,11 @@ use crate::common::text::{
 };
 use crate::common::{key, label, small_document};
 use loftspec::check::check;
-use loftspec::codec::{self, Files, LABELS};
+use loftspec::codec::{self, Files};
 use loftspec::identity::LabelPrefix;
 use loftspec::ids::{ConstraintId, RequirementId};
+use loftspec::index::Indexed;
+use loftspec::paths::LABELS;
 use loftspec::publish::{
     Allocated, Made, NamedAsFormer, Publication, PublishedAt, ReadTree, Refusal, publish,
     publish_labels,
@@ -103,7 +105,7 @@ fn the_binding_of_a_key_that_left_is_marked_departed_and_none_is_removed() {
     let binding = document.bindings.iter().find(|b| b.element == constraint);
     assert!(binding.unwrap().departed);
     assert_eq!(document.bindings.label_of(constraint), None);
-    document.index().unwrap();
+    Indexed::of(&document).unwrap();
 }
 
 #[test]

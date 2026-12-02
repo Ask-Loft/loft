@@ -6,7 +6,8 @@ use std::collections::BTreeSet;
 
 use super::ValidationError;
 use crate::boundary::Boundaries;
-use crate::document::{Document, Edge};
+use crate::document::Document;
+use crate::edge::Edge;
 use crate::node::Node;
 
 pub(super) fn check(document: &Document, errors: &mut Vec<ValidationError>) {

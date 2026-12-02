@@ -1,12 +1,14 @@
 //! A tree merge whose result references a record a side deleted: the record is kept, as the other
 //! side holds it, with a conflict record over its existence, so that the result always reads.
 
-use loftspec::codec::{self, SpecPath};
+use loftspec::codec;
 use loftspec::conflict::{Conflict, ConflictOwner, ConflictValue, FieldPath};
-use loftspec::document::{Document, Edge};
+use loftspec::document::Document;
+use loftspec::edge::Edge;
 use loftspec::edit;
 use loftspec::ids::{ComponentId, ConsequenceId, ElementId, FeatureId, NodeId, RequirementId};
 use loftspec::merge::{merge_file, merge_tree};
+use loftspec::paths::SpecPath;
 use loftspec::tree::Constraint;
 
 use crate::common::merge_tree::{dump, merged, read};

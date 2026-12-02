@@ -11,11 +11,12 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde_json::Value;
 
 use super::{Keyed, NodeChange, Parents, change_of};
-use crate::codec::{SpecPath, records};
+use crate::codec::records;
 use crate::conflict::ConflictOwner;
 use crate::document::Document;
 use crate::hash::registry_roots;
 use crate::ids::{DecisionId, NodeId};
+use crate::paths::SpecPath;
 use crate::wire::wire_names;
 
 /// One version of a document as the comparer is given it: the document, and the text of its

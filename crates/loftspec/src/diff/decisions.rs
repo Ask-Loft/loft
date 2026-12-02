@@ -10,7 +10,8 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use crate::bindings::Bindings;
 use crate::decision::{Decision, DriverPayload, NodeRef};
-use crate::document::{Document, Edge, EdgeKind, SubjectRole};
+use crate::document::Document;
+use crate::edge::{Edge, EdgeKind, SubjectRole};
 use crate::identity::Key;
 use crate::ids::{DecisionId, ElementId};
 

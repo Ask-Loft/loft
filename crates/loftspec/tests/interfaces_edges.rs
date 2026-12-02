@@ -6,10 +6,12 @@ use crate::common::interfaces::{INTERFACE, MODEL, interface, provides, requires,
 use crate::common::text::{COMPONENT, formatted, replaced, text};
 use crate::common::{component, key};
 use loftspec::codec::{self, Files};
-use loftspec::document::{Document, Edge, EdgeKind};
+use loftspec::document::Document;
+use loftspec::edge::{Edge, EdgeKind};
 use loftspec::fmt::format;
 use loftspec::hash::{hash_document, hash_indexed_with_views};
 use loftspec::ids::{ComponentId, InterfaceId};
+use loftspec::index::Indexed;
 use loftspec::validate::{ValidationError, validate};
 use serde_json::{Value, json};
 
@@ -168,7 +170,7 @@ fn a_name_that_only_another_kind_carries_matches_no_interface() {
 }
 
 fn edges_view(document: &Document) -> Value {
-    let (_, views) = hash_indexed_with_views(&document.index().unwrap());
+    let (_, views) = hash_indexed_with_views(&Indexed::of(document).unwrap());
     views
         .roots
         .into_iter()

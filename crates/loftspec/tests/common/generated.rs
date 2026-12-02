@@ -4,11 +4,12 @@
 
 use std::collections::BTreeMap;
 
-use loftspec::codec::{self, SpecPath};
+use loftspec::codec;
 use loftspec::document::Document;
 use loftspec::ext::ExtValue;
 use loftspec::ids::RequirementId;
 use loftspec::names::Namespace;
+use loftspec::paths::SpecPath;
 use proptest::prelude::*;
 
 use super::doc_edits::{doc_edit, doc_edited};

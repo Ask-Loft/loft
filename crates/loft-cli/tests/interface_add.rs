@@ -185,5 +185,5 @@ fn without_a_kept_sign_in_the_person_is_signed_in_to_the_other_remote_first() {
     assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
     assert_eq!(browser.visits().len(), 1);
     assert!(sign_ins(&scratch)[remote.address()]["accessToken"].is_string());
-    assert!(tree(&scratch.0).contains_key(&loftspec::codec::SpecPath::new(COPY)));
+    assert!(tree(&scratch.0).contains_key(&loftspec::paths::SpecPath::new(COPY)));
 }

@@ -2,23 +2,27 @@
 //! Components and decisions in file-name order (RQ-209), Features in their group's order
 //! (RQ-28), and every reference typed by the element whose key it names.
 
-use super::schema::field;
+pub(super) mod copies;
+pub(super) mod decisions;
+pub(super) mod foreign;
+pub(super) mod nodes;
+
 use std::collections::BTreeMap;
 
-use super::error::{Problem, ReadError, SpecPath};
-use super::files::{CATEGORIES, LABELS, MANIFEST, Role, TAGS, TERMS, Tree};
+use super::error::{Problem, ReadError};
+use super::files::Tree;
 use super::record::{Rec, Val};
-use super::schema::Kind;
+use super::schema::{Kind, field};
 use crate::canonical::Digest;
 use crate::decision::{NodeRef, StateKind};
-use crate::document::{
-    CategoryEntry, DerivedFrom, Document, Edge, OtherDocument, TagEntry, TermEntry,
-};
+use crate::document::{CategoryEntry, DerivedFrom, Document, OtherDocument, TagEntry, TermEntry};
+use crate::edge::Edge;
 use crate::identity::{Key, Label, LabelPrefix};
 use crate::ids::{
     AuthoredStateId, CategoryId, DecisionId, DocumentId, ElementId, NodeId, TagId, TermId,
 };
 use crate::names::{CategoryName, TagName};
+use crate::paths::{CATEGORIES, LABELS, MANIFEST, Role, SpecPath, TAGS, TERMS};
 use crate::slug::Slug;
 use crate::yaml::Position;
 
@@ -49,9 +53,9 @@ pub fn resolve(tree: &Tree) -> Result<Document, Vec<ReadError>> {
     if let Err(error) = resolver.manifest(manifest) {
         resolver.errors.push(error);
     }
-    let (copies, unread) = super::copies::copies(tree);
+    let (copies, unread) = copies::copies(tree);
     resolver.errors.extend(unread);
-    resolver.foreign = super::copies::foreign(&copies);
+    resolver.foreign = copies::foreign(&copies);
     resolver.document.copies = copies;
     resolver.registries();
     resolver.products(manifest);
@@ -59,9 +63,9 @@ pub fn resolve(tree: &Tree) -> Result<Document, Vec<ReadError>> {
     resolver.interfaces();
     resolver.decisions();
     resolver.labels();
-    let crossed = super::copies::crossing(tree, &resolver.document);
+    let crossed = copies::crossing(tree, &resolver.document);
     resolver.errors.extend(crossed);
-    resolver.document.conflicts = super::resolve_conflicts::collect(tree);
+    resolver.document.conflicts = super::conflicts::collect(tree);
     if resolver.errors.is_empty() {
         Ok(resolver.document)
     } else {

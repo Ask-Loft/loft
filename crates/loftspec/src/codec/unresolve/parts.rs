@@ -1,9 +1,8 @@
 //! The records of a statement, a quality target and a decision's own fields.
 
-use super::record::{Rec, Val};
-use super::schema::Kind;
-use super::schema::field;
 use crate::attributes::{QualityBand, QualityTarget};
+use crate::codec::record::{Rec, Val};
+use crate::codec::schema::{Kind, field};
 use crate::decision::{Decision, DecisionState, DriverPayload, NodeRef};
 use crate::identity::Key;
 use crate::slug::Slug;

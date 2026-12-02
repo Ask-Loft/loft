@@ -7,7 +7,8 @@ use std::collections::BTreeSet;
 use crate::common::{key, label, proposed_decision, small_document};
 use loftspec::decision::{DriverPayload, NodeRef};
 use loftspec::diff::{DecisionChanges, Subject, decision_changes};
-use loftspec::document::{Document, Edge, SubjectRole};
+use loftspec::document::Document;
+use loftspec::edge::{Edge, SubjectRole};
 use loftspec::ids::{ConstraintId, DecisionId, RequirementId};
 
 /// The small document's decision, ADR-1.

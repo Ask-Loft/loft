@@ -6,7 +6,8 @@
 //! doubled wherever a refusal of another document's remote names its address. Each runs under the
 //! remote and browser simulators.
 
-use loftspec::codec::{self, MANIFEST};
+use loftspec::codec;
+use loftspec::paths::MANIFEST;
 use serde_json::json;
 use software_plant::BrowserScenario;
 use software_plant::remote::{Remote, RemoteScenario, StoredState, document_address};

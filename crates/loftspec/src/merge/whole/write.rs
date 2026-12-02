@@ -12,10 +12,9 @@ use super::super::flat::{
 use super::super::tree::ByKey;
 use super::TreeMergeError;
 
-use crate::codec::{
-    Content, MANIFEST, Rec, Role, SpecPath, Tree, Val, canonicalize, field, listed,
-};
+use crate::codec::{Content, Rec, Tree, Val, canonicalize, field, listed};
 use crate::identity::Key;
+use crate::paths::{MANIFEST, Role, SpecPath};
 
 /// The merged tree in canonical layout: the single files and every record file.
 ///

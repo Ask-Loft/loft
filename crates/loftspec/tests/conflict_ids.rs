@@ -11,13 +11,14 @@ use crate::common::{
     component, feature, key, product, proposed_decision, root, small_document, term,
 };
 use loftspec::check::{Checked, check};
-use loftspec::codec::{self, Files, SpecPath};
+use loftspec::codec::{self, Files};
 use loftspec::conflict::{Conflict, ConflictOwner, ConflictValue, FieldPath};
 use loftspec::document::Document;
 use loftspec::ids::{
     CategoryId, ComponentId, DecisionId, FeatureId, ProductId, RequirementId, TagId, TermId,
 };
 use loftspec::merge::merge_file;
+use loftspec::paths::SpecPath;
 use loftspec::validate::{ValidationError, validate};
 use serde_json::Value;
 

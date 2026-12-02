@@ -9,7 +9,8 @@ use std::fmt::Write;
 
 use super::{Labels, decisions};
 use crate::attributes::{QualityBand, QualityTarget, TechnicalBinding, VerificationFate};
-use crate::document::{Document, Edge, EdgeKind, EdgeTarget};
+use crate::document::Document;
+use crate::edge::{Edge, EdgeKind, EdgeTarget};
 use crate::ids::{ElementId, NodeId};
 use crate::node::Node;
 use crate::tree::{Component, Section};

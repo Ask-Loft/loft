@@ -1,14 +1,14 @@
 //! Node records as typed nodes, with the edges they carry (RQ-168).
 
-use super::error::ReadError;
-use super::record::{Rec, Val};
-use super::resolve::{Resolver, checked, key, optional, slug, text};
-use super::schema::field;
+use super::{Resolver, checked, key, optional, slug, text};
 use crate::attributes::{
     BandKind, Boundary, ConservationKind, QaKind, QualityAggregation, QualityBand, QualityTarget,
     TechnicalBinding, VerificationFate,
 };
-use crate::document::Edge;
+use crate::codec::error::ReadError;
+use crate::codec::record::{Rec, Val};
+use crate::codec::schema::field;
+use crate::edge::Edge;
 use crate::ext::Ext;
 use crate::ids::{
     ComponentId, ConstraintId, CriterionId, ElementId, FeatureGroupId, FeatureId, InterfaceId,

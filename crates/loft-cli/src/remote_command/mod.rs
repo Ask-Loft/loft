@@ -8,8 +8,9 @@ pub mod help;
 
 use std::path::Path;
 
-use loftspec::codec::{self, Files, MANIFEST, SpecPath};
+use loftspec::codec::{self, Files};
 use loftspec::document::Document;
+use loftspec::paths::{MANIFEST, SpecPath};
 use loftspec_store::FileStore;
 use serde_json::{Value, json};
 

@@ -21,10 +21,10 @@ use std::fmt;
 
 use crate::codec::schema::{Kind, field};
 use crate::codec::{
-    Content, Mode, Problem, ReadError, Rec, Role, Site, SpecPath, Val, keyed_records, read_file,
-    write_content,
+    Content, Mode, Problem, ReadError, Rec, Site, Val, keyed_records, read_file, write_content,
 };
 use crate::identity::{Key, Label};
+use crate::paths::{Role, SpecPath};
 use crate::yaml::{Location, Position};
 
 pub use whole::{MergedTree, TreeMergeError, merge_tree};

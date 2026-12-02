@@ -4,17 +4,16 @@
 
 use std::collections::BTreeMap;
 
-use super::conflict::{SideShape, side_shape};
-use super::error::SpecPath;
-use super::files::{Role, Tree};
-use super::node_files::filed_in_order;
+use super::files::Tree;
+use super::files::node_files::filed_in_order;
 use super::record::{ConflictRec, Rec, Val};
-use super::schema::{Item, Kind, Shape, field};
+use super::schema::{self, Item, Kind, Shape, SideShape, field, side_shape};
 use crate::conflict::{Conflict, ConflictOwner, ConflictValue, FieldPath};
 use crate::identity::Key;
 use crate::ids::{
     CategoryId, ConsequenceId, DecisionId, DriverId, ElementId, NodeId, OptionId, TagId, TermId,
 };
+use crate::paths::{Role, SpecPath};
 
 /// Every conflict the tree holds, in document order: the manifest's, each Product file's
 /// followed by its Feature files' in document order, the root Component files' and the decision
@@ -186,8 +185,7 @@ fn item_val(value: &ConflictValue, item: Item) -> Val {
             Item::NodeRef | Item::Scalar(super::schema::Scalar::Ref(_)),
             ConflictValue::Record(fields),
         ) => {
-            let kind =
-                super::record_foreign::reference_kind(fields.iter().map(|(name, _)| name.as_str()));
+            let kind = super::record::reference_kind(fields.iter().map(|(name, _)| name.as_str()));
             record_val(kind, fields)
         }
         _ => scalar_val(value),
@@ -197,7 +195,7 @@ fn item_val(value: &ConflictValue, item: Item) -> Val {
 fn record_val(kind: Kind, fields: &[(String, ConflictValue)]) -> Val {
     let mut record = Rec::new(kind);
     for (name, inner) in fields {
-        let (_, field) = kind.field(name).expect("a field the reader checked");
+        let (_, field) = schema::field_of(kind, name).expect("a field the reader checked");
         record.set(field.name, side_val(inner, SideShape::Field(field.shape)));
     }
     Val::Record(record)

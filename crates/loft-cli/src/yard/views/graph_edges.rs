@@ -6,7 +6,7 @@ use std::collections::BTreeSet;
 
 use loftspec::bindings::Bindings;
 use loftspec::decision::NodeRef;
-use loftspec::document::{Edge, EdgeKind, EdgeTarget};
+use loftspec::edge::{Edge, EdgeKind, EdgeTarget};
 use loftspec::identity::Key;
 use serde_json::{Value, json};
 

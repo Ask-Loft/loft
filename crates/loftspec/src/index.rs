@@ -8,7 +8,8 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use crate::copy::Foreign;
 use crate::decision::{Decision, DecisionState, DriverPayload, NodeRef};
-use crate::document::{Document, EdgeTarget};
+use crate::document::Document;
+use crate::edge::EdgeTarget;
 use crate::identity::Key;
 use crate::ids::{DecisionId, ElementId, NodeId, OptionId};
 use crate::node::Node;
@@ -113,6 +114,21 @@ pub struct Indexed<'a> {
 }
 
 impl<'a> Indexed<'a> {
+    /// `document` with its index, or every integrity error it holds.
+    ///
+    /// # Errors
+    ///
+    /// Every key carried twice, every reference that names nothing the document holds, and every
+    /// supersession cycle.
+    pub fn of(document: &'a Document) -> Result<Self, IndexErrors> {
+        let (index, integrity, cycles) = Index::build(document);
+        if integrity.is_empty() && cycles.is_empty() {
+            Ok(Self { document, index })
+        } else {
+            Err(IndexErrors { integrity, cycles })
+        }
+    }
+
     #[must_use]
     pub const fn document(&self) -> &'a Document {
         self.document
@@ -129,26 +145,6 @@ impl<'a> Indexed<'a> {
 pub struct IndexErrors {
     pub integrity: Vec<IntegrityError>,
     pub cycles: Vec<SupersessionCycle>,
-}
-
-impl Document {
-    /// The document with its index, or every integrity error it holds.
-    ///
-    /// # Errors
-    ///
-    /// Every key carried twice, every reference that names nothing the document holds, and every
-    /// supersession cycle.
-    pub fn index(&self) -> Result<Indexed<'_>, IndexErrors> {
-        let (index, integrity, cycles) = Index::build(self);
-        if integrity.is_empty() && cycles.is_empty() {
-            Ok(Indexed {
-                document: self,
-                index,
-            })
-        } else {
-            Err(IndexErrors { integrity, cycles })
-        }
-    }
 }
 
 #[derive(Default)]
@@ -202,22 +198,16 @@ impl Builder {
     }
 }
 
-/// Every key the document carries, as [`Index::carries`] answers, without building the index.
-pub(crate) fn carried_keys(document: &Document) -> BTreeSet<Key> {
+/// Every key an element, a decision element or a registry entry of the document carries, as
+/// [`Index::carries`] answers, without building the index; the nodes of its copies carry none of
+/// them.
+#[must_use]
+pub fn carried_keys(document: &Document) -> BTreeSet<Key> {
     let mut keys = BTreeSet::new();
     document.walk(&mut |node| keys.extend(node.id().map(NodeId::key)));
     keys.extend(document.decisions.iter().flat_map(decision_keys));
     keys.extend(registry_keys(document));
     keys
-}
-
-impl Document {
-    /// Every key an element, a decision element or a registry entry of the document carries;
-    /// the nodes of its copies carry none of them.
-    #[must_use]
-    pub fn carried_keys(&self) -> BTreeSet<Key> {
-        carried_keys(self)
-    }
 }
 
 /// The keys a decision carries: its own, then its drivers', options' and consequences'.

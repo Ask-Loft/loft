@@ -8,10 +8,11 @@ use crate::common::merge_tree::{
 };
 use crate::common::text::{FEATURE, PRODUCT};
 use crate::common::{feature, key, label, requirement, slug, small_document};
-use loftspec::codec::{self, Files, LABELS, LINT, MANIFEST, Problem, SpecPath};
+use loftspec::codec::{self, Files, Problem};
 use loftspec::fmt;
 use loftspec::ids::FeatureId;
 use loftspec::merge::{MergeError, TreeMergeError, merge_tree};
+use loftspec::paths::{LABELS, LINT, MANIFEST, SpecPath};
 use loftspec::statement::{EarsForm, Statement};
 
 const EDIT: &str = "Changed where it was.";

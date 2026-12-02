@@ -1,6 +1,7 @@
 //! A file of the Format as a YAML tree without positions, which the edit generator changes and
 //! the merge properties read: read with `yaml::read`, written back with `yaml::write`.
 
+use loftspec::codec::schema;
 use loftspec::codec::schema::{Item, Kind, Shape, field};
 use loftspec::yaml::{self, Out, Style, Value};
 
@@ -36,7 +37,7 @@ fn name(text: &str) -> &'static str {
     ];
     Kind::ALL
         .iter()
-        .flat_map(|kind| kind.fields().iter().map(|spec| spec.name))
+        .flat_map(|kind| schema::fields_of(*kind).iter().map(|spec| spec.name))
         .chain(extra)
         .find(|known| *known == text)
         .unwrap_or_else(|| panic!("no field is named {text:?}"))
@@ -151,7 +152,7 @@ impl Y {
             return;
         }
         let rank = |field: &str| {
-            kind.and_then(|kind| kind.field(field))
+            kind.and_then(|kind| schema::field_of(kind, field))
                 .map_or(usize::MAX, |(index, _)| index)
         };
         let Y::Map(fields) = self else {
@@ -177,8 +178,8 @@ pub fn list_kind(parent: Option<Kind>, name: &str) -> Option<Kind> {
     let Some(parent) = parent else {
         return (name == ENTRIES).then_some(Kind::TagEntry);
     };
-    match parent.field(name)?.1.shape {
-        Shape::List(Item::Record(kind)) if kind.is_keyed() => Some(kind),
+    match schema::field_of(parent, name)?.1.shape {
+        Shape::List(Item::Record(kind)) if schema::is_keyed(kind) => Some(kind),
         _ => None,
     }
 }

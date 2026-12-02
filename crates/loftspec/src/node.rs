@@ -1,10 +1,9 @@
 //! Any node of the tree, borrowed, and its children in canonical order: the one place that says
 //! which list of a node holds which kind of child.
 
-use crate::ext::Ext;
 use std::borrow::Cow;
 
-use crate::document::Document;
+use crate::ext::Ext;
 use crate::ids::NodeId;
 use crate::kind::NodeKind;
 use crate::slug::Slug;
@@ -214,26 +213,3 @@ from_refs!(
     Section,
     Interface
 );
-
-impl Document {
-    /// The Products in the manifest's order, then the root Components, then the Interfaces.
-    pub fn root_nodes(&self) -> impl Iterator<Item = Node<'_>> {
-        let components = self
-            .components
-            .iter()
-            .map(|root| Node::Component(&root.component));
-        let interfaces = self.interfaces.iter().map(Node::Interface);
-        self.products
-            .iter()
-            .map(Node::Product)
-            .chain(components)
-            .chain(interfaces)
-    }
-
-    /// Visits every node of the document, parents before children.
-    pub fn walk<'a>(&'a self, visit: &mut impl FnMut(Node<'a>)) {
-        for root in self.root_nodes() {
-            root.walk(visit);
-        }
-    }
-}

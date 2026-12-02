@@ -10,6 +10,7 @@ use loftspec::hash::{
     decision_history_hash, decision_history_view, hash_document, hash_indexed_with_views,
 };
 use loftspec::ids::{ComponentId, DecisionId, OptionId};
+use loftspec::index::Indexed;
 use serde_json::{Value, json};
 
 fn decision() -> DecisionId {
@@ -26,7 +27,7 @@ fn view(document: &Document) -> Value {
 
 /// The decision of a document that indexes.
 fn the_decision(document: &Document) -> &Decision {
-    let indexed = document.index().unwrap();
+    let indexed = Indexed::of(document).unwrap();
     let decisions = &indexed.document().decisions;
     decisions.iter().find(|each| each.id == decision()).unwrap()
 }
@@ -56,7 +57,7 @@ fn superseded() -> (Document, DecisionId) {
 #[test]
 fn the_history_view_is_the_decision_view_with_each_named_node_given_by_key() {
     let document = small_document();
-    let (_, views) = hash_indexed_with_views(&document.index().unwrap());
+    let (_, views) = hash_indexed_with_views(&Indexed::of(&document).unwrap());
     let mut expected = views.decisions[&decision()].clone();
     let requirement = json!(key(4).to_string());
     expected[3][1]["subject"] = requirement.clone();
@@ -78,7 +79,7 @@ fn the_history_view_names_a_successor_by_its_key() {
 fn the_history_view_names_a_former_label_as_the_decision_view_does() {
     let mut document = small_document();
     document.decisions[0].consequences[0].subject = Some(NodeRef::Former(label("RQ-9")));
-    let (_, views) = hash_indexed_with_views(&document.index().unwrap());
+    let (_, views) = hash_indexed_with_views(&Indexed::of(&document).unwrap());
     let former = json!({ "formerLabel": "RQ-9" });
     assert_eq!(views.decisions[&decision()][6][0][2], former);
     assert_eq!(view(&document)[6][0][2], former);

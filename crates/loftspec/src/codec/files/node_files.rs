@@ -4,12 +4,12 @@
 
 use std::collections::BTreeMap;
 
-use super::error::SpecPath;
-use super::files::{MANIFEST, Role, Tree};
-use super::record::Rec;
-use super::schema::field;
+use super::Tree;
+use crate::codec::record::Rec;
+use crate::codec::schema::field;
 use crate::identity::Key;
 use crate::node::Node;
+use crate::paths::{MANIFEST, Role, SpecPath};
 use crate::slug::Slug;
 
 /// What a node stands under, as far as its file is concerned.

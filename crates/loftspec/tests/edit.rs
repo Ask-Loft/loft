@@ -6,7 +6,8 @@ use crate::common::editing::{
     found_node, number,
 };
 use crate::common::key;
-use loftspec::document::{Document, Edge};
+use loftspec::document::Document;
+use loftspec::edge::Edge;
 use loftspec::edit::{self, Found};
 use loftspec::ids::{ComponentId, NodeId};
 

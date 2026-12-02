@@ -15,7 +15,7 @@ use crate::decision::{
     Assessment, Consequence, Decision, DecisionOption, DecisionState, Driver, DriverPayload,
     NodeRef,
 };
-use crate::document::Edge;
+use crate::edge::Edge;
 use crate::identity::{Key, Label};
 use crate::ids::{ConsequenceId, DecisionId, DriverId, NodeId, OptionId};
 use crate::slug::Slug;

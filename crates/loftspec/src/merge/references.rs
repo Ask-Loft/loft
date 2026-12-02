@@ -13,8 +13,9 @@ use super::conflict::Side;
 use super::exist::{Fate, keep};
 use super::flat::Parent;
 use super::place::Placed;
-use crate::codec::schema::{Item, Shape, Target};
-use crate::codec::{ConflictRec, Rec, SideShape, Val, holder_path, side_shape, variant_holds};
+use crate::codec::schema::{self, Item, Shape, Target};
+use crate::codec::schema::{SideShape, side_shape};
+use crate::codec::{ConflictRec, Rec, Val, holder_path, variant_holds};
 use crate::identity::Key;
 
 /// Keeps every record a side deleted that a record the merge keeps references, and gives ours'
@@ -104,7 +105,7 @@ fn references(record: &Rec) -> Vec<Key> {
 
 fn fields_of(record: &Rec, keys: &mut Vec<Key>) {
     for (name, value) in &record.fields {
-        if let Some((_, field)) = record.kind.field(name) {
+        if let Some((_, field)) = schema::field_of(record.kind, name) {
             value_of(value, field.shape, keys);
         }
     }

@@ -7,9 +7,10 @@ use crate::common::merge::{
     three_requirements, with,
 };
 use crate::common::text::{COMPONENT, FEATURE, PRODUCT, files, indented, text};
-use loftspec::codec::{Problem, ReadError, Site, SpecPath};
+use loftspec::codec::{Problem, ReadError, Site};
 use loftspec::identity::Key;
 use loftspec::merge::{Input, MergeError, merge_file};
+use loftspec::paths::SpecPath;
 use loftspec::yaml::{Location, Position};
 
 /// How many records of the text carry `key`.

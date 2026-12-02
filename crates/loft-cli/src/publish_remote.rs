@@ -10,8 +10,9 @@ use std::fmt::Display;
 use std::path::Path;
 
 use loftspec::canonical::{Digest, canonical_bytes};
-use loftspec::codec::{Files, LABELS, SpecPath};
+use loftspec::codec::Files;
 use loftspec::document::Document;
+use loftspec::paths::{LABELS, SpecPath};
 use loftspec::publish::{Lock, ReadTree, Unverified, verify};
 use loftspec_store::FileStore;
 use serde_json::{Value, json};
@@ -19,9 +20,8 @@ use serde_json::{Value, json};
 use crate::escaped::{self, Escaped};
 use crate::interface;
 use crate::remote::head::{self, Head};
-use crate::remote::sha256_hex;
 use crate::remote::visibility::Visibility;
-use crate::remote::{self, Client, RemoteError, files, history};
+use crate::remote::{self, Client, RemoteError, files, history, sha256_hex};
 
 /// What a connected document is, as every refusal to publish one names it.
 pub const CONNECTED: &str = "the document is connected: a connected document is published only \

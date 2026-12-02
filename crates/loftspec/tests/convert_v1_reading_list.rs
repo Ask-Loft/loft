@@ -11,7 +11,7 @@ use crate::common::v1::key;
 use loftspec::codec;
 use loftspec::convert::v1::export::Export;
 use loftspec::convert::v1::{Conversion, Finding, convert};
-use loftspec::document::Edge;
+use loftspec::edge::Edge;
 use loftspec::hash::hash_document;
 use loftspec::identity::LabelPrefix;
 use loftspec::ids::{FeatureGroupId, NodeId, RequirementId};

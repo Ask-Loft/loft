@@ -7,9 +7,10 @@
 use std::path::{Component, Path, PathBuf};
 use std::{fs, io};
 
-use loftspec::codec::{ReadError, Role, SpecPath};
+use loftspec::codec::ReadError;
 use loftspec::identity::Label;
 use loftspec::merge::{Input, MergeError, merge_file};
+use loftspec::paths::{Role, SpecPath};
 use loftspec_store::StoreError;
 use loftspec_store::fs::{SPEC, write_outputs};
 use loftspec_store::merge_driver::{self, ATTRIBUTES};
@@ -17,10 +18,9 @@ use loftspec_store::repository::GitCommand;
 use serde_json::json;
 
 use crate::finish::Finished;
-use crate::json;
 use crate::out::{errln, outln};
 use crate::version::VERSION;
-use crate::yard;
+use crate::{json, yard};
 
 /// The command that starts `loft` where a project has it as an npm dev dependency.
 pub const NPM_COMMAND: &str = "npx --no-install loft";

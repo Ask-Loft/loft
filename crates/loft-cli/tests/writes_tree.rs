@@ -12,7 +12,7 @@ use crate::commands::{COMMANDS, Fixture, PRODUCT, command, fixture};
 use crate::common::{BESIDE, Scratch, stderr, stdout};
 use crate::conformance::{tagged, tagged_commands};
 use crate::snapshot::snapshot;
-use loftspec::codec::SpecPath;
+use loftspec::paths::SpecPath;
 use loftspec::publish::{LOCK, Lock};
 use loftspec_store::journal::{self, Changes, JOURNAL, RootPath};
 

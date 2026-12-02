@@ -7,7 +7,8 @@ use crate::common::text::{
     COMPONENT, DECISION, FEATURE, PRODUCT, edited, files, path, refused_in, text,
 };
 use crate::common::{component, key, proposed_decision, slug, small_document};
-use loftspec::codec::{self, Problem, ReadError, SpecPath};
+use loftspec::codec::{self, Problem, ReadError};
+use loftspec::paths::SpecPath;
 use loftspec::tree::RootComponent;
 
 const FEATURE_KEY: &str = "00000000-0000-7000-8000-000000000003";

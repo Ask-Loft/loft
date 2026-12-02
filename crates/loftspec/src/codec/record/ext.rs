@@ -3,8 +3,8 @@
 
 use std::collections::BTreeMap;
 
-use super::error::{Located, Problem};
-use super::record::Val;
+use super::Val;
+use crate::codec::error::{Located, Problem};
 use crate::ext::{Ext, ExtValue, in_range};
 use crate::names::Namespace;
 use crate::yaml::{self, Out, Style, Value};
@@ -15,16 +15,21 @@ const INTEGER: &str = "an integer from -9007199254740991 to 9007199254740991";
 /// Checks a node as a record's `ext`.
 pub(super) fn check(node: &yaml::Node) -> Result<Val, Located> {
     let Value::Mapping(entries) = &node.value else {
-        return Err(located(node, Problem::Expected("a mapping of namespaces")));
+        return Err(Located::new(
+            node.position,
+            Problem::Expected("a mapping of namespaces"),
+        ));
     };
     let mut ext = Ext::new();
     for entry in entries {
-        let namespace = Namespace::parse(&entry.key).map_err(|_| Located {
-            position: entry.key_position,
-            problem: Problem::Invalid {
-                value: entry.key.clone(),
-                expected: "an extension namespace",
-            },
+        let namespace = Namespace::parse(&entry.key).map_err(|_| {
+            Located::new(
+                entry.key_position,
+                Problem::Invalid {
+                    value: entry.key.clone(),
+                    expected: "an extension namespace",
+                },
+            )
         })?;
         ext.insert(namespace, value(&entry.value)?);
     }
@@ -50,15 +55,15 @@ fn value(node: &yaml::Node) -> Result<ExtValue, Located> {
             Ok(ExtValue::Text(scalar.text.clone()))
         }
         Value::Scalar(scalar) => plain(node, &scalar.text),
-        Value::Empty => Err(located(node, Problem::Expected("a value"))),
+        Value::Empty => Err(Located::new(node.position, Problem::Expected("a value"))),
     }
 }
 
 /// A plain scalar: `true`, `false`, or an integer in range written without leading zeros.
 fn plain(node: &yaml::Node, text: &str) -> Result<ExtValue, Located> {
     let invalid = |expected| {
-        located(
-            node,
+        Located::new(
+            node.position,
             Problem::Invalid {
                 value: text.to_owned(),
                 expected,
@@ -83,13 +88,6 @@ fn plain(node: &yaml::Node, text: &str) -> Result<ExtValue, Located> {
         .filter(|number| in_range(*number))
         .map(ExtValue::Integer)
         .ok_or_else(|| invalid(INTEGER))
-}
-
-const fn located(node: &yaml::Node, problem: Problem) -> Located {
-    Located {
-        position: node.position,
-        problem,
-    }
 }
 
 /// A node's `ext` as the writer lays it out.

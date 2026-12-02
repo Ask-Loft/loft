@@ -11,7 +11,7 @@ use super::context::Context;
 use super::markdown::outside_subset;
 use super::{Raw, RuleId};
 use crate::bindings::Citation;
-use crate::document::Edge;
+use crate::edge::Edge;
 use crate::identity::{Key, Label};
 use crate::ids::ElementId;
 use crate::node::Node;

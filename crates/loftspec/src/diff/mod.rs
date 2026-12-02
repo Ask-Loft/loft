@@ -16,7 +16,8 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::Value;
 
-use crate::document::{Document, EdgeKind, EdgeTarget};
+use crate::document::Document;
+use crate::edge::{EdgeKind, EdgeTarget};
 use crate::hash::own_views;
 use crate::identity::Key;
 use crate::ids::{DocumentId, ElementId, InterfaceId, NodeId};

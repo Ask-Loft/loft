@@ -8,9 +8,11 @@ use crate::common::interfaces::{INTERFACE, MODEL, provides};
 use crate::common::{key, slug, small_document};
 use loftspec::canonical::{Digest, Domain, digest};
 use loftspec::decision::NodeRef;
-use loftspec::document::{Document, Edge, SubjectRole};
+use loftspec::document::Document;
+use loftspec::edge::{Edge, SubjectRole};
 use loftspec::hash::{ContentHash, StateView, hash_document, hash_indexed_with_views, state_view};
 use loftspec::ids::{DecisionId, RequirementId};
+use loftspec::index::Indexed;
 use serde_json::{Value, json};
 
 /// [`requiring`] whose root Component provides the copied Interface and whose decision names
@@ -30,7 +32,7 @@ fn crossing() -> Document {
 
 /// The edges view's tuples of the type `kind`, each as its target's hash.
 fn targets(document: &Document, kind: &str) -> Vec<Value> {
-    let (_, views) = hash_indexed_with_views(&document.index().unwrap());
+    let (_, views) = hash_indexed_with_views(&Indexed::of(document).unwrap());
     let (_, _, edges) = (views.roots.into_iter())
         .find(|(name, _, _)| *name == "edges")
         .unwrap();
@@ -136,7 +138,7 @@ fn the_pins_digest_covers_each_pins_document_interface_sequence_state_root_and_h
 #[test]
 fn the_pins_are_sorted_by_document_key_then_interface_key() {
     let document = requiring_two();
-    let (_, views) = hash_indexed_with_views(&document.index().unwrap());
+    let (_, views) = hash_indexed_with_views(&Indexed::of(&document).unwrap());
     let (_, domain, pins) = (views.roots.into_iter())
         .find(|(name, _, _)| *name == "pins")
         .unwrap();

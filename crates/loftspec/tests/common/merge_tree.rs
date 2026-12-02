@@ -3,10 +3,11 @@
 
 use std::fmt::Write as _;
 
-use loftspec::codec::{self, Files, SpecPath};
+use loftspec::codec::{self, Files};
 use loftspec::document::Document;
 use loftspec::ids::RequirementId;
 use loftspec::merge::{MergedTree, merge_file, merge_tree};
+use loftspec::paths::SpecPath;
 use loftspec::tree::{Feature, Requirement};
 
 use super::text::linted;
@@ -122,7 +123,7 @@ pub fn carried(merged: &MergedTree, n: u32) -> usize {
     merged
         .files
         .iter()
-        .filter(|(path, _)| path.as_str() != codec::LABELS)
+        .filter(|(path, _)| path.as_str() != loftspec::paths::LABELS)
         .map(|(_, bytes)| String::from_utf8_lossy(bytes).matches(&line).count())
         .sum()
 }
