@@ -14,39 +14,22 @@ use super::unresolve_one::written_record;
 use crate::canonical::{Digest, Domain, digest};
 use crate::document::Document;
 use crate::identity::Key;
-use crate::kind::NodeKind;
+use crate::kind::RecordKind;
 
-/// What an own record is the record of.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub enum RecordKind {
-    Node(NodeKind),
-    Decision,
-    /// An entry of the tag registry.
-    Tag,
-    /// An entry of the category registry.
-    Category,
-    /// An entry of the term list.
-    Term,
-    /// The binding of an element, keyed by the element's key.
-    Binding,
-}
-
-impl RecordKind {
-    /// The kind of a record that has an own record view; none for a part of a record, such as a
-    /// decision's option or a Requirement's statement, and for the manifest and the counters.
-    const fn of(kind: Kind) -> Option<Self> {
-        Some(match kind {
-            Kind::Decision => Self::Decision,
-            Kind::TagEntry => Self::Tag,
-            Kind::CategoryEntry => Self::Category,
-            Kind::TermEntry => Self::Term,
-            Kind::Binding => Self::Binding,
-            _ => match kind.node_kind() {
-                Some(node) => Self::Node(node),
-                None => return None,
-            },
-        })
-    }
+/// The kind of a record that has an own record view; none for a part of a record, such as a
+/// decision's option or a Requirement's statement, and for the manifest and the counters.
+const fn record_kind(kind: Kind) -> Option<RecordKind> {
+    Some(match kind {
+        Kind::Decision => RecordKind::Decision,
+        Kind::TagEntry => RecordKind::Tag,
+        Kind::CategoryEntry => RecordKind::Category,
+        Kind::TermEntry => RecordKind::Term,
+        Kind::Binding => RecordKind::Binding,
+        _ => match kind.node_kind() {
+            Some(node) => RecordKind::Node(node),
+            None => return None,
+        },
+    })
 }
 
 /// One record's own record view and its digest.
@@ -95,7 +78,7 @@ pub fn own_record_digest(view: &Value) -> Digest {
 
 /// Adds the own record of `record` and of every record beneath it.
 fn collect(record: &Rec, records: &mut BTreeMap<(RecordKind, Key), OwnRecord>) {
-    if let Some(kind) = RecordKind::of(record.kind)
+    if let Some(kind) = record_kind(record.kind)
         && let Some(key) = record.key()
     {
         records.entry((kind, key)).or_insert_with(|| {

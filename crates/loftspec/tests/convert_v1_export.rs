@@ -7,7 +7,7 @@ use loftspec::convert::v1::export::{
     ComponentScope, DecisionState, DriverPayload, ElementPayload, Export, NodeType, Tier,
 };
 use loftspec::decision::{ConsequenceKind, Rating};
-use loftspec::document::SubjectRole;
+use loftspec::edge::SubjectRole;
 use serde_json::{Value, json};
 
 use crate::common::v1::{element, export, hash, live_export, node, read, subject, uuid};

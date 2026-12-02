@@ -1,6 +1,7 @@
 //! A document that holds an Interface, for the tests of the Interface kind and its edges.
 
-use loftspec::document::{Document, Edge};
+use loftspec::document::Document;
+use loftspec::edge::Edge;
 use loftspec::identity::Key;
 use loftspec::ids::{ComponentId, InterfaceId};
 use loftspec::slug::Slug;

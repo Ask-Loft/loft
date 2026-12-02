@@ -6,7 +6,7 @@ use loftspec::attributes::{
 };
 use loftspec::codec::schema::{Field, Item, Kind, Scalar};
 use loftspec::decision::{ConsequenceKind, DriverKind, Rating, StateKind};
-use loftspec::document::SubjectRole;
+use loftspec::edge::SubjectRole;
 use loftspec::statement::Form;
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};

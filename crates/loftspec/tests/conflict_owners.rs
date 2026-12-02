@@ -3,9 +3,10 @@
 
 use std::collections::BTreeSet;
 
-use loftspec::codec::{self, Rec, RecordKind, conflict_owner, own_records, read_tree};
+use loftspec::codec::{self, Rec, conflict_owner, own_records, read_tree};
 use loftspec::conflict::ConflictOwner;
 use loftspec::ids::{ConsequenceId, DecisionId, ElementId, RequirementId, TagId};
+use loftspec::kind::RecordKind;
 
 use crate::common::generated::rich_document;
 use crate::common::{key, small_document};

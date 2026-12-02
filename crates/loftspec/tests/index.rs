@@ -3,7 +3,7 @@
 
 use crate::common::{component, key, label, root, small_document, small_document_with};
 use loftspec::decision::{Decision, DecisionState};
-use loftspec::document::Edge;
+use loftspec::edge::Edge;
 use loftspec::ids::{
     ComponentId, CriterionId, DecisionId, ElementId, FeatureGroupId, FeatureId, NodeId, OptionId,
     ProductId, RequirementId,

@@ -6,11 +6,12 @@ use crate::common::copies::requiring;
 use crate::common::interfaces::{INTERFACE, MODEL, provides, with_interface};
 use crate::common::small_document;
 use loftspec::canonical::{Domain, canonical_bytes, digest};
-use loftspec::codec::{self, SpecPath};
+use loftspec::codec;
 use loftspec::document::Document;
 use loftspec::hash::{
     StateView, hash_document, hash_indexed_with_views, lint_digest, state_root, state_view,
 };
+use loftspec::paths::SpecPath;
 use serde_json::Value;
 
 const SMALL_DOCUMENT: &str = include_str!("../../../testdata/golden/small-document.json");

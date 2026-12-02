@@ -9,8 +9,9 @@ use super::defaults::{self, Kind, OPTIONS};
 use super::groups::{self, Groups};
 use super::lexicon::{self, Edits, Lexicon};
 use super::{RuleId, Severity};
-use crate::codec::{LINT, Problem, ReadError, SpecPath, Strict};
+use crate::codec::{Problem, ReadError, Strict};
 use crate::identity::Key;
+use crate::paths::{LINT, SpecPath};
 use crate::yaml::{self, Entry, Node, Position};
 
 /// LQ-008's comparison: names of at least `min_tokens` tokens are near-duplicates when their

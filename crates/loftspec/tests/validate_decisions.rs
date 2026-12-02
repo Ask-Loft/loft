@@ -7,7 +7,7 @@ use crate::common::decisions::{
 };
 use crate::common::{key, small_document};
 use loftspec::decision::DecisionState;
-use loftspec::document::{Edge, SubjectRole};
+use loftspec::edge::{Edge, SubjectRole};
 use loftspec::ids::{DecisionId, DriverId, OptionId};
 use loftspec::index::{IntegrityError, SupersessionCycle};
 use loftspec::validate::{ValidationError, validate};

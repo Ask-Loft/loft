@@ -7,7 +7,8 @@ use crate::common::editing::{
     editable, feature_id, features, found_node, group, number,
 };
 use crate::common::{key, product};
-use loftspec::document::{Document, Edge};
+use loftspec::document::Document;
+use loftspec::edge::Edge;
 use loftspec::edit::{self, Parent, Refusal, Subtree};
 use loftspec::ids::{ComponentId, ProductId};
 

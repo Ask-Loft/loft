@@ -6,7 +6,8 @@ use crate::common::interfaces::{INTERFACE, MODEL, interface, provides, requires,
 use crate::common::text::{COMPONENT, formatted, replaced, text};
 use crate::common::{component, key};
 use loftspec::codec::{self, Files};
-use loftspec::document::{Document, Edge, EdgeKind};
+use loftspec::document::Document;
+use loftspec::edge::{Edge, EdgeKind};
 use loftspec::fmt::format;
 use loftspec::hash::{hash_document, hash_indexed_with_views};
 use loftspec::ids::{ComponentId, InterfaceId};

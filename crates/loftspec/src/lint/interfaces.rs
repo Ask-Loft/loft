@@ -5,7 +5,7 @@ use std::collections::BTreeSet;
 
 use super::context::Context;
 use super::{Raw, RuleId};
-use crate::document::Edge;
+use crate::edge::Edge;
 use crate::ids::InterfaceId;
 
 pub(super) fn check(context: &Context<'_>, out: &mut Vec<Raw>) {

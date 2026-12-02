@@ -5,8 +5,7 @@
 use std::collections::BTreeMap;
 
 use super::conflict::{SideShape, side_shape};
-use super::error::SpecPath;
-use super::files::{Role, Tree};
+use super::files::Tree;
 use super::node_files::filed_in_order;
 use super::record::{ConflictRec, Rec, Val};
 use super::schema::{Item, Kind, Shape, field};
@@ -15,6 +14,8 @@ use crate::identity::Key;
 use crate::ids::{
     CategoryId, ConsequenceId, DecisionId, DriverId, ElementId, NodeId, OptionId, TagId, TermId,
 };
+use crate::paths::Role;
+use crate::paths::SpecPath;
 
 /// Every conflict the tree holds, in document order: the manifest's, each Product file's
 /// followed by its Feature files' in document order, the root Component files' and the decision

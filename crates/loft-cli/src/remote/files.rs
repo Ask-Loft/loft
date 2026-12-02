@@ -1,7 +1,8 @@
 //! A document's files as the remote's wire carries them: a list of objects, each with its `path`
 //! from the top of the tree, under `spec/`, and its `text`.
 
-use loftspec::codec::{Files, SpecPath};
+use loftspec::codec::Files;
+use loftspec::paths::SpecPath;
 use serde_json::Value;
 
 use crate::escaped::Escaped;

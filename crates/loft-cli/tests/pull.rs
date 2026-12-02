@@ -6,7 +6,8 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::process::Output;
 
-use loftspec::codec::{Files, SpecPath};
+use loftspec::codec::Files;
+use loftspec::paths::SpecPath;
 use loftspec::publish::Lock;
 use software_plant::BrowserScenario;
 use software_plant::remote::{RemoteScenario, StoredState, document_path};

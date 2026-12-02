@@ -6,7 +6,8 @@ use crate::common::small_document;
 use crate::common::text::{DECISION, FEATURE, PRODUCT, text};
 use crate::common::v1::{convert_value, full_export};
 use loftspec::codec::{self, Files};
-use loftspec::document::{Document, Edge, SubjectRole};
+use loftspec::document::Document;
+use loftspec::edge::{Edge, SubjectRole};
 use loftspec::hash::hash_document;
 use loftspec::ids::{ComponentId, DecisionId};
 

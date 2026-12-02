@@ -7,8 +7,9 @@ use std::collections::BTreeMap;
 use super::super::{merge_content, one_value};
 use super::TreeMergeError;
 use super::sides::Trees;
-use crate::codec::{CATEGORIES, Content, LABELS, LINT, MANIFEST, Role, SpecPath, TAGS, TERMS};
+use crate::codec::Content;
 use crate::identity::Label;
+use crate::paths::{CATEGORIES, LABELS, LINT, MANIFEST, Role, SpecPath, TAGS, TERMS};
 
 /// The merged single files, and the labels that two publishes gave apart.
 pub(super) struct Singles {

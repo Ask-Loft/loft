@@ -4,7 +4,6 @@
 //! out of it, as its own record view leaves them out.
 
 use super::canon::sort;
-use super::own_record::RecordKind;
 use super::record::Rec;
 use super::schema::{Kind, field};
 use super::unresolve::Edges;
@@ -12,6 +11,7 @@ use super::unresolve_singles::{binding_record, category_record, tag_record, term
 use crate::document::Document;
 use crate::identity::Key;
 use crate::kind::NodeKind;
+use crate::kind::RecordKind;
 use crate::node::Node;
 
 /// The record of kind `kind` keyed `key`, as the writer writes it; none where the document holds

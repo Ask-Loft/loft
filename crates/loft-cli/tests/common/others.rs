@@ -4,10 +4,11 @@
 
 use std::fs;
 
-use loftspec::codec::{self, MANIFEST, SpecPath};
+use loftspec::codec;
 use loftspec::document::{Document, OtherDocument};
 use loftspec::identity::Key;
 use loftspec::ids::{CriterionId, DocumentId};
+use loftspec::paths::{MANIFEST, SpecPath};
 use loftspec::publish::{Lock, publish_labels};
 use loftspec::slug::Slug;
 use serde_json::json;

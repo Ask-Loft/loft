@@ -7,10 +7,11 @@
 use std::collections::BTreeSet;
 use std::path::Path;
 
-use loftspec::codec::{self, Files, MANIFEST, SpecPath};
+use loftspec::codec::{self, Files};
 use loftspec::document::Document;
 use loftspec::fmt::format;
 use loftspec::merge::merge_tree;
+use loftspec::paths::{MANIFEST, SpecPath};
 use loftspec::publish::{LOCK, Lock};
 use loftspec_store::FileStore;
 use loftspec_store::journal::{self, Changes, RootPath};
@@ -223,7 +224,7 @@ fn from_head(
         .map_err(|error| refused(format!("the head does not merge: {error}")))?;
     let mut files = merged.files;
     // The head's bindings are the remote's, which alone gives labels.
-    let labels = SpecPath::new(codec::LABELS);
+    let labels = SpecPath::new(loftspec::paths::LABELS);
     match theirs.get(&labels) {
         Some(bytes) => files.insert(labels, bytes.clone()),
         None => files.remove(&labels),

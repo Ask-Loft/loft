@@ -6,7 +6,8 @@ use crate::common::small_document;
 use crate::common::text::formatted;
 use crate::common::text::{path, text};
 use loftspec::codec::{self, Files, Problem};
-use loftspec::document::{Document, Edge};
+use loftspec::document::Document;
+use loftspec::edge::Edge;
 
 /// A document can name a node in an edge only by its key, so the fixtures drop the edges that
 /// name the node whose key they clear.

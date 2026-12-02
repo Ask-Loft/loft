@@ -4,8 +4,9 @@
 //! supersedes them; `testdata/`; vendored files; and the released entries of `CHANGELOG.md`.
 
 use crate::common::{listed, workspace};
-use loftspec::codec::{self, Files, SpecPath};
+use loftspec::codec::{self, Files};
 use loftspec::ids::ElementId;
+use loftspec::paths::SpecPath;
 use software_plant::real_git::real_git;
 use std::collections::{HashMap, HashSet};
 use std::fs;

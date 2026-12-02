@@ -10,9 +10,10 @@ use crate::common::text::{
 };
 use crate::common::{key, label, small_document};
 use loftspec::check::check;
-use loftspec::codec::{self, Files, LABELS};
+use loftspec::codec::{self, Files};
 use loftspec::identity::LabelPrefix;
 use loftspec::ids::{ConstraintId, RequirementId};
+use loftspec::paths::LABELS;
 use loftspec::publish::{
     Allocated, Made, NamedAsFormer, Publication, PublishedAt, ReadTree, Refusal, publish,
     publish_labels,

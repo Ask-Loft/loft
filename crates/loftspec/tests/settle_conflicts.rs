@@ -258,6 +258,6 @@ fn settling_a_slug_by_a_side_gives_the_record_that_slug_and_its_file_the_path_it
     let settled = settled(&document, "slug", &Settlement::Theirs);
     let slug = &settled.products[0].feature_groups[0].features[1].slug;
     assert_eq!(slug, &crate::common::slug("label-rules"));
-    let path = codec::SpecPath::new("products/example-product/identity/label-rules.yaml");
+    let path = loftspec::paths::SpecPath::new("products/example-product/identity/label-rules.yaml");
     assert!(codec::write(&settled).contains_key(&path));
 }

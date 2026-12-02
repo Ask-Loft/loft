@@ -8,7 +8,8 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use crate::copy::Foreign;
 use crate::decision::{Decision, DecisionState, DriverPayload, NodeRef};
-use crate::document::{Document, EdgeTarget};
+use crate::document::Document;
+use crate::edge::EdgeTarget;
 use crate::identity::Key;
 use crate::ids::{DecisionId, ElementId, NodeId, OptionId};
 use crate::node::Node;

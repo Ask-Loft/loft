@@ -5,20 +5,21 @@
 use super::schema::field;
 use std::collections::BTreeMap;
 
-use super::error::{Problem, ReadError, SpecPath};
-use super::files::{CATEGORIES, LABELS, MANIFEST, Role, TAGS, TERMS, Tree};
+use super::error::{Problem, ReadError};
+use super::files::Tree;
 use super::record::{Rec, Val};
 use super::schema::Kind;
 use crate::canonical::Digest;
 use crate::decision::{NodeRef, StateKind};
-use crate::document::{
-    CategoryEntry, DerivedFrom, Document, Edge, OtherDocument, TagEntry, TermEntry,
-};
+use crate::document::{CategoryEntry, DerivedFrom, Document, OtherDocument, TagEntry, TermEntry};
+use crate::edge::Edge;
 use crate::identity::{Key, Label, LabelPrefix};
 use crate::ids::{
     AuthoredStateId, CategoryId, DecisionId, DocumentId, ElementId, NodeId, TagId, TermId,
 };
 use crate::names::{CategoryName, TagName};
+use crate::paths::SpecPath;
+use crate::paths::{CATEGORIES, LABELS, MANIFEST, Role, TAGS, TERMS};
 use crate::slug::Slug;
 use crate::yaml::Position;
 

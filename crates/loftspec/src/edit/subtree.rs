@@ -3,7 +3,7 @@
 
 use std::collections::BTreeSet;
 
-use crate::document::Edge;
+use crate::edge::Edge;
 use crate::ids::{ElementId, NodeId};
 use crate::kind::NodeKind;
 use crate::node::Node;

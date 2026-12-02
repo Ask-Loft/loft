@@ -7,7 +7,8 @@ use crate::common::interfaces::{INTERFACE, MODEL, interface, provides, with_inte
 use crate::common::text::{path, text};
 use crate::common::{criterion, key, requirement, slug};
 use loftspec::codec::{self, Files, Problem, copy_of};
-use loftspec::document::{Document, Edge};
+use loftspec::document::Document;
+use loftspec::edge::Edge;
 use loftspec::fmt::format;
 use loftspec::ids::{CriterionId, DocumentId, ElementId};
 use loftspec::publish::allocate;

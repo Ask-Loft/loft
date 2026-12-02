@@ -4,9 +4,10 @@
 
 use crate::common::key;
 use loftspec::check::Placed;
-use loftspec::codec::{Site, SpecPath};
+use loftspec::codec::Site;
 use loftspec::index::IntegrityError;
 use loftspec::lint::{Finding, RuleId, Severity, Subject};
+use loftspec::paths::SpecPath;
 use loftspec::validate::ValidationError;
 use loftspec::yaml::{Location, Position};
 

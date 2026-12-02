@@ -8,8 +8,8 @@ use crate::decision::{
     Assessment, Consequence, ConsequenceKind, Decision, DecisionOption, DecisionState, Driver,
     DriverPayload, Rating, StateKind,
 };
-use crate::document::Edge;
-use crate::document::SubjectRole;
+use crate::edge::Edge;
+use crate::edge::SubjectRole;
 use crate::ids::{ConsequenceId, DecisionId, DriverId, ElementId, OptionId};
 
 impl Resolver<'_> {

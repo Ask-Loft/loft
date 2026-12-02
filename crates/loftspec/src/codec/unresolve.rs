@@ -5,7 +5,7 @@ use super::schema::field;
 use crate::ext::Ext;
 use std::collections::BTreeMap;
 
-use super::files::{Content, Role, Tree};
+use super::files::{Content, Tree};
 use super::node_files::{Under, node_files};
 use super::record::{Rec, Val};
 use super::schema::Kind;
@@ -13,10 +13,12 @@ use super::unresolve_parts::{decision_fields, foreign_ref, node_ref, statement, 
 use super::unresolve_singles::{category_record, labels, manifest, tag_record, term_record};
 use crate::copy::Copy;
 use crate::decision::Decision;
-use crate::document::{Document, Edge};
+use crate::document::Document;
+use crate::edge::Edge;
 use crate::identity::Key;
 use crate::ids::{ElementId, NodeId};
 use crate::node::Node;
+use crate::paths::Role;
 use crate::slug::Slug;
 use crate::tree::{
     Component, Constraint, Criterion, Details, Feature, FeatureGroup, Interface, Product,

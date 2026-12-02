@@ -4,8 +4,8 @@
 
 use std::collections::BTreeMap;
 
-use loftspec::codec::{LABELS, SpecPath};
 use loftspec::fmt::format;
+use loftspec::paths::{LABELS, SpecPath};
 use loftspec::publish::{self, Lock, Made, Publication, PublishedAt};
 use serde_json::{Value, json};
 

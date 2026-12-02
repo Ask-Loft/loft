@@ -7,8 +7,9 @@
 
 use crate::bindings::{Bindings, Citation};
 use crate::codec::schema::{Item, Scalar, Shape, field};
-use crate::codec::{Files, LABELS, Mode, Rec, SpecPath, Val, read_file, write_content};
+use crate::codec::{Files, Mode, Rec, Val, read_file, write_content};
 use crate::identity::Key;
+use crate::paths::{LABELS, SpecPath};
 use crate::prose::label_spans;
 
 use super::Relabel;

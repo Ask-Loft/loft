@@ -623,7 +623,7 @@ links:
     tests:
       - file: "crates/loftspec/tests/codec_read.rs"
         name: "a_former_label_reads_as_a_former_label"
-        body: 8b55dfb2152ccd88d8bb4c9daeb583b9da3fc32e0e8843842eb64017a375b2f2
+        body: 9aa14a11cd96b39cf1eb931c437f7ed79c4676724d4840546f81f4f3e101ea0b
   - node: 01a137a8-ae5b-7395-a025-0da98138cce8
     reviewed: 6bacba778bb9dbab0f60ca6b9fe4db00e5386aebcae3a2b381231737cf884502
     tests:
@@ -2222,7 +2222,7 @@ links:
         body: ebe77d309ce0dbdd175550b66e7b5460d8b1b8016cb25caac403b4503205782f
       - file: "crates/loftspec/tests/codec_read.rs"
         name: "a_former_label_reads_as_a_former_label"
-        body: 8b55dfb2152ccd88d8bb4c9daeb583b9da3fc32e0e8843842eb64017a375b2f2
+        body: 9aa14a11cd96b39cf1eb931c437f7ed79c4676724d4840546f81f4f3e101ea0b
   - node: 1624f08c-5f87-443f-8715-8ac1f899c7b2
     reviewed: 9d02074384a49f47bc7b49f8d50be807ee2f1790e8622c9fc841d1e248f28ee5
     tests:
@@ -2300,7 +2300,7 @@ links:
     tests:
       - file: "crates/loftspec/tests/codec_read.rs"
         name: "a_former_label_reads_as_a_former_label"
-        body: 8b55dfb2152ccd88d8bb4c9daeb583b9da3fc32e0e8843842eb64017a375b2f2
+        body: 9aa14a11cd96b39cf1eb931c437f7ed79c4676724d4840546f81f4f3e101ea0b
       - file: "crates/loftspec/tests/codec_sites.rs"
         name: "a_subject_edge_from_a_node_is_refused"
         body: ebe77d309ce0dbdd175550b66e7b5460d8b1b8016cb25caac403b4503205782f
@@ -2651,7 +2651,7 @@ links:
         body: 514d7a0da83a422101b97c6d953183752f27aebd5871134a88028ebe7b62aef6
       - file: "crates/loftspec/tests/codec_read.rs"
         name: "a_former_label_reads_as_a_former_label"
-        body: 8b55dfb2152ccd88d8bb4c9daeb583b9da3fc32e0e8843842eb64017a375b2f2
+        body: 9aa14a11cd96b39cf1eb931c437f7ed79c4676724d4840546f81f4f3e101ea0b
   - node: 8343bb90-b218-4e3e-9ba6-ee81fafbe39e
     reviewed: 35da7a7bd95e0f9c2c5c142b76d053bb43923ba32c4f31199b8d409d30bd84bd
     tests:
@@ -10340,7 +10340,7 @@ links:
     tests:
       - file: "crates/loftspec/tests/merge_tree_moves.rs"
         name: "a_record_both_sides_moved_apart_from_a_parent_neither_holds_is_where_ours_put_it"
-        body: efa9c75219f6893b257d7377294448d58da13b35df891aea2987b008ecef069e
+        body: 217c6da9fcf373fac9f46204b514bc1823c05db02b30683571c1be5cf90b090d
   - node: 01a158d8-c6e0-708e-a3c7-640cdc54a480
     reviewed: 8584144626c0902bd412fc90bf402c25036a2cc0ae75f35ba55c9b1d39c55a06
     tests:
@@ -10541,7 +10541,7 @@ links:
         body: 1402ad641bc85565afed72f05f0c2802bebde362ead4fb32c50d4a4a3e6c8f11
       - file: "crates/loftspec/tests/settle_conflicts.rs"
         name: "settling_a_slug_by_a_side_gives_the_record_that_slug_and_its_file_the_path_it_names"
-        body: 95cf8103824a5de8da38335f23b38513f64431810511c77fa9525cf7b0dda372
+        body: a86393b0c672d6d8d02e5005d58a329d2bf1c0a34cc4c460f1d4c271804ede3b
   - node: 01a15fdc-a1db-756d-9d40-05f854b153f2
     reviewed: 11027a0b367eed2c861f046de209817a2f0e0032edcb514d2d76b48d4e4b278c
     tests:
@@ -10613,7 +10613,7 @@ links:
     tests:
       - file: "crates/loftspec/tests/settle_structure.rs"
         name: "settling_by_deletion_names_a_node_a_retired_decision_references_by_its_former_label"
-        body: 34fb39563afd9c473209a3ce0636a121c35ea52355ed6ee484a2c275111f4981
+        body: 4ed7066a523a437b069e83701c8d8f9a60eada053a3427602d44cf74e90646f9
   - node: 01a15ff9-7815-7465-989c-24167bcd081c
     reviewed: 57dcccca00820f526590cba8160cb55dee9cf8551b8ab08355795651634026e0
     tests:
@@ -16421,7 +16421,7 @@ links:
         body: ff73c52cd0efb0ba873a66987fd3db25a4cac70a6899077794ab19145af431e0
       - file: "crates/loftspec-store/tests/git_contract_base.rs"
         name: "the_port_reads_the_same_base_and_files_from_the_simulator_and_real_git"
-        body: 4aa0f9c2fc5206e5c08758c2f8f1ff7abb2dc740f41ceae3dcb3bf73f9ddb7b7
+        body: 28e25eaf487eacf1b57314ccc72de3367eebe93996cab1c50d4bbf389fcb7682
   - node: 01a144ee-c59f-7034-9c62-3c5f959d6c4f
     reviewed: 95f8890828b0838868524ba533be38877c02adf37c74c3f92f015d74b8d0f0cc
     tests:
@@ -17771,7 +17771,7 @@ links:
         body: 8976efd4f0561efe632041ee9340c14e665726affb9193c93e63801254b9747f
       - file: "crates/loft-cli/tests/interface_add.rs"
         name: "without_a_kept_sign_in_the_person_is_signed_in_to_the_other_remote_first"
-        body: 6658f42dcf37e85697b9062691de762a1ae8ffa9d416d093059cf3a8e65181da
+        body: 4976403f95e93e9d515245d73361284684dd9cbd99941d99bf46ff62392a7cea
   - node: 01a1f981-4db0-72b8-8a39-a6e1b6d6cb59
     reviewed: bff9df52f4a6ce2d862f7303724f2544bcb063a7c804f88367b4a6b5b4fcb00d
     tests:

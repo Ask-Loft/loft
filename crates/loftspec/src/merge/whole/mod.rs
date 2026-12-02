@@ -12,9 +12,10 @@ use std::fmt;
 
 use super::tree::{Referenced, merge_flat};
 use super::{Input, MergeError, count};
-use crate::codec::{Files, ReadError, SpecPath, read_tree};
+use crate::codec::{Files, ReadError, read_tree};
 use crate::document::Document;
 use crate::identity::{Key, Label};
+use crate::paths::SpecPath;
 
 /// The merged tree, every file in canonical layout, the document it reads into, how many conflict
 /// records it holds, and the labels that two publishes gave apart.

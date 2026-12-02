@@ -13,9 +13,9 @@ pub(crate) const FIRST: &str = "first";
 pub use settle::{SettleError, Settlement, settle};
 
 use crate::canonical::{Digest, Domain, digest};
-use crate::codec::RecordKind;
-use crate::codec::{LABELS, MANIFEST, SpecPath};
 use crate::ext::Ext;
+use crate::kind::RecordKind;
+use crate::paths::{LABELS, MANIFEST, SpecPath};
 use serde_json::{Value, json};
 use std::fmt;
 

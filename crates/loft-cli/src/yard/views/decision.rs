@@ -7,7 +7,8 @@ use std::collections::BTreeMap;
 
 use loftspec::codec::{self, Files};
 use loftspec::decision::{Decision, DecisionState, Driver, DriverPayload, NodeRef};
-use loftspec::document::{Document, Edge};
+use loftspec::document::Document;
+use loftspec::edge::Edge;
 use loftspec::identity::Key;
 use loftspec::ids::OptionId;
 use loftspec::index::selected_option;

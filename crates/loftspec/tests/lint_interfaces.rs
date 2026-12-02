@@ -4,7 +4,8 @@
 use crate::common::interfaces::{INTERFACE, MODEL, interface, provides, requires, with_interface};
 use crate::common::key;
 use crate::common::lint::{findings, keys_of, severity};
-use loftspec::document::{Document, Edge};
+use loftspec::document::Document;
+use loftspec::edge::Edge;
 use loftspec::identity::Key;
 use loftspec::lint::{RuleId, Severity};
 

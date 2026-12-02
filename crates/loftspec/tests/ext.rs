@@ -6,12 +6,13 @@ use std::collections::BTreeMap;
 
 use loftspec::canonical::{Domain, digest};
 use loftspec::check::check;
-use loftspec::codec::{self, Files, SpecPath};
+use loftspec::codec::{self, Files};
 use loftspec::document::Document;
 use loftspec::ext::{self, Ext, ExtValue};
 use loftspec::hash::{ContentHash, hash_document, hash_indexed_with_views};
 use loftspec::merge::merge_file;
 use loftspec::names::Namespace;
+use loftspec::paths::SpecPath;
 use loftspec::render::render;
 use loftspec::tree::{Component, Details, Feature, Section};
 use serde_json::json;

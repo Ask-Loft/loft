@@ -8,9 +8,10 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::codec::schema::{Item, Kind, field};
-use crate::codec::{Content, Rec, Role, Tree, Val, keyed_records};
+use crate::codec::{Content, Rec, Tree, Val, keyed_records};
 use crate::decision::StateKind;
 use crate::identity::{Key, Label};
+use crate::paths::Role;
 
 /// The departed bindings of a tree: the live label of each key no element carries, and the key
 /// of each departed label whose key an element carries again.

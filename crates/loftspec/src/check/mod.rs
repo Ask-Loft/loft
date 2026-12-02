@@ -9,13 +9,12 @@ mod baseline;
 use std::convert::Infallible;
 use std::fmt;
 
-use crate::codec::{
-    Files, LABELS, LINT, MANIFEST, ReadError, Site, Sites, SpecPath, read_sited, write_sites,
-};
+use crate::codec::{Files, ReadError, Site, Sites, read_sited, write_sites};
 use crate::conflict::ConflictOwner;
 use crate::document::Document;
 use crate::hash::{DocumentHashes, hash_document};
 use crate::lint::{Finding, LintConfig, lint};
+use crate::paths::{LABELS, LINT, MANIFEST, SpecPath};
 use crate::validate::{ValidationError, conflict_errors, index_errors, validate};
 
 pub use baseline::{

@@ -8,7 +8,7 @@ use crate::attributes::{
     BandKind, Boundary, ConservationKind, QaKind, QualityAggregation, QualityBand, QualityTarget,
     TechnicalBinding, VerificationFate,
 };
-use crate::document::Edge;
+use crate::edge::Edge;
 use crate::ext::Ext;
 use crate::ids::{
     ComponentId, ConstraintId, CriterionId, ElementId, FeatureGroupId, FeatureId, InterfaceId,

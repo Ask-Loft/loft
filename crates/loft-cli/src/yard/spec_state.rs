@@ -5,7 +5,7 @@
 
 use std::path::{Path, PathBuf};
 
-use loftspec::codec::MANIFEST;
+use loftspec::paths::MANIFEST;
 use loftspec_store::repository::GitCommand;
 use yardlog::Agent;
 use yardlog_store::home::Home;

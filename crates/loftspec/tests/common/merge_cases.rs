@@ -5,8 +5,9 @@ use std::fmt;
 use std::sync::LazyLock;
 
 use loftspec::codec::schema::Kind;
-use loftspec::codec::{self, Files, SpecPath};
+use loftspec::codec::{self, Files};
 use loftspec::merge::{MergeError, Merged, merge_file};
+use loftspec::paths::SpecPath;
 use proptest::prelude::*;
 
 use super::edit_tree::Top;
@@ -35,7 +36,7 @@ pub const FIXTURES: [Fixture; 4] = [
         top: Top::Record(Kind::Product),
     },
     Fixture {
-        path: codec::TAGS,
+        path: loftspec::paths::TAGS,
         top: Top::Registry,
     },
 ];

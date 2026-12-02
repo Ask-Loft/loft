@@ -6,7 +6,8 @@ use std::fs;
 
 use crate::common::Scratch;
 use crate::fixtures::{LINT_CONFIG, converted, with_lint};
-use loftspec::codec::{Files, LABELS, SpecPath};
+use loftspec::codec::Files;
+use loftspec::paths::{LABELS, SpecPath};
 use loftspec::publish::{LOCK, Lock};
 use loftspec_store::journal::JOURNAL;
 use loftspec_store::{DocumentStore, FileStore, StoreError};

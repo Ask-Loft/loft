@@ -144,3 +144,18 @@ impl FromStr for NodeKind {
             .ok_or_else(|| UnknownKind(text.to_owned()))
     }
 }
+
+/// What an own record is the record of.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum RecordKind {
+    Node(NodeKind),
+    Decision,
+    /// An entry of the tag registry.
+    Tag,
+    /// An entry of the category registry.
+    Category,
+    /// An entry of the term list.
+    Term,
+    /// The binding of an element, keyed by the element's key.
+    Binding,
+}

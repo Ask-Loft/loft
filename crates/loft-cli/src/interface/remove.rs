@@ -5,7 +5,8 @@
 use std::collections::BTreeSet;
 use std::path::Path;
 
-use loftspec::codec::{self, Files, MANIFEST, SpecPath};
+use loftspec::codec::{self, Files};
+use loftspec::paths::{MANIFEST, SpecPath};
 use loftspec_store::journal::{self, Changes};
 use serde_json::json;
 

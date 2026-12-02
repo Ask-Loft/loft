@@ -5,7 +5,8 @@
 //! applies to any document and shrinks as proptest shrinks the indices.
 
 use loftspec::decision::{DecisionState, DriverPayload, NodeRef};
-use loftspec::document::{Document, Edge, EdgeTarget};
+use loftspec::document::Document;
+use loftspec::edge::{Edge, EdgeTarget};
 use loftspec::edit;
 use loftspec::ids::{DecisionId, ElementId, NodeId};
 use loftspec::kind::NodeKind;

@@ -9,10 +9,12 @@ use std::fs;
 use std::path::Path;
 
 use loftspec::check::{Checked, check, linted, validated};
-use loftspec::codec::{self, Files, LINT, SpecPath, read_sited};
+use loftspec::codec::{self, Files, read_sited};
 use loftspec::conflict::{Conflict, ConflictOwner, ConflictValue, FieldPath};
-use loftspec::document::{Document, Edge};
+use loftspec::document::Document;
+use loftspec::edge::Edge;
 use loftspec::ids::{ComponentId, ElementId, FeatureId, RequirementId};
+use loftspec::paths::{LINT, SpecPath};
 use loftspec::publish::{Made, PublishedAt, ReadTree, publish};
 use loftspec::yaml::{Location, Position};
 use proptest::prelude::*;

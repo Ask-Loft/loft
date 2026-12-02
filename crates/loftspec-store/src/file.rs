@@ -4,9 +4,10 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use loftspec::codec::{self, Files, SpecPath};
+use loftspec::codec::{self, Files};
 use loftspec::convert::SidecarFile;
 use loftspec::document::Document;
+use loftspec::paths::SpecPath;
 use loftspec::publish::{LOCK, Lock};
 use loftspec::trace::{TRACE, TestFile, TestFiles};
 

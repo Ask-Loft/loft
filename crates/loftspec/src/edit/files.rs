@@ -3,10 +3,11 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::codec::{SpecPath, Under, node_files};
+use crate::codec::{Under, node_files};
 use crate::document::Document;
 use crate::ids::NodeId;
 use crate::node::Node;
+use crate::paths::SpecPath;
 use crate::slug::Slug;
 
 use super::Refusal;

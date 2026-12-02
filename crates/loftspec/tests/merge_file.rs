@@ -6,8 +6,9 @@ use crate::common::merge::{
     CRITERION, feature, merge_at, merged, requirement, three_requirements, with,
 };
 use crate::common::text::{FEATURE, files, text};
-use loftspec::codec::{self, SpecPath};
+use loftspec::codec;
 use loftspec::merge::{Input, MergeError, merge_file};
+use loftspec::paths::SpecPath;
 
 const SHALL: &str = "shall: \"write a key on every node.\"";
 const CRITERION_BLOCK: &str = "      - key: 00000000-0000-7000-8000-000000000005

@@ -5,7 +5,8 @@ use crate::common::decisions::{DECISION, add_decision, decision_id, set_state, s
 use crate::common::{component, key, label, root, small_document};
 use loftspec::bindings::BindingError;
 use loftspec::decision::{DecisionState, NodeRef};
-use loftspec::document::{Document, Edge, SubjectRole};
+use loftspec::document::Document;
+use loftspec::edge::{Edge, SubjectRole};
 use loftspec::identity::Label;
 use loftspec::ids::{ComponentId, ElementId, FeatureId, OptionId, ProductId, RequirementId};
 use loftspec::index::IntegrityError;

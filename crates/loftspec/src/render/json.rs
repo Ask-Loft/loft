@@ -21,7 +21,8 @@ use serde_json::{Value, json};
 
 use super::Labels;
 use crate::canonical::canonical_bytes;
-use crate::document::{Document, EdgeTarget, SubjectRole};
+use crate::document::Document;
+use crate::edge::{EdgeTarget, SubjectRole};
 use crate::hash::Views;
 
 pub(super) fn render(document: &Document, state: &str, views: &Views, labels: &Labels) -> Vec<u8> {

@@ -6,7 +6,8 @@ use loftspec::attributes::Boundary;
 use loftspec::canonical::Digest;
 use loftspec::convert::v1::{Conversion, ConvertError, Finding};
 use loftspec::decision::{ConsequenceKind, DecisionState, DriverPayload, NodeRef, Rating};
-use loftspec::document::{DerivedFrom, Edge, SubjectRole};
+use loftspec::document::DerivedFrom;
+use loftspec::edge::{Edge, SubjectRole};
 use loftspec::hash::{hash_document, hash_indexed_with_views};
 use loftspec::identity::Label;
 use loftspec::ids::{

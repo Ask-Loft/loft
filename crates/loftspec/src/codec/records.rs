@@ -6,7 +6,6 @@ use std::collections::BTreeMap;
 
 use serde_json::{Map, Value};
 
-use super::SpecPath;
 use super::canon::canonicalize;
 use super::files::keyed_records;
 use super::record::{Rec, Val};
@@ -14,6 +13,7 @@ use super::schema::{Field, Item, Kind, Scalar, field};
 use super::unresolve::unresolve_elements;
 use crate::document::Document;
 use crate::ids::{DecisionId, NodeId};
+use crate::paths::SpecPath;
 
 /// The records of a document's nodes and decisions, by ID, and the file of each node without a
 /// key.

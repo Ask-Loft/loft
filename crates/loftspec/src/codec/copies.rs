@@ -4,8 +4,8 @@
 
 use std::collections::BTreeMap;
 
-use super::error::{Problem, ReadError, SpecPath};
-use super::files::{Content, Role, Tree};
+use super::error::{Problem, ReadError};
+use super::files::{Content, Tree};
 use super::layout::{Sites, read_tree};
 use super::record::{Mode, Rec, Val};
 use super::resolve::{Resolver, resolve};
@@ -18,6 +18,8 @@ use crate::hash::ContentHash;
 use crate::identity::{Key, Label};
 use crate::ids::{InterfaceId, NodeId};
 use crate::node::Node;
+use crate::paths::Role;
+use crate::paths::SpecPath;
 use crate::slug::Slug;
 use crate::yaml;
 

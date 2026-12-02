@@ -17,7 +17,8 @@ pub use tree::ContentHash;
 
 use crate::canonical::{Digest, Domain, canonical_bytes, digest, digest_array};
 use crate::decision::{Decision, DecisionState};
-use crate::document::{Document, Edge, EdgeTarget, SubjectRole};
+use crate::document::Document;
+use crate::edge::{Edge, EdgeTarget, SubjectRole};
 use crate::ext::Ext;
 use crate::identity::{Key, Label};
 use crate::ids::{DecisionId, ElementId, NodeId};

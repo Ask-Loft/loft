@@ -4,11 +4,11 @@
 
 use crate::common::comparing::{compared, version};
 use crate::common::{key, label, small_document, term};
-use loftspec::codec::SpecPath;
 use loftspec::conflict::{Conflict, ConflictOwner, FieldPath};
 use loftspec::diff::{Part, Refusal, Version, Which, compare};
 use loftspec::document::Document;
 use loftspec::ids::RequirementId;
+use loftspec::paths::SpecPath;
 
 /// The flags of comparing the small document with itself edited by `edit`.
 fn flags(edit: impl Fn(&mut Document)) -> [bool; 5] {

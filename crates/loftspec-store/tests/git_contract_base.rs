@@ -190,7 +190,7 @@ fn the_port_reads_the_same_base_and_files_from_the_simulator_and_real_git() {
         let files = read.1.unwrap();
         let paths: Vec<&str> = files
             .keys()
-            .map(loftspec::codec::SpecPath::as_str)
+            .map(loftspec::paths::SpecPath::as_str)
             .collect();
         assert_eq!(
             paths,
@@ -343,7 +343,7 @@ fn the_port_reads_the_same_lock_history_and_published_files_from_the_simulator_a
             let read = port.lock_and_spec_at(&root, commit).unwrap();
             let lock = format!("{{\"publishSequence\":{sequence}}}\n");
             assert_eq!(read.0.as_deref(), Some(lock.as_bytes()), "{sub:?}");
-            let product = loftspec::codec::SpecPath::new("products/a/product.yaml");
+            let product = loftspec::paths::SpecPath::new("products/a/product.yaml");
             let text = format!("name: \"{sequence}\"\n");
             assert_eq!(read.1[&product], text.as_bytes(), "{sub:?}");
             assert!(!read.1.keys().any(|path| path.as_str() == ".DS_Store"));

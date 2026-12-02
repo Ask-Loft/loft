@@ -7,9 +7,10 @@
 use std::path::{Component, Path, PathBuf};
 use std::{fs, io};
 
-use loftspec::codec::{ReadError, Role, SpecPath};
+use loftspec::codec::ReadError;
 use loftspec::identity::Label;
 use loftspec::merge::{Input, MergeError, merge_file};
+use loftspec::paths::{Role, SpecPath};
 use loftspec_store::StoreError;
 use loftspec_store::fs::{SPEC, write_outputs};
 use loftspec_store::merge_driver::{self, ATTRIBUTES};

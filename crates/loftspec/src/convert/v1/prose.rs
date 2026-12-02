@@ -10,7 +10,7 @@ use super::Finding;
 use super::export::Export;
 use super::tree::NodeIds;
 use crate::bindings::{Bindings, Counters};
-use crate::document::Edge;
+use crate::edge::Edge;
 use crate::ids::ElementId;
 use crate::prose::{heading_lines, label_references};
 

@@ -7,11 +7,13 @@ use crate::common;
 use crate::common::publishing::{at, clean_on, publish_files};
 use crate::common::{key, small_document};
 use loftspec::canonical::Digest;
-use loftspec::codec::{self, Files, LABELS, SpecPath};
+use loftspec::codec::{self, Files};
 use loftspec::decision::NodeRef;
-use loftspec::document::{DerivedFrom, Document, Edge, SubjectRole};
+use loftspec::document::{DerivedFrom, Document};
+use loftspec::edge::{Edge, SubjectRole};
 use loftspec::hash::hash_document;
 use loftspec::ids::{AuthoredStateId, DecisionId};
+use loftspec::paths::{LABELS, SpecPath};
 use loftspec::publish::{
     Lock, Publication, ReadTree, Refusal, RepoState, Root, Unverified, verify,
 };

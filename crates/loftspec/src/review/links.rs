@@ -6,7 +6,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::decision::{DriverPayload, NodeRef};
-use crate::document::{Document, Edge, SubjectRole, TermEntry};
+use crate::document::{Document, TermEntry};
+use crate::edge::{Edge, SubjectRole};
 use crate::ids::{DecisionId, ElementId, NodeId};
 use crate::lint::{Prose, phrase};
 use crate::node::Node;

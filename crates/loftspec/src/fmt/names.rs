@@ -6,8 +6,9 @@
 use std::collections::{BTreeSet, HashMap};
 
 use crate::codec::schema::{Kind, Target, field};
-use crate::codec::{Problem, ReadError, Rec, SpecPath, Tree, Val, keyed_records, statement_of};
+use crate::codec::{Problem, ReadError, Rec, Tree, Val, keyed_records, statement_of};
 use crate::kind::NodeKind;
+use crate::paths::SpecPath;
 
 use super::foreign::Foreign;
 

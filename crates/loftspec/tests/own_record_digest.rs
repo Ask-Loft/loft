@@ -6,13 +6,16 @@
 use std::collections::BTreeSet;
 
 use loftspec::canonical::{Digest, Domain, digest};
-use loftspec::codec::{self, RecordKind, SpecPath, own_record_digest};
+use loftspec::codec::{self, own_record_digest};
 use loftspec::decision::{DecisionState, Rating, StateKind};
-use loftspec::document::{Document, Edge, SubjectRole};
+use loftspec::document::Document;
+use loftspec::edge::{Edge, SubjectRole};
 use loftspec::ext::ExtValue;
 use loftspec::hash::hash_document;
 use loftspec::ids::{ComponentId, CriterionId, DecisionId, OptionId, RequirementId};
+use loftspec::kind::RecordKind;
 use loftspec::names::{Namespace, TagName};
+use loftspec::paths::SpecPath;
 use loftspec::statement::{EarsForm, Statement};
 use loftspec::tree::{Feature, Requirement};
 use proptest::prelude::*;

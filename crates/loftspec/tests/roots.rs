@@ -6,7 +6,8 @@ use crate::common::{
 };
 use loftspec::canonical::{Digest, Domain, digest};
 use loftspec::decision::DecisionState;
-use loftspec::document::{CategoryEntry, DerivedFrom, Document, Edge};
+use loftspec::document::{CategoryEntry, DerivedFrom, Document};
+use loftspec::edge::Edge;
 use loftspec::hash::{ContentHash, Roots, hash_document, hash_indexed_with_views};
 use loftspec::ids::{
     AuthoredStateId, CategoryId, ComponentId, DecisionId, DocumentId, ElementId, FeatureId,

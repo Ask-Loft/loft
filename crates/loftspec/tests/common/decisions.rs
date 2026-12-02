@@ -2,7 +2,8 @@
 
 use super::{key, small_document_with};
 use loftspec::decision::{Decision, DecisionState};
-use loftspec::document::{Document, Edge, SubjectRole};
+use loftspec::document::Document;
+use loftspec::edge::{Edge, SubjectRole};
 use loftspec::ids::{DecisionId, OptionId, RequirementId};
 
 pub const DECISION: u32 = 20;

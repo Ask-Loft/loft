@@ -3,10 +3,11 @@
 use std::collections::BTreeMap;
 
 use loftspec::canonical::Digest;
-use loftspec::codec::{OwnRecord, RecordKind, own_records};
+use loftspec::codec::{OwnRecord, own_records};
 use loftspec::document::Document;
 use loftspec::identity::Key;
 use loftspec::kind::NodeKind;
+use loftspec::kind::RecordKind;
 use serde_json::Value;
 
 use super::key;

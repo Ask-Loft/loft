@@ -4,7 +4,8 @@
 use loftspec::attributes::{Boundary, ConservationKind};
 use loftspec::canonical::Digest;
 use loftspec::decision::StateKind;
-use loftspec::document::{DerivedFrom, Document, Edge, OtherDocument};
+use loftspec::document::{DerivedFrom, Document, OtherDocument};
+use loftspec::edge::Edge;
 use loftspec::ids::{
     AuthoredStateId, ComponentId, ConstraintId, CriterionId, DecisionId, DocumentId, ElementId,
     FeatureGroupId, FeatureId, InterfaceId, ProductId, QualityAttributeId, RequirementId,

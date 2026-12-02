@@ -4,7 +4,8 @@
 
 use crate::common::{criterion, key, small_document};
 use loftspec::diff::{NodeChanges, content_changes, node_changes};
-use loftspec::document::{Document, Edge};
+use loftspec::document::Document;
+use loftspec::edge::Edge;
 use loftspec::ids::{ComponentId, ConstraintId, CriterionId, FeatureId, NodeId};
 use loftspec::tree::Requirement;
 

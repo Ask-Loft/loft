@@ -57,7 +57,7 @@ use crate::attributes::{
     BandKind, Boundary, ConservationKind, QaKind, QualityAggregation, VerificationFate,
 };
 use crate::decision::{ConsequenceKind, DriverKind, Rating, StateKind};
-use crate::document::SubjectRole;
+use crate::edge::SubjectRole;
 use crate::identity::LabelPrefix;
 use crate::statement::Form;
 use Kind as K;

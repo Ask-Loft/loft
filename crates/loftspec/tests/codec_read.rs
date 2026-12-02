@@ -249,7 +249,7 @@ fn a_former_label_reads_as_a_former_label() {
     let document = codec::read(&files).unwrap();
     assert!(document.edges.iter().any(|edge| matches!(
         edge,
-        loftspec::document::Edge::Subject { subject: loftspec::decision::NodeRef::Former(label), .. }
+        loftspec::edge::Edge::Subject { subject: loftspec::decision::NodeRef::Former(label), .. }
             if label.to_string() == "CMP-9"
     )));
 }

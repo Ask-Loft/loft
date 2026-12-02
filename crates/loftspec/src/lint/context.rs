@@ -4,7 +4,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::boundary::Boundaries;
-use crate::document::{Document, Edge};
+use crate::document::Document;
+use crate::edge::Edge;
 use crate::ids::{ComponentId, FeatureId, NodeId};
 use crate::names::TagName;
 use crate::node::Node;

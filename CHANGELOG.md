@@ -217,6 +217,11 @@ Unreleased below, and those of each 2.4 release still to come.
     `YardLog::published_after_close` stay methods.
   - `yardlog`: `TaskState::is_unfinished` tells a task still to do or under way, and
     `Lineage::same_or_none` compares two optional agents.
+  - `loftspec`: the paths of a tree are in a module of their own below the codec:
+    `SpecPath`, `Role` and the file names `MANIFEST`, `LABELS`, `TAGS`, `CATEGORIES`, `TERMS`
+    and `LINT` are in `loftspec::paths`, no longer `loftspec::codec`; `RecordKind` is in
+    `loftspec::kind`; and `Edge`, `EdgeKind`, `EdgeTarget` and `SubjectRole` are in
+    `loftspec::edge`, no longer `loftspec::document`.
 
 ## Unreleased
 

@@ -4,9 +4,10 @@
 //! one side deleted is kept only where the other side changed it or the merge keeps a record
 //! beneath it.
 
-use loftspec::codec::{Problem, SpecPath};
+use loftspec::codec::Problem;
 use loftspec::identity::Key;
 use loftspec::merge::{MergeError, merge_file};
+use loftspec::paths::SpecPath;
 
 use crate::common::merge::{
     CRITERIA, CRITERION, EDITED, merged, merged_at, moved_to, read_back, requirement, shall,

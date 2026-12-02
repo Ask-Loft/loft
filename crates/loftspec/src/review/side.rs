@@ -10,7 +10,8 @@ use std::collections::BTreeMap;
 use serde_json::Value;
 
 use crate::diff::{Keyed, changes};
-use crate::document::{Document, Edge};
+use crate::document::Document;
+use crate::edge::Edge;
 use crate::ids::NodeId;
 use crate::index::Index;
 use crate::kind::NodeKind;

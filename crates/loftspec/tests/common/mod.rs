@@ -34,7 +34,8 @@ use loftspec::decision::{
     Assessment, Consequence, ConsequenceKind, Decision, DecisionOption, DecisionState, Driver,
     DriverPayload, Rating,
 };
-use loftspec::document::{CategoryEntry, Document, Edge, SubjectRole, TagEntry};
+use loftspec::document::{CategoryEntry, Document, TagEntry};
+use loftspec::edge::{Edge, SubjectRole};
 use loftspec::identity::{Key, Label};
 use loftspec::ids::{
     CategoryId, ComponentId, ConsequenceId, ConstraintId, CriterionId, DecisionId, DocumentId,

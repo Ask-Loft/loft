@@ -13,10 +13,10 @@ use std::collections::{BTreeMap, BTreeSet};
 use crate::codec::schema::{Supply, field};
 
 use crate::codec::{
-    Files, MANIFEST, Mode, ReadError, Rec, Role, SpecPath, Tree, Val, canonicalize, check_tree,
-    parse_files, write_files,
+    Files, Mode, ReadError, Rec, Tree, Val, canonicalize, check_tree, parse_files, write_files,
 };
 use crate::identity::{Key, Label};
+use crate::paths::{MANIFEST, Role, SpecPath};
 use crate::slug::Slug;
 
 /// What formatting a tree changes.

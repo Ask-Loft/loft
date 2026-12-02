@@ -4,7 +4,8 @@
 
 use crate::common::{key, label, small_document};
 use loftspec::codec::Sites;
-use loftspec::document::{Document, Edge};
+use loftspec::document::Document;
+use loftspec::edge::Edge;
 use loftspec::ids::{ComponentId, FeatureId, RequirementId};
 use loftspec::lint::{Finding, LintConfig, RuleId, Severity, lint};
 

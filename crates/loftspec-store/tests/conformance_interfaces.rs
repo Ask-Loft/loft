@@ -5,7 +5,8 @@
 use crate::conformance::{
     Pair, created, criterion, key, linked, paths, tagged, walk, with_requirement,
 };
-use loftspec::document::{Document, Edge};
+use loftspec::document::Document;
+use loftspec::edge::Edge;
 use loftspec::ids::{ComponentId, InterfaceId, RequirementId};
 use loftspec::slug::Slug;
 use loftspec::statement::{EarsForm, Statement};

@@ -6,7 +6,7 @@ use std::ffi::OsString;
 use std::path::Path;
 
 use clap::CommandFactory as _;
-use loftspec::codec::MANIFEST;
+use loftspec::paths::MANIFEST;
 use loftspec::yaml::{self, Value as Yaml};
 
 use crate::cli::Cli;

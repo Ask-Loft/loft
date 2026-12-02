@@ -7,11 +7,13 @@
 use super::schema::field;
 use std::collections::{BTreeMap, BTreeSet};
 
-use super::error::{Problem, ReadError, Site, SpecPath};
-use super::files::{Files, MANIFEST, Role, Tree, WrittenKey, keyed_records, read_file};
+use super::error::{Problem, ReadError, Site};
+use super::files::{Files, Tree, WrittenKey, keyed_records, read_file};
 use super::record::{Mode, Rec, Val};
 use crate::identity::Key;
 use crate::manifest::check_identifiers;
+use crate::paths::SpecPath;
+use crate::paths::{MANIFEST, Role};
 use crate::yaml::{Location, Position};
 
 /// Reads and checks every file of a tree, as every role but the formatter does.

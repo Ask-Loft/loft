@@ -8,7 +8,8 @@ use crate::common::{
     component, criterion, feature, key, product, requirement, root, small_document,
 };
 use loftspec::codec;
-use loftspec::document::{Document, Edge, TagEntry};
+use loftspec::document::{Document, TagEntry};
+use loftspec::edge::Edge;
 use loftspec::identity::{Key, LabelPrefix};
 use loftspec::ids::{ComponentId, FeatureId, RequirementId, TagId};
 use loftspec::lint::{Finding, LintConfig, RuleId, Severity, lint};
