@@ -153,7 +153,8 @@ pub enum LabelChange {
 
 impl Bindings {
     /// Gives an unbound element its first label, whose prefix must be its kind's (AC-243). A
-    /// bound element changes label only through [`Bindings::relabel`].
+    /// bound element changes label only through [`Bindings::change`] with
+    /// [`LabelChange::Relabel`].
     pub fn bind(
         &mut self,
         element: impl Into<ElementId>,

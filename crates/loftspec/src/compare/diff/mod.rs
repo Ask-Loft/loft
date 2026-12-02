@@ -57,7 +57,7 @@ pub fn node_changes(base: &Document, document: &Document) -> NodeChanges {
 }
 
 /// The nodes `document` added, changed and removed against `base`, as [`node_changes`] gives
-/// them, without the moved, which takes both documents indexed to tell.
+/// them, without the moved: a node's change of parent alone is not a change of its content.
 #[must_use]
 pub fn content_changes(base: &Document, document: &Document) -> NodeChanges {
     changes(&Keyed::compared(base), &Keyed::compared(document), false)
