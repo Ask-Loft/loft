@@ -12,7 +12,7 @@ use loft_ports::clock::Clock;
 
 use serde_json::{Value, json};
 use yardlog::log::Submission;
-use yardlog::log::query::State;
+use yardlog::query::{self, State};
 use yardlog::write::respond::Refused;
 use yardlog::{Agent, Key, SubmissionKey, YardLog};
 use yardlog_store::home::Home;
@@ -171,7 +171,7 @@ impl Waiter<'_> {
             let outcome = if log.is_closed() || merged {
                 Some("closed")
             } else {
-                match log.state_of(found) {
+                match query::state_of(log, found) {
                     State::Answered => Some("answered"),
                     State::Withdrawn => Some("withdrawn"),
                     State::Open => (clock.elapsed() >= deadline).then_some("pending"),

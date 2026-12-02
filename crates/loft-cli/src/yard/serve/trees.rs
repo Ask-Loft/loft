@@ -12,10 +12,10 @@ use std::path::PathBuf;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use serde_json::{Value, json};
-use yardlog::YardLog;
 use yardlog::codec::ROOT;
 use yardlog::log::{Block, Submission};
 use yardlog::record::body::Body;
+use yardlog::{YardLog, query};
 use yardlog_store::git::YardGit;
 use yardlog_store::home::Home;
 use yardlog_store::session::branches;
@@ -52,7 +52,7 @@ pub fn store_of(place: &Place, branch: &str) -> Result<YardStore, Failure> {
 /// Each open submission of `log`, with its blocks that wait on the person: those not yet
 /// answered or decided.
 fn open(log: &YardLog) -> Vec<(&Submission, Vec<&Block>)> {
-    log.open_submissions()
+    query::open_submissions(log)
         .into_iter()
         .filter_map(|key| log.submission(key))
         .map(|submission| {
@@ -61,7 +61,7 @@ fn open(log: &YardLog) -> Vec<(&Submission, Vec<&Block>)> {
                 .iter()
                 .filter_map(|key| log.block(*key))
                 .map(|(_, block)| block)
-                .filter(|block| log.counted(block).is_none())
+                .filter(|block| query::counted(log, block).is_none())
                 .collect();
             (submission, blocks)
         })
@@ -325,9 +325,9 @@ fn fields(
             "branch": branch,
             "url": page::url(port, &place.tree, branch),
             "submission": submission.key.to_string(),
-            "sent": act(submission.sending()),
+            "sent": act(query::sending(submission)),
             "sentReached": crate::yard::render_log::sent_reached(submission),
-            "agent": actor(submission.sender()),
+            "agent": actor(query::sender(submission)),
             "blocks": ids,
         }));
     }

@@ -16,8 +16,8 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use serde_json::{Value, json};
-use yardlog::YardLog;
 use yardlog::session::adapter::Descriptor;
+use yardlog::{YardLog, query, stages};
 use yardlog_store::git::YardGit;
 use yardlog_store::home::Home;
 use yardlog_store::session::SessionFile;
@@ -32,9 +32,7 @@ use super::http::Response;
 use super::newest::Newest;
 use crate::yard::event::{Event, Who, agent_of};
 use crate::yard::event_ids::Receipts;
-use crate::yard::session_files;
-use crate::yard::totals;
-use crate::yard::working_tree;
+use crate::yard::{session_files, totals, working_tree};
 
 /// What one session keeps in one branch's Yard Log.
 #[derive(Default)]
@@ -133,9 +131,9 @@ impl<'a> StageQuery<'a> {
             Named::Unusable => return None,
         };
         let stage = if self.starting {
-            log.starting_stage(&agent, task)
+            stages::starting_stage(log, &agent, task)
         } else {
-            log.working_stage(&agent, task)
+            stages::working_stage(log, &agent, task)
         };
         stage.map(|stage| stage.to_string())
     }
@@ -196,8 +194,7 @@ fn arrivals(
                 .entry(dir.as_str())
                 .or_insert_with(|| {
                     let (store, log) = open(dir)?;
-                    let submissions = log
-                        .open_submissions()
+                    let submissions = query::open_submissions(&log)
                         .iter()
                         .map(ToString::to_string)
                         .collect();

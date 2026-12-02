@@ -5,12 +5,11 @@
 
 use serde_json::Value;
 use yardlog::log::Submission;
-use yardlog::{Actor, Agent, Time};
+use yardlog::{Actor, Agent, Time, query};
 use yardlog_store::home::Home;
 
 use super::caller::Continuations;
-use super::failure;
-use super::sessions;
+use super::{failure, sessions};
 
 /// How the calling agent stands to a submission.
 pub enum Standing {
@@ -30,7 +29,7 @@ pub fn standing(
     home: Option<&Home>,
     now: Time,
 ) -> Result<Standing, failure::Failure> {
-    let sender = submission.sender();
+    let sender = query::sender(submission);
     let Some(sending) = sender.agent() else {
         return Ok(Standing::Refused(not_sender(submission, sender)));
     };

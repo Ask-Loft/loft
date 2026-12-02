@@ -6,6 +6,7 @@ use std::collections::BTreeMap;
 use super::Refusal;
 use crate::input::{Fault, Input, Request};
 use crate::log::YardLog;
+use crate::query;
 use crate::record::body::Kind;
 use crate::record::keys::{BlockKey, Handle};
 
@@ -131,7 +132,7 @@ fn decision(log: &YardLog, inputs: &[Input], input: &Input) -> Option<Fault> {
 /// Refuses a batch that writes again a block an open submission holds.
 pub(super) fn held(log: &YardLog, existing: &BTreeMap<Handle, BlockKey>) -> Result<(), Refusal> {
     for (id, key) in existing {
-        if let Some(submission) = log.open_holder(*key).map(|submission| submission.key) {
+        if let Some(submission) = query::open_holder(log, *key).map(|submission| submission.key) {
             return Err(Refusal::Held {
                 block: id.clone(),
                 submission,

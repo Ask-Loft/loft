@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 
 use serde_json::json;
 use yardlog::actor::identity::SessionKey;
-use yardlog::{Agent, YardLog};
+use yardlog::{Agent, YardLog, query};
 
 use crate::common::{context, opened, write};
 
@@ -33,7 +33,7 @@ fn identical_session_and_subagent_ids_in_two_hosts_keep_their_own_active_stages(
     assert_eq!(read, log);
     for held in [&log, &read] {
         for (n, agent) in agents.iter().enumerate() {
-            let stages: Vec<_> = held.active_stages_of(agent).collect();
+            let stages: Vec<_> = query::active_stages_of(held, agent).collect();
             assert_eq!(stages.len(), 1);
             assert_eq!(stages[0].id.as_str(), format!("stage-{n}"));
         }

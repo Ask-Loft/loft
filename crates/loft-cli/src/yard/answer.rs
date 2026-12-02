@@ -8,7 +8,7 @@ use std::path::Path;
 use std::process::ExitCode;
 
 use serde_json::{Value, json};
-use yardlog::log::query::State;
+use yardlog::query::{self, State};
 use yardlog::write::respond::{Answered, Answering, Reply};
 use yardlog::{Actor, BlockKey, Channel, Handle, Key, YardLog};
 
@@ -164,7 +164,7 @@ fn replies(log: &YardLog, named: &[Named]) -> Result<Vec<Reply>, Value> {
         .root
         .submissions
         .iter()
-        .filter(|submission| log.state_of(submission) != State::Withdrawn)
+        .filter(|submission| query::state_of(log, submission) != State::Withdrawn)
         .flat_map(|submission| submission.blocks.iter().copied())
         .collect();
     named

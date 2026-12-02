@@ -27353,7 +27353,7 @@ links:
         body: 606820949720ff83dc6882e8d6bf4d33de9c2c49842a8597ad0233ff5c86257d
       - file: "crates/yardlog/tests/identity.rs"
         name: "identical_session_and_subagent_ids_in_two_hosts_keep_their_own_active_stages"
-        body: 53abb0d9c4dcdb343f700f464a46b9bdafa1f97d9db850cdf4e8f5ed31889568
+        body: 53f608deaa384da2ca5c5dfdc2399dfa70fabda3bb4a56d8a5450fbc3daabd8d
       - file: "crates/yardlog/tests/identity.rs"
         name: "a_session_key_reads_back_as_the_host_and_session_it_was_made_from"
         body: 6e20acc3624ac79fe1aa528a89de402755dc96abb26b28eb3800251fbd455ef7
@@ -29150,7 +29150,7 @@ links:
         body: 1f0dd819e49014d4b2594bee5a7b378d8be47f54fe34cd92087cf50121503e75
       - file: "crates/yardlog/tests/answers.rs"
         name: "closing_withdraws_every_open_submission_and_refuses_answers_after"
-        body: e21e462769e9769f9c35e3eb7f8e1c1a8da555b3703753d785e83783c3e2567b
+        body: 403d7afcfd0287fa75cedae461cac3b90ada5930f0b042e9ff54b7350ad327ef
   - node: 01a1646f-546e-76cb-8b4f-f22857f52d6e
     reviewed: 5042803c728164c5400469a792cd66d1c072b3757f37fc93abbdaceb1ec0fe0c
     tests:
@@ -29159,7 +29159,7 @@ links:
         body: 207824f2a56d178709efdff6b7cc9a86ff7ea9ee45aa74068496ce5f43f8b699
       - file: "crates/yardlog/tests/answers.rs"
         name: "closing_withdraws_every_open_submission_and_refuses_answers_after"
-        body: e21e462769e9769f9c35e3eb7f8e1c1a8da555b3703753d785e83783c3e2567b
+        body: 403d7afcfd0287fa75cedae461cac3b90ada5930f0b042e9ff54b7350ad327ef
   - node: 01a1646f-546e-76cb-8b4f-f22902d34edd
     reviewed: f8e5cb70ec310b0cb6d0f5ee5b752f6883bedfb4c9aac9a47df423f15e463ed4
     tests:
@@ -29180,7 +29180,7 @@ links:
         body: eb4dddf686f3e859b0e42c6c3bb6afcdadb8a7ab1d969204d3212da1f822c50e
       - file: "crates/yardlog/tests/answers.rs"
         name: "closing_withdraws_every_open_submission_and_refuses_answers_after"
-        body: e21e462769e9769f9c35e3eb7f8e1c1a8da555b3703753d785e83783c3e2567b
+        body: 403d7afcfd0287fa75cedae461cac3b90ada5930f0b042e9ff54b7350ad327ef
   - node: 01a1646f-546e-76cb-8b4f-f2326071c8c1
     reviewed: 1f8721db9435377f7cde77f8443b45ca7f3c39febb8d9ad0fa939b9483cc9768
     tests:
@@ -29672,7 +29672,7 @@ links:
     tests:
       - file: "crates/yardlog/tests/block_kinds.rs"
         name: "a_stage_that_has_never_been_active_names_no_agent"
-        body: f8c2e954d9b5ba693238048422289c6495a19cc16747d3f360e217d1d27108b6
+        body: 189ef3e90851c618717c3d490fe646075c566055bf6eb624ef3e6a15d338a15c
   - node: 01a1646f-546e-76cb-8b4f-f26b9f5ff21b
     reviewed: f38e826b52053c4dd2f2380d473ea28db5b50cee518d85193eed9a55d0ff1740
     tests:
@@ -29714,7 +29714,7 @@ links:
     tests:
       - file: "crates/yardlog/tests/answers.rs"
         name: "every_question_takes_the_person_s_own_words_whatever_its_own_words_field"
-        body: 1f0a3db5141e8663546ec88237e50985d1900122a0f890e7b59203a41aa3bfe4
+        body: aed5a16f14d8dd9cfd7463d6fad43620b10d1d6a78e030051ef36fe84189a609
   - node: 01a18557-79f8-7168-9794-0ce734d3422b
     reviewed: 8bf76335b643b138a69ccbcf998f32e224a88295fb9bbbeb87631f68221ca432
     tests:
@@ -29738,10 +29738,10 @@ links:
     tests:
       - file: "crates/yardlog/tests/answers.rs"
         name: "an_answer_records_the_person_its_act_and_its_channel"
-        body: ccd3d92898263ed3e11f1f532c245a10ce938676312e1ee212b95649c363912a
+        body: dc18074581ac729db5caf062c23763d34e7b0cd586852151d8138c0c2f7cb9ab
       - file: "crates/yardlog/tests/answers.rs"
         name: "every_question_takes_the_person_s_own_words_whatever_its_own_words_field"
-        body: 1f0a3db5141e8663546ec88237e50985d1900122a0f890e7b59203a41aa3bfe4
+        body: aed5a16f14d8dd9cfd7463d6fad43620b10d1d6a78e030051ef36fe84189a609
   - node: 01a1646f-546e-76cb-8b4f-f2780c5a73b7
     reviewed: a12ee3d2817bc565094c4c39e8261e9963353891de23196fad166d78a748e801
     tests:
@@ -29750,7 +29750,7 @@ links:
         body: 09cafa92456a8106f8cc6f8f6557bf4cbf358e8bdebdbd5abef46c64fb3c9401
       - file: "crates/yardlog/tests/answers.rs"
         name: "a_rejection_in_the_terminal_may_leave_the_reason_out"
-        body: 93a5bbe40bbdba9e6a25670fa41be49789bd2f59775366140d18e16ebdc147a9
+        body: c48b051c70cf5a353c6e3cf9f5393b36156bdc77376366c68c607cb7b4485177
   - node: 01a1646f-546e-76cb-8b4f-f27b5d484c59
     reviewed: b7560ac75a7fdcbd60ed5c028619828676ce11d8d53c897da39f5b66894d8850
     tests:
@@ -29810,7 +29810,7 @@ links:
     tests:
       - file: "crates/yardlog/tests/delegation.rs"
         name: "workers_claim_and_run_parallel_tasks_without_taking_the_stage"
-        body: 2239e38161db5a09c303df3f359d5fb94d21f41398a0d1c42ff1726f3187aacc
+        body: 02fce0ae9f439e1fcf1929874af6c6aec2ae659cc633ad8113ba4c72a2a6b506
   - node: 01a18053-9e08-72a7-ab94-f3d8256f6eb2
     reviewed: 10c19902b3a44c3f1d8be635dcb71cf07f43932ed8e5ffb71c189e1d15e24702
     tests:
@@ -29843,25 +29843,25 @@ links:
         body: 09cafa92456a8106f8cc6f8f6557bf4cbf358e8bdebdbd5abef46c64fb3c9401
       - file: "crates/yardlog/tests/answers.rs"
         name: "a_plan_rewritten_after_its_outcome_has_none_until_decided_again"
-        body: 323c9ea05b5cbf2b62aa91edd227f2b005268c92745b911be6f1f9ac4ab86a4a
+        body: 2dce68221606e5d2a2ffd22b0bbd9c49152c3196caf40f488b49e9a98224c94c
       - file: "crates/yardlog/tests/answers.rs"
         name: "a_rejection_in_the_terminal_may_leave_the_reason_out"
-        body: 93a5bbe40bbdba9e6a25670fa41be49789bd2f59775366140d18e16ebdc147a9
+        body: c48b051c70cf5a353c6e3cf9f5393b36156bdc77376366c68c607cb7b4485177
   - node: 01a1646f-546e-76cb-8b4f-f284b0b1b5f5
     reviewed: 409e29308c747d13f3c0e34a39a1eb41470bddd403d548eaa673923df89cf186
     tests:
       - file: "crates/yardlog/tests/answers.rs"
         name: "a_plan_rewritten_after_its_outcome_has_none_until_decided_again"
-        body: 323c9ea05b5cbf2b62aa91edd227f2b005268c92745b911be6f1f9ac4ab86a4a
+        body: 2dce68221606e5d2a2ffd22b0bbd9c49152c3196caf40f488b49e9a98224c94c
       - file: "crates/yardlog/tests/answers.rs"
         name: "a_rewritten_plan_sent_again_waits_for_a_new_outcome"
-        body: 76df08eb7f5ebc6ed89a927b6503a0265485b4ceab8040662d4bcd1143d91f8a
+        body: 5a559f5ea0b02491590ea2b8b7526d54f27e5cacb391b7e17667e4b05d0ffe0d
   - node: 01a1646f-546e-76cb-8b4f-f2853be2aad3
     reviewed: 7895cfe4cabcf7f9dbc046cce89c787345f07ae2446b10a2bdc7a9a1e441a749
     tests:
       - file: "crates/yardlog/tests/answers.rs"
         name: "a_plan_rewritten_after_its_outcome_has_none_until_decided_again"
-        body: 323c9ea05b5cbf2b62aa91edd227f2b005268c92745b911be6f1f9ac4ab86a4a
+        body: 2dce68221606e5d2a2ffd22b0bbd9c49152c3196caf40f488b49e9a98224c94c
   - node: 01a21e01-004a-74be-8e11-771587373d98
     reviewed: 8ea043ffa594b08beb5e0362543d9428065dbdaf1fa88a8112191932dc72a716
     tests:
@@ -29996,37 +29996,37 @@ links:
     tests:
       - file: "crates/loft-cli/src/yard/write/tests.rs"
         name: "a_prepared_batch_reads_its_write_time_only_when_it_is_applied"
-        body: 6e07728c14cf7db5a58bfb84125b2ba250512ef34b77c75fc73cbf8c111ccfbf
+        body: d4a9e70357c85d67fe58b474ee9acec15e37515eb673c688aace7733a0faf643
   - node: 01a1646f-546e-76cb-8b4f-f299aab73ba1
     reviewed: d597993e5bd5c4a2d46fe584179f3b1baf50420100152bc7b2012f18d887a470
     tests:
       - file: "crates/yardlog/tests/write_blocks.rs"
         name: "a_stage_records_when_it_was_listed_started_and_ended"
-        body: 529bf86c5d3da6c7f2fd46a8c06673646fbe7d2a08879e30776643c6639f61df
+        body: 3d6b2b95076d285f5f382c46791486d9d05f4c06d9a835d3de492577abd9c9b1
   - node: 01a1646f-546e-76cb-8b4f-f29a69a54272
     reviewed: 224e33453d3f690c7beef5af1b454c0ef48ecbd511c459ae8f56d50b2a7dbfd4
     tests:
       - file: "crates/yardlog/tests/write_blocks.rs"
         name: "a_stage_records_when_it_was_listed_started_and_ended"
-        body: 529bf86c5d3da6c7f2fd46a8c06673646fbe7d2a08879e30776643c6639f61df
+        body: 3d6b2b95076d285f5f382c46791486d9d05f4c06d9a835d3de492577abd9c9b1
   - node: 01a1646f-546e-76cb-8b4f-f29be0a8ca95
     reviewed: 76205b14724ffd69f0641a8992858f71e93951a3bc0ff6a90ebcdbf233e8dd9e
     tests:
       - file: "crates/yardlog/tests/write_blocks.rs"
         name: "a_stage_records_when_it_was_listed_started_and_ended"
-        body: 529bf86c5d3da6c7f2fd46a8c06673646fbe7d2a08879e30776643c6639f61df
+        body: 3d6b2b95076d285f5f382c46791486d9d05f4c06d9a835d3de492577abd9c9b1
   - node: 01a1646f-546e-76cb-8b4f-f29c4c50541a
     reviewed: f4935cab8bc58ce1717d04e56f80c8aedf82408f3ef237828e433a3cb85045db
     tests:
       - file: "crates/yardlog/tests/write_blocks.rs"
         name: "a_stage_records_when_it_was_listed_started_and_ended"
-        body: 529bf86c5d3da6c7f2fd46a8c06673646fbe7d2a08879e30776643c6639f61df
+        body: 3d6b2b95076d285f5f382c46791486d9d05f4c06d9a835d3de492577abd9c9b1
   - node: 01a1646f-546e-76cb-8b4f-f29d020217aa
     reviewed: b73f0ee4f606475ee844962b6b48b7c02a188e3b611fb1f32b831b90cd8d0e01
     tests:
       - file: "crates/yardlog/tests/write_blocks.rs"
         name: "a_stage_records_when_it_was_listed_started_and_ended"
-        body: 529bf86c5d3da6c7f2fd46a8c06673646fbe7d2a08879e30776643c6639f61df
+        body: 3d6b2b95076d285f5f382c46791486d9d05f4c06d9a835d3de492577abd9c9b1
   - node: 01a1646f-546e-76cb-8b4f-f29ec231ea39
     reviewed: a961fc1a9d41ab7e49aa88284f71b27c5352e6342f1ca036db16bfe5807aba6b
     tests:
@@ -30110,13 +30110,13 @@ links:
     tests:
       - file: "crates/yardlog/tests/merge.rs"
         name: "a_submission_only_moves_forward_and_the_earlier_answer_counts"
-        body: c115e53e2f15df731f6012a31db0882e8a515623730bade62c15db45bcb2bfc9
+        body: ad9222dec804e33f92da93f615467a26ff77a89468d207e7d111a4324ee53656
   - node: 01a1646f-546d-7042-befd-eb9e0d8d45d3
     reviewed: b7cad17c8c060159d014de4555ed6c681ab51b639c637e094c309165a40aa381
     tests:
       - file: "crates/yardlog/tests/merge.rs"
         name: "a_submission_only_moves_forward_and_the_earlier_answer_counts"
-        body: c115e53e2f15df731f6012a31db0882e8a515623730bade62c15db45bcb2bfc9
+        body: ad9222dec804e33f92da93f615467a26ff77a89468d207e7d111a4324ee53656
   - node: 01a1646f-546d-7042-befd-eba0ae5f5513
     reviewed: 7e7a4d7f76a50c6e1899318ce50b6f2f2583602048023fb0a7e29eee9920764e
     tests:
@@ -30125,7 +30125,7 @@ links:
         body: 6d27379f007406e9f9e8907c3709cd1f478f6c5953190f3e601d710b7f0e1b56
       - file: "crates/yardlog/tests/merge.rs"
         name: "a_submission_only_moves_forward_and_the_earlier_answer_counts"
-        body: c115e53e2f15df731f6012a31db0882e8a515623730bade62c15db45bcb2bfc9
+        body: ad9222dec804e33f92da93f615467a26ff77a89468d207e7d111a4324ee53656
   - node: 01a1646f-546d-7042-befd-eba1a81ca116
     reviewed: b7f13e00c3f0dba437e138a206b56dd035c402a08cd8f6253aa18a3eac85eed8
     tests:
@@ -30134,13 +30134,13 @@ links:
         body: 6d27379f007406e9f9e8907c3709cd1f478f6c5953190f3e601d710b7f0e1b56
       - file: "crates/yardlog/tests/merge.rs"
         name: "a_submission_only_moves_forward_and_the_earlier_answer_counts"
-        body: c115e53e2f15df731f6012a31db0882e8a515623730bade62c15db45bcb2bfc9
+        body: ad9222dec804e33f92da93f615467a26ff77a89468d207e7d111a4324ee53656
   - node: 01a1649f-62ef-71e6-98de-e112b4f533a0
     reviewed: d3b66d35a6e290013da526aae1fdadd00e991ce7bf04b7403b6ff0978c8b919b
     tests:
       - file: "crates/yardlog/tests/merge.rs"
         name: "a_submission_only_moves_forward_and_the_earlier_answer_counts"
-        body: c115e53e2f15df731f6012a31db0882e8a515623730bade62c15db45bcb2bfc9
+        body: ad9222dec804e33f92da93f615467a26ff77a89468d207e7d111a4324ee53656
   - node: 01a1646f-546d-7042-befd-eba3cc9480da
     reviewed: e9ee5bafe5f1066e869d2420b03e70b585d8460869bcf925a1d4df053eb35687
     tests:
@@ -30398,13 +30398,13 @@ links:
     tests:
       - file: "crates/yardlog/tests/write_blocks.rs"
         name: "a_sent_batch_opens_a_submission_of_its_questions_approvals_and_plans_in_order"
-        body: 416779a18b9e97a37ec6481fe7901fa1ccbca14f8c95577c4c32eefc0e01ceaa
+        body: 85adcd3f7967c88da17e12c4f1880a35fe09758552807859782c63589d464fe0
   - node: 01a1646f-546d-7042-befd-ebbb730d95f5
     reviewed: 513cc2dfe2df93241a63cf102a4f2002644595f4b8f6ec6656f95a7d8d8f3cf6
     tests:
       - file: "crates/yardlog/tests/answers.rs"
         name: "an_answer_records_the_person_its_act_and_its_channel"
-        body: ccd3d92898263ed3e11f1f532c245a10ce938676312e1ee212b95649c363912a
+        body: dc18074581ac729db5caf062c23763d34e7b0cd586852151d8138c0c2f7cb9ab
   - node: 01a1646f-546d-7042-befd-ebbee5a82235
     reviewed: 35c5676b7da69302b820a7da818af607ee5ef0a5e4df0463a6ed486ec6b19ad4
     tests:
@@ -30428,16 +30428,16 @@ links:
     tests:
       - file: "crates/yardlog/tests/answers.rs"
         name: "a_submission_becomes_answered_once_its_last_open_block_is_answered"
-        body: eb735458053fab1318353c5c1a163d263d3161554f08942009b2aed7901eba25
+        body: 9a59fd51a56354af575702bea6d5e3cce9ee65a7fec75729dba87eefe9f2950b
       - file: "crates/yardlog/tests/answers.rs"
         name: "a_withdrawn_submission_stays_withdrawn_and_keeps_its_earlier_answers"
-        body: 1ddc99bb57ad184918f916a4e5b7a2a9406ab82910bddd0ab955c885c587e030
+        body: c165e3a952e7b19689e2e338b0f2db51d8973e6c4abb6c9fbba69b2eb095af98
   - node: 01a1647b-208d-7169-85c8-9a59bc65bb1c
     reviewed: bb9088a0ad6ecd29cdc81d5b2489bc60403fb891ee27313250f2a20d30496856
     tests:
       - file: "crates/yardlog/tests/answers.rs"
         name: "a_later_answer_to_a_block_answered_elsewhere_is_refused_and_the_first_kept"
-        body: 476a1d5300b9e9628fd6019901afbdc98bb791b0afdc2aeb96d19eb31d2a424b
+        body: 63c9c28c1c3c50e187f27a7371886fa6d0668769bcb3dcd2e327e7e9f613be9f
   - node: 01a1646f-546d-7042-befd-ebc2b4b704f4
     reviewed: 43764eba588c254441993fcbfae234f0da2c952e9cc2d278706af6862438e69d
     tests:
@@ -30911,7 +30911,7 @@ links:
     tests:
       - file: "crates/yardlog/tests/answers.rs"
         name: "a_later_answer_to_a_block_answered_elsewhere_is_refused_and_the_first_kept"
-        body: 476a1d5300b9e9628fd6019901afbdc98bb791b0afdc2aeb96d19eb31d2a424b
+        body: 63c9c28c1c3c50e187f27a7371886fa6d0668769bcb3dcd2e327e7e9f613be9f
       - file: "crates/loft-cli/tests/yard_serve_logs.rs"
         name: "an_answer_given_elsewhere_first_is_kept_and_the_page_s_later_one_refused"
         body: 2e46faa5ab5c3217accce5ef79279f607a94804c04588d07da62352bf4abfb5f
@@ -30929,7 +30929,7 @@ links:
     tests:
       - file: "crates/yardlog/tests/answers.rs"
         name: "a_later_answer_to_a_block_answered_elsewhere_is_refused_and_the_first_kept"
-        body: 476a1d5300b9e9628fd6019901afbdc98bb791b0afdc2aeb96d19eb31d2a424b
+        body: 63c9c28c1c3c50e187f27a7371886fa6d0668769bcb3dcd2e327e7e9f613be9f
       - file: "crates/loft-cli/tests/yard_serve_logs.rs"
         name: "the_other_answers_of_a_send_are_recorded_when_one_was_answered_elsewhere_first"
         body: eb7d53284ed6dcec97165836633ba014855a7b6574fec2065f4965b350632689
@@ -31022,7 +31022,7 @@ links:
         body: 734dc4b9cf25c1a3bcc29d4c25a5a60bf6ef31a8cdbc7b34aa7b480ad63e0493
       - file: "crates/yardlog/tests/write_blocks.rs"
         name: "a_sent_batch_opens_a_submission_of_its_questions_approvals_and_plans_in_order"
-        body: 416779a18b9e97a37ec6481fe7901fa1ccbca14f8c95577c4c32eefc0e01ceaa
+        body: 85adcd3f7967c88da17e12c4f1880a35fe09758552807859782c63589d464fe0
   - node: 01a1646f-546c-7521-9643-bbebcb5aa7de
     reviewed: f19a0a412cb3b1f006a9cc06fe6285cd983c9c8541a7039e028521c45b493735
     tests:
@@ -31031,7 +31031,7 @@ links:
         body: 734dc4b9cf25c1a3bcc29d4c25a5a60bf6ef31a8cdbc7b34aa7b480ad63e0493
       - file: "crates/yardlog/tests/write_blocks.rs"
         name: "a_sent_batch_opens_a_submission_of_its_questions_approvals_and_plans_in_order"
-        body: 416779a18b9e97a37ec6481fe7901fa1ccbca14f8c95577c4c32eefc0e01ceaa
+        body: 85adcd3f7967c88da17e12c4f1880a35fe09758552807859782c63589d464fe0
   - node: 01a1646f-546c-7521-9643-bbec652de807
     reviewed: 88c94bcf817ca43165f93ff043172cb0cf7671e49904ff8553ad614c3315b846
     tests:
@@ -31064,34 +31064,34 @@ links:
         body: 7635dbd272989d5fe17b31815c41c3eb179b6cf65fb26d7f75122e8cbfc9858e
       - file: "crates/yardlog/tests/answers.rs"
         name: "a_submission_becomes_answered_once_its_last_open_block_is_answered"
-        body: eb735458053fab1318353c5c1a163d263d3161554f08942009b2aed7901eba25
+        body: 9a59fd51a56354af575702bea6d5e3cce9ee65a7fec75729dba87eefe9f2950b
   - node: 01a1646f-546c-7521-9643-bbf23e432959
     reviewed: 28cc08c69bceb1a097736016fde223bd462c0e70f288b6537efb72b0fe863865
     tests:
       - file: "crates/yardlog/tests/answers.rs"
         name: "a_withdrawn_submission_stays_withdrawn_and_keeps_its_earlier_answers"
-        body: 1ddc99bb57ad184918f916a4e5b7a2a9406ab82910bddd0ab955c885c587e030
+        body: c165e3a952e7b19689e2e338b0f2db51d8973e6c4abb6c9fbba69b2eb095af98
   - node: 01a16a51-12f0-765c-abd9-0fb6be8e1702
     reviewed: 42de1df2e49a5e6b1d778ba7f49f6aa796bf5081f2291997b1a5eb564be2d8bc
     tests:
       - file: "crates/yardlog/tests/answers.rs"
         name: "a_rejected_approval_sent_again_waits_for_a_new_outcome"
-        body: 9d003bbd6d6995c75fa8c52b991b8a5ee4cf03dd30e0722f8fa215da4dc648b1
+        body: 072ffb48b164bb059d947735783bb9d1a1bf6a7c3ccfb12196275e60d32c8a1d
       - file: "crates/yardlog/tests/answers.rs"
         name: "an_answered_question_sent_again_waits_for_a_new_answer"
-        body: f8ecfa39aaa5c4be0f842326c7507d348179af235dbca8eb355b13dfa88e5145
+        body: 408d0352f89b5e42e7f36ca91fad2f8838d3bf0bca05847b1ee4e672d2459a67
       - file: "crates/yardlog/tests/answers.rs"
         name: "a_decided_plan_sent_again_unchanged_waits_for_a_new_outcome"
-        body: 307bcafc8df6209276e81041cee32d978fdf4b5226b7df2a536afec5d2bb4a5b
+        body: 43162c3809e82990e4dfb36f6475f5768e82b8313ea0236c2d051cc8664fa3ee
   - node: 01a222ec-0f54-76a2-bbc1-a33c6360b486
     reviewed: ebdcc68db8d43b19b22133176fb520c3be8031307175b68315d7b14906c4e94f
     tests:
       - file: "crates/yardlog/tests/answers.rs"
         name: "a_plan_whose_pre_approval_changes_after_its_outcome_has_none_until_decided_again"
-        body: 4bf307da187f2b32e3b23921fcad0d1fe3e26d27a8808fc37ce096efbaef1578
+        body: dc598ede918f3b8e38aa9faf872513f0aab9618479ded1adc33a1144d7f456cb
       - file: "crates/yardlog/tests/answers.rs"
         name: "a_plan_rewritten_after_its_outcome_has_none_until_decided_again"
-        body: 323c9ea05b5cbf2b62aa91edd227f2b005268c92745b911be6f1f9ac4ab86a4a
+        body: 2dce68221606e5d2a2ffd22b0bbd9c49152c3196caf40f488b49e9a98224c94c
   - node: 01a1646f-546c-7521-9643-bbf7da5107e5
     reviewed: 31478f93fdea69515564e1c23d1bc86bfba8ec7e6b39178f067dd3ad521d614e
     tests:
@@ -31274,7 +31274,7 @@ links:
     tests:
       - file: "crates/yardlog/tests/answers.rs"
         name: "a_main_agent_of_another_session_takes_up_an_open_submission"
-        body: 42a2b49010455c16ed5e3351294e02ac45527a8ecca1c98b72c8f41740463061
+        body: 47db4796d088e010d2cc56ad180c6bab1bed6ec503664634b3e420407691e31d
       - file: "crates/loft-cli/tests/yard_take_up.rs"
         name: "a_take_up_is_recorded_as_an_act_of_the_session_that_took_it_up"
         body: 9920d4e6c9c651bd09ae339c83ce99632018aaf462f0580926c64c67ac99473d
@@ -31283,7 +31283,7 @@ links:
     tests:
       - file: "crates/yardlog/tests/answers.rs"
         name: "a_main_agent_of_another_session_takes_up_an_open_submission"
-        body: 42a2b49010455c16ed5e3351294e02ac45527a8ecca1c98b72c8f41740463061
+        body: 47db4796d088e010d2cc56ad180c6bab1bed6ec503664634b3e420407691e31d
       - file: "crates/loft-cli/tests/yard_take_up.rs"
         name: "a_submission_taken_up_counts_from_then_on_as_sent_by_the_session_that_took_it_up"
         body: f9b4c8db9672d2073e730f12e26306abe9820ba9b69f6ad6040d318f1f83e60f
@@ -31307,7 +31307,7 @@ links:
         body: 8e87e3ea32c3032e5da46b3a0521144aaf428147ea9ed7986917113d910117c0
       - file: "crates/yardlog/tests/answers.rs"
         name: "a_withdrawn_submission_stays_withdrawn_and_keeps_its_earlier_answers"
-        body: 1ddc99bb57ad184918f916a4e5b7a2a9406ab82910bddd0ab955c885c587e030
+        body: c165e3a952e7b19689e2e338b0f2db51d8973e6c4abb6c9fbba69b2eb095af98
   - node: 01a1646f-546c-7521-9643-bc0e50edd174
     reviewed: 0c1606b7d810b3a1337a2d7cc671bbb10f32e2c32d9c28474c38a67fde23c0ee
     tests:
@@ -31316,7 +31316,7 @@ links:
         body: 8e87e3ea32c3032e5da46b3a0521144aaf428147ea9ed7986917113d910117c0
       - file: "crates/yardlog/tests/answers.rs"
         name: "a_withdrawn_submission_stays_withdrawn_and_keeps_its_earlier_answers"
-        body: 1ddc99bb57ad184918f916a4e5b7a2a9406ab82910bddd0ab955c885c587e030
+        body: c165e3a952e7b19689e2e338b0f2db51d8973e6c4abb6c9fbba69b2eb095af98
   - node: 01a1646f-546c-7521-9643-bc106442a9cd
     reviewed: 95dab0dbfac115a9f7e0acfa39011bc8e5b1b2c685cebbeb58b3a6cfeb92b188
     tests:
@@ -31496,37 +31496,37 @@ links:
     tests:
       - file: "crates/yardlog/tests/write_blocks.rs"
         name: "an_agent_keeps_at_most_one_stage_active_and_a_stage_passes_to_who_makes_it_active"
-        body: d60b0e0251b3345eaa59cc16cad45f9535a2a036a850427080f2069e532d78df
+        body: 62263ddfed4649ae3298e66b9ab063678f6832e36596424a609ce0a75357b6ba
   - node: 01a1646f-546d-7042-befd-ea82c3382c6e
     reviewed: 51f2b5ba03adee1248403a5133a440607b8b8c3502412434180f4938702e0309
     tests:
       - file: "crates/yardlog/tests/write_blocks.rs"
         name: "an_agent_keeps_at_most_one_stage_active_and_a_stage_passes_to_who_makes_it_active"
-        body: d60b0e0251b3345eaa59cc16cad45f9535a2a036a850427080f2069e532d78df
+        body: 62263ddfed4649ae3298e66b9ab063678f6832e36596424a609ce0a75357b6ba
   - node: 01a16976-40ac-705b-958a-7cf2454c58db
     reviewed: d4c82a833e71fc5ac5ba75a03e28a3ccf9926c448b405e514cec6108a634eade
     tests:
       - file: "crates/yardlog/tests/write_blocks.rs"
         name: "the_refusal_of_a_second_active_stage_names_the_one_active_and_says_to_set_its_status_in_the_batch"
-        body: f5e90edfc27c031a219c57e411a280aa4c5baa59d40b9f9d0754cfa02eb7108a
+        body: 946aa9ca540a4e6bb2551795c5cf850a1e2a6a4f9febc3c71d2d1f30e3987ef8
   - node: 01a1646f-546d-7042-befd-ea833b829a1b
     reviewed: 21519837787f1127e97ea254c643db30adfff32d4136ef56318f7c946dcdefce
     tests:
       - file: "crates/yardlog/tests/write_blocks.rs"
         name: "an_agent_keeps_at_most_one_stage_active_and_a_stage_passes_to_who_makes_it_active"
-        body: d60b0e0251b3345eaa59cc16cad45f9535a2a036a850427080f2069e532d78df
+        body: 62263ddfed4649ae3298e66b9ab063678f6832e36596424a609ce0a75357b6ba
   - node: 01a1646f-546d-7042-befd-ea8466259887
     reviewed: 624c63383fd4772c10e6ded29b00d0997fa9774d593d19660b6a428f06170ffb
     tests:
       - file: "crates/yardlog/tests/write_blocks.rs"
         name: "an_agent_keeps_at_most_one_stage_active_and_a_stage_passes_to_who_makes_it_active"
-        body: d60b0e0251b3345eaa59cc16cad45f9535a2a036a850427080f2069e532d78df
+        body: 62263ddfed4649ae3298e66b9ab063678f6832e36596424a609ce0a75357b6ba
   - node: 01a1647b-208d-7169-85c8-9a513f984250
     reviewed: 7e7a55d0129bb39d7d91c5cade28cc1efd7f7609336b6415281f3dc40af306fe
     tests:
       - file: "crates/yardlog/tests/write_blocks.rs"
         name: "a_sent_batch_opens_a_submission_of_its_questions_approvals_and_plans_in_order"
-        body: 416779a18b9e97a37ec6481fe7901fa1ccbca14f8c95577c4c32eefc0e01ceaa
+        body: 85adcd3f7967c88da17e12c4f1880a35fe09758552807859782c63589d464fe0
   - node: 01a1646f-546d-7042-befd-ea87b67da7dc
     reviewed: 946670bc287513d6419dcc15d7b52e453544ba482166efbcc219a90bb6761cba
     tests:
@@ -32006,7 +32006,7 @@ links:
         body: a7969407438c126ddd083b234834093a7438f5809ffa7ee2f5fa904eda66fdab
       - file: "crates/yardlog/tests/lineage.rs"
         name: "the_continuing_session_works_in_the_stage_the_session_it_continues_made_active"
-        body: c61b9b43a5b55e40ced5ddf1307cb409e75d5437f78966994cfa81dbda0f2d82
+        body: fda8fd8461b9436724ce5c8d166a6406b30c6c9667b57967f83d38b43d673f12
       - file: "crates/yardlog/tests/lineage.rs"
         name: "the_continuing_session_reassigns_a_task_of_the_stage_as_its_owner"
         body: 75b04cb8e30ffd44ecbb15a4a1b1dd084f48ca3430cbf5ee228128c7b90fa336
@@ -32021,7 +32021,7 @@ links:
         body: a7969407438c126ddd083b234834093a7438f5809ffa7ee2f5fa904eda66fdab
       - file: "crates/yardlog/tests/lineage.rs"
         name: "a_task_assigned_to_the_ended_session_counts_as_assigned_to_the_one_that_continues_it"
-        body: fb0f0027513c262d76fdd8092439bec617c78192306abc4e046bb86790253a1d
+        body: cb9e04a871e52dfdd1fa0e34246bed6e10934a1f288c8318ba0a41da43339554
       - file: "crates/yardlog/tests/lineage.rs"
         name: "a_mirror_by_the_continuing_session_changes_the_task_assigned_to_the_ended_one"
         body: e41db65df980ddaa7014899e599dbb4cc8cd2a9adf1db472940c82ed9aef24d1
@@ -32093,7 +32093,7 @@ links:
     tests:
       - file: "crates/yardlog/tests/delegation.rs"
         name: "workers_claim_and_run_parallel_tasks_without_taking_the_stage"
-        body: 2239e38161db5a09c303df3f359d5fb94d21f41398a0d1c42ff1726f3187aacc
+        body: 02fce0ae9f439e1fcf1929874af6c6aec2ae659cc633ad8113ba4c72a2a6b506
       - file: "crates/loft-cli/tests/yard_codex_delegation.rs"
         name: "bound_codex_steps_update_the_existing_task_without_owning_its_stage"
         body: 214bdc25a327c727c69047ab2d96b31ef0a2e3abc6f86c516b156c1a52c42c52
@@ -32102,7 +32102,7 @@ links:
     tests:
       - file: "crates/yardlog/tests/delegation.rs"
         name: "workers_claim_and_run_parallel_tasks_without_taking_the_stage"
-        body: 2239e38161db5a09c303df3f359d5fb94d21f41398a0d1c42ff1726f3187aacc
+        body: 02fce0ae9f439e1fcf1929874af6c6aec2ae659cc633ad8113ba4c72a2a6b506
       - file: "crates/yardlog/tests/delegation.rs"
         name: "merging_parallel_assignments_keeps_both_tasks_and_their_histories"
         body: a266e88b4f87b2d2c4aeff30b291a99ce2ebff2bab2b266d1967e9ce952a69e3
@@ -32117,7 +32117,7 @@ links:
     tests:
       - file: "crates/yardlog/tests/delegation.rs"
         name: "workers_claim_and_run_parallel_tasks_without_taking_the_stage"
-        body: 2239e38161db5a09c303df3f359d5fb94d21f41398a0d1c42ff1726f3187aacc
+        body: 02fce0ae9f439e1fcf1929874af6c6aec2ae659cc633ad8113ba4c72a2a6b506
       - file: "crates/loft-cli/tests/yard_codex_delegation.rs"
         name: "bound_codex_steps_update_the_existing_task_without_owning_its_stage"
         body: 214bdc25a327c727c69047ab2d96b31ef0a2e3abc6f86c516b156c1a52c42c52
@@ -32126,13 +32126,13 @@ links:
     tests:
       - file: "crates/yardlog/tests/delegation.rs"
         name: "workers_claim_and_run_parallel_tasks_without_taking_the_stage"
-        body: 2239e38161db5a09c303df3f359d5fb94d21f41398a0d1c42ff1726f3187aacc
+        body: 02fce0ae9f439e1fcf1929874af6c6aec2ae659cc633ad8113ba4c72a2a6b506
   - node: 01a18053-9e08-72a7-ab94-f3b28937123c
     reviewed: 37ea37e956a9bc8bfc8596337afcbcce4ef19285afaf11710223a633a45f466f
     tests:
       - file: "crates/yardlog/tests/delegation.rs"
         name: "workers_claim_and_run_parallel_tasks_without_taking_the_stage"
-        body: 2239e38161db5a09c303df3f359d5fb94d21f41398a0d1c42ff1726f3187aacc
+        body: 02fce0ae9f439e1fcf1929874af6c6aec2ae659cc633ad8113ba4c72a2a6b506
   - node: 01a18053-9e08-72a7-ab94-f3b414175ea2
     reviewed: ee98edacb021a56e52de2eca20a546448667940a17eecff3de07f888b934e6d9
     tests:
@@ -32162,7 +32162,7 @@ links:
     tests:
       - file: "crates/yardlog/tests/delegation.rs"
         name: "making_active_a_stage_no_agent_owns_grants_ownership_of_the_same_write_s_tasks"
-        body: ced80fa489e3f03326191fb2bc03c1184a6b08f7c5f839f511efeec700d31817
+        body: 7044343c0ba492f56233b9e20f545eded6d9b7d92ceeb423ce42c5e280516d5b
   - node: 01a18053-9e08-72a7-ab94-f3b672906341
     reviewed: 737a38a60397584de15bd118fe62e04650bd303cf99b3f499f281def84953e65
     tests:
@@ -32501,13 +32501,13 @@ links:
     tests:
       - file: "crates/yardlog/tests/working_stage.rs"
         name: "an_agent_whose_active_assigned_tasks_lie_in_two_stages_has_no_working_stage"
-        body: d215ac98e9f1696a9f17604a3be9d35862293c46793eb237d3fe4431abd7ebcf
+        body: e6dfcdfce2c6a75725fdd4a8d46ad8cc0f2f7267c4fa7ea97be67f337c29e113
   - node: 01a182be-ad52-75ba-879c-8ae6c6d5f339
     reviewed: d188f590b237e2256cfaa0e9c0e339591df787fe699095ddcc3dee12ae992e76
     tests:
       - file: "crates/yardlog/tests/working_stage.rs"
         name: "a_main_agent_with_no_active_stage_and_no_assigned_task_has_no_working_stage"
-        body: 942607805c2a5f61c20bbef551a4e929b6381a74fcae507e0ae7a32b4b5e9a33
+        body: 8e99ccacad19cbe23a8f72d205a9651e2f700b8c1591c3daf621f88f53cbbe39
   - node: 01a182be-ad52-75ba-879c-8ae7128d00aa
     reviewed: 22743f99e7623c15cde0c6dd6e7490288e4aa1fab58a3e2ed5b25c2a4ac8699c
     tests:
@@ -32597,7 +32597,7 @@ links:
         body: 1f7fa1f3a5e5e48a12315cb016c7c4a5592f2d51e8b0f2678806260736c72de0
       - file: "crates/yardlog/tests/working_stage.rs"
         name: "an_agent_s_own_stage_is_never_its_main_agent_s"
-        body: 7dfb5c8baf3099615acd818095c50ad301f6c580fb09d32f62224a3a35309bb7
+        body: 6ad16cffaa67b0064bb2bb85b7bacbd3e6a582df387321c48bb7bd80d5ca3175
   - node: 01a18a68-6812-7158-8a5a-72ed11154f68
     reviewed: af35ee54eff3a78c84d1a7e069f0ddc9f39275cd0c675c364bfdeb6482e9087d
     tests:
@@ -32606,7 +32606,7 @@ links:
         body: fd0ba2d363b521c03980b4bdf18fbd4911d96e59d828671e4101fe19f135fcc9
       - file: "crates/yardlog/tests/working_stage.rs"
         name: "an_agent_s_own_stage_is_its_assigned_task_s_or_the_stage_it_opened"
-        body: 11d2f38bd13a9abb670908cb98e5ccc588f13d6f86542366614c05086569ccf4
+        body: ce5a578136eefe2396820b4087c9cf8224bc2518beb3d1d59ec1835ad80c9182
   - node: 01a18a68-6812-7158-8a5a-72eeb0edd476
     reviewed: 936aa6eb4c6cdd8c7f4a5872e1d51a3e13313baae06d99ed4d56e00fb28b06a3
     tests:
@@ -39326,7 +39326,7 @@ links:
         body: d9d32aa9b98b1854df6d4e8c48e28917e6151f329c91bd02c2e5b563933d9897
       - file: "crates/yardlog/tests/answers.rs"
         name: "a_plan_whose_pre_approval_changes_after_its_outcome_has_none_until_decided_again"
-        body: 4bf307da187f2b32e3b23921fcad0d1fe3e26d27a8808fc37ce096efbaef1578
+        body: dc598ede918f3b8e38aa9faf872513f0aab9618479ded1adc33a1144d7f456cb
   - node: 01a222ec-0f55-702d-af3e-534d665f141b
     reviewed: 90b2ea2339772336b4178becd3d7785a0c8589a077699e6177d28829249cf68e
     tests:
@@ -41894,7 +41894,7 @@ links:
         body: 7635dbd272989d5fe17b31815c41c3eb179b6cf65fb26d7f75122e8cbfc9858e
       - file: "crates/yardlog/tests/answers.rs"
         name: "a_submission_becomes_answered_once_its_last_open_block_is_answered"
-        body: eb735458053fab1318353c5c1a163d263d3161554f08942009b2aed7901eba25
+        body: 9a59fd51a56354af575702bea6d5e3cce9ee65a7fec75729dba87eefe9f2950b
   - node: 01a1646f-546d-7042-befd-ea3b93c1ab09
     reviewed: 06e27b97f9b8e1c5d76582968e2b0c5ae474a1d179c9f7575b95bfdc48c01956
     tests:
@@ -41903,7 +41903,7 @@ links:
         body: 6011b348ccb493610db64473840dfee87fd9ee028a7b502f0380a04dd95fbdd7
       - file: "crates/yardlog/tests/answers.rs"
         name: "a_later_answer_to_a_block_answered_elsewhere_is_refused_and_the_first_kept"
-        body: 476a1d5300b9e9628fd6019901afbdc98bb791b0afdc2aeb96d19eb31d2a424b
+        body: 63c9c28c1c3c50e187f27a7371886fa6d0668769bcb3dcd2e327e7e9f613be9f
   - node: 01a1646f-546d-7042-befd-ea3cc0994266
     reviewed: ec297e0cc0d24f9433b9f9255f69de050320020ec63a5fdd2c47f87c4a439c05
     tests:
@@ -41912,7 +41912,7 @@ links:
         body: 6011b348ccb493610db64473840dfee87fd9ee028a7b502f0380a04dd95fbdd7
       - file: "crates/yardlog/tests/answers.rs"
         name: "a_later_answer_to_a_block_answered_elsewhere_is_refused_and_the_first_kept"
-        body: 476a1d5300b9e9628fd6019901afbdc98bb791b0afdc2aeb96d19eb31d2a424b
+        body: 63c9c28c1c3c50e187f27a7371886fa6d0668769bcb3dcd2e327e7e9f613be9f
   - node: 01a1646f-546d-7042-befd-ea3d337fbaa1
     reviewed: e959d795e39d3ea98c200c34aef18d253168bac2efcdf72fdf67f1dd3e4b764d
     tests:
@@ -41921,7 +41921,7 @@ links:
         body: 6011b348ccb493610db64473840dfee87fd9ee028a7b502f0380a04dd95fbdd7
       - file: "crates/yardlog/tests/answers.rs"
         name: "a_later_answer_to_a_block_answered_elsewhere_is_refused_and_the_first_kept"
-        body: 476a1d5300b9e9628fd6019901afbdc98bb791b0afdc2aeb96d19eb31d2a424b
+        body: 63c9c28c1c3c50e187f27a7371886fa6d0668769bcb3dcd2e327e7e9f613be9f
   - node: 01a1646f-546d-7042-befd-ea3f674f8421
     reviewed: 95dab0dbfac115a9f7e0acfa39011bc8e5b1b2c685cebbeb58b3a6cfeb92b188
     tests:

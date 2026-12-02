@@ -13,6 +13,7 @@ use std::collections::BTreeMap;
 use crate::actor::act::{Act, Actor, Agent, Time};
 use crate::input::{Fault, Input, Request};
 use crate::log::{Block, Change, Happened, StageEntry, StageFile, Submission, Version, YardLog};
+use crate::query;
 use crate::record::body::{Body, Decision, Kind, Loft, Recorded};
 use crate::record::datum::Datum;
 use crate::record::format::Format;
@@ -113,7 +114,9 @@ fn send(
 /// batch makes `active` names the agent's other active stages, and how to set them aside in
 /// the same batch.
 fn active_stages(log: &YardLog, agent: &Agent, inputs: &[Input]) -> Vec<Fault> {
-    let active: Vec<&Handle> = log.active_stages_of(agent).map(|stage| &stage.id).collect();
+    let active: Vec<&Handle> = query::active_stages_of(log, agent)
+        .map(|stage| &stage.id)
+        .collect();
     if active.len() < 2 {
         return Vec::new();
     }

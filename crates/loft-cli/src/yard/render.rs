@@ -8,7 +8,7 @@
 use serde_json::{Map, Value, json};
 use yardlog::log::{Arrival, Block, Given, Response, Version};
 use yardlog::record::body::{Body, Choice, Loft, Reason, Recorded};
-use yardlog::{Act, Actor, BlockKey, YardLog};
+use yardlog::{Act, Actor, BlockKey, YardLog, query, stages};
 
 /// An actor: an agent by its host and session and, for a subagent, its id and type; or the
 /// person by name and email.
@@ -198,7 +198,7 @@ pub fn block(log: &YardLog, block: &Block, stage: Option<&Block>, every_version:
         let versions = block.ordered().into_iter().map(|v| version(block, v));
         fields.insert("versions".to_owned(), Value::Array(versions.collect()));
     }
-    let counted = log.counted(block).map(response);
+    let counted = query::counted(log, block).map(response);
     let name = if block.kind == yardlog::record::body::Kind::Question {
         "answer"
     } else {
@@ -211,8 +211,7 @@ pub fn block(log: &YardLog, block: &Block, stage: Option<&Block>, every_version:
     }
     times(&mut fields, block);
     if block.kind == yardlog::record::body::Kind::Task {
-        let executions: Vec<_> = block
-            .executions()
+        let executions: Vec<_> = stages::executions(block)
             .into_iter()
             .map(|span| {
                 let mut value = json!({"started":span.started.to_string()});
@@ -233,7 +232,7 @@ pub fn block(log: &YardLog, block: &Block, stage: Option<&Block>, every_version:
 
 /// A stage's or task's times, and a stage's owner.
 fn times(fields: &mut Map<String, Value>, block: &Block) {
-    let times = block.times();
+    let times = query::times(block);
     let mut at = Map::new();
     put(
         &mut at,
@@ -253,9 +252,7 @@ fn times(fields: &mut Map<String, Value>, block: &Block) {
         put(
             fields,
             "owner",
-            block
-                .owner()
-                .map(|agent| actor(&Actor::Agent(agent.clone()))),
+            query::owner(block).map(|agent| actor(&Actor::Agent(agent.clone()))),
         );
     }
 }

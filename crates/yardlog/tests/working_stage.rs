@@ -1,7 +1,7 @@
 //! The one stage each agent works in, whichever part of Yard Client asks for it.
 
 use serde_json::{Value, json};
-use yardlog::{Agent, StageKey, YardLog};
+use yardlog::{Agent, StageKey, YardLog, stages};
 
 use crate::common::{context, main_agent, opened, other_session, write};
 
@@ -65,10 +65,10 @@ fn an_agent_whose_active_assigned_tasks_lie_in_two_stages_has_no_working_stage()
         ]),
         &context(&worker(), 3),
     );
-    assert_eq!(log.working_stage(&worker(), None), None);
-    assert_eq!(log.starting_stage(&worker(), None), None);
+    assert_eq!(stages::working_stage(&log, &worker(), None), None);
+    assert_eq!(stages::starting_stage(&log, &worker(), None), None);
     assert_eq!(
-        log.working_stage(&worker(), Some("read")),
+        stages::working_stage(&log, &worker(), Some("read")),
         Some(key(&log, "review"))
     );
 }
@@ -81,9 +81,9 @@ fn a_main_agent_with_no_active_stage_and_no_assigned_task_has_no_working_stage()
         &json!([stage("theirs", "active")]),
         &context(&other_session(), 1),
     );
-    assert_eq!(log.working_stage(&main_agent(), None), None);
+    assert_eq!(stages::working_stage(&log, &main_agent(), None), None);
     assert_eq!(
-        log.working_stage(&other_session(), None),
+        stages::working_stage(&log, &other_session(), None),
         Some(key(&log, "theirs"))
     );
 }
@@ -95,12 +95,21 @@ fn the_working_stage_is_the_named_task_s_then_the_assigned_one_then_its_own_then
     let build = key(&log, "build");
     let review = key(&log, "review");
     // No active assignment and no stage of its own: the session's main agent's stage.
-    assert_eq!(log.working_stage(&worker(), None), Some(build));
+    assert_eq!(stages::working_stage(&log, &worker(), None), Some(build));
     // A named task assigned to the agent gives its stage, active or not.
-    assert_eq!(log.working_stage(&worker(), Some("read")), Some(review));
+    assert_eq!(
+        stages::working_stage(&log, &worker(), Some("read")),
+        Some(review)
+    );
     // A named task not assigned to the agent gives none, whatever else it has.
-    assert_eq!(log.working_stage(&worker(), Some("missing")), None);
-    assert_eq!(log.working_stage(&main_agent(), Some("compile")), None);
+    assert_eq!(
+        stages::working_stage(&log, &worker(), Some("missing")),
+        None
+    );
+    assert_eq!(
+        stages::working_stage(&log, &main_agent(), Some("compile")),
+        None
+    );
     // The one stage its active assigned tasks lie in comes before its own.
     write(
         &mut log,
@@ -108,30 +117,36 @@ fn the_working_stage_is_the_named_task_s_then_the_assigned_one_then_its_own_then
         &context(&worker(), 3),
     );
     let own = key(&log, "own");
-    assert_eq!(log.working_stage(&worker(), None), Some(own));
+    assert_eq!(stages::working_stage(&log, &worker(), None), Some(own));
     write(
         &mut log,
         &json!([task("read", "review", "active", &worker())]),
         &context(&worker(), 4),
     );
-    assert_eq!(log.working_stage(&worker(), None), Some(review));
+    assert_eq!(stages::working_stage(&log, &worker(), None), Some(review));
     write(
         &mut log,
         &json!([task("read", "review", "done", &worker())]),
         &context(&worker(), 5),
     );
-    assert_eq!(log.working_stage(&worker(), None), Some(own));
+    assert_eq!(stages::working_stage(&log, &worker(), None), Some(own));
     // A subagent's run starts in its main agent's stage, whatever stage it owns.
-    assert_eq!(log.starting_stage(&worker(), None), Some(build));
-    assert_eq!(log.working_stage(&main_agent(), None), Some(build));
+    assert_eq!(stages::starting_stage(&log, &worker(), None), Some(build));
+    assert_eq!(
+        stages::working_stage(&log, &main_agent(), None),
+        Some(build)
+    );
 }
 
 #[test]
 fn an_agent_s_own_stage_is_never_its_main_agent_s() {
     let log = delegated();
     let idle = Agent::sub("session-a", "idle-1", "worker");
-    assert_eq!(log.working_stage(&idle, None), Some(key(&log, "build")));
-    assert_eq!(log.own_stage(&idle, None), None);
+    assert_eq!(
+        stages::working_stage(&log, &idle, None),
+        Some(key(&log, "build"))
+    );
+    assert_eq!(stages::own_stage(&log, &idle, None), None);
 }
 
 #[test]
@@ -142,12 +157,18 @@ fn an_agent_s_own_stage_is_its_assigned_task_s_or_the_stage_it_opened() {
         &json!([task("read", "review", "active", &worker())]),
         &context(&worker(), 3),
     );
-    assert_eq!(log.own_stage(&worker(), None), Some(key(&log, "review")));
+    assert_eq!(
+        stages::own_stage(&log, &worker(), None),
+        Some(key(&log, "review"))
+    );
     let opener = Agent::sub("session-a", "opener-1", "worker");
     write(
         &mut log,
         &json!([stage("mine", "active")]),
         &context(&opener, 4),
     );
-    assert_eq!(log.own_stage(&opener, None), Some(key(&log, "mine")));
+    assert_eq!(
+        stages::own_stage(&log, &opener, None),
+        Some(key(&log, "mine"))
+    );
 }

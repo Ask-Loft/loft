@@ -8,7 +8,7 @@
 use std::path::{Path, PathBuf};
 
 use serde_json::{Map, Value, json};
-use yardlog::{Agent, Time, YardLog};
+use yardlog::{Agent, Time, YardLog, stages};
 use yardlog_store::git::YardGit;
 use yardlog_store::home::{Home, HomeFile};
 use yardlog_store::{Held, Place, YardStore};
@@ -182,9 +182,9 @@ pub fn resolve(home: Option<&Home>, agent: &Agent, dir: &Path) -> Result<PathBuf
         .into_iter()
         .filter(|each| {
             if own {
-                each.log.own_stage(agent, None).is_some()
+                stages::own_stage(&each.log, agent, None).is_some()
             } else {
-                each.log.working_stage(agent, None).is_some()
+                stages::working_stage(&each.log, agent, None).is_some()
             }
         })
         .map(|each| (each.tree, each.last));

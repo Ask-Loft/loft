@@ -10,7 +10,7 @@ use std::path::Path;
 
 use serde_json::Value;
 use yardlog::log::Given;
-use yardlog::log::query::State;
+use yardlog::query::{self, State};
 use yardlog::record::body::Verdict;
 use yardlog::write::respond::{Answered, Reply};
 use yardlog::{Agent, BlockKey, Time, YardLog};
@@ -70,7 +70,12 @@ fn presenter(log: &YardLog, block: BlockKey) -> Option<&Agent> {
         .submissions
         .iter()
         .filter(|submission| submission.blocks.contains(&block))
-        .filter(|submission| log.state_of(submission) != State::Withdrawn)
-        .max_by_key(|submission| (submission.sending().at, submission.sending().revision))
-        .and_then(|submission| submission.sender().agent())
+        .filter(|submission| query::state_of(log, submission) != State::Withdrawn)
+        .max_by_key(|submission| {
+            (
+                query::sending(submission).at,
+                query::sending(submission).revision,
+            )
+        })
+        .and_then(|submission| query::sender(submission).agent())
 }

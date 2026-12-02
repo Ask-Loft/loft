@@ -9,6 +9,7 @@ use crate::log::{StageFile, YardLog};
 use crate::record::body::{Body, Task, TaskState, TaskType};
 use crate::record::keys::Handle;
 use crate::write::{Context, Refusal, Reports, Written, write};
+use crate::{query, stages};
 
 /// The fields a change of a task gives; a field it leaves `None` keeps its value.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -61,8 +62,7 @@ pub fn change_task(
 ///
 /// The write is refused.
 pub fn release(log: &mut YardLog, agent: &Agent, context: &Context) -> Result<TaskChange, Refusal> {
-    let inputs: Vec<Input> = log
-        .assigned_to(agent)
+    let inputs: Vec<Input> = stages::assigned_to(log, agent)
         .filter(|(_, _, task)| task.state == TaskState::Active)
         .map(|(file, block, task)| {
             let open = Task {
@@ -151,10 +151,7 @@ fn task<'a>(log: &'a YardLog, id: &Handle) -> Option<(&'a StageFile, &'a Task)> 
 fn mirrored(lineage: &Lineage, file: &StageFile, task: &Task, agent: &Agent) -> bool {
     match &task.assignee {
         Some(assignee) => lineage.same(assignee, agent),
-        None => file
-            .stage
-            .owner()
-            .is_some_and(|owner| lineage.same(owner, agent)),
+        None => query::owner(&file.stage).is_some_and(|owner| lineage.same(owner, agent)),
     }
 }
 

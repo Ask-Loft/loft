@@ -3,7 +3,7 @@
 use serde_json::{Value, json};
 use yardlog::record::body::Body;
 use yardlog::write::Refusal;
-use yardlog::{Agent, YardLog};
+use yardlog::{Agent, YardLog, query, stages};
 
 use crate::common::{at, context, handle, main_agent, opened, try_write, write};
 
@@ -46,9 +46,9 @@ fn workers_claim_and_run_parallel_tasks_without_taking_the_stage() {
             &json!([assigned(id, "active", Some(&who))]),
             &context(&who, 3),
         );
-        assert_eq!(log.active_stages_of(&who).count(), 0);
+        assert_eq!(query::active_stages_of(&log, &who).count(), 0);
     }
-    assert_eq!(log.stages[0].stage.owner(), Some(&main_agent()));
+    assert_eq!(query::owner(&log.stages[0].stage), Some(&main_agent()));
     assert_eq!(
         log.stages[0]
             .blocks
@@ -194,7 +194,7 @@ fn task_execution_spans_end_on_pause_and_handoff_then_resume_separately() {
         );
     }
     let task = log.find(&handle("one")).unwrap();
-    let spans = task.executions();
+    let spans = stages::executions(task);
     assert_eq!(
         spans
             .iter()
@@ -207,7 +207,7 @@ fn task_execution_spans_end_on_pause_and_handoff_then_resume_separately() {
         ]
     );
     assert_eq!(spans[2].assignee.as_ref(), Some(&second));
-    assert_eq!(task.times().started, Some(at(3)));
+    assert_eq!(query::times(task).started, Some(at(3)));
 }
 
 #[test]
@@ -334,5 +334,5 @@ fn making_active_a_stage_no_agent_owns_grants_ownership_of_the_same_write_s_task
         ]),
         &context(&second, 5),
     );
-    assert_eq!(log.stages[0].stage.owner(), Some(&second));
+    assert_eq!(query::owner(&log.stages[0].stage), Some(&second));
 }
