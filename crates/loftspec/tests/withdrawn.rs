@@ -4,8 +4,10 @@
 use crate::common::fields::{scalar, scalars};
 use crate::common::text::{files, text};
 use crate::common::{key, label, small_document};
-use loftspec::bindings::{BindingError, Bindings, Counters};
+use loftspec::bindings::LabelChange;
+use loftspec::bindings::{BindingError, Bindings};
 use loftspec::codec;
+use loftspec::counters::Counters;
 use loftspec::document::Document;
 use loftspec::hash::hash_document;
 use loftspec::identity::LabelPrefix;
@@ -22,7 +24,7 @@ fn withdrawn() -> Document {
     let mut document = small_document();
     document
         .bindings
-        .add_withdrawn(requirement(), label("RQ-7"))
+        .change(requirement(), LabelChange::AddWithdrawn(label("RQ-7")))
         .unwrap();
     document
 }
@@ -73,7 +75,7 @@ fn a_withdrawn_label_that_is_the_key_s_own_label_is_an_error_naming_the_key_and_
     let mut document = small_document();
     let bindings = &mut document.bindings;
     bindings
-        .add_withdrawn(requirement(), label("RQ-1"))
+        .change(requirement(), LabelChange::AddWithdrawn(label("RQ-1")))
         .unwrap();
     let errors = validate(&document);
     let expected = BindingError::WithdrawnIsOwnLabel {
@@ -92,9 +94,11 @@ fn a_withdrawn_label_that_is_the_key_s_own_label_is_an_error_naming_the_key_and_
 fn a_withdrawn_label_that_is_one_of_the_key_s_aliases_is_an_error() {
     let mut bindings = Bindings::default();
     bindings.bind(requirement(), label("RQ-1")).unwrap();
-    bindings.add_alias(requirement(), label("RQ-2")).unwrap();
     bindings
-        .add_withdrawn(requirement(), label("RQ-2"))
+        .change(requirement(), LabelChange::AddAlias(label("RQ-2")))
+        .unwrap();
+    bindings
+        .change(requirement(), LabelChange::AddWithdrawn(label("RQ-2")))
         .unwrap();
     assert_eq!(
         bindings.validate(),
@@ -110,7 +114,7 @@ fn a_label_withdrawn_from_one_key_and_live_on_another_is_no_error() {
     let mut bindings = Bindings::default();
     bindings.bind(requirement(), label("RQ-1")).unwrap();
     bindings
-        .add_withdrawn(requirement(), label("RQ-2"))
+        .change(requirement(), LabelChange::AddWithdrawn(label("RQ-2")))
         .unwrap();
     bindings
         .bind(RequirementId::new(key(40)), label("RQ-2"))
@@ -126,7 +130,9 @@ fn a_label_withdrawn_from_one_key_and_live_on_another_is_no_error() {
 fn unbinding_a_key_returns_its_binding_and_frees_its_labels() {
     let mut bindings = Bindings::default();
     bindings.bind(requirement(), label("RQ-1")).unwrap();
-    bindings.add_alias(requirement(), label("RQ-2")).unwrap();
+    bindings
+        .change(requirement(), LabelChange::AddAlias(label("RQ-2")))
+        .unwrap();
     let binding = bindings.unbind(requirement()).unwrap();
     assert_eq!(
         (binding.label, binding.aliases),
@@ -144,7 +150,7 @@ fn a_bindings_withdrawn_labels_are_written_in_the_order_they_were_recorded() {
     for withdrawn in ["RQ-9", "RQ-7"] {
         document
             .bindings
-            .add_withdrawn(requirement(), label(withdrawn))
+            .change(requirement(), LabelChange::AddWithdrawn(label(withdrawn)))
             .unwrap();
     }
     let files = codec::write(&document);

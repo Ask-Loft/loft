@@ -3,6 +3,7 @@
 //! a citation the publish cannot rewrite because the element also mentions the label's holder.
 
 use crate::common::{key, label, small_document};
+use loftspec::bindings::LabelChange;
 use loftspec::codec::Sites;
 use loftspec::document::Document;
 use loftspec::edge::Edge;
@@ -18,7 +19,10 @@ fn citing(body: &str) -> Document {
         .body = Some(body.to_owned());
     document
         .bindings
-        .add_withdrawn(RequirementId::new(key(4)), label("RQ-9"))
+        .change(
+            RequirementId::new(key(4)),
+            LabelChange::AddWithdrawn(label("RQ-9")),
+        )
         .unwrap();
     document.edges.push(Edge::Mentions {
         source: FeatureId::new(key(3)).into(),
@@ -55,7 +59,10 @@ fn held_and_mentioned(body: &str) -> Document {
     let mut document = citing(body);
     document
         .bindings
-        .add_alias(ComponentId::new(key(6)), label("RQ-9"))
+        .change(
+            ComponentId::new(key(6)),
+            LabelChange::AddAlias(label("RQ-9")),
+        )
         .unwrap();
     document.edges.push(Edge::Mentions {
         source: FeatureId::new(key(3)).into(),
@@ -98,7 +105,10 @@ fn a_citation_of_a_label_withdrawn_from_two_mentioned_keys_is_v2_004() {
     let mut document = citing("See RQ-9.");
     document
         .bindings
-        .add_withdrawn(ComponentId::new(key(6)), label("RQ-9"))
+        .change(
+            ComponentId::new(key(6)),
+            LabelChange::AddWithdrawn(label("RQ-9")),
+        )
         .unwrap();
     document.edges.push(Edge::Mentions {
         source: FeatureId::new(key(3)).into(),

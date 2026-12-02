@@ -4,6 +4,7 @@
 
 use crate::common::full::full_document;
 use crate::common::{key, label, proposed_decision, small_document};
+use loftspec::bindings::LabelChange;
 use loftspec::bindings::{BindingError, Bindings};
 use loftspec::canonical::Digest;
 use loftspec::codec;
@@ -19,7 +20,7 @@ fn a_departed_binding_enters_no_root() {
     let mut departed = plain.clone();
     let gone = DecisionId::new(key(90));
     departed.bindings.bind(gone, label("ADR-5")).unwrap();
-    departed.bindings.depart(gone).unwrap();
+    departed.bindings.change(gone, LabelChange::Depart).unwrap();
     let roots = |document| hash_document(document).unwrap().roots;
     assert_eq!(roots(&departed), roots(&plain));
 }
@@ -32,7 +33,13 @@ fn a_bindings_published_state_and_history_enter_no_root() {
     let decision = DecisionId::new(key(20));
     recorded
         .bindings
-        .record_published(decision, Some(StateKind::Accepted), Some(history))
+        .change(
+            decision,
+            LabelChange::Published {
+                state: Some(StateKind::Accepted),
+                history: Some(history),
+            },
+        )
         .unwrap();
     let roots = |document| hash_document(document).unwrap().roots;
     assert_eq!(roots(&recorded), roots(&plain));
@@ -85,7 +92,7 @@ fn a_departed_label_is_never_allocated_to_another_key() {
     let mut document = small_document();
     let gone = DecisionId::new(key(90));
     document.bindings.bind(gone, label("ADR-5")).unwrap();
-    document.bindings.depart(gone).unwrap();
+    document.bindings.change(gone, LabelChange::Depart).unwrap();
     document
         .decisions
         .push(proposed_decision(key(91), "a-new-proposal"));
@@ -103,12 +110,15 @@ fn departed_with(departed: &str) -> Bindings {
     let mut bindings = Bindings::default();
     let gone = RequirementId::new(key(90));
     bindings.bind(gone, label(departed)).unwrap();
-    bindings.depart(gone).unwrap();
+    bindings.change(gone, LabelChange::Depart).unwrap();
     bindings
         .bind(RequirementId::new(key(4)), label("RQ-2"))
         .unwrap();
     bindings
-        .relabel(RequirementId::new(key(4)), label("RQ-1"))
+        .change(
+            RequirementId::new(key(4)),
+            LabelChange::Relabel(label("RQ-1")),
+        )
         .unwrap();
     bindings
 }

@@ -6,8 +6,9 @@ use crate::conflict::Conflict;
 use crate::copy::Copy;
 use crate::edge::Edge;
 
-use crate::bindings::{Bindings, Counters};
+use crate::bindings::Bindings;
 use crate::canonical::Digest;
+use crate::counters::Counters;
 use crate::decision::Decision;
 use crate::ids::{AuthoredStateId, CategoryId, DocumentId, TagId, TermId};
 use crate::names::{CategoryName, TagName};

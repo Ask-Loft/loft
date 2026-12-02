@@ -2,6 +2,7 @@
 //! (Settling a conflict): a record kept or deleted, moved under another parent, or moved within
 //! its list, each by a side only.
 
+use loftspec::bindings::LabelChange;
 use loftspec::conflict::{Conflict, ConflictValue};
 use loftspec::document::Document;
 use loftspec::ids::{ElementId, RequirementId};
@@ -121,7 +122,12 @@ fn settling_a_record_conflict_by_deletion_departs_the_binding_of_each_element_it
     let second = RequirementId::new(key(SECOND));
     assert_eq!(document.bindings.label_of(second), Some(label("RQ-3")));
     let deleted = settled(&document, "record", &Settlement::Theirs);
-    assert!(deleted.bindings.is_departed(key(SECOND)));
+    assert!(
+        deleted
+            .bindings
+            .get(key(SECOND))
+            .is_some_and(|binding| binding.departed)
+    );
     assert_eq!(deleted.bindings.label_of(second), None);
 }
 
@@ -235,7 +241,10 @@ fn a_settlement_whose_document_would_not_read_is_refused_with_the_read_errors() 
     let mut deleted = document.clone();
     loftspec::edit::detach(&mut deleted, second.into()).unwrap();
     deleted.edges.retain(|edge| !names(edge, SECOND));
-    deleted.bindings.depart(second).unwrap();
+    deleted
+        .bindings
+        .change(second, LabelChange::Depart)
+        .unwrap();
     deleted.conflicts.clear();
     let expected = loftspec::codec::read(&loftspec::codec::write(&deleted)).unwrap_err();
     assert_eq!(errors, expected);

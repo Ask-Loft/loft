@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 use std::num::NonZeroU64;
 
-use super::{Binding, Bindings};
+use crate::bindings::{Binding, Bindings};
 use crate::identity::{Label, LabelPrefix};
 
 /// The next label value of each kind prefix (RQ-7), held beside the bindings in

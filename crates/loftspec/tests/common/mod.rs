@@ -30,6 +30,7 @@ pub mod v1;
 use loftspec::attributes::{
     QaKind, QualityAggregation, QualityBand, QualityTarget, TechnicalBinding, VerificationFate,
 };
+use loftspec::bindings::LabelChange;
 use loftspec::decision::{
     Assessment, Consequence, ConsequenceKind, Decision, DecisionOption, DecisionState, Driver,
     DriverPayload, Rating,
@@ -345,7 +346,10 @@ fn bind(document: &mut Document, k: &dyn Fn(u32) -> Key) {
         .bind(RequirementId::new(k(4)), label("RQ-1"))
         .unwrap();
     bindings
-        .relabel(RequirementId::new(k(4)), label("RQ-2"))
+        .change(
+            RequirementId::new(k(4)),
+            LabelChange::Relabel(label("RQ-2")),
+        )
         .unwrap();
     bindings
         .bind(ComponentId::new(k(6)), label("CMP-1"))

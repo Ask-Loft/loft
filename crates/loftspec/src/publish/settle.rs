@@ -5,6 +5,7 @@
 //! the other side's colliding labels. In a merge the pulled side is `theirs`; in a rebase, which
 //! replays the local commits onto the pulled ones, it is `ours`.
 
+use crate::bindings::LabelChange;
 use std::collections::{BTreeMap, BTreeSet};
 use std::num::NonZeroU64;
 
@@ -90,11 +91,11 @@ impl History {
 
     fn attach(&self, bindings: &mut Bindings) {
         for alias in &self.aliases {
-            let added = bindings.add_alias(self.element, *alias);
+            let added = bindings.change(self.element, LabelChange::AddAlias(*alias));
             added.expect("a settled key is bound");
         }
         for withdrawn in &self.withdrawn {
-            let added = bindings.add_withdrawn(self.element, *withdrawn);
+            let added = bindings.change(self.element, LabelChange::AddWithdrawn(*withdrawn));
             added.expect("a settled key is bound");
         }
     }

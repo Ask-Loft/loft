@@ -236,6 +236,11 @@ Unreleased below, and those of each 2.4 release still to come.
     `loftspec::codec`; `CopyError` and `copy_of` stay in `loftspec::codec`. The labels' own
     settling, `loftspec::publish::settle`, is private to the publisher.
   - `loftspec`: `Boundaries::conflicts` gives an iterator rather than a slice.
+  - `loftspec`: a binding's life after it is made goes through one entry point:
+    `Bindings::relabel`, `add_alias`, `add_withdrawn`, `depart`, `restore` and
+    `record_published` are `Bindings::change(element, LabelChange::…)`. `Bindings::is_departed`
+    and `Bindings::has_withdrawn` are gone; `get` and `live` answer them. `Counters` is in
+    `loftspec::counters`, no longer `loftspec::bindings`.
 
 ## Unreleased
 

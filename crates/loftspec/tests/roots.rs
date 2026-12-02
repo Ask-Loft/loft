@@ -4,6 +4,7 @@ use crate::common::interfaces::{INTERFACE, interface, with_interface};
 use crate::common::{
     component, fresh_key, key, label, product, root, small_document, small_document_with,
 };
+use loftspec::bindings::LabelChange;
 use loftspec::canonical::{Digest, Domain, digest};
 use loftspec::decision::DecisionState;
 use loftspec::document::{CategoryEntry, DerivedFrom, Document};
@@ -82,7 +83,7 @@ fn relabeling_moves_the_binding_root_and_nothing_else() {
     let before = roots(&document);
     document
         .bindings
-        .relabel(FeatureId::new(key(3)), label("F-9"))
+        .change(FeatureId::new(key(3)), LabelChange::Relabel(label("F-9")))
         .unwrap();
     let after = roots(&document);
     assert_eq!(after.edges, before.edges);

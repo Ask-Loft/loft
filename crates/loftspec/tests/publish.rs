@@ -1,6 +1,7 @@
 //! The publisher (F-27 to F-31): its preconditions, the lock and bindings it gives, idempotence,
 //! and verification of a lock against the tree.
 
+use loftspec::bindings::LabelChange;
 use std::num::NonZeroU64;
 
 use crate::common;
@@ -307,7 +308,10 @@ fn a_relabel_alone_fails_on_the_binding_root() {
     let mut document = codec::read(&files).unwrap();
     document
         .bindings
-        .relabel(loftspec::ids::ProductId::new(key(1)), common::label("P-9"))
+        .change(
+            loftspec::ids::ProductId::new(key(1)),
+            LabelChange::Relabel(common::label("P-9")),
+        )
         .unwrap();
     assert_eq!(mismatch(&codec::write(&document), &lock), Root::Binding);
 }

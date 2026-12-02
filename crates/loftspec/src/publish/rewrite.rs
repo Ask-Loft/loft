@@ -38,7 +38,7 @@ struct Withdrawals<'a> {
 #[must_use]
 pub fn rewrite(files: &Files, bindings: &Bindings) -> Rewrites {
     let mut rewrites = Rewrites::default();
-    if !bindings.has_withdrawn() {
+    if !bindings.live().any(|binding| !binding.withdrawn.is_empty()) {
         return rewrites;
     }
     let withdrawals = Withdrawals { bindings };

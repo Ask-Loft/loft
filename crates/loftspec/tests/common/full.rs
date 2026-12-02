@@ -2,6 +2,7 @@
 //! the tests that read the order of a written record's fields.
 
 use loftspec::attributes::{Boundary, ConservationKind};
+use loftspec::bindings::LabelChange;
 use loftspec::canonical::Digest;
 use loftspec::decision::StateKind;
 use loftspec::document::{DerivedFrom, Document, OtherDocument};
@@ -149,7 +150,10 @@ pub fn full_document() -> Document {
     });
     document
         .bindings
-        .add_withdrawn(RequirementId::new(key(4)), label("RQ-7"))
+        .change(
+            RequirementId::new(key(4)),
+            LabelChange::AddWithdrawn(label("RQ-7")),
+        )
         .unwrap();
     depart_a_decision(&mut document);
     document
@@ -170,13 +174,23 @@ fn depart_a_decision(document: &mut Document) {
     let gone = DecisionId::new(key(90));
     let bindings = &mut document.bindings;
     bindings.bind(gone, label("ADR-5")).unwrap();
-    bindings.add_alias(gone, label("ADR-4")).unwrap();
-    bindings.add_withdrawn(gone, label("ADR-3")).unwrap();
+    bindings
+        .change(gone, LabelChange::AddAlias(label("ADR-4")))
+        .unwrap();
+    bindings
+        .change(gone, LabelChange::AddWithdrawn(label("ADR-3")))
+        .unwrap();
     let history = "cd".repeat(32).parse::<Digest>().unwrap();
     bindings
-        .record_published(gone, Some(StateKind::Accepted), Some(history))
+        .change(
+            gone,
+            LabelChange::Published {
+                state: Some(StateKind::Accepted),
+                history: Some(history),
+            },
+        )
         .unwrap();
-    bindings.depart(gone).unwrap();
+    bindings.change(gone, LabelChange::Depart).unwrap();
 }
 
 /// The full document's files.

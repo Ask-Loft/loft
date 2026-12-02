@@ -2,6 +2,7 @@
 //! properties edit it, then formatted and read; or a rich document edited at random in memory.
 //! Each reads, so the properties that hold of a read document hold of each.
 
+use loftspec::bindings::LabelChange;
 use std::collections::BTreeMap;
 
 use loftspec::codec;
@@ -27,7 +28,10 @@ pub fn rich_document() -> Document {
         BTreeMap::from([(Namespace::parse("tool").unwrap(), ExtValue::Integer(3))]);
     let departed = RequirementId::new(key(99));
     document.bindings.bind(departed, label("RQ-40")).unwrap();
-    document.bindings.depart(departed).unwrap();
+    document
+        .bindings
+        .change(departed, LabelChange::Depart)
+        .unwrap();
     document
 }
 

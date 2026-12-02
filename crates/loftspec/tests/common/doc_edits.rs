@@ -4,6 +4,7 @@
 //! targets by an index into the candidates it finds when it is applied, so a sequence of edits
 //! applies to any document and shrinks as proptest shrinks the indices.
 
+use loftspec::bindings::LabelChange;
 use loftspec::decision::{DecisionState, DriverPayload, NodeRef};
 use loftspec::document::Document;
 use loftspec::edge::{Edge, EdgeTarget};
@@ -207,7 +208,10 @@ fn forget(document: &mut Document, gone: &[ElementId]) {
     }
     for element in gone {
         if document.bindings.label_of(*element).is_some() {
-            document.bindings.depart(*element).expect("a bound element");
+            document
+                .bindings
+                .change(*element, LabelChange::Depart)
+                .expect("a bound element");
         }
     }
 }

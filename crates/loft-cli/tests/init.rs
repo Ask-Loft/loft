@@ -7,7 +7,7 @@ use crate::common::{Scratch, stderr, stdout};
 use crate::schema;
 use crate::skill_install::{CLAUDE, CODEX, installed};
 use crate::snapshot::snapshot;
-use loftspec::bindings::Counters;
+use loftspec::counters::Counters;
 use loftspec::document::Document;
 use loftspec_store::{DocumentStore as _, FileStore};
 use serde_json::Value;

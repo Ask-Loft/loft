@@ -4,6 +4,7 @@
 
 use crate::common::publishing::published;
 use crate::common::{key, label, proposed_decision, small_document};
+use loftspec::bindings::LabelChange;
 use loftspec::canonical::Digest;
 use loftspec::codec::{self, Files};
 use loftspec::decision::{DecisionState, StateKind};
@@ -93,9 +94,15 @@ fn a_publish_removes_the_record_of_a_departed_decision() {
     document.bindings.bind(gone, label("ADR-5")).unwrap();
     let bindings = &mut document.bindings;
     bindings
-        .record_published(gone, Some(StateKind::Accepted), Some(history))
+        .change(
+            gone,
+            LabelChange::Published {
+                state: Some(StateKind::Accepted),
+                history: Some(history),
+            },
+        )
         .unwrap();
-    bindings.depart(gone).unwrap();
+    bindings.change(gone, LabelChange::Depart).unwrap();
     let after = published(&codec::write(&document));
     assert_eq!(record(&after, gone), (None, None));
 }

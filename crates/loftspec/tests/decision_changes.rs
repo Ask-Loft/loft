@@ -2,6 +2,7 @@
 //! each gained and lost (the `loft status` and See a spec change Features): a former label and
 //! the node it stood for are one node, in a decision's subjects, drivers and consequences alike.
 
+use loftspec::bindings::LabelChange;
 use std::collections::BTreeSet;
 
 use crate::common::{key, label, proposed_decision, small_document};
@@ -128,7 +129,7 @@ fn a_decision_that_names_a_departed_node_by_its_former_label_is_unchanged() {
     let mut document = renamed(small_document(), NodeRef::Former(label("RQ-2")));
     document
         .bindings
-        .depart(RequirementId::new(key(4)))
+        .change(RequirementId::new(key(4)), LabelChange::Depart)
         .unwrap();
     assert_eq!(
         decision_changes(&small_document(), &document),

@@ -9,6 +9,7 @@ use crate::common::text::{
     without_requirement,
 };
 use crate::common::{key, label, small_document};
+use loftspec::bindings::LabelChange;
 use loftspec::check::check;
 use loftspec::codec::{self, Files};
 use loftspec::identity::LabelPrefix;
@@ -74,7 +75,10 @@ fn a_key_that_comes_back_as_another_kind_keeps_its_departed_label_as_an_alias() 
     document.bindings.unbind(constraint);
     let before = RequirementId::new(key(7));
     document.bindings.bind(before, label("RQ-9")).unwrap();
-    document.bindings.depart(before).unwrap();
+    document
+        .bindings
+        .change(before, LabelChange::Depart)
+        .unwrap();
     let counters = document.counters.clone();
     let labels = publish_labels(&mut document);
     assert_eq!(labels.given_back, []);

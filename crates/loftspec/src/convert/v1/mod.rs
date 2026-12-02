@@ -16,7 +16,8 @@ use self::export::{Export, ExternalId};
 use self::sidecar::V1Sidecar;
 use self::tag_names::TagNames;
 use self::tree::Tree;
-use crate::bindings::{BindingError, Counters};
+use crate::bindings::BindingError;
+use crate::counters::Counters;
 use crate::document::{CategoryEntry, DerivedFrom, Document, TagEntry};
 use crate::identity::{Label, LabelError};
 use crate::ids::{

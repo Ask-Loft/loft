@@ -2,6 +2,7 @@
 //! binding, each the record as the writer writes it in canonical layout, without its key and
 //! without the records it holds.
 
+use loftspec::bindings::LabelChange;
 use std::collections::{BTreeMap, BTreeSet};
 
 use loftspec::codec;
@@ -348,7 +349,10 @@ fn the_own_record_view_holds_a_bindings_fields_as_the_writer_writes_them() {
     assert_eq!(view(&document, RecordKind::Binding, 4), requirement);
     let mut relabeled = document;
     let id = RequirementId::new(key(4));
-    relabeled.bindings.relabel(id, label("RQ-3")).unwrap();
+    relabeled
+        .bindings
+        .change(id, LabelChange::Relabel(label("RQ-3")))
+        .unwrap();
     assert_eq!(
         view(&relabeled, RecordKind::Binding, 4)["label"],
         json!("RQ-3")

@@ -3,6 +3,7 @@
 //! counters that never rewind and never give out a label again. A key that came back takes back
 //! the label it departed with, and the binding of a key that left is marked departed.
 
+use crate::bindings::LabelChange;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
@@ -109,7 +110,7 @@ pub(super) fn publish_labels_in(document: &mut Document, elements: &[ElementId])
     for gone in &leaving {
         document
             .bindings
-            .depart(gone.element)
+            .change(gone.element, LabelChange::Depart)
             .expect("a live binding is bound");
     }
     Allocation {
@@ -141,10 +142,14 @@ fn restore_departed(document: &mut Document, elements: &[ElementId]) -> Vec<Allo
     let mut given_back = Vec::new();
     for &element in elements {
         let key = element.key();
-        if !document.bindings.is_departed(key) {
+        if !document
+            .bindings
+            .get(key)
+            .is_some_and(|binding| binding.departed)
+        {
             continue;
         }
-        let restored = document.bindings.restore(element);
+        let restored = document.bindings.change(element, LabelChange::Restore);
         restored.expect("a departed binding is bound");
         let label = document.bindings.label_of_key(key);
         if let Some(label) = label.filter(|label| Some(label.prefix()) == element.label_prefix()) {
@@ -168,7 +173,9 @@ fn allocate_in(document: &mut Document, elements: &[ElementId]) -> Vec<Allocated
         }
         let label = next_label(document, prefix);
         let bound = match current {
-            Some(_) => document.bindings.relabel(element, label),
+            Some(_) => document
+                .bindings
+                .change(element, LabelChange::Relabel(label)),
             None => document.bindings.bind(element, label),
         };
         bound.expect("a fresh label of the element's own prefix binds");
@@ -183,9 +190,13 @@ pub fn record_decisions(document: &mut Document) {
     for decision in &document.decisions {
         let kind = decision.state.kind();
         let history = (kind != StateKind::Proposed).then(|| decision_history_hash(decision));
-        let recorded = document
-            .bindings
-            .record_published(decision.id, Some(kind), history);
+        let recorded = document.bindings.change(
+            decision.id,
+            LabelChange::Published {
+                state: Some(kind),
+                history,
+            },
+        );
         recorded.expect("every decision has a binding after allocation");
     }
     let departed: Vec<ElementId> = (document.bindings.departed())
@@ -193,7 +204,13 @@ pub fn record_decisions(document: &mut Document) {
         .filter(|element| matches!(element, ElementId::Decision(_)))
         .collect();
     for element in departed {
-        let cleared = document.bindings.record_published(element, None, None);
+        let cleared = document.bindings.change(
+            element,
+            LabelChange::Published {
+                state: None,
+                history: None,
+            },
+        );
         cleared.expect("a departed binding is bound");
     }
 }

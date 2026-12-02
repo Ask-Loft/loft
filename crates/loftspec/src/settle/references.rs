@@ -4,6 +4,7 @@
 //! departed. A decision that is not settled and still names a node it took out keeps that name,
 //! so the settled document does not read.
 
+use crate::bindings::LabelChange;
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::decision::{Decision, DriverPayload, NodeRef};
@@ -47,7 +48,7 @@ pub(super) fn forget_elements(document: &mut Document, gone: &BTreeSet<ElementId
         if document.bindings.label_of(*element).is_some() {
             document
                 .bindings
-                .depart(*element)
+                .change(*element, LabelChange::Depart)
                 .expect("a bound element departs");
         }
     }

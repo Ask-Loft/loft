@@ -3,6 +3,7 @@
 
 use crate::common::fields::{scalar, scalars};
 use crate::common::{key, label, small_document};
+use loftspec::bindings::LabelChange;
 use loftspec::bindings::{BindingError, Bindings};
 use loftspec::codec;
 use loftspec::ids::{ElementId, FeatureId, ProductId, RequirementId, SectionId};
@@ -45,7 +46,9 @@ fn a_label_carries_its_elements_kind_prefix() {
 fn a_relabel_records_the_previous_label_as_an_alias() {
     let mut bindings = Bindings::default();
     bindings.bind(requirement(1), label("RQ-7")).unwrap();
-    bindings.relabel(requirement(1), label("RQ-9")).unwrap();
+    bindings
+        .change(requirement(1), LabelChange::Relabel(label("RQ-9")))
+        .unwrap();
     assert_eq!(bindings.label_of(requirement(1)), Some(label("RQ-9")));
     assert_eq!(bindings.aliases_of(requirement(1)), [label("RQ-7")]);
 }
@@ -54,13 +57,19 @@ fn a_relabel_records_the_previous_label_as_an_alias() {
 fn an_alias_list_only_grows() {
     let mut bindings = Bindings::default();
     bindings.bind(requirement(1), label("RQ-7")).unwrap();
-    bindings.relabel(requirement(1), label("RQ-8")).unwrap();
-    bindings.relabel(requirement(1), label("RQ-9")).unwrap();
+    bindings
+        .change(requirement(1), LabelChange::Relabel(label("RQ-8")))
+        .unwrap();
+    bindings
+        .change(requirement(1), LabelChange::Relabel(label("RQ-9")))
+        .unwrap();
     assert_eq!(
         bindings.aliases_of(requirement(1)),
         [label("RQ-7"), label("RQ-8")]
     );
-    bindings.relabel(requirement(1), label("RQ-9")).unwrap();
+    bindings
+        .change(requirement(1), LabelChange::Relabel(label("RQ-9")))
+        .unwrap();
     assert_eq!(
         bindings.aliases_of(requirement(1)),
         [label("RQ-7"), label("RQ-8")]
@@ -73,7 +82,9 @@ fn a_promoted_requirement_keeps_its_key_and_its_label_as_an_alias() {
     bindings.bind(requirement(1), label("RQ-7")).unwrap();
     let feature: FeatureId = requirement(1).promote();
     assert_eq!(feature.key(), requirement(1).key());
-    bindings.relabel(feature, label("F-3")).unwrap();
+    bindings
+        .change(feature, LabelChange::Relabel(label("F-3")))
+        .unwrap();
     assert_eq!(bindings.resolve(label("F-3")), Some(feature.into()));
     assert_eq!(bindings.resolve(label("RQ-7")), Some(feature.into()));
     assert_eq!(bindings.aliases_of(feature), [label("RQ-7")]);
@@ -84,7 +95,9 @@ fn an_alias_resolves_to_the_element_it_was_assigned_to() {
     let mut bindings = Bindings::default();
     bindings.bind(requirement(1), label("RQ-7")).unwrap();
     bindings.bind(requirement(2), label("RQ-8")).unwrap();
-    bindings.relabel(requirement(1), label("RQ-9")).unwrap();
+    bindings
+        .change(requirement(1), LabelChange::Relabel(label("RQ-9")))
+        .unwrap();
     let resolve = |text: &str| bindings.resolve(label(text));
     assert_eq!(resolve("RQ-7"), Some(ElementId::from(requirement(1))));
     assert_eq!(resolve("RQ-9"), Some(ElementId::from(requirement(1))));
@@ -96,7 +109,7 @@ fn an_alias_resolves_to_the_element_it_was_assigned_to() {
 fn relabeling_an_unbound_element_is_refused() {
     let mut bindings = Bindings::default();
     assert_eq!(
-        bindings.relabel(requirement(1), label("RQ-3")),
+        bindings.change(requirement(1), LabelChange::Relabel(label("RQ-3"))),
         Err(BindingError::Unbound(requirement(1).into()))
     );
 }
@@ -105,7 +118,9 @@ fn relabeling_an_unbound_element_is_refused() {
 fn an_alias_equal_to_another_elements_label_names_both_and_the_label() {
     let mut bindings = Bindings::default();
     bindings.bind(requirement(1), label("RQ-7")).unwrap();
-    bindings.relabel(requirement(1), label("RQ-9")).unwrap();
+    bindings
+        .change(requirement(1), LabelChange::Relabel(label("RQ-9")))
+        .unwrap();
     bindings.bind(requirement(2), label("RQ-7")).unwrap();
     let errors = bindings.validate();
     assert_eq!(
@@ -126,9 +141,13 @@ fn an_alias_equal_to_another_elements_label_names_both_and_the_label() {
 fn an_alias_under_two_elements_names_both_and_the_alias() {
     let mut bindings = Bindings::default();
     bindings.bind(requirement(1), label("RQ-7")).unwrap();
-    bindings.relabel(requirement(1), label("RQ-9")).unwrap();
+    bindings
+        .change(requirement(1), LabelChange::Relabel(label("RQ-9")))
+        .unwrap();
     bindings.bind(requirement(2), label("RQ-8")).unwrap();
-    bindings.add_alias(requirement(2), label("RQ-7")).unwrap();
+    bindings
+        .change(requirement(2), LabelChange::AddAlias(label("RQ-7")))
+        .unwrap();
     let errors = bindings.validate();
     assert_eq!(
         errors,
@@ -168,7 +187,9 @@ fn two_keys_with_one_live_label_name_both_and_the_label() {
 fn distinct_labels_and_aliases_validate_cleanly() {
     let mut bindings = Bindings::default();
     bindings.bind(requirement(1), label("RQ-7")).unwrap();
-    bindings.relabel(requirement(1), label("RQ-9")).unwrap();
+    bindings
+        .change(requirement(1), LabelChange::Relabel(label("RQ-9")))
+        .unwrap();
     bindings.bind(requirement(2), label("RQ-8")).unwrap();
     assert_eq!(bindings.validate(), []);
 }
@@ -177,7 +198,9 @@ fn distinct_labels_and_aliases_validate_cleanly() {
 fn a_live_label_resolves_before_an_alias_and_the_lowest_key_resolves_a_clash() {
     let mut bindings = Bindings::default();
     bindings.bind(requirement(3), label("RQ-7")).unwrap();
-    bindings.relabel(requirement(3), label("RQ-9")).unwrap();
+    bindings
+        .change(requirement(3), LabelChange::Relabel(label("RQ-9")))
+        .unwrap();
     bindings.bind(requirement(4), label("RQ-7")).unwrap();
     bindings.bind(requirement(2), label("RQ-5")).unwrap();
     bindings.bind(requirement(1), label("RQ-5")).unwrap();
@@ -187,7 +210,9 @@ fn a_live_label_resolves_before_an_alias_and_the_lowest_key_resolves_a_clash() {
         "RQ-7 is the live label of RQ-4's key and an alias of another"
     );
     assert_eq!(bindings.resolve(label("RQ-5")), Some(requirement(1).into()));
-    bindings.relabel(requirement(1), label("RQ-6")).unwrap();
+    bindings
+        .change(requirement(1), LabelChange::Relabel(label("RQ-6")))
+        .unwrap();
     assert_eq!(bindings.resolve(label("RQ-5")), Some(requirement(2).into()));
 }
 
@@ -197,7 +222,7 @@ fn a_bindings_aliases_are_written_in_the_order_they_were_recorded() {
     for alias in ["RQ-5", "RQ-3"] {
         document
             .bindings
-            .add_alias(requirement(4), label(alias))
+            .change(requirement(4), LabelChange::AddAlias(label(alias)))
             .unwrap();
     }
     let files = codec::write(&document);

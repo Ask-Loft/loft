@@ -4,6 +4,7 @@
 
 use crate::common::comparing::{compared, version};
 use crate::common::{key, label, small_document, term};
+use loftspec::bindings::LabelChange;
 use loftspec::conflict::{Conflict, ConflictOwner, FieldPath};
 use loftspec::diff::{Part, Refusal, Version, Which, compare};
 use loftspec::document::Document;
@@ -62,7 +63,10 @@ fn the_lint_configuration_is_true_exactly_when_the_texts_differ_or_one_alone_hol
 fn bindings_are_true_exactly_when_a_counter_or_a_binding_field_differs() {
     let alias = flags(|d| {
         d.bindings
-            .add_alias(RequirementId::new(key(4)), label("RQ-7"))
+            .change(
+                RequirementId::new(key(4)),
+                LabelChange::AddAlias(label("RQ-7")),
+            )
             .unwrap();
     });
     assert_eq!(alias, [false, false, false, false, true]);

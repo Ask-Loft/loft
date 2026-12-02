@@ -1,11 +1,8 @@
 //! The bindings between elements, labels and aliases (F-2), held in `spec/labels.yaml`.
 
-mod counters;
 mod validate;
 
 use std::collections::{BTreeMap, BTreeSet};
-
-pub use counters::Counters;
 
 use crate::canonical::Digest;
 use crate::decision::{NodeRef, StateKind};
@@ -131,6 +128,29 @@ fn check_prefix(element: ElementId, label: Label) -> Result<(), BindingError> {
     }
 }
 
+/// A change to a bound element's labels in the course of its life: what a publish, a merge's
+/// settlement or a labels file read back does to a binding after it is made.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LabelChange {
+    /// Replaces the element's live label and records the previous one as a permanent alias
+    /// (RQ-9); the element may have changed kind with the same key (RQ-63).
+    Relabel(Label),
+    /// Appends an alias, as a bindings file read from disk may list it.
+    AddAlias(Label),
+    /// Records a label the element lost to a publish that met another; it names nothing.
+    AddWithdrawn(Label),
+    /// Marks the binding departed: its labels stay with it and name nothing.
+    Depart,
+    /// Gives a departed binding back to the element that carries its key again, perhaps as
+    /// another kind: its labels name it once more.
+    Restore,
+    /// Records the kind of the state a publish saw and the element's history hash.
+    Published {
+        state: Option<StateKind>,
+        history: Option<Digest>,
+    },
+}
+
 impl Bindings {
     /// Gives an unbound element its first label, whose prefix must be its kind's (AC-243). A
     /// bound element changes label only through [`Bindings::relabel`].
@@ -190,14 +210,34 @@ impl Bindings {
         })
     }
 
+    /// Applies `change` to the binding of `element`.
+    ///
+    /// # Errors
+    ///
+    /// The element is unbound, or a new live label's prefix is not its kind's (AC-243); the
+    /// bindings are unchanged.
+    pub fn change(
+        &mut self,
+        element: impl Into<ElementId>,
+        change: LabelChange,
+    ) -> Result<(), BindingError> {
+        let element = element.into();
+        match change {
+            LabelChange::Relabel(label) => self.relabel(element, label),
+            LabelChange::AddAlias(alias) => self.add_alias(element, alias),
+            LabelChange::AddWithdrawn(label) => self.add_withdrawn(element, label),
+            LabelChange::Depart => self.depart(element),
+            LabelChange::Restore => self.restore(element),
+            LabelChange::Published { state, history } => {
+                self.record_published(element, state, history)
+            }
+        }
+    }
+
     /// Replaces an element's live label and records the previous one as a permanent alias
     /// (RQ-9). The element may have changed kind with the same key, as a promoted Requirement
     /// does (RQ-63).
-    pub fn relabel(
-        &mut self,
-        element: impl Into<ElementId>,
-        label: Label,
-    ) -> Result<(), BindingError> {
+    fn relabel(&mut self, element: impl Into<ElementId>, label: Label) -> Result<(), BindingError> {
         let element = element.into();
         check_prefix(element, label)?;
         let binding = self.entry_mut(element)?;
@@ -214,7 +254,7 @@ impl Bindings {
     }
 
     /// Appends an alias to a bound element, as a bindings file read from disk may list it.
-    pub fn add_alias(
+    fn add_alias(
         &mut self,
         element: impl Into<ElementId>,
         alias: Label,
@@ -229,7 +269,7 @@ impl Bindings {
     }
 
     /// Records a label the element lost to a publish that met another; it resolves to nothing.
-    pub fn add_withdrawn(
+    fn add_withdrawn(
         &mut self,
         element: impl Into<ElementId>,
         label: Label,
@@ -244,7 +284,7 @@ impl Bindings {
     }
 
     /// Marks an element's binding departed: its labels stay with it and name nothing.
-    pub fn depart(&mut self, element: impl Into<ElementId>) -> Result<(), BindingError> {
+    fn depart(&mut self, element: impl Into<ElementId>) -> Result<(), BindingError> {
         let element = element.into();
         let binding = self.entry_mut(element)?;
         if binding.departed {
@@ -257,7 +297,7 @@ impl Bindings {
 
     /// Gives a departed binding back to `element`, the element that carries its key again, perhaps
     /// as another kind: its labels name it once more.
-    pub fn restore(&mut self, element: impl Into<ElementId>) -> Result<(), BindingError> {
+    fn restore(&mut self, element: impl Into<ElementId>) -> Result<(), BindingError> {
         let element = element.into();
         let binding = self.entry_mut(element)?;
         if !binding.departed {
@@ -292,16 +332,8 @@ impl Bindings {
         self.entries.get(&key)
     }
 
-    /// Whether the binding of `key` is departed.
-    #[must_use]
-    pub fn is_departed(&self, key: Key) -> bool {
-        self.entries
-            .get(&key)
-            .is_some_and(|binding| binding.departed)
-    }
-
     /// Records in an element's binding the kind of the state a publish saw and its history hash.
-    pub fn record_published(
+    fn record_published(
         &mut self,
         element: impl Into<ElementId>,
         state: Option<StateKind>,
@@ -380,12 +412,6 @@ impl Bindings {
             Some(ElementId::Node(node)) => NodeRef::Held(node),
             _ => reference,
         }
-    }
-
-    /// Whether any binding has a withdrawn label.
-    #[must_use]
-    pub fn has_withdrawn(&self) -> bool {
-        !self.withdrawn_keys.is_empty()
     }
 
     /// Whether `label` was withdrawn from any key.
