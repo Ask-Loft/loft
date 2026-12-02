@@ -6,7 +6,7 @@
 //!
 //! The document lies at `<origin>/loft/t/plant/api/v2/documents/<key>/remote`, the address the
 //! binary is given, in the form a Loft server gives each document under the simulator's own
-//! tenant slug, `plant`. The authorization server's issuer is `<origin>/auth`, and both metadata documents lie under
+//! organization slug, `plant`. The authorization server's issuer is `<origin>/auth`, and both metadata documents lie under
 //! `<origin>/.well-known/`, beside the metadata of each companion resource a scenario lists.
 //! What a scenario places on another origin lies on a second port of the loopback interface, and
 //! there alone; a scenario that names its protected resource on another origin names it there. A
@@ -40,11 +40,11 @@ pub use scenario::{Consent, Metadata, RemoteScenario, Visibility};
 pub const TOKEN: &str = "simulator-token";
 
 /// The path of the protected resource every document lies under, the documents of the
-/// simulator's tenant, which the resource metadata names and is served beside.
+/// simulator's organization, which the resource metadata names and is served beside.
 pub const RESOURCE: &str = "/loft/t/plant/api/v2/documents";
 
 /// The path of the address of the document of `key`, in the form a Loft server gives each
-/// document: its key under the documents of the tenant, then `/remote`.
+/// document: its key under the documents of the organization, then `/remote`.
 #[must_use]
 pub fn document_path(key: &str) -> String {
     format!("{RESOURCE}/{key}/remote")

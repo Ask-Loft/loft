@@ -23,11 +23,25 @@ npm install --save-dev @ask-loft/loft      # a prebuilt binary, in a project tha
 cargo install --locked loft-cli            # or from crates.io; needs Rust 1.97 or newer
 ```
 
-Add the plugin to your agent:
+Add the plugin to your agent, from a terminal:
 
-- **Claude Code:** `/plugin marketplace add Ask-Loft/loft`, then `/plugin install loft@ask-loft`.
-- **Codex:** `codex plugin marketplace add Ask-Loft/loft`, then `codex plugin add loft@ask-loft`,
-  and trust its hooks in `/hooks`.
+- **Claude Code:**
+
+  ```sh
+  claude plugin marketplace add Ask-Loft/loft
+  claude plugin install loft@ask-loft
+  ```
+
+  Inside a session, `/plugin marketplace add Ask-Loft/loft`, then
+  `/plugin install loft@ask-loft`, does the same.
+- **Codex:**
+
+  ```sh
+  codex plugin marketplace add Ask-Loft/loft
+  codex plugin add loft@ask-loft
+  ```
+
+  Then trust its hooks in `/hooks`.
 
 Then, in your product's repository, say:
 
@@ -78,9 +92,9 @@ suits a typo, not a feature.
 ## Working as a team
 
 A team can connect its document to a Loft server, which then publishes it for everyone: "Connect
-this specification to our Loft server at <host>, tenant <tenant-slug>." The agent runs
-`loft remote set` with the document's address on that server,
-`https://<host>/loft/t/<tenant-slug>/api/v2/documents/<documentKey>/remote`, taking
+this specification to our Loft server at <host>, organization <organization-slug>." The agent
+runs `loft remote set` with the document's address on that server,
+`https://<host>/loft/t/<organization-slug>/api/v2/documents/<documentKey>/remote`, taking
 `<documentKey>` from `spec/loftspec.yaml`. The command signs you in, brings over what the
 repository has already published, and records the remote in `spec/loftspec.yaml` for every
 clone. From then on, "publish" works from any branch, the server gives the labels, and when

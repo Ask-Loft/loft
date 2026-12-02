@@ -318,13 +318,25 @@ fn the_plugin_step_brings_an_installed_plugin_to_this_version() {
             "{command}: {step}"
         );
         for call in [
-            "`claude plugin marketplace remove ask-loft`".to_owned(),
+            "`claude plugin marketplace remove ask-loft --scope user`".to_owned(),
             format!("`claude plugin marketplace add Ask-Loft/loft@v{VERSION}`"),
-            "`claude plugin install loft@ask-loft`".to_owned(),
+            "`claude plugin update loft@ask-loft --scope user`".to_owned(),
+            "`claude plugin install loft@ask-loft` where the plugin is not installed".to_owned(),
             "`claude plugin list`".to_owned(),
         ] {
             assert!(step.contains(&call), "{command}: {step}");
         }
+        assert!(
+            !step.contains("`claude plugin marketplace remove ask-loft`"),
+            "{command}: {step}"
+        );
+        assert!(
+            step.contains(
+                "without `--scope user` the removal also removes the marketplace and the plugin \
+                 from the project's `.claude/settings.json`"
+            ),
+            "{command}: {step}"
+        );
     }
 }
 

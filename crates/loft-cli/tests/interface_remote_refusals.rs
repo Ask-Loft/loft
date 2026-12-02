@@ -15,7 +15,8 @@ use crate::common::{Scratch, stderr};
 use crate::interface_add::{conforming, interface, ready};
 
 /// The form of a document's address on a Loft server, with its placeholder for the key.
-const FORM: &str = "https://<host>/loft/t/<tenant-slug>/api/v2/documents/<documentKey>/remote";
+const FORM: &str =
+    "https://<host>/loft/t/<organization-slug>/api/v2/documents/<documentKey>/remote";
 
 /// The error message of `loft interface` run with `args`, which must exit 1.
 fn refused(scratch: &Scratch, args: &[&str]) -> String {

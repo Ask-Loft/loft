@@ -17338,11 +17338,11 @@ links:
         name: "a_refused_create_or_import_names_the_call_its_status_and_code_and_writes_nothing"
         body: f304c9eeb505e0a0c0e00a1f23515afe1cc03c9bdf488a978dd0aa189ecb4573
   - node: 01a1f98b-b6a3-7425-bcd4-da9d1e88145d
-    reviewed: 488294bda3aa083084be8a43c7d09a789683f7cd95737188c1cd8f24380fbe05
+    reviewed: 71386540c0de7650661772c302ef1cec9470de9a3ff3cfcac97e10571eebfd72
     tests:
       - file: "crates/loft-cli/tests/remote_set_help.rs"
         name: "beside_a_manifest_the_help_gives_the_form_with_its_document_key"
-        body: 7addadd7c5ffe56189b13b4c92e87e0704686ae1343a13a1af9991b52e4a41a4
+        body: 7ad03b1eb56c6c78f4c30d7e715edba75361f122ad715592347abbb21c565377
   - node: 01a1f98b-b6a3-7425-bcd4-da9e0c6491f5
     reviewed: 5cee024f576880dff63ed54725ed40ff9111207cf2c1fe929e3f31afbaa48ec2
     tests:
@@ -18758,25 +18758,37 @@ links:
     tests:
       - file: "crates/loft-cli/tests/setup_report.rs"
         name: "the_plugin_step_brings_an_installed_plugin_to_this_version"
-        body: e48aa3cd9d1a425d20dc01c542c4f49babbf08adcdd9a441d64a982838e1b53e
+        body: d03df5669513cbb1ebfb5bb6188bd043e94259707d5b16a8060c4070d2dd6809
   - node: 01a18504-d7d1-7279-8543-2543107375b3
     reviewed: bd6587c514e43fe768b7f0dd369c1d7c9ee6a146edf9f53ee84845d129552385
     tests:
       - file: "crates/loft-cli/tests/setup_report.rs"
         name: "the_plugin_step_brings_an_installed_plugin_to_this_version"
-        body: e48aa3cd9d1a425d20dc01c542c4f49babbf08adcdd9a441d64a982838e1b53e
+        body: d03df5669513cbb1ebfb5bb6188bd043e94259707d5b16a8060c4070d2dd6809
   - node: 01a18504-d7d1-7279-8543-2544719f9b2f
-    reviewed: 3f2330124e8ed69b28d981a558370cb914aaf3ba018d11d2ef04479d93338558
+    reviewed: cc99aa25c59bb93bd3c86a41d6bf88b02bf2881d2b63777ed412fdcc06adfd76
     tests:
       - file: "crates/loft-cli/tests/setup_report.rs"
         name: "the_plugin_step_brings_an_installed_plugin_to_this_version"
-        body: e48aa3cd9d1a425d20dc01c542c4f49babbf08adcdd9a441d64a982838e1b53e
+        body: d03df5669513cbb1ebfb5bb6188bd043e94259707d5b16a8060c4070d2dd6809
+  - node: 01a22d1b-7fe2-704b-8ae3-74301fbd140f
+    reviewed: 0ae8bc1a1993d536983122fda3045a97ce31c0b714b97de5e10aefc08905a9e8
+    tests:
+      - file: "crates/loft-cli/tests/setup_report.rs"
+        name: "the_plugin_step_brings_an_installed_plugin_to_this_version"
+        body: d03df5669513cbb1ebfb5bb6188bd043e94259707d5b16a8060c4070d2dd6809
+  - node: 01a22d1b-7fe2-704b-8ae3-7431a7e53481
+    reviewed: 4855430c4b3b2dff80c04f39be06e03be96b0312e731336003cc72cc2b0c7814
+    tests:
+      - file: "crates/loft-cli/tests/setup_report.rs"
+        name: "the_plugin_step_brings_an_installed_plugin_to_this_version"
+        body: d03df5669513cbb1ebfb5bb6188bd043e94259707d5b16a8060c4070d2dd6809
   - node: 01a18504-d7d1-7279-8543-25451c05bdf8
     reviewed: ec1e0bc5c7434601af3c507f941e3056b5e4f164feefd110988a6be453634fdd
     tests:
       - file: "crates/loft-cli/tests/setup_report.rs"
         name: "the_plugin_step_brings_an_installed_plugin_to_this_version"
-        body: e48aa3cd9d1a425d20dc01c542c4f49babbf08adcdd9a441d64a982838e1b53e
+        body: d03df5669513cbb1ebfb5bb6188bd043e94259707d5b16a8060c4070d2dd6809
   - node: 01a12e66-85dc-70ec-b5ed-93e254c4d234
     reviewed: 66cc6c26ad69647b264578f3a3c80a5c1ccc711c9704d65b25e8d83484bec700
     tests:
@@ -22513,7 +22525,7 @@ links:
         name: "a_connect_given_the_server_s_origin_alone_names_the_request_and_the_form"
         body: 42d36d4edf1e8e842ab0abeb21f870602c8b8b49815bb0ca7c44e435ae2265de
   - node: 01a1f967-f816-765c-9e69-fb9858ebd01e
-    reviewed: 5bac535085590913aaa1052fa8fe5f7172ff8d0376d4602901d3adf9626a2748
+    reviewed: 2784b70d9914d9abda07a97a39c4bd42d707b6c43c984bd7bdeb163b4ab3997d
     tests:
       - file: "crates/loft-cli/tests/remote_sign_in_refusals.rs"
         name: "only_an_answer_a_wrong_address_gives_brings_the_form_with_the_manifest_s_key"
@@ -24331,7 +24343,7 @@ links:
         name: "a_public_document_answers_a_client_without_a_token_as_the_contract_states"
         body: 4865bc1d1580361a89183d1ab31b5f5b616d4a140c5613bbe84f930ecaac248d
   - node: 01a1f967-f818-72bf-b82d-caee9eb72ece
-    reviewed: ae82daa86af267c19bd1cd8933d51ef16579994a3e265cacbca368c27945fc60
+    reviewed: fae97cae5217ee3d43ec4712130034b7cac6a256ddd3bb797137580a70be4c1e
     tests:
       - file: "crates/loft-cli/tests/remote_contract.rs"
         name: "the_simulator_serves_its_document_at_the_address_a_loft_server_gives_a_document"
@@ -26044,10 +26056,10 @@ links:
     reviewed: 314c2297c82bcf7a1f89f42b77b0f1d35f9e023eea834dd978fd5379b66d047c
     unverified: "Guidance an agent reads and acts on; the skill text states it in references/publishing-and-merging.md, read it there."
   - node: 01a1f967-f815-71f5-854a-5abfee8ccc73
-    reviewed: fc0b92dc91d2a2743e074731b583c2785ab45cf6b3e5f995aead6744232a8e54
+    reviewed: 53210d30e5130b743a3fee0be28956230222a1433e6ea856e8bd9edc716b10c9
     unverified: "Guidance an agent reads and acts on; the skill text states it in references/publishing-and-merging.md, read it there."
   - node: 01a1f967-f815-71f5-854a-5ac0e4856d27
-    reviewed: 8e6f9313ff543a52ba7b1a1eb53c04d569baba57910df89c8c285ef677188d82
+    reviewed: c21de231e22e617ce383dd29166fe32debebed51c5721f5073b5577d79c05b44
     unverified: "Guidance an agent reads and acts on; the skill text states it in references/publishing-and-merging.md, read it there."
   - node: 01a1f967-f815-71f5-854a-5ac1db8e526a
     reviewed: b64ff996db76d527aa130aad432c8035d09dd2cb009daa6ed3df2f0166e241bc
