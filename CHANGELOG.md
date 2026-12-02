@@ -3,10 +3,11 @@
 Releases of the `loft` command line and the `loftspec` and `loftspec-store` libraries. The
 Format and the hashing algorithm carry their own versions, which `loft --version` prints.
 
-## Unreleased in 2.5.0
+## Unreleased in 3.0.0
 
-What 2.5.0 will hold beyond the releases of 2.4, which it holds as well: the entries under
-Unreleased below, and those of each 2.4 release still to come.
+What 3.0.0 will hold beyond the releases of 2.4, which it holds as well: the entries under
+Unreleased below, and those of each 2.4 release still to come. It is a major release because the
+libraries' modules are reshaped, as an entry below says; the command line is unchanged.
 
 - `loft pull` reads a document its remote serves to anyone, a public document, without a sign-in.
   Where it has no sign-in it can send to the remote's address (none is kept, there is no
