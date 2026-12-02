@@ -202,6 +202,8 @@ Unreleased below, and those of each 2.4 release still to come.
     `YardLog::change_task`, `YardLog::release` and `YardLog::change_tasks` are functions of
     `yardlog::task_change`; `Block::counted(log)` is `YardLog::counted(block)`, and
     `Submission::state(log)` is `YardLog::state_of(submission)`.
+  - `yardlog`: `Modes::stretches` is gone; `Modes::stretches_of(mode)` gives the stretches of one
+    mode.
 
 ## Unreleased
 

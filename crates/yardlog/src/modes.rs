@@ -76,9 +76,16 @@ pub struct Modes {
 
 impl Modes {
     /// The stretches kept, in the order they started.
-    #[must_use]
-    pub fn stretches(&self) -> &[Stretch] {
+    #[cfg(test)]
+    fn stretches(&self) -> &[Stretch] {
         &self.stretches
+    }
+
+    /// The stretches of `mode`, in the order they started.
+    pub fn stretches_of(&self, mode: Mode) -> impl Iterator<Item = &Stretch> {
+        self.stretches
+            .iter()
+            .filter(move |stretch| stretch.mode == mode)
     }
 
     /// The mode `agent` is in: that of its stretch still going on, else `build`.

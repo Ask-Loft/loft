@@ -264,13 +264,7 @@ impl Activity {
             fields.push(("subagents", Out::Sequence(runs.collect())));
         }
         for mode in [Mode::Plan, Mode::Spec] {
-            let stretches: Vec<Out> = self
-                .modes
-                .stretches()
-                .iter()
-                .filter(|stretch| stretch.mode == mode)
-                .map(stretch_fields)
-                .collect();
+            let stretches: Vec<Out> = self.modes.stretches_of(mode).map(stretch_fields).collect();
             if !stretches.is_empty() {
                 fields.push((mode.name(), Out::Sequence(stretches)));
             }
