@@ -2,7 +2,7 @@
 
 use clap::Subcommand;
 
-use super::Output;
+use crate::out::Output;
 use crate::remote_command;
 
 #[derive(Subcommand)]

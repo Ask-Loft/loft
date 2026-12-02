@@ -16,14 +16,15 @@ mod plan;
 mod spec;
 mod store;
 
+use crate::stop::Stop;
 use std::path::PathBuf;
 
 use clap::{Args, Subcommand};
 use serde_json::{Value, json};
 
-use crate::cli::Output;
 use crate::finish::Finished;
 use crate::json;
+use crate::out::Output;
 use hook::Hook;
 
 const SCHEMA: &str = "loft-yard-claude-hook/2";
@@ -76,12 +77,7 @@ pub fn run(action: Action) -> Finished {
             }
             Finished::success("handled")
         }
-        Err(message) => json::stop(
-            SCHEMA,
-            vec![json::error("claude-hook", &message, &[])],
-            &message,
-            input.output.json(),
-        ),
+        Err(message) => Stop::one("claude-hook", message).exit(SCHEMA, input.output.json()),
     }
 }
 

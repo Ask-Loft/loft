@@ -21,8 +21,8 @@ use super::caller::{Caller, Continuations, LastRead};
 use super::failure::{self, Failure};
 use super::render_log::{Selection, closed_by, root, stages, submissions};
 use super::working_tree::{Follows, target};
-use crate::cli::Output;
 use crate::finish::Finished;
+use crate::out::Output;
 
 pub const SCHEMA: &str = "loft-yard-read/4";
 const OUTCOME: &str = "read";
@@ -75,7 +75,7 @@ pub fn briefing_of(dir: &Path, agent: Runner, port: u16) -> Result<Value, Failur
         agent,
         beyond: Beyond { port },
         output: Output {
-            format: Some(crate::cli::Format::Json),
+            format: Some(crate::out::Format::Json),
         },
     };
     let mut briefing = document(dir, args)?;

@@ -9,7 +9,7 @@ use clap::CommandFactory as _;
 use loftspec::base::yaml::{self, Value as Yaml};
 use loftspec::paths::MANIFEST;
 
-use crate::cli::Cli;
+use super::Cli;
 use crate::remote;
 
 /// The command line that parses `args`: `loft`'s own, with the help of `loft remote set`'s

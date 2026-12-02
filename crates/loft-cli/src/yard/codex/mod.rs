@@ -19,6 +19,7 @@ mod translate;
 mod usage;
 mod watch;
 
+use crate::stop::Stop;
 pub use guard::held;
 pub use usage::classify_event;
 
@@ -27,9 +28,9 @@ use std::path::PathBuf;
 use clap::{Args, Subcommand};
 use serde_json::{Value, json};
 
-use crate::cli::Output;
 use crate::finish::Finished;
 use crate::json;
+use crate::out::Output;
 
 type Result<T> = std::result::Result<T, String>;
 
@@ -86,12 +87,7 @@ pub fn run(action: Action) -> Finished {
             }
             Finished::success("handled")
         }
-        Err(message) => json::stop(
-            schema,
-            vec![json::error("codex-hook", &message, &[])],
-            &message,
-            input.output.json(),
-        ),
+        Err(message) => Stop::one("codex-hook", message).exit(schema, input.output.json()),
     }
 }
 

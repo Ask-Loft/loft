@@ -17358,7 +17358,7 @@ links:
   - node: 01a1f98b-b6a3-7425-bcd4-daa00a8aac3b
     reviewed: 016f1efdfbb47be726e40dac3b85bb5dce9cb42b3e813e8f63f9108ebb86830e
     tests:
-      - file: "crates/loft-cli/src/remote_command/help.rs"
+      - file: "crates/loft-cli/src/cli/help.rs"
         name: "only_a_command_line_that_names_remote_reads_a_manifest_for_its_help"
         body: 80fe74ddc770294e4db3f531b85c0e46d8251944dcef1664c8ee692a8a25b617
   - node: 01a1f981-4db0-72b8-8a39-a6ec70281b72

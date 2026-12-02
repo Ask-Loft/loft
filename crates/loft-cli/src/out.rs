@@ -10,6 +10,8 @@ use std::io::{self, ErrorKind, Write};
 use std::process::ExitCode;
 use std::sync::atomic::{AtomicU8, Ordering};
 
+use clap::{Args, ValueEnum};
+
 /// What became of standard output: [`OPEN`], [`CLOSED`] or [`FAILED`].
 static STDOUT: AtomicU8 = AtomicU8::new(OPEN);
 
@@ -120,5 +122,25 @@ mod tests {
     fn every_other_character_is_written_as_it_is() {
         let text = "a line\n\tand another: ~ \u{a0} é 語 \u{1f600} \u{fffd}";
         assert_eq!(printable(text), text);
+    }
+}
+
+/// The form a command prints its result in, where `--format` names one.
+#[derive(Clone, Copy, PartialEq, Eq, ValueEnum)]
+pub enum Format {
+    Json,
+}
+
+/// The output a command prints, which every command takes.
+#[derive(Args)]
+pub struct Output {
+    /// Print one JSON document on standard output (RQ-155).
+    #[arg(long, value_name = "FORMAT")]
+    pub format: Option<Format>,
+}
+
+impl Output {
+    pub fn json(&self) -> bool {
+        self.format == Some(Format::Json)
     }
 }

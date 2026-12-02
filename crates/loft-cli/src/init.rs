@@ -31,7 +31,7 @@ pub fn run(root: &Path, skill: Option<skill::Plugin>, as_json: bool) -> Finished
     let installed = match skill.map(|plugin| skill::install(root, plugin)).transpose() {
         Ok(installed) => installed,
         Err(error) => {
-            return json::stop(SCHEMA, vec![skill::error_json(&error)], &error, as_json);
+            return Stop::with(vec![skill::error_json(&error)], &error).exit(SCHEMA, as_json);
         }
     };
     let skills = installed

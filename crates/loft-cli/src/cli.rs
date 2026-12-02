@@ -7,9 +7,11 @@ use std::path::PathBuf;
 use clap::{Args, Parser, Subcommand, ValueEnum};
 use loftspec::inspect::lint::Severity;
 
+use crate::out::{Format, Output};
 use crate::yard::args::YardAction;
 use crate::{install, pull, review, switch_command};
 
+pub mod help;
 mod interface;
 mod remote;
 
@@ -361,11 +363,6 @@ impl From<FailOn> for Severity {
     }
 }
 
-#[derive(Clone, Copy, PartialEq, Eq, ValueEnum)]
-pub enum Format {
-    Json,
-}
-
 /// The arguments of `loft pull`.
 #[derive(Args)]
 pub struct PullArgs {
@@ -387,20 +384,6 @@ impl PullArgs {
             (None, Some(branch)) => pull::Source::Branch(branch.clone()),
             (None, None) => pull::Source::Head,
         }
-    }
-}
-
-/// The output a command prints, which every command takes.
-#[derive(Args)]
-pub struct Output {
-    /// Print one JSON document on standard output (RQ-155).
-    #[arg(long, value_name = "FORMAT")]
-    pub format: Option<Format>,
-}
-
-impl Output {
-    pub fn json(&self) -> bool {
-        self.format == Some(Format::Json)
     }
 }
 

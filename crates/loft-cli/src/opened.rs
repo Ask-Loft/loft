@@ -3,7 +3,8 @@
 
 use std::path::Path;
 
-use loftspec::codec::Files;
+use loftspec::codec::{self, Files};
+use loftspec::model::document::Document;
 use loftspec_store::FileStore;
 
 use crate::stop::Stop;
@@ -26,4 +27,11 @@ impl Opened {
         let files = store.read_files()?;
         Ok(Self { store, files })
     }
+}
+
+/// The tree's store and the document it holds.
+pub fn document(root: &Path) -> Result<(FileStore, Document), Stop> {
+    let store = FileStore::open(root)?;
+    let document = codec::read(&store.read_files()?).map_err(Stop::from)?;
+    Ok((store, document))
 }

@@ -213,7 +213,7 @@ fn stale(root: &Path) -> Vec<String> {
 pub fn run(root: &Path, check: bool, as_json: bool) -> Finished {
     if let Err(message) = discovered(root) {
         let error = json::error("discovery", &message, &[]);
-        return json::stop(SCHEMA, vec![error], &message, as_json);
+        return Stop::with(vec![error], &message).exit(SCHEMA, as_json);
     }
     let stale = stale(root);
     if !stale.is_empty() {
@@ -230,7 +230,7 @@ pub fn run(root: &Path, check: bool, as_json: bool) -> Finished {
         Err(error) => {
             let message = format!("plugins: cannot package the skills: {error}");
             let error = json::error("package", &message, &[]);
-            return json::stop(SCHEMA, vec![error], &message, as_json);
+            return Stop::with(vec![error], &message).exit(SCHEMA, as_json);
         }
     };
     let outcome = match (check, drift.is_empty()) {

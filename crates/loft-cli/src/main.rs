@@ -55,12 +55,13 @@ use clap::{CommandFactory, FromArgMatches as _};
 use loftspec::inspect::lint::Severity;
 use loftspec_store::merge_driver::LAUNCHER;
 
-use cli::{Cli, Command, Format, ImportSource, MergeDriverArgs, SkillAction};
+use cli::{Cli, Command, ImportSource, MergeDriverArgs, SkillAction};
 use finish::Finished;
+use out::Format;
 
 fn main() -> ExitCode {
     let args: Vec<std::ffi::OsString> = std::env::args_os().collect();
-    let matches = remote_command::help::command(&args, Path::new(".")).get_matches_from(args);
+    let matches = cli::help::command(&args, Path::new(".")).get_matches_from(args);
     let cli = Cli::from_arg_matches(&matches).unwrap_or_else(|error| error.exit());
     let code = run(cli);
     out::finish(code)

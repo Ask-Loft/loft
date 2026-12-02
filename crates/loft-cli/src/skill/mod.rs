@@ -13,6 +13,7 @@ mod settings;
 mod write;
 mod yard;
 
+use crate::stop::Stop;
 use std::fmt;
 use std::io;
 use std::path::Path;
@@ -234,6 +235,6 @@ pub fn run(root: &Path, hosts: Hosts, plugin: Plugin, as_json: bool) -> Finished
             }
             Finished::success("installed")
         }
-        Err(error) => json::stop(SCHEMA, vec![error_json(&error)], &error, as_json),
+        Err(error) => Stop::with(vec![error_json(&error)], &error).exit(SCHEMA, as_json),
     }
 }

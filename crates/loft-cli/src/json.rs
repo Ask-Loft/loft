@@ -2,15 +2,12 @@
 //! RQ-158): a site is `{path, line, column}`, or `{path, byte}` for bytes that are not UTF-8, and
 //! an error or finding carries its first site's fields beside the list of all of them.
 
-use std::fmt::Display;
-
 use loftspec::codec::{ReadError, Site};
 use loftspec::inspect::check::Placed;
 use loftspec::inspect::lint::{Finding, Severity};
 use loftspec::interop::report::{InfoFinding, InfoRule};
 use serde_json::{Map, Value, json};
 
-use crate::finish::Finished;
 use crate::out::outln;
 
 /// An error: its kind and message, its first site's fields, and every site.
@@ -115,13 +112,6 @@ pub fn print(document: &Value) {
         "{}",
         serde_json::to_string(document).expect("a JSON value serializes")
     );
-}
-
-/// Stops a command on an error: prints the failure document when JSON was asked for, and the
-/// message on standard error, and exits 1.
-pub fn stop(schema: &str, errors: Vec<Value>, message: &impl Display, as_json: bool) -> Finished {
-    let lines = vec![message.to_string()];
-    crate::stop::Stop { errors, lines }.exit(schema, as_json)
 }
 
 /// A conversion or render finding: its code, the severity info, its message, and the path,

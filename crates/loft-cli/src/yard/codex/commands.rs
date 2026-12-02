@@ -9,8 +9,8 @@ use yardlog::write::Context;
 use yardlog::{Agent, YardLog};
 
 use super::{Result, message};
-use crate::cli::{Format, Output};
 use crate::json;
+use crate::out::{Format, Output};
 use crate::yard::args::{Beyond, ReadArgs, ReadDetails, Runner};
 use crate::yard::branch::Branch;
 use crate::yard::failure::Failure;
