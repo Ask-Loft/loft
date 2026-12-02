@@ -2,8 +2,8 @@
 
 use clap::Subcommand;
 
+use crate::connect::remote_command;
 use crate::out::format::Output;
-use crate::remote_command;
 
 #[derive(Subcommand)]
 pub enum RemoteAction {
@@ -12,7 +12,7 @@ pub enum RemoteAction {
     Set {
         #[arg(help = concat!(
             "The document's own address on your Loft server, not the server's: ",
-            crate::remote::document_address_form!(),
+            crate::connect::remote::document_address_form!(),
             ", where <documentKey> is the `documentKey` of spec/loftspec.yaml"
         ))]
         address: String,

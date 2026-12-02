@@ -153,11 +153,11 @@ const SKIPPED: [&str; 4] = [
 /// document whose canonical bytes and hashes the golden vectors under `testdata/` record.
 const ALLOWED: [(&str, &str); 4] = [
     (
-        "crates/loft-cli/src/yard/codex/notification_state.rs",
+        "crates/loft-cli/src/yard/hosts/codex/notification_state.rs",
         "#[serde(alias = \"cancelled\")]",
     ),
     (
-        "crates/loft-cli/src/yard/codex/notification_state/tests.rs",
+        "crates/loft-cli/src/yard/hosts/codex/notification_state/tests.rs",
         "let older: Progress = serde_json::from_str(\"\\\"cancelled\\\"\").unwrap();",
     ),
     (

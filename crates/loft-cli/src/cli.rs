@@ -7,9 +7,11 @@ use std::path::PathBuf;
 use clap::{Args, Parser, Subcommand, ValueEnum};
 use loftspec::inspect::lint::Severity;
 
+use crate::connect::pull;
+use crate::machine::{install, switch_command};
 use crate::out::format::{Format, Output};
+use crate::tree::review;
 use crate::yard::YardAction;
-use crate::{install, pull, review, switch_command};
 
 pub mod help;
 mod interface;
@@ -263,7 +265,7 @@ pub enum SkillAction {
     Install {
         /// Install only this host's skill; all retains both host packages.
         #[arg(long, value_enum, default_value = "all")]
-        host: crate::skill::Hosts,
+        host: crate::project::skill::Hosts,
         /// Leave `.claude/settings.json` as it is, without enabling the Claude Code plugin.
         #[arg(long)]
         no_plugin: bool,
@@ -273,7 +275,7 @@ pub enum SkillAction {
             long,
             value_name = "ORIGIN",
             conflicts_with = "no_plugin",
-            value_parser = crate::skill::server::origin_of
+            value_parser = crate::project::skill::server::origin_of
         )]
         server: Option<String>,
         #[command(flatten)]

@@ -238,7 +238,8 @@ fn a_command_that_cannot_add_its_tree_still_does_its_work_and_says_the_page_is_u
 
 #[test]
 fn a_command_learns_whether_a_page_server_runs_without_opening_a_connection() {
-    let page = fs::read_to_string(workspace().join("crates/loft-cli/src/yard/page.rs")).unwrap();
+    let page =
+        fs::read_to_string(workspace().join("crates/loft-cli/src/yard/page/mod.rs")).unwrap();
     for connection in ["TcpStream", "std::net", "ureq", "http::"] {
         assert!(!page.contains(connection), "{connection}");
     }

@@ -16,13 +16,12 @@ use std::time::{Duration, UNIX_EPOCH};
 use yardlog::codec::ROOT;
 use yardlog::codec::session::FOLDERS;
 use yardlog_store::YARD;
-use yardlog_store::git::GIT_DIR_NAME;
-use yardlog_store::git::YardGit;
+use yardlog_store::git::{GIT_DIR_NAME, YardGit};
 use yardlog_store::home::Home;
 use yardlog_store::session::{branches, live_dir};
 
 use super::live::{Area, Digests};
-use crate::yard::served;
+use crate::yard::page::served;
 
 /// A file's size and modification time, as the file system keeps them, the time as the length
 /// since the epoch.

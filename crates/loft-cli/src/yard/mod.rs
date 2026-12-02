@@ -5,53 +5,20 @@
 //! `serve`, the page server, which serves every tree registered with it. None sends a command
 //! event or asks for an update.
 
-mod answer;
-mod answer_input;
 pub mod args;
 mod branch;
-mod briefing;
 mod caller;
-mod change;
-pub mod claude;
-mod close;
-pub mod codex;
-mod codex_files;
-mod consult;
-mod consultation;
-mod continuation;
-mod digest;
-mod event;
-mod event_ids;
+mod commands;
 mod failure;
-mod guard;
 pub(crate) mod home_json;
+mod hosts;
 mod input;
 pub mod merge;
-mod modes;
 mod page;
-mod page_command;
 mod plan_end;
-mod post;
-mod protocol;
-mod published;
-mod read;
-mod render;
-mod render_log;
 mod serve;
-mod served;
-mod session_files;
-mod sessions;
-mod spec_state;
-mod standing;
-mod task;
-mod totals;
-mod upgrade;
-mod uses_loft;
-mod views;
-mod wait;
-mod withdraw;
+mod session;
 mod working_tree;
-mod write;
 
 use std::path::Path;
 use std::sync::OnceLock;
@@ -61,7 +28,12 @@ use loft_ports::clock::{Clock as _, SystemClock};
 use yardlog::Time;
 
 use crate::finish::Finished;
+use commands::{
+    answer, close, consultation, continuation, page_command, protocol, published, read, task, wait,
+    withdraw, write,
+};
 use failure::Failure;
+use hosts::{claude, codex, upgrade};
 
 /// A `loft yard` command and its arguments.
 #[derive(Subcommand)]

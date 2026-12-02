@@ -10,34 +10,26 @@
 //! last page server, gives its port and its own addresses there once it serves, and serves until
 //! another one asks it to stop.
 
-mod activity;
 mod assets;
-mod consulted;
 mod discovery;
 mod events;
 mod guard;
 mod http;
-mod inherited;
 mod listener;
 mod live;
 mod logs;
-mod markdown;
-mod newest;
 mod routes;
 mod stream;
-mod token_sums;
 pub(super) mod trees;
 mod watch;
 
 use std::cmp::Ordering as Compared;
 use std::collections::VecDeque;
-use std::io;
 use std::path::PathBuf;
-use std::sync::atomic::Ordering;
-use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
-use std::thread;
 use std::time::Duration;
+use std::{io, thread};
 
 use clap::Args;
 use loft_ports::clock::Clock as _;
@@ -47,14 +39,15 @@ use yardlog_store::home::{Home, HomeFile};
 use yardlog_store::lock::{self, Locked};
 
 use super::args::{DEFAULT_PORT, host};
+use super::commands::protocol;
 use super::failure::Failure;
-use super::page::SERVER_LOCK;
-use super::{clock, now, protocol, served, sessions};
+use super::page::{SERVER_LOCK, served, sessions};
 use crate::finish::Finished;
 use crate::json;
+use crate::machine::version::VERSION;
 use crate::out::format::Output;
 use crate::out::outln;
-use crate::version::VERSION;
+use crate::yard::{clock, now};
 use events::Sessions;
 use listener::{Address, Listener, parse_address};
 

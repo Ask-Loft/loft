@@ -16,7 +16,7 @@ use yardlog::write::respond::{Answered, Reply};
 use yardlog::{Agent, BlockKey, Time, YardLog};
 
 use super::caller::Continuations;
-use super::event::agent_event;
+use super::session::event::agent_event;
 
 /// The `plan.approved` event, at `at`, of each agent that presented a plan that `replies` approved
 /// and `answered` recorded, and, for a session's main agent, of the latest session that
