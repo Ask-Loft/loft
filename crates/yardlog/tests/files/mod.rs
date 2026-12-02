@@ -1,6 +1,8 @@
 //! Yard Log as files: a root and one file for each stage, named by its key, in one canonical
 //! layout.
 
+mod totals;
+
 use std::collections::BTreeMap;
 
 use serde_json::json;

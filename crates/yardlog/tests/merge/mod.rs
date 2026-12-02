@@ -1,5 +1,8 @@
 //! Two copies of Yard Log merged one file at a time, then settled.
 
+mod session_files;
+mod three_way;
+
 use std::collections::BTreeMap;
 
 use serde_json::json;

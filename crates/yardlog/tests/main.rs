@@ -3,19 +3,11 @@
 
 mod common;
 
-mod adapter;
+mod agents;
 mod answers;
 mod block_kinds;
 mod boundaries;
-mod consult;
-mod delegation;
 mod files;
-mod identity;
-mod lineage;
 mod merge;
-mod session_files;
 mod task_change;
-mod three_way;
-mod totals;
-mod working_stage;
 mod write_blocks;

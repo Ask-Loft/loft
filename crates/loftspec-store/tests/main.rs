@@ -9,15 +9,7 @@ mod real_git;
 
 mod clock_contract;
 mod conformance;
-mod conformance_copies;
-mod conformance_interfaces;
 mod git_contract;
-mod git_contract_base;
-mod git_contract_concluding;
-mod git_contract_head;
-mod git_contract_ignored;
-mod git_contract_index;
-mod git_contract_stopped;
 mod journal;
 mod live_export;
 mod openspec_project;

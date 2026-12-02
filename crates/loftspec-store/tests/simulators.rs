@@ -23,7 +23,7 @@ const PLANT: &str = "software-plant";
 const SUITES: [(&str, &str); 7] = [
     (
         "git-simulator",
-        "crates/loftspec-store/tests/git_contract.rs",
+        "crates/loftspec-store/tests/git_contract/mod.rs",
     ),
     (
         "clock-simulator",

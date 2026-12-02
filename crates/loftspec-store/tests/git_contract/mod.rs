@@ -2,6 +2,13 @@
 //! the Software Plant's git simulator, and the two must answer each call Loft makes alike, byte
 //! for byte, and give the repository port the same state.
 
+mod base;
+mod concluding;
+mod head;
+mod ignored;
+mod index;
+mod stopped;
+
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;

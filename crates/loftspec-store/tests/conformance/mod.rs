@@ -3,6 +3,9 @@
 //! tree is the writer's output for the document, it loads back the document saved in the
 //! writer's order, and the document is valid.
 
+mod copies;
+mod interfaces;
+
 use crate::common::Scratch;
 use crate::fixtures::{LINT_CONFIG, converted, with_lint};
 use loftspec::base::content::statement::{EarsForm, Statement};
@@ -25,8 +28,8 @@ use loftspec::slug::Slug;
 use loftspec_store::{DocumentStore, FileStore, MemoryStore, Saved};
 
 const READING_LIST: &str =
-    include_str!("../../../testdata/v1/reading-list/loft-authored-state.json");
-const D11: &str = include_str!("../../../testdata/v1/d11-sequence-3/loft-authored-state.json");
+    include_str!("../../../../testdata/v1/reading-list/loft-authored-state.json");
+const D11: &str = include_str!("../../../../testdata/v1/d11-sequence-3/loft-authored-state.json");
 
 /// A memory store and a file store saved in step.
 pub(crate) struct Pair {
