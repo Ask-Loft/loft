@@ -6,11 +6,12 @@
 //! remote, and printed nowhere.
 
 mod address;
-pub mod browser;
 pub mod client;
 pub mod files;
 pub mod head;
 pub mod history;
+mod oauth;
+mod request;
 mod said;
 pub mod signin;
 pub mod signins;

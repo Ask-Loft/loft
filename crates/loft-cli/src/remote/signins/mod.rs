@@ -19,11 +19,10 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use loft_ports::sync::replace_synced;
-use loftspec::change::publish::PublishedAt as Time;
 use serde_json::{Map, Value, json};
 use yardlog_store::lock::{self, Locked};
 
-use super::RemoteError;
+use super::{RemoteError, oauth};
 use crate::settings;
 
 use kept::Kept;
@@ -44,12 +43,6 @@ pub fn file() -> Result<PathBuf, RemoteError> {
     settings::path(FILE).ok_or_else(|| {
         RemoteError::File("no configuration directory for loft/remotes.json".to_owned())
     })
-}
-
-/// The time now in seconds since the Unix epoch, or the epoch where the system clock does not
-/// read.
-fn now() -> u64 {
-    super::now().unwrap_or(0)
 }
 
 /// Every entry `file` holds, by address, as it was written: none for a file that is missing or
@@ -128,7 +121,7 @@ pub fn access_token(
 ) -> Result<String, RemoteError> {
     let held = Kept::find(&entries(file), address)?;
     let wanted = held.wanted(address, resource)?;
-    if let Some(token) = held.live(&wanted, now()) {
+    if let Some(token) = held.live(&wanted, oauth::now()) {
         return Ok(token);
     }
     let _lock = lock(file)?;
@@ -153,10 +146,4 @@ pub fn held(address: &str, timeout: Duration) -> Result<String, RemoteError> {
         address: address.to_owned(),
     })?;
     access_token(&file, address, None, timeout)
-}
-
-/// The time `expires_in` seconds from now, as a sign-in keeps it.
-pub fn expires_at(expires_in: u64) -> String {
-    Time::from_unix_seconds(now().saturating_add(expires_in))
-        .map_or_else(|_| String::new(), |time| time.to_string())
 }

@@ -15,7 +15,7 @@ use serde_json::{Map, Value};
 use super::MARGIN;
 use crate::network;
 use crate::remote::RemoteError;
-use crate::remote::signin::Issued;
+use crate::remote::oauth::Issued;
 
 /// The member that records the protected resource of a refresh whose answer has not been kept.
 const REFRESHING: &str = "refreshing";
@@ -265,7 +265,7 @@ mod tests {
 
     use super::{Kept, keep_issued};
     use crate::remote::RemoteError;
-    use crate::remote::signin::Issued;
+    use crate::remote::oauth::Issued;
 
     const ADDRESS: &str = "https://remote.example/documents/one";
     const OWN: &str = "https://remote.example/documents";

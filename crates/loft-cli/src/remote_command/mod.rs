@@ -4,7 +4,6 @@
 //! asks for no update.
 
 mod connect;
-pub mod help;
 
 use std::path::Path;
 
@@ -17,6 +16,7 @@ use serde_json::{Value, json};
 use crate::escaped::Escaped;
 use crate::finish::Finished;
 use crate::json;
+use crate::opened::document;
 use crate::out::outln;
 use crate::remote::{self, Client, RemoteError, Whose, signins};
 use crate::stop::Stop;
@@ -68,13 +68,6 @@ pub fn run(root: &Path, action: &Action, as_json: bool) -> Finished {
         }
         Err(stop) => stop.exit(SCHEMA, as_json),
     }
-}
-
-/// The tree's store and the document it holds.
-pub(crate) fn document(root: &Path) -> Result<(FileStore, Document), Stop> {
-    let store = FileStore::open(root)?;
-    let document = codec::read(&store.read_files()?).map_err(Stop::from)?;
-    Ok((store, document))
 }
 
 /// Writes the manifest of `document` alone, in one journaled save.

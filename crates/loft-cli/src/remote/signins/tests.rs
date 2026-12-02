@@ -9,9 +9,10 @@ use serde_json::{Value, json};
 use software_plant::remote::{Companion, Remote, RemoteScenario};
 
 use super::fixture::{Scratch, TIMEOUT, listing_notes, over, refresh_token, sent};
-use super::{SignIn, access_token, expires_at, forget, save};
+use super::{SignIn, access_token, forget, save};
 use crate::escaped::{ESCAPED, HOSTILE, shown};
 use crate::remote::RemoteError;
+use crate::remote::oauth::expires_at;
 
 /// The members of `object`, sorted.
 fn members(object: &Value) -> Vec<&str> {

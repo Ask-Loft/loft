@@ -17358,7 +17358,7 @@ links:
   - node: 01a1f98b-b6a3-7425-bcd4-daa00a8aac3b
     reviewed: 016f1efdfbb47be726e40dac3b85bb5dce9cb42b3e813e8f63f9108ebb86830e
     tests:
-      - file: "crates/loft-cli/src/remote_command/help.rs"
+      - file: "crates/loft-cli/src/cli/help.rs"
         name: "only_a_command_line_that_names_remote_reads_a_manifest_for_its_help"
         body: 80fe74ddc770294e4db3f531b85c0e46d8251944dcef1664c8ee692a8a25b617
   - node: 01a1f981-4db0-72b8-8a39-a6ec70281b72
@@ -21873,10 +21873,10 @@ links:
   - node: 01a209e1-45d1-7294-9f68-a4a094eab1c4
     reviewed: a147842e2a58072b48d30e80960503e9e56343dd91ea787adfd4c3880da69116
     tests:
-      - file: "crates/loft-cli/src/out.rs"
+      - file: "crates/loft-cli/src/out/mod.rs"
         name: "each_control_character_but_the_line_feed_and_the_tab_is_written_as_the_replacement_character"
         body: bf806627055dbd3038ca7bc5d53214f2ca6e5edc4e12b45ad9bb17ff6474d8f5
-      - file: "crates/loft-cli/src/out.rs"
+      - file: "crates/loft-cli/src/out/mod.rs"
         name: "a_carriage_return_that_a_line_feed_follows_is_left_out_and_one_alone_is_replaced"
         body: be3cff6e37139e3ef5d0a337d8001d0714ba6348467168dc7ce26e432b71fc58
       - file: "crates/loft-cli/tests/remote_escapes.rs"
@@ -21885,13 +21885,13 @@ links:
   - node: 01a20a03-278e-71b9-a05f-99f12802a8a9
     reviewed: 3cdee3522b0067969aad7f1c2c0e3f4331be292b4765e4bed3abf2adee811f50
     tests:
-      - file: "crates/loft-cli/src/out.rs"
+      - file: "crates/loft-cli/src/out/mod.rs"
         name: "a_carriage_return_that_a_line_feed_follows_is_left_out_and_one_alone_is_replaced"
         body: be3cff6e37139e3ef5d0a337d8001d0714ba6348467168dc7ce26e432b71fc58
   - node: 01a209e1-45d1-7294-9f68-a4a313e64eee
     reviewed: e470299a262de200ed24760d2f4ae7a4aad2a1a4d1eeceea9b9fdcbe107e3f2e
     tests:
-      - file: "crates/loft-cli/src/out.rs"
+      - file: "crates/loft-cli/src/out/mod.rs"
         name: "every_other_character_is_written_as_it_is"
         body: d9c090325d7d7db60e0c4161f8b5d1e64168f18b276493d366b0dd0d77acf42b
   - node: 01a15877-f751-7779-991e-118b450b985c

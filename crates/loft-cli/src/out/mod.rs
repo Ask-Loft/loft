@@ -3,7 +3,10 @@
 //! standard output: every later line to it is skipped in silence, and the command still exits
 //! with its own code. Any other failure to write it is a failure the command does not expect: its
 //! message goes to standard error once, and [`finish`] turns the exit code into 1 (RQ-154,
-//! AC-579). A failure to write standard error has nowhere to be reported, and is ignored.
+//! AC-579). A failure to write standard error has nowhere to be reported, and is ignored. Its
+//! `format` holds the `--format` argument, which asks for JSON in place of text.
+
+pub mod format;
 
 use std::fmt;
 use std::io::{self, ErrorKind, Write};

@@ -15,7 +15,7 @@ use yardlog::{BlockKey, YardLog};
 use yardlog_store::home::Home;
 
 use super::hook::Hook;
-use crate::cli::{Format, Output};
+use crate::out::format::{Format, Output};
 use crate::yard::args::{Beyond, WaitArgs, Writer};
 use crate::yard::branch::{Branch, log_of};
 use crate::yard::caller::{Caller, Continuations};

@@ -21,6 +21,7 @@ use serde_json::json;
 
 use crate::finish::Finished;
 use crate::out::outln;
+use crate::stop::Stop;
 use crate::{json, setup};
 
 use compose::Host;
@@ -177,11 +178,6 @@ pub fn installed(root: &Path) -> bool {
         .all(|host| root.join(host.directory()).join("SKILL.md").is_file())
 }
 
-/// An error of the skill as JSON, of kind `install`.
-pub fn error_json(error: &SkillError) -> serde_json::Value {
-    json::error("install", &error.to_string(), &[])
-}
-
 /// Prints the line for each skill directory written and for the settings, then asks for what
 /// was written to be committed (Writing the skill).
 pub fn report(installed: &Installed) {
@@ -234,6 +230,6 @@ pub fn run(root: &Path, hosts: Hosts, plugin: Plugin, as_json: bool) -> Finished
             }
             Finished::success("installed")
         }
-        Err(error) => json::stop(SCHEMA, vec![error_json(&error)], &error, as_json),
+        Err(error) => Stop::one("install", error.to_string()).exit(SCHEMA, as_json),
     }
 }

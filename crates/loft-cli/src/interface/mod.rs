@@ -28,8 +28,8 @@ use serde_json::Value;
 
 use crate::finish::Finished;
 use crate::json;
+use crate::opened::document;
 use crate::out::outln;
-use crate::remote_command::document;
 use crate::stop::Stop;
 
 /// The schema `--format json` writes to, by name and version.

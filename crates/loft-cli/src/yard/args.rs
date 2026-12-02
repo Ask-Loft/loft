@@ -8,7 +8,7 @@ use std::path::PathBuf;
 
 use clap::{ArgGroup, Args, Subcommand};
 
-use crate::cli::Output;
+use crate::out::format::Output;
 
 /// The port the page server listens on unless told another.
 pub const DEFAULT_PORT: u16 = 7411;
