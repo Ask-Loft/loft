@@ -46,7 +46,9 @@ change, or v1 reverts it.
   which performs no I/O; beneath both stores lies `loft-ports`, which does.
 - `crates/loft-common` owns what the formats share: the reader and writer of the strict YAML
   subset, the `Key` type and the UTC `Time`. It performs no I/O and depends on no other crate of
-  the workspace. `loftspec` re-exports each of them where it always had them.
+  the workspace. `loftspec` re-exports each of them, so that its callers never name
+  `loft-common`: the reader and writer as `loftspec::base::yaml`, `Key` from `loftspec::identity`
+  and the time as `loftspec::change::publish::PublishedAt`.
 - `crates/loftspec` owns the document model, identity, the canonical byte form, hashing, the
   merge engine, the publisher and the conversion from the v1 export. It performs no I/O and
   depends on no store.
