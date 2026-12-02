@@ -53,12 +53,17 @@ fn missing(node: &Node, field: &'static str) -> ConvertError {
 /// The export's nodes with their typed IDs, parents and ordered children.
 pub(super) struct Tree<'a> {
     nodes: BTreeMap<Uuid, &'a Node>,
-    pub(super) ids: NodeIds,
+    ids: NodeIds,
     children: BTreeMap<Uuid, Vec<&'a Node>>,
     roots: Vec<&'a Node>,
 }
 
 impl<'a> Tree<'a> {
+    /// The document IDs the tree gave the export's nodes, once it has converted them.
+    pub(super) fn into_ids(self) -> NodeIds {
+        self.ids
+    }
+
     pub(super) fn new(export: &'a Export) -> Result<Self, ConvertError> {
         let nodes: BTreeMap<Uuid, &Node> = export
             .nodes

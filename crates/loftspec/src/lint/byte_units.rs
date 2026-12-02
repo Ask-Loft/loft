@@ -136,7 +136,7 @@ impl Use {
 }
 
 pub(super) fn check(context: &Context<'_>, out: &mut Vec<Raw>) {
-    let document = context.document;
+    let document = context.document();
     let terms = (document.terms.iter()).map(|term| {
         let mut each = Use::default();
         let powers = term_powers(term);
@@ -149,7 +149,7 @@ pub(super) fn check(context: &Context<'_>, out: &mut Vec<Raw>) {
         }
         (term.id.key(), each)
     });
-    let nodes = (context.items.iter()).map(|item| (item.id.key(), node_use(item)));
+    let nodes = (context.items()).map(|item| (item.id.key(), node_use(item)));
     let decisions = (document.decisions.iter()).map(|decision| {
         let mut each = Use::default();
         for (text, in_force) in decision.texts() {

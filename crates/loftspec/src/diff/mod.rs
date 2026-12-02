@@ -55,11 +55,11 @@ impl NodeChanges {
 pub fn node_changes(base: &Document, document: &Document) -> NodeChanges {
     let (then, _, _) = Index::build(base);
     let (now, _, _) = Index::build(document);
-    let parents = (then.parents(), now.parents());
+    let (then_parent, now_parent) = (|id| then.parent(id), |id| now.parent(id));
     changes(
         &Keyed::compared(base),
         &Keyed::compared(document),
-        Some(parents),
+        Some((&then_parent, &now_parent)),
     )
 }
 
@@ -143,6 +143,9 @@ pub(crate) fn written(document: &Document) -> BTreeMap<ElementId, BTreeSet<(Edge
 /// Component.
 pub(crate) type Parents = BTreeMap<NodeId, NodeId>;
 
+/// Each keyed node's parent in one version, as a lookup: none for a Product or a root Component.
+pub(crate) type ParentOf<'p> = &'p dyn Fn(NodeId) -> Option<NodeId>;
+
 /// How a version holds a node it holds against another version.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum NodeChange {
@@ -157,10 +160,10 @@ pub(crate) enum NodeChange {
 pub(crate) fn change_of(
     before: &Keyed,
     after: &Keyed,
-    parents: Option<(&Parents, &Parents)>,
+    parents: Option<(ParentOf<'_>, ParentOf<'_>)>,
     id: NodeId,
 ) -> Option<NodeChange> {
-    let moved = parents.is_some_and(|(then, now)| then.get(&id) != now.get(&id));
+    let moved = parents.is_some_and(|(then, now)| then(id) != now(id));
     match before.views.get(&id) {
         None => Some(NodeChange::Added),
         Some(view)
@@ -179,7 +182,7 @@ pub(crate) fn change_of(
 pub(crate) fn changes(
     before: &Keyed,
     after: &Keyed,
-    parents: Option<(&Parents, &Parents)>,
+    parents: Option<(ParentOf<'_>, ParentOf<'_>)>,
 ) -> NodeChanges {
     let mut changes = NodeChanges::default();
     for id in &after.order {

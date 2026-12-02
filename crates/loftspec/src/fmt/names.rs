@@ -27,6 +27,13 @@ struct Index {
 }
 
 impl Index {
+    /// The name of the element keyed `key`, where the tree holds one.
+    fn name_of_key(&self, key: &str) -> Option<String> {
+        self.by_key
+            .get(key)
+            .map(|at| self.elements[*at].name.clone())
+    }
+
     fn of(tree: &Tree) -> Self {
         let files = tree.files.values();
         let records = keyed_records(files.flat_map(|(_, content)| content.records()));
@@ -202,10 +209,7 @@ impl Local {
 fn subject_name(subject: &Val, index: &Index) -> Option<String> {
     match subject {
         Val::Record(record) => record.text(field::NAME).map(str::to_owned),
-        Val::Scalar { text, .. } => index
-            .by_key
-            .get(text)
-            .map(|at| index.elements[*at].name.clone()),
+        Val::Scalar { text, .. } => index.name_of_key(text),
         _ => None,
     }
 }

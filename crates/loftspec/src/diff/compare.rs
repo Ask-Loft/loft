@@ -10,7 +10,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::Value;
 
-use super::{Keyed, NodeChange, Parents, change_of};
+use super::{Keyed, NodeChange, ParentOf, Parents, change_of};
 use crate::codec::records;
 use crate::conflict::ConflictOwner;
 use crate::document::Document;
@@ -235,7 +235,11 @@ impl Read {
 }
 
 fn nodes(then: &Read, now: &Read) -> Vec<NodeDifference> {
-    let parents = Some((&then.parents, &now.parents));
+    let (then_parent, now_parent) = (
+        |id| then.parents.get(&id).copied(),
+        |id| now.parents.get(&id).copied(),
+    );
+    let parents: Option<(ParentOf<'_>, ParentOf<'_>)> = Some((&then_parent, &now_parent));
     let mut nodes = Vec::new();
     for id in &now.keyed.order {
         let order = then

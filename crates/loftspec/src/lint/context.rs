@@ -42,17 +42,47 @@ impl<'a> Item<'a> {
 }
 
 pub(super) struct Context<'a> {
-    pub document: &'a Document,
+    document: &'a Document,
     /// Every keyed node, parents before children, in document order.
-    pub items: Vec<Item<'a>>,
+    items: Vec<Item<'a>>,
     by_id: BTreeMap<NodeId, usize>,
-    pub realizing: BTreeSet<FeatureId>,
-    pub realized: BTreeSet<ComponentId>,
+    realizing: BTreeSet<FeatureId>,
+    realized: BTreeSet<ComponentId>,
     /// Which Components are `external`, written or taken on from above (ADR-15).
-    pub boundaries: Boundaries,
+    boundaries: Boundaries,
 }
 
 impl<'a> Context<'a> {
+    /// The document the rules read.
+    pub(super) const fn document(&self) -> &'a Document {
+        self.document
+    }
+
+    /// Every keyed node, parents before children, in document order.
+    pub(super) fn items(&self) -> impl Iterator<Item = &Item<'a>> {
+        self.items.iter()
+    }
+
+    /// Whether the Feature realizes a Component.
+    pub(super) fn is_realizing(&self, feature: FeatureId) -> bool {
+        self.realizing.contains(&feature)
+    }
+
+    /// Whether a Feature realizes the Component.
+    pub(super) fn is_realized(&self, component: ComponentId) -> bool {
+        self.realized.contains(&component)
+    }
+
+    /// Whether the Component is `external`, written or taken on from above (ADR-15).
+    pub(super) fn is_external(&self, component: ComponentId) -> bool {
+        self.boundaries.is_external(component)
+    }
+
+    /// Whether the node is an `external` Component, written or taken on from above (ADR-15).
+    pub(super) fn is_external_node(&self, node: NodeId) -> bool {
+        self.boundaries.is_external_node(node)
+    }
+
     pub(super) fn new(document: &'a Document) -> Self {
         let mut items = Vec::new();
         for root in document.root_nodes() {

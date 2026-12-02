@@ -10,7 +10,7 @@ use crate::node::Node;
 use crate::statement::Statement;
 
 pub(super) fn check(context: &Context<'_>, config: &LintConfig, out: &mut Vec<Raw>) {
-    for item in &context.items {
+    for item in context.items() {
         match item.node {
             Node::Criterion(criterion) if is_compound(&criterion.name) => {
                 out.push(Raw::new(

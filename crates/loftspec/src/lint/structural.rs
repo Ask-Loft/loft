@@ -12,15 +12,12 @@ use crate::node::Node;
 use crate::tree::Component;
 
 pub(super) fn check(context: &Context<'_>, out: &mut Vec<Raw>) {
-    for item in &context.items {
+    for item in context.items() {
         let key = item.id.key();
         let one = |rule, message: &str| Raw::new(rule, vec![key], message);
         match item.node {
             Node::Feature(feature) => {
-                if feature
-                    .id
-                    .is_some_and(|id| !context.realizing.contains(&id))
-                {
+                if feature.id.is_some_and(|id| !context.is_realizing(id)) {
                     out.push(one(RuleId::Sh001, "Feature has no `realizes` edge."));
                 }
                 if feature.requirements.is_empty() {
@@ -28,12 +25,8 @@ pub(super) fn check(context: &Context<'_>, out: &mut Vec<Raw>) {
                 }
             }
             Node::Component(component) => {
-                let realized = component
-                    .id
-                    .is_some_and(|id| context.realized.contains(&id));
-                let external = component
-                    .id
-                    .is_some_and(|id| context.boundaries.is_external(id));
+                let realized = component.id.is_some_and(|id| context.is_realized(id));
+                let external = component.id.is_some_and(|id| context.is_external(id));
                 if component.components.is_empty() && !realized && !external {
                     out.push(one(RuleId::Sh002, "Leaf Component has no `realizes` edge."));
                 }
@@ -57,7 +50,7 @@ pub(super) fn check(context: &Context<'_>, out: &mut Vec<Raw>) {
         }
         for tag in item.tags() {
             if !context
-                .document
+                .document()
                 .tags
                 .iter()
                 .any(|entry| entry.name.as_str() == tag)
@@ -73,8 +66,8 @@ pub(super) fn check(context: &Context<'_>, out: &mut Vec<Raw>) {
 
 /// `SH-006`: a registry entry no node lists.
 fn unused_registry_entries(context: &Context<'_>, out: &mut Vec<Raw>) {
-    let applied: BTreeSet<&str> = context.items.iter().flat_map(Item::tags).collect();
-    for entry in &context.document.tags {
+    let applied: BTreeSet<&str> = context.items().flat_map(Item::tags).collect();
+    for entry in &context.document().tags {
         if !applied.contains(entry.name.as_str()) {
             out.push(
                 Raw::new(
@@ -105,7 +98,7 @@ const fn rank(kind: NodeKind) -> u8 {
 /// finding names them all.
 fn duplicate_sibling_names(context: &Context<'_>, out: &mut Vec<Raw>) {
     let mut groups = BTreeMap::<(Option<NodeId>, u8, String), Vec<_>>::new();
-    for item in &context.items {
+    for item in context.items() {
         let name = item.name().trim().to_lowercase();
         let group = (item.parent, rank(item.id.kind()), name);
         groups.entry(group).or_default().push(item.id.key());
@@ -125,18 +118,14 @@ fn duplicate_sibling_names(context: &Context<'_>, out: &mut Vec<Raw>) {
 /// An `external` Component yields none, and its own Constraints and Quality Attributes clear no
 /// Component above it (ADR-15).
 fn bare_component_subtrees(context: &Context<'_>, out: &mut Vec<Raw>) {
-    let external = |component: &Component| {
-        component
-            .id
-            .is_some_and(|id| context.boundaries.is_external(id))
-    };
+    let external = |component: &Component| component.id.is_some_and(|id| context.is_external(id));
     let mut envelopes = BTreeMap::new();
-    for item in &context.items {
+    for item in context.items() {
         if let Node::Component(component) = item.node {
             envelope(component, &external, &mut envelopes);
         }
     }
-    for item in &context.items {
+    for item in context.items() {
         let Node::Component(component) = item.node else {
             continue;
         };
@@ -144,7 +133,7 @@ fn bare_component_subtrees(context: &Context<'_>, out: &mut Vec<Raw>) {
             continue;
         }
         let parent_clears = item.parent.is_none_or(|parent| {
-            context.boundaries.is_external_node(parent)
+            context.is_external_node(parent)
                 || envelopes.get(&parent.key()).copied().unwrap_or(false)
         });
         if !envelope(component, &external, &mut envelopes) && parent_clears {

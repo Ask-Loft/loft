@@ -31,7 +31,7 @@ struct Name {
 pub(super) fn check(context: &Context<'_>, config: &LintConfig, out: &mut Vec<Raw>) {
     let mut numbers = BTreeMap::<String, u32>::new();
     let mut groups = BTreeMap::<Group, Vec<Name>>::new();
-    for item in &context.items {
+    for item in context.items() {
         let kind = item.id.kind();
         let words = tokens(&item.name());
         if kind == NodeKind::Section || words.is_empty() {

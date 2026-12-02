@@ -9,7 +9,7 @@ use crate::edge::Edge;
 use crate::ids::InterfaceId;
 
 pub(super) fn check(context: &Context<'_>, out: &mut Vec<Raw>) {
-    let document = context.document;
+    let document = context.document();
     let linked: BTreeSet<InterfaceId> = document
         .edges
         .iter()

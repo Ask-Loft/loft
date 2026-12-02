@@ -12,7 +12,7 @@ use crate::node::Node;
 
 pub(super) fn check(document: &Document, errors: &mut Vec<ValidationError>) {
     document.walk(&mut |node| repeated_tags(node, errors));
-    errors.extend(Boundaries::of(document).conflicts().iter().map(|conflict| {
+    errors.extend(Boundaries::of(document).conflicts().map(|conflict| {
         ValidationError::PrivateUnderExternal {
             component: conflict.component,
             ancestor: conflict.ancestor,

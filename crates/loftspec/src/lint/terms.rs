@@ -8,7 +8,7 @@ use super::{Raw, RuleId};
 use crate::document::TermEntry;
 
 pub(super) fn check(context: &Context<'_>, out: &mut Vec<Raw>) {
-    let terms = &context.document.terms;
+    let terms = &context.document().terms;
     if terms.is_empty() {
         return;
     }
@@ -19,7 +19,7 @@ pub(super) fn check(context: &Context<'_>, out: &mut Vec<Raw>) {
         .map(|(term, alias)| (term, alias, phrase(alias)))
         .filter(|(.., words)| !words.is_empty())
         .collect();
-    for item in &context.items {
+    for item in context.items() {
         aliases_in(item, &aliases, out);
     }
 }

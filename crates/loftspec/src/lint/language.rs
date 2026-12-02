@@ -71,7 +71,7 @@ pub(super) fn body_rule(
     else {
         return;
     };
-    for item in context.items.iter().filter(|item| item.body().is_some()) {
+    for item in context.items().filter(|item| item.body().is_some()) {
         lexical(
             &Texts::read(item, false, false),
             rule,
@@ -85,7 +85,7 @@ pub(super) fn body_rule(
 
 pub(super) fn check(context: &Context<'_>, config: &LintConfig, out: &mut Vec<Raw>) {
     let terms = terms(context);
-    for item in &context.items {
+    for item in context.items() {
         let assertion = is_assertion(item.id.kind());
         let tagged = taggable(item.id.kind());
         if !assertion && !tagged && item.body().is_none() {
@@ -182,7 +182,7 @@ impl Texts {
         let body = phrase_positions(&self.body.tokens, phrase)
             .into_iter()
             .filter(move |at| keep(&self.body.tokens, *at))
-            .map(|at| Spot::Body(self.body.lines[at]));
+            .map(|at| Spot::Body(self.body.line(at)));
         name.into_iter().chain(body)
     }
 }
@@ -305,6 +305,11 @@ struct Words {
 }
 
 impl Words {
+    /// The line of the body the token at `at` stands on.
+    fn line(&self, at: usize) -> usize {
+        self.lines[at]
+    }
+
     fn name(name: &str) -> Self {
         let (tokens, joins) = words(&without_code_spans(name));
         Self {
@@ -338,7 +343,7 @@ type Term<'a> = (&'a str, Vec<String>, bool);
 
 /// The registry's terms in key order, each prepared once.
 fn terms<'a>(context: &Context<'a>) -> Vec<Term<'a>> {
-    let mut entries: Vec<_> = context.document.tags.iter().collect();
+    let mut entries: Vec<_> = context.document().tags.iter().collect();
     entries.sort_unstable_by_key(|entry| entry.id);
     entries
         .into_iter()
@@ -385,7 +390,7 @@ fn first_spot(phrase: &[String], hyphenated: bool, name: &Words, body: &Words) -
         return Some(Spot::Name);
     }
     let at = body.first(phrase, hyphenated)?;
-    Some(Spot::Body(body.lines[at]))
+    Some(Spot::Body(body.line(at)))
 }
 
 const fn taggable(kind: NodeKind) -> bool {

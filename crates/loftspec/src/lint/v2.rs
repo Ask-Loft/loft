@@ -21,7 +21,7 @@ use crate::text::token_ranges;
 
 pub(super) fn check(context: &Context<'_>, out: &mut Vec<Raw>) {
     let mentions: BTreeSet<(ElementId, Key)> = context
-        .document
+        .document()
         .edges
         .iter()
         .filter_map(|edge| match *edge {
@@ -29,7 +29,7 @@ pub(super) fn check(context: &Context<'_>, out: &mut Vec<Raw>) {
             _ => None,
         })
         .collect();
-    for item in &context.items {
+    for item in context.items() {
         let key = item.id.key();
         let body = item.body().unwrap_or_default();
         for line in heading_lines(body) {
@@ -88,7 +88,7 @@ fn finding(
     span: &LabelSpan,
     mentioned: impl Fn(Key) -> bool + Copy,
 ) -> Option<(RuleId, &'static str)> {
-    let bindings = &context.document.bindings;
+    let bindings = &context.document().bindings;
     let citation = if span.qualified {
         Citation::NotWithdrawn
     } else {
@@ -113,7 +113,7 @@ fn finding(
             Some(holder) if mentioned(holder.key()) => return None,
             Some(_) => (RuleId::V2003, "The reference has no `mentions` edge."),
             // A label never allocated is not a reference, such as the curve name `P-256`.
-            None if !context.document.counters.has_allocated(span.label) => return None,
+            None if !context.document().counters.has_allocated(span.label) => return None,
             None => (RuleId::V2003, "The reference names no element."),
         },
     })
@@ -128,7 +128,7 @@ fn foreign_finding(
     label: Label,
     mentioned: impl Fn(Key) -> bool,
 ) -> Option<(RuleId, &'static str)> {
-    let document = context.document;
+    let document = context.document();
     if !(document.documents.iter()).any(|other| other.handle.as_str() == handle) {
         return None;
     }

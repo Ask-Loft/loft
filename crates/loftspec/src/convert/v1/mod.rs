@@ -189,8 +189,9 @@ fn convert_as(export: &Export, document_id: DocumentId) -> Result<Conversion, Co
     };
     let mut tag_names = TagNames::default();
     tree.convert(&mut conversion, &mut tag_names)?;
-    links::convert(export, &tree.ids, &mut conversion)?;
-    let (mentions, findings) = prose::mentions(export, &tree.ids, &conversion.document.bindings);
+    let ids = tree.into_ids();
+    links::convert(export, &ids, &mut conversion)?;
+    let (mentions, findings) = prose::mentions(export, &ids, &conversion.document.bindings);
     conversion.document.edges.extend(mentions);
     conversion.findings.extend(findings);
     conversion.sidecar.record_highest(export);

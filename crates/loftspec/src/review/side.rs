@@ -17,6 +17,7 @@ use crate::index::Index;
 use crate::kind::NodeKind;
 use crate::node::Node;
 
+use super::Linked;
 use super::links::{self, DecisionLinks, Phrases};
 use super::written::Written;
 use super::{Assertion, Change, Fact, Holder};
@@ -38,7 +39,7 @@ pub(super) struct Side<'a> {
     /// Each keyed node's place in [`Side::order`].
     ordinals: BTreeMap<NodeId, usize>,
     changes: BTreeMap<NodeId, Change>,
-    pub links: DecisionLinks,
+    links: DecisionLinks,
     /// The Components each Feature realizes, in the order of the edges.
     realized: BTreeMap<NodeId, Vec<NodeId>>,
     /// The edges each node's record writes, as the packet gives them.
@@ -47,6 +48,11 @@ pub(super) struct Side<'a> {
 }
 
 impl<'a> Side<'a> {
+    /// The decisions linked to the nodes `bearing`, each with the links that reach it.
+    pub(super) fn decisions(&self, bearing: &[NodeId]) -> Vec<Linked> {
+        links::decisions(self.document, &self.links, bearing)
+    }
+
     fn of(document: &'a Document, which: Which) -> Self {
         let mut nodes = BTreeMap::new();
         document.walk(&mut |node| {
@@ -90,8 +96,9 @@ impl<'a> Side<'a> {
         let mut tree = Self::of(document, Which::Tree);
         let base = base.map(|base| {
             let mut side = Self::of(base, Which::Base);
-            let parents = (side.index.parents(), tree.index.parents());
-            let changes = changes(&side.keyed, &tree.keyed, Some(parents));
+            let (then, now) = (&side.index, &tree.index);
+            let (then_parent, now_parent) = (|id| then.parent(id), |id| now.parent(id));
+            let changes = changes(&side.keyed, &tree.keyed, Some((&then_parent, &now_parent)));
             for (ids, change) in [
                 (&changes.added, Change::Added),
                 (&changes.changed, Change::Changed),

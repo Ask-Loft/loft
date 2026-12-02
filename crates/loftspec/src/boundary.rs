@@ -47,9 +47,8 @@ impl Boundaries {
     }
 
     /// Every Component that declares `private` beneath an `external` one, in document order.
-    #[must_use]
-    pub fn conflicts(&self) -> &[PrivateUnderExternal] {
-        &self.conflicts
+    pub fn conflicts(&self) -> impl Iterator<Item = &PrivateUnderExternal> {
+        self.conflicts.iter()
     }
 
     /// Visits `component`, given whether the Component above it is `external` and the nearest

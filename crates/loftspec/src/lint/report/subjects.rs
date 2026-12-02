@@ -17,12 +17,12 @@ use crate::tree::Product;
 pub(super) fn of(context: &Context<'_>) -> Vec<ProductSubjects> {
     let names = node_names(context);
     context
-        .document
+        .document()
         .products
         .iter()
         .map(|product| ProductSubjects {
             product: product.id.map(crate::ids::ProductId::key),
-            subjects: subjects(product, context.document, &names),
+            subjects: subjects(product, context.document(), &names),
         })
         .collect()
 }
@@ -109,8 +109,7 @@ fn mark(text: &str, key: &str, document: &Document, names: &[String]) -> Option<
 /// sorted.
 fn node_names(context: &Context<'_>) -> Vec<String> {
     let mut names: Vec<String> = context
-        .items
-        .iter()
+        .items()
         .filter(|item| {
             matches!(
                 item.id.kind(),

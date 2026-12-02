@@ -15,7 +15,7 @@ use crate::hash::{decision_history_hash, decision_history_hash_in};
 use crate::ids::{DecisionId, ElementId};
 
 pub(super) fn check(context: &Context<'_>, out: &mut Vec<Raw>) {
-    let document = context.document;
+    let document = context.document();
     let decisions: BTreeMap<DecisionId, &Decision> = document
         .decisions
         .iter()

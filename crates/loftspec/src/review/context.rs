@@ -112,7 +112,7 @@ pub(super) fn unit(sides: &Pair<'_>, (which, scope): Scope, assertions: Vec<Asse
         ancestors: above(side, scope),
         requirements: requirements(side, scope),
         realizes: realizes(side, scope),
-        decisions: links::decisions(side.document, &side.links, &bearing),
+        decisions: side.decisions(&bearing),
         terms: links::terms(&sides.phrases, prose),
         assertions,
     }

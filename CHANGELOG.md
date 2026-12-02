@@ -235,6 +235,7 @@ Unreleased below, and those of each 2.4 release still to come.
   - `loftspec`: `SideShape` and `side_shape` are in `loftspec::codec::schema`, no longer
     `loftspec::codec`; `CopyError` and `copy_of` stay in `loftspec::codec`. The labels' own
     settling, `loftspec::publish::settle`, is private to the publisher.
+  - `loftspec`: `Boundaries::conflicts` gives an iterator rather than a slice.
 
 ## Unreleased
 

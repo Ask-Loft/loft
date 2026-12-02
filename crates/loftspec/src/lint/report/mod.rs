@@ -92,7 +92,7 @@ const LEAST_USES: usize = 3;
 #[must_use]
 pub fn term_report(document: &Document, config: &LintConfig) -> TermReport {
     let context = Context::new(document);
-    let phrases = phrases::collect(context.items.iter());
+    let phrases = phrases::collect(context.items());
     let decided: BTreeSet<PhraseKey> = document
         .terms
         .iter()
