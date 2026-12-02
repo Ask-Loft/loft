@@ -2,9 +2,10 @@
 //! scenario asks the simulator, and on demand a real remote, the same question. The real half
 //! is ignored by default; run it against a remote that holds a document with
 //! `LOFT_REMOTE_CONTRACT_ADDRESS` and `LOFT_REMOTE_CONTRACT_TOKEN` set:
-//! `cargo nextest run -p loft-cli --run-ignored only -E 'test(/remote::contract::/)'`. The
-//! remote's other contract files hold real halves of their own: those that spend no sign-in may
-//! run together, and each one that spends a sign-in runs alone, as its file says.
+//! `cargo nextest run -p loft-cli --run-ignored only -E 'test(/^connect::remote::contract::[a-z_]+$/)'`,
+//! which selects this file's own real half and none of its children's. The remote's other
+//! contract files hold real halves of their own: those that spend no sign-in may run together,
+//! and each one that spends a sign-in runs alone, as its file says.
 
 mod auth;
 mod failures;
