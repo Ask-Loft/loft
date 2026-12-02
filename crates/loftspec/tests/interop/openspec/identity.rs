@@ -4,9 +4,6 @@
 
 use std::fmt::Write as _;
 
-use crate::common::convert::openspec::{
-    AUTH, DOCUMENT, converted, document, features, one, project,
-};
 use loftspec::codec;
 use loftspec::identity::Key;
 use loftspec::ids::DocumentId;
@@ -15,6 +12,10 @@ use loftspec::model::bindings::Bindings;
 use loftspec::model::counters::Counters;
 use sha2::{Digest, Sha256};
 use uuid::Builder;
+
+use crate::common::convert::openspec::{
+    AUTH, DOCUMENT, converted, document, features, one, project,
+};
 
 /// The key the derivation gives a node of `kind` with the source identity `parts`, computed
 /// here from the rule as the specification states it.

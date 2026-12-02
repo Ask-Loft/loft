@@ -5,15 +5,17 @@
 mod ids;
 mod owners;
 
-use crate::common::publishing::clean_main;
-use crate::common::text::{FEATURE, SHALL_CONFLICT, edited, files, on_requirement, path, text};
 use loftspec::change::publish::{
     Made, Publication, PublishedAt, ReadTree, Unverified, publish, verify,
 };
-use loftspec::codec::{self, Files};
+use loftspec::codec;
+use loftspec::codec::Files;
 use loftspec::inspect::check::{Checked, check};
 use loftspec::model::conflict::{ConflictOwner, ConflictValue, FieldPath};
 use loftspec::model::hash::hash_document;
+
+use crate::common::publishing::clean_main;
+use crate::common::text::{FEATURE, SHALL_CONFLICT, edited, files, on_requirement, path, text};
 
 fn conflicted() -> Files {
     on_requirement(SHALL_CONFLICT)

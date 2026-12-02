@@ -5,8 +5,7 @@
 use serde_json::json;
 
 use crate::common::yard::Yard;
-use crate::yard::claude::guards::{PRODUCT, approved, denied, running, served, viewed};
-use crate::yard::claude::hook::hook;
+use crate::common::yard::claude::{PRODUCT, approved, denied, hook, running, served, viewed};
 
 #[test]
 fn a_commit_of_spec_and_other_files_is_denied_naming_the_spec_files_to_commit_alone() {

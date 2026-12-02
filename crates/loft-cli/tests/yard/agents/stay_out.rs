@@ -12,11 +12,11 @@ use yardlog_store::lock;
 
 use crate::common::served::{Served, within};
 use crate::common::snapshot::snapshot;
+use crate::common::yard::claude::{context, hook as claude, input};
+use crate::common::yard::events::log;
 use crate::common::yard::{ASK, BRANCH, Yard, document};
 use crate::common::{EPOCH, Scratch, stderr, stdout};
-use crate::yard::claude::hook::{context, hook as claude, input};
 use crate::yard::codex::{event, hook as codex, watch};
-use crate::yard::serve::events::log;
 
 /// What `loft yard protocol` reports of the working tree of `dir`, a directory below the scratch
 /// tree, with `git` answering, or with no `git` on the search path at all.

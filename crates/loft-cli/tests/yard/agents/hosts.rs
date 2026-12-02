@@ -3,9 +3,8 @@
 use serde_json::json;
 use software_plant::Clock;
 
-use crate::common::yard::{ASK, BRANCH, Yard, block, document};
+use crate::common::yard::{ASK, BRANCH, Yard, block, document, send, wait};
 use crate::common::{EPOCH, stderr};
-use crate::yard::commands::wait::{send, wait};
 
 const OTHER: &[&str] = &["--host", "other-agent"];
 
@@ -88,7 +87,7 @@ fn malformed_hosts() -> [serde_json::Value; 8] {
 #[test]
 fn malformed_event_hosts_never_use_the_legacy_session_identity() {
     use crate::common::served::Served;
-    use crate::yard::serve::events::{event, post, session_file};
+    use crate::common::yard::events::{event, post, session_file};
     let yard = Yard::new();
     yard.write("s1", ASK, &[]);
     let served = Served::start(&yard, &[]);
@@ -216,7 +215,7 @@ fn a_subagent_cannot_take_over_another_hosts_submission() {
 #[test]
 fn events_and_heartbeats_of_identical_sessions_keep_their_hosts_separate() {
     use crate::common::served::Served;
-    use crate::yard::serve::events::{event, post, session_file, tokens};
+    use crate::common::yard::events::{event, post, session_file, tokens};
     let yard = Yard::new();
     yard.write("s1", ASK, &[]);
     yard.write(

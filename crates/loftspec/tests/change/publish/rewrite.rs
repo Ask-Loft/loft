@@ -2,13 +2,15 @@
 //! label withdrawn from a key to that key's live label, in the text of every element whose
 //! `mentions` include the key, and only there.
 
+use loftspec::change::publish::rewrite::rewrite;
+use loftspec::change::publish::{Made, Publication, PublishedAt, ReadTree, Relabel, publish};
+use loftspec::codec;
+use loftspec::codec::Files;
+use loftspec::model::hash::hash_document;
+
 use crate::common::publishing::clean_main;
 use crate::common::text::{DECISION, FEATURE, files, path, text};
 use crate::common::{key, label};
-use loftspec::change::publish::rewrite::rewrite;
-use loftspec::change::publish::{Made, Publication, PublishedAt, ReadTree, Relabel, publish};
-use loftspec::codec::{self, Files};
-use loftspec::model::hash::hash_document;
 
 const CRITERION_NAME: &str = "name: \"Every node record carries a `key` field.\"";
 const MENTIONS_4: &str = "        mentions:\n          - 00000000-0000-7000-8000-000000000004\n";

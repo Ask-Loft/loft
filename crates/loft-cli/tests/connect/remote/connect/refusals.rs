@@ -13,13 +13,13 @@ use serde_json::json;
 use software_plant::BrowserScenario;
 use software_plant::remote::{Metadata, Remote, RemoteScenario, document_path, misstated_root};
 
+use super::{assert_nothing_written, head_of, published, set};
 use crate::common::remote::calls::call;
-use crate::common::remote::history;
 use crate::common::remote::oauth::{named_elsewhere, parameter};
-use crate::common::remote::signed_in::{self, granted, keep, name_remote};
+use crate::common::remote::signed_in::{granted, keep, name_remote};
+use crate::common::remote::{history, signed_in};
 use crate::common::served::within;
 use crate::common::tree;
-use crate::connect::remote::connect::{assert_nothing_written, head_of, published, set};
 
 #[test]
 fn a_set_whose_manifest_its_journal_cannot_save_changes_no_file_of_the_tree() {

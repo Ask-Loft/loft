@@ -6,11 +6,11 @@
 use std::fs;
 use std::process::Output;
 
-use crate::common::schema;
-use crate::common::snapshot::{changed, snapshot};
-use crate::common::{EPOCH, Scratch, stderr};
 use serde_json::Value;
 use software_plant::{Clock, GitScenario};
+
+use crate::common::snapshot::{changed, snapshot};
+use crate::common::{EPOCH, Scratch, schema, stderr};
 
 const SUPERSEDED: &str = "decisions/store-a-shelf-as-a-directory.yaml";
 const SUPERSEDED_KEY: &str = "00000000-0000-4000-8000-00000000006e";
@@ -26,10 +26,7 @@ fn on_main(scratch: &Scratch, args: &[&str]) -> Output {
 }
 
 fn json(output: &Output) -> Value {
-    schema::conforming(
-        &output.stdout,
-        include_str!("../../../../../schemas/publish.json"),
-    )
+    schema::conforming(&output.stdout, crate::schema_json!("publish"))
 }
 
 /// The Reading List with its superseded decision naming the Constraint `CON-2`, published once

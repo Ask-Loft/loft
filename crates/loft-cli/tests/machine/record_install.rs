@@ -5,12 +5,12 @@ use std::fs;
 use std::path::PathBuf;
 use std::process::Output;
 
-use crate::common::schema;
-use crate::common::{EPOCH, Scratch, stderr, stdout};
 use serde_json::{Value, json};
 use software_plant::Clock;
 
-const SCHEMA: &str = include_str!("../../../../schemas/record-install.json");
+use crate::common::{EPOCH, Scratch, schema, stderr, stdout};
+
+const SCHEMA: &str = crate::schema_json!("record-install");
 
 fn record(scratch: &Scratch, args: &[&str]) -> Output {
     let mut command = scratch.command(None, &Clock::fixed(EPOCH));

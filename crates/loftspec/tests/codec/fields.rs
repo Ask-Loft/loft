@@ -2,14 +2,16 @@
 //! when a required one is missing. Each expected order is the published list, written out here
 //! rather than taken from the record schema the writer follows.
 
+use loftspec::base::content::attributes::QualityBand;
+use loftspec::base::content::statement::{EarsForm, Statement};
+use loftspec::base::yaml::{Location, Position};
+use loftspec::codec;
+use loftspec::codec::{Problem, Site};
+
 use crate::common::fields::{assert_required, fields};
 use crate::common::full::{full_files, full_nested_document};
 use crate::common::small_document;
 use crate::common::text::{COMPONENT, FEATURE, PRODUCT, path, text};
-use loftspec::base::content::attributes::QualityBand;
-use loftspec::base::content::statement::{EarsForm, Statement};
-use loftspec::base::yaml::{Location, Position};
-use loftspec::codec::{self, Problem, Site};
 
 const GROUP: &[&str] = &["featureGroups", "0"];
 const REQUIREMENT: &[&str] = &["requirements", "0"];

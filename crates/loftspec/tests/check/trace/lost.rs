@@ -3,12 +3,13 @@
 //! word, and `TR-010` a test that a part of its file that the grammar does not parse may cut
 //! short. The stand-in grammar of `common::check::trace` reads each `// unparsed` as such a part.
 
+use loftspec::inspect::lint::Severity;
+use loftspec::inspect::trace::{Refusal, Trace, TraceRule, accept, accept_stale};
+
 use crate::common::check::trace::{
     Files, SOURCE, all_reviewed, files, found, hashes, run, tested, tests_of,
 };
 use crate::common::{key, small_document};
-use loftspec::inspect::lint::Severity;
-use loftspec::inspect::trace::{Refusal, Trace, TraceRule, accept, accept_stale};
 
 /// The rules of the findings on criterion 5, in order.
 fn on_five(reconciled: &loftspec::inspect::trace::Reconciled) -> Vec<TraceRule> {

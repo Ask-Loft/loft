@@ -3,14 +3,17 @@
 //! its spelling: decisions published as resolved, which change only through a decision that
 //! supersedes them; `testdata/`; vendored files; and the released entries of `CHANGELOG.md`.
 
-use crate::common::{listed, workspace};
-use loftspec::codec::{self, Files};
-use loftspec::ids::ElementId;
-use loftspec::paths::SpecPath;
-use software_plant::real_git::real_git;
 use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::Path;
+
+use loftspec::codec;
+use loftspec::codec::Files;
+use loftspec::ids::ElementId;
+use loftspec::paths::SpecPath;
+use software_plant::real_git::real_git;
+
+use crate::common::{listed, workspace};
 
 /// British stems found anywhere in a word, each with its American spelling.
 const STEMS: [(&str, &str); 11] = [

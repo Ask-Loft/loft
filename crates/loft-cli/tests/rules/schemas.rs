@@ -4,14 +4,14 @@
 //! added to a command's output fails its schema until the schema names it, and every outcome is
 //! named in words.
 
-use loftspec::inspect::lint::RuleId;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use crate::common::commands::COMMANDS;
-use crate::common::help;
-use crate::conformance::tagged_commands;
+use loftspec::inspect::lint::RuleId;
 use serde_json::{Value, json};
+
+use crate::common::commands::{COMMANDS, tagged_commands};
+use crate::common::help;
 
 fn schemas() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../schemas")

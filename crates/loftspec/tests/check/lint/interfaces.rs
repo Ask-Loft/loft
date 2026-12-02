@@ -1,13 +1,14 @@
 //! The rules of Interfaces: `V2-012`, an Interface that holds no Requirement and so promises
 //! nothing, and `V2-013`, an Interface that no Component of its document provides or requires.
 
-use crate::common::check::lint::{findings, keys_of, severity};
-use crate::common::interfaces::{INTERFACE, MODEL, interface, provides, requires, with_interface};
-use crate::common::key;
 use loftspec::identity::Key;
 use loftspec::inspect::lint::{RuleId, Severity};
 use loftspec::model::document::Document;
 use loftspec::model::edge::Edge;
+
+use crate::common::check::lint::{findings, keys_of, severity};
+use crate::common::interfaces::{INTERFACE, MODEL, interface, provides, requires, with_interface};
+use crate::common::key;
 
 /// No finding's keys.
 const NONE: [Vec<Key>; 0] = [];

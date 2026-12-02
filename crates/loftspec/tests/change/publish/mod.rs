@@ -7,23 +7,25 @@ mod records;
 mod rewrite;
 mod settle;
 
-use loftspec::model::bindings::LabelChange;
 use std::num::NonZeroU64;
 
-use crate::common;
-use crate::common::publishing::{at, clean_on, publish_files};
-use crate::common::{key, small_document};
 use loftspec::canonical::Digest;
 use loftspec::change::publish::{
     Lock, Publication, ReadTree, Refusal, RepoState, Root, Unverified, verify,
 };
-use loftspec::codec::{self, Files};
+use loftspec::codec;
+use loftspec::codec::Files;
 use loftspec::ids::{AuthoredStateId, DecisionId};
+use loftspec::model::bindings::LabelChange;
 use loftspec::model::decision::NodeRef;
 use loftspec::model::document::{DerivedFrom, Document};
 use loftspec::model::edge::{Edge, SubjectRole};
 use loftspec::model::hash::hash_document;
 use loftspec::paths::{LABELS, SpecPath};
+
+use crate::common;
+use crate::common::publishing::{at, clean_on, publish_files};
+use crate::common::{key, small_document};
 
 /// Verifies a tree that reads.
 fn verify_files(files: &Files, lock: &Lock) -> Result<Digest, Unverified> {

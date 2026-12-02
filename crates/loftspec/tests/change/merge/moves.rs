@@ -2,16 +2,17 @@
 //! key, so that it is written once, at the parent the merge settles on, with the other side's
 //! edit, or with a conflict where the sides disagree over its parent or its survival.
 
-use crate::common::merge::{
-    CRITERIA, CRITERION, EDITED, merge_at, merged, moved_to, read_back, requirement, shall,
-    three_requirements, with,
-};
-use crate::common::text::{COMPONENT, FEATURE, PRODUCT, files, indented, text};
 use loftspec::base::yaml::{Location, Position};
 use loftspec::change::merge::{Input, MergeError, merge_file};
 use loftspec::codec::{Problem, ReadError, Site};
 use loftspec::identity::Key;
 use loftspec::paths::SpecPath;
+
+use crate::common::merge::{
+    CRITERIA, CRITERION, EDITED, merge_at, merged, moved_to, read_back, requirement, shall,
+    three_requirements, with,
+};
+use crate::common::text::{COMPONENT, FEATURE, PRODUCT, files, indented, text};
 
 /// How many records of the text carry `key`.
 fn carried(text: &str, key: &str) -> usize {

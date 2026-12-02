@@ -5,12 +5,13 @@
 
 use std::fs;
 
+use serde_json::json;
+use sha2::{Digest as _, Sha256};
+
 use crate::common::stdout;
 use crate::tree::reconcile::{
     AC_1, AC_2, TEST_FILE, findings, json_of, link, link_in, project, trace_text, write_trace,
 };
-use serde_json::json;
-use sha2::{Digest as _, Sha256};
 
 /// The digest of a test whose canonical text is `canonical`.
 fn digest_of(canonical: &str) -> String {

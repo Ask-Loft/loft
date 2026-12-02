@@ -2,12 +2,12 @@
 //! tag `checks-for-updates` asks GitHub once, every other command asks nothing, and every
 //! command that sends telemetry also checks for updates.
 
-use crate::common::EPOCH;
-use crate::common::commands::{COMMANDS, Fixture, fixture};
-use crate::common::telemetry::asking;
-use crate::conformance::{tagged, tagged_commands};
 use software_plant::releases::Release;
 use software_plant::{Clock, GitScenario, ReleaseFeed};
+
+use crate::common::EPOCH;
+use crate::common::commands::{COMMANDS, Fixture, fixture, tagged, tagged_commands};
+use crate::common::telemetry::asking;
 
 const TAG: &str = "checks-for-updates";
 

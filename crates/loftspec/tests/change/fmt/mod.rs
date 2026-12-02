@@ -5,13 +5,15 @@ mod foreign;
 mod keys;
 mod names;
 
+use loftspec::change::fmt::format;
+use loftspec::codec;
+use loftspec::codec::{Files, Problem};
+use loftspec::identity::Key;
+
 use crate::common::convert::v1::{convert_value, full_export};
 use crate::common::fields::scalar;
 use crate::common::small_document;
 use crate::common::text::{FEATURE, PRODUCT, edited, files as small_files, formatted, path, text};
-use loftspec::change::fmt::format;
-use loftspec::codec::{self, Files, Problem};
-use loftspec::identity::Key;
 
 const GROUP_SLUG: &[&str] = &["featureGroups", "0", "slug"];
 

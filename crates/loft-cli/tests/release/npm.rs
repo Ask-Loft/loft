@@ -9,12 +9,13 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
+use serde_json::{Value, json};
+
 use crate::common::npm::{
     assembled, assembled_with, host, launch, launcher, manifest, project, project_from, smoke,
     unpacked,
 };
 use crate::common::{PLATFORMS, Scratch, config_under, isolate, stderr, stdout, workspace};
-use serde_json::{Value, json};
 
 #[test]
 fn every_package_carries_the_version_of_loft() {

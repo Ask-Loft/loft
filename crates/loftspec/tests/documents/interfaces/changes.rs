@@ -1,12 +1,13 @@
 //! What a move of a copy's pin did to the promise it copies: the nodes of the Interface the
 //! newer state added, changed and removed against the older, each node by its own content.
 
-use crate::common::copies::{copy_at, owner};
-use crate::common::interfaces::INTERFACE;
-use crate::common::{criterion, key};
 use loftspec::change::publish::publish_labels;
 use loftspec::compare::diff::interface_changes;
 use loftspec::ids::{CriterionId, NodeId};
+
+use crate::common::copies::{copy_at, owner};
+use crate::common::interfaces::INTERFACE;
+use crate::common::{criterion, key};
 
 fn criterion_id(n: u32) -> NodeId {
     NodeId::Criterion(CriterionId::new(key(n)))

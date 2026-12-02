@@ -3,7 +3,7 @@
 
 use serde_json::json;
 
-use crate::yard::serve::events::{event, open, post, session_file};
+use crate::common::yard::events::{event, open, post, session_file};
 
 #[test]
 fn a_subagent_s_spec_edits_are_kept_as_its_own_stretch_and_its_permission_mode_is_not() {

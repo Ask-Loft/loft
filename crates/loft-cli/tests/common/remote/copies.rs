@@ -5,15 +5,16 @@
 use std::fs;
 
 use loftspec::change::publish::allocate;
-use loftspec::codec::{self, copy_of};
+use loftspec::codec;
+use loftspec::codec::copy_of;
 use loftspec::identity::Key;
 use loftspec::ids::DocumentId;
 use loftspec::slug::Slug;
 
+use crate::common::remote::interfaces::{LOOKUP, add_lookup};
 use crate::common::remote::others::{OWN_REMOTE, list};
 use crate::common::remote::signed_in::name_remote;
 use crate::common::{Scratch, tree};
-use crate::connect::interface::{LOOKUP, add_lookup};
 
 /// The handle the tree lists the other document under.
 pub const HANDLE: &str = "shelves";

@@ -7,9 +7,9 @@ use std::fs;
 use serde_json::Value;
 use software_plant::remote::Remote;
 
+use crate::common::remote::interfaces::{conforming, interface, ready};
 use crate::common::remote::others::COPY;
 use crate::common::{Scratch, stderr, stdout, tree};
-use crate::connect::interface::add::{conforming, interface, ready};
 
 /// A tree holding a copy of each Interface `named`, as `loft interface add` takes it with the
 /// further arguments `args`.

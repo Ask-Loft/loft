@@ -1,15 +1,17 @@
 //! A document written as a `spec/` tree reads back to the same roots (FG-2).
 
+use loftspec::codec;
+use loftspec::codec::Files;
+use loftspec::ids::{ComponentId, DecisionId};
+use loftspec::model::document::Document;
+use loftspec::model::edge::{Edge, SubjectRole};
+use loftspec::model::hash::hash_document;
+
 use crate::common;
 use crate::common::convert::v1::{convert_value, full_export};
 use crate::common::fields::scalar;
 use crate::common::small_document;
 use crate::common::text::{DECISION, FEATURE, PRODUCT, text};
-use loftspec::codec::{self, Files};
-use loftspec::ids::{ComponentId, DecisionId};
-use loftspec::model::document::Document;
-use loftspec::model::edge::{Edge, SubjectRole};
-use loftspec::model::hash::hash_document;
 
 /// The document a tree reads as, or a panic listing the first read errors.
 fn read_back(files: &Files) -> Document {

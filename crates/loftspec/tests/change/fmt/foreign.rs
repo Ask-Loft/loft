@@ -2,17 +2,19 @@
 //! the key of the one node of the copies under its handle that carries the label or has the
 //! name, and refuses one that matches nothing or more than one node, changing no file.
 
+use loftspec::base::yaml::Location;
+use loftspec::change::fmt::format;
+use loftspec::change::publish::allocate;
+use loftspec::codec;
+use loftspec::codec::{Files, Problem, copy_of};
+use loftspec::ids::{CriterionId, DocumentId, ElementId};
+use loftspec::model::document::Document;
+use loftspec::model::edge::Edge;
+
 use crate::common::copies::{HANDLE, OWNER, copy_at, requiring, state_root};
 use crate::common::interfaces::{INTERFACE, MODEL, interface, provides, with_interface};
 use crate::common::text::{path, text};
 use crate::common::{criterion, key, requirement, slug};
-use loftspec::base::yaml::Location;
-use loftspec::change::fmt::format;
-use loftspec::change::publish::allocate;
-use loftspec::codec::{self, Files, Problem, copy_of};
-use loftspec::ids::{CriterionId, DocumentId, ElementId};
-use loftspec::model::document::Document;
-use loftspec::model::edge::Edge;
 
 const COMPONENT: &str = "components/document-model.yaml";
 const FEATURE: &str = "products/example-product/identity/keys.yaml";

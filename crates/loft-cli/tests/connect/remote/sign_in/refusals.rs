@@ -14,8 +14,7 @@ use crate::common::remote::calls::call;
 use crate::common::remote::history;
 use crate::common::remote::oauth::{named_elsewhere, parameter};
 use crate::common::remote::signed_in::{name_remote, run, sign_ins_file};
-use crate::common::schema;
-use crate::common::{Scratch, tree};
+use crate::common::{Scratch, schema, tree};
 use crate::connect::remote::connect::{assert_nothing_written, published};
 
 /// Runs `loft remote login` for a Reading List connected to a simulator of `scenario`, and gives
@@ -229,10 +228,7 @@ fn a_challenge_naming_metadata_on_another_origin_is_refused_before_that_metadata
     );
     assert!(!sign_ins_file(&scratch).exists(), "no sign-in is kept");
     assert_eq!(tree(&scratch.0), before, "no file of the tree is written");
-    let result = schema::conforming(
-        &output.stdout,
-        include_str!("../../../../../../schemas/remote.json"),
-    );
+    let result = schema::conforming(&output.stdout, crate::schema_json!("remote"));
     assert_eq!(result["outcome"], "error");
     assert_eq!(result["errors"][0]["kind"], "remote");
     let message = result["errors"][0]["message"].as_str().unwrap();
@@ -284,10 +280,7 @@ fn metadata_naming_a_resource_on_another_origin_is_refused_before_a_client_is_re
     );
     assert!(!sign_ins_file(&scratch).exists(), "no sign-in is kept");
     assert_eq!(tree(&scratch.0), before, "no file of the tree is written");
-    let result = schema::conforming(
-        &output.stdout,
-        include_str!("../../../../../../schemas/remote.json"),
-    );
+    let result = schema::conforming(&output.stdout, crate::schema_json!("remote"));
     assert_eq!(result["outcome"], "error");
     assert_eq!(result["errors"][0]["kind"], "remote");
     let message = result["errors"][0]["message"].as_str().unwrap();

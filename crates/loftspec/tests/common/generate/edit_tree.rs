@@ -1,7 +1,8 @@
 //! A file of the Format as a YAML tree without positions, which the edit generator changes and
 //! the merge properties read: read with `yaml::read`, written back with `yaml::write`.
 
-use loftspec::base::yaml::{self, Out, Style, Value};
+use loftspec::base::yaml;
+use loftspec::base::yaml::{Out, Style, Value};
 use loftspec::codec::schema;
 use loftspec::codec::schema::{Item, Kind, Shape, field};
 

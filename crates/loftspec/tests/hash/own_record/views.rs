@@ -2,7 +2,6 @@
 //! binding, each the record as the writer writes it in canonical layout, without its key and
 //! without the records it holds.
 
-use loftspec::model::bindings::LabelChange;
 use std::collections::{BTreeMap, BTreeSet};
 
 use loftspec::base::content::ext::ExtValue;
@@ -11,8 +10,8 @@ use loftspec::base::names::{Namespace, TagName};
 use loftspec::codec;
 use loftspec::identity::Key;
 use loftspec::ids::RequirementId;
-use loftspec::kind::NodeKind;
-use loftspec::kind::RecordKind;
+use loftspec::kind::{NodeKind, RecordKind};
+use loftspec::model::bindings::LabelChange;
 use loftspec::model::document::Document;
 use serde_json::{Value, json};
 

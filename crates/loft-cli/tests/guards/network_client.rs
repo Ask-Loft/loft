@@ -6,9 +6,10 @@
 use std::fs;
 use std::path::Path;
 
+use software_plant::{Clock, Collector, ReleaseFeed};
+
 use crate::common::telemetry::{asking, seen, sending};
 use crate::common::{CLOSED, EPOCH, Scratch};
-use software_plant::{Clock, Collector, ReleaseFeed};
 
 fn sources(dir: &Path, found: &mut Vec<(String, String)>) {
     for entry in fs::read_dir(dir).unwrap() {

@@ -2,14 +2,16 @@
 //! refused by the reader when a required one is missing. Each expected order is the published
 //! list, written out here rather than taken from the record schema the writer follows.
 
+use loftspec::codec;
+use loftspec::codec::{Files, Problem};
+use loftspec::ids::{DecisionId, OptionId};
+use loftspec::model::decision::DecisionState;
+use loftspec::model::document::Document;
+
 use crate::common::fields::{assert_required, fields, without};
 use crate::common::full::full_files;
 use crate::common::text::{DECISION, path, refused_in, text};
 use crate::common::{key, proposed_decision, small_document};
-use loftspec::codec::{self, Files, Problem};
-use loftspec::ids::{DecisionId, OptionId};
-use loftspec::model::decision::DecisionState;
-use loftspec::model::document::Document;
 
 const STATE: &[&str] = &["state"];
 const LOCAL: &[&str] = &["drivers", "0"];

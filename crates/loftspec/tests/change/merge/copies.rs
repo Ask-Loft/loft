@@ -1,11 +1,13 @@
 //! A copy merges as one value, as `spec/lint.yaml` does: one side's move of the pin wins, equal
 //! moves coalesce, and two sides that move one pin apart are refused.
 
+use loftspec::change::merge::{MergeError, TreeMergeError, merge_file, merge_tree};
+use loftspec::codec;
+use loftspec::codec::Files;
+
 use crate::common::copies::{COPY, HANDLE, copy_at, owner, requiring};
 use crate::common::merge::merged_at;
 use crate::common::text::path;
-use loftspec::change::merge::{MergeError, TreeMergeError, merge_file, merge_tree};
-use loftspec::codec::{self, Files};
 
 /// The requiring document's files with its copy pinned at `sequence`.
 fn pinned(sequence: u64) -> Files {

@@ -9,9 +9,9 @@ use serde_json::{Value, json};
 
 use crate::common::served::Served;
 use crate::common::yard::Yard;
-use crate::yard::claude::guards::{PRODUCT, denied, served};
+use crate::common::yard::claude::{PRODUCT, denied, served};
+use crate::common::yard::events::{dir, post};
 use crate::yard::codex::{event, hook, state};
-use crate::yard::serve::events::{dir, post};
 
 /// The patch under `spec/`, call `c0`, that moves the Codex session's main agent to `spec`.
 pub(crate) fn spec_patch(yard: &Yard) -> Value {

@@ -3,9 +3,10 @@
 
 use std::collections::BTreeMap;
 
-use crate::common;
 use loftspec::codec;
 use loftspec::inspect::lint::{LintConfig, lint};
+
+use crate::common;
 
 #[test]
 #[ignore = "reads a local v1 export named by LOFTSPEC_V1_EXPORT; the export is not in this repository"]

@@ -7,14 +7,15 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
-use crate::common::Scratch;
-use crate::real_git::{git, real_git, reply, simulated};
 use loftspec::codec::Files;
 use loftspec_store::StoreError;
 use loftspec_store::repository::{
     BATCH, GitCommand, LIST_TREE, LOCK_WRITTEN, MERGE_BASE, MergeBase,
 };
 use software_plant::GitScenario;
+
+use super::real_git::{git, real_git, reply, simulated};
+use crate::common::Scratch;
 
 /// What real git prints for `args` in `dir`, without its last newline.
 fn output(dir: &Path, args: &[&str]) -> Vec<u8> {

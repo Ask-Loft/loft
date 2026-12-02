@@ -3,7 +3,8 @@
 
 use std::collections::BTreeMap;
 
-use loftspec::base::content::ext::{self, Ext, ExtValue, FromJsonError, JsonProblem, MAX_INTEGER};
+use loftspec::base::content::ext;
+use loftspec::base::content::ext::{Ext, ExtValue, FromJsonError, JsonProblem, MAX_INTEGER};
 use loftspec::base::names::Namespace;
 use loftspec::codec;
 use proptest::prelude::*;

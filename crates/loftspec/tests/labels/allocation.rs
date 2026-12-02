@@ -3,9 +3,6 @@
 
 use std::num::NonZeroU64;
 
-use crate::common;
-use crate::common::publishing::allocated;
-use crate::common::{component, criterion, feature, key, label, root, slug, small_document};
 use loftspec::change::publish::{Allocated, allocate};
 use loftspec::codec;
 use loftspec::identity::LabelPrefix;
@@ -18,6 +15,10 @@ use loftspec::model::edge::{Edge, SubjectRole};
 use loftspec::model::node::Node;
 use loftspec::model::tree::Section;
 use loftspec::paths::SpecPath;
+
+use crate::common;
+use crate::common::publishing::allocated;
+use crate::common::{component, criterion, feature, key, label, root, slug, small_document};
 
 fn counter(document: &Document, prefix: LabelPrefix) -> u64 {
     document.counters.next(prefix).get()

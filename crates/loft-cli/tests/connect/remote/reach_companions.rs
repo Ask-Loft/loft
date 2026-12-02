@@ -15,13 +15,14 @@ use software_plant::{BrowserScenario, InstalledBrowser};
 
 use crate::common::remote::connected::{Connected, connected};
 use crate::common::remote::copies::HANDLE;
+use crate::common::remote::interfaces::{conforming, interface};
 use crate::common::remote::oauth::{metadata, refresh};
 use crate::common::remote::others::{listing, shelves, shelves_scenario};
+use crate::common::remote::signed_in;
 use crate::common::remote::signed_in::{
-    self, granted, granted_over, keep, kept_from, sign_ins, sign_ins_file,
+    granted, granted_over, keep, kept_from, sign_ins, sign_ins_file,
 };
 use crate::common::{Scratch, tree};
-use crate::connect::interface::add::{conforming, interface};
 
 /// A connected repository whose remote answers as `scenario` and lists the companion resource
 /// of the kind `notes`.

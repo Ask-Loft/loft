@@ -4,12 +4,12 @@
 use std::fs;
 use std::process::Output;
 
-use crate::common::schema;
-use crate::common::{EPOCH, Scratch, stderr, stdout};
 use loftspec::change::publish::{LOCK, Lock};
 use loftspec::model::conflict::{Conflict, ConflictOwner, ConflictValue, FieldPath};
 use serde_json::Value;
 use software_plant::{Clock, GitScenario};
+
+use crate::common::{EPOCH, Scratch, schema, stderr, stdout};
 
 /// The Reading List, published.
 fn published() -> Scratch {
@@ -34,10 +34,7 @@ fn state_root(scratch: &Scratch) -> String {
 }
 
 fn json(output: &Output) -> Value {
-    schema::conforming(
-        &output.stdout,
-        include_str!("../../../../schemas/verify.json"),
-    )
+    schema::conforming(&output.stdout, crate::schema_json!("verify"))
 }
 
 #[test]

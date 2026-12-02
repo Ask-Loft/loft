@@ -2,8 +2,9 @@
 //! a new one, so a name like `ac_454_…` would go on naming a criterion that no longer holds it.
 //! A guard keeps every test name free of a label.
 
-use crate::common::{shown, sources, workspace};
 use std::fs;
+
+use crate::common::{shown, sources, workspace};
 
 /// The label prefixes, as they would appear in a name.
 const PREFIXES: [&str; 9] = ["p", "fg", "f", "rq", "ac", "cmp", "con", "qa", "adr"];

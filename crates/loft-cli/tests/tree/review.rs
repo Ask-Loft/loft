@@ -5,12 +5,12 @@
 use std::fs;
 use std::process::Output;
 
-use crate::common::base::{COMMIT, based_on_now};
-use crate::common::schema;
-use crate::common::snapshot::snapshot;
-use crate::common::{EPOCH, Scratch, stderr, stdout, tree};
 use serde_json::Value;
 use software_plant::{Clock, GitScenario};
+
+use crate::common::base::{COMMIT, based_on_now};
+use crate::common::snapshot::snapshot;
+use crate::common::{EPOCH, Scratch, schema, stderr, stdout, tree};
 
 const FEATURE: &str = "products/reading-list/shelf/remove-a-book.yaml";
 const PLAIN: &str = "\"A removed book no longer lists.\"";
@@ -29,10 +29,7 @@ fn review(scratch: &Scratch, args: &[&str], git: Option<&GitScenario>) -> Output
 }
 
 fn json(output: &Output) -> Value {
-    schema::conforming(
-        &output.stdout,
-        include_str!("../../../../schemas/review.json"),
-    )
+    schema::conforming(&output.stdout, crate::schema_json!("review"))
 }
 
 fn packet(scratch: &Scratch, args: &[&str], git: Option<&GitScenario>) -> Value {

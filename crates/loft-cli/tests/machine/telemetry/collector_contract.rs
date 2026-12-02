@@ -8,11 +8,12 @@
 use std::env;
 use std::time::Duration;
 
-use crate::common::telemetry::client;
 use serde_json::{Value, json};
 use software_plant::Collector;
 use software_plant::collector::LIMIT;
 use ureq::Agent;
+
+use crate::common::telemetry::client;
 
 /// What the suite compares of an answer: its status, whether it sets a cookie, and whether its
 /// body is empty.

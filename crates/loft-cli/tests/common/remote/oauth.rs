@@ -13,7 +13,6 @@ use std::time::Duration;
 use serde_json::{Value, json};
 use software_plant::remote::Remote;
 use software_plant::remote::wire::{base64url, pairs, query, sha256, value};
-
 use ureq::Body;
 use ureq::http::Response;
 

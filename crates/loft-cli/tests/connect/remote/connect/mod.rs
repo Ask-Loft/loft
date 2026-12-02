@@ -1,6 +1,9 @@
 //! `loft remote set <address>`: the connect of a document to its remote, its published history
 //! read from the repository and imported, under the remote, browser and git simulators.
 
+mod notice;
+mod refusals;
+
 use loftspec::codec;
 use serde_json::{Value, json};
 use software_plant::remote::{Remote, RemoteScenario, document_path};
@@ -9,7 +12,7 @@ use software_plant::{BrowserScenario, GitScenario};
 use crate::common::remote::signed_in::{
     document, granted, keep, lock_bytes, name_remote, repository, run, sign_ins, sign_ins_file,
 };
-use crate::common::remote::{History, history};
+use crate::common::remote::{History, codec_key, history};
 use crate::common::{Scratch, tree};
 
 /// The name the converted Reading List's first Product carries.
@@ -434,13 +437,4 @@ fn an_address_that_may_not_be_contacted_is_refused_before_anything() {
         std::fs::read(crate::common::remote::signed_in::sign_ins_file(&scratch)).unwrap(),
         file
     );
-}
-
-/// The document key of the tree under `scratch`.
-pub fn codec_key(scratch: &Scratch) -> String {
-    loftspec::codec::read(&tree(&scratch.0))
-        .unwrap()
-        .id
-        .key()
-        .to_string()
 }

@@ -4,93 +4,15 @@
 //! totals and activity in that Yard Log's folder, which changes no revision.
 
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use serde_json::{Value, json};
 
 use crate::common::served::Served;
+use crate::common::yard::events::{
+    dir, event, keys, log, open, post, posted_log, session_file, tokens,
+};
 use crate::common::yard::{ASK, BRANCH, Yard};
-
-/// Yard Log with its stage active for session `s1`'s main agent and `q1` sent, and a page server.
-pub(crate) fn open() -> (Yard, Served) {
-    let yard = Yard::new();
-    yard.write("s1", ASK, &["--send"]);
-    let served = Served::start(&yard, &["--tree", &yard.scratch.0.display().to_string()]);
-    (yard, served)
-}
-
-/// The directory of `yard`'s tree, as an event names it.
-pub(crate) fn dir(yard: &Yard) -> String {
-    yard.scratch.0.canonicalize().unwrap().display().to_string()
-}
-
-/// An event of `kind` of session `s1`'s main agent in `yard`'s tree at second `second` of
-/// 10:00, with `more` fields.
-pub(crate) fn event(yard: &Yard, kind: &str, second: u32, more: &Value) -> Value {
-    let mut event = json!({
-        "session": "s1",
-        "dir": dir(yard),
-        "at": format!("2026-01-01T10:00:{second:02}.250Z"),
-        "kind": kind,
-    });
-    for (name, value) in more.as_object().unwrap() {
-        event[name] = value.clone();
-    }
-    event
-}
-
-pub(crate) fn tokens(input: u64, read: u64, write: u64, output: u64) -> Value {
-    json!({ "input": input, "cacheRead": read, "cacheWrite": write, "output": output })
-}
-
-pub(crate) fn post(served: &Served, events: &[Value]) -> Value {
-    let reply = served.post_as_mod("/api/events", &json!(events));
-    assert_eq!(reply.status, 200);
-    reply.json()
-}
-
-/// A session's file of `yard`'s Yard Log, as text: its live copy in the worktree's git directory
-/// where there is one, as Yard Log's readers take it, else the copy in Yard Log's folder.
-pub(crate) fn session_file(yard: &Yard, folder: &str, session: &str) -> Option<String> {
-    let name = format!("{folder}/{session}.yaml");
-    fs::read_to_string(yard.live(BRANCH).join(&name))
-        .or_else(|_| fs::read_to_string(yard.folder(BRANCH).join(&name)))
-        .ok()
-}
-
-/// Session `session`'s event log, a line to an event.
-pub(crate) fn log(yard: &Yard, session: &str) -> Vec<Value> {
-    let path: PathBuf = yard
-        .scratch
-        .home()
-        .join(".yard/events")
-        .join(format!("{session}.jsonl"));
-    fs::read_to_string(path)
-        .unwrap_or_default()
-        .lines()
-        .map(|line| serde_json::from_str(line).unwrap())
-        .collect()
-}
-
-/// The events of session `session`'s event log that its agents posted, leaving out those a
-/// write of Yard Log made, such as a stage made active.
-pub(crate) fn posted_log(yard: &Yard, session: &str) -> Vec<Value> {
-    log(yard, session)
-        .into_iter()
-        .filter(|event| event["via"] != "write")
-        .collect()
-}
-
-/// The key of the stage `shape` and of the one submission.
-pub(crate) fn keys(yard: &Yard) -> (String, String) {
-    let read = yard.read("s1", &[]);
-    let stage = read["stages"][0]["key"].as_str().unwrap().to_owned();
-    let submission = read["submissions"][0]["open"][0]["key"]
-        .as_str()
-        .unwrap()
-        .to_owned();
-    (stage, submission)
-}
 
 #[test]
 fn an_event_is_kept_in_the_session_s_event_log_with_its_tree_branch_stage_and_open_submissions() {

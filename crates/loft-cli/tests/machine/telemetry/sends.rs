@@ -2,12 +2,12 @@
 //! the tag `sends-telemetry` sends exactly one event that follows the event schema and names the
 //! command, every other command sends none, and the schema names exactly the tagged commands.
 
-use crate::common::commands::{COMMANDS, Fixture, fixture};
-use crate::common::schema;
-use crate::common::telemetry::{EVENT_SCHEMA, asking, command, seen};
-use crate::conformance::tagged_commands;
 use serde_json::Value;
 use software_plant::{Collector, GitScenario};
+
+use crate::common::commands::{COMMANDS, Fixture, fixture, tagged_commands};
+use crate::common::schema;
+use crate::common::telemetry::{EVENT_SCHEMA, asking, command, seen};
 
 const TAG: &str = "sends-telemetry";
 

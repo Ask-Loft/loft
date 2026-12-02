@@ -9,8 +9,8 @@ use software_plant::http::Request;
 use software_plant::remote::{RESOURCE, Remote, RemoteScenario};
 use software_plant::{BrowserScenario, Clock, GitScenario};
 
-use crate::common::remote::signed_in::{self, document, granted, keep, name_remote, repository};
-use crate::common::remote::{History, history, with_criterion};
+use crate::common::remote::signed_in::{document, granted, keep, name_remote, repository};
+use crate::common::remote::{History, history, signed_in, with_criterion};
 use crate::common::{EPOCH, Scratch, tree};
 
 /// The key of the criterion each change adds.

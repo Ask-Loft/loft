@@ -7,15 +7,14 @@ use std::os::unix::fs::symlink;
 use std::path::Path;
 use std::process::Output;
 
-use crate::common::help;
-use crate::common::schema;
-use crate::common::snapshot::snapshot;
-use crate::common::telemetry::{asking, sent};
-use crate::common::{EPOCH, Scratch, skill_source, stderr, stdout};
-use crate::project::skill::install::{CLAUDE, CODEX, installed};
 use serde_json::{Value, json};
 use software_plant::releases::Release;
 use software_plant::{Clock, ReleaseFeed};
+
+use super::install::{CLAUDE, CODEX, installed};
+use crate::common::snapshot::snapshot;
+use crate::common::telemetry::{asking, sent};
+use crate::common::{EPOCH, Scratch, help, schema, skill_source, stderr, stdout};
 
 /// The skill's source and its Codex discovery entry, from the repository's root.
 const SOURCE: &str = "crates/loft-cli/skill/loft-spec";
@@ -68,10 +67,7 @@ fn packaged(scratch: Scratch) -> Scratch {
 }
 
 fn json_of(output: &Output) -> Value {
-    schema::conforming(
-        &output.stdout,
-        include_str!("../../../../../schemas/skill-package.json"),
-    )
+    schema::conforming(&output.stdout, crate::schema_json!("skill-package"))
 }
 
 fn yard_source(path: &str) -> String {

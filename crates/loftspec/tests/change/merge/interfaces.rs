@@ -1,9 +1,10 @@
 //! Interfaces in a three-way merge: one Interface file changed on both sides merges as any record
 //! file does, its separate changes kept and a clash left as a conflict record in that file.
 
+use loftspec::model::document::Document;
+
 use crate::common::interfaces::with_interface;
 use crate::common::merge::tree::{dump, file, merged, read};
-use loftspec::model::document::Document;
 
 const INTERFACE_FILE: &str = "interfaces/document-lookup.yaml";
 

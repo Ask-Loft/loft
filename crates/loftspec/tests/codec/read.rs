@@ -1,12 +1,14 @@
 //! What the reader refuses in a `spec/` tree, and where it says the error is (F-6..F-10,
 //! F-49, F-47).
 
-use crate::common::key;
-use crate::common::text::{FEATURE, PRODUCT, edited, files, path, with_feature_body};
 use loftspec::base::manifest::ManifestError;
 use loftspec::base::yaml::{Location, Position};
-use loftspec::codec::{self, Files, Problem, ReadError};
+use loftspec::codec;
+use loftspec::codec::{Files, Problem, ReadError};
 use loftspec::identity::Key;
+
+use crate::common::key;
+use crate::common::text::{FEATURE, PRODUCT, edited, files, path, with_feature_body};
 
 fn refused(files: &Files) -> Vec<ReadError> {
     codec::read(files).expect_err("refused")
@@ -408,7 +410,7 @@ fn a_malformed_key_is_refused_at_the_file_line_and_column_of_its_key_field() {
     );
 }
 
-/// The writer's side, that no written node record carries a label, is `codec_derived`'s scan of
+/// The writer's side, that no written node record carries a label, is `codec::derived`'s scan of
 /// every written field.
 #[test]
 fn a_node_record_carrying_a_label_field_is_refused() {

@@ -3,12 +3,13 @@
 //! held, a remote that serves the document itself, and a save its journal cannot make. Each
 //! exits 1 and writes nothing.
 
+use software_plant::remote::{Remote, RemoteScenario};
+
 use crate::common::remote::connected::Connected;
 use crate::common::remote::history;
+use crate::common::remote::interfaces::{conforming, interface, ready};
 use crate::common::remote::others::{listing, shelves, shelves_remote};
 use crate::common::{Scratch, stderr, tree};
-use crate::connect::interface::add::{conforming, interface, ready};
-use software_plant::remote::{Remote, RemoteScenario};
 
 /// Runs `loft interface add` with `args` in `scratch`, expects it refused with nothing written,
 /// and gives its error message.
@@ -140,7 +141,7 @@ fn a_remote_that_holds_no_such_document_is_named_by_its_handle() {
 #[test]
 fn a_copy_whose_node_shares_a_key_with_an_element_of_the_document_is_refused() {
     let (scratch, _history, _remote) = ready(true);
-    crate::connect::interface::add_lookup(&scratch);
+    crate::common::remote::interfaces::add_lookup(&scratch);
     let message = refused(&scratch, &["shelves:IF-1"]);
     assert!(
         message.contains("an element of this document carries"),

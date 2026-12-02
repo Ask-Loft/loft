@@ -2,7 +2,7 @@
 //! sessions, delegation, plans, the skill and the worktrees they work in.
 
 mod callers;
-pub(crate) mod capabilities;
+mod capabilities;
 mod consultation;
 mod continuation;
 mod continued_holds;

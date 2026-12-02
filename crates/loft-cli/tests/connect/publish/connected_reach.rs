@@ -11,7 +11,8 @@ use software_plant::remote::wire::{pairs, value};
 use software_plant::remote::{RemoteScenario, TOKEN};
 
 use crate::common::remote::connected::{Connected, connected};
-use crate::common::remote::signed_in::{self, granted, keep, name_remote, sign_ins};
+use crate::common::remote::signed_in;
+use crate::common::remote::signed_in::{granted, keep, name_remote, sign_ins};
 use crate::common::tree;
 
 #[test]

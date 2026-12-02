@@ -1,10 +1,11 @@
 //! The v2 tag names a v1 conversion derives from v1 names (F-14, F-15): each Facet Tag's and
 //! each Vocabulary Entry's name becomes a tag name, and the sidecar keeps every name it changed.
 
-use crate::common::convert::v1::{convert_value, full_export};
 use loftspec::base::names::TagName;
 use loftspec::interop::convert::v1::{Conversion, ConvertError};
 use serde_json::{Value, json};
+
+use crate::common::convert::v1::{convert_value, full_export};
 
 /// The Facet Tag on P-1 (`portable`) in the full export.
 const FACET_TAG: usize = 8;

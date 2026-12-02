@@ -6,9 +6,9 @@ use std::fs;
 
 use serde_json::Value;
 
+use super::constraints::{ADD_A_BOOK, diagram};
+use super::reports::{CHANGE_LOG, diffed, node, parent};
 use crate::common::yard::Yard;
-use crate::yard::views::constraints::{ADD_A_BOOK, diagram};
-use crate::yard::views::reports::{CHANGE_LOG, diffed, node, parent};
 
 /// The subjects of Keep a change log: Requirement RQ-2 as its outcome.
 const OUTCOME_ONLY: &str =

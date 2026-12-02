@@ -17,7 +17,7 @@ fn real_codex_hooks_record_native_tool_activity_without_a_remote_model() {
     isolate(&mut command, &repo.0.home());
     real_git::isolate(&mut command);
     let output = command
-        .arg(workspace().join("crates/loft-cli/tests/yard/codex/codex_contract.py"))
+        .arg(workspace().join("crates/loft-cli/tests/yard/codex/contract.py"))
         .arg(env!("CARGO_BIN_EXE_loft"))
         .arg(&repo.0.0)
         .arg(repo.0.home())

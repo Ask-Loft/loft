@@ -5,8 +5,7 @@
 use loftspec::canonical::Digest;
 use loftspec::codec;
 use loftspec::ids::{DecisionId, ElementId, FeatureId, RequirementId, SectionId};
-use loftspec::model::bindings::LabelChange;
-use loftspec::model::bindings::{Binding, BindingError, Bindings};
+use loftspec::model::bindings::{Binding, BindingError, Bindings, LabelChange};
 use loftspec::model::decision::StateKind;
 use loftspec::model::document::Document;
 

@@ -10,14 +10,12 @@ use serde_json::json;
 use software_plant::http::Server;
 use software_plant::remote::{Companion, CompanionFault, RESOURCE, RemoteScenario};
 
+use super::escapes::{ESCAPED, HOSTILE, Spoiled, Spoiling, assert_named, assert_shown, login_at};
+use super::sign_in::companions::{every, kept, targets, warnings};
+use super::sign_in::refusals::login;
 use crate::common::remote::connected::connected;
 use crate::common::remote::oauth::RESOURCE_METADATA;
 use crate::common::remote::signed_in::{granted_over, keep, kept_from};
-use crate::connect::remote::escapes::{
-    ESCAPED, HOSTILE, Spoiled, Spoiling, assert_named, assert_shown, login_at,
-};
-use crate::connect::remote::sign_in::companions::{every, kept, targets, warnings};
-use crate::connect::remote::sign_in::refusals::login;
 
 /// The warning that a sign-in to the remote at `address` leaves out `named`, and why.
 fn left_out(address: &str, named: &str, why: &str) -> String {

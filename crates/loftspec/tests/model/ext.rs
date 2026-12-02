@@ -2,18 +2,20 @@
 //! content hash and every lint rule, held by the state root through the extensions root, and
 //! carried by the JSON export.
 
-use loftspec::model::index::Indexed;
 use std::collections::BTreeMap;
 
-use loftspec::base::content::ext::{self, Ext, ExtValue};
+use loftspec::base::content::ext;
+use loftspec::base::content::ext::{Ext, ExtValue};
 use loftspec::base::names::Namespace;
 use loftspec::canonical::{Domain, digest};
 use loftspec::change::merge::merge_file;
-use loftspec::codec::{self, Files};
+use loftspec::codec;
+use loftspec::codec::Files;
 use loftspec::inspect::check::check;
 use loftspec::interop::render::render;
 use loftspec::model::document::Document;
 use loftspec::model::hash::{ContentHash, hash_document, hash_indexed_with_views};
+use loftspec::model::index::Indexed;
 use loftspec::model::tree::{Component, Details, Feature, Section};
 use loftspec::paths::SpecPath;
 use serde_json::json;

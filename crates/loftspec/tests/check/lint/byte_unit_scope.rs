@@ -2,13 +2,14 @@
 //! parentheses after a multiplied unit gives none, and a decision gives one only where it is
 //! accepted, outside the options it did not select.
 
-use crate::check::lint::byte_unit_definitions::{termed, with_text, with_text_stating};
-use crate::check::lint::byte_units::{FEATURE, beside_binary, byte_units, named, one};
-use crate::common::decisions::{decision, set_state, superseded};
-use crate::common::key;
 use loftspec::ids::OptionId;
 use loftspec::inspect::lint::Finding;
 use loftspec::model::decision::DecisionState;
+
+use super::byte_unit_definitions::{termed, with_text, with_text_stating};
+use super::byte_units::{FEATURE, beside_binary, byte_units, named, one};
+use crate::common::decisions::{decision, set_state, superseded};
+use crate::common::key;
 
 /// The text the tests below place where a definition may or may not count.
 const DEFINES_MB: &str = "MB = 1,000,000 bytes.";

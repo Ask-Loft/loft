@@ -9,10 +9,11 @@ use software_plant::BrowserScenario;
 use software_plant::remote::{Remote, RemoteScenario, document_address};
 
 use crate::common::remote::copies::{HANDLE, OTHER};
+use crate::common::remote::interfaces::{conforming, interface, ready};
 use crate::common::remote::others::{list, listing, shelves, shelves_remote};
-use crate::common::remote::signed_in::{self, granted, keep, sign_ins};
+use crate::common::remote::signed_in;
+use crate::common::remote::signed_in::{granted, keep, sign_ins};
 use crate::common::{Scratch, stderr};
-use crate::connect::interface::add::{conforming, interface, ready};
 
 /// The form of a document's address on a Loft server, with its placeholder for the key.
 const FORM: &str =

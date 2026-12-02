@@ -5,7 +5,7 @@
 mod files;
 mod format;
 mod hosts;
-pub(crate) mod install;
+pub(super) mod install;
 #[cfg(unix)]
 mod package;
 mod server;
@@ -16,10 +16,11 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::Path;
 
-use crate::common::skill::markdown::{rows_by_span, table, tables};
-use crate::common::{Scratch, skill_source, stdout};
 use loftspec::inspect::lint::RuleId;
 use serde_json::Value;
+
+use crate::common::skill::markdown::{rows_by_span, table, tables};
+use crate::common::{Scratch, skill_source, stdout};
 
 fn text(path: &Path) -> String {
     fs::read_to_string(path).unwrap_or_else(|_| panic!("no {}", path.display()))
@@ -414,8 +415,7 @@ fn each_rule_is_given_its_meaning_and_its_usual_fix() {
 
 #[test]
 fn each_error_kind_of_the_check_schema_is_described_with_its_usual_fix() {
-    let schema: Value =
-        serde_json::from_str(include_str!("../../../../../schemas/check.json")).unwrap();
+    let schema: Value = serde_json::from_str(crate::schema_json!("check")).unwrap();
     let kinds: BTreeSet<&str> = schema["$defs"]["error"]["properties"]["kind"]["enum"]
         .as_array()
         .unwrap()

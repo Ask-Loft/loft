@@ -2,15 +2,16 @@
 //! are its own, a supersession never forms a ring, and a resolved or accepted decision is
 //! complete.
 
-use crate::common::decisions::{
-    DECISION, add_decision, decision, decision_id, set_state, superseded,
-};
-use crate::common::{key, small_document};
 use loftspec::ids::{DecisionId, DriverId, OptionId};
 use loftspec::model::decision::DecisionState;
 use loftspec::model::edge::{Edge, SubjectRole};
 use loftspec::model::index::{IntegrityError, SupersessionCycle};
 use loftspec::model::validate::{ValidationError, validate};
+
+use crate::common::decisions::{
+    DECISION, add_decision, decision, decision_id, set_state, superseded,
+};
+use crate::common::{key, small_document};
 
 #[test]
 fn a_selected_option_of_another_decision_is_an_error_naming_the_decision() {

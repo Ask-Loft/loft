@@ -7,12 +7,13 @@ use std::collections::BTreeSet;
 use std::fs;
 use std::path::Path;
 
+use loftspec::interop::convert::v1::convert;
+use loftspec::interop::convert::v1::export::Export;
+
 use crate::common::check::parity::{
     Divergence, Facts, Normal, converted, explaining, register, unexplained, v1_forms, v1_lint,
     v2_forms, v2_lint,
 };
-use loftspec::interop::convert::v1::convert;
-use loftspec::interop::convert::v1::export::Export;
 
 struct Fixture {
     name: &'static str,

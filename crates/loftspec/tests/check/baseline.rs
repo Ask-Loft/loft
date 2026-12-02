@@ -2,14 +2,15 @@
 //! split into those it introduced and those it kept against a base linted under the tree's own
 //! configuration, and the base's findings it resolved.
 
-use crate::common::text::{FEATURE, edited, files, path};
-use crate::common::{key, small_document};
 use loftspec::base::content::statement::{EarsForm, Statement};
 use loftspec::codec::{Files, Site, Sites};
 use loftspec::inspect::check::{Change, check_against, lint_against, split};
 use loftspec::inspect::lint::{Finding, LintConfig, RuleId, Severity, Subject};
 use loftspec::model::document::Document;
 use loftspec::paths::LINT;
+
+use crate::common::text::{FEATURE, edited, files, path};
+use crate::common::{key, small_document};
 
 /// A finding of `rule` naming the keys `subjects`, about `term`, on body line `body_line`.
 fn finding(

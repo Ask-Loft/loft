@@ -1,9 +1,10 @@
 //! Naming a node by a query (the `loft find` and `loft review` Features), over the small
 //! document, whose Requirement 4 carries the label RQ-2.
 
-use crate::common::{key, small_document};
 use loftspec::ids::{NodeId, RequirementId};
 use loftspec::inspect::query::{identifies, named_nodes};
+
+use crate::common::{key, small_document};
 
 fn requirement() -> NodeId {
     RequirementId::new(key(4)).into()

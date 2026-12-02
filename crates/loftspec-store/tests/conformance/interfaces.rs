@@ -2,9 +2,6 @@
 //! it, another that requires it, a change to its promise and its withdrawal. After each step the
 //! memory store and the file store agree, as the harness of `conformance` checks.
 
-use crate::conformance::{
-    Pair, created, criterion, key, linked, paths, tagged, walk, with_requirement,
-};
 use loftspec::base::content::statement::{EarsForm, Statement};
 use loftspec::ids::{ComponentId, InterfaceId, RequirementId};
 use loftspec::model::document::Document;
@@ -12,6 +9,10 @@ use loftspec::model::edge::Edge;
 use loftspec::model::tree::{Component, Details, Interface, Requirement, RootComponent};
 use loftspec::slug::Slug;
 use loftspec_store::Saved;
+
+use crate::conformance::{
+    Pair, created, criterion, key, linked, paths, tagged, walk, with_requirement,
+};
 
 const LEDGER: u32 = 30;
 const DESK: u32 = 31;

@@ -4,10 +4,10 @@
 use std::fs;
 use std::process::Command;
 
-use crate::common::schema;
-use crate::common::{EPOCH, Scratch, offline, stderr, stdout};
 use serde_json::Value;
 use software_plant::{Clock, GitScenario};
+
+use crate::common::{EPOCH, Scratch, offline, schema, stderr, stdout};
 
 const PRODUCT: &str = "products/reading-list/product.yaml";
 const SHARE: &str = "products/reading-list/sharing/share-a-list.yaml";
@@ -30,10 +30,7 @@ fn with_two_errors() -> Scratch {
 }
 
 fn json(output: &std::process::Output) -> Value {
-    schema::conforming(
-        &output.stdout,
-        include_str!("../../../../schemas/check.json"),
-    )
+    schema::conforming(&output.stdout, crate::schema_json!("check"))
 }
 
 #[test]

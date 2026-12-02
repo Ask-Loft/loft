@@ -1,7 +1,6 @@
 //! The document index: every key, the element that carries it, each node's place, and every
 //! integrity error found at once.
 
-use crate::common::{component, key, label, root, small_document, small_document_with};
 use loftspec::ids::{
     ComponentId, CriterionId, DecisionId, ElementId, FeatureGroupId, FeatureId, NodeId, OptionId,
     ProductId, RequirementId,
@@ -9,6 +8,8 @@ use loftspec::ids::{
 use loftspec::model::decision::{Decision, DecisionState};
 use loftspec::model::edge::Edge;
 use loftspec::model::index::{Index, Indexed, IntegrityError, SupersessionCycle};
+
+use crate::common::{component, key, label, root, small_document, small_document_with};
 
 fn superseded_by(decision: &Decision, successor: u32) -> Decision {
     let mut decision = decision.clone();

@@ -9,17 +9,8 @@ use software_plant::{BrowserScenario, GitScenario};
 
 use crate::common::Scratch;
 use crate::common::remote::connected::{connected, serve};
-use crate::common::remote::signed_in::{self, document};
-use crate::connect::remote::connect::codec_key;
-
-/// The words every line on the visibility begins with.
-pub const SAID: &str = "the remote serves this document";
-
-/// The line said before the first publish of a document the remote serves to anyone.
-pub const PUBLIC: &str = "the remote serves this document to anyone: anyone reads its published states without signing in";
-
-/// The line said before the first publish of a document the remote serves to those it admits.
-pub const PRIVATE: &str = "the remote serves this document privately: only those it admits read it";
+use crate::common::remote::signed_in::document;
+use crate::common::remote::{PRIVATE, PUBLIC, SAID, codec_key, signed_in};
 
 /// The first publish of the Reading List to a remote that holds it with no published state, whose
 /// scenario names `visibility`.

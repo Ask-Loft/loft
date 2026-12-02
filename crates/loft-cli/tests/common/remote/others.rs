@@ -15,10 +15,10 @@ use serde_json::json;
 use software_plant::remote::{Remote, RemoteScenario};
 
 use crate::common::remote::copies::{HANDLE, OTHER};
+use crate::common::remote::interfaces::add_lookup;
 use crate::common::remote::signed_in::{granted, keep, name_remote};
 use crate::common::remote::{History, publish_at, spec, stored};
 use crate::common::{EPOCH, Scratch, tree};
-use crate::connect::interface::add_lookup;
 
 /// The address of the tree's own remote, where nothing answers.
 pub const OWN_REMOTE: &str = "http://127.0.0.1:9/documents/reading-list";

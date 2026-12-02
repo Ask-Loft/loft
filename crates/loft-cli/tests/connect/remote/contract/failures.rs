@@ -13,6 +13,7 @@ use software_plant::remote::{
     Companion, CompanionFault, Metadata, RESOURCE, Remote, RemoteScenario,
 };
 
+use super::writes::{import_body, publish_body};
 use crate::common::remote::calls::call;
 use crate::common::remote::oauth::{
     KEY, assert_oauth_error, assert_same_answer, authorize_for, coded, companion_metadata,
@@ -20,7 +21,6 @@ use crate::common::remote::oauth::{
 };
 use crate::common::remote::resources::{COMPANION_RESOURCES, origin_of, signed_over};
 use crate::common::remote::{spec, wire, with_criterion};
-use crate::connect::remote::contract::writes::{import_body, publish_body};
 use crate::connect::remote::contract::{assert_problem, holding, post};
 
 /// The challenge of a request without a token, and both metadata documents, as served by a

@@ -5,16 +5,16 @@ use std::fs;
 use std::path::Path;
 use std::process::Output;
 
-use crate::common::schema;
-use crate::common::snapshot::snapshot;
-use crate::common::{Scratch, stderr, stdout};
 use serde_json::{Value, json};
+
+use crate::common::snapshot::snapshot;
+use crate::common::{Scratch, schema, stderr, stdout};
 
 const PRODUCT: &str = "products/reading-list/product.yaml";
 
 /// The one JSON document a run printed, held to the `loft fmt` schema.
 fn json_of(output: &Output) -> Value {
-    schema::conforming(&output.stdout, include_str!("../../../../schemas/fmt.json"))
+    schema::conforming(&output.stdout, crate::schema_json!("fmt"))
 }
 
 /// The first file under `spec/decisions/`, as its path under `spec/`.

@@ -2,15 +2,16 @@
 //! where a `mentions` edge names the node the copies under that handle bind to the label, reports
 //! it otherwise, and never matches it against the document's own labels.
 
-use crate::common::check::lint::findings;
-use crate::common::copies::{HANDLE, requiring};
-use crate::common::interfaces::INTERFACE;
-use crate::common::key;
 use loftspec::base::content::prose::label_spans;
 use loftspec::ids::{CriterionId, ElementId, NodeId, RequirementId};
 use loftspec::inspect::lint::RuleId;
 use loftspec::model::document::Document;
 use loftspec::model::edge::Edge;
+
+use crate::common::check::lint::findings;
+use crate::common::copies::{HANDLE, requiring};
+use crate::common::interfaces::INTERFACE;
+use crate::common::key;
 
 /// The small document's criterion, keyed 5.
 fn criterion() -> ElementId {

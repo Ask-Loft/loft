@@ -1,7 +1,8 @@
 //! Slugs: their syntax and the rule that derives one from a name (F-6, AC-245, AC-246).
 
-use crate::common::convert::v1::{convert_value, full_export};
 use loftspec::slug::Slug;
+
+use crate::common::convert::v1::{convert_value, full_export};
 
 fn derive(name: &str) -> String {
     Slug::derive(name, "feature-group").to_string()

@@ -1,10 +1,10 @@
 //! The owner of the conflicts a record holds (Settling a conflict), and the own record view it
 //! names, so that a caller matches conflicts to records without deriving the owner itself.
 
-use loftspec::codec::schema;
 use std::collections::BTreeSet;
 
-use loftspec::codec::{self, Rec, conflict_owner, own_records, read_tree};
+use loftspec::codec;
+use loftspec::codec::{Rec, conflict_owner, own_records, read_tree, schema};
 use loftspec::ids::{ConsequenceId, DecisionId, ElementId, RequirementId, TagId};
 use loftspec::kind::RecordKind;
 use loftspec::model::conflict::ConflictOwner;

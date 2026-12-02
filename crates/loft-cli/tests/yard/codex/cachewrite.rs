@@ -1,37 +1,14 @@
 //! The page server counts each request's tokens as the adapter gives them, including on replay,
 //! keeps the source report in the raw event, writes each totals file in its totals format, and
 //! leaves a totals file of a newer format as it was.
-use crate::common::schema;
-use crate::common::served::Served;
-use crate::common::workspace;
-use crate::common::yard::{ASK, BRANCH, Yard};
-use crate::yard::serve::events::{event, post, session_file};
-use serde_json::{Value, json};
 use std::fs;
 
-/// A Codex request as the adapter posts it: `write` in its tokens where it is measured, and
-/// `source` as its `usageSource`.
-pub(crate) fn request(
-    yard: &Yard,
-    second: u32,
-    source: Option<Value>,
-    write: Option<u64>,
-) -> Value {
-    let mut tokens = json!({"input":70,"cacheRead":30,"output":5});
-    if let Some(write) = write {
-        tokens["cacheWrite"] = json!(write);
-    }
-    let mut row = event(
-        yard,
-        "request",
-        second,
-        &json!({"host":"codex","model":"fixture","tokens":tokens}),
-    );
-    if let Some(source) = source {
-        row["usageSource"] = source;
-    }
-    row
-}
+use serde_json::{Value, json};
+
+use crate::common::served::Served;
+use crate::common::yard::events::{post, request, session_file};
+use crate::common::yard::{ASK, BRANCH, Yard};
+use crate::common::{schema, workspace};
 
 fn read(yard: &Yard, served: &Served) -> Value {
     let tree = yard.scratch.0.canonicalize().unwrap().display().to_string();

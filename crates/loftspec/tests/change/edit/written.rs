@@ -3,16 +3,18 @@
 
 use std::collections::BTreeMap;
 
+use loftspec::change::edit;
+use loftspec::change::edit::{Parent, Refusal, Subtree};
+use loftspec::codec;
+use loftspec::ids::{ComponentId, FeatureGroupId, NodeId, ProductId, RequirementId};
+use loftspec::model::document::Document;
+use loftspec::slug::Slug;
+
 use crate::common::editing::{
     GROUP, INNER, LABELS, NESTED, PRODUCT, ROOT, SLUGS, STORAGE, editable, feature_id, group,
 };
 use crate::common::text::path;
 use crate::common::{key, slug};
-use loftspec::change::edit::{self, Parent, Refusal, Subtree};
-use loftspec::codec;
-use loftspec::ids::{ComponentId, FeatureGroupId, NodeId, ProductId, RequirementId};
-use loftspec::model::document::Document;
-use loftspec::slug::Slug;
 
 /// The slug of every node that carries one, by its ID.
 fn slugs(document: &Document) -> BTreeMap<NodeId, Slug> {

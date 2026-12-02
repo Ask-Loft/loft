@@ -2,14 +2,15 @@
 //! document provides are obligations of the document, judged against their content hash in the
 //! copy and written after the links to the document's own nodes.
 
-use crate::common::check::trace::{SOURCE, all_reviewed, files, found, hashes, run, tested};
-use crate::common::copies::{HANDLE, SHELF, copy_at, owner, requiring, requiring_two};
-use crate::common::interfaces::{INTERFACE, MODEL, provides, requires};
-use crate::common::key;
 use loftspec::identity::Key;
 use loftspec::ids::{CriterionId, NodeId};
 use loftspec::inspect::trace::{Link, Trace, TraceRule, write};
 use loftspec::model::document::Document;
+
+use crate::common::check::trace::{SOURCE, all_reviewed, files, found, hashes, run, tested};
+use crate::common::copies::{HANDLE, SHELF, copy_at, owner, requiring, requiring_two};
+use crate::common::interfaces::{INTERFACE, MODEL, provides, requires};
+use crate::common::key;
 
 /// The copied criterion.
 const ANSWER: u32 = INTERFACE + 2;

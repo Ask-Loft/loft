@@ -3,43 +3,17 @@
 //! remote and never the tree's own remote's variables.
 
 use std::fs;
-use std::process::Output;
 
-use serde_json::{Value, json};
+use serde_json::json;
 use software_plant::BrowserScenario;
 use software_plant::remote::{Remote, RemoteScenario, TOKEN, document_path};
 
-use crate::common::remote::History;
 use crate::common::remote::copies::{HANDLE, OTHER};
-use crate::common::remote::others::{COPY, listing, shelves, shelves_remote};
-use crate::common::remote::signed_in::{self, keep, sign_ins};
-use crate::common::schema;
+use crate::common::remote::interfaces::{LOOKUP, conforming, interface, ready};
+use crate::common::remote::others::COPY;
+use crate::common::remote::signed_in;
+use crate::common::remote::signed_in::{keep, sign_ins};
 use crate::common::{Scratch, stderr, stdout, tree};
-use crate::connect::interface::LOOKUP;
-
-/// A tree connected to its own remote, listing the other document where `listed`, with a
-/// sign-in to the other document's remote, which holds two states of it.
-pub(crate) fn ready(listed: bool) -> (Scratch, History, Remote) {
-    let history = shelves();
-    let remote = shelves_remote(&history);
-    let scratch = Scratch::with_reading_list();
-    listing(&scratch, &remote, listed);
-    (scratch, history, remote)
-}
-
-/// Runs `loft interface` with `args` and no browser.
-pub(crate) fn interface(scratch: &Scratch, args: &[&str]) -> Output {
-    let args: Vec<&str> = ["interface"].iter().chain(args).copied().collect();
-    signed_in::run(scratch, &args, BrowserScenario::Absent, None).0
-}
-
-/// The JSON document a run printed, held to the command's schema.
-pub(crate) fn conforming(output: &Output) -> Value {
-    schema::conforming(
-        &output.stdout,
-        include_str!("../../../../../schemas/interface.json"),
-    )
-}
 
 fn copy(scratch: &Scratch) -> String {
     fs::read_to_string(scratch.file(COPY)).unwrap()

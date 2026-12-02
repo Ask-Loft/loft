@@ -1,10 +1,11 @@
 //! The hasher's time on a large converted document, against a local v1 export.
 
-use loftspec::model::index::Indexed;
 use std::time::{Duration, Instant};
 
-use crate::common;
 use loftspec::model::hash::{hash_document, hash_indexed_with_views};
+use loftspec::model::index::Indexed;
+
+use crate::common;
 
 /// The fastest of `runs` timings of `work`.
 fn fastest(runs: usize, mut work: impl FnMut()) -> Duration {

@@ -1,11 +1,12 @@
 //! The lint configuration (F-23): `spec/lint.yaml` turns rules off, sets their severities and
 //! options and suppresses findings, each error in it named at its line and column.
 
-use crate::common::check::lint::{configured, keys_of};
-use crate::common::{key, small_document};
 use loftspec::codec::Problem;
 use loftspec::identity::Key;
 use loftspec::inspect::lint::{LintConfig, RuleId, Severity};
+
+use crate::common::check::lint::{configured, keys_of};
+use crate::common::{key, small_document};
 
 #[test]
 fn a_rule_listed_under_rules_can_be_disabled() {

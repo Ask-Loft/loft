@@ -8,13 +8,16 @@ use std::fs;
 use std::path::Path;
 use std::process::Output;
 
-use crate::common::commands::{COMMANDS, Fixture, PRODUCT, command, fixture};
-use crate::common::snapshot::snapshot;
-use crate::common::{BESIDE, Scratch, stderr, stdout};
-use crate::conformance::{tagged, tagged_commands};
 use loftspec::change::publish::{LOCK, Lock};
 use loftspec::paths::SpecPath;
-use loftspec_store::journal::{self, Changes, JOURNAL, RootPath};
+use loftspec_store::journal;
+use loftspec_store::journal::{Changes, JOURNAL, RootPath};
+
+use crate::common::commands::{
+    COMMANDS, Fixture, PRODUCT, command, fixture, tagged, tagged_commands,
+};
+use crate::common::snapshot::snapshot;
+use crate::common::{BESIDE, Scratch, stderr, stdout};
 
 const TAG: &str = "writes-tree";
 

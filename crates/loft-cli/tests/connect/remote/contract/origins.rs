@@ -1,5 +1,5 @@
 //! The contract suite of a failure a remote simulator scripts beside those of
-//! `remote_contract_failures`: protected resource metadata on the simulator's own origin that
+//! `failures`: protected resource metadata on the simulator's own origin that
 //! names the document's protected resource on another origin, which a second port of the loopback
 //! interface stands for. A real remote is not asked to fail, so the scenario is asked of the
 //! simulator alone.
@@ -7,10 +7,10 @@
 use serde_json::json;
 use software_plant::remote::{Metadata, RESOURCE, Remote, RemoteScenario};
 
+use super::assert_problem;
 use crate::common::remote::calls::call;
 use crate::common::remote::oauth::{KEY, RESOURCE_METADATA, named_elsewhere};
 use crate::common::remote::resources::origin_of;
-use crate::connect::remote::contract::assert_problem;
 
 #[test]
 fn a_scenario_naming_its_resource_on_another_origin_serves_metadata_naming_the_second_port() {

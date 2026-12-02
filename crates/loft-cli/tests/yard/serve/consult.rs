@@ -6,37 +6,10 @@
 use serde_json::{Value, json};
 
 use crate::common::served::Served;
+use crate::common::yard::events::{
+    described, dir, event, keys, open, post, session_file, started, tokens,
+};
 use crate::common::yard::{ASK, BRANCH, Yard};
-use crate::yard::serve::events::{dir, event, keys, open, post, session_file, tokens};
-
-/// A descriptor that declares `consults`, or one that does not.
-fn descriptor(consults: bool) -> Value {
-    let mut adapter =
-        crate::yard::agents::capabilities::descriptor(&["input", "cacheRead", "output"]);
-    if consults {
-        adapter["capabilities"]["consults"] = json!(true);
-    }
-    adapter
-}
-
-/// The turn's start that carries the session's descriptor.
-pub(crate) fn described(yard: &Yard, consults: bool) -> Value {
-    event(
-        yard,
-        "turn.start",
-        0,
-        &json!({ "adapter": descriptor(consults) }),
-    )
-}
-
-/// A tool call's start at `second`, with `more` fields.
-pub(crate) fn started(yard: &Yard, call: &str, second: u32, more: &Value) -> Value {
-    let mut fields = json!({ "call": call, "tool": "Read" });
-    for (name, value) in more.as_object().unwrap() {
-        fields[name] = value.clone();
-    }
-    event(yard, "tool.start", second, &fields)
-}
 
 fn consultation(yard: &Yard) -> Option<String> {
     session_file(yard, "consultation", "s1")

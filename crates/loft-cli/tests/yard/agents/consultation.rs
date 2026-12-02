@@ -8,9 +8,8 @@ use serde_json::{Value, json};
 
 use crate::common::served::Served;
 use crate::common::snapshot::snapshot;
+use crate::common::yard::events::{described, event, keys, open, post, started, tokens};
 use crate::common::yard::{ASK, Yard, document};
-use crate::yard::serve::consult::{described, started};
-use crate::yard::serve::events::{event, keys, open, post, tokens};
 
 fn report(yard: &Yard) -> Value {
     document("consultation", &yard.run(&["consultation"]))

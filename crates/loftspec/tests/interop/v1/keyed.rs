@@ -1,11 +1,12 @@
 //! Converting a v1 export under a document key the caller names: an export with no element, as
 //! a document's first published state can be, becomes an empty document under that key.
 
-use crate::common::convert::v1::{export, full_export, key, read, uuid};
 use loftspec::codec;
 use loftspec::ids::{AuthoredStateId, DocumentId};
 use loftspec::interop::convert::v1::{ConvertError, convert, convert_keyed};
 use serde_json::{Value, json};
+
+use crate::common::convert::v1::{export, full_export, key, read, uuid};
 
 /// An export with no node, registry entry, link or decision.
 fn empty_export() -> Value {

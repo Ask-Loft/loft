@@ -2,14 +2,16 @@
 //! containment and edge-kind rules that the typed text form refuses as it reads (F-17,
 //! F-18, F-47).
 
+use loftspec::codec;
+use loftspec::codec::{Problem, ReadError};
+use loftspec::model::tree::RootComponent;
+use loftspec::paths::SpecPath;
+
 use crate::common::fields::fields;
 use crate::common::text::{
     COMPONENT, DECISION, FEATURE, PRODUCT, edited, files, path, refused_in, text,
 };
 use crate::common::{component, key, proposed_decision, slug, small_document};
-use loftspec::codec::{self, Problem, ReadError};
-use loftspec::model::tree::RootComponent;
-use loftspec::paths::SpecPath;
 
 const FEATURE_KEY: &str = "00000000-0000-7000-8000-000000000003";
 const REQUIREMENT_KEY: &str = "00000000-0000-7000-8000-000000000004";

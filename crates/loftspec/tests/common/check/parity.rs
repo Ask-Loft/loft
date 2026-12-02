@@ -5,8 +5,10 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use loftspec::base::content::statement::Statement;
-use loftspec::codec::{self, Sites};
-use loftspec::inspect::lint::{self, LintConfig};
+use loftspec::codec;
+use loftspec::codec::Sites;
+use loftspec::inspect::lint;
+use loftspec::inspect::lint::LintConfig;
 use loftspec::interop::convert::v1::convert;
 use loftspec::interop::convert::v1::export::Export;
 use loftspec::model::boundary::Boundaries;

@@ -10,10 +10,6 @@ mod reading_list;
 mod sidecar;
 mod tag_names;
 
-use crate::common::convert::v1::{
-    constraint, export, key, live_export, named, node, quality, read, tier, tree, uuid,
-    with_identity_entry,
-};
 use loftspec::base::content::statement::Statement;
 use loftspec::base::names::TagName;
 use loftspec::identity::{Key, Label, LabelPrefix};
@@ -24,6 +20,11 @@ use loftspec::ids::{
 use loftspec::interop::convert::v1::{Conversion, ConvertError, Finding, convert};
 use loftspec::model::hash::hash_document;
 use serde_json::json;
+
+use crate::common::convert::v1::{
+    constraint, export, key, live_export, named, node, quality, read, tier, tree, uuid,
+    with_identity_entry,
+};
 
 fn converted() -> Conversion {
     convert(&read(&with_identity_entry(export(&tree(), &[])))).unwrap()

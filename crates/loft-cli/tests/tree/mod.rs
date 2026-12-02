@@ -10,7 +10,7 @@ mod reconcile;
 mod render;
 mod render_openspec;
 mod review;
-pub(crate) mod status;
+mod status;
 mod status_decisions;
 mod terms;
 mod verify;

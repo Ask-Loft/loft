@@ -5,8 +5,9 @@ use std::fmt;
 use std::sync::LazyLock;
 
 use loftspec::change::merge::{MergeError, Merged, merge_file};
+use loftspec::codec;
+use loftspec::codec::Files;
 use loftspec::codec::schema::Kind;
-use loftspec::codec::{self, Files};
 use loftspec::paths::SpecPath;
 use proptest::prelude::*;
 

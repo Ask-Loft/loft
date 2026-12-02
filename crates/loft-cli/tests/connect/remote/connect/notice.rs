@@ -4,9 +4,8 @@
 
 use software_plant::remote::{Remote, RemoteScenario, Visibility, document_path};
 
-use crate::common::remote::history;
-use crate::connect::publish::notice::{PRIVATE, PUBLIC, SAID};
-use crate::connect::remote::connect::{codec_key, document_calls, published, set};
+use super::{document_calls, published, set};
+use crate::common::remote::{PRIVATE, PUBLIC, SAID, codec_key, history};
 
 #[test]
 fn a_connect_that_imports_says_to_whom_the_remote_serves_the_document_after_asking_its_head() {

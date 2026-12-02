@@ -12,7 +12,7 @@ import tempfile
 import unittest
 
 
-from yard_dogfood_launch_test import RECORD, WORKSPACE
+from launch_test import RECORD, WORKSPACE
 
 CLAUDE = '''import json, os, sys
 from pathlib import Path

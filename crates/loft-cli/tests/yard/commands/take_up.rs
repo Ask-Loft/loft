@@ -8,8 +8,7 @@ use serde_json::json;
 use software_plant::Clock;
 
 use crate::common::EPOCH;
-use crate::common::yard::{BRANCH, Yard};
-use crate::yard::commands::wait::{send, wait};
+use crate::common::yard::{BRANCH, Yard, send, wait};
 
 /// Records `session` as heard at `at`, as the page server records the beat of its mod.
 fn heard(yard: &Yard, session: &str, at: &str) {

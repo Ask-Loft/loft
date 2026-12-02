@@ -5,9 +5,6 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use crate::common::schema;
-use crate::common::snapshot::snapshot;
-use crate::common::{Scratch, stderr, stdout, tree};
 use loftspec::codec;
 use loftspec::interop::convert::openspec::{Project, convert};
 use loftspec::model::document::Document;
@@ -15,7 +12,10 @@ use loftspec_store::{DocumentStore, FileStore};
 use serde_json::Value;
 use software_plant::GitScenario;
 
-const SCHEMA: &str = include_str!("../../../../schemas/import-openspec.json");
+use crate::common::snapshot::snapshot;
+use crate::common::{Scratch, schema, stderr, stdout, tree};
+
+const SCHEMA: &str = crate::schema_json!("import-openspec");
 
 /// The `OpenSpec` directory of a fixture project under `testdata/openspec/`.
 fn fixture(project: &str) -> PathBuf {

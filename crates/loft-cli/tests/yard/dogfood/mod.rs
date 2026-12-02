@@ -4,16 +4,15 @@ use std::fs;
 use std::process::Command;
 
 use serde_json::{Value, json};
-
-use crate::common::EPOCH;
-use crate::common::workspace;
-use crate::common::yard::Yard;
 use software_plant::Clock;
+
+use crate::common::yard::Yard;
+use crate::common::{EPOCH, workspace};
 
 #[test]
 fn the_dogfood_restart_policy_replaces_through_serve_replace_with_bounded_waits() {
     let status = Command::new("python3")
-        .arg(workspace().join("crates/loft-cli/tests/yard/dogfood/yard_dogfood_test.py"))
+        .arg(workspace().join("crates/loft-cli/tests/yard/dogfood/server_test.py"))
         .status()
         .expect("Python 3 runs the restart policy tests");
     assert!(status.success(), "restart policy tests failed: {status}");
@@ -22,7 +21,7 @@ fn the_dogfood_restart_policy_replaces_through_serve_replace_with_bounded_waits(
 #[test]
 fn the_dogfood_launch_paths_restart_before_starting_either_agent() {
     let status = Command::new("python3")
-        .arg(workspace().join("crates/loft-cli/tests/yard/dogfood/yard_dogfood_launch_test.py"))
+        .arg(workspace().join("crates/loft-cli/tests/yard/dogfood/launch_test.py"))
         .status()
         .expect("Python 3 runs the isolated host launch tests");
     assert!(status.success(), "host launch tests failed: {status}");
@@ -31,7 +30,7 @@ fn the_dogfood_launch_paths_restart_before_starting_either_agent() {
 #[test]
 fn the_dogfood_desktop_mode_switches_one_project_and_switches_it_back() {
     let status = Command::new("python3")
-        .arg(workspace().join("crates/loft-cli/tests/yard/dogfood/yard_dogfood_desktop_test.py"))
+        .arg(workspace().join("crates/loft-cli/tests/yard/dogfood/desktop_test.py"))
         .status()
         .expect("Python 3 runs the desktop mode tests");
     assert!(status.success(), "desktop mode tests failed: {status}");
@@ -69,7 +68,7 @@ fn the_dogfood_restart_contract_replaces_one_server_and_preserves_recorded_state
     )
     .unwrap();
     let status = Command::new("python3")
-        .arg(workspace().join("crates/loft-cli/tests/yard/dogfood/yard_dogfood_contract.py"))
+        .arg(workspace().join("crates/loft-cli/tests/yard/dogfood/contract.py"))
         .arg(&setup)
         .status()
         .expect("Python 3 runs the local server contract");

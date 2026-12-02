@@ -1,9 +1,10 @@
 //! The trace file (the Feature "The trace file"): its strict reading, and its writing in the
 //! document order of its links' nodes.
 
-use crate::common::{key, small_document};
 use loftspec::codec::Problem;
 use loftspec::inspect::trace::{Evidence, Link, Test, Trace, TraceError, read, write};
+
+use crate::common::{key, small_document};
 
 const DIGEST: &str = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
 

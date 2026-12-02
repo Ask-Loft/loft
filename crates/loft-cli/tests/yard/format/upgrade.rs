@@ -8,10 +8,9 @@ use std::process::Output;
 
 use serde_json::Value;
 
-use crate::common::schema;
 use crate::common::snapshot::snapshot;
-use crate::common::workspace;
 use crate::common::yard::{ASK, BRANCH, Yard, document};
+use crate::common::{schema, workspace};
 
 /// Runs `loft yard upgrade`, giving its exit code and its JSON document, which conforms to the
 /// command's schema.

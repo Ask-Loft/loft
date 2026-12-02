@@ -16,7 +16,7 @@ import time
 import unittest
 from urllib.parse import urlencode
 
-from yard_dogfood_test import server
+from server_test import server
 
 
 SETUP = json.loads(Path(sys.argv[1]).read_text())

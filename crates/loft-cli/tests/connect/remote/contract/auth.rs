@@ -19,6 +19,7 @@ use software_plant::BrowserScenario;
 use software_plant::remote::wire::value;
 use software_plant::remote::{Remote, RemoteScenario, document_address};
 
+use super::refreshes::UNREFRESHED;
 use crate::common::Scratch;
 use crate::common::remote::oauth::{
     CALLBACK, GRANTS, KEY, REDIRECT, VERIFIER, assert_oauth_error, assert_oauth_error_for,
@@ -27,7 +28,6 @@ use crate::common::remote::oauth::{
 };
 use crate::common::remote::resources::{Signed, kept, signed_over};
 use crate::common::remote::signed_in::{kept_sign_in, name_remote, run};
-use crate::connect::remote::contract::refreshes::UNREFRESHED;
 
 #[test]
 fn the_metadata_names_the_resource_and_an_authorization_server_that_takes_pkce_alone() {

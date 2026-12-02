@@ -4,19 +4,20 @@
 //! by name as `loft fmt` resolves them, a lint configuration the reader accepts, and the trace
 //! file's fields as its reader takes them.
 
-use loftspec::codec::schema;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
+
+use loftspec::base::content::statement::{EarsForm, Form};
+use loftspec::codec::schema;
+use loftspec::codec::schema::{Field, Item, Kind, Scalar, Target, field};
+use loftspec::identity::Key;
+use loftspec::inspect::lint::{LintConfig, RuleId, Severity};
+use loftspec::inspect::trace::{FILE_FIELDS, FORMAT, LINK_FIELDS, TEST_FIELDS, TRACE};
 
 use crate::common::skill::markdown::{
     Described, field_tables, rows_by_span, section, spans, table,
 };
 use crate::common::skill_source;
-use loftspec::base::content::statement::{EarsForm, Form};
-use loftspec::codec::schema::{Field, Item, Kind, Scalar, Target, field};
-use loftspec::identity::Key;
-use loftspec::inspect::lint::{LintConfig, RuleId, Severity};
-use loftspec::inspect::trace::{FILE_FIELDS, FORMAT, LINK_FIELDS, TEST_FIELDS, TRACE};
 
 /// `references/format.md`.
 pub fn format() -> String {

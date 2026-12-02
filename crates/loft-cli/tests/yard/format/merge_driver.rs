@@ -11,9 +11,8 @@ use serde_json::{Value, json};
 use software_plant::Clock;
 use yardlog::codec::ROOT;
 
-use crate::common::schema;
 use crate::common::yard::{ASK, BRANCH, Yard};
-use crate::common::{EPOCH, stderr};
+use crate::common::{EPOCH, schema, stderr};
 
 /// The three temporary files git hands the driver, at the top of the worktree.
 const INPUTS: [&str; 3] = [".merge_file_base", ".merge_file_ours", ".merge_file_theirs"];
@@ -83,10 +82,7 @@ fn driver(yard: &Yard, inputs: [&[u8]; 3], path: &str) -> Output {
 
 /// The one JSON document a run printed, held to the `loft merge-driver` schema.
 fn json_of(output: &Output) -> Value {
-    schema::conforming(
-        &output.stdout,
-        include_str!("../../../../../schemas/merge-driver.json"),
-    )
+    schema::conforming(&output.stdout, crate::schema_json!("merge-driver"))
 }
 
 fn ours(yard: &Yard) -> String {

@@ -6,10 +6,11 @@
 
 use std::time::Duration;
 
-use crate::common::telemetry::client;
 use serde_json::Value;
 use software_plant::releases::{LATEST, Release, ReleaseFeed};
 use ureq::Agent;
+
+use crate::common::telemetry::client;
 
 /// GitHub's REST API.
 const GITHUB: &str = "https://api.github.com";

@@ -6,13 +6,14 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use crate::common::Scratch;
-use crate::real_git::{git, git_output, real_git, reply, simulated, state};
 use loftspec::change::publish::{Operation, RepoState, Stopped};
 use loftspec_store::repository::{
     GIT_PATH, GitCommand, MERGE_HEAD, REBASE_HEAD, REBASE_HEAD_NAMES, Repository as _, UNMERGED,
 };
 use software_plant::GitScenario;
+
+use super::real_git::{git, git_output, real_git, reply, simulated, state};
+use crate::common::Scratch;
 
 /// Runs a setup command of real git in `dir` that stops on a conflict.
 fn stops(dir: &Path, args: &[&str]) {

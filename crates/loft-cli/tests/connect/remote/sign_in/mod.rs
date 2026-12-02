@@ -2,9 +2,9 @@
 //! companions, and the browser it opens.
 
 mod browser_contract;
-pub(crate) mod companions;
+pub(super) mod companions;
 mod login;
 mod login_public;
 mod refresh;
-pub(crate) mod refusals;
+pub(super) mod refusals;
 mod stalls;

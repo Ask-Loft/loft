@@ -5,9 +5,10 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 use std::{env, fs, process};
 
-use crate::common::schema;
 use serde_json::{Value, json};
 use software_plant::GitScenario;
+
+use crate::common::schema;
 
 /// A directory for the tree, and one beside it for the simulator's scenario, removed at the end.
 struct Dirs {
@@ -269,10 +270,7 @@ fn install_takes_no_paths_and_the_paths_need_no_install() {
 
 /// The one JSON document a run printed, held to the `loft merge-driver` schema.
 fn json_of(output: &Output) -> Value {
-    schema::conforming(
-        &output.stdout,
-        include_str!("../../../../schemas/merge-driver.json"),
-    )
+    schema::conforming(&output.stdout, crate::schema_json!("merge-driver"))
 }
 
 #[test]

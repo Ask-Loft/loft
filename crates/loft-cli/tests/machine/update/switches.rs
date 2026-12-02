@@ -3,9 +3,10 @@
 
 use std::fs;
 
+use serde_json::json;
+
 use crate::common::telemetry::{TELEMETRY, UPDATE_CHECK, state};
 use crate::common::{EPOCH, Scratch, stdout};
-use serde_json::json;
 
 #[test]
 fn the_update_check_is_on_by_default() {

@@ -15,9 +15,9 @@ use std::fs;
 
 use serde_json::{Value, json};
 
+use crate::common::remote::interfaces::{LOOKUP, SHELF_STORE, add_lookup};
 use crate::common::snapshot::snapshot;
 use crate::common::yard::{EPOCH_TEXT, HEAD, Yard, block, document};
-use crate::connect::interface::{LOOKUP, SHELF_STORE, add_lookup};
 
 /// The feature file the tests change.
 const SHARE: &str = "products/reading-list/sharing/share-a-list.yaml";

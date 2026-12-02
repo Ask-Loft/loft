@@ -28,6 +28,7 @@
 use serde_json::{Value, json};
 use software_plant::remote::{Companion, Remote, RemoteScenario};
 
+use super::assert_problem;
 use crate::common::remote::calls::Answer;
 use crate::common::remote::oauth::{
     KEY, UNSERVED, assert_oauth_error, assert_oauth_error_for, assert_same_answer, challenge_at,
@@ -36,7 +37,6 @@ use crate::common::remote::oauth::{
 use crate::common::remote::resources::{
     Signed, companions_at, head_with, kept, kept_unexpired, signed_over,
 };
-use crate::connect::remote::contract::assert_problem;
 
 /// The premise of each real half that refreshes: the kept refresh token is the sign-in's current
 /// one.

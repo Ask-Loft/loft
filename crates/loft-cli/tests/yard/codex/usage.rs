@@ -100,11 +100,11 @@ fn native_turn_usage_is_normalized_once_and_the_subscription_is_released_on_comp
             .contains("PRIVATE")
     );
     assert!(within(Duration::from_secs(3), || {
-        crate::yard::serve::events::session_file(&yard, "tokens", "codex~codex-session")
+        crate::common::yard::events::session_file(&yard, "tokens", "codex~codex-session")
             .is_some_and(|totals| totals.contains("input: 70"))
     }));
     let totals =
-        crate::yard::serve::events::session_file(&yard, "tokens", "codex~codex-session").unwrap();
+        crate::common::yard::events::session_file(&yard, "tokens", "codex~codex-session").unwrap();
     assert!(totals.contains("input: 70"), "{totals}");
 }
 

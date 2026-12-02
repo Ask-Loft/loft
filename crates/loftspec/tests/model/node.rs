@@ -1,8 +1,9 @@
 //! The containment table (F-17) and the canonical traversal of the tree (RQ-160).
 
-use crate::common::small_document;
 use loftspec::kind::{NodeKind, UnknownKind};
 use loftspec::model::node::Node;
+
+use crate::common::small_document;
 
 #[test]
 fn each_kind_holds_only_the_kinds_the_profile_allows() {

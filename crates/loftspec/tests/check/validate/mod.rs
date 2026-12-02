@@ -3,8 +3,6 @@
 
 mod decisions;
 
-use crate::common::decisions::{DECISION, add_decision, decision_id, set_state, superseded};
-use crate::common::{component, key, label, root, small_document};
 use loftspec::base::names::TagName;
 use loftspec::identity::Label;
 use loftspec::ids::{ComponentId, ElementId, FeatureId, OptionId, ProductId, RequirementId};
@@ -14,6 +12,9 @@ use loftspec::model::document::Document;
 use loftspec::model::edge::{Edge, SubjectRole};
 use loftspec::model::index::IntegrityError;
 use loftspec::model::validate::{ValidationError, validate};
+
+use crate::common::decisions::{DECISION, add_decision, decision_id, set_state, superseded};
+use crate::common::{component, key, label, root, small_document};
 
 fn retired() -> DecisionState {
     DecisionState::Retired {

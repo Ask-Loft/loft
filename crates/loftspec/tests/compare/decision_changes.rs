@@ -2,15 +2,16 @@
 //! each gained and lost (the `loft status` and See a spec change Features): a former label and
 //! the node it stood for are one node, in a decision's subjects, drivers and consequences alike.
 
-use loftspec::model::bindings::LabelChange;
 use std::collections::BTreeSet;
 
-use crate::common::{key, label, proposed_decision, small_document};
 use loftspec::compare::diff::{DecisionChanges, Subject, decision_changes};
 use loftspec::ids::{ConstraintId, DecisionId, RequirementId};
+use loftspec::model::bindings::LabelChange;
 use loftspec::model::decision::{DriverPayload, NodeRef};
 use loftspec::model::document::Document;
 use loftspec::model::edge::{Edge, SubjectRole};
+
+use crate::common::{key, label, proposed_decision, small_document};
 
 /// The small document's decision, ADR-1.
 fn adr() -> DecisionId {

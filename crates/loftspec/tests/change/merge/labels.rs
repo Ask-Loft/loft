@@ -1,9 +1,10 @@
 //! The merge of `spec/labels.yaml` when each side published (F-32, F-60): counters take the higher value, and the bindings two publishes gave apart leave
 //! the merged bindings for one conflict record over `bindings`.
 
-use crate::common::text::{files, text};
 use loftspec::change::merge::{Merged, merge_file};
 use loftspec::paths::SpecPath;
+
+use crate::common::text::{files, text};
 
 /// The small document's `spec/labels.yaml`.
 fn labels_file() -> String {

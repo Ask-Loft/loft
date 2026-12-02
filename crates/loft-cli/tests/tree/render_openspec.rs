@@ -5,10 +5,10 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use crate::common::schema;
-use crate::common::snapshot::snapshot;
-use crate::common::{Scratch, stderr, stdout};
 use serde_json::Value;
+
+use crate::common::snapshot::snapshot;
+use crate::common::{Scratch, schema, stderr, stdout};
 
 /// The `OpenSpec` directory of a fixture project under `testdata/openspec/`.
 fn fixture(project: &str) -> PathBuf {
@@ -128,10 +128,7 @@ fn force_removes_each_spec_it_does_not_write_and_changes_nothing_else() {
     put(&scratch, "out/project.md", "# Project\n");
     let output = scratch.loft(&["render", "--openspec", "out", "--force", "--format", "json"]);
     assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
-    let document = schema::conforming(
-        &output.stdout,
-        include_str!("../../../../schemas/render.json"),
-    );
+    let document = schema::conforming(&output.stdout, crate::schema_json!("render"));
     assert_eq!(
         document["removed"],
         serde_json::json!(["out/specs/gone/spec.md", "out/specs/old/spec.md"])
@@ -149,10 +146,7 @@ fn json_output_lists_the_files_written_and_each_finding() {
     let scratch = Scratch::with_reading_list();
     let output = scratch.loft(&["render", "--openspec", "out", "--format", "json"]);
     assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
-    let document = schema::conforming(
-        &output.stdout,
-        include_str!("../../../../schemas/render.json"),
-    );
+    let document = schema::conforming(&output.stdout, crate::schema_json!("render"));
     assert_eq!(document["outcome"], "rendered");
     let written = document["written"].as_array().unwrap();
     assert!(
@@ -170,10 +164,7 @@ fn without_force_nothing_is_removed_even_below_a_hidden_entry() {
     put(&scratch, "out/specs/.archive/old/spec.md", "# Old\n");
     let output = scratch.loft(&["render", "--openspec", "out", "--format", "json"]);
     assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
-    let document = schema::conforming(
-        &output.stdout,
-        include_str!("../../../../schemas/render.json"),
-    );
+    let document = schema::conforming(&output.stdout, crate::schema_json!("render"));
     assert_eq!(document["removed"], serde_json::json!([]));
     assert_eq!(read(&scratch, "out/specs/.archive/old/spec.md"), "# Old\n");
 }

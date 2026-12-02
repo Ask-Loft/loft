@@ -1,12 +1,12 @@
 //! Bindings and aliases (F-2): a label changes only by relabeling, which keeps the previous
 //! label as a permanent alias, and the validator refuses aliases that collide.
 
-use crate::common::fields::{scalar, scalars};
-use crate::common::{key, label, small_document};
 use loftspec::codec;
 use loftspec::ids::{ElementId, FeatureId, ProductId, RequirementId, SectionId};
-use loftspec::model::bindings::LabelChange;
-use loftspec::model::bindings::{BindingError, Bindings};
+use loftspec::model::bindings::{BindingError, Bindings, LabelChange};
+
+use crate::common::fields::{scalar, scalars};
+use crate::common::{key, label, small_document};
 
 fn requirement(n: u32) -> RequirementId {
     RequirementId::new(key(n))

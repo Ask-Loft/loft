@@ -6,12 +6,12 @@ use std::path::Path;
 
 use serde_json::{Value, json};
 
+use super::install::{CLAUDE, CODEX};
 use crate::common::schema;
 use crate::common::snapshot::snapshot;
 use crate::common::{Scratch, stderr};
 #[cfg(unix)]
 use crate::common::{skill_source, stdout};
-use crate::project::skill::install::{CLAUDE, CODEX};
 
 #[cfg(unix)]
 const SOURCE: &str = "crates/loft-cli/skill/loft-spec";
@@ -24,10 +24,7 @@ fn installed(scratch: &Scratch, args: &[&str]) -> Value {
     command.extend_from_slice(&["--format", "json"]);
     let output = scratch.loft(&command);
     assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
-    schema::conforming(
-        &output.stdout,
-        include_str!("../../../../../schemas/skill.json"),
-    )
+    schema::conforming(&output.stdout, crate::schema_json!("skill"))
 }
 
 #[cfg(unix)]

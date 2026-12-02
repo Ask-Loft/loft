@@ -2,11 +2,12 @@
 //! words in any letter case, the reader keeps slots only for the template's exact wording, and
 //! the finding for a statement stored as text names the form a sentence follows.
 
-use crate::common::check::lint::{configured, findings, of};
-use crate::common::{criterion, key, requirement, small_document};
 use loftspec::base::content::statement::Statement;
 use loftspec::inspect::lint::{Finding, RuleId};
 use loftspec::model::document::Document;
+
+use crate::common::check::lint::{configured, findings, of};
+use crate::common::{criterion, key, requirement, small_document};
 
 const LQ_007_ON: &str = "rules:\n  - rule: LQ-007\n    enabled: true\n";
 

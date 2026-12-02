@@ -4,13 +4,14 @@
 
 use std::fs;
 
-use crate::common::remote::others::COPY;
-use crate::common::remote::signed_in::{self, keep, sign_ins};
-use crate::common::{stderr, stdout, tree};
-use crate::connect::interface::LOOKUP;
-use crate::connect::interface::add::{conforming, interface, ready};
 use serde_json::json;
 use software_plant::BrowserScenario;
+
+use crate::common::remote::interfaces::{LOOKUP, conforming, interface, ready};
+use crate::common::remote::others::COPY;
+use crate::common::remote::signed_in;
+use crate::common::remote::signed_in::{keep, sign_ins};
+use crate::common::{stderr, stdout, tree};
 
 const STOCK: &str = "documents/shelves/shelf-stock.yaml";
 const STORE: &str = "components/shelf-store.yaml";

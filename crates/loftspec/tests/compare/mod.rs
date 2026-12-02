@@ -9,15 +9,16 @@ mod parts;
 mod query;
 mod review;
 
-use crate::common::comparing::compared;
-use crate::common::interfaces::{INTERFACE, MODEL, provides, with_interface};
-use crate::common::{criterion, key, product, requirement, section, small_document};
 use loftspec::compare::diff::{Comparison, DecisionChange, Difference, NodeDifference};
 use loftspec::identity::Key;
 use loftspec::ids::{ConstraintId, DecisionId, NodeId, ProductId, RequirementId};
 use loftspec::model::document::Document;
 use loftspec::model::edge::Edge;
 use serde_json::{Value, json};
+
+use crate::common::comparing::compared;
+use crate::common::interfaces::{INTERFACE, MODEL, provides, with_interface};
+use crate::common::{criterion, key, product, requirement, section, small_document};
 
 /// The difference reported for the node keyed `n`.
 fn node(comparison: &Comparison, n: u32) -> Option<&NodeDifference> {

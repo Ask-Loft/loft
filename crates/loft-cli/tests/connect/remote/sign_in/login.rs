@@ -13,11 +13,11 @@ use software_plant::remote::wire::{pairs, value};
 use software_plant::remote::{RESOURCE, Remote, RemoteScenario, document_path};
 
 use crate::common::remote::signed_in::{
-    self, document, granted, keep, name_remote, run, sign_ins, sign_ins_file,
+    document, granted, keep, name_remote, run, sign_ins, sign_ins_file,
 };
+use crate::common::remote::{homeless, signed_in};
 use crate::common::snapshot::snapshot;
 use crate::common::{Scratch, tree};
-use crate::connect::pull::public::homeless;
 
 /// A connected Reading List whose manifest names `remote`.
 fn connected(remote: &Remote) -> Scratch {

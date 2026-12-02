@@ -20,12 +20,12 @@
 use serde_json::{Value, json};
 use software_plant::remote::{Companion, Remote, RemoteScenario};
 
+use super::refreshes::UNREFRESHED;
 use crate::common::remote::oauth::{
     KEY, UNKNOWN_CODE, UNSERVED, assert_oauth_error, assert_oauth_error_for, coded, coded_for,
     discover, exchange, exchange_for, refresh_for, registered,
 };
 use crate::common::remote::resources::{Signed, companions_at, companions_of, kept, signed_over};
-use crate::connect::remote::contract::refreshes::UNREFRESHED;
 
 /// A code that no remote issued, beside the words that name it in a failure.
 const NEVER_ISSUED: (&str, &str) = ("a code never issued", UNKNOWN_CODE);

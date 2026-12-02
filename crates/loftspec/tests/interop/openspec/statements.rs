@@ -2,9 +2,10 @@
 //! is the body, the metadata lines go to `ext.openspec.metadata`, and a statement is kept as slots when it renders back
 //! from them, with its first `SHALL` or `MUST` written as `shall` where that is what it takes.
 
-use crate::common::convert::openspec::{converted, one, openspec, requirements};
 use loftspec::base::content::ext::ExtValue;
 use loftspec::base::content::statement::{Form, Statement};
+
+use crate::common::convert::openspec::{converted, one, openspec, requirements};
 
 /// The statement and body of the one requirement whose text is `text`.
 fn split(text: &str) -> (Statement, Option<String>) {

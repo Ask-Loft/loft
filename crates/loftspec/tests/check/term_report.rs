@@ -1,11 +1,12 @@
 //! The term report: the phrases it reads, the groups `TD-001`, `TD-002` and `TD-003` form, the
 //! groups the term list decides, the order of the report, and the subjects of each Product.
 
-use crate::common::{criterion, key, requirement, small_document, term};
 use loftspec::base::content::statement::{EarsForm, Statement};
 use loftspec::inspect::lint::report::{Group, Mark, Subject};
 use loftspec::inspect::lint::{FUNCTION_WORDS, LintConfig, RuleId, Severity, term_report};
 use loftspec::model::document::Document;
+
+use crate::common::{criterion, key, requirement, small_document, term};
 
 /// The small document with one more Requirement under F-1, whose criteria are `texts`.
 fn with_criteria(texts: &[&str]) -> Document {

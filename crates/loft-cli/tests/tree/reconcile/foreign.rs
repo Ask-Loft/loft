@@ -17,7 +17,7 @@ const STORE: &str = "components/shelf-store.yaml";
 fn answering() -> crate::common::Scratch {
     let scratch = project();
     copy_lookup(&scratch);
-    let lookup = crate::connect::interface::LOOKUP;
+    let lookup = crate::common::remote::interfaces::LOOKUP;
     scratch.edit(
         STORE,
         "scopedTo:\n",

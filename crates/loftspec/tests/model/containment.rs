@@ -4,16 +4,18 @@
 
 use std::collections::BTreeSet;
 
-use crate::common::full::{full_document, full_files};
-use crate::common::key;
-use crate::common::text::{COMPONENT, DECISION, FEATURE, PRODUCT, path, refused_in, text};
-use loftspec::codec::{self, Files, Problem};
+use loftspec::codec;
+use loftspec::codec::{Files, Problem};
 use loftspec::ids::{DecisionId, ElementId};
 use loftspec::kind::NodeKind;
 use loftspec::model::document::Document;
 use loftspec::model::edge::Edge;
 use loftspec::model::hash::hash_document;
 use loftspec::model::validate::validate;
+
+use crate::common::full::{full_document, full_files};
+use crate::common::key;
+use crate::common::text::{COMPONENT, DECISION, FEATURE, PRODUCT, path, refused_in, text};
 
 /// The field that holds the children of each structural kind.
 const CHILD_FIELDS: [&str; 7] = [

@@ -6,7 +6,7 @@ use serde_json::{Value, json};
 
 use crate::common::served::Served;
 use crate::common::yard::Yard;
-use crate::yard::serve::events::{event, open, post, session_file, tokens};
+use crate::common::yard::events::{event, open, post, session_file, tokens};
 
 fn request(yard: &Yard, id: &str, input: u64) -> Value {
     event(

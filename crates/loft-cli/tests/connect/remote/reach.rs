@@ -9,11 +9,12 @@ use software_plant::http::{Answer, Request, Responder, Response, Server};
 use software_plant::remote::{RemoteScenario, TOKEN, document_address, document_path};
 use software_plant::{BrowserScenario, Clock, Collector, ReleaseFeed};
 
+use super::sign_in::refusals::login;
 use crate::common::EPOCH;
 use crate::common::remote::connected::{Connected, connected};
-use crate::common::remote::signed_in::{self, granted, keep, sign_ins};
+use crate::common::remote::signed_in;
+use crate::common::remote::signed_in::{granted, keep, sign_ins};
 use crate::common::telemetry::{seen, sending};
-use crate::connect::remote::sign_in::refusals::login;
 
 #[test]
 fn loft_reaches_the_address_as_it_is_given_changing_no_part_of_it() {

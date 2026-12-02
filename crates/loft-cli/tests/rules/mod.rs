@@ -3,6 +3,6 @@
 
 mod closed_output;
 mod needs_repository;
-pub(crate) mod reads_tree;
+mod reads_tree;
 mod schemas;
 mod writes_tree;

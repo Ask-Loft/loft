@@ -6,9 +6,10 @@ use std::fs;
 use std::path::Path;
 use std::process::{Command, Output};
 
+use serde_json::{Value, json};
+
 use crate::common::npm::{assembled, host, launch, launcher, manifest, project, unpacked};
 use crate::common::{PLATFORMS, Scratch, config_under, isolate, stderr, stdout};
-use serde_json::{Value, json};
 
 /// The install script of `@ask-loft/loft` run in `project` for a user whose home is `home`.
 fn postinstall(project: &Path, home: &Path) -> Output {

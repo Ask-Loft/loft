@@ -11,25 +11,9 @@ use software_plant::Clock;
 
 use crate::common::EPOCH;
 use crate::common::served::{Served, within};
-use crate::common::yard::{BRANCH, Yard, document};
-use crate::yard::claude::hook::{hook, input};
-use crate::yard::commands::wait::until_leased;
-use crate::yard::serve::events::{log, open, session_file};
-
-/// A hook of `event` of session `s1`'s main agent naming the permission mode `mode`.
-pub(crate) fn moded(yard: &Yard, event: &str, mode: &str) -> Value {
-    let mut moded = input(yard, event, "s1");
-    moded["permission_mode"] = json!(mode);
-    moded
-}
-
-/// The kinds of the events session `s1`'s event log holds, in order.
-pub(crate) fn kinds(yard: &Yard) -> Vec<String> {
-    log(yard, "s1")
-        .iter()
-        .map(|event| event["kind"].as_str().unwrap().to_owned())
-        .collect()
-}
+use crate::common::yard::claude::{decide, hook, input, kinds, moded};
+use crate::common::yard::events::{log, open, session_file};
+use crate::common::yard::{Yard, document, until_leased};
 
 #[test]
 fn plan_mode_starting_and_ending_is_posted_once_for_each_change_of_the_main_agent_s_mode() {
@@ -173,14 +157,6 @@ fn answered(mut child: Child) -> Value {
     );
     let output = child.wait_with_output().unwrap();
     document("claude-hook", &output)
-}
-
-/// Decides `p1` on the page.
-pub(crate) fn decide(yard: &Yard, served: &Served, outcome: &Value) {
-    let tree = yard.scratch.0.canonicalize().unwrap().display().to_string();
-    let sent = json!({"tree": tree, "branch": BRANCH, "answers": [outcome]});
-    let reply = served.post_as_page("/api/answer", &sent);
-    assert_eq!(reply.status, 200, "{}", reply.json());
 }
 
 /// Gives a running hook time to begin its wait before the person decides.

@@ -3,11 +3,11 @@
 
 use std::fs;
 
-use crate::common::schema;
-use crate::common::telemetry::{TELEMETRY, UPDATE_CHECK, sending, state};
-use crate::common::{CLOSED, EPOCH, Scratch, stdout};
 use serde_json::json;
 use software_plant::{Clock, Collector};
+
+use crate::common::telemetry::{TELEMETRY, UPDATE_CHECK, sending, state};
+use crate::common::{CLOSED, EPOCH, Scratch, schema, stdout};
 
 #[test]
 fn telemetry_is_on_by_default() {

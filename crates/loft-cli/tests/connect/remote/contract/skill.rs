@@ -6,8 +6,8 @@ use serde_json::json;
 use software_plant::remote::wire::sha256_hex;
 use software_plant::remote::{RESOURCE, Remote, RemoteScenario};
 
+use super::assert_problem;
 use crate::common::remote::calls::{Answer, agent, call};
-use crate::connect::remote::contract::assert_problem;
 
 const KEY: &str = "01a18e30-0000-7000-8000-000000000020";
 

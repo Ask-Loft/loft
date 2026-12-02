@@ -1,14 +1,17 @@
 //! The key a node keeps through each edit the formatter sees, and the records it mints a key for
 //! when one is missing.
 
-use crate::common::key;
-use crate::common::text::formatted;
-use crate::common::text::{COMPONENT, DECISION, FEATURE, PRODUCT, edited, files, path, text};
 use loftspec::base::names::TagName;
 use loftspec::change::fmt::format;
-use loftspec::codec::{self, Files, Problem};
+use loftspec::codec;
+use loftspec::codec::{Files, Problem};
 use loftspec::identity::{Key, Label};
 use loftspec::model::document::Document;
+
+use crate::common::key;
+use crate::common::text::{
+    COMPONENT, DECISION, FEATURE, PRODUCT, edited, files, formatted, path, text,
+};
 
 /// One edit: the first `from` replaced by `to` in the file at `at`.
 type Edit = (&'static str, &'static str, &'static str);

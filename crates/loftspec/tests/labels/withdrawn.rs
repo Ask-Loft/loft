@@ -1,18 +1,18 @@
 //! Withdrawn labels (F-2): a label a key lost to a publish that met another is recorded on
 //! the key's binding, resolves to nothing, is never allocated again and enters no root.
 
-use crate::common::fields::{scalar, scalars};
-use crate::common::text::{files, text};
-use crate::common::{key, label, small_document};
 use loftspec::codec;
 use loftspec::identity::LabelPrefix;
 use loftspec::ids::RequirementId;
-use loftspec::model::bindings::LabelChange;
-use loftspec::model::bindings::{BindingError, Bindings};
+use loftspec::model::bindings::{BindingError, Bindings, LabelChange};
 use loftspec::model::counters::Counters;
 use loftspec::model::document::Document;
 use loftspec::model::hash::hash_document;
 use loftspec::model::validate::{ValidationError, validate};
+
+use crate::common::fields::{scalar, scalars};
+use crate::common::text::{files, text};
+use crate::common::{key, label, small_document};
 
 fn requirement() -> RequirementId {
     RequirementId::new(key(4))

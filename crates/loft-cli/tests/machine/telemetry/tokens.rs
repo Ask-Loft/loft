@@ -3,10 +3,11 @@
 
 use std::fs;
 
-use crate::common::telemetry::{Sent, sent, the_event};
-use crate::common::{Scratch, stderr};
 use serde_json::{Value, json};
 use software_plant::GitScenario;
+
+use crate::common::telemetry::{Sent, sent, the_event};
+use crate::common::{Scratch, stderr};
 
 fn check(scratch: &Scratch, git: Option<&GitScenario>) -> Value {
     the_event(&sent(scratch, &["check"], git)).clone()

@@ -8,11 +8,10 @@
 use serde_json::{Value, json};
 use software_plant::GitScenario;
 
+use crate::common::served::log_of;
 use crate::common::yard::Yard;
-use crate::yard::claude::guards::{PRODUCT, approved, guards, running, served, viewed};
-use crate::yard::claude::hook::hook;
-use crate::yard::serve::events::log;
-use crate::yard::serve::page_data::log_of;
+use crate::common::yard::claude::{PRODUCT, approved, guards, hook, running, served, viewed};
+use crate::common::yard::events::log;
 
 const BOTH: [&str; 2] = [PRODUCT, "src/lib.rs"];
 

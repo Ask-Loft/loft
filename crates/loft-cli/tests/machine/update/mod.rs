@@ -9,12 +9,13 @@ mod switches;
 use std::fs;
 use std::process::Output;
 
-use crate::common::telemetry::asking;
-use crate::common::{EPOCH, Scratch, stderr, stdout};
 use serde_json::json;
 use software_plant::http::{Answer, Request, Responder, Response, Server};
 use software_plant::releases::{LATEST, Release};
 use software_plant::{Clock, ReleaseFeed};
+
+use crate::common::telemetry::asking;
+use crate::common::{EPOCH, Scratch, stderr, stdout};
 
 const DAY: u64 = 86_400;
 

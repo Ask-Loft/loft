@@ -1,12 +1,13 @@
 //! The rules of the writing craft `V2-005`..`V2-008` (F-21): a compound criterion, an oversized
 //! Requirement, normative text in a body, and an article before a proper name.
 
-use crate::common::check::lint::{added, configured, findings, keys, of, severity};
-use crate::common::{criterion, key, requirement, section, small_document};
 use loftspec::base::content::statement::{EarsForm, Statement};
 use loftspec::inspect::lint::{Finding, LintConfig, RuleId, Severity, count_body_rule};
 use loftspec::model::document::Document;
 use loftspec::model::tree::Criterion;
+
+use crate::common::check::lint::{added, configured, findings, keys, of, severity};
+use crate::common::{criterion, key, requirement, section, small_document};
 
 /// The small document with one more Requirement under F-1, keyed 60, holding `criteria`.
 fn with_criteria(criteria: Vec<Criterion>) -> Document {

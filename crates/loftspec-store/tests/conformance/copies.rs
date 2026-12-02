@@ -2,13 +2,11 @@
 //! Interface a copy holds, the pin moves, and the copy goes. After each step the memory store and
 //! the file store agree, as the harness of `conformance` checks.
 
-use crate::conformance::{
-    Pair, created, criterion, key, linked, paths, tagged, walk, with_requirement,
-};
 use loftspec::base::content::statement::{EarsForm, Statement};
 use loftspec::canonical::Digest;
 use loftspec::change::publish::allocate;
-use loftspec::codec::{self, copy_of};
+use loftspec::codec;
+use loftspec::codec::copy_of;
 use loftspec::ids::{ComponentId, DocumentId, InterfaceId, RequirementId};
 use loftspec::model::copy::Copy;
 use loftspec::model::document::{Document, OtherDocument};
@@ -16,6 +14,10 @@ use loftspec::model::edge::Edge;
 use loftspec::model::tree::{Details, Interface, Requirement};
 use loftspec::slug::Slug;
 use loftspec_store::Saved;
+
+use crate::conformance::{
+    Pair, created, criterion, key, linked, paths, tagged, walk, with_requirement,
+};
 
 const LEDGER: u32 = 30;
 const OTHER: u32 = 50;

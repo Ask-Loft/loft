@@ -3,9 +3,10 @@
 
 use std::fs;
 
+use software_plant::{Clock, Collector};
+
 use crate::common::telemetry::{command, events};
 use crate::common::{EPOCH, Scratch, stderr, stdout};
-use software_plant::{Clock, Collector};
 
 #[test]
 fn the_first_run_prints_the_notice_on_standard_error_and_still_sends() {

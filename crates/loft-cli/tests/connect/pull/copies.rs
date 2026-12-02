@@ -1,8 +1,10 @@
 //! `loft pull` of a head that lists another document and holds a copy of its Interface: the
 //! state verifies with its pins, and merges three ways into a tree with a change of its own.
 
-use loftspec::change::publish::{self, Lock, Made, Publication, PublishedAt, ReadTree};
-use loftspec::codec::{self, copy_of};
+use loftspec::change::publish;
+use loftspec::change::publish::{Lock, Made, Publication, PublishedAt, ReadTree};
+use loftspec::codec;
+use loftspec::codec::copy_of;
 use loftspec::identity::Key;
 use loftspec::ids::DocumentId;
 use loftspec::model::document::OtherDocument;
@@ -12,11 +14,11 @@ use software_plant::remote::{RemoteScenario, StoredState};
 
 use crate::common::remote::connected::{Connected, connected};
 use crate::common::remote::copies::{HANDLE, OTHER, OTHER_REMOTE};
+use crate::common::remote::interfaces::LOOKUP;
 use crate::common::remote::others::{COPY, shelves};
 use crate::common::remote::signed_in::document;
 use crate::common::remote::{spec, stored};
 use crate::common::{EPOCH, tree};
-use crate::connect::interface::LOOKUP;
 use crate::connect::pull::{BODY, PRODUCT, calls, pull};
 
 /// State 3 of the Reading List, as its remote publishes it after `previous`: connected,

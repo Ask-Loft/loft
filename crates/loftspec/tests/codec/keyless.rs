@@ -2,12 +2,13 @@
 //! without a key and left off its parent's list, the reader refuses that file, and the formatter
 //! mints the key and lists the file, after which the node reads back.
 
-use crate::common::small_document;
-use crate::common::text::formatted;
-use crate::common::text::{path, text};
-use loftspec::codec::{self, Files, Problem};
+use loftspec::codec;
+use loftspec::codec::{Files, Problem};
 use loftspec::model::document::Document;
 use loftspec::model::edge::Edge;
+
+use crate::common::small_document;
+use crate::common::text::{formatted, path, text};
 
 /// A document can name a node in an edge only by its key, so the fixtures drop the edges that
 /// name the node whose key they clear.

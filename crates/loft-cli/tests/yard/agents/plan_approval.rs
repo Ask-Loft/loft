@@ -9,10 +9,9 @@ use serde_json::{Value, json};
 
 use crate::common::EPOCH;
 use crate::common::served::{Served, free_port};
+use crate::common::yard::claude::{decide, hook, kinds, moded};
+use crate::common::yard::events::{dir, log, post, session_file};
 use crate::common::yard::{BRANCH, Yard};
-use crate::yard::claude::events::{decide, kinds, moded};
-use crate::yard::claude::hook::hook;
-use crate::yard::serve::events::{dir, log, post, session_file};
 
 /// When the hooks and the terminal's answers happen: the fixed clock's time.
 const AT: &str = "2026-01-01T00:00:00Z";

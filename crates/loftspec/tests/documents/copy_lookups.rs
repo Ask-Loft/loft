@@ -4,15 +4,16 @@
 
 use std::collections::BTreeSet;
 
-use crate::common::copies::{COPY, HANDLE, copy_at, owner, requiring, state_root};
-use crate::common::interfaces::INTERFACE;
-use crate::common::key;
-use crate::common::text::replaced;
 use loftspec::codec;
 use loftspec::identity::Label;
 use loftspec::ids::{ComponentId, ElementId, InterfaceId};
 use loftspec::model::copy::{CopyDifference, Shared, clash, labeled, references};
 use loftspec::model::edge::{Edge, EdgeKind};
+
+use crate::common::copies::{COPY, HANDLE, copy_at, owner, requiring, state_root};
+use crate::common::interfaces::INTERFACE;
+use crate::common::key;
+use crate::common::text::replaced;
 
 #[test]
 fn a_copy_names_its_interface_and_its_nodes_by_handle_and_label() {

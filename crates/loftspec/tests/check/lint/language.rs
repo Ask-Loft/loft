@@ -1,13 +1,14 @@
 //! The language rules `LQ-001`..`LQ-009` and the texts they read (F-20).
 
-use crate::common::check::lint::{added, configured, findings, keys, of, severity};
-use crate::common::{
-    component, criterion, key, requirement, root, small_document, with_hyphenated_tag,
-};
 use loftspec::base::content::statement::Statement;
 use loftspec::base::text::tokenize;
 use loftspec::inspect::lint::{Finding, RuleId, Severity};
 use loftspec::model::document::Document;
+
+use crate::common::check::lint::{added, configured, findings, keys, of, severity};
+use crate::common::{
+    component, criterion, key, requirement, root, small_document, with_hyphenated_tag,
+};
 
 /// The small document with one more Requirement under F-1, its statement stored as text.
 fn with_statement(text: &str) -> Document {

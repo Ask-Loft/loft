@@ -1,17 +1,18 @@
 //! The term list: its file, its entries' fields and order, its keys, its root, and how the
 //! projections show it.
 
-use crate::common::text::formatted;
-use crate::common::text::{files, path, text};
-use crate::common::{key, small_document, term};
 use loftspec::change::fmt::format;
-use loftspec::codec::{self, Files, Problem};
+use loftspec::codec;
+use loftspec::codec::{Files, Problem};
 use loftspec::interop::render::render;
 use loftspec::model::document::{Document, TermEntry};
 use loftspec::model::hash::{Views, hash_document, hash_indexed_with_views};
 use loftspec::model::index::Indexed;
 use loftspec::paths::TERMS;
 use serde_json::{Value, json};
+
+use crate::common::text::{files, formatted, path, text};
+use crate::common::{key, small_document, term};
 
 /// The small document with a term list.
 fn with_terms(terms: Vec<TermEntry>) -> Document {

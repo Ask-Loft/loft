@@ -3,15 +3,15 @@
 
 use std::fs;
 
-use crate::common::schema;
-use crate::common::snapshot::snapshot;
-use crate::common::{Scratch, stderr, stdout};
-use crate::project::skill::install::{CLAUDE, CODEX, installed};
 use loftspec::model::counters::Counters;
 use loftspec::model::document::Document;
 use loftspec_store::{DocumentStore as _, FileStore};
 use serde_json::Value;
 use software_plant::real_git::git_output;
+
+use super::skill::install::{CLAUDE, CODEX, installed};
+use crate::common::snapshot::snapshot;
+use crate::common::{Scratch, schema, stderr, stdout};
 
 /// A directory where `loft init` ran and succeeded.
 fn initialized() -> Scratch {
@@ -117,10 +117,7 @@ fn a_tree_already_there_is_refused_and_left_as_it_was() {
 
 /// The one JSON document a run printed, held to the `loft init` schema.
 fn json_of(output: &std::process::Output) -> Value {
-    schema::conforming(
-        &output.stdout,
-        include_str!("../../../../schemas/init.json"),
-    )
+    schema::conforming(&output.stdout, crate::schema_json!("init"))
 }
 
 #[test]

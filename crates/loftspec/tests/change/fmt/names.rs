@@ -1,12 +1,13 @@
 //! References written by name (the `loft fmt` Feature; Keys): while formatting, a reference may
 //! name its target instead of carrying its key, and the formatter writes the key in its place.
 
-use crate::common::small_document;
-use crate::common::text::formatted;
-use crate::common::text::{COMPONENT, DECISION, FEATURE, PRODUCT, path, text};
 use loftspec::base::yaml::{Location, Position};
 use loftspec::change::fmt::format;
-use loftspec::codec::{self, Files, Problem, Site};
+use loftspec::codec;
+use loftspec::codec::{Files, Problem, Site};
+
+use crate::common::small_document;
+use crate::common::text::{COMPONENT, DECISION, FEATURE, PRODUCT, formatted, path, text};
 
 const UUID_V7: &str = "00000000-0000-7000-8000-000000000017";
 const ULID: &str = "00000000-0000-7000-8000-000000000018";

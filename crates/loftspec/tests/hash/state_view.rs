@@ -3,19 +3,21 @@
 
 use std::collections::BTreeMap;
 
-use crate::common::publishing::publish_after;
-use crate::common::small_document;
-use crate::common::text::linted;
 use loftspec::base::content::ext::ExtValue;
 use loftspec::base::names::Namespace;
 use loftspec::base::yaml::{ErrorKind, Location};
 use loftspec::canonical::{Domain, digest};
 use loftspec::change::publish::{Lock, Publication, ReadTree, Root, Unverified, verify};
-use loftspec::codec::{self, Files, Problem, lint_configuration};
+use loftspec::codec;
+use loftspec::codec::{Files, Problem, lint_configuration};
 use loftspec::model::document::Document;
 use loftspec::model::hash::{StateView, hash_document, lint_digest, state_root, state_view};
 use loftspec::paths::{LINT as LINT_FILE, SpecPath};
 use serde_json::{Value, json};
+
+use crate::common::publishing::publish_after;
+use crate::common::small_document;
+use crate::common::text::linted;
 
 const LINT: &str = "rules:\n  - rule: LQ-005\n    enabled: false\n";
 /// Another lint configuration.

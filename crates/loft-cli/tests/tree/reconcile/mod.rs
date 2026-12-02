@@ -8,10 +8,10 @@ mod located;
 use std::fs;
 use std::process::Output;
 
-use crate::common::schema;
-use crate::common::snapshot::snapshot;
-use crate::common::{Scratch, stderr, stdout};
 use serde_json::Value;
+
+use crate::common::snapshot::snapshot;
+use crate::common::{Scratch, schema, stderr, stdout};
 
 pub(crate) const AC_1: &str = "00000000-0000-4000-8000-000000000029";
 pub(crate) const AC_2: &str = "00000000-0000-4000-8000-00000000002a";
@@ -61,10 +61,7 @@ pub(crate) fn findings(output: &Output) -> Vec<(String, String)> {
 }
 
 pub(crate) fn json_of(output: &Output) -> Value {
-    schema::conforming(
-        &output.stdout,
-        include_str!("../../../../../schemas/reconcile.json"),
-    )
+    schema::conforming(&output.stdout, crate::schema_json!("reconcile"))
 }
 
 #[test]

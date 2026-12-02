@@ -4,7 +4,6 @@
 //! nodes counted by kind.
 
 use serde_json::Value;
-
 use software_plant::GitScenario;
 
 use crate::common::tree;

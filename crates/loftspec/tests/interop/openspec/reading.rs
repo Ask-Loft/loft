@@ -2,10 +2,11 @@
 //! of a project without one, and how a main spec's lines, fences, front matter and headings are
 //! read.
 
+use loftspec::interop::convert::openspec::{ConvertError, Project};
+
 use crate::common::convert::openspec::{
     AUTH, converted, features, one, project, requirements, try_convert,
 };
-use loftspec::interop::convert::openspec::{ConvertError, Project};
 
 fn capability_ids(project: &Project) -> Vec<String> {
     converted(project)

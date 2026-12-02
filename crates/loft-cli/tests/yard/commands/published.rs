@@ -3,17 +3,7 @@
 //! for Yard Log the base branch does not hold, and a second time, changing no file.
 
 use crate::common::snapshot::snapshot;
-use crate::common::yard::{ASK, BRANCH, Yard, block, document, on_head as on};
-
-/// The Reading List's tree with the closed Yard Log of [`BRANCH`], now on `develop`.
-pub(crate) fn merged() -> Yard {
-    let mut yard = Yard::with_spec();
-    yard.git = on(BRANCH);
-    yard.write("s1", ASK, &[]);
-    yard.run(&["close", "--session", "s1"]);
-    yard.git = on("develop");
-    yard
-}
+use crate::common::yard::{BRANCH, Yard, block, document, merged, on_head as on};
 
 fn published(yard: &Yard, branch: &str) -> (Option<i32>, serde_json::Value) {
     let output = yard.run(&[

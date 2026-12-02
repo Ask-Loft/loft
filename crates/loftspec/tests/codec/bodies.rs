@@ -1,14 +1,15 @@
 //! Bodies and Sections through a write and a read of the whole tree: body text comes back byte
 //! for byte, and child Sections come back in the order they were written.
 
-use crate::common::fields::scalar;
-use crate::common::text::PRODUCT;
-use crate::common::{key, section, small_document};
 use loftspec::codec;
 use loftspec::model::document::Document;
 use loftspec::model::hash::hash_document;
 use loftspec::model::tree::Section;
 use proptest::prelude::*;
+
+use crate::common::fields::scalar;
+use crate::common::text::PRODUCT;
+use crate::common::{key, section, small_document};
 
 /// The small document with its Feature's body set to `body`.
 fn with_feature_body(body: &str) -> Document {

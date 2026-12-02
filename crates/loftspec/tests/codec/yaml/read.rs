@@ -1,6 +1,7 @@
 //! The strict reader of the YAML subset (F-8, F-9, ADR-14).
 
-use loftspec::base::yaml::{self, Entry, ErrorKind, Location, Node, Position, Style, Value};
+use loftspec::base::yaml;
+use loftspec::base::yaml::{Entry, ErrorKind, Location, Node, Position, Style, Value};
 
 fn read(text: &str) -> Node {
     yaml::read(text.as_bytes())

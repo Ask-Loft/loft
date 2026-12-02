@@ -6,15 +6,12 @@ mod connected_reach;
 mod copies;
 mod former;
 mod meet_contract;
-pub(crate) mod notice;
+mod notice;
 mod settle;
 
 use std::fs;
 use std::process::Output;
 
-use crate::common::schema;
-use crate::common::snapshot::{changed, snapshot};
-use crate::common::{EPOCH, Scratch, stderr, stdout};
 use loftspec::change::publish::{LOCK, Lock};
 use loftspec::codec::Files;
 use loftspec_store::FileStore;
@@ -22,6 +19,9 @@ use serde_json::Value;
 use software_plant::clock::EPOCH_ENV;
 use software_plant::git::OPTIONAL_LOCKS_ENV;
 use software_plant::{Clock, GitScenario};
+
+use crate::common::snapshot::{changed, snapshot};
+use crate::common::{EPOCH, Scratch, schema, stderr, stdout};
 
 /// Runs `loft` in a clean repository on `main` at [`EPOCH`].
 fn on_main(scratch: &Scratch, args: &[&str]) -> Output {
@@ -43,10 +43,7 @@ fn format_files(scratch: &Scratch) -> (Files, Option<String>) {
 }
 
 fn json(output: &Output) -> Value {
-    schema::conforming(
-        &output.stdout,
-        include_str!("../../../../../schemas/publish.json"),
-    )
+    schema::conforming(&output.stdout, crate::schema_json!("publish"))
 }
 
 /// Leaves the binding of `label` out of `spec/labels.yaml`, so the next publish allocates.

@@ -8,25 +8,15 @@ use std::path::{Path, PathBuf};
 use loftspec_store::FileStore;
 use serde_json::{Value, json};
 
-use crate::common::commands::COMMANDS;
+use crate::common::commands::{COMMANDS, tagged, tagged_commands};
 use crate::common::schema::conforming;
 use crate::common::snapshot::snapshot;
-use crate::common::{Scratch, stderr, stdout};
-use crate::conformance::{tagged, tagged_commands};
-
-const PRODUCT: &str = "products/reading-list/product.yaml";
+use crate::common::{PRODUCT, Scratch, broken, stderr, stdout};
 
 const TAG: &str = "reads-tree";
 
 fn schemas() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../schemas")
-}
-
-/// A scratch tree whose product file holds a comment, which the reader refuses at line 1.
-pub fn broken() -> Scratch {
-    let scratch = Scratch::with_reading_list();
-    scratch.edit(PRODUCT, "\nslug:", " # a note\nslug:");
-    scratch
 }
 
 /// What the command printed, standard output then standard error.

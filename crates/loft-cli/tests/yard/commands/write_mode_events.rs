@@ -5,7 +5,7 @@ use serde_json::Value;
 
 use crate::common::served::Served;
 use crate::common::yard::Yard;
-use crate::yard::serve::events::log;
+use crate::common::yard::events::log;
 
 const STAGE: &str = r#"[{"id": "build", "kind": "stage", "title": "Build", "status": "planned"}]"#;
 

@@ -12,10 +12,10 @@ mod settings;
 use std::fs;
 use std::process::Command;
 
-use crate::common::schema;
-use crate::common::workflow::job;
-use crate::common::{Scratch, isolate, stderr, workspace};
 use serde_json::{Value, json};
+
+use crate::common::workflow::job;
+use crate::common::{Scratch, isolate, schema, stderr, workspace};
 
 pub(crate) fn read(path: &str) -> Value {
     let text = fs::read_to_string(workspace().join(path)).unwrap_or_else(|_| panic!("no {path}"));
@@ -68,10 +68,7 @@ fn package_check() -> Value {
         "{}",
         stderr(&output)
     );
-    schema::conforming(
-        &output.stdout,
-        include_str!("../../../../../schemas/skill-package.json"),
-    )
+    schema::conforming(&output.stdout, crate::schema_json!("skill-package"))
 }
 
 #[test]

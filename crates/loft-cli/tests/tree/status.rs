@@ -3,14 +3,14 @@
 //! removed since HEAD left it, over the Reading List.
 
 use std::fs;
-use std::process::Output;
 
-use crate::common::base::{COMMIT, based_on_now};
-use crate::common::schema;
-use crate::common::snapshot::snapshot;
-use crate::common::{EPOCH, Scratch, stderr, stdout};
 use serde_json::Value;
 use software_plant::{Clock, GitScenario};
+
+use crate::common::base::{COMMIT, based_on_now};
+use crate::common::snapshot::snapshot;
+use crate::common::status::{json, status};
+use crate::common::{EPOCH, Scratch, stderr, stdout};
 
 const FEATURE: &str = "products/reading-list/shelf/remove-a-book.yaml";
 /// The criterion AC-4 of the Feature "Remove a book", under RQ-3.
@@ -18,19 +18,6 @@ const ABSENT: &str = "00000000-0000-4000-8000-00000000002f";
 /// The criterion AC-5 of the Feature "Remove a book", under RQ-4.
 const GONE: &str = "00000000-0000-4000-8000-000000000031";
 const ADDED: &str = "00000000-0000-4000-8000-0000000000aa";
-
-pub(crate) fn json(output: &Output) -> Value {
-    schema::conforming(
-        &output.stdout,
-        include_str!("../../../../schemas/status.json"),
-    )
-}
-
-pub(crate) fn status(scratch: &Scratch, args: &[&str], git: &GitScenario) -> Output {
-    let mut all = vec!["status"];
-    all.extend_from_slice(args);
-    scratch.loft_with(&all, Some(git), &Clock::fixed(EPOCH))
-}
 
 /// The keys of one of the base's lists.
 pub(crate) fn keys(document: &Value, list: &str) -> Vec<String> {

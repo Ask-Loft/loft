@@ -6,15 +6,15 @@ use serde_json::{Value, json};
 
 use crate::common::served::Served;
 use crate::common::yard::Yard;
-use crate::yard::claude::guards::{PRODUCT, denied};
+use crate::common::yard::claude::{PRODUCT, denied};
+use crate::common::yard::events::{dir, post};
 use crate::yard::codex::guards::{patching, spec_patch};
 use crate::yard::codex::{event, hook, queue, state};
-use crate::yard::serve::events::{dir, post};
 
 /// The Reading List's tree with Yard Log open on an active stage, its page server serving it,
 /// and a change under `spec/` that git sees.
 fn served() -> (Yard, Served) {
-    let (mut yard, served) = crate::yard::claude::guards::served();
+    let (mut yard, served) = crate::common::yard::claude::served();
     yard.git = yard.git.clone().with("M ", PRODUCT);
     (yard, served)
 }

@@ -3,19 +3,12 @@
 use serde_json::{Value, json};
 
 use crate::common::served::Served;
+use crate::common::yard::events::{descriptor, event, post, session_file};
 use crate::common::yard::{ASK, Yard};
-use crate::yard::serve::events::{event, post, session_file};
 
 /// A stage planned, not active: Yard Log open, with no working stage of the session's agents.
 const PLANNED: &str =
     r#"[{"id": "later", "kind": "stage", "title": "Later", "status": "planned"}]"#;
-
-pub(crate) fn descriptor(usage: &[&str]) -> Value {
-    json!({"format":"yard-adapter/1", "version":"1.0.0", "capabilities": {
-        "events":["turn.start", "turn.end", "request"], "usage":usage,
-        "nativeQuestions":false, "nativePlans":false, "taskMirroring":true
-    }})
-}
 
 #[test]
 fn an_adapter_descriptor_is_kept_without_a_token_event_and_survives_replay() {

@@ -7,10 +7,11 @@
 use std::path::PathBuf;
 use std::process::Command;
 
-use crate::common::Scratch;
-use crate::real_git::{git, real_git, reply, simulated};
 use loftspec_store::repository::{CHANGED, Committing, GitCommand, STAGED, UNSTAGED};
 use software_plant::GitScenario;
+
+use super::real_git::{git, real_git, reply, simulated};
+use crate::common::Scratch;
 
 /// A repository holding `spec/tags.yaml`, `README.md` and `src/lib.rs`, committed on `main`.
 fn committed(dir: &Scratch) -> PathBuf {

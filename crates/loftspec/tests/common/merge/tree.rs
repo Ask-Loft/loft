@@ -4,7 +4,8 @@
 use std::fmt::Write as _;
 
 use loftspec::change::merge::{MergedTree, merge_file, merge_tree};
-use loftspec::codec::{self, Files};
+use loftspec::codec;
+use loftspec::codec::Files;
 use loftspec::ids::RequirementId;
 use loftspec::model::document::Document;
 use loftspec::model::tree::{Feature, Requirement};

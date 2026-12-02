@@ -4,14 +4,15 @@
 
 use std::fmt::Write as _;
 
+use loftspec::ids::{ComponentId, CriterionId, RequirementId};
+use loftspec::model::document::Document;
+
 use crate::common::merge::tree::{
     ALIASES_FEATURE, LABELS_FEATURE, carried, dump, features, file, merged, moved, read,
     requirement_4, requirements, three_features, two_features,
 };
 use crate::common::text::{COMPONENT, FEATURE};
 use crate::common::{component, criterion, key, requirement, root, slug};
-use loftspec::ids::{ComponentId, CriterionId, RequirementId};
-use loftspec::model::document::Document;
 
 /// `base` with the Requirement keyed 41 moved from `Labels` to the end of `Keys`.
 fn moved_41(base: &Document) -> Document {

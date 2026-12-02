@@ -6,11 +6,11 @@ use std::process::{Command, Output};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::{env, fs, process};
 
-use crate::common::schema;
-use crate::common::{isolate, tree};
 use loftspec::codec;
 use loftspec::interop::convert::v1::convert;
 use loftspec::interop::convert::v1::export::Export;
+
+use crate::common::{isolate, schema, tree};
 
 const READING_LIST: &str = concat!(
     env!("CARGO_MANIFEST_DIR"),
@@ -255,7 +255,7 @@ fn a_value_that_is_not_a_positive_integer_is_reported_with_its_prefix() {
 
 #[test]
 fn json_output_matches_the_schema() {
-    let schema = include_str!("../../../../schemas/import.json");
+    let schema = crate::schema_json!("import");
     let dir = Empty::new();
     let output = dir.import(&["--format", "json"]);
     assert_eq!(output.status.code(), Some(0));

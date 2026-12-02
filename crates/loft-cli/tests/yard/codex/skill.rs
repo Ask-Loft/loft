@@ -268,7 +268,7 @@ fn codex_decision_guidance_uses_automatic_monitoring_with_explicit_wait_fallback
 fn codex_cache_write_guidance_lies_in_the_skill_and_not_in_the_session_context() {
     let text = adaptation();
     let yard = crate::common::yard::Yard::opted_in();
-    let reply = crate::yard::codex::hook(&yard, &crate::yard::codex::event(&yard, "SessionStart"));
+    let reply = super::hook(&yard, &super::event(&yard, "SessionStart"));
     let context = reply["hookOutput"]["hookSpecificOutput"]["additionalContext"]
         .as_str()
         .unwrap();

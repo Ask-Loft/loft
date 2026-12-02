@@ -9,10 +9,10 @@ use std::fs;
 use serde_json::{Value, json};
 use software_plant::{Clock, GitScenario};
 
+use super::schema_fields;
 use crate::common::snapshot::snapshot;
 use crate::common::yard::{Yard, document};
 use crate::common::{EPOCH, Scratch, workspace};
-use crate::yard::commands::schema_fields;
 
 fn protocol(scratch: &Scratch, git: Option<&GitScenario>) -> Value {
     protocol_with(scratch, git, &[])

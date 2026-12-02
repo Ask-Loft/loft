@@ -7,8 +7,7 @@ use std::fs;
 use serde_json::{Value, json};
 
 use crate::common::Scratch;
-use crate::common::yard::{ASK, BRANCH, Yard, block, document};
-use crate::yard::commands::wait::wait;
+use crate::common::yard::{ASK, BRANCH, Yard, block, document, wait};
 
 const THERE: &str = r#"[{"id": "there", "kind": "stage", "title": "There", "status": "active"}]"#;
 const THERE_DONE: &str =

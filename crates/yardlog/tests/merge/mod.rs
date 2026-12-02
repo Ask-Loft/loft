@@ -6,13 +6,13 @@ mod three_way;
 use std::collections::BTreeMap;
 
 use serde_json::json;
-use yardlog::YardLog;
 use yardlog::actor::act::{Actor, Channel};
 use yardlog::codec::ROOT;
 use yardlog::log::Arrival;
 use yardlog::merge::merge_file;
-use yardlog::query::{self, State};
+use yardlog::query::State;
 use yardlog::write::{Context, respond, settle};
+use yardlog::{YardLog, query};
 
 use crate::common::{
     answer, at, context, handle, main_agent, opened, other_session, person, planned, question,

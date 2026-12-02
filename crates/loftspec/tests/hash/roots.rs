@@ -1,9 +1,5 @@
 //! The edges, registry, decisions, content, binding and state roots (F-4, F-5).
 
-use crate::common::interfaces::{INTERFACE, interface, with_interface};
-use crate::common::{
-    component, fresh_key, key, label, product, root, small_document, small_document_with,
-};
 use loftspec::base::names::CategoryName;
 use loftspec::canonical::{Digest, Domain, digest};
 use loftspec::ids::{
@@ -17,6 +13,11 @@ use loftspec::model::edge::Edge;
 use loftspec::model::hash::{ContentHash, Roots, hash_document, hash_indexed_with_views};
 use loftspec::model::index::{Indexed, IntegrityError};
 use serde_json::json;
+
+use crate::common::interfaces::{INTERFACE, interface, with_interface};
+use crate::common::{
+    component, fresh_key, key, label, product, root, small_document, small_document_with,
+};
 
 fn roots(document: &Document) -> Roots {
     hash_document(document).expect("the document hashes").roots

@@ -1,10 +1,11 @@
 //! The rules over the term list: `SH-011`, a name or alias two terms carry, and `LQ-010`, an
 //! alias in prose (F-19, F-20).
 
-use crate::common::check::lint::{added, findings, keys, of, severity};
-use crate::common::{criterion, key, requirement, small_document, term};
 use loftspec::inspect::lint::{RuleId, Severity};
 use loftspec::model::document::{Document, TermEntry};
+
+use crate::common::check::lint::{added, findings, keys, of, severity};
+use crate::common::{criterion, key, requirement, small_document, term};
 
 /// The small document with the term "record" (alias "entry") and one more Requirement under
 /// F-1 whose statement is `text` and whose criterion is `criterion_name`.

@@ -6,8 +6,8 @@ use std::fs;
 
 use serde_json::Value;
 
+use super::reports::{CHANGE_LOG, node, parent, report};
 use crate::common::yard::Yard;
-use crate::yard::views::reports::{CHANGE_LOG, node, parent, report};
 
 /// The Reading List's Product, whose Shelf Feature Group holds a Constraint.
 const PRODUCT: &str = "products/reading-list/product.yaml";

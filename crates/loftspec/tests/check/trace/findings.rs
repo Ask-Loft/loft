@@ -2,16 +2,17 @@
 //! over the small document: its nodes in scope are criterion 5, CON-2 (9) and CON-1 (7); QA-1
 //! (8) and QA-2 (10) are sampled, and every other node is of another kind.
 
-use crate::common::check::trace::{
-    Files, SOURCE, all_reviewed, files, found, hashes, reviewed, run, test, tested, tests_of,
-};
-use crate::common::{key, label, small_document};
 use loftspec::base::content::attributes::VerificationFate;
 use loftspec::identity::Key;
 use loftspec::ids::CriterionId;
 use loftspec::inspect::lint::Severity;
 use loftspec::inspect::trace::{Refusal, TestFile, Trace, TraceRule, accept, accept_stale};
 use sha2::{Digest as _, Sha256};
+
+use crate::common::check::trace::{
+    Files, SOURCE, all_reviewed, files, found, hashes, reviewed, run, test, tested, tests_of,
+};
+use crate::common::{key, label, small_document};
 
 /// The digest of a test whose canonical text is `canonical`.
 fn digest_of(canonical: &str) -> loftspec::canonical::Digest {

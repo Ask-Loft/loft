@@ -2,9 +2,10 @@
 //! has one and the key of the node it concerns where there is one, and none for a faithful
 //! project.
 
-use crate::common::convert::openspec::{AUTH, converted, one, project};
 use loftspec::identity::Key;
 use loftspec::interop::convert::openspec::{Conversion, Finding, Project, Rule};
+
+use crate::common::convert::openspec::{AUTH, converted, one, project};
 
 fn of(conversion: &Conversion, rule: Rule) -> Vec<Finding> {
     conversion

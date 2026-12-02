@@ -3,13 +3,12 @@
 
 use std::collections::BTreeMap;
 use std::fs;
-
 use std::process::{Command, Output};
 
-use crate::common::schema;
-use crate::common::{EPOCH, Scratch, stderr, stdout};
 use serde_json::Value;
 use software_plant::Clock;
+
+use crate::common::{EPOCH, Scratch, schema, stderr, stdout};
 
 /// Every file under `spec/` with its bytes.
 fn tree(scratch: &Scratch) -> BTreeMap<String, Vec<u8>> {
@@ -30,10 +29,7 @@ fn tree(scratch: &Scratch) -> BTreeMap<String, Vec<u8>> {
 
 /// The JSON document a render printed, held to the render schema.
 fn json_of(output: &Output) -> Value {
-    schema::conforming(
-        &output.stdout,
-        include_str!("../../../../schemas/render.json"),
-    )
+    schema::conforming(&output.stdout, crate::schema_json!("render"))
 }
 
 fn exists(scratch: &Scratch, path: &str) -> bool {

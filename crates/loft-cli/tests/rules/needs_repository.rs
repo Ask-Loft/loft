@@ -4,11 +4,11 @@
 
 use std::process::Output;
 
-use crate::common::commands::{COMMANDS, fixture};
+use software_plant::{Clock, GitScenario};
+
+use crate::common::commands::{COMMANDS, fixture, tagged};
 use crate::common::snapshot::snapshot;
 use crate::common::{EPOCH, Scratch, stderr};
-use crate::conformance::tagged;
-use software_plant::{Clock, GitScenario};
 
 const TAG: &str = "needs-repository";
 

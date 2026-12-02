@@ -12,7 +12,8 @@ use software_plant::remote::RemoteScenario;
 use software_plant::remote::wire::{pairs, value};
 
 use crate::common::remote::connected::{Connected, connected};
-use crate::common::remote::signed_in::{self, granted, keep, sign_ins, sign_ins_file};
+use crate::common::remote::signed_in;
+use crate::common::remote::signed_in::{granted, keep, sign_ins, sign_ins_file};
 
 /// A tree at its remote's head, under `scenario`, whose kept sign-in expires in a minute.
 fn expiring(scenario: impl FnOnce(&str) -> RemoteScenario) -> (Connected, Value) {

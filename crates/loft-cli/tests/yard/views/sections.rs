@@ -4,9 +4,9 @@
 
 use serde_json::Value;
 
+use super::constraints::{ADD_A_BOOK, assert_boxed_beneath, diagram};
+use super::reports::node;
 use crate::common::yard::Yard;
-use crate::yard::views::constraints::{ADD_A_BOOK, assert_boxed_beneath, diagram};
-use crate::yard::views::reports::node;
 
 /// The Component that holds a Section in [`with_sections`].
 const SHELF_STORE: &str = "components/shelf-store.yaml";

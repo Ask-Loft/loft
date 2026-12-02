@@ -6,9 +6,10 @@
 use std::process::Output;
 use std::time::{Duration, Instant};
 
+use software_plant::{Clock, Collector};
+
 use crate::common::telemetry::{asking, seen, sending};
 use crate::common::{EPOCH, Scratch, stderr, stdout};
-use software_plant::{Clock, Collector};
 
 /// Runs `loft check --fail-on hint` in the Reading List, sending to `address`.
 fn run(scratch: &Scratch, address: &str) -> (Output, Duration) {

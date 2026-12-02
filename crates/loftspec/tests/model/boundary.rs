@@ -1,12 +1,10 @@
 //! A Component's boundary (F-50, ADR-15): the field in the text form and the content view,
 //! how a subtree takes it on, the validator's rule, the obligation rules and the rendering.
 
-use crate::common;
-use crate::common::text::{COMPONENT, edited, files, text};
-use crate::common::{key, small_document};
 use loftspec::base::content::attributes::Boundary;
 use loftspec::canonical::canonical_bytes;
-use loftspec::codec::{self, Problem, Sites};
+use loftspec::codec;
+use loftspec::codec::{Problem, Sites};
 use loftspec::identity::Key;
 use loftspec::ids::{ComponentId, ConstraintId};
 use loftspec::inspect::lint::{LintConfig, RuleId, lint};
@@ -16,6 +14,10 @@ use loftspec::model::document::Document;
 use loftspec::model::hash::ContentHash;
 use loftspec::model::tree::{Constraint, Details};
 use loftspec::model::validate::{ValidationError, validate};
+
+use crate::common;
+use crate::common::text::{COMPONENT, edited, files, text};
+use crate::common::{key, small_document};
 
 fn external_document() -> Document {
     let mut document = small_document();

@@ -2,15 +2,16 @@
 //! lists, code spans, fenced code blocks, emphasis and links; and a body that holds one is read
 //! and linted, not refused.
 
-use crate::common::check::lint::{findings, keys, of, severity};
-use crate::common::text::with_feature_body;
-use crate::common::{key, small_document};
 use loftspec::codec::Files;
 use loftspec::ids::SectionId;
 use loftspec::inspect::check::{Checked, check};
 use loftspec::inspect::lint::{RuleId, Severity};
 use loftspec::model::document::Document;
 use loftspec::model::tree::Section;
+
+use crate::common::check::lint::{findings, keys, of, severity};
+use crate::common::text::with_feature_body;
+use crate::common::{key, small_document};
 
 /// The small document with the Feature's body set to `body`.
 fn with_body(body: &str) -> Document {

@@ -41,7 +41,7 @@ fn a_codex_worker_delivers_activity_and_recovers_a_stopped_page_server() {
     let mut running = worker(&yard, &input, served.port);
     assert!(within(Duration::from_secs(5), || !events(&yard).is_empty()));
     assert!(within(Duration::from_secs(3), || {
-        let state = crate::yard::codex::state(&yard);
+        let state = super::state(&yard);
         state["events"].as_array().unwrap().is_empty()
             && state["in_flight"].as_array().unwrap().is_empty()
     }));
@@ -65,7 +65,7 @@ fn a_codex_worker_delivers_activity_and_recovers_a_stopped_page_server() {
         recovered,
         "events: {:?}; state: {}; server: {}; worker: {:?}",
         events(&yard),
-        crate::yard::codex::state(&yard),
+        super::state(&yard),
         yard.home_file("server.json"),
         running.0.try_wait()
     );

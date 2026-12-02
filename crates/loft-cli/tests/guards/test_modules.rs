@@ -3,7 +3,7 @@
 //! by itself: a file that no module file declares would never be compiled or run. A guard fails
 //! on such a file, at any depth of `tests/`.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::fs;
 
 use crate::common::{shown, sources, workspace};
@@ -13,32 +13,19 @@ fn declares(text: &str, name: &str) -> bool {
     let declaration = format!("mod {name};");
     text.lines().any(|line| {
         let line = line.trim();
-        let line = line
-            .strip_prefix("pub(crate) ")
-            .or_else(|| line.strip_prefix("pub "))
-            .unwrap_or(line);
+        let line = match line.strip_prefix("pub") {
+            Some(rest) if rest.starts_with('(') => {
+                rest.split_once(") ").map_or(line, |(_, rest)| rest)
+            }
+            Some(rest) => rest.trim_start(),
+            None => line,
+        };
         line == declaration
     })
 }
 
-/// The files that `text`, the module file at `file`, mounts with `#[path = "…"]`, by their path
-/// from `tests/`.
-fn mounted(file: &str, text: &str) -> Vec<String> {
-    let dir = file.rsplit_once('/').map_or("", |(dir, _)| dir);
-    text.lines()
-        .filter_map(|line| line.trim().strip_prefix("#[path = \"")?.strip_suffix("\"]"))
-        .map(|path| {
-            if dir.is_empty() {
-                path.to_owned()
-            } else {
-                format!("{dir}/{path}")
-            }
-        })
-        .collect()
-}
-
 /// Whether the module file of the directory above `file` declares it: `main.rs` for a file
-/// directly in `tests/`, else the directory's `mod.rs` or the file named as the directory.
+/// directly in `tests/`, else the directory's `mod.rs`.
 fn declared(files: &BTreeMap<String, String>, file: &str) -> bool {
     let (dir, stem) = file.rsplit_once('/').unwrap_or(("", file));
     let stem = stem.strip_suffix(".rs").unwrap_or(stem);
@@ -47,26 +34,19 @@ fn declared(files: &BTreeMap<String, String>, file: &str) -> bool {
     } else {
         (dir, stem)
     };
-    let parents = if dir.is_empty() {
-        vec!["main.rs".to_owned()]
+    let parent = if dir.is_empty() {
+        "main.rs".to_owned()
     } else {
-        vec![format!("{dir}/mod.rs"), format!("{dir}.rs")]
+        format!("{dir}/mod.rs")
     };
-    parents
-        .iter()
-        .any(|parent| files.get(parent).is_some_and(|text| declares(text, name)))
+    files.get(&parent).is_some_and(|text| declares(text, name))
 }
 
-/// The files of one `tests/`, by their path from it, that no module file declares or mounts.
+/// The files of one `tests/`, by their path from it, that no module file declares.
 fn undeclared(files: &BTreeMap<String, String>) -> Vec<String> {
-    let mounts: BTreeSet<String> = files
-        .iter()
-        .flat_map(|(file, text)| mounted(file, text))
-        .collect();
     files
         .keys()
-        .filter(|file| file.as_str() != "main.rs")
-        .filter(|file| !mounts.contains(*file) && !declared(files, file))
+        .filter(|file| file.as_str() != "main.rs" && !declared(files, file))
         .cloned()
         .collect()
 }
@@ -102,19 +82,15 @@ fn every_test_file_is_declared_in_its_crate_s_test_binary() {
 #[test]
 fn a_test_file_no_module_file_declares_is_reported_at_any_depth() {
     let tree: BTreeMap<String, String> = [
-        (
-            "main.rs",
-            "mod check;\n#[cfg(unix)]\nmod yard;\n#[path = \"support/oracle.rs\"]\nmod oracle;\n",
-        ),
+        ("main.rs", "mod check;\n#[cfg(unix)]\nmod yard;\n"),
         ("check.rs", ""),
         ("fmt.rs", ""),
         ("yard/mod.rs", "//! Yard.\n\npub mod codex;\nmod page;\n"),
-        ("yard/codex.rs", "mod guards;\n"),
+        ("yard/codex/mod.rs", "pub(super) mod guards;\n"),
         ("yard/codex/guards.rs", ""),
         ("yard/codex/usage.rs", ""),
         ("yard/page.rs", ""),
         ("yard/serve.rs", ""),
-        ("support/oracle.rs", ""),
     ]
     .into_iter()
     .map(|(file, text)| (file.to_owned(), text.to_owned()))

@@ -9,18 +9,14 @@ use serde_json::Value;
 use software_plant::GitScenario;
 use software_plant::git::Call;
 
-use crate::common::schema;
-use crate::common::{Scratch, stderr, stdout};
+use crate::common::{Scratch, schema, stderr, stdout};
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// Each command that ends with the report, by its arguments, with the schema of its JSON document.
 const COMMANDS: [(&[&str], &str); 2] = [
-    (&["init"], include_str!("../../../../schemas/init.json")),
-    (
-        &["skill", "install"],
-        include_str!("../../../../schemas/skill.json"),
-    ),
+    (&["init"], crate::schema_json!("init")),
+    (&["skill", "install"], crate::schema_json!("skill")),
 ];
 
 /// A repository on `main` with the merge driver registered, whose hooks find this `loft`.

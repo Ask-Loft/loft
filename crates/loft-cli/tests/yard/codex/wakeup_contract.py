@@ -18,7 +18,7 @@ import termios
 from pathlib import Path
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-SOURCE = Path(__file__).with_name('codex_app_server_contract.py')
+SOURCE = Path(__file__).with_name('app_server_contract.py')
 spec = importlib.util.spec_from_file_location('peer', SOURCE)
 peer = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(peer)

@@ -7,9 +7,8 @@ use std::fs;
 use serde_json::json;
 
 use crate::common::snapshot::snapshot;
+use crate::common::yard::events::{described, event, open, post, tokens};
 use crate::common::yard::{BRANCH, Yard};
-use crate::yard::serve::consult::described;
-use crate::yard::serve::events::{event, open, post, tokens};
 
 /// A turn of session `s1`'s main agent, whose adapter counts consultations, that reads a file and
 /// makes one model request.

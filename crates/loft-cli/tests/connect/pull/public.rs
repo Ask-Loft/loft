@@ -3,15 +3,14 @@
 //! nothing written; a kept sign-in is still sent.
 
 use std::fs;
-use std::process::Command;
 
 use serde_json::json;
 use software_plant::BrowserScenario;
 use software_plant::remote::{RemoteScenario, Visibility};
 
 use crate::common::remote::connected::Connected;
-use crate::common::remote::signed_in::{self, document, granted, keep, kept_from, sign_ins_file};
-use crate::common::remote::{History, history, sent_to};
+use crate::common::remote::signed_in::{document, granted, keep, kept_from, sign_ins_file};
+use crate::common::remote::{History, history, homeless, sent_to, signed_in};
 use crate::common::tree;
 use crate::connect::pull::{behind, pull};
 
@@ -206,15 +205,6 @@ fn a_pull_whose_sign_in_was_made_for_a_former_resource_that_the_remote_refuses_n
     assert_eq!(requests(&run), [("/head".to_owned(), false)]);
     assert_eq!(tree(&run.scratch.0), before);
     assert_eq!(fs::read(sign_ins_file(&run.scratch)).unwrap(), file);
-}
-
-/// `command` with no configuration directory on any platform: no home, no `XDG_CONFIG_HOME` and
-/// no `APPDATA`.
-pub fn homeless(command: &mut Command) -> &mut Command {
-    for name in ["HOME", "USERPROFILE", "XDG_CONFIG_HOME", "APPDATA"] {
-        command.env_remove(name);
-    }
-    command
 }
 
 #[test]

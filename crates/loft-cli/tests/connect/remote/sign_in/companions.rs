@@ -10,12 +10,13 @@ use software_plant::BrowserScenario;
 use software_plant::remote::wire::pairs;
 use software_plant::remote::{Companion, CompanionFault, RESOURCE, Remote, RemoteScenario};
 
+use super::refusals::login;
 use crate::common::Scratch;
 use crate::common::remote::copies::{HANDLE, OTHER};
 use crate::common::remote::oauth::{RESOURCE_METADATA, companion_metadata, metadata, refresh};
 use crate::common::remote::others::listing;
-use crate::common::remote::signed_in::{self, sign_ins};
-use crate::connect::remote::sign_in::refusals::login;
+use crate::common::remote::signed_in;
+use crate::common::remote::signed_in::sign_ins;
 
 /// Every value of `name` in the query of `url`, in order.
 pub(crate) fn every(url: &str, name: &str) -> Vec<String> {

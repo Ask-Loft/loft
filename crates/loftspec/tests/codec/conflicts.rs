@@ -1,14 +1,15 @@
 //! The typed conflict record in the text form (F-34, RQ-220): where it may sit, how its
 //! sides are read and written, and what the reader refuses.
 
+use loftspec::base::yaml::{Location, Position};
+use loftspec::change::fmt::format;
+use loftspec::codec;
+use loftspec::codec::schema::Kind;
+use loftspec::codec::{Files, Problem, field, schema};
+
 use crate::common::text::{
     AFTER_CRITERIA, DECISION, FEATURE, SHALL_CONFLICT, edited, on_requirement, path, text,
 };
-use loftspec::base::yaml::{Location, Position};
-use loftspec::change::fmt::format;
-use loftspec::codec::schema;
-use loftspec::codec::schema::Kind;
-use loftspec::codec::{self, Files, Problem, field};
 
 /// The one read error a tree gives.
 fn refused(files: &Files) -> (Problem, Option<Location>) {

@@ -6,8 +6,6 @@
 mod copies;
 mod interfaces;
 
-use crate::common::Scratch;
-use crate::fixtures::{LINT_CONFIG, converted, with_lint};
 use loftspec::base::content::statement::{EarsForm, Statement};
 use loftspec::base::names::TagName;
 use loftspec::codec;
@@ -26,6 +24,9 @@ use loftspec::model::validate::{conflict_errors, validate};
 use loftspec::paths::{LINT, SpecPath};
 use loftspec::slug::Slug;
 use loftspec_store::{DocumentStore, FileStore, MemoryStore, Saved};
+
+use crate::common::Scratch;
+use crate::fixtures::{LINT_CONFIG, converted, with_lint};
 
 const READING_LIST: &str =
     include_str!("../../../../testdata/v1/reading-list/loft-authored-state.json");

@@ -16,11 +16,6 @@ mod withdrawn;
 
 use std::num::NonZeroU64;
 
-use crate::common::check::lint::{findings, keys_of, severity};
-use crate::common::text::{FEATURE, files, path};
-use crate::common::{
-    component, criterion, feature, key, product, requirement, root, small_document,
-};
 use loftspec::base::content::statement::Statement;
 use loftspec::base::names::TagName;
 use loftspec::codec;
@@ -30,6 +25,12 @@ use loftspec::inspect::lint::{Finding, LintConfig, RuleId, Severity, lint};
 use loftspec::model::document::{Document, TagEntry};
 use loftspec::model::edge::Edge;
 use loftspec::model::tree::{Constraint, Details};
+
+use crate::common::check::lint::{findings, keys_of, severity};
+use crate::common::text::{FEATURE, files, path};
+use crate::common::{
+    component, criterion, feature, key, product, requirement, root, small_document,
+};
 
 fn tag(name: &str) -> TagName {
     TagName::parse(name).unwrap()

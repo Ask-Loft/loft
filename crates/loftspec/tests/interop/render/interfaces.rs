@@ -1,11 +1,12 @@
 //! Interfaces in the Markdown projection: their own section after the Components, each rendered
 //! with its Requirements as a Feature is, and each Component's `provides` and `requires` lines.
 
-use crate::common::interfaces::provided_and_required;
-use crate::common::small_document;
 use loftspec::change::publish::allocate;
 use loftspec::interop::render::render;
 use loftspec::model::document::Document;
+
+use crate::common::interfaces::provided_and_required;
+use crate::common::small_document;
 
 /// The small document, published, whose root Component provides "Document lookup" (`IF-1`) and
 /// requires "Zeta feed" (`IF-2`).

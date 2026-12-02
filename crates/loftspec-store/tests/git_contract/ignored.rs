@@ -6,10 +6,11 @@
 use std::path::PathBuf;
 use std::process::Command;
 
-use crate::common::Scratch;
-use crate::real_git::{git, real_git, reply, simulated};
 use loftspec_store::repository::{GitCommand, IGNORED};
 use software_plant::GitScenario;
+
+use super::real_git::{git, real_git, reply, simulated};
+use crate::common::Scratch;
 
 /// A repository that ignores `*.bak` under `spec/`, all of `spec/tmp/` and `*.o` under `src/`,
 /// with `spec/tags.yaml` committed on `main`.

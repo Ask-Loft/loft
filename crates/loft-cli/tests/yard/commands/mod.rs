@@ -5,14 +5,14 @@
 mod answer;
 mod close;
 mod protocol;
-pub(crate) mod published;
+mod published;
 mod read;
 mod read_context;
 mod read_history;
 mod settle;
 mod take_up;
 mod task;
-pub(crate) mod wait;
+mod wait;
 mod write;
 mod write_guards;
 mod write_mode_events;
@@ -24,12 +24,10 @@ use serde_json::{Value, json};
 use software_plant::Clock;
 use yardlog_store::lock;
 
-use crate::common::commands::{COMMANDS, fixture};
-use crate::common::help;
+use crate::common::commands::{COMMANDS, fixture, tagged};
 use crate::common::snapshot::snapshot;
 use crate::common::yard::{ASK, BRANCH, EPOCH_TEXT, Yard, block, document, name_server};
-use crate::common::{EPOCH, stderr, workspace};
-use crate::conformance::tagged;
+use crate::common::{EPOCH, help, stderr, workspace};
 
 /// The entries of the yard commands in the command table.
 fn yard_entries() -> Vec<crate::common::commands::Entry> {

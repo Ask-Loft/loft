@@ -3,11 +3,10 @@
 
 use std::process::Output;
 
-use crate::common::schema;
-use crate::common::snapshot::snapshot;
-use crate::common::{Scratch, stderr, stdout};
-use crate::rules::reads_tree::broken;
 use serde_json::Value;
+
+use crate::common::snapshot::snapshot;
+use crate::common::{Scratch, broken, schema, stderr, stdout};
 
 const ADD_A_BOOK: &str = "00000000-0000-4000-8000-00000000001e";
 const FEATURE: &str = "products/reading-list/shelf/add-a-book.yaml";
@@ -21,10 +20,7 @@ fn matches(output: &Output) -> Vec<Vec<String>> {
 }
 
 fn json_of(output: &Output) -> Value {
-    schema::conforming(
-        &output.stdout,
-        include_str!("../../../../schemas/find.json"),
-    )
+    schema::conforming(&output.stdout, crate::schema_json!("find"))
 }
 
 #[test]

@@ -5,12 +5,12 @@
 use std::fs;
 use std::process::Output;
 
-use crate::common::base::{COMMIT, based_on_now};
-use crate::common::schema;
-use crate::common::{EPOCH, Scratch, stderr, stdout};
 use serde_json::Value;
 use sha2::{Digest as _, Sha256};
 use software_plant::{Clock, GitScenario};
+
+use crate::common::base::{COMMIT, based_on_now};
+use crate::common::{EPOCH, Scratch, schema, stderr, stdout};
 
 const FEATURE: &str = "products/reading-list/shelf/remove-a-book.yaml";
 const PLAIN: &str = "\"A removed book no longer lists.\"";
@@ -26,10 +26,7 @@ fn check(scratch: &Scratch, args: &[&str], git: &GitScenario) -> Output {
 }
 
 fn json(output: &Output) -> Value {
-    schema::conforming(
-        &output.stdout,
-        include_str!("../../../../schemas/check.json"),
-    )
+    schema::conforming(&output.stdout, crate::schema_json!("check"))
 }
 
 /// The Reading List, its base the tree as it is, then a vague quantifier added to a criterion.

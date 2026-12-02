@@ -5,10 +5,10 @@
 use std::fs;
 use std::process::Output;
 
-use crate::common::schema;
-use crate::common::{EPOCH, Scratch, stderr, stdout};
 use serde_json::{Value, json};
 use software_plant::{Clock, GitScenario};
+
+use crate::common::{EPOCH, Scratch, schema, stderr, stdout};
 
 const FEATURE: &str = "products/reading-list/sharing/share-a-list.yaml";
 
@@ -52,10 +52,7 @@ fn driver_with(
 
 /// The one JSON document a run printed, held to the `loft merge-driver` schema.
 fn json_of(output: &Output) -> Value {
-    schema::conforming(
-        &output.stdout,
-        include_str!("../../../../schemas/merge-driver.json"),
-    )
+    schema::conforming(&output.stdout, crate::schema_json!("merge-driver"))
 }
 
 const JSON: [&str; 2] = ["--format", "json"];

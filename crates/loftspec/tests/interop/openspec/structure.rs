@@ -2,12 +2,13 @@
 //! segment, a Feature per capability with its name, body and Sections, and Requirements,
 //! Criteria and Sections in source order.
 
-use crate::common::convert::openspec::{
-    AUTH, converted, features, one, openspec, project, requirements,
-};
 use loftspec::base::content::ext::ExtValue;
 use loftspec::interop::convert::openspec::Project;
 use loftspec::model::tree::Section;
+
+use crate::common::convert::openspec::{
+    AUTH, converted, features, one, openspec, project, requirements,
+};
 
 fn names(sections: &[Section]) -> Vec<&str> {
     sections

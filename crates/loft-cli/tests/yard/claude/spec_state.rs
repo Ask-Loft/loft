@@ -4,9 +4,9 @@
 use serde_json::{Value, json};
 
 use crate::common::served::Served;
+use crate::common::yard::claude::{hook, input};
+use crate::common::yard::events::log;
 use crate::common::yard::{ASK, Yard};
-use crate::yard::claude::hook::{hook, input};
-use crate::yard::serve::events::log;
 
 /// A repository holding the Reading List's `spec/`, with Yard Log open and its page server
 /// serving it.
@@ -112,7 +112,7 @@ fn only_a_tool_call_s_end_is_heard_for_spec() {
 
 #[test]
 fn a_tree_with_no_specification_posts_nothing() {
-    let (yard, _served) = crate::yard::serve::events::open();
+    let (yard, _served) = crate::common::yard::events::open();
     hook(&yard, &tool_end(&yard, None), None);
     assert_eq!(states(&yard), []);
 }

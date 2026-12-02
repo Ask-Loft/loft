@@ -1,10 +1,8 @@
-//! The integration tests of loftspec, as one binary: a module for each file beside
-//! this one, and the modules they share. One binary is linked once, and checked once by the
-//! operating system before its first run.
+//! The integration tests of loftspec, as one binary: a module for each group of the tests, a
+//! directory whose `mod.rs` declares its files, and the modules they share. One binary is linked
+//! once, and checked once by the operating system before its first run.
 
 mod common;
-#[path = "support/oracle.rs"]
-mod oracle;
 
 mod change;
 mod check;

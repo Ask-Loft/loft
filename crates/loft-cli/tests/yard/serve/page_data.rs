@@ -7,9 +7,7 @@ use std::fs;
 
 use serde_json::{Value, json};
 
-use crate::common::schema;
-use crate::common::served::Served;
-use crate::common::workspace;
+use crate::common::served::{Served, log_of};
 use crate::common::yard::{BRANCH, Yard, block};
 
 const NOTES: &str = r#"[
@@ -24,14 +22,6 @@ const NOTES: &str = r#"[
 /// `yard`'s Yard Log as the page reads it from `served`, held to the read schema.
 fn log(yard: &Yard, served: &Served) -> Value {
     log_of(yard, served, BRANCH)
-}
-
-/// `yard`'s Yard Log of `branch` as the page reads it from `served`, held to the read schema.
-pub fn log_of(yard: &Yard, served: &Served, branch: &str) -> Value {
-    let tree = yard.scratch.0.canonicalize().unwrap().display().to_string();
-    let reply = served.get(&format!("/api/log?tree={tree}&branch={branch}"));
-    let schema = fs::read_to_string(workspace().join("schemas/yard-read.json")).unwrap();
-    schema::conforming(&reply.body, &schema)
 }
 
 fn served(yard: &Yard) -> Served {

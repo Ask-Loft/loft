@@ -1,9 +1,9 @@
 //! `loft --version` (F-46): the tool release with the format and the hashing algorithm it
 //! implements, on three fixed lines or as one JSON document.
 
-use crate::common::schema;
-
 use std::process::{Command, Output};
+
+use crate::common::schema;
 
 fn loft(args: &[&str]) -> Output {
     Command::new(env!("CARGO_BIN_EXE_loft"))
@@ -42,10 +42,7 @@ fn the_third_line_is_the_algorithm_and_there_is_no_other() {
 fn under_format_json_the_three_values_are_one_json_document() {
     let output = loft(&["--version", "--format", "json"]);
     assert_eq!(output.status.code(), Some(0));
-    let document = schema::conforming(
-        &output.stdout,
-        include_str!("../../../../schemas/version.json"),
-    );
+    let document = schema::conforming(&output.stdout, crate::schema_json!("version"));
     assert_eq!(document["version"], env!("CARGO_PKG_VERSION"));
     assert_eq!(document["format"], "loftspec/1");
     assert_eq!(document["algorithm"], "sha256-jcs/1");

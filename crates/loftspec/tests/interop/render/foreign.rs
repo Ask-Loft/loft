@@ -2,13 +2,7 @@
 //! node's name, and every reader of a document's edges taking one whole: rendering, comparing,
 //! reviewing, linting and validating a document that references other documents.
 
-use crate::common::check::lint::findings;
-use crate::common::comparing::version;
-use crate::common::copies::{HANDLE, requiring};
-use crate::common::interfaces::{INTERFACE, MODEL, provides, requires};
-use crate::common::key;
-use loftspec::compare::diff::compare;
-use loftspec::compare::diff::{content_changes, node_changes};
+use loftspec::compare::diff::{compare, content_changes, node_changes};
 use loftspec::compare::review::pack;
 use loftspec::ids::{CriterionId, DecisionId, ElementId, RequirementId};
 use loftspec::interop::render::openspec::openspec;
@@ -17,6 +11,12 @@ use loftspec::model::decision::NodeRef;
 use loftspec::model::document::Document;
 use loftspec::model::edge::{Edge, SubjectRole};
 use loftspec::model::validate::validate;
+
+use crate::common::check::lint::findings;
+use crate::common::comparing::version;
+use crate::common::copies::{HANDLE, requiring};
+use crate::common::interfaces::{INTERFACE, MODEL, provides, requires};
+use crate::common::key;
 
 /// [`requiring`] with a foreign edge of each kind: its root Component provides the copied
 /// Interface, its criterion mentions the copied criterion, and its decision names the copied

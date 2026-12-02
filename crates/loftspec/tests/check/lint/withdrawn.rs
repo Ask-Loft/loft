@@ -2,13 +2,14 @@
 //! rewrites a citation of a label withdrawn from a key the element mentions, and `V2-004` reports
 //! a citation the publish cannot rewrite because the element also mentions the label's holder.
 
-use crate::common::{key, label, small_document};
 use loftspec::codec::Sites;
 use loftspec::ids::{ComponentId, FeatureId, RequirementId};
 use loftspec::inspect::lint::{Finding, LintConfig, RuleId, Severity, lint};
 use loftspec::model::bindings::LabelChange;
 use loftspec::model::document::Document;
 use loftspec::model::edge::Edge;
+
+use crate::common::{key, label, small_document};
 
 /// The small document's Feature, whose body is `body`, mentioning the Requirement from which
 /// `RQ-9` was withdrawn.

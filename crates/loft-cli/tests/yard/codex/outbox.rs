@@ -8,9 +8,9 @@ use std::time::Duration;
 use serde_json::{Value, json};
 
 use crate::common::served::{Served, within};
+use crate::common::yard::events::{event, post};
 use crate::common::yard::{ASK, BRANCH, Yard};
 use crate::yard::codex::{hook, queue, state, watch};
-use crate::yard::serve::events::{event, post};
 
 /// A request queued by an adapter that did not classify cache writes: a subscription account's
 /// zero count in its tokens.
@@ -34,13 +34,13 @@ fn start() -> (Yard, Served) {
     let yard = Yard::new();
     yard.write("s1", ASK, &["--host", "codex", "--send"]);
     let served = Served::start(&yard, &["--tree", yard.scratch.0.to_str().unwrap()]);
-    hook(&yard, &crate::yard::codex::event(&yard, "UserPromptSubmit"));
+    hook(&yard, &super::event(&yard, "UserPromptSubmit"));
     (yard, served)
 }
 
 /// Delivers the adapter's queue to `served` and waits until the queue is empty.
 fn deliver(yard: &Yard, served: &Served) {
-    let input = crate::yard::codex::event(yard, "UserPromptSubmit");
+    let input = super::event(yard, "UserPromptSubmit");
     let _worker = watch(
         yard,
         &input,

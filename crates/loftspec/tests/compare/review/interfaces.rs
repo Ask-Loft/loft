@@ -1,16 +1,17 @@
 //! The Interfaces each Component of the review packet provides and requires (The review packet),
 //! over the small document of `review`, whose Feature F-1 (3) realizes the Component CMP-1 (6).
 
+use loftspec::compare::review::{Change, Fact};
+use loftspec::identity::Key;
+use loftspec::model::document::Document;
+use loftspec::model::edge::Edge;
+
 use crate::common::copies::{SHELF, requiring_two};
 use crate::common::interfaces::{
     INTERFACE, LATER, MODEL, interface, provided_and_required, provides, requires,
 };
 use crate::common::key;
 use crate::compare::review::{criterion_mut, ns, packed, unit};
-use loftspec::compare::review::{Change, Fact};
-use loftspec::identity::Key;
-use loftspec::model::document::Document;
-use loftspec::model::edge::Edge;
 
 fn provided(fact: &Fact) -> Vec<Key> {
     fact.provides.iter().map(|id| id.key()).collect()

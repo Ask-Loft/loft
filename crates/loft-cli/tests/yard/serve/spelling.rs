@@ -6,9 +6,9 @@ use std::fs;
 
 use serde_json::json;
 
+use super::logs::tree;
 use crate::common::served::Served;
 use crate::common::yard::{ASK, BRANCH, Yard};
-use crate::yard::serve::logs::tree;
 
 #[test]
 fn a_tree_registered_under_another_spelling_of_its_path_is_served() {

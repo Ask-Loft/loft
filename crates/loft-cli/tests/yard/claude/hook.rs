@@ -6,39 +6,12 @@ use std::fs;
 use serde_json::{Value, json};
 use software_plant::{Clock, GitScenario};
 
+use crate::common::yard::claude::{context, hook, input};
 use crate::common::yard::{Yard, document};
 use crate::common::{EPOCH, stderr};
 
 /// The line the context ends with, as the Loft mod gives it.
 const FOOTER: &str = "Read Yard Log with `yard_read` before writing.";
-
-/// A hook object of Claude Code's for `event`, in the scratch tree, for `session`.
-pub fn input(yard: &Yard, event: &str, session: &str) -> Value {
-    json!({
-        "session_id": session,
-        "transcript_path": "/tmp/transcript.jsonl",
-        "cwd": yard.scratch.0.canonicalize().unwrap(),
-        "hook_event_name": event,
-        "permission_mode": "default",
-    })
-}
-
-/// Runs the hook on `input`, handed the Claude Code process `pid` where one is given, and gives
-/// its document, held to its schema.
-pub fn hook(yard: &Yard, input: &Value, pid: Option<&str>) -> Value {
-    let mut args = vec!["claude", "hook"];
-    if let Some(pid) = pid {
-        args.extend(["--host-pid", pid]);
-    }
-    let output = yard.run_with(&args, &input.to_string());
-    assert!(output.status.success(), "{}", stderr(&output));
-    document("claude-hook", &output)
-}
-
-/// The context a hook's document gives, where it gives one.
-pub fn context(document: &Value) -> Option<&str> {
-    document["hookOutput"]["hookSpecificOutput"]["additionalContext"].as_str()
-}
 
 /// A session start of `source` for `session`.
 fn start(yard: &Yard, session: &str, source: &str) -> Value {

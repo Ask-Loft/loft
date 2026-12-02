@@ -10,7 +10,8 @@ use std::path::Path;
 
 use loftspec::base::yaml::{Location, Position};
 use loftspec::change::publish::{Made, PublishedAt, ReadTree, publish};
-use loftspec::codec::{self, Files, read_sited};
+use loftspec::codec;
+use loftspec::codec::{Files, read_sited};
 use loftspec::ids::{ComponentId, ElementId, FeatureId, RequirementId};
 use loftspec::inspect::check::{Checked, check, linted, validated};
 use loftspec::model::conflict::{Conflict, ConflictOwner, ConflictValue, FieldPath};

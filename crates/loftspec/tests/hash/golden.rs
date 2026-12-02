@@ -2,9 +2,6 @@
 //! vectors in `testdata/golden/` were computed by an independent implementation; never
 //! regenerate them to make this test pass.
 
-use crate::common::copies::requiring;
-use crate::common::interfaces::{INTERFACE, MODEL, provides, with_interface};
-use crate::common::small_document;
 use loftspec::canonical::{Domain, canonical_bytes, digest};
 use loftspec::codec;
 use loftspec::model::document::Document;
@@ -14,6 +11,10 @@ use loftspec::model::hash::{
 use loftspec::model::index::Indexed;
 use loftspec::paths::SpecPath;
 use serde_json::Value;
+
+use crate::common::copies::requiring;
+use crate::common::interfaces::{INTERFACE, MODEL, provides, with_interface};
+use crate::common::small_document;
 
 const SMALL_DOCUMENT: &str = include_str!("../../../../testdata/golden/small-document.json");
 const SMALL_DOCUMENT_INTERFACE: &str =

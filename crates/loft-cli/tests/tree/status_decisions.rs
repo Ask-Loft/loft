@@ -5,10 +5,12 @@
 
 use std::fs;
 
-use crate::common::base::based_on_now;
-use crate::common::{Scratch, stdout};
-use crate::tree::status::{json, keys, status};
 use serde_json::Value;
+
+use super::status::keys;
+use crate::common::base::based_on_now;
+use crate::common::status::{json, status};
+use crate::common::{Scratch, stdout};
 
 /// The retired decision Keep a change log, ADR-5, which names RQ-2 in a consequence and as its
 /// outcome.

@@ -6,10 +6,11 @@
 use std::path::Path;
 use std::process::Command;
 
-use crate::common::Scratch;
-use crate::real_git::{git, git_output, real_git, reply, simulated};
 use loftspec_store::repository::{CHERRY_PICK_HEAD, GitCommand, MERGE_HEAD, REVERT_HEAD};
 use software_plant::GitScenario;
+
+use super::real_git::{git, git_output, real_git, reply, simulated};
+use crate::common::Scratch;
 
 /// A repository on `main` whose last commit and the branch `other` both changed `notes.txt`.
 fn two_sides(dir: &Scratch) {

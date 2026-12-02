@@ -2,13 +2,13 @@
 //! properties edit it, then formatted and read; or a rich document edited at random in memory.
 //! Each reads, so the properties that hold of a read document hold of each.
 
-use loftspec::model::bindings::LabelChange;
 use std::collections::BTreeMap;
 
 use loftspec::base::content::ext::ExtValue;
 use loftspec::base::names::Namespace;
 use loftspec::codec;
 use loftspec::ids::RequirementId;
+use loftspec::model::bindings::LabelChange;
 use loftspec::model::document::Document;
 use loftspec::paths::SpecPath;
 use proptest::prelude::*;

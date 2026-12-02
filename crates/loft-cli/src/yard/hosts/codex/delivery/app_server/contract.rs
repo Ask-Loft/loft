@@ -104,7 +104,7 @@ fn real_codex_subscription_and_usage_obey_the_supported_contract_without_an_acco
         command
             .arg(
                 Path::new(env!("CARGO_MANIFEST_DIR"))
-                    .join("tests/yard/codex/codex_app_server_contract.py"),
+                    .join("tests/yard/codex/app_server_contract.py"),
             )
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())

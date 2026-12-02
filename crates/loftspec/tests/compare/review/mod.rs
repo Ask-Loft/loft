@@ -7,8 +7,6 @@ mod edges;
 mod interfaces;
 mod pages;
 
-use crate::common::interfaces::{INTERFACE, with_interface};
-use crate::common::{component, criterion, key, small_document, term};
 use loftspec::compare::review::{Change, Fact, Packet, Unit, Via, pack};
 use loftspec::identity::Key;
 use loftspec::ids::{
@@ -20,6 +18,9 @@ use loftspec::model::decision::DecisionState;
 use loftspec::model::document::Document;
 use loftspec::model::edge::Edge;
 use loftspec::model::tree::{Constraint, Details};
+
+use crate::common::interfaces::{INTERFACE, with_interface};
+use crate::common::{component, criterion, key, small_document, term};
 
 fn keys(facts: impl IntoIterator<Item = NodeId>) -> Vec<Key> {
     facts.into_iter().map(NodeId::key).collect()

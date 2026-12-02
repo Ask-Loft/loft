@@ -1,8 +1,6 @@
 //! The sidecar of a v1 conversion (F-15, RQ-55, RQ-58): every v1 fact the content view
 //! excludes that the round trip to the source state needs, written deterministically.
 
-use crate::common;
-use crate::common::convert::v1::{convert_value, key, tree, uuid};
 use loftspec::base::content::attributes::VerificationFate;
 use loftspec::codec;
 use loftspec::identity::{Label, LabelPrefix};
@@ -14,6 +12,9 @@ use loftspec::interop::convert::v1::sidecar::{FORMAT, ScopeKind};
 use loftspec::interop::convert::v1::{Conversion, ConvertError};
 use loftspec::model::hash::hash_document;
 use serde_json::{Value, json};
+
+use crate::common;
+use crate::common::convert::v1::{convert_value, key, tree, uuid};
 
 fn full_export() -> Value {
     let mut value = common::convert::v1::full_export();

@@ -5,12 +5,14 @@
 use std::io::Read;
 use std::process::{Command, Stdio};
 use std::sync::{Arc, Mutex};
-use std::thread::{self, JoinHandle};
+use std::thread;
+use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
+
+use software_plant::{Clock, Collector, ReleaseFeed};
 
 use crate::common::telemetry::{asking, seen, sending};
 use crate::common::{EPOCH, Scratch};
-use software_plant::{Clock, Collector, ReleaseFeed};
 
 /// What a run had written when a service first counted its request, and all it wrote.
 struct Observed {

@@ -2,12 +2,13 @@
 //! Feature), over the small document: P-1 (1) > FG-1 (2) > F-1 (3) > RQ-2 (4) > criterion 5,
 //! with CON-2 (9) under FG-1 and QA-2 (10) under F-1.
 
-use crate::common::{criterion, key, small_document};
 use loftspec::compare::diff::{NodeChanges, content_changes, node_changes};
 use loftspec::ids::{ComponentId, ConstraintId, CriterionId, FeatureId, NodeId};
 use loftspec::model::document::Document;
 use loftspec::model::edge::Edge;
 use loftspec::model::tree::Requirement;
+
+use crate::common::{criterion, key, small_document};
 
 fn requirement(document: &mut Document) -> &mut Requirement {
     &mut document.products[0].feature_groups[0].features[0].requirements[0]

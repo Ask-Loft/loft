@@ -2,18 +2,20 @@
 //! resolved against the copies under that handle, in `provides`, `requires`, `mentions` and a
 //! subject's `node` only, and never a decision's outcome.
 
-use crate::common::copies::{HANDLE, SHELF, requiring, requiring_two};
-use crate::common::fields::{assert_required, fields};
-use crate::common::interfaces::{INTERFACE, MODEL, provides, requires};
-use crate::common::key;
-use crate::common::text::{path, text};
-use loftspec::codec::{self, Files, Problem, ReadError};
+use loftspec::codec;
+use loftspec::codec::{Files, Problem, ReadError};
 use loftspec::identity::Key;
 use loftspec::ids::{CriterionId, DecisionId, ElementId, NodeId, RequirementId};
 use loftspec::model::decision::NodeRef;
 use loftspec::model::document::Document;
 use loftspec::model::edge::{Edge, SubjectRole};
 use loftspec::model::validate::{ValidationError, validate};
+
+use crate::common::copies::{HANDLE, SHELF, requiring, requiring_two};
+use crate::common::fields::{assert_required, fields};
+use crate::common::interfaces::{INTERFACE, MODEL, provides, requires};
+use crate::common::key;
+use crate::common::text::{path, text};
 
 const COMPONENT: &str = "components/document-model.yaml";
 const FEATURE: &str = "products/example-product/identity/keys.yaml";

@@ -3,11 +3,11 @@
 
 use std::fs;
 
-use crate::common::schema;
-use crate::common::snapshot::snapshot;
-use crate::common::{Scratch, skill_source, stderr};
-use crate::project::skill::split;
 use serde_json::{Value, json};
+
+use super::split;
+use crate::common::snapshot::snapshot;
+use crate::common::{Scratch, schema, skill_source, stderr};
 
 pub const CLAUDE: &str = ".claude/skills/loft-spec";
 pub const CODEX: &str = ".agents/skills/loft-spec";
@@ -25,10 +25,7 @@ pub fn installed() -> Scratch {
 }
 
 fn json_of(output: &std::process::Output) -> Value {
-    schema::conforming(
-        &output.stdout,
-        include_str!("../../../../../schemas/skill.json"),
-    )
+    schema::conforming(&output.stdout, crate::schema_json!("skill"))
 }
 
 #[test]

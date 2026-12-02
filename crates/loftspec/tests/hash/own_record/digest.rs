@@ -3,16 +3,17 @@
 //! else does: not the records it holds, its place among its siblings, its parent or its key. No
 //! root holds it.
 
-use loftspec::model::bindings::LabelChange;
 use std::collections::BTreeSet;
 
 use loftspec::base::content::ext::ExtValue;
 use loftspec::base::content::statement::{EarsForm, Statement};
 use loftspec::base::names::{Namespace, TagName};
 use loftspec::canonical::{Digest, Domain, digest};
-use loftspec::codec::{self, own_record_digest};
+use loftspec::codec;
+use loftspec::codec::own_record_digest;
 use loftspec::ids::{ComponentId, CriterionId, DecisionId, OptionId, RequirementId};
 use loftspec::kind::RecordKind;
+use loftspec::model::bindings::LabelChange;
 use loftspec::model::decision::{DecisionState, Rating, StateKind};
 use loftspec::model::document::Document;
 use loftspec::model::edge::{Edge, SubjectRole};

@@ -10,13 +10,13 @@ use loftspec::identity::Key;
 use loftspec::slug::Slug;
 use serde_json::Value;
 
+use super::constraints::diagram;
+use super::reports::node;
 use crate::common::remote::copies::{HANDLE, OTHER_REMOTE, copy_lookup};
+use crate::common::remote::interfaces::{LOOKUP, SHELF_STORE, add_lookup};
 use crate::common::remote::others::{ADDED, COPY, DROPPED, shelves};
 use crate::common::remote::spec;
 use crate::common::yard::Yard;
-use crate::connect::interface::{LOOKUP, SHELF_STORE, add_lookup};
-use crate::yard::views::constraints::diagram;
-use crate::yard::views::reports::node;
 
 /// The Shelf store's file, under `spec/`.
 const STORE: &str = "components/shelf-store.yaml";

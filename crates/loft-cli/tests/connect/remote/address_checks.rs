@@ -8,11 +8,11 @@ use std::process::Output;
 use software_plant::BrowserScenario;
 use software_plant::remote::{Remote, RemoteScenario, TOKEN};
 
+use super::connect::published;
 use crate::common::remote::connected::{Connected, connected};
-use crate::common::remote::history;
-use crate::common::remote::signed_in::{self, run, sign_ins_file};
+use crate::common::remote::signed_in::{run, sign_ins_file};
+use crate::common::remote::{history, signed_in};
 use crate::common::{Scratch, tree};
-use crate::connect::remote::connect::published;
 
 /// Asserts that `output` is a refusal whose message holds each of `said` and none of `unsaid`.
 fn refused(output: &Output, said: &[&str], unsaid: &[&str]) {

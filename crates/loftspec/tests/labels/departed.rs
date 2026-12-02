@@ -2,17 +2,17 @@
 //! the bindings file marked departed, keeps every label it held, resolves to nothing and enters
 //! no root, as the state its last publish recorded does not.
 
-use crate::common::full::full_document;
-use crate::common::{key, label, proposed_decision, small_document};
 use loftspec::canonical::Digest;
 use loftspec::change::publish::allocate;
 use loftspec::codec;
 use loftspec::ids::{DecisionId, RequirementId};
-use loftspec::model::bindings::LabelChange;
-use loftspec::model::bindings::{BindingError, Bindings};
+use loftspec::model::bindings::{BindingError, Bindings, LabelChange};
 use loftspec::model::decision::StateKind;
 use loftspec::model::hash::hash_document;
 use loftspec::model::validate::{ValidationError, validate};
+
+use crate::common::full::full_document;
+use crate::common::{key, label, proposed_decision, small_document};
 
 #[test]
 fn a_departed_binding_enters_no_root() {

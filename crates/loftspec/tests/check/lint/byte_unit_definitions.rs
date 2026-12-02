@@ -1,11 +1,12 @@
 //! `V2-014` (F-21): what defines a decimal byte unit, and so settles the document, and what does
 //! not; and the numbers that begin no quantity.
 
-use crate::check::lint::byte_units::{FEATURE, beside_binary, byte_units, named, one, with_bodies};
-use crate::common::decisions::decision;
-use crate::common::{key, section, term};
 use loftspec::inspect::lint::Finding;
 use loftspec::model::document::Document;
+
+use super::byte_units::{FEATURE, beside_binary, byte_units, named, one, with_bodies};
+use crate::common::decisions::decision;
+use crate::common::{key, section, term};
 
 /// The document stating `5 MB` beside `4 KiB`, with `text` once in a Component's body, once in a
 /// decision's context, once in a glossary Section and once in a term's definition.

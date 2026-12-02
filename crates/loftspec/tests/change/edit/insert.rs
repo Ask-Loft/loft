@@ -2,15 +2,17 @@
 //! at a position, and moving a node to another parent or position, keeping its key and every
 //! node beneath it.
 
+use loftspec::change::edit;
+use loftspec::change::edit::{Parent, Refusal, Subtree};
+use loftspec::ids::{ComponentId, ProductId};
+use loftspec::model::document::Document;
+use loftspec::model::edge::Edge;
+
 use crate::common::editing::{
     GROUP, INNER, KEYS, LABELS, NESTED, ROOT, SLUGS, STORAGE, beneath, changes, component,
     editable, feature_id, features, found_node, group, number,
 };
 use crate::common::{key, product};
-use loftspec::change::edit::{self, Parent, Refusal, Subtree};
-use loftspec::ids::{ComponentId, ProductId};
-use loftspec::model::document::Document;
-use loftspec::model::edge::Edge;
 
 /// The edges as a sorted list of their debug forms, whose order means nothing.
 fn edge_set(document: &Document) -> Vec<String> {

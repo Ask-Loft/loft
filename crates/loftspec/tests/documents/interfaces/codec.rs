@@ -1,14 +1,16 @@
 //! Interfaces in the text form: each in its own file under `spec/interfaces/`, read back as
 //! written, and no such directory for a document without one.
 
+use loftspec::codec;
+use loftspec::codec::{Files, Problem, ReadError};
+use loftspec::kind::NodeKind;
+use loftspec::model::node::Node;
+
 use crate::common::fields::{assert_required, fields};
 use crate::common::full::full_document;
 use crate::common::interfaces::{INTERFACE, interface, with_interface};
 use crate::common::small_document;
 use crate::common::text::{refused_in, replaced, text};
-use loftspec::codec::{self, Files, Problem, ReadError};
-use loftspec::kind::NodeKind;
-use loftspec::model::node::Node;
 
 fn read_back(files: &Files) -> loftspec::model::document::Document {
     codec::read(files).unwrap_or_else(|errors| panic!("{errors:?}"))

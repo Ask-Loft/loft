@@ -4,13 +4,13 @@ use std::fs;
 use std::process::Command;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use crate::common::repo::Repo;
-use crate::common::schema;
-use crate::common::telemetry::{EVENT_SCHEMA, Sent, events, sending, sent, sent_with, the_event};
-use crate::common::{EPOCH, Scratch, isolate, stderr, stdout};
 use loftspec::change::publish::PublishedAt;
 use serde_json::{Value, json};
 use software_plant::{Clock, Collector, GitScenario};
+
+use crate::common::repo::Repo;
+use crate::common::telemetry::{EVENT_SCHEMA, Sent, events, sending, sent, sent_with, the_event};
+use crate::common::{EPOCH, Scratch, isolate, schema, stderr, stdout};
 
 /// The event of `loft <args>` in the Reading List, with `variables` set.
 fn event_with(args: &[&str], variables: &[(&str, &str)]) -> Value {

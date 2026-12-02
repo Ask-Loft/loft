@@ -3,51 +3,15 @@
 //! submission's lease while it runs, so a second wait is refused at once, and the lease is free
 //! once the wait ends however it ends; and an agent waits only on what it sent.
 
-use std::path::PathBuf;
 use std::thread;
 use std::time::{Duration, Instant};
 
-use serde_json::{Value, json};
-
+use serde_json::json;
 use software_plant::Clock;
 
 use crate::common::EPOCH;
 use crate::common::snapshot::snapshot;
-use crate::common::yard::{ASK, BRANCH, Yard, document};
-
-/// Sends [`ASK`] as session `session`'s main agent, and gives the submission's key.
-pub fn send(yard: &Yard, session: &str) -> String {
-    let written = yard.write(session, ASK, &["--send"]);
-    written["submission"].as_str().unwrap().to_owned()
-}
-
-/// Waits on `submission` as session `session`'s main agent, with `extra` arguments.
-pub fn wait(yard: &Yard, session: &str, submission: &str, extra: &[&str]) -> (Option<i32>, Value) {
-    let mut args = vec!["wait", "--session", session, "--submission", submission];
-    args.extend_from_slice(extra);
-    let output = yard.run(&args);
-    (output.status.code(), document("wait", &output))
-}
-
-/// The file in git's own directory that names the wait holding a submission's lease.
-fn holder(yard: &Yard, submission: &str) -> PathBuf {
-    yard.scratch
-        .0
-        .join(".git/yard/leases")
-        .join(format!("{submission}.holder"))
-}
-
-/// Waits until a running wait has taken the submission's lease.
-pub fn until_leased(yard: &Yard, submission: &str) {
-    let started = Instant::now();
-    while !holder(yard, submission).exists() {
-        assert!(
-            started.elapsed() < Duration::from_secs(10),
-            "no wait took the lease"
-        );
-        thread::sleep(Duration::from_millis(20));
-    }
-}
+use crate::common::yard::{ASK, BRANCH, Yard, document, holder, send, until_leased, wait};
 
 #[test]
 fn a_wait_on_a_submission_already_answered_returns_at_once_with_its_answers() {

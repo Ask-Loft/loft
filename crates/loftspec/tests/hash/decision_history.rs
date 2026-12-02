@@ -2,7 +2,6 @@
 //! given by key, digested under `loftspec/decision-history/1`, so that editing what a decision
 //! weighs leaves it unchanged and naming something else changes it. No root holds it.
 
-use crate::common::{key, label, small_document, small_document_with};
 use loftspec::canonical::{Digest, Domain, digest};
 use loftspec::ids::{ComponentId, DecisionId, OptionId};
 use loftspec::model::decision::{Decision, DecisionState, NodeRef};
@@ -12,6 +11,8 @@ use loftspec::model::hash::{
 };
 use loftspec::model::index::Indexed;
 use serde_json::{Value, json};
+
+use crate::common::{key, label, small_document, small_document_with};
 
 fn decision() -> DecisionId {
     DecisionId::new(key(20))

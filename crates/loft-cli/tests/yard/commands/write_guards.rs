@@ -6,8 +6,8 @@ use serde_json::{Value, json};
 
 use crate::common::served::Served;
 use crate::common::yard::Yard;
-use crate::yard::claude::guards::PRODUCT;
-use crate::yard::serve::events::{dir, log, post};
+use crate::common::yard::claude::PRODUCT;
+use crate::common::yard::events::{dir, log, post};
 
 /// A repository holding the Reading List's `spec/`, with Yard Log open on a planned stage, its
 /// page server serving it and session `s1`'s main agent in `spec`, with a change under `spec/`

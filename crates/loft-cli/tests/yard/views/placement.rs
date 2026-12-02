@@ -6,9 +6,9 @@ use std::fs;
 
 use serde_json::Value;
 
+use super::constraints::{ADD_A_BOOK, diagram};
+use super::reports::{CHANGE_LOG, node};
 use crate::common::yard::Yard;
-use crate::yard::views::constraints::{ADD_A_BOOK, diagram};
-use crate::yard::views::reports::{CHANGE_LOG, node};
 
 /// The Shelf store's key, which Add a book and Remove a book realize.
 const SHELF_STORE_KEY: &str = "00000000-0000-4000-8000-00000000003c";

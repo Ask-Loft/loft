@@ -5,5 +5,5 @@ mod copy_lookups;
 mod foreign_references;
 mod held;
 mod interfaces;
-mod other_documents;
+mod others;
 mod pinned_copies;

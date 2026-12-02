@@ -8,10 +8,11 @@ use serde_json::json;
 use software_plant::BrowserScenario;
 use software_plant::remote::{Companion, CompanionFault, Remote, RemoteScenario};
 
+use super::companions::{every, kept, targets, warnings};
 use crate::common::Scratch;
 use crate::common::remote::oauth::RESOURCE_METADATA;
-use crate::common::remote::signed_in::{self, name_remote};
-use crate::connect::remote::sign_in::companions::{every, kept, targets, warnings};
+use crate::common::remote::signed_in;
+use crate::common::remote::signed_in::name_remote;
 
 #[test]
 fn a_companion_resource_whose_metadata_is_held_past_the_time_limit_is_left_out_with_every_one_after_it()

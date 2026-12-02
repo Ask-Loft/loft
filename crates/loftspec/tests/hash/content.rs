@@ -1,7 +1,5 @@
 //! A node's content view and content hash (F-3).
 
-use crate::common;
-use crate::common::{component, criterion, feature, fresh_key, key, requirement, section};
 use loftspec::base::content::attributes::{
     ConservationKind, QaKind, QualityAggregation, QualityBand, QualityTarget, VerificationFate,
 };
@@ -13,6 +11,9 @@ use loftspec::model::hash::ContentHash;
 use loftspec::model::tree::{
     Constraint, Criterion, Details, Feature, FeatureGroup, QualityAttribute, Requirement,
 };
+
+use crate::common;
+use crate::common::{component, criterion, feature, fresh_key, key, requirement, section};
 
 fn two_requirements(first: &str, second: &str) -> Feature {
     feature(

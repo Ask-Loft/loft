@@ -8,10 +8,10 @@ use std::fs;
 
 use serde_json::{Value, json};
 
+use super::upgrade::{conforming, upgrade};
 use crate::common::served::Served;
 use crate::common::snapshot::snapshot;
 use crate::common::yard::{ASK, BRANCH, Yard};
-use crate::yard::format::upgrade::{conforming, upgrade};
 
 /// A Codex session's totals as a page server wrote them before cache writes were classified:
 /// a zero cache write in every scope but the subagent's, whose positive count reaches the

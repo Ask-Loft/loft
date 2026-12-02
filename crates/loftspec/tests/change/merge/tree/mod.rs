@@ -5,18 +5,20 @@
 mod moves;
 mod props;
 
+use loftspec::base::content::statement::{EarsForm, Statement};
+use loftspec::change::fmt;
+use loftspec::change::merge::{MergeError, TreeMergeError, merge_tree};
+use loftspec::codec;
+use loftspec::codec::{Files, Problem};
+use loftspec::ids::FeatureId;
+use loftspec::paths::{LABELS, LINT, MANIFEST, SpecPath};
+
 use crate::common::merge::tree::{
     LABELS_FEATURE, carried, driver, dump, edited, features, file, merged, merged_files, moved,
     read, requirement_4, requirements, three_features, two_features, with_lint,
 };
 use crate::common::text::{FEATURE, PRODUCT};
 use crate::common::{feature, key, label, requirement, slug, small_document};
-use loftspec::base::content::statement::{EarsForm, Statement};
-use loftspec::change::fmt;
-use loftspec::change::merge::{MergeError, TreeMergeError, merge_tree};
-use loftspec::codec::{self, Files, Problem};
-use loftspec::ids::FeatureId;
-use loftspec::paths::{LABELS, LINT, MANIFEST, SpecPath};
 
 const EDIT: &str = "Changed where it was.";
 

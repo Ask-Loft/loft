@@ -5,11 +5,11 @@
 
 use std::process::Output;
 
-use crate::common::commands::{COMMANDS, Fixture, fixture};
-use crate::common::{Scratch, stderr, stdout};
-use crate::conformance::{tagged, tagged_commands};
 use software_plant::GitScenario;
 use software_plant::real_git::{git, git_output};
+
+use crate::common::commands::{COMMANDS, Fixture, fixture, tagged, tagged_commands};
+use crate::common::{Scratch, stderr, stdout};
 
 const TAG: &str = "writes-skill";
 

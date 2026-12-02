@@ -4,7 +4,7 @@
 
 use serde_json::json;
 
-use crate::yard::serve::events::{event, open, post, session_file, tokens};
+use crate::common::yard::events::{event, open, post, session_file, tokens};
 
 #[test]
 fn a_request_with_an_unusable_counter_is_recorded_and_that_counter_is_unreported() {

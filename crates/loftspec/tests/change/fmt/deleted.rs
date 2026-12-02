@@ -3,12 +3,14 @@
 //! as they are, writes a retired or superseded decision's reference to the deleted node as its
 //! former label, and writes such a reference as the node's key again once the node comes back.
 
+use loftspec::change::fmt::format;
+use loftspec::codec;
+use loftspec::codec::Files;
+
 use crate::common::text::{
     DECISION, FEATURE, cut, files, formatted, path, replaced, text, without_constraint,
     without_requirement,
 };
-use loftspec::change::fmt::format;
-use loftspec::codec::{self, Files};
 
 const LABELS: &str = "labels.yaml";
 const REQUIREMENT: &str = "00000000-0000-7000-8000-000000000004";

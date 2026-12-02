@@ -2,6 +2,13 @@
 //! apart from the document's own nodes, refused once edited, refused under a handle the
 //! manifest does not list, and kept out of labels, lint, formatting and every root.
 
+use loftspec::change::fmt::format;
+use loftspec::change::publish::allocate;
+use loftspec::codec;
+use loftspec::codec::{Files, Problem, ReadError};
+use loftspec::identity::Key;
+use loftspec::model::hash::{ContentHash, hash_document};
+
 use crate::common::check::lint::findings;
 use crate::common::copies::{COPY, HANDLE, OWNER, copy_at, owner, requiring, state_root};
 use crate::common::fields::{assert_required, fields, scalar};
@@ -9,11 +16,6 @@ use crate::common::full::other_document;
 use crate::common::interfaces::{INTERFACE, with_interface};
 use crate::common::text::{indented, path, replaced, text};
 use crate::common::{key, small_document};
-use loftspec::change::fmt::format;
-use loftspec::change::publish::allocate;
-use loftspec::codec::{self, Files, Problem, ReadError};
-use loftspec::identity::Key;
-use loftspec::model::hash::{ContentHash, hash_document};
 
 fn files() -> Files {
     codec::write(&requiring())

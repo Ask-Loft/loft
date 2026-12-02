@@ -1,15 +1,16 @@
 //! `V2-014` (F-21): a quantity in a decimal byte unit in a document that also states one in a
 //! binary byte unit and defines no decimal byte unit.
 
-use crate::common::check::lint::{configured, findings, keys, of, severity};
-use crate::common::decisions::{DECISION, decision, set_state, superseded};
-use crate::common::{key, section, small_document, term};
 use loftspec::base::content::statement::{EarsForm, Statement};
 use loftspec::identity::Key;
 use loftspec::ids::OptionId;
 use loftspec::inspect::lint::{Finding, RuleId, Severity};
 use loftspec::model::decision::DecisionState;
 use loftspec::model::document::Document;
+
+use crate::common::check::lint::{configured, findings, keys, of, severity};
+use crate::common::decisions::{DECISION, decision, set_state, superseded};
+use crate::common::{key, section, small_document, term};
 
 /// The Feature F-1, keyed 3.
 pub(crate) const FEATURE: u32 = 3;

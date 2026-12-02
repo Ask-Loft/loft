@@ -1,7 +1,6 @@
 //! Converting a v1 export's links and decisions (F-13): `realizes` and `scoped_to` edges,
 //! Architecture Decisions with their elements and `subject` edges, and the derived-from record.
 
-use crate::common::convert::v1::{convert_value, full_export, hash, key, uuid};
 use loftspec::base::content::attributes::Boundary;
 use loftspec::canonical::Digest;
 use loftspec::identity::Label;
@@ -16,6 +15,8 @@ use loftspec::model::edge::{Edge, SubjectRole};
 use loftspec::model::hash::{hash_document, hash_indexed_with_views};
 use loftspec::model::index::Indexed;
 use serde_json::json;
+
+use crate::common::convert::v1::{convert_value, full_export, hash, key, uuid};
 
 fn edges(conversion: &Conversion) -> &[Edge] {
     &conversion.document.edges

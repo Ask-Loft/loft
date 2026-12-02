@@ -2,11 +2,9 @@
 //! the Component's record, what they may join, how `loft fmt` resolves them by name and how they
 //! enter the edges root.
 
-use crate::common::interfaces::{INTERFACE, MODEL, interface, provides, requires, with_interface};
-use crate::common::text::{COMPONENT, formatted, replaced, text};
-use crate::common::{component, key};
 use loftspec::change::fmt::format;
-use loftspec::codec::{self, Files};
+use loftspec::codec;
+use loftspec::codec::Files;
 use loftspec::ids::{ComponentId, InterfaceId};
 use loftspec::model::document::Document;
 use loftspec::model::edge::{Edge, EdgeKind};
@@ -14,6 +12,10 @@ use loftspec::model::hash::{hash_document, hash_indexed_with_views};
 use loftspec::model::index::Indexed;
 use loftspec::model::validate::{ValidationError, validate};
 use serde_json::{Value, json};
+
+use crate::common::interfaces::{INTERFACE, MODEL, interface, provides, requires, with_interface};
+use crate::common::text::{COMPONENT, formatted, replaced, text};
+use crate::common::{component, key};
 
 const LATER: u32 = INTERFACE + 5;
 

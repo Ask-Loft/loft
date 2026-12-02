@@ -12,13 +12,13 @@ use serde_json::json;
 use software_plant::BrowserScenario;
 use software_plant::remote::{Remote, RemoteScenario, StoredState, document_address};
 
+use super::connect::assert_nothing_written;
+use super::escapes::{RULE, assert_named, shown};
 use crate::common::remote::copies::{HANDLE, OTHER};
-use crate::common::remote::history;
 use crate::common::remote::others::{OWN_REMOTE, list, listing, shelves};
-use crate::common::remote::signed_in::{self, granted, keep, name_remote, run, sign_ins_file};
+use crate::common::remote::signed_in::{granted, keep, name_remote, run, sign_ins_file};
+use crate::common::remote::{codec_key, history, signed_in};
 use crate::common::{Scratch, stdout, tree};
-use crate::connect::remote::connect::{assert_nothing_written, codec_key};
-use crate::connect::remote::escapes::{RULE, assert_named, shown};
 
 /// The address the manifest names before a test writes another in its place.
 const PLACEHOLDER: &str = "https://placeholder.example/documents/one";

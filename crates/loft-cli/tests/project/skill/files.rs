@@ -4,16 +4,16 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::common::BESIDE;
-use crate::common::skill::markdown::{rows_by_span, section, table};
-use crate::common::snapshot::{self, snapshot};
-use crate::common::{EPOCH, Scratch, stderr};
-use crate::project::skill::format::format;
 use loftspec::change::publish::LOCK;
 use loftspec::inspect::trace::TRACE;
 use loftspec::interop::convert::v1::SIDECAR;
 use loftspec::paths::{Role, SpecPath};
 use software_plant::{Clock, GitScenario};
+
+use super::format::format;
+use crate::common::skill::markdown::{rows_by_span, section, table};
+use crate::common::snapshot::snapshot;
+use crate::common::{BESIDE, EPOCH, Scratch, snapshot, stderr};
 
 /// A file of each role, its names standing for any: an exhaustive match, so a new role fails
 /// to compile here until the table names its file.

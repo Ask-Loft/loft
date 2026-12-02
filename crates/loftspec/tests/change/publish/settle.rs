@@ -5,20 +5,22 @@
 use std::fmt::Write as _;
 use std::num::NonZeroU64;
 
-use crate::common::publishing::clean_main;
-use crate::common::text::{files, path};
-use crate::common::{key, label, small_document};
 use loftspec::change::merge::merge_file;
 use loftspec::change::publish::{
     Lock, Made, Operation, Publication, PublishedAt, ReadTree, Refusal, Relabel, RepoState,
     Stopped, publish,
 };
-use loftspec::codec::{self, Files};
+use loftspec::codec;
+use loftspec::codec::Files;
 use loftspec::identity::LabelPrefix;
 use loftspec::ids::{ConstraintId, ElementId};
 use loftspec::model::document::Document;
 use loftspec::model::hash::hash_document;
 use loftspec::paths::SpecPath;
+
+use crate::common::publishing::clean_main;
+use crate::common::text::{files, path};
+use crate::common::{key, label, small_document};
 
 /// A binding as a labels file lists it: the key's number, its live label and its aliases.
 type Bind = (u32, &'static str, &'static [&'static str]);

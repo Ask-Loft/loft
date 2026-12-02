@@ -2,10 +2,9 @@
 //! a decision that is not proposed its decision history hash, in its binding; a departed
 //! decision's binding loses both.
 
-use crate::common::publishing::published;
-use crate::common::{key, label, proposed_decision, small_document};
 use loftspec::canonical::Digest;
-use loftspec::codec::{self, Files};
+use loftspec::codec;
+use loftspec::codec::Files;
 use loftspec::ids::DecisionId;
 use loftspec::model::bindings::LabelChange;
 use loftspec::model::decision::{DecisionState, StateKind};
@@ -13,6 +12,9 @@ use loftspec::model::document::Document;
 use loftspec::model::hash::decision_history_hash;
 use loftspec::model::index::Indexed;
 use loftspec::paths::{LABELS, SpecPath};
+
+use crate::common::publishing::published;
+use crate::common::{key, label, proposed_decision, small_document};
 
 fn record(files: &Files, decision: DecisionId) -> (Option<StateKind>, Option<Digest>) {
     let document = codec::read(files).unwrap();

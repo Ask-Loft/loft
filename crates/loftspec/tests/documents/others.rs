@@ -3,15 +3,17 @@
 //! written sorted by handle, refused outside a connected document, refused twice and refused
 //! for the document itself, and enter no root.
 
+use loftspec::base::yaml::Location;
+use loftspec::codec;
+use loftspec::codec::{Files, ReadError};
+use loftspec::model::document::Document;
+use loftspec::model::hash::hash_document;
+use loftspec::slug::Slug;
+
 use crate::common::fields::{assert_required, fields, scalar};
 use crate::common::full::{full_document, other_document};
 use crate::common::small_document;
 use crate::common::text::{path, replaced, text};
-use loftspec::base::yaml::Location;
-use loftspec::codec::{self, Files, ReadError};
-use loftspec::model::document::Document;
-use loftspec::model::hash::hash_document;
-use loftspec::slug::Slug;
 
 const MANIFEST: &str = "loftspec.yaml";
 const ENTRY: &[&str] = &["documents", "0"];

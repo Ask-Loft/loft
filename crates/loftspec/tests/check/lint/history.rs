@@ -3,17 +3,13 @@
 //! decision deleted among them. Both judge from what the last publish recorded in each
 //! decision's binding, which is part of the tree.
 
-use crate::common::check::lint::{findings, keys, of, severity};
-use crate::common::decisions::{add_decision, decision, decision_id, set_state, superseded};
-use crate::common::publishing::clean_main;
-use crate::common::text::{path, text};
-use crate::common::{key, label, small_document};
 use loftspec::base::content::statement::{EarsForm, Statement};
 use loftspec::canonical::Digest;
 use loftspec::change::publish::{
     Made, Publication, PublishedAt, ReadTree, publish, record_decisions,
 };
-use loftspec::codec::{self, Files};
+use loftspec::codec;
+use loftspec::codec::Files;
 use loftspec::ids::{DecisionId, OptionId, RequirementId};
 use loftspec::inspect::check::check;
 use loftspec::inspect::lint::{Finding, RuleId, Severity};
@@ -23,6 +19,12 @@ use loftspec::model::document::Document;
 use loftspec::model::edge::Edge;
 use loftspec::model::validate::validate;
 use loftspec::paths::LABELS;
+
+use crate::common::check::lint::{findings, keys, of, severity};
+use crate::common::decisions::{add_decision, decision, decision_id, set_state, superseded};
+use crate::common::publishing::clean_main;
+use crate::common::text::{path, text};
+use crate::common::{key, label, small_document};
 
 /// The small document as a publish leaves it: its decision's binding records its state and its
 /// history.

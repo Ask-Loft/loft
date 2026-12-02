@@ -5,17 +5,18 @@
 
 use std::collections::HashMap;
 
-use crate::common::check::trace::{
-    Files, SOURCE, all_reviewed, files, found, hashes, renamed, reviewed, run, test, tested,
-    tests_of,
-};
-use crate::common::{key, small_document};
 use loftspec::canonical::Digest;
 use loftspec::inspect::lint::Severity;
 use loftspec::inspect::trace::{
     Evidence, Found, Lines, TestFile, Trace, TraceRule, accept, accept_stale,
 };
 use sha2::{Digest as _, Sha256};
+
+use crate::common::check::trace::{
+    Files, SOURCE, all_reviewed, files, found, hashes, renamed, reviewed, run, test, tested,
+    tests_of,
+};
+use crate::common::{key, small_document};
 
 /// The SHA-256 of `canonical`.
 fn digest_of(canonical: &str) -> Digest {

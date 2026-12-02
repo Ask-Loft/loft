@@ -1,15 +1,14 @@
 //! The edges each node of the review packet writes (The review packet), over the small document
 //! of `review`: F-1 (3) realizes CMP-1 (6), which is scoped to P-1 (1).
 
-use crate::common::{component, key, product};
-use crate::compare::review::{criterion_mut, ns, packed, unit};
 use loftspec::compare::review::{Change, Fact};
 use loftspec::identity::Key;
 use loftspec::ids::{ComponentId, FeatureId, ProductId};
 use loftspec::model::document::Document;
 use loftspec::model::edge::Edge;
 
-use crate::common::small_document;
+use crate::common::{component, key, product, small_document};
+use crate::compare::review::{criterion_mut, ns, packed, unit};
 
 fn realized(fact: &Fact) -> Vec<Key> {
     fact.realizes.iter().map(|id| id.key()).collect()

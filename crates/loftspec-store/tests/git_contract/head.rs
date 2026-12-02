@@ -7,10 +7,11 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use crate::common::Scratch;
-use crate::real_git::{git, real_git, reply, simulated};
 use loftspec_store::repository::{COMMIT_FILES, GitCommand, HEAD, Logged, REFLOG, REFLOG_OF};
 use software_plant::GitScenario;
+
+use super::real_git::{git, real_git, reply, simulated};
+use crate::common::Scratch;
 
 fn initialized(dir: &Scratch) -> PathBuf {
     git(&dir.0, &["init", "--quiet", "-b", "main"]);

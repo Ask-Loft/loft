@@ -1,8 +1,10 @@
 //! The canonical writer (F-9): layout, scalar styles, and exact read-back.
 
-use crate::oracle;
-use loftspec::base::yaml::{self, Out, Value};
+use loftspec::base::yaml;
+use loftspec::base::yaml::{Out, Value};
 use proptest::prelude::*;
+
+use super::oracle;
 
 fn text(value: &str) -> Out {
     Out::Text(value.to_owned())

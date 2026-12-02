@@ -3,8 +3,6 @@
 mod foreign;
 mod interfaces;
 
-use crate::common;
-use crate::common::small_document;
 use loftspec::canonical::canonical_bytes;
 use loftspec::codec;
 use loftspec::interop::render::{Projections, render, render_tree};
@@ -13,6 +11,9 @@ use loftspec::model::hash::{
 };
 use loftspec::model::index::Indexed;
 use serde_json::Value;
+
+use crate::common;
+use crate::common::small_document;
 
 fn projections() -> Projections {
     render(&small_document()).unwrap()

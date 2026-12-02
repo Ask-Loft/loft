@@ -6,13 +6,13 @@
 use std::fs;
 use std::process::Output;
 
-use crate::common::schema;
-use crate::common::snapshot::snapshot;
-use crate::common::{EPOCH, Scratch, stderr, stdout};
 use loftspec::change::merge::merge_file;
 use loftspec::paths::SpecPath;
 use serde_json::json;
 use software_plant::{Clock, GitScenario};
+
+use crate::common::snapshot::snapshot;
+use crate::common::{EPOCH, Scratch, schema, stderr, stdout};
 
 const FEATURE_F1: &str = "00000000-0000-4000-8000-00000000001e";
 const FEATURE_F2: &str = "00000000-0000-4000-8000-00000000001f";
@@ -170,10 +170,7 @@ fn a_publish_in_a_stopped_rebase_prints_git_rebase_continue() {
 fn the_json_of_a_settling_publish_names_the_withdrawn_labels_and_the_finishing_command() {
     let (scratch, scenario) = stopped(Stop::Merge);
     let output = publish(&scratch, &scenario, &["publish", "--format", "json"]);
-    let document = schema::conforming(
-        &output.stdout,
-        include_str!("../../../../../schemas/publish.json"),
-    );
+    let document = schema::conforming(&output.stdout, crate::schema_json!("publish"));
     assert_eq!(
         document["withdrawn"],
         json!([{"key": FEATURE_F3, "withdrawn": "F-4", "label": "F-5"}])
@@ -263,10 +260,7 @@ fn the_json_of_a_settling_publish_names_the_citations_it_rewrote() {
     );
     let output = publish(&scratch, &scenario, &["publish", "--format", "json"]);
     assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
-    let document = schema::conforming(
-        &output.stdout,
-        include_str!("../../../../../schemas/publish.json"),
-    );
+    let document = schema::conforming(&output.stdout, crate::schema_json!("publish"));
     assert_eq!(
         document["withdrawn"],
         json!([{"key": FEATURE_F3, "withdrawn": "F-4", "label": "F-5"}])

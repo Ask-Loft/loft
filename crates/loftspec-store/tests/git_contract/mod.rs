@@ -7,14 +7,13 @@ mod concluding;
 mod head;
 mod ignored;
 mod index;
+mod real_git;
 mod stopped;
 
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use crate::common::Scratch;
-use crate::real_git::{git, real_git, reply, simulated, state};
 use loftspec::change::publish::RepoState;
 use loftspec_store::StoreError;
 use loftspec_store::merge_driver::{DRIVER, driver, install};
@@ -22,6 +21,9 @@ use loftspec_store::repository::{
     CURRENT_BRANCH, GitCommand, Repository, SHOW_PREFIX, STATUS, launcher_call,
 };
 use software_plant::GitScenario;
+
+use crate::common::Scratch;
+use real_git::{git, real_git, reply, simulated, state};
 
 /// The calls Loft makes of git, exactly as the repository port makes them.
 const CALLS: [&[&str]; 3] = [&SHOW_PREFIX, &CURRENT_BRANCH, &STATUS];

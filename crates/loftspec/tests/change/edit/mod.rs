@@ -5,15 +5,17 @@ mod insert;
 mod refusals;
 mod written;
 
+use loftspec::change::edit;
+use loftspec::change::edit::Found;
+use loftspec::ids::{ComponentId, NodeId};
+use loftspec::model::document::Document;
+use loftspec::model::edge::Edge;
+
 use crate::common::editing::{
     GROUP, KEYS, LABELS, NESTED, SLUGS, beneath, changes, editable, feature_id, features,
     found_node, number,
 };
 use crate::common::key;
-use loftspec::change::edit::{self, Found};
-use loftspec::ids::{ComponentId, NodeId};
-use loftspec::model::document::Document;
-use loftspec::model::edge::Edge;
 
 /// The edges of `document` whose source is one of `numbers`.
 fn edges_from(document: &Document, numbers: &[u32]) -> Vec<Edge> {

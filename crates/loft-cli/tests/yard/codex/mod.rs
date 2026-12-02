@@ -1,6 +1,6 @@
 //! Codex's native hook boundary, run through the shipped binary with simulated git.
 
-pub(crate) mod cachewrite;
+mod cachewrite;
 mod consult;
 mod contract;
 mod delegation;

@@ -3,9 +3,6 @@
 //! state view, so that moving a pin changes the state root and a changed promise changes the
 //! content root, while a handle is never hashed.
 
-use crate::common::copies::{HANDLE, OWNER, copy_at, owner, requiring, requiring_two, state_root};
-use crate::common::interfaces::{INTERFACE, MODEL, provides};
-use crate::common::{key, slug, small_document};
 use loftspec::canonical::{Digest, Domain, digest};
 use loftspec::ids::{DecisionId, RequirementId};
 use loftspec::model::decision::NodeRef;
@@ -16,6 +13,10 @@ use loftspec::model::hash::{
 };
 use loftspec::model::index::Indexed;
 use serde_json::{Value, json};
+
+use crate::common::copies::{HANDLE, OWNER, copy_at, owner, requiring, requiring_two, state_root};
+use crate::common::interfaces::{INTERFACE, MODEL, provides};
+use crate::common::{key, slug, small_document};
 
 /// [`requiring`] whose root Component provides the copied Interface and whose decision names
 /// the copied Requirement as affected.

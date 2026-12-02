@@ -2,7 +2,6 @@
 //! `<path>:<line>:<column>`, a site in the file of the site before it by its line and column
 //! alone, and a subject without a site by its key.
 
-use crate::common::key;
 use loftspec::base::yaml::{Location, Position};
 use loftspec::codec::Site;
 use loftspec::inspect::check::Placed;
@@ -10,6 +9,8 @@ use loftspec::inspect::lint::{Finding, RuleId, Severity, Subject};
 use loftspec::model::index::IntegrityError;
 use loftspec::model::validate::ValidationError;
 use loftspec::paths::SpecPath;
+
+use crate::common::key;
 
 fn site(path: &str, line: usize, column: usize) -> Site {
     Site {

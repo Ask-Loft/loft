@@ -3,16 +3,20 @@
 //! schema, and its input written beside the tree so that the tree holds only what the command
 //! writes.
 
-use std::fs;
+pub mod claude;
+pub mod events;
+
 use std::path::PathBuf;
 use std::process::{Child, Output, Stdio};
+use std::time::{Duration, Instant};
+use std::{fs, thread};
 
 use serde_json::{Value, json};
 use software_plant::{Clock, GitScenario};
 
 use crate::common::base::based_on_now;
-use crate::common::schema;
-use crate::common::{EPOCH, Scratch, workspace};
+use crate::common::yard::on_head as on;
+use crate::common::{EPOCH, Scratch, schema, workspace};
 
 /// The directory of the live copies of the session files of `branch`'s Yard Log in the worktree
 /// whose top is `tree`, in its git directory, `.git`.
@@ -246,4 +250,48 @@ pub fn name_server(yard: &Yard, port: u16) {
     fs::create_dir_all(&dir).unwrap();
     let server = json!({ "port": port, "pid": 1, "version": "2.2.1", "formats": ["yardlog/1"] });
     fs::write(dir.join("server.json"), server.to_string()).unwrap();
+}
+
+/// Sends [`ASK`] as session `session`'s main agent, and gives the submission's key.
+pub fn send(yard: &Yard, session: &str) -> String {
+    let written = yard.write(session, ASK, &["--send"]);
+    written["submission"].as_str().unwrap().to_owned()
+}
+
+/// Waits on `submission` as session `session`'s main agent, with `extra` arguments.
+pub fn wait(yard: &Yard, session: &str, submission: &str, extra: &[&str]) -> (Option<i32>, Value) {
+    let mut args = vec!["wait", "--session", session, "--submission", submission];
+    args.extend_from_slice(extra);
+    let output = yard.run(&args);
+    (output.status.code(), document("wait", &output))
+}
+
+/// Waits until a running wait has taken the submission's lease.
+pub fn until_leased(yard: &Yard, submission: &str) {
+    let started = Instant::now();
+    while !holder(yard, submission).exists() {
+        assert!(
+            started.elapsed() < Duration::from_secs(10),
+            "no wait took the lease"
+        );
+        thread::sleep(Duration::from_millis(20));
+    }
+}
+
+/// The Reading List's tree with the closed Yard Log of [`BRANCH`], now on `develop`.
+pub fn merged() -> Yard {
+    let mut yard = Yard::with_spec();
+    yard.git = on(BRANCH);
+    yard.write("s1", ASK, &[]);
+    yard.run(&["close", "--session", "s1"]);
+    yard.git = on("develop");
+    yard
+}
+
+/// The file in git's own directory that names the wait holding a submission's lease.
+pub fn holder(yard: &Yard, submission: &str) -> PathBuf {
+    yard.scratch
+        .0
+        .join(".git/yard/leases")
+        .join(format!("{submission}.holder"))
 }

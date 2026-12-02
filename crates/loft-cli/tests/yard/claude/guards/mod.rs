@@ -2,28 +2,17 @@
 //! commit`, and as a main agent's turn would end, through the shipped binary with simulated git
 //! and a running page server that keeps the session's event log.
 
+mod after;
+mod commits;
+
 use serde_json::{Value, json};
 
-use crate::common::served::Served;
+use crate::common::served::{Served, log_of};
 use crate::common::yard::Yard;
-use crate::yard::claude::hook::{context, hook, input};
-use crate::yard::serve::events::{dir, log, post};
-use crate::yard::serve::page_data::log_of;
+use crate::common::yard::claude::{PRODUCT, context, denied, guards, hook, input, served};
+use crate::common::yard::events::{dir, log, post};
 
 const AT: &str = "2026-01-01T00:00:00Z";
-
-/// The Reading List's product file, under `spec/`.
-pub const PRODUCT: &str = "spec/products/reading-list/product.yaml";
-
-/// A repository holding the Reading List's `spec/`, with Yard Log open on an active stage and
-/// its page server serving it.
-pub fn served() -> (Yard, Served) {
-    let yard = Yard::with_spec();
-    let stage = r#"[{"id": "build", "kind": "stage", "title": "Build", "status": "active"}]"#;
-    yard.write("s1", stage, &[]);
-    let served = Served::start(&yard, &["--tree", &yard.scratch.0.display().to_string()]);
-    (yard, served)
-}
 
 /// Moves session `s1`'s main agent to `spec`, by an edit under `spec/` its page server hears,
 /// which leaves a change under `spec/` that git sees.
@@ -46,51 +35,6 @@ fn editing(yard: &Yard, path: &str) -> Value {
     start["tool_name"] = json!("Edit");
     start["tool_input"] = json!({"file_path": yard.scratch.0.join(path).display().to_string()});
     start
-}
-
-/// A `PreToolUse` of session `s1`'s main agent that runs `command`.
-pub fn running(yard: &Yard, command: &str) -> Value {
-    let mut start = input(yard, "PreToolUse", "s1");
-    start["tool_name"] = json!("Bash");
-    start["tool_input"] = json!({"command": command});
-    start
-}
-
-/// The reason a hook's document denies its tool call with, where it denies it.
-pub fn denied(document: &Value) -> Option<&str> {
-    let output = &document["hookOutput"]["hookSpecificOutput"];
-    (output["permissionDecision"] == "deny").then(|| output["permissionDecisionReason"].as_str())?
-}
-
-/// The `guard` events of session `s1`'s event log: each one's rule and response.
-pub fn guards(yard: &Yard) -> Vec<(String, String)> {
-    log(yard, "s1")
-        .iter()
-        .filter(|event| event["kind"] == "guard")
-        .map(|event| {
-            (
-                event["rule"].as_str().unwrap().to_owned(),
-                event["response"].as_str().unwrap().to_owned(),
-            )
-        })
-        .collect()
-}
-
-/// Sends approval `id` in stage `stage`, which the person approves.
-pub fn approved(yard: &Yard, stage: &str, id: &str) {
-    let approval = json!([{"id": id, "kind": "approval", "stage": stage, "title": "Spec",
-        "markdown": id}]);
-    yard.write("s1", &approval.to_string(), &["--send"]);
-    yard.answer(
-        "s1",
-        &json!([{"block": id, "verdict": "approved"}]).to_string(),
-    );
-}
-
-/// Records the `spec-change` view `id` in stage `stage`.
-pub fn viewed(yard: &Yard, stage: &str, id: &str) {
-    let view = json!([{"id": id, "kind": "loft", "stage": stage, "view": "spec-change"}]);
-    yard.write("s1", &view.to_string(), &[]);
 }
 
 fn at_level(yard: &mut Yard, level: &str) {

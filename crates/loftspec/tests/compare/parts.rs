@@ -2,14 +2,15 @@
 //! term list, the lint configuration and the bindings differ, and the versions it refuses to
 //! compare.
 
-use crate::common::comparing::{compared, version};
-use crate::common::{key, label, small_document, term};
 use loftspec::compare::diff::{Part, Refusal, Version, Which, compare};
 use loftspec::ids::RequirementId;
 use loftspec::model::bindings::LabelChange;
 use loftspec::model::conflict::{Conflict, ConflictOwner, FieldPath};
 use loftspec::model::document::Document;
 use loftspec::paths::SpecPath;
+
+use crate::common::comparing::{compared, version};
+use crate::common::{key, label, small_document, term};
 
 /// The flags of comparing the small document with itself edited by `edit`.
 fn flags(edit: impl Fn(&mut Document)) -> [bool; 5] {

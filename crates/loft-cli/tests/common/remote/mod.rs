@@ -4,21 +4,24 @@
 pub mod calls;
 pub mod connected;
 pub mod copies;
+pub mod interfaces;
 pub mod oauth;
 pub mod others;
 pub mod resources;
 pub mod signed_in;
 
 use std::collections::BTreeMap;
+use std::process::Command;
 
-use loftspec::change::publish::{self, Lock, Made, Publication, PublishedAt, ReadTree};
+use loftspec::change::publish;
+use loftspec::change::publish::{Lock, Made, Publication, PublishedAt, ReadTree};
 use loftspec::codec::Files;
 use loftspec::paths::SpecPath;
 use serde_json::Value;
 use software_plant::http::{Answer, Request, Responder, Response};
 use software_plant::remote::{Remote, StoredState, document_path};
 
-use crate::common::{EPOCH, reading_list};
+use crate::common::{EPOCH, Scratch, reading_list, tree};
 
 /// A document's published history: its key and each state, from publish sequence 1.
 pub struct History {
@@ -153,4 +156,31 @@ impl Responder for Always {
     fn answer(&mut self, _: &Request) -> Answer {
         self.0.clone().into()
     }
+}
+
+/// The document key of the tree under `scratch`.
+pub fn codec_key(scratch: &Scratch) -> String {
+    loftspec::codec::read(&tree(&scratch.0))
+        .unwrap()
+        .id
+        .key()
+        .to_string()
+}
+
+/// The words every line on the visibility begins with.
+pub const SAID: &str = "the remote serves this document";
+
+/// The line said before the first publish of a document the remote serves to anyone.
+pub const PUBLIC: &str = "the remote serves this document to anyone: anyone reads its published states without signing in";
+
+/// The line said before the first publish of a document the remote serves to those it admits.
+pub const PRIVATE: &str = "the remote serves this document privately: only those it admits read it";
+
+/// `command` with no configuration directory on any platform: no home, no `XDG_CONFIG_HOME` and
+/// no `APPDATA`.
+pub fn homeless(command: &mut Command) -> &mut Command {
+    for name in ["HOME", "USERPROFILE", "XDG_CONFIG_HOME", "APPDATA"] {
+        command.env_remove(name);
+    }
+    command
 }

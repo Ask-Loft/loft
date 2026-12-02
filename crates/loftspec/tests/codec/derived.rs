@@ -2,12 +2,14 @@
 //! and no file under `spec/` carries a digest the hasher computes. Each check reads the full
 //! document's written tree, in which every optional field of every record is filled.
 
-use crate::common::full::{full_document, full_files};
-use crate::common::text::text;
-use loftspec::base::yaml::{self, Node, Value};
+use loftspec::base::yaml;
+use loftspec::base::yaml::{Node, Value};
 use loftspec::canonical::Digest;
 use loftspec::codec::Files;
 use loftspec::model::hash::hash_document;
+
+use crate::common::full::{full_document, full_files};
+use crate::common::text::text;
 
 /// Every field name and every scalar under `node`.
 fn walk(node: &Node, names: &mut Vec<String>, scalars: &mut Vec<String>) {

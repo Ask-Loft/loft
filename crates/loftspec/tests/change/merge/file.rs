@@ -2,13 +2,14 @@
 //! conflict written where both sides changed one field apart, lists merged in base order, and
 //! the result in canonical layout.
 
+use loftspec::change::merge::{Input, MergeError, merge_file};
+use loftspec::codec;
+use loftspec::paths::SpecPath;
+
 use crate::common::merge::{
     CRITERION, feature, merge_at, merged, requirement, three_requirements, with,
 };
 use crate::common::text::{FEATURE, files, text};
-use loftspec::change::merge::{Input, MergeError, merge_file};
-use loftspec::codec;
-use loftspec::paths::SpecPath;
 
 const SHALL: &str = "shall: \"write a key on every node.\"";
 const CRITERION_BLOCK: &str = "      - key: 00000000-0000-7000-8000-000000000005

@@ -8,10 +8,10 @@ use software_plant::BrowserScenario;
 use software_plant::http::{Answer, Request, Responder, Response, Server};
 use software_plant::remote::{Remote, RemoteScenario, Visibility, document_address};
 
+use super::refusals::login;
 use crate::common::Scratch;
 use crate::common::remote::signed_in::{name_remote, run, sign_ins_file};
 use crate::common::remote::{history, sent_to};
-use crate::connect::remote::sign_in::refusals::login;
 
 /// The requests under the document's address that `remote` received without a token, by their
 /// method and their path below the address.

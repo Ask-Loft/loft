@@ -2,6 +2,19 @@
 //! back the label it departed with, or keeps it as an alias where it came back as another kind,
 //! and the binding of a key that left is marked departed; no binding is removed.
 
+use loftspec::change::publish::{
+    Allocated, Made, NamedAsFormer, Publication, PublishedAt, ReadTree, Refusal, publish,
+    publish_labels,
+};
+use loftspec::codec;
+use loftspec::codec::Files;
+use loftspec::identity::LabelPrefix;
+use loftspec::ids::{ConstraintId, RequirementId};
+use loftspec::inspect::check::check;
+use loftspec::model::bindings::LabelChange;
+use loftspec::model::index::Indexed;
+use loftspec::paths::LABELS;
+
 use crate::common::decisions::decision_id;
 use crate::common::publishing::{at, clean_main, publish_files, published};
 use crate::common::text::{
@@ -9,17 +22,6 @@ use crate::common::text::{
     without_requirement,
 };
 use crate::common::{key, label, small_document};
-use loftspec::change::publish::{
-    Allocated, Made, NamedAsFormer, Publication, PublishedAt, ReadTree, Refusal, publish,
-    publish_labels,
-};
-use loftspec::codec::{self, Files};
-use loftspec::identity::LabelPrefix;
-use loftspec::ids::{ConstraintId, RequirementId};
-use loftspec::inspect::check::check;
-use loftspec::model::bindings::LabelChange;
-use loftspec::model::index::Indexed;
-use loftspec::paths::LABELS;
 
 const CONSTRAINT: &str = "00000000-0000-7000-8000-000000000007";
 

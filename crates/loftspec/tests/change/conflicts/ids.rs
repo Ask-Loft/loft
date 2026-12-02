@@ -5,13 +5,9 @@
 
 use std::collections::BTreeSet;
 
-use crate::common::merge::tree::{edited, features, merged, two_features};
-use crate::common::text::{FEATURE, SHALL_CONFLICT, on_requirement};
-use crate::common::{
-    component, feature, key, product, proposed_decision, root, small_document, term,
-};
 use loftspec::change::merge::merge_file;
-use loftspec::codec::{self, Files};
+use loftspec::codec;
+use loftspec::codec::Files;
 use loftspec::ids::{
     CategoryId, ComponentId, DecisionId, FeatureId, ProductId, RequirementId, TagId, TermId,
 };
@@ -21,6 +17,12 @@ use loftspec::model::document::Document;
 use loftspec::model::validate::{ValidationError, validate};
 use loftspec::paths::SpecPath;
 use serde_json::Value;
+
+use crate::common::merge::tree::{edited, features, merged, two_features};
+use crate::common::text::{FEATURE, SHALL_CONFLICT, on_requirement};
+use crate::common::{
+    component, feature, key, product, proposed_decision, root, small_document, term,
+};
 
 fn conflict(owner: ConflictOwner, field: &str) -> Conflict {
     Conflict {

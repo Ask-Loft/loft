@@ -10,8 +10,8 @@ use software_plant::http::{Answer, Request, Responder, Response, Server};
 use software_plant::remote::{RemoteScenario, TOKEN, document_address};
 
 use crate::common::remote::connected::{Connected, connected};
-use crate::common::remote::signed_in::{self, document, granted, keep, sign_ins_file};
-use crate::common::remote::{publish_at, spec, stored, wire, with_criterion};
+use crate::common::remote::signed_in::{document, granted, keep, sign_ins_file};
+use crate::common::remote::{publish_at, signed_in, spec, stored, wire, with_criterion};
 use crate::common::tree;
 use crate::connect::pull::{BODY, DECISION, PRODUCT, behind, pull, with_body};
 
@@ -135,7 +135,7 @@ fn pull_with_a_sign_in_kept_for_a_resource_on_another_origin_sends_none_and_is_r
     }
     assert!(!message.contains("no sign-in"), "{message}");
     assert_eq!(
-        crate::connect::pull::public::requests(&run),
+        super::public::requests(&run),
         [("/head".to_owned(), false)],
         "the head alone, with no token"
     );
