@@ -192,6 +192,21 @@ fn a_stage_made_active_returns_its_writer_to_build() {
 }
 
 #[test]
+fn the_stretches_of_a_mode_leave_out_every_other_mode() {
+    let modes = after(&[
+        (&main(), Input::PlanSent),
+        (&main(), Input::StageActive),
+        (&main(), Input::SpecEdit(None)),
+        (&main(), Input::StageActive),
+    ]);
+    let plan: Vec<&Stretch> = modes.stretches_of(Mode::Plan).collect();
+    let spec: Vec<&Stretch> = modes.stretches_of(Mode::Spec).collect();
+    assert_eq!(plan, [&stretch(Mode::Plan, &main(), 0, Some(1))]);
+    assert_eq!(spec, [&stretch(Mode::Spec, &main(), 2, Some(3))]);
+    assert_eq!(modes.stretches_of(Mode::Build).count(), 0);
+}
+
+#[test]
 fn a_stage_made_active_moves_no_agent_in_build() {
     let mut modes = Modes::default();
     assert!(!modes.apply(&main(), Input::StageActive, at(0)));

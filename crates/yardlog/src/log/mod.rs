@@ -193,9 +193,9 @@ impl YardLog {
     #[must_use]
     pub fn open(branch: &str, base: &str, at: Time, agent: Agent) -> Self {
         Self {
-            root: crate::log::Root {
+            root: Root {
                 format: Format::CURRENT,
-                key: crate::record::keys::YardLogKey::mint(),
+                key: YardLogKey::mint(),
                 branch: branch.to_owned(),
                 base: base.to_owned(),
                 opened_as: None,

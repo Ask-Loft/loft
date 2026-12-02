@@ -187,9 +187,9 @@ impl YardLog {
             .max()
     }
 
-    /// The state of `submission`: whichever came first of its withdrawal and the answer or outcome that
-    /// completed it, the withdrawal where both came in one second, and `open` while neither
-    /// has. Once it is no longer open it never is again.
+    /// The state of `submission`: whichever came first of its withdrawal and the answer or
+    /// outcome that completed it, the withdrawal where both came in one second, and `open` while
+    /// neither has. Once it is no longer open it never is again.
     #[must_use]
     pub fn state_of(&self, submission: &Submission) -> State {
         let recorded = |what| {
@@ -212,8 +212,9 @@ impl YardLog {
         }
     }
 
-    /// When the last of the blocks of `submission` was answered or decided by the response that counts, once all
-    /// of them are: a plan rewritten and sent again waits for an outcome given after the rewrite.
+    /// When the last of the blocks of `submission` was answered or decided by the response that
+    /// counts, once all of them are: a plan rewritten and sent again waits for an outcome given
+    /// after the rewrite.
     fn completed(&self, submission: &Submission) -> Option<Time> {
         submission
             .blocks

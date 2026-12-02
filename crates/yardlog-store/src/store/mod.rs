@@ -8,8 +8,7 @@ mod sessions;
 use std::path::{Path, PathBuf};
 
 use loft_ports::journal::Journal;
-use yardlog::codec::{FileError, ROOT};
-use yardlog::codec::{Partial, read_partial};
+use yardlog::codec::{FileError, Partial, ROOT, read_partial};
 use yardlog::log::Root;
 use yardlog::{Format, Lineage, SubmissionKey, YardLog};
 

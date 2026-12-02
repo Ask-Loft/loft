@@ -162,7 +162,7 @@ fn approval(log: &YardLog, block: &Block) -> Approval {
 /// Whether the latest approval the person gave any plan, by its time and then its revision,
 /// pre-approves the specification's edits: it does while it still counts for its plan and the
 /// plan pre-approves them. A plan rewritten or sent again since loses its approval
-/// (`Block::counted`) and ends a pre-approval with it, rather than giving an earlier plan's
+/// (`YardLog::counted`) and ends a pre-approval with it, rather than giving an earlier plan's
 /// approval back; and since a change of the field resets the decision, the plan's current
 /// version is the one decided.
 fn preapproved(log: &YardLog) -> bool {
