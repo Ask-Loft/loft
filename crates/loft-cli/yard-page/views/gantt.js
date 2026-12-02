@@ -8,11 +8,12 @@
 // kept in this browser. Choosing a stage, a task or a submission opens the timeline at it.
 
 import { h } from '../lib/dom.js';
-import { assignee, length, when } from '../lib/format.js';
+import { assignee, hostName, length, ms, when } from '../lib/format.js';
 import * as kept from '../lib/kept.js';
 import * as prefs from '../lib/prefs.js';
 import { separator } from '../lib/separator.js';
 import { FOLD, chart, folds, minimumWidth, place, scale, ticks } from '../model/gantt.js';
+import { agentLabel, guardDid } from '../model/log.js';
 import { summary } from '../model/consultation.js';
 import { consultLine } from './consult-line.js';
 
@@ -220,15 +221,27 @@ function head(model, marks, draw) {
         model.bands.map((band) => {
           const name = band.mode === 'plan' ? 'Plan mode' : 'Spec mode';
           const wide = draw.px(band.to) - draw.px(band.from);
+          const host = model.several ? ` · ${hostName(band.host)}` : '';
           return h(
             'span',
-            { class: `mode mode--${band.mode}`, style: draw.span(band.from, band.to), title: `${name}, ${length(band.to - band.from)}${band.open ? ' so far' : ''}` },
+            { class: `mode mode--${band.mode}`, style: draw.span(band.from, band.to), title: `${name}, ${length(band.to - band.from)}${band.open ? ' so far' : ''}${host}` },
             name.length * LETTER <= wide - 6 ? h('span', { class: 'band-label' }, name) : null,
           );
         }),
+        model.guards.map((/** @type {any} */ mark) =>
+          h('span', { class: `guard-tick guard-tick--${mark.response}`, style: draw.left(ms(mark.at)), title: guardTitle(mark) }),
+        ),
       ),
     ),
   );
+}
+
+/**
+ * The words on hover of a guard's tick: what it did, the rule broken, when, and by which agent.
+ * @param {any} mark
+ */
+function guardTitle(mark) {
+  return `${guardDid(mark)}: the rule ${mark.rule}, ${when(mark.at)} · ${agentLabel(mark)}`;
 }
 
 /**
@@ -248,7 +261,7 @@ function laneBlock(model, lane, index, marks, draw) {
     h(
       'div',
       { class: 'lane-overlay' },
-      model.bands.map((band) => h('span', { class: `band-fill band-fill--${band.mode}`, style: draw.span(band.from, band.to) })),
+      [...model.bands, ...lane.bands].map((band) => h('span', { class: `band-fill band-fill--${band.mode}`, style: draw.span(band.from, band.to) })),
       marks.map((time) => h('span', { class: 'grid-line', style: draw.left(time) })),
       folds(model).map((span) => h('span', { class: 'idle-gap', style: draw.span(span.from, span.to) })),
       sessions.map((session) =>
@@ -329,6 +342,9 @@ function stageRows(row, draw) {
               ...draw.pick(stage.id),
             }),
           ),
+        row.subagents
+          .flatMap((run) => run.bands)
+          .map((band) => h('span', { class: `run-band run-band--${band.mode}`, style: draw.span(band.from, band.to) })),
         row.segments
           .filter((segment) => segment.kind === 'wait')
           .map((segment) =>

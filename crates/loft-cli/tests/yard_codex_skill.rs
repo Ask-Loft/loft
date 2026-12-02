@@ -13,11 +13,12 @@ fn read(path: &str) -> String {
     fs::read_to_string(workspace().join(path)).unwrap()
 }
 
+/// The Codex adaptation's text, its own references after it in the order of their names.
 fn adaptation() -> String {
-    read(&format!("{SOURCE}/agents/codex.md"))
-        .split_whitespace()
-        .collect::<Vec<_>>()
-        .join(" ")
+    crate::common::disclosure::disclosed(
+        &format!("{SOURCE}/agents/codex.md"),
+        &format!("{SOURCE}/agents/codex"),
+    )
 }
 
 #[test]
@@ -28,8 +29,12 @@ fn the_codex_yard_package_opens_with_the_shared_source_and_ends_with_its_codex_a
     assert!(package.starts_with(&shared) && package.ends_with(&adapted));
     assert!(package.lines().count() <= 500);
     assert!(!adapted.starts_with("---"));
-    assert!(!package.contains("Claude"));
-    assert!(!package.contains("mcp__"));
+    let whole = crate::common::disclosure::disclosed(
+        &format!("{PACKAGE}/SKILL.md"),
+        &format!("{PACKAGE}/references"),
+    );
+    assert!(!whole.contains("Claude"));
+    assert!(!whole.contains("mcp__"));
     let frontmatter = package
         .strip_prefix("---\n")
         .unwrap()
@@ -129,9 +134,9 @@ fn codex_planning_retains_its_versioned_upstream_source_and_attribution() {
 fn codex_planning_explores_then_clarifies_intent_and_implementation() {
     let text = adaptation();
     let phases = [
-        "#### 1. Explore the repository",
-        "#### 2. Clarify intent",
-        "#### 3. Resolve implementation",
+        "### 1. Explore the repository",
+        "### 2. Clarify intent",
+        "### 3. Resolve implementation",
     ];
     let positions: Vec<_> = phases
         .iter()
@@ -262,7 +267,7 @@ fn codex_decision_guidance_uses_automatic_monitoring_with_explicit_wait_fallback
 #[test]
 fn codex_cache_write_guidance_lies_in_the_skill_and_not_in_the_session_context() {
     let text = adaptation();
-    let yard = crate::yard::Yard::new();
+    let yard = crate::yard::Yard::opted_in();
     let reply = crate::yard_codex::hook(&yard, &crate::yard_codex::event(&yard, "SessionStart"));
     let context = reply["hookOutput"]["hookSpecificOutput"]["additionalContext"]
         .as_str()

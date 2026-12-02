@@ -84,8 +84,15 @@ and permissions still govern what the agent may run.
 
 ### Claude Code
 
-Install the plugin (`/plugin marketplace add Ask-Loft/loft`, then `/plugin install loft@ask-loft`)
-and have `loft` on the path. The plugin and `loft` should be the same version: `loft init` and
+Install the plugin from a terminal:
+
+```sh
+claude plugin marketplace add Ask-Loft/loft
+claude plugin install loft@ask-loft
+```
+
+Inside a session, `/plugin marketplace add Ask-Loft/loft`, then `/plugin install loft@ask-loft`,
+does the same. Have `loft` on the path. The plugin and `loft` should be the same version: `loft init` and
 `loft skill install` end with a report that says whether the `loft` the hooks find is, and how to
 move an installed plugin to that version. The plugin's settings:
 
@@ -95,6 +102,26 @@ move an installed plugin to that version. The plugin's settings:
 | `yardPort` | `7411` | The port of the page server, shared by every session on the machine |
 | `yardListen` | empty | The IP addresses of the machine the page server listens on beside `127.0.0.1`, separated by commas, `0.0.0.0` for every network; empty, the page server keeps listening where it listens, on this machine alone unless it was opened wider before; `loft yard serve` closes it to other devices |
 | `baseBranch` | `develop` | The base branch Yard Log records where git names none |
+
+The plugin can stay enabled for you in every project: Yard Client acts only in a repository that
+uses Loft, and leaves every other session as it would be without the plugin, with no context, no
+tools, no page server and no file written. A repository uses Loft where the session's directory,
+or a directory above it up to the top of its worktree, holds `spec/loftspec.yaml`,
+`loft.lock.json` or a Yard Log of any branch under `.yard/`. Where none of them is there yet, as
+in a repository that keeps only Yard Log, ignores `.yard/` and has a fresh worktree, or a
+monorepo whose `spec/` lies in a package, turn Yard Client on with `git config loft.yard true`,
+which every worktree of the repository shares; `git config --global loft.yard true` turns it on
+in every repository. `loft yard protocol` says whether the directory it runs in uses Loft, and
+names the file that shows it, such as a `.yard/` an earlier plugin left behind. The Codex plugin
+follows the same rule.
+
+A session's work can lie in another worktree. Where a session already keeps its working stage in a
+worktree that uses Loft, as after a resume, Yard Client acts for it wherever it started: the
+Claude Code mod asks `loft yard protocol --session` for it, as the command hooks decide. While
+Yard Client is off, each session start, after `/clear` or a resume, checks again. A new session
+started in a folder that holds several repositories, and is none of them, gets no Yard tools, so
+it cannot reach a worktree through `tree`: start it in one of the repositories, or set
+`git config --global loft.yard true`.
 
 The plugin works the same on every machine. Where an organization manages Claude Code, or the
 session is signed in with a Team or Enterprise account, Claude Code's built-in guard skips a

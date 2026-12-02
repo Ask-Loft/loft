@@ -5,7 +5,7 @@
 
 use crate::act::{Act, Actor, Agent, Time};
 use crate::body::{Body, Status, TaskState};
-use crate::keys::Key;
+use crate::keys::{BlockKey, Key};
 use crate::log::{Arrival, Block, Happened, Response, Submission, Version, YardLog};
 
 /// The revision at which a record reached this copy: where a merge brought it, the revision of
@@ -92,7 +92,8 @@ impl Block {
     }
 
     /// The answer or outcome that counts: the first given after the block was last sent, and,
-    /// for a plan whose Markdown was rewritten after it was decided, after the rewrite.
+    /// for a plan whose Markdown or `preapprovesSpecEdits` changed after it was decided, after
+    /// the change.
     #[must_use]
     pub fn counted(&self, log: &YardLog) -> Option<&Response> {
         let reset = self.rewritten_at().max(self.sent_at(log));
@@ -117,13 +118,17 @@ impl Block {
             .max()
     }
 
-    /// The Act of the latest version of a plan whose Markdown differs from the one before it.
+    /// The Act of the latest version of a plan whose Markdown or `preapprovesSpecEdits` differs
+    /// from the one before it.
     fn rewritten_at(&self) -> Option<(Time, Key)> {
         let versions = self.ordered();
         versions
             .windows(2)
             .filter(|pair| match (&pair[0].body, &pair[1].body) {
-                (Body::Plan(before), Body::Plan(after)) => before.markdown != after.markdown,
+                (Body::Plan(before), Body::Plan(after)) => {
+                    before.markdown != after.markdown
+                        || before.preapproves_spec_edits != after.preapproves_spec_edits
+                }
                 _ => false,
             })
             .map(|pair| order(&pair[1].act, pair[1].key.key()))
@@ -189,6 +194,14 @@ impl YardLog {
                 && stage
                     .owner()
                     .is_some_and(|owner| self.lineage.same(owner, agent))
+        })
+    }
+
+    /// The open submission that holds the block `key`, where one does.
+    #[must_use]
+    pub fn open_holder(&self, key: BlockKey) -> Option<&Submission> {
+        self.root.submissions.iter().find(|submission| {
+            submission.blocks.contains(&key) && submission.state(self) == State::Open
         })
     }
 }

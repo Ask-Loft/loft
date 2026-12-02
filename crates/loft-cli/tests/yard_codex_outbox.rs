@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 
 use crate::served::{Served, within};
 use crate::yard::{ASK, BRANCH, Yard};
-use crate::yard_codex::{hook, state, watch};
+use crate::yard_codex::{hook, queue, state, watch};
 use crate::yard_serve_events::{event, post};
 
 /// A request queued by an adapter that did not classify cache writes: a subscription account's
@@ -36,17 +36,6 @@ fn start() -> (Yard, Served) {
     let served = Served::start(&yard, &["--tree", yard.scratch.0.to_str().unwrap()]);
     hook(&yard, &crate::yard_codex::event(&yard, "UserPromptSubmit"));
     (yard, served)
-}
-
-/// Puts `request` in the adapter's queue `field`: `events`, or the detached `in_flight` batch.
-fn queue(yard: &Yard, field: &str, request: &Value) {
-    let mut kept = state(yard);
-    kept[field].as_array_mut().unwrap().push(request.clone());
-    let path = yard
-        .scratch
-        .home()
-        .join(".yard/codex/codex-session/state.json");
-    fs::write(path, kept.to_string()).unwrap();
 }
 
 /// Delivers the adapter's queue to `served` and waits until the queue is empty.

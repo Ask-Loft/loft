@@ -6,15 +6,17 @@
 //! Claude mod's `consult.ts` and `shell.ts` follow the same rules, and both are held to the cases
 //! in `plugins/claude/loft/tests/consult-cases.ts`. Pure: no file is read.
 
+mod commits;
 mod patch;
 mod paths;
 mod readers;
 mod words;
 
+pub use commits::{Commit, git_commit};
 pub use patch::patched;
 pub use paths::{Class, class_of, ordered};
 pub use readers::{read_paths, runs_in};
-pub use words::{commands_of, loft_names};
+pub use words::{Word, commands_of, loft_names};
 
 #[cfg(test)]
 mod tests;

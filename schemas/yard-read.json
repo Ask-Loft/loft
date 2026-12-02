@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "loft-yard-read-3.json",
-  "title": "The result of `loft yard read --format json`, version 3: the branch's Yard Log, or what changed since a revision",
+  "$id": "loft-yard-read-4.json",
+  "title": "The result of `loft yard read --format json`, version 4: the branch's Yard Log, or what changed since a revision",
   "oneOf": [
     {
       "type": "object",
@@ -244,7 +244,7 @@
           }
         },
         "schema": {
-          "const": "loft-yard-read/3"
+          "const": "loft-yard-read/4"
         },
         "outcome": {
           "const": "read"
@@ -256,7 +256,7 @@
           }
         },
         "ownLastRead": {
-          "description": "With --submissions: the caller’s own recorded read revision, excluding fallback reads",
+          "description": "With --submissions: the caller\u2019s own recorded read revision, excluding fallback reads",
           "type": [
             "integer",
             "null"
@@ -282,7 +282,7 @@
       ],
       "properties": {
         "schema": {
-          "const": "loft-yard-read/3"
+          "const": "loft-yard-read/4"
         },
         "outcome": {
           "const": "error"
@@ -515,6 +515,9 @@
         "dirty": {
           "type": "boolean"
         },
+        "stateRoot": {
+          "type": "string"
+        },
         "loft": {
           "type": "string"
         },
@@ -730,6 +733,9 @@
               "type": "string"
             },
             "planMode": {
+              "type": "boolean"
+            },
+            "preapprovesSpecEdits": {
               "type": "boolean"
             }
           }
@@ -1035,6 +1041,28 @@
         }
       }
     },
+    "stretch": {
+      "description": "A stretch of plan or spec mode: when it started and ended, and for a subagent's, its id and type",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "started"
+      ],
+      "properties": {
+        "started": {
+          "type": "string"
+        },
+        "ended": {
+          "type": "string"
+        },
+        "agent": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string"
+        }
+      }
+    },
     "counts": {
       "type": "object",
       "additionalProperties": false,
@@ -1129,13 +1157,13 @@
         "plan": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/span"
+            "$ref": "#/$defs/stretch"
           }
         },
         "spec": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/span"
+            "$ref": "#/$defs/stretch"
           }
         },
         "loft": {
@@ -1181,6 +1209,47 @@
         },
         "adapter": {
           "$ref": "#/$defs/adapter"
+        },
+        "guards": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "at",
+              "rule",
+              "response"
+            ],
+            "properties": {
+              "at": {
+                "type": "string"
+              },
+              "rule": {
+                "type": "string"
+              },
+              "response": {
+                "type": "string",
+                "enum": [
+                  "refused",
+                  "told",
+                  "recorded"
+                ]
+              },
+              "agent": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string"
+              },
+              "stage": {
+                "type": "string"
+              },
+              "commit": {
+                "description": "The commit a breach kept once it was made names",
+                "type": "string"
+              }
+            }
+          }
         }
       }
     },

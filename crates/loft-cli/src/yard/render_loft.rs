@@ -29,6 +29,7 @@ fn recorded(recorded: &Recorded) -> Value {
     put(&mut fields, "commit", text(recorded.commit.as_ref()));
     put(&mut fields, "branch", text(recorded.branch.as_ref()));
     fields.insert("dirty".to_owned(), json!(recorded.dirty));
+    put(&mut fields, "stateRoot", text(recorded.state_root.as_ref()));
     fields.insert("loft".to_owned(), json!(recorded.loft));
     fields.insert("at".to_owned(), json!(recorded.at.to_string()));
     Value::Object(fields)

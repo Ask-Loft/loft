@@ -16,6 +16,14 @@ pub const HANDOFFS: &str = "handoffs.json";
 /// Each session's last permission mode, whether it is `plan`, by its session id.
 pub const MODES: &str = "modes.json";
 
+/// The directory of the commits checked out before shell calls: one file for each call, under a
+/// directory for its session, which lasts only from the call's start to its end and so is
+/// written without the lock and without syncing.
+pub const HEADS: &str = "heads";
+
+/// Each agent's last answer to whether `spec/` holds a change, by its session and agent id.
+pub const SPEC: &str = "spec.json";
+
 /// `~/.yard/claude/`, where a home is known.
 pub struct Store(PathBuf);
 
@@ -24,9 +32,28 @@ impl Store {
         Home::from_env().map(|home| Self(home.dir().join("claude")))
     }
 
+    /// The path of `name` in the directory.
+    pub fn path(&self, name: &str) -> PathBuf {
+        self.0.join(name)
+    }
+
     /// Whether `file` is there.
     pub fn holds(&self, file: &str) -> bool {
         self.0.join(file).is_file()
+    }
+
+    /// The object of `file` as it is, read without the lock and written by nothing; empty where
+    /// there is none.
+    pub fn peek(&self, file: &str) -> Map<String, Value> {
+        match read_if_present(&self.0.join(file))
+            .ok()
+            .flatten()
+            .as_deref()
+            .map(serde_json::from_slice::<Value>)
+        {
+            Some(Ok(Value::Object(map))) => map,
+            _ => Map::new(),
+        }
     }
 
     /// Changes the object of `file` under the lock, and writes it only where the change left it

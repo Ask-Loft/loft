@@ -100,7 +100,8 @@ fn a_refused_registration_or_exchange_ends_the_sign_in_naming_its_oauth_error() 
 }
 
 /// The form of a document's address on a Loft server, with its placeholder for the key.
-const FORM: &str = "https://<host>/loft/t/<tenant-slug>/api/v2/documents/<documentKey>/remote";
+const FORM: &str =
+    "https://<host>/loft/t/<organization-slug>/api/v2/documents/<documentKey>/remote";
 
 /// The form of the address of the document that `scratch`'s manifest names.
 fn form_for(scratch: &Scratch) -> String {

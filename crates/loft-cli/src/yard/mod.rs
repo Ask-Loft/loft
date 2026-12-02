@@ -22,9 +22,11 @@ mod digest;
 mod event;
 mod event_ids;
 mod failure;
+mod guard;
 pub(crate) mod home_json;
 mod input;
 pub mod merge;
+mod modes;
 mod page;
 mod page_command;
 mod plan_end;
@@ -38,10 +40,12 @@ mod render_log;
 mod serve;
 mod session_files;
 mod sessions;
+mod spec_state;
 mod standing;
 mod task;
 mod totals;
 mod upgrade;
+mod uses_loft;
 mod views;
 mod wait;
 mod withdraw;
@@ -72,7 +76,7 @@ pub fn run(root: &Path, action: YardAction) -> Finished {
         YardAction::Published(args) => published::run(root, args),
         YardAction::Answer(args) => answer::run(root, args),
         YardAction::Continue(args) => continuation::run(&args),
-        YardAction::Protocol { output } => protocol::run(output.json()),
+        YardAction::Protocol(args) => protocol::run(root, &args),
         YardAction::Upgrade(args) => upgrade::run(root, &args),
         YardAction::Consultation(args) => consultation::run(root, &args),
         YardAction::Page(args) => page_command::run(root, &args),

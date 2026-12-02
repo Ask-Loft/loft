@@ -2,21 +2,11 @@
 //! Yard Log the merge brought in, in its last stage, after its close; refused on another branch,
 //! for Yard Log the base branch does not hold, and a second time, changing no file.
 
-use software_plant::GitScenario;
-
 use crate::snapshot::snapshot;
-use crate::yard::{ASK, BRANCH, HEAD, Yard, block, document};
-
-/// A repository on `branch` whose HEAD is [`HEAD`], with the person named.
-fn on(branch: &str) -> GitScenario {
-    GitScenario::clean_on(branch)
-        .base("HEAD", HEAD)
-        .with_config("user.name", "Ada Reader")
-        .with_config("user.email", "ada@example.com")
-}
+use crate::yard::{ASK, BRANCH, Yard, block, document, on_head as on};
 
 /// The Reading List's tree with the closed Yard Log of [`BRANCH`], now on `develop`.
-fn merged() -> Yard {
+pub(crate) fn merged() -> Yard {
     let mut yard = Yard::with_spec();
     yard.git = on(BRANCH);
     yard.write("s1", ASK, &[]);

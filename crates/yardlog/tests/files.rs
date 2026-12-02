@@ -31,7 +31,7 @@ fn full() -> YardLog {
             {"id": "d1", "kind": "decision", "stage": "design", "title": "D", "consequence": "C", "question": "q1"},
             {"id": "t1", "kind": "task", "stage": "build", "title": "T", "detail": "true", "state": "active"},
             {"id": "t2", "kind": "task", "stage": "build", "title": "F", "state": "open", "type": "fix"},
-            {"id": "p1", "kind": "plan", "stage": "build", "title": "P", "markdown": "1. one\n2. two\n", "path": "plan.md", "planMode": true},
+            {"id": "p1", "kind": "plan", "stage": "build", "title": "P", "markdown": "1. one\n2. two\n", "path": "plan.md", "planMode": true, "preapprovesSpecEdits": true},
             {"id": "a1", "kind": "approval", "stage": "build", "title": "A", "markdown": ""},
             {"id": "n2", "kind": "note", "stage": "build", "markdown": "12", "tone": "warning", "folded": true, "title": "null"},
             {"id": "l1", "kind": "loft", "stage": "build", "view": "findings", "note": "N",
@@ -56,7 +56,7 @@ fn yard_log_reads_back_from_its_files_as_it_was_written() {
 fn the_root_names_the_format_the_key_the_branch_the_revision_and_the_stages_by_key() {
     let log = full();
     let root = &files(&log)[ROOT];
-    assert!(root.starts_with("format: yardlog/1\nkey: "), "{root}");
+    assert!(root.starts_with("format: yardlog/2\nkey: "), "{root}");
     assert!(
         root.contains("\nbranch: \"feat/x\"\n") || root.contains("\nbranch: feat/x\n"),
         "{root}"
@@ -204,23 +204,23 @@ fn a_reference_to_a_key_yard_log_does_not_hold_is_refused_at_its_line() {
 #[test]
 fn a_root_of_a_newer_format_is_told_apart() {
     let log = full();
-    let root = files(&log)[ROOT].replacen("yardlog/1", "yardlog/2", 1);
-    assert_eq!(read_format(root.as_bytes()).unwrap(), Format::new(2));
-    assert!(!Format::new(2).is_known());
+    let root = files(&log)[ROOT].replacen("yardlog/2", "yardlog/3", 1);
+    assert_eq!(read_format(root.as_bytes()).unwrap(), Format::new(3));
+    assert!(!Format::new(3).is_known());
     assert!(yardlog::codec::read_root(root.as_bytes()).is_err());
 }
 
 #[test]
 fn upgrading_older_yard_log_records_the_person_as_the_actor_of_one_act() {
     let mut log = crate::common::planned();
-    log.root.format = yardlog::Format::new(0);
+    log.root.format = yardlog::Format::new(1);
     let before = log.root.revision;
     let person = yardlog::Actor::Person {
         name: "Ada".to_owned(),
         email: "ada@example.com".to_owned(),
     };
     let from = log.upgrade(crate::common::at(9), person.clone());
-    assert_eq!(from, Some(yardlog::Format::new(0)));
+    assert_eq!(from, Some(yardlog::Format::new(1)));
     assert_eq!(log.root.format, yardlog::Format::CURRENT);
     assert_eq!(log.root.revision, before + 1);
     let act = log.root.acts.last().unwrap();

@@ -51,12 +51,10 @@ pub enum YardAction {
     Answer(AnswerArgs),
     /// Record that a session continues one that ended, as after `/clear` or a resume.
     Continue(ContinueArgs),
-    /// Report the protocol the `loft yard` commands speak and the yardlog formats they read and
-    /// write.
-    Protocol {
-        #[command(flatten)]
-        output: Output,
-    },
+    /// Report the protocol the `loft yard` commands speak, the yardlog formats they read and
+    /// write, and whether the working tree of the directory, or of the session `--session` names,
+    /// uses Loft.
+    Protocol(ProtocolArgs),
     /// Bring every open Yard Log under the tree's `.yard/` up to this `loft`'s format.
     Upgrade(UpgradeArgs),
     /// Report what the agents working on the branch consulted: the sums of its consultation
@@ -119,6 +117,21 @@ pub struct ServeArgs {
     /// starts a page server, it listens on the addresses the last one served on, not on `--listen`.
     #[arg(long, conflicts_with = "replace")]
     pub join: bool,
+    #[command(flatten)]
+    pub output: Output,
+}
+
+/// The arguments of `loft yard protocol`: a host may name the session it asks for, whose working
+/// stage may lie in another worktree than the directory's.
+#[derive(Args)]
+pub struct ProtocolArgs {
+    /// The host of the session `--session` names.
+    #[arg(long, value_name = "HOST", default_value = yardlog::act::CLAUDE_CODE, value_parser = host)]
+    pub host: String,
+    /// The id of the session whose main agent's working tree is reported, in place of the
+    /// directory's.
+    #[arg(long, value_name = "ID")]
+    pub session: Option<String>,
     #[command(flatten)]
     pub output: Output,
 }

@@ -196,6 +196,10 @@ pub struct Plan {
     pub path: Option<String>,
     /// Whether the agent presented it in plan mode.
     pub plan_mode: bool,
+    /// Whether the person's approval of the plan takes the spec gate's approval as given for the
+    /// `spec-change` views recorded until another plan is approved (the Feature "Guard each
+    /// mode").
+    pub preapproves_spec_edits: bool,
 }
 
 /// A report of `loft`'s, as the block recorded it, with what the agent asked for.
@@ -228,6 +232,8 @@ pub struct Recorded {
     pub branch: Option<String>,
     /// Whether the working tree held changes not committed.
     pub dirty: bool,
+    /// The state root of the tree's specification, where a `spec-change` view recorded it.
+    pub state_root: Option<String>,
     /// The version of the `loft` that computed it.
     pub loft: String,
     pub at: Time,

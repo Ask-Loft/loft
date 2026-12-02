@@ -22,10 +22,12 @@ use serde_json::json;
 const CLAUDE_HOOK: &str = "LOFT_TELEMETRY=off LOFT_UPDATE_CHECK=off exec sh \"${CLAUDE_PLUGIN_ROOT}/hooks/run-loft.sh\" yard claude hook --host-pid \"$PPID\"";
 
 /// The events the plugin's command hooks serve.
-const EVENTS: [&str; 8] = [
+const EVENTS: [&str; 10] = [
     "PermissionRequest",
     "PostCompact",
     "PostToolUse",
+    "PostToolUseFailure",
+    "PreToolUse",
     "SessionEnd",
     "SessionStart",
     "Stop",
@@ -45,11 +47,15 @@ fn the_claude_code_plugins_hooks_record_holds_only_the_command_hooks_that_run_lo
         let groups = groups.as_array().unwrap();
         assert_eq!(groups.len(), 1, "{name}");
         let asking = name == "PermissionRequest";
-        assert_eq!(
-            groups[0].get("matcher"),
-            asking.then(|| json!("ExitPlanMode")).as_ref(),
-            "{name}"
-        );
+        let matcher = match name.as_str() {
+            "PermissionRequest" => Some(json!("ExitPlanMode")),
+            // The guards read only the tools that edit a file or run a shell command.
+            "PreToolUse" => Some(json!("Edit|MultiEdit|Write|NotebookEdit|Bash")),
+            // A failed shell call may still have made commits, which the guards read.
+            "PostToolUseFailure" => Some(json!("Bash")),
+            _ => None,
+        };
+        assert_eq!(groups[0].get("matcher"), matcher.as_ref(), "{name}");
         assert_eq!(
             groups[0]["hooks"],
             json!([{"type": "command", "command": CLAUDE_HOOK, "timeout": if asking { 86_400 } else { 10 }}]),
@@ -181,7 +187,8 @@ fn session_start_context(scratch: &Scratch, host: &Host) -> Option<String> {
 #[test]
 fn the_claude_hook_command_runs_a_loft_command_of_several_words_and_passes_its_claude_code_process()
 {
-    let scratch = Scratch::empty();
+    // A project that uses Loft, which the hook serves.
+    let scratch = Scratch::with_reading_list();
     let setting = format!("/usr/bin/env {}", env!("CARGO_BIN_EXE_loft"));
     let host = Host {
         setting: Some(&setting),
@@ -193,7 +200,8 @@ fn the_claude_hook_command_runs_a_loft_command_of_several_words_and_passes_its_c
 #[cfg(unix)]
 #[test]
 fn the_claude_hooks_run_the_loft_on_the_search_path() {
-    let scratch = Scratch::empty();
+    // A project that uses Loft, which the hook serves.
+    let scratch = Scratch::with_reading_list();
     let bin = scratch.0.join(".bin");
     place_loft(&bin, "loft");
     let mut host = Host::bare();
@@ -204,7 +212,8 @@ fn the_claude_hooks_run_the_loft_on_the_search_path() {
 #[cfg(unix)]
 #[test]
 fn the_claude_hooks_run_the_loft_in_cargo_s_bin_where_the_search_path_has_none() {
-    let scratch = Scratch::empty();
+    // A project that uses Loft, which the hook serves.
+    let scratch = Scratch::with_reading_list();
     place_loft(&scratch.home().join(".cargo/bin"), "loft");
     assert!(hooks_ran_loft(&scratch, &Host::bare()));
 }
@@ -212,7 +221,8 @@ fn the_claude_hooks_run_the_loft_in_cargo_s_bin_where_the_search_path_has_none()
 #[cfg(unix)]
 #[test]
 fn the_claude_hooks_look_in_the_bin_of_the_cargo_home_that_cargo_home_names_and_not_in_cargo() {
-    let scratch = Scratch::empty();
+    // A project that uses Loft, which the hook serves.
+    let scratch = Scratch::with_reading_list();
     let cargo_home = scratch.0.join(".cargo-elsewhere");
     place_loft(&cargo_home.join("bin"), "loft");
     let host = Host {
@@ -234,7 +244,8 @@ fn the_claude_hooks_look_in_the_bin_of_the_cargo_home_that_cargo_home_names_and_
 #[cfg(unix)]
 #[test]
 fn the_claude_hooks_run_a_loft_exe_in_cargo_s_bin_as_windows_names_it() {
-    let scratch = Scratch::empty();
+    // A project that uses Loft, which the hook serves.
+    let scratch = Scratch::with_reading_list();
     place_loft(&scratch.home().join(".cargo/bin"), "loft.exe");
     assert!(hooks_ran_loft(&scratch, &Host::bare()));
 }
@@ -243,7 +254,7 @@ fn the_claude_hooks_run_a_loft_exe_in_cargo_s_bin_as_windows_names_it() {
 #[test]
 fn a_loft_command_of_blanks_or_of_loft_between_blanks_is_the_bare_loft_and_looks_in_cargo_s_bin() {
     for setting in ["", "  ", " loft\t"] {
-        let scratch = Scratch::empty();
+        let scratch = Scratch::with_reading_list();
         place_loft(&scratch.home().join(".cargo/bin"), "loft");
         let host = Host {
             setting: Some(setting),
