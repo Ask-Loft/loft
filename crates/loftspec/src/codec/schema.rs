@@ -177,7 +177,10 @@ pub struct Field {
 
 pub use super::field;
 
+mod lookup;
 mod tables;
+
+pub use lookup::{field_of, fields_of, hosts_conflicts, is_keyed};
 
 use crate::kind::NodeKind;
 
@@ -222,43 +225,6 @@ impl Kind {
         Self::ForeignRef,
         Self::ForeignByName,
     ];
-
-    /// The kind's fields in the Format's order.
-    #[must_use]
-    pub const fn fields(self) -> &'static [Field] {
-        tables::fields(self)
-    }
-
-    /// A field of the kind, by name, with its place in the Format's order.
-    #[must_use]
-    pub fn field(self, name: &str) -> Option<(usize, &'static Field)> {
-        self.fields()
-            .iter()
-            .enumerate()
-            .find(|(_, field)| field.name == name)
-    }
-
-    /// Whether the record carries its own key, which the formatter mints when it is missing
-    /// (RQ-3, RQ-218).
-    #[must_use]
-    pub const fn is_keyed(self) -> bool {
-        let fields = self.fields();
-        let mut index = 0;
-        while index < fields.len() {
-            if matches!(fields[index].supply, Some(Supply::MintKey)) {
-                return true;
-            }
-            index += 1;
-        }
-        false
-    }
-
-    /// Whether a record of the kind may hold a `conflicts` list: every keyed record, the
-    /// manifest and the bindings record (RQ-172).
-    #[must_use]
-    pub const fn hosts_conflicts(self) -> bool {
-        self.is_keyed() || matches!(self, Self::Manifest | Self::Labels)
-    }
 
     /// The node kind a record of this kind is; none for a record that is not a node.
     #[must_use]

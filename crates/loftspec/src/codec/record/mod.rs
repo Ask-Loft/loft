@@ -9,6 +9,7 @@ mod foreign;
 mod print;
 mod variants;
 
+use crate::codec::schema;
 pub(crate) use check::check;
 pub(crate) use foreign::reference_kind;
 pub(crate) use print::to_out;
@@ -173,7 +174,7 @@ impl Rec {
     #[must_use]
     pub fn get(&self, name: &str) -> Option<&Val> {
         debug_assert!(
-            self.kind.field(name).is_some(),
+            schema::field_of(self.kind, name).is_some(),
             "{:?} has no field {name}",
             self.kind
         );
@@ -186,7 +187,7 @@ impl Rec {
     /// A field's value, to change.
     pub fn get_mut(&mut self, name: &str) -> Option<&mut Val> {
         debug_assert!(
-            self.kind.field(name).is_some(),
+            schema::field_of(self.kind, name).is_some(),
             "{:?} has no field {name}",
             self.kind
         );
@@ -256,8 +257,7 @@ impl Rec {
     /// Sets a field, keeping the Format's order.
     pub fn set(&mut self, name: &'static str, value: Val) {
         let place = |field: &str| {
-            self.kind
-                .field(field)
+            schema::field_of(self.kind, field)
                 .expect("a field the schema defines")
                 .0
         };
@@ -287,7 +287,7 @@ impl Rec {
     #[must_use]
     pub(crate) fn at_path(&self, path: &str) -> Option<&Val> {
         let (head, rest) = split(path);
-        self.kind.field(head)?;
+        schema::field_of(self.kind, head)?;
         let value = self.get(head)?;
         match (rest, value) {
             (None, value) => Some(value),
@@ -300,7 +300,7 @@ impl Rec {
     /// field of this record or of an unkeyed record it holds.
     pub(crate) fn set_at_path(&mut self, path: &str, value: Option<Val>) -> bool {
         let (head, rest) = split(path);
-        let Some((_, field)) = self.kind.field(head) else {
+        let Some((_, field)) = schema::field_of(self.kind, head) else {
             return false;
         };
         let name = field.name;

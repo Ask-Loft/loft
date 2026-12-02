@@ -15,6 +15,7 @@ use super::resolve::resolve;
 use super::resolve_conflicts::{conflict_owner, rec};
 use super::schema::{Item, Kind, Shape, field};
 use super::unresolve::unresolve;
+use crate::codec::schema;
 use crate::conflict::{Conflict, ConflictOwner, ConflictValue};
 use crate::document::Document;
 
@@ -158,7 +159,7 @@ fn item_value(value: &ConflictValue, item: Item) -> Option<Val> {
 fn record_value(kind: Kind, fields: &[(String, ConflictValue)]) -> Option<Val> {
     let mut record = Rec::new(kind);
     for (name, inner) in fields {
-        let (_, field) = kind.field(name)?;
+        let (_, field) = schema::field_of(kind, name)?;
         record.set(field.name, field_value(inner, field.shape)?);
     }
     Some(Val::Record(record))

@@ -4,6 +4,7 @@
 use crate::common::text::{
     AFTER_CRITERIA, DECISION, FEATURE, SHALL_CONFLICT, edited, on_requirement, path, text,
 };
+use loftspec::codec::schema;
 use loftspec::codec::schema::Kind;
 use loftspec::codec::{self, Files, Problem, field};
 use loftspec::fmt::format;
@@ -235,7 +236,7 @@ fn the_names_conflicts_parent_position_and_record_are_reserved_for_conflict_reco
         field::RECORD,
     ];
     for kind in Kind::ALL {
-        for each in kind.fields() {
+        for each in schema::fields_of(kind) {
             assert!(!reserved.contains(&each.name), "{kind:?}.{}", each.name);
         }
     }

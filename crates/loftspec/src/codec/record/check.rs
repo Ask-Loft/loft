@@ -7,6 +7,7 @@ use super::foreign::{barred_crossing, foreign, foreign_kind};
 use super::{ConflictRec, Mode, Rec, Val};
 use crate::canonical::Digest;
 use crate::codec::error::{Located, Problem};
+use crate::codec::schema;
 use crate::codec::schema::{Field, Item, Kind, Scalar, Shape, field};
 use crate::identity::{Key, Label};
 use crate::names::{CategoryName, TagName};
@@ -28,11 +29,11 @@ pub(crate) fn check(node: &yaml::Node, kind: Kind, mode: Mode) -> Result<Rec, Lo
         conflicts: Vec::new(),
     };
     for entry in entries {
-        if entry.key == field::CONFLICTS && kind.hosts_conflicts() {
+        if entry.key == field::CONFLICTS && schema::hosts_conflicts(kind) {
             record.conflicts = check_conflicts(&entry.value, kind, mode)?;
             continue;
         }
-        let Some((_, field)) = kind.field(&entry.key) else {
+        let Some((_, field)) = schema::field_of(kind, &entry.key) else {
             return Err(located(
                 entry.key_position,
                 Problem::UnknownField(entry.key.clone()),
@@ -44,14 +45,14 @@ pub(crate) fn check(node: &yaml::Node, kind: Kind, mode: Mode) -> Result<Rec, Lo
         let value = check_shape(&entry.value, field.shape, mode)?;
         record.fields.push((field.name, value));
     }
-    for field in kind.fields() {
+    for field in schema::fields_of(kind) {
         if field.required && record.get(field.name).is_none() && !may_lack(field, mode) {
             return Err(located(node.position, Problem::MissingField(field.name)));
         }
     }
     record
         .fields
-        .sort_by_cached_key(|(name, _)| kind.field(name).map(|(at, _)| at));
+        .sort_by_cached_key(|(name, _)| schema::field_of(kind, name).map(|(at, _)| at));
     super::variants::check(&record)?;
     Ok(record)
 }

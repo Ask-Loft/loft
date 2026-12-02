@@ -5,6 +5,7 @@ use super::files::{Content, Tree};
 use super::record::{Rec, Val};
 use super::schema::field;
 use super::schema::{Kind, Order};
+use crate::codec::schema;
 
 /// Sorts every list the canonical layout orders, throughout the tree.
 pub(crate) fn canonicalize(tree: &mut Tree) {
@@ -70,7 +71,7 @@ pub(super) fn sort(record: &mut Rec) {
         let Val::List(items) = value else {
             continue;
         };
-        let (_, field) = kind.field(name).expect("a field the schema defines");
+        let (_, field) = schema::field_of(kind, name).expect("a field the schema defines");
         match field.order {
             Order::Authored => {}
             Order::ByKey | Order::ByText => {

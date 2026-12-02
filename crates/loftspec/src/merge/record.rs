@@ -7,6 +7,7 @@ use super::conflict::Host;
 use super::list::merge_list;
 use super::same::{holds, same};
 use super::three_way;
+use crate::codec::schema;
 use crate::codec::schema::{Field, Item, Shape};
 use crate::codec::{ConflictRec, Rec, Val, variant_holds};
 
@@ -50,7 +51,7 @@ fn merge_fields(base: Option<&Rec>, ours: &Rec, theirs: &Rec, host: &mut Host<'_
     let kind = ours.kind;
     let mark = host.conflicts.len();
     let mut record = Rec::new(kind);
-    for each in kind.fields() {
+    for each in schema::fields_of(kind) {
         let sides = sides(each, base, ours, theirs);
         if let Some(value) = merge_field(each, &sides, host) {
             record.set(each.name, value);
@@ -62,7 +63,7 @@ fn merge_fields(base: Option<&Rec>, ours: &Rec, theirs: &Rec, host: &mut Host<'_
     host.conflicts.truncate(mark);
     // `merge_own` sets the record's own conflicts; an unkeyed record holds none.
     let record = base.unwrap_or(ours).clone();
-    for each in kind.fields() {
+    for each in schema::fields_of(kind) {
         let sides = sides(each, base, ours, theirs);
         if !same(sides.ours, sides.base) || !same(sides.theirs, sides.base) {
             host.conflict(each.name, [sides.base, sides.ours, sides.theirs]);

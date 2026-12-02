@@ -4,6 +4,7 @@
 //! by name as `loft fmt` resolves them, a lint configuration the reader accepts, and the trace
 //! file's fields as its reader takes them.
 
+use loftspec::codec::schema;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 
@@ -93,7 +94,10 @@ fn each_record_kind_the_reader_accepts_is_described_with_its_fields_in_order() {
             .into_iter()
             .map(|(name, _)| name)
             .collect();
-        let fields: Vec<&str> = kind.fields().iter().map(|field| field.name).collect();
+        let fields: Vec<&str> = schema::fields_of(kind)
+            .iter()
+            .map(|field| field.name)
+            .collect();
         assert_eq!(names, fields, "{kind:?}");
     }
     let named: BTreeSet<&str> = read_kinds().map(title).chain(TRACE_TABLES).collect();
@@ -112,7 +116,7 @@ fn each_field_is_marked_required_or_optional_as_the_schema_holds_it() {
     }
     for kind in read_kinds() {
         for (name, mark) in described(&tables, kind) {
-            let (_, field) = kind.field(&name).unwrap();
+            let (_, field) = schema::field_of(kind, &name).unwrap();
             let required = mark.starts_with("required");
             assert_eq!(required, field.required, "{kind:?} `{name}`: {mark}");
         }
@@ -126,7 +130,7 @@ fn each_field_of_a_closed_set_lists_its_values() {
     let mut sets = 0;
     for kind in read_kinds() {
         let marks: BTreeMap<String, String> = described(&tables, kind).into_iter().collect();
-        for field in kind.fields() {
+        for field in schema::fields_of(kind) {
             let Item::Scalar(Scalar::Enum(values)) = field.shape.item() else {
                 continue;
             };
@@ -202,7 +206,7 @@ fn target_words(target: Target) -> &'static [&'static str] {
 /// node at once, else each kind's own name, and "decision".
 fn holder_words(name: &str) -> BTreeSet<String> {
     let holders: Vec<Kind> = read_kinds()
-        .filter(|kind| kind.field(name).is_some())
+        .filter(|kind| schema::field_of(*kind, name).is_some())
         .collect();
     let mut nodes = read_kinds().filter_map(Kind::node_kind);
     let mut words = BTreeSet::new();
@@ -221,7 +225,9 @@ fn holder_words(name: &str) -> BTreeSet<String> {
 /// What an edge field reaches: its own target, or the one its records' reference reaches.
 fn edge_target(field: &Field) -> Target {
     let target = match field.shape.item() {
-        Item::Record(kind) => kind.fields().iter().find_map(|f| f.shape.item().target()),
+        Item::Record(kind) => schema::fields_of(kind)
+            .iter()
+            .find_map(|f| f.shape.item().target()),
         item => item.target(),
     };
     target.unwrap_or_else(|| panic!("`{}` reaches nothing", field.name))
@@ -244,7 +250,10 @@ fn each_edge_is_described_with_the_kinds_at_its_ends() {
     sorted.sort_unstable();
     assert_eq!(rows.keys().copied().collect::<Vec<_>>(), sorted);
     for edge in edges {
-        let holder = read_kinds().find_map(|kind| kind.field(edge)).unwrap().1;
+        let holder = read_kinds()
+            .find_map(|kind| schema::field_of(kind, edge))
+            .unwrap()
+            .1;
         let (from, to) = (rows[edge][1].to_lowercase(), rows[edge][2].to_lowercase());
         for word in holder_words(edge) {
             assert!(from.contains(&word), "`{edge}` from {word}: {from}");
@@ -259,13 +268,13 @@ fn each_edge_is_described_with_the_kinds_at_its_ends() {
 fn each_reference_field_is_shown_with_what_it_looks_for_by_name() {
     let markdown = format();
     let edges = section(&markdown, "Edges");
-    let [by_name] = Kind::ByName.fields() else {
+    let [by_name] = schema::fields_of(Kind::ByName) else {
         panic!("a reference by name holds one field");
     };
     let record = format!("a record of one field, `{}`", by_name.name);
     assert!(edges.contains(&record), "{record}");
     let mut references: BTreeMap<&str, Target> = BTreeMap::new();
-    for field in read_kinds().flat_map(Kind::fields) {
+    for field in read_kinds().flat_map(schema::fields_of) {
         if let Some(target) = field.shape.item().target() {
             let before = references.insert(field.name, target);
             assert!(

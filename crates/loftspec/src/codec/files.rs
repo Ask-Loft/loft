@@ -1,6 +1,7 @@
 //! The files of a `spec/` tree, each read as the record its path names (F-6), and written
 //! back in canonical layout.
 
+use crate::codec::schema;
 use crate::paths::{LINT, Role};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -207,7 +208,7 @@ pub(crate) fn keyed_records<'a>(roots: impl IntoIterator<Item = &'a Rec>) -> Vec
 }
 
 fn keyed<'a>(record: &'a Rec, found: &mut Vec<&'a Rec>) {
-    if record.kind.is_keyed() {
+    if schema::is_keyed(record.kind) {
         found.push(record);
     }
     // A conflict's sides hold no keyed record (`side_shape`), and conflicts are no child.

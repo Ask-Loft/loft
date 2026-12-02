@@ -2,6 +2,7 @@
 //! `conflicts` list when the tree is resolved, and attached back to those records when the
 //! document is written, each side in the shape the field it names takes (AC-860).
 
+use crate::codec::schema;
 use std::collections::BTreeMap;
 
 use super::files::Tree;
@@ -197,7 +198,7 @@ fn item_val(value: &ConflictValue, item: Item) -> Val {
 fn record_val(kind: Kind, fields: &[(String, ConflictValue)]) -> Val {
     let mut record = Rec::new(kind);
     for (name, inner) in fields {
-        let (_, field) = kind.field(name).expect("a field the reader checked");
+        let (_, field) = schema::field_of(kind, name).expect("a field the reader checked");
         record.set(field.name, side_val(inner, SideShape::Field(field.shape)));
     }
     Val::Record(record)

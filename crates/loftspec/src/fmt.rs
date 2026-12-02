@@ -8,6 +8,7 @@ mod deleted;
 mod foreign;
 mod names;
 
+use crate::codec::schema;
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::codec::schema::{Supply, field};
@@ -46,7 +47,7 @@ pub fn format(files: &Files) -> Result<Formatted, Vec<ReadError>> {
     let mut new_files = Vec::new();
     for (role, content) in tree.files.values_mut() {
         for record in content.records_mut() {
-            let unkeyed = record.kind.is_keyed() && record.get(field::KEY).is_none();
+            let unkeyed = schema::is_keyed(record.kind) && record.get(field::KEY).is_none();
             supplier.supply(record, role.slug());
             if unkeyed && matches!(role, Role::Product { .. } | Role::Feature { .. }) {
                 new_files.push((role.clone(), key_of(record)));
@@ -99,7 +100,7 @@ impl Supplier {
     /// directory a file's record takes its slug from.
     fn supply(&mut self, record: &mut Rec, path_slug: Option<&str>) {
         let kind = record.kind;
-        for spec in kind.fields() {
+        for spec in schema::fields_of(kind) {
             if record.get(spec.name).is_some() {
                 continue;
             }
@@ -127,7 +128,7 @@ impl Supplier {
     /// (AC-819, AC-820).
     fn supply_siblings(&self, items: &mut [Val]) {
         let slug_field = |record: &Rec| {
-            let fields = record.kind.fields().iter();
+            let fields = schema::fields_of(record.kind).iter();
             let mut named = fields.filter(|spec| spec.supply == Some(Supply::SlugFromName));
             named.next().map(|spec| spec.name)
         };

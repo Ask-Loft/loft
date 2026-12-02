@@ -2,6 +2,7 @@
 //! (Comparing two versions). A node's record is its own: the records of the nodes beneath it,
 //! and a Feature Group's list of its Features' keys, are left out.
 
+use crate::codec::schema;
 use std::collections::BTreeMap;
 
 use serde_json::{Map, Value};
@@ -69,7 +70,7 @@ pub(super) fn own_view(record: &Rec) -> Value {
 fn json(record: &Rec, own: bool) -> Value {
     let mut fields = Map::new();
     for (name, value) in &record.fields {
-        let (_, field) = record.kind.field(name).expect("a field the schema defines");
+        let (_, field) = schema::field_of(record.kind, name).expect("a field the schema defines");
         let empty = matches!(value, Val::List(items) if items.is_empty());
         if empty || (own && holds_nodes(field)) {
             continue;

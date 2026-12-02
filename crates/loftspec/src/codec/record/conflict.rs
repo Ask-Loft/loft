@@ -2,6 +2,7 @@
 //! record that holds the conflict and the field path it names, so that a side is read and
 //! written in the shape of that field (AC-860, RQ-220).
 
+use crate::codec::schema;
 use crate::codec::schema::{Item, Kind, Shape, field};
 
 /// What each side of a conflict holds.
@@ -32,12 +33,12 @@ pub fn side_shape(host: Kind, path: &str) -> Option<SideShape> {
     let mut kind = host;
     let mut segments = path.split('.').peekable();
     while let Some(segment) = segments.next() {
-        let (_, found) = kind.field(segment)?;
+        let (_, found) = schema::field_of(kind, segment)?;
         if segments.peek().is_none() {
             return holds_no_keyed_record(found.shape).then_some(SideShape::Field(found.shape));
         }
         match found.shape {
-            Shape::One(Item::Record(inner)) if !inner.hosts_conflicts() => kind = inner,
+            Shape::One(Item::Record(inner)) if !schema::hosts_conflicts(inner) => kind = inner,
             _ => return None,
         }
     }
@@ -48,7 +49,7 @@ pub fn side_shape(host: Kind, path: &str) -> Option<SideShape> {
 /// tree would count twice.
 fn holds_no_keyed_record(shape: Shape) -> bool {
     match shape {
-        Shape::One(Item::Record(kind)) | Shape::List(Item::Record(kind)) => !kind.is_keyed(),
+        Shape::One(Item::Record(kind)) | Shape::List(Item::Record(kind)) => !schema::is_keyed(kind),
         _ => true,
     }
 }

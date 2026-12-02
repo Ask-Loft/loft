@@ -1,6 +1,7 @@
 //! The owner of the conflicts a record holds (Settling a conflict), and the own record view it
 //! names, so that a caller matches conflicts to records without deriving the owner itself.
 
+use loftspec::codec::schema;
 use std::collections::BTreeSet;
 
 use loftspec::codec::{self, Rec, conflict_owner, own_records, read_tree};
@@ -61,7 +62,7 @@ fn a_record_that_holds_no_conflicts_has_no_owner() {
         .collect();
     assert_ne!(unowned, []);
     for kind in unowned {
-        assert!(!kind.hosts_conflicts(), "{kind:?}");
+        assert!(!schema::hosts_conflicts(kind), "{kind:?}");
     }
 }
 

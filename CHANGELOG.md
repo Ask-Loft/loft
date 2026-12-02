@@ -228,6 +228,10 @@ Unreleased below, and those of each 2.4 release still to come.
   - `loftspec`: a document no longer indexes itself: `Document::index()` is
     `Indexed::of(&document)`, and `Document::carried_keys()` is
     `loftspec::index::carried_keys(&document)`.
+  - `loftspec`: a record kind is a plain name, and the schema answers what its tables say of it:
+    `Kind::fields`, `Kind::field`, `Kind::is_keyed` and `Kind::hosts_conflicts` are
+    `codec::schema::fields_of(kind)`, `field_of(kind, name)`, `is_keyed(kind)` and
+    `hosts_conflicts(kind)`.
 
 ## Unreleased
 

@@ -3,6 +3,7 @@
 
 use super::conflict::{SideShape, side_shape};
 use super::{ConflictRec, Rec, Val};
+use crate::codec::schema;
 use crate::codec::schema::{Item, Kind, Scalar, Shape, field};
 use crate::yaml::Out;
 
@@ -15,7 +16,8 @@ pub fn to_out(record: &Rec) -> Out {
         .iter()
         .filter(|(_, value)| !matches!(value, Val::List(items) if items.is_empty()))
         .map(|(name, value)| {
-            let (_, field) = record.kind.field(name).expect("a field the schema defines");
+            let (_, field) =
+                schema::field_of(record.kind, name).expect("a field the schema defines");
             (field.name, value_out(value, field.shape))
         })
         .collect();

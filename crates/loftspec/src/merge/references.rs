@@ -7,6 +7,7 @@
 //! place can take, which leaves the result unreadable. The merge driver,
 //! which sees one file, keeps no record for a reference.
 
+use crate::codec::schema;
 use std::collections::{BTreeMap, BTreeSet};
 
 use super::conflict::Side;
@@ -104,7 +105,7 @@ fn references(record: &Rec) -> Vec<Key> {
 
 fn fields_of(record: &Rec, keys: &mut Vec<Key>) {
     for (name, value) in &record.fields {
-        if let Some((_, field)) = record.kind.field(name) {
+        if let Some((_, field)) = schema::field_of(record.kind, name) {
             value_of(value, field.shape, keys);
         }
     }

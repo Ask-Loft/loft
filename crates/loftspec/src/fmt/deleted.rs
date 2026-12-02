@@ -5,6 +5,7 @@
 //! that comes back is named by its key again wherever its former label stood. A tree without
 //! such a binding costs one scan.
 
+use crate::codec::schema;
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::codec::schema::{Item, Kind, field};
@@ -125,8 +126,7 @@ fn settled(decision: &Rec) -> bool {
 fn each_node_ref(record: &mut Rec, each: &mut impl FnMut(&mut Val)) {
     let kind = record.kind;
     for (name, value) in &mut record.fields {
-        let node_ref = kind
-            .field(name)
+        let node_ref = schema::field_of(kind, name)
             .is_some_and(|(_, field)| field.shape.item() == Item::NodeRef);
         let items = match value {
             Val::List(items) => items.as_mut_slice(),

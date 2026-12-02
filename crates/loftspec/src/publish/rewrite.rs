@@ -6,6 +6,7 @@
 //! keys the element mentions are left as they are.
 
 use crate::bindings::{Bindings, Citation};
+use crate::codec::schema;
 use crate::codec::schema::{Item, Scalar, Shape, field};
 use crate::codec::{Files, Mode, Rec, Val, read_file, write_content};
 use crate::identity::Key;
@@ -76,10 +77,10 @@ impl Withdrawals<'_> {
     /// record itself when its kind has them, or else of `around`.
     fn record(&self, record: &mut Rec, around: Option<&Element>, out: &mut Vec<Relabel>) {
         let kind = record.kind;
-        let own = kind.field(field::MENTIONS).and_then(|_| element(record));
+        let own = schema::field_of(kind, field::MENTIONS).and_then(|_| element(record));
         let governing = own.as_ref().or(around);
         for (name, value) in &mut record.fields {
-            let (_, each) = kind.field(name).expect("a field the schema defines");
+            let (_, each) = schema::field_of(kind, name).expect("a field the schema defines");
             self.value(value, each.shape, governing, out);
         }
     }

@@ -3,6 +3,7 @@
 //! reverse, which builds the record tree back from merged records and merged lists. A record is
 //! matched across the versions by its key alone, wherever it sits (RQ-117).
 
+use crate::codec::schema;
 use std::collections::BTreeMap;
 
 use super::same::same_record;
@@ -79,7 +80,7 @@ impl Flat {
             Parent::Top => self
                 .top
                 .as_ref()
-                .filter(|top| top.kind.is_keyed())
+                .filter(|top| schema::is_keyed(top.kind))
                 .and_then(|top| top.get(field::KEY).cloned()),
         }
     }
@@ -148,8 +149,8 @@ pub(super) fn holds_list(kind: Kind, name: &str) -> bool {
 
 /// The kind of keyed record a field of a record of `kind` lists; none for any other field.
 fn keyed_list(kind: Kind, name: &str) -> Option<Kind> {
-    match kind.field(name)?.1.shape {
-        Shape::List(Item::Record(item)) if item.is_keyed() => Some(item),
+    match schema::field_of(kind, name)?.1.shape {
+        Shape::List(Item::Record(item)) if schema::is_keyed(item) => Some(item),
         _ => None,
     }
 }
@@ -158,7 +159,7 @@ fn keyed_list(kind: Kind, name: &str) -> Option<Kind> {
 /// no side's edit sets (AC-790).
 pub(super) fn order_of(parent: Option<Kind>, name: &str) -> Order {
     parent
-        .and_then(|kind| kind.field(name))
+        .and_then(|kind| schema::field_of(kind, name))
         .map_or(Order::ByKey, |(_, field)| field.order)
 }
 
@@ -216,7 +217,7 @@ impl<'a> Build<'a> {
 
     /// `record` with each of its lists of keyed records, as `parent` holds them.
     fn fill(&mut self, mut record: Rec, parent: Parent) -> Rec {
-        for each in record.kind.fields() {
+        for each in schema::fields_of(record.kind) {
             if keyed_list(record.kind, each.name).is_none() {
                 continue;
             }

@@ -1,6 +1,7 @@
 //! What the edit generator draws from: the texts, tags and keys it writes, the records it
 //! inserts, and the candidates each edit picks among.
 
+use loftspec::codec::schema;
 use loftspec::codec::schema::{Kind, field};
 
 use super::edit_tree::{At, ENTRIES, Top, Y, list_kind, node, records};
@@ -146,7 +147,7 @@ pub fn insert_slots(top: Top, root: &Y) -> Vec<(Option<String>, &'static str, Ki
     records(top, root)
         .into_iter()
         .flat_map(|at| {
-            at.kind.fields().iter().filter_map(move |spec| {
+            schema::fields_of(at.kind).iter().filter_map(move |spec| {
                 list_kind(Some(at.kind), spec.name)
                     .map(|kind| (Some(at.key.clone()), spec.name, kind))
             })
