@@ -2,15 +2,21 @@
 //! ones present, each value of its field's shape and syntax, held in the Format's field order
 //! (RQ-30, RQ-34). Formatting, reading and writing all pass through it.
 
-use super::error::{Located, Problem};
-use super::record_foreign::{barred_crossing, foreign, foreign_kind};
-use super::schema::{Field, Item, Kind, Scalar, Shape, field};
-use crate::canonical::Digest;
+mod check;
+pub(crate) mod conflict;
+mod ext;
+mod foreign;
+mod print;
+mod variants;
+
+pub(crate) use check::check;
+pub(crate) use foreign::reference_kind;
+pub(crate) use print::to_out;
+
+use super::schema::{Kind, field};
 use crate::ext::Ext;
-use crate::identity::{Key, Label};
-use crate::names::{CategoryName, TagName};
-use crate::slug::Slug;
-use crate::yaml::{self, Out, Position, Style, Value};
+use crate::identity::Key;
+use crate::yaml::Position;
 
 /// How strictly a record is read: every role but the formatter requires keys and slugs; the
 /// formatter accepts their absence and supplies them (RQ-59, RQ-213).
@@ -276,192 +282,69 @@ impl Rec {
     }
 }
 
-/// Checks a node as a record of `kind`.
-pub(crate) fn check(node: &yaml::Node, kind: Kind, mode: Mode) -> Result<Rec, Located> {
-    let Value::Mapping(entries) = &node.value else {
-        return Err(located(
-            node.position,
-            Problem::Expected("a mapping of fields"),
-        ));
-    };
-    let mut record = Rec {
-        kind,
-        position: node.position,
-        fields: Vec::with_capacity(entries.len()),
-        conflicts: Vec::new(),
-    };
-    for entry in entries {
-        if entry.key == field::CONFLICTS && kind.hosts_conflicts() {
-            record.conflicts = super::conflict::check_conflicts(&entry.value, kind, mode)?;
-            continue;
+impl Rec {
+    /// The value of the field at `path`; none where the path leads to no value.
+    #[must_use]
+    pub(crate) fn at_path(&self, path: &str) -> Option<&Val> {
+        let (head, rest) = split(path);
+        self.kind.field(head)?;
+        let value = self.get(head)?;
+        match (rest, value) {
+            (None, value) => Some(value),
+            (Some(rest), Val::Record(inner)) => inner.at_path(rest),
+            _ => None,
         }
-        let Some((_, field)) = kind.field(&entry.key) else {
-            return Err(located(
-                entry.key_position,
-                Problem::UnknownField(entry.key.clone()),
-            ));
+    }
+
+    /// Sets the field at `path` to `value`, or leaves it out for none; whether the path names a
+    /// field of this record or of an unkeyed record it holds.
+    pub(crate) fn set_at_path(&mut self, path: &str, value: Option<Val>) -> bool {
+        let (head, rest) = split(path);
+        let Some((_, field)) = self.kind.field(head) else {
+            return false;
         };
-        if let Some(at) = barred_crossing(&entry.value, field) {
-            return Err(located(at, Problem::NotCrossing(field.name)));
+        let name = field.name;
+        match (rest, value) {
+            (None, Some(value)) => self.set(name, value),
+            (None, None) => self.fields.retain(|(each, _)| *each != name),
+            (Some(rest), value) => {
+                return match self.get_mut(name) {
+                    Some(Val::Record(inner)) => inner.set_at_path(rest, value),
+                    _ => false,
+                };
+            }
         }
-        let value = check_shape(&entry.value, field.shape, mode)?;
-        record.fields.push((field.name, value));
+        true
     }
-    for field in kind.fields() {
-        if field.required && record.get(field.name).is_none() && !may_lack(field, mode) {
-            return Err(located(node.position, Problem::MissingField(field.name)));
-        }
-    }
-    record
-        .fields
-        .sort_by_cached_key(|(name, _)| kind.field(name).map(|(at, _)| at));
-    super::variants::check(&record)?;
-    Ok(record)
-}
 
-/// Whether a required field may be missing in this mode: one the formatter supplies.
-fn may_lack(field: &Field, mode: Mode) -> bool {
-    mode == Mode::Formatting && field.supply.is_some()
-}
-
-fn located(position: Position, problem: Problem) -> Located {
-    Located { position, problem }
-}
-
-pub(super) fn check_shape(node: &yaml::Node, shape: Shape, mode: Mode) -> Result<Val, Located> {
-    match shape {
-        Shape::One(item) => check_item(node, item, mode),
-        Shape::List(item) => match &node.value {
-            Value::Sequence(items) => items
-                .iter()
-                .map(|item_node| check_item(item_node, item, mode))
-                .collect::<Result<_, _>>()
-                .map(Val::List),
-            Value::Empty => Ok(Val::List(Vec::new())),
-            _ => Err(located(node.position, Problem::Expected("a list"))),
-        },
-    }
-}
-
-fn check_item(node: &yaml::Node, item: Item, mode: Mode) -> Result<Val, Located> {
-    match item {
-        Item::Scalar(Scalar::Ref(_)) | Item::NodeRef if foreign(node) => {
-            check(node, foreign_kind(node, mode)?, mode).map(Val::Record)
-        }
-        Item::Scalar(Scalar::Ref(_)) | Item::NodeRef if written_by_name(node) => match mode {
-            Mode::Formatting => check(node, Kind::ByName, mode).map(Val::Record),
-            Mode::Strict => Err(located(node.position, Problem::ByName)),
-        },
-        Item::Scalar(scalar) => check_scalar(node, scalar),
-        Item::Record(kind) => check(node, kind, mode).map(Val::Record),
-        Item::Ext => super::ext::check(node),
-        Item::NodeRef => match &node.value {
-            Value::Mapping(_) => check(node, Kind::FormerLabel, mode).map(Val::Record),
-            _ => check_scalar(node, Scalar::Key),
-        },
-    }
-}
-
-/// Whether a reference is written as a record naming its target.
-fn written_by_name(node: &yaml::Node) -> bool {
-    matches!(&node.value, Value::Mapping(entries) if entries.iter().any(|entry| entry.key == field::NAME))
-}
-
-pub(super) fn check_scalar(node: &yaml::Node, scalar: Scalar) -> Result<Val, Located> {
-    let Value::Scalar(value) = &node.value else {
-        return Err(located(node.position, Problem::Expected(describe(scalar))));
-    };
-    let text = &value.text;
-    let single_line = value.style != Style::Literal;
-    let valid = match scalar {
-        Scalar::Text => true,
-        Scalar::Key | Scalar::Ref(_) => single_line && Key::parse(text).is_ok(),
-        Scalar::Label => single_line && Label::parse(text).is_ok(),
-        Scalar::Slug => single_line && Slug::parse(text).is_ok(),
-        Scalar::Tag => single_line && TagName::parse(text).is_ok(),
-        Scalar::Category => single_line && CategoryName::parse(text).is_ok(),
-        Scalar::Digest => single_line && text.parse::<Digest>().is_ok(),
-        Scalar::Integer => {
-            value.style == Style::Plain
-                && text.parse::<u64>().is_ok_and(|number| number > 0)
-                && !text.starts_with('0')
-        }
-        Scalar::Enum(values) => single_line && values.contains(&text.as_str()),
-        Scalar::Identifier => single_line && !text.is_empty() && !text.contains('\n'),
-        Scalar::Flag => value.style == Style::Plain && text == "true",
-    };
-    if !valid {
-        return Err(located(
-            node.position,
-            Problem::Invalid {
-                value: text.clone(),
-                expected: describe(scalar),
+    /// The record that holds the field at `path`: this record, or the unkeyed record inside it
+    /// that the path leads through.
+    #[must_use]
+    pub(crate) fn holder_of(&self, path: &str) -> Option<&Self> {
+        match holder_path(path) {
+            "" => Some(self),
+            parent => match self.at_path(parent)? {
+                Val::Record(inner) => Some(inner),
+                _ => None,
             },
-        ));
-    }
-    Ok(Val::Scalar {
-        text: text.clone(),
-        position: node.position,
-    })
-}
-
-const fn describe(scalar: Scalar) -> &'static str {
-    match scalar {
-        Scalar::Key | Scalar::Ref(_) => "a lowercase hyphenated UUID",
-        Scalar::Label => "a label",
-        Scalar::Slug => "a slug",
-        Scalar::Tag => "a tag name",
-        Scalar::Category => "a category name",
-        Scalar::Digest => "a SHA-256 digest in lowercase hexadecimal",
-        Scalar::Integer => "a positive integer",
-        Scalar::Enum(_) => "a value the field defines",
-        Scalar::Identifier => "an identifier",
-        Scalar::Flag => "`true`",
-        Scalar::Text => "text",
-    }
-}
-
-/// The record as the writer lays it out: its fields in order, an empty list left out
-/// (AC-798), each scalar in the style its shape gives, then its conflicts (AC-862).
-#[must_use]
-pub fn to_out(record: &Rec) -> Out {
-    let mut fields: Vec<_> = record
-        .fields
-        .iter()
-        .filter(|(_, value)| !matches!(value, Val::List(items) if items.is_empty()))
-        .map(|(name, value)| {
-            let (_, field) = record.kind.field(name).expect("a field the schema defines");
-            (field.name, value_out(value, field.shape))
-        })
-        .collect();
-    if !record.conflicts.is_empty() {
-        let conflicts = super::conflict::conflicts_out(&record.conflicts, record.kind);
-        fields.push((field::CONFLICTS, conflicts));
-    }
-    Out::Mapping(fields)
-}
-
-pub(super) fn value_out(value: &Val, shape: Shape) -> Out {
-    match (shape, value) {
-        (Shape::List(item), Val::List(items)) => {
-            Out::Sequence(items.iter().map(|entry| item_out(entry, item)).collect())
         }
-        (Shape::One(item), _) => item_out(value, item),
-        (Shape::List(_), _) => unreachable!("a checked list"),
     }
 }
 
-fn item_out(value: &Val, item: Item) -> Out {
-    match value {
-        Val::Record(record) => to_out(record),
-        Val::Scalar { text, .. } => match item {
-            Item::Scalar(Scalar::Text) => Out::Text(text.clone()),
-            Item::Scalar(Scalar::Integer) => Out::Integer(text.parse().expect("a checked integer")),
-            Item::Scalar(Scalar::Flag) => Out::Plain(text.clone()),
-            _ => Out::Token(text.clone()),
-        },
-        Val::Null { .. } => Out::Null,
-        Val::Ext { value, .. } => super::ext::ext_out(value),
-        Val::List(_) => unreachable!("lists do not nest"),
+/// The path of the record that holds the field at `path`; empty for the record itself.
+pub(crate) fn holder_path(path: &str) -> &str {
+    path.rsplit_once('.').map_or("", |(parent, _)| parent)
+}
+
+/// The first segment of a path, and the rest after its dot.
+fn split(path: &str) -> (&str, Option<&str>) {
+    match path.split_once('.') {
+        Some((head, rest)) => (head, Some(rest)),
+        None => (path, None),
     }
+}
+
+/// Whether a record holds exactly the fields its variant takes (RQ-220's variants).
+pub(crate) fn variant_holds(record: &Rec) -> bool {
+    variants::check(record).is_ok()
 }

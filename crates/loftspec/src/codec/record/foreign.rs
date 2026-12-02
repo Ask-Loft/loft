@@ -3,8 +3,8 @@
 //! may hold, or, while formatting, of the handle and the node's label or name.
 
 use super::Mode;
-use super::error::{Located, Problem};
-use super::schema::{Field, Kind, field};
+use crate::codec::error::{Located, Problem};
+use crate::codec::schema::{Field, Kind, field};
 use crate::yaml::{self, Position, Value};
 
 /// Where a reference field that may not hold a reference into another document holds one.
@@ -21,7 +21,7 @@ pub(super) fn barred_crossing(node: &yaml::Node, field: &Field) -> Option<Positi
 
 /// The kind of a reference written as a record whose fields are named `fields`: a reference
 /// into another document where it names one, otherwise a former label.
-pub(super) fn reference_kind<'n>(mut fields: impl Iterator<Item = &'n str>) -> Kind {
+pub(crate) fn reference_kind<'n>(mut fields: impl Iterator<Item = &'n str>) -> Kind {
     if fields.any(|name| name == field::DOCUMENT) {
         Kind::ForeignRef
     } else {

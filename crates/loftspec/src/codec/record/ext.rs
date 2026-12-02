@@ -3,8 +3,8 @@
 
 use std::collections::BTreeMap;
 
-use super::error::{Located, Problem};
-use super::record::Val;
+use super::Val;
+use crate::codec::error::{Located, Problem};
 use crate::ext::{Ext, ExtValue, in_range};
 use crate::names::Namespace;
 use crate::yaml::{self, Out, Style, Value};

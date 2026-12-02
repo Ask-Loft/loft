@@ -4,9 +4,9 @@
 
 use std::collections::BTreeMap;
 
-use super::conflict::{SideShape, side_shape};
 use super::files::Tree;
 use super::node_files::filed_in_order;
+use super::record::conflict::{SideShape, side_shape};
 use super::record::{ConflictRec, Rec, Val};
 use super::schema::{Item, Kind, Shape, field};
 use crate::conflict::{Conflict, ConflictOwner, ConflictValue, FieldPath};
@@ -187,8 +187,7 @@ fn item_val(value: &ConflictValue, item: Item) -> Val {
             Item::NodeRef | Item::Scalar(super::schema::Scalar::Ref(_)),
             ConflictValue::Record(fields),
         ) => {
-            let kind =
-                super::record_foreign::reference_kind(fields.iter().map(|(name, _)| name.as_str()));
+            let kind = super::record::reference_kind(fields.iter().map(|(name, _)| name.as_str()));
             record_val(kind, fields)
         }
         _ => scalar_val(value),

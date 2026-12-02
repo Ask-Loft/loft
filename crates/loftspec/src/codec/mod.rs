@@ -3,19 +3,15 @@
 //! belongs to a store (CMP-4).
 
 mod canon;
-mod conflict;
 mod copies;
 mod error;
-mod ext;
 pub mod field;
 mod files;
 mod held;
 mod layout;
 mod node_files;
 mod own_record;
-mod path;
 mod record;
-mod record_foreign;
 mod records;
 mod resolve;
 mod resolve_conflicts;
@@ -29,10 +25,8 @@ mod unresolve;
 mod unresolve_one;
 mod unresolve_parts;
 mod unresolve_singles;
-mod variants;
 
 use crate::paths::{LABELS, Role, SpecPath};
-pub use conflict::{SideShape, side_shape};
 pub use copies::{CopyError, copy_of};
 pub use error::{Problem, ReadError, Site, site_fields, write_sites};
 pub(crate) use files::keyed_records;
@@ -42,8 +36,9 @@ pub use layout::{Sites, read_tree};
 pub(crate) use layout::{check_tree, parse_files};
 pub(crate) use node_files::{Under, filed_in_order, listed, node_files};
 pub use own_record::{OwnRecord, own_record, own_record_digest, own_records};
-pub(crate) use path::holder_path;
+pub use record::conflict::{SideShape, side_shape};
 pub use record::{ConflictRec, Mode, Rec, Val};
+pub(crate) use record::{holder_path, variant_holds};
 pub(crate) use records::records;
 pub use resolve::resolve;
 pub use resolve_conflicts::conflict_owner;
@@ -128,11 +123,6 @@ pub(crate) fn write_content(path: &SpecPath, role: Role, content: Content) -> Ve
 /// The copies a tree holds that read; the reader reports the others.
 pub(crate) fn copies_of(tree: &Tree) -> Vec<crate::copy::Copy> {
     copies::copies(tree).0
-}
-
-/// Whether a record holds exactly the fields its variant takes (RQ-220's variants).
-pub(crate) fn variant_holds(record: &Rec) -> bool {
-    variants::check(record).is_ok()
 }
 
 /// The bytes of `spec/labels.yaml` alone, exactly as [`write`] writes them, without writing the

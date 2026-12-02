@@ -2,11 +2,11 @@
 //! AC-131, AC-139, AC-140), a decision state's kind (AC-770..AC-775), a driver's kind (AC-776,
 //! AC-777) and a quality band's kind (AC-765).
 
-use super::error::{Located, Problem};
-use super::record::Rec;
-use super::schema::Kind;
-use super::schema::field;
+use super::Rec;
 use crate::attributes::BandKind;
+use crate::codec::error::{Located, Problem};
+use crate::codec::schema::Kind;
+use crate::codec::schema::field;
 use crate::decision::{DriverKind, StateKind};
 use crate::statement::Form;
 

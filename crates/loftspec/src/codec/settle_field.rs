@@ -6,10 +6,10 @@
 //! again.
 
 use super::canon::canonicalize;
-use super::conflict::{SideShape, side_shape};
 use super::error::{Problem, ReadError};
 use super::files::write_files;
 use super::layout::{check_tree, parse_files};
+use super::record::conflict::{SideShape, side_shape};
 use super::record::{Mode, Rec, Val};
 use super::resolve::resolve;
 use super::resolve_conflicts::{conflict_owner, rec};
@@ -144,8 +144,7 @@ fn item_value(value: &ConflictValue, item: Item) -> Option<Val> {
             Item::NodeRef | Item::Scalar(super::schema::Scalar::Ref(_)),
             ConflictValue::Record(fields),
         ) => {
-            let kind =
-                super::record_foreign::reference_kind(fields.iter().map(|(name, _)| name.as_str()));
+            let kind = super::record::reference_kind(fields.iter().map(|(name, _)| name.as_str()));
             record_value(kind, fields)
         }
         (Item::Ext, ConflictValue::Ext(ext)) => Some(Val::Ext {
