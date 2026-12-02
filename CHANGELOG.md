@@ -3,22 +3,9 @@
 Releases of the `loft` command line and the `loftspec` and `loftspec-store` libraries. The
 Format and the hashing algorithm carry their own versions, which `loft --version` prints.
 
-## 2.4.4-alpha.1 (2026-11-30)
-
-The first prerelease of 2.4.4: `npm install @ask-loft/loft@alpha`, or
-`cargo install --locked loft-cli --version 2.4.4-alpha.1`. It lets you try each agent's mode,
-`build`, `plan` or `spec`, kept for a session's main agent and each subagent on Claude Code and on
-Codex, with the Yard page drawing each agent's stretches of plan and spec mode on its own band.
-It also lets you try the guards that hold each mode to its work: an edit outside `spec/` while
-the specification waits for its gate, a commit that mixes `spec/` with code, a stage made active
-or a plan sent in `spec`, and a turn ended in `spec` with no approval sent. Choose how strictly
-they act with `git config --local loft.guards enforce`, `warn` or `record`. Yard Log's format is
-now `yardlog/2`, and `loft yard read`, `loft yard write` and `loft yard claude hook` write new
-versions of their output schemas; update the plugins with `loft`. Yard Client now acts only in a
-repository that uses Loft, so the Loft plugin can stay enabled in every project. The entries under
-Unreleased below list everything 2.4.4 will hold.
-
 ## Unreleased
+
+## 2.4.4 (2026-12-02)
 
 - Yard Client acts only in a repository that uses Loft, so the Loft plugin can stay enabled for a
   person in every project (#37). A working tree uses Loft where its directory, or one above it up
@@ -99,6 +86,21 @@ Unreleased below list everything 2.4.4 will hold.
   The address itself is unchanged, and the skill asks for the organization slug. The docs give
   Claude Code's install as terminal commands, `claude plugin marketplace add Ask-Loft/loft` and
   `claude plugin install loft@ask-loft`, with the slash commands as the in-session alternative.
+
+## 2.4.4-alpha.1 (2026-11-30)
+
+The first prerelease of 2.4.4: `npm install @ask-loft/loft@alpha`, or
+`cargo install --locked loft-cli --version 2.4.4-alpha.1`. It lets you try each agent's mode,
+`build`, `plan` or `spec`, kept for a session's main agent and each subagent on Claude Code and on
+Codex, with the Yard page drawing each agent's stretches of plan and spec mode on its own band.
+It also lets you try the guards that hold each mode to its work: an edit outside `spec/` while
+the specification waits for its gate, a commit that mixes `spec/` with code, a stage made active
+or a plan sent in `spec`, and a turn ended in `spec` with no approval sent. Choose how strictly
+they act with `git config --local loft.guards enforce`, `warn` or `record`. Yard Log's format is
+now `yardlog/2`, and `loft yard read`, `loft yard write` and `loft yard claude hook` write new
+versions of their output schemas; update the plugins with `loft`. Yard Client now acts only in a
+repository that uses Loft, so the Loft plugin can stay enabled in every project. The entries under
+Unreleased below list everything 2.4.4 will hold.
 
 ## 2.4.3 (2026-11-27)
 
