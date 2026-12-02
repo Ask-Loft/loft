@@ -102,7 +102,10 @@ fn real_codex_subscription_and_usage_obey_the_supported_contract_without_an_acco
     software_plant::real_git::isolate(&mut command);
     let mut native = Native(
         command
-            .arg(Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/codex_app_server_contract.py"))
+            .arg(
+                Path::new(env!("CARGO_MANIFEST_DIR"))
+                    .join("tests/yard/codex/app_server_contract.py"),
+            )
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .spawn()

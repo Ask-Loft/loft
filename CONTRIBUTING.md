@@ -74,7 +74,7 @@ it on and points it at a simulator. The thinking behind the Software Plant is at
 
 Two suites run on demand only. The Yard page's browser suite needs
 `npx playwright install chromium` first:
-`cargo nextest run -p loft-cli --run-ignored only -E 'test(/yard_page_browser/)'`. The native
+`cargo nextest run -p loft-cli --run-ignored only -E 'test(/yard::page::browser::/)'`. The native
 Codex contract needs Codex 0.164.0 and Python 3, and uses a loopback model fixture with no API
 account: `cargo nextest run -p loft-cli --run-ignored only -E 'test(real_codex_hooks)'`.
 

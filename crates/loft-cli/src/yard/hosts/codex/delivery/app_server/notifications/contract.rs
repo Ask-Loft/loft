@@ -116,7 +116,7 @@ fn real_native_notifications_obey_the_shared_delivery_contract() {
     software_plant::real_git::isolate(&mut command);
     let mut native = Native(
         command
-            .arg(Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/codex_wakeup_contract.py"))
+            .arg(Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/yard/codex/wakeup_contract.py"))
             .arg("--controller")
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
