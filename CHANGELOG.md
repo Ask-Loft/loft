@@ -204,6 +204,11 @@ Unreleased below, and those of each 2.4 release still to come.
     `Submission::state(log)` is `YardLog::state_of(submission)`.
   - `yardlog`: `Modes::stretches` is gone; `Modes::stretches_of(mode)` gives the stretches of one
     mode.
+  - `yardlog`'s modules are grouped by layer: `act`, `identity` and `lineage` are under
+    `yardlog::actor`; `body`, `datum`, `format` and `keys` under `yardlog::record`; `query`,
+    `respond`, `settle`, `published` and `delegation` under `yardlog::log`; `task_change` under
+    `yardlog::write`; and `usage`, `totals`, `adapter` and `consult` under `yardlog::session`. The
+    names the crate root gives (`yardlog::Agent`, `yardlog::YardLog` and the rest) are unchanged.
 
 ## Unreleased
 

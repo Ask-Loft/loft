@@ -1,8 +1,8 @@
 //! The adapter contract and counter semantics are pure model behavior.
 
 use serde_json::json;
-use yardlog::adapter::Descriptor;
-use yardlog::usage::Counts;
+use yardlog::session::adapter::Descriptor;
+use yardlog::session::usage::Counts;
 
 #[test]
 fn an_empty_capability_declaration_is_known_unavailable_and_normalizes_to_empty_lists() {

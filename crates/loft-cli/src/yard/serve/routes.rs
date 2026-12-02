@@ -32,7 +32,7 @@ use super::trees;
 use crate::yard::event::host_in;
 use crate::yard::failure::Failure;
 use crate::yard::{protocol, sessions};
-use yardlog::identity::is_session_id;
+use yardlog::actor::identity::is_session_id;
 
 /// Answers the one request `connection` carries.
 pub fn handle(server: &Server, mut connection: Connection) {
@@ -164,7 +164,7 @@ fn heard(server: &Server, body: &[u8]) -> Response {
     let heard = crate::yard::now().and_then(|at| {
         sessions::heard(
             &server.home,
-            &yardlog::identity::session_key(host, session),
+            &yardlog::actor::identity::session_key(host, session),
             at,
         )?;
         Ok(at)

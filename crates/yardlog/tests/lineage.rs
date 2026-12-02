@@ -3,9 +3,9 @@
 //! every Act keeps the session id that made it.
 
 use serde_json::{Value, json};
-use yardlog::body::TaskState;
-use yardlog::task_change::{TaskChange, TaskPatch};
+use yardlog::record::body::TaskState;
 use yardlog::write::Refusal;
+use yardlog::write::task_change::{TaskChange, TaskPatch};
 use yardlog::{Agent, Lineage, YardLog};
 
 use crate::common::{context, handle, main_agent, opened, try_write, write};
@@ -134,7 +134,7 @@ fn a_mirror_by_the_continuing_session_changes_the_task_assigned_to_the_ended_one
         ..TaskPatch::default()
     };
     let mut log = prepared(true);
-    let change = yardlog::task_change::change_task(
+    let change = yardlog::write::task_change::change_task(
         &mut log,
         &handle("mine"),
         &patch,
@@ -143,7 +143,7 @@ fn a_mirror_by_the_continuing_session_changes_the_task_assigned_to_the_ended_one
     .unwrap();
     assert!(matches!(change, TaskChange::Changed { .. }));
     let mut alone = prepared(false);
-    let unchanged = yardlog::task_change::change_task(
+    let unchanged = yardlog::write::task_change::change_task(
         &mut alone,
         &handle("mine"),
         &patch,

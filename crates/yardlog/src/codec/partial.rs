@@ -6,10 +6,10 @@ use std::collections::BTreeSet;
 
 use super::reader::{leave_out, leniently};
 use super::{FileError, ROOT, parse, root, stage, stage_file};
-use crate::body::Body;
-use crate::keys::{Key, StageKey};
-use crate::lineage::Lineage;
+use crate::actor::lineage::Lineage;
 use crate::log::{StageEntry, StageFile, YardLog};
+use crate::record::body::Body;
+use crate::record::keys::{Key, StageKey};
 
 /// What a lenient read gave: Yard Log as far as this `loft` reads it, and the number of its
 /// records that it left out.

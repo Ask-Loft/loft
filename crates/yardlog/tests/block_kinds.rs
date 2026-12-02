@@ -1,8 +1,8 @@
 //! The eight block kinds and what each holds.
 
 use serde_json::{Value, json};
-use yardlog::body::{Body, Status, TaskState, TaskType};
 use yardlog::input::{Fault, read_batch};
+use yardlog::record::body::{Body, Status, TaskState, TaskType};
 
 use crate::common::{context, main_agent, planned, question, write};
 

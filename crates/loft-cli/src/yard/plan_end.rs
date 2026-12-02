@@ -9,10 +9,10 @@
 use std::path::Path;
 
 use serde_json::Value;
-use yardlog::body::Verdict;
 use yardlog::log::Given;
-use yardlog::query::State;
-use yardlog::respond::{Answered, Reply};
+use yardlog::log::query::State;
+use yardlog::log::respond::{Answered, Reply};
+use yardlog::record::body::Verdict;
 use yardlog::{Agent, BlockKey, Time, YardLog};
 
 use super::caller::Continuations;

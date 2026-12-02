@@ -2,12 +2,12 @@
 //! holds it at the write, with no revision to base the change on, through the same write and
 //! rules as any batch.
 
-use crate::act::Agent;
-use crate::body::{Body, Task, TaskState, TaskType};
+use crate::actor::act::Agent;
+use crate::actor::lineage::Lineage;
 use crate::input::{Fault, Input, Request};
-use crate::keys::Handle;
-use crate::lineage::Lineage;
 use crate::log::{StageFile, YardLog};
+use crate::record::body::{Body, Task, TaskState, TaskType};
+use crate::record::keys::Handle;
 use crate::write::{Context, Refusal, Reports, Written, write};
 
 /// The fields a change of a task gives; a field it leaves `None` keeps its value.

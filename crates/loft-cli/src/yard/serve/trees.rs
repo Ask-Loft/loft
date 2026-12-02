@@ -13,9 +13,9 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use serde_json::{Value, json};
 use yardlog::YardLog;
-use yardlog::body::Body;
 use yardlog::codec::ROOT;
 use yardlog::log::{Block, Submission};
+use yardlog::record::body::Body;
 use yardlog_store::git::YardGit;
 use yardlog_store::home::{Home, HomeFile};
 use yardlog_store::session::branches;

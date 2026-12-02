@@ -4,9 +4,9 @@
 
 use std::collections::BTreeMap;
 
-use crate::act::{Act, Actor, Time};
-use crate::keys::{BlockKey, Handle, Key};
+use crate::actor::act::{Act, Actor, Time};
 use crate::log::{Arrival, Settling, YardLog};
+use crate::record::keys::{BlockKey, Handle, Key};
 
 impl YardLog {
     /// Settles Yard Log where a merge left it unsettled, and gives what the settling changed.

@@ -5,9 +5,9 @@
 //! whichever Yard Log keeps its events, and a subagent's is let go as its run ends. Only a session
 //! whose adapter's descriptor declares `consults` is counted.
 
-use yardlog::adapter::Descriptor;
-use yardlog::consult::{Call, Class, Consultation, Live, reads_spec};
-use yardlog::totals::Who;
+use yardlog::session::adapter::Descriptor;
+use yardlog::session::consult::{Call, Class, Consultation, Live, reads_spec};
+use yardlog::session::totals::Who;
 
 use crate::yard::event::{Event, strings};
 
@@ -71,9 +71,9 @@ pub fn count(
 #[cfg(test)]
 mod tests {
     use yardlog::Time;
-    use yardlog::consult::{Call, Class, Consultation, Live};
-    use yardlog::totals::Who;
-    use yardlog::usage::Counts;
+    use yardlog::session::consult::{Call, Class, Consultation, Live};
+    use yardlog::session::totals::Who;
+    use yardlog::session::usage::Counts;
 
     use crate::yard::session_files::as_read;
 

@@ -6,11 +6,11 @@ mod fields;
 
 use serde_json::Value;
 
-use crate::body::{
+use crate::record::body::{
     Approval, Choice, Kind, Note, Plan, Question, Reason, Stage, Status, Task, TaskState, TaskType,
     Tone, View,
 };
-use crate::keys::Handle;
+use crate::record::keys::Handle;
 
 pub use fields::Fault;
 use fields::Fields;

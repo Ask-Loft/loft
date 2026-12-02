@@ -8,7 +8,7 @@ use std::collections::BTreeMap;
 use serde_json::Value;
 
 use crate::Agent;
-use crate::identity::{SessionKey, session_key};
+use crate::actor::identity::{SessionKey, session_key};
 
 /// The longest chain of continuations followed, against a cycle in a file edited by hand.
 const LONGEST_CHAIN: usize = 64;

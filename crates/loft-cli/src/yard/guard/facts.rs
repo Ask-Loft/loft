@@ -8,9 +8,9 @@ use loftspec::codec::Files;
 use loftspec::lint::Severity;
 use loftspec::publish::ReadTree;
 use loftspec_store::repository::GitCommand;
-use yardlog::body::{Body, Kind, Recorded, Verdict, View};
 use yardlog::guards::{Approval, Gate, Level, Plans};
 use yardlog::log::{Block, Given, Happened, Response};
+use yardlog::record::body::{Body, Kind, Recorded, Verdict, View};
 use yardlog::{Act, Agent, Time, YardLog};
 
 /// The level `loft.guards` names in the local configuration of the repository at `root`, and

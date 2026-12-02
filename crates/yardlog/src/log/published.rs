@@ -4,10 +4,10 @@
 //! Log takes: a `loft` block of the `publish` view in its last stage, after its close. It is
 //! told apart from a publish the branch recorded itself by the branch it was recorded on.
 
-use crate::act::{Actor, Agent, Time};
-use crate::body::{Body, Kind, Loft, View};
-use crate::keys::{BlockKey, Handle, VersionKey};
+use crate::actor::act::{Actor, Agent, Time};
 use crate::log::{Block, Version, YardLog};
+use crate::record::body::{Body, Kind, Loft, View};
+use crate::record::keys::{BlockKey, Handle, VersionKey};
 
 /// The id the block takes, or, where Yard Log holds a block of that id, the first free one of
 /// it suffixed.

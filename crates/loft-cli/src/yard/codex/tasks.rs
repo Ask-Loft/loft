@@ -4,10 +4,10 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::{Value, json};
-use yardlog::body::{Body, Task, TaskState, TaskType};
 use yardlog::input::Input;
 use yardlog::log::{Block, StageFile};
-use yardlog::task_change::input;
+use yardlog::record::body::{Body, Task, TaskState, TaskType};
+use yardlog::write::task_change::input;
 use yardlog::{Agent, Handle, YardLog};
 
 use super::Result;
@@ -165,7 +165,8 @@ pub fn mirror(hook: &Hook, caller: &Caller, port: u16) -> Result<()> {
         return Ok(());
     };
     commands::change_tasks(hook.dir(), caller, port, |log, context| {
-        let change = yardlog::task_change::change_tasks(log, batch(log, caller, &steps), context)?;
+        let change =
+            yardlog::write::task_change::change_tasks(log, batch(log, caller, &steps), context)?;
         Ok((wrote(&change), ()))
     })
     .map(|_| ())

@@ -6,10 +6,10 @@ use loft_common::yaml::{Node, Out};
 use super::acts::{Field, read_act, read_arrival, text, token, write_act};
 use super::bodies::{read_body, write_body};
 use super::reader::{Fields, Read, at, each};
-use crate::act::Channel;
-use crate::body::{Kind, Verdict};
-use crate::keys::{BlockKey, ResponseKey, VersionKey};
+use crate::actor::act::Channel;
 use crate::log::{Block, Given, Response, StageFile, Version};
+use crate::record::body::{Kind, Verdict};
+use crate::record::keys::{BlockKey, ResponseKey, VersionKey};
 
 pub(super) fn write(file: &StageFile) -> Out {
     let mut fields = vec![

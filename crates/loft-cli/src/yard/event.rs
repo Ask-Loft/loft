@@ -5,12 +5,12 @@
 
 use serde_json::Value;
 use yardlog::Time;
-use yardlog::identity::is_session_id;
+use yardlog::actor::identity::is_session_id;
 
 use super::event_ids::Receipt;
 
-pub use yardlog::totals::Who;
-pub use yardlog::usage::Counts as Tokens;
+pub use yardlog::session::totals::Who;
+pub use yardlog::session::usage::Counts as Tokens;
 
 /// The agent an event happened in: a subagent by the `id` and `type` its `agent` names, else the
 /// main agent.
@@ -68,10 +68,10 @@ pub fn agent_event(agent: &yardlog::Agent, dir: &str, kind: &str, at: Time) -> V
 /// A wire request's host: omitted fields retain the legacy identity; invalid fields do not.
 pub fn host_in(value: &Value) -> Result<&str, &'static str> {
     let host = match value.get("host") {
-        None => Some(yardlog::act::CLAUDE_CODE),
+        None => Some(yardlog::actor::act::CLAUDE_CODE),
         Some(host) => host.as_str(),
     };
-    host.filter(|host| yardlog::identity::is_host_id(host))
+    host.filter(|host| yardlog::actor::identity::is_host_id(host))
         .ok_or("the request names no valid host identifier")
 }
 
@@ -87,7 +87,7 @@ pub struct Event {
     pub host: String,
     /// The event as it was posted, kept whole in the event log.
     pub posted: Value,
-    pub adapter: Option<yardlog::adapter::Descriptor>,
+    pub adapter: Option<yardlog::session::adapter::Descriptor>,
     pub receipt: Option<Receipt>,
     tokens: Option<Tokens>,
 }
@@ -127,7 +127,7 @@ impl Event {
         let host = host_in(posted)?;
         let adapter = posted
             .get("adapter")
-            .map(yardlog::adapter::Descriptor::read)
+            .map(yardlog::session::adapter::Descriptor::read)
             .transpose()
             .map_err(str::to_owned)?;
         let tokens = posted.get("tokens").map(Tokens::read);
@@ -147,7 +147,7 @@ impl Event {
 
     /// This session's storage identity, separate from its native identifier.
     pub fn session_key(&self) -> String {
-        yardlog::identity::session_key(&self.host, &self.session)
+        yardlog::actor::identity::session_key(&self.host, &self.session)
     }
 
     /// A model request's tokens, or a compaction's own request's.

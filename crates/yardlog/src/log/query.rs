@@ -3,10 +3,10 @@
 //! and a submission's state. Records are ordered by their Act's time, and by key between two of
 //! one time, so two copies that hold the same records derive the same.
 
-use crate::act::{Act, Actor, Agent, Time};
-use crate::body::{Body, Status, TaskState};
-use crate::keys::{BlockKey, Key};
+use crate::actor::act::{Act, Actor, Agent, Time};
 use crate::log::{Arrival, Block, Happened, Response, Submission, Version, YardLog};
+use crate::record::body::{Body, Status, TaskState};
+use crate::record::keys::{BlockKey, Key};
 
 /// The revision at which a record reached this copy: where a merge brought it, the revision of
 /// the settling, and otherwise the revision of its Act.

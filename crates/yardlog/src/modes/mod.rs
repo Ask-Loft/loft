@@ -4,7 +4,7 @@
 //! and its writes of Yard Log give moves each agent between them and keeps each stretch of `plan`
 //! and of `spec`. It performs no I/O: the same inputs in the same order give the same stretches.
 
-use crate::act::{Agent, Time};
+use crate::actor::act::{Agent, Time};
 
 /// The mode an agent is in.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]

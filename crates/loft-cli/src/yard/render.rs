@@ -4,8 +4,8 @@
 //! left out rather than given as null.
 
 use serde_json::{Map, Value, json};
-use yardlog::body::{Body, Choice};
 use yardlog::log::{Arrival, Block, Given, Response, Version};
+use yardlog::record::body::{Body, Choice};
 use yardlog::{Act, Actor, BlockKey, YardLog};
 
 /// An actor: an agent by its host and session and, for a subagent, its id and type; or the
@@ -197,7 +197,7 @@ pub fn block(log: &YardLog, block: &Block, stage: Option<&Block>, every_version:
         fields.insert("versions".to_owned(), Value::Array(versions.collect()));
     }
     let counted = log.counted(block).map(response);
-    let name = if block.kind == yardlog::body::Kind::Question {
+    let name = if block.kind == yardlog::record::body::Kind::Question {
         "answer"
     } else {
         "outcome"
@@ -208,7 +208,7 @@ pub fn block(log: &YardLog, block: &Block, stage: Option<&Block>, every_version:
         fields.insert("responses".to_owned(), Value::Array(responses.collect()));
     }
     times(&mut fields, block);
-    if block.kind == yardlog::body::Kind::Task {
+    if block.kind == yardlog::record::body::Kind::Task {
         let executions: Vec<_> = block
             .executions()
             .into_iter()
@@ -247,7 +247,7 @@ fn times(fields: &mut Map<String, Value>, block: &Block) {
     if !at.is_empty() {
         fields.insert("times".to_owned(), Value::Object(at));
     }
-    if block.kind == yardlog::body::Kind::Stage {
+    if block.kind == yardlog::record::body::Kind::Stage {
         put(
             fields,
             "owner",

@@ -8,8 +8,8 @@ use std::path::Path;
 use std::process::ExitCode;
 
 use serde_json::{Value, json};
-use yardlog::query::State;
-use yardlog::respond::{Answered, Answering, Reply};
+use yardlog::log::query::State;
+use yardlog::log::respond::{Answered, Answering, Reply};
 use yardlog::{Actor, BlockKey, Channel, Handle, Key, YardLog};
 
 use super::answer_input::{self, Named};

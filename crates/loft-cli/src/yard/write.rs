@@ -6,9 +6,9 @@
 use std::path::Path;
 
 use serde_json::{Value, json};
-use yardlog::body::Status;
 use yardlog::input::{Fault, Input, Request, read_batch};
 use yardlog::log::Block;
+use yardlog::record::body::Status;
 use yardlog::write::{Context, Refusal, Reports, Written};
 use yardlog::{Agent, Format, Time, YardLog};
 use yardlog_store::Held;

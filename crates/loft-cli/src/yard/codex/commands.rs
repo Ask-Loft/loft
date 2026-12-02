@@ -64,7 +64,7 @@ impl Caller {
 
     /// Whether `owner`, an agent as Yard Log renders it, is this caller.
     pub fn owns(&self, owner: &Value) -> bool {
-        yardlog::identity::agent(owner).is_ok_and(|owner| owner.same(&self.agent()))
+        yardlog::actor::identity::agent(owner).is_ok_and(|owner| owner.same(&self.agent()))
     }
 
     fn runner(&self) -> Runner {

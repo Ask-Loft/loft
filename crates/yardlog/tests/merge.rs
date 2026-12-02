@@ -4,11 +4,11 @@ use std::collections::BTreeMap;
 
 use serde_json::json;
 use yardlog::YardLog;
-use yardlog::act::{Actor, Channel};
+use yardlog::actor::act::{Actor, Channel};
 use yardlog::codec::ROOT;
 use yardlog::log::Arrival;
+use yardlog::log::query::State;
 use yardlog::merge::merge_file;
-use yardlog::query::State;
 use yardlog::write::Context;
 
 use crate::common::{
@@ -79,7 +79,7 @@ fn records_of_both_copies_join_by_key_with_every_version_once() {
     let intro = result.find(&handle("intro")).unwrap();
     assert_eq!(intro.versions.len(), 3);
     assert!(
-        matches!(&intro.current().body, yardlog::body::Body::Note(n) if n.markdown == "Theirs.")
+        matches!(&intro.current().body, yardlog::record::body::Body::Note(n) if n.markdown == "Theirs.")
     );
     let arrived: Vec<_> = intro
         .ordered()

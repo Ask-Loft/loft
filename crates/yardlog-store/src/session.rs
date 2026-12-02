@@ -12,9 +12,9 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 use loft_ports::io_error;
+use yardlog::actor::identity::SessionKey;
 use yardlog::codec::ROOT;
 use yardlog::codec::session::{ACTIVITY, CONSULTATION, TOKENS, writes_over};
-use yardlog::identity::SessionKey;
 
 use crate::YardStoreError;
 use crate::files::{YARD, file_name};
@@ -51,7 +51,7 @@ impl SessionFile {
     }
 }
 
-pub use yardlog::identity::is_session_id;
+pub use yardlog::actor::identity::is_session_id;
 
 /// The directory, under `git_yard`, `yard` in a worktree's own git directory, of the live copies
 /// of the session files of `branch`'s Yard Log, named by the branch as its lock is.

@@ -2,7 +2,7 @@
 //! of Yard Log without its reports gives in place of the report. A report is recorded whole.
 
 use serde_json::{Map, Value, json};
-use yardlog::body::View;
+use yardlog::record::body::View;
 
 /// The lists of each view's report that [`count`] counts, by their path in the report.
 fn lists(view: View) -> &'static [&'static [&'static str]] {

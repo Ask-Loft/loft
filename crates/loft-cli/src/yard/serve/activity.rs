@@ -72,7 +72,7 @@ struct LoftRun {
 pub struct Activity {
     session: String,
     host: String,
-    adapter: Option<yardlog::adapter::Descriptor>,
+    adapter: Option<yardlog::session::adapter::Descriptor>,
     last_ended: Option<Time>,
     turns: Vec<Span>,
     runs: Vec<Run>,
@@ -125,7 +125,7 @@ impl Activity {
         &mut self,
         event: &Event,
         stage: Option<&str>,
-        adapter: Option<&yardlog::adapter::Descriptor>,
+        adapter: Option<&yardlog::session::adapter::Descriptor>,
     ) -> bool {
         let metadata_changed =
             adapter.is_some_and(|adapter| self.adapter.as_ref() != Some(adapter));

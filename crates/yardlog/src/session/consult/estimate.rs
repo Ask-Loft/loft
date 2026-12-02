@@ -9,8 +9,8 @@
 use std::collections::HashMap;
 
 use super::{Call, Class};
-use crate::totals::Who;
-use crate::usage::Counts;
+use crate::session::totals::Who;
+use crate::session::usage::Counts;
 
 /// The context tokens each class of read is estimated to have brought in.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]

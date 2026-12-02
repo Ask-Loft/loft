@@ -10,8 +10,8 @@ use std::collections::BTreeMap;
 use serde_json::Value;
 
 use super::{Consultation, Estimate, Order, Scope, Six, Stage};
-use crate::adapter::Descriptor;
-use crate::totals::Who;
+use crate::session::adapter::Descriptor;
+use crate::session::totals::Who;
 
 /// One session's sums: its file in all.
 #[derive(Debug, Clone, PartialEq, Eq)]

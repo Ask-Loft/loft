@@ -12,8 +12,8 @@ use loft_ports::clock::Clock;
 
 use serde_json::{Value, json};
 use yardlog::log::Submission;
-use yardlog::query::State;
-use yardlog::respond::Refused;
+use yardlog::log::query::State;
+use yardlog::log::respond::Refused;
 use yardlog::{Agent, Key, SubmissionKey, YardLog};
 use yardlog_store::home::Home;
 use yardlog_store::lock::Locked;

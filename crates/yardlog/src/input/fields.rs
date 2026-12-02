@@ -4,7 +4,7 @@
 use pulldown_cmark::{Event, Parser, Tag};
 use serde_json::{Map, Value};
 
-use crate::keys::{Handle, Key};
+use crate::record::keys::{Handle, Key};
 
 /// A fault in a batch: the block, by its id or its place in the batch, the field, and what is
 /// wrong with it.
@@ -26,7 +26,7 @@ pub(super) struct Fields<'a> {
 impl<'a> Fields<'a> {
     pub(super) fn assignee(&mut self) -> Option<crate::Agent> {
         let value = self.take("assignee")?;
-        match crate::identity::agent(value) {
+        match crate::actor::identity::agent(value) {
             Ok(agent) => Some(agent),
             Err(error) => {
                 self.fault("assignee", error);

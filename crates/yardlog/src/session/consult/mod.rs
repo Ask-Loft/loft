@@ -14,7 +14,7 @@ mod sums;
 use std::collections::BTreeMap;
 
 use crate::Time;
-use crate::totals::Who;
+use crate::session::totals::Who;
 
 pub use estimate::{Attributed, Estimate, Live};
 pub use json::tallies;

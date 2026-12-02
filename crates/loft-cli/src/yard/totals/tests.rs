@@ -1,6 +1,6 @@
 use serde_json::{Value, json};
 
-use yardlog::totals::Totals;
+use yardlog::session::totals::Totals;
 
 use super::count;
 use crate::yard::event::Event;

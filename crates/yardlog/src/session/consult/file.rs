@@ -6,7 +6,7 @@ use serde_json::Value;
 
 use super::{Consultation, Estimate, Order, Scope, Six, Stage};
 use crate::Time;
-use crate::totals::Who;
+use crate::session::totals::Who;
 
 /// The format a consultation file names.
 const FORMAT: &str = "yardconsult/1";

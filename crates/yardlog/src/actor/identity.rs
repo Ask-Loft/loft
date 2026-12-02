@@ -1,6 +1,6 @@
 //! Host-qualified session identity, with the legacy Claude namespace kept intact.
 
-use crate::act::CLAUDE_CODE;
+use crate::actor::act::CLAUDE_CODE;
 
 /// Whether a session or subagent id can safely name its machine-local records.
 #[must_use]

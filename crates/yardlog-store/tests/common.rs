@@ -11,7 +11,7 @@ use std::{env, fs, process, thread};
 use serde_json::Value;
 use software_plant::GitScenario;
 use yardlog::YardLog;
-use yardlog::act::{Agent, Time};
+use yardlog::actor::act::{Agent, Time};
 use yardlog::input::read_batch;
 use yardlog::write::{Context, Refusal, Reports, Written};
 use yardlog_store::git::YardGit;

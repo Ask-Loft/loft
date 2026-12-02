@@ -5,7 +5,7 @@
 
 use std::collections::HashSet;
 
-use crate::act::Act;
+use crate::actor::act::Act;
 use crate::codec::{FileError, ROOT, session};
 use crate::log::{Arrival, Block, Change, Root, StageFile, Submission};
 

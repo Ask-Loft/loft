@@ -1,7 +1,7 @@
 //! Assigned tasks retain their stage and identity across agents and interrupted attempts.
 
 use serde_json::{Value, json};
-use yardlog::body::Body;
+use yardlog::record::body::Body;
 use yardlog::write::Refusal;
 use yardlog::{Agent, YardLog};
 

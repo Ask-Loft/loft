@@ -2,11 +2,11 @@
 
 use serde_json::json;
 use yardlog::SubmissionKey;
-use yardlog::act::{Actor, Channel};
-use yardlog::body::Verdict;
+use yardlog::actor::act::{Actor, Channel};
+use yardlog::log::query::State;
+use yardlog::log::respond::{Refused, Reply};
 use yardlog::log::{Given, Happened};
-use yardlog::query::State;
-use yardlog::respond::{Refused, Reply};
+use yardlog::record::body::Verdict;
 use yardlog::write::Context;
 
 use crate::common::{

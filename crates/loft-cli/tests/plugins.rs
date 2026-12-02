@@ -390,7 +390,7 @@ fn loft_subcommands() -> Vec<String> {
 #[test]
 fn each_loft_subcommand_counted_as_reading_the_specification_is_one_of_loft_s_own() {
     let subcommands = loft_subcommands();
-    for name in yardlog::consult::LOFT_READS {
+    for name in yardlog::session::consult::LOFT_READS {
         assert!(subcommands.iter().any(|known| known == name), "{name}");
     }
 }

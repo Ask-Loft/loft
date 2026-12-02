@@ -3,8 +3,8 @@
 //! verdict and the reason for an approval or a plan. Input of any other shape is a usage error.
 
 use serde_json::{Map, Value};
-use yardlog::body::Verdict;
 use yardlog::log::Given;
+use yardlog::record::body::Verdict;
 
 use super::failure::Failure;
 

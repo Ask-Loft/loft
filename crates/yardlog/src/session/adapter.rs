@@ -3,7 +3,7 @@
 use loft_common::yaml::Out;
 use serde_json::{Value, json};
 
-use crate::usage::COUNTERS;
+use crate::session::usage::COUNTERS;
 
 /// The format of the descriptor an adapter sends.
 pub const FORMAT: &str = "yard-adapter/1";

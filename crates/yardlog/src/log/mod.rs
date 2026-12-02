@@ -2,11 +2,20 @@
 //! overwritten: a block keeps every version, a submission every change of its state, and an
 //! answer or outcome stays as it was given.
 
-use crate::act::{Act, Channel};
-use crate::body::{Body, Kind, Verdict};
-use crate::format::Format;
-use crate::keys::{BlockKey, Handle, ResponseKey, StageKey, SubmissionKey, VersionKey, YardLogKey};
-use crate::lineage::Lineage;
+pub mod delegation;
+pub mod published;
+pub mod query;
+pub mod respond;
+pub mod settle;
+mod working;
+
+use crate::actor::act::{Act, Channel};
+use crate::actor::lineage::Lineage;
+use crate::record::body::{Body, Kind, Verdict};
+use crate::record::format::Format;
+use crate::record::keys::{
+    BlockKey, Handle, ResponseKey, StageKey, SubmissionKey, VersionKey, YardLogKey,
+};
 
 /// One branch's Yard Log.
 #[derive(Debug, Clone, PartialEq, Eq)]

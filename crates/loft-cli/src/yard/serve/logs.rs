@@ -103,7 +103,7 @@ fn mark_stopped(activity: &mut Value, home: &Home) {
     for entry in entries {
         let host = entry["host"].as_str().unwrap_or("claude-code");
         let session = entry["session"].as_str().unwrap_or_default();
-        let key = yardlog::identity::session_key(host, session);
+        let key = yardlog::actor::identity::session_key(host, session);
         let last = sessions::last_heard(home, &key).ok().flatten();
         entry["stopped"] = json!(now.is_none_or(|now| sessions::stopped(last, now)));
     }

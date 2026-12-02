@@ -2,11 +2,11 @@
 
 use serde_json::{Value, json};
 use yardlog::YardLog;
-use yardlog::act::{Agent, Channel, Time};
-use yardlog::body::Recorded;
-use yardlog::datum::Datum;
+use yardlog::actor::act::{Agent, Channel, Time};
 use yardlog::input::{Input, read_batch};
-use yardlog::respond::{Answered, Answering, Reply};
+use yardlog::log::respond::{Answered, Answering, Reply};
+use yardlog::record::body::Recorded;
+use yardlog::record::datum::Datum;
 use yardlog::write::{Context, Refusal, Written};
 
 /// 2026-10-22T12:00:00Z plus `seconds`.

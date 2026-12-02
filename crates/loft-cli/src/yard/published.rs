@@ -7,9 +7,9 @@
 use std::path::Path;
 
 use serde_json::{Value, json};
-use yardlog::body::{Loft, View};
 use yardlog::input::LoftRequest;
-use yardlog::published::Unpublished;
+use yardlog::log::published::Unpublished;
+use yardlog::record::body::{Loft, View};
 use yardlog_store::git::YardGit;
 use yardlog_store::{Held, Place};
 

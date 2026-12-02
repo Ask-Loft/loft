@@ -1,11 +1,11 @@
 //! The person's answers and outcomes, and the changes of a submission's state and of Yard Log's
 //! that agents make: withdrawing a submission, taking one up, and closing Yard Log.
 
-use crate::act::{Act, Actor, Agent, Channel, Time};
-use crate::body::{Body, Verdict};
-use crate::keys::{BlockKey, ResponseKey, SubmissionKey};
+use crate::actor::act::{Act, Actor, Agent, Channel, Time};
+use crate::log::query::State;
 use crate::log::{Change, Given, Happened, Response, YardLog};
-use crate::query::State;
+use crate::record::body::{Body, Verdict};
+use crate::record::keys::{BlockKey, ResponseKey, SubmissionKey};
 
 /// One answer or outcome the person gives.
 #[derive(Debug, Clone, PartialEq, Eq)]

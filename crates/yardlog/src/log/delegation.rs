@@ -1,7 +1,7 @@
 //! Task execution identity, assignment guards and spans derived from immutable versions.
 
-use crate::body::{Body, Task, TaskState};
 use crate::log::{Block, StageFile};
+use crate::record::body::{Body, Task, TaskState};
 use crate::{Agent, Lineage, StageKey, Time, YardLog};
 
 pub(crate) fn unfinished(state: TaskState) -> bool {

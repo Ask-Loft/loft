@@ -1,8 +1,8 @@
 //! Writing a batch of blocks: whole or not at all, every version kept.
 
 use serde_json::json;
-use yardlog::act::{Actor, Time};
-use yardlog::body::Body;
+use yardlog::actor::act::{Actor, Time};
+use yardlog::record::body::Body;
 use yardlog::write::{Context, Refusal};
 
 use crate::common::{
@@ -368,7 +368,7 @@ fn a_sent_batch_opens_a_submission_of_its_questions_approvals_and_plans_in_order
     assert_eq!(submission.blocks, expected);
     assert_eq!(submission.sender(), &Actor::Agent(subagent()));
     assert_eq!(submission.sending().at, at(2));
-    assert_eq!(log.state_of(submission), yardlog::query::State::Open);
+    assert_eq!(log.state_of(submission), yardlog::log::query::State::Open);
 }
 
 #[test]

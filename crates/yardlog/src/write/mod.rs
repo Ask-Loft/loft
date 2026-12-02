@@ -3,17 +3,18 @@
 
 mod assignment;
 mod rules;
+pub mod task_change;
 
 use std::collections::BTreeMap;
 
-use crate::act::{Act, Actor, Agent, Time};
-use crate::body::{Body, Decision, Kind, Loft, Recorded};
-use crate::datum::Datum;
-use crate::format::Format;
+use crate::actor::act::{Act, Actor, Agent, Time};
+use crate::actor::lineage::Lineage;
 use crate::input::{Fault, Input, Request};
-use crate::keys::{BlockKey, Handle, SubmissionKey, VersionKey};
-use crate::lineage::Lineage;
 use crate::log::{Block, Change, Happened, StageEntry, StageFile, Submission, Version, YardLog};
+use crate::record::body::{Body, Decision, Kind, Loft, Recorded};
+use crate::record::datum::Datum;
+use crate::record::format::Format;
+use crate::record::keys::{BlockKey, Handle, SubmissionKey, VersionKey};
 
 /// Who writes, when, and how.
 #[derive(Debug, Clone)]
@@ -81,7 +82,7 @@ impl YardLog {
         Self {
             root: crate::log::Root {
                 format: Format::CURRENT,
-                key: crate::keys::YardLogKey::mint(),
+                key: crate::record::keys::YardLogKey::mint(),
                 branch: branch.to_owned(),
                 base: base.to_owned(),
                 opened_as: None,

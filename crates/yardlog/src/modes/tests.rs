@@ -1,5 +1,5 @@
 use super::{Input, Mode, Modes, Stretch};
-use crate::act::{Agent, Time};
+use crate::actor::act::{Agent, Time};
 
 fn at(seconds: u64) -> Time {
     Time::from_unix_seconds(1_800_000_000 + seconds).expect("a time")

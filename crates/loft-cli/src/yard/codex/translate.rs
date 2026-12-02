@@ -5,7 +5,7 @@ use std::sync::OnceLock;
 
 use serde_json::{Value, json};
 use yardlog::Agent;
-use yardlog::identity::is_session_id;
+use yardlog::actor::identity::is_session_id;
 
 use super::Result;
 use super::commands::{Caller, HOST};
@@ -183,8 +183,8 @@ impl Hook {
 pub fn descriptor() -> &'static Value {
     static DESCRIPTOR: OnceLock<Value> = OnceLock::new();
     DESCRIPTOR.get_or_init(|| {
-        json!({"format":yardlog::adapter::FORMAT, "version":crate::version::VERSION, "capabilities":{
-            "events":yardlog::adapter::EVENTS, "usage":yardlog::usage::COUNTERS,
+        json!({"format":yardlog::session::adapter::FORMAT, "version":crate::version::VERSION, "capabilities":{
+            "events":yardlog::session::adapter::EVENTS, "usage":yardlog::session::usage::COUNTERS,
             "nativeQuestions":false, "nativePlans":false, "taskMirroring":true, "consults":true
         }})
     })

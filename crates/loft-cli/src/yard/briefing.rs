@@ -4,9 +4,9 @@
 //! what is particular to its host.
 
 use serde_json::{Value, json};
-use yardlog::body::{Body, TaskState};
+use yardlog::log::query::{State, reached};
 use yardlog::log::{Block, Given};
-use yardlog::query::{State, reached};
+use yardlog::record::body::{Body, TaskState};
 use yardlog::{Agent, YardLog};
 
 use super::caller::Continuations;

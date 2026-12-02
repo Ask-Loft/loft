@@ -3,9 +3,9 @@
 
 use super::{Context, fault};
 use crate::YardLog;
-use crate::body::{Body, Status};
-use crate::delegation::{same, unfinished};
 use crate::input::{Fault, Input, Request};
+use crate::log::delegation::{same, unfinished};
+use crate::record::body::{Body, Status};
 
 pub(crate) fn faults(
     log: &YardLog,

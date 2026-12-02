@@ -1,8 +1,8 @@
 //! Explicit plan-step references never mint a replacement task or infer a title match.
 
-use yardlog::body::TaskState;
 use yardlog::input::Input;
-use yardlog::task_change::TaskPatch;
+use yardlog::record::body::TaskState;
+use yardlog::write::task_change::TaskPatch;
 use yardlog::{Agent, Handle, YardLog};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -17,14 +17,14 @@ use std::sync::Mutex;
 
 use serde_json::{Value, json};
 use yardlog::YardLog;
-use yardlog::adapter::Descriptor;
+use yardlog::session::adapter::Descriptor;
 use yardlog_store::git::YardGit;
 use yardlog_store::home::Home;
 use yardlog_store::session::SessionFile;
 use yardlog_store::{Held, Place, YardStore};
 
-use yardlog::consult::{Consultation, Live};
-use yardlog::totals::Totals;
+use yardlog::session::consult::{Consultation, Live};
+use yardlog::session::totals::Totals;
 
 use super::activity::Activity;
 use super::consulted;

@@ -52,7 +52,7 @@ pub fn standing(
     let last = match home {
         Some(home) => sessions::last_heard(
             home,
-            &yardlog::identity::session_key(&sending.host, &sending.session),
+            &yardlog::actor::identity::session_key(&sending.host, &sending.session),
         )?,
         None => None,
     };

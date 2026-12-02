@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 use serde_json::{Map, Value, json};
 use yardlog::YardLog;
 use yardlog::log::Submission;
-use yardlog::query::{State, reached};
+use yardlog::log::query::{State, reached};
 
 use super::caller::{Continuations, Identity};
 use super::render::{act, actor, block};
