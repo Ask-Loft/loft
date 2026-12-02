@@ -51,7 +51,7 @@ fn output(hook: &Hook, text: &str) -> Value {
 }
 
 fn notifications(hook: &Hook, caller: &Caller) -> &'static str {
-    let delivery = super::state::Files::of(hook)
+    let delivery = super::state::Files::of_session(hook.session())
         .and_then(|files| files.read())
         .map(|s| s.notifications.availability(caller.thread()))
         .unwrap_or_default();

@@ -152,7 +152,14 @@ pub fn report(base: &Document, document: &Document) -> Value {
         then: &then,
     };
     let decided = decisions(&decided, &documents);
-    let edges = edges(&shown, &decided, &documents);
+    let drawn = |removed: bool| -> BTreeSet<Key> {
+        (decided.iter())
+            .filter(|decision| decision.removed == removed)
+            .map(|decision| decision.key)
+            .collect()
+    };
+    let in_lists = (&drawn(false), &drawn(true));
+    let edges = edges(&shown, in_lists, (base, document), |key| now.holds(key));
     // Only a decision's entry in the diff lists its subjects; its box needs none.
     let (boxes, listed): (Vec<Value>, Vec<Value>) = decided
         .into_iter()

@@ -10,7 +10,6 @@ use serde_json::Value;
 use yardlog_store::lock::{self, Locked};
 
 use super::Result;
-use super::translate::Hook;
 use crate::yard::codex_files::{self, LOCK, STATE};
 
 #[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -28,7 +27,7 @@ pub struct State {
     pub ended_tasks: BTreeSet<String>,
     /// Whether an event of the session carried the adapter's descriptor yet.
     pub described: bool,
-    pub usage: super::usage::Usage,
+    pub usage: Usage,
     /// The turn the guards kept going once, so that its next end goes through.
     pub kept_turn: Option<String>,
     /// The breaches the guards told of as a turn ended, which Codex's `Stop` output cannot hand
@@ -52,13 +51,52 @@ impl State {
     }
 }
 
+/// What the adapter keeps of each thread's token usage: its turn under way and the last counts
+/// it reported.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Usage {
+    pub active: BTreeMap<String, Active>,
+    pub cursors: BTreeMap<String, Cursor>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Active {
+    pub session: String,
+    pub agent: Option<(String, String)>,
+    pub turn: String,
+    pub dir: String,
+    pub model: String,
+    pub ended: bool,
+    pub source: Source,
+    pub gap: bool,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Cursor {
+    pub generation: u64,
+    pub snapshot: Counters,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Counters {
+    pub input: u64,
+    pub cached: u64,
+    pub write: Option<u64>,
+    pub output: u64,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Source {
+    Pending,
+    Available,
+    Unavailable,
+}
+
 pub struct Files(pub PathBuf);
 
 impl Files {
-    pub fn of(hook: &Hook) -> Result<Self> {
-        Self::of_session(hook.session())
-    }
-
     /// The state files of the Codex session `session`.
     pub fn of_session(session: &str) -> Result<Self> {
         codex_files::session_dir(session).map(Self)

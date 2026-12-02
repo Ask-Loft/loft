@@ -36,7 +36,6 @@ mod protocol;
 mod published;
 mod read;
 mod render;
-mod render_loft;
 mod render_log;
 mod serve;
 mod served;
