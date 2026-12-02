@@ -21,8 +21,8 @@ use yardlog_store::git::YardGit;
 use yardlog_store::home::Home;
 use yardlog_store::session::{branches, live_dir};
 
-use super::live::{Area, Digests};
 use crate::yard::page::served;
+use crate::yard::serve::live::{Area, Digests};
 
 /// A file's size and modification time, as the file system keeps them, the time as the length
 /// since the epoch.

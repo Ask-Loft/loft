@@ -1,19 +1,12 @@
 //! The Codex adapter: native hook input, CLI JSON for Yard, and a Codex-owned background worker.
 
-mod account;
-mod app_server;
 mod commands;
 mod consulted;
 mod context;
+mod delivery;
 mod guard;
-mod notification_discovery;
-mod notification_hooks;
 mod notification_state;
-mod notification_worker;
-mod observer;
 mod state;
-mod task_bindings;
-mod task_writes;
 mod tasks;
 mod translate;
 mod usage;
@@ -62,7 +55,7 @@ pub fn run(action: Action) -> Finished {
         Action::Hook(input) => (input, false, "loft-yard-codex-hook/1"),
         Action::Watch(input) => (input, true, "loft-yard-codex-watch/1"),
     };
-    let result = app_server::endpoint(
+    let result = delivery::app_server::endpoint(
         input.app_server_socket.as_deref(),
         std::env::var_os("CODEX_HOME").map(PathBuf::from),
         std::env::var_os("HOME").map(PathBuf::from),
@@ -172,12 +165,12 @@ fn handle(hook: &translate::Hook, port: u16) -> Result<Value> {
     let (caller, disposition, ended, guarded) = files.update(|state| {
         let caller = hook.caller(state);
         let disposition =
-            notification_hooks::record(hook, caller.as_ref(), &mut state.notifications);
-        if disposition == notification_hooks::Disposition::Canceled {
+            delivery::notification_hooks::record(hook, caller.as_ref(), &mut state.notifications);
+        if disposition == delivery::notification_hooks::Disposition::Canceled {
             return Ok((caller, disposition, false, None));
         }
         let events = translate::events(hook, state, &consulted, spec)?;
-        let key = caller.as_ref().map(task_writes::actor_key);
+        let key = caller.as_ref().map(tasks::task_writes::actor_key);
         if let Some(key) = &key {
             if hook.kind().starts() {
                 state.ended_tasks.remove(key);
@@ -196,7 +189,7 @@ fn handle(hook: &translate::Hook, port: u16) -> Result<Value> {
         let ended = key.is_some_and(|key| state.ended_tasks.contains(&key));
         Ok((caller, disposition, ended, guarded))
     })?;
-    if disposition == notification_hooks::Disposition::Canceled {
+    if disposition == delivery::notification_hooks::Disposition::Canceled {
         return Ok(
             json!({"decision":"block","reason":"This Yard notification was canceled after native interruption or session end."}),
         );
@@ -207,13 +200,13 @@ fn handle(hook: &translate::Hook, port: u16) -> Result<Value> {
     // Every end of an agent's work releases: an agent with no active assigned task writes nothing.
     if let Some(caller) = &caller {
         if releases(hook, Some(caller)) {
-            let _ = task_writes::release(hook, caller, port);
+            let _ = tasks::task_writes::release(hook, caller, port);
         } else if !ended {
             let _ = tasks::mirror(hook, caller, port);
         }
     }
-    if disposition != notification_hooks::Disposition::Notification {
-        observer::readiness(&files, hook);
+    if disposition != delivery::notification_hooks::Disposition::Notification {
+        usage::observer::readiness(&files, hook);
     }
     if let Some(reply) = guarded
         .as_ref()

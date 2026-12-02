@@ -25674,43 +25674,43 @@ links:
   - node: 01a17989-a8b9-74b1-9049-073b0be616b1
     reviewed: 00040f13ba81c856e1fd2d2efd203c5508d1d845a0c37454fc2705600ac2e4bc
     tests:
-      - file: "crates/loft-cli/src/yard/hosts/codex/app_server/tests.rs"
+      - file: "crates/loft-cli/src/yard/hosts/codex/delivery/app_server/tests.rs"
         name: "a_loaded_thread_is_observed_without_configuration_or_turn_mutations"
         body: 0f7e6d38dadea11b148a528e5f6fb1e3b42c2dddd1299677733ebb4cd16b34ec
-      - file: "crates/loft-cli/src/yard/hosts/codex/app_server/tests.rs"
+      - file: "crates/loft-cli/src/yard/hosts/codex/delivery/app_server/tests.rs"
         name: "an_unloaded_thread_is_never_resumed"
         body: d163d3d7ab6e70a21d8fec5d602f983180d06a0f8c8382e8c91415000cd1d747
-      - file: "crates/loft-cli/src/yard/hosts/codex/app_server/notifications/tests.rs"
+      - file: "crates/loft-cli/src/yard/hosts/codex/delivery/app_server/notifications/tests.rs"
         name: "a_notification_client_does_not_displace_an_existing_usage_client"
         body: ce36803351e0b58b946114a8c832055c30eca906705ad42f047abe6d530840f7
   - node: 01a17989-a8b9-74b1-9049-073c2d26a1c0
     reviewed: c9017c3c8d81bd5784900bfbf07f11636553b7fd52caeea05f5c266495245a7c
     tests:
-      - file: "crates/loft-cli/src/yard/hosts/codex/app_server/tests.rs"
+      - file: "crates/loft-cli/src/yard/hosts/codex/delivery/app_server/tests.rs"
         name: "a_loaded_thread_is_observed_without_configuration_or_turn_mutations"
         body: 0f7e6d38dadea11b148a528e5f6fb1e3b42c2dddd1299677733ebb4cd16b34ec
   - node: 01a17989-a8b9-74b1-9049-073db67a1af0
     reviewed: 2ee009d8c165b3ac3a57fa8afd82ac29d67199aed197bd40a4745bae41d4f9b8
     tests:
-      - file: "crates/loft-cli/src/yard/hosts/codex/app_server/contract.rs"
+      - file: "crates/loft-cli/src/yard/hosts/codex/delivery/app_server/contract.rs"
         name: "simulated_codex_subscription_and_usage_obey_the_supported_contract"
         body: 41e02724baa3f48510c9f0801a38d38c4183519c0a93348de4f821ba3f83ddaf
   - node: 01a17989-a8b9-74b1-9049-073e8bf3acdd
     reviewed: bea3577c28050511fb42a5219658296143677c53c124b346076fd99bc388f26b
     tests:
-      - file: "crates/loft-cli/src/yard/hosts/codex/app_server/tests.rs"
+      - file: "crates/loft-cli/src/yard/hosts/codex/delivery/app_server/tests.rs"
         name: "scripted_snapshots_preserve_duplicates_resets_and_absent_optional_counters"
         body: d408adc2d0e94a41a9810ece17fe88a9c9ea12fbb2c39487db7bc3c9a7698fa5
   - node: 01a17989-a8b9-74b1-9049-073f82de693f
     reviewed: d9edab784d72bdcf38398a84c8c3d17c10d188a29fdd1cc3e5271be5e2d5745d
     tests:
-      - file: "crates/loft-cli/src/yard/hosts/codex/app_server/tests.rs"
+      - file: "crates/loft-cli/src/yard/hosts/codex/delivery/app_server/tests.rs"
         name: "silent_and_refused_connections_are_bounded"
         body: c2b213a75409d31a7e748bb43da0c7baffd0d8e83260415dd862c8229243d307
-      - file: "crates/loft-cli/src/yard/hosts/codex/app_server/tests.rs"
+      - file: "crates/loft-cli/src/yard/hosts/codex/delivery/app_server/tests.rs"
         name: "malformed_oversized_and_disconnected_peers_are_unavailable_without_accounting"
         body: 244f02899e841e55c2acdb8b3cf7138d2fcb206f9cbe66d61c66d9b3f89facd0
-      - file: "crates/loft-cli/src/yard/hosts/codex/app_server/notifications/tests.rs"
+      - file: "crates/loft-cli/src/yard/hosts/codex/delivery/app_server/notifications/tests.rs"
         name: "an_explicit_native_refusal_is_distinct_from_an_uncertain_transport_failure"
         body: c29ad2e03f7208049cbfa1b58d69e397395b8e6664d0dd4afd625d62457c5183
   - node: 01a20888-d898-7799-86ed-19868665e08c
@@ -25722,115 +25722,115 @@ links:
   - node: 01a17989-a8b9-74b1-9049-0740529d4832
     reviewed: 1de26044d1e9ad112ed0e4fe1e65d67412acfcaf1afe6bb1e188afbb147216f2
     tests:
-      - file: "crates/loft-cli/src/yard/hosts/codex/app_server/contract.rs"
+      - file: "crates/loft-cli/src/yard/hosts/codex/delivery/app_server/contract.rs"
         name: "real_codex_subscription_and_usage_obey_the_supported_contract_without_an_account"
         body: b83d84531204a3c96d8328ea592d77c3f0a995dfd322b3b65175218501c4f824
-      - file: "crates/loft-cli/src/yard/hosts/codex/app_server/contract.rs"
+      - file: "crates/loft-cli/src/yard/hosts/codex/delivery/app_server/contract.rs"
         name: "simulated_codex_subscription_and_usage_obey_the_supported_contract"
         body: 41e02724baa3f48510c9f0801a38d38c4183519c0a93348de4f821ba3f83ddaf
   - node: 01a17989-a8b9-74b1-9049-0741c5c9ac70
     reviewed: 8ca53b5684860c7a6d7532a6bb39aebe2644b17e899dedf623edcee18a02417c
     tests:
-      - file: "crates/loft-cli/src/yard/hosts/codex/app_server/contract.rs"
+      - file: "crates/loft-cli/src/yard/hosts/codex/delivery/app_server/contract.rs"
         name: "real_codex_subscription_and_usage_obey_the_supported_contract_without_an_account"
         body: b83d84531204a3c96d8328ea592d77c3f0a995dfd322b3b65175218501c4f824
   - node: 01a17afd-c25e-744a-84c1-0854f822502b
     reviewed: 7fdc46aab31268c866f866bfe7395a60c6be068ef4cf6b5b7ad2c90b2fef3220
     tests:
-      - file: "crates/loft-cli/src/yard/hosts/codex/app_server/notifications/contract.rs"
+      - file: "crates/loft-cli/src/yard/hosts/codex/delivery/app_server/notifications/contract.rs"
         name: "simulated_native_notifications_obey_the_shared_delivery_contract"
         body: 7ebad61855b8bbc7a596138c1cdfbd624708bb8647fea570d21ec0f00345c62e
-      - file: "crates/loft-cli/src/yard/hosts/codex/app_server/notifications/contract.rs"
+      - file: "crates/loft-cli/src/yard/hosts/codex/delivery/app_server/notifications/contract.rs"
         name: "real_native_notifications_obey_the_shared_delivery_contract"
         body: a5fc1e56d19e049ed66acd7e9a665e3a35c4312e4f37af8ac82be4cb448a7d3d
   - node: 01a17afd-c25e-744a-84c1-0855c7bb7148
     reviewed: ab46df50c6ab1ebcf643272babf0bbe87942399c559483c4176273926109da18
     tests:
-      - file: "crates/loft-cli/src/yard/hosts/codex/app_server/notifications/contract.rs"
+      - file: "crates/loft-cli/src/yard/hosts/codex/delivery/app_server/notifications/contract.rs"
         name: "simulated_native_notifications_obey_the_shared_delivery_contract"
         body: 7ebad61855b8bbc7a596138c1cdfbd624708bb8647fea570d21ec0f00345c62e
-      - file: "crates/loft-cli/src/yard/hosts/codex/app_server/notifications/contract.rs"
+      - file: "crates/loft-cli/src/yard/hosts/codex/delivery/app_server/notifications/contract.rs"
         name: "real_native_notifications_obey_the_shared_delivery_contract"
         body: a5fc1e56d19e049ed66acd7e9a665e3a35c4312e4f37af8ac82be4cb448a7d3d
   - node: 01a17afd-c25e-744a-84c1-08562ca4abc8
     reviewed: 4c19a038e1566d8b3196f1a481262e67ba8b0d8109b12c8511ad08513a039ed5
     tests:
-      - file: "crates/loft-cli/src/yard/hosts/codex/app_server/notifications/contract.rs"
+      - file: "crates/loft-cli/src/yard/hosts/codex/delivery/app_server/notifications/contract.rs"
         name: "simulated_native_notifications_obey_the_shared_delivery_contract"
         body: 7ebad61855b8bbc7a596138c1cdfbd624708bb8647fea570d21ec0f00345c62e
-      - file: "crates/loft-cli/src/yard/hosts/codex/app_server/notifications/contract.rs"
+      - file: "crates/loft-cli/src/yard/hosts/codex/delivery/app_server/notifications/contract.rs"
         name: "real_native_notifications_obey_the_shared_delivery_contract"
         body: a5fc1e56d19e049ed66acd7e9a665e3a35c4312e4f37af8ac82be4cb448a7d3d
   - node: 01a17afd-c25e-744a-84c1-08570f7a52fc
     reviewed: d1454e1a1e81f47d1ed92a09eaf35b8db5414cf5aa86ea77b6cf39334a373a51
     tests:
-      - file: "crates/loft-cli/src/yard/hosts/codex/app_server/notifications/contract.rs"
+      - file: "crates/loft-cli/src/yard/hosts/codex/delivery/app_server/notifications/contract.rs"
         name: "simulated_native_notifications_obey_the_shared_delivery_contract"
         body: 7ebad61855b8bbc7a596138c1cdfbd624708bb8647fea570d21ec0f00345c62e
-      - file: "crates/loft-cli/src/yard/hosts/codex/app_server/notifications/contract.rs"
+      - file: "crates/loft-cli/src/yard/hosts/codex/delivery/app_server/notifications/contract.rs"
         name: "real_native_notifications_obey_the_shared_delivery_contract"
         body: a5fc1e56d19e049ed66acd7e9a665e3a35c4312e4f37af8ac82be4cb448a7d3d
   - node: 01a17afd-c25e-744a-84c1-0858fa7ebd34
     reviewed: 91953a5a1d42314bfbe8a208c36cd827e6dde0b35e43878a949e1159113420c0
     tests:
-      - file: "crates/loft-cli/src/yard/hosts/codex/app_server/notifications/contract.rs"
+      - file: "crates/loft-cli/src/yard/hosts/codex/delivery/app_server/notifications/contract.rs"
         name: "simulated_native_notifications_obey_the_shared_delivery_contract"
         body: 7ebad61855b8bbc7a596138c1cdfbd624708bb8647fea570d21ec0f00345c62e
-      - file: "crates/loft-cli/src/yard/hosts/codex/app_server/notifications/contract.rs"
+      - file: "crates/loft-cli/src/yard/hosts/codex/delivery/app_server/notifications/contract.rs"
         name: "real_native_notifications_obey_the_shared_delivery_contract"
         body: a5fc1e56d19e049ed66acd7e9a665e3a35c4312e4f37af8ac82be4cb448a7d3d
-      - file: "crates/loft-cli/src/yard/hosts/codex/app_server/notifications/tests.rs"
+      - file: "crates/loft-cli/src/yard/hosts/codex/delivery/app_server/notifications/tests.rs"
         name: "receipt_inspection_stops_after_its_bounded_pages_and_ignores_assistant_text"
         body: 62f5b3c62e3b03db1b07db798b5ccf7c80dcdaa39842a331be81d2da7fee824e
   - node: 01a17afd-c25e-744a-84c1-08598ae1c84f
     reviewed: a02e3009c5d759918f89cdf781496e6857005eb78231a6d637cefab31e7d3d43
     tests:
-      - file: "crates/loft-cli/src/yard/hosts/codex/app_server/notifications/tests.rs"
+      - file: "crates/loft-cli/src/yard/hosts/codex/delivery/app_server/notifications/tests.rs"
         name: "a_lost_acknowledgment_can_be_recovered_from_the_native_receipt_after_reconnect"
         body: e45cca8056685fb841d77a799f5cdf77a06fc3b1a9d07df838412b30c3e3710d
   - node: 01a17afd-c25e-744a-84c1-085a2e450238
     reviewed: e01c2826e1563a779e0f94ea9f7489076a95cd58a6b22029614cd691e07c8a03
     tests:
-      - file: "crates/loft-cli/src/yard/hosts/codex/app_server/notifications/contract.rs"
+      - file: "crates/loft-cli/src/yard/hosts/codex/delivery/app_server/notifications/contract.rs"
         name: "simulated_native_notifications_obey_the_shared_delivery_contract"
         body: 7ebad61855b8bbc7a596138c1cdfbd624708bb8647fea570d21ec0f00345c62e
-      - file: "crates/loft-cli/src/yard/hosts/codex/app_server/notifications/contract.rs"
+      - file: "crates/loft-cli/src/yard/hosts/codex/delivery/app_server/notifications/contract.rs"
         name: "real_native_notifications_obey_the_shared_delivery_contract"
         body: a5fc1e56d19e049ed66acd7e9a665e3a35c4312e4f37af8ac82be4cb448a7d3d
   - node: 01a17afd-c25e-744a-84c1-085b7fc4beb5
     reviewed: 2e3016aaecc75a92ccbc2c306d8dc7850a0559039bbc79389863e6cb73f0024b
     tests:
-      - file: "crates/loft-cli/src/yard/hosts/codex/app_server/notifications/contract.rs"
+      - file: "crates/loft-cli/src/yard/hosts/codex/delivery/app_server/notifications/contract.rs"
         name: "simulated_native_notifications_obey_the_shared_delivery_contract"
         body: 7ebad61855b8bbc7a596138c1cdfbd624708bb8647fea570d21ec0f00345c62e
-      - file: "crates/loft-cli/src/yard/hosts/codex/app_server/notifications/contract.rs"
+      - file: "crates/loft-cli/src/yard/hosts/codex/delivery/app_server/notifications/contract.rs"
         name: "real_native_notifications_obey_the_shared_delivery_contract"
         body: a5fc1e56d19e049ed66acd7e9a665e3a35c4312e4f37af8ac82be4cb448a7d3d
   - node: 01a17d58-a534-746d-9e9d-03f5abb36ae3
     reviewed: 28f4bf7168b8c41c5169aa15c0883e48daabc5182dca0f29a1a2d40e2895c29b
     tests:
-      - file: "crates/loft-cli/src/yard/hosts/codex/app_server/account_tests.rs"
+      - file: "crates/loft-cli/src/yard/hosts/codex/delivery/app_server/account_tests.rs"
         name: "account_lookup_retains_only_verified_source_classification_without_requesting_refresh"
         body: e603cb653f5ba14a6621b5c52c2cdb3384343251cfa47e50a02aeb952009947b
   - node: 01a17d58-a534-746d-9e9d-03f697c334af
     reviewed: f7d5395838b98c670d44ef4a49f71d2f4314898f29710f82663abaaef528099c
     tests:
-      - file: "crates/loft-cli/src/yard/hosts/codex/app_server/account_tests.rs"
+      - file: "crates/loft-cli/src/yard/hosts/codex/delivery/app_server/account_tests.rs"
         name: "account_updates_apply_to_subsequent_usage_without_retaining_account_details"
         body: 10090580622542f81a9c55aadcd6ab46aff8337fe5ebb9bf8ffb316419e55a39
   - node: 01a17d58-a534-746d-9e9d-03f7e278dd81
     reviewed: 8e08af084e77ab2be517d869f401506a3e17a76b2b9eae92f225d528288b980a
     tests:
-      - file: "crates/loft-cli/src/yard/hosts/codex/app_server/account_tests.rs"
+      - file: "crates/loft-cli/src/yard/hosts/codex/delivery/app_server/account_tests.rs"
         name: "refused_account_inspection_leaves_other_counters_and_the_subscription_available"
         body: 8eff307d077112dfe4aa77188f94fb74f7a43af4f987b71d173a108845899a8b
   - node: 01a17d58-a534-746d-9e9d-03f81335617c
     reviewed: 5404561a5f6870f3f3b91b37a09aac8520a3a54c2b5a0c219f52cb4a2ee64d7a
     tests:
-      - file: "crates/loft-cli/src/yard/hosts/codex/app_server/contract.rs"
+      - file: "crates/loft-cli/src/yard/hosts/codex/delivery/app_server/contract.rs"
         name: "simulated_codex_subscription_and_usage_obey_the_supported_contract"
         body: 41e02724baa3f48510c9f0801a38d38c4183519c0a93348de4f821ba3f83ddaf
-      - file: "crates/loft-cli/src/yard/hosts/codex/app_server/contract.rs"
+      - file: "crates/loft-cli/src/yard/hosts/codex/delivery/app_server/contract.rs"
         name: "real_codex_subscription_and_usage_obey_the_supported_contract_without_an_account"
         body: b83d84531204a3c96d8328ea592d77c3f0a995dfd322b3b65175218501c4f824
   - node: 01a18e1f-8dac-71f7-847a-723c347c2e0c
@@ -27546,13 +27546,13 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/capabilities.test.js"
         name: "partial log coverage is shown once while breakdown bars use recorded subtotals"
         body: 7f7777a91272100246cc5350795d3c056134d02597490e7d7bba0dd688aea2d1
-      - file: "crates/loft-cli/src/yard/serve/token_sums/tests.rs"
+      - file: "crates/loft-cli/src/yard/serve/logs/token_sums/tests.rs"
         name: "a_counter_a_contributing_totals_file_is_missing_makes_the_sum_partial"
         body: 2e46e05442367518017e2eed887f1471e5d024e5f8e5713b242691865df8ce10
   - node: 01a17a6d-c247-738d-ac55-ded57a9a6ce5
     reviewed: d8ea3e7d5062fb289d7147a1a8823eafcde77118c84b60109b740672bdc3ce75
     tests:
-      - file: "crates/loft-cli/src/yard/serve/token_sums/tests.rs"
+      - file: "crates/loft-cli/src/yard/serve/logs/token_sums/tests.rs"
         name: "token_accounting_completeness_is_a_property_of_the_whole_log"
         body: bd3d1db7479311b4cdd08242b22678ea0b48688228f88bd8a0ce6788904086b5
       - file: "crates/loft-cli/yard-page-tests/unit/capabilities.test.js"
@@ -27576,7 +27576,7 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/capabilities.test.js"
         name: "a measured all-zero request is shown as measured usage"
         body: 2fe1903cea079b893890bbbba20add7832dca142079a4e46e80638f09fcddc2a
-      - file: "crates/loft-cli/src/yard/serve/token_sums/tests.rs"
+      - file: "crates/loft-cli/src/yard/serve/logs/token_sums/tests.rs"
         name: "token_accounting_completeness_is_a_property_of_the_whole_log"
         body: bd3d1db7479311b4cdd08242b22678ea0b48688228f88bd8a0ce6788904086b5
       - file: "crates/loft-cli/yard-page-tests/unit/capabilities.test.js"
@@ -27966,7 +27966,7 @@ links:
   - node: 01a17989-a8b9-74b1-9049-07443fdd010e
     reviewed: cb64361c8ed7d4ba1bd954c0cc5d7aab4b7c55d5609cb4e989cf4d1bc260b592
     tests:
-      - file: "crates/loft-cli/src/yard/hosts/codex/app_server/tests.rs"
+      - file: "crates/loft-cli/src/yard/hosts/codex/delivery/app_server/tests.rs"
         name: "socket_selection_uses_an_absolute_override_then_codex_home_then_home"
         body: 01c8f38d75895d90603c3587bcf5c1e67dc99fab45bdf5139dcdab1fcbd787f7
   - node: 01a17989-a8b9-74b1-9049-074536c1a727
@@ -27984,22 +27984,22 @@ links:
   - node: 01a17989-a8b9-74b1-9049-0746398757d2
     reviewed: e90913fc80fd9894edfbd4b3c0fcbd826ea7faa8f2ec9fca2b46438c7436b385
     tests:
-      - file: "crates/loft-cli/src/yard/hosts/codex/app_server/tests.rs"
+      - file: "crates/loft-cli/src/yard/hosts/codex/delivery/app_server/tests.rs"
         name: "an_unloaded_thread_is_never_resumed"
         body: d163d3d7ab6e70a21d8fec5d602f983180d06a0f8c8382e8c91415000cd1d747
-      - file: "crates/loft-cli/src/yard/hosts/codex/app_server/tests.rs"
+      - file: "crates/loft-cli/src/yard/hosts/codex/delivery/app_server/tests.rs"
         name: "a_loaded_thread_is_observed_without_configuration_or_turn_mutations"
         body: 0f7e6d38dadea11b148a528e5f6fb1e3b42c2dddd1299677733ebb4cd16b34ec
   - node: 01a17989-a8b9-74b1-9049-0747aded4d67
     reviewed: b1ef7baf4eefb12c95b11777a76e9deee08d3aabbd62b13c9bf2baa8b375e7cb
     tests:
-      - file: "crates/loft-cli/src/yard/hosts/codex/app_server/tests.rs"
+      - file: "crates/loft-cli/src/yard/hosts/codex/delivery/app_server/tests.rs"
         name: "a_loaded_thread_is_observed_without_configuration_or_turn_mutations"
         body: 0f7e6d38dadea11b148a528e5f6fb1e3b42c2dddd1299677733ebb4cd16b34ec
   - node: 01a17989-a8b9-74b1-9049-07486f7ebda8
     reviewed: 9c3b62cb16ae0b33e15dd06a7f3cfb97a56382e18e5b5592da8bae89e7399859
     tests:
-      - file: "crates/loft-cli/src/yard/hosts/codex/app_server/tests.rs"
+      - file: "crates/loft-cli/src/yard/hosts/codex/delivery/app_server/tests.rs"
         name: "a_loaded_thread_is_observed_without_configuration_or_turn_mutations"
         body: 0f7e6d38dadea11b148a528e5f6fb1e3b42c2dddd1299677733ebb4cd16b34ec
   - node: 01a17989-a8b9-74b1-9049-0749dad857bc
@@ -28008,7 +28008,7 @@ links:
       - file: "crates/loft-cli/tests/yard_codex_usage.rs"
         name: "native_turn_usage_is_normalized_once_and_the_subscription_is_released_on_completion"
         body: 3d085260ece7a531c6f50ce690af6584225a690c11c48dd63aec41a6e3eb5849
-      - file: "crates/loft-cli/src/yard/hosts/codex/app_server/tests.rs"
+      - file: "crates/loft-cli/src/yard/hosts/codex/delivery/app_server/tests.rs"
         name: "a_loaded_thread_is_observed_without_configuration_or_turn_mutations"
         body: 0f7e6d38dadea11b148a528e5f6fb1e3b42c2dddd1299677733ebb4cd16b34ec
   - node: 01a17989-a8b9-74b1-9049-074a9f9ae651
@@ -28143,10 +28143,10 @@ links:
   - node: 01a17989-a8b9-74b1-9049-075f16e613aa
     reviewed: 43244341d99f8d2d4fc0e495194f3f3d803a3b64ca36afb1f9e9532f2cc67162
     tests:
-      - file: "crates/loft-cli/src/yard/hosts/codex/app_server/contract.rs"
+      - file: "crates/loft-cli/src/yard/hosts/codex/delivery/app_server/contract.rs"
         name: "real_codex_subscription_and_usage_obey_the_supported_contract_without_an_account"
         body: b83d84531204a3c96d8328ea592d77c3f0a995dfd322b3b65175218501c4f824
-      - file: "crates/loft-cli/src/yard/hosts/codex/app_server/contract.rs"
+      - file: "crates/loft-cli/src/yard/hosts/codex/delivery/app_server/contract.rs"
         name: "simulated_codex_subscription_and_usage_obey_the_supported_contract"
         body: 41e02724baa3f48510c9f0801a38d38c4183519c0a93348de4f821ba3f83ddaf
   - node: 01a17989-a8b9-74b1-9049-07609d096d5e
@@ -28170,7 +28170,7 @@ links:
   - node: 01a17989-a8b9-74b1-9049-07630ffd0163
     reviewed: fb73ae19468fd3bbcfc8a98dcf8a721382e5c0d9f632be1ff4072e0e131cac48
     tests:
-      - file: "crates/loft-cli/src/yard/hosts/codex/app_server/tests.rs"
+      - file: "crates/loft-cli/src/yard/hosts/codex/delivery/app_server/tests.rs"
         name: "only_accounting_fields_are_retained_from_notifications"
         body: 0dd9c6cb2081b7e8da707203e83fedc206e459c823c9afa5e63a897693bebe69
       - file: "crates/loft-cli/tests/yard_codex_usage.rs"
@@ -28179,7 +28179,7 @@ links:
   - node: 01a17989-a8b9-74b1-9049-0764aa9f9420
     reviewed: 72e40f0853e4029f2daa81a51584329dd937b04908112355fd63f29189c2d5bd
     tests:
-      - file: "crates/loft-cli/src/yard/hosts/codex/app_server/tests.rs"
+      - file: "crates/loft-cli/src/yard/hosts/codex/delivery/app_server/tests.rs"
         name: "malformed_oversized_and_disconnected_peers_are_unavailable_without_accounting"
         body: 244f02899e841e55c2acdb8b3cf7138d2fcb206f9cbe66d61c66d9b3f89facd0
       - file: "crates/loft-cli/src/yard/hosts/codex/usage/tests.rs"
@@ -28257,7 +28257,7 @@ links:
   - node: 01a17d58-a534-746d-9e9d-03ff056b0671
     reviewed: efd9dabdc8acd6a484a14cc18183e0cfd311a0519bc4f34da95c87a5870f8500
     tests:
-      - file: "crates/loft-cli/src/yard/hosts/codex/app_server/account_tests.rs"
+      - file: "crates/loft-cli/src/yard/hosts/codex/delivery/app_server/account_tests.rs"
         name: "account_lookup_retains_only_verified_source_classification_without_requesting_refresh"
         body: e603cb653f5ba14a6621b5c52c2cdb3384343251cfa47e50a02aeb952009947b
       - file: "crates/loft-cli/src/yard/hosts/codex/usage/tests.rs"
@@ -28269,28 +28269,28 @@ links:
   - node: 01a17d58-a534-746d-9e9d-0400724a00e6
     reviewed: bded0d9e8e210f87d635dd9ecd29b7a5ab9a661c046f586e6bfbd64961ecfd75
     tests:
-      - file: "crates/loft-cli/src/yard/hosts/codex/app_server/account_tests.rs"
+      - file: "crates/loft-cli/src/yard/hosts/codex/delivery/app_server/account_tests.rs"
         name: "account_lookup_retains_only_verified_source_classification_without_requesting_refresh"
         body: e603cb653f5ba14a6621b5c52c2cdb3384343251cfa47e50a02aeb952009947b
   - node: 01a17d58-a534-746d-9e9d-0401d88463b5
     reviewed: 1be7d5dbbfd93c78a1c892d9c5507c331e6c30f817a71c5a9c1f9fc1f06a8f5a
     tests:
-      - file: "crates/loft-cli/src/yard/hosts/codex/app_server/account_tests.rs"
+      - file: "crates/loft-cli/src/yard/hosts/codex/delivery/app_server/account_tests.rs"
         name: "refused_account_inspection_leaves_other_counters_and_the_subscription_available"
         body: 8eff307d077112dfe4aa77188f94fb74f7a43af4f987b71d173a108845899a8b
   - node: 01a17d58-a534-746d-9e9d-040255f85d2c
     reviewed: aed526d04833b9a1e2fdeea1fb884e50525786df5af84b65b590097903cb3b56
     tests:
-      - file: "crates/loft-cli/src/yard/hosts/codex/app_server/account_tests.rs"
+      - file: "crates/loft-cli/src/yard/hosts/codex/delivery/app_server/account_tests.rs"
         name: "account_updates_apply_to_subsequent_usage_without_retaining_account_details"
         body: 10090580622542f81a9c55aadcd6ab46aff8337fe5ebb9bf8ffb316419e55a39
-      - file: "crates/loft-cli/src/yard/hosts/codex/account.rs"
+      - file: "crates/loft-cli/src/yard/hosts/codex/delivery/account.rs"
         name: "an_account_update_received_during_lookup_wins_over_its_older_snapshot"
         body: 088b3be6e240caf3be02dedaa9ddbefe1dc2eccb1847566dbb37f57d905ec700
   - node: 01a17d58-a534-746d-9e9d-04035b06bc79
     reviewed: 75e6c17c0b874e4751cd0f045453329644b82d0b5f57a7fac8520fc8ef8878c4
     tests:
-      - file: "crates/loft-cli/src/yard/hosts/codex/app_server/account_tests.rs"
+      - file: "crates/loft-cli/src/yard/hosts/codex/delivery/app_server/account_tests.rs"
         name: "account_lookup_retains_only_verified_source_classification_without_requesting_refresh"
         body: e603cb653f5ba14a6621b5c52c2cdb3384343251cfa47e50a02aeb952009947b
   - node: 01a17d59-37d3-7407-b1b0-e8448b1be8ca
@@ -28302,10 +28302,10 @@ links:
   - node: 01a17d59-37d3-7407-b1b0-e84595ee6fd4
     reviewed: 7f3e9ffdf54243d5f1fb0ca9b335de4b19193c5e0da4a7a674afe57f4863f86c
     tests:
-      - file: "crates/loft-cli/src/yard/hosts/codex/app_server/account_tests.rs"
+      - file: "crates/loft-cli/src/yard/hosts/codex/delivery/app_server/account_tests.rs"
         name: "account_lookup_retains_only_verified_source_classification_without_requesting_refresh"
         body: e603cb653f5ba14a6621b5c52c2cdb3384343251cfa47e50a02aeb952009947b
-      - file: "crates/loft-cli/src/yard/hosts/codex/app_server/account_tests.rs"
+      - file: "crates/loft-cli/src/yard/hosts/codex/delivery/app_server/account_tests.rs"
         name: "account_updates_apply_to_subsequent_usage_without_retaining_account_details"
         body: 10090580622542f81a9c55aadcd6ab46aff8337fe5ebb9bf8ffb316419e55a39
   - node: 01a1839e-0cd8-73ef-8531-db3db3d4e5bb
@@ -28359,22 +28359,22 @@ links:
   - node: 01a17afd-c25e-744a-84c1-08601d1743a5
     reviewed: f9360340bc45c006571d5c3786b4a0d5d8a95d4f8cae157231096dc6fdc6a23a
     tests:
-      - file: "crates/loft-cli/src/yard/hosts/codex/notification_discovery/tests.rs"
+      - file: "crates/loft-cli/src/yard/hosts/codex/delivery/notification_discovery/tests.rs"
         name: "discovery_offers_only_fully_resolved_submissions_without_borrowing_another_readers_progress"
         body: 479b655d6a6380b1d70f4ec6cacc7274b38c31d5f3fa62a4316ecd471c8a0561
-      - file: "crates/loft-cli/src/yard/hosts/codex/notification_discovery/tests.rs"
+      - file: "crates/loft-cli/src/yard/hosts/codex/delivery/notification_discovery/tests.rs"
         name: "incomplete_or_unsupported_history_is_not_authoritative"
         body: b8a35011fcf5c99f1247c4724261c3e4c980e194a2648b65c630a1ff76d0e8ce
   - node: 01a17afd-c25e-744a-84c1-0861f01f91e7
     reviewed: 902cfb0744f25e32adc4aa48cba738c850ab162995521103ee8a9167b1cae412
     tests:
-      - file: "crates/loft-cli/src/yard/hosts/codex/notification_discovery/tests.rs"
+      - file: "crates/loft-cli/src/yard/hosts/codex/delivery/notification_discovery/tests.rs"
         name: "discovery_offers_only_fully_resolved_submissions_without_borrowing_another_readers_progress"
         body: 479b655d6a6380b1d70f4ec6cacc7274b38c31d5f3fa62a4316ecd471c8a0561
   - node: 01a17afd-c25e-744a-84c1-08625e66e336
     reviewed: 2321edf81d56397d4aaeaf352522d11267232e3065fddc9529d9a4c40e6d030a
     tests:
-      - file: "crates/loft-cli/src/yard/hosts/codex/notification_discovery/tests.rs"
+      - file: "crates/loft-cli/src/yard/hosts/codex/delivery/notification_discovery/tests.rs"
         name: "discovery_requires_the_exact_host_session_and_subagent_sender"
         body: 330eee52f6e841d92c6092cdbdf9588ac4d06f5c10d94d538a3a4b787ecd7b21
   - node: 01a17afd-c25e-744a-84c1-0863d066971e
@@ -28392,7 +28392,7 @@ links:
   - node: 01a17afd-c25e-744a-84c1-086514073180
     reviewed: 7ace068772af6bb31af0564ed06f8fc697015be606e4a1dce9c3fdc1ea39269b
     tests:
-      - file: "crates/loft-cli/src/yard/hosts/codex/notification_discovery/tests.rs"
+      - file: "crates/loft-cli/src/yard/hosts/codex/delivery/notification_discovery/tests.rs"
         name: "discovery_offers_only_fully_resolved_submissions_without_borrowing_another_readers_progress"
         body: 479b655d6a6380b1d70f4ec6cacc7274b38c31d5f3fa62a4316ecd471c8a0561
   - node: 01a17afd-c25e-744a-84c1-08679f8f3a77
@@ -28416,10 +28416,10 @@ links:
   - node: 01a17afd-c25e-744a-84c1-086a0647ad97
     reviewed: 14151fe41e3985ff79716979b3deb8956c63f083a9b1ac3474ff99caa4860847
     tests:
-      - file: "crates/loft-cli/src/yard/hosts/codex/app_server/notifications/contract.rs"
+      - file: "crates/loft-cli/src/yard/hosts/codex/delivery/app_server/notifications/contract.rs"
         name: "simulated_native_notifications_obey_the_shared_delivery_contract"
         body: 7ebad61855b8bbc7a596138c1cdfbd624708bb8647fea570d21ec0f00345c62e
-      - file: "crates/loft-cli/src/yard/hosts/codex/app_server/notifications/contract.rs"
+      - file: "crates/loft-cli/src/yard/hosts/codex/delivery/app_server/notifications/contract.rs"
         name: "real_native_notifications_obey_the_shared_delivery_contract"
         body: a5fc1e56d19e049ed66acd7e9a665e3a35c4312e4f37af8ac82be4cb448a7d3d
       - file: "crates/loft-cli/tests/yard_codex_notifications.rs"
@@ -28428,31 +28428,31 @@ links:
   - node: 01a17afd-c25e-744a-84c1-086bb5906510
     reviewed: 2b8481b9702612aa38b71eab9123a1ef9d6e1b58f8d22143767c54849ff7c85f
     tests:
-      - file: "crates/loft-cli/src/yard/hosts/codex/app_server/notifications/contract.rs"
+      - file: "crates/loft-cli/src/yard/hosts/codex/delivery/app_server/notifications/contract.rs"
         name: "simulated_native_notifications_obey_the_shared_delivery_contract"
         body: 7ebad61855b8bbc7a596138c1cdfbd624708bb8647fea570d21ec0f00345c62e
-      - file: "crates/loft-cli/src/yard/hosts/codex/app_server/notifications/contract.rs"
+      - file: "crates/loft-cli/src/yard/hosts/codex/delivery/app_server/notifications/contract.rs"
         name: "real_native_notifications_obey_the_shared_delivery_contract"
         body: a5fc1e56d19e049ed66acd7e9a665e3a35c4312e4f37af8ac82be4cb448a7d3d
   - node: 01a17afd-c25e-744a-84c1-086ccbff3271
     reviewed: a590e000c344bf75cd85fa0a0819903b464a0d5b2061a82a55b4c908f6b1869c
     tests:
-      - file: "crates/loft-cli/src/yard/hosts/codex/app_server/notifications/contract.rs"
+      - file: "crates/loft-cli/src/yard/hosts/codex/delivery/app_server/notifications/contract.rs"
         name: "simulated_native_notifications_obey_the_shared_delivery_contract"
         body: 7ebad61855b8bbc7a596138c1cdfbd624708bb8647fea570d21ec0f00345c62e
   - node: 01a17afd-c25e-744a-84c1-086d672db53d
     reviewed: bf7b4db28cad4223e7ce053e6791ada24eeffbe980293b14c769949477fc087c
     tests:
-      - file: "crates/loft-cli/src/yard/hosts/codex/app_server/notifications/contract.rs"
+      - file: "crates/loft-cli/src/yard/hosts/codex/delivery/app_server/notifications/contract.rs"
         name: "simulated_native_notifications_obey_the_shared_delivery_contract"
         body: 7ebad61855b8bbc7a596138c1cdfbd624708bb8647fea570d21ec0f00345c62e
-      - file: "crates/loft-cli/src/yard/hosts/codex/app_server/notifications/contract.rs"
+      - file: "crates/loft-cli/src/yard/hosts/codex/delivery/app_server/notifications/contract.rs"
         name: "real_native_notifications_obey_the_shared_delivery_contract"
         body: a5fc1e56d19e049ed66acd7e9a665e3a35c4312e4f37af8ac82be4cb448a7d3d
   - node: 01a17afd-c25e-744a-84c1-086e87310a0f
     reviewed: eba5ea1c8a68d36895c31bc2b9074e6524646c91d84a3f0e74adc36687efa0dd
     tests:
-      - file: "crates/loft-cli/src/yard/hosts/codex/app_server/notifications/tests.rs"
+      - file: "crates/loft-cli/src/yard/hosts/codex/delivery/app_server/notifications/tests.rs"
         name: "an_unloaded_thread_or_different_directory_is_not_used_for_delivery"
         body: 24d18431790a2c99d63612f6417db65087dab05f7f3205e8472bea5f0a892299
       - file: "crates/loft-cli/tests/yard_codex_notifications.rs"
@@ -28461,18 +28461,18 @@ links:
   - node: 01a17afd-c25e-744a-84c1-086f712f7d93
     reviewed: 0773bac2b1a4592fae121d7fb7e0b00e5fc539c0a032f4bb658ba76bc13a27ae
     tests:
-      - file: "crates/loft-cli/src/yard/hosts/codex/notification_discovery/tests.rs"
+      - file: "crates/loft-cli/src/yard/hosts/codex/delivery/notification_discovery/tests.rs"
         name: "discovery_requires_the_exact_host_session_and_subagent_sender"
         body: 330eee52f6e841d92c6092cdbdf9588ac4d06f5c10d94d538a3a4b787ecd7b21
   - node: 01a17afd-c25e-744a-84c1-08700cbb7969
     reviewed: aa8009beed3216f975e8efbb514aefe4fdd4007db9d8fb03990a5aee9a728671
     tests:
-      - file: "crates/loft-cli/src/yard/hosts/codex/notification_discovery/tests.rs"
+      - file: "crates/loft-cli/src/yard/hosts/codex/delivery/notification_discovery/tests.rs"
         name: "a_fresh_source_check_refuses_closed_withdrawn_or_different_logs_trees_and_branches"
         body: e1e4ac81883b8e7a01b63b31e25d3b9080f9407ccef0def1982956b691cdb1b8
-      - file: "crates/loft-cli/src/yard/hosts/codex/notification_worker/tests.rs"
+      - file: "crates/loft-cli/src/yard/hosts/codex/delivery/notification_worker/tests.rs"
         name: "a_late_delivery_result_does_not_report_availability_for_a_new_native_route"
-        body: 2cffb5b2f2b53be8137f0e53037f570fc4b5f1b62ad4967434105479a87c8e4f
+        body: c423a44c90aaea317396a0cbeed9e0ec44e44e10a4d1129846c8a5c6b53ec585
   - node: 01a17afd-c25e-744a-84c1-0871ed3e8bbb
     reviewed: 9dd3cdb147a10ebf9ea55061e4c47ae21b480873c413a0b1c1622e6cfce47ee2
     tests:
@@ -28629,13 +28629,13 @@ links:
   - node: 01a17afd-c25e-744a-84c1-08861420e599
     reviewed: 6c327611cc1df289565548651fa05f9abbdd819a9e6fd1f0a7a3ab552e8e9722
     tests:
-      - file: "crates/loft-cli/src/yard/hosts/codex/app_server/notifications/tests.rs"
+      - file: "crates/loft-cli/src/yard/hosts/codex/delivery/app_server/notifications/tests.rs"
         name: "an_idle_loaded_thread_can_be_inspected_without_returning_its_conversation"
         body: a2d5207b6aa2080314fa17e3685351e7ad8767cbe7109a3fdd7e135e2e215558
   - node: 01a17afd-c25e-744a-84c1-088721e93910
     reviewed: a406c35fcfdcf3e5f4d5be7ca737d8f21edbfaaec3f778bd6e892a6365184285
     tests:
-      - file: "crates/loft-cli/src/yard/hosts/codex/app_server/notifications/tests.rs"
+      - file: "crates/loft-cli/src/yard/hosts/codex/delivery/app_server/notifications/tests.rs"
         name: "idle_delivery_is_receipted_and_a_repeated_start_joins_the_active_turn"
         body: a0bc7de1932c347246ee90bf4593dbd827b1d4f28f64b65796708fb300e78102
       - file: "crates/loft-cli/tests/yard_codex_notifications.rs"
@@ -28659,7 +28659,7 @@ links:
   - node: 01a17afd-c25e-744a-84c1-088a103bb68c
     reviewed: c42d3186fc201d46cb212457c3fdfce6bb4ab7900f279d200016dfa186ec876c
     tests:
-      - file: "crates/loft-cli/src/yard/hosts/codex/app_server/notifications/tests.rs"
+      - file: "crates/loft-cli/src/yard/hosts/codex/delivery/app_server/notifications/tests.rs"
         name: "a_notification_client_does_not_displace_an_existing_usage_client"
         body: ce36803351e0b58b946114a8c832055c30eca906705ad42f047abe6d530840f7
   - node: 01a17afd-c25e-744a-84c1-088bcecdba2c
@@ -33621,10 +33621,10 @@ links:
   - node: 01a16920-dde7-743a-aadb-6555b77571c9
     reviewed: 3574a7bd8f4d3dd6f6197b481b51f6288b4389083792aca976a20175fa78ef43
     tests:
-      - file: "crates/loft-cli/src/yard/serve/inherited.rs"
+      - file: "crates/loft-cli/src/yard/serve/trees/inherited.rs"
         name: "the_yard_log_closed_last_comes_first_or_opened_last_where_none_is_closed"
         body: ecffdb128ea04ff9ed36b08b2809fffcee3eddb942bd068431c73964270cee07
-      - file: "crates/loft-cli/src/yard/serve/inherited.rs"
+      - file: "crates/loft-cli/src/yard/serve/trees/inherited.rs"
         name: "the_inherited_yard_logs_are_given_50_at_a_time_and_filtered_by_branch_or_title_whatever_the_case"
         body: eecb69c17f2ebf8d681c401daef49cc90a4bcf403d75e6ee7845f959ca37353a
       - file: "crates/loft-cli/yard-page-tests/unit/trees.test.js"
@@ -33636,7 +33636,7 @@ links:
   - node: 01a16920-dde7-743a-aadb-6556d72fc987
     reviewed: 9f55eff07c0033149b0f37289983595916b4186d1bc5fd558094aca39ae9d617
     tests:
-      - file: "crates/loft-cli/src/yard/serve/inherited.rs"
+      - file: "crates/loft-cli/src/yard/serve/trees/inherited.rs"
         name: "the_inherited_yard_logs_are_given_50_at_a_time_and_filtered_by_branch_or_title_whatever_the_case"
         body: eecb69c17f2ebf8d681c401daef49cc90a4bcf403d75e6ee7845f959ca37353a
       - file: "crates/loft-cli/yard-page-tests/unit/trees.test.js"
@@ -33651,13 +33651,13 @@ links:
   - node: 01a16920-dde7-743a-aadb-65570f7e95f9
     reviewed: 32a3984b972151b7a8e61e6af22f63a2460e1e0fba660be9d63ddc9ae22bd2b6
     tests:
-      - file: "crates/loft-cli/src/yard/serve/inherited.rs"
+      - file: "crates/loft-cli/src/yard/serve/trees/inherited.rs"
         name: "a_yard_log_held_by_more_than_one_tree_is_listed_once_from_the_main_worktree"
         body: c5f1d7e8936513029f6f5655daa2a68798f0cb0dfbcea5e271df0bb007e9f1d5
   - node: 01a16929-b1e9-7640-a31f-7b683216bb79
     reviewed: a6fc5552e974d71c774d23aa346c3cf8282c9eccaa1923467cbb2b7ce72d4d07
     tests:
-      - file: "crates/loft-cli/src/yard/serve/inherited.rs"
+      - file: "crates/loft-cli/src/yard/serve/trees/inherited.rs"
         name: "a_yard_log_a_tree_is_on_is_not_among_the_inherited"
         body: 725e869c2049aa282cb0ded522cc6cfa2388307b3afdc2346538ea56d4fbb077
   - node: 01a1649f-62ef-71e6-98de-e10f33cdae95
@@ -34062,7 +34062,7 @@ links:
   - node: 01a169b5-e858-7099-9745-8598cc3dc66f
     reviewed: eac4d11a4a53537ccee21d2d21c1bfc68e9051ff35d95bd0eb393a51caef191a
     tests:
-      - file: "crates/loft-cli/src/yard/serve/markdown.rs"
+      - file: "crates/loft-cli/src/yard/serve/logs/markdown.rs"
         name: "every_markdown_field_of_a_stage_and_its_blocks_gets_its_html"
         body: 3d3d43567b981360fc2423da51f5699f96109c8120cd133d73a343f9133c2f4b
       - file: "crates/loft-cli/tests/yard_serve_page_data.rs"
@@ -34257,13 +34257,13 @@ links:
       - file: "crates/loft-cli/tests/yard_serve_page_data.rs"
         name: "html_that_a_block_s_markdown_holds_reaches_the_page_as_text"
         body: aaa3f1dcb364788e68996acbbd8e9962494240af78b92328436835a8e0d78597
-      - file: "crates/loft-cli/src/yard/serve/markdown.rs"
+      - file: "crates/loft-cli/src/yard/serve/logs/markdown.rs"
         name: "html_in_a_task_s_detail_is_shown_as_text"
         body: b67ca37983c7af5573dd8a90b54327172f49c12d6a0a90d50400ddf3ba7d17d9
   - node: 01a1f804-56bc-77a4-94e6-74881760b7f4
     reviewed: 3654b2ef53efe011eca09014aca608987d413391576a31e4fba2855269987995
     tests:
-      - file: "crates/loft-cli/src/yard/serve/markdown/links/tests.rs"
+      - file: "crates/loft-cli/src/yard/serve/logs/markdown/links/tests.rs"
         name: "a_bare_https_address_in_a_note_is_drawn_as_a_link_to_it"
         body: 2cb3eeeef5b8959c7f796163fd3ffd2493f4db1df89ef288410c580d1275a0f6
       - file: "crates/loft-cli/tests/yard_serve_page_data.rs"
@@ -34272,109 +34272,109 @@ links:
   - node: 01a1f89a-bc20-773d-b058-45914917531e
     reviewed: e2b11d4b4ebd18454da30945652f44f2692108ab1cfc30705d6463f89e2db899
     tests:
-      - file: "crates/loft-cli/src/yard/serve/markdown/links/tests.rs"
+      - file: "crates/loft-cli/src/yard/serve/logs/markdown/links/tests.rs"
         name: "an_underscore_an_asterisk_or_a_tilde_within_an_address_stays_in_its_link"
         body: 9618db4c0e53e3f2d0a9fdcf9e22b25006ec16875532214fc96760246ee4302c
   - node: 01a1f804-56bc-77a4-94e6-7489ef413b64
     reviewed: 47ef20baf41bf48aea70d96df5853f47bdb8f2256715ad57bd18dd82b8ed0a4f
     tests:
-      - file: "crates/loft-cli/src/yard/serve/markdown/links/tests.rs"
+      - file: "crates/loft-cli/src/yard/serve/logs/markdown/links/tests.rs"
         name: "a_bare_http_address_is_drawn_as_a_link"
         body: abf63ca8a19b434c71892f1a6273bb92b151d826f7a0f2e8452f83d8311a08a7
   - node: 01a203d2-f2cc-7538-a485-a1a2da1a6018
     reviewed: 018a02e38138d698560f12b14d301531742ab8d7946b48b415ba221e62c0d047
     tests:
-      - file: "crates/loft-cli/src/yard/serve/markdown/links/tests.rs"
+      - file: "crates/loft-cli/src/yard/serve/logs/markdown/links/tests.rs"
         name: "a_bare_mailto_address_is_drawn_as_a_link"
         body: e4ea87a7badcf7cfc9507466cbed35ec73da0e5534a8c2b413df439b409e1a12
   - node: 01a1f804-56bc-77a4-94e6-748a1481c64b
     reviewed: 213f6cc443db0dc40e944a1bd9944ff922d562b6c2330213e9ca9de836fde9f4
     tests:
-      - file: "crates/loft-cli/src/yard/serve/markdown.rs"
+      - file: "crates/loft-cli/src/yard/serve/logs/markdown.rs"
         name: "a_bare_address_in_every_markdown_field_is_drawn_as_a_link"
         body: 9eee3f860b53d5c09edc7e7f4df91ddded124386baee568a3cd9400b263ce4ce
   - node: 01a1f804-56bc-77a4-94e6-748bc1fff885
     reviewed: 03c9068c23940c1361c3bad962311806b7505b512290db25200a7f2621420733
     tests:
-      - file: "crates/loft-cli/src/yard/serve/markdown/links/tests.rs"
+      - file: "crates/loft-cli/src/yard/serve/logs/markdown/links/tests.rs"
         name: "an_address_within_a_code_span_is_drawn_as_text"
         body: f27e00fde1c77e3c48635c55612d407bdd866f4ccfa9e8b34bab6fc87d63b2e1
   - node: 01a1f804-56bc-77a4-94e6-748c732b5a29
     reviewed: 5c7444339d8f7ed430105e839b0dc8676ed8995d0fdc844c3d9910e9bdc37e49
     tests:
-      - file: "crates/loft-cli/src/yard/serve/markdown/links/tests.rs"
+      - file: "crates/loft-cli/src/yard/serve/logs/markdown/links/tests.rs"
         name: "an_address_within_a_fenced_code_block_is_drawn_as_text"
         body: 202af0cae6d9daa019ffe0b87e90f6285ab0e9fe6055f31840d9840015fe7e22
   - node: 01a1f804-56bc-77a4-94e6-748d568ac06c
     reviewed: d0050898904fda9ccce3375d501e19fd472027607974fc5b5924b71eca228589
     tests:
-      - file: "crates/loft-cli/src/yard/serve/markdown/links/tests.rs"
+      - file: "crates/loft-cli/src/yard/serve/logs/markdown/links/tests.rs"
         name: "an_address_that_a_written_link_holds_is_not_linked_again"
         body: dd94a856b73683c387d31d8bec6f3f5220a044d8a96df0d7eed93270ff11b356
   - node: 01a1f804-56bc-77a4-94e6-748eebcde366
     reviewed: c0616cf291ea581fa960bb89d7ed665ff806123b9f0437988f3b3705e337dda6
     tests:
-      - file: "crates/loft-cli/src/yard/serve/markdown/links/tests.rs"
+      - file: "crates/loft-cli/src/yard/serve/logs/markdown/links/tests.rs"
         name: "punctuation_that_ends_an_address_is_drawn_after_the_link"
         body: eed15fd3cbb942155883310df4566e8943515b118e7c0a2e02a61e580e0c2dac
   - node: 01a1f89d-6ae4-70f1-a41e-0cf431548485
     reviewed: cafb67a4710f967da65b55cf994dbc652e9f8eeba3a633408cf219c3f4d2bf43
     tests:
-      - file: "crates/loft-cli/src/yard/serve/markdown/links/tests.rs"
+      - file: "crates/loft-cli/src/yard/serve/logs/markdown/links/tests.rs"
         name: "an_entity_that_ends_an_address_is_drawn_after_the_link"
         body: 2cf55dc0cc61157f71e8962e2da112d6ee2cf557c45343f35781f7b8c54de9bf
   - node: 01a1f804-56bc-77a4-94e6-748fb9de9b7d
     reviewed: 38a6e1a6c504b8313dcd31e9b33130860205be132cac264a4835380d9f85e2be
     tests:
-      - file: "crates/loft-cli/src/yard/serve/markdown/links/tests.rs"
+      - file: "crates/loft-cli/src/yard/serve/logs/markdown/links/tests.rs"
         name: "a_closing_parenthesis_ends_the_link_unless_the_address_opens_one"
         body: 1e321daef7c2312cabc80036533e4beccf9ae2531c56730203e7dc67fbd9a14c
   - node: 01a203bd-1d43-752b-92c9-a8f2030660e1
     reviewed: 505f2e4a23df4b5cc0765eb504f6a268aafdeaa780b2cca5b966a9ff9e6a3352
     tests:
-      - file: "crates/loft-cli/src/yard/serve/markdown/links/tests.rs"
+      - file: "crates/loft-cli/src/yard/serve/logs/markdown/links/tests.rs"
         name: "an_address_after_a_square_bracket_that_opens_no_link_is_drawn_as_text"
         body: bfed22b21ab9c69e18a86d1c27753784e92002913ff34c0421b96221e0332fd4
   - node: 01a1f804-56bc-77a4-94e6-749076569e91
     reviewed: 7918ab486c0cd42b210017384c730b0343ccc821490e26a92d3c49e095b93543
     tests:
-      - file: "crates/loft-cli/src/yard/serve/markdown/links/tests.rs"
+      - file: "crates/loft-cli/src/yard/serve/logs/markdown/links/tests.rs"
         name: "no_link_is_drawn_to_an_address_of_any_other_scheme"
         body: 6efb393e70c9408d40db53bfaf6dc07d3461e90291bf55417ab22998af916f5b
   - node: 01a203bd-1d43-752b-92c9-a8f3ccd743b5
     reviewed: 1d0af1e153b3c41759e89cf6553c51058684e43b93d7281b625cd0c07dc674db
     tests:
-      - file: "crates/loft-cli/src/yard/serve/markdown/links/tests.rs"
+      - file: "crates/loft-cli/src/yard/serve/logs/markdown/links/tests.rs"
         name: "an_address_that_begins_with_www_is_drawn_as_text"
         body: ac6cafd079e85dc78bc49eb721dd812056565e95abee44f30de85850e456d259
   - node: 01a203d2-f2cc-7538-a485-a1a33f969200
     reviewed: 262047d9052fba5e31a8bd6e4f3ca4d713dfd48e22a75fe9c369692ccb79a21c
     tests:
-      - file: "crates/loft-cli/src/yard/serve/markdown/links/tests.rs"
+      - file: "crates/loft-cli/src/yard/serve/logs/markdown/links/tests.rs"
         name: "an_email_address_that_no_mailto_begins_is_drawn_as_text"
         body: f943e8654e42e4c49485eb13c4ca967103db40163d901bc4c43a810e60de6363
   - node: 01a1f935-07ff-7063-ad69-b209303e008a
     reviewed: e08fac02e79133b4e89f07e0c2a88d4044fed4e25f7a3e88a72e17d7520755c6
     tests:
-      - file: "crates/loft-cli/src/yard/serve/markdown/links/tests.rs"
+      - file: "crates/loft-cli/src/yard/serve/logs/markdown/links/tests.rs"
         name: "an_http_scheme_that_punctuation_follows_is_drawn_as_text"
         body: f421423d1ac4643a0a9344b27dfc49fb1eff86e761a1f628e61772a03439d294
   - node: 01a1f935-07ff-7063-ad69-b20affda0376
     reviewed: f0235b8e0c999bcd5094037743b51df8d24f04a3579ccc0ad00c5b250c5dc2d1
     tests:
-      - file: "crates/loft-cli/src/yard/serve/markdown/links/tests.rs"
+      - file: "crates/loft-cli/src/yard/serve/logs/markdown/links/tests.rs"
         name: "a_host_name_with_an_underscore_in_either_of_its_last_two_parts_is_drawn_as_text"
         body: caab2ebe70611cea27e443d924d7cdcdcc7bf655ec61c58e1580992f00806822
   - node: 01a1f935-07ff-7063-ad69-b20b4d3df35e
     reviewed: 866eb0bb17e9fe18d222f7877b96f9e865f1014d1b062799dba1264cb36cf9a7
     tests:
-      - file: "crates/loft-cli/src/yard/serve/markdown/links/tests.rs"
+      - file: "crates/loft-cli/src/yard/serve/logs/markdown/links/tests.rs"
         name: "a_mailto_that_no_email_address_follows_is_drawn_as_text"
         body: a2088612ed5548f3eebecb807d269070ca0cc7496f41e16cabbefd1c7272835e
   - node: 01a1f935-07ff-7063-ad69-b20c5aaebd64
     reviewed: 6bbdf3c7e05a54197c7805d0c04fcea07370104519b2551e4e76de73e3c10384
     tests:
-      - file: "crates/loft-cli/src/yard/serve/markdown/links/tests.rs"
+      - file: "crates/loft-cli/src/yard/serve/logs/markdown/links/tests.rs"
         name: "the_link_of_a_mailto_address_ends_where_its_email_address_ends"
         body: 98199f9c9fd38d28656cb34728c543c9dd14eb6d734e379445e2ef9015a99289
   - node: 01a20409-6c6c-74c7-a5f4-356aa374f8b8
@@ -34440,55 +34440,55 @@ links:
   - node: 01a2041e-7661-702d-9ee1-6b8212a958e6
     reviewed: 998ab6fdb1560e33fa477a6b49ac9060cc7d5e80787b22ad3c97a06a6e1592ae
     tests:
-      - file: "crates/loft-cli/src/yard/serve/markdown.rs"
+      - file: "crates/loft-cli/src/yard/serve/logs/markdown.rs"
         name: "a_link_to_a_script_keeps_only_its_text"
         body: c564984f8eddc6b550d76a39c3423fba86e4d6815bbcc20657ee1def1ca5e4dc
   - node: 01a2041e-7661-702d-9ee1-6b83f516a7f7
     reviewed: 5b279cfc1ae8023ada7587eb6834cecd82b8bab876ff434d855d92fabf0082da
     tests:
-      - file: "crates/loft-cli/src/yard/serve/markdown/links/tests.rs"
+      - file: "crates/loft-cli/src/yard/serve/logs/markdown/links/tests.rs"
         name: "a_link_written_to_an_address_that_begins_with_two_slashes_is_drawn_as_its_text"
         body: 668ac284fa9decdaf6dd9ab15d8cd911918ab65b42958c58cc92ab951d053e42
   - node: 01a2041e-7661-702d-9ee1-6b84829ab53b
     reviewed: d3598368e2dd4303a2a809a700ec124e2467089f93bca7d9ad211d7d69042570
     tests:
-      - file: "crates/loft-cli/src/yard/serve/markdown/links/tests.rs"
+      - file: "crates/loft-cli/src/yard/serve/logs/markdown/links/tests.rs"
         name: "a_link_written_to_a_file_s_address_is_drawn_as_its_text"
         body: b370f85f0ac4951b6afae9e5815611449baf225354cd7ac58ecb826d7604c980
   - node: 01a2042b-63a5-7162-b5d3-fc48a97e4525
     reviewed: f7a982267868377fae154f411cbdf09e2477d4b6564dfe3bb53857ffd7b821cb
     tests:
-      - file: "crates/loft-cli/src/yard/serve/markdown/links/tests.rs"
+      - file: "crates/loft-cli/src/yard/serve/logs/markdown/links/tests.rs"
         name: "a_link_written_to_a_place_within_the_page_is_drawn_as_a_link_to_it"
         body: 68dd4e56fc19ff909ab6211f847e50109ec21ad2ec0bd43949ce685c40e008cd
   - node: 01a2041e-7661-702d-9ee1-6b86d7fc6223
     reviewed: 040a67508063c9a447685e5e48f11f54847aa4385ffb04476e03b590ad0092ca
     tests:
-      - file: "crates/loft-cli/src/yard/serve/markdown.rs"
+      - file: "crates/loft-cli/src/yard/serve/logs/markdown.rs"
         name: "an_image_is_shown_as_a_link_to_it"
         body: e41cff9a349ec41c32567544fb538c520bffe8e3262b03f6e16fd0388d4ebba9
   - node: 01a2042b-63a5-7162-b5d3-fc4926dfe87d
     reviewed: 7fa93b69f223145e7aa15228cf6baca70a1525d359f57fa86a654a7060b94cff
     tests:
-      - file: "crates/loft-cli/src/yard/serve/markdown/links/tests.rs"
+      - file: "crates/loft-cli/src/yard/serve/logs/markdown/links/tests.rs"
         name: "an_image_whose_address_is_a_javascript_one_is_drawn_as_its_description"
         body: 7bf359d89aac9bb687445f2148585605223b0b8763419ba461157c5410554a29
   - node: 01a2041e-7661-702d-9ee1-6b87add2cd4c
     reviewed: 4ffc1fc214754dc6226490df36b6de30049f79c0a4010d3ff86c2ff443c1de22
     tests:
-      - file: "crates/loft-cli/src/yard/serve/markdown/links/tests.rs"
+      - file: "crates/loft-cli/src/yard/serve/logs/markdown/links/tests.rs"
         name: "an_image_within_a_link_is_drawn_as_its_description_within_that_link"
         body: 37c57e29a28fe8c345a9b0bf6f9bc923d6385677f72a47e26bbfe856ebd37794
   - node: 01a20491-456b-7011-9545-195aedcf1494
     reviewed: ddaec11dba907f4b6e765cc10487e33dc33f8bca32bf47db4997f3fb524c1eae
     tests:
-      - file: "crates/loft-cli/src/yard/serve/markdown/links/tests.rs"
+      - file: "crates/loft-cli/src/yard/serve/logs/markdown/links/tests.rs"
         name: "a_footnote_s_reference_within_a_written_link_is_drawn_right_after_that_link"
         body: 41117e720547cf6f92f94b4b2e11d6296ff29f7273631ea77cd717b983300ef3
   - node: 01a2044d-68b3-72a5-af48-16dcdf93ed51
     reviewed: 475cb16cdf7309d1b5769a382f1da153502467c0880be8a09f30f9d1d610bed4
     tests:
-      - file: "crates/loft-cli/src/yard/serve/markdown/links/tests.rs"
+      - file: "crates/loft-cli/src/yard/serve/logs/markdown/links/tests.rs"
         name: "a_link_within_an_image_s_description_is_drawn_as_its_text_within_the_image_s_link"
         body: 832ab2e95ee3b856e375fe1cc43cd3a8a515efcd5baeb0ee74a0648697837bad
   - node: 01a2041e-7661-702d-9ee1-6b897e3d3a6c
@@ -34509,7 +34509,7 @@ links:
   - node: 01a20491-456b-7011-9545-195b39215549
     reviewed: c2b74181d8e340c9d5ea01cce07c34c549b0bac2b2a283c378d7f07ad7bf674a
     tests:
-      - file: "crates/loft-cli/src/yard/serve/markdown.rs"
+      - file: "crates/loft-cli/src/yard/serve/logs/markdown.rs"
         name: "a_heading_is_given_the_id_a_link_within_the_page_names_it_by"
         body: 022bf62f09cecd0a6979768c57eb69466251357acfa2b678bf775323f755bd8c
       - file: "crates/loft-cli/yard-page-tests/unit/in-page-link.test.js"
@@ -34575,10 +34575,10 @@ links:
   - node: 01a16838-8fdb-7127-a23e-c559b4afac18
     reviewed: ab3a6127984cfba8c9fb6ed658bb0a401921e14da4ec2b2d8232cdbd57688935
     tests:
-      - file: "crates/loft-cli/src/yard/serve/markdown.rs"
+      - file: "crates/loft-cli/src/yard/serve/logs/markdown.rs"
         name: "a_code_span_in_a_name_is_rendered_as_code"
         body: f43412b649e81c44d6cdb77762ad6d3bbc23b9d3162f66835d6e976f80fb35b1
-      - file: "crates/loft-cli/src/yard/serve/markdown.rs"
+      - file: "crates/loft-cli/src/yard/serve/logs/markdown.rs"
         name: "each_name_in_a_loft_report_gets_its_html"
         body: e9e90c2c956ef0595de0f5ba07e2d93703e10519a48bfdeac62fed89a89670ba
       - file: "crates/loft-cli/yard-page-tests/unit/loft.test.js"
@@ -34587,7 +34587,7 @@ links:
   - node: 01a16838-8fdb-7127-a23e-c55ab6cc3d79
     reviewed: 9d4ba3d386e6123ca9e52e76ecb9dbb6ef73c6cdf8c9118352dbbfa6a591d3f5
     tests:
-      - file: "crates/loft-cli/src/yard/serve/markdown.rs"
+      - file: "crates/loft-cli/src/yard/serve/logs/markdown.rs"
         name: "html_a_name_holds_is_shown_as_text"
         body: 72ef880253755bf966ec766b2a978128902d6a2fbbe2c0732d77c067c869542a
       - file: "crates/loft-cli/yard-page-tests/unit/loft.test.js"
@@ -34596,19 +34596,19 @@ links:
   - node: 01a16838-8fdb-7127-a23e-c55bc6dabc5f
     reviewed: 6e73ab91888ba346d5e3e08eb19451e30ea49a495bb4b79cb9bb0aa57efd8506
     tests:
-      - file: "crates/loft-cli/src/yard/serve/markdown.rs"
+      - file: "crates/loft-cli/src/yard/serve/logs/markdown.rs"
         name: "a_name_of_more_than_one_line_is_left_as_its_text"
         body: c964cd0a2c899ee0b3f4593252ef6c6dc97dd34463b05d120eedb541f329ca96
   - node: 01a1f89a-bc20-773d-b058-459379a6bdb4
     reviewed: 99a93dd2ccae252ac3d241b541c9469891c158b79161c0c02ec145c2e62fff84
     tests:
-      - file: "crates/loft-cli/src/yard/serve/markdown.rs"
+      - file: "crates/loft-cli/src/yard/serve/logs/markdown.rs"
         name: "a_bare_address_in_a_name_stays_text"
         body: 9b72399cedc76aa9ca70f6e8e6c652ce5def980ffc88c172c276f82a67598944
   - node: 01a16844-c9d1-72df-8cfa-5cd7aa95dc74
     reviewed: 98e86f39bdb785a479e1bbdfc850f78d9c67477853f08e551a805966115e4a77
     tests:
-      - file: "crates/loft-cli/src/yard/serve/markdown.rs"
+      - file: "crates/loft-cli/src/yard/serve/logs/markdown.rs"
         name: "each_slot_of_a_statement_is_rendered_as_a_name_is"
         body: 6aeb1a1dce404674d64d6923e5e47da6f1ff152a4247c5bd7ebf683c6e1c1ecd
       - file: "crates/loft-cli/yard-page-tests/unit/trace.test.js"
@@ -37563,7 +37563,7 @@ links:
       - file: "crates/loft-cli/src/yard/session/event/usage_tests.rs"
         name: "a_zero_cache_write_is_counted_as_given_whatever_the_host_or_account"
         body: 036c38132f08e1c41334fc0fc6b0fdd31d29810648c843a61babcdf5af36ae52
-      - file: "crates/loft-cli/src/yard/serve/token_sums/tests.rs"
+      - file: "crates/loft-cli/src/yard/serve/logs/token_sums/tests.rs"
         name: "a_zero_cache_write_is_summed_as_its_totals_file_gives_it_whatever_the_host_or_format"
         body: 63be6be10474625443809651b4ea9c12dd7d38b96691b4b1c7ebca245d5d9b86
   - node: 01a1839e-0cd9-75bc-b853-1fed812aff13
@@ -37575,7 +37575,7 @@ links:
   - node: 01a1839e-0cd9-75bc-b853-1feee99f216a
     reviewed: 0b4d45f2889d53f0b4999fdc5054f88e2478e4c9213cd07140bb2136ca605f45
     tests:
-      - file: "crates/loft-cli/src/yard/serve/token_sums/tests.rs"
+      - file: "crates/loft-cli/src/yard/serve/logs/token_sums/tests.rs"
         name: "a_totals_file_of_a_newer_format_is_left_out_of_the_sums_and_makes_them_partial"
         body: 55db39aa8028471e12587be64c50c068e3cb5990c53fd38a28b36c8e34f45a28
   - node: 01a1646f-546d-7042-befd-eaf19ca8018b
@@ -37959,13 +37959,13 @@ links:
   - node: 01a16a5b-5fc8-7605-ba92-760602622149
     reviewed: 93def04f277280a10513c7ef97f4a79cf45f6cc320fcba8264e05a59af961826
     tests:
-      - file: "crates/loft-cli/src/yard/serve/newest.rs"
+      - file: "crates/loft-cli/src/yard/serve/events/newest.rs"
         name: "a_text_older_than_the_one_written_is_not_written_over_it"
         body: 2614858e25a4809c9375ee9e22095df1cd820ba9cc788ba5fc01853d05467951
-      - file: "crates/loft-cli/src/yard/serve/newest.rs"
+      - file: "crates/loft-cli/src/yard/serve/events/newest.rs"
         name: "each_file_is_written_by_its_own_texts_alone"
         body: c84beefb824d734af10b0076813f0ed062172687d33d119c2b2902e06d99bc13
-      - file: "crates/loft-cli/src/yard/serve/newest.rs"
+      - file: "crates/loft-cli/src/yard/serve/events/newest.rs"
         name: "a_text_whose_write_failed_is_not_taken_for_written"
         body: dafa34b66d7bcb4707ce5a4f8a69306af0ddfb07584b27ede50112a12f3f502d
   - node: 01a1646f-546d-7042-befd-eb18be1fe4d9
@@ -37974,7 +37974,7 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/tokens.test.js"
         name: "the four counts in all are summed over every totals file"
         body: 30782013c18e664ceb1205fc6e832567c562854decb0e54c500fd62dac7d6aaa
-      - file: "crates/loft-cli/src/yard/serve/token_sums/tests.rs"
+      - file: "crates/loft-cli/src/yard/serve/logs/token_sums/tests.rs"
         name: "the_four_counts_in_all_are_summed_over_every_totals_file"
         body: 39664d266d5a69a3042dd142c58b70ffa13fff00ebe86fdf8987b79037479d16
   - node: 01a1646f-546d-7042-befd-eb19fd65c436
@@ -37983,7 +37983,7 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/tokens.test.js"
         name: "each stage has the counts of its requests, and those under no stage are shown apart"
         body: 9b50402a3aba02de4e2a7919473169ebe5eb06e622eb99ebdbc538e65bb8ab36
-      - file: "crates/loft-cli/src/yard/serve/token_sums/tests.rs"
+      - file: "crates/loft-cli/src/yard/serve/logs/token_sums/tests.rs"
         name: "each_stage_has_its_counts_and_its_subagents_within_them_and_those_under_no_stage_apart"
         body: a9bf8c015c5ddbf62a2eecd653614bd4a93cff34280f6dd54b87dfeddbaea083
   - node: 01a16995-313c-7343-8413-b553db01c09c
@@ -37992,7 +37992,7 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/tokens.test.js"
         name: "beside a stage that subagents counted toward, each type of subagent’s counts are shown within the stage’s"
         body: d5abbdbee75771475f5585f5ad1b7caefe6502bd7f741a9cf05df8cba1c02b7e
-      - file: "crates/loft-cli/src/yard/serve/token_sums/tests.rs"
+      - file: "crates/loft-cli/src/yard/serve/logs/token_sums/tests.rs"
         name: "each_stage_has_its_counts_and_its_subagents_within_them_and_those_under_no_stage_apart"
         body: a9bf8c015c5ddbf62a2eecd653614bd4a93cff34280f6dd54b87dfeddbaea083
   - node: 01a1646f-546d-7042-befd-eb1a9003423c
@@ -38001,7 +38001,7 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/tokens.test.js"
         name: "each session is listed with when its first and last counted requests ended and its counts, the earliest first"
         body: 9abc30d940a50b597c3bb60d55b97ae7eafccd395258681debcda41673d84845
-      - file: "crates/loft-cli/src/yard/serve/token_sums/tests.rs"
+      - file: "crates/loft-cli/src/yard/serve/logs/token_sums/tests.rs"
         name: "each_session_has_its_counts_and_when_its_requests_ended_the_earliest_first"
         body: 6fe4ee32d9c1cf2024d77b4ed7212fe1621aa0e8cd00ca5d7cd3db5a86310787
   - node: 01a1646f-546d-7042-befd-eb1b42b4a475
@@ -38010,10 +38010,10 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/tokens.test.js"
         name: "the main agent and each type of subagent have their counts for each model they ran on"
         body: 25cac431f2f031b43a2f5bcb1230bfbff68cf0854160261f198f705ba9326e7f
-      - file: "crates/loft-cli/src/yard/serve/token_sums/tests.rs"
+      - file: "crates/loft-cli/src/yard/serve/logs/token_sums/tests.rs"
         name: "the_main_agent_and_each_type_of_subagent_have_their_counts_for_each_model"
         body: fafc729311002371181a4024bd232b9e15f4b9131da847389f125188bc08c602
-      - file: "crates/loft-cli/src/yard/serve/token_sums/tests.rs"
+      - file: "crates/loft-cli/src/yard/serve/logs/token_sums/tests.rs"
         name: "an_agent_of_another_host_is_named_with_its_host"
         body: cbd1a518b55d40b3a496b05b85b417f78e300949186ea3a2413320917b6a43d2
   - node: 01a1646f-546d-7042-befd-eb1c9a6d4d36
@@ -38022,7 +38022,7 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/tokens.test.js"
         name: "each submission has the counts of the requests that ended while it was open"
         body: 7c69e028bd48d0e0b0556487ca88dae229f55a074cbd716fd056355b9725c662
-      - file: "crates/loft-cli/src/yard/serve/token_sums/tests.rs"
+      - file: "crates/loft-cli/src/yard/serve/logs/token_sums/tests.rs"
         name: "each_submission_has_the_counts_of_the_requests_that_ended_while_it_was_open"
         body: f20299df03364ad152e86459fceb3cc9a941e46912994305dedae67b062f2196
   - node: 01a1682e-2675-75b2-871c-e260967a6cf8
@@ -38079,7 +38079,7 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/tokens.test.js"
         name: "where no request has been counted, the page says that no tokens have been counted yet"
         body: 03c60cd9f6ed777a710d61bad53b5726941a2de32d4827605c92c17b8f9cdf23
-      - file: "crates/loft-cli/src/yard/serve/token_sums/tests.rs"
+      - file: "crates/loft-cli/src/yard/serve/logs/token_sums/tests.rs"
         name: "with_no_totals_file_nothing_is_counted"
         body: 48ec41a2ce5627a62bba1abb6cccfcc81d3520faea2fce1ba03e542d02bd04d6
   - node: 01a18002-11df-7502-aae7-e833332abdbc
@@ -38127,13 +38127,13 @@ links:
   - node: 01a182b6-3c58-7235-ad04-392d1d37f8f9
     reviewed: 2c5cc577314c3f178c9ad9989f6b542ce8aaa002f6b66b8ecd8980059fd05090
     tests:
-      - file: "crates/loft-cli/src/yard/serve/token_sums/tests.rs"
+      - file: "crates/loft-cli/src/yard/serve/logs/token_sums/tests.rs"
         name: "a_counter_a_contributing_totals_file_is_missing_makes_the_sum_partial"
         body: 2e46e05442367518017e2eed887f1471e5d024e5f8e5713b242691865df8ce10
   - node: 01a182b6-3c58-7235-ad04-392e5cf3c77f
     reviewed: 2797c653433b67a60332bb6a54a5b0fab0958b493f429be2966877dd9318b679
     tests:
-      - file: "crates/loft-cli/src/yard/serve/token_sums/tests.rs"
+      - file: "crates/loft-cli/src/yard/serve/logs/token_sums/tests.rs"
         name: "a_counter_missing_from_every_contributing_totals_file_is_unavailable_in_the_sum"
         body: c567a69270c48bc6517796767b5cfd5221ee612d6c97c1fe4e0de35cc5ca21a8
   - node: 01a1c32b-8dbe-7792-8bde-87a420f97222
@@ -38538,7 +38538,7 @@ links:
       - file: "crates/yardlog/tests/consult.rs"
         name: "a_call_adds_its_classes_to_the_six_counts_in_all_by_stage_and_by_agent"
         body: f35f47902735b17864e35bbd0d98f0aad58313436d27319130a8f4e473e5a811
-      - file: "crates/loft-cli/src/yard/serve/consulted.rs"
+      - file: "crates/loft-cli/src/yard/serve/events/consulted.rs"
         name: "a_consultation_file_reads_back_as_it_was_written"
         body: 5a2197ae7e8e80fff82750c0ea70b051246a112b7370ec386fb92ae4ea21f956
   - node: 01a1c361-e9c9-7789-a822-6c189b29c703
@@ -38574,7 +38574,7 @@ links:
       - file: "crates/yardlog/tests/consult.rs"
         name: "a_session_that_counted_no_call_has_no_file_to_write"
         body: 17ee08faaf0fc12cadb84daf38b9df26e42e5ec640794448cffe288987caafbd
-      - file: "crates/loft-cli/src/yard/serve/consulted.rs"
+      - file: "crates/loft-cli/src/yard/serve/events/consulted.rs"
         name: "a_consultation_file_reads_back_as_it_was_written"
         body: 5a2197ae7e8e80fff82750c0ea70b051246a112b7370ec386fb92ae4ea21f956
   - node: 01a1c32b-8dbe-7792-8bde-87cc3f8bff29

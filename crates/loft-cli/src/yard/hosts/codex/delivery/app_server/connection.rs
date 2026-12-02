@@ -14,9 +14,9 @@ use tungstenite::handshake::HandshakeError;
 use tungstenite::protocol::WebSocketConfig;
 use tungstenite::{Error, Message, WebSocket};
 
-use super::super::account::{Account, Provenance};
 use super::socket;
 use super::{CallFailure, Notice, Result};
+use crate::yard::hosts::codex::delivery::account::{Account, Provenance};
 
 const FAILURE: &str = "local Codex app-server observation is unavailable";
 const LIMIT: usize = 1_048_576;

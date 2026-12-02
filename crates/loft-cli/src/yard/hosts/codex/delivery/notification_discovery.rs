@@ -4,7 +4,7 @@ use std::path::Path;
 
 use serde_json::Value;
 
-use super::notification_state::{Resolution, Route};
+use crate::yard::hosts::codex::notification_state::{Resolution, Route};
 
 pub struct Snapshot {
     pub log: String,

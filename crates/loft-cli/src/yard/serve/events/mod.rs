@@ -11,6 +11,10 @@
 //! measured against. A page server that rebuilds the session from its event log does not know of
 //! such a request, which the log never held.
 
+pub mod activity;
+pub mod consulted;
+pub mod newest;
+
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -26,10 +30,9 @@ use yardlog_store::{Held, Place, YardStore};
 use yardlog::session::consult::{Consultation, Live};
 use yardlog::session::totals::Totals;
 
-use super::activity::Activity;
-use super::consulted;
-use super::http::Response;
-use super::newest::Newest;
+use crate::yard::serve::events::activity::Activity;
+use crate::yard::serve::events::newest::Newest;
+use crate::yard::serve::http::Response;
 use crate::yard::session::event::{Event, Who, agent_of};
 use crate::yard::session::event_ids::Receipts;
 use crate::yard::session::{session_files, totals};

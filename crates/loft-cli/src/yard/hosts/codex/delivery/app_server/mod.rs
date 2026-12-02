@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 
 use serde_json::Value;
 
-use super::Result;
+use crate::yard::hosts::codex::Result;
 
 #[derive(Debug, PartialEq)]
 pub enum Notice {

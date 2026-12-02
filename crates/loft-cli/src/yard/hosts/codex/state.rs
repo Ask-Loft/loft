@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use yardlog_store::lock::Locked;
 
-use super::Result;
+use crate::yard::hosts::codex::Result;
 use crate::yard::session::codex_files::{self, STATE};
 
 #[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -35,7 +35,7 @@ pub struct State {
     pub told: Vec<String>,
     /// What was kept before each watched shell call, by the call, oldest first.
     pub heads: Vec<(String, crate::yard::session::guard::Before)>,
-    pub notifications: super::notification_state::Ledger,
+    pub notifications: crate::yard::hosts::codex::notification_state::Ledger,
 }
 
 impl State {

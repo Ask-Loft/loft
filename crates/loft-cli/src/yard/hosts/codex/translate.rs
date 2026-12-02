@@ -7,9 +7,9 @@ use serde_json::{Value, json};
 use yardlog::Agent;
 use yardlog::actor::identity::is_session_id;
 
-use super::Result;
-use super::commands::Caller;
-use super::state::State;
+use crate::yard::hosts::codex::Result;
+use crate::yard::hosts::codex::commands::Caller;
+use crate::yard::hosts::codex::state::State;
 use crate::yard::session::codex_files::HOST;
 
 /// A native hook's input, with its event's name parsed once.
@@ -245,7 +245,9 @@ fn translated(
     let Some(caller) = hook.caller(state) else {
         return Ok(vec![]);
     };
-    let at = crate::yard::now().map_err(super::message)?.to_string();
+    let at = crate::yard::now()
+        .map_err(crate::yard::hosts::codex::message)?
+        .to_string();
     let base = |kind: &str| {
         envelope(
             kind,

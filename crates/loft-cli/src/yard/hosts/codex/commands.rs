@@ -8,7 +8,6 @@ use serde_json::Value;
 use yardlog::write::Context;
 use yardlog::{Agent, YardLog};
 
-use super::{Result, message};
 use crate::json;
 use crate::out::format::{Format, Output};
 use crate::yard::args::{Beyond, ReadArgs, ReadDetails, Runner};
@@ -16,6 +15,7 @@ use crate::yard::branch::Branch;
 use crate::yard::commands::read as yard_read;
 use crate::yard::commands::task::{self, Change, Stop};
 use crate::yard::failure::Failure;
+use crate::yard::hosts::codex::{Result, message};
 use crate::yard::session::codex_files::HOST;
 use crate::yard::working_tree::{Follows, target};
 

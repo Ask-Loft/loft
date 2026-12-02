@@ -10,22 +10,16 @@
 //! last page server, gives its port and its own addresses there once it serves, and serves until
 //! another one asks it to stop.
 
-mod activity;
 mod assets;
-mod consulted;
 mod discovery;
 mod events;
 mod guard;
 mod http;
-mod inherited;
 mod listener;
 mod live;
 mod logs;
-mod markdown;
-mod newest;
 mod routes;
 mod stream;
-mod token_sums;
 pub(super) mod trees;
 mod watch;
 

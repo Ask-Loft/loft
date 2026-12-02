@@ -5,6 +5,9 @@
 //! `loft yard answer`, on the channel `page`. Each session's activity says whether the session
 //! has stopped, unheard for a minute, so that the page ends what it left going on.
 
+pub mod markdown;
+pub mod token_sums;
+
 use std::path::{Path, PathBuf};
 
 use serde_json::{Value, json};
@@ -15,9 +18,6 @@ use yardlog_store::git::YardGit;
 use yardlog_store::home::Home;
 use yardlog_store::session::SessionFile;
 
-use super::events::Sessions;
-use super::http::Response;
-use super::{markdown, token_sums};
 use crate::json;
 use crate::yard::args::{Beyond, Runner};
 use crate::yard::branch::Branch;
@@ -30,6 +30,8 @@ use crate::yard::failure::Failure;
 use crate::yard::page::render_log::Selection;
 use crate::yard::page::served::is_served;
 use crate::yard::page::sessions;
+use crate::yard::serve::events::Sessions;
+use crate::yard::serve::http::Response;
 use crate::yard::session::session_files;
 
 const ANSWER_SCHEMA: &str = "loft-yard-answer/1";

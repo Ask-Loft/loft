@@ -6,7 +6,7 @@ use crate::yard::hosts::codex::notification_state::{Lifecycle, Resolution, Route
 fn a_late_delivery_result_does_not_report_availability_for_a_new_native_route() {
     let root = std::env::temp_dir().join(format!("codex-notify-finish-{}", uuid::Uuid::new_v4()));
     let files = Files(root.clone());
-    let mut state = super::super::state::State::default();
+    let mut state = crate::yard::hosts::codex::state::State::default();
     let mut route = Route {
         caller: Caller {
             session: "session".into(),

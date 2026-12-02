@@ -13,9 +13,9 @@ use serde_json::Value;
 use yardlog::Agent;
 use yardlog::guards::Response;
 
-use super::consulted::Call as Parsed;
-use super::state::{Files, State};
-use super::translate::{Hook, HookKind, refused_end};
+use crate::yard::hosts::codex::consulted::Call as Parsed;
+use crate::yard::hosts::codex::state::{Files, State};
+use crate::yard::hosts::codex::translate::{Hook, HookKind, refused_end};
 use crate::yard::session::consult::git_commit;
 use crate::yard::session::guard::{self, Before, Call, Judged, Watched};
 

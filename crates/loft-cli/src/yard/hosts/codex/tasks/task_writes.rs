@@ -5,9 +5,9 @@
 use serde_json::json;
 use yardlog::write::task_change::TaskChange;
 
-use super::Result;
-use super::commands::{self, Caller};
-use super::translate::Hook;
+use crate::yard::hosts::codex::Result;
+use crate::yard::hosts::codex::commands::{self, Caller};
+use crate::yard::hosts::codex::translate::Hook;
 
 pub fn actor_key(caller: &Caller) -> String {
     json!([caller.session, caller.agent.as_ref().map(|(id, _)| id)]).to_string()

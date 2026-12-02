@@ -5,8 +5,8 @@
 //! address the request reached, or from the mod, which sends no `Origin` and carries the control
 //! token instead.
 
-use super::http::{Request, Response};
-use super::listener::Reached;
+use crate::yard::serve::http::{Request, Response};
+use crate::yard::serve::listener::Reached;
 
 /// What a request does.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

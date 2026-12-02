@@ -10,11 +10,11 @@ use yardlog_store::lock;
 
 use crate::machine::version::{VERSION, Version};
 
-use super::Result;
-use super::classify_event;
-use super::commands;
-use super::state::Files;
-use super::translate::{Hook, HookKind};
+use crate::yard::hosts::codex::Result;
+use crate::yard::hosts::codex::classify_event;
+use crate::yard::hosts::codex::commands;
+use crate::yard::hosts::codex::state::Files;
+use crate::yard::hosts::codex::translate::{Hook, HookKind};
 use crate::yard::page::post::post;
 
 const BEAT: Duration = Duration::from_secs(5);
@@ -41,8 +41,9 @@ pub fn run(hook: &Hook, port: u16, socket: Option<&PathBuf>) -> Result<Value> {
     let home = Home::from_env().ok_or("no machine home for Yard")?;
     let clock = crate::yard::clock();
     let mut server = ServerChild(None);
-    let mut observer = super::observer::Observer::default();
-    let mut notifications = super::notification_worker::Monitor::default();
+    let mut observer = crate::yard::hosts::codex::usage::observer::Observer::default();
+    let mut notifications =
+        crate::yard::hosts::codex::delivery::notification_worker::Monitor::default();
     // Learned on each beat; looked up between beats only while no page server is known or
     // the known one refused a post.
     let mut page_port = None;

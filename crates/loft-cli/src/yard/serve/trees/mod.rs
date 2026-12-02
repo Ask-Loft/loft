@@ -6,6 +6,8 @@
 //! What the list says of a Yard Log is kept with the stamp of its root file, which each write to
 //! the Yard Log rewrites, and read again only once that stamp moves.
 
+pub mod inherited;
+
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fs;
 use std::path::PathBuf;
@@ -21,11 +23,11 @@ use yardlog_store::home::Home;
 use yardlog_store::session::branches;
 use yardlog_store::{Held, Place, YARD, YardStore};
 
-use super::inherited::{Inherited, distinct, distinct_count, page};
-use super::watch::{FileStamp, stamp_of};
 use crate::yard::failure::Failure;
 use crate::yard::page::render::{act, actor};
 use crate::yard::page::{self, served};
+use crate::yard::serve::trees::inherited::{Inherited, distinct, distinct_count, page};
+use crate::yard::serve::watch::{FileStamp, stamp_of};
 
 /// The repository a worktree belongs to, named by the top of its main worktree.
 pub fn repository(place: &Place) -> String {

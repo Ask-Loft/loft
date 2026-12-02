@@ -1,6 +1,9 @@
 //! Successful native plan updates become tasks of the agent's working stage, with stable
 //! text-and-occurrence identities, applied to Yard Log as it stands under its lock.
 
+pub mod task_bindings;
+pub mod task_writes;
+
 use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::{Value, json};
@@ -10,11 +13,11 @@ use yardlog::record::body::{Body, Task, TaskState, TaskType};
 use yardlog::write::task_change::input;
 use yardlog::{Agent, Handle, YardLog, query, stages};
 
-use super::Result;
-use super::commands::{self, Caller};
-use super::task_bindings::{self, Reference};
-use super::task_writes::wrote;
-use super::translate::{Hook, HookKind};
+use crate::yard::hosts::codex::Result;
+use crate::yard::hosts::codex::commands::{self, Caller};
+use crate::yard::hosts::codex::tasks::task_bindings::Reference;
+use crate::yard::hosts::codex::tasks::task_writes::wrote;
+use crate::yard::hosts::codex::translate::{Hook, HookKind};
 
 fn successful(response: &Value) -> bool {
     response

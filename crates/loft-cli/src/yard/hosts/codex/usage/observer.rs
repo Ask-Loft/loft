@@ -6,9 +6,9 @@ use std::time::Duration;
 
 use loft_ports::clock::Clock as _;
 
-use super::app_server::{Connection, Notice};
-use super::state::{Active, Files, Source, State};
-use super::{Result, usage};
+use crate::yard::hosts::codex::delivery::app_server::{Connection, Notice};
+use crate::yard::hosts::codex::state::{Active, Files, Source, State};
+use crate::yard::hosts::codex::{Result, usage};
 
 /// What a step's connection attempt and poll found, outside the state lock.
 struct Outcome {
@@ -74,7 +74,9 @@ impl Observer {
         path: Option<&Path>,
         now: Duration,
     ) -> Result<bool> {
-        let at = crate::yard::now().map_err(super::message)?.to_string();
+        let at = crate::yard::now()
+            .map_err(crate::yard::hosts::codex::message)?
+            .to_string();
         let attempted = self.attempt(thread, turn, path, now);
         let polled = self.connections.get_mut(thread).map(|(_, c)| c.poll());
         if attempted.is_none() && polled.is_none() && !turn.ended {
@@ -171,8 +173,8 @@ const READINESS_POLL: Duration = Duration::from_millis(50);
 const READINESS_BOUND: Duration = Duration::from_millis(500);
 
 /// The prompt hook never waits for delivery, and never waits while holding the state lock.
-pub fn readiness(files: &Files, hook: &super::translate::Hook) {
-    if hook.kind() != super::translate::HookKind::UserPromptSubmit {
+pub fn readiness(files: &Files, hook: &crate::yard::hosts::codex::translate::Hook) {
+    if hook.kind() != crate::yard::hosts::codex::translate::HookKind::UserPromptSubmit {
         return;
     }
     let thread = hook.thread();
@@ -187,7 +189,9 @@ pub fn readiness(files: &Files, hook: &super::translate::Hook) {
                 .get(thread)
                 .is_none_or(|a| Some(a.turn.as_str()) != turn || a.source != Source::Pending);
             let notification_ready = s.notifications.callers.get(thread).is_none_or(|w| {
-                !w.armed || w.availability != super::notification_state::Availability::Pending
+                !w.armed
+                    || w.availability
+                        != crate::yard::hosts::codex::notification_state::Availability::Pending
             });
             usage_ready && notification_ready
         }) {
