@@ -47,7 +47,7 @@ const SUITES: [(&str, &str); 7] = [
     ),
     (
         "codex-app-server-simulator",
-        "crates/loft-cli/src/yard/codex/app_server/contract.rs",
+        "crates/loft-cli/src/yard/hosts/codex/app_server/contract.rs",
     ),
 ];
 

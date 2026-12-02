@@ -29,9 +29,10 @@ use super::listener::{Connection, Reached};
 use super::logs;
 use super::stream::stream;
 use super::trees;
-use crate::yard::event::host_in;
+use crate::yard::commands::protocol;
 use crate::yard::failure::Failure;
-use crate::yard::{protocol, served, sessions};
+use crate::yard::page::{served, sessions};
+use crate::yard::session::event::host_in;
 use yardlog::actor::identity::is_session_id;
 
 /// Answers the one request `connection` carries.

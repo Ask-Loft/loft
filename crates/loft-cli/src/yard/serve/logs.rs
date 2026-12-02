@@ -19,18 +19,18 @@ use super::events::Sessions;
 use super::http::Response;
 use super::{markdown, token_sums};
 use crate::json;
-use crate::yard::answer::{OUTCOME, PARTLY, Recorded, record};
-use crate::yard::answer_input;
 use crate::yard::args::{Beyond, Runner};
 use crate::yard::branch::Branch;
 use crate::yard::caller::{Caller, Continuations};
-use crate::yard::consultation;
+use crate::yard::commands::answer::{OUTCOME, PARTLY, Recorded, record};
+use crate::yard::commands::answer_input;
+use crate::yard::commands::consultation;
+use crate::yard::commands::read::{SCHEMA as READ_SCHEMA, settler, shown};
 use crate::yard::failure::Failure;
-use crate::yard::read::{SCHEMA as READ_SCHEMA, settler, shown};
-use crate::yard::render_log::Selection;
-use crate::yard::served::is_served;
-use crate::yard::session_files;
-use crate::yard::sessions;
+use crate::yard::page::render_log::Selection;
+use crate::yard::page::served::is_served;
+use crate::yard::page::sessions;
+use crate::yard::session::session_files;
 
 const ANSWER_SCHEMA: &str = "loft-yard-answer/1";
 

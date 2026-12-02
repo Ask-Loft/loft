@@ -24,8 +24,8 @@ use yardlog_store::{Held, Place, YARD, YardStore};
 use super::inherited::{Inherited, distinct, distinct_count, page};
 use super::watch::{FileStamp, stamp_of};
 use crate::yard::failure::Failure;
-use crate::yard::render::{act, actor};
-use crate::yard::{page, served};
+use crate::yard::page::render::{act, actor};
+use crate::yard::page::{self, served};
 
 /// The repository a worktree belongs to, named by the top of its main worktree.
 pub fn repository(place: &Place) -> String {
@@ -326,7 +326,7 @@ fn fields(
             "url": page::url(port, &place.tree, branch),
             "submission": submission.key.to_string(),
             "sent": act(query::sending(submission)),
-            "sentReached": crate::yard::render_log::sent_reached(submission),
+            "sentReached": crate::yard::page::render_log::sent_reached(submission),
             "agent": actor(query::sender(submission)),
             "blocks": ids,
         }));

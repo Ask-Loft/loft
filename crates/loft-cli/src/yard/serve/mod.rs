@@ -46,15 +46,17 @@ use yardlog::actor::identity::is_session_id;
 use yardlog_store::home::{Home, HomeFile};
 use yardlog_store::lock::{self, Locked};
 
-use super::args::{DEFAULT_PORT, host};
-use super::failure::Failure;
-use super::page::SERVER_LOCK;
-use super::{clock, now, protocol, served, sessions};
 use crate::finish::Finished;
 use crate::json;
 use crate::machine::version::VERSION;
 use crate::out::format::Output;
 use crate::out::outln;
+use crate::yard::args::{DEFAULT_PORT, host};
+use crate::yard::commands::protocol;
+use crate::yard::failure::Failure;
+use crate::yard::page::SERVER_LOCK;
+use crate::yard::page::{served, sessions};
+use crate::yard::{clock, now};
 use events::Sessions;
 use listener::{Address, Listener, parse_address};
 
@@ -231,7 +233,7 @@ fn start(args: &ServeArgs) -> Result<Started, Failure> {
             })));
         }
     };
-    let last = super::page::last_listen(&home)?;
+    let last = crate::yard::page::last_listen(&home)?;
     let mut recorded = json!({
         "pid": std::process::id(),
         "version": VERSION,
@@ -248,7 +250,7 @@ fn start(args: &ServeArgs) -> Result<Started, Failure> {
     };
     let listener =
         listener::listen(args.port, &addresses).map_err(|error| held(args.port, &error))?;
-    super::page::serving(args.port);
+    crate::yard::page::serving(args.port);
     let token = token(&home)?;
     recorded["port"] = json!(args.port);
     recorded["listen"] = json!(listener::recorded(&addresses));

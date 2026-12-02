@@ -7,7 +7,7 @@ use serde::Serialize;
 use serde_json::{Map, Value};
 use yardlog_store::home::{Home, HomeFile};
 
-use super::failure::Failure;
+use crate::yard::failure::Failure;
 
 /// The object a file's bytes hold: empty where there are none or they hold no object.
 pub fn object(bytes: Option<&[u8]>) -> Map<String, Value> {
@@ -43,4 +43,15 @@ pub fn set(home: &Home, file: HomeFile, name: &str, value: Value) -> Result<bool
         Some(ordered(&map))
     })?;
     Ok(changed)
+}
+
+/// The strings of the list `value` holds; none where it holds no list.
+pub fn strings(value: &Value) -> Vec<String> {
+    value.as_array().map_or_else(Vec::new, |items| {
+        items
+            .iter()
+            .filter_map(Value::as_str)
+            .map(ToOwned::to_owned)
+            .collect()
+    })
 }

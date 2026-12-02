@@ -10,7 +10,7 @@ use loftspec::base::yaml::{Out, write};
 use yardlog::Time;
 use yardlog::modes::{Mode, Modes, Stretch};
 
-use crate::yard::event::{Event, Who};
+use crate::yard::session::event::{Event, Who};
 
 /// A stretch of time, still going on where it has not ended.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -145,7 +145,7 @@ impl Activity {
                 changed |= start(&mut self.turns, at);
             }
         }
-        if let Some(input) = crate::yard::modes::input(event) {
+        if let Some(input) = crate::yard::session::modes::input(event) {
             changed |= self.modes.apply(&event.agent(), input, at);
         }
         changed |= match event.kind.as_str() {

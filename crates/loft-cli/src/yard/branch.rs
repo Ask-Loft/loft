@@ -11,9 +11,9 @@ use yardlog::{Actor, Time, YardLog};
 use yardlog_store::git::YardGit;
 use yardlog_store::{Held, Place, YardStore, YardStoreError};
 
-use super::args::Beyond;
-use super::failure::{self, Failure};
-use super::page;
+use crate::yard::args::Beyond;
+use crate::yard::failure::{self, Failure};
+use crate::yard::page;
 
 /// The branch's Yard Log, where a command finds it.
 pub struct Branch {

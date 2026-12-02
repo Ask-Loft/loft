@@ -9,7 +9,8 @@ use yardlog::session::adapter::Descriptor;
 use yardlog::session::consult::{Call, Class, Consultation, Live, reads_spec};
 use yardlog::session::totals::Who;
 
-use crate::yard::event::{Event, strings};
+use crate::yard::home_json::strings;
+use crate::yard::session::event::Event;
 
 /// The classes `event` names in its field `name`, each it knows.
 fn classes(event: &Event, name: &str) -> Vec<Class> {
@@ -75,7 +76,7 @@ mod tests {
     use yardlog::session::totals::Who;
     use yardlog::session::usage::Counts;
 
-    use crate::yard::session_files::as_read;
+    use crate::yard::session::session_files::as_read;
 
     fn at(second: u32) -> Time {
         format!("2026-01-01T10:00:{second:02}Z").parse().unwrap()

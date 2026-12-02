@@ -7,7 +7,7 @@ use std::path::Path;
 
 use serde_json::Value;
 
-use super::failure::Failure;
+use crate::yard::failure::Failure;
 
 pub fn json(input: &Path) -> Result<Value, Failure> {
     let text = if input == Path::new("-") {

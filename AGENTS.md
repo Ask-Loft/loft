@@ -101,12 +101,13 @@ change, or v1 reverts it.
   runs no hook of a user's mod on a `classic.` event, `session.compact` or the prompt's events,
   so the mod hooks none of them (the accepted decision "Claude Code's guarded events reach Yard
   Client through command hooks"; `tests/plugins.rs` fails on one). The plugin's
-  `hooks/hooks.json` runs `loft yard claude hook`, in `crates/loft-cli/src/yard/claude/`, for
-  those events instead: the session's and a subagent's context, the hand-off of a session after
-  `/clear`, plan mode, compactions and the page's decision of a plan.
+  `hooks/hooks.json` runs `loft yard claude hook`, in
+  `crates/loft-cli/src/yard/hosts/claude/`, for those events instead: the session's and a
+  subagent's context, the hand-off of a session after `/clear`, plan mode, compactions and the
+  page's decision of a plan.
 - The Codex plugin holds native command hooks in `plugins/codex/loft/hooks/hooks.json`, calling
-  the adapter in `crates/loft-cli/src/yard/codex/`. It reaches Yard Log through JSON commands;
-  its native hook command returns Codex wire output by default and a Loft envelope with
+  the adapter in `crates/loft-cli/src/yard/hosts/codex/`. It reaches Yard Log through JSON
+  commands; its native hook command returns Codex wire output by default and a Loft envelope with
   `--format json`. Codex owns the background worker's lifetime. Test it with the focused
   `yard_codex` suites; the ignored `real_codex_hooks` contract uses Codex 0.164.0, Python 3 and
   a loopback model fixture, never a paid API. Its skill is composed beside `loft-spec` too.

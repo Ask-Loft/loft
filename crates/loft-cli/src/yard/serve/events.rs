@@ -30,9 +30,10 @@ use super::activity::Activity;
 use super::consulted;
 use super::http::Response;
 use super::newest::Newest;
-use crate::yard::event::{Event, Who, agent_of};
-use crate::yard::event_ids::Receipts;
-use crate::yard::{session_files, totals, working_tree};
+use crate::yard::session::event::{Event, Who, agent_of};
+use crate::yard::session::event_ids::Receipts;
+use crate::yard::session::{session_files, totals};
+use crate::yard::working_tree;
 
 /// What one session keeps in one branch's Yard Log.
 #[derive(Default)]
