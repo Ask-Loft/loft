@@ -31,7 +31,7 @@ impl Opened {
 
 /// The tree's store and the document it holds.
 pub fn document(root: &Path) -> Result<(FileStore, Document), Stop> {
-    let store = FileStore::open(root)?;
-    let document = codec::read(&store.read_files()?).map_err(Stop::from)?;
+    let Opened { store, files } = Opened::open(root)?;
+    let document = codec::read(&files).map_err(Stop::from)?;
     Ok((store, document))
 }

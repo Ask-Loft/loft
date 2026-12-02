@@ -16,7 +16,6 @@ mod plan;
 mod spec;
 mod store;
 
-use crate::stop::Stop;
 use std::path::PathBuf;
 
 use clap::{Args, Subcommand};
@@ -24,7 +23,8 @@ use serde_json::{Value, json};
 
 use crate::finish::Finished;
 use crate::json;
-use crate::out::Output;
+use crate::out::format::Output;
+use crate::stop::Stop;
 use hook::Hook;
 
 const SCHEMA: &str = "loft-yard-claude-hook/2";

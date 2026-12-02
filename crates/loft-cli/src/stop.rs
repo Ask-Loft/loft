@@ -2,7 +2,6 @@
 //! error shows, and exit 1. A read or validation error's line is
 //! `<path>:<line>:<column>: <message>` (RQ-158).
 
-use std::fmt::Display;
 use std::path::Path;
 
 use loftspec::codec::{Files, ReadError, site_fields};
@@ -25,14 +24,6 @@ impl Stop {
     /// One error of `kind`, its message also the line.
     pub fn one(kind: &str, message: String) -> Self {
         Self::all(kind, vec![message])
-    }
-
-    /// The errors given, and one line: `message`.
-    pub fn with(errors: Vec<Value>, message: &impl Display) -> Self {
-        Self {
-            errors,
-            lines: vec![message.to_string()],
-        }
     }
 
     /// A refusal of the command, its message also the line.

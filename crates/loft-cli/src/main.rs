@@ -57,7 +57,7 @@ use loftspec_store::merge_driver::LAUNCHER;
 
 use cli::{Cli, Command, ImportSource, MergeDriverArgs, SkillAction};
 use finish::Finished;
-use out::Format;
+use out::format::Format;
 
 fn main() -> ExitCode {
     let args: Vec<std::ffi::OsString> = std::env::args_os().collect();

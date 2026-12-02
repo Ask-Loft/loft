@@ -5,7 +5,7 @@ use std::num::NonZeroU64;
 use clap::Subcommand;
 
 use crate::interface;
-use crate::out::Output;
+use crate::out::format::Output;
 
 #[derive(Subcommand)]
 pub enum InterfaceAction {

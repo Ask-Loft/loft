@@ -7,7 +7,7 @@ use std::path::PathBuf;
 use clap::{Args, Parser, Subcommand, ValueEnum};
 use loftspec::inspect::lint::Severity;
 
-use crate::out::{Format, Output};
+use crate::out::format::{Format, Output};
 use crate::yard::args::YardAction;
 use crate::{install, pull, review, switch_command};
 

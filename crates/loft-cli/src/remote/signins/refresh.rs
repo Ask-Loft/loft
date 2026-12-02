@@ -15,7 +15,7 @@ use serde_json::{Map, Value};
 
 use super::kept::{self, Kept, SignIn};
 use crate::remote::RemoteError;
-use crate::remote::oauth::{Issued, TokenError, issued, token};
+use crate::remote::oauth::{self, Issued, TokenError, issued, token};
 
 /// The OAuth error that refuses a refresh for a protected resource that the sign-in does not
 /// hold, or that the authorization server does not serve (RFC 8707).
@@ -48,12 +48,12 @@ pub(super) fn refreshed(run: &Run, resource: Option<&str>) -> Result<String, Rem
         match repeat(run, &mut entries, &held, &recorded) {
             Ok(()) => held = Kept::find(&entries, run.address)?,
             Err(error @ RemoteError::Unreachable { .. }) => {
-                return held.fresh(&wanted, super::now()).ok_or(error);
+                return held.fresh(&wanted, oauth::now()).ok_or(error);
             }
             Err(error) => return Err(error),
         }
     }
-    if let Some(token) = held.live(&wanted, super::now()) {
+    if let Some(token) = held.live(&wanted, oauth::now()) {
         return Ok(token);
     }
     fresh(run, &mut entries, &held, &wanted)
@@ -107,11 +107,8 @@ fn fresh(
 }
 
 /// A refresh of `sign_in` at its token endpoint, for the one protected resource `resource`: what
-/// it issues, the refresh token presented kept where the answer names none.
-///
-/// # Errors
-///
-/// The authorization server refuses, cannot be reached, or answers what does not read.
+/// it issues, the refresh token presented kept where the answer names none; the authorization
+/// server refuses, cannot be reached, or answers what does not read.
 fn refresh(sign_in: &SignIn, resource: &str, timeout: Duration) -> Result<Issued, TokenError> {
     let answer = token(
         &sign_in.token_endpoint,

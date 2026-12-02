@@ -13,6 +13,8 @@ use crate::network::{self, Reply};
 
 /// The path that protected resource metadata lies under (RFC 9728).
 pub(super) const RESOURCE_METADATA: &str = "/.well-known/oauth-protected-resource";
+/// The path that authorization server metadata lies under (RFC 8414).
+pub(super) const SERVER_METADATA: &str = "/.well-known/oauth-authorization-server";
 
 /// The most bytes read of an answer to a sign-in's request for metadata, a registration or
 /// tokens: 1 MiB, since each is a small JSON object, and the address of each but the first
@@ -130,6 +132,12 @@ pub(super) fn issued(answer: &Value, previous: Option<&str>) -> Option<Issued> {
 
 /// The time `expires_in` seconds from now, as a sign-in keeps it.
 pub(super) fn expires_at(expires_in: u64) -> String {
-    Time::from_unix_seconds(super::now().unwrap_or(0).saturating_add(expires_in))
+    Time::from_unix_seconds(now().saturating_add(expires_in))
         .map_or_else(|_| String::new(), |time| time.to_string())
+}
+
+/// The time now in seconds since the Unix epoch, or the epoch where the system clock does not
+/// read.
+pub(super) fn now() -> u64 {
+    super::now().unwrap_or(0)
 }

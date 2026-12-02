@@ -14,13 +14,10 @@ use serde_json::Value;
 
 use super::companions::{self, Companion};
 use crate::network::{self, Reply};
-use crate::remote::oauth::{RESOURCE_METADATA, fetch};
+use crate::remote::oauth::{RESOURCE_METADATA, SERVER_METADATA, fetch};
 use crate::remote::request::Request;
 use crate::remote::wire::bearer_parameters;
 use crate::remote::{RemoteError, Whose, contactable};
-
-/// The path that authorization server metadata lies under (RFC 8414).
-const SERVER_METADATA: &str = "/.well-known/oauth-authorization-server";
 
 /// What a sign-in learns of the remote's authorization server: the remote's protected resource,
 /// the scope asked for, the issuer, the companion resources kept, and the endpoints.

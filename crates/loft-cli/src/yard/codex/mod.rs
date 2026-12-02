@@ -19,7 +19,6 @@ mod translate;
 mod usage;
 mod watch;
 
-use crate::stop::Stop;
 pub use guard::held;
 pub use usage::classify_event;
 
@@ -30,7 +29,8 @@ use serde_json::{Value, json};
 
 use crate::finish::Finished;
 use crate::json;
-use crate::out::Output;
+use crate::out::format::Output;
+use crate::stop::Stop;
 
 type Result<T> = std::result::Result<T, String>;
 

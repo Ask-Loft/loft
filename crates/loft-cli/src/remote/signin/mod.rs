@@ -3,8 +3,7 @@
 //! (RFC 7591), and the authorization code grant with PKCE (RFC 7636) runs on a redirect to a
 //! loopback port of its own (RFC 8252), naming the remote's protected resource and each companion
 //! resource kept (RFC 8707), so that the person consents once. The code is exchanged for the
-//! remote's protected resource alone. A refresh names one protected resource and rotates the
-//! refresh token, and the caller keeps the successor before it uses it.
+//! remote's protected resource alone; `signins` keeps the sign-in and refreshes it.
 
 mod browser;
 mod companions;
