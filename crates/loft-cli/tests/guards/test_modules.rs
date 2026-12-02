@@ -76,7 +76,12 @@ fn every_test_file_is_declared_in_its_crate_s_test_binary() {
         );
     }
     assert_eq!(crates, 8, "the scan found {crates} crates with tests");
-    assert_eq!(missing, Vec::<String>::new());
+    assert_eq!(
+        missing,
+        Vec::<String>::new(),
+        "declare each test file as `mod <file>;` in its directory's `mod.rs`, or in `main.rs` at \
+         the top of `tests/`"
+    );
 }
 
 #[test]
