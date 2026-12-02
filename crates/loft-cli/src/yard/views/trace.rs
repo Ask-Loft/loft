@@ -11,7 +11,6 @@ use std::path::Path;
 use loftspec::base::content::statement::Statement;
 use loftspec::change::publish::{ReadTree, RepoState};
 use loftspec::identity::Key;
-use loftspec::inspect::trace::{Evidence, Trace};
 use loftspec::kind::NodeKind;
 use loftspec::model::document::Document;
 use loftspec::model::node::Node;
@@ -46,7 +45,7 @@ pub fn report(over: &Over<'_>) -> Result<Value, Stop> {
     let changed = status.changed_paths();
     let outcome = reconcile::outcome(None, &reconciled);
     let mut reconcile = read.json(&reconciled, &[], 0, outcome);
-    let links = Links::of(read.trace(), &reconcile);
+    let links = Links::of(read.unverified(), &reconcile);
     // The lists of the whole repository: each of the branch's criteria carries its own share.
     if let Some(fields) = reconcile.as_object_mut() {
         fields.remove("tests");
@@ -80,15 +79,7 @@ struct Links {
 }
 
 impl Links {
-    fn of(trace: &Trace, reconcile: &Value) -> Self {
-        let unverified = trace
-            .links
-            .iter()
-            .filter_map(|link| match &link.evidence {
-                Evidence::Unverified(reason) => Some((link.node, reason.clone())),
-                Evidence::Tests(_) => None,
-            })
-            .collect();
+    fn of(unverified: BTreeMap<Key, String>, reconcile: &Value) -> Self {
         let mut tests: BTreeMap<String, Vec<Value>> = BTreeMap::new();
         for test in entries(reconcile, "tests") {
             let mut test = test.clone();

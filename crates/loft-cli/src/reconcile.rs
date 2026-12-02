@@ -4,6 +4,7 @@
 //! the test locator. It writes only the trace file, and only when it accepts a link; a node that
 //! cannot be accepted writes nothing.
 
+use std::collections::BTreeMap;
 use std::fmt;
 use std::path::Path;
 
@@ -67,11 +68,11 @@ pub fn run(root: &Path, options: &Options<'_>, as_json: bool) -> Finished {
     let Accepted {
         keys: accepted,
         recorded,
-    } = match accepted(&mut read, options, &files) {
+    } = match read.accept(options, &files) {
         Ok(accepted) => accepted,
         Err(stop) => return stop.exit(SCHEMA, as_json),
     };
-    let reconciled = reconcile(read.document, &read.hashes, &read.trace, &files);
+    let reconciled = read.reconciled_with(&files);
     let outcome = outcome(options.fail_on, &reconciled);
     if as_json {
         json::print(&read.json(&reconciled, &accepted, recorded, outcome));
@@ -124,15 +125,26 @@ impl<'a> Read<'a> {
         })
     }
 
-    /// The trace file, as read.
-    pub fn trace(&self) -> &Trace {
-        &self.trace
+    /// The reason each node linked `unverified` gives, by its key.
+    pub fn unverified(&self) -> BTreeMap<Key, String> {
+        self.trace
+            .links
+            .iter()
+            .filter_map(|link| match &link.evidence {
+                Evidence::Unverified(reason) => Some((link.node, reason.clone())),
+                Evidence::Tests(_) => None,
+            })
+            .collect()
     }
 
     /// The trace file reconciled with the tree and the files that hold the tests.
     pub fn reconciled(&self) -> Reconciled {
-        let files = Parsed::new(self.store.test_files());
-        reconcile(self.document, &self.hashes, &self.trace, &files)
+        self.reconciled_with(&Parsed::new(self.store.test_files()))
+    }
+
+    /// The trace file reconciled with the tree and the tests `files` hold.
+    fn reconciled_with(&self, files: &impl TestFiles) -> Reconciled {
+        reconcile(self.document, &self.hashes, &self.trace, files)
     }
 
     /// The document `loft reconcile --format json` prints, with `outcome`, having accepted the
@@ -155,35 +167,64 @@ impl<'a> Read<'a> {
             foreign: Foreign::of(&self.document.copies),
         }
     }
+
+    /// Accepts the links the options name, and writes the trace file when any is accepted or a
+    /// body is recorded.
+    fn accept(&mut self, options: &Options<'_>, files: &impl TestFiles) -> Result<Accepted, Stop> {
+        let before = self.trace.clone();
+        let keys = if options.accept_stale {
+            accept_stale(&mut self.trace, self.document, &self.hashes, files)
+        } else if options.accept.is_empty() {
+            Vec::new()
+        } else {
+            self.accept_named(options.accept, files)?
+        };
+        let recorded = recorded(&before, &self.trace);
+        if !keys.is_empty() || recorded > 0 {
+            let text = trace::write(&self.trace, self.document);
+            self.store.write_trace(text)?;
+        }
+        Ok(Accepted { keys, recorded })
+    }
+
+    /// Accepts the links of the nodes `names` gives, each by its key or its label; any name
+    /// that names no node, or whose link cannot be accepted, stops the command with every
+    /// refusal in the order of the names. The trace file is then not written, so links accepted
+    /// here stay unwritten.
+    fn accept_named(&mut self, names: &[String], files: &impl TestFiles) -> Result<Vec<Key>, Stop> {
+        let resolved: Vec<(&String, Result<Key, &str>)> = names
+            .iter()
+            .map(|name| (name, resolve(self.document, name)))
+            .collect();
+        let keys: Vec<Key> = resolved.iter().filter_map(|(_, key)| key.ok()).collect();
+        let refusals = accept(&mut self.trace, &keys, self.document, &self.hashes, files)
+            .err()
+            .unwrap_or_default();
+        let messages: Vec<String> = resolved
+            .iter()
+            .filter_map(|(name, key)| {
+                let why = match key {
+                    Err(why) => (*why).to_owned(),
+                    Ok(key) => refusals
+                        .iter()
+                        .find(|refusal| refusal.key() == *key)?
+                        .to_string(),
+                };
+                Some(format!("cannot accept {name}: {why}"))
+            })
+            .collect();
+        if messages.is_empty() {
+            Ok(keys)
+        } else {
+            Err(Stop::all("accept", messages))
+        }
+    }
 }
 
 /// The nodes whose links were accepted, and the number of tests whose body was recorded.
 struct Accepted {
     keys: Vec<Key>,
     recorded: usize,
-}
-
-/// Accepts the links the options name, and writes the trace file when any is accepted or a body
-/// is recorded.
-fn accepted(
-    read: &mut Read,
-    options: &Options<'_>,
-    files: &impl TestFiles,
-) -> Result<Accepted, Stop> {
-    let before = read.trace.clone();
-    let keys = if options.accept_stale {
-        accept_stale(&mut read.trace, read.document, &read.hashes, files)
-    } else if options.accept.is_empty() {
-        Vec::new()
-    } else {
-        accept_named(read, options.accept, files)?
-    };
-    let recorded = recorded(&before, &read.trace);
-    if !keys.is_empty() || recorded > 0 {
-        let text = trace::write(&read.trace, read.document);
-        read.store.write_trace(text)?;
-    }
-    Ok(Accepted { keys, recorded })
 }
 
 /// The number of tests that had no `body` in `before` and have one in `after`, the same trace
@@ -204,43 +245,6 @@ fn recorded(before: &Trace, after: &Trace) -> usize {
         .zip(tests(after))
         .filter(|(before, after)| before.is_none() && after.is_some())
         .count()
-}
-
-/// Accepts the links of the nodes `names` gives, each by its key or its label; any name that
-/// names no node, or whose link cannot be accepted, stops the command with every refusal in the
-/// order of the names. The trace file is then not written, so links accepted in `read` stay
-/// unwritten.
-fn accept_named(
-    read: &mut Read,
-    names: &[String],
-    files: &impl TestFiles,
-) -> Result<Vec<Key>, Stop> {
-    let resolved: Vec<(&String, Result<Key, &str>)> = names
-        .iter()
-        .map(|name| (name, resolve(read.document, name)))
-        .collect();
-    let keys: Vec<Key> = resolved.iter().filter_map(|(_, key)| key.ok()).collect();
-    let refusals = accept(&mut read.trace, &keys, read.document, &read.hashes, files)
-        .err()
-        .unwrap_or_default();
-    let messages: Vec<String> = resolved
-        .iter()
-        .filter_map(|(name, key)| {
-            let why = match key {
-                Err(why) => (*why).to_owned(),
-                Ok(key) => refusals
-                    .iter()
-                    .find(|refusal| refusal.key() == *key)?
-                    .to_string(),
-            };
-            Some(format!("cannot accept {name}: {why}"))
-        })
-        .collect();
-    if messages.is_empty() {
-        Ok(keys)
-    } else {
-        Err(Stop::all("accept", messages))
-    }
 }
 
 /// The key a name gives: the name itself when it is a key, which the reconciler then checks, the
