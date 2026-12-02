@@ -6,7 +6,7 @@ use std::path::PathBuf;
 
 use loft_ports::io_error;
 use loft_ports::journal::Changes;
-use loft_ports::scope::RelPath;
+use loft_ports::path::RelPath;
 use loft_ports::sync::{read_if_present, replace_synced};
 
 use super::YardStore;

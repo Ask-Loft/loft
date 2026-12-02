@@ -11,8 +11,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use crate::path::RelPath;
 use crate::plan::{FORMAT, PLAN, PLAN_STAGED, Plan, STAGED, Staged};
-use crate::scope::{RelPath, Scope};
+use crate::scope::Scope;
 use crate::sync::{sync_dir, write_synced};
 use crate::{PortError, check, io_error};
 

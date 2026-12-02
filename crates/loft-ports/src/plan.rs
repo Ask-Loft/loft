@@ -7,7 +7,8 @@ use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 
-use crate::scope::{RelPath, Scope};
+use crate::path::RelPath;
+use crate::scope::Scope;
 use crate::sync::{move_into_place, read_if_present, remove_if_present, sync_dir};
 use crate::{PortError, check, io_error};
 

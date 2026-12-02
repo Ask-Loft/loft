@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use loft_ports::journal::Changes;
-use loft_ports::scope::RelPath;
+use loft_ports::path::RelPath;
 use loft_ports::sync::read_if_present;
 use yardlog::YardLog;
 use yardlog::codec::ROOT;

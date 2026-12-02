@@ -9,7 +9,7 @@ use std::fs;
 use crate::common::{Scratch, snapshot};
 use loft_ports::PortError;
 use loft_ports::journal::{Changes, Journal};
-use loft_ports::scope::RelPath;
+use loft_ports::path::RelPath;
 
 /// The files saved under `root/`, the journal in `elsewhere/save`.
 fn layout() -> (Scratch, Journal) {

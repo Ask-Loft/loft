@@ -192,7 +192,7 @@ Unreleased below, and those of each 2.4 release still to come.
 - The libraries' modules are reshaped so that no module of a crate reaches up to one that uses
   it, and no type lends out the fields it keeps; the command line is unchanged. Each move is a
   break of the library's API, with no alias kept at the old path:
-  - `loft-ports`: `RelPath` is in `loft_ports::scope`, no longer `loft_ports::journal`.
+  - `loft-ports`: `RelPath` is in `loft_ports::path`, no longer `loft_ports::journal`.
   - `yardlog-store`: `GIT_DIR_NAME` is in `yardlog_store::git`, no longer `yardlog_store::place`.
   - `yardlog-store`: `YardStore::place` is gone. `YardStore::tree` and `YardStore::common_dir`
     give its worktree and common directory, and `YardStore::lease_as` and
