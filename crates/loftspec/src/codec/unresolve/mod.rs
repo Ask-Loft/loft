@@ -1,16 +1,20 @@
 //! A typed document as the record tree its files hold: each record at its path (RQ-21..RQ-25),
 //! each edge in its source's record (RQ-168), and no derived value anywhere (RQ-29).
 
+pub(crate) mod one;
+pub(crate) mod parts;
+pub(crate) mod singles;
+
 use super::schema::field;
 use crate::ext::Ext;
 use std::collections::BTreeMap;
 
+use super::files::node_files::{Under, node_files};
 use super::files::{Content, Tree};
-use super::node_files::{Under, node_files};
 use super::record::{Rec, Val};
 use super::schema::Kind;
-use super::unresolve_parts::{decision_fields, foreign_ref, node_ref, statement, target};
-use super::unresolve_singles::{category_record, labels, manifest, tag_record, term_record};
+use super::unresolve::parts::{decision_fields, foreign_ref, node_ref, statement, target};
+use super::unresolve::singles::{category_record, labels, manifest, tag_record, term_record};
 use crate::copy::Copy;
 use crate::decision::Decision;
 use crate::document::Document;
@@ -48,7 +52,7 @@ pub fn unresolve(document: &Document) -> Tree {
     for copy in &document.copies {
         put(&mut tree, copy.role(), Content::Bytes(copy.bytes.clone()));
     }
-    super::resolve_conflicts::attach(&mut tree, &document.conflicts);
+    super::conflicts::attach(&mut tree, &document.conflicts);
     tree
 }
 
@@ -96,7 +100,7 @@ pub(crate) fn unresolve_elements(document: &Document) -> Tree {
 pub(crate) fn unresolve_labels(document: &Document) -> Tree {
     let mut tree = Tree::default();
     put(&mut tree, Role::Labels, Content::Record(labels(document)));
-    super::resolve_conflicts::attach(&mut tree, &document.conflicts);
+    super::conflicts::attach(&mut tree, &document.conflicts);
     tree
 }
 

@@ -1,13 +1,13 @@
 //! Node records as typed nodes, with the edges they carry (RQ-168).
 
-use super::error::ReadError;
-use super::record::{Rec, Val};
-use super::resolve::{Resolver, checked, key, optional, slug, text};
-use super::schema::field;
 use crate::attributes::{
     BandKind, Boundary, ConservationKind, QaKind, QualityAggregation, QualityBand, QualityTarget,
     TechnicalBinding, VerificationFate,
 };
+use crate::codec::error::ReadError;
+use crate::codec::record::{Rec, Val};
+use crate::codec::resolve::{Resolver, checked, key, optional, slug, text};
+use crate::codec::schema::field;
 use crate::edge::Edge;
 use crate::ext::Ext;
 use crate::ids::{
@@ -79,7 +79,7 @@ impl Resolver<'_> {
             .collect()
     }
 
-    pub(super) fn product(&mut self, record: &Rec) -> Result<Product, ReadError> {
+    pub(crate) fn product(&mut self, record: &Rec) -> Result<Product, ReadError> {
         let id = ProductId::new(key(record, field::KEY));
         Ok(Product {
             id: Some(id),
@@ -164,7 +164,7 @@ impl Resolver<'_> {
         })
     }
 
-    pub(super) fn interface(&mut self, record: &Rec) -> Result<Interface, ReadError> {
+    pub(crate) fn interface(&mut self, record: &Rec) -> Result<Interface, ReadError> {
         let id = InterfaceId::new(key(record, field::KEY));
         Ok(Interface {
             id: Some(id),
@@ -181,7 +181,7 @@ impl Resolver<'_> {
         })
     }
 
-    pub(super) fn root_component(&mut self, record: &Rec) -> Result<RootComponent, ReadError> {
+    pub(crate) fn root_component(&mut self, record: &Rec) -> Result<RootComponent, ReadError> {
         Ok(RootComponent {
             slug: slug(record),
             component: self.component(record)?,

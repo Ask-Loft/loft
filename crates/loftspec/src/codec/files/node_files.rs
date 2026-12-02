@@ -4,9 +4,9 @@
 
 use std::collections::BTreeMap;
 
-use super::files::Tree;
-use super::record::Rec;
-use super::schema::field;
+use crate::codec::files::Tree;
+use crate::codec::record::Rec;
+use crate::codec::schema::field;
 use crate::identity::Key;
 use crate::node::Node;
 use crate::paths::SpecPath;

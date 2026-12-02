@@ -6,8 +6,8 @@
 //! are read, so that every error is the reader's own, at its site.
 
 use super::error::ReadError;
+use super::files::layout::{Sites, check_tree};
 use super::files::{Files, Tree, keyed_records, read_file};
-use super::layout::{Sites, check_tree};
 use super::record::{Mode, Rec};
 use super::resolve::resolve;
 use super::{read_sited, written};

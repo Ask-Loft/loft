@@ -10,7 +10,7 @@ use super::canonical_tree;
 use super::record::Rec;
 use super::records::own_view;
 use super::schema::Kind;
-use super::unresolve_one::written_record;
+use super::unresolve::one::written_record;
 use crate::canonical::{Digest, Domain, digest};
 use crate::document::Document;
 use crate::identity::Key;

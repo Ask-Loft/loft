@@ -1,0 +1,182 @@
+//! Reading the copies a tree holds of other documents' Interfaces, and the nodes of them that
+//! edges may cross to.
+
+use std::collections::BTreeMap;
+
+use super::Resolver;
+use crate::canonical::Digest;
+use crate::codec::error::{Problem, ReadError};
+use crate::codec::files::layout::Sites;
+use crate::codec::files::{Content, Tree};
+use crate::codec::record::{Mode, Rec};
+use crate::codec::schema::{Kind, field};
+use crate::copy::Copy;
+use crate::document::Document;
+use crate::hash::ContentHash;
+use crate::identity::{Key, Label};
+use crate::ids::NodeId;
+use crate::paths::Role;
+use crate::paths::SpecPath;
+use crate::slug::Slug;
+use crate::yaml;
+
+/// The copy a file of the role `Role::Copy` holds.
+///
+/// # Errors
+///
+/// The file does not read as a copy, its Interface's slug is not the file's name, or its
+/// Interface does not hash to its `interfaceHash`.
+pub(crate) fn read(path: &SpecPath, role: &Role, bytes: &[u8]) -> Result<Copy, ReadError> {
+    let Role::Copy { handle, slug } = role else {
+        unreachable!("a copy's role");
+    };
+    let node = yaml::read(bytes)
+        .map_err(|error| ReadError::yaml(path, error))?
+        .ok_or_else(|| ReadError::at(path, None, Problem::Expected("a copy; the file is empty")))?;
+    let record = crate::codec::record::check(&node, Kind::Copy, Mode::Strict)
+        .map_err(|found| found.into_error(path))?;
+    let held = record.record(field::INTERFACE).expect("a checked copy");
+    let interface = Resolver::foreign(path).interface(&without_mentions(held))?;
+    let model = |problem: String| ReadError::at(path, Some(held.position), Problem::Model(problem));
+    if interface.slug.as_str() != slug {
+        let named = interface.slug.as_str();
+        return Err(model(format!(
+            "the copy's Interface has the slug {named}, not {slug}"
+        )));
+    }
+    let digest = |name| {
+        text(&record, name)
+            .parse::<Digest>()
+            .expect("a checked digest")
+    };
+    let interface_hash = digest(field::INTERFACE_HASH);
+    if interface.content_hash() != interface_hash {
+        return Err(ReadError::at(path, None, Problem::Model(
+            "the copy's Interface does not hash to its `interfaceHash`: it was edited, and only \
+             `loft interface` writes a copy"
+                .to_owned(),
+        )));
+    }
+    let labels = (record.records(field::LABELS))
+        .map(|entry| {
+            let key = Key::parse(&text(entry, field::KEY)).expect("a checked key");
+            (
+                key,
+                Label::parse(&text(entry, field::LABEL)).expect("a checked label"),
+            )
+        })
+        .collect();
+    Ok(Copy {
+        handle: Slug::parse(handle).map_err(|error| {
+            ReadError::at(
+                path,
+                None,
+                Problem::Model(format!(
+                    "the copy's directory {handle} is no handle: {error}"
+                )),
+            )
+        })?,
+        publish_sequence: text(&record, field::PUBLISH_SEQUENCE)
+            .parse()
+            .expect("a checked integer"),
+        state_root: digest(field::STATE_ROOT),
+        interface_hash,
+        labels,
+        interface,
+        bytes: bytes.to_vec(),
+    })
+}
+
+fn text(record: &Rec, name: &str) -> String {
+    record.text(name).unwrap_or_default().to_owned()
+}
+
+/// The record with every `mentions` beneath it taken out: a copy's edges name the other
+/// document's own elements, and no node's content holds an edge.
+fn without_mentions(record: &Rec) -> Rec {
+    let mut record = record.clone();
+    strip(&mut record);
+    record
+}
+
+fn strip(record: &mut Rec) {
+    record.fields.retain(|(name, _)| *name != field::MENTIONS);
+    record.children_mut().for_each(strip);
+}
+
+/// The copies of the tree, each read from its file.
+pub(crate) fn copies(tree: &Tree) -> (Vec<Copy>, Vec<ReadError>) {
+    let mut copies = Vec::new();
+    let mut errors = Vec::new();
+    for (path, (role, content)) in &tree.files {
+        let (Role::Copy { .. }, Content::Bytes(bytes)) = (role, content) else {
+            continue;
+        };
+        match read(path, role, bytes) {
+            Ok(copy) => copies.push(copy),
+            Err(error) => errors.push(error),
+        }
+    }
+    (copies, errors)
+}
+
+/// The node of each copy, by the copy's handle and the node's key.
+pub(crate) fn foreign(copies: &[Copy]) -> BTreeMap<(String, Key), NodeId> {
+    let mut nodes = BTreeMap::new();
+    for copy in copies {
+        for id in copy.ids() {
+            nodes.insert((copy.handle.as_str().to_owned(), id.key()), id);
+        }
+    }
+    nodes
+}
+
+/// Each copy under a handle the manifest's `documents` does not list, and each key that a copy
+/// carries with an element of the document or with another copy.
+pub(crate) fn crossing(tree: &Tree, document: &Document) -> Vec<ReadError> {
+    let mut errors = Vec::new();
+    for copy in &document.copies {
+        let listed = document.connected
+            && (document.documents.iter()).any(|other| other.handle == copy.handle);
+        if !listed {
+            let directory = SpecPath::new(&format!("documents/{}", copy.handle));
+            let problem = format!(
+                "the copies under {} belong to no other document: the manifest's `documents` \
+                 does not list the handle {}, and only a connected document links to other \
+                 documents",
+                directory, copy.handle
+            );
+            errors.push(ReadError::at(&directory, None, Problem::Model(problem)));
+        }
+    }
+    if document.copies.is_empty() {
+        return errors;
+    }
+    let sites = Sites::of(tree);
+    let mut seen: BTreeMap<Key, SpecPath> = BTreeMap::new();
+    for copy in &document.copies {
+        let path = copy.path();
+        for key in copy.keys() {
+            let first = match (sites.get(key), seen.get(&key)) {
+                (Some(site), _) => site.clone(),
+                (None, Some(first)) => crate::codec::Site {
+                    path: first.clone(),
+                    location: None,
+                },
+                (None, None) => {
+                    seen.insert(key, path.clone());
+                    continue;
+                }
+            };
+            let other = crate::codec::Site {
+                path: path.clone(),
+                location: None,
+            };
+            errors.push(ReadError {
+                sites: vec![first, other],
+                problem: Problem::DuplicateKey(key),
+            });
+        }
+    }
+    errors
+}

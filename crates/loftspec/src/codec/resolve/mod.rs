@@ -2,6 +2,11 @@
 //! Components and decisions in file-name order (RQ-209), Features in their group's order
 //! (RQ-28), and every reference typed by the element whose key it names.
 
+pub(crate) mod copies;
+pub(crate) mod decisions;
+pub(crate) mod foreign;
+pub(crate) mod nodes;
+
 use super::schema::field;
 use std::collections::BTreeMap;
 
@@ -50,9 +55,9 @@ pub fn resolve(tree: &Tree) -> Result<Document, Vec<ReadError>> {
     if let Err(error) = resolver.manifest(manifest) {
         resolver.errors.push(error);
     }
-    let (copies, unread) = super::copies::copies(tree);
+    let (copies, unread) = copies::copies(tree);
     resolver.errors.extend(unread);
-    resolver.foreign = super::copies::foreign(&copies);
+    resolver.foreign = copies::foreign(&copies);
     resolver.document.copies = copies;
     resolver.registries();
     resolver.products(manifest);
@@ -60,9 +65,9 @@ pub fn resolve(tree: &Tree) -> Result<Document, Vec<ReadError>> {
     resolver.interfaces();
     resolver.decisions();
     resolver.labels();
-    let crossed = super::copies::crossing(tree, &resolver.document);
+    let crossed = copies::crossing(tree, &resolver.document);
     resolver.errors.extend(crossed);
-    resolver.document.conflicts = super::resolve_conflicts::collect(tree);
+    resolver.document.conflicts = super::conflicts::collect(tree);
     if resolver.errors.is_empty() {
         Ok(resolver.document)
     } else {

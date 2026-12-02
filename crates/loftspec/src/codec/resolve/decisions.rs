@@ -1,9 +1,9 @@
 //! Decision records as typed decisions, with their `subject` edges (AC-806).
 
-use super::error::ReadError;
-use super::record::Rec;
-use super::resolve::{Resolver, checked, key, slug, text};
-use super::schema::field;
+use crate::codec::error::ReadError;
+use crate::codec::record::Rec;
+use crate::codec::resolve::{Resolver, checked, key, slug, text};
+use crate::codec::schema::field;
 use crate::decision::{
     Assessment, Consequence, ConsequenceKind, Decision, DecisionOption, DecisionState, Driver,
     DriverPayload, Rating, StateKind,
@@ -13,7 +13,7 @@ use crate::edge::SubjectRole;
 use crate::ids::{ConsequenceId, DecisionId, DriverId, ElementId, OptionId};
 
 impl Resolver<'_> {
-    pub(super) fn decision(&mut self, record: &Rec) -> Result<Decision, ReadError> {
+    pub(crate) fn decision(&mut self, record: &Rec) -> Result<Decision, ReadError> {
         let id = DecisionId::new(key(record, field::KEY));
         let source = ElementId::Decision(id);
         self.mentions(record, source)?;

@@ -5,14 +5,14 @@
 //! move, so the reader's checks of where each file lies wait for the document to be written
 //! again.
 
-use super::canon::canonicalize;
+use super::conflicts::{conflict_owner, rec};
 use super::error::{Problem, ReadError};
+use super::files::canon::canonicalize;
+use super::files::layout::{check_tree, parse_files};
 use super::files::write_files;
-use super::layout::{check_tree, parse_files};
 use super::record::conflict::{SideShape, side_shape};
 use super::record::{Mode, Rec, Val};
 use super::resolve::resolve;
-use super::resolve_conflicts::{conflict_owner, rec};
 use super::schema::{Item, Kind, Shape, field};
 use super::unresolve::unresolve;
 use crate::codec::schema;

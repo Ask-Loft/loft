@@ -1,16 +1,16 @@
 //! The records of a statement, a quality target and a decision's own fields.
 
-use super::record::{Rec, Val};
-use super::schema::Kind;
-use super::schema::field;
 use crate::attributes::{QualityBand, QualityTarget};
+use crate::codec::record::{Rec, Val};
+use crate::codec::schema::Kind;
+use crate::codec::schema::field;
 use crate::decision::{Decision, DecisionState, DriverPayload, NodeRef};
 use crate::identity::Key;
 use crate::slug::Slug;
 use crate::statement::Statement;
 
 /// A statement as `text`, or as `form` with its slots in template order (AC-751, AC-752).
-pub(super) fn statement(statement: &Statement) -> Rec {
+pub(crate) fn statement(statement: &Statement) -> Rec {
     let mut record = Rec::new(Kind::Statement);
     let form = match statement {
         Statement::Text(text) => {
@@ -31,7 +31,7 @@ pub(super) fn statement(statement: &Statement) -> Rec {
 }
 
 /// A quality target with its band (AC-764, AC-765).
-pub(super) fn target(target: &QualityTarget) -> Rec {
+pub(crate) fn target(target: &QualityTarget) -> Rec {
     let mut band = Rec::new(Kind::Band);
     let (lower, upper, value) = match &target.band {
         QualityBand::AtMost { upper } => (None, Some(upper), None),
@@ -56,7 +56,7 @@ pub(super) fn target(target: &QualityTarget) -> Rec {
 }
 
 /// A decision's own fields: everything but its subjects and mentions, which are edges.
-pub(super) fn decision_fields(decision: &Decision) -> Rec {
+pub(crate) fn decision_fields(decision: &Decision) -> Rec {
     let mut record = Rec::new(Kind::Decision);
     record.set_text(field::KEY, decision.id.key().to_string());
     record.set_text(field::SLUG, decision.slug.to_string());
@@ -102,7 +102,7 @@ pub(super) fn decision_fields(decision: &Decision) -> Rec {
 }
 
 /// A reference to the node `key` names in the copies under `handle`.
-pub(super) fn foreign_ref(handle: &Slug, key: Key) -> Val {
+pub(crate) fn foreign_ref(handle: &Slug, key: Key) -> Val {
     let mut record = Rec::new(Kind::ForeignRef);
     record.set_text(field::DOCUMENT, handle.as_str());
     record.set_text(field::KEY, key.to_string());
@@ -110,7 +110,7 @@ pub(super) fn foreign_ref(handle: &Slug, key: Key) -> Val {
 }
 
 /// A node reference: a held node's key, or `{formerLabel: <label>}` (AC-809).
-pub(super) fn node_ref(subject: NodeRef) -> Val {
+pub(crate) fn node_ref(subject: NodeRef) -> Val {
     match subject {
         NodeRef::Held(node) => Val::scalar(&node.key()),
         NodeRef::Former(label) => {

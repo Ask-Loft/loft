@@ -6,7 +6,7 @@ use crate::codec::schema;
 use std::collections::BTreeMap;
 
 use super::files::Tree;
-use super::node_files::filed_in_order;
+use super::files::node_files::filed_in_order;
 use super::record::conflict::{SideShape, side_shape};
 use super::record::{ConflictRec, Rec, Val};
 use super::schema::{Item, Kind, Shape, field};

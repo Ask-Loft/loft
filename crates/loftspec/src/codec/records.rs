@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 
 use serde_json::{Map, Value};
 
-use super::canon::canonicalize;
+use super::files::canon::canonicalize;
 use super::files::keyed_records;
 use super::record::{Rec, Val};
 use super::schema::{Field, Item, Kind, Scalar, field};

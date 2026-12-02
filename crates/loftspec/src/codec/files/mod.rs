@@ -1,6 +1,10 @@
 //! The files of a `spec/` tree, each read as the record its path names (F-6), and written
 //! back in canonical layout.
 
+pub(crate) mod canon;
+pub(crate) mod layout;
+pub(crate) mod node_files;
+
 use crate::codec::schema;
 use crate::paths::{LINT, Role};
 use std::collections::{BTreeMap, BTreeSet};

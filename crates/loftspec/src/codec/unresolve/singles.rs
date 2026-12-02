@@ -1,15 +1,15 @@
 //! The records of a document's single files as its tree holds them: the manifest, each binding
 //! of `spec/labels.yaml` and each entry of the tag, category and term registries.
 
-use super::record::{Rec, Val};
-use super::schema::{Kind, field};
-use super::unresolve::{keys, records};
 use crate::bindings::Binding;
+use crate::codec::record::{Rec, Val};
+use crate::codec::schema::{Kind, field};
+use crate::codec::unresolve::{keys, records};
 use crate::document::{CategoryEntry, Document, OtherDocument, TagEntry, TermEntry};
 use crate::identity::{Key, LabelPrefix};
 use std::num::NonZeroU64;
 
-pub(super) fn manifest(document: &Document) -> Rec {
+pub(crate) fn manifest(document: &Document) -> Rec {
     let mut record = Rec::new(Kind::Manifest);
     record.set_text(field::FORMAT, crate::FORMAT);
     record.set_text(field::ALGORITHM, crate::manifest::ALGORITHM);
@@ -57,7 +57,7 @@ fn other_document(other: &OtherDocument) -> Rec {
     record
 }
 
-pub(super) fn labels(document: &Document) -> Rec {
+pub(crate) fn labels(document: &Document) -> Rec {
     let mut counters = Rec::new(Kind::Counters);
     for prefix in LabelPrefix::ALL {
         let next = document.counters.next(prefix);
@@ -75,7 +75,7 @@ pub(super) fn labels(document: &Document) -> Rec {
 }
 
 /// A binding's record, as `spec/labels.yaml` holds it.
-pub(super) fn binding_record(binding: &Binding) -> Rec {
+pub(crate) fn binding_record(binding: &Binding) -> Rec {
     let mut record = Rec::new(Kind::Binding);
     record.set_text(field::KEY, binding.element.key().to_string());
     record.set_text(field::LABEL, binding.label.to_string());
@@ -99,7 +99,7 @@ pub(super) fn binding_record(binding: &Binding) -> Rec {
     record
 }
 
-pub(super) fn tag_record(tag: &TagEntry) -> Rec {
+pub(crate) fn tag_record(tag: &TagEntry) -> Rec {
     entry(
         Kind::TagEntry,
         tag.id.key(),
@@ -108,7 +108,7 @@ pub(super) fn tag_record(tag: &TagEntry) -> Rec {
     )
 }
 
-pub(super) fn category_record(category: &CategoryEntry) -> Rec {
+pub(crate) fn category_record(category: &CategoryEntry) -> Rec {
     let name = category.name.as_str();
     entry(
         Kind::CategoryEntry,
@@ -118,7 +118,7 @@ pub(super) fn category_record(category: &CategoryEntry) -> Rec {
     )
 }
 
-pub(super) fn term_record(term: &TermEntry) -> Rec {
+pub(crate) fn term_record(term: &TermEntry) -> Rec {
     let mut record = entry(Kind::TermEntry, term.id.key(), &term.name, &term.definition);
     if !term.aliases.is_empty() {
         let aliases = term.aliases.iter().map(Val::scalar).collect();
