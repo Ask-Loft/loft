@@ -31,8 +31,7 @@ use super::stream::stream;
 use super::trees;
 use crate::yard::event::host_in;
 use crate::yard::failure::Failure;
-use crate::yard::served;
-use crate::yard::{protocol, sessions};
+use crate::yard::{protocol, served, sessions};
 use yardlog::actor::identity::is_session_id;
 
 /// Answers the one request `connection` carries.

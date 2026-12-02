@@ -1,9 +1,11 @@
 //! What follows from the records without being written: the answer or outcome that counts, when
-//! a stage or task was listed, started and ended, who owns a stage, and a submission's state and
+//! a stage or task was listed, started and ended, the spans of a task's execution, who owns a
+//! stage, and a submission's state and
 //! sender. Records are ordered by their Act's time, and by key between two of one time, so two
 //! copies that hold the same records derive the same.
 
 use crate::actor::act::{Act, Actor, Agent, Time};
+use crate::actor::lineage::Lineage;
 use crate::log::{Block, Happened, Response, Submission, YardLog, order};
 use crate::record::body::{Body, Status, TaskState, View};
 use crate::record::keys::{BlockKey, Key, SubmissionKey};
@@ -213,6 +215,44 @@ pub fn published_after_close(log: &YardLog) -> Option<&Block> {
     })
 }
 
+/// One active execution attempt, closed on pause, completion or assignment handoff.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Execution {
+    pub started: Time,
+    pub ended: Option<Time>,
+    pub assignee: Option<Agent>,
+}
+
+/// Derives execution attempts without changing or duplicating the task's history.
+#[must_use]
+pub fn executions(block: &Block) -> Vec<Execution> {
+    let mut spans: Vec<Execution> = vec![];
+    for version in block.ordered() {
+        let Body::Task(task) = &version.body else {
+            return vec![];
+        };
+        let active = spans.last().filter(|span| span.ended.is_none());
+        let unchanged = active.is_some_and(|span| {
+            task.state == TaskState::Active
+                && Lineage::default().same_or_none(span.assignee.as_ref(), task.assignee.as_ref())
+        });
+        if unchanged {
+            continue;
+        }
+        if let Some(span) = spans.last_mut().filter(|span| span.ended.is_none()) {
+            span.ended = Some(version.act.at);
+        }
+        if task.state == TaskState::Active {
+            spans.push(Execution {
+                started: version.act.at,
+                ended: None,
+                assignee: task.assignee.clone(),
+            });
+        }
+    }
+    spans
+}
+
 /// A submission's state.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum State {
@@ -232,7 +272,7 @@ impl State {
     }
 }
 
-/// The Act of its send, or of the latest take-up.
+/// The Act of the send of `submission`, or of its latest take-up.
 #[must_use]
 pub fn sending(submission: &Submission) -> &Act {
     submission
@@ -244,7 +284,7 @@ pub fn sending(submission: &Submission) -> &Act {
         .expect("a submission records its send")
 }
 
-/// Who it counts as sent by.
+/// Who `submission` counts as sent by.
 #[must_use]
 pub fn sender(submission: &Submission) -> &Actor {
     &sending(submission).actor

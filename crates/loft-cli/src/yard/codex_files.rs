@@ -2,14 +2,15 @@
 //! adapter reads and writes the whole state there, and the guards, which replay a session's
 //! modes, read only the events the adapter has yet to post.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use loft_ports::sync::read_if_present;
 use serde::Deserialize;
+use serde::de::DeserializeOwned;
 use serde_json::Value;
 use yardlog::Agent;
 use yardlog_store::home::Home;
-use yardlog_store::lock;
+use yardlog_store::lock::{self, Locked};
 
 /// The host the Codex adapter records its agents under.
 pub const HOST: &str = "codex";
@@ -18,7 +19,7 @@ pub const HOST: &str = "codex";
 pub const STATE: &str = "state.json";
 
 /// The lock a session's adapter state is read and written under, in its directory.
-pub const LOCK: &str = "state.lock";
+const LOCK: &str = "state.lock";
 
 /// The directory of the Codex session `session`: under `PLUGIN_DATA`, or else `codex/` in the
 /// machine's home.
@@ -38,6 +39,29 @@ pub fn session_dir(session: &str) -> Result<PathBuf, String> {
     Ok(root.join(session))
 }
 
+/// Takes the lock of the session state in `dir`.
+///
+/// # Errors
+///
+/// The lock cannot be taken.
+pub fn lock(dir: &Path) -> Result<Locked, String> {
+    lock::lock(&dir.join(LOCK)).map_err(|error| error.to_string())
+}
+
+/// The session state in `dir`, or as much of it as `T` reads: its default where there is none.
+///
+/// # Errors
+///
+/// The state cannot be read, or does not read as `T`.
+pub fn read<T: DeserializeOwned + Default>(dir: &Path) -> Result<T, String> {
+    read_if_present(&dir.join(STATE))
+        .map_err(|e| e.to_string())?
+        .map_or_else(
+            || Ok(T::default()),
+            |bytes| serde_json::from_slice(&bytes).map_err(|e| e.to_string()),
+        )
+}
+
 /// The events of a session's state that are still to be posted.
 #[derive(Default, Deserialize)]
 #[serde(default)]
@@ -53,13 +77,15 @@ pub fn held(agent: &Agent) -> (Vec<Value>, Vec<Value>) {
     if agent.host != HOST {
         return (Vec::new(), Vec::new());
     }
-    let read = || -> Option<Held> {
-        let dir = session_dir(&agent.session).ok()?;
-        let _locked = lock::lock(&dir.join(LOCK)).ok()?;
-        match read_if_present(&dir.join(STATE)).ok()? {
-            Some(bytes) => serde_json::from_slice(&bytes).ok(),
-            None => Some(Held::default()),
-        }
+    session_dir(&agent.session).map_or_else(|_| (Vec::new(), Vec::new()), |dir| held_in(&dir))
+}
+
+/// The events the session state in `dir` still holds, as [`held`] gives them; none where the
+/// state cannot be read.
+pub fn held_in(dir: &Path) -> (Vec<Value>, Vec<Value>) {
+    let read = || -> Result<Held, String> {
+        let _locked = lock(dir)?;
+        read(dir)
     };
     let held = read().unwrap_or_default();
     (held.in_flight, held.events)

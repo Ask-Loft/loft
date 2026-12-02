@@ -303,7 +303,7 @@ pub struct ContinueArgs {
 }
 
 /// Parses an open adapter identifier before a command can write anything.
-pub fn host(value: &str) -> Result<String, String> {
+pub(super) fn host(value: &str) -> Result<String, String> {
     yardlog::actor::identity::is_host_id(value)
         .then(|| value.to_owned())
         .ok_or_else(|| "a host starts with a lowercase letter and holds at most 64 lowercase letters, digits or hyphens".to_owned())

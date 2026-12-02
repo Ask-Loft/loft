@@ -7,30 +7,40 @@ use std::collections::BTreeSet;
 use loftspec::identity::Key;
 use loftspec::model::bindings::Bindings;
 use loftspec::model::decision::NodeRef;
-use loftspec::model::document::Document;
 use loftspec::model::edge::{Edge, EdgeKind, EdgeTarget};
 use serde_json::{Value, json};
 
+use super::{Decided, Documents};
+
 /// The `realizes`, `provides` and `requires` edges between boxes drawn, as the tree holds them,
-/// and as the base did where the branch removed one of their ends; and the subject edges from
-/// each decision drawn to the box of each node it names, where that box is drawn: an added or
-/// changed decision's, of `in_tree`, as the tree holds them, and a removed decision's, of
-/// `in_base`, as the base did. `holds` tells whether the tree holds a node.
-pub(super) fn edges(
-    shown: &[Key],
-    (in_tree, in_base): (&BTreeSet<Key>, &BTreeSet<Key>),
-    (base, document): (&Document, &Document),
-    holds: impl Fn(&Key) -> bool,
-) -> Value {
+/// and as the base did where the branch removed one of their ends; and the subject edges from each decision drawn
+/// to the box of each node it names, where that box is drawn: an added or changed decision's as
+/// the tree holds them, and a removed decision's as the base did.
+pub(super) fn edges(shown: &[Key], decided: &[Decided], documents: &Documents<'_>) -> Value {
+    let Documents {
+        base,
+        document,
+        now,
+        ..
+    } = *documents;
     let drawn: BTreeSet<Key> = shown.iter().copied().collect();
+    let held = |removed: bool| -> BTreeSet<Key> {
+        decided
+            .iter()
+            .filter(|decision| decision.removed == removed)
+            .map(|decision| decision.key)
+            .collect()
+    };
+    let (in_tree, in_base) = (held(false), held(true));
     // A base edge between two nodes the tree holds is the tree's to draw, or not.
-    let both_held =
-        |edge: &&Edge| linked(edge).is_some_and(|(from, to, _)| [from, to].iter().all(&holds));
+    let both_held = |edge: &&Edge| {
+        linked(edge).is_some_and(|(from, to, _)| [from, to].iter().all(|key| now.holds(key)))
+    };
     let tree = (document.edges.iter())
-        .filter_map(|edge| drawn_edge(edge, &drawn, in_tree, &document.bindings));
+        .filter_map(|edge| drawn_edge(edge, &drawn, &in_tree, &document.bindings));
     let gone = (base.edges.iter())
         .filter(|edge| !both_held(edge))
-        .filter_map(|edge| drawn_edge(edge, &drawn, in_base, &base.bindings));
+        .filter_map(|edge| drawn_edge(edge, &drawn, &in_base, &base.bindings));
     let found: BTreeSet<Drawn> = tree.chain(gone).collect();
     let edges = found.into_iter().map(|(from, to, kind, role)| {
         let mut edge = json!({ "from": from, "to": to, "kind": kind });

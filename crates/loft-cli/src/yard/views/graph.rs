@@ -7,6 +7,8 @@
 //! diff gives the words of every added, changed and removed node and decision, before and after,
 //! and the subjects each decision gained and lost.
 
+mod edges;
+
 use std::collections::{BTreeMap, BTreeSet};
 
 use loftspec::compare::diff::{
@@ -23,8 +25,8 @@ use loftspec::model::node::Node;
 use serde_json::{Value, json};
 
 use super::graph_copies::{Copies, gained_interfaces, other_documents};
-use super::graph_edges::edges;
 use super::words;
+use edges::edges;
 
 /// One keyed node of a document: what a box or a tree line shows of it, and the node above it.
 #[derive(Debug, Clone)]
@@ -63,7 +65,7 @@ impl Within<'_> {
 }
 
 /// Each keyed node of a document, by its key, in the document's order.
-pub(super) struct Walked {
+struct Walked {
     entries: BTreeMap<Key, Entry>,
     order: Vec<Key>,
 }
@@ -152,14 +154,7 @@ pub fn report(base: &Document, document: &Document) -> Value {
         then: &then,
     };
     let decided = decisions(&decided, &documents);
-    let drawn = |removed: bool| -> BTreeSet<Key> {
-        (decided.iter())
-            .filter(|decision| decision.removed == removed)
-            .map(|decision| decision.key)
-            .collect()
-    };
-    let in_lists = (&drawn(false), &drawn(true));
-    let edges = edges(&shown, in_lists, (base, document), |key| now.holds(key));
+    let edges = edges(&shown, &decided, &documents);
     // Only a decision's entry in the diff lists its subjects; its box needs none.
     let (boxes, listed): (Vec<Value>, Vec<Value>) = decided
         .into_iter()
@@ -336,7 +331,7 @@ fn nodes(
 
 /// A decision the diagram draws: its key, whether only the base holds it, its entry, and the
 /// subjects it gained and lost, which only its entry in the diff lists.
-pub(super) struct Decided {
+struct Decided {
     pub key: Key,
     pub removed: bool,
     entry: Value,
@@ -344,7 +339,7 @@ pub(super) struct Decided {
 }
 
 /// The two documents compared and their keyed nodes.
-pub(super) struct Documents<'a> {
+struct Documents<'a> {
     pub base: &'a Document,
     pub document: &'a Document,
     pub now: &'a Walked,

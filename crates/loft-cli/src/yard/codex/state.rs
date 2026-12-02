@@ -4,13 +4,13 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::PathBuf;
 
-use loft_ports::sync::{read_if_present, replace_synced};
+use loft_ports::sync::replace_synced;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use yardlog_store::lock::{self, Locked};
+use yardlog_store::lock::Locked;
 
 use super::Result;
-use crate::yard::codex_files::{self, LOCK, STATE};
+use crate::yard::codex_files::{self, STATE};
 
 #[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -103,16 +103,11 @@ impl Files {
     }
 
     pub fn lock(&self) -> Result<Locked> {
-        lock::lock(&self.0.join(LOCK)).map_err(|error| error.to_string())
+        codex_files::lock(&self.0)
     }
 
     pub fn read(&self) -> Result<State> {
-        read_if_present(&self.0.join(STATE))
-            .map_err(|e| e.to_string())?
-            .map_or_else(
-                || Ok(State::default()),
-                |bytes| serde_json::from_slice(&bytes).map_err(|e| e.to_string()),
-            )
+        codex_files::read(&self.0)
     }
 
     /// Looks at the state under the session lock.
@@ -160,6 +155,28 @@ mod tests {
             .unwrap();
         assert!(files.peek(|state| state.stopped).unwrap());
         assert!(root.join("state.json").exists());
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn the_guards_read_the_events_the_adapter_state_still_holds() {
+        let root = std::env::temp_dir().join(format!("codex-held-{}", uuid::Uuid::new_v4()));
+        let files = Files(root.clone());
+        files
+            .update(|state| {
+                state.in_flight = vec![json!({"n": 1})];
+                state.keep(vec![json!({"n": 2}), json!({"n": 3})]);
+                state.stopped = true;
+                Ok(())
+            })
+            .unwrap();
+        assert_eq!(
+            crate::yard::codex_files::held_in(&root),
+            (
+                vec![json!({"n": 1})],
+                vec![json!({"n": 2}), json!({"n": 3})]
+            )
+        );
         std::fs::remove_dir_all(root).unwrap();
     }
 

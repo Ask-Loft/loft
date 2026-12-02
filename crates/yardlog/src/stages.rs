@@ -1,48 +1,9 @@
 //! The stage an agent works in, which every part of Yard Client that asks where an agent's work
-//! counts takes from here; the tasks assigned to each agent; and the spans of a task's execution,
-//! derived from its immutable versions.
+//! counts takes from here, and the tasks assigned to each agent.
 
 use crate::log::{Block, StageFile};
 use crate::record::body::{Body, Task, TaskState};
-use crate::{Agent, Lineage, StageKey, Time, YardLog, query};
-
-/// One active execution attempt, closed on pause, completion or assignment handoff.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Execution {
-    pub started: Time,
-    pub ended: Option<Time>,
-    pub assignee: Option<Agent>,
-}
-
-/// Derives execution attempts without changing or duplicating the task's history.
-#[must_use]
-pub fn executions(block: &Block) -> Vec<Execution> {
-    let mut spans: Vec<Execution> = vec![];
-    for version in block.ordered() {
-        let Body::Task(task) = &version.body else {
-            return vec![];
-        };
-        let active = spans.last().filter(|span| span.ended.is_none());
-        let unchanged = active.is_some_and(|span| {
-            task.state == TaskState::Active
-                && Lineage::default().same_or_none(span.assignee.as_ref(), task.assignee.as_ref())
-        });
-        if unchanged {
-            continue;
-        }
-        if let Some(span) = spans.last_mut().filter(|span| span.ended.is_none()) {
-            span.ended = Some(version.act.at);
-        }
-        if task.state == TaskState::Active {
-            spans.push(Execution {
-                started: version.act.at,
-                ended: None,
-                assignee: task.assignee.clone(),
-            });
-        }
-    }
-    spans
-}
+use crate::{Agent, StageKey, YardLog, query};
 
 /// Whether an identified agent has no delegated execution, one stage, or ambiguous stages.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

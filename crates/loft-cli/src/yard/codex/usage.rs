@@ -27,25 +27,31 @@ fn counters(value: &Value) -> Option<Counters> {
     }
     Some(read)
 }
+
 /// Whether `counters` count nothing.
 fn zero(counters: &Counters) -> bool {
     counters.input == 0 && counters.output == 0 && counters.write.unwrap_or(0) == 0
 }
+
 /// Whether `total` counts less than `previous` did, as after a reset.
-fn reset(total: &Counters, previous: &Counters) -> bool {
+fn was_reset(total: &Counters, previous: &Counters) -> bool {
     total.input < previous.input
         || total.cached < previous.cached
         || total.output < previous.output
         || total.write.zip(previous.write).is_some_and(|(a, b)| a < b)
 }
+
 /// Whether `total` grew by more than `last` since `previous`, as when a report was skipped.
 fn skips(total: &Counters, previous: &Counters, last: &Counters) -> bool {
     total.input.saturating_sub(previous.input) > last.input
         || total.output.saturating_sub(previous.output) > last.output
 }
+
 /// The tokens and their source, classified by [`classify`].
 fn tokens(counters: &Counters, account: Account) -> (Value, Value) {
-    let mut tokens = json!({"input":counters.input-counters.cached,"cacheRead":counters.cached,"output":counters.output});
+    let input = counters.input - counters.cached;
+    let mut tokens =
+        json!({"input": input, "cacheRead": counters.cached, "output": counters.output});
     let mut source = json!({"account":account});
     if let Some(write) = counters.write {
         tokens["cacheWrite"] = json!(write);
@@ -193,7 +199,7 @@ pub fn observe(state: &mut State, thread: &str, turn: &str, usage: &Value, at: &
     if previous.is_some_and(|p| p.snapshot == total) {
         return true;
     }
-    let reset = previous.is_some_and(|p| reset(&total, &p.snapshot));
+    let reset = previous.is_some_and(|p| was_reset(&total, &p.snapshot));
     let generation = previous.map_or(0, |p| p.generation + u64::from(reset));
     let skipped = !reset && previous.is_some_and(|p| skips(&total, &p.snapshot, &last));
     let id = identity(&json!([thread, turn, generation, total]));

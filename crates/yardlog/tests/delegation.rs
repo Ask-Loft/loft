@@ -3,7 +3,7 @@
 use serde_json::{Value, json};
 use yardlog::record::body::Body;
 use yardlog::write::Refusal;
-use yardlog::{Agent, YardLog, query, stages};
+use yardlog::{Agent, YardLog, query};
 
 use crate::common::{at, context, handle, main_agent, opened, try_write, write};
 
@@ -194,7 +194,7 @@ fn task_execution_spans_end_on_pause_and_handoff_then_resume_separately() {
         );
     }
     let task = log.find(&handle("one")).unwrap();
-    let spans = stages::executions(task);
+    let spans = query::executions(task);
     assert_eq!(
         spans
             .iter()

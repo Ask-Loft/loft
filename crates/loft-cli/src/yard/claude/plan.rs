@@ -61,10 +61,8 @@ fn newest(hook: &Hook, port: u16) -> Option<String> {
         })
         .filter(|submission| submission.blocks.iter().any(|key| in_plan_mode(log, *key)))
         .max_by_key(|submission| {
-            (
-                query::sending(submission).at,
-                query::sending(submission).revision,
-            )
+            let sent = query::sending(submission);
+            (sent.at, sent.revision)
         })
         .map(|submission| submission.key.to_string())
 }

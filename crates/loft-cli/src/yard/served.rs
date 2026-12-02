@@ -8,9 +8,9 @@ use serde_json::{Value, json};
 use yardlog_store::git::YardGit;
 use yardlog_store::home::{Home, HomeFile};
 
-use crate::yard::event::strings;
-use crate::yard::failure::Failure;
-use crate::yard::home_json;
+use super::event::strings;
+use super::failure::Failure;
+use super::home_json;
 
 /// What `~/.yard/trees.json` holds: the trees served.
 #[derive(Default)]

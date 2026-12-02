@@ -8,7 +8,7 @@
 use serde_json::{Map, Value, json};
 use yardlog::log::{Arrival, Block, Given, Response, Version};
 use yardlog::record::body::{Body, Choice, Loft, Reason, Recorded};
-use yardlog::{Act, Actor, BlockKey, YardLog, query, stages};
+use yardlog::{Act, Actor, BlockKey, YardLog, query};
 
 /// An actor: an agent by its host and session and, for a subagent, its id and type; or the
 /// person by name and email.
@@ -35,13 +35,13 @@ pub fn act(act: &Act) -> Value {
 }
 
 /// Inserts `value` under `name` where there is one.
-pub(super) fn put(fields: &mut Map<String, Value>, name: &str, value: Option<Value>) {
+fn put(fields: &mut Map<String, Value>, name: &str, value: Option<Value>) {
     if let Some(value) = value {
         fields.insert(name.to_owned(), value);
     }
 }
 
-pub(super) fn text(value: Option<&String>) -> Option<Value> {
+fn text(value: Option<&String>) -> Option<Value> {
     value.map(|text| json!(text))
 }
 
@@ -125,7 +125,7 @@ pub fn body(body: &Body) -> Value {
                 fields.insert("preapprovesSpecEdits".to_owned(), json!(true));
             }
         }
-        Body::Loft(loft) => return self::loft(loft),
+        Body::Loft(loft) => return loft_body(loft),
     }
     Value::Object(fields)
 }
@@ -211,7 +211,7 @@ pub fn block(log: &YardLog, block: &Block, stage: Option<&Block>, every_version:
     }
     times(&mut fields, block);
     if block.kind == yardlog::record::body::Kind::Task {
-        let executions: Vec<_> = stages::executions(block)
+        let executions: Vec<_> = query::executions(block)
             .into_iter()
             .map(|span| {
                 let mut value = json!({"started":span.started.to_string()});
@@ -257,7 +257,7 @@ fn times(fields: &mut Map<String, Value>, block: &Block) {
     }
 }
 
-pub fn loft(loft: &Loft) -> Value {
+fn loft_body(loft: &Loft) -> Value {
     let mut fields = Map::new();
     fields.insert("view".to_owned(), json!(loft.view.as_str()));
     put(&mut fields, "note", text(loft.note.as_ref()));
