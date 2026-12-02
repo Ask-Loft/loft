@@ -1,7 +1,7 @@
 //! The addresses of the services `loft` talks to, each replaced by its environment variable
 //! when that is set and not empty.
 
-use crate::machine::environment;
+use super::environment;
 
 /// Where the command events go.
 pub const COLLECTOR: &str = "https://askloft.ai/api/telemetry";

@@ -5,9 +5,9 @@
 use loftspec::change::publish::PublishedAt;
 use serde_json::{Map, Value, json};
 
+use super::switches::{Switch, TELEMETRY, UPDATE_CHECK};
 use crate::finish::Finished;
 use crate::json;
-use crate::machine::switches::{Switch, TELEMETRY, UPDATE_CHECK};
 use crate::machine::{endpoints, settings};
 use crate::out::outln;
 use crate::stop::Stop;

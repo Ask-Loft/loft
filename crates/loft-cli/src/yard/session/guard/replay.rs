@@ -12,9 +12,8 @@ use yardlog::modes::{Mode, Modes};
 use yardlog::{Agent, YardLog, actor::identity, stages};
 use yardlog_store::home::Home;
 
-use crate::yard::session::codex_files;
 use crate::yard::session::event::Event;
-use crate::yard::session::totals;
+use crate::yard::session::{codex_files, totals};
 
 /// What a session's events tell a guard of an agent.
 pub struct Replayed {

@@ -13,9 +13,9 @@ use yardlog_store::git::YardGit;
 use yardlog_store::home::{Home, HomeFile};
 use yardlog_store::{Held, Place, YardStore};
 
-use crate::yard::caller::{Continuations, Identity};
-use crate::yard::failure::Failure;
-use crate::yard::home_json;
+use super::caller::{Continuations, Identity};
+use super::failure::Failure;
+use super::home_json;
 
 /// Records that `agent` wrote Yard Log in the worktree `tree` at `at`, dropping the worktrees
 /// that no longer exist.

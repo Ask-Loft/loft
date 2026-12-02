@@ -29,11 +29,11 @@ use yardlog::Time;
 
 use crate::finish::Finished;
 use commands::{
-    answer, close, consultation, page_command, protocol, published, read, task, wait, withdraw,
-    write,
+    answer, close, consultation, continuation, page_command, protocol, published, read, task, wait,
+    withdraw, write,
 };
 use failure::Failure;
-use hosts::{claude, codex, continuation, upgrade};
+use hosts::{claude, codex, upgrade};
 
 /// A `loft yard` command and its arguments.
 #[derive(Subcommand)]

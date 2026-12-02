@@ -25,12 +25,12 @@ use loftspec::model::hash::DocumentHashes;
 use loftspec_store::FileStore;
 use serde_json::{Map, Value, json};
 
+use super::locate::Parsed;
+use super::opened::Opened;
 use crate::finish::Finished;
 use crate::json;
 use crate::out::outln;
 use crate::stop::Stop;
-use crate::tree::locate::Parsed;
-use crate::tree::opened::Opened;
 
 /// The schema `--format json` writes to, by name and version.
 const SCHEMA: &str = "loft-reconcile/3";

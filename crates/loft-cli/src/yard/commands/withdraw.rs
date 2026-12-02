@@ -7,10 +7,10 @@ use std::path::Path;
 use serde_json::json;
 use yardlog::{Key, SubmissionKey};
 
+use super::change;
 use crate::finish::Finished;
 use crate::yard::args::WithdrawArgs;
 use crate::yard::caller::Caller;
-use crate::yard::commands::change;
 use crate::yard::failure::{self, Failure};
 use crate::yard::working_tree::{Follows, sent_to};
 

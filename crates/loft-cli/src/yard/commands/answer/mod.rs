@@ -4,6 +4,8 @@
 //! that answer, and the later one is refused and named; a block in no open submission refuses
 //! the whole run.
 
+pub mod answer_input;
+
 use std::path::Path;
 use std::process::ExitCode;
 
@@ -12,17 +14,17 @@ use yardlog::query::{self, State};
 use yardlog::write::respond::{Answered, Answering, Reply};
 use yardlog::{Actor, BlockKey, Channel, Handle, Key, YardLog};
 
+use super::change::refusal;
 use crate::finish::Finished;
 use crate::json;
 use crate::out::outln;
 use crate::yard::args::AnswerArgs;
 use crate::yard::branch::{self, Branch, Unapplied};
 use crate::yard::caller::{Caller, Continuations};
-use crate::yard::commands::answer_input::{self, Named};
-use crate::yard::commands::change::refusal;
 use crate::yard::failure::{self, Failure};
 use crate::yard::plan_end;
 use crate::yard::working_tree::{Follows, sent_to, target};
+use answer_input::Named;
 
 const SCHEMA: &str = "loft-yard-answer/1";
 pub const OUTCOME: &str = "answered";

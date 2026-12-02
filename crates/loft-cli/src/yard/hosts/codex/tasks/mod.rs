@@ -13,11 +13,11 @@ use yardlog::record::body::{Body, Task, TaskState, TaskType};
 use yardlog::write::task_change::input;
 use yardlog::{Agent, Handle, YardLog, query, stages};
 
-use crate::yard::hosts::codex::Result;
-use crate::yard::hosts::codex::commands::{self, Caller};
-use crate::yard::hosts::codex::tasks::task_bindings::Reference;
-use crate::yard::hosts::codex::tasks::task_writes::wrote;
-use crate::yard::hosts::codex::translate::{Hook, HookKind};
+use super::Result;
+use super::commands::{self, Caller};
+use super::translate::{Hook, HookKind};
+use task_bindings::Reference;
+use task_writes::wrote;
 
 fn successful(response: &Value) -> bool {
     response

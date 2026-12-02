@@ -10,9 +10,9 @@ mod tokens;
 use std::path::Path;
 use std::time::Instant;
 
+use super::network::{self, Job};
+use super::switches::TELEMETRY;
 use crate::finish::Finished;
-use crate::machine::network::{self, Job};
-use crate::machine::switches::TELEMETRY;
 use crate::machine::{endpoints, settings};
 use crate::out::errln;
 

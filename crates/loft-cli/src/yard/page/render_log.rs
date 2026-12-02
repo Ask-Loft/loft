@@ -8,8 +8,8 @@ use yardlog::YardLog;
 use yardlog::log::{Submission, reached};
 use yardlog::query::{self, State};
 
+use super::render::{act, actor, block};
 use crate::yard::caller::{Continuations, Identity};
-use crate::yard::page::render::{act, actor, block};
 
 /// What a read returns of Yard Log.
 pub struct Selection {

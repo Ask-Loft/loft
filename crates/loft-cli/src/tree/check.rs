@@ -15,12 +15,12 @@ use loftspec::inspect::lint::{Finding, Severity};
 use loftspec_store::repository::GitCommand;
 use serde_json::{Map, Value, json};
 
+use super::base;
 use crate::finish::Finished;
 use crate::json;
 use crate::machine::version;
 use crate::out::outln;
 use crate::stop::{self, Stop};
-use crate::tree::base;
 
 /// The schema `--format json` writes to, by name and version (RQ-156).
 const SCHEMA: &str = "loft-check/3";

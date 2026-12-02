@@ -23,7 +23,9 @@ use crate::finish::Finished;
 use crate::json;
 use crate::out::format::Output;
 use crate::stop::Stop;
+use crate::yard::failure::Failure;
 use crate::yard::session::codex_files::STATE;
+use delivery::notification_hooks::Disposition;
 
 type Result<T> = std::result::Result<T, String>;
 
@@ -130,11 +132,11 @@ fn end_served(hook: &translate::Hook) -> Result<()> {
     })
 }
 
-pub(in crate::yard) fn message(error: crate::yard::failure::Failure) -> String {
+pub(super) fn message(error: Failure) -> String {
     match error {
-        crate::yard::failure::Failure::Usage(message) => message,
-        crate::yard::failure::Failure::Stopped(stop) => stop.lines.join("; "),
-        crate::yard::failure::Failure::Refused { errors, .. } => json!(errors).to_string(),
+        Failure::Usage(message) => message,
+        Failure::Stopped(stop) => stop.lines.join("; "),
+        Failure::Refused { errors, .. } => json!(errors).to_string(),
     }
 }
 
@@ -166,7 +168,7 @@ fn handle(hook: &translate::Hook, port: u16) -> Result<Value> {
         let caller = hook.caller(state);
         let disposition =
             delivery::notification_hooks::record(hook, caller.as_ref(), &mut state.notifications);
-        if disposition == delivery::notification_hooks::Disposition::Canceled {
+        if disposition == Disposition::Canceled {
             return Ok((caller, disposition, false, None));
         }
         let events = translate::events(hook, state, &consulted, spec)?;
@@ -189,7 +191,7 @@ fn handle(hook: &translate::Hook, port: u16) -> Result<Value> {
         let ended = key.is_some_and(|key| state.ended_tasks.contains(&key));
         Ok((caller, disposition, ended, guarded))
     })?;
-    if disposition == delivery::notification_hooks::Disposition::Canceled {
+    if disposition == Disposition::Canceled {
         return Ok(
             json!({"decision":"block","reason":"This Yard notification was canceled after native interruption or session end."}),
         );
@@ -205,7 +207,7 @@ fn handle(hook: &translate::Hook, port: u16) -> Result<Value> {
             let _ = tasks::mirror(hook, caller, port);
         }
     }
-    if disposition != delivery::notification_hooks::Disposition::Notification {
+    if disposition != Disposition::Notification {
         usage::observer::readiness(&files, hook);
     }
     if let Some(reply) = guarded

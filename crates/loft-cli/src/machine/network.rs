@@ -6,16 +6,15 @@
 //! an address's origin, and whether two addresses lie on one, as the parser its requests use
 //! reads them.
 
-use std::fmt;
 use std::net::IpAddr;
 use std::sync::mpsc;
-use std::thread;
 use std::time::{Duration, Instant};
+use std::{fmt, thread};
 
 use ureq::Agent;
 use ureq::http::Uri;
 
-use crate::machine::version::VERSION;
+use super::version::VERSION;
 
 /// The most the network client adds to a command run.
 const LIMIT: Duration = Duration::from_millis(500);

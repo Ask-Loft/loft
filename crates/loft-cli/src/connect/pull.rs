@@ -17,9 +17,9 @@ use loftspec_store::FileStore;
 use loftspec_store::journal::{self, Changes, RootPath};
 use serde_json::{Value, json};
 
-use crate::connect::remote::head::{self, Head};
-use crate::connect::remote::states::{self, StateError};
-use crate::connect::remote::{self, Client, RemoteError, files, history};
+use super::remote::head::{self, Head};
+use super::remote::states::{self, StateError};
+use super::remote::{self, Client, RemoteError, files, history};
 use crate::finish::Finished;
 use crate::out::{errln, outln};
 use crate::stop::Stop;

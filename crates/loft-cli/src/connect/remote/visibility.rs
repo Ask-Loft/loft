@@ -3,7 +3,7 @@
 
 use serde_json::Value;
 
-use crate::connect::remote::RemoteError;
+use super::RemoteError;
 use crate::out::errln;
 
 /// To whom a remote serves a document.

@@ -32,7 +32,7 @@ pub fn run(root: &Path, args: WriteArgs) -> Finished {
             "Yard Log of {} at revision {}; {}",
             fields["branch"].as_str().unwrap_or_default(),
             fields["revision"],
-            crate::yard::commands::read::page_line(&fields["page"])
+            super::read::page_line(&fields["page"])
         );
         for warning in fields["warnings"].as_array().into_iter().flatten() {
             text.push_str("\nwarning: ");
@@ -184,7 +184,7 @@ fn apply(
 
 /// Whether `inputs` make a stage `active` that `current` does not hold as `active` (the Feature
 /// "Keep each agent's mode"): writing again a stage already active moves its writer nowhere.
-pub(in crate::yard) fn activates(current: Option<&YardLog>, inputs: &[Input]) -> bool {
+fn activates(current: Option<&YardLog>, inputs: &[Input]) -> bool {
     inputs.iter().any(|input| {
         let Request::Stage(stage) = &input.request else {
             return false;
@@ -243,7 +243,7 @@ fn fault(fault: &Fault) -> Value {
 
 /// The result of a refused batch: each fault, and for a stale batch each block changed since
 /// its base revision, with its current version.
-pub(in crate::yard) fn refusal_of(branch: &Branch, held: &Held, refusal: &Refusal) -> Failure {
+pub(super) fn refusal_of(branch: &Branch, held: &Held, refusal: &Refusal) -> Failure {
     let message = refusal.to_string();
     let errors = match refusal {
         Refusal::Faults(faults) => faults.iter().map(fault).collect(),

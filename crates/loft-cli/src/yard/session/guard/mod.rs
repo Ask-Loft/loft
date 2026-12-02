@@ -20,10 +20,10 @@ use yardlog::modes::Mode;
 use yardlog::{Agent, Time, YardLog};
 use yardlog_store::home::Home;
 
+use super::consult::Commit;
+use super::event;
 use crate::yard::args::{Beyond, DEFAULT_PORT};
 use crate::yard::branch::{Branch, log_of};
-use crate::yard::session::consult::Commit;
-use crate::yard::session::event;
 use crate::yard::working_tree;
 use replay::replay;
 
@@ -258,7 +258,7 @@ pub fn unknown_level(root: &Path) -> Option<String> {
 
 /// Whether git says the `spec/` of the worktree whose top is `root` holds no change.
 fn spec_clean(root: &Path) -> bool {
-    crate::yard::session::spec_state::changed(None, root).is_some_and(|(_, changed)| !changed)
+    super::spec_state::changed(None, root).is_some_and(|(_, changed)| !changed)
 }
 
 /// The file at `path`, placed against the tree whose top is `root`, both by their real paths:

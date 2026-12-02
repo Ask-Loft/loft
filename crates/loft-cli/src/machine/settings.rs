@@ -7,7 +7,7 @@ use std::{fmt, fs, io, process};
 
 use serde_json::{Value, json};
 
-use crate::machine::environment;
+use super::environment;
 
 /// A settings file that could not be written.
 #[derive(Debug)]

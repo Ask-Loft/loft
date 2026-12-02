@@ -7,9 +7,9 @@ use std::fmt::Write as _;
 
 use serde_json::{Value, json};
 
-use crate::yard::hosts::codex::Result;
-use crate::yard::hosts::codex::commands::Caller;
-use crate::yard::hosts::codex::translate::Hook;
+use super::Result;
+use super::commands::Caller;
+use super::translate::Hook;
 use crate::yard::page::briefing::clipped;
 
 /// The context as the caller starts, from the read of its `briefing`.
@@ -51,15 +51,15 @@ fn output(hook: &Hook, text: &str) -> Value {
 }
 
 fn notifications(hook: &Hook, caller: &Caller) -> &'static str {
-    let delivery = crate::yard::hosts::codex::state::Files::of_session(hook.session())
+    let delivery = super::state::Files::of_session(hook.session())
         .and_then(|files| files.read())
         .map(|s| s.notifications.availability(caller.thread()))
         .unwrap_or_default();
     match delivery {
-        crate::yard::hosts::codex::notification_state::Availability::Available => {
+        super::notification_state::Availability::Available => {
             "Yard decision notifications are available; after submitting, you may end the turn while the worker monitors the decision."
         }
-        crate::yard::hosts::codex::notification_state::Availability::Uncertain => {
+        super::notification_state::Availability::Uncertain => {
             "Yard decision notification delivery is uncertain; unread work is retried after receipt checks, with an exceptional duplicate possible."
         }
         _ => {

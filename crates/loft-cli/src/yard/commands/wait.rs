@@ -19,12 +19,13 @@ use yardlog_store::home::Home;
 use yardlog_store::lock::Locked;
 use yardlog_store::{Held, YardStoreError};
 
+use super::change::refusal;
 use crate::finish::Finished;
 use crate::yard::args::WaitArgs;
 use crate::yard::branch::{Branch, Unapplied, log_of, revision_of};
 use crate::yard::caller::{Caller, Continuations};
-use crate::yard::commands::change::refusal;
 use crate::yard::failure::{self, Failure};
+use crate::yard::now;
 use crate::yard::page::render;
 use crate::yard::page::standing::{Standing, standing};
 use crate::yard::working_tree::{Follows, sent_to, target};
@@ -96,7 +97,7 @@ fn waiting(dir: &Path, args: WaitArgs, lease: Lease) -> Result<(&'static str, Va
     };
     let branch = Branch::locate(&dir, args.beyond)?;
     let home = Home::from_env();
-    let at = crate::yard::now()?;
+    let at = now()?;
     let agent = caller.agent().clone();
     let settler = agent.clone();
     let held = branch.open(at, || Ok(yardlog::Actor::Agent(settler)))?;
@@ -193,7 +194,7 @@ impl Waiter<'_> {
             return Err(self.refused(held, failure::error("no-submission", &message)));
         };
         let continuations = Continuations::read(self.home.as_ref())?;
-        let at = crate::yard::now()?;
+        let at = now()?;
         match standing(found, &self.agent, &continuations, self.home.as_ref(), at)? {
             Standing::Own => Ok(false),
             Standing::TakeUp => Ok(true),

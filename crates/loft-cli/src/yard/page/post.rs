@@ -17,7 +17,7 @@ pub fn post(home: &Home, port: u16, path: &str, body: &Value) -> bool {
 /// Posts `body`, one event or a batch of them, to the page server `~/.yard/server.json` names
 /// while it runs; whether it accepted them. With no page server running, nothing is posted.
 pub fn events(home: &Home, body: &Value) -> bool {
-    match crate::yard::page::running(home) {
+    match super::running(home) {
         Ok(Some(running)) => post(home, running.port, "/api/events", body),
         _ => false,
     }

@@ -8,9 +8,9 @@ use yardlog::log::Submission;
 use yardlog::{Actor, Agent, Time, query};
 use yardlog_store::home::Home;
 
+use super::sessions;
 use crate::yard::caller::Continuations;
 use crate::yard::failure;
-use crate::yard::page::sessions;
 
 /// How the calling agent stands to a submission.
 pub enum Standing {

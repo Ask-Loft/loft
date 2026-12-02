@@ -17,10 +17,10 @@ use loftspec::paths::{LABELS, SpecPath};
 use loftspec_store::FileStore;
 use serde_json::{Value, json};
 
-use crate::connect::interface;
-use crate::connect::remote::head::{self, Head};
-use crate::connect::remote::visibility::Visibility;
-use crate::connect::remote::{self, Client, RemoteError, files, history, sha256_hex};
+use super::interface;
+use super::remote::head::{self, Head};
+use super::remote::visibility::Visibility;
+use super::remote::{self, Client, RemoteError, files, history, sha256_hex};
 use crate::escaped::{self, Escaped};
 
 /// What a connected document is, as every refusal to publish one names it.

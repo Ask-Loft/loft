@@ -11,7 +11,6 @@ use yardlog_store::home::{Home, HomeFile};
 
 use crate::machine::version::{VERSION, Version};
 use crate::yard::failure::Failure;
-
 pub use crate::yard::page::{Running, running};
 
 /// How `version` compares with this `loft`'s: a version that does not read counts as older.

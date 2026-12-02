@@ -13,16 +13,15 @@ mod settings;
 mod write;
 mod yard;
 
-use std::fmt;
-use std::io;
 use std::path::Path;
+use std::{fmt, io};
 
 use serde_json::json;
 
+use super::setup;
 use crate::finish::Finished;
 use crate::json;
 use crate::out::outln;
-use crate::project::setup;
 use crate::stop::Stop;
 
 use compose::Host;

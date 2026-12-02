@@ -10,7 +10,7 @@ use serde_json::{Map, Value, json};
 use yardlog_store::git::YardGit;
 use yardlog_store::home::Home;
 
-use crate::yard::hosts::codex::translate::{Hook, HookKind};
+use super::translate::{Hook, HookKind};
 use crate::yard::page::served;
 use crate::yard::session::consult::{
     Class, Word, class_of, commands_of, loft_names, ordered, patched, read_paths, runs_in,

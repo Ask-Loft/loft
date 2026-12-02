@@ -21,17 +21,14 @@ use std::sync::atomic::Ordering;
 
 use serde_json::{Value, json};
 
+use super::guard::{Access, admit};
+use super::http::{self, Request, Response};
+use super::listener::{Connection, Reached};
+use super::stream::stream;
+use super::{Server, assets, logs, trees};
 use crate::yard::commands::protocol;
 use crate::yard::failure::Failure;
 use crate::yard::page::{served, sessions};
-use crate::yard::serve::Server;
-use crate::yard::serve::assets;
-use crate::yard::serve::guard::{Access, admit};
-use crate::yard::serve::http::{self, Request, Response};
-use crate::yard::serve::listener::{Connection, Reached};
-use crate::yard::serve::logs;
-use crate::yard::serve::stream::stream;
-use crate::yard::serve::trees;
 use crate::yard::session::event::host_in;
 use yardlog::actor::identity::is_session_id;
 

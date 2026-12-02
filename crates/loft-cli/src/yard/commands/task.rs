@@ -17,6 +17,7 @@ use crate::yard::args::TaskArgs;
 use crate::yard::branch::{self, Branch, Unapplied};
 use crate::yard::caller::Caller;
 use crate::yard::failure::{self, Failure};
+use crate::yard::now;
 use crate::yard::working_tree::{self, Follows, wrote};
 
 const SCHEMA: &str = "loft-yard-task/1";
@@ -60,14 +61,14 @@ pub(in crate::yard) fn under_lock<T>(
     change: impl FnOnce(&mut YardLog, &Context) -> Change<T>,
 ) -> Result<Locked<T>, Failure> {
     let settler = agent.clone();
-    let held = branch.open(crate::yard::now()?, || Ok(Actor::Agent(settler)))?;
+    let held = branch.open(now()?, || Ok(Actor::Agent(settler)))?;
     branch.refuse_if_merged(&held)?;
     let applied = branch.update(|current| {
         let Some(mut log) = current else {
             return Err(Unapplied::Refused(Stop::Absent));
         };
         let context = Context {
-            at: crate::yard::now().map_err(Unapplied::Failed)?,
+            at: now().map_err(Unapplied::Failed)?,
             agent: agent.clone(),
             base: None,
             send: false,
@@ -80,7 +81,7 @@ pub(in crate::yard) fn under_lock<T>(
         }
     })?;
     if applied.is_ok() {
-        wrote(agent, branch.tree(), crate::yard::now()?);
+        wrote(agent, branch.tree(), now()?);
     }
     Ok((held, applied))
 }
@@ -135,7 +136,7 @@ fn attempt(dir: &Path, args: TaskArgs) -> Result<(&'static str, Value), Failure>
         ),
         Err(Stop::Absent) => return Err(branch.refused(&held, vec![branch::absent()])),
         Err(Stop::Refused(refusal)) => {
-            return Err(crate::yard::commands::write::refusal_of(
+            return Err(super::write::refusal_of(
                 &branch,
                 &branch.store.read()?,
                 &refusal,

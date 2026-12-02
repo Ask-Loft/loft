@@ -6,11 +6,8 @@
 //! other entry the file already sets is kept as it is, and a file that is not a JSON object is
 //! left alone.
 
-use std::fmt;
-use std::fs;
-use std::io;
 use std::path::Path;
-use std::process;
+use std::{fmt, fs, io, process};
 
 use serde::de::{self, Deserialize, Deserializer, MapAccess, SeqAccess, Visitor};
 use serde::ser::{Serialize, SerializeMap, SerializeSeq, Serializer};

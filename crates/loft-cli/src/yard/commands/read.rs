@@ -41,7 +41,7 @@ pub fn settler(caller: &Caller, branch: &Branch) -> Result<Actor, Failure> {
     if let Some(agent) = &caller.agent {
         return Ok(Actor::Agent(agent.clone()));
     }
-    let (name, email) = crate::yard::commands::answer::person(branch)?;
+    let (name, email) = super::answer::person(branch)?;
     Ok(Actor::Person { name, email })
 }
 

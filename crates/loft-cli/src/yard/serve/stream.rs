@@ -9,12 +9,12 @@ use std::sync::atomic::Ordering;
 use loft_ports::clock::Clock as _;
 use serde_json::{Value, json};
 
+use super::Server;
+use super::http::write_event_stream_head;
+use super::listener::Connection;
+use super::live::{Area, TICK};
 use crate::yard::clock;
 use crate::yard::commands::protocol;
-use crate::yard::serve::Server;
-use crate::yard::serve::http::write_event_stream_head;
-use crate::yard::serve::listener::Connection;
-use crate::yard::serve::live::{Area, TICK};
 
 /// Ticks between two comments that keep the stream open.
 const KEEP: u64 = 60;

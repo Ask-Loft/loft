@@ -4,9 +4,10 @@ pub mod observer;
 
 use serde_json::{Value, json};
 
-use crate::yard::hosts::codex::delivery::account::Account;
-use crate::yard::hosts::codex::state::{Active, Counters, Cursor, Source, State};
-use crate::yard::hosts::codex::translate::{Hook, HookKind, envelope};
+use super::delivery::account::Account;
+use super::state::{Active, Counters, Cursor, Source, State};
+use super::translate::{Hook, HookKind, envelope};
+use crate::yard::session::digest::json_hex;
 
 /// The counters `value` gives, where every count reads and the cached count is within the input.
 fn counters(value: &Value) -> Option<Counters> {
@@ -168,10 +169,7 @@ fn event(turn: &Active, at: &str, id: &str) -> Value {
 }
 
 fn identity(value: &Value) -> String {
-    format!(
-        "codex-usage-{}",
-        crate::yard::session::digest::json_hex(value)
-    )
+    format!("codex-usage-{}", json_hex(value))
 }
 
 pub fn gap(state: &mut State, thread: &str, at: &str) {

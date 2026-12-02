@@ -13,9 +13,10 @@ use serde_json::Value;
 use yardlog::Agent;
 use yardlog::guards::Response;
 
-use crate::yard::hosts::codex::consulted::Call as Parsed;
-use crate::yard::hosts::codex::state::{Files, State};
-use crate::yard::hosts::codex::translate::{Hook, HookKind, refused_end};
+use super::consulted::Call as Parsed;
+use super::state::{Files, State};
+use super::translate::{Hook, HookKind, refused_end};
+use crate::yard::now;
 use crate::yard::session::consult::git_commit;
 use crate::yard::session::guard::{self, Before, Call, Judged, Watched};
 
@@ -79,7 +80,7 @@ pub fn made(hook: &Hook, agent: Option<&Agent>, files: &Files) -> Vec<Judged> {
 /// Queues, under the session's lock, the events of the commits a watched shell call of `agent`
 /// made.
 pub fn keep_made(made: &[Judged], hook: &Hook, agent: Option<&Agent>, state: &mut State) {
-    if let (Some(agent), Ok(at)) = (agent, crate::yard::now()) {
+    if let (Some(agent), Ok(at)) = (agent, now()) {
         let dir = Path::new(hook.dir());
         state.keep(
             made.iter()
@@ -130,7 +131,7 @@ pub fn keep(
         }
         state.kept_turn = Some(turn);
     }
-    if let (Some(agent), Ok(at)) = (agent, crate::yard::now()) {
+    if let (Some(agent), Ok(at)) = (agent, now()) {
         let mut events = vec![judged.event(agent, Path::new(hook.dir()), at)];
         if hook.kind() == HookKind::PreToolUse && refused {
             events.extend(refused_end(hook, state, &at.to_string()));

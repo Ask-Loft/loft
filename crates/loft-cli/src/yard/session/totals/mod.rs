@@ -8,9 +8,9 @@ use serde_json::Value;
 use yardlog::session::totals::{Request, Totals};
 use yardlog_store::home::Home;
 
+use super::event::Event;
+use super::event_ids::{Receipt, Receipts};
 use crate::yard::home_json::strings;
-use crate::yard::session::event::Event;
-use crate::yard::session::event_ids::{Receipt, Receipts};
 
 /// Counts `event` into `totals` where it is a model request or a compaction, `stage` the stage it
 /// counts toward and `open` the submissions open when it ended; says whether it counted.

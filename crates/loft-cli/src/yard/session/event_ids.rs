@@ -23,7 +23,7 @@ impl Receipt {
             .ok_or("eventId must be a nonempty string")?;
         Ok(Some(Self {
             id: id.to_owned(),
-            digest: crate::yard::session::digest::json_hex(posted),
+            digest: super::digest::json_hex(posted),
         }))
     }
 

@@ -12,9 +12,9 @@ use loftspec_store::merge_driver::DRIVER;
 use loftspec_store::repository::GitCommand;
 use serde_json::{Value, json};
 
+use super::merge_driver;
 use crate::machine::version::VERSION;
 use crate::out::outln;
-use crate::project::merge_driver;
 
 /// Where a check stands.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

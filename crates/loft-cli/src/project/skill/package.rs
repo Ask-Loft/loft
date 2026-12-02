@@ -6,9 +6,8 @@
 //! canonical skill source, or while a source it embeds differs from the repository's.
 
 use std::collections::BTreeMap;
-use std::fs;
-use std::io;
 use std::path::Path;
+use std::{fs, io};
 
 use serde_json::json;
 

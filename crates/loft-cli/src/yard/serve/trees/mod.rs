@@ -23,11 +23,11 @@ use yardlog_store::home::Home;
 use yardlog_store::session::branches;
 use yardlog_store::{Held, Place, YARD, YardStore};
 
+use super::watch::{FileStamp, stamp_of};
 use crate::yard::failure::Failure;
 use crate::yard::page::render::{act, actor};
 use crate::yard::page::{self, served};
-use crate::yard::serve::trees::inherited::{Inherited, distinct, distinct_count, page};
-use crate::yard::serve::watch::{FileStamp, stamp_of};
+use inherited::{Inherited, distinct, distinct_count, page};
 
 /// The repository a worktree belongs to, named by the top of its main worktree.
 pub fn repository(place: &Place) -> String {

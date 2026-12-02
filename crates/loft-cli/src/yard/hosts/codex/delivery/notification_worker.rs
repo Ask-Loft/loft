@@ -7,14 +7,13 @@ use std::time::Duration;
 use loft_ports::clock::Clock;
 use serde_json::json;
 
-use crate::yard::hosts::codex::Result;
-use crate::yard::hosts::codex::commands;
-use crate::yard::hosts::codex::delivery::app_server::{CallFailure, notifications::Client};
-use crate::yard::hosts::codex::delivery::notification_discovery::Snapshot;
+use super::app_server::{CallFailure, notifications::Client};
+use super::notification_discovery::Snapshot;
 use crate::yard::hosts::codex::notification_state::{
     Attempt, Availability, Ledger, Progress, Watcher,
 };
 use crate::yard::hosts::codex::state::Files;
+use crate::yard::hosts::codex::{Result, commands};
 
 #[derive(Default)]
 pub struct Monitor {

@@ -5,9 +5,9 @@
 
 use serde_json::json;
 
+use super::install::{self, Way};
 use crate::finish::Finished;
 use crate::json;
-use crate::machine::install::{self, Way};
 use crate::out::errln;
 
 /// The schema `--format json` writes to, by name and version.

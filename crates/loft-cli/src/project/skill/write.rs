@@ -2,10 +2,8 @@
 //! renamed into its place, so that the skill's directory holds one package whole. A write that
 //! fails leaves the skill's directory as it was and no directory beside it.
 
-use std::fs;
-use std::io;
 use std::path::{Path, PathBuf};
-use std::process;
+use std::{fs, io, process};
 
 /// Replaces `directory` with one holding exactly `files`, each at its relative path.
 ///

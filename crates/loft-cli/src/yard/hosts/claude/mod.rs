@@ -25,6 +25,7 @@ use crate::finish::Finished;
 use crate::json;
 use crate::out::format::Output;
 use crate::stop::Stop;
+use crate::yard::page::post::to_running;
 use hook::Hook;
 
 const SCHEMA: &str = "loft-yard-claude-hook/2";
@@ -60,7 +61,7 @@ pub struct Input {
 pub fn run(action: Action) -> Finished {
     let Action::Hook(input) = action;
     let answered = crate::yard::input::json(&input.source)
-        .map_err(crate::yard::hosts::codex::message)
+        .map_err(super::codex::message)
         .and_then(Hook::read)
         .map(|hook| answer(&hook, &input));
     match answered {
@@ -113,7 +114,7 @@ fn answer(hook: &Hook, input: &Input) -> Value {
             json!({})
         }
         "PostCompact" => {
-            crate::yard::page::post::to_running(&hook.main_event("compaction", at));
+            to_running(&hook.main_event("compaction", at));
             json!({})
         }
         "PermissionRequest" => plan::decide(hook, input.port),
@@ -125,7 +126,7 @@ fn answer(hook: &Hook, input: &Input) -> Value {
                 .chain(guard::after_tool(hook, at))
                 .collect();
             if !events.is_empty() {
-                crate::yard::page::post::to_running(&Value::Array(events));
+                to_running(&Value::Array(events));
             }
             json!({})
         }
@@ -148,7 +149,7 @@ fn answer(hook: &Hook, input: &Input) -> Value {
                 .chain(committed)
                 .collect();
             if !events.is_empty() {
-                crate::yard::page::post::to_running(&Value::Array(events));
+                to_running(&Value::Array(events));
             }
             kept
         }

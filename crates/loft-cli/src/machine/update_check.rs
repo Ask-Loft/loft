@@ -9,12 +9,11 @@ use std::time::Duration;
 use loftspec_store::clock::{Clock, SystemClock};
 use serde_json::{Value, json};
 
-use crate::machine::endpoints;
-use crate::machine::install::{self, Way};
-use crate::machine::network::{self, Job};
-use crate::machine::settings;
-use crate::machine::switches::UPDATE_CHECK;
-use crate::machine::version::{VERSION, Version};
+use super::install::{self, Way};
+use super::network::{self, Job};
+use super::switches::UPDATE_CHECK;
+use super::version::{VERSION, Version};
+use super::{endpoints, settings};
 use crate::out::errln;
 
 /// How long an answer, and a notice, last.

@@ -14,12 +14,12 @@ use loftspec::model::document::Document;
 use loftspec_store::repository::GitCommand;
 use serde_json::{Value, json};
 
+use super::base;
 use crate::finish::Finished;
 use crate::json;
 use crate::machine::version;
 use crate::out::outln;
 use crate::stop::{self, Stop};
-use crate::tree::base;
 
 /// The schema `--format json` writes to, by name and version.
 const SCHEMA: &str = "loft-review/3";

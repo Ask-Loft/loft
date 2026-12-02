@@ -4,9 +4,9 @@
 
 use std::path::Path;
 
+use super::change;
 use crate::finish::Finished;
 use crate::yard::args::CloseArgs;
-use crate::yard::commands::change;
 use crate::yard::failure;
 use crate::yard::working_tree::Follows;
 

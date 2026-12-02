@@ -1,9 +1,8 @@
 //! The repository's live Codex source is discovered through one known relative link.
 //! Inspect destinations before staging any package, and never write through a link.
 
-use std::fs;
-use std::io;
 use std::path::Path;
+use std::{fs, io};
 
 use super::compose::Host;
 

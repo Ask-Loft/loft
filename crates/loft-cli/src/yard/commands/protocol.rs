@@ -15,7 +15,6 @@ use crate::finish::Finished;
 use crate::json;
 use crate::machine::version::VERSION;
 use crate::out::outln;
-
 use crate::yard::args::ProtocolArgs;
 use crate::yard::session::uses_loft::{self, Shown};
 

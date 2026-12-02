@@ -2,16 +2,15 @@
 //! executable, or, where no record names it, the way inferred from where the executable lies.
 //! Nothing here prints or fails: a record that is missing, unreadable or damaged reads as none.
 
-use std::env;
-use std::fs;
 use std::path::{Component, Path, PathBuf};
+use std::{env, fs};
 
 use clap::ValueEnum;
 use serde_json::{Value, json};
 
-use crate::machine::environment;
-use crate::machine::settings::{self, SettingsError};
-use crate::machine::version::VERSION;
+use super::environment;
+use super::settings::{self, SettingsError};
+use super::version::VERSION;
 
 /// The settings file that holds the install records.
 const FILE: &str = "install.json";

@@ -3,7 +3,7 @@
 use loftspec::change::publish::Lock;
 use serde_json::{Value, json};
 
-use crate::connect::remote::visibility::Visibility;
+use super::visibility::Visibility;
 use crate::connect::remote::{Client, RemoteError};
 use crate::escaped::Escaped;
 

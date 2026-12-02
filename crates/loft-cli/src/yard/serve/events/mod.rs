@@ -30,13 +30,13 @@ use yardlog_store::{Held, Place, YardStore};
 use yardlog::session::consult::{Consultation, Live};
 use yardlog::session::totals::Totals;
 
-use crate::yard::serve::events::activity::Activity;
-use crate::yard::serve::events::newest::Newest;
-use crate::yard::serve::http::Response;
+use super::http::Response;
 use crate::yard::session::event::{Event, Who, agent_of};
 use crate::yard::session::event_ids::Receipts;
 use crate::yard::session::{session_files, totals};
 use crate::yard::working_tree;
+use activity::Activity;
+use newest::Newest;
 
 /// What one session keeps in one branch's Yard Log.
 #[derive(Default)]

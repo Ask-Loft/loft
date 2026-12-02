@@ -22,6 +22,7 @@ pub mod views;
 use std::path::Path;
 use std::sync::OnceLock;
 
+use super::home_json::strings;
 use serde_json::{Value, json};
 
 use crate::percent::encode;
@@ -73,7 +74,7 @@ pub fn running(home: &Home) -> Result<Option<Running>, YardStoreError> {
         .and_then(|port| u16::try_from(port).ok());
     let version = server["version"].as_str().map(ToOwned::to_owned);
     let pid = server["pid"].as_u64();
-    let listen = listen_of(&server);
+    let listen = strings(&server["listen"]);
     Ok(port.zip(version).map(|(port, version)| Running {
         port,
         version,
@@ -87,20 +88,8 @@ pub(in crate::yard) fn last_listen(home: &Home) -> Result<Vec<String>, YardStore
         return Ok(Vec::new());
     };
     Ok(serde_json::from_slice::<Value>(&bytes)
-        .map(|server| listen_of(&server))
+        .map(|server| strings(&server["listen"]))
         .unwrap_or_default())
-}
-
-fn listen_of(server: &Value) -> Vec<String> {
-    server["listen"]
-        .as_array()
-        .map(|named| {
-            named
-                .iter()
-                .filter_map(|address| address.as_str().map(ToOwned::to_owned))
-                .collect()
-        })
-        .unwrap_or_default()
 }
 
 /// The page server's lock, taken where no process holds it, so that no page server starts while

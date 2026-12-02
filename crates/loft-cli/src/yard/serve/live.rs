@@ -11,10 +11,10 @@ use std::time::Duration;
 
 use loft_ports::clock::Clock as _;
 
+use super::Server;
+use super::discovery;
+use super::watch::Watch;
 use crate::yard::clock;
-use crate::yard::serve::Server;
-use crate::yard::serve::discovery;
-use crate::yard::serve::watch::Watch;
 
 /// How often the page server looks.
 pub const TICK: Duration = Duration::from_millis(250);

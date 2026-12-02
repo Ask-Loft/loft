@@ -7,7 +7,7 @@ use serde::Serialize;
 use serde_json::{Map, Value};
 use yardlog_store::home::{Home, HomeFile};
 
-use crate::yard::failure::Failure;
+use super::failure::Failure;
 
 /// The object a file's bytes hold: empty where there are none or they hold no object.
 pub fn object(bytes: Option<&[u8]>) -> Map<String, Value> {

@@ -12,8 +12,7 @@ use flate2::read::GzDecoder;
 use serde_json::{Value, json};
 
 use super::{Hosts, SCHEMA, write};
-use crate::connect::remote;
-use crate::connect::remote::sha256_hex;
+use crate::connect::remote::{self, sha256_hex};
 use crate::finish::Finished;
 use crate::json;
 use crate::machine::network;

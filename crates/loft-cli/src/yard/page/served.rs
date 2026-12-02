@@ -9,8 +9,7 @@ use yardlog_store::git::YardGit;
 use yardlog_store::home::{Home, HomeFile};
 
 use crate::yard::failure::Failure;
-use crate::yard::home_json;
-use crate::yard::home_json::strings;
+use crate::yard::home_json::{self, strings};
 
 /// What `~/.yard/trees.json` holds: the trees served.
 #[derive(Default)]

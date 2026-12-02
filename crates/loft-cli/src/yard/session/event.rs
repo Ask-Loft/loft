@@ -7,8 +7,8 @@ use serde_json::Value;
 use yardlog::Time;
 use yardlog::actor::identity::is_session_id;
 
+use super::event_ids::Receipt;
 use crate::yard::home_json::strings;
-use crate::yard::session::event_ids::Receipt;
 
 pub use yardlog::session::totals::Who;
 pub use yardlog::session::usage::Counts as Tokens;

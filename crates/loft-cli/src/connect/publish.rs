@@ -16,7 +16,7 @@ use loftspec_store::repository::{GitCommand, Repository as _};
 use loftspec_store::{FileStore, StoreError};
 use serde_json::{Value, json};
 
-use crate::connect::publish_remote::{self, CONNECTED, Outcome};
+use super::publish_remote::{self, CONNECTED, Outcome};
 use crate::finish::Finished;
 use crate::json;
 use crate::out::outln;

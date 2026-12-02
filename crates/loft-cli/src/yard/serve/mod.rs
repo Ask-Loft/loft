@@ -25,13 +25,11 @@ mod watch;
 
 use std::cmp::Ordering as Compared;
 use std::collections::VecDeque;
-use std::io;
 use std::path::PathBuf;
-use std::sync::atomic::Ordering;
-use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
-use std::thread;
 use std::time::Duration;
+use std::{io, thread};
 
 use clap::Args;
 use loft_ports::clock::Clock as _;
@@ -40,16 +38,15 @@ use yardlog::actor::identity::is_session_id;
 use yardlog_store::home::{Home, HomeFile};
 use yardlog_store::lock::{self, Locked};
 
+use super::args::{DEFAULT_PORT, host};
+use super::commands::protocol;
+use super::failure::Failure;
+use super::page::{SERVER_LOCK, served, sessions};
 use crate::finish::Finished;
 use crate::json;
 use crate::machine::version::VERSION;
 use crate::out::format::Output;
 use crate::out::outln;
-use crate::yard::args::{DEFAULT_PORT, host};
-use crate::yard::commands::protocol;
-use crate::yard::failure::Failure;
-use crate::yard::page::SERVER_LOCK;
-use crate::yard::page::{served, sessions};
 use crate::yard::{clock, now};
 use events::Sessions;
 use listener::{Address, Listener, parse_address};
@@ -227,7 +224,7 @@ fn start(args: &ServeArgs) -> Result<Started, Failure> {
             })));
         }
     };
-    let last = crate::yard::page::last_listen(&home)?;
+    let last = super::page::last_listen(&home)?;
     let mut recorded = json!({
         "pid": std::process::id(),
         "version": VERSION,
@@ -244,7 +241,7 @@ fn start(args: &ServeArgs) -> Result<Started, Failure> {
     };
     let listener =
         listener::listen(args.port, &addresses).map_err(|error| held(args.port, &error))?;
-    crate::yard::page::serving(args.port);
+    super::page::serving(args.port);
     let token = token(&home)?;
     recorded["port"] = json!(args.port);
     recorded["listen"] = json!(listener::recorded(&addresses));

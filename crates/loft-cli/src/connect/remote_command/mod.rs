@@ -13,7 +13,7 @@ use loftspec::paths::{MANIFEST, SpecPath};
 use loftspec_store::FileStore;
 use serde_json::{Value, json};
 
-use crate::connect::remote::{self, Client, RemoteError, Whose, signins};
+use super::remote::{self, Client, RemoteError, Whose, signins};
 use crate::escaped::Escaped;
 use crate::finish::Finished;
 use crate::json;

@@ -4,7 +4,7 @@
 
 use yardlog::modes::Input;
 
-use crate::yard::session::event::Event;
+use super::event::Event;
 
 /// What `event` tells the mode machine, where it tells it anything: the host's plan mode, the
 /// person's approval of a plan, a plan sent, a stage made active, an edit under `spec/`, a tool
