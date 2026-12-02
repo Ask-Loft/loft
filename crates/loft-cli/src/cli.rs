@@ -5,11 +5,15 @@ use std::num::NonZeroUsize;
 use std::path::PathBuf;
 
 use clap::{Args, Parser, Subcommand, ValueEnum};
-use loftspec::lint::Severity;
+use loftspec::inspect::lint::Severity;
 
-use crate::yard::args::YardAction;
-use crate::{install, pull, review, switch_command};
+use crate::connect::pull;
+use crate::machine::{install, switch_command};
+use crate::out::format::{Format, Output};
+use crate::tree::review;
+use crate::yard::YardAction;
 
+pub mod help;
 mod interface;
 mod remote;
 
@@ -261,7 +265,7 @@ pub enum SkillAction {
     Install {
         /// Install only this host's skill; all retains both host packages.
         #[arg(long, value_enum, default_value = "all")]
-        host: crate::skill::Hosts,
+        host: crate::project::skill::Hosts,
         /// Leave `.claude/settings.json` as it is, without enabling the Claude Code plugin.
         #[arg(long)]
         no_plugin: bool,
@@ -271,7 +275,7 @@ pub enum SkillAction {
             long,
             value_name = "ORIGIN",
             conflicts_with = "no_plugin",
-            value_parser = crate::skill::server::origin_of
+            value_parser = crate::project::skill::server::origin_of
         )]
         server: Option<String>,
         #[command(flatten)]
@@ -361,11 +365,6 @@ impl From<FailOn> for Severity {
     }
 }
 
-#[derive(Clone, Copy, PartialEq, Eq, ValueEnum)]
-pub enum Format {
-    Json,
-}
-
 /// The arguments of `loft pull`.
 #[derive(Args)]
 pub struct PullArgs {
@@ -387,20 +386,6 @@ impl PullArgs {
             (None, Some(branch)) => pull::Source::Branch(branch.clone()),
             (None, None) => pull::Source::Head,
         }
-    }
-}
-
-/// The output a command prints, which every command takes.
-#[derive(Args)]
-pub struct Output {
-    /// Print one JSON document on standard output (RQ-155).
-    #[arg(long, value_name = "FORMAT")]
-    pub format: Option<Format>,
-}
-
-impl Output {
-    pub fn json(&self) -> bool {
-        self.format == Some(Format::Json)
     }
 }
 

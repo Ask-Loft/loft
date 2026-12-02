@@ -3,48 +3,17 @@
 //! closed standard output does not panic.
 #![deny(clippy::print_stdout, clippy::print_stderr)]
 
-mod base;
-mod check;
 mod cli;
-mod endpoints;
-mod environment;
+mod connect;
 mod escaped;
-mod find;
 mod finish;
-mod fmt;
-mod import;
-mod import_openspec;
-mod init;
-mod install;
-mod interface;
 mod json;
-mod locate;
-mod merge_driver;
-mod network;
-mod opened;
+mod machine;
 mod out;
 mod percent;
-mod publish;
-mod publish_remote;
-mod pull;
-mod reconcile;
-mod record_install;
-mod remote;
-mod remote_command;
-mod render;
-mod review;
-mod settings;
-mod setup;
-mod skill;
-mod status;
+mod project;
 mod stop;
-mod switch_command;
-mod switches;
-mod telemetry;
-mod terms;
-mod update_check;
-mod verify;
-mod version;
+mod tree;
 mod yard;
 
 use std::path::Path;
@@ -52,15 +21,20 @@ use std::process::ExitCode;
 use std::time::Instant;
 
 use clap::{CommandFactory, FromArgMatches as _};
-use loftspec::lint::Severity;
+use loftspec::inspect::lint::Severity;
 use loftspec_store::merge_driver::LAUNCHER;
 
-use cli::{Cli, Command, Format, ImportSource, MergeDriverArgs, SkillAction};
+use cli::{Cli, Command, ImportSource, MergeDriverArgs, SkillAction};
+use connect::{interface, publish, pull, remote_command};
 use finish::Finished;
+use machine::{network, record_install, switch_command, telemetry, update_check, version};
+use out::format::Format;
+use project::{import_openspec, init, merge_driver, skill};
+use tree::{check, find, fmt, import, reconcile, render, review, status, terms, verify};
 
 fn main() -> ExitCode {
     let args: Vec<std::ffi::OsString> = std::env::args_os().collect();
-    let matches = remote_command::help::command(&args, Path::new(".")).get_matches_from(args);
+    let matches = cli::help::command(&args, Path::new(".")).get_matches_from(args);
     let cli = Cli::from_arg_matches(&matches).unwrap_or_else(|error| error.exit());
     let code = run(cli);
     out::finish(code)

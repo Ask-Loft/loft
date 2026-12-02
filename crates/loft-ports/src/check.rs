@@ -9,7 +9,7 @@ use std::fs;
 use std::io::ErrorKind;
 use std::path::{Component, Path, PathBuf};
 
-use crate::journal::Journal;
+use crate::scope::Scope;
 
 /// The name of git's own directory, which no save writes into.
 const GIT: &str = ".git";
@@ -25,32 +25,32 @@ pub(crate) struct Refused<'p> {
 
 /// Refuses the first of `paths` that the journal does not save.
 pub(crate) fn paths<'p>(
-    journal: &Journal,
+    scope: &Scope,
     paths: impl IntoIterator<Item = &'p str>,
 ) -> Result<(), Refused<'p>> {
     let mut ground = None;
     for path in paths {
         let refused = |why| Refused { path, why };
-        named(journal, path).map_err(refused)?;
+        named(scope, path).map_err(refused)?;
         if ground.is_none() {
-            ground = Some(Ground::of(journal).map_err(refused)?);
+            ground = Some(Ground::of(scope).map_err(refused)?);
         }
         let ground = ground.as_ref().expect("the ground was just found");
-        ground.holds(journal, path).map_err(refused)?;
+        ground.holds(scope, path).map_err(refused)?;
     }
     Ok(())
 }
 
 /// Why the journal does not save a file under the name `path`, where it does not, whatever
 /// lies on disk.
-fn named(journal: &Journal, path: &str) -> Result<(), &'static str> {
+fn named(scope: &Scope, path: &str) -> Result<(), &'static str> {
     if !path.split('/').all(plain) {
         return Err("is not a plain path under the directory the journal saves in");
     }
     if path.split('/').any(of_git) {
         return Err("names git's own directory");
     }
-    if !journal.saves(path) {
+    if !scope.saves(path) {
         return Err("is not a file the journal saves");
     }
     Ok(())
@@ -83,11 +83,11 @@ fn of_git(part: &str) -> bool {
 /// part of it, and not its directory of staged files, is a link, so that what recovery moves
 /// and deletes is the journal's and nothing a link leads to. A journal outside the root, in a
 /// directory its caller keeps, is its caller's to vouch for.
-pub(crate) fn place(journal: &Journal, staged: &str) -> Result<(), &'static str> {
-    let Ok(below) = journal.dir().strip_prefix(journal.root()) else {
+pub(crate) fn place(scope: &Scope, staged: &str) -> Result<(), &'static str> {
+    let Ok(below) = scope.dir().strip_prefix(scope.root()) else {
         return Ok(());
     };
-    let mut part = journal.root().to_owned();
+    let mut part = scope.root().to_owned();
     for name in below
         .components()
         .chain([Component::Normal(staged.as_ref())])
@@ -124,8 +124,8 @@ struct Ground {
 const LINKED: &str = "lies behind a link that leads out of where the journal saves it";
 
 impl Ground {
-    fn of(journal: &Journal) -> Result<Self, &'static str> {
-        let root = match fs::canonicalize(journal.root()) {
+    fn of(scope: &Scope) -> Result<Self, &'static str> {
+        let root = match fs::canonicalize(scope.root()) {
             Ok(root) => root,
             Err(error) if error.kind() == ErrorKind::NotFound => {
                 return Ok(Self {
@@ -135,9 +135,9 @@ impl Ground {
             }
             Err(_) => return Err("lies under a directory whose links cannot be followed"),
         };
-        let floor = match journal.floor_name() {
-            Some(name) if fs::symlink_metadata(journal.root().join(name)).is_ok() => {
-                let floor = fs::canonicalize(journal.root().join(name)).map_err(|_| LINKED)?;
+        let floor = match scope.floor_name() {
+            Some(name) if fs::symlink_metadata(scope.root().join(name)).is_ok() => {
+                let floor = fs::canonicalize(scope.root().join(name)).map_err(|_| LINKED)?;
                 if !floor.starts_with(&root) {
                     return Err(LINKED);
                 }
@@ -155,15 +155,15 @@ impl Ground {
     /// saves it, the floor for a path under the floor and the root for any other, or into git's
     /// own directory: the deepest directory above the file that is there is where the file
     /// would be written, whatever the path says.
-    fn holds(&self, journal: &Journal, path: &str) -> Result<(), &'static str> {
+    fn holds(&self, scope: &Scope, path: &str) -> Result<(), &'static str> {
         let Some(root) = &self.root else {
             return Ok(());
         };
         let within = match &self.floor {
-            Some(floor) if journal.under_floor(path) => floor,
+            Some(floor) if scope.under_floor(path) => floor,
             _ => root,
         };
-        let target = journal.root().join(path);
+        let target = scope.root().join(path);
         let mut dir = target.parent();
         while let Some(current) = dir {
             match fs::symlink_metadata(current) {

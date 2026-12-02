@@ -9,14 +9,14 @@
 use std::path::Path;
 
 use serde_json::Value;
-use yardlog::body::Verdict;
 use yardlog::log::Given;
-use yardlog::query::State;
-use yardlog::respond::{Answered, Reply};
+use yardlog::query::{self, State};
+use yardlog::record::body::Verdict;
+use yardlog::write::respond::{Answered, Reply};
 use yardlog::{Agent, BlockKey, Time, YardLog};
 
 use super::caller::Continuations;
-use super::event::agent_event;
+use super::session::event::agent_event;
 
 /// The `plan.approved` event, at `at`, of each agent that presented a plan that `replies` approved
 /// and `answered` recorded, and, for a session's main agent, of the latest session that
@@ -70,7 +70,10 @@ fn presenter(log: &YardLog, block: BlockKey) -> Option<&Agent> {
         .submissions
         .iter()
         .filter(|submission| submission.blocks.contains(&block))
-        .filter(|submission| submission.state(log) != State::Withdrawn)
-        .max_by_key(|submission| (submission.sending().at, submission.sending().revision))
-        .and_then(|submission| submission.sender().agent())
+        .filter(|submission| query::state_of(log, submission) != State::Withdrawn)
+        .max_by_key(|submission| {
+            let sent = query::sending(submission);
+            (sent.at, sent.revision)
+        })
+        .and_then(|submission| query::sender(submission).agent())
 }

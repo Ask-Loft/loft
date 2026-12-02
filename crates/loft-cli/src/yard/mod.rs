@@ -5,62 +5,88 @@
 //! `serve`, the page server, which serves every tree registered with it. None sends a command
 //! event or asks for an update.
 
-mod answer;
-mod answer_input;
 pub mod args;
 mod branch;
-mod briefing;
 mod caller;
-mod change;
-pub mod claude;
-mod close;
-pub mod codex;
-mod consult;
-mod consultation;
-mod continuation;
-mod digest;
-mod event;
-mod event_ids;
+mod commands;
 mod failure;
-mod guard;
 pub(crate) mod home_json;
+mod hosts;
 mod input;
 pub mod merge;
-mod modes;
 mod page;
-mod page_command;
 mod plan_end;
-mod post;
-mod protocol;
-mod published;
-mod read;
-mod render;
-mod render_loft;
-mod render_log;
 mod serve;
-mod session_files;
-mod sessions;
-mod spec_state;
-mod standing;
-mod task;
-mod totals;
-mod upgrade;
-mod uses_loft;
-mod views;
-mod wait;
-mod withdraw;
+mod session;
 mod working_tree;
-mod write;
 
 use std::path::Path;
 use std::sync::OnceLock;
 
+use clap::Subcommand;
 use loft_ports::clock::{Clock as _, SystemClock};
 use yardlog::Time;
 
 use crate::finish::Finished;
-use args::YardAction;
+use commands::{
+    answer, close, consultation, continuation, page_command, protocol, published, read, task, wait,
+    withdraw, write,
+};
 use failure::Failure;
+use hosts::{claude, codex, upgrade};
+
+/// A `loft yard` command and its arguments.
+#[derive(Subcommand)]
+pub enum YardAction {
+    /// Answer Claude Code's command hooks for the events a user's mod cannot hear.
+    Claude {
+        #[command(subcommand)]
+        action: claude::Action,
+    },
+    /// Translate native Codex hooks and run their session worker.
+    Codex {
+        #[command(subcommand)]
+        action: codex::Action,
+    },
+    /// Read the branch's Yard Log: all of it, or what changed since a revision.
+    Read(args::ReadArgs),
+    /// Write a batch of blocks, read as JSON from `--input`, and send its questions, approvals
+    /// and plans with `--send`.
+    Write(args::WriteArgs),
+    /// Withdraw an open submission.
+    Withdraw(args::WithdrawArgs),
+    /// Change fields of a task as Yard Log holds it, or with `--release` return the calling
+    /// agent's active tasks to `open`.
+    Task(args::TaskArgs),
+    /// Wait until a submission is answered or withdrawn, or Yard Log is closed, for at most
+    /// `--timeout` seconds.
+    Wait(args::WaitArgs),
+    /// Close the branch's Yard Log once its work is finished.
+    Close(args::CloseArgs),
+    /// On the base branch, once `loft publish` is committed, record the publish in the Yard Log
+    /// of the branch the merge brought in.
+    Published(args::PublishedArgs),
+    /// Record the person's answers and decisions given in the agent host's own dialog.
+    Answer(args::AnswerArgs),
+    /// Record that a session continues one that ended, as after `/clear` or a resume.
+    Continue(args::ContinueArgs),
+    /// Report the protocol the `loft yard` commands speak, the yardlog formats they read and
+    /// write, and whether the working tree of the directory, or of the session `--session` names,
+    /// uses Loft.
+    Protocol(args::ProtocolArgs),
+    /// Bring every open Yard Log under the tree's `.yard/` up to this `loft`'s format.
+    Upgrade(args::UpgradeArgs),
+    /// Report what the agents working on the branch consulted: the sums of its consultation
+    /// files in all, by stage, by session and by agent type.
+    Consultation(args::ConsultationArgs),
+    /// Give the address of the branch's Yard Log on the Yard page, with a line on what the page
+    /// shows, or say that no page server serves it.
+    Page(args::PageArgs),
+    /// Run the page server on the loopback interface and the addresses `--listen` names, unless one
+    /// of a newer `loft`, or of this version on those addresses or, with `--join`, on any, already
+    /// serves the port; record the session as heard and its tree as served.
+    Serve(serve::ServeArgs),
+}
 
 /// Runs a `loft yard` command in `root`.
 pub fn run(root: &Path, action: YardAction) -> Finished {

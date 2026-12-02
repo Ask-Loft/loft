@@ -8,7 +8,7 @@ use std::process::Output;
 use loftspec_store::merge_driver::{ATTRIBUTE, ATTRIBUTES, driver};
 use software_plant::real_git::setup_git;
 
-use super::common::{Scratch, stderr};
+use super::{Scratch, stderr};
 
 /// A scratch repository holding the Reading List's tree, committed on `main`, with the driver
 /// registered for `spec/` as `loft merge-driver --install` registers it.

@@ -1,9 +1,10 @@
 //! The small document's decision, and the edits of it that the validator's tests share.
 
 use super::{key, small_document_with};
-use loftspec::decision::{Decision, DecisionState};
-use loftspec::document::{Document, Edge, SubjectRole};
 use loftspec::ids::{DecisionId, OptionId, RequirementId};
+use loftspec::model::decision::{Decision, DecisionState};
+use loftspec::model::document::Document;
+use loftspec::model::edge::{Edge, SubjectRole};
 
 pub const DECISION: u32 = 20;
 

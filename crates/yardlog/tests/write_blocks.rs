@@ -1,8 +1,9 @@
 //! Writing a batch of blocks: whole or not at all, every version kept.
 
 use serde_json::json;
-use yardlog::act::{Actor, Time};
-use yardlog::body::Body;
+use yardlog::actor::act::{Actor, Time};
+use yardlog::query;
+use yardlog::record::body::Body;
 use yardlog::write::{Context, Refusal};
 
 use crate::common::{
@@ -206,14 +207,14 @@ fn a_stage_records_when_it_was_listed_started_and_ended() {
     write(&mut log, &stage("active"), &context(&main_agent(), 20));
     write(&mut log, &stage("done"), &context(&main_agent(), 30));
     write(&mut log, &stage("done"), &context(&main_agent(), 40));
-    let times = log.find(&handle("design")).unwrap().times();
+    let times = query::times(log.find(&handle("design")).unwrap());
     let expected = |s| Some::<Time>(at(s));
     assert_eq!(
         (times.listed, times.started, times.ended),
         (expected(1), expected(10), expected(30))
     );
     write(&mut log, &stage("active"), &context(&main_agent(), 50));
-    let times = log.find(&handle("design")).unwrap().times();
+    let times = query::times(log.find(&handle("design")).unwrap());
     assert_eq!((times.started, times.ended), (expected(10), None));
 }
 
@@ -238,7 +239,7 @@ fn a_block_an_open_submission_holds_is_refused_until_the_submission_is_withdrawn
             submission
         }
     );
-    log.withdraw(submission, main_agent(), at(4)).unwrap();
+    yardlog::write::respond::withdraw(&mut log, submission, main_agent(), at(4)).unwrap();
     write(&mut log, &rewrite, &context(&main_agent(), 5));
 }
 
@@ -305,7 +306,7 @@ fn an_agent_keeps_at_most_one_stage_active_and_a_stage_passes_to_who_makes_it_ac
         &json!([active("design")]),
         &context(&other_session(), 5),
     );
-    let owner = log.find(&handle("design")).unwrap().owner().cloned();
+    let owner = query::owner(log.find(&handle("design")).unwrap()).cloned();
     assert_eq!(owner, Some(other_session()));
 }
 
@@ -345,7 +346,7 @@ fn the_refusal_of_a_second_active_stage_names_the_one_active_and_says_to_set_its
         &json!([stage("design", "planned"), stage("review", "active")]),
         &context(&main_agent(), 4),
     );
-    assert!(log.find(&handle("review")).unwrap().is_active());
+    assert!(query::is_active(log.find(&handle("review")).unwrap()));
 }
 
 #[test]
@@ -366,9 +367,9 @@ fn a_sent_batch_opens_a_submission_of_its_questions_approvals_and_plans_in_order
     let submission = log.submission(written.submission.unwrap()).unwrap();
     let expected = [handle("a1"), handle("q1")].map(|id| log.find(&id).unwrap().key);
     assert_eq!(submission.blocks, expected);
-    assert_eq!(submission.sender(), &Actor::Agent(subagent()));
-    assert_eq!(submission.sending().at, at(2));
-    assert_eq!(submission.state(&log), yardlog::query::State::Open);
+    assert_eq!(query::sender(submission), &Actor::Agent(subagent()));
+    assert_eq!(query::sending(submission).at, at(2));
+    assert_eq!(query::state_of(&log, submission), query::State::Open);
 }
 
 #[test]
@@ -414,9 +415,8 @@ fn a_report_that_cannot_be_computed_refuses_the_batch() {
         {"id": "trace", "kind": "loft", "stage": "design", "view": "trace"}
     ]));
     let reports = [(handle("trace"), Err("no spec/".to_owned()))].into();
-    let refusal = log
-        .write(&inputs, &context(&main_agent(), 2), &reports)
-        .unwrap_err();
+    let refusal =
+        yardlog::write::write(&mut log, &inputs, &context(&main_agent(), 2), &reports).unwrap_err();
     assert!(
         matches!(&refusal, Refusal::Report { block, view: "trace", .. } if *block == handle("trace"))
     );
@@ -426,7 +426,7 @@ fn a_report_that_cannot_be_computed_refuses_the_batch() {
 #[test]
 fn closed_yard_log_refuses_every_batch() {
     let mut log = planned();
-    log.close(main_agent(), at(2)).unwrap();
+    yardlog::write::respond::close(&mut log, main_agent(), at(2)).unwrap();
     let refusal = try_write(
         &mut log,
         &json!([question("q1")]),

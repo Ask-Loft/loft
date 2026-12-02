@@ -1,7 +1,8 @@
 //! The small document's `spec/` tree, for the reader and formatter tests.
 
-use loftspec::codec::{self, Files, ReadError, SpecPath};
-use loftspec::fmt::format;
+use loftspec::change::fmt::format;
+use loftspec::codec::{self, Files, ReadError};
+use loftspec::paths::SpecPath;
 
 use super::small_document;
 
@@ -95,7 +96,7 @@ pub fn without_requirement(kind: &str) -> Files {
 /// `files` with `spec/lint.yaml` holding `lint`, or without the file.
 pub fn linted(files: &Files, lint: Option<&str>) -> Files {
     let mut files = files.clone();
-    let path = SpecPath::new(codec::LINT);
+    let path = SpecPath::new(loftspec::paths::LINT);
     match lint {
         Some(lint) => files.insert(path, lint.as_bytes().to_vec()),
         None => files.remove(&path),

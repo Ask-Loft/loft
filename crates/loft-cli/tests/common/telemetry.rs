@@ -4,13 +4,13 @@
 use std::fs;
 use std::process::{Command, Output};
 
-use crate::common::{EPOCH, Scratch};
-use crate::schema;
 use serde_json::{Value, json};
 use software_plant::{Clock, Collector, GitScenario};
 
+use crate::common::{EPOCH, Scratch, schema};
+
 /// The schema every event follows.
-pub const EVENT_SCHEMA: &str = include_str!("../../../../schemas/telemetry-event.json");
+pub const EVENT_SCHEMA: &str = crate::schema_json!("telemetry-event");
 
 /// The HTTP client a contract suite sends its scenarios with: an error status is an answer, not
 /// a failure, and no scenario waits longer than ten seconds.
@@ -63,14 +63,14 @@ pub struct Concern {
 pub const TELEMETRY: Concern = Concern {
     variable: "LOFT_TELEMETRY",
     command: "telemetry",
-    schema: include_str!("../../../../schemas/telemetry.json"),
+    schema: crate::schema_json!("telemetry"),
 };
 
 /// The update check: `LOFT_UPDATE_CHECK` and `loft update-check`.
 pub const UPDATE_CHECK: Concern = Concern {
     variable: "LOFT_UPDATE_CHECK",
     command: "update-check",
-    schema: include_str!("../../../../schemas/update-check.json"),
+    schema: crate::schema_json!("update-check"),
 };
 
 impl Concern {

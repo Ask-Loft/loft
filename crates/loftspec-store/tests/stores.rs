@@ -5,9 +5,10 @@ use std::fs;
 
 use crate::common::Scratch;
 use crate::fixtures::{LINT_CONFIG, converted, with_lint};
-use loftspec::codec::{self, SpecPath};
-use loftspec::convert::SidecarFile;
-use loftspec::document::Document;
+use loftspec::codec;
+use loftspec::interop::convert::SidecarFile;
+use loftspec::model::document::Document;
+use loftspec::paths::SpecPath;
 use loftspec_store::journal::{self, Changes, JOURNAL, RootPath};
 use loftspec_store::{DocumentStore, FileStore, MemoryStore, StoreError};
 

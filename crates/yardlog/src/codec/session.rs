@@ -6,9 +6,9 @@
 
 use super::reader::{Fields, time};
 use super::{FileError, parse};
-use crate::act::Time;
-use crate::consult::Consultation;
-use crate::totals::TotalsFormat;
+use crate::actor::act::Time;
+use crate::session::consult::Consultation;
+use crate::session::totals::TotalsFormat;
 
 /// The folder of a session's token totals.
 pub const TOKENS: &str = "tokens";

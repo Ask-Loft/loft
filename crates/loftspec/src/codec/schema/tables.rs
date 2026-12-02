@@ -53,13 +53,13 @@ const fn edges(name: &'static str, target: Target) -> Field {
     ordered(scalars(name, Scalar::Ref(target)), Order::ByKey)
 }
 
-use crate::attributes::{
+use crate::base::content::attributes::{
     BandKind, Boundary, ConservationKind, QaKind, QualityAggregation, VerificationFate,
 };
-use crate::decision::{ConsequenceKind, DriverKind, Rating, StateKind};
-use crate::document::SubjectRole;
+use crate::base::content::statement::Form;
 use crate::identity::LabelPrefix;
-use crate::statement::Form;
+use crate::model::decision::{ConsequenceKind, DriverKind, Rating, StateKind};
+use crate::model::edge::SubjectRole;
 use Kind as K;
 use Scalar as S;
 
@@ -399,7 +399,8 @@ const ROOT_COMPONENT: [Field; 15] = {
 };
 
 /// The fields of `kind` in the Format's order.
-pub(super) const fn fields(kind: Kind) -> &'static [Field] {
+#[must_use]
+pub const fn fields_of(kind: Kind) -> &'static [Field] {
     match kind {
         Kind::Manifest => MANIFEST_FIELDS,
         Kind::DerivedFrom => DERIVED_FROM_FIELDS,

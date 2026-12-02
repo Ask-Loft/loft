@@ -5,11 +5,12 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
-use loftspec::boundary::Boundaries;
-use loftspec::document::{Document, Edge};
 use loftspec::ids::{ComponentId, ElementId, NodeId};
-use loftspec::node::Node;
-use loftspec::tree::Feature;
+use loftspec::model::boundary::Boundaries;
+use loftspec::model::document::Document;
+use loftspec::model::edge::Edge;
+use loftspec::model::node::Node;
+use loftspec::model::tree::Feature;
 use loftspec_store::{DocumentStore, FileStore};
 
 const TAG: &str = "plant-simulator";
@@ -22,7 +23,7 @@ const PLANT: &str = "software-plant";
 const SUITES: [(&str, &str); 7] = [
     (
         "git-simulator",
-        "crates/loftspec-store/tests/git_contract.rs",
+        "crates/loftspec-store/tests/git_contract/mod.rs",
     ),
     (
         "clock-simulator",
@@ -30,23 +31,23 @@ const SUITES: [(&str, &str); 7] = [
     ),
     (
         "collector-simulator",
-        "crates/loft-cli/tests/collector_contract.rs",
+        "crates/loft-cli/tests/machine/telemetry/collector_contract.rs",
     ),
     (
         "release-feed-simulator",
-        "crates/loft-cli/tests/release_feed_contract.rs",
+        "crates/loft-cli/tests/machine/update/release_feed_contract.rs",
     ),
     (
         "remote-simulator",
-        "crates/loft-cli/tests/remote_contract.rs",
+        "crates/loft-cli/tests/connect/remote/contract/mod.rs",
     ),
     (
         "browser-simulator",
-        "crates/loft-cli/tests/browser_contract.rs",
+        "crates/loft-cli/tests/connect/remote/sign_in/browser_contract.rs",
     ),
     (
         "codex-app-server-simulator",
-        "crates/loft-cli/src/yard/codex/app_server/contract.rs",
+        "crates/loft-cli/src/yard/hosts/codex/delivery/app_server/contract.rs",
     ),
 ];
 

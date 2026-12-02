@@ -1,0 +1,107 @@
+//! What the Format reads in prose (F-14, F-21): label references (RQ-53) and Markdown
+//! heading lines in a body (RQ-54, RQ-100).
+
+use loftspec::base::content::prose::{heading_lines, label_references};
+use loftspec::identity::Label;
+
+fn labels(text: &str) -> Vec<String> {
+    label_references(text)
+        .into_iter()
+        .map(|label: Label| label.to_string())
+        .collect()
+}
+
+#[test]
+fn every_label_form_is_recognized() {
+    assert_eq!(
+        labels("P-1, FG-2, F-3, RQ-4, AC-5, CMP-6, CON-7, QA-8 and ADR-9."),
+        [
+            "P-1", "FG-2", "F-3", "RQ-4", "AC-5", "CMP-6", "CON-7", "QA-8", "ADR-9"
+        ]
+    );
+}
+
+#[test]
+fn a_reference_with_a_document_prefix_is_recognized() {
+    assert_eq!(
+        labels("As D-2/RQ-12 and D-7/AC-3 state."),
+        ["RQ-12", "AC-3"]
+    );
+}
+
+#[test]
+fn a_reference_in_backticks_or_brackets_is_recognized() {
+    assert_eq!(
+        labels("See `RQ-12` (AC-3) [ADR-4]."),
+        ["RQ-12", "AC-3", "ADR-4"]
+    );
+}
+
+#[test]
+fn a_label_inside_a_longer_word_or_number_is_not_a_reference() {
+    assert_eq!(
+        labels("XRQ-1 RQ-1a RQ-12b BIG-RQ-3 RQ-01 FT-3 rq-4 RQ-"),
+        Vec::<String>::new()
+    );
+    assert_eq!(labels("F-1.5 is a version, not F-1"), ["F-1"]);
+}
+
+#[test]
+fn an_atx_heading_line_is_found_with_its_line_number() {
+    assert_eq!(heading_lines("Intro.\n# Title\ntext\n### Deep"), [2, 4]);
+    assert_eq!(heading_lines("   ## Indented three"), [1]);
+}
+
+#[test]
+fn a_setext_heading_is_found_at_its_text_line() {
+    assert_eq!(heading_lines("Title\n=====\n\nSub\n---\nmore"), [1, 4]);
+}
+
+#[test]
+fn text_that_only_resembles_a_heading_is_not_one() {
+    assert_eq!(
+        heading_lines("#hashtag\n    # indented code\n\n---\n| a | b |\n|---|---|"),
+        Vec::<usize>::new()
+    );
+    assert_eq!(
+        heading_lines("```\n# in a fence\n```\n~~~\n## also\n~~~"),
+        Vec::<usize>::new()
+    );
+    assert_eq!(heading_lines(""), Vec::<usize>::new());
+}
+
+fn spans(text: &str) -> Vec<(&str, String, bool)> {
+    loftspec::base::content::prose::label_spans(text)
+        .into_iter()
+        .map(|span| {
+            (
+                &text[span.range.clone()],
+                span.label.to_string(),
+                span.qualified,
+            )
+        })
+        .collect()
+}
+
+#[test]
+fn a_label_span_covers_the_label_alone_and_says_whether_a_document_qualifies_it() {
+    let text = "See RQ-5 and D-2/AC-7, not XRQ-6.";
+    assert_eq!(
+        spans(text),
+        [
+            ("RQ-5", "RQ-5".to_owned(), false),
+            ("AC-7", "AC-7".to_owned(), true)
+        ]
+    );
+}
+
+#[test]
+fn label_spans_find_the_references_label_references_finds() {
+    for text in ["RQ-1, F-2 and ADR-3.", "RQ-1.5 RQ-2_ D-7/F-9 (CMP-4)", ""] {
+        let from_spans: Vec<_> = loftspec::base::content::prose::label_spans(text)
+            .into_iter()
+            .map(|span| span.label)
+            .collect();
+        assert_eq!(from_spans, label_references(text), "{text}");
+    }
+}

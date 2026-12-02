@@ -3,18 +3,18 @@
 //! machine. The client lives in the tests, not in `loft`, which opens no connection of its own but
 //! through its network client.
 
-use std::fs;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{IpAddr, Ipv4Addr, SocketAddr, TcpListener, TcpStream, UdpSocket};
 use std::path::PathBuf;
 use std::process::Child;
 use std::sync::mpsc;
-use std::thread;
 use std::time::{Duration, Instant};
+use std::{fs, thread};
 
 use serde_json::Value;
 
-use crate::yard::Yard;
+use crate::common::yard::Yard;
+use crate::common::{schema, workspace};
 
 /// A port on the loopback interface that nothing listens on now.
 pub fn free_port() -> u16 {
@@ -224,4 +224,12 @@ pub fn within(limit: Duration, mut done: impl FnMut() -> bool) -> bool {
         thread::sleep(Duration::from_millis(20));
     }
     done()
+}
+
+/// `yard`'s Yard Log of `branch` as the page reads it from `served`, held to the read schema.
+pub fn log_of(yard: &Yard, served: &Served, branch: &str) -> Value {
+    let tree = yard.scratch.0.canonicalize().unwrap().display().to_string();
+    let reply = served.get(&format!("/api/log?tree={tree}&branch={branch}"));
+    let schema = fs::read_to_string(workspace().join("schemas/yard-read.json")).unwrap();
+    schema::conforming(&reply.body, &schema)
 }

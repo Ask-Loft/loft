@@ -6,8 +6,8 @@
 use std::process::ExitCode;
 
 use loft_ports::PortError;
+use loftspec::base::yaml::Location;
 use loftspec::codec::site_fields;
-use loftspec::yaml::Location;
 use serde_json::Value;
 use yardlog_store::YardStoreError;
 

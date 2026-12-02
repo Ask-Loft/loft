@@ -1,5 +1,5 @@
 use std::collections::HashSet;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use serde_json::json;
 
@@ -44,27 +44,4 @@ fn the_page_server_forgets_what_it_read_of_a_yard_log_no_tree_holds_any_more() {
     entries.keep_only(&HashSet::from([key("/work/a", "main")]));
     let kept: Vec<_> = entries.0.lock().unwrap().keys().cloned().collect();
     assert_eq!(kept, [key("/work/a", "main")]);
-}
-
-#[test]
-fn the_top_of_a_worktree_is_spelled_as_the_directory_registered_spells_it() {
-    let spelled = |dir: &str, real: &str, tree: &str| {
-        super::spelled_top(Path::new(dir), Path::new(real), Path::new(tree))
-    };
-    assert_eq!(
-        spelled(
-            "/tmp/w/crates/a",
-            "/private/tmp/w/crates/a",
-            "/private/tmp/w"
-        ),
-        Some(PathBuf::from("/tmp/w"))
-    );
-    assert_eq!(
-        spelled("/tmp/w", "/private/tmp/w", "/private/tmp/w"),
-        Some(PathBuf::from("/tmp/w"))
-    );
-    // A link inside the worktree leaves no spelling of its top to tell.
-    assert_eq!(spelled("/w/link", "/w/crates/a", "/w"), None);
-    assert_eq!(spelled("crates", "/w/crates", "/w"), None);
-    assert_eq!(spelled("/elsewhere/x", "/w/x", "/other"), None);
 }

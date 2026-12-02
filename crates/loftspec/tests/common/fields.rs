@@ -2,8 +2,8 @@
 //! record taken out, for the field-order and required-field tests. A record is found by its
 //! route from the top of its file: each step a field name, or an index into a list.
 
+use loftspec::base::yaml::{self, Location, Node, Position, Value};
 use loftspec::codec::{self, Files, Problem, Site};
-use loftspec::yaml::{self, Location, Node, Position, Value};
 
 use super::text::{path, text};
 

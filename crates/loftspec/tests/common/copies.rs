@@ -2,11 +2,11 @@
 //! other documents, copies and references into them.
 
 use loftspec::canonical::Digest;
+use loftspec::change::publish::allocate;
 use loftspec::codec::{self, copy_of};
-use loftspec::copy::Copy;
-use loftspec::document::Document;
 use loftspec::ids::DocumentId;
-use loftspec::publish::allocate;
+use loftspec::model::copy::Copy;
+use loftspec::model::document::Document;
 
 use super::full::other_document;
 use super::interfaces::{INTERFACE, interface, with_interface};

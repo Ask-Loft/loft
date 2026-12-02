@@ -4,6 +4,20 @@
 
 use serde_json::Value;
 
+/// The text of `schemas/<name>.json`, the schema a command's JSON is held to, wherever the test
+/// that names it lies.
+#[macro_export]
+macro_rules! schema_json {
+    ($name:literal) => {
+        include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../schemas/",
+            $name,
+            ".json"
+        ))
+    };
+}
+
 /// The one JSON document `stdout` holds, after asserting that it matches `schema`, the text of
 /// a file under `schemas/`.
 pub fn conforming(stdout: &[u8], schema: &str) -> Value {

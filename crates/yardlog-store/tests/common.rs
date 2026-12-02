@@ -11,7 +11,7 @@ use std::{env, fs, process, thread};
 use serde_json::Value;
 use software_plant::GitScenario;
 use yardlog::YardLog;
-use yardlog::act::{Agent, Time};
+use yardlog::actor::act::{Agent, Time};
 use yardlog::input::read_batch;
 use yardlog::write::{Context, Refusal, Reports, Written};
 use yardlog_store::git::YardGit;
@@ -121,9 +121,14 @@ impl Tree {
         Place::locate(&simulated(scenario, &self.plant.0), dir)
     }
 
+    /// Where a call from the top of the worktree, on `branch`, reaches Yard Log.
+    pub fn located(&self, branch: &str) -> Place {
+        self.place(&self.on(branch), &self.top()).unwrap()
+    }
+
     /// The store of `branch`'s Yard Log, called from the top of the worktree.
     pub fn store(&self, branch: &str) -> YardStore {
-        YardStore::new(self.place(&self.on(branch), &self.top()).unwrap()).unwrap()
+        YardStore::new(self.located(branch)).unwrap()
     }
 }
 
@@ -161,8 +166,7 @@ pub fn try_write(store: &YardStore, batch: &Value) -> Result<Updated<Written>, F
             base: None,
             send: false,
         };
-        let written = log
-            .write(&inputs, &context, &Reports::new())
+        let written = yardlog::write::write(&mut log, &inputs, &context, &Reports::new())
             .map_err(Failed::Refused)?;
         Ok((log, written))
     })

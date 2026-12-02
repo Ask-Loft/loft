@@ -10,8 +10,10 @@ use std::process::{Command, Output};
 use loft_ports::git::{Git, first_line, if_found, outside_a_repository, succeeded, yes_or_no};
 
 use crate::YardStoreError;
-use crate::place::GIT_DIR_NAME;
 
+/// The directory, under the worktree's own git directory, of Yard Log's locks, leases and
+/// journals, as `git rev-parse --git-path` is given it.
+pub const GIT_DIR_NAME: &str = "yard";
 /// The top of the worktree, as an absolute path.
 pub const TOP_LEVEL: [&str; 2] = ["rev-parse", "--show-toplevel"];
 pub use loft_ports::git::{CURRENT_BRANCH, GIT_PATH};

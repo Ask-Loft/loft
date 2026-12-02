@@ -8,11 +8,13 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
-use loft_ports::journal::{self as port, Journal, RelPath};
-use loftspec::codec::{Files, SpecPath};
-use loftspec::convert::{openspec, v1};
-use loftspec::publish::LOCK;
-use loftspec::trace::TRACE;
+use loft_ports::journal::{self as port, Journal};
+use loft_ports::path::RelPath;
+use loftspec::change::publish::LOCK;
+use loftspec::codec::Files;
+use loftspec::inspect::trace::TRACE;
+use loftspec::interop::convert::{openspec, v1};
+use loftspec::paths::SpecPath;
 use serde::{Deserialize, Serialize};
 
 use crate::StoreError;

@@ -2,12 +2,12 @@
 
 use serde_json::json;
 use yardlog::SubmissionKey;
-use yardlog::act::{Actor, Channel};
-use yardlog::body::Verdict;
+use yardlog::actor::act::{Actor, Channel};
 use yardlog::log::{Given, Happened};
-use yardlog::query::State;
-use yardlog::respond::{Refused, Reply};
+use yardlog::query::{self, State};
+use yardlog::record::body::Verdict;
 use yardlog::write::Context;
+use yardlog::write::respond::{self, Refused, Reply};
 
 use crate::common::{
     answer, at, context, handle, main_agent, other_session, person, planned, question, subagent,
@@ -44,7 +44,7 @@ fn an_answer_records_the_person_its_act_and_its_channel() {
     let answered = answer(&mut log, "q1", "B", &person(Channel::Terminal, 3));
     assert_eq!(answered.revision, 3);
     let block = log.find(&handle("q1")).unwrap();
-    let counted = block.counted(&log).unwrap();
+    let counted = query::counted(&log, block).unwrap();
     assert_eq!(counted.channel, Channel::Terminal);
     assert_eq!(
         counted.act.actor,
@@ -66,12 +66,15 @@ fn a_submission_becomes_answered_once_its_last_open_block_is_answered() {
         2,
     );
     answer(&mut log, "q1", "A", &person(Channel::Page, 3));
-    assert_eq!(log.submission(key).unwrap().state(&log), State::Open);
+    assert_eq!(
+        query::state_of(&log, log.submission(key).unwrap()),
+        State::Open
+    );
     let reply = outcome(&log, "a1", Verdict::Approved, None);
-    let answered = log.answer(&[reply], &person(Channel::Page, 4)).unwrap();
+    let answered = respond::answer(&mut log, &[reply], &person(Channel::Page, 4)).unwrap();
     assert_eq!(answered.completed, [key]);
     let submission = log.submission(key).unwrap();
-    assert_eq!(submission.state(&log), State::Answered);
+    assert_eq!(query::state_of(&log, submission), State::Answered);
     assert_eq!(submission.changes.last().unwrap().what, Happened::Answered);
 }
 
@@ -89,13 +92,13 @@ fn a_later_answer_to_a_block_answered_elsewhere_is_refused_and_the_first_kept() 
             notes: None,
         },
     });
-    let answered = log.answer(&replies, &person(Channel::Page, 4)).unwrap();
+    let answered = respond::answer(&mut log, &replies, &person(Channel::Page, 4)).unwrap();
     assert_eq!(answered.elsewhere, [(keys[0], Channel::Terminal)]);
     assert_eq!(answered.recorded, [keys[1]]);
     let first = log.find(&handle("q1")).unwrap();
     assert_eq!(first.responses.len(), 1);
     assert!(
-        matches!(&first.counted(&log).unwrap().given, Given::Answer { chosen, .. } if chosen == &["A"])
+        matches!(&query::counted(&log, first).unwrap().given, Given::Answer { chosen, .. } if chosen == &["A"])
     );
 }
 
@@ -117,7 +120,7 @@ fn an_answer_must_fit_its_question() {
         given(&["A", "B"], None),
         given(&[], None),
     ] {
-        let refused = log.answer(&[reply], &person(Channel::Page, 3)).unwrap_err();
+        let refused = respond::answer(&mut log, &[reply], &person(Channel::Page, 3)).unwrap_err();
         assert!(matches!(refused, Refused::Invalid { .. }), "{refused:?}");
     }
     assert_eq!(log.find(&handle("q1")).unwrap().responses, []);
@@ -138,11 +141,9 @@ fn every_question_takes_the_person_s_own_words_whatever_its_own_words_field() {
         },
     };
     let replies = [reply("q1", &[], "mine"), reply("q2", &["A", "B"], "and C")];
-    log.answer(&replies, &person(Channel::Page, 3)).unwrap();
+    respond::answer(&mut log, &replies, &person(Channel::Page, 3)).unwrap();
     let given = |id: &str| {
-        log.find(&handle(id))
-            .unwrap()
-            .counted(&log)
+        query::counted(&log, log.find(&handle(id)).unwrap())
             .unwrap()
             .given
             .clone()
@@ -163,18 +164,11 @@ fn a_rejection_carries_the_person_s_reason() {
         &json!([{"id": "a1", "kind": "approval", "stage": "design", "title": "A", "markdown": "OK?"}]),
         2,
     );
-    let refused = log
-        .answer(
-            &[outcome(&log, "a1", Verdict::Rejected, None)],
-            &person(Channel::Page, 3),
-        )
-        .unwrap_err();
+    let replies = [outcome(&log, "a1", Verdict::Rejected, None)];
+    let refused = respond::answer(&mut log, &replies, &person(Channel::Page, 3)).unwrap_err();
     assert!(matches!(refused, Refused::Invalid { .. }));
-    log.answer(
-        &[outcome(&log, "a1", Verdict::Rejected, Some("Too broad."))],
-        &person(Channel::Page, 3),
-    )
-    .unwrap();
+    let replies = [outcome(&log, "a1", Verdict::Rejected, Some("Too broad."))];
+    respond::answer(&mut log, &replies, &person(Channel::Page, 3)).unwrap();
 }
 
 #[test]
@@ -185,12 +179,9 @@ fn a_rejection_in_the_terminal_may_leave_the_reason_out() {
         &json!([{"id": "p1", "kind": "plan", "stage": "design", "title": "P", "markdown": "Do it.", "planMode": true}]),
         2,
     );
-    log.answer(
-        &[outcome(&log, "p1", Verdict::Rejected, None)],
-        &person(Channel::Terminal, 3),
-    )
-    .unwrap();
-    let counted = log.find(&handle("p1")).unwrap().counted(&log).unwrap();
+    let replies = [outcome(&log, "p1", Verdict::Rejected, None)];
+    respond::answer(&mut log, &replies, &person(Channel::Terminal, 3)).unwrap();
+    let counted = query::counted(&log, log.find(&handle("p1")).unwrap()).unwrap();
     assert!(matches!(
         counted.given,
         Given::Outcome {
@@ -198,7 +189,10 @@ fn a_rejection_in_the_terminal_may_leave_the_reason_out() {
             reason: None
         }
     ));
-    assert_eq!(log.submission(key).unwrap().state(&log), State::Answered);
+    assert_eq!(
+        query::state_of(&log, log.submission(key).unwrap()),
+        State::Answered
+    );
 }
 
 #[test]
@@ -206,22 +200,19 @@ fn a_plan_whose_pre_approval_changes_after_its_outcome_has_none_until_decided_ag
     let mut log = planned();
     let plan = |title: &str, preapproves: bool| json!([{"id": "p1", "kind": "plan", "stage": "design", "title": title, "markdown": "Do it.", "preapprovesSpecEdits": preapproves}]);
     sent(&mut log, &plan("P", false), 2);
-    log.answer(
-        &[outcome(&log, "p1", Verdict::Approved, None)],
-        &person(Channel::Page, 3),
-    )
-    .unwrap();
+    let replies = [outcome(&log, "p1", Verdict::Approved, None)];
+    respond::answer(&mut log, &replies, &person(Channel::Page, 3)).unwrap();
     write(
         &mut log,
         &plan("Renamed", false),
         &context(&main_agent(), 4),
     );
     assert!(
-        log.find(&handle("p1")).unwrap().counted(&log).is_some(),
+        query::counted(&log, log.find(&handle("p1")).unwrap()).is_some(),
         "a change of neither the Markdown nor the pre-approval keeps the outcome"
     );
     write(&mut log, &plan("Renamed", true), &context(&main_agent(), 5));
-    assert!(log.find(&handle("p1")).unwrap().counted(&log).is_none());
+    assert!(query::counted(&log, log.find(&handle("p1")).unwrap()).is_none());
 }
 
 #[test]
@@ -229,23 +220,15 @@ fn a_plan_rewritten_after_its_outcome_has_none_until_decided_again() {
     let mut log = planned();
     let plan = |markdown: &str| json!([{"id": "p1", "kind": "plan", "stage": "design", "title": "P", "markdown": markdown, "planMode": true}]);
     sent(&mut log, &plan("First."), 2);
-    log.answer(
-        &[outcome(&log, "p1", Verdict::Approved, None)],
-        &person(Channel::Page, 3),
-    )
-    .unwrap();
-    assert!(log.find(&handle("p1")).unwrap().counted(&log).is_some());
+    let replies = [outcome(&log, "p1", Verdict::Approved, None)];
+    respond::answer(&mut log, &replies, &person(Channel::Page, 3)).unwrap();
+    assert!(query::counted(&log, log.find(&handle("p1")).unwrap()).is_some());
     write(&mut log, &plan("Second."), &context(&main_agent(), 4));
-    assert!(log.find(&handle("p1")).unwrap().counted(&log).is_none());
-    log.answer(
-        &[outcome(&log, "p1", Verdict::Approved, None)],
-        &person(Channel::Terminal, 5),
-    )
-    .unwrap();
+    assert!(query::counted(&log, log.find(&handle("p1")).unwrap()).is_none());
+    let replies = [outcome(&log, "p1", Verdict::Approved, None)];
+    respond::answer(&mut log, &replies, &person(Channel::Terminal, 5)).unwrap();
     assert_eq!(
-        log.find(&handle("p1"))
-            .unwrap()
-            .counted(&log)
+        query::counted(&log, log.find(&handle("p1")).unwrap())
             .unwrap()
             .channel,
         Channel::Terminal
@@ -257,19 +240,13 @@ fn a_rewritten_plan_sent_again_waits_for_a_new_outcome() {
     let mut log = planned();
     let plan = |markdown: &str| json!([{"id": "p1", "kind": "plan", "stage": "design", "title": "P", "markdown": markdown, "planMode": true}]);
     sent(&mut log, &plan("First."), 2);
-    log.answer(
-        &[outcome(&log, "p1", Verdict::Rejected, Some("Too wide."))],
-        &person(Channel::Page, 3),
-    )
-    .unwrap();
+    let replies = [outcome(&log, "p1", Verdict::Rejected, Some("Too wide."))];
+    respond::answer(&mut log, &replies, &person(Channel::Page, 3)).unwrap();
     let again = sent(&mut log, &plan("Second."), 4);
-    let state = |log: &yardlog::YardLog| log.submission(again).unwrap().state(log);
+    let state = |log: &yardlog::YardLog| query::state_of(log, log.submission(again).unwrap());
     assert_eq!(state(&log), State::Open);
-    log.answer(
-        &[outcome(&log, "p1", Verdict::Approved, None)],
-        &person(Channel::Page, 5),
-    )
-    .unwrap();
+    let replies = [outcome(&log, "p1", Verdict::Approved, None)];
+    respond::answer(&mut log, &replies, &person(Channel::Page, 5)).unwrap();
     assert_eq!(state(&log), State::Answered);
 }
 
@@ -278,24 +255,17 @@ fn a_rejected_approval_sent_again_waits_for_a_new_outcome() {
     let mut log = planned();
     let approval = |markdown: &str| json!([{"id": "a1", "kind": "approval", "stage": "design", "title": "A", "markdown": markdown}]);
     sent(&mut log, &approval("First."), 2);
-    log.answer(
-        &[outcome(&log, "a1", Verdict::Rejected, Some("Too wide."))],
-        &person(Channel::Page, 3),
-    )
-    .unwrap();
+    let replies = [outcome(&log, "a1", Verdict::Rejected, Some("Too wide."))];
+    respond::answer(&mut log, &replies, &person(Channel::Page, 3)).unwrap();
     let again = sent(&mut log, &approval("Second."), 4);
-    let state = |log: &yardlog::YardLog| log.submission(again).unwrap().state(log);
+    let state = |log: &yardlog::YardLog| query::state_of(log, log.submission(again).unwrap());
     assert_eq!(state(&log), State::Open);
-    assert!(log.find(&handle("a1")).unwrap().counted(&log).is_none());
-    let answered = log
-        .answer(
-            &[outcome(&log, "a1", Verdict::Approved, None)],
-            &person(Channel::Terminal, 5),
-        )
-        .unwrap();
+    assert!(query::counted(&log, log.find(&handle("a1")).unwrap()).is_none());
+    let replies = [outcome(&log, "a1", Verdict::Approved, None)];
+    let answered = respond::answer(&mut log, &replies, &person(Channel::Terminal, 5)).unwrap();
     assert_eq!(answered.recorded, [log.find(&handle("a1")).unwrap().key]);
     assert_eq!(state(&log), State::Answered);
-    let counted = log.find(&handle("a1")).unwrap().counted(&log).unwrap();
+    let counted = query::counted(&log, log.find(&handle("a1")).unwrap()).unwrap();
     assert!(matches!(
         counted.given,
         Given::Outcome {
@@ -311,11 +281,14 @@ fn an_answered_question_sent_again_waits_for_a_new_answer() {
     sent(&mut log, &json!([question("q1")]), 2);
     answer(&mut log, "q1", "A", &person(Channel::Page, 3));
     let again = sent(&mut log, &json!([question("q1")]), 4);
-    assert_eq!(log.submission(again).unwrap().state(&log), State::Open);
+    assert_eq!(
+        query::state_of(&log, log.submission(again).unwrap()),
+        State::Open
+    );
     answer(&mut log, "q1", "B", &person(Channel::Page, 5));
     let block = log.find(&handle("q1")).unwrap();
     assert!(
-        matches!(&block.counted(&log).unwrap().given, Given::Answer { chosen, .. } if chosen == &["B"])
+        matches!(&query::counted(&log, block).unwrap().given, Given::Answer { chosen, .. } if chosen == &["B"])
     );
 }
 
@@ -324,14 +297,14 @@ fn a_decided_plan_sent_again_unchanged_waits_for_a_new_outcome() {
     let mut log = planned();
     let plan = json!([{"id": "p1", "kind": "plan", "stage": "design", "title": "P", "markdown": "Same.", "planMode": true}]);
     sent(&mut log, &plan, 2);
-    log.answer(
-        &[outcome(&log, "p1", Verdict::Approved, None)],
-        &person(Channel::Page, 3),
-    )
-    .unwrap();
+    let replies = [outcome(&log, "p1", Verdict::Approved, None)];
+    respond::answer(&mut log, &replies, &person(Channel::Page, 3)).unwrap();
     let again = sent(&mut log, &plan, 4);
-    assert_eq!(log.submission(again).unwrap().state(&log), State::Open);
-    assert!(log.find(&handle("p1")).unwrap().counted(&log).is_none());
+    assert_eq!(
+        query::state_of(&log, log.submission(again).unwrap()),
+        State::Open
+    );
+    assert!(query::counted(&log, log.find(&handle("p1")).unwrap()).is_none());
 }
 
 #[test]
@@ -339,10 +312,10 @@ fn a_withdrawn_submission_stays_withdrawn_and_keeps_its_earlier_answers() {
     let mut log = planned();
     let key = sent(&mut log, &json!([question("q1"), question("q2")]), 2);
     answer(&mut log, "q1", "A", &person(Channel::Page, 3));
-    log.withdraw(key, subagent(), at(4)).unwrap();
+    respond::withdraw(&mut log, key, subagent(), at(4)).unwrap();
     answer(&mut log, "q2", "A", &person(Channel::Page, 5));
     let submission = log.submission(key).unwrap();
-    assert_eq!(submission.state(&log), State::Withdrawn);
+    assert_eq!(query::state_of(&log, submission), State::Withdrawn);
     let change = submission
         .changes
         .iter()
@@ -361,7 +334,7 @@ fn withdrawing_a_submission_that_is_not_open_is_refused_with_its_state() {
     let key = sent(&mut log, &json!([question("q1")]), 2);
     answer(&mut log, "q1", "A", &person(Channel::Page, 3));
     let before = log.clone();
-    let refused = log.withdraw(key, main_agent(), at(4)).unwrap_err();
+    let refused = respond::withdraw(&mut log, key, main_agent(), at(4)).unwrap_err();
     assert_eq!(
         refused,
         Refused::NotOpen {
@@ -376,9 +349,12 @@ fn withdrawing_a_submission_that_is_not_open_is_refused_with_its_state() {
 fn closing_withdraws_every_open_submission_and_refuses_answers_after() {
     let mut log = planned();
     let key = sent(&mut log, &json!([question("q1")]), 2);
-    log.close(main_agent(), at(3)).unwrap();
+    respond::close(&mut log, main_agent(), at(3)).unwrap();
     assert_eq!(log.root.closed.as_ref().unwrap().at, at(3));
-    assert_eq!(log.submission(key).unwrap().state(&log), State::Withdrawn);
+    assert_eq!(
+        query::state_of(&log, log.submission(key).unwrap()),
+        State::Withdrawn
+    );
     let block = log.find(&handle("q1")).unwrap().key;
     let reply = Reply {
         block,
@@ -389,8 +365,7 @@ fn closing_withdraws_every_open_submission_and_refuses_answers_after() {
         },
     };
     assert_eq!(
-        log.answer(&[reply], &person(Channel::Terminal, 4))
-            .unwrap_err(),
+        respond::answer(&mut log, &[reply], &person(Channel::Terminal, 4)).unwrap_err(),
         Refused::Closed
     );
 }
@@ -400,12 +375,12 @@ fn a_main_agent_of_another_session_takes_up_an_open_submission() {
     let mut log = planned();
     let key = sent(&mut log, &json!([question("q1")]), 2);
     assert_eq!(
-        log.take_up(key, subagent(), at(3)).unwrap_err(),
+        respond::take_up(&mut log, key, subagent(), at(3)).unwrap_err(),
         Refused::NotMain
     );
-    log.take_up(key, other_session(), at(4)).unwrap();
+    respond::take_up(&mut log, key, other_session(), at(4)).unwrap();
     let submission = log.submission(key).unwrap();
-    assert_eq!(submission.sender(), &Actor::Agent(other_session()));
+    assert_eq!(query::sender(submission), &Actor::Agent(other_session()));
     assert!(
         submission
             .changes

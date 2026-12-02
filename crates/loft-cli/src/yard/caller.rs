@@ -5,7 +5,7 @@
 //! machine's, kept in `~/.yard/`; the chain rule is `yardlog`'s `Lineage`.
 
 use serde_json::{Map, Value, json};
-use yardlog::identity::{SessionKey, session_key};
+use yardlog::actor::identity::{SessionKey, session_key};
 use yardlog::{Actor, Agent, Lineage, YardLogKey};
 use yardlog_store::home::{Home, HomeFile};
 

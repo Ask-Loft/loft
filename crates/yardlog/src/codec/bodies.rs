@@ -4,12 +4,12 @@ use loft_common::yaml::Out;
 
 use super::acts::{Field, text, token};
 use super::reader::{Fields, Read, at};
-use crate::body::{
+use crate::record::body::{
     Approval, Body, Choice, Decision, Kind, Loft, Note, Plan, Question, Reason, Recorded, Stage,
     Status, Task, TaskState, TaskType, Tone, View,
 };
-use crate::datum::Datum;
-use crate::keys::BlockKey;
+use crate::record::datum::Datum;
+use crate::record::keys::BlockKey;
 
 fn optional(fields: &mut Vec<Field>, name: &'static str, value: Option<&String>) {
     if let Some(value) = value {
@@ -164,10 +164,10 @@ pub(super) fn read_body(kind: Kind, fields: &mut Fields<'_>) -> Read<Body> {
                 .get("assignee")
                 .map(|node| match super::acts::read_actor(node)? {
                     crate::Actor::Agent(agent)
-                        if crate::identity::is_host_id(&agent.host)
-                            && crate::identity::is_session_id(&agent.session)
+                        if crate::actor::identity::is_host_id(&agent.host)
+                            && crate::actor::identity::is_session_id(&agent.session)
                             && agent.subagent.as_ref().is_none_or(|sub| {
-                                crate::identity::is_session_id(&sub.id)
+                                crate::actor::identity::is_session_id(&sub.id)
                                     && !sub.kind.trim().is_empty()
                             }) =>
                     {

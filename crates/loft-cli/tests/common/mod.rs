@@ -3,18 +3,21 @@
 //! clock, and the git simulator for a command that reads the repository, with no `git` on the
 //! search path otherwise; or, for a contract suite, under real git.
 
-pub mod calls;
-pub mod connected;
-pub mod copies;
-pub mod disclosure;
+pub mod base;
+pub mod commands;
+pub mod help;
 #[cfg(unix)]
 pub mod npm;
-pub mod oauth;
-pub mod others;
 pub mod remote;
-pub mod resources;
-pub mod signed_in;
+pub mod repo;
+pub mod schema;
+pub mod served;
+pub mod skill;
+pub mod snapshot;
+pub mod status;
 pub mod telemetry;
+pub mod workflow;
+pub mod yard;
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
@@ -22,10 +25,9 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::{env, fs, process};
 
 use loftspec::codec;
-use loftspec::convert::v1::convert;
-use loftspec::convert::v1::export::Export;
-use software_plant::real_git;
-use software_plant::{Clock, GitScenario, Installed};
+use loftspec::interop::convert::v1::convert;
+use loftspec::interop::convert::v1::export::Export;
+use software_plant::{Clock, GitScenario, Installed, real_git};
 
 /// The time every run reads unless a test gives another: 2026-01-01T00:00:00Z.
 /// The files the Format places beside `spec/`.
@@ -416,3 +418,12 @@ pub fn stdout(output: &Output) -> String {
 pub fn stderr(output: &Output) -> String {
     String::from_utf8(output.stderr.clone()).unwrap()
 }
+
+/// A scratch tree whose product file holds a comment, which the reader refuses at line 1.
+pub fn broken() -> Scratch {
+    let scratch = Scratch::with_reading_list();
+    scratch.edit(PRODUCT, "\nslug:", " # a note\nslug:");
+    scratch
+}
+
+pub const PRODUCT: &str = "products/reading-list/product.yaml";

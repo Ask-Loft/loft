@@ -6,14 +6,14 @@ use std::collections::BTreeMap;
 
 use serde_json::{Map, Value};
 
-use super::SpecPath;
-use super::canon::canonicalize;
+use super::files::canon::canonicalize;
 use super::files::keyed_records;
 use super::record::{Rec, Val};
-use super::schema::{Field, Item, Kind, Scalar, field};
+use super::schema::{self, Field, Item, Kind, Scalar, field};
 use super::unresolve::unresolve_elements;
-use crate::document::Document;
 use crate::ids::{DecisionId, NodeId};
+use crate::model::document::Document;
+use crate::paths::SpecPath;
 
 /// The records of a document's nodes and decisions, by ID, and the file of each node without a
 /// key.
@@ -69,7 +69,7 @@ pub(super) fn own_view(record: &Rec) -> Value {
 fn json(record: &Rec, own: bool) -> Value {
     let mut fields = Map::new();
     for (name, value) in &record.fields {
-        let (_, field) = record.kind.field(name).expect("a field the schema defines");
+        let (_, field) = schema::field_of(record.kind, name).expect("a field the schema defines");
         let empty = matches!(value, Val::List(items) if items.is_empty());
         if empty || (own && holds_nodes(field)) {
             continue;
@@ -98,6 +98,6 @@ fn value_json(value: &Val, item: Item) -> Value {
         Val::Record(record) => json(record, false),
         Val::List(items) => items.iter().map(|entry| value_json(entry, item)).collect(),
         Val::Null { .. } => Value::Null,
-        Val::Ext { value, .. } => crate::ext::to_json(value),
+        Val::Ext { value, .. } => crate::base::content::ext::to_json(value),
     }
 }

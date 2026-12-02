@@ -1,12 +1,16 @@
 //! Yard Log as records: a root, and for each stage the stage and its blocks. Nothing is
 //! overwritten: a block keeps every version, a submission every change of its state, and an
 //! answer or outcome stays as it was given.
+//! The records are ordered by their Act's time, and by key between two of one time; what follows
+//! from them is in `query` and `stages`.
 
-use crate::act::{Act, Channel};
-use crate::body::{Body, Kind, Verdict};
-use crate::format::Format;
-use crate::keys::{BlockKey, Handle, ResponseKey, StageKey, SubmissionKey, VersionKey, YardLogKey};
-use crate::lineage::Lineage;
+use crate::actor::act::{Act, Actor, Agent, Channel, Time};
+use crate::actor::lineage::Lineage;
+use crate::record::body::{Body, Kind, Verdict};
+use crate::record::format::Format;
+use crate::record::keys::{
+    BlockKey, Handle, Key, ResponseKey, StageKey, SubmissionKey, VersionKey, YardLogKey,
+};
 
 /// One branch's Yard Log.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -182,6 +186,38 @@ pub struct Settling {
 }
 
 impl YardLog {
+    /// Yard Log as an agent's first write on `branch` opens it, before the write: revision 0,
+    /// with the Act of the write that opens it.
+    #[must_use]
+    pub fn open(branch: &str, base: &str, at: Time, agent: Agent) -> Self {
+        Self {
+            root: Root {
+                format: Format::CURRENT,
+                key: YardLogKey::mint(),
+                branch: branch.to_owned(),
+                base: base.to_owned(),
+                opened_as: None,
+                title: branch.to_owned(),
+                revision: 0,
+                opened: Act {
+                    at,
+                    revision: 1,
+                    actor: Actor::Agent(agent),
+                },
+                stages: Vec::new(),
+                submissions: Vec::new(),
+                merged: Vec::new(),
+                closed: None,
+                acts: Vec::new(),
+                unsettled_since: None,
+                arriving: Vec::new(),
+                settlings: Vec::new(),
+            },
+            stages: Vec::new(),
+            lineage: Lineage::default(),
+        }
+    }
+
     /// Every block, each stage before its blocks, in order.
     pub fn blocks(&self) -> impl Iterator<Item = &Block> {
         self.stages
@@ -206,14 +242,6 @@ impl YardLog {
         self.blocks().find(|block| &block.id == id)
     }
 
-    pub(crate) fn block_mut(&mut self, key: BlockKey) -> Option<&mut Block> {
-        self.stages.iter_mut().find_map(|file| {
-            std::iter::once(&mut file.stage)
-                .chain(&mut file.blocks)
-                .find(|block| block.key == key)
-        })
-    }
-
     #[must_use]
     pub fn submission(&self, key: SubmissionKey) -> Option<&Submission> {
         self.root.submissions.iter().find(|s| s.key == key)
@@ -223,5 +251,76 @@ impl YardLog {
     #[must_use]
     pub const fn is_closed(&self) -> bool {
         self.root.closed.is_some()
+    }
+}
+
+/// The revision at which a record reached this copy: where a merge brought it, the revision of
+/// the settling, and otherwise the revision of its Act.
+#[must_use]
+pub fn reached(act: &Act, arrived: Option<Arrival>) -> u64 {
+    match arrived {
+        Some(Arrival::At(revision)) => revision,
+        _ => act.revision,
+    }
+}
+
+pub(crate) fn order(act: &Act, key: Key) -> (Time, Key) {
+    (act.at, key)
+}
+
+impl Block {
+    /// The versions in the order of their Acts.
+    #[must_use]
+    pub fn ordered(&self) -> Vec<&Version> {
+        let mut versions: Vec<&Version> = self.versions.iter().collect();
+        versions.sort_by_key(|version| order(&version.act, version.key.key()));
+        versions
+    }
+
+    /// The latest version by its Act.
+    #[must_use]
+    pub fn current(&self) -> &Version {
+        self.versions
+            .iter()
+            .max_by_key(|version| order(&version.act, version.key.key()))
+            .expect("a block holds at least one version")
+    }
+
+    /// The version number of `version`: its place among the block's versions, from 1.
+    #[must_use]
+    pub fn number_of(&self, version: &Version) -> usize {
+        self.ordered()
+            .iter()
+            .position(|other| other.key == version.key)
+            .map_or(0, |at| at + 1)
+    }
+
+    /// The responses in the order of their Acts.
+    #[must_use]
+    pub fn ordered_responses(&self) -> Vec<&Response> {
+        let mut responses: Vec<&Response> = self.responses.iter().collect();
+        responses.sort_by_key(|response| order(&response.act, response.key.key()));
+        responses
+    }
+
+    /// The latest revision at which a version, answer or outcome of this block reached this
+    /// copy.
+    #[must_use]
+    pub fn reached(&self) -> u64 {
+        let versions = self.versions.iter().map(|v| reached(&v.act, v.arrived));
+        let responses = self.responses.iter().map(|r| reached(&r.act, r.arrived));
+        versions.chain(responses).max().unwrap_or(0)
+    }
+}
+
+impl Submission {
+    /// The latest revision at which a change of it reached this copy.
+    #[must_use]
+    pub fn reached(&self) -> u64 {
+        self.changes
+            .iter()
+            .map(|change| reached(&change.act, change.arrived))
+            .max()
+            .unwrap_or(0)
     }
 }

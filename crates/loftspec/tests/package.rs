@@ -220,7 +220,7 @@ fn the_library_uses_no_file_network_process_or_environment() {
 
 #[test]
 fn the_renderer_and_the_hasher_read_no_clock_locale_or_environment() {
-    let (scanned, found) = uses(&["render", "hash"], &CLOCK_LOCALE_ENVIRONMENT);
+    let (scanned, found) = uses(&["interop/render", "model/hash"], &CLOCK_LOCALE_ENVIRONMENT);
     assert!(scanned >= 7, "the scan found {scanned} source files");
     assert_eq!(found, Vec::<String>::new());
 }

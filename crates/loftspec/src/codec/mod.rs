@@ -2,61 +2,44 @@
 //! as files in canonical layout. The writer yields paths and bytes; writing them to disk
 //! belongs to a store (CMP-4).
 
-mod canon;
-mod conflict;
-mod copies;
+mod conflicts;
+mod copy_of;
 mod error;
-mod ext;
 pub mod field;
 mod files;
 mod held;
-mod layout;
-mod node_files;
 mod own_record;
-mod path;
 mod record;
-mod record_foreign;
 mod records;
 mod resolve;
-mod resolve_conflicts;
-mod resolve_decisions;
-mod resolve_foreign;
-mod resolve_nodes;
 pub mod schema;
 mod settle_field;
 mod strict;
 mod unresolve;
-mod unresolve_one;
-mod unresolve_parts;
-mod unresolve_singles;
-mod variants;
 
-pub use conflict::{SideShape, side_shape};
-pub use copies::{CopyError, copy_of};
-pub use error::{Problem, ReadError, Site, SpecPath, site_fields, write_sites};
-pub(crate) use files::keyed_records;
-pub use files::{
-    CATEGORIES, Content, Files, LABELS, LINT, MANIFEST, Role, TAGS, TERMS, Tree, lint_configuration,
-};
+use crate::paths::{LABELS, Role, SpecPath};
+pub use conflicts::conflict_owner;
+pub use copy_of::{CopyError, copy_of};
+pub use error::{Problem, ReadError, Site, site_fields, write_sites};
+pub use files::layout::{Sites, read_tree};
+pub(crate) use files::layout::{check_tree, parse_files};
+pub(crate) use files::node_files::{Under, filed_in_order, listed, node_files};
+pub use files::{Content, Files, Tree, lint_configuration};
+pub(crate) use files::{keyed_records, read_file, write_files};
 pub(crate) use held::write_and_read;
-pub use layout::{Sites, read_tree};
-pub(crate) use layout::{check_tree, parse_files};
-pub(crate) use node_files::{Under, filed_in_order, listed, node_files};
-pub use own_record::{OwnRecord, RecordKind, own_record, own_record_digest, own_records};
-pub(crate) use path::holder_path;
+pub use own_record::{OwnRecord, own_record, own_record_digest, own_records};
 pub use record::{ConflictRec, Mode, Rec, Val};
+pub(crate) use record::{holder_path, variant_holds};
 pub(crate) use records::records;
 pub use resolve::resolve;
-pub use resolve_conflicts::conflict_owner;
 pub(crate) use settle_field::{FieldRefusal, settle_field};
 pub use unresolve::unresolve;
 
-pub(crate) use canon::canonicalize;
-pub(crate) use files::{read_file, write_files};
-pub(crate) use resolve_nodes::statement_of;
+pub(crate) use files::canon::canonicalize;
+pub(crate) use resolve::nodes::statement_of;
 pub(crate) use strict::Strict;
 
-use crate::document::Document;
+use crate::model::document::Document;
 
 /// Reads a `spec/` tree into a document, as every role but the formatter does.
 ///
@@ -127,13 +110,8 @@ pub(crate) fn write_content(path: &SpecPath, role: Role, content: Content) -> Ve
 }
 
 /// The copies a tree holds that read; the reader reports the others.
-pub(crate) fn copies_of(tree: &Tree) -> Vec<crate::copy::Copy> {
-    copies::copies(tree).0
-}
-
-/// Whether a record holds exactly the fields its variant takes (RQ-220's variants).
-pub(crate) fn variant_holds(record: &Rec) -> bool {
-    variants::check(record).is_ok()
+pub(crate) fn copies_of(tree: &Tree) -> Vec<crate::model::copy::Copy> {
+    resolve::copies::copies(tree).0
 }
 
 /// The bytes of `spec/labels.yaml` alone, exactly as [`write`] writes them, without writing the

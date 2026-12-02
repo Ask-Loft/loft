@@ -1,8 +1,9 @@
 //! The eight block kinds and what each holds.
 
 use serde_json::{Value, json};
-use yardlog::body::{Body, Status, TaskState, TaskType};
 use yardlog::input::{Fault, read_batch};
+use yardlog::query;
+use yardlog::record::body::{Body, Status, TaskState, TaskType};
 
 use crate::common::{context, main_agent, planned, question, write};
 
@@ -118,7 +119,7 @@ fn a_task_of_a_type_other_than_regular_or_fix_is_refused() {
 fn a_stage_that_has_never_been_active_names_no_agent() {
     let log = planned();
     assert_eq!(
-        log.find(&crate::common::handle("design")).unwrap().owner(),
+        query::owner(log.find(&crate::common::handle("design")).unwrap()),
         None
     );
 }

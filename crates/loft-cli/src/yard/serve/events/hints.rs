@@ -9,7 +9,7 @@ use std::path::Path;
 use yardlog::Agent;
 use yardlog_store::home::Home;
 
-use crate::yard::event::{Event, Who};
+use crate::yard::session::event::{Event, Who};
 use crate::yard::working_tree;
 
 /// Records each session a batch holds events of as heard: an event a mod posts tells the page
@@ -27,7 +27,7 @@ pub(super) fn hear(home: &Home, events: &[Event]) {
     sessions.dedup();
     for session in sessions {
         // Liveness is a hint for take-up: a failed write of it loses no event.
-        let _ = crate::yard::sessions::heard(home, &session, at);
+        let _ = crate::yard::page::sessions::heard(home, &session, at);
     }
 }
 

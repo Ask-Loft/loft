@@ -6,11 +6,11 @@ mod fields;
 
 use serde_json::Value;
 
-use crate::body::{
+use crate::record::body::{
     Approval, Choice, Kind, Note, Plan, Question, Reason, Stage, Status, Task, TaskState, TaskType,
     Tone, View,
 };
-use crate::keys::Handle;
+use crate::record::keys::Handle;
 
 pub use fields::Fault;
 use fields::Fields;
@@ -136,7 +136,7 @@ fn read_block(item: &Value, index: usize) -> Result<Input, Vec<Fault>> {
     let faults = if kind.is_some() {
         fields.finish()
     } else {
-        fields.faults
+        fields.into_faults()
     };
     match (id, request) {
         (Some(id), Some(request)) if faults.is_empty() => Ok(Input {
@@ -215,12 +215,7 @@ fn question(fields: &mut Fields<'_>) -> Question {
         })
         .unwrap_or_default();
     let options: Vec<Choice> = options;
-    if options.len() < 2
-        && !fields
-            .faults
-            .iter()
-            .any(|fault| fault.field.starts_with("options"))
-    {
+    if options.len() < 2 && !fields.has_fault_at("options") {
         fields.fault("options", "a question holds two or more options");
     }
     let mut labels: Vec<&str> = options.iter().map(|o| o.label.as_str()).collect();
@@ -255,10 +250,7 @@ fn choice(fields: &mut Fields<'_>, item: &Value) -> Option<Choice> {
     let recommended = option.flag("recommended");
     let faults = option.finish();
     let clean = faults.is_empty();
-    fields.faults.extend(faults.into_iter().map(|fault| Fault {
-        field: format!("options.{}", fault.field),
-        ..fault
-    }));
+    fields.adopt("options", faults);
     clean.then_some(Choice {
         label,
         detail,
@@ -268,7 +260,7 @@ fn choice(fields: &mut Fields<'_>, item: &Value) -> Option<Choice> {
 
 fn loft(fields: &mut Fields<'_>) -> LoftRequest {
     let view = fields.word("view", View::parse, &View::words());
-    if view.is_none() && !fields.faults.iter().any(|fault| fault.field == "view") {
+    if view.is_none() && !fields.has_fault_at("view") {
         fields.fault("view", "is required");
     }
     let note = fields.plain_markdown("note");
@@ -324,13 +316,21 @@ fn reason(fields: &mut Fields<'_>, item: &Value) -> Option<Reason> {
     let text = entry.text("reason");
     let faults = entry.finish();
     let clean = faults.is_empty();
-    fields.faults.extend(faults.into_iter().map(|fault| Fault {
-        field: format!("reasons.{}", fault.field),
-        ..fault
-    }));
+    fields.adopt("reasons", faults);
     key.filter(|_| clean).map(|key| Reason {
         rule,
         key,
         reason: text,
     })
+}
+
+impl Fault {
+    /// A fault in the field `field` of the block `input` writes.
+    pub(crate) fn at(input: &Input, field: &str, message: impl Into<String>) -> Self {
+        Self {
+            block: input.id.to_string(),
+            field: field.to_owned(),
+            message: message.into(),
+        }
+    }
 }
