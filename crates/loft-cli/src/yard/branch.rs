@@ -102,7 +102,7 @@ impl Branch {
         // Yard Log removed since it was read, as by a checkout, is left absent: nothing settles.
         let _gone = self.update(|current| match current {
             Some(mut log) => {
-                log.settle(at, actor);
+                yardlog::write::settle::settle(&mut log, at, actor);
                 Ok((log, ()))
             }
             None => Err(Unapplied::Refused(())),
@@ -138,7 +138,7 @@ impl Branch {
             let (mut next, value): (YardLog, T) = change(current)?;
             // Only a change that made an Act writes Yard Log; one that made none leaves it as it is.
             if !next.is_closed() && was != Some(next.root.revision) {
-                next.upgrade_format();
+                yardlog::write::respond::upgrade_format(&mut next);
             }
             Ok((next, value))
         };

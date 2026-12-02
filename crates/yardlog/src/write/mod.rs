@@ -2,7 +2,10 @@
 //! an id Yard Log holds gains a version and keeps its key and its earlier versions.
 
 mod assignment;
+pub mod published;
+pub mod respond;
 mod rules;
+pub mod settle;
 pub mod task_change;
 
 use std::collections::BTreeMap;

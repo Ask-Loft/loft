@@ -238,7 +238,7 @@ fn a_block_an_open_submission_holds_is_refused_until_the_submission_is_withdrawn
             submission
         }
     );
-    log.withdraw(submission, main_agent(), at(4)).unwrap();
+    yardlog::write::respond::withdraw(&mut log, submission, main_agent(), at(4)).unwrap();
     write(&mut log, &rewrite, &context(&main_agent(), 5));
 }
 
@@ -425,7 +425,7 @@ fn a_report_that_cannot_be_computed_refuses_the_batch() {
 #[test]
 fn closed_yard_log_refuses_every_batch() {
     let mut log = planned();
-    log.close(main_agent(), at(2)).unwrap();
+    yardlog::write::respond::close(&mut log, main_agent(), at(2)).unwrap();
     let refusal = try_write(
         &mut log,
         &json!([question("q1")]),

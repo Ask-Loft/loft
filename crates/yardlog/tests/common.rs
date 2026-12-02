@@ -4,9 +4,9 @@ use serde_json::{Value, json};
 use yardlog::YardLog;
 use yardlog::actor::act::{Agent, Channel, Time};
 use yardlog::input::{Input, read_batch};
-use yardlog::log::respond::{Answered, Answering, Reply};
 use yardlog::record::body::Recorded;
 use yardlog::record::datum::Datum;
+use yardlog::write::respond::{Answered, Answering, Reply};
 use yardlog::write::{Context, Refusal, Written};
 
 /// 2026-10-22T12:00:00Z plus `seconds`.
@@ -104,7 +104,8 @@ pub fn person(channel: Channel, seconds: u64) -> Answering {
 
 pub fn answer(log: &mut YardLog, id: &str, label: &str, who: &Answering) -> Answered {
     let key = log.find(&yardlog::Handle::parse(id).unwrap()).unwrap().key;
-    log.answer(
+    yardlog::write::respond::answer(
+        log,
         &[Reply {
             block: key,
             given: yardlog::log::Given::Answer {

@@ -219,12 +219,15 @@ fn upgrading_older_yard_log_records_the_person_as_the_actor_of_one_act() {
         name: "Ada".to_owned(),
         email: "ada@example.com".to_owned(),
     };
-    let from = log.upgrade(crate::common::at(9), person.clone());
+    let from = yardlog::write::respond::upgrade(&mut log, crate::common::at(9), person.clone());
     assert_eq!(from, Some(yardlog::Format::new(1)));
     assert_eq!(log.root.format, yardlog::Format::CURRENT);
     assert_eq!(log.root.revision, before + 1);
     let act = log.root.acts.last().unwrap();
     assert_eq!((act.revision, &act.actor), (before + 1, &person));
-    assert_eq!(log.upgrade(crate::common::at(10), person), None);
+    assert_eq!(
+        yardlog::write::respond::upgrade(&mut log, crate::common::at(10), person),
+        None
+    );
     assert_eq!(log.root.revision, before + 1);
 }

@@ -9,7 +9,7 @@ use std::process::ExitCode;
 
 use serde_json::{Value, json};
 use yardlog::log::query::State;
-use yardlog::log::respond::{Answered, Answering, Reply};
+use yardlog::write::respond::{Answered, Answering, Reply};
 use yardlog::{Actor, BlockKey, Channel, Handle, Key, YardLog};
 
 use super::answer_input::{self, Named};
@@ -114,8 +114,7 @@ pub fn record(branch: &Branch, named: &[Named], channel: Channel) -> Result<Reco
     let applied = branch.update(|current| {
         let mut log = current.ok_or(Unapplied::Refused(branch::absent()))?;
         let replies = replies(&log, named).map_err(Unapplied::Refused)?;
-        let answered = log
-            .answer(&replies, &who)
+        let answered = yardlog::write::respond::answer(&mut log, &replies, &who)
             .map_err(|refused| Unapplied::Refused(refusal(&refused)))?;
         let (fields, errors) = answered_fields(&log, &answered);
         let plan_ends = plan_end::events(

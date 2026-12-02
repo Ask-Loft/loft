@@ -92,11 +92,14 @@ fn the_merged_root_lists_as_arriving_each_act_the_other_copy_holds_and_this_one_
 fn a_record_of_a_stage_s_file_git_took_whole_is_marked_as_arrived_at_the_settling() {
     let (base, ours, theirs) = apart();
     let (mut merged, _) = as_git_merges(&base, &ours, &theirs);
-    let settled = merged
-        .settle(crate::common::at(30), yardlog::Actor::Agent(main_agent()))
-        .unwrap()
-        .act
-        .revision;
+    let settled = yardlog::write::settle::settle(
+        &mut merged,
+        crate::common::at(30),
+        yardlog::Actor::Agent(main_agent()),
+    )
+    .unwrap()
+    .act
+    .revision;
     let arrived = |id: &str| merged.find(&handle(id)).unwrap().ordered()[0].arrived;
     assert_eq!(arrived("yours"), Some(Arrival::At(settled)));
     assert_eq!(arrived("mine"), None);

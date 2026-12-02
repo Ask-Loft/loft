@@ -8,8 +8,8 @@ use std::path::Path;
 
 use serde_json::{Value, json};
 use yardlog::input::LoftRequest;
-use yardlog::log::published::Unpublished;
 use yardlog::record::body::{Loft, View};
+use yardlog::write::published::Unpublished;
 use yardlog_store::git::YardGit;
 use yardlog_store::{Held, Place};
 
@@ -88,8 +88,7 @@ fn attempt(dir: &Path, args: PublishedArgs) -> Result<Value, Failure> {
     let agent = caller.agent().clone();
     let applied = branch.update(|current| {
         let mut log = current.ok_or_else(|| Unapplied::Refused(absent()))?;
-        let recorded = log
-            .record_published(loft, agent, at)
+        let recorded = yardlog::write::published::record_published(&mut log, loft, agent, at)
             .map_err(|refused| Unapplied::Refused(unpublished(&refused)))?;
         Ok((log, recorded))
     })?;

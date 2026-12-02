@@ -3,13 +3,10 @@
 //! answer or outcome stays as it was given.
 
 pub mod delegation;
-pub mod published;
 pub mod query;
-pub mod respond;
-pub mod settle;
 mod working;
 
-use crate::actor::act::{Act, Channel};
+use crate::actor::act::{Act, Actor, Channel, Time};
 use crate::actor::lineage::Lineage;
 use crate::record::body::{Body, Kind, Verdict};
 use crate::record::format::Format;
@@ -232,5 +229,19 @@ impl YardLog {
     #[must_use]
     pub const fn is_closed(&self) -> bool {
         self.root.closed.is_some()
+    }
+}
+
+impl YardLog {
+    /// The Act of the next change: it raises the revision and joins the root's Acts.
+    pub(crate) fn act(&mut self, at: Time, actor: Actor) -> Act {
+        self.root.revision += 1;
+        let act = Act {
+            at,
+            revision: self.root.revision,
+            actor,
+        };
+        self.root.acts.push(act.clone());
+        act
     }
 }

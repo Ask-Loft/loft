@@ -209,6 +209,12 @@ Unreleased below, and those of each 2.4 release still to come.
     `respond`, `settle`, `published` and `delegation` under `yardlog::log`; `task_change` under
     `yardlog::write`; and `usage`, `totals`, `adapter` and `consult` under `yardlog::session`. The
     names the crate root gives (`yardlog::Agent`, `yardlog::YardLog` and the rest) are unchanged.
+  - `yardlog`: the operations on Yard Log are functions of the write layer, not methods of
+    `YardLog`: `answer`, `withdraw`, `take_up`, `close`, `upgrade` and `upgrade_format` are in
+    `yardlog::write::respond`, with `Reply`, `Answering`, `Answered` and `Refused`; `settle` is in
+    `yardlog::write::settle`; and `record_published`, with `Unpublished`, is in
+    `yardlog::write::published`. `YardLog::open_submissions` and
+    `YardLog::published_after_close` stay methods.
 
 ## Unreleased
 

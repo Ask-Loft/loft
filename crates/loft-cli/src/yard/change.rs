@@ -5,7 +5,7 @@
 use std::path::Path;
 
 use serde_json::Value;
-use yardlog::log::respond::Refused;
+use yardlog::write::respond::Refused;
 use yardlog::{Agent, Time, YardLog};
 
 use super::args::{Beyond, Writer};
