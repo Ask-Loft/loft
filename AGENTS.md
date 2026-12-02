@@ -32,8 +32,8 @@ Loft v1 implements the same structural and language rules (`SH-*`, `LQ-*`), EARS
 rules, and this repository leads them (the accepted decision ADR-19). Change shared behavior
 through `spec/`. An intended difference from v1 is an entry of `testdata/v1/divergences.json` in
 the same pull request, naming its rule, condition, direction and the criteria or decisions in
-`decidedBy`. `tests/v1_parity.rs` compares loftspec with
-`v1-lint.json` and `v1-ears.json` beside each public v1 export under `testdata/v1/`. Those files
+`decidedBy`. `crates/loftspec/tests/interop/v1/parity.rs` compares loftspec with `v1-lint.json`
+and `v1-ears.json` beside each public v1 export under `testdata/v1/`. Those files
 are written only by a v1 implementation; never edit or regenerate them to make a failure
 disappear. When v1's output changes, the files are rewritten from v1 after `spec/` adopts the
 change, or v1 reverts it.

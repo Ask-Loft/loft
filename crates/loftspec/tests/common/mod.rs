@@ -1,31 +1,20 @@
 //! The small document the hashing tests and the golden vectors share. `testdata/golden/README.md`
 //! describes the same document in prose.
 
+pub mod check;
 pub mod comparing;
+pub mod convert;
 pub mod copies;
 pub mod decisions;
-pub mod doc_edits;
-pub mod edit_tree;
-pub mod edit_values;
 pub mod editing;
-pub mod edits;
 pub mod fields;
 pub mod full;
-pub mod generated;
+pub mod generate;
 pub mod interfaces;
-pub mod lint;
 pub mod merge;
-pub mod merge_cases;
-pub mod merge_keys;
-pub mod merge_tree;
-pub mod openspec;
 pub mod own;
-pub mod parity;
 pub mod publishing;
-pub mod settle;
 pub mod text;
-pub mod trace;
-pub mod v1;
 
 use loftspec::base::content::attributes::{
     QaKind, QualityAggregation, QualityBand, QualityTarget, TechnicalBinding, VerificationFate,

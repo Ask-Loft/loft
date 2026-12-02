@@ -122,7 +122,7 @@ pub enum ConvertError {
 impl ConvertError {
     /// The kind of the refusal, one name for each variant, which stays the same from release to
     /// release and never depends on the values the message quotes, so a report can count
-    /// refusals by kind. `tests/error_kinds.rs` holds every variant to a name of its own.
+    /// refusals by kind. `tests/interop/error_kinds.rs` holds every variant to a name of its own.
     #[must_use]
     pub const fn kind(&self) -> &'static str {
         match self {
