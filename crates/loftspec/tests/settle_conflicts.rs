@@ -3,11 +3,10 @@
 //! conflicts a record holds.
 
 use loftspec::codec;
-use loftspec::conflict::{
-    Conflict, ConflictId, ConflictOwner, ConflictValue, FieldPath, SettleError, Settlement, settle,
-};
+use loftspec::conflict::{Conflict, ConflictId, ConflictOwner, ConflictValue, FieldPath};
 use loftspec::document::Document;
 use loftspec::ids::{ElementId, RequirementId};
+use loftspec::settle::{SettleError, Settlement, settle};
 use loftspec::statement::{EarsForm, Statement};
 
 use crate::common::merge_tree::{edited, requirement_4};

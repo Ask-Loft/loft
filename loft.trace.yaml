@@ -10511,7 +10511,7 @@ links:
     tests:
       - file: "crates/loftspec/tests/entry_points.rs"
         name: "settling_a_conflict_and_the_owner_of_a_records_conflicts_are_public"
-        body: bfff12941c247b31fd7abf2dbac035c41d05431d383a0967b460512ac08c7f27
+        body: 106a335aaaa9992d2ec1022c6ff58c16295fac8675ccd1dff29a82d8c29c77de
   - node: 01a15fdc-a1db-756d-9d40-05f371aaacbf
     reviewed: 39b29b4ac9fa8b9ddddd427dac7a568c6bf6c86f8d6c29a5de59b762097e0e08
     tests:

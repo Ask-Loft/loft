@@ -222,6 +222,9 @@ Unreleased below, and those of each 2.4 release still to come.
     and `LINT` are in `loftspec::paths`, no longer `loftspec::codec`; `RecordKind` is in
     `loftspec::kind`; and `Edge`, `EdgeKind`, `EdgeTarget` and `SubjectRole` are in
     `loftspec::edge`, no longer `loftspec::document`.
+  - `loftspec`: settling a conflict is a module of its own above the codec, the edits and the
+    merge: `settle`, `Settlement` and `SettleError` are in `loftspec::settle`, no longer
+    `loftspec::conflict`, which holds the conflict model alone.
 
 ## Unreleased
 

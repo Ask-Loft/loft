@@ -36,6 +36,7 @@ pub mod query;
 pub mod render;
 pub mod report;
 pub mod review;
+pub mod settle;
 pub mod slug;
 pub mod statement;
 pub mod text;

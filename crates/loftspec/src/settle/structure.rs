@@ -3,10 +3,10 @@
 
 use std::collections::BTreeSet;
 
+use super::SettleError;
 use super::references::forget_elements;
-use super::settle::SettleError;
-use super::{Conflict, ConflictOwner, ConflictValue, FIRST};
 use crate::codec::schema::field;
+use crate::conflict::{Conflict, ConflictOwner, ConflictValue, FIRST};
 use crate::decision::{Consequence, Decision, DecisionOption, Driver};
 use crate::document::Document;
 use crate::edit::{self, Parent};

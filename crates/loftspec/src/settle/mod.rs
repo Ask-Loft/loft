@@ -3,10 +3,12 @@
 //! shape. The document given is unchanged; the settled one, without the conflict record, is
 //! written and read back, so that it reads or the settlement is refused.
 
-use super::structure;
-use super::{Conflict, ConflictId, ConflictOwner, ConflictValue, FieldPath};
+mod references;
+mod structure;
+
 use crate::codec::schema::field;
 use crate::codec::{self, FieldRefusal, ReadError};
+use crate::conflict::{Conflict, ConflictId, ConflictOwner, ConflictValue, FieldPath};
 use crate::document::Document;
 use crate::edit;
 use crate::identity::Key;

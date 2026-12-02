@@ -2,10 +2,11 @@
 //! (Settling a conflict): a record kept or deleted, moved under another parent, or moved within
 //! its list, each by a side only.
 
-use loftspec::conflict::{Conflict, ConflictValue, SettleError, Settlement, settle};
+use loftspec::conflict::{Conflict, ConflictValue};
 use loftspec::document::Document;
 use loftspec::ids::{ElementId, RequirementId};
 use loftspec::merge::Input;
+use loftspec::settle::{SettleError, Settlement, settle};
 
 use crate::common::merge_tree::{moved, requirements, three_features, two_features};
 use crate::common::settle::{
