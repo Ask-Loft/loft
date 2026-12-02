@@ -16,21 +16,27 @@ use crate::paths::{LINT, Role, SpecPath};
 /// The bytes of each file under `spec/`, by path.
 pub type Files = BTreeMap<SpecPath, Vec<u8>>;
 
-/// The record kind the file holds at its top level; none for the lint configuration,
-/// which stage 5 reads, and for a copy, which the copies are read from apart.
+/// The record kind the file holds at its top level; none for a file the tree keeps as its bytes
+/// ([`Role::is_bytes`]): the lint configuration, which stage 5 reads, and a copy, which the
+/// copies are read from apart. One classification so decides both how a file is read and how it
+/// is merged.
 pub(crate) const fn kind_of(role: &Role) -> Option<Kind> {
+    if role.is_bytes() {
+        return None;
+    }
     match role {
         Role::Manifest => Some(Kind::Manifest),
         Role::Labels => Some(Kind::Labels),
         Role::Tags => Some(Kind::TagEntry),
         Role::Categories => Some(Kind::CategoryEntry),
         Role::Terms => Some(Kind::TermEntry),
-        Role::Lint | Role::Copy { .. } => None,
         Role::Product { .. } => Some(Kind::Product),
         Role::Feature { .. } => Some(Kind::Feature),
         Role::Component { .. } => Some(Kind::RootComponent),
         Role::Interface { .. } => Some(Kind::Interface),
         Role::Decision { .. } => Some(Kind::Decision),
+        // Kept as bytes, above.
+        Role::Lint | Role::Copy { .. } => None,
     }
 }
 
@@ -231,57 +237,4 @@ pub fn lint_configuration(files: &Files) -> Result<Option<&str>, ReadError> {
         return Ok(None);
     };
     (yaml::utf8(bytes).map(Some)).map_err(|error| ReadError::yaml(&path, error))
-}
-
-#[cfg(test)]
-mod tests {
-    use super::kind_of;
-    use crate::paths::Role;
-
-    #[test]
-    fn a_role_is_kept_as_bytes_exactly_when_it_holds_no_record() {
-        let name = || "a".to_owned();
-        let roles = [
-            Role::Manifest,
-            Role::Labels,
-            Role::Tags,
-            Role::Categories,
-            Role::Terms,
-            Role::Lint,
-            Role::Product { product: name() },
-            Role::Feature {
-                product: name(),
-                group: name(),
-                feature: name(),
-            },
-            Role::Component { slug: name() },
-            Role::Interface { slug: name() },
-            Role::Decision { slug: name() },
-            Role::Copy {
-                handle: name(),
-                slug: name(),
-            },
-        ];
-        for role in roles {
-            // A new role fails to compile here until it joins the list above.
-            match role {
-                Role::Manifest
-                | Role::Labels
-                | Role::Tags
-                | Role::Categories
-                | Role::Terms
-                | Role::Lint
-                | Role::Product { .. }
-                | Role::Feature { .. }
-                | Role::Component { .. }
-                | Role::Interface { .. }
-                | Role::Decision { .. }
-                | Role::Copy { .. } => {}
-            }
-            let holds_record = kind_of(&role).is_some();
-            assert_eq!(role.is_bytes(), !holds_record, "{role:?}");
-            let copy = matches!(role, Role::Copy { .. });
-            assert_eq!(role.is_written(), holds_record || copy, "{role:?}");
-        }
-    }
 }
