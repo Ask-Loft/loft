@@ -22,7 +22,7 @@ use yardlog_store::home::Home;
 use yardlog_store::session::{branches, live_dir};
 
 use super::live::{Area, Digests};
-use super::trees;
+use crate::yard::served;
 
 /// A file's size and modification time, as the file system keeps them, the time as the length
 /// since the epoch.
@@ -56,7 +56,7 @@ impl Watch {
     /// `sweep` asks for one; between sweeps, the last sweep's digests stand for the Yard Logs it
     /// took.
     pub fn look(&mut self, home: &Home, sweep: bool) -> Digests {
-        let served = trees::served(home).unwrap_or_default();
+        let served = served::trees(home).unwrap_or_default();
         let mut digests = Digests::new();
         let mut listed = DefaultHasher::new();
         let mut current = BTreeSet::new();

@@ -6,7 +6,7 @@
 
 use std::path::PathBuf;
 
-use clap::{ArgGroup, Args, Subcommand};
+use clap::{ArgGroup, Args};
 
 use crate::out::format::Output;
 
@@ -16,58 +16,6 @@ pub const DEFAULT_PORT: u16 = 7411;
 /// The base branch Yard Log records where the write that opens it names none, git names no
 /// branch this one was cut from, and the write names no default.
 pub const DEFAULT_BASE: &str = "develop";
-
-#[derive(Subcommand)]
-pub enum YardAction {
-    /// Answer Claude Code's command hooks for the events a user's mod cannot hear.
-    Claude {
-        #[command(subcommand)]
-        action: super::claude::Action,
-    },
-    /// Translate native Codex hooks and run their session worker.
-    Codex {
-        #[command(subcommand)]
-        action: super::codex::Action,
-    },
-    /// Read the branch's Yard Log: all of it, or what changed since a revision.
-    Read(ReadArgs),
-    /// Write a batch of blocks, read as JSON from `--input`, and send its questions, approvals
-    /// and plans with `--send`.
-    Write(WriteArgs),
-    /// Withdraw an open submission.
-    Withdraw(WithdrawArgs),
-    /// Change fields of a task as Yard Log holds it, or with `--release` return the calling
-    /// agent's active tasks to `open`.
-    Task(TaskArgs),
-    /// Wait until a submission is answered or withdrawn, or Yard Log is closed, for at most
-    /// `--timeout` seconds.
-    Wait(WaitArgs),
-    /// Close the branch's Yard Log once its work is finished.
-    Close(CloseArgs),
-    /// On the base branch, once `loft publish` is committed, record the publish in the Yard Log
-    /// of the branch the merge brought in.
-    Published(PublishedArgs),
-    /// Record the person's answers and decisions given in the agent host's own dialog.
-    Answer(AnswerArgs),
-    /// Record that a session continues one that ended, as after `/clear` or a resume.
-    Continue(ContinueArgs),
-    /// Report the protocol the `loft yard` commands speak, the yardlog formats they read and
-    /// write, and whether the working tree of the directory, or of the session `--session` names,
-    /// uses Loft.
-    Protocol(ProtocolArgs),
-    /// Bring every open Yard Log under the tree's `.yard/` up to this `loft`'s format.
-    Upgrade(UpgradeArgs),
-    /// Report what the agents working on the branch consulted: the sums of its consultation
-    /// files in all, by stage, by session and by agent type.
-    Consultation(ConsultationArgs),
-    /// Give the address of the branch's Yard Log on the Yard page, with a line on what the page
-    /// shows, or say that no page server serves it.
-    Page(PageArgs),
-    /// Run the page server on the loopback interface and the addresses `--listen` names, unless one
-    /// of a newer `loft`, or of this version on those addresses or, with `--join`, on any, already
-    /// serves the port; record the session as heard and its tree as served.
-    Serve(ServeArgs),
-}
 
 #[derive(Args)]
 pub struct ConsultationArgs {
@@ -86,37 +34,6 @@ pub struct PageArgs {
     pub tree: Option<PathBuf>,
     #[command(flatten)]
     pub beyond: Beyond,
-    #[command(flatten)]
-    pub output: Output,
-}
-
-#[derive(Args)]
-pub struct ServeArgs {
-    /// The agent host; omitted by legacy Claude callers.
-    #[arg(long, value_name = "HOST", default_value = yardlog::actor::act::CLAUDE_CODE, value_parser = host)]
-    pub host: String,
-    /// The port to serve the page on.
-    #[arg(long, value_name = "PORT", default_value_t = DEFAULT_PORT)]
-    pub port: u16,
-    /// An IP address of the machine to serve the page on as well as the loopback interface,
-    /// `0.0.0.0` for every address; given once for each address.
-    #[arg(long, value_name = "ADDRESS", value_parser = super::serve::parse_address)]
-    pub listen: Vec<super::serve::Address>,
-    /// The session whose mod runs the command, recorded as heard.
-    #[arg(long, value_name = "ID")]
-    pub session: Option<String>,
-    /// A directory of a worktree whose Yard Logs the page server is to serve.
-    #[arg(long, value_name = "DIR")]
-    pub tree: Option<PathBuf>,
-    /// Replace the running page server whatever its version and addresses, as one built anew
-    /// from the same version on the same addresses would not otherwise.
-    #[arg(long)]
-    pub replace: bool,
-    /// Join a running page server of this version whatever addresses it listens on, rather than
-    /// replace one that listens on other addresses than this command would; where this command
-    /// starts a page server, it listens on the addresses the last one served on, not on `--listen`.
-    #[arg(long, conflicts_with = "replace")]
-    pub join: bool,
     #[command(flatten)]
     pub output: Output,
 }
@@ -386,7 +303,7 @@ pub struct ContinueArgs {
 }
 
 /// Parses an open adapter identifier before a command can write anything.
-fn host(value: &str) -> Result<String, String> {
+pub fn host(value: &str) -> Result<String, String> {
     yardlog::actor::identity::is_host_id(value)
         .then(|| value.to_owned())
         .ok_or_else(|| "a host starts with a lowercase letter and holds at most 64 lowercase letters, digits or hyphens".to_owned())

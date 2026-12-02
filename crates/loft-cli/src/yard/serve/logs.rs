@@ -17,7 +17,6 @@ use yardlog_store::session::SessionFile;
 
 use super::events::Sessions;
 use super::http::Response;
-use super::trees::is_served;
 use super::{markdown, token_sums};
 use crate::json;
 use crate::yard::answer::{OUTCOME, PARTLY, Recorded, record};
@@ -29,6 +28,7 @@ use crate::yard::consultation;
 use crate::yard::failure::Failure;
 use crate::yard::read::{SCHEMA as READ_SCHEMA, settler, shown};
 use crate::yard::render_log::Selection;
+use crate::yard::served::is_served;
 use crate::yard::session_files;
 use crate::yard::sessions;
 

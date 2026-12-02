@@ -38490,7 +38490,7 @@ links:
       - file: "crates/loft-cli/tests/yard_serve_trees.rs"
         name: "the_answer_to_a_tree_registered_names_its_top_by_its_real_path_and_as_spelled"
         body: 88bf6d7c949564d8498bbea967e43949fd11da4689d4f51adccaae080710b755
-      - file: "crates/loft-cli/src/yard/serve/trees/tests.rs"
+      - file: "crates/loft-cli/src/yard/served.rs"
         name: "the_top_of_a_worktree_is_spelled_as_the_directory_registered_spells_it"
         body: 6831b144a71f175ab9448a1cce5807da393f847c02110e110258aa4635b99ddc
       - file: "crates/loft-cli/tests/yard_serve_trees.rs"

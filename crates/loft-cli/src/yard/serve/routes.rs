@@ -31,6 +31,7 @@ use super::stream::stream;
 use super::trees;
 use crate::yard::event::host_in;
 use crate::yard::failure::Failure;
+use crate::yard::served;
 use crate::yard::{protocol, sessions};
 use yardlog::actor::identity::is_session_id;
 
@@ -134,7 +135,7 @@ fn register(server: &Server, body: &[u8]) -> Response {
     let Some(tree) = sent["tree"].as_str() else {
         return Response::refused(400, "tree", "the request names no tree");
     };
-    match trees::register(&server.home, std::path::Path::new(tree)) {
+    match served::register(&server.home, std::path::Path::new(tree)) {
         Ok(registered) => {
             server.changes.fetch_add(1, Ordering::SeqCst);
             let mut answer = json!({ "tree": registered.tree.display().to_string() });
@@ -183,7 +184,7 @@ fn heard(server: &Server, body: &[u8]) -> Response {
 /// classes paths against them. What was done stands where they cannot be read: the answer then
 /// names none, and the mod keeps the trees it last learned.
 fn with_served(server: &Server, answer: &mut Value) {
-    if let Ok(served) = trees::served(&server.home) {
+    if let Ok(served) = served::trees(&server.home) {
         let shown: Vec<String> = served
             .iter()
             .map(|tree| tree.display().to_string())
