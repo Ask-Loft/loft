@@ -12,11 +12,11 @@ use std::time::Duration;
 
 use serde_json::Value;
 
-use super::discovery::{RESOURCE_METADATA, document, get};
 use crate::escaped::{self, Escaped};
 use crate::network;
 use crate::out::errln;
 use crate::remote;
+use crate::remote::oauth::{RESOURCE_METADATA, document, get};
 
 /// The member of the remote's protected resource metadata that lists its companion resources.
 const COMPANION_RESOURCES: &str = "companion_resources";

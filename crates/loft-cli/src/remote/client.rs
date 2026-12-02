@@ -11,9 +11,10 @@ use std::time::Duration;
 use loft_ports::clock::{Clock as _, SystemClock};
 use serde_json::Value;
 
+use super::request::Request;
 use super::{RemoteError, Whose, signin, signins, wire};
 use crate::escaped::Escaped;
-use crate::network::{self, Reply};
+use crate::network::Reply;
 
 /// The codes a remote's problem document may hold.
 const CODES: [&str; 13] = [
@@ -311,32 +312,14 @@ impl Client {
     }
 
     /// `method <address>/<path>`, with the token and the JSON `body` where given.
-    ///
-    /// # Errors
-    ///
-    /// The remote cannot be reached, or gives no answer within the time limit.
-    pub fn call(
-        &self,
-        method: &str,
-        path: &str,
-        body: Option<&[u8]>,
-    ) -> Result<Reply, RemoteError> {
-        let url = format!("{}/{path}", self.address);
-        super::contactable(&url)?;
-        let bearer = (self.token.borrow().as_ref()).map(|token| format!("Bearer {token}"));
-        let mut headers = vec![("Accept", "application/json")];
-        if let Some(bearer) = &bearer {
-            headers.push(("Authorization", bearer));
-        }
-        if body.is_some() {
-            headers.push(("Content-Type", "application/json"));
-        }
-        network::call(method, &url, &headers, body, self.timeout).map_err(|reason| {
-            RemoteError::Unreachable {
-                address: self.address.clone(),
-                reason,
-            }
-        })
+    fn call(&self, method: &str, path: &str, body: Option<&[u8]>) -> Result<Reply, RemoteError> {
+        let token = self.token.borrow();
+        let request = Request {
+            address: &self.address,
+            token: token.as_deref(),
+            timeout: self.timeout,
+        };
+        request.call(method, path, body)
     }
 }
 

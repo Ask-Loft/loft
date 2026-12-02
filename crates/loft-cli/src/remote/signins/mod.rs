@@ -19,7 +19,6 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use loft_ports::sync::replace_synced;
-use loftspec::change::publish::PublishedAt as Time;
 use serde_json::{Map, Value, json};
 use yardlog_store::lock::{self, Locked};
 
@@ -153,10 +152,4 @@ pub fn held(address: &str, timeout: Duration) -> Result<String, RemoteError> {
         address: address.to_owned(),
     })?;
     access_token(&file, address, None, timeout)
-}
-
-/// The time `expires_in` seconds from now, as a sign-in keeps it.
-pub fn expires_at(expires_in: u64) -> String {
-    Time::from_unix_seconds(now().saturating_add(expires_in))
-        .map_or_else(|_| String::new(), |time| time.to_string())
 }

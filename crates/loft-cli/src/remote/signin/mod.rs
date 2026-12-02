@@ -6,6 +6,7 @@
 //! remote's protected resource alone. A refresh names one protected resource and rotates the
 //! refresh token, and the caller keeps the successor before it uses it.
 
+mod browser;
 mod companions;
 mod discovery;
 mod listener;
@@ -18,10 +19,10 @@ use sha2::{Digest as _, Sha256};
 
 use self::discovery::Discovered;
 use self::listener::{Callback, Listener, Waited};
-use super::signins::{Covered, SignIn, expires_at};
+use super::oauth::{Issued, TokenError, asked, issued, token};
+use super::signins::{Covered, SignIn};
 use super::wire::{base64url, query};
-use super::{RemoteError, Whose, browser};
-use crate::network;
+use super::{RemoteError, Whose};
 use crate::out::errln;
 
 /// How long a sign-in waits for the browser to come back, the lifetime of an authorization
@@ -159,48 +160,11 @@ fn kept(discovered: Discovered, client_id: String, issued: Issued) -> SignIn {
     }
 }
 
-/// A refresh of `sign_in` at its token endpoint, for the one protected resource `resource`: what
-/// it issues, the refresh token presented kept where the answer names none.
-///
-/// # Errors
-///
-/// The authorization server refuses, cannot be reached, or answers what does not read.
-pub fn refresh(sign_in: &SignIn, resource: &str, timeout: Duration) -> Result<Issued, TokenError> {
-    let answer = token(
-        &sign_in.token_endpoint,
-        &[
-            ("grant_type", "refresh_token"),
-            ("refresh_token", &sign_in.refresh_token),
-            ("client_id", &sign_in.client_id),
-            ("resource", resource),
-        ],
-        timeout,
-    )?;
-    issued(&answer, Some(&sign_in.refresh_token)).ok_or(TokenError::Unreadable)
-}
-
 /// `bytes` random bytes from the system's source, in base64url.
 fn random(bytes: usize) -> Result<String, String> {
     let mut buffer = vec![0; bytes];
     getrandom::fill(&mut buffer).map_err(|error| error.to_string())?;
     Ok(base64url(&buffer))
-}
-
-/// The most bytes read of an answer to a sign-in's request for metadata, a registration or
-/// tokens: 1 MiB, since each is a small JSON object, and the address of each but the first
-/// comes from an answer before it.
-const ANSWER_LIMIT: u64 = 1 << 20;
-
-/// A sign-in's request for metadata, a registration or tokens: `method` of `url` with `headers`
-/// and `body`, within `timeout`, its answer read up to [`ANSWER_LIMIT`].
-fn asked(
-    method: &str,
-    url: &str,
-    headers: &[(&str, &str)],
-    body: Option<&[u8]>,
-    timeout: Duration,
-) -> Result<network::Reply, String> {
-    network::call_within(ANSWER_LIMIT, method, url, headers, body, timeout)
 }
 
 /// Registers `loft` with the authorization server as a public native client, and gives its id.
@@ -227,74 +191,6 @@ fn register(discovered: &Discovered, timeout: Duration) -> Result<String, String
             answer["error"].as_str().unwrap_or("no error")
         )),
     }
-}
-
-/// Why the token endpoint gave no tokens: it refused with an OAuth error; it could not be
-/// reached, or gave no answer that refuses; or it answered with what does not read, which may
-/// follow a rotation of the refresh token presented.
-#[derive(Debug)]
-pub enum TokenError {
-    Refused(String),
-    Unreachable(String),
-    Unreadable,
-}
-
-impl std::fmt::Display for TokenError {
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::Refused(error) => write!(formatter, "the token endpoint refused with `{error}`"),
-            Self::Unreachable(reason) => {
-                write!(formatter, "the token endpoint cannot be reached: {reason}")
-            }
-            Self::Unreadable => formatter.write_str("the token answer does not read"),
-        }
-    }
-}
-
-/// A form-encoded `POST` of `form` to `endpoint`, its JSON answer; a refusal only where the
-/// answer is an OAuth error, a `400` or `401` that names its `error`.
-fn token(endpoint: &str, form: &[(&str, &str)], timeout: Duration) -> Result<Value, TokenError> {
-    let reply = asked(
-        "POST",
-        endpoint,
-        &[("Content-Type", "application/x-www-form-urlencoded")],
-        Some(query(form).as_bytes()),
-        timeout,
-    )
-    .map_err(TokenError::Unreachable)?;
-    let answer = serde_json::from_slice::<Value>(&reply.body).unwrap_or(Value::Null);
-    match (reply.status, answer["error"].as_str()) {
-        (200..=299, _) => Ok(answer),
-        // Only an OAuth error answer refuses the grant; any other failure may pass.
-        (400 | 401, Some(error)) => Err(TokenError::Refused(error.to_owned())),
-        (status, _) => Err(TokenError::Unreachable(format!(
-            "the token endpoint answered {status}"
-        ))),
-    }
-}
-
-/// What a token answer issues: the access token, when it expires, in UTC, and the refresh token.
-pub struct Issued {
-    pub access_token: String,
-    pub expires_at: String,
-    pub refresh_token: String,
-}
-
-/// What a token answer issues, keeping `previous` as the refresh token where the answer names
-/// none.
-fn issued(answer: &Value, previous: Option<&str>) -> Option<Issued> {
-    if !answer["token_type"]
-        .as_str()?
-        .eq_ignore_ascii_case("bearer")
-    {
-        return None;
-    }
-    let refresh = answer["refresh_token"].as_str().or(previous)?;
-    Some(Issued {
-        access_token: answer["access_token"].as_str()?.to_owned(),
-        expires_at: expires_at(answer["expires_in"].as_u64()?),
-        refresh_token: refresh.to_owned(),
-    })
 }
 
 #[cfg(test)]

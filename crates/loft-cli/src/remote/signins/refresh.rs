@@ -15,7 +15,7 @@ use serde_json::{Map, Value};
 
 use super::kept::{self, Kept, SignIn};
 use crate::remote::RemoteError;
-use crate::remote::signin::{self, TokenError};
+use crate::remote::oauth::{Issued, TokenError, issued, token};
 
 /// The OAuth error that refuses a refresh for a protected resource that the sign-in does not
 /// hold, or that the authorization server does not serve (RFC 8707).
@@ -68,7 +68,7 @@ fn repeat(
     held: &Kept,
     recorded: &str,
 ) -> Result<(), RemoteError> {
-    let issued = signin::refresh(&held.sign_in, recorded, run.timeout)
+    let issued = refresh(&held.sign_in, recorded, run.timeout)
         .map_err(|error| repeat_failure(run, &held.sign_in, recorded, error))?;
     let own = &held.sign_in.resource;
     kept::keep_issued(entry(entries, run.address), own, recorded, &issued);
@@ -89,7 +89,7 @@ fn fresh(
         super::write(run.file, entries)?;
     }
     let own = &held.sign_in.resource;
-    match signin::refresh(&held.sign_in, wanted, run.timeout) {
+    match refresh(&held.sign_in, wanted, run.timeout) {
         Ok(issued) => {
             kept::keep_issued(entry(entries, run.address), own, wanted, &issued);
             super::write(run.file, entries)?;
@@ -104,6 +104,26 @@ fn fresh(
         }
         Err(error) => Err(failure(run, &held.sign_in, wanted, error)),
     }
+}
+
+/// A refresh of `sign_in` at its token endpoint, for the one protected resource `resource`: what
+/// it issues, the refresh token presented kept where the answer names none.
+///
+/// # Errors
+///
+/// The authorization server refuses, cannot be reached, or answers what does not read.
+fn refresh(sign_in: &SignIn, resource: &str, timeout: Duration) -> Result<Issued, TokenError> {
+    let answer = token(
+        &sign_in.token_endpoint,
+        &[
+            ("grant_type", "refresh_token"),
+            ("refresh_token", &sign_in.refresh_token),
+            ("client_id", &sign_in.client_id),
+            ("resource", resource),
+        ],
+        timeout,
+    )?;
+    issued(&answer, Some(&sign_in.refresh_token)).ok_or(TokenError::Unreadable)
 }
 
 /// The error that `error`, the failure of a refresh of `sign_in` for `resource`, stops a call

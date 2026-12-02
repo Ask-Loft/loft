@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 use software_plant::remote::wire::{pairs, value};
 use software_plant::remote::{Companion, Remote, RemoteScenario};
 
-use super::expires_at;
+use crate::remote::oauth::expires_at;
 
 /// The time limit of each call a test makes.
 pub(super) const TIMEOUT: Duration = Duration::from_secs(30);
