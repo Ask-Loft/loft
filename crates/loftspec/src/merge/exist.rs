@@ -12,8 +12,8 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use super::conflict::Side;
 use super::flat::{Flat, Node, Parent};
+use super::lists::Lists;
 use super::place::Placed;
-use super::tree::Lists;
 use crate::identity::Key;
 
 /// What becomes of one keyed record.

@@ -4,6 +4,7 @@
 //! no clock, locale or environment (CON-10); writing them belongs to a store.
 
 mod decisions;
+mod escape;
 mod json;
 mod markdown;
 pub mod openspec;
@@ -12,8 +13,9 @@ use std::collections::BTreeMap;
 
 use crate::document::Document;
 use crate::hash::{StateView, hash_indexed_with_views, state_root};
-use crate::ids::ElementId;
+use crate::ids::{ElementId, NodeId};
 use crate::index::{IndexErrors, Indexed};
+use crate::node::Node;
 
 /// What one document renders to.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -85,3 +87,6 @@ impl Labels {
             .map_or_else(|| element.key().to_string(), str::to_owned)
     }
 }
+
+/// Every keyed node of the document, by ID.
+type Nodes<'a> = BTreeMap<NodeId, Node<'a>>;

@@ -4,6 +4,8 @@
 //! Interfaces where the document has one, the decisions, the tag registry, the constraint
 //! categories and the `realizes` edges, each in its own section.
 
+use super::Nodes;
+use super::escape::{code_span, escape_inline};
 use std::collections::BTreeMap;
 use std::fmt::Write;
 
@@ -63,9 +65,6 @@ struct Renderer<'a> {
     labels: &'a Labels,
     nodes: &'a Nodes<'a>,
 }
-
-/// Every keyed node of the document, by ID.
-pub(super) type Nodes<'a> = BTreeMap<NodeId, Node<'a>>;
 
 impl Renderer<'_> {
     fn none_if_empty(&mut self, empty: bool) -> bool {
@@ -390,43 +389,4 @@ fn quality_target(
         code_span(&target.scenario),
         code_span(&target.environment),
     );
-}
-
-/// A code span whose fence is one backtick longer than the longest run inside.
-pub(super) fn code_span(value: &str) -> String {
-    let longest = value.split(|c| c != '`').map(str::len).max().unwrap_or(0);
-    let fence = "`".repeat(longest + 1);
-    format!("{fence}{value}{fence}")
-}
-
-/// A name written inline: backslashes and Markdown markers escaped, line breaks as spaces.
-pub(super) fn escape_inline(value: &str) -> String {
-    let mut out = String::with_capacity(value.len());
-    let mut copied = 0;
-    for span in crate::text::code_spans(value) {
-        out.push_str(&escape_prose(&value[copied..span.start]));
-        out.push_str(&escape_code(&value[span.clone()]));
-        copied = span.end;
-    }
-    out.push_str(&escape_prose(&value[copied..]));
-    out
-}
-
-/// Text outside code spans: every character Markdown would read as markup.
-fn escape_prose(value: &str) -> String {
-    value
-        .replace('\\', "\\\\")
-        .replace(['\n', '\r'], " ")
-        .replace('|', "\\|")
-        .replace('*', "\\*")
-        .replace('_', "\\_")
-        .replace('[', "\\[")
-        .replace(']', "\\]")
-        .replace('#', "\\#")
-}
-
-/// A code span, which Markdown shows as written: only a line break and `|`, which would end a
-/// table cell, change.
-fn escape_code(value: &str) -> String {
-    value.replace(['\n', '\r'], " ").replace('|', "\\|")
 }
