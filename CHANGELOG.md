@@ -207,8 +207,9 @@ Unreleased below, and those of each 2.4 release still to come.
   - `yardlog`'s modules are grouped by layer: `act`, `identity` and `lineage` are under
     `yardlog::actor`; `body`, `datum`, `format` and `keys` under `yardlog::record`;
     `yardlog::delegation` is `yardlog::stages`; `task_change`, `respond`, `settle` and
-    `published` under `yardlog::write`; and `usage`, `totals`, `adapter` and `consult` under `yardlog::session`. The
-    names the crate root gives (`yardlog::Agent`, `yardlog::YardLog` and the rest) are unchanged.
+    `published` under `yardlog::write`; and `usage`, `totals`, `adapter` and `consult` under
+    `yardlog::session`. The names the crate root gives (`yardlog::Agent`, `yardlog::YardLog` and
+    the rest) are unchanged.
   - `yardlog`: the operations on Yard Log are functions of the write layer, not methods of
     `YardLog`: `upgrade` and `upgrade_format` are in `yardlog::write`; `answer`, `withdraw`,
     `take_up` and `close` are in `yardlog::write::respond`, with `Reply`, `Answering`, `Answered`

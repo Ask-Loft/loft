@@ -83,10 +83,10 @@ pub fn held(agent: &Agent) -> (Vec<Value>, Vec<Value>) {
 /// The events the session state in `dir` still holds, as [`held`] gives them; none where the
 /// state cannot be read.
 pub fn held_in(dir: &Path) -> (Vec<Value>, Vec<Value>) {
-    let read = || -> Result<Held, String> {
+    let locked_read = || -> Result<Held, String> {
         let _locked = lock(dir)?;
-        read(dir)
+        read::<Held>(dir)
     };
-    let held = read().unwrap_or_default();
+    let held = locked_read().unwrap_or_default();
     (held.in_flight, held.events)
 }

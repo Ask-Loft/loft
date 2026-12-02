@@ -1,8 +1,7 @@
-//! What follows from the records without being written: the answer or outcome that counts, when
-//! a stage or task was listed, started and ended, the spans of a task's execution, who owns a
-//! stage, and a submission's state and
-//! sender. Records are ordered by their Act's time, and by key between two of one time, so two
-//! copies that hold the same records derive the same.
+//! What follows from the records without being written: the answer or outcome that counts, when a
+//! stage or task was listed, started and ended, the spans of a task's execution, who owns a stage,
+//! and a submission's state and sender. Records are ordered by their Act's time, and by key between
+//! two of one time, so two copies that hold the same records derive the same.
 
 use crate::actor::act::{Act, Actor, Agent, Time};
 use crate::actor::lineage::Lineage;

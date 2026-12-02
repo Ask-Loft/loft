@@ -39021,6 +39021,9 @@ links:
   - node: 01a228d7-a35f-769f-911e-0f5f18fb8d03
     reviewed: ddc3bf8546a63033db7e9dc33a0a80df4bb0907012e1c48acc553ccbf759991e
     tests:
+      - file: "crates/loft-cli/src/yard/codex/state.rs"
+        name: "the_guards_read_the_events_the_adapter_state_still_holds"
+        body: 82fc1ba888e002b6634a8fc585e522091cca7e581da532178c020c850bd23834
       - file: "crates/loft-cli/tests/yard_codex_guards_held.rs"
         name: "a_waiting_event_is_heard_in_time_among_those_that_reached_the_log_another_way"
         body: ede91c06de62f2cff6fe1be7a7b616c968c3cd95cfe851b310fbecb1b7e901fb
