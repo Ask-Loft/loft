@@ -194,6 +194,9 @@ Unreleased below, and those of each 2.4 release still to come.
   break of the library's API, with no alias kept at the old path:
   - `loft-ports`: `RelPath` is in `loft_ports::scope`, no longer `loft_ports::journal`.
   - `yardlog-store`: `GIT_DIR_NAME` is in `yardlog_store::git`, no longer `yardlog_store::place`.
+  - `yardlog-store`: `YardStore::place` is gone. `YardStore::tree` and `YardStore::common_dir`
+    give its worktree and common directory, and `YardStore::lease_as` and
+    `YardStore::lease_holder` take and read a submission's lease.
 
 ## Unreleased
 

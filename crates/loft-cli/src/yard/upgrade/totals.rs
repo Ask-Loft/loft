@@ -242,7 +242,7 @@ impl<'a> Replays<'a> {
             .entry(key.to_owned())
             .or_insert_with(|| replayed(home, key));
         let place = (
-            store.place().tree.display().to_string(),
+            store.tree().display().to_string(),
             store.branch().to_owned(),
         );
         replayed.get(&place).filter(|totals| totals.counted())

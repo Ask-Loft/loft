@@ -198,7 +198,7 @@ pub fn shown(
     if selection.submissions {
         fields["sent"] = json!([]);
     }
-    fields["ignored"] = json!(branch.git.ignores_yard(&branch.place().tree)?);
+    fields["ignored"] = json!(branch.git.ignores_yard(branch.tree())?);
     let (log, left_out) = match held {
         Held::Log(log) => (*log, None),
         // Yard Log of a newer format is read for what this `loft` can read of it.

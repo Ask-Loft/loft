@@ -241,7 +241,7 @@ fn open_log(home: Option<&Home>, agent: &Agent, dir: &Path) -> Option<(YardLog, 
     let log = log_of(&held)
         .filter(|log| log.root.closed.is_none())?
         .clone();
-    Some((log, branch.place().tree.clone()))
+    Some((log, branch.tree().to_owned()))
 }
 
 /// The line that tells an agent, as its session starts in the worktree whose top is `root`,

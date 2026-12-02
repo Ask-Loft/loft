@@ -31421,7 +31421,7 @@ links:
         body: 951061b471f27569003beff40ed9b11251c1b9335df19a85ab9d24719bf06199
       - file: "crates/yardlog-store/tests/concurrent_writes.rs"
         name: "writes_from_two_processes_at_once_are_each_applied"
-        body: 506e56b149515f8ae3fb70f4efcbbe4939ba7491f7319ff7ea70d6a5cbab493c
+        body: 544525b873497c6bbdba59c1f49e93d06a796d252adb3c072b43a2bebac413d0
   - node: 01a1646f-546d-7042-befd-ebd2fe7be62d
     reviewed: 20853d81958ef16a4a6ea09c9ee29f05d5e4227ad563170ff04b6b43a17a388e
     tests:

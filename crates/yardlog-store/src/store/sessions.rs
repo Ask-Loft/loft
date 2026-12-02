@@ -23,7 +23,7 @@ impl YardStore {
     /// The directory of the live copies of this Yard Log's session files.
     #[must_use]
     pub fn live_dir(&self) -> PathBuf {
-        live_dir(&self.place().git_yard, self.branch())
+        live_dir(&self.place.git_yard, self.branch())
     }
 
     /// The path of the live copy of a session's file.
@@ -134,7 +134,7 @@ impl YardStore {
     /// of yet. A copy that is not moved stays where it is, and the write goes on without it; only
     /// the directories the moves emptied are removed.
     pub(crate) fn adopt_live(&self, was: &str) {
-        let from = live_dir(&self.place().git_yard, was);
+        let from = live_dir(&self.place.git_yard, was);
         if was == self.branch() || !from.is_dir() {
             return;
         }

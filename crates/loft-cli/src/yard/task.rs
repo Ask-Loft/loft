@@ -80,7 +80,7 @@ pub(super) fn under_lock<T>(
         }
     })?;
     if applied.is_ok() {
-        wrote(agent, &branch.place().tree, super::now()?);
+        wrote(agent, branch.tree(), super::now()?);
     }
     Ok((held, applied))
 }

@@ -5,16 +5,16 @@
 
 mod sessions;
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use loft_ports::journal::Journal;
 use yardlog::codec::{FileError, Partial, ROOT};
 use yardlog::log::Root;
-use yardlog::{Format, Lineage, YardLog};
+use yardlog::{Format, Lineage, SubmissionKey, YardLog};
 
 use crate::files::{Folder, Read, YARD, file_name};
 use crate::home::{Home, HomeFile};
-use crate::lock;
+use crate::lock::{self, Locked};
 use crate::{Place, YardStoreError};
 
 /// Yard Log as a read finds it.
@@ -68,9 +68,43 @@ impl YardStore {
         Self { home, ..self }
     }
 
+    /// The top of the worktree whose branch's Yard Log the store holds.
     #[must_use]
-    pub fn place(&self) -> &Place {
-        &self.place
+    pub fn tree(&self) -> &Path {
+        &self.place.tree
+    }
+
+    /// The repository's common directory, which every worktree of the repository shares.
+    #[must_use]
+    pub fn common_dir(&self) -> &Path {
+        &self.place.common_dir
+    }
+
+    /// Takes the lease on `submission` for the wait `holder` names, as [`Place::lease_as`]
+    /// does: none where another wait holds it.
+    ///
+    /// # Errors
+    ///
+    /// The lease's file cannot be locked, or its holder's file cannot be written.
+    pub fn lease_as(
+        &self,
+        submission: SubmissionKey,
+        holder: &[u8],
+    ) -> Result<Option<Locked>, YardStoreError> {
+        self.place.lease_as(submission, holder)
+    }
+
+    /// Who holds the lease on `submission`, as its holder recorded it, as
+    /// [`Place::lease_holder`] reads it.
+    ///
+    /// # Errors
+    ///
+    /// The holder's file cannot be read.
+    pub fn lease_holder(
+        &self,
+        submission: SubmissionKey,
+    ) -> Result<Option<Vec<u8>>, YardStoreError> {
+        self.place.lease_holder(submission)
     }
 
     #[must_use]

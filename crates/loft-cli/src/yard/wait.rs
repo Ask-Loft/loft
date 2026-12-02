@@ -214,16 +214,16 @@ impl Waiter<'_> {
     /// The submission's lease, refused, naming who holds it, where another wait does. A lease
     /// held by none that named itself is tried again for [`UNNAMED`] before it is refused.
     fn lease(&self) -> Result<Locked, Failure> {
-        let place = self.branch.place();
+        let store = &self.branch.store;
         let holder = render::actor(&yardlog::Actor::Agent(self.agent.clone()));
         let bytes = serde_json::to_vec(&holder).expect("a JSON value serializes");
         let clock = super::clock();
         let began = clock.elapsed();
         loop {
-            if let Some(lease) = place.lease_as(self.key, &bytes)? {
+            if let Some(lease) = store.lease_as(self.key, &bytes)? {
                 return Ok(lease);
             }
-            let named = place
+            let named = store
                 .lease_holder(self.key)?
                 .filter(|named| !named.is_empty());
             if named.is_some() || clock.elapsed().saturating_sub(began) >= UNNAMED {
