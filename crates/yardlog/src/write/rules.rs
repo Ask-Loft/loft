@@ -3,11 +3,11 @@
 
 use std::collections::BTreeMap;
 
+use super::{Refusal, fault, holder};
 use crate::body::Kind;
 use crate::input::{Fault, Input, Request};
 use crate::keys::{BlockKey, Handle};
 use crate::log::YardLog;
-use crate::write::{Refusal, fault, holder};
 
 /// The faults of one block of a batch.
 pub(crate) fn faults(log: &YardLog, inputs: &[Input], input: &Input) -> Vec<Fault> {

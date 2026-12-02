@@ -1,6 +1,9 @@
 //! Writing a batch: every block of it, or none. A new id is a new block with a key `loft` mints;
 //! an id Yard Log holds gains a version and keeps its key and its earlier versions.
 
+mod assignment;
+mod rules;
+
 use std::collections::BTreeMap;
 
 use crate::act::{Act, Actor, Agent, Time};
@@ -373,18 +376,18 @@ impl Plan {
             }
         }
         for input in inputs {
-            faults.extend(crate::rules::faults(log, inputs, input));
+            faults.extend(rules::faults(log, inputs, input));
         }
         if !faults.is_empty() {
             return Err(Refusal::Faults(faults));
         }
-        crate::rules::held(log, &plan.existing)?;
+        rules::held(log, &plan.existing)?;
         if let Some(base) = context.base {
-            crate::rules::stale(log, base, &plan.existing)?;
+            rules::stale(log, base, &plan.existing)?;
         }
         let faults: Vec<_> = inputs
             .iter()
-            .flat_map(|input| crate::delegation::faults(log, inputs, input, context))
+            .flat_map(|input| assignment::faults(log, inputs, input, context))
             .collect();
         if !faults.is_empty() {
             return Err(Refusal::Faults(faults));
