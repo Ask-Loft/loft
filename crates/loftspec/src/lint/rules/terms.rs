@@ -2,10 +2,10 @@
 //! and `LQ-010`, an alias of a term in the prose of a node. Names, aliases and prose are compared
 //! as words in lower case, the last word with or without a final plural.
 
-use super::context::{Context, Item};
-use super::text::{Body, tokens, without_code_spans, words};
-use super::{Raw, RuleId};
 use crate::document::TermEntry;
+use crate::lint::context::{Context, Item};
+use crate::lint::text::{Body, tokens, without_code_spans, words};
+use crate::lint::{Raw, RuleId};
 
 pub(super) fn check(context: &Context<'_>, out: &mut Vec<Raw>) {
     let terms = &context.document().terms;

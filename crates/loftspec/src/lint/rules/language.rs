@@ -9,13 +9,13 @@
 //! `V2-007` (F-21) is a lexical rule too, over the body of every node: its scan is the one
 //! `LQ-001`..`LQ-004` use.
 
-use super::context::{Context, Item};
-use super::text::{
-    Body, is_written_number, occurrences, phrase_positions, tokens, without_code_spans, words,
-};
-use super::{LintConfig, Raw, RuleId};
 use crate::identity::Key;
 use crate::kind::NodeKind;
+use crate::lint::context::{Context, Item};
+use crate::lint::text::{
+    Body, is_written_number, occurrences, phrase_positions, tokens, without_code_spans, words,
+};
+use crate::lint::{LintConfig, Raw, RuleId};
 use crate::node::Node;
 use crate::statement::Statement;
 
@@ -59,7 +59,7 @@ const LEXICAL: [(RuleId, Scope, &str); 5] = [
 
 /// The findings of `rule` alone, when it is a lexical rule that reads bodies only; nothing
 /// for any other rule.
-pub(super) fn body_rule(
+pub(in crate::lint) fn body_rule(
     context: &Context<'_>,
     config: &LintConfig,
     rule: RuleId,
@@ -105,7 +105,7 @@ pub(super) fn check(context: &Context<'_>, config: &LintConfig, out: &mut Vec<Ra
             untagged_terms(context, item, &texts, &terms, out);
         }
     }
-    super::similarity::check(context, config, out);
+    crate::lint::rules::similarity::check(context, config, out);
     // LQ-006 reads a Quality Attribute without a quantified target. Every Quality Attribute
     // carries a target in the model, so the rule has nothing to report.
 }

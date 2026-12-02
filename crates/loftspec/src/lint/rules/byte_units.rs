@@ -24,11 +24,11 @@
 //! unit only where it is accepted, and never in an option it did not select. A count or a
 //! definition never runs on past the end of its paragraph, list item or heading.
 
-use super::context::{Context, Item};
-use super::text::plain;
-use super::{Raw, RuleId};
 use crate::document::TermEntry;
 use crate::identity::Key;
+use crate::lint::context::{Context, Item};
+use crate::lint::text::plain;
+use crate::lint::{Raw, RuleId};
 use crate::node::Node;
 use crate::text::strip_prefix_ignoring_case;
 

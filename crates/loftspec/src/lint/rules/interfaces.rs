@@ -3,10 +3,10 @@
 
 use std::collections::BTreeSet;
 
-use super::context::Context;
-use super::{Raw, RuleId};
 use crate::edge::Edge;
 use crate::ids::InterfaceId;
+use crate::lint::context::Context;
+use crate::lint::{Raw, RuleId};
 
 pub(super) fn check(context: &Context<'_>, out: &mut Vec<Raw>) {
     let document = context.document();

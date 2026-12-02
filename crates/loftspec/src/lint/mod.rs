@@ -6,32 +6,20 @@
 //! flag, environment variable, clock or locale changes a finding (RQ-106). The linter changes
 //! nothing in the document (CON-9).
 
-mod byte_units;
 mod config;
 mod context;
-mod craft;
-mod defaults;
-mod groups;
-mod history;
-mod interfaces;
-mod language;
-mod lexicon;
-mod markdown;
 pub mod report;
-mod similarity;
-mod structural;
-mod terms;
+mod rules;
 mod text;
-mod v2;
 
 use std::cmp::Ordering;
 use std::fmt;
 
+pub use config::defaults::{FUNCTION_WORDS, defaults_text};
+pub use config::groups::Groups;
 pub use config::{LintConfig, Similarity};
-pub use defaults::{FUNCTION_WORDS, defaults_text};
-pub use groups::Groups;
 pub use report::{TermReport, term_report};
-pub(crate) use terms::{Prose, phrase};
+pub(crate) use rules::terms::{Prose, phrase};
 
 use crate::codec::{Site, Sites, write_sites};
 use crate::document::Document;
@@ -277,7 +265,7 @@ impl Raw {
 pub fn count_body_rule(document: &Document, config: &LintConfig, rule: RuleId) -> usize {
     let context = Context::new(document);
     let mut raw = Vec::new();
-    language::body_rule(&context, config, rule, &mut raw);
+    rules::body_rule(&context, config, rule, &mut raw);
     raw.iter()
         .filter(|finding| config.enabled(finding.rule))
         .filter(|finding| !config.suppresses(finding.rule, &finding.keys))
@@ -291,14 +279,7 @@ pub fn count_body_rule(document: &Document, config: &LintConfig, rule: RuleId) -
 pub fn lint(document: &Document, sites: &Sites, config: &LintConfig) -> Vec<Finding> {
     let context = Context::new(document);
     let mut raw = Vec::new();
-    structural::check(&context, &mut raw);
-    language::check(&context, config, &mut raw);
-    terms::check(&context, &mut raw);
-    v2::check(&context, &mut raw);
-    history::check(&context, &mut raw);
-    interfaces::check(&context, &mut raw);
-    craft::check(&context, config, &mut raw);
-    byte_units::check(&context, &mut raw);
+    rules::check(&context, config, &mut raw);
     let mut findings: Vec<Finding> = raw
         .into_iter()
         .filter(|finding| config.enabled(finding.rule))

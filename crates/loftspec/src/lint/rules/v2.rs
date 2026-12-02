@@ -7,13 +7,13 @@
 
 use std::collections::BTreeSet;
 
-use super::context::Context;
-use super::markdown::outside_subset;
-use super::{Raw, RuleId};
 use crate::bindings::Citation;
 use crate::edge::Edge;
 use crate::identity::{Key, Label};
 use crate::ids::ElementId;
+use crate::lint::context::Context;
+use crate::lint::rules::markdown::outside_subset;
+use crate::lint::{Raw, RuleId};
 use crate::node::Node;
 use crate::prose::{LabelSpan, heading_lines, label_spans};
 use crate::statement::Statement;

@@ -7,9 +7,9 @@ use std::collections::BTreeMap;
 
 use pulldown_cmark::{Event, Options, Parser, Tag, TagEnd};
 
+use super::super::config::defaults::FUNCTION_WORDS;
 use super::super::context::Item;
-use super::super::defaults::FUNCTION_WORDS;
-use super::super::terms::singular;
+use super::super::rules::terms::singular;
 use crate::identity::Key;
 use crate::text::{code_spans, lowercase, token_ranges};
 

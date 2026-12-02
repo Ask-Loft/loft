@@ -3,16 +3,21 @@
 //! defaults apply (AC-426). A rule, severity or field the Format does not define is an error at
 //! its file, line and column, and no finding is reported then (RQ-174).
 
+pub(super) mod defaults;
+pub(super) mod groups;
+pub(super) mod lexicon;
+mod millionths;
+
 use std::collections::{BTreeMap, BTreeSet};
 
-use super::defaults::{self, Kind, OPTIONS};
-use super::groups::{self, Groups};
-use super::lexicon::{self, Edits, Lexicon};
 use super::{RuleId, Severity};
 use crate::codec::{Problem, ReadError, Strict};
 use crate::identity::Key;
 use crate::paths::{LINT, SpecPath};
 use crate::yaml::{self, Entry, Node, Position};
+use defaults::{Kind, OPTIONS};
+use groups::Groups;
+use lexicon::{Edits, Lexicon};
 
 /// LQ-008's comparison: names of at least `min_tokens` tokens are near-duplicates when their
 /// similarity reaches `threshold` millionths.
@@ -305,7 +310,7 @@ impl Reader {
             }
             Kind::Millionths(_) => {
                 let expected = "a decimal above 0 and at most 1, with at most six places";
-                self.parsed(node, expected, defaults::parse_millionths)
+                self.parsed(node, expected, millionths::parse_millionths)
                     .map(Setting::Millionths)
             }
             Kind::Names => self.names(node).map(Setting::Names),

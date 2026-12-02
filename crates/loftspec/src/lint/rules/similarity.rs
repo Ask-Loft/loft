@@ -7,12 +7,12 @@
 
 use std::collections::BTreeMap;
 
-use super::context::Context;
-use super::text::tokens;
-use super::{LintConfig, Raw, RuleId, Similarity};
 use crate::identity::Key;
 use crate::ids::NodeId;
 use crate::kind::NodeKind;
+use crate::lint::context::Context;
+use crate::lint::text::tokens;
+use crate::lint::{LintConfig, Raw, RuleId, Similarity};
 
 /// The names compared with one another: every node of a kind, or the criteria of one Requirement.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]

@@ -6,13 +6,13 @@
 
 use std::collections::BTreeMap;
 
-use super::context::Context;
-use super::{Raw, RuleId};
 use crate::bindings::Binding;
 use crate::canonical::Digest;
 use crate::decision::{Decision, DecisionState, StateKind};
 use crate::hash::{decision_history_hash, decision_history_hash_in};
 use crate::ids::{DecisionId, ElementId};
+use crate::lint::context::Context;
+use crate::lint::{Raw, RuleId};
 
 pub(super) fn check(context: &Context<'_>, out: &mut Vec<Raw>) {
     let document = context.document();

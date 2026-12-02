@@ -5,7 +5,7 @@
 use std::collections::BTreeMap;
 
 use super::super::context::Context;
-use super::super::terms::phrase;
+use super::super::rules::terms::phrase;
 use super::{Mark, ProductSubjects, Subject};
 use crate::document::Document;
 use crate::kind::NodeKind;

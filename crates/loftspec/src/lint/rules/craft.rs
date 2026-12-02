@@ -3,9 +3,9 @@
 //! an article in a statement's system (`V2-008`). A normative word in a body (`V2-007`) is a
 //! lexical rule, read with the language rules' scan in `language.rs`.
 
-use super::context::{Context, Item};
-use super::text::{Body, without_code_spans};
-use super::{LintConfig, Raw, RuleId};
+use crate::lint::context::{Context, Item};
+use crate::lint::text::{Body, without_code_spans};
+use crate::lint::{LintConfig, Raw, RuleId};
 use crate::node::Node;
 use crate::statement::Statement;
 

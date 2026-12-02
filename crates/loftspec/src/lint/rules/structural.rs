@@ -3,11 +3,11 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use super::context::{Context, Item};
-use super::{Raw, RuleId};
 use crate::identity::Key;
 use crate::ids::NodeId;
 use crate::kind::NodeKind;
+use crate::lint::context::{Context, Item};
+use crate::lint::{Raw, RuleId};
 use crate::node::Node;
 use crate::tree::Component;
 

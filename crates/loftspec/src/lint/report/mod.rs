@@ -11,7 +11,7 @@ mod subjects;
 use std::collections::{BTreeMap, BTreeSet};
 
 use super::context::Context;
-use super::terms::phrase;
+use super::rules::terms::phrase;
 use super::{Groups, LintConfig, RuleId, Severity};
 use crate::document::Document;
 use crate::identity::Key;
