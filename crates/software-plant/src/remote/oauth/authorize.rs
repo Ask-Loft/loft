@@ -3,8 +3,8 @@
 //! for (RFC 8707) and the scopes it asks of them, answered by a redirect back that carries a code
 //! for all of them, or an error, as the person consents.
 
-use super::register::{loopback, portless};
-use super::{Code, Form};
+use super::Form;
+use super::auth::Code;
 use crate::http::Response;
 use crate::remote::wire::query;
 use crate::remote::{Consent, State};
@@ -19,12 +19,7 @@ pub(crate) fn authorize(state: &mut State, query: &str) -> Response {
     let field = |name| query.field(name);
     let (client_id, redirect_uri, state_value) =
         (field("client_id"), field("redirect_uri"), field("state"));
-    let registered = state.auth.clients.get(&client_id).is_some_and(|uris| {
-        uris.iter().any(|uri| {
-            uri == &redirect_uri || (loopback(uri) && portless(uri) == portless(&redirect_uri))
-        })
-    });
-    if !registered {
+    if !state.auth.redirects_to(&client_id, &redirect_uri) {
         return Response::empty(400);
     }
     let fail = |error| redirect(&redirect_uri, &[("error", error), ("state", &state_value)]);
@@ -43,18 +38,14 @@ pub(crate) fn authorize(state: &mut State, query: &str) -> Response {
     if state.scenario.consent == Consent::Deny {
         return fail("access_denied");
     }
-    let code = state.auth.next("code");
-    state.auth.codes.insert(
-        code.clone(),
-        Code {
-            client_id,
-            redirect_uri: redirect_uri.clone(),
-            challenge: field("code_challenge"),
-            resources,
-            scopes,
-            used: false,
-        },
-    );
+    let code = state.auth.issue_code(Code {
+        client_id,
+        redirect_uri: redirect_uri.clone(),
+        challenge: field("code_challenge"),
+        resources,
+        scopes,
+        used: false,
+    });
     redirect(&redirect_uri, &[("code", &code), ("state", &state_value)])
 }
 

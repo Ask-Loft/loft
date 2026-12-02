@@ -226,7 +226,7 @@ impl Remote {
     /// How many refreshes the token endpoint accepted.
     #[must_use]
     pub fn refreshes(&self) -> usize {
-        lock(&self.state).auth.refreshes
+        lock(&self.state).auth.refreshes()
     }
 
     /// A sign-in issued without a browser, as an accepted exchange would issue it: a registered
@@ -274,7 +274,7 @@ impl Remote {
 
     /// Moves the simulator's clock on by `by`, without waiting.
     pub fn advance(&self, by: Duration) {
-        lock(&self.state).auth.moved += by;
+        lock(&self.state).auth.advance(by);
     }
 
     /// Whether a request under the document's address bearing `token` is admitted now.
