@@ -6,7 +6,7 @@ use serde_json::{Value, json};
 use yardlog::record::body::TaskState;
 use yardlog::write::Refusal;
 use yardlog::write::task_change::{TaskChange, TaskPatch};
-use yardlog::{Agent, Lineage, YardLog};
+use yardlog::{Agent, Lineage, YardLog, query, stages};
 
 use crate::common::{context, handle, main_agent, opened, try_write, write};
 
@@ -97,21 +97,29 @@ fn agents_of_one_chain_are_one_agent_only_with_the_same_host_and_subagent() {
 fn the_continuing_session_works_in_the_stage_the_session_it_continues_made_active() {
     let log = prepared(true);
     let build = log.stages[0].stage.key.stage();
-    assert_eq!(log.working_stage(&continuing(), None), Some(build));
-    assert_eq!(log.active_stages_of(&continuing()).count(), 1);
-    assert_eq!(prepared(false).working_stage(&continuing(), None), None);
+    assert_eq!(
+        stages::working_stage(&log, &continuing(), None),
+        Some(build)
+    );
+    assert_eq!(query::active_stages_of(&log, &continuing()).count(), 1);
+    assert_eq!(
+        stages::working_stage(&prepared(false), &continuing(), None),
+        None
+    );
 }
 
 #[test]
 fn a_task_assigned_to_the_ended_session_counts_as_assigned_to_the_one_that_continues_it() {
     let log = prepared(true);
     let agent = continuing();
-    let held: Vec<&str> = log
-        .assigned_to(&agent)
+    let held: Vec<&str> = stages::assigned_to(&log, &agent)
         .map(|(_, block, _)| block.id.as_str())
         .collect();
     assert_eq!(held, ["mine"]);
-    assert_eq!(prepared(false).assigned_to(&continuing()).count(), 0);
+    assert_eq!(
+        stages::assigned_to(&prepared(false), &continuing()).count(),
+        0
+    );
 }
 
 #[test]

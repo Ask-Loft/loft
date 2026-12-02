@@ -3,7 +3,7 @@
 use serde_json::json;
 use yardlog::input::read_batch;
 use yardlog::write::{Context, Reports};
-use yardlog::{Agent, YardLog};
+use yardlog::{Agent, YardLog, query};
 
 use crate::common::{Failed, Tree, agent, at, read};
 
@@ -81,8 +81,8 @@ fn scenario(persisted: bool) {
         }
         let task = &memory.stages[0].blocks[0];
         assert_eq!(*key.get_or_insert(task.key), task.key);
-        assert_eq!(memory.stages[0].stage.owner(), Some(&agent()));
+        assert_eq!(query::owner(&memory.stages[0].stage), Some(&agent()));
     }
     assert_eq!(memory.stages[0].blocks[0].versions.len(), 4);
-    assert_eq!(memory.stages[0].blocks[0].executions().len(), 2);
+    assert_eq!(query::executions(&memory.stages[0].blocks[0]).len(), 2);
 }

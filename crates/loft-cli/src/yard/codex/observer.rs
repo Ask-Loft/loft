@@ -7,8 +7,7 @@ use std::time::Duration;
 use loft_ports::clock::Clock as _;
 
 use super::app_server::{Connection, Notice};
-use super::state::{Files, State};
-use super::usage::{Active, Source};
+use super::state::{Active, Files, Source, State};
 use super::{Result, usage};
 
 /// What a step's connection attempt and poll found, outside the state lock.

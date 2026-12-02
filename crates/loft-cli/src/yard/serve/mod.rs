@@ -32,29 +32,31 @@ mod watch;
 use std::cmp::Ordering as Compared;
 use std::collections::VecDeque;
 use std::io;
+use std::path::PathBuf;
 use std::sync::atomic::Ordering;
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize};
 use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::Duration;
 
+use clap::Args;
 use loft_ports::clock::Clock as _;
 use serde_json::{Value, json};
 use yardlog::actor::identity::is_session_id;
 use yardlog_store::home::{Home, HomeFile};
 use yardlog_store::lock::{self, Locked};
 
-use super::args::ServeArgs;
+use super::args::{DEFAULT_PORT, host};
 use super::failure::Failure;
 use super::page::SERVER_LOCK;
-use super::{clock, now, protocol, sessions};
+use super::{clock, now, protocol, served, sessions};
 use crate::finish::Finished;
 use crate::json;
+use crate::out::format::Output;
 use crate::out::outln;
 use crate::version::VERSION;
 use events::Sessions;
-use listener::Listener;
-pub(super) use listener::{Address, parse_address};
+use listener::{Address, Listener, parse_address};
 
 const SCHEMA: &str = "loft-yard-serve/1";
 
@@ -128,6 +130,38 @@ enum Started {
     Serving(Listener, Arc<Server>, Value),
 }
 
+/// The arguments of `loft yard serve`.
+#[derive(Args)]
+pub struct ServeArgs {
+    /// The agent host; omitted by legacy Claude callers.
+    #[arg(long, value_name = "HOST", default_value = yardlog::actor::act::CLAUDE_CODE, value_parser = host)]
+    pub host: String,
+    /// The port to serve the page on.
+    #[arg(long, value_name = "PORT", default_value_t = DEFAULT_PORT)]
+    pub port: u16,
+    /// An IP address of the machine to serve the page on as well as the loopback interface,
+    /// `0.0.0.0` for every address; given once for each address.
+    #[arg(long, value_name = "ADDRESS", value_parser = parse_address)]
+    pub listen: Vec<Address>,
+    /// The session whose mod runs the command, recorded as heard.
+    #[arg(long, value_name = "ID")]
+    pub session: Option<String>,
+    /// A directory of a worktree whose Yard Logs the page server is to serve.
+    #[arg(long, value_name = "DIR")]
+    pub tree: Option<PathBuf>,
+    /// Replace the running page server whatever its version and addresses, as one built anew
+    /// from the same version on the same addresses would not otherwise.
+    #[arg(long)]
+    pub replace: bool,
+    /// Join a running page server of this version whatever addresses it listens on, rather than
+    /// replace one that listens on other addresses than this command would; where this command
+    /// starts a page server, it listens on the addresses the last one served on, not on `--listen`.
+    #[arg(long, conflicts_with = "replace")]
+    pub join: bool,
+    #[command(flatten)]
+    pub output: Output,
+}
+
 pub fn run(args: &ServeArgs) -> Finished {
     let as_json = args.output.json();
     match start(args) {
@@ -184,7 +218,7 @@ fn start(args: &ServeArgs) -> Result<Started, Failure> {
         )?;
     }
     if let Some(tree) = &args.tree {
-        trees::register(&home, tree)?;
+        served::register(&home, tree)?;
     }
     let listen = listener::recorded(&args.listen);
     let lock = match take_over(&home, args, &listen)? {

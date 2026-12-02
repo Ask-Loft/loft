@@ -32,7 +32,7 @@ impl Drop for ServerChild {
 }
 
 pub fn run(hook: &Hook, port: u16, socket: Option<&PathBuf>) -> Result<Value> {
-    let files = Files::of(hook)?;
+    let files = Files::of_session(hook.session())?;
     let Some(_worker) = lock::try_lock(&files.0.join("worker.lock")).map_err(|e| e.to_string())?
     else {
         return Ok(json!({}));

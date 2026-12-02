@@ -7,8 +7,8 @@ use yardlog::YardLog;
 use yardlog::actor::act::{Actor, Channel};
 use yardlog::codec::ROOT;
 use yardlog::log::Arrival;
-use yardlog::log::query::State;
 use yardlog::merge::merge_file;
+use yardlog::query::{self, State};
 use yardlog::write::{Context, respond, settle};
 
 use crate::common::{
@@ -128,12 +128,15 @@ fn a_submission_only_moves_forward_and_the_earlier_answer_counts() {
     answer(&mut theirs, "q1", "A", &person(Channel::Terminal, 20));
     let result = merged(Some(&base), &ours, &theirs);
     assert_eq!(
-        result.state_of(result.submission(key).unwrap()),
+        query::state_of(&result, result.submission(key).unwrap()),
         State::Answered
     );
     let block = result.find(&handle("q1")).unwrap();
     assert_eq!(block.responses.len(), 2);
-    assert_eq!(result.counted(block).unwrap().channel, Channel::Terminal);
+    assert_eq!(
+        query::counted(&result, block).unwrap().channel,
+        Channel::Terminal
+    );
     let ours_answer = &ours.find(&handle("q1")).unwrap().responses[0];
     assert!(
         block.responses.contains(ours_answer),
@@ -143,7 +146,7 @@ fn a_submission_only_moves_forward_and_the_earlier_answer_counts() {
     respond::withdraw(&mut withdrawn, key, main_agent(), at(5)).unwrap();
     let result = merged(Some(&base), &base, &withdrawn);
     assert_eq!(
-        result.state_of(result.submission(key).unwrap()),
+        query::state_of(&result, result.submission(key).unwrap()),
         State::Withdrawn
     );
 }

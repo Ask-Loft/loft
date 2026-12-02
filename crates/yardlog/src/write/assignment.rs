@@ -2,9 +2,9 @@
 //! agent claiming an unassigned, unfinished task for itself.
 
 use super::Context;
-use crate::YardLog;
 use crate::input::{Fault, Input, Request};
 use crate::record::body::{Body, Status};
+use crate::{YardLog, query};
 
 pub(super) fn faults(
     log: &YardLog,
@@ -22,10 +22,8 @@ pub(super) fn faults(
     // Making a stage active in the same write makes its writer the owner only of a stage no
     // other agent owns now.
     let owned_by_another = held.is_some_and(|file| {
-        file.stage.is_active()
-            && file
-                .stage
-                .owner()
+        query::is_active(&file.stage)
+            && query::owner(&file.stage)
                 .is_some_and(|owner| !log.lineage.same(owner, &context.agent))
     });
     let activated = inputs.iter().any(|input| {
@@ -33,7 +31,7 @@ pub(super) fn faults(
             && matches!(&input.request, Request::Stage(body) if body.status == Status::Active)
     });
     let owner = held
-        .and_then(|file| file.stage.owner())
+        .and_then(|file| query::owner(&file.stage))
         .is_some_and(|owner| log.lineage.same(owner, &context.agent))
         || (activated && !owned_by_another);
     let previous = log.find(&input.id);

@@ -6,6 +6,7 @@
 
 use crate::actor::act::{Actor, Agent, Time};
 use crate::log::{Block, Version, YardLog};
+use crate::query;
 use crate::record::body::{Body, Kind, Loft, View};
 use crate::record::keys::{BlockKey, Handle, VersionKey};
 
@@ -41,7 +42,7 @@ pub fn record(
     if loft.view != View::Publish {
         return Err(Unpublished::NotPublish);
     }
-    if let Some(block) = log.published_after_close() {
+    if let Some(block) = query::published_after_close(log) {
         return Err(Unpublished::Recorded(block.id.clone()));
     }
     let id = free_id(log);

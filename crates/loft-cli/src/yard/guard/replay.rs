@@ -9,11 +9,11 @@ use std::iter::Peekable;
 use serde_json::Value;
 use yardlog::guards::Rule;
 use yardlog::modes::{Mode, Modes};
-use yardlog::{Agent, YardLog, actor::identity};
+use yardlog::{Agent, YardLog, actor::identity, stages};
 use yardlog_store::home::Home;
 
 use super::super::event::Event;
-use super::super::totals;
+use super::super::{codex_files, totals};
 
 /// What a session's events tell a guard of an agent.
 pub struct Replayed {
@@ -32,11 +32,9 @@ pub struct Replayed {
 /// given in the working stage, since the page server has not yet placed it.
 pub fn replay(agent: &Agent, log: &YardLog) -> Replayed {
     let key = identity::session_key(&agent.host, &agent.session);
-    let stage = log
-        .working_stage(agent, None)
-        .map(|stage| stage.to_string());
+    let stage = stages::working_stage(log, agent, None).map(|stage| stage.to_string());
     let home = Home::from_env();
-    let (in_flight, waiting) = super::super::codex::held(agent);
+    let (in_flight, waiting) = codex_files::held(agent);
     let delivered = !in_flight.is_empty()
         && home
             .as_ref()

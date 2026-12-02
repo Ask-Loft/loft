@@ -11,7 +11,7 @@ use loftspec_store::repository::GitCommand;
 use yardlog::guards::{Approval, Gate, Level, Plans};
 use yardlog::log::{Block, Given, Happened, Response};
 use yardlog::record::body::{Body, Kind, Recorded, Verdict, View};
-use yardlog::{Act, Agent, Time, YardLog};
+use yardlog::{Act, Agent, Time, YardLog, query};
 
 /// The level `loft.guards` names in the local configuration of the repository at `root`, and
 /// the value where it names none of the three; `enforce` where git cannot tell.
@@ -75,9 +75,8 @@ pub fn plans(log: &YardLog, agent: &Agent, warned_in_stage: bool) -> Plans {
     let plans = || log.blocks().filter(|block| block.kind == Kind::Plan);
     let waiting = plans().any(|block| {
         decided(log, block).is_none()
-            && log
-                .open_holder(block.key)
-                .is_some_and(|submission| submission.sender().agent() == Some(agent))
+            && query::open_holder(log, block.key)
+                .is_some_and(|submission| query::sender(submission).agent() == Some(agent))
     });
     Plans {
         approved: plans().any(|block| decided(log, block) == Some(Verdict::Approved)),
@@ -143,7 +142,7 @@ fn checks_pass(files: &Files) -> bool {
 
 /// The person's verdict on an approval or a plan, where they gave one.
 fn decided(log: &YardLog, block: &Block) -> Option<Verdict> {
-    match &log.counted(block)?.given {
+    match &query::counted(log, block)?.given {
         Given::Outcome { verdict, .. } => Some(*verdict),
         Given::Answer { .. } => None,
     }
@@ -154,7 +153,7 @@ fn approval(log: &YardLog, block: &Block) -> Approval {
     match decided(log, block) {
         Some(Verdict::Approved) => Approval::Approved,
         Some(_) => Approval::Rejected,
-        None if log.open_holder(block.key).is_some() => Approval::Open,
+        None if query::open_holder(log, block.key).is_some() => Approval::Open,
         None => Approval::Unsent,
     }
 }
@@ -179,7 +178,7 @@ fn preapproved(log: &YardLog) -> bool {
         .is_some_and(|(block, latest)| {
             // The plan's decision since its last send or rewrite is an approval, and the latest
             // approval was given since: two approvals of one send both count.
-            log.counted(block)
+            query::counted(log, block)
                 .is_some_and(|counted| approves(counted) && when(&counted.act) <= when(&latest.act))
                 && matches!(&block.current().body, Body::Plan(plan) if plan.preapproves_spec_edits)
         })

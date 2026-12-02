@@ -15,7 +15,7 @@ use yardlog_store::YardStoreError;
 use yardlog_store::home::{Home, HomeFile};
 use yardlog_store::lock::{self, Locked};
 
-use super::serve::trees;
+use super::served;
 
 /// The lock a running page server holds, in `~/.yard/`.
 pub const SERVER_LOCK: &str = "server.lock";
@@ -113,7 +113,7 @@ pub fn address(tree: &Path, branch: &str, port: u16) -> Value {
     let running = SERVING.get().copied().or_else(|| {
         let home = Home::from_env()?;
         let server = running(&home).ok().flatten()?;
-        trees::add(&home, tree).ok()?;
+        served::add(&home, tree).ok()?;
         Some(server.port)
     });
     match running {

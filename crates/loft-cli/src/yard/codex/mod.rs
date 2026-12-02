@@ -19,7 +19,6 @@ mod translate;
 mod usage;
 mod watch;
 
-pub use guard::held;
 pub use usage::classify_event;
 
 use std::path::PathBuf;
@@ -31,6 +30,7 @@ use crate::finish::Finished;
 use crate::json;
 use crate::out::format::Output;
 use crate::stop::Stop;
+use crate::yard::codex_files::STATE;
 
 type Result<T> = std::result::Result<T, String>;
 
@@ -119,10 +119,10 @@ fn end_served(hook: &translate::Hook) -> Result<()> {
     if hook.kind() != translate::HookKind::SessionEnd {
         return Ok(());
     }
-    let Ok(files) = state::Files::of(hook) else {
+    let Ok(files) = state::Files::of_session(hook.session()) else {
         return Ok(());
     };
-    if !files.0.join(state::STATE).is_file() {
+    if !files.0.join(STATE).is_file() {
         return Ok(());
     }
     files.update(|state| {
@@ -144,7 +144,7 @@ fn handle(hook: &translate::Hook, port: u16) -> Result<Value> {
     if !hook.supported() {
         return Ok(json!({}));
     }
-    let files = state::Files::of(hook)?;
+    let files = state::Files::of_session(hook.session())?;
     let call = consulted::call(hook);
     let consulted = consulted::fields(call.as_ref());
     // Asked of git before the session's lock is taken, as what a call consults is.

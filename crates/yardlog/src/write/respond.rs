@@ -2,8 +2,8 @@
 //! that agents make: withdrawing a submission, taking one up, and closing Yard Log.
 
 use crate::actor::act::{Act, Actor, Agent, Channel, Time};
-use crate::log::query::State;
 use crate::log::{Change, Given, Happened, Response, YardLog};
+use crate::query::{self, State};
 use crate::record::body::{Body, Verdict};
 use crate::record::keys::{BlockKey, ResponseKey, SubmissionKey};
 
@@ -69,7 +69,7 @@ pub fn answer(log: &mut YardLog, replies: &[Reply], who: &Answering) -> Result<A
     for reply in replies {
         check(log, reply, who.channel)?;
     }
-    let open: Vec<SubmissionKey> = log.open_submissions();
+    let open: Vec<SubmissionKey> = query::open_submissions(log);
     let mut next = log.clone();
     let person = Actor::Person {
         name: who.name.clone(),
@@ -84,7 +84,7 @@ pub fn answer(log: &mut YardLog, replies: &[Reply], who: &Answering) -> Result<A
     };
     for reply in replies {
         let (_, block) = next.block(reply.block).expect("checked");
-        if let Some(first) = next.counted(block) {
+        if let Some(first) = query::counted(&next, block) {
             answered.elsewhere.push((reply.block, first.channel));
             continue;
         }
@@ -114,7 +114,7 @@ fn complete(log: &mut YardLog, open: &[SubmissionKey], act: &Act) -> Vec<Submiss
         .copied()
         .filter(|key| {
             log.submission(*key)
-                .is_some_and(|s| log.state_of(s) == State::Answered)
+                .is_some_and(|s| query::state_of(log, s) == State::Answered)
         })
         .collect();
     for submission in &mut log.root.submissions {
@@ -227,7 +227,7 @@ pub fn close(log: &mut YardLog, agent: Agent, at: Time) -> Result<u64, Refused> 
     if log.is_closed() {
         return Err(Refused::Closed);
     }
-    let open = log.open_submissions();
+    let open = query::open_submissions(log);
     let act = super::act(log, at, Actor::Agent(agent));
     for key in open {
         push(log, key, Happened::Withdrawn, act.clone());
@@ -238,7 +238,7 @@ pub fn close(log: &mut YardLog, agent: Agent, at: Time) -> Result<u64, Refused> 
 
 fn must_be_open(log: &YardLog, key: SubmissionKey) -> Result<(), Refused> {
     let submission = log.submission(key).ok_or(Refused::NoSubmission(key))?;
-    match log.state_of(submission) {
+    match query::state_of(log, submission) {
         State::Open => Ok(()),
         state => Err(Refused::NotOpen {
             submission: key,

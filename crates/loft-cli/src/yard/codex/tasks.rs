@@ -8,7 +8,7 @@ use yardlog::input::Input;
 use yardlog::log::{Block, StageFile};
 use yardlog::record::body::{Body, Task, TaskState, TaskType};
 use yardlog::write::task_change::input;
-use yardlog::{Agent, Handle, YardLog};
+use yardlog::{Agent, Handle, YardLog, query, stages};
 
 use super::Result;
 use super::commands::{self, Caller};
@@ -79,8 +79,7 @@ fn task_of(block: &Block) -> Option<&Task> {
 fn batch(log: &YardLog, caller: &Caller, steps: &[(&str, TaskState)]) -> Vec<Input> {
     let agent = caller.agent();
     let mut batch = task_bindings::batch(log, &agent, steps);
-    let Some(file) = log
-        .working_stage(&agent, None)
+    let Some(file) = stages::working_stage(log, &agent, None)
         .and_then(|key| log.stages.iter().find(|file| file.stage.key.stage() == key))
     else {
         return batch;
@@ -145,10 +144,7 @@ fn created(
     text: &str,
     state: TaskState,
 ) -> Option<Input> {
-    let owns = file
-        .stage
-        .owner()
-        .is_some_and(|owner| log.lineage.same(owner, agent));
+    let owns = query::owner(&file.stage).is_some_and(|owner| log.lineage.same(owner, agent));
     let task = Task {
         title: text.to_owned(),
         detail: None,

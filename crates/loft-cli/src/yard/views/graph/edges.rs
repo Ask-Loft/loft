@@ -10,7 +10,7 @@ use loftspec::model::decision::NodeRef;
 use loftspec::model::edge::{Edge, EdgeKind, EdgeTarget};
 use serde_json::{Value, json};
 
-use super::graph::{Decided, Documents};
+use super::{Decided, Documents};
 
 /// The `realizes`, `provides` and `requires` edges between boxes drawn, as the tree holds them,
 /// and as the base did where the branch removed one of their ends; and the subject edges from each decision drawn

@@ -5,8 +5,8 @@ use std::collections::BTreeMap;
 
 use serde_json::{Map, Value, json};
 use yardlog::YardLog;
-use yardlog::log::Submission;
-use yardlog::log::query::{State, reached};
+use yardlog::log::{Submission, reached};
+use yardlog::query::{self, State};
 
 use super::caller::{Continuations, Identity};
 use super::render::{act, actor, block};
@@ -81,10 +81,10 @@ pub fn stages(log: &YardLog, selection: &Selection) -> Vec<Value> {
 pub fn submissions(log: &YardLog, continuations: &Continuations) -> Vec<Value> {
     let mut by_agent: BTreeMap<Option<Identity>, (Value, Vec<Value>)> = BTreeMap::new();
     for submission in &log.root.submissions {
-        if log.state_of(submission) != State::Open {
+        if query::state_of(log, submission) != State::Open {
             continue;
         }
-        let sender = submission.sender();
+        let sender = query::sender(submission);
         let entry = by_agent
             .entry(continuations.identity_of(sender))
             .or_insert_with(|| (actor(sender), Vec::new()));
@@ -93,7 +93,7 @@ pub fn submissions(log: &YardLog, continuations: &Continuations) -> Vec<Value> {
             "key": submission.key.to_string(),
             "state": State::Open.as_str(),
             "blocks": blocks,
-            "sent": act(submission.sending()),
+            "sent": act(query::sending(submission)),
             "sentReached": sent_reached(submission),
         }));
     }
@@ -105,7 +105,7 @@ pub fn submissions(log: &YardLog, continuations: &Continuations) -> Vec<Value> {
 
 /// The arrival of the send currently counted, independent of subsequent lifecycle changes.
 pub fn sent_reached(submission: &Submission) -> u64 {
-    let sent = submission.sending();
+    let sent = query::sending(submission);
     let change = submission
         .changes
         .iter()
@@ -128,9 +128,9 @@ pub fn sent(log: &YardLog) -> Value {
                     .collect();
                 json!({
                     "key": submission.key.to_string(),
-                    "agent": actor(submission.sender()),
+                    "agent": actor(query::sender(submission)),
                     "blocks": submission.blocks.iter().map(ToString::to_string).collect::<Vec<_>>(),
-                    "state": log.state_of(submission).as_str(),
+                    "state": query::state_of(log, submission).as_str(),
                     "reached": submission.reached(),
                     "changes": changes,
                 })

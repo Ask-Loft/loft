@@ -4,10 +4,10 @@
 //! what is particular to its host.
 
 use serde_json::{Value, json};
-use yardlog::log::query::{State, reached};
-use yardlog::log::{Block, Given};
+use yardlog::log::{Block, Given, reached};
+use yardlog::query::{self, State};
 use yardlog::record::body::{Body, TaskState};
-use yardlog::{Agent, YardLog};
+use yardlog::{Agent, YardLog, stages};
 
 use super::caller::Continuations;
 
@@ -51,7 +51,7 @@ pub fn briefing(
             "text": absent(at),
         });
     };
-    let stage = log.working_stage(agent, None).and_then(|key| {
+    let stage = stages::working_stage(log, agent, None).and_then(|key| {
         log.stages
             .iter()
             .find(|file| file.stage.key.stage() == key)
@@ -76,7 +76,7 @@ pub fn briefing(
 
 /// The unfinished tasks assigned to the agent, each with the stage it is recorded in.
 fn assigned(log: &YardLog, agent: &Agent) -> Value {
-    log.assigned_to(agent)
+    stages::assigned_to(log, agent)
         .filter(|(_, _, task)| matches!(task.state, TaskState::Open | TaskState::Active))
         .map(|(file, block, task)| {
             json!({
@@ -95,9 +95,9 @@ fn open(log: &YardLog, agent: &Agent, continuations: &Continuations) -> Value {
     log.root
         .submissions
         .iter()
-        .filter(|submission| log.state_of(submission) == State::Open)
+        .filter(|submission| query::state_of(log, submission) == State::Open)
         .map(|submission| {
-            let mine = continuations.identity_of(submission.sender()) == Some(caller.clone());
+            let mine = continuations.identity_of(query::sender(submission)) == Some(caller.clone());
             json!({
                 "key": submission.key.to_string(),
                 "blocks": submission.blocks.len(),
@@ -112,7 +112,7 @@ fn responded(log: &YardLog, since: u64) -> Value {
     let mut found: Vec<(u64, Value)> = log
         .blocks()
         .filter_map(|block| {
-            let response = log.counted(block)?;
+            let response = query::counted(log, block)?;
             let revision = reached(&response.act, response.arrived);
             let given = match &response.given {
                 Given::Answer { .. } => "answered",

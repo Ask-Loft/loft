@@ -1,12 +1,14 @@
 //! Yard Log's records as the commands' results give them: each Act with its time, revision and
 //! actor; each block with its key, id, kind and current version, or every version; each answer
-//! or outcome with who gave it, when and on which channel. A field a record does not have is
-//! left out rather than given as null.
+//! or outcome with who gave it, when and on which channel; a `loft` block's version with its
+//! view, what the agent asked for, where and when the report was computed, and the report as
+//! `loft` gave it, or, in a read without `--reports`, its size and the number of items of each
+//! list it counts. A field a record does not have is left out rather than given as null.
 
 use serde_json::{Map, Value, json};
 use yardlog::log::{Arrival, Block, Given, Response, Version};
-use yardlog::record::body::{Body, Choice};
-use yardlog::{Act, Actor, BlockKey, YardLog};
+use yardlog::record::body::{Body, Choice, Loft, Reason, Recorded};
+use yardlog::{Act, Actor, BlockKey, YardLog, query};
 
 /// An actor: an agent by its host and session and, for a subagent, its id and type; or the
 /// person by name and email.
@@ -33,13 +35,13 @@ pub fn act(act: &Act) -> Value {
 }
 
 /// Inserts `value` under `name` where there is one.
-pub(super) fn put(fields: &mut Map<String, Value>, name: &str, value: Option<Value>) {
+fn put(fields: &mut Map<String, Value>, name: &str, value: Option<Value>) {
     if let Some(value) = value {
         fields.insert(name.to_owned(), value);
     }
 }
 
-pub(super) fn text(value: Option<&String>) -> Option<Value> {
+fn text(value: Option<&String>) -> Option<Value> {
     value.map(|text| json!(text))
 }
 
@@ -123,7 +125,7 @@ pub fn body(body: &Body) -> Value {
                 fields.insert("preapprovesSpecEdits".to_owned(), json!(true));
             }
         }
-        Body::Loft(loft) => return super::render_loft::loft(loft),
+        Body::Loft(loft) => return loft_body(loft),
     }
     Value::Object(fields)
 }
@@ -196,7 +198,7 @@ pub fn block(log: &YardLog, block: &Block, stage: Option<&Block>, every_version:
         let versions = block.ordered().into_iter().map(|v| version(block, v));
         fields.insert("versions".to_owned(), Value::Array(versions.collect()));
     }
-    let counted = log.counted(block).map(response);
+    let counted = query::counted(log, block).map(response);
     let name = if block.kind == yardlog::record::body::Kind::Question {
         "answer"
     } else {
@@ -209,8 +211,7 @@ pub fn block(log: &YardLog, block: &Block, stage: Option<&Block>, every_version:
     }
     times(&mut fields, block);
     if block.kind == yardlog::record::body::Kind::Task {
-        let executions: Vec<_> = block
-            .executions()
+        let executions: Vec<_> = query::executions(block)
             .into_iter()
             .map(|span| {
                 let mut value = json!({"started":span.started.to_string()});
@@ -231,7 +232,7 @@ pub fn block(log: &YardLog, block: &Block, stage: Option<&Block>, every_version:
 
 /// A stage's or task's times, and a stage's owner.
 fn times(fields: &mut Map<String, Value>, block: &Block) {
-    let times = block.times();
+    let times = query::times(block);
     let mut at = Map::new();
     put(
         &mut at,
@@ -251,9 +252,76 @@ fn times(fields: &mut Map<String, Value>, block: &Block) {
         put(
             fields,
             "owner",
-            block
-                .owner()
-                .map(|agent| actor(&Actor::Agent(agent.clone()))),
+            query::owner(block).map(|agent| actor(&Actor::Agent(agent.clone()))),
         );
+    }
+}
+
+fn loft_body(loft: &Loft) -> Value {
+    let mut fields = Map::new();
+    fields.insert("view".to_owned(), json!(loft.view.as_str()));
+    put(&mut fields, "note", text(loft.note.as_ref()));
+    put(&mut fields, "base", text(loft.base.as_ref()));
+    put(&mut fields, "decision", text(loft.decision.as_ref()));
+    let reasons: Vec<Value> = loft.reasons.iter().map(reason).collect();
+    fields.insert("reasons".to_owned(), Value::Array(reasons));
+    fields.insert("recorded".to_owned(), recorded(&loft.recorded));
+    fields.insert("report".to_owned(), Value::from(&loft.report));
+    Value::Object(fields)
+}
+
+fn reason(reason: &Reason) -> Value {
+    json!({ "rule": reason.rule, "key": reason.key.to_string(), "reason": reason.reason })
+}
+
+fn recorded(recorded: &Recorded) -> Value {
+    let mut fields = Map::new();
+    put(&mut fields, "commit", text(recorded.commit.as_ref()));
+    put(&mut fields, "branch", text(recorded.branch.as_ref()));
+    fields.insert("dirty".to_owned(), json!(recorded.dirty));
+    put(&mut fields, "stateRoot", text(recorded.state_root.as_ref()));
+    fields.insert("loft".to_owned(), json!(recorded.loft));
+    fields.insert("at".to_owned(), json!(recorded.at.to_string()));
+    Value::Object(fields)
+}
+
+/// Gives each `loft` block's report in `stages`, in its current version and in each version
+/// listed, by its size in bytes as JSON and the counts it keeps of its lists, in place of the
+/// report itself.
+pub fn without_reports(stages: &mut Value) {
+    let blocks = stages
+        .as_array_mut()
+        .into_iter()
+        .flatten()
+        .filter_map(|stage| stage["blocks"].as_array_mut())
+        .flatten()
+        .filter(|block| block["kind"] == "loft");
+    for block in blocks {
+        sized(block.get_mut("version"));
+        let versions = block.get_mut("versions").and_then(Value::as_array_mut);
+        for version in versions.into_iter().flatten() {
+            sized(Some(version));
+        }
+    }
+}
+
+/// Gives the report of a version's body by its size, and by its counts where it keeps them.
+fn sized(version: Option<&mut Value>) {
+    let Some(fields) = version
+        .and_then(|version| version.get_mut("body"))
+        .and_then(Value::as_object_mut)
+    else {
+        return;
+    };
+    if let Some(report) = fields.remove("report") {
+        let bytes = serde_json::to_vec(&report).map_or(0, |bytes| bytes.len());
+        fields.insert("reportBytes".to_owned(), json!(bytes));
+        if let Some(counts) = report.get("counts").and_then(Value::as_object) {
+            let counts: Vec<Value> = counts
+                .iter()
+                .map(|(list, items)| json!({ "list": list, "items": items }))
+                .collect();
+            fields.insert("reportCounts".to_owned(), Value::Array(counts));
+        }
     }
 }

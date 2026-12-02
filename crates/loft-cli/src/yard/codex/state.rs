@@ -4,14 +4,13 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::PathBuf;
 
-use loft_ports::sync::{read_if_present, replace_synced};
+use loft_ports::sync::replace_synced;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use yardlog_store::home::Home;
-use yardlog_store::lock::{self, Locked};
+use yardlog_store::lock::Locked;
 
 use super::Result;
-use super::translate::Hook;
+use crate::yard::codex_files::{self, STATE};
 
 #[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -28,7 +27,7 @@ pub struct State {
     pub ended_tasks: BTreeSet<String>,
     /// Whether an event of the session carried the adapter's descriptor yet.
     pub described: bool,
-    pub usage: super::usage::Usage,
+    pub usage: Usage,
     /// The turn the guards kept going once, so that its next end goes through.
     pub kept_turn: Option<String>,
     /// The breaches the guards told of as a turn ended, which Codex's `Stop` output cannot hand
@@ -52,40 +51,63 @@ impl State {
     }
 }
 
-/// The file of a session's adapter state, in its directory.
-pub const STATE: &str = "state.json";
+/// What the adapter keeps of each thread's token usage: its turn under way and the last counts
+/// it reported.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Usage {
+    pub active: BTreeMap<String, Active>,
+    pub cursors: BTreeMap<String, Cursor>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Active {
+    pub session: String,
+    pub agent: Option<(String, String)>,
+    pub turn: String,
+    pub dir: String,
+    pub model: String,
+    pub ended: bool,
+    pub source: Source,
+    pub gap: bool,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Cursor {
+    pub generation: u64,
+    pub snapshot: Counters,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Counters {
+    pub input: u64,
+    pub cached: u64,
+    pub write: Option<u64>,
+    pub output: u64,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Source {
+    Pending,
+    Available,
+    Unavailable,
+}
 
 pub struct Files(pub PathBuf);
 
 impl Files {
-    pub fn of(hook: &Hook) -> Result<Self> {
-        Self::of_session(hook.session())
-    }
-
     /// The state files of the Codex session `session`.
     pub fn of_session(session: &str) -> Result<Self> {
-        let root = std::env::var_os("PLUGIN_DATA")
-            .filter(|path| !path.is_empty())
-            .map(PathBuf::from)
-            .or_else(|| Home::from_env().map(|home| home.dir().join("codex")))
-            .ok_or("no machine home for the Codex adapter")?;
-        if !root.is_absolute() {
-            return Err("PLUGIN_DATA must be an absolute directory".to_owned());
-        }
-        Ok(Self(root.join(session)))
+        codex_files::session_dir(session).map(Self)
     }
 
     pub fn lock(&self) -> Result<Locked> {
-        lock::lock(&self.0.join("state.lock")).map_err(|error| error.to_string())
+        codex_files::lock(&self.0)
     }
 
     pub fn read(&self) -> Result<State> {
-        read_if_present(&self.0.join(STATE))
-            .map_err(|e| e.to_string())?
-            .map_or_else(
-                || Ok(State::default()),
-                |bytes| serde_json::from_slice(&bytes).map_err(|e| e.to_string()),
-            )
+        codex_files::read(&self.0)
     }
 
     /// Looks at the state under the session lock.
@@ -133,6 +155,28 @@ mod tests {
             .unwrap();
         assert!(files.peek(|state| state.stopped).unwrap());
         assert!(root.join("state.json").exists());
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn the_guards_read_the_events_the_adapter_state_still_holds() {
+        let root = std::env::temp_dir().join(format!("codex-held-{}", uuid::Uuid::new_v4()));
+        let files = Files(root.clone());
+        files
+            .update(|state| {
+                state.in_flight = vec![json!({"n": 1})];
+                state.keep(vec![json!({"n": 2}), json!({"n": 3})]);
+                state.stopped = true;
+                Ok(())
+            })
+            .unwrap();
+        assert_eq!(
+            crate::yard::codex_files::held_in(&root),
+            (
+                vec![json!({"n": 1})],
+                vec![json!({"n": 2}), json!({"n": 3})]
+            )
+        );
         std::fs::remove_dir_all(root).unwrap();
     }
 

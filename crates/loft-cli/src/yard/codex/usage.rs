@@ -1,92 +1,63 @@
 //! Persisted accounting metadata. Raw app-server messages never enter the outbox.
 
-use std::collections::BTreeMap;
-
-use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use super::account::Account;
-use super::state::State;
+use super::state::{Active, Counters, Cursor, Source, State};
 use super::translate::{Hook, HookKind, envelope};
 
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-#[serde(default)]
-pub struct Usage {
-    pub active: BTreeMap<String, Active>,
-    pub cursors: BTreeMap<String, Cursor>,
-}
-
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-pub struct Active {
-    pub session: String,
-    pub agent: Option<(String, String)>,
-    pub turn: String,
-    pub dir: String,
-    pub model: String,
-    pub ended: bool,
-    pub source: Source,
-    pub gap: bool,
-}
-
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct Cursor {
-    pub generation: u64,
-    pub snapshot: Counters,
-}
-
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct Counters {
-    input: u64,
-    cached: u64,
-    write: Option<u64>,
-    output: u64,
-}
-
-impl Counters {
-    fn read(value: &Value) -> Option<Self> {
-        let read = Self {
-            input: value["inputTokens"].as_u64()?,
-            cached: value["cachedInputTokens"].as_u64()?,
-            write: match value.get("cacheWriteInputTokens") {
-                Some(value) => Some(value.as_u64()?),
-                None => None,
-            },
-            output: value["outputTokens"].as_u64()?,
-        };
-        if read.cached > read.input {
+/// The counters `value` gives, where every count reads and the cached count is within the input.
+fn counters(value: &Value) -> Option<Counters> {
+    let read = Counters {
+        input: value["inputTokens"].as_u64()?,
+        cached: value["cachedInputTokens"].as_u64()?,
+        write: match value.get("cacheWriteInputTokens") {
+            Some(value) => Some(value.as_u64()?),
+            None => None,
+        },
+        output: value["outputTokens"].as_u64()?,
+    };
+    if read.cached > read.input {
+        return None;
+    }
+    for key in ["reasoningOutputTokens", "totalTokens"] {
+        if value.get(key).is_some_and(|v| v.as_u64().is_none()) {
             return None;
         }
-        for key in ["reasoningOutputTokens", "totalTokens"] {
-            if value.get(key).is_some_and(|v| v.as_u64().is_none()) {
-                return None;
-            }
-        }
-        Some(read)
     }
-    fn zero(&self) -> bool {
-        self.input == 0 && self.output == 0 && self.write.unwrap_or(0) == 0
+    Some(read)
+}
+
+/// Whether `counters` count nothing.
+fn zero(counters: &Counters) -> bool {
+    counters.input == 0 && counters.output == 0 && counters.write.unwrap_or(0) == 0
+}
+
+/// Whether `total` counts less than `previous` did, as after a reset.
+fn was_reset(total: &Counters, previous: &Counters) -> bool {
+    total.input < previous.input
+        || total.cached < previous.cached
+        || total.output < previous.output
+        || total.write.zip(previous.write).is_some_and(|(a, b)| a < b)
+}
+
+/// Whether `total` grew by more than `last` since `previous`, as when a report was skipped.
+fn skips(total: &Counters, previous: &Counters, last: &Counters) -> bool {
+    total.input.saturating_sub(previous.input) > last.input
+        || total.output.saturating_sub(previous.output) > last.output
+}
+
+/// The tokens and their source, classified by [`classify`].
+fn tokens(counters: &Counters, account: Account) -> (Value, Value) {
+    let input = counters.input - counters.cached;
+    let mut tokens =
+        json!({"input": input, "cacheRead": counters.cached, "output": counters.output});
+    let mut source = json!({"account":account});
+    if let Some(write) = counters.write {
+        tokens["cacheWrite"] = json!(write);
     }
-    fn reset(&self, previous: &Self) -> bool {
-        self.input < previous.input
-            || self.cached < previous.cached
-            || self.output < previous.output
-            || self.write.zip(previous.write).is_some_and(|(a, b)| a < b)
-    }
-    fn skips(&self, previous: &Self, last: &Self) -> bool {
-        self.input.saturating_sub(previous.input) > last.input
-            || self.output.saturating_sub(previous.output) > last.output
-    }
-    /// The tokens and their source, classified by [`classify`].
-    fn tokens(&self, account: Account) -> (Value, Value) {
-        let mut tokens =
-            json!({"input":self.input-self.cached,"cacheRead":self.cached,"output":self.output});
-        let mut source = json!({"account":account});
-        if let Some(write) = self.write {
-            tokens["cacheWrite"] = json!(write);
-        }
-        classify(&mut tokens, &mut source, account);
-        (tokens, source)
-    }
+    classify(&mut tokens, &mut source, account);
+    (tokens, source)
 }
 
 /// The rule of a measured cache-write count, and the only one `loft` keeps: a count is measured
@@ -128,14 +99,6 @@ pub fn classify_event(event: &mut Value) -> bool {
     fields.insert("tokens".to_owned(), tokens);
     fields.insert("usageSource".to_owned(), source);
     true
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Source {
-    Pending,
-    Available,
-    Unavailable,
 }
 
 pub fn native(hook: &Hook, state: &mut State) {
@@ -229,22 +192,19 @@ pub fn observe(state: &mut State, thread: &str, turn: &str, usage: &Value, at: &
     else {
         return false;
     };
-    let (Some(last), Some(total)) = (
-        Counters::read(&usage["last"]),
-        Counters::read(&usage["total"]),
-    ) else {
+    let (Some(last), Some(total)) = (counters(&usage["last"]), counters(&usage["total"])) else {
         return false;
     };
     let previous = state.usage.cursors.get(thread);
     if previous.is_some_and(|p| p.snapshot == total) {
         return true;
     }
-    let reset = previous.is_some_and(|p| total.reset(&p.snapshot));
+    let reset = previous.is_some_and(|p| was_reset(&total, &p.snapshot));
     let generation = previous.map_or(0, |p| p.generation + u64::from(reset));
-    let skipped = !reset && previous.is_some_and(|p| total.skips(&p.snapshot, &last));
+    let skipped = !reset && previous.is_some_and(|p| skips(&total, &p.snapshot, &last));
     let id = identity(&json!([thread, turn, generation, total]));
     let mut request = event(active, at, &id);
-    (request["tokens"], request["usageSource"]) = last.tokens(Account::source(&usage["account"]));
+    (request["tokens"], request["usageSource"]) = tokens(&last, Account::source(&usage["account"]));
     if skipped {
         gap(state, thread, at);
     }
@@ -255,7 +215,7 @@ pub fn observe(state: &mut State, thread: &str, turn: &str, usage: &Value, at: &
             snapshot: total,
         },
     );
-    if !last.zero() {
+    if !zero(&last) {
         state.keep(vec![request]);
     }
     true

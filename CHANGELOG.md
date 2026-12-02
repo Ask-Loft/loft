@@ -200,21 +200,31 @@ Unreleased below, and those of each 2.4 release still to come.
   - `yardlog`: `YardLog::write` is `yardlog::write::write`; `YardLog::read_partial` is
     `yardlog::codec::read_partial`, beside `Partial`; `YardLog::change_task`,
     `YardLog::patched`, `YardLog::release` and `YardLog::change_tasks` are functions of
-    `yardlog::write::task_change`; `Block::counted(log)` is `YardLog::counted(block)`, and
-    `Submission::state(log)` is `YardLog::state_of(submission)`.
+    `yardlog::write::task_change`; `Block::counted(log)` is `yardlog::query::counted(log, block)`,
+    and `Submission::state(log)` is `yardlog::query::state_of(log, submission)`.
   - `yardlog`: `Modes::stretches` is gone; `Modes::stretches_of(mode)` gives the stretches of one
     mode.
   - `yardlog`'s modules are grouped by layer: `act`, `identity` and `lineage` are under
-    `yardlog::actor`; `body`, `datum`, `format` and `keys` under `yardlog::record`; `query` and
-    `delegation` under `yardlog::log`; `task_change`, `respond`, `settle` and `published` under
-    `yardlog::write`; and `usage`, `totals`, `adapter` and `consult` under `yardlog::session`. The
-    names the crate root gives (`yardlog::Agent`, `yardlog::YardLog` and the rest) are unchanged.
+    `yardlog::actor`; `body`, `datum`, `format` and `keys` under `yardlog::record`;
+    `yardlog::delegation` is `yardlog::stages`; `task_change`, `respond`, `settle` and
+    `published` under `yardlog::write`; and `usage`, `totals`, `adapter` and `consult` under
+    `yardlog::session`. The names the crate root gives (`yardlog::Agent`, `yardlog::YardLog` and
+    the rest) are unchanged.
   - `yardlog`: the operations on Yard Log are functions of the write layer, not methods of
     `YardLog`: `upgrade` and `upgrade_format` are in `yardlog::write`; `answer`, `withdraw`,
     `take_up` and `close` are in `yardlog::write::respond`, with `Reply`, `Answering`, `Answered`
     and `Refused`; `settle` is in `yardlog::write::settle`; and `record_published` is
-    `yardlog::write::published::record`, beside `Unpublished`. `YardLog::open_submissions` and
-    `YardLog::published_after_close` stay methods.
+    `yardlog::write::published::record`, beside `Unpublished`.
+  - `yardlog`: `yardlog::log` holds the records and their order: `YardLog::open`, `blocks`,
+    `block`, `find` and `submission`; `Block::current`, `ordered`, `number_of`,
+    `ordered_responses` and `reached`; `Submission::reached`; and `reached`, which moves there
+    from `yardlog::query`. What follows from the records is a function of `yardlog::query`,
+    no longer a method: `counted`, `state_of`, `active_stages_of`, `open_holder`,
+    `open_submissions` and `published_after_close` take the log; `times`, `owner` and
+    `is_active` take a block; `sending` and `sender` take a submission; `State` and `Times` are
+    there too. Where an agent works is a function of `yardlog::stages`: `working_stage`,
+    `starting_stage`, `own_stage`, `assigned_to` and `delegation_context` take the log, beside
+    `StageContext`; a task's `executions` and `Execution` are in `yardlog::query`.
   - `yardlog`: `TaskState::is_unfinished` tells a task still to do or under way, and
     `Lineage::same_or_none` compares two optional agents.
   - `loftspec`: the paths of a tree are in a module of their own below the codec:

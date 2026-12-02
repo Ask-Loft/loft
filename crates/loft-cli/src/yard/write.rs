@@ -7,10 +7,9 @@ use std::path::Path;
 
 use serde_json::{Value, json};
 use yardlog::input::{Fault, Input, Request, read_batch};
-use yardlog::log::Block;
 use yardlog::record::body::Status;
 use yardlog::write::{Context, Refusal, Reports, Written};
-use yardlog::{Agent, Format, Time, YardLog};
+use yardlog::{Agent, Format, Time, YardLog, query};
 use yardlog_store::Held;
 
 use super::args::{DEFAULT_BASE, WriteArgs};
@@ -191,7 +190,7 @@ pub(super) fn activates(current: Option<&YardLog>, inputs: &[Input]) -> bool {
         };
         let was_active = current
             .and_then(|log| log.find(&input.id))
-            .is_some_and(Block::is_active);
+            .is_some_and(query::is_active);
         stage.status == Status::Active && !was_active
     })
 }

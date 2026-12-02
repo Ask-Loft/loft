@@ -14,13 +14,13 @@ use super::translate::{Hook, HookKind};
 use crate::yard::consult::{
     Class, Word, class_of, commands_of, loft_names, ordered, patched, read_paths, runs_in,
 };
-use crate::yard::serve::trees;
+use crate::yard::served;
 
 /// The trees a path may lie in: those the page server serves, and the worktree that holds the
 /// hook's directory, which may lie within one of them, as a linked worktree may.
 fn known_trees(dir: &str) -> Vec<String> {
     let mut known: Vec<String> = Home::from_env()
-        .and_then(|home| trees::served(&home).ok())
+        .and_then(|home| served::trees(&home).ok())
         .unwrap_or_default()
         .into_iter()
         .map(|tree| tree.display().to_string())

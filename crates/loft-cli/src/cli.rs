@@ -8,7 +8,7 @@ use clap::{Args, Parser, Subcommand, ValueEnum};
 use loftspec::inspect::lint::Severity;
 
 use crate::out::format::{Format, Output};
-use crate::yard::args::YardAction;
+use crate::yard::YardAction;
 use crate::{install, pull, review, switch_command};
 
 pub mod help;

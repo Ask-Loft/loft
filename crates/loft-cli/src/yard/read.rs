@@ -118,7 +118,7 @@ pub fn document(dir: &Path, args: ReadArgs) -> Result<Value, Failure> {
     };
     let (mut fields, read) = shown(&branch, held, &selection, &continuations)?;
     if !args.details.reports {
-        super::render_loft::without_reports(&mut fields["stages"]);
+        super::render::without_reports(&mut fields["stages"]);
     }
     if let Some(since) = args.since {
         fields["since"] = json!(since);

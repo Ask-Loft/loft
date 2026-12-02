@@ -9,7 +9,7 @@
 //! `yard_wait`, and the hook, which still runs, must not refuse that wait.
 
 use serde_json::{Value, json};
-use yardlog::log::query::State;
+use yardlog::query::{self, State};
 use yardlog::record::body::Body;
 use yardlog::{BlockKey, YardLog};
 use yardlog_store::home::Home;
@@ -53,15 +53,17 @@ fn newest(hook: &Hook, port: u16) -> Option<String> {
     log.root
         .submissions
         .iter()
-        .filter(|submission| log.state_of(submission) == State::Open)
+        .filter(|submission| query::state_of(log, submission) == State::Open)
         .filter(|submission| {
-            submission
-                .sender()
+            query::sender(submission)
                 .agent()
                 .is_some_and(|sender| continuations.identity(sender) == mine)
         })
         .filter(|submission| submission.blocks.iter().any(|key| in_plan_mode(log, *key)))
-        .max_by_key(|submission| (submission.sending().at, submission.sending().revision))
+        .max_by_key(|submission| {
+            let sent = query::sending(submission);
+            (sent.at, sent.revision)
+        })
         .map(|submission| submission.key.to_string())
 }
 

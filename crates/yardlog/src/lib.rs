@@ -10,8 +10,10 @@ pub mod input;
 pub mod log;
 pub mod merge;
 pub mod modes;
+pub mod query;
 pub mod record;
 pub mod session;
+pub mod stages;
 pub mod write;
 
 pub use actor::act::{Act, Actor, Agent, Channel, Time};
