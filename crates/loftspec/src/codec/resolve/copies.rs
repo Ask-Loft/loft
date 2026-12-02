@@ -1,9 +1,10 @@
-//! Reading the copies a tree holds of other documents' Interfaces, and the nodes of them that
-//! edges may cross to.
+//! The copies of other documents' Interfaces under `spec/documents/`, read from their bytes
+//! apart from the tree's records, so that their keys, names and edges never reach the tree's own
+//! resolution, and the nodes of them that edges may cross to.
 
 use std::collections::BTreeMap;
 
-use super::Resolver;
+use super::{Resolver, text};
 use crate::canonical::Digest;
 use crate::codec::error::{Problem, ReadError};
 use crate::codec::files::layout::Sites;
@@ -15,8 +16,7 @@ use crate::document::Document;
 use crate::hash::ContentHash;
 use crate::identity::{Key, Label};
 use crate::ids::NodeId;
-use crate::paths::Role;
-use crate::paths::SpecPath;
+use crate::paths::{Role, SpecPath};
 use crate::slug::Slug;
 use crate::yaml;
 
@@ -85,10 +85,6 @@ pub(crate) fn read(path: &SpecPath, role: &Role, bytes: &[u8]) -> Result<Copy, R
         interface,
         bytes: bytes.to_vec(),
     })
-}
-
-fn text(record: &Rec, name: &str) -> String {
-    record.text(name).unwrap_or_default().to_owned()
 }
 
 /// The record with every `mentions` beneath it taken out: a copy's edges name the other

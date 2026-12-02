@@ -18,10 +18,9 @@ use loftspec_store::repository::GitCommand;
 use serde_json::json;
 
 use crate::finish::Finished;
-use crate::json;
 use crate::out::{errln, outln};
 use crate::version::VERSION;
-use crate::yard;
+use crate::{json, yard};
 
 /// The command that starts `loft` where a project has it as an npm dev dependency.
 pub const NPM_COMMAND: &str = "npx --no-install loft";

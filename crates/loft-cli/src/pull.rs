@@ -11,20 +11,19 @@ use loftspec::codec::{self, Files};
 use loftspec::document::Document;
 use loftspec::fmt::format;
 use loftspec::merge::merge_tree;
-use loftspec::paths::{MANIFEST, SpecPath};
+use loftspec::paths::{LABELS, MANIFEST, SpecPath};
 use loftspec::publish::{LOCK, Lock};
 use loftspec_store::FileStore;
 use loftspec_store::journal::{self, Changes, RootPath};
 use serde_json::{Value, json};
 
 use crate::finish::Finished;
-use crate::json;
 use crate::out::{errln, outln};
-use crate::percent;
 use crate::remote::head::{self, Head};
 use crate::remote::states::{self, StateError};
 use crate::remote::{self, Client, RemoteError, files, history};
 use crate::stop::Stop;
+use crate::{json, percent};
 
 /// The schema `--format json` writes to, by name and version.
 const SCHEMA: &str = "loft-pull/1";
@@ -224,7 +223,7 @@ fn from_head(
         .map_err(|error| refused(format!("the head does not merge: {error}")))?;
     let mut files = merged.files;
     // The head's bindings are the remote's, which alone gives labels.
-    let labels = SpecPath::new(loftspec::paths::LABELS);
+    let labels = SpecPath::new(LABELS);
     match theirs.get(&labels) {
         Some(bytes) => files.insert(labels, bytes.clone()),
         None => files.remove(&labels),

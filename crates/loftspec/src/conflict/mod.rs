@@ -6,15 +6,15 @@
 /// The side of a conflict over `position` that puts the record first in its list.
 pub(crate) const FIRST: &str = "first";
 
-use crate::canonical::{Digest, Domain, digest};
-use crate::ext::Ext;
-use crate::kind::RecordKind;
-use crate::paths::{LABELS, MANIFEST, SpecPath};
 use serde_json::{Value, json};
 use std::fmt;
 
+use crate::canonical::{Digest, Domain, digest};
+use crate::ext::Ext;
 use crate::identity::Key;
 use crate::ids::{CategoryId, ConsequenceId, DriverId, ElementId, OptionId, TagId, TermId};
+use crate::kind::RecordKind;
+use crate::paths::{LABELS, MANIFEST, SpecPath};
 
 /// The record that holds a conflict: a node, a decision or a part of one with its own key, a
 /// registry entry, or the manifest or the bindings record, which carry no key.

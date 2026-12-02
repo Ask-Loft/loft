@@ -8,13 +8,12 @@ mod json;
 mod markdown;
 pub mod openspec;
 
-use crate::index::Indexed;
 use std::collections::BTreeMap;
 
 use crate::document::Document;
 use crate::hash::{StateView, hash_indexed_with_views, state_root};
 use crate::ids::ElementId;
-use crate::index::IndexErrors;
+use crate::index::{IndexErrors, Indexed};
 
 /// What one document renders to.
 #[derive(Debug, Clone, PartialEq, Eq)]

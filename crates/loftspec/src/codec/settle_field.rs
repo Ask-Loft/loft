@@ -10,12 +10,10 @@ use super::error::{Problem, ReadError};
 use super::files::canon::canonicalize;
 use super::files::layout::{check_tree, parse_files};
 use super::files::write_files;
-use super::record::conflict::{SideShape, side_shape};
 use super::record::{Mode, Rec, Val};
 use super::resolve::resolve;
-use super::schema::{Item, Kind, Shape, field};
+use super::schema::{self, Item, Kind, Shape, SideShape, field, side_shape};
 use super::unresolve::unresolve;
-use crate::codec::schema;
 use crate::conflict::{Conflict, ConflictOwner, ConflictValue};
 use crate::document::Document;
 

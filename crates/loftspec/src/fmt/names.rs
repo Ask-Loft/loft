@@ -3,10 +3,9 @@
 //! has that name. An option and a driver are looked for in their own decision. Only the files
 //! that hold such a reference are walked.
 
-use crate::codec::schema;
 use std::collections::{BTreeSet, HashMap};
 
-use crate::codec::schema::{Kind, Target, field};
+use crate::codec::schema::{self, Kind, Target, field};
 use crate::codec::{Problem, ReadError, Rec, Tree, Val, keyed_records, statement_of};
 use crate::kind::NodeKind;
 use crate::paths::SpecPath;

@@ -1,11 +1,9 @@
 //! The orders the canonical layout fixes (RQ-36): each list field as its schema `Order` says
 //! (AC-807, AC-808), and registry entries by name, then key (AC-790).
 
-use crate::codec::files::{Content, Tree};
+use super::{Content, Tree};
 use crate::codec::record::{Rec, Val};
-use crate::codec::schema;
-use crate::codec::schema::field;
-use crate::codec::schema::{Kind, Order};
+use crate::codec::schema::{self, Kind, Order, field};
 
 /// Sorts every list the canonical layout orders, throughout the tree.
 pub(crate) fn canonicalize(tree: &mut Tree) {

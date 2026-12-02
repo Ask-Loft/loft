@@ -7,14 +7,13 @@
 //! place can take, which leaves the result unreadable. The merge driver,
 //! which sees one file, keeps no record for a reference.
 
-use crate::codec::schema;
 use std::collections::{BTreeMap, BTreeSet};
 
 use super::conflict::Side;
 use super::exist::{Fate, keep};
 use super::flat::Parent;
 use super::place::Placed;
-use crate::codec::schema::{Item, Shape, Target};
+use crate::codec::schema::{self, Item, Shape, Target};
 use crate::codec::{ConflictRec, Rec, SideShape, Val, holder_path, side_shape, variant_holds};
 use crate::identity::Key;
 

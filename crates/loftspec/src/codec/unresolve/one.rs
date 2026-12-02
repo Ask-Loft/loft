@@ -3,15 +3,14 @@
 //! canonical layout. Only the record's own edges are gathered, and the nodes it holds are left
 //! out of it, as its own record view leaves them out.
 
+use super::Edges;
+use super::singles::{binding_record, category_record, tag_record, term_record};
 use crate::codec::files::canon::sort;
 use crate::codec::record::Rec;
 use crate::codec::schema::{Kind, field};
-use crate::codec::unresolve::Edges;
-use crate::codec::unresolve::singles::{binding_record, category_record, tag_record, term_record};
 use crate::document::Document;
 use crate::identity::Key;
-use crate::kind::NodeKind;
-use crate::kind::RecordKind;
+use crate::kind::{NodeKind, RecordKind};
 use crate::node::Node;
 
 /// The record of kind `kind` keyed `key`, as the writer writes it; none where the document holds

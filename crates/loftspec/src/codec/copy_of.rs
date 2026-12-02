@@ -1,6 +1,5 @@
-//! The copies of other documents' Interfaces under `spec/documents/`: read from their bytes
-//! apart from the tree's records, so that their keys, names and edges never reach the tree's own
-//! resolution, and written from what another document's published state holds.
+//! Taking a copy of another document's Interface from the files of its published state, to be
+//! written under `spec/documents/`.
 
 use super::error::ReadError;
 use super::files::Content;

@@ -7,8 +7,7 @@ use super::conflict::Host;
 use super::list::merge_list;
 use super::same::{holds, same};
 use super::three_way;
-use crate::codec::schema;
-use crate::codec::schema::{Field, Item, Shape};
+use crate::codec::schema::{self, Field, Item, Shape};
 use crate::codec::{ConflictRec, Rec, Val, variant_holds};
 
 /// One field's value on each side, and whether base has the record at all.

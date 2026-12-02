@@ -1,13 +1,7 @@
 //! What the tables say of each kind of record: its fields, one field by name, and whether it is
 //! keyed or may hold conflicts.
 
-use super::{Field, Kind, Supply, tables};
-
-/// The fields of `kind` in the Format's order.
-#[must_use]
-pub const fn fields_of(kind: Kind) -> &'static [Field] {
-    tables::fields(kind)
-}
+use super::{Field, Kind, Supply, fields_of};
 
 /// A field of `kind`, by name, with its place in the Format's order.
 #[must_use]

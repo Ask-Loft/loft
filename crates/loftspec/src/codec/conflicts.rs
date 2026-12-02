@@ -2,21 +2,18 @@
 //! `conflicts` list when the tree is resolved, and attached back to those records when the
 //! document is written, each side in the shape the field it names takes (AC-860).
 
-use crate::codec::schema;
 use std::collections::BTreeMap;
 
 use super::files::Tree;
 use super::files::node_files::filed_in_order;
-use super::record::conflict::{SideShape, side_shape};
 use super::record::{ConflictRec, Rec, Val};
-use super::schema::{Item, Kind, Shape, field};
+use super::schema::{self, Item, Kind, Shape, SideShape, field, side_shape};
 use crate::conflict::{Conflict, ConflictOwner, ConflictValue, FieldPath};
 use crate::identity::Key;
 use crate::ids::{
     CategoryId, ConsequenceId, DecisionId, DriverId, ElementId, NodeId, OptionId, TagId, TermId,
 };
-use crate::paths::Role;
-use crate::paths::SpecPath;
+use crate::paths::{Role, SpecPath};
 
 /// Every conflict the tree holds, in document order: the manifest's, each Product file's
 /// followed by its Feature files' in document order, the root Component files' and the decision

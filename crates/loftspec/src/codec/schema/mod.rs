@@ -178,9 +178,12 @@ pub struct Field {
 pub use super::field;
 
 mod lookup;
+mod sides;
 mod tables;
 
-pub use lookup::{field_of, fields_of, hosts_conflicts, is_keyed};
+pub use lookup::{field_of, hosts_conflicts, is_keyed};
+pub use sides::{SideShape, side_shape};
+pub use tables::fields_of;
 
 use crate::kind::NodeKind;
 

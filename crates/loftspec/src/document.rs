@@ -122,9 +122,7 @@ impl Document {
             conflicts: Vec::new(),
         }
     }
-}
 
-impl Document {
     /// The Products in the manifest's order, then the root Components, then the Interfaces.
     pub fn root_nodes(&self) -> impl Iterator<Item = Node<'_>> {
         let components = self

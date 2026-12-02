@@ -2,6 +2,7 @@
 //! content hash and every lint rule, held by the state root through the extensions root, and
 //! carried by the JSON export.
 
+use loftspec::index::Indexed;
 use std::collections::BTreeMap;
 
 use loftspec::canonical::{Domain, digest};
@@ -396,7 +397,7 @@ fn the_extensions_root_is_the_digest_of_each_extended_node_key_and_ext_sorted_by
         walk_order, view,
         "the document's walk order is its key order"
     );
-    let index = loftspec::index::Indexed::of(&document).unwrap();
+    let index = Indexed::of(&document).unwrap();
     let (hashes, views) = hash_indexed_with_views(&index);
     let extensions = hashes.roots.extensions.unwrap();
     assert_eq!(extensions, digest(Domain::Extensions, &view));

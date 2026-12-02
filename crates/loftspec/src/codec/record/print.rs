@@ -1,10 +1,8 @@
 //! A checked record as the writer lays it out, conflicts included: one recursion, since a
 //! conflict's side holds a value of the field it names and a value can hold a record.
 
-use super::conflict::{SideShape, side_shape};
 use super::{ConflictRec, Rec, Val};
-use crate::codec::schema;
-use crate::codec::schema::{Item, Kind, Scalar, Shape, field};
+use crate::codec::schema::{self, Item, Kind, Scalar, Shape, SideShape, field, side_shape};
 use crate::yaml::Out;
 
 /// The record as the writer lays it out: its fields in order, an empty list left out

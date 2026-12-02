@@ -1,9 +1,9 @@
 //! A reference into another document, resolved against the copies under its handle: only a
 //! node that a copy under the handle holds can be named.
 
+use super::Resolver;
 use crate::codec::error::ReadError;
 use crate::codec::record::Rec;
-use crate::codec::resolve::Resolver;
 use crate::codec::schema::field;
 use crate::identity::Key;
 use crate::ids::{ElementId, NodeId};

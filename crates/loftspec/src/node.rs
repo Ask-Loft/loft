@@ -1,9 +1,9 @@
 //! Any node of the tree, borrowed, and its children in canonical order: the one place that says
 //! which list of a node holds which kind of child.
 
-use crate::ext::Ext;
 use std::borrow::Cow;
 
+use crate::ext::Ext;
 use crate::ids::NodeId;
 use crate::kind::NodeKind;
 use crate::slug::Slug;

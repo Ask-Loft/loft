@@ -11,6 +11,7 @@ use loftspec::document::Document;
 use loftspec::hash::{
     StateView, hash_document, hash_indexed_with_views, lint_digest, state_root, state_view,
 };
+use loftspec::index::Indexed;
 use loftspec::paths::SpecPath;
 use serde_json::Value;
 
@@ -26,7 +27,7 @@ struct Computed {
 }
 
 fn computed_views(document: &Document) -> Vec<Computed> {
-    let (_, kept) = hash_indexed_with_views(&loftspec::index::Indexed::of(document).unwrap());
+    let (_, kept) = hash_indexed_with_views(&Indexed::of(document).unwrap());
     let mut views = Vec::new();
     let mut push = |name: String, domain: Domain, view: &Value| {
         let canonical = String::from_utf8(canonical_bytes(view)).unwrap();

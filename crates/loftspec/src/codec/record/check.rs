@@ -2,22 +2,20 @@
 //! recursion, since a conflict's side holds a value of the field it names and a value can hold
 //! a record.
 
-use super::conflict::{SideShape, side_shape};
 use super::foreign::{barred_crossing, foreign, foreign_kind};
 use super::{ConflictRec, Mode, Rec, Val};
 use crate::canonical::Digest;
 use crate::codec::error::{Located, Problem};
-use crate::codec::schema;
-use crate::codec::schema::{Field, Item, Kind, Scalar, Shape, field};
+use crate::codec::schema::{self, Field, Item, Kind, Scalar, Shape, SideShape, field, side_shape};
 use crate::identity::{Key, Label};
 use crate::names::{CategoryName, TagName};
 use crate::slug::Slug;
-use crate::yaml::{self, Position, Style, Value};
+use crate::yaml::{self, Style, Value};
 
 /// Checks a node as a record of `kind`.
 pub(crate) fn check(node: &yaml::Node, kind: Kind, mode: Mode) -> Result<Rec, Located> {
     let Value::Mapping(entries) = &node.value else {
-        return Err(located(
+        return Err(Located::new(
             node.position,
             Problem::Expected("a mapping of fields"),
         ));
@@ -34,20 +32,23 @@ pub(crate) fn check(node: &yaml::Node, kind: Kind, mode: Mode) -> Result<Rec, Lo
             continue;
         }
         let Some((_, field)) = schema::field_of(kind, &entry.key) else {
-            return Err(located(
+            return Err(Located::new(
                 entry.key_position,
                 Problem::UnknownField(entry.key.clone()),
             ));
         };
         if let Some(at) = barred_crossing(&entry.value, field) {
-            return Err(located(at, Problem::NotCrossing(field.name)));
+            return Err(Located::new(at, Problem::NotCrossing(field.name)));
         }
         let value = check_shape(&entry.value, field.shape, mode)?;
         record.fields.push((field.name, value));
     }
     for field in schema::fields_of(kind) {
         if field.required && record.get(field.name).is_none() && !may_lack(field, mode) {
-            return Err(located(node.position, Problem::MissingField(field.name)));
+            return Err(Located::new(
+                node.position,
+                Problem::MissingField(field.name),
+            ));
         }
     }
     record
@@ -62,10 +63,6 @@ fn may_lack(field: &Field, mode: Mode) -> bool {
     mode == Mode::Formatting && field.supply.is_some()
 }
 
-fn located(position: Position, problem: Problem) -> Located {
-    Located { position, problem }
-}
-
 pub(crate) fn check_shape(node: &yaml::Node, shape: Shape, mode: Mode) -> Result<Val, Located> {
     match shape {
         Shape::One(item) => check_item(node, item, mode),
@@ -76,7 +73,7 @@ pub(crate) fn check_shape(node: &yaml::Node, shape: Shape, mode: Mode) -> Result
                 .collect::<Result<_, _>>()
                 .map(Val::List),
             Value::Empty => Ok(Val::List(Vec::new())),
-            _ => Err(located(node.position, Problem::Expected("a list"))),
+            _ => Err(Located::new(node.position, Problem::Expected("a list"))),
         },
     }
 }
@@ -88,7 +85,7 @@ fn check_item(node: &yaml::Node, item: Item, mode: Mode) -> Result<Val, Located>
         }
         Item::Scalar(Scalar::Ref(_)) | Item::NodeRef if written_by_name(node) => match mode {
             Mode::Formatting => check(node, Kind::ByName, mode).map(Val::Record),
-            Mode::Strict => Err(located(node.position, Problem::ByName)),
+            Mode::Strict => Err(Located::new(node.position, Problem::ByName)),
         },
         Item::Scalar(scalar) => check_scalar(node, scalar),
         Item::Record(kind) => check(node, kind, mode).map(Val::Record),
@@ -107,7 +104,10 @@ fn written_by_name(node: &yaml::Node) -> bool {
 
 pub(crate) fn check_scalar(node: &yaml::Node, scalar: Scalar) -> Result<Val, Located> {
     let Value::Scalar(value) = &node.value else {
-        return Err(located(node.position, Problem::Expected(describe(scalar))));
+        return Err(Located::new(
+            node.position,
+            Problem::Expected(describe(scalar)),
+        ));
     };
     let text = &value.text;
     let single_line = value.style != Style::Literal;
@@ -129,7 +129,7 @@ pub(crate) fn check_scalar(node: &yaml::Node, scalar: Scalar) -> Result<Val, Loc
         Scalar::Flag => value.style == Style::Plain && text == "true",
     };
     if !valid {
-        return Err(located(
+        return Err(Located::new(
             node.position,
             Problem::Invalid {
                 value: text.clone(),
@@ -164,7 +164,7 @@ fn check_conflicts(node: &yaml::Node, host: Kind, mode: Mode) -> Result<Vec<Conf
     let items = match &node.value {
         Value::Sequence(items) => items.as_slice(),
         Value::Empty => &[],
-        _ => return Err(located_at(node, Problem::Expected("a list"))),
+        _ => return Err(Located::new(node.position, Problem::Expected("a list"))),
     };
     items
         .iter()
@@ -174,17 +174,20 @@ fn check_conflicts(node: &yaml::Node, host: Kind, mode: Mode) -> Result<Vec<Conf
 
 fn check_conflict(node: &yaml::Node, host: Kind, mode: Mode) -> Result<ConflictRec, Located> {
     let Value::Mapping(entries) = &node.value else {
-        return Err(located_at(node, Problem::Expected("a mapping of fields")));
+        return Err(Located::new(
+            node.position,
+            Problem::Expected("a mapping of fields"),
+        ));
     };
     let path = entries
         .iter()
         .find(|entry| entry.key == field::FIELD)
-        .ok_or_else(|| located_at(node, Problem::MissingField(field::FIELD)))?;
+        .ok_or_else(|| Located::new(node.position, Problem::MissingField(field::FIELD)))?;
     let named = check_scalar(&path.value, Scalar::Identifier)?;
     let text = named.text().unwrap_or_default();
     let shape = side_shape(host, text).ok_or_else(|| {
-        located_at(
-            &path.value,
+        Located::new(
+            path.value.position,
             Problem::Invalid {
                 value: text.to_owned(),
                 expected: "a field of the record that holds the conflict",
@@ -194,10 +197,10 @@ fn check_conflict(node: &yaml::Node, host: Kind, mode: Mode) -> Result<ConflictR
     let mut conflict = ConflictRec::new(text, [None, None, None]);
     for entry in entries.iter().filter(|entry| entry.key != field::FIELD) {
         let Some(side) = conflict.side_mut(&entry.key) else {
-            return Err(Located {
-                position: entry.key_position,
-                problem: Problem::UnknownField(entry.key.clone()),
-            });
+            return Err(Located::new(
+                entry.key_position,
+                Problem::UnknownField(entry.key.clone()),
+            ));
         };
         *side = Some(check_side(&entry.value, shape, mode)?);
     }
@@ -218,11 +221,4 @@ fn check_side(node: &yaml::Node, shape: SideShape, mode: Mode) -> Result<Val, Lo
 /// Whether a node is YAML's plain `null`; a quoted `"null"` is text.
 fn is_null(node: &yaml::Node) -> bool {
     matches!(&node.value, Value::Scalar(scalar) if scalar.style == Style::Plain && scalar.text == "null")
-}
-
-fn located_at(node: &yaml::Node, problem: Problem) -> Located {
-    Located {
-        position: node.position,
-        problem,
-    }
 }

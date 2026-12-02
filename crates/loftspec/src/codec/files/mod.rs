@@ -1,18 +1,17 @@
 //! The files of a `spec/` tree, each read as the record its path names (F-6), and written
 //! back in canonical layout.
 
-pub(crate) mod canon;
-pub(crate) mod layout;
-pub(crate) mod node_files;
+pub(super) mod canon;
+pub(super) mod layout;
+pub(super) mod node_files;
 
-use crate::codec::schema;
-use crate::paths::{LINT, Role};
 use std::collections::{BTreeMap, BTreeSet};
 
 use super::error::{Problem, ReadError};
 use super::record::{Mode, Rec, check, to_out};
 use super::schema::{Kind, field};
-use crate::paths::SpecPath;
+use crate::codec::schema;
+use crate::paths::{LINT, Role, SpecPath};
 use crate::yaml::{self, Out, Position, Value};
 
 /// The bytes of each file under `spec/`, by path.

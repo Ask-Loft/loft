@@ -3,11 +3,10 @@
 //! reverse, which builds the record tree back from merged records and merged lists. A record is
 //! matched across the versions by its key alone, wherever it sits (RQ-117).
 
-use crate::codec::schema;
 use std::collections::BTreeMap;
 
 use super::same::same_record;
-use crate::codec::schema::{Item, Kind, Order, Shape, field};
+use crate::codec::schema::{self, Item, Kind, Order, Shape, field};
 use crate::codec::{Content, Rec, Val};
 use crate::identity::Key;
 

@@ -9,9 +9,9 @@ mod findings;
 mod scan;
 mod spec;
 
-use crate::index::Indexed;
 use std::collections::{BTreeMap, BTreeSet};
 
+use crate::index::{IndexErrors, Indexed};
 use serde::Serialize;
 
 pub use self::findings::{Finding, Rule};
@@ -22,7 +22,6 @@ use crate::convert::openspec::read::without_closing_run;
 use crate::document::Document;
 use crate::identity::Key;
 use crate::ids::{ElementId, FeatureId};
-use crate::index::IndexErrors;
 use crate::node::Node;
 use crate::tree::{Feature, FeatureGroup};
 

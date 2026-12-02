@@ -14,6 +14,7 @@ use loftspec::ids::{
     AuthoredStateId, ComponentId, CriterionId, DecisionId, ElementId, FeatureId, NodeId, OptionId,
     ProductId, RequirementId,
 };
+use loftspec::index::Indexed;
 use serde_json::json;
 
 fn edges(conversion: &Conversion) -> &[Edge] {
@@ -213,8 +214,7 @@ fn a_reference_to_a_node_the_export_does_not_hold_is_its_former_label() {
 #[test]
 fn a_former_label_enters_the_edges_root_and_the_decision_view_as_an_object() {
     let conversion = convert_value(&with_deleted_subjects()).unwrap();
-    let (_, views) =
-        hash_indexed_with_views(&loftspec::index::Indexed::of(&conversion.document).unwrap());
+    let (_, views) = hash_indexed_with_views(&Indexed::of(&conversion.document).unwrap());
     let (_, _, edges_view) = views
         .roots
         .iter()

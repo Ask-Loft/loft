@@ -8,11 +8,9 @@ mod deleted;
 mod foreign;
 mod names;
 
-use crate::codec::schema;
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::codec::schema::{Supply, field};
-
+use crate::codec::schema::{self, Supply, field};
 use crate::codec::{
     Files, Mode, ReadError, Rec, Tree, Val, canonicalize, check_tree, parse_files, write_files,
 };

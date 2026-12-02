@@ -155,7 +155,19 @@ impl Role {
     /// Whether the tree keeps the file as its bytes: the lint configuration and each copy.
     #[must_use]
     pub const fn is_bytes(&self) -> bool {
-        matches!(self, Self::Lint | Self::Copy { .. })
+        match self {
+            Self::Lint | Self::Copy { .. } => true,
+            Self::Manifest
+            | Self::Labels
+            | Self::Tags
+            | Self::Categories
+            | Self::Terms
+            | Self::Product { .. }
+            | Self::Feature { .. }
+            | Self::Component { .. }
+            | Self::Interface { .. }
+            | Self::Decision { .. } => false,
+        }
     }
 
     /// Whether the file holds a sequence of records rather than one.

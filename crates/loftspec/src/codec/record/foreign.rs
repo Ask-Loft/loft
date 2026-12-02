@@ -51,9 +51,6 @@ pub(super) fn foreign_kind(node: &yaml::Node, mode: Mode) -> Result<Kind, Locate
     match (named, mode) {
         (false, _) => Ok(Kind::ForeignRef),
         (true, Mode::Formatting) => Ok(Kind::ForeignByName),
-        (true, Mode::Strict) => Err(Located {
-            position: node.position,
-            problem: Problem::ByName,
-        }),
+        (true, Mode::Strict) => Err(Located::new(node.position, Problem::ByName)),
     }
 }

@@ -399,7 +399,8 @@ const ROOT_COMPONENT: [Field; 15] = {
 };
 
 /// The fields of `kind` in the Format's order.
-pub(super) const fn fields(kind: Kind) -> &'static [Field] {
+#[must_use]
+pub const fn fields_of(kind: Kind) -> &'static [Field] {
     match kind {
         Kind::Manifest => MANIFEST_FIELDS,
         Kind::DerivedFrom => DERIVED_FROM_FIELDS,

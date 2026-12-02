@@ -1,13 +1,14 @@
 //! The records of a document's single files as its tree holds them: the manifest, each binding
 //! of `spec/labels.yaml` and each entry of the tag, category and term registries.
 
+use std::num::NonZeroU64;
+
+use super::{keys, records};
 use crate::bindings::Binding;
 use crate::codec::record::{Rec, Val};
 use crate::codec::schema::{Kind, field};
-use crate::codec::unresolve::{keys, records};
 use crate::document::{CategoryEntry, Document, OtherDocument, TagEntry, TermEntry};
 use crate::identity::{Key, LabelPrefix};
-use std::num::NonZeroU64;
 
 pub(crate) fn manifest(document: &Document) -> Rec {
     let mut record = Rec::new(Kind::Manifest);

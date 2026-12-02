@@ -1,9 +1,9 @@
 //! A read error with the file and the positions it concerns (RQ-158).
 
-use crate::paths::SpecPath;
 use std::convert::Infallible;
 use std::fmt;
 
+use crate::paths::SpecPath;
 use serde_json::{Map, Value, json};
 
 use crate::identity::Key;
@@ -136,6 +136,10 @@ pub(crate) struct Located {
 }
 
 impl Located {
+    pub(crate) const fn new(position: Position, problem: Problem) -> Self {
+        Self { position, problem }
+    }
+
     pub(crate) fn into_error(self, path: &SpecPath) -> ReadError {
         ReadError::at(path, Some(self.position), self.problem)
     }

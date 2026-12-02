@@ -1,4 +1,5 @@
-//! The closed set of node kinds (CON-4).
+//! The closed set of node kinds (CON-4), and the kinds of record that have an own record view:
+//! a node, a decision, a registry entry or a binding.
 
 use std::fmt;
 use std::str::FromStr;

@@ -12,6 +12,7 @@ mod remove;
 mod status;
 mod update;
 
+use loftspec::paths::SpecPath;
 pub use status::confirm;
 
 use std::num::NonZeroU64;
@@ -185,11 +186,7 @@ fn entry_of<'a>(document: &'a Document, copy: &Copy) -> &'a OtherDocument {
 }
 
 /// Writes the files at `paths` of `document` as the writer writes them, in one journaled save.
-fn save(
-    store: &FileStore,
-    document: &Document,
-    paths: &[loftspec::paths::SpecPath],
-) -> Result<(), Stop> {
+fn save(store: &FileStore, document: &Document, paths: &[SpecPath]) -> Result<(), Stop> {
     let written = codec::write(document);
     let files: Files = (paths.iter())
         .map(|path| {

@@ -8,6 +8,7 @@ use loftspec::codec::{self, Files, Problem};
 use loftspec::document::{Document, TermEntry};
 use loftspec::fmt::format;
 use loftspec::hash::{Views, hash_document, hash_indexed_with_views};
+use loftspec::index::Indexed;
 use loftspec::paths::TERMS;
 use loftspec::render::render;
 use serde_json::{Value, json};
@@ -34,7 +35,7 @@ const ENTRY: &str = "- key: 00000000-0000-7000-8000-000000000050
 ";
 
 fn views(document: &Document) -> Views {
-    hash_indexed_with_views(&loftspec::index::Indexed::of(document).unwrap()).1
+    hash_indexed_with_views(&Indexed::of(document).unwrap()).1
 }
 
 /// The root view named `name`, if the hasher computed one.

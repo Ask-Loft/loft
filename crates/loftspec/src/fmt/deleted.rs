@@ -5,10 +5,9 @@
 //! that comes back is named by its key again wherever its former label stood. A tree without
 //! such a binding costs one scan.
 
-use crate::codec::schema;
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::codec::schema::{Item, Kind, field};
+use crate::codec::schema::{self, Item, Kind, field};
 use crate::codec::{Content, Rec, Tree, Val, keyed_records};
 use crate::decision::StateKind;
 use crate::identity::{Key, Label};

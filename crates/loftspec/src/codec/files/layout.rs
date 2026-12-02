@@ -4,16 +4,15 @@
 //! slugs that match their names (RQ-211) and keys carried once (RQ-4). Checking is always
 //! strict; the formatter checks only after it has supplied what was missing.
 
-use crate::codec::schema::field;
 use std::collections::{BTreeMap, BTreeSet};
 
+use super::{Files, Tree, WrittenKey, keyed_records, read_file};
 use crate::codec::error::{Problem, ReadError, Site};
-use crate::codec::files::{Files, Tree, WrittenKey, keyed_records, read_file};
 use crate::codec::record::{Mode, Rec, Val};
+use crate::codec::schema::field;
 use crate::identity::Key;
 use crate::manifest::check_identifiers;
-use crate::paths::SpecPath;
-use crate::paths::{MANIFEST, Role};
+use crate::paths::{MANIFEST, Role, SpecPath};
 use crate::yaml::{Location, Position};
 
 /// Reads and checks every file of a tree, as every role but the formatter does.

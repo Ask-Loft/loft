@@ -10,6 +10,7 @@ use loftspec::decision::{DecisionState, StateKind};
 use loftspec::document::Document;
 use loftspec::hash::decision_history_hash;
 use loftspec::ids::DecisionId;
+use loftspec::index::Indexed;
 use loftspec::paths::{LABELS, SpecPath};
 
 fn record(files: &Files, decision: DecisionId) -> (Option<StateKind>, Option<Digest>) {
@@ -23,7 +24,7 @@ fn record(files: &Files, decision: DecisionId) -> (Option<StateKind>, Option<Dig
 }
 
 fn history(document: &Document, decision: DecisionId) -> Digest {
-    let indexed = loftspec::index::Indexed::of(document).unwrap();
+    let indexed = Indexed::of(document).unwrap();
     let decisions = &indexed.document().decisions;
     decision_history_hash(decisions.iter().find(|each| each.id == decision).unwrap())
 }

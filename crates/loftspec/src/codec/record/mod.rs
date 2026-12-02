@@ -1,9 +1,10 @@
 //! A record checked against its kind's schema: its fields known, none repeated, the required
 //! ones present, each value of its field's shape and syntax, held in the Format's field order
-//! (RQ-30, RQ-34). Formatting, reading and writing all pass through it.
+//! (RQ-30, RQ-34). Formatting, reading and writing all pass through it. A field of a record is
+//! also named by its path from the record, dotted through the unkeyed records inside it, as a
+//! conflict names it (`statement.shall`).
 
 mod check;
-pub(crate) mod conflict;
 mod ext;
 mod foreign;
 mod print;
@@ -35,7 +36,7 @@ pub struct Rec {
     /// The fields present, in the Format's order.
     pub fields: Vec<(&'static str, Val)>,
     /// The conflict records it holds, apart from its fields: only a record whose kind
-    /// [`Kind::hosts_conflicts`] has any, and the writer puts them after every other field
+    /// [`schema::hosts_conflicts`] has any, and the writer puts them after every other field
     /// (AC-862).
     pub conflicts: Vec<ConflictRec>,
 }

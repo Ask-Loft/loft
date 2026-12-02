@@ -6,8 +6,7 @@
 //! keys the element mentions are left as they are.
 
 use crate::bindings::{Bindings, Citation};
-use crate::codec::schema;
-use crate::codec::schema::{Item, Scalar, Shape, field};
+use crate::codec::schema::{self, Item, Scalar, Shape, field};
 use crate::codec::{Files, Mode, Rec, Val, read_file, write_content};
 use crate::identity::Key;
 use crate::paths::{LABELS, SpecPath};

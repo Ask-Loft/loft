@@ -11,6 +11,7 @@ use loftspec::edge::{Edge, EdgeKind};
 use loftspec::fmt::format;
 use loftspec::hash::{hash_document, hash_indexed_with_views};
 use loftspec::ids::{ComponentId, InterfaceId};
+use loftspec::index::Indexed;
 use loftspec::validate::{ValidationError, validate};
 use serde_json::{Value, json};
 
@@ -169,7 +170,7 @@ fn a_name_that_only_another_kind_carries_matches_no_interface() {
 }
 
 fn edges_view(document: &Document) -> Value {
-    let (_, views) = hash_indexed_with_views(&loftspec::index::Indexed::of(document).unwrap());
+    let (_, views) = hash_indexed_with_views(&Indexed::of(document).unwrap());
     views
         .roots
         .into_iter()

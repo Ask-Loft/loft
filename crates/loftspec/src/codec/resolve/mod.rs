@@ -2,18 +2,17 @@
 //! Components and decisions in file-name order (RQ-209), Features in their group's order
 //! (RQ-28), and every reference typed by the element whose key it names.
 
-pub(crate) mod copies;
-pub(crate) mod decisions;
-pub(crate) mod foreign;
-pub(crate) mod nodes;
+pub(super) mod copies;
+pub(super) mod decisions;
+pub(super) mod foreign;
+pub(super) mod nodes;
 
-use super::schema::field;
 use std::collections::BTreeMap;
 
 use super::error::{Problem, ReadError};
 use super::files::Tree;
 use super::record::{Rec, Val};
-use super::schema::Kind;
+use super::schema::{Kind, field};
 use crate::canonical::Digest;
 use crate::decision::{NodeRef, StateKind};
 use crate::document::{CategoryEntry, DerivedFrom, Document, OtherDocument, TagEntry, TermEntry};
@@ -23,8 +22,7 @@ use crate::ids::{
     AuthoredStateId, CategoryId, DecisionId, DocumentId, ElementId, NodeId, TagId, TermId,
 };
 use crate::names::{CategoryName, TagName};
-use crate::paths::SpecPath;
-use crate::paths::{CATEGORIES, LABELS, MANIFEST, Role, TAGS, TERMS};
+use crate::paths::{CATEGORIES, LABELS, MANIFEST, Role, SpecPath, TAGS, TERMS};
 use crate::slug::Slug;
 use crate::yaml::Position;
 

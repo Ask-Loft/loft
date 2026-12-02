@@ -1,5 +1,6 @@
 //! The hasher's time on a large converted document, against a local v1 export.
 
+use loftspec::index::Indexed;
 use std::time::{Duration, Instant};
 
 use crate::common;
@@ -29,7 +30,7 @@ fn a_live_v1_export_hashes_in_reported_time() {
     });
     let with_views = fastest(5, || {
         assert_eq!(
-            hash_indexed_with_views(&loftspec::index::Indexed::of(&document).unwrap())
+            hash_indexed_with_views(&Indexed::of(&document).unwrap())
                 .0
                 .roots,
             roots

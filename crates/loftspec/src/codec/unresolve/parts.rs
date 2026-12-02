@@ -2,8 +2,7 @@
 
 use crate::attributes::{QualityBand, QualityTarget};
 use crate::codec::record::{Rec, Val};
-use crate::codec::schema::Kind;
-use crate::codec::schema::field;
+use crate::codec::schema::{Kind, field};
 use crate::decision::{Decision, DecisionState, DriverPayload, NodeRef};
 use crate::identity::Key;
 use crate::slug::Slug;
