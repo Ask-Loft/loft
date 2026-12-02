@@ -18,11 +18,11 @@ pub(super) enum Refreshed {
 }
 
 /// A code exchange as the token request presents it.
-pub(super) struct Exchange<'a> {
-    pub(super) code: &'a str,
-    pub(super) client_id: &'a str,
-    pub(super) redirect_uri: &'a str,
-    pub(super) verifier: &'a str,
+pub(super) struct Exchange {
+    pub(super) code: String,
+    pub(super) client_id: String,
+    pub(super) redirect_uri: String,
+    pub(super) verifier: String,
 }
 
 /// An authorization code, until it is exchanged: the resources and the scopes its authorization
@@ -33,7 +33,6 @@ pub(super) struct Code {
     pub(super) challenge: String,
     pub(super) resources: Vec<String>,
     pub(super) scopes: Vec<String>,
-    pub(super) used: bool,
 }
 
 /// A refresh token: the sign-in it belongs to, and its rotation, once it has been rotated.
@@ -251,20 +250,19 @@ impl Auth {
         issued
     }
 
-    /// Exchanges `presented` for `token.resource`, judged in order: a code the simulator issued,
-    /// not yet exchanged, that its client presents with its redirect and its verifier, or
-    /// `invalid_grant`; then a resource that the code's authorization request named, or
-    /// `invalid_target`. Otherwise the code is used up, and begins a sign-in that holds every
+    /// Exchanges `presented` for `token.resource`, judged in order: a code the simulator issued
+    /// and that was not exchanged yet, which its client presents with its redirect and its
+    /// verifier, or `invalid_grant`; then a resource that the code's authorization request named,
+    /// or `invalid_target`. Otherwise the code is used up, and begins a sign-in that holds every
     /// resource its authorization request named; the answer is the token endpoint's.
     pub(super) fn exchange(
         &mut self,
         presented: &Exchange,
         token: &Issued,
     ) -> Result<Value, &'static str> {
-        let code = self.codes.get_mut(presented.code).ok_or("invalid_grant")?;
+        let code = self.codes.get(&presented.code).ok_or("invalid_grant")?;
         let verified = base64url(&sha256(presented.verifier.as_bytes())) == code.challenge;
-        if code.used
-            || code.client_id != presented.client_id
+        if code.client_id != presented.client_id
             || code.redirect_uri != presented.redirect_uri
             || !verified
         {
@@ -273,11 +271,12 @@ impl Auth {
         if !code.resources.iter().any(|held| held == token.resource) {
             return Err("invalid_target");
         }
-        code.used = true;
-        let resources = code.resources.clone();
-        let (client_id, scopes) = (code.client_id.clone(), code.scopes.clone());
-        let family = self.sign_in(resources, scopes);
-        Ok(self.issue(family, &client_id, token))
+        let code = self
+            .codes
+            .remove(&presented.code)
+            .expect("the code was just found");
+        let family = self.sign_in(code.resources, code.scopes);
+        Ok(self.issue(family, &code.client_id, token))
     }
 
     /// Refreshes `presented`, presented by `client_id`, for `token.resource`, judged in order: a
@@ -342,7 +341,7 @@ pub(super) fn loopback(uri: &str) -> bool {
 }
 
 /// A URI without the port of its authority, for matching a loopback redirect.
-pub(super) fn portless(uri: &str) -> String {
+fn portless(uri: &str) -> String {
     let Some(rest) = uri.strip_prefix("http://") else {
         return uri.to_owned();
     };

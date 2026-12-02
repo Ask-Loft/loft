@@ -7,7 +7,9 @@
 //! for the resource its rotation named and the whole sign-in revoked otherwise. Its clock runs
 //! from the machine's, moved on by the test.
 //!
-//! What the server holds and issues lies here; each endpoint lies in a module of its own.
+//! What the server holds and how it moves lies in `auth`; each endpoint lies in a module of its
+//! own, the metadata documents in `metadata` and the serving of companion resources in
+//! `companions`. The second port's router lies here, above both.
 
 mod auth;
 mod authorize;
@@ -18,8 +20,8 @@ mod token;
 
 use std::collections::BTreeMap;
 
-use super::wire::{pairs, value};
-use super::{Metadata, RESOURCE, State, only, well_known};
+use super::wire::{pairs, value, well_known};
+use super::{Metadata, RESOURCE, State, only};
 use crate::http::{Request, Response};
 
 pub(super) use auth::Auth;
@@ -50,6 +52,15 @@ impl State {
     pub(super) fn resource(&self) -> String {
         format!("{}{}", self.origin, super::RESOURCE)
     }
+
+    /// The scopes that `resource` accepts, if the scenario serves it: the document's protected
+    /// resource, or a companion resource whose metadata vouches for it.
+    pub(crate) fn accepted(&self, resource: &str) -> Option<Vec<String>> {
+        if resource == self.resource() {
+            return Some(self.document_scopes());
+        }
+        self.companion_scopes(resource)
+    }
 }
 
 /// A query string or a form-encoded body, read by field.
@@ -69,16 +80,6 @@ impl Form {
     fn fields(&self, name: &str) -> Vec<String> {
         let named = self.0.iter().filter(|(field, _)| field == name);
         named.map(|(_, value)| value.clone()).collect()
-    }
-}
-impl State {
-    /// The scopes that `resource` accepts, if the scenario serves it: the document's protected
-    /// resource, or a companion resource whose metadata vouches for it.
-    pub(crate) fn accepted(&self, resource: &str) -> Option<Vec<String>> {
-        if resource == self.resource() {
-            return Some(self.document_scopes());
-        }
-        self.companion_scopes(resource)
     }
 }
 

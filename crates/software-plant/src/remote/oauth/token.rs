@@ -49,17 +49,11 @@ fn exchange(state: &mut State, form: &Form) -> Response {
         return oauth(error);
     }
     let field = |name| form.field(name);
-    let (code, client_id, redirect_uri, verifier) = (
-        field("code"),
-        field("client_id"),
-        field("redirect_uri"),
-        field("code_verifier"),
-    );
     let presented = Exchange {
-        code: &code,
-        client_id: &client_id,
-        redirect_uri: &redirect_uri,
-        verifier: &verifier,
+        code: field("code"),
+        client_id: field("client_id"),
+        redirect_uri: field("redirect_uri"),
+        verifier: field("code_verifier"),
     };
     let token = Issued {
         resource: &resource,

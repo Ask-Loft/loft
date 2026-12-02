@@ -33,6 +33,7 @@ pub use documents::misstated_root;
 pub use oauth::Grant;
 use scenario::{Call, Held, Misstating, Mode};
 pub use scenario::{Companion, CompanionFault, Consent, Metadata, RemoteScenario, Visibility};
+use wire::well_known;
 
 /// The bearer token every scenario admits, as `LOFT_REMOTE_TOKEN` gives it to the binary.
 pub const TOKEN: &str = "simulator-token";
@@ -53,10 +54,6 @@ pub fn document_path(key: &str) -> String {
 pub fn document_address(origin: &str, key: &str) -> String {
     format!("{origin}{}", document_path(key))
 }
-
-/// Where a protected resource metadata document lies on its resource's origin, before the
-/// resource's path and query (RFC 9728).
-const WELL_KNOWN: &str = "/.well-known/oauth-protected-resource";
 
 /// A published state as the remote holds it: its lock record and the text of each file under
 /// `spec/`, by its path from the top of the tree.
@@ -423,14 +420,6 @@ fn head_mark(held: &Held) -> Value {
             })
         },
     )
-}
-
-/// Where RFC 9728 places the protected resource metadata of the resource at `path`, a path that
-/// may end in a query: `/.well-known/oauth-protected-resource`, then the path without a
-/// terminating `/`, then the query.
-pub(crate) fn well_known(path: &str) -> String {
-    let (path, query) = path.find('?').map_or((path, ""), |at| path.split_at(at));
-    format!("{WELL_KNOWN}{}{query}", path.trim_end_matches('/'))
 }
 
 #[cfg(test)]

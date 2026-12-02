@@ -10,6 +10,7 @@ use super::StoredState;
 
 mod companion;
 
+pub(crate) use companion::{COMPANION_RESOURCES, Served};
 pub use companion::{Companion, CompanionFault};
 
 /// How the person answers an authorization request.

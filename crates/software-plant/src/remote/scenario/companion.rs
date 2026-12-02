@@ -4,10 +4,23 @@
 //! the one fault, if any, its scenario serves that metadata with. The authorization server serves
 //! them as `oauth::companions` says.
 
-use serde_json::Value;
+use serde_json::{Value, json};
 
 use super::{Metadata, RemoteScenario};
-use crate::remote::{RESOURCE, well_known};
+use crate::remote::RESOURCE;
+use crate::remote::wire::well_known;
+
+/// The member of a protected resource metadata document that lists the companion resources.
+pub(crate) const COMPANION_RESOURCES: &str = "companion_resources";
+
+/// How a companion resource's protected resource metadata is served: as a document, or not
+/// found, or with the connection closed before an answer, or held open without one.
+pub(crate) enum Served {
+    Metadata(Value),
+    Unreadable,
+    Unanswered,
+    Held,
+}
 
 /// A protected resource that the document's protected resource metadata lists as a companion:
 /// its kind, its path on its origin, whether that origin is another than the simulator's, the
@@ -84,20 +97,55 @@ impl Companion {
         self.elsewhere
     }
 
-    /// The scopes the resource's own protected resource metadata lists.
-    pub(crate) fn scopes(&self) -> &[String] {
-        &self.scopes
+    /// Whether the resource can be listed: it has a kind, and its metadata does not lie where the
+    /// document's protected resource metadata lies on either origin.
+    fn listable(&self) -> bool {
+        !self.kind.is_empty() && well_known(&self.path) != well_known(RESOURCE)
     }
 
-    /// The fault its scenario serves the resource's metadata with, if any.
-    pub(crate) fn fault(&self) -> Option<CompanionFault> {
-        self.fault
+    /// Whether the resource can be listed beside `listed`: of another kind, and with its metadata
+    /// at another address on its origin.
+    fn apart_from(&self, listed: &Companion) -> bool {
+        self.kind != listed.kind && self.metadata_at() != listed.metadata_at()
     }
 
     /// Where the resource's protected resource metadata lies: whether on the second port, and at
     /// which path and query there.
     fn metadata_at(&self) -> (bool, String) {
         (self.elsewhere, well_known(&self.path))
+    }
+
+    /// The resource's protected resource metadata as its scenario serves it, named
+    /// `identifier` under `issuer`, the simulator's `origin` serving it.
+    pub(crate) fn served(&self, identifier: &str, issuer: &str, origin: &str) -> Served {
+        let mut metadata = json!({
+            "resource": identifier,
+            "authorization_servers": [issuer],
+            "scopes_supported": self.scopes,
+            "bearer_methods_supported": ["header"],
+        });
+        match self.fault {
+            None => {}
+            Some(CompanionFault::UnderAnotherIssuer) => {
+                metadata["authorization_servers"] = json!([format!("{issuer}/elsewhere")]);
+            }
+            Some(CompanionFault::Misnamed) => {
+                metadata["resource"] = json!(format!("{identifier}/elsewhere"));
+            }
+            Some(CompanionFault::Unnamed) => metadata = without(metadata, "resource"),
+            Some(CompanionFault::Scopeless) => metadata = without(metadata, "scopes_supported"),
+            Some(CompanionFault::EmptyScopes) => metadata["scopes_supported"] = json!([]),
+            Some(CompanionFault::Unreadable) => return Served::Unreadable,
+            Some(CompanionFault::Unanswered) => return Served::Unanswered,
+            Some(CompanionFault::Held) => return Served::Held,
+            Some(CompanionFault::NotAnObject) => metadata = json!([metadata]),
+            Some(CompanionFault::Relisting) => {
+                let relisted = format!("{origin}/relisted");
+                metadata[COMPANION_RESOURCES] =
+                    json!([{ "resource": relisted, "kind": "relisted" }]);
+            }
+        }
+        Served::Metadata(metadata)
     }
 
     /// The scopes that the resource accepts, if the metadata its scenario serves vouches for it:
@@ -162,13 +210,12 @@ impl RemoteScenario {
     /// origin, or where that of a companion resource listed before it on its origin lies.
     #[must_use]
     pub fn accompanied_by(mut self, companion: Companion) -> Self {
-        let apart = |listed: &Companion| {
-            listed.kind != companion.kind && listed.metadata_at() != companion.metadata_at()
-        };
         assert!(
-            !companion.kind.is_empty()
-                && well_known(&companion.path) != well_known(RESOURCE)
-                && self.companions.iter().all(apart),
+            companion.listable()
+                && self
+                    .companions
+                    .iter()
+                    .all(|listed| companion.apart_from(listed)),
             "a companion resource has a kind of its own and its metadata at an address of its \
              own: {companion:?}"
         );
@@ -193,6 +240,14 @@ impl RemoteScenario {
             Metadata::OnAnotherOrigin | Metadata::ResourceOnAnotherOrigin
         ) || self.companions.iter().any(|companion| companion.elsewhere)
     }
+}
+
+/// `metadata` without its member `name`.
+fn without(mut metadata: Value, name: &str) -> Value {
+    if let Value::Object(fields) = &mut metadata {
+        fields.remove(name);
+    }
+    metadata
 }
 
 #[cfg(test)]

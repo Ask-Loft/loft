@@ -44,7 +44,6 @@ pub(crate) fn authorize(state: &mut State, query: &str) -> Response {
         challenge: field("code_challenge"),
         resources,
         scopes,
-        used: false,
     });
     redirect(&redirect_uri, &[("code", &code), ("state", &state_value)])
 }

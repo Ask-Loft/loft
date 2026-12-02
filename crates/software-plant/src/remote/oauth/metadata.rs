@@ -6,7 +6,8 @@
 use serde_json::{Value, json};
 
 use crate::http::Response;
-use crate::remote::{Metadata, RESOURCE, State, WELL_KNOWN};
+use crate::remote::wire::{WELL_KNOWN, well_known};
+use crate::remote::{Metadata, RESOURCE, State};
 
 pub(crate) fn resource_metadata(state: &State) -> Response {
     Response::json(200, &document_metadata(state, &state.origin))
@@ -77,4 +78,38 @@ pub(crate) fn server_metadata(state: &State) -> Response {
         _ => {}
     }
     Response::json(200, &metadata)
+}
+
+impl State {
+    /// The origin on which the challenge names the document's protected resource metadata: the
+    /// second port's for a scenario that places it there, the simulator's otherwise.
+    pub(super) fn metadata_origin(&self) -> &str {
+        match &self.elsewhere {
+            Some(elsewhere) if self.scenario.metadata == Metadata::OnAnotherOrigin => elsewhere,
+            _ => &self.origin,
+        }
+    }
+
+    /// The address at which the challenge names the document's protected resource metadata: on
+    /// the origin where it lies, where RFC 9728 places it for the protected resource, or, for a
+    /// scenario that names its protected resource on another origin, at the path where that
+    /// scenario serves it.
+    pub(crate) fn metadata_address(&self) -> String {
+        let path = self
+            .path_naming_elsewhere()
+            .unwrap_or_else(|| well_known(RESOURCE));
+        format!("{}{path}", self.metadata_origin())
+    }
+
+    /// The path on the simulator's origin at which a scenario that names its protected resource
+    /// on another origin serves the document's protected resource metadata: the well-known path,
+    /// then `@` and the second port's host and port, then the protected resource's path, so that
+    /// the metadata's address with the well-known path taken out names the resource on the second
+    /// port's origin, the simulator's origin being its user information. Nothing for any other
+    /// scenario.
+    pub(crate) fn path_naming_elsewhere(&self) -> Option<String> {
+        let authority = self.elsewhere.as_deref()?.strip_prefix("http://")?;
+        (self.scenario.metadata == Metadata::ResourceOnAnotherOrigin)
+            .then(|| format!("{WELL_KNOWN}@{authority}{RESOURCE}"))
+    }
 }
