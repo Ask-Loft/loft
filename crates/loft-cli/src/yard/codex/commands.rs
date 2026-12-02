@@ -13,13 +13,11 @@ use crate::json;
 use crate::out::format::{Format, Output};
 use crate::yard::args::{Beyond, ReadArgs, ReadDetails, Runner};
 use crate::yard::branch::Branch;
+use crate::yard::codex_files::HOST;
 use crate::yard::failure::Failure;
 use crate::yard::read as yard_read;
 use crate::yard::task::{self, Change, Stop};
 use crate::yard::working_tree::{Follows, target};
-
-/// The host Codex's agents are named under.
-pub const HOST: &str = "codex";
 
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct Caller {

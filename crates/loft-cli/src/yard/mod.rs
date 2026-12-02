@@ -15,6 +15,7 @@ mod change;
 pub mod claude;
 mod close;
 pub mod codex;
+mod codex_files;
 mod consult;
 mod consultation;
 mod continuation;

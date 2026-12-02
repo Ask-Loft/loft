@@ -8,8 +8,9 @@ use yardlog::Agent;
 use yardlog::actor::identity::is_session_id;
 
 use super::Result;
-use super::commands::{Caller, HOST};
+use super::commands::Caller;
 use super::state::State;
+use crate::yard::codex_files::HOST;
 
 /// A native hook's input, with its event's name parsed once.
 pub struct Hook(pub Value, HookKind);

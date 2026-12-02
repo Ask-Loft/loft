@@ -12,6 +12,7 @@ use yardlog::modes::{Mode, Modes};
 use yardlog::{Agent, YardLog, actor::identity};
 use yardlog_store::home::Home;
 
+use super::super::codex_files;
 use super::super::event::Event;
 use super::super::totals;
 
@@ -36,7 +37,7 @@ pub fn replay(agent: &Agent, log: &YardLog) -> Replayed {
         .working_stage(agent, None)
         .map(|stage| stage.to_string());
     let home = Home::from_env();
-    let (in_flight, waiting) = super::super::codex::held(agent);
+    let (in_flight, waiting) = codex_files::held(agent);
     let delivered = !in_flight.is_empty()
         && home
             .as_ref()

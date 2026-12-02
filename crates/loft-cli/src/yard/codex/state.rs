@@ -7,11 +7,11 @@ use std::path::PathBuf;
 use loft_ports::sync::{read_if_present, replace_synced};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use yardlog_store::home::Home;
 use yardlog_store::lock::{self, Locked};
 
 use super::Result;
 use super::translate::Hook;
+use crate::yard::codex_files::{self, LOCK, STATE};
 
 #[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -52,9 +52,6 @@ impl State {
     }
 }
 
-/// The file of a session's adapter state, in its directory.
-pub const STATE: &str = "state.json";
-
 pub struct Files(pub PathBuf);
 
 impl Files {
@@ -64,19 +61,11 @@ impl Files {
 
     /// The state files of the Codex session `session`.
     pub fn of_session(session: &str) -> Result<Self> {
-        let root = std::env::var_os("PLUGIN_DATA")
-            .filter(|path| !path.is_empty())
-            .map(PathBuf::from)
-            .or_else(|| Home::from_env().map(|home| home.dir().join("codex")))
-            .ok_or("no machine home for the Codex adapter")?;
-        if !root.is_absolute() {
-            return Err("PLUGIN_DATA must be an absolute directory".to_owned());
-        }
-        Ok(Self(root.join(session)))
+        codex_files::session_dir(session).map(Self)
     }
 
     pub fn lock(&self) -> Result<Locked> {
-        lock::lock(&self.0.join("state.lock")).map_err(|error| error.to_string())
+        lock::lock(&self.0.join(LOCK)).map_err(|error| error.to_string())
     }
 
     pub fn read(&self) -> Result<State> {

@@ -19,7 +19,6 @@ mod translate;
 mod usage;
 mod watch;
 
-pub use guard::held;
 pub use usage::classify_event;
 
 use std::path::PathBuf;
@@ -31,6 +30,7 @@ use crate::finish::Finished;
 use crate::json;
 use crate::out::format::Output;
 use crate::stop::Stop;
+use crate::yard::codex_files::STATE;
 
 type Result<T> = std::result::Result<T, String>;
 
@@ -122,7 +122,7 @@ fn end_served(hook: &translate::Hook) -> Result<()> {
     let Ok(files) = state::Files::of(hook) else {
         return Ok(());
     };
-    if !files.0.join(state::STATE).is_file() {
+    if !files.0.join(STATE).is_file() {
         return Ok(());
     }
     files.update(|state| {
