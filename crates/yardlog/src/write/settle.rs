@@ -11,7 +11,7 @@ use crate::record::keys::{BlockKey, Handle, Key};
 /// Settles Yard Log where a merge left it unsettled, and gives what the settling changed.
 pub fn settle(log: &mut YardLog, at: Time, actor: Actor) -> Option<&Settling> {
     log.root.unsettled_since?;
-    let act = log.act(at, actor);
+    let act = super::act(log, at, actor);
     let renamed = rename(log);
     let renumbered = renumber(log);
     mark(log, act.revision);
@@ -50,7 +50,7 @@ fn rename(log: &mut YardLog) -> Vec<(BlockKey, Handle, Handle)> {
         }
         let new = free(log, &id, &taken);
         taken.push(new.clone());
-        log.block_mut(key).expect("held").id = new.clone();
+        super::block_mut(log, key).expect("held").id = new.clone();
         let entries = log.root.stages.iter_mut();
         for entry in entries.filter(|entry| entry.key.block() == key) {
             entry.id = new.clone();
@@ -61,7 +61,7 @@ fn rename(log: &mut YardLog) -> Vec<(BlockKey, Handle, Handle)> {
 }
 
 /// The first of `id` with the suffix `-2`, `-3` and so on that no block holds or takes.
-fn free(log: &YardLog, id: &Handle, taken: &[Handle]) -> Handle {
+pub(super) fn free(log: &YardLog, id: &Handle, taken: &[Handle]) -> Handle {
     let mut n = 2;
     loop {
         let candidate = id.suffixed(n);
@@ -88,7 +88,7 @@ fn renumber(log: &mut YardLog) -> Vec<(BlockKey, u32, u32)> {
         numbers.insert(key, number);
     }
     for (key, number) in numbers {
-        let block = log.block_mut(key).expect("held");
+        let block = super::block_mut(log, key).expect("held");
         let old = block.number.replace(number).expect("a decision");
         if old != number {
             renumbered.push((key, old, number));

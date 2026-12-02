@@ -5,8 +5,7 @@
 
 use crate::actor::act::{Act, Actor, Agent, Time};
 use crate::log::{Arrival, Block, Happened, Response, Submission, Version, YardLog};
-use crate::record::body::View;
-use crate::record::body::{Body, Status, TaskState};
+use crate::record::body::{Body, Status, TaskState, View};
 use crate::record::keys::{BlockKey, Key, SubmissionKey};
 
 /// The revision at which a record reached this copy: where a merge brought it, the revision of
@@ -246,6 +245,34 @@ impl YardLog {
             submission.blocks.contains(&key) && self.state_of(submission) == State::Open
         })
     }
+
+    /// The keys of the submissions still open, in the order they were sent.
+    #[must_use]
+    pub fn open_submissions(&self) -> Vec<SubmissionKey> {
+        self.root
+            .submissions
+            .iter()
+            .filter(|s| self.state_of(s) == State::Open)
+            .map(|s| s.key)
+            .collect()
+    }
+
+    /// The publish recorded after the close, where one is: a `loft` block of the `publish` view
+    /// recorded on a branch other than Yard Log's own.
+    #[must_use]
+    pub fn published_after_close(&self) -> Option<&Block> {
+        self.blocks().find(|block| match &block.current().body {
+            Body::Loft(loft) => {
+                loft.view == View::Publish
+                    && loft
+                        .recorded
+                        .branch
+                        .as_ref()
+                        .is_some_and(|branch| *branch != self.root.branch)
+            }
+            _ => false,
+        })
+    }
 }
 
 /// A submission's state.
@@ -293,35 +320,5 @@ impl Submission {
             .map(|change| reached(&change.act, change.arrived))
             .max()
             .unwrap_or(0)
-    }
-}
-
-impl YardLog {
-    /// The keys of the submissions still open, in the order they were sent.
-    #[must_use]
-    pub fn open_submissions(&self) -> Vec<SubmissionKey> {
-        self.root
-            .submissions
-            .iter()
-            .filter(|s| self.state_of(s) == State::Open)
-            .map(|s| s.key)
-            .collect()
-    }
-
-    /// The publish recorded after the close, where one is: a `loft` block of the `publish` view
-    /// recorded on a branch other than Yard Log's own.
-    #[must_use]
-    pub fn published_after_close(&self) -> Option<&Block> {
-        self.blocks().find(|block| match &block.current().body {
-            Body::Loft(loft) => {
-                loft.view == View::Publish
-                    && loft
-                        .recorded
-                        .branch
-                        .as_ref()
-                        .is_some_and(|branch| *branch != self.root.branch)
-            }
-            _ => false,
-        })
     }
 }

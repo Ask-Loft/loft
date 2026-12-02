@@ -138,7 +138,7 @@ impl Branch {
             let (mut next, value): (YardLog, T) = change(current)?;
             // Only a change that made an Act writes Yard Log; one that made none leaves it as it is.
             if !next.is_closed() && was != Some(next.root.revision) {
-                yardlog::write::respond::upgrade_format(&mut next);
+                yardlog::write::upgrade_format(&mut next);
             }
             Ok((next, value))
         };

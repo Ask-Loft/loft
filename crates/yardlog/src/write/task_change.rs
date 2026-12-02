@@ -48,7 +48,7 @@ pub fn change_task(
     patch: &TaskPatch,
     context: &Context,
 ) -> Result<TaskChange, Refusal> {
-    match log.patched(id, patch, &context.agent)? {
+    match patched(log, id, patch, &context.agent)? {
         Some(input) => change_tasks(log, vec![input], context),
         None => Ok(TaskChange::Unchanged),
     }
@@ -99,53 +99,51 @@ pub fn change_tasks(
     Ok(TaskChange::Changed { written, tasks })
 }
 
-impl YardLog {
-    /// The input that applies `patch` as `agent` to the task `id` as it stands, keeping its
-    /// stage, its assignee and every field the patch does not give; `None` where the patch
-    /// leaves the task as it was, or, mirroring, leaves it alone.
-    ///
-    /// # Errors
-    ///
-    /// Yard Log holds no task `id`.
-    pub fn patched(
-        &self,
-        id: &Handle,
-        patch: &TaskPatch,
-        agent: &Agent,
-    ) -> Result<Option<Input>, Refusal> {
-        let (file, current) = self.task(id).ok_or_else(|| no_task(id))?;
-        if patch.mirror && !mirrored(&self.lineage, file, current, agent) {
-            return Ok(None);
-        }
-        let finished = matches!(current.state, TaskState::Done | TaskState::Dropped);
-        let mut task = current.clone();
-        if let Some(state) = patch.state.filter(|_| !(patch.mirror && finished)) {
-            task.state = state;
-        }
-        if let Some(title) = &patch.title {
-            task.title.clone_from(title);
-        }
-        if let Some(detail) = &patch.detail {
-            task.detail = Some(detail.clone());
-        }
-        if let Some(kind) = patch.kind {
-            task.kind = kind;
-        }
-        Ok((&task != current).then(|| input(id, &file.stage.id, task)))
+/// The input that applies `patch` as `agent` to the task `id` as it stands, keeping its
+/// stage, its assignee and every field the patch does not give; `None` where the patch
+/// leaves the task as it was, or, mirroring, leaves it alone.
+///
+/// # Errors
+///
+/// Yard Log holds no task `id`.
+pub fn patched(
+    log: &YardLog,
+    id: &Handle,
+    patch: &TaskPatch,
+    agent: &Agent,
+) -> Result<Option<Input>, Refusal> {
+    let (file, current) = task(log, id).ok_or_else(|| no_task(id))?;
+    if patch.mirror && !mirrored(&log.lineage, file, current, agent) {
+        return Ok(None);
     }
+    let finished = matches!(current.state, TaskState::Done | TaskState::Dropped);
+    let mut task = current.clone();
+    if let Some(state) = patch.state.filter(|_| !(patch.mirror && finished)) {
+        task.state = state;
+    }
+    if let Some(title) = &patch.title {
+        task.title.clone_from(title);
+    }
+    if let Some(detail) = &patch.detail {
+        task.detail = Some(detail.clone());
+    }
+    if let Some(kind) = patch.kind {
+        task.kind = kind;
+    }
+    Ok((&task != current).then(|| input(id, &file.stage.id, task)))
+}
 
-    /// The task `id`, with the stage that holds it.
-    fn task(&self, id: &Handle) -> Option<(&StageFile, &Task)> {
-        self.stages.iter().find_map(|file| {
-            file.blocks
-                .iter()
-                .find(|block| &block.id == id)
-                .and_then(|block| match &block.current().body {
-                    Body::Task(task) => Some((file, task)),
-                    _ => None,
-                })
-        })
-    }
+/// The task `id`, with the stage that holds it.
+fn task<'a>(log: &'a YardLog, id: &Handle) -> Option<(&'a StageFile, &'a Task)> {
+    log.stages.iter().find_map(|file| {
+        file.blocks
+            .iter()
+            .find(|block| &block.id == id)
+            .and_then(|block| match &block.current().body {
+                Body::Task(task) => Some((file, task)),
+                _ => None,
+            })
+    })
 }
 
 /// Whether a mirror by `agent` may change `task` of the stage `file`: no other agent is

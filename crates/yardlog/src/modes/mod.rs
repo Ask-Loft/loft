@@ -76,11 +76,6 @@ pub struct Modes {
 
 impl Modes {
     /// The stretches kept, in the order they started.
-    #[cfg(test)]
-    fn stretches(&self) -> &[Stretch] {
-        &self.stretches
-    }
-
     /// The stretches of `mode`, in the order they started.
     pub fn stretches_of(&self, mode: Mode) -> impl Iterator<Item = &Stretch> {
         self.stretches

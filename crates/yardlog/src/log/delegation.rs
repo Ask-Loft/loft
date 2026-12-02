@@ -1,20 +1,9 @@
-//! Task execution identity, assignment guards and spans derived from immutable versions.
+//! The spans of a task's execution, derived from its immutable versions, and the tasks assigned
+//! to each agent.
 
 use crate::log::{Block, StageFile};
 use crate::record::body::{Body, Task, TaskState};
 use crate::{Agent, Lineage, StageKey, Time, YardLog};
-
-pub(crate) fn unfinished(state: TaskState) -> bool {
-    matches!(state, TaskState::Open | TaskState::Active)
-}
-
-pub(crate) fn same(lineage: &Lineage, left: Option<&Agent>, right: Option<&Agent>) -> bool {
-    match (left, right) {
-        (Some(left), Some(right)) => lineage.same(left, right),
-        (None, None) => true,
-        _ => false,
-    }
-}
 
 /// One active execution attempt, closed on pause, completion or assignment handoff.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -36,11 +25,8 @@ impl Block {
             let active = spans.last().filter(|span| span.ended.is_none());
             let unchanged = active.is_some_and(|span| {
                 task.state == TaskState::Active
-                    && same(
-                        &Lineage::default(),
-                        span.assignee.as_ref(),
-                        task.assignee.as_ref(),
-                    )
+                    && Lineage::default()
+                        .same_or_none(span.assignee.as_ref(), task.assignee.as_ref())
             });
             if unchanged {
                 continue;

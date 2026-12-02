@@ -63,6 +63,14 @@ words! {
     TaskState { Open = "open", Active = "active", Done = "done", Dropped = "dropped" }
 }
 
+impl TaskState {
+    /// Whether the task's work is still to do or under way: `open` or `active`.
+    #[must_use]
+    pub const fn is_unfinished(self) -> bool {
+        matches!(self, Self::Open | Self::Active)
+    }
+}
+
 words! {
     /// A task's type: the sort of work it is.
     TaskType { Regular = "regular", Fix = "fix" }

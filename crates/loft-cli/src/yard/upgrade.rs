@@ -139,7 +139,7 @@ fn fate(branch: &Branch) -> Result<Fate, Failure> {
     let upgraded = branch.update(|current| {
         // Gone since it was read: nothing is written in its place.
         let mut log = current.ok_or(Unapplied::Refused(()))?;
-        let from = yardlog::write::respond::upgrade(&mut log, at, actor);
+        let from = yardlog::write::upgrade(&mut log, at, actor);
         Ok((log, from))
     })?;
     Ok(match upgraded {

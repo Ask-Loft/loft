@@ -160,7 +160,7 @@ fn apply(
     let activates = activates(current.as_ref(), inputs);
     let mut log =
         current.unwrap_or_else(|| YardLog::open(branch, base, context.at, context.agent.clone()));
-    let upgraded_from = yardlog::write::respond::upgrade_format(&mut log);
+    let upgraded_from = yardlog::write::upgrade_format(&mut log);
     let written =
         yardlog::write::write(&mut log, inputs, &context, reports).map_err(Unapplied::Refused)?;
     let sends_plan = written.submission.is_some()

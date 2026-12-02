@@ -48,5 +48,7 @@ pub fn mirror(log: &YardLog, agent: &Agent, id: &Handle, state: TaskState) -> Op
         mirror: true,
         ..TaskPatch::default()
     };
-    log.patched(id, &patch, agent).ok().flatten()
+    yardlog::write::task_change::patched(log, id, &patch, agent)
+        .ok()
+        .flatten()
 }

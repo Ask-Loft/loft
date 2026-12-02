@@ -8,8 +8,8 @@ mod sessions;
 use std::path::{Path, PathBuf};
 
 use loft_ports::journal::Journal;
-use yardlog::codec::partial::{self, Partial};
 use yardlog::codec::{FileError, ROOT};
+use yardlog::codec::{Partial, read_partial};
 use yardlog::log::Root;
 use yardlog::{Format, Lineage, SubmissionKey, YardLog};
 
@@ -166,7 +166,7 @@ impl YardStore {
         let Some(root) = self.folder.root()? else {
             return Ok(None);
         };
-        let (partial, _) = self.with_files(|stage| partial::read(&root, stage))?;
+        let (partial, _) = self.with_files(|stage| read_partial(&root, stage))?;
         Ok(Some(partial))
     }
 

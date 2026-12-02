@@ -9,7 +9,7 @@ use yardlog::codec::ROOT;
 use yardlog::log::Arrival;
 use yardlog::log::query::State;
 use yardlog::merge::merge_file;
-use yardlog::write::Context;
+use yardlog::write::{Context, respond, settle};
 
 use crate::common::{
     answer, at, context, handle, main_agent, opened, other_session, person, planned, question,
@@ -140,7 +140,7 @@ fn a_submission_only_moves_forward_and_the_earlier_answer_counts() {
         "neither answer is rewritten"
     );
     let mut withdrawn = base.clone();
-    yardlog::write::respond::withdraw(&mut withdrawn, key, main_agent(), at(5)).unwrap();
+    respond::withdraw(&mut withdrawn, key, main_agent(), at(5)).unwrap();
     let result = merged(Some(&base), &base, &withdrawn);
     assert_eq!(
         result.state_of(result.submission(key).unwrap()),
@@ -152,8 +152,8 @@ fn a_submission_only_moves_forward_and_the_earlier_answer_counts() {
 fn yard_log_closed_in_either_copy_is_closed_by_the_earlier_close() {
     let base = planned();
     let (mut ours, mut theirs) = (base.clone(), base.clone());
-    yardlog::write::respond::close(&mut ours, main_agent(), at(40)).unwrap();
-    yardlog::write::respond::close(&mut theirs, other_session(), at(30)).unwrap();
+    respond::close(&mut ours, main_agent(), at(40)).unwrap();
+    respond::close(&mut theirs, other_session(), at(30)).unwrap();
     let result = merged(Some(&base), &ours, &theirs);
     assert_eq!(result.root.closed.unwrap().at, at(30));
 }
@@ -199,7 +199,7 @@ fn the_driver_changes_no_id_and_no_number_and_settling_does() {
         (Some(1), Some(1))
     );
     assert_eq!(ids(&result).iter().filter(|id| *id == "same").count(), 2);
-    let settling = yardlog::write::settle::settle(&mut result, at(50), Actor::Agent(main_agent()))
+    let settling = settle::settle(&mut result, at(50), Actor::Agent(main_agent()))
         .unwrap()
         .clone();
     assert_eq!(
@@ -227,7 +227,7 @@ fn of_two_records_written_at_one_time_the_greater_key_is_the_later() {
         &context(&other_session(), 10),
     );
     let mut result = merged(Some(&base), &ours, &theirs);
-    yardlog::write::settle::settle(&mut result, at(50), Actor::Agent(main_agent()));
+    settle::settle(&mut result, at(50), Actor::Agent(main_agent()));
     let keys = [&ours, &theirs].map(|log| log.find(&handle("same")).unwrap().key);
     let later = keys.iter().max().unwrap();
     assert_eq!(result.block(*later).unwrap().1.id, handle("same-2"));
@@ -247,7 +247,7 @@ fn settling_marks_what_the_merge_brought_and_settles_only_once() {
         result.find(&handle("yours")).unwrap().versions[0].arrived,
         Some(Arrival::Pending)
     );
-    let revision = yardlog::write::settle::settle(&mut result, at(50), Actor::Agent(main_agent()))
+    let revision = settle::settle(&mut result, at(50), Actor::Agent(main_agent()))
         .unwrap()
         .act
         .revision;
@@ -256,9 +256,7 @@ fn settling_marks_what_the_merge_brought_and_settles_only_once() {
     assert_eq!(yours.reached(), revision);
     assert_eq!(result.find(&handle("intro")).unwrap().reached(), 1);
     assert_eq!(result.root.unsettled_since, None);
-    assert!(
-        yardlog::write::settle::settle(&mut result, at(60), Actor::Agent(main_agent())).is_none()
-    );
+    assert!(settle::settle(&mut result, at(60), Actor::Agent(main_agent())).is_none());
 }
 
 #[test]

@@ -88,7 +88,7 @@ fn attempt(dir: &Path, args: PublishedArgs) -> Result<Value, Failure> {
     let agent = caller.agent().clone();
     let applied = branch.update(|current| {
         let mut log = current.ok_or_else(|| Unapplied::Refused(absent()))?;
-        let recorded = yardlog::write::published::record_published(&mut log, loft, agent, at)
+        let recorded = yardlog::write::published::record(&mut log, loft, agent, at)
             .map_err(|refused| Unapplied::Refused(unpublished(&refused)))?;
         Ok((log, recorded))
     })?;

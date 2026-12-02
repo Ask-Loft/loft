@@ -11,7 +11,6 @@ pub mod task_change;
 use std::collections::BTreeMap;
 
 use crate::actor::act::{Act, Actor, Agent, Time};
-use crate::actor::lineage::Lineage;
 use crate::input::{Fault, Input, Request};
 use crate::log::{Block, Change, Happened, StageEntry, StageFile, Submission, Version, YardLog};
 use crate::record::body::{Body, Decision, Kind, Loft, Recorded};
@@ -77,111 +76,74 @@ pub enum Refusal {
 /// records, or why it could not be computed.
 pub type Reports = BTreeMap<Handle, Result<(Recorded, Datum), String>>;
 
-impl YardLog {
-    /// Yard Log as an agent's first write on `branch` opens it, before the write: revision 0,
-    /// with the Act of the write that opens it.
-    #[must_use]
-    pub fn open(branch: &str, base: &str, at: Time, agent: Agent) -> Self {
-        Self {
-            root: crate::log::Root {
-                format: Format::CURRENT,
-                key: crate::record::keys::YardLogKey::mint(),
-                branch: branch.to_owned(),
-                base: base.to_owned(),
-                opened_as: None,
-                title: branch.to_owned(),
-                revision: 0,
-                opened: Act {
-                    at,
-                    revision: 1,
-                    actor: Actor::Agent(agent),
-                },
-                stages: Vec::new(),
-                submissions: Vec::new(),
-                merged: Vec::new(),
-                closed: None,
-                acts: Vec::new(),
-                unsettled_since: None,
-                arriving: Vec::new(),
-                settlings: Vec::new(),
-            },
-            stages: Vec::new(),
-            lineage: Lineage::default(),
-        }
-    }
+fn next_number(log: &YardLog) -> u32 {
+    log.blocks()
+        .filter_map(|block| block.number)
+        .max()
+        .unwrap_or(0)
+        + 1
+}
 
-    fn next_number(&self) -> u32 {
-        self.blocks()
-            .filter_map(|block| block.number)
-            .max()
-            .unwrap_or(0)
-            + 1
-    }
+fn send(
+    log: &mut YardLog,
+    blocks: &[(Handle, BlockKey)],
+    inputs: &[Input],
+    act: &Act,
+) -> SubmissionKey {
+    let key = SubmissionKey::mint();
+    let asked = inputs
+        .iter()
+        .zip(blocks)
+        .filter(|(input, _)| input.request.kind().is_asked())
+        .map(|(_, (_, key))| *key)
+        .collect();
+    log.root.submissions.push(Submission {
+        key,
+        blocks: asked,
+        changes: vec![Change {
+            what: Happened::Sent,
+            act: act.clone(),
+            arrived: None,
+        }],
+    });
+    key
+}
 
-    fn send(
-        &mut self,
-        blocks: &[(Handle, BlockKey)],
-        inputs: &[Input],
-        act: &Act,
-    ) -> SubmissionKey {
-        let key = SubmissionKey::mint();
-        let asked = inputs
-            .iter()
-            .zip(blocks)
-            .filter(|(input, _)| input.request.kind().is_asked())
-            .map(|(_, (_, key))| *key)
-            .collect();
-        self.root.submissions.push(Submission {
-            key,
-            blocks: asked,
-            changes: vec![Change {
-                what: Happened::Sent,
-                act: act.clone(),
-                arrived: None,
-            }],
-        });
-        key
+/// Faults for an agent left with two stages `active`, once a batch is applied: each stage the
+/// batch makes `active` names the agent's other active stages, and how to set them aside in
+/// the same batch.
+fn active_stages(log: &YardLog, agent: &Agent, inputs: &[Input]) -> Vec<Fault> {
+    let active: Vec<&Handle> = log.active_stages_of(agent).map(|stage| &stage.id).collect();
+    if active.len() < 2 {
+        return Vec::new();
     }
-
-    /// Faults for an agent left with two stages `active`, once a batch is applied: each stage the
-    /// batch makes `active` names the agent's other active stages, and how to set them aside in
-    /// the same batch.
-    fn active_stages(&self, agent: &Agent, inputs: &[Input]) -> Vec<Fault> {
-        let active: Vec<&Handle> = self
-            .active_stages_of(agent)
-            .map(|stage| &stage.id)
-            .collect();
-        if active.len() < 2 {
-            return Vec::new();
-        }
-        inputs
-            .iter()
-            .filter(|input| active.contains(&&input.id))
-            .map(|input| {
-                let others: Vec<String> = active
-                    .iter()
-                    .filter(|id| ***id != input.id)
-                    .map(|id| format!("`{id}`"))
-                    .collect();
-                let (stage, verb, its) = if others.len() == 1 {
-                    ("stage", "is", "its")
-                } else {
-                    ("stages", "are", "their")
-                };
-                Fault {
-                    block: input.id.to_string(),
-                    field: "status".to_owned(),
-                    message: format!(
-                        "{stage} {} {verb} already active for this agent, which has one stage \
-                         active at a time: set {its} status to `done`, `planned` or `dropped` in \
-                         the same batch to make `{}` active",
-                        others.join(", "),
-                        input.id,
-                    ),
-                }
-            })
-            .collect()
-    }
+    inputs
+        .iter()
+        .filter(|input| active.contains(&&input.id))
+        .map(|input| {
+            let others: Vec<String> = active
+                .iter()
+                .filter(|id| ***id != input.id)
+                .map(|id| format!("`{id}`"))
+                .collect();
+            let (stage, verb, its) = if others.len() == 1 {
+                ("stage", "is", "its")
+            } else {
+                ("stages", "are", "their")
+            };
+            Fault::at(
+                input,
+                "status",
+                format!(
+                    "{stage} {} {verb} already active for this agent, which has one stage \
+                     active at a time: set {its} status to `done`, `planned` or `dropped` in \
+                     the same batch to make `{}` active",
+                    others.join(", "),
+                    input.id,
+                ),
+            )
+        })
+        .collect()
 }
 
 /// What checking a batch against Yard Log found: each id's key, minted for a new block, and
@@ -212,7 +174,7 @@ pub fn write(
     let plan = Plan::check(log, inputs, context)?;
     let mut next = log.clone();
     let written = plan.apply(&mut next, inputs, context, reports)?;
-    let faults = next.active_stages(&context.agent, inputs);
+    let faults = active_stages(&next, &context.agent, inputs);
     if !faults.is_empty() {
         return Err(Refusal::Faults(faults));
     }
@@ -232,7 +194,7 @@ impl Plan {
         let mut faults = Vec::new();
         for input in inputs {
             if inputs.iter().filter(|other| other.id == input.id).count() > 1 {
-                faults.push(fault(
+                faults.push(Fault::at(
                     input,
                     "id",
                     "the batch writes this id more than once",
@@ -279,7 +241,7 @@ impl Plan {
         context: &Context,
         reports: &Reports,
     ) -> Result<Written, Refusal> {
-        let act = log.act(context.at, Actor::Agent(context.agent.clone()));
+        let act = act(log, context.at, Actor::Agent(context.agent.clone()));
         let revision = act.revision;
         let mut blocks = Vec::new();
         for input in inputs {
@@ -292,14 +254,17 @@ impl Plan {
             };
             let key = match self.existing.get(&input.id) {
                 Some(key) => {
-                    log.block_mut(*key).expect("checked").versions.push(version);
+                    block_mut(log, *key)
+                        .expect("checked")
+                        .versions
+                        .push(version);
                     *key
                 }
                 None => self.add(log, input, version),
             };
             blocks.push((input.id.clone(), key));
         }
-        let submission = context.send.then(|| log.send(&blocks, inputs, &act));
+        let submission = context.send.then(|| send(log, &blocks, inputs, &act));
         Ok(Written {
             revision,
             blocks,
@@ -352,7 +317,7 @@ impl Plan {
     fn add(&self, log: &mut YardLog, input: &Input, version: Version) -> BlockKey {
         let key = self.keys[&input.id];
         let kind = input.request.kind();
-        let number = (kind == Kind::Decision).then(|| log.next_number());
+        let number = (kind == Kind::Decision).then(|| next_number(log));
         let block = Block {
             key,
             id: input.id.clone(),
@@ -402,15 +367,42 @@ impl Plan {
     }
 }
 
-pub(crate) fn fault(input: &Input, field: &str, message: impl Into<String>) -> Fault {
-    Fault {
-        block: input.id.to_string(),
-        field: field.to_owned(),
-        message: message.into(),
-    }
+/// Brings Yard Log in an older format up to the one this `loft` writes, as one Act of
+/// `actor`, and gives the format it was in; nothing where it is already current.
+pub fn upgrade(log: &mut YardLog, at: Time, actor: Actor) -> Option<Format> {
+    let from = upgrade_format(log)?;
+    act(log, at, actor);
+    Some(from)
 }
 
-/// Whether a submission that holds `key` is open.
-pub(crate) fn holder(log: &YardLog, key: BlockKey) -> Option<SubmissionKey> {
-    log.open_holder(key).map(|submission| submission.key)
+/// Brings Yard Log in an older format up to the one this `loft` writes, and gives the format
+/// it was in, within a change whose own Act records it, as a write's does; nothing where it
+/// is already current.
+pub fn upgrade_format(log: &mut YardLog) -> Option<Format> {
+    let from = log.root.format;
+    (from < Format::CURRENT).then(|| {
+        log.root.format = Format::CURRENT;
+        from
+    })
+}
+
+/// The Act of the next change: it raises the revision and joins the root's Acts.
+fn act(log: &mut YardLog, at: Time, actor: Actor) -> Act {
+    log.root.revision += 1;
+    let act = Act {
+        at,
+        revision: log.root.revision,
+        actor,
+    };
+    log.root.acts.push(act.clone());
+    act
+}
+
+/// The block whose key is `key`, to change.
+fn block_mut(log: &mut YardLog, key: BlockKey) -> Option<&mut Block> {
+    log.stages.iter_mut().find_map(|file| {
+        std::iter::once(&mut file.stage)
+            .chain(&mut file.blocks)
+            .find(|block| block.key == key)
+    })
 }

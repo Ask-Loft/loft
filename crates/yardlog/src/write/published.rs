@@ -32,7 +32,7 @@ pub enum Unpublished {
 ///
 /// Yard Log holds a publish recorded after its close already, or no stage; or `loft` is not
 /// of the `publish` view.
-pub fn record_published(
+pub fn record(
     log: &mut YardLog,
     loft: Loft,
     agent: Agent,
@@ -48,7 +48,7 @@ pub fn record_published(
     if log.stages.is_empty() {
         return Err(Unpublished::NoStage);
     }
-    let act = log.act(at, Actor::Agent(agent));
+    let act = super::act(log, at, Actor::Agent(agent));
     let revision = act.revision;
     let file = log.stages.last_mut().expect("a stage");
     let key = BlockKey::mint();
@@ -71,14 +71,8 @@ pub fn record_published(
 /// [`ID`], or the first of it suffixed that no block of Yard Log holds.
 fn free_id(log: &YardLog) -> Handle {
     let base = Handle::parse(ID).expect("the id is one");
-    let taken = |id: &Handle| log.blocks().any(|block| block.id == *id);
-    if !taken(&base) {
+    if log.find(&base).is_none() {
         return base;
     }
-    // A Yard Log of n blocks leaves one of the first n + 1 suffixes free.
-    let blocks = u32::try_from(log.blocks().count()).unwrap_or(u32::MAX);
-    (2..=blocks.saturating_add(2))
-        .map(|n| base.suffixed(n))
-        .find(|id| !taken(id))
-        .expect("some suffix is free")
+    super::settle::free(log, &base, &[])
 }

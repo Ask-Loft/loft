@@ -6,7 +6,7 @@ pub mod delegation;
 pub mod query;
 mod working;
 
-use crate::actor::act::{Act, Actor, Channel, Time};
+use crate::actor::act::{Act, Actor, Agent, Channel, Time};
 use crate::actor::lineage::Lineage;
 use crate::record::body::{Body, Kind, Verdict};
 use crate::record::format::Format;
@@ -188,6 +188,38 @@ pub struct Settling {
 }
 
 impl YardLog {
+    /// Yard Log as an agent's first write on `branch` opens it, before the write: revision 0,
+    /// with the Act of the write that opens it.
+    #[must_use]
+    pub fn open(branch: &str, base: &str, at: Time, agent: Agent) -> Self {
+        Self {
+            root: crate::log::Root {
+                format: Format::CURRENT,
+                key: crate::record::keys::YardLogKey::mint(),
+                branch: branch.to_owned(),
+                base: base.to_owned(),
+                opened_as: None,
+                title: branch.to_owned(),
+                revision: 0,
+                opened: Act {
+                    at,
+                    revision: 1,
+                    actor: Actor::Agent(agent),
+                },
+                stages: Vec::new(),
+                submissions: Vec::new(),
+                merged: Vec::new(),
+                closed: None,
+                acts: Vec::new(),
+                unsettled_since: None,
+                arriving: Vec::new(),
+                settlings: Vec::new(),
+            },
+            stages: Vec::new(),
+            lineage: Lineage::default(),
+        }
+    }
+
     /// Every block, each stage before its blocks, in order.
     pub fn blocks(&self) -> impl Iterator<Item = &Block> {
         self.stages
@@ -212,14 +244,6 @@ impl YardLog {
         self.blocks().find(|block| &block.id == id)
     }
 
-    pub(crate) fn block_mut(&mut self, key: BlockKey) -> Option<&mut Block> {
-        self.stages.iter_mut().find_map(|file| {
-            std::iter::once(&mut file.stage)
-                .chain(&mut file.blocks)
-                .find(|block| block.key == key)
-        })
-    }
-
     #[must_use]
     pub fn submission(&self, key: SubmissionKey) -> Option<&Submission> {
         self.root.submissions.iter().find(|s| s.key == key)
@@ -229,19 +253,5 @@ impl YardLog {
     #[must_use]
     pub const fn is_closed(&self) -> bool {
         self.root.closed.is_some()
-    }
-}
-
-impl YardLog {
-    /// The Act of the next change: it raises the revision and joins the root's Acts.
-    pub(crate) fn act(&mut self, at: Time, actor: Actor) -> Act {
-        self.root.revision += 1;
-        let act = Act {
-            at,
-            revision: self.root.revision,
-            actor,
-        };
-        self.root.acts.push(act.clone());
-        act
     }
 }

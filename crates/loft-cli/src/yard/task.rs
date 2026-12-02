@@ -72,7 +72,7 @@ pub(super) fn under_lock<T>(
             base: None,
             send: false,
         };
-        yardlog::write::respond::upgrade_format(&mut log);
+        yardlog::write::upgrade_format(&mut log);
         match change(&mut log, &context) {
             Ok((true, value)) => Ok((log, value)),
             Ok((false, value)) => Err(Unapplied::Refused(Stop::Unchanged(value))),

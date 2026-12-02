@@ -69,4 +69,15 @@ impl Lineage {
             && (left.session == right.session
                 || self.first(&left.host, &left.session) == self.first(&right.host, &right.session))
     }
+
+    /// Whether `left` and `right` are the same agent, as [`Self::same`] reads it, or are both
+    /// none.
+    #[must_use]
+    pub fn same_or_none(&self, left: Option<&Agent>, right: Option<&Agent>) -> bool {
+        match (left, right) {
+            (Some(left), Some(right)) => self.same(left, right),
+            (None, None) => true,
+            _ => false,
+        }
+    }
 }

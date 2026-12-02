@@ -1,13 +1,12 @@
 //! Who may assign a task and move its work on: the stage's owner, the task's assignee, or an
 //! agent claiming an unassigned, unfinished task for itself.
 
-use super::{Context, fault};
+use super::Context;
 use crate::YardLog;
 use crate::input::{Fault, Input, Request};
-use crate::log::delegation::{same, unfinished};
 use crate::record::body::{Body, Status};
 
-pub(crate) fn faults(
+pub(super) fn faults(
     log: &YardLog,
     inputs: &[Input],
     input: &Input,
@@ -48,7 +47,7 @@ pub(crate) fn faults(
     let assigned = before
         .and_then(|task| task.assignee.as_ref())
         .is_some_and(|agent| log.lineage.same(agent, &context.agent));
-    let claim = before.is_none_or(|task| task.assignee.is_none() && unfinished(task.state))
+    let claim = before.is_none_or(|task| task.assignee.is_none() && task.state.is_unfinished())
         && next
             .assignee
             .as_ref()
@@ -56,13 +55,12 @@ pub(crate) fn faults(
     let authorized = owner || assigned || claim;
     let mut faults = vec![];
     if !authorized
-        && !same(
-            &log.lineage,
+        && !log.lineage.same_or_none(
             before.and_then(|task| task.assignee.as_ref()),
             next.assignee.as_ref(),
         )
     {
-        faults.push(fault(input, "assignee", "only the stage owner or current assignee can reassign; claim an unassigned unfinished task only for yourself"));
+        faults.push(Fault::at(input, "assignee", "only the stage owner or current assignee can reassign; claim an unassigned unfinished task only for yourself"));
     }
     let protected = previous.is_some_and(|block| {
         block
@@ -71,7 +69,7 @@ pub(crate) fn faults(
             .any(|version| matches!(&version.body, Body::Task(task) if task.assignee.is_some()))
     });
     if !authorized && protected && before.is_some_and(|task| task.state != next.state) {
-        faults.push(fault(input, "state", "only the current assignee or stage owner can change this delegated task's execution state"));
+        faults.push(Fault::at(input, "state", "only the current assignee or stage owner can change this delegated task's execution state"));
     }
     faults
 }

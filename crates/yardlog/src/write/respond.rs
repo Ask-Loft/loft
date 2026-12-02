@@ -56,25 +56,6 @@ pub enum Refused {
     NotMain,
 }
 
-/// Brings Yard Log in an older format up to the one this `loft` writes, as one Act of
-/// `actor`, and gives the format it was in; nothing where it is already current.
-pub fn upgrade(log: &mut YardLog, at: Time, actor: Actor) -> Option<crate::Format> {
-    let from = upgrade_format(log)?;
-    log.act(at, actor);
-    Some(from)
-}
-
-/// Brings Yard Log in an older format up to the one this `loft` writes, and gives the format
-/// it was in, within a change whose own Act records it, as a write's does; nothing where it
-/// is already current.
-pub fn upgrade_format(log: &mut YardLog) -> Option<crate::Format> {
-    let from = log.root.format;
-    (from < crate::Format::CURRENT).then(|| {
-        log.root.format = crate::Format::CURRENT;
-        from
-    })
-}
-
 /// Records the person's answers and outcomes. A block answered or decided first elsewhere
 /// keeps that answer, and the later reply to it is refused and reported.
 ///
@@ -107,8 +88,8 @@ pub fn answer(log: &mut YardLog, replies: &[Reply], who: &Answering) -> Result<A
             answered.elsewhere.push((reply.block, first.channel));
             continue;
         }
-        let act = act.get_or_insert_with(|| next.act(who.at, person.clone()));
-        let block = next.block_mut(reply.block).expect("checked");
+        let act = act.get_or_insert_with(|| super::act(&mut next, who.at, person.clone()));
+        let block = super::block_mut(&mut next, reply.block).expect("checked");
         block.responses.push(Response {
             key: ResponseKey::mint(),
             act: act.clone(),
@@ -208,7 +189,7 @@ pub fn withdraw(
         return Err(Refused::Closed);
     }
     must_be_open(log, key)?;
-    let act = log.act(at, Actor::Agent(agent));
+    let act = super::act(log, at, Actor::Agent(agent));
     push(log, key, Happened::Withdrawn, act);
     Ok(log.root.revision)
 }
@@ -232,7 +213,7 @@ pub fn take_up(
         return Err(Refused::NotMain);
     }
     must_be_open(log, key)?;
-    let act = log.act(at, Actor::Agent(agent));
+    let act = super::act(log, at, Actor::Agent(agent));
     push(log, key, Happened::TakenUp, act);
     Ok(log.root.revision)
 }
@@ -247,7 +228,7 @@ pub fn close(log: &mut YardLog, agent: Agent, at: Time) -> Result<u64, Refused> 
         return Err(Refused::Closed);
     }
     let open = log.open_submissions();
-    let act = log.act(at, Actor::Agent(agent));
+    let act = super::act(log, at, Actor::Agent(agent));
     for key in open {
         push(log, key, Happened::Withdrawn, act.clone());
     }

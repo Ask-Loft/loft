@@ -323,3 +323,14 @@ fn reason(fields: &mut Fields<'_>, item: &Value) -> Option<Reason> {
         reason: text,
     })
 }
+
+impl Fault {
+    /// A fault in the field `field` of the block `input` writes.
+    pub(crate) fn at(input: &Input, field: &str, message: impl Into<String>) -> Self {
+        Self {
+            block: input.id.to_string(),
+            field: field.to_owned(),
+            message: message.into(),
+        }
+    }
+}

@@ -3,14 +3,14 @@
 
 use std::collections::BTreeMap;
 
-use super::{Refusal, fault, holder};
+use super::Refusal;
 use crate::input::{Fault, Input, Request};
 use crate::log::YardLog;
 use crate::record::body::Kind;
 use crate::record::keys::{BlockKey, Handle};
 
 /// The faults of one block of a batch.
-pub(crate) fn faults(log: &YardLog, inputs: &[Input], input: &Input) -> Vec<Fault> {
+pub(super) fn faults(log: &YardLog, inputs: &[Input], input: &Input) -> Vec<Fault> {
     match log.find(&input.id) {
         Some(_) => rewrite(log, input),
         None => placement(log, inputs, input),
@@ -26,7 +26,7 @@ fn rewrite(log: &YardLog, input: &Input) -> Vec<Fault> {
     let block = log.find(&input.id).expect("the caller found it");
     let kind = input.request.kind();
     if block.kind != kind {
-        return vec![fault(
+        return vec![Fault::at(
             input,
             "kind",
             format!(
@@ -37,7 +37,7 @@ fn rewrite(log: &YardLog, input: &Input) -> Vec<Fault> {
         )];
     }
     if kind == Kind::Loft {
-        return vec![fault(
+        return vec![Fault::at(
             input,
             "id",
             "a `loft` block keeps the report it recorded; record a later report as a new block",
@@ -45,7 +45,7 @@ fn rewrite(log: &YardLog, input: &Input) -> Vec<Fault> {
     }
     let (file, _) = log.block(block.key).expect("the block is held");
     match &input.stage {
-        Some(stage) if *stage != file.stage.id => vec![fault(
+        Some(stage) if *stage != file.stage.id => vec![Fault::at(
             input,
             "stage",
             format!(
@@ -73,7 +73,7 @@ fn placement(log: &YardLog, inputs: &[Input], input: &Input) -> Vec<Fault> {
         };
         return match &input.after {
             Some(after) if !placed(after) => {
-                vec![fault(
+                vec![Fault::at(
                     input,
                     "after",
                     format!("names no stage `{after}` of Yard Log"),
@@ -83,7 +83,7 @@ fn placement(log: &YardLog, inputs: &[Input], input: &Input) -> Vec<Fault> {
         };
     };
     if !is_stage(stage) {
-        return vec![fault(
+        return vec![Fault::at(
             input,
             "stage",
             format!("names no stage `{stage}` of Yard Log"),
@@ -95,7 +95,7 @@ fn placement(log: &YardLog, inputs: &[Input], input: &Input) -> Vec<Fault> {
             || earlier().any(|other| &other.id == after && other.stage.as_ref() == Some(stage))
     };
     match &input.after {
-        Some(after) if !held_by_stage(after) => vec![fault(
+        Some(after) if !held_by_stage(after) => vec![Fault::at(
             input,
             "after",
             format!("names no block `{after}` of stage `{stage}`"),
@@ -120,7 +120,7 @@ fn decision(log: &YardLog, inputs: &[Input], input: &Input) -> Option<Fault> {
             .iter()
             .any(|other| &other.id == question && other.request.kind() == Kind::Question);
     (!known).then(|| {
-        fault(
+        Fault::at(
             input,
             "question",
             format!("names no question `{question}` of Yard Log"),
@@ -129,9 +129,9 @@ fn decision(log: &YardLog, inputs: &[Input], input: &Input) -> Option<Fault> {
 }
 
 /// Refuses a batch that writes again a block an open submission holds.
-pub(crate) fn held(log: &YardLog, existing: &BTreeMap<Handle, BlockKey>) -> Result<(), Refusal> {
+pub(super) fn held(log: &YardLog, existing: &BTreeMap<Handle, BlockKey>) -> Result<(), Refusal> {
     for (id, key) in existing {
-        if let Some(submission) = holder(log, *key) {
+        if let Some(submission) = log.open_holder(*key).map(|submission| submission.key) {
             return Err(Refusal::Held {
                 block: id.clone(),
                 submission,
@@ -142,7 +142,7 @@ pub(crate) fn held(log: &YardLog, existing: &BTreeMap<Handle, BlockKey>) -> Resu
 }
 
 /// Refuses a batch that writes again a block changed after the revision the batch is based on.
-pub(crate) fn stale(
+pub(super) fn stale(
     log: &YardLog,
     base: u64,
     existing: &BTreeMap<Handle, BlockKey>,
