@@ -7,7 +7,8 @@ use std::fs;
 
 use crate::common::Scratch;
 use loft_ports::PortError;
-use loft_ports::journal::{Changes, Journal, RelPath};
+use loft_ports::journal::{Changes, Journal};
+use loft_ports::scope::RelPath;
 use serde_json::json;
 
 /// A root with a tree under `spec/`, a file outside the root, and a journal in `.loft/save`

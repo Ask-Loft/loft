@@ -9,6 +9,7 @@ mod error;
 pub mod git;
 pub mod journal;
 mod plan;
+pub mod scope;
 pub mod sync;
 
 pub use error::{PortError, io_error};

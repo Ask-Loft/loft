@@ -7,7 +7,7 @@ use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 
-use crate::journal::{Journal, RelPath};
+use crate::scope::{RelPath, Scope};
 use crate::sync::{move_into_place, read_if_present, remove_if_present, sync_dir};
 use crate::{PortError, check, io_error};
 
@@ -33,8 +33,8 @@ pub(crate) struct Staged {
 
 impl Plan {
     /// Reads the plan of a committed save, where there is one.
-    pub(crate) fn read(journal: &Journal) -> Result<Option<Self>, PortError> {
-        let path = journal.dir().join(PLAN);
+    pub(crate) fn read(scope: &Scope) -> Result<Option<Self>, PortError> {
+        let path = scope.dir().join(PLAN);
         let Some(bytes) = read_if_present(&path)? else {
             return Ok(None);
         };
@@ -46,23 +46,23 @@ impl Plan {
                 format!("unknown format `{}`", plan.format),
             ));
         }
-        plan.check(journal)?;
+        plan.check(scope)?;
         Ok(Some(plan))
     }
 
     /// Refuses a plan that names a path the journal does not save, or a staged file that is
     /// not the journal's own, before any file moves: the plan was read from disk, where
     /// anything may have written it.
-    fn check(&self, journal: &Journal) -> Result<(), PortError> {
+    fn check(&self, scope: &Scope) -> Result<(), PortError> {
         let refused = |named: &str, why: &str| {
-            PortError::Journal(journal.dir().to_owned(), Self::not_a_save(Some(named), why))
+            PortError::Journal(scope.dir().to_owned(), Self::not_a_save(Some(named), why))
         };
-        let staged_dir = journal.dir().join(STAGED);
+        let staged_dir = scope.dir().join(STAGED);
         for entry in &self.write {
             check::staged(&staged_dir, &entry.staged).map_err(|why| refused(&entry.staged, why))?;
         }
         let named = (self.write.iter().map(|entry| &entry.path)).chain(&self.remove);
-        check::paths(journal, named.map(RelPath::as_str))
+        check::paths(scope, named.map(RelPath::as_str))
             .map_err(|found| refused(found.path, found.why))
     }
 
@@ -82,28 +82,28 @@ impl Plan {
     /// Puts every staged file in place, removes the files to remove, and deletes the journal.
     /// Every step skips what an earlier, interrupted run already did, so finishing twice is
     /// safe.
-    pub(crate) fn finish(&self, journal: &Journal) -> Result<(), PortError> {
-        let staged_dir = journal.dir().join(STAGED);
+    pub(crate) fn finish(&self, scope: &Scope) -> Result<(), PortError> {
+        let staged_dir = scope.dir().join(STAGED);
         let mut touched = BTreeSet::new();
         for entry in &self.write {
             let staged = staged_dir.join(&entry.staged);
-            let target = journal.root().join(entry.path.as_str());
+            let target = scope.root().join(entry.path.as_str());
             if staged.exists() {
                 put(&staged, &target)?;
             }
             touched.extend(target.parent().map(Path::to_owned));
         }
         for path in &self.remove {
-            let target = journal.root().join(path.as_str());
+            let target = scope.root().join(path.as_str());
             remove_if_present(&target)?;
-            remove_empty_parents(&journal.floor(), &target);
+            remove_empty_parents(&scope.floor(), &target);
             touched.extend(target.parent().map(Path::to_owned));
         }
         // A directory a later removal emptied is gone, and has nothing left to sync.
         for dir in touched.iter().filter(|dir| dir.exists()) {
             sync_dir(dir)?;
         }
-        journal.discard()
+        scope.discard()
     }
 }
 

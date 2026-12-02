@@ -189,6 +189,10 @@ Unreleased below, and those of each 2.4 release still to come.
   not edited, a term is the way to settle units a decision uses. A definition of a binary unit
   alone does not settle them. `schemas/check.json` lists the rule, and the published lint defaults state it. This
   repository's specification defines `KB` and `MB` as terms.
+- The libraries' modules are reshaped so that no module of a crate reaches up to one that uses
+  it, and no type lends out the fields it keeps; the command line is unchanged. Each move is a
+  break of the library's API, with no alias kept at the old path:
+  - `loft-ports`: `RelPath` is in `loft_ports::scope`, no longer `loft_ports::journal`.
 
 ## Unreleased
 

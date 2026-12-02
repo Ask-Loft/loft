@@ -11,28 +11,10 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use serde::{Deserialize, Serialize};
-
 use crate::plan::{FORMAT, PLAN, PLAN_STAGED, Plan, STAGED, Staged};
+use crate::scope::{RelPath, Scope};
 use crate::sync::{sync_dir, write_synced};
 use crate::{PortError, check, io_error};
-
-/// A file's path from the root, its parts separated by `/`.
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
-#[serde(transparent)]
-pub struct RelPath(String);
-
-impl RelPath {
-    #[must_use]
-    pub fn new(path: impl Into<String>) -> Self {
-        Self(path.into())
-    }
-
-    #[must_use]
-    pub fn as_str(&self) -> &str {
-        &self.0
-    }
-}
 
 /// What one save writes and removes.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -51,10 +33,7 @@ impl Changes {
 /// The journal of the files under one root.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Journal {
-    root: PathBuf,
-    dir: PathBuf,
-    floor: Option<String>,
-    beside: BTreeSet<String>,
+    scope: Scope,
 }
 
 impl Journal {
@@ -63,10 +42,7 @@ impl Journal {
     #[must_use]
     pub fn new(root: impl Into<PathBuf>, dir: impl Into<PathBuf>) -> Self {
         Self {
-            root: root.into(),
-            dir: dir.into(),
-            floor: None,
-            beside: BTreeSet::new(),
+            scope: Scope::new(root.into(), dir.into()),
         }
     }
 
@@ -74,52 +50,28 @@ impl Journal {
     /// removes a directory a removal leaves empty only below it; without a floor, any file and
     /// any directory below the root.
     #[must_use]
-    pub fn keeping(mut self, floor: &str) -> Self {
-        self.floor = Some(floor.to_owned());
-        self
+    pub fn keeping(self, floor: &str) -> Self {
+        Self {
+            scope: self.scope.keeping(floor),
+        }
     }
 
     /// The same journal, which also saves the files at `paths`, outside its floor.
     #[must_use]
-    pub fn beside(mut self, paths: &[&str]) -> Self {
-        self.beside
-            .extend(paths.iter().map(|&path| path.to_owned()));
-        self
-    }
-
-    /// Whether the journal saves the file at `path`: any with no floor, or else one under the
-    /// floor or named beside it.
-    pub(crate) fn saves(&self, path: &str) -> bool {
-        self.floor.is_none() || self.under_floor(path) || self.beside.contains(path)
-    }
-
-    /// Whether `path` lies under the journal's floor, where it has one.
-    pub(crate) fn under_floor(&self, path: &str) -> bool {
-        self.floor.as_ref().is_some_and(|floor| {
-            let under = path.strip_prefix(floor.as_str());
-            under.is_some_and(|rest| rest.starts_with('/'))
-        })
-    }
-
-    /// The floor's path from the root, where the journal has one.
-    pub(crate) fn floor_name(&self) -> Option<&str> {
-        self.floor.as_deref()
+    pub fn beside(self, paths: &[&str]) -> Self {
+        Self {
+            scope: self.scope.beside(paths),
+        }
     }
 
     #[must_use]
     pub fn root(&self) -> &Path {
-        &self.root
+        self.scope.root()
     }
 
     #[must_use]
     pub fn dir(&self) -> &Path {
-        &self.dir
-    }
-
-    pub(crate) fn floor(&self) -> PathBuf {
-        self.floor
-            .as_ref()
-            .map_or_else(|| self.root.clone(), |floor| self.root.join(floor))
+        self.scope.dir()
     }
 
     /// Saves the changes: they are staged, committed and put in place. An empty set of changes
@@ -144,20 +96,21 @@ impl Journal {
     /// A journal is already there, a path is not one the journal saves, or a staged file
     /// cannot be written.
     pub fn prepare(&self, changes: &Changes) -> Result<Prepared, PortError> {
-        if self.dir.exists() {
-            return Err(PortError::Pending(self.dir.clone()));
+        let dir = self.scope.dir();
+        if dir.exists() {
+            return Err(PortError::Pending(dir.to_owned()));
         }
         let named = changes.write.keys().chain(&changes.remove);
-        check::paths(self, named.map(RelPath::as_str)).map_err(|refused| {
+        check::paths(&self.scope, named.map(RelPath::as_str)).map_err(|refused| {
             PortError::Journal(
-                self.dir.clone(),
+                dir.to_owned(),
                 format!(
                     "a save cannot write or remove `{}`, which {}",
                     refused.path, refused.why
                 ),
             )
         })?;
-        let staged_dir = self.dir.join(STAGED);
+        let staged_dir = dir.join(STAGED);
         fs::create_dir_all(&staged_dir).map_err(io_error(&staged_dir))?;
         let mut write = Vec::with_capacity(changes.write.len());
         for (index, (path, bytes)) in changes.write.iter().enumerate() {
@@ -170,7 +123,7 @@ impl Journal {
         }
         sync_dir(&staged_dir)?;
         Ok(Prepared {
-            journal: self.clone(),
+            scope: self.scope.clone(),
             plan: Plan {
                 format: FORMAT.to_owned(),
                 write,
@@ -188,34 +141,26 @@ impl Journal {
     /// format, or names a path or a staged file that is not the journal's to save, in each of
     /// which cases no file changes; or a file cannot be renamed or removed.
     pub fn recover(&self) -> Result<(), PortError> {
-        if !self.dir.exists() {
+        let scope = &self.scope;
+        if !scope.dir().exists() {
             return Ok(());
         }
         // Before the plan is read and before an uncommitted journal is deleted: either would
         // act on whatever a link leads to.
-        check::place(self, STAGED)
-            .map_err(|why| PortError::Journal(self.dir.clone(), Plan::not_a_save(None, why)))?;
-        match Plan::read(self)? {
-            Some(plan) => plan.finish(self),
-            None => self.discard(),
+        check::place(scope, STAGED).map_err(|why| {
+            PortError::Journal(scope.dir().to_owned(), Plan::not_a_save(None, why))
+        })?;
+        match Plan::read(scope)? {
+            Some(plan) => plan.finish(scope),
+            None => scope.discard(),
         }
-    }
-
-    /// Deletes the journal's directory, and the directory that holds it too when nothing else
-    /// is in it.
-    pub(crate) fn discard(&self) -> Result<(), PortError> {
-        fs::remove_dir_all(&self.dir).map_err(io_error(&self.dir))?;
-        if let Some(parent) = self.dir.parent() {
-            let _ = fs::remove_dir(parent);
-        }
-        Ok(())
     }
 }
 
 /// A save whose files are staged and whose plan is not yet committed.
 #[derive(Debug)]
 pub struct Prepared {
-    journal: Journal,
+    scope: Scope,
     plan: Plan,
 }
 
@@ -231,7 +176,7 @@ impl Prepared {
     ///
     /// The plan cannot be written or renamed; the save is then not committed.
     pub fn commit(self) -> Result<Committed, PortError> {
-        let dir = self.journal.dir();
+        let dir = self.scope.dir();
         let staged = dir.join(PLAN_STAGED);
         let bytes = serde_json::to_vec_pretty(&self.plan).expect("a plan serializes");
         write_synced(&staged, &bytes)?;
@@ -249,6 +194,6 @@ impl Committed {
     ///
     /// A file that cannot be moved or removed; [`Journal::recover`] finishes the save later.
     pub fn finish(self) -> Result<(), PortError> {
-        self.0.plan.finish(&self.0.journal)
+        self.0.plan.finish(&self.0.scope)
     }
 }

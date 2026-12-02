@@ -12,7 +12,8 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 use loft_ports::io_error;
-use loft_ports::journal::{Changes, RelPath};
+use loft_ports::journal::Changes;
+use loft_ports::scope::RelPath;
 use loft_ports::sync::{read_if_present, replace_synced};
 use yardlog::codec::ROOT;
 use yardlog::codec::session::{ACTIVITY, CONSULTATION, TOKENS, writes_over};
