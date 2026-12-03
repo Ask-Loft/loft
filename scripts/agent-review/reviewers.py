@@ -8,7 +8,7 @@ command to output the runner cannot read, fails the run with its reason, and nev
 from __future__ import annotations
 
 import json
-import re
+import os
 import secrets
 import shlex
 import subprocess
@@ -77,10 +77,17 @@ def unwrapped(command: str) -> str:
     return command
 
 
-def path_free(text: str) -> str:
-    """Text with each absolute path cut to its last part, so that no record names the machine's
-    directories."""
-    return re.sub(r"(?:/[^/\s'\"]+)+/([^/\s'\"]+)", r"\1", text)
+def path_free(text: str, out: Path) -> str:
+    """Text with the machine's directories it may name, the output directory, the tree and the
+    home directory, in each spelling the system gives them, replaced by a label, so that no
+    record names where the run happened."""
+    labels = {}
+    for directory, label in ((out, "<out>"), (ROOT, "<tree>"), (Path.home(), "~")):
+        for spelling in {str(directory), os.path.realpath(directory)}:
+            labels.setdefault(spelling, label)
+    for spelling in sorted(labels, key=len, reverse=True):
+        text = text.replace(spelling, labels[spelling])
+    return text
 
 
 class Run:
@@ -167,7 +174,7 @@ class Run:
             "active": f"{head}, reviewing {where}.",
             "done": f"{head}, reviewed {where}; {self.ident_noun} {self.ident}; "
                     f"tokens: {self.tokens}. Review: {self.review_path.name}",
-            "open": f"{head}, on {where} failed: {path_free(self.error)}",
+            "open": f"{head}, on {where} failed: {path_free(self.error, self.out)}",
         }[state]
         return {
             "id": f"review-{self.name}-{self.key}", "kind": "task", "stage": stage,

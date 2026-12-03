@@ -16,7 +16,7 @@ from unittest import mock
 
 import probe
 import review
-from reviewers import ClaudeRun, CodexRun, Target, json_lines
+from reviewers import ClaudeRun, CodexRun, Target, json_lines, path_free
 
 BASE, HEAD = "a" * 40, "b" * 40
 TARGET = Target("develop", BASE, HEAD, "feature")
@@ -145,6 +145,17 @@ class RecordTests(Fixture):
         self.assertNotIn(self.dir.name, run.task("s", "open")["detail"])
         done = CodexRun(TARGET, self.out, "high").task("s", "done")["detail"]
         self.assertNotIn(self.dir.name, done)
+
+    def test_a_reason_names_no_directory_of_the_machine_and_keeps_the_rest(self) -> None:
+        home = str(Path.home())
+        reason = (f"'{self.out}/run.md' and '{home}/My Reviews/x.md': see "
+                  "crates/loft-cli/src/main.rs and https://api.example.com/v1/responses")
+        cleaned = path_free(reason, self.out)
+        self.assertNotIn(home, cleaned)
+        self.assertNotIn(self.dir.name, cleaned)
+        self.assertIn("'<out>/run.md' and '~/My Reviews/x.md'", cleaned)
+        kept = "crates/loft-cli/src/main.rs and https://api.example.com/v1/responses"
+        self.assertIn(kept, cleaned)
 
     def test_a_failed_run_leaves_no_file_that_passes_for_a_review(self) -> None:
         run = ClaudeRun(TARGET, self.out, "high")
