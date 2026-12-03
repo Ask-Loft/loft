@@ -11,7 +11,8 @@ use yardlog_store::home::Home;
 
 use super::document::Run;
 use crate::yard::failure::{self, Failure};
-use crate::yard::page;
+use crate::yard::page::post::{self, Delivery};
+use crate::yard::page::{self, Running};
 use crate::yard::session::digest;
 
 /// How long a recorder waits for the lock that a process naming no running page server holds.
@@ -56,28 +57,33 @@ pub fn events(run: &Run, tree: &Path) -> Vec<Value> {
     events
 }
 
+/// How long a post waits for the page server's answer, which reads the session's event log
+/// where the session is not in its memory.
+const ANSWER: Duration = Duration::from_secs(30);
+
 /// Records `events`: posted to the page server that runs, else as it records them, under its
-/// lock, once `check` passes there, so that no page server starts and Yard Log is as checked.
-/// Gives whether they were `posted` or `written`, and the page server's answer. A lock that a
-/// process naming no running page server holds, such as another recorder or a server that is
-/// starting, is waited for, as is one held where `~/.yard/server.json` names a server that no
-/// longer answers.
+/// lock, so that no page server starts meanwhile. `check` passes first, with the page server
+/// posted to, or with none under the lock. Gives whether they were `posted` or `written`, and
+/// the page server's answer. A lock that a process naming no page server that answers holds,
+/// such as another recorder, a server that is starting or one `~/.yard/server.json` names
+/// though it stopped, is waited for. A post that may have reached the page server is never
+/// made again, so that its answer, lost, is never read from a second one.
 pub fn record(
     home: &Home,
     events: &[Value],
-    check: impl Fn() -> Result<(), Failure>,
+    check: impl Fn(Option<&Running>) -> Result<(), Failure>,
 ) -> Result<(&'static str, Value), Failure> {
     let clock = crate::yard::clock();
     let began = clock.elapsed();
     loop {
         match page::quiet(home)? {
             Ok(_locked) => {
-                check()?;
+                check(None)?;
                 return Ok(("written", super::super::record_held(home, events)));
             }
             Err(Some(running)) => {
-                let body = json!(events);
-                if let Some(answer) = page::post::answer(home, running.port, "/api/events", &body) {
+                check(Some(&running))?;
+                if let Some(answer) = posted(home, &running, events)? {
                     return Ok(("posted", answer));
                 }
             }
@@ -94,53 +100,122 @@ pub fn record(
     }
 }
 
-/// What the page server's `answer` to `events` kept: how many of the run's requests it counted,
-/// none it had recorded before, and an error for each event it did not keep. An answer that does
-/// not account for every event is an error of its own.
-pub fn kept(answer: &Value, events: &[Value]) -> (usize, Vec<Value>) {
-    let indices = |name: &str| -> Vec<usize> {
-        let list = answer[name].as_array().into_iter().flatten();
-        list.filter_map(|entry| entry["index"].as_u64().or_else(|| entry.as_u64()))
-            .filter_map(|index| usize::try_from(index).ok())
+/// The answer of the page server that runs to `events`; none where the post never reached it.
+fn posted(home: &Home, running: &Running, events: &[Value]) -> Result<Option<Value>, Failure> {
+    let failed = |message: String| Failure::one("page-server", message);
+    match post::deliver(home, running.port, "/api/events", &json!(events), ANSWER) {
+        Delivery::Unreached => Ok(None),
+        Delivery::Unanswered(why) => Err(failed(format!(
+            "the page server may have the requests, but gave no answer ({why}): run the \
+             command again, which counts none of them twice"
+        ))),
+        Delivery::Answered(status, body) if (200..300).contains(&status) => {
+            serde_json::from_slice(&body)
+                .map(Some)
+                .map_err(|_| failed("the page server's answer is no JSON".to_owned()))
+        }
+        Delivery::Answered(status, body) => Err(failed(format!(
+            "the page server refused the requests with HTTP {status}: {}",
+            String::from_utf8_lossy(&body)
+        ))),
+    }
+}
+
+/// What the page server kept of a run.
+pub struct Kept {
+    /// How many of the run's requests it counted, none it held before.
+    pub counted: usize,
+    /// An error for each request it did not keep.
+    pub errors: Vec<Value>,
+    /// What else it did not do: a turn it did not keep, a session file it did not write.
+    pub warnings: Vec<String>,
+}
+
+/// What the page server's `answer` to `events` kept; or, for an answer that does not account
+/// for every event or does not name those it held before, as a page server of an older `loft`
+/// does not, the error that refuses it.
+pub fn kept(answer: &Value, events: &[Value]) -> Result<Kept, Value> {
+    let unusable = |problem: &str| {
+        let message = format!(
+            "the page server's answer {problem}: restart it with this `loft` (`loft yard serve`) \
+             and run the command again, which counts nothing twice"
+        );
+        failure::error("page-server", &message)
+    };
+    let listed = |name: &str| -> Option<Vec<(usize, String)>> {
+        answer[name]
+            .as_array()?
+            .iter()
+            .map(|entry| entry_of(entry, events.len()))
             .collect()
     };
-    let (rejected, repeated) = (indices("rejected"), indices("repeated"));
+    let (Some(rejected), Some(unwritten)) = (listed("rejected"), listed("unwritten")) else {
+        return Err(unusable("does not account for every event"));
+    };
+    let Some(repeated) = listed("repeated") else {
+        return Err(unusable("does not name the events it held before"));
+    };
     let (recorded, skipped) = (answer["recorded"].as_u64(), answer["skipped"].as_u64());
     let accounted = recorded
         .zip(skipped)
         .map(|(r, s)| r + s + rejected.len() as u64);
-    let is_request = |index: &usize| events.get(*index).is_some_and(|e| e["kind"] == "request");
-    let mut errors: Vec<Value> = answer["rejected"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .map(|entry| {
-            let event = entry["index"]
-                .as_u64()
-                .and_then(|i| events.get(usize::try_from(i).ok()?));
-            let id = event
-                .and_then(|event| event["eventId"].as_str())
-                .unwrap_or("?");
-            let message = entry["message"].as_str().unwrap_or("rejected");
-            failure::error("events", &format!("`{id}` was not kept: {message}"))
-        })
-        .collect();
-    if accounted != Some(events.len() as u64) || !answer["rejected"].is_array() {
-        let message = format!("the page server's answer does not account for the events: {answer}");
-        errors.push(failure::error("events", &message));
-        return (0, errors);
+    if accounted != Some(events.len() as u64) {
+        return Err(unusable("does not account for every event"));
+    }
+    let id = |index: usize| events[index]["eventId"].as_str().unwrap_or("?").to_owned();
+    let is_request = |index: usize| events[index]["kind"] == "request";
+    let mut kept = Kept {
+        counted: 0,
+        errors: Vec::new(),
+        warnings: Vec::new(),
+    };
+    for (index, message) in &rejected {
+        let line = format!("`{}` was not kept: {message}", id(*index));
+        if is_request(*index) {
+            kept.errors.push(failure::error("events", &line));
+        } else {
+            kept.warnings.push(line);
+        }
+    }
+    for (index, message) in &unwritten {
+        let line = format!(
+            "`{}` was kept, but a session file was not written: {message}",
+            id(*index)
+        );
+        kept.warnings.push(line);
     }
     if skipped != Some(0) {
         // Every event of a run names one session and one tree, so a skip is of all of them.
-        let message = "no event was kept: no open Yard Log of the tree took them";
-        errors.push(failure::error("events", message));
-        return (0, errors);
+        for index in (0..events.len()).filter(|index| is_request(*index)) {
+            let line = format!(
+                "`{}` was skipped: no open Yard Log of the tree took it",
+                id(index)
+            );
+            kept.errors.push(failure::error("events", &line));
+        }
+        return Ok(kept);
     }
-    let counted = (0..events.len())
-        .filter(is_request)
-        .filter(|index| !rejected.contains(index) && !repeated.contains(index))
+    let lost: Vec<usize> = rejected
+        .iter()
+        .chain(&repeated)
+        .map(|(index, _)| *index)
+        .collect();
+    kept.counted = (0..events.len())
+        .filter(|index| is_request(*index) && !lost.contains(index))
         .count();
-    (counted, errors)
+    Ok(kept)
+}
+
+/// An entry of a list of the answer: an index of an event, or an object that names one and why.
+fn entry_of(entry: &Value, events: usize) -> Option<(usize, String)> {
+    let index = entry["index"].as_u64().or_else(|| entry.as_u64())?;
+    let index = usize::try_from(index)
+        .ok()
+        .filter(|index| *index < events)?;
+    Some((
+        index,
+        entry["message"].as_str().unwrap_or_default().to_owned(),
+    ))
 }
 
 #[cfg(test)]

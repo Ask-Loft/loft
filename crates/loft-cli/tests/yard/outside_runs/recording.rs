@@ -69,6 +69,7 @@ fn a_page_server_started_afterwards_counts_no_request_of_the_run_again() {
     let server = served(&yard);
     let (_, result) = usage(&yard, &run);
     assert_eq!(result["recorded"], "posted");
+    assert_eq!(result["counted"], 0, "{result}");
     let more = run_of("r1", &[request("e2", "gpt-astra", &counts(5, 0, 0, 1))]);
     usage(&yard, &more);
     drop(server);
@@ -175,5 +176,52 @@ fn a_recorder_waits_too_where_server_json_names_a_page_server_that_no_longer_run
         totals(&yard).contains("tokens:\n  input: 3\n"),
         "{}",
         totals(&yard)
+    );
+}
+
+#[test]
+fn a_page_server_of_an_older_loft_is_refused_before_anything_is_posted_to_it() {
+    let yard = reviewing();
+    let server = served(&yard);
+    let file = yard.scratch.home().join(".yard/server.json");
+    let mut named: Value = serde_json::from_str(&std::fs::read_to_string(&file).unwrap()).unwrap();
+    named["version"] = json!("0.0.1");
+    std::fs::write(&file, named.to_string()).unwrap();
+    let run = run_of("r1", &[request("e1", "m", &counts(3, 0, 0, 1))]);
+    super::refused(&yard, &run, "page-server", "restart");
+    drop(server);
+}
+
+#[test]
+fn a_post_the_page_server_does_not_take_is_named_at_once_and_not_posted_again() {
+    let yard = reviewing();
+    let server = served(&yard);
+    // A model name past the page server's limit on a body, which it does not take.
+    let mut huge = request("e1", "m", &counts(3, 0, 0, 1));
+    huge["model"] = json!("m".repeat(9 << 20));
+    let (output, result) = usage(&yard, &run_of("r1", &[huge]));
+    drop(server);
+    assert_eq!(output.status.code(), Some(1), "{}", stderr(&output));
+    assert_eq!(result["errors"][0]["kind"], "page-server", "{result}");
+    assert!(
+        !result["errors"].to_string().contains("lock is held"),
+        "{result}"
+    );
+}
+
+#[test]
+fn a_turn_the_page_server_rejects_leaves_the_run_recorded_and_says_so() {
+    let yard = reviewing();
+    let run = run_of("r1", &[request("e1", "m", &counts(3, 0, 0, 1))]);
+    usage(&yard, &run);
+    // The same requests with a span of their own: the same turn ids, with other times.
+    let mut spanned = run.clone();
+    spanned["started"] = json!("2026-01-01T09:00:00Z");
+    let (output, result) = usage(&yard, &spanned);
+    assert_eq!(output.status.code(), Some(0), "{result}");
+    assert_eq!(result["outcome"], "recorded");
+    assert!(
+        result["warnings"].to_string().contains("turn.start"),
+        "{result}"
     );
 }

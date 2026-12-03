@@ -78,6 +78,14 @@
           "items": {
             "$ref": "#/$defs/error"
           }
+        },
+        "warnings": {
+          "description": "What the page server did not do beside the requests: a turn it did not keep, a session file it did not write",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          }
         }
       }
     },
@@ -156,6 +164,14 @@
           "minItems": 1,
           "items": {
             "$ref": "#/$defs/error"
+          }
+        },
+        "warnings": {
+          "description": "What the page server did not do beside the requests: a turn it did not keep, a session file it did not write",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
           }
         }
       },

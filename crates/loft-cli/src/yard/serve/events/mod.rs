@@ -311,13 +311,15 @@ impl Sessions {
     }
 
     /// Records `posted`, events in the order they happened. The answer gives how many it
-    /// recorded and skipped, the index of each it rejected and why, and the index of each it had
-    /// recorded before, by its event id, which it counts as recorded and keeps once.
+    /// recorded and skipped, the index of each it rejected and why, the index of each it had
+    /// recorded before, by its event id, which it counts as recorded and keeps once, and the index
+    /// of each recorded event whose session file it could not write, and why.
     pub fn record_events(&self, home: &Home, posted: &[Value]) -> Response {
         let mut recorded = 0;
         let mut skipped = 0;
         let mut rejected = Vec::new();
         let mut repeated = Vec::new();
+        let mut unwritten = Vec::new();
         let mut read = Vec::new();
         for (index, posted) in posted.iter().enumerate() {
             match Event::read(posted) {
@@ -363,8 +365,9 @@ impl Sessions {
             let wrote = self.written.write(&path, generation, || {
                 store.write_session(file, &session, text.as_bytes())
             });
+            // The event is kept in its log all the same, and counts when the file is next written.
             if let Err(error) = wrote {
-                rejected.push(json!({ "index": index, "message": error.to_string() }));
+                unwritten.push(json!({ "index": index, "message": error.to_string() }));
             }
         }
         Response::json(
@@ -374,6 +377,7 @@ impl Sessions {
                 "skipped": skipped,
                 "rejected": rejected,
                 "repeated": repeated,
+                "unwritten": unwritten,
             }),
         )
     }

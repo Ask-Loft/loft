@@ -9,6 +9,7 @@
 mod document;
 mod record;
 
+use std::cmp::Ordering;
 use std::path::Path;
 
 use serde_json::{Value, json};
@@ -21,7 +22,9 @@ use crate::yard::args::UsageArgs;
 use crate::yard::branch::{self, Branch};
 use crate::yard::commands::answer;
 use crate::yard::failure::{self, Failure};
-use crate::yard::{input, now, working_tree};
+use crate::yard::{input, now, page, working_tree};
+
+use super::discovery;
 use document::Run;
 
 const SCHEMA: &str = "loft-yard-usage/1";
@@ -46,36 +49,49 @@ pub fn run(root: &Path, args: &UsageArgs) -> Finished {
 fn attempt(dir: &Path, args: &UsageArgs) -> Result<(&'static str, Value), Failure> {
     let document = input::json(&args.input)?;
     let branch = Branch::locate(args.tree.as_deref().unwrap_or(dir), args.beyond.clone())?;
+    let unsettled = branch.store.read()?;
+    let run = document::read(&document).map_err(|error| branch.refused(&unsettled, vec![error]))?;
     // Yard Log is read settled, as every command reads it after a merge; the person settles it,
-    // as for a read that names no agent.
+    // as for a read that names no agent. A malformed document was refused before, settling none.
     let held = branch.open(now()?, || person(&branch))?;
-    let run = document::read(&document).map_err(|error| branch.refused(&held, vec![error]))?;
     let stage = stage_of(&branch, &held, &run)?;
     let home = Home::from_env().ok_or_else(Failure::no_home)?;
     in_its_tree(&branch, &held, &home, &run)?;
     let events = record::events(&run, branch.tree());
-    // Under the lock, Yard Log is read again, since its task may have changed while it waited.
-    let check = || {
-        let now_held = branch.store.read()?;
-        match stage_of(&branch, &now_held, &run)? {
-            again if again == stage => Ok(()),
-            again => Err(branch.refused(&now_held, vec![moved(&run, &again)])),
+    // A page server of an older `loft` cannot say which events it held before, and is refused
+    // before anything is posted to it. Under the lock, Yard Log is read again, since its task
+    // may have changed while the command waited.
+    let check = |server: Option<&page::Running>| match server {
+        Some(running) if discovery::against_ours(&running.version) == Ordering::Less => {
+            Err(branch.refused(&held, vec![older(&running.version)]))
+        }
+        Some(_) => Ok(()),
+        None => {
+            let now_held = branch.store.read()?;
+            match stage_of(&branch, &now_held, &run)? {
+                again if again == stage => Ok(()),
+                again => Err(branch.refused(&now_held, vec![moved(&run, &again)])),
+            }
         }
     };
     let (recorded, answer) = record::record(&home, &events, check)?;
-    let (counted, errors) = record::kept(&answer, &events);
+    let kept =
+        record::kept(&answer, &events).map_err(|error| branch.refused(&held, vec![error]))?;
     let mut fields = branch.fields(branch::revision_of(&held));
     fields["session"] = json!(run.session);
     fields["host"] = json!(run.host);
     fields["task"] = json!(run.task.as_str());
     fields["stage"] = json!(stage);
-    fields["counted"] = json!(counted);
+    fields["counted"] = json!(kept.counted);
     fields["recorded"] = json!(recorded);
-    if !errors.is_empty() {
+    if !kept.warnings.is_empty() {
+        fields["warnings"] = json!(kept.warnings);
+    }
+    if !kept.errors.is_empty() {
         return Err(Failure::Partial {
             outcome: "partial",
             fields,
-            errors,
+            errors: kept.errors,
         });
     }
     Ok((OUTCOME, fields))
@@ -85,6 +101,15 @@ fn attempt(dir: &Path, args: &UsageArgs) -> Result<(&'static str, Value), Failur
 fn person(branch: &Branch) -> Result<Actor, Failure> {
     let (name, email) = answer::person(branch)?;
     Ok(Actor::Person { name, email })
+}
+
+/// The error of a page server of an older `loft`, of `version`.
+fn older(version: &str) -> Value {
+    let message = format!(
+        "the page server that runs is of an older `loft` ({version}), which cannot say which \
+         requests it held before: restart it with this `loft` (`loft yard serve`)"
+    );
+    failure::error("page-server", &message)
 }
 
 /// The error of a task whose stage changed while the command waited for the lock.

@@ -268,3 +268,16 @@ fn a_null_start_is_refused() {
     run["started"] = Value::Null;
     refused(&reviewing(), &run, "input", "`started` is no UTC time");
 }
+
+#[test]
+fn a_time_whose_fraction_is_not_digits_is_refused() {
+    let yard = reviewing();
+    for at in ["2026-01-01T10:00:05.garbageZ", "2026-01-01T10:00:05.Z"] {
+        refused(
+            &yard,
+            &with_request("at", &json!(at)),
+            "input",
+            "`requests[0].at` is no UTC time",
+        );
+    }
+}
