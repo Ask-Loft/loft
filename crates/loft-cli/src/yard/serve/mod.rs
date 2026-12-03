@@ -155,6 +155,15 @@ pub struct ServeArgs {
     pub output: Output,
 }
 
+/// Records `events` as the page server records a post of them, by a process that holds the page
+/// server's lock, so that none runs meanwhile: each appended to its session's event log, with
+/// the session's files rebuilt from that log. Gives what the page server would answer: how many
+/// it recorded and skipped, and which it rejected.
+pub(in crate::yard) fn record_held(home: &Home, events: &[Value]) -> Value {
+    let answer = events::Sessions::default().record_events(home, events);
+    serde_json::from_slice(&answer.body).unwrap_or(Value::Null)
+}
+
 pub fn run(args: &ServeArgs) -> Finished {
     let as_json = args.output.json();
     match start(args) {

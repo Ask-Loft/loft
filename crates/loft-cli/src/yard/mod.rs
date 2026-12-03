@@ -29,8 +29,8 @@ use yardlog::Time;
 
 use crate::finish::Finished;
 use commands::{
-    answer, close, consultation, continuation, page_command, protocol, published, read, task, wait,
-    withdraw, write,
+    answer, close, consultation, continuation, page_command, protocol, published, read, task,
+    usage, wait, withdraw, write,
 };
 use failure::Failure;
 use hosts::{claude, codex, upgrade};
@@ -58,6 +58,9 @@ pub enum YardAction {
     /// Change fields of a task as Yard Log holds it, or with `--release` return the calling
     /// agent's active tasks to `open`.
     Task(args::TaskArgs),
+    /// Record the tokens of a run no Loft hook saw, read as JSON from `--input`, toward the stage
+    /// of the task it is recorded by.
+    Usage(args::UsageArgs),
     /// Wait until a submission is answered or withdrawn, or Yard Log is closed, for at most
     /// `--timeout` seconds.
     Wait(args::WaitArgs),
@@ -97,6 +100,7 @@ pub fn run(root: &Path, action: YardAction) -> Finished {
         YardAction::Write(args) => write::run(root, args),
         YardAction::Withdraw(args) => withdraw::run(root, args),
         YardAction::Task(args) => task::run(root, args),
+        YardAction::Usage(args) => usage::run(root, &args),
         YardAction::Wait(args) => wait::run(root, args),
         YardAction::Close(args) => close::run(root, args),
         YardAction::Published(args) => published::run(root, args),

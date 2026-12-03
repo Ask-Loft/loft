@@ -288,6 +288,21 @@ pub struct UpgradeArgs {
 }
 
 #[derive(Args)]
+pub struct UsageArgs {
+    /// The file that holds the outside run and its requests as JSON, or `-` for standard input.
+    #[arg(long, value_name = "FILE")]
+    pub input: PathBuf,
+    /// A directory of the worktree whose Yard Log holds the run's task, in place of the
+    /// command's own directory.
+    #[arg(long, value_name = "DIR")]
+    pub tree: Option<PathBuf>,
+    #[command(flatten)]
+    pub beyond: Beyond,
+    #[command(flatten)]
+    pub output: Output,
+}
+
+#[derive(Args)]
 pub struct ContinueArgs {
     /// The agent host; omitted by legacy Claude callers.
     #[arg(long, value_name = "HOST", default_value = yardlog::actor::act::CLAUDE_CODE, value_parser = host)]

@@ -12,6 +12,7 @@ pub mod protocol;
 pub mod published;
 pub mod read;
 pub mod task;
+pub mod usage;
 pub mod wait;
 pub mod withdraw;
 pub mod write;
