@@ -1,0 +1,10 @@
+key: 01a2377e-15e5-770e-a476-35e44138055a
+slug: assembly-skill
+name: "assembly skill"
+body: "The `assembly` skill composed from host-neutral source under `crates/loft-cli/skill/assembly/` and a host adaptation, which starts an Assembly and teaches the agent to carry it along the line."
+scopedTo:
+  - 01a16469-55a3-716f-a42c-3a3548428b77
+constraints:
+  - key: 01a2377e-d8c6-7531-bbf2-cdab0a6296fd
+    name: "The `assembly` skill shall consist of one `SKILL.md` file of at most 500 lines and the reference files it links."
+    verificationFate: proved

@@ -91,6 +91,19 @@ requirements:
         name: "The other key is listed among the result's merged keys."
       - key: 01a1646f-546d-7042-befd-ebaac4e90b69
         name: "Each record of both is in the result."
+  - key: 01a2377e-15f0-72f6-894d-85ea4430aab7
+    statement:
+      form: event_driven
+      when: "either copy of a root holds an `assembly` section"
+      system: "`loft merge-driver`"
+      shall: "keep the `assembly` section of the copy whose key the result keeps, with a drop that either copy holds."
+    criteria:
+      - key: 01a2377e-15f0-72f6-894d-85ebe450c54c
+        name: "Two copies of one Assembly's root merge to one `assembly` section with that Assembly's number, name and line."
+      - key: 01a2377e-15f0-72f6-894d-85ec8dc1e9b9
+        name: "A drop that either copy holds is kept, the earlier by its Act where both hold one."
+      - key: 01a2377e-15f0-72f6-894d-85edfe8ef794
+        name: "A plain Yard Log and an Assembly's Yard Log of one branch, opened apart, merge to the one opened earlier, an Assembly's only where that one was."
   - key: 01a1646f-546d-7042-befd-ebab951c7710
     statement:
       form: event_driven

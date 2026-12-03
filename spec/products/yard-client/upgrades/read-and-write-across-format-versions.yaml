@@ -4,7 +4,7 @@ name: "Read and write across format versions"
 body: |
   Yard Log is committed, so a repository holds branches' Yard Logs written by several versions of `loft`, and the people who work on it may run different ones. A newer `loft` reads every older format and brings an open branch's Yard Log up to its own format as it writes it. Once closed, Yard Log is a record of finished work and stays as it was written. An older `loft` reads what it can of Yard Log in a newer format and never writes it.
 
-  The format's version is named in `yardlog.yaml`, as `yardlog/2`. A `loft` that reads only `yardlog/1` refuses a field it does not know, so a field added to Yard Log comes with a new version: that `loft` then meets a format it can name, and says which `loft` it needs.
+  The format's version is named in `yardlog.yaml`, as `yardlog/3`. A `loft` that reads only `yardlog/2` refuses a field it does not know, so a field added to Yard Log comes with a new version: that `loft` then meets a format it can name, and says which `loft` it needs.
 realizes:
   - 01a16469-559e-73c4-85f2-71b305365c69
   - 01a16469-559e-73c4-85f2-71b98f3a0df7
@@ -61,9 +61,14 @@ requirements:
     statement:
       form: ubiquitous
       system: "`yardlog-store`"
-      shall: "write Yard Log in `yardlog/2`, the format that adds a recorded view's state root and a plan's pre-approval of the specification's edits."
+      shall: "write Yard Log in `yardlog/3`, the format that adds an Assembly, a stage's station, a block's gate, a rejection's station and a ship request's pull request."
+    body: "`yardlog/2` added a recorded view's state root and a plan's pre-approval of the specification's edits; `yardlog/3` keeps both."
     criteria:
       - key: 01a228d7-a360-70f7-9455-a05c22c193b7
-        name: "A new Yard Log is opened in `yardlog/2`."
+        name: "A new Yard Log is opened in `yardlog/3`."
       - key: 01a228d7-a360-70f7-9455-a05d7cf00675
-        name: "A recorded view's `stateRoot` and a plan's `preapprovesSpecEdits` are written only in Yard Log of `yardlog/2`."
+        name: "A recorded view's `stateRoot` and a plan's `preapprovesSpecEdits` are written only in Yard Log of `yardlog/2` or later."
+      - key: 01a2377e-15f0-72f6-894d-85eff908297e
+        name: "An `assembly` section, a stage's `station`, a block's `gate`, a rejection's station and a ship request's pull request are written only in Yard Log of `yardlog/3`."
+      - key: 01a2377e-15f0-72f6-894d-85f07c01aad0
+        name: "An open plain Yard Log of `yardlog/2` is brought up to `yardlog/3` by its next write and stays a plain Yard Log."

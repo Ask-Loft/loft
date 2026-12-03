@@ -1,0 +1,73 @@
+key: 01a2377e-15ef-72f6-a525-6cef6b15240b
+slug: the-assembly-skill
+name: "The assembly skill"
+body: "Claude Code offers a plugin's skill as a command, so the `assembly` skill is `/loft:assembly`. It starts an Assembly as the discussion of the work begins and teaches the agent what the line asks of it at each station; the `yard` skill governs the rest of the work, as on any branch."
+tags:
+  - git
+realizes:
+  - 01a2377e-15e5-770e-a476-35e44138055a
+requirements:
+  - key: 01a2377e-15ef-72f6-a525-6cf053161ac3
+    statement:
+      form: ubiquitous
+      system: "The `assembly` skill"
+      shall: "tell the agent to start an Assembly when the person runs `/loft:assembly` or asks for one in the words its description names, before the discussion of the work goes further."
+    criteria:
+      - key: 01a2377e-15ef-72f6-a525-6cf1bc9ab21c
+        name: "The skill's description names the words that ask for an Assembly."
+      - key: 01a2377e-15ef-72f6-a525-6cf27fd78bbe
+        name: "The skill says to start at once, before the agent studies the work or asks about it."
+  - key: 01a2377e-15ef-72f6-a525-6cf33b05f2cb
+    statement:
+      form: ubiquitous
+      system: "The `assembly` skill"
+      shall: "tell the agent to cut the Assembly's branch from the branch it is on, with git, and then to start the Assembly with `yard_assembly_start`."
+    criteria:
+      - key: 01a2377e-15ef-72f6-a525-6cf49de3ebe4
+        name: "The skill says to cut the branch with `git switch -c`, which keeps uncommitted work in the working tree."
+      - key: 01a2377e-15ef-72f6-a525-6cf5ec3953f8
+        name: "The skill says to name the branch as the repository names its branches."
+      - key: 01a2377e-15ef-72f6-a525-6cf66aaa00d0
+        name: "The skill says to give the person the Assembly's number and name once it is started."
+  - key: 01a2377e-15ef-72f6-a525-6cf76ff8e17e
+    statement:
+      form: ubiquitous
+      system: "The `assembly` skill"
+      shall: "tell the agent to write each stage under the station it belongs to and to send at each gate the block that serves it."
+    criteria:
+      - key: 01a2377e-15ef-72f6-a525-6cf891b5f038
+        name: "The skill says to study the code and the specification before asking, and to ask each question in the station it concerns."
+      - key: 01a2377e-15ef-72f6-a525-6cf9b086ea1e
+        name: "The skill says to write the order from the discussion and send it as the `approval` that serves the gate order agreed."
+      - key: 01a2377e-15ef-72f6-a525-6cfa6b845f4d
+        name: "The skill says that only the person passes a gate, so the agent waits for each one, even for a spec diff that changes nothing."
+      - key: 01a2377e-15ef-72f6-a525-6cfbe8e38580
+        name: "The skill says that a rejection names the station to work in next, and to revise there."
+  - key: 01a2377e-15ef-72f6-a525-6cfc5c2b03b4
+    statement:
+      form: ubiquitous
+      system: "The `assembly` skill"
+      shall: "tell the agent to ship by pull request once the person approves the ship request."
+    criteria:
+      - key: 01a2377e-15ef-72f6-a525-6cfd5eacd5a0
+        name: "The skill says to push the branch and open a pull request into the base branch, and to record the pull request's address with the ship request."
+      - key: 01a2377e-15ef-72f6-a525-6cfec8654c63
+        name: "The skill says that a ship request sent again after the Assembly was sent back updates the same pull request."
+      - key: 01a2377e-15ef-72f6-a525-6cff96f78080
+        name: "The skill says to merge nothing itself."
+  - key: 01a2377e-15ef-72f6-a525-6d00303c98e6
+    statement:
+      form: ubiquitous
+      system: "The `assembly` skill"
+      shall: "tell the agent to drop an Assembly only when the person asks, with the reason they give."
+    criteria:
+      - key: 01a2377e-15ef-72f6-a525-6d019a5c97b5
+        name: "The skill says that dropping is final."
+  - key: 01a2377e-15ef-72f6-a525-6d0203650992
+    statement:
+      form: ubiquitous
+      system: "The `assembly` skill"
+      shall: "limit itself to a repository that uses Loft, as the `yard` skill does."
+    criteria:
+      - key: 01a2377e-15ef-72f6-a525-6d033c04a151
+        name: "The skill's description names a repository that uses Loft."

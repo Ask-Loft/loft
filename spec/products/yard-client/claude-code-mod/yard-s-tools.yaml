@@ -1,7 +1,7 @@
 key: 01a1646f-546c-7521-9643-bca6524c277a
 slug: yard-s-tools
 name: "Yard's tools"
-body: "The agent reaches Yard Log through six tools that the Loft mod registers with Claude Code, each served by a hook of the mod that runs the matching `loft yard` command. A tool call names the agent to `loft`, which applies it to the agent's working tree: its own directory, so that a subagent in a worktree of its own reaches that worktree's Yard Log, unless its working stage lies in another worktree. A call may name another tree instead."
+body: "The agent reaches Yard Log through seven tools that the Loft mod registers with Claude Code, each served by a hook of the mod that runs the matching `loft yard` command. A tool call names the agent to `loft`, which applies it to the agent's working tree: its own directory, so that a subagent in a worktree of its own reaches that worktree's Yard Log, unless its working stage lies in another worktree. A call may name another tree instead."
 realizes:
   - 01a16469-559e-73c4-85f2-71a609a6b01d
   - 01a16469-559e-73c4-85f2-71afd78c6e3e
@@ -11,7 +11,7 @@ requirements:
       form: event_driven
       when: "a Claude Code session starts and the protocol check passes"
       system: "the Loft mod"
-      shall: "register the tools `yard_read`, `yard_write`, `yard_wait`, `yard_withdraw`, `yard_close` and `yard_published`."
+      shall: "register the tools `yard_read`, `yard_write`, `yard_wait`, `yard_withdraw`, `yard_close`, `yard_published` and `yard_assembly_start`."
     criteria:
       - key: 01a1646f-546c-7521-9643-bca80176474a
         name: "Claude Code lists each tool as `mcp__loft__<tool>`."
@@ -32,9 +32,11 @@ requirements:
       - key: 01a1646f-546c-7521-9643-bcad38f2c75b
         name: "`yard_withdraw` takes the submission's key."
       - key: 01a1647b-208c-755d-8b1a-5885062d9589
-        name: "`yard_close` takes no input."
+        name: "`yard_close` takes an optional drop with its reason, which only an Assembly's Yard Log takes."
       - key: 01a1646f-546c-7521-9643-bcae4532ed4a
         name: "`yard_published` takes the branch of Yard Log that the merge brought in, and a note."
+      - key: 01a2377e-15ef-72f6-a525-6d046e4fc4ed
+        name: "`yard_assembly_start` takes an optional name for the Assembly and runs `loft yard assembly start`."
       - key: 01a1646f-546c-7521-9643-bcafd8ae1db1
         name: "The tools are registered before the session's first turn."
   - key: 01a1646f-546c-7521-9643-bcb00e88f54a

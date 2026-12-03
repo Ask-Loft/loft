@@ -1,0 +1,33 @@
+key: 01a2377e-15f0-72f6-894d-85d52bac4963
+slug: see-the-assemblies
+name: "See the Assemblies"
+body: "The page lists each tree's Assemblies beside its plain Yard Logs, so that the person sees at a glance which work waits on them and where the rest stands."
+realizes:
+  - 01a16469-559e-73c4-85f2-71a8fdbbeaf7
+  - 01a16469-559e-73c4-85f2-71a94f0aa021
+requirements:
+  - key: 01a2377e-15f0-72f6-894d-85d6ee0c0975
+    statement:
+      form: ubiquitous
+      system: "The page"
+      shall: "list each tree's Assemblies by number, highest first, each with its name and where it stands."
+    criteria:
+      - key: 01a2377e-15f0-72f6-894d-85d7357f76e0
+        name: "An Assembly at work reads as its station and `at work`, such as `Order · at work`."
+      - key: 01a2377e-15f0-72f6-894d-85d8c8bdbd70
+        name: "An Assembly that waits on the person reads as its station and `waits on you`, with the number of answers it waits for."
+      - key: 01a2377e-15f0-72f6-894d-85d920438aab
+        name: "A shipped Assembly reads as `Shipped`, and a dropped one as `Dropped`."
+      - key: 01a2377e-15f0-72f6-894d-85da2d6a3536
+        name: "The Assemblies a tree's `.yard/` holds are listed, whichever branch the tree is on."
+      - key: 01a2377e-15f0-72f6-894d-85db35e3f486
+        name: "Plain Yard Logs are listed apart from the Assemblies, as before."
+  - key: 01a2377e-15f0-72f6-894d-85dc98b0a92c
+    statement:
+      form: event_driven
+      when: "the person picks an Assembly in the list"
+      system: "the page"
+      shall: "show that Assembly at its station."
+    criteria:
+      - key: 01a2377e-15f0-72f6-894d-85dd23cb07ac
+        name: "The address of the page names the Assembly shown, so that a reload shows it again."
