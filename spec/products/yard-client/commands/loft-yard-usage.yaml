@@ -1,0 +1,96 @@
+key: 01a23c06-5aae-7458-92c1-3bf30da6b510
+slug: loft-yard-usage
+name: "Record an outside run's tokens"
+body: |
+  A run that no Loft hook sees, such as a reviewer that a script starts with `claude -p` or `codex exec` and no Loft plugin, still spends tokens on the branch's work. Its caller learns the run's counts from the run's own output and records them with `loft yard usage`, so that the session's totals and the page count the run as they count any session's requests.
+
+  The run is recorded by a task assigned to its session, which says what it worked on, and its requests count toward that task's stage, as the main agent's requests of the run's session. Each request carries an event id, so that recording a run twice counts it once.
+
+  ```json
+  {"host": "codex", "session": "<thread id>", "task": "<task id>", "requests": [{"eventId": "<id>", "model": "<model>", "at": "2026-12-03T12:00:00Z", "tokens": {"input": 0, "cacheRead": 0, "cacheWrite": 0, "output": 0}}]}
+  ```
+tags:
+  - yard-command
+  - needs-repository
+realizes:
+  - 01a16469-559e-73c4-85f2-71a7729da1ec
+  - 01a16469-559e-73c4-85f2-71b305365c69
+requirements:
+  - key: 01a23c06-5aae-7458-92c1-3bf41bbf0b87
+    statement:
+      form: event_driven
+      when: "a caller runs `loft yard usage` with a document that names an outside run's host, session and task, and the run's requests"
+      system: "`loft yard usage`"
+      shall: "count each request's input, cache read, cache write and output tokens into the totals file of the run's session, toward the stage of the task, as that session's main agent's requests on the request's model."
+    criteria:
+      - key: 01a23c06-5aae-7458-92c1-3bf5a5f48d7f
+        name: "The totals file of the run's session holds the four counts of each request, under the stage of the task the document names."
+      - key: 01a23c06-5aae-7458-92c1-3bf6318b705c
+        name: "The totals file holds each request's counts under the main agent of the run's session and the model the request names."
+      - key: 01a23c06-5aae-7458-92c1-3bf7fbd04ddc
+        name: "A request that names no time ends at the time the command runs."
+      - key: 01a23c06-5aae-7458-92c1-3bf875993c40
+        name: "A request whose event id was recorded before with the same document is counted once."
+      - key: 01a23c06-5aae-7458-92c1-3bf9d62b25cb
+        name: "A request that leaves out one of the four counts makes the totals' accounting partial."
+      - key: 01a23c06-5aae-7458-92c1-3bfa0f75fd34
+        name: "The result names the session, the task, the stage and the number of requests counted."
+      - key: 01a23c06-5aae-7458-92c1-3bfb55e81285
+        name: "Recording the requests leaves Yard Log's revision as it was."
+  - key: 01a23c06-5aae-7458-92c1-3bfcb379c1ea
+    statement:
+      form: state_driven
+      while: "a page server runs"
+      system: "`loft yard usage`"
+      shall: "record each request by posting its event to the page server."
+    criteria:
+      - key: 01a23c06-5aae-7458-92c1-3bfd9a93dd72
+        name: "The page server's live totals of the run's session hold the requests once the command ends."
+  - key: 01a23c06-5aae-7458-92c1-3bfe28ff196d
+    statement:
+      form: state_driven
+      while: "no page server runs"
+      system: "`loft yard usage`"
+      shall: "hold the page server's lock while it appends each request's event to the session's event log and writes the session's totals file from that log."
+    criteria:
+      - key: 01a23c06-5aae-7458-92c1-3bffd707def1
+        name: "The totals file holds the counts that the page server would count from the same events."
+      - key: 01a23c06-5aae-7458-92c1-3c00d785c4dd
+        name: "A page server that starts afterwards counts no request of the run a second time."
+  - key: 01a23c06-5aae-7458-92c1-3c0198f73268
+    statement:
+      form: unwanted
+      if: "the task the document names is not a task of Yard Log assigned to the run's session"
+      system: "`loft yard usage`"
+      shall: "refuse the document and name the task."
+    criteria:
+      - key: 01a23c06-5aae-7458-92c1-3c0285523597
+        name: "A task that Yard Log does not hold is refused."
+      - key: 01a23c06-5aae-7458-92c1-3c03ae65a61c
+        name: "A task assigned to another session, or to none, is refused."
+      - key: 01a23c06-5aae-7458-92c1-3c04382b6c7c
+        name: "No totals file and no event log is changed."
+  - key: 01a23c06-5aae-7458-92c1-3c054af4075f
+    statement:
+      form: unwanted
+      if: "the document lacks the run's host, session, task or requests, or a request lacks its event id or model, or gives a count that is not a whole number of at least zero"
+      system: "`loft yard usage`"
+      shall: "refuse the document and name the field."
+    criteria:
+      - key: 01a23c06-5aae-7458-92c1-3c06661e68f6
+        name: "A document without requests is refused."
+      - key: 01a23c06-5aae-7458-92c1-3c07ff7b3f9e
+        name: "A request without an event id is refused."
+      - key: 01a23c06-5aae-7458-92c1-3c08cf7ce123
+        name: "A negative count is refused."
+      - key: 01a23c06-5aae-7458-92c1-3c09091591af
+        name: "No totals file and no event log is changed."
+  - key: 01a23c06-5aae-7458-92c1-3c0a28072152
+    statement:
+      form: unwanted
+      if: "the branch's Yard Log is closed"
+      system: "`loft yard usage`"
+      shall: "count no request and say that Yard Log is closed."
+    criteria:
+      - key: 01a23c06-5aae-7458-92c1-3c0bb6ba40ca
+        name: "No totals file and no event log is changed."
