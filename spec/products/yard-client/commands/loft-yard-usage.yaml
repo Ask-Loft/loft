@@ -38,7 +38,7 @@ requirements:
       - key: 01a23c23-d4bd-71f3-b382-47950842ecd9
         name: "The number of requests counted leaves out each request whose event id was recorded before."
       - key: 01a23c06-5aae-7458-92c1-3bfb55e81285
-        name: "Recording the requests leaves Yard Log's revision as it was."
+        name: "Recording the requests adds no revision to Yard Log, but for the settling a merge left it needing."
   - key: 01a23c23-d4bd-71f3-b382-47960c2056a0
     statement:
       form: ubiquitous
@@ -198,6 +198,17 @@ requirements:
         name: "A request whose time comes before the run's start, or after its end, is refused."
       - key: 01a23c7a-c87a-73c9-8025-1f162e0f87df
         name: "No totals file and no event log is changed."
+  - key: 01a23cbe-6145-74f9-b01b-286f43fb4df9
+    statement:
+      form: unwanted
+      if: "the page server that runs is of an older `loft` than the command, or answers without naming the events it held before"
+      system: "`loft yard usage`"
+      shall: "refuse the document and ask for the page server to be restarted."
+    criteria:
+      - key: 01a23cbe-6145-74f9-b01b-287027faf8cb
+        name: "A page server whose `~/.yard/server.json` names an older version is refused before any request is posted to it."
+      - key: 01a23cbe-6145-74f9-b01b-28719132d97d
+        name: "A page server whose answer does not name the events it held before is refused, with the outcome `refused`."
   - key: 01a23c06-5aae-7458-92c1-3c0a28072152
     statement:
       form: unwanted
