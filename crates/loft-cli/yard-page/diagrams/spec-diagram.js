@@ -1,11 +1,11 @@
 // A `spec-change` view's diagram drawn by the page: its graph laid out as nested panels and cards
 // (`model/spec-graph.js`), its text measured in the page's face, placed by ELK and drawn as the
-// page's own SVG (`views/flowchart-svg.js`).
+// page's own SVG (`flowchart-svg.js`).
 
 import { layoutEngine, ruler } from './flowchart.js';
 import { placed } from '../model/flowchart.js';
 import { evenPanels, specGraph, trunks, unconstrained } from '../model/spec-graph.js';
-import { flowchartSvg } from '../views/flowchart-svg.js';
+import { flowchartSvg } from './flowchart-svg.js';
 
 /**
  * The SVG of the diagram of `graph`, with the Feature Group `open` opened.

@@ -4,7 +4,7 @@
 // corner, do the same. Every wheel and gesture over the stage is its own, so neither the modal
 // nor the page behind it scrolls.
 
-import { h } from './dom.js';
+import { h } from '../lib/dom.js';
 import { fit, pan, percent, zoomAt } from '../model/zoom.js';
 
 /** How far a step of the keys or the buttons zooms. */

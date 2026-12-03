@@ -3,7 +3,7 @@
 
 import * as api from './lib/api.js';
 import { h, replace } from './lib/dom.js';
-import { drawAll } from './lib/diagrams.js';
+import { drawAll } from './diagrams/diagrams.js';
 import { latest } from './lib/latest.js';
 import * as prefs from './lib/prefs.js';
 import { format, parse } from './lib/route.js';

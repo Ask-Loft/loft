@@ -4,7 +4,7 @@
 // closed once they close it until another is sent or they open the Yard Log again, opens again at
 // their asking and closes by itself once nothing in it waits.
 
-import { drawAll } from '../lib/diagrams.js';
+import { drawAll } from '../diagrams/diagrams.js';
 import { count } from '../lib/format.js';
 import * as modal from '../lib/modal.js';
 import { answerable, blocksByKey, openSubmissions, waitingBlocks } from '../model/log.js';

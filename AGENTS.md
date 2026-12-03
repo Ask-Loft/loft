@@ -341,6 +341,17 @@ The thinking behind the Software Plant is at <https://askloft.ai/vision>.
   ceiling. Crossing either gate requires same-turn refactoring, never a raised threshold or budget.
   Guards in `crates/loft-cli/tests/guards/source_limits.rs` hold the ceiling, the thresholds and the
   ban on suppressing `clippy::too_many_lines`.
+- Keep the architecture `deslop-please` holds: no module cycle or tangle, no field leak, no shallow
+  module, no directory of more than 15 entries and no long file. It reads a language only where the
+  repository root holds that language's manifest, so it checks the Rust alone; the TypeScript,
+  JavaScript and Python are not checked yet. `scripts/deslop.sh` reads every language it finds, then
+  the Rust again for Windows and for macOS, since a run sees only the code its target compiles; it
+  runs every check before it fails. CI's `architecture` job and the release run it. Fix a finding at
+  its cause, from first principles: cut the cycle, deepen or merge the module, narrow the interface,
+  group the directory. Never list a finding in an allow file. The version is pinned in the script
+  alone, which `scripts/deslop.sh install` installs from crates.io; raise it in a change of its own
+  that fixes whatever the new release reports. A guard (`crates/loft-cli/tests/guards/deslop.rs`)
+  fails on a version named anywhere else.
 - Keep every commit green. Do not update golden vectors merely to make a failure disappear.
 - Commit each completed step separately; do not combine unrelated steps in one commit.
 - Open pull requests against `develop`. `main` carries released, published states only.
@@ -351,13 +362,15 @@ The thinking behind the Software Plant is at <https://askloft.ai/vision>.
   ```sh
   cargo fmt --all -- --check
   cargo clippy --workspace --all-targets -- -D warnings
+  scripts/deslop.sh
   cargo nextest run --workspace
   cargo run -q -p loft-cli -- fmt --check
   cargo run -q -p loft-cli -- check --fail-on warning
   cargo run -q -p loft-cli -- reconcile --fail-on warning
   ```
 
-  Install the runner with `cargo install cargo-nextest --locked`. nextest runs no doctests, and
+  Install the runner with `cargo install cargo-nextest --locked`, and the architecture check with
+  `scripts/deslop.sh install`. nextest runs no doctests, and
   the crates have none; one added later brings `cargo test --workspace --doc` into this list and
   CI with it.
 - For docs-only work, run only the checks relevant to the changed documents.

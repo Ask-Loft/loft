@@ -8,7 +8,7 @@ import { gunzipSync } from 'node:zlib';
 import { readFileSync } from 'node:fs';
 import { beforeEach, test } from 'node:test';
 
-import { draw, drawAll, theme } from '../../yard-page/lib/diagrams.js';
+import { draw, drawAll, theme } from '../../yard-page/diagrams/diagrams.js';
 import { h, inline } from '../../yard-page/lib/dom.js';
 import * as modal from '../../yard-page/lib/modal.js';
 import { loftView } from '../../yard-page/views/loft/index.js';
