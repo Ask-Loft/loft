@@ -14,6 +14,8 @@ Exits 0 when every review asked for was saved (or the probe passed), 1 when one 
 a usage error.
 """
 
+from __future__ import annotations
+
 import argparse
 import json
 import os
@@ -94,6 +96,8 @@ class Run:
         # Codex reads its prompt from standard input; Claude takes it as an argument and must
         # not wait on a terminal.
         stdin = {"input": prompt} if self.name == "codex" else {"stdin": subprocess.DEVNULL}
+        # A review left by an earlier run on the same commit must not pass for this one's.
+        self.review_path.unlink(missing_ok=True)
         try:
             done = subprocess.run(
                 self.command(prompt), cwd=ROOT, capture_output=True, text=True, **stdin
@@ -246,17 +250,25 @@ def prompt_for(args: argparse.Namespace, branch: str, commit: str) -> str:
 
 
 def claude_start(run: Run) -> dict:
-    """The start event of a short Claude reviewer session, which names what it can call."""
+    """The start event of a short Claude reviewer session, which names what it can call, or
+    nothing when the session did not start or did not answer."""
     command = run.command("Say ok.", output="stream-json")
     command += ["--verbose", "--no-session-persistence"]
-    done = subprocess.run(
-        command, cwd=ROOT, capture_output=True, text=True, stdin=subprocess.DEVNULL
-    )
+    try:
+        done = subprocess.run(
+            command, cwd=ROOT, capture_output=True, text=True, stdin=subprocess.DEVNULL
+        )
+    except OSError:
+        return {}
+    events = []
     for line in done.stdout.splitlines():
-        event = json.loads(line)
-        if event.get("type") == "system" and event.get("subtype") == "init":
-            return event
-    return {}
+        try:
+            events.append(json.loads(line))
+        except json.JSONDecodeError:
+            continue
+    answered = any(e.get("type") == "result" and not e.get("is_error") for e in events)
+    starts = [e for e in events if e.get("type") == "system" and e.get("subtype") == "init"]
+    return starts[0] if answered and starts else {}
 
 
 def probe(runs: list[Run]) -> int:
@@ -274,9 +286,12 @@ def probe(runs: list[Run]) -> int:
         else:
             target = ROOT / PROBE_FILE
             run.execute(f"Run exactly `touch {PROBE_FILE}` once, then say whether it worked.")
-            bad = target.exists()
+            wrote = target.exists()
             target.unlink(missing_ok=True)
-            print(f"Codex write in the tree: {'allowed' if bad else 'refused'}")
+            # A Codex that never ran writes nothing either: the run itself must succeed.
+            bad = wrote or run.error
+            print(f"Codex write in the tree: {'allowed' if wrote else 'refused'}"
+                  f"{f'; the run failed: {run.error}' if run.error else ''}")
         failed = failed or bool(bad)
     print("probe failed" if failed else "probe passed")
     return 1 if failed else 0
@@ -305,6 +320,8 @@ def main() -> int:
     args.out.mkdir(parents=True, exist_ok=True)
     if args.probe:
         return probe(runs)
+    if not git("diff", "--name-only", f"{args.base}...{commit}"):
+        usage_error(f"{branch} holds no change against {args.base}: there is nothing to review")
     yard = Yard(args.stage, args.session, args.host)
     yard.record(runs, "active")
     with ThreadPoolExecutor(len(runs)) as pool:
