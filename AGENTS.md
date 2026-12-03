@@ -143,7 +143,8 @@ change, or v1 reverts it.
   of the platform it is installed on. A release packs it, and one package per platform, into
   tarballs with `scripts/npm-packages.sh`, and runs `loft` from them with `scripts/npm-smoke.sh`;
   `crates/loft-cli/tests/release/npm.rs` tests all three.
-- `spec/` is the specification. `schemas/` holds the JSON schema of each command's output.
+- `spec/` is the specification. `changes/` holds the change files of what no release has carried
+  yet. `schemas/` holds the JSON schema of each command's output.
   `testdata/` holds synthetic fixtures, the golden vectors under `testdata/golden/` and the v1
   exports the converter is tested on.
 
@@ -309,8 +310,14 @@ The thinking behind the Software Plant is at <https://askloft.ai/vision>.
   docs. Each Product carries a Constraint that says so, and a guard
   (`crates/loft-cli/tests/guards/american_english.rs`) fails on a British spelling, naming its file,
   its line and the American form. Decisions published as resolved, `testdata/`, vendored files and
-  released changelog entries keep their spelling. A British form that a standard or a persisted file
-  fixes goes on the guard's allow list, with its reason, and is never renamed.
+  `CHANGELOG.md`, whose entries are all released, keep their spelling. A British form that a
+  standard or a persisted file fixes goes on the guard's allow list, with its reason, and is never
+  renamed.
+- Describe each change its readers will notice in a change file, `changes/<branch>.md` (one for
+  each unrelated change), as `changes/README.md` describes: a kind, a lead of one sentence and at
+  most a short paragraph, with a migration note closing a breaking change. Never edit
+  `CHANGELOG.md` on a branch: a release gathers the change files into it. A guard
+  (`crates/loft-cli/tests/guards/change_files.rs`) holds each file to its rules.
 - Link each test to the criterion it verifies in `loft.trace.yaml`, by the criterion's key
   (`loft find <label>` prints it), and run `loft reconcile --accept <label>` once the test is
   read against the criterion as it now reads. When a criterion changes, its link turns stale
@@ -369,16 +376,18 @@ A release happens only with the maintainer's approval, and in this order:
    with C code, shows here first.
 1. On a branch from `develop`, set the new version in every crate's `Cargo.toml`, in the workspace
    dependencies, in both plugin manifests and in `PLUGIN_VERSION` of the Claude Code plugin's
-   `hooks/adapter/index.tsx` (`tests/project/plugins/mod.rs` fails until they agree), and turn `##
-   Unreleased` in `CHANGELOG.md` into `## X.Y.Z (YYYY-MM-DD)`, moved above the entries of that
-   version's prereleases, which stay as they are, with a new empty `## Unreleased` above it. Merge
-   it into `develop`, then `develop` into `main`.
+   `hooks/adapter/index.tsx` (`tests/project/plugins/mod.rs` fails until they agree), and run
+   `scripts/changelog.sh X.Y.Z`, which writes the version's dated entry in `CHANGELOG.md` from the
+   change files under `changes/`, above the entries of that version's prereleases, which stay as
+   they are, and removes the files. Read the entry it wrote before you commit it. Merge the branch
+   into `develop`, then `develop` into `main`.
 2. On `main`, run `loft publish` over the committed `spec/`, commit `spec/labels.yaml` and
    `loft.lock.json` together as the publish commit, and check that `loft verify` passes. A second
    `loft publish` with nothing changed writes nothing; CI checks both on `main` only, since
    `develop` carries unpublished candidates. Push `main`.
 3. On `main`, run `scripts/release-check.sh vX.Y.Z`; it checks `HEAD` while the tag does not
-   exist. Then tag `vX.Y.Z` on `main` and push the tag.
+   exist, and refuses it while `changes/` still holds a change file. Then tag `vX.Y.Z` on `main`
+   and push the tag.
 4. The tag starts `.github/workflows/release.yml`. It runs the release check and the gate, builds
    `loft` for each supported platform through `build.yml`, packs the npm packages into tarballs,
    runs `loft` through the launcher from them (`scripts/npm-smoke.sh`) and checks them with a dry
@@ -395,8 +404,8 @@ A release happens only with the maintainer's approval, and in this order:
 When `develop` holds work that is not ready to go out, a release is cut from `main` instead:
 branch from `main`, run step 0 on that branch (`gh workflow run build.yml --ref <branch>`), make
 the version change of step 1 on it and merge it into `main` alone, then go on from step 2. Step 5
-brings the release into `develop`, where `## Unreleased` stays above the new version's entry in
-`CHANGELOG.md`.
+brings the release into `develop` and removes there the change files the release gathered; those
+of the work that was not ready stay under `changes/` for the next release.
 
 If a step of the publish job fails, fix its cause and choose "Re-run failed jobs" on the run.
 Each step skips what its registry or GitHub already holds, so the run publishes only the rest.
@@ -411,9 +420,10 @@ the release `X.Y.Z`. It too happens only with the maintainer's approval:
 
 1. Run step 0 on `develop`.
 2. On a branch from `develop`, set the version `X.Y.Z-alpha.N` everywhere step 1 sets one, and
-   add a dated entry `## X.Y.Z-alpha.N (YYYY-MM-DD)` above `## Unreleased` in `CHANGELOG.md`,
-   whose notes say what the prerelease lets people try; `## Unreleased` stays for the release.
-   Merge it into `develop` and push `develop`.
+   add by hand a dated entry `## X.Y.Z-alpha.N (YYYY-MM-DD)` above the newest entry in
+   `CHANGELOG.md`: one short paragraph that says how to install it and what it lets people try.
+   The change files stay under `changes/` for the release. Merge it into `develop` and push
+   `develop`.
 3. On `develop`, run `scripts/release-check.sh vX.Y.Z-alpha.N`, then tag `vX.Y.Z-alpha.N` there
    and push the tag. There is no `loft publish`: `develop`'s specification is published by the
    release that follows, so the workflow skips `loft verify`.
@@ -432,19 +442,19 @@ the line and merge into it.
   everything `develop` has released. A command's schema that `develop` moved to a new version
   meanwhile and the line changed too takes the next version on the line, since `develop`'s is
   released first.
-- The line's changelog entries sit in their own section, `## Unreleased in X.Y.0`, at the top of
-  `CHANGELOG.md`, never under `develop`'s `## Unreleased`, so a release merged forward leaves them
-  where they are.
+- The line's change files lie under `changes/` as `develop`'s do. A merge carries them as
+  files in either direction, and a release gathers only the files its branch holds, so a release
+  of `develop` merged into the line removes only its own.
 - A prerelease of the line follows the steps of a prerelease from `develop` on the line instead:
   step 0 on the line (`gh workflow run build.yml --ref develop-X.Y`), the version
-  `X.Y.0-alpha.N` set and its dated entry added above `## Unreleased in X.Y.0`, then
+  `X.Y.0-alpha.N` set and its dated entry added above the newest entry in `CHANGELOG.md`, then
   `scripts/release-check.sh vX.Y.0-alpha.N` and the tag on the line. The release check accepts a
   prerelease on the line of its own major and minor numbers, and npm publishes it under the
   dist-tag `next`, so `npm install @ask-loft/loft@next` installs it while `alpha`, `beta` and
   `rc` stay with `develop`'s prereleases.
 - Once `X.Y` is ready, and `develop`'s last release before it is out, merge the line into
-  `develop`, fold `## Unreleased in X.Y.0` into `## Unreleased`, and delete the line; `X.Y.0` is
-  then released from `develop` and `main` as any release is.
+  `develop` and delete the line; `X.Y.0` is then released from `develop` and `main` as any
+  release is.
 
 ### Release setup
 
