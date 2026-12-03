@@ -378,7 +378,20 @@ The thinking behind the Software Plant is at <https://askloft.ai/vision>.
 - For a focused loop, use `cargo nextest run -p <crate> <test-name>`.
 - Run the workspace suite at most once per commit, and never in a loop: a branch's commits are
   not re-tested one by one, and no two workspace runs share a machine at once, however many agents
-  are working. A review reads the diff; it builds and tests nothing and creates no worktree.
+  are working. A reviewer reads the diff; it builds and tests nothing and creates no worktree.
+
+## Review
+
+- **Review before a human is asked.** At the end of a branch or a wave, after `/simplify`, Claude
+  Code's `/code-review` and Codex review the same commit in parallel, each in a fresh session that
+  `scripts/agent-review/review.py` starts with the models and the effort it pins. The author
+  merges their findings, verifies each one, with a focused failing test where it is about
+  behavior, and shows the person the verified list to choose from. `docs/contributing/review.md`
+  is the procedure.
+- **Reviews are read-only.** A reviewer reports and changes nothing, and runs no build or test; a
+  gate not run is a finding. Only the author, verifying, writes and runs tests, and only focused
+  ones. `docs/contributing/review-checklist.md` is what a reviewer checks and how it reports,
+  and any review of a change here follows it.
 
 ## Releasing
 
