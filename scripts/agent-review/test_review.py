@@ -176,6 +176,10 @@ class UsageTests(Fixture):
         usage = {"input_tokens": 3, "cached_input_tokens": 5, "output_tokens": 1}
         self.assertEqual(reviewers.codex_counts(usage), {"cacheRead": 5, "output": 1})
 
+    def test_a_codex_usage_without_its_cached_count_leaves_the_input_out(self) -> None:
+        usage = {"input_tokens": 100, "output_tokens": 1}
+        self.assertEqual(reviewers.codex_counts(usage), {"output": 1})
+
     def test_a_run_that_made_no_request_records_none(self) -> None:
         run = CodexRun(TARGET, self.out, "high")
         run.read(codex_stream(command(DIFF, 0), completed=False))

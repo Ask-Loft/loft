@@ -12,7 +12,7 @@ its tokens count toward that stage through `loft yard usage`.
 --probe checks the setup instead (probe.py).
 
 Exits 0 when every review asked for was saved and recorded (or the probe passed), 1 when a run
-failed or Yard Log refused its task, and 2 on a usage error.
+failed, Yard Log refused its task or loft did not count its tokens, and 2 on a usage error.
 """
 
 from __future__ import annotations

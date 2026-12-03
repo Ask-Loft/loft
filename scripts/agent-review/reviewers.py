@@ -354,11 +354,11 @@ def codex_counts(usage: dict) -> dict:
     """Codex's counts as `loft yard usage` names them: Codex's input holds the cached tokens,
     which Loft counts apart, and Codex reports no cache write."""
     tokens = counts(usage, {"cacheRead": "cached_input_tokens", "output": "output_tokens"})
-    total = usage.get("input_tokens")
-    # A cached count above the input it is part of reads wrongly, so the input is left out,
-    # unreported, rather than counted as zero.
-    if isinstance(total, int) and total >= tokens.get("cacheRead", 0):
-        tokens["input"] = total - tokens.get("cacheRead", 0)
+    total, cached = usage.get("input_tokens"), tokens.get("cacheRead")
+    # The fresh input is the total less the cached part. Without the cached count, or with one
+    # above the total, it is unknown, so it is left out, unreported, rather than guessed.
+    if isinstance(total, int) and cached is not None and total >= cached:
+        tokens["input"] = total - cached
     return tokens
 
 
