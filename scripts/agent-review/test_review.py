@@ -5,6 +5,7 @@ Run from the repository root with `python3 -m unittest discover -s scripts/agent
 
 from __future__ import annotations
 
+import io
 import json
 import os
 import subprocess
@@ -190,10 +191,11 @@ class RecordTests(Fixture):
 
 
 def stub_git(head: str = HEAD, branch: str = "feature", dirty: str = ""):
-    """A git that answers the runner's questions about the tree as given."""
+    """A git that answers the runner's questions about the tree as given, configured as one that
+    hides untracked files unless asked for all of them."""
     def git(*args: str) -> str:
         if args[0] == "status":
-            return dirty
+            return dirty if "--untracked-files=all" in args else ""
         if args[:2] == ("rev-parse", "--abbrev-ref"):
             return branch
         return head if args[-1] == "HEAD^{commit}" else BASE
@@ -276,12 +278,16 @@ class ArgumentTests(unittest.TestCase):
             self.assertEqual(review.host_and_session("codex", None), ("codex", "th"))
 
     def test_a_stage_that_would_record_nothing_is_refused(self) -> None:
-        for extra in (["--stage", ""], ["--stage", "s", "--probe"], ["--stage", "s", "--dry-run"]):
+        for extra, words in ((["--stage", ""], "--stage is empty"),
+                             (["--stage", "s", "--probe"], "record nothing"),
+                             (["--stage", "s", "--dry-run"], "record nothing")):
             argv = ["review.py", "--out", tempfile.gettempdir(), *extra]
             with self.subTest(extra=extra), mock.patch.object(sys, "argv", argv), \
-                    mock.patch("sys.stderr"), self.assertRaises(SystemExit) as stop:
+                    mock.patch("sys.stderr", new_callable=io.StringIO) as said, \
+                    self.assertRaises(SystemExit) as stop:
                 review.arguments()
             self.assertEqual(stop.exception.code, 2)
+            self.assertIn(words, said.getvalue())
 
 
 class ProbeTests(unittest.TestCase):
