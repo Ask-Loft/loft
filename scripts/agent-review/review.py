@@ -6,7 +6,8 @@ run, in parallel, with the models reviewers.py pins, the one place that pins the
 --effort names: the first of EFFORTS, the floor, unless a person asks for more. The worktree must
 be clean at the commit reviewed, since the reviewers read its files. Each review is saved under
 --out, outside the tree, with names of its own invocation. With --stage, each run is also a task
-of that stage of the branch's Yard Log, written when it starts and again when it ends.
+of that stage of the branch's Yard Log, written when it starts and again when it ends, and
+its tokens count toward that stage through `loft yard usage`.
 
 --probe checks the setup instead (probe.py).
 
@@ -31,6 +32,8 @@ from reviewers import EFFORTS, HERE, ROOT, RUNS, Run, Target
 
 # The variable each host sets to the session an agent runs in, as Yard Log names it.
 SESSIONS = {"claude-code": "CLAUDE_CODE_SESSION_ID", "codex": "CODEX_THREAD_ID"}
+# How loft exits on a usage error, as an older loft does on a command it does not know.
+USAGE_ERROR = 2
 
 
 def stage_refusal(read: dict, stage: str, host: str, session: str) -> str:
@@ -77,6 +80,26 @@ class Yard:
         )
         if done.returncode != 0:
             print(f"Yard Log refused the tasks: {done.stdout or done.stderr}", file=sys.stderr)
+        return done.returncode == 0
+
+    def record_usage(self, run: Run) -> bool:
+        """Count the run's tokens toward its task's stage with `loft yard usage`; whether loft
+        counted them, or nothing was asked or there was nothing to count. A loft that has no
+        such command says so and leaves the tokens in the task's text alone."""
+        usage = run.usage()
+        if not (self.stage and usage):
+            return True
+        done = subprocess.run(
+            ["loft", "yard", "usage", "--input", "-", "--tree", str(ROOT), "--format", "json"],
+            input=json.dumps(usage), capture_output=True, text=True,
+        )
+        if done.returncode == USAGE_ERROR:
+            print(f"{run.label}: this loft has no `loft yard usage`, so the run's tokens are only "
+                  "in its task's text", file=sys.stderr)
+            return True
+        if done.returncode != 0:
+            print(f"loft did not count {run.label}'s tokens: {done.stdout or done.stderr}",
+                  file=sys.stderr)
         return done.returncode == 0
 
 
@@ -183,15 +206,16 @@ def moved(target: Target) -> tuple[str, str]:
 
 def finish(run: Run, target: Target, yard: Yard) -> bool:
     """Check the tree again once a run ended, since the reviewer read its files all along, and
-    record the run's end; whether Yard Log took it. A run during which the tree moved fails, and
-    one that ended on another branch, or a tree git could not read, writes nothing."""
+    record the run's end and then its tokens; whether Yard Log took them. A run during which the
+    tree moved fails, and one that ended on another branch, or a tree git could not read, writes
+    nothing."""
     kind, how = moved(target)
     if kind:
         run.fail(f"the tree moved during the run: {how}")
     if kind in ELSEWHERE:
         print(f"{run.label}: task {run.task('', 'open')['id']} stays active", file=sys.stderr)
         return False
-    return yard.record([run])
+    return yard.record([run]) and yard.record_usage(run)
 
 
 def target_of(base: str, to_review: bool) -> Target:

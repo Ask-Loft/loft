@@ -25,6 +25,9 @@ ROOT = HERE.parent.parent
 SETTINGS = HERE / "reviewer-settings.json"
 CLAUDE_TOOLS = ("Agent", "Bash", "Read", "Skill")
 NO_DIFF = "the reviewer never read the diff"
+# Each count of a model's request in Claude's modelUsage, by the name `loft yard usage` gives it.
+CLAUDE_COUNTS = {"input": "inputTokens", "cacheRead": "cacheReadInputTokens",
+                 "cacheWrite": "cacheCreationInputTokens", "output": "outputTokens"}
 
 
 def read_only_rule() -> str:
@@ -77,6 +80,12 @@ def unwrapped(command: str) -> str:
     return command
 
 
+def counts(usage: dict, names: dict[str, str]) -> dict:
+    """The counts `usage` reports, by the names `loft yard usage` gives them; a count it leaves
+    out stays out, so that Loft counts it as unreported rather than as zero."""
+    return {loft: usage[key] for loft, key in names.items() if isinstance(usage.get(key), int)}
+
+
 def path_free(text: str, out: Path) -> str:
     """Text with the machine's directories it may name, the output directory, the tree and the
     home directory, in each spelling the system gives them, replaced by a label, so that no
@@ -93,7 +102,7 @@ def path_free(text: str, out: Path) -> str:
 class Run:
     """One reviewer's run on a target: its command, and what it left."""
 
-    name = label = model = ident_noun = raw_suffix = ""
+    name = label = model = host = ident_noun = raw_suffix = ""
 
     def __init__(self, target: Target, out: Path, effort: str) -> None:
         self.target, self.effort, self.out = target, effort, out
@@ -101,9 +110,12 @@ class Run:
         self.text = self.ident = self.tokens = self.error = ""
         self.read_the_diff = False
         self.events: list[dict] = []
+        # The requests the reviewer made, each a model and its counts, as its output names them.
+        self.requests: list[dict] = []
 
     def name_files(self, suffix: str) -> None:
         self.key = f"{self.target.short}-{suffix}"
+        self.task_id = f"review-{self.name}-{self.key}"
         self.review_path = self.out / f"{self.key}-{self.name}.md"
         self.raw_path = self.out / f"{self.key}-{self.name}.{self.raw_suffix}"
 
@@ -176,15 +188,30 @@ class Run:
                     f"tokens: {self.tokens}. Review: {self.review_path.name}",
             "open": f"{head}, on {where} failed: {path_free(self.error, self.out)}",
         }[state]
-        return {
-            "id": f"review-{self.name}-{self.key}", "kind": "task", "stage": stage,
+        task = {
+            "id": self.task_id, "kind": "task", "stage": stage,
             "title": f"{self.label} review of {self.target.short}", "state": state,
             "detail": detail,
         }
+        if self.ident:
+            # Assigned to the reviewer's session once it is known, so that the run's tokens
+            # count toward the task's stage.
+            task["assignee"] = {"host": self.host, "session": self.ident}
+        return task
+
+    def usage(self) -> dict | None:
+        """The run's requests as `loft yard usage` reads them, recorded by its task, each with an
+        event id of its own so that recording them again counts them once; nothing while the run
+        made none or its session is unknown."""
+        if not (self.requests and self.ident):
+            return None
+        requests = [{"eventId": f"{self.task_id}-{r['model']}", **r} for r in self.requests]
+        return {"host": self.host, "session": self.ident, "task": self.task_id,
+                "requests": requests}
 
 
 class ClaudeRun(Run):
-    name, label, model = "claude", "Claude /code-review", CLAUDE_MODEL
+    name, label, model, host = "claude", "Claude /code-review", CLAUDE_MODEL, "claude-code"
     ident_noun, raw_suffix = "session", "jsonl"
 
     def __init__(self, *args, **kwargs) -> None:
@@ -231,16 +258,14 @@ class ClaudeRun(Run):
         def total(key: str) -> int:
             return sum(usage.get(key, 0) for usage in models.values())
 
+        self.requests = [{"model": model, "tokens": counts(usage, CLAUDE_COUNTS)}
+                         for model, usage in models.items()]
         self.tokens = (
             f"input {total('inputTokens')}, cache read {total('cacheReadInputTokens')}, "
             f"cache write {total('cacheCreationInputTokens')}, output {total('outputTokens')}; "
             f"models that ran: {', '.join(models) or 'unknown'}"
         )
         self.review_path.write_text(self.text)
-
-    def task(self, stage: str, state: str) -> dict:
-        return {**super().task(stage, state),
-                "assignee": {"host": "claude-code", "session": self.ident}}
 
 
 def succeeded_commands(events: list[dict]) -> list[str]:
@@ -257,7 +282,7 @@ def succeeded_commands(events: list[dict]) -> list[str]:
 
 
 class CodexRun(Run):
-    name, label, model = "codex", "Codex", CODEX_MODEL
+    name, label, model, host = "codex", "Codex", CODEX_MODEL, "codex"
     ident_noun, raw_suffix = "thread", "jsonl"
 
     def command(self, prompt: str) -> list[str]:
@@ -281,7 +306,9 @@ class CodexRun(Run):
                 self.ident = event.get("thread_id", "")
             elif kind == "turn.completed":
                 completed = True
-                self.tokens = codex_tokens(event.get("usage") or {})
+                usage = event.get("usage") or {}
+                self.tokens = codex_tokens(usage)
+                self.requests = [{"model": self.model, "tokens": codex_counts(usage)}]
             elif kind == "turn.failed":
                 self.error = (event.get("error") or {}).get("message", "the turn failed")
             elif kind == "error":
@@ -304,6 +331,15 @@ def codex_tokens(usage: dict) -> str:
         f"output {usage.get('output_tokens', 0)}, reasoning "
         f"{usage.get('reasoning_output_tokens', 0)}"
     )
+
+
+def codex_counts(usage: dict) -> dict:
+    """Codex's counts as `loft yard usage` names them: Codex's input holds the cached tokens,
+    which Loft counts apart, and Codex reports no cache write."""
+    tokens = counts(usage, {"cacheRead": "cached_input_tokens", "output": "output_tokens"})
+    if isinstance(usage.get("input_tokens"), int):
+        tokens["input"] = max(usage["input_tokens"] - tokens.get("cacheRead", 0), 0)
+    return tokens
 
 
 def codex_commands(events: list[dict]) -> list[dict]:

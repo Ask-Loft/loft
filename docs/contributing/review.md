@@ -111,8 +111,10 @@ someone else's, an empty `--stage`, and `--stage` beside `--probe` or `--dry-run
 nothing. It exits 1 when Yard Log refuses a task. A run that ends with another branch checked
 out, or a tree git cannot read, writes nothing, so its task stays `active`: mark it `open` by
 hand with the reason. Each task's detail gives its run's tokens, and a failure's reason names no
-directory of the machine. The page's token totals do not count the reviewers yet: they hold the
-sessions the Loft plugin's hooks see, and the reviewers run without the plugin.
+directory of the machine. The reviewers run without the Loft plugin, so no hook sees their
+tokens: once a run's end is recorded, its task is assigned to the reviewer's session, and the
+script counts the run's requests, one per model, toward the stage with `loft yard usage`. A
+`loft` without that command leaves the tokens in the task's detail alone and says so.
 
 The author keeps the round's findings in the stage's note of issues, whose table gives how each
 was found (`Src`), its verdict and evidence, and its fix:
