@@ -63,6 +63,18 @@ requirements:
         name: "The error says that only `loft interface` writes a copy."
       - key: 01a1f981-4db1-765f-a897-223d752bc4b8
         name: "A copy as `loft interface` wrote it raises no such error."
+  - key: 01a23c7b-a8ca-726b-9914-ab5d2989e05a
+    statement:
+      form: ubiquitous
+      system: "the reader"
+      shall: "read one copy file on its own, from its handle, its Interface's slug and its bytes, into the copy that reading the tree that holds it gives."
+    criteria:
+      - key: 01a23c7b-a8ca-726b-9914-ab5eaad5c96c
+        name: "Reading a copy file on its own gives the copy that reading its tree gives, its bytes included."
+      - key: 01a23c7b-a8ca-726b-9914-ab5f7aafa343
+        name: "A copy file that reading its tree refuses is refused on its own with the same error, naming the file's path."
+      - key: 01a23c7b-a8ca-726b-9914-ab602f01a16b
+        name: "Reading a copy file on its own needs no manifest and no other file of the tree."
   - key: 01a1f981-4db1-765f-a897-223e23f0ae80
     statement:
       form: unwanted
