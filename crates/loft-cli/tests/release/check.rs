@@ -4,7 +4,8 @@
 //! The check passes only when the tag is a release `vX.Y.Z` or a prerelease `vX.Y.Z-alpha.N`,
 //! `-beta.N` or `-rc.N`, names the version every published crate carries, its commit is on
 //! `main` (or, for a prerelease, on `develop` or on the line `develop-X.Y` of its major and minor
-//! numbers), and `CHANGELOG.md` dates that version.
+//! numbers), `CHANGELOG.md` dates that version, and, for a release, `changes/` holds no change
+//! file.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -192,6 +193,30 @@ fn the_check_refuses_a_release_whose_commit_is_on_develop_alone() {
     let (_scratch, repo) = repository();
     version_on(&repo, "1.2.4", "develop", true);
     assert_refused(&repo, "v1.2.4", "is not on main");
+}
+
+#[test]
+fn a_release_tag_on_a_commit_holding_a_change_file_is_refused_naming_it() {
+    let (_scratch, repo) = repository();
+    put(&repo, "changes/README.md", "The format.\n");
+    amend_and_tag(&repo, "v1.2.3");
+    assert_eq!(release_check(&repo, "v1.2.3").status.code(), Some(0));
+    put(&repo, "changes/a-fix.md", "---\nkind: fixed\n---\nA fix.\n");
+    amend_and_tag(&repo, "v1.2.3");
+    assert_refused(
+        &repo,
+        "v1.2.3",
+        "holds change files no release has carried: changes/a-fix.md",
+    );
+}
+
+#[test]
+fn a_prerelease_tag_on_a_commit_holding_change_files_may_be_released() {
+    let (_scratch, repo) = repository();
+    put(&repo, "changes/a-fix.md", "---\nkind: fixed\n---\nA fix.\n");
+    version_on(&repo, "1.2.4-alpha.1", "develop", true);
+    let output = release_check(&repo, "v1.2.4-alpha.1");
+    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
 }
 
 #[test]

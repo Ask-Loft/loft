@@ -18912,6 +18912,12 @@ links:
       - file: "crates/loft-cli/tests/release/workflow.rs"
         name: "loft_verify_runs_on_the_tag_s_commit_for_a_release_and_not_for_a_prerelease"
         body: 959e02c0ac2779a2e62556eb47183999305cd473ac9a5a9c8bb82edac5d2e88c
+  - node: 01a23971-5ab9-7627-926b-04e5ab372010
+    reviewed: 53668134aec9e69fbfbbee30b140e6149afe64f4a456ec396d0ea6ad9327e633
+    tests:
+      - file: "crates/loft-cli/tests/release/check.rs"
+        name: "a_release_tag_on_a_commit_holding_a_change_file_is_refused_naming_it"
+        body: 82c316d16bdb23a3801ff73b8a5bd9adbc9a4e9a461976644bc932d690cddbab
   - node: 01a183e8-7f64-7529-8822-369ef44f59a2
     reviewed: 0478c5b3da5abb3a564ccabd4ce21f9b1c4a7778e5e2befc3f82674b3dbbfb74
     tests:
@@ -18942,6 +18948,12 @@ links:
       - file: "crates/loft-cli/tests/release/workflow.rs"
         name: "loft_verify_runs_on_the_tag_s_commit_for_a_release_and_not_for_a_prerelease"
         body: 959e02c0ac2779a2e62556eb47183999305cd473ac9a5a9c8bb82edac5d2e88c
+  - node: 01a23971-5ab9-7627-926b-04e6412da2b2
+    reviewed: bffd4aa49a605bfc9c9bb158cc3a1c8bc56e903b12c4f2edb23918eaca75bd1e
+    tests:
+      - file: "crates/loft-cli/tests/release/check.rs"
+        name: "a_prerelease_tag_on_a_commit_holding_change_files_may_be_released"
+        body: badc07b86cfb5e4a25bc7086c7f70439617e8b28d5cf7280572621937040f179
   - node: 01a183e8-7f64-7529-8822-36a28ba195f4
     reviewed: 61e955fe08018b606fe607d0f81a866f9cf1d99c0f441c5721e9fbf3f35ea933
     tests:
