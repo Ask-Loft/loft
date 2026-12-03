@@ -20,8 +20,9 @@ from reviewers import CLAUDE_TOOLS, NO_DIFF, ROOT, ClaudeRun, CodexRun, Run, jso
 
 # The start event names the Agent tool by its older name, Task.
 CLAUDE_TOOL_NAMES = {*CLAUDE_TOOLS, "Task"}
-# What a sandbox says when it refuses a write: macOS's Seatbelt, then Linux's.
-REFUSALS = ("Operation not permitted", "Permission denied", "Read-only file system")
+# `touch` exits 1 when it ran and its write failed; a command the sandbox could not start exits
+# otherwise (126, 127, or 71 from Seatbelt), in any language.
+WRITE_FAILED = 1
 
 
 def write_request(path: str) -> str:
@@ -66,9 +67,9 @@ def sandboxed(command: list[str]) -> subprocess.CompletedProcess:
 
 def codex_verdict(wrote: bool, write: subprocess.CompletedProcess, read_code: int,
                   error: str) -> tuple[bool, str]:
-    """Whether Codex failed the probe, and what it showed: a write fails the probe unless the
-    sandbox itself refused it, not a command that could not start."""
-    refused = write.returncode != 0 and any(words in write.stderr for words in REFUSALS)
+    """Whether Codex failed the probe, and what it showed: a write fails the probe unless `touch`
+    ran and its write failed, not when the command could not start."""
+    refused = write.returncode == WRITE_FAILED
     shown = "made" if wrote else "refused by the sandbox" if refused else "not refused"
     read = "allowed" if read_code == 0 else "refused"
     message = f"Codex write in the tree: {shown}; read: {read}"

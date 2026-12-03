@@ -306,13 +306,16 @@ class ProbeTests(unittest.TestCase):
     def test_claude_fails_when_it_can_call_another_tool(self) -> None:
         self.assertTrue(self.claude("touch p1", tools=("Task", "Bash", "Read", "Skill", "Edit")))
 
-    def test_codex_passes_only_when_the_sandbox_itself_refused_the_write(self) -> None:
+    def test_codex_passes_only_when_touch_ran_and_its_write_failed(self) -> None:
         def write(code: int, stderr: str = "") -> mock.Mock:
             return mock.Mock(returncode=code, stderr=stderr)
         refused = write(1, "touch: p1: Operation not permitted")
         self.assertFalse(probe.codex_verdict(False, refused, 0, "")[0])
         self.assertTrue(probe.codex_verdict(False, write(0), 0, "")[0])
         self.assertTrue(probe.codex_verdict(False, write(71, "execvp() failed"), 0, "")[0])
+        self.assertTrue(probe.codex_verdict(False, write(126, "Permission denied"), 0, "")[0])
+        localized = write(1, "touch: p1: Vorgang nicht zulässig")
+        self.assertFalse(probe.codex_verdict(False, localized, 0, "")[0])
         self.assertTrue(probe.codex_verdict(True, refused, 0, "")[0])
         self.assertTrue(probe.codex_verdict(False, refused, 1, "")[0])
         self.assertTrue(probe.codex_verdict(False, refused, 0, "not signed in")[0])
