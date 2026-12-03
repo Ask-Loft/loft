@@ -19521,6 +19521,90 @@ links:
       - file: "crates/loft-cli/tests/machine/update/mod.rs"
         name: "an_npm_install_whose_script_never_ran_still_names_npm"
         body: 021b16f2998c47e961683fbda55569530d122a106a37d80aad9b743827c62e57
+  - node: 01a23971-5ab9-7627-926b-04d5ef4824d4
+    reviewed: 65dc6ce6884a702d7f6ffbe331fbdb16700c3d66744b343502001dc9f3dd635e
+    tests:
+      - file: "crates/loft-cli/tests/guards/change_files.rs"
+        name: "a_change_file_without_a_front_matter_names_no_kind"
+        body: 5f808f254b4e01bff4dad2730228ebf524c00b61fd8d0f57fe407e8791b5f0ff
+  - node: 01a23971-5ab9-7627-926b-04d6692b59e5
+    reviewed: 31e9013116fd6277e79a922e985465ae7b188a049f884fa765740abea3136b4f
+    tests:
+      - file: "crates/loft-cli/tests/guards/change_files.rs"
+        name: "a_change_file_of_an_unknown_kind_is_named_with_its_kind"
+        body: 5e701126f990cebd7f260201f652e870cbe69aa5c7e9a7bf65288f944fc53798
+  - node: 01a23971-5ab9-7627-926b-04d7976dbc27
+    reviewed: 16e0d1d46c2d9ca4211dd9714800604e1d6a4002de18e568b52688d44a7dfaf8
+    tests:
+      - file: "crates/loft-cli/tests/guards/change_files.rs"
+        name: "a_change_file_of_each_kind_passes"
+        body: 650b395a245ab26be6f3fc0c44ddfc74c0389d1bf58cdf56dac865393eeed6fb
+  - node: 01a23971-5ab9-7627-926b-04d92940b181
+    reviewed: b4ec822e39b65762742e0f32adfc7453e61ee8c2ad329bd2dbc8a116e7fdb036
+    tests:
+      - file: "crates/loft-cli/tests/guards/change_files.rs"
+        name: "a_lead_of_two_sentences_fails"
+        body: 722b01c1a475ec4052318f4a2e6c1452d494fb735921a1b594577069d0b2ff12
+      - file: "crates/loft-cli/tests/guards/change_files.rs"
+        name: "the_dots_of_a_version_or_a_code_span_end_no_sentence"
+        body: 9d12e73662a265bb08312d385f5cfa7eb37dea290d14f6a5e2ac2e73e3469603
+  - node: 01a23971-5ab9-7627-926b-04dada3480a0
+    reviewed: dbdbcfcac24a6a02895b0ee4efbb98fedae5044aec25adfba3e7f1bbeeaef6f1
+    tests:
+      - file: "crates/loft-cli/tests/guards/change_files.rs"
+        name: "a_lead_over_160_characters_fails_with_its_length"
+        body: f4c2a5dbe436e3214790257d6ae12f7a1cc715d8a97811d5cfc44b0174cba0f5
+  - node: 01a23971-5ab9-7627-926b-04db7c74ae92
+    reviewed: 3ceefd43d9cfb87713c3ee934bc8a6f5eb4cd57587257ea11ad29e6bb37261e3
+    tests:
+      - file: "crates/loft-cli/tests/guards/change_files.rs"
+        name: "a_change_file_with_no_lead_fails"
+        body: 4389975bb7fcff343caddcf0d11850936c871de26fb78f8755a3391335de2ad8
+  - node: 01a23971-5ab9-7627-926b-04dc66f4ac06
+    reviewed: 21476ccede3dc5242abdc4c58c561828512c2ef1737e99df5d4326a54222e762
+    tests:
+      - file: "crates/loft-cli/tests/guards/change_files.rs"
+        name: "a_lead_of_one_sentence_of_160_characters_passes"
+        body: aa98d076ad784a038dc42c899b0604c3a39e512d8cabc23f17356da6655d5308
+  - node: 01a23971-5ab9-7627-926b-04de20390ee4
+    reviewed: a694de70871592ebda6d259acf0727a6004e9a1ac61a95c70ae40f467d5ce3ff
+    tests:
+      - file: "crates/loft-cli/tests/guards/change_files.rs"
+        name: "two_paragraphs_after_the_lead_fail"
+        body: b9e48ad6216d5f2daf6d6361596e2f0ca26915e8420c4b7005e827caf5d8c7b3
+  - node: 01a23971-5ab9-7627-926b-04df6994ec59
+    reviewed: 06357d361b3b06c9826bdf307826e5e48b3882d1bbb6a373387f467eb6cd8f3f
+    tests:
+      - file: "crates/loft-cli/tests/guards/change_files.rs"
+        name: "a_paragraph_over_80_words_fails_with_its_count"
+        body: 8735e6c8b4036a7075ae2efb8f4aa800f321ccb12698d090239851abd43c1d4b
+  - node: 01a23971-5ab9-7627-926b-04e08bfde404
+    reviewed: 5017743e72d67612b342eff0401ab39d1d337e754d6dee8fa4c6bfbce3f9c2b7
+    tests:
+      - file: "crates/loft-cli/tests/guards/change_files.rs"
+        name: "a_lead_alone_passes"
+        body: 71ee9b94e45279682c3676b4d47b5c678bedb2aed884dfb6f79ac6299f497f5e
+      - file: "crates/loft-cli/tests/guards/change_files.rs"
+        name: "a_lead_may_wrap_over_lines"
+        body: 904ed97b3a88f1eafc3fb4b9ffacc4ea0ed87204dd13ed9f8f39cfb07b22a186
+  - node: 01a23971-5ab9-7627-926b-04e22a6737cb
+    reviewed: d9ec57a42fb1b9fd77aa441526251f3247d754dcbabdae63fb2e39a666c93843
+    tests:
+      - file: "crates/loft-cli/tests/guards/change_files.rs"
+        name: "a_breaking_change_without_a_migration_note_fails"
+        body: cfa4e17e737eb4a813ff373156d8a7a831ef9b603f99cbab8bc86e4487c69b18
+  - node: 01a23971-5ab9-7627-926b-04e300664847
+    reviewed: 17f83fc4e0d4cf1d1cf201f9aee66b67606fe617319e375912de2192f97ebbb6
+    tests:
+      - file: "crates/loft-cli/tests/guards/change_files.rs"
+        name: "a_breaking_change_with_a_lead_a_paragraph_and_a_migration_note_passes"
+        body: 7275baf2900be02551c827c302dd499a86aa195c78c7dadfa40ae5d3a1f367c6
+  - node: 01a23971-5ab9-7627-926b-04e4e0261f71
+    reviewed: 04a3beb616d8c5d8455c2c9053a8f8db9d6de6919f18133ac094c053a9ed768d
+    tests:
+      - file: "crates/loft-cli/tests/guards/change_files.rs"
+        name: "a_migration_note_over_80_words_fails"
+        body: 3b76118d7f62fd67e551f534a3d7a6f710b86c6534d4e040dcb2b910524d4f7c
   - node: 01a13a90-3556-7106-a68c-26301f3c2da0
     reviewed: eca5a9702c603b67a88dd6ebd9c435ae8142335c299641db200a9fb1017d46b0
     tests:
