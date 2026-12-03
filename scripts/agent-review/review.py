@@ -159,17 +159,38 @@ def tree() -> tuple[str, str, str]:
     )
 
 
-def moved(target: Target) -> str:
-    """How the tree moved from the target since the run began, or nothing."""
+# How the tree can have moved from a target, by whether Yard Log may still take the run's end:
+# it is found through the branch checked out, so only a tree on the same branch may.
+SAME_BRANCH, ELSEWHERE = ("head", "dirty"), ("branch", "unreadable")
+
+
+def moved(target: Target) -> tuple[str, str]:
+    """How the tree moved from the target since the run began, as a kind and in words, or two
+    empty strings."""
     try:
         head, branch, dirty = tree()
     except subprocess.CalledProcessError as error:
-        return f"git could not read the tree: {error.stderr.strip()}"
+        return "unreadable", f"git could not read the tree: {error.stderr.strip()}"
     if branch != target.branch:
-        return f"the branch {target.branch} is no longer checked out ({branch} is)"
+        return "branch", f"the branch {target.branch} is no longer checked out ({branch} is)"
     if head != target.head:
-        return f"HEAD moved from {target.short} to {head[:12]}"
-    return "the tree holds uncommitted changes" if dirty else ""
+        return "head", f"HEAD moved from {target.short} to {head[:12]}"
+    if dirty:
+        return "dirty", "the tree holds uncommitted changes"
+    return "", ""
+
+
+def finish(run: Run, target: Target, yard: Yard) -> bool:
+    """Check the tree again once a run ended, since the reviewer read its files all along, and
+    record the run's end; whether Yard Log took it. A run during which the tree moved fails, and
+    one that ended on another branch, or a tree git could not read, writes nothing."""
+    kind, how = moved(target)
+    if kind:
+        run.fail(f"the tree moved during the run: {how}")
+    if kind in ELSEWHERE:
+        print(f"{run.label}: task {run.task('', 'open')['id']} stays active", file=sys.stderr)
+        return False
+    return yard.record([run])
 
 
 def target_of(base: str, to_review: bool) -> Target:
@@ -240,17 +261,9 @@ def main() -> int:
         return 1
 
     def review(run: Run) -> bool:
-        # Each run records its own end as soon as it ends, whatever the other one does, once the
-        # tree is checked again: the reviewer read its files all along.
+        # Each run records its own end as soon as it ends, whatever the other one does.
         run.execute(prompts[run.name])
-        how = moved(target)
-        if how:
-            run.fail(f"the tree moved during the run: {how}")
-        if how.startswith("the branch"):
-            # Yard Log is found by the branch checked out, so the task stays as it was written.
-            print(f"{run.label}: task {run.task('', 'open')['id']} stays active", file=sys.stderr)
-            return False
-        return yard.record([run])
+        return finish(run, target, yard)
 
     with ThreadPoolExecutor(len(runs)) as pool:
         recorded = list(pool.map(review, runs))

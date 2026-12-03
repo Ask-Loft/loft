@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -205,13 +206,41 @@ class TargetTests(unittest.TestCase):
             self.assertEqual(stop.exception.code, 2)
 
     def test_a_tree_that_moved_during_the_run_says_how(self) -> None:
-        for tree, words in (({"branch": "other"}, "no longer checked out"),
-                            ({"head": "c" * 40}, "HEAD moved"),
-                            ({"dirty": " M a.rs"}, "uncommitted")):
+        for tree, kind in (({"branch": "other"}, "branch"), ({"head": "c" * 40}, "head"),
+                           ({"dirty": " M a.rs"}, "dirty")):
             with self.subTest(tree=tree), mock.patch("review.git", stub_git(**tree)):
-                self.assertIn(words, review.moved(TARGET))
+                self.assertEqual(review.moved(TARGET)[0], kind)
         with mock.patch("review.git", stub_git()):
-            self.assertEqual(review.moved(TARGET), "")
+            self.assertEqual(review.moved(TARGET), ("", ""))
+
+
+class FinishTests(Fixture):
+    def finish(self, git) -> tuple[bool, CodexRun, mock.Mock]:
+        run, yard = CodexRun(TARGET, self.out, "high"), mock.Mock()
+        yard.record.return_value = True
+        with mock.patch("review.git", git), mock.patch("sys.stderr"):
+            return review.finish(run, TARGET, yard), run, yard
+
+    def test_a_run_on_an_unmoved_tree_records_its_end(self) -> None:
+        recorded, run, yard = self.finish(stub_git())
+        self.assertTrue(recorded)
+        self.assertEqual(run.error, "")
+        yard.record.assert_called_once_with([run])
+
+    def test_a_run_during_which_head_moved_fails_and_records_its_end(self) -> None:
+        recorded, run, yard = self.finish(stub_git(head="c" * 40))
+        self.assertIn("the tree moved during the run", run.error)
+        yard.record.assert_called_once_with([run])
+
+    def test_a_run_that_ended_elsewhere_writes_nothing(self) -> None:
+        def unreadable(*args: str) -> str:
+            raise subprocess.CalledProcessError(128, "git", stderr="not a repository")
+        for git in (stub_git(branch="other"), unreadable):
+            with self.subTest(git=git):
+                recorded, run, yard = self.finish(git)
+                self.assertFalse(recorded)
+                self.assertIn("the tree moved during the run", run.error)
+                yard.record.assert_not_called()
 
 
 class ArgumentTests(unittest.TestCase):
