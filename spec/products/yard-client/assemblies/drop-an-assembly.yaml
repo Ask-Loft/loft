@@ -1,0 +1,52 @@
+key: 01a2377e-15ef-72f6-a525-6c7c8138d526
+slug: drop-an-assembly
+name: "Drop an Assembly"
+body: "The person may drop an Assembly at any station, and the agent closes its Yard Log as dropped, with the reason the person gave. Dropping is final: a dropped Assembly never reads as shipped, even when its branch is merged later."
+tags:
+  - yard-command
+  - needs-repository
+  - git
+realizes:
+  - 01a16469-559e-73c4-85f2-71a7729da1ec
+  - 01a16469-559e-73c4-85f2-71b305365c69
+requirements:
+  - key: 01a2377e-15ef-72f6-a525-6c7d21e51de8
+    statement:
+      form: event_driven
+      when: "an agent closes Yard Log of an Assembly with `--drop` and a reason"
+      system: "`loft yard close`"
+      shall: "close Yard Log and record the drop in its `assembly` section, with the Act of the close and the reason."
+    criteria:
+      - key: 01a2377e-15ef-72f6-a525-6c7e68d9e602
+        name: "Closing withdraws every open submission, as any close does."
+      - key: 01a2377e-15ef-72f6-a525-6c7f3f1bd8a7
+        name: "The Assembly reads as dropped at the station it was at, with the reason."
+  - key: 01a2377e-15ef-72f6-a525-6c8077c57b71
+    statement:
+      form: state_driven
+      while: "an Assembly is dropped"
+      system: "Yard Client"
+      shall: "read it as dropped, whether or not the base branch holds its Yard Log."
+    criteria:
+      - key: 01a2377e-15ef-72f6-a525-6c81596c1829
+        name: "A dropped Assembly whose branch is merged later reads as dropped and not as shipped."
+      - key: 01a2377e-15ef-72f6-a525-6c822b1ec324
+        name: "Writes and answers to a dropped Assembly are refused as for closed Yard Log."
+  - key: 01a2377e-15ef-72f6-a525-6c83164a289b
+    statement:
+      form: unwanted
+      if: "an agent closes with `--drop` Yard Log that is not an Assembly's"
+      system: "`loft yard close`"
+      shall: "refuse the close and say that only an Assembly is dropped."
+    criteria:
+      - key: 01a2377e-15ef-72f6-a525-6c8484cecd51
+        name: "No file is changed."
+  - key: 01a2377e-15ef-72f6-a525-6c85c55a1fac
+    statement:
+      form: unwanted
+      if: "an agent closes with `--drop` and no reason"
+      system: "`loft yard close`"
+      shall: "refuse the close and ask for the reason."
+    criteria:
+      - key: 01a2377e-15ef-72f6-a525-6c866452a226
+        name: "No file is changed."

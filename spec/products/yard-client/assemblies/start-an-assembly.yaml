@@ -1,0 +1,82 @@
+key: 01a2377e-15ef-72f6-a525-6cd9dd18ce8a
+slug: start-an-assembly
+name: "Start an Assembly"
+body: |
+  The person starts an Assembly as the discussion of a piece of work begins, and the agent starts it at once with `loft yard assembly start`. Yard Client checks nothing out, so the agent first cuts the Assembly's own branch from the branch it is on; the start then opens that branch's Yard Log as the Assembly's.
+
+  An Assembly's number is provisional. Two people may start the same number on two machines, and the merge settles it; how it does so is left to a later version of this specification.
+tags:
+  - yard-command
+  - needs-repository
+  - git
+realizes:
+  - 01a12ff0-f5e5-7095-8fa8-24b80bc83d86
+  - 01a16469-559e-73c4-85f2-71a7729da1ec
+  - 01a16469-559e-73c4-85f2-71b305365c69
+requirements:
+  - key: 01a2377e-15ef-72f6-a525-6cda6b6f0956
+    statement:
+      form: event_driven
+      when: "an agent starts an Assembly on a branch that has no Yard Log"
+      system: "`loft yard assembly start`"
+      shall: "open the branch's Yard Log as the Assembly's, with one stage for each station of the line."
+    criteria:
+      - key: 01a2377e-15ef-72f6-a525-6cdb2b0b7d4b
+        name: "Yard Log is opened as a first write opens it, with a key of its own, titled with the branch's name and with the Act of the start."
+      - key: 01a2377e-15ef-72f6-a525-6cdc8e3bdfc6
+        name: "Yard Log's root holds the Assembly's number, the line `yard` and the name the start was given."
+      - key: 01a2377e-15ef-72f6-a525-6cdd33be2cf2
+        name: "Yard Log holds five stages in the line's order, with the ids `order`, `specify`, `build`, `qa` and `ship`, titled Order, Specify, Build, QA and Ship, each with the station of its id."
+      - key: 01a2377e-15ef-72f6-a525-6cde692cd630
+        name: "The `order` stage is `active`, made active by the starting agent, and the other four stages are `planned`."
+      - key: 01a2377e-15ef-72f6-a525-6cdfe5fcaf6e
+        name: "Yard Log records its base branch by the rule a `loft yard write` that opens Yard Log follows, `--base` and `--default-base` included."
+      - key: 01a2377e-15ef-72f6-a525-6ce0ac7b3a77
+        name: "The result gives the Assembly's number and name, the branch, the base branch, Yard Log's key and revision, and each stage's key."
+      - key: 01a2377e-15ef-72f6-a525-6ce194102014
+        name: "An interrupted start leaves either the whole of the Assembly's Yard Log or no file of it."
+  - key: 01a2377e-15ef-72f6-a525-6ce29f4998ea
+    statement:
+      form: ubiquitous
+      system: "`loft yard assembly start`"
+      shall: "number each Assembly one higher than the highest number among the Assemblies the worktree's `.yard/` holds and the Assemblies this machine has started in the same repository."
+    criteria:
+      - key: 01a2377e-15ef-72f6-a525-6ce359e157cb
+        name: "The first Assembly of a repository whose `.yard/` holds none, started on a machine that has started none there, is numbered 1."
+      - key: 01a2377e-15ef-72f6-a525-6ce48ed45db1
+        name: "An Assembly that a merge brought into the worktree's `.yard/` counts toward the next number."
+      - key: 01a2377e-15ef-72f6-a525-6ce59a2b39b1
+        name: "An Assembly started in another worktree of the same repository on the same machine counts toward the next number."
+      - key: 01a2377e-15ef-72f6-a525-6ce6d77075cf
+        name: "Two starts at once in two worktrees of one repository on one machine take different numbers."
+      - key: 01a2377e-15ef-72f6-a525-6ce7317d46e6
+        name: "The highest number this machine has started in each repository is kept in `~/.yard/assemblies.json`, by the repository's common git directory."
+  - key: 01a2377e-15ef-72f6-a525-6ce86c8d871b
+    statement:
+      form: unwanted
+      if: "the branch already has a Yard Log, open or closed"
+      system: "`loft yard assembly start`"
+      shall: "refuse the start and say that an Assembly opens its branch's Yard Log, so the agent cuts a branch for it first."
+    criteria:
+      - key: 01a2377e-15ef-72f6-a525-6ce9f0186def
+        name: "No file is changed and no number is taken."
+      - key: 01a2377e-15ef-72f6-a525-6ceaff86e809
+        name: "The refusal names the branch."
+  - key: 01a2377e-15ef-72f6-a525-6ceb2732b70c
+    statement:
+      form: unwanted
+      if: "the base branch the start would record is the branch itself"
+      system: "`loft yard assembly start`"
+      shall: "refuse the start and say that an Assembly needs a branch of its own, cut from its base branch."
+    criteria:
+      - key: 01a2377e-15ef-72f6-a525-6cec60f9c302
+        name: "No file is changed and no number is taken."
+  - key: 01a2377e-15ef-72f6-a525-6cedd67b62e7
+    statement:
+      form: unwanted
+      if: "the worktree is on a detached HEAD"
+      system: "`loft yard assembly start`"
+      shall: "refuse the start and say that an Assembly belongs to a branch."
+    criteria:
+      - key: 01a2377e-15ef-72f6-a525-6cee26100d4f
+        name: "No file is changed and no number is taken."

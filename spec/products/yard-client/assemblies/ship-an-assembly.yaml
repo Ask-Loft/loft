@@ -1,0 +1,56 @@
+key: 01a2377e-15ef-72f6-a525-6ccd0179c396
+slug: ship-an-assembly
+name: "Ship an Assembly"
+body: |
+  The agent sends the ship request as the `approval` that serves the gate ship approved. It names what approving it does: the agent pushes the branch and opens a pull request into the base branch, with the commits it holds. Yard Client pushes nothing and merges nothing; the agent does both steps' git work, and the merge happens wherever the repository merges, through its own review.
+
+  An Assembly is shipped once git shows its branch merged: the tip of the base branch holds its Yard Log, which reads as closed by the merge. A publish of the specification is recorded when it happens, often later and at a release, and its absence does not hold the Assembly back.
+tags:
+  - git
+realizes:
+  - 01a12ff0-f5e5-7095-8fa8-24b80bc83d86
+  - 01a16469-559e-73c4-85f2-71a7729da1ec
+  - 01a16469-559e-73c4-85f2-71b305365c69
+requirements:
+  - key: 01a2377e-15ef-72f6-a525-6cceb9aae033
+    statement:
+      form: state_driven
+      while: "the base branch holds Yard Log of an Assembly that is not dropped"
+      system: "Yard Client"
+      shall: "read the Assembly as shipped."
+    criteria:
+      - key: 01a2377e-15ef-72f6-a525-6ccf22f20de8
+        name: "An Assembly whose Yard Log the tip of the base branch holds reads as shipped, whether or not a publish was recorded."
+      - key: 01a2377e-15ef-72f6-a525-6cd02e52f315
+        name: "An Assembly whose branch the base branch does not hold stays at its station, whatever its pull request's state."
+      - key: 01a2377e-15ef-72f6-a525-6cd1ffab74aa
+        name: "A shipped Assembly is at no station and every gate of it reads as passed."
+  - key: 01a2377e-15ef-72f6-a525-6cd2d353bdf4
+    statement:
+      form: event_driven
+      when: "an agent records the pull request it opened for an Assembly's ship request"
+      system: "`loft yard write`"
+      shall: "keep the pull request's address with the ship request."
+    criteria:
+      - key: 01a2377e-15ef-72f6-a525-6cd3e2d71b4c
+        name: "A read of the Assembly gives the address of its pull request."
+      - key: 01a2377e-15ef-72f6-a525-6cd40148c894
+        name: "A later address recorded with the same ship request replaces the earlier one."
+  - key: 01a2377e-15ef-72f6-a525-6cd55eceac8a
+    statement:
+      form: event_driven
+      when: "a publish after the merge is recorded in a shipped Assembly's Yard Log"
+      system: "Yard Client"
+      shall: "read the Assembly as shipped and published, with the labels the publish gave."
+    criteria:
+      - key: 01a2377e-15ef-72f6-a525-6cd6ed676b74
+        name: "A shipped Assembly with no recorded publish reads as shipped and not yet published."
+  - key: 01a2377e-15ef-72f6-a525-6cd7c117d0d6
+    statement:
+      form: unwanted
+      if: "an agent writes to a shipped Assembly anything but the record of its publish"
+      system: "`loft yard write`"
+      shall: "refuse the batch and say that the Assembly is shipped."
+    criteria:
+      - key: 01a2377e-15ef-72f6-a525-6cd8348ed8e5
+        name: "No file is changed."

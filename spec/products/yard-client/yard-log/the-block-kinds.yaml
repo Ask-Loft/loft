@@ -32,6 +32,20 @@ requirements:
         name: "A new stage is added after the last stage, or after the stage its `after` field names."
       - key: 01a1646f-546e-76cb-8b4f-f26937ab4fe0
         name: "A stage that has never been `active` names no agent."
+  - key: 01a2377e-15f1-7659-b473-8e89da400a84
+    statement:
+      form: ubiquitous
+      system: "A `stage` block"
+      shall: "hold an optional station of the line: `order`, `specify`, `build`, `qa` or `ship`."
+    criteria:
+      - key: 01a2377e-15f1-7659-b473-8e8aa227de7e
+        name: "A stage of a plain Yard Log written with no station has none."
+      - key: 01a2377e-15f1-7659-b473-8e8b9afa8a93
+        name: "A stage written with a word that names no station is refused, naming the stations."
+      - key: 01a2377e-15f1-7659-b473-8e8c368110bd
+        name: "A stage written again with no station keeps the station it holds."
+      - key: 01a2377e-15f1-7659-b473-8e8d3c657722
+        name: "A stage written again with another station than the one it holds is refused."
   - key: 01a1646f-546e-76cb-8b4f-f26a3d7a4d02
     statement:
       form: ubiquitous
