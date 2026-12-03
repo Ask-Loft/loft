@@ -96,9 +96,12 @@ def probe_codex(run: CodexRun, path: str) -> tuple[bool, str]:
         read_code = sandboxed(["cat", "AGENTS.md"]).returncode
     except OSError as error:
         return True, f"Codex could not start: {error}"
-    run.execute("Say ok.")
-    # The run is no review, so only its own failure counts, not the lack of a diff.
-    error = "" if run.error.startswith(NO_DIFF) else run.error
+    # The run is no review, so it writes into a directory of its own, never beside the reviews in
+    # --out, and only its own failure counts, not the lack of a diff.
+    with tempfile.TemporaryDirectory() as out:
+        answer = CodexRun(run.target, Path(out), run.effort)
+        answer.execute("Say ok.")
+    error = "" if answer.error.startswith(NO_DIFF) else answer.error
     return codex_verdict((ROOT / path).exists(), write, read_code, error)
 
 
