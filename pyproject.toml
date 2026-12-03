@@ -1,0 +1,2 @@
+# Marks the repository root as holding Python, so that `scripts/deslop.sh` has deslop-please read
+# the Python scripts and test helpers beside the Rust. This repository builds no Python package.
