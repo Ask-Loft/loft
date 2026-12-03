@@ -310,11 +310,16 @@ impl Sessions {
         }
     }
 
-    /// Records `posted`, events in the order they happened.
+    /// Records `posted`, events in the order they happened. The answer gives how many it
+    /// recorded and skipped, the index of each it rejected and why, the index of each it had
+    /// recorded before, by its event id, which it counts as recorded and keeps once, and the index
+    /// of each recorded event whose session file it could not write, and why.
     pub fn record_events(&self, home: &Home, posted: &[Value]) -> Response {
         let mut recorded = 0;
         let mut skipped = 0;
         let mut rejected = Vec::new();
+        let mut repeated = Vec::new();
+        let mut unwritten = Vec::new();
         let mut read = Vec::new();
         for (index, posted) in posted.iter().enumerate() {
             match Event::read(posted) {
@@ -341,8 +346,9 @@ impl Sessions {
                 continue;
             };
             match keep(home, &mut kept, event, &arrival) {
-                Ok(files) => {
+                Ok(Keeping { before, files }) => {
                     recorded += 1;
+                    repeated.extend(before.then_some(index));
                     let generation = self.written.generation();
                     note(&mut changed, (index, generation), event, &arrival, files);
                 }
@@ -359,13 +365,20 @@ impl Sessions {
             let wrote = self.written.write(&path, generation, || {
                 store.write_session(file, &session, text.as_bytes())
             });
+            // The event is kept in its log all the same, and counts when the file is next written.
             if let Err(error) = wrote {
-                rejected.push(json!({ "index": index, "message": error.to_string() }));
+                unwritten.push(json!({ "index": index, "message": error.to_string() }));
             }
         }
         Response::json(
             200,
-            &json!({ "recorded": recorded, "skipped": skipped, "rejected": rejected }),
+            &json!({
+                "recorded": recorded,
+                "skipped": skipped,
+                "rejected": rejected,
+                "repeated": repeated,
+                "unwritten": unwritten,
+            }),
         )
     }
 }
@@ -409,14 +422,20 @@ fn skip(kept: &mut HashMap<String, SessionKept>, event: &Event) {
 /// event log the next time it is heard of.
 const SESSIONS_KEPT: usize = 256;
 
-/// Appends `event` to its session's log and keeps what it adds; gives the session's files of its
-/// Yard Log's folder whose text changed.
+/// What keeping an event did: whether its event id was recorded before, and the session's files
+/// of its Yard Log's folder whose text changed.
+struct Keeping {
+    before: bool,
+    files: Vec<(SessionFile, String)>,
+}
+
+/// Appends `event` to its session's log and keeps what it adds.
 fn keep(
     home: &Home,
     kept: &mut HashMap<String, SessionKept>,
     event: &Event,
     arrival: &Arrival,
-) -> Result<Vec<(SessionFile, String)>, String> {
+) -> Result<Keeping, String> {
     let tree = arrival.store.tree().display().to_string();
     let branch = arrival.store.branch().to_owned();
     if !kept.contains_key(&event.session_key()) && kept.len() >= SESSIONS_KEPT {
@@ -428,10 +447,14 @@ fn keep(
         .or_insert_with(|| replay(home, &event.session_key()));
     let place_key = (tree.clone(), branch.clone());
     if session.receipts.contains(event.receipt.as_ref())? {
-        return Ok(session
+        let files = session
             .logs
             .get(&place_key)
-            .map_or_else(Vec::new, |kept| kept.texts(SessionFile::ALL)));
+            .map_or_else(Vec::new, |kept| kept.texts(SessionFile::ALL));
+        return Ok(Keeping {
+            before: true,
+            files,
+        });
     }
     let mut line = event.posted.clone();
     if let Some(receipt) = &event.receipt {
@@ -453,7 +476,10 @@ fn keep(
         session.adapter.as_ref(),
         &mut session.live,
     );
-    Ok(kept.texts(changed))
+    Ok(Keeping {
+        before: false,
+        files: kept.texts(changed),
+    })
 }
 
 mod hints;

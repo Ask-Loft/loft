@@ -13,6 +13,7 @@ import secrets
 import shlex
 import subprocess
 import uuid
+from datetime import datetime, timezone
 from pathlib import Path
 
 CLAUDE_MODEL = "claude-opus-5-5"
@@ -25,6 +26,9 @@ ROOT = HERE.parent.parent
 SETTINGS = HERE / "reviewer-settings.json"
 CLAUDE_TOOLS = ("Agent", "Bash", "Read", "Skill")
 NO_DIFF = "the reviewer never read the diff"
+# Each count of a model's request in Claude's modelUsage, by the name `loft yard usage` gives it.
+CLAUDE_COUNTS = {"input": "inputTokens", "cacheRead": "cacheReadInputTokens",
+                 "cacheWrite": "cacheCreationInputTokens", "output": "outputTokens"}
 
 
 def read_only_rule() -> str:
@@ -65,6 +69,14 @@ class Target:
         no path filter and no pipe count, nor any other range."""
         return unwrapped(command).strip() == self.diff
 
+    def saved_to(self, command: str) -> str | None:
+        """The file a shell command wrote exactly this round's diff into, and nothing more, as a
+        reviewer does with a diff too large to be shown; commands after `&&` are its own."""
+        first = unwrapped(command).split("&&")[0].strip()
+        prefix = f"{self.diff} > "
+        path = first[len(prefix):].strip() if first.startswith(prefix) else ""
+        return path if path and not any(c in path for c in " ;|&<>") else None
+
 
 def unwrapped(command: str) -> str:
     """A command without the shell Codex runs it through (`/bin/zsh -lc '…'`)."""
@@ -75,6 +87,17 @@ def unwrapped(command: str) -> str:
     if len(words) == 3 and words[0].endswith("sh") and words[1] in ("-c", "-lc"):
         return words[2]
     return command
+
+
+def counts(usage: dict, names: dict[str, str]) -> dict:
+    """The counts `usage` reports, by the names `loft yard usage` gives them; a count it leaves
+    out stays out, so that Loft counts it as unreported rather than as zero."""
+    return {loft: usage[key] for loft, key in names.items() if type(usage.get(key)) is int}
+
+
+def utc_now() -> str:
+    """The time now in UTC, to the second, as Loft writes a time."""
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def path_free(text: str, out: Path) -> str:
@@ -93,7 +116,7 @@ def path_free(text: str, out: Path) -> str:
 class Run:
     """One reviewer's run on a target: its command, and what it left."""
 
-    name = label = model = ident_noun = raw_suffix = ""
+    name = label = model = host = ident_noun = raw_suffix = ""
 
     def __init__(self, target: Target, out: Path, effort: str) -> None:
         self.target, self.effort, self.out = target, effort, out
@@ -101,9 +124,13 @@ class Run:
         self.text = self.ident = self.tokens = self.error = ""
         self.read_the_diff = False
         self.events: list[dict] = []
+        # The requests the reviewer made, each a model and its counts, as its output names them.
+        self.requests: list[dict] = []
+        self.started = self.ended = ""
 
     def name_files(self, suffix: str) -> None:
         self.key = f"{self.target.short}-{suffix}"
+        self.task_id = f"review-{self.name}-{self.key}"
         self.review_path = self.out / f"{self.key}-{self.name}.md"
         self.raw_path = self.out / f"{self.key}-{self.name}.{self.raw_suffix}"
 
@@ -131,6 +158,7 @@ class Run:
 
     def execute(self, prompt: str) -> None:
         """Run the reviewer to its end and keep what it left; a failure is kept, never raised."""
+        self.started = utc_now()
         try:
             done = subprocess.run(
                 self.command(prompt), cwd=ROOT, capture_output=True, text=True,
@@ -141,6 +169,7 @@ class Run:
             self.judge(done.returncode, done.stderr)
         except Exception as error:  # A run's failure is its task's reason, not a traceback.
             self.error = self.error or f"{type(error).__name__}: {error}"
+        self.ended = utc_now()
         self.set_aside()
 
     def fail(self, reason: str) -> None:
@@ -174,17 +203,37 @@ class Run:
             "active": f"{head}, reviewing {where}.",
             "done": f"{head}, reviewed {where}; {self.ident_noun} {self.ident}; "
                     f"tokens: {self.tokens}. Review: {self.review_path.name}",
-            "open": f"{head}, on {where} failed: {path_free(self.error, self.out)}",
+            "open": f"{head}, on {where} failed: {path_free(self.error, self.out)}"
+                    + (f"; tokens: {self.tokens}" if self.tokens else ""),
         }[state]
-        return {
-            "id": f"review-{self.name}-{self.key}", "kind": "task", "stage": stage,
+        task = {
+            "id": self.task_id, "kind": "task", "stage": stage,
             "title": f"{self.label} review of {self.target.short}", "state": state,
             "detail": detail,
         }
+        if self.ident:
+            # Assigned to the reviewer's session once it is known, so that the run's tokens
+            # count toward the task's stage.
+            task["assignee"] = {"host": self.host, "session": self.ident}
+        return task
+
+    def usage(self) -> dict | None:
+        """The run's requests as `loft yard usage` reads them, recorded by its task, each with an
+        event id of its own and the run's end as its time, so that recording them again counts
+        them once; with the run's start and end, which make its turn. Nothing while the run made
+        no request or its session is unknown."""
+        if not (self.requests and self.ident):
+            return None
+        at = {"at": self.ended} if self.ended else {}
+        requests = [{"eventId": f"{self.task_id}-{r['model']}", **r, **at} for r in self.requests]
+        span = {key: value for key, value in (("started", self.started), ("ended", self.ended))
+                if value}
+        return {"host": self.host, "session": self.ident, "task": self.task_id, **span,
+                "requests": requests}
 
 
 class ClaudeRun(Run):
-    name, label, model = "claude", "Claude /code-review", CLAUDE_MODEL
+    name, label, model, host = "claude", "Claude /code-review", CLAUDE_MODEL, "claude-code"
     ident_noun, raw_suffix = "session", "jsonl"
 
     def __init__(self, *args, **kwargs) -> None:
@@ -220,44 +269,55 @@ class ClaudeRun(Run):
             self.error = "Claude printed no result"
             return
         self.text = result.get("result") or ""
+        # The top-level usage of a print-mode result can read zero; each model's own counts,
+        # subagents included, are in modelUsage, which a failed result gives too.
+        self.read_usage(result.get("modelUsage") or {})
         if result.get("is_error") or result.get("subtype") != "success":
             self.error = f"Claude ended with {result.get('subtype')}: {self.text[:400]}"
             return
-        self.read_the_diff = any(self.target.is_diff(c) for c in succeeded_commands(self.events))
-        # The top-level usage of a print-mode result can read zero; each model's own counts,
-        # subagents included, are in modelUsage.
-        models = result.get("modelUsage") or {}
+        # The diff counts as read where it was shown, or saved to a file the reviewer then read.
+        read_files = {call.get("file_path") for call in succeeded_calls(self.events, "Read")}
+        self.read_the_diff = any(
+            self.target.is_diff(command) or self.target.saved_to(command) in read_files
+            for command in (call.get("command", "") for call in succeeded_calls(self.events, "Bash"))
+        )
+        self.review_path.write_text(self.text)
+
+    def read_usage(self, models: dict) -> None:
+        """Keep each model's counts, as requests and in words."""
 
         def total(key: str) -> int:
             return sum(usage.get(key, 0) for usage in models.values())
 
+        # A model with no count of its own adds nothing, and would empty the document.
+        self.requests = [{"model": model, "tokens": tokens} for model, usage in models.items()
+                         if (tokens := counts(usage, CLAUDE_COUNTS))]
+        if not models:
+            self.tokens = "none reported per model, so none are counted"
+            return
         self.tokens = (
             f"input {total('inputTokens')}, cache read {total('cacheReadInputTokens')}, "
             f"cache write {total('cacheCreationInputTokens')}, output {total('outputTokens')}; "
             f"models that ran: {', '.join(models) or 'unknown'}"
         )
-        self.review_path.write_text(self.text)
-
-    def task(self, stage: str, state: str) -> dict:
-        return {**super().task(stage, state),
-                "assignee": {"host": "claude-code", "session": self.ident}}
 
 
-def succeeded_commands(events: list[dict]) -> list[str]:
-    """The Bash commands of a Claude stream, its subagents' included, whose result was no error."""
+def succeeded_calls(events: list[dict], tool: str) -> list[dict]:
+    """The inputs of a Claude stream's calls of `tool`, its subagents' included, whose result was
+    no error."""
     calls, succeeded = {}, set()
     for event in events:
         content = (event.get("message") or {}).get("content")
         for block in content if isinstance(content, list) else []:
-            if block.get("type") == "tool_use" and block.get("name") == "Bash":
-                calls[block.get("id")] = (block.get("input") or {}).get("command", "")
+            if block.get("type") == "tool_use" and block.get("name") == tool:
+                calls[block.get("id")] = block.get("input") or {}
             elif block.get("type") == "tool_result" and not block.get("is_error"):
                 succeeded.add(block.get("tool_use_id"))
-    return [command for id_, command in calls.items() if id_ in succeeded]
+    return [given for id_, given in calls.items() if id_ in succeeded]
 
 
 class CodexRun(Run):
-    name, label, model = "codex", "Codex", CODEX_MODEL
+    name, label, model, host = "codex", "Codex", CODEX_MODEL, "codex"
     ident_noun, raw_suffix = "thread", "jsonl"
 
     def command(self, prompt: str) -> list[str]:
@@ -281,7 +341,10 @@ class CodexRun(Run):
                 self.ident = event.get("thread_id", "")
             elif kind == "turn.completed":
                 completed = True
-                self.tokens = codex_tokens(event.get("usage") or {})
+                usage = event.get("usage") or {}
+                self.tokens = codex_tokens(usage)
+                tokens = codex_counts(usage)
+                self.requests = [{"model": self.model, "tokens": tokens}] if tokens else []
             elif kind == "turn.failed":
                 self.error = (event.get("error") or {}).get("message", "the turn failed")
             elif kind == "error":
@@ -304,6 +367,18 @@ def codex_tokens(usage: dict) -> str:
         f"output {usage.get('output_tokens', 0)}, reasoning "
         f"{usage.get('reasoning_output_tokens', 0)}"
     )
+
+
+def codex_counts(usage: dict) -> dict:
+    """Codex's counts as `loft yard usage` names them: Codex's input holds the cached tokens,
+    which Loft counts apart, and Codex reports no cache write."""
+    tokens = counts(usage, {"cacheRead": "cached_input_tokens", "output": "output_tokens"})
+    total, cached = usage.get("input_tokens"), tokens.get("cacheRead")
+    # The fresh input is the total less the cached part. Without the cached count, or with one
+    # above the total, it is unknown, so it is left out, unreported, rather than guessed.
+    if isinstance(total, int) and cached is not None and total >= cached:
+        tokens["input"] = total - cached
+    return tokens
 
 
 def codex_commands(events: list[dict]) -> list[dict]:

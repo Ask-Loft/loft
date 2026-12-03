@@ -17,6 +17,7 @@ from unittest import mock
 
 import probe
 import review
+import reviewers
 from reviewers import ClaudeRun, CodexRun, Target, json_lines, path_free
 
 BASE, HEAD = "a" * 40, "b" * 40
@@ -46,7 +47,8 @@ def codex_stream(*items: dict, completed: bool = True, errors: int = 0) -> str:
     events += [{"type": "error", "message": "Reconnecting... 1/5"}] * errors
     events += [{"type": "item.completed", "item": item} for item in items]
     if completed:
-        events.append({"type": "turn.completed", "usage": {"input_tokens": 7}})
+        usage = {"input_tokens": 7, "cached_input_tokens": 4, "output_tokens": 2}
+        events.append({"type": "turn.completed", "usage": usage})
     return lines(*events)
 
 
@@ -97,6 +99,44 @@ class ClaudeRunTests(Fixture):
         self.assertIn("FileNotFoundError", run.error)
 
 
+def claude_saving(path: str, read: bool) -> str:
+    """A Claude stream in which the reviewer saved the diff to `path`, read it or not, then
+    answered."""
+    calls = [{"type": "tool_use", "id": "t1", "name": "Bash",
+              "input": {"command": f"{DIFF} > {path} && wc -l {path}"}}]
+    results = [{"type": "tool_result", "tool_use_id": "t1", "is_error": False}]
+    if read:
+        calls.append({"type": "tool_use", "id": "t2", "name": "Read", "input": {"file_path": path}})
+        results.append({"type": "tool_result", "tool_use_id": "t2", "is_error": False})
+    return lines(
+        {"type": "assistant", "message": {"content": calls}},
+        {"type": "user", "message": {"content": results}},
+        {"type": "result", "subtype": "success", "is_error": False, "result": "No findings.",
+         "modelUsage": {"claude-opus-5-5": {"inputTokens": 3, "outputTokens": 5}}},
+    )
+
+
+class SavedDiffTests(Fixture):
+    def judged(self, stdout: str) -> ClaudeRun:
+        run = ClaudeRun(TARGET, self.out, "high")
+        run.read(stdout)
+        run.judge(0, "")
+        return run
+
+    def test_a_diff_saved_to_a_file_the_reviewer_read_is_a_review(self) -> None:
+        self.assertEqual(self.judged(claude_saving("/tmp/x/diff.txt", read=True)).error, "")
+
+    def test_a_diff_saved_but_never_read_is_no_review(self) -> None:
+        self.assertIn("never read the diff", self.judged(claude_saving("/tmp/x/diff.txt", False)).error)
+
+    def test_only_the_exact_diff_saved_whole_counts(self) -> None:
+        for command in (f"{DIFF} -- src > /tmp/d", f"git diff --stat {BASE}...{HEAD} > /tmp/d",
+                        f"{DIFF} > /tmp/d; cat /etc/passwd", f"{DIFF} | head > /tmp/d"):
+            with self.subTest(command=command):
+                self.assertIsNone(TARGET.saved_to(command))
+        self.assertEqual(TARGET.saved_to(f"{DIFF} > /tmp/d && wc -l /tmp/d"), "/tmp/d")
+
+
 class CodexRunTests(Fixture):
     def reviewed(self, stdout: str) -> CodexRun:
         run = CodexRun(TARGET, self.out, "high")
@@ -117,6 +157,126 @@ class CodexRunTests(Fixture):
 
     def test_a_run_whose_diff_failed_is_no_review(self) -> None:
         self.assertIn("never read the diff", self.reviewed(codex_stream(command(DIFF, 1))).error)
+
+    def test_its_task_is_assigned_to_its_thread_once_the_thread_is_known(self) -> None:
+        run = CodexRun(TARGET, self.out, "high")
+        self.assertNotIn("assignee", run.task("s", "active"))
+        run.read(codex_stream(command(DIFF, 0)))
+        self.assertEqual(run.task("s", "done")["assignee"], {"host": "codex", "session": "th1"})
+
+
+class UsageTests(Fixture):
+    def test_a_claude_run_records_one_request_per_model_by_its_task(self) -> None:
+        models = {"claude-opus-5-5": {"inputTokens": 3, "cacheReadInputTokens": 9,
+                                      "cacheCreationInputTokens": 1, "outputTokens": 5},
+                  "claude-haiku-5-5": {"inputTokens": 2, "outputTokens": 1}}
+        run = ClaudeRun(TARGET, self.out, "high")
+        run.read(claude_stream(DIFF, modelUsage=models))
+        usage = run.usage()
+        self.assertEqual((usage["host"], usage["session"], usage["task"]),
+                         ("claude-code", run.ident, run.task_id))
+        self.assertEqual(usage["requests"], [
+            {"eventId": f"{run.task_id}-claude-opus-5-5", "model": "claude-opus-5-5",
+             "tokens": {"input": 3, "cacheRead": 9, "cacheWrite": 1, "output": 5}},
+            # A count Claude leaves out stays out, unreported rather than zero.
+            {"eventId": f"{run.task_id}-claude-haiku-5-5", "model": "claude-haiku-5-5",
+             "tokens": {"input": 2, "output": 1}},
+        ])
+
+    def test_a_codex_run_counts_its_cached_input_apart_from_its_input(self) -> None:
+        run = CodexRun(TARGET, self.out, "high")
+        run.read(codex_stream(command(DIFF, 0)))
+        self.assertEqual(run.usage(), {"host": "codex", "session": "th1", "task": run.task_id,
+                                       "requests": [{"eventId": f"{run.task_id}-gpt-6.2-astra",
+                                                     "model": "gpt-6.2-astra",
+                                                     "tokens": {"cacheRead": 4, "output": 2,
+                                                                "input": 3}}]})
+
+    def test_a_finished_run_names_its_span_and_times_each_request_at_its_end(self) -> None:
+        run = ClaudeRun(TARGET, self.out, "high")
+        stream = claude_stream(DIFF)
+        with mock.patch.object(run, "command", return_value=[sys.executable, "-c",
+                                                             f"print({stream!r})"]):
+            run.execute("prompt")
+        usage = run.usage()
+        self.assertTrue(usage["started"] <= usage["ended"])
+        self.assertEqual({r["at"] for r in usage["requests"]}, {usage["ended"]})
+
+    def test_a_failed_claude_result_keeps_its_tokens(self) -> None:
+        models = {"claude-opus-5-5": {"inputTokens": 3, "outputTokens": 5}}
+        run = ClaudeRun(TARGET, self.out, "high")
+        run.read(claude_stream(DIFF, subtype="error_max_turns", is_error=True, modelUsage=models))
+        self.assertIn("error_max_turns", run.error)
+        self.assertEqual(len(run.usage()["requests"]), 1)
+        self.assertIn("tokens: input 3", run.task("s", "open")["detail"])
+
+    def test_a_codex_cached_count_above_its_input_leaves_the_input_out(self) -> None:
+        usage = {"input_tokens": 3, "cached_input_tokens": 5, "output_tokens": 1}
+        self.assertEqual(reviewers.codex_counts(usage), {"cacheRead": 5, "output": 1})
+
+    def test_a_codex_usage_without_its_cached_count_leaves_the_input_out(self) -> None:
+        usage = {"input_tokens": 100, "output_tokens": 1}
+        self.assertEqual(reviewers.codex_counts(usage), {"output": 1})
+
+    def test_a_model_without_counts_is_left_out_and_a_flag_is_no_count(self) -> None:
+        models = {"claude-opus-5-5": {"inputTokens": 3, "outputTokens": True},
+                  "claude-haiku-5-5": {"costUSD": 0.01}}
+        run = ClaudeRun(TARGET, self.out, "high")
+        run.read(claude_stream(DIFF, modelUsage=models))
+        self.assertEqual([r["tokens"] for r in run.usage()["requests"]], [{"input": 3}])
+
+    def test_a_claude_result_without_model_usage_says_none_are_counted(self) -> None:
+        run = ClaudeRun(TARGET, self.out, "high")
+        run.read(claude_stream(DIFF, modelUsage={}))
+        self.assertIsNone(run.usage())
+        self.assertIn("none reported per model", run.task("s", "done")["detail"])
+        said = io.StringIO()
+        with mock.patch("sys.stderr", said):
+            self.assertTrue(review.Yard("stage", "me", "claude-code").record_usage(run))
+        self.assertIn("reported no tokens per model", said.getvalue())
+
+    def test_a_run_that_made_no_request_records_none(self) -> None:
+        run = CodexRun(TARGET, self.out, "high")
+        run.read(codex_stream(command(DIFF, 0), completed=False))
+        self.assertIsNone(run.usage())
+        self.assertTrue(review.Yard("stage", "me", "claude-code").record_usage(run))
+
+    def loft(self, script: str) -> Path:
+        loft = self.out / "loft"
+        loft.write_text(f"#!/bin/sh\n{script}\n")
+        loft.chmod(0o755)
+        return loft
+
+    def counted(self, script: str) -> tuple[bool, str]:
+        self.loft(script)
+        run = CodexRun(TARGET, self.out, "high")
+        run.read(codex_stream(command(DIFF, 0)))
+        yard, stderr = review.Yard("stage", "me", "claude-code"), io.StringIO()
+        with mock.patch.dict(os.environ, {"PATH": f"{self.out}:/bin:/usr/bin"}), \
+                mock.patch("sys.stderr", stderr):
+            return yard.record_usage(run), stderr.getvalue()
+
+    def test_the_runs_document_reaches_loft_yard_usage(self) -> None:
+        seen = self.out / "seen"
+        counted, _ = self.counted(f'echo "$@" > {seen}.args; cat > {seen}')
+        self.assertTrue(counted)
+        self.assertTrue(seen.with_suffix(".args").read_text().startswith("yard usage --input -"))
+        self.assertEqual(json.loads(seen.read_text())["session"], "th1")
+
+    def test_a_loft_without_the_command_leaves_the_tokens_in_the_task_and_succeeds(self) -> None:
+        counted, said = self.counted("echo \"error: unrecognized subcommand 'usage'\" >&2; exit 2")
+        self.assertTrue(counted)
+        self.assertIn("has no `loft yard usage`", said)
+
+    def test_any_other_usage_error_of_loft_is_a_failure(self) -> None:
+        counted, said = self.counted("echo \"error: unexpected argument '--tree'\" >&2; exit 2")
+        self.assertFalse(counted)
+        self.assertNotIn("has no `loft yard usage`", said)
+
+    def test_a_record_that_loft_refuses_is_reported(self) -> None:
+        counted, said = self.counted('echo refused; exit 1')
+        self.assertFalse(counted)
+        self.assertIn("refused", said)
 
 
 class DiffTests(unittest.TestCase):
@@ -230,7 +390,7 @@ class TargetTests(unittest.TestCase):
 class FinishTests(Fixture):
     def finish(self, git) -> tuple[bool, CodexRun, mock.Mock]:
         run, yard = CodexRun(TARGET, self.out, "high"), mock.Mock()
-        yard.record.return_value = True
+        yard.record.return_value = yard.record_usage.return_value = True
         with mock.patch("review.git", git), mock.patch("sys.stderr"):
             return review.finish(run, TARGET, yard), run, yard
 
@@ -239,6 +399,14 @@ class FinishTests(Fixture):
         self.assertTrue(recorded)
         self.assertEqual(run.error, "")
         yard.record.assert_called_once_with([run])
+        yard.record_usage.assert_called_once_with(run)
+
+    def test_tokens_are_counted_only_once_yard_log_took_the_runs_end(self) -> None:
+        run, yard = CodexRun(TARGET, self.out, "high"), mock.Mock()
+        yard.record.return_value = False
+        with mock.patch("review.git", stub_git()), mock.patch("sys.stderr"):
+            self.assertFalse(review.finish(run, TARGET, yard))
+        yard.record_usage.assert_not_called()
 
     def test_a_run_during_which_head_moved_fails_and_records_its_end(self) -> None:
         recorded, run, yard = self.finish(stub_git(head="c" * 40))

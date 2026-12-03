@@ -5,6 +5,10 @@ links for the areas the change touches.
 
 Get the diff with exactly this command and nothing around it: {diff}
 
+Run it so even when the diff is large: where its output is saved to a file instead of shown,
+read that file in parts. Path-filtered or summarized diffs may help you after it, never in
+its place, since the review counts only when that exact command ran.
+
 What the author tells you about the change:
 
 {context}
