@@ -1,0 +1,42 @@
+key: 01a2377e-15e6-710d-a0f4-3619a03329ce
+slug: an-assembly-is-a-kind-of-yard-log
+title: "An Assembly is a kind of Yard Log"
+context: "The redesigned Yard page follows one piece of work along a fixed line of five stations, from the discussion that agrees what to build to the pull request that ships it. That work needs a record of its own: its number, its name, its line and the station of each step. Yard Log already records the work on each branch, block by block, with every version of every block, and it merges by key."
+state:
+  kind: proposed
+drivers:
+  - key: 01a2377e-15e6-710d-a0f4-361a717b2bb5
+    kind: local
+    label: "No second history"
+    statement: "Every version of what the Assembly records is kept once, as Yard Log keeps every version of its blocks."
+  - key: 01a2377e-15e6-710d-a0f4-361b226a0394
+    kind: local
+    label: "One format step"
+    statement: "Teammates on an older `loft` meet one new format, not two."
+  - key: 01a2377e-15e6-710d-a0f4-361ce86b7888
+    kind: local
+    label: "No Assembly without its Yard Log"
+    statement: "An Assembly and the Yard Log of its branch cannot exist apart."
+options:
+  - key: 01a2377e-15e6-710d-a0f4-361d065225cd
+    title: "A section of Yard Log's root"
+    description: "The root holds an `assembly` section with the number, name, line and drop, each stage holds its station, and both come with `yardlog/3`."
+  - key: 01a2377e-15e6-710d-a0f4-361e267d0475
+    title: "A file beside Yard Log"
+    description: "`.yard/<branch>/assembly.yaml`, in a format of its own, holds the number, name, line and drop; the stations still need `yardlog/3`."
+  - key: 01a2377e-15e6-710d-a0f4-361f00747cc1
+    title: "A store outside the branch"
+    description: "The machine's `~/.yard/`, or a server, holds the Assemblies and points to their branches."
+consequences:
+  - key: 01a2377e-15e6-710d-a0f4-362065ed1bfd
+    kind: obligation
+    statement: "Yard Log moves to `yardlog/3`, and an open Yard Log written by a newer `loft` is read only in part, and never written, by an older one."
+  - key: 01a2377e-15e6-710d-a0f4-3621a357cacd
+    kind: risk
+    statement: "An Assembly's number is provisional until the merge settles it, since two people may start the same number."
+  - key: 01a2377e-15e6-710d-a0f4-3622f983330f
+    kind: cost
+    statement: "The agent cuts the Assembly's branch itself, since Yard Client checks nothing out."
+subjects:
+  - role: affected
+    node: 01a2377e-15ef-72f6-a525-6c9c9e07da5a

@@ -1,0 +1,96 @@
+key: 01a2377e-15f0-72f6-894d-85ba11c7cecb
+slug: see-a-station-s-record
+name: "See a station's record"
+body: |
+  Each station's record shows what came out of it and how it got there. Above every record stand the order and, once written, the spec diff, the two documents the rest of the work answers to. Below them, the station shows the blocks of its own stages: its study, its questions and the decisions they became, and what it sends for approval.
+
+  The page answers and approves, but never starts work: Approve and Reject act on the block the agent sent, and the chat stays in the agent's own window.
+realizes:
+  - 01a16469-559e-73c4-85f2-71a8fdbbeaf7
+  - 01a16469-559e-73c4-85f2-71a94f0aa021
+requirements:
+  - key: 01a2377e-15f0-72f6-894d-85bbbf49bbab
+    statement:
+      form: ubiquitous
+      system: "The page"
+      shall: "show above every station's record the Assembly's order, in the state it has reached."
+    criteria:
+      - key: 01a2377e-15f0-72f6-894d-85bcc79bf31c
+        name: "An order not yet sent reads as not written yet."
+      - key: 01a2377e-15f0-72f6-894d-85bdec4fa450
+        name: "An order sent and not decided reads as waiting on the person's approval, with the time it was sent and the controls to approve or reject it."
+      - key: 01a2377e-15f0-72f6-894d-85be514dfb2b
+        name: "An agreed order reads as agreed, with who agreed it and when, opened to its first part with the rest folded."
+      - key: 01a2377e-15f0-72f6-894d-85bfbcd6141e
+        name: "Each amendment of the order is shown after it, with its date and its state."
+  - key: 01a2377e-15f0-72f6-894d-85c03493ae78
+    statement:
+      form: ubiquitous
+      system: "The page"
+      shall: "show below the order the spec diff that serves the gate spec approved, once the agent has sent it."
+    criteria:
+      - key: 01a2377e-15f0-72f6-894d-85c1939a0033
+        name: "The spec diff shows the Feature Groups, Features, Requirements and criteria it adds and changes, marked by their kind and label."
+      - key: 01a2377e-15f0-72f6-894d-85c267fdd52d
+        name: "The spec diff shows the number of nodes and decisions it adds and the number it changes."
+      - key: 01a2377e-15f0-72f6-894d-85c3e9837a8c
+        name: "A spec diff sent and not decided shows the controls to approve or reject it."
+  - key: 01a2377e-15f0-72f6-894d-85c4080e49c1
+    statement:
+      form: ubiquitous
+      system: "The page"
+      shall: "show in a station's record the blocks of the station's stages: its study, its questions and decisions, and what it sends for approval."
+    criteria:
+      - key: 01a2377e-15f0-72f6-894d-85c5cbe70a49
+        name: "The study counts the reads of code and of the specification, and lists each subagent run and each note."
+      - key: 01a2377e-15f0-72f6-894d-85c619ae5354
+        name: "Each question the station asked shows where it was asked, and once answered, the decision it became."
+      - key: 01a2377e-15f0-72f6-894d-85c7e915dadf
+        name: "Open questions are answered where they are asked, with one control that sends every answer."
+  - key: 01a2377e-15f0-72f6-894d-85c8f6e9c14d
+    statement:
+      form: ubiquitous
+      system: "The page"
+      shall: "show in Build's record the plan and a row for each of its tasks, with what each is done when."
+    criteria:
+      - key: 01a2377e-15f0-72f6-894d-85c928491fda
+        name: "The tasks show the number of them done out of the number in the plan."
+      - key: 01a2377e-15f0-72f6-894d-85cad15529d9
+        name: "A task paused by a question shows the question it waits on."
+  - key: 01a2377e-15f0-72f6-894d-85cb4b39f00b
+    statement:
+      form: ubiquitous
+      system: "The page"
+      shall: "show in QA's record its proof, its checks and its findings."
+    criteria:
+      - key: 01a2377e-15f0-72f6-894d-85ccc9eff0e0
+        name: "The proof shows the number of the spec diff's criteria that have a passing test, out of the number it adds and changes."
+      - key: 01a2377e-d8d0-7713-8cfb-a40f83a1324d
+        name: "The proof lists each criterion of the spec diff with the tests linked to it."
+      - key: 01a2377e-15f0-72f6-894d-85cd27916cdd
+        name: "The checks show `loft check`, `loft reconcile`, the review and the whole gate, each passed, failed or not yet run."
+      - key: 01a2377e-15f0-72f6-894d-85ce816f0330
+        name: "The findings show the number of them fixed out of the number found."
+      - key: 01a2377e-d8d0-7713-8cfb-a410e0ae01e3
+        name: "The findings list each finding with the fix that closed it."
+  - key: 01a2377e-15f0-72f6-894d-85cfd5053ba5
+    statement:
+      form: ubiquitous
+      system: "The page"
+      shall: "show in Ship's record the ship request and, once approved, each step of the shipping."
+    criteria:
+      - key: 01a2377e-15f0-72f6-894d-85d0d2fb95c3
+        name: "The ship request shows what approving it does, with the controls to approve or reject it."
+      - key: 01a2377e-15f0-72f6-894d-85d1db2b2060
+        name: "The shipping shows the approval, the pull request with its address, the merge, and the publish with the labels it gave."
+  - key: 01a2377e-15f0-72f6-894d-85d22a8f1010
+    statement:
+      form: event_driven
+      when: "the person rejects a block that serves a gate on the page"
+      system: "the page"
+      shall: "ask for the reason and the station the Assembly goes to before it sends the rejection."
+    criteria:
+      - key: 01a2377e-15f0-72f6-894d-85d34ee31939
+        name: "The rejection is not sent without a reason."
+      - key: 01a2377e-15f0-72f6-894d-85d4b5a49156
+        name: "A rejection of the plan also asks whether it concerns the whole plan or one task."

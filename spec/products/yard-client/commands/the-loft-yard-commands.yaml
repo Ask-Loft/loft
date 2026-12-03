@@ -4,7 +4,7 @@ name: "The `loft yard` commands"
 body: |
   The `loft yard` commands are Yard Client's one way in: the mod reaches Yard Log through them, and so may any other host or a person at a terminal. Each command follows the rules every `loft` command follows, and a command opts into the rules below by listing the tag `yard-command` on its Feature, which the command tests hold it to.
 
-  The commands are `read`, `write`, `wait`, `withdraw`, `close`, `published`, `answer`, `continue`, `task`, `serve`, `upgrade`, `protocol`, `consultation`, `codex hook` and `codex watch`. A nested command's schema name joins its command words with hyphens. A host may run them every few seconds, so none of them sends a command event or asks for an update.
+  The commands are `read`, `write`, `wait`, `withdraw`, `close`, `published`, `answer`, `continue`, `task`, `serve`, `upgrade`, `protocol`, `consultation`, `assembly start`, `codex hook` and `codex watch`. A nested command's schema name joins its command words with hyphens. A host may run them every few seconds, so none of them sends a command event or asks for an update.
 realizes:
   - 01a12ff0-f5e5-7095-8fa8-24b707fdee97
   - 01a12ff0-f5e5-7095-8fa8-24b80bc83d86
@@ -26,8 +26,8 @@ requirements:
     statement:
       form: ubiquitous
       system: "A `loft yard` command"
-      shall: "take the base branch from Yard Log's root, where `loft yard write` recorded it when it opened Yard Log."
-    body: "The base branch is the one a branch is merged into, and the one whose tip decides whether Yard Log was closed by the merge. It is recorded once, when Yard Log is opened, by the `loft yard write` that opens it: the branch its `--base <branch>` names; else the local branch that git's reflog says the branch was created from, so that a branch cut from another feature branch is compared with that branch; else the branch its `--default-base <branch>` names; else `develop`. The Loft mod passes its `baseBranch` setting as `--default-base`. No other command takes either option, so a command run by hand checks a merge against the same branch as the mod and the page."
+      shall: "take the base branch from Yard Log's root, where the command that opened Yard Log recorded it."
+    body: "The base branch is the one a branch is merged into, and the one whose tip decides whether Yard Log was closed by the merge. It is recorded once, when Yard Log is opened, by the `loft yard write` or `loft yard assembly start` that opens it: the branch its `--base <branch>` names; else the local branch that git's reflog says the branch was created from, so that a branch cut from another feature branch is compared with that branch; else the branch its `--default-base <branch>` names; else `develop`. The Loft mod passes its `baseBranch` setting as `--default-base`. No other command takes either option, so a command run by hand checks a merge against the same branch as the mod and the page."
     criteria:
       - key: 01a1647b-208d-7169-85c8-9a4d3e3ebd74
         name: "Yard Log opened by a `loft yard write` without `--base`, on a branch that git's reflog says was created from another local branch, records that branch as its base branch."
@@ -43,6 +43,10 @@ requirements:
         name: "A `loft yard write` with `--base` to Yard Log already open leaves the base branch its root records as it was."
       - key: 01a16621-e7bc-7707-b123-2164410db0f5
         name: "Every command and the page check whether a merge closed Yard Log against the base branch its root records."
+      - key: 01a2377e-15ef-72f6-a525-6d05638e0f44
+        name: "Yard Log opened by `loft yard assembly start` records its base branch by the same rule, from its own `--base` and `--default-base`."
+      - key: 01a2377e-15ef-72f6-a525-6d0690686b66
+        name: "The Loft mod runs `loft yard assembly start` with `--default-base` set to its `baseBranch` setting, and never with `--base`."
   - key: 01a1646f-546d-7042-befd-ea53b8737c7d
     statement:
       form: ubiquitous
@@ -66,7 +70,7 @@ requirements:
       form: ubiquitous
       system: "A `loft yard` command"
       shall: "give in its result Yard Log's revision and the address of the branch's Yard Log on the page."
-    body: "This rule binds the commands that act on a branch's Yard Log: `read`, `write`, `wait`, `withdraw`, `close`, `published` and `answer`."
+    body: "This rule binds the commands that act on a branch's Yard Log: `read`, `write`, `wait`, `withdraw`, `close`, `published`, `answer` and `assembly start`."
     criteria:
       - key: 01a1646f-546d-7042-befd-ea59dc5f73ee
         name: "The address is that of the page server `~/.yard/server.json` names, with the tree and the branch."

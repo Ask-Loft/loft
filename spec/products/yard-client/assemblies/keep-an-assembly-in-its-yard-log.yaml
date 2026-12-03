@@ -1,0 +1,56 @@
+key: 01a2377e-15ef-72f6-a525-6c9c9e07da5a
+slug: keep-an-assembly-in-its-yard-log
+name: "Keep an Assembly in its Yard Log"
+body: "An Assembly keeps nothing outside its branch's Yard Log. The root says that Yard Log is an Assembly's and holds what Yard Log cannot say otherwise: the Assembly's number, its name, its line and, once dropped, its drop. Everything else, its station, its order, its decisions, its plan and its record, is read from Yard Log's blocks, and whether it shipped from git."
+tags:
+  - git
+realizes:
+  - 01a16469-559e-73c4-85f2-71a7729da1ec
+  - 01a16469-559e-73c4-85f2-71b305365c69
+  - 01a16469-559e-73c4-85f2-71b98f3a0df7
+requirements:
+  - key: 01a2377e-15ef-72f6-a525-6c9d8c6b2bcb
+    statement:
+      form: ubiquitous
+      system: "Yard Log of an Assembly"
+      shall: "hold in its root an `assembly` section with the Assembly's number, its line, its name and, once the Assembly is dropped, its drop."
+    criteria:
+      - key: 01a2377e-15ef-72f6-a525-6c9ecd6980c3
+        name: "The line of every Assembly is `yard`."
+      - key: 01a2377e-15ef-72f6-a525-6c9f767a18fc
+        name: "A drop holds the Act of the close that dropped the Assembly and the reason given."
+      - key: 01a2377e-15ef-72f6-a525-6ca0522baf56
+        name: "Yard Log whose root holds no `assembly` section is a plain Yard Log, read and written as before."
+      - key: 01a2377e-15ef-72f6-a525-6ca17828f095
+        name: "An `assembly` section that names a line this `loft` does not know is refused, naming the line."
+  - key: 01a2377e-15ef-72f6-a525-6ca2cffe8b5a
+    statement:
+      form: event_driven
+      when: "an agent reads Yard Log of an Assembly"
+      system: "`loft yard read`"
+      shall: "give the Assembly's number, name, line and station, and each stage's station."
+    criteria:
+      - key: 01a2377e-15ef-72f6-a525-6ca34d064235
+        name: "The station given is the station of the first active stage in the line's order."
+      - key: 01a2377e-15ef-72f6-a525-6ca4ba647c59
+        name: "A read of a plain Yard Log gives no Assembly."
+  - key: 01a2377e-15ef-72f6-a525-6ca5f69ee8de
+    statement:
+      form: optional
+      where: "Yard Log is an Assembly's"
+      system: "`loft yard write`"
+      shall: "refuse a new stage that names no station, naming the stations."
+    criteria:
+      - key: 01a2377e-15ef-72f6-a525-6ca62953bad5
+        name: "No file is changed."
+  - key: 01a2377e-15ef-72f6-a525-6ca7c0e36b27
+    statement:
+      form: unwanted
+      if: "an agent writes an `assembly` section to Yard Log that is open"
+      system: "`loft yard write`"
+      shall: "refuse the batch and say that only `loft yard assembly start` makes Yard Log an Assembly's."
+    criteria:
+      - key: 01a2377e-15ef-72f6-a525-6ca8c769e1ac
+        name: "No file is changed."
+      - key: 01a2377e-15ef-72f6-a525-6ca989064b61
+        name: "A plain Yard Log stays plain, whatever its branch."

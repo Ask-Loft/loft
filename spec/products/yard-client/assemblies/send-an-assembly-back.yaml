@@ -1,0 +1,67 @@
+key: 01a2377e-15ef-72f6-a525-6cbb72c010ae
+slug: send-an-assembly-back
+name: "Send an Assembly back"
+body: |
+  A rejection at a gate carries a reason, and the person picks where the Assembly goes: it stays at the station of the rejected block, and the agent revises the block and sends a new version, or it goes back to an earlier station. A plan rejected because the spec is wrong goes back to Specify, and a ship request rejected because a test is missing goes back to Build or QA.
+
+  The order is never reopened: it changes only by an amendment that both agree on, which sends the Assembly back to Specify.
+realizes:
+  - 01a16469-559e-73c4-85f2-71a7729da1ec
+  - 01a16469-559e-73c4-85f2-71a8fdbbeaf7
+  - 01a16469-559e-73c4-85f2-71a94f0aa021
+  - 01a16469-559e-73c4-85f2-71b98f3a0df7
+requirements:
+  - key: 01a2377e-15ef-72f6-a525-6cbc611ff42d
+    statement:
+      form: event_driven
+      when: "the person rejects a block that serves a gate"
+      system: "Yard Client"
+      shall: "record with the rejection the station the Assembly goes to: the station of the block, or an earlier station after Order."
+    criteria:
+      - key: 01a2377e-15ef-72f6-a525-6cbdfc187b78
+        name: "A rejection that names no station keeps the Assembly at the station of the rejected block."
+      - key: 01a2377e-15ef-72f6-a525-6cbe69cb0b3d
+        name: "A rejection of the plan may send the Assembly back to Specify."
+      - key: 01a2377e-15ef-72f6-a525-6cbf794bec85
+        name: "A rejection of the ship request may send the Assembly back to Specify, Build or QA."
+      - key: 01a2377e-15ef-72f6-a525-6cc06f083aaf
+        name: "The page's rejection offers the station of the block and each earlier station after Order, with the station of the block chosen."
+      - key: 01a2377e-15ef-72f6-a525-6cc12e87a372
+        name: "A rejection in the terminal names its station the same way."
+  - key: 01a2377e-15ef-72f6-a525-6cc21ebec05a
+    statement:
+      form: unwanted
+      if: "a rejection names Order or a station after the station of the rejected block"
+      system: "Yard Client"
+      shall: "refuse the rejection and name the stations it may send the Assembly to."
+    criteria:
+      - key: 01a2377e-15ef-72f6-a525-6cc316d105fc
+        name: "Nothing is recorded."
+  - key: 01a2377e-15ef-72f6-a525-6cc47d3541a1
+    statement:
+      form: event_driven
+      when: "the person sends an Assembly back to an earlier station"
+      system: "Yard Client"
+      shall: "unpass every gate that ends that station or lies after it, and place the Assembly there."
+    criteria:
+      - key: 01a2377e-15ef-72f6-a525-6cc5d6bed8bd
+        name: "An Assembly sent back to Specify reads the gates spec approved, plan approved and ship approved as not passed until their blocks are approved again."
+      - key: 01a2377e-15ef-72f6-a525-6cc688bfa3b0
+        name: "An Assembly sent back to Build reads the gates plan approved and ship approved as not passed, and the gate spec approved as passed."
+      - key: 01a2377e-15ef-72f6-a525-6cc77aff1c43
+        name: "The approvals that had passed those gates keep their outcomes in Yard Log's history."
+      - key: 01a2377e-15ef-72f6-a525-6cc89e6d11c0
+        name: "The Assembly's station reads as the station it was sent back to, with the reason."
+      - key: 01a2377e-15ef-72f6-a525-6cc9a917885e
+        name: "The agent's next read gives the station the Assembly was sent back to and the reason."
+  - key: 01a2377e-15ef-72f6-a525-6cca88ab9bb9
+    statement:
+      form: state_driven
+      while: "the ship request of an Assembly is approved and its branch is not yet merged"
+      system: "Yard Client"
+      shall: "let the person send the Assembly back to Build or QA with a reason."
+    criteria:
+      - key: 01a2377e-15ef-72f6-a525-6ccbed20cfff
+        name: "Sending it back unpasses the gate ship approved."
+      - key: 01a2377e-15ef-72f6-a525-6ccc683fdb0f
+        name: "The Assembly reads as sent back, with the reason, the station and the Act of the person who sent it."

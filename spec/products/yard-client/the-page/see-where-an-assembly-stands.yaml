@@ -1,0 +1,43 @@
+key: 01a2377e-15f0-72f6-894d-85deb21e7631
+slug: see-where-an-assembly-stands
+name: "See where an Assembly stands"
+body: "The head of an Assembly's view names it and draws its line: the five stations as a rail, with each gate marked where it stands on it. The rail is how the person follows the work and reaches each station's record."
+realizes:
+  - 01a16469-559e-73c4-85f2-71a8fdbbeaf7
+  - 01a16469-559e-73c4-85f2-71a94f0aa021
+requirements:
+  - key: 01a2377e-15f0-72f6-894d-85dfa1a7850c
+    statement:
+      form: ubiquitous
+      system: "The page"
+      shall: "head an Assembly's view with its number, its name, the time it was started and, once shipped, the time it shipped."
+    criteria:
+      - key: 01a2377e-15f0-72f6-894d-85e0cf288116
+        name: "The head names the tree the Assembly belongs to beside its number."
+      - key: 01a2377e-15f0-72f6-894d-85e1f9e1b7f6
+        name: "A dropped Assembly's head says that it was dropped, when and why."
+  - key: 01a2377e-15f0-72f6-894d-85e2acc87d12
+    statement:
+      form: ubiquitous
+      system: "The page"
+      shall: "draw an Assembly's line as its five stations in order, each with its state, and its four gates where they stand on it, each with its state."
+    criteria:
+      - key: 01a2377e-15f0-72f6-894d-85e389a021f2
+        name: "A station reads as `at work`, `waits on you`, done with the time it took, or not reached."
+      - key: 01a2377e-15f0-72f6-894d-85e4fde47bdd
+        name: "A gate reads as not reached, waiting on the person, or passed with the time it passed."
+      - key: 01a2377e-15f0-72f6-894d-85e5bcabd477
+        name: "The Assembly's station is marked as the current one."
+      - key: 01a2377e-15f0-72f6-894d-85e6e8f2a5b0
+        name: "A station the Assembly was sent back to shows the reason it was sent back."
+  - key: 01a2377e-15f0-72f6-894d-85e709a0088e
+    statement:
+      form: event_driven
+      when: "the person picks a station on the line"
+      system: "the page"
+      shall: "show that station's record below the line."
+    criteria:
+      - key: 01a2377e-15f0-72f6-894d-85e80407e263
+        name: "The current station's record is shown when the view opens."
+      - key: 01a2377e-15f0-72f6-894d-85e9039efe01
+        name: "A station not reached shows that it is not reached yet."
