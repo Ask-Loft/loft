@@ -115,7 +115,7 @@ class Run:
         detail = {
             "active": f"{head}, reviewing {where}.",
             "done": f"{head}, reviewed {where}; {self.ident_noun} {self.ident}; "
-                    f"tokens: {self.tokens}. Review: {self.review_path}",
+                    f"tokens: {self.tokens}. Review: {self.review_path.name}",
             "open": f"{head}, on {where} failed: {self.error}",
         }[state]
         return {
@@ -158,13 +158,17 @@ class ClaudeRun(Run):
         if data.get("is_error") or data.get("subtype") not in (None, "success"):
             self.error = f"Claude ended with {data.get('subtype')}: {self.text[:400]}"
             return
-        usage = data.get("usage") or {}
-        ran = ", ".join(data.get("modelUsage") or {}) or "unknown"
+        # The top-level usage of a print-mode result can read zero; each model's own counts,
+        # subagents included, are in modelUsage.
+        models = data.get("modelUsage") or {}
+
+        def total(key: str) -> int:
+            return sum(usage.get(key, 0) for usage in models.values())
+
         self.tokens = (
-            f"input {usage.get('input_tokens', 0)}, cache read "
-            f"{usage.get('cache_read_input_tokens', 0)}, cache write "
-            f"{usage.get('cache_creation_input_tokens', 0)}, output "
-            f"{usage.get('output_tokens', 0)}; models that ran: {ran}"
+            f"input {total('inputTokens')}, cache read {total('cacheReadInputTokens')}, "
+            f"cache write {total('cacheCreationInputTokens')}, output {total('outputTokens')}; "
+            f"models that ran: {', '.join(models) or 'unknown'}"
         )
         self.review_path.write_text(self.text)
 
