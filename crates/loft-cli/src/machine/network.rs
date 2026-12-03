@@ -57,17 +57,28 @@ pub fn post_json(url: &str, body: &[u8], left: Duration) -> Option<u16> {
     Some(response.status().as_u16())
 }
 
-/// An adapter's authenticated post to the local Yard page server, with no redirects or Origin.
-pub fn post_local_json(port: u16, path: &str, token: &str, body: &[u8]) -> bool {
+/// An adapter's authenticated post to the local Yard page server, with no redirects or Origin:
+/// the body of its answer, read up to 1 MiB, or none where the post failed or its answer was no
+/// success.
+pub fn post_local_json(port: u16, path: &str, token: &str, body: &[u8]) -> Option<Vec<u8>> {
     if token.is_empty() || !matches!(path, "/api/events" | "/api/heard" | "/api/register") {
-        return false;
+        return None;
     }
-    agent(LIMIT, "loft-yard")
+    let mut response = agent(LIMIT, "loft-yard")
         .post(format!("http://127.0.0.1:{port}{path}"))
         .header("Content-Type", "application/json")
         .header("Authorization", &format!("Bearer {token}"))
         .send(body)
-        .is_ok_and(|response| response.status().is_success())
+        .ok()?;
+    if !response.status().is_success() {
+        return None;
+    }
+    response
+        .body_mut()
+        .with_config()
+        .limit(1 << 20)
+        .read_to_vec()
+        .ok()
 }
 
 /// `GET`s `url` within `left`, asking for GitHub's JSON, following no redirect, and gives the

@@ -56,9 +56,9 @@
           "type": "string"
         },
         "counted": {
-          "description": "How many requests the document gave and the command recorded",
+          "description": "How many of the document's requests were new to the session's event log and counted",
           "type": "integer",
-          "minimum": 1
+          "minimum": 0
         },
         "recorded": {
           "description": "How the requests were recorded: posted to the page server that runs, or written under its lock where none runs",
@@ -203,7 +203,8 @@
             "input",
             "task",
             "page-server",
-            "events"
+            "events",
+            "tree"
           ]
         },
         "message": {

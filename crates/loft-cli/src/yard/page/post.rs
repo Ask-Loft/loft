@@ -7,11 +7,23 @@ use yardlog_store::home::{Home, HomeFile};
 
 /// Posts `body` to `path` of the page server on `port`; whether it accepted it.
 pub fn post(home: &Home, port: u16, path: &str, body: &Value) -> bool {
+    reply(home, port, path, body).is_some()
+}
+
+/// Posts `body` as [`post`] does, and gives the page server's answer, or none where it did not
+/// accept the post or its answer is no JSON.
+pub fn answer(home: &Home, port: u16, path: &str, body: &Value) -> Option<Value> {
+    serde_json::from_slice(&reply(home, port, path, body)?).ok()
+}
+
+/// The body of the page server's answer to `body`, where it accepted it.
+fn reply(home: &Home, port: u16, path: &str, body: &Value) -> Option<Vec<u8>> {
     let Ok(Some(token)) = home.read(HomeFile::Token) else {
-        return false;
+        return None;
     };
     let token = String::from_utf8_lossy(&token);
-    crate::machine::network::post_local_json(port, path, token.trim(), body.to_string().as_bytes())
+    let body = body.to_string();
+    crate::machine::network::post_local_json(port, path, token.trim(), body.as_bytes())
 }
 
 /// Posts `body`, one event or a batch of them, to the page server `~/.yard/server.json` names
