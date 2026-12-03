@@ -7,9 +7,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { beforeEach, test } from 'node:test';
 
-import { add, h } from '../../yard-page/lib/dom.js';
-import { named } from '../../yard-page/views/loft/index.js';
-import { linkState, traceView } from '../../yard-page/views/loft/trace.js';
+import { add, h } from '../../yard-page/dom.js';
+import { named } from '../../yard-page/loft/index.js';
+import { linkState, traceView } from '../../yard-page/loft/trace.js';
 
 beforeEach(forget);
 

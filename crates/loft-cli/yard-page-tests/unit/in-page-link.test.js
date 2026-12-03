@@ -6,7 +6,7 @@ import './dom.js';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { html, inline } from '../../yard-page/lib/dom.js';
+import { html, inline } from '../../yard-page/dom.js';
 
 /** A block's Markdown as `loft` renders `Text[^1]` with its footnote. */
 const FOOTNOTED = `<p>Text<sup class="footnote-ref"><a href="#fn-1" id="fnref-1" data-footnote-ref>1</a></sup></p>

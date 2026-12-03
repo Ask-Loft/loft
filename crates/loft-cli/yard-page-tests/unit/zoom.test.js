@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { LEAST, MOST, fit, pan, percent, zoomAt } from '../../yard-page/model/zoom.js';
+import { LEAST, MOST, fit, pan, percent, zoomAt } from '../../yard-page/diagrams/scale.js';
 
 const stage = { width: 1000, height: 600 };
 

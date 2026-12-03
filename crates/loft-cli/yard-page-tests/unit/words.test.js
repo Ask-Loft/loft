@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { MOST_PAIRS, compareWords } from '../../yard-page/model/words.js';
+import { MOST_PAIRS, compareWords } from '../../yard-page/loft/words.js';
 
 /** The runs as text, each removed run in [-…-] and each added one in {+…+}. */
 function marked(runs) {

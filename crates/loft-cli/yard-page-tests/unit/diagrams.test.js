@@ -9,9 +9,9 @@ import { readFileSync } from 'node:fs';
 import { beforeEach, test } from 'node:test';
 
 import { draw, drawAll, theme } from '../../yard-page/diagrams/diagrams.js';
-import { h, inline } from '../../yard-page/lib/dom.js';
-import * as modal from '../../yard-page/lib/modal.js';
-import { loftView } from '../../yard-page/views/loft/index.js';
+import { h, inline } from '../../yard-page/dom.js';
+import * as modal from '../../yard-page/shell/modal.js';
+import { loftView } from '../../yard-page/loft/index.js';
 
 const window = /** @type {any} */ (globalThis.window);
 globalThis.requestAnimationFrame = (callback) => setTimeout(callback, 0);

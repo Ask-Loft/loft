@@ -2,8 +2,8 @@
 import { forget, root } from './dom.js';
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
-import { acceptRecommendations, choose, readyToSend, say, toSend } from '../../yard-page/model/answers.js';
-import { submissionPanel } from '../../yard-page/views/answering.js';
+import { acceptRecommendations, choose, readyToSend, say, toSend } from '../../yard-page/answers/answers.js';
+import { submissionPanel } from '../../yard-page/answers/answering.js';
 import { question } from './fixtures.js';
 
 beforeEach(forget);

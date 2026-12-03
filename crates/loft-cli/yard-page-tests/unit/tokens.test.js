@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { beforeEach, test } from 'node:test';
 
-import { tokensView } from '../../yard-page/views/tokens.js';
+import { tokensView } from '../../yard-page/activity/tokens.js';
 import { act, log, stage } from './fixtures.js';
 
 beforeEach(forget);

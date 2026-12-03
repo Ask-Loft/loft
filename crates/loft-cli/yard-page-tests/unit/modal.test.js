@@ -5,8 +5,8 @@ import { forget, root } from './dom.js';
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 
-import { h } from '../../yard-page/lib/dom.js';
-import * as modal from '../../yard-page/lib/modal.js';
+import { h } from '../../yard-page/dom.js';
+import * as modal from '../../yard-page/shell/modal.js';
 
 const window = /** @type {any} */ (globalThis.window);
 

@@ -1,18 +1,18 @@
 // The Yard page: the list of Yard Logs the page server serves and, at its own address, one
 // branch's Yard Log, kept up with every change through the page server's stream.
 
-import * as api from './lib/api.js';
-import { h, replace } from './lib/dom.js';
+import * as api from './answers/api.js';
+import { h, replace } from './dom.js';
 import { drawAll } from './diagrams/diagrams.js';
-import { latest } from './lib/latest.js';
-import * as prefs from './lib/prefs.js';
-import { format, parse } from './lib/route.js';
-import { held as sideHeld, edge as sideEdge } from './lib/side-width.js';
-import { wantedBy } from './model/change.js';
-import { settle } from './views/gantt.js';
-import { failedLog, logHead, logView } from './views/log.js';
-import { sidebar, title, welcome } from './views/trees.js';
-import { openWaiting, waitingModal } from './views/waiting.js';
+import { latest } from './shell/latest.js';
+import * as prefs from './prefs.js';
+import { format, parse } from './route.js';
+import { held as sideHeld, edge as sideEdge } from './shell/side-width.js';
+import { wantedBy } from './shell/change.js';
+import { settle } from './activity/gantt.js';
+import { failedLog, logHead, logView } from './activity/log.js';
+import { sidebar, title, welcome } from './shell/trees.js';
+import { openWaiting, waitingModal } from './activity/waiting.js';
 
 const state = {
   /** @type {any} */ listing: null,
@@ -65,7 +65,7 @@ let pending = null;
 let wanting = { listing: false, log: false };
 /**
  * Loads again soon, once, however many changes arrive together: what each of them asks for.
- * @param {import('./model/change.js').Change} [change]
+ * @param {import('./shell/change.js').Change} [change]
  */
 function refresh(change = { all: true }) {
   const wanted = wantedBy(change, parse(location.hash));
@@ -124,7 +124,7 @@ function render() {
     waitingModal(null, { tree: route.tree, branch: route.branch, refresh, notify });
   } else {
     const scrolled = scrollOf(main);
-    /** @type {import('./views/log.js').LogContext} */
+    /** @type {import('./activity/log.js').LogContext} */
     const context = {
       tree: route.tree,
       branch: route.branch,
@@ -279,7 +279,7 @@ function reveal(id) {
 
 /**
  * The Yard Log a route names, without the stage and the block chosen in it.
- * @param {import('./lib/route.js').Route | null} route
+ * @param {import('./route.js').Route | null} route
  */
 function logOf(route) {
   return route ? { tree: route.tree, branch: route.branch } : null;

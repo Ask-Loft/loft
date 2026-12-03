@@ -5,10 +5,10 @@ import { forget } from './dom.js';
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 
-import { blocksByKey, decisionsByQuestion } from '../../yard-page/model/log.js';
-import { line, summary } from '../../yard-page/model/consultation.js';
-import { gantt } from '../../yard-page/views/gantt.js';
-import { timeline } from '../../yard-page/views/timeline.js';
+import { blocksByKey, decisionsByQuestion } from '../../yard-page/activity/yard-log.js';
+import { line, summary } from '../../yard-page/activity/consulted.js';
+import { gantt } from '../../yard-page/activity/gantt.js';
+import { timeline } from '../../yard-page/activity/timeline.js';
 import { MAIN, log, stage } from './fixtures.js';
 
 beforeEach(forget);

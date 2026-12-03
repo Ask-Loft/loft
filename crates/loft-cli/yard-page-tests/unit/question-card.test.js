@@ -7,11 +7,11 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { beforeEach, test } from 'node:test';
 
-import { clear } from '../../yard-page/model/answers.js';
-import { blocksByKey, decisionsByQuestion } from '../../yard-page/model/log.js';
-import { submissionPanel } from '../../yard-page/views/answering.js';
-import { card } from '../../yard-page/views/blocks.js';
-import { letter } from '../../yard-page/views/question-card.js';
+import { clear } from '../../yard-page/answers/answers.js';
+import { blocksByKey, decisionsByQuestion } from '../../yard-page/activity/yard-log.js';
+import { submissionPanel } from '../../yard-page/answers/answering.js';
+import { card } from '../../yard-page/activity/blocks.js';
+import { letter } from '../../yard-page/answers/question-card.js';
 import { answer, log, question, stage } from './fixtures.js';
 
 beforeEach(forget);

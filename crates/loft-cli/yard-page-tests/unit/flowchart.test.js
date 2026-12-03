@@ -9,7 +9,7 @@ import { beforeEach, test } from 'node:test';
 import { gunzipSync } from 'node:zlib';
 
 import { FLOWCHART } from '../../yard-page/diagrams/flowchart.js';
-import { graphOf, lines, pathOf, placed, sizeOf, styleOf } from '../../yard-page/model/flowchart.js';
+import { graphOf, lines, pathOf, placed, sizeOf, styleOf } from '../../yard-page/diagrams/layout.js';
 import { flowchartSvg } from '../../yard-page/diagrams/flowchart-svg.js';
 
 beforeEach(forget);

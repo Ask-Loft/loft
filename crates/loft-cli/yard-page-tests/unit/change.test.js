@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { wantedBy } from '../../yard-page/model/change.js';
+import { wantedBy } from '../../yard-page/shell/change.js';
 
 const shown = { tree: '/work/shelf', branch: 'feat/a' };
 

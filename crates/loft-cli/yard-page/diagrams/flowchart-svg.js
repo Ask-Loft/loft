@@ -4,8 +4,8 @@
 // Colors come from the page's stylesheet through classes, so that a change of scheme recolors a
 // flowchart without laying it out again; only a node's own `style` or `classDef` is written on it.
 
-import { svg } from '../lib/dom.js';
-import { PAD, TITLE, pathOf } from '../model/flowchart.js';
+import { svg } from '../dom.js';
+import { PAD, TITLE, pathOf } from './layout.js';
 import { cardSvg, panelSvg } from './spec-svg.js';
 
 /** The room around the flowchart, and the radius of an edge's elbows, in pixels. */
@@ -99,7 +99,7 @@ function markers(id) {
 
 /**
  * The flowchart `layout` gives, as an SVG of its own size.
- * @param {ReturnType<typeof import('../model/flowchart.js').placed>} layout
+ * @param {ReturnType<typeof import('./layout.js').placed>} layout
  * @param {string} id unique on the page, for the arrowheads' markers
  * @param {string} [name] what the diagram is, for a reader
  */

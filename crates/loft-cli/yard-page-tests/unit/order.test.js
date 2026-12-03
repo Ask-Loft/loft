@@ -2,10 +2,10 @@
 import { forget, root } from './dom.js';
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
-import { blocksByKey, decisionsByQuestion, openSubmissions, waitingBlocks } from '../../yard-page/model/log.js';
-import { submissionPanel } from '../../yard-page/views/answering.js';
-import { card } from '../../yard-page/views/blocks.js';
-import { timeline } from '../../yard-page/views/timeline.js';
+import { blocksByKey, decisionsByQuestion, openSubmissions, waitingBlocks } from '../../yard-page/activity/yard-log.js';
+import { submissionPanel } from '../../yard-page/answers/answering.js';
+import { card } from '../../yard-page/activity/blocks.js';
+import { timeline } from '../../yard-page/activity/timeline.js';
 import { act, block, log, open, question, stage } from './fixtures.js';
 
 beforeEach(forget);

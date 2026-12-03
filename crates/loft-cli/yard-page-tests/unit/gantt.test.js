@@ -5,8 +5,8 @@ import { forget, root } from './dom.js';
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 
-import { FOLD_AFTER, chart, minimumWidth, place, scale, ticks } from '../../yard-page/model/gantt.js';
-import { NAMES, columnWidth, gantt } from '../../yard-page/views/gantt.js';
+import { FOLD_AFTER, chart, minimumWidth, place, scale, ticks } from '../../yard-page/activity/lanes.js';
+import { NAMES, columnWidth, gantt } from '../../yard-page/activity/gantt.js';
 import { EXPLORE, MAIN, act, answer, block, log, stage } from './fixtures.js';
 
 beforeEach(forget);

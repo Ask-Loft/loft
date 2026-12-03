@@ -6,9 +6,9 @@ import { forget, root } from './dom.js';
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 
-import { ABOVE, LEAST, dockHeight } from '../../yard-page/lib/dock.js';
-import * as modal from '../../yard-page/lib/modal.js';
-import * as prefs from '../../yard-page/lib/prefs.js';
+import { ABOVE, LEAST, dockHeight } from '../../yard-page/shell/dock.js';
+import * as modal from '../../yard-page/shell/modal.js';
+import * as prefs from '../../yard-page/prefs.js';
 
 const window = /** @type {any} */ (globalThis.window);
 

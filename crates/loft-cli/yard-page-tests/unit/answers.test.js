@@ -6,8 +6,8 @@ import { forget, root } from './dom.js';
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, test } from 'node:test';
 
-import { acceptRecommendations, choose, readyToSend, say, toSend, verdictToSend } from '../../yard-page/model/answers.js';
-import { sentWords, submissionPanel } from '../../yard-page/views/answering.js';
+import { acceptRecommendations, choose, readyToSend, say, toSend, verdictToSend } from '../../yard-page/answers/answers.js';
+import { sentWords, submissionPanel } from '../../yard-page/answers/answering.js';
 import { block, question } from './fixtures.js';
 
 /** @type {any[]} */

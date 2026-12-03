@@ -5,13 +5,13 @@ import { forget, root } from './dom.js';
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 
-import * as prefs from '../../yard-page/lib/prefs.js';
-import { blocksByKey, changedSince, decisionsByQuestion, grouped, guardMarks, ordered, stretches } from '../../yard-page/model/log.js';
-import { chart } from '../../yard-page/model/gantt.js';
-import { card } from '../../yard-page/views/blocks.js';
-import { failedLog, logHead, logView, unreadable } from '../../yard-page/views/log.js';
-import { KIND_ICONS, LIST, blockState, chosenStage, timeline } from '../../yard-page/views/timeline.js';
-import { format, parse } from '../../yard-page/lib/route.js';
+import * as prefs from '../../yard-page/prefs.js';
+import { blocksByKey, changedSince, decisionsByQuestion, grouped, guardMarks, ordered, stretches } from '../../yard-page/activity/yard-log.js';
+import { chart } from '../../yard-page/activity/lanes.js';
+import { card } from '../../yard-page/activity/blocks.js';
+import { failedLog, logHead, logView, unreadable } from '../../yard-page/activity/log.js';
+import { KIND_ICONS, LIST, blockState, chosenStage, timeline } from '../../yard-page/activity/timeline.js';
+import { format, parse } from '../../yard-page/route.js';
 import { readFileSync } from 'node:fs';
 import { EXPLORE, PERSON, act, answer, block, log, open, question, stage } from './fixtures.js';
 

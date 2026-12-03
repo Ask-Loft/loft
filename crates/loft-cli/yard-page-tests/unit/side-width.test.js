@@ -6,8 +6,8 @@ import { forget } from './dom.js';
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 
-import * as prefs from '../../yard-page/lib/prefs.js';
-import { BESIDE, FIRST, LEAST, MOST, edge, held, sideWidth } from '../../yard-page/lib/side-width.js';
+import * as prefs from '../../yard-page/prefs.js';
+import { BESIDE, FIRST, LEAST, MOST, edge, held, sideWidth } from '../../yard-page/shell/side-width.js';
 
 const window = /** @type {any} */ (globalThis.window);
 

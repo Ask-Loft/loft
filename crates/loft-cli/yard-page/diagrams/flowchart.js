@@ -2,8 +2,8 @@
 // its own face, ELK's layered layout places it, and the page draws it (`flowchart-svg.js`).
 // ELK is loaded the first time a flowchart is drawn, from the copy the page server serves.
 
-import { svg } from '../lib/dom.js';
-import { PAD, graphOf, placed } from '../model/flowchart.js';
+import { svg } from '../dom.js';
+import { PAD, graphOf, placed } from './layout.js';
 import { flowchartSvg } from './flowchart-svg.js';
 
 /** Whether `text` is a flowchart, which the page draws itself. */

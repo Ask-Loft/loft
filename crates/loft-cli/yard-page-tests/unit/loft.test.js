@@ -7,15 +7,15 @@ import { readFileSync } from 'node:fs';
 import { beforeEach, test } from 'node:test';
 import { gunzipSync } from 'node:zlib';
 
-import { add, h } from '../../yard-page/lib/dom.js';
-import { decisionView } from '../../yard-page/views/loft/decision.js';
-import { byRule, findingsView } from '../../yard-page/views/loft/findings.js';
-import { loftView, named } from '../../yard-page/views/loft/index.js';
-import { publishView } from '../../yard-page/views/loft/publish.js';
-import { CARD, CHIP, KIND_NAMES, MOST_BOXES, TRUNK, boxes, cut, evenPanels, extras, headOf, specGraph, trunks, unconstrained, wrap } from '../../yard-page/model/spec-graph.js';
-import { placed } from '../../yard-page/model/flowchart.js';
+import { add, h } from '../../yard-page/dom.js';
+import { decisionView } from '../../yard-page/loft/decision.js';
+import { byRule, findingsView } from '../../yard-page/loft/findings.js';
+import { loftView, named } from '../../yard-page/loft/index.js';
+import { publishView } from '../../yard-page/loft/publish.js';
+import { CARD, CHIP, KIND_NAMES, MOST_BOXES, TRUNK, boxes, cut, evenPanels, extras, headOf, specGraph, trunks, unconstrained, wrap } from '../../yard-page/diagrams/spec-graph.js';
+import { placed } from '../../yard-page/diagrams/layout.js';
 import { flowchartSvg } from '../../yard-page/diagrams/flowchart-svg.js';
-import { linkState, traceView } from '../../yard-page/views/loft/trace.js';
+import { linkState, traceView } from '../../yard-page/loft/trace.js';
 
 beforeEach(forget);
 

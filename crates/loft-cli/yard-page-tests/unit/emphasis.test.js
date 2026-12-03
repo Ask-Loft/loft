@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { beforeEach, test } from 'node:test';
 
-import { emphasis } from '../../yard-page/lib/emphasis.js';
+import { emphasis } from '../../yard-page/diagrams/emphasis.js';
 
 beforeEach(forget);
 

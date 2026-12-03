@@ -4,8 +4,8 @@
 // corner, do the same. Every wheel and gesture over the stage is its own, so neither the modal
 // nor the page behind it scrolls.
 
-import { h } from '../lib/dom.js';
-import { fit, pan, percent, zoomAt } from '../model/zoom.js';
+import { h } from '../dom.js';
+import { fit, pan, percent, zoomAt } from './scale.js';
 
 /** How far a step of the keys or the buttons zooms. */
 const STEP = 1.25;
@@ -33,7 +33,7 @@ export function ownSize(content) {
  * @param {HTMLElement} content
  */
 export function zoomStage(content) {
-  /** @type {import('../model/zoom.js').View} */
+  /** @type {import('./scale.js').View} */
   let view = { k: 1, x: 0, y: 0 };
   const shown = h('span', { class: 'zoom-percent', 'aria-live': 'polite' }, '100%');
   const stage = h(
@@ -47,7 +47,7 @@ export function zoomStage(content) {
   );
   const size = () => ({ width: stage.clientWidth, height: stage.clientHeight });
   const center = () => ({ x: stage.clientWidth / 2, y: stage.clientHeight / 2 });
-  /** @param {import('../model/zoom.js').View} next */
+  /** @param {import('./scale.js').View} next */
   const set = (next) => {
     view = next;
     const own = ownSize(content);

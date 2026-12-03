@@ -2,10 +2,10 @@
 import { forget } from './dom.js';
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
-import { chart } from '../../yard-page/model/gantt.js';
-import { gantt } from '../../yard-page/views/gantt.js';
-import { card } from '../../yard-page/views/blocks.js';
-import { blocksByKey, decisionsByQuestion } from '../../yard-page/model/log.js';
+import { chart } from '../../yard-page/activity/lanes.js';
+import { gantt } from '../../yard-page/activity/gantt.js';
+import { card } from '../../yard-page/activity/blocks.js';
+import { blocksByKey, decisionsByQuestion } from '../../yard-page/activity/yard-log.js';
 import { MAIN, block, log, stage } from './fixtures.js';
 
 beforeEach(forget);

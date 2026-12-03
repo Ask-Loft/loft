@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { html, inline } from '../../yard-page/lib/dom.js';
+import { html, inline } from '../../yard-page/dom.js';
 
 test('a link to a web address in a block’s Markdown opens in a new tab', () => {
   const block = html('<p><a href="https://example.com/a">a</a> and <a href="HTTP://example.com/b">b</a></p>');

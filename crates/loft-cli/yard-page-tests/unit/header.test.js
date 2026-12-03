@@ -9,9 +9,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { beforeEach, test } from 'node:test';
 
-import { add } from '../../yard-page/lib/dom.js';
-import * as prefs from '../../yard-page/lib/prefs.js';
-import { logHead, logView } from '../../yard-page/views/log.js';
+import { add } from '../../yard-page/dom.js';
+import * as prefs from '../../yard-page/prefs.js';
+import { logHead, logView } from '../../yard-page/activity/log.js';
 import { log, open, question, stage } from './fixtures.js';
 
 beforeEach(() => {
