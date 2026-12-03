@@ -83,7 +83,7 @@ pub struct Event {
 }
 
 /// The time an event gives, to the second: a fraction of a second is dropped.
-fn time(text: &str) -> Option<Time> {
+pub fn time(text: &str) -> Option<Time> {
     let whole = match (text.find('.'), text.strip_suffix('Z')) {
         (Some(dot), Some(_)) => format!("{}Z", &text[..dot]),
         _ => text.to_owned(),

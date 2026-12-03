@@ -46,3 +46,18 @@ fn recording_the_same_document_again_leaves_the_turn_as_it_was() {
     assert_eq!(output.status.code(), Some(0), "{result}");
     assert_eq!(turns(&yard), once);
 }
+
+#[test]
+fn two_runs_of_one_task_in_the_same_second_are_two_turns() {
+    let yard = reviewing();
+    usage(
+        &yard,
+        &run_of("r1", &[request("e1", "m", &counts(1, 0, 0, 1))]),
+    );
+    usage(
+        &yard,
+        &run_of("r1", &[request("e2", "m", &counts(1, 0, 0, 1))]),
+    );
+    let span = format!("  - started: {AT}\n    ended: {AT}\n");
+    assert_eq!(turns(&yard).matches(&span).count(), 2, "{}", turns(&yard));
+}

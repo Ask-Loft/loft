@@ -4,7 +4,6 @@ use serde_json::json;
 
 use super::{T1, counts, request, reviewing, run_of, stage_key, totals, usage};
 use crate::common::stderr;
-use crate::common::yard::EPOCH_TEXT;
 use crate::common::yard::events::log;
 
 #[test]
@@ -38,35 +37,6 @@ fn a_run_counts_toward_its_tasks_stage_as_its_sessions_main_agent_by_model() {
     let luna =
         "model: gpt-luna\n    input: 1\n    cacheRead: 2\n    cacheWrite: 3\n    output: 4\n";
     assert!(text.contains(luna), "{text}");
-}
-
-#[test]
-fn a_request_that_names_no_time_ends_when_the_command_runs() {
-    let yard = reviewing();
-    let mut timeless = request("e1", "gpt-astra", &counts(1, 0, 0, 1));
-    timeless.as_object_mut().unwrap().remove("at");
-    let (output, _) = usage(&yard, &run_of("r1", &[timeless]));
-    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
-    assert!(totals(&yard).contains(&format!("firstEnded: {EPOCH_TEXT}\n")));
-}
-
-#[test]
-fn an_untimed_request_recorded_again_keeps_its_first_time_and_counts_once() {
-    let yard = reviewing();
-    let mut timeless = request("e1", "gpt-astra", &counts(10, 0, 0, 1));
-    timeless.as_object_mut().unwrap().remove("at");
-    let run = run_of("r1", &[timeless]);
-    usage(&yard, &run);
-    // A later run of the command: were the time taken anew, its digest would differ.
-    let later = [("SOURCE_DATE_EPOCH", "1767229200")];
-    let (output, result) = super::usage_under(&yard, &run, &later);
-    assert_eq!(output.status.code(), Some(0), "{result}");
-    assert_eq!(result["counted"], 0);
-    assert!(
-        totals(&yard).contains("tokens:\n  input: 10\n"),
-        "{}",
-        totals(&yard)
-    );
 }
 
 #[test]
@@ -157,6 +127,20 @@ fn the_text_result_names_the_session_and_stage_as_plain_words() {
         String::from_utf8_lossy(&output.stdout),
         stderr(&output)
     );
-    let line = "Recorded 1 request(s) of session t1 toward stage `review` (written)";
+    let line = "Recorded 1 request(s) of session t1 for task `r1` toward stage `review` (written)";
     assert!(said.contains(line), "{said}");
+}
+
+#[test]
+fn a_time_with_a_fraction_of_a_second_counts_as_its_whole_second() {
+    let yard = reviewing();
+    let mut precise = request("e1", "m", &counts(1, 0, 0, 1));
+    precise["at"] = json!("2026-01-01T10:00:05.250Z");
+    let (output, result) = usage(&yard, &run_of("r1", &[precise]));
+    assert_eq!(output.status.code(), Some(0), "{result}");
+    assert!(
+        totals(&yard).contains("firstEnded: 2026-01-01T10:00:05Z\n"),
+        "{}",
+        totals(&yard)
+    );
 }

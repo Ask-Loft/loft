@@ -136,7 +136,9 @@ pub(super) fn message(error: Failure) -> String {
     match error {
         Failure::Usage(message) => message,
         Failure::Stopped(stop) => stop.lines.join("; "),
-        Failure::Refused { errors, .. } => json!(errors).to_string(),
+        Failure::Refused { errors, .. } | Failure::Partial { errors, .. } => {
+            json!(errors).to_string()
+        }
     }
 }
 

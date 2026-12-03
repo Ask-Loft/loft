@@ -12,13 +12,14 @@ mod record;
 use std::path::Path;
 
 use serde_json::{Value, json};
-use yardlog::{Agent, YardLog};
+use yardlog::{Actor, Agent, YardLog};
 use yardlog_store::Held;
 use yardlog_store::home::Home;
 
 use crate::finish::Finished;
 use crate::yard::args::UsageArgs;
 use crate::yard::branch::{self, Branch};
+use crate::yard::commands::answer;
 use crate::yard::failure::{self, Failure};
 use crate::yard::{input, now, working_tree};
 use document::Run;
@@ -32,9 +33,10 @@ pub fn run(root: &Path, args: &UsageArgs) -> Finished {
     failure::end(SCHEMA, as_json, done, |_, fields| {
         let text = |name: &str| fields[name].as_str().unwrap_or_default().to_owned();
         format!(
-            "Recorded {} request(s) of session {} toward stage `{}` ({})",
+            "Recorded {} request(s) of session {} for task `{}` toward stage `{}` ({})",
             fields["counted"],
             text("session"),
+            text("task"),
             text("stage"),
             text("recorded")
         )
@@ -44,25 +46,54 @@ pub fn run(root: &Path, args: &UsageArgs) -> Finished {
 fn attempt(dir: &Path, args: &UsageArgs) -> Result<(&'static str, Value), Failure> {
     let document = input::json(&args.input)?;
     let branch = Branch::locate(args.tree.as_deref().unwrap_or(dir), args.beyond.clone())?;
-    let held = branch.store.read()?;
+    // Yard Log is read settled, as every command reads it after a merge; the person settles it,
+    // as for a read that names no agent.
+    let held = branch.open(now()?, || person(&branch))?;
     let run = document::read(&document).map_err(|error| branch.refused(&held, vec![error]))?;
     let stage = stage_of(&branch, &held, &run)?;
     let home = Home::from_env().ok_or_else(Failure::no_home)?;
     in_its_tree(&branch, &held, &home, &run)?;
-    let events = record::events(&home, &run, branch.tree(), now()?);
-    let (recorded, answer) = record::record(&home, &events.events)?;
-    let errors = record::not_kept(&answer, &events);
-    if !errors.is_empty() {
-        return Err(branch.refused(&held, errors));
-    }
+    let events = record::events(&run, branch.tree());
+    // Under the lock, Yard Log is read again, since its task may have changed while it waited.
+    let check = || {
+        let now_held = branch.store.read()?;
+        match stage_of(&branch, &now_held, &run)? {
+            again if again == stage => Ok(()),
+            again => Err(branch.refused(&now_held, vec![moved(&run, &again)])),
+        }
+    };
+    let (recorded, answer) = record::record(&home, &events, check)?;
+    let (counted, errors) = record::kept(&answer, &events);
     let mut fields = branch.fields(branch::revision_of(&held));
     fields["session"] = json!(run.session);
     fields["host"] = json!(run.host);
     fields["task"] = json!(run.task.as_str());
     fields["stage"] = json!(stage);
-    fields["counted"] = json!(events.new.len());
+    fields["counted"] = json!(counted);
     fields["recorded"] = json!(recorded);
+    if !errors.is_empty() {
+        return Err(Failure::Partial {
+            outcome: "partial",
+            fields,
+            errors,
+        });
+    }
     Ok((OUTCOME, fields))
+}
+
+/// The person, who settles Yard Log where a merge left it unsettled.
+fn person(branch: &Branch) -> Result<Actor, Failure> {
+    let (name, email) = answer::person(branch)?;
+    Ok(Actor::Person { name, email })
+}
+
+/// The error of a task whose stage changed while the command waited for the lock.
+fn moved(run: &Run, stage: &str) -> Value {
+    let message = format!(
+        "the task `{}` moved to stage `{stage}` while the command waited, and counts there now",
+        run.task.as_str()
+    );
+    failure::error("task", &message)
 }
 
 /// The id of the stage the run's requests count toward: that of its task, which Yard Log must

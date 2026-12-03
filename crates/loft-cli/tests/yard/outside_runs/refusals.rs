@@ -193,3 +193,78 @@ fn a_yard_log_that_a_merge_into_its_base_branch_closed_counts_no_request() {
     yard.git = yard.git.clone().holding("develop", &root, "2222222");
     refused(&yard, &one("r1"), "closed", "the merge closed it");
 }
+
+#[test]
+fn a_request_without_a_time_or_with_a_null_time_is_refused() {
+    let yard = reviewing();
+    let mut run = one("r1");
+    run["requests"][0].as_object_mut().unwrap().remove("at");
+    refused(&yard, &run, "input", "`requests[0].at` is missing");
+    refused(
+        &yard,
+        &with_request("at", &Value::Null),
+        "input",
+        "`requests[0].at` is missing",
+    );
+}
+
+#[test]
+fn a_field_the_document_does_not_define_is_refused() {
+    let yard = reviewing();
+    let mut run = one("r1");
+    run["startedAt"] = json!("2026-01-01T10:00:00Z");
+    refused(
+        &yard,
+        &run,
+        "input",
+        "`startedAt` is no field of the document",
+    );
+    let run = with_request("time", &json!("2026-01-01T10:00:00Z"));
+    refused(
+        &yard,
+        &run,
+        "input",
+        "`requests[0].time` is no field of a request",
+    );
+}
+
+#[test]
+fn a_run_whose_end_comes_before_its_start_is_refused() {
+    let mut run = one("r1");
+    run["started"] = json!("2026-01-01T10:05:00Z");
+    run["ended"] = json!("2026-01-01T10:00:00Z");
+    refused(
+        &reviewing(),
+        &run,
+        "input",
+        "`ended` comes before `started`",
+    );
+}
+
+#[test]
+fn a_request_outside_the_runs_start_and_end_is_refused() {
+    let yard = reviewing();
+    let mut early = one("r1");
+    early["started"] = json!("2026-01-01T10:00:06Z");
+    refused(
+        &yard,
+        &early,
+        "input",
+        "`requests[0].at` comes before the run's start",
+    );
+    let mut late = one("r1");
+    late["ended"] = json!("2026-01-01T10:00:04Z");
+    refused(
+        &yard,
+        &late,
+        "input",
+        "`requests[0].at` comes after the run's end",
+    );
+}
+
+#[test]
+fn a_null_start_is_refused() {
+    let mut run = one("r1");
+    run["started"] = Value::Null;
+    refused(&reviewing(), &run, "input", "`started` is no UTC time");
+}

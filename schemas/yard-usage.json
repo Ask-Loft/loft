@@ -92,6 +92,86 @@
         "commonDir",
         "revision",
         "page",
+        "session",
+        "host",
+        "task",
+        "stage",
+        "counted",
+        "recorded",
+        "errors"
+      ],
+      "properties": {
+        "tree": {
+          "type": "string"
+        },
+        "branch": {
+          "type": "string"
+        },
+        "commonDir": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "page": {
+          "$ref": "#/$defs/page"
+        },
+        "session": {
+          "description": "The outside run's session",
+          "type": "string"
+        },
+        "host": {
+          "description": "The outside run's host",
+          "type": "string"
+        },
+        "task": {
+          "description": "The id of the task the run is recorded by",
+          "type": "string"
+        },
+        "stage": {
+          "description": "The id of the stage the requests count toward: the task's",
+          "type": "string"
+        },
+        "counted": {
+          "description": "How many of the document's requests were new to the session's event log and counted",
+          "type": "integer",
+          "minimum": 0
+        },
+        "recorded": {
+          "description": "How the requests were recorded: posted to the page server that runs, or written under its lock where none runs",
+          "enum": [
+            "posted",
+            "written"
+          ]
+        },
+        "schema": {
+          "const": "loft-yard-usage/1"
+        },
+        "outcome": {
+          "const": "partial"
+        },
+        "errors": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/error"
+          }
+        }
+      },
+      "description": "A batch the page server, or the command recording as it does, kept only in part: the requests counted, and an error for each event not kept. Exits 1."
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "outcome",
+        "tree",
+        "branch",
+        "commonDir",
+        "revision",
+        "page",
         "errors"
       ],
       "properties": {

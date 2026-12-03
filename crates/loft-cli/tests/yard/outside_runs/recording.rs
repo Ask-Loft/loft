@@ -129,12 +129,20 @@ fn rejected(yard: &Yard) -> Value {
     result
 }
 
+/// Asserts that `result` is the partial result of [`rejected`]: one request counted, and `e1`
+/// named as not kept.
+fn partial(result: &Value) {
+    assert_eq!(result["outcome"], "partial", "{result}");
+    assert_eq!(result["counted"], 1, "{result}");
+    assert!(
+        result["errors"].to_string().contains("`e1` was not kept"),
+        "{result}"
+    );
+}
+
 #[test]
 fn a_request_kept_in_part_is_named_with_the_number_counted_without_a_page_server() {
-    let result = rejected(&reviewing());
-    let errors = result["errors"].to_string();
-    assert!(errors.contains("e1"), "{result}");
-    assert!(errors.contains("1 request(s) counted"), "{result}");
+    partial(&rejected(&reviewing()));
 }
 
 #[test]
@@ -143,7 +151,29 @@ fn a_request_the_page_server_rejects_is_named_with_the_number_counted() {
     let server = served(&yard);
     let result = rejected(&yard);
     drop(server);
-    let errors = result["errors"].to_string();
-    assert!(errors.contains("e1"), "{result}");
-    assert!(errors.contains("1 request(s) counted"), "{result}");
+    partial(&result);
+}
+
+#[test]
+fn a_recorder_waits_too_where_server_json_names_a_page_server_that_no_longer_runs() {
+    let yard = reviewing();
+    drop(served(&yard));
+    let home = yard.scratch.home().join(".yard");
+    assert!(
+        home.join("server.json").is_file(),
+        "a stopped server leaves its file"
+    );
+    let held = yardlog_store::lock::lock(&home.join("server.lock")).unwrap();
+    let run = run_of("r1", &[request("e1", "m", &counts(3, 0, 0, 1))]);
+    let path = input(&yard, &run);
+    let child = yard.spawn_with(&["usage", "--input", &path], &[]);
+    thread::sleep(Duration::from_millis(300));
+    drop(held);
+    let output = child.wait_with_output().unwrap();
+    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
+    assert!(
+        totals(&yard).contains("tokens:\n  input: 3\n"),
+        "{}",
+        totals(&yard)
+    );
 }
