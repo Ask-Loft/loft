@@ -66,8 +66,9 @@ def usage_error(message: str) -> None:
 
 
 def changed(returncode: int) -> bool:
-    """What `git diff --quiet` says by its exit code; a code above 1 is a failure to compare."""
-    if returncode > 1:
+    """What `git diff --quiet` says by its exit code: 1 a change, 0 none, and any other code, a
+    signal's included, a failure to compare."""
+    if returncode not in (0, 1):
         raise ValueError(f"git could not compare the commits (exit {returncode})")
     return returncode == 1
 
@@ -75,7 +76,12 @@ def changed(returncode: int) -> bool:
 def host_and_session(host: str | None, session: str | None) -> tuple[str | None, str | None]:
     """The author's host and session: as given, else as the environment of the host names."""
     if host is None:
-        host = next((h for h, variable in SESSIONS.items() if os.environ.get(variable)), None)
+        hosts = [h for h, variable in SESSIONS.items() if os.environ.get(variable)]
+        if len(hosts) > 1:
+            # One host started from the other inherits its variable, so neither tells.
+            raise ValueError(f"both {' and '.join(SESSIONS[h] for h in hosts)} are set: name the "
+                             "author's host with --host")
+        host = hosts[0] if hosts else None
     if host is not None and session is None:
         session = os.environ.get(SESSIONS[host])
     return host, session
@@ -100,22 +106,52 @@ def arguments() -> argparse.Namespace:
     args.out = args.out.resolve()
     if args.out == ROOT or ROOT in args.out.parents:
         usage_error(f"--out must lie outside the tree, not in {ROOT}")
-    args.host, args.session = host_and_session(args.host, args.session)
-    if args.stage and not (args.host and args.session):
+    if args.stage is None:
+        return args
+    if not args.stage.strip():
+        usage_error("--stage is empty: name the stage, or leave the option out to record nothing")
+    if args.probe or args.dry_run:
+        usage_error("--stage records a review; --probe and --dry-run record nothing")
+    try:
+        args.host, args.session = host_and_session(args.host, args.session)
+    except ValueError as error:
+        usage_error(str(error))
+    if not (args.host and args.session):
         usage_error("--stage needs the author's --host and --session; neither could be inferred")
-    if args.stage and shutil.which("loft") is None:
+    if shutil.which("loft") is None:
         usage_error("--stage needs loft on PATH, to record the runs in Yard Log")
     return args
+
+
+def tree() -> tuple[str, str, str]:
+    """The checked-out commit, its branch, and what the tree holds beyond it, untracked files
+    included whatever git's configuration hides."""
+    return (
+        git("rev-parse", "--verify", "HEAD^{commit}"),
+        git("rev-parse", "--abbrev-ref", "HEAD"),
+        git("status", "--porcelain", "--untracked-files=all"),
+    )
+
+
+def moved(target: Target) -> str:
+    """How the tree moved from the target since the run began, or nothing."""
+    try:
+        head, branch, dirty = tree()
+    except subprocess.CalledProcessError as error:
+        return f"git could not read the tree: {error.stderr.strip()}"
+    if branch != target.branch:
+        return f"the branch {target.branch} is no longer checked out ({branch} is)"
+    if head != target.head:
+        return f"HEAD moved from {target.short} to {head[:12]}"
+    return "the tree holds uncommitted changes" if dirty else ""
 
 
 def target_of(base: str, to_review: bool) -> Target:
     """The checked-out commit against the base. To be reviewed, the tree must be clean, since the
     reviewers read its files, and the commit must differ from the base."""
     try:
-        head = git("rev-parse", "--verify", "HEAD^{commit}")
+        head, branch, dirty = tree()
         base_commit = git("rev-parse", "--verify", f"{base}^{{commit}}")
-        branch = git("rev-parse", "--abbrev-ref", "HEAD")
-        dirty = git("status", "--porcelain")
     except subprocess.CalledProcessError as error:
         usage_error(f"git: {error.stderr.strip()}; fetch {base} first")
     target = Target(base, base_commit, head, branch)
@@ -168,13 +204,23 @@ def main() -> int:
             print(f"\nCodex reads this prompt on standard input:\n\n{prompts['codex']}")
         return 0
     args.out.mkdir(parents=True, exist_ok=True)
+    for run in runs:
+        run.reserve()
     yard = Yard(args.stage, args.session, args.host)
     if not yard.record(runs, "active"):
         return 1
 
     def review(run: Run) -> bool:
-        # Each run records its own end as soon as it ends, whatever the other one does.
+        # Each run records its own end as soon as it ends, whatever the other one does, once the
+        # tree is checked again: the reviewer read its files all along.
         run.execute(prompts[run.name])
+        how = moved(target)
+        if how:
+            run.fail(f"the tree moved during the run: {how}")
+        if how.startswith("the branch"):
+            # Yard Log is found by the branch checked out, so the task stays as it was written.
+            print(f"{run.label}: task {run.task('', 'open')['id']} stays active", file=sys.stderr)
+            return False
         return yard.record([run])
 
     with ThreadPoolExecutor(len(runs)) as pool:

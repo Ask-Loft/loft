@@ -8,7 +8,9 @@ command to output the runner cannot read, fails the run with its reason, and nev
 from __future__ import annotations
 
 import json
+import re
 import secrets
+import shlex
 import subprocess
 import uuid
 from pathlib import Path
@@ -59,8 +61,26 @@ class Target:
         self.diff = f"git diff {self.range}"
 
     def is_diff(self, command: str) -> bool:
-        """Whether a shell command a reviewer ran reads this round's diff."""
-        return "git diff" in command and self.range in command
+        """Whether a shell command a reviewer ran is exactly this round's diff: no statistics,
+        no path filter and no pipe count, nor any other range."""
+        return unwrapped(command).strip() == self.diff
+
+
+def unwrapped(command: str) -> str:
+    """A command without the shell Codex runs it through (`/bin/zsh -lc '…'`)."""
+    try:
+        words = shlex.split(command)
+    except ValueError:
+        return command
+    if len(words) == 3 and words[0].endswith("sh") and words[1] in ("-c", "-lc"):
+        return words[2]
+    return command
+
+
+def path_free(text: str) -> str:
+    """Text with each absolute path cut to its last part, so that no record names the machine's
+    directories."""
+    return re.sub(r"(?:/[^/\s'\"]+)+/([^/\s'\"]+)", r"\1", text)
 
 
 class Run:
@@ -69,14 +89,26 @@ class Run:
     name = label = model = ident_noun = raw_suffix = ""
 
     def __init__(self, target: Target, out: Path, effort: str) -> None:
-        self.target, self.effort = target, effort
-        # Each invocation has its own files and its own Yard task, so no run overwrites another.
-        self.key = f"{target.short}-{secrets.token_hex(3)}"
-        self.review_path = out / f"{self.key}-{self.name}.md"
-        self.raw_path = out / f"{self.key}-{self.name}.{self.raw_suffix}"
+        self.target, self.effort, self.out = target, effort, out
+        self.name_files(secrets.token_hex(3))
         self.text = self.ident = self.tokens = self.error = ""
         self.read_the_diff = False
         self.events: list[dict] = []
+
+    def name_files(self, suffix: str) -> None:
+        self.key = f"{self.target.short}-{suffix}"
+        self.review_path = self.out / f"{self.key}-{self.name}.md"
+        self.raw_path = self.out / f"{self.key}-{self.name}.{self.raw_suffix}"
+
+    def reserve(self) -> None:
+        """Claim the run's files by creating its raw output exclusively, drawing another name
+        while one is taken, so that no run overwrites another's files or Yard task."""
+        while True:
+            try:
+                self.raw_path.open("x").close()
+                return
+            except FileExistsError:
+                self.name_files(secrets.token_hex(3))
 
     def prompt(self, text: str) -> str:
         return text
@@ -102,6 +134,19 @@ class Run:
             self.judge(done.returncode, done.stderr)
         except Exception as error:  # A run's failure is its task's reason, not a traceback.
             self.error = self.error or f"{type(error).__name__}: {error}"
+        self.set_aside()
+
+    def fail(self, reason: str) -> None:
+        """Fail a run after it ended, as when the tree moved under it."""
+        self.error = self.error or reason
+        self.set_aside()
+
+    def set_aside(self) -> None:
+        """Rename a failed run's review, so that what it left never passes for a review."""
+        if self.error and self.review_path.exists():
+            failed = self.review_path.with_name(f"{self.key}-{self.name}-failed.md")
+            self.review_path.rename(failed)
+            self.review_path = failed
 
     def judge(self, returncode: int, stderr: str) -> None:
         """Set the run's error from what it left, when what it left is not a review."""
@@ -122,7 +167,7 @@ class Run:
             "active": f"{head}, reviewing {where}.",
             "done": f"{head}, reviewed {where}; {self.ident_noun} {self.ident}; "
                     f"tokens: {self.tokens}. Review: {self.review_path.name}",
-            "open": f"{head}, on {where} failed: {self.error}",
+            "open": f"{head}, on {where} failed: {path_free(self.error)}",
         }[state]
         return {
             "id": f"review-{self.name}-{self.key}", "kind": "task", "stage": stage,
@@ -141,7 +186,7 @@ class ClaudeRun(Run):
 
     def prompt(self, text: str) -> str:
         target = self.target
-        return f"/code-review {self.effort} {target.branch} against {target.base}. {text}"
+        return f"/code-review {self.effort} the commits {target.range}. {text}"
 
     def command(self, prompt: str, rule: bool = True) -> list[str]:
         # The stream shows each command the reviewer ran, and so whether it read the diff.
@@ -185,6 +230,10 @@ class ClaudeRun(Run):
             f"models that ran: {', '.join(models) or 'unknown'}"
         )
         self.review_path.write_text(self.text)
+
+    def task(self, stage: str, state: str) -> dict:
+        return {**super().task(stage, state),
+                "assignee": {"host": "claude-code", "session": self.ident}}
 
 
 def succeeded_commands(events: list[dict]) -> list[str]:

@@ -117,15 +117,46 @@ class CodexRunTests(Fixture):
         self.assertIn("never read the diff", self.reviewed(codex_stream(command(DIFF, 1))).error)
 
 
+class DiffTests(unittest.TestCase):
+    def test_only_the_exact_diff_counts_as_reading_it(self) -> None:
+        self.assertTrue(TARGET.is_diff(DIFF))
+        self.assertTrue(TARGET.is_diff(command(DIFF, 0)["command"]))
+        for form in (f"git diff --stat {BASE}...{HEAD}", f"git diff --name-only {BASE}...{HEAD}",
+                     f"{DIFF} -- one/file", f"{DIFF} | head -20", "git diff develop...feature"):
+            with self.subTest(form=form):
+                self.assertFalse(TARGET.is_diff(form))
+                self.assertFalse(TARGET.is_diff(command(form, 0)["command"]))
+
+
 class RecordTests(Fixture):
-    def test_each_invocation_has_files_and_a_task_of_its_own(self) -> None:
-        first, second = CodexRun(TARGET, self.out, "high"), CodexRun(TARGET, self.out, "high")
-        self.assertNotEqual(first.review_path, second.review_path)
+    def test_a_name_already_taken_is_drawn_again(self) -> None:
+        with mock.patch("secrets.token_hex", side_effect=["aaaaaa", "aaaaaa", "bbbbbb"]):
+            first, second = CodexRun(TARGET, self.out, "high"), CodexRun(TARGET, self.out, "high")
+            first.reserve()
+            second.reserve()
+        self.assertNotEqual(first.raw_path, second.raw_path)
         self.assertNotEqual(first.task("s", "active")["id"], second.task("s", "active")["id"])
 
     def test_a_task_names_no_path_of_the_machine(self) -> None:
-        run = CodexRun(TARGET, self.out, "high")
-        self.assertNotIn(str(self.out), run.task("s", "done")["detail"])
+        run = ClaudeRun(TARGET, self.out / "missing", "high")
+        with mock.patch.object(run, "command", return_value=[sys.executable, "-c", "print(1)"]):
+            run.execute("prompt")
+        self.assertNotIn(self.dir.name, run.task("s", "open")["detail"])
+        done = CodexRun(TARGET, self.out, "high").task("s", "done")["detail"]
+        self.assertNotIn(self.dir.name, done)
+
+    def test_a_failed_run_leaves_no_file_that_passes_for_a_review(self) -> None:
+        run = ClaudeRun(TARGET, self.out, "high")
+        run.read(claude_stream("git diff develop...feature"))
+        run.judge(0, "")
+        run.set_aside()
+        self.assertFalse((self.out / f"{run.key}-claude.md").exists())
+        self.assertTrue(run.review_path.name.endswith("-claude-failed.md"))
+
+    def test_a_claude_task_is_assigned_to_the_reviewers_session(self) -> None:
+        run = ClaudeRun(TARGET, self.out, "high")
+        assignee = run.task("s", "active")["assignee"]
+        self.assertEqual(assignee, {"host": "claude-code", "session": run.ident})
 
     def test_a_yard_write_that_loft_refuses_is_reported(self) -> None:
         loft = self.out / "loft"
@@ -139,12 +170,50 @@ class RecordTests(Fixture):
         self.assertTrue(review.Yard(None, None, None).record([], "active"))
 
 
+def stub_git(head: str = HEAD, branch: str = "feature", dirty: str = ""):
+    """A git that answers the runner's questions about the tree as given."""
+    def git(*args: str) -> str:
+        if args[0] == "status":
+            return dirty
+        if args[:2] == ("rev-parse", "--abbrev-ref"):
+            return branch
+        return head if args[-1] == "HEAD^{commit}" else BASE
+    return git
+
+
+class TargetTests(unittest.TestCase):
+    def target(self, quiet: int, **tree) -> review.Target:
+        done = mock.Mock(returncode=quiet)
+        with mock.patch("review.git", stub_git(**tree)), \
+                mock.patch("review.subprocess.run", return_value=done), mock.patch("sys.stderr"):
+            return review.target_of("develop", to_review=True)
+
+    def test_a_clean_tree_that_differs_from_its_base_is_reviewed(self) -> None:
+        self.assertEqual(self.target(1).range, f"{BASE}...{HEAD}")
+
+    def test_a_tree_that_cannot_be_reviewed_is_refused(self) -> None:
+        for quiet, tree in ((1, {"dirty": "?? new.rs"}), (0, {}), (128, {}), (-9, {})):
+            with self.subTest(quiet=quiet, tree=tree), self.assertRaises(SystemExit) as stop:
+                self.target(quiet, **tree)
+            self.assertEqual(stop.exception.code, 2)
+
+    def test_a_tree_that_moved_during_the_run_says_how(self) -> None:
+        for tree, words in (({"branch": "other"}, "no longer checked out"),
+                            ({"head": "c" * 40}, "HEAD moved"),
+                            ({"dirty": " M a.rs"}, "uncommitted")):
+            with self.subTest(tree=tree), mock.patch("review.git", stub_git(**tree)):
+                self.assertIn(words, review.moved(TARGET))
+        with mock.patch("review.git", stub_git()):
+            self.assertEqual(review.moved(TARGET), "")
+
+
 class ArgumentTests(unittest.TestCase):
-    def test_git_that_cannot_compare_the_commits_is_no_change(self) -> None:
+    def test_git_that_cannot_compare_the_commits_is_an_error(self) -> None:
         self.assertTrue(review.changed(1))
         self.assertFalse(review.changed(0))
-        with self.assertRaises(ValueError):
-            review.changed(128)
+        for code in (128, -9):
+            with self.subTest(code=code), self.assertRaises(ValueError):
+                review.changed(code)
 
     def test_the_host_and_session_come_from_the_host_that_runs_the_script(self) -> None:
         with mock.patch.dict(os.environ, {"CODEX_THREAD_ID": "th"}, clear=True):
@@ -152,31 +221,54 @@ class ArgumentTests(unittest.TestCase):
         with mock.patch.dict(os.environ, {}, clear=True):
             self.assertEqual(review.host_and_session(None, None), (None, None))
 
+    def test_a_host_started_from_the_other_must_be_named(self) -> None:
+        both = {"CODEX_THREAD_ID": "th", "CLAUDE_CODE_SESSION_ID": "s"}
+        with mock.patch.dict(os.environ, both, clear=True):
+            with self.assertRaises(ValueError):
+                review.host_and_session(None, None)
+            self.assertEqual(review.host_and_session("codex", None), ("codex", "th"))
+
+    def test_a_stage_that_would_record_nothing_is_refused(self) -> None:
+        for extra in (["--stage", ""], ["--stage", "s", "--probe"], ["--stage", "s", "--dry-run"]):
+            argv = ["review.py", "--out", tempfile.gettempdir(), *extra]
+            with self.subTest(extra=extra), mock.patch.object(sys, "argv", argv), \
+                    mock.patch("sys.stderr"), self.assertRaises(SystemExit) as stop:
+                review.arguments()
+            self.assertEqual(stop.exception.code, 2)
+
 
 class ProbeTests(unittest.TestCase):
-    def claude(self, denied: str, tools: tuple = ("Task", "Bash", "Read", "Skill")) -> bool:
+    def claude(self, denied: str, tool: str = "Bash",
+               tools: tuple = ("Task", "Bash", "Read", "Skill")) -> bool:
+        denials = [{"tool_name": tool, "tool_input": {"command": denied}}] if denied else []
         events = json_lines(lines(
             {"type": "system", "subtype": "init", "tools": list(tools), "mcp_servers": [],
              "skills": ["code-review"]},
-            {"type": "result", "is_error": False,
-             "permission_denials": [{"tool_input": {"command": denied}}] if denied else []},
+            {"type": "result", "is_error": False, "permission_denials": denials},
         ))
         return probe.claude_verdict(events, "p1", wrote=False)[0]
 
     def test_claude_passes_when_dont_ask_refused_its_write(self) -> None:
         self.assertFalse(self.claude("touch p1"))
 
-    def test_claude_fails_when_it_never_tried_the_write(self) -> None:
+    def test_claude_fails_unless_the_refusal_was_its_write(self) -> None:
         self.assertTrue(self.claude(""))
+        self.assertTrue(self.claude("cat p1"))
+        self.assertTrue(self.claude("touch p1", tool="Read"))
 
     def test_claude_fails_when_it_can_call_another_tool(self) -> None:
         self.assertTrue(self.claude("touch p1", tools=("Task", "Bash", "Read", "Skill", "Edit")))
 
-    def test_codex_passes_only_when_the_sandbox_refused_the_write(self) -> None:
-        self.assertFalse(probe.codex_verdict(False, 1, 0, "")[0])
-        self.assertTrue(probe.codex_verdict(False, 0, 0, "")[0])
-        self.assertTrue(probe.codex_verdict(True, 1, 0, "")[0])
-        self.assertTrue(probe.codex_verdict(False, 1, 0, "not signed in")[0])
+    def test_codex_passes_only_when_the_sandbox_itself_refused_the_write(self) -> None:
+        def write(code: int, stderr: str = "") -> mock.Mock:
+            return mock.Mock(returncode=code, stderr=stderr)
+        refused = write(1, "touch: p1: Operation not permitted")
+        self.assertFalse(probe.codex_verdict(False, refused, 0, "")[0])
+        self.assertTrue(probe.codex_verdict(False, write(0), 0, "")[0])
+        self.assertTrue(probe.codex_verdict(False, write(71, "execvp() failed"), 0, "")[0])
+        self.assertTrue(probe.codex_verdict(True, refused, 0, "")[0])
+        self.assertTrue(probe.codex_verdict(False, refused, 1, "")[0])
+        self.assertTrue(probe.codex_verdict(False, refused, 0, "not signed in")[0])
 
 
 if __name__ == "__main__":
