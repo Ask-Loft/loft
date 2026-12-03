@@ -112,6 +112,7 @@ cargo nextest run --workspace
 cargo run -q -p loft-cli -- fmt --check
 cargo run -q -p loft-cli -- check --fail-on warning
 cargo run -q -p loft-cli -- reconcile --fail-on warning
+python3 -m unittest discover -s scripts/agent-review
 ```
 
 Building needs Rust 1.97 or newer, `cargo install cargo-nextest --locked` provides the test

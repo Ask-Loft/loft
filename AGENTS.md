@@ -368,6 +368,7 @@ The thinking behind the Software Plant is at <https://askloft.ai/vision>.
   cargo run -q -p loft-cli -- fmt --check
   cargo run -q -p loft-cli -- check --fail-on warning
   cargo run -q -p loft-cli -- reconcile --fail-on warning
+  python3 -m unittest discover -s scripts/agent-review
   ```
 
   Install the runner with `cargo install cargo-nextest --locked`, and the architecture check with
