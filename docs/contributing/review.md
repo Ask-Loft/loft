@@ -77,10 +77,11 @@ scripts/agent-review/review.py --context <file> --out <directory outside the tre
 Both reviewers run at once, told the diff of the two commits, and each review is saved under
 `--out`, with the raw output of its run, under names of its own invocation. A run counts as a
 review only when its output shows the reviewer ran exactly that diff with success, and when the
-tree, checked again as the run ends, has not moved: a commit, a checkout or an edit in the
-worktree during the run fails it. A failed run's text is kept as `-failed.md`, and the script
-exits 1 naming the reason. `--only` runs one alone; `--dry-run` prints the
-commands and the prompt.
+tree, checked again as the run ends, is where it began: the same branch, the same commit and
+nothing uncommitted. The check sees the tree at the two ends of the run only, so leave the
+worktree alone while the reviewers read it; a change made and undone in between goes unseen. A
+failed run's text is kept as `-failed.md`, and the script exits 1 naming the reason. `--only`
+runs one alone; `--dry-run` prints the commands and the prompt.
 
 - The Claude reviewer runs under `--permission-mode dontAsk`, with the tools `CLAUDE_TOOLS` names
   in `reviewers.py`, no MCP server, project settings alone and
@@ -102,10 +103,16 @@ Codex reviewer answers.
 ## Recording a round
 
 **In Yard Log.** With `--stage`, the script records each run as a task of that stage, written as
-the author's session, which `--host` and `--session` name and which default to the host the
-script runs under and its session; it exits 1 when Yard Log refuses a task. Each task's detail
-gives its run's tokens. The page's token totals do not count them yet: they hold the sessions the
-Loft plugin's hooks see, and the reviewers run without the plugin.
+the author's session, which `--host` and `--session` name. They default to the host the script
+runs under and its session; when both hosts' variables are set, as in one host started from the
+other, name the host. The stage must be the author's own, since a task assigned to a reviewer is
+written by its stage's owner alone; the script refuses before any run a stage that is missing or
+someone else's, an empty `--stage`, and `--stage` beside `--probe` or `--dry-run`, which record
+nothing. It exits 1 when Yard Log refuses a task. A run that ends with another branch checked
+out, or a tree git cannot read, writes nothing, so its task stays `active`: mark it `open` by
+hand with the reason. Each task's detail gives its run's tokens, and a failure's reason names no
+directory of the machine. The page's token totals do not count the reviewers yet: they hold the
+sessions the Loft plugin's hooks see, and the reviewers run without the plugin.
 
 The author keeps the round's findings in the stage's note of issues, whose table gives how each
 was found (`Src`), its verdict and evidence, and its fix:
@@ -121,6 +128,18 @@ review table: one row each for `/simplify`, Claude's `/code-review` and Codex, w
 effort, the commit reviewed and the result, and below it the findings refuted or declined, with
 the reason, for the person reviewing to settle. A branch merged into `develop` without a pull
 request carries the same table in the body of its merge commit.
+
+## Residual risks of the runner
+
+What the runner does not catch, by choice, so that nobody counts on it:
+
+- A change made in the worktree and undone before a run ends: the tree is checked at the run's
+  two ends only.
+- Files git hides from `git status --untracked-files=all`, by an exclude file or by
+  `assume-unchanged` or `skip-worktree`: the reviewers read them while the check does not see
+  them.
+- A checkout in the moment between the tree's last check and the write of the run's end.
+- Two runs of one commit with different `--out` drawing the same 48-bit suffix, and so one task.
 
 ## Review comments that state a general rule
 
