@@ -33,11 +33,37 @@ from reviewers import EFFORTS, HERE, ROOT, RUNS, Run, Target
 SESSIONS = {"claude-code": "CLAUDE_CODE_SESSION_ID", "codex": "CODEX_THREAD_ID"}
 
 
+def stage_refusal(read: dict, stage: str, host: str, session: str) -> str:
+    """Why the author cannot record the runs in a stage of the Yard Log `read` holds: the stage
+    must exist and be the author's own, since a task assigned to a reviewer is written by its
+    stage's owner alone. Nothing when it can."""
+    found = next((s for s in read.get("stages") or [] if s.get("id") == stage), None)
+    if found is None:
+        return f"the branch's Yard Log holds no stage {stage}"
+    owner = found.get("owner") or {}
+    if (owner.get("host"), owner.get("session")) != (host, session):
+        return f"the stage {stage} is not the author's own: name a stage the author owns"
+    return ""
+
+
 class Yard:
     """Writes each run's task into the branch's Yard Log, or nothing without --stage."""
 
     def __init__(self, stage: str | None, session: str | None, host: str | None) -> None:
         self.stage, self.session, self.host = stage, session, host
+
+    def refusal(self) -> str:
+        """Why the runs cannot be recorded in the stage, before any run starts; nothing when
+        they can, or when none is asked for."""
+        if not self.stage:
+            return ""
+        done = subprocess.run(
+            ["loft", "yard", "read", "--tree", str(ROOT), "--format", "json"],
+            capture_output=True, text=True,
+        )
+        if done.returncode != 0:
+            return f"loft could not read the branch's Yard Log: {done.stderr.strip()[-400:]}"
+        return stage_refusal(json.loads(done.stdout), self.stage, str(self.host), str(self.session))
 
     def record(self, runs: list[Run], state: str | None = None) -> bool:
         """Write the runs' tasks; whether Yard Log took them, or nothing was asked."""
@@ -207,6 +233,9 @@ def main() -> int:
     for run in runs:
         run.reserve()
     yard = Yard(args.stage, args.session, args.host)
+    refusal = yard.refusal()
+    if refusal:
+        usage_error(refusal)
     if not yard.record(runs, "active"):
         return 1
 

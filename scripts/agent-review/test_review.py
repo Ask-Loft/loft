@@ -166,6 +166,13 @@ class RecordTests(Fixture):
         with mock.patch.dict(os.environ, {"PATH": str(self.out)}), mock.patch("sys.stderr"):
             self.assertFalse(yard.record([CodexRun(TARGET, self.out, "high")], "active"))
 
+    def test_only_a_stage_the_author_owns_records_the_runs(self) -> None:
+        mine = {"host": "claude-code", "session": "me"}
+        read = {"stages": [{"id": "review", "owner": mine}]}
+        self.assertEqual(review.stage_refusal(read, "review", "claude-code", "me"), "")
+        self.assertIn("not the author's own", review.stage_refusal(read, "review", "codex", "me"))
+        self.assertIn("no stage", review.stage_refusal(read, "other", "claude-code", "me"))
+
     def test_no_stage_records_nothing_and_succeeds(self) -> None:
         self.assertTrue(review.Yard(None, None, None).record([], "active"))
 
