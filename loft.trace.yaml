@@ -36323,7 +36323,7 @@ links:
         body: 3379e0f03530e414cf75e15ba574b220b4ce3cf7598adc485ab4a841128e9644
       - file: "crates/loft-cli/yard-page-tests/browser/page.spec.js"
         name: "a spec-change diagram is drawn as nested panels and cards at its own size, outlines what a card joins and fades nothing, and opens the diff at a chosen card"
-        body: 778b2784dd6edcd7aa2d372e2c6f3fb65695f2fdc84b23520dcf3420faa730b8
+        body: 4a6c864d34b51e5cd3c5b9bf5457fc678e791e9b4fe9de8db59b02d849a327c3
   - node: 01a1695a-dd72-7090-817b-ac06c2e927c9
     reviewed: 17a80b5f4c2c61261145a8e95003f841128107c2a7600504bd7712a28137c05d
     tests:
@@ -36995,7 +36995,7 @@ links:
         body: 6befb808cb452711b83777e47ecae97d60109e588e5fad4ad34103a8976e7fe6
       - file: "crates/loft-cli/yard-page-tests/browser/page.spec.js"
         name: "a spec-change diagram is drawn as nested panels and cards at its own size, outlines what a card joins and fades nothing, and opens the diff at a chosen card"
-        body: 778b2784dd6edcd7aa2d372e2c6f3fb65695f2fdc84b23520dcf3420faa730b8
+        body: 4a6c864d34b51e5cd3c5b9bf5457fc678e791e9b4fe9de8db59b02d849a327c3
       - file: "crates/loft-cli/yard-page-tests/unit/loft/loft.test.js"
         name: "a changed Section of a Product, a Feature Group or a Feature is drawn inside that node’s panel, holding its name, its card and its chip headed by the word Section"
         body: d940d7523b3d2475d34fdd2bad8ed14b62f295397db80841d679ca6fe19d4489
@@ -37010,7 +37010,7 @@ links:
         body: 6befb808cb452711b83777e47ecae97d60109e588e5fad4ad34103a8976e7fe6
       - file: "crates/loft-cli/yard-page-tests/browser/page.spec.js"
         name: "a spec-change diagram is drawn as nested panels and cards at its own size, outlines what a card joins and fades nothing, and opens the diff at a chosen card"
-        body: 778b2784dd6edcd7aa2d372e2c6f3fb65695f2fdc84b23520dcf3420faa730b8
+        body: 4a6c864d34b51e5cd3c5b9bf5457fc678e791e9b4fe9de8db59b02d849a327c3
       - file: "crates/loft-cli/yard-page-tests/unit/loft/loft.test.js"
         name: "a changed Section of a Product, a Feature Group or a Feature is drawn inside that node’s panel, holding its name, its card and its chip headed by the word Section"
         body: d940d7523b3d2475d34fdd2bad8ed14b62f295397db80841d679ca6fe19d4489
@@ -37031,7 +37031,7 @@ links:
         body: fd9837c4be59e79964a77f71c61192efb77837197bfaa225ea2bde93852391d9
       - file: "crates/loft-cli/yard-page-tests/browser/page.spec.js"
         name: "a spec-change diagram is drawn as nested panels and cards at its own size, outlines what a card joins and fades nothing, and opens the diff at a chosen card"
-        body: 778b2784dd6edcd7aa2d372e2c6f3fb65695f2fdc84b23520dcf3420faa730b8
+        body: 4a6c864d34b51e5cd3c5b9bf5457fc678e791e9b4fe9de8db59b02d849a327c3
   - node: 01a1a823-bcd4-7465-a368-65401608d872
     reviewed: a932106d9bfbedd470dda661cc65ba7f7824ff3166be53056937bd3427446bbf
     tests:
@@ -37046,7 +37046,7 @@ links:
         body: 48db100098b752d7a0b85f377db495cb2e13cf5551455e904ddcf39e708b5bfa
       - file: "crates/loft-cli/yard-page-tests/browser/page.spec.js"
         name: "a spec-change diagram is drawn as nested panels and cards at its own size, outlines what a card joins and fades nothing, and opens the diff at a chosen card"
-        body: 778b2784dd6edcd7aa2d372e2c6f3fb65695f2fdc84b23520dcf3420faa730b8
+        body: 4a6c864d34b51e5cd3c5b9bf5457fc678e791e9b4fe9de8db59b02d849a327c3
   - node: 01a1a814-5ac4-7523-9962-5ad00cc80371
     reviewed: 54afa7dc5b49b386ae1e953b80d228e8416797079e9639e3c68c9944ff621173
     tests:
@@ -37070,7 +37070,7 @@ links:
         body: 14ab86fab5ecd96e795813560cf3506b0303ad0b7866bced1f5d1cc58a3c22aa
       - file: "crates/loft-cli/yard-page-tests/browser/page.spec.js"
         name: "a spec-change diagram is drawn as nested panels and cards at its own size, outlines what a card joins and fades nothing, and opens the diff at a chosen card"
-        body: 778b2784dd6edcd7aa2d372e2c6f3fb65695f2fdc84b23520dcf3420faa730b8
+        body: 4a6c864d34b51e5cd3c5b9bf5457fc678e791e9b4fe9de8db59b02d849a327c3
   - node: 01a1a814-5ac4-7523-9962-5ad3b612d689
     reviewed: e9fb570c6efdef36923ac7f76d9831ace1a220dca9a8b6b225b3928b1fab2445
     tests:
@@ -37082,7 +37082,7 @@ links:
         body: e848afc7acf42579ba7f513ddf58b6920a0e75d6f8ec712d0ae13677ab755753
       - file: "crates/loft-cli/yard-page-tests/browser/page.spec.js"
         name: "a spec-change diagram is drawn as nested panels and cards at its own size, outlines what a card joins and fades nothing, and opens the diff at a chosen card"
-        body: 778b2784dd6edcd7aa2d372e2c6f3fb65695f2fdc84b23520dcf3420faa730b8
+        body: 4a6c864d34b51e5cd3c5b9bf5457fc678e791e9b4fe9de8db59b02d849a327c3
   - node: 01a1a814-5ac4-7523-9962-5ad4d5b14101
     reviewed: 517b6293b52b32385fa763e2a641a63d8d152f5dafe8bc03b86925393273bcf5
     tests:
@@ -37094,7 +37094,7 @@ links:
         body: 20bfbd02ac09bd1f29e2de8d5e54bd8a22261c395e97f662b88535ae7ce866df
       - file: "crates/loft-cli/yard-page-tests/browser/page.spec.js"
         name: "a spec-change diagram is drawn as nested panels and cards at its own size, outlines what a card joins and fades nothing, and opens the diff at a chosen card"
-        body: 778b2784dd6edcd7aa2d372e2c6f3fb65695f2fdc84b23520dcf3420faa730b8
+        body: 4a6c864d34b51e5cd3c5b9bf5457fc678e791e9b4fe9de8db59b02d849a327c3
   - node: 01a1a814-5ac4-7523-9962-5ad53fd5ae24
     reviewed: b3cc2e224d6cb25b1c45d458517c8a7ca41a9b4aebf4ecbe1bebe7f30f10cee9
     tests:
@@ -37112,7 +37112,7 @@ links:
         body: 23c9fce77eeb19fb037b321f8fcc2f69144c2553f987eca06918fd7760f21d8b
       - file: "crates/loft-cli/yard-page-tests/browser/page.spec.js"
         name: "a spec-change diagram is drawn as nested panels and cards at its own size, outlines what a card joins and fades nothing, and opens the diff at a chosen card"
-        body: 778b2784dd6edcd7aa2d372e2c6f3fb65695f2fdc84b23520dcf3420faa730b8
+        body: 4a6c864d34b51e5cd3c5b9bf5457fc678e791e9b4fe9de8db59b02d849a327c3
   - node: 01a1a84c-fa65-709e-91e3-3d059222f1ad
     reviewed: 6577fbbb8129985a670cd2bb6340e5a1689e1e4f2deef3f8ece809b2696981df
     tests:
