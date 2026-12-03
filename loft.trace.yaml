@@ -12867,6 +12867,24 @@ links:
       - file: "crates/loftspec/tests/documents/pinned_copies.rs"
         name: "a_copy_as_it_was_written_raises_no_error"
         body: 472e4d30f6f98ad105123bc1796410ecfadcbbc9d79ec103381c7c55e94fa11a
+  - node: 01a23c7b-a8ca-726b-9914-ab5eaad5c96c
+    reviewed: 09709237368cb3406d0e27c9bb7e06ffab780931a1442fb678356b0196d4cead
+    tests:
+      - file: "crates/loftspec/tests/documents/pinned_copies.rs"
+        name: "a_copy_file_read_on_its_own_from_its_bytes_alone_is_the_copy_its_tree_gives"
+        body: e3e4adeb09fb0f9252880cca75498908a7ef880f9c32898c347ec6b0d268f863
+  - node: 01a23c7b-a8ca-726b-9914-ab5f7aafa343
+    reviewed: 42c3209e7ce812d9fa7297e49efab98e1e7c53b5a550d2ffa9416d0d77dd518b
+    tests:
+      - file: "crates/loftspec/tests/documents/pinned_copies.rs"
+        name: "a_copy_file_its_tree_refuses_is_refused_on_its_own_with_the_same_error"
+        body: 0362c2b48c0440121ec03fc23b1b0f61f279c081d7c0dc1a04bbfa264d0317a5
+  - node: 01a23c7b-a8ca-726b-9914-ab602f01a16b
+    reviewed: b860ce56d791dfe2a98d329ce9801b4a649a049eafbbb6d1504cb2ae75308607
+    tests:
+      - file: "crates/loftspec/tests/documents/pinned_copies.rs"
+        name: "a_copy_file_read_on_its_own_from_its_bytes_alone_is_the_copy_its_tree_gives"
+        body: e3e4adeb09fb0f9252880cca75498908a7ef880f9c32898c347ec6b0d268f863
   - node: 01a1f981-4db1-765f-a897-223f944d96c2
     reviewed: 0ef227bf50fc815258c2e6915824719b2563c86d1ff47ab5e0a8efc696b23491
     tests:
