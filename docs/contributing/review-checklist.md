@@ -12,10 +12,10 @@ made is a finding, not something to go and run.
 
 - What is reviewed: a pull request, a branch, a commit range or a local diff, and against which
   base (`develop` unless stated).
-- Read the list of changed files first (`git diff --stat`), then the patch by area: `spec/`,
-  `loft.trace.yaml` and `changes/`; each crate under `crates/`; the Yard page and its tests;
-  `plugins/` and the skill sources; `schemas/` and `testdata/`; `scripts/`, `.github/` and
-  `docs/`.
+- Read the list of changed files first (`git diff --stat <base>...<head>`, over the range
+  reviewed), then the patch by area: `spec/`, `loft.trace.yaml` and `changes/`; each crate under
+  `crates/`; the Yard page and its tests; `plugins/` and the skill sources; `schemas/` and
+  `testdata/`; `scripts/`, `.github/` and `docs/`.
 - Read the guidance of each area touched: the section of `AGENTS.md` that owns it, and the skill
   references it names.
 

@@ -47,11 +47,12 @@ If a reviewer cannot run, say so in the pull request instead of quietly dropping
 
 ## The reviewers
 
-The constants at the top of `review.py` pin both models and the effort, the floor for both
-reviewers and `/code-review`'s level; `--dry-run` prints them. A person may ask for more effort on
-a run (`--effort`), never less. The models are this repository's choice, not whatever a command
-line calls newest: a newer one takes over only once a person decides it does, by changing those
-constants. Codex runs with `--ignore-user-config`, so no personal configuration reaches it.
+The constants at the top of [`reviewers.py`](../../scripts/agent-review/reviewers.py) pin both
+models and the effort, the floor for both reviewers and `/code-review`'s level; `--dry-run` prints
+them. A person may ask for more effort on a run (`--effort`), never less. The models are this
+repository's choice, not whatever a command line calls newest: a newer one takes over only once a
+person decides it does, by changing those constants. Codex runs with `--ignore-user-config`, so
+no personal configuration reaches it.
 
 The [prompt](../../scripts/agent-review/prompt.md) points both at the checklist and names the
 exact diff command. The author adds, in a file passed with `--context`, what they cannot infer:
@@ -65,19 +66,22 @@ Never put a credential, a token or the contents of an `.env` file into a prompt.
 
 ## Running them
 
-From the root of the worktree whose branch is reviewed, with the branch and its base present
-locally (the reviewers can neither fetch nor check out):
+From the worktree whose branch is reviewed, clean and at the commit to review, with its base
+present locally (the reviewers read the worktree's files, and can neither fetch nor check out):
 
 ```sh
 scripts/agent-review/review.py --context <file> --out <directory outside the tree> \
-  [--branch <branch>] [--base develop] [--stage <Yard stage> --session <author session>]
+  [--base develop] [--stage <Yard stage>] [--host claude-code|codex] [--session <id>]
 ```
 
-Both reviewers run at once, and each review is saved under `--out` beside the raw output of its
-run; the script exits 1 when either failed, naming the reason. `--only` runs one alone.
+Both reviewers run at once, told the diff of the two commits, and each review is saved under
+`--out`, with the raw output of its run, under names of its own invocation. A run counts as a
+review only when its output shows the reviewer ran that diff with success; the script exits 1
+when either run failed, naming the reason. `--only` runs one alone; `--dry-run` prints the
+commands and the prompt.
 
-- The Claude reviewer runs under `--permission-mode dontAsk`, with the tools `CLAUDE_TOOLS`
-  names, no MCP server, project settings alone and
+- The Claude reviewer runs under `--permission-mode dontAsk`, with the tools `CLAUDE_TOOLS` names
+  in `reviewers.py`, no MCP server, project settings alone and
   [`reviewer-settings.json`](../../scripts/agent-review/reviewer-settings.json), whose deny list
   removes the edit and web tools even where the tool list names them. `dontAsk` refuses
   every command the allow list does not hold, so the prompt names the diff command exactly: a
@@ -87,16 +91,22 @@ run; the script exits 1 when either failed, naming the reason. `--only` runs one
 - The Codex reviewer runs in Codex's `read-only` sandbox, with apps, the browser and computer use
   turned off. Do not use `codex review`: it takes neither a sandbox nor a prompt with a base.
 
-**Check the setup** with `--probe` once on each machine, and after each upgrade of Claude Code or
-Codex: it fails when the Claude reviewer can call more than it should or lacks `/code-review`, or
-when the Codex reviewer could write in the tree.
+**Check the setup** once on each machine, and after each upgrade of Claude Code or Codex, with
+`scripts/agent-review/review.py --probe --out <directory outside the tree>`. It fails unless
+`dontAsk` refuses a write the Claude reviewer tries, that session can call no more than it should
+and has `/code-review`, Codex's read-only sandbox refuses a write and allows a read, and the
+Codex reviewer answers.
 
 ## Recording a round
 
-**In Yard Log.** With `--stage`, the script records each run as a task of that stage (in Claude
-Code `--session` defaults to the author's own). The author keeps the round's findings in the
-stage's note of issues, whose table gives how each was found (`Src`), its verdict and evidence,
-and its fix:
+**In Yard Log.** With `--stage`, the script records each run as a task of that stage, written as
+the author's session, which `--host` and `--session` name and which default to the host the
+script runs under and its session; it exits 1 when Yard Log refuses a task. Each task's detail
+gives its run's tokens. The page's token totals do not count them yet: they hold the sessions the
+Loft plugin's hooks see, and the reviewers run without the plugin.
+
+The author keeps the round's findings in the stage's note of issues, whose table gives how each
+was found (`Src`), its verdict and evidence, and its fix:
 
 | # | Src | Finding | Verdict | Evidence | Fix |
 | --- | --- | --- | --- | --- | --- |
