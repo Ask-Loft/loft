@@ -34589,7 +34589,7 @@ links:
         body: e935001fa001081c79ff54c622fd4591fc18816014516fc8b9ce4eba79ecf8db
       - file: "crates/loft-cli/yard-page-tests/browser/page.spec.js"
         name: "text copied from a block holds the words of a link that opens in a new tab and none of what a screen reader hears of it"
-        body: d93a8b53b058526e1fb68817e30b4992374d5600937132ba33e7ee91204b5662
+        body: 12e2b2478be60e635b97d2f096960d07b96c1aa01a990fdddbcc3688dbd1d5af
   - node: 01a2041e-7661-702d-9ee1-6b8212a958e6
     reviewed: 998ab6fdb1560e33fa477a6b49ac9060cc7d5e80787b22ad3c97a06a6e1592ae
     tests:
