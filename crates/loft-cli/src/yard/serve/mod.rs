@@ -21,6 +21,7 @@ mod logs;
 mod routes;
 mod stream;
 pub(super) mod trees;
+pub(super) mod usage;
 mod watch;
 
 use std::cmp::Ordering as Compared;
@@ -159,7 +160,7 @@ pub struct ServeArgs {
 /// server's lock, so that none runs meanwhile: each appended to its session's event log, with
 /// the session's files rebuilt from that log. Gives what the page server would answer: how many
 /// it recorded and skipped, and which it rejected.
-pub(in crate::yard) fn record_held(home: &Home, events: &[Value]) -> Value {
+fn record_held(home: &Home, events: &[Value]) -> Value {
     let answer = events::Sessions::default().record_events(home, events);
     serde_json::from_slice(&answer.body).unwrap_or(Value::Null)
 }

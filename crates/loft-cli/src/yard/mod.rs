@@ -29,8 +29,8 @@ use yardlog::Time;
 
 use crate::finish::Finished;
 use commands::{
-    answer, close, consultation, continuation, page_command, protocol, published, read, task,
-    usage, wait, withdraw, write,
+    answer, close, consultation, continuation, page_command, protocol, published, read, task, wait,
+    withdraw, write,
 };
 use failure::Failure;
 use hosts::{claude, codex, upgrade};
@@ -100,7 +100,7 @@ pub fn run(root: &Path, action: YardAction) -> Finished {
         YardAction::Write(args) => write::run(root, args),
         YardAction::Withdraw(args) => withdraw::run(root, args),
         YardAction::Task(args) => task::run(root, args),
-        YardAction::Usage(args) => usage::run(root, &args),
+        YardAction::Usage(args) => serve::usage::run(root, &args),
         YardAction::Wait(args) => wait::run(root, args),
         YardAction::Close(args) => close::run(root, args),
         YardAction::Published(args) => published::run(root, args),

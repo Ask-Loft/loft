@@ -16,7 +16,7 @@ use crate::finish::Finished;
 use crate::yard::args::UsageArgs;
 use crate::yard::branch::{self, Branch};
 use crate::yard::failure::{self, Failure};
-use crate::yard::{input, now, page, serve};
+use crate::yard::{input, now, page};
 
 const SCHEMA: &str = "loft-yard-usage/1";
 const OUTCOME: &str = "recorded";
@@ -222,7 +222,7 @@ fn record(events: &[Value]) -> Result<&'static str, Failure> {
             "a page server is starting: run the command again once it serves",
         )),
         Ok(_locked) => {
-            let answer = serve::record_held(&home, events);
+            let answer = super::record_held(&home, events);
             let rejected = answer["rejected"].as_array().map_or(0, Vec::len);
             if rejected > 0 || answer["skipped"].as_u64().unwrap_or(0) > 0 {
                 return Err(Failure::one(
