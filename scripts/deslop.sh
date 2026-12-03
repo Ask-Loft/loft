@@ -1,11 +1,12 @@
 #!/bin/sh
 # Holds the repository to deslop-please's architectural lints: no module cycle or tangle, no field
-# leak, no shallow module, no wide directory and no long file. The root `jsconfig.json` and
-# `pyproject.toml` make it read the TypeScript, JavaScript and Python beside the Rust. A run sees
-# one Rust configuration, so the Linux run reads every language, and a Windows and a macOS run
-# read the Rust code their `cfg` compiles; deslop-please builds nothing, so one machine checks
-# them all. Every run goes ahead, and the script fails at the end if any failed. A finding is
-# fixed at its cause, never listed in an allow file.
+# leak, no shallow module, no wide directory and no long file. It reads a language only where the
+# repository root holds that language's manifest, so it reads the Rust alone: the TypeScript,
+# JavaScript and Python are not checked yet. A run sees one Rust configuration, so the Linux run
+# reads every language it finds, and a Windows and a macOS run read the Rust code their `cfg`
+# compiles; deslop-please builds nothing, so one machine checks them all. Every run goes ahead,
+# and the script fails at the end if any failed. A finding is fixed at its cause, never listed in
+# an allow file.
 #
 # `scripts/deslop.sh install` installs the pinned version from crates.io. The pin is the line
 # below and nowhere else: raise it in a change of its own that fixes whatever the new release
