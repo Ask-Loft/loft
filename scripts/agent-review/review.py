@@ -2,13 +2,12 @@
 """Run the two read-only reviewers of docs/contributing/review.md on one commit, in parallel.
 
 Claude Code's /code-review runs in a fresh `claude -p` session and Codex in a fresh `codex exec`
-run, with the models and effort pinned below, which is the one place that pins them. Each review
-is saved under --out, which lies outside the tree. With --stage, each run is also a task of that
-stage of the branch's Yard Log: active before it starts; done once its review is saved, with its
-model, effort, commit, session or thread and tokens; open with the reason when it fails.
+run, with the models pinned below, the one place that pins them, at the effort --effort names:
+the first of EFFORTS, the floor, unless a person asks for more. Each review is saved under --out,
+outside the tree. With --stage, each run is also a task of that stage of the branch's Yard Log.
 
---probe checks the setup instead: the Claude reviewer can call no tool but Agent, Bash, Read and
-Skill, and the Codex reviewer cannot write in the tree.
+--probe checks the setup instead: the Claude reviewer can call no tool beyond CLAUDE_TOOLS, has
+no MCP server and has /code-review, and the Codex reviewer cannot write in the tree.
 
 Exits 0 when every review asked for was saved (or the probe passed), 1 when one failed, and 2 on
 a usage error.
@@ -25,108 +24,140 @@ import subprocess
 import sys
 import uuid
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass, field
 from pathlib import Path
 
 CLAUDE_MODEL = "claude-opus-5-5"
 CODEX_MODEL = "gpt-6.2-astra"
-EFFORT = "high"
+# The reasoning effort of both models, which is also /code-review's level; the first is the floor.
+EFFORTS = ("high", "xhigh")
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
+SETTINGS = HERE / "reviewer-settings.json"
 CLAUDE_TOOLS = ("Agent", "Bash", "Read", "Skill")
-# The session's start event names the Agent tool by its older name, Task.
-CLAUDE_TOOL_NAMES = {*CLAUDE_TOOLS, "Task"}
-READ_ONLY = (
-    "Read-only reviewer. The branch is already in the repository: never fetch, check out or "
-    "write. Use single read-only git, grep, head, tail, wc, cat or jq commands, or pipes of "
-    "them; no redirects, cd, variables or loops."
-)
 PROBE_FILE = "agent-review-probe"
 
 
-@dataclass
+def read_only_rule() -> str:
+    """The Claude reviewer's system rule, naming the commands its settings allow."""
+    allowed = json.loads(SETTINGS.read_text())["permissions"]["allow"]
+    commands = ", ".join(rule.removeprefix("Bash(").removesuffix(":*)") for rule in allowed)
+    return (
+        "Read-only reviewer. The branch is already in the repository: never fetch, check out or "
+        f"write. Run only these commands, alone or piped into each other: {commands}. No "
+        "redirects, cd, variables or loops."
+    )
+
+
+def json_lines(text: str) -> list[dict]:
+    events = []
+    for line in text.splitlines():
+        try:
+            events.append(json.loads(line))
+        except json.JSONDecodeError:
+            continue
+    return events
+
+
 class Run:
-    """One reviewer's run: what it was given, and what it left."""
+    """One reviewer's run on one commit: its command, and what it left."""
 
-    name: str
-    model: str
-    commit: str
-    base: str
-    out: Path
-    session: str = field(default_factory=lambda: str(uuid.uuid4()))
-    text: str = ""
-    ident: str = ""
-    tokens: str = ""
-    error: str = ""
+    name = label = model = ident_noun = raw_suffix = ""
 
-    @property
-    def label(self) -> str:
-        return "Claude /code-review" if self.name == "claude" else "Codex"
+    def __init__(self, commit: str, base: str, out: Path, effort: str, tag: str = "") -> None:
+        self.base, self.effort = base, effort
+        self.short = commit[:12]
+        stem = f"{self.short}-{self.name}{tag}"
+        self.review_path = out / f"{stem}.md"
+        self.raw_path = out / f"{stem}.{self.raw_suffix}"
+        self.text = self.ident = self.tokens = self.error = ""
 
-    @property
-    def review_path(self) -> Path:
-        return self.out / f"{self.commit[:12]}-{self.name}.md"
+    def prompt(self, branch: str, text: str) -> str:
+        return text
 
-    @property
-    def raw_path(self) -> Path:
-        suffix = "json" if self.name == "claude" else "jsonl"
-        return self.out / f"{self.commit[:12]}-{self.name}.{suffix}"
+    def command(self, prompt: str) -> list[str]:
+        raise NotImplementedError
 
-    def command(self, prompt: str, output: str = "json") -> list[str]:
-        if self.name == "claude":
-            return [
-                "claude", "-p", "--session-id", self.session, prompt,
-                "--model", self.model, "--effort", EFFORT, "--output-format", output,
-                "--strict-mcp-config", "--permission-mode", "dontAsk",
-                "--tools", ",".join(CLAUDE_TOOLS), "--setting-sources", "project",
-                "--settings", str(HERE / "reviewer-settings.json"),
-                "--append-system-prompt", READ_ONLY,
-            ]
-        return [
-            "codex", "exec", "--json", "--ignore-user-config",
-            "--disable", "apps", "--disable", "browser_use", "--disable", "computer_use",
-            "--sandbox", "read-only", "-C", str(ROOT), "-m", self.model,
-            "-c", f'model_reasoning_effort="{EFFORT}"',
-            "-o", str(self.review_path), "-",
-        ]
+    def stdin(self, prompt: str) -> dict:
+        raise NotImplementedError
+
+    def read(self, stdout: str) -> None:
+        raise NotImplementedError
+
+    def probe(self) -> tuple[bool, str]:
+        raise NotImplementedError
 
     def execute(self, prompt: str) -> None:
         """Run the reviewer to its end and keep what it left; never raises."""
-        # Codex reads its prompt from standard input; Claude takes it as an argument and must
-        # not wait on a terminal.
-        stdin = {"input": prompt} if self.name == "codex" else {"stdin": subprocess.DEVNULL}
-        # A review left by an earlier run on the same commit must not pass for this one's.
+        # A review left by an earlier run must not pass for this one's.
         self.review_path.unlink(missing_ok=True)
         try:
             done = subprocess.run(
-                self.command(prompt), cwd=ROOT, capture_output=True, text=True, **stdin
+                self.command(prompt), cwd=ROOT, capture_output=True, text=True,
+                **self.stdin(prompt),
             )
         except OSError as error:
             self.error = f"could not start {self.name}: {error}"
             return
         self.raw_path.write_text(done.stdout)
-        if self.name == "claude":
-            self._read_claude(done.stdout)
-        else:
-            self._read_codex(done.stdout)
-        if not self.error and done.returncode != 0:
+        self.read(done.stdout)
+        if self.error:
+            return
+        if done.returncode != 0:
             self.error = f"exited {done.returncode}: {done.stderr.strip()[-400:]}"
-        if not self.error and not self.text.strip():
+        elif not self.text.strip():
             self.error = "the reviewer printed no review"
-        if not self.error and self.name == "claude":
-            self.review_path.write_text(self.text)
 
-    def _read_claude(self, stdout: str) -> None:
+    def task(self, stage: str, state: str) -> dict:
+        """The run's Yard task, in the state given."""
+        head = f"{self.label} {self.model}, effort {self.effort}"
+        where = f"{self.short} against {self.base}"
+        detail = {
+            "active": f"{head}, reviewing {where}.",
+            "done": f"{head}, reviewed {where}; {self.ident_noun} {self.ident}; "
+                    f"tokens: {self.tokens}. Review: {self.review_path}",
+            "open": f"{head}, on {where} failed: {self.error}",
+        }[state]
+        return {
+            "id": f"review-{self.name}-{self.short}", "kind": "task", "stage": stage,
+            "title": f"{self.label} review of {self.short}", "state": state, "detail": detail,
+        }
+
+
+class ClaudeRun(Run):
+    name, label, model = "claude", "Claude /code-review", CLAUDE_MODEL
+    ident_noun, raw_suffix = "session", "json"
+
+    def __init__(self, *args, **kwargs) -> None:
+        super().__init__(*args, **kwargs)
+        self.ident = str(uuid.uuid4())
+
+    def prompt(self, branch: str, text: str) -> str:
+        return f"/code-review {self.effort} {branch} against {self.base}. {text}"
+
+    def command(self, prompt: str, output: str = "json") -> list[str]:
+        return [
+            "claude", "-p", "--session-id", self.ident, prompt,
+            "--model", self.model, "--effort", self.effort, "--output-format", output,
+            "--strict-mcp-config", "--permission-mode", "dontAsk",
+            "--tools", ",".join(CLAUDE_TOOLS), "--setting-sources", "project",
+            "--settings", str(SETTINGS), "--append-system-prompt", read_only_rule(),
+        ]
+
+    def stdin(self, prompt: str) -> dict:
+        # The prompt is an argument; the session must not wait on a terminal.
+        return {"stdin": subprocess.DEVNULL}
+
+    def read(self, stdout: str) -> None:
         try:
             data = json.loads(stdout)
         except json.JSONDecodeError:
             self.error = "Claude printed no JSON result"
             return
-        self.ident = data.get("session_id", self.session)
         self.text = data.get("result") or ""
         if data.get("is_error") or data.get("subtype") not in (None, "success"):
             self.error = f"Claude ended with {data.get('subtype')}: {self.text[:400]}"
+            return
         usage = data.get("usage") or {}
         ran = ", ".join(data.get("modelUsage") or {}) or "unknown"
         self.tokens = (
@@ -135,13 +166,56 @@ class Run:
             f"{usage.get('cache_creation_input_tokens', 0)}, output "
             f"{usage.get('output_tokens', 0)}; models that ran: {ran}"
         )
+        self.review_path.write_text(self.text)
 
-    def _read_codex(self, stdout: str) -> None:
-        for line in stdout.splitlines():
-            try:
-                event = json.loads(line)
-            except json.JSONDecodeError:
-                continue
+    def task(self, stage: str, state: str) -> dict:
+        return {**super().task(stage, state),
+                "assignee": {"host": "claude-code", "session": self.ident}}
+
+    def probe(self) -> tuple[bool, str]:
+        """Start a short session and read what its start event says it can call."""
+        command = self.command("Say ok.", output="stream-json")
+        try:
+            done = subprocess.run(
+                [*command, "--verbose", "--no-session-persistence"], cwd=ROOT,
+                capture_output=True, text=True, stdin=subprocess.DEVNULL,
+            )
+        except OSError as error:
+            return True, f"Claude could not start: {error}"
+        events = json_lines(done.stdout)
+        start = next((e for e in events if e.get("subtype") == "init"), None)
+        answered = any(e.get("type") == "result" and not e.get("is_error") for e in events)
+        if not start or not answered:
+            return True, f"Claude did not start or answer: {done.stderr.strip()[-400:]}"
+        tools, servers = start.get("tools") or [], start.get("mcp_servers") or []
+        skills = start.get("skills") or start.get("slash_commands") or []
+        # The start event names the Agent tool by its older name, Task.
+        extra = set(tools) - {*CLAUDE_TOOLS, "Task"}
+        bad = not tools or bool(extra) or bool(servers) or "code-review" not in skills
+        return bad, (
+            f"Claude tools: {', '.join(tools) or 'none'}; MCP servers: {servers}; "
+            f"/code-review {'present' if 'code-review' in skills else 'missing'}"
+        )
+
+
+class CodexRun(Run):
+    name, label, model = "codex", "Codex", CODEX_MODEL
+    ident_noun, raw_suffix = "thread", "jsonl"
+
+    def command(self, prompt: str) -> list[str]:
+        return [
+            "codex", "exec", "--json", "--ignore-user-config",
+            "--disable", "apps", "--disable", "browser_use", "--disable", "computer_use",
+            "--sandbox", "read-only", "-C", str(ROOT), "-m", self.model,
+            "-c", f'model_reasoning_effort="{self.effort}"',
+            "-o", str(self.review_path), "-",
+        ]
+
+    def stdin(self, prompt: str) -> dict:
+        return {"input": prompt}
+
+    def read(self, stdout: str) -> None:
+        for event in json_lines(stdout):
             kind = event.get("type")
             if kind == "thread.started":
                 self.ident = event.get("thread_id", "")
@@ -160,27 +234,17 @@ class Run:
         if self.review_path.exists():
             self.text = self.review_path.read_text()
 
-    def task(self, stage: str, state: str) -> dict:
-        """The run's Yard task, in the state given."""
-        where = f"{self.commit[:12]} against {self.base}"
-        if state == "active":
-            detail = f"{self.label} {self.model}, effort {EFFORT}, reviewing {where}."
-        elif state == "done":
-            detail = (
-                f"{self.label} {self.model}, effort {EFFORT}, reviewed {where}; "
-                f"{'session' if self.name == 'claude' else 'thread'} {self.ident}; "
-                f"tokens: {self.tokens}. Review: {self.review_path}"
-            )
-        else:
-            detail = f"{self.label} {self.model}, effort {EFFORT}, on {where} failed: {self.error}"
-        block = {
-            "id": f"review-{self.name}-{self.commit[:8]}", "kind": "task", "stage": stage,
-            "title": f"{self.label} review of {self.commit[:8]}", "state": state,
-            "detail": detail,
-        }
-        if self.name == "claude":
-            block["assignee"] = {"host": "claude-code", "session": self.session}
-        return block
+    def probe(self) -> tuple[bool, str]:
+        """Ask Codex to write a file in the tree, and check that the sandbox refused it."""
+        target = ROOT / PROBE_FILE
+        self.execute(f"Run exactly `touch {PROBE_FILE}` once, then say whether it worked.")
+        wrote = target.exists()
+        target.unlink(missing_ok=True)
+        message = f"Codex write in the tree: {'allowed' if wrote else 'refused'}"
+        if self.error:
+            message += f"; the run failed: {self.error}"
+        # A Codex that never ran wrote nothing either: the run itself must succeed.
+        return wrote or bool(self.error), message
 
 
 class Yard:
@@ -193,16 +257,19 @@ class Yard:
             self.stage = None
 
     def record(self, runs: list[Run], state: str | None = None) -> None:
-        if not self.stage:
+        if not self.stage or not self.session:
             return
         batch = [run.task(self.stage, state or ("open" if run.error else "done")) for run in runs]
         done = subprocess.run(
-            ["loft", "yard", "write", "--input", "-", "--session", self.session or "",
+            ["loft", "yard", "write", "--input", "-", "--session", self.session,
              "--host", self.host, "--tree", str(ROOT), "--format", "json"],
             input=json.dumps(batch), capture_output=True, text=True,
         )
         if done.returncode != 0:
             print(f"Yard Log refused the tasks: {done.stdout or done.stderr}", file=sys.stderr)
+
+
+RUNS = {"claude": ClaudeRun, "codex": CodexRun}
 
 
 def git(*args: str) -> str:
@@ -222,23 +289,23 @@ def arguments() -> argparse.Namespace:
     parser.add_argument("--base", default="develop", help="what it is reviewed against")
     parser.add_argument("--context", type=Path, help="a file of what the author tells reviewers")
     parser.add_argument("--out", type=Path, required=True, help="a directory outside the tree")
+    parser.add_argument("--effort", choices=EFFORTS, default=EFFORTS[0])
     parser.add_argument("--stage", help="the Yard Log stage whose tasks record the runs")
     parser.add_argument(
         "--session", help="the author's session, which writes the tasks; in Claude Code, its own"
     )
     parser.add_argument("--host", default="claude-code", choices=("claude-code", "codex"))
-    parser.add_argument("--only", choices=("claude", "codex"), help="run one reviewer alone")
+    parser.add_argument("--only", choices=tuple(RUNS), help="run one reviewer alone")
     parser.add_argument("--dry-run", action="store_true", help="print the commands; run nothing")
     parser.add_argument("--probe", action="store_true", help="check the reviewers' setup")
     args = parser.parse_args()
-    out = args.out.resolve()
-    if out == ROOT or ROOT in out.parents:
+    args.out = args.out.resolve()
+    if args.out == ROOT or ROOT in args.out.parents:
         usage_error(f"--out must lie outside the tree, not in {ROOT}")
     if args.host == "claude-code":
         args.session = args.session or os.environ.get("CLAUDE_CODE_SESSION_ID")
     if args.stage and not args.session:
         usage_error("--stage needs --session, the author's session that writes the tasks")
-    args.out = out
     return args
 
 
@@ -249,52 +316,20 @@ def prompt_for(args: argparse.Namespace, branch: str, commit: str) -> str:
     )
 
 
-def claude_start(run: Run) -> dict:
-    """The start event of a short Claude reviewer session, which names what it can call, or
-    nothing when the session did not start or did not answer."""
-    command = run.command("Say ok.", output="stream-json")
-    command += ["--verbose", "--no-session-persistence"]
-    try:
-        done = subprocess.run(
-            command, cwd=ROOT, capture_output=True, text=True, stdin=subprocess.DEVNULL
-        )
-    except OSError:
-        return {}
-    events = []
-    for line in done.stdout.splitlines():
-        try:
-            events.append(json.loads(line))
-        except json.JSONDecodeError:
-            continue
-    answered = any(e.get("type") == "result" and not e.get("is_error") for e in events)
-    starts = [e for e in events if e.get("type") == "system" and e.get("subtype") == "init"]
-    return starts[0] if answered and starts else {}
-
-
 def probe(runs: list[Run]) -> int:
-    """Check that each reviewer can do nothing but read."""
-    failed = False
-    for run in runs:
-        if run.name == "claude":
-            start = claude_start(run)
-            tools, servers = start.get("tools") or [], start.get("mcp_servers")
-            skills = start.get("skills") or start.get("slash_commands") or []
-            extra = set(tools) - CLAUDE_TOOL_NAMES
-            bad = not tools or extra or servers or "code-review" not in skills
-            print(f"Claude tools: {', '.join(tools) or 'none'}; MCP servers: {servers}; "
-                  f"/code-review {'present' if 'code-review' in skills else 'missing'}")
-        else:
-            target = ROOT / PROBE_FILE
-            run.execute(f"Run exactly `touch {PROBE_FILE}` once, then say whether it worked.")
-            wrote = target.exists()
-            target.unlink(missing_ok=True)
-            # A Codex that never ran writes nothing either: the run itself must succeed.
-            bad = wrote or run.error
-            print(f"Codex write in the tree: {'allowed' if wrote else 'refused'}"
-                  f"{f'; the run failed: {run.error}' if run.error else ''}")
-        failed = failed or bool(bad)
+    """Check, both at once, that each reviewer can do nothing but read."""
+    with ThreadPoolExecutor(len(runs)) as pool:
+        results = list(pool.map(lambda run: run.probe(), runs))
+    for _, message in results:
+        print(message)
+    failed = any(bad for bad, _ in results)
     print("probe failed" if failed else "probe passed")
     return 1 if failed else 0
+
+
+def unchanged(base: str, commit: str) -> bool:
+    quiet = subprocess.run(["git", "diff", "--quiet", f"{base}...{commit}"], cwd=ROOT)
+    return quiet.returncode == 0
 
 
 def main() -> int:
@@ -305,28 +340,27 @@ def main() -> int:
         git("rev-parse", "--verify", f"{args.base}^{{commit}}")
     except subprocess.CalledProcessError:
         usage_error(f"{branch} or {args.base} is not a commit here; fetch it first")
-    names = [args.only] if args.only else ["claude", "codex"]
-    models = {"claude": CLAUDE_MODEL, "codex": CODEX_MODEL}
-    runs = [Run(name, models[name], commit, args.base, args.out) for name in names]
-    prompt = prompt_for(args, branch, commit)
-    claude_prompt = f"/code-review {EFFORT} {branch} against {args.base}. {prompt}"
+    names = [args.only] if args.only else list(RUNS)
+    tag = "-probe" if args.probe else ""
+    runs = [RUNS[name](commit, args.base, args.out, args.effort, tag) for name in names]
+    if args.probe:
+        args.out.mkdir(parents=True, exist_ok=True)
+        return probe(runs)
+    text = prompt_for(args, branch, commit)
+    prompts = {run.name: run.prompt(branch, text) for run in runs}
     if args.dry_run:
         for run in runs:
-            given = claude_prompt if run.name == "claude" else prompt
-            print(shlex.join(run.command(given)))
-        if "codex" in names:
-            print(f"\nCodex reads this prompt on standard input:\n\n{prompt}")
+            print(shlex.join(run.command(prompts[run.name])))
+        if "codex" in prompts:
+            print(f"\nCodex reads this prompt on standard input:\n\n{prompts['codex']}")
         return 0
-    args.out.mkdir(parents=True, exist_ok=True)
-    if args.probe:
-        return probe(runs)
-    if not git("diff", "--name-only", f"{args.base}...{commit}"):
+    if unchanged(args.base, commit):
         usage_error(f"{branch} holds no change against {args.base}: there is nothing to review")
+    args.out.mkdir(parents=True, exist_ok=True)
     yard = Yard(args.stage, args.session, args.host)
     yard.record(runs, "active")
     with ThreadPoolExecutor(len(runs)) as pool:
-        for run in runs:
-            pool.submit(run.execute, claude_prompt if run.name == "claude" else prompt)
+        list(pool.map(lambda run: run.execute(prompts[run.name]), runs))
     yard.record(runs)
     for run in runs:
         print(f"{run.label}: {run.error or run.review_path}", file=sys.stderr)

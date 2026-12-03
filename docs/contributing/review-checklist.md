@@ -1,19 +1,12 @@
 # Review checklist
 
-What a reviewer of a change to this repository checks, and how it reports. Both reviewers that
-[`review.md`](review.md) runs are told to read this file first, since Claude Code's
-`/code-review` has angles of its own and opens no file of the repository unless told; anyone else
-reviewing a pull request, a branch or a local diff reaches it through
-[`AGENTS.md`](../../AGENTS.md#review).
+What any reviewer of a change to this repository checks, and how it reports; the reviewers of
+[`review.md`](review.md) are pointed here by their prompt. Each item names what to look for; the
+rule, its exceptions and its procedure stay with the section of `AGENTS.md` it links. Read that
+section before you report against it.
 
-Each item names what to look for; the rule, its exceptions and its procedure stay with the section
-of `AGENTS.md` it links. Read that section before you report against it.
-
-## Reviews are read-only
-
-A reviewer reads and reports. It makes no edit, commit or push, runs no build or test, no
-`loft fmt`, `loft publish` or `loft reconcile --accept`, writes nothing to Yard Log and creates no
-worktree. A gate not run or a check not made is a finding, not something to go and run.
+A review is read-only, as [Review](../../AGENTS.md#review) says: a gate not run or a check not
+made is a finding, not something to go and run.
 
 ## Define the target
 

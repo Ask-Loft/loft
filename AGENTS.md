@@ -378,20 +378,19 @@ The thinking behind the Software Plant is at <https://askloft.ai/vision>.
 - For a focused loop, use `cargo nextest run -p <crate> <test-name>`.
 - Run the workspace suite at most once per commit, and never in a loop: a branch's commits are
   not re-tested one by one, and no two workspace runs share a machine at once, however many agents
-  are working. A reviewer reads the diff; it builds and tests nothing and creates no worktree.
+  are working. A reviewer builds and tests nothing ([Review](#review)).
 
 ## Review
 
-- **Review before a human is asked.** At the end of a branch or a wave, after `/simplify`, Claude
-  Code's `/code-review` and Codex review the same commit in parallel, each in a fresh session that
-  `scripts/agent-review/review.py` starts with the models and the effort it pins. The author
-  merges their findings, verifies each one, with a focused failing test where it is about
-  behavior, and shows the person the verified list to choose from. `docs/contributing/review.md`
-  is the procedure.
-- **Reviews are read-only.** A reviewer reports and changes nothing, and runs no build or test; a
-  gate not run is a finding. Only the author, verifying, writes and runs tests, and only focused
-  ones. `docs/contributing/review-checklist.md` is what a reviewer checks and how it reports,
-  and any review of a change here follows it.
+- **Review before a human is asked.** At the end of a branch or a wave, before a person is asked
+  to review or merge it, the change passes the agent review of `docs/contributing/review.md`: two
+  read-only reviewers in parallel, whose findings the author verifies and the person picks from.
+  Here it takes the place of the wave review the `yard` skill describes.
+- **Reviews are read-only.** A reviewer reads and reports: it makes no edit, commit or push, runs
+  no build or test, no `loft fmt`, `loft publish` or `loft reconcile --accept`, writes nothing to
+  Yard Log and creates no worktree. Only the author, verifying a finding, writes and runs tests,
+  and only focused ones. `docs/contributing/review-checklist.md` is what any reviewer of a change
+  here checks, and how it reports.
 
 ## Releasing
 
