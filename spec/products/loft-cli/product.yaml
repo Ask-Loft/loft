@@ -63,6 +63,7 @@ featureGroups:
       - 01a136db-1a3d-7739-a3f4-9ac908cf3cff
       - 01a13a90-3556-7106-a68c-2609ebc00b40
       - 01a13acd-2cac-7382-9410-cfa65c96496b
+      - 01a23971-5ab9-7627-926b-04c6bfe4a374
   - key: 01a13a90-3556-7106-a68c-262d38cbe27b
     slug: telemetry
     name: "Telemetry"

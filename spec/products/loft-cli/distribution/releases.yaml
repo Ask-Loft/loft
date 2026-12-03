@@ -1,7 +1,7 @@
 key: 01a136db-1a3c-76b9-8641-d0a122869236
 slug: releases
 name: "Releases"
-body: "A release is cut by the maintainer: a version tag starts the release workflow, which checks the tag, waits for the maintainer's approval, and then publishes the crates, the npm packages and the binaries. A release `vX.Y.Z` comes from `main`, whose specification it publishes. A prerelease, `vX.Y.Z-alpha.N`, `-beta.N` or `-rc.N`, comes from `develop`, so that people can try what `develop` holds before the release: its specification is not yet published, and the registries and GitHub offer it only to those who ask for it. While `develop` still carries the releases of one minor version, a prerelease of the next may come from that version's line, the branch `develop-X.Y` named by its major and minor numbers, under a dist-tag of its own."
+body: "A release is cut by the maintainer: a version tag starts the release workflow, which checks the tag, waits for the maintainer's approval, and then publishes the crates, the npm packages and the binaries. A release `vX.Y.Z` comes from `main`, whose specification it publishes. A prerelease, `vX.Y.Z-alpha.N`, `-beta.N` or `-rc.N`, comes from `develop`, so that people can try what `develop` holds before the release: its specification is not yet published, and the registries and GitHub offer it only to those who ask for it. While `develop` still carries the releases of one minor version, a prerelease of the next may come from that version's line, the branch `develop-X.Y` named by its major and minor numbers, under a dist-tag of its own. Each release carries the notes its change files give, as the Feature Release notes describes."
 realizes:
   - 01a136db-1a3c-76b9-8641-d09fc8730b8a
 requirements:
@@ -23,12 +23,14 @@ requirements:
       form: optional
       where: "the tag names a release, `vX.Y.Z`"
       system: "the release workflow"
-      shall: "release it only from a commit on `main` whose specification `loft verify` finds published."
+      shall: "release it only from a commit on `main` whose specification `loft verify` finds published and whose `changes/` holds no change file."
     criteria:
       - key: 01a136db-1a3c-76b9-8641-d0a4250b26f1
         name: "The tag's commit is on `main`."
       - key: 01a183e8-7f64-7529-8822-369ca1a3330a
         name: "`loft verify` passes on the tag's commit."
+      - key: 01a23971-5ab9-7627-926b-04e5ab372010
+        name: "A release tag on a commit whose `changes/` holds a change file is refused, naming the file."
   - key: 01a183e8-7f64-7529-8822-369d7dc07684
     statement:
       form: optional
@@ -47,6 +49,8 @@ requirements:
         name: "A prerelease tag on a commit only of a line of other major and minor numbers is refused."
       - key: 01a183e8-7f64-7529-8822-36a09db88ebb
         name: "`loft verify` is not run for a prerelease."
+      - key: 01a23971-5ab9-7627-926b-04e6412da2b2
+        name: "A prerelease tag on a commit whose `changes/` holds change files may be released."
   - key: 01a183e8-7f64-7529-8822-36a1aed8792b
     statement:
       form: unwanted

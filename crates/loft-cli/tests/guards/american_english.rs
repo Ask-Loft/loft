@@ -1,7 +1,9 @@
 //! The repository is written in American English: each Product's Constraint says so, and this
 //! guard holds every text file to it. Text the repository keeps as history or does not own keeps
 //! its spelling: decisions published as resolved, which change only through a decision that
-//! supersedes them; `testdata/`; vendored files; and the released entries of `CHANGELOG.md`.
+//! supersedes them; `testdata/`; vendored files; and `CHANGELOG.md`, whose entries are all
+//! released: what a release has yet to carry lies in the change files under `changes/`, read as
+//! any other text.
 
 use std::collections::{HashMap, HashSet};
 use std::fs;
@@ -250,14 +252,10 @@ impl Guard {
     }
 
     /// The parts of `text` the guard reads, each as the byte it starts at and its end: all of
-    /// it, none of a decision published as resolved, and of the changelog only what is
-    /// unreleased.
+    /// it, and none of a decision published as resolved or of the changelog.
     fn guarded(&self, file: &str, text: &str) -> Vec<(usize, usize)> {
-        if self.published.contains(file) {
+        if self.published.contains(file) || file == "CHANGELOG.md" {
             return Vec::new();
-        }
-        if file == "CHANGELOG.md" {
-            return unreleased(text);
         }
         vec![(0, text.len())]
     }
@@ -294,23 +292,6 @@ impl Guard {
         }
         found
     }
-}
-
-/// Where each section of the changelog `text` whose heading begins `Unreleased` lies, as the
-/// byte it starts at and its end: `develop`'s `Unreleased`, and a minor line's
-/// `Unreleased in X.Y.0`.
-fn unreleased(text: &str) -> Vec<(usize, usize)> {
-    let mut found = Vec::new();
-    let mut from = 0;
-    while let Some(at) = text[from..].find("\n## Unreleased") {
-        let start = from + at + 1;
-        let end = text[start + 3..]
-            .find("\n## ")
-            .map_or(text.len(), |end| start + 3 + end);
-        found.push((start, end));
-        from = end;
-    }
-    found
 }
 
 /// Every file of the `spec/` tree at `dir`, by its path under `spec/` after `prefix`, read as
@@ -441,23 +422,16 @@ fn the_repositorys_published_decisions_are_those_bound_with_a_published_history(
 }
 
 #[test]
-fn the_unreleased_entries_of_a_minor_line_are_read_beside_those_of_develop() {
-    let text = "# Changelog\n\n## Unreleased in 2.1.0\n\n- A colour.\n\n## 2.0.1-alpha.1 (2026-01-02)\n\nA colour.\n\n## Unreleased\n\n- A favour.\n\n## 2.0.0 (2026-01-01)\n\nA colour.\n";
+fn the_changelog_is_not_read_and_a_change_file_is() {
+    let text = "# Changelog\n\n## 2.0.0 (2026-01-01)\n\n- A colour.\n";
     assert_eq!(
         Guard::default().findings("CHANGELOG.md", text),
-        [
-            "CHANGELOG.md:5: colour → color",
-            "CHANGELOG.md:13: favour → favor"
-        ]
+        [] as [String; 0]
     );
-}
-
-#[test]
-fn only_the_unreleased_entries_of_the_changelog_are_read() {
-    let text = "# Changelog\n\n## 2.0.0-alpha.1\n\nA colour.\n\n## Unreleased\n\n- A colour.\n\n## 1.0.0\n\nA colour.\n";
+    let text = "---\nkind: fixed\n---\nA colour.\n";
     assert_eq!(
-        Guard::default().findings("CHANGELOG.md", text),
-        ["CHANGELOG.md:9: colour → color"]
+        Guard::default().findings("changes/a.md", text),
+        ["changes/a.md:4: colour → color"]
     );
 }
 

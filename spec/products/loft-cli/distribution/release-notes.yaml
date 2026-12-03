@@ -1,0 +1,107 @@
+key: 01a23971-5ab9-7627-926b-04c6bfe4a374
+slug: release-notes
+name: "Release notes"
+body: |
+  Each change its readers will notice is described in a change file under `changes/`, written on the branch that makes the change, so that no two branches edit one file and a release line merged into `develop` brings its change files as ordinary files. A change file is a Markdown file of `changes/` other than its `README.md`. It names its kind in a front matter, then gives a lead sentence that says what changed and for whom, and at most a short paragraph after it; the exact behavior stays in the specification.
+
+  A release gathers the change files into the version's dated entry in `CHANGELOG.md`, one heading for each kind, and removes them, so what `changes/` holds is what no release has carried yet. That entry becomes the GitHub release's notes. A prerelease leaves the change files in place for the release that follows it, and its entry is written by hand.
+realizes:
+  - 01a136db-1a3c-76b9-8641-d09fc8730b8a
+requirements:
+  - key: 01a23971-5ab9-7627-926b-04c749948d7f
+    statement:
+      form: ubiquitous
+      system: "`scripts/changelog.sh`"
+      shall: "write a release's entry in `CHANGELOG.md` from the change files under `changes/`, and remove the change files it used."
+    criteria:
+      - key: 01a23971-5ab9-7627-926b-04c8d68d41fd
+        name: "The entry is headed `## X.Y.Z (YYYY-MM-DD)`, with the version it is given and the date it is given, or the current UTC date where it is given none."
+      - key: 01a23971-5ab9-7627-926b-04c9285e0322
+        name: "The entry stands above every entry that `CHANGELOG.md` already holds."
+      - key: 01a23971-5ab9-7627-926b-04ca889ace18
+        name: "The entry holds one heading for each kind that a change file names, in the order Breaking, Security, Added, Changed, Fixed."
+      - key: 01a23971-5ab9-7627-926b-04cb0974e497
+        name: "Each change file becomes one bullet under its kind's heading that opens with the file's lead in bold, followed by the rest of the file."
+      - key: 01a23971-5ab9-7627-926b-04ccb316f326
+        name: "The bullets under one heading follow the change files' names in order."
+      - key: 01a23971-5ab9-7627-926b-04cd14096308
+        name: "Each change file the entry holds is removed from `changes/`, and `changes/README.md` is kept."
+  - key: 01a23971-5ab9-7627-926b-04ce064f3d6e
+    statement:
+      form: unwanted
+      if: "`changes/` holds no change file"
+      system: "`scripts/changelog.sh`"
+      shall: "refuse to write the entry."
+    criteria:
+      - key: 01a23971-5ab9-7627-926b-04cf893fb1a6
+        name: "The refusal exits 1 and leaves `CHANGELOG.md` unchanged."
+  - key: 01a23971-5ab9-7627-926b-04d0f3ccfcce
+    statement:
+      form: unwanted
+      if: "a change file names no kind, or a kind other than `breaking`, `security`, `added`, `changed` and `fixed`"
+      system: "`scripts/changelog.sh`"
+      shall: "refuse to write the entry, naming the file."
+    criteria:
+      - key: 01a23971-5ab9-7627-926b-04d127a70ab2
+        name: "The refusal exits 1 and leaves `CHANGELOG.md` and `changes/` unchanged."
+  - key: 01a23971-5ab9-7627-926b-04d2e324ad50
+    statement:
+      form: unwanted
+      if: "`CHANGELOG.md` already holds an entry for the version"
+      system: "`scripts/changelog.sh`"
+      shall: "refuse to write a second one."
+    criteria:
+      - key: 01a23971-5ab9-7627-926b-04d3b1ed6ca3
+        name: "The refusal exits 1 and leaves `CHANGELOG.md` and `changes/` unchanged."
+  - key: 01a23971-5ab9-7627-926b-04d4ee6c07db
+    statement:
+      form: ubiquitous
+      system: "The gate"
+      shall: "fail on a change file that names no kind, or a kind other than `breaking`, `security`, `added`, `changed` and `fixed`."
+    criteria:
+      - key: 01a23971-5ab9-7627-926b-04d5ef4824d4
+        name: "A change file without a front matter fails the gate, which names the file."
+      - key: 01a23971-5ab9-7627-926b-04d6692b59e5
+        name: "A change file whose kind is none of the five fails the gate, which names the file and its kind."
+      - key: 01a23971-5ab9-7627-926b-04d7976dbc27
+        name: "A change file of each of the five kinds passes."
+  - key: 01a23971-5ab9-7627-926b-04d81fceadd3
+    statement:
+      form: ubiquitous
+      system: "The gate"
+      shall: "fail on a change file whose lead is more than one sentence or more than 160 characters long."
+    criteria:
+      - key: 01a23971-5ab9-7627-926b-04d92940b181
+        name: "A lead of two sentences fails the gate, which names the file."
+      - key: 01a23971-5ab9-7627-926b-04dada3480a0
+        name: "A lead of more than 160 characters fails the gate, which names the file and the lead's length."
+      - key: 01a23971-5ab9-7627-926b-04db7c74ae92
+        name: "A change file that holds no lead fails the gate, which names the file."
+      - key: 01a23971-5ab9-7627-926b-04dc66f4ac06
+        name: "A lead of one sentence of 160 characters passes."
+  - key: 01a23971-5ab9-7627-926b-04dd86fa4507
+    statement:
+      form: ubiquitous
+      system: "The gate"
+      shall: "fail on a change file that holds more than one paragraph after its lead, or a paragraph of more than 80 words, other than a breaking change's migration note."
+    criteria:
+      - key: 01a23971-5ab9-7627-926b-04de20390ee4
+        name: "A change file with two paragraphs after its lead fails the gate, which names the file."
+      - key: 01a23971-5ab9-7627-926b-04df6994ec59
+        name: "A paragraph of more than 80 words fails the gate, which names the file and the paragraph's word count."
+      - key: 01a23971-5ab9-7627-926b-04e08bfde404
+        name: "A change file that holds a lead alone passes."
+  - key: 01a23971-5ab9-7627-926b-04e12320b478
+    statement:
+      form: optional
+      where: "a change file's kind is `breaking`"
+      system: "the gate"
+      shall: "fail on it unless its last paragraph is a migration note that opens with `Migration:`, of at most 80 words."
+    body: "A breaking change asks something of its readers, so its note says what they change. The migration note may follow the paragraph after the lead."
+    criteria:
+      - key: 01a23971-5ab9-7627-926b-04e22a6737cb
+        name: "A breaking change file without a migration note fails the gate, which names the file."
+      - key: 01a23971-5ab9-7627-926b-04e300664847
+        name: "A breaking change file with a lead, a paragraph and a migration note passes."
+      - key: 01a23971-5ab9-7627-926b-04e4e0261f71
+        name: "A migration note of more than 80 words fails the gate, which names the file."

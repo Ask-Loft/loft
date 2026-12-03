@@ -2,7 +2,8 @@
 # Checks that a tag may be released: it is a release `vX.Y.Z` or a prerelease
 # `vX.Y.Z-alpha.N`, `-beta.N` or `-rc.N` of the version every published crate carries, its
 # commit is on main (or, for a prerelease, on develop or on the line develop-X.Y of its major and
-# minor numbers), and CHANGELOG.md dates that version. The commit is the tag's once the tag
+# minor numbers), CHANGELOG.md dates that version, and, for a release, changes/ holds no change
+# file that scripts/changelog.sh has yet to gather. The commit is the tag's once the tag
 # exists, and `HEAD` before it does. Where GitHub's runner names its outputs file in
 # GITHUB_OUTPUT, the check writes there the npm dist-tag to publish under, `channel`: `latest` for
 # a release, the prerelease's identifier for a prerelease on develop or main, and `next` for one
@@ -51,6 +52,11 @@ if [ -z "$on" ]; then
 fi
 grep -Eq "^## $versions \([0-9]{4}-[0-9]{2}-[0-9]{2}\)$" CHANGELOG.md ||
   fail "CHANGELOG.md has no dated entry \"## $versions (YYYY-MM-DD)\""
+if [ "$channel" = latest ]; then
+  held=$(git ls-tree --name-only "$commit" changes/ | grep '\.md$' | grep -vx 'changes/README.md' || true)
+  [ -z "$held" ] ||
+    fail "the commit of $tag holds change files no release has carried: $(echo $held); run scripts/changelog.sh $versions"
+fi
 if [ -n "${GITHUB_OUTPUT:-}" ]; then
   echo "channel=$channel" >>"$GITHUB_OUTPUT"
 fi
