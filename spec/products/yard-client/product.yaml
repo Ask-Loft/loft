@@ -24,6 +24,22 @@ featureGroups:
       - 01a17afd-c25e-744a-84c1-085c486f59e5
       - 01a183e9-dfd2-74b1-a45a-149af1a33579
       - 01a21c37-045d-7584-a2b8-578bac0b7304
+  - key: 01a2377e-15f0-72f6-894d-85b9b01a0cfd
+    slug: assemblies
+    name: "Assemblies"
+    body: |
+      An Assembly is one piece of work, carried on one branch, from the discussion that agrees what to build to the pull request that ships it. It runs along a fixed line of five stations, Order, Specify, Build, QA and Ship, and waits for the person at four gates: order agreed, spec approved, plan approved and ship approved. Between the gates the agent works as it does in any Yard Log, and the person approves every gate.
+
+      An Assembly is a kind of Yard Log: its branch's Yard Log carries the Assembly's number, name and line, and each of its stages names the station it belongs to. A branch whose work is not started as an Assembly keeps a plain Yard Log, read and written as before.
+    features:
+      - 01a2377e-15ef-72f6-a525-6c711050bdf1
+      - 01a2377e-15ef-72f6-a525-6c7c8138d526
+      - 01a2377e-15ef-72f6-a525-6c8719673a59
+      - 01a2377e-15ef-72f6-a525-6c9c9e07da5a
+      - 01a2377e-15ef-72f6-a525-6caa5acc45da
+      - 01a2377e-15ef-72f6-a525-6cbb72c010ae
+      - 01a2377e-15ef-72f6-a525-6ccd0179c396
+      - 01a2377e-15ef-72f6-a525-6cd9dd18ce8a
   - key: 01a16469-55a3-716f-a42c-3a3615ec3427
     slug: yard-log
     name: "Yard Log"
@@ -86,6 +102,9 @@ featureGroups:
       - 01a1646f-546d-7042-befd-eb813857071e
       - 01a1695a-dd72-7090-817b-abf55a3053cc
       - 01a1c32b-8dbe-7792-8bde-87ec764556d2
+      - 01a2377e-15f0-72f6-894d-85ba11c7cecb
+      - 01a2377e-15f0-72f6-894d-85d52bac4963
+      - 01a2377e-15f0-72f6-894d-85deb21e7631
   - key: 01a16469-55a3-716f-a42c-3a3c608676eb
     slug: loft-work
     name: "Loft work"
@@ -131,6 +150,7 @@ featureGroups:
       - 01a1646f-546c-7521-9643-bca6524c277a
       - 01a1cfe2-478e-75d1-b104-04d8469599d2
       - 01a1d06f-b09f-73ae-a356-c4a2c667cf12
+      - 01a2377e-15ef-72f6-a525-6cef6b15240b
   - key: 01a16469-55a3-716f-a42c-3a3f523be88e
     slug: commands
     name: "Yard commands"

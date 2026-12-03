@@ -1,0 +1,61 @@
+key: 01a2377e-15ef-72f6-a525-6caa5acc45da
+slug: pass-a-gate
+name: "Pass a gate"
+body: |
+  Each gate is one block that the agent sends for the person's decision and names the gate it serves: the order serves order agreed, the spec diff serves spec approved, the plan serves plan approved and the ship request serves ship approved. The gate passes when the person approves that block, on the page or in the terminal, and at no other time. The agent never passes a gate itself, even where there is nothing to approve: a spec diff that changes nothing is still approved.
+realizes:
+  - 01a16469-559e-73c4-85f2-71a7729da1ec
+  - 01a16469-559e-73c4-85f2-71a8fdbbeaf7
+  - 01a16469-559e-73c4-85f2-71b98f3a0df7
+requirements:
+  - key: 01a2377e-15ef-72f6-a525-6cab09280c99
+    statement:
+      form: ubiquitous
+      system: "An `approval` or a `plan` block of an Assembly"
+      shall: "hold an optional gate: `order-agreed`, `spec-approved`, `plan-approved` or `ship-approved`."
+    criteria:
+      - key: 01a2377e-15ef-72f6-a525-6cacf8528099
+        name: "The gate `order-agreed` is held only by an `approval` of a stage of Order."
+      - key: 01a2377e-15ef-72f6-a525-6cadf82fa6d6
+        name: "The gate `spec-approved` is held only by an `approval` of a stage of Specify."
+      - key: 01a2377e-15ef-72f6-a525-6cae6b0184d7
+        name: "The gate `plan-approved` is held only by a `plan` of a stage of Build."
+      - key: 01a2377e-15ef-72f6-a525-6caf92903831
+        name: "The gate `ship-approved` is held only by an `approval` of a stage of Ship."
+      - key: 01a2377e-15ef-72f6-a525-6cb02f93e416
+        name: "A block written with a gate that its kind or its station does not hold is refused, naming the gate and the station."
+      - key: 01a2377e-15ef-72f6-a525-6cb15f05bc34
+        name: "A block of a plain Yard Log written with a gate is refused."
+  - key: 01a2377e-15ef-72f6-a525-6cb28b459a5a
+    statement:
+      form: event_driven
+      when: "the person approves a block that serves a gate"
+      system: "Yard Client"
+      shall: "pass the gate, with the Act of the approval."
+    criteria:
+      - key: 01a2377e-15ef-72f6-a525-6cb31d22084a
+        name: "The gate passes with the person, the time and the channel of the approval."
+      - key: 01a2377e-15ef-72f6-a525-6cb429495416
+        name: "A gate whose block is rejected stays unpassed."
+      - key: 01a2377e-15ef-72f6-a525-6cb5d7ac815f
+        name: "A passed gate stays passed until the Assembly is sent back to a station before it."
+  - key: 01a2377e-15ef-72f6-a525-6cb67d5d9733
+    statement:
+      form: unwanted
+      if: "an agent writes an outcome for a block that serves a gate"
+      system: "`loft yard write`"
+      shall: "refuse the batch and say that only the person passes a gate."
+    criteria:
+      - key: 01a2377e-15ef-72f6-a525-6cb7a2bccf29
+        name: "No file is changed."
+  - key: 01a2377e-15ef-72f6-a525-6cb8e938aea6
+    statement:
+      form: event_driven
+      when: "an agent sends a block that serves a gate"
+      system: "Yard Client"
+      shall: "show the gate waiting on the person until the block is decided."
+    criteria:
+      - key: 01a2377e-15ef-72f6-a525-6cb9fe01fc5a
+        name: "A gate whose block is sent and not decided reads as waiting on the person."
+      - key: 01a2377e-15ef-72f6-a525-6cba672c9165
+        name: "A gate whose block is withdrawn reads as not reached again."
