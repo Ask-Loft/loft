@@ -1889,8 +1889,8 @@ test('a spec-change diagram is drawn as nested panels and cards at its own size,
     await page.goto(address());
     if (await waitingModal(page).isVisible()) await closeWaiting(page);
     await page.evaluate(async () => {
-      const { loftView } = await import('./views/loft/index.js');
-      const { add } = await import('./lib/dom.js');
+      const { loftView } = await import('./loft/index.js');
+      const { add } = await import('./dom.js');
       const node = (key, kind, label, name, parent, change = null) => ({ key, kind, label, name, parent, change });
       const nodes = [
         node('p', 'product', 'P-1', 'Reading List', null),

@@ -342,16 +342,17 @@ The thinking behind the Software Plant is at <https://askloft.ai/vision>.
   Guards in `crates/loft-cli/tests/guards/source_limits.rs` hold the ceiling, the thresholds and the
   ban on suppressing `clippy::too_many_lines`.
 - Keep the architecture `deslop-please` holds: no module cycle or tangle, no field leak, no shallow
-  module, no directory of more than 15 entries and no long file. It reads a language only where the
-  repository root holds that language's manifest, so it checks the Rust alone; the TypeScript,
-  JavaScript and Python are not checked yet. `scripts/deslop.sh` reads every language it finds, then
-  the Rust again for Windows and for macOS, since a run sees only the code its target compiles; it
-  runs every check before it fails. CI's `architecture` job and the release run it. Fix a finding at
-  its cause, from first principles: cut the cycle, deepen or merge the module, narrow the interface,
-  group the directory. Never list a finding in an allow file. The version is pinned in the script
-  alone, which `scripts/deslop.sh install` installs from crates.io; raise it in a change of its own
-  that fixes whatever the new release reports. A guard (`crates/loft-cli/tests/guards/deslop.rs`)
-  fails on a version named anywhere else.
+  module, no directory of more than 15 entries and no long file. It reads the Rust, TypeScript,
+  JavaScript and Python: it reads a language only where the repository root holds that language's
+  manifest, and the root `jsconfig.json` and `pyproject.toml` exist for this alone.
+  `scripts/deslop.sh` reads every language, then the Rust again for Windows and for macOS, since a
+  run sees only the code its target compiles; it runs every check before it fails. CI's
+  `architecture` job and the release run it. Fix a finding at its cause, from first principles: cut
+  the cycle, deepen or merge the module, narrow the interface, group the directory. Never list a
+  finding in an allow file. The version is pinned in the script alone, which
+  `scripts/deslop.sh install` installs from crates.io; raise it in a change of its own that fixes
+  whatever the new release reports. A guard (`crates/loft-cli/tests/guards/deslop.rs`) fails on a
+  version named anywhere else.
 - Keep every commit green. Do not update golden vectors merely to make a failure disappear.
 - Commit each completed step separately; do not combine unrelated steps in one commit.
 - Open pull requests against `develop`. `main` carries released, published states only.

@@ -4,7 +4,7 @@
 //! `.yard/`; the classes a shell command's reading programs read; and the `loft` subcommands it
 //! runs. The Codex adapter gives a tool call's start these, and nothing else of its input. The
 //! Claude mod's `consult.ts` and `shell.ts` follow the same rules, and both are held to the cases
-//! in `plugins/claude/loft/tests/consult-cases.ts`. Pure: no file is read.
+//! in `plugins/claude/loft/tests/events/consult-cases.ts`. Pure: no file is read.
 
 mod commits;
 mod patch;

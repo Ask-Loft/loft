@@ -1,0 +1,6 @@
+// Marks the repository root as holding JavaScript and TypeScript, so that `scripts/deslop.sh` has
+// deslop-please read them beside the Rust. It compiles nothing: the Yard page's tests and the
+// Claude plugin keep their own `tsconfig.json`.
+{
+  "files": []
+}

@@ -4,7 +4,7 @@
 
 import type { Register } from 'claude-code'
 
-import { eventsOfToolCall, eventsOfTurnEnd } from './adapter/events'
+import { eventsOfToolCall, eventsOfTurnEnd } from './adapter/events/events'
 import { ensureYard, registerYard } from './adapter/index'
 
 export const register: Register = (on, options) => {

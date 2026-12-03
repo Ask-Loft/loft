@@ -5,9 +5,9 @@
 // come from the stylesheet through classes, so that a change of scheme only recolors. A card or
 // panel whose node changed, and a folded Feature Group, can be chosen.
 
-import { svg } from '../lib/dom.js';
-import { PAD } from '../model/flowchart.js';
-import { CARD, CHIP, KIND_NAMES, fromWords } from '../model/spec-graph.js';
+import { svg } from '../dom.js';
+import { PAD } from './layout.js';
+import { CARD, CHIP, KIND_NAMES, fromWords } from './spec-graph.js';
 
 /**
  * The attributes that let a node be chosen and name it to a reader.
