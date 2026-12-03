@@ -42,18 +42,21 @@ jobs:
       # holds is only a warning here.
       - if: github.ref == 'refs/heads/main'
         run: cargo publish --workspace --dry-run
-  # The workspace's architecture: deslop-please reports no module cycle or tangle, field leak,
-  # shallow module, wide directory or long file, on each platform's configuration. It builds
-  # nothing, so this job needs no cache and answers before the others.
+  # The repository's architecture: deslop-please reports no module cycle or tangle, field leak,
+  # shallow module, wide directory or long file, in any language, on each platform's
+  # configuration. It builds nothing of the workspace, so this job answers before the others.
   architecture:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       # Installs the toolchain rust-toolchain.toml pins, whose cargo reads the workspace.
       - run: rustup toolchain install
-      - uses: taiki-e/install-action@v2
+      # Keeps the deslop-please that crates.io built in ~/.cargo/bin until the pin in the script
+      # changes, so only the first run after a change compiles it.
+      - uses: Swatinem/rust-cache@v2
         with:
-          tool: deslop-please@0.2.0
+          key: deslop-please-${{ hashFiles('scripts/deslop.sh') }}
+      - run: scripts/deslop.sh install
       - run: scripts/deslop.sh
   # Windows is a supported platform, and the Linux job never compiles code that only Windows
   # compiles: a test that needs Unix (symbolic links, file modes) is gated with `cfg(unix)`, and so
