@@ -150,8 +150,9 @@ def arguments() -> argparse.Namespace:
 
 
 def tree() -> tuple[str, str, str]:
-    """The checked-out commit, its branch, and what the tree holds beyond it, untracked files
-    included whatever git's configuration hides."""
+    """The checked-out commit, its branch, and what the tree holds beyond it: untracked files
+    included, though `status.showUntrackedFiles` hides them, but not what an exclude file,
+    `assume-unchanged` or `skip-worktree` hides (docs/contributing/review.md, residual risks)."""
     return (
         git("rev-parse", "--verify", "HEAD^{commit}"),
         git("rev-parse", "--abbrev-ref", "HEAD"),
