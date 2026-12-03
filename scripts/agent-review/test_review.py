@@ -99,6 +99,44 @@ class ClaudeRunTests(Fixture):
         self.assertIn("FileNotFoundError", run.error)
 
 
+def claude_saving(path: str, read: bool) -> str:
+    """A Claude stream in which the reviewer saved the diff to `path`, read it or not, then
+    answered."""
+    calls = [{"type": "tool_use", "id": "t1", "name": "Bash",
+              "input": {"command": f"{DIFF} > {path} && wc -l {path}"}}]
+    results = [{"type": "tool_result", "tool_use_id": "t1", "is_error": False}]
+    if read:
+        calls.append({"type": "tool_use", "id": "t2", "name": "Read", "input": {"file_path": path}})
+        results.append({"type": "tool_result", "tool_use_id": "t2", "is_error": False})
+    return lines(
+        {"type": "assistant", "message": {"content": calls}},
+        {"type": "user", "message": {"content": results}},
+        {"type": "result", "subtype": "success", "is_error": False, "result": "No findings.",
+         "modelUsage": {"claude-opus-5-5": {"inputTokens": 3, "outputTokens": 5}}},
+    )
+
+
+class SavedDiffTests(Fixture):
+    def judged(self, stdout: str) -> ClaudeRun:
+        run = ClaudeRun(TARGET, self.out, "high")
+        run.read(stdout)
+        run.judge(0, "")
+        return run
+
+    def test_a_diff_saved_to_a_file_the_reviewer_read_is_a_review(self) -> None:
+        self.assertEqual(self.judged(claude_saving("/tmp/x/diff.txt", read=True)).error, "")
+
+    def test_a_diff_saved_but_never_read_is_no_review(self) -> None:
+        self.assertIn("never read the diff", self.judged(claude_saving("/tmp/x/diff.txt", False)).error)
+
+    def test_only_the_exact_diff_saved_whole_counts(self) -> None:
+        for command in (f"{DIFF} -- src > /tmp/d", f"git diff --stat {BASE}...{HEAD} > /tmp/d",
+                        f"{DIFF} > /tmp/d; cat /etc/passwd", f"{DIFF} | head > /tmp/d"):
+            with self.subTest(command=command):
+                self.assertIsNone(TARGET.saved_to(command))
+        self.assertEqual(TARGET.saved_to(f"{DIFF} > /tmp/d && wc -l /tmp/d"), "/tmp/d")
+
+
 class CodexRunTests(Fixture):
     def reviewed(self, stdout: str) -> CodexRun:
         run = CodexRun(TARGET, self.out, "high")
@@ -179,6 +217,23 @@ class UsageTests(Fixture):
     def test_a_codex_usage_without_its_cached_count_leaves_the_input_out(self) -> None:
         usage = {"input_tokens": 100, "output_tokens": 1}
         self.assertEqual(reviewers.codex_counts(usage), {"output": 1})
+
+    def test_a_model_without_counts_is_left_out_and_a_flag_is_no_count(self) -> None:
+        models = {"claude-opus-5-5": {"inputTokens": 3, "outputTokens": True},
+                  "claude-haiku-5-5": {"costUSD": 0.01}}
+        run = ClaudeRun(TARGET, self.out, "high")
+        run.read(claude_stream(DIFF, modelUsage=models))
+        self.assertEqual([r["tokens"] for r in run.usage()["requests"]], [{"input": 3}])
+
+    def test_a_claude_result_without_model_usage_says_none_are_counted(self) -> None:
+        run = ClaudeRun(TARGET, self.out, "high")
+        run.read(claude_stream(DIFF, modelUsage={}))
+        self.assertIsNone(run.usage())
+        self.assertIn("none reported per model", run.task("s", "done")["detail"])
+        said = io.StringIO()
+        with mock.patch("sys.stderr", said):
+            self.assertTrue(review.Yard("stage", "me", "claude-code").record_usage(run))
+        self.assertIn("reported no tokens per model", said.getvalue())
 
     def test_a_run_that_made_no_request_records_none(self) -> None:
         run = CodexRun(TARGET, self.out, "high")

@@ -69,6 +69,14 @@ class Target:
         no path filter and no pipe count, nor any other range."""
         return unwrapped(command).strip() == self.diff
 
+    def saved_to(self, command: str) -> str | None:
+        """The file a shell command wrote exactly this round's diff into, and nothing more, as a
+        reviewer does with a diff too large to be shown; commands after `&&` are its own."""
+        first = unwrapped(command).split("&&")[0].strip()
+        prefix = f"{self.diff} > "
+        path = first[len(prefix):].strip() if first.startswith(prefix) else ""
+        return path if path and not any(c in path for c in " ;|&<>") else None
+
 
 def unwrapped(command: str) -> str:
     """A command without the shell Codex runs it through (`/bin/zsh -lc '…'`)."""
@@ -84,7 +92,7 @@ def unwrapped(command: str) -> str:
 def counts(usage: dict, names: dict[str, str]) -> dict:
     """The counts `usage` reports, by the names `loft yard usage` gives them; a count it leaves
     out stays out, so that Loft counts it as unreported rather than as zero."""
-    return {loft: usage[key] for loft, key in names.items() if isinstance(usage.get(key), int)}
+    return {loft: usage[key] for loft, key in names.items() if type(usage.get(key)) is int}
 
 
 def utc_now() -> str:
@@ -267,7 +275,12 @@ class ClaudeRun(Run):
         if result.get("is_error") or result.get("subtype") != "success":
             self.error = f"Claude ended with {result.get('subtype')}: {self.text[:400]}"
             return
-        self.read_the_diff = any(self.target.is_diff(c) for c in succeeded_commands(self.events))
+        # The diff counts as read where it was shown, or saved to a file the reviewer then read.
+        read_files = {call.get("file_path") for call in succeeded_calls(self.events, "Read")}
+        self.read_the_diff = any(
+            self.target.is_diff(command) or self.target.saved_to(command) in read_files
+            for command in (call.get("command", "") for call in succeeded_calls(self.events, "Bash"))
+        )
         self.review_path.write_text(self.text)
 
     def read_usage(self, models: dict) -> None:
@@ -276,8 +289,12 @@ class ClaudeRun(Run):
         def total(key: str) -> int:
             return sum(usage.get(key, 0) for usage in models.values())
 
-        self.requests = [{"model": model, "tokens": counts(usage, CLAUDE_COUNTS)}
-                         for model, usage in models.items()]
+        # A model with no count of its own adds nothing, and would empty the document.
+        self.requests = [{"model": model, "tokens": tokens} for model, usage in models.items()
+                         if (tokens := counts(usage, CLAUDE_COUNTS))]
+        if not models:
+            self.tokens = "none reported per model, so none are counted"
+            return
         self.tokens = (
             f"input {total('inputTokens')}, cache read {total('cacheReadInputTokens')}, "
             f"cache write {total('cacheCreationInputTokens')}, output {total('outputTokens')}; "
@@ -285,17 +302,18 @@ class ClaudeRun(Run):
         )
 
 
-def succeeded_commands(events: list[dict]) -> list[str]:
-    """The Bash commands of a Claude stream, its subagents' included, whose result was no error."""
+def succeeded_calls(events: list[dict], tool: str) -> list[dict]:
+    """The inputs of a Claude stream's calls of `tool`, its subagents' included, whose result was
+    no error."""
     calls, succeeded = {}, set()
     for event in events:
         content = (event.get("message") or {}).get("content")
         for block in content if isinstance(content, list) else []:
-            if block.get("type") == "tool_use" and block.get("name") == "Bash":
-                calls[block.get("id")] = (block.get("input") or {}).get("command", "")
+            if block.get("type") == "tool_use" and block.get("name") == tool:
+                calls[block.get("id")] = block.get("input") or {}
             elif block.get("type") == "tool_result" and not block.get("is_error"):
                 succeeded.add(block.get("tool_use_id"))
-    return [command for id_, command in calls.items() if id_ in succeeded]
+    return [given for id_, given in calls.items() if id_ in succeeded]
 
 
 class CodexRun(Run):
@@ -325,7 +343,8 @@ class CodexRun(Run):
                 completed = True
                 usage = event.get("usage") or {}
                 self.tokens = codex_tokens(usage)
-                self.requests = [{"model": self.model, "tokens": codex_counts(usage)}]
+                tokens = codex_counts(usage)
+                self.requests = [{"model": self.model, "tokens": tokens}] if tokens else []
             elif kind == "turn.failed":
                 self.error = (event.get("error") or {}).get("message", "the turn failed")
             elif kind == "error":

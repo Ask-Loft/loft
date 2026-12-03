@@ -88,6 +88,9 @@ class Yard:
         counted them, or nothing was asked or there was nothing to count. A loft that has no
         such command says so and leaves the tokens in the task's text alone."""
         usage = run.usage()
+        if self.stage and not usage and run.ident and not run.requests and run.tokens:
+            print(f"{run.label}: the reviewer reported no tokens per model, so none are counted",
+                  file=sys.stderr)
         if not (self.stage and usage):
             return True
         done = subprocess.run(
