@@ -76,8 +76,10 @@ scripts/agent-review/review.py --context <file> --out <directory outside the tre
 
 Both reviewers run at once, told the diff of the two commits, and each review is saved under
 `--out`, with the raw output of its run, under names of its own invocation. A run counts as a
-review only when its output shows the reviewer ran that diff with success; the script exits 1
-when either run failed, naming the reason. `--only` runs one alone; `--dry-run` prints the
+review only when its output shows the reviewer ran exactly that diff with success, and when the
+tree, checked again as the run ends, has not moved: a commit, a checkout or an edit in the
+worktree during the run fails it. A failed run's text is kept as `-failed.md`, and the script
+exits 1 naming the reason. `--only` runs one alone; `--dry-run` prints the
 commands and the prompt.
 
 - The Claude reviewer runs under `--permission-mode dontAsk`, with the tools `CLAUDE_TOOLS` names
