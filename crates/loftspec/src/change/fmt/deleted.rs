@@ -152,10 +152,12 @@ fn former_label(item: &mut Val, gone: &BTreeMap<String, String>) {
     *item = Val::Record(record);
 }
 
-/// Writes a reference to a former label of `returned` as the key of the node that came back.
+/// Writes a reference to a former label of `returned` as the key of the node that came back. Of
+/// the records a node reference may be, only a former label's names one: a reference into another
+/// document's copy stays as it is.
 fn returned_key(item: &mut Val, returned: &BTreeMap<String, String>) {
     let key = match &*item {
-        Val::Record(former) => former
+        Val::Record(former) if former.kind == Kind::FormerLabel => former
             .text(field::FORMER_LABEL)
             .and_then(|label| returned.get(label)),
         _ => None,
