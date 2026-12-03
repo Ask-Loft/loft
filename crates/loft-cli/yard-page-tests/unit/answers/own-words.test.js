@@ -1,10 +1,10 @@
 // Free-form text and the explicit option choice are distinct browser draft state.
-import { forget, root } from './dom.js';
+import { forget, root } from '../dom.js';
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
-import { acceptRecommendations, choose, readyToSend, say, toSend } from '../../yard-page/answers/answers.js';
-import { submissionPanel } from '../../yard-page/answers/answering.js';
-import { question } from './fixtures.js';
+import { acceptRecommendations, choose, readyToSend, say, toSend } from '../../../yard-page/answers/answers.js';
+import { submissionPanel } from '../../../yard-page/answers/answering.js';
+import { question } from '../fixtures.js';
 
 beforeEach(forget);
 const where = { tree: '/work/shelf', branch: 'feat/shelf', refresh() {}, notify() {} };

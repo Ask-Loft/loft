@@ -1,17 +1,17 @@
 // Every diagram the page draws expands into the page's modal, where it zooms and pans. Mermaid is
 // stood in for by a stub that draws each source as an SVG holding its text.
 
-import { forget, root } from './dom.js';
+import { forget, root } from '../dom.js';
 
 import assert from 'node:assert/strict';
 import { gunzipSync } from 'node:zlib';
 import { readFileSync } from 'node:fs';
 import { beforeEach, test } from 'node:test';
 
-import { draw, drawAll, theme } from '../../yard-page/diagrams/diagrams.js';
-import { h, inline } from '../../yard-page/dom.js';
-import * as modal from '../../yard-page/shell/modal.js';
-import { loftView } from '../../yard-page/loft/index.js';
+import { draw, drawAll, theme } from '../../../yard-page/diagrams/diagrams.js';
+import { h, inline } from '../../../yard-page/dom.js';
+import * as modal from '../../../yard-page/shell/modal.js';
+import { loftView } from '../../../yard-page/loft/index.js';
 
 const window = /** @type {any} */ (globalThis.window);
 globalThis.requestAnimationFrame = (callback) => setTimeout(callback, 0);
@@ -305,14 +305,14 @@ test('a group of a diagram is framed by a hairline on the page’s ground, and a
   assert.equal(drawn.clusterBkg, c.canvas);
   assert.equal(drawn.clusterBorder, c.line);
   assert.equal(drawn.edgeLabelBackground, c.canvas);
-  const css = readFileSync(new URL('../../yard-page/yard.css', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../../../yard-page/yard.css', import.meta.url), 'utf8');
   assert.match(css, /\.diagram svg :is\(\.node, \.cluster\) :is\(rect, polygon, path\) \{ rx: 0; ry: 0; stroke-width: 1px; \}/, 'square corners and hairlines');
   assert.match(css, /svg\[id\^="diagram-"\] \.label \{[^}]*font-size: inherit;[^}]*color: inherit|svg\[id\^="diagram-"\] \.label \{[^}]*color: inherit;[^}]*font-size: inherit/, 'the page’s label rule does not reach a diagram’s labels');
 });
 
 /** The ELK the page server serves, run as the page runs it, so that a flowchart is laid out. */
 /** @type {any} */ (globalThis).ELK = (() => {
-  const code = gunzipSync(readFileSync(new URL('../../yard-page/vendor/elk.bundled.js.gz', import.meta.url))).toString('utf8');
+  const code = gunzipSync(readFileSync(new URL('../../../yard-page/vendor/elk.bundled.js.gz', import.meta.url))).toString('utf8');
   const module = { exports: {} };
   new Function('module', 'exports', code)(module, module.exports);
   return module.exports;
@@ -369,7 +369,7 @@ test('choosing a card, by the pointer or by Enter, unfolds the diff and brings t
   const marked = [...block.querySelectorAll('.diff li.is-marked')];
   assert.deepEqual(marked.map((item) => /** @type {HTMLElement} */ (item).dataset.key), ['g0f1']);
   assert.ok(!block.querySelector('.spec-diagram .spec-card--context[role="button"]'), 'a box drawn for context has no entry to choose');
-  const css = readFileSync(new URL('../../yard-page/yard.css', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../../../yard-page/yard.css', import.meta.url), 'utf8');
   assert.match(css, /\.change-tree li\.is-marked \{ outline: 2px solid var\(--signal\);/);
 });
 
@@ -385,7 +385,7 @@ test('choosing a folded Feature Group’s box opens it, and its box counts its c
 });
 
 test('the button that expands a diagram lies in a margin of its own, over none of the drawing', () => {
-  const css = readFileSync(new URL('../../yard-page/yard.css', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../../../yard-page/yard.css', import.meta.url), 'utf8');
   assert.match(css, /\.diagram\.is-drawn \{ padding-right: 48px; \}/);
   assert.match(css, /\.diagram-expand \{ position: absolute; top: 6px; right: 6px; width: 32px;/, 'narrower than the margin, at its right');
 });
@@ -416,7 +416,7 @@ test('a flowchart is drawn at its own size within a box that scrolls sideways, a
   const scroll = note.querySelector('.diagram > .diagram-scroll');
   assert.ok(scroll?.querySelector(':scope > svg.flow'), 'the drawing lies in its scroll box');
   assert.ok(note.querySelector('.diagram > .diagram-expand'), 'the button stays outside the box, which does not move it');
-  const css = readFileSync(new URL('../../yard-page/yard.css', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../../../yard-page/yard.css', import.meta.url), 'utf8');
   assert.match(css, /\.diagram svg\.flow \{ max-width: none;/, 'never scaled down to fit');
   assert.match(css, /\.diagram-scroll \{ overflow-x: auto;[^}]*overscroll-behavior-x: none; overscroll-behavior-y: auto;/);
   /** @type {HTMLElement} */ (note.querySelector('.diagram-expand')).click();
@@ -454,6 +454,6 @@ test('a drawing the page builds is drawn once, whatever the scheme, and tells it
 });
 
 test('dragging the expanded diagram selects none of its text', () => {
-  const css = readFileSync(new URL('../../yard-page/yard.css', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../../../yard-page/yard.css', import.meta.url), 'utf8');
   assert.match(css, /\.zoom-stage \{[^}]*user-select: none; -webkit-user-select: none; \}/);
 });

@@ -1,13 +1,13 @@
 // The tokens Yard Log took.
 
-import { forget } from './dom.js';
+import { forget } from '../dom.js';
 
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { beforeEach, test } from 'node:test';
 
-import { tokensView } from '../../yard-page/activity/tokens.js';
-import { act, log, stage } from './fixtures.js';
+import { tokensView } from '../../../yard-page/activity/tokens.js';
+import { act, log, stage } from '../fixtures.js';
 
 beforeEach(forget);
 
@@ -173,7 +173,7 @@ test('with no counted request, the summary says so and no table is shown, with n
   assert.ok(view.querySelector('.reporting-coverage') && view.querySelector('.tokens-note'));
 });
 
-const css = readFileSync(new URL('../../yard-page/yard.css', import.meta.url), 'utf8');
+const css = readFileSync(new URL('../../../yard-page/yard.css', import.meta.url), 'utf8');
 /** The declarations of the first rule whose selector is exactly `selector`. @param {string} selector */
 const rule = (selector) => css.match(new RegExp(`(?:^|\\n)${selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\{([^}]*)\\}`))?.[1] ?? '';
 

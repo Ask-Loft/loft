@@ -1,22 +1,22 @@
 // A Mermaid flowchart laid out by the vendored ELK and drawn by the page: the graph made of what
 // Mermaid's parser gives, ELK's answer placed in the flowchart's frame, and the SVG drawn from it.
 
-import { forget } from './dom.js';
+import { forget } from '../dom.js';
 
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { beforeEach, test } from 'node:test';
 import { gunzipSync } from 'node:zlib';
 
-import { FLOWCHART } from '../../yard-page/diagrams/flowchart.js';
-import { graphOf, lines, pathOf, placed, sizeOf, styleOf } from '../../yard-page/diagrams/layout.js';
-import { flowchartSvg } from '../../yard-page/diagrams/flowchart-svg.js';
+import { FLOWCHART } from '../../../yard-page/diagrams/flowchart.js';
+import { graphOf, lines, pathOf, placed, sizeOf, styleOf } from '../../../yard-page/diagrams/layout.js';
+import { flowchartSvg } from '../../../yard-page/diagrams/flowchart-svg.js';
 
 beforeEach(forget);
 
 /** The ELK the page server serves, run as the page runs it. */
 const ELK = (() => {
-  const code = gunzipSync(readFileSync(new URL('../../yard-page/vendor/elk.bundled.js.gz', import.meta.url))).toString('utf8');
+  const code = gunzipSync(readFileSync(new URL('../../../yard-page/vendor/elk.bundled.js.gz', import.meta.url))).toString('utf8');
   const module = { exports: {} };
   new Function('module', 'exports', code)(module, module.exports);
   return /** @type {any} */ (module.exports);
@@ -107,7 +107,7 @@ test('an edge ends in an arrowhead where its source gives one, a dotted edge is 
   assert.equal(edge('L_D_E_0').getAttribute('marker-end'), null, 'an open link has no arrowhead');
   assert.match(edge('L_B_C_0').getAttribute('class') ?? '', /flow-edge--dotted/);
   assert.match(edge('L_B_D_0').getAttribute('class') ?? '', /flow-edge--thick/);
-  const css = readFileSync(new URL('../../yard-page/yard.css', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../../../yard-page/yard.css', import.meta.url), 'utf8');
   assert.match(css, /\.flow-edge--dotted \{ stroke-dasharray/);
   assert.match(css, /\.flow-edge--thick \{ stroke-width: 2\.5px/);
 });
@@ -133,7 +133,7 @@ test('a subgraph is a panel titled in small muted monospace capitals, holding it
   assert.ok(inside.y >= group.y + 20 && inside.y + inside.height <= group.y + group.height, 'and below its title');
   const drawn = flowchartSvg(await laid(), 'f4');
   assert.equal(drawn.querySelector('.flow-group .flow-group-title')?.textContent, 'THE GROUP');
-  const css = readFileSync(new URL('../../yard-page/yard.css', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../../../yard-page/yard.css', import.meta.url), 'utf8');
   assert.match(css, /\.flow \.flow-group-title \{ fill: var\(--muted\); font-family: var\(--mono\); font-size: 11px;/);
 });
 
@@ -159,7 +159,7 @@ test('a node’s own style or classDef keeps its fill, its stroke and its text c
 });
 
 test('each node is a flat card with a hairline border on the sidebar’s ground, its label in the page’s face at 13 pixels in ink', () => {
-  const css = readFileSync(new URL('../../yard-page/yard.css', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../../../yard-page/yard.css', import.meta.url), 'utf8');
   assert.match(css, /\.flow-node :is\(rect, polygon, circle\) \{ fill: var\(--side\); stroke: var\(--rail\); stroke-width: 1px; \}/);
   assert.match(css, /\.flow text \{ font-family: var\(--font\); font-size: 13px; \}/);
   assert.match(css, /\.flow-label \{ fill: var\(--ink\); \}/);

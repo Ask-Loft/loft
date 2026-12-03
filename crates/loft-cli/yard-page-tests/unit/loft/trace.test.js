@@ -1,15 +1,15 @@
 // The list of a `trace` view: each Feature folded to its count and a bar, its Requirements by
 // their statements, and its criteria as a table; and the labels of every `loft` view.
 
-import { forget } from './dom.js';
+import { forget } from '../dom.js';
 
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { beforeEach, test } from 'node:test';
 
-import { add, h } from '../../yard-page/dom.js';
-import { named } from '../../yard-page/loft/index.js';
-import { linkState, traceView } from '../../yard-page/loft/trace.js';
+import { add, h } from '../../../yard-page/dom.js';
+import { named } from '../../../yard-page/loft/index.js';
+import { linkState, traceView } from '../../../yard-page/loft/trace.js';
 
 beforeEach(forget);
 
@@ -142,14 +142,14 @@ test('a label is drawn in monospace and muted, apart from the name beside it, wh
   const tag = drawn(named({ label: 'F-3', name: 'A node' })).querySelector('.label');
   assert.equal(tag.textContent, 'F-3');
   assert.equal(tag.nextSibling.textContent, ' ');
-  const css = readFileSync(new URL('../../yard-page/yard.css', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../../../yard-page/yard.css', import.meta.url), 'utf8');
   const rule = css.match(/\n\.label \{([^}]*)\}/)?.[1] ?? '';
   assert.match(rule, /color: var\(--muted\)/);
   assert.match(css, /code, \.label \{ font-family: var\(--mono\)/);
 });
 
 test('each kind of node has a square of its own color before its label', () => {
-  const css = readFileSync(new URL('../../yard-page/yard.css', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../../../yard-page/yard.css', import.meta.url), 'utf8');
   assert.match(css, /\.label::before \{[^}]*width: 6px; height: 6px; background: var\(--kind, /);
   const kinds = { P: 'product', FG: 'group', F: 'feature', RQ: 'requirement', AC: 'criterion', CON: 'constraint', QA: 'quality', CMP: 'component' };
   const colors = new Set();

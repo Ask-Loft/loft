@@ -1,14 +1,14 @@
 // The height of the panel of what waits: half the viewport at first, then as the person drags its
 // top edge or moves it with the arrow keys, within its bounds, and kept in this browser.
 
-import { forget, root } from './dom.js';
+import { forget, root } from '../dom.js';
 
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 
-import { ABOVE, LEAST, dockHeight } from '../../yard-page/shell/dock.js';
-import * as modal from '../../yard-page/shell/modal.js';
-import * as prefs from '../../yard-page/prefs.js';
+import { ABOVE, LEAST, dockHeight } from '../../../yard-page/shell/dock.js';
+import * as modal from '../../../yard-page/shell/modal.js';
+import * as prefs from '../../../yard-page/prefs.js';
 
 const window = /** @type {any} */ (globalThis.window);
 

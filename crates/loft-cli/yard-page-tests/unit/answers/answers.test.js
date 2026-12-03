@@ -1,14 +1,14 @@
 // Answering a submission on the page: choosing, accepting the recommendations, sending once each
 // question has an answer, and approving or rejecting with a reason.
 
-import { forget, root } from './dom.js';
+import { forget, root } from '../dom.js';
 
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, test } from 'node:test';
 
-import { acceptRecommendations, choose, readyToSend, say, toSend, verdictToSend } from '../../yard-page/answers/answers.js';
-import { sentWords, submissionPanel } from '../../yard-page/answers/answering.js';
-import { block, question } from './fixtures.js';
+import { acceptRecommendations, choose, readyToSend, say, toSend, verdictToSend } from '../../../yard-page/answers/answers.js';
+import { sentWords, submissionPanel } from '../../../yard-page/answers/answering.js';
+import { block, question } from '../fixtures.js';
 
 /** @type {any[]} */
 let posted = [];

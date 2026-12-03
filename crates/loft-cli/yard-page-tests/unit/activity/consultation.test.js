@@ -1,15 +1,15 @@
 // What the agents consulted: the line beside each stage, in the timeline and the Gantt chart.
 
-import { forget } from './dom.js';
+import { forget } from '../dom.js';
 
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 
-import { blocksByKey, decisionsByQuestion } from '../../yard-page/activity/yard-log.js';
-import { line, summary } from '../../yard-page/activity/consulted.js';
-import { gantt } from '../../yard-page/activity/gantt.js';
-import { timeline } from '../../yard-page/activity/timeline.js';
-import { MAIN, log, stage } from './fixtures.js';
+import { blocksByKey, decisionsByQuestion } from '../../../yard-page/activity/yard-log.js';
+import { line, summary } from '../../../yard-page/activity/consulted.js';
+import { gantt } from '../../../yard-page/activity/gantt.js';
+import { timeline } from '../../../yard-page/activity/timeline.js';
+import { MAIN, log, stage } from '../fixtures.js';
 
 beforeEach(forget);
 

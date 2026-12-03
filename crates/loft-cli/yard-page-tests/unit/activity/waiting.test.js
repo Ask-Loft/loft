@@ -2,17 +2,17 @@
 // page: when it opens by itself, when it stays closed, how the person opens it again, and when it
 // closes.
 
-import { forget, root } from './dom.js';
+import { forget, root } from '../dom.js';
 
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, test } from 'node:test';
 
-import * as prefs from '../../yard-page/prefs.js';
-import { h } from '../../yard-page/dom.js';
-import * as modal from '../../yard-page/shell/modal.js';
-import { logHead, logView } from '../../yard-page/activity/log.js';
-import { openWaiting, waitingModal } from '../../yard-page/activity/waiting.js';
-import { EXPLORE, act, block, log, open, question, stage } from './fixtures.js';
+import * as prefs from '../../../yard-page/prefs.js';
+import { h } from '../../../yard-page/dom.js';
+import * as modal from '../../../yard-page/shell/modal.js';
+import { logHead, logView } from '../../../yard-page/activity/log.js';
+import { openWaiting, waitingModal } from '../../../yard-page/activity/waiting.js';
+import { EXPLORE, act, block, log, open, question, stage } from '../fixtures.js';
 
 const window = /** @type {any} */ (globalThis.window);
 

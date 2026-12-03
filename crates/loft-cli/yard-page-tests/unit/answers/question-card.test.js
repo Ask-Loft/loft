@@ -1,23 +1,23 @@
 // A question drawn as a card, in the panel of what waits and in the timeline alike: its head with
 // its header and its state, its prompt as its title, and its options as lettered cards.
 
-import { forget, root } from './dom.js';
+import { forget, root } from '../dom.js';
 
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { beforeEach, test } from 'node:test';
 
-import { clear } from '../../yard-page/answers/answers.js';
-import { blocksByKey, decisionsByQuestion } from '../../yard-page/activity/yard-log.js';
-import { submissionPanel } from '../../yard-page/answers/answering.js';
-import { card } from '../../yard-page/activity/blocks.js';
-import { letter } from '../../yard-page/answers/question-card.js';
-import { answer, log, question, stage } from './fixtures.js';
+import { clear } from '../../../yard-page/answers/answers.js';
+import { blocksByKey, decisionsByQuestion } from '../../../yard-page/activity/yard-log.js';
+import { submissionPanel } from '../../../yard-page/answers/answering.js';
+import { card } from '../../../yard-page/activity/blocks.js';
+import { letter } from '../../../yard-page/answers/question-card.js';
+import { answer, log, question, stage } from '../fixtures.js';
 
 beforeEach(forget);
 
 const where = { tree: '/work/shelf', branch: 'feat/shelf', refresh() {}, notify() {} };
-const css = readFileSync(new URL('../../yard-page/yard.css', import.meta.url), 'utf8');
+const css = readFileSync(new URL('../../../yard-page/yard.css', import.meta.url), 'utf8');
 
 /** The panel of a submission of `q`, drawn on the page. */
 function panelOf(q) {

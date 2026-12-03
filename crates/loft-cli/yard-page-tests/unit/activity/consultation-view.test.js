@@ -2,14 +2,14 @@
 // partial and unmeasured notes, the labels a mark gives when pointed at or focused, the tables
 // beneath the charts, and one hue for each class in both themes.
 
-import { forget } from './dom.js';
+import { forget } from '../dom.js';
 
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { beforeEach, test } from 'node:test';
 
-import { consultationView } from '../../yard-page/activity/consultation.js';
-import { log, stage } from './fixtures.js';
+import { consultationView } from '../../../yard-page/activity/consultation.js';
+import { log, stage } from '../fixtures.js';
 
 beforeEach(forget);
 
@@ -131,7 +131,7 @@ test('each chart has a table of its counts beneath it', () => {
 });
 
 test('each class is drawn in one hue in every chart, in the light and the dark theme alike', () => {
-  const css = readFileSync(new URL('../../yard-page/yard.css', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../../../yard-page/yard.css', import.meta.url), 'utf8');
   const dark = css.slice(css.indexOf('@media (prefers-color-scheme: dark)'));
   for (const hue of ['--consult-spec', '--consult-loft', '--consult-code', '--consult-other', '--consult-none']) {
     assert.match(css.slice(0, css.indexOf('@media (prefers-color-scheme: dark)')), new RegExp(`${hue}: #[0-9a-f]{6};`), `${hue} in the light theme`);

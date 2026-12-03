@@ -1,12 +1,12 @@
 // Delegated work stays in its original stage and paints only recorded execution attempts.
-import { forget } from './dom.js';
+import { forget } from '../dom.js';
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
-import { chart } from '../../yard-page/activity/lanes.js';
-import { gantt } from '../../yard-page/activity/gantt.js';
-import { card } from '../../yard-page/activity/blocks.js';
-import { blocksByKey, decisionsByQuestion } from '../../yard-page/activity/yard-log.js';
-import { MAIN, block, log, stage } from './fixtures.js';
+import { chart } from '../../../yard-page/activity/lanes.js';
+import { gantt } from '../../../yard-page/activity/gantt.js';
+import { card } from '../../../yard-page/activity/blocks.js';
+import { blocksByKey, decisionsByQuestion } from '../../../yard-page/activity/yard-log.js';
+import { MAIN, block, log, stage } from '../fixtures.js';
 
 beforeEach(forget);
 const T0 = Date.parse('2026-01-01T10:00:00Z');

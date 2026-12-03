@@ -3,16 +3,16 @@
 // waits on the person; the tabs of the views along its foot; Loft's wordmark, its L in action
 // blue; and the view chosen, kept in the browser.
 
-import { forget, root } from './dom.js';
+import { forget, root } from '../dom.js';
 
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { beforeEach, test } from 'node:test';
 
-import { add } from '../../yard-page/dom.js';
-import * as prefs from '../../yard-page/prefs.js';
-import { logHead, logView } from '../../yard-page/activity/log.js';
-import { log, open, question, stage } from './fixtures.js';
+import { add } from '../../../yard-page/dom.js';
+import * as prefs from '../../../yard-page/prefs.js';
+import { logHead, logView } from '../../../yard-page/activity/log.js';
+import { log, open, question, stage } from '../fixtures.js';
 
 beforeEach(() => {
   forget();
@@ -20,8 +20,8 @@ beforeEach(() => {
   prefs.set('view', null);
 });
 
-const html = readFileSync(new URL('../../yard-page/index.html', import.meta.url), 'utf8');
-const css = readFileSync(new URL('../../yard-page/yard.css', import.meta.url), 'utf8');
+const html = readFileSync(new URL('../../../yard-page/index.html', import.meta.url), 'utf8');
+const css = readFileSync(new URL('../../../yard-page/yard.css', import.meta.url), 'utf8');
 
 /** The header of the page as `index.html` writes it, and a Yard Log's page drawn under it. */
 function page(shown, more = {}) {

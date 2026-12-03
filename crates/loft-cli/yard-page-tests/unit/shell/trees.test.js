@@ -1,14 +1,14 @@
 // The list of Yard Logs and what waits on the person across them.
 
-import { forget } from './dom.js';
+import { forget } from '../dom.js';
 
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 
-import * as prefs from '../../yard-page/prefs.js';
-import { parse } from '../../yard-page/route.js';
-import * as inherited from '../../yard-page/answers/inherited.js';
-import { sidebar, title, treeList, waitingList, welcome } from '../../yard-page/shell/trees.js';
+import * as prefs from '../../../yard-page/prefs.js';
+import { parse } from '../../../yard-page/route.js';
+import * as inherited from '../../../yard-page/answers/inherited.js';
+import { sidebar, title, treeList, waitingList, welcome } from '../../../yard-page/shell/trees.js';
 
 beforeEach(() => {
   forget();

@@ -1,13 +1,13 @@
 // The width of the open sidebar: 248 pixels at first, then as the person drags its right edge or
 // moves it with the arrow keys, within its bounds, and kept in this browser.
 
-import { forget } from './dom.js';
+import { forget } from '../dom.js';
 
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 
-import * as prefs from '../../yard-page/prefs.js';
-import { BESIDE, FIRST, LEAST, MOST, edge, held, sideWidth } from '../../yard-page/shell/side-width.js';
+import * as prefs from '../../../yard-page/prefs.js';
+import { BESIDE, FIRST, LEAST, MOST, edge, held, sideWidth } from '../../../yard-page/shell/side-width.js';
 
 const window = /** @type {any} */ (globalThis.window);
 

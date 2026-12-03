@@ -1,11 +1,11 @@
 // Reads of the page that overlap: only the one begun last is applied.
 
-import './dom.js';
+import '../dom.js';
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { latest } from '../../yard-page/shell/latest.js';
+import { latest } from '../../../yard-page/shell/latest.js';
 
 /** A read the test answers when it chooses. */
 function held() {

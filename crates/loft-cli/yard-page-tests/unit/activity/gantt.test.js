@@ -1,13 +1,13 @@
 // Yard Log along time: the Gantt chart's model and its drawing.
 
-import { forget, root } from './dom.js';
+import { forget, root } from '../dom.js';
 
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 
-import { FOLD_AFTER, chart, minimumWidth, place, scale, ticks } from '../../yard-page/activity/lanes.js';
-import { NAMES, columnWidth, gantt } from '../../yard-page/activity/gantt.js';
-import { EXPLORE, MAIN, act, answer, block, log, stage } from './fixtures.js';
+import { FOLD_AFTER, chart, minimumWidth, place, scale, ticks } from '../../../yard-page/activity/lanes.js';
+import { NAMES, columnWidth, gantt } from '../../../yard-page/activity/gantt.js';
+import { EXPLORE, MAIN, act, answer, block, log, stage } from '../fixtures.js';
 
 beforeEach(forget);
 

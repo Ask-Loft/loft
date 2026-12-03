@@ -1,12 +1,12 @@
 // The page's modal, which every view that opens one opens.
 
-import { forget, root } from './dom.js';
+import { forget, root } from '../dom.js';
 
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 
-import { h } from '../../yard-page/dom.js';
-import * as modal from '../../yard-page/shell/modal.js';
+import { h } from '../../../yard-page/dom.js';
+import * as modal from '../../../yard-page/shell/modal.js';
 
 const window = /** @type {any} */ (globalThis.window);
 

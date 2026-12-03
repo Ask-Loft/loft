@@ -1,13 +1,13 @@
 // The hover layer of a diagram the page draws: pointing at a node brings it, its edges and its
 // neighbors forward and fades the rest; leaving it lets them fall back.
 
-import { forget, root } from './dom.js';
+import { forget, root } from '../dom.js';
 
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { beforeEach, test } from 'node:test';
 
-import { emphasis } from '../../yard-page/diagrams/emphasis.js';
+import { emphasis } from '../../../yard-page/diagrams/emphasis.js';
 
 beforeEach(forget);
 
@@ -47,7 +47,7 @@ test('the marks stay until the pointer leaves the node, moving within it keeps t
   node.querySelector('rect').dispatchEvent(new Event('pointerout', { bubbles: true }));
   assert.ok(!target.querySelector('svg').classList.contains('is-emphasis'));
   assert.deepEqual(near(target), []);
-  const css = readFileSync(new URL('../../yard-page/yard.css', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../../../yard-page/yard.css', import.meta.url), 'utf8');
   assert.doesNotMatch(css, /is-emphasis[^{]*\{[^}]*opacity/, 'nothing fades');
   assert.match(css, /\.flow\.is-emphasis \.flow-edge\.is-near \{ stroke: var\(--signal\);/, 'its edges in action blue');
   assert.match(css, /\.flow\.is-emphasis \.flow-node\.is-near :is\(rect, polygon, circle\) \{ stroke: var\(--signal\);/, 'its nodes outlined in action blue');

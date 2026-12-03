@@ -1,9 +1,9 @@
-import { forget } from './dom.js';
+import { forget } from '../dom.js';
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
-import { tokensView } from '../../yard-page/activity/tokens.js';
-import { welcome } from '../../yard-page/shell/trees.js';
-import { log, stage } from './fixtures.js';
+import { tokensView } from '../../../yard-page/activity/tokens.js';
+import { welcome } from '../../../yard-page/shell/trees.js';
+import { log, stage } from '../fixtures.js';
 
 beforeEach(forget);
 

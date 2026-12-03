@@ -1,21 +1,21 @@
 // The `loft` views: spec change, check findings, trace coverage, decision and publish state.
 
-import { forget } from './dom.js';
+import { forget } from '../dom.js';
 
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { beforeEach, test } from 'node:test';
 import { gunzipSync } from 'node:zlib';
 
-import { add, h } from '../../yard-page/dom.js';
-import { decisionView } from '../../yard-page/loft/decision.js';
-import { byRule, findingsView } from '../../yard-page/loft/findings.js';
-import { loftView, named } from '../../yard-page/loft/index.js';
-import { publishView } from '../../yard-page/loft/publish.js';
-import { CARD, CHIP, KIND_NAMES, MOST_BOXES, TRUNK, boxes, cut, evenPanels, extras, headOf, specGraph, trunks, unconstrained, wrap } from '../../yard-page/diagrams/spec-graph.js';
-import { placed } from '../../yard-page/diagrams/layout.js';
-import { flowchartSvg } from '../../yard-page/diagrams/flowchart-svg.js';
-import { linkState, traceView } from '../../yard-page/loft/trace.js';
+import { add, h } from '../../../yard-page/dom.js';
+import { decisionView } from '../../../yard-page/loft/decision.js';
+import { byRule, findingsView } from '../../../yard-page/loft/findings.js';
+import { loftView, named } from '../../../yard-page/loft/index.js';
+import { publishView } from '../../../yard-page/loft/publish.js';
+import { CARD, CHIP, KIND_NAMES, MOST_BOXES, TRUNK, boxes, cut, evenPanels, extras, headOf, specGraph, trunks, unconstrained, wrap } from '../../../yard-page/diagrams/spec-graph.js';
+import { placed } from '../../../yard-page/diagrams/layout.js';
+import { flowchartSvg } from '../../../yard-page/diagrams/flowchart-svg.js';
+import { linkState, traceView } from '../../../yard-page/loft/trace.js';
 
 beforeEach(forget);
 
@@ -50,7 +50,7 @@ const product = { key: 'p', kind: 'product', label: 'P-1', name: 'Reading List',
 
 /** The ELK the page server serves, run as the page runs it. */
 const ELK = (() => {
-  const code = gunzipSync(readFileSync(new URL('../../yard-page/vendor/elk.bundled.js.gz', import.meta.url))).toString('utf8');
+  const code = gunzipSync(readFileSync(new URL('../../../yard-page/vendor/elk.bundled.js.gz', import.meta.url))).toString('utf8');
   const module = { exports: {} };
   new Function('module', 'exports', code)(module, module.exports);
   return /** @type {any} */ (module.exports);
@@ -71,7 +71,7 @@ const at = (layout, key) => [...layout.nodes, ...layout.groups].find((each) => (
 /** Whether the box `a` lies within the box `b`. */
 const within = (a, b) => a.x >= b.x && a.y >= b.y && a.x + a.width <= b.x + b.width && a.y + a.height <= b.y + b.height;
 
-const css = readFileSync(new URL('../../yard-page/yard.css', import.meta.url), 'utf8');
+const css = readFileSync(new URL('../../../yard-page/yard.css', import.meta.url), 'utf8');
 
 test('a spec change diagram shows each changed node with the Feature Group and the Product above it', async () => {
   const layout = await laid({ nodes: [product, group, feature] });
@@ -503,7 +503,7 @@ test('findings are grouped by rule from errors down to hints, each rule giving i
   assert.deepEqual([...dupes.querySelectorAll('.finding-heading')].map((heading) => heading.textContent.trim()), ['New on this branch (1)', 'There before (2)']);
   assert.equal(dupes.querySelector('details.finding-before')?.open, false, 'beneath new findings, those there before are folded beneath their count');
   assert.equal(groups[0].querySelector('details.finding-before'), null, 'in a group of older findings alone, they are listed');
-  const css = readFileSync(new URL('../../yard-page/yard.css', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../../../yard-page/yard.css', import.meta.url), 'utf8');
   assert.match(css, /\.finding-what \{ min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; \}/, 'one line, cut where it runs out of room');
   assert.equal(dupes.querySelector('.finding-what')?.getAttribute('title'), 'Node c', 'its whole words on hover');
   assert.deepEqual([...dupes.querySelectorAll('.finding-line')].map((line) => [line.querySelector('.finding-label').textContent, line.querySelector('.node').textContent]), [['AC-c', 'Node c'], ['AC-a', 'Node a'], ['AC-e', 'Node e']], 'the new first, each on one line');
@@ -803,7 +803,7 @@ test('a decision’s outcome comes first beneath its head, and its context and d
   assert.equal(context?.open, false);
   assert.equal(context?.querySelector('summary')?.textContent, 'Context');
   assert.equal([...view.querySelectorAll('details')].at(-1)?.querySelector('summary')?.textContent, '1 driver');
-  const css = readFileSync(new URL('../../yard-page/yard.css', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../../../yard-page/yard.css', import.meta.url), 'utf8');
   assert.match(css, /\.assessments th\[scope="row"\] \{ white-space: nowrap; \}/, 'an option’s title on one line');
 });
 

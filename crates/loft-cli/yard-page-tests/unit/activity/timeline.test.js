@@ -1,19 +1,19 @@
 // The timeline and the blocks drawn in it.
 
-import { forget, root } from './dom.js';
+import { forget, root } from '../dom.js';
 
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 
-import * as prefs from '../../yard-page/prefs.js';
-import { blocksByKey, changedSince, decisionsByQuestion, grouped, guardMarks, ordered, stretches } from '../../yard-page/activity/yard-log.js';
-import { chart } from '../../yard-page/activity/lanes.js';
-import { card } from '../../yard-page/activity/blocks.js';
-import { failedLog, logHead, logView, unreadable } from '../../yard-page/activity/log.js';
-import { KIND_ICONS, LIST, blockState, chosenStage, timeline } from '../../yard-page/activity/timeline.js';
-import { format, parse } from '../../yard-page/route.js';
+import * as prefs from '../../../yard-page/prefs.js';
+import { blocksByKey, changedSince, decisionsByQuestion, grouped, guardMarks, ordered, stretches } from '../../../yard-page/activity/yard-log.js';
+import { chart } from '../../../yard-page/activity/lanes.js';
+import { card } from '../../../yard-page/activity/blocks.js';
+import { failedLog, logHead, logView, unreadable } from '../../../yard-page/activity/log.js';
+import { KIND_ICONS, LIST, blockState, chosenStage, timeline } from '../../../yard-page/activity/timeline.js';
+import { format, parse } from '../../../yard-page/route.js';
 import { readFileSync } from 'node:fs';
-import { EXPLORE, PERSON, act, answer, block, log, open, question, stage } from './fixtures.js';
+import { EXPLORE, PERSON, act, answer, block, log, open, question, stage } from '../fixtures.js';
 
 beforeEach(forget);
 
@@ -167,7 +167,7 @@ test('a splitter between the list and the pane, reached by the keyboard, narrows
 });
 
 test('the list and the pane each scroll on their own, and the page itself never scrolls', () => {
-  const css = readFileSync(new URL('../../yard-page/yard.css', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../../../yard-page/yard.css', import.meta.url), 'utf8');
   assert.match(css, /\.stage-list, \.stage-pane \{[^}]*overflow-y: auto/);
   assert.match(css, /\.page \{[^}]*height: 100dvh;[^}]*overflow: hidden/);
   assert.match(css, /\.layout \{[^}]*height: 100dvh;[^}]*overflow: hidden/);
@@ -701,7 +701,7 @@ test('beneath a stage of the list, each block’s row gives its kind as a small 
   });
   assert.deepEqual(Object.keys(KIND_ICONS).sort(), [...kinds].sort(), 'one icon for each kind');
   assert.deepEqual(KIND_ICONS.loft, ['M5.75 3.5v9h5'], 'an L for a loft block');
-  const css = readFileSync(new URL('../../yard-page/yard.css', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../../../yard-page/yard.css', import.meta.url), 'utf8');
   assert.match(css, /\.kind-icon \{[^}]*width: 14px; height: 14px; color: var\(--muted\);/);
   assert.match(css, /\.kind-icon svg \{ fill: none; stroke: currentColor; stroke-width: 1\.25;/);
 });
@@ -722,14 +722,14 @@ test('beneath a stage of the list, an active task’s row has a dot in the margi
   const shown = log([stage('now', 'Now', 'active', [doing, done]), stage('next', 'Next', 'planned', [])]);
   const rows = [...timeline(shown, context(shown)).querySelectorAll('#row-now .block-rows .block-row')];
   assert.deepEqual(rows.map((row) => row.querySelector('.active-dot')?.getAttribute('aria-label') ?? null), ['Active', null]);
-  const css = readFileSync(new URL('../../yard-page/yard.css', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../../../yard-page/yard.css', import.meta.url), 'utf8');
   const active = /\.status\.status--active, \.state\.state--active \{ color: var\((--[a-z-]+)\); \}/.exec(css)?.[1];
   assert.ok(active, 'the color the pane gives the status active');
   assert.match(css, new RegExp(`\\.active-dot \\{ position: absolute; left: -11px;[^}]*background: var\\(${active}\\);`), 'in the margin, out of the row’s flow, in that color');
 });
 
 test('the pane holds its stage within 900 pixels, and a note’s, an approval’s and a loft block’s Markdown spans its block', () => {
-  const css = readFileSync(new URL('../../yard-page/yard.css', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../../../yard-page/yard.css', import.meta.url), 'utf8');
   assert.match(css, /\.stage \{[^}]*max-width: 900px; \}/);
   assert.match(css, /:is\(\.block--note, \.block--approval, \.block--loft\) \.prose > :not\(\.table-wrap, pre\) \{ max-width: none; \}/);
   assert.match(css, /^\.prose > :not\(\.table-wrap, pre\) \{ max-width: 75ch; \}/m, 'other blocks keep their measure');
