@@ -6,13 +6,13 @@
 
 import type { EngineInterface, ToolCallResult } from 'claude-code'
 
-import type { Doc, Ran } from '../loft'
+import type { Doc, Ran } from '../../loft'
 import { askResultOf, givenOf, planId, planPath, planTitle, isCanceled, questionBlocks, rejectionIn, type Asked, type Given } from './answers'
 import { dialogOf, recordedOf, type DialogQuestion, type Paging } from './dialog'
 import { capture, checkCapture } from './capture'
-import { activeStage, idOf, isAsker, lastUnplanned, openSubmissions, pageOf, waitingOf, whoOf, type Asker, type Block } from './log'
-import { callerArgs, spawnYard, succeeded, type Caller, type Running } from './run'
-import { askerOf, peek, prepare, run, state, type Outcome } from './state'
+import { activeStage, idOf, isAsker, lastUnplanned, openSubmissions, pageOf, waitingOf, whoOf, type Asker, type Block } from '../log'
+import { callerArgs, spawnYard, succeeded, type Caller, type Running } from '../run'
+import { askerOf, peek, prepare, run, state, type Outcome } from '../state'
 
 type Next = ((e: never) => Promise<ToolCallResult>) & { signal: AbortSignal }
 type SelectedStage = { id: string; key?: string; blocks?: Block[]; opened?: Record<string, unknown> }

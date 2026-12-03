@@ -2,9 +2,9 @@
 // of its blocks to a dialog, the options of a long question over several dialogs, and what an
 // answered dialog records (the Feature "Answer a sent submission in either place"). Pure.
 
-import { textOf } from '../model'
+import { textOf } from '../../model'
 import type { Given } from './answers'
-import type { Block } from './log'
+import type { Block } from '../log'
 
 /** The most questions a dialog asks, and the most options it shows of one question. */
 const MOST = 4

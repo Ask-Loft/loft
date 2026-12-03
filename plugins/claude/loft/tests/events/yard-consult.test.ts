@@ -1,7 +1,7 @@
 import { expect, test } from 'claude-code/testing'
 
-import { classOf, nearest, shellReads } from '../hooks/adapter/consult'
-import { loftSubcommands } from '../hooks/adapter/shell'
+import { classOf, nearest, shellReads } from '../../hooks/adapter/events/consult'
+import { loftSubcommands } from '../../hooks/adapter/events/shell'
 import { CASES as cases } from './consult-cases'
 
 test('each path of the shared cases takes its class', () => {

@@ -6,13 +6,13 @@
 
 import type { EngineInterface, ModelUsage, On } from 'claude-code'
 
-import type { ToolCallAnswer, ToolCallEvent, ToolCallNext, TurnCompleteEvent } from '../shared'
+import type { ToolCallAnswer, ToolCallEvent, ToolCallNext, TurnCompleteEvent } from '../../shared'
 import { classOf, nearest, resolve, shellReads, type Class } from './consult'
-import { HOST } from './contract'
-import { flush, keep, timeOf, type Event } from './outbox'
-import { known } from './server'
+import { HOST } from '../contract'
+import { flush, keep, timeOf, type Event } from '../outbox'
+import { known } from '../server'
 import { loftSubcommands } from './shell'
-import { actorKey, agentOf, continued, PLUGIN, state } from './state'
+import { actorKey, agentOf, continued, PLUGIN, state } from '../state'
 import { endAssigned } from './task-writes'
 
 /** Model usage as the page counts it. */

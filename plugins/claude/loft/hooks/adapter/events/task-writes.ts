@@ -2,8 +2,8 @@
 // the task as it stands under its lock: no task is read first, and no change is retried.
 import type { EngineInterface } from 'claude-code'
 
-import { callerArgs } from './run'
-import { actorKey, callerOf, run, state } from './state'
+import { callerArgs } from '../run'
+import { actorKey, callerOf, run, state } from '../state'
 
 /**
  * Returns the agent's active tasks to open in one write, as `loft yard task --release` does, and

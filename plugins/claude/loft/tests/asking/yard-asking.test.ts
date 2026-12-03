@@ -1,7 +1,7 @@
 import { expect, test } from 'claude-code/testing'
 
-import { idOf } from '../hooks/adapter/log'
-import { askedId, block, callIdOf, deferred, flagOf, PAGE, readDoc, SESSION, spawn, stage, start, TREE, world, yardRuns, type Engine } from './yard-world'
+import { idOf } from '../../hooks/adapter/log'
+import { askedId, block, callIdOf, deferred, flagOf, PAGE, readDoc, SESSION, spawn, stage, start, TREE, world, yardRuns, type Engine } from '../yard-world'
 
 const QUESTIONS = [
   {

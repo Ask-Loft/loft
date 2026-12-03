@@ -27585,22 +27585,22 @@ links:
       - file: "plugins/claude/loft/tests/yard-adapter.test.ts"
         name: "the Claude adapter names its host on protocol two commands, events and heartbeats"
         body: dfc949e64409e10150359c87524d6cd41ff0309da68bff9bc91278f086beb7e6
-      - file: "plugins/claude/loft/tests/yard-asking.test.ts"
+      - file: "plugins/claude/loft/tests/asking/yard-asking.test.ts"
         name: "the agent's questions go to Yard Log as Claude Code's dialog shows them, and the page's answer reaches the agent by its labels"
         body: ab055ee3a1914d3ef7baf55d02849c493c88f278b14a7a31fe1d0b043c42baaa
       - file: "crates/loft-cli/tests/yard/claude/events.rs"
         name: "a_plan_approved_on_the_page_is_allowed_with_its_input_and_auto_mode"
         body: 53b08d2df52c6c105ae076b4ab3002252cea1771f91f6fe23811dec10876b3b8
-      - file: "plugins/claude/loft/tests/yard-asking.test.ts"
+      - file: "plugins/claude/loft/tests/asking/yard-asking.test.ts"
         name: "a plan approved on the page goes on as Claude Code allowed it, and nothing is recorded from the terminal"
         body: 06c4ad92ffb96135b2a9ec8396a183179947208a48c95e2e8101910dcd8fda1b
-      - file: "plugins/claude/loft/tests/yard-asking.test.ts"
+      - file: "plugins/claude/loft/tests/asking/yard-asking.test.ts"
         name: "an interrupt while yard_wait waits ends the running wait, closes the dialog, records nothing and leaves the submission open"
         body: 326db6ab8694ef3ce477a8c1e24c9d02cff57bc2c0802195db153468341bedc5
-      - file: "plugins/claude/loft/tests/yard-events.test.ts"
+      - file: "plugins/claude/loft/tests/events/yard-events.test.ts"
         name: "the agent's task call waits until its mirror has been attempted"
         body: 3fc7cab84f3446209becaa3a594c26362452252c1ff6623fbc795d8403e3ce47
-      - file: "plugins/claude/loft/tests/yard-events.test.ts"
+      - file: "plugins/claude/loft/tests/events/yard-events.test.ts"
         name: "events wait while the page server does not take them, and go in their order once it does"
         body: 24d50f0f39fc2e3dfa3e27b24a58562cef3d47cdeb867af5351f098bf0dc28c5
       - file: "plugins/claude/loft/tests/yard-start.test.ts"
@@ -31314,34 +31314,34 @@ links:
   - node: 01a1646f-546c-7521-9643-bc01be18acec
     reviewed: 347ae72d83b2fc77d29841a9072ecae93fdb5fb4bb46e306d714c2521fc1ecd9
     tests:
-      - file: "plugins/claude/loft/tests/yard-asking.test.ts"
+      - file: "plugins/claude/loft/tests/asking/yard-asking.test.ts"
         name: "yard_wait runs loft yard wait again after each pending, and gives what it ends with"
         body: c6d3d2f5c77ce86097565167b63156ba180531c6ab42636e730d6229533f7dbe
   - node: 01a1646f-546c-7521-9643-bc022f20ffb4
     reviewed: 2e8f3a25a6849a70010f1f08e8101fd2607ce69837231c50f07d3758825360cc
     tests:
-      - file: "plugins/claude/loft/tests/yard-asking.test.ts"
+      - file: "plugins/claude/loft/tests/asking/yard-asking.test.ts"
         name: "yard_wait runs loft yard wait again after each pending, and gives what it ends with"
         body: c6d3d2f5c77ce86097565167b63156ba180531c6ab42636e730d6229533f7dbe
-      - file: "plugins/claude/loft/tests/yard-asking.test.ts"
+      - file: "plugins/claude/loft/tests/asking/yard-asking.test.ts"
         name: "while yard_wait waits, what still waits is asked in the dialog, and an answer there is recorded from the terminal"
         body: bd01ae475929fe1178431de725b8d25cc91eca09e15dae093033715745e18369
   - node: 01a1646f-546c-7521-9643-bc0335f775a9
     reviewed: 956588eed7be151abd1c47eb3e7b01bf6d6144064908525cb48a94e1cb82a62e
     tests:
-      - file: "plugins/claude/loft/tests/yard-asking.test.ts"
+      - file: "plugins/claude/loft/tests/asking/yard-asking.test.ts"
         name: "yard_wait runs loft yard wait again after each pending, and gives what it ends with"
         body: c6d3d2f5c77ce86097565167b63156ba180531c6ab42636e730d6229533f7dbe
   - node: 01a1646f-546c-7521-9643-bc05a53744cf
     reviewed: be29a67dfaf9bdca9cb533cdf75c5966071fd058ed5bce8f15be3933e3f1ec0a
     tests:
-      - file: "plugins/claude/loft/tests/yard-asking.test.ts"
+      - file: "plugins/claude/loft/tests/asking/yard-asking.test.ts"
         name: "an interrupt while yard_wait waits ends the running wait, closes the dialog, records nothing and leaves the submission open"
         body: 326db6ab8694ef3ce477a8c1e24c9d02cff57bc2c0802195db153468341bedc5
   - node: 01a1646f-546c-7521-9643-bc06fba6c4da
     reviewed: 0aa2ef33b8b0449bab4e32189d4dbc5db0fa71426be7301f535e57f28e87d6f6
     tests:
-      - file: "plugins/claude/loft/tests/yard-asking.test.ts"
+      - file: "plugins/claude/loft/tests/asking/yard-asking.test.ts"
         name: "an interrupt while yard_wait waits ends the running wait, closes the dialog, records nothing and leaves the submission open"
         body: 326db6ab8694ef3ce477a8c1e24c9d02cff57bc2c0802195db153468341bedc5
   - node: 01a1646f-546d-7042-befd-ea8699a04ea6
@@ -32007,7 +32007,7 @@ links:
   - node: 01a18a3a-4833-7539-a772-a646e54a4320
     reviewed: 8c379a18a942f6331c202d36673abc6b46970ae59ab065b00aa687b9c13b32ab
     tests:
-      - file: "plugins/claude/loft/tests/yard-events.test.ts"
+      - file: "plugins/claude/loft/tests/events/yard-events.test.ts"
         name: "the events kept while no page server answered are posted, in order, to the page server on the port loft yard serve reports"
         body: 4189c62afe7194a2890b76ce145ccea8cba55a2c2d0c972befb8079dc2804965
   - node: 01a18a3a-4833-7539-a772-a647df1c0223
@@ -32667,7 +32667,7 @@ links:
       - file: "crates/loft-cli/tests/yard/codex/delegation.rs"
         name: "a_worker_s_plain_steps_mirror_into_its_working_stage_assigned_to_it"
         body: de2d3b6281ebe6de711c4daba135c1daaece7b823f7636737183c564586d3705
-      - file: "plugins/claude/loft/tests/yard-events.test.ts"
+      - file: "plugins/claude/loft/tests/events/yard-events.test.ts"
         name: "an unbound task mirrored into a working stage the agent does not own is assigned to that agent"
         body: 64cbe5364b6626542596391f382de9d7d009ff826b0af02f425cc50f093dcca9
   - node: 01a18a50-2ff6-715f-af9c-707fce7cc208
@@ -32775,7 +32775,7 @@ links:
   - node: 01a18a50-2ff6-715f-af9c-708730020ed1
     reviewed: b406fb4668c5ea38e4d96f50798462947cfdb7fa69094f1660103a8c47386c52
     tests:
-      - file: "plugins/claude/loft/tests/yard-asking.test.ts"
+      - file: "plugins/claude/loft/tests/asking/yard-asking.test.ts"
         name: "questions whose read stayed in the session directory's worktree name no tree"
         body: 4cb7a1885d9bd7d0250e041dc87c6cf9c28ed690c7019924f6ff52f4b1056847
       - file: "crates/loft-cli/tests/yard/agents/working_tree.rs"
@@ -32859,7 +32859,7 @@ links:
   - node: 01a18a50-2ff6-715f-af9c-70941b7a7e4e
     reviewed: f4c50d2f09cb50216d12fa094ca3f4cfa23fad4300490fe558e74e776c1a815a
     tests:
-      - file: "plugins/claude/loft/tests/yard-asking.test.ts"
+      - file: "plugins/claude/loft/tests/asking/yard-asking.test.ts"
         name: "questions whose read went to another worktree are sent, waited on and recorded there"
         body: fe7fe391f2514afdcfe72b83cb69c9aa64562fdba25f67430c6e98a0d12afa8f
       - file: "crates/loft-cli/tests/yard/agents/working_tree.rs"
@@ -32949,7 +32949,7 @@ links:
       - file: "plugins/claude/loft/tests/yard-start.test.ts"
         name: "with Yard Client off, the agent asks and plans in Claude Code alone"
         body: 191ce29b20f9cf5ddec43571c46c8ef7a66c9446fbb4c763c6a9e5e04f79589d
-      - file: "plugins/claude/loft/tests/yard-dialog.test.tsx"
+      - file: "plugins/claude/loft/tests/asking/yard-dialog.test.tsx"
         name: "with Yard Client off, the dialog is drawn as Claude Code draws it"
         body: ee27dac8f3f40f97dae7e62efe678552c9c1d651b977a7699adad50e6f4c5848
   - node: 01a1646f-546e-76cb-8b4f-f201fefe146c
@@ -37887,52 +37887,52 @@ links:
   - node: 01a1646f-546d-7042-befd-eafdf3c267d2
     reviewed: 1bb212b64e491088419301bc2d73222858c1c7bcc15496b21a78c2bb387867ee
     tests:
-      - file: "plugins/claude/loft/tests/yard-events.test.ts"
+      - file: "plugins/claude/loft/tests/events/yard-events.test.ts"
         name: "each event names the session, its directory, its time to the second, its kind and the host, and is posted to the page server's events with the token"
         body: 1a59a54f5d80d7a560de28a0aea6e0037a07481667947cd0946a34856f7bcdcc
-      - file: "plugins/claude/loft/tests/yard-events.test.ts"
+      - file: "plugins/claude/loft/tests/events/yard-events.test.ts"
         name: "a subagent's events name it by its id and type, from its spawn to its turn's end"
         body: 4ec21b2d108dbcc4cb8027fffc741c76c3d1ae68820734687af0a8fa9fe2cba3
   - node: 01a1646f-546d-7042-befd-eafe7b5c5ec1
     reviewed: d8d0a94dfb82c1810801da523cbda9b3edd4d7500af0a0584b8df661b818cbe0
     tests:
-      - file: "plugins/claude/loft/tests/yard-events.test.ts"
+      - file: "plugins/claude/loft/tests/events/yard-events.test.ts"
         name: "a model request's event is posted once its response ends, with the model, the turn, the tools it asked for and its tokens; a subagent's start is posted as it is spawned, with its model"
         body: 4a42e98adf9e6e557f44ea060927cdd0ab87fd80471f72addd2e66c98f49d338
   - node: 01a1646f-546d-7042-befd-eaff9cc533cb
     reviewed: be0b0a21e49a820862ddd8e34a91b8203f9ff1c7315a5d9b4573bafa8d1e14b7
     tests:
-      - file: "plugins/claude/loft/tests/yard-events.test.ts"
+      - file: "plugins/claude/loft/tests/events/yard-events.test.ts"
         name: "each event names the session, its directory, its time to the second, its kind and the host, and is posted to the page server's events with the token"
         body: 1a59a54f5d80d7a560de28a0aea6e0037a07481667947cd0946a34856f7bcdcc
   - node: 01a1646f-546d-7042-befd-eb00d74acf56
     reviewed: ae723b9bef1e370b7ce29346e53c4bf51b69c7189b2bd56ec72d3715668b837c
     tests:
-      - file: "plugins/claude/loft/tests/yard-events.test.ts"
+      - file: "plugins/claude/loft/tests/events/yard-events.test.ts"
         name: "a turn's end carries its tokens"
         body: 7811846e66421785b69be6bf5c58741d6451392b4b0277c1e62eb9cfd204bc44
   - node: 01a1646f-546d-7042-befd-eb01a1b7b060
     reviewed: 2b5b50ce985c026f50e6c375c953f6224f0b52140ffbb4ccc14d589a72078a90
     tests:
-      - file: "plugins/claude/loft/tests/yard-events.test.ts"
+      - file: "plugins/claude/loft/tests/events/yard-events.test.ts"
         name: "a tool call's start and end are posted, the end saying whether it failed, an edit whether it is under spec/, and a shell command the loft subcommands it runs"
         body: 6eecd69538720c0ab4cea4e3ab8475d32ba35e92bcc8a2adb466a5868ba7826d
   - node: 01a1646f-546d-7042-befd-eb025a1a526b
     reviewed: 55ed2fe41d6a1177cf5049ec7a00c1ca5308286bddcff1af17dcbac4eb8c5791
     tests:
-      - file: "plugins/claude/loft/tests/yard-events.test.ts"
+      - file: "plugins/claude/loft/tests/events/yard-events.test.ts"
         name: "a tool call's start and end are posted, the end saying whether it failed, an edit whether it is under spec/, and a shell command the loft subcommands it runs"
         body: 6eecd69538720c0ab4cea4e3ab8475d32ba35e92bcc8a2adb466a5868ba7826d
   - node: 01a1646f-546d-7042-befd-eb03dfa075b4
     reviewed: b12f3d1fe644d453a3ef76159fba9c75d7f8ab114eff92650308fe973f0f72af
     tests:
-      - file: "plugins/claude/loft/tests/yard-events.test.ts"
+      - file: "plugins/claude/loft/tests/events/yard-events.test.ts"
         name: "a model request's event is posted once its response ends, with the model, the turn, the tools it asked for and its tokens; a subagent's start is posted as it is spawned, with its model"
         body: 4a42e98adf9e6e557f44ea060927cdd0ab87fd80471f72addd2e66c98f49d338
   - node: 01a183e9-dfd3-7653-8da8-4c16b6410896
     reviewed: 1d0e56d235199ac6989f5e73f19ab2e9785c7387f34144f7744ce0ef797fe213
     tests:
-      - file: "plugins/claude/loft/tests/yard-events.test.ts"
+      - file: "plugins/claude/loft/tests/events/yard-events.test.ts"
         name: "a subagent's events name it by its id and type, from its spawn to its turn's end"
         body: 4ec21b2d108dbcc4cb8027fffc741c76c3d1ae68820734687af0a8fa9fe2cba3
   - node: 01a1646f-546d-7042-befd-eb0424c61342
@@ -37956,34 +37956,34 @@ links:
   - node: 01a1646f-546d-7042-befd-eb06f87709de
     reviewed: 0d9b9493e85c723ccba238fda7426148c56319364f9f1d3878432b4fcb7038d8
     tests:
-      - file: "plugins/claude/loft/tests/yard-events.test.ts"
+      - file: "plugins/claude/loft/tests/events/yard-events.test.ts"
         name: "a tool call's start and end are posted, the end saying whether it failed, an edit whether it is under spec/, and a shell command the loft subcommands it runs"
         body: 6eecd69538720c0ab4cea4e3ab8475d32ba35e92bcc8a2adb466a5868ba7826d
-      - file: "plugins/claude/loft/tests/yard-events.test.ts"
+      - file: "plugins/claude/loft/tests/events/yard-events.test.ts"
         name: "no event holds the prompt, the agent's text, a tool call's input or its result"
         body: f21b03cc389125501e561ab261627bf2476395270dbdb67b5eddba029328ee27
   - node: 01a1646f-546d-7042-befd-eb079e1b22d9
     reviewed: 9b9ccec472b3c063470bb72a888aaa4f89a59d81afb8d30d4ff1514792df6667
     tests:
-      - file: "plugins/claude/loft/tests/yard-events.test.ts"
+      - file: "plugins/claude/loft/tests/events/yard-events.test.ts"
         name: "a subagent's events name it by its id and type, from its spawn to its turn's end"
         body: 4ec21b2d108dbcc4cb8027fffc741c76c3d1ae68820734687af0a8fa9fe2cba3
-      - file: "plugins/claude/loft/tests/yard-events.test.ts"
+      - file: "plugins/claude/loft/tests/events/yard-events.test.ts"
         name: "a model request's event is posted once its response ends, with the model, the turn, the tools it asked for and its tokens; a subagent's start is posted as it is spawned, with its model"
         body: 4a42e98adf9e6e557f44ea060927cdd0ab87fd80471f72addd2e66c98f49d338
   - node: 01a1646f-546d-7042-befd-eb0881f33bd6
     reviewed: af93da131bdce7af26e9767bb2821447f66898d2e05649c3146435683ca6c014
     tests:
-      - file: "plugins/claude/loft/tests/yard-events.test.ts"
+      - file: "plugins/claude/loft/tests/events/yard-events.test.ts"
         name: "no event holds the prompt, the agent's text, a tool call's input or its result"
         body: f21b03cc389125501e561ab261627bf2476395270dbdb67b5eddba029328ee27
-      - file: "plugins/claude/loft/tests/yard-events.test.ts"
+      - file: "plugins/claude/loft/tests/events/yard-events.test.ts"
         name: "a tool call that consults holds its classes alone, and nothing of its path, its pattern or its command"
         body: 8f3b6a9d0e3bcdc79c04e79bb76f1c72680b7b8b71ca72a9dda82113da8de505
   - node: 01a1646f-546d-7042-befd-eb09c697866e
     reviewed: 375b70828ffb90dca9d8a907688e0942900f2694d63259ad83e9b477eeeb97e8
     tests:
-      - file: "plugins/claude/loft/tests/yard-events.test.ts"
+      - file: "plugins/claude/loft/tests/events/yard-events.test.ts"
         name: "a tool call's start and end are posted, the end saying whether it failed, an edit whether it is under spec/, and a shell command the loft subcommands it runs"
         body: 6eecd69538720c0ab4cea4e3ab8475d32ba35e92bcc8a2adb466a5868ba7826d
   - node: 01a16475-7fbc-7732-a78c-bc5471862f2a
@@ -38000,14 +38000,14 @@ links:
         body: cca56e7431913999fcff9bbe39b36c246b54098434055422963ab7aa9eeaa7f0
       - file: "crates/loft-cli/tests/project/plugins/mod.rs"
         name: "the_mod_takes_a_subcommand_s_name_only_from_loft_s_own_list_of_subcommands"
-        body: f46352406c2856ffa13038d8d3f768f28eaca251d6803d30f50093319029a5d4
+        body: ababede52c0a3e4ea7b30b76de74eaeee89594080c4acaec810dbad670e33e3d
   - node: 01a1646f-546d-7042-befd-eb0ad2547439
     reviewed: 48410a28b6958b0aa6de30c6f65b66ae1a3666a1958b7045704f98655748996e
     tests:
-      - file: "plugins/claude/loft/tests/yard-events.test.ts"
+      - file: "plugins/claude/loft/tests/events/yard-events.test.ts"
         name: "each event names the session, its directory, its time to the second, its kind and the host, and is posted to the page server's events with the token"
         body: 1a59a54f5d80d7a560de28a0aea6e0037a07481667947cd0946a34856f7bcdcc
-      - file: "plugins/claude/loft/tests/yard-events.test.ts"
+      - file: "plugins/claude/loft/tests/events/yard-events.test.ts"
         name: "a post carries no Origin, so the page server tells the mod from a page"
         body: be75fd9790c04a38e35eafa27d171096d45cf3f764294158c78a7f2683c53565
   - node: 01a1cf7a-0eb8-7654-8bfa-cc1709e17563
@@ -38022,34 +38022,34 @@ links:
   - node: 01a1646f-546d-7042-befd-eb0bdf72490b
     reviewed: 52bde84706af67ee53aa0f2c4d5557ca4cb4fa0a182c334669c75f363ddb6779
     tests:
-      - file: "plugins/claude/loft/tests/yard-events.test.ts"
+      - file: "plugins/claude/loft/tests/events/yard-events.test.ts"
         name: "the agent's work goes on while the page server has yet to answer"
         body: d2c5f78016911c1689935572b7a6ba4c1ec995f3cb5cd607ac69d23ad98da76e
   - node: 01a1646f-546d-7042-befd-eb0d02f241f6
     reviewed: 2d0a6bc84264c9bc8e190a799b6e6b79474b3fd16cef72d0c3c7639666af8d7d
     tests:
-      - file: "plugins/claude/loft/tests/yard-events.test.ts"
+      - file: "plugins/claude/loft/tests/events/yard-events.test.ts"
         name: "events wait while the page server does not take them, and go in their order once it does"
         body: 24d50f0f39fc2e3dfa3e27b24a58562cef3d47cdeb867af5351f098bf0dc28c5
   - node: 01a1646f-546d-7042-befd-eb0eeba43565
     reviewed: 320bc8087cd122a1aa91569b4a17da03dadff381991b341901b2f4d380873ba7
     tests:
-      - file: "plugins/claude/loft/tests/yard-events.test.ts"
+      - file: "plugins/claude/loft/tests/events/yard-events.test.ts"
         name: "past 1,000 events kept the oldest is dropped, and the next post says how many were"
         body: c9b03ad7a7f1c0fb9f3d01c3809cc66d6f440db8697ba801d6454087cff8c05f
-      - file: "plugins/claude/loft/tests/yard-events.test.ts"
+      - file: "plugins/claude/loft/tests/events/yard-events.test.ts"
         name: "a full post the page server does not take keeps the newest 1,000 events, and counts the oldest dropped"
         body: 546392e659e12898744ef1a6a9e963b800d67bfba294bd6a7190793ffbf4d055
   - node: 01a1646f-546d-7042-befd-eb0f5266c105
     reviewed: 3f207710753580fa4aa1401a004423bf2a5d55ceafc484a33080aa8bebee4d33
     tests:
-      - file: "plugins/claude/loft/tests/yard-events.test.ts"
+      - file: "plugins/claude/loft/tests/events/yard-events.test.ts"
         name: "past 1,000 events kept the oldest is dropped, and the next post says how many were"
         body: c9b03ad7a7f1c0fb9f3d01c3809cc66d6f440db8697ba801d6454087cff8c05f
   - node: 01a16a54-ced2-7361-9f2d-5f1bed8103e9
     reviewed: 689cce4d82c418f36b8d6ffec670e7045e86585cbef090c3b19cbdb696698476
     tests:
-      - file: "plugins/claude/loft/tests/yard-events.test.ts"
+      - file: "plugins/claude/loft/tests/events/yard-events.test.ts"
         name: "an event kept while a full post is under way is posted after it, and is not counted as dropped"
         body: 53bebfe88b1627f3df027b14b5e6c2a0afb7a822f418d67958ba0b51af822f34
   - node: 01a1646f-546d-7042-befd-eb11fb7e4314
@@ -38292,7 +38292,7 @@ links:
   - node: 01a1c32b-8dbe-7792-8bde-87a420f97222
     reviewed: 96880d43729d2702b09df9cf787ea49f84252b0167782aaf2965f69729262156
     tests:
-      - file: "plugins/claude/loft/tests/yard-consult.test.ts"
+      - file: "plugins/claude/loft/tests/events/yard-consult.test.ts"
         name: "each path of the shared cases takes its class"
         body: 0b417e87ce941d21f54fb781411d25a3c643678f6d5f3e30460fc13d6b9b2a0f
       - file: "crates/loft-cli/src/yard/session/consult/tests.rs"
@@ -38301,7 +38301,7 @@ links:
   - node: 01a1c32b-8dbe-7792-8bde-87a58315620f
     reviewed: 2d0273e89a1f606d250e95ed9dcbe3ee9e8eacc10f356d6abd20b216589d541b
     tests:
-      - file: "plugins/claude/loft/tests/yard-consult.test.ts"
+      - file: "plugins/claude/loft/tests/events/yard-consult.test.ts"
         name: "each path of the shared cases takes its class"
         body: 0b417e87ce941d21f54fb781411d25a3c643678f6d5f3e30460fc13d6b9b2a0f
       - file: "crates/loft-cli/src/yard/session/consult/tests.rs"
@@ -38310,7 +38310,7 @@ links:
   - node: 01a1c32b-8dbe-7792-8bde-87a6f66188df
     reviewed: 181132f66b23de959f17c26cfbe83ec69725114b2f239cf3041a848fae3785da
     tests:
-      - file: "plugins/claude/loft/tests/yard-consult.test.ts"
+      - file: "plugins/claude/loft/tests/events/yard-consult.test.ts"
         name: "each path of the shared cases takes its class"
         body: 0b417e87ce941d21f54fb781411d25a3c643678f6d5f3e30460fc13d6b9b2a0f
       - file: "crates/loft-cli/src/yard/session/consult/tests.rs"
@@ -38319,7 +38319,7 @@ links:
   - node: 01a1c32b-8dbe-7792-8bde-87a796375e92
     reviewed: ceb1a54e01cad0e7352df3ef7e2f2fecc375a33717ae4ed5fe3f22ffa5774578
     tests:
-      - file: "plugins/claude/loft/tests/yard-consult.test.ts"
+      - file: "plugins/claude/loft/tests/events/yard-consult.test.ts"
         name: "each path of the shared cases takes its class"
         body: 0b417e87ce941d21f54fb781411d25a3c643678f6d5f3e30460fc13d6b9b2a0f
       - file: "crates/loft-cli/src/yard/session/consult/tests.rs"
@@ -38328,7 +38328,7 @@ links:
   - node: 01a1c32b-8dbe-7792-8bde-87a844ee0fc5
     reviewed: f66eec6c59285da1a3b89c6a887c6987f527811636e9b9563284ac53ac1610fe
     tests:
-      - file: "plugins/claude/loft/tests/yard-consult.test.ts"
+      - file: "plugins/claude/loft/tests/events/yard-consult.test.ts"
         name: "each path of the shared cases takes its class"
         body: 0b417e87ce941d21f54fb781411d25a3c643678f6d5f3e30460fc13d6b9b2a0f
       - file: "crates/loft-cli/src/yard/session/consult/tests.rs"
@@ -38337,7 +38337,7 @@ links:
   - node: 01a1c32b-8dbe-7792-8bde-87a917ff4718
     reviewed: 1c14b78ad6aeda3f5768833044ce7d3570298910fecfd8b6c8b7150bc776c5d3
     tests:
-      - file: "plugins/claude/loft/tests/yard-consult.test.ts"
+      - file: "plugins/claude/loft/tests/events/yard-consult.test.ts"
         name: "each path of the shared cases takes its class"
         body: 0b417e87ce941d21f54fb781411d25a3c643678f6d5f3e30460fc13d6b9b2a0f
       - file: "crates/loft-cli/src/yard/session/consult/tests.rs"
@@ -38349,19 +38349,19 @@ links:
   - node: 01a1c32b-8dbe-7792-8bde-87aa9859e6ec
     reviewed: 7e40efa1c65d4683aeb93ae485637f9aa8a111fbb01c84591dc6904dc4cfdd3c
     tests:
-      - file: "plugins/claude/loft/tests/yard-consult.test.ts"
+      - file: "plugins/claude/loft/tests/events/yard-consult.test.ts"
         name: "each path of the shared cases takes its class"
         body: 0b417e87ce941d21f54fb781411d25a3c643678f6d5f3e30460fc13d6b9b2a0f
       - file: "crates/loft-cli/src/yard/session/consult/tests.rs"
         name: "each_path_of_the_shared_cases_takes_its_class"
         body: 61504bc6b26b511b3fba2517346c358f564f4f6b5af452f80186b1cadc4c818a
-      - file: "plugins/claude/loft/tests/yard-consult.test.ts"
+      - file: "plugins/claude/loft/tests/events/yard-consult.test.ts"
         name: "a tree at the root of the file system keeps the whole path within it"
         body: 92828609012d887f0ec7862804143c7371f749f8665cd352acb15c36e46a54c2
   - node: 01a1c32b-8dbe-7792-8bde-87ab3e8dab60
     reviewed: ab15d136914de4429d5b98209ddc45101507f16a3c0481a7477a53489faadda7
     tests:
-      - file: "plugins/claude/loft/tests/yard-consult.test.ts"
+      - file: "plugins/claude/loft/tests/events/yard-consult.test.ts"
         name: "each path of the shared cases takes its class"
         body: 0b417e87ce941d21f54fb781411d25a3c643678f6d5f3e30460fc13d6b9b2a0f
       - file: "crates/loft-cli/src/yard/session/consult/tests.rs"
@@ -38370,7 +38370,7 @@ links:
   - node: 01a1c332-5f5c-77bb-9cce-f57795eeda52
     reviewed: 7609f57d34188342f78edfab6dbdc0cedc5d9475e4d3fd13126e933604c50ab6
     tests:
-      - file: "plugins/claude/loft/tests/yard-consult.test.ts"
+      - file: "plugins/claude/loft/tests/events/yard-consult.test.ts"
         name: "each path of the shared cases takes its class"
         body: 0b417e87ce941d21f54fb781411d25a3c643678f6d5f3e30460fc13d6b9b2a0f
       - file: "crates/loft-cli/src/yard/session/consult/tests.rs"
@@ -38379,37 +38379,37 @@ links:
   - node: 01a1c32b-8dbe-7792-8bde-87ad061b5511
     reviewed: ae9cf3742e052483025c959d960971f0838cb08bdd795a14ca04ce214e7159c5
     tests:
-      - file: "plugins/claude/loft/tests/yard-events.test.ts"
+      - file: "plugins/claude/loft/tests/events/yard-events.test.ts"
         name: "under protocol 3 a reading tool call says the class of what it reads, a shell command the classes its readers read, and an edit the class of its file"
         body: bf1aa78c3c70965b0ec38a7c275d486b3caab9deabd4efbb10acfa1d44c6fee4
   - node: 01a1c32b-8dbe-7792-8bde-87ae54f001f2
     reviewed: acbeba7e279eb0c540ee89b3a76a369e92617a5314629c696333d84266d320a2
     tests:
-      - file: "plugins/claude/loft/tests/yard-events.test.ts"
+      - file: "plugins/claude/loft/tests/events/yard-events.test.ts"
         name: "under protocol 3 a reading tool call says the class of what it reads, a shell command the classes its readers read, and an edit the class of its file"
         body: bf1aa78c3c70965b0ec38a7c275d486b3caab9deabd4efbb10acfa1d44c6fee4
   - node: 01a1c32b-8dbe-7792-8bde-87afcd2fe473
     reviewed: f926952e0a8dcb917917e3555f74fc4bc0e4007550413bbe4c487b14e1add923
     tests:
-      - file: "plugins/claude/loft/tests/yard-events.test.ts"
+      - file: "plugins/claude/loft/tests/events/yard-events.test.ts"
         name: "under protocol 3 a reading tool call says the class of what it reads, a shell command the classes its readers read, and an edit the class of its file"
         body: bf1aa78c3c70965b0ec38a7c275d486b3caab9deabd4efbb10acfa1d44c6fee4
   - node: 01a1c32b-8dbe-7792-8bde-87b05050d013
     reviewed: badecd16d12508fc17d6192e21a2228b345c9a26ad46b0de833cb2d5092d583b
     tests:
-      - file: "plugins/claude/loft/tests/yard-events.test.ts"
+      - file: "plugins/claude/loft/tests/events/yard-events.test.ts"
         name: "under protocol 3 a reading tool call says the class of what it reads, a shell command the classes its readers read, and an edit the class of its file"
         body: bf1aa78c3c70965b0ec38a7c275d486b3caab9deabd4efbb10acfa1d44c6fee4
   - node: 01a1c32b-8dbe-7792-8bde-87b102a27b8a
     reviewed: 100b967186019250548e48f6c7591f015c6672dff62e5415778b80207ad0a252
     tests:
-      - file: "plugins/claude/loft/tests/yard-events.test.ts"
+      - file: "plugins/claude/loft/tests/events/yard-events.test.ts"
         name: "a tool call that consults holds its classes alone, and nothing of its path, its pattern or its command"
         body: 8f3b6a9d0e3bcdc79c04e79bb76f1c72680b7b8b71ca72a9dda82113da8de505
   - node: 01a1c32b-8dbe-7792-8bde-87b31f7c625e
     reviewed: bebf9fb81c4400ea56f43e3c53c539de44a521e93489922341a7e0d0570ce3bc
     tests:
-      - file: "plugins/claude/loft/tests/yard-consult.test.ts"
+      - file: "plugins/claude/loft/tests/events/yard-consult.test.ts"
         name: "each shell command of the shared cases reads its classes and names its loft subcommands"
         body: 7605e1a9af48b3956170e3b169c2b965fb4bd1357617d5d59c06545fc539fb8d
       - file: "crates/loft-cli/src/yard/session/consult/tests.rs"
@@ -38418,7 +38418,7 @@ links:
   - node: 01a1c32b-8dbe-7792-8bde-87b4a6359f07
     reviewed: b21c4ee5949dcf2d5e8e0dc9e1c9b960435982c20c3bec248e36200ffd56646a
     tests:
-      - file: "plugins/claude/loft/tests/yard-consult.test.ts"
+      - file: "plugins/claude/loft/tests/events/yard-consult.test.ts"
         name: "each shell command of the shared cases reads its classes and names its loft subcommands"
         body: 7605e1a9af48b3956170e3b169c2b965fb4bd1357617d5d59c06545fc539fb8d
       - file: "crates/loft-cli/src/yard/session/consult/tests.rs"
@@ -38427,7 +38427,7 @@ links:
   - node: 01a1c32b-8dbe-7792-8bde-87b52616cea7
     reviewed: e1a3dec097d3c8112e5fdbd462cf4c323f77a73253892a4da7cef1dfc6ac6467
     tests:
-      - file: "plugins/claude/loft/tests/yard-consult.test.ts"
+      - file: "plugins/claude/loft/tests/events/yard-consult.test.ts"
         name: "each shell command of the shared cases reads its classes and names its loft subcommands"
         body: 7605e1a9af48b3956170e3b169c2b965fb4bd1357617d5d59c06545fc539fb8d
       - file: "crates/loft-cli/src/yard/session/consult/tests.rs"
@@ -38436,7 +38436,7 @@ links:
   - node: 01a1c32b-8dbe-7792-8bde-87b61b2f1d5d
     reviewed: 2a5974baa2983f9c02254f023a7f3e2c4c2b8266097d6deeb0c0be3b3db87225
     tests:
-      - file: "plugins/claude/loft/tests/yard-consult.test.ts"
+      - file: "plugins/claude/loft/tests/events/yard-consult.test.ts"
         name: "each shell command of the shared cases reads its classes and names its loft subcommands"
         body: 7605e1a9af48b3956170e3b169c2b965fb4bd1357617d5d59c06545fc539fb8d
       - file: "crates/loft-cli/src/yard/session/consult/tests.rs"
@@ -38445,7 +38445,7 @@ links:
   - node: 01a1c32b-8dbe-7792-8bde-87b7a5b516ef
     reviewed: 239f8dad98c99eaf6a8ff1558bc05a91dd54ac4a782df24f9cc9d1a1cde474b7
     tests:
-      - file: "plugins/claude/loft/tests/yard-consult.test.ts"
+      - file: "plugins/claude/loft/tests/events/yard-consult.test.ts"
         name: "each shell command of the shared cases reads its classes and names its loft subcommands"
         body: 7605e1a9af48b3956170e3b169c2b965fb4bd1357617d5d59c06545fc539fb8d
       - file: "crates/loft-cli/src/yard/session/consult/tests.rs"
@@ -38454,7 +38454,7 @@ links:
   - node: 01a1c32b-8dbe-7792-8bde-87b8f624a294
     reviewed: 3d895b94eadfa1f457181e3c49235b524bf07b62e37be3145558bd600999a863
     tests:
-      - file: "plugins/claude/loft/tests/yard-consult.test.ts"
+      - file: "plugins/claude/loft/tests/events/yard-consult.test.ts"
         name: "each shell command of the shared cases reads its classes and names its loft subcommands"
         body: 7605e1a9af48b3956170e3b169c2b965fb4bd1357617d5d59c06545fc539fb8d
       - file: "crates/loft-cli/src/yard/session/consult/tests.rs"
@@ -38463,7 +38463,7 @@ links:
   - node: 01a1c32b-8dbe-7792-8bde-87b9e9ea2709
     reviewed: e6367f69184f243c91800f89dd940a59ef5eb3fc18c4739e2ebf6e60a7ba403d
     tests:
-      - file: "plugins/claude/loft/tests/yard-consult.test.ts"
+      - file: "plugins/claude/loft/tests/events/yard-consult.test.ts"
         name: "each shell command of the shared cases reads its classes and names its loft subcommands"
         body: 7605e1a9af48b3956170e3b169c2b965fb4bd1357617d5d59c06545fc539fb8d
       - file: "crates/loft-cli/src/yard/session/consult/tests.rs"
@@ -38472,7 +38472,7 @@ links:
   - node: 01a1c332-5f5c-77bb-9cce-f578199d9c0d
     reviewed: 5fb8e1bb5fb2a69dc97a3924dad00072a4ad2eed9743a3ce628b6343c9d6e22d
     tests:
-      - file: "plugins/claude/loft/tests/yard-consult.test.ts"
+      - file: "plugins/claude/loft/tests/events/yard-consult.test.ts"
         name: "each shell command of the shared cases reads its classes and names its loft subcommands"
         body: 7605e1a9af48b3956170e3b169c2b965fb4bd1357617d5d59c06545fc539fb8d
       - file: "crates/loft-cli/src/yard/session/consult/tests.rs"
@@ -38481,7 +38481,7 @@ links:
   - node: 01a1c332-5f5c-77bb-9cce-f5791e9847cc
     reviewed: f5754362a75afce45f423e03f93ecfe1bfcd848f6d483dcc4fc694f206bd0eb4
     tests:
-      - file: "plugins/claude/loft/tests/yard-consult.test.ts"
+      - file: "plugins/claude/loft/tests/events/yard-consult.test.ts"
         name: "each shell command of the shared cases reads its classes and names its loft subcommands"
         body: 7605e1a9af48b3956170e3b169c2b965fb4bd1357617d5d59c06545fc539fb8d
       - file: "crates/loft-cli/src/yard/session/consult/tests.rs"
@@ -38490,7 +38490,7 @@ links:
   - node: 01a1c332-5f5c-77bb-9cce-f57ab29f75bc
     reviewed: 13d4350595d47ecba786962f0d03ab48254c1fb8087c7acd58e782fed6a8928e
     tests:
-      - file: "plugins/claude/loft/tests/yard-consult.test.ts"
+      - file: "plugins/claude/loft/tests/events/yard-consult.test.ts"
         name: "each shell command of the shared cases reads its classes and names its loft subcommands"
         body: 7605e1a9af48b3956170e3b169c2b965fb4bd1357617d5d59c06545fc539fb8d
       - file: "crates/loft-cli/src/yard/session/consult/tests.rs"
@@ -38499,7 +38499,7 @@ links:
   - node: 01a1c32b-8dbe-7792-8bde-87ba435ec11f
     reviewed: 8bf9804173b5349c851bec383b52480ad2b867bd1b9c9f1277830ce1a1e70ddb
     tests:
-      - file: "plugins/claude/loft/tests/yard-consult.test.ts"
+      - file: "plugins/claude/loft/tests/events/yard-consult.test.ts"
         name: "each shell command of the shared cases reads its classes and names its loft subcommands"
         body: 7605e1a9af48b3956170e3b169c2b965fb4bd1357617d5d59c06545fc539fb8d
       - file: "crates/loft-cli/src/yard/session/consult/tests.rs"
@@ -38511,7 +38511,7 @@ links:
   - node: 01a1c32b-8dbe-7792-8bde-87bba630ba32
     reviewed: 2724f1ffc13dfa10d9728e428fd2aec2924188503f95cdb1c8ebaff1dbf9342b
     tests:
-      - file: "plugins/claude/loft/tests/yard-consult.test.ts"
+      - file: "plugins/claude/loft/tests/events/yard-consult.test.ts"
         name: "each shell command of the shared cases reads its classes and names its loft subcommands"
         body: 7605e1a9af48b3956170e3b169c2b965fb4bd1357617d5d59c06545fc539fb8d
       - file: "crates/loft-cli/src/yard/session/consult/tests.rs"
@@ -38520,13 +38520,13 @@ links:
   - node: 01a1c32b-8dbe-7792-8bde-87bc249b6809
     reviewed: b4808b573c3cb3c3821188bec5690229ed0ef178e4ee762849a57c6bbb9f96b9
     tests:
-      - file: "plugins/claude/loft/tests/yard-consult.test.ts"
+      - file: "plugins/claude/loft/tests/events/yard-consult.test.ts"
         name: "each shell command of the shared cases reads its classes and names its loft subcommands"
         body: 7605e1a9af48b3956170e3b169c2b965fb4bd1357617d5d59c06545fc539fb8d
       - file: "crates/loft-cli/src/yard/session/consult/tests.rs"
         name: "each_shell_command_of_the_shared_cases_reads_its_classes_and_names_its_loft_subcommands"
         body: df9a89892bdb4036dbfee6aea06ba9b9cfd46cf8974dc2eea99f1166c7e67a99
-      - file: "plugins/claude/loft/tests/yard-events.test.ts"
+      - file: "plugins/claude/loft/tests/events/yard-events.test.ts"
         name: "under protocol 3 a reading tool call says the class of what it reads, a shell command the classes its readers read, and an edit the class of its file"
         body: bf1aa78c3c70965b0ec38a7c275d486b3caab9deabd4efbb10acfa1d44c6fee4
       - file: "crates/loft-cli/tests/yard/codex/consult.rs"
@@ -38535,13 +38535,13 @@ links:
   - node: 01a1c32b-8dbe-7792-8bde-87bd90cf0ddc
     reviewed: a5ca165afb39377fd979eb961d975f4c79fb7fa3b80fd2346ff6f7d66de9a865
     tests:
-      - file: "plugins/claude/loft/tests/yard-consult.test.ts"
+      - file: "plugins/claude/loft/tests/events/yard-consult.test.ts"
         name: "each shell command of the shared cases reads its classes and names its loft subcommands"
         body: 7605e1a9af48b3956170e3b169c2b965fb4bd1357617d5d59c06545fc539fb8d
       - file: "crates/loft-cli/src/yard/session/consult/tests.rs"
         name: "each_shell_command_of_the_shared_cases_reads_its_classes_and_names_its_loft_subcommands"
         body: df9a89892bdb4036dbfee6aea06ba9b9cfd46cf8974dc2eea99f1166c7e67a99
-      - file: "plugins/claude/loft/tests/yard-events.test.ts"
+      - file: "plugins/claude/loft/tests/events/yard-events.test.ts"
         name: "under protocol 3 a reading tool call says the class of what it reads, a shell command the classes its readers read, and an edit the class of its file"
         body: bf1aa78c3c70965b0ec38a7c275d486b3caab9deabd4efbb10acfa1d44c6fee4
       - file: "crates/loft-cli/tests/yard/codex/consult.rs"
@@ -38550,7 +38550,7 @@ links:
   - node: 01a1c32b-8dbe-7792-8bde-87bef71ba64c
     reviewed: 1724607167db041b50444bf7a63e3b5dd6a61b00324cfebdf5384c0259a24bad
     tests:
-      - file: "plugins/claude/loft/tests/yard-events.test.ts"
+      - file: "plugins/claude/loft/tests/events/yard-events.test.ts"
         name: "a tool call that consults holds its classes alone, and nothing of its path, its pattern or its command"
         body: 8f3b6a9d0e3bcdc79c04e79bb76f1c72680b7b8b71ca72a9dda82113da8de505
       - file: "crates/loft-cli/tests/yard/codex/consult.rs"
@@ -38559,10 +38559,10 @@ links:
   - node: 01a1c32b-8dbe-7792-8bde-87c01c4ce488
     reviewed: 51614004c7d8a79092faf409e4a51c38bd697f281a43d30040ba644ca6d26610
     tests:
-      - file: "plugins/claude/loft/tests/yard-events.test.ts"
+      - file: "plugins/claude/loft/tests/events/yard-events.test.ts"
         name: "under protocol 3 a reading tool call says the class of what it reads, a shell command the classes its readers read, and an edit the class of its file"
         body: bf1aa78c3c70965b0ec38a7c275d486b3caab9deabd4efbb10acfa1d44c6fee4
-      - file: "plugins/claude/loft/tests/yard-events.test.ts"
+      - file: "plugins/claude/loft/tests/events/yard-events.test.ts"
         name: "under protocol 3 an edit's spec says what its edits say, a relative path resolved from the session's directory"
         body: bd18c583c5c3e0a59db4bba1f38425dd084406090bc9a6844beee45d41f11952
   - node: 01a1c32b-8dbe-7792-8bde-87c1f75d0077
@@ -38583,16 +38583,16 @@ links:
   - node: 01a1c32b-8dbe-7792-8bde-87c28586388c
     reviewed: b4b06aa5ce0b8e66dfea51058cf73a36e9154cd270487541872f0a9e67cdf5cb
     tests:
-      - file: "plugins/claude/loft/tests/yard-events.test.ts"
+      - file: "plugins/claude/loft/tests/events/yard-events.test.ts"
         name: "under protocol 3 a reading tool call says the class of what it reads, a shell command the classes its readers read, and an edit the class of its file"
         body: bf1aa78c3c70965b0ec38a7c275d486b3caab9deabd4efbb10acfa1d44c6fee4
-      - file: "plugins/claude/loft/tests/yard-events.test.ts"
+      - file: "plugins/claude/loft/tests/events/yard-events.test.ts"
         name: "under protocol 3 an edit's spec says what its edits say, a relative path resolved from the session's directory"
         body: bd18c583c5c3e0a59db4bba1f38425dd084406090bc9a6844beee45d41f11952
   - node: 01a1c32b-8dbe-7792-8bde-87c3776bf8c0
     reviewed: c2389946bb06be780f9c68aeebe422650c8c8c428e0a73104189225cd4444991
     tests:
-      - file: "plugins/claude/loft/tests/yard-events.test.ts"
+      - file: "plugins/claude/loft/tests/events/yard-events.test.ts"
         name: "a tool call that consults holds its classes alone, and nothing of its path, its pattern or its command"
         body: 8f3b6a9d0e3bcdc79c04e79bb76f1c72680b7b8b71ca72a9dda82113da8de505
       - file: "crates/loft-cli/tests/yard/codex/consult.rs"
@@ -38601,7 +38601,7 @@ links:
   - node: 01a1c32b-8dbe-7792-8bde-87c5220d0f22
     reviewed: b7a4cc8d4129d28d3e7c1bf1de5c163dbf9c47bc2a3397062eee6a454b030f33
     tests:
-      - file: "plugins/claude/loft/tests/yard-events.test.ts"
+      - file: "plugins/claude/loft/tests/events/yard-events.test.ts"
         name: "under protocol 3 the descriptor declares that the adapter classifies what each tool call consults"
         body: 2aa76df41342bc9c4c4ff78354efe6af7e25c86ccc5926a3ce2b67257a74099d
       - file: "crates/loft-cli/tests/yard/codex/consult.rs"
@@ -38613,10 +38613,10 @@ links:
   - node: 01a1c338-7d63-7408-bf96-f098bb443e15
     reviewed: daf7ba2578f42835b530235d49aaa3e53dc9819c48872ff92d8011dc653e2cbf
     tests:
-      - file: "plugins/claude/loft/tests/yard-events.test.ts"
+      - file: "plugins/claude/loft/tests/events/yard-events.test.ts"
         name: "under protocol 2 no tool call says what it consults, and the descriptor declares no consults"
         body: f11b75e6ec46f4dfbfe208b2a557f8a5ebcd2497f253b72c346e4b5c2baa37dd
-      - file: "plugins/claude/loft/tests/yard-events.test.ts"
+      - file: "plugins/claude/loft/tests/events/yard-events.test.ts"
         name: "under protocol 3 the descriptor declares that the adapter classifies what each tool call consults"
         body: 2aa76df41342bc9c4c4ff78354efe6af7e25c86ccc5926a3ce2b67257a74099d
   - node: 01a1c32b-8dbe-7792-8bde-87c63e0639b2
@@ -38652,22 +38652,22 @@ links:
   - node: 01a1c4f2-a000-7601-8eae-ec992bef006a
     reviewed: a069d7c721307635b2aadf1d843ed4bba67bd99bd41cfcadf5b684eb26da854d
     tests:
-      - file: "plugins/claude/loft/tests/yard-events.test.ts"
+      - file: "plugins/claude/loft/tests/events/yard-events.test.ts"
         name: "under protocol 3 a path is classed against each tree the page server names, by its real path and by the session's spelling"
         body: b1611ff5787802b3a3f11cda5889037d745c9768e4285eff6506b8d730d323e6
   - node: 01a1c4f2-a000-7601-8eae-ec9a6da8e599
     reviewed: 826d3785c66e22caeabbed06540bf0f01a409a14caa77c9ea1cff7c9725c6bb1
     tests:
-      - file: "plugins/claude/loft/tests/yard-events.test.ts"
+      - file: "plugins/claude/loft/tests/events/yard-events.test.ts"
         name: "under protocol 3 a path is classed against each tree the page server names, by its real path and by the session's spelling"
         body: b1611ff5787802b3a3f11cda5889037d745c9768e4285eff6506b8d730d323e6
   - node: 01a1c4f2-a000-7601-8eae-ec9b13a061e5
     reviewed: 42067f2ccdf9499985e5cd287e2a441a56319545615a150860265f4b433437c8
     tests:
-      - file: "plugins/claude/loft/tests/yard-events.test.ts"
+      - file: "plugins/claude/loft/tests/events/yard-events.test.ts"
         name: "under protocol 3 a path is classed against each tree the page server names, by its real path and by the session's spelling"
         body: b1611ff5787802b3a3f11cda5889037d745c9768e4285eff6506b8d730d323e6
-      - file: "plugins/claude/loft/tests/yard-events.test.ts"
+      - file: "plugins/claude/loft/tests/events/yard-events.test.ts"
         name: "under protocol 3 the top of a tree the mod's own loft yard serve registered is learned at the next beat"
         body: 8ad67fe7fadfee77e26c614ba77a10a8689195dd669f71e5b3384a36aeb1e8a8
       - file: "plugins/claude/loft/tests/yard-start.test.ts"
@@ -38679,7 +38679,7 @@ links:
   - node: 01a1c4f2-a000-7601-8eae-ec9c36957441
     reviewed: fe9fd2822bc00214636d5c19d48134baf048a8e43bdcd3844345eb37127b0854
     tests:
-      - file: "plugins/claude/loft/tests/yard-events.test.ts"
+      - file: "plugins/claude/loft/tests/events/yard-events.test.ts"
         name: "until a page server answers, a path is classed against the trees the mod registered alone"
         body: 4587d34838b3a2e04051cac755fdda017bb3eaa1e93793a49fbd792147b2140b
   - node: 01a1c32b-8dbe-7792-8bde-87c9b9ea395a
@@ -40080,10 +40080,10 @@ links:
   - node: 01a1646f-546c-7521-9643-bc142d00420d
     reviewed: 981c4fc97f6a9b90ebe85bc4f53a7931085c1cf13a7fcfdfa8bd911ca2e052c9
     tests:
-      - file: "plugins/claude/loft/tests/yard-asking.test.ts"
+      - file: "plugins/claude/loft/tests/asking/yard-asking.test.ts"
         name: "while yard_wait waits, what still waits is asked in the dialog, and an answer there is recorded from the terminal"
         body: bd01ae475929fe1178431de725b8d25cc91eca09e15dae093033715745e18369
-      - file: "plugins/claude/loft/tests/yard-asking.test.ts"
+      - file: "plugins/claude/loft/tests/asking/yard-asking.test.ts"
         name: "a long question is asked over dialogs, three options and More options at a time"
         body: 55dea1f53150e9001aac852c9124d4c1584becf033d42fcdad3e29b80c3380fd
   - node: 01a1646f-546c-7521-9643-bc154cdb5120
@@ -40092,7 +40092,7 @@ links:
       - file: "plugins/claude/loft/tests/yard-model.test.ts"
         name: "a dialog asks at most four blocks, in the order the submission holds them, with prompt, header and option details"
         body: 87165411248f5add9059deb50f721d3351ec83ac7225d5ff34ea4b33c89f055b
-      - file: "plugins/claude/loft/tests/yard-asking.test.ts"
+      - file: "plugins/claude/loft/tests/asking/yard-asking.test.ts"
         name: "while yard_wait waits, what still waits is asked in the dialog, and an answer there is recorded from the terminal"
         body: bd01ae475929fe1178431de725b8d25cc91eca09e15dae093033715745e18369
   - node: 01a1646f-546c-7521-9643-bc1683ca634b
@@ -40101,7 +40101,7 @@ links:
       - file: "plugins/claude/loft/tests/yard-model.test.ts"
         name: "an approval or a plan is asked by its title, with Approve and Reject, and the notes or words of a rejection are its reason"
         body: 486c5974e8e6225671e94f09f28d8d81d487582cdb8ad06431c94c41c19efe26
-      - file: "plugins/claude/loft/tests/yard-asking.test.ts"
+      - file: "plugins/claude/loft/tests/asking/yard-asking.test.ts"
         name: "while yard_wait waits, what still waits is asked in the dialog, and an answer there is recorded from the terminal"
         body: bd01ae475929fe1178431de725b8d25cc91eca09e15dae093033715745e18369
   - node: 01a16475-7fbc-7732-a78c-bc4d52d9dd1b
@@ -40116,7 +40116,7 @@ links:
       - file: "plugins/claude/loft/tests/yard-model.test.ts"
         name: "a question with more than four options left shows the next three and More options, and four or fewer all of them"
         body: 9e91bf21b7602cf0d07214537405dc8ece88e9fa2eaac82db51a0a4a548faf18
-      - file: "plugins/claude/loft/tests/yard-asking.test.ts"
+      - file: "plugins/claude/loft/tests/asking/yard-asking.test.ts"
         name: "a long question is asked over dialogs, three options and More options at a time"
         body: 55dea1f53150e9001aac852c9124d4c1584becf033d42fcdad3e29b80c3380fd
   - node: 01a16475-7fbc-7732-a78c-bc4eb44ec110
@@ -40125,13 +40125,13 @@ links:
       - file: "plugins/claude/loft/tests/yard-model.test.ts"
         name: "a question with more than four options left shows the next three and More options, and four or fewer all of them"
         body: 9e91bf21b7602cf0d07214537405dc8ece88e9fa2eaac82db51a0a4a548faf18
-      - file: "plugins/claude/loft/tests/yard-asking.test.ts"
+      - file: "plugins/claude/loft/tests/asking/yard-asking.test.ts"
         name: "a long question is asked over dialogs, three options and More options at a time"
         body: 55dea1f53150e9001aac852c9124d4c1584becf033d42fcdad3e29b80c3380fd
   - node: 01a1646f-546c-7521-9643-bc18affd63b8
     reviewed: d75e452d0e50249e2bec0c6e14f2e56ce9457fce81cb9a133c6ada904aecc88a
     tests:
-      - file: "plugins/claude/loft/tests/yard-dialog.test.tsx"
+      - file: "plugins/claude/loft/tests/asking/yard-dialog.test.tsx"
         name: "Claude Code's dialog shows the page's address above what it asks, once a command has given it"
         body: db27c6ad4a995f83adb33e6eb079561389e8fda9a666b7c1d1f055ef31bf7a9f
   - node: 01a1646f-546c-7521-9643-bc19a036c764
@@ -40140,13 +40140,13 @@ links:
       - file: "plugins/claude/loft/tests/yard-model.test.ts"
         name: "a dialog for a subagent's submission names the subagent"
         body: 4e194d02f9811cfdac879bcbd518938f733956f1e636972494489e2d0bd8c6f8
-      - file: "plugins/claude/loft/tests/yard-asking.test.ts"
+      - file: "plugins/claude/loft/tests/asking/yard-asking.test.ts"
         name: "a dialog for a subagent's submission names the subagent"
         body: b1bb9857c6d2d792b3e82b796631fa87124eae86175bf59fe740e99cd6e7cb54
   - node: 01a1646f-546c-7521-9643-bc1c7ae1aae7
     reviewed: dfc13277bafbe1705f4cc110a54d931346440d83396227cad941c96a751da92b
     tests:
-      - file: "plugins/claude/loft/tests/yard-asking.test.ts"
+      - file: "plugins/claude/loft/tests/asking/yard-asking.test.ts"
         name: "while yard_wait waits, what still waits is asked in the dialog, and an answer there is recorded from the terminal"
         body: bd01ae475929fe1178431de725b8d25cc91eca09e15dae093033715745e18369
   - node: 01a1646f-546c-7521-9643-bc1d8538d8ca
@@ -40167,7 +40167,7 @@ links:
       - file: "plugins/claude/loft/tests/yard-model.test.ts"
         name: "an approval or a plan is asked by its title, with Approve and Reject, and the notes or words of a rejection are its reason"
         body: 486c5974e8e6225671e94f09f28d8d81d487582cdb8ad06431c94c41c19efe26
-      - file: "plugins/claude/loft/tests/yard-asking.test.ts"
+      - file: "plugins/claude/loft/tests/asking/yard-asking.test.ts"
         name: "while yard_wait waits, what still waits is asked in the dialog, and an answer there is recorded from the terminal"
         body: bd01ae475929fe1178431de725b8d25cc91eca09e15dae093033715745e18369
   - node: 01a16a5e-43b6-76b2-9e32-6b01cc9dc0f5
@@ -40185,34 +40185,34 @@ links:
   - node: 01a1646f-546c-7521-9643-bc2133f400f4
     reviewed: 8dde8bd0fa4bb1953bb4bd3a8eb7453abcc486bf918a520641df22ddeb5adf5c
     tests:
-      - file: "plugins/claude/loft/tests/yard-asking.test.ts"
+      - file: "plugins/claude/loft/tests/asking/yard-asking.test.ts"
         name: "yard_wait runs loft yard wait again after each pending, and gives what it ends with"
         body: c6d3d2f5c77ce86097565167b63156ba180531c6ab42636e730d6229533f7dbe
-      - file: "plugins/claude/loft/tests/yard-asking.test.ts"
+      - file: "plugins/claude/loft/tests/asking/yard-asking.test.ts"
         name: "while yard_wait waits, what still waits is asked in the dialog, and an answer there is recorded from the terminal"
         body: bd01ae475929fe1178431de725b8d25cc91eca09e15dae093033715745e18369
   - node: 01a1646f-546c-7521-9643-bc23947b37d2
     reviewed: 780ebd179256b88069ebaee205b5b00a26d5a2ccb0591c97b3d5c66596483338
     tests:
-      - file: "plugins/claude/loft/tests/yard-asking.test.ts"
+      - file: "plugins/claude/loft/tests/asking/yard-asking.test.ts"
         name: "the page's answer first closes the mod's own dialog, and nothing is recorded from it"
         body: 0b54f23fb60b3e550891de60f63bcbae4ebb52088a638902d5c2f167ffe02841
   - node: 01a1646f-546c-7521-9643-bc244499f9c2
     reviewed: c340f85406079e1d09e9980f79507e1248b0f5e067cd952b263741b29d340d4f
     tests:
-      - file: "plugins/claude/loft/tests/yard-asking.test.ts"
+      - file: "plugins/claude/loft/tests/asking/yard-asking.test.ts"
         name: "the page's answer first closes the mod's own dialog, and nothing is recorded from it"
         body: 0b54f23fb60b3e550891de60f63bcbae4ebb52088a638902d5c2f167ffe02841
   - node: 01a1646f-546c-7521-9643-bc26b95ceed1
     reviewed: 09f64894b660ce9eeea1b40d9f82b91f06bdb94869d334e06284df5f9dd3531f
     tests:
-      - file: "plugins/claude/loft/tests/yard-asking.test.ts"
+      - file: "plugins/claude/loft/tests/asking/yard-asking.test.ts"
         name: "a submission withdrawn while its dialog is open closes the dialog, records nothing and asks nothing more"
         body: 9587e01cda8de180d113698eb543faf07b4736885ee77ff1397021223ab1b061
   - node: 01a1646f-546c-7521-9643-bc290453d6cd
     reviewed: abce2839d3b939929581815ccf8a3345d495174574ffc721b9543aaeef7c2084
     tests:
-      - file: "plugins/claude/loft/tests/yard-asking.test.ts"
+      - file: "plugins/claude/loft/tests/asking/yard-asking.test.ts"
         name: "an interrupt while yard_wait waits ends the running wait, closes the dialog, records nothing and leaves the submission open"
         body: 326db6ab8694ef3ce477a8c1e24c9d02cff57bc2c0802195db153468341bedc5
   - node: 01a1646f-546c-7521-9643-bc2cb511d4cd
@@ -40221,37 +40221,37 @@ links:
       - file: "plugins/claude/loft/tests/yard-model.test.ts"
         name: "each question becomes a question block with its prompt, header, options and whether it takes more than one"
         body: bdebe7f88cfc5743c9d137a32746679b30cc6068a3cf59dd673dff8ee2236d5d
-      - file: "plugins/claude/loft/tests/yard-asking.test.ts"
+      - file: "plugins/claude/loft/tests/asking/yard-asking.test.ts"
         name: "the agent's questions go to Yard Log as Claude Code's dialog shows them, and the page's answer reaches the agent by its labels"
         body: ab055ee3a1914d3ef7baf55d02849c493c88f278b14a7a31fe1d0b043c42baaa
   - node: 01a1646f-546c-7521-9643-bc2de11768e7
     reviewed: c85b2da5ca8087fcdb96cb2a31c8f416f1ca6902ce4ba92dd0797d0c538311c5
     tests:
-      - file: "plugins/claude/loft/tests/yard-asking.test.ts"
+      - file: "plugins/claude/loft/tests/asking/yard-asking.test.ts"
         name: "questions on a branch with no Yard Log open it, in a stage the mod opens, and Claude Code's dialog shows them as the agent wrote them"
         body: ca08d4647e9f74de8719a8701a1bbb2486ea7e8526606f63cee2a97dab5fc6d8
   - node: 01a165f5-4586-7301-b38c-5172a09bf282
     reviewed: db143aebc09e32387f08a0b10db897a14844e9d2e933b2e1d73b31bdfe9c5d67
     tests:
-      - file: "plugins/claude/loft/tests/yard-asking.test.ts"
+      - file: "plugins/claude/loft/tests/asking/yard-asking.test.ts"
         name: "two subagents asking at one revision write to stages and blocks whose ids are made from each call's own id, not from what the mod read"
         body: bae3f0f1718b8c63514d6f8c273451e7d40b9293dc6ed4851eae3060f293d828
   - node: 01a165f5-4587-7632-89a7-b4dae037e014
     reviewed: dc19a5339b2ea4ffd7b4f999ee41f891262852e6d0fde875304b6dc6d3e82802
     tests:
-      - file: "plugins/claude/loft/tests/yard-asking.test.ts"
+      - file: "plugins/claude/loft/tests/asking/yard-asking.test.ts"
         name: "the mod's own reads, to send what the agent asks, leave the agent's last-read revision as it was"
         body: 6a1bafd165fe37485d7bd41345e6c9b23c2fdd63eb10c45a302682e9ebebec91
   - node: 01a1646f-546c-7521-9643-bc2e9fe9d605
     reviewed: 828f80dfd9e0930d1e704ae72793d2acfdd57ce144ef2b246060db6b93cfab7e
     tests:
-      - file: "plugins/claude/loft/tests/yard-asking.test.ts"
+      - file: "plugins/claude/loft/tests/asking/yard-asking.test.ts"
         name: "an agent with no active stage has its questions in a stage the mod opens after the last unplanned stage"
         body: f600bc79bd4ed3e6612040c14c4e3a347b2c9505bb93ee55e48f32d6ae9d9573
   - node: 01a1646f-546c-7521-9643-bc2fa3288035
     reviewed: 9784341c841839cc98e936b71724443bc7f5e8347032a5031106995de32b42fb
     tests:
-      - file: "plugins/claude/loft/tests/yard-asking.test.ts"
+      - file: "plugins/claude/loft/tests/asking/yard-asking.test.ts"
         name: "an agent with no active stage has its questions in a stage the mod opens after the last unplanned stage"
         body: f600bc79bd4ed3e6612040c14c4e3a347b2c9505bb93ee55e48f32d6ae9d9573
   - node: 01a1646f-546c-7521-9643-bc302b8f5989
@@ -40278,55 +40278,55 @@ links:
   - node: 01a1646f-546c-7521-9643-bc33d336e4c2
     reviewed: d05cf6b2070b528a66a7e92c0072d5305f47ff83f423850453e705012aae49a3
     tests:
-      - file: "plugins/claude/loft/tests/yard-asking.test.ts"
+      - file: "plugins/claude/loft/tests/asking/yard-asking.test.ts"
         name: "questions on a branch with no Yard Log open it, in a stage the mod opens, and Claude Code's dialog shows them as the agent wrote them"
         body: ca08d4647e9f74de8719a8701a1bbb2486ea7e8526606f63cee2a97dab5fc6d8
   - node: 01a1646f-546c-7521-9643-bc34a2faaf4f
     reviewed: 124dbb838e113e52804209184cf920d6adef8238022b91a715c0cae9071373f3
     tests:
-      - file: "plugins/claude/loft/tests/yard-dialog.test.tsx"
+      - file: "plugins/claude/loft/tests/asking/yard-dialog.test.tsx"
         name: "Claude Code's dialog shows the page's address above what it asks, once a command has given it"
         body: db27c6ad4a995f83adb33e6eb079561389e8fda9a666b7c1d1f055ef31bf7a9f
   - node: 01a18487-dd38-733a-b685-bd6a7926ae02
     reviewed: 7acde3bf91d5b897920d70fefe215f255e991fdaf9f178722fc0f666ead28a13
     tests:
-      - file: "plugins/claude/loft/tests/yard-asking.test.ts"
+      - file: "plugins/claude/loft/tests/asking/yard-asking.test.ts"
         name: "a call with an option that has no description writes no block and opens no stage"
         body: 276dfcafeb3429a26d149c6210af3c9dea2be01f0c3c0ec8faf10b3bd6df5e0b
   - node: 01a18487-dd38-733a-b685-bd6b92c6fe3f
     reviewed: 3491fd9e6d3d6852a618cba8be452494729ff140cbcaa3526da6a57314bf187a
     tests:
-      - file: "plugins/claude/loft/tests/yard-asking.test.ts"
+      - file: "plugins/claude/loft/tests/asking/yard-asking.test.ts"
         name: "a call with no questions or more than four, or a question with fewer than two options or more than four, writes no block"
         body: 20253ef93c38c29b3f896c7f013694afd889d38360db40f7ffbd8e874739e53d
   - node: 01a18487-dd38-733a-b685-bd6c2062bf27
     reviewed: 550238fd93df8ef44c123bf184f785ad5d374f85d3f947a387d21c98b0efc5c1
     tests:
-      - file: "plugins/claude/loft/tests/yard-asking.test.ts"
+      - file: "plugins/claude/loft/tests/asking/yard-asking.test.ts"
         name: "a call whose question has no question text or no header writes no block"
         body: 8770a84a658524221e7b1668a1be86c1ca9fcc054f0e3a1be3db7eed12e2927f
   - node: 01a18487-dd38-733a-b685-bd6d3d4f7e23
     reviewed: c7a6620295db989445dc01ac523dd6a98c30868cb86b68b36d052c711dc09ef7
     tests:
-      - file: "plugins/claude/loft/tests/yard-asking.test.ts"
+      - file: "plugins/claude/loft/tests/asking/yard-asking.test.ts"
         name: "a call that leaves out multiSelect is written as a question that takes one option"
         body: 4c6fac460ad095ce438dcfaa5a29bd70ca2c219d77d512a3e39b3c5d340a32d2
   - node: 01a18487-dd38-733a-b685-bd6e6853059a
     reviewed: 962fc7e8e20f1dc300698e7c3bc537a655a23128de197ce1a51a922c8ba4961a
     tests:
-      - file: "plugins/claude/loft/tests/yard-asking.test.ts"
+      - file: "plugins/claude/loft/tests/asking/yard-asking.test.ts"
         name: "the agent receives Claude Code's refusal of a call the tool's schema refuses as it would without the plugin"
         body: e6a329deea71d8866ad10b3b6557812a60111cd05e5da76953416ab56e7059e1
   - node: 01a1646f-546c-7521-9643-bc3699faece5
     reviewed: fe973e59e680f8ebfdcc7d917b7f7f1ec06fd84597d357b0d4d6b67b77920c30
     tests:
-      - file: "plugins/claude/loft/tests/yard-asking.test.ts"
+      - file: "plugins/claude/loft/tests/asking/yard-asking.test.ts"
         name: "an answer given first in the terminal is recorded in Yard Log with the channel of the terminal, and the wait ends"
         body: a4d9cd633d6aceebf43f317dee1038389aa1eadbbc67a02dddbf9959153440be
   - node: 01a1646f-546c-7521-9643-bc370109576b
     reviewed: c4f6e7b386f307745d2f5640200d8de4dc628fdabf5ffa2cfa97e3babf721593
     tests:
-      - file: "plugins/claude/loft/tests/yard-asking.test.ts"
+      - file: "plugins/claude/loft/tests/asking/yard-asking.test.ts"
         name: "questions on a branch with no Yard Log open it, in a stage the mod opens, and Claude Code's dialog shows them as the agent wrote them"
         body: ca08d4647e9f74de8719a8701a1bbb2486ea7e8526606f63cee2a97dab5fc6d8
       - file: "plugins/claude/loft/tests/yard-model.test.ts"
@@ -40335,13 +40335,13 @@ links:
   - node: 01a1646f-546c-7521-9643-bc38edb924df
     reviewed: cff2a7bddbe0738ba3cb6a718160266aedb2a225683d89ef989ff91c27901f03
     tests:
-      - file: "plugins/claude/loft/tests/yard-asking.test.ts"
+      - file: "plugins/claude/loft/tests/asking/yard-asking.test.ts"
         name: "an answer given first in the terminal is recorded in Yard Log with the channel of the terminal, and the wait ends"
         body: a4d9cd633d6aceebf43f317dee1038389aa1eadbbc67a02dddbf9959153440be
   - node: 01a1646f-546c-7521-9643-bc3a3446db62
     reviewed: a4d16110b07d264400dcf38d3ec531f173bd2c282054114d34163fde68856fea
     tests:
-      - file: "plugins/claude/loft/tests/yard-asking.test.ts"
+      - file: "plugins/claude/loft/tests/asking/yard-asking.test.ts"
         name: "the agent's questions go to Yard Log as Claude Code's dialog shows them, and the page's answer reaches the agent by its labels"
         body: ab055ee3a1914d3ef7baf55d02849c493c88f278b14a7a31fe1d0b043c42baaa
   - node: 01a1646f-546c-7521-9643-bc3b82463715
@@ -40353,7 +40353,7 @@ links:
   - node: 01a1646f-546c-7521-9643-bc3c7d28f8ad
     reviewed: a6dabfc0b7cf2e15d79c73f81e2f88357ea8c06400c97042301af3c3a4cf369e
     tests:
-      - file: "plugins/claude/loft/tests/yard-asking.test.ts"
+      - file: "plugins/claude/loft/tests/asking/yard-asking.test.ts"
         name: "the agent's questions go to Yard Log as Claude Code's dialog shows them, and the page's answer reaches the agent by its labels"
         body: ab055ee3a1914d3ef7baf55d02849c493c88f278b14a7a31fe1d0b043c42baaa
       - file: "plugins/claude/loft/tests/yard-model.test.ts"
@@ -40362,25 +40362,25 @@ links:
   - node: 01a1646f-546c-7521-9643-bc3dce07242b
     reviewed: a3675532e5eb32c9bfec599833a434c3ee9516cf03e8f93267c8e60a7d590637
     tests:
-      - file: "plugins/claude/loft/tests/yard-asking.test.ts"
+      - file: "plugins/claude/loft/tests/asking/yard-asking.test.ts"
         name: "the agent's questions go to Yard Log as Claude Code's dialog shows them, and the page's answer reaches the agent by its labels"
         body: ab055ee3a1914d3ef7baf55d02849c493c88f278b14a7a31fe1d0b043c42baaa
   - node: 01a1646f-546c-7521-9643-bc3fc17db8f8
     reviewed: 85aaa4f2b72e7f54af2472ddc5c2ac963b46fca802e313626708a16a635c26f4
     tests:
-      - file: "plugins/claude/loft/tests/yard-asking.test.ts"
+      - file: "plugins/claude/loft/tests/asking/yard-asking.test.ts"
         name: "where Yard Log takes no write, as on a detached HEAD, the questions are asked in the terminal alone"
         body: 1fadaa4006da5ff357af8c5cd4c38c9b39b31a1767f17f959ac8d656878fb123
   - node: 01a1646f-546c-7521-9643-bc408ddf25de
     reviewed: 0d50a996e218f092a93a052d0d23cd26d72c37ef4c0c6274f00a15b1cdb178a8
     tests:
-      - file: "plugins/claude/loft/tests/yard-asking.test.ts"
+      - file: "plugins/claude/loft/tests/asking/yard-asking.test.ts"
         name: "a refused write leaves the questions to the terminal"
         body: adb2bc967f9306b544473bcdb91ea439d880b16b15598bc0dca70360dabbfe40
   - node: 01a169a9-33b7-726d-a1ae-1138f287374d
     reviewed: f586daf0aa148b80ea812fec2130cdcaf1b12c9e788e32974d134c2c0321878b
     tests:
-      - file: "plugins/claude/loft/tests/yard-asking.test.ts"
+      - file: "plugins/claude/loft/tests/asking/yard-asking.test.ts"
         name: "the agent's plan goes to Yard Log as a plan block in plan mode, with no path for a file outside the tree, and the terminal's verdict is recorded"
         body: 9409b9a47f8830ee92a1615ddac466a7a9239fadd4ceb1f13d58d960398e2217
       - file: "plugins/claude/loft/tests/yard-model.test.ts"
@@ -40389,7 +40389,7 @@ links:
   - node: 01a169a9-33b7-726d-a1ae-113992d5bc45
     reviewed: 931bc8149bac04c6d4054b4db167d04808de3ef363280ae0217f4d45e7e3df29
     tests:
-      - file: "plugins/claude/loft/tests/yard-asking.test.ts"
+      - file: "plugins/claude/loft/tests/asking/yard-asking.test.ts"
         name: "a plan from a file within the tree keeps its path relative to the tree"
         body: 4f2320331d8d94a5514c3bd29d66fb31b36ea709ab8caa3f75a7e2c5eeaf700b
       - file: "plugins/claude/loft/tests/yard-model.test.ts"
@@ -40401,13 +40401,13 @@ links:
       - file: "plugins/claude/loft/tests/yard-model.test.ts"
         name: "a plan is titled by its first heading, or by its file where it has none, and its file names its block"
         body: 30adc5e61ea5f7ec9bee066f3dccb4d67843d699218185fb2fe575e4a4f6b275
-      - file: "plugins/claude/loft/tests/yard-asking.test.ts"
+      - file: "plugins/claude/loft/tests/asking/yard-asking.test.ts"
         name: "the agent's plan goes to Yard Log as a plan block in plan mode, with no path for a file outside the tree, and the terminal's verdict is recorded"
         body: 9409b9a47f8830ee92a1615ddac466a7a9239fadd4ceb1f13d58d960398e2217
   - node: 01a1646f-546c-7521-9643-bc440f533210
     reviewed: 74b762e01fb38eeb1a863ece5dcf4a95eb3783ffc201f3498ea00c2bd12940da
     tests:
-      - file: "plugins/claude/loft/tests/yard-asking.test.ts"
+      - file: "plugins/claude/loft/tests/asking/yard-asking.test.ts"
         name: "a repeated file plan revises its block within the active stage and records terminal approval"
         body: 35a75da0a16993f135de4e15cb843c9ab160c82911ab7d948c4b0c70ec443615
       - file: "plugins/claude/loft/tests/yard-plan-stage.test.ts"
@@ -40455,31 +40455,31 @@ links:
   - node: 01a1646f-546c-7521-9643-bc45e5810ca4
     reviewed: 8762c42ea7bfb78d57376c4855ce4e36244e386c1bc65b4708d132cbb92b0707
     tests:
-      - file: "plugins/claude/loft/tests/yard-asking.test.ts"
+      - file: "plugins/claude/loft/tests/asking/yard-asking.test.ts"
         name: "the agent's plan goes to Yard Log as a plan block in plan mode, with no path for a file outside the tree, and the terminal's verdict is recorded"
         body: 9409b9a47f8830ee92a1615ddac466a7a9239fadd4ceb1f13d58d960398e2217
   - node: 01a1646f-546c-7521-9643-bc46d0e7e92a
     reviewed: 9d3545f423cc10e21b4a1d576890b44b169acc110a93d21271c5fec243fcf724
     tests:
-      - file: "plugins/claude/loft/tests/yard-asking.test.ts"
+      - file: "plugins/claude/loft/tests/asking/yard-asking.test.ts"
         name: "a repeated file plan revises its block within the active stage and records terminal approval"
         body: 35a75da0a16993f135de4e15cb843c9ab160c82911ab7d948c4b0c70ec443615
   - node: 01a1eb26-527d-769d-91c8-de3d9414f9bd
     reviewed: 07a09737234eba6da25ccc45981431dc5c06675131640ff6ddc37dbfd7a938e5
     tests:
-      - file: "plugins/claude/loft/tests/yard-asking.test.ts"
+      - file: "plugins/claude/loft/tests/asking/yard-asking.test.ts"
         name: "presenting a plan again whose block the agent's own open submission holds withdraws that submission and sends the new version"
         body: 4a36a8e821a2b2fee663d506ec79e49f00159e1f02e21ab185517b085216c3b8
-      - file: "plugins/claude/loft/tests/yard-asking.test.ts"
+      - file: "plugins/claude/loft/tests/asking/yard-asking.test.ts"
         name: "presenting a plan again leaves another agent's open submission of its block as it is"
         body: cd4bfeba83687ef32c1a212e27521b7e18be2ea4cb3e2ea84dd64fdafd24b15d
   - node: 01a1646f-546c-7521-9643-bc489d459a81
     reviewed: cd10eb622abb012278e634bba0133471f490c812c5b556e72b0b8c69e848a3b8
     tests:
-      - file: "plugins/claude/loft/tests/yard-asking.test.ts"
+      - file: "plugins/claude/loft/tests/asking/yard-asking.test.ts"
         name: "a repeated file plan revises its block within the active stage and records terminal approval"
         body: 35a75da0a16993f135de4e15cb843c9ab160c82911ab7d948c4b0c70ec443615
-      - file: "plugins/claude/loft/tests/yard-asking.test.ts"
+      - file: "plugins/claude/loft/tests/asking/yard-asking.test.ts"
         name: "a plan decided in the terminal first is recorded with its verdict"
         body: fda78224593f5c9cef953acca530aefe9b5a892fa83f43886922f99456b90daf
       - file: "crates/loft-cli/tests/yard/claude/events.rs"
@@ -40488,7 +40488,7 @@ links:
   - node: 01a1646f-546c-7521-9643-bc49188fb63b
     reviewed: 5f1143c45834704ce302e3e2fd2be76139d1bb5a45154278aedba43c7ea95a1b
     tests:
-      - file: "plugins/claude/loft/tests/yard-asking.test.ts"
+      - file: "plugins/claude/loft/tests/asking/yard-asking.test.ts"
         name: "the agent's plan goes to Yard Log as a plan block in plan mode, with no path for a file outside the tree, and the terminal's verdict is recorded"
         body: 9409b9a47f8830ee92a1615ddac466a7a9239fadd4ceb1f13d58d960398e2217
       - file: "plugins/claude/loft/tests/yard-model.test.ts"
@@ -40497,31 +40497,31 @@ links:
   - node: 01a16a5e-43b6-76b2-9e32-6b026850e2c0
     reviewed: 36ad088137f3259b68b02870a5682d057f21d80a17f92aee3231d2d1d0d82b50
     tests:
-      - file: "plugins/claude/loft/tests/yard-asking.test.ts"
+      - file: "plugins/claude/loft/tests/asking/yard-asking.test.ts"
         name: "a plan rejected in the terminal with no feedback typed is recorded as rejected with no reason"
         body: 7c40ba19cc9a11d91b55a855261781b6ea036f608206b46c3df6426576cc90c4
   - node: 01a1eb26-527d-769d-91c8-de3eb5d32ea9
     reviewed: 80b079c8a940087fcf56e3f60bee48d9fa370eac3bac13e91beaf4206cb1910b
     tests:
-      - file: "plugins/claude/loft/tests/yard-asking.test.ts"
+      - file: "plugins/claude/loft/tests/asking/yard-asking.test.ts"
         name: "a plan the person stopped by interrupting the turn is withdrawn, not decided"
         body: 547663d83bd43075bc9b15bda251a91ca47717d52ff1833667d360993b87cf6b
-      - file: "plugins/claude/loft/tests/yard-asking.test.ts"
+      - file: "plugins/claude/loft/tests/asking/yard-asking.test.ts"
         name: "a plan the host ends records no outcome, keeps its submission open and points the agent at it"
         body: 445af5aabf1c42e2344bf3790cbcdbc4942137f6d717b0b8606916908311e3d2
-      - file: "plugins/claude/loft/tests/yard-asking.test.ts"
+      - file: "plugins/claude/loft/tests/asking/yard-asking.test.ts"
         name: "a tool error that ends ExitPlanMode is handled as a host that ends it"
         body: 5810ee8f006dcdbfb513634c47813c48820c6cc39c68f1deff2db3a90fb51651
-      - file: "plugins/claude/loft/tests/yard-asking.test.ts"
+      - file: "plugins/claude/loft/tests/asking/yard-asking.test.ts"
         name: "a plan rejected in the terminal with no feedback typed is recorded as rejected with no reason"
         body: 7c40ba19cc9a11d91b55a855261781b6ea036f608206b46c3df6426576cc90c4
   - node: 01a1eb26-527d-769d-91c8-de4024c81d7f
     reviewed: 8bc348f3acacc32c40b80b58cdf021f97508e74f5572f98da5869896fd9f0e2a
     tests:
-      - file: "plugins/claude/loft/tests/yard-asking.test.ts"
+      - file: "plugins/claude/loft/tests/asking/yard-asking.test.ts"
         name: "a plan the host ends records no outcome, keeps its submission open and points the agent at it"
         body: 445af5aabf1c42e2344bf3790cbcdbc4942137f6d717b0b8606916908311e3d2
-      - file: "plugins/claude/loft/tests/yard-asking.test.ts"
+      - file: "plugins/claude/loft/tests/asking/yard-asking.test.ts"
         name: "a tool error that ends ExitPlanMode is handled as a host that ends it"
         body: 5810ee8f006dcdbfb513634c47813c48820c6cc39c68f1deff2db3a90fb51651
   - node: 01a1eb26-527d-769d-91c8-de414779954c
@@ -40530,28 +40530,28 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/answers/answers.test.js"
         name: "every plan has the same approval explanation regardless of host or native plan flag"
         body: 576fd1d16c893e06af89dc5a467c624bb5aad4f30a20c14cf0ffe328c0a7b6f6
-      - file: "plugins/claude/loft/tests/yard-asking.test.ts"
+      - file: "plugins/claude/loft/tests/asking/yard-asking.test.ts"
         name: "a plan the host ends records no outcome, keeps its submission open and points the agent at it"
         body: 445af5aabf1c42e2344bf3790cbcdbc4942137f6d717b0b8606916908311e3d2
   - node: 01a1eb26-527d-769d-91c8-de421f7bdffb
     reviewed: c8e81cdeb26eee0c1ffc063cd97ec79e45f7e780c7cdaf1db35a0b22feae4d05
     tests:
-      - file: "plugins/claude/loft/tests/yard-asking.test.ts"
+      - file: "plugins/claude/loft/tests/asking/yard-asking.test.ts"
         name: "the agent is not told that the person rejected a plan the host ended"
         body: 0d552b1b6a79f4392b6c69f890b480242b4003415febfc48dcc73f101e2c46f5
   - node: 01a1eb26-527d-769d-91c8-de43087d0ee9
     reviewed: 0f8ad4b7115fc2ba1a5e9887acee374df463cc8f2634cc46fcb4f134323cab82
     tests:
-      - file: "plugins/claude/loft/tests/yard-asking.test.ts"
+      - file: "plugins/claude/loft/tests/asking/yard-asking.test.ts"
         name: "a plan the host ends records no outcome, keeps its submission open and points the agent at it"
         body: 445af5aabf1c42e2344bf3790cbcdbc4942137f6d717b0b8606916908311e3d2
-      - file: "plugins/claude/loft/tests/yard-asking.test.ts"
+      - file: "plugins/claude/loft/tests/asking/yard-asking.test.ts"
         name: "a tool error that ends ExitPlanMode is handled as a host that ends it"
         body: 5810ee8f006dcdbfb513634c47813c48820c6cc39c68f1deff2db3a90fb51651
   - node: 01a1eb26-527d-769d-91c8-de44b8a1b37e
     reviewed: f286205cd126d2b73565f2fa863d988b5be79de809fe762ab34f15b2073b2c37
     tests:
-      - file: "plugins/claude/loft/tests/yard-asking.test.ts"
+      - file: "plugins/claude/loft/tests/asking/yard-asking.test.ts"
         name: "the agent's yard_wait on a plan the host ended gives the decision the person makes on the page"
         body: a9bc07be0f947450ca33d794106d422f3cde644ee80be4b946a6c19bfa7829a1
       - file: "crates/loft-cli/tests/yard/claude/events.rs"
@@ -40563,7 +40563,7 @@ links:
       - file: "crates/loft-cli/tests/yard/claude/events.rs"
         name: "a_plan_approved_on_the_page_is_allowed_with_its_input_and_auto_mode"
         body: 53b08d2df52c6c105ae076b4ab3002252cea1771f91f6fe23811dec10876b3b8
-      - file: "plugins/claude/loft/tests/yard-asking.test.ts"
+      - file: "plugins/claude/loft/tests/asking/yard-asking.test.ts"
         name: "a plan approved on the page goes on as Claude Code allowed it, and nothing is recorded from the terminal"
         body: 06c4ad92ffb96135b2a9ec8396a183179947208a48c95e2e8101910dcd8fda1b
   - node: 01a1646f-546c-7521-9643-bc4c62a6d12f
@@ -40572,7 +40572,7 @@ links:
       - file: "crates/loft-cli/tests/yard/claude/events.rs"
         name: "a_plan_rejected_on_the_page_is_denied_with_the_person_s_reason"
         body: 33c1264d05b8ed10a3e3f8f738fccf80bdd431dc102a56f646f0838817a75630
-      - file: "plugins/claude/loft/tests/yard-asking.test.ts"
+      - file: "plugins/claude/loft/tests/asking/yard-asking.test.ts"
         name: "a plan rejected on the page gives the agent the person's reason, and nothing is recorded from the terminal"
         body: 85b7453c9c53f707ca8858d32939e12a05d5c350fbf20c72e0e5128e98e50383
   - node: 01a1646f-546c-7521-9643-bc4d46ffa3da
@@ -40581,7 +40581,7 @@ links:
       - file: "crates/loft-cli/tests/yard/claude/events.rs"
         name: "a_plan_approved_on_the_page_is_allowed_with_its_input_and_auto_mode"
         body: 53b08d2df52c6c105ae076b4ab3002252cea1771f91f6fe23811dec10876b3b8
-      - file: "plugins/claude/loft/tests/yard-asking.test.ts"
+      - file: "plugins/claude/loft/tests/asking/yard-asking.test.ts"
         name: "a plan approved on the page goes on as Claude Code allowed it, and nothing is recorded from the terminal"
         body: 06c4ad92ffb96135b2a9ec8396a183179947208a48c95e2e8101910dcd8fda1b
   - node: 01a16845-e4a5-74f5-a40c-79dc8ac95133
@@ -40614,49 +40614,49 @@ links:
       - file: "plugins/claude/loft/tests/yard-model.test.ts"
         name: "a task's block id is made of the task's id and its agent, and its states follow the task's"
         body: 1d0a26c799365b277c5d25a6d3ec9cf5fb13c88d1fca794a5c5b30e2759879de
-      - file: "plugins/claude/loft/tests/yard-events.test.ts"
+      - file: "plugins/claude/loft/tests/events/yard-events.test.ts"
         name: "a task the agent makes is mirrored as a task block of its working stage, and the task's updates as changes of it"
         body: 42695e686633ba42c2d5a99d76f16bf53605c628715da7addcd43cbeb0456ac4
-      - file: "plugins/claude/loft/tests/yard-events.test.ts"
+      - file: "plugins/claude/loft/tests/events/yard-events.test.ts"
         name: "after /clear a task the new session makes is a block of its own, and the mirror's reads leave the last-read revision as it was"
         body: 09d16b6389b8da15a3395fc7f029096d596ff56baa577fa7493cc0f27b3621e2
   - node: 01a165f5-4587-7632-89a7-b4db5092dc0c
     reviewed: 40723b9c7fb5b96d0ae9267e76dbbf0c72ebdf7c8b2addfa7e22d1ef93d9a47b
     tests:
-      - file: "plugins/claude/loft/tests/yard-events.test.ts"
+      - file: "plugins/claude/loft/tests/events/yard-events.test.ts"
         name: "after /clear a task the new session makes is a block of its own, and the mirror's reads leave the last-read revision as it was"
         body: 09d16b6389b8da15a3395fc7f029096d596ff56baa577fa7493cc0f27b3621e2
   - node: 01a1646f-546c-7521-9643-bc550810c75a
     reviewed: dbd2b44aee6add17d78b38ca1f6e92a0e695bc5a65554ace87700c251e04ff1a
     tests:
-      - file: "plugins/claude/loft/tests/yard-events.test.ts"
+      - file: "plugins/claude/loft/tests/events/yard-events.test.ts"
         name: "a task the agent makes is mirrored as a task block of its working stage, and the task's updates as changes of it"
         body: 42695e686633ba42c2d5a99d76f16bf53605c628715da7addcd43cbeb0456ac4
   - node: 01a17f75-05db-72d1-b940-2d49f24fff4a
     reviewed: 61308535366cd3d6aa197d72047aedd34d9f73597de5e7bbcb7403fd7c033db8
     tests:
-      - file: "plugins/claude/loft/tests/yard-capture.test.ts"
+      - file: "plugins/claude/loft/tests/asking/yard-capture.test.ts"
         name: "a task whose briefing went to another worktree is mirrored into its stage there"
         body: 2967ec4ed6f1ec38f72747b7c957f1065f1cea47be5fa860839e3fe9d9a5c958
-      - file: "plugins/claude/loft/tests/yard-capture.test.ts"
+      - file: "plugins/claude/loft/tests/asking/yard-capture.test.ts"
         name: "task creation keeps the stage selected before its native tool runs"
         body: 9a884a8a0ea00606a902bc022d8f64520f9da61e206c7396b2cb53ff00ea148a
   - node: 01a1646f-546c-7521-9643-bc56c4873439
     reviewed: 40e7448a752e26352b1e7c197a1a48a288c15863a1cce9d98b380fc7c175c513
     tests:
-      - file: "plugins/claude/loft/tests/yard-events.test.ts"
+      - file: "plugins/claude/loft/tests/events/yard-events.test.ts"
         name: "an agent with no working stage has no task mirrored, and a failed task call mirrors nothing"
         body: 7a6dd882c73758521e56d33ea4f17267132e37d93633952ace269c8ecda9c69b
   - node: 01a16a04-3f8b-71a9-baa3-95dcb14f98d9
     reviewed: 84069ef156b003febb887720a86ddef2f2ab92a33ff75911518c83a157f91c2c
     tests:
-      - file: "plugins/claude/loft/tests/yard-events.test.ts"
+      - file: "plugins/claude/loft/tests/events/yard-events.test.ts"
         name: "a task created with the type fix in its metadata is mirrored as a fix, and one with no type or another type as regular"
         body: 4b3cc0f9ea665731e249a7eafbe1de47a4ff1d58fc810e53600f5369a6579202
   - node: 01a16a04-3f8b-71a9-baa3-95dd701e7321
     reviewed: b95d141877e8ff5a52f565056fbc980d897b21ed3eaec7096ae885b3f8909b9a
     tests:
-      - file: "plugins/claude/loft/tests/yard-events.test.ts"
+      - file: "plugins/claude/loft/tests/events/yard-events.test.ts"
         name: "a task created with the type fix in its metadata is mirrored as a fix, and one with no type or another type as regular"
         body: 4b3cc0f9ea665731e249a7eafbe1de47a4ff1d58fc810e53600f5369a6579202
   - node: 01a1646f-546c-7521-9643-bc582c1c94a2
@@ -40665,85 +40665,85 @@ links:
       - file: "plugins/claude/loft/tests/yard-model.test.ts"
         name: "a task's block id is made of the task's id and its agent, and its states follow the task's"
         body: 1d0a26c799365b277c5d25a6d3ec9cf5fb13c88d1fca794a5c5b30e2759879de
-      - file: "plugins/claude/loft/tests/yard-events.test.ts"
+      - file: "plugins/claude/loft/tests/events/yard-events.test.ts"
         name: "a task the agent makes is mirrored as a task block of its working stage, and the task's updates as changes of it"
         body: 42695e686633ba42c2d5a99d76f16bf53605c628715da7addcd43cbeb0456ac4
   - node: 01a1646f-546c-7521-9643-bc59de3d65ed
     reviewed: 72084d4e53e62b34f39706430a192d33dac96b193861c4ffc73f59f05bbeda66
     tests:
-      - file: "plugins/claude/loft/tests/yard-events.test.ts"
+      - file: "plugins/claude/loft/tests/events/yard-events.test.ts"
         name: "a task the agent makes is mirrored as a task block of its working stage, and the task's updates as changes of it"
         body: 42695e686633ba42c2d5a99d76f16bf53605c628715da7addcd43cbeb0456ac4
   - node: 01a16a04-3f8b-71a9-baa3-95de591588b3
     reviewed: 7ea4570c6383bbfe69ed2d7d9998b019db3b68073bb5dd255ab3def1aaf8827d
     tests:
-      - file: "plugins/claude/loft/tests/yard-events.test.ts"
+      - file: "plugins/claude/loft/tests/events/yard-events.test.ts"
         name: "a task's update sets its type from its metadata, null makes it regular, and an update keeps the type and detail it leaves alone"
         body: 0a75ea98d548b9bd4eb82a4f4c884a787fbf710b86ccd5a467e515c59134cfb0
   - node: 01a16a04-3f8b-71a9-baa3-95dfe4529c42
     reviewed: 9616e7409508560af60613b11c2b4e7e9aaf29fc636e14ec044806fc36ee9868
     tests:
-      - file: "plugins/claude/loft/tests/yard-events.test.ts"
+      - file: "plugins/claude/loft/tests/events/yard-events.test.ts"
         name: "a task's update sets its type from its metadata, null makes it regular, and an update keeps the type and detail it leaves alone"
         body: 0a75ea98d548b9bd4eb82a4f4c884a787fbf710b86ccd5a467e515c59134cfb0
   - node: 01a16a04-3f8b-71a9-baa3-95e0a38355ed
     reviewed: 94a9f6ad8d77a4da3bb56f304f3b18d70a7acb7cbdde7cc861bdd07dd91e80df
     tests:
-      - file: "plugins/claude/loft/tests/yard-events.test.ts"
+      - file: "plugins/claude/loft/tests/events/yard-events.test.ts"
         name: "a task's update sets its type from its metadata, null makes it regular, and an update keeps the type and detail it leaves alone"
         body: 0a75ea98d548b9bd4eb82a4f4c884a787fbf710b86ccd5a467e515c59134cfb0
   - node: 01a17f75-05db-72d1-b940-2d4b9e8362e2
     reviewed: 078af02c3a6951b405b6d462b9ff981e42fdb8066828c73df755c7d7f16d4bc8
     tests:
-      - file: "plugins/claude/loft/tests/yard-events.test.ts"
+      - file: "plugins/claude/loft/tests/events/yard-events.test.ts"
         name: "the agent's task call waits until its mirror has been attempted"
         body: 3fc7cab84f3446209becaa3a594c26362452252c1ff6623fbc795d8403e3ce47
   - node: 01a17f75-05db-72d1-b940-2d4cc0da493d
     reviewed: ec30bc54834fb445ce2ae763d25b083a0f46e0adfc61c61064b1aafeaf4b0294
     tests:
-      - file: "plugins/claude/loft/tests/yard-capture.test.ts"
+      - file: "plugins/claude/loft/tests/asking/yard-capture.test.ts"
         name: "task capture cannot be overtaken by later plans questions or Yard writes"
         body: 0d4ca826ad1fc24c54e9f0b231702706dc24f868a6d631283e19ff456c842e32
-      - file: "plugins/claude/loft/tests/yard-capture.test.ts"
+      - file: "plugins/claude/loft/tests/asking/yard-capture.test.ts"
         name: "canceling a queued capture never lets a later call overtake its active predecessor"
         body: add06bb373260556116fcd09aa4e48bf8b8ca39e78f046962569bcf769e1fa29
   - node: 01a17f75-05db-72d1-b940-2d4dcee25ee7
     reviewed: 87f09e8e641948b821b282a30c359d9fe4dfebbc4623d0d93ee5b6f124627c92
     tests:
-      - file: "plugins/claude/loft/tests/yard-capture.test.ts"
+      - file: "plugins/claude/loft/tests/asking/yard-capture.test.ts"
         name: "waiting for a plan decision does not hold the capture lane"
         body: ce7dfcdd1a119ee6f69b083fac7f847f16ae289c5637e5e1bba4e3d7990830bc
   - node: 01a17f75-05db-72d1-b940-2d4e46dd6aee
     reviewed: 4be1d20d5a53d1dbe7aed9603b27352197de7a3be31654cb73b70691e226691e
     tests:
-      - file: "plugins/claude/loft/tests/yard-capture.test.ts"
+      - file: "plugins/claude/loft/tests/asking/yard-capture.test.ts"
         name: "a native task still runs when preparation or mirroring fails and the next capture can run"
         body: fd83b22f36c78a7a4ccf0e9cc6da2c3a32723a923afb507f245eb1dcf1f1dba6
-      - file: "plugins/claude/loft/tests/yard-capture.test.ts"
+      - file: "plugins/claude/loft/tests/asking/yard-capture.test.ts"
         name: "an interruption after the native task ran keeps its result while its mirror is abandoned"
         body: aa33c4190d89b5244412a1e4f1bbac62d36303732b2518af0af7e824c4e8a5fe
-      - file: "plugins/claude/loft/tests/yard-capture.test.ts"
+      - file: "plugins/claude/loft/tests/asking/yard-capture.test.ts"
         name: "an interruption before the native task ran cancels its capture"
         body: de4f2d7cf03ae1e98e02cf8c23009e341b37464262db4452d961ed5e525c0ded
   - node: 01a17f75-05db-72d1-b940-2d4f11bf8cd7
     reviewed: 045534bda02719a5116f4f728d119da22b311d9553342ed988144d593fd5b5d5
     tests:
-      - file: "plugins/claude/loft/tests/yard-capture.test.ts"
+      - file: "plugins/claude/loft/tests/asking/yard-capture.test.ts"
         name: "a native task still runs when preparation or mirroring fails and the next capture can run"
         body: fd83b22f36c78a7a4ccf0e9cc6da2c3a32723a923afb507f245eb1dcf1f1dba6
-      - file: "plugins/claude/loft/tests/yard-capture.test.ts"
+      - file: "plugins/claude/loft/tests/asking/yard-capture.test.ts"
         name: "an interrupted native task releases its capture lane without a late mirror"
         body: dfc54a91ecdd3fac8d1d4cc0443884904d6b81362ac7887cc597ca2fee2d8579
-      - file: "plugins/claude/loft/tests/yard-capture.test.ts"
+      - file: "plugins/claude/loft/tests/asking/yard-capture.test.ts"
         name: "an interrupted preparation cannot write a late mirror after a later capture"
         body: e173dafd0357c88d9224e6ac55939167cd61d37081fdfc8025c36f4485d79303
   - node: 01a17f75-05db-72d1-b940-2d50f245d266
     reviewed: 07f88e330d8566547f629f7d1aef6fa54815e8f04519d35a1054a5aab0cd4c26
     tests:
-      - file: "plugins/claude/loft/tests/yard-capture.test.ts"
+      - file: "plugins/claude/loft/tests/asking/yard-capture.test.ts"
         name: "a delayed main agent capture leaves a subagent free to capture its own task"
         body: d26e9324da394dc36ed4a7afafd5d9dd9bcd2981e66b26e07f6699dc7f30c670
-      - file: "plugins/claude/loft/tests/yard-capture.test.ts"
+      - file: "plugins/claude/loft/tests/asking/yard-capture.test.ts"
         name: "a new session's first turn gives it its own capture lane while an old native task finishes"
         body: 1bdf39a3ddeae1ebe2b0854be711dea1713232fa23e027b671a08eeb76e2610e
   - node: 01a1646f-546c-7521-9643-bc648ffcbb12
@@ -41559,7 +41559,7 @@ links:
       - file: "plugins/claude/loft/tests/yard-start.test.ts"
         name: "a tool given a tree runs its command with --tree naming it, and a tool given none names no tree"
         body: 3388639b1973b134570de8459d3e864eeb0e96cc554e417b3c957855740a3450
-      - file: "plugins/claude/loft/tests/yard-asking.test.ts"
+      - file: "plugins/claude/loft/tests/asking/yard-asking.test.ts"
         name: "yard_wait given a tree waits on the submission in that worktree"
         body: 0f22be824c3e4989cc8211f0ef213fe4a5e6c3b3d2c3deba15485e70c9f11466
   - node: 01a1646f-546c-7521-9643-bcb304796db1
@@ -41616,400 +41616,400 @@ links:
   - node: 01a1cfe2-478e-75d1-b104-04da77492dde
     reviewed: c37747d9710ef601711cafc2b1e8462ccd159ef5ef7417e8a7e0d4682079d209
     tests:
-      - file: "plugins/claude/loft/tests/yard-pane.test.tsx"
+      - file: "plugins/claude/loft/tests/pane/yard-pane.test.tsx"
         name: "the command /yard-pane is offered once Yard Client is on, and runs while a turn runs"
         body: 7d2f00fb32bba60a513eca53da68c6c731f9c7097a79047f3e2390fd87a7d3b0
   - node: 01a1cfe2-478e-75d1-b104-04db8a13b084
     reviewed: 49bb0a04f6871afbf434191271d86646f10096fbfc1a9e2d69b894e4f1a167ab
     tests:
-      - file: "plugins/claude/loft/tests/yard-pane.test.tsx"
+      - file: "plugins/claude/loft/tests/pane/yard-pane.test.tsx"
         name: "the command /yard-pane is not offered while Yard Client is off"
         body: 4b1de870da1a79a1ec1abffb9a9367e17968d224b7bec722b4bf3f12b7103e96
   - node: 01a1cfe2-478e-75d1-b104-04dc2834a13d
     reviewed: c266ee2298bc23d9106bd6d7cf2a278e04ae67339579f518adfa39c007efd92b
     tests:
-      - file: "plugins/claude/loft/tests/yard-pane.test.tsx"
+      - file: "plugins/claude/loft/tests/pane/yard-pane.test.tsx"
         name: "the command /yard-pane is offered once Yard Client is on, and runs while a turn runs"
         body: 7d2f00fb32bba60a513eca53da68c6c731f9c7097a79047f3e2390fd87a7d3b0
-      - file: "plugins/claude/loft/tests/yard-pane.test.tsx"
+      - file: "plugins/claude/loft/tests/pane/yard-pane.test.tsx"
         name: "the command opens the pane and reads Yard Log whole, for the session, marking nothing read"
         body: 1d7ff598246f39ce94b5d77a9491d09648e007a68ab4631eb9c2a96dcd7da642
   - node: 01a1cfe2-478e-75d1-b104-04dd17b426cf
     reviewed: 87dec0c7700fa906267806a3110fbbe3302baf6e1ef085834ce009e57a530671
     tests:
-      - file: "plugins/claude/loft/tests/yard-pane.test.tsx"
+      - file: "plugins/claude/loft/tests/pane/yard-pane.test.tsx"
         name: "running the command again shows the same pane, read whole again, and keeps one follow going"
         body: 36dbfa88c17cecffcf5c999c909606fa1f2e4b1faafb460805f9b8250f5575eb
-      - file: "plugins/claude/loft/tests/yard-pane.test.tsx"
+      - file: "plugins/claude/loft/tests/pane/yard-pane.test.tsx"
         name: "running the command while a read is under way reads Yard Log whole once that read ends"
         body: 9144d54327017fb4ec034a68726794d0a57e40c25db420a03d31df7f2ba48801
   - node: 01a1cfe2-478e-75d1-b104-04de2a2db6e9
     reviewed: 78be96748d1ae96ff8ab0ad4e342bd7624416ac8d3bd229f88d95b92231202ff
     tests:
-      - file: "plugins/claude/loft/tests/yard-pane.test.tsx"
+      - file: "plugins/claude/loft/tests/pane/yard-pane.test.tsx"
         name: "where the working tree holds no Yard Log, the pane says so and names the branch"
         body: 59bb25da8e147f7bb5a0b5f9449c0ed3639c71c8905faa83981d3b5d311f3181
-      - file: "plugins/claude/loft/tests/yard-pane-model.test.ts"
+      - file: "plugins/claude/loft/tests/pane/yard-pane-model.test.ts"
         name: "a branch with no Yard Log gives a view that says so, with its branch"
         body: 6cf3f2e8a0e6d4670c0b26ff83f2573e4b5755e31301b68a4131dd7481ca3b06
   - node: 01a1cfe2-478e-75d1-b104-04ead25bf4dc
     reviewed: 58b97a2b7dd9b1b782e96d1c869325913154862f45f1632ba6687ef434a5c7bf
     tests:
-      - file: "plugins/claude/loft/tests/yard-pane.test.tsx"
+      - file: "plugins/claude/loft/tests/pane/yard-pane.test.tsx"
         name: "a write that changes what the pane shows, and an answer given on the page, show within 2 seconds"
         body: 3aef875eddcc8d9564584c2556fcc0b0267a203c433e3728d18783f9bd3e0ac0
-      - file: "plugins/claude/loft/tests/yard-pane-model.test.ts"
+      - file: "plugins/claude/loft/tests/pane/yard-pane-model.test.ts"
         name: "a read since the revision shown replaces each changed block and stage in place"
         body: c5001c7d8753470f2ee60c65b98b99ad3961ff339528f7fa93abe208f42f7658
   - node: 01a1cfe2-478e-75d1-b104-04eb39d4b416
     reviewed: cf6d01707aed76dc8bdd6588d521fb19acccaaea05964470d0864dbd9d0b690e
     tests:
-      - file: "plugins/claude/loft/tests/yard-pane.test.tsx"
+      - file: "plugins/claude/loft/tests/pane/yard-pane.test.tsx"
         name: "a write that changes what the pane shows, and an answer given on the page, show within 2 seconds"
         body: 3aef875eddcc8d9564584c2556fcc0b0267a203c433e3728d18783f9bd3e0ac0
   - node: 01a1cfe2-478e-75d1-b104-04ec7f5f62a5
     reviewed: 4df9aca82e250018d38308e5c126838fc5354653380f5e9deab4da08c68abfe5
     tests:
-      - file: "plugins/claude/loft/tests/yard-pane.test.tsx"
+      - file: "plugins/claude/loft/tests/pane/yard-pane.test.tsx"
         name: "while the pane is open, each read after the first asks only for what changed since the revision shown"
         body: 61fae907176e4c063c48516d8ee63b284f6a6916a0d5ce05df2f5fa9b4cf6bd6
   - node: 01a1d007-2070-754c-bc33-f3cc6389cd12
     reviewed: b704463eb9abe003c1526b75e53c333479ffd1e6262a3b9ac786b90f9a458d77
     tests:
-      - file: "plugins/claude/loft/tests/yard-pane.test.tsx"
+      - file: "plugins/claude/loft/tests/pane/yard-pane.test.tsx"
         name: "a read since that brings a block the pane does not show is followed by a whole read"
         body: 5b1dcc24df7dee6465ef9f348460f7e06fbd164a59111c13ba0071a1234d0f5b
-      - file: "plugins/claude/loft/tests/yard-pane.test.tsx"
+      - file: "plugins/claude/loft/tests/pane/yard-pane.test.tsx"
         name: "a checkout of another branch is read whole at once"
         body: 0c261139ee7a56fe80d17dac93a47c2e89f0f70f0250c606cfd7b6fa36772124
-      - file: "plugins/claude/loft/tests/yard-pane-model.test.ts"
+      - file: "plugins/claude/loft/tests/pane/yard-pane-model.test.ts"
         name: "a read since that brings a stage or a block the view does not hold asks for a whole read, which places it"
         body: 9ee5011bd443969f4fb84955522030bc1fe9b2397d312b101a3c1dc829cbcbe0
   - node: 01a1d006-ff66-7349-92b7-bad2a75a773e
     reviewed: 2903cc8624a4f9dfb310d6299621338b4ea1ee306bc6f392fe553a86d659597d
     tests:
-      - file: "plugins/claude/loft/tests/yard-pane-model.test.ts"
+      - file: "plugins/claude/loft/tests/pane/yard-pane-model.test.ts"
         name: "a read since that brings a stage or a block the view does not hold asks for a whole read, which places it"
         body: 9ee5011bd443969f4fb84955522030bc1fe9b2397d312b101a3c1dc829cbcbe0
   - node: 01a1cfe2-478e-75d1-b104-04ed5daac090
     reviewed: 878ce16e085240e2fb7ce339447cf53d15496246ff6ba917be91d9de49907240
     tests:
-      - file: "plugins/claude/loft/tests/yard-pane.test.tsx"
+      - file: "plugins/claude/loft/tests/pane/yard-pane.test.tsx"
         name: "the command opens the pane and reads Yard Log whole, for the session, marking nothing read"
         body: 1d7ff598246f39ce94b5d77a9491d09648e007a68ab4631eb9c2a96dcd7da642
-      - file: "plugins/claude/loft/tests/yard-pane.test.tsx"
+      - file: "plugins/claude/loft/tests/pane/yard-pane.test.tsx"
         name: "while the pane is open, each read after the first asks only for what changed since the revision shown"
         body: 61fae907176e4c063c48516d8ee63b284f6a6916a0d5ce05df2f5fa9b4cf6bd6
   - node: 01a1cfe2-478e-75d1-b104-04ee292ec71b
     reviewed: 58b4f6108ff01000db1a8b25381476aa04170ca02498d314ec293e38c325e21b
     tests:
-      - file: "plugins/claude/loft/tests/yard-pane.test.tsx"
+      - file: "plugins/claude/loft/tests/pane/yard-pane.test.tsx"
         name: "a checkout of another branch is read whole at once"
         body: 0c261139ee7a56fe80d17dac93a47c2e89f0f70f0250c606cfd7b6fa36772124
-      - file: "plugins/claude/loft/tests/yard-pane-model.test.ts"
+      - file: "plugins/claude/loft/tests/pane/yard-pane-model.test.ts"
         name: "a read of another branch, tree or Yard Log asks for a whole read"
         body: e3d130ce3adb96d61a37f1ef18ebdcd9aebd38c09c8078d1d5d8a4bfd962a279
-      - file: "plugins/claude/loft/tests/yard-pane-model.test.ts"
+      - file: "plugins/claude/loft/tests/pane/yard-pane-model.test.ts"
         name: "a whole read of another branch starts the view over"
         body: 7e77113feadae239a099406bf98d99358c28cf25d6c8c9b732f1286c64005256
   - node: 01a1cfe2-478e-75d1-b104-04efb1c2e815
     reviewed: ab35498221456d2dab8c9f7f6bd6b7e7f528cf4475c1b8039aa616ab63784371
     tests:
-      - file: "plugins/claude/loft/tests/yard-pane.test.tsx"
+      - file: "plugins/claude/loft/tests/pane/yard-pane.test.tsx"
         name: "once the pane is closed, the mod reads nothing for it"
         body: fe20f2772254adbab43c92694ae23e4ddc8beba792d05a82fcd1859261511a42
   - node: 01a1cfe2-478e-75d1-b104-04f6166ca30a
     reviewed: b79ddb2fbffec1f36512d9bc6aa906036aa87248ef7a83ffe4494b806e9a7fdf
     tests:
-      - file: "plugins/claude/loft/tests/yard-pane.test.tsx"
+      - file: "plugins/claude/loft/tests/pane/yard-pane.test.tsx"
         name: "choosing an option of a question that takes one records it with loft yard answer, for the tree the pane shows"
         body: 035cd4e75bf67ddd8a78e25bf16412ff522f0f99ac5a575fc95a27c4adeedd60
-      - file: "plugins/claude/loft/tests/yard-pane.test.tsx"
+      - file: "plugins/claude/loft/tests/pane/yard-pane.test.tsx"
         name: "choosing an option records the words typed in the question's field with it"
         body: 97b476724d919991e1abdd01bd946e6ddffe396c14fa74e33b8357301253a3d5
   - node: 01a1cfe2-478e-75d1-b104-04f7754f2648
     reviewed: fc50d68681895a337e109dc4dca5a0443ca7fe82f67ee78b4d857f6ebc6d6812
     tests:
-      - file: "plugins/claude/loft/tests/yard-pane.test.tsx"
+      - file: "plugins/claude/loft/tests/pane/yard-pane.test.tsx"
         name: "a question that takes more than one option records the options ticked once sent"
         body: e9684555c01ae1c8e8d5a2989cbc4672010fc7d9b3a2dc5fd3adca110251eb56
   - node: 01a1cfe2-478e-75d1-b104-04f8dcb8f19e
     reviewed: 9f1d3132640bf51ba6d51a11258fa79d67d5225260f1a3d6ea8915cbe5bc7b3d
     tests:
-      - file: "plugins/claude/loft/tests/yard-pane.test.tsx"
+      - file: "plugins/claude/loft/tests/pane/yard-pane.test.tsx"
         name: "words typed in a question's field and sent are recorded as the person's own words"
         body: adc6c933d9b4ea2a50fc08bf2fc9a8af099e43f7f71f00788d232c48c547c535
   - node: 01a1cfe2-478e-75d1-b104-04f9fa5c2fa8
     reviewed: cda5f6783f0a88ca28d2ad409c9ad97453cb849ef41237d5e21a411c157a6929
     tests:
-      - file: "plugins/claude/loft/tests/yard-pane.test.tsx"
+      - file: "plugins/claude/loft/tests/pane/yard-pane.test.tsx"
         name: "Approve records the block approved, and Reject rejected with the words typed as its reason, or with none"
         body: d2dbfcc63420784895dc68d9008f77f688ec361cce3f2c063b845619b6e85baa
   - node: 01a1cfe2-478e-75d1-b104-04fa5d52bd00
     reviewed: 8d5db362fed7758f30189fe002edd2f6380a6f90ed46fe79c415a991a64ecac8
     tests:
-      - file: "plugins/claude/loft/tests/yard-pane.test.tsx"
+      - file: "plugins/claude/loft/tests/pane/yard-pane.test.tsx"
         name: "Approve records the block approved, and Reject rejected with the words typed as its reason, or with none"
         body: d2dbfcc63420784895dc68d9008f77f688ec361cce3f2c063b845619b6e85baa
   - node: 01a1cfe2-478e-75d1-b104-04fb73a62dec
     reviewed: 11650543bee01cc9e4f056680c9b51e0a7cf63b79b9b869cbdd8fc89a5b72789
     tests:
-      - file: "plugins/claude/loft/tests/yard-pane.test.tsx"
+      - file: "plugins/claude/loft/tests/pane/yard-pane.test.tsx"
         name: "Approve records the block approved, and Reject rejected with the words typed as its reason, or with none"
         body: d2dbfcc63420784895dc68d9008f77f688ec361cce3f2c063b845619b6e85baa
   - node: 01a1cfe2-478e-75d1-b104-04fc44d47b01
     reviewed: 91fed78bd808182aeb44e7b5f2ff56d635b5a51e74b28385348316b8ee2708ce
     tests:
-      - file: "plugins/claude/loft/tests/yard-pane.test.tsx"
+      - file: "plugins/claude/loft/tests/pane/yard-pane.test.tsx"
         name: "once recorded, the block no longer shows as waiting on the person"
         body: c8760addd933bad75a5c2e9f5f6bab75fc67a09aa43466156210a6127212dd2c
-      - file: "plugins/claude/loft/tests/yard-pane-model.test.ts"
+      - file: "plugins/claude/loft/tests/pane/yard-pane-model.test.ts"
         name: "what waits on the person is each unanswered block of an open submission, in the order the submission holds them"
         body: 1294ec53d339e4b2db49c48d8e07a481b7a6edf1e754cbff165094aeaa7af258
   - node: 01a1cfe2-478e-75d1-b104-04fdedc77daa
     reviewed: cee70f34c41887f00ea64f75fb60d5e52b8662cdd7c59df4b269a5a00f6620a7
     tests:
-      - file: "plugins/claude/loft/tests/yard-pane.test.tsx"
+      - file: "plugins/claude/loft/tests/pane/yard-pane.test.tsx"
         name: "Claude Code's dialog for the same submission closes once the pane has answered the last of it"
         body: 333f220ea852d785088bbf0851c353ee02ad7f89a0d0f6ab7fc1647c34cd8d0d
   - node: 01a1cfe2-478e-75d1-b104-04ffa640ae28
     reviewed: 6ff0e806731e2c6923f57c15a42755bc937049ee805da8425e7e472c869a8444
     tests:
-      - file: "plugins/claude/loft/tests/yard-pane.test.tsx"
+      - file: "plugins/claude/loft/tests/pane/yard-pane.test.tsx"
         name: "a block answered elsewhere first keeps that answer, and the pane names where it was answered"
         body: 58a3a783089835692f4c70a3755916c40ca3dc5dc42756fab017abadac037428
   - node: 01a1cfe2-478e-75d1-b104-0500223a2689
     reviewed: 60905014b31cd6164f23cd1e465cee343d5bd94b939e98a7ef4f3f449f33ca2c
     tests:
-      - file: "plugins/claude/loft/tests/yard-pane.test.tsx"
+      - file: "plugins/claude/loft/tests/pane/yard-pane.test.tsx"
         name: "a block answered elsewhere first keeps that answer, and the pane names where it was answered"
         body: 58a3a783089835692f4c70a3755916c40ca3dc5dc42756fab017abadac037428
   - node: 01a1cfe2-478e-75d1-b104-05026550ba85
     reviewed: e7ebcff84d3412951cc21199744f7109c3b58cdea2eb94f88e6984d879866801
     tests:
-      - file: "plugins/claude/loft/tests/yard-pane.test.tsx"
+      - file: "plugins/claude/loft/tests/pane/yard-pane.test.tsx"
         name: "where the surface has no text field, a question is answered by its options and Reject records no reason"
         body: fb4230639a33f0deab6987734ceda936280c0364de42bb38d0f5168b8f7b9395
   - node: 01a1cfe2-478e-75d1-b104-050333a2c655
     reviewed: c735ad7cacb80a2a343ced43bde54938e501d520f3685ce314d4f6abb1f446be
     tests:
-      - file: "plugins/claude/loft/tests/yard-pane.test.tsx"
+      - file: "plugins/claude/loft/tests/pane/yard-pane.test.tsx"
         name: "where the surface has no text field, a question is answered by its options and Reject records no reason"
         body: fb4230639a33f0deab6987734ceda936280c0364de42bb38d0f5168b8f7b9395
   - node: 01a1d0cd-6916-731d-8a40-08498c802b8a
     reviewed: 0955c2ec1017a1594edc9e0580de7d120490261419036a6637fcb4fe8e5978fc
     tests:
-      - file: "plugins/claude/loft/tests/yard-pane-page.test.tsx"
+      - file: "plugins/claude/loft/tests/pane/yard-pane-page.test.tsx"
         name: "in Claude Code Desktop the command opens the Yard page at the session's tree and branch in Desktop's browser pane"
         body: aed0da0067f70a6eb140185d5e710ac47be08ccbce358e5cbee896d987b84564
-      - file: "plugins/claude/loft/tests/yard-pane-page.test.tsx"
+      - file: "plugins/claude/loft/tests/pane/yard-pane-page.test.tsx"
         name: "run while a read is under way, the command still shows the page once that read ends"
         body: b34216543776b7729900238cdc55a549396bbaa7087c20bb35069dbbf5447fdd
-      - file: "plugins/claude/loft/tests/yard-pane-page.test.tsx"
+      - file: "plugins/claude/loft/tests/pane/yard-pane-page.test.tsx"
         name: "the command answers without waiting on a browser pane that does not answer"
         body: 617022b909cf627e7b3dc296afb8eb982a1907a621e750f94273e003525f703b
   - node: 01a1d0cd-6916-731d-8a40-084a8c2d8ba2
     reviewed: 5412a74728ec68a552c195716480cf02458e2148a1911f644531f589ad297786
     tests:
-      - file: "plugins/claude/loft/tests/yard-pane-page.test.tsx"
+      - file: "plugins/claude/loft/tests/pane/yard-pane-page.test.tsx"
         name: "where Desktop's browser pane already shows the Yard page, the command shows that tab and opens no other"
         body: 008189a9b944d227236006e2331f210cbaefa35e891607cf0bf4719f5bd1ca9b
-      - file: "plugins/claude/loft/tests/yard-pane-page.test.tsx"
+      - file: "plugins/claude/loft/tests/pane/yard-pane-page.test.tsx"
         name: "a tab of the Yard page the person opened in the browser pane is shown, and the tab it names kept"
         body: 9fb87a4cb1d0efd638acd457fec9c355667081c5343ced64a73c1970484fd909
-      - file: "plugins/claude/loft/tests/yard-pane-page.test.tsx"
+      - file: "plugins/claude/loft/tests/pane/yard-pane-page.test.tsx"
         name: "where the browser shows the page in another tab than the one asked for, the next command shows the tab it named"
         body: 7adaf374676c7c603fb666a1f90f8bc6c6cc6243587084bda05740172c5db6ff
-      - file: "plugins/claude/loft/tests/yard-pane-page.test.tsx"
+      - file: "plugins/claude/loft/tests/pane/yard-pane-page.test.tsx"
         name: "a tab whose title holds quotes and braces is still found among the browser pane's tabs, and shown"
         body: 024ed96f49bd0755c5def435dcea304e7eba5d47550159d43272370da47a07f0
-      - file: "plugins/claude/loft/tests/yard-pane-page.test.tsx"
+      - file: "plugins/claude/loft/tests/pane/yard-pane-page.test.tsx"
         name: "a tab of the Yard page opened from its localhost link is shown, not a second one opened"
         body: 5698268d4895e6de2d69251a583508b703a718427408065d0a21542d5fab5533
-      - file: "plugins/claude/loft/tests/yard-pane-page.test.tsx"
+      - file: "plugins/claude/loft/tests/pane/yard-pane-page.test.tsx"
         name: "the tab the command left, once it shows another site, is left alone and the page opened in a new one"
         body: fd2cf6deb43bf2b90aecbc6fce96f666e2af2cf83fbf639557240717332c517a
-      - file: "plugins/claude/loft/tests/yard-pane-page.test.tsx"
+      - file: "plugins/claude/loft/tests/pane/yard-pane-page.test.tsx"
         name: "a browser pane that could not be reached once keeps the tab the command left, for the next command"
         body: 5d7ea1f77b2a339af8dc9398e75bf197a0f1acff842bfb90b1d9599ec1267a0c
-      - file: "plugins/claude/loft/tests/yard-pane-page.test.tsx"
+      - file: "plugins/claude/loft/tests/pane/yard-pane-page.test.tsx"
         name: "words before the JSON of a browser answer do not hide the tabs it lists"
         body: 0ba41b9ec2963c3c9b956bd40ea54c4339955e92675bdee3315b84349e88052c
   - node: 01a1d0cd-6916-731d-8a40-084c16280236
     reviewed: bb667b4ce521ec91b5eb5d451a76d06b9a2669671826ea88483fbfa281a5f3eb
     tests:
-      - file: "plugins/claude/loft/tests/yard-pane-page.test.tsx"
+      - file: "plugins/claude/loft/tests/pane/yard-pane-page.test.tsx"
         name: "the terminal, VS Code and the mobile app show the link in the head, and no browser pane is opened for them"
         body: 537ee6232b96eb9407cce00db28e88ccb1830fe7e00da4de8aadcd603f978336
   - node: 01a1d0cd-6916-731d-8a40-084d1b67a9cf
     reviewed: ff537df7b53ea8cdb44e26fe1014b582d399478a605ce833884db3f98a6e5855
     tests:
-      - file: "plugins/claude/loft/tests/yard-pane-page.test.tsx"
+      - file: "plugins/claude/loft/tests/pane/yard-pane-page.test.tsx"
         name: "in Claude Code Desktop, where the browser pane cannot be reached, the pane shows the link and says so"
         body: b96027be4fd419e189af416e9b23d3fb974612d6e53d7d66336a71e2f12389c8
   - node: 01a1d115-a1c7-75e3-82bb-0f27995f7261
     reviewed: 3062f8fb5facc0946f4c9e9332282d303709e0809685dc18f76e0f986ab96592
     tests:
-      - file: "plugins/claude/loft/tests/yard-pane-page.test.tsx"
+      - file: "plugins/claude/loft/tests/pane/yard-pane-page.test.tsx"
         name: "in the terminal the command answers with the page's address for the tree and branch, what it shows, and to open it"
         body: d3208f70089aeabc0fdfdc6edb22c964b923a33247484b2beb2a4746147584d4
-      - file: "plugins/claude/loft/tests/yard-pane-page.test.tsx"
+      - file: "plugins/claude/loft/tests/pane/yard-pane-page.test.tsx"
         name: "in Claude Code Desktop the command's answer says the page opens in Desktop's browser pane"
         body: c613d382f3baa466df5beb0f185db220a0d1234ba062bdaca336a32e3430641c
-      - file: "plugins/claude/loft/tests/yard-pane-page.test.tsx"
+      - file: "plugins/claude/loft/tests/pane/yard-pane-page.test.tsx"
         name: "run while a read is under way, the command waits for that read and answers with the address"
         body: 8f9c348e350e4426698a3aa8833eccccae3d68819dd68734a86989e5ea5d4bf8
   - node: 01a1d115-a1c7-75e3-82bb-0f281f42f8f8
     reviewed: e0e408752e7ecdbb806983cc2104a9e0e7d9ff35f905bea75c17adba3d98e9c6
     tests:
-      - file: "plugins/claude/loft/tests/yard-pane-page.test.tsx"
+      - file: "plugins/claude/loft/tests/pane/yard-pane-page.test.tsx"
         name: "in the terminal the command answers with the page's address for the tree and branch, what it shows, and to open it"
         body: d3208f70089aeabc0fdfdc6edb22c964b923a33247484b2beb2a4746147584d4
-      - file: "plugins/claude/loft/tests/yard-pane-model.test.ts"
+      - file: "plugins/claude/loft/tests/pane/yard-pane-model.test.ts"
         name: "where the read names no branch, the command's answer names the Yard Log by its title"
         body: 18b1b8d50a3656b808e7394211ea63da6abe9a8d3d42d61b6522d4e93086efa0
   - node: 01a1d115-a1c7-75e3-82bb-0f293f5fc03e
     reviewed: 74f815c6105bbb669c7756719a270c27e00029ea55008a6a2a9adf413b2bf576
     tests:
-      - file: "plugins/claude/loft/tests/yard-pane-page.test.tsx"
+      - file: "plugins/claude/loft/tests/pane/yard-pane-page.test.tsx"
         name: "in the terminal the command answers with the page's address for the tree and branch, what it shows, and to open it"
         body: d3208f70089aeabc0fdfdc6edb22c964b923a33247484b2beb2a4746147584d4
-      - file: "plugins/claude/loft/tests/yard-pane-page.test.tsx"
+      - file: "plugins/claude/loft/tests/pane/yard-pane-page.test.tsx"
         name: "in VS Code the command answers with the page's address for the tree and branch, what it shows, and to open it"
         body: 63832cdbfc3a4f292023dac645f1740e934d2eb2c7c0a6ce1346d68ed1f8eacb
-      - file: "plugins/claude/loft/tests/yard-pane-page.test.tsx"
+      - file: "plugins/claude/loft/tests/pane/yard-pane-page.test.tsx"
         name: "in the mobile app the command answers with the page's address for the tree and branch, what it shows, and to open it"
         body: 026cb3fae70781f2aa6821bcb33d6672b86aed0e6b65e12968a521637485f2c8
   - node: 01a1d115-a1c7-75e3-82bb-0f2ac26e3e93
     reviewed: abea16fcb1d9fdba81905127fd4797c8149d28d8926eb57de61b7b1708760ead
     tests:
-      - file: "plugins/claude/loft/tests/yard-pane-page.test.tsx"
+      - file: "plugins/claude/loft/tests/pane/yard-pane-page.test.tsx"
         name: "in Claude Code Desktop the command's answer says the page opens in Desktop's browser pane"
         body: c613d382f3baa466df5beb0f185db220a0d1234ba062bdaca336a32e3430641c
   - node: 01a1d115-a1c7-75e3-82bb-0f2bc4f3bda5
     reviewed: 300b417cf352dd298dc357c5b3ecac4756c337a4fc115e67e7ecede9e0abd883
     tests:
-      - file: "plugins/claude/loft/tests/yard-pane-page.test.tsx"
+      - file: "plugins/claude/loft/tests/pane/yard-pane-page.test.tsx"
         name: "where no page server serves the Yard page, the command says so and gives no address"
         body: ce6abd6621426074df86b18b9e16c9c936c3afc4cf246b51ca02945f417dcfab
-      - file: "plugins/claude/loft/tests/yard-pane-page.test.tsx"
+      - file: "plugins/claude/loft/tests/pane/yard-pane-page.test.tsx"
         name: "where Yard Log cannot be read, the command says so and that the address is not known"
         body: 0da02dfc78bc4cd722e230679f85f9f779adaa58d88c61756357bd7851a08cb1
   - node: 01a1cfe2-478e-75d1-b104-04e08deef20b
     reviewed: b2a5f6637d4242eedc87ac5c2187a315e762228aa090f3688a7c8bb3a5529cd8
     tests:
-      - file: "plugins/claude/loft/tests/yard-pane-page.test.tsx"
+      - file: "plugins/claude/loft/tests/pane/yard-pane-page.test.tsx"
         name: "the head names the repository above the Yard Log's title, set larger, sums up its stages and links the page"
         body: 32426d15691ffcb98a41921999db4a47147e49d7524c67b5cec6406e33df3f4d
   - node: 01a1d06f-b09f-73ae-a356-c4a36c12e63f
     reviewed: 205d56ab01ccba0bf9f3e21217573cb4145306e767250bcc9bee7db3fc9a201c
     tests:
-      - file: "plugins/claude/loft/tests/yard-pane-page.test.tsx"
+      - file: "plugins/claude/loft/tests/pane/yard-pane-page.test.tsx"
         name: "the head names the repository above the Yard Log's title, set larger, sums up its stages and links the page"
         body: 32426d15691ffcb98a41921999db4a47147e49d7524c67b5cec6406e33df3f4d
   - node: 01a1d06f-b09f-73ae-a356-c4a40bdf34c9
     reviewed: 2629bec5396edfb9ebd10391415af4f3b53f488a30044c7c204073ff7e13e500
     tests:
-      - file: "plugins/claude/loft/tests/yard-pane-page.test.tsx"
+      - file: "plugins/claude/loft/tests/pane/yard-pane-page.test.tsx"
         name: "the head counts what waits on the person in the waiting color, and shows no count where nothing waits"
         body: ce87ef82227aff2718fb34e282041b5ec5423687c9fee45d6d0f135737498a66
   - node: 01a1cfe2-478e-75d1-b104-04f4e90e6960
     reviewed: d8d748b0d99350359647332138e5fe8d612d1e458f3e0939227c4409b49aa3fa
     tests:
-      - file: "plugins/claude/loft/tests/yard-pane-page.test.tsx"
+      - file: "plugins/claude/loft/tests/pane/yard-pane-page.test.tsx"
         name: "the head counts what waits on the person in the waiting color, and shows no count where nothing waits"
         body: ce87ef82227aff2718fb34e282041b5ec5423687c9fee45d6d0f135737498a66
   - node: 01a1d0cd-6916-731d-8a40-084f2599c3d8
     reviewed: 255547bd1806dedecf96eb7729955fcf389223764d710e82794b47ae53d70719
     tests:
-      - file: "plugins/claude/loft/tests/yard-pane-page.test.tsx"
+      - file: "plugins/claude/loft/tests/pane/yard-pane-page.test.tsx"
         name: "the pane shows the first active stage's title, the agent that owns it and its goal"
         body: 1915a80923ab86c3ef35f7aded4af5ee8e4d94e8d0e6a7b0c34f5c3e9aaa3eac
-      - file: "plugins/claude/loft/tests/yard-pane-model.test.ts"
+      - file: "plugins/claude/loft/tests/pane/yard-pane-model.test.ts"
         name: "a whole read keeps the agent that owns each stage, which the stage in hand names"
         body: 5aa06008383154bd2f674d33ebbc6cf22d21678e6bd0273b10487bbf9e60497a
   - node: 01a1d0cd-6916-731d-8a40-0850fe52458a
     reviewed: 220a162e9a22aef43c49595b0d3395273129efc0698ee712d7ed8548f18df4ba
     tests:
-      - file: "plugins/claude/loft/tests/yard-pane-page.test.tsx"
+      - file: "plugins/claude/loft/tests/pane/yard-pane-page.test.tsx"
         name: "each active task of the stage in hand shows with its title, a fix marked Fix, and no other task"
         body: 59cb2f93d76104845a99e680a277f15cd203a1a80556375ec69615973af99774
   - node: 01a1d0cd-6916-731d-8a40-08511dccb80f
     reviewed: e786f574211c869c17878980f7fd4a7bbe7710a6f6dac59b5c9391d2e0b08273
     tests:
-      - file: "plugins/claude/loft/tests/yard-pane-page.test.tsx"
+      - file: "plugins/claude/loft/tests/pane/yard-pane-page.test.tsx"
         name: "where no stage is active, the pane says so"
         body: 86b750245dd328724b2b998d403ae4927560ac2eebf3ff3014906f5953eadc6c
   - node: 01a1d0cd-6916-731d-8a40-085200c14980
     reviewed: d09df00cc12675ace9c6e1e16dedd74d1a56c500b370c93cf8bd338bbcd57f1e
     tests:
-      - file: "plugins/claude/loft/tests/yard-pane-page.test.tsx"
+      - file: "plugins/claude/loft/tests/pane/yard-pane-page.test.tsx"
         name: "what waits shows without a press, the oldest submission first, each submission in its own order"
         body: a6a1a78fa1d164abdf3e5af273dcc20f4cf7f31b091fbceaa878ba2e405a6216
-      - file: "plugins/claude/loft/tests/yard-pane-model.test.ts"
+      - file: "plugins/claude/loft/tests/pane/yard-pane-model.test.ts"
         name: "open submissions sent in the same second wait in the order the Yard page lists them: by the revision each reached, then by key"
         body: 22aa9590b1bd9a9b7b51a1769fa16a48bef57ce5ec5e5fe186bed28b2cf10dd9
   - node: 01a1d06f-b09f-73ae-a356-c4aecdbe19d5
     reviewed: 5c230be8fab4a8593fd4a80de7be5202f45dd783a7d2827d448f7d0e51b104c9
     tests:
-      - file: "plugins/claude/loft/tests/yard-pane-page.test.tsx"
+      - file: "plugins/claude/loft/tests/pane/yard-pane-page.test.tsx"
         name: "the card of a block that waits is outlined in the waiting color, with a bar of it at its left"
         body: 15ba7d2ae006765efee77ca64358f00d4619464f991e6998266cd20abbdbaa65
   - node: 01a1cfe2-478e-75d1-b104-04f1651155ff
     reviewed: f57db84803947bbd585f20fc74553070182892bd4f03b57d42a957c150709607
     tests:
-      - file: "plugins/claude/loft/tests/yard-pane-page.test.tsx"
+      - file: "plugins/claude/loft/tests/pane/yard-pane-page.test.tsx"
         name: "a question shows its prompt, its context as Markdown and each option as a card lettered A, B and on, the recommended one marked"
         body: 4aba1ef0359f4905c9c140cfc4f87497301e0d5f97c784ae666f3ee2bece8dca
   - node: 01a1cfe2-478e-75d1-b104-04f2f2c33b76
     reviewed: a36d10f6455af73fce6927199da62bcb37bbe837f4f6560725a1796a833d584f
     tests:
-      - file: "plugins/claude/loft/tests/yard-pane-page.test.tsx"
+      - file: "plugins/claude/loft/tests/pane/yard-pane-page.test.tsx"
         name: "a question shows its prompt, its context as Markdown and each option as a card lettered A, B and on, the recommended one marked"
         body: 4aba1ef0359f4905c9c140cfc4f87497301e0d5f97c784ae666f3ee2bece8dca
   - node: 01a1d06f-b09f-73ae-a356-c4b42fb55400
     reviewed: 1b1aef1797904d69b4e04a77890cf5d9ca438c32b801b33dd79bd4d3d99ee9e1
     tests:
-      - file: "plugins/claude/loft/tests/yard-pane-page.test.tsx"
+      - file: "plugins/claude/loft/tests/pane/yard-pane-page.test.tsx"
         name: "a question's lettered option cards choose its options, and a field beneath them takes the person's own words"
         body: 44f451472d7a7af50adc74f3050c8912dec2a123ab5d9127bd87230195b7e70a
   - node: 01a1cfe2-478e-75d1-b104-04f3892200ab
     reviewed: 19eb22d63cd46fb146d174e809b6ee3442ce0aa8a56ccfb9fbb5596803428ed0
     tests:
-      - file: "plugins/claude/loft/tests/yard-pane-page.test.tsx"
+      - file: "plugins/claude/loft/tests/pane/yard-pane-page.test.tsx"
         name: "an approval shows its title and its Markdown, with Approve and Reject"
         body: e9282f8cfb8ec94a2b614373034eccb38e4fbe41f5e880b438d7109561c7909e
-      - file: "plugins/claude/loft/tests/yard-pane.test.tsx"
+      - file: "plugins/claude/loft/tests/pane/yard-pane.test.tsx"
         name: "what waits on the person shows its questions with their options, and its approvals with their Markdown"
         body: 2ff769f29f2e921162ec26bea64d155d7eb639842edb7b7388ce71ffc9494101
   - node: 01a1d06f-b09f-73ae-a356-c4c150ee429d
     reviewed: 7bd51936a8f27fda987e87516bb9cd0ff1ae9f24630109643ba5016738080e60
     tests:
-      - file: "plugins/claude/loft/tests/yard-pane-page.test.tsx"
+      - file: "plugins/claude/loft/tests/pane/yard-pane-page.test.tsx"
         name: "text, muted text and lines take Claude Code's own colors, and each status shade reads on a light ground and on a dark one"
         body: e618739d4d556604fef38bfc557ea83638381a9d33d75c70d8096f64f7099737
-      - file: "plugins/claude/loft/tests/yard-pane-page.test.tsx"
+      - file: "plugins/claude/loft/tests/pane/yard-pane-page.test.tsx"
         name: "on every surface the pane draws its text in Claude Code's own colors, and no tinted ground but the rust of what waits"
         body: 6e948a06ba1511e1871315d27076866f004cb6a4ee3c6ecd7be58a9b7285d222
   - node: 01a1d06f-b09f-73ae-a356-c4c236afe1c5
     reviewed: 18953be2a13b5f020d31b8129e541cc06ff1af3034ce4a07bd8ceaaa74733b67
     tests:
-      - file: "plugins/claude/loft/tests/yard-pane-page.test.tsx"
+      - file: "plugins/claude/loft/tests/pane/yard-pane-page.test.tsx"
         name: "text, muted text and lines take Claude Code's own colors, and each status shade reads on a light ground and on a dark one"
         body: e618739d4d556604fef38bfc557ea83638381a9d33d75c70d8096f64f7099737
   - node: 01a1d06f-b09f-73ae-a356-c4c3dc81b156
     reviewed: fe7a88d21b6e00211715edf71f9bef9e739d85d7fee8fb8e7146ca142d2e64f1
     tests:
-      - file: "plugins/claude/loft/tests/yard-pane-page.test.tsx"
+      - file: "plugins/claude/loft/tests/pane/yard-pane-page.test.tsx"
         name: "text, muted text and lines take Claude Code's own colors, and each status shade reads on a light ground and on a dark one"
         body: e618739d4d556604fef38bfc557ea83638381a9d33d75c70d8096f64f7099737
-      - file: "plugins/claude/loft/tests/yard-pane-page.test.tsx"
+      - file: "plugins/claude/loft/tests/pane/yard-pane-page.test.tsx"
         name: "the head counts what waits on the person in the waiting color, and shows no count where nothing waits"
         body: ce87ef82227aff2718fb34e282041b5ec5423687c9fee45d6d0f135737498a66
-      - file: "plugins/claude/loft/tests/yard-pane-page.test.tsx"
+      - file: "plugins/claude/loft/tests/pane/yard-pane-page.test.tsx"
         name: "the pane shows the first active stage's title, the agent that owns it and its goal"
         body: 1915a80923ab86c3ef35f7aded4af5ee8e4d94e8d0e6a7b0c34f5c3e9aaa3eac
-      - file: "plugins/claude/loft/tests/yard-pane-page.test.tsx"
+      - file: "plugins/claude/loft/tests/pane/yard-pane-page.test.tsx"
         name: "each active task of the stage in hand shows with its title, a fix marked Fix, and no other task"
         body: 59cb2f93d76104845a99e680a277f15cd203a1a80556375ec69615973af99774
   - node: 01a1646f-546d-7042-befd-ea352a11cc41
@@ -42099,7 +42099,7 @@ links:
   - node: 01a1c338-7d63-7408-bf96-f0973952951f
     reviewed: 5ebb99d6ef4c6d71f22eeef1ca289938865495a8159bc9929c4226e01c7379dd
     tests:
-      - file: "plugins/claude/loft/tests/yard-events.test.ts"
+      - file: "plugins/claude/loft/tests/events/yard-events.test.ts"
         name: "under protocol 3 the descriptor declares that the adapter classifies what each tool call consults"
         body: 2aa76df41342bc9c4c4ff78354efe6af7e25c86ccc5926a3ce2b67257a74099d
   - node: 01a1f074-174c-750c-b689-edae6ba14580
@@ -42117,7 +42117,7 @@ links:
       - file: "plugins/claude/loft/tests/yard-adapter.test.ts"
         name: "protocol one keeps the Claude arguments and events without adapter descriptors"
         body: caeea0d62b51b0c20880d13c521362ec0b7e0b4d58ed12b7cd98d04fefeb19cf
-      - file: "plugins/claude/loft/tests/yard-events.test.ts"
+      - file: "plugins/claude/loft/tests/events/yard-events.test.ts"
         name: "under protocol 3 the descriptor declares that the adapter classifies what each tool call consults"
         body: 2aa76df41342bc9c4c4ff78354efe6af7e25c86ccc5926a3ce2b67257a74099d
       - file: "plugins/claude/loft/tests/yard-start.test.ts"

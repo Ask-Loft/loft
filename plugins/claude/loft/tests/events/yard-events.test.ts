@@ -1,7 +1,7 @@
 import { expect, test } from 'claude-code/testing'
 
-import { flush, keep, MOST, outboxOf } from '../hooks/adapter/outbox'
-import { block, deferred, readDoc, SESSION, spawn, stage, start, TREE, world, yardRuns, type Engine, type World } from './yard-world'
+import { flush, keep, MOST, outboxOf } from '../../hooks/adapter/outbox'
+import { block, deferred, readDoc, SESSION, spawn, stage, start, TREE, world, yardRuns, type Engine, type World } from '../yard-world'
 
 const events = (w: World) => w.state.posts.flatMap(post => post.events)
 const kinds = (w: World) => events(w).map(event => String(event.kind))

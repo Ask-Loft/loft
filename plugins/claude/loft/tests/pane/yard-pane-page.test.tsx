@@ -5,9 +5,9 @@
 import type { FoundElement } from 'claude-code/testing'
 import { expect, test } from 'claude-code/testing'
 
-import { linkOf } from '../hooks/adapter/pane/model'
-import { PALETTE } from '../hooks/adapter/pane/theme'
-import { answersOf, block, deferred, goaled, openPane, OWNER, PAGE, paneMount, readDoc, staged, start, SURFACES, world, type Engine, type World } from './yard-world'
+import { linkOf } from '../../hooks/adapter/pane/model'
+import { PALETTE } from '../../hooks/adapter/pane/theme'
+import { answersOf, block, deferred, goaled, openPane, OWNER, PAGE, paneMount, readDoc, staged, start, SURFACES, world, type Engine, type World } from '../yard-world'
 
 /** The shades that mark status, each of which must read on a light ground and on a dark one. */
 const STATUS_SHADES = ['signal', 'wait', 'fix', 'recommended'] as const

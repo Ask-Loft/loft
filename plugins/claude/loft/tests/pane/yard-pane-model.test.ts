@@ -1,8 +1,8 @@
 import { expect, test } from 'claude-code/testing'
 
-import type { PaneView } from '../types'
-import { answerOf, followed, linkOf, waitingIn } from '../hooks/adapter/pane/model'
-import { block, OWNER, readDoc, staged, TREE } from './yard-world'
+import type { PaneView } from '../../types'
+import { answerOf, followed, linkOf, waitingIn } from '../../hooks/adapter/pane/model'
+import { block, OWNER, readDoc, staged, TREE } from '../yard-world'
 
 
 const FIRST = readDoc({

@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
-import { capture } from '../hooks/adapter/capture'
-import { deferred, flagOf, readDoc, SESSION, stage, start, world } from './yard-world'
+import { capture } from '../../hooks/adapter/asking/capture'
+import { deferred, flagOf, readDoc, SESSION, stage, start, world } from '../yard-world'
 
 const questions = [{ question: 'Proceed?', header: 'Next', multiSelect: false, options: [{ label: 'Yes', description: '' }, { label: 'No', description: '' }] }]
 const created = { result: { task: { id: '3' } }, text: 'native result' }

@@ -15,10 +15,10 @@ fn loft_subcommands(command: &str) -> Vec<String> {
     loft_names(&commands_of(command))
 }
 
-/// The cases in `plugins/claude/loft/tests/consult-cases.ts`, which keeps them as JSON between
-/// two markers so that both suites read one table.
+/// The cases in `plugins/claude/loft/tests/events/consult-cases.ts`, which keeps them as JSON
+/// between two markers so that both suites read one table.
 fn cases() -> Value {
-    let text = include_str!("../../../../../../plugins/claude/loft/tests/consult-cases.ts");
+    let text = include_str!("../../../../../../plugins/claude/loft/tests/events/consult-cases.ts");
     let start = text.find("/* consult-cases:start */").unwrap() + "/* consult-cases:start */".len();
     let end = text.find("/* consult-cases:end */").unwrap();
     serde_json::from_str(&text[start..end]).unwrap()

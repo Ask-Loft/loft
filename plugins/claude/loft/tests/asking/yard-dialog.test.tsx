@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-import { PAGE, start, world, type On } from './yard-world'
+import { PAGE, start, world, type On } from '../yard-world'
 
 const ASKING = {
   surface: 'terminal' as const,

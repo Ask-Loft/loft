@@ -397,7 +397,7 @@ fn each_loft_subcommand_counted_as_reading_the_specification_is_one_of_loft_s_ow
 
 #[test]
 fn the_mod_takes_a_subcommand_s_name_only_from_loft_s_own_list_of_subcommands() {
-    let path = format!("{CLAUDE_ROOT}/hooks/adapter/shell.ts");
+    let path = format!("{CLAUDE_ROOT}/hooks/adapter/events/shell.ts");
     let source =
         fs::read_to_string(workspace().join(&path)).unwrap_or_else(|_| panic!("no {path}"));
     let listed: Vec<String> = source

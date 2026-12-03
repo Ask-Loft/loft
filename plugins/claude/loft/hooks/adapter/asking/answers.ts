@@ -2,8 +2,8 @@
 // recorded in Yard Log come back to the agent as Claude Code's tools give them. Pure, so that
 // each rule is tested on its own.
 
-import { relativeTo } from '../model'
-import { idOf, type Block } from './log'
+import { relativeTo } from '../../model'
+import { idOf, type Block } from '../log'
 
 /** A question as `AskUserQuestion` takes it. */
 export type Asked = {

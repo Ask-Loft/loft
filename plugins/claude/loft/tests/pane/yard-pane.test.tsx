@@ -1,6 +1,6 @@
 import { expect, test, type Mounted } from 'claude-code/testing'
 
-import { answersOf, block, deferred, goaled, openPane, OWNER, paneMount, readDoc, stage, start, SURFACES, world, yardRuns, type Engine, type World } from './yard-world'
+import { answersOf, block, deferred, goaled, openPane, OWNER, paneMount, readDoc, stage, start, SURFACES, world, yardRuns, type Engine, type World } from '../yard-world'
 
 /** The `loft yard read` runs, as the words after `yard` but the port and the format every run names. */
 const reads = (w: World) =>

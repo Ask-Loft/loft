@@ -1,6 +1,6 @@
 // Captures from one caller run in hook receipt order, independently of other callers.
 // Reserve before any asynchronous preparation; only capture belongs here, never a decision wait.
-import { actorKey, state } from './state'
+import { actorKey, state } from '../state'
 
 export function checkCapture(signal: AbortSignal) {
   if (signal.aborted) throw new Error('Yard capture was interrupted.')
