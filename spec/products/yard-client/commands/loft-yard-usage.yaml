@@ -27,10 +27,8 @@ requirements:
         name: "The totals file of the run's session holds the four counts of each request, under the stage of the task the document names."
       - key: 01a23c06-5aae-7458-92c1-3bf6318b705c
         name: "The totals file holds each request's counts under the main agent of the run's session and the model the request names."
-      - key: 01a23c06-5aae-7458-92c1-3bf7fbd04ddc
-        name: "A request that names no time ends at the time the command runs."
-      - key: 01a23c23-d4bd-71f3-b382-47945fd07067
-        name: "A request that names no time and whose event id was recorded before keeps the time it was first recorded at, so that recording the same document again counts it once."
+      - key: 01a23c7a-c87a-73c9-8025-1f0c00c12d01
+        name: "A request's time with a fraction of a second counts as its whole second, as the page server reads it."
       - key: 01a23c06-5aae-7458-92c1-3bf875993c40
         name: "A request whose event id was recorded before with the same document is counted once."
       - key: 01a23c06-5aae-7458-92c1-3bf9d62b25cb
@@ -79,6 +77,8 @@ requirements:
         name: "A second `loft yard usage` that finds the lock held by another one records once that one has freed it."
       - key: 01a23c23-d4bd-71f3-b382-479c8f7a5364
         name: "A `loft yard usage` that cannot take the lock within ten seconds refuses and says that the lock is held."
+      - key: 01a23c7a-c87a-73c9-8025-1f0d64396c7d
+        name: "A second `loft yard usage` waits as well where `~/.yard/server.json` names a page server that no longer runs."
   - key: 01a23c06-5aae-7458-92c1-3c0198f73268
     statement:
       form: unwanted
@@ -95,7 +95,7 @@ requirements:
   - key: 01a23c06-5aae-7458-92c1-3c054af4075f
     statement:
       form: unwanted
-      if: "the document lacks the run's host, session, task or requests, or a request lacks its event id or model, or a count or a time it gives is malformed"
+      if: "the document lacks the run's host, session, task or requests, or a request lacks its event id, model or time, or a count or a time it gives is malformed"
       system: "`loft yard usage`"
       shall: "refuse the document and name the field."
     criteria:
@@ -107,6 +107,8 @@ requirements:
         name: "A negative count is refused."
       - key: 01a23c23-d4bd-71f3-b382-479de8c4e6ff
         name: "A count that is not a whole number is refused."
+      - key: 01a23c7a-c87a-73c9-8025-1f0e06b45a3c
+        name: "A request without a time, or with a time of null, is refused."
       - key: 01a23c23-d4bd-71f3-b382-479e824988a8
         name: "A document without the run's host, session or task, or with a request without its model, is refused."
       - key: 01a23c23-d4bd-71f3-b382-479fc1f22b8d
@@ -164,12 +166,38 @@ requirements:
       form: unwanted
       if: "the page server, or `loft yard usage` recording as it does, keeps fewer requests than the document names"
       system: "`loft yard usage`"
-      shall: "exit 1 and name the number of requests counted and each request not kept."
+      shall: "exit 1 with the outcome `partial`, the number of requests counted, and an error that names each request not kept."
     criteria:
       - key: 01a23c23-d4bd-71f3-b382-47ae3d1b13b4
         name: "A request the page server skips or rejects is named in the errors."
       - key: 01a23c23-d4bd-71f3-b382-47afcd4ded5e
-        name: "The errors name the number of requests counted."
+        name: "The result has the outcome `partial` and gives the number of requests counted."
+  - key: 01a23c7a-c87a-73c9-8025-1f0f70d89998
+    statement:
+      form: unwanted
+      if: "the document or one of its requests names a field the document does not define"
+      system: "`loft yard usage`"
+      shall: "refuse the document and name the field."
+    criteria:
+      - key: 01a23c7a-c87a-73c9-8025-1f103fc1ddb5
+        name: "A document that names `startedAt` is refused."
+      - key: 01a23c7a-c87a-73c9-8025-1f11b918272e
+        name: "A request that names `time` is refused."
+      - key: 01a23c7a-c87a-73c9-8025-1f128336a0a7
+        name: "No totals file and no event log is changed."
+  - key: 01a23c7a-c87a-73c9-8025-1f1382d0d481
+    statement:
+      form: unwanted
+      if: "the run's end comes before its start, or a request's time falls outside the run's start and end"
+      system: "`loft yard usage`"
+      shall: "refuse the document and name the time at fault."
+    criteria:
+      - key: 01a23c7a-c87a-73c9-8025-1f145e39f4de
+        name: "A run whose end comes before its start is refused."
+      - key: 01a23c7a-c87a-73c9-8025-1f158e5bf50a
+        name: "A request whose time comes before the run's start, or after its end, is refused."
+      - key: 01a23c7a-c87a-73c9-8025-1f162e0f87df
+        name: "No totals file and no event log is changed."
   - key: 01a23c06-5aae-7458-92c1-3c0a28072152
     statement:
       form: unwanted
