@@ -51,6 +51,25 @@ pub fn read(files: &Files) -> Result<Document, Vec<ReadError>> {
     read_sited(files).map(|(document, _)| document)
 }
 
+/// Reads one copy of another document's Interface on its own, from its handle, its Interface's
+/// slug and the bytes of its file, into the copy that reading the tree that holds it gives.
+///
+/// # Errors
+///
+/// The error reading the tree reports for that file: it does not read as a copy, its
+/// Interface's slug is not `slug`, or its Interface does not hash to its `interfaceHash`.
+pub fn read_copy(
+    handle: &str,
+    slug: &str,
+    bytes: &[u8],
+) -> Result<crate::model::copy::Copy, ReadError> {
+    let role = Role::Copy {
+        handle: handle.to_owned(),
+        slug: slug.to_owned(),
+    };
+    resolve::copies::read(&role.path(), &role, bytes)
+}
+
 /// Reads a `spec/` tree into a document, with the site of every key it carries.
 ///
 /// # Errors

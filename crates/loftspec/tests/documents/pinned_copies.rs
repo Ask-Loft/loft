@@ -270,6 +270,32 @@ fn an_edit_to_a_node_of_a_copy_is_refused_naming_the_copys_file() {
     );
 }
 
+/// The bytes of the copy file of `files`.
+fn copy_bytes(files: &Files) -> &[u8] {
+    &files[&path(COPY)]
+}
+
+#[test]
+fn a_copy_file_read_on_its_own_from_its_bytes_alone_is_the_copy_its_tree_gives() {
+    let files = files();
+    let alone = codec::read_copy(HANDLE, "document-lookup", copy_bytes(&files)).unwrap();
+    let read = codec::read(&files).unwrap();
+    assert_eq!(alone.bytes, copy_bytes(&files));
+    assert_eq!(read.copies, [alone]);
+}
+
+#[test]
+fn a_copy_file_its_tree_refuses_is_refused_on_its_own_with_the_same_error() {
+    let edited = replaced(
+        &files(),
+        COPY,
+        "The answer names the document.",
+        "The answer names it.",
+    );
+    let alone = codec::read_copy(HANDLE, "document-lookup", copy_bytes(&edited));
+    assert_eq!(alone.unwrap_err(), refused(&edited));
+}
+
 #[test]
 fn a_copy_as_it_was_written_raises_no_error() {
     assert!(codec::read(&files()).is_ok());
