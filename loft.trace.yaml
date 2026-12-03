@@ -12966,6 +12966,9 @@ links:
       - file: "crates/loftspec/tests/documents/foreign_references.rs"
         name: "a_foreign_reference_stands_in_provides_requires_mentions_and_a_subjects_node"
         body: 9af1bcfc9a52e8c588211ba49e55373ba0e64a94d3d35db225826a0a40591348
+      - file: "crates/loftspec/tests/documents/foreign_references.rs"
+        name: "formatting_a_tree_with_a_departed_binding_leaves_a_foreign_subject_as_it_is"
+        body: 14b6b71b445d56ad8d3169ee90571d1c826fb87128089bf8e7495e00715088e5
   - node: 01a1f981-4db1-765f-a897-224d0755a34b
     reviewed: 75e7c53f98ed348b0dff84453d11f1467cedad600679e5c8354a66ced4c8552a
     tests:

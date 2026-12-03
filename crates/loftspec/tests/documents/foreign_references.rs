@@ -15,7 +15,7 @@ use crate::common::copies::{HANDLE, SHELF, requiring, requiring_two};
 use crate::common::fields::{assert_required, fields};
 use crate::common::interfaces::{INTERFACE, MODEL, provides, requires};
 use crate::common::key;
-use crate::common::text::{path, text};
+use crate::common::text::{formatted, path, text, without_constraint};
 
 const COMPONENT: &str = "components/document-model.yaml";
 const FEATURE: &str = "products/example-product/identity/keys.yaml";
@@ -118,6 +118,15 @@ fn a_foreign_reference_stands_in_provides_requires_mentions_and_a_subjects_node(
         assert!(back.edges.contains(edge), "{edge:?}");
     }
     assert_eq!(validate(&back), vec![]);
+}
+
+#[test]
+fn formatting_a_tree_with_a_departed_binding_leaves_a_foreign_subject_as_it_is() {
+    let files = codec::write(&crossing());
+    let departing = formatted(&without_constraint(&files));
+    let labels = text(&departing, "labels.yaml");
+    assert!(labels.contains("departed: true"), "{labels}");
+    assert_eq!(text(&departing, DECISION), text(&files, DECISION));
 }
 
 #[test]
