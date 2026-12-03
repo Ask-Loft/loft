@@ -16,6 +16,7 @@ a usage error.
 
 import argparse
 import json
+import os
 import shlex
 import shutil
 import subprocess
@@ -218,7 +219,9 @@ def arguments() -> argparse.Namespace:
     parser.add_argument("--context", type=Path, help="a file of what the author tells reviewers")
     parser.add_argument("--out", type=Path, required=True, help="a directory outside the tree")
     parser.add_argument("--stage", help="the Yard Log stage whose tasks record the runs")
-    parser.add_argument("--session", help="the author's session, which writes the tasks")
+    parser.add_argument(
+        "--session", help="the author's session, which writes the tasks; in Claude Code, its own"
+    )
     parser.add_argument("--host", default="claude-code", choices=("claude-code", "codex"))
     parser.add_argument("--only", choices=("claude", "codex"), help="run one reviewer alone")
     parser.add_argument("--dry-run", action="store_true", help="print the commands; run nothing")
@@ -227,6 +230,8 @@ def arguments() -> argparse.Namespace:
     out = args.out.resolve()
     if out == ROOT or ROOT in out.parents:
         usage_error(f"--out must lie outside the tree, not in {ROOT}")
+    if args.host == "claude-code":
+        args.session = args.session or os.environ.get("CLAUDE_CODE_SESSION_ID")
     if args.stage and not args.session:
         usage_error("--stage needs --session, the author's session that writes the tasks")
     args.out = out
