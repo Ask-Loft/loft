@@ -92,8 +92,12 @@ fn a_version_tag_runs_the_release_check_on_the_tag_s_commit_first() {
 #[test]
 fn the_check_job_runs_the_gate_and_the_build_waits_for_it() {
     let workflow = release();
-    let gate = job(&read(".github/workflows/ci.yml"), "rust").runs();
-    assert!(gate.len() >= 8, "the scan found {gate:?}");
+    let ci = read(".github/workflows/ci.yml");
+    let gate: Vec<String> = ["rust", "architecture"]
+        .into_iter()
+        .flat_map(|name| job(&ci, name).runs())
+        .collect();
+    assert!(gate.len() >= 9, "the scan found {gate:?}");
     for (step, _) in RELEASE_FORM {
         assert!(
             gate.iter().any(|run| run == step),

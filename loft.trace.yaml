@@ -18887,7 +18887,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/release/workflow.rs"
         name: "the_check_job_runs_the_gate_and_the_build_waits_for_it"
-        body: 79e380c4d8aaca86b6d0cb0eaf50790556848f632c8b96bb7d0aad86f2c61a2e
+        body: 2023f7183ea7f191baffa6e5fe05519f682cbfa759433b4b1a46ac40a2200a2a
       - file: "crates/loft-cli/tests/release/workflow.rs"
         name: "a_version_tag_runs_the_release_check_on_the_tag_s_commit_first"
         body: 3b108934637478eb14816aecb44facbb785c8581b6721a62889329f33b9f879c

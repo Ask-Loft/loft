@@ -42,6 +42,19 @@ jobs:
       # holds is only a warning here.
       - if: github.ref == 'refs/heads/main'
         run: cargo publish --workspace --dry-run
+  # The workspace's architecture: deslop-please reports no module cycle or tangle, field leak,
+  # shallow module, wide directory or long file, on each platform's configuration. It builds
+  # nothing, so this job needs no cache and answers before the others.
+  architecture:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # Installs the toolchain rust-toolchain.toml pins, whose cargo reads the workspace.
+      - run: rustup toolchain install
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: deslop-please@0.2.0
+      - run: scripts/deslop.sh
   # Windows is a supported platform, and the Linux job never compiles code that only Windows
   # compiles: a test that needs Unix (symbolic links, file modes) is gated with `cfg(unix)`, and so
   # is every helper only such tests use. Clippy over every target holds that; the suite itself is

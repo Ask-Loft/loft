@@ -20,6 +20,8 @@ add have keys and no labels until then.
 - Test names say what they prove in words and never cite a label; a guard fails on one.
 - Functions stay within the thresholds in `clippy.toml` and files within 500 lines. Lints are
   never allowed or suppressed: refactor instead.
+- `scripts/deslop.sh` holds the architecture: no module cycle, no field leak, no shallow module,
+  no directory of more than 15 entries. A finding is fixed at its cause, never allowed.
 - Tests never reach git or the clock directly. They put a simulator from the Software Plant
   (`crates/software-plant`) in front of the unchanged `loft` binary; only a contract suite runs the
   real system.
@@ -104,14 +106,15 @@ running, and a restart failure stops the launch with an error. Detached server o
 ```sh
 cargo fmt --all -- --check
 cargo clippy --workspace --all-targets -- -D warnings
+scripts/deslop.sh
 cargo nextest run --workspace
 cargo run -q -p loft-cli -- fmt --check
 cargo run -q -p loft-cli -- check --fail-on warning
 cargo run -q -p loft-cli -- reconcile --fail-on warning
 ```
 
-Building needs Rust 1.97 or newer, and `cargo install cargo-nextest --locked` provides the test
-runner. On `main`, which carries only published states, CI also runs `loft verify`.
+Building needs Rust 1.97 or newer, `cargo install cargo-nextest --locked` provides the test
+runner, and `cargo install deslop-please --locked --version 0.2.0` the architecture check. On `main`, which carries only published states, CI also runs `loft verify`.
 
 Every commit stays green. Open pull requests against `develop`; `main` carries released, published
 states only.
