@@ -13,6 +13,7 @@ import secrets
 import shlex
 import subprocess
 import uuid
+from datetime import datetime, timezone
 from pathlib import Path
 
 CLAUDE_MODEL = "claude-opus-5-5"
@@ -86,6 +87,11 @@ def counts(usage: dict, names: dict[str, str]) -> dict:
     return {loft: usage[key] for loft, key in names.items() if isinstance(usage.get(key), int)}
 
 
+def utc_now() -> str:
+    """The time now in UTC, to the second, as Loft writes a time."""
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
 def path_free(text: str, out: Path) -> str:
     """Text with the machine's directories it may name, the output directory, the tree and the
     home directory, in each spelling the system gives them, replaced by a label, so that no
@@ -112,6 +118,7 @@ class Run:
         self.events: list[dict] = []
         # The requests the reviewer made, each a model and its counts, as its output names them.
         self.requests: list[dict] = []
+        self.started = self.ended = ""
 
     def name_files(self, suffix: str) -> None:
         self.key = f"{self.target.short}-{suffix}"
@@ -143,6 +150,7 @@ class Run:
 
     def execute(self, prompt: str) -> None:
         """Run the reviewer to its end and keep what it left; a failure is kept, never raised."""
+        self.started = utc_now()
         try:
             done = subprocess.run(
                 self.command(prompt), cwd=ROOT, capture_output=True, text=True,
@@ -153,6 +161,7 @@ class Run:
             self.judge(done.returncode, done.stderr)
         except Exception as error:  # A run's failure is its task's reason, not a traceback.
             self.error = self.error or f"{type(error).__name__}: {error}"
+        self.ended = utc_now()
         self.set_aside()
 
     def fail(self, reason: str) -> None:
@@ -186,7 +195,8 @@ class Run:
             "active": f"{head}, reviewing {where}.",
             "done": f"{head}, reviewed {where}; {self.ident_noun} {self.ident}; "
                     f"tokens: {self.tokens}. Review: {self.review_path.name}",
-            "open": f"{head}, on {where} failed: {path_free(self.error, self.out)}",
+            "open": f"{head}, on {where} failed: {path_free(self.error, self.out)}"
+                    + (f"; tokens: {self.tokens}" if self.tokens else ""),
         }[state]
         task = {
             "id": self.task_id, "kind": "task", "stage": stage,
@@ -201,12 +211,16 @@ class Run:
 
     def usage(self) -> dict | None:
         """The run's requests as `loft yard usage` reads them, recorded by its task, each with an
-        event id of its own so that recording them again counts them once; nothing while the run
-        made none or its session is unknown."""
+        event id of its own and the run's end as its time, so that recording them again counts
+        them once; with the run's start and end, which make its turn. Nothing while the run made
+        no request or its session is unknown."""
         if not (self.requests and self.ident):
             return None
-        requests = [{"eventId": f"{self.task_id}-{r['model']}", **r} for r in self.requests]
-        return {"host": self.host, "session": self.ident, "task": self.task_id,
+        at = {"at": self.ended} if self.ended else {}
+        requests = [{"eventId": f"{self.task_id}-{r['model']}", **r, **at} for r in self.requests]
+        span = {key: value for key, value in (("started", self.started), ("ended", self.ended))
+                if value}
+        return {"host": self.host, "session": self.ident, "task": self.task_id, **span,
                 "requests": requests}
 
 
@@ -247,13 +261,17 @@ class ClaudeRun(Run):
             self.error = "Claude printed no result"
             return
         self.text = result.get("result") or ""
+        # The top-level usage of a print-mode result can read zero; each model's own counts,
+        # subagents included, are in modelUsage, which a failed result gives too.
+        self.read_usage(result.get("modelUsage") or {})
         if result.get("is_error") or result.get("subtype") != "success":
             self.error = f"Claude ended with {result.get('subtype')}: {self.text[:400]}"
             return
         self.read_the_diff = any(self.target.is_diff(c) for c in succeeded_commands(self.events))
-        # The top-level usage of a print-mode result can read zero; each model's own counts,
-        # subagents included, are in modelUsage.
-        models = result.get("modelUsage") or {}
+        self.review_path.write_text(self.text)
+
+    def read_usage(self, models: dict) -> None:
+        """Keep each model's counts, as requests and in words."""
 
         def total(key: str) -> int:
             return sum(usage.get(key, 0) for usage in models.values())
@@ -265,7 +283,6 @@ class ClaudeRun(Run):
             f"cache write {total('cacheCreationInputTokens')}, output {total('outputTokens')}; "
             f"models that ran: {', '.join(models) or 'unknown'}"
         )
-        self.review_path.write_text(self.text)
 
 
 def succeeded_commands(events: list[dict]) -> list[str]:
@@ -337,8 +354,11 @@ def codex_counts(usage: dict) -> dict:
     """Codex's counts as `loft yard usage` names them: Codex's input holds the cached tokens,
     which Loft counts apart, and Codex reports no cache write."""
     tokens = counts(usage, {"cacheRead": "cached_input_tokens", "output": "output_tokens"})
-    if isinstance(usage.get("input_tokens"), int):
-        tokens["input"] = max(usage["input_tokens"] - tokens.get("cacheRead", 0), 0)
+    total = usage.get("input_tokens")
+    # A cached count above the input it is part of reads wrongly, so the input is left out,
+    # unreported, rather than counted as zero.
+    if isinstance(total, int) and total >= tokens.get("cacheRead", 0):
+        tokens["input"] = total - tokens.get("cacheRead", 0)
     return tokens
 
 

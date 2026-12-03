@@ -17,6 +17,7 @@ from unittest import mock
 
 import probe
 import review
+import reviewers
 from reviewers import ClaudeRun, CodexRun, Target, json_lines, path_free
 
 BASE, HEAD = "a" * 40, "b" * 40
@@ -153,6 +154,28 @@ class UsageTests(Fixture):
                                                      "tokens": {"cacheRead": 4, "output": 2,
                                                                 "input": 3}}]})
 
+    def test_a_finished_run_names_its_span_and_times_each_request_at_its_end(self) -> None:
+        run = ClaudeRun(TARGET, self.out, "high")
+        stream = claude_stream(DIFF)
+        with mock.patch.object(run, "command", return_value=[sys.executable, "-c",
+                                                             f"print({stream!r})"]):
+            run.execute("prompt")
+        usage = run.usage()
+        self.assertTrue(usage["started"] <= usage["ended"])
+        self.assertEqual({r["at"] for r in usage["requests"]}, {usage["ended"]})
+
+    def test_a_failed_claude_result_keeps_its_tokens(self) -> None:
+        models = {"claude-opus-5-5": {"inputTokens": 3, "outputTokens": 5}}
+        run = ClaudeRun(TARGET, self.out, "high")
+        run.read(claude_stream(DIFF, subtype="error_max_turns", is_error=True, modelUsage=models))
+        self.assertIn("error_max_turns", run.error)
+        self.assertEqual(len(run.usage()["requests"]), 1)
+        self.assertIn("tokens: input 3", run.task("s", "open")["detail"])
+
+    def test_a_codex_cached_count_above_its_input_leaves_the_input_out(self) -> None:
+        usage = {"input_tokens": 3, "cached_input_tokens": 5, "output_tokens": 1}
+        self.assertEqual(reviewers.codex_counts(usage), {"cacheRead": 5, "output": 1})
+
     def test_a_run_that_made_no_request_records_none(self) -> None:
         run = CodexRun(TARGET, self.out, "high")
         run.read(codex_stream(command(DIFF, 0), completed=False))
@@ -182,9 +205,14 @@ class UsageTests(Fixture):
         self.assertEqual(json.loads(seen.read_text())["session"], "th1")
 
     def test_a_loft_without_the_command_leaves_the_tokens_in_the_task_and_succeeds(self) -> None:
-        counted, said = self.counted("exit 2")
+        counted, said = self.counted("echo \"error: unrecognized subcommand 'usage'\" >&2; exit 2")
         self.assertTrue(counted)
         self.assertIn("has no `loft yard usage`", said)
+
+    def test_any_other_usage_error_of_loft_is_a_failure(self) -> None:
+        counted, said = self.counted("echo \"error: unexpected argument '--tree'\" >&2; exit 2")
+        self.assertFalse(counted)
+        self.assertNotIn("has no `loft yard usage`", said)
 
     def test_a_record_that_loft_refuses_is_reported(self) -> None:
         counted, said = self.counted('echo refused; exit 1')

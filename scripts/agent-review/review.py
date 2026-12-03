@@ -32,8 +32,9 @@ from reviewers import EFFORTS, HERE, ROOT, RUNS, Run, Target
 
 # The variable each host sets to the session an agent runs in, as Yard Log names it.
 SESSIONS = {"claude-code": "CLAUDE_CODE_SESSION_ID", "codex": "CODEX_THREAD_ID"}
-# How loft exits on a usage error, as an older loft does on a command it does not know.
-USAGE_ERROR = 2
+# How loft exits on a usage error, and what it says of a command it does not know, as an older
+# loft says of `yard usage`.
+USAGE_ERROR, UNKNOWN_COMMAND = 2, "unrecognized subcommand"
 
 
 def stage_refusal(read: dict, stage: str, host: str, session: str) -> str:
@@ -93,7 +94,7 @@ class Yard:
             ["loft", "yard", "usage", "--input", "-", "--tree", str(ROOT), "--format", "json"],
             input=json.dumps(usage), capture_output=True, text=True,
         )
-        if done.returncode == USAGE_ERROR:
+        if done.returncode == USAGE_ERROR and UNKNOWN_COMMAND in done.stderr:
             print(f"{run.label}: this loft has no `loft yard usage`, so the run's tokens are only "
                   "in its task's text", file=sys.stderr)
             return True
