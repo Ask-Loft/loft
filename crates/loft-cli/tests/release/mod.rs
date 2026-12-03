@@ -1,5 +1,6 @@
-//! The release: its check and workflow, and the npm packages it publishes.
+//! The release: its changelog, its check and workflow, and the npm packages it publishes.
 
+mod changelog;
 mod check;
 #[cfg(unix)]
 mod npm;
