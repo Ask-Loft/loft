@@ -1,10 +1,10 @@
 // A Mermaid flowchart drawn by the page itself: Mermaid parses it, the page measures each label in
-// its own face, ELK's layered layout places it, and the page draws it (`views/flowchart-svg.js`).
+// its own face, ELK's layered layout places it, and the page draws it (`flowchart-svg.js`).
 // ELK is loaded the first time a flowchart is drawn, from the copy the page server serves.
 
-import { svg } from './dom.js';
+import { svg } from '../lib/dom.js';
 import { PAD, graphOf, placed } from '../model/flowchart.js';
-import { flowchartSvg } from '../views/flowchart-svg.js';
+import { flowchartSvg } from './flowchart-svg.js';
 
 /** Whether `text` is a flowchart, which the page draws itself. */
 export const FLOWCHART = /^\s*(?:%%[^\n]*\n\s*)*(?:flowchart|graph)\b/;

@@ -14,7 +14,7 @@ import { loftView, named } from '../../yard-page/views/loft/index.js';
 import { publishView } from '../../yard-page/views/loft/publish.js';
 import { CARD, CHIP, KIND_NAMES, MOST_BOXES, TRUNK, boxes, cut, evenPanels, extras, headOf, specGraph, trunks, unconstrained, wrap } from '../../yard-page/model/spec-graph.js';
 import { placed } from '../../yard-page/model/flowchart.js';
-import { flowchartSvg } from '../../yard-page/views/flowchart-svg.js';
+import { flowchartSvg } from '../../yard-page/diagrams/flowchart-svg.js';
 import { linkState, traceView } from '../../yard-page/views/loft/trace.js';
 
 beforeEach(forget);

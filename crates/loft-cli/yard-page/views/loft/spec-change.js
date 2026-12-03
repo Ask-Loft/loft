@@ -1,6 +1,6 @@
 // A `spec-change` view: a diagram of the changed Products, Feature Groups, Features,
 // Requirements, criteria, Components, Interfaces, Constraints, Quality Attributes, Sections and
-// decisions, drawn by the page as nested panels and cards (`lib/spec-diagram.js`), each saying how
+// decisions, drawn by the page as nested panels and cards (`diagrams/spec-diagram.js`), each saying how
 // it changed, with what holds each for context and the `realizes`, `provides`, `requires` and
 // subject edges between them,
 // under a legend that counts the changes; beneath it, a folded diff of the words of every changed
@@ -10,10 +10,10 @@
 // A report recorded before the words were kept has no diff: its Features count their
 // Requirements and criteria, and a folded tree lists its changed nodes.
 
-import { draw } from '../../lib/diagrams.js';
+import { draw } from '../../diagrams/diagrams.js';
 import { h } from '../../lib/dom.js';
 import * as kept from '../../lib/kept.js';
-import { digest, drawSpecChange } from '../../lib/spec-diagram.js';
+import { digest, drawSpecChange } from '../../diagrams/spec-diagram.js';
 import { CHANGE_WORDS, boxes, isFolded, labelOf } from '../../model/spec-graph.js';
 import { compareWords } from '../../model/words.js';
 import { changeItem, named, tag } from './index.js';

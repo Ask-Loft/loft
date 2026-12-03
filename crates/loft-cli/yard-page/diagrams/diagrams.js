@@ -11,10 +11,10 @@
 // wider than its block, and brings a node's neighbors forward under the pointer. Each diagram
 // drawn has a button that expands it into the page's modal, where it zooms and pans.
 
-import { h } from './dom.js';
-import { emphasis } from './emphasis.js';
+import { h } from '../lib/dom.js';
+import { emphasis } from '../lib/emphasis.js';
 import { FLOWCHART, drawFlowchart } from './flowchart.js';
-import * as modal from './modal.js';
+import * as modal from '../lib/modal.js';
 import { zoomStage } from './zoom.js';
 
 /** The colors of the page's light scheme, for a page whose stylesheet sets none. */
