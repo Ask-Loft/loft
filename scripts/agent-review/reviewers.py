@@ -97,7 +97,7 @@ class Run:
 
     def __init__(self, target: Target, out: Path, effort: str) -> None:
         self.target, self.effort, self.out = target, effort, out
-        self.name_files(secrets.token_hex(3))
+        self.name_files(secrets.token_hex(6))
         self.text = self.ident = self.tokens = self.error = ""
         self.read_the_diff = False
         self.events: list[dict] = []
@@ -115,7 +115,7 @@ class Run:
                 self.raw_path.open("x").close()
                 return
             except FileExistsError:
-                self.name_files(secrets.token_hex(3))
+                self.name_files(secrets.token_hex(6))
 
     def prompt(self, text: str) -> str:
         return text
