@@ -27,7 +27,7 @@ use yardlog_store::home::Home;
 use yardlog_store::session::SessionFile;
 
 use yardlog::session::consult::{Consultation, Live};
-use yardlog::session::totals::Totals;
+use yardlog::session::totals::{Totals, Toward};
 
 use super::http::Response;
 use crate::yard::session::event::Event;
@@ -84,11 +84,11 @@ impl Kept {
     fn apply(
         &mut self,
         event: &Event,
-        arrival: (Option<&str>, &[String]),
+        toward: Toward<'_>,
         adapter: Option<&Descriptor>,
         live: &mut Live,
     ) -> Vec<SessionFile> {
-        let (stage, open) = arrival;
+        let stage = toward.stage;
         let mut changed = Vec::new();
         let activity = self
             .activity
@@ -100,7 +100,7 @@ impl Kept {
         let totals = self
             .totals
             .get_or_insert_with(|| Totals::new(&event.session));
-        if totals::count(totals, event, stage, open) {
+        if totals::count(totals, event, toward) {
             changed.push(SessionFile::Tokens);
         }
         let consultation = self
@@ -148,7 +148,7 @@ fn replay(home: &Home, session: &str) -> SessionKept {
             .or_default()
             .apply(
                 &logged.event,
-                (logged.stage, logged.open),
+                logged.toward(),
                 kept.adapter.as_ref(),
                 &mut kept.live,
             );
@@ -336,6 +336,9 @@ fn keep(
     line["branch"] = json!(branch);
     line["stage"] = json!(arrival.stage);
     line["submissions"] = json!(arrival.open);
+    if let Some(placed) = &arrival.placed {
+        line["placed"] = placed.json();
+    }
     let text = serde_json::to_vec(&line).map_err(|error| error.to_string())?;
     home.append_event(&event.session_key(), &text)
         .map_err(|error| error.to_string())?;
@@ -346,7 +349,7 @@ fn keep(
     let kept = session.logs.entry(place_key).or_default();
     let changed = kept.apply(
         event,
-        (arrival.stage.as_deref(), &arrival.open),
+        arrival.toward(),
         session.adapter.as_ref(),
         &mut session.live,
     );

@@ -62,6 +62,14 @@ async function openPane($: EngineInterface) {
 /** Shows the Yard page in Desktop's browser pane, without holding up the read that brought it. */
 function askBrowser($: EngineInterface, page: string) {
   following.isPageAsked = false
+  showBeside($, page)
+}
+
+/**
+ * Shows the Yard page at `page` in Desktop's browser pane, without holding up the caller: in the
+ * tab that shows the page already, else in a new one.
+ */
+export function showBeside($: EngineInterface, page: string) {
   void (async () => {
     const shown = await showPage($, page, (await browserOf($))?.tab ?? null)
     if (shown) await setBrowser($, shown)

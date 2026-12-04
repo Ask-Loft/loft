@@ -1,0 +1,112 @@
+//! QA as a read gives it (the Feature "Check the work at QA"): an issue with what closed it, and,
+//! once the Assembly reached QA, each check declared there with its last run there, the issues
+//! still open and QA's proof. The proof is the last `trace` view of QA's last cycle: each
+//! criterion it holds with the tests linked to it, the rules reported of it and whether it
+//! passes, which it does where tests are linked to it, no rule is reported of it and every check
+//! declared at QA passed on its last run there; the view keeps no test's outcome, so the checks'
+//! runs stand for it. A cycle of QA with no `trace` view gives no proof, and says so.
+
+use serde_json::{Map, Value, json};
+use yardlog::YardLog;
+use yardlog::assembly::qa::{self, Closure};
+use yardlog::log::Block;
+use yardlog::record::assembly::Cycle;
+use yardlog::record::body::Body;
+
+/// What closed the issue `block` raises, where it is one and reads as closed.
+pub fn closure(log: &YardLog, block: &Block) -> Option<Value> {
+    Some(match qa::closure(log, block)? {
+        Closure::Run(run) => json!({ "by": "run", "run": run.to_string() }),
+        Closure::View(view) => json!({ "by": "view", "view": view.to_string() }),
+        Closure::Task { task, commit } => {
+            let mut closed = json!({ "by": "task", "task": task.to_string() });
+            if let Some(commit) = commit {
+                closed["commit"] = json!(commit);
+            }
+            closed
+        }
+    })
+}
+
+/// QA's checks, open issues and proof, where the Assembly whose Yard Log is `log` reached QA.
+pub fn of(log: &YardLog) -> Option<Value> {
+    let cycle = qa::last_cycle(log)?;
+    let unpassed = qa::unpassed(log);
+    let checks: Vec<Value> = (qa::declared(log).into_iter())
+        .map(|check| {
+            let mut fields = json!({ "check": check, "passed": !unpassed.contains(&check) });
+            if let Some(run) = qa::last_run(log, check) {
+                fields["run"] = json!(run.key.to_string());
+            }
+            fields
+        })
+        .collect();
+    let checked = !checks.is_empty() && unpassed.is_empty();
+    let open: Vec<Value> = (qa::open_issues(log).into_iter())
+        .map(|issue| json!(issue.key.to_string()))
+        .collect();
+    Some(json!({
+        "checks": checks,
+        "openIssues": open,
+        "proof": proof(log, cycle, checked),
+    }))
+}
+
+/// QA's proof of its last cycle `cycle`, where `checked` says whether every check declared at QA
+/// passed on its last run there.
+fn proof(log: &YardLog, cycle: &Cycle, checked: bool) -> Value {
+    let mut fields = Map::new();
+    fields.insert("cycle".to_owned(), json!(cycle.key.to_string()));
+    let report = qa::proof(log).and_then(|view| match &view.current().body {
+        Body::Loft(loft) => Some((view, Value::from(&loft.report))),
+        _ => None,
+    });
+    let Some((view, report)) = report else {
+        fields.insert(
+            "note".to_owned(),
+            json!(
+                "QA's last cycle recorded no `trace` view, so it gives no proof: record one once \
+                 the checks pass"
+            ),
+        );
+        return Value::Object(fields);
+    };
+    let features = report["features"].as_array().map_or(&[][..], Vec::as_slice);
+    let criteria: Vec<Value> = features
+        .iter()
+        .flat_map(|feature| {
+            let criteria = feature["criteria"]
+                .as_array()
+                .map_or(&[][..], Vec::as_slice);
+            criteria
+                .iter()
+                .map(|criterion| entry(feature, criterion, checked))
+        })
+        .collect();
+    let passes = !criteria.is_empty() && criteria.iter().all(|c| c["passes"] == true);
+    fields.insert("view".to_owned(), json!(view.key.to_string()));
+    fields.insert("passes".to_owned(), json!(passes));
+    fields.insert("criteria".to_owned(), Value::Array(criteria));
+    Value::Object(fields)
+}
+
+/// A criterion of the proof: its key, label, name and Feature, its tests and rules, the reason it
+/// is linked `unverified`, where it is, and whether it passes.
+fn entry(feature: &Value, criterion: &Value, checked: bool) -> Value {
+    let list = |name: &str| criterion[name].as_array().cloned().unwrap_or_default();
+    let (tests, rules) = (list("tests"), list("rules"));
+    let passes = checked && !tests.is_empty() && rules.is_empty();
+    let mut fields = json!({
+        "key": criterion["key"],
+        "label": criterion["label"],
+        "name": criterion["name"],
+        "feature": feature["key"],
+        "tests": tests,
+        "rules": rules,
+        "passes": passes,
+    });
+    if let Some(reason) = criterion["unverified"].as_str() {
+        fields["unverified"] = json!(reason);
+    }
+    fields
+}

@@ -15,12 +15,13 @@ use std::path::{Path, PathBuf};
 
 use loftspec_store::repository::GitCommand;
 use serde_json::{Value, json};
-use yardlog::guards::{self, Action, Breach, Facts, File, Level, Place, Response};
+use yardlog::guards::{self, Action, Breach, Facts, File, Place};
 use yardlog::modes::Mode;
+use yardlog::strictness::{Level, Response};
 use yardlog::{Agent, Time, YardLog};
 use yardlog_store::home::Home;
 
-use super::consult::Commit;
+use super::consult::{Commit, Word, loft_args};
 use super::event;
 use crate::yard::args::{Beyond, DEFAULT_PORT};
 use crate::yard::branch::{Branch, log_of};
@@ -28,7 +29,7 @@ use crate::yard::working_tree;
 use replay::replay;
 
 pub use after::{Before, Watched, after, before, shell_call};
-pub use facts::{has_state_root, level};
+pub use facts::{has_state_root, level, state_root_at};
 
 /// A breach of a rule, the level of the repository it was made in, and, where the guard judged
 /// a commit already made, that commit.
@@ -92,11 +93,58 @@ impl Judged {
 }
 
 /// What a hook sees an agent start, before any fact is read: an edit of files by their paths, a
-/// `git commit`, or the end of a main agent's turn.
+/// `git commit`, the end of a main agent's turn, or any other tool call, which only the pause of
+/// an Assembly holds.
 pub enum Call {
     Edit(Vec<PathBuf>),
     Commit(Commit),
     TurnEnd { kept_going: bool },
+    Tool,
+}
+
+/// The calls of Yard's tools a pause lets through, as the Claude Code mod names them: the read,
+/// and `yard_assembly` with the action `resume`.
+const READ_TOOL: &str = "mcp__loft__yard_read";
+const ASSEMBLY_TOOL: &str = "mcp__loft__yard_assembly";
+
+/// The commands a pause lets through, by the words `loft` is given before any option's value.
+const LET_THROUGH: [&[&str]; 2] = [&["yard", "read"], &["yard", "assembly", "resume"]];
+
+/// Whether the tool `tool`, called with `input`, only reads Yard Log or resumes the Assembly, so
+/// that a pause lets it through.
+pub fn reads_or_resumes_tool(tool: &str, input: &Value) -> bool {
+    tool == READ_TOOL || (tool == ASSEMBLY_TOOL && input["action"] == "resume")
+}
+
+/// Whether each command of a shell call runs `loft yard read` or `loft yard assembly resume`,
+/// so that a pause lets the call through.
+pub fn reads_or_resumes(commands: &[Vec<Word>]) -> bool {
+    let mut run = commands.iter().filter(|words| !words.is_empty()).peekable();
+    run.peek().is_some()
+        && run.all(|words| {
+            loft_args(words).is_some_and(|args| {
+                let named: Vec<&str> = args
+                    .iter()
+                    .filter(|word| !word.text.starts_with('-'))
+                    .map(|word| word.text.as_str())
+                    .collect();
+                LET_THROUGH.iter().any(|through| named.starts_with(through))
+            })
+        })
+}
+
+/// Whether the worktree at or above `dir` holds a `.yard/` directory, read on disk with no
+/// process: a tool call no other rule holds is judged only where Yard Log may be an Assembly's.
+fn holds_yard(dir: &Path) -> bool {
+    for each in dir.ancestors() {
+        if each.join(".yard").is_dir() {
+            return true;
+        }
+        if each.join(".git").exists() {
+            return false;
+        }
+    }
+    false
 }
 
 /// The breach that `call` of `agent`, made in `dir`, makes, judged in the agent's working tree,
@@ -107,6 +155,17 @@ pub fn judge_call(agent: &Agent, dir: &Path, call: Call) -> Option<Judged> {
     }
     let home = Home::from_env();
     let (log, root, action) = match call {
+        Call::Tool => {
+            let tree =
+                working_tree::resolve(home.as_ref(), agent, dir).unwrap_or_else(|_| dir.to_owned());
+            if !holds_yard(&tree) || !paused(&tree) {
+                return None;
+            }
+            let (log, root) = open_log(None, agent, &tree)?;
+            // Only a pause holds a tool call, so only a paused Assembly's Yard Log reads further.
+            log.assembly()?.open_pause()?;
+            (log, root, Action::ToolCall)
+        }
         Call::Edit(paths) => {
             let (log, root) = open_log(home.as_ref(), agent, dir)?;
             let files = paths.iter().map(|path| file_at(&root, path)).collect();
@@ -173,7 +232,10 @@ fn judge_each(
     actions: &[Action],
     viewed: bool,
 ) -> Vec<(usize, Judged)> {
-    if actions.iter().all(Action::inert) {
+    let paused = log
+        .assembly()
+        .is_some_and(|assembly| assembly.open_pause().is_some());
+    if !paused && actions.iter().all(Action::inert) {
         return Vec::new();
     }
     let replayed = replay(agent, log);
@@ -189,7 +251,11 @@ fn judge_each(
     let judged_with = |mode, read| {
         let mut gate = facts::gate(log, root, read);
         gate.view_at_root |= viewed;
-        let facts = Facts { gate, plans };
+        let facts = Facts {
+            gate,
+            plans,
+            assembly: log.assembly(),
+        };
         actions
             .iter()
             .enumerate()
@@ -243,6 +309,16 @@ fn open_log(home: Option<&Home>, agent: &Agent, dir: &Path) -> Option<(YardLog, 
         .filter(|log| log.root.closed.is_none())?
         .clone();
     Some((log, branch.tree().to_owned()))
+}
+
+/// Whether the Yard Log of the worktree `tree` is a paused Assembly's, read from its root alone,
+/// so that a tool call reads no stage file where no pause can hold it.
+fn paused(tree: &Path) -> bool {
+    let Ok(branch) = Branch::locate(tree, Beyond { port: DEFAULT_PORT }) else {
+        return false;
+    };
+    matches!(branch.store.read_root(), Ok(Some(Ok(root)))
+        if root.assembly.as_ref().is_some_and(|assembly| assembly.open_pause().is_some()))
 }
 
 /// The line that tells an agent, as its session starts in the worktree whose top is `root`,

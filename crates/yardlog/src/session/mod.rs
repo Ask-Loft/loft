@@ -3,5 +3,7 @@
 
 pub mod adapter;
 pub mod consult;
+pub mod others;
+pub mod placed;
 pub mod totals;
 pub mod usage;

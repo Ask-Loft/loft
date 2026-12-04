@@ -19,8 +19,9 @@ use serde_json::{Value, json};
 use super::publish_remote::{self, CONNECTED, Outcome};
 use crate::finish::Finished;
 use crate::json;
-use crate::out::outln;
+use crate::out::{errln, outln};
 use crate::stop::Stop;
+use crate::yard::labels::{self, Labeled, Plan};
 
 /// The schema `--format json` writes to, by name and version (RQ-156).
 const SCHEMA: &str = "loft-publish/2";
@@ -40,6 +41,8 @@ struct Report {
     rewritten: Vec<Relabel>,
     withdrawn: Vec<Relabel>,
     finish: Option<Operation>,
+    /// The shipped Assemblies it labeled.
+    labeled: Vec<Labeled>,
 }
 
 impl Report {
@@ -53,6 +56,7 @@ impl Report {
             rewritten: Vec::new(),
             withdrawn: Vec::new(),
             finish: None,
+            labeled: Vec::new(),
         }
     }
 
@@ -97,8 +101,14 @@ pub fn run(root: &Path, as_json: bool) -> Finished {
         Ok(report) => {
             if as_json {
                 json::print(&published(&report));
+                for line in labeled(&report.labeled) {
+                    errln!("{line}");
+                }
             } else {
                 print(&report);
+                for line in labeled(&report.labeled) {
+                    outln!("{line}");
+                }
             }
             Finished::success(report.outcome())
         }
@@ -110,8 +120,34 @@ pub fn run(root: &Path, as_json: bool) -> Finished {
 /// writes what it gives in one save. In a stopped merge or rebase a lock that is not a lock
 /// record, such as one holding conflict markers, is read as none. The publication it gives is
 /// one that published or one that changed nothing; a connected document's goes on through its
-/// remote.
+/// remote. Then, but for a connected document, it labels each shipped Assembly the branch holds
+/// without a label, in a second save.
 fn attempt(root: &Path) -> Result<Report, Failure> {
+    let (report, plan) = publication(root)?;
+    let Some(plan) = plan else {
+        return Ok(report);
+    };
+    Ok(Report {
+        labeled: label(root, plan)?,
+        ..report
+    })
+}
+
+/// Labels the Assemblies of `plan`, by the labels the tree saved under `root` now holds.
+fn label(root: &Path, plan: Plan) -> Result<Vec<Labeled>, Failure> {
+    let files = FileStore::open(root)?.read_files()?;
+    let tree = ReadTree::read(&files).map_err(Failure::Read)?;
+    plan.label(&tree.document().bindings).map_err(|error| {
+        Failure::Refused(format!(
+            "the specification is published, but an Assembly's labels file was not written: \
+             {error}; publish again to write it"
+        ))
+    })
+}
+
+/// The publish of the tree, saved, and what it is to label: learned before the save, so that a
+/// labels file that does not read refuses the publish while nothing is written.
+fn publication(root: &Path) -> Result<(Report, Option<Plan>), Failure> {
     let store = FileStore::open(root)?;
     let files = store.read_files()?;
     let tree = ReadTree::read(&files).map_err(Failure::Read)?;
@@ -125,7 +161,13 @@ fn attempt(root: &Path) -> Result<Report, Failure> {
     // `loft publish` never publishes as the document's remote.
     let publication =
         publish(tree, Some(&repo), previous.as_ref(), at, Made::NotAsRemote).map_err(refusal)?;
-    Ok(match publication {
+    // A connected document takes its labels from its remote; an Assembly's is left for later.
+    let plan = if matches!(publication, Publication::Prepared { .. }) {
+        None
+    } else {
+        labels::plan(root).map_err(Failure::Refused)?
+    };
+    let report = match publication {
         Publication::Published {
             lock,
             files,
@@ -146,6 +188,7 @@ fn attempt(root: &Path) -> Result<Report, Failure> {
                 rewritten,
                 withdrawn,
                 finish,
+                labeled: Vec::new(),
             }
         }
         Publication::Unchanged(lock) => Report::unchanged(lock, false),
@@ -163,6 +206,18 @@ fn attempt(root: &Path) -> Result<Report, Failure> {
         )
         .map_err(Failure::Refused)?
         .into(),
+    };
+    Ok((report, plan))
+}
+
+/// The lines that name each Assembly a publish labeled, so that the person commits its labels
+/// file with the publish.
+fn labeled(labeled: &[Labeled]) -> impl Iterator<Item = String> + '_ {
+    labeled.iter().map(|labeled| {
+        format!(
+            "labeled the Assembly \"{}\" {} as {}: commit {} with the publish",
+            labeled.name, labeled.key, labeled.label, labeled.path
+        )
     })
 }
 

@@ -6,7 +6,7 @@
 use crate::actor::act::{Act, Actor, Agent, Time};
 use crate::actor::lineage::Lineage;
 use crate::log::{Block, Happened, Response, Submission, YardLog, order};
-use crate::record::body::{Body, Status, TaskState, View};
+use crate::record::body::{Body, Recorded, Status, TaskState, View};
 use crate::record::keys::{BlockKey, Key, SubmissionKey};
 
 /// When a stage or task was listed, and its work started and ended.
@@ -111,6 +111,21 @@ pub fn counted<'b>(log: &YardLog, block: &'b Block) -> Option<&'b Response> {
         .ordered_responses()
         .into_iter()
         .find(|response| reset.is_none_or(|at| order(&response.act, response.key.key()) > at))
+}
+
+/// The `spec-change` view an approval follows: the `loft` block of that view placed last before
+/// the block `approval` in its stage, with where and when it was recorded.
+#[must_use]
+pub fn spec_view(log: &YardLog, approval: BlockKey) -> Option<(&Block, &Recorded)> {
+    let (file, _) = log.block(approval)?;
+    let place = file.blocks.iter().position(|block| block.key == approval)?;
+    file.blocks[..place]
+        .iter()
+        .rev()
+        .find_map(|block| match &block.current().body {
+            Body::Loft(loft) if loft.view == View::SpecChange => Some((block, &loft.recorded)),
+            _ => None,
+        })
 }
 
 /// The send of the latest submission that holds `block`.

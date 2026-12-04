@@ -5,81 +5,17 @@
 //! it into a refusal, a word to the agent or a record for the page. It performs no I/O: the hooks
 //! and `loft yard write` read the facts and act on the response.
 
+use std::borrow::Cow;
 use std::fmt::Write as _;
 use std::path::{Component, Path};
 
 use crate::modes::Mode;
+use crate::record::assembly::Assembly;
+use crate::record::line::{GateId, SPEC_APPROVED, StationId};
 
+mod paused;
 #[cfg(test)]
 mod tests;
-
-/// How strictly the guards act, from the repository's local `loft.guards`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Level {
-    /// Refuse a breach of a hard rule, and warn of a breach of a soft one.
-    Enforce,
-    /// Let everything through, and tell the agent.
-    Warn,
-    /// Let everything through, tell nobody, and keep the breach for the page.
-    Record,
-}
-
-impl Level {
-    /// The level `loft.guards` names, and the value where it names none of the three: no value
-    /// and an unknown one are both read as `enforce`.
-    #[must_use]
-    pub fn read(value: Option<&str>) -> (Self, Option<String>) {
-        match value.map(str::trim) {
-            None | Some("enforce") => (Self::Enforce, None),
-            Some("warn") => (Self::Warn, None),
-            Some("record") => (Self::Record, None),
-            Some(other) => (Self::Enforce, Some(other.to_owned())),
-        }
-    }
-
-    /// The level's name, as `loft.guards` writes it.
-    #[must_use]
-    pub const fn name(self) -> &'static str {
-        match self {
-            Self::Enforce => "enforce",
-            Self::Warn => "warn",
-            Self::Record => "record",
-        }
-    }
-
-    /// What the guard does with `breach` at this level.
-    #[must_use]
-    pub const fn respond(self, breach: &Breach) -> Response {
-        match self {
-            Self::Enforce if breach.rule.hard() => Response::Refuse,
-            Self::Enforce | Self::Warn => Response::Tell,
-            Self::Record => Response::Record,
-        }
-    }
-}
-
-/// What a guard does with a breach.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Response {
-    /// Refuse the action, with the breach as the reason.
-    Refuse,
-    /// Let the action through, and tell the agent of the breach.
-    Tell,
-    /// Let the action through, and keep the breach for the page alone.
-    Record,
-}
-
-impl Response {
-    /// The response's name, as a `guard` event writes it.
-    #[must_use]
-    pub const fn name(self) -> &'static str {
-        match self {
-            Self::Refuse => "refused",
-            Self::Tell => "told",
-            Self::Record => "recorded",
-        }
-    }
-}
 
 /// Where a file lies, for the guards.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -166,12 +102,15 @@ pub enum Action {
     PlanSent,
     /// Sending an approval.
     ApprovalSent,
+    /// Any other tool call, which only the pause of an Assembly holds.
+    ToolCall,
 }
 
 impl Action {
-    /// Whether no rule can break the action, in any mode and under any facts: an edit of files
-    /// that lie neither under `spec/` nor elsewhere in the tree, a commit of no file under
-    /// `spec/`, and a turn's end already kept going once. A guard reads no facts for it.
+    /// Whether no rule but the pause of an Assembly can break the action, in any mode and under
+    /// any other facts: an edit of files that lie neither under `spec/` nor elsewhere in the tree,
+    /// a commit of no file under `spec/`, any other tool call, and a turn's end already kept going
+    /// once. A guard reads no other fact for it.
     #[must_use]
     pub fn inert(&self) -> bool {
         match self {
@@ -180,6 +119,7 @@ impl Action {
                 .all(|file| matches!(file.place(), Place::Neither | Place::Outside)),
             Self::Commit { files, .. } => files.iter().all(|file| file.place() != Place::Spec),
             Self::TurnEnd { kept_going } => *kept_going,
+            Self::ToolCall => true,
             Self::StageActive | Self::PlanSent | Self::ApprovalSent => false,
         }
     }
@@ -198,11 +138,13 @@ pub enum Approval {
 
 /// What the guards read without judgment.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub struct Facts {
+pub struct Facts<'a> {
     /// Where the specification stands on its way through the spec gate.
     pub gate: Gate,
     /// What Yard Log's plans say.
     pub plans: Plans,
+    /// The Assembly whose Yard Log holds the action; none where Yard Log is plain.
+    pub assembly: Option<&'a Assembly>,
 }
 
 /// Where the specification stands on its way through the spec gate.
@@ -243,6 +185,8 @@ pub enum Rule {
     TurnEndInSpec,
     EditInPlan,
     BuildWithoutPlan,
+    SpecOutsideSpecify,
+    AssemblyPaused,
 }
 
 impl Rule {
@@ -260,6 +204,8 @@ impl Rule {
             Self::TurnEndInSpec => "turn-end-in-spec",
             Self::EditInPlan => "edit-in-plan",
             Self::BuildWithoutPlan => "build-without-approved-plan",
+            Self::SpecOutsideSpecify => "spec-outside-specify",
+            Self::AssemblyPaused => "assembly-paused",
         }
     }
 
@@ -267,6 +213,13 @@ impl Rule {
     #[must_use]
     pub const fn hard(self) -> bool {
         !matches!(self, Self::BuildWithoutPlan)
+    }
+
+    /// Whether the rule refuses at every level the repository may choose: the rule that keeps an
+    /// Assembly's `spec/` to Specify, and the one that holds an Assembly the person paused.
+    #[must_use]
+    pub const fn always(self) -> bool {
+        matches!(self, Self::SpecOutsideSpecify | Self::AssemblyPaused)
     }
 }
 
@@ -276,7 +229,7 @@ impl Rule {
 pub struct Breach {
     pub rule: Rule,
     pub mode: Mode,
-    pub what: &'static str,
+    pub what: Cow<'static, str>,
     pub steps: Vec<String>,
 }
 
@@ -301,22 +254,31 @@ impl Breach {
 }
 
 /// The rule that `action`, started by an agent in `mode`, breaks under `facts`, where it breaks
-/// one: the rules are asked in a fixed order and the first broken one is the breach.
+/// one: the rules are asked in a fixed order and the first broken one is the breach. A tool call
+/// of an Assembly the person paused breaks its pause before any other rule.
 #[must_use]
 pub fn judge(mode: Mode, action: &Action, facts: Facts) -> Option<Breach> {
-    let breach = |rule, what, steps| Breach {
+    let breach = |rule, what: &'static str, steps| Breach {
         rule,
         mode,
-        what,
+        what: what.into(),
         steps,
     };
+    if matches!(
+        action,
+        Action::Edit(_) | Action::Commit { .. } | Action::ToolCall
+    ) && let Some(breach) = paused::paused(mode, facts.assembly)
+    {
+        return Some(breach);
+    }
     match action {
+        Action::ToolCall => None,
         Action::Edit(files) => edit(mode, files, facts),
         Action::Commit {
             files,
             left_behind,
             ignored,
-        } => commit(mode, files, left_behind, ignored, facts.gate),
+        } => commit(mode, files, left_behind, ignored, facts),
         Action::TurnEnd { kept_going } => (mode == Mode::Spec
             && !kept_going
             && !matches!(facts.gate.approval, Approval::Open | Approval::Approved)
@@ -377,16 +339,50 @@ fn gate(facts: Gate, commit: bool) -> Vec<String> {
     steps
 }
 
+/// The station of `assembly` where it stands at one other than Specify, the station the gate
+/// spec approved ends: `spec/` changes at Specify alone. None for a plain Yard Log, a shipped
+/// Assembly and a line with no such gate.
+fn past_specify(assembly: Option<&Assembly>) -> Option<&StationId> {
+    let assembly = assembly.filter(|assembly| assembly.merged.is_none())?;
+    let station = &assembly.current()?.station;
+    let (_, specify) = assembly
+        .line
+        .station_of_gate(&GateId::parse(SPEC_APPROVED).ok()?)?;
+    (&specify.id != station).then_some(station)
+}
+
+/// The breach of a change of `spec/` by an agent in `mode`, where the Assembly stands past
+/// Specify; the rule holds whatever the repository's level.
+fn outside_specify(mode: Mode, facts: Facts) -> Option<Breach> {
+    let station = past_specify(facts.assembly)?;
+    Some(Breach {
+        rule: Rule::SpecOutsideSpecify,
+        mode,
+        what: format!(
+            "`spec/` is changed while the Assembly is at `{station}`, and `spec/` changes only \
+             once the Assembly is sent back to Specify."
+        )
+        .into(),
+        steps: vec![
+            "Leave `spec/` as the person approved it, or ask the person to send the Assembly back to Specify."
+                .to_owned(),
+        ],
+    })
+}
+
 fn edit(mode: Mode, files: &[File], facts: Facts) -> Option<Breach> {
-    let breach = |rule, what, steps| Breach {
+    let breach = |rule, what: &'static str, steps| Breach {
         rule,
         mode,
-        what,
+        what: what.into(),
         steps,
     };
     let places: Vec<Place> = files.iter().map(File::place).collect();
     let spec = places.contains(&Place::Spec);
     let elsewhere = places.contains(&Place::Elsewhere);
+    if spec && let Some(breach) = outside_specify(mode, facts) {
+        return Some(breach);
+    }
     if spec && elsewhere {
         return Some(breach(
             Rule::SpecAndCodeInOneEdit,
@@ -436,12 +432,12 @@ fn commit(
     files: &[File],
     left_behind: &[String],
     ignored: &[String],
-    facts: Gate,
+    facts: Facts,
 ) -> Option<Breach> {
-    let breach = |rule, what, steps| Breach {
+    let breach = |rule, what: &'static str, steps| Breach {
         rule,
         mode,
-        what,
+        what: what.into(),
         steps,
     };
     let spec: Vec<&str> = files
@@ -452,6 +448,10 @@ fn commit(
     if spec.is_empty() {
         return None;
     }
+    if let Some(breach) = outside_specify(mode, facts) {
+        return Some(breach);
+    }
+    let facts = facts.gate;
     if files.iter().any(|file| file.place() == Place::Elsewhere) {
         return Some(breach(
             Rule::SpecAndCodeInOneCommit,

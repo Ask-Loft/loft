@@ -2,7 +2,8 @@
 
 use crate::actor::act::Time;
 use crate::record::datum::Datum;
-use crate::record::keys::{BlockKey, Key};
+use crate::record::keys::{BlockKey, Key, RunKey};
+use crate::record::line::{GateId, StationId};
 
 macro_rules! words {
     ($(#[$doc:meta])* $name:ident { $($variant:ident = $word:literal),* $(,)? }) => {
@@ -38,6 +39,8 @@ macro_rules! words {
         }
     };
 }
+
+pub(crate) use words;
 
 words! {
     /// A block's kind.
@@ -139,6 +142,11 @@ pub struct Stage {
     pub title: String,
     pub goal: Option<String>,
     pub status: Status,
+    /// An Assembly's stage's station, by the id its line gives it.
+    pub station: Option<StationId>,
+    /// The check commands the agent declares for a stage of Build or QA, each as the command
+    /// line that runs it.
+    pub checks: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -160,6 +168,38 @@ pub struct Question {
     /// The `ownWords` flag as the agent wrote it, kept as written; every question takes the
     /// person's own words beside its options whatever it says.
     pub own_words: bool,
+    /// The roles responsible for it; none are set up yet, so it goes to the person.
+    pub roles: Vec<String>,
+    /// What an issue of QA stands on.
+    pub issue: Option<Issue>,
+}
+
+/// What an issue of QA stands on.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Issue {
+    /// A failed run of a declared check.
+    Run(RunKey),
+    /// A finding of a `findings` view, by the view's block, the finding's rule and the key of
+    /// the node it names.
+    Finding {
+        view: BlockKey,
+        rule: String,
+        node: Option<Key>,
+    },
+    /// A review's finding, in the issue's own words.
+    Review(String),
+}
+
+/// Who took a decision of an Assembly.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum TakenBy {
+    /// The person, as git names them for the repository.
+    Person { name: String, email: String },
+    /// The agent, with the model its session's events last gave for it.
+    Agent {
+        agent: crate::Agent,
+        model: Option<String>,
+    },
 }
 
 /// One option of a question.
@@ -174,6 +214,8 @@ pub struct Choice {
 pub struct Approval {
     pub title: String,
     pub markdown: String,
+    /// The gate of an Assembly it serves.
+    pub gate: Option<GateId>,
 }
 
 /// A decision's fields; its number belongs to the block, which keeps it through every version.
@@ -183,6 +225,10 @@ pub struct Decision {
     pub consequence: String,
     /// The question it settles.
     pub question: Option<BlockKey>,
+    /// Who took a decision of an Assembly.
+    pub taken_by: Option<TakenBy>,
+    /// The spec nodes it bears on, by their keys.
+    pub bears_on: Vec<Key>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -194,6 +240,12 @@ pub struct Task {
     pub kind: TaskType,
     /// Execution assignment, independent of the stage's owner.
     pub assignee: Option<crate::Agent>,
+    /// The spec nodes it serves, by their keys.
+    pub serves: Vec<Key>,
+    /// The issue it closes, a question of QA, once the task is done.
+    pub closes: Option<BlockKey>,
+    /// The branch's head commit when the task was made done.
+    pub commit: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -208,6 +260,8 @@ pub struct Plan {
     /// `spec-change` views recorded until another plan is approved (the Feature "Guard each
     /// mode").
     pub preapproves_spec_edits: bool,
+    /// The gate of an Assembly it serves.
+    pub gate: Option<GateId>,
 }
 
 /// A report of `loft`'s, as the block recorded it, with what the agent asked for.

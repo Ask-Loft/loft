@@ -256,6 +256,53 @@ fn a_stage_s_file_of_a_branch_whose_name_ends_in_tokens_is_merged_by_key() {
     );
 }
 
+/// A labels file of the Assembly `01a…0a` labeled `label`, binding each of `nodes` by its key's
+/// last digit and its label.
+fn labels_file(label: &str, nodes: &[(char, &str)]) -> Vec<u8> {
+    let mut text = format!(
+        "format: yardlabels/1\nassembly: 01a00000-0000-7000-8000-00000000000a\nlabel: {label}\n"
+    );
+    if !nodes.is_empty() {
+        text.push_str("nodes:\n");
+    }
+    let bound = nodes.iter().map(|(digit, node_label)| {
+        format!("  - node: 01a00000-0000-7000-8000-00000000000{digit}\n    label: {node_label}\n")
+    });
+    text.extend(bound);
+    text.into_bytes()
+}
+
+#[test]
+fn two_copies_of_a_labels_file_that_agree_join_to_each_node_either_binds_once_by_its_key() {
+    let yard = Yard::new();
+    let ours_file = labels_file("A-3", &[('1', "RQ-1"), ('3', "AC-3")]);
+    let theirs_file = labels_file("A-3", &[('2', "RQ-2"), ('3', "AC-3")]);
+    let at = path("labels.yaml");
+    let output = driver(&yard, [b"", &ours_file, &theirs_file], &at);
+    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
+    assert_eq!(json_of(&output)["conflicts"], 0);
+    let joined = labels_file("A-3", &[('1', "RQ-1"), ('2', "RQ-2"), ('3', "AC-3")]);
+    assert_eq!(ours(&yard).as_bytes(), joined.as_slice());
+}
+
+#[test]
+fn two_copies_of_a_labels_file_that_label_the_assembly_or_a_node_apart_write_nothing_and_exit_1() {
+    let yard = Yard::new();
+    let at = path("labels.yaml");
+    let ours_file = labels_file("A-3", &[('1', "RQ-1")]);
+    for theirs_file in [
+        labels_file("A-4", &[('1', "RQ-1")]),
+        labels_file("A-3", &[('1', "RQ-9")]),
+    ] {
+        let output = driver(&yard, [b"", &ours_file, &theirs_file], &at);
+        assert_eq!(output.status.code(), Some(1));
+        assert_eq!(ours(&yard).as_bytes(), ours_file.as_slice());
+        let message = stderr(&output);
+        assert!(message.starts_with(&format!("{at}: both: ")), "{message}");
+        assert!(message.contains("two labels"), "{message}");
+    }
+}
+
 #[test]
 fn a_copy_that_does_not_read_as_yardlog_writes_nothing_and_exits_1_naming_the_copy_and_where() {
     let mut yard = Yard::new();

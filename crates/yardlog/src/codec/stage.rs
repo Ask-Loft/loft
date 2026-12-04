@@ -7,9 +7,10 @@ use super::acts::{Field, read_act, read_arrival, text, token, write_act};
 use super::bodies::{read_body, write_body};
 use super::reader::{Fields, Read, at, each};
 use crate::actor::act::Channel;
-use crate::log::{Block, Given, Response, StageFile, Version};
+use crate::log::{Block, Given, Response, Run, RunEnd, StageFile, Version};
 use crate::record::body::{Kind, Verdict};
-use crate::record::keys::{BlockKey, ResponseKey, VersionKey};
+use crate::record::keys::{BlockKey, ResponseKey, RunKey, VersionKey};
+use crate::record::line::StationId;
 
 pub(super) fn write(file: &StageFile) -> Out {
     let mut fields = vec![
@@ -21,7 +22,58 @@ pub(super) fn write(file: &StageFile) -> Out {
         let blocks = file.blocks.iter().map(write_block).collect();
         fields.push(("blocks", Out::Sequence(blocks)));
     }
+    if !file.runs.is_empty() {
+        let runs = file.runs.iter().map(write_run).collect();
+        fields.push(("runs", Out::Sequence(runs)));
+    }
     Out::Mapping(fields)
+}
+
+fn write_run(run: &Run) -> Out {
+    let mut fields: Vec<Field> = vec![("key", token(&run.key)), ("check", text(&run.check))];
+    fields.extend(write_act(&run.act, None));
+    if let Some(end) = &run.end {
+        fields.push((
+            "end",
+            Out::Mapping(vec![
+                ("at", token(&end.at)),
+                ("exit", Out::Plain(end.exit.to_string())),
+            ]),
+        ));
+    }
+    if let Some(summary) = &run.summary {
+        fields.push(("summary", text(summary)));
+    }
+    Out::Mapping(fields)
+}
+
+fn read_run(node: &Node) -> Read<Run> {
+    let mut fields = Fields::of(node)?;
+    let key = RunKey::new(fields.key("key")?);
+    let check = fields.text("check")?;
+    let act = read_act(&mut fields)?;
+    let end = match fields.get("end") {
+        Some(node) => {
+            let mut entry = Fields::of(node)?;
+            let when = entry.time("at")?;
+            let found = entry.required("exit")?;
+            let exit = super::reader::scalar(found)?
+                .parse()
+                .map_err(|_| at(found.position, "`exit` is a whole number"))?;
+            entry.finish()?;
+            Some(RunEnd { at: when, exit })
+        }
+        None => None,
+    };
+    let summary = fields.optional_text("summary")?;
+    fields.finish()?;
+    Ok(Run {
+        key,
+        check,
+        act,
+        end,
+        summary,
+    })
 }
 
 fn write_block(block: &Block) -> Out {
@@ -77,10 +129,17 @@ fn write_response(response: &Response) -> Out {
                 fields.push(("notes", text(notes)));
             }
         }
-        Given::Outcome { verdict, reason } => {
+        Given::Outcome {
+            verdict,
+            reason,
+            station,
+        } => {
             fields.push(("verdict", token(&verdict.as_str())));
             if let Some(reason) = reason {
                 fields.push(("reason", text(reason)));
+            }
+            if let Some(station) = station {
+                fields.push(("station", token(station)));
             }
         }
     }
@@ -93,6 +152,7 @@ pub(super) fn read(node: &Node) -> Read<StageFile> {
     let id = fields.handle("id")?;
     let versions = read_versions(Kind::Stage, &mut fields)?;
     let blocks = each(fields.list("blocks")?, read_block)?;
+    let runs = each(fields.list("runs")?, read_run)?;
     fields.finish()?;
     Ok(StageFile {
         stage: Block {
@@ -104,6 +164,7 @@ pub(super) fn read(node: &Node) -> Read<StageFile> {
             responses: Vec::new(),
         },
         blocks,
+        runs,
     })
 }
 
@@ -176,6 +237,7 @@ fn read_response(kind: Kind, node: &Node) -> Read<Response> {
         Given::Outcome {
             verdict: fields.word("verdict", Verdict::parse)?,
             reason: fields.optional_text("reason")?,
+            station: fields.optional_id("station", StationId::parse)?,
         }
     };
     fields.finish()?;

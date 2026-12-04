@@ -1,0 +1,301 @@
+//! Reading the root's `assembly` section back, refusing a line Yard Client does not run.
+
+use loft_common::yaml::Node;
+
+use crate::actor::act::{Actor, Channel};
+use crate::codec::acts::{read_act, read_actor};
+use crate::codec::reader::{Fields, Read, at, each, id, key, scalar, time};
+use crate::record::assembly::{
+    Assembly, Cause, Commit, Cycle, CycleEnd, Deed, Dropped, Ending, FileChange, Merged, Parent,
+    Pause, Pin, PullRequest, Resume, Return,
+};
+use crate::record::keys::{
+    BlockKey, CycleKey, PauseKey, PullKey, ResponseKey, ReturnKey, StageKey, YardLogKey,
+};
+use crate::record::line::{GREENFIELD, GateId, Line, Station, StationGate, StationId};
+
+pub(in crate::codec) fn read(node: &Node) -> Read<Assembly> {
+    let mut fields = Fields::of(node)?;
+    let name = fields.text("name")?;
+    let line = read_line(fields.required("line")?)?;
+    let parent = match fields.get("parent") {
+        Some(node) => {
+            let mut entry = Fields::of(node)?;
+            let parent = Parent {
+                key: YardLogKey::new(entry.key("key")?),
+                opened_by: BlockKey::new(entry.key("openedBy")?),
+            };
+            entry.finish()?;
+            Some(parent)
+        }
+        None => None,
+    };
+    let mut children = Vec::new();
+    for node in fields.list("children")? {
+        children.push(YardLogKey::new(key(node)?));
+    }
+    let cycles = each(fields.list("cycles")?, read_cycle)?;
+    let pauses = each(fields.list("pauses")?, read_pause)?;
+    let returns = each(fields.list("returns")?, read_return)?;
+    let pins = each(fields.list("pins")?, read_pin)?;
+    let pulls = each(fields.list("pulls")?, read_pull)?;
+    let dropped = fields.get("dropped").map(read_dropped).transpose()?;
+    let merged = fields.get("merged").map(read_merged).transpose()?;
+    fields.finish()?;
+    Ok(Assembly {
+        name,
+        line,
+        parent,
+        children,
+        cycles,
+        pauses,
+        returns,
+        pins,
+        pulls,
+        dropped,
+        merged,
+    })
+}
+
+fn read_dropped(node: &Node) -> Read<Dropped> {
+    let mut fields = Fields::of(node)?;
+    let dropped = Dropped {
+        act: read_act(&mut fields)?,
+        reason: fields.text("reason")?,
+        head: fields.optional_text("head")?,
+    };
+    fields.finish()?;
+    Ok(dropped)
+}
+
+fn read_merged(node: &Node) -> Read<Merged> {
+    let mut fields = Fields::of(node)?;
+    let merged = Merged {
+        act: read_act(&mut fields)?,
+        commit: fields.text("commit")?,
+        at: fields.get("mergedAt").map(time).transpose()?,
+    };
+    fields.finish()?;
+    Ok(merged)
+}
+
+fn station_id(fields: &mut Fields<'_>, name: &'static str) -> Read<StationId> {
+    id(fields.required(name)?, StationId::parse)
+}
+
+fn gate_id(node: &Node) -> Read<GateId> {
+    id(node, GateId::parse)
+}
+
+fn read_line(node: &Node) -> Read<Line> {
+    let mut fields = Fields::of(node)?;
+    let found = fields.required("name")?;
+    let name = scalar(found)?;
+    if name != GREENFIELD {
+        return Err(at(
+            found.position,
+            format!("the line `{name}` is not one Yard Client runs; it runs `{GREENFIELD}`"),
+        ));
+    }
+    let stations = each(fields.list("stations")?, read_station)?;
+    if stations.is_empty() {
+        return Err(at(node.position, "a line holds its stations"));
+    }
+    fields.finish()?;
+    Ok(Line { name, stations })
+}
+
+fn read_station(node: &Node) -> Read<Station> {
+    let mut fields = Fields::of(node)?;
+    let id = station_id(&mut fields, "id")?;
+    let title = fields.text("title")?;
+    let gate = match (fields.get("ends"), fields.get("opens")) {
+        (Some(_), Some(found)) => {
+            return Err(at(
+                found.position,
+                "a station's gate ends or opens it, not both",
+            ));
+        }
+        (Some(found), None) => Some(StationGate::Ends(gate_id(found)?)),
+        (None, Some(found)) => Some(StationGate::Opens(gate_id(found)?)),
+        (None, None) => None,
+    };
+    let roles = each(fields.list("roles")?, scalar)?;
+    fields.finish()?;
+    Ok(Station {
+        id,
+        title,
+        gate,
+        roles,
+    })
+}
+
+fn read_deed(fields: &mut Fields<'_>) -> Read<Deed> {
+    let act = read_act(fields)?;
+    let channel = fields.optional_word("channel", Channel::parse)?;
+    let recorder = match fields.get("recordedBy") {
+        Some(node) => match read_actor(node)? {
+            Actor::Agent(agent) => Some(agent),
+            Actor::Person { .. } => {
+                return Err(at(node.position, "`recordedBy` names an agent"));
+            }
+        },
+        None => None,
+    };
+    Ok(Deed {
+        act,
+        channel,
+        recorder,
+    })
+}
+
+fn read_cycle(node: &Node) -> Read<Cycle> {
+    let mut fields = Fields::of(node)?;
+    let cycle = Cycle {
+        key: CycleKey::new(fields.key("key")?),
+        station: station_id(&mut fields, "station")?,
+        act: read_act(&mut fields)?,
+        head: fields.optional_text("head")?,
+        end: fields.get("end").map(read_cycle_end).transpose()?,
+    };
+    fields.finish()?;
+    Ok(cycle)
+}
+
+fn read_cycle_end(node: &Node) -> Read<CycleEnd> {
+    let mut fields = Fields::of(node)?;
+    let found = fields.required("how")?;
+    let how = match scalar(found)?.as_str() {
+        "gate" => Ending::Gate {
+            gate: gate_id(fields.required("gate")?)?,
+            approval: ResponseKey::new(fields.key("approval")?),
+        },
+        "stage" => Ending::Stage(StageKey::new(fields.key("stage")?)),
+        "returned" => Ending::Returned(ReturnKey::new(fields.key("return")?)),
+        "dropped" => Ending::Dropped,
+        "merged" => Ending::Merged,
+        other => {
+            return Err(at(
+                found.position,
+                format!("`{other}` is not how a cycle ends"),
+            ));
+        }
+    };
+    let act = read_act(&mut fields)?;
+    let head = fields.optional_text("head")?;
+    let commits = each(fields.list("commits")?, read_commit)?;
+    fields.finish()?;
+    Ok(CycleEnd {
+        act,
+        how,
+        head,
+        commits,
+    })
+}
+
+fn read_commit(node: &Node) -> Read<Commit> {
+    let mut fields = Fields::of(node)?;
+    let hash = fields.text("hash")?;
+    let subject = fields.text("subject")?;
+    let author = fields.text("author")?;
+    let when = fields.time("at")?;
+    let files = each(fields.list("files")?, read_file)?;
+    fields.finish()?;
+    Ok(Commit {
+        hash,
+        subject,
+        author,
+        at: when,
+        files,
+    })
+}
+
+fn read_file(node: &Node) -> Read<FileChange> {
+    let mut fields = Fields::of(node)?;
+    let file = FileChange {
+        path: fields.text("path")?,
+        added: fields.integer("added")?,
+        removed: fields.integer("removed")?,
+    };
+    fields.finish()?;
+    Ok(file)
+}
+
+fn read_pause(node: &Node) -> Read<Pause> {
+    let mut fields = Fields::of(node)?;
+    let key = PauseKey::new(fields.key("key")?);
+    let cause = fields.word("cause", Cause::parse)?;
+    let deed = read_deed(&mut fields)?;
+    let since = fields.get("since").map(time).transpose()?;
+    let reason = fields.optional_text("reason")?;
+    let head = fields.optional_text("head")?;
+    let resumed = fields.get("resumed").map(read_resume).transpose()?;
+    fields.finish()?;
+    Ok(Pause {
+        key,
+        cause,
+        deed,
+        since,
+        reason,
+        head,
+        resumed,
+    })
+}
+
+fn read_resume(node: &Node) -> Read<Resume> {
+    let mut fields = Fields::of(node)?;
+    let resume = Resume {
+        deed: read_deed(&mut fields)?,
+        model: fields.optional_text("model")?,
+    };
+    fields.finish()?;
+    Ok(resume)
+}
+
+fn read_return(node: &Node) -> Read<Return> {
+    let mut fields = Fields::of(node)?;
+    let ret = Return {
+        key: ReturnKey::new(fields.key("key")?),
+        deed: read_deed(&mut fields)?,
+        from: station_id(&mut fields, "from")?,
+        to: station_id(&mut fields, "to")?,
+        reason: fields.text("reason")?,
+        rejection: fields
+            .get("rejection")
+            .map(|node| key(node).map(ResponseKey::new))
+            .transpose()?,
+        issue: fields
+            .get("issue")
+            .map(|node| key(node).map(BlockKey::new))
+            .transpose()?,
+    };
+    fields.finish()?;
+    Ok(ret)
+}
+
+fn read_pin(node: &Node) -> Read<Pin> {
+    let mut fields = Fields::of(node)?;
+    let pin = Pin {
+        act: read_act(&mut fields)?,
+        view: BlockKey::new(fields.key("view")?),
+        state_root: fields.text("stateRoot")?,
+        commit: fields.optional_text("commit")?,
+    };
+    fields.finish()?;
+    Ok(pin)
+}
+
+fn read_pull(node: &Node) -> Read<PullRequest> {
+    let mut fields = Fields::of(node)?;
+    let pull = PullRequest {
+        key: PullKey::new(fields.key("key")?),
+        act: read_act(&mut fields)?,
+        request: BlockKey::new(fields.key("request")?),
+        url: fields.text("url")?,
+        number: fields.integer("number")?,
+        state: fields.text("state")?,
+        commit: fields.optional_text("commit")?,
+    };
+    fields.finish()?;
+    Ok(pull)
+}

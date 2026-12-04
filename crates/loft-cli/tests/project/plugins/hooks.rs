@@ -49,9 +49,8 @@ fn the_claude_code_plugins_hooks_record_holds_only_the_command_hooks_that_run_lo
         let asking = name == "PermissionRequest";
         let matcher = match name.as_str() {
             "PermissionRequest" => Some(json!("ExitPlanMode")),
-            // The guards read only the tools that edit a file or run a shell command.
-            "PreToolUse" => Some(json!("Edit|MultiEdit|Write|NotebookEdit|Bash")),
-            // A failed shell call may still have made commits, which the guards read.
+            // A failed shell call may still have made commits, which the guards read. Every other
+            // event, `PreToolUse` among them, hears each tool: a paused Assembly holds them all.
             "PostToolUseFailure" => Some(json!("Bash")),
             _ => None,
         };

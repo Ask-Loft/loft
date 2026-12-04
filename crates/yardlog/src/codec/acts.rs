@@ -17,6 +17,13 @@ pub(super) fn token<T: std::fmt::Display + ?Sized>(value: &T) -> Out {
     Out::Token(value.to_string())
 }
 
+/// The text field `name`, where it has a value.
+pub(super) fn optional(fields: &mut Vec<Field>, name: &'static str, value: Option<&String>) {
+    if let Some(value) = value {
+        fields.push((name, text(value)));
+    }
+}
+
 /// The fields of an Act, then the arrival mark, as a record lists them.
 pub(super) fn write_act(act: &Act, arrived: Option<Arrival>) -> Vec<Field> {
     let mut fields = vec![

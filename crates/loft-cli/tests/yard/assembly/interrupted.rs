@@ -1,0 +1,103 @@
+//! An interruption of an Assembly at work: once every agent of it has gone unheard for 60
+//! seconds, as the page server records each session heard, a read and the page's listing give it
+//! as paused by an interruption since the last of them was heard. The next command an agent runs
+//! on it records the interruption, with its start, its end and its session, and records it once.
+
+use serde_json::{Map, Value, json};
+use software_plant::Clock;
+
+use super::{assembly, started};
+use crate::common::EPOCH;
+use crate::common::served::Served;
+use crate::common::yard::{EPOCH_TEXT, Yard, document};
+
+/// Records each of `sessions` as heard at its time, as the page server records its mod's beat.
+fn heard(yard: &Yard, sessions: &[(&str, &str)]) {
+    let home = yard.scratch.home().join(".yard");
+    std::fs::create_dir_all(&home).unwrap();
+    let heard: Map<String, Value> = (sessions.iter())
+        .map(|(session, at)| ((*session).to_owned(), json!(at)))
+        .collect();
+    std::fs::write(home.join("sessions.json"), Value::Object(heard).to_string()).unwrap();
+}
+
+/// The Assembly as a read gives it to the person, whom no agent calls for.
+fn read_by_the_person(yard: &Yard) -> Value {
+    document("read", &yard.run(&["read"]))["yardLog"]["assembly"].clone()
+}
+
+/// An Assembly started at [`EPOCH`] by session `s1`, last heard then, with the clock `seconds`
+/// later.
+fn unheard_for(seconds: u64) -> Yard {
+    let mut yard = started();
+    heard(&yard, &[("s1", EPOCH_TEXT)]);
+    yard.clock = Clock::fixed(EPOCH + seconds);
+    yard
+}
+
+#[test]
+fn an_assembly_whose_agents_all_went_unheard_for_60_seconds_reads_as_paused_by_an_interruption_since_the_last_was_heard()
+ {
+    let at_work = read_by_the_person(&unheard_for(59));
+    assert_eq!(at_work["state"], "at work", "{at_work}");
+    assert!(at_work.get("interrupted").is_none(), "{at_work}");
+    let interrupted = read_by_the_person(&unheard_for(60));
+    assert_eq!(interrupted["state"], "paused", "{interrupted}");
+    assert_eq!(interrupted["interrupted"], EPOCH_TEXT);
+    assert_eq!(
+        interrupted["pauses"],
+        json!([]),
+        "a read recorded the interruption"
+    );
+}
+
+#[test]
+fn an_assembly_one_of_whose_agents_was_heard_in_the_last_60_seconds_reads_as_at_work() {
+    let mut yard = started();
+    let note =
+        json!([{"id": "n", "kind": "note", "stage": "order", "title": "N", "markdown": "N."}]);
+    let written = yard.write("s2", &note.to_string(), &[]);
+    assert_eq!(written["outcome"], "written", "{written}");
+    heard(&yard, &[("s1", EPOCH_TEXT), ("s2", "2026-01-01T00:00:30Z")]);
+    yard.clock = Clock::fixed(EPOCH + 89);
+    assert_eq!(read_by_the_person(&yard)["state"], "at work");
+    yard.clock = Clock::fixed(EPOCH + 90);
+    let interrupted = read_by_the_person(&yard);
+    assert_eq!(interrupted["state"], "paused", "{interrupted}");
+    assert_eq!(interrupted["interrupted"], "2026-01-01T00:00:30Z");
+}
+
+#[test]
+fn the_next_command_an_agent_runs_records_the_interruption_once_with_its_start_its_end_and_its_session()
+ {
+    let mut yard = unheard_for(300);
+    let read = yard.read("s2", &[]);
+    let carried_on = &read["yardLog"]["assembly"];
+    assert_eq!(carried_on["state"], "at work", "{carried_on}");
+    let pauses = carried_on["pauses"].as_array().unwrap();
+    assert_eq!(pauses.len(), 1, "{carried_on}");
+    assert_eq!(pauses[0]["cause"], "interruption");
+    assert_eq!(pauses[0]["since"], EPOCH_TEXT);
+    assert_eq!(pauses[0]["resumed"]["act"]["at"], "2026-01-01T00:05:00Z");
+    assert_eq!(
+        pauses[0]["resumed"]["act"]["by"]["session"], "s2",
+        "{pauses:?}"
+    );
+    yard.clock = Clock::fixed(EPOCH + 330);
+    let again = assembly(&yard);
+    assert_eq!(again["state"], "at work", "{again}");
+    assert_eq!(again["pauses"].as_array().map(Vec::len), Some(1), "{again}");
+}
+
+#[test]
+fn the_page_lists_an_assembly_whose_agents_all_went_unheard_as_paused_by_an_interruption() {
+    let yard = unheard_for(60);
+    let served = Served::start(&yard, &["--tree", &yard.scratch.0.display().to_string()]);
+    let listing = served.get("/api/trees").json();
+    let entry = &listing["repositories"][0]["trees"][0]["assemblies"][0]["assembly"];
+    assert_eq!(entry["state"], "paused", "{listing}");
+    assert_eq!(entry["pausedBy"], "interruption");
+    assert_eq!(entry["since"], EPOCH_TEXT);
+    assert!(entry.get("sessions").is_none(), "{entry}");
+    assert!(entry.get("acted").is_none(), "{entry}");
+}

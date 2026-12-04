@@ -1,0 +1,145 @@
+//! An Assembly through the `loft yard assembly` commands: started on a branch of its own, and read
+//! back with where it stands.
+
+mod checks;
+mod endings;
+mod gates;
+mod hold;
+mod interrupted;
+mod listed;
+mod on_page;
+mod paused;
+mod qa;
+mod records;
+mod resumed;
+mod skill;
+mod specify;
+mod start;
+
+use std::process::Output;
+
+use serde_json::{Value, json};
+use software_plant::git::{Changed, Made};
+
+use crate::common::yard::{Yard, document};
+
+/// The commit checked out when the Assembly starts.
+pub const STARTED: &str = "c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0";
+
+/// A question of Order, sent to the person.
+pub const ASK_AT_ORDER: &str = r#"[
+  {"id": "q1", "kind": "question", "stage": "order", "prompt": "Which shelf?", "header": "Shelf",
+   "options": [{"label": "Top"}, {"label": "Bottom"}]}
+]"#;
+
+/// Starts an Assembly as session `s1`'s main agent, with `extra` arguments.
+pub fn start(yard: &Yard, extra: &[&str]) -> (Output, Value) {
+    let mut args = vec!["assembly", "start", "--session", "s1"];
+    args.extend_from_slice(extra);
+    let output = yard.run(&args);
+    let started = document("assembly-start", &output);
+    (output, started)
+}
+
+/// The branch's head moved to `commit`, made at `at` seconds with `subject`, changing `path`.
+pub fn commit(yard: &mut Yard, commit: &str, at: u64, subject: &str, path: &str) {
+    yard.git = yard.git.clone().made(Made {
+        commit: commit.to_owned(),
+        author: "Ada Reader".to_owned(),
+        email: "ada@example.com".to_owned(),
+        at,
+        subject: subject.to_owned(),
+        changed: vec![Changed {
+            path: path.to_owned(),
+            added: Some(3),
+            removed: Some(1),
+        }],
+    });
+}
+
+/// An Assembly started in `yard` as session `s1`'s main agent while the branch's head was
+/// [`STARTED`].
+pub fn started_with(mut yard: Yard) -> Yard {
+    commit(&mut yard, STARTED, 1_700_000_000, "start", "README.md");
+    let (output, started) = start(&yard, &[]);
+    assert!(output.status.success(), "{started}");
+    yard
+}
+
+/// [`started_with`] in an empty repository.
+pub fn started() -> Yard {
+    started_with(Yard::new())
+}
+
+/// The batch that writes the block serving `gate` at `stage` with the id `id`.
+pub fn gated(id: &str, stage: &str, gate: &str) -> String {
+    let kind = if gate == "plan-approved" {
+        "plan"
+    } else {
+        "approval"
+    };
+    json!([{"id": id, "kind": kind, "stage": stage, "title": id, "markdown": "Agreed.",
+            "gate": gate}])
+    .to_string()
+}
+
+/// The batch that records the `spec-change` view `view` at Specify and then writes the approval
+/// `id` serving spec approved after it.
+pub fn specified(view: &str, id: &str) -> String {
+    json!([
+        {"id": view, "kind": "loft", "stage": "specify", "view": "spec-change"},
+        {"id": id, "kind": "approval", "stage": "specify", "title": id, "markdown": "Agreed.",
+         "gate": "spec-approved"}
+    ])
+    .to_string()
+}
+
+/// The person approves `block` in the terminal.
+pub fn approve(yard: &Yard, block: &str) {
+    let answers = json!([{ "block": block, "verdict": "approved" }]).to_string();
+    let answered = yard.answer("s1", &answers);
+    assert_eq!(answered["outcome"], "answered", "{answered}");
+}
+
+/// The batch that finishes the stage `from` and makes `to` active.
+pub fn moving(from: &str, to: &str) -> String {
+    json!([
+        {"id": from, "kind": "stage", "title": from, "status": "done"},
+        {"id": to, "kind": "stage", "title": to, "status": "active"}
+    ])
+    .to_string()
+}
+
+/// The Assembly as session `s1`'s read gives it.
+pub fn assembly(yard: &Yard) -> Value {
+    yard.read("s1", &[])["yardLog"]["assembly"].clone()
+}
+
+/// Each gate of a read's Assembly, with where it stands.
+pub fn gate_states(assembly: &Value) -> Vec<(String, String)> {
+    assembly["gates"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|gate| {
+            (
+                gate["id"].as_str().unwrap().to_owned(),
+                gate["state"].as_str().unwrap().to_owned(),
+            )
+        })
+        .collect()
+}
+
+/// An Assembly started in `yard` whose intent the person agreed, its agent at Specify.
+pub fn specifying(yard: Yard) -> Yard {
+    let yard = started_with(yard);
+    yard.write(
+        "s1",
+        &gated("intent", "order", "intent-agreed"),
+        &["--send"],
+    );
+    approve(&yard, "intent");
+    let moved = yard.write("s1", &moving("order", "specify"), &[]);
+    assert_eq!(moved["outcome"], "written", "{moved}");
+    yard
+}

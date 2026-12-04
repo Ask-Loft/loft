@@ -6,6 +6,7 @@ mod context;
 mod delivery;
 mod guard;
 mod notification_state;
+mod runs;
 mod state;
 mod tasks;
 mod translate;
@@ -149,22 +150,15 @@ fn handle(hook: &translate::Hook, port: u16) -> Result<Value> {
     let files = state::Files::of_session(hook.session())?;
     let call = consulted::call(hook);
     let consulted = consulted::fields(call.as_ref());
-    // Asked of git before the session's lock is taken, as what a call consults is.
-    let spec = (hook.kind() == translate::HookKind::PostToolUse)
-        .then(|| {
-            let agent = hook.agent();
-            crate::yard::session::spec_state::changed(
-                agent.as_ref(),
-                std::path::Path::new(hook.dir()),
-            )
-        })
-        .flatten()
-        .map(|(_, changed)| changed);
+    let spec = spec_changed(hook);
     // Serializes hooks and task mirrors for this session; the worker never holds this lock
     // while posting, so an unavailable page cannot delay a native tool.
     let agent = guard::agent(hook, &files);
     let (guarded, watched) = guard::judge(hook, agent.as_ref(), call.as_ref());
     let made = guard::made(hook, agent.as_ref(), &files);
+    // Yard Log takes a run's start and end under its own lock, before the session's is taken.
+    let run = runs::start(hook, agent.as_ref(), guarded.as_ref());
+    runs::end(hook, agent.as_ref(), &files);
     let mut told = Vec::new();
     let (caller, disposition, ended, guarded) = files.update(|state| {
         let caller = hook.caller(state);
@@ -185,6 +179,7 @@ fn handle(hook: &translate::Hook, port: u16) -> Result<Value> {
         usage::native(hook, state);
         state.keep(events);
         guard::watch(hook, state, watched);
+        runs::keep(hook, state, run);
         guard::keep_made(&made, hook, agent.as_ref(), state);
         let guarded = guard::keep(guarded, hook, agent.as_ref(), state);
         if hook.kind() == translate::HookKind::UserPromptSubmit {
@@ -229,6 +224,17 @@ fn handle(hook: &translate::Hook, port: u16) -> Result<Value> {
         translate::HookKind::UserPromptSubmit => Ok(context::prompt(hook, &caller, &told)),
         _ => Ok(json!({})),
     }
+}
+
+/// Whether `spec/` holds a change for the agent of `hook`, after a tool call; asked of git before
+/// the session's lock is taken, as what a call consults is.
+fn spec_changed(hook: &translate::Hook) -> Option<bool> {
+    if hook.kind() != translate::HookKind::PostToolUse {
+        return None;
+    }
+    let agent = hook.agent();
+    crate::yard::session::spec_state::changed(agent.as_ref(), std::path::Path::new(hook.dir()))
+        .map(|(_, changed)| changed)
 }
 
 /// Whether `hook` ends the work of `caller`, a subagent where it names one.

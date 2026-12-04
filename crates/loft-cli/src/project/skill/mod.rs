@@ -2,7 +2,7 @@
 //! composed for each agent host and written into a project by `loft skill install` and
 //! `loft init`, which also enable the Claude Code plugin `loft@ask-loft` beside it unless
 //! `--no-plugin` is given. `loft skill package` writes the plugins' packages from it, and from
-//! the sources of the `yard` and `yard-page` skills beside it.
+//! the sources of the `yard`, `yard-page` and `assembly` skills beside it.
 
 mod compose;
 mod discovery;
@@ -82,6 +82,10 @@ const YARD_SOURCE: &[(&str, &str)] = source![
 /// The `yard-page` skill's source, which a host with no command of its own for the Yard page
 /// carries as it is.
 const YARD_PAGE_SOURCE: &[(&str, &str)] = source!["yard-page": "SKILL.md"];
+
+/// The `assembly` skill's source: its shared workflow and each host's adaptation, composed as the
+/// `yard` skill is.
+const ASSEMBLY_SOURCE: &[(&str, &str)] = source!["assembly": "SKILL.md", "agents/claude.md"];
 
 /// A skill directory that could not be written.
 #[derive(Debug)]

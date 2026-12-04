@@ -3,11 +3,17 @@
 
 import type { ToolSpec } from 'claude-code'
 
+import { ASSEMBLES } from './contract'
+import { isObject } from '../model'
+import { pageOf } from './log'
 import { callerArgs, type Caller } from './run'
 
-export type ToolName = 'yard_read' | 'yard_write' | 'yard_wait' | 'yard_withdraw' | 'yard_close' | 'yard_published'
+export type ToolName = 'yard_read' | 'yard_write' | 'yard_wait' | 'yard_withdraw' | 'yard_close' | 'yard_published' | 'yard_assembly'
 
-type Field = { type: 'integer' | 'boolean' | 'string' | 'array'; description: string; isRequired?: boolean }
+type Field = { type: 'integer' | 'boolean' | 'string' | 'array'; description: string; isRequired?: boolean; oneOf?: readonly string[] }
+
+/** The actions `yard_assembly` takes, each running `loft yard assembly` with it. */
+const ASSEMBLY_ACTIONS = ['start', 'back', 'pause', 'resume', 'pr'] as const
 
 /** The worktree a call names in place of the agent's working tree. */
 const TREE: Field = {
@@ -37,10 +43,36 @@ const FIELDS: Record<ToolName, Record<string, Field>> = {
   },
   yard_wait: { submission: { type: 'string', description: "The submission's key, as `yard_write` gave it.", isRequired: true }, tree: TREE },
   yard_withdraw: { submission: { type: 'string', description: "The submission's key.", isRequired: true }, tree: TREE },
-  yard_close: { tree: TREE },
+  yard_close: {
+    drop: {
+      type: 'string',
+      description:
+        "Drop the branch's Assembly, as the person asked, with their reason in their words: final, and only an Assembly's Yard Log takes it.",
+    },
+    tree: TREE,
+  },
   yard_published: {
     branch: { type: 'string', description: 'The branch whose Yard Log the merge brought into the base branch.', isRequired: true },
     note: { type: 'string', description: 'A note on the publish, in Markdown.' },
+    tree: TREE,
+  },
+  yard_assembly: {
+    action: {
+      type: 'string',
+      description:
+        "What to do: `start` starts an Assembly on the branch you are on, which you cut for it first, and opens the branch's Yard Log as the Assembly's; `back` sends it back to an earlier station, `pause` stops it where it stands and `resume` lifts the person's pause, each only as the person asked in the chat, recorded for them; `pr` records the pull request of the approved ship request as the forge's own command line gave it.",
+      isRequired: true,
+      oneOf: ASSEMBLY_ACTIONS,
+    },
+    name: { type: 'string', description: "With `start`, the Assembly's name; the branch's name where none is given." },
+    to: { type: 'string', description: 'With `back`, the id of the station the person sends the Assembly back to, one before its own.' },
+    reason: { type: 'string', description: "With `back`, the person's reason, in their words; with `pause`, their reason where they gave one." },
+    url: { type: 'string', description: "With `pr`, the pull request's address, as the forge gives it." },
+    number: { type: 'integer', description: "With `pr`, the pull request's number." },
+    state: { type: 'string', description: 'With `pr`, its state as the forge gives it, such as `open`, `closed` or `merged`.' },
+    commit: { type: 'string', description: 'With `pr`, the commit you pushed to it.' },
+    mergeCommit: { type: 'string', description: 'With `pr` and the state `merged`, the merge commit, which ships the Assembly.' },
+    mergedAt: { type: 'string', description: 'With `pr` and the state `merged`, when the forge merged it, in RFC 3339.' },
     tree: TREE,
   },
 }
@@ -54,11 +86,18 @@ const DESCRIPTIONS: Record<ToolName, string> = {
     'Wait until the person answers a submission on the page or in the dialog, or it is withdrawn or Yard Log closed. Holds the turn until then.',
   yard_withdraw: 'Withdraw an open submission.',
   yard_close:
-    "Close the branch's Yard Log once its work is done; it then takes no more writes. It closes your own directory's Yard Log unless `tree` names another.",
+    "Close the branch's Yard Log once its work is done; it then takes no more writes. It closes your own directory's Yard Log unless `tree` names another. With `drop` and the person's reason, it drops the branch's Assembly.",
   yard_published: 'On the base branch, once `loft publish` is committed, record the publish in the Yard Log the merge brought in.',
+  yard_assembly:
+    "Act on the branch's Assembly: `start` starts one and gives its key and the short form of it, its name, its stages and the page's address; `back` sends it back to an earlier station with the person's reason; `pause` and `resume` stop it and carry it on, as the person asked; `pr` records its pull request, and once merged, ships it.",
 }
 
 export const TOOL_NAMES = Object.keys(FIELDS) as ToolName[]
+
+/** The tools a `loft` of `protocol` serves: `yard_assembly` from protocol 5 on, every other one always. */
+export function toolsOf(protocol: number): ToolName[] {
+  return TOOL_NAMES.filter(name => name !== 'yard_assembly' || protocol >= ASSEMBLES)
+}
 
 /** The tool as `$.tool.register` takes it. */
 export function specOf(name: ToolName): ToolSpec {
@@ -70,9 +109,11 @@ export function specOf(name: ToolName): ToolSpec {
     inputSchema: {
       type: 'object',
       properties: Object.fromEntries(
-        Object.entries(fields).map(([field, { type, description }]) => [
+        Object.entries(fields).map(([field, { type, description, oneOf }]) => [
           field,
-          type === 'array' ? { type, description, items: { type: 'object' } } : { type, description },
+          type === 'array'
+            ? { type, description, items: { type: 'object' } }
+            : { type, description, ...(oneOf ? { enum: [...oneOf] } : {}) },
         ]),
       ),
       required: Object.entries(fields)
@@ -102,6 +143,9 @@ export function argumentsOf(name: ToolName, e: Record<string, unknown>): { args:
     const expected = fields[field]
     if (!expected) return { fault: `\`${name}\` takes no field \`${field}\`.` }
     if (!fits(expected.type, value)) return { fault: `\`${name}\`: the field \`${field}\` must be ${article(expected.type)}.` }
+    if (expected.oneOf && !expected.oneOf.includes(value as string)) {
+      return { fault: `\`${name}\`: the field \`${field}\` must be one of ${expected.oneOf.map(each => `\`${each}\``).join(', ')}.` }
+    }
     args[field] = value
   }
   for (const [field, { isRequired }] of Object.entries(fields)) {
@@ -147,10 +191,37 @@ export function commandOf(name: Exclude<ToolName, 'yard_wait'>, args: Record<str
     case 'yard_withdraw':
       return { args: ['withdraw', '--submission', String(args.submission), ...who] }
     case 'yard_close':
-      return { args: ['close', ...who] }
+      return { args: ['close', ...(args.drop !== undefined ? ['--drop', String(args.drop)] : []), ...who] }
     case 'yard_published':
       return {
         args: ['published', '--branch', String(args.branch), ...(args.note !== undefined ? ['--note', String(args.note)] : []), ...who],
       }
+    case 'yard_assembly':
+      return {
+        args: ['assembly', String(args.action), ...assemblyArgs(args), ...who],
+      }
   }
+}
+
+/** The options of `loft yard assembly` a `yard_assembly` call gives, each where it is given. */
+const ASSEMBLY_FLAGS = [
+  ['name', '--name'],
+  ['to', '--to'],
+  ['reason', '--reason'],
+  ['url', '--url'],
+  ['number', '--number'],
+  ['state', '--state'],
+  ['commit', '--commit'],
+  ['mergeCommit', '--merge-commit'],
+  ['mergedAt', '--merged-at'],
+] as const
+
+function assemblyArgs(args: Record<string, unknown>): string[] {
+  return ASSEMBLY_FLAGS.flatMap(([field, flag]) => (args[field] !== undefined ? [flag, String(args[field])] : []))
+}
+
+/** The page's address a started Assembly's document gives, where a page server serves it. */
+export function startedPage(doc: unknown): string | undefined {
+  if (!isObject(doc) || doc.outcome !== 'started') return undefined
+  return pageOf(doc) || undefined
 }

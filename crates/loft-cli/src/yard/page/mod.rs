@@ -13,7 +13,12 @@
 pub mod briefing;
 pub mod post;
 pub mod render;
+pub mod render_assembly;
+mod render_figures;
 pub mod render_log;
+pub mod render_qa;
+mod render_runs;
+pub mod render_spec_diff;
 pub mod served;
 pub mod sessions;
 pub mod standing;

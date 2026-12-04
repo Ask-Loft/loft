@@ -19,7 +19,7 @@ use loftspec::ids::ElementId;
 use loftspec::kind::NodeKind;
 use loftspec::model::bindings::Bindings;
 use loftspec::model::copy::Copy as Pinned;
-use loftspec::model::decision::NodeRef;
+use loftspec::model::decision::{DecisionState, NodeRef};
 use loftspec::model::document::Document;
 use loftspec::model::node::Node;
 use serde_json::{Value, json};
@@ -366,10 +366,12 @@ fn decisions(changes: &DecisionChanges, documents: &Documents<'_>) -> Vec<Decide
                 was.map(words::of_decision).as_deref(),
                 is.map(words::of_decision).as_deref(),
             );
+            let mut entry = decision_json(key, label.as_deref(), &decision.title, change, &words);
+            states(&mut entry, was.map(|was| &was.state), &decision.state);
             Some(Decided {
                 key,
                 removed: is.is_none(),
-                entry: decision_json(key, label.as_deref(), &decision.title, change, &words),
+                entry,
                 subjects: changes
                     .subjects
                     .get(&decision.id)
@@ -377,6 +379,19 @@ fn decisions(changes: &DecisionChanges, documents: &Documents<'_>) -> Vec<Decide
             })
         })
         .collect()
+}
+
+/// Gives a decision's entry its state, as the tree holds it or, removed, as the base did; its
+/// state in the base, where the base held it; and the decision that supersedes it, where one does:
+/// what an Assembly's blast radius reads of the decisions a spec diff supersedes or retires.
+fn states(entry: &mut Value, was: Option<&DecisionState>, is: &DecisionState) {
+    entry["state"] = json!(is.kind().as_str());
+    if let Some(was) = was {
+        entry["stateWas"] = json!(was.kind().as_str());
+    }
+    if let DecisionState::Superseded { successor, .. } = is {
+        entry["successor"] = json!(successor.key().to_string());
+    }
 }
 
 fn decision_json(key: Key, label: Option<&str>, title: &str, change: &str, words: &Value) -> Value {

@@ -2,15 +2,24 @@
 //! an id Yard Log holds gains a version and keeps its key and its earlier versions.
 
 mod assignment;
+pub mod back;
+mod gated;
+pub mod pause;
 pub mod published;
+mod resolve;
 pub mod respond;
 mod rules;
+pub mod runs;
 pub mod settle;
+pub mod ship;
+pub mod start;
+mod stations;
 pub mod task_change;
 
 use std::collections::BTreeMap;
 
 use crate::actor::act::{Act, Actor, Agent, Time};
+pub use crate::assembly::Facts;
 use crate::input::{Fault, Input, Request};
 use crate::log::{Block, Change, Happened, StageEntry, StageFile, Submission, Version, YardLog};
 use crate::query;
@@ -168,6 +177,21 @@ pub fn write(
     context: &Context,
     reports: &Reports,
 ) -> Result<Written, Refusal> {
+    write_with(log, inputs, context, reports, &Facts::default())
+}
+
+/// Writes a batch as [`write`] does, with what the caller learned for an Assembly.
+///
+/// # Errors
+///
+/// As [`write`].
+pub fn write_with(
+    log: &mut YardLog,
+    inputs: &[Input],
+    context: &Context,
+    reports: &Reports,
+    facts: &Facts,
+) -> Result<Written, Refusal> {
     if !log.root.format.is_known() {
         return Err(Refusal::Newer(log.root.format));
     }
@@ -176,11 +200,25 @@ pub fn write(
     }
     let plan = Plan::check(log, inputs, context)?;
     let mut next = log.clone();
-    let written = plan.apply(&mut next, inputs, context, reports)?;
-    let faults = active_stages(&next, &context.agent, inputs);
+    let written = plan.apply(&mut next, inputs, context, reports, facts)?;
+    let mut faults = active_stages(&next, &context.agent, inputs);
+    faults.extend(gated::unviewed(
+        &next,
+        inputs,
+        context.send,
+        facts.state_root.as_deref(),
+    ));
+    faults.extend(gated::held_back(&next, inputs, context.send));
     if !faults.is_empty() {
         return Err(Refusal::Faults(faults));
     }
+    let act = next
+        .root
+        .acts
+        .last()
+        .cloned()
+        .expect("the write recorded its Act");
+    crate::assembly::advance::after_write(&mut next, inputs, &act, facts);
     *log = next;
     Ok(written)
 }
@@ -243,12 +281,14 @@ impl Plan {
         inputs: &[Input],
         context: &Context,
         reports: &Reports,
+        facts: &Facts,
     ) -> Result<Written, Refusal> {
         let act = act(log, context.at, Actor::Agent(context.agent.clone()));
         let revision = act.revision;
         let mut blocks = Vec::new();
         for input in inputs {
             let body = self.body(input, reports)?;
+            let body = resolve::body(log, &self.keys, input, body, context, facts)?;
             let version = Version {
                 key: VersionKey::mint(),
                 act: act.clone(),
@@ -280,18 +320,22 @@ impl Plan {
         Ok(match &input.request {
             Request::Stage(stage) => Body::Stage(stage.clone()),
             Request::Note(note) => Body::Note(note.clone()),
-            Request::Question(question) => Body::Question(question.clone()),
+            Request::Question { question, .. } => Body::Question(question.clone()),
             Request::Approval(approval) => Body::Approval(approval.clone()),
-            Request::Task(task) => Body::Task(task.clone()),
+            Request::Task { task, .. } => Body::Task(task.clone()),
             Request::Plan(plan) => Body::Plan(plan.clone()),
             Request::Decision {
                 title,
                 consequence,
                 question,
+                bears_on,
+                ..
             } => Body::Decision(Decision {
                 title: title.clone(),
                 consequence: consequence.clone(),
                 question: question.as_ref().map(|id| self.keys[id]),
+                taken_by: None,
+                bears_on: bears_on.clone(),
             }),
             Request::Loft(request) => {
                 let computed = reports
@@ -330,7 +374,8 @@ impl Plan {
             responses: Vec::new(),
         };
         let Some(stage) = &input.stage else {
-            let at = input.after.as_ref().map_or(log.stages.len(), |after| {
+            let unnamed = || gated::place(log, input).unwrap_or(log.stages.len());
+            let at = input.after.as_ref().map_or_else(unnamed, |after| {
                 log.stages
                     .iter()
                     .position(|file| &file.stage.id == after)
@@ -349,6 +394,7 @@ impl Plan {
                 StageFile {
                     stage: block,
                     blocks: Vec::new(),
+                    runs: Vec::new(),
                 },
             );
             return key;

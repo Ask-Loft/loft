@@ -13,6 +13,7 @@ mod handoff;
 mod hook;
 mod mode;
 mod plan;
+mod runs;
 mod spec;
 mod store;
 
@@ -111,6 +112,7 @@ fn answer(hook: &Hook, input: &Input) -> Value {
             let _ = mode::forget(hook);
             let _ = spec::forget(hook);
             guard::forget(hook);
+            runs::forget(hook);
             json!({})
         }
         "PostCompact" => {
@@ -119,6 +121,7 @@ fn answer(hook: &Hook, input: &Input) -> Value {
         }
         "PermissionRequest" => plan::decide(hook, input.port),
         "PostToolUseFailure" => {
+            runs::end(hook);
             let events: Vec<Value> = spec::heard(hook, at)
                 .ok()
                 .flatten()
@@ -138,6 +141,7 @@ fn answer(hook: &Hook, input: &Input) -> Value {
             };
             let mode = mode::heard(hook).ok().flatten();
             let committed = if event == "PostToolUse" {
+                runs::end(hook);
                 guard::after_tool(hook, at)
             } else {
                 Vec::new()

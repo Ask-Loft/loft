@@ -1,11 +1,14 @@
 //! Where each event of a batch is kept: its agent's working tree, that tree's open Yard Log, the
-//! stage the event counts toward and the submissions open as it arrives, each worked out once
-//! for the batch.
+//! stage the event counts toward, the submissions open as it arrives and where it lies on an
+//! Assembly's line, each worked out once for the batch.
 
 use std::collections::HashMap;
 use std::path::Path;
 
 use serde_json::Value;
+use yardlog::assembly::placement;
+use yardlog::session::placed::Placed;
+use yardlog::session::totals::Toward;
 use yardlog::{YardLog, query, stages};
 use yardlog_store::git::YardGit;
 use yardlog_store::home::Home;
@@ -14,12 +17,23 @@ use yardlog_store::{Held, Place, YardStore};
 use crate::yard::session::event::{Event, Who, agent_of};
 use crate::yard::working_tree;
 
-/// Where an event is kept: its agent's tree and branch, the stage it counts toward and the
-/// submissions open as it arrives.
+/// Where an event is kept: its agent's tree and branch, the stage it counts toward, the
+/// submissions open as it arrives, and where it lies on an Assembly's line.
 pub(super) struct Arrival {
     pub(super) store: YardStore,
     pub(super) stage: Option<String>,
     pub(super) open: Vec<String>,
+    pub(super) placed: Option<Placed>,
+}
+
+impl Arrival {
+    pub(super) fn toward(&self) -> Toward<'_> {
+        Toward {
+            stage: self.stage.as_deref(),
+            open: &self.open,
+            placed: self.placed.as_ref(),
+        }
+    }
 }
 
 /// What the stage an event counts toward depends on: its directory's Yard Log, its agent,
@@ -63,19 +77,21 @@ impl<'a> StageQuery<'a> {
 
     /// The stage counted, by its key: the agent's working stage, or, as a subagent's run
     /// starts, the stage that run starts in. A posted task that is not text counts toward none.
-    fn stage(&self, log: &YardLog) -> Option<String> {
+    /// Where the stage lies in an Assembly's Yard Log, also where the event lies on its line.
+    fn place(&self, log: &YardLog) -> (Option<String>, Option<Placed>) {
         let agent = agent_of(self.host, self.session, self.who);
         let task = match self.task {
             Named::None => None,
             Named::Task(id) => Some(id),
-            Named::Unusable => return None,
+            Named::Unusable => return (None, None),
         };
         let stage = if self.starting {
             stages::starting_stage(log, &agent, task)
         } else {
             stages::working_stage(log, &agent, task)
         };
-        stage.map(|stage| stage.to_string())
+        let placed = stage.and_then(|_| placement::place(log, &agent));
+        (stage.map(|stage| stage.to_string()), placed)
     }
 }
 
@@ -125,7 +141,7 @@ pub(super) fn arrivals(
         .collect();
     // Each tree's Yard Log, with its open submissions, worked out once for the batch.
     let mut opened: HashMap<&str, Opened> = HashMap::new();
-    let mut stages: HashMap<StageQuery, Option<String>> = HashMap::new();
+    let mut stages: HashMap<StageQuery, (Option<String>, Option<Placed>)> = HashMap::new();
     events
         .iter()
         .zip(&dirs)
@@ -141,12 +157,13 @@ pub(super) fn arrivals(
                     Some((store, log, submissions))
                 })
                 .as_ref()?;
-            let stage = stages
+            let (stage, placed) = stages
                 .entry(StageQuery::of(event, dir))
-                .or_insert_with_key(|query| query.stage(log));
+                .or_insert_with_key(|query| query.place(log));
             Some(Arrival {
                 stage: stage.clone(),
                 open: submissions.clone(),
+                placed: placed.clone(),
                 store: store.clone(),
             })
         })

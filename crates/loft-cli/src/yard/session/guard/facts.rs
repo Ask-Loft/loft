@@ -8,9 +8,10 @@ use loftspec::change::publish::ReadTree;
 use loftspec::codec::Files;
 use loftspec::inspect::lint::Severity;
 use loftspec_store::repository::GitCommand;
-use yardlog::guards::{Approval, Gate, Level, Plans};
+use yardlog::guards::{Approval, Gate, Plans};
 use yardlog::log::{Block, Given, Happened, Response};
 use yardlog::record::body::{Body, Kind, Recorded, Verdict, View};
+use yardlog::strictness::Level;
 use yardlog::{Act, Agent, Time, YardLog, query};
 
 /// The level `loft.guards` names in the local configuration of the repository at `root`, and
@@ -88,11 +89,16 @@ pub fn plans(log: &YardLog, agent: &Agent, warned_in_stage: bool) -> Plans {
 /// Whether the tree at `root` has a state root: its specification reads and its references
 /// resolve.
 pub fn has_state_root(root: &Path) -> bool {
+    state_root_at(root).is_some()
+}
+
+/// The state root of the tree at `root`, where its specification reads and its references
+/// resolve.
+pub fn state_root_at(root: &Path) -> Option<String> {
     crate::stop::read_files(root)
         .ok()
         .as_ref()
         .and_then(state_root)
-        .is_some()
 }
 
 /// The state root of the tree `files`, where its specification reads and its references

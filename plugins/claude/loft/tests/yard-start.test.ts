@@ -16,16 +16,30 @@ test('a loft with no yard commands leaves Yard Client off, registers no tool and
   await start($)
   expect(w.state.tools).toEqual([])
   expect(w.state.toasts).toHaveLength(1)
-  expect(w.state.toasts[0]).toMatch(new RegExp(`Yard Client is off: the loft plugin ${PLUGIN_VERSION.replaceAll('.', '\\.')} speaks the yard protocol 1–4, and \`loft\` runs loft .*, which has no yard commands\\. To use Yard Client, bring loft up to date, or set the loft plugin's loftCommand setting\\.`))
+  expect(w.state.toasts[0]).toMatch(new RegExp(`Yard Client is off: the loft plugin ${PLUGIN_VERSION.replaceAll('.', '\\.')} speaks the yard protocol 1–5, and \`loft\` runs loft .*, which has no yard commands\\. To use Yard Client, bring loft up to date, or set the loft plugin's loftCommand setting\\.`))
   const denied = await $.tool.call({ tool: 'mcp__loft__yard_read' })
   expect(denied.deny ?? denied.text).toMatch(/Yard Client is off/)
 })
 
 test('a loft of a newer protocol than the plugin speaks leaves Yard Client off and names the plugin to update', async ($, on) => {
-  const w = world(on, { protocol: 5 })
+  const w = world(on, { protocol: 6 })
   await start($)
   expect(w.state.tools).toEqual([])
-  expect(w.state.toasts[0]).toMatch(/runs loft 2\.2\.1, which speaks the yard protocol 5\. To use Yard Client, bring the loft plugin up to date/)
+  expect(w.state.toasts[0]).toMatch(/runs loft 2\.2\.1, which speaks the yard protocol 6\. To use Yard Client, bring the loft plugin up to date/)
+})
+
+test('a loft of protocol 5 adds yard_assembly to the six tools, and a loft of an earlier protocol leaves it out', async ($, on) => {
+  const w = world(on, { protocol: 5 })
+  await start($)
+  expect(w.state.tools.map(tool => tool.name)).toEqual(['yard_read', 'yard_write', 'yard_wait', 'yard_withdraw', 'yard_close', 'yard_published', 'yard_assembly'])
+  expect(w.state.toasts).toEqual([])
+})
+
+test('a loft of protocol 4 is offered no yard_assembly', async ($, on) => {
+  const w = world(on, { protocol: 4 })
+  await start($)
+  expect(w.state.tools.map(tool => tool.name)).not.toContain('yard_assembly')
+  expect(w.state.tools).toHaveLength(6)
 })
 
 test('a loftCommand that cannot be run leaves Yard Client off and names the setting', async ($, on) => {
@@ -502,6 +516,42 @@ test('a tool given a tree runs its command with --tree naming it, and a tool giv
   }
   const schemas = w.state.tools.map(each => each.inputSchema as { properties: Record<string, { type: string }> })
   for (const schema of schemas) expect(schema.properties.tree?.type).toBe('string')
+})
+
+/** The page's address a start gives for the Assembly it started. */
+const STARTED = 'http://127.0.0.1:7411/#tree=%2Fwork%2Fshelf&branch=feat%2Fshelf'
+
+test("yard_assembly's start runs loft yard assembly start, opening Yard Log on the default base, and shows the Assembly's page in Desktop's browser pane once", async ($, on) => {
+  const w = world(on, { protocol: 5 })
+  w.state.surfaces = ['desktop']
+  const started = { schema: 'loft-yard-assembly-start/1', outcome: 'started', errors: [], revision: 1, assembly: { key: 'k', short: 'abcdef', name: 'Shelf' }, page: { available: true, port: 7411, url: STARTED } }
+  w.state.answers.assembly = { doc: started }
+  await start($)
+  const answered = await $.tool.call({ tool: 'mcp__loft__yard_assembly', action: 'start', name: 'Shelf' } as never)
+  await w.clock.settle()
+  expect(JSON.parse(String((answered as { result?: unknown }).result))).toEqual(started)
+  const ran = w.state.runs.find(run => run.argv.includes('assembly'))!
+  expect(ran.argv.slice(ran.argv.indexOf('yard') + 1, ran.argv.indexOf('yard') + 5)).toEqual(['assembly', 'start', '--name', 'Shelf'])
+  expect(flagOf(ran.argv, '--default-base')).toBeDefined()
+  expect(w.state.browser.calls.map(call => call.tool)).toEqual(['tabs_context', 'preview_start'])
+  expect(w.state.browser.calls[1]!.args.url).toBe(STARTED)
+  // A page already showing the Assembly is shown again, not opened a second time.
+  await $.tool.call({ tool: 'mcp__loft__yard_assembly', action: 'start' } as never)
+  await w.clock.settle()
+  expect(w.state.browser.calls.slice(2).map(call => call.tool)).toEqual(['tabs_context', 'navigate'])
+  expect(w.state.browser.tabs.size).toBe(1)
+})
+
+test('a refused start shows no page and returns the refusal as the tool error', async ($, on) => {
+  const w = world(on, { protocol: 5 })
+  w.state.surfaces = ['desktop']
+  const refused = { schema: 'loft-yard-assembly-start/1', outcome: 'refused', errors: [{ kind: 'exists', message: 'the branch `feat/shelf` already has a Yard Log; cut a branch for it first' }] }
+  w.state.answers.assembly = { doc: refused, exitCode: 1 }
+  await start($)
+  const answered = await $.tool.call({ tool: 'mcp__loft__yard_assembly', action: 'start' } as never)
+  await w.clock.settle()
+  expect((answered as { deny?: string }).deny).toMatch(/already has a Yard Log/)
+  expect(w.state.browser.calls).toEqual([])
 })
 
 test('a registration whose answer names no top is posted again at the next beat', async ($, on) => {

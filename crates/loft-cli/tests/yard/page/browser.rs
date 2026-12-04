@@ -1,6 +1,7 @@
 //! The page in a real browser: `loft yard serve` serves two trees' Yard Logs, and the Playwright
 //! suite in `crates/loft-cli/yard-page-tests/browser/` drives a headless Chromium against it,
-//! writing to Yard Log as an agent does through the same `loft` while the page is open. It is
+//! writing to Yard Log as an agent does through the same `loft` while the page is open. A second
+//! run serves an Assembly walked from Order to Specify and drives its records and costs. It is
 //! ignored by default, since it needs Node.js and the browser Playwright installs; run it with
 //! `npm ci` and `npx playwright install chromium` done in `yard-page-tests/`, then
 //! `cargo nextest run -p loft-cli --run-ignored only -E 'test(/yard::page::browser::/)'`.
@@ -14,6 +15,8 @@ use software_plant::{Clock, GitScenario};
 
 use crate::common::served::Served;
 use crate::common::yard::Yard;
+use crate::common::yard::events::{event, post, tokens};
+use crate::yard::assembly::{approve, assembly, gated, moving, specified, started_with};
 
 /// The Yard Log the page opens on: an active stage with a note, a planned one, and a question
 /// sent to the person.
@@ -85,14 +88,61 @@ fn the_page_meets_its_criteria_in_a_headless_browser() {
         "other": driver(&other),
         "unserved": unserved_driver,
     });
+    run_suite(&yard, "page.spec.js", &setup);
+}
+
+/// Runs the Playwright file `spec` against the page server `setup` names, kept in `yard`'s home.
+fn run_suite(yard: &Yard, spec: &str, setup: &Value) {
     let file = yard.scratch.home().join("browser-setup.json");
     fs::write(&file, setup.to_string()).unwrap();
     let tests = Path::new(env!("CARGO_MANIFEST_DIR")).join("yard-page-tests");
     let status = Command::new("npm")
-        .args(["run", "browser"])
+        .args(["run", "browser", "--", spec])
         .current_dir(&tests)
         .env("YARD_BROWSER_SETUP", &file)
         .status()
         .expect("npm runs the Playwright suite");
     assert!(status.success(), "the Playwright suite failed: {status}");
+}
+
+/// A request of session `s1`'s main agent, of one token of each count, at second `second`.
+fn request(yard: &Yard, second: u32) -> Value {
+    let fields = json!({ "model": "opus", "tokens": tokens(1, 1, 1, 1) });
+    event(yard, "request", second, &fields)
+}
+
+#[test]
+#[ignore = "drives the page in a headless browser through Playwright, which needs Node.js"]
+fn an_assemblys_records_and_costs_meet_their_criteria_in_a_headless_browser() {
+    // An Assembly whose intent the person rejected once with a reason and agreed at its second
+    // version, at Specify with its spec diff sent; a request counted in each of its cycles.
+    let yard = started_with(Yard::with_spec());
+    let tree = yard.scratch.0.display().to_string();
+    let served = Served::start(&yard, &["--tree", &tree]);
+    post(&served, &[request(&yard, 1)]);
+    yard.write(
+        "s1",
+        &gated("intent", "order", "intent-agreed"),
+        &["--send"],
+    );
+    let rejected =
+        json!([{"block": "intent", "verdict": "rejected", "reason": "Say who shares it."}]);
+    yard.answer("s1", &rejected.to_string());
+    let agreed = json!([{"id": "intent", "kind": "approval", "stage": "order", "title": "Shelf",
+                         "markdown": "Readers keep a shelf of books.\n\nThey share it by a link.",
+                         "gate": "intent-agreed"}]);
+    yard.write("s1", &agreed.to_string(), &["--send"]);
+    approve(&yard, "intent");
+    yard.write("s1", &moving("order", "specify"), &[]);
+    post(&served, &[request(&yard, 2)]);
+    yard.write("s1", &specified("view", "spec"), &["--send"]);
+    let setup = json!({
+        "url": format!("http://127.0.0.1:{}/", served.port),
+        "token": served.token(),
+        "tree": yard.scratch.0.canonicalize().unwrap(),
+        "branch": crate::common::yard::BRANCH,
+        "assembly": assembly(&yard)["key"],
+        "driver": driver(&yard),
+    });
+    run_suite(&yard, "assembly.spec.js", &setup);
 }

@@ -5,6 +5,7 @@
 //! `loft yard answer`, on the channel `page`. Each session's activity says whether the session
 //! has stopped, unheard for a minute, so that the page ends what it left going on.
 
+pub mod assembly;
 pub mod markdown;
 pub mod token_sums;
 
@@ -25,7 +26,7 @@ use crate::yard::branch::Branch;
 use crate::yard::caller::{Caller, Continuations};
 use crate::yard::commands::answer::{OUTCOME, PARTLY, Recorded, answer_input, record};
 use crate::yard::commands::consultation;
-use crate::yard::commands::read::{SCHEMA as READ_SCHEMA, settler, shown};
+use crate::yard::commands::read::{SCHEMA as READ_SCHEMA, settler, shown, with_models};
 use crate::yard::failure::Failure;
 use crate::yard::page::render_log::Selection;
 use crate::yard::page::served::is_served;
@@ -146,40 +147,60 @@ fn shown_with_versions(branch: &Branch, held: Held, inherited: bool) -> Result<V
     };
     let continuations = Continuations::read(Home::from_env().as_ref())?;
     let stages = consultation::titled(&held);
+    let layout = match &held {
+        Held::Log(log) => token_sums::placing::Layout::of(log),
+        Held::Newer(_) | Held::Absent => token_sums::placing::Layout::default(),
+    };
     let mut fields = shown(branch, held, &selection, &continuations)?.0;
     markdown::render_document(&mut fields);
     let activity = session_files::read(&branch.store, SessionFile::Activity);
     let totals = session_files::read(&branch.store, SessionFile::Tokens);
+    with_models(&mut fields, &totals);
     fields["tokenSums"] = token_sums::sums(&totals, &activity);
+    layout.fill(&mut fields["tokenSums"]);
     fields["consultationSums"] = consultation::report(&branch.store, &activity, &stages).into();
     fields["activity"] = Value::Array(activity);
     fields["inherited"] = json!(inherited);
     Ok(fields)
 }
 
+/// What the page sent, as JSON, with the branch of the served tree it names: `{ tree, branch }`,
+/// where the branch is the one the tree is on, since the page changes only that branch's Yard Log
+/// and never one it inherited.
+fn sent_to_branch(
+    home: &Home,
+    body: &[u8],
+    port: u16,
+    schema: &str,
+) -> Result<(Value, Branch), Response> {
+    let Ok(sent) = serde_json::from_slice::<Value>(body) else {
+        return Err(Response::refused(
+            400,
+            "input",
+            "the request's body is not JSON",
+        ));
+    };
+    let tree = served_tree(home, sent["tree"].as_str())?;
+    let branch = Branch::locate(&tree, Beyond { port })
+        .map_err(|failure| answer_failure(failure, schema))?;
+    if sent["branch"].as_str() != Some(branch.store.branch()) {
+        return Err(Response::refused(
+            409,
+            "inherited",
+            "the page changes only the Yard Log of the branch the tree is on",
+        ));
+    }
+    Ok((sent, branch))
+}
+
 /// Records the answers and decisions the page sent: `{ tree, branch, answers }`, each
 /// answer as `loft yard answer` takes it, and keeps in `sessions` the end of each session's plan
 /// mode that an approval makes.
 pub fn answer(home: &Home, sessions: &Sessions, body: &[u8], port: u16) -> Response {
-    let Ok(sent) = serde_json::from_slice::<Value>(body) else {
-        return Response::refused(400, "input", "the request's body is not JSON");
-    };
-    let tree = match served_tree(home, sent["tree"].as_str()) {
-        Ok(tree) => tree,
+    let (sent, branch) = match sent_to_branch(home, body, port, ANSWER_SCHEMA) {
+        Ok(found) => found,
         Err(refused) => return refused,
     };
-    let beyond = Beyond { port };
-    let branch = match Branch::locate(&tree, beyond) {
-        Ok(branch) => branch,
-        Err(failure) => return answer_failure(failure, ANSWER_SCHEMA),
-    };
-    if sent["branch"].as_str() != Some(branch.store.branch()) {
-        return Response::refused(
-            409,
-            "inherited",
-            "the page takes answers only for the Yard Log of the branch the tree is on",
-        );
-    }
     let named = match answer_input::read(&sent["answers"]) {
         Ok(named) => named,
         Err(failure) => return answer_failure(failure, ANSWER_SCHEMA),

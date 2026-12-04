@@ -6,6 +6,7 @@ mod common;
 
 mod addressing;
 mod boundary;
+mod commits_contract;
 mod concurrent_writes;
 mod delegation;
 mod files;
@@ -14,4 +15,5 @@ mod home;
 mod leases;
 #[cfg(unix)]
 mod lock_probe;
+mod reached_contract;
 mod session_files;

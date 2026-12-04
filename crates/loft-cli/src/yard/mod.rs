@@ -29,11 +29,14 @@ use yardlog::Time;
 
 use crate::finish::Finished;
 use commands::{
-    answer, close, consultation, continuation, page_command, protocol, published, read, task, wait,
-    withdraw, write,
+    answer, assembly, close, consultation, continuation, page_command, protocol, published, read,
+    task, wait, withdraw, write,
 };
 use failure::Failure;
 use hosts::{claude, codex, upgrade};
+
+/// The labels `loft publish` gives shipped Assemblies.
+pub use commands::assembly::labels;
 
 /// A `loft yard` command and its arguments.
 #[derive(Subcommand)]
@@ -71,6 +74,11 @@ pub enum YardAction {
     Published(args::PublishedArgs),
     /// Record the person's answers and decisions given in the agent host's own dialog.
     Answer(args::AnswerArgs),
+    /// Follow an Assembly along its line: start one on a branch of its own.
+    Assembly {
+        #[command(subcommand)]
+        action: assembly::Action,
+    },
     /// Record that a session continues one that ended, as after `/clear` or a resume.
     Continue(args::ContinueArgs),
     /// Report the protocol the `loft yard` commands speak, the yardlog formats they read and
@@ -105,6 +113,7 @@ pub fn run(root: &Path, action: YardAction) -> Finished {
         YardAction::Close(args) => close::run(root, args),
         YardAction::Published(args) => published::run(root, args),
         YardAction::Answer(args) => answer::run(root, args),
+        YardAction::Assembly { action } => assembly::run(root, action),
         YardAction::Continue(args) => continuation::run(&args),
         YardAction::Protocol(args) => protocol::run(root, &args),
         YardAction::Upgrade(args) => upgrade::run(root, &args),

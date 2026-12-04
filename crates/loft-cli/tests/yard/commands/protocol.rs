@@ -53,10 +53,10 @@ fn the_report_gives_loft_s_own_version() {
 #[test]
 fn the_report_lists_every_format_it_reads_and_names_the_one_it_writes() {
     let report = protocol(&Scratch::empty(), None);
-    assert_eq!(report["formats"]["writes"], "yardlog/2");
+    assert_eq!(report["formats"]["writes"], "yardlog/3");
     assert_eq!(
         report["formats"]["reads"],
-        serde_json::json!(["yardlog/1", "yardlog/2"])
+        serde_json::json!(["yardlog/1", "yardlog/2", "yardlog/3"])
     );
 }
 
@@ -156,8 +156,16 @@ fn host_aware_callers_and_adapter_descriptors_use_protocol_two_or_later() {
 }
 
 #[test]
-fn the_report_gives_protocol_four_for_listen_and_join() {
-    assert_eq!(protocol(&Scratch::empty(), None)["protocol"], 4);
+fn listen_and_join_use_protocol_four_or_later() {
+    let version = protocol(&Scratch::empty(), None)["protocol"]
+        .as_u64()
+        .unwrap();
+    assert!(version >= 4, "{version}");
+}
+
+#[test]
+fn the_report_gives_protocol_five_under_which_assembly_start_starts_an_assembly() {
+    assert_eq!(protocol(&Scratch::empty(), None)["protocol"], 5);
 }
 
 /// A Yard whose session `s1` keeps its working stage in another worktree, which it returns.
