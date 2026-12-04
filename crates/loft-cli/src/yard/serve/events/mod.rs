@@ -20,7 +20,9 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use serde_json::{Value, json};
+use yardlog::assembly::placement;
 use yardlog::session::adapter::Descriptor;
+use yardlog::session::placed::Placed;
 use yardlog::{YardLog, query, stages};
 use yardlog_store::git::YardGit;
 use yardlog_store::home::Home;
@@ -28,7 +30,7 @@ use yardlog_store::session::SessionFile;
 use yardlog_store::{Held, Place, YardStore};
 
 use yardlog::session::consult::{Consultation, Live};
-use yardlog::session::totals::Totals;
+use yardlog::session::totals::{Totals, Toward};
 
 use super::http::Response;
 use crate::yard::session::event::{Event, Who, agent_of};
@@ -78,12 +80,23 @@ pub struct Sessions {
     written: Newest,
 }
 
-/// Where an event is kept: its agent's tree and branch, the stage it counts toward and the
-/// submissions open as it arrives.
+/// Where an event is kept: its agent's tree and branch, the stage it counts toward, the
+/// submissions open as it arrives, and where it lies on an Assembly's line.
 struct Arrival {
     store: YardStore,
     stage: Option<String>,
     open: Vec<String>,
+    placed: Option<Placed>,
+}
+
+impl Arrival {
+    fn toward(&self) -> Toward<'_> {
+        Toward {
+            stage: self.stage.as_deref(),
+            open: &self.open,
+            placed: self.placed.as_ref(),
+        }
+    }
 }
 
 /// What the stage an event counts toward depends on: its directory's Yard Log, its agent,
@@ -127,19 +140,21 @@ impl<'a> StageQuery<'a> {
 
     /// The stage counted, by its key: the agent's working stage, or, as a subagent's run
     /// starts, the stage that run starts in. A posted task that is not text counts toward none.
-    fn stage(&self, log: &YardLog) -> Option<String> {
+    /// Where the stage lies in an Assembly's Yard Log, also where the event lies on its line.
+    fn place(&self, log: &YardLog) -> (Option<String>, Option<Placed>) {
         let agent = agent_of(self.host, self.session, self.who);
         let task = match self.task {
             Named::None => None,
             Named::Task(id) => Some(id),
-            Named::Unusable => return None,
+            Named::Unusable => return (None, None),
         };
         let stage = if self.starting {
             stages::starting_stage(log, &agent, task)
         } else {
             stages::working_stage(log, &agent, task)
         };
-        stage.map(|stage| stage.to_string())
+        let placed = stage.and_then(|_| placement::place(log, &agent));
+        (stage.map(|stage| stage.to_string()), placed)
     }
 }
 
@@ -189,7 +204,7 @@ fn arrivals(
         .collect();
     // Each tree's Yard Log, with its open submissions, worked out once for the batch.
     let mut opened: HashMap<&str, Opened> = HashMap::new();
-    let mut stages: HashMap<StageQuery, Option<String>> = HashMap::new();
+    let mut stages: HashMap<StageQuery, (Option<String>, Option<Placed>)> = HashMap::new();
     events
         .iter()
         .zip(&dirs)
@@ -205,12 +220,13 @@ fn arrivals(
                     Some((store, log, submissions))
                 })
                 .as_ref()?;
-            let stage = stages
+            let (stage, placed) = stages
                 .entry(StageQuery::of(event, dir))
-                .or_insert_with_key(|query| query.stage(log));
+                .or_insert_with_key(|query| query.place(log));
             Some(Arrival {
                 stage: stage.clone(),
                 open: submissions.clone(),
+                placed: placed.clone(),
                 store: store.clone(),
             })
         })
@@ -224,11 +240,11 @@ impl Kept {
     fn apply(
         &mut self,
         event: &Event,
-        arrival: (Option<&str>, &[String]),
+        toward: Toward<'_>,
         adapter: Option<&Descriptor>,
         live: &mut Live,
     ) -> Vec<SessionFile> {
-        let (stage, open) = arrival;
+        let stage = toward.stage;
         let mut changed = Vec::new();
         let activity = self
             .activity
@@ -240,7 +256,7 @@ impl Kept {
         let totals = self
             .totals
             .get_or_insert_with(|| Totals::new(&event.session));
-        if totals::count(totals, event, stage, open) {
+        if totals::count(totals, event, toward) {
             changed.push(SessionFile::Tokens);
         }
         let consultation = self
@@ -288,7 +304,7 @@ fn replay(home: &Home, session: &str) -> SessionKept {
             .or_default()
             .apply(
                 &logged.event,
-                (logged.stage, logged.open),
+                logged.toward(),
                 kept.adapter.as_ref(),
                 &mut kept.live,
             );
@@ -441,6 +457,9 @@ fn keep(
     line["branch"] = json!(branch);
     line["stage"] = json!(arrival.stage);
     line["submissions"] = json!(arrival.open);
+    if let Some(placed) = &arrival.placed {
+        line["placed"] = placed.json();
+    }
     let text = serde_json::to_vec(&line).map_err(|error| error.to_string())?;
     home.append_event(&event.session_key(), &text)
         .map_err(|error| error.to_string())?;
@@ -449,7 +468,7 @@ fn keep(
     let kept = session.logs.entry(place_key).or_default();
     let changed = kept.apply(
         event,
-        (arrival.stage.as_deref(), &arrival.open),
+        arrival.toward(),
         session.adapter.as_ref(),
         &mut session.live,
     );

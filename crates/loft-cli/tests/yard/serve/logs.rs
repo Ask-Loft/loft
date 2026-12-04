@@ -162,7 +162,7 @@ fn a_branch_s_yard_log_reads_as_loft_yard_read_gives_it_with_every_version() {
             tree(&yard.scratch)
         ))
         .json();
-    assert_eq!(read["schema"], "loft-yard-read/4");
+    assert_eq!(read["schema"], "loft-yard-read/5");
     assert_eq!(read["inherited"], false);
     let question = block(&read, "q1");
     let versions = question["versions"].as_array().unwrap();

@@ -31,7 +31,8 @@ import { waitingIn } from './waiting.js';
  *   onPick: (id: string) => void, onWaiting?: (blockKey?: string) => void,
  *   place?: { repository: string, main: boolean },
  *   chosen?: { stage?: string, block?: string },
- *   onChoose?: (stage: string, block?: string) => void }} LogContext
+ *   onChoose?: (stage: string, block?: string) => void,
+ *   marks?: import('./blocks.js').Marks }} LogContext
  */
 
 /**
@@ -110,6 +111,7 @@ export function logView(log, context) {
     waiting,
     branch: log.yardLog?.branch,
     onAnswer: answering ? (block) => answering(block.key) : undefined,
+    marks: context.marks,
   };
   const section = h('section', { class: ['yard-log', `view--${view}`], 'aria-labelledby': 'log-title' });
   add(
@@ -168,9 +170,18 @@ export function logHead(log, context) {
         marked ? [' · ', h('span', { class: 'changed-count' }, `${count(marked, 'block')} changed since your last visit`)] : null,
       ),
     ),
-    h('div', { class: 'head-controls' }, orderControl(context), waitControl(log, context)),
-    viewTabs(context),
+    ...headTools(log, context),
   ];
+}
+
+/**
+ * The controls at the head's right, each labeled above it, and the tabs of the views along its
+ * foot, which an Assembly's head shares with a plain Yard Log's.
+ * @param {any} log
+ * @param {LogContext} context
+ */
+export function headTools(log, context) {
+  return [h('div', { class: 'head-controls' }, orderControl(context), waitControl(log, context)), viewTabs(context)];
 }
 
 /** @typedef {'timeline' | 'gantt' | 'tokens' | 'consultation'} View */

@@ -5,7 +5,11 @@
 use std::fs;
 
 use crate::common::{Failed, Tree, read, try_write, write};
+use loft_ports::journal::Changes;
+use loft_ports::path::RelPath;
 use serde_json::json;
+use yardlog::assembly::labels::{AssemblyLabel, Labels};
+use yardlog::codec::labels::write_labels;
 use yardlog::codec::stage_file;
 use yardlog_store::YardStoreError;
 
@@ -30,7 +34,7 @@ fn yard_log_is_a_root_and_one_file_for_each_stage_named_by_its_key() {
     let log = read(&store);
     let folder = tree.top().join(".yard/main");
     let root = fs::read_to_string(folder.join("yardlog.yaml")).unwrap();
-    assert!(root.starts_with("format: yardlog/2\n"), "{root}");
+    assert!(root.starts_with("format: yardlog/3\n"), "{root}");
     assert!(root.contains(&log.root.key.to_string()), "{root}");
     let mut names: Vec<String> = fs::read_dir(&folder)
         .unwrap()
@@ -177,7 +181,7 @@ fn yard_log_of_a_newer_format_is_read_as_newer_and_refuses_every_write() {
     let store = planned(&tree);
     let path = tree.top().join(".yard/main/yardlog.yaml");
     let text = fs::read_to_string(&path).unwrap();
-    fs::write(&path, text.replacen("yardlog/2", "yardlog/9", 1)).unwrap();
+    fs::write(&path, text.replacen("yardlog/3", "yardlog/9", 1)).unwrap();
     let before = tree.scratch.snapshot();
     assert_eq!(
         store.read().unwrap(),
@@ -190,7 +194,7 @@ fn yard_log_of_a_newer_format_is_read_as_newer_and_refuses_every_write() {
     };
     let shown = error.to_string();
     assert!(
-        shown.contains("yardlog/9") && shown.contains("yardlog/2"),
+        shown.contains("yardlog/9") && shown.contains("yardlog/3"),
         "{shown}"
     );
     assert_eq!(tree.scratch.snapshot(), before);
@@ -215,4 +219,30 @@ fn a_write_whose_change_is_refused_changes_no_file() {
         "{refusal}"
     );
     assert_eq!(tree.scratch.snapshot(), before);
+}
+
+#[test]
+fn a_labels_file_is_saved_beside_the_root_through_the_journal_and_left_by_every_write() {
+    let tree = Tree::new();
+    let store = planned(&tree);
+    let key = read(&store).root.key;
+    let labels = |number| Labels::new(key, AssemblyLabel::new(number).unwrap(), Vec::new());
+    let written = store.write_labels(&labels(1)).unwrap();
+    assert_eq!(written.as_deref(), Some(".yard/main/labels.yaml"));
+    assert_eq!(store.labels().unwrap(), Some(labels(1)));
+    assert!(!store.journal().dir().exists());
+    assert_eq!(store.write_labels(&labels(1)).unwrap(), None);
+    // A save of the labels file interrupted after its journal committed is finished by a read.
+    let mut changes = Changes::default();
+    changes.write.insert(
+        RelPath::new(".yard/main/labels.yaml".to_owned()),
+        write_labels(&labels(2)).into_bytes(),
+    );
+    drop(store.journal().prepare(&changes).unwrap().commit().unwrap());
+    assert_eq!(store.labels().unwrap(), Some(labels(2)));
+    write(
+        &store,
+        &json!([{"id": "later", "kind": "note", "stage": "build", "markdown": "Later."}]),
+    );
+    assert_eq!(store.labels().unwrap(), Some(labels(2)));
 }

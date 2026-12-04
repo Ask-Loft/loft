@@ -3,9 +3,11 @@
 //! since the event logs belong to the machine (`events`). Then each Codex totals file of an open
 //! Yard Log whose session's events this machine keeps is written as replaying them counts it,
 //! whatever its totals format, since an earlier page server may have counted a zero it did not
-//! measure. Every other totals file of an older totals format is written in the current one, a
-//! Codex one with each zero cache-write count unavailable, since the file cannot tell which zeros
-//! were measured. A file whose text would not change keeps its bytes. While a page server holds
+//! measure. Every other totals file of a totals format before cache writes were classified,
+//! `yardtokens/2`, is written in the current one, a Codex one with each zero cache-write count
+//! unavailable, since the file cannot tell which zeros were measured; a file of `yardtokens/2`
+//! needs nothing, and the next request counted into it writes it in the current format. A file
+//! whose text would not change keeps its bytes. While a page server holds
 //! its lock, nothing is written: it appends to the event logs and would write its own counts over
 //! the files. Otherwise the step holds that lock until it has written the last file, so that no
 //! page server starts meanwhile.
@@ -130,7 +132,7 @@ fn settle(
                 .map(move |(key, file)| (branch, store, key, file))
         })
         .collect();
-    let older = |file: &Value| TotalsFormat::of(file).is_some_and(|f| f < TotalsFormat::CURRENT);
+    let older = |file: &Value| TotalsFormat::of(file).is_some_and(|f| f < CLASSIFIED);
     let first_older = files.iter().find(|(.., file)| older(file));
     let home = match (Home::from_env(), first_older) {
         (Some(home), _) => home,
@@ -197,17 +199,20 @@ fn pending(home: &Home) -> Result<Vec<String>, Unsettled> {
     Ok(pending)
 }
 
+/// The first totals format whose files tell a measured zero cache write from one not reported.
+const CLASSIFIED: TotalsFormat = TotalsFormat::new(2);
+
 /// The text the totals step writes for `file`, where it differs from the file's bytes: a Codex
 /// session's totals as replaying its events counts them, where this machine keeps events of it
-/// in the file's Yard Log, whatever the file's known totals format; else a file of an older
-/// totals format in the current one, with each zero cache-write count unavailable where its host
-/// is Codex, since the file cannot tell which zeros were measured.
+/// in the file's Yard Log, whatever the file's known totals format; else a file of a totals
+/// format before [`CLASSIFIED`] in the current one, with each zero cache-write count unavailable
+/// where its host is Codex, since the file cannot tell which zeros were measured.
 fn rewritten((_, store, key, file): &File<'_>, replays: &mut Replays<'_>) -> Option<String> {
     let format = TotalsFormat::of(file).filter(|format| *format <= TotalsFormat::CURRENT)?;
     let codex = file["host"] == "codex";
     let text = match replays.of(store, key).filter(|_| codex) {
         Some(replayed) => replayed.text(),
-        None if format < TotalsFormat::CURRENT => {
+        None if format < CLASSIFIED => {
             let mut totals = Totals::read(file);
             if codex {
                 totals.map_counts(Counts::without_zero_write);

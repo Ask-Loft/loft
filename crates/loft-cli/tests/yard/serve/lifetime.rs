@@ -338,7 +338,10 @@ fn server_json_gives_the_port_process_id_version_formats_and_addresses() {
     assert_eq!(named["port"], served.port);
     assert_eq!(named["pid"], served.child.id());
     assert_eq!(named["version"], VERSION);
-    assert_eq!(named["formats"], json!(["yardlog/1", "yardlog/2"]));
+    assert_eq!(
+        named["formats"],
+        json!(["yardlog/1", "yardlog/2", "yardlog/3"])
+    );
 }
 
 #[test]
@@ -350,7 +353,7 @@ fn the_version_is_reported_without_the_control_token() {
     assert_eq!(version.json()["loft"], VERSION);
     assert_eq!(
         version.json()["formats"]["reads"],
-        json!(["yardlog/1", "yardlog/2"])
+        json!(["yardlog/1", "yardlog/2", "yardlog/3"])
     );
 }
 

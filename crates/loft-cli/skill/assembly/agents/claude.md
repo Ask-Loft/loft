@@ -1,0 +1,28 @@
+## Claude Code adaptation
+
+Claude Code offers this skill as the command `/loft:assembly`.
+
+Start the Assembly with `mcp__loft__yard_assembly`, the `action` `start` and, where the person
+gave one, its `name`. It gives the Assembly's `key` and the `short` form of it, its `name`, the
+`branch`, the `base` branch, each stage's key and the `page`'s address, and the Loft plugin shows
+the page on the Assembly beside the session. Where `yard_assembly` is not offered, the `loft`
+the plugin runs is older than Assemblies: tell the person to bring `loft` up to date.
+
+Send the Assembly back with `mcp__loft__yard_assembly`, the `action` `back`, the station's id as
+`to` and the person's reason as `reason`. It records the return as the person's, made in the chat
+and recorded by you.
+
+Pause the Assembly with `mcp__loft__yard_assembly`, the `action` `pause` and, where the person
+gave one, their `reason`; resume it with the `action` `resume`. Each is recorded as the person's,
+made in the chat and recorded by you. While the Assembly is paused, the Loft plugin's hook refuses
+every other tool call but `yard_read`.
+
+Record the pull request with `mcp__loft__yard_assembly`, the `action` `pr`, its `url`, `number`
+and `state` as the forge gives them and the `commit` you pushed. Record its merge with the `state`
+`merged`, the `mergeCommit` and `mergedAt`; record its closing with the `state` `closed`.
+
+Drop the Assembly with `mcp__loft__yard_close` and the person's reason as `drop`. Only an
+Assembly's Yard Log takes a drop.
+
+Read and write the Assembly's Yard Log with `yard_read`, `yard_write` and `yard_wait`, as the
+`yard` skill describes.

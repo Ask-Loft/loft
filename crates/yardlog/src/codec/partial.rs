@@ -65,10 +65,16 @@ impl YardLog {
             .flat_map(|file| file.blocks.iter_mut())
             .flat_map(|block| block.versions.iter_mut());
         for version in versions {
-            if let Body::Decision(decision) = &mut version.body {
-                decision.question = decision
-                    .question
-                    .filter(|question| held.contains(&question.key()));
+            match &mut version.body {
+                Body::Decision(decision) => {
+                    decision.question = decision
+                        .question
+                        .filter(|question| held.contains(&question.key()));
+                }
+                Body::Task(task) => {
+                    task.closes = task.closes.filter(|issue| held.contains(&issue.key()));
+                }
+                _ => {}
             }
         }
     }

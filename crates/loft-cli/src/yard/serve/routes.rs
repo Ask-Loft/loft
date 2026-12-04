@@ -9,6 +9,8 @@
 //! - `GET /api/log?tree=<dir>&branch=<name>[&base=<branch>]`: a branch's Yard Log.
 //! - `GET /api/stream`: the stream of changes.
 //! - `POST /api/answer`: the person's answers and decisions, `{ tree, branch, answers }`.
+//! - `POST /api/assembly/pause`, `/resume` and `/back`: the person's pause, resume and return
+//!   of an Assembly, `{ tree, branch, reason }`, a return with `to`, the station it goes back to.
 //! - `POST /api/register`: a tree to serve, `{ tree }`, answered with the top of its worktree by
 //!   its real path and as the request spelled it, and the real path of each tree served.
 //! - `POST /api/heard`: a session live, `{ session, host }`, answered with the real path of each
@@ -24,6 +26,7 @@ use serde_json::{Value, json};
 use super::guard::{Access, admit};
 use super::http::{self, Request, Response};
 use super::listener::{Connection, Reached};
+use super::logs::assembly::Asked;
 use super::stream::stream;
 use super::{Server, assets, logs, trees};
 use crate::yard::commands::protocol;
@@ -106,6 +109,9 @@ fn respond(server: &Server, request: &Request, reached: Reached) -> Response {
             server.port,
         ),
         ("POST", "/api/answer") => logs::answer(home, &server.sessions, &request.body, server.port),
+        ("POST", "/api/assembly/pause") => assembly(server, Asked::Pause, &request.body),
+        ("POST", "/api/assembly/resume") => assembly(server, Asked::Resume, &request.body),
+        ("POST", "/api/assembly/back") => assembly(server, Asked::Back, &request.body),
         ("POST", "/api/register") => register(server, &request.body),
         ("POST", "/api/heard") => heard(server, &request.body),
         ("POST", "/api/events") => server.sessions.record(home, &request.body),
@@ -144,6 +150,12 @@ fn register(server: &Server, body: &[u8]) -> Response {
         }
         Err(failure) => failed(failure),
     }
+}
+
+/// Records what the page asked of an Assembly. Its Yard Log changed, which the watch carries to
+/// every open page.
+fn assembly(server: &Server, asked: Asked, body: &[u8]) -> Response {
+    logs::assembly::act(&server.home, asked, body, server.port)
 }
 
 /// Records that the session a mod names is live: its beat, every 5 seconds.

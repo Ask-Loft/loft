@@ -1,0 +1,118 @@
+//! An Assembly's gates, as a read derives them from its blocks: a gate passes when the person
+//! approves the block that serves it, waits on the person while that block is sent and not yet
+//! decided, and is not reached otherwise. A return to the station a gate ends or opens, or to a
+//! station before it, leaves the gate unpassed until it is approved again.
+
+use crate::actor::act::Time;
+use crate::log::{Block, Given, Response, Version, YardLog, order};
+use crate::query;
+use crate::record::body::{Body, Verdict};
+use crate::record::keys::Key;
+use crate::record::line::{GateId, INTENT_AGREED};
+
+/// Where a gate stands.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum GateState {
+    NotReached,
+    Waiting,
+    Passed,
+}
+
+impl GateState {
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::NotReached => "not reached",
+            Self::Waiting => "waits on you",
+            Self::Passed => "passed",
+        }
+    }
+}
+
+/// The gate a block serves, where it serves one.
+#[must_use]
+pub fn served(block: &Block) -> Option<&GateId> {
+    match &block.current().body {
+        Body::Approval(approval) => approval.gate.as_ref(),
+        Body::Plan(plan) => plan.gate.as_ref(),
+        _ => None,
+    }
+}
+
+/// When the latest return that unpasses `gate` was made: one to the station the gate ends or
+/// opens, or to a station before it.
+fn unpassed_since(log: &YardLog, gate: &GateId) -> Option<(Time, Key)> {
+    let assembly = log.assembly()?;
+    let (holder, _) = assembly.line.station_of_gate(gate)?;
+    assembly
+        .returns
+        .iter()
+        .filter(|back| {
+            assembly
+                .line
+                .station(&back.to)
+                .is_some_and(|(to, _)| to <= holder)
+        })
+        .map(|back| order(&back.deed.act, back.key.key()))
+        .max()
+}
+
+/// The approval that passed `gate`, with the block it decided: the latest approval that counts
+/// for a block serving the gate, given after the last return that unpassed it.
+#[must_use]
+pub fn passing<'a>(log: &'a YardLog, gate: &GateId) -> Option<(&'a Block, &'a Response)> {
+    let since = unpassed_since(log, gate);
+    log.blocks()
+        .filter(|block| served(block) == Some(gate))
+        .filter_map(|block| query::counted(log, block).map(|response| (block, response)))
+        .filter(|(_, response)| {
+            matches!(
+                response.given,
+                Given::Outcome {
+                    verdict: Verdict::Approved,
+                    ..
+                }
+            )
+        })
+        .filter(|(_, response)| {
+            since.is_none_or(|at| order(&response.act, response.key.key()) > at)
+        })
+        .max_by_key(|(_, response)| order(&response.act, response.key.key()))
+}
+
+/// Where `gate` stands: passed, waiting on the person while a block serving it is held by an
+/// open submission and not decided, and not reached otherwise.
+#[must_use]
+pub fn state(log: &YardLog, gate: &GateId) -> GateState {
+    if passing(log, gate).is_some() {
+        return GateState::Passed;
+    }
+    let waiting = log.blocks().any(|block| {
+        served(block) == Some(gate)
+            && query::open_holder(log, block.key).is_some()
+            && query::counted(log, block).is_none()
+    });
+    if waiting {
+        GateState::Waiting
+    } else {
+        GateState::NotReached
+    }
+}
+
+/// The Assembly's intent: the block serving the gate intent agreed, which ends the line's first
+/// station, and the version of it the person approved, where the gate has passed.
+#[must_use]
+pub fn intent(log: &YardLog) -> Option<(&Block, &Version)> {
+    let line = &log.assembly()?.line;
+    let gate = line
+        .ending_gate(0)
+        .filter(|gate| gate.as_str() == INTENT_AGREED)?;
+    let (block, response) = passing(log, gate)?;
+    let approved = order(&response.act, response.key.key());
+    block
+        .ordered()
+        .into_iter()
+        .rev()
+        .find(|version| order(&version.act, version.key.key()) < approved)
+        .map(|version| (block, version))
+}

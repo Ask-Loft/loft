@@ -15,7 +15,7 @@ mod stopped;
 mod yard;
 
 pub use base::{Base, BaseCall, BaseFile};
-pub use head::{Head, HeadCall, Logged};
+pub use head::{COMMITS_FORMAT, Changed, Head, HeadCall, Logged, Made};
 pub use launcher::ALIAS as LAUNCHER_ALIAS;
 pub use stopped::{IndexEntry, LockBlob, Operation, Stopped, StoppedCall};
 pub use yard::{Yard, YardCall};

@@ -55,6 +55,16 @@ pub fn agent_event(agent: &yardlog::Agent, dir: &str, kind: &str, at: Time) -> V
     event
 }
 
+/// The `shell` event of `agent` in `dir` at `at`, for a shell command of an Assembly that runs
+/// no declared check (the Feature "Record an Assembly's checks"): the programs `command` runs,
+/// and nothing else of it.
+pub fn shell_event(agent: &yardlog::Agent, dir: &str, command: &str, at: Time) -> Value {
+    let mut event = agent_event(agent, dir, "shell", at);
+    let programs = super::consult::programs(&super::consult::commands_of(command));
+    event["programs"] = serde_json::json!(programs);
+    event
+}
+
 /// A wire request's host: omitted fields retain the legacy identity; invalid fields do not.
 pub fn host_in(value: &Value) -> Result<&str, &'static str> {
     let host = match value.get("host") {
@@ -161,6 +171,11 @@ impl Event {
     /// The names of the `loft` subcommands a shell command's start runs.
     pub fn loft(&self) -> Vec<String> {
         strings(&self.posted["loft"])
+    }
+
+    /// The programs a `shell` event's command runs.
+    pub fn programs(&self) -> Vec<String> {
+        strings(&self.posted["programs"])
     }
 
     /// Whether a file edit's start edits a file under the tree's `spec/`: none for any other

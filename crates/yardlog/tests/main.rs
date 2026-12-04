@@ -5,6 +5,7 @@ mod common;
 
 mod agents;
 mod answers;
+mod assembly;
 mod block_kinds;
 mod boundaries;
 mod files;

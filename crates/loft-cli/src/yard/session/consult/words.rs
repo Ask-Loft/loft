@@ -195,6 +195,31 @@ fn is_loft(word: &str) -> bool {
             .any(|end| word.ends_with(end))
 }
 
+/// The words a simple command gives `loft`, where it runs `loft` by its name or a path to it:
+/// those after the program and the assignments before it; none for any other command.
+pub fn loft_args(words: &[Word]) -> Option<&[Word]> {
+    let n = assignments(words);
+    let first = words.get(n)?;
+    (!first.quoted && is_loft(&first.text)).then(|| &words[n + 1..])
+}
+
+/// The programs the simple commands run, each named once, in the order they run: each one's
+/// first word after any environment assignments, and none of the words after it. A command that
+/// only assigns variables, and a subshell's `(` and `)`, run none.
+pub fn programs(commands: &[Vec<Word>]) -> Vec<String> {
+    let mut programs: Vec<String> = Vec::new();
+    for words in commands {
+        let Some(first) = words.get(assignments(words)) else {
+            continue;
+        };
+        let subshell = !first.quoted && (first.text == "(" || first.text == ")");
+        if !subshell && !first.text.is_empty() && !programs.contains(&first.text) {
+            programs.push(first.text.clone());
+        }
+    }
+    programs
+}
+
 /// The `loft` subcommands the simple commands run, each named once, in the order they run.
 pub fn loft_names(commands: &[Vec<Word>]) -> Vec<String> {
     let mut variables: HashMap<String, String> = HashMap::new();

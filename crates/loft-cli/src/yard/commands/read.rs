@@ -6,25 +6,29 @@
 //! read then gives each `loft` block's report by its size unless `--reports` asks for it, while
 //! the page server keeps every report for the page to draw.
 
+use std::collections::BTreeSet;
 use std::path::Path;
 
 use serde_json::{Value, json};
-use yardlog::{Actor, Format, YardLog, YardLogKey};
+use yardlog::record::body::Body;
+use yardlog::{Actor, Format, Key, YardLog, YardLogKey};
 use yardlog_store::git::YardGit;
 use yardlog_store::home::Home;
+use yardlog_store::session::SessionFile;
 use yardlog_store::{Held, Place};
 
 use crate::finish::Finished;
 use crate::out::format::Output;
 use crate::yard::args::{Beyond, ReadArgs, ReadDetails, Runner};
-use crate::yard::branch::{Branch, revision_of};
+use crate::yard::branch::{Branch, log_of, revision_of};
 use crate::yard::caller::{Caller, Continuations, LastRead};
 use crate::yard::failure::{self, Failure};
 use crate::yard::page::briefing::{Where, briefing};
 use crate::yard::page::render_log::{Selection, closed_by, root, stages, submissions};
+use crate::yard::session::{session_files, totals};
 use crate::yard::working_tree::{Follows, target};
 
-pub const SCHEMA: &str = "loft-yard-read/4";
+pub const SCHEMA: &str = "loft-yard-read/5";
 const OUTCOME: &str = "read";
 
 /// What a read read, as `--mark-read` records it: Yard Log's key and the revision.
@@ -104,7 +108,12 @@ pub fn document(dir: &Path, args: ReadArgs) -> Result<Value, Failure> {
     }
     let branch = Branch::at(git, place, args.beyond)?;
     let home = Home::from_env();
-    let held = branch.open(crate::yard::now()?, || settler(&caller, &branch))?;
+    let at = crate::yard::now()?;
+    let held = branch.open(at, || settler(&caller, &branch))?;
+    let held = match &caller.agent {
+        Some(agent) => crate::yard::session::carry_on::carry_on(&branch, held, agent, at)?,
+        None => held,
+    };
     let continuations = Continuations::read(home.as_ref())?;
     let selection = Selection {
         since: args.since,
@@ -116,16 +125,10 @@ pub fn document(dir: &Path, args: ReadArgs) -> Result<Value, Failure> {
         (true, Held::Log(log)) => Some((**log).clone()),
         (true, Held::Newer(_)) => branch.store.read_partial()?.map(|partial| partial.log),
     };
+    let paused = pauses(&held);
+    let nodes = nodes(&held, &dir);
     let (mut fields, read) = shown(&branch, held, &selection, &continuations)?;
-    if !args.details.reports {
-        crate::yard::page::render::without_reports(&mut fields["stages"]);
-    }
-    if let Some(since) = args.since {
-        fields["since"] = json!(since);
-    }
-    if args.details.submissions {
-        fields["ownLastRead"] = Value::Null;
-    }
+    complete(&mut fields, &branch, nodes, (args.since, &args.details));
     let mut before = None;
     if let (Some(agent), Some(home), Some((key, revision))) = (&caller.agent, &home, read) {
         let reader = continuations.identity(agent);
@@ -141,6 +144,9 @@ pub fn document(dir: &Path, args: ReadArgs) -> Result<Value, Failure> {
             last_read.record(key, &reader, revision)?;
         }
     }
+    if let Some(moved) = moved(&branch, &paused, before)? {
+        fields["yardLog"]["assembly"]["moved"] = moved;
+    }
     if args.context {
         let at = Where {
             tree: fields["tree"].as_str().unwrap_or_default(),
@@ -155,6 +161,82 @@ pub fn document(dir: &Path, args: ReadArgs) -> Result<Value, Failure> {
         fields["context"] = briefing(briefed.as_ref(), caller.agent(), &continuations, &at);
     }
     Ok(fields)
+}
+
+/// Adds what the read gives beside the log itself: the model of each total, the spec nodes the
+/// Assembly names, and what the read's options leave out or ask for.
+fn complete(
+    fields: &mut Value,
+    branch: &Branch,
+    nodes: Option<Value>,
+    (since, details): (Option<u64>, &ReadDetails),
+) {
+    with_models(
+        fields,
+        &session_files::read(&branch.store, SessionFile::Tokens),
+    );
+    if let Some(nodes) = nodes {
+        fields["yardLog"]["assembly"]["nodes"] = nodes;
+    }
+    if !details.reports {
+        crate::yard::page::render::without_reports(&mut fields["stages"]);
+    }
+    if let Some(since) = since {
+        fields["since"] = json!(since);
+    }
+    if details.submissions {
+        fields["ownLastRead"] = Value::Null;
+    }
+}
+
+/// Each pause of the Assembly Yard Log holds, by the revision it was made at, with the branch's
+/// head it recorded; none for a plain Yard Log.
+fn pauses(held: &Held) -> Vec<(u64, Option<String>)> {
+    let assembly = log_of(held).and_then(YardLog::assembly);
+    (assembly.into_iter().flat_map(|assembly| &assembly.pauses))
+        .map(|pause| (pause.deed.act.revision, pause.head.clone()))
+        .collect()
+}
+
+/// The spec nodes the tasks of the Assembly Yard Log holds serve and its decisions bear on, each
+/// with its label and name as the specification under `dir` holds it, by its key (the Features
+/// "Work through the tasks" and "Record who took each decision"); none for a plain Yard Log, nor
+/// where no task or decision names a node.
+fn nodes(held: &Held, dir: &Path) -> Option<Value> {
+    let log = log_of(held).filter(|log| log.assembly().is_some())?;
+    let keys: BTreeSet<Key> = log
+        .blocks()
+        .flat_map(|block| match &block.current().body {
+            Body::Task(task) => task.serves.as_slice(),
+            Body::Decision(decision) => decision.bears_on.as_slice(),
+            _ => &[],
+        })
+        .copied()
+        .collect();
+    (!keys.is_empty())
+        .then(|| crate::yard::page::views::named(dir, &keys))
+        .flatten()
+}
+
+/// Whether the branch moved since the latest of `pauses` made after the agent's last read
+/// `before` (the Feature "Stop and resume an Assembly"): the head that pause recorded and the head
+/// now, where they differ.
+fn moved(
+    branch: &Branch,
+    pauses: &[(u64, Option<String>)],
+    before: Option<u64>,
+) -> Result<Option<Value>, Failure> {
+    let since_read = pauses
+        .iter()
+        .rev()
+        .find(|(revision, _)| *revision > before.unwrap_or(0));
+    let Some((_, Some(from))) = since_read else {
+        return Ok(None);
+    };
+    let to = branch.git.head(branch.tree())?;
+    Ok(to
+        .filter(|to| to != from)
+        .map(|to| json!({ "from": from, "to": to })))
 }
 
 /// What a read gives on a detached HEAD, with no Yard Log to read.
@@ -213,12 +295,31 @@ pub fn shown(
     }
     let closed_by_merge = !log.is_closed() && branch.closed_by_merge(&log)?;
     fields["yardLog"] = root(&log, closed_by_merge);
+    if let Some(assembly) = fields["yardLog"].get_mut("assembly") {
+        // A labels file that does not read gives no label, as before a publish wrote one.
+        if let Ok(Some(labels)) = branch.store.labels() {
+            assembly["label"] = json!(labels.label.to_string());
+            let nodes = labels.nodes.iter().map(|bound| match &bound.label {
+                Some(label) => json!({ "node": bound.node.to_string(), "label": label }),
+                None => json!({ "node": bound.node.to_string() }),
+            });
+            assembly["labeledNodes"] = Value::Array(nodes.collect());
+        }
+    }
     fields["stages"] = Value::Array(stages(&log, selection));
     fields["submissions"] = Value::Array(submissions(&log, continuations));
     if selection.submissions {
         fields["sent"] = crate::yard::page::render_log::sent(&log);
     }
     Ok((fields, Some(read_of(&log))))
+}
+
+/// Adds to the Assembly a read gives in `fields`, where it gives one, the models its sessions'
+/// token totals, `totals`, name.
+pub fn with_models(fields: &mut Value, totals: &[Value]) {
+    if let Some(assembly) = fields["yardLog"].get_mut("assembly") {
+        assembly["models"] = json!(totals::models(totals));
+    }
 }
 
 fn read_of(log: &YardLog) -> Marked {

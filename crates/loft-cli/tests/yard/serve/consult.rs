@@ -54,7 +54,7 @@ fn a_session_s_calls_are_counted_in_all_by_stage_and_by_agent_and_change_no_revi
                specEdits: 0\n  codeEdits: 1\n";
     assert!(
         text.starts_with(
-            "format: yardconsult/1\nsession: s1\nhost: claude-code\n\
+            "format: yardconsult/2\nsession: s1\nhost: claude-code\n\
              firstStarted: 2026-01-01T10:00:01Z\nlastStarted: 2026-01-01T10:00:04Z\n\
              lastEnded: 2026-01-01T10:00:04Z\n"
         ),
@@ -273,7 +273,7 @@ fn a_consultation_file_of_another_format_keeps_its_bytes_while_the_session_s_cal
     let (yard, served) = open();
     let path = yard.folder(BRANCH).join("consultation/s1.yaml");
     std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-    let newer = "format: yardconsult/2\nsession: s1\nhost: claude-code\n";
+    let newer = "format: yardconsult/3\nsession: s1\nhost: claude-code\n";
     std::fs::write(&path, newer).unwrap();
     let sent = post(
         &served,

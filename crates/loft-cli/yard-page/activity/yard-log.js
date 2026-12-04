@@ -107,6 +107,30 @@ export function decided(block) {
 }
 
 /**
+ * Each version of `block`, the latest first, with the verdict that decided it: the person's
+ * response given after it was written and before the next version was. A verdict that names no
+ * revision decides the latest version.
+ * @param {Block} block
+ * @returns {{ version: any, decided?: any }[]}
+ */
+export function decidedVersions(block) {
+  const versions = [...(block.versions?.length ? block.versions : [block.version])].sort((a, b) => a.number - b.number);
+  const verdicts = (block.responses ?? []).filter((response) => response.verdict);
+  if (!verdicts.length && block.outcome) verdicts.push(block.outcome);
+  return versions
+    .map((version, index) => {
+      const from = version.act?.revision ?? 0;
+      const to = versions[index + 1]?.act?.revision ?? Infinity;
+      const decided = verdicts.find((response) => {
+        const at = response.act?.revision ?? (to === Infinity ? Infinity : -1);
+        return at === Infinity || (at > from && at < to);
+      });
+      return { version, decided };
+    })
+    .reverse();
+}
+
+/**
  * Whether the person can answer or decide in the Yard Log shown: not one carried from another
  * branch, not a closed one, and not one of a newer format.
  * @param {any} log

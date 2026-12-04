@@ -6,4 +6,5 @@ mod consult;
 mod delegation;
 mod identity;
 mod lineage;
+mod programs;
 mod working_stage;

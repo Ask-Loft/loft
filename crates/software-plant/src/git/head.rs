@@ -1,6 +1,7 @@
 //! The commit checked out and how it came to be, as the git simulator scripts it: the head
-//! commit, the reflog of `HEAD` with the newest entry first, and the paths each scripted commit
-//! changes against its first parent, or holds where it has none.
+//! commit, the reflog of `HEAD` with the newest entry first, the paths each scripted commit
+//! changes against its first parent, or holds where it has none, and the commits the head
+//! reaches as `git log` gives them, with the lines each changed.
 
 use std::collections::BTreeMap;
 
@@ -30,7 +31,13 @@ pub enum HeadCall {
     Files,
     /// `git log -g -z --date=unix -n <count> --format=%H%x09%gd%x09%gs HEAD`
     Reflog,
+    /// `git log --reverse --no-renames --numstat -z --format=<COMMITS_FORMAT> <from>..HEAD`, or
+    /// `HEAD` alone for every commit.
+    Log,
 }
+
+/// The format of each commit `HeadCall::Log` prints, before the lines it changed.
+pub const COMMITS_FORMAT: &str = "--format=commit%x09%H%x09%at%x09%an%x09%ae%x09%s";
 
 /// The commit checked out, the reflog of `HEAD` and the paths of each scripted commit.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -45,6 +52,34 @@ pub struct Head {
     /// The paths each commit changes, from the top level, by the commit.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub files: BTreeMap<String, Vec<String>>,
+    /// The commits the head reaches, oldest first, as `git log` gives them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub made: Vec<Made>,
+}
+
+/// A commit as `git log` gives it: its id, its author's name and email, its time in seconds,
+/// its subject, and the lines it changed in each file.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Made {
+    pub commit: String,
+    pub author: String,
+    pub email: String,
+    pub at: u64,
+    pub subject: String,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub changed: Vec<Changed>,
+}
+
+/// The lines a commit added to and removed from one file; none for a binary file.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Changed {
+    pub path: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub added: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub removed: Option<u64>,
 }
 
 impl Head {
@@ -99,6 +134,16 @@ impl GitScenario {
         self.logged(commit, at, subject, files)
     }
 
+    /// The same repository with `made` committed on top of the commits the head reaches, and
+    /// checked out.
+    #[must_use]
+    pub fn made(mut self, made: Made) -> Self {
+        let head = &mut self.repository_mut().head;
+        head.commit = Some(made.commit.clone());
+        head.made.push(made);
+        self
+    }
+
     /// The same repository on a branch with no commit yet, as `git switch --orphan` leaves it:
     /// the reflog of the other branches stays.
     #[must_use]
@@ -139,8 +184,61 @@ pub(super) fn parse<'a>(rest: &[&'a str]) -> Option<(HeadCall, Vec<&'a str>)> {
             "--format=%H%x09%gd%x09%gs",
             "HEAD",
         ] => Some((HeadCall::Reflog, vec![*count])),
+        [
+            "log",
+            "--reverse",
+            "--no-renames",
+            "--numstat",
+            "-z",
+            format,
+            range,
+        ] if *format == COMMITS_FORMAT => Some((HeadCall::Log, vec![*range])),
         _ => None,
     }
+}
+
+/// The commits after `from`, or every commit where it is none, each as a NUL-ended line of
+/// `COMMITS_FORMAT`, followed, where it changed a file, by a newline and the lines it changed in
+/// each file, NUL-ended; for a range that names no commit the head reaches, what git prints.
+fn log(range: &str, head: &Head) -> Reply {
+    let from = match range.strip_suffix("..HEAD") {
+        Some(from) => Some(from),
+        None if range == "HEAD" => None,
+        None => return Reply::fail(128, unknown_revision(range)),
+    };
+    if head.commit.is_none() {
+        return Reply::fail(128, unknown_revision(range));
+    }
+    let start = match from {
+        None => 0,
+        Some(from) => match head.made.iter().position(|made| made.commit == from) {
+            Some(at) => at + 1,
+            None => return Reply::fail(128, format!("fatal: Invalid revision range {range}\n")),
+        },
+    };
+    let mut out = Vec::new();
+    for made in &head.made[start..] {
+        let line = format!(
+            "commit\t{}\t{}\t{}\t{}\t{}\0",
+            made.commit, made.at, made.author, made.email, made.subject
+        );
+        out.extend_from_slice(line.as_bytes());
+        if !made.changed.is_empty() {
+            out.push(b'\n');
+        }
+        for changed in &made.changed {
+            let count =
+                |lines: Option<u64>| lines.map_or_else(|| "-".to_owned(), |n| n.to_string());
+            let entry = format!(
+                "{}\t{}\t{}\0",
+                count(changed.added),
+                count(changed.removed),
+                changed.path
+            );
+            out.extend_from_slice(entry.as_bytes());
+        }
+    }
+    Reply::ok(out)
 }
 
 /// The head commit's id on a line, or exit 1 with nothing where none is checked out; a
@@ -178,5 +276,6 @@ pub(super) fn answer(call: HeadCall, operands: &[&str], repository: &Repository)
             }
             Reply::ok(out)
         }
+        HeadCall::Log => log(operands[0], head),
     }
 }

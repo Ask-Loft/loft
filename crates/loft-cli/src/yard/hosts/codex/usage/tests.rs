@@ -28,6 +28,34 @@ fn latest_request_usage_separates_fresh_cached_and_output_without_recounting_rea
 }
 
 #[test]
+fn reasoning_tokens_are_kept_apart_as_thinking_and_stay_within_the_output_count() {
+    let mut state = state();
+    assert!(observe(
+        &mut state,
+        "thread",
+        "turn",
+        &usage(100, 30, 5),
+        "now"
+    ));
+    assert_eq!(state.events[0]["others"], json!({"thinking":2}));
+    assert_eq!(state.events[0]["tokens"]["output"], 5);
+    let mut state = self::state();
+    let mut unreported = usage(100, 30, 5);
+    for counts in ["last", "total"] {
+        unreported[counts]
+            .as_object_mut()
+            .unwrap()
+            .remove("reasoningOutputTokens");
+    }
+    assert!(observe(&mut state, "thread", "turn", &unreported, "now"));
+    assert!(
+        state.events[0].get("others").is_none(),
+        "{}",
+        state.events[0]
+    );
+}
+
+#[test]
 fn absent_cache_write_stays_unavailable_and_cumulative_history_is_not_imported() {
     let mut state = state();
     let mut observation = usage(100, 30, 5);

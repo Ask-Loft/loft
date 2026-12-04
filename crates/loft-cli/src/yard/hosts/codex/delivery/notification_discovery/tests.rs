@@ -15,7 +15,7 @@ fn route() -> Route {
 }
 
 fn history() -> Value {
-    json!({"schema":"loft-yard-read/4","outcome":"read","revision":8,
+    json!({"schema":"loft-yard-read/5","outcome":"read","revision":8,
     "tree":"/work","branch":"feat/shelf","yardLog":{"key":"log","closedBy":"open"},
     "lastRead":8,"ownLastRead":null,"sent":[
         {"key":"pending","state":"open","reached":1,"agent":{"host":"codex","session":"session"}},

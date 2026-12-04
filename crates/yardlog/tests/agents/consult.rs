@@ -115,7 +115,7 @@ fn a_call_adds_its_classes_to_the_six_counts_in_all_by_stage_and_by_agent() {
     assert_eq!(consultation.stages["build"].all.counts.code_edits, 1);
     let text = consultation.text();
     assert!(
-        text.starts_with("format: yardconsult/1\nsession: s1\nhost: claude-code\n"),
+        text.starts_with("format: yardconsult/2\nsession: s1\nhost: claude-code\n"),
         "{text}"
     );
     assert!(
@@ -378,7 +378,7 @@ fn the_sums_take_the_earliest_times_and_each_session_s_edits_before_the_specific
     summed.add(&second);
     summed.describe(&activity("s1", true));
     summed.describe(&activity("s3", false));
-    let build = summed.stages["build"];
+    let build = &summed.stages["build"];
     assert_eq!(build.order.first_spec, Some(at(2)));
     assert_eq!(build.order.first_code_edit, Some(at(3)));
     assert_eq!(build.order.code_edits_before_spec, 1);
@@ -416,7 +416,7 @@ fn the_sums_by_agent_type_take_each_subagent_of_a_type_together() {
 
 #[test]
 fn the_sums_leave_out_a_file_of_another_format_and_are_partial() {
-    let newer = json!({"format": "yardconsult/2", "session": "s1", "counts": {"specReads": 4}});
+    let newer = json!({"format": "yardconsult/3", "session": "s1", "counts": {"specReads": 4}});
     let summed = Sums::of(&[newer], &[]);
     assert!(summed.partial);
     assert!(!summed.measured());

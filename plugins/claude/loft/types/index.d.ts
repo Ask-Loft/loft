@@ -51,10 +51,14 @@ export type YardPaneDrafts = {
   words: Record<string, string>
 }
 
+/** The Assembly and the cycle the conversation last worked in, by their keys, kept with the conversation. */
+export type StationWorked = { assembly: string; cycle: string }
+
 declare module 'claude-code' {
   interface PluginState {
     loft: {
       yardPage: YardPage
+      yardStation: Shaped<StationWorked | null>
       yardPane: Shaped<YardPane>
       yardPaneBrowser: Shaped<PaneBrowser | null>
       yardPaneDrafts: Shaped<YardPaneDrafts>

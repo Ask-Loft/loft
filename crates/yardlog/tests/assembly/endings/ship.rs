@@ -1,0 +1,113 @@
+//! Shipping an Assembly: the agent records the pull request of the approved ship request, each
+//! record kept; a merged one records the merge, ends the cycle as merged and closes Yard Log; a
+//! shipped Assembly is at no station, takes no more records but its publish, and an Assembly the
+//! base branch holds reads as shipped unless it is dropped.
+
+use serde_json::json;
+use yardlog::Actor;
+use yardlog::assembly::gates::{GateState, state};
+use yardlog::assembly::standing::{State, standing};
+use yardlog::record::assembly::Ending;
+use yardlog::record::line::{GateId, StationGate, StationId};
+use yardlog::write::Refusal;
+use yardlog::write::ship::{Unshipped, pull};
+
+use super::{approved, pull as forge};
+use crate::assembly::cycles::planned;
+use crate::assembly::{facts, try_write};
+use crate::common::{at, context, handle, main_agent};
+
+#[test]
+fn a_pull_request_is_kept_with_the_ship_request_and_a_later_record_keeps_the_earlier_states() {
+    let mut log = approved();
+    let request = log.find(&handle("ship-request")).unwrap().key;
+    let (first, _) = pull(&mut log, &forge("open", 13), &facts()).unwrap();
+    let (second, revision) = pull(&mut log, &forge("closed", 14), &facts()).unwrap();
+    assert_eq!(revision, log.root.revision);
+    let pulls = &log.assembly().unwrap().pulls;
+    let kept: Vec<_> = (pulls.iter())
+        .map(|pull| (pull.key, pull.request, pull.number, pull.state.as_str()))
+        .collect();
+    assert_eq!(
+        kept,
+        [(first, request, 7, "open"), (second, request, 7, "closed")]
+    );
+    assert_eq!(pulls[1].url, "https://forge.example/shelf/pull/7");
+    assert_eq!(pulls[1].commit.as_deref(), Some("p14"));
+    assert_eq!(pulls[1].act.actor, Actor::Agent(main_agent()));
+}
+
+#[test]
+fn a_pull_request_recorded_before_the_ship_request_is_approved_is_refused_and_nothing_changes() {
+    let mut log = planned();
+    let before = log.clone();
+    let refused = pull(&mut log, &forge("open", 13), &facts());
+    assert_eq!(refused, Err(Unshipped::Unapproved));
+    assert_eq!(log, before);
+}
+
+#[test]
+fn a_merged_pull_request_records_the_merge_ends_the_cycle_as_merged_and_closes_yard_log() {
+    let mut log = approved();
+    let before = log.clone();
+    assert_eq!(
+        pull(&mut log, &forge("merged", 13), &facts()),
+        Err(Unshipped::NoMergeCommit)
+    );
+    assert_eq!(log, before);
+    let merged = yardlog::write::ship::Pull {
+        merge: Some(("m1".to_owned(), Some(at(20)))),
+        ..forge("merged", 21)
+    };
+    pull(&mut log, &merged, &facts()).unwrap();
+    let assembly = log.assembly().unwrap();
+    let merge = assembly.merged.as_ref().unwrap();
+    assert_eq!((merge.commit.as_str(), merge.at), ("m1", Some(at(20))));
+    assert_eq!(merge.act.actor, Actor::Agent(main_agent()));
+    assert!(log.is_closed());
+    let current = assembly.current().unwrap();
+    assert_eq!(current.end.as_ref().unwrap().how, Ending::Merged);
+    let standing = standing(&log, false).unwrap();
+    assert_eq!(standing.state, State::Shipped);
+    assert_eq!(standing.station, None);
+    let gates = (assembly.line.stations.iter()).filter_map(|station| match &station.gate {
+        Some(StationGate::Ends(gate) | StationGate::Opens(gate)) => Some(gate),
+        None => None,
+    });
+    for gate in gates {
+        assert_eq!(state(&log, gate), GateState::Passed, "{gate}");
+    }
+}
+
+#[test]
+fn a_shipped_assembly_takes_no_further_pull_request_nor_batch() {
+    let mut log = approved();
+    let merged = yardlog::write::ship::Pull {
+        merge: Some(("m1".to_owned(), None)),
+        ..forge("merged", 13)
+    };
+    pull(&mut log, &merged, &facts()).unwrap();
+    let before = log.clone();
+    assert_eq!(
+        pull(&mut log, &forge("open", 14), &facts()),
+        Err(Unshipped::Shipped)
+    );
+    let note = json!([{"id": "n", "kind": "note", "stage": "ship", "markdown": "More."}]);
+    let refused = try_write(&mut log, &note, &context(&main_agent(), 15));
+    assert!(matches!(refused, Err(Refusal::Closed)), "{refused:?}");
+    assert_eq!(log, before);
+}
+
+#[test]
+fn an_assembly_the_base_branch_holds_reads_as_shipped_and_one_it_does_not_stays_at_its_station() {
+    let mut log = approved();
+    pull(&mut log, &forge("closed", 13), &facts()).unwrap();
+    let away = standing(&log, false).unwrap();
+    assert_eq!(away.state, State::AtWork);
+    assert_eq!(away.station.map(StationId::as_str), Some("ship"));
+    let on_base = standing(&log, true).unwrap();
+    assert_eq!(on_base.state, State::Shipped);
+    assert_eq!(on_base.station, None);
+    let ship = GateId::parse("ship-approved").unwrap();
+    assert_eq!(state(&log, &ship), GateState::Passed);
+}

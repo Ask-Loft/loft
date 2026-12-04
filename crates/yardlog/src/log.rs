@@ -6,11 +6,13 @@
 
 use crate::actor::act::{Act, Actor, Agent, Channel, Time};
 use crate::actor::lineage::Lineage;
+use crate::record::assembly::Assembly;
 use crate::record::body::{Body, Kind, Verdict};
 use crate::record::format::Format;
 use crate::record::keys::{
-    BlockKey, Handle, Key, ResponseKey, StageKey, SubmissionKey, VersionKey, YardLogKey,
+    BlockKey, Handle, Key, ResponseKey, RunKey, StageKey, SubmissionKey, VersionKey, YardLogKey,
 };
+use crate::record::line::StationId;
 
 /// One branch's Yard Log.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -54,6 +56,8 @@ pub struct Root {
     /// The Acts of the changes a merge brought in that this copy did not hold, until settled.
     pub arriving: Vec<Act>,
     pub settlings: Vec<Settling>,
+    /// What an Assembly's root holds beside a plain root's; none for a plain Yard Log.
+    pub assembly: Option<Box<Assembly>>,
 }
 
 /// A stage as the root lists it.
@@ -68,6 +72,29 @@ pub struct StageEntry {
 pub struct StageFile {
     pub stage: Block,
     pub blocks: Vec<Block>,
+    /// The runs of the stage's declared checks, in the order they started.
+    pub runs: Vec<Run>,
+}
+
+/// One run of a check declared for an Assembly's stage, measured by the adapter from the shell
+/// command it saw: none of the command's output is kept.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Run {
+    pub key: RunKey,
+    /// The check's command line, as declared.
+    pub check: String,
+    /// The Act that recorded its start, by the agent that ran it.
+    pub act: Act,
+    pub end: Option<RunEnd>,
+    /// What the run found, in Markdown, as the agent summed it up.
+    pub summary: Option<String>,
+}
+
+/// The end of a run.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RunEnd {
+    pub at: Time,
+    pub exit: i64,
 }
 
 /// A block of any kind, a stage included.
@@ -125,6 +152,9 @@ pub enum Given {
     Outcome {
         verdict: Verdict,
         reason: Option<String>,
+        /// Where a rejection of an Assembly's block sends it: its block's station, or an
+        /// earlier one.
+        station: Option<StationId>,
     },
 }
 
@@ -212,6 +242,7 @@ impl YardLog {
                 unsettled_since: None,
                 arriving: Vec::new(),
                 settlings: Vec::new(),
+                assembly: None,
             },
             stages: Vec::new(),
             lineage: Lineage::default(),
@@ -251,6 +282,23 @@ impl YardLog {
     #[must_use]
     pub const fn is_closed(&self) -> bool {
         self.root.closed.is_some()
+    }
+
+    /// The Assembly's section, where Yard Log is an Assembly's.
+    #[must_use]
+    pub fn assembly(&self) -> Option<&Assembly> {
+        self.root.assembly.as_deref()
+    }
+
+    /// The station of the stage that holds the block whose key is `key`, where Yard Log is an
+    /// Assembly's.
+    #[must_use]
+    pub fn station_of(&self, key: BlockKey) -> Option<&StationId> {
+        let (file, _) = self.block(key)?;
+        match &file.stage.current().body {
+            Body::Stage(stage) => stage.station.as_ref(),
+            _ => None,
+        }
     }
 }
 

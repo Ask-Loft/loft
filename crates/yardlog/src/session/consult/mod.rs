@@ -3,15 +3,16 @@
 //! edits, in all, by the stage a call counts toward and within it by agent, and under no stage;
 //! for each stage and agent, when the specification was first consulted, when the code was
 //! first edited and the edits of code before that consultation; and the context tokens each
-//! class of read is estimated to have brought in. A session's consultation file in Yard Log's
-//! folder holds them, `consultation/<session id>.yaml`, in the format `yardconsult/1`.
+//! class of read is estimated to have brought in; and, in an Assembly, the programs of the shell
+//! commands that ran no declared check. A session's consultation file in Yard Log's folder holds
+//! them, `consultation/<session id>.yaml`, in the format `yardconsult/2`.
 
 mod estimate;
 mod file;
 mod json;
 mod sums;
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use crate::Time;
 use crate::session::totals::Who;
@@ -163,11 +164,14 @@ impl Order {
 }
 
 /// What counted toward one scope: a stage, an agent within one, or none.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Scope {
     pub counts: Six,
     pub order: Order,
     pub estimate: Estimate,
+    /// How many of an Assembly's shell commands that ran no declared check ran each program, by
+    /// the program (the Feature "Record an Assembly's checks").
+    pub programs: BTreeMap<String, u64>,
 }
 
 impl Scope {
@@ -254,7 +258,11 @@ impl Consultation {
     /// Whether any call was counted, so that the file is written.
     #[must_use]
     pub fn counted(&self) -> bool {
+        let stages = self.stages.values().chain(&self.no_stage);
         self.counts != Six::default()
+            || stages
+                .into_iter()
+                .any(|stage| !stage.all.programs.is_empty())
     }
 
     /// What counted toward `stage`, or toward none.
@@ -277,6 +285,24 @@ impl Consultation {
         self.counts.add(counts);
         for scope in self.stage_mut(stage).scopes(call.who) {
             scope.count(call.at, counts);
+        }
+        true
+    }
+
+    /// Counts toward `stage` the shell command of `who` started `at` that ran no check its
+    /// Assembly declares, once for each of its `programs`; says whether it counted.
+    pub fn ran(&mut self, who: &Who, at: Time, programs: &[String], stage: Option<&str>) -> bool {
+        let programs: BTreeSet<&String> = programs.iter().collect();
+        if programs.is_empty() {
+            return false;
+        }
+        self.first_started.get_or_insert(at);
+        self.last_started = self.last_started.max(Some(at));
+        self.last_ended = self.last_ended.max(Some(at));
+        for scope in self.stage_mut(stage).scopes(who) {
+            for &program in &programs {
+                *scope.programs.entry(program.clone()).or_default() += 1;
+            }
         }
         true
     }

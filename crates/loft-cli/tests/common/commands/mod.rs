@@ -2,23 +2,14 @@
 //! `spec/`, the arguments that run it, and the fixture it runs over. The tests that hold every
 //! command to a rule read it; the first argument is the subcommand, which names its schema.
 
-use std::fs;
+mod fixture;
+
 use std::path::Path;
-use std::process::Command;
-use std::sync::OnceLock;
 
 use loftspec::model::node::Node;
 use loftspec_store::{DocumentStore, FileStore};
-use software_plant::remote::{Remote, RemoteScenario, TOKEN};
-use software_plant::{Clock, GitScenario};
 
-use crate::common::remote::others::{listing, shelves_remote};
-use crate::common::remote::signed_in::{name_remote, place};
-use crate::common::remote::{History, history, others};
-use crate::common::{EPOCH, Scratch};
-
-/// The Product's file, from which the unkeyed fixture leaves a key out.
-pub const PRODUCT: &str = "products/reading-list/product.yaml";
+pub use fixture::{Fixture, PRODUCT, command, fixture, prepare};
 
 const READING_LIST: &str = concat!(
     env!("CARGO_MANIFEST_DIR"),
@@ -43,121 +34,13 @@ pub const YARD_ANSWERS: &str = concat!(
     "/../../testdata/yard/answers.json"
 );
 
-/// What a command runs over.
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub enum Fixture {
-    /// An empty directory.
-    Empty,
-    /// The Reading List with one key left out, so a formatter has a key to mint.
-    Unkeyed,
-    /// The Reading List as converted, in a clean repository on `main`.
-    Clean,
-    /// The clean fixture with its manifest marking it connected to a remote at a closed
-    /// loopback port, which a command that never reaches its remote is run against.
-    Connected,
-    /// The Reading List published once and connected, behind a remote that holds that state and
-    /// a second one after it, which `LOFT_REMOTE_ENDPOINT` and `LOFT_REMOTE_TOKEN` name for
-    /// each run: a pull merges the second state in.
-    Behind,
-    /// The connected fixture listing another document, under the handle `shelves`, at a remote
-    /// of its own that holds two of its states, with a sign-in to that remote kept.
-    Other,
-    /// An empty directory, on a machine where a page server of this `loft`'s version already
-    /// runs: `loft yard serve` leaves it serving and exits, as every command here exits.
-    Served,
-}
-
-/// A scratch directory for a command.
-pub fn fixture(fixture: Fixture) -> Scratch {
-    let scratch = Scratch::with_reading_list();
-    match fixture {
-        Fixture::Empty | Fixture::Served => fs::remove_dir_all(scratch.0.join("spec")).unwrap(),
-        Fixture::Unkeyed => scratch.edit(
-            PRODUCT,
-            "      - key: 00000000-0000-4000-8000-000000000032\n        name:",
-            "      - name:",
-        ),
-        Fixture::Clean => {}
-        Fixture::Connected => name_remote(&scratch, Some(CLOSED), true),
-        Fixture::Other => listing(&scratch, shelves(), true),
-        Fixture::Behind => {
-            place(&scratch, &behind().0.states[0]);
-            name_remote(&scratch, Some(CLOSED), true);
-        }
-    }
-    prepare(&scratch, fixture);
-    scratch
-}
-
-/// Readies the machine `scratch` stands for as `fixture` needs it, beyond its files: for
-/// [`Fixture::Served`], a page server of this `loft`'s version named in `~/.yard/server.json`,
-/// whose lock this test process takes and keeps until it ends.
-pub fn prepare(scratch: &Scratch, fixture: Fixture) {
-    if fixture != Fixture::Served {
-        return;
-    }
-    let dir = scratch.home().join(".yard");
-    fs::create_dir_all(&dir).unwrap();
-    let server = serde_json::json!({
-        "port": 7411,
-        "pid": 1,
-        "version": env!("CARGO_PKG_VERSION"),
-        "formats": ["yardlog/1"],
-    });
-    fs::write(dir.join("server.json"), server.to_string()).unwrap();
-    let held = yardlog_store::lock::lock(&dir.join("server.lock")).unwrap();
-    // The lock stands for a page server that runs for as long as the test does.
-    std::mem::forget(held);
-}
-
-/// The `loft` command over `fixture` at [`EPOCH`]: in a clean repository on `main` for the
-/// clean fixture, with no `git` otherwise.
-pub fn command(scratch: &Scratch, fixture: Fixture) -> Command {
-    let git = matches!(
-        fixture,
-        Fixture::Clean | Fixture::Connected | Fixture::Behind
-    )
-    .then(|| GitScenario::clean_on("main"));
-    let mut command = scratch.command(git.as_ref(), &Clock::fixed(EPOCH));
-    if fixture == Fixture::Behind {
-        command
-            .env("LOFT_REMOTE_ENDPOINT", behind().1.address())
-            .env("LOFT_REMOTE_TOKEN", TOKEN);
-    }
-    command
-}
-
-/// A closed loopback port, where no remote answers.
-const CLOSED: &str = "http://127.0.0.1:9/loft/t/acme/api/v2/documents/reading-list/remote";
-
-/// The Reading List published twice, and the remote that holds both states: one for the whole
-/// test binary, since a pull only reads from it.
-fn behind() -> &'static (History, Remote) {
-    static BEHIND: OnceLock<(History, Remote)> = OnceLock::new();
-    BEHIND.get_or_init(|| {
-        let published = history(2);
-        let remote = Remote::start(
-            RemoteScenario::accepting(&published.key)
-                .holding("Reading List", published.states.clone()),
-        );
-        (published, remote)
-    })
-}
-
-/// The other document published twice, and its remote: one for the whole test binary, since
-/// `loft interface add` only reads from it.
-fn shelves() -> &'static Remote {
-    static SHELVES: OnceLock<Remote> = OnceLock::new();
-    SHELVES.get_or_init(|| shelves_remote(&others::shelves()))
-}
-
 /// A command: the slug of its Feature, the arguments that run it, its fixture, and the name of
 /// its schema under `schemas/`.
 pub type Entry = (&'static str, &'static [&'static str], Fixture, &'static str);
 
 /// Each command by the slug of its Feature, with the arguments that run it, its fixture and its
 /// schema. `import v1` keeps the schema `import`, released before a second import source existed.
-pub const COMMANDS: [Entry; 39] = [
+pub const COMMANDS: [Entry; 47] = [
     (
         "claude-yard-hook",
         &["yard", "claude", "hook"],
@@ -364,6 +247,95 @@ pub const COMMANDS: [Entry; 39] = [
         &["yard", "answer", "--input", YARD_ANSWERS, "--session", "s1"],
         Fixture::Clean,
         "yard-answer",
+    ),
+    // Over the clean fixture the tree is on `main`, which has no Yard Log and is not the base
+    // branch the start records, so the start opens the Assembly.
+    (
+        "start-an-assembly",
+        &["yard", "assembly", "start", "--session", "s1"],
+        Fixture::Clean,
+        "yard-assembly-start",
+    ),
+    // Over the clean fixture the branch has no Yard Log, so the return is refused for it.
+    (
+        "send-an-assembly-back",
+        &[
+            "yard",
+            "assembly",
+            "back",
+            "--to",
+            "order",
+            "--reason",
+            "Why",
+            "--session",
+            "s1",
+        ],
+        Fixture::Clean,
+        "yard-assembly-back",
+    ),
+    // Over the clean fixture the branch has no Yard Log, so the pause and the resume are refused
+    // for it.
+    (
+        "stop-and-resume-an-assembly",
+        &["yard", "assembly", "pause", "--session", "s1"],
+        Fixture::Clean,
+        "yard-assembly-pause",
+    ),
+    (
+        "stop-and-resume-an-assembly",
+        &["yard", "assembly", "resume", "--session", "s1"],
+        Fixture::Clean,
+        "yard-assembly-resume",
+    ),
+    // Over the clean fixture the branch has no Yard Log, so the command runs no declared check
+    // and nothing is recorded.
+    (
+        "record-an-assembly-s-checks",
+        &[
+            "yard",
+            "assembly",
+            "run",
+            "--command",
+            "cargo test",
+            "--session",
+            "s1",
+        ],
+        Fixture::Clean,
+        "yard-assembly-run",
+    ),
+    // Over the clean fixture the branch has no Yard Log, so the record is refused for it.
+    (
+        "ship-an-assembly",
+        &[
+            "yard",
+            "assembly",
+            "pr",
+            "--url",
+            "https://example.com/pull/7",
+            "--number",
+            "7",
+            "--state",
+            "open",
+            "--session",
+            "s1",
+        ],
+        Fixture::Clean,
+        "yard-assembly-pr",
+    ),
+    // Over the clean fixture the branch has no Yard Log, so the brief gives none.
+    (
+        "start-each-station-from-its-inputs",
+        &["yard", "assembly", "brief", "--session", "s1"],
+        Fixture::Clean,
+        "yard-assembly-brief",
+    ),
+    // The check reads the tree and git, never writes: over the clean fixture the tree holds no
+    // Yard Log, so it passes.
+    (
+        "keep-a-dropped-assembly-from-the-base-branch",
+        &["yard", "assembly", "check", "--base", "main"],
+        Fixture::Clean,
+        "yard-assembly-check",
     ),
     // The protocol needs no repository.
     (

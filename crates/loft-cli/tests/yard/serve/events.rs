@@ -126,7 +126,7 @@ fn a_request_s_tokens_are_counted_in_all_by_stage_by_agent_and_model_and_by_open
 /// `submission` was open.
 fn totals_of_three_requests(stage: &str, submission: &str) -> String {
     format!(
-        "format: yardtokens/2
+        "format: yardtokens/3
 session: s1
 host: claude-code
 firstEnded: 2026-01-01T10:00:05Z

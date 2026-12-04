@@ -2,6 +2,7 @@
 //! adapters, the page server and its views.
 
 mod agents;
+mod assembly;
 mod base;
 mod claude;
 mod codex;
@@ -13,4 +14,5 @@ mod format;
 mod home;
 mod page;
 mod serve;
+mod station_briefs;
 mod views;

@@ -1,5 +1,9 @@
-//! A session's consultation file as text, `yardconsult/1`, and back: the counts and the estimate
-//! in all, and by stage, within it by agent, and under no stage, with each scope's order.
+//! A session's consultation file as text, `yardconsult/2`, and back: the counts and the estimate
+//! in all, and by stage, within it by agent, and under no stage, with each scope's order and the
+//! programs its shell commands ran. A file of `yardconsult/1`, which holds no programs, reads as
+//! it was written, and is written as `yardconsult/2` when it next changes.
+
+use std::collections::BTreeMap;
 
 use loft_common::yaml::{Out, write};
 use serde_json::Value;
@@ -9,7 +13,10 @@ use crate::Time;
 use crate::session::totals::Who;
 
 /// The format a consultation file names.
-const FORMAT: &str = "yardconsult/1";
+const FORMAT: &str = "yardconsult/2";
+
+/// The formats this `loft` reads: its own and the one before it.
+const READ: [&str; 2] = ["yardconsult/1", FORMAT];
 
 /// The fields of `values` under `names`, each written, a zero too.
 fn counts_out<const N: usize>(
@@ -93,10 +100,20 @@ fn tallies(counts: Six, estimate: Estimate) -> Vec<(&'static str, Out)> {
 }
 
 impl Scope {
-    /// The scope's fields: its counts, its order and its estimate where it took any tokens.
-    fn fields(self) -> Vec<(&'static str, Out)> {
+    /// The scope's fields: its counts, its order, its estimate where it took any tokens, and the
+    /// programs its shell commands ran where they ran any.
+    fn fields(&self) -> Vec<(&'static str, Out)> {
         let mut fields = tallies(self.counts, self.estimate);
         fields.insert(1, ("order", Out::Mapping(self.order.fields())));
+        if !self.programs.is_empty() {
+            let programs = self.programs.iter().map(|(program, count)| {
+                Out::Mapping(vec![
+                    ("program", Out::Text(program.clone())),
+                    ("count", Out::Integer(*count)),
+                ])
+            });
+            fields.push(("programs", Out::Sequence(programs.collect())));
+        }
         fields
     }
 
@@ -105,8 +122,23 @@ impl Scope {
             counts: Six::read(&value["counts"]),
             order: Order::read(&value["order"]),
             estimate: Estimate::read(&value["estimate"]),
+            programs: programs(&value["programs"]),
         }
     }
+}
+
+/// The count of each program `value` lists, none where it lists none.
+fn programs(value: &Value) -> BTreeMap<String, u64> {
+    let listed = value.as_array().into_iter().flatten();
+    listed
+        .filter_map(|entry| {
+            let program = entry["program"].as_str()?;
+            Some((
+                program.to_owned(),
+                entry["count"].as_u64().unwrap_or_default(),
+            ))
+        })
+        .collect()
 }
 
 impl Stage {
@@ -138,20 +170,21 @@ impl Stage {
 }
 
 impl Consultation {
-    /// Whether the consultation file `file`, as JSON, is of the format `yardconsult/1`.
+    /// Whether the consultation file `file`, as JSON, is of a format this `loft` reads.
     #[must_use]
     pub fn of_this_format(file: &Value) -> bool {
         Self::is_format(file["format"].as_str())
     }
 
-    /// Whether a consultation file whose `format` is `name` is of the format `yardconsult/1`.
+    /// Whether a consultation file whose `format` is `name` is of a format this `loft` reads and
+    /// writes over: `yardconsult/1` or `yardconsult/2`.
     #[must_use]
     pub fn is_format(name: Option<&str>) -> bool {
-        name == Some(FORMAT)
+        name.is_some_and(|name| READ.contains(&name))
     }
 
-    /// Reads a consultation file as JSON, as [`Consultation::text`] wrote it; none where it names
-    /// a format other than `yardconsult/1`.
+    /// Reads a consultation file as JSON, as [`Consultation::text`] wrote it or a `yardconsult/1`
+    /// file holds it; none where it names a format other than those.
     #[must_use]
     pub fn read(file: &Value) -> Option<Self> {
         if !Self::of_this_format(file) {

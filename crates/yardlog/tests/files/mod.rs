@@ -58,7 +58,7 @@ fn yard_log_reads_back_from_its_files_as_it_was_written() {
 fn the_root_names_the_format_the_key_the_branch_the_revision_and_the_stages_by_key() {
     let log = full();
     let root = &files(&log)[ROOT];
-    assert!(root.starts_with("format: yardlog/2\nkey: "), "{root}");
+    assert!(root.starts_with("format: yardlog/3\nkey: "), "{root}");
     assert!(
         root.contains("\nbranch: \"feat/x\"\n") || root.contains("\nbranch: feat/x\n"),
         "{root}"
@@ -206,9 +206,9 @@ fn a_reference_to_a_key_yard_log_does_not_hold_is_refused_at_its_line() {
 #[test]
 fn a_root_of_a_newer_format_is_told_apart() {
     let log = full();
-    let root = files(&log)[ROOT].replacen("yardlog/2", "yardlog/3", 1);
-    assert_eq!(read_format(root.as_bytes()).unwrap(), Format::new(3));
-    assert!(!Format::new(3).is_known());
+    let root = files(&log)[ROOT].replacen("yardlog/3", "yardlog/4", 1);
+    assert_eq!(read_format(root.as_bytes()).unwrap(), Format::new(4));
+    assert!(!Format::new(4).is_known());
     assert!(yardlog::codec::read_root(root.as_bytes()).is_err());
 }
 

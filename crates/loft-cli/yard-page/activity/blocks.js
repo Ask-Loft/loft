@@ -1,7 +1,8 @@
 // Each block drawn by its kind, from its current version: a note, a question with the decisions
 // that settle it drawn at its head, an approval or a plan with its outcome, a task, a decision
 // whose question is not in Yard Log, and a `loft` view. Each card offers who wrote it, its
-// version and when, and its earlier versions.
+// version and when, and its earlier versions, an approval's and a plan's each with its verdict.
+// A block drawn in an Assembly's view also shows the marks that view draws for it.
 
 import { h, html, markdown } from '../dom.js';
 import { assignee, count, when, who } from '../format.js';
@@ -9,11 +10,15 @@ import * as kept from '../kept.js';
 import { PLAN_APPROVAL } from '../answers/answers.js';
 import { loftView } from '../loft/index.js';
 import { optionCard, optionGrid, questionHead } from '../answers/question-card.js';
+import { decidedVersions } from './yard-log.js';
 
 /**
  * @typedef {import('./yard-log.js').Block} Block
+ * @typedef {(block: Block) => Node | null} Marks What the view a block is drawn in shows of it
+ *   beside what any block shows, such as an Assembly's marks.
  * @typedef {{ blocks: Map<string, Block>, decisions: Map<string, Block[]>, marked: Set<string>,
- *   waiting: Set<string>, onAnswer?: (block: Block) => void, branch?: string }} Context
+ *   waiting: Set<string>, onAnswer?: (block: Block) => void, branch?: string,
+ *   marks?: Marks }} Context
  */
 
 const KINDS = {
@@ -64,6 +69,7 @@ export function card(block, context) {
     'article',
     { class: classes, id: `block-${block.id}`, dataset: { key: block.key, kind: block.kind } },
     content(block, context),
+    context.marks?.(block) ?? null,
     marked ? h('span', { class: 'new-mark' }, 'New since your last visit') : null,
     meta(block),
   );
@@ -168,6 +174,7 @@ function question(block, context) {
             h('span', { class: 'decision-number' }, `Decision ${decision.number ?? ''}`.trim()),
             h('h4', {}, decision.version.body.title),
             markdown(decision.version.body.consequenceHtml, decision.version.body.consequence, 'consequence'),
+            context.marks?.(decision) ?? null,
           ),
         ),
       )
@@ -321,6 +328,9 @@ function meta(block) {
   const first = (block.versions ?? []).find((each) => each.number === 1)
     ?? (version.number === 1 ? version : null);
   const earlier = (block.versions ?? []).filter((each) => each.key !== version.key).reverse();
+  const verdicts = new Map(
+    block.kind === 'approval' || block.kind === 'plan' ? decidedVersions(block).map(({ version: each, decided }) => [each.key, decided]) : [],
+  );
   return h(
     'footer',
     { class: 'block-meta' },
@@ -343,12 +353,29 @@ function meta(block) {
                 'li',
                 {},
                 h('span', { class: 'version-head' }, `Version ${each.number}, by ${who(each.act.by)}, ${when(each.act.at)}`),
+                verdicts.has(each.key) ? versionVerdict(verdicts.get(each.key)) : null,
                 earlierBody(each.body),
               ),
             ),
           ),
         )
       : null,
+  );
+}
+
+/**
+ * The verdict that decided an earlier version of an approval or a plan: who approved or rejected
+ * it and when, with a rejection's reason.
+ * @param {any} decided
+ */
+function versionVerdict(decided) {
+  if (!decided) return h('p', { class: 'version-verdict is-none' }, 'Not decided');
+  return h(
+    'p',
+    { class: ['version-verdict', `verdict--${decided.verdict}`] },
+    `${decided.verdict === 'approved' ? 'Approved' : 'Rejected'} by ${who(decided.act.by)}, `,
+    h('time', { datetime: decided.act.at }, when(decided.act.at)),
+    decided.reason ? `: ${decided.reason}` : null,
   );
 }
 

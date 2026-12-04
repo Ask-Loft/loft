@@ -32,7 +32,7 @@ fn known_trees(dir: &str) -> Vec<String> {
 }
 
 /// The text of the tool's input that holds its command or its patch.
-fn input_text(input: &Value) -> Option<&str> {
+pub fn input_text(input: &Value) -> Option<&str> {
     input.as_str().or_else(|| {
         ["command", "input", "patch"]
             .iter()

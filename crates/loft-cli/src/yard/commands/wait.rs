@@ -101,6 +101,7 @@ fn waiting(dir: &Path, args: WaitArgs, lease: Lease) -> Result<(&'static str, Va
     let agent = caller.agent().clone();
     let settler = agent.clone();
     let held = branch.open(at, || Ok(yardlog::Actor::Agent(settler)))?;
+    let held = crate::yard::session::carry_on::carry_on(&branch, held, &agent, at)?;
     let closed_by_merge = branch.merged(&held)?;
     let waiter = Waiter {
         branch: &branch,

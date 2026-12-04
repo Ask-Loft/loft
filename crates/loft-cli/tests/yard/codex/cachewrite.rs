@@ -33,7 +33,7 @@ fn subscription_zeros_stay_in_raw_events_but_are_absent_from_every_measured_brea
     post(&served, &[row]);
     let doc = read(&yard, &served);
     let totals = session_file(&yard, "tokens", "codex~s1").unwrap();
-    assert!(totals.contains("format: yardtokens/2"), "{totals}");
+    assert!(totals.contains("format: yardtokens/3"), "{totals}");
     let sums = &doc["tokenSums"];
     for counts in [
         &sums["all"],
@@ -84,7 +84,7 @@ fn replay_counts_each_request_s_tokens_as_given_whatever_its_source() {
     assert!(
         session_file(&yard, "tokens", "codex~s1")
             .unwrap()
-            .contains("format: yardtokens/2")
+            .contains("format: yardtokens/3")
     );
 }
 
@@ -93,7 +93,7 @@ fn a_totals_file_of_a_newer_format_keeps_its_bytes_while_the_session_s_requests_
     let (yard, served) = start();
     let path = yard.folder(BRANCH).join("tokens/codex~s1.yaml");
     fs::create_dir_all(path.parent().unwrap()).unwrap();
-    let newer = "format: yardtokens/3\nsession: s1\nhost: codex\n";
+    let newer = "format: yardtokens/4\nsession: s1\nhost: codex\n";
     fs::write(&path, newer).unwrap();
     for second in [1, 2] {
         let reply = post(&served, &[request(&yard, second, None, Some(7))]);

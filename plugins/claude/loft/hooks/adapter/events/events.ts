@@ -15,6 +15,46 @@ import { loftSubcommands } from './shell'
 import { actorKey, agentOf, continued, PLUGIN, state } from '../state'
 import { endAssigned } from './task-writes'
 
+/**
+ * The provider each way of signing in that Claude Code names serves its models through; any
+ * other, an unknown one included, reports none.
+ */
+const PROVIDERS: Record<string, string> = {
+  'claude.ai': 'anthropic',
+  console: 'anthropic',
+  'api-key': 'anthropic',
+  'oauth-token': 'anthropic',
+  bedrock: 'bedrock',
+  vertex: 'vertex',
+  foundry: 'foundry',
+}
+
+/** The provider the session's way of signing in, `kind`, names, where it names one. */
+export function providerOf(kind: string | undefined): string | undefined {
+  return kind === undefined ? undefined : PROVIDERS[kind]
+}
+
+/** What the host reports of itself for each request: its version and its provider. */
+export type HostFacts = { hostVersion?: string; provider?: string }
+
+/** The host's facts, asked once a session: each is left out where the host does not answer. */
+let facts: Promise<HostFacts> | undefined
+
+/**
+ * Claude Code's version and the provider it signs in through, asked of the host once. Only the
+ * way of signing in is read of the session's identity, never its account.
+ */
+export function hostFacts($: EngineInterface): Promise<HostFacts> {
+  facts ??= Promise.all([
+    $.session.version().then(({ version }) => version, () => undefined),
+    $.session.identity().then(({ kind }) => providerOf(kind), () => undefined),
+  ]).then(([hostVersion, provider]) => ({
+    ...(typeof hostVersion === 'string' && hostVersion !== '' ? { hostVersion } : {}),
+    ...(provider !== undefined ? { provider } : {}),
+  }))
+  return facts
+}
+
 /** Model usage as the page counts it. */
 export function tokensOf(usage: ModelUsage) {
   return {
@@ -102,14 +142,16 @@ let told: Promise<void> = Promise.resolve()
  */
 export function tell($: EngineInterface, agentId: string | undefined, fields: Event | ((dir: string) => Event)) {
   if (!state.isOn) return
-  const read = Promise.all([$.session.id(), $.session.cwd(), $.clock.now(), agentOf($, agentId)])
+  // A model request carries the host's version and provider; no other event asks for them.
+  const host = typeof fields !== 'function' && fields.kind === 'request' ? hostFacts($) : {}
+  const read = Promise.all([$.session.id(), $.session.cwd(), $.clock.now(), agentOf($, agentId), host])
   told = Promise.all([told, read])
-    .then(([, [session, dir, now, agent]]) => {
+    .then(([, [session, dir, now, agent, reported]]) => {
       const event = typeof fields === 'function' ? fields(dir) : fields
       // The descriptor goes with the session's first event and each turn's start only.
       const described = state.adapter !== undefined && (event.kind === 'turn.start' || !state.described.has(session))
       if (described) state.described.add(session)
-      keep(state.box, { session, dir, at: timeOf(now), host: HOST, ...(described ? { adapter: state.adapter } : {}), ...(agent ? { agent } : {}), ...event })
+      keep(state.box, { session, dir, at: timeOf(now), host: HOST, ...reported, ...(described ? { adapter: state.adapter } : {}), ...(agent ? { agent } : {}), ...event })
       void flush($, state.box)
     })
     .catch(() => {})
@@ -118,6 +160,7 @@ export function tell($: EngineInterface, agentId: string | undefined, fields: Ev
 /** Registers the hooks that record the session's events, but those the entry hooks for both parts. */
 export function registerEvents(on: On) {
   told = Promise.resolve()
+  facts = undefined
 
   on('turn.start', async ($, e, next) => {
     // The main loop's turn names the session now, so that after `/clear`, which no session start

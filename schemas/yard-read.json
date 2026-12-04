@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "loft-yard-read-4.json",
-  "title": "The result of `loft yard read --format json`, version 4: the branch's Yard Log, or what changed since a revision",
+  "$id": "loft-yard-read-5.json",
+  "title": "The result of `loft yard read --format json`, version 5: the branch's Yard Log, an Assembly's where it is one, or what changed since a revision",
   "oneOf": [
     {
       "type": "object",
@@ -183,6 +183,9 @@
               "items": {
                 "type": "string"
               }
+            },
+            "assembly": {
+              "$ref": "#/$defs/assembly"
             }
           }
         },
@@ -244,7 +247,7 @@
           }
         },
         "schema": {
-          "const": "loft-yard-read/4"
+          "const": "loft-yard-read/5"
         },
         "outcome": {
           "const": "read"
@@ -282,7 +285,7 @@
       ],
       "properties": {
         "schema": {
-          "const": "loft-yard-read/4"
+          "const": "loft-yard-read/5"
         },
         "outcome": {
           "const": "error"
@@ -554,6 +557,17 @@
                 "done",
                 "dropped"
               ]
+            },
+            "station": {
+              "description": "An Assembly's stage's station, by the id its line gives it",
+              "type": "string"
+            },
+            "checks": {
+              "description": "The check commands declared for a stage of Build or QA, each as its command line",
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
             }
           }
         },
@@ -624,6 +638,35 @@
             },
             "ownWords": {
               "type": "boolean"
+            },
+            "roles": {
+              "description": "The roles responsible for the question; everything goes to the person",
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "issue": {
+              "description": "What an issue of an Assembly's QA stands on: a run, a finding of a `findings` view, or a review's finding in its own words",
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "run": {
+                  "type": "string"
+                },
+                "view": {
+                  "type": "string"
+                },
+                "rule": {
+                  "type": "string"
+                },
+                "node": {
+                  "type": "string"
+                },
+                "review": {
+                  "type": "string"
+                }
+              }
             }
           }
         },
@@ -644,6 +687,9 @@
             "html": {
               "description": "The page server's only: the Markdown as HTML, with raw HTML shown as text",
               "type": "string"
+            },
+            "gate": {
+              "$ref": "#/$defs/gate"
             }
           }
         },
@@ -667,6 +713,37 @@
             },
             "question": {
               "type": "string"
+            },
+            "takenBy": {
+              "description": "Who took a decision of an Assembly: the person, or the agent with the model it ran on",
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "email": {
+                  "type": "string"
+                },
+                "host": {
+                  "type": "string"
+                },
+                "session": {
+                  "type": "string"
+                },
+                "agent": {
+                  "type": "string"
+                },
+                "agentType": {
+                  "type": "string"
+                },
+                "model": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false
+            },
+            "bearsOn": {
+              "$ref": "#/$defs/nodeKeys"
             }
           }
         },
@@ -707,6 +784,17 @@
             },
             "assignee": {
               "$ref": "#/$defs/assignee"
+            },
+            "serves": {
+              "$ref": "#/$defs/nodeKeys"
+            },
+            "closes": {
+              "description": "The key of the issue the task closes",
+              "type": "string"
+            },
+            "commit": {
+              "description": "The branch's head commit when the task was made done",
+              "type": "string"
             }
           }
         },
@@ -737,6 +825,9 @@
             },
             "preapprovesSpecEdits": {
               "type": "boolean"
+            },
+            "gate": {
+              "$ref": "#/$defs/gate"
             }
           }
         },
@@ -904,6 +995,1076 @@
         },
         "reason": {
           "type": "string"
+        },
+        "station": {
+          "description": "Where a rejection of an Assembly's block sends it: the block's station or an earlier one",
+          "type": "string"
+        }
+      }
+    },
+    "gate": {
+      "description": "The gate of an Assembly a block serves, by the id its line gives it",
+      "type": "string"
+    },
+    "nodeKeys": {
+      "description": "Spec nodes, by their keys",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "decided": {
+      "description": "Decisions of an Assembly, by who took them: a person, or the agent alone",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "person",
+        "agent"
+      ],
+      "properties": {
+        "person": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "agent": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "specNode": {
+      "description": "A node or a decision of the specification, as a spec diff names it: by its key, label, kind and name; a successor the spec diff does not touch by its key alone",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key"
+      ],
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "label": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "kind": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      }
+    },
+    "deed": {
+      "description": "What the person did, with where and the agent that recorded it for them",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "act"
+      ],
+      "properties": {
+        "act": {
+          "$ref": "#/$defs/act"
+        },
+        "channel": {
+          "type": "string",
+          "enum": [
+            "page",
+            "terminal"
+          ]
+        },
+        "recordedBy": {
+          "$ref": "#/$defs/actor"
+        },
+        "model": {
+          "type": "string"
+        }
+      }
+    },
+    "assembly": {
+      "description": "Where an Assembly stands, its line, and every record of its section",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key",
+        "short",
+        "name",
+        "line",
+        "state",
+        "waiting",
+        "gates",
+        "cycles",
+        "pauses",
+        "returns",
+        "pins",
+        "pulls"
+      ],
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "short": {
+          "description": "The last six characters of the key",
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "line": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "stations"
+          ],
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "stations": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "id",
+                  "title",
+                  "roles"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "ends": {
+                    "type": "string"
+                  },
+                  "opens": {
+                    "type": "string"
+                  },
+                  "roles": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "station": {
+          "description": "The station of the current cycle; none once the Assembly is shipped",
+          "type": "string"
+        },
+        "cycle": {
+          "description": "The key of the current cycle",
+          "type": "string"
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "at work",
+            "waits on you",
+            "paused",
+            "shipped",
+            "dropped"
+          ]
+        },
+        "waiting": {
+          "description": "The blocks of the station's open submissions that wait on the person",
+          "type": "integer",
+          "minimum": 0
+        },
+        "interrupted": {
+          "description": "Where the Assembly reads as paused by an interruption, every agent of it gone unheard for 60 seconds: when the last of them was heard",
+          "type": "string"
+        },
+        "moved": {
+          "description": "Where the branch's head moved since the pause the reading agent missed: the commit recorded at the pause and the head now",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "from",
+            "to"
+          ],
+          "properties": {
+            "from": {
+              "type": "string"
+            },
+            "to": {
+              "type": "string"
+            }
+          }
+        },
+        "nodes": {
+          "description": "Each spec node a task serves or a decision bears on that the tree's specification holds, in the order of their keys: its key, its label, or null where it has none yet, and its name",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "key",
+              "label",
+              "name"
+            ],
+            "properties": {
+              "key": {
+                "type": "string"
+              },
+              "label": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "name": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "intent": {
+          "description": "The version of the approval serving intent agreed that the person approved; none until the gate passes",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "block",
+            "id",
+            "version",
+            "number"
+          ],
+          "properties": {
+            "block": {
+              "type": "string"
+            },
+            "id": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            },
+            "number": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "gates": {
+          "description": "Each gate of the line, in its order, and where it stands",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "station",
+              "state"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "station": {
+                "description": "The station the gate ends or opens",
+                "type": "string"
+              },
+              "state": {
+                "type": "string",
+                "enum": [
+                  "not reached",
+                  "waits on you",
+                  "passed"
+                ]
+              },
+              "passed": {
+                "description": "The approval that passed the gate",
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "block",
+                  "act",
+                  "channel"
+                ],
+                "properties": {
+                  "block": {
+                    "type": "string"
+                  },
+                  "act": {
+                    "$ref": "#/$defs/act"
+                  },
+                  "channel": {
+                    "type": "string",
+                    "enum": [
+                      "page",
+                      "terminal"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "specDiff": {
+          "description": "The Assembly's spec diff: the `spec-change` view pinned when spec approved last passed, or, before any pin, the latest such view recorded at Specify; with its counts by kind and its blast radius",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "view",
+            "id",
+            "version",
+            "pinned",
+            "unchanged",
+            "counts",
+            "blastRadius"
+          ],
+          "properties": {
+            "view": {
+              "description": "The key of the view's `loft` block",
+              "type": "string"
+            },
+            "id": {
+              "type": "string"
+            },
+            "version": {
+              "description": "The version of the block that recorded the spec diff",
+              "type": "string"
+            },
+            "pinned": {
+              "type": "boolean"
+            },
+            "stateRoot": {
+              "type": "string"
+            },
+            "commit": {
+              "type": "string"
+            },
+            "unchanged": {
+              "description": "Whether the spec diff adds, changes and removes nothing",
+              "type": "boolean"
+            },
+            "counts": {
+              "description": "The nodes the spec diff adds, changes and removes, for each kind",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "kind",
+                  "added",
+                  "changed",
+                  "removed"
+                ],
+                "properties": {
+                  "kind": {
+                    "type": "string"
+                  },
+                  "added": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "changed": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "removed": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
+              }
+            },
+            "blastRadius": {
+              "description": "What the spec diff does to what the base revision holds, apart from what it adds",
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "changed",
+                "removed",
+                "superseded",
+                "retired"
+              ],
+              "properties": {
+                "changed": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/specNode"
+                  }
+                },
+                "removed": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/specNode"
+                  }
+                },
+                "superseded": {
+                  "description": "Each decision superseded, with the decision that supersedes it",
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "key",
+                      "kind",
+                      "name",
+                      "by"
+                    ],
+                    "properties": {
+                      "key": {
+                        "type": "string"
+                      },
+                      "label": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "kind": {
+                        "const": "decision"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "by": {
+                        "$ref": "#/$defs/specNode"
+                      }
+                    }
+                  }
+                },
+                "retired": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/specNode"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "cycles": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "key",
+              "station",
+              "started"
+            ],
+            "properties": {
+              "key": {
+                "type": "string"
+              },
+              "station": {
+                "type": "string"
+              },
+              "started": {
+                "$ref": "#/$defs/act"
+              },
+              "head": {
+                "type": "string"
+              },
+              "end": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "how",
+                  "act",
+                  "commits"
+                ],
+                "properties": {
+                  "how": {
+                    "type": "string",
+                    "enum": [
+                      "gate",
+                      "stage",
+                      "returned",
+                      "dropped",
+                      "merged"
+                    ]
+                  },
+                  "gate": {
+                    "type": "string"
+                  },
+                  "approval": {
+                    "type": "string"
+                  },
+                  "stage": {
+                    "type": "string"
+                  },
+                  "return": {
+                    "type": "string"
+                  },
+                  "act": {
+                    "$ref": "#/$defs/act"
+                  },
+                  "head": {
+                    "type": "string"
+                  },
+                  "commits": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "hash",
+                        "subject",
+                        "author",
+                        "at",
+                        "files"
+                      ],
+                      "properties": {
+                        "hash": {
+                          "type": "string"
+                        },
+                        "subject": {
+                          "type": "string"
+                        },
+                        "author": {
+                          "type": "string"
+                        },
+                        "at": {
+                          "type": "string"
+                        },
+                        "files": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                              "path",
+                              "added",
+                              "removed"
+                            ],
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "added": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "removed": {
+                                "type": "integer",
+                                "minimum": 0
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "atWork": {
+                "description": "The rest of the cycle's time, in seconds, until its end or until the read",
+                "type": "integer",
+                "minimum": 0
+              },
+              "waiting": {
+                "description": "The seconds, outside a pause, that a submission of the cycle's station was open",
+                "type": "integer",
+                "minimum": 0
+              },
+              "paused": {
+                "description": "The seconds a pause of the Assembly was open during the cycle",
+                "type": "integer",
+                "minimum": 0
+              },
+              "revisions": {
+                "description": "The versions of blocks serving a gate written in the cycle after the person rejected the version before them",
+                "type": "integer",
+                "minimum": 0
+              },
+              "people": {
+                "description": "The persons the cycle's answers and deeds name, by git's user.name and user.email",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "name",
+                    "email"
+                  ],
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "email": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "decisions": {
+                "$ref": "#/$defs/decided"
+              }
+            }
+          }
+        },
+        "figures": {
+          "description": "The Assembly's figures: its cycles, revisions and decisions for each station of its line and in all, its returns and the spec diffs the person approved",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "stations",
+            "cycles",
+            "revisions",
+            "decisions",
+            "returns",
+            "specDiffs"
+          ],
+          "properties": {
+            "stations": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "station",
+                  "cycles",
+                  "revisions",
+                  "decisions"
+                ],
+                "properties": {
+                  "station": {
+                    "type": "string"
+                  },
+                  "cycles": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "revisions": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "decisions": {
+                    "$ref": "#/$defs/decided"
+                  }
+                }
+              }
+            },
+            "cycles": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "revisions": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "decisions": {
+              "$ref": "#/$defs/decided"
+            },
+            "returns": {
+              "description": "Each cycle that ended as sent back, with the station it left and the one it went to",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "cycle",
+                  "from",
+                  "to"
+                ],
+                "properties": {
+                  "cycle": {
+                    "type": "string"
+                  },
+                  "from": {
+                    "type": "string"
+                  },
+                  "to": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "specDiffs": {
+              "description": "Each spec diff the person approved, in the order the gate passed, with its counts by kind; each after the first with the nodes it holds that the first did not",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "view",
+                  "stateRoot",
+                  "counts"
+                ],
+                "properties": {
+                  "view": {
+                    "type": "string"
+                  },
+                  "stateRoot": {
+                    "type": "string"
+                  },
+                  "counts": {
+                    "$ref": "#/$defs/assembly/properties/specDiff/properties/counts"
+                  },
+                  "grew": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/specNode"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "pauses": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "key",
+              "cause",
+              "paused"
+            ],
+            "properties": {
+              "key": {
+                "type": "string"
+              },
+              "cause": {
+                "type": "string",
+                "enum": [
+                  "person",
+                  "interruption"
+                ]
+              },
+              "paused": {
+                "$ref": "#/$defs/deed"
+              },
+              "since": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string"
+              },
+              "head": {
+                "type": "string"
+              },
+              "resumed": {
+                "$ref": "#/$defs/deed"
+              }
+            }
+          }
+        },
+        "returns": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "key",
+              "returned",
+              "from",
+              "to",
+              "reason"
+            ],
+            "properties": {
+              "key": {
+                "type": "string"
+              },
+              "returned": {
+                "$ref": "#/$defs/deed"
+              },
+              "from": {
+                "type": "string"
+              },
+              "to": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string"
+              },
+              "rejection": {
+                "type": "string"
+              },
+              "issue": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "pins": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "act",
+              "view",
+              "stateRoot"
+            ],
+            "properties": {
+              "act": {
+                "$ref": "#/$defs/act"
+              },
+              "view": {
+                "type": "string"
+              },
+              "stateRoot": {
+                "type": "string"
+              },
+              "commit": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "pulls": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "key",
+              "act",
+              "request",
+              "url",
+              "number",
+              "state"
+            ],
+            "properties": {
+              "key": {
+                "type": "string"
+              },
+              "act": {
+                "$ref": "#/$defs/act"
+              },
+              "request": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string"
+              },
+              "number": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "state": {
+                "type": "string"
+              },
+              "commit": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "qa": {
+          "description": "Where the Assembly reached QA: each check declared there with its last run there, the issues still open, and QA's proof",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "checks",
+            "openIssues",
+            "proof"
+          ],
+          "properties": {
+            "checks": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "check",
+                  "passed"
+                ],
+                "properties": {
+                  "check": {
+                    "type": "string"
+                  },
+                  "run": {
+                    "description": "The key of its last run at QA",
+                    "type": "string"
+                  },
+                  "passed": {
+                    "description": "Whether its last run at QA ended with the exit code 0; one interrupted or running counts as failed",
+                    "type": "boolean"
+                  }
+                }
+              }
+            },
+            "openIssues": {
+              "description": "The keys of the questions of QA whose issue is still open",
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "proof": {
+              "description": "The last `trace` view of QA's last cycle, each criterion with its tests and whether it passes; with no such view, a note that says so",
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "cycle"
+              ],
+              "properties": {
+                "cycle": {
+                  "description": "The key of QA's last cycle",
+                  "type": "string"
+                },
+                "view": {
+                  "description": "The key of the `trace` view",
+                  "type": "string"
+                },
+                "note": {
+                  "type": "string"
+                },
+                "passes": {
+                  "description": "Whether every criterion of the proof passes",
+                  "type": "boolean"
+                },
+                "criteria": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "key",
+                      "label",
+                      "name",
+                      "feature",
+                      "tests",
+                      "rules",
+                      "passes"
+                    ],
+                    "properties": {
+                      "key": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "label": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "name": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "feature": {
+                        "description": "The key of its Feature",
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "tests": {
+                        "description": "The tests linked to it, as the view recorded them",
+                        "type": "array"
+                      },
+                      "rules": {
+                        "description": "The rules reported of it",
+                        "type": "array"
+                      },
+                      "unverified": {
+                        "type": "string"
+                      },
+                      "passes": {
+                        "description": "Whether tests are linked to it, no rule is reported of it, and every check declared at QA passed on its last run there",
+                        "type": "boolean"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "dropped": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "act",
+            "reason",
+            "pullClosed"
+          ],
+          "properties": {
+            "act": {
+              "$ref": "#/$defs/act"
+            },
+            "reason": {
+              "type": "string"
+            },
+            "head": {
+              "type": "string"
+            },
+            "pullClosed": {
+              "description": "Whether the latest record of its pull request gives it closed",
+              "type": "boolean"
+            }
+          }
+        },
+        "merged": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "act",
+            "commit",
+            "source"
+          ],
+          "properties": {
+            "act": {
+              "$ref": "#/$defs/act"
+            },
+            "commit": {
+              "type": "string"
+            },
+            "mergedAt": {
+              "type": "string"
+            },
+            "source": {
+              "description": "Where the agent learned of the merge: from the forge, with its own command line",
+              "const": "forge"
+            }
+          }
+        },
+        "published": {
+          "description": "Where the Assembly is shipped, whether a publish after its merge is recorded",
+          "type": "boolean"
+        },
+        "models": {
+          "description": "Every model the Assembly's agents ran on, as its sessions' totals files name them, each once and in order",
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "label": {
+          "description": "The label a publish gave the shipped Assembly, as its labels file holds it; absent before one",
+          "type": "string",
+          "pattern": "^A-[1-9][0-9]*$"
+        },
+        "labeledNodes": {
+          "description": "Each node of the approved spec diff, by its key, with the label the publish that labeled the Assembly found it holding, or last holding where the spec diff removed it",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "node"
+            ],
+            "properties": {
+              "node": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              }
+            }
+          }
         }
       }
     },
@@ -1002,6 +2163,86 @@
             "$ref": "#/$defs/block"
           }
         },
+        "runs": {
+          "description": "An Assembly's stage's runs of its declared checks, in the order they started: each measured by the adapter from the shell command it saw, keeping none of its output",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "key",
+              "check",
+              "started",
+              "state"
+            ],
+            "properties": {
+              "key": {
+                "type": "string"
+              },
+              "check": {
+                "description": "The check's command line, as declared",
+                "type": "string"
+              },
+              "started": {
+                "description": "The Act that recorded its start, by the agent that ran it",
+                "$ref": "#/$defs/act"
+              },
+              "ended": {
+                "type": "string"
+              },
+              "exit": {
+                "type": "integer"
+              },
+              "seconds": {
+                "description": "How long it ran, from its start to its end",
+                "type": "integer",
+                "minimum": 0
+              },
+              "state": {
+                "description": "Passed or failed by its exit code; interrupted where it has no end and its agent's session stopped or the Assembly was paused since it started",
+                "enum": [
+                  "running",
+                  "passed",
+                  "failed",
+                  "interrupted"
+                ]
+              },
+              "summary": {
+                "description": "What the run found, in Markdown, as the agent summed it up",
+                "type": "string"
+              }
+            }
+          }
+        },
+        "closure": {
+          "description": "Where the block is an issue of QA that reads as closed: what closed it, a later passing run of its check, a later `findings` view that no longer holds its finding, or a done task that closes it, with the commit that completed that task",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "by"
+          ],
+          "properties": {
+            "by": {
+              "enum": [
+                "run",
+                "view",
+                "task"
+              ]
+            },
+            "run": {
+              "type": "string"
+            },
+            "view": {
+              "type": "string"
+            },
+            "task": {
+              "type": "string"
+            },
+            "commit": {
+              "type": "string"
+            }
+          }
+        },
         "executions": {
           "description": "Execution attempts derived from task versions, closed on pause, completion or reassignment.",
           "type": "array",
@@ -1096,6 +2337,77 @@
             ]
           },
           "uniqueItems": true
+        }
+      }
+    },
+    "others": {
+      "description": "The counts a host reports beside the four token counts, each where it reported it: cache writes by their lifetime, web searches and fetches, thinking tokens reported apart, and the calls made of each tool",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {
+        "cacheWrite5m": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cacheWrite1h": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "webSearches": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "webFetches": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "thinking": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "tools": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "tool",
+              "calls"
+            ],
+            "properties": {
+              "tool": {
+                "type": "string"
+              },
+              "calls": {
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          }
+        }
+      }
+    },
+    "keyedSum": {
+      "description": "The sums of one cycle, task or spec node, by its key",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tokens"
+      ],
+      "maxProperties": 2,
+      "properties": {
+        "cycle": {
+          "type": "string"
+        },
+        "task": {
+          "type": "string"
+        },
+        "node": {
+          "type": "string"
+        },
+        "tokens": {
+          "$ref": "#/$defs/counts"
         }
       }
     },
@@ -1254,25 +2566,180 @@
       }
     },
     "tokenSums": {
-      "description": "Yard Log's token sums, summed by the page server from every session's totals file: in all, under no stage, by stage with each type of subagent within it, by submission, by agent and model and by session",
+      "description": "Yard Log's token sums, summed by the page server from every session's totals file: in all with the hosts' other counts, under no stage, by stage with each type of subagent within it, by submission, by agent, model and provider and by session; and for an Assembly by station and cycle, by task and under no task, by gate and gate round and under no gate, by spec node, and each agent apart",
       "type": "object",
       "additionalProperties": false,
       "required": [
         "all",
+        "others",
         "noStage",
         "stages",
         "submissions",
         "agents",
         "sessions",
         "partial",
-        "counted"
+        "counted",
+        "cycles",
+        "tasks",
+        "noTask",
+        "rounds",
+        "nodes",
+        "stations",
+        "gates",
+        "noGate",
+        "agentsApart"
       ],
       "properties": {
         "all": {
           "$ref": "#/$defs/counts"
         },
+        "others": {
+          "$ref": "#/$defs/others"
+        },
         "noStage": {
           "$ref": "#/$defs/counts"
+        },
+        "stations": {
+          "description": "An Assembly's stations, in the order of its line, each the sum of its cycles",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "station",
+              "tokens"
+            ],
+            "properties": {
+              "station": {
+                "type": "string"
+              },
+              "tokens": {
+                "$ref": "#/$defs/counts"
+              }
+            }
+          }
+        },
+        "gates": {
+          "description": "An Assembly's gates, in the order of its line, each the sum of its rounds",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "gate",
+              "tokens"
+            ],
+            "properties": {
+              "gate": {
+                "type": "string"
+              },
+              "tokens": {
+                "$ref": "#/$defs/counts"
+              }
+            }
+          }
+        },
+        "noGate": {
+          "description": "An Assembly's requests made while no round of a gate was open",
+          "$ref": "#/$defs/counts"
+        },
+        "agentsApart": {
+          "description": "Each agent apart: each host's main agent first, then each subagent by its session, its id and its type, each for every model and provider it ran on",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "host",
+              "agent",
+              "model",
+              "provider",
+              "tokens"
+            ],
+            "properties": {
+              "host": {
+                "type": "string"
+              },
+              "session": {
+                "type": "string"
+              },
+              "agent": {
+                "description": "`main` for a main agent, else the subagent's id",
+                "type": "string"
+              },
+              "type": {
+                "type": "string"
+              },
+              "model": {
+                "type": "string"
+              },
+              "provider": {
+                "type": "string"
+              },
+              "tokens": {
+                "$ref": "#/$defs/counts"
+              }
+            }
+          }
+        },
+        "cycles": {
+          "description": "An Assembly's cycles, in the order of their keys",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/keyedSum",
+            "required": [
+              "cycle"
+            ]
+          }
+        },
+        "tasks": {
+          "description": "The tasks an agent had active as it made its requests, in the order of their keys",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/keyedSum",
+            "required": [
+              "task"
+            ]
+          }
+        },
+        "noTask": {
+          "description": "An Assembly's requests made with no task active",
+          "$ref": "#/$defs/counts"
+        },
+        "rounds": {
+          "description": "Each round of a gate, which closes as the version of its block the agent sends",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "gate",
+              "round",
+              "tokens"
+            ],
+            "properties": {
+              "gate": {
+                "type": "string"
+              },
+              "round": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "tokens": {
+                "$ref": "#/$defs/counts"
+              }
+            }
+          }
+        },
+        "nodes": {
+          "description": "Each spec node a task serves, with the sums of the tasks that serve it; the nodes' sums overlap and are never added up",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/keyedSum",
+            "required": [
+              "node"
+            ]
+          }
         },
         "stages": {
           "type": "array",
@@ -1340,13 +2807,15 @@
           "description": "The Claude Code main agent first, then the most tokens first",
           "type": "array",
           "items": {
-            "description": "An agent, named with its host where that is not Claude Code, and the model it ran on",
+            "description": "An agent, named with its host where that is not Claude Code, the model it ran on and the provider that served it, `unknown` where the host reported none",
             "type": "object",
             "additionalProperties": false,
             "required": [
               "who",
               "model",
-              "tokens"
+              "provider",
+              "tokens",
+              "others"
             ],
             "properties": {
               "who": {
@@ -1355,8 +2824,14 @@
               "model": {
                 "type": "string"
               },
+              "provider": {
+                "type": "string"
+              },
               "tokens": {
                 "$ref": "#/$defs/counts"
+              },
+              "others": {
+                "$ref": "#/$defs/others"
               }
             }
           }
@@ -1378,6 +2853,10 @@
                 "type": "string"
               },
               "session": {
+                "type": "string"
+              },
+              "hostVersion": {
+                "description": "The host's version, where it reported it",
                 "type": "string"
               },
               "firstEnded": {

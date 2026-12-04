@@ -162,7 +162,7 @@ pub fn input(id: &Handle, stage: &Handle, task: Task) -> Input {
         id: id.clone(),
         stage: Some(stage.clone()),
         after: None,
-        request: Request::Task(task),
+        request: Request::Task { task, closes: None },
     }
 }
 

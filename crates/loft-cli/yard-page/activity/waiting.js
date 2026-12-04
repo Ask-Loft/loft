@@ -7,6 +7,7 @@
 import { drawAll } from '../diagrams/diagrams.js';
 import { count } from '../format.js';
 import * as modal from '../shell/modal.js';
+import { rejectionStations } from '../answers/answers.js';
 import { answerable, blocksByKey, openSubmissions, waitingBlocks } from './yard-log.js';
 import { submissionPanel } from '../answers/answering.js';
 
@@ -16,7 +17,8 @@ const NAME = 'waiting';
  * @typedef {import('./yard-log.js').Submission} Submission
  * @typedef {import('./yard-log.js').Block} Block
  * @typedef {import('../answers/answering.js').Where} Where
- * @typedef {{ submission: Submission, waiting: Block[] }} Waiting
+ * @typedef {{ submission: Submission, waiting: Block[],
+ *   stations: Map<string, { id: string, title: string }[]> }} Waiting
  */
 
 /** The submissions shown in this visit, for each Yard Log by its key. @type {Map<string, Set<string>>} */
@@ -32,7 +34,8 @@ let followed = null;
 const current = { /** @type {Waiting[]} */ items: [], /** @type {Where | null} */ where: null, drawn: '' };
 
 /**
- * The open submissions of `log` that the person can answer, each with the blocks that still wait.
+ * The open submissions of `log` that the person can answer, each with the blocks that still wait
+ * and, for an Assembly, the stations a rejection of each may send it to.
  * @param {any} log
  * @returns {Waiting[]}
  */
@@ -40,7 +43,11 @@ export function waitingIn(log) {
   if (!log || !answerable(log)) return [];
   const blocks = blocksByKey(log);
   return openSubmissions(log)
-    .map((submission) => ({ submission, waiting: waitingBlocks(submission, blocks) }))
+    .map((submission) => {
+      const waiting = waitingBlocks(submission, blocks);
+      const stations = new Map(waiting.map((block) => [block.key, rejectionStations(log, block)]));
+      return { submission, waiting, stations };
+    })
     .filter((item) => item.waiting.length);
 }
 
@@ -58,7 +65,7 @@ function shown() {
   const blocks = current.items.reduce((sum, item) => sum + item.waiting.length, 0);
   return {
     title: `${count(blocks, 'block')} ${blocks === 1 ? 'waits' : 'wait'} on you`,
-    content: current.items.map((item) => submissionPanel(item.submission, item.waiting, inside)),
+    content: current.items.map((item) => submissionPanel(item.submission, item.waiting, inside, item.stations)),
     docked: true,
   };
 }

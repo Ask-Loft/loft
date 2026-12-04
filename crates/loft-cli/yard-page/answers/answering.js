@@ -41,14 +41,16 @@ function keep(key, draft) {
 }
 
 /**
- * The panel of an open submission and the blocks it waits on.
+ * The panel of an open submission and the blocks it waits on, with the stations a rejection of
+ * each of an Assembly's blocks may send it to, by the block's key.
  * @param {import('../activity/yard-log.js').Submission} submission
  * @param {import('../activity/yard-log.js').Block[]} waiting
  * @param {Where} where
+ * @param {Map<string, { id: string, title: string }[]>} [stations]
  */
-export function submissionPanel(submission, waiting, where) {
+export function submissionPanel(submission, waiting, where, stations = new Map()) {
   const questions = waiting.filter((block) => block.kind === 'question');
-  const message = h('p', { class: 'send-message', role: 'status', 'aria-live': 'polite' });
+  const message = messageLine();
   const send = h('button', { type: 'button', class: 'primary', id: `send-${submission.key}` }, 'Send answers');
   const update = () => {
     const draft = draftOf(submission.key);
@@ -79,7 +81,7 @@ export function submissionPanel(submission, waiting, where) {
     ),
     waiting.map((block) => block.kind === 'question'
       ? questionForm(block, submission.key, update)
-      : decisionForm(block, where)),
+      : decisionForm(block, where, stations.get(block.key) ?? [])),
     questions.length
       ? h(
           'div',
@@ -126,8 +128,23 @@ export function sentWords(reply) {
     const where = (body.elsewhere ?? []).map((block) => `${block.id} ${block.channel === 'terminal' ? 'in the terminal' : 'on the page'}`);
     return `Sent. ${where.length ? `Answered elsewhere first, so the first answer is kept: ${where.join(', ')}.` : ''}`.trim();
   }
-  const errors = (body.errors ?? []).map((error) => error.message).join(' ');
+  return notSentWords(reply);
+}
+
+/**
+ * What the page says of a request the page server did not record: its errors, else its status.
+ * @param {{ status: number, body: any }} reply
+ */
+export function notSentWords(reply) {
+  const errors = (reply.body?.errors ?? []).map((/** @type {any} */ error) => error.message).join(' ');
   return `Not sent: ${errors || `the page server answered ${reply.status}`}.`;
+}
+
+/**
+ * A line of a form that says what came of its request.
+ */
+export function messageLine() {
+  return h('p', { class: 'send-message', role: 'status', 'aria-live': 'polite' });
 }
 
 /**
@@ -239,11 +256,39 @@ function ownWordsForm(block, answer, choose, edit) {
 }
 
 /**
- * Approving or rejecting an approval or a plan.
+ * Where a rejection of an Assembly's block sends it: the block's station, chosen, where the
+ * Assembly stays and the agent revises the block, or a station before it; none for a plain Yard
+ * Log's block.
+ * @param {import('../activity/yard-log.js').Block} block
+ * @param {{ id: string, title: string }[]} choices
+ * @returns {HTMLSelectElement | null}
+ */
+function stationPicker(block, choices) {
+  if (!choices.length) return null;
+  const own = choices.length - 1;
+  const picker = /** @type {HTMLSelectElement} */ (
+    h(
+      'select',
+      { id: `station-${block.id}` },
+      choices.map((choice, at) => h(
+        'option',
+        { value: choice.id, selected: at === own },
+        at === own ? `Stay at ${choice.title}` : `Back to ${choice.title}`,
+      )),
+    )
+  );
+  picker.value = choices[own].id;
+  return picker;
+}
+
+/**
+ * Approving or rejecting an approval or a plan; a rejection of an Assembly's block names where
+ * the Assembly goes.
  * @param {import('../activity/yard-log.js').Block} block
  * @param {Where} where
+ * @param {{ id: string, title: string }[]} [choices]
  */
-function decisionForm(block, where) {
+function decisionForm(block, where, choices = []) {
   const body = block.version.body;
   // The reason typed and not sent is kept in this browser, as a chosen answer is, so that a
   // change drawn while the person types does not lose it.
@@ -257,9 +302,10 @@ function decisionForm(block, where) {
     })
   );
   reason.value = getJson(kept, '');
-  const message = h('p', { class: 'send-message', role: 'status', 'aria-live': 'polite' });
+  const station = stationPicker(block, choices);
+  const message = messageLine();
   const decide = async (verdict) => {
-    const sent = verdictToSend(block, verdict, reason.value);
+    const sent = verdictToSend(block, verdict, reason.value, station?.value);
     if (!sent) {
       message.textContent = 'Give the reason for the rejection; it is not sent without one.';
       reason.focus();
@@ -286,6 +332,9 @@ function decisionForm(block, where) {
       { class: 'decide-row' },
       h('button', { type: 'button', class: 'primary', id: `approve-${block.id}`, onclick: () => decide('approved') }, 'Approve'),
       h('label', { class: 'reason', for: `reason-${block.id}` }, 'Reason for a rejection', reason),
+      station
+        ? h('label', { class: 'station', for: `station-${block.id}` }, 'A rejection sends the Assembly', station)
+        : null,
       h('button', { type: 'button', class: 'danger', id: `reject-${block.id}`, onclick: () => decide('rejected') }, 'Reject'),
     ),
     message,

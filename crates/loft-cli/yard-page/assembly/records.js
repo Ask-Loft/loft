@@ -1,0 +1,170 @@
+// What an Assembly's station records show, worked out from its Yard Log as the page server gives
+// it: the blocks that serve its gates and where each stands, each version of a block sent for
+// approval with the verdict that decided it, a cycle's blocks and pauses, Build's tasks, QA's
+// checks and issues, and its spec nodes by their labels. The page counts here, and sums nothing:
+// every sum of tokens is the page server's.
+
+import { ms } from '../format.js';
+import { stagesAt } from './assembly.js';
+import { blocksByKey, openSubmissions } from '../activity/yard-log.js';
+
+/**
+ * @typedef {import('../activity/yard-log.js').Block} Block
+ * @typedef {'unwritten' | 'drafted' | 'waiting' | 'approved' | 'rejected'} Standing
+ */
+
+/**
+ * The block that serves `gate`, the latest written where several do; none before one is written.
+ * @param {any} log
+ * @param {string} gate
+ * @returns {Block | undefined}
+ */
+export function gatedBlock(log, gate) {
+  return [...blocksByKey(log).values()].filter((block) => block.version?.body?.gate === gate).at(-1);
+}
+
+/**
+ * When the block's current version was sent, where an open submission holds it.
+ * @param {any} log
+ * @param {Block | undefined} block
+ */
+export function sentOf(log, block) {
+  if (!block) return undefined;
+  return openSubmissions(log).find((submission) => submission.blocks.includes(block.key))?.sent;
+}
+
+/**
+ * Where a block sent for approval stands: not written yet, written and not sent, sent and waiting
+ * on the person, or decided.
+ * @param {any} log
+ * @param {Block | undefined} block
+ * @returns {Standing}
+ */
+export function standingOf(log, block) {
+  if (!block) return 'unwritten';
+  const verdict = block.outcome?.verdict;
+  if (verdict === 'approved' || verdict === 'rejected') return verdict;
+  return sentOf(log, block) ? 'waiting' : 'drafted';
+}
+
+/**
+ * The blocks of `stage` written, revised or answered during `cycle`: from its start to its end,
+ * or to now for the cycle under way.
+ * @param {any} stage
+ * @param {{ started: { at: string }, end?: { act: { at: string } } }} cycle
+ */
+export function blocksInCycle(stage, cycle) {
+  const from = ms(cycle.started.at);
+  const to = cycle.end ? ms(cycle.end.act.at) : Infinity;
+  const within = (/** @type {string | undefined} */ at) => ms(at) >= from && ms(at) <= to;
+  return (stage.blocks ?? []).filter((/** @type {Block} */ block) => {
+    const acts = [...(block.versions ?? [block.version]).map((version) => version.act?.at), block.answer?.act?.at, block.outcome?.act?.at];
+    return acts.some(within);
+  });
+}
+
+/**
+ * The pauses of `assembly` that began within `cycle`.
+ * @param {any} assembly
+ * @param {{ started: { at: string }, end?: { act: { at: string } } }} cycle
+ */
+export function pausesIn(assembly, cycle) {
+  const from = ms(cycle.started.at);
+  const to = cycle.end ? ms(cycle.end.act.at) : Infinity;
+  return (assembly.pauses ?? []).filter((/** @type {any} */ pause) => {
+    const at = ms(pause.since ?? pause.paused.act.at);
+    return at >= from && at <= to;
+  });
+}
+
+/**
+ * The spec nodes of `assembly` by their keys, each with its label where it has one and its name.
+ * @param {any} assembly
+ * @returns {Map<string, { key: string, label: string | null, name: string }>}
+ */
+export function nodesOf(assembly) {
+  return new Map((assembly.nodes ?? []).map((/** @type {any} */ node) => [node.key, node]));
+}
+
+/**
+ * Build's tasks, in the order of the stages and their blocks, with how many are done.
+ * @param {any} log
+ */
+export function tasksOf(log) {
+  const tasks = stagesAt(log, 'build').flatMap((stage) => (stage.blocks ?? []).filter((/** @type {Block} */ block) => block.kind === 'task'));
+  const counted = tasks.filter((task) => task.version.body.state !== 'dropped');
+  return { tasks, done: counted.filter((task) => task.version.body.state === 'done').length, planned: counted.length };
+}
+
+/**
+ * The question a task paused by a question waits on: one that waits on the person, asked in the
+ * task's stage after the task last became active, where the task was active and is open again.
+ * @param {Block} task
+ * @param {any} stage
+ * @param {Set<string>} waiting
+ */
+export function waitedOn(task, stage, waiting) {
+  const last = (task.executions ?? []).at(-1);
+  if (task.version.body.state !== 'open' || !last?.ended) return undefined;
+  return (stage.blocks ?? [])
+    .filter((/** @type {Block} */ block) => block.kind === 'question' && waiting.has(block.key))
+    .filter((/** @type {Block} */ block) => ms(block.version.act.at) >= ms(last.started))
+    .at(-1);
+}
+
+/**
+ * Each check declared at QA with its runs there, the latest first, and how its last run stands:
+ * passed, failed, interrupted, running, or not yet run.
+ * @param {any} log
+ * @returns {{ check: string, state: string, runs: any[] }[]}
+ */
+export function checksAtQa(log) {
+  const stages = stagesAt(log, 'qa');
+  const runs = stages.flatMap((stage) => stage.runs ?? []);
+  const declared = [...new Set(stages.flatMap((stage) => stage.version.body.checks ?? []))];
+  return declared.map((check) => {
+    const its = runs.filter((run) => run.check === check).sort((a, b) => ms(b.started.at) - ms(a.started.at));
+    return { check, state: its[0]?.state ?? 'not yet run', runs: its };
+  });
+}
+
+/**
+ * The runs of the checks of Build, the latest first.
+ * @param {any} log
+ */
+export function runsAtBuild(log) {
+  return stagesAt(log, 'build')
+    .flatMap((stage) => stage.runs ?? [])
+    .sort((a, b) => ms(b.started.at) - ms(a.started.at));
+}
+
+/**
+ * QA's issues: its questions that stand on a run, a finding or a review's finding, with how many
+ * are closed.
+ * @param {any} log
+ */
+export function issuesOf(log) {
+  const issues = stagesAt(log, 'qa').flatMap((stage) => (stage.blocks ?? []).filter((/** @type {Block} */ block) => block.kind === 'question' && block.version.body.issue));
+  return { issues, closed: issues.filter((issue) => issue.closure).length };
+}
+
+/**
+ * QA's last `findings` view, where QA recorded one.
+ * @param {any} log
+ * @returns {Block | undefined}
+ */
+export function lastFindings(log) {
+  return stagesAt(log, 'qa')
+    .flatMap((stage) => (stage.blocks ?? []).filter((/** @type {Block} */ block) => block.kind === 'loft' && block.version.body.view === 'findings'))
+    .sort((a, b) => ms(a.version.act.at) - ms(b.version.act.at))
+    .at(-1);
+}
+
+/**
+ * Every run of every stage, by its key.
+ * @param {any} log
+ * @returns {Map<string, any>}
+ */
+export function runsByKey(log) {
+  return new Map((log?.stages ?? []).flatMap((stage) => (stage.runs ?? []).map((/** @type {any} */ run) => [run.key, run])));
+}

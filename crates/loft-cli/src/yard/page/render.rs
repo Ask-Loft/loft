@@ -7,7 +7,7 @@
 
 use serde_json::{Map, Value, json};
 use yardlog::log::{Arrival, Block, Given, Response, Version};
-use yardlog::record::body::{Body, Choice, Loft, Reason, Recorded};
+use yardlog::record::body::{Body, Choice, Issue, Loft, Reason, Recorded, TakenBy};
 use yardlog::{Act, Actor, BlockKey, YardLog, query};
 
 /// An actor: an agent by its host and session and, for a subagent, its id and type; or the
@@ -35,7 +35,7 @@ pub fn act(act: &Act) -> Value {
 }
 
 /// Inserts `value` under `name` where there is one.
-fn put(fields: &mut Map<String, Value>, name: &str, value: Option<Value>) {
+pub(super) fn put(fields: &mut Map<String, Value>, name: &str, value: Option<Value>) {
     if let Some(value) = value {
         fields.insert(name.to_owned(), value);
     }
@@ -127,7 +127,87 @@ pub fn body(body: &Body) -> Value {
         }
         Body::Loft(loft) => return loft_body(loft),
     }
+    assembly_fields(body, &mut fields);
     Value::Object(fields)
+}
+
+/// Adds to `fields` the fields `yardlog/3` gives `body` for an Assembly, where it has them.
+fn assembly_fields(body: &Body, fields: &mut Map<String, Value>) {
+    let keys =
+        |keys: &[yardlog::Key]| json!(keys.iter().map(ToString::to_string).collect::<Vec<_>>());
+    match body {
+        Body::Stage(stage) => {
+            put(
+                fields,
+                "station",
+                stage.station.as_ref().map(|s| json!(s.as_str())),
+            );
+            if !stage.checks.is_empty() {
+                fields.insert("checks".to_owned(), json!(stage.checks));
+            }
+        }
+        Body::Approval(approval) => put(
+            fields,
+            "gate",
+            approval.gate.as_ref().map(|g| json!(g.as_str())),
+        ),
+        Body::Plan(plan) => put(
+            fields,
+            "gate",
+            plan.gate.as_ref().map(|g| json!(g.as_str())),
+        ),
+        Body::Question(question) => {
+            if !question.roles.is_empty() {
+                fields.insert("roles".to_owned(), json!(question.roles));
+            }
+            put(fields, "issue", question.issue.as_ref().map(issue));
+        }
+        Body::Decision(decision) => {
+            put(fields, "takenBy", decision.taken_by.as_ref().map(taken_by));
+            if !decision.bears_on.is_empty() {
+                fields.insert("bearsOn".to_owned(), keys(&decision.bears_on));
+            }
+        }
+        Body::Task(task) => {
+            if !task.serves.is_empty() {
+                fields.insert("serves".to_owned(), keys(&task.serves));
+            }
+            put(
+                fields,
+                "closes",
+                task.closes.map(|key| json!(key.to_string())),
+            );
+            put(fields, "commit", text(task.commit.as_ref()));
+        }
+        Body::Note(_) | Body::Loft(_) => {}
+    }
+}
+
+fn issue(issue: &Issue) -> Value {
+    match issue {
+        Issue::Run(run) => json!({ "run": run.to_string() }),
+        Issue::Finding { view, rule, node } => {
+            let mut fields = json!({ "view": view.to_string(), "rule": rule });
+            if let Some(node) = node {
+                fields["node"] = json!(node.to_string());
+            }
+            fields
+        }
+        Issue::Review(words) => json!({ "review": words }),
+    }
+}
+
+fn taken_by(taken: &TakenBy) -> Value {
+    match taken {
+        TakenBy::Person { name, email } => json!({ "name": name, "email": email }),
+        TakenBy::Agent { agent, model } => {
+            let mut fields = actor(&Actor::Agent(agent.clone()));
+            if let Some(model) = model {
+                fields["model"] = json!(model);
+            }
+            fields
+        }
+    }
 }
 
 fn choice(choice: &Choice) -> Value {
@@ -155,9 +235,16 @@ pub fn response(response: &Response) -> Value {
             put(&mut fields, "words", text(words.as_ref()));
             put(&mut fields, "notes", text(notes.as_ref()));
         }
-        Given::Outcome { verdict, reason } => {
+        Given::Outcome {
+            verdict,
+            reason,
+            station,
+        } => {
             fields.insert("verdict".to_owned(), json!(verdict.as_str()));
             put(&mut fields, "reason", text(reason.as_ref()));
+            if let Some(station) = station {
+                fields.insert("station".to_owned(), json!(station.as_str()));
+            }
         }
     }
     Value::Object(fields)

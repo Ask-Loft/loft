@@ -6,9 +6,9 @@ import { forget, root } from '../dom.js';
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, test } from 'node:test';
 
-import { acceptRecommendations, choose, readyToSend, say, toSend, verdictToSend } from '../../../yard-page/answers/answers.js';
+import { acceptRecommendations, choose, readyToSend, rejectionStations, say, toSend, verdictToSend } from '../../../yard-page/answers/answers.js';
 import { sentWords, submissionPanel } from '../../../yard-page/answers/answering.js';
-import { block, question } from '../fixtures.js';
+import { block, question, stage } from '../fixtures.js';
 
 /** @type {any[]} */
 let posted = [];
@@ -215,6 +215,48 @@ test('a send that cannot reach the page server says so, and its button can be pr
   assert.match(panel.querySelector('.send-message').textContent, /Not sent: the page server could not be reached/);
   assert.equal(panel.querySelector('#send-s11').hasAttribute('disabled'), false);
   assert.notEqual(localStorage.getItem('yard.draft.s11'), null);
+});
+
+/** An Assembly's Yard Log whose Build stage holds `held`, on the line greenfield. */
+function assemblyAt(held) {
+  const titles = { order: 'Order', specify: 'Specify', build: 'Build', qa: 'QA', ship: 'Ship' };
+  const stations = Object.entries(titles).map(([id, title]) => ({ id, title, roles: [] }));
+  const built = stage('build', 'Build', 'active', [held]);
+  built.version.body.station = 'build';
+  return { assembly: { line: { name: 'greenfield', stations } }, stages: [built] };
+}
+
+test('a rejection of an Assembly may send it to the block\'s station or each one before it', () => {
+  const plan = block('plan', 'plan', { title: 'The plan', markdown: 'x', html: '<p>x</p>' });
+  const log = assemblyAt(plan);
+  assert.deepEqual(rejectionStations(log, plan).map((station) => station.id), ['order', 'specify', 'build']);
+  assert.deepEqual(rejectionStations({ stages: log.stages }, plan), []);
+  assert.deepEqual(verdictToSend(plan, 'rejected', 'Wrong', 'specify'), { block: plan.key, verdict: 'rejected', reason: 'Wrong', station: 'specify' });
+  assert.deepEqual(verdictToSend(plan, 'approved', '', 'specify'), { block: plan.key, verdict: 'approved' });
+});
+
+test('the page\'s rejection offers the stations with the block\'s own chosen, and sends the one picked', async () => {
+  const plan = block('plan', 'plan', { title: 'The plan', markdown: 'x', html: '<p>x</p>' });
+  const stations = new Map([[plan.key, rejectionStations(assemblyAt(plan), plan)]]);
+  const open = { key: 's12', state: 'open', blocks: [plan.key], sent: { at: '', revision: 1, by: {} } };
+  const panel = submissionPanel(open, [plan], where, stations);
+  root().append(panel);
+  const picker = panel.querySelector('#station-plan');
+  assert.deepEqual([...picker.options].map((option) => option.textContent), ['Back to Order', 'Back to Specify', 'Stay at Build']);
+  assert.equal(picker.value, 'build');
+  picker.value = 'specify';
+  const reason = panel.querySelector('#reason-plan');
+  reason.value = 'The spec is wrong';
+  reason.dispatchEvent(new Event('input'));
+  panel.querySelector('#reject-plan').click();
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  assert.deepEqual(posted[0].body.answers, [{ block: plan.key, verdict: 'rejected', reason: 'The spec is wrong', station: 'specify' }]);
+});
+
+test('a plain Yard Log\'s rejection offers no station', () => {
+  const approval = block('approval', 'ship', { title: 'Ship it?', markdown: 'x', html: '<p>x</p>' });
+  const panel = submissionPanel({ key: 's13', state: 'open', blocks: [approval.key], sent: { at: '', revision: 1, by: {} } }, [approval], where);
+  assert.equal(panel.querySelector('select'), null);
 });
 
 test('approving sends the outcome approved', async () => {

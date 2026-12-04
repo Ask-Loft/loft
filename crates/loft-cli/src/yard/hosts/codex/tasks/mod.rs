@@ -154,6 +154,9 @@ fn created(
         state,
         kind: TaskType::Regular,
         assignee: (!owns).then(|| agent.clone()),
+        serves: Vec::new(),
+        closes: None,
+        commit: None,
     };
     Some(input(&Handle::parse(id).ok()?, &file.stage.id, task))
 }
