@@ -1,0 +1,82 @@
+key: 01a23be9-04b6-7011-83c3-f788d767539d
+slug: count-what-an-assembly-cost
+name: "Count what an Assembly cost"
+body: |
+  An Assembly counts every token spent on it, so that its sums give the full cost, in tokens, of delivering it. Every model request made for it is counted once, whoever makes it: the main agent in every session that works on it, a continued session and a teammate's included; each subagent, on whatever model it runs; and each compaction. Each request is also placed on the line: in its station, cycle and stage, in the task it works on and so in the spec nodes that task serves, and in the version of a gated block it works toward. Money is out of scope: the Assembly records tokens and the host's other counts only.
+
+  Each subagent shows as itself. It is the first thing checked, before anything else is built on the tokens: a subagent that runs on another model than its main agent shows apart, with its own model, in the sums and on the page.
+realizes:
+  - 01a16469-559e-73c4-85f2-71a8fdbbeaf7
+  - 01a16469-559e-73c4-85f2-71afd78c6e3e
+  - 01a16469-559e-73c4-85f2-71b305365c69
+  - 01a1787c-f7fc-7749-a978-1a96e6c41c4a
+requirements:
+  - key: 01a23be9-04b6-7011-83c3-f7897c09a69e
+    statement:
+      form: event_driven
+      when: "the page server counts a request of an agent whose working stage lies in an Assembly's Yard Log"
+      system: "the page server"
+      shall: "also count the request toward the Assembly's cycle, toward the task its agent has active, and toward the open round of the gate of the cycle's station."
+    criteria:
+      - key: 01a23be9-04b6-7011-83c3-f78a5999bc0f
+        name: "The totals file holds the four counts by cycle, by the cycle's key."
+      - key: 01a23be9-04b6-7011-83c3-f78b69cf6174
+        name: "The totals file holds the four counts by task, by the task's key, and of the requests made with no task active under no task."
+      - key: 01a23be9-04b6-7011-83c3-f78c662c3105
+        name: "A gate's round stays open until the agent sends a version of its block, which closes the round as that version's."
+      - key: 01a23be9-04b6-7011-83c3-f78d12e11282
+        name: "Requests made after the last version a station sent count toward its cycle and stage, and toward no gate."
+      - key: 01a23ee0-f587-7082-b34d-76c98ec9d0f1
+        name: "The totals file holds the four counts of the requests that count toward no gate round under no gate."
+      - key: 01a23be9-04b6-7011-83c3-f78e01ec5fed
+        name: "A task's counts count toward each spec node it serves, so the nodes' sums overlap and are never added up."
+  - key: 01a23be9-04b6-7011-83c3-f78f4e3f5a86
+    statement:
+      form: ubiquitous
+      system: "The page server"
+      shall: "keep for each agent whose requests it counts the agent's host with the host's version, its provider and the model of each request."
+    criteria:
+      - key: 01a23be9-04b6-7011-83c3-f790170fca30
+        name: "The provider is the one the host reports, and `unknown` where it reports none."
+      - key: 01a23be9-04b6-7011-83c3-f7915f608a0b
+        name: "An Assembly's read names every model its agents ran on."
+  - key: 01a23be9-04b6-7011-83c3-f792d1b00c18
+    statement:
+      form: ubiquitous
+      system: "The page server"
+      shall: "keep for each request every other count its host reports: cache writes by their lifetime, web searches and fetches, thinking tokens where they are reported apart, and the tool calls it made by tool."
+    criteria:
+      - key: 01a23be9-04b6-7011-83c3-f79315cd67f8
+        name: "Cache writes are kept apart for a lifetime of 5 minutes and of 1 hour, where the host reports them apart."
+      - key: 01a23be9-04b6-7011-83c3-f794fbacfecf
+        name: "Web searches and web fetches are kept as counts of their own."
+      - key: 01a23be9-04b6-7011-83c3-f7952bd322e6
+        name: "Thinking tokens that the host reports apart are kept apart, and are also in the output count as before."
+      - key: 01a23be9-04b6-7011-83c3-f796b28211b7
+        name: "Tool calls are counted by the tool's name."
+      - key: 01a23be9-04b6-7011-83c3-f797c789cf6f
+        name: "A count that the host does not report is absent, not zero."
+  - key: 01a23be9-04b6-7011-83c3-f798263c09b4
+    statement:
+      form: ubiquitous
+      system: "The page server"
+      shall: "count each subagent's requests under the subagent's own id, type and model, and never under its main agent's."
+    criteria:
+      - key: 01a23be9-04b6-7011-83c3-f799aedf521c
+        name: "A subagent that runs on another model than its main agent's is counted with its own model."
+      - key: 01a23be9-04b6-7011-83c3-f79ad168b8f9
+        name: "A subagent's request is counted once, and never also as its main agent's."
+      - key: 01a23be9-04b6-7011-83c3-f79b33f00b1a
+        name: "A session whose subagent runs on another model, run through Claude Code, gives that subagent's model in its totals file."
+  - key: 01a23ee0-f587-7082-b34d-76cad4902af7
+    statement:
+      form: ubiquitous
+      system: "The page server"
+      shall: "give the page an Assembly's sums by station, by gate and under no gate, and each of its agents apart, beside its sums by cycle, task, gate round and spec node."
+    criteria:
+      - key: 01a23ee0-f587-7082-b34d-76cb0509ef38
+        name: "A station's sum is the sum of its cycles, and a gate's sum the sum of its rounds."
+      - key: 01a23ee0-f587-7082-b34d-76cc43b6cbf2
+        name: "The sum under no gate is the sum of every totals file's counts under no gate."
+      - key: 01a23ee0-f587-7082-b34d-76cda364a101
+        name: "Each agent is summed apart: the main agent of each host, and each subagent by its session, its id and its type, each for every model and provider it ran on."

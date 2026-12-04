@@ -1,0 +1,105 @@
+key: 01a23be9-04b6-7011-83c3-f80b44a4251c
+slug: stop-and-resume-an-assembly
+name: "Stop and resume an Assembly"
+body: |
+  Any station can be stopped at any time, and the Assembly may be resumed later or never. A stop is a pause: the Assembly stays at its station and cycle, nothing is undone, and it waits until someone resumes it. A pause differs from a return, which moves the Assembly to an earlier station, and from a drop, which ends it for good. A paused Assembly may stay paused as long as needed.
+
+  A pause comes from the person, on the page or in the chat, or from an interruption: the session ends or crashes, the machine stops, the connection drops, or the host hits a usage limit. Every station recovers from either, since everything needed to resume is in Yard Log, each write of which is saved whole or not at all, and nothing is left only in what an agent holds in its context. Any session can resume the Assembly: the same one, a new one after a restart, a teammate's, or one on another host or model.
+tags:
+  - yard-command
+  - needs-repository
+realizes:
+  - 01a16469-559e-73c4-85f2-71a7729da1ec
+  - 01a16469-559e-73c4-85f2-71a8fdbbeaf7
+  - 01a16469-559e-73c4-85f2-71a94f0aa021
+  - 01a16469-559e-73c4-85f2-71afd78c6e3e
+  - 01a16469-559e-73c4-85f2-71b98f3a0df7
+  - 01a1787c-f7fc-7749-a978-1a96e6c41c4a
+  - 01a183e9-dfcb-7796-a0a4-3ca11fc1a795
+requirements:
+  - key: 01a23be9-04b6-7011-83c3-f80cdf8cc33c
+    statement:
+      form: event_driven
+      when: "the person pauses an Assembly, with an optional reason"
+      system: "Yard Client"
+      shall: "record the pause with the person, the time, the channel, the reason and the branch's head commit, and read the Assembly as paused at its station and cycle."
+    criteria:
+      - key: 01a23be9-04b6-7011-83c3-f80d9f3400c2
+        name: "The page offers to pause an Assembly that is at work or waits on the person."
+      - key: 01a23be9-04b6-7011-83c3-f80e66aa0693
+        name: "A pause asked for in the chat is recorded by `loft yard assembly pause` for the person, by git's `user.name` and `user.email`, with the agent that recorded it."
+      - key: 01a23be9-04b6-7011-83c3-f80f188e9c80
+        name: "The cycle the Assembly is in goes on through the pause."
+      - key: 01a23be9-04b6-7011-83c3-f8109656d660
+        name: "Submissions open at the pause stay open, and the person may answer them while it lasts."
+  - key: 01a23be9-04b6-7011-83c3-f8111dec7d37
+    statement:
+      form: state_driven
+      while: "an Assembly is paused by the person"
+      system: "the guards"
+      shall: "refuse each tool call of an agent whose working stage lies in the Assembly's Yard Log, saying that the Assembly is paused, why, and how it resumes."
+    criteria:
+      - key: 01a23be9-04b6-7011-83c3-f812cb8fbc4c
+        name: "A call of Yard's tools that reads Yard Log or resumes the Assembly is let through."
+      - key: 01a23be9-04b6-7011-83c3-f813cb36a210
+        name: "On Claude Code, the refusal denies the call through a command hook, with the reason."
+      - key: 01a23be9-04b6-7011-83c3-f814c6844fea
+        name: "On Codex, the refusal denies the call through its native hook, with the reason."
+      - key: 01a23be9-04b6-7011-83c3-f815f0d38177
+        name: "A refusal changes nothing in the tree or in Yard Log."
+      - key: 01a23be9-04b6-7011-83c3-f81639e1138e
+        name: "An agent whose working stage lies in another Yard Log is not refused."
+      - key: 01a23be9-04b6-7011-83c3-f8175e54865d
+        name: "The rule is hard, whatever strictness the repository chose for the guards."
+  - key: 01a23be9-04b6-7011-83c3-f8184d0d02ee
+    statement:
+      form: state_driven
+      while: "every agent that worked on an Assembly at work has gone unheard for 60 seconds"
+      system: "Yard Client"
+      shall: "read the Assembly as paused by an interruption."
+    criteria:
+      - key: 01a23be9-04b6-7011-83c3-f819e8ff0339
+        name: "An Assembly one of whose agents was heard in the last 60 seconds reads as at work."
+      - key: 01a23be9-04b6-7011-83c3-f81a8c9ebdd1
+        name: "The pause by an interruption starts when the last of its agents was last heard."
+      - key: 01a23be9-04b6-7011-83c3-f81bbda07af4
+        name: "Once an agent is heard on the Assembly again, Yard Log records the pause by an interruption with its start, its end and the session that resumed it."
+      - key: 01a23be9-04b6-7011-83c3-f81c15ce0bc9
+        name: "An Assembly that waits on the person is not read as interrupted."
+      - key: 01a23da4-e4df-70ac-ab2e-02722498a02a
+        name: "The agents of an Assembly are the sessions whose Acts its Yard Log holds, each heard when its session was last heard, a subagent through its session."
+  - key: 01a23be9-04b6-7011-83c3-f81df31e6de1
+    statement:
+      form: event_driven
+      when: "the person resumes an Assembly they paused, on the page or in the chat"
+      system: "Yard Client"
+      shall: "record the resume with the person, the time and the channel, and lift the pause."
+    criteria:
+      - key: 01a23be9-04b6-7011-83c3-f81e0eec6eb1
+        name: "The page offers to resume a paused Assembly, and says that an agent carries on once a session prompts it."
+      - key: 01a23be9-04b6-7011-83c3-f81ffb2a50f8
+        name: "A resume in the chat is recorded by `loft yard assembly resume`, with the session, the host and the model of the agent that recorded it."
+      - key: 01a23be9-04b6-7011-83c3-f82011361835
+        name: "Once resumed, the guards let the agents' tool calls through again."
+  - key: 01a23be9-04b6-7011-83c3-f821783f4919
+    statement:
+      form: unwanted
+      if: "a pause or a resume names an Assembly that is shipped or dropped"
+      system: "Yard Client"
+      shall: "refuse it and say that the Assembly has ended."
+    criteria:
+      - key: 01a23be9-04b6-7011-83c3-f8226a711623
+        name: "Nothing is recorded."
+  - key: 01a23be9-04b6-7011-83c3-f8235d4f8f00
+    statement:
+      form: event_driven
+      when: "an agent reads an Assembly that was paused since its last read"
+      system: "`loft yard read`"
+      shall: "give what the agent needs to go on: the station and cycle, the active stages and tasks, the open questions, the last version of each block sent for approval with its outcome, the answers given while it was paused, and whether the branch moved since the pause."
+    criteria:
+      - key: 01a23be9-04b6-7011-83c3-f824b6d6889f
+        name: "Answers given while the Assembly was paused are given to the agent as new."
+      - key: 01a23be9-04b6-7011-83c3-f8256f082ddb
+        name: "A branch whose head commit differs from the one recorded at the pause is reported as moved, with both commits."
+      - key: 01a23be9-04b6-7011-83c3-f8261fe89f64
+        name: "A task left active at the pause is still active."

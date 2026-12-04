@@ -36,12 +36,12 @@ requirements:
     statement:
       form: ubiquitous
       system: "A `stage` block"
-      shall: "hold an optional station of the line: `order`, `specify`, `build`, `qa` or `ship`."
+      shall: "hold an optional station, by the id that its Assembly's line gives the station."
     criteria:
       - key: 01a2377e-15f1-7659-b473-8e8aa227de7e
-        name: "A stage of a plain Yard Log written with no station has none."
+        name: "A stage of a plain Yard Log written with a station is refused, saying that only an Assembly's stages have one."
       - key: 01a2377e-15f1-7659-b473-8e8b9afa8a93
-        name: "A stage written with a word that names no station is refused, naming the stations."
+        name: "A stage written with an id that names no station of its Assembly's line is refused, naming the stations of the line."
       - key: 01a2377e-15f1-7659-b473-8e8c368110bd
         name: "A stage written again with no station keeps the station it holds."
       - key: 01a2377e-15f1-7659-b473-8e8d3c657722

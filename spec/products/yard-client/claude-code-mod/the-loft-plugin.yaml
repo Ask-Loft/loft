@@ -40,7 +40,7 @@ requirements:
     statement:
       form: ubiquitous
       system: "The plugin's `hooks/hooks.json`"
-      shall: "hold one command hook that runs `loft yard claude hook` for each of the events SessionStart, SessionEnd, SubagentStart, UserPromptSubmit, PostToolUse, Stop and PostCompact, one for PermissionRequest of `ExitPlanMode`, one for PreToolUse of the tools that edit a file or run a shell command (`Edit`, `MultiEdit`, `Write`, `NotebookEdit` and `Bash`), and no other command hook."
+      shall: "hold one command hook that runs `loft yard claude hook` for each of the events SessionStart, SessionEnd, SubagentStart, UserPromptSubmit, PostToolUse, Stop and PostCompact, one for PermissionRequest of `ExitPlanMode`, one for PreToolUse of every tool, so that the guards judge each tool call and a paused Assembly holds them all, and no other command hook."
     criteria:
       - key: 01a183e9-dfd2-74b1-a45a-14bf569c68bb
         name: "Each command hook runs the plugin's `hooks/run-loft.sh`, which runs `loft` through the `loftCommand` setting, with `LOFT_TELEMETRY` and `LOFT_UPDATE_CHECK` set to `off`."

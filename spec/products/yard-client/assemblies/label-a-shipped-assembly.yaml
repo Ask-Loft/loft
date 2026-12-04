@@ -1,0 +1,51 @@
+key: 01a23be9-04b6-7011-83c3-f7b2ec62aed8
+slug: label-a-shipped-assembly
+name: "Label a shipped Assembly"
+body: "An Assembly's short label, such as A-6, is given as a node's label is: by `loft publish`, in the same publish that gives the specification's labels. The label is kept beside the Assembly's Yard Log, in `.yard/<branch>/labels.yaml`, which also binds the nodes of its approved spec diff to the labels they hold after the publish, so the Assembly refers to the specification it changed. Its Yard Log stays as it was closed. Where `.yard/` is not committed, the publish never sees an Assembly, and none is labeled. A connected document takes its labels from its remote, and an Assembly's label from a remote is left for later."
+tags:
+  - git
+realizes:
+  - 01a12ff0-f5e5-7095-8fa8-24b80bc83d86
+  - 01a16469-559e-73c4-85f2-71b305365c69
+requirements:
+  - key: 01a23be9-04b6-7011-83c3-f7b3d57d349d
+    statement:
+      form: event_driven
+      when: "`loft publish` publishes on the publish branch"
+      system: "`loft publish`"
+      shall: "give each shipped Assembly that the branch's `.yard/` holds without a label the next label `A-<n>`, in its labels file."
+    criteria:
+      - key: 01a23be9-04b6-7011-83c3-f7b43a48a247
+        name: "The next label's number is one more than the highest number that any Assembly's labels file in the tree holds, starting at 1."
+      - key: 01a23be9-04b6-7011-83c3-f7b57233f987
+        name: "Assemblies labeled by one publish take their numbers in the order of their recorded merges, and one with no recorded merge by the commit that first brought its Yard Log to the publish branch."
+      - key: 01a23be9-04b6-7011-83c3-f7b6922c74a3
+        name: "An Assembly that has a label keeps it."
+      - key: 01a23be9-04b6-7011-83c3-f7b797161f9b
+        name: "A dropped Assembly is given no label."
+      - key: 01a23be9-04b6-7011-83c3-f7b878641549
+        name: "A publish that labels no Assembly writes no labels file."
+      - key: 01a23be9-04b6-7011-83c3-f7b9108d0bec
+        name: "A labels file is written through the journaled save of `yardlog-store`."
+      - key: 01a23be9-04b6-7011-83c3-f7ba80a9eb14
+        name: "A labels file names its format, `yardlabels/1`, with the Assembly's key and its label."
+      - key: 01a23ec9-357d-7110-8bd5-64c78f787c92
+        name: "The publish's text names each Assembly it labeled, with its label, so that the person commits its labels file with the publish."
+  - key: 01a23be9-04b6-7011-83c3-f7bb3a35db23
+    statement:
+      form: ubiquitous
+      system: "The labels file of an Assembly"
+      shall: "bind each node of the Assembly's approved spec diff to the label it holds after the publish."
+    criteria:
+      - key: 01a23be9-04b6-7011-83c3-f7bc05aa84f8
+        name: "Each node of the approved spec diff is listed by its key with its label."
+      - key: 01a23be9-04b6-7011-83c3-f7bd2a0f21bb
+        name: "A node that the spec diff removed is listed with the label it last held."
+  - key: 01a23be9-04b6-7011-83c3-f7bee1248a2f
+    statement:
+      form: ubiquitous
+      system: "Yard Client"
+      shall: "name a labeled Assembly by its label, and an Assembly without one by its name and the short form of its key."
+    criteria:
+      - key: 01a23be9-04b6-7011-83c3-f7bf32ff16d4
+        name: "A read and the page give the label once the labels file holds it."

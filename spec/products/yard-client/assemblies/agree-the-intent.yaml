@@ -1,0 +1,37 @@
+key: 01a23be7-429d-77c1-ae82-14535d77a5cd
+slug: agree-the-intent
+name: "Agree the intent"
+body: |
+  At Order the agent explores the specification and the code, and interviews the person until no question is open, uncovering requirements both explicit and implicit. It then writes the product intent, the intent for short: what the work changes, what it refuses and what it leaves out, in prose, tables, schemes and diagrams. It sends the intent as the `approval` that serves the gate intent agreed, and the person agrees it, or rejects it with a reason and gets a new version.
+
+  No specification is written at Order: the intent is what Specify turns into one. Once agreed, the intent is kept as it was agreed. A new version comes only from sending the Assembly back to Order, and every version is kept.
+realizes:
+  - 01a16469-559e-73c4-85f2-71a7729da1ec
+  - 01a16469-559e-73c4-85f2-71a94f0aa021
+  - 01a16469-559e-73c4-85f2-71b98f3a0df7
+requirements:
+  - key: 01a23be7-429d-77c1-ae82-14547f1ac484
+    statement:
+      form: ubiquitous
+      system: "Yard Client"
+      shall: "keep as an Assembly's intent the version of the `approval` serving the gate intent agreed that the person last approved."
+    criteria:
+      - key: 01a23be7-429d-77c1-ae82-1455c1660a90
+        name: "A read of the Assembly gives its intent's key and version."
+      - key: 01a23be7-429d-77c1-ae82-145662a328de
+        name: "A version that the person rejected is not the Assembly's intent, and the agent's next version of it may be."
+      - key: 01a23be7-429d-77c1-ae82-1457512e55a6
+        name: "Every version of the intent is kept, the rejected ones included."
+      - key: 01a23be7-429d-77c1-ae82-1458f4f70a22
+        name: "The intent's diagrams are kept as its Markdown holds them and drawn on the page as the page draws any Mermaid diagram."
+  - key: 01a23be7-429d-77c1-ae82-14594bc2c488
+    statement:
+      form: unwanted
+      if: "an agent rewrites the Markdown of an agreed intent while the Assembly is past Order"
+      system: "`loft yard write`"
+      shall: "refuse the batch and say that an agreed intent changes only once the Assembly is sent back to Order."
+    criteria:
+      - key: 01a23be7-429d-77c1-ae82-145a651e0ff4
+        name: "No file is changed."
+      - key: 01a23be7-429d-77c1-ae82-145b0fe32979
+        name: "Once the Assembly is sent back to Order, the agent may send a new version of the intent, which the person agrees again."
