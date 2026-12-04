@@ -1,0 +1,55 @@
+key: 01a23bef-c2ad-71e0-9353-cd55dbdae5e0
+slug: see-what-an-assembly-cost
+name: "See what an Assembly cost"
+body: "An Assembly's costs show every token spent on delivering it, broken down along its line, its work and its agents, so that the person sees what each station, each pass through it, each gate and each piece of work took, and on which models. The costs are in tokens and the host's other counts; the page prices nothing."
+realizes:
+  - 01a16469-559e-73c4-85f2-71a8fdbbeaf7
+  - 01a16469-559e-73c4-85f2-71a94f0aa021
+requirements:
+  - key: 01a23bef-c2ad-71e0-9353-cd56489da661
+    statement:
+      form: ubiquitous
+      system: "The page"
+      shall: "show an Assembly's input, cache read, cache write and output tokens, in all and broken down by station and by cycle within it, by gate, by stage, by task, by spec node, by agent, by model and provider, by session, and by the waits on the person."
+    criteria:
+      - key: 01a23bef-c2ad-71e0-9353-cd5773075287
+        name: "The breakdown by station gives each cycle of a station apart, beneath the station's sum."
+      - key: 01a23bef-c2ad-71e0-9353-cd586c696d84
+        name: "The breakdown by gate gives each version of a block sent for approval with what it took, beneath the sum of what reaching the gate took, rejected versions included."
+      - key: 01a23bef-c2ad-71e0-9353-cd5956f5c74a
+        name: "The breakdown by spec node gives each node of the spec diff that a task serves, by its label where it has one, and says that a node's tokens are shared with the other nodes its tasks serve, so the nodes' sums are not added up."
+      - key: 01a23bef-c2ad-71e0-9353-cd5a400b3514
+        name: "The breakdown by agent gives the main agent and each subagent apart, each subagent by its id and type, each with its host, its provider and its model."
+      - key: 01a23bef-c2ad-71e0-9353-cd5b978d411f
+        name: "A subagent that ran on another model than its main agent's shows that model, and its tokens are never in its main agent's row."
+      - key: 01a23bef-c2ad-71e0-9353-cd5ccc595499
+        name: "The requests that count toward no gate or no task are shown apart in their breakdown, as under no gate or under no task."
+  - key: 01a23bef-c2ad-71e0-9353-cd5d28f69c60
+    statement:
+      form: ubiquitous
+      system: "The page"
+      shall: "show beside an Assembly's tokens every other count its agents' hosts reported: cache writes by their lifetime, web searches and fetches, thinking tokens, and the tool calls by tool."
+    criteria:
+      - key: 01a23bef-c2ad-71e0-9353-cd5efed61197
+        name: "A count that no host reported for the Assembly is shown as not reported, not as zero."
+  - key: 01a23bef-c2ad-71e0-9353-cd5fc957d51f
+    statement:
+      form: ubiquitous
+      system: "The page"
+      shall: "say plainly what an Assembly's costs leave out."
+    criteria:
+      - key: 01a23bef-c2ad-71e0-9353-cd60bb432200
+        name: "A sum that a request with unreported tokens counts toward is marked partial, and the page says which requests made it so."
+      - key: 01a23bef-c2ad-71e0-9353-cd6134932f78
+        name: "The page says that requests made before the Assembly started, or in a host with no Yard adapter, are not counted."
+  - key: 01a23bef-c2ad-71e0-9353-cd62999da2dd
+    statement:
+      form: event_driven
+      when: "the person opens an Assembly's costs"
+      system: "the page"
+      shall: "show the costs as the tokens view of the Assembly's Yard Log, with the breakdowns an Assembly adds."
+    criteria:
+      - key: 01a23bef-c2ad-71e0-9353-cd63ffe02e71
+        name: "The costs are reached from the Assembly's head and from the tokens of each cycle."
+      - key: 01a23bef-c2ad-71e0-9353-cd6490a2148b
+        name: "The costs show the sums the page server gives, and the page sums no counts itself."

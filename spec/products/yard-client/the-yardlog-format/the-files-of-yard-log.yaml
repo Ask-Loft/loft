@@ -2,13 +2,14 @@ key: 01a1646f-546d-7042-befd-ebc727a05b50
 slug: the-files-of-yard-log
 name: "The files of Yard Log"
 body: |
-  Yard Log's folder is laid out as `spec/` is: a root, then one file for each stage, which holds its blocks as a Feature's file holds its Requirements. A stage's file is named by the stage's key, not its id, so that two copies of Yard Log can never put two different stages at one path; the root maps each key to its id. Beside them, one file for each session holds the tokens that session took, and one its activity, so that no two writers ever share a file.
+  Yard Log's folder is laid out as `spec/` is: a root, then one file for each stage, which holds its blocks as a Feature's file holds its Requirements. A stage's file is named by the stage's key, not its id, so that two copies of Yard Log can never put two different stages at one path; the root maps each key to its id. Beside them, one file for each session holds the tokens that session took, and one its activity, so that no two writers ever share a file. A shipped Assembly's labels, which only a publish writes, lie in a file of their own.
 
   ```text
   .yard/<branch>/yardlog.yaml
   .yard/<branch>/<stage key>.yaml
   .yard/<branch>/tokens/<session id>.yaml
   .yard/<branch>/activity/<session id>.yaml
+  .yard/<branch>/labels.yaml
   ```
 
   What belongs to the machine and not to the branch stays out of the working tree, in `~/.yard/` in the person's home directory: the page server's address and the lock it holds while it runs, a request that it stop, the trees it serves, each session's events, when each session was last heard, the revision each agent last read, the sessions that continue others, the worktrees each session wrote Yard Log in, the directory of each session's main agent and the control token. `LOFT_YARD_HOME` moves that directory, so that a `loft` under development keeps a page server and session records of its own beside an installed one. The lock and save journal of each branch's Yard Log, and the lease of each wait, are kept in git's own directory for the worktree.
@@ -27,7 +28,7 @@ requirements:
     statement:
       form: ubiquitous
       system: "`yardlog-store`"
-      shall: "keep each branch's Yard Log as YAML files under `.yard/<branch>/`: a root, one file for each stage, and one file of tokens and one of activity for each session that worked on it."
+      shall: "keep each branch's Yard Log as YAML files under `.yard/<branch>/`: a root, one file for each stage, one file of tokens and one of activity for each session that worked on it, and, for a labeled Assembly, its labels file."
     criteria:
       - key: 01a1646f-546d-7042-befd-ebc9da3f340f
         name: "The root `yardlog.yaml` holds `format: yardlog/3`, Yard Log's key, its branch, the base branch it is merged into, its title, its revision, the Act that opened it, the Act of each change it holds, the stages in order by key with each one's id, the submissions, the keys of Yard Logs merged into it, whether it is closed and, for an Assembly, its `assembly` section."
@@ -37,6 +38,8 @@ requirements:
         name: "A stage keeps its file through every change of its id."
       - key: 01a1646f-546d-7042-befd-ebcb46f81df5
         name: "Each block's versions, answers and outcomes are kept with the block in its stage's file."
+      - key: 01a23bef-c2ae-7219-952d-82f7d1f86bd9
+        name: "An Assembly's labels file is `labels.yaml` beside `yardlog.yaml`, and no command but `loft publish` writes it."
   - key: 01a1646f-546d-7042-befd-ebcc6631d4d4
     statement:
       form: ubiquitous
@@ -95,8 +98,6 @@ requirements:
         name: "The worktrees each session wrote Yard Log in are kept in `~/.yard/session-trees.json`."
       - key: 01a18a68-6812-7158-8a5a-72f045eb5c9b
         name: "The directory each session's main agent last named is kept in `~/.yard/session-dirs.json`."
-      - key: 01a2377e-15f0-72f6-894d-85eef131cbe7
-        name: "The highest Assembly number this machine has started in each repository is kept in `~/.yard/assemblies.json`."
       - key: 01a1646f-546e-76cb-8b4f-f1ec3c4ff3b2
         name: "The page server's control token is kept in `~/.yard/token`, readable only by the person's own account."
       - key: 01a1649f-62f0-7320-902c-7d8fc94401ef

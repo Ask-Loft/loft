@@ -2,7 +2,7 @@ key: 01a2377e-15f0-72f6-894d-85ba11c7cecb
 slug: see-a-station-s-record
 name: "See a station's record"
 body: |
-  Each station's record shows what came out of it and how it got there. Above every record stand the order and, once written, the spec diff, the two documents the rest of the work answers to. Below them, the station shows the blocks of its own stages: its study, its questions and the decisions they became, and what it sends for approval.
+  Each station's record shows, for one of its cycles, what came out of it and how it got there. Above every record stand the intent and, once sent, the spec diff, the two documents the rest of the work answers to. Once the person picks a station, they fold to their titles and states, so that the record picked comes first. Below them, the cycle shows what it took and the blocks of its station's stages: its study, its questions and the decisions taken, and what it sends for approval.
 
   The page answers and approves, but never starts work: Approve and Reject act on the block the agent sent, and the chat stays in the agent's own window.
 realizes:
@@ -13,76 +13,110 @@ requirements:
     statement:
       form: ubiquitous
       system: "The page"
-      shall: "show above every station's record the Assembly's order, in the state it has reached."
+      shall: "show above every station's record the Assembly's intent, in the state it has reached."
     criteria:
       - key: 01a2377e-15f0-72f6-894d-85bcc79bf31c
-        name: "An order not yet sent reads as not written yet."
+        name: "An intent not yet sent reads as not written yet."
       - key: 01a2377e-15f0-72f6-894d-85bdec4fa450
-        name: "An order sent and not decided reads as waiting on the person's approval, with the time it was sent and the controls to approve or reject it."
+        name: "An intent sent and not decided reads as waiting on the person's approval, with the time it was sent and the controls to approve or reject it."
       - key: 01a2377e-15f0-72f6-894d-85be514dfb2b
-        name: "An agreed order reads as agreed, with who agreed it and when, opened to its first part with the rest folded."
+        name: "An agreed intent reads as agreed, with who agreed it and when, opened to its first part with the rest folded."
       - key: 01a2377e-15f0-72f6-894d-85bfbcd6141e
-        name: "Each amendment of the order is shown after it, with its date and its state."
+        name: "Each earlier version of the intent is offered after it, with its outcome, who decided it and when."
   - key: 01a2377e-15f0-72f6-894d-85c03493ae78
     statement:
       form: ubiquitous
       system: "The page"
-      shall: "show below the order the spec diff that serves the gate spec approved, once the agent has sent it."
+      shall: "show below the intent the spec diff that serves the gate spec approved, once the agent has sent it."
     criteria:
       - key: 01a2377e-15f0-72f6-894d-85c1939a0033
-        name: "The spec diff shows the Feature Groups, Features, Requirements and criteria it adds and changes, marked by their kind and label."
+        name: "The spec diff shows the nodes it adds, changes and removes, each marked by its kind and its label."
+      - key: 01a23bef-c2ad-71e0-9353-cd4561867ed8
+        name: "The spec diff shows its blast radius apart: the nodes of the base revision it changes or removes, each decision it supersedes with the decision that supersedes it, and each decision it retires."
       - key: 01a2377e-15f0-72f6-894d-85c267fdd52d
-        name: "The spec diff shows the number of nodes and decisions it adds and the number it changes."
+        name: "The spec diff shows, for each kind of node, the number it adds, changes and removes."
       - key: 01a2377e-15f0-72f6-894d-85c3e9837a8c
         name: "A spec diff sent and not decided shows the controls to approve or reject it."
+      - key: 01a23bef-c2ad-71e0-9353-cd467de1b5fe
+        name: "An approved spec diff names the state root and the commit that pin it."
+      - key: 01a23bef-c2ad-71e0-9353-cd47984e4329
+        name: "Each earlier version of the spec diff is offered after it, with its outcome, and an approved spec diff after the first shows the nodes it holds that the first did not."
+  - key: 01a23bef-c2ad-71e0-9353-cd48ce3c5cbb
+    statement:
+      form: ubiquitous
+      system: "The page"
+      shall: "show at the head of a station's record its cycle: when it started and ended, how it ended, its time at work, waiting on the person and paused, its revisions, its people, its pauses, its commits and its tokens."
+    criteria:
+      - key: 01a23bef-c2ad-71e0-9353-cd49b07b1475
+        name: "A cycle that ended by a gate names the gate, who passed it and when."
+      - key: 01a23bef-c2ad-71e0-9353-cd4a5ccfc2b0
+        name: "A cycle that ended by a return names the station it went to, who sent it back and why."
+      - key: 01a24023-de45-755c-a7ec-6901fbb34fe2
+        name: "A cycle that a return started names the station it was sent back from and who sent it back, and shows the return's reason in a fold that is open until the person closes it."
+      - key: 01a23bef-c2ad-71e0-9353-cd4b4718f481
+        name: "Each pause of the cycle shows who or what paused it, when and why, and when it resumed, in which session, on which host and model."
+      - key: 01a23bef-c2ad-71e0-9353-cd4c0828902e
+        name: "Each commit of the cycle shows its hash, its subject, its author, its time and the lines it added and removed."
+      - key: 01a23bef-c2ad-71e0-9353-cd4dca91c8ab
+        name: "The cycle's tokens show the four counts in all and link to the Assembly's costs, opened at that cycle."
   - key: 01a2377e-15f0-72f6-894d-85c4080e49c1
     statement:
       form: ubiquitous
       system: "The page"
-      shall: "show in a station's record the blocks of the station's stages: its study, its questions and decisions, and what it sends for approval."
+      shall: "show in a station's record the blocks of the station's stages in that cycle: its study, its questions and decisions, and what it sends for approval."
     criteria:
       - key: 01a2377e-15f0-72f6-894d-85c5cbe70a49
         name: "The study counts the reads of code and of the specification, and lists each subagent run and each note."
       - key: 01a2377e-15f0-72f6-894d-85c619ae5354
-        name: "Each question the station asked shows where it was asked, and once answered, the decision it became."
+        name: "Each question the station asked shows where it was asked, the roles it lists, who answered it and when, and the decision it became."
       - key: 01a2377e-15f0-72f6-894d-85c7e915dadf
         name: "Open questions are answered where they are asked, with one control that sends every answer."
+      - key: 01a23bef-c2ad-71e0-9353-cd4eca8950af
+        name: "Each decision shows who took it, the person or the agent with its model, and the spec nodes it bears on, by their labels where they have them."
+      - key: 01a23bef-c2ad-71e0-9353-cd4f4231e213
+        name: "Each version of a block sent for approval shows who approved or rejected it, when, and a rejection's reason."
   - key: 01a2377e-15f0-72f6-894d-85c8f6e9c14d
     statement:
       form: ubiquitous
       system: "The page"
-      shall: "show in Build's record the plan and a row for each of its tasks, with what each is done when."
+      shall: "show in Build's record the spec diff it works from, the plan, a row for each task of the plan, and the runs of its checks."
     criteria:
       - key: 01a2377e-15f0-72f6-894d-85c928491fda
         name: "The tasks show the number of them done out of the number in the plan."
+      - key: 01a23bef-c2ad-71e0-9353-cd506aafa773
+        name: "Each task shows its state, the agent that worked on it, the spec nodes it serves, the commit that completed it and the tokens it took."
       - key: 01a2377e-15f0-72f6-894d-85cad15529d9
         name: "A task paused by a question shows the question it waits on."
+      - key: 01a23bef-c2ad-71e0-9353-cd516d9429b8
+        name: "Each run of a check shows its command, whether it passed, failed or was interrupted, its exit code, how long it ran and its summary."
   - key: 01a2377e-15f0-72f6-894d-85cb4b39f00b
     statement:
       form: ubiquitous
       system: "The page"
-      shall: "show in QA's record its proof, its checks and its findings."
+      shall: "show in QA's record its proof, its checks, its findings and its issues."
     criteria:
       - key: 01a2377e-15f0-72f6-894d-85ccc9eff0e0
         name: "The proof shows the number of the spec diff's criteria that have a passing test, out of the number it adds and changes."
       - key: 01a2377e-d8d0-7713-8cfb-a40f83a1324d
         name: "The proof lists each criterion of the spec diff with the tests linked to it."
       - key: 01a2377e-15f0-72f6-894d-85cd27916cdd
-        name: "The checks show `loft check`, `loft reconcile`, the review and the whole gate, each passed, failed or not yet run."
+        name: "The checks show each check declared at QA with its last run, passed, failed, interrupted or not yet run, and its earlier runs beneath it."
       - key: 01a2377e-15f0-72f6-894d-85ce816f0330
-        name: "The findings show the number of them fixed out of the number found."
+        name: "The findings show QA's last `findings` view, and the issues show the number closed out of the number raised."
       - key: 01a2377e-d8d0-7713-8cfb-a410e0ae01e3
-        name: "The findings list each finding with the fix that closed it."
+        name: "Each issue shows what it stands on, the station the person sent it to, and the run, view or commit that closed it."
   - key: 01a2377e-15f0-72f6-894d-85cfd5053ba5
     statement:
       form: ubiquitous
       system: "The page"
-      shall: "show in Ship's record the ship request and, once approved, each step of the shipping."
+      shall: "show in Ship's record the ship request and, once approved, the pull request, the merge and the publish."
     criteria:
       - key: 01a2377e-15f0-72f6-894d-85d0d2fb95c3
         name: "The ship request shows what approving it does, with the controls to approve or reject it."
       - key: 01a2377e-15f0-72f6-894d-85d1db2b2060
-        name: "The shipping shows the approval, the pull request with its address, the merge, and the publish with the labels it gave."
+        name: "The shipping shows the commit pushed, the pull request's address, number and state, the merge with its commit and how Yard Client learned of it, and the publish with the labels it gave, the Assembly's own included."
+      - key: 01a23bef-c2ad-71e0-9353-cd52f5f6e489
+        name: "A dropped Assembly's Ship record shows whether its pull request was closed."
   - key: 01a2377e-15f0-72f6-894d-85d22a8f1010
     statement:
       form: event_driven
@@ -92,5 +126,20 @@ requirements:
     criteria:
       - key: 01a2377e-15f0-72f6-894d-85d34ee31939
         name: "The rejection is not sent without a reason."
-      - key: 01a2377e-15f0-72f6-894d-85d4b5a49156
-        name: "A rejection of the plan also asks whether it concerns the whole plan or one task."
+  - key: 01a23fe0-e125-71dd-b745-a67b91ec4ee1
+    statement:
+      form: event_driven
+      when: "the person picks a station on the Assembly's line"
+      system: "the page"
+      shall: "fold the intent and the spec diff above the station's record to their titles and their states."
+    criteria:
+      - key: 01a23fe0-e125-71dd-b745-a67cdb12ee54
+        name: "With a station picked, the intent and the spec diff each show only their title and their state until the person opens them."
+      - key: 01a23fe0-e125-71dd-b745-a67d81702475
+        name: "A folded document that waits on the person keeps in view the control to approve or reject it."
+      - key: 01a23fe0-e125-71dd-b745-a67e3fd73421
+        name: "A document the person opens stays open while the page draws again, until the next station picked."
+      - key: 01a23fe0-e125-71dd-b745-a67f8f755db7
+        name: "Each pick folds both documents again, whichever of them the person opened, the pick of the station already shown included."
+      - key: 01a23fe0-e126-7681-bbe8-59ae65cefe05
+        name: "The Assembly's view opened with no station picked shows the intent and the spec diff open."

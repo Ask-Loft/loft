@@ -56,17 +56,21 @@ requirements:
     statement:
       form: ubiquitous
       system: "The page server"
-      shall: "count each request's tokens as its event gives them, whatever its host, and write every totals file in the totals format `yardtokens/2`, named in the file as its `format`."
-    body: "Whether a host's count is measured is the adapter's to decide, where it knows the source: the Codex adapter leaves out a cache-write count it cannot measure. The page server keeps no rule of any host's."
+      shall: "count each request's tokens as its event gives them, whatever its host, and write every totals file in the totals format `yardtokens/3`, named in the file as its `format`."
+    body: "Whether a host's count is measured is the adapter's to decide, where it knows the source: the Codex adapter leaves out a cache-write count it cannot measure. The page server keeps no rule of any host's. `yardtokens/3` adds what an Assembly counts: the counts by cycle, by task and by gate round, each agent's provider, and every other count the host reports."
     criteria:
       - key: 01a17d58-a535-7258-91b4-bc968d111228
         name: "Positive cache-write reports remain measured for every host and account classification."
       - key: 01a17d58-a535-7258-91b4-bc97b03fa0e7
         name: "The stored source event retains its original cache-write value and classification under `usageSource`."
       - key: 01a17d58-a535-7258-91b4-bc991c193166
-        name: "Every totals file the page server writes names `format: yardtokens/2`, whatever its host."
+        name: "Every totals file the page server writes names `format: yardtokens/3`, whatever its host."
       - key: 01a1839e-2555-7184-8522-42482a861f87
         name: "A totals file that names no format reads as `yardtokens/1`."
+      - key: 01a23bef-c2ad-71e0-9353-cd4343df294d
+        name: "A totals file of `yardtokens/2` reads as before, and the counts it does not hold are absent from its sums."
+      - key: 01a23bef-c2ad-71e0-9353-cd440a38b355
+        name: "A totals file of `yardtokens/2` is brought up to `yardtokens/3` by the next request counted into it, and keeps every count it held."
       - key: 01a1835b-a222-7677-8e34-d527ef5cc7b5
         name: "The page server reads no account classification and treats no host apart when it counts."
   - key: 01a1839e-0cd9-75bc-b853-1fec13d6d332

@@ -96,14 +96,29 @@ requirements:
       form: event_driven
       when: "either copy of a root holds an `assembly` section"
       system: "`loft merge-driver`"
-      shall: "keep the `assembly` section of the copy whose key the result keeps, with a drop that either copy holds."
+      shall: "keep one `assembly` section, with the cycles, pauses and returns that either copy holds and a drop that either copy holds."
     criteria:
       - key: 01a2377e-15f0-72f6-894d-85ebe450c54c
-        name: "Two copies of one Assembly's root merge to one `assembly` section with that Assembly's number, name and line."
+        name: "Two copies of one Assembly's root merge to one `assembly` section with that Assembly's key, name and line."
+      - key: 01a23bef-c2ae-7219-952d-82f537eb50d8
+        name: "Each cycle, pause and return that either copy holds is kept once, by its key, in the order of its Act."
+      - key: 01a23bef-c2ae-7219-952d-82f6f0721b71
+        name: "Where the two copies each started a cycle after the last cycle they share, the cycle whose Act is later is the Assembly's current one, and the other reads as ended when the later one started."
       - key: 01a2377e-15f0-72f6-894d-85ec8dc1e9b9
         name: "A drop that either copy holds is kept, the earlier by its Act where both hold one."
       - key: 01a2377e-15f0-72f6-894d-85edfe8ef794
         name: "A plain Yard Log and an Assembly's Yard Log of one branch, opened apart, merge to the one opened earlier, an Assembly's only where that one was."
+  - key: 01a23ec9-357f-70c3-b85a-e7ed251dd97f
+    statement:
+      form: event_driven
+      when: "git meets two copies of an Assembly's labels file"
+      system: "`loft merge-driver`"
+      shall: "keep one labels file, with each node that either copy binds, where the two give the Assembly one label."
+    criteria:
+      - key: 01a23ec9-357f-70c3-b85a-e7ee6b047d80
+        name: "Two copies that give the Assembly one label merge to one labels file holding each node either copy binds, once, by its key."
+      - key: 01a23ec9-357f-70c3-b85a-e7ef83a435d5
+        name: "Two copies that give the Assembly, or one node, different labels are reported as an error naming the file, and the driver writes nothing."
   - key: 01a1646f-546d-7042-befd-ebab951c7710
     statement:
       form: event_driven

@@ -1,0 +1,67 @@
+key: 01a23be9-04b6-7011-83c3-f7d016de9a68
+slug: record-an-assembly-s-checks
+name: "Record an Assembly's checks"
+body: |
+  A check command checks the work: a test run, a build or a linter. The agent declares the checks of a stage of Build or QA, taking QA's from the gate that the project's own agent guide names, such as `CLAUDE.md` or `AGENTS.md`. The adapter then records each run of a declared check from the shell command it sees, measured rather than reported, and the agent adds a summary of what the run found, such as how many tests ran, passed and failed, and which failed.
+
+  Other commands are counted by kind, as Yard Log counts what the agents consulted, and are never written out: a command line can hold a secret, and `.yard/` is committed. They are the one thing an Assembly deliberately does not keep in full.
+tags:
+  - yard-command
+  - needs-repository
+realizes:
+  - 01a16469-559e-73c4-85f2-71a7729da1ec
+  - 01a16469-559e-73c4-85f2-71afd78c6e3e
+  - 01a16469-559e-73c4-85f2-71b98f3a0df7
+  - 01a1787c-f7fc-7749-a978-1a96e6c41c4a
+  - 01a183e9-dfcb-7796-a0a4-3ca11fc1a795
+requirements:
+  - key: 01a23be9-04b6-7011-83c3-f7d1def50ced
+    statement:
+      form: ubiquitous
+      system: "A `stage` block of an Assembly"
+      shall: "hold an optional list of the check commands that the agent declares for it, each as the command line that runs it."
+    criteria:
+      - key: 01a23be9-04b6-7011-83c3-f7d2ce0ebc2d
+        name: "A stage of a station other than Build and QA written with checks is refused, naming the stations that take them."
+      - key: 01a2404f-f96e-71bf-aa67-4860bd5effa4
+        name: "A stage written again with no checks, such as to mark it done, keeps the checks it declared."
+  - key: 01a23be9-04b6-7011-83c3-f7d3c64febed
+    statement:
+      form: event_driven
+      when: "an agent's shell command runs a check declared in its working stage"
+      system: "`loft yard assembly run`"
+      shall: "record the run in that stage, with the command, the agent, when it started and ended, its exit code and how long it ran."
+    criteria:
+      - key: 01a23be9-04b6-7011-83c3-f7d41e40e114
+        name: "A shell command runs a declared check when the check's command line appears in it whole."
+      - key: 01a23be9-04b6-7011-83c3-f7d57abc5218
+        name: "The adapter records a run's start before the shell command runs and its end after it, on Claude Code through command hooks and on Codex through its native hooks."
+      - key: 01a23be9-04b6-7011-83c3-f7d64aa8d7c4
+        name: "A run whose exit code is 0 passed, and a run with any other exit code failed."
+      - key: 01a23be9-04b6-7011-83c3-f7d7af3d53f4
+        name: "A run that started and has no end once its agent's session stopped, or once the Assembly was paused, reads as interrupted, neither passed nor failed."
+      - key: 01a23be9-04b6-7011-83c3-f7d89ada489c
+        name: "A run keeps none of the command's output."
+  - key: 01a23be9-04b6-7011-83c3-f7d9ef071261
+    statement:
+      form: event_driven
+      when: "an agent writes the summary of a run"
+      system: "`loft yard write`"
+      shall: "keep the summary in Markdown with the run."
+    criteria:
+      - key: 01a23be9-04b6-7011-83c3-f7daf25a72be
+        name: "A summary leaves the run's command, times and exit code as they were measured."
+  - key: 01a23be9-04b6-7011-83c3-f7db1a6906ff
+    statement:
+      form: ubiquitous
+      system: "Yard Client"
+      shall: "count an agent's shell commands that run no declared check by program, by stage and by agent, as it counts what the agents consulted, and keep none of their command lines."
+    criteria:
+      - key: 01a23be9-04b6-7011-83c3-f7dc9e2aea9a
+        name: "No command line of a shell command that runs no declared check is written under `.yard/`."
+      - key: 01a23da4-e4df-70ac-ab2e-0273d1e4c84f
+        name: "A command's program is its first word after any environment assignments, and none of its arguments is kept."
+      - key: 01a23e6c-84f6-76f5-b536-7bbc91f57cdb
+        name: "The consultation file holds, under each stage and each agent within it, the number of shell commands that ran each program, a command that runs two programs counting once for each."
+      - key: 01a23e6c-84f6-76f5-b536-7bbd04d86df2
+        name: "A shell command of an agent whose Yard Log is not an Assembly's is counted by no program."
