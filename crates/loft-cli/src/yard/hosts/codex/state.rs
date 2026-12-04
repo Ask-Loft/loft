@@ -35,6 +35,9 @@ pub struct State {
     pub told: Vec<String>,
     /// What was kept before each watched shell call, by the call, oldest first.
     pub heads: Vec<(String, crate::yard::session::guard::Before)>,
+    /// The key of the run of a declared check each shell call started, by the call, oldest
+    /// first.
+    pub runs: Vec<(String, String)>,
     pub notifications: super::notification_state::Ledger,
 }
 

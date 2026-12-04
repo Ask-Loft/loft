@@ -61,7 +61,7 @@ fn every_yard_command_has_one_entry_in_the_commands() {
 #[test]
 fn each_yard_command_prints_one_document_its_own_schema_holds() {
     for (slug, args, kind, schema) in yard_entries() {
-        let command = if ["claude", "codex"].contains(&args[1]) {
+        let command = if ["claude", "codex", "assembly"].contains(&args[1]) {
             format!("{}-{}", args[1], args[2])
         } else {
             args[1].to_owned()
@@ -82,9 +82,9 @@ fn each_yard_command_prints_one_document_its_own_schema_holds() {
             format!(
                 "loft-{schema}/{}",
                 match command.as_str() {
-                    "read" => 4,
+                    "read" => 5,
                     "protocol" => 3,
-                    "write" | "claude-hook" => 2,
+                    "write" | "claude-hook" | "close" => 2,
                     _ => 1,
                 }
             )

@@ -5,15 +5,18 @@
 
 use std::time::Duration;
 
-use serde_json::{Value, json};
-use yardlog::Time;
+use serde_json::{Map, Value, json};
+use yardlog::actor::identity::session_key;
+use yardlog::assembly::standing::{Standing, standing};
+use yardlog::{Agent, Time, YardLog};
 use yardlog_store::home::{Home, HomeFile};
 
 use crate::yard::failure::Failure;
 use crate::yard::home_json;
 
-/// How long a session goes unheard before it counts as stopped.
-pub const STOPPED_AFTER: Duration = Duration::from_secs(60);
+/// How long a session goes unheard before it counts as stopped: as long as every agent of an
+/// Assembly goes unheard before it reads as interrupted.
+pub const STOPPED_AFTER: Duration = Duration::from_secs(yardlog::assembly::standing::UNHEARD);
 
 /// Records that `session` was heard at `at`.
 pub fn heard(home: &Home, session: &str, at: Time) -> Result<(), Failure> {
@@ -24,10 +27,51 @@ pub fn heard(home: &Home, session: &str, at: Time) -> Result<(), Failure> {
 /// When `session` was last heard, where it ever was.
 pub fn last_heard(home: &Home, session: &str) -> Result<Option<Time>, Failure> {
     let map = home_json::object(home.read(HomeFile::Sessions)?.as_deref());
-    Ok(map
-        .get(session)
-        .and_then(Value::as_str)
-        .and_then(|text| text.parse().ok()))
+    Ok(Heard(map).of(session))
+}
+
+/// Where the Assembly whose Yard Log is `log` stands, read with when each of its agents'
+/// sessions was last heard on this machine: paused by an interruption where it is at work and all
+/// of them went unheard; as it stands where the machine's records or the clock do not read.
+/// `on_base` says whether its base branch holds its Yard Log.
+pub fn standing_heard(log: &YardLog, on_base: bool) -> Option<Standing<'_>> {
+    let standing = standing(log, on_base)?;
+    let (Some(home), Ok(now)) = (Home::from_env(), crate::yard::now()) else {
+        return Some(standing);
+    };
+    let heard = heard_of(&home, standing.sessions.iter().copied());
+    Some(standing.heard(&heard, now))
+}
+
+/// When each of `agents`' sessions was last heard; none for one never heard, or whose record does
+/// not read.
+pub fn heard_of<'a>(home: &Home, agents: impl Iterator<Item = &'a Agent>) -> Vec<Option<Time>> {
+    Heard::read(home).agents(agents)
+}
+
+/// When each session was last heard on this machine, read once for the lookups of one request.
+pub struct Heard(Map<String, Value>);
+
+impl Heard {
+    /// As `home` keeps it; no session heard where its record does not read.
+    pub fn read(home: &Home) -> Self {
+        let bytes = home.read(HomeFile::Sessions).ok().flatten();
+        Self(home_json::object(bytes.as_deref()))
+    }
+
+    /// When the session whose key is `session` was last heard, where it ever was.
+    pub fn of(&self, session: &str) -> Option<Time> {
+        (self.0.get(session))
+            .and_then(Value::as_str)
+            .and_then(|text| text.parse().ok())
+    }
+
+    /// When each of `agents`' sessions was last heard.
+    pub fn agents<'a>(&self, agents: impl Iterator<Item = &'a Agent>) -> Vec<Option<Time>> {
+        agents
+            .map(|agent| self.of(&session_key(&agent.host, &agent.session)))
+            .collect()
+    }
 }
 
 /// Whether `session`, last heard at `last`, has stopped by `now`: it was never heard, or not

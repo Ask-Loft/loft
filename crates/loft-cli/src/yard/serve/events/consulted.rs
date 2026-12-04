@@ -2,8 +2,10 @@
 //! "Count what the agents consulted"): a tool call's start adds its classes and its `loft` reads,
 //! its end readies its result for the agent's next request, and a model request attributes the
 //! growth of its prompt to the calls that ended before it. The estimate's state is the session's,
-//! whichever Yard Log keeps its events, and a subagent's is let go as its run ends. Only a session
-//! whose adapter's descriptor declares `consults` is counted.
+//! whichever Yard Log keeps its events, and a subagent's is let go as its run ends. A `shell`
+//! event, which a hook posts for an Assembly's shell command that runs no declared check, adds
+//! one for each program it names. Only a session whose adapter's descriptor declares `consults`
+//! is counted.
 
 use yardlog::session::adapter::Descriptor;
 use yardlog::session::consult::{Call, Class, Consultation, Live, reads_spec};
@@ -57,6 +59,7 @@ pub fn count(
             }
             false
         }
+        "shell" => consultation.ran(&event.who, event.at, &event.programs(), stage),
         "request" => {
             let attributed = live.requested(&event.who, event.tokens());
             consultation.request(&event.who, event.at, attributed, stage)

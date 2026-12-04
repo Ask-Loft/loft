@@ -12,7 +12,7 @@ use std::path::PathBuf;
 
 use serde_json::{Value, json};
 use yardlog::Time;
-use yardlog::guards::Response;
+use yardlog::strictness::Response;
 
 use super::hook::Hook;
 use super::store::{HEADS, Store};
@@ -37,6 +37,13 @@ pub fn before_tool(hook: &Hook, at: Time) -> Value {
     let judged = call.and_then(|call| judged(hook, at, call));
     if let Some(before) = watched.and_then(|watched| guard::before(judged.as_ref(), &watched)) {
         let _ = keep_head(hook, &before);
+    }
+    // A run of a declared check starts only where no guard refuses its call.
+    if judged
+        .as_ref()
+        .is_none_or(|judged| judged.response() != Response::Refuse)
+    {
+        super::runs::start(hook, at);
     }
     judged
         .and_then(|judged| judged.before_tool())
@@ -83,7 +90,7 @@ pub fn after_tool(hook: &Hook, at: Time) -> Vec<Value> {
 /// Forgets the commits kept for the session's calls as it ends.
 pub fn forget(hook: &Hook) {
     if let Some(store) = Store::of_home() {
-        let _ = fs::remove_dir_all(store.path(HEADS).join(file_name(hook.session())));
+        store.forget_session(HEADS, hook.session());
     }
 }
 
@@ -116,22 +123,8 @@ fn head_file(hook: &Hook) -> Option<PathBuf> {
     if hook.field("tool_name")? != "Bash" {
         return None;
     }
-    let call = file_name(hook.field("tool_use_id")?);
-    let session = file_name(hook.session());
-    Some(Store::of_home()?.path(HEADS).join(session).join(call))
-}
-
-/// `name` as one file name: every character but a letter, a digit, `-` and `_` replaced by `_`.
-fn file_name(name: &str) -> String {
-    name.chars()
-        .map(|c| {
-            if c.is_ascii_alphanumeric() || c == '-' {
-                c
-            } else {
-                '_'
-            }
-        })
-        .collect()
+    let call = hook.field("tool_use_id")?;
+    Some(Store::of_home()?.call_file(HEADS, hook.session(), call))
 }
 
 /// The breach `call` of the hook's agent makes, posted as a `guard` event.
@@ -142,8 +135,9 @@ fn judged(hook: &Hook, at: Time, call: Call) -> Option<Judged> {
     Some(judged)
 }
 
-/// What the tool call `hook` starts, for the guards: an edit of the file it names, or a
-/// `git commit` it runs; and for a shell call, the directory to watch.
+/// What the tool call `hook` starts, for the guards: an edit of the file it names, a
+/// `git commit` it runs, or any other call but one that only reads Yard Log or resumes the
+/// Assembly; and for a shell call, the directory to watch.
 fn tool_call(hook: &Hook) -> (Option<Call>, Option<Watched>) {
     let Some(tool) = hook.field("tool_name") else {
         return (None, None);
@@ -156,12 +150,14 @@ fn tool_call(hook: &Hook) -> (Option<Call>, Option<Watched>) {
         return (edit, None);
     }
     if tool != "Bash" {
-        return (None, None);
+        let other = !guard::reads_or_resumes_tool(tool, input);
+        return (other.then_some(Call::Tool), None);
     }
     let Some(command) = input["command"].as_str() else {
-        return (None, None);
+        return (Some(Call::Tool), None);
     };
     let dir = hook.dir().display().to_string();
-    let (call, watched) = guard::shell_call(git_commit(&commands_of(command), &dir), hook.dir());
+    let commands = commands_of(command);
+    let (call, watched) = guard::shell_call(git_commit(&commands, &dir), &commands, hook.dir());
     (call, Some(watched))
 }

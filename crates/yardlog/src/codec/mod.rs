@@ -4,7 +4,9 @@
 //! and the root.
 
 mod acts;
+mod assembly;
 mod bodies;
+pub mod labels;
 mod partial;
 mod reader;
 mod root;
@@ -242,6 +244,7 @@ impl YardLog {
         dangling(ROOT, keys_under(root, &["submissions", "blocks"]))?;
         for (name, node) in stages {
             dangling(name, keys_under(node, &["blocks", "versions", "question"]))?;
+            dangling(name, keys_under(node, &["blocks", "versions", "closes"]))?;
         }
         Ok(())
     }

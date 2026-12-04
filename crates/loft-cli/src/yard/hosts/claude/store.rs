@@ -21,8 +21,25 @@ pub const MODES: &str = "modes.json";
 /// written without the lock and without syncing.
 pub const HEADS: &str = "heads";
 
+/// The directory of the runs of declared checks that shell calls started: one file for each call
+/// that holds its run's key, under a directory for its session, kept as [`HEADS`] is.
+pub const RUNS: &str = "runs";
+
 /// Each agent's last answer to whether `spec/` holds a change, by its session and agent id.
 pub const SPEC: &str = "spec.json";
+
+/// `name` as one file name: every character but a letter, a digit, `-` and `_` replaced by `_`.
+fn file_name(name: &str) -> String {
+    name.chars()
+        .map(|c| {
+            if c.is_ascii_alphanumeric() || c == '-' {
+                c
+            } else {
+                '_'
+            }
+        })
+        .collect()
+}
 
 /// `~/.yard/claude/`, where a home is known.
 pub struct Store(PathBuf);
@@ -32,9 +49,18 @@ impl Store {
         Home::from_env().map(|home| Self(home.dir().join("claude")))
     }
 
-    /// The path of `name` in the directory.
-    pub fn path(&self, name: &str) -> PathBuf {
-        self.0.join(name)
+    /// The file of the call `call` of `session` in the directory `dir` of one file per call, such
+    /// as [`HEADS`] or [`RUNS`].
+    pub fn call_file(&self, dir: &str, session: &str, call: &str) -> PathBuf {
+        self.0
+            .join(dir)
+            .join(file_name(session))
+            .join(file_name(call))
+    }
+
+    /// Forgets the files of the calls of `session` in the directory `dir` of one file per call.
+    pub fn forget_session(&self, dir: &str, session: &str) {
+        let _ = fs::remove_dir_all(self.0.join(dir).join(file_name(session)));
     }
 
     /// Whether `file` is there.

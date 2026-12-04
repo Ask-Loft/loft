@@ -229,6 +229,16 @@ export function world(
     opened: [] as Doc[],
     /** What a test has happen once `loft yard answer` records, as a wait then ending. */
     onAnswer: undefined as (() => void) | undefined,
+    /** Each compaction the mod asked Claude Code for, by its instructions. */
+    compactions: [] as string[],
+    /** How many compactions Claude Code refuses next, as it does while a turn runs. */
+    compactRefusals: 0,
+    /** Whether a hook vetoes each compaction. */
+    compactVetoed: false,
+    /** Each prompt the mod submitted, in order. */
+    prompts: [] as string[],
+    /** Each conversation the mod loaded in place of the session's, as `/clear` does. */
+    loads: [] as Doc[],
   }
 
   on('session.id', () => ({ value: state.session }))
@@ -257,6 +267,25 @@ export function world(
     return { value: { isPlaced: true } }
   })
   on('session.surfaces', () => ({ value: state.surfaces }) as never)
+  // Beneath the mod, Claude Code compacts between turns, refusing while a turn runs, and takes a
+  // plugin's prompt as a turn of its own.
+  on('session.compact', ($, e) => {
+    if (state.compactRefusals > 0) {
+      state.compactRefusals -= 1
+      throw new Error('a turn is running')
+    }
+    state.compactions.push(String((e as Doc).instructions ?? ''))
+    const summary = { role: 'user', text: 'The summary of the conversation.', toolUses: [] }
+    return (state.compactVetoed ? { skip: 'A hook vetoed the compaction.' } : { messages: [summary] }) as never
+  })
+  on('prompt.submit', ($, e) => {
+    state.prompts.push(e.text)
+    return { text: e.text } as never
+  })
+  on('session.load', ($, e) => {
+    state.loads.push(e as Doc)
+    return { id: 'session-loaded' } as never
+  })
   on('mcp.call', (_$, e) => {
     const { server, tool, args } = e as { server: string; tool: string; args: Record<string, unknown> }
     const browser = state.browser

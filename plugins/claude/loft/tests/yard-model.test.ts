@@ -4,7 +4,7 @@ import { askResultOf, feedbackIn, givenOf, planId, planPath, planTitle, question
 import { APPROVE, dialogOf, MORE, recordedOf, REJECT } from '../hooks/adapter/asking/dialog'
 import { activeStage, lastUnplanned, waitingOf, whoOf, type Block } from '../hooks/adapter/log'
 import { loftSubcommands } from '../hooks/adapter/events/shell'
-import { argumentsOf, commandOf, specOf, TOOL_NAMES } from '../hooks/adapter/tools'
+import { argumentsOf, commandOf, specOf, startedPage, TOOL_NAMES } from '../hooks/adapter/tools'
 import { block, readDoc, stage } from './yard-world'
 
 const ASKED = [
@@ -224,15 +224,123 @@ test('a subcommand is never taken from quoted text, a heredoc, or a word that is
   expect(loftSubcommands('cargo run -q -p loft-cli -- check')).toEqual([])
 })
 
-test("each of Yard's six tools has a JSON schema of its input", () => {
-  expect(TOOL_NAMES).toEqual(['yard_read', 'yard_write', 'yard_wait', 'yard_withdraw', 'yard_close', 'yard_published'])
+test("each of Yard's seven tools has a JSON schema of its input", () => {
+  expect(TOOL_NAMES).toEqual(['yard_read', 'yard_write', 'yard_wait', 'yard_withdraw', 'yard_close', 'yard_published', 'yard_assembly'])
   const schema = (name: (typeof TOOL_NAMES)[number]) => specOf(name).inputSchema as { properties: object; required: string[] }
   expect(Object.keys(schema('yard_read').properties)).toEqual(['since', 'reports', 'tree'])
   expect(Object.keys(schema('yard_write').properties)).toEqual(['batch', 'basedOn', 'send', 'tree'])
   expect(schema('yard_wait').required).toEqual(['submission'])
   expect(schema('yard_withdraw').required).toEqual(['submission'])
-  expect(Object.keys(schema('yard_close').properties)).toEqual(['tree'])
+  expect(Object.keys(schema('yard_close').properties)).toEqual(['drop', 'tree'])
+  expect(schema('yard_close').required).toEqual([])
   expect(Object.keys(schema('yard_published').properties)).toEqual(['branch', 'note', 'tree'])
+  expect(Object.keys(schema('yard_assembly').properties)).toEqual([
+    'action',
+    'name',
+    'to',
+    'reason',
+    'url',
+    'number',
+    'state',
+    'commit',
+    'mergeCommit',
+    'mergedAt',
+    'tree',
+  ])
+  expect(schema('yard_assembly').required).toEqual(['action'])
+})
+
+test("yard_close takes an optional drop, which runs loft yard close --drop with the person's reason", () => {
+  const main = { session: 's1' }
+  expect(argumentsOf('yard_close', { drop: 'No longer wanted.' })).toEqual({ args: { drop: 'No longer wanted.' } })
+  expect(argumentsOf('yard_close', { drop: true })).toEqual({ fault: '`yard_close`: the field `drop` must be a string.' })
+  expect(commandOf('yard_close', { drop: 'No longer wanted.' }, main).args).toEqual(['close', '--drop', 'No longer wanted.', '--session', 's1'])
+  expect(commandOf('yard_close', {}, main).args).toEqual(['close', '--session', 's1'])
+})
+
+test('yard_assembly pr runs loft yard assembly pr with the pull request as the forge gave it', () => {
+  const main = { session: 's1' }
+  const merged = { action: 'pr', url: 'https://forge.example/pull/7', number: 7, state: 'merged', mergeCommit: 'm1', mergedAt: '2026-01-02T00:00:00Z' }
+  expect(argumentsOf('yard_assembly', merged)).toEqual({ args: merged })
+  expect(argumentsOf('yard_assembly', { action: 'pr', number: '7' })).toEqual({ fault: '`yard_assembly`: the field `number` must be a whole number of 0 or more.' })
+  expect(commandOf('yard_assembly', merged, main).args).toEqual([
+    'assembly',
+    'pr',
+    '--url',
+    'https://forge.example/pull/7',
+    '--number',
+    '7',
+    '--state',
+    'merged',
+    '--merge-commit',
+    'm1',
+    '--merged-at',
+    '2026-01-02T00:00:00Z',
+    '--session',
+    's1',
+  ])
+  const open = { action: 'pr', url: 'https://forge.example/pull/7', number: 7, state: 'open', commit: 'c1' }
+  expect(commandOf('yard_assembly', open, main).args).toEqual([
+    'assembly',
+    'pr',
+    '--url',
+    'https://forge.example/pull/7',
+    '--number',
+    '7',
+    '--state',
+    'open',
+    '--commit',
+    'c1',
+    '--session',
+    's1',
+  ])
+})
+
+test('yard_assembly takes an action, and start runs loft yard assembly start with the name it is given', () => {
+  const main = { session: 's1' }
+  const action = (specOf('yard_assembly').inputSchema as { properties: { action: { enum: string[] } } }).properties.action
+  expect(action.enum).toEqual(['start', 'back', 'pause', 'resume', 'pr'])
+  expect(argumentsOf('yard_assembly', { action: 'start', name: 'Shelf' })).toEqual({ args: { action: 'start', name: 'Shelf' } })
+  expect(argumentsOf('yard_assembly', { action: 'launch' })).toEqual({
+    fault: '`yard_assembly`: the field `action` must be one of `start`, `back`, `pause`, `resume`, `pr`.',
+  })
+  expect(argumentsOf('yard_assembly', {})).toEqual({ fault: '`yard_assembly`: the field `action` is required.' })
+  expect(commandOf('yard_assembly', { action: 'start', name: 'Shelf' }, main).args).toEqual(['assembly', 'start', '--name', 'Shelf', '--session', 's1'])
+  expect(commandOf('yard_assembly', { action: 'start' }, main).args).toEqual(['assembly', 'start', '--session', 's1'])
+})
+
+test('yard_assembly back runs loft yard assembly back with the station and the reason the person gave', () => {
+  const main = { session: 's1' }
+  const args = { action: 'back', to: 'specify', reason: 'The plan misses the import.' }
+  expect(argumentsOf('yard_assembly', args)).toEqual({ args })
+  expect(argumentsOf('yard_assembly', { action: 'back', to: 2 })).toEqual({ fault: '`yard_assembly`: the field `to` must be a string.' })
+  expect(commandOf('yard_assembly', args, main).args).toEqual([
+    'assembly',
+    'back',
+    '--to',
+    'specify',
+    '--reason',
+    'The plan misses the import.',
+    '--session',
+    's1',
+  ])
+})
+
+test('yard_assembly pause and resume run loft yard assembly pause, with the reason the person gave, and resume', () => {
+  const main = { session: 's1' }
+  const pause = { action: 'pause', reason: 'Lunch first.' }
+  expect(argumentsOf('yard_assembly', pause)).toEqual({ args: pause })
+  expect(commandOf('yard_assembly', pause, main).args).toEqual(['assembly', 'pause', '--reason', 'Lunch first.', '--session', 's1'])
+  expect(commandOf('yard_assembly', { action: 'pause' }, main).args).toEqual(['assembly', 'pause', '--session', 's1'])
+  expect(commandOf('yard_assembly', { action: 'resume' }, main).args).toEqual(['assembly', 'resume', '--session', 's1'])
+})
+
+test("a started Assembly's page is the address its start gives, where a page server serves it", () => {
+  const url = 'http://127.0.0.1:7411/#tree=%2Fwork%2Fshelf&branch=feat%2Fshelf'
+  expect(startedPage({ outcome: 'started', page: { available: true, port: 7411, url } })).toBe(url)
+  expect(startedPage({ outcome: 'started', page: { available: false, port: 7411 } })).toBeUndefined()
+  expect(startedPage({ outcome: 'refused', page: { available: true, port: 7411, url } })).toBeUndefined()
+  expect(startedPage(undefined)).toBeUndefined()
 })
 
 test('an input that does not match its schema names the field at fault', () => {

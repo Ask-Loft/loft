@@ -21,18 +21,18 @@ import { descriptor, LISTENS } from './contract'
 import { registerEvents } from './events/events'
 import { flush } from './outbox'
 import { registerDraw } from './pane/draw'
-import { registerCommand, registerPane } from './pane/follow'
+import { registerCommand, registerPane, showBeside } from './pane/follow'
 import { failureOf, succeeded, yard } from './run'
 import { beat, BEAT } from './server'
 import { callerOf, continued, pageNoted, PLUGIN, prepare, reset, run, state } from './state'
 import { mirrorCreated, mirrorUpdated } from './tasks'
 import { endAssigned } from './events/task-writes'
-import { argumentsOf, commandOf, specOf, TOOL_NAMES, type ToolName } from './tools'
+import { argumentsOf, commandOf, specOf, startedPage, toolsOf, type ToolName } from './tools'
 
 /** The plugin's version: the same as the `loft` it is released with (`tests/project/plugins/mod.rs`). */
 export const PLUGIN_VERSION = '2.4.4'
 /** The oldest and the newest yard protocol this mod speaks. */
-export const PROTOCOLS = { oldest: 1, newest: 4 } as const
+export const PROTOCOLS = { oldest: 1, newest: 5 } as const
 
 function protocolRange({ oldest, newest }: { oldest: number; newest: number }): string {
   return `${oldest}${newest === oldest ? '' : `–${newest}`}`
@@ -58,7 +58,7 @@ async function enable($: EngineInterface, cwd: string): Promise<boolean> {
   }
   state.settings.protocol = protocol
   state.adapter = protocol >= 2 ? descriptor(PLUGIN_VERSION, protocol) : undefined
-  await Promise.all(TOOL_NAMES.map(name => $.tool.register(specOf(name))))
+  await Promise.all(toolsOf(protocol).map(name => $.tool.register(specOf(name))))
   state.box.tokenPath = await tokenPathOf($, checked.doc?.home)
   state.isOn = true
   await registerCommand($)
@@ -189,6 +189,9 @@ async function callTool($: EngineInterface, name: ToolName, e: Record<string, un
     ? await waitOn($, ready.cwd, ready.caller, String(checked.args.submission), signal)
     : ready.ran
   if (!succeeded(ran)) return { deny: failureOf(ran) }
+  // A started Assembly is shown on the page, as the page is shown beside the session.
+  const page = name === 'yard_assembly' ? startedPage(ran.doc) : undefined
+  if (page !== undefined) showBeside($, page)
   return { result: JSON.stringify(ran.doc) }
 }
 
@@ -209,6 +212,7 @@ export function registerYard(on: On, options: PluginOptions) {
   on('tool.call', { tool: 'mcp__loft__yard_withdraw' }, ($, e, next) => callTool($, 'yard_withdraw', e, next.signal))
   on('tool.call', { tool: 'mcp__loft__yard_close' }, ($, e, next) => callTool($, 'yard_close', e, next.signal))
   on('tool.call', { tool: 'mcp__loft__yard_published' }, ($, e, next) => callTool($, 'yard_published', e, next.signal))
+  on('tool.call', { tool: 'mcp__loft__yard_assembly' }, ($, e, next) => callTool($, 'yard_assembly', e, next.signal))
 
   on('tool.call', { tool: 'AskUserQuestion' }, async ($, e, next) => {
     if (next.origin.plugin === PLUGIN) return ownDialog(e, next)

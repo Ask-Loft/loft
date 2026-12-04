@@ -18,6 +18,8 @@ pub(super) fn faults(log: &YardLog, inputs: &[Input], input: &Input) -> Vec<Faul
     }
     .into_iter()
     .chain(decision(log, inputs, input))
+    .chain(super::stations::faults(log, inputs, input))
+    .chain(super::gated::faults(log, inputs, input))
     .collect()
 }
 

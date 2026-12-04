@@ -409,6 +409,29 @@ button { font: inherit; }
 .log-item .title { color: var(--muted); font-size: 13px; font-weight: 400; flex-basis: 100%; }
 .log-item.is-inherited .branch { color: var(--muted); }
 .log-item .waiting-count { margin-left: auto; }
+/* A tree's Assemblies, above its plain Yard Logs: each by its name, and where it stands beneath. */
+.assemblies { list-style: none; margin: 0 0 6px; padding: 0; display: grid; gap: 2px; }
+.assembly-item > a {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 12px;
+  min-height: 40px;
+  padding: 6px 10px;
+  color: var(--ink);
+  font-size: 14px;
+  text-decoration: none;
+  box-shadow: inset 3px 0 0 var(--rail);
+}
+.assembly-item > a:hover { background: var(--mist); }
+.assembly-item.is-current > a { background: var(--mist); font-weight: 600; }
+.assembly-item.state--at-work > a { box-shadow: inset 3px 0 0 var(--signal); }
+.assembly-item.state--waits-on-you > a { box-shadow: inset 3px 0 0 var(--wait); }
+.assembly-item.state--shipped > a { box-shadow: inset 3px 0 0 var(--done); }
+.assembly-item .assembly-name { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.assembly-item .waiting-count { margin-left: auto; }
+.assembly-item .standing { flex-basis: 100%; color: var(--muted); font-size: 13px; font-weight: 400; }
+.assembly-item.state--dropped .assembly-name { color: var(--muted); text-decoration: line-through; }
 .waiting-count {
   min-width: 20px;
   padding: 0 6px;
@@ -437,6 +460,84 @@ button { font: inherit; }
 
 /* Nothing a Yard Log draws widens it past the room it is given: what is wider scrolls within its own box. */
 .yard-log { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; min-width: 0; }
+
+/* An Assembly: its head's facts, its line drawn as a rail of stations and gates, and the record
+   of the station picked below the line. */
+.assembly-head .label { margin-right: 10px; font-family: var(--mono); color: var(--muted); font-weight: 500; }
+.assembly-head .summary { display: flex; flex-wrap: wrap; gap: 2px 12px; }
+.assembly-head .short-key { font-family: var(--mono); font-size: 13px; color: var(--muted); }
+.kicker .base { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+.assembly-ending { max-width: 75ch; margin-top: 6px; padding: 8px 12px; border-left: 3px solid var(--rail); background: var(--surface-2); font-size: 14px; }
+.assembly-ending.is-paused { border-color: var(--wait); }
+.assembly-ending.is-dropped { border-color: var(--drop); }
+.assembly-ending.is-shipped { border-color: var(--done); }
+.assembly-controls { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin-top: 8px; }
+.assembly-controls .hold-note { flex-basis: 100%; margin: 0; font-size: 13px; color: var(--muted); }
+.assembly-controls .continue-row { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-width: 0; }
+.assembly-controls .resume-command { flex: 1 1 320px; min-width: 0; padding: 8px 12px; border: 1px solid var(--line); background: var(--surface-2); font-size: 12px; overflow-wrap: anywhere; user-select: all; }
+.hold-form { display: grid; gap: 14px; }
+.hold-form .hold-intro { margin: 0; font-size: 14px; color: var(--muted); }
+.hold-form > label { display: grid; gap: 6px; font-size: 13px; font-weight: 600; color: var(--ink); }
+.hold-form select { font: inherit; font-size: 14px; font-weight: 400; color: var(--ink); background: var(--canvas); border: 1px solid var(--rail); padding: 8px 12px; }
+.hold-form textarea { font-weight: 400; }
+.hold-form .hold-actions { display: flex; justify-content: flex-end; gap: 12px; padding-top: 2px; }
+.assembly-view { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; min-width: 0; }
+/* The line: a rail along its top, a wide tile for each station beneath it, and the gates as
+   diamonds on the rail whose labels hang beneath the tiles. A narrow window scrolls the line, not
+   the page. */
+.assembly-line { overflow-x: auto; padding-top: 8px; border-bottom: 1px solid var(--line); }
+.assembly-line > ol { list-style: none; margin: 0; padding: 0 0 92px; display: flex; align-items: stretch; min-width: 860px; }
+.line-station { position: relative; flex: 1 1 0; min-width: 0; padding-top: 4px; }
+.line-station::before, .line-gate::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: var(--line); }
+.line-station.status--done::before { background: var(--ink); }
+.line-station.is-current::before { background: var(--bar); }
+.station-pick { display: grid; align-content: start; gap: 4px; width: 100%; height: 100%; min-height: 80px; padding: 14px 16px 16px; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.station-pick:hover { background: var(--surface-2); }
+.station-pick[aria-pressed="true"] { background: var(--surface-2); border-bottom-color: var(--ink); }
+.station-pick:focus-visible { outline: 2px solid var(--bar); outline-offset: -2px; }
+.station-title { font-size: 20px; font-weight: 600; line-height: 1.2; }
+.station-pick .station-state { display: block; font-size: 14px; color: var(--muted); }
+.station-pick .station-state::first-letter { text-transform: uppercase; }
+.station-cycles { font-size: 12px; color: var(--muted); }
+.line-station.status--waits-on-you .station-state, .line-station.status--paused .station-state { color: var(--wait); }
+.line-station.status--not-reached .station-title { color: var(--muted); font-weight: 500; }
+.line-station.status--not-reached .station-state { color: transparent; }
+/* The returns to a station lie within its tile, each cut to two lines; its title holds it whole. */
+.station-pick .returns { display: grid; gap: 2px; margin-top: 2px; font-size: 12px; color: var(--wait); }
+.station-pick .return { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+/* A gate takes a sliver of the rail, so that two gates at one edge stand apart. */
+.line-gate { position: relative; flex: 0 0 24px; }
+.line-gate.gate--passed::before { background: var(--ink); }
+.line-gate.gate--waits-on-you::before { background: var(--bar); }
+.line-gate::after { content: ""; position: absolute; z-index: 2; left: 50%; top: 2px; width: 13px; height: 13px; box-sizing: border-box; border: 2px solid var(--rail); background: var(--canvas); transform: translate(-50%, -50%) rotate(45deg); }
+.line-gate.gate--passed::after { border-color: var(--ink); background: var(--ink); }
+.line-gate.gate--waits-on-you::after { border-color: var(--wait); background: var(--wait); }
+.gate-stem { position: absolute; left: 50%; top: 4px; bottom: -14px; border-left: 1px solid var(--rail); }
+.line-gate.gate--passed .gate-stem { border-color: var(--body); }
+.line-gate.gate--waits-on-you .gate-stem { border-color: var(--wait); }
+/* A gate's label hangs inside the station it belongs to: beneath the station it ends, or beneath
+   the one it opens, so that no two labels meet under one station. */
+.gate-label { position: absolute; z-index: 1; top: calc(100% + 14px); display: grid; justify-items: center; gap: 1px; padding: 4px 10px; border: 1px solid var(--rail); background: var(--canvas); font-size: 13px; line-height: 1.3; white-space: nowrap; }
+.line-gate.gate--ends .gate-label { right: 50%; transform: translateX(8px); }
+.line-gate.gate--opens .gate-label { left: 50%; transform: translateX(-8px); }
+.line-gate .gate-id { font-family: inherit; color: var(--ink); }
+.line-gate .gate-state { display: grid; justify-items: center; color: var(--muted); font-size: 12px; }
+.line-gate .gate-when { color: var(--ink); font-size: 13px; font-weight: 600; }
+.line-gate.gate--passed .gate-label { border-color: var(--body); }
+.line-gate.gate--waits-on-you .gate-label { border-color: var(--wait); background: var(--wait-soft); }
+.line-gate.gate--waits-on-you .gate-id { font-weight: 600; }
+.line-gate.gate--waits-on-you .gate-state { color: var(--wait); font-size: 13px; font-weight: 600; }
+.gate-id { font-family: var(--mono); color: var(--ink); }
+.gate-state { color: var(--muted); }
+.station-record { display: grid; gap: 12px; min-width: 0; }
+.station-record-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.station-record-title .station-state { font-size: 13px; font-weight: 400; }
+.cycle-picker { display: flex; flex-wrap: wrap; gap: 4px; }
+.cycle-pick { padding: 4px 10px; border: 1px solid var(--rail); background: var(--canvas); color: var(--ink); font: inherit; font-size: 13px; cursor: pointer; }
+.cycle-pick:hover { background: var(--mist); }
+.cycle-pick[aria-pressed="true"] { border-color: var(--signal); color: var(--signal); font-weight: 600; }
+.cycle-facts { font-size: 13px; color: var(--body); }
+.unreached { color: var(--muted); }
 .banners { display: grid; gap: 8px; }
 .banner { padding: 10px 14px; border-left: 3px solid var(--rail); background: var(--surface-2); max-width: 75ch; font-size: 14px; }
 .banner--closed { border-color: var(--done); background: var(--done-soft); }
@@ -670,6 +771,101 @@ textarea { font: inherit; font-size: 14px; color: var(--ink); background: var(--
 textarea:focus { border-color: var(--signal); }
 .send-row, .decide-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
 .decide-row .reason { flex: 1 1 240px; }
+/* Where a rejection of an Assembly's block sends it, beside the reason. */
+.decide-row .station { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+.decide-row .station select { font: inherit; font-size: 14px; color: var(--ink); background: var(--canvas); border: 1px solid var(--rail); padding: 8px 12px; }
+/* The two documents above every station's record: the intent and the spec diff, each with the
+   state it has reached along its left edge. */
+.document { display: grid; gap: 8px; min-width: 0; max-width: 90ch; padding: 12px 16px; border-left: 3px solid var(--rail); background: var(--surface-2); }
+.document.is-waiting { border-color: var(--wait); }
+.document.is-approved { border-color: var(--done); }
+.document.is-rejected { border-color: var(--danger); }
+.document-title { margin: 0; font-size: 13px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+.document-name { margin: 0; font-size: 17px; }
+.document-state { display: block; margin: 0; font-size: 14px; color: var(--body); }
+details.document > .document-head { display: grid; gap: 4px; list-style: none; cursor: pointer; }
+details.document > .document-head::-webkit-details-marker { display: none; }
+details.document > .document-head .document-title::before { content: "\25B8"; display: inline-block; width: 1.2em; transition: transform 120ms; }
+details.document[open] > .document-head { margin-bottom: 8px; }
+details.document[open] > .document-head .document-title::before { transform: rotate(90deg); }
+.document-state .decide { margin-left: 8px; }
+.document-rest > summary, .earlier-versions > summary, .earlier-runs > summary { color: var(--signal); cursor: pointer; font-size: 13px; }
+.earlier-versions ol { margin: 6px 0 0; padding-left: 20px; display: grid; gap: 4px; font-size: 13px; }
+.verdict--approved { color: var(--done); }
+.verdict--rejected { color: var(--danger); }
+.verdict.is-none, .version-verdict.is-none { color: var(--muted); }
+.version-verdict { margin: 2px 0 6px; font-size: 13px; }
+.spec-counts { border-collapse: collapse; font-size: 13px; }
+.spec-counts th, .spec-counts td { padding: 4px 12px 4px 0; text-align: left; border-bottom: 1px solid var(--line); }
+.spec-counts .number { text-align: right; font-variant-numeric: tabular-nums; }
+.blast-radius { display: grid; gap: 6px; }
+.blast-radius h3 { margin: 0; font-size: 14px; }
+.blast-radius.is-empty { margin: 0; font-size: 13px; color: var(--muted); }
+.radius-group h4 { margin: 0 0 2px; font-size: 13px; color: var(--muted); font-weight: 600; }
+.radius-group ul, .spec-growth ul { margin: 0; padding-left: 18px; font-size: 13px; }
+.spec-growth { margin: 0; padding-left: 20px; display: grid; gap: 4px; font-size: 13px; }
+/* The head of a cycle: how it started and ended, its figures, pauses, commits and tokens. */
+.cycle-head { display: grid; gap: 8px; min-width: 0; }
+.cycle-head p { margin: 0; }
+.cycle-figures { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 0; }
+.cycle-figures .stat { display: grid; gap: 0; }
+.cycle-figures dt { font-size: 12px; color: var(--muted); }
+.cycle-figures dd { margin: 0; font-size: 14px; font-variant-numeric: tabular-nums; }
+.cycle-pauses { margin: 0; padding-left: 18px; font-size: 13px; color: var(--wait); }
+.cycle-commits > summary { cursor: pointer; font-size: 13px; color: var(--signal); }
+.cycle-return > summary { font-size: 13px; font-weight: 600; color: var(--ink); }
+.cycle-return .return-reason { margin: 0; max-width: 75ch; padding: 10px 14px; border-left: 3px solid var(--wait); background: var(--surface-2); font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.cycle-commits ul { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 4px; font-size: 13px; }
+.commit .lines ins { color: var(--change-added); text-decoration: none; }
+.commit .lines del { color: var(--change-removed); text-decoration: none; }
+.cycle-tokens { font-size: 13px; color: var(--body); }
+/* What a block of an Assembly shows beside its own: where it was asked, who took it, what it bears on. */
+.assembly-marks { margin: 6px 0 0; font-size: 13px; color: var(--muted); }
+.assembly-marks p { margin: 0; }
+.assembly-marks .became { color: var(--ink); font-weight: 600; }
+.study { display: grid; gap: 4px; font-size: 13px; }
+.study h3, .station-part h3 { margin: 0; font-size: 15px; }
+.study p, .study ul { margin: 0; }
+.study ul { padding-left: 18px; }
+/* Build's, QA's and Ship's own parts of their records. */
+.station-part { display: grid; gap: 14px; min-width: 0; }
+.station-part > section { display: grid; gap: 6px; min-width: 0; }
+.station-part p { margin: 0; }
+.tasks-table { border-collapse: collapse; width: 100%; font-size: 13px; }
+.tasks-table th, .tasks-table td { padding: 6px 12px 6px 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+.tasks-table thead th { color: var(--muted); font-weight: 600; }
+.tasks-table ul { margin: 0; padding: 0; list-style: none; }
+.task-row.state--dropped th { color: var(--muted); text-decoration: line-through; }
+.task-waits { margin: 4px 0 0; color: var(--wait); font-weight: 400; }
+.runs, .checks, .issues, .proof-criteria, .labeled-nodes { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 13px; }
+.run { padding-left: 10px; border-left: 3px solid var(--rail); }
+.run--passed { border-color: var(--done); }
+.run--failed { border-color: var(--danger); }
+.run--interrupted, .run--running { border-color: var(--wait); }
+.run-state { font-weight: 600; }
+.run-summary { color: var(--body); }
+.check { display: grid; gap: 4px; }
+.check-state { color: var(--muted); }
+.check.state--passed .check-state { color: var(--done); }
+.check.state--failed .check-state, .check.state--interrupted .check-state { color: var(--danger); }
+.proof-criteria > li.passes .proof-mark { color: var(--done); font-weight: 600; }
+.proof-criteria > li.fails .proof-mark { color: var(--wait); font-weight: 600; }
+.proof-tests { margin: 2px 0 0; padding-left: 18px; }
+.proof-none { margin: 2px 0 0; color: var(--muted); }
+.issue.is-open { padding-left: 10px; border-left: 3px solid var(--wait); }
+.issue.is-closed { padding-left: 10px; border-left: 3px solid var(--done); }
+.issue-facts { color: var(--body); }
+.ship-does { max-width: 75ch; color: var(--body); }
+.merge.is-none, .publish.is-none { color: var(--muted); }
+/* An Assembly's costs: the cycle they were opened at, and a count a request with it unreported
+   counts toward. */
+.tokens-table tr.is-picked th, .tokens-table tr.is-picked td { background: var(--mist); }
+.partial-mark { margin-left: 4px; font-size: 11px; color: var(--wait); }
+.other-counts h3 { margin: 0 0 6px; font-size: 15px; }
+.other-counts dl { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 0; }
+.other-counts .stat { display: grid; }
+.other-counts dt { font-size: 12px; color: var(--muted); }
+.other-counts dd { margin: 0; font-size: 14px; }
 /* Buttons as Loft Web's: the one action filled in action blue, a second one outlined, one that
    cannot be undone filled in rust; square, with no shadow. */
 .primary, .secondary, .danger {
@@ -726,6 +922,20 @@ body:has(.modal[open]:not(.modal--docked)) { overflow: hidden; }
   .modal[open] { inset: 16px; }
 }
 .modal--docked[open] { top: auto; height: var(--dock-height, 50vh); z-index: 10; }
+/* A compact modal asks a short form: centered over the page, 40 to 60 percent of the window wide,
+   and as tall as its form up to 60 percent of the window, past which its body scrolls. In a
+   narrow window it spans the window within the margin. */
+.modal--compact[open] {
+  inset: auto;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: clamp(40vw, 640px, 60vw);
+  max-height: 60vh;
+}
+@media (max-width: 860px) {
+  .modal--compact[open] { left: 16px; right: 16px; width: auto; transform: translateY(-50%); }
+}
 /* In the panel, text spans its width: the panel has less height to give it than the timeline. */
 .consequence:not(.consequences > *) { max-width: 75ch; }
 .modal--docked :is(.prose > :not(.table-wrap, pre), .prompt, .consequence, .goal, .banner) { max-width: none; }

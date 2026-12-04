@@ -11,7 +11,7 @@ use std::path::Path;
 
 use serde_json::Value;
 use yardlog::Agent;
-use yardlog::guards::Response;
+use yardlog::strictness::Response;
 
 use super::consulted::Call as Parsed;
 use super::state::{Files, State};
@@ -49,6 +49,8 @@ pub fn judge(
     };
     let (call, watched) = match (hook.kind(), parsed) {
         (HookKind::PreToolUse, Some(parsed)) => tool_call(parsed),
+        // A call of a tool that runs no shell command and patches no file is held only by a pause.
+        (HookKind::PreToolUse, None) => (Some(Call::Tool), None),
         (HookKind::Stop, _) if agent.is_main() => (Some(Call::TurnEnd { kept_going: false }), None),
         _ => (None, None),
     };
@@ -156,8 +158,9 @@ pub fn reply(hook: &Hook, judged: &Judged) -> Option<Value> {
     }
 }
 
-/// What the tool call `parsed` starts, for the guards: a patch of the files it names, or a
-/// `git commit` it runs; and for a shell call, the directory to watch.
+/// What the tool call `parsed` starts, for the guards: a patch of the files it names, a
+/// `git commit` it runs, or any other shell call but one that only reads Yard Log or resumes the
+/// Assembly; and for a shell call, the directory to watch.
 fn tool_call(parsed: &Parsed) -> (Option<Call>, Option<Watched>) {
     if !parsed.edited.is_empty() {
         let at = Path::new(&parsed.patched_in);
@@ -165,7 +168,7 @@ fn tool_call(parsed: &Parsed) -> (Option<Call>, Option<Watched>) {
         return (Some(edit), None);
     }
     let commit = git_commit(&parsed.commands, &parsed.dir);
-    let (call, watched) = guard::shell_call(commit, Path::new(&parsed.dir));
+    let (call, watched) = guard::shell_call(commit, &parsed.commands, Path::new(&parsed.dir));
     (call, Some(watched))
 }
 

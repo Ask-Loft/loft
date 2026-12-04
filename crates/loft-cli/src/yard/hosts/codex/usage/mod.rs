@@ -208,6 +208,10 @@ pub fn observe(state: &mut State, thread: &str, turn: &str, usage: &Value, at: &
     let id = identity(&json!([thread, turn, generation, total]));
     let mut request = event(active, at, &id);
     (request["tokens"], request["usageSource"]) = tokens(&last, Account::source(&usage["account"]));
+    // Codex reports its reasoning tokens apart, and within the output count as well.
+    if let Some(thinking) = usage["last"]["reasoningOutputTokens"].as_u64() {
+        request["others"] = json!({ "thinking": thinking });
+    }
     if skipped {
         gap(state, thread, at);
     }

@@ -79,6 +79,18 @@ export function answer(tree, branch, answers) {
   return post('/api/answer', { tree, branch, answers });
 }
 
+/**
+ * The person's pause, resume or return of the Assembly of a branch's Yard Log, with its reason
+ * and, for a return, the station it goes back to.
+ * @param {'pause' | 'resume' | 'back'} action
+ * @param {string} tree
+ * @param {string} branch
+ * @param {{ reason?: string, to?: string }} fields
+ */
+export function assembly(action, tree, branch, fields) {
+  return post(`/api/assembly/${action}`, { tree, branch, ...fields });
+}
+
 /** @typedef {import('../shell/change.js').Change} Change */
 
 /**

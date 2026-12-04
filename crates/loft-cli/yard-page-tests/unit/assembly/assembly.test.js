@@ -1,0 +1,481 @@
+// An Assembly on the page: its address, its place in the list of Yard Logs, its head, its line
+// and the record of the station picked.
+
+import { forget } from '../dom.js';
+
+import assert from 'node:assert/strict';
+import { beforeEach, test } from 'node:test';
+
+import * as prefs from '../../../yard-page/prefs.js';
+import { format, parse } from '../../../yard-page/route.js';
+import {
+  RESUMES_ON_PROMPT,
+  RESUMES_ON_SESSION,
+  controlsOf,
+  listedAssembly,
+  stationsOf,
+} from '../../../yard-page/assembly/assembly.js';
+import { assemblyHead } from '../../../yard-page/assembly/head.js';
+import { assemblyLine } from '../../../yard-page/assembly/line.js';
+import { assemblyView } from '../../../yard-page/assembly/record.js';
+import { assemblyName, standingWords, treeList } from '../../../yard-page/shell/trees.js';
+import { MAIN, PERSON, log, stage } from '../fixtures.js';
+
+beforeEach(() => {
+  forget();
+  prefs.set('view', 'timeline');
+});
+
+const LINE = {
+  name: 'greenfield',
+  stations: [
+    { id: 'order', title: 'Order', ends: 'intent-agreed', roles: [] },
+    { id: 'specify', title: 'Specify', ends: 'spec-approved', roles: [] },
+    { id: 'build', title: 'Build', opens: 'plan-approved', roles: [] },
+    { id: 'qa', title: 'QA', roles: [] },
+    { id: 'ship', title: 'Ship', opens: 'ship-approved', roles: [] },
+  ],
+};
+
+/** An Act of the person at `at` o'clock of the first of January, 2026. */
+function by(at, who = PERSON) {
+  return { at: `2026-01-01T${at}:00Z`, revision: 1, by: who };
+}
+
+/**
+ * An Assembly sent back from Build to Specify, at work there in its second cycle, as the page
+ * server gives it.
+ * @param {object} [more]
+ */
+function sentBack(more = {}) {
+  return {
+    key: '00000000-0000-7000-8000-00000000abcdef',
+    short: 'abcdef',
+    name: 'Shelf',
+    line: LINE,
+    station: 'specify',
+    cycle: 'c4',
+    state: 'at work',
+    waiting: 0,
+    gates: [
+      { id: 'intent-agreed', station: 'order', state: 'passed', passed: { act: by('10:30'), channel: 'page' } },
+      { id: 'spec-approved', station: 'specify', state: 'not reached' },
+      { id: 'plan-approved', station: 'build', state: 'not reached' },
+      { id: 'ship-approved', station: 'ship', state: 'not reached' },
+    ],
+    cycles: [
+      { key: 'c1', station: 'order', started: by('10:00', MAIN), end: { how: 'gate', gate: 'intent-agreed', act: by('10:30'), commits: [] } },
+      { key: 'c2', station: 'specify', started: by('10:30'), end: { how: 'gate', gate: 'spec-approved', act: by('11:00'), commits: [] } },
+      { key: 'c3', station: 'build', started: by('11:00'), end: { how: 'returned', act: by('11:20'), commits: [{}, {}] } },
+      { key: 'c4', station: 'specify', started: by('11:20') },
+    ],
+    pauses: [],
+    returns: [{ key: 'r1', from: 'build', to: 'specify', reason: 'The spec misses the import.', returned: { act: by('11:20'), channel: 'page' } }],
+    pins: [],
+    pulls: [],
+    ...more,
+  };
+}
+
+/** A stage of `station`. */
+function stageAt(id, title, station) {
+  const made = stage(id, title, 'active', []);
+  made.version.body.station = station;
+  return made;
+}
+
+/** The Yard Log of `assembly`, with a stage of Order and one of Specify. */
+function logOf(assembly) {
+  const shown = log([stageAt('order', 'Order', 'order'), stageAt('specify', 'Specify', 'specify')], {
+    tokenSums: { agents: [{ who: 'main agent', model: 'opus' }, { who: 'Explore', model: 'haiku' }, { who: 'main agent', model: 'opus' }] },
+  });
+  shown.yardLog = { ...shown.yardLog, base: 'develop', branch: 'feat/shelf', assembly };
+  return shown;
+}
+
+/** The context an Assembly is drawn in. */
+function context(more = {}) {
+  return {
+    tree: '/work/shelf-two',
+    branch: 'feat/shelf',
+    last: null,
+    now: Date.parse('2026-01-01T12:00:00Z'),
+    width: 960,
+    refresh: () => {},
+    notify: () => {},
+    onView: () => {},
+    onPick: () => {},
+    onStation: () => {},
+    onCycle: () => {},
+    place: { repository: '/work/shelf', main: false },
+    ...more,
+  };
+}
+
+/** A listing that holds the Assemblies `entries` of one tree, above a plain Yard Log. */
+function listing(entries) {
+  return {
+    repositories: [
+      {
+        repository: '/work/shelf',
+        trees: [
+          {
+            tree: '/work/shelf',
+            main: true,
+            branch: 'main',
+            assemblies: entries,
+            logs: [{ branch: 'main', inherited: false, title: 'main', closed: false, waiting: 0 }],
+          },
+        ],
+        inherited: 0,
+      },
+    ],
+    waiting: [],
+    count: 0,
+  };
+}
+
+/** An Assembly of the list. */
+function entry(branch, assembly) {
+  return { key: `key-${branch}`, branch, assembly: { name: branch, short: 'abc123', waiting: 0, ...assembly } };
+}
+
+test("an Assembly's address names it by its key, with the station and the cycle picked", () => {
+  const hash = format({ assembly: 'k1', station: 'build', cycle: 'c3', stage: 'plan' });
+  assert.deepEqual(parse(hash), { assembly: 'k1', station: 'build', cycle: 'c3', stage: 'plan', block: undefined });
+  assert.deepEqual(parse('#tree=%2Fwork&branch=b'), { tree: '/work', branch: 'b', stage: undefined, block: undefined });
+});
+
+test("the list leads an Assembly's key to the tree and the branch that hold it", () => {
+  const found = listedAssembly(listing([entry('feat/two', { state: 'at work' })]), 'key-feat/two');
+  assert.deepEqual([found?.tree, found?.branch], ['/work/shelf', 'feat/two']);
+  assert.equal(listedAssembly(listing([]), 'key-feat/two'), null);
+});
+
+test("a tree's Assemblies are listed above its plain Yard Logs, each by its name and where it stands", () => {
+  const list = treeList(
+    listing([
+      entry('feat/at-work', { state: 'at work', stationTitle: 'Order' }),
+      entry('feat/waits', { state: 'waits on you', stationTitle: 'Specify', waiting: 2 }),
+      entry('feat/paused', { state: 'paused', stationTitle: 'Build', pausedBy: 'interruption' }),
+      entry('feat/held', { state: 'paused', stationTitle: 'QA', pausedBy: 'person' }),
+      entry('feat/shipped', { state: 'shipped' }),
+      entry('feat/dropped', { state: 'dropped' }),
+    ]),
+    null,
+  );
+  const tree = list.querySelector('.worktree');
+  const items = [...tree.querySelectorAll('.assembly-item')];
+  assert.deepEqual(
+    items.map((item) => item.querySelector('.standing').textContent),
+    ['Order · at work', 'Specify · waits on you', 'Build · paused by an interruption', 'QA · paused by you', 'shipped', 'dropped'],
+  );
+  assert.equal(items[1].querySelector('.waiting-count').textContent, '2');
+  assert.ok(tree.querySelector('.assemblies + .logs'), 'the plain Yard Logs follow the Assemblies');
+  assert.equal(tree.querySelectorAll('.logs .log-item').length, 1);
+  assert.deepEqual(parse(items[0].querySelector('a').getAttribute('href')), {
+    assembly: 'key-feat/at-work',
+    station: undefined,
+    cycle: undefined,
+    stage: undefined,
+    block: undefined,
+  });
+});
+
+test('a labeled Assembly is named by its label before its name, and one without by its name and short key', () => {
+  assert.equal(assemblyName({ name: 'Shelf', short: 'abc123', label: 'A-3' }), 'A-3 Shelf');
+  assert.equal(assemblyName({ name: 'Shelf', short: 'abc123' }), 'Shelf abc123');
+  assert.equal(standingWords({ state: 'waits on you', stationTitle: 'Specify', waiting: 1 }), 'Specify · waits on you');
+});
+
+test("the line draws each station with where it stands, its cycles and the returns to it, and each gate where it stands", () => {
+  const stations = stationsOf(sentBack());
+  assert.deepEqual(
+    stations.map((station) => [station.id, station.state, station.cycles.length]),
+    [
+      ['order', 'done', 1],
+      ['specify', 'at work', 2],
+      ['build', 'not reached', 1],
+      ['qa', 'not reached', 0],
+      ['ship', 'not reached', 0],
+    ],
+  );
+  const rail = assemblyLine(stations, 'specify', () => {});
+  const marks = [...rail.querySelectorAll('.line-station, .line-gate')].map((item) => item.querySelector('.station-title, .gate-id').textContent);
+  assert.deepEqual(marks, ['Order', 'intent agreed', 'Specify', 'spec approved', 'plan approved', 'Build', 'QA', 'ship approved', 'Ship']);
+  assert.deepEqual([...rail.querySelectorAll('.line-gate')].map((gate) => gate.dataset.gate), ['intent-agreed', 'spec-approved', 'plan-approved', 'ship-approved']);
+  const current = rail.querySelector('.line-station.is-current');
+  assert.equal(current.querySelector('.station-title').textContent, 'Specify');
+  assert.equal(current.querySelector('button').getAttribute('aria-current'), 'step');
+  assert.equal(current.querySelector('.station-cycles').textContent, '2 cycles');
+  assert.match(current.querySelector('.return').textContent, /Sent back from Build: The spec misses the import\./);
+  assert.equal(rail.querySelector('.line-station .station-state').textContent, 'done in 30 min');
+  const [passed, ...ahead] = rail.querySelectorAll('.line-gate .gate-label .gate-state');
+  assert.ok(passed.querySelector('time.gate-when').getAttribute('datetime'), 'the time it was passed');
+  assert.equal(passed.querySelector('.gate-who').textContent, 'by Ada Reader');
+  assert.deepEqual(ahead.map((gate) => gate.textContent), ['not reached', 'not reached', 'not reached']);
+});
+
+test("the Assembly's own station reads as waiting on the person or paused, and a gate that waits reads so", () => {
+  const waiting = sentBack({
+    state: 'waits on you',
+    gates: sentBack().gates.map((gate) => (gate.id === 'spec-approved' ? { ...gate, state: 'waits on you' } : gate)),
+  });
+  const rail = assemblyLine(stationsOf(waiting), 'specify', () => {});
+  assert.equal(rail.querySelector('.line-station.is-current .station-state').textContent, 'waits on you');
+  const gate = rail.querySelectorAll('.line-gate')[1];
+  assert.equal(gate.querySelector('.gate-id').textContent, 'spec approved');
+  assert.equal(gate.querySelector('.gate-state').textContent, 'waits on you');
+  const paused = assemblyLine(stationsOf(sentBack({ state: 'paused' })), 'specify', () => {});
+  assert.equal(paused.querySelector('.line-station.is-current .station-state').textContent, 'paused');
+});
+
+test("picking a station calls back with its id, and the station shown is marked as pressed", () => {
+  const picked = [];
+  const rail = assemblyLine(stationsOf(sentBack()), 'order', (id) => picked.push(id));
+  const buttons = [...rail.querySelectorAll('.station-pick')];
+  assert.deepEqual(buttons.map((button) => button.getAttribute('aria-pressed')), ['true', 'false', 'false', 'false', 'false']);
+  buttons[2].click();
+  assert.deepEqual(picked, ['build']);
+});
+
+test("the view opens on the Assembly's station, offering each of its cycles and showing its latest with its stages", () => {
+  const assembly = sentBack();
+  const view = assemblyView(logOf(assembly), assembly, context());
+  const record = view.querySelector('.station-record');
+  assert.match(record.querySelector('.station-record-title').textContent, /^Specify/);
+  const cycles = [...record.querySelectorAll('.cycle-pick')];
+  assert.deepEqual(cycles.map((cycle) => [cycle.textContent, cycle.getAttribute('aria-pressed')]), [
+    ['Cycle 1', 'false'],
+    ['Cycle 2', 'true'],
+  ]);
+  assert.doesNotMatch(record.querySelector('.cycle-facts').textContent, /ended/i);
+  const stages = [...record.querySelectorAll('.yard-log .stage-title')].map((row) => row.textContent);
+  assert.ok(stages.some((text) => text.includes('Specify')), stages.join(' | '));
+  assert.ok(!stages.some((text) => text.includes('Order')), 'only the stages of the station shown');
+});
+
+test('a cycle picked is shown with how it ended, and a station not reached says so', () => {
+  const assembly = sentBack();
+  const earlier = assemblyView(logOf(assembly), assembly, context({ cycle: 'c2' })).querySelector('.station-record');
+  assert.deepEqual(
+    [...earlier.querySelectorAll('.cycle-pick')].map((cycle) => cycle.getAttribute('aria-pressed')),
+    ['true', 'false'],
+  );
+  assert.match(earlier.querySelector('.cycle-facts').textContent, /Ended as spec-approved passed by Ada Reader/);
+  const qa = assemblyView(logOf(assembly), assembly, context({ station: 'qa' })).querySelector('.station-record');
+  assert.equal(qa.querySelector('.unreached').textContent, 'Not reached yet.');
+});
+
+test("the head names the Assembly, its tree, its base branch, its short key, who started it and every model", () => {
+  const assembly = sentBack();
+  const [text] = assemblyHead(logOf(assembly), assembly, context());
+  assert.equal(text.querySelector('h1').textContent, 'Shelf');
+  assert.equal(text.querySelector('.kicker .tree').textContent, 'shelf-two');
+  assert.equal(text.querySelector('.kicker .base').textContent, 'from develop');
+  assert.equal(text.querySelector('.short-key').textContent, 'abcdef');
+  assert.match(text.querySelector('.started').textContent, /^Started by main agent, /);
+  assert.equal(text.querySelector('.models').textContent, 'Ran on haiku, opus');
+  const labeled = { ...assembly, label: 'A-3' };
+  const [named] = assemblyHead(logOf(labeled), labeled, context());
+  assert.equal(named.querySelector('h1').textContent, 'A-3Shelf');
+  assert.ok(!named.querySelector('.short-key'));
+});
+
+test("a dropped Assembly's head says who dropped it, when and why, and whether its pull request was closed", () => {
+  const assembly = sentBack({
+    state: 'dropped',
+    dropped: { act: by('12:00'), reason: 'The shelves move to a database.' },
+    pulls: [{ key: 'p1', state: 'open' }, { key: 'p2', state: 'closed' }],
+  });
+  const [text] = assemblyHead(logOf(assembly), assembly, context());
+  const ending = text.querySelector('.assembly-ending').textContent;
+  assert.match(ending, /^Dropped by Ada Reader, /);
+  assert.match(ending, /The shelves move to a database\./);
+  assert.match(ending, /Its pull request was closed\.$/);
+});
+
+test("a paused Assembly's head says who or what paused it, since when and why", () => {
+  const assembly = sentBack({
+    state: 'paused',
+    pauses: [{ key: 'z1', cause: 'person', paused: { act: by('11:40'), channel: 'page' }, reason: 'Lunch first.' }],
+  });
+  const [text] = assemblyHead(logOf(assembly), assembly, context());
+  const ending = text.querySelector('.assembly-ending').textContent;
+  assert.match(ending, /^Paused by Ada Reader since /);
+  assert.match(ending, /Lunch first\./);
+  const interrupted = sentBack({ state: 'paused', interrupted: '2026-01-01T11:39:00Z' });
+  const [quiet] = assemblyHead(logOf(interrupted), interrupted, context());
+  assert.match(quiet.querySelector('.assembly-ending').textContent, /^Paused by an interruption since /);
+});
+
+test('the head offers to pause an Assembly at work or waiting on the person, and to send it back to a station before its own', () => {
+  for (const state of ['at work', 'waits on you']) {
+    const offered = controlsOf(sentBack({ state }), false);
+    assert.deepEqual([offered.pause, offered.resume, offered.note], [true, false, null], state);
+    assert.deepEqual(offered.back.map((station) => station.id), ['order'], state);
+  }
+  const [text] = assemblyHead(logOf(sentBack()), sentBack(), context());
+  assert.ok(text.querySelector('#assembly-pause'));
+  assert.ok(text.querySelector('#assembly-back'));
+  assert.ok(!text.querySelector('#assembly-resume'));
+});
+
+test("the head offers to resume only the person's pause, saying an agent carries on once a session prompts it", () => {
+  const paused = sentBack({ state: 'paused', pauses: [{ key: 'z1', cause: 'person', paused: { act: by('11:40') } }] });
+  const offered = controlsOf(paused, false);
+  assert.deepEqual([offered.pause, offered.resume, offered.note], [false, true, RESUMES_ON_PROMPT]);
+  assert.match(RESUMES_ON_PROMPT, /agent carries on when a session prompts it/);
+  const interrupted = controlsOf(sentBack({ state: 'paused', interrupted: '2026-01-01T11:39:00Z' }), false);
+  assert.deepEqual([interrupted.pause, interrupted.resume, interrupted.note], [false, false, RESUMES_ON_SESSION]);
+  const [text] = assemblyHead(logOf(paused), paused, context());
+  assert.ok(text.querySelector('#assembly-resume'));
+  assert.equal(text.querySelector('.hold-note').textContent, RESUMES_ON_PROMPT);
+});
+
+test('an Assembly that shipped or was dropped, or read from a branch the tree is not on, offers no control', () => {
+  for (const state of ['shipped', 'dropped']) {
+    assert.deepEqual(controlsOf(sentBack({ state }), false), { pause: false, resume: false, back: [], note: null }, state);
+  }
+  assert.deepEqual(controlsOf(sentBack(), true), { pause: false, resume: false, back: [], note: null });
+  const inherited = { ...logOf(sentBack()), inherited: true };
+  const [text] = assemblyHead(inherited, sentBack(), context());
+  assert.ok(!text.querySelector('.assembly-controls'));
+});
+
+test('the controls send the pause with its reason, the resume, and a return only with its station and reason', async () => {
+  const fetched = globalThis.fetch;
+  /** @type {any[]} */
+  const posted = [];
+  globalThis.fetch = async (path, init) => {
+    posted.push({ path, body: JSON.parse(String(init?.body ?? 'null')) });
+    return new Response(JSON.stringify({ outcome: 'done', errors: [] }), { status: 200 });
+  };
+  try {
+    const notes = [];
+    const where = context({ notify: (text) => notes.push(text) });
+    const [text] = assemblyHead(logOf(sentBack()), sentBack(), where);
+    document.body.append(text);
+    text.querySelector('#assembly-pause').click();
+    document.querySelector('#pause-reason').value = 'Lunch first.';
+    document.querySelector('#pause-confirm').click();
+    await new Promise((settled) => setTimeout(settled, 0));
+    assert.deepEqual(posted.at(-1), {
+      path: '/api/assembly/pause',
+      body: { tree: '/work/shelf-two', branch: 'feat/shelf', reason: 'Lunch first.' },
+    });
+    text.querySelector('#assembly-back').click();
+    document.querySelector('#back-confirm').click();
+    await new Promise((settled) => setTimeout(settled, 0));
+    assert.equal(posted.length, 1, 'a return was sent without its reason');
+    document.querySelector('#back-reason').value = 'The spec misses the import.';
+    document.querySelector('#back-confirm').click();
+    await new Promise((settled) => setTimeout(settled, 0));
+    assert.deepEqual(posted.at(-1).body, {
+      tree: '/work/shelf-two', branch: 'feat/shelf', to: 'order', reason: 'The spec misses the import.',
+    });
+    const paused = sentBack({ state: 'paused', pauses: [{ key: 'z1', cause: 'person', paused: { act: by('11:40') } }] });
+    const [held] = assemblyHead(logOf(paused), paused, where);
+    held.querySelector('#assembly-resume').click();
+    await new Promise((settled) => setTimeout(settled, 0));
+    assert.equal(posted.at(-1).path, '/api/assembly/resume');
+    assert.deepEqual(notes, ['Paused.', 'Sent back.', 'Resumed.']);
+    // Each control records the person's request and nothing more: none reaches an agent.
+    assert.ok(posted.every((sent) => sent.path.startsWith('/api/assembly/')), JSON.stringify(posted));
+  } finally {
+    globalThis.fetch = fetched;
+  }
+});
+
+/** The dialog the pause and the return ask in. */
+function holdDialog() {
+  return /** @type {HTMLDialogElement | null} */ (document.querySelector('dialog[data-modal="assembly-hold"]'));
+}
+
+test('each of those dialogs offers to cancel, which closes it and records nothing', async () => {
+  const fetched = globalThis.fetch;
+  /** @type {string[]} */
+  const posted = [];
+  globalThis.fetch = async (path) => {
+    posted.push(String(path));
+    return new Response(JSON.stringify({ outcome: 'done', errors: [] }), { status: 200 });
+  };
+  try {
+    const [text] = assemblyHead(logOf(sentBack()), sentBack(), context());
+    document.body.append(text);
+    for (const [control, field] of [['#assembly-pause', '#pause-reason'], ['#assembly-back', '#back-reason']]) {
+      text.querySelector(control).click();
+      assert.equal(holdDialog()?.open, true, control);
+      document.querySelector(field).value = 'Not now.';
+      const cancel = [...holdDialog().querySelectorAll('button')].find((button) => button.textContent === 'Cancel');
+      assert.ok(cancel, `${control} offers no Cancel`);
+      cancel.click();
+      await new Promise((settled) => setTimeout(settled, 0));
+      assert.equal(holdDialog().open, false, control);
+    }
+    assert.deepEqual(posted, []);
+  } finally {
+    globalThis.fetch = fetched;
+  }
+});
+
+test("an Assembly paused by an interruption shows the command that resumes the session last active on it in that session's host, from the Assembly's tree, with a prompt to carry on, and offers to copy it", async () => {
+  const interrupted = sentBack({ state: 'paused', interrupted: '2026-01-01T11:39:00Z' });
+  const shown = logOf(interrupted);
+  const codex = { host: 'codex', session: 'codex-session-1', lastEnded: '2026-01-01T11:10:00Z', stopped: true };
+  const claude = { host: 'claude-code', session: '7351b0ef-fe9e', lastEnded: '2026-01-01T11:38:00Z', stopped: true };
+  // The emulator has no clipboard: the test lends the page one that records what it is given.
+  const had = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
+  /** @type {string[]} */
+  const copied = [];
+  Object.defineProperty(navigator, 'clipboard', {
+    configurable: true,
+    value: { writeText: async (/** @type {string} */ text) => void copied.push(text) },
+  });
+  const fetched = globalThis.fetch;
+  /** @type {string[]} */
+  const posted = [];
+  globalThis.fetch = async (path) => {
+    posted.push(String(path));
+    return new Response('{}', { status: 200 });
+  };
+  try {
+    /** @type {string[]} */
+    const notes = [];
+    shown.activity = [claude, codex];
+    const [text] = assemblyHead(shown, interrupted, context({ tree: "/work/Ada's shelf", notify: (/** @type {string} */ note) => notes.push(note) }));
+    const command = "cd '/work/Ada'\\''s shelf' && claude --resume 7351b0ef-fe9e 'Read Yard Log and carry on with the Assembly.'";
+    assert.equal(text.querySelector('.resume-command').textContent, command);
+    assert.ok(!text.querySelector('#assembly-resume'), 'no control records a resume');
+    text.querySelector('#assembly-continue').click();
+    await new Promise((settled) => setTimeout(settled, 0));
+    assert.deepEqual(copied, [command]);
+    assert.match(notes.at(-1) ?? '', /^Copied\. /);
+    assert.deepEqual(posted, [], 'copying records nothing and starts no agent');
+    shown.activity = [codex];
+    const [other] = assemblyHead(shown, interrupted, context());
+    assert.equal(
+      other.querySelector('.resume-command').textContent,
+      "cd /work/shelf-two && codex resume codex-session-1 'Read Yard Log and carry on with the Assembly.'",
+    );
+    for (const activity of [[], [{ ...claude, session: '1; rm -rf ~' }], [{ ...claude, host: 'elsewhere' }]]) {
+      shown.activity = activity;
+      const [none] = assemblyHead(shown, interrupted, context());
+      assert.ok(!none.querySelector('#assembly-continue'), JSON.stringify(activity));
+    }
+  } finally {
+    if (had) Object.defineProperty(navigator, 'clipboard', had);
+    else delete (/** @type {any} */ (navigator)).clipboard;
+    globalThis.fetch = fetched;
+  }
+});
+
+test("sending back asks for the return's reason as the prompt for the stage the Assembly goes back to", () => {
+  const [text] = assemblyHead(logOf(sentBack()), sentBack(), context());
+  document.body.append(text);
+  text.querySelector('#assembly-back').click();
+  const label = holdDialog()?.querySelector('label[for="back-reason"]');
+  assert.match(label?.textContent ?? '', /^Prompt for the stage/);
+  assert.equal(holdDialog()?.querySelector('label[for="back-reason"] #back-reason')?.tagName, 'TEXTAREA');
+  holdDialog()?.close();
+});

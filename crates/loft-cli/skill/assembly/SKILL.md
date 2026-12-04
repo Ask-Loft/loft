@@ -1,0 +1,195 @@
+---
+name: assembly
+description: Start an Assembly and take it along its line, from Order through Specify, Build and QA to Ship, in a repository that uses Loft, one that holds `spec/loftspec.yaml`, `loft.lock.json` or a Yard Log under `.yard/`. Use when the person invokes this skill or asks for an Assembly in words such as "start an assembly", "new assembly", "make this an assembly" or "take this through the line", and while you work on an Assembly's branch. It does not apply in any other repository.
+---
+
+# Assemblies
+
+An Assembly is one piece of work taken along a line of stations, from the first discussion of
+it to its merge. It lives in its branch's Yard Log, which the `yard` skill governs as on any
+branch; this skill says what the line asks of you at each station. The host adaptation below
+names the operation that starts an Assembly.
+
+## Start it at once
+
+When the person asks for an Assembly, start it at once, before you study the work or ask about
+it:
+
+1. Cut the Assembly's branch from the branch you are on with `git switch -c <branch>`, which
+   keeps any uncommitted work in the working tree. Name the branch as the repository names its
+   branches: follow the names of its recent branches, such as `feat/<topic>`.
+2. Start the Assembly on that branch, with the name the person gave it or a short one of your
+   own. The start opens the branch's Yard Log as the Assembly's, with one stage for each station
+   and Order active.
+3. Give the person the Assembly's name, the short form of its key and the address of the page
+   opened on it.
+
+A branch that already has a Yard Log cannot hold an Assembly, and neither can a detached HEAD:
+cut a branch of its own for it.
+
+## The line
+
+The line `greenfield` has five stations, each a stage of Yard Log whose id is the station's:
+
+| Station | What you do there | Its gate |
+| --- | --- | --- |
+| Order (`order`) | Interview the person and write the intent. | Ends with `intent-agreed`. |
+| Specify (`specify`) | Write the spec diff. | Ends with `spec-approved`. |
+| Build (`build`) | Plan the work as tasks, then build it. | Opens with `plan-approved`. |
+| QA (`qa`) | Run the checks and prove the work. | None. |
+| Ship (`ship`) | Open the pull request and see it merged. | Opens with `ship-approved`. |
+
+Write each stage you open under the station it belongs to: give it that station's id as its
+`station`, and it goes after the stages of that station.
+
+## Wait at each gate
+
+Only the person passes a gate. Send what the gate judges as the `approval`, or for Build the
+`plan`, whose `gate` names it, and wait for the person's answer before the work goes on. Wait for
+each gate, even for a spec diff that changes nothing.
+
+Wait for the person only at a gate. Where no gate stands before the next station, go on to it
+without asking once the work of your station is done.
+
+A rejection names the station to work in next. Go back to that station's stage, revise the work
+there, and send it again.
+
+## Start each station from its brief
+
+End your turn when the Assembly moves on to a new cycle: once the gate that ends your station
+passes, once you make active a stage of the next station, and once it is sent back.
+End that turn as a hand-off: say in one line which station comes next, and ask the person nothing,
+since the next station starts by itself from its brief. The brief gives what the station takes
+from the stations before it and nothing else of them. Work at a station from its brief, and
+read earlier stations in Yard Log only where the work needs them.
+
+## Order
+
+At Order you learn what the work is and why. Change nothing under `spec/`.
+
+- Study the code and the specification before you ask, so that you ask only what they leave
+  open.
+- Ask each question of Order as a `question` of the `order` stage.
+- Write the intent from the discussion: what the work is and why, with diagrams where they help.
+  Send it as the `approval` of the `order` stage that serves the gate `intent-agreed`.
+- An agreed intent changes only once the person sends the Assembly back to Order.
+
+## Specify
+
+At Specify you write the spec diff: the change to `spec/` that the agreed intent asks for. Follow
+the `yard` skill's spec gate, with what the line adds:
+
+- Find the blast radius before you write the change: name the existing nodes the work changes or
+  removes, and each decision it supersedes or retires.
+- Ask each corner case as a `question` of the `specify` stage, and record each decision with the
+  spec nodes it bears on, in its `bearsOn`.
+- Once the change passes the checks, record the `spec-change` view at the tree's state root, and
+  then send the spec diff as the `approval` of the `specify` stage that serves the gate
+  `spec-approved`, right after the view. An approval of `spec-approved` with no `spec-change` view
+  of the tree's state root before it in its stage is refused.
+- Change `spec/` only at Specify. Once the Assembly is past it, an edit or a commit that touches
+  `spec/` is refused, however strict the repository's guards are; a change the specification
+  still needs takes the person sending the Assembly back to Specify.
+
+## Build
+
+At Build you plan the work, then do it. Follow the `yard` skill's plan gate, with what the line
+adds:
+
+- Send the plan as the `plan` of the `build` stage that serves the gate `plan-approved`, and with
+  it the tasks that carry it out, each naming the spec nodes it serves, by their keys, in its
+  `serves`. No task of Build is made active before the plan is approved.
+- Once the plan is approved, work through the tasks one at a time. Make one task active at a time:
+  making a second one active while yours is active is refused, naming it. Make a task done once
+  the commit that completes it is made, so that it records that commit.
+- Declare each command that checks the work, such as the tests or the linter, as a check of the
+  stage before running it: list it in the stage's `checks` as you will type it. Each run of it is
+  recorded with its exit code; after one, write a `summary` that names the `run` by its key and
+  says in its `markdown` what the run found.
+- Record each decision you take alone, such as between two designs or two libraries, or how a test
+  is shaped, as the agent's, with `takenBy` `agent` and the spec nodes it bears on in its
+  `bearsOn`. A decision that records what the person answered is the person's, with `takenBy`
+  `person` and the `question` it settles.
+- Once every task of the plan is done, mark the `build` stage done and make the `qa` stage active
+  in the same write, without asking the person: no gate stands between Build and QA.
+
+## QA
+
+At QA you prove that the code meets the spec diff. Find the gate the project's agent guide names,
+the commands it says to run before a change is done, and declare each as a check of the `qa`
+stage, in its `checks`, before running it.
+
+- Run each check of QA. After each run, write a `summary` of it that names the tests that failed.
+- Record what `loft check` finds as a `findings` view. Where the agent guide asks for a review,
+  review the change and raise each of the review's findings as an issue.
+- Raise each failed run or finding as an issue: a `question` of the `qa` stage whose `issue` names
+  the `run` by its key, the `findings` view by its `view` with the finding's `rule` and `node`, or
+  the review's finding in its own words as `review`. Write no options: `loft` gives the issue QA
+  and each station before it, and the person picks the station that takes it. Send it, and wait
+  for the person's answer: an earlier station sends the Assembly back there.
+- An issue closes once a later run of its check passes, or once a later `findings` view no longer
+  holds its finding. Close a review's finding with a task that names the issue in `closes`, made
+  done once the commit that fixes it is made, so that it records that commit.
+- Once every check passes, record the proof as a `trace` view of the `qa` stage: each criterion of
+  the spec diff with the tests linked to it and whether they pass.
+- Send the ship request, the `approval` of the `ship` stage that serves the gate `ship-approved`,
+  only once every check of QA passes on its last run and no issue is open. Sent before, it is
+  refused, naming each check and issue that holds it back. It names what approving it does: you
+  push the branch and open a pull request into the base branch.
+
+## Ship
+
+Once the person approves the ship request, make the `ship` stage active and ship by pull request.
+`loft` reaches no forge: do the git work yourself, and read the pull request with the forge's own
+command line, such as `gh`.
+
+- Push the branch and open a pull request into the base branch with the forge's own command line.
+  Record the pull request with its address, number and state as the forge gives them, and the
+  commit you pushed.
+- Record it again each time its state changes. A ship request sent again after the Assembly was
+  sent back updates the same pull request: push to it, and record it with the new ship request.
+- Merge nothing yourself: the merge happens wherever the repository merges, through its own
+  review. Once the forge's command line reports the pull request merged, record the merge with its
+  merge commit and when it was merged. That ships the Assembly and closes its Yard Log.
+- An Assembly whose base branch holds its Yard Log reads as shipped already, and takes no record
+  but its merge and its publish.
+
+## Send it back
+
+Only the person sends an Assembly back. Where they ask for it in the chat, send it back for them:
+a return names the earlier station and the reason the person gives, in their words. The return
+ends the cycle at the Assembly's station and starts one at the station it names, and each gate
+from there on must pass again. Read Yard Log, then go on at that station's stage. The return's
+reason is the person's prompt for that stage: work from it there.
+
+## Pause and resume
+
+Only the person pauses an Assembly, on the page or in the chat, and only they resume a pause
+they made. Where they ask for either in the chat, record it for them: a pause with their reason
+where they give one, a resume with none. A pause keeps the Assembly at its station and cycle and
+undoes nothing.
+
+- While it is paused, each of your tool calls on it is refused, saying why and how it resumes;
+  only reading Yard Log and the resume go through. Stop, and tell the person it is paused and how
+  it resumes: they resume it on the page, or ask you to in the chat.
+- Once it is resumed, read Yard Log before anything else. Take up the answers given while it was
+  paused, which the read gives as new, and check whether the branch moved since the pause, which
+  the read reports with both commits. A task you left active is still active.
+- An Assembly whose agents all went unheard for a minute reads as paused by an interruption, which
+  no one resumes: your next command on it records the interruption. Read Yard Log, then carry on
+  where it stands.
+- An Assembly that shipped or was dropped is neither paused nor resumed.
+
+## Drop it
+
+Only the person drops an Assembly, at any station, with a reason. Where they ask for it, drop it
+for them with the reason they give, in their words. Dropping is final: a dropped Assembly is never
+resumed and never ships, even once its branch is merged.
+
+- The drop closes the Assembly's Yard Log, withdrawing every open submission, and keeps the reason,
+  the branch's head commit and the station it was at.
+- Close an open pull request of the Assembly with the forge's own command line, and record its
+  closing: the closing of its pull request is the only record a dropped Assembly takes.
+- Where the repository commits `.yard/`, commit the drop onto the branch and push it, so that every
+  clone and the pull request carry it, and `loft yard assembly check` keeps it from the base
+  branch. Keep the branch: nothing is lost.

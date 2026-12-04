@@ -1,0 +1,146 @@
+//! An Assembly's Yard Log as the library keeps it: started on its line, written with the fields
+//! `yardlog/3` adds, held to the rules of its stations, read back from its files and merged.
+
+mod checks;
+mod cycles;
+mod endings;
+mod figures;
+mod files;
+mod gates;
+mod guards;
+mod line;
+mod merge;
+mod pause;
+mod refusals;
+mod specify;
+mod start;
+mod tasks;
+
+use serde_json::{Value, json};
+use yardlog::YardLog;
+use yardlog::actor::act::Channel;
+use yardlog::log::Given;
+use yardlog::record::body::Verdict;
+use yardlog::write::respond::{self, Reply};
+use yardlog::write::start::{Start, start};
+use yardlog::write::{Context, Facts, Refusal, Written};
+
+use crate::common::{at, context, handle, inputs, main_agent, person, recorded};
+
+/// The Assembly started on `feat/shelf` by the main agent, its head at `c0`.
+pub fn started() -> YardLog {
+    start(&Start {
+        branch: "feat/shelf".to_owned(),
+        base: "develop".to_owned(),
+        name: Some("A shelf for books".to_owned()),
+        at: at(0),
+        agent: main_agent(),
+        head: Some("c0".to_owned()),
+    })
+    .unwrap()
+    .0
+}
+
+/// The state root of the tree's specification, as [`recorded`] records it for each view.
+pub const STATE_ROOT: &str = "d9cb9f74";
+
+/// The facts a write to an Assembly is given: the person, the model, the head and the tree's
+/// state root, which every view records.
+pub fn facts() -> Facts {
+    Facts {
+        person: Some(("Ada".to_owned(), "ada@example.com".to_owned())),
+        model: Some("claude-opus-5-5".to_owned()),
+        head: Some("c1".to_owned()),
+        commits: Vec::new(),
+        state_root: Some(STATE_ROOT.to_owned()),
+    }
+}
+
+pub fn try_write(log: &mut YardLog, batch: &Value, context: &Context) -> Result<Written, Refusal> {
+    let inputs = inputs(batch);
+    let reports = inputs
+        .iter()
+        .map(|input| (input.id.clone(), Ok(recorded())))
+        .collect();
+    yardlog::write::write_with(log, &inputs, context, &reports, &facts())
+}
+
+pub fn write(log: &mut YardLog, batch: &Value, context: &Context) -> Written {
+    try_write(log, batch, context).unwrap_or_else(|refusal| panic!("{refusal}: {refusal:?}"))
+}
+
+/// Writes `batch` as the main agent at `seconds` and sends it for the person's answers.
+pub fn send(log: &mut YardLog, batch: &Value, seconds: u64) {
+    let context = Context {
+        send: true,
+        ..context(&main_agent(), seconds)
+    };
+    write(log, batch, &context);
+}
+
+/// The person decides the block `id` on the page at `seconds`, with the facts given.
+pub fn decide(log: &mut YardLog, id: &str, verdict: Verdict, seconds: u64, facts: &Facts) {
+    let reason = (verdict == Verdict::Rejected).then(|| "Not yet.".to_owned());
+    let reply = Reply {
+        block: log.find(&handle(id)).unwrap().key,
+        given: Given::Outcome {
+            verdict,
+            reason,
+            station: None,
+        },
+    };
+    respond::answer_with(log, &[reply], &person(Channel::Page, seconds), facts).unwrap();
+}
+
+/// The approval `id` of the stage `stage`, serving `gate`, its Markdown `markdown`.
+pub fn gated(id: &str, stage: &str, gate: &str, markdown: &str) -> Value {
+    let kind = if gate == "plan-approved" {
+        "plan"
+    } else {
+        "approval"
+    };
+    json!({"id": id, "kind": kind, "stage": stage, "title": id, "markdown": markdown,
+           "gate": gate})
+}
+
+/// The `spec-change` view `id` at the stage `stage`.
+pub fn view(id: &str, stage: &str) -> Value {
+    json!({"id": id, "kind": "loft", "stage": stage, "view": "spec-change"})
+}
+
+/// Sends the block serving `gate` at the stage `stage`, after a `spec-change` view where it
+/// serves spec approved, and has the person approve it.
+pub fn pass(log: &mut YardLog, stage: &str, gate: &str, seconds: u64) {
+    let approval = gated(gate, stage, gate, "Agreed.");
+    let batch = if gate == "spec-approved" {
+        json!([view("spec-view", stage), approval])
+    } else {
+        json!([approval])
+    };
+    send(log, &batch, seconds);
+    decide(log, gate, Verdict::Approved, seconds + 1, &facts());
+}
+
+/// The batch in which the main agent finishes the stage `from` and makes the stage `to` active.
+pub fn moving(from: &str, to: &str) -> Value {
+    json!([
+        {"id": from, "kind": "stage", "title": from, "status": "done"},
+        {"id": to, "kind": "stage", "title": to, "status": "active"}
+    ])
+}
+
+/// The main agent finishes the stage `from` and makes the stage `to` active at `seconds`.
+pub fn move_to(log: &mut YardLog, from: &str, to: &str, seconds: u64) {
+    write(log, &moving(from, to), &context(&main_agent(), seconds));
+}
+
+/// The messages of a refusal's faults, each with its field.
+pub fn faults(refusal: &Refusal) -> Vec<(String, String)> {
+    match refusal {
+        Refusal::Faults(faults) => faults
+            .iter()
+            .map(|fault| (fault.field.clone(), fault.message.clone()))
+            .collect(),
+        other => panic!("not refused for faults: {other:?}"),
+    }
+}

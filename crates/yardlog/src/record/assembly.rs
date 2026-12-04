@@ -1,0 +1,257 @@
+//! The `assembly` section of an Assembly's root: what its blocks cannot say. Its name and line,
+//! the cycles it went through, its pauses and returns, the pins of its spec diff, its pull
+//! requests, and its drop or its merge. Each record is kept by its key with the Act that made it,
+//! so two copies join as the rest of Yard Log does; everything else of an Assembly is read from
+//! its blocks.
+
+use crate::actor::act::{Act, Agent, Channel, Time};
+use crate::record::body::words;
+use crate::record::keys::{
+    BlockKey, CycleKey, PauseKey, PullKey, ResponseKey, ReturnKey, StageKey, YardLogKey,
+};
+use crate::record::line::{GateId, Line, StationId};
+
+/// The `assembly` section.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Assembly {
+    pub name: String,
+    pub line: Line,
+    /// Room for the Assembly that opened this one; empty until child Assemblies exist.
+    pub parent: Option<Parent>,
+    /// Room for the Assemblies this one opened; empty until child Assemblies exist.
+    pub children: Vec<YardLogKey>,
+    /// Each visit to a station, in the order of its Act.
+    pub cycles: Vec<Cycle>,
+    pub pauses: Vec<Pause>,
+    pub returns: Vec<Return>,
+    /// Each spec diff the person approved, pinned when the gate spec approved passed.
+    pub pins: Vec<Pin>,
+    /// Each record of the pull request of the ship request, the latest last.
+    pub pulls: Vec<PullRequest>,
+    pub dropped: Option<Dropped>,
+    pub merged: Option<Merged>,
+}
+
+/// The Assembly that opened this one, with the stage or task that opened it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Parent {
+    pub key: YardLogKey,
+    pub opened_by: BlockKey,
+}
+
+/// What the person did, as Yard Log records it: the Act, where it was made, and the agent that
+/// recorded it for the person where the person asked in the chat.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Deed {
+    pub act: Act,
+    pub channel: Option<Channel>,
+    pub recorder: Option<Agent>,
+}
+
+/// One visit to a station.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Cycle {
+    pub key: CycleKey,
+    pub station: StationId,
+    /// The Act that started it.
+    pub act: Act,
+    /// The branch's head commit at its start.
+    pub head: Option<String>,
+    pub end: Option<CycleEnd>,
+}
+
+/// Where `cycle` stands among the Assembly's cycles: by when it started, then by the revision that
+/// started it and its key.
+fn started(cycle: &Cycle) -> (Time, u64, CycleKey) {
+    (cycle.act.at, cycle.act.revision, cycle.key)
+}
+
+/// How and when a cycle ended, with the commits made in it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CycleEnd {
+    pub act: Act,
+    pub how: Ending,
+    /// The branch's head commit at its end.
+    pub head: Option<String>,
+    /// The commits the head reached at the end and did not reach at the start, kept so that a
+    /// rebase or a squash merge does not lose them.
+    pub commits: Vec<Commit>,
+}
+
+/// How a cycle ended.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Ending {
+    /// Its station's gate passed, by the approval named.
+    Gate {
+        gate: GateId,
+        approval: ResponseKey,
+    },
+    /// The agent made active a stage of the next station, which no gate holds back.
+    Stage(StageKey),
+    /// The person sent the Assembly back.
+    Returned(ReturnKey),
+    Dropped,
+    Merged,
+}
+
+impl Ending {
+    #[must_use]
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            Self::Gate { .. } => "gate",
+            Self::Stage(_) => "stage",
+            Self::Returned(_) => "returned",
+            Self::Dropped => "dropped",
+            Self::Merged => "merged",
+        }
+    }
+}
+
+/// A commit made in a cycle.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Commit {
+    pub hash: String,
+    pub subject: String,
+    /// The author, as git names them.
+    pub author: String,
+    pub at: Time,
+    pub files: Vec<FileChange>,
+}
+
+/// The lines a commit added to and removed from one file.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FileChange {
+    pub path: String,
+    pub added: u64,
+    pub removed: u64,
+}
+
+/// A pause of an Assembly.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Pause {
+    pub key: PauseKey,
+    pub cause: Cause,
+    pub deed: Deed,
+    /// When an interruption started: when the last of the Assembly's agents was last heard.
+    pub since: Option<Time>,
+    pub reason: Option<String>,
+    /// The branch's head commit at the pause.
+    pub head: Option<String>,
+    pub resumed: Option<Resume>,
+}
+
+words! {
+    /// What paused an Assembly.
+    Cause { Person = "person", Interruption = "interruption" }
+}
+
+/// How a pause was lifted.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Resume {
+    pub deed: Deed,
+    /// The model of the agent that resumed it or recorded the resume, where its session gave one.
+    pub model: Option<String>,
+}
+
+/// The person sending an Assembly back to an earlier station.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Return {
+    pub key: ReturnKey,
+    pub deed: Deed,
+    pub from: StationId,
+    pub to: StationId,
+    pub reason: String,
+    /// The rejection that sent it back, where it came with one.
+    pub rejection: Option<ResponseKey>,
+    /// The issue whose answer sent it back, where it came with one.
+    pub issue: Option<BlockKey>,
+}
+
+/// The spec diff the person approved, pinned by the state root and commit of its view.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Pin {
+    pub act: Act,
+    /// The `loft` block of the `spec-change` view.
+    pub view: BlockKey,
+    pub state_root: String,
+    pub commit: Option<String>,
+}
+
+/// One record of the pull request of a ship request.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PullRequest {
+    pub key: PullKey,
+    pub act: Act,
+    /// The ship request it serves.
+    pub request: BlockKey,
+    pub url: String,
+    pub number: u64,
+    /// Its state, as the forge gave it.
+    pub state: String,
+    /// The commit pushed.
+    pub commit: Option<String>,
+}
+
+/// The drop of an Assembly, which is final.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Dropped {
+    pub act: Act,
+    pub reason: String,
+    /// The branch's head commit at the drop.
+    pub head: Option<String>,
+}
+
+/// The merge of an Assembly's pull request, as the agent learned it from the forge.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Merged {
+    pub act: Act,
+    pub commit: String,
+    /// When the forge merged it.
+    pub at: Option<Time>,
+}
+
+impl Assembly {
+    /// A new section on `line`, with no records yet.
+    #[must_use]
+    pub const fn new(name: String, line: Line) -> Self {
+        Self {
+            name,
+            line,
+            parent: None,
+            children: Vec::new(),
+            cycles: Vec::new(),
+            pauses: Vec::new(),
+            returns: Vec::new(),
+            pins: Vec::new(),
+            pulls: Vec::new(),
+            dropped: None,
+            merged: None,
+        }
+    }
+
+    /// The current cycle: the one whose Act is latest.
+    #[must_use]
+    pub fn current(&self) -> Option<&Cycle> {
+        self.cycles.iter().max_by_key(|cycle| started(cycle))
+    }
+
+    /// The current cycle, to change.
+    pub fn current_mut(&mut self) -> Option<&mut Cycle> {
+        self.cycles.iter_mut().max_by_key(|cycle| started(cycle))
+    }
+
+    /// The cycles in the order they started, the current one last.
+    #[must_use]
+    pub fn cycles_in_order(&self) -> Vec<&Cycle> {
+        let mut cycles: Vec<&Cycle> = self.cycles.iter().collect();
+        cycles.sort_by_key(|cycle| started(cycle));
+        cycles
+    }
+
+    /// The pause not yet lifted, where the person paused the Assembly: an interruption is
+    /// recorded only once it ended.
+    #[must_use]
+    pub fn open_pause(&self) -> Option<&Pause> {
+        self.pauses.iter().find(|pause| pause.resumed.is_none())
+    }
+}

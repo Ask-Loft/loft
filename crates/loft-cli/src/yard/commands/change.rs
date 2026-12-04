@@ -31,6 +31,7 @@ pub fn apply(
     let agent = caller.agent().clone();
     let settler = agent.clone();
     let held = branch.open(at, || Ok(yardlog::Actor::Agent(settler)))?;
+    let held = crate::yard::session::carry_on::carry_on(&branch, held, &agent, at)?;
     branch.refuse_if_merged(&held)?;
     let applied = branch.update(|current| {
         let mut log = current.ok_or(Unapplied::Refused(branch::absent()))?;

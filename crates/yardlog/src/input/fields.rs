@@ -221,13 +221,25 @@ impl<'a> Fields<'a> {
             .filter(|name| !self.read.contains(&name.as_str()))
             .collect();
         extra.sort();
+        let gated = self.map.contains_key("gate");
         for name in extra {
-            let message = refusal(name);
+            let message = match name.as_str() {
+                "outcome" | "outcomes" if gated => GATE_OUTCOME,
+                _ => refusal(name),
+            };
             self.fault(name, message);
         }
         self.faults
     }
 }
+
+/// Why an agent may not write the outcome of a block that serves a gate.
+const GATE_OUTCOME: &str =
+    "only the person passes a gate, by approving the block that serves it; send the block";
+
+/// Why an agent may not write an Assembly's section.
+pub(super) const ASSEMBLY_SECTION: &str = "only `loft yard assembly start` makes Yard Log an \
+     Assembly's, and Yard Client keeps its `assembly` section";
 
 /// Why a field that is not one of the kind's own is refused.
 fn refusal(name: &str) -> &'static str {
@@ -239,6 +251,11 @@ fn refusal(name: &str) -> &'static str {
         }
         "report" | "recorded" => "is computed by `loft` from its own library, never given",
         "number" => "is given by `loft`",
+        "assembly" => ASSEMBLY_SECTION,
+        "parent" | "children" => {
+            "names a parent or children of an Assembly, and child Assemblies come later"
+        }
+        "commit" => "is recorded by `loft` as the branch's head when the task is made done",
         _ => "is not a field of this kind",
     }
 }

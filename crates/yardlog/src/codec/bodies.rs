@@ -2,20 +2,15 @@
 
 use loft_common::yaml::Out;
 
-use super::acts::{Field, text, token};
+use super::acts::{Field, optional, text, token};
 use super::reader::{Fields, Read, at};
 use crate::record::body::{
-    Approval, Body, Choice, Decision, Kind, Loft, Note, Plan, Question, Reason, Recorded, Stage,
-    Status, Task, TaskState, TaskType, Tone, View,
+    Approval, Body, Choice, Decision, Issue, Kind, Loft, Note, Plan, Question, Reason, Recorded,
+    Stage, Status, TakenBy, Task, TaskState, TaskType, Tone, View,
 };
 use crate::record::datum::Datum;
-use crate::record::keys::BlockKey;
-
-fn optional(fields: &mut Vec<Field>, name: &'static str, value: Option<&String>) {
-    if let Some(value) = value {
-        fields.push((name, text(value)));
-    }
-}
+use crate::record::keys::{BlockKey, Key, RunKey};
+use crate::record::line::{GateId, StationId};
 
 fn flag(fields: &mut Vec<Field>, name: &'static str, value: bool) {
     if value {
@@ -30,6 +25,10 @@ pub(super) fn write_body(body: &Body) -> Vec<Field> {
             fields.push(("title", text(&stage.title)));
             optional(&mut fields, "goal", stage.goal.as_ref());
             fields.push(("status", token(&stage.status.as_str())));
+            if let Some(station) = &stage.station {
+                fields.push(("station", token(station)));
+            }
+            texts(&mut fields, "checks", &stage.checks);
         }
         Body::Note(note) => {
             optional(&mut fields, "title", note.title.as_ref());
@@ -43,6 +42,7 @@ pub(super) fn write_body(body: &Body) -> Vec<Field> {
         Body::Approval(approval) => {
             fields.push(("title", text(&approval.title)));
             fields.push(("markdown", text(&approval.markdown)));
+            gate(&mut fields, approval.gate.as_ref());
         }
         Body::Decision(decision) => {
             fields.push(("title", text(&decision.title)));
@@ -50,6 +50,10 @@ pub(super) fn write_body(body: &Body) -> Vec<Field> {
             if let Some(question) = decision.question {
                 fields.push(("question", token(&question)));
             }
+            if let Some(taken) = &decision.taken_by {
+                fields.push(("takenBy", write_taken_by(taken)));
+            }
+            keys(&mut fields, "bearsOn", &decision.bears_on);
         }
         Body::Task(task) => {
             if let Some(agent) = &task.assignee {
@@ -64,6 +68,11 @@ pub(super) fn write_body(body: &Body) -> Vec<Field> {
             if task.kind != TaskType::Regular {
                 fields.push(("type", token(&task.kind.as_str())));
             }
+            keys(&mut fields, "serves", &task.serves);
+            if let Some(issue) = task.closes {
+                fields.push(("closes", token(&issue)));
+            }
+            optional(&mut fields, "commit", task.commit.as_ref());
         }
         Body::Plan(plan) => {
             fields.push(("title", text(&plan.title)));
@@ -75,6 +84,7 @@ pub(super) fn write_body(body: &Body) -> Vec<Field> {
                 "preapprovesSpecEdits",
                 plan.preapproves_spec_edits,
             );
+            gate(&mut fields, plan.gate.as_ref());
         }
         Body::Loft(loft) => write_loft(&mut fields, loft),
     }
@@ -98,6 +108,121 @@ fn write_question(fields: &mut Vec<Field>, question: &Question) {
     fields.push(("options", Out::Sequence(options)));
     flag(fields, "multiple", question.multiple);
     flag(fields, "ownWords", question.own_words);
+    texts(fields, "roles", &question.roles);
+    if let Some(issue) = &question.issue {
+        let on = match issue {
+            Issue::Run(run) => vec![("run", token(run))],
+            Issue::Finding { view, rule, node } => {
+                let mut on = vec![("view", token(view)), ("rule", token(rule))];
+                if let Some(node) = node {
+                    on.push(("node", token(node)));
+                }
+                on
+            }
+            Issue::Review(words) => vec![("review", text(words))],
+        };
+        fields.push(("issue", Out::Mapping(on)));
+    }
+}
+
+fn texts(fields: &mut Vec<Field>, name: &'static str, values: &[String]) {
+    if !values.is_empty() {
+        let items = values.iter().map(|value| text(value)).collect();
+        fields.push((name, Out::Sequence(items)));
+    }
+}
+
+fn keys(fields: &mut Vec<Field>, name: &'static str, values: &[Key]) {
+    if !values.is_empty() {
+        fields.push((name, Out::Sequence(values.iter().map(token).collect())));
+    }
+}
+
+fn gate(fields: &mut Vec<Field>, gate: Option<&GateId>) {
+    if let Some(gate) = gate {
+        fields.push(("gate", token(gate)));
+    }
+}
+
+fn write_taken_by(taken: &TakenBy) -> Out {
+    match taken {
+        TakenBy::Person { name, email } => super::acts::write_actor(&crate::Actor::Person {
+            name: name.clone(),
+            email: email.clone(),
+        }),
+        TakenBy::Agent { agent, model } => {
+            let Out::Mapping(mut fields) =
+                super::acts::write_actor(&crate::Actor::Agent(agent.clone()))
+            else {
+                unreachable!("an agent is written as a mapping")
+            };
+            optional(&mut fields, "model", model.as_ref());
+            Out::Mapping(fields)
+        }
+    }
+}
+
+fn read_taken_by(node: &loft_common::yaml::Node) -> Read<TakenBy> {
+    let mut fields = Fields::of(node)?;
+    let taken = if fields.get("name").is_some() {
+        TakenBy::Person {
+            name: fields.text("name")?,
+            email: fields.text("email")?,
+        }
+    } else {
+        let host = fields.text("host")?;
+        let session = fields.text("session")?;
+        let subagent = match fields.optional_text("agent")? {
+            Some(id) => Some(crate::actor::act::Subagent {
+                id,
+                kind: fields.text("agentType")?,
+            }),
+            None => None,
+        };
+        TakenBy::Agent {
+            agent: crate::Agent {
+                host,
+                session,
+                subagent,
+            },
+            model: fields.optional_text("model")?,
+        }
+    };
+    fields.finish()?;
+    Ok(taken)
+}
+
+fn read_keys(fields: &mut Fields<'_>, name: &'static str) -> Read<Vec<Key>> {
+    fields.list(name)?.iter().map(super::reader::key).collect()
+}
+
+fn read_texts(fields: &mut Fields<'_>, name: &'static str) -> Read<Vec<String>> {
+    fields
+        .list(name)?
+        .iter()
+        .map(super::reader::scalar)
+        .collect()
+}
+
+fn read_gate(fields: &mut Fields<'_>) -> Read<Option<GateId>> {
+    fields.optional_id("gate", GateId::parse)
+}
+
+fn read_issue(node: &loft_common::yaml::Node) -> Read<Issue> {
+    let mut fields = Fields::of(node)?;
+    let issue = if let Some(run) = fields.get("run") {
+        Issue::Run(RunKey::new(super::reader::key(run)?))
+    } else if let Some(view) = fields.get("view") {
+        Issue::Finding {
+            view: BlockKey::new(super::reader::key(view)?),
+            rule: fields.text("rule")?,
+            node: fields.get("node").map(super::reader::key).transpose()?,
+        }
+    } else {
+        Issue::Review(fields.text("review")?)
+    };
+    fields.finish()?;
+    Ok(issue)
 }
 
 fn write_loft(fields: &mut Vec<Field>, loft: &Loft) {
@@ -139,6 +264,8 @@ pub(super) fn read_body(kind: Kind, fields: &mut Fields<'_>) -> Read<Body> {
             title: fields.text("title")?,
             goal: fields.optional_text("goal")?,
             status: fields.word("status", Status::parse)?,
+            station: fields.optional_id("station", StationId::parse)?,
+            checks: read_texts(fields, "checks")?,
         }),
         Kind::Note => Body::Note(Note {
             title: fields.optional_text("title")?,
@@ -150,6 +277,7 @@ pub(super) fn read_body(kind: Kind, fields: &mut Fields<'_>) -> Read<Body> {
         Kind::Approval => Body::Approval(Approval {
             title: fields.text("title")?,
             markdown: fields.text("markdown")?,
+            gate: read_gate(fields)?,
         }),
         Kind::Decision => Body::Decision(Decision {
             title: fields.text("title")?,
@@ -158,6 +286,8 @@ pub(super) fn read_body(kind: Kind, fields: &mut Fields<'_>) -> Read<Body> {
                 Some(node) => Some(BlockKey::new(super::reader::key(node)?)),
                 None => None,
             },
+            taken_by: fields.get("takenBy").map(read_taken_by).transpose()?,
+            bears_on: read_keys(fields, "bearsOn")?,
         }),
         Kind::Task => Body::Task(Task {
             assignee: fields
@@ -185,6 +315,12 @@ pub(super) fn read_body(kind: Kind, fields: &mut Fields<'_>) -> Read<Body> {
             kind: fields
                 .optional_word("type", TaskType::parse)?
                 .unwrap_or(TaskType::Regular),
+            serves: read_keys(fields, "serves")?,
+            closes: fields
+                .get("closes")
+                .map(|node| super::reader::key(node).map(BlockKey::new))
+                .transpose()?,
+            commit: fields.optional_text("commit")?,
         }),
         Kind::Plan => Body::Plan(Plan {
             title: fields.text("title")?,
@@ -192,6 +328,7 @@ pub(super) fn read_body(kind: Kind, fields: &mut Fields<'_>) -> Read<Body> {
             path: fields.optional_text("path")?,
             plan_mode: fields.flag("planMode")?,
             preapproves_spec_edits: fields.flag("preapprovesSpecEdits")?,
+            gate: read_gate(fields)?,
         }),
         Kind::Loft => Body::Loft(Box::new(read_loft(fields)?)),
     })
@@ -218,6 +355,8 @@ fn read_question(fields: &mut Fields<'_>) -> Read<Question> {
         options,
         multiple: fields.flag("multiple")?,
         own_words: fields.flag("ownWords")?,
+        roles: read_texts(fields, "roles")?,
+        issue: fields.get("issue").map(read_issue).transpose()?,
     })
 }
 

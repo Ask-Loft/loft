@@ -128,6 +128,11 @@ fn walk(dir: &Path, rel: &str, found: &mut Vec<String>) -> Result<(), YardStoreE
             continue;
         }
         let name = entry.file_name().to_string_lossy().into_owned();
+        // No part of a branch's name starts with a dot, so such a folder is never a branch's:
+        // it is kept for what lies beside the branches, such as child Assemblies.
+        if name.starts_with('.') {
+            continue;
+        }
         let rel = if rel.is_empty() {
             name
         } else {

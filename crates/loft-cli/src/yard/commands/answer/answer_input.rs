@@ -5,6 +5,7 @@
 use serde_json::{Map, Value};
 use yardlog::log::Given;
 use yardlog::record::body::Verdict;
+use yardlog::record::line::StationId;
 
 use crate::yard::failure::Failure;
 
@@ -43,7 +44,9 @@ pub fn read(value: &Value) -> Result<Vec<Named>, Failure> {
         .collect()
 }
 
-const FIELDS: [&str; 6] = ["block", "labels", "words", "notes", "verdict", "reason"];
+const FIELDS: [&str; 7] = [
+    "block", "labels", "words", "notes", "verdict", "reason", "station",
+];
 
 fn one(item: &Value, index: usize) -> Result<Named, Failure> {
     let Value::Object(map) = item else {
@@ -68,13 +71,20 @@ fn one(item: &Value, index: usize) -> Result<Named, Failure> {
                 "a decision gives a verdict, not labels or words",
             ));
         }
+        let station = text(map, "station", index)?
+            .map(|station| {
+                StationId::parse(&station)
+                    .map_err(|_| usage(index, "`station` is the id of a station of the line"))
+            })
+            .transpose()?;
         Given::Outcome {
             verdict,
             reason: text(map, "reason", index)?,
+            station,
         }
     } else {
-        if map.contains_key("reason") {
-            return Err(usage(index, "`reason` goes with a `verdict`"));
+        if map.contains_key("reason") || map.contains_key("station") {
+            return Err(usage(index, "`reason` and `station` go with a `verdict`"));
         }
         Given::Answer {
             chosen: labels(map, index)?,
