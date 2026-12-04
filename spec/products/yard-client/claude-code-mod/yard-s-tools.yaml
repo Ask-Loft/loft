@@ -11,7 +11,7 @@ requirements:
       form: event_driven
       when: "a Claude Code session starts and the protocol check passes"
       system: "the Loft mod"
-      shall: "register the tools `yard_read`, `yard_write`, `yard_wait`, `yard_withdraw`, `yard_close`, `yard_published` and `yard_assembly_start`."
+      shall: "register the tools `yard_read`, `yard_write`, `yard_wait`, `yard_withdraw`, `yard_close`, `yard_published` and `yard_assembly`."
     criteria:
       - key: 01a1646f-546c-7521-9643-bca80176474a
         name: "Claude Code lists each tool as `mcp__loft__<tool>`."
@@ -36,7 +36,7 @@ requirements:
       - key: 01a1646f-546c-7521-9643-bcae4532ed4a
         name: "`yard_published` takes the branch of Yard Log that the merge brought in, and a note."
       - key: 01a2377e-15ef-72f6-a525-6d046e4fc4ed
-        name: "`yard_assembly_start` takes an optional name for the Assembly and runs `loft yard assembly start`."
+        name: "`yard_assembly` takes an action, one of `start`, `pause`, `resume`, `back` and `pr`, with the fields of that action, and runs `loft yard assembly` with that action."
       - key: 01a1646f-546c-7521-9643-bcafd8ae1db1
         name: "The tools are registered before the session's first turn."
   - key: 01a1646f-546c-7521-9643-bcb00e88f54a

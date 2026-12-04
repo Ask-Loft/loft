@@ -1,7 +1,10 @@
 key: 01a2377e-15ef-72f6-a525-6c7c8138d526
 slug: drop-an-assembly
 name: "Drop an Assembly"
-body: "The person may drop an Assembly at any station, and the agent closes its Yard Log as dropped, with the reason the person gave. Dropping is final: a dropped Assembly never reads as shipped, even when its branch is merged later."
+body: |
+  The person may drop an Assembly at any station, with a reason, and the agent closes its Yard Log as dropped. Dropping is explicit and final: a dropped Assembly is never resumed, and never reads as shipped, even when its branch is merged.
+
+  A dropped Assembly's code is kept from the base branch wherever Yard can keep it. The agent closes its pull request with the forge's own command line, such as `gh`, and records that it did. Where `.yard/` is committed, the agent commits the drop onto the branch and pushes it, so that every clone and the pull request carry it, and `loft yard assembly check` fails on a change that brings it in ("Keep a dropped Assembly from the base branch"). The branch itself is kept, so nothing is lost. A local merge, a repository that does not run the check, or one that ignores `.yard/` gets past these, and then only the record says that the work was dropped.
 tags:
   - yard-command
   - needs-repository
@@ -10,43 +13,56 @@ realizes:
   - 01a16469-559e-73c4-85f2-71a7729da1ec
   - 01a16469-559e-73c4-85f2-71b305365c69
 requirements:
-  - key: 01a2377e-15ef-72f6-a525-6c7d21e51de8
+  - key: 01a23be9-04b6-7011-83c3-f79c42c4ee1e
     statement:
       form: event_driven
       when: "an agent closes Yard Log of an Assembly with `--drop` and a reason"
       system: "`loft yard close`"
-      shall: "close Yard Log and record the drop in its `assembly` section, with the Act of the close and the reason."
+      shall: "close Yard Log and record the drop, with the Act of the close, the reason and the branch's head commit."
     criteria:
-      - key: 01a2377e-15ef-72f6-a525-6c7e68d9e602
+      - key: 01a23be9-04b6-7011-83c3-f79db7ce7251
         name: "Closing withdraws every open submission, as any close does."
-      - key: 01a2377e-15ef-72f6-a525-6c7f3f1bd8a7
+      - key: 01a23be9-04b6-7011-83c3-f79ede5034b0
         name: "The Assembly reads as dropped at the station it was at, with the reason."
-  - key: 01a2377e-15ef-72f6-a525-6c8077c57b71
+      - key: 01a23be9-04b6-7011-83c3-f79ff735fbfb
+        name: "The cycle the Assembly was in ends as dropped."
+  - key: 01a23be9-04b6-7011-83c3-f7a0deb7e6f1
     statement:
       form: state_driven
       while: "an Assembly is dropped"
       system: "Yard Client"
       shall: "read it as dropped, whether or not the base branch holds its Yard Log."
     criteria:
-      - key: 01a2377e-15ef-72f6-a525-6c81596c1829
+      - key: 01a23be9-04b6-7011-83c3-f7a1cff9a756
         name: "A dropped Assembly whose branch is merged later reads as dropped and not as shipped."
-      - key: 01a2377e-15ef-72f6-a525-6c822b1ec324
+      - key: 01a23be9-04b6-7011-83c3-f7a29cdaa285
         name: "Writes and answers to a dropped Assembly are refused as for closed Yard Log."
-  - key: 01a2377e-15ef-72f6-a525-6c83164a289b
+  - key: 01a23be9-04b6-7011-83c3-f7a31ee5659a
+    statement:
+      form: event_driven
+      when: "an agent records the pull request of a dropped Assembly as closed"
+      system: "`loft yard assembly pr`"
+      shall: "keep the closing with the drop."
+    criteria:
+      - key: 01a23be9-04b6-7011-83c3-f7a4d9bd445d
+        name: "A read of a dropped Assembly says whether its pull request was closed."
+      - key: 01a23be9-04b6-7011-83c3-f7a50884b5b5
+        name: "The closing of its pull request is the only record a dropped Assembly takes."
+  - key: 01a23be9-04b6-7011-83c3-f7a6d737d174
     statement:
       form: unwanted
       if: "an agent closes with `--drop` Yard Log that is not an Assembly's"
       system: "`loft yard close`"
       shall: "refuse the close and say that only an Assembly is dropped."
     criteria:
-      - key: 01a2377e-15ef-72f6-a525-6c8484cecd51
+      - key: 01a23be9-04b6-7011-83c3-f7a747cf76da
         name: "No file is changed."
-  - key: 01a2377e-15ef-72f6-a525-6c85c55a1fac
+  - key: 01a23be9-04b6-7011-83c3-f7a8777ce3b2
     statement:
       form: unwanted
       if: "an agent closes with `--drop` and no reason"
       system: "`loft yard close`"
       shall: "refuse the close and ask for the reason."
     criteria:
-      - key: 01a2377e-15ef-72f6-a525-6c866452a226
+      - key: 01a23be9-04b6-7011-83c3-f7a9122df0bc
         name: "No file is changed."

@@ -61,7 +61,7 @@ requirements:
     statement:
       form: ubiquitous
       system: "`yardlog-store`"
-      shall: "write Yard Log in `yardlog/3`, the format that adds an Assembly, a stage's station, a block's gate, a rejection's station and a ship request's pull request."
+      shall: "write Yard Log in `yardlog/3`, the format that adds an Assembly: its `assembly` section, a stage's station, its checks and their runs, a block's gate, the spec nodes of a task and of a decision, the issue a task closes and the commit that completed it, who took a decision, a question's roles and issue, a rejection's station and a ship request's pull request."
     body: "`yardlog/2` added a recorded view's state root and a plan's pre-approval of the specification's edits; `yardlog/3` keeps both."
     criteria:
       - key: 01a228d7-a360-70f7-9455-a05c22c193b7
@@ -69,6 +69,6 @@ requirements:
       - key: 01a228d7-a360-70f7-9455-a05d7cf00675
         name: "A recorded view's `stateRoot` and a plan's `preapprovesSpecEdits` are written only in Yard Log of `yardlog/2` or later."
       - key: 01a2377e-15f0-72f6-894d-85eff908297e
-        name: "An `assembly` section, a stage's `station`, a block's `gate`, a rejection's station and a ship request's pull request are written only in Yard Log of `yardlog/3`."
+        name: "Each field that `yardlog/3` adds is written only in Yard Log of `yardlog/3`."
       - key: 01a2377e-15f0-72f6-894d-85f07c01aad0
         name: "An open plain Yard Log of `yardlog/2` is brought up to `yardlog/3` by its next write and stays a plain Yard Log."

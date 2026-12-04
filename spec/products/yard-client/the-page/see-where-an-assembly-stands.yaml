@@ -1,43 +1,80 @@
 key: 01a2377e-15f0-72f6-894d-85deb21e7631
 slug: see-where-an-assembly-stands
 name: "See where an Assembly stands"
-body: "The head of an Assembly's view names it and draws its line: the five stations as a rail, with each gate marked where it stands on it. The rail is how the person follows the work and reaches each station's record."
+body: |
+  The head of an Assembly's view names it and draws its line: the stations its line holds as a rail, with each gate marked where it stands on it and each station's cycles counted. The rail is how the person follows the work and reaches each station's record.
+
+  The page answers, approves, pauses, resumes and sends back, but never starts work: the chat stays in the agent's own window, and an agent carries on once a session prompts it.
 realizes:
   - 01a16469-559e-73c4-85f2-71a8fdbbeaf7
   - 01a16469-559e-73c4-85f2-71a94f0aa021
+  - 01a16469-559e-73c4-85f2-71b98f3a0df7
 requirements:
   - key: 01a2377e-15f0-72f6-894d-85dfa1a7850c
     statement:
       form: ubiquitous
       system: "The page"
-      shall: "head an Assembly's view with its number, its name, the time it was started and, once shipped, the time it shipped."
+      shall: "head an Assembly's view with its name, its label once it has one, the short form of its key, its base branch, who started it and when, and, once shipped, when it shipped."
     criteria:
       - key: 01a2377e-15f0-72f6-894d-85e0cf288116
-        name: "The head names the tree the Assembly belongs to beside its number."
+        name: "The head names the tree the Assembly belongs to."
+      - key: 01a23bef-c2ad-71e0-9353-cd6521f76a7b
+        name: "The head names every model the Assembly's agents ran on."
       - key: 01a2377e-15f0-72f6-894d-85e1f9e1b7f6
-        name: "A dropped Assembly's head says that it was dropped, when and why."
+        name: "A dropped Assembly's head says that it was dropped, by whom, when and why, and whether its pull request was closed."
+      - key: 01a23bef-c2ad-71e0-9353-cd66e6109c4f
+        name: "A paused Assembly's head says who or what paused it, since when and why."
   - key: 01a2377e-15f0-72f6-894d-85e2acc87d12
     statement:
       form: ubiquitous
       system: "The page"
-      shall: "draw an Assembly's line as its five stations in order, each with its state, and its four gates where they stand on it, each with its state."
+      shall: "draw an Assembly's line as the stations of the line it carries, in order, each with its state and its number of cycles, and its gates where they stand on it, each with its state."
     criteria:
       - key: 01a2377e-15f0-72f6-894d-85e389a021f2
-        name: "A station reads as `at work`, `waits on you`, done with the time it took, or not reached."
+        name: "A station reads as `at work`, `waits on you`, `paused`, done with the time it took, or not reached."
       - key: 01a2377e-15f0-72f6-894d-85e4fde47bdd
-        name: "A gate reads as not reached, waiting on the person, or passed with the time it passed."
+        name: "A gate reads as not reached, waiting on the person, or passed with who passed it and when."
       - key: 01a2377e-15f0-72f6-894d-85e5bcabd477
         name: "The Assembly's station is marked as the current one."
+      - key: 01a23bef-c2ad-71e0-9353-cd67e73cd994
+        name: "A station that took more than one cycle shows the number of cycles it took."
       - key: 01a2377e-15f0-72f6-894d-85e6e8f2a5b0
-        name: "A station the Assembly was sent back to shows the reason it was sent back."
+        name: "A station the Assembly was sent back to shows each return to it, with the station it came from and the reason."
   - key: 01a2377e-15f0-72f6-894d-85e709a0088e
     statement:
       form: event_driven
       when: "the person picks a station on the line"
       system: "the page"
-      shall: "show that station's record below the line."
+      shall: "show that station's record below the line, for its latest cycle."
     criteria:
       - key: 01a2377e-15f0-72f6-894d-85e80407e263
         name: "The current station's record is shown when the view opens."
       - key: 01a2377e-15f0-72f6-894d-85e9039efe01
         name: "A station not reached shows that it is not reached yet."
+      - key: 01a23bef-c2ad-71e0-9353-cd684429bf0b
+        name: "A station that took more than one cycle offers each of its cycles, and shows the one the person picks."
+  - key: 01a23bef-c2ad-71e0-9353-cd69e12f5c2a
+    statement:
+      form: state_driven
+      while: "an Assembly is neither shipped nor dropped"
+      system: "the page"
+      shall: "offer in its head to pause it, to resume it once the person paused it, and to send it back to an earlier station."
+    criteria:
+      - key: 01a23bef-c2ad-71e0-9353-cd6a7bb1d644
+        name: "Pausing asks for an optional reason before it is recorded."
+      - key: 01a23bef-c2ad-71e0-9353-cd6b41954c85
+        name: "Sending back offers each station before the Assembly's station, Order included, and is not recorded without a reason."
+      - key: 01a23bef-c2ad-71e0-9353-cd6ca4d7af84
+        name: "An Assembly paused by an interruption offers no control that records a resume, and says that it resumes once a session carries on with it."
+      - key: 01a23bef-c2ad-71e0-9353-cd6df04e258c
+        name: "No control of the page starts an agent or sends a prompt to one."
+      - key: 01a2401c-747a-7263-b178-9a28790eeed9
+        name: "Pausing and sending back each ask in a dialog centered over the page, from 40 to 60 percent of the window's width and at most 60 percent of its height."
+      - key: 01a2401c-747a-7263-b178-9a298a4d64fd
+        name: "In a window narrower than 860 pixels, that dialog spans the window's width within a margin."
+      - key: 01a2401c-747a-7263-b178-9a2adcd1274c
+        name: "Each of those dialogs offers to cancel, which closes it and records nothing."
+      - key: 01a2401d-ef0f-74e8-9781-db7aa00a99bd
+        name: "Sending back asks for the return's reason as the prompt for the stage the Assembly goes back to."
+      - key: 01a2402c-53e5-752a-b3bd-f5578677ad89
+        name: "An Assembly paused by an interruption shows the command that resumes the session last active on it in that session's host, from the Assembly's tree, with a prompt to carry on, and offers to copy it."

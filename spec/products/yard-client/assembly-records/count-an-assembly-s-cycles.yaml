@@ -1,0 +1,72 @@
+key: 01a23be9-04b6-7011-83c3-f772bd0fce85
+slug: count-an-assembly-s-cycles
+name: "Count an Assembly's cycles"
+body: "Each visit to a station is a cycle. A cycle records when it started and ended, how it ended and what happened in it, so that the page shows for each station how many cycles it took and what each one took. The loops inside the work are counted too: the revisions inside a cycle, the returns between cycles, and how the specification grew across them. A pause does not end a cycle."
+tags:
+  - git
+realizes:
+  - 01a12ff0-f5e5-7095-8fa8-24b80bc83d86
+  - 01a16469-559e-73c4-85f2-71a7729da1ec
+  - 01a16469-559e-73c4-85f2-71a8fdbbeaf7
+  - 01a16469-559e-73c4-85f2-71b305365c69
+  - 01a16469-559e-73c4-85f2-71b98f3a0df7
+requirements:
+  - key: 01a23be9-04b6-7011-83c3-f773fe2ea4ea
+    statement:
+      form: ubiquitous
+      system: "Yard Log of an Assembly"
+      shall: "hold in its root a cycle for each visit to a station, with its station, its start, its end, how it ended, and the branch's head commit at its start and at its end."
+    criteria:
+      - key: 01a23be9-04b6-7011-83c3-f774b2a0ccd8
+        name: "A cycle starts when the Assembly starts, when the gate that ends the station before it passes, when the agent makes active a stage of the next station where no gate ends the station before it, or with a return."
+      - key: 01a23be9-04b6-7011-83c3-f77586226021
+        name: "A cycle ends when the next cycle starts, or when the Assembly is shipped or dropped."
+      - key: 01a23be9-04b6-7011-83c3-f7763e332679
+        name: "A cycle ended by its station's gate records the gate and the Act of its approval."
+      - key: 01a23be9-04b6-7011-83c3-f777957f002b
+        name: "A cycle ended by a stage of the next station records that stage."
+      - key: 01a23be9-04b6-7011-83c3-f77843bd727a
+        name: "A cycle ended by a return records the person, the station the Assembly went to and the reason."
+      - key: 01a23be9-04b6-7011-83c3-f779ed71a0e7
+        name: "A cycle ended by a drop records the drop, and one ended by the merge records the merge."
+  - key: 01a23be9-04b6-7011-83c3-f77a1ac3f349
+    statement:
+      form: event_driven
+      when: "a cycle of an Assembly ends"
+      system: "Yard Client"
+      shall: "record each commit made in it with its hash, its subject, its author, its time, and the files and lines it changed."
+    criteria:
+      - key: 01a23be9-04b6-7011-83c3-f77b3e2a228a
+        name: "The commits recorded are those that the branch's head reaches at the cycle's end and did not reach at its start."
+      - key: 01a23be9-04b6-7011-83c3-f77c8005f5a3
+        name: "A cycle's commits stay recorded after a rebase or a squash merge rewrites the branch's history."
+      - key: 01a23be9-04b6-7011-83c3-f77dbdb19846
+        name: "A cycle in which no commit was made records none."
+  - key: 01a23be9-04b6-7011-83c3-f77eb25de7e9
+    statement:
+      form: ubiquitous
+      system: "Yard Client"
+      shall: "give for each cycle of an Assembly its time at work, its time waiting on the person, its time paused, its revisions and the people who worked in it."
+    criteria:
+      - key: 01a23be9-04b6-7011-83c3-f77f1557a013
+        name: "The time paused is the time a pause of the Assembly was open during the cycle."
+      - key: 01a23be9-04b6-7011-83c3-f7803a972a75
+        name: "The time waiting on the person is the time, outside a pause, that a submission of the cycle's station was open."
+      - key: 01a23be9-04b6-7011-83c3-f781dc45aeed
+        name: "The time at work is the rest of the cycle's time."
+      - key: 01a23be9-04b6-7011-83c3-f782b77aae58
+        name: "A revision is a version of a block serving a gate that the agent sent after the person rejected the version before it, in the same cycle."
+      - key: 01a23be9-04b6-7011-83c3-f78332d38318
+        name: "The people of a cycle are the persons that the Acts of its writes and answers name, by git's `user.name` and `user.email`."
+  - key: 01a23be9-04b6-7011-83c3-f784531faed0
+    statement:
+      form: ubiquitous
+      system: "Yard Client"
+      shall: "give for an Assembly its cycles per station, its revisions, its returns and how its spec diff grew."
+    criteria:
+      - key: 01a23be9-04b6-7011-83c3-f785c4733c01
+        name: "The returns are the cycles that ended as sent back, each with the station it went to."
+      - key: 01a23be9-04b6-7011-83c3-f7862b73a268
+        name: "Each approved spec diff gives the nodes it adds, changes and removes, by kind."
+      - key: 01a23be9-04b6-7011-83c3-f7872d610bba
+        name: "The spec diff's growth gives, for each approved spec diff after the first, the nodes it holds that the first did not."

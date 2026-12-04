@@ -1,0 +1,71 @@
+key: 01a23be7-429d-77c1-ae82-1489c4fb58c0
+slug: specify-the-intent
+name: "Specify the intent"
+body: |
+  At Specify the agent projects the intent onto the specification's structure: Products, Feature Groups, Features, Requirements, criteria, terms, decisions and every other kind of node. It finds the blast radius of the intent on what the specification already holds: the Requirements and criteria that change or go, and the decisions that a new decision supersedes or retires. It asks the person about corner cases and about whatever it cannot decide itself.
+
+  The spec diff is the one `loft` computes from the tree the agent edited, measured from where the branch left its base as `loft status --base` measures it, and never the agent's account of it. So the change never depends on someone listing every place it touches. `spec/` changes only at Specify. Once the spec diff is approved it is pinned, and Build and QA leave `spec/` as it was approved.
+realizes:
+  - 01a16469-559e-73c4-85f2-71a7729da1ec
+  - 01a16469-559e-73c4-85f2-71a94f0aa021
+  - 01a16469-559e-73c4-85f2-71afd78c6e3e
+  - 01a16469-559e-73c4-85f2-71b98f3a0df7
+  - 01a1787c-f7fc-7749-a978-1a96e6c41c4a
+  - 01a183e9-dfcb-7796-a0a4-3ca11fc1a795
+requirements:
+  - key: 01a23be7-429d-77c1-ae82-148ae13df44b
+    statement:
+      form: ubiquitous
+      system: "The `approval` that serves the gate spec approved"
+      shall: "follow a `spec-change` view recorded at the tree's state root, from which Yard Client reads the Assembly's spec diff."
+    criteria:
+      - key: 01a23be7-429d-77c1-ae82-148b4af12931
+        name: "An `approval` serving spec approved sent with no `spec-change` view of the tree's state root before it in its stage is refused, naming the view to record first."
+      - key: 01a23be7-429d-77c1-ae82-148c50b58739
+        name: "The spec diff of an Assembly is the `spec-change` view that its approved version followed."
+      - key: 01a23be7-429d-77c1-ae82-148dc11b62e1
+        name: "A spec diff that changes nothing is still sent for the person's approval, and reads as no change."
+  - key: 01a23be7-429d-77c1-ae82-148eac6184e2
+    statement:
+      form: ubiquitous
+      system: "Yard Client"
+      shall: "give for an Assembly's spec diff its blast radius, apart from what it adds, and its counts of nodes by kind."
+    criteria:
+      - key: 01a23be7-429d-77c1-ae82-148f5be5d2f2
+        name: "The blast radius lists each node the base revision holds that the spec diff changes or removes, by kind."
+      - key: 01a23be7-429d-77c1-ae82-1490265806e8
+        name: "Each decision that the spec diff supersedes is listed with the decision that supersedes it."
+      - key: 01a23be7-429d-77c1-ae82-1491bc86ff01
+        name: "Each decision that the spec diff retires is listed as retired."
+      - key: 01a23be7-429d-77c1-ae82-14928be5ed9d
+        name: "The counts give the nodes the spec diff adds, changes and removes, for each kind of node."
+  - key: 01a23be7-429d-77c1-ae82-149306c848d1
+    statement:
+      form: state_driven
+      while: "an Assembly is at a station other than Specify"
+      system: "the guards"
+      shall: "refuse an agent's edit under `spec/`, naming the station and saying that `spec/` changes only once the Assembly is sent back to Specify."
+    criteria:
+      - key: 01a23be7-429d-77c1-ae82-1494dc3fea5f
+        name: "An edit under `spec/` at Order is refused."
+      - key: 01a23be7-429d-77c1-ae82-1495b038d5f9
+        name: "An edit under `spec/` at Build, QA or Ship is refused."
+      - key: 01a23be7-429d-77c1-ae82-14962319b419
+        name: "A commit that changes `spec/` at a station other than Specify is refused."
+      - key: 01a23be7-429d-77c1-ae82-1497060a60ac
+        name: "An edit under `spec/` at Specify is held only to the rules of the agent's mode."
+      - key: 01a23be7-429e-70cb-86c3-8b1bed97787b
+        name: "An edit under `spec/` on a branch whose Yard Log is plain is held only to the rules of the agent's mode."
+      - key: 01a23be7-429e-70cb-86c3-8b1cfbb520e2
+        name: "The rule is hard, whatever strictness the repository chose for the guards."
+  - key: 01a23be7-429e-70cb-86c3-8b1d182a7de3
+    statement:
+      form: event_driven
+      when: "the gate spec approved of an Assembly passes"
+      system: "Yard Client"
+      shall: "pin the Assembly's spec diff by the state root and the commit of its view."
+    criteria:
+      - key: 01a23be7-429e-70cb-86c3-8b1ea820db0a
+        name: "Build and QA read the pinned spec diff."
+      - key: 01a23be7-429e-70cb-86c3-8b1f108b4e2f
+        name: "A cycle of Specify that the Assembly is sent back to ends with a new spec diff, which the person approves again and which is pinned in its turn."
