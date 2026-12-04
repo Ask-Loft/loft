@@ -61,7 +61,9 @@ pub(in crate::yard) fn under_lock<T>(
     change: impl FnOnce(&mut YardLog, &Context) -> Change<T>,
 ) -> Result<Locked<T>, Failure> {
     let settler = agent.clone();
-    let held = branch.open(now()?, || Ok(Actor::Agent(settler)))?;
+    let at = now()?;
+    let held = branch.open(at, || Ok(Actor::Agent(settler)))?;
+    let held = crate::yard::session::carry_on::carry_on(branch, held, agent, at)?;
     branch.refuse_if_merged(&held)?;
     let applied = branch.update(|current| {
         let Some(mut log) = current else {

@@ -1,0 +1,156 @@
+// QA's record: its proof, how many of the spec diff's criteria have a passing test with each
+// criterion and the tests linked to it; each check declared at QA with its last run and its
+// earlier runs beneath it; its last `findings` view; and its issues, how many are closed, each
+// with what it stands on, the station the person sent it to and what closed it.
+
+import { h } from '../dom.js';
+import { stationTitles } from './assembly.js';
+import { issuesOf, checksAtQa, lastFindings, runsByKey } from './records.js';
+import { loftView, named } from '../loft/index.js';
+import { runItem } from './build.js';
+
+/**
+ * A test as the trace view recorded it, by its name and its file.
+ * @param {any} test
+ */
+function testName(test) {
+  if (typeof test === 'string') return test;
+  return [test.name, test.file ? ` in ${test.file}` : ''].join('');
+}
+
+/**
+ * QA's proof: the count of criteria with a passing test, out of those the spec diff adds and
+ * changes, and each criterion with its tests.
+ * @param {any} assembly
+ */
+function proof(assembly) {
+  const held = assembly.qa?.proof;
+  if (!held) return h('p', { class: 'empty' }, 'QA has not begun.');
+  const criteria = held.criteria ?? [];
+  if (!held.view) return h('section', { class: 'qa-proof' }, h('h3', {}, 'Proof'), h('p', { class: 'empty' }, held.note ?? 'No trace view is recorded yet.'));
+  const passing = criteria.filter((/** @type {any} */ criterion) => criterion.passes).length;
+  return h(
+    'section',
+    { class: 'qa-proof' },
+    h('h3', {}, `Proof: ${passing} of ${criteria.length} criteria have a passing test`),
+    h(
+      'ul',
+      { class: 'proof-criteria' },
+      criteria.map((/** @type {any} */ criterion) =>
+        h(
+          'li',
+          { class: criterion.passes ? 'passes' : 'fails', dataset: { key: criterion.key ?? '' } },
+          h('span', { class: 'proof-mark' }, criterion.passes ? 'Passes' : 'Not yet'),
+          ' ',
+          named({ label: criterion.label, name: criterion.name ?? '' }),
+          criterion.tests?.length
+            ? h('ul', { class: 'proof-tests' }, criterion.tests.map((/** @type {any} */ test) => h('li', {}, h('code', {}, testName(test)))))
+            : h('p', { class: 'proof-none' }, criterion.unverified ? `Unverified: ${criterion.unverified}` : 'No test is linked.'),
+        ),
+      ),
+    ),
+  );
+}
+
+/**
+ * Each check declared at QA, with its last run and its earlier runs beneath it.
+ * @param {any} log
+ */
+function checks(log) {
+  const declared = checksAtQa(log);
+  if (!declared.length) return h('section', { class: 'qa-checks' }, h('h3', {}, 'Checks'), h('p', { class: 'empty' }, 'No check is declared at QA.'));
+  return h(
+    'section',
+    { class: 'qa-checks' },
+    h('h3', {}, 'Checks'),
+    h(
+      'ul',
+      { class: 'checks' },
+      declared.map(({ check, state, runs }) =>
+        h(
+          'li',
+          { class: ['check', `state--${state.replaceAll(' ', '-')}`] },
+          h('code', {}, check),
+          ' ',
+          h('span', { class: 'check-state' }, state),
+          runs.length ? h('ul', { class: 'runs' }, runItem(runs[0])) : null,
+          runs.length > 1 ? h('details', { class: 'fold earlier-runs' }, h('summary', {}, `${runs.length - 1} earlier`), h('ul', { class: 'runs' }, runs.slice(1).map(runItem))) : null,
+        ),
+      ),
+    ),
+  );
+}
+
+/**
+ * What an issue stands on, in words: a run, a finding of a view, or a review's finding.
+ * @param {any} issue
+ * @param {Map<string, any>} runs
+ */
+function standsOn(issue, runs) {
+  const on = issue.version.body.issue ?? {};
+  if (on.run) return ['the run of ', h('code', {}, runs.get(on.run)?.check ?? on.run)];
+  if (on.view) return [`the finding ${on.rule ?? ''}`.trimEnd(), on.node ? [' on ', h('code', {}, on.node)] : null];
+  return ['a review: ', h('q', {}, on.review ?? '')];
+}
+
+/**
+ * What closed an issue: a later passing run, a later findings view, or a task with its commit.
+ * @param {any} closure
+ * @param {Map<string, any>} runs
+ */
+function closedBy(closure, runs) {
+  if (!closure) return 'open';
+  if (closure.by === 'run') return ['closed by the passing run of ', h('code', {}, runs.get(closure.run)?.check ?? closure.run)];
+  if (closure.by === 'view') return 'closed by a later findings view without its finding';
+  return ['closed by a task, commit ', h('code', {}, String(closure.commit ?? '').slice(0, 10))];
+}
+
+/**
+ * QA's issues: how many are closed out of those raised, each with what it stands on, the station
+ * the person sent it to and what closed it.
+ * @param {any} log
+ * @param {any} assembly
+ */
+function issues(log, assembly) {
+  const { issues: raised, closed } = issuesOf(log);
+  const runs = runsByKey(log);
+  const titles = stationTitles(assembly);
+  return h(
+    'section',
+    { class: 'qa-issues' },
+    h('h3', {}, `Issues: ${closed} of ${raised.length} closed`),
+    raised.length
+      ? h(
+          'ul',
+          { class: 'issues' },
+          raised.map((issue) => {
+            const back = (assembly.returns ?? []).find((/** @type {any} */ each) => each.issue === issue.key);
+            const sent = back ? `sent to ${titles.get(back.to) ?? back.to}` : issue.answer ? 'kept at QA' : 'not answered yet';
+            return h(
+              'li',
+              { class: ['issue', issue.closure ? 'is-closed' : 'is-open'], dataset: { key: issue.key } },
+              h('strong', {}, issue.version.body.header ?? issue.version.body.prompt),
+              h('p', { class: 'issue-facts' }, 'Stands on ', standsOn(issue, runs), `; ${sent}; `, closedBy(issue.closure, runs), '.'),
+            );
+          }),
+        )
+      : h('p', { class: 'empty' }, 'No issue is raised.'),
+  );
+}
+
+/**
+ * QA's record.
+ * @param {any} log
+ * @param {any} assembly
+ */
+export function qaRecord(log, assembly) {
+  const findings = lastFindings(log);
+  return h(
+    'section',
+    { class: 'station-part qa-record' },
+    proof(assembly),
+    checks(log),
+    h('section', { class: 'qa-findings' }, h('h3', {}, 'Findings'), findings ? loftView(findings.version.body, { branch: log.yardLog?.branch, key: findings.key }) : h('p', { class: 'empty' }, 'No findings view is recorded at QA.')),
+    issues(log, assembly),
+  );
+}

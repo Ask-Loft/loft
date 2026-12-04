@@ -4,6 +4,7 @@
 //! and what belongs to the machine rather than the branch, in `~/.yard/`. It reaches git only
 //! through `loft-ports`' runner, and knows nothing of `spec/`.
 
+mod commits;
 mod error;
 mod files;
 pub mod git;

@@ -3,6 +3,7 @@
 
 mod access;
 mod consult;
+mod costs;
 mod delegation;
 mod events;
 mod lifetime;

@@ -13,29 +13,35 @@ const WORDS = { input: 'Input', cacheRead: 'Cache read', cacheWrite: 'Cache writ
 const COUNTS = KEYS.map((key) => [key, WORDS[key]]);
 
 /**
- * A count, with a bar of its share of Yard Log's count of that kind in all.
+ * A count, with a bar of its share of Yard Log's count of that kind in all, marked partial where
+ * a request with that count unreported counts toward it.
  * @param {number | undefined} count
  * @param {number | undefined} all
  * @param {string} word
+ * @param {boolean} [partial]
  */
-function cell(count, all, word) {
+function cell(count, all, word, partial = false) {
   if (count === undefined) return h('td', { class: 'number', title: 'Unavailable' }, 'Unavailable');
-  if (all === undefined) return h('td', { class: 'number', title: `${count.toLocaleString()} recorded` }, amount(count));
+  const mark = partial ? h('span', { class: 'partial-mark', title: 'A request with this count unreported counts toward it' }, ' partial') : null;
+  if (all === undefined) return h('td', { class: 'number', title: `${count.toLocaleString()} recorded` }, amount(count), mark);
   const share = all ? count / all : 0;
   return h(
     'td',
-    { class: 'number', title: `${count.toLocaleString()} · ${Math.round(share * 100)}% of recorded ${word.toLowerCase()}` },
+    { class: ['number', partial ? 'is-partial' : null], title: `${count.toLocaleString()} · ${Math.round(share * 100)}% of recorded ${word.toLowerCase()}` },
     amount(count),
+    mark,
     h('span', { class: 'share', 'aria-hidden': 'true' }, h('span', { class: 'share-fill', style: `width:${share * 100}%` })),
   );
 }
 
 /**
- * Every breakdown in one table, whose columns are the four counts: a group of rows for each.
- * @param {{ by: string, title: string, rows: [any, import('./token-counts.js').Counts, string?][] }[]} groups
+ * Every breakdown in one table, whose columns are the four counts: a group of rows for each. With
+ * `marked`, each count a request with that count unreported counts toward is marked partial.
+ * @param {{ by: string, title: any, rows: [any, import('./token-counts.js').Counts, string?][] }[]} groups
  * @param {import('./token-counts.js').Counts} all
+ * @param {{ marked?: boolean }} [options]
  */
-function breakdowns(groups, all) {
+export function breakdowns(groups, all, { marked = false } = {}) {
   return h(
     'div',
     { class: 'table-wrap' },
@@ -49,7 +55,7 @@ function breakdowns(groups, all) {
           { dataset: { by } },
           h('tr', { class: 'group' }, h('th', { scope: 'rowgroup', colspan: String(COUNTS.length + 1) }, title)),
           rows.map(([name, counts, kind]) =>
-            h('tr', kind ? { class: kind } : {}, h('th', { scope: 'row' }, name), COUNTS.map(([key, word]) => cell(counts[key], all[key], word))),
+            h('tr', kind ? { class: kind } : {}, h('th', { scope: 'row' }, name), COUNTS.map(([key, word]) => cell(counts[key], all[key], word, marked && Boolean(counts.partial?.includes(key))))),
           ),
         ),
       ),
@@ -61,7 +67,7 @@ function breakdowns(groups, all) {
  * A session, by the start of its id, with when its first and last counted requests ended.
  * @param {{ host?: string, session: string, firstEnded?: string, lastEnded?: string }} session
  */
-function sessionName(session) {
+export function sessionName(session) {
   return [
     session.host ? h('span', { class: 'host' }, `${session.host} · `) : null,
     h('code', { title: session.session }, String(session.session).slice(0, 8)),
@@ -81,7 +87,7 @@ function agentName(agent) {
  * The four counts in all, each a figure under its name.
  * @param {import('./token-counts.js').Counts} all
  */
-function totals(all) {
+export function totals(all) {
   return h(
     'dl',
     { class: 'token-totals' },

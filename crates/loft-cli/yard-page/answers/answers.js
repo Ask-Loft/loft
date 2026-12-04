@@ -142,14 +142,33 @@ export function toSend(draft, questions) {
 }
 
 /**
- * The decision to send for an approval or a plan: a rejection needs its reason.
+ * The decision to send for an approval or a plan: a rejection needs its reason, and an
+ * Assembly's names the station it sends the Assembly to.
  * @param {any} block
  * @param {'approved' | 'rejected'} verdict
  * @param {string} [reason]
- * @returns {{ block: string, verdict: string, reason?: string } | null}
+ * @param {string} [station]
+ * @returns {{ block: string, verdict: string, reason?: string, station?: string } | null}
  */
-export function verdictToSend(block, verdict, reason) {
+export function verdictToSend(block, verdict, reason, station) {
   const given = (reason ?? '').trim();
   if (verdict === 'rejected' && !given) return null;
-  return given ? { block: block.key, verdict, reason: given } : { block: block.key, verdict };
+  const sent = given ? { block: block.key, verdict, reason: given } : { block: block.key, verdict };
+  return verdict === 'rejected' && station ? { ...sent, station } : sent;
+}
+
+/**
+ * The stations a rejection of `block` may send its Assembly to, in the line's order: each
+ * station before the block's, then the block's own, where the Assembly stays. None where `log`
+ * is a plain Yard Log or the block's stage belongs to no station.
+ * @param {any} log
+ * @param {{ key: string }} block
+ * @returns {{ id: string, title: string }[]}
+ */
+export function rejectionStations(log, block) {
+  const stations = log?.assembly?.line?.stations ?? [];
+  const stage = (log?.stages ?? []).find((held) => (held.blocks ?? []).some((child) => child.key === block.key));
+  const own = stage?.version?.body?.station;
+  const at = stations.findIndex((station) => station.id === own);
+  return at < 0 ? [] : stations.slice(0, at + 1).map(({ id, title }) => ({ id, title }));
 }

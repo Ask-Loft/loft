@@ -197,7 +197,7 @@ fn the_yard_skill_names_each_tool_the_mod_registers_and_no_other() {
         .find_map(|line| line.strip_prefix("export type ToolName = "))
         .unwrap_or_else(|| panic!("{TOOLS} declares no ToolName"));
     let registered = tool_names(declared);
-    assert_eq!(registered.len(), 6, "{registered:?}");
+    assert_eq!(registered.len(), 7, "{registered:?}");
     let text = skill();
     assert_eq!(tool_names(&text), registered);
     for name in &registered {

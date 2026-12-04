@@ -50,6 +50,29 @@ record_keys! {
     SubmissionKey,
     /// The key of an answer to a question, or of the outcome of an approval or a plan.
     ResponseKey,
+    /// The key of one cycle of an Assembly: one visit to a station.
+    CycleKey,
+    /// The key of one pause of an Assembly.
+    PauseKey,
+    /// The key of one return of an Assembly to an earlier station.
+    ReturnKey,
+    /// The key of one run of a declared check.
+    RunKey,
+    /// The key of one record of an Assembly's pull request.
+    PullKey,
+}
+
+impl YardLogKey {
+    /// The number of characters of a key its short form keeps: the last ones.
+    pub const SHORT: usize = 6;
+
+    /// The short form of the key, by which a person names an Assembly: its last
+    /// [`Self::SHORT`] characters.
+    #[must_use]
+    pub fn short(self) -> String {
+        let text = self.to_string();
+        text[text.len().saturating_sub(Self::SHORT)..].to_owned()
+    }
 }
 
 impl BlockKey {

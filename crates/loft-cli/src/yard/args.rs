@@ -242,6 +242,10 @@ pub struct WaitArgs {
 
 #[derive(Args)]
 pub struct CloseArgs {
+    /// Drop the branch's Assembly for the person's reason, given in their words: final, and kept
+    /// from the base branch where `.yard/` is committed.
+    #[arg(long, value_name = "REASON", num_args = 0..=1, default_missing_value = "")]
+    pub drop: Option<String>,
     #[command(flatten)]
     pub writer: Writer,
     #[command(flatten)]

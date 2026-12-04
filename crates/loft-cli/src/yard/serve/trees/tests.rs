@@ -34,7 +34,7 @@ fn the_page_server_forgets_what_it_read_of_a_yard_log_no_tree_holds_any_more() {
     let key = |tree: &str, branch: &str| (PathBuf::from(tree), branch.to_owned());
     for (tree, branch) in [("/work/a", "main"), ("/work/a", "old"), ("/work/b", "main")] {
         let entry = Entry {
-            stamp: (1, None),
+            stamp: ((1, None), None),
             inherited: false,
             summary: json!({}),
             waits: Vec::new(),

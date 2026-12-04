@@ -1,0 +1,286 @@
+//! An Assembly as a read gives it: where it stands, its line, and every record of its section.
+
+use serde_json::{Map, Value, json};
+use yardlog::assembly::gates;
+use yardlog::assembly::standing::State;
+use yardlog::record::assembly::{
+    Assembly, Commit, Cycle, CycleEnd, Deed, Ending, Pause, PullRequest, Return,
+};
+use yardlog::record::line::{Line, StationGate};
+use yardlog::write::ship::CLOSED;
+use yardlog::{Actor, YardLog, query};
+
+use super::render::{act, actor, put};
+
+/// The Assembly whose Yard Log is `log`, where it is one; `on_base` says whether its base
+/// branch holds its Yard Log. It reads as paused by an interruption, since the last of its agents
+/// was heard, where it is at work and all of them went unheard.
+pub fn section(log: &YardLog, on_base: bool) -> Option<Value> {
+    let standing = super::sessions::standing_heard(log, on_base)?;
+    let assembly = standing.assembly;
+    let mut fields = Map::new();
+    fields.insert("key".to_owned(), json!(log.root.key.to_string()));
+    fields.insert("short".to_owned(), json!(log.root.key.short()));
+    fields.insert("name".to_owned(), json!(assembly.name));
+    fields.insert("line".to_owned(), line(&assembly.line));
+    if let Some(station) = standing.station {
+        fields.insert("station".to_owned(), json!(station.as_str()));
+    }
+    if let Some(cycle) = standing.cycle {
+        fields.insert("cycle".to_owned(), json!(cycle.key.to_string()));
+    }
+    fields.insert("state".to_owned(), json!(standing.state.as_str()));
+    fields.insert("waiting".to_owned(), json!(standing.waiting));
+    put(
+        &mut fields,
+        "interrupted",
+        standing.interrupted.map(|since| json!(since.to_string())),
+    );
+    if let Some((block, version)) = gates::intent(log) {
+        let intent = json!({
+            "block": block.key.to_string(),
+            "id": block.id.as_str(),
+            "version": version.key.to_string(),
+            "number": block.number_of(version),
+        });
+        fields.insert("intent".to_owned(), intent);
+    }
+    fields.insert("gates".to_owned(), gate_states(log, &assembly.line));
+    put(&mut fields, "specDiff", super::render_spec_diff::of(log));
+    let mut cycles: Vec<Value> = assembly.cycles.iter().map(cycle).collect();
+    let figures = super::render_figures::onto(log, standing.interrupted, &mut cycles);
+    fields.insert("cycles".to_owned(), Value::Array(cycles));
+    put(&mut fields, "figures", figures);
+    let pauses: Vec<Value> = assembly.pauses.iter().map(pause).collect();
+    fields.insert("pauses".to_owned(), Value::Array(pauses));
+    let returns: Vec<Value> = assembly.returns.iter().map(give_return).collect();
+    fields.insert("returns".to_owned(), Value::Array(returns));
+    let pins: Vec<Value> = assembly
+        .pins
+        .iter()
+        .map(|pin| {
+            let mut fields = Map::new();
+            fields.insert("act".to_owned(), act(&pin.act));
+            fields.insert("view".to_owned(), json!(pin.view.to_string()));
+            fields.insert("stateRoot".to_owned(), json!(pin.state_root));
+            put(&mut fields, "commit", pin.commit.as_ref().map(|c| json!(c)));
+            Value::Object(fields)
+        })
+        .collect();
+    fields.insert("pins".to_owned(), Value::Array(pins));
+    put(&mut fields, "qa", super::render_qa::of(log));
+    endings(log, assembly, standing.state, &mut fields);
+    Some(Value::Object(fields))
+}
+
+/// How `assembly`, whose Yard Log is `log` and which stands in `state`, ends: each record of its
+/// pull request, its drop, its merge, and where it is shipped, whether a publish is recorded.
+fn endings(log: &YardLog, assembly: &Assembly, state: State, fields: &mut Map<String, Value>) {
+    let pulls: Vec<Value> = assembly.pulls.iter().map(pull).collect();
+    fields.insert("pulls".to_owned(), Value::Array(pulls));
+    if let Some(dropped) = &assembly.dropped {
+        let mut drop = Map::new();
+        drop.insert("act".to_owned(), act(&dropped.act));
+        drop.insert("reason".to_owned(), json!(dropped.reason));
+        put(&mut drop, "head", dropped.head.as_ref().map(|h| json!(h)));
+        // Whether the agent recorded its pull request closed: the latest record says so.
+        let closed = (assembly.pulls.last()).is_some_and(|pull| pull.state == CLOSED);
+        drop.insert("pullClosed".to_owned(), json!(closed));
+        fields.insert("dropped".to_owned(), Value::Object(drop));
+    }
+    if let Some(merged) = &assembly.merged {
+        let mut merge = Map::new();
+        merge.insert("act".to_owned(), act(&merged.act));
+        merge.insert("commit".to_owned(), json!(merged.commit));
+        put(
+            &mut merge,
+            "mergedAt",
+            merged.at.map(|at| json!(at.to_string())),
+        );
+        // A merge is recorded only as the agent read it from the forge.
+        merge.insert("source".to_owned(), json!("forge"));
+        fields.insert("merged".to_owned(), Value::Object(merge));
+    }
+    if state == State::Shipped {
+        let published = query::published_after_close(log).is_some();
+        fields.insert("published".to_owned(), json!(published));
+    }
+}
+
+fn line(line: &Line) -> Value {
+    let stations: Vec<Value> = line
+        .stations
+        .iter()
+        .map(|station| {
+            let mut fields = Map::new();
+            fields.insert("id".to_owned(), json!(station.id.as_str()));
+            fields.insert("title".to_owned(), json!(station.title));
+            match &station.gate {
+                Some(StationGate::Ends(gate)) => {
+                    fields.insert("ends".to_owned(), json!(gate.as_str()));
+                }
+                Some(StationGate::Opens(gate)) => {
+                    fields.insert("opens".to_owned(), json!(gate.as_str()));
+                }
+                None => {}
+            }
+            fields.insert("roles".to_owned(), json!(station.roles));
+            Value::Object(fields)
+        })
+        .collect();
+    json!({ "name": line.name, "stations": stations })
+}
+
+/// Each gate of the line, in its order, with the station that holds it, where it stands, and
+/// the approval that passed it.
+fn gate_states(log: &YardLog, line: &Line) -> Value {
+    let given: Vec<Value> = line
+        .stations
+        .iter()
+        .filter_map(|station| Some((station, station.gate.as_ref()?.id())))
+        .map(|(station, gate)| {
+            let mut fields = Map::new();
+            fields.insert("id".to_owned(), json!(gate.as_str()));
+            fields.insert("station".to_owned(), json!(station.id.as_str()));
+            fields.insert("state".to_owned(), json!(gates::state(log, gate).as_str()));
+            if let Some((block, approval)) = gates::passing(log, gate) {
+                let passed = json!({
+                    "block": block.key.to_string(),
+                    "act": act(&approval.act),
+                    "channel": approval.channel.as_str(),
+                });
+                fields.insert("passed".to_owned(), passed);
+            }
+            Value::Object(fields)
+        })
+        .collect();
+    Value::Array(given)
+}
+
+fn deed(deed: &Deed) -> Value {
+    let mut fields = Map::new();
+    fields.insert("act".to_owned(), act(&deed.act));
+    put(
+        &mut fields,
+        "channel",
+        deed.channel.map(|channel| json!(channel.as_str())),
+    );
+    put(
+        &mut fields,
+        "recordedBy",
+        deed.recorder
+            .as_ref()
+            .map(|agent| actor(&Actor::Agent(agent.clone()))),
+    );
+    Value::Object(fields)
+}
+
+fn cycle(cycle: &Cycle) -> Value {
+    let mut fields = Map::new();
+    fields.insert("key".to_owned(), json!(cycle.key.to_string()));
+    fields.insert("station".to_owned(), json!(cycle.station.as_str()));
+    fields.insert("started".to_owned(), act(&cycle.act));
+    put(&mut fields, "head", cycle.head.as_ref().map(|h| json!(h)));
+    put(&mut fields, "end", cycle.end.as_ref().map(cycle_end));
+    Value::Object(fields)
+}
+
+fn cycle_end(end: &CycleEnd) -> Value {
+    let mut fields = Map::new();
+    fields.insert("how".to_owned(), json!(end.how.as_str()));
+    match &end.how {
+        Ending::Gate { gate, approval } => {
+            fields.insert("gate".to_owned(), json!(gate.as_str()));
+            fields.insert("approval".to_owned(), json!(approval.to_string()));
+        }
+        Ending::Stage(stage) => {
+            fields.insert("stage".to_owned(), json!(stage.to_string()));
+        }
+        Ending::Returned(ret) => {
+            fields.insert("return".to_owned(), json!(ret.to_string()));
+        }
+        Ending::Dropped | Ending::Merged => {}
+    }
+    fields.insert("act".to_owned(), act(&end.act));
+    put(&mut fields, "head", end.head.as_ref().map(|h| json!(h)));
+    let commits: Vec<Value> = end.commits.iter().map(commit).collect();
+    fields.insert("commits".to_owned(), Value::Array(commits));
+    Value::Object(fields)
+}
+
+fn commit(commit: &Commit) -> Value {
+    let files: Vec<Value> = commit
+        .files
+        .iter()
+        .map(|file| json!({ "path": file.path, "added": file.added, "removed": file.removed }))
+        .collect();
+    json!({
+        "hash": commit.hash,
+        "subject": commit.subject,
+        "author": commit.author,
+        "at": commit.at.to_string(),
+        "files": files,
+    })
+}
+
+fn pause(pause: &Pause) -> Value {
+    let mut fields = Map::new();
+    fields.insert("key".to_owned(), json!(pause.key.to_string()));
+    fields.insert("cause".to_owned(), json!(pause.cause.as_str()));
+    fields.insert("paused".to_owned(), deed(&pause.deed));
+    put(
+        &mut fields,
+        "since",
+        pause.since.map(|at| json!(at.to_string())),
+    );
+    put(
+        &mut fields,
+        "reason",
+        pause.reason.as_ref().map(|r| json!(r)),
+    );
+    put(&mut fields, "head", pause.head.as_ref().map(|h| json!(h)));
+    if let Some(resume) = &pause.resumed {
+        let mut resumed = deed(&resume.deed);
+        if let Some(model) = &resume.model {
+            resumed["model"] = json!(model);
+        }
+        fields.insert("resumed".to_owned(), resumed);
+    }
+    Value::Object(fields)
+}
+
+fn give_return(ret: &Return) -> Value {
+    let mut fields = Map::new();
+    fields.insert("key".to_owned(), json!(ret.key.to_string()));
+    fields.insert("returned".to_owned(), deed(&ret.deed));
+    fields.insert("from".to_owned(), json!(ret.from.as_str()));
+    fields.insert("to".to_owned(), json!(ret.to.as_str()));
+    fields.insert("reason".to_owned(), json!(ret.reason));
+    put(
+        &mut fields,
+        "rejection",
+        ret.rejection.map(|key| json!(key.to_string())),
+    );
+    put(
+        &mut fields,
+        "issue",
+        ret.issue.map(|key| json!(key.to_string())),
+    );
+    Value::Object(fields)
+}
+
+fn pull(pull: &PullRequest) -> Value {
+    let mut fields = Map::new();
+    fields.insert("key".to_owned(), json!(pull.key.to_string()));
+    fields.insert("act".to_owned(), act(&pull.act));
+    fields.insert("request".to_owned(), json!(pull.request.to_string()));
+    fields.insert("url".to_owned(), json!(pull.url));
+    fields.insert("number".to_owned(), json!(pull.number));
+    fields.insert("state".to_owned(), json!(pull.state));
+    put(
+        &mut fields,
+        "commit",
+        pull.commit.as_ref().map(|c| json!(c)),
+    );
+    Value::Object(fields)
+}

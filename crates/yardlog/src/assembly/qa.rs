@@ -1,0 +1,210 @@
+//! QA (the Feature "Check the work at QA"): an issue's options are QA and each station before
+//! it, and its answer sends the Assembly to the station the person picked; an issue reads as
+//! closed once a later run of its check passes, a later `findings` view no longer holds its
+//! finding, or a task that names it in `closes` is done; the ship request waits while a check
+//! declared at QA has no passing last run or an issue is open; and QA's proof is the `trace`
+//! view recorded in its last cycle.
+
+use serde_json::Value;
+
+use crate::log::{Block, Run, YardLog};
+use crate::record::assembly::Cycle;
+use crate::record::body::{Body, Choice, Issue, TaskState, View};
+use crate::record::keys::{BlockKey, RunKey};
+use crate::record::line::{Line, QA, StationId};
+
+/// What closed an issue.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Closure {
+    /// A later run of the same check, which passed.
+    Run(RunKey),
+    /// A later `findings` view, which no longer holds the finding.
+    View(BlockKey),
+    /// A task that names the issue in `closes`, done, with the commit that completed it.
+    Task {
+        task: BlockKey,
+        commit: Option<String>,
+    },
+}
+
+/// The options of an issue raised on `line`: QA and each station before it, by their titles,
+/// QA first and the earliest last.
+#[must_use]
+pub fn options(line: &Line) -> Vec<Choice> {
+    let at = line.stations.iter().position(|s| s.id.as_str() == QA);
+    let stations = line.stations[..=at.unwrap_or(0)].iter().rev();
+    stations
+        .map(|station| Choice {
+            label: station.title.clone(),
+            detail: Some(if station.id.as_str() == QA {
+                "Keep the Assembly at QA.".to_owned()
+            } else {
+                format!("Send the Assembly back to {}.", station.title)
+            }),
+            recommended: false,
+        })
+        .collect()
+}
+
+/// The station an issue's answer picks on `line` by the label `chosen`.
+#[must_use]
+pub fn picked<'a>(line: &'a Line, chosen: &str) -> Option<&'a StationId> {
+    (line.stations.iter())
+        .find(|station| station.title == chosen)
+        .map(|station| &station.id)
+}
+
+/// Whether the stage file holding the block `key` is one of QA.
+fn at_qa(log: &YardLog, key: BlockKey) -> bool {
+    log.station_of(key).is_some_and(|s| s.as_str() == QA)
+}
+
+/// The runs of QA's stages, in the order they started.
+fn qa_runs(log: &YardLog) -> impl Iterator<Item = &Run> {
+    (log.stages.iter())
+        .filter(|file| at_qa(log, file.stage.key))
+        .flat_map(|file| &file.runs)
+}
+
+/// Every run of Yard Log.
+fn all_runs(log: &YardLog) -> impl Iterator<Item = &Run> {
+    log.stages.iter().flat_map(|file| &file.runs)
+}
+
+/// Whether `run` ended with the exit code 0.
+fn passed(run: &Run) -> bool {
+    run.end.as_ref().is_some_and(|end| end.exit == 0)
+}
+
+/// What closed the issue the question `question` raises, where something did.
+#[must_use]
+pub fn closure(log: &YardLog, question: &Block) -> Option<Closure> {
+    let Body::Question(asked) = &question.current().body else {
+        return None;
+    };
+    let by_its_own = match asked.issue.as_ref()? {
+        Issue::Run(key) => {
+            let failed = all_runs(log).find(|run| run.key == *key)?;
+            (all_runs(log))
+                .filter(|run| run.act.revision > failed.act.revision && run.check == failed.check)
+                .find(|run| passed(run))
+                .map(|run| Closure::Run(run.key))
+        }
+        Issue::Finding { view, rule, node } => {
+            let (_, held) = log.block(*view)?;
+            let since = held.current().act.revision;
+            (log.blocks())
+                .filter(|block| block.current().act.revision > since)
+                .find(|block| match &block.current().body {
+                    Body::Loft(loft) if loft.view == View::Findings => {
+                        !holds(&Value::from(&loft.report), rule, node.as_ref())
+                    }
+                    _ => false,
+                })
+                .map(|block| Closure::View(block.key))
+        }
+        Issue::Review(_) => None,
+    };
+    by_its_own.or_else(|| closed_by_task(log, question.key))
+}
+
+/// The done task that names the issue `key` in `closes`, with the commit that completed it.
+fn closed_by_task(log: &YardLog, key: BlockKey) -> Option<Closure> {
+    log.blocks().find_map(|block| match &block.current().body {
+        Body::Task(task) if task.closes == Some(key) && task.state == TaskState::Done => {
+            Some(Closure::Task {
+                task: block.key,
+                commit: task.commit.clone(),
+            })
+        }
+        _ => None,
+    })
+}
+
+/// Whether the report of a `findings` view holds a finding of `rule` naming `node`, or naming no
+/// node where `node` is none.
+fn holds(report: &Value, rule: &str, node: Option<&crate::record::keys::Key>) -> bool {
+    let findings = report["check"]["findings"]
+        .as_array()
+        .map_or(&[][..], Vec::as_slice);
+    findings.iter().any(|finding| {
+        let subjects = finding["subjects"]
+            .as_array()
+            .map_or(&[][..], Vec::as_slice);
+        finding["rule"] == rule
+            && node.map_or(subjects.is_empty(), |node| {
+                let key = node.to_string();
+                subjects
+                    .iter()
+                    .any(|subject| subject["key"] == key.as_str())
+            })
+    })
+}
+
+/// The questions of QA that raise an issue that is still open.
+#[must_use]
+pub fn open_issues(log: &YardLog) -> Vec<&Block> {
+    (log.blocks())
+        .filter(|block| at_qa(log, block.key))
+        .filter(|block| matches!(&block.current().body, Body::Question(q) if q.issue.is_some()))
+        .filter(|block| closure(log, block).is_none())
+        .collect()
+}
+
+/// The checks declared at QA, each once, in the order declared.
+#[must_use]
+pub fn declared(log: &YardLog) -> Vec<&str> {
+    let all = (log.stages.iter())
+        .filter(|file| at_qa(log, file.stage.key))
+        .filter_map(|file| match &file.stage.current().body {
+            Body::Stage(stage) => Some(&stage.checks),
+            _ => None,
+        })
+        .flatten();
+    let mut checks: Vec<&str> = Vec::new();
+    for check in all {
+        if !checks.contains(&check.as_str()) {
+            checks.push(check);
+        }
+    }
+    checks
+}
+
+/// The last run at QA of `check`, where it ran there.
+#[must_use]
+pub fn last_run<'a>(log: &'a YardLog, check: &str) -> Option<&'a Run> {
+    qa_runs(log)
+        .filter(|run| run.check == check)
+        .max_by_key(|run| (run.act.revision, run.act.at))
+}
+
+/// The checks declared at QA whose last run did not pass: one that never ran, failed, or has no
+/// end, as one interrupted or still running.
+#[must_use]
+pub fn unpassed(log: &YardLog) -> Vec<&str> {
+    (declared(log).into_iter())
+        .filter(|check| !last_run(log, check).is_some_and(passed))
+        .collect()
+}
+
+/// QA's last cycle, where the Assembly reached QA.
+#[must_use]
+pub fn last_cycle(log: &YardLog) -> Option<&Cycle> {
+    (log.assembly()?.cycles_in_order().into_iter()).rfind(|cycle| cycle.station.as_str() == QA)
+}
+
+/// QA's proof: the last `trace` view of QA recorded within QA's last cycle, where one was; none
+/// where QA's last cycle recorded none.
+#[must_use]
+pub fn proof(log: &YardLog) -> Option<&Block> {
+    let cycle = last_cycle(log)?;
+    let from = cycle.act.revision;
+    let to = cycle.end.as_ref().map_or(u64::MAX, |end| end.act.revision);
+    (log.blocks())
+        .filter(|block| at_qa(log, block.key))
+        .filter(
+            |block| matches!(&block.current().body, Body::Loft(loft) if loft.view == View::Trace),
+        )
+        .filter(|block| (from..=to).contains(&block.current().act.revision))
+        .max_by_key(|block| block.current().act.revision)
+}

@@ -3,8 +3,9 @@
 //! main worktree, each of its trees served, and each branch's Yard Log under the tree's `.yard/`,
 //! the tree's current branch's first and those carried from another branch after it, offered
 //! only to read. Above the list come the open submissions of every current branch's Yard Log.
-//! What the list says of a Yard Log is kept with the stamp of its root file, which each write to
-//! the Yard Log rewrites, and read again only once that stamp moves.
+//! What the list says of a Yard Log is kept with the stamps of its root file, which each write to
+//! the Yard Log rewrites, and of its labels file, which a publish writes, and read again only once
+//! either stamp moves.
 
 pub mod inherited;
 
@@ -14,10 +15,13 @@ use std::path::PathBuf;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use serde_json::{Value, json};
+use yardlog::actor::identity::session_key;
+use yardlog::assembly::standing::{Standing, State, standing};
 use yardlog::codec::ROOT;
+use yardlog::codec::labels::LABELS;
 use yardlog::log::{Block, Submission};
 use yardlog::record::body::Body;
-use yardlog::{YardLog, query};
+use yardlog::{Time, YardLog, query};
 use yardlog_store::git::YardGit;
 use yardlog_store::home::Home;
 use yardlog_store::session::branches;
@@ -26,7 +30,7 @@ use yardlog_store::{Held, Place, YARD, YardStore};
 use super::watch::{FileStamp, stamp_of};
 use crate::yard::failure::Failure;
 use crate::yard::page::render::{act, actor};
-use crate::yard::page::{self, served};
+use crate::yard::page::{self, served, sessions};
 use inherited::{Inherited, distinct, distinct_count, page};
 
 /// The repository a worktree belongs to, named by the top of its main worktree.
@@ -71,9 +75,10 @@ fn open(log: &YardLog) -> Vec<(&Submission, Vec<&Block>)> {
 }
 
 /// What the list said of one Yard Log: its entry and the open submissions it added, as they were
-/// when its root file had `stamp`, read as inherited or not.
+/// when its root file and its labels file, where it had one, had `stamp`, read as inherited or
+/// not.
 struct Entry {
-    stamp: FileStamp,
+    stamp: (FileStamp, Option<FileStamp>),
     inherited: bool,
     summary: Value,
     waits: Vec<Value>,
@@ -90,8 +95,8 @@ impl Entries {
     }
 
     /// The entry of `branch`'s Yard Log in `place`'s tree and the open submissions it adds: the
-    /// one kept while its root file keeps its stamp, or read again. One that could not be read
-    /// is not kept, so that the next list tries again.
+    /// one kept while its root file and its labels file keep their stamps, or read again. One
+    /// that could not be read is not kept, so that the next list tries again.
     fn entry(
         &self,
         place: &Place,
@@ -100,8 +105,13 @@ impl Entries {
         read: impl FnOnce() -> (Value, Vec<Value>),
     ) -> (Value, Vec<Value>) {
         let key = (place.tree.clone(), branch.to_owned());
-        let root = place.tree.join(YARD).join(branch).join(ROOT);
-        let stamp = fs::metadata(root).ok().map(|meta| stamp_of(&meta));
+        let folder = place.tree.join(YARD).join(branch);
+        let stamp_at = |name| {
+            fs::metadata(folder.join(name))
+                .ok()
+                .map(|meta| stamp_of(&meta))
+        };
+        let stamp = stamp_at(ROOT).map(|root| (root, stamp_at(LABELS)));
         let mut kept = self.kept();
         if let (Some(stamp), Some(entry)) = (stamp, kept.get(&key))
             && entry.stamp == stamp
@@ -162,6 +172,7 @@ fn gather(home: &Home, port: u16, entries: &Entries) -> Result<Gathered, Failure
         let repository = repository(&place);
         let held = repositories.entry(repository.clone()).or_default();
         let mut logs = Vec::new();
+        let mut assemblies = Vec::new();
         for branch in branches(&place.tree)? {
             let inherited = place.branch.as_deref() != Some(branch.as_str());
             let (summary, added) = entries.entry(&place, &branch, inherited, || {
@@ -174,7 +185,12 @@ fn gather(home: &Home, port: u16, entries: &Entries) -> Result<Gathered, Failure
             );
             seen.insert((place.tree.clone(), branch));
             waits.extend(added);
-            if inherited {
+            if summary.get("assembly").is_some() {
+                // An Assembly is listed with its tree, whichever branch the tree is on.
+                let mut summary = summary;
+                heard(&mut summary["assembly"], home);
+                assemblies.push(summary);
+            } else if inherited {
                 let mut entry = summary;
                 entry["tree"] = json!(place.tree.display().to_string());
                 let main = is_main(&place);
@@ -184,10 +200,15 @@ fn gather(home: &Home, port: u16, entries: &Entries) -> Result<Gathered, Failure
                 logs.push(summary);
             }
         }
+        assemblies.sort_by_cached_key(|entry| {
+            let started = entry["assembly"]["startedAt"].as_str().unwrap_or_default();
+            std::cmp::Reverse((started.to_owned(), entry["key"].to_string()))
+        });
         held.trees.push(json!({
             "tree": place.tree.display().to_string(),
             "main": is_main(&place),
             "branch": place.branch,
+            "assemblies": assemblies,
             "logs": logs,
         }));
     }
@@ -303,7 +324,8 @@ fn fields(
     if let Some(closed) = &root.closed {
         fields["closedAt"] = json!(closed.at.to_string());
     }
-    if inherited || root.closed.is_some() {
+    let assembly = root.assembly.is_some();
+    if !assembly && (inherited || root.closed.is_some()) {
         return fields;
     }
     let log = match store.read() {
@@ -314,6 +336,16 @@ fn fields(
             return fields;
         }
     };
+    if let Some(mut entry) = assembly_entry(&log) {
+        // A labels file that does not read gives no label, as before a publish wrote one.
+        if let Ok(Some(labels)) = store.labels() {
+            entry["label"] = json!(labels.label.to_string());
+        }
+        fields["assembly"] = entry;
+    }
+    if inherited || root.closed.is_some() {
+        return fields;
+    }
     let mut count = 0;
     for (submission, blocks) in open(&log) {
         count += blocks.len();
@@ -335,6 +367,67 @@ fn fields(
     }
     fields["waiting"] = json!(count);
     fields
+}
+
+/// What the list says of the Assembly whose Yard Log is `log`: its name, the short form of its
+/// key, when it started, and where it stands, with what paused it while it is paused. It is kept
+/// until the root changes, with the sessions of its agents, by which [`heard`] reads at each
+/// listing whether they all went unheard.
+fn assembly_entry(log: &YardLog) -> Option<Value> {
+    let standing = standing(log, false)?;
+    let agents: Vec<String> = (standing.sessions.iter())
+        .map(|agent| session_key(&agent.host, &agent.session))
+        .collect();
+    let assembly = standing.assembly;
+    let started = assembly
+        .cycles
+        .first()
+        .map_or(&log.root.opened, |cycle| &cycle.act);
+    let mut entry = json!({
+        "short": log.root.key.short(),
+        "name": assembly.name,
+        "state": standing.state.as_str(),
+        "waiting": standing.waiting,
+        "startedAt": started.at.to_string(),
+        "sessions": agents,
+        "acted": standing.acted.map(|at| at.to_string()),
+    });
+    if let Some((_, station)) = standing.station.and_then(|id| assembly.line.station(id)) {
+        entry["station"] = json!(station.id.as_str());
+        entry["stationTitle"] = json!(station.title);
+    }
+    if let Some(pause) = assembly.open_pause() {
+        entry["pausedBy"] = json!(pause.cause.as_str());
+    }
+    Some(entry)
+}
+
+/// The Assembly of the list `entry` as it reads now: paused by an interruption, since the last of
+/// its agents was heard or changed it, where it is at work and all of them went unheard; with the
+/// sessions and the last change it was kept with taken out.
+fn heard(entry: &mut Value, home: &Home) {
+    let Some(fields) = entry.as_object_mut() else {
+        return;
+    };
+    let agents = fields.remove("sessions").unwrap_or_default();
+    let acted: Option<Time> =
+        (fields.remove("acted")).and_then(|at| at.as_str().and_then(|text| text.parse().ok()));
+    let Ok(now) = crate::yard::now() else {
+        return;
+    };
+    if entry["state"] != State::AtWork.as_str() {
+        return;
+    }
+    let sessions = sessions::Heard::read(home);
+    let heard: Vec<Option<Time>> = (agents.as_array().into_iter().flatten())
+        .filter_map(Value::as_str)
+        .map(|key| sessions.of(key))
+        .collect();
+    if let Some(since) = Standing::interruption(&heard, acted, now) {
+        entry["state"] = json!(State::Paused.as_str());
+        entry["pausedBy"] = json!("interruption");
+        entry["since"] = json!(since.to_string());
+    }
 }
 
 /// What `block` asks the person: its id, its kind, and its question's prompt or its approval's

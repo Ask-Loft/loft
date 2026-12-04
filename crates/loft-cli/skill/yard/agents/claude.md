@@ -8,7 +8,7 @@ Task capture is attempted before the native task call returns, in the same order
 Yard captures. A new task uses the stage selected before its native creation runs. Waiting for
 a question or plan decision leaves later captures free to run.
 
-You reach it through six tools:
+You reach it through seven tools:
 
 | Tool | What it does |
 | --- | --- |
@@ -18,6 +18,7 @@ You reach it through six tools:
 | `mcp__loft__yard_withdraw` | Withdraws a `submission` that no longer needs answers. |
 | `mcp__loft__yard_close` | Closes Yard Log once the branch's work is finished. |
 | `mcp__loft__yard_published` | On the base branch, records the publish that followed a merge in the Yard Log of the `branch` the merge brought in, with an optional `note` in Markdown. |
+| `mcp__loft__yard_assembly` | Acts on the branch's Assembly: the `action` `start` starts one, with an optional `name`; `back` sends it back to an earlier station, `to`, with the person's `reason`; `pause` pauses it, with the person's `reason` where they gave one; and `resume` resumes the person's pause, as the `assembly` skill describes. A `loft` older than the plugin may not offer it. |
 
 The tools run for your host, session and optional subagent. Do not supply another agent's
 identity or write answers or outcomes on the person's behalf.

@@ -12,9 +12,11 @@ mod graph_copies;
 mod trace;
 mod words;
 
+use std::collections::BTreeSet;
 use std::path::Path;
 
 use loftspec::change::publish::{ReadTree, RepoState};
+use loftspec::identity::Key;
 use loftspec_store::repository::{GitCommand, MergeBase, Repository as _};
 use serde_json::{Value, json};
 use yardlog::Time;
@@ -26,6 +28,22 @@ use crate::machine::version;
 use crate::stop::Stop;
 use crate::tree::opened::Opened;
 use crate::tree::{base, check, status};
+
+/// Each node and decision whose key is one of `keys` that the specification under `tree` holds,
+/// with its key, its label and its name, in the order of their keys; none where the tree holds no
+/// specification that reads.
+pub fn named(tree: &Path, keys: &BTreeSet<Key>) -> Option<Value> {
+    let opened = Opened::open(tree).ok()?;
+    let read = ReadTree::read(&opened.files).ok()?;
+    let Value::Object(named) = graph::named(read.document(), keys) else {
+        return None;
+    };
+    let nodes = named.into_iter().map(|(key, mut node)| {
+        node["key"] = Value::String(key);
+        node
+    });
+    Some(Value::Array(nodes.collect()))
+}
 
 /// Computes the `loft` views of a batch over the tree under `tree`, the directory the command
 /// runs in, whose `spec/` the matching commands run there read; at `at`, comparing with `base`

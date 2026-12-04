@@ -1,0 +1,240 @@
+//! An Assembly's records through the commands: a task serves, and a decision bears on, spec nodes
+//! the tree holds, which a read names with their labels; an agent works one task at a time; a
+//! decision says who took it; and a read gives each cycle's figures and the Assembly's.
+
+use serde_json::{Value, json};
+
+use super::specify::{SHARE, STORE_A_SHELF, STORE_A_SHELF_KEY};
+use super::{ASK_AT_ORDER, approve, assembly, gated, specified, specifying, started, started_with};
+use crate::common::served::Served;
+use crate::common::snapshot::snapshot;
+use crate::common::yard::events::{event, post};
+use crate::common::yard::{Yard, block};
+
+/// The Requirement of the Reading List labeled RQ-2.
+const RQ_2: &str = "00000000-0000-4000-8000-00000000002b";
+/// A key no node or decision of the Reading List carries.
+const NOWHERE: &str = "01a2fc00-0000-7000-8000-000000000001";
+
+/// The task `id` at Order in the state `state`, serving `serves`.
+fn task(id: &str, state: &str, serves: &[&str]) -> String {
+    json!([{"id": id, "kind": "task", "stage": "order", "title": id, "state": state,
+            "serves": serves}])
+    .to_string()
+}
+
+/// The decision `id` at Order taken by `taker`, with `more` fields.
+fn decision(id: &str, taker: &str, more: &Value) -> String {
+    let mut decision = json!({"id": id, "kind": "decision", "stage": "order", "title": id,
+                              "consequence": "So it is.", "takenBy": taker});
+    for (name, value) in more.as_object().unwrap() {
+        decision[name] = value.clone();
+    }
+    json!([decision]).to_string()
+}
+
+/// The messages of a refused document's errors.
+fn errors(refused: &Value) -> Vec<String> {
+    refused["errors"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|error| error["message"].as_str().unwrap().to_owned())
+        .collect()
+}
+
+/// Who took the decision `id`, as session `s1`'s read gives it.
+fn taken_by(yard: &Yard, id: &str) -> Value {
+    block(&yard.read("s1", &[]), id)["version"]["body"]["takenBy"].clone()
+}
+
+#[test]
+fn a_task_naming_a_node_the_tree_does_not_hold_is_refused_naming_the_key() {
+    let yard = started_with(Yard::with_spec());
+    let before = snapshot(&yard.scratch.0.join(".yard"));
+    let refused = yard.write("s1", &task("t1", "open", &[RQ_2, NOWHERE]), &[]);
+    assert_eq!(refused["outcome"], "refused", "{refused}");
+    let errors = errors(&refused);
+    assert_eq!(errors.len(), 1, "{errors:?}");
+    assert!(errors[0].contains("field `serves`"), "{}", errors[0]);
+    assert!(errors[0].contains(NOWHERE), "{}", errors[0]);
+    assert_eq!(snapshot(&yard.scratch.0.join(".yard")), before);
+}
+
+#[test]
+fn a_decision_naming_a_node_the_tree_does_not_hold_is_refused_naming_the_key() {
+    let yard = started_with(Yard::with_spec());
+    let more = json!({"bearsOn": [NOWHERE]});
+    let refused = yard.write("s1", &decision("d1", "agent", &more), &[]);
+    assert_eq!(refused["outcome"], "refused", "{refused}");
+    let errors = errors(&refused);
+    assert!(errors[0].contains("field `bearsOn`"), "{}", errors[0]);
+    assert!(errors[0].contains(NOWHERE), "{}", errors[0]);
+}
+
+#[test]
+fn a_read_gives_each_node_a_task_serves_with_its_label() {
+    let yard = started_with(Yard::with_spec());
+    let written = yard.write("s1", &task("t1", "open", &[RQ_2]), &[]);
+    assert_eq!(written["outcome"], "written", "{written}");
+    let assembly = assembly(&yard);
+    let nodes = assembly["nodes"].as_array().unwrap();
+    assert_eq!(nodes.len(), 1, "{assembly}");
+    assert_eq!(nodes[0]["key"], RQ_2, "{assembly}");
+    assert_eq!(nodes[0]["label"], "RQ-2", "{assembly}");
+    assert!(nodes[0]["name"].is_string(), "{assembly}");
+}
+
+#[test]
+fn an_agent_making_a_second_task_active_is_refused_naming_its_active_task_and_no_file_is_changed() {
+    let yard = started();
+    let written = yard.write("s1", &task("t1", "active", &[]), &[]);
+    assert_eq!(written["outcome"], "written", "{written}");
+    let before = snapshot(&yard.scratch.0.join(".yard"));
+    let refused = yard.write("s1", &task("t2", "active", &[]), &[]);
+    assert_eq!(refused["outcome"], "refused", "{refused}");
+    assert!(errors(&refused)[0].contains("`t1`"), "{refused}");
+    assert_eq!(snapshot(&yard.scratch.0.join(".yard")), before);
+}
+
+#[test]
+fn a_subagent_s_active_task_does_not_hold_back_its_main_agent() {
+    let yard = started();
+    let sub = ["--agent", "a1", "--agent-type", "Explore"];
+    let written = yard.write("s1", &task("t1", "active", &[]), &sub);
+    assert_eq!(written["outcome"], "written", "{written}");
+    let written = yard.write("s1", &task("t2", "active", &[]), &[]);
+    assert_eq!(written["outcome"], "written", "{written}");
+}
+
+#[test]
+fn a_decision_written_as_the_agent_s_records_the_model_its_session_s_events_last_gave_for_it() {
+    let yard = started();
+    let served = Served::start(&yard, &["--tree", &yard.scratch.0.display().to_string()]);
+    let request = |second: u32, model: &str, agent: Option<Value>| {
+        let mut more = json!({"model": model, "tokens": {"input": 1, "output": 1}});
+        if let Some(agent) = agent {
+            more["agent"] = agent;
+        }
+        event(&yard, "request", second, &more)
+    };
+    post(
+        &served,
+        &[
+            request(1, "claude-sonnet-5-5", None),
+            request(2, "claude-opus-5-5", None),
+            request(
+                3,
+                "claude-haiku-5-5",
+                Some(json!({"id": "a1", "type": "Explore"})),
+            ),
+        ],
+    );
+    let written = yard.write("s1", &decision("d1", "agent", &json!({})), &[]);
+    assert_eq!(written["outcome"], "written", "{written}");
+    let taken = taken_by(&yard, "d1");
+    assert_eq!(taken["session"], "s1", "{taken}");
+    assert_eq!(taken["model"], "claude-opus-5-5", "{taken}");
+}
+
+#[test]
+fn a_decision_names_the_person_who_answered_its_question_else_the_person_behind_the_session() {
+    let mut yard = started();
+    yard.write("s1", ASK_AT_ORDER, &["--send"]);
+    let answers = json!([{"block": "q1", "labels": ["Top"]}]).to_string();
+    assert_eq!(yard.answer("s1", &answers)["outcome"], "answered");
+    yard.git = (yard.git.clone())
+        .with_config("user.name", "Bea Writer")
+        .with_config("user.email", "bea@example.com");
+    let settles = decision("d1", "person", &json!({"question": "q1"}));
+    assert_eq!(yard.write("s1", &settles, &[])["outcome"], "written");
+    let alone = decision("d2", "person", &json!({}));
+    assert_eq!(yard.write("s1", &alone, &[])["outcome"], "written");
+    assert_eq!(taken_by(&yard, "d1")["name"], "Ada Reader");
+    assert_eq!(taken_by(&yard, "d2")["name"], "Bea Writer");
+    assert_eq!(taken_by(&yard, "d2")["email"], "bea@example.com");
+}
+
+#[test]
+fn a_read_gives_each_cycle_s_figures_and_the_assembly_s_decisions_by_who_took_them() {
+    let yard = started();
+    yard.write("s1", &decision("d1", "agent", &json!({})), &[]);
+    yard.write("s1", &decision("d2", "person", &json!({})), &[]);
+    yard.write(
+        "s1",
+        &gated("intent", "order", "intent-agreed"),
+        &["--send"],
+    );
+    approve(&yard, "intent");
+    let assembly = assembly(&yard);
+    let order = &assembly["cycles"][0];
+    assert_eq!(order["station"], "order");
+    assert_eq!(order["decisions"], json!({"person": 1, "agent": 1}));
+    assert_eq!(
+        order["people"],
+        json!([{"name": "Ada Reader", "email": "ada@example.com"}])
+    );
+    for figure in ["atWork", "waiting", "paused", "revisions"] {
+        assert!(order[figure].is_u64(), "{figure}: {order}");
+    }
+    let figures = &assembly["figures"];
+    assert_eq!(figures["cycles"], 2);
+    assert_eq!(figures["decisions"], json!({"person": 1, "agent": 1}));
+    assert_eq!(figures["stations"][0]["station"], "order");
+    assert_eq!(figures["stations"][0]["cycles"], 1);
+    assert_eq!(figures["stations"][1]["cycles"], 1);
+    assert_eq!(figures["stations"][2]["cycles"], 0);
+    assert_eq!(figures["returns"], json!([]));
+}
+
+#[test]
+fn the_figures_give_each_return_and_each_approved_spec_diff_with_what_it_grew_by() {
+    let yard = specifying(Yard::with_spec());
+    yard.scratch.edit(
+        SHARE,
+        "An edit made through the link is refused.",
+        "An edit made through the link is refused, and the link says so.",
+    );
+    yard.write("s1", &specified("view", "spec"), &["--send"]);
+    approve(&yard, "spec");
+    let back = ["assembly", "back", "--session", "s1", "--to", "specify"];
+    let output = yard.run(&[&back[..], &["--reason", "Retire the shelf file."]].concat());
+    assert!(output.status.success());
+    yard.scratch
+        .edit(STORE_A_SHELF, "  kind: accepted\n", "  kind: retired\n");
+    yard.scratch.edit(
+        STORE_A_SHELF,
+        "  outcome: \"One JSON file per shelf.\"\n",
+        "  outcome: \"One JSON file per shelf.\"\n  rationale: \"Shelves move to a database.\"\n",
+    );
+    // The approval keeps its place, so the new view goes before it, right after the first.
+    let again = json!([
+        {"id": "view-again", "kind": "loft", "stage": "specify", "view": "spec-change",
+         "after": "view"},
+        {"id": "spec", "kind": "approval", "stage": "specify", "title": "spec",
+         "markdown": "Agreed, with the shelf file retired.", "gate": "spec-approved"}
+    ]);
+    let sent = yard.write("s1", &again.to_string(), &["--send"]);
+    assert_eq!(sent["outcome"], "written", "{sent}");
+    approve(&yard, "spec");
+    let assembly = assembly(&yard);
+    let figures = &assembly["figures"];
+    let returns = figures["returns"].as_array().unwrap();
+    assert_eq!(returns.len(), 1, "{figures}");
+    assert_eq!(
+        (&returns[0]["from"], &returns[0]["to"]),
+        (&json!("build"), &json!("specify"))
+    );
+    let diffs = figures["specDiffs"].as_array().unwrap();
+    assert_eq!(diffs.len(), 2, "{figures}");
+    assert_eq!(
+        diffs[0]["counts"],
+        json!([{"kind": "criterion", "added": 0, "changed": 1, "removed": 0}])
+    );
+    assert!(diffs[0].get("grew").is_none(), "{figures}");
+    let grew: Vec<&Value> = (diffs[1]["grew"].as_array().unwrap().iter())
+        .map(|node| &node["key"])
+        .collect();
+    assert_eq!(grew, [&json!(STORE_A_SHELF_KEY)], "{figures}");
+    assert_eq!(figures["stations"][1]["cycles"], 2, "{figures}");
+}

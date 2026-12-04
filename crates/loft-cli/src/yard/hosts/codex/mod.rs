@@ -6,6 +6,7 @@ mod context;
 mod delivery;
 mod guard;
 mod notification_state;
+mod runs;
 mod state;
 mod tasks;
 mod translate;
@@ -191,6 +192,9 @@ fn handle(hook: &translate::Hook, port: u16) -> Result<Value> {
     let agent = guard::agent(hook, &files);
     let (guarded, watched) = guard::judge(hook, agent.as_ref(), call.as_ref());
     let made = guard::made(hook, agent.as_ref(), &files);
+    // Yard Log takes a run's start and end under its own lock, before the session's is taken.
+    let run = runs::start(hook, agent.as_ref(), guarded.as_ref());
+    runs::end(hook, agent.as_ref(), &files);
     let mut told = Vec::new();
     let (caller, disposition, ended, guarded) = files.update(|state| {
         let caller = hook.caller(state);
@@ -217,6 +221,7 @@ fn handle(hook: &translate::Hook, port: u16) -> Result<Value> {
         usage::record(hook, state)?;
         state.keep(events);
         guard::watch(hook, state, watched);
+        runs::keep(hook, state, run);
         guard::keep_made(&made, hook, agent.as_ref(), state);
         let guarded = guard::keep(guarded, hook, agent.as_ref(), state);
         if hook.kind() == translate::HookKind::UserPromptSubmit {

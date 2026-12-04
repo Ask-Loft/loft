@@ -130,8 +130,10 @@ fn the_main_agent_and_each_type_of_subagent_have_their_counts_for_each_model() {
     assert_eq!(
         sums["agents"],
         json!([
-            { "who": "main agent", "model": "opus", "tokens": counts(71, 902, 13, 44) },
-            { "who": "Explore", "model": "haiku", "tokens": counts(30, 100, 0, 10) },
+            { "who": "main agent", "model": "opus", "provider": "unknown",
+              "tokens": counts(71, 902, 13, 44), "others": {} },
+            { "who": "Explore", "model": "haiku", "provider": "unknown",
+              "tokens": counts(30, 100, 0, 10), "others": {} },
         ])
     );
 }
@@ -168,7 +170,12 @@ fn with_no_totals_file_nothing_is_counted() {
 #[test]
 fn a_zero_cache_write_is_summed_as_its_totals_file_gives_it_whatever_the_host_or_format() {
     for host in ["codex", "claude-code"] {
-        for format in [None, Some("yardtokens/1"), Some("yardtokens/2")] {
+        for format in [
+            None,
+            Some("yardtokens/1"),
+            Some("yardtokens/2"),
+            Some("yardtokens/3"),
+        ] {
             let mut file = codex_totals();
             file["host"] = json!(host);
             if let Some(format) = format {
@@ -186,7 +193,7 @@ fn a_zero_cache_write_is_summed_as_its_totals_file_gives_it_whatever_the_host_or
 #[test]
 fn a_totals_file_of_a_newer_format_is_left_out_of_the_sums_and_makes_them_partial() {
     let mut newer = other("two", &counts(5, 0, 0, 1));
-    newer["format"] = json!("yardtokens/3");
+    newer["format"] = json!("yardtokens/4");
     let sums = sums(&[other("one", &counts(2, 0, 0, 3)), newer], &[]);
     assert_eq!(sums["all"]["input"], 2);
     assert_eq!(sums["all"]["output"], 3);

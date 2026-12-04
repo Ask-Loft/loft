@@ -2,7 +2,9 @@
 //! kind's fields. Reading a batch checks each block against its kind alone; the rules that
 //! need Yard Log are applied when the batch is written.
 
+mod assembly;
 mod fields;
+mod summary;
 
 use serde_json::Value;
 
@@ -10,10 +12,12 @@ use crate::record::body::{
     Approval, Choice, Kind, Note, Plan, Question, Reason, Stage, Status, Task, TaskState, TaskType,
     Tone, View,
 };
-use crate::record::keys::Handle;
+use crate::record::keys::{Handle, Key};
 
+pub use assembly::{IssueInput, Taker};
 pub use fields::Fault;
 use fields::Fields;
+pub use summary::{SummaryInput, split as split_summaries};
 
 /// One block of a batch.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -31,15 +35,27 @@ pub struct Input {
 pub enum Request {
     Stage(Stage),
     Note(Note),
-    Question(Question),
+    Question {
+        question: Question,
+        /// What an issue of QA stands on, as the agent named it.
+        issue: Option<IssueInput>,
+    },
     Approval(Approval),
     Decision {
         title: String,
         consequence: String,
         /// The question it settles, by its id.
         question: Option<Handle>,
+        /// Who the agent says took it, in an Assembly.
+        taken_by: Option<Taker>,
+        /// The spec nodes it bears on, by their keys.
+        bears_on: Vec<Key>,
     },
-    Task(Task),
+    Task {
+        task: Task,
+        /// The issue it closes, by the question's id.
+        closes: Option<Handle>,
+    },
     Plan(Plan),
     Loft(LoftRequest),
 }
@@ -50,10 +66,10 @@ impl Request {
         match self {
             Self::Stage(_) => Kind::Stage,
             Self::Note(_) => Kind::Note,
-            Self::Question(_) => Kind::Question,
+            Self::Question { .. } => Kind::Question,
             Self::Approval(_) => Kind::Approval,
             Self::Decision { .. } => Kind::Decision,
-            Self::Task(_) => Kind::Task,
+            Self::Task { .. } => Kind::Task,
             Self::Plan(_) => Kind::Plan,
             Self::Loft(_) => Kind::Loft,
         }
@@ -113,7 +129,13 @@ fn read_block(item: &Value, index: usize) -> Result<Input, Vec<Fault>> {
     if id.is_none() && !map.contains_key("id") {
         fields.fault("id", "is required");
     }
-    let kind = fields.word("kind", Kind::parse, &Kind::words());
+    let kind = if map.get("kind").and_then(Value::as_str) == Some("assembly") {
+        fields.raw("kind");
+        fields.fault("kind", fields::ASSEMBLY_SECTION);
+        None
+    } else {
+        fields.word("kind", Kind::parse, &Kind::words())
+    };
     if kind.is_none() && !map.contains_key("kind") {
         fields.fault("kind", "is required");
     }
@@ -157,6 +179,8 @@ fn request(kind: Kind, fields: &mut Fields<'_>) -> Request {
             status: fields
                 .word("status", Status::parse, &Status::words())
                 .unwrap_or(Status::Planned),
+            station: fields.station("station"),
+            checks: fields.texts("checks"),
         }),
         Kind::Note => Request::Note(Note {
             title: fields.optional_text("title"),
@@ -167,35 +191,77 @@ fn request(kind: Kind, fields: &mut Fields<'_>) -> Request {
             tone: fields.word("tone", Tone::parse, &Tone::words()),
             folded: fields.flag("folded"),
         }),
-        Kind::Question => Request::Question(question(fields)),
+        Kind::Question => {
+            let issue = fields.issue();
+            let question = if issue.is_some() {
+                issued(fields)
+            } else {
+                question(fields)
+            };
+            Request::Question { question, issue }
+        }
         Kind::Approval => Request::Approval(Approval {
             title: fields.text("title"),
             markdown: fields.markdown("markdown"),
+            gate: fields.gate(),
         }),
         Kind::Decision => Request::Decision {
             title: fields.text("title"),
             consequence: fields.markdown("consequence"),
             question: fields.handle("question"),
+            taken_by: fields.taker(),
+            bears_on: fields.keys("bearsOn"),
         },
-        Kind::Task => Request::Task(Task {
-            assignee: fields.assignee(),
-            title: fields.text("title"),
-            detail: fields.optional_text("detail"),
-            state: fields
-                .word("state", TaskState::parse, &TaskState::words())
-                .unwrap_or(TaskState::Open),
-            kind: fields
-                .word("type", TaskType::parse, &TaskType::words())
-                .unwrap_or(TaskType::Regular),
-        }),
+        Kind::Task => Request::Task {
+            task: Task {
+                assignee: fields.assignee(),
+                title: fields.text("title"),
+                detail: fields.optional_text("detail"),
+                state: fields
+                    .word("state", TaskState::parse, &TaskState::words())
+                    .unwrap_or(TaskState::Open),
+                kind: fields
+                    .word("type", TaskType::parse, &TaskType::words())
+                    .unwrap_or(TaskType::Regular),
+                serves: fields.keys("serves"),
+                closes: None,
+                commit: None,
+            },
+            closes: fields.handle("closes"),
+        },
         Kind::Plan => Request::Plan(Plan {
             title: fields.text("title"),
             markdown: fields.markdown("markdown"),
             path: fields.relative_path("path"),
             plan_mode: fields.flag("planMode"),
             preapproves_spec_edits: fields.flag("preapprovesSpecEdits"),
+            gate: fields.gate(),
         }),
         Kind::Loft => Request::Loft(loft(fields)),
+    }
+}
+
+/// A question that raises an issue: its options are the stations the issue may go to, which the
+/// write gives it, so it names none of its own.
+fn issued(fields: &mut Fields<'_>) -> Question {
+    if fields.raw("options").is_some() {
+        fields.fault(
+            "options",
+            "an issue's options are QA and each station before it, which `loft` gives: write none",
+        );
+    }
+    if fields.flag("multiple") {
+        fields.fault("multiple", "an issue goes to one station");
+    }
+    Question {
+        prompt: fields.text("prompt"),
+        header: fields.text("header"),
+        context: fields.optional_text("context"),
+        options: Vec::new(),
+        multiple: false,
+        own_words: fields.flag("ownWords"),
+        roles: fields.texts("roles"),
+        issue: None,
     }
 }
 
@@ -236,6 +302,8 @@ fn question(fields: &mut Fields<'_>) -> Question {
         options,
         multiple,
         own_words,
+        roles: fields.texts("roles"),
+        issue: None,
     }
 }
 

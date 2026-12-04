@@ -307,6 +307,39 @@ test("a model request's event is posted once its response ends, with the model, 
   ])
 })
 
+test("a model request's event carries Claude Code's version and the provider its session signs in through, and no other event does", async ($, on) => {
+  const w = world(on)
+  on('turn.step', async function* () {
+    return RESPONSE as never
+  })
+  on('session.version', () => ({ value: { version: '2.1.334' } }) as never)
+  on('session.identity', () => ({ value: { kind: 'bedrock', email: 'someone@example.com' } }) as never)
+  await start($)
+  await $.turn.start({ text: 'go', turnId: 't1' })
+  await step($)
+  await w.clock.settle()
+  const posted = events(w).map(({ kind, hostVersion, provider }) => ({ kind, hostVersion, provider }))
+  expect(posted).toEqual([
+    { kind: 'turn.start', hostVersion: undefined, provider: undefined },
+    { kind: 'request', hostVersion: '2.1.334', provider: 'bedrock' },
+  ])
+  expect(JSON.stringify(events(w))).not.toContain('someone@example.com')
+})
+
+test("a model request's event leaves out the provider where the session's way of signing in names none", async ($, on) => {
+  const w = world(on)
+  on('turn.step', async function* () {
+    return RESPONSE as never
+  })
+  on('session.identity', () => ({ value: { kind: 'none' } }) as never)
+  await start($)
+  await step($)
+  await w.clock.settle()
+  const [request] = events(w).filter(event => event.kind === 'request')
+  expect(request).toBeDefined()
+  expect('provider' in request!).toBe(false)
+})
+
 test("no event holds the prompt, the agent's text, a tool call's input or its result", async ($, on) => {
   const w = world(on)
   on('turn.step', async function* () {

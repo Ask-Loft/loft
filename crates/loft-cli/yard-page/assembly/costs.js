@@ -1,0 +1,181 @@
+// An Assembly's costs: the tokens view of its Yard Log with the breakdowns an Assembly adds. The
+// four counts in all, then one table: by station with each cycle beneath its station's sum, by
+// gate with each round beneath and the requests under no gate, by stage, by task and under no
+// task, by spec node, each agent apart, by model and provider, by session, and while waiting on
+// the person; then every other count the hosts reported, a count none reported as not reported;
+// and what the costs leave out. Every sum is the page server's: the page adds no counts itself.
+// Opened at a cycle, the costs mark that cycle's row.
+
+import { h } from '../dom.js';
+import { hostName, when } from '../format.js';
+import { stationTitles } from './assembly.js';
+import { blocksByKey, decidedVersions } from '../activity/yard-log.js';
+import { gatedBlock, nodesOf } from './records.js';
+import { COUNTERS, any } from '../activity/token-counts.js';
+import { named } from '../loft/index.js';
+import { breakdowns, sessionName, totals } from '../activity/tokens.js';
+
+/** The counters a host may report beside the four counts, with their words. */
+const OTHERS = [
+  ['cacheWrite5m', 'Cache writes kept 5 minutes'],
+  ['cacheWrite1h', 'Cache writes kept 1 hour'],
+  ['webSearches', 'Web searches'],
+  ['webFetches', 'Web fetches'],
+  ['thinking', 'Thinking tokens'],
+];
+
+/** What the costs leave out, said plainly. */
+export const LEFT_OUT =
+  'Requests made before the Assembly started, and requests made in a host with no Yard adapter, are not counted.';
+
+/**
+ * By station, each station's sum with each of its cycles beneath it, the picked one marked.
+ * @param {any} sums
+ * @param {any} assembly
+ * @param {string | undefined} picked
+ */
+function byStation(sums, assembly, picked) {
+  const titles = stationTitles(assembly);
+  const cycles = new Map((sums.cycles ?? []).map((/** @type {any} */ each) => [each.cycle, each.tokens]));
+  return (sums.stations ?? []).flatMap((/** @type {any} */ station) => {
+    const its = (assembly.cycles ?? []).filter((/** @type {any} */ cycle) => cycle.station === station.station);
+    return [
+      [titles.get(station.station) ?? station.station, station.tokens],
+      ...its
+        .filter((/** @type {any} */ cycle) => cycles.has(cycle.key))
+        .map((/** @type {any} */ cycle, /** @type {number} */ index) => [
+          h('span', { id: `costs-cycle-${cycle.key}` }, `Cycle ${index + 1}, from ${when(cycle.started.at)}`),
+          cycles.get(cycle.key),
+          cycle.key === picked ? 'within is-picked' : 'within',
+        ]),
+    ];
+  });
+}
+
+/**
+ * By gate, each gate's sum with each round beneath it, as the version of its block the round
+ * closed as and that version's verdict; then the requests under no gate.
+ * @param {any} log
+ * @param {any} sums
+ */
+function byGate(log, sums) {
+  const rows = (sums.gates ?? []).flatMap((/** @type {any} */ gate) => {
+    const block = gatedBlock(log, gate.gate);
+    const verdicts = new Map(block ? decidedVersions(block).map(({ version, decided }) => [version.number, decided]) : []);
+    const rounds = (sums.rounds ?? []).filter((/** @type {any} */ round) => round.gate === gate.gate);
+    return [
+      [h('span', { class: 'gate-id' }, gate.gate), gate.tokens],
+      ...rounds.map((/** @type {any} */ round) => {
+        const decided = verdicts.get(round.round);
+        const word = decided ? (decided.verdict === 'approved' ? ', approved' : ', rejected') : verdicts.has(round.round) ? ', not decided' : ', not sent yet';
+        return [`Version ${round.round}${word}`, round.tokens, 'within'];
+      }),
+    ];
+  });
+  if (sums.noGate && any(sums.noGate)) rows.push([h('span', { class: 'no-stage' }, 'Under no gate'), sums.noGate]);
+  return rows;
+}
+
+/**
+ * By task, each by its title, then the requests under no task.
+ * @param {any} log
+ * @param {any} sums
+ */
+function byTask(log, sums) {
+  const blocks = blocksByKey(log);
+  const rows = (sums.tasks ?? []).map((/** @type {any} */ task) => [blocks.get(task.task)?.version.body.title ?? task.task, task.tokens]);
+  if (sums.noTask && any(sums.noTask)) rows.push([h('span', { class: 'no-stage' }, 'Under no task'), sums.noTask]);
+  return rows;
+}
+
+/**
+ * An agent apart, by who it is, its host, its provider and its model.
+ * @param {any} agent
+ */
+function agentApart(agent) {
+  const who = agent.agent === 'main' ? 'Main agent' : [`${agent.type ?? 'Subagent'} `, h('code', {}, agent.agent)];
+  return [who, h('span', { class: 'model' }, ` ${hostName(agent.host)} · ${agent.provider} · ${agent.model}`)];
+}
+
+/**
+ * Every other count the hosts reported, each one none reported as not reported.
+ * @param {any} others
+ */
+function otherCounts(others = {}) {
+  const tools = others.tools ?? [];
+  return h(
+    'section',
+    { class: 'other-counts' },
+    h('h3', {}, 'Other counts'),
+    h(
+      'dl',
+      {},
+      OTHERS.map(([key, word]) => h('div', { class: 'stat' }, h('dt', {}, word), h('dd', {}, others[key] === undefined ? 'Not reported' : String(others[key])))),
+      h(
+        'div',
+        { class: 'stat' },
+        h('dt', {}, 'Tool calls'),
+        h('dd', {}, tools.length ? tools.map((/** @type {any} */ tool) => `${tool.tool} ${tool.calls}`).join(', ') : 'Not reported'),
+      ),
+    ),
+  );
+}
+
+/**
+ * Which requests made the sums partial: each session that left a count unreported, and each
+ * session that kept activity and no totals file.
+ * @param {any} log
+ * @param {any} sums
+ */
+function partialNote(log, sums) {
+  if (!sums.partial) return null;
+  const sessions = (sums.sessions ?? []).flatMap((/** @type {any} */ session) => {
+    const missing = COUNTERS.filter((key) => session.tokens?.[key] === undefined || session.tokens?.partial?.includes(key));
+    return missing.length ? [`${hostName(session.host)} session ${String(session.session).slice(0, 8)} left ${missing.join(', ')} unreported`] : [];
+  });
+  const counted = new Set((sums.sessions ?? []).map((/** @type {any} */ session) => `${session.host}/${session.session}`));
+  const kept = (log.activity ?? [])
+    .filter((/** @type {any} */ activity) => !counted.has(`${activity.host}/${activity.session}`))
+    .map((/** @type {any} */ activity) => `${hostName(activity.host)} session ${String(activity.session).slice(0, 8)} kept no totals file`);
+  const why = [...sessions, ...kept];
+  return h('p', { class: 'token-coverage', role: 'status' }, 'These sums are partial', why.length ? `: ${why.join('; ')}.` : '.');
+}
+
+/**
+ * The costs of the Assembly `assembly`, whose Yard Log is `log`, opened at the cycle `picked`.
+ * @param {any} log
+ * @param {any} assembly
+ * @param {string | undefined} picked
+ */
+export function costsView(log, assembly, picked) {
+  const sums = log.tokenSums ?? {};
+  const section = h('section', { class: 'tokens costs', id: 'costs', 'aria-label': 'Costs' });
+  const leftOut = h('p', { class: 'tokens-note' }, LEFT_OUT, ' The page prices nothing.');
+  if (!sums.counted) {
+    section.append(h('p', { class: 'empty' }, 'No tokens have been counted yet.'), leftOut);
+    return section;
+  }
+  const nodes = nodesOf(assembly);
+  const stages = new Map((sums.stages ?? []).map((/** @type {any} */ stage) => [stage.stage, stage.tokens]));
+  const submissions = (log.sent ?? [])
+    .map((/** @type {any} */ submission) => [submission, (sums.submissions ?? []).find((/** @type {any} */ each) => each.submission === submission.key)])
+    .filter(([, found]) => found)
+    .map(([submission, found]) => [`Sent ${when(submission.changes?.find((/** @type {any} */ change) => change.what === 'sent')?.act.at)}`, found.tokens]);
+  const groups = [
+    { by: 'station', title: 'By station, each cycle beneath', rows: byStation(sums, assembly, picked) },
+    { by: 'gate', title: 'By gate, each version sent beneath', rows: byGate(log, sums) },
+    { by: 'stage', title: 'By stage', rows: (log.stages ?? []).filter((/** @type {any} */ stage) => stages.has(stage.key)).map((/** @type {any} */ stage) => [stage.version.body.title, stages.get(stage.key)]) },
+    { by: 'task', title: 'By task', rows: byTask(log, sums) },
+    {
+      by: 'node',
+      title: "By spec node: a node's tokens are shared with the other nodes its tasks serve, so the nodes' sums are not added up",
+      rows: (sums.nodes ?? []).map((/** @type {any} */ node) => [named(nodes.get(node.node) ?? { label: null, name: node.node }), node.tokens]),
+    },
+    { by: 'agent', title: 'By agent', rows: (sums.agentsApart ?? []).map((/** @type {any} */ agent) => [agentApart(agent), agent.tokens]) },
+    { by: 'model', title: 'By model and provider', rows: (sums.agents ?? []).map((/** @type {any} */ agent) => [`${agent.who} · ${agent.model} · ${agent.provider}`, agent.tokens]) },
+    { by: 'session', title: 'By session', rows: (sums.sessions ?? []).map((/** @type {any} */ session) => [sessionName(session), session.tokens]) },
+    { by: 'waiting', title: 'While waiting on you', rows: submissions },
+  ].filter((group) => group.rows.length);
+  section.append(partialNote(log, sums) ?? '', totals(sums.all ?? {}), breakdowns(groups, sums.all ?? {}, { marked: true }), otherCounts(sums.others), leftOut);
+  return section;
+}

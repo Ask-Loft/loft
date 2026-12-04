@@ -42,7 +42,7 @@ pub fn last_ended(name: &str, bytes: &[u8]) -> Result<Option<Time>, FileError> {
 
 /// Whether this `loft` writes over a session's file of `folder` that holds `bytes`: not where it
 /// is a totals file of a newer totals format or of one it does not know, nor a consultation file
-/// of a format other than its own, nor one whose root is no mapping, which names no format. A file
+/// of a format it does not read, nor one whose root is no mapping, which names no format. A file
 /// that does not read is written over, since only its own session's events change it and the next
 /// of them writes it whole.
 #[must_use]

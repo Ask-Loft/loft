@@ -1,5 +1,5 @@
 // The Yard page: the list of Yard Logs the page server serves and, at its own address, one
-// branch's Yard Log, kept up with every change through the page server's stream.
+// branch's Yard Log or one Assembly, kept up with every change through the page server's stream.
 
 import * as api from './answers/api.js';
 import { h, replace } from './dom.js';
@@ -8,7 +8,11 @@ import { latest } from './shell/latest.js';
 import * as prefs from './prefs.js';
 import { format, parse } from './route.js';
 import { held as sideHeld, edge as sideEdge } from './shell/side-width.js';
+import { assemblyOf, listedAssembly } from './assembly/assembly.js';
 import { wantedBy } from './shell/change.js';
+import { foldDocuments } from './assembly/documents.js';
+import { assemblyHead } from './assembly/head.js';
+import { assemblyView } from './assembly/record.js';
 import { settle } from './activity/gantt.js';
 import { failedLog, logHead, logView } from './activity/log.js';
 import { sidebar, title, welcome } from './shell/trees.js';
@@ -47,9 +51,18 @@ const readLog = latest();
  */
 async function load(wanted = { listing: true, log: true }, always = true) {
   const route = parse(location.hash);
+  // An Assembly's address leads through the list to the tree and the branch that hold it, so the
+  // list is read first where the list the page holds does not lead there, and not again below.
+  let listed = false;
+  if (route?.assembly && !logOf(route)) {
+    const listing = await readListing(api.trees());
+    if (listing) state.listing = listing.body;
+    listed = Boolean(listing);
+  }
+  const shown = logOf(route);
   const [listing, log] = await Promise.all([
-    wanted.listing ? readListing(api.trees()) : Promise.resolve(null),
-    wanted.log ? readLog(route ? api.log(route.tree, route.branch) : Promise.resolve({ status: 0, body: null })) : Promise.resolve(null),
+    wanted.listing && !listed ? readListing(api.trees()) : Promise.resolve(null),
+    wanted.log ? readLog(shown ? api.log(shown.tree, shown.branch) : Promise.resolve({ status: 0, body: null })) : Promise.resolve(null),
   ]);
   const before = JSON.stringify([state.listing, state.log, state.logStatus]);
   if (listing) state.listing = listing.body;
@@ -68,7 +81,7 @@ let wanting = { listing: false, log: false };
  * @param {import('./shell/change.js').Change} [change]
  */
 function refresh(change = { all: true }) {
-  const wanted = wantedBy(change, parse(location.hash));
+  const wanted = wantedBy(change, logOf(parse(location.hash)));
   wanting = { listing: wanting.listing || wanted.listing, log: wanting.log || wanted.log };
   if (pending || !(wanting.listing || wanting.log)) return;
   pending = setTimeout(() => {
@@ -99,10 +112,10 @@ function render() {
   const head = document.getElementById('head');
   if (!main || !side || !head) return;
   // The sidebar is drawn again only when what it shows changed, not at each change of the Yard Log.
-  const chosen = route && { tree: route.tree, branch: route.branch };
-  const shown = JSON.stringify([state.listing, chosen, prefs.folded()]);
-  if (shown !== drawnSide) {
-    drawnSide = shown;
+  const chosen = logOf(route);
+  const drawn = JSON.stringify([state.listing, chosen, prefs.folded()]);
+  if (drawn !== drawnSide) {
+    drawnSide = drawn;
     replace(
       side,
       sidebar(state.listing, chosen, prefs.folded(), {
@@ -118,52 +131,16 @@ function render() {
     replace(head);
     replace(main, welcome(state.listing));
     waitingModal(null, { tree: '', branch: '', refresh, notify });
+  } else if (!chosen) {
+    replace(head);
+    replace(main, unlisted());
+    waitingModal(null, { tree: '', branch: '', refresh, notify });
   } else if (state.logStatus !== 200) {
     replace(head);
-    replace(main, failedLog(state.logStatus, state.log, route.tree));
-    waitingModal(null, { tree: route.tree, branch: route.branch, refresh, notify });
+    replace(main, failedLog(state.logStatus, state.log, chosen.tree));
+    waitingModal(null, { tree: chosen.tree, branch: chosen.branch, refresh, notify });
   } else {
-    const scrolled = scrollOf(main);
-    /** @type {import('./activity/log.js').LogContext} */
-    const context = {
-      tree: route.tree,
-      branch: route.branch,
-      last: lastVisit(state.log),
-      now: Date.now(),
-      width: contentWidth(main) || 960,
-      refresh,
-      notify,
-      onView: render,
-      onPick: (id) => {
-        prefs.set('view', 'timeline');
-        location.hash = format({ tree: route.tree, branch: route.branch, stage: stageOf(state.log, id), block: blockOf(state.log, id) });
-      },
-      chosen: { stage: route.stage, block: route.block },
-      onChoose: (stage, block) => {
-        location.hash = format({ tree: route.tree, branch: route.branch, stage, block });
-      },
-      onWaiting: openWaiting,
-      place: placeOf(state.listing, route.tree),
-    };
-    replace(head, logHead(state.log, context));
-    replace(
-      main,
-      h('p', { id: 'notice', class: 'notice', role: 'status', 'aria-live': 'polite' }, state.notice),
-      logView(state.log, context),
-    );
-    // What waits on the person lies in the modal, outside what is drawn again at each change.
-    waitingModal(state.log, { tree: route.tree, branch: route.branch, refresh, notify });
-    drawAll(main);
-    settle(main);
-    // A change drawn again leaves the list and the pane where they were scrolled; only a stage or
-    // a block chosen anew, or another view or Yard Log, moves them.
-    const aim = JSON.stringify([route.tree, route.branch, route.stage ?? null, route.block ?? null, prefs.view()]);
-    const sameLog = scrolled.log === JSON.stringify([route.tree, route.branch]);
-    if (route.block && prefs.view() === 'timeline') pick(route.block);
-    if (sameLog) restoreScroll(main, scrolled, aim === aimed);
-    if (aim !== aimed && route.block && prefs.view() === 'timeline') reveal(route.block);
-    aimed = aim;
-    drawnLog = JSON.stringify([route.tree, route.branch]);
+    drawLog(route, chosen, head, main);
   }
   if (focus) {
     const again = /** @type {HTMLInputElement | null} */ (document.getElementById(focus.id));
@@ -178,6 +155,94 @@ function render() {
       }
     }
   }
+}
+
+/**
+ * What the page shows for an Assembly's address that no Assembly listed holds.
+ */
+function unlisted() {
+  return h(
+    'section',
+    { class: 'welcome' },
+    h('h2', {}, 'This Assembly is not listed'),
+    h('p', {}, 'No tree the page server serves holds it. Choose an Assembly or a Yard Log from the list.'),
+  );
+}
+
+/**
+ * Draws the Yard Log `shown`, which `route` names, in `head` and `main`: as an Assembly where it
+ * holds one, with the station and the cycle picked on its line, else as a plain Yard Log.
+ * @param {import('./route.js').Route} route
+ * @param {{ tree: string, branch: string }} shown
+ * @param {HTMLElement} head
+ * @param {HTMLElement} main
+ */
+function drawLog(route, shown, head, main) {
+  const scrolled = scrollOf(main);
+  const assembly = assemblyOf(state.log);
+  // An Assembly keeps its own address, whichever address opened it.
+  const at = assembly ? { assembly: assembly.key, station: route.station, cycle: route.cycle } : { tree: shown.tree, branch: shown.branch };
+  const go = (/** @type {import('./route.js').Route} */ more) => {
+    location.hash = format({ ...at, ...more });
+  };
+  const context = {
+    tree: shown.tree,
+    branch: shown.branch,
+    last: lastVisit(state.log),
+    now: Date.now(),
+    width: contentWidth(main) || 960,
+    refresh,
+    notify,
+    onView: render,
+    onPick: (/** @type {string} */ id) => {
+      prefs.set('view', 'timeline');
+      go({ stage: stageOf(state.log, id), block: blockOf(state.log, id) });
+    },
+    chosen: { stage: route.stage, block: route.block },
+    onChoose: (/** @type {string} */ stage, /** @type {string | undefined} */ block) => go({ stage, block }),
+    onWaiting: openWaiting,
+    place: placeOf(state.listing, shown.tree),
+    station: route.station,
+    cycle: route.cycle,
+    // Each station picked folds the intent and the spec diff again. The pick of the station
+    // already shown leaves the address as it is, so the page draws itself.
+    onStation: (/** @type {string} */ station) => {
+      foldDocuments(state.log);
+      const before = location.hash;
+      go({ station, cycle: undefined });
+      if (location.hash === before) render();
+    },
+    onCycle: (/** @type {string} */ cycle) => go({ cycle }),
+    // A cycle's tokens lead to the Assembly's costs, opened at that cycle.
+    onCosts: (/** @type {string} */ cycle) => {
+      prefs.set('view', 'tokens');
+      go({ cycle });
+      render();
+    },
+  };
+  const notice = h('p', { id: 'notice', class: 'notice', role: 'status', 'aria-live': 'polite' }, state.notice);
+  if (assembly) {
+    replace(head, assemblyHead(state.log, assembly, context));
+    replace(main, notice, assemblyView(state.log, assembly, context));
+  } else {
+    replace(head, logHead(state.log, context));
+    replace(main, notice, logView(state.log, context));
+  }
+  // What waits on the person lies in the modal, outside what is drawn again at each change.
+  waitingModal(state.log, { tree: shown.tree, branch: shown.branch, refresh, notify });
+  drawAll(main);
+  settle(main);
+  // A change drawn again leaves the list and the pane where they were scrolled; only a stage or
+  // a block chosen anew, or another view or Yard Log, moves them.
+  const aim = JSON.stringify([shown.tree, shown.branch, route.station ?? null, route.stage ?? null, route.block ?? null, prefs.view()]);
+  const sameLog = scrolled.log === JSON.stringify([shown.tree, shown.branch]);
+  if (route.block && prefs.view() === 'timeline') pick(route.block);
+  if (sameLog) restoreScroll(main, scrolled, aim === aimed);
+  if (aim !== aimed && route.block && prefs.view() === 'timeline') reveal(route.block);
+  // The costs opened at a cycle bring its row into view.
+  if (assembly && route.cycle && prefs.view() === 'tokens') document.getElementById(`costs-cycle-${route.cycle}`)?.scrollIntoView({ block: 'center' });
+  aimed = aim;
+  drawnLog = JSON.stringify([shown.tree, shown.branch]);
 }
 
 /**
@@ -278,11 +343,19 @@ function reveal(id) {
 }
 
 /**
- * The Yard Log a route names, without the stage and the block chosen in it.
+ * The Yard Log a route names, by its tree and its branch, without what is picked and chosen in
+ * it: an Assembly's, through the list the page holds; none where the list holds no such
+ * Assembly.
  * @param {import('./route.js').Route | null} route
+ * @returns {{ tree: string, branch: string } | null}
  */
 function logOf(route) {
-  return route ? { tree: route.tree, branch: route.branch } : null;
+  if (!route) return null;
+  if (route.assembly) {
+    const found = listedAssembly(state.listing, route.assembly);
+    return found && { tree: found.tree, branch: found.branch };
+  }
+  return route.tree && route.branch ? { tree: route.tree, branch: route.branch } : null;
 }
 
 function start() {

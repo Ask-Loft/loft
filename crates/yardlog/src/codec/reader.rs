@@ -145,8 +145,16 @@ impl<'a> Fields<'a> {
     }
 
     pub(super) fn handle(&mut self, name: &'static str) -> Read<Handle> {
-        let node = self.required(name)?;
-        Handle::parse(&scalar(node)?).map_err(|error| at(node.position, error.to_string()))
+        id(self.required(name)?, Handle::parse)
+    }
+
+    /// The id `parse` reads from the field `name`, where it is present.
+    pub(super) fn optional_id<T, E: fmt::Display>(
+        &mut self,
+        name: &'static str,
+        parse: fn(&str) -> Result<T, E>,
+    ) -> Read<Option<T>> {
+        self.get(name).map(|node| id(node, parse)).transpose()
     }
 
     /// A word of a closed set.
@@ -226,5 +234,10 @@ pub(super) fn time(node: &Node) -> Read<Time> {
 }
 
 pub(super) fn key(node: &Node) -> Read<Key> {
-    Key::parse(&scalar(node)?).map_err(|error| at(node.position, error.to_string()))
+    id(node, Key::parse)
+}
+
+/// The id `parse` reads from a scalar node, refused at the node's position.
+pub(super) fn id<T, E: fmt::Display>(node: &Node, parse: fn(&str) -> Result<T, E>) -> Read<T> {
+    parse(&scalar(node)?).map_err(|error| at(node.position, error.to_string()))
 }

@@ -1,7 +1,8 @@
 // The Yard Logs the page server serves: above them, every open submission on the machine, oldest
 // first, with its repository, worktree and branch; then each repository, named by the top of its
-// main worktree, with each worktree's current branch's Yard Log, and the Yard Logs carried from
-// other branches in a fold of the repository's own (`inherited.js`). They lie in the sidebar down
+// main worktree, with each worktree's Assemblies, the latest started first, above its current
+// branch's Yard Log, and the Yard Logs carried from other branches in a fold of the repository's
+// own (`inherited.js`). They lie in the sidebar down
 // the window's left, headed by Loft's wordmark with Yard beside it, which folds to a rail that
 // holds the button that opens it and the count of what waits.
 
@@ -17,6 +18,29 @@ import { inheritedFold } from '../answers/inherited.js';
  */
 function address(tree, branch) {
   return format({ tree, branch });
+}
+
+/**
+ * How an Assembly is named: by its label before its name once it has one, else by its name and
+ * the short form of its key.
+ * @param {{ name: string, short: string, label?: string }} assembly
+ */
+export function assemblyName(assembly) {
+  return assembly.label ? `${assembly.label} ${assembly.name}` : `${assembly.name} ${assembly.short}`;
+}
+
+/**
+ * Where an Assembly of the list stands, in words: its station and its state, such as
+ * `Order · at work`; a paused one says what paused it, and a shipped or dropped one says only so.
+ * @param {{ state: string, stationTitle?: string, waiting?: number, pausedBy?: string }} assembly
+ */
+export function standingWords(assembly) {
+  if (assembly.state === 'shipped' || assembly.state === 'dropped') return assembly.state;
+  const state =
+    assembly.state === 'paused' && assembly.pausedBy
+      ? `paused by ${assembly.pausedBy === 'interruption' ? 'an interruption' : 'you'}`
+      : assembly.state;
+  return assembly.stationTitle ? `${assembly.stationTitle} · ${state}` : state;
 }
 
 /**
@@ -97,6 +121,45 @@ function logItem(tree, log, current) {
 }
 
 /**
+ * An Assembly of the list, at its own address, with `current` marked: named by its label or by
+ * its name and the short form of its key, with where it stands.
+ * @param {string} tree
+ * @param {any} entry
+ * @param {{ tree: string, branch: string } | null} current
+ */
+function assemblyItem(tree, entry, current) {
+  const assembly = entry.assembly;
+  const here = current && current.tree === tree && current.branch === entry.branch;
+  return h(
+    'li',
+    { class: ['assembly-item', `state--${assembly.state.replaceAll(' ', '-')}`, here ? 'is-current' : null] },
+    h(
+      'a',
+      { href: format({ assembly: entry.key }), 'aria-current': here ? 'page' : null, title: entry.branch },
+      h('span', { class: 'assembly-name' }, assemblyName(assembly)),
+      assembly.waiting ? h('span', { class: 'waiting-count', title: `${assembly.waiting} wait on you` }, String(assembly.waiting)) : null,
+      h('span', { class: 'standing' }, standingWords(assembly)),
+    ),
+  );
+}
+
+/**
+ * A tree's Assemblies, the latest started first, above its plain Yard Logs; none where it holds
+ * no Assembly.
+ * @param {any} tree
+ * @param {{ tree: string, branch: string } | null} current
+ */
+function assemblyList(tree, current) {
+  const assemblies = tree.assemblies ?? [];
+  if (!assemblies.length) return null;
+  return h(
+    'ul',
+    { class: 'assemblies', 'aria-label': 'Assemblies' },
+    assemblies.map((/** @type {any} */ entry) => assemblyItem(tree.tree, entry, current)),
+  );
+}
+
+/**
  * The list of Yard Logs, with `current` marked.
  * @param {any} listing
  * @param {{ tree: string, branch: string } | null} current
@@ -124,6 +187,7 @@ export function treeList(listing, current) {
             'div',
             { class: 'worktree' },
             tree.main ? null : h('h3', { title: tree.tree }, base(tree.tree)),
+            assemblyList(tree, current),
             h(
               'ul',
               { class: 'logs' },

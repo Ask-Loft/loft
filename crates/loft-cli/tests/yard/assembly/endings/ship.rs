@@ -1,0 +1,124 @@
+//! Shipping an Assembly through the commands: the agent records with `loft yard assembly pr` the
+//! pull request of the ship request the person approved, as it read it from the forge; a merged
+//! one, with its merge commit, ships the Assembly, as the base branch holding its Yard Log does.
+//! A shipped Assembly is at no station, takes no write but its merge and its publish, and reads
+//! as not yet published until a publish is recorded.
+
+use serde_json::json;
+
+use super::{approved_to_ship, at_qa, merged_into_base, pr};
+use crate::common::snapshot::snapshot;
+use crate::common::yard::{Yard, block, document};
+use crate::yard::assembly::{ASK_AT_ORDER, assembly, gate_states};
+
+/// The address of the pull request [`pr`] records.
+const URL: &str = "https://forge.example/shelf/pull/7";
+
+/// A write to a shipped Assembly is refused, says that it is shipped, and changes no file.
+fn refused_as_shipped(yard: &Yard) {
+    let before = snapshot(&yard.scratch.0);
+    let output = yard.run_with(&["write", "--session", "s1"], ASK_AT_ORDER);
+    assert_eq!(output.status.code(), Some(1));
+    let refused = document("write", &output);
+    assert_eq!(refused["errors"][0]["kind"], "closed", "{refused}");
+    let message = refused["errors"][0]["message"].as_str().unwrap();
+    assert!(message.contains("the Assembly is shipped"), "{message}");
+    assert!(snapshot(&yard.scratch.0) == before, "a file changed");
+}
+
+#[test]
+fn a_read_gives_the_pull_request_and_a_later_record_replaces_its_state_keeping_the_earlier() {
+    let yard = approved_to_ship();
+    let (output, recorded) = pr(&yard, "open", &["--commit", "c1c1c1c"]);
+    assert!(output.status.success(), "{recorded}");
+    assert_eq!(recorded["outcome"], "recorded");
+    let request = block(&yard.read("s1", &[]), "ship-request")["key"].clone();
+    assert_eq!(recorded["pull"]["request"], request, "{recorded}");
+    assert_eq!(recorded["pull"]["commit"], "c1c1c1c");
+    assert_eq!(recorded["assembly"]["state"], "at work");
+    pr(&yard, "closed", &[]);
+    let assembly = assembly(&yard);
+    let pulls = assembly["pulls"].as_array().unwrap();
+    let states: Vec<_> = pulls.iter().map(|pull| pull["state"].clone()).collect();
+    assert_eq!(states, [json!("open"), json!("closed")]);
+    let latest = pulls.last().unwrap();
+    assert_eq!(latest["url"], URL);
+    assert_eq!(latest["number"], 7);
+    // Whatever its pull request's state, an Assembly whose merge is not known stays at Ship.
+    assert_eq!(assembly["station"], "ship");
+    assert_eq!(assembly["state"], "at work");
+}
+
+#[test]
+fn a_pull_request_recorded_before_the_ship_request_is_approved_is_refused_and_changes_nothing() {
+    let yard = at_qa();
+    let before = snapshot(&yard.scratch.0);
+    let (output, refused) = pr(&yard, "open", &[]);
+    assert_eq!(output.status.code(), Some(1));
+    assert_eq!(refused["outcome"], "refused");
+    assert_eq!(refused["errors"][0]["kind"], "gate", "{refused}");
+    assert!(snapshot(&yard.scratch.0) == before, "a file changed");
+}
+
+#[test]
+fn a_merged_pull_request_ships_the_assembly_at_no_station_with_every_gate_passed() {
+    let yard = approved_to_ship();
+    let (output, refused) = pr(&yard, "merged", &[]);
+    assert_eq!(output.status.code(), Some(1));
+    assert_eq!(refused["errors"][0]["kind"], "merge-commit", "{refused}");
+    let at = [
+        "--merge-commit",
+        "m3m3m3m",
+        "--merged-at",
+        "2026-01-02T00:00:00Z",
+    ];
+    let (output, shipped) = pr(&yard, "merged", &at);
+    assert!(output.status.success(), "{shipped}");
+    assert_eq!(shipped["outcome"], "shipped");
+    assert_eq!(shipped["assembly"]["state"], "shipped");
+    let read = yard.read("s1", &[]);
+    let assembly = &read["yardLog"]["assembly"];
+    assert_eq!(assembly["state"], "shipped");
+    assert!(assembly.get("station").is_none(), "{assembly}");
+    let merged = &assembly["merged"];
+    assert_eq!(merged["commit"], "m3m3m3m", "{merged}");
+    assert_eq!(merged["mergedAt"], "2026-01-02T00:00:00Z");
+    assert_eq!(merged["source"], "forge");
+    assert!(
+        gate_states(assembly)
+            .iter()
+            .all(|(_, state)| state == "passed")
+    );
+    let last = assembly["cycles"]
+        .as_array()
+        .unwrap()
+        .last()
+        .unwrap()
+        .clone();
+    assert_eq!(last["end"]["how"], "merged", "{last}");
+    assert_eq!(assembly["published"], false);
+    refused_as_shipped(&yard);
+    let (output, again) = pr(&yard, "open", &[]);
+    assert_eq!(output.status.code(), Some(1));
+    assert_eq!(again["errors"][0]["kind"], "shipped", "{again}");
+}
+
+#[test]
+fn an_assembly_its_base_branch_holds_reads_as_shipped_and_not_yet_published() {
+    let mut yard = approved_to_ship();
+    pr(&yard, "open", &[]);
+    assert_eq!(assembly(&yard)["state"], "at work");
+    merged_into_base(&mut yard);
+    let assembly = assembly(&yard);
+    assert_eq!(assembly["state"], "shipped", "{assembly}");
+    assert!(assembly.get("station").is_none(), "{assembly}");
+    assert_eq!(assembly["published"], false);
+    refused_as_shipped(&yard);
+    let (output, refused) = pr(&yard, "closed", &[]);
+    assert_eq!(output.status.code(), Some(1));
+    assert_eq!(refused["errors"][0]["kind"], "shipped", "{refused}");
+    // The record of its merge is the one it still takes.
+    let (output, merged) = pr(&yard, "merged", &["--merge-commit", "m4m4m4m"]);
+    assert!(output.status.success(), "{merged}");
+    assert_eq!(merged["outcome"], "shipped");
+}
