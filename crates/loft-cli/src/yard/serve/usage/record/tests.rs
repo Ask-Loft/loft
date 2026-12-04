@@ -1,6 +1,6 @@
 use serde_json::{Value, json};
 
-use super::{Kept, kept};
+use super::{Kept, counted_toward, kept};
 
 /// A run's events: its turn's start, two requests, `e1` and `e2`, and its turn's end.
 fn events() -> Vec<Value> {
@@ -107,4 +107,49 @@ fn an_answer_that_does_not_account_for_every_event_is_refused() {
     ] {
         assert!(kept(&given, &events()).is_err(), "{given}");
     }
+}
+
+/// The result's stage and warning where the page server counted the requests toward `stages`,
+/// by their keys, which name stages of the same id here, and the task was in `review` when read.
+fn toward(stages: &[Option<&str>]) -> (Value, Option<String>) {
+    let stages: Vec<Option<String>> = stages.iter().map(|s| s.map(ToOwned::to_owned)).collect();
+    counted_toward("review", &stages, ToOwned::to_owned, "r1")
+}
+
+#[test]
+fn requests_counted_toward_the_stage_read_name_it_with_no_warning() {
+    assert_eq!(toward(&[Some("review")]), (json!("review"), None));
+    assert_eq!(toward(&[]), (json!("review"), None));
+}
+
+#[test]
+fn a_task_that_moved_before_the_page_server_counted_its_requests_names_the_stage_they_count_toward()
+{
+    let (stage, warning) = toward(&[Some("build")]);
+    assert_eq!(stage, json!("build"));
+    let warning = warning.expect("a warning");
+    assert!(
+        warning.contains("moved to stage `build`") && warning.contains("not toward `review`"),
+        "{warning}"
+    );
+}
+
+#[test]
+fn requests_counted_toward_no_stage_name_none_and_say_so() {
+    let (stage, warning) = toward(&[None]);
+    assert_eq!(stage, Value::Null);
+    let warning = warning.expect("a warning");
+    assert!(warning.contains("toward no stage"), "{warning}");
+}
+
+#[test]
+fn answers_that_name_the_stages_kept_read_each_requests_stage_once() {
+    let mut answer = answer(4, 0, &json!([]), &json!([]));
+    answer["stages"] = json!([
+        {"index": 0, "stage": "turn"},
+        {"index": 1, "stage": "build"},
+        {"index": 2, "stage": "build"},
+        {"index": 3, "stage": "turn"},
+    ]);
+    assert_eq!(read(&answer).stages, vec![Some("build".to_owned())]);
 }

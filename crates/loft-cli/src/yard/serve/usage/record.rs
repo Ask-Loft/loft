@@ -140,6 +140,9 @@ pub struct Kept {
     pub errors: Vec<Value>,
     /// What else it did not do: a turn it did not keep, a session file it did not write.
     pub warnings: Vec<String>,
+    /// The stages its requests counted toward, by their keys, or none, each once in the order
+    /// the requests came; empty where the answer names none.
+    pub stages: Vec<Option<String>>,
 }
 
 /// What the page server's `answer` to `events` kept; or, for an answer that does not account
@@ -179,7 +182,15 @@ pub fn kept(answer: &Value, events: &[Value]) -> Result<Kept, Value> {
         counted: 0,
         errors: Vec::new(),
         warnings: Vec::new(),
+        stages: Vec::new(),
     };
+    for entry in answer["stages"].as_array().into_iter().flatten() {
+        let index = entry_of(entry, events.len()).map(|(index, _)| index);
+        let stage = entry["stage"].as_str().map(ToOwned::to_owned);
+        if index.is_some_and(is_request) && !kept.stages.contains(&stage) {
+            kept.stages.push(stage);
+        }
+    }
     for (index, message) in &rejected {
         let line = format!("`{}` was not kept: {message}", id(*index));
         if is_request(*index) {
@@ -215,6 +226,52 @@ pub fn kept(answer: &Value, events: &[Value]) -> Result<Kept, Value> {
         .filter(|index| is_request(*index) && !lost.contains(index))
         .count();
     Ok(kept)
+}
+
+/// The stage the requests of the task `task` counted toward, as the result names it, from the
+/// `stages` the page server named, by their keys, which `id_of` gives the ids of; and a warning
+/// where that is not the stage `read`, the task's when the command read Yard Log.
+pub fn counted_toward(
+    read: &str,
+    stages: &[Option<String>],
+    id_of: impl Fn(&str) -> String,
+    task: &str,
+) -> (Value, Option<String>) {
+    let named: Vec<Option<String>> = stages
+        .iter()
+        .map(|key| key.as_deref().map(&id_of))
+        .collect();
+    let Some(last) = named.last() else {
+        return (json!(read), None);
+    };
+    if named.len() == 1 && last.as_deref() == Some(read) {
+        return (json!(read), None);
+    }
+    let warning = match named.as_slice() {
+        [Some(stage)] => format!(
+            "the task `{task}` moved to stage `{stage}` before the page server counted its \
+             requests, which count there, not toward `{read}`"
+        ),
+        [None] => format!(
+            "the page server counted the requests of the task `{task}` toward no stage, not \
+             toward `{read}`"
+        ),
+        several => {
+            let listed: Vec<String> = several
+                .iter()
+                .map(|stage| {
+                    stage
+                        .as_ref()
+                        .map_or("no stage".to_owned(), |s| format!("`{s}`"))
+                })
+                .collect();
+            format!(
+                "the requests of the task `{task}` counted toward {}, not toward `{read}` alone",
+                listed.join(", ")
+            )
+        }
+    };
+    (json!(last), Some(warning))
 }
 
 /// An entry of a list of the answer: an index of an event, or an object that names one and why.

@@ -172,14 +172,16 @@ impl Sessions {
 
     /// Records `posted`, events in the order they happened. The answer gives how many it
     /// recorded and skipped, the index of each it rejected and why, the index of each it had
-    /// recorded before, by its event id, which it counts as recorded and keeps once, and the index
-    /// of each recorded event whose session file it could not write, and why.
+    /// recorded before, by its event id, which it counts as recorded and keeps once, the index
+    /// of each recorded event whose session file it could not write, and why, and the stage each
+    /// recorded event counted toward, by its key, or none.
     pub fn record_events(&self, home: &Home, posted: &[Value]) -> Response {
         let mut recorded = 0;
         let mut skipped = 0;
         let mut rejected = Vec::new();
         let mut repeated = Vec::new();
         let mut unwritten = Vec::new();
+        let mut stages = Vec::new();
         let mut read = Vec::new();
         for (index, posted) in posted.iter().enumerate() {
             match Event::read(posted) {
@@ -206,9 +208,14 @@ impl Sessions {
                 continue;
             };
             match keep(home, &mut kept, event, &arrival) {
-                Ok(Keeping { before, files }) => {
+                Ok(Keeping {
+                    before,
+                    stage,
+                    files,
+                }) => {
                     recorded += 1;
                     repeated.extend(before.then_some(index));
+                    stages.push(json!({ "index": index, "stage": stage }));
                     let generation = self.written.generation();
                     note(&mut changed, (index, generation), event, &arrival, files);
                 }
@@ -238,6 +245,7 @@ impl Sessions {
                 "rejected": rejected,
                 "repeated": repeated,
                 "unwritten": unwritten,
+                "stages": stages,
             }),
         )
     }
@@ -282,10 +290,12 @@ fn skip(kept: &mut HashMap<String, SessionKept>, event: &Event) {
 /// event log the next time it is heard of.
 const SESSIONS_KEPT: usize = 256;
 
-/// What keeping an event did: whether its event id was recorded before, and the session's files
-/// of its Yard Log's folder whose text changed.
+/// What keeping an event did: whether its event id was recorded before, the stage it counted
+/// toward, by its key, then or now, and the session's files of its Yard Log's folder whose text
+/// changed.
 struct Keeping {
     before: bool,
+    stage: Option<String>,
     files: Vec<(SessionFile, String)>,
 }
 
@@ -311,8 +321,10 @@ fn keep(
             .logs
             .get(&place_key)
             .map_or_else(Vec::new, |kept| kept.texts(SessionFile::ALL));
+        let stage = session.receipts.stage(event.receipt.as_ref());
         return Ok(Keeping {
             before: true,
+            stage: stage.map(ToOwned::to_owned),
             files,
         });
     }
@@ -327,7 +339,9 @@ fn keep(
     let text = serde_json::to_vec(&line).map_err(|error| error.to_string())?;
     home.append_event(&event.session_key(), &text)
         .map_err(|error| error.to_string())?;
-    session.receipts.keep(event.receipt.as_ref());
+    session
+        .receipts
+        .keep(event.receipt.as_ref(), arrival.stage.as_deref());
     session.describe(event);
     let kept = session.logs.entry(place_key).or_default();
     let changed = kept.apply(
@@ -338,6 +352,7 @@ fn keep(
     );
     Ok(Keeping {
         before: false,
+        stage: arrival.stage.clone(),
         files: kept.texts(changed),
     })
 }

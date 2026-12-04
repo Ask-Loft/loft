@@ -42759,6 +42759,24 @@ links:
       - file: "crates/loft-cli/tests/yard/outside_runs/recording.rs"
         name: "a_post_the_page_server_does_not_take_is_named_at_once_and_not_posted_again"
         body: 71f1d299514f4e562c5b456e6e43cbb2fed787426a99c398ee96b9bc7c950f39
+  - node: 01a2407c-9d51-7648-9262-d76ab49b9276
+    reviewed: 773717c4d265e4d9e9612320118cfcfce37446e294cae79a625ab4b348947dc9
+    tests:
+      - file: "crates/loft-cli/tests/yard/event_ids.rs"
+        name: "the_answer_names_the_stage_each_event_counted_toward_and_a_repeated_one_its_first"
+        body: 610305e3057906e831c9835d7f882dd1c8e79e044e12b8348619261e62f4b8ce
+  - node: 01a2407c-9d51-7648-9262-d76bc8861c5c
+    reviewed: b57fb8360b40f5d00e8f4107d5139ef0a011e59762ad717de4760b02cab7fcfa
+    tests:
+      - file: "crates/loft-cli/src/yard/serve/usage/record/tests.rs"
+        name: "a_task_that_moved_before_the_page_server_counted_its_requests_names_the_stage_they_count_toward"
+        body: 248420ed335011efa493f5f17aed52440d89fdc7f4b328a543b4e68ef4d5007e
+  - node: 01a2407c-9d51-7648-9262-d76c725ad316
+    reviewed: 586ccb7a3e9b3bab4189e1cd62791f2a085af3588f36ad83bb562130ddca0406
+    tests:
+      - file: "crates/loft-cli/src/yard/serve/usage/record/tests.rs"
+        name: "requests_counted_toward_no_stage_name_none_and_say_so"
+        body: e0ed39d8e478f96b49e2dfc58ffd164548a4e141f17e6a5551280ace42f70a67
   - node: 01a23c06-5aae-7458-92c1-3bffd707def1
     reviewed: c110875eb857d1e86c4f01070b965c717f2faf5f4615e291a80eb8b3d17c4cc1
     tests:

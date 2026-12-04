@@ -52,8 +52,8 @@
           "type": "string"
         },
         "stage": {
-          "description": "The id of the stage the requests count toward: the task's",
-          "type": "string"
+          "description": "The id of the stage the requests counted toward: the task's, or, where the page server counted them toward another stage or none, that one, which a warning names",
+          "type": ["string", "null"]
         },
         "counted": {
           "description": "How many of the document's requests were new to the session's event log and counted",
@@ -138,8 +138,8 @@
           "type": "string"
         },
         "stage": {
-          "description": "The id of the stage the requests count toward: the task's",
-          "type": "string"
+          "description": "The id of the stage the requests counted toward: the task's, or, where the page server counted them toward another stage or none, that one, which a warning names",
+          "type": ["string", "null"]
         },
         "counted": {
           "description": "How many of the document's requests were new to the session's event log and counted",

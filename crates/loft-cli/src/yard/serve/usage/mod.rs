@@ -36,11 +36,13 @@ pub fn run(root: &Path, args: &UsageArgs) -> Finished {
     failure::end(SCHEMA, as_json, done, |_, fields| {
         let text = |name: &str| fields[name].as_str().unwrap_or_default().to_owned();
         format!(
-            "Recorded {} request(s) of session {} for task `{}` toward stage `{}` ({})",
+            "Recorded {} request(s) of session {} for task `{}` toward {} ({})",
             fields["counted"],
             text("session"),
             text("task"),
-            text("stage"),
+            fields["stage"]
+                .as_str()
+                .map_or_else(|| "no stage".to_owned(), |stage| format!("stage `{stage}`")),
             text("recorded")
         )
     })
@@ -75,8 +77,18 @@ fn attempt(dir: &Path, args: &UsageArgs) -> Result<(&'static str, Value), Failur
         }
     };
     let (recorded, answer) = record::record(&home, &events, check)?;
-    let kept =
+    let mut kept =
         record::kept(&answer, &events).map_err(|error| branch.refused(&held, vec![error]))?;
+    // The page server names the stage it counted the requests toward, which a move of the task
+    // while the command ran makes another than the one read; a stage made since is read anew.
+    let now_held = branch.store.read().ok();
+    let log = match now_held.as_ref().unwrap_or(&held) {
+        Held::Log(log) => Some(log),
+        _ => None,
+    };
+    let id_of = |key: &str| log.map_or_else(|| key.to_owned(), |log| stage_id(log, key));
+    let (stage, moved) = record::counted_toward(&stage, &kept.stages, id_of, run.task.as_str());
+    kept.warnings.extend(moved);
     let mut fields = branch.fields(branch::revision_of(&held));
     fields["session"] = json!(run.session);
     fields["host"] = json!(run.host);
