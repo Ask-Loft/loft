@@ -1,9 +1,11 @@
 key: 01a2377e-15e6-710d-a0f4-3619a03329ce
 slug: an-assembly-is-a-kind-of-yard-log
 title: "An Assembly is a kind of Yard Log"
-context: "The redesigned Yard page follows one piece of work along a fixed line of five stations, from the discussion that agrees what to build to the pull request that ships it. That work needs a record of its own: its number, its name, its line and the station of each step. Yard Log already records the work on each branch, block by block, with every version of every block, and it merges by key."
+context: "An Assembly follows one piece of work along a line of stations, `greenfield` first, from the discussion that agrees what to build to the pull request that ships it. That work needs a record of its own: its key, its name, its line, the station of each step, each cycle and pause, and its drop or its merge. Yard Log already records the work on each branch, block by block, with every version of every block, and it merges by key."
 state:
-  kind: proposed
+  kind: accepted
+  selectedOption: 01a2377e-15e6-710d-a0f4-361d065225cd
+  outcome: "Yard Log's root holds an `assembly` section with the name, the line as data, the cycles, the pauses, the returns, and the drop or the merge; each stage holds its station; Yard Log's key is the Assembly's; all come with `yardlog/3`."
 drivers:
   - key: 01a2377e-15e6-710d-a0f4-361a717b2bb5
     kind: local
@@ -17,26 +19,85 @@ drivers:
     kind: local
     label: "No Assembly without its Yard Log"
     statement: "An Assembly and the Yard Log of its branch cannot exist apart."
+  - key: 01a23bef-c2a4-72e9-a559-e2e9c37d63af
+    kind: local
+    label: "No server"
+    statement: "Open-source Loft tracks an Assembly with nothing but the repository and the person's machine."
 options:
   - key: 01a2377e-15e6-710d-a0f4-361d065225cd
     title: "A section of Yard Log's root"
-    description: "The root holds an `assembly` section with the number, name, line and drop, each stage holds its station, and both come with `yardlog/3`."
+    description: "The root holds an `assembly` section with the name, the line as data, the cycles, the pauses, and the drop or the merge; each stage holds its station; Yard Log's key is the Assembly's; all come with `yardlog/3`."
   - key: 01a2377e-15e6-710d-a0f4-361e267d0475
     title: "A file beside Yard Log"
-    description: "`.yard/<branch>/assembly.yaml`, in a format of its own, holds the number, name, line and drop; the stations still need `yardlog/3`."
+    description: "`.yard/<branch>/assembly.yaml`, in a format of its own, holds the name, the line, the cycles, the pauses and the drop; the stations still need `yardlog/3`."
   - key: 01a2377e-15e6-710d-a0f4-361f00747cc1
     title: "A store outside the branch"
     description: "The machine's `~/.yard/`, or a server, holds the Assemblies and points to their branches."
+assessments:
+  - option: 01a2377e-15e6-710d-a0f4-361d065225cd
+    driver: 01a2377e-15e6-710d-a0f4-361a717b2bb5
+    rating: supports
+    rationale: "the section is versioned with the root, as every block is"
+  - option: 01a2377e-15e6-710d-a0f4-361d065225cd
+    driver: 01a2377e-15e6-710d-a0f4-361b226a0394
+    rating: supports
+    rationale: "the section and the stations come in `yardlog/3` alone"
+  - option: 01a2377e-15e6-710d-a0f4-361d065225cd
+    driver: 01a2377e-15e6-710d-a0f4-361ce86b7888
+    rating: supports
+    rationale: "the Assembly is a part of its Yard Log's root"
+  - option: 01a2377e-15e6-710d-a0f4-361d065225cd
+    driver: 01a23bef-c2a4-72e9-a559-e2e9c37d63af
+    rating: supports
+    rationale: "the branch's `.yard/` holds it"
+  - option: 01a2377e-15e6-710d-a0f4-361e267d0475
+    driver: 01a2377e-15e6-710d-a0f4-361a717b2bb5
+    rating: conflicts
+    rationale: "the file keeps a history of its own beside Yard Log's"
+  - option: 01a2377e-15e6-710d-a0f4-361e267d0475
+    driver: 01a2377e-15e6-710d-a0f4-361b226a0394
+    rating: conflicts
+    rationale: "a new file format comes with `yardlog/3`"
+  - option: 01a2377e-15e6-710d-a0f4-361e267d0475
+    driver: 01a2377e-15e6-710d-a0f4-361ce86b7888
+    rating: neutral
+    rationale: "the two files share a folder, and either can be lost alone"
+  - option: 01a2377e-15e6-710d-a0f4-361e267d0475
+    driver: 01a23bef-c2a4-72e9-a559-e2e9c37d63af
+    rating: supports
+    rationale: "the branch's `.yard/` holds it"
+  - option: 01a2377e-15e6-710d-a0f4-361f00747cc1
+    driver: 01a2377e-15e6-710d-a0f4-361a717b2bb5
+    rating: conflicts
+    rationale: "the store keeps a history apart from the branch"
+  - option: 01a2377e-15e6-710d-a0f4-361f00747cc1
+    driver: 01a2377e-15e6-710d-a0f4-361b226a0394
+    rating: neutral
+    rationale: "the stations still need `yardlog/3`, and the store has a format of its own"
+  - option: 01a2377e-15e6-710d-a0f4-361f00747cc1
+    driver: 01a2377e-15e6-710d-a0f4-361ce86b7888
+    rating: conflicts
+    rationale: "the store outlives a deleted branch, and a clone lacks the store"
+  - option: 01a2377e-15e6-710d-a0f4-361f00747cc1
+    driver: 01a23bef-c2a4-72e9-a559-e2e9c37d63af
+    rating: conflicts
+    rationale: "a teammate's clone needs the server, or sees nothing"
 consequences:
   - key: 01a2377e-15e6-710d-a0f4-362065ed1bfd
     kind: obligation
     statement: "Yard Log moves to `yardlog/3`, and an open Yard Log written by a newer `loft` is read only in part, and never written, by an older one."
+  - key: 01a23bef-c2a4-72e9-a559-e2eae7f86af9
+    kind: benefit
+    statement: "The Assembly's key is Yard Log's own, so it is unique without a counter, and two people who start Assemblies at once never collide."
+  - key: 01a23bef-c2a4-72e9-a559-e2eb7265e8c0
+    kind: benefit
+    statement: "The line is carried as data in each Assembly, so that another line later changes no format."
   - key: 01a2377e-15e6-710d-a0f4-3621a357cacd
     kind: risk
-    statement: "An Assembly's number is provisional until the merge settles it, since two people may start the same number."
+    statement: "A repository that ignores `.yard/` keeps each Assembly on the machine that worked on it: a teammate cannot reach it, and a publish never labels it."
   - key: 01a2377e-15e6-710d-a0f4-3622f983330f
     kind: cost
     statement: "The agent cuts the Assembly's branch itself, since Yard Client checks nothing out."
 subjects:
-  - role: affected
+  - role: outcome
     node: 01a2377e-15ef-72f6-a525-6c9c9e07da5a

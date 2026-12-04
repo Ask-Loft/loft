@@ -28,11 +28,10 @@ featureGroups:
     slug: assemblies
     name: "Assemblies"
     body: |
-      An Assembly is one piece of work, carried on one branch, from the discussion that agrees what to build to the pull request that ships it. It runs along a fixed line of five stations, Order, Specify, Build, QA and Ship, and waits for the person at four gates: order agreed, spec approved, plan approved and ship approved. Between the gates the agent works as it does in any Yard Log, and the person approves every gate.
+      An Assembly is the record of one piece of work's delivery, carried on one branch from the product intent that the person and the agent agree on to the pull request that ships it. It runs along a line of stations. The one line there is so far, `greenfield`, is a straight run of five: Order, Specify, Build, QA and Ship. The Assembly waits for the person at four gates, intent agreed, spec approved, plan approved and ship approved, and at every question; between them the agent works as it does in any Yard Log.
 
-      An Assembly is a kind of Yard Log: its branch's Yard Log carries the Assembly's number, name and line, and each of its stages names the station it belongs to. A branch whose work is not started as an Assembly keeps a plain Yard Log, read and written as before.
+      An Assembly is a kind of Yard Log: its branch's Yard Log carries the Assembly's name, its line and what happens to it, and each of its stages names its station. The Assembly maps the agent's work onto the specification: the tasks it did, the decisions taken with the person and those the agent took alone, and the tokens each took. It tracks everything that can be tracked, on the client and through git, with no server. A branch whose work is not started as an Assembly keeps a plain Yard Log, read and written as before.
     features:
-      - 01a2377e-15ef-72f6-a525-6c711050bdf1
       - 01a2377e-15ef-72f6-a525-6c7c8138d526
       - 01a2377e-15ef-72f6-a525-6c8719673a59
       - 01a2377e-15ef-72f6-a525-6c9c9e07da5a
@@ -40,6 +39,23 @@ featureGroups:
       - 01a2377e-15ef-72f6-a525-6cbb72c010ae
       - 01a2377e-15ef-72f6-a525-6ccd0179c396
       - 01a2377e-15ef-72f6-a525-6cd9dd18ce8a
+      - 01a23be7-429d-77c1-ae82-14535d77a5cd
+      - 01a23be7-429d-77c1-ae82-1489c4fb58c0
+      - 01a23be9-04b6-7011-83c3-f76523559515
+      - 01a23be9-04b6-7011-83c3-f7aa9f63ac21
+      - 01a23be9-04b6-7011-83c3-f7b2ec62aed8
+      - 01a23be9-04b6-7011-83c3-f80b44a4251c
+      - 01a24043-6b89-71c6-bc34-9e48b4be2a07
+  - key: 01a23bea-de63-736e-97e5-7f6f0f06e5ad
+    slug: assembly-records
+    name: "Assembly records"
+    body: "What an Assembly records as the work goes, so that its delivery can be read back and measured: the tasks the agent worked through and the decisions taken, both mapped onto the specification, each cycle of each station with its time, its people and its commits, the checks that were run, and every token spent. Everything is kept in the Assembly's Yard Log and committed with it, but for the command lines of commands that are not checks, which can hold secrets."
+    features:
+      - 01a23be9-04b6-7011-83c3-f8270a106486
+      - 01a23be9-04b6-7011-83c3-f7ddd15ca8f9
+      - 01a23be9-04b6-7011-83c3-f772bd0fce85
+      - 01a23be9-04b6-7011-83c3-f7d016de9a68
+      - 01a23be9-04b6-7011-83c3-f788d767539d
   - key: 01a16469-55a3-716f-a42c-3a3615ec3427
     slug: yard-log
     name: "Yard Log"
@@ -105,6 +121,7 @@ featureGroups:
       - 01a2377e-15f0-72f6-894d-85ba11c7cecb
       - 01a2377e-15f0-72f6-894d-85d52bac4963
       - 01a2377e-15f0-72f6-894d-85deb21e7631
+      - 01a23bef-c2ad-71e0-9353-cd55dbdae5e0
   - key: 01a16469-55a3-716f-a42c-3a3c608676eb
     slug: loft-work
     name: "Loft work"

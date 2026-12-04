@@ -1,0 +1,49 @@
+key: 01a23be9-04b6-7011-83c3-f8270a106486
+slug: work-through-the-tasks
+name: "Work through the tasks"
+body: "The approved plan becomes tasks, and the agent works through them one at a time: each is open, then active, then done, or dropped. Every request an agent makes while its task is active counts toward that task, so each task shows what it took. Each task names the spec nodes it serves, so that the agent's work, and the tokens with it, is mapped onto the specification. Other stations may have tasks too, such as the fix that QA sends back."
+realizes:
+  - 01a16469-559e-73c4-85f2-71a7729da1ec
+  - 01a16469-559e-73c4-85f2-71b98f3a0df7
+requirements:
+  - key: 01a23be9-04b6-7011-83c3-f828b64bb3be
+    statement:
+      form: ubiquitous
+      system: "A `task` block of an Assembly"
+      shall: "hold an optional list of the spec nodes it serves, by their keys."
+    criteria:
+      - key: 01a23be9-04b6-7011-83c3-f82955c67c64
+        name: "A task that names a node the tree does not hold is refused, naming the key."
+      - key: 01a23be9-04b6-7011-83c3-f82a9a2d760d
+        name: "A read gives each node a task serves with its label, where the node has one."
+  - key: 01a23da4-e4df-70ac-ab2e-0274532759fa
+    statement:
+      form: ubiquitous
+      system: "A `task` block of an Assembly"
+      shall: "hold, in `closes`, the key of the QA issue it fixes, where it fixes one."
+    criteria:
+      - key: 01a23da4-e4df-70ac-ab2e-0275d18a4695
+        name: "A task whose `closes` names a block that is not an issue of the Assembly is refused, naming the block."
+      - key: 01a23da4-e4df-70ac-ab2e-0276adc0ceb8
+        name: "A task rewritten without `closes` keeps the issue it named."
+  - key: 01a23be9-04b6-7011-83c3-f82b55e23f61
+    statement:
+      form: unwanted
+      if: "an agent makes a task of an Assembly active while another task of that Assembly assigned to the same agent is active"
+      system: "`loft yard write`"
+      shall: "refuse the batch and name the active task."
+    criteria:
+      - key: 01a23be9-04b6-7011-83c3-f82c44b53c7e
+        name: "No file is changed."
+      - key: 01a23be9-04b6-7011-83c3-f82d8dc6888b
+        name: "A subagent's active task does not hold back its main agent, nor the main agent's a subagent."
+  - key: 01a23be9-04b6-7011-83c3-f82e63174cb3
+    statement:
+      form: ubiquitous
+      system: "Yard Client"
+      shall: "read a task of an Assembly with its state, the agent that worked on it, the spec nodes it serves, the commit that completed it and the tokens it took."
+    criteria:
+      - key: 01a23be9-04b6-7011-83c3-f82fd8255008
+        name: "The commit that completed a task is the branch's head commit when the task was made done."
+      - key: 01a23be9-04b6-7011-83c3-f8305efd67eb
+        name: "A task's tokens are those of the requests its agent made while the task was active."

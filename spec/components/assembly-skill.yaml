@@ -1,7 +1,7 @@
 key: 01a2377e-15e5-770e-a476-35e44138055a
 slug: assembly-skill
 name: "assembly skill"
-body: "The `assembly` skill composed from host-neutral source under `crates/loft-cli/skill/assembly/` and a host adaptation, which starts an Assembly and teaches the agent to carry it along the line."
+body: "The `assembly` skill composed from host-neutral source under `crates/loft-cli/skill/assembly/` and a host adaptation, which starts an Assembly, teaches the agent what the line asks of it at each station, and has it pause, resume, send back and drop the Assembly when the person asks."
 scopedTo:
   - 01a16469-55a3-716f-a42c-3a3548428b77
 constraints:

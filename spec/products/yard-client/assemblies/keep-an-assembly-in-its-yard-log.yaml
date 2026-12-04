@@ -1,7 +1,12 @@
 key: 01a2377e-15ef-72f6-a525-6c9c9e07da5a
 slug: keep-an-assembly-in-its-yard-log
 name: "Keep an Assembly in its Yard Log"
-body: "An Assembly keeps nothing outside its branch's Yard Log. The root says that Yard Log is an Assembly's and holds what Yard Log cannot say otherwise: the Assembly's number, its name, its line and, once dropped, its drop. Everything else, its station, its order, its decisions, its plan and its record, is read from Yard Log's blocks, and whether it shipped from git."
+body: |
+  An Assembly keeps everything in its branch's Yard Log, and only its label beside it. The root's `assembly` section holds what blocks cannot say: the Assembly's name, its line, its cycles, its pauses, and its drop or its merge. Everything else, the intent, the spec diff, the plan, the tasks, the decisions and the checks, is read from Yard Log's blocks.
+
+  The line is data: its name and its stations in order, each with its gate and its default roles. The page and the commands read the stations from the line the Assembly carries, so a later workflow customizer, such as a YAML file that describes lines, can add others, such as one for brownfield work, without changing the format.
+
+  The format also leaves room for what later work brings. Each station, gate and question can name the roles responsible for it, such as an analyst, a system architect or QA, but no roles are set up yet, so everything goes to the person. An Assembly can name its parent and its children, but child Assemblies come only after the straight line has run in; they will be kept on their parent's branch under `.yard/<branch>/.assemblies/<child key>/`. In git, no part of a branch's name starts with a dot, so that folder never collides with a branch's.
 tags:
   - git
 realizes:
@@ -9,48 +14,76 @@ realizes:
   - 01a16469-559e-73c4-85f2-71b305365c69
   - 01a16469-559e-73c4-85f2-71b98f3a0df7
 requirements:
-  - key: 01a2377e-15ef-72f6-a525-6c9d8c6b2bcb
+  - key: 01a23be7-429d-77c1-ae82-1472c596759a
     statement:
       form: ubiquitous
       system: "Yard Log of an Assembly"
-      shall: "hold in its root an `assembly` section with the Assembly's number, its line, its name and, once the Assembly is dropped, its drop."
+      shall: "hold in its root an `assembly` section with the Assembly's name, its line, its cycles, its pauses and, once they happen, its drop and its merge."
     criteria:
-      - key: 01a2377e-15ef-72f6-a525-6c9ecd6980c3
-        name: "The line of every Assembly is `yard`."
-      - key: 01a2377e-15ef-72f6-a525-6c9f767a18fc
-        name: "A drop holds the Act of the close that dropped the Assembly and the reason given."
-      - key: 01a2377e-15ef-72f6-a525-6ca0522baf56
+      - key: 01a23be7-429d-77c1-ae82-1473944d036f
+        name: "The line holds its name and its stations in order, each with its id, its title, the gate that ends or opens it, if any, and its default roles."
+      - key: 01a23be7-429d-77c1-ae82-1474abbd2429
+        name: "The line `greenfield` ends Order with the gate intent agreed, ends Specify with spec approved, opens Build with plan approved, gives QA no gate and opens Ship with ship approved."
+      - key: 01a23be7-429d-77c1-ae82-14753a94dc31
+        name: "Yard Client reads the stations, their order and their gates from the line the Assembly carries."
+      - key: 01a23be7-429d-77c1-ae82-147613e9bc90
         name: "Yard Log whose root holds no `assembly` section is a plain Yard Log, read and written as before."
-      - key: 01a2377e-15ef-72f6-a525-6ca17828f095
-        name: "An `assembly` section that names a line this `loft` does not know is refused, naming the line."
-  - key: 01a2377e-15ef-72f6-a525-6ca2cffe8b5a
+      - key: 01a23be7-429d-77c1-ae82-14772a4297e8
+        name: "An `assembly` section whose line is not `greenfield` is refused, naming the line."
+  - key: 01a23be7-429d-77c1-ae82-14784617d501
+    statement:
+      form: ubiquitous
+      system: "Yard Log of an Assembly"
+      shall: "hold, for each station of its line and for each question, an optional list of the roles responsible for it."
+    criteria:
+      - key: 01a23be7-429d-77c1-ae82-1479df581b60
+        name: "The line `greenfield` gives Order the default role analyst, Specify analyst and architect, Build architect and developer, QA the role QA, and Ship architect."
+      - key: 01a23be7-429d-77c1-ae82-147a4f839e33
+        name: "A gate has the roles of the station it ends or opens."
+      - key: 01a23be7-429d-77c1-ae82-147b7761d43b
+        name: "A question written with no roles has none."
+      - key: 01a23be7-429d-77c1-ae82-147c57bc603c
+        name: "Every gate and every question goes to the person, whatever roles it lists."
+  - key: 01a23be7-429d-77c1-ae82-147d42865841
+    statement:
+      form: ubiquitous
+      system: "Yard Log of an Assembly"
+      shall: "hold in its root an optional parent, with the stage or task that opened it, and an optional list of children, both empty until child Assemblies exist."
+    criteria:
+      - key: 01a23be7-429d-77c1-ae82-147e4a6abede
+        name: "A batch that sets a parent or children is refused, saying that child Assemblies come later."
+      - key: 01a23be7-429d-77c1-ae82-147f58481108
+        name: "Yard Client writes nothing under `.yard/<branch>/.assemblies/`."
+      - key: 01a23be7-429d-77c1-ae82-148019c103e0
+        name: "No branch's Yard Log is read from a folder whose name starts with a dot."
+  - key: 01a23be7-429d-77c1-ae82-1481a8755806
     statement:
       form: event_driven
       when: "an agent reads Yard Log of an Assembly"
       system: "`loft yard read`"
-      shall: "give the Assembly's number, name, line and station, and each stage's station."
+      shall: "give the Assembly's key and the short form of it, its label once it has one, its name, its line, its station, its cycle, its state and each stage's station."
     criteria:
-      - key: 01a2377e-15ef-72f6-a525-6ca34d064235
-        name: "The station given is the station of the first active stage in the line's order."
-      - key: 01a2377e-15ef-72f6-a525-6ca4ba647c59
+      - key: 01a23be7-429d-77c1-ae82-14821734a41e
+        name: "The state is one of `at work`, `waits on you`, `paused`, `shipped` and `dropped`."
+      - key: 01a23be7-429d-77c1-ae82-148311a5e915
         name: "A read of a plain Yard Log gives no Assembly."
-  - key: 01a2377e-15ef-72f6-a525-6ca5f69ee8de
+  - key: 01a23be7-429d-77c1-ae82-148406d04542
     statement:
       form: optional
       where: "Yard Log is an Assembly's"
       system: "`loft yard write`"
-      shall: "refuse a new stage that names no station, naming the stations."
+      shall: "refuse a new stage that names no station, naming the stations of its line."
     criteria:
-      - key: 01a2377e-15ef-72f6-a525-6ca62953bad5
+      - key: 01a23be7-429d-77c1-ae82-1485e3eb19ab
         name: "No file is changed."
-  - key: 01a2377e-15ef-72f6-a525-6ca7c0e36b27
+  - key: 01a23be7-429d-77c1-ae82-1486219c4e2f
     statement:
       form: unwanted
-      if: "an agent writes an `assembly` section to Yard Log that is open"
+      if: "an agent writes an `assembly` section to Yard Log"
       system: "`loft yard write`"
-      shall: "refuse the batch and say that only `loft yard assembly start` makes Yard Log an Assembly's."
+      shall: "refuse the batch and say that only `loft yard assembly start` makes Yard Log an Assembly's and that Yard Client keeps the section."
     criteria:
-      - key: 01a2377e-15ef-72f6-a525-6ca8c769e1ac
+      - key: 01a23be7-429d-77c1-ae82-1487866e607a
         name: "No file is changed."
-      - key: 01a2377e-15ef-72f6-a525-6ca989064b61
+      - key: 01a23be7-429d-77c1-ae82-1488a80ea581
         name: "A plain Yard Log stays plain, whatever its branch."

@@ -1,0 +1,53 @@
+key: 01a23be9-04b6-7011-83c3-f76523559515
+slug: check-the-work-at-qa
+name: "Check the work at QA"
+body: "QA runs the gate that the project's agent guide names and proves that the code meets the spec diff: each criterion of the spec diff with the tests linked to it and whether they pass. When everything passes, the agent sends the ship request. When something fails, the agent raises an issue, and the person picks the station that takes it: a missing test goes back to Build, where the agent writes it as a task, and a wrong criterion goes back to Specify."
+realizes:
+  - 01a16469-559e-73c4-85f2-71a7729da1ec
+  - 01a16469-559e-73c4-85f2-71a8fdbbeaf7
+  - 01a16469-559e-73c4-85f2-71b98f3a0df7
+requirements:
+  - key: 01a23be9-04b6-7011-83c3-f76661248b1a
+    statement:
+      form: ubiquitous
+      system: "A `question` block of QA"
+      shall: "hold an optional issue: what it stands on, a failed run, a finding of a `findings` view or a review's finding in the issue's own words, with the stations it may go to as its options."
+    criteria:
+      - key: 01a23be9-04b6-7011-83c3-f76729645d6e
+        name: "An issue's options are QA and each station before it."
+      - key: 01a23be9-04b6-7011-83c3-f768ba6a190a
+        name: "An issue that names a run or a finding that Yard Log does not hold is refused."
+  - key: 01a23be9-04b6-7011-83c3-f7697f58b704
+    statement:
+      form: event_driven
+      when: "the person answers an issue"
+      system: "Yard Client"
+      shall: "send the Assembly back to the station the person picked, with the issue as the return's reason, or keep it at QA where the person picked QA."
+    criteria:
+      - key: 01a23be9-04b6-7011-83c3-f76a70cc1bca
+        name: "An issue answered with a station before QA ends QA's cycle as sent back there."
+      - key: 01a23be9-04b6-7011-83c3-f76b540311cd
+        name: "An issue reads as closed once a later run of the same check passes, or once a later `findings` view no longer holds the finding, naming that run or view."
+      - key: 01a23bef-c2ac-7592-a205-ee8bf3087ca1
+        name: "An issue that stands on a review's finding reads as closed once a task that names it in `closes` is done, naming the commit that completed that task."
+  - key: 01a23be9-04b6-7011-83c3-f76c8844d2c4
+    statement:
+      form: unwanted
+      if: "an agent sends the ship request while a check declared at QA has no passing last run, or an issue is open"
+      system: "`loft yard write`"
+      shall: "refuse the batch and name the check or the issue."
+    criteria:
+      - key: 01a23be9-04b6-7011-83c3-f76d9fc7dfd2
+        name: "No file is changed."
+      - key: 01a23be9-04b6-7011-83c3-f76e23bc424e
+        name: "A check whose last run was interrupted holds the ship request back as a failed one does."
+  - key: 01a23be9-04b6-7011-83c3-f76fa2ec5027
+    statement:
+      form: ubiquitous
+      system: "Yard Client"
+      shall: "keep as QA's proof the `trace` view recorded in its last cycle."
+    criteria:
+      - key: 01a23be9-04b6-7011-83c3-f770d6738229
+        name: "The proof gives, for each criterion the spec diff adds or changes, the tests linked to it and whether they pass."
+      - key: 01a23be9-04b6-7011-83c3-f7718bd69988
+        name: "A cycle of QA with no `trace` view gives no proof, and says so."

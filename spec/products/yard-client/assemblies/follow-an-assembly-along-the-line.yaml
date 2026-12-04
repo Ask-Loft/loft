@@ -2,81 +2,84 @@ key: 01a2377e-15ef-72f6-a525-6c8719673a59
 slug: follow-an-assembly-along-the-line
 name: "Follow an Assembly along the line"
 body: |
-  The line `yard` is the same for every Assembly. Its stations come in a fixed order, and each takes in what the one before it left:
+  The line `greenfield` is a straight run from an idea to its delivery. Its stations come in a fixed order, and each takes in what the one before it left:
 
-  - Order turns the discussion into the order, prose that the person and the agent agree on, and ends with the gate order agreed.
-  - Specify turns the order into a spec diff and ends with the gate spec approved.
+  - Order turns the business idea into the product intent and ends with the gate intent agreed.
+  - Specify turns the intent into a spec diff and ends with the gate spec approved.
   - Build opens with the gate plan approved and turns the approved spec diff into code that meets it.
-  - QA proves that the code meets the spec diff, with tests, checks and the findings it fixed. It has no gate of its own.
+  - QA proves with the project's own gate that the code meets the spec diff. It has no gate of its own.
   - Ship opens with the gate ship approved and turns the validated work into a merged pull request.
 
-  The agent names its own stages, as in any Yard Log, and each stage belongs to one station. The Assembly is at the station of its first active stage.
+  The stations are set when the Assembly starts, and none is added, skipped or reordered while it runs. The agent names its own stages, as in any Yard Log, and each stage belongs to one station. The Assembly is at the station of its current cycle ("Count an Assembly's cycles").
 realizes:
   - 01a16469-559e-73c4-85f2-71a7729da1ec
   - 01a16469-559e-73c4-85f2-71b98f3a0df7
 requirements:
-  - key: 01a2377e-15ef-72f6-a525-6c8898070c66
+  - key: 01a23be7-429d-77c1-ae82-145c7a2c97b3
     statement:
       form: ubiquitous
       system: "Yard Client"
-      shall: "place each Assembly at the station of its first active stage in the line's order."
+      shall: "place each Assembly at the station of its current cycle."
     criteria:
-      - key: 01a2377e-15ef-72f6-a525-6c89178a681c
-        name: "An Assembly whose `order` and `specify` stages are both active is at Order."
-      - key: 01a2377e-15ef-72f6-a525-6c8ac9d2d4d5
-        name: "An Assembly with no active stage is at the station of its last stage that is done."
-      - key: 01a2377e-15ef-72f6-a525-6c8b58db99e3
-        name: "A station whose every stage is done, and which lies before the Assembly's station, is done."
-      - key: 01a2377e-15ef-72f6-a525-6c8c586ccf52
-        name: "A station that lies after the Assembly's station is not reached."
-  - key: 01a2377e-15ef-72f6-a525-6c8d1079889f
+      - key: 01a23be7-429d-77c1-ae82-145dd5ae1daa
+        name: "A started Assembly is at Order."
+      - key: 01a23be7-429d-77c1-ae82-145e539dcf54
+        name: "An Assembly moves on when the gate that ends its station passes."
+      - key: 01a23be7-429d-77c1-ae82-145fcaf39b28
+        name: "An Assembly whose station no gate ends moves on when the agent makes a stage of the next station active."
+      - key: 01a23be7-429d-77c1-ae82-1460f4b1b540
+        name: "A station before the Assembly's station is done, and a station after it is not reached."
+      - key: 01a23be7-429d-77c1-ae82-1461a71390ab
+        name: "An Assembly sent back is at the station it was sent back to, whatever state its stages are in."
+  - key: 01a23be7-429d-77c1-ae82-1462cc0b2e9d
     statement:
       form: ubiquitous
       system: "Yard Client"
-      shall: "say of an Assembly's station that it waits on the person while a submission of a stage of that station is open, and that it is at work otherwise."
+      shall: "say of an Assembly that it is paused while a pause of it is open, that it waits on the person while a submission of a stage of its station is open, and that it is at work otherwise."
     criteria:
-      - key: 01a2377e-15ef-72f6-a525-6c8ee698afd4
+      - key: 01a23be7-429d-77c1-ae82-146394380a22
         name: "An Assembly whose open submission asks two questions and one approval waits on the person for three answers."
-      - key: 01a2377e-15ef-72f6-a525-6c8fe3c2be3e
-        name: "An Assembly that is shipped or dropped is neither at work nor waiting on the person."
-  - key: 01a2377e-15ef-72f6-a525-6c901d753b48
+      - key: 01a23be7-429d-77c1-ae82-1464fa955cb7
+        name: "A paused Assembly reads as paused, whatever it waits on."
+      - key: 01a23be7-429d-77c1-ae82-1465a3ad123e
+        name: "An Assembly that is shipped or dropped is neither at work, nor waiting on the person, nor paused."
+  - key: 01a23be7-429d-77c1-ae82-1466d99c3857
     statement:
       form: event_driven
       when: "an agent places a new stage in Yard Log of an Assembly without naming where"
       system: "`loft yard write`"
       shall: "place the stage after the last stage of its station."
     criteria:
-      - key: 01a2377e-15ef-72f6-a525-6c912e6b6ff4
+      - key: 01a23be7-429d-77c1-ae82-14678e1c8016
         name: "A new stage of Build is placed after the last stage of Build and before the first stage of QA."
-      - key: 01a2377e-15ef-72f6-a525-6c926ad653a5
+      - key: 01a23be7-429d-77c1-ae82-14687dd8cc8a
         name: "A new stage whose `after` field names a stage of another station is refused, naming the station."
-  - key: 01a2377e-15ef-72f6-a525-6c9386715167
+  - key: 01a23be7-429d-77c1-ae82-1469046db87c
     statement:
       form: unwanted
       if: "an agent makes active a stage whose station lies past a gate the Assembly has not passed"
       system: "`loft yard write`"
       shall: "refuse the batch and name the gate."
-    body: "A station lies past a gate that ends a station before it, or that opens a station before it."
+    body: "A station lies past a gate that ends a station before it, or that opens a station before it. The gates that open a station let its stage be active before they pass, so that the agent can write the plan or the ship request there."
     criteria:
-      - key: 01a2377e-15ef-72f6-a525-6c9433de76b0
-        name: "Making a stage of Specify, Build, QA or Ship active before the gate order agreed passes is refused."
-      - key: 01a2377e-15ef-72f6-a525-6c95eb9c9382
+      - key: 01a23be7-429d-77c1-ae82-146a34222a3d
+        name: "Making a stage of Specify, Build, QA or Ship active before the gate intent agreed passes is refused."
+      - key: 01a23be7-429d-77c1-ae82-146bbe95b704
         name: "Making a stage of Build, QA or Ship active before the gate spec approved passes is refused."
-      - key: 01a2377e-15ef-72f6-a525-6c96db7bf134
+      - key: 01a23be7-429d-77c1-ae82-146c653c5c7a
         name: "Making a stage of QA or Ship active before the gate plan approved passes is refused."
-      - key: 01a2377e-15ef-72f6-a525-6c9733449723
+      - key: 01a23be7-429d-77c1-ae82-146db7a9e5c6
         name: "No file is changed."
-  - key: 01a2377e-15ef-72f6-a525-6c98eedb4168
+  - key: 01a23be7-429d-77c1-ae82-146e0b2ab4d4
     statement:
       form: unwanted
       if: "an agent makes active a task of a station whose opening gate the Assembly has not passed"
       system: "`loft yard write`"
       shall: "refuse the batch and name the gate."
-    body: "The gates plan approved and ship approved open their stations: the agent may write the plan or the ship request in the station's stage before the gate passes, but starts none of the station's tasks."
     criteria:
-      - key: 01a2377e-15ef-72f6-a525-6c999a4aee92
+      - key: 01a23be7-429d-77c1-ae82-146fae7e0d54
         name: "Making a task of Build active before the gate plan approved passes is refused."
-      - key: 01a2377e-15ef-72f6-a525-6c9ade26306e
+      - key: 01a23be7-429d-77c1-ae82-147094432005
         name: "Making a task of Ship active before the gate ship approved passes is refused."
-      - key: 01a2377e-15ef-72f6-a525-6c9b3cd6a246
+      - key: 01a23be7-429d-77c1-ae82-1471d6aae38d
         name: "No file is changed."

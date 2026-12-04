@@ -1,0 +1,32 @@
+key: 01a23be9-04b6-7011-83c3-f7aa9f63ac21
+slug: keep-a-dropped-assembly-from-the-base-branch
+name: "Keep a dropped Assembly from the base branch"
+body: "`loft yard assembly check` is a check for a repository's CI. Run on a pull request with the base revision it merges into, it fails while the change would bring in a dropped Assembly, so a repository that requires the check cannot merge the dropped branch. A dropped Assembly that already reached the base is reported but does not fail the check, so other pull requests stay mergeable. The check reads only the tree and git, and works only where `.yard/` is committed."
+tags:
+  - yard-command
+  - needs-repository
+  - git
+realizes:
+  - 01a12ff0-f5e5-7095-8fa8-24b80bc83d86
+  - 01a16469-559e-73c4-85f2-71a7729da1ec
+  - 01a16469-559e-73c4-85f2-71b305365c69
+requirements:
+  - key: 01a23be9-04b6-7011-83c3-f7ab53018c09
+    statement:
+      form: event_driven
+      when: "`loft yard assembly check` runs with a base revision"
+      system: "`loft yard assembly check`"
+      shall: "fail when the tree holds Yard Log of a dropped Assembly that the base revision does not hold."
+    criteria:
+      - key: 01a23be9-04b6-7011-83c3-f7ac68612962
+        name: "The outcome `failed` names each such Assembly with its key, its name and its branch."
+      - key: 01a23be9-04b6-7011-83c3-f7ad9c85dfc5
+        name: "A dropped Assembly that the base revision also holds is reported as already on the base, and does not fail the check."
+      - key: 01a23be9-04b6-7011-83c3-f7aec4aa9a43
+        name: "A tree that holds no dropped Assembly passes."
+      - key: 01a23be9-04b6-7011-83c3-f7af8d172f7f
+        name: "A tree with no `.yard/` passes, and the result says that the tree holds no Yard Log."
+      - key: 01a23be9-04b6-7011-83c3-f7b05dda86d1
+        name: "The check reads the base revision through git."
+      - key: 01a23be9-04b6-7011-83c3-f7b1286adc14
+        name: "The base revision is a required argument."
