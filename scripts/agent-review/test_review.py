@@ -346,6 +346,15 @@ class RecordTests(Fixture):
         self.assertIn("not the author's own", review.stage_refusal(read, "review", "codex", "me"))
         self.assertIn("no stage", review.stage_refusal(read, "other", "claude-code", "me"))
 
+    def test_a_session_that_continues_the_owner_records_the_runs(self) -> None:
+        earlier = {"host": "claude-code", "session": "before-clear"}
+        read = {"stages": [{"id": "review", "owner": earlier}],
+                "context": {"stage": {"id": "review", "title": "Review"}}}
+        self.assertEqual(review.stage_refusal(read, "review", "claude-code", "after-clear"), "")
+        read["context"]["stage"]["id"] = "build"
+        self.assertIn("not the author's own",
+                      review.stage_refusal(read, "review", "claude-code", "after-clear"))
+
     def test_no_stage_records_nothing_and_succeeds(self) -> None:
         self.assertTrue(review.Yard(None, None, None).record([], "active"))
 

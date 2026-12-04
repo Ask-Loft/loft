@@ -106,7 +106,8 @@ Codex reviewer answers.
 the author's session, which `--host` and `--session` name. They default to the host the script
 runs under and its session; when both hosts' variables are set, as in one host started from the
 other, name the host. The stage must be the author's own, since a task assigned to a reviewer is
-written by its stage's owner alone; the script refuses before any run a stage that is missing or
+written by its stage's owner alone; a session that continues the owner's, as after `/clear`, owns
+it too, as loft's briefing of the author says. The script refuses before any run a stage that is missing or
 someone else's, an empty `--stage`, and `--stage` beside `--probe` or `--dry-run`, which record
 nothing. It exits 1 when Yard Log refuses a task or `loft yard usage` does not count a run's
 tokens. A run that ends with another branch checked

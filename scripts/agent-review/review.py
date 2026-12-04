@@ -38,14 +38,18 @@ USAGE_ERROR, UNKNOWN_COMMAND = 2, "unrecognized subcommand"
 
 
 def stage_refusal(read: dict, stage: str, host: str, session: str) -> str:
-    """Why the author cannot record the runs in a stage of the Yard Log `read` holds: the stage
-    must exist and be the author's own, since a task assigned to a reviewer is written by its
-    stage's owner alone. Nothing when it can."""
+    """Why the author cannot record the runs in a stage of the Yard Log `read` holds, read with
+    the author's briefing: the stage must exist and be the author's own, since a task assigned to
+    a reviewer is written by its stage's owner alone. It is the author's own where its owner is
+    the author's session, or where the briefing names it the author's stage: loft follows a
+    session that continues another, as after `/clear`, to the stages that one owns. Nothing when
+    it can."""
     found = next((s for s in read.get("stages") or [] if s.get("id") == stage), None)
     if found is None:
         return f"the branch's Yard Log holds no stage {stage}"
     owner = found.get("owner") or {}
-    if (owner.get("host"), owner.get("session")) != (host, session):
+    briefed = ((read.get("context") or {}).get("stage") or {}).get("id")
+    if (owner.get("host"), owner.get("session")) != (host, session) and briefed != stage:
         return f"the stage {stage} is not the author's own: name a stage the author owns"
     return ""
 
@@ -62,7 +66,8 @@ class Yard:
         if not self.stage:
             return ""
         done = subprocess.run(
-            ["loft", "yard", "read", "--tree", str(ROOT), "--format", "json"],
+            ["loft", "yard", "read", "--tree", str(ROOT), "--context", "--host", str(self.host),
+             "--session", str(self.session), "--format", "json"],
             capture_output=True, text=True,
         )
         if done.returncode != 0:
