@@ -59,7 +59,7 @@ fn attempt(dir: &Path, args: &UsageArgs) -> Result<(&'static str, Value), Failur
     in_its_tree(&branch, &held, &home, &run)?;
     let events = record::events(&run, branch.tree());
     // A page server of an older `loft` cannot say which events it held before, and is refused
-    // before anything is posted to it. Under the lock, Yard Log is read again, since its task
+    // once it answers, before any request is posted to it. Under the lock, Yard Log is read again, since its task
     // may have changed while the command waited.
     let check = |server: Option<&page::Running>| match server {
         Some(running) if discovery::against_ours(&running.version) == Ordering::Less => {

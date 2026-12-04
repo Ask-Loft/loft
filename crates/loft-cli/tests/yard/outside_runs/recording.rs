@@ -180,6 +180,30 @@ fn a_recorder_waits_too_where_server_json_names_a_page_server_that_no_longer_run
 }
 
 #[test]
+fn a_recorder_waits_where_server_json_names_a_stopped_page_server_of_an_older_loft() {
+    let yard = reviewing();
+    drop(served(&yard));
+    let file = yard.scratch.home().join(".yard/server.json");
+    let mut named: Value = serde_json::from_str(&std::fs::read_to_string(&file).unwrap()).unwrap();
+    named["version"] = json!("0.0.1");
+    std::fs::write(&file, named.to_string()).unwrap();
+    // Another recorder holds the lock, and `server.json` still names the stopped page server.
+    let held = yardlog_store::lock::lock(&file.with_file_name("server.lock")).unwrap();
+    let run = run_of("r1", &[request("e1", "m", &counts(3, 0, 0, 1))]);
+    let path = input(&yard, &run);
+    let child = yard.spawn_with(&["usage", "--input", &path], &[]);
+    thread::sleep(Duration::from_millis(300));
+    drop(held);
+    let output = child.wait_with_output().unwrap();
+    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
+    assert!(
+        totals(&yard).contains("tokens:\n  input: 3\n"),
+        "{}",
+        totals(&yard)
+    );
+}
+
+#[test]
 fn a_page_server_of_an_older_loft_is_refused_before_anything_is_posted_to_it() {
     let yard = reviewing();
     let server = served(&yard);

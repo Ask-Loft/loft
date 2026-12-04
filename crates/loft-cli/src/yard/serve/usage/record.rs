@@ -63,8 +63,8 @@ const ANSWER: Duration = Duration::from_secs(30);
 
 /// Records `events`: posted to the page server that runs, else as it records them, under its
 /// lock, so that no page server starts meanwhile. `check` passes first, with the page server
-/// posted to, or with none under the lock. Gives whether they were `posted` or `written`, and
-/// the page server's answer. A lock that a process naming no page server that answers holds,
+/// posted to once it answers, or with none under the lock. Gives whether they were `posted` or
+/// `written`, and the page server's answer. A lock that a process naming no page server that answers holds,
 /// such as another recorder, a server that is starting or one `~/.yard/server.json` names
 /// though it stopped, is waited for. A post that may have reached the page server is never
 /// made again, so that its answer, lost, is never read from a second one.
@@ -81,13 +81,15 @@ pub fn record(
                 check(None)?;
                 return Ok(("written", super::super::record_held(home, events)));
             }
-            Err(Some(running)) => {
+            // A page server `~/.yard/server.json` names is checked only once it answers, so that
+            // the file of one that stopped is waited out as a lock that names none.
+            Err(Some(running)) if answers(home, &running) => {
                 check(Some(&running))?;
                 if let Some(answer) = posted(home, &running, events)? {
                     return Ok(("posted", answer));
                 }
             }
-            Err(None) => {}
+            Err(_) => {}
         }
         if clock.elapsed().saturating_sub(began) >= WAIT {
             return Err(Failure::one(
@@ -98,6 +100,15 @@ pub fn record(
         }
         clock.wait(STEP);
     }
+}
+
+/// Whether a page server listens on the port `running` names: an empty list of events, which
+/// records nothing, reaches it.
+fn answers(home: &Home, running: &Running) -> bool {
+    !matches!(
+        post::deliver(home, running.port, "/api/events", &json!([]), ANSWER),
+        Delivery::Unreached
+    )
 }
 
 /// The answer of the page server that runs to `events`; none where the post never reached it.

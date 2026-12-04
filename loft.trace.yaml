@@ -42789,6 +42789,9 @@ links:
       - file: "crates/loft-cli/tests/yard/outside_runs/recording.rs"
         name: "a_recorder_waits_too_where_server_json_names_a_page_server_that_no_longer_runs"
         body: 5b9c05c4b03fb207b8f86fd2e3f5050c72fd7b5de9d4e5603bdf69911119c61b
+      - file: "crates/loft-cli/tests/yard/outside_runs/recording.rs"
+        name: "a_recorder_waits_where_server_json_names_a_stopped_page_server_of_an_older_loft"
+        body: b51995e86a6bcdd72d5e458508c95be6bd96e734c592627917af4dcd969adf42
   - node: 01a23c06-5aae-7458-92c1-3c0285523597
     reviewed: 2ac09f39a3b663e6b1518a6658ea4e46d6fe11e370b7d09ff7b488c5ff348a60
     tests:
