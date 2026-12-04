@@ -62,6 +62,19 @@ requirements:
     criteria:
       - key: 01a23c06-5aae-7458-92c1-3bfd9a93dd72
         name: "The page server's live totals of the run's session hold the requests once the command ends."
+  - key: 01a2407c-9d51-7648-9262-d76910d8a812
+    statement:
+      form: unwanted
+      if: "the page server counts the run's requests toward another stage than the one the task held when the command read Yard Log, or toward none"
+      system: "`loft yard usage`"
+      shall: "name the stage the requests counted toward in its result, and warn that the task's stage changed."
+    criteria:
+      - key: 01a2407c-9d51-7648-9262-d76ab49b9276
+        name: "The page server's answer names, for each event it recorded, the stage the event counted toward."
+      - key: 01a2407c-9d51-7648-9262-d76bc8861c5c
+        name: "Where the task moved to another stage before the page server counted the requests, the result names that stage, a warning names the stage the task held before, and the command exits 0."
+      - key: 01a2407c-9d51-7648-9262-d76c725ad316
+        name: "Where the page server counted the requests toward no stage, the result names no stage, a warning says so, and the command exits 0."
   - key: 01a23c06-5aae-7458-92c1-3bfe28ff196d
     statement:
       form: state_driven
