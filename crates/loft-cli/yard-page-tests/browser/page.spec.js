@@ -33,6 +33,16 @@ async function closeWaiting(page) {
   await expect(waitingModal(page)).toBeHidden();
 }
 
+/** Selects all of the element `selector` finds, found and selected at once, and gives the text a copy of the selection holds. */
+function copiedText(page, selector) {
+  return page.evaluate((at) => {
+    const element = document.querySelector(at);
+    if (!element) return null;
+    getSelection()?.selectAllChildren(element);
+    return getSelection()?.toString() ?? null;
+  }, selector);
+}
+
 /** Keeps the page from hearing of changes, so that it shows what it loaded until it loads again. */
 async function deaf(page) {
   await page.route('**/api/stream', (route) => route.abort());
@@ -192,13 +202,10 @@ test('text copied from a block holds the words of a link that opens in a new tab
   await page.goto(address());
   if (await waitingModal(page).isVisible()) await closeWaiting(page);
   await page.locator('#row-shape .block-row[data-block="copied-note"]').click();
-  const paragraph = page.locator('#block-copied-note .prose > p');
-  await expect(paragraph.locator('a')).toHaveAttribute('aria-describedby', 'new-tab-note');
-  const copied = await paragraph.evaluate((p) => {
-    getSelection()?.selectAllChildren(p);
-    return getSelection()?.toString();
-  });
-  expect(copied).toBe('See https://example.com/plan for it.');
+  await expect(page.locator('#block-copied-note .prose > p a')).toHaveAttribute('aria-describedby', 'new-tab-note');
+  // The page draws its pane anew at each change, so the paragraph is found and selected in one
+  // step: one found before a redraw would be selected after it, out of the page, as nothing.
+  await expect.poll(() => copiedText(page, '#block-copied-note .prose > p')).toBe('See https://example.com/plan for it.');
 });
 
 test('a wide table with a link in its last column scrolls within its block and leaves the pane unscrolled sideways', async ({ page }) => {
