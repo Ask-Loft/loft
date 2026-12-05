@@ -10,7 +10,7 @@ import type { Doc, Ran } from '../../loft'
 import { askResultOf, givenOf, planId, planPath, planTitle, isCanceled, questionBlocks, rejectionIn, type Asked, type Given } from './answers'
 import { dialogOf, recordedOf, type DialogQuestion, type Paging } from './dialog'
 import { capture, checkCapture } from './capture'
-import { activeStage, idOf, isAsker, lastUnplanned, openSubmissions, pageOf, waitingOf, whoOf, type Asker, type Block } from '../log'
+import { activeStage, assemblyStation, idOf, isAsker, lastUnplanned, openSubmissions, pageOf, waitingOf, whoOf, workingStage, type Asker, type Block } from '../log'
 import { callerArgs, spawnYard, succeeded, type Caller, type Running } from '../run'
 import { askerOf, peek, prepare, run, state, type Outcome } from '../state'
 
@@ -63,15 +63,18 @@ const isAnswered = (ran: ToolCallResult) =>
   ran.isError !== true &&
   Object.keys((ran.result as { answers?: object } | undefined)?.answers ?? {}).length > 0
 
-/** The stage a batch writes to: the agent's active one, or one the mod opens for it. */
-function stageFor(doc: Doc, asker: Asker, minted: string): SelectedStage {
-  const active = activeStage(doc, asker)
-  if (active) return { id: active.id, key: active.key, blocks: active.blocks }
+/**
+ * The stage a batch writes to: `chosen`, or else one the mod opens for the agent, which on an
+ * Assembly's branch belongs to the station of the Assembly's current cycle.
+ */
+function stageFor(doc: Doc, chosen: { id: string; key?: string; blocks?: Block[] } | undefined, minted: string): SelectedStage {
+  if (chosen) return { id: chosen.id, key: chosen.key, blocks: chosen.blocks }
   const id = idOf('asked', minted)
   const after = lastUnplanned(doc)
+  const station = assemblyStation(doc)
   return {
     id,
-    opened: { id, kind: 'stage', title: 'Asked in the session', status: 'active', ...(after ? { after: after.id } : {}) },
+    opened: { id, kind: 'stage', title: 'Asked in the session', status: 'active', ...(station ? { station } : {}), ...(after ? { after: after.id } : {}) },
   }
 }
 
@@ -118,16 +121,19 @@ async function withdraw($: EngineInterface, cwd: string, caller: Caller, submiss
   await run($, cwd, ['withdraw', '--submission', submission, ...callerArgs(caller)])
 }
 
-/** The agent's own questions: sent to Yard Log, and answered in the terminal or on the page. */
+/**
+ * The agent's own questions: sent to Yard Log in its working stage, the stage of the task assigned
+ * to it where it works for another agent, and answered in the terminal or on the page.
+ */
 export async function askQuestions($: EngineInterface, e: { questions: readonly Asked[]; agentId?: string; tool_use_id?: string }, next: Next) {
   const captured = await capture(e.agentId, next.signal, async () => {
-    const asking = await prepare($, e.agentId)
+    const asking = await prepare($, e.agentId, true)
     checkCapture(next.signal)
     if (!asking) return undefined
     const { cwd, caller, doc } = asking
     const minted = mintedFor(e, caller)
     const ids = e.questions.map((_, n) => idOf('ask', minted, String(n + 1)))
-    const stage = stageFor(doc, askerOf(caller), minted)
+    const stage = stageFor(doc, workingStage(doc, askerOf(caller)), minted)
     const batch = [...(stage.opened ? [stage.opened] : []), ...questionBlocks(e.questions, ids, stage.id)]
     const submission = await send($, cwd, caller, batch)
     return submission === undefined ? undefined : { cwd, caller, ids, submission }
@@ -202,7 +208,7 @@ export async function presentPlan(
     const { cwd, caller, doc } = asking
     const minted = mintedFor(e, caller)
     const asker = askerOf(caller)
-    const stage = stageFor(doc, asker, minted)
+    const stage = stageFor(doc, activeStage(doc, asker), minted)
     const { id, key } = planFor(stage, path, idOf('plan', minted))
     const held = heldBy(doc, key, asker)
     if (held) await withdraw($, cwd, caller, held)

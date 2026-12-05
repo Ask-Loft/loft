@@ -1,11 +1,14 @@
 //! An Assembly's records through the commands: a task serves, and a decision bears on, spec nodes
-//! the tree holds, which a read names with their labels; an agent works one task at a time; a
-//! decision says who took it; and a read gives each cycle's figures and the Assembly's.
+//! the tree holds, which a read names with their labels; an agent works one task at a time, while
+//! subagents work theirs in parallel, each asking in its task's stage; a decision says who took
+//! it; and a read gives each cycle's figures and the Assembly's.
 
 use serde_json::{Value, json};
 
 use super::specify::{SHARE, STORE_A_SHELF, STORE_A_SHELF_KEY};
-use super::{ASK_AT_ORDER, approve, assembly, gated, specified, specifying, started, started_with};
+use super::{
+    ASK_AT_ORDER, approve, assembly, gated, planned, specified, specifying, started, started_with,
+};
 use crate::common::served::Served;
 use crate::common::snapshot::snapshot;
 use crate::common::yard::events::{event, post};
@@ -105,6 +108,85 @@ fn a_subagent_s_active_task_does_not_hold_back_its_main_agent() {
     assert_eq!(written["outcome"], "written", "{written}");
     let written = yard.write("s1", &task("t2", "active", &[]), &[]);
     assert_eq!(written["outcome"], "written", "{written}");
+}
+
+/// The arguments of subagent `agent` of session `s1`.
+fn subagent(agent: &str) -> [&str; 4] {
+    ["--agent", agent, "--agent-type", "builder"]
+}
+
+/// The task `id` of the stage `build` in the state `state`, assigned to subagent `agent`.
+fn assigned(id: &str, state: &str, agent: &str) -> Value {
+    json!({"id": id, "kind": "task", "stage": "build", "title": id, "state": state,
+           "assignee": {"host": "claude-code", "session": "s1", "agent": agent,
+                        "agentType": "builder"}})
+}
+
+/// A question `id` of the stage `stage`.
+fn question(id: &str, stage: &str) -> Value {
+    json!({"id": id, "kind": "question", "stage": stage, "prompt": "Which wood?",
+           "header": "Wood", "options": [{"label": "Oak"}, {"label": "Pine"}]})
+}
+
+#[test]
+fn subagents_work_build_s_tasks_in_parallel_and_one_asks_in_the_build_stage_while_the_other_goes_on()
+ {
+    let yard = planned(Yard::with_spec());
+    let open = json!([
+        assigned("shelf", "open", "a1"),
+        assigned("lamp", "open", "a2")
+    ]);
+    assert_eq!(
+        yard.write("s1", &open.to_string(), &[])["outcome"],
+        "written"
+    );
+    for (task, agent) in [("shelf", "a1"), ("lamp", "a2")] {
+        let claimed = json!([assigned(task, "active", agent)]).to_string();
+        let written = yard.write("s1", &claimed, &subagent(agent));
+        assert_eq!(written["outcome"], "written", "{written}");
+    }
+    let briefed = yard.read("s1", &[&["--context"][..], &subagent("a1")].concat());
+    assert_eq!(briefed["context"]["stage"]["id"], "build", "{briefed}");
+    let asked = json!([question("wood", "build")]).to_string();
+    let sent = yard.write("s1", &asked, &[&["--send"][..], &subagent("a1")].concat());
+    assert_eq!(sent["outcome"], "written", "{sent}");
+    let done = json!([assigned("lamp", "done", "a2")]).to_string();
+    let written = yard.write("s1", &done, &subagent("a2"));
+    assert_eq!(written["outcome"], "written", "{written}");
+    let read = yard.read("s1", &[]);
+    let stages: Vec<&Value> = read["stages"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|stage| &stage["id"])
+        .collect();
+    assert_eq!(
+        stages,
+        ["order", "specify", "build", "qa", "ship"],
+        "{read}"
+    );
+    assert_eq!(
+        block(&read, "wood")["stage"],
+        block(&read, "build")["key"],
+        "{read}"
+    );
+    assert_eq!(assembly(&yard)["station"], "build");
+}
+
+#[test]
+fn a_stage_opened_for_an_agent_with_no_working_stage_belongs_to_the_station_of_the_assembly_s_cycle()
+ {
+    let yard = planned(Yard::with_spec());
+    let opened = json!([
+        {"id": "asked-call", "kind": "stage", "title": "Asked in the session", "status": "active",
+         "station": "build", "after": "build"},
+        question("wood", "asked-call")
+    ]);
+    let sent = yard.write("s2", &opened.to_string(), &["--send"]);
+    assert_eq!(sent["outcome"], "written", "{sent}");
+    let asked = block(&yard.read("s1", &[]), "asked-call").clone();
+    assert_eq!(asked["version"]["body"]["station"], "build", "{asked}");
+    assert_eq!(asked["owner"]["session"], "s2", "{asked}");
 }
 
 #[test]
