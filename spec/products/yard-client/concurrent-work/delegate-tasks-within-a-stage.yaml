@@ -159,7 +159,7 @@ requirements:
       form: ubiquitous
       system: "`yardlog`"
       shall: "give each agent one working stage: the stage of the task its event names, else the one stage its active assigned tasks lie in, else its own active stage, else its session's main agent's active stage."
-    body: "Every part of Yard Client that asks which stage an agent works in asks this one rule, so that the stage its tokens count toward, the stage its activity is kept under, the stage its new native tasks are mirrored into and the stage its briefing names are the same stage."
+    body: "Every part of Yard Client that asks which stage an agent works in asks this one rule, so that the stage its tokens count toward, the stage its activity is kept under, the stage its new native tasks are mirrored into, the stage its questions are asked in and the stage its briefing names are the same stage."
     criteria:
       - key: 01a182be-ad52-75ba-879c-8ae4391118cc
         name: "Token totals, session activity, the mirroring of unbound native tasks and the briefing each take an agent's stage from its working stage."

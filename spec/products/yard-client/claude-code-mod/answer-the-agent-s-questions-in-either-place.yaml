@@ -11,7 +11,7 @@ requirements:
       form: event_driven
       when: "an agent asks questions with `AskUserQuestion`"
       system: "the Loft mod"
-      shall: "write them as `question` blocks of the stage active for that agent, and send them as a submission with `loft yard write`."
+      shall: "write them as `question` blocks of that agent's working stage, and send them as a submission with `loft yard write`."
     criteria:
       - key: 01a1646f-546c-7521-9643-bc2cb511d4cd
         name: "Each question becomes a `question` block with its question, its header, its options and whether more than one option may be chosen."
@@ -22,9 +22,13 @@ requirements:
       - key: 01a165f5-4587-7632-89a7-b4dae037e014
         name: "The mod reads Yard Log for an ask with `loft yard read` without `--mark-read`, which leaves the revision the agent last read as it was."
       - key: 01a1646f-546c-7521-9643-bc2e9fe9d605
-        name: "Where no stage is active for the agent, the questions go to a stage that the mod opens and marks `active` for that agent."
+        name: "Where the agent has no working stage, the questions go to a stage that the mod opens and marks `active` for that agent."
+      - key: 01a245b3-bc98-71e9-a2d4-f0e618fdcc71
+        name: "A subagent working a task assigned to it in a stage another agent owns asks in that stage, and opens no stage of its own."
       - key: 01a1646f-546c-7521-9643-bc2fa3288035
         name: "A stage that the mod opens comes after the last stage that is no longer `planned`, before the `planned` ones."
+      - key: 01a245b3-bc98-71e9-a2d4-f0e7e8c262b8
+        name: "On an Assembly's branch, a stage that the mod opens belongs to the station of the Assembly's current cycle."
       - key: 01a1646f-546c-7521-9643-bc302b8f5989
         name: "An option whose label ends in `(Recommended)` is a recommended option of the question, and its label in the block leaves those words out."
       - key: 01a1646f-546c-7521-9643-bc31293f4642

@@ -29,6 +29,8 @@ requirements:
         name: "Presenting a plan in a new stage leaves earlier plan blocks and their histories unchanged."
       - key: 01a17aa0-27b4-71a9-b430-6afea45e9b49
         name: "A plan without an active stage goes to a stage the mod opens for the invoking agent."
+      - key: 01a245b3-bc98-71e9-a2d4-f0e891a950ab
+        name: "On an Assembly's branch, a stage that the mod opens for a plan belongs to the station of the Assembly's current cycle."
       - key: 01a17aa0-27b4-71a9-b430-6aff1898efa6
         name: "An existing plan with a legacy filename-based id is reused only within the invoking agent's active stage."
       - key: 01a1646f-546c-7521-9643-bc45e5810ca4

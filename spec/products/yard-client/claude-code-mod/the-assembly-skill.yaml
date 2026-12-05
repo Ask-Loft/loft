@@ -57,12 +57,14 @@ requirements:
     statement:
       form: ubiquitous
       system: "The `assembly` skill"
-      shall: "tell the agent at Build to send the plan as tasks, each naming the spec nodes it serves, and once the plan is approved, to work through them one at a time."
+      shall: "tell the agent at Build to send the plan as tasks, each naming the spec nodes it serves, and once the plan is approved, to work through them, each agent one at a time."
     criteria:
       - key: 01a23bef-c2ac-7592-a205-ee955830ca27
         name: "The skill says to send the plan as the `plan` that serves the gate plan approved."
       - key: 01a23bef-c2ac-7592-a205-ee9674799d18
         name: "The skill says to make one task active at a time, and to make it done once the commit that completes it is made."
+      - key: 01a245b3-bc98-71e9-a2d4-f0e9c6794038
+        name: "The skill says that tasks may be handed to subagents that work them in parallel, each asking its questions in the stage of its task while the others go on."
       - key: 01a23bef-c2ac-7592-a205-ee9770045bd9
         name: "The skill says to record each decision the agent takes alone as the agent's, with the spec nodes it bears on."
       - key: 01a23bef-c2ac-7592-a205-ee98bf2d7f58

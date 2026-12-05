@@ -42580,7 +42580,7 @@ links:
         name: "the mod's own reads, to send what the agent asks, leave the agent's last-read revision as it was"
         body: 6a1bafd165fe37485d7bd41345e6c9b23c2fdd63eb10c45a302682e9ebebec91
   - node: 01a1646f-546c-7521-9643-bc2e9fe9d605
-    reviewed: 828f80dfd9e0930d1e704ae72793d2acfdd57ce144ef2b246060db6b93cfab7e
+    reviewed: 16a8d1adfe29cc070bda4bff1ad7ccc0e8c8d975d445ca78a7a888a561b17427
     tests:
       - file: "plugins/claude/loft/tests/asking/yard-asking.test.ts"
         name: "an agent with no active stage has its questions in a stage the mod opens after the last unplanned stage"
