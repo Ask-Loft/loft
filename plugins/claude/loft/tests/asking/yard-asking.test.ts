@@ -103,6 +103,36 @@ test("a subagent's questions go to its own stage, in its own name", async ($, on
   expect(flagOf(sent.argv, '--agent')).toBe('a9')
 })
 
+test('a subagent working a task assigned to it in a stage another agent owns asks in that stage, and opens no stage of its own', async ($, on) => {
+  const w = world(on)
+  const assigned = block('import', 'task', { title: 'Import a shelf', state: 'active', assignee: { host: 'claude-code', session: SESSION, agent: 'a9', agentType: 'general-purpose' } })
+  w.state.read = readDoc({ stages: [{ ...stage('build', 'active', { session: SESSION }), blocks: [assigned] }] })
+  w.state.terminal.AskUserQuestion = () => ({ result: { questions: QUESTIONS, answers: { 'Which readers?': 'Visitors' } }, text: 'ok' })
+  await start($)
+  await spawn($, w, 'a9', 'general-purpose')
+  await ask($, 'a9')
+  const batch = writes(w).at(-1)!
+  expect(batch).toHaveLength(1)
+  expect(batch[0]).toMatchObject({ kind: 'question', stage: 'build' })
+  const sent = w.state.runs.filter(run => run.argv.includes('write')).at(-1)!
+  expect(flagOf(sent.argv, '--agent')).toBe('a9')
+})
+
+test("on an Assembly's branch, a stage the mod opens for the agent's questions belongs to the station of the Assembly's current cycle", async ($, on) => {
+  const w = world(on)
+  w.state.read = readDoc({
+    yardLog: { key: 'yard-log-1', title: 'feat/shelf', closedBy: 'open', assembly: { key: 'assembly-1', station: 'build' } },
+    stages: [stage('build', 'active', { session: 'other' }), stage('qa', 'planned', null)],
+  })
+  w.state.terminal.AskUserQuestion = () => ({ result: { questions: QUESTIONS, answers: { 'Which readers?': 'Visitors' } }, text: 'ok' })
+  await start($)
+  await ask($)
+  const [opened, asked] = writes(w).at(-1)!
+  const call = callIdOf(w, 'AskUserQuestion')
+  expect(opened).toEqual({ id: `asked-${call}`, kind: 'stage', title: 'Asked in the session', status: 'active', station: 'build', after: 'build' })
+  expect(asked!.stage).toBe(`asked-${call}`)
+})
+
 test('where Yard Log takes no write, as on a detached HEAD, the questions are asked in the terminal alone', async ($, on) => {
   const w = world(on)
   w.state.answers.read = { doc: { outcome: 'error', errors: [{ message: 'HEAD is detached' }] }, exitCode: 1 }

@@ -3,11 +3,10 @@
 // `loft yard task --mirror`, which applies the delegation rules once, in Yard Log.
 import type { EngineInterface, ToolCallResult } from 'claude-code'
 
-import type { Doc } from '../loft'
 import { isObject } from '../model'
 import { taskId, taskState, taskType } from './asking/answers'
 import { HOST } from './contract'
-import { isAsker, stagesOf, whoOf } from './log'
+import { whoOf, workingStage } from './log'
 import { callerArgs, type Caller } from './run'
 import { actorKey, callerOf, run, state, type prepare } from './state'
 
@@ -20,15 +19,6 @@ const binding = (metadata: unknown): string | null | undefined => {
 }
 
 type Change = { taskId?: unknown; subject?: unknown; description?: unknown; status?: unknown; metadata?: unknown; agentId?: string }
-
-/** The agent's working stage, as its briefing names it, and whether the agent owns it. */
-function workingStage(doc: Doc, caller: Caller): { id: string; owned: boolean } | undefined {
-  const context = isObject(doc.context) ? doc.context : undefined
-  const stage = isObject(context?.stage) ? context.stage : undefined
-  if (typeof stage?.id !== 'string') return undefined
-  const owner = stagesOf(doc).find(each => each.id === stage.id)?.owner
-  return { id: stage.id, owned: isAsker(owner, { sessions: [caller.session], agent: caller.agent?.id }) }
-}
 
 /** The caller as a task's assignee. */
 const assigneeOf = (caller: Caller) => ({
@@ -45,7 +35,7 @@ export async function mirrorCreated($: EngineInterface, e: Change, ran: ToolCall
   const id = (ran.result as { task?: { id?: unknown } } | undefined)?.task?.id
   if (failed(ran) || typeof id !== 'string' || !asking || binding(e.metadata) !== undefined) return
   const { cwd, caller, doc } = asking
-  const stage = workingStage(doc, caller)
+  const stage = workingStage(doc, { sessions: [caller.session], agent: caller.agent?.id })
   if (!stage || signal?.aborted) return
   const title = typeof e.subject === 'string' && e.subject !== '' ? e.subject : `Task ${id}`
   const type = taskType(e.metadata)

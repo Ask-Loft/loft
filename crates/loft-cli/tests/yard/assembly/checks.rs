@@ -6,7 +6,7 @@
 
 use serde_json::{Map, Value, json};
 
-use super::{approve, moving, specified, specifying};
+use super::building as at_build;
 use crate::common::served::Served;
 use crate::common::snapshot::snapshot;
 use crate::common::yard::claude::{hook, input};
@@ -19,10 +19,7 @@ const CHECK: &str = "cargo nextest run";
 
 /// An Assembly at Build, its stage `build` active for session `s1` and declaring [`CHECK`].
 fn building() -> Yard {
-    let yard = specifying(Yard::with_spec());
-    yard.write("s1", &specified("view", "spec"), &["--send"]);
-    approve(&yard, "spec");
-    yard.write("s1", &moving("specify", "build"), &[]);
+    let yard = at_build(Yard::with_spec());
     let declared = json!([{"id": "build", "kind": "stage", "title": "build", "status": "active",
                            "checks": [CHECK]}]);
     let written = yard.write("s1", &declared.to_string(), &[]);

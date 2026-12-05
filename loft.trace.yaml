@@ -42585,12 +42585,30 @@ links:
       - file: "plugins/claude/loft/tests/asking/yard-asking.test.ts"
         name: "an agent with no active stage has its questions in a stage the mod opens after the last unplanned stage"
         body: f600bc79bd4ed3e6612040c14c4e3a347b2c9505bb93ee55e48f32d6ae9d9573
+  - node: 01a245b3-bc98-71e9-a2d4-f0e618fdcc71
+    reviewed: de9281a4abd4da13f0899398fe78e10b69df0aab96bdf86fb0d52c3e44e68a94
+    tests:
+      - file: "plugins/claude/loft/tests/asking/yard-asking.test.ts"
+        name: "a subagent working a task assigned to it in a stage another agent owns asks in that stage, and opens no stage of its own"
+        body: 1d683cc58999d937eb9e8e82619d2818d5924077ea35b42226857802660e8473
+      - file: "crates/loft-cli/tests/yard/assembly/records.rs"
+        name: "subagents_work_build_s_tasks_in_parallel_and_one_asks_in_the_build_stage_while_the_other_goes_on"
+        body: c0bfc49add93627ce45998f1958b5ebd37d3e567e10c61bc475f5769b350c95e
   - node: 01a1646f-546c-7521-9643-bc2fa3288035
     reviewed: 9784341c841839cc98e936b71724443bc7f5e8347032a5031106995de32b42fb
     tests:
       - file: "plugins/claude/loft/tests/asking/yard-asking.test.ts"
         name: "an agent with no active stage has its questions in a stage the mod opens after the last unplanned stage"
         body: f600bc79bd4ed3e6612040c14c4e3a347b2c9505bb93ee55e48f32d6ae9d9573
+  - node: 01a245b3-bc98-71e9-a2d4-f0e7e8c262b8
+    reviewed: 09207323af961130387d956cb3ec808ba57b1189ffc679d06901474346dfa34c
+    tests:
+      - file: "plugins/claude/loft/tests/asking/yard-asking.test.ts"
+        name: "on an Assembly's branch, a stage the mod opens for the agent's questions belongs to the station of the Assembly's current cycle"
+        body: 5e3a4770f7b4a658e3ea9405f7d2a717f2f9842d7b67e56f563a89798a73a0e6
+      - file: "crates/loft-cli/tests/yard/assembly/records.rs"
+        name: "a_stage_opened_for_an_agent_with_no_working_stage_belongs_to_the_station_of_the_assembly_s_cycle"
+        body: d698065d428dec750659ec07774a55e7c0dd6e935010b26cc7b7ef4e20ae9eed
   - node: 01a1646f-546c-7521-9643-bc302b8f5989
     reviewed: 499cc99c881347cbe053696cc184833f0f4495659fa515c286d7f0ee4dc3dec1
     tests:
@@ -42780,6 +42798,12 @@ links:
       - file: "plugins/claude/loft/tests/yard-plan-stage.test.ts"
         name: "a plan in an automatically opened stage keeps its identity after persistence and a stage rename"
         body: bc32941a35f8f0a8c8d9d8e4379466fc4f1fe11ffdf8dd46cde884d9b5cc2c20
+  - node: 01a245b3-bc98-71e9-a2d4-f0e891a950ab
+    reviewed: bddb80c84c902a4e2ad3f294dad91fc1a3a716a078b838f29e6f1defaeaf8035
+    tests:
+      - file: "plugins/claude/loft/tests/yard-plan-stage.test.ts"
+        name: "on an Assembly's branch, a stage the mod opens for a plan belongs to the station of the Assembly's current cycle"
+        body: 34de48b5edc94c5bca50779a90e957be5e64dea77f090d48ccded99aaaaf82e2
   - node: 01a17aa0-27b4-71a9-b430-6aff1898efa6
     reviewed: 3f2c176775345fd56d7b372b9824a7d04544cdfce2780495fc563523705588fb
     tests:
@@ -44444,7 +44468,13 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/skill.rs"
         name: "the_assembly_skill_tells_the_agent_to_work_one_task_at_a_time_and_finish_it_with_its_commit"
-        body: 21e2ae58c64d09a8d640afd706da9fbdb01eeaf031f6ead03a8d131a382f76b0
+        body: 5542400b703f6ed2ac6aef3cef0781b6be694cd250e3af5d4ec1959abc350451
+  - node: 01a245b3-bc98-71e9-a2d4-f0e9c6794038
+    reviewed: 48fcc4450cab9ace20bee95ffeb0978b3657c280daaa22ab1b000a2c0ff2cef9
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/skill.rs"
+        name: "the_assembly_skill_tells_the_agent_that_subagents_may_work_tasks_in_parallel_each_asking_in_its_task_s_stage"
+        body: eb2d17453abc510754e2aa66f376d19974f68ea22f3cef76dc8b0fb7ad4e9dfb
   - node: 01a23bef-c2ac-7592-a205-ee9770045bd9
     reviewed: b2897519cd78cc1ea97c2ad1e7e0c10f564a92019f09f0adad1e45f2a3aae57b
     tests:

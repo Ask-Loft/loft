@@ -242,10 +242,12 @@ Yard Log or record a publish in it.
 submission is withdrawn, or Yard Log is closed.
 
 A question you ask with `AskUserQuestion` reaches Yard Log as well, and is answered in either
-place in the same way. It goes to your own active stage, or, where you have none, to a stage
-titled "Asked in the session" that the plugin opens for you. Its blocks take ids made from the
-tool call's id, such as `ask-toolu-01abc-1`; read Yard Log to find them when a decision names the
-question.
+place in the same way. It goes to your working stage, the one your tasks are mirrored into below,
+so that a subagent working a task assigned to it asks in that task's stage. Where you have no
+working stage, it goes to a stage titled "Asked in the session" that the plugin opens for you, at
+the station of the Assembly's current cycle on an Assembly's branch. Its blocks take ids made
+from the tool call's id, such as `ask-toolu-01abc-1`; read Yard Log to find them when a decision
+names the question.
 
 The tasks you create with `TaskCreate` are mirrored as `task` blocks of your working stage, the
 one your briefing names: the stage of your active assigned tasks, else your own active stage,

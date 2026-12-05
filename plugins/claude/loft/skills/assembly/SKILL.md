@@ -99,9 +99,13 @@ adds:
 - Send the plan as the `plan` of the `build` stage that serves the gate `plan-approved`, and with
   it the tasks that carry it out, each naming the spec nodes it serves, by their keys, in its
   `serves`. No task of Build is made active before the plan is approved.
-- Once the plan is approved, work through the tasks one at a time. Make one task active at a time:
-  making a second one active while yours is active is refused, naming it. Make a task done once
+- Once the plan is approved, work through the tasks: each agent makes one task active at a time.
+  Making a second one active while yours is active is refused, naming it. Make a task done once
   the commit that completes it is made, so that it records that commit.
+- Hand the tasks that do not depend on each other to subagents, which work them in parallel.
+  Each subagent claims its task, as the `yard` skill says for delegated work, and asks its
+  questions in the stage of its task, the `build` stage: one subagent's question waits on the
+  person while the others go on.
 - Declare each command that checks the work, such as the tests or the linter, as a check of the
   stage before running it: list it in the stage's `checks` as you will type it. Each run of it is
   recorded with its exit code; after one, write a `summary` that names the `run` by its key and

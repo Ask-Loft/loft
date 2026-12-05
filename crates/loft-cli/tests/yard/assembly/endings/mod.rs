@@ -12,7 +12,7 @@ use std::process::Output;
 
 use serde_json::Value;
 
-use super::{approve, gated, moving, specified, specifying};
+use super::{approve, gated, moving, planned, specified, specifying};
 use crate::common::yard::{Yard, document};
 
 /// An Assembly whose spec the person approved, at Build.
@@ -25,10 +25,7 @@ pub fn building() -> Yard {
 
 /// An Assembly at QA that declares no check, its plan approved.
 pub fn at_qa() -> Yard {
-    let yard = building();
-    yard.write("s1", &moving("specify", "build"), &[]);
-    yard.write("s1", &gated("plan", "build", "plan-approved"), &["--send"]);
-    approve(&yard, "plan");
+    let yard = planned(Yard::with_spec());
     let moved = yard.write("s1", &moving("build", "qa"), &[]);
     assert_eq!(moved["outcome"], "written", "{moved}");
     yard

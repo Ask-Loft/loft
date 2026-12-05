@@ -6,7 +6,7 @@
 use serde_json::{Value, json};
 
 use super::checks::ran;
-use super::{approve, assembly, gated, moving, specified, specifying};
+use super::{assembly, gated, planned};
 use crate::common::snapshot::snapshot;
 use crate::common::yard::{Yard, block, document};
 
@@ -21,12 +21,7 @@ const CRITERION: &str = "00000000-0000-4000-8000-000000000036";
 
 /// An Assembly at QA, its stage `qa` active for session `s1` and declaring [`CHECK`].
 fn at_qa() -> Yard {
-    let yard = specifying(Yard::with_spec());
-    yard.write("s1", &specified("view", "spec"), &["--send"]);
-    approve(&yard, "spec");
-    yard.write("s1", &moving("specify", "build"), &[]);
-    yard.write("s1", &gated("plan", "build", "plan-approved"), &["--send"]);
-    approve(&yard, "plan");
+    let yard = planned(Yard::with_spec());
     let qa = json!([{"id": "build", "kind": "stage", "title": "build", "status": "done"},
                      {"id": "qa", "kind": "stage", "title": "qa", "status": "active",
                       "checks": [CHECK]}]);
