@@ -63,6 +63,20 @@ test('an earlier file plan does not prevent opening a stage when none is active'
   expect(written[1]!.id).not.toBe('plan-shelf')
 })
 
+test("on an Assembly's branch, a stage the mod opens for a plan belongs to the station of the Assembly's current cycle", async ($, on) => {
+  const w = configured(on)
+  w.state.read = readDoc({
+    yardLog: { key: 'yard-log-1', title: 'feat/shelf', closedBy: 'open', assembly: { key: 'assembly-1', station: 'build' } },
+    stages: [stage('build', 'active', { session: 'other' })],
+  })
+  await start($)
+  await present($)
+  const written = writesOf(w).at(-1)!
+  expect(written).toHaveLength(2)
+  expect(written[0]).toMatchObject({ kind: 'stage', status: 'active', station: 'build', after: 'build' })
+  expect(written[1]).toMatchObject({ kind: 'plan', stage: written[0]!.id })
+})
+
 test('a plan in an automatically opened stage keeps its identity after persistence and a stage rename', async ($, on) => {
   const w = configured(on)
   w.state.read = readDoc()

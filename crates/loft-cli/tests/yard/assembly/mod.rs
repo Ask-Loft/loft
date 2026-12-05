@@ -143,3 +143,22 @@ pub fn specifying(yard: Yard) -> Yard {
     assert_eq!(moved["outcome"], "written", "{moved}");
     yard
 }
+
+/// An Assembly started in `yard`, which holds a specification, whose spec diff the person
+/// approved, its agent at Build with the stage `build` active.
+pub fn building(yard: Yard) -> Yard {
+    let yard = specifying(yard);
+    yard.write("s1", &specified("view", "spec"), &["--send"]);
+    approve(&yard, "spec");
+    let moved = yard.write("s1", &moving("specify", "build"), &[]);
+    assert_eq!(moved["outcome"], "written", "{moved}");
+    yard
+}
+
+/// [`building`], with the plan of Build, `plan`, approved by the person.
+pub fn planned(yard: Yard) -> Yard {
+    let yard = building(yard);
+    yard.write("s1", &gated("plan", "build", "plan-approved"), &["--send"]);
+    approve(&yard, "plan");
+    yard
+}

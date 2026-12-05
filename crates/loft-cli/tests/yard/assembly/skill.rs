@@ -256,9 +256,19 @@ fn the_assembly_skill_tells_the_agent_to_send_the_plan_as_the_plan_of_plan_appro
 #[test]
 fn the_assembly_skill_tells_the_agent_to_work_one_task_at_a_time_and_finish_it_with_its_commit() {
     says(&[
-        "work through the tasks one at a time",
-        "Make one task active at a time",
+        "work through the tasks: each agent makes one task active at a time",
+        "Making a second one active while yours is active is refused",
         "Make a task done once\n  the commit that completes it is made",
+    ]);
+}
+
+#[test]
+fn the_assembly_skill_tells_the_agent_that_subagents_may_work_tasks_in_parallel_each_asking_in_its_task_s_stage()
+ {
+    says(&[
+        "Hand the tasks that do not depend on each other to subagents, which work them in parallel",
+        "questions in the stage of its task",
+        "while the others go on",
     ]);
 }
 
