@@ -59,6 +59,8 @@ requirements:
         name: "Where Yard Log has no open submission, no panel opens and nothing shows above the timeline."
       - key: 01a1693f-7b72-7290-8335-f171c49df026
         name: "Opening a branch's Yard Log that has an open submission opens the panel."
+      - key: 01a24f98-deb6-741d-a518-b19ff50c5ef5
+        name: "Opening a branch's Yard Log or an Assembly that has an open submission puts the focus on the form of the first block that waits, and brings that block into view where the page shows it."
       - key: 01a1693f-7b72-7290-8335-f1728dce2d53
         name: "Nothing of an open submission is shown above the timeline or the Gantt chart."
       - key: 01a1693f-7b72-7290-8335-f17339a7026b
