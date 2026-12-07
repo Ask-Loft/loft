@@ -143,3 +143,14 @@ requirements:
         name: "Each pick folds both documents again, whichever of them the person opened, the pick of the station already shown included."
       - key: 01a23fe0-e126-7681-bbe8-59ae65cefe05
         name: "The Assembly's view opened with no station picked shows the intent and the spec diff open."
+  - key: 01a24f98-deb6-741d-a518-b19be04ddead
+    statement:
+      form: state_driven
+      while: "the tree that holds an Assembly's Yard Log is on a branch other than the Assembly's"
+      system: "the page"
+      shall: "show the Assembly to read only, with no control to approve, reject or answer, and say how the person can answer it."
+    criteria:
+      - key: 01a24f98-deb6-741d-a518-b19c5d08560c
+        name: "An intent, a spec diff or a ship request that waits on the person shows no control to approve or reject it."
+      - key: 01a24f98-deb6-741d-a518-b19d32d31e5e
+        name: "Above the Assembly's line, the page names the Assembly's branch, says that its worktree is on another branch and that the Assembly is shown to read only, and says to check that branch out in the worktree, or open a worktree on it, to answer."
