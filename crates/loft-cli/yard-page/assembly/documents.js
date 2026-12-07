@@ -9,7 +9,7 @@
 import { h, html } from '../dom.js';
 import { count, when, who } from '../format.js';
 import * as kept from '../kept.js';
-import { blocksByKey, decidedVersions } from '../activity/yard-log.js';
+import { answerable, blocksByKey, decidedVersions } from '../activity/yard-log.js';
 import { gatedBlock, sentOf, standingOf } from './records.js';
 import { loftView, named, tag } from '../loft/index.js';
 
@@ -109,12 +109,14 @@ export function earlierVersions(block, what) {
 }
 
 /**
- * The control that opens a block waiting on the person, to approve or reject it.
+ * The control that opens a block waiting on the person, to approve or reject it; none where the
+ * page takes no answer for `log`, as where its worktree is on another branch.
+ * @param {any} log
  * @param {any} block
- * @param {DocumentContext} context
+ * @param {{ onWaiting?: (block?: string) => void }} context
  */
-function decideControl(block, context) {
-  if (!context.onWaiting) return null;
+export function decideControl(log, block, context) {
+  if (!context.onWaiting || !answerable(log)) return null;
   return h('button', { type: 'button', class: 'primary decide', onclick: () => context.onWaiting?.(block.key) }, 'Approve or reject');
 }
 
@@ -150,7 +152,7 @@ export function intentPanel(log, context) {
   let state;
   if (standing === 'waiting') {
     const sent = sentOf(log, block);
-    state = ['Waits on your approval, sent ', h('time', { datetime: sent?.at }, when(sent?.at)), '. ', decideControl(block, context)];
+    state = ['Waits on your approval, sent ', h('time', { datetime: sent?.at }, when(sent?.at)), '. ', decideControl(log, block, context)];
   } else if (standing === 'approved') {
     state = [`Agreed by ${who(block.outcome.act.by)}, `, h('time', { datetime: block.outcome.act.at }, when(block.outcome.act.at))];
   } else {
@@ -264,7 +266,7 @@ export function specDiffPanel(log, assembly, context) {
   const view = blocksByKey(log).get(diff.view);
   const version = (view?.versions ?? []).find((each) => each.key === diff.version) ?? view?.version;
   const pin = standing === 'approved' && diff.pinned ? pinned(diff) : [];
-  const state = standing === 'waiting' ? ['Waits on your approval. ', decideControl(approval, context)] : [verdictLine(approval.outcome), ...pin];
+  const state = standing === 'waiting' ? ['Waits on your approval. ', decideControl(log, approval, context)] : [verdictLine(approval.outcome), ...pin];
   return documentPanel(
     documentFold(log, 'spec-diff', Boolean(context.station)),
     ['spec-diff', `is-${standing}`],

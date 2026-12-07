@@ -1,6 +1,7 @@
 // What waits on the person in the branch's Yard Log shown: every open submission, oldest first,
 // together in a panel along the bottom of the page. It opens by itself when the person opens a
-// Yard Log where something waits, and for a submission they have not seen in this visit; it stays
+// Yard Log where something waits, at the first block that waits, which the page brings into view,
+// and for a submission they have not seen in this visit; it stays
 // closed once they close it until another is sent or they open the Yard Log again, opens again at
 // their asking and closes by itself once nothing in it waits.
 
@@ -106,7 +107,14 @@ export function waitingModal(log, where) {
   seen.set(key, known);
   const fresh = items.some((item) => !known.has(item.submission.key));
   for (const item of items) known.add(item.submission.key);
-  if (opened || fresh) {
+  if (opened) {
+    // The person opened this Yard Log: the panel opens at the first block that waits, and the page
+    // brings that block to its top, above the panel along the bottom.
+    const first = items[0].waiting[0];
+    openWaiting(first.key);
+    document.getElementById(`block-${first.id}`)?.scrollIntoView?.({ block: 'start' });
+  } else if (fresh) {
+    // A submission sent while the person reads moves neither their focus nor the page.
     openWaiting();
   } else if (modal.isOpen(NAME) && signature(items) !== current.drawn) {
     redraw();

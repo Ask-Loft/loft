@@ -86,6 +86,36 @@ test('opening a branch’s Yard Log that has an open submission opens the panel,
   assert.equal(dialog().querySelector('.modal-head h2').textContent, '2 blocks wait on you');
 });
 
+test('opening a Yard Log that has an open submission puts the focus on the first block that waits and brings it into view, and a later one moves neither', () => {
+  const first = question('color', ['Red', 'Blue']);
+  const second = question('size', ['Big', 'Small']);
+  const third = question('shape', ['Round', 'Square']);
+  const submissions = [open([second], '2026-01-01T10:09:00Z'), open([first], '2026-01-01T10:04:00Z', EXPLORE)];
+  const shown = log([stage('s', 'S', 'active', [first, second, third])], { submissions });
+  const scrolled = Element.prototype.scrollIntoView;
+  /** @type {string[]} */
+  const brought = [];
+  Element.prototype.scrollIntoView = function scrollIntoView() {
+    if (this.id) brought.push(this.id);
+  };
+  try {
+    page(shown);
+    assert.equal(document.activeElement?.closest('.question-form')?.dataset.key, first.key);
+    assert.deepEqual(brought, [`block-${first.id}`]);
+    // A submission sent while the person reads opens the panel and moves neither the focus nor the page.
+    brought.length = 0;
+    dialog().querySelector('.modal-close').click();
+    const field = document.body.appendChild(h('input', { type: 'text' }));
+    field.focus();
+    waitingModal(later(shown, [...submissions, open([third], '2026-01-01T10:12:00Z')]), where);
+    assert.ok(dialog().open);
+    assert.equal(document.activeElement, field);
+    assert.deepEqual(brought, []);
+  } finally {
+    Element.prototype.scrollIntoView = scrolled;
+  }
+});
+
 test('nothing of an open submission is shown above the timeline or the Gantt chart', () => {
   const asked = question('color', ['Red', 'Blue']);
   const shown = log([stage('s', 'S', 'active', [asked])], { submissions: [open([asked], '2026-01-01T10:04:00Z')] });

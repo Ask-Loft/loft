@@ -122,7 +122,8 @@ function logItem(tree, log, current) {
 
 /**
  * An Assembly of the list, at its own address, with `current` marked: named by its label or by
- * its name and the short form of its key, with where it stands.
+ * its name and the short form of its key, with where it stands. One whose branch its tree is not
+ * on names that branch and gives no number of answers, since the page takes none for it there.
  * @param {string} tree
  * @param {any} entry
  * @param {{ tree: string, branch: string } | null} current
@@ -130,15 +131,17 @@ function logItem(tree, log, current) {
 function assemblyItem(tree, entry, current) {
   const assembly = entry.assembly;
   const here = current && current.tree === tree && current.branch === entry.branch;
+  const waiting = entry.inherited ? 0 : assembly.waiting;
+  const standing = standingWords(assembly);
   return h(
     'li',
-    { class: ['assembly-item', `state--${assembly.state.replaceAll(' ', '-')}`, here ? 'is-current' : null] },
+    { class: ['assembly-item', `state--${assembly.state.replaceAll(' ', '-')}`, here ? 'is-current' : null, entry.inherited ? 'is-inherited' : null] },
     h(
       'a',
       { href: format({ assembly: entry.key }), 'aria-current': here ? 'page' : null, title: entry.branch },
       h('span', { class: 'assembly-name' }, assemblyName(assembly)),
-      assembly.waiting ? h('span', { class: 'waiting-count', title: `${assembly.waiting} wait on you` }, String(assembly.waiting)) : null,
-      h('span', { class: 'standing' }, standingWords(assembly)),
+      waiting ? h('span', { class: 'waiting-count', title: `${waiting} wait on you` }, String(waiting)) : null,
+      h('span', { class: 'standing' }, entry.inherited ? `${standing} on ${entry.branch}` : standing),
     ),
   );
 }

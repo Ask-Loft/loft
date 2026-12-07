@@ -37047,6 +37047,12 @@ links:
       - file: "crates/loft-cli/yard-page-tests/browser/page.spec.js"
         name: "after a rejection on the page, a rejection in another tree’s Yard Log and one back in the first are each recorded"
         body: 676fb679fe0714f89aba2cfb0640cadcf31f5da0132505d1808f2484866e14dd
+  - node: 01a24f98-deb6-741d-a518-b19ff50c5ef5
+    reviewed: e8a19157fd0a2d1da616ddfb169c59b084c530847e9007dec2c6423c0b53cfb8
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/activity/waiting.test.js"
+        name: "opening a Yard Log that has an open submission puts the focus on the first block that waits and brings it into view, and a later one moves neither"
+        body: 573ae9dfa968663856377613268ffcb037ba3d6999319fd4fbab673052d91538
   - node: 01a1693f-7b72-7290-8335-f1728dce2d53
     reviewed: 9995c1cbb4df05d728c889b6c23fd0e907b6291bcb0348439a9a166845053c50
     tests:
@@ -38514,6 +38520,18 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "the Assembly's view opened with no station picked shows the intent and the spec diff open"
         body: fd266d5e65532bbbdb25f956223aa2023f4679344998395f6b3d10b9cc3d7bca
+  - node: 01a24f98-deb6-741d-a518-b19c5d08560c
+    reviewed: 82156f902608569461deb55fbb543fa88eec16120fe50f171c7d7394502dbd70
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "an Assembly whose worktree is on another branch shows what waits on the person with no control to approve or reject it"
+        body: 75edf0d53de6187f598c96dbb0a1c2a60eb58cfe570300d4b122615f8fc3e510
+  - node: 01a24f98-deb6-741d-a518-b19d32d31e5e
+    reviewed: 24af1ed41f6b9f066460d4f72d0f5e7a768f8448d9a8c3ce1d25d303701e85d5
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "above the line of an Assembly whose worktree is on another branch, the page says how to answer it, once"
+        body: 048d33deb5319f8ff6cedd253afa1774beb1545aaaddccc63b7b2c2067726a52
   - node: 01a2377e-15f0-72f6-894d-85d7357f76e0
     reviewed: bef5cf318a272fdb8ce25f710dfb085316ba1dfe772f23e384354eb9730cec68
     tests:
@@ -38532,6 +38550,12 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/assembly.test.js"
         name: "a tree's Assemblies are listed above its plain Yard Logs, each by its name and where it stands"
         body: 8a12f8e432d03f720fc1be091082d53e4f2a189b1a1fdde2326f0c8732ee983b
+  - node: 01a24f98-deb6-741d-a518-b19e13a980c9
+    reviewed: d3612b391ed06b8724fa37927c7094caead40d888784ffffde015dd66e04227e
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/assembly.test.js"
+        name: "an Assembly whose branch its tree is not on reads as where it stands on that branch, with no number of answers"
+        body: 3e70b3291e856891daf2a7958c3002fb5d3ccc0b12d1a1367da8c599f2dcdf51
   - node: 01a23bef-c2ad-71e0-9353-cd53ca1f5f2e
     reviewed: f2176edd93ed1ec91ee1a45a883ac5b54d63e6b110eb10e6cde1b6c5738c5e4a
     tests:

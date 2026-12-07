@@ -436,6 +436,38 @@ test('the ship request shows what approving it does, with the control to approve
   assert.deepEqual(asked.waiting, [made.blocks.ship.key]);
 });
 
+test('an Assembly whose worktree is on another branch shows what waits on the person with no control to approve or reject it', () => {
+  const made = delivered();
+  made.log.inherited = true;
+  waitOn(made, made.blocks.intent, T('10:20'));
+  assert.match(view(made).shown.querySelector('.document.intent .document-state').textContent, /^Waits on your approval, sent /);
+  assert.ok(!view(made).shown.querySelector('.document.intent .decide'));
+  waitOn(made, made.blocks.spec, T('11:50'));
+  assert.ok(!view(made).shown.querySelector('.document.spec-diff .decide'));
+  waitOn(made, made.blocks.ship, T('13:58'));
+  const request = view(made, 'ship', 'c9').shown.querySelector('.ship-request');
+  assert.match(request.textContent, /Waits on your approval\./);
+  assert.ok(!request.querySelector('.decide'));
+});
+
+test('above the line of an Assembly whose worktree is on another branch, the page says how to answer it, once', () => {
+  const made = delivered();
+  made.log.inherited = true;
+  waitOn(made, made.blocks.spec, T('11:50'));
+  for (const station of [undefined, 'specify']) {
+    const shown = view(made, station).shown;
+    const banners = [...shown.querySelectorAll('.banner--inherited')];
+    assert.equal(banners.length, 1, 'one note, above the line');
+    assert.ok(banners[0].compareDocumentPosition(shown.querySelector('.assembly-line')) & Node.DOCUMENT_POSITION_FOLLOWING);
+    assert.equal(
+      banners[0].textContent,
+      'This Assembly is on feat/shelf, and its worktree is on another branch, so it is shown to read only. To answer, check out feat/shelf in the worktree, or open a worktree on it.',
+    );
+  }
+  made.log.inherited = false;
+  assert.ok(!view(made).shown.querySelector('.banner--inherited'));
+});
+
 test('the shipping shows the commit pushed, the pull request, the merge with its commit and how Yard Client learned of it, and the publish with its labels', () => {
   const made = delivered();
   const shipping = view(made, 'ship', 'c9').shown.querySelector('.shipping');
