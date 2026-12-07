@@ -53,6 +53,8 @@ requirements:
         name: "The skill says to ask each corner case as a question of Specify, and to record each decision with the spec nodes it bears on."
       - key: 01a23bef-c2ac-7592-a205-ee9312763028
         name: "The skill says to record the `spec-change` view at the tree's state root, and then to send the spec diff as the `approval` that serves the gate spec approved."
+      - key: 01a24f6a-e304-77fa-bc91-9b56868fdc69
+        name: "The skill says that where the specification already holds what the intent asks for, the agent changes nothing under `spec/` and still sends the `approval` that serves the gate spec approved, saying so and naming the nodes that hold it."
   - key: 01a23bef-c2ac-7592-a205-ee9403425868
     statement:
       form: ubiquitous
