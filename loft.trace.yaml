@@ -27203,7 +27203,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/project/plugins/hooks.rs"
         name: "the_claude_code_plugins_hooks_record_holds_only_the_command_hooks_that_run_loft_yard_claude_hook"
-        body: c3d046c356206f0043827d24eb4d4969bfa1e5bb6b89989d367de0300a58a20d
+        body: aaaf1646ba5f62a99a0566c586679ddeeded4c991071600240fbc3e46cc7041b
   - node: 01a144ee-c59e-7325-802c-d71e478c6971
     reviewed: a8e7865b7c32261c3575a15d9a16df55f2ee43b9ae69ce220b201a9d9c92891e
     tests:
@@ -27297,28 +27297,28 @@ links:
   - node: 01a177f9-8294-77e4-aa6e-7061e2a58d45
     reviewed: b29031d6e1c64a703638403640f94ec466e5e01235de153bdace3b2059f474c0
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_shared_yard_workflow_names_no_host_or_native_tool"
         body: 83b4e93a652442800c5850965853e1ba4e8e45a557b266cc4212955b64d5303a
   - node: 01a177f9-8294-77e4-aa6e-7062ff87c95e
     reviewed: 399bbfed3230352b3d13c77a3922077b1b10144bbd9079027b62b52f66a60b91
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_claude_yard_adaptation_holds_the_native_tools_dialogs_tasks_and_planning"
         body: 0babd9ef1bc3d760a864d1dba1d22d605b0d88d442d7e6fd73aadb7c9fd6347c
   - node: 01a177f9-8294-77e4-aa6e-7063a3a5f1a5
     reviewed: ccdc1b39926d0e04c6df1bbedc857f7b3fdeeab50769adc89d94defaa4caf876
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_md_is_at_most_500_lines_beside_its_references_and_names_itself_alone"
         body: 8e0014b16e8d668c5bb0455911d58d530840de77ee4c77a181e5132af1f4d137
   - node: 01a177f9-8294-77e4-aa6e-7064fd177e6d
     reviewed: 7d50a000b94b285c708139c31db7bbf9d1c28922e9abfc0eb84650462a75737c
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_committed_yard_package_opens_with_the_shared_source_and_ends_with_its_claude_adaptation"
         body: 87b9d71092b1b35a36ad872e0516b9b0e88a5ca5a3db49a3c4e3343024375dd2
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "yard_is_packaged_for_each_adapter_but_not_installed_as_a_standalone_skill"
         body: 84795bcf4521ab0996adff173da409e9c66644765160686bda092166947d8bb2
       - file: "crates/loft-cli/tests/project/plugins/mod.rs"
@@ -29076,6 +29076,42 @@ links:
       - file: "crates/loft-cli/tests/yard/claude/events.rs"
         name: "with_no_plan_open_for_the_hook_s_agent_the_request_is_answered_at_once_with_nothing"
         body: 04762fb9b0f5ca451839e89d9ac90dd262d5d65278505415c2fc641ccdd8528c
+  - node: 01a24fd7-fa26-77d0-aff6-9dd4d895b4fb
+    reviewed: aa0e7e28935f78734b3dc1919c8154ccdfeb42e3301839a6ff8e6cd9b8d45453
+    tests:
+      - file: "crates/loft-cli/tests/yard/agents/plan_approval.rs"
+        name: "a_call_that_asks_in_plan_mode_after_the_page_approved_the_plan_runs_and_moves_the_session_to_auto"
+        body: 7d8227e836fac384844f8c2a442ee16c583fb25c57244a34d66c64ef82361202
+  - node: 01a24fd7-fa26-77d0-aff6-9dd5d410b591
+    reviewed: 15a91837cf022e037ee25a5109ed67ac3be3651b30c7bad889db55407050e5c6
+    tests:
+      - file: "crates/loft-cli/tests/yard/agents/plan_approval.rs"
+        name: "a_call_that_asks_in_plan_mode_while_the_plan_is_undecided_or_rejected_is_left_to_the_person"
+        body: 895e94a5c56fdb7e136c972043ac5b6f1fbc23575ef9386e16c843debf6fc03f
+  - node: 01a24fd7-fa26-77d0-aff6-9dd6e32b260d
+    reviewed: a962c9a1880cad3f8450332949fae56c5c601f3e1088b7b64247206700e63eea
+    tests:
+      - file: "crates/loft-cli/tests/yard/agents/plan_approval.rs"
+        name: "a_call_that_asks_after_the_agent_entered_plan_mode_again_since_the_approval_is_left_to_the_person"
+        body: dbe4f263accd65a56f5c5116546dad9f4283e417778476545e7868bc5df83121
+  - node: 01a24fd7-fa26-77d0-aff6-9dd76e88897f
+    reviewed: 1a5a3c5514af671747f699290b6791224fa593b17a17b9f72601cabcc053345d
+    tests:
+      - file: "crates/loft-cli/tests/yard/agents/plan_approval.rs"
+        name: "a_call_that_asks_after_the_agent_sent_another_plan_since_the_approval_is_left_to_the_person"
+        body: 6af4eadeec8a2c68f85715fa9e53dea4e0800bdd30f32ea9dec7a22e2137be62
+  - node: 01a24fd7-fa26-77d0-aff6-9dd88f9266fc
+    reviewed: e2cbfbc5d2333902d479be64b549d27cb17313b3c62ba017d32efb8647314445
+    tests:
+      - file: "crates/loft-cli/tests/yard/agents/plan_approval.rs"
+        name: "a_call_that_asks_in_any_mode_but_plan_mode_is_left_to_the_person"
+        body: 55adc5d68d81f3a7a59c0426469c9cf5cee909d23de4307ab812a23ef21a7b30
+  - node: 01a24fd7-fa26-77d0-aff6-9dd92c969f90
+    reviewed: ce7ec9badf642060af6783943873e933a386d7e1cdf05c0f821e8d333fad3e08
+    tests:
+      - file: "crates/loft-cli/tests/yard/agents/plan_approval.rs"
+        name: "a_subagent_s_call_that_asks_after_its_main_agent_s_plan_was_approved_is_left_to_the_person"
+        body: e69c43ed6df6101226b316bc0d72f4aa194e0d7965576d4a63d0bd04c9c8579c
   - node: 01a183e9-dfd2-74b1-a45a-14bbe6224c9c
     reviewed: 1137f5c47ffed92997321d22b65d85d2822bdba38cff5154170c8e73760dc598
     tests:
@@ -42972,6 +43008,12 @@ links:
       - file: "plugins/claude/loft/tests/asking/yard-asking.test.ts"
         name: "a plan approved on the page goes on as Claude Code allowed it, and nothing is recorded from the terminal"
         body: 06c4ad92ffb96135b2a9ec8396a183179947208a48c95e2e8101910dcd8fda1b
+  - node: 01a24fd7-fa27-7622-bef2-efe7d0028f54
+    reviewed: eeeb65a09bc3e3e37f681136dede3fa0c421c7ee86d67361eb27557feaf4e70a
+    tests:
+      - file: "crates/loft-cli/tests/yard/agents/plan_approval.rs"
+        name: "a_call_that_asks_in_plan_mode_after_the_page_approved_the_plan_runs_and_moves_the_session_to_auto"
+        body: 7d8227e836fac384844f8c2a442ee16c583fb25c57244a34d66c64ef82361202
   - node: 01a1646f-546c-7521-9643-bc4c62a6d12f
     reviewed: d517dfdbda65bb2d5a0a85d743ebc1b44d26f3eb68eb25b664658244a48ab4a6
     tests:
@@ -43232,7 +43274,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/project/plugins/hooks.rs"
         name: "the_claude_code_plugins_hooks_record_holds_only_the_command_hooks_that_run_loft_yard_claude_hook"
-        body: c3d046c356206f0043827d24eb4d4969bfa1e5bb6b89989d367de0300a58a20d
+        body: aaaf1646ba5f62a99a0566c586679ddeeded4c991071600240fbc3e46cc7041b
   - node: 01a183e9-dfd2-74b1-a45a-14c0b6bfae37
     reviewed: 7fa34b7a2892b5bd9d4e204a8cd40f272ef02e5a0daeca683e3e74fd0b3971c0
     tests:
@@ -43250,7 +43292,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/project/plugins/hooks.rs"
         name: "the_claude_code_plugins_hooks_record_holds_only_the_command_hooks_that_run_loft_yard_claude_hook"
-        body: c3d046c356206f0043827d24eb4d4969bfa1e5bb6b89989d367de0300a58a20d
+        body: aaaf1646ba5f62a99a0566c586679ddeeded4c991071600240fbc3e46cc7041b
   - node: 01a218cc-9b78-72be-83c3-b6d050db797b
     reviewed: 94b5c977c226dc62ca48b6dcdcbfa74ebea5e04b6ec1e83ac7d4cf5766a19037
     tests:
@@ -43398,469 +43440,475 @@ links:
   - node: 01a1646f-546c-7521-9643-bc7ef0cedbda
     reviewed: 3679a51b373fd3765c880777a300284c799c3ac633b9f6d67c8b3410c7a00455
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_open_yard_log_as_the_work_begins"
         body: dcc7164a7dbb1b319131c1f121fe14d8d36db94a63c59a53fa2cf884f5f33f74
   - node: 01a1646f-546c-7521-9643-bc7fa40988ca
     reviewed: d30c13fc49dbd69b2d4519fcaccd0e6215d5ed6bb3da0e41145b82e18239d4df
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_open_yard_log_as_the_work_begins"
         body: dcc7164a7dbb1b319131c1f121fe14d8d36db94a63c59a53fa2cf884f5f33f74
   - node: 01a1646f-546c-7521-9643-bc8124f7fe40
     reviewed: 679c06bc25475fcd8a488fdfe6bd6d86013fc42aa2229a1e3ef7fc91ab788c8c
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_open_a_stage_for_each_step_and_end_it"
         body: 3523c2db16979c3bc0302f52293803ae280120fef90a48ff3769d6d354c9af5c
   - node: 01a1646f-546c-7521-9643-bc82fcce2ab4
     reviewed: 128b754925ceb2bac86ae349fa0d2fbeea7cc065d757d356b980e646bafa5c5a
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_open_a_stage_for_each_step_and_end_it"
         body: 3523c2db16979c3bc0302f52293803ae280120fef90a48ff3769d6d354c9af5c
   - node: 01a1646f-546c-7521-9643-bc84f5266332
     reviewed: b8609f0b2217298079f1ddb6dae75832693bf8a751a570cc0872b0720c660659
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_build_only_once_the_person_asks_for_the_build"
         body: 8779d814558cff00fe2099822acd34057b2dfaad04061bba7cd473d6a3151cb3
   - node: 01a1646f-546c-7521-9643-bc85d7803b6e
     reviewed: b938d629bbce8faca6e4f7f1943b1c4ce802ae8f3e65fd450cf868830b467244
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_build_only_once_the_person_asks_for_the_build"
         body: 8779d814558cff00fe2099822acd34057b2dfaad04061bba7cd473d6a3151cb3
   - node: 01a1646f-546c-7521-9643-bc86e32bb596
     reviewed: 5f6a75f6b66b6de07e14166955fdd874881f959b323fa1aa53edf885553aac8a
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_build_only_once_the_person_asks_for_the_build"
         body: 8779d814558cff00fe2099822acd34057b2dfaad04061bba7cd473d6a3151cb3
   - node: 01a16a1a-78f9-750e-8105-fbc410ef6700
     reviewed: da361ef1b7d63c3a50a794b22844a5b4025b157695e6df171c588fe20f8a8cb9
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_build_only_once_the_person_asks_for_the_build"
         body: 8779d814558cff00fe2099822acd34057b2dfaad04061bba7cd473d6a3151cb3
   - node: 01a179ce-71a7-726e-acc9-01db9e60eead
     reviewed: 72d456388805c1d57d2b140fcfec90b4b3541b43fdde33e6287b2bf2f0ec6556
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_shared_yard_workflow_defines_bounded_implementation_tasks"
         body: 40cc9d382cb5c5681841ac5222306ecad064644dd23e50ca4e35f89839167486
   - node: 01a179ce-71a7-726e-acc9-01dc3b7f4fe5
     reviewed: 2d3d5018779de631c211289326ceffa0d5082e300d6021249ccc7f67b4e6d7ab
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_shared_yard_workflow_defines_bounded_implementation_tasks"
         body: 40cc9d382cb5c5681841ac5222306ecad064644dd23e50ca4e35f89839167486
   - node: 01a179ce-71a7-726e-acc9-01dd66cc26e5
     reviewed: bf11fb684c524c4e9d89828b05c9b908e8517c035e97e932989a6ecb73d249b3
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_shared_yard_workflow_defines_bounded_implementation_tasks"
         body: 40cc9d382cb5c5681841ac5222306ecad064644dd23e50ca4e35f89839167486
   - node: 01a179ce-71a7-726e-acc9-01de6de2d389
     reviewed: 25ddf55933e3efc07313f6cd5e410be0bde8cdecb807a41d65518a1523525544
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_shared_yard_workflow_defines_bounded_implementation_tasks"
         body: 40cc9d382cb5c5681841ac5222306ecad064644dd23e50ca4e35f89839167486
   - node: 01a179ce-71a7-726e-acc9-01e0de97c444
     reviewed: 2053e4618c390e170deba0da00f3b54a180b52a3c68c9a34ea7ce1136fd721e3
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_shared_yard_workflow_registers_all_planned_tasks_before_implementation"
         body: e1189001bf468236370f7184f17d4f26e285082df0c66233605b650c84cedb91
   - node: 01a179ce-71a7-726e-acc9-01e1b6416ad2
     reviewed: f3e25eb5a82b30e90e550eae260f3b0999e0d5fa2d34172c5dd771411658fe29
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_shared_yard_workflow_registers_all_planned_tasks_before_implementation"
         body: e1189001bf468236370f7184f17d4f26e285082df0c66233605b650c84cedb91
   - node: 01a1646f-546c-7521-9643-bc883a0f6321
     reviewed: dc3409a578535a28fe18ab3e7ef79b2866afa71e5b681ddb373a58d8df9f56b8
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_change_each_task_s_state_as_its_work_starts_and_ends"
         body: 612c88f61b84ed8ed9d10ef8e1f4b5e15ca4c83eb38e0fcf52b6c52d85501f70
   - node: 01a1646f-546c-7521-9643-bc89c5da80bc
     reviewed: 920b6f0dc041be151050ae3b1efcdc664735275bd236a9745273eee6718644ba
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_change_each_task_s_state_as_its_work_starts_and_ends"
         body: 612c88f61b84ed8ed9d10ef8e1f4b5e15ca4c83eb38e0fcf52b6c52d85501f70
   - node: 01a1646f-546c-7521-9643-bc8a0a4ac1b9
     reviewed: c7bd6b0f07a5caa9e0166ccda37b1b64d24ba4ebfb0f594aca72a01ec7aed8d9
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_change_each_task_s_state_as_its_work_starts_and_ends"
         body: 612c88f61b84ed8ed9d10ef8e1f4b5e15ca4c83eb38e0fcf52b6c52d85501f70
   - node: 01a18053-9e08-72a7-ab94-f3a964c9ed6b
     reviewed: e61d88a920adc91f1335fd6d373538511d68cb948ee865edc6a72d80859c4e26
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_change_each_task_s_state_as_its_work_starts_and_ends"
         body: 612c88f61b84ed8ed9d10ef8e1f4b5e15ca4c83eb38e0fcf52b6c52d85501f70
   - node: 01a18053-9e08-72a7-ab94-f3aac12732f2
     reviewed: 8e66fe031a185709db083dfcb03ae5f54eeb0769fe45828ac16d6720f0a9f0c7
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_change_each_task_s_state_as_its_work_starts_and_ends"
         body: 612c88f61b84ed8ed9d10ef8e1f4b5e15ca4c83eb38e0fcf52b6c52d85501f70
   - node: 01a18053-9e08-72a7-ab94-f3ab07cae130
     reviewed: 8853d248ec49f137378be4c8bf09448c38c3aa5f675cc35f252ae9feefc721ad
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_change_each_task_s_state_as_its_work_starts_and_ends"
         body: 612c88f61b84ed8ed9d10ef8e1f4b5e15ca4c83eb38e0fcf52b6c52d85501f70
   - node: 01a16a04-3f8b-71a9-baa3-95e262698f8b
     reviewed: 224e233431513bd319b01f44504e469f518d2f62128bc95a41d0ea09bf4642c3
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_give_the_type_fix_to_a_task_that_corrects_work_at_the_person_s_request"
         body: 768fd126211a7f4626624e74192bbf575ea3200127e5337cc0b077e04a358cf1
   - node: 01a16a04-3f8b-71a9-baa3-95e3a372a16f
     reviewed: 50b709e1039bceeded5ecd717a9badb716484906c9ed2c055c7c0a0dd374c1c2
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_give_the_type_fix_to_a_task_that_corrects_work_at_the_person_s_request"
         body: 768fd126211a7f4626624e74192bbf575ea3200127e5337cc0b077e04a358cf1
   - node: 01a16a04-3f8b-71a9-baa3-95e430321fa6
     reviewed: 69a028f5a8fb7fa8b084c16d3c45522611400315d76e5c731cc63f2a0a9a020b
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_give_the_type_fix_to_a_task_that_corrects_work_at_the_person_s_request"
         body: 768fd126211a7f4626624e74192bbf575ea3200127e5337cc0b077e04a358cf1
   - node: 01a1646f-546c-7521-9643-bc8c8bcecb29
     reviewed: 2cf88a911ee30f7117b0e1398fa84e3d4a4edcf489171e5da710748fea51141c
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_send_a_decision_point_s_questions_together_and_wait"
         body: b492781488803ac7f2845dbaf8080044f069e755de14dec6aceb250591135b99
   - node: 01a1646f-546c-7521-9643-bc8d97b79456
     reviewed: c9ccfe5e874d2ff183f53f265b3817cdd5b6c7f682ef862c046662816526c2f1
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_send_a_decision_point_s_questions_together_and_wait"
         body: b492781488803ac7f2845dbaf8080044f069e755de14dec6aceb250591135b99
   - node: 01a1646f-546c-7521-9643-bc8e6414b455
     reviewed: 1c097d75bfe6b8e1557c3bcbe9661570a17351b08ba7d35693706ee3d642e2d4
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_send_a_decision_point_s_questions_together_and_wait"
         body: b492781488803ac7f2845dbaf8080044f069e755de14dec6aceb250591135b99
   - node: 01a1646f-546c-7521-9643-bc90aff52ee8
     reviewed: 3dadf95050ff0ef572837890759fdea6d89e961811b56813a27bd225ac3852de
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_write_what_each_stage_produced_in_markdown"
         body: ac118a05c0c2d0f7dedcf5c080f5ab2d5321ce90234dfec625fc0088274e2bad
   - node: 01a16a1a-78f9-750e-8105-fbc646218d46
     reviewed: 588da8587326abec4d9d2405e1d544feae7e365baa14fa552fb6e210aa16d17b
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/planning.rs"
         name: "the_yard_skill_tells_the_agent_to_have_the_person_approve_a_spec_change_before_it_is_committed"
         body: 9a0b7fca61bf1e154a8bc4f26611223fea70f3142632361ec9c15f19125a4698
   - node: 01a16a1a-78f9-750e-8105-fbc76a2f5fc2
     reviewed: 6a160f8038c1fbc764f4a5cbfd8810e6dee558bc88c5572652ad70f74dbb559c
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/planning.rs"
         name: "the_yard_skill_tells_the_agent_to_have_the_person_approve_a_spec_change_before_it_is_committed"
         body: 9a0b7fca61bf1e154a8bc4f26611223fea70f3142632361ec9c15f19125a4698
   - node: 01a16a1a-78f9-750e-8105-fbc84d7fb68f
     reviewed: 2af467b9c1e2d7b5863c8afc1a67f10ec466ff10fddf85c77621746840094e4b
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/planning.rs"
         name: "the_yard_skill_tells_the_agent_to_have_the_person_approve_a_spec_change_before_it_is_committed"
         body: 9a0b7fca61bf1e154a8bc4f26611223fea70f3142632361ec9c15f19125a4698
   - node: 01a1646f-546c-7521-9643-bc92617d867b
     reviewed: 26dcc2458a6dcfb427dcd2ac1bdd7cb005bf9090b17008f4fe04ae9465fd645b
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/planning.rs"
         name: "the_yard_skill_tells_the_agent_to_plan_the_build_in_plan_mode_once_the_spec_change_is_approved"
         body: ca8064e25ca76740f2391cfdba80bbf8ce1182d13e331d7a68434ffa27927ecc
   - node: 01a1646f-546c-7521-9643-bc935d3e9837
     reviewed: 2906ac1bd6638709bbff906c455031de2c46ff918dfe8891555edb0f8407c7f4
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/planning.rs"
         name: "the_yard_skill_tells_the_agent_to_plan_the_build_in_plan_mode_once_the_spec_change_is_approved"
         body: ca8064e25ca76740f2391cfdba80bbf8ce1182d13e331d7a68434ffa27927ecc
   - node: 01a1646f-546c-7521-9643-bc946d49d602
     reviewed: 6d0c0e6c7f2e925813864ff61c2eccbf6872a99c08040c944f94b3e6de9a80f6
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/planning.rs"
         name: "the_yard_skill_tells_the_agent_to_plan_the_build_in_plan_mode_once_the_spec_change_is_approved"
         body: ca8064e25ca76740f2391cfdba80bbf8ce1182d13e331d7a68434ffa27927ecc
   - node: 01a1eb26-527d-769d-91c8-de45c246546f
     reviewed: cd5e95756781d6a2996408fc1bc6215043d0b9ef56bac3ac076d8431ebe7ad59
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/planning.rs"
         name: "the_yard_skill_tells_the_agent_to_wait_on_a_plan_the_host_ended_before_the_person_decided_it"
         body: ec169336b3f8efa4a39aef8ff5a008225e90c1fc407e55e13c97644698d668a0
+  - node: 01a24fd7-fa27-7622-bef2-efe89d366d7c
+    reviewed: f9708c8c10d7ba8e82206d67a39717a6c976776d82eb0fc40b7a66c7f7ddba67
+    tests:
+      - file: "crates/loft-cli/tests/yard/agents/skill/planning.rs"
+        name: "the_yard_skill_tells_the_agent_to_carry_out_a_plan_approved_on_the_page_while_the_host_reports_plan_mode"
+        body: 991c16dbc7144ab43feb9488c6cf7c57994d1ce40c94da5bf24764b52cf55fb5
   - node: 01a16a1a-78f9-750e-8105-fbca6aafd170
     reviewed: 86bf3a0d60bbce3e66066ab2341f0025dbe9329b17d4d029dea2fb42f9f86857
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/planning.rs"
         name: "the_yard_skill_tells_the_agent_to_plan_again_only_the_steps_a_later_requirement_change_touches"
         body: 3dd8174012d54482a9fd5f8e7b3023116f4a90bbb296bc652c8554efdfc3ec85
   - node: 01a16a1a-78f9-750e-8105-fbcbef954e33
     reviewed: b71a89cd1779c95065db2fef4f5576a72830f0867b76497cff8f2c7407275352
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/planning.rs"
         name: "the_yard_skill_tells_the_agent_to_plan_again_only_the_steps_a_later_requirement_change_touches"
         body: 3dd8174012d54482a9fd5f8e7b3023116f4a90bbb296bc652c8554efdfc3ec85
   - node: 01a16a1a-78f9-750e-8105-fbcc6dc8461d
     reviewed: 249b573774db7db36022829a0f4bb0f7cafa0ea8d2a03f5864d32aedcef4edc6
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/planning.rs"
         name: "the_yard_skill_tells_the_agent_to_plan_again_only_the_steps_a_later_requirement_change_touches"
         body: 3dd8174012d54482a9fd5f8e7b3023116f4a90bbb296bc652c8554efdfc3ec85
   - node: 01a1646f-546c-7521-9643-bc9624480b9b
     reviewed: be78346dc25df23a0a2bcf483de8f850f27b69c624e132ed7389154e41f36b7e
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_record_loft_s_views_rather_than_retell_them"
         body: bcc5a33b02a89e3b1810ed29ef926fb202e09a51116b09c7d38efd07f6e640ae
   - node: 01a1646f-546c-7521-9643-bc9709f3a295
     reviewed: de6f31e4afe76649b458f69635f7191bd4e9765ff140b766dbf3a053153f214a
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_record_loft_s_views_rather_than_retell_them"
         body: bcc5a33b02a89e3b1810ed29ef926fb202e09a51116b09c7d38efd07f6e640ae
   - node: 01a1646f-546c-7521-9643-bc9864856f4d
     reviewed: 228005f55055ee4dd8045d6e8c689e7793be89960af7fa61dad4b7b772adface
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_record_loft_s_views_rather_than_retell_them"
         body: bcc5a33b02a89e3b1810ed29ef926fb202e09a51116b09c7d38efd07f6e640ae
   - node: 01a1646f-546c-7521-9643-bc99ceffd819
     reviewed: 101e55dc5f6ad66198594dfef7816de30dc72ba831fcf16e5c63dac4280b6316
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_record_loft_s_views_rather_than_retell_them"
         body: bcc5a33b02a89e3b1810ed29ef926fb202e09a51116b09c7d38efd07f6e640ae
   - node: 01a1646f-546c-7521-9643-bc9a6840e738
     reviewed: e7d77b6519ded19fa3fa1181da5c3ef12ab8f12cdd1b4e1515fabee5c1a13c24
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_record_loft_s_views_rather_than_retell_them"
         body: bcc5a33b02a89e3b1810ed29ef926fb202e09a51116b09c7d38efd07f6e640ae
   - node: 01a1646f-546c-7521-9643-bc9c02796387
     reviewed: 6b50970942b52b31cc499f84a070e64b81f47e5d9c630abe61e6819dd7636fbb
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_record_each_choice_as_a_decision_linked_to_its_question"
         body: 752739ffa5b57a2a03e17f74816d1a62e8827f7f94f06222dd464881df3d3e2c
   - node: 01a1646f-546c-7521-9643-bc9e7078f833
     reviewed: ade0c390695f110e46df01dd1499a42189fb5f6547b27ebf7a9dba26929c34c0
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_commit_the_yard_folder_with_the_work_unless_git_ignores_it"
         body: adf091e78b8cbe8978f6ff675b67c3dca8b051c061c25de510b95ea805ac1a8a
   - node: 01a1646f-546c-7521-9643-bc9f66547934
     reviewed: babdda7f2fd2e2614c38cc031d828bca1988db62473fd4d2ef3e12161c6c580e
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_commit_the_yard_folder_with_the_work_unless_git_ignores_it"
         body: adf091e78b8cbe8978f6ff675b67c3dca8b051c061c25de510b95ea805ac1a8a
   - node: 01a1646f-546c-7521-9643-bca03b27536e
     reviewed: bb143a2f87254837b96406abc0884c552a85ac248896798042df08c5523bcb37
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_commit_the_yard_folder_with_the_work_unless_git_ignores_it"
         body: adf091e78b8cbe8978f6ff675b67c3dca8b051c061c25de510b95ea805ac1a8a
   - node: 01a1646f-546c-7521-9643-bca2340d1b0d
     reviewed: 5d18b8f0d8c442e35a05777c1d9dd73d87a619896ff7674a007290279062ca67
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_close_and_commit_yard_log_before_the_merge"
         body: e89f4f04455dbcb04d4c3c9b14bbe70d16674537fe9cf967c973481edeac9e03
   - node: 01a1646f-546c-7521-9643-bca4c27950b3
     reviewed: d5c3ead8c99292b3dbff56f6be9c0e90db8bf19c61045d89c81931f68e7704d1
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_read_what_changed_and_base_each_write_on_it"
         body: 458a420c5bccf13885e3dc7fdc4cd657f4efb1e86307ac9ee743f258148cba61
   - node: 01a1646f-546c-7521-9643-bca57d50a238
     reviewed: fee05bee062daf21affab9dbc660103c7cc63016e09dbf50fb6881b99e8ee25c
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_read_what_changed_and_base_each_write_on_it"
         body: 458a420c5bccf13885e3dc7fdc4cd657f4efb1e86307ac9ee743f258148cba61
   - node: 01a16880-126c-7301-9603-b98acd507292
     reviewed: 01695996a89cf7b394aa4581ab42adb61916f5e2b0a96949e6af678c691e8ef2
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_that_a_read_gives_each_report_by_its_size_and_reports_gives_them"
         body: 486cc2b94047ca6414608c276f819fb0a515379de15ba315a82ba951c6d368a4
   - node: 01a16979-7fc7-740c-a7e4-9e31eef6017f
     reviewed: 298f2388ec745e6e7cfe871fdb25bc55ec68d31bf1500d5c58ab837aee1202f1
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_check_a_report_by_the_counts_a_read_gives"
         body: dd921b5d51273ce555064e35ea3ffc5c8cdfd9828277ffd71aba97f9367a649c
   - node: 01a18a50-2ff6-715f-af9c-7078cc8ee415
     reviewed: 50fbecc1d9abda0f062eace23d42148a03520c05aabe691df9059d9cc1f858ed
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_open_a_stage_in_another_worktree_before_it_works_there"
         body: 2872a7af502eeaee3de67c9f530cff7ca07474565cbf4f5a0442922ff82bff8b
   - node: 01a18a50-2ff6-715f-af9c-70791ede80f9
     reviewed: 8a6c03f5fb09cf091d8d881f698178a6e5783cb0cd1d16286b79f786db2a5e4b
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_open_a_stage_in_another_worktree_before_it_works_there"
         body: 2872a7af502eeaee3de67c9f530cff7ca07474565cbf4f5a0442922ff82bff8b
   - node: 01a18a50-2ff6-715f-af9c-707adfa12f6c
     reviewed: a8edcf3ba432b0560ef60ba1db084e2a19f00d42d421e9666d6a5cfbbe56650c
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_open_a_stage_in_another_worktree_before_it_works_there"
         body: 2872a7af502eeaee3de67c9f530cff7ca07474565cbf4f5a0442922ff82bff8b
   - node: 01a1a75a-9d00-7185-8c68-c29787bd457b
     reviewed: ebc6c6fe8ea0060a30053441fed19ff9ade56195f0ed5dcf900e3e2cea320b1b
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_s_description_names_each_kind_of_work_on_a_branch"
         body: 828cf4b3ac9202e3856d0512935916ab1cb8c8ac1dcb5b8300f9b5b0a0f5e861
   - node: 01a1a75a-9d00-7185-8c68-c298bb99d6ea
     reviewed: 0406d6eb3e4ca81bdc42aff02f5d3f9d63cd7b0df7abc31bdb0d8d19555d7240
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_s_description_names_each_kind_of_work_on_a_branch"
         body: 828cf4b3ac9202e3856d0512935916ab1cb8c8ac1dcb5b8300f9b5b0a0f5e861
   - node: 01a21c37-045e-701f-899b-4dd755baddaa
     reviewed: 0473d93894b0dc991aeda6e9b17724802ae67f96d16bc3bd9eedeeb74223f614
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_s_description_limits_it_to_a_repository_that_uses_loft"
         body: bed8802cfa73b95cf9e7493340931ad8bb0cd52f0cdc769c2a6d31b76fe7b97a
   - node: 01a21c37-045e-701f-899b-4dd8afdbe859
     reviewed: 47b696b71eb6df5f0b9a9af74fa06800436d17db4674d23a1a95dbddf1a69279
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_s_description_limits_it_to_a_repository_that_uses_loft"
         body: bed8802cfa73b95cf9e7493340931ad8bb0cd52f0cdc769c2a6d31b76fe7b97a
   - node: 01a1a75a-9d00-7185-8c68-c29a38e8f8c1
     reviewed: adb0f958e8760897a3e257fcfc4a2445e2b1aeb359dd999af8014ff4ebb6252f
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/planning.rs"
         name: "the_yard_skill_tells_the_agent_to_plan_at_the_start_of_each_branch_that_builds"
         body: 50d0c2d903693b092054ea150df29e6c24097bf502508c8658edcac4c0dc398c
   - node: 01a1a75a-9d00-7185-8c68-c29bbd5e48b5
     reviewed: 47717591854d17468bdf62564ceed6c56ea2a5605924f3b158f4e93ffda6b10d
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/planning.rs"
         name: "the_yard_skill_tells_the_agent_to_plan_at_the_start_of_each_branch_that_builds"
         body: 50d0c2d903693b092054ea150df29e6c24097bf502508c8658edcac4c0dc398c
   - node: 01a1a75a-9d00-7185-8c68-c29cf2d64044
     reviewed: 7c95fdef3961da237b3a753f2b21911fadecdf87a1be6199ea76852637c51844
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/planning.rs"
         name: "the_yard_skill_tells_the_agent_to_plan_at_the_start_of_each_branch_that_builds"
         body: 50d0c2d903693b092054ea150df29e6c24097bf502508c8658edcac4c0dc398c
   - node: 01a1a75a-9d00-7185-8c68-c29dcfd17a7b
     reviewed: 2735f2e7c7381f3eed2ed8fd9658a420dfb7cff2a55083b55f3fadeec9218997
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/planning.rs"
         name: "the_yard_skill_tells_the_agent_to_plan_at_the_start_of_each_branch_that_builds"
         body: 50d0c2d903693b092054ea150df29e6c24097bf502508c8658edcac4c0dc398c
   - node: 01a1a75a-9d00-7185-8c68-c29fd6c3fea4
     reviewed: f124c5767c3e07d11b785befb9a40a14811231fea3364f4a9fb37d7e87154473
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_keep_one_issue_note_in_each_build_stage"
         body: b6eecf216b56aae5ea710f2b27fdb053ca416000c9c218a1a848644b678a64d4
   - node: 01a1a75a-9d00-7185-8c68-c2a01211cd19
     reviewed: f725fb0b7b5be6a6f6aac9ffa8f2949b6db8550158e87f03b9a3ec9ae77f7029
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_keep_one_issue_note_in_each_build_stage"
         body: b6eecf216b56aae5ea710f2b27fdb053ca416000c9c218a1a848644b678a64d4
   - node: 01a1a75a-9d00-7185-8c68-c2a1ea066f57
     reviewed: 1bb51c43e4896e4181d5eef9f3e5a12387b7fdfd529a184f4e1247e4397eb5ed
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_keep_one_issue_note_in_each_build_stage"
         body: b6eecf216b56aae5ea710f2b27fdb053ca416000c9c218a1a848644b678a64d4
   - node: 01a1a75a-9d00-7185-8c68-c2a28aa92e21
     reviewed: f059e91d6677ca4115a6850b4ad22de92f4ca44f9b210f09ae68fd91427bb2e7
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_keep_one_issue_note_in_each_build_stage"
         body: b6eecf216b56aae5ea710f2b27fdb053ca416000c9c218a1a848644b678a64d4
   - node: 01a1a75a-9d00-7185-8c68-c2a31c1a9ce7
     reviewed: b6718d195dba35b2f8a19d929d4b36988ac1c03f35c9b62cca67860d14c76137
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_keep_one_issue_note_in_each_build_stage"
         body: b6eecf216b56aae5ea710f2b27fdb053ca416000c9c218a1a848644b678a64d4
   - node: 01a1a75a-9d00-7185-8c68-c2a535dc4028
     reviewed: 8310a88a35fd9c5b7adc7a58b82e31890fafcd7f7becc936b0e528117c244271
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/planning.rs"
         name: "the_yard_skill_tells_the_agent_to_propose_waves_for_large_work"
         body: 7bafcae60baa9a7dd7c0d77042c036fc85fcc303575c0dbdc621eaa05a353294
   - node: 01a1a75a-9d00-7185-8c68-c2a653996799
     reviewed: 11ccfbb514a2744699700a01b61cb1bf7b77edd70d5b296ff574365d32bce270
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/planning.rs"
         name: "the_yard_skill_tells_the_agent_to_propose_waves_for_large_work"
         body: 7bafcae60baa9a7dd7c0d77042c036fc85fcc303575c0dbdc621eaa05a353294
   - node: 01a1a75a-9d00-7185-8c68-c2a7791ae8c7
     reviewed: 891d7477da64a6b8cc2d80105cb24c5345c2077a055163c6918cf585452598b8
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/planning.rs"
         name: "the_yard_skill_tells_the_agent_to_propose_waves_for_large_work"
         body: 7bafcae60baa9a7dd7c0d77042c036fc85fcc303575c0dbdc621eaa05a353294
   - node: 01a1a75a-9d00-7185-8c68-c2a81fc57514
     reviewed: c2a1149898c9c3bb394a717ea2078324d434d8d231ffab9dbb3635a3644e8a62
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/planning.rs"
         name: "the_yard_skill_tells_the_agent_to_propose_waves_for_large_work"
         body: 7bafcae60baa9a7dd7c0d77042c036fc85fcc303575c0dbdc621eaa05a353294
   - node: 01a1a75a-9d00-7185-8c68-c2a9cb945191
     reviewed: c8d29e936b4f7ae0250aa9b11f4b03e51f303c883eff6d858ec821987959bb98
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/planning.rs"
         name: "the_yard_skill_tells_the_agent_to_propose_waves_for_large_work"
         body: 7bafcae60baa9a7dd7c0d77042c036fc85fcc303575c0dbdc621eaa05a353294
   - node: 01a1a75a-9d00-7185-8c68-c2abc3b2a9ce
     reviewed: 0e7c0633038436e496b085d8e046a76d0d036c9cee7a3585e490df823c0d3f1e
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/planning.rs"
         name: "the_yard_skill_tells_the_agent_to_end_each_wave_with_a_review"
         body: 4904fbd00beeac5006ac82b6842a2f231a78e24f359127ad2f9913394e3a67c5
   - node: 01a1a75a-9d00-7185-8c68-c2ac2aae124a
     reviewed: 99b534780002670cb1d9ee40cd4e1ed4a5d339dea58674d8eae351ec8f8af884
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/planning.rs"
         name: "the_yard_skill_tells_the_agent_to_end_each_wave_with_a_review"
         body: 4904fbd00beeac5006ac82b6842a2f231a78e24f359127ad2f9913394e3a67c5
   - node: 01a1a75a-9d00-7185-8c68-c2ad0eb92742
     reviewed: dd57d1fa0c0283b7bc1ffd92c2c6256ae46cbed38645c6c20ae03ab7598e91c0
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/planning.rs"
         name: "the_yard_skill_tells_the_agent_to_end_each_wave_with_a_review"
         body: 4904fbd00beeac5006ac82b6842a2f231a78e24f359127ad2f9913394e3a67c5
   - node: 01a21e01-0049-7466-8c54-e51b7a2816e5
     reviewed: 78c16d83615179286ca16eb8476ca376b0852038fc15cac38b615da75c1fba03
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_shared_yard_workflow_teaches_the_modes_the_refusals_and_pre_approval"
         body: af8df9110c24dc90e423aa69f2b60894784db480527c34f1072f463026f3a9b5
   - node: 01a21e01-0049-7466-8c54-e51ca4ed11b6
     reviewed: bcd199f5d0a0271db7b7017a72617aec27f9035925db0d7048f84d2ea4a772ae
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_shared_yard_workflow_teaches_the_modes_the_refusals_and_pre_approval"
         body: af8df9110c24dc90e423aa69f2b60894784db480527c34f1072f463026f3a9b5
   - node: 01a21e01-0049-7466-8c54-e51d7276d124
     reviewed: 505218cdfe32a96ad56297e05298ca19ca8b8bccf38ddfa8f2c11c2b176e647c
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_shared_yard_workflow_teaches_the_modes_the_refusals_and_pre_approval"
         body: af8df9110c24dc90e423aa69f2b60894784db480527c34f1072f463026f3a9b5
   - node: 01a1646f-546c-7521-9643-bca80176474a
@@ -46011,7 +46059,7 @@ links:
   - node: 01a16469-559e-73c4-85f2-71b8ff75fdc3
     reviewed: edeb40152131f9b14f0991cd23ed0ade63e6ba3dc52fed3cea2569eb6227e3dd
     tests:
-      - file: "crates/loft-cli/tests/yard/agents/skill.rs"
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_md_is_at_most_500_lines_beside_its_references_and_names_itself_alone"
         body: 8e0014b16e8d668c5bb0455911d58d530840de77ee4c77a181e5132af1f4d137
   - node: 01a16469-559e-73c4-85f2-71b4a2bf4563

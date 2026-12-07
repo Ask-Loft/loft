@@ -1,7 +1,8 @@
 //! A session's plan mode under a host that ends `ExitPlanMode` itself, as an Agent SDK host
-//! does: the person decides the plan on the page or in the terminal, no `PermissionRequest`
-//! answer changes the session's mode, and every hook after the approval still names the
-//! permission mode `plan`.
+//! does: the person decides the plan on the page or in the terminal, the host has answered
+//! `ExitPlanMode` before the plugin's `PermissionRequest` hook could, and every hook after the
+//! approval still names the permission mode `plan`, until the main agent's first call that asks
+//! for permission carries the approval to Claude Code and moves the session to auto mode.
 
 use std::fs;
 
@@ -308,6 +309,87 @@ fn an_approval_also_ends_the_plan_span_of_the_latest_session_that_continues_its_
     );
     assert_ended(&yard, DECIDED);
     assert_eq!(log(&yard, "s2"), Vec::<Value>::new());
+}
+
+/// What the hook answers Claude Code as it asks for permission for session `s1`'s main agent's
+/// `Write` in the permission mode `mode`.
+fn asks(yard: &Yard, mode: &str) -> Value {
+    let mut request = moded(yard, "PermissionRequest", mode);
+    request["tool_name"] = json!("Write");
+    request["tool_input"] = json!({"file_path": "src/lib.rs", "content": "fn main() {}\n"});
+    hook(yard, &request, None)["hookOutput"].clone()
+}
+
+/// The answer that allows the call and moves the session to auto mode.
+fn allowed_in_auto() -> Value {
+    json!({"hookSpecificOutput": {"hookEventName": "PermissionRequest", "decision": {
+        "behavior": "allow",
+        "updatedPermissions": [{"type": "setMode", "mode": "auto", "destination": "session"}],
+    }}})
+}
+
+#[test]
+fn a_call_that_asks_in_plan_mode_after_the_page_approved_the_plan_runs_and_moves_the_session_to_auto()
+ {
+    let (yard, served) = presented(true, &[]);
+    planned(&yard);
+    approve(&yard, &served);
+    assert_eq!(asks(&yard, "plan"), allowed_in_auto());
+}
+
+#[test]
+fn a_call_that_asks_in_plan_mode_while_the_plan_is_undecided_or_rejected_is_left_to_the_person() {
+    let (yard, served) = presented(true, &[]);
+    planned(&yard);
+    assert_eq!(asks(&yard, "plan"), json!({}));
+    decide(
+        &yard,
+        &served,
+        &json!({"block": "p1", "verdict": "rejected", "reason": "Smaller steps"}),
+    );
+    assert_eq!(asks(&yard, "plan"), json!({}));
+}
+
+#[test]
+fn a_call_that_asks_after_the_agent_entered_plan_mode_again_since_the_approval_is_left_to_the_person()
+ {
+    let (yard, served) = presented(true, &[]);
+    planned(&yard);
+    approve(&yard, &served);
+    hear(&yard, "PostToolUse", Some("EnterPlanMode"));
+    assert_eq!(asks(&yard, "plan"), json!({}));
+}
+
+#[test]
+fn a_call_that_asks_after_the_agent_sent_another_plan_since_the_approval_is_left_to_the_person() {
+    let (yard, served) = presented(true, &[]);
+    planned(&yard);
+    approve(&yard, &served);
+    let again = json!([{"id": "p2", "kind": "plan", "stage": "build", "title": "The next plan",
+                        "markdown": "1. Do more"}]);
+    yard.write("s1", &again.to_string(), &["--send"]);
+    assert_eq!(kinds(&yard), ["plan.start", "plan.approved", "plan.sent"]);
+    assert_eq!(asks(&yard, "plan"), json!({}));
+}
+
+#[test]
+fn a_call_that_asks_in_any_mode_but_plan_mode_is_left_to_the_person() {
+    let (yard, served) = presented(true, &[]);
+    planned(&yard);
+    approve(&yard, &served);
+    assert_eq!(asks(&yard, "default"), json!({}));
+}
+
+#[test]
+fn a_subagent_s_call_that_asks_after_its_main_agent_s_plan_was_approved_is_left_to_the_person() {
+    let (yard, served) = presented(true, &[]);
+    planned(&yard);
+    approve(&yard, &served);
+    let mut request = moded(&yard, "PermissionRequest", "plan");
+    request["tool_name"] = json!("Write");
+    request["agent_id"] = json!("worker");
+    request["agent_type"] = json!("general-purpose");
+    assert_eq!(hook(&yard, &request, None)["hookOutput"], json!({}));
 }
 
 #[test]

@@ -194,7 +194,7 @@ text goes to standard error only.
   of the host's own. Change those sources and run `scripts/package-skill.sh`; never edit the plugin
   package by hand. `loft skill package` composes each plugin's `skills/yard/`, the shared `SKILL.md`
   followed by the adaptation with the references beside it, and refuses a package whose `SKILL.md`
-  and references do not link one to one. `crates/loft-cli/tests/yard/agents/skill.rs` and
+  and references do not link one to one. `crates/loft-cli/tests/yard/agents/skill/` and
   `yard/codex/skill.rs` hold it to that composition, its `SKILL.md` to at most 500 lines, to naming
   exactly the adapter's tools and to each habit its Feature states. Only hosts with a Yard adapter
   receive a Yard package; `loft skill install` continues to install the specification skill alone.
