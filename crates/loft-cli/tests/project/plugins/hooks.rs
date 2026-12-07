@@ -48,9 +48,10 @@ fn the_claude_code_plugins_hooks_record_holds_only_the_command_hooks_that_run_lo
         assert_eq!(groups.len(), 1, "{name}");
         let asking = name == "PermissionRequest";
         let matcher = match name.as_str() {
-            "PermissionRequest" => Some(json!("ExitPlanMode")),
             // A failed shell call may still have made commits, which the guards read. Every other
-            // event, `PreToolUse` among them, hears each tool: a paused Assembly holds them all.
+            // event hears each tool: `PreToolUse`, since a paused Assembly holds them all, and
+            // `PermissionRequest`, since a plan approved on the page reaches Claude Code at the
+            // first call that asks after it where the host answered `ExitPlanMode` itself.
             "PostToolUseFailure" => Some(json!("Bash")),
             _ => None,
         };
