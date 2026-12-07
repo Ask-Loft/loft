@@ -8,7 +8,7 @@ use crate::log::{Block, Given, Response, Version, YardLog, order};
 use crate::query;
 use crate::record::body::{Body, Verdict};
 use crate::record::keys::Key;
-use crate::record::line::{GateId, INTENT_AGREED};
+use crate::record::line::{GateId, INTENT_AGREED, SPEC_APPROVED, StationGate};
 
 /// Where a gate stands.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -99,14 +99,10 @@ pub fn state(log: &YardLog, gate: &GateId) -> GateState {
     }
 }
 
-/// The Assembly's intent: the block serving the gate intent agreed, which ends the line's first
-/// station, and the version of it the person approved, where the gate has passed.
+/// The block that passed `gate` and the version of it the person approved, where the gate has
+/// passed.
 #[must_use]
-pub fn intent(log: &YardLog) -> Option<(&Block, &Version)> {
-    let line = &log.assembly()?.line;
-    let gate = line
-        .ending_gate(0)
-        .filter(|gate| gate.as_str() == INTENT_AGREED)?;
+pub fn approved<'a>(log: &'a YardLog, gate: &GateId) -> Option<(&'a Block, &'a Version)> {
     let (block, response) = passing(log, gate)?;
     let approved = order(&response.act, response.key.key());
     block
@@ -115,4 +111,26 @@ pub fn intent(log: &YardLog) -> Option<(&Block, &Version)> {
         .rev()
         .find(|version| order(&version.act, version.key.key()) < approved)
         .map(|version| (block, version))
+}
+
+/// The Assembly's intent: the block serving the gate intent agreed, which ends the line's first
+/// station, and the version of it the person approved, where the gate has passed.
+#[must_use]
+pub fn intent(log: &YardLog) -> Option<(&Block, &Version)> {
+    let line = &log.assembly()?.line;
+    let gate = line
+        .ending_gate(0)
+        .filter(|gate| gate.as_str() == INTENT_AGREED)?;
+    approved(log, gate)
+}
+
+/// The spec diff's approval: the block serving the gate spec approved and the version of it the
+/// person approved, where the gate has passed.
+#[must_use]
+pub fn spec_approval(log: &YardLog) -> Option<(&Block, &Version)> {
+    let line = &log.assembly()?.line;
+    let gate = (line.stations.iter())
+        .filter_map(|station| station.gate.as_ref().map(StationGate::id))
+        .find(|gate| gate.as_str() == SPEC_APPROVED)?;
+    approved(log, gate)
 }

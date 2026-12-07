@@ -199,6 +199,44 @@ fn at_build_the_brief_gives_the_approved_spec_diff_as_pinned_in_place_of_the_int
 }
 
 #[test]
+fn at_build_and_qa_a_spec_diff_that_changes_nothing_gives_the_approval_naming_what_the_work_builds_on()
+ {
+    let yard = agreed(Yard::with_spec());
+    let held = "The specification already holds the intent: RQ-2, sharing a list.";
+    let approval = json!([
+        {"id": "view", "kind": "loft", "stage": "specify", "view": "spec-change"},
+        {"id": "spec", "kind": "approval", "stage": "specify", "title": "Spec held already",
+         "markdown": "A first draft nobody approved.", "gate": "spec-approved"}
+    ]);
+    yard.write("s1", &approval.to_string(), &[]);
+    let approved = json!([{"id": "spec", "kind": "approval", "stage": "specify",
+                           "title": "Spec held already", "markdown": held,
+                           "gate": "spec-approved"}]);
+    let sent = yard.write("s1", &approved.to_string(), &["--send"]);
+    assert_eq!(sent["outcome"], "written", "{sent}");
+    approve(&yard, "spec");
+    yard.write("s1", &moving("specify", "build"), &[]);
+    let at_build = text_at(&yard, "build");
+    yard.write("s1", &gated("plan", "build", "plan-approved"), &["--send"]);
+    approve(&yard, "plan");
+    yard.write("s1", &moving("build", "qa"), &[]);
+    for text in [at_build, text_at(&yard, "qa")] {
+        assert!(text.contains("It changes nothing"), "{text}");
+        assert!(text.contains("### Spec held already"), "{text}");
+        assert!(text.contains(held), "{text}");
+        assert!(!text.contains("A first draft nobody approved."), "{text}");
+    }
+}
+
+#[test]
+fn a_spec_diff_that_changes_something_gives_no_approval_text_in_the_brief() {
+    let yard = building();
+    let text = text_at(&yard, "build");
+    assert!(!text.contains("It changes nothing"), "{text}");
+    assert!(!text.contains("### spec"), "{text}");
+}
+
+#[test]
 fn at_qa_the_brief_gives_the_spec_diff_build_s_done_tasks_with_their_commits_and_the_checks() {
     let yard = at_qa();
     let text = text_at(&yard, "qa");
