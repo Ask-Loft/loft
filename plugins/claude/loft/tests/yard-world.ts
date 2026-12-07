@@ -231,7 +231,10 @@ export function world(
     onAnswer: undefined as (() => void) | undefined,
     /** Each compaction the mod asked Claude Code for, by its instructions. */
     compactions: [] as string[],
-    /** How many compactions Claude Code refuses next, as it does while a turn runs. */
+    /**
+     * How many compactions Claude Code refuses next, as it does while a turn runs; `Infinity` for
+     * every one, as in a session a program drives, which cannot compact.
+     */
     compactRefusals: 0,
     /** Whether a hook vetoes each compaction. */
     compactVetoed: false,
@@ -434,9 +437,12 @@ export function world(
 export const yardRuns = (w: World) =>
   w.state.runs.filter(run => run.argv.includes('yard')).map(run => run.argv.slice(run.argv.indexOf('yard') + 1).join(' '))
 
-/** Starts the session, as Claude Code does, and lets what the start set going settle. */
-export async function start($: Engine, cwd = TREE) {
-  const started = await $.session.start({ cwd, surface: 'terminal', isInteractive: true })
+/**
+ * Starts the session, as Claude Code does, and lets what the start set going settle; a session a
+ * program drives, as `claude -p` or the SDK, is not `isInteractive` and draws nowhere.
+ */
+export async function start($: Engine, cwd = TREE, isInteractive = true) {
+  const started = await $.session.start({ cwd, surface: isInteractive ? 'terminal' : null, isInteractive })
   await settle?.()
   return started
 }

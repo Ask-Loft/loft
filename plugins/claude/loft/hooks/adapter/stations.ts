@@ -8,9 +8,11 @@
 // session carries it. A conversation that keeps none yet takes the one the Assembly stands in as
 // its own, unless its session recorded work in Yard Log before that cycle began, as when the whole
 // of Order ran in its first turn: it then starts the station from its brief as well. A compaction
-// is refused while a turn runs, so it is tried again
-// shortly; one vetoed, or refused for too long, submits no brief, and the next turn's end tries
-// again. It calls Claude Code's compaction and prompt, and hooks neither event.
+// is refused while a turn runs, so it is tried again shortly; one vetoed, or refused for too long,
+// submits no brief, and the next turn's end tries again. A session a program drives (`claude -p`,
+// the SDK) cannot compact, so there a refused compaction gives way to the brief alone, and the
+// Assembly moves on all the same. It calls Claude Code's compaction and prompt, and hooks neither
+// event.
 
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface } from 'claude-code'
@@ -19,7 +21,7 @@ import type { StationWorked } from '../../types'
 import { isObject } from '../model'
 import type { TurnCompleteEvent } from '../shared'
 import { callerArgs, succeeded } from './run'
-import { callerOf, run } from './state'
+import { callerOf, run, state } from './state'
 
 /** The Assembly and the cycle the conversation last worked in, kept with the conversation. */
 const worked = atom({ plugin: 'loft', key: 'yardStation' } as const, null as StationWorked | null, { shape: 'yard-station-1' })
@@ -91,16 +93,25 @@ function keep($: EngineInterface, brief: Brief) {
   return update($, worked, () => ({ assembly: brief.assembly, cycle: brief.cycle }), { lasts: 'transcript' })
 }
 
-/** Compacts the conversation for `brief`'s station, then submits the brief; `tries` bounds the waits for the turn to end. */
+/**
+ * Compacts the conversation for `brief`'s station, then submits the brief; `tries` bounds the waits
+ * for the turn to end. A session a program drives, which cannot compact, takes the brief alone.
+ */
 async function switchTo($: EngineInterface, brief: Brief, tries: number): Promise<void> {
   let compacted: Awaited<ReturnType<EngineInterface['session']['compact']>>
   try {
     compacted = await $.session.compact({ instructions: instructionsOf(brief) })
   } catch {
-    if (tries > 1) $.clock.after(RETRY_MS, () => void switchTo($, brief, tries - 1))
+    if (!state.isInteractive) await submit($, brief)
+    else if (tries > 1) $.clock.after(RETRY_MS, () => void switchTo($, brief, tries - 1))
     return
   }
   if (typeof compacted.skip === 'string') return
+  await submit($, brief)
+}
+
+/** Keeps `brief`'s cycle as the conversation's and submits the brief as the next turn's prompt. */
+async function submit($: EngineInterface, brief: Brief) {
   await keep($, brief)
   await $.prompt.submit({ text: brief.text })
 }
