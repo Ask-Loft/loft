@@ -182,6 +182,16 @@ test("a tree's Assemblies are listed above its plain Yard Logs, each by its name
   });
 });
 
+test('an Assembly whose branch its tree is not on reads as where it stands on that branch, with no number of answers', () => {
+  const off = { ...entry('feat/shelf', { state: 'waits on you', stationTitle: 'Specify', waiting: 5 }), inherited: true };
+  const on = entry('feat/here', { state: 'waits on you', stationTitle: 'Order', waiting: 1 });
+  const items = [...treeList(listing([off, on]), null).querySelectorAll('.assembly-item')];
+  assert.equal(items[0].querySelector('.standing').textContent, 'Specify · waits on you on feat/shelf');
+  assert.ok(!items[0].querySelector('.waiting-count'), 'no number of answers the page cannot take');
+  assert.equal(items[1].querySelector('.standing').textContent, 'Order · waits on you');
+  assert.equal(items[1].querySelector('.waiting-count').textContent, '1');
+});
+
 test('a labeled Assembly is named by its label before its name, and one without by its name and short key', () => {
   assert.equal(assemblyName({ name: 'Shelf', short: 'abc123', label: 'A-3' }), 'A-3 Shelf');
   assert.equal(assemblyName({ name: 'Shelf', short: 'abc123' }), 'Shelf abc123');
