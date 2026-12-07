@@ -4,7 +4,7 @@ name: "Start each station from its inputs"
 body: |
   Each station of an Assembly starts its work from what it needs of the stations before it, not from the whole conversation that led there. Those inputs are in Yard Log, so a station's brief gathers them: Specify takes the intent the person agreed, Build the spec diff the person approved, QA that spec diff with the tasks Build did and the checks declared, and Ship what QA proved. A cycle that a return started adds the person's prompt for the stage.
 
-  On Claude Code, the Loft mod compacts the conversation when the Assembly moves on to a new cycle, and gives the agent the station's brief as its next prompt. The model then works from the station's inputs alone, while the terminal keeps the whole conversation for the person to read back.
+  On Claude Code, the Loft mod compacts the conversation when the Assembly moves on to a new cycle, and gives the agent the station's brief as its next prompt. The model then works from the station's inputs alone, while the terminal keeps the whole conversation for the person to read back. Where no person is at the session's prompt, as in a session a program drives, Claude Code may not compact; the mod then gives the brief without compacting, so the Assembly still moves on with nothing from the person but approvals and answers.
 tags:
   - yard-command
   - needs-repository
@@ -68,4 +68,6 @@ requirements:
       - key: 01a24043-6b89-71c6-bc34-9e59a72bf7ce
         name: "The cycle the conversation last worked in is kept with the conversation, so a resumed session that worked at an earlier station starts the next one from its brief."
       - key: 01a24043-6b89-71c6-bc34-9e5aa354e25a
-        name: "Where the compaction is refused, the mod submits no brief, and tries again when the next turn ends."
+        name: "Where a hook vetoes the compaction, or Claude Code refuses it in a session a person is at, the mod submits no brief, and tries again when the next turn ends."
+      - key: 01a24f83-3d54-768b-889a-c15cf8e610dc
+        name: "Where Claude Code refuses the compaction in a session no person is at, as one a program drives through `claude -p` or the SDK, the mod submits the station's brief without compacting, so the Assembly moves on all the same."
