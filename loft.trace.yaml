@@ -30532,7 +30532,7 @@ links:
         name: "the cycle the conversation last worked in is written to come back with the conversation"
         body: 84a87bd8537ba401c0b625506772b2597ff06c5000d9bfc5051e44292510cd23
   - node: 01a24043-6b89-71c6-bc34-9e5aa354e25a
-    reviewed: b7acf7c8406b3896c2bf3fd8a780c9790dcb571f628329043b5d73684ee0beb5
+    reviewed: 82d0992c57e4a76e558ddd83e626af5b0af5d0b8ffad4a70edc9cd37fab6e18d
     tests:
       - file: "plugins/claude/loft/tests/yard-stations.test.ts"
         name: "a compaction refused while the turn still runs is tried again, and the brief follows it"
