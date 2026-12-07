@@ -138,6 +138,26 @@ requirements:
         name: "With no such submission open, the hook answers nothing at once."
       - key: 01a183e9-dfd2-74b1-a45a-14b9db7714f2
         name: "The hook's agent is the main agent, or the subagent the hook's `agent_id` names."
+  - key: 01a24fd7-fa26-77d0-aff6-9dd3404585c3
+    statement:
+      form: event_driven
+      when: "a PermissionRequest hook of a session's main agent for a tool other than `ExitPlanMode` is received in plan mode"
+      system: "the Claude Yard hook"
+      shall: "answer `allow` with a change of the session's mode to `auto` where the person has approved the agent's plan since the agent last entered plan mode or sent a plan, as the session's event log gives them, and answer nothing otherwise."
+    body: "An Agent SDK host that answers `ExitPlanMode` itself leaves the session in plan mode after the person approves the plan on the page, and Claude Code then asks for each call that plan mode holds back. The first of them carries the approval to Claude Code, so the agent builds in auto mode."
+    criteria:
+      - key: 01a24fd7-fa26-77d0-aff6-9dd4d895b4fb
+        name: "A call that asks in plan mode after the person approved the main agent's plan on the page is allowed, and the session's mode changes to `auto`."
+      - key: 01a24fd7-fa26-77d0-aff6-9dd5d410b591
+        name: "A call that asks in plan mode while the main agent's plan is undecided is answered with nothing."
+      - key: 01a24fd7-fa26-77d0-aff6-9dd6e32b260d
+        name: "A call that asks after the main agent entered plan mode again since the approval is answered with nothing."
+      - key: 01a24fd7-fa26-77d0-aff6-9dd76e88897f
+        name: "A call that asks after the main agent sent another plan since the approval is answered with nothing."
+      - key: 01a24fd7-fa26-77d0-aff6-9dd88f9266fc
+        name: "A call that asks in any mode but plan mode is answered with nothing."
+      - key: 01a24fd7-fa26-77d0-aff6-9dd92c969f90
+        name: "A subagent's call that asks is answered with nothing."
   - key: 01a183e9-dfd2-74b1-a45a-14ba0656313e
     statement:
       form: unwanted
