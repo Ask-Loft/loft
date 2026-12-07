@@ -87,6 +87,11 @@ the `yard` skill's spec gate, with what the line adds:
   then send the spec diff as the `approval` of the `specify` stage that serves the gate
   `spec-approved`, right after the view. An approval of `spec-approved` with no `spec-change` view
   of the tree's state root before it in its stage is refused.
+- Where the specification already holds what the agreed intent asks for, change nothing under
+  `spec/`, and still record the `spec-change` view and send the `approval` that serves
+  `spec-approved`. Say in its `markdown` that the specification already holds the intent, naming
+  each node that holds it by its label and name, so that the person approves what the work builds
+  on. Build and QA read that approval as the spec diff.
 - Change `spec/` only at Specify. Once the Assembly is past it, an edit or a commit that touches
   `spec/` is refused, however strict the repository's guards are; a change the specification
   still needs takes the person sending the Assembly back to Specify.
