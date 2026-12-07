@@ -222,6 +222,17 @@ fn the_assembly_skill_tells_the_agent_to_record_the_spec_change_view_then_send_t
 }
 
 #[test]
+fn the_assembly_skill_tells_the_agent_to_ask_for_approval_naming_the_nodes_where_the_spec_already_holds_the_intent()
+ {
+    says(&[
+        "Where the specification already holds what the agreed intent asks for, change nothing",
+        "and still record the `spec-change` view and send the `approval` that serves",
+        "each node that holds it by its label and name",
+        "Build and QA read that approval as the spec diff",
+    ]);
+}
+
+#[test]
 fn the_assembly_skill_tells_the_agent_to_send_back_with_the_station_and_the_person_s_reason() {
     says(&[
         "Only the person sends an Assembly back",

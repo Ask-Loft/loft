@@ -15,6 +15,7 @@ use clap::Args;
 use serde_json::{Value, json};
 use yardlog::assembly::standing::{State, standing};
 use yardlog::assembly::{gates, qa};
+use yardlog::log::{Block, Version};
 use yardlog::record::assembly::{Assembly, Cycle, Ending, Return};
 use yardlog::record::body::{Body, TaskState};
 use yardlog::record::line::{BUILD, ORDER, QA, SHIP, SPECIFY, Station};
@@ -219,14 +220,19 @@ fn quoted(text: &str) -> String {
         .join("\n")
 }
 
-/// The intent as the person agreed it.
-fn intent(log: &YardLog) -> String {
-    let agreed = gates::intent(log).and_then(|(_, version)| match &version.body {
+/// The title and Markdown of the version of an approval the person approved.
+fn approved_text(approved: Option<(&Block, &Version)>) -> Option<String> {
+    approved.and_then(|(_, version)| match &version.body {
         Body::Approval(approval) => {
             Some(format!("### {}\n\n{}", approval.title, approval.markdown))
         }
         _ => None,
-    });
+    })
+}
+
+/// The intent as the person agreed it.
+fn intent(log: &YardLog) -> String {
+    let agreed = approved_text(gates::intent(log));
     format!(
         "## The intent the person agreed\n\n{}",
         agreed
@@ -264,7 +270,13 @@ fn spec_diff(log: &YardLog) -> String {
         }
     }
     if entries.is_empty() {
-        entries.push("It changes nothing.".to_owned());
+        entries.push(match approved_text(gates::spec_approval(log)) {
+            Some(text) => format!(
+                "It changes nothing: the work builds on the specification as it stands, as the \
+                 approval the person approved says.\n\n{text}"
+            ),
+            None => "It changes nothing.".to_owned(),
+        });
     } else {
         entries.push(
             "`loft find <key>` names where each is written, and `loft status` compares the tree \

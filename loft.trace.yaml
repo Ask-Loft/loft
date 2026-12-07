@@ -30441,6 +30441,15 @@ links:
       - file: "crates/loft-cli/tests/yard/station_briefs.rs"
         name: "at_qa_the_brief_gives_the_spec_diff_build_s_done_tasks_with_their_commits_and_the_checks"
         body: ede877d5f72c189904acbac306c2066cf7c23bf5b2f49e2ae1318b214b390846
+  - node: 01a24f6a-e303-72f9-9f43-a87b659a7a20
+    reviewed: 2eb537f4e8409f1027552eb99c6706725614310b46de2a9da561a0344b56b61c
+    tests:
+      - file: "crates/loft-cli/tests/yard/station_briefs.rs"
+        name: "at_build_and_qa_a_spec_diff_that_changes_nothing_gives_the_approval_naming_what_the_work_builds_on"
+        body: 4ddbe14d3d8015efadad6353c333027fce8c9f6c5385156de2449f155696c93f
+      - file: "crates/loft-cli/tests/yard/station_briefs.rs"
+        name: "a_spec_diff_that_changes_something_gives_no_approval_text_in_the_brief"
+        body: 38ac2a9107ee1d77bf5b2e50fdd484d907f829d9cddf9217ca47ee3a32254996
   - node: 01a24043-6b89-71c6-bc34-9e4e91cc9323
     reviewed: a73f02309ee395e2750feb2686767c7460b80db5ded16ffbe999ded54a28eb91
     tests:
@@ -44457,6 +44466,12 @@ links:
       - file: "crates/loft-cli/tests/yard/assembly/skill.rs"
         name: "the_assembly_skill_tells_the_agent_to_record_the_spec_change_view_then_send_the_spec_diff"
         body: c3e25f16ac5c7a1900be76fbacf9eb9cabe722667c82df263ab0a592af733153
+  - node: 01a24f6a-e304-77fa-bc91-9b56868fdc69
+    reviewed: 86d2a65ba66584cd1b05b584edb0cd5dba5f42ba39512e691ed45c218e4550fa
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/skill.rs"
+        name: "the_assembly_skill_tells_the_agent_to_ask_for_approval_naming_the_nodes_where_the_spec_already_holds_the_intent"
+        body: 2750ce77de3c9da951a5bf2c6ac973f44e43f56a0b79eeb087680e6a34574adc
   - node: 01a23bef-c2ac-7592-a205-ee955830ca27
     reviewed: ffd3dad65cf853ecb39549b126d68a761398218da5a95b25cb8882ddd0e8933e
     tests:
