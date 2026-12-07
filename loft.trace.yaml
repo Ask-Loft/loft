@@ -30543,6 +30543,18 @@ links:
       - file: "plugins/claude/loft/tests/yard-stations.test.ts"
         name: "a branch with no Assembly to brief leaves the conversation as it is"
         body: ae18ecab5bc84276c063d261e09d5b235184eab1d0b1f77fdf82d4876acdef12
+      - file: "plugins/claude/loft/tests/yard-stations.test.ts"
+        name: "in a session a person is at, a compaction refused every time submits no brief"
+        body: 178b6578dcfb4191119dcb977ca9ef0ad79a3b3831eb29ef1e0d61fc668d8e56
+      - file: "plugins/claude/loft/tests/yard-stations.test.ts"
+        name: "in a session a program drives, a compaction a hook vetoes still submits no brief"
+        body: 64e2148c19a53570b50d6d12eca450fd9d76df123591e46024b6a176e4978991
+  - node: 01a24f83-3d54-768b-889a-c15cf8e610dc
+    reviewed: 3422325f71c99efb8a203e4f24c4bea70835c153add1a1dddeae1defe3b5baf5
+    tests:
+      - file: "plugins/claude/loft/tests/yard-stations.test.ts"
+        name: "in a session a program drives, which cannot compact, the brief is submitted without compacting"
+        body: 4d31276c4cc0e23e090a9d51632146b33b02d44a06d518fca03e702d606af334
   - node: 01a23be9-04b6-7011-83c3-f82955c67c64
     reviewed: 69e0bb9f515f418130d06bcbaad59e4789f2512dbe1779f4549cba74b7ebaf96
     tests:

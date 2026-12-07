@@ -45,6 +45,8 @@ export type YardState = {
   described: Set<string>
   /** The session that ended with `/clear` or a resume, until `loft yard continue` records it. */
   continues: string | undefined
+  /** Whether a person is at the session's prompt, as its start said; false where a program drives it. */
+  isInteractive: boolean
   isOn: boolean
   enabling: Promise<boolean> | undefined
 }
@@ -62,6 +64,7 @@ function fresh(options: PluginOptions): YardState {
     endedTasks: new Set(),
     described: new Set(),
     continues: undefined,
+    isInteractive: true,
     isOn: false,
     enabling: undefined,
   }

@@ -147,6 +147,42 @@ test('a compaction refused while the turn still runs is tried again, and the bri
   expect(w.state.prompts).toEqual([briefed('c2').text])
 })
 
+test('in a session a person is at, a compaction refused every time submits no brief', async ($, on) => {
+  const w = await atOrder($, on)
+  w.state.compactRefusals = Infinity
+  standsIn(w, 'c2')
+  await endTurn($, w)
+  expect(w.state.compactions).toEqual([])
+  expect(w.state.prompts).toEqual([])
+})
+
+test('in a session a program drives, which cannot compact, the brief is submitted without compacting', async ($, on) => {
+  const w = world(on, { protocol: 5 })
+  await start($, TREE, false)
+  standsIn(w, 'c1', 'Order')
+  await endTurn($, w)
+  w.state.compactRefusals = Infinity
+  standsIn(w, 'c2')
+  await endTurn($, w)
+  expect(w.state.compactions).toEqual([])
+  expect(w.state.prompts).toEqual([briefed('c2').text])
+  // The brief's own turn ends in the cycle it started: nothing more happens.
+  await endTurn($, w)
+  expect(w.state.prompts).toHaveLength(1)
+})
+
+test('in a session a program drives, a compaction a hook vetoes still submits no brief', async ($, on) => {
+  const w = world(on, { protocol: 5 })
+  await start($, TREE, false)
+  standsIn(w, 'c1', 'Order')
+  await endTurn($, w)
+  w.state.compactVetoed = true
+  standsIn(w, 'c2')
+  await endTurn($, w)
+  expect(w.state.compactions).toHaveLength(1)
+  expect(w.state.prompts).toEqual([])
+})
+
 test('a vetoed compaction submits no brief, and the next turn end tries again', async ($, on) => {
   const w = await atOrder($, on)
   w.state.compactVetoed = true

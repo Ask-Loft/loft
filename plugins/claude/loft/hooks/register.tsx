@@ -13,6 +13,7 @@ import { startFromBrief } from './adapter/stations'
 
 export const register: Register = (on, options) => {
   on('session.start', async ($, e, next) => {
+    state.isInteractive = e.isInteractive
     // Yard's tools are registered here, before the session's first turn.
     await ensureYard($, e.cwd)
     return next(e)
