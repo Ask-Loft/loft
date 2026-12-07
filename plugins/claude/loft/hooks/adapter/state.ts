@@ -51,6 +51,8 @@ export type YardState = {
   noticed: Set<string>
   /** The sessions in which a turn of the main agent has seen to it that Claude Code lists Yard's tools. */
   listed: Set<string>
+  /** Whether a person is at the session's prompt, as its start said; false where a program drives it. */
+  isInteractive: boolean
   isOn: boolean
   /** The check under way; none once a check leaves Yard Client off. */
   enabling: Promise<boolean> | undefined
@@ -72,6 +74,7 @@ function fresh(options: PluginOptions): YardState {
     checked: new Set(),
     noticed: new Set(),
     listed: new Set(),
+    isInteractive: true,
     isOn: false,
     enabling: undefined,
   }
