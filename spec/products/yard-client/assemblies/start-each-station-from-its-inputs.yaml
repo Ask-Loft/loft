@@ -32,6 +32,8 @@ requirements:
         name: "At Build, the brief gives the spec diff the person approved, as it was pinned, in place of the intent's text: its state root, its commit, and each node and decision it adds, changes or removes, with its kind, label and name."
       - key: 01a24043-6b89-71c6-bc34-9e4d842ba14b
         name: "At QA, the brief gives the spec diff the person approved, each task done at Build with the commit that completed it, and each check declared at Build or QA."
+      - key: 01a24f6a-e303-72f9-9f43-a87b659a7a20
+        name: "Where the spec diff the person approved changes nothing, the brief at Build and at QA says so and gives the version of the `approval` the person approved, which names what of the specification the work builds on."
       - key: 01a24043-6b89-71c6-bc34-9e4e91cc9323
         name: "At Ship, the brief gives QA's proof, each criterion of it and whether it passes, and the last run at QA of each check declared there, with its exit code."
       - key: 01a24043-6b89-71c6-bc34-9e4f9d2825a9
