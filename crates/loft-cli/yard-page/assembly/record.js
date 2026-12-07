@@ -11,7 +11,7 @@ import * as prefs from '../prefs.js';
 import { shownCycle, shownStation, stagesAt, stationsOf } from './assembly.js';
 import { blocksByKey, openSubmissions, waitingBlocks } from '../activity/yard-log.js';
 import { blocksInCycle } from './records.js';
-import { logView } from '../activity/log.js';
+import { banners, logView } from '../activity/log.js';
 import { buildRecord } from './build.js';
 import { costsView } from './costs.js';
 import { cycleHead } from './cycle.js';
@@ -98,7 +98,7 @@ function stationRecord(log, assembly, station, cycle, context) {
   const notes = stages.flatMap((/** @type {any} */ stage) => stage.blocks.filter((/** @type {any} */ block) => block.kind === 'note'));
   // The log view begins the draw of the page's folds again, so the blocks are drawn first and the
   // folds above them after, so that the page keeps them.
-  const blocks = logView({ ...log, stages }, { ...context, marks: marksOf(log, assembly) });
+  const blocks = logView({ ...log, stages }, { ...context, marks: marksOf(log, assembly), bannered: true });
   return h(
     'section',
     { class: 'station-record' },
@@ -112,8 +112,9 @@ function stationRecord(log, assembly, station, cycle, context) {
 }
 
 /**
- * The view of the Assembly `assembly`, whose Yard Log is `log`: its line, then its costs where
- * the tokens tab is chosen, else the intent, the spec diff and the record of the station picked.
+ * The view of the Assembly `assembly`, whose Yard Log is `log`: its banners, such as how to
+ * answer it where its worktree is on another branch, and its line; then its costs where the
+ * tokens tab is chosen, else the intent, the spec diff and the record of the station picked.
  * @param {any} log
  * @param {any} assembly
  * @param {AssemblyContext} context
@@ -123,9 +124,10 @@ export function assemblyView(log, assembly, context) {
   const stations = stationsOf(assembly);
   const station = shownStation(stations, context.station);
   const line = assemblyLine(stations, station.id, context.onStation);
-  if (prefs.view() === 'tokens') return h('div', { class: 'assembly-view' }, line, costsView(log, assembly, context.cycle));
+  const above = banners(log);
+  if (prefs.view() === 'tokens') return h('div', { class: 'assembly-view' }, above, line, costsView(log, assembly, context.cycle));
   // The record draws its blocks through the log view, which begins the draw of the page's folds
   // again; the documents' folds are made after it, so that the page keeps them.
   const record = stationRecord(log, assembly, station, shownCycle(station, context.cycle), context);
-  return h('div', { class: 'assembly-view' }, line, intentPanel(log, context), specDiffPanel(log, assembly, context), record);
+  return h('div', { class: 'assembly-view' }, above, line, intentPanel(log, context), specDiffPanel(log, assembly, context), record);
 }

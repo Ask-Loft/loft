@@ -8,7 +8,7 @@ import { h } from '../dom.js';
 import { when } from '../format.js';
 import { gatedBlock, standingOf } from './records.js';
 import { tag } from '../loft/index.js';
-import { verdictLine } from './documents.js';
+import { decideControl, verdictLine } from './documents.js';
 
 /**
  * The ship request and what approving it does.
@@ -26,7 +26,7 @@ function request(log, context) {
     h('h3', {}, 'Ship request: ', block.version.body.title),
     h('p', { class: 'ship-does' }, `Approving it lets the agent push the branch and open a pull request into ${base}, with the commits it holds. Yard Client pushes and merges nothing.`),
     waiting
-      ? h('p', {}, 'Waits on your approval. ', context.onWaiting ? h('button', { type: 'button', class: 'primary decide', onclick: () => context.onWaiting?.(block.key) }, 'Approve or reject') : null)
+      ? h('p', {}, 'Waits on your approval. ', decideControl(log, block, context))
       : h('p', {}, verdictLine(block.outcome)),
   );
 }

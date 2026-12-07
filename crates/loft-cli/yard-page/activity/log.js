@@ -32,7 +32,8 @@ import { waitingIn } from './waiting.js';
  *   place?: { repository: string, main: boolean },
  *   chosen?: { stage?: string, block?: string },
  *   onChoose?: (stage: string, block?: string) => void,
- *   marks?: import('./blocks.js').Marks }} LogContext
+ *   marks?: import('./blocks.js').Marks, bannered?: boolean }} LogContext
+ * `bannered` says the Yard Log's banners stand above the view already, as above an Assembly's line.
  */
 
 /**
@@ -116,7 +117,7 @@ export function logView(log, context) {
   const section = h('section', { class: ['yard-log', `view--${view}`], 'aria-labelledby': 'log-title' });
   add(
     section,
-    banners(log),
+    context.bannered ? null : banners(log),
     view === 'gantt'
       ? gantt(log, { width: context.width, now: context.now, onPick: context.onPick })
       : view === 'tokens'
@@ -279,10 +280,11 @@ function answeringIn(log, context) {
 }
 
 /**
- * Whether the Yard Log shown is closed, carried from another branch or of a newer format.
+ * Whether the Yard Log shown is closed, carried from another branch or of a newer format. An
+ * Assembly on a branch its worktree is not on says how the person can answer it.
  * @param {any} log
  */
-function banners(log) {
+export function banners(log) {
   const yardLog = log.yardLog ?? {};
   const closed = yardLog.closedBy && yardLog.closedBy !== 'open';
   const shown = [
@@ -295,9 +297,7 @@ function banners(log) {
             : ['Closed ', h('time', { datetime: yardLog.closed?.at }, when(yardLog.closed?.at)), '. Nothing here can be answered or decided.'],
         )
       : null,
-    log.inherited
-      ? h('p', { class: 'banner banner--inherited' }, `Carried from another branch into this worktree, which is on another branch. It is shown to read only.`)
-      : null,
+    log.inherited ? h('p', { class: 'banner banner--inherited' }, inheritedWords(log)) : null,
     typeof log.leftOut === 'number'
       ? h(
           'p',
@@ -307,4 +307,15 @@ function banners(log) {
       : null,
   ].filter(Boolean);
   return shown.length ? h('div', { class: 'banners' }, shown) : null;
+}
+
+/**
+ * Why a Yard Log of a branch its worktree is not on is shown to read only: an Assembly's names
+ * its branch and how to answer it there.
+ * @param {any} log
+ */
+function inheritedWords(log) {
+  if (!log.yardLog?.assembly) return 'Carried from another branch into this worktree, which is on another branch. It is shown to read only.';
+  const branch = log.yardLog.branch ?? log.branch;
+  return `This Assembly is on ${branch}, and its worktree is on another branch, so it is shown to read only. To answer, check out ${branch} in the worktree, or open a worktree on it.`;
 }
