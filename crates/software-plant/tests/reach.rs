@@ -8,6 +8,7 @@ use std::process::{self, Command};
 
 use software_plant::clock::{EPOCH_ENV, PASSING_ENV};
 use software_plant::git::SCENARIO_ENV;
+use software_plant::toolchain::{self, ToolReply, ToolchainScenario};
 use software_plant::{Clock, GitScenario};
 
 /// The names of the environment variables `command` sets or removes.
@@ -35,6 +36,22 @@ fn the_git_simulator_sets_only_the_search_path_and_its_scenario() {
     installed.apply(&mut command);
     assert_reaches_only_by_environment(&command);
     let mut expected = vec!["PATH", SCENARIO_ENV];
+    expected.sort_unstable();
+    assert_eq!(environment(&command), expected);
+    fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn the_toolchain_simulator_sets_only_the_search_path_and_its_scenario() {
+    let dir = std::env::temp_dir().join(format!("software-plant-reach-tools-{}", process::id()));
+    fs::create_dir_all(&dir).unwrap();
+    let installed = ToolchainScenario::default()
+        .answering("cargo", &[], ToolReply::exits(0))
+        .install(&dir);
+    let mut command = Command::new("loft");
+    installed.apply(&mut command);
+    assert_reaches_only_by_environment(&command);
+    let mut expected = vec!["PATH", toolchain::SCENARIO_ENV];
     expected.sort_unstable();
     assert_eq!(environment(&command), expected);
     fs::remove_dir_all(&dir).unwrap();

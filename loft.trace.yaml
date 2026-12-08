@@ -23694,6 +23694,9 @@ links:
       - file: "crates/software-plant/tests/reach.rs"
         name: "the_clock_simulator_sets_only_its_epoch_and_whether_time_passes"
         body: f1515ff01644b5a45fff1f850c11e0351c2e71540e62c79ddc28cdda124cdbd9
+      - file: "crates/software-plant/tests/reach.rs"
+        name: "the_toolchain_simulator_sets_only_the_search_path_and_its_scenario"
+        body: 3e6d4bc37b51cec526ba8315bec87cbe067980c9326ff7d86472a386de36b8e5
   - node: 01a12ff0-f5e5-7095-8fa8-24f638d01948
     reviewed: a3fb3624cc245df77abb4d568eb9f52ab6ba640fa0492560557758eb7db4ef9e
     tests:
@@ -26061,6 +26064,51 @@ links:
   - node: 01a18e1f-8dac-71f7-847a-7242668fd69f
     reviewed: db337175f4ff2fc917300472bbcfdc4e9da189f39e7b434a0656fd58fa1bde0b
     unverified: "Only the person's own system can show it: a test may not open the person's browser, and the on-demand browser contract runs the system's opener directly rather than through loft, so the binary's choice of the opener without BROWSER is read from the code."
+  - node: 01a255f9-8e83-77b7-a700-009bfc5a3044
+    reviewed: 5a53d82520666c2c3f6e80aa7726d18515d9180e070055ff8a4c125ff845df83
+    tests:
+      - file: "crates/software-plant/tests/toolchain.rs"
+        name: "the_longest_scripted_start_of_the_arguments_answers_a_call"
+        body: 6dbd107b0fde5c5448af0a447d0c4e671772ccaae8386705db339c1ed645590c
+      - file: "crates/software-plant/tests/toolchain.rs"
+        name: "a_placed_simulator_answers_under_the_name_of_its_file"
+        body: 848d24ae954bb55c6ba145e75a80ce4ace33597675ab8cd29707c2efccc120cd
+  - node: 01a255f9-8e83-77b7-a700-009c7f848001
+    reviewed: d8b8ede3b862bf88ef3eae3f522b6ef9084596b2f5c9d09bd598112739a85eb9
+    tests:
+      - file: "crates/software-plant/tests/toolchain.rs"
+        name: "a_scripted_call_exits_with_its_status_and_prints_its_output"
+        body: b3aa005dd44d853b3047614752708de31c8b08f52e6acb5cfba5b73863e081a5
+  - node: 01a255f9-8e83-77b7-a700-009d740f4c19
+    reviewed: 7f0dd91114c652355b8a100a9ab8f2da8e5b0a7a58672b2073bfc3ad476d9c51
+    tests:
+      - file: "crates/software-plant/tests/toolchain.rs"
+        name: "a_scripted_call_exits_with_its_status_and_prints_its_output"
+        body: b3aa005dd44d853b3047614752708de31c8b08f52e6acb5cfba5b73863e081a5
+  - node: 01a255f9-8e83-77b7-a700-009e0e8cadf5
+    reviewed: 03f53220d7580069508fb04f3edb47163eb30cd8f56f5818cfad6c4945348977
+    tests:
+      - file: "crates/software-plant/tests/toolchain.rs"
+        name: "each_call_is_recorded_with_its_program_its_arguments_and_its_directory"
+        body: 1df7ecbbf70b126f3c9f4bae05e129c37f6d0b046ce8cda0db69b283b1b2c565
+  - node: 01a255f9-8e83-77b7-a700-009f9ee7adf8
+    reviewed: bbebaa9922001b9d113143d4271beb5fe7c1c028ccb6c5d595ac59782899a3ea
+    tests:
+      - file: "crates/software-plant/tests/toolchain.rs"
+        name: "a_program_the_scenario_does_not_name_is_not_installed"
+        body: d561710062ff9597d0619c2789787d61c0cce20c4b3b250ac6e8b17c3c595c96
+  - node: 01a255f9-8e83-77b7-a700-00a1665431ae
+    reviewed: 6302d439de46864d6ae7816a036f523cddb9ff13dd44069de6dc634a61a77f95
+    tests:
+      - file: "crates/software-plant/tests/toolchain.rs"
+        name: "a_call_the_scenario_does_not_script_exits_2_and_names_the_program_and_its_arguments"
+        body: e5c56c64dfa96d7333dcda44fe3cc11c97075e5bb4550d6f134f580eed7478e4
+  - node: 01a255f9-8e83-77b7-a700-00a3383db1d5
+    reviewed: 53dc2bfe1624b99e7c9a53a6987964414e3669b4efd7ca2c76167baa267b26e1
+    tests:
+      - file: "crates/software-plant/tests/toolchain_contract.rs"
+        name: "real_cargo_and_the_simulator_answer_cargo_version_with_one_line_that_starts_with_cargo"
+        body: 4a3c34bf660cc66f67d37451fc86d44fed38d5789c8c08da0a06f4b05aacd016
   - node: 01a1d600-053b-77ad-8132-b982f4fbae63
     reviewed: 5bc2ff80dfab7c1ca28618d5736380837fc1a438f4db457c731eeaf3536f4d72
     tests:
