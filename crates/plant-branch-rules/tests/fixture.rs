@@ -10,21 +10,32 @@ use loft_ports::git::Git;
 use plant_branch_rules::{Commit, History};
 use software_plant::{GitScenario, git_executable};
 
-/// A commit with the id `id`, the subject `id` names, and `files`.
-pub fn commit(id: &str, files: &[&str]) -> Commit {
+/// A changelog whose newest entry is that of `loft` 2.4.4.
+pub const CHANGELOG: &str = "# Changelog\n\n## 2.4.4 (2026-12-01)\n";
+
+/// The manifest of `loft-cli` at 2.4.4.
+pub const MANIFEST: &str = "[package]\nname = \"loft-cli\"\nversion = \"2.4.4\"\n";
+
+/// A commit with the id `id`, the subject `subject`, and `files`.
+pub fn titled(id: &str, subject: &str, files: &[&str]) -> Commit {
     Commit {
         id: id.to_owned(),
-        subject: format!("commit {id}"),
+        subject: subject.to_owned(),
         files: files.iter().map(|file| (*file).to_owned()).collect(),
     }
 }
 
-/// A history of `commits` that leaves `CHANGELOG.md` as it was and gives `loft` 2.4.4.
+/// A commit with the id `id`, the subject `id` names, and `files`.
+pub fn commit(id: &str, files: &[&str]) -> Commit {
+    titled(id, &format!("commit {id}"), files)
+}
+
+/// A history of `commits` that leaves [`CHANGELOG`] as it was and gives `loft` 2.4.4.
 pub fn history(commits: Vec<Commit>) -> History {
     History {
         commits,
-        changelog_before: "# Changelog\n\n## 2.4.4 (2026-12-01)\n".to_owned(),
-        changelog_after: "# Changelog\n\n## 2.4.4 (2026-12-01)\n".to_owned(),
+        changelog_before: CHANGELOG.to_owned(),
+        changelog_after: CHANGELOG.to_owned(),
         version: "2.4.4".to_owned(),
     }
 }

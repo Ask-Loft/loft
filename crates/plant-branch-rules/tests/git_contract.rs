@@ -10,11 +10,9 @@ use plant_branch_rules::{Commit, History, read};
 use software_plant::GitScenario;
 use software_plant::real_git::{git, git_output, real_git};
 
-use crate::fixture::{Scratch, simulated};
+use crate::fixture::{CHANGELOG, MANIFEST, Scratch, simulated, titled};
 
-const BEFORE: &str = "# Changelog\n\n## 2.4.4 (2026-12-01)\n";
 const AFTER: &str = "# Changelog\n\n## 3.0.0 (2026-12-08)\n\n## 2.4.4 (2026-12-01)\n";
-const MANIFEST: &str = "[package]\nname = \"loft-cli\"\nversion = \"2.4.4\"\n";
 
 fn put(dir: &Path, path: &str, text: &str) {
     let file = dir.join(path);
@@ -47,7 +45,7 @@ struct Built {
 /// changelog.
 fn history(root: &Path) -> Built {
     git(root, &["init", "--quiet", "-b", "develop"]);
-    put(root, "CHANGELOG.md", BEFORE);
+    put(root, "CHANGELOG.md", CHANGELOG);
     put(root, "crates/loft-cli/Cargo.toml", MANIFEST);
     commit(root, "start");
     git(root, &["checkout", "--quiet", "-b", "feature"]);
@@ -73,17 +71,12 @@ fn history(root: &Path) -> Built {
     );
     put(root, "CHANGELOG.md", AFTER);
     let entry = commit(root, "docs: an entry");
-    let own = |id: String, subject: &str, files: &[&str]| Commit {
-        id,
-        subject: subject.to_owned(),
-        files: files.iter().map(|file| (*file).to_owned()).collect(),
-    };
     Built {
         base,
         commits: vec![
-            own(spec, "spec: a", &["spec/a.yaml"]),
-            own(code, "feat: x", &["crates/x/src/lib.rs", "docs/x.md"]),
-            own(entry, "docs: an entry", &["CHANGELOG.md"]),
+            titled(&spec, "spec: a", &["spec/a.yaml"]),
+            titled(&code, "feat: x", &["crates/x/src/lib.rs", "docs/x.md"]),
+            titled(&entry, "docs: an entry", &["CHANGELOG.md"]),
         ],
     }
 }
@@ -96,7 +89,7 @@ fn scripted(built: &Built) -> GitScenario {
         scenario = scenario.committed_after(&built.base, &commit.id, &commit.subject, &files);
     }
     scenario
-        .shown(&built.base, "CHANGELOG.md", BEFORE)
+        .shown(&built.base, "CHANGELOG.md", CHANGELOG)
         .shown("HEAD", "CHANGELOG.md", AFTER)
         .shown("HEAD", "crates/loft-cli/Cargo.toml", MANIFEST)
 }
@@ -112,7 +105,7 @@ fn real_git_and_the_simulator_give_the_branch_check_the_same_history() {
         through_git,
         History {
             commits: built.commits.clone(),
-            changelog_before: BEFORE.to_owned(),
+            changelog_before: CHANGELOG.to_owned(),
             changelog_after: AFTER.to_owned(),
             version: "2.4.4".to_owned(),
         },

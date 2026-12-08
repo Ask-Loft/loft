@@ -4604,25 +4604,25 @@ links:
     tests:
       - file: "crates/loftspec/tests/interop/v1/outputs.rs"
         name: "each_v1_lint_and_ears_output_has_the_sha256_its_record_gives"
-        body: e9450482cbf7beece3b5c76d6de724b2d95095c3d945cfba85893fa5d4683115
+        body: afecd6091130f2c72d1a0e50a26fc63b5327f322c80d478d2cfb7508e1cb52f0
   - node: 01a25769-5c31-730a-8936-e648d62f931a
     reviewed: 336f21985d955092082a1105954c3cab7a66a1c255e696d48845c3fcebd1ea6e
     tests:
       - file: "crates/loftspec/tests/interop/v1/outputs.rs"
-        name: "a_v1_output_whose_sha256_differs_from_its_record_is_named"
-        body: 6c6d0815f3a66c8ef9889d4f3e69617f0adb0c1dd0d66f25a34fb3a0209f3862
+        name: "each_v1_lint_and_ears_output_has_the_sha256_its_record_gives"
+        body: afecd6091130f2c72d1a0e50a26fc63b5327f322c80d478d2cfb7508e1cb52f0
   - node: 01a25769-5c31-730a-8936-e649bf54333b
     reviewed: a72b4ca70f12791148a2cacc8dbc0df916f2465633a7619f52ddd4fc17883d52
     tests:
       - file: "crates/loftspec/tests/interop/v1/outputs.rs"
-        name: "a_v1_output_the_record_does_not_list_is_named"
-        body: ee0d9ea829b3c46fd04b239b606d485c8067af6280d66bf6b9dfd9619fed2fef
+        name: "each_v1_lint_and_ears_output_has_the_sha256_its_record_gives"
+        body: afecd6091130f2c72d1a0e50a26fc63b5327f322c80d478d2cfb7508e1cb52f0
   - node: 01a25769-5c31-730a-8936-e64a68f3984f
     reviewed: 192e730ca55d1618235dce371f3f9e9e2f26f219f0d855e664e95c9967d2c307
     tests:
       - file: "crates/loftspec/tests/interop/v1/outputs.rs"
-        name: "a_recorded_output_the_tree_lacks_is_named"
-        body: 48917de305532284d008d849736ee6259f0daa2e093fa5f44cbd259cc22efdf3
+        name: "each_v1_lint_and_ears_output_has_the_sha256_its_record_gives"
+        body: afecd6091130f2c72d1a0e50a26fc63b5327f322c80d478d2cfb7508e1cb52f0
   - node: 01a13d02-7211-77f1-a8f1-30b8453f1db5
     reviewed: e628b6f45f7f6838d2655d655501f04330834817a34d0ef1cc8a5bf62c204034
     tests:
@@ -24152,13 +24152,13 @@ links:
     tests:
       - file: "crates/plant-branch-rules/tests/git_contract.rs"
         name: "real_git_and_the_simulator_give_the_branch_check_the_same_history"
-        body: 80add592278b7e27d0c170e95a7f57902f8845301e228d602d088a43ca79c68e
+        body: ff5fde7672b6ecbf94e4982965b0b9f34d5818eba6b014dba72680dd9bb4f209
   - node: 01a25769-5c33-70f3-947d-629531f524c8
     reviewed: 59bf7dcc9f53df5be3a6abe0bb96635a4e8802fdacc8c862d783b75b3cc91fd3
     tests:
       - file: "crates/plant-branch-rules/tests/git_contract.rs"
         name: "real_git_and_the_simulator_give_the_branch_check_the_same_history"
-        body: 80add592278b7e27d0c170e95a7f57902f8845301e228d602d088a43ca79c68e
+        body: ff5fde7672b6ecbf94e4982965b0b9f34d5818eba6b014dba72680dd9bb4f209
       - file: "crates/plant-branch-rules/tests/history.rs"
         name: "the_history_is_the_branch_s_commits_their_paths_the_changelog_and_loft_s_version"
         body: 37cbeefa59d62f931353575bf6c97264c4588f3b9cd75681a8e166d773bbcb19
@@ -24167,7 +24167,7 @@ links:
     tests:
       - file: "crates/plant-branch-rules/tests/git_contract.rs"
         name: "real_git_and_the_simulator_give_the_branch_check_the_same_history"
-        body: 80add592278b7e27d0c170e95a7f57902f8845301e228d602d088a43ca79c68e
+        body: ff5fde7672b6ecbf94e4982965b0b9f34d5818eba6b014dba72680dd9bb4f209
       - file: "crates/plant-branch-rules/tests/history.rs"
         name: "a_changelog_the_base_lacks_reads_as_empty"
         body: cb3705da8ef29ff25911142987b37b33dfe55aebc5a46760eaddc0db9c42e55a
@@ -26672,13 +26672,13 @@ links:
     tests:
       - file: "crates/plant-branch-rules/tests/git_contract.rs"
         name: "real_git_and_the_simulator_give_the_branch_check_the_same_history"
-        body: 80add592278b7e27d0c170e95a7f57902f8845301e228d602d088a43ca79c68e
+        body: ff5fde7672b6ecbf94e4982965b0b9f34d5818eba6b014dba72680dd9bb4f209
   - node: 01a25768-26e4-76f4-b47b-608879b7088f
     reviewed: b7111bc949cba9ea26b04409bde141aad6f4a96dc9a9ddfc2e01de8ce282148b
     tests:
       - file: "crates/plant-branch-rules/tests/git_contract.rs"
         name: "real_git_and_the_simulator_give_the_branch_check_the_same_history"
-        body: 80add592278b7e27d0c170e95a7f57902f8845301e228d602d088a43ca79c68e
+        body: ff5fde7672b6ecbf94e4982965b0b9f34d5818eba6b014dba72680dd9bb4f209
   - node: 01a25768-26e4-76f4-b47b-608aaf37df67
     reviewed: 7a279e49f79bba572c329bb4e45ad7db3a4e06912044f4f28d82859809422598
     tests:

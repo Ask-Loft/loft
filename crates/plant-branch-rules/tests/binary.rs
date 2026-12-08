@@ -5,10 +5,7 @@ use std::process::{Command, Output};
 
 use software_plant::GitScenario;
 
-use crate::fixture::Scratch;
-
-const CHANGELOG: &str = "# Changelog\n\n## 2.4.4 (2026-12-01)\n";
-const MANIFEST: &str = "[package]\nname = \"loft-cli\"\nversion = \"2.4.4\"\n";
+use crate::fixture::{CHANGELOG, MANIFEST, Scratch};
 
 /// A branch that left `base` at `b0` with one commit, `c1`, that changes `files`.
 fn branch(base: &str, files: &[&str]) -> GitScenario {
