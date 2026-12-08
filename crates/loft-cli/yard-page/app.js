@@ -194,9 +194,11 @@ function drawLog(route, shown, head, main) {
     refresh,
     notify,
     onView: render,
-    onPick: (/** @type {string} */ id) => {
+    // A pick in an Assembly's Gantt chart names the station and the cycle it lies in as well, the
+    // cycle shown before never carried to it.
+    onPick: (/** @type {string} */ id, /** @type {{ station?: string, cycle?: string }} */ at = {}) => {
       prefs.set('view', 'timeline');
-      go({ stage: stageOf(state.log, id), block: blockOf(state.log, id) });
+      go({ cycle: undefined, ...at, stage: stageOf(state.log, id), block: blockOf(state.log, id) });
     },
     chosen: { stage: route.stage, block: route.block },
     onChoose: (/** @type {string} */ stage, /** @type {string | undefined} */ block) => go({ stage, block }),

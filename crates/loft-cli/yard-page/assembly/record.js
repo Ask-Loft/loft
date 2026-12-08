@@ -112,9 +112,31 @@ function stationRecord(log, assembly, station, cycle, context) {
 }
 
 /**
+ * Where the timeline of an Assembly shows the stage or the block `id` of `log`: the station of its
+ * stage and, for a block, the last cycle of that station it lies in.
+ * @param {any} log
+ * @param {Station[]} stations
+ * @param {string} id
+ * @returns {{ station?: string, cycle?: string }}
+ */
+function placeOf(log, stations, id) {
+  for (const stage of log?.stages ?? []) {
+    const block = (stage.blocks ?? []).find((/** @type {any} */ each) => each.id === id);
+    if (stage.id !== id && !block) continue;
+    const station = stations.find((each) => each.id === stage.version?.body?.station);
+    if (!station) return {};
+    if (!block) return { station: station.id };
+    const cycle = station.cycles.findLast((each) => blocksInCycle(stage, each).includes(block));
+    return cycle ? { station: station.id, cycle: cycle.key } : { station: station.id };
+  }
+  return {};
+}
+
+/**
  * The view of the Assembly `assembly`, whose Yard Log is `log`: its banners, such as how to
  * answer it where its worktree is on another branch, and its line; then its costs where the
- * tokens tab is chosen, else the intent, the spec diff and the record of the station picked.
+ * tokens tab is chosen, the Gantt chart of the whole Assembly where that tab is, else the intent,
+ * the spec diff and the record of the station picked.
  * @param {any} log
  * @param {any} assembly
  * @param {AssemblyContext} context
@@ -126,6 +148,11 @@ export function assemblyView(log, assembly, context) {
   const line = assemblyLine(stations, station.id, context.onStation);
   const above = banners(log);
   if (prefs.view() === 'tokens') return h('div', { class: 'assembly-view' }, above, line, costsView(log, assembly, context.cycle));
+  if (prefs.view() === 'gantt') {
+    // The chart draws every station in every cycle; a pick in it opens the record it lies in.
+    const onPick = (/** @type {string} */ id) => context.onPick(id, placeOf(log, stations, id));
+    return h('div', { class: 'assembly-view' }, above, line, logView(log, { ...context, bannered: true, begun: true, onPick }));
+  }
   const record = stationRecord(log, assembly, station, shownCycle(station, context.cycle), context);
   return h('div', { class: 'assembly-view' }, above, line, intentPanel(log, context), specDiffPanel(log, assembly, context), record);
 }

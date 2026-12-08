@@ -37842,6 +37842,24 @@ links:
       - file: "crates/loft-cli/tests/yard/serve/page_data.rs"
         name: "each_session_s_activity_says_whether_the_session_has_stopped"
         body: 5e4d01afcdbb5e6bc7051d89d67cd9d078f3db12c3d76408c940fc6cbcc25839
+  - node: 01a25566-9f8b-7584-9812-a602b388da5f
+    reviewed: 892744eb086e4b351f2ffc34f56750be41dd0ea7b16a8824f2f273c3c1f017aa
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/gantt.test.js"
+        name: "with the Gantt chart chosen, an Assembly’s view draws the stages of every station that has one in one chart, whichever station is picked"
+        body: a60cabf0dcee2882566d3daa10175970e80843732ebc8b1848f828e01def7596
+  - node: 01a25566-9f8b-7584-9812-a603b4cf42c5
+    reviewed: c6b97b3e57357aa09b90d43f317a75998ffad1d43313b31df2344d288eaee61f
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/gantt.test.js"
+        name: "with the Gantt chart chosen, an Assembly’s view draws no station record, intent or spec diff beneath its line"
+        body: 93b432794b6e3de323d310e17487e862c384df259c8e7ceb4bb3445b5d0389e3
+  - node: 01a25566-9f8b-7584-9812-a60474794041
+    reviewed: f33ea5dd50789aeb1dc39d7084ccbb2ffaff842f772d6463b6cf2ff70c8f2edf
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/gantt.test.js"
+        name: "choosing a stage, a task or a submission in an Assembly’s Gantt chart opens the timeline at it, in the record of its station and of the cycle it lies in"
+        body: 2e6232d700ee1a7566f1104780f8ff7a802761c7b6b4453497b4faa4b79c76a2
   - node: 01a1646f-546d-7042-befd-eb83315a9b4a
     reviewed: 52d99de94924b969a84c11482d28b3e8248492b4e58fb1b5e11ac2da46b24688
     tests:
