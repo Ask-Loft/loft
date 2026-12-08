@@ -31,6 +31,42 @@ fn the_base_branch_is_develop_unless_base_names_another_revision() {
 }
 
 #[test]
+fn a_focused_run_gives_the_branch_check_s_step_its_base() {
+    let scenario = GitScenario::clean_on("feature")
+        .base("develop", BASE)
+        .base("develop-2.5", BASE);
+    let fixture = Fixture::new("base-to-branch-rules", &scenario, &passing());
+    let commands = |args: &[&str]| {
+        let output = fixture.run_at_top(args);
+        assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
+        String::from_utf8(output.stdout).unwrap()
+    };
+    let branch_rules = |stdout: String| {
+        stdout
+            .lines()
+            .find(|line| line.contains("plant-branch-rules"))
+            .map(str::to_owned)
+    };
+    assert_eq!(
+        branch_rules(commands(&[
+            "--focused",
+            "--base",
+            "develop-2.5",
+            "--dry-run"
+        ])),
+        Some("cargo run -q -p plant-branch-rules --base develop-2.5".to_owned())
+    );
+    assert_eq!(
+        branch_rules(commands(&["--focused", "--dry-run"])),
+        Some("cargo run -q -p plant-branch-rules --base develop".to_owned())
+    );
+    assert_eq!(
+        branch_rules(commands(&["--dry-run"])),
+        Some("cargo run -q -p plant-branch-rules".to_owned())
+    );
+}
+
+#[test]
 fn a_path_that_a_commit_since_the_merge_base_changed_added_or_removed_is_a_changed_path() {
     let scenario = GitScenario::clean_on("feature")
         .base("develop", BASE)

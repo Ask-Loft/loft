@@ -26166,6 +26166,12 @@ links:
       - file: "crates/plant-quality-gate/tests/focus.rs"
         name: "the_base_branch_is_develop_unless_base_names_another_revision"
         body: 8bead809a1091a21937d110ffbe2b600656cd9dc79b60014d787c8dcbcd3b0ce
+  - node: 01a2577f-bc71-724f-b9d5-2b35505d7a91
+    reviewed: 83690d7487c5c4b384ad31c8fdec890f96ebd3e4b544358dc46894d288924ad3
+    tests:
+      - file: "crates/plant-quality-gate/tests/focus.rs"
+        name: "a_focused_run_gives_the_branch_check_s_step_its_base"
+        body: d5a2a4ca82cc80ff12de6e2bf36d2d29413ec26c236e988ef84fb5b56f08fbff
   - node: 01a255f9-8e83-77b7-a700-005b656ca159
     reviewed: 4da280fc8cc61f354428368feb40c15b40540d34b3fd1a76e473c4f5a8201bb7
     tests:
@@ -26685,12 +26691,24 @@ links:
       - file: "crates/plant-branch-rules/tests/rules.rs"
         name: "a_commit_that_changes_only_spec_the_trace_and_the_lock_is_not_reported"
         body: 8aa5d08e94aab396eae01ef559579927b5c80c2f0cd2a06db85eec0b30230253
-  - node: 01a25768-26e4-76f4-b47b-608d26ba2d7b
-    reviewed: 24605ad141953eacb674c3706fd09a53bdaa7563cb9750aad136d36b0c935f07
+  - node: 01a2577f-bc70-76fd-a98b-9839026c4eb4
+    reviewed: a15a36aef74b4227b3a43c46807a8ed3c229f4319b1a12f8871e4d37e2d56345
     tests:
       - file: "crates/plant-branch-rules/tests/rules.rs"
-        name: "a_path_under_crates_plugins_npm_scripts_or_schemas_is_code"
-        body: 363da3c6a02391b9174641f8104df60e1d56f0aedcdcbfcc53553fcd40d2614e
+        name: "a_commit_that_changes_a_v1_output_and_a_path_that_is_not_one_is_reported"
+        body: 2a9375ddbf1487a31e7c46d588545fedfcce5a93b79b2c86ec371fc6b69e0c42
+  - node: 01a2577f-bc70-76fd-a98b-983ab587b3cd
+    reviewed: aa1ebddccd7c83c11d52ddce581f7d3cab9b4c38f1774008b67faac362797cae
+    tests:
+      - file: "crates/plant-branch-rules/tests/rules.rs"
+        name: "a_commit_that_changes_only_v1_outputs_and_their_record_is_not_reported"
+        body: f402bf10e4e43aae668aa1b927438170d14e14fb3e991d12087ba6b5206c22b1
+  - node: 01a25768-26e4-76f4-b47b-608d26ba2d7b
+    reviewed: 2a341f1d0e55217e908b15889a10b9672ccf1c6811b827512de38af3ce8bc0e7
+    tests:
+      - file: "crates/plant-branch-rules/tests/rules.rs"
+        name: "a_path_under_crates_plugins_npm_scripts_or_schemas_and_the_root_manifests_are_code"
+        body: 1aa3faeac5500e1159a859b762ceaae1de3675177c6fe1d3423bd392b816a786
   - node: 01a25768-26e4-76f4-b47b-608e797aed76
     reviewed: 3cd7b6ace0c2a892c0afe1de084540983ca9143349e86671b65728f50dec4328
     tests:

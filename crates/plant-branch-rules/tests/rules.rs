@@ -39,13 +39,53 @@ fn a_commit_that_changes_only_spec_the_trace_and_the_lock_is_not_reported() {
 }
 
 #[test]
-fn a_path_under_crates_plugins_npm_scripts_or_schemas_is_code() {
+fn a_commit_that_changes_a_v1_output_and_a_path_that_is_not_one_is_reported() {
+    let branch = history(vec![
+        commit(
+            "aaaa0001",
+            &[
+                "testdata/v1/reading-list/v1-lint.json",
+                "crates/x/src/lib.rs",
+            ],
+        ),
+        commit(
+            "aaaa0002",
+            &[
+                "testdata/v1/d11/v1-ears.json",
+                "testdata/v1/divergences.json",
+            ],
+        ),
+    ]);
+    assert_eq!(
+        found(&branch),
+        ["aaaa0001 commit aaaa0001", "aaaa0002 commit aaaa0002"]
+    );
+}
+
+#[test]
+fn a_commit_that_changes_only_v1_outputs_and_their_record_is_not_reported() {
+    let branch = history(vec![commit(
+        "aaaa0001",
+        &[
+            "testdata/v1/reading-list/v1-lint.json",
+            "testdata/v1/reading-list/v1-ears.json",
+            "testdata/v1/outputs.sha256",
+        ],
+    )]);
+    assert_eq!(found(&branch), Vec::<String>::new());
+}
+
+#[test]
+fn a_path_under_crates_plugins_npm_scripts_or_schemas_and_the_root_manifests_are_code() {
     for code in [
         "crates/x/src/lib.rs",
         "plugins/claude/loft/hooks/loft.ts",
         "npm/loft/index.js",
         "scripts/gate.sh",
         "schemas/check.json",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml",
     ] {
         let branch = history(vec![
             commit("aaaa0001", &[code]),

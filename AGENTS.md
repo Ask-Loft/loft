@@ -36,7 +36,8 @@ the same pull request, naming its rule, condition, direction and the criteria or
 and `v1-ears.json` beside each public v1 export under `testdata/v1/`. Only a v1 implementation
 writes those files, and `outputs.rs` beside `parity.rs` holds each to its SHA-256 in
 `testdata/v1/outputs.sha256`. When v1's output changes, the files are rewritten from v1 after
-`spec/` adopts the change, or v1 reverts it, and their sums are recorded in a commit of their own.
+`spec/` adopts the change, or v1 reverts it, and their sums are recorded with them in a commit of
+their own, which the branch check holds.
 
 ## Repository layout
 

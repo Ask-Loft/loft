@@ -41,6 +41,9 @@ pub struct Step {
     pub env: &'static [(&'static str, &'static str)],
     /// Whether the step runs the workspace's tests, and so takes the run's selection of them.
     pub tests: bool,
+    /// Whether the step checks the branch against its base, and so takes a focused run's base as
+    /// `--base`.
+    pub base: bool,
 }
 
 /// The directory of the Yard page's tests.
@@ -79,13 +82,17 @@ const fn plain(name: &'static str, job: &'static str, command: &'static str) -> 
         fresh_home: false,
         env: &[],
         tests: false,
+        base: false,
     }
 }
 
 /// The steps, in the order they run: each job's steps in that job's order.
 pub const STEPS: &[Step] = &[
     plain("fmt", "rust", "cargo fmt --all -- --check"),
-    plain("branch-rules", "rust", "cargo run -q -p plant-branch-rules"),
+    Step {
+        base: true,
+        ..plain("branch-rules", "rust", "cargo run -q -p plant-branch-rules")
+    },
     plain(
         "clippy",
         "rust",

@@ -43,6 +43,16 @@ pub struct Plan {
 }
 
 impl Plan {
+    /// The same plan for a run focused on `base`, which each step that checks the branch against
+    /// its base takes as `--base`.
+    #[must_use]
+    pub(crate) fn with_base(mut self, base: &str) -> Self {
+        for planned in self.steps.iter_mut().filter(|planned| planned.step.base) {
+            planned.extra.extend(["--base".to_owned(), base.to_owned()]);
+        }
+        self
+    }
+
     /// The command of each step the run makes, in order, as a dry run prints it.
     #[must_use]
     pub fn commands(&self) -> Vec<String> {

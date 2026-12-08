@@ -158,7 +158,11 @@ pub fn gate(
             paths.len()
         )?;
     }
-    let plan = plan(&root, changed.as_ref(), options.group);
+    let planned = plan(&root, changed.as_ref(), options.group);
+    let plan = match &options.focused {
+        Some(base) => planned.with_base(base),
+        None => planned,
+    };
     for note in &plan.notes {
         writeln!(err, "cargo gate: {note}")?;
     }
