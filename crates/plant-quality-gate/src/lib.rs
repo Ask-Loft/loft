@@ -3,3 +3,6 @@
 //!
 //! This crate is equipment of the repository: it is never published and never a dependency of a
 //! published crate.
+
+pub mod ci;
+pub mod steps;

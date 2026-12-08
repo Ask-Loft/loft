@@ -1,0 +1,136 @@
+//! The quality gate holds as its steps the commands that CI's jobs `rust`, `architecture`, `page`
+//! and `plugin` run on every branch, apart from those that install a tool.
+
+use std::fs;
+use std::path::Path;
+
+use plant_quality_gate::ci::{CiStep, steps};
+use plant_quality_gate::steps::{JOBS, STEPS};
+
+const WORKSPACE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
+
+/// The line of a `run:` block that gives the plugin's steps a fresh home, as the gate's
+/// `fresh_home` does.
+const FRESH_HOME: &str = "export HOME=\"$(mktemp -d)\"";
+
+/// The starts of the commands that install a tool, which the gate leaves to the developer.
+const INSTALLS: &[&str] = &[
+    "rustup toolchain install",
+    "sudo apt-get",
+    "scripts/deslop.sh install",
+    "npm ci",
+    "npm install --global",
+];
+
+/// One command as the guard compares it: its job, its directory, whether it runs with a fresh
+/// home, and its words.
+type Command = (String, String, bool, String);
+
+fn workflow() -> String {
+    fs::read_to_string(Path::new(WORKSPACE).join(".github/workflows/ci.yml")).unwrap()
+}
+
+/// Whether a step runs on `main` only.
+fn on_main_only(step: &CiStep) -> bool {
+    step.condition
+        .as_deref()
+        .is_some_and(|condition| condition.contains("refs/heads/main"))
+}
+
+/// The commands `job` runs on every branch, apart from those that install a tool, in order.
+fn ci_commands(workflow: &str, job: &str) -> Vec<Command> {
+    let mut commands = Vec::new();
+    for step in steps(workflow, job) {
+        if on_main_only(&step) {
+            continue;
+        }
+        let fresh_home = step.run.iter().any(|line| line == FRESH_HOME);
+        let dir = step.working_directory.clone().unwrap_or_default();
+        for line in &step.run {
+            if line == FRESH_HOME || INSTALLS.iter().any(|install| line.starts_with(install)) {
+                continue;
+            }
+            commands.push((job.to_owned(), dir.clone(), fresh_home, line.clone()));
+        }
+    }
+    commands
+}
+
+/// The commands the gate's steps hold for `job`, in the order they run.
+fn gate_commands(job: &str) -> Vec<Command> {
+    STEPS
+        .iter()
+        .filter(|step| step.job == job)
+        .map(|step| {
+            (
+                step.job.to_owned(),
+                step.dir.to_owned(),
+                step.fresh_home,
+                step.command.to_owned(),
+            )
+        })
+        .collect()
+}
+
+#[test]
+fn each_command_that_ci_runs_on_every_branch_is_a_step_of_the_quality_gate() {
+    let workflow = workflow();
+    for job in JOBS {
+        let ci = ci_commands(&workflow, job);
+        assert!(!ci.is_empty(), "the job `{job}` runs no command");
+        let gate = gate_commands(job);
+        for command in &ci {
+            assert!(gate.contains(command), "the gate lacks {command:?}");
+        }
+    }
+}
+
+#[test]
+fn each_step_of_the_quality_gate_is_a_command_that_ci_runs_on_every_branch() {
+    let workflow = workflow();
+    for step in STEPS {
+        assert!(
+            JOBS.contains(&step.job),
+            "{} names the job {}",
+            step.name,
+            step.job
+        );
+    }
+    for job in JOBS {
+        let ci = ci_commands(&workflow, job);
+        for command in gate_commands(job) {
+            assert!(ci.contains(&command), "CI does not run {command:?}");
+        }
+    }
+}
+
+#[test]
+fn a_command_that_ci_runs_only_on_main_is_not_a_step_of_the_quality_gate() {
+    let main_only: Vec<String> = steps(&workflow(), "rust")
+        .iter()
+        .filter(|step| on_main_only(step))
+        .flat_map(|step| step.run.clone())
+        .collect();
+    assert!(
+        main_only.contains(&"cargo run -q -p loft-cli -- verify".to_owned()),
+        "the reader finds the steps that run on main only: {main_only:?}"
+    );
+    for command in main_only {
+        assert!(
+            STEPS.iter().all(|step| step.command != command),
+            "the gate runs `{command}`"
+        );
+    }
+}
+
+#[test]
+fn the_steps_of_one_job_keep_that_job_s_order() {
+    let workflow = workflow();
+    for job in JOBS {
+        assert_eq!(
+            gate_commands(job),
+            ci_commands(&workflow, job),
+            "the job `{job}`"
+        );
+    }
+}
