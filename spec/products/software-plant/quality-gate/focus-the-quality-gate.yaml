@@ -41,9 +41,9 @@ requirements:
       - key: 01a255fa-0d7b-7493-bf7b-549e3aea97b4
         name: "A changed path under `crates/<name>/` also selects the tests of each crate that depends on `<name>`, directly or through other crates, as a dependency or a dev-dependency."
       - key: 01a255f9-8e83-77b7-a700-0061bd0f4460
-        name: "A changed path under `docs/`, `changes/`, `scripts/`, `plugins/`, `npm/`, `schemas/`, `.agents/` or `.claude-plugin/`, or a Markdown file at the top of the repository, selects the tests of `loft-cli`."
-      - key: 01a25607-87bc-70b7-b3df-a7e136f3330b
-        name: "A changed path under `.github/` selects the tests of `loft-cli` and of `loftspec`."
+        name: "A changed path under `docs/`, `changes/`, `scripts/`, `plugins/`, `npm/`, `schemas/`, `.github/`, `.agents/` or `.claude-plugin/`, or a Markdown file at the top of the repository, selects the tests of `loft-cli`."
+      - key: 01a25646-f90c-742a-9b99-50b4e9587293
+        name: "A changed path that a test source of another crate reads also selects the tests of that crate."
       - key: 01a255f9-8e83-77b7-a700-0063ae9de42c
         name: "Any other changed path selects every test of the workspace."
       - key: 01a25607-87bc-70b7-b3df-a7e2d257a767
