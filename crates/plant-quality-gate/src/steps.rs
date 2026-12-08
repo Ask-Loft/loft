@@ -50,6 +50,8 @@ const PAGE: &[&str] = &[
     "crates/loft-cli/yard-page/",
     "crates/loft-cli/yard-page-tests/",
 ];
+/// What the Rust code is: the crates, the workspace's manifest and lock, and the toolchain.
+const RUST: &[&str] = &["crates/", "Cargo.toml", "Cargo.lock", "rust-toolchain.toml"];
 /// What the plugin's steps check.
 const PLUGIN: &[&str] = &["plugins/claude/"];
 /// The installed packages the page's steps need.
@@ -90,10 +92,29 @@ pub const STEPS: &[Step] = &[
     ),
     Step {
         needs: Need::Program {
+            name: "rust-analyzer",
+            instruction: "run `rustup component add rust-analyzer`",
+        },
+        triggers: RUST,
+        ..plain(
+            "unused-exports",
+            "rust",
+            "cargo run -q -p plant-unused-exports",
+        )
+    },
+    Step {
+        needs: Need::Program {
             name: "deslop-please",
             instruction: "run `scripts/deslop.sh install`",
         },
         ..plain("architecture", "architecture", "scripts/deslop.sh")
+    },
+    Step {
+        needs: Need::Program {
+            name: "cargo-shear",
+            instruction: "run `scripts/shear.sh install`",
+        },
+        ..plain("dependencies", "architecture", "scripts/shear.sh")
     },
     Step {
         needs: Need::Program {

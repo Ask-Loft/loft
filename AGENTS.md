@@ -75,6 +75,16 @@ change, or v1 reverts it.
   runs the checks CI runs on every branch, in full or focused on a branch's changes. It reaches
   git through `loft-ports` and runs the developer's toolchain as CI does. It is never published
   and never a dependency of a published crate.
+- `crates/plant-fixture-cache` builds a costly test fixture once and shares it between test
+  processes, on disk under the build's target directory; nextest runs each test in a process of
+  its own, so a fixture kept in a `OnceLock` is built again by every test. Share such a fixture
+  through `plant_fixture_cache::cached`, never a `OnceLock`. It is never published.
+- `crates/plant-unused-exports` is the unused-exports check, `cargo run -p plant-unused-exports`:
+  it reads rust-analyzer's indexes of the workspace for Linux, Windows and macOS, written under
+  `target/unused-exports/`, and reports each item that `loft-common`, `loft-ports`, `yardlog`,
+  `yardlog-store` or a Plant crate exports and no code, tests included, refers to. Use such an
+  item or remove it. `loftspec` and `loftspec-store` are public libraries
+  and stay out of it. It is never published.
 - None of these ever depends on a crate of the private Loft server. That boundary is the license
   boundary.
 - Identifiers are typed domain IDs — `ProductId`, `FeatureGroupId`, `FeatureId`,
@@ -254,10 +264,11 @@ simulator from the Software Plant in front of the unchanged binary under test:
   in `BROWSER`. Visiting, it requests the address it is given and follows each redirect, as a
   person who consents does; absent, it fails as a browser that cannot be opened. It records
   each address it was given.
-- **the developer's toolchain**: the quality gate runs `cargo`, `npm`, `claude`, `deslop-please`
-  and `scripts/deslop.sh`. `software_plant::ToolchainScenario` scripts each program's answer by
-  the longest matching start of its arguments; `install` puts the simulator under each program's
-  name first on a search path, and `place` puts it at a path such as `scripts/deslop.sh`. It
+- **the developer's toolchain**: the quality gate runs `cargo`, `npm`, `claude`, `deslop-please`,
+  `scripts/deslop.sh` and `scripts/shear.sh`. `software_plant::ToolchainScenario` scripts each
+  program's answer by the longest matching start of its arguments; `install` puts the simulator
+  under each program's name first on a search path, and `place` puts it at a path such as
+  `scripts/deslop.sh`. It
   records each call, and an unscripted call exits 2 naming itself. The gate's tests in
   `crates/plant-quality-gate/tests/` run the unchanged gate in front of it.
 
@@ -361,8 +372,12 @@ The thinking behind the Software Plant is at <https://askloft.ai/vision>.
   the cycle, deepen or merge the module, narrow the interface, group the directory. Never list a
   finding in an allow file. The version is pinned in the script alone, which
   `scripts/deslop.sh install` installs from crates.io; raise it in a change of its own that fixes
-  whatever the new release reports. A guard (`crates/loft-cli/tests/guards/deslop.rs`) fails on a
-  version named anywhere else.
+  whatever the new release reports. A guard (`crates/loft-cli/tests/guards/pinned_tools.rs`) fails
+  on a version named anywhere else.
+- Keep no dependency that nothing uses. `scripts/shear.sh` runs cargo-shear, which reports each
+  dependency a crate declares and never names and each workspace dependency no crate takes. CI's
+  `architecture` job and the release run it. Remove the dependency; never list it as ignored. Its
+  version is pinned in the script as deslop-please's is, and `scripts/shear.sh install` installs it.
 - Keep every commit green. Do not update golden vectors merely to make a failure disappear.
 - Commit each completed step separately; do not combine unrelated steps in one commit.
 - Open pull requests against `develop`. `main` carries released, published states only.
@@ -375,7 +390,9 @@ The thinking behind the Software Plant is at <https://askloft.ai/vision>.
   ```sh
   cargo fmt --all -- --check
   cargo clippy --workspace --all-targets -- -D warnings
+  cargo run -q -p plant-unused-exports
   scripts/deslop.sh
+  scripts/shear.sh
   cargo nextest run --workspace
   cargo run -q -p loft-cli -- fmt --check
   cargo run -q -p loft-cli -- check --fail-on warning
@@ -385,12 +402,12 @@ The thinking behind the Software Plant is at <https://askloft.ai/vision>.
   then the page's tests and type check and the plugin's validation and tests. It runs every step,
   then names each that failed; `cargo gate --dry-run` prints the steps and runs none. The gate
   installs nothing: a missing tool fails its step with the command that installs it. Install the
-  runner with `cargo install cargo-nextest --locked`, the architecture check with
-  `scripts/deslop.sh install`, and the page's packages with `npm ci` in
-  `crates/loft-cli/yard-page-tests`. `crates/plant-quality-gate/tests/ci.rs` holds its steps to
-  `.github/workflows/ci.yml`: a step added to CI joins the gate in the same change. nextest runs
-  no doctests, and the crates have none; one added later brings `cargo test --workspace --doc`
-  into CI and the gate with it.
+  runner with `cargo install cargo-nextest --locked`, the architecture checks with
+  `scripts/deslop.sh install` and `scripts/shear.sh install`, and the page's packages with
+  `npm ci` in `crates/loft-cli/yard-page-tests`. `crates/plant-quality-gate/tests/ci.rs` holds its
+  steps to `.github/workflows/ci.yml`: a step added to CI joins the gate in the same change.
+  nextest runs no doctests, and the crates have none; one added later brings
+  `cargo test --workspace --doc` into CI and the gate with it.
 - For docs-only work, run only the checks relevant to the changed documents.
 - For a focused loop, use `cargo gate --focused`: it runs only the steps and tests the branch's
   changes since its merge base with `develop` reach (`--base <branch>` names another), and

@@ -6,8 +6,8 @@
 use serde_json::{Value, json};
 
 use crate::http::{Request, Response};
-use crate::remote::State;
 use crate::remote::problem::oauth;
+use crate::remote::{PUBLISHED_FROM, State};
 
 use super::auth::loopback;
 
@@ -47,6 +47,6 @@ pub(crate) fn register(state: &mut State, request: &Request) -> Response {
     let client_id = state.auth.register(uris.clone());
     let mut answer = metadata;
     answer["client_id"] = json!(client_id);
-    answer["client_id_issued_at"] = json!(state.scenario.publish_from);
+    answer["client_id_issued_at"] = json!(PUBLISHED_FROM);
     Response::json(201, &answer)
 }

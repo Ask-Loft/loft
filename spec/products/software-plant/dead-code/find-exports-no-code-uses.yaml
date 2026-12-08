@@ -1,0 +1,48 @@
+key: 01a25715-3d6c-74e8-8c82-06bcf99eecf9
+slug: find-exports-no-code-uses
+name: "Find exports no code uses"
+body: "The unused-exports check reads rust-analyzer's index of the workspace and reports each item that an internal crate exports and that no code of the workspace refers to, so that such an item is used or removed. It indexes the workspace once for each platform its code is compiled for, Linux, Windows and macOS, so that code compiled for one platform alone still counts. `loftspec` and `loftspec-store` are public libraries whose exports others use, and the check leaves them out."
+realizes:
+  - 01a25715-3d65-715f-863a-1c2025a274c0
+requirements:
+  - key: 01a25715-3d6c-74e8-8c82-06bd1df03792
+    statement:
+      form: ubiquitous
+      system: "The unused-exports check"
+      shall: "report each item that a checked crate exports and that no code of the workspace refers to."
+    criteria:
+      - key: 01a25715-3d6c-74e8-8c82-06bebecaeeaf
+        name: "An exported function, type, constant or inherent method that no code refers to is reported."
+      - key: 01a25715-3d6c-74e8-8c82-06bfd7fe523d
+        name: "An exported item that a test of any crate refers to is not reported."
+      - key: 01a25715-3d6c-74e8-8c82-06c0e629e585
+        name: "An exported item that code of another crate refers to is not reported."
+      - key: 01a25733-b4d0-768d-b0e8-edc30b6c7ce9
+        name: "A reference from within the item's own definition, from an implementation block of the item, or from a `use` item does not make the item used."
+      - key: 01a25733-b4d0-768d-b0e8-edc4674459c6
+        name: "An exported item that only code compiled for one of Linux, Windows and macOS refers to is not reported."
+      - key: 01a25715-3d6c-74e8-8c82-06c1d1654215
+        name: "An unused export of `yardlog`, `yardlog-store`, `loft-ports`, `loft-common` or a crate of the Software Plant is reported."
+      - key: 01a25715-b8ad-7704-bcfe-359846412ae8
+        name: "No item of `loftspec`, `loftspec-store` or `loft-cli` is reported."
+  - key: 01a25715-3d6c-74e8-8c82-06c28739e5ff
+    statement:
+      form: ubiquitous
+      system: "The unused-exports check"
+      shall: "leave unreported the items that a trait or a data type's shape gives their use."
+    criteria:
+      - key: 01a25715-3d6c-74e8-8c82-06c3fc8e726c
+        name: "An item declared in a trait, and a method of a trait's implementation, is not reported."
+      - key: 01a25715-3d6c-74e8-8c82-06c43b21335d
+        name: "A field of a struct and a variant of an enum are not reported."
+  - key: 01a25715-3d6c-74e8-8c82-06c52e91060a
+    statement:
+      form: event_driven
+      when: "the unused-exports check runs"
+      system: "the unused-exports check"
+      shall: "write each finding on standard error and exit 1 while any remains."
+    criteria:
+      - key: 01a25715-3d6c-74e8-8c82-06c6394585a3
+        name: "Each finding is written as its file, its line and the item's name, in the order of the files and lines."
+      - key: 01a25715-3d6c-74e8-8c82-06c7153c713a
+        name: "The check exits 1 when it reports a finding, and 0 when it reports none."

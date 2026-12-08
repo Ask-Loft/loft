@@ -6,22 +6,58 @@ use software_plant::{GitScenario, ToolchainScenario};
 
 use crate::fixture::{Fixture, passing, passing_without, stderr};
 
-#[test]
-fn without_deslop_please_the_architecture_step_fails_and_names_its_install_command() {
+/// A gate run without `program`, after checking that it exited 1 and reported `failed`, the line
+/// of the step that needs the program.
+fn run_without(name: &str, program: &str, failed: &str) -> Fixture {
     let fixture = Fixture::new(
-        "no-deslop",
+        name,
         &GitScenario::clean_on("feature"),
-        &passing_without("deslop-please"),
+        &passing_without(program),
     );
     let output = fixture.run_at_top(&[]);
     let text = stderr(&output);
     assert_eq!(output.status.code(), Some(1));
-    assert!(
-        text.contains("  architecture (`scripts/deslop.sh`): missing what it needs; run `scripts/deslop.sh install`\n"),
-        "{text}"
+    assert!(text.contains(&format!("  {failed}\n")), "{text}");
+    fixture
+}
+
+#[test]
+fn without_deslop_please_the_architecture_step_fails_and_names_its_install_command() {
+    let fixture = run_without(
+        "no-deslop",
+        "deslop-please",
+        "architecture (`scripts/deslop.sh`): missing what it needs; run `scripts/deslop.sh install`",
     );
     assert_eq!(fixture.calls_of("deslop.sh"), Vec::<String>::new());
     assert!(fixture.calls_of("cargo").len() > 3, "the other steps ran");
+}
+
+#[test]
+fn without_cargo_shear_the_dependencies_step_fails_and_names_its_install_command() {
+    let fixture = run_without(
+        "no-shear",
+        "cargo-shear",
+        "dependencies (`scripts/shear.sh`): missing what it needs; run `scripts/shear.sh install`",
+    );
+    assert_eq!(fixture.calls_of("shear.sh"), Vec::<String>::new());
+    assert!(fixture.calls_of("cargo").len() > 3, "the other steps ran");
+}
+
+#[test]
+fn without_rust_analyzer_the_unused_exports_step_fails_and_names_its_install_command() {
+    let fixture = run_without(
+        "no-analyzer",
+        "rust-analyzer",
+        "unused-exports (`cargo run -q -p plant-unused-exports`): missing what it needs; run `rustup component add rust-analyzer`",
+    );
+    let calls = fixture.calls_of("cargo");
+    assert!(
+        !calls
+            .iter()
+            .any(|call| call.contains("plant-unused-exports")),
+        "{calls:?}"
+    );
+    assert!(calls.len() > 3, "the other steps ran");
 }
 
 #[test]

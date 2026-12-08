@@ -11,6 +11,7 @@ members = [
     "crates/software-plant",
     "crates/plant-quality-gate",
     "crates/plant-fixture-cache",
+    "crates/plant-unused-exports",
 ]
 
 [workspace.package]
@@ -42,7 +43,12 @@ httparse = "1.10"
 # Pinned: the language rules read a body's text as this Markdown parser yields it, so a version
 # change can change a finding.
 pulldown-cmark = { version = "=0.13.4", default-features = false }
-schemars = { version = "1", features = ["uuid1"] }
+# The unused-exports check decodes rust-analyzer's SCIP index, a protobuf message, with these, and
+# reads the lines of a reference's file with syn, at the positions proc-macro2 gives.
+proc-macro2 = { version = "1", features = ["span-locations"] }
+protobuf = "3"
+scip = "0.10"
+syn = { version = "2", features = ["full", "visit"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 serde_json_canonicalizer = "0.3"

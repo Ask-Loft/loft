@@ -1,6 +1,7 @@
 //! The quality gate runs each of its steps from the repository's top directory, runs every step
 //! whether an earlier one failed or not, and reports each step that failed.
 
+use plant_quality_gate::steps::STEPS;
 use software_plant::GitScenario;
 use software_plant::toolchain::ToolReply;
 
@@ -73,7 +74,8 @@ fn after_the_last_step_each_failed_step_is_listed_with_its_exit_status() {
         .find("==> claude plugin test plugins/claude/loft")
         .expect("the last step is announced");
     let report = &text[last..];
-    assert!(report.contains("2 of 11 steps failed"), "{report}");
+    let failed = format!("2 of {} steps failed", STEPS.len());
+    assert!(report.contains(&failed), "{report}");
     assert!(
         report.contains("  fmt (`cargo fmt --all -- --check`): exit status 1\n"),
         "{report}"

@@ -118,6 +118,10 @@ pub(super) struct Held {
     pub(super) drafts: BTreeMap<String, BTreeMap<String, String>>,
 }
 
+/// The second after the Unix epoch from which the remote dates its publishes, a second apart, and
+/// the time it says it issued a registered client.
+pub(super) const PUBLISHED_FROM: u64 = 1_800_000_000;
+
 /// What a remote simulator holds and how it answers.
 #[derive(Clone, Debug)]
 pub struct RemoteScenario {
@@ -136,7 +140,6 @@ pub struct RemoteScenario {
     pub(super) grace: Duration,
     pub(super) lapsed: bool,
     pub(super) scope: String,
-    pub(super) publish_from: u64,
     pub(super) metadata: Metadata,
     /// The OAuth error every registration is refused with.
     pub(super) refused_registration: Option<String>,
@@ -179,7 +182,6 @@ impl RemoteScenario {
             grace: Duration::from_secs(120),
             lapsed: false,
             scope: "documents".to_owned(),
-            publish_from: 1_800_000_000,
             metadata: Metadata::Faithful,
             refused_registration: None,
             refused_exchange: None,
@@ -334,13 +336,6 @@ impl RemoteScenario {
     #[must_use]
     pub fn lapsing(mut self) -> Self {
         self.lapsed = true;
-        self
-    }
-
-    /// Dates the remote's publishes from `seconds` after the Unix epoch, a second apart.
-    #[must_use]
-    pub fn publishing_from(mut self, seconds: u64) -> Self {
-        self.publish_from = seconds;
         self
     }
 

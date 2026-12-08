@@ -146,3 +146,25 @@ fn the_plugin_steps_run_in_a_focused_run_only_when_a_changed_path_lies_under_the
     let (touched, _) = focused("plugin-touched", &["plugins/claude/loft/loft.ts"]);
     assert_eq!((plugin(&untouched), plugin(&touched)), (0, 2));
 }
+
+#[test]
+fn the_unused_exports_step_runs_in_a_focused_run_only_when_the_rust_code_changed() {
+    let runs = |name: &str, paths: &[&str]| {
+        focused(name, paths)
+            .0
+            .iter()
+            .any(|command| command.contains("plant-unused-exports"))
+    };
+    assert!(!runs(
+        "exports-docs",
+        &["docs/commands.md", "spec/loftspec.yaml"]
+    ));
+    for (name, path) in [
+        ("exports-crates", "crates/yardlog/src/lib.rs"),
+        ("exports-manifest", "Cargo.toml"),
+        ("exports-lock", "Cargo.lock"),
+        ("exports-toolchain", "rust-toolchain.toml"),
+    ] {
+        assert!(runs(name, &[path]), "{path}");
+    }
+}
