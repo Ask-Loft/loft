@@ -7,7 +7,9 @@ import { beforeEach, test } from 'node:test';
 
 import * as kept from '../../yard-page/kept.js';
 import * as prefs from '../../yard-page/prefs.js';
+import { add, h } from '../../yard-page/dom.js';
 import { blocksByKey, decisionsByQuestion } from '../../yard-page/activity/yard-log.js';
+import { decisionView } from '../../yard-page/loft/decision.js';
 import { loftView } from '../../yard-page/loft/index.js';
 import { timeline } from '../../yard-page/activity/timeline.js';
 import { block, log as yardLog, stage } from './fixtures.js';
@@ -147,9 +149,9 @@ function reload(shown) {
   kept.begin(shown);
 }
 
-/** The timeline of `shown`, oldest first. */
-function drawTimeline(shown) {
-  return timeline(shown, {
+/** What the timeline of `shown` is drawn with, oldest first. */
+function timelineContext(shown) {
+  return {
     blocks: blocksByKey(shown),
     decisions: decisionsByQuestion(shown),
     marked: new Set(),
@@ -157,13 +159,12 @@ function drawTimeline(shown) {
     order: 'oldest',
     modes: [],
     now: Date.parse('2026-01-01T12:00:00Z'),
-  });
+  };
 }
 
-/** `shown` with its first stage's status `status`. */
-function moved(shown, status) {
-  const [first] = shown.stages;
-  return { ...shown, stages: [{ ...first, version: { ...first.version, body: { ...first.version.body, status } } }] };
+/** The timeline of `shown`, oldest first. */
+function drawTimeline(shown) {
+  return timeline(shown, timelineContext(shown));
 }
 
 test('a stage and a folded note the person toggled stay so through a fresh draw and after the page loads again', () => {
@@ -180,15 +181,76 @@ test('a stage and a folded note the person toggled stay so through a fresh draw 
   }
 });
 
-test('a planned stage the person opened is folded again once it is done', () => {
-  const shown = yardLog([stage('now', 'Now', 'active', []), stage('later', 'Later', 'planned', [])]);
-  const open = (drawn) => drawn.querySelector('#row-later .fold-button').getAttribute('aria-expanded');
+/** `shown` with the status of its stage `id` set to `status`. */
+function withStatus(shown, id, status) {
+  const stages = shown.stages.map((each) => (each.id === id ? { ...each, version: { ...each.version, body: { ...each.version.body, status } } } : each));
+  return { ...shown, stages };
+}
+
+/** The timeline of `shown` drawn as the page draws it, in place of what it drew before. */
+function onScreen(shown, more = {}) {
   kept.begin(shown);
-  drawTimeline(shown).querySelector('#row-later .fold-button').click();
-  assert.equal(open(drawTimeline(shown)), 'true');
-  const done = { ...shown, stages: [shown.stages[0], moved({ ...shown, stages: [shown.stages[1]] }, 'done').stages[0]] };
-  kept.begin(done);
-  assert.equal(open(drawTimeline(done)), 'false');
+  const drawn = timeline(shown, { ...timelineContext(shown), ...more });
+  root().replaceChildren(drawn);
+  return drawn;
+}
+
+/** Whether the stage `id` is open in the list `drawn`, as its fold button says. */
+function stageOpen(drawn, id) {
+  return drawn.querySelector(`#row-${id} .fold-button`).getAttribute('aria-expanded');
+}
+
+test('a stage open in the list stays open when its status changes, until the person folds it', () => {
+  // Once none is active, the stage chosen is the first, which leaves the other two to their status.
+  const shown = yardLog([stage('first', 'First', 'done', []), stage('now', 'Now', 'active', []), stage('later', 'Later', 'planned', [])]);
+  assert.equal(stageOpen(onScreen(shown), 'now'), 'true', 'open while active');
+  onScreen(shown).querySelector('#row-later .fold-button').click();
+  const done = withStatus(withStatus(shown, 'now', 'done'), 'later', 'done');
+  const drawn = onScreen(done);
+  assert.deepEqual([stageOpen(drawn, 'now'), stageOpen(drawn, 'later')], ['true', 'true'], 'neither is folded by its status');
+  reload(done);
+  assert.equal(stageOpen(onScreen(done), 'now'), 'true', 'a fold the page kept open stays open after a reload');
+  onScreen(done).querySelector('#row-now .fold-button').click();
+  assert.equal(stageOpen(onScreen(done), 'now'), 'false', 'the person folds it');
+});
+
+test('a stage open in the list because it was chosen stays open when the person chooses another stage or block', () => {
+  const shown = yardLog([stage('one', 'One', 'done', []), stage('two', 'Two', 'done', [])]);
+  assert.equal(stageOpen(onScreen(shown, { chosen: { stage: 'one' } }), 'one'), 'true', 'open while chosen');
+  const drawn = onScreen(shown, { chosen: { stage: 'two' } });
+  assert.deepEqual([stageOpen(drawn, 'one'), stageOpen(drawn, 'two')], ['true', 'true']);
+});
+
+test('a fold open by its default stays open when a change makes its default folded, and after a reload of the page', () => {
+  kept.begin(log('log-a'));
+  root().replaceChildren(kept.details({ path: 'note-1/group', open: true }, {}));
+  kept.begin(log('log-a'));
+  const next = kept.details({ path: 'note-1/group', open: false }, {});
+  assert.equal(next.open, true, 'its default folded since');
+  root().replaceChildren(next);
+  reload(log('log-a'));
+  assert.equal(kept.details({ path: 'note-1/group', open: false }, {}).open, true, 'after a reload');
+});
+
+test("the row of a decision's option the person opened stays open when a change draws the page again", () => {
+  const report = {
+    decision: {
+      key: 'd', label: 'ADR-3', title: 'T', state: { kind: 'accepted' }, drivers: [{ key: 'r1', label: 'Speed' }],
+      options: [{ key: 'o1', title: 'Chosen', selected: true, description: 'The one' }], assessments: [], consequences: [], subjects: [],
+    },
+  };
+  const shown = log('log-a', ['decision-1']);
+  const draw = () => {
+    kept.begin(shown);
+    const drawn = h('div');
+    add(drawn, decisionView(report, null, { key: 'decision-1' }));
+    root().replaceChildren(drawn);
+    return drawn;
+  };
+  draw().querySelector('.option-open').click();
+  const again = draw();
+  assert.equal(again.querySelector('.option-open').getAttribute('aria-expanded'), 'true');
+  assert.equal(again.querySelector('.option-why').hidden, false);
 });
 
 test('the Feature Group the person opened in a spec-change view is open again after the page loads again', () => {

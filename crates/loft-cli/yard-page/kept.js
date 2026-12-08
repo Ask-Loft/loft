@@ -5,6 +5,9 @@
 // longer holds is forgotten as it is drawn, and so are all but the 30 Yard Logs opened last. A
 // write waits a moment, so that a scroll does not rewrite storage at every frame, and is made at
 // once when the page is hidden; it takes up what another tab wrote of the other Yard Logs.
+//
+// Only the person folds what is open: a fold the page drew open stays open when it is drawn
+// again, whatever its default has become, and is kept so as though the person had opened it.
 
 import { h } from './dom.js';
 import { getJson, setJson } from './prefs.js';
@@ -30,8 +33,19 @@ let loose = { at: 0, folds: {} };
 const dirty = new Set();
 /** @type {ReturnType<typeof setTimeout> | null} */
 let pending = null;
-/** The folds of the current draw. @type {Map<HTMLDetailsElement, { path: string, open: boolean, basis: string }>} */
+/**
+ * The folds of the current draw: each `<details>`, and each button that opens and folds what it
+ * controls, as its `aria-expanded` says.
+ * @type {Map<HTMLElement, { path: string, open: boolean, basis: string }>}
+ */
 const drawn = new Map();
+/** The paths of the folds the last draw of the Yard Log drawn left open on the screen. */
+let shown = new Set();
+
+/** @param {HTMLElement} node */
+function isOpen(node) {
+  return node.tagName === 'DETAILS' ? /** @type {HTMLDetailsElement} */ (node).open : node.getAttribute('aria-expanded') === 'true';
+}
 
 /** @returns {Record<string, Kept>} */
 function store() {
@@ -65,8 +79,8 @@ function save() {
 // Native toggle events are deferred: navigation or another draw can arrive before them.
 function captureFolds() {
   for (const [node, fold] of drawn) {
-    if (node.isConnected && get(fold.path, fold.open, fold.basis) !== node.open) {
-      set(fold.path, node.open, fold.open, fold.basis);
+    if (node.isConnected && get(fold.path, fold.open, fold.basis) !== isOpen(node)) {
+      set(fold.path, isOpen(node), fold.open, fold.basis);
     }
   }
 }
@@ -98,6 +112,7 @@ export function reset() {
   loose = { at: 0, folds: {} };
   dirty.clear();
   drawn.clear();
+  shown = new Set();
 }
 
 /**
@@ -106,8 +121,13 @@ export function reset() {
  */
 export function begin(log) {
   captureFolds();
+  const key = log?.yardLog?.key ?? '';
+  // A draw made since the last begin says what lies open on the screen; a begin again with
+  // nothing drawn between leaves it as it was.
+  if (key !== current) shown = new Set();
+  else if (drawn.size) shown = new Set([...drawn].filter(([node]) => node.isConnected && isOpen(node)).map(([, fold]) => fold.path));
   drawn.clear();
-  current = log?.yardLog?.key ?? '';
+  current = key;
   if (!current) {
     loose = { at: 0, folds: {} };
     return;
@@ -168,6 +188,40 @@ export function set(path, value, fallback, basis = '') {
 }
 
 /**
+ * Whether the fold at `path` is drawn open: as the person left it, else as `open` says under
+ * `basis`; and open whatever they say where the last draw left it open, which it then keeps.
+ * @param {string} path
+ * @param {boolean} open
+ * @param {string} [basis]
+ */
+export function opened(path, open, basis = '') {
+  const value = get(path, open, basis);
+  if (value || !shown.has(path)) return value;
+  set(path, true, open, basis);
+  return true;
+}
+
+/**
+ * Takes `node`, drawn for the fold at `path`, among the folds of this draw, whose state the next
+ * draw reads.
+ * @param {HTMLElement} node
+ * @param {{ path: string, open: boolean, basis?: string }} fold
+ */
+export function track(node, { path, open, basis = '' }) {
+  drawn.set(node, { path, open, basis });
+}
+
+/**
+ * Has the next draw fold each fold at `paths` where its default is folded, as the person's own act
+ * asks, whatever the screen shows of it now.
+ * @param {...string} paths
+ */
+export function close(...paths) {
+  for (const [node, fold] of drawn) if (paths.includes(fold.path)) drawn.delete(node);
+  for (const path of paths) shown.delete(path);
+}
+
+/**
  * A `<details>` open as the person left it at `path`, or as `open` says, keeping each toggle.
  * Without a path it is kept nowhere.
  * @param {{ path: string | null, open: boolean, basis?: string }} fold
@@ -180,7 +234,7 @@ export function details(fold, attributes, ...children) {
     'details',
     {
       ...attributes,
-      open: path ? get(path, open, basis) : open,
+      open: path ? opened(path, open, basis) : open,
       ontoggle: path
         ? (/** @type {Event} */ event) => {
             const node = /** @type {HTMLDetailsElement} */ (event.currentTarget);
@@ -190,7 +244,7 @@ export function details(fold, attributes, ...children) {
     },
     ...children,
   ));
-  if (path) drawn.set(node, { path, open, basis });
+  if (path) track(node, { path, open, basis });
   return node;
 }
 

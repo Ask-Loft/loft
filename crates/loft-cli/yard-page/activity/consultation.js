@@ -9,6 +9,7 @@
 
 import { h, svg } from '../dom.js';
 import { count, tokens as amount } from '../format.js';
+import * as kept from '../kept.js';
 import { CLASSES, READS, order, reads, summary } from './consulted.js';
 
 /** @typedef {import('./consulted.js').Counts} Counts */
@@ -39,7 +40,17 @@ export function consultationView(log) {
   section.addEventListener('focusin', show);
   section.addEventListener('pointerout', () => point(tip, null));
   section.addEventListener('focusout', () => point(tip, null));
-  const parts = [legend(READS), chart('By stage', stages), chart('By agent', agents), estimate(sums.all?.estimate, sums.partial), unmeasuredNote(sums.unmeasured), tip];
+  // Each table's fold is kept by the Yard Log and the chart it lies beneath.
+  const key = log.yardLog?.key;
+  const at = (/** @type {string} */ name) => (key ? `${key}/consult/${name}` : null);
+  const parts = [
+    legend(READS),
+    chart('By stage', stages, at('stages')),
+    chart('By agent', agents, at('agents')),
+    estimate(sums.all?.estimate, sums.partial, at('estimate')),
+    unmeasuredNote(sums.unmeasured),
+    tip,
+  ];
   for (const part of parts) if (part) section.append(part);
   return section;
 }
@@ -106,11 +117,13 @@ function orderMark(scope) {
 }
 
 /**
- * A chart of stacked bars, a row to each of `rows`, all on one scale, with its table beneath.
+ * A chart of stacked bars, a row to each of `rows`, all on one scale, with its table beneath,
+ * whose fold is kept at `path`.
  * @param {string} title
  * @param {Row[]} rows
+ * @param {string | null} path
  */
-function chart(title, rows) {
+function chart(title, rows, path) {
   const totals = rows.map((row) => reads(row.counts));
   const scale = Math.max(1, ...totals);
   const columns = [...READS.map(([, words]) => words), 'spec edits', 'code edits'];
@@ -142,19 +155,22 @@ function chart(title, rows) {
         const counts = [...READS.map(([key]) => row.counts[key]), row.counts.specEdits, row.counts.codeEdits].map(String);
         return [row.name, ...counts, ...(ordered ? [order(row.order)?.words ?? ''] : [])];
       }),
+      path,
     ),
   );
 }
 
 /**
- * A table of `rows` under `columns`, folded beneath its chart: the chart's text alternative.
+ * A table of `rows` under `columns`, folded beneath its chart: the chart's text alternative,
+ * whose fold is kept at `path`.
  * @param {string} caption
  * @param {string[]} columns
  * @param {string[][]} rows each a row's name, then its cells
+ * @param {string | null} path
  */
-function table(caption, columns, rows) {
-  return h(
-    'details',
+function table(caption, columns, rows, path) {
+  return kept.details(
+    { path, open: false },
     { class: 'consult-table' },
     h('summary', {}, caption),
     h(
@@ -172,11 +188,12 @@ function table(caption, columns, rows) {
 
 /**
  * One bar of the share of the estimated context tokens each class brought in, named an estimate,
- * with its table; partial where a request lacked its counts.
+ * with its table, whose fold is kept at `path`; partial where a request lacked its counts.
  * @param {import('./consulted.js').Estimate | undefined} tokens
  * @param {boolean} partial
+ * @param {string | null} path
  */
-function estimate(tokens, partial) {
+function estimate(tokens, partial, path) {
   if (!tokens) return null;
   const sum = CLASSES.reduce((all, [key]) => all + tokens[key], 0);
   const parts = CLASSES.map(([key, words]) => ({
@@ -208,6 +225,7 @@ function estimate(tokens, partial) {
       'The estimate, as a table',
       ['Tokens', 'Share'],
       parts.map((part) => [part.words, part.value.toLocaleString(), percent(part.value, sum)]),
+      path,
     ),
   );
 }

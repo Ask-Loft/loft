@@ -41,7 +41,7 @@ export function decisionView(report, _body, context = {}) {
     ),
     state.outcome ? h('p', { class: 'outcome' }, h('strong', {}, 'Outcome: '), state.outcome) : null,
     state.rationale ? h('p', { class: 'rationale' }, h('strong', {}, 'Rationale: '), state.rationale) : null,
-    options.length ? matrix(options, drivers, rating) : null,
+    options.length ? matrix(options, drivers, rating, context.key ?? null) : null,
     consequencesOf(decision.consequences ?? []),
     subjectsOf(decision.subjects ?? []),
     decision.context
@@ -72,20 +72,24 @@ const ROLE_WORDS = { affected: 'Affects', outcome: 'Stated as', supersedes: 'Sup
 /**
  * The table of assessments: a row for each option, the selected one first, and a column for each
  * driver; each cell its rating, its rationale shown on hover or focus; each row opens to the
- * rationale of each of its ratings.
+ * rationale of each of its ratings, kept open under the view's key `folds` while the person leaves
+ * it so.
  * @param {any[]} options
  * @param {any[]} drivers
  * @param {Map<string, any>} rating
+ * @param {string | null} folds
  */
-function matrix(options, drivers, rating) {
+function matrix(options, drivers, rating, folds) {
   const ordered = [...options.filter((option) => option.selected), ...options.filter((option) => !option.selected)];
   const driverName = (/** @type {any} */ driver) => driver.label ?? (driver.node ? named(driver.node) : driver.kind);
   const rows = ordered.flatMap((option, index) => {
     const why = `why-${option.key ?? index}`;
+    const path = folds ? `${folds}/option/${option.key ?? index}` : null;
+    const open = path ? kept.opened(path, false) : false;
     const cells = drivers.map((driver) => [driver, rating.get(`${option.key} ${driver.key}`)]);
     const opened = h(
       'tr',
-      { class: 'option-why', id: why, hidden: true },
+      { class: 'option-why', id: why, hidden: !open },
       h(
         'td',
         { colspan: drivers.length + 1 },
@@ -109,13 +113,14 @@ function matrix(options, drivers, rating) {
       {
         type: 'button',
         class: 'option-open',
-        'aria-expanded': 'false',
+        'aria-expanded': String(open),
         'aria-controls': why,
         onclick: (/** @type {Event} */ event) => {
           const button = /** @type {HTMLElement} */ (event.currentTarget);
           const open = button.getAttribute('aria-expanded') !== 'true';
           button.setAttribute('aria-expanded', String(open));
           opened.hidden = !open;
+          if (path) kept.set(path, open, false);
           // The row's words keep within the width the table is seen in.
           const room = button.closest('.table-wrap')?.clientWidth;
           if (room) opened.style.setProperty('--room', `${room - 32}px`);
@@ -123,6 +128,7 @@ function matrix(options, drivers, rating) {
       },
       option.title,
     );
+    if (path) kept.track(toggle, { path, open: false });
     return [
       h(
         'tr',
