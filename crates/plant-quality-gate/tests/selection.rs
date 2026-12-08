@@ -13,7 +13,7 @@ const CRATES: &[&str] = &[
     "plant-quality-gate",
 ];
 
-/// The commands of a focused dry run after `paths` changed, and what it wrote on standard error.
+/// The commands the gate plans for a focused run after `paths` changed, and its notes.
 fn focused(name: &str, paths: &[&str]) -> (Vec<String>, String) {
     Workspace::new(name, CRATES).focused(paths, None)
 }

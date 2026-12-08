@@ -26424,6 +26424,9 @@ links:
       - file: "crates/plant-fixture-cache/tests/entries.rs"
         name: "a_tree_input_reads_every_file_beneath_its_directory_wherever_the_directory_lies"
         body: 5c14374d3752d44f43198f686f567a79c25ecd7a6c252886d96c72d0eeac5d91
+      - file: "crates/plant-fixture-cache/tests/entries.rs"
+        name: "a_tree_input_takes_a_symbolic_link_by_the_path_it_names_and_never_follows_it"
+        body: cb53be9505d5e48b2ec391cf0e31385be3e7924296a96f93e7a6b5dd34b13f91
   - node: 01a25685-e526-7457-aa06-e768f23b6481
     reviewed: f5bb4dc3fdd795328b90ebf31dec787f2b97b59d48c5e9637dc991bfe7cfe37b
     tests:

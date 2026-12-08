@@ -15,7 +15,7 @@
 
 use std::collections::hash_map::DefaultHasher;
 use std::env;
-use std::fs::{self, File};
+use std::fs::{self, File, OpenOptions};
 use std::hash::Hasher;
 use std::io::{ErrorKind, Read};
 use std::path::{Path, PathBuf};
@@ -57,7 +57,8 @@ impl Inputs {
     }
 
     /// The same inputs with every file beneath the directory `dir` added in a stable order, each
-    /// labeled by its path below `dir`.
+    /// labeled by its path below `dir`. A symbolic link adds the path it names, not what lies
+    /// there, so a link that names nothing or one of its own directories is an input like any.
     ///
     /// # Panics
     ///
@@ -69,7 +70,10 @@ impl Inputs {
         files.sort();
         files.iter().fold(self, |inputs, path| {
             let label = path.strip_prefix(dir).unwrap_or(path).display().to_string();
-            inputs.content(&label, path)
+            match fs::read_link(path) {
+                Ok(target) => inputs.bytes(&label, target.display().to_string().as_bytes()),
+                Err(_) => inputs.content(&label, path),
+            }
         })
     }
 
@@ -147,7 +151,13 @@ impl Cache {
             return entry;
         }
         fs::create_dir_all(&dir).expect("the cache's directory is created");
-        let lock = File::create(dir.join(LOCK)).expect("the lock file opens");
+        // Not truncated: on Windows, truncating a file another process has locked fails.
+        let lock = OpenOptions::new()
+            .create(true)
+            .write(true)
+            .truncate(false)
+            .open(dir.join(LOCK))
+            .expect("the lock file opens");
         lock.lock().expect("the lock is taken");
         if entry.is_dir() {
             return entry;
@@ -186,11 +196,16 @@ impl Drop for Building {
     }
 }
 
-/// Every file beneath the directory `dir`, added to `files`.
+/// Every file and symbolic link beneath the directory `dir`, added to `files`; a link is never
+/// followed.
 fn beneath(dir: &Path, files: &mut Vec<PathBuf>) {
     for item in fs::read_dir(dir).unwrap_or_else(|error| unreadable(dir, &error)) {
-        let path = item.unwrap_or_else(|error| unreadable(dir, &error)).path();
-        if path.is_dir() {
+        let item = item.unwrap_or_else(|error| unreadable(dir, &error));
+        let path = item.path();
+        let kind = item
+            .file_type()
+            .unwrap_or_else(|error| unreadable(&path, &error));
+        if kind.is_dir() {
             beneath(&path, files);
         } else {
             files.push(path);

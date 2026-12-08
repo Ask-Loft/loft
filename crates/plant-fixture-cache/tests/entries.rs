@@ -84,6 +84,24 @@ fn a_tree_input_reads_every_file_beneath_its_directory_wherever_the_directory_li
     assert_ne!(first, changed);
 }
 
+#[cfg(unix)]
+#[test]
+fn a_tree_input_takes_a_symbolic_link_by_the_path_it_names_and_never_follows_it() {
+    use std::os::unix::fs::symlink;
+    let scratch = Scratch::new("links");
+    let cache = Cache::at(&scratch.path().join("cache"));
+    let dir = scratch.path().join("tree");
+    fs::create_dir_all(&dir).unwrap();
+    symlink("missing", dir.join("dangling")).unwrap();
+    symlink(".", dir.join("cycle")).unwrap();
+    let named = Inputs::default()
+        .bytes("cycle", b".")
+        .bytes("dangling", b"missing");
+    let tree = cache.entry("links", &Inputs::default().tree(&dir), |_| {});
+    let links = cache.entry("links", &named, |_| panic!("built again"));
+    assert_eq!(tree, links);
+}
+
 #[test]
 fn building_an_entry_removes_the_entries_of_the_same_name_that_other_inputs_gave() {
     let scratch = Scratch::new("newest");

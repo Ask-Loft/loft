@@ -1,6 +1,7 @@
-//! `loft yard write` as a process: opening the branch's Yard Log, writing a batch whole or not
-//! at all, the Act of each version, sending a submission, and the refusals of a detached HEAD,
-//! a batch based on a stale revision, and a batch that sets what only the person gives.
+//! `loft yard write` as a process: what it prints for a batch applied whole or refused whole,
+//! the submission it opens, and its refusals of a batch with nothing to send, a detached HEAD
+//! and a batch based on a stale revision. What a batch does to Yard Log is tested in `yardlog`
+//! and `yardlog-store`.
 
 use serde_json::json;
 
