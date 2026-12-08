@@ -54,6 +54,7 @@ tungstenite.workspace = true
 socket2.workspace = true
 
 [dev-dependencies]
+plant-fixture-cache = { path = "../plant-fixture-cache" }
 software-plant = { path = "../software-plant" }
 
 [lints]

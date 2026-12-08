@@ -4,13 +4,13 @@
 //! `loft.yard` in git's configuration turn them on.
 
 use std::fs;
-use std::time::Duration;
 
 use serde_json::{Value, json};
 use software_plant::{Clock, GitScenario};
 use yardlog_store::lock;
 
-use crate::common::served::{Served, within};
+use crate::common::eventually;
+use crate::common::served::Served;
 use crate::common::snapshot::snapshot;
 use crate::common::yard::claude::{context, hook as claude, input};
 use crate::common::yard::events::log;
@@ -449,8 +449,7 @@ fn a_codex_worker_stops_at_its_session_s_end_after_the_tree_stops_using_loft() {
         .scratch
         .home()
         .join(".yard/codex/codex-session/worker.lock");
-    assert!(within(Duration::from_secs(3), || held.exists()
-        && lock::is_held(&held).unwrap()));
+    assert!(eventually(|| held.exists() && lock::is_held(&held).unwrap()));
     let mut end = event(&yard, "SessionEnd");
     end["cwd"] = json!(yard.scratch.0.canonicalize().unwrap());
     let path = yard.scratch.home().join("end.json");
@@ -464,9 +463,5 @@ fn a_codex_worker_stops_at_its_session_s_end_after_the_tree_stops_using_loft() {
         .unwrap();
     assert!(ended.status.success(), "{}", stderr(&ended));
     assert_eq!(document("codex-hook", &ended)["hookOutput"], json!({}));
-    assert!(within(Duration::from_secs(3), || worker
-        .0
-        .try_wait()
-        .unwrap()
-        .is_some()));
+    assert!(eventually(|| worker.0.try_wait().unwrap().is_some()));
 }

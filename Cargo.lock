@@ -606,6 +606,7 @@ dependencies = [
  "loft-ports",
  "loftspec",
  "loftspec-store",
+ "plant-fixture-cache",
  "serde",
  "serde_json",
  "sha2",
@@ -778,6 +779,10 @@ name = "pin-project-lite"
 version = "0.2.17"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a89322df9ebe1c1578d689c92318e070967d1042b512afbe49518723f4e6d5cd"
+
+[[package]]
+name = "plant-fixture-cache"
+version = "2.4.4"
 
 [[package]]
 name = "plant-quality-gate"
@@ -1139,6 +1144,7 @@ name = "software-plant"
 version = "2.4.4"
 dependencies = [
  "loftspec",
+ "plant-fixture-cache",
  "serde",
  "serde_json",
  "sha2",

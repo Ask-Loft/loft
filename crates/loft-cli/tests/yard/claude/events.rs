@@ -10,7 +10,8 @@ use serde_json::{Value, json};
 use software_plant::Clock;
 
 use crate::common::EPOCH;
-use crate::common::served::{Served, within};
+use crate::common::eventually;
+use crate::common::served::Served;
 use crate::common::yard::claude::{decide, hook, input, kinds, moded};
 use crate::common::yard::events::{log, open, session_file};
 use crate::common::yard::{Yard, document, until_leased};
@@ -149,10 +150,7 @@ fn asking(yard: &Yard, agent: Option<&str>) -> Child {
 /// The document the running hook prints once it ends, held to its schema.
 fn answered(mut child: Child) -> Value {
     assert!(
-        within(Duration::from_secs(10), || child
-            .try_wait()
-            .unwrap()
-            .is_some()),
+        eventually(|| child.try_wait().unwrap().is_some()),
         "the hook ended"
     );
     let output = child.wait_with_output().unwrap();

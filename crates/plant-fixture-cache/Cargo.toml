@@ -1,0 +1,20 @@
+[package]
+name = "plant-fixture-cache"
+version = "2.4.4"
+description = "The fixture cache of the Software Plant: builds a costly test fixture once and shares it between test processes"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+# Equipment of this repository: never published, and never a dependency of a published crate.
+publish = false
+# The integration tests are one binary, `tests/main.rs`: a binary per file is linked and
+# checked by the operating system once each.
+autotests = false
+
+[lints]
+workspace = true
+
+[[test]]
+name = "integration"
+path = "tests/main.rs"

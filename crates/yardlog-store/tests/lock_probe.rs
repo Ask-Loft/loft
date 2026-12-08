@@ -28,12 +28,11 @@ fn a_lock_file_the_prober_may_not_write_still_reads_as_held_while_held_and_free_
     let once_let_go = is_held(&path);
     set_mode(&dir, 0o755);
     set_mode(&path, 0o644);
-    if !refused {
-        eprintln!("skipped: the lock file stays writable for this user, as for root");
-        return;
-    }
     assert!(while_held.unwrap());
     assert!(!once_let_go.unwrap());
+    if !refused {
+        eprintln!("the lock file stays writable for this user, as for root: read-only not shown");
+    }
 }
 
 #[test]

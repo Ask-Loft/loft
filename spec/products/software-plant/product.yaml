@@ -1,7 +1,7 @@
 key: 01a12ff0-f5e5-7095-8fa8-24ba9ff252f2
 slug: software-plant
 name: "Software Plant"
-body: "Simulators of the external systems that Loft depends on, and the quality gate that runs this repository's checks. Tests run Loft's own binaries, unchanged, against a simulator's scripted and repeatable behavior instead of the real system, and a contract suite shared with the real system keeps each simulator honest. The quality gate runs on a developer's machine the checks that CI runs, as one command."
+body: "Simulators of the external systems that Loft depends on, and the quality gate that runs this repository's checks. Tests run Loft's own binaries, unchanged, against a simulator's scripted and repeatable behavior instead of the real system, and a contract suite shared with the real system keeps each simulator honest. The quality gate runs on a developer's machine the checks that CI runs, as one command, and the fixture cache builds each costly fixture of the tests once."
 featureGroups:
   - key: 01a12ff0-f5e5-7095-8fa8-24d892139560
     slug: simulators
@@ -25,6 +25,12 @@ featureGroups:
       - 01a255f9-8e83-77b7-a700-005827635379
       - 01a255f9-8e83-77b7-a700-006f868940ac
       - 01a255f9-8e83-77b7-a700-007b6be3e988
+  - key: 01a25685-e526-7457-aa06-e76e25544610
+    slug: fixture-cache
+    name: "Fixture cache"
+    body: "The library through which the tests build a costly fixture once and share it between their processes."
+    features:
+      - 01a25685-e526-7457-aa06-e7642ca0ffdc
 constraints:
   - key: 01a1d600-053b-77ad-8132-b982f4fbae63
     name: "The Software Plant's specification, code, tests and documentation in this repository shall be written in American English."

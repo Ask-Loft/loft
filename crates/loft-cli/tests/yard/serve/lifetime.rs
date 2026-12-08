@@ -15,7 +15,8 @@ use sha2::Digest;
 use software_plant::Clock;
 use yardlog_store::lock;
 
-use crate::common::served::{Served, first_document, free_port, within};
+use crate::common::eventually;
+use crate::common::served::{Served, first_document, free_port};
 use crate::common::yard::{ASK, EPOCH_TEXT, Yard, document};
 use crate::common::{EPOCH, Scratch, stderr};
 
@@ -361,7 +362,7 @@ fn a_newer_serve_asks_an_older_page_server_to_stop_and_serves_once_it_has() {
     let older = pretend_server(&yard, port, "0.0.1");
     let mut newer = yard.spawn(&["serve", "--port", &port.to_string()]);
     let stop = yard_home(&yard).join("stop.json");
-    assert!(within(Duration::from_secs(5), || stop.exists()));
+    assert!(eventually(|| stop.exists()));
     let request: Value = serde_json::from_slice(&fs::read(&stop).unwrap()).unwrap();
     assert_eq!(request["version"], VERSION);
     // The older one still holds its lock: the newer one does not serve the port yet.
@@ -408,10 +409,7 @@ fn serve_replace_asks_a_page_server_of_any_version_to_stop_and_serves_once_it_ha
         let running = pretend_server(&yard, port, version);
         let mut replacing = yard.spawn(&["serve", "--replace", "--port", &port.to_string()]);
         let stop = yard_home(&yard).join("stop.json");
-        assert!(
-            within(Duration::from_secs(5), || stop.exists()),
-            "{version}"
-        );
+        assert!(eventually(|| stop.exists()), "{version}");
         let request: Value = serde_json::from_slice(&fs::read(&stop).unwrap()).unwrap();
         assert_eq!(request["version"], VERSION, "{version}");
         assert_eq!(request["replace"], true, "{version}");

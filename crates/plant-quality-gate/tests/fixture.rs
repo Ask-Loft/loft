@@ -1,6 +1,7 @@
 //! A scratch repository in which the quality gate's binary runs, unchanged, with the git
 //! simulator and the toolchain simulator as the only programs on its search path.
 
+use std::collections::BTreeSet;
 use std::env;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -8,6 +9,8 @@ use std::process::{self, Command, Output};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use loft_ports::git::Git;
+use plant_quality_gate::Group;
+use plant_quality_gate::plan::plan;
 use software_plant::toolchain::{InstalledToolchain, ToolReply};
 use software_plant::{GitScenario, Installed, ToolchainScenario, git_executable};
 
@@ -84,6 +87,53 @@ pub fn simulated(scenario: &GitScenario, dir: &Path) -> Git {
     })
 }
 
+/// Writes at `root` a workspace manifest whose members are `names`, and a crate directory with
+/// its manifest for each.
+fn write_crates(root: &Path, names: &[&str]) {
+    let members: Vec<String> = names
+        .iter()
+        .map(|name| format!("    \"crates/{name}\",\n"))
+        .collect();
+    fs::write(
+        root.join("Cargo.toml"),
+        format!("[workspace]\nmembers = [\n{}]\n", members.concat()),
+    )
+    .unwrap();
+    for name in names {
+        let dir = root.join("crates").join(name);
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(
+            dir.join("Cargo.toml"),
+            format!("[package]\nname = \"{name}\"\n"),
+        )
+        .unwrap();
+    }
+}
+
+/// A workspace of crate manifests alone, whose plans a test reads in-process.
+pub struct Workspace(Scratch);
+
+impl Workspace {
+    /// A workspace named for the test `name`, holding `crates`.
+    pub fn new(name: &str, crates: &[&str]) -> Self {
+        let scratch = Scratch::new(name);
+        write_crates(scratch.path(), crates);
+        Self(scratch)
+    }
+
+    pub fn root(&self) -> &Path {
+        self.0.path()
+    }
+
+    /// The commands of a focused run after `paths` changed, running the tests of `group`, and
+    /// its notes, one per line.
+    pub fn focused(&self, paths: &[&str], group: Option<Group>) -> (Vec<String>, String) {
+        let changed: BTreeSet<String> = paths.iter().map(|path| (*path).to_owned()).collect();
+        let plan = plan(self.root(), Some(&changed), group);
+        (plan.commands(), plan.notes().join("\n"))
+    }
+}
+
 /// One scratch repository with its simulators.
 pub struct Fixture {
     pub root: PathBuf,
@@ -114,36 +164,10 @@ impl Fixture {
         }
     }
 
-    /// A repository with a crate directory for each of `crates`, in which the branch changed
-    /// `paths` since it left `develop`.
-    pub fn changed(name: &str, crates: &[&str], paths: &[&str]) -> Self {
-        let scenario = GitScenario::clean_on("feature")
-            .base("develop", BASE)
-            .changed_since("develop", paths);
-        Self::new(name, &scenario, &passing()).with_crates(crates)
-    }
-
     /// The same repository with a crate directory, holding its manifest, for each of `names`,
     /// each a member of the workspace.
     pub fn with_crates(self, names: &[&str]) -> Self {
-        let members: Vec<String> = names
-            .iter()
-            .map(|name| format!("    \"crates/{name}\",\n"))
-            .collect();
-        fs::write(
-            self.root.join("Cargo.toml"),
-            format!("[workspace]\nmembers = [\n{}]\n", members.concat()),
-        )
-        .unwrap();
-        for name in names {
-            let dir = self.root.join("crates").join(name);
-            fs::create_dir_all(&dir).unwrap();
-            fs::write(
-                dir.join("Cargo.toml"),
-                format!("[package]\nname = \"{name}\"\n"),
-            )
-            .unwrap();
-        }
+        write_crates(&self.root, names);
         self
     }
 
@@ -172,18 +196,6 @@ impl Fixture {
     /// Runs the gate with `args` from the repository's top directory.
     pub fn run_at_top(&self, args: &[&str]) -> Output {
         self.run(args, &self.root)
-    }
-
-    /// The lines a dry run with `args` printed, after it succeeded, and what it wrote on standard
-    /// error.
-    pub fn dry_run(&self, args: &[&str]) -> (Vec<String>, String) {
-        let output = self.run_at_top(args);
-        assert_eq!(output.status.code(), Some(0), "{output:?}");
-        let lines = String::from_utf8_lossy(&output.stdout)
-            .lines()
-            .map(str::to_owned)
-            .collect();
-        (lines, stderr(&output))
     }
 
     /// Each call of `program`, as the words of its arguments joined by spaces, in order.

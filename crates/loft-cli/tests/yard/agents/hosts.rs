@@ -299,14 +299,10 @@ fn a_lease_prevents_a_second_host_from_taking_over() {
         .0
         .join(".git/yard/leases")
         .join(format!("{key}.holder"));
-    let started = std::time::Instant::now();
-    while !holder.exists() {
-        if started.elapsed().as_secs() >= 10 {
-            first.kill().ok();
-            first.wait().ok();
-            panic!("the first host did not acquire its lease");
-        }
-        std::thread::sleep(std::time::Duration::from_millis(20));
+    if !crate::common::eventually(|| holder.exists()) {
+        first.kill().ok();
+        first.wait().ok();
+        panic!("the first host did not acquire its lease");
     }
     let (code, refused) = wait(&yard, "second", &key, &["--timeout", "0"]);
     first.kill().unwrap();

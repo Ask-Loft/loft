@@ -5,8 +5,9 @@ use std::time::Duration;
 use serde_json::{Value, json};
 use yardlog_store::lock;
 
-use crate::common::served::{LOOPBACK, Served, first_document, free_port, machine_address, within};
+use crate::common::served::{LOOPBACK, Served, first_document, free_port, machine_address};
 use crate::common::yard::Yard;
+use crate::common::{eventually, within};
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
@@ -97,9 +98,7 @@ fn listen_naming_the_unspecified_ipv6_address_in_any_form_exits_2_pointing_to_ev
     for unspecified in ["::", "::0", "0:0:0:0:0:0:0:0", "::ffff:0.0.0.0"] {
         let port = free_port().to_string();
         let mut child = yard.spawn(&["serve", "--port", &port, "--listen", unspecified]);
-        let ended = within(Duration::from_secs(10), || {
-            child.try_wait().unwrap().is_some()
-        });
+        let ended = eventually(|| child.try_wait().unwrap().is_some());
         if !ended {
             let _ = child.kill();
         }
@@ -183,9 +182,7 @@ fn serve_join_still_asks_a_page_server_of_an_older_version_to_stop_and_serves_in
     fs::write(dir.join("server.json"), older.to_string()).unwrap();
     let held = lock::lock(&dir.join("server.lock")).unwrap();
     let mut joining = yard.spawn(&["serve", "--port", &port.to_string(), "--join"]);
-    assert!(within(Duration::from_secs(5), || dir
-        .join("stop.json")
-        .exists()));
+    assert!(eventually(|| dir.join("stop.json").exists()));
     drop(held);
     let started = first_document(&mut joining);
     let _ = joining.kill();
@@ -212,11 +209,11 @@ fn serve_asks_a_page_server_that_took_the_lock_meanwhile_to_stop_as_well() {
             .and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok())
             .map(|request| request["target"].clone())
     };
-    assert!(within(Duration::from_secs(5), || target() == Some(json!(1))));
+    assert!(eventually(|| target() == Some(json!(1))));
     // Another page server takes the lock, names itself and removes the request as it serves.
     fs::write(dir.join("server.json"), named(2)).unwrap();
     fs::remove_file(&stop).unwrap();
-    assert!(within(Duration::from_secs(5), || target() == Some(json!(2))));
+    assert!(eventually(|| target() == Some(json!(2))));
     drop(held);
     let started = first_document(&mut replacing);
     let _ = replacing.kill();
@@ -333,9 +330,7 @@ fn serve_join_replacing_a_page_server_of_an_older_version_listens_on_the_recorde
         "--listen",
         "0.0.0.0",
     ]);
-    assert!(within(Duration::from_secs(5), || dir
-        .join("stop.json")
-        .exists()));
+    assert!(eventually(|| dir.join("stop.json").exists()));
     drop(held);
     let started = first_document(&mut joining);
     let reached = TcpStream::connect_timeout(
@@ -372,7 +367,7 @@ fn serve_waits_for_a_starting_page_server_to_give_its_port_and_compares_with_its
     assert!(!dir.join("stop.json").exists());
     named(json!({ "port": port, "pid": 2, "version": VERSION, "listen": ["0.0.0.0"] }));
     let stop = dir.join("stop.json");
-    assert!(within(Duration::from_secs(5), || {
+    assert!(eventually(|| {
         fs::read(&stop)
             .ok()
             .and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok())

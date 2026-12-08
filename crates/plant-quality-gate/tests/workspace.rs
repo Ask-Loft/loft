@@ -125,11 +125,22 @@ fn literals(text: &str) -> Vec<&str> {
         .collect()
 }
 
-/// Whether a source reads files from the repository's top directory.
+/// Whether a source reads files from the repository's top directory: it climbs from its crate's
+/// manifest, or joins paths to the free function `workspace()` or `root()` that names the top.
 fn reads_the_repository(text: &str) -> bool {
     (text.contains("CARGO_MANIFEST_DIR") && text.contains(".."))
-        || text.contains("workspace().join")
-        || text.contains("root().join")
+        || calls(text, "workspace().join")
+        || calls(text, "root().join")
+}
+
+/// Whether `text` holds `call` as a call of a free function, not of a method or a longer name.
+fn calls(text: &str, call: &str) -> bool {
+    text.match_indices(call).any(|(at, _)| {
+        text[..at]
+            .chars()
+            .next_back()
+            .is_none_or(|before| !(before == '.' || before == '_' || before.is_alphanumeric()))
+    })
 }
 
 /// The test sources of the crate in `dir`, each with its text: its integration tests, each
