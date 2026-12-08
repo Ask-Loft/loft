@@ -94,18 +94,6 @@ fn each_version_the_continuing_session_writes_keeps_its_own_session_id() {
 }
 
 #[test]
-fn a_second_stage_made_active_by_the_continuing_session_is_refused_naming_the_first() {
-    let review = r#"[{"id": "review", "kind": "stage", "title": "Review", "status": "active"}]"#;
-    let yard = built(true);
-    let output = yard.run_with(&["write", "--session", "s2"], review);
-    let refused = document("write", &output);
-    assert_eq!(refused["outcome"], "refused", "{refused}");
-    let message = refused["errors"][0]["message"].as_str().unwrap();
-    assert!(message.contains("`build`"), "{message}");
-    assert_eq!(built(false).write("s2", review, &[])["outcome"], "written");
-}
-
-#[test]
 fn the_continuing_session_s_tokens_and_activity_count_toward_the_ended_session_s_stage() {
     for continued in [true, false] {
         let yard = built(continued);

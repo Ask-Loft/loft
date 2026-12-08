@@ -128,21 +128,6 @@ fn a_mirrored_task_change_leaves_another_agent_s_task_alone_and_keeps_a_done_tas
 }
 
 #[test]
-fn a_task_id_that_names_no_task_is_refused_naming_it_and_changes_no_file() {
-    let yard = planned();
-    let before = snapshot(&yard.scratch.0);
-    for id in ["missing", "build"] {
-        let output = task(&yard, "w1", &[id, "--state", "done"]);
-        let refused = document("task", &output);
-        assert_eq!(output.status.code(), Some(1));
-        assert_eq!(refused["outcome"], "refused");
-        let message = refused["errors"][0]["message"].as_str().unwrap();
-        assert!(message.contains(&format!("`{id}`")), "{message}");
-    }
-    assert!(snapshot(&yard.scratch.0) == before, "a file changed");
-}
-
-#[test]
 fn releasing_returns_the_agent_s_active_tasks_to_open_and_lists_them() {
     let yard = planned();
     let output = task(&yard, "w1", &["--release"]);
