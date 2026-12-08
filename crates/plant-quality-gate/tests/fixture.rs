@@ -164,6 +164,8 @@ impl Workspace {
 pub struct Fixture {
     pub root: PathBuf,
     pub tools: InstalledToolchain,
+    /// The temporary directory the gate runs with, where it keeps the lock of the test step.
+    pub tmp: PathBuf,
     git: Installed,
     _scratch: Scratch,
 }
@@ -175,7 +177,7 @@ impl Fixture {
         let scratch = Scratch::new(name);
         let base = scratch.path();
         let root = base.join("repository");
-        for dir in ["git", "tools"] {
+        for dir in ["git", "tools", "tmp"] {
             fs::create_dir_all(base.join(dir)).unwrap();
         }
         fs::create_dir_all(root.join(PAGE_TESTS).join("node_modules")).unwrap();
@@ -188,6 +190,7 @@ impl Fixture {
             git: git.install(&base.join("git")),
             tools,
             root,
+            tmp: base.join("tmp"),
             _scratch: scratch,
         }
     }
@@ -205,8 +208,9 @@ impl Fixture {
         self
     }
 
-    /// Runs the gate with `args` from `dir`, a directory of the repository.
-    pub fn run(&self, args: &[&str], dir: &Path) -> Output {
+    /// The gate with `args`, to run from `dir`, a directory of the repository, with the
+    /// simulators first on its search path and a temporary directory of its own.
+    pub fn command(&self, args: &[&str], dir: &Path) -> Command {
         let mut command = Command::new(env!("CARGO_BIN_EXE_plant-quality-gate"));
         self.git.apply(&mut command);
         self.tools.apply(&mut command);
@@ -215,10 +219,15 @@ impl Fixture {
         fs::create_dir_all(dir).unwrap();
         command
             .env("PATH", path)
+            .env("TMPDIR", &self.tmp)
             .args(args)
-            .current_dir(dir)
-            .output()
-            .unwrap()
+            .current_dir(dir);
+        command
+    }
+
+    /// Runs the gate with `args` from `dir`, a directory of the repository.
+    pub fn run(&self, args: &[&str], dir: &Path) -> Output {
+        self.command(args, dir).output().unwrap()
     }
 
     /// Runs the gate with `args` from the repository's top directory.

@@ -10,6 +10,8 @@ pub mod plan;
 mod run;
 pub mod selection;
 pub mod steps;
+mod turn;
 
 pub use plan::Group;
 pub use run::{Options, gate};
+pub use turn::TESTS_LOCK;

@@ -13,6 +13,7 @@ use loft_ports::git::Git;
 use crate::changes::{Refusal, changed_paths, top_level};
 use crate::plan::{Group, Planned, plan};
 use crate::steps::Need;
+use crate::turn;
 
 /// What a run of the gate was asked to do.
 #[derive(Debug, Clone, Default)]
@@ -169,6 +170,11 @@ pub fn gate(
     }
     let mut failures = Vec::new();
     for planned in &plan.steps {
+        let _turn = if planned.step.tests {
+            turn::take(&root, err)?
+        } else {
+            None
+        };
         writeln!(err, "==> {}", planned.shown())?;
         if let Err(failure) = run_step(&root, planned) {
             failures.push((planned, failure));

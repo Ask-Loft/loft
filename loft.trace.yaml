@@ -26412,6 +26412,33 @@ links:
       - file: "crates/plant-quality-gate/tests/run.rs"
         name: "without_options_the_test_step_runs_every_test_of_the_workspace"
         body: 7a195d45bb351e084806a59499f888f83ffa79d08b054bd6135b3efd8017a677
+  - node: 01a25769-5c33-70f3-947d-628f7115f025
+    reviewed: cedd3f6928aba5c04f49e88e1b3e50a42057dea8780a89375ac774fa6c5199ac
+    tests:
+      - file: "crates/plant-quality-gate/tests/turns.rs"
+        name: "a_second_gate_waits_for_the_first_s_tests_naming_its_directory_and_then_runs_its_own"
+        body: c8b824f5455c95c76d582e217bd84aeb8e0d1ecddf7e5a79adf5d33fe4b72704
+  - node: 01a25769-5c33-70f3-947d-6290547137a3
+    reviewed: 0423a31b1aeddd16ed1a6bf05a06d073ec6c8d86f6ab2e3da120670b1a6c5979
+    tests:
+      - file: "crates/plant-quality-gate/tests/turns.rs"
+        name: "a_second_gate_waits_for_the_first_s_tests_naming_its_directory_and_then_runs_its_own"
+        body: c8b824f5455c95c76d582e217bd84aeb8e0d1ecddf7e5a79adf5d33fe4b72704
+  - node: 01a25769-5c33-70f3-947d-62918603b9d3
+    reviewed: 3f56d1feb917d6e63d7c023ef5a89c0853a8704319e6aa14a5cb1c1ff116efa8
+    tests:
+      - file: "crates/plant-quality-gate/tests/turns.rs"
+        name: "a_test_step_that_failed_holds_back_no_other_gate"
+        body: 4453641b3e2b3680e389022d82ca8ff408411c1265bf48ce75846a319afe627c
+      - file: "crates/plant-quality-gate/tests/turns.rs"
+        name: "a_gate_stopped_during_its_test_step_holds_back_no_other_gate"
+        body: 2e669bbbffaaef8a0c47001454e00e6d61d7b6c6d1609b09733c26e7daadb744
+  - node: 01a25769-5c33-70f3-947d-62925cc092f4
+    reviewed: 7c8b6d50864e25340a47ad4f212d42b1cbf76833d668b6c5946305649b0b8a85
+    tests:
+      - file: "crates/plant-quality-gate/tests/turns.rs"
+        name: "a_dry_run_waits_for_no_other_gate"
+        body: dc73220f48ea3aef2624de2682ba975823d7ef98f65eaa20f0ec67806da1e08d
   - node: 01a255f9-8e83-77b7-a700-008b55b3bd24
     reviewed: 9c07bbcc0edc45017a470e95b38af15b2239d7de57a1cf6bf9a38d8e01b368d6
     tests:
