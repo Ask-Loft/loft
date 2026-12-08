@@ -217,7 +217,7 @@ requirements:
       shall: "show the stages of the branch's Yard Log as a list in their order beside a pane of the stage chosen, the list giving each stage's title, its status and the agent that owns it, and the pane the stage's goal and each of its blocks in full."
     criteria:
       - key: 01a1646f-546d-7042-befd-eb2917150250
-        name: "In the list, each `active` stage and the stage chosen are open to their blocks and every other stage is folded, unless the person chose otherwise."
+        name: "In the list, each `active` stage and the stage chosen are open to their blocks and every other stage is folded, unless the person chose otherwise or the stage was open already."
       - key: 01a1646f-546d-7042-befd-eb2a277e3a0d
         name: "The person can fold each stage of the list to its row and open it to list its blocks, each by its kind and its title."
       - key: 01a1a7a4-51ce-73b8-bd34-87b8cfafd33f
@@ -278,17 +278,34 @@ requirements:
       shall: "keep in the browser, for each Yard Log, each fold the person opened or closed and the Feature Group they opened in each spec-change view, and draw them so again after a change and after a reload."
     criteria:
       - key: 01a1690b-2c9b-7594-809f-4a8b682c03f5
-        name: "A fold the person opened or closed, of a stage, of a block or of a Loft view, stays so when a change draws the page again."
+        name: "Every fold the person opened or closed, of a stage, of a block, of a Loft view, of an Assembly's record or of the consultation's tables, stays so when a change draws the page again."
       - key: 01a1690b-2c9b-7594-809f-4a8c73851ca5
         name: "A fold the person opened or closed stays so after a reload of the page."
       - key: 01a1690b-2c9b-7594-809f-4a8d7ad2d600
         name: "The Feature Group the person opened in a spec-change view is open again after a reload of the page."
       - key: 01a1690b-2c9b-7594-809f-4a8ed8751bc7
-        name: "A stage the person folded or opened takes its default again once its status changes: open while active, folded otherwise."
+        name: "A stage the person folded takes its default again once its status changes: open while active, folded otherwise."
       - key: 01a1690b-2c9b-7594-809f-4a8fd5152b89
         name: "The browser keeps a fold only while it differs from its default, and only while its block is in its Yard Log."
+      - key: 01a25566-9f8b-7584-9812-a5fb1034c123
+        name: "The folds of the stations and cycles of an Assembly that the person left are kept while another is shown, and drawn so again once the person comes back to it."
       - key: 01a1690b-2c9b-7594-809f-4a9086940336
         name: "The browser keeps the folds, the Feature Groups and the Gantt chart's scroll of the 30 Yard Logs opened last, and forgets those of the others."
+  - key: 01a25566-9f8b-7584-9812-a5fc34048cfa
+    statement:
+      form: ubiquitous
+      system: "The page"
+      shall: "fold nothing that is open but by the person's own act: their fold of it, or their pick of a station on an Assembly's line, which folds the intent and the spec diff."
+    body: "The person keeps in view what they opened while the agents work: no change that draws the page again takes it away."
+    criteria:
+      - key: 01a25566-9f8b-7584-9812-a5fde27856a5
+        name: "A stage open in the list stays open when its status changes, until the person folds it."
+      - key: 01a25566-9f8b-7584-9812-a5fec49b9e28
+        name: "A stage open in the list because it was chosen stays open when the person chooses another stage or block."
+      - key: 01a25566-9f8b-7584-9812-a5ff77badd79
+        name: "A fold open by its default stays open when a change makes its default folded, as a rule's group of findings does once the branch introduces none of its findings."
+      - key: 01a25566-9f8b-7584-9812-a6003cd99ae0
+        name: "A fold the page kept open stays open after a reload of the page, as one the person opened does."
   - key: 01a1646f-546d-7042-befd-eb2eef98b18f
     statement:
       form: ubiquitous
