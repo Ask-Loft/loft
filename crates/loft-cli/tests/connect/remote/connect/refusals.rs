@@ -13,11 +13,11 @@ use software_plant::BrowserScenario;
 use software_plant::remote::{Metadata, Remote, RemoteScenario, document_path, misstated_root};
 
 use super::{assert_nothing_written, head_of, published, set};
+use crate::common::eventually;
 use crate::common::remote::calls::call;
 use crate::common::remote::oauth::{named_elsewhere, parameter};
 use crate::common::remote::signed_in::{granted, keep, name_remote};
 use crate::common::remote::{history, signed_in};
-use crate::common::served::eventually;
 use crate::common::tree;
 
 #[test]

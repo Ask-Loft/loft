@@ -113,17 +113,28 @@ fn the_smoke_check_runs_loft_from_the_tarballs_and_reports_its_version() {
 #[test]
 fn the_smoke_check_fails_where_the_packed_binary_cannot_run() {
     let scratch = Scratch::empty();
-    // The tarballs are copied out of the fixture cache, which no test writes.
+    // The fixture cache is never written: the other platforms' tarballs are linked from it, or
+    // copied where the scratch directory lies on another file system, and this machine's is
+    // packed anew beside them.
+    let name = format!("loft-{}", host());
     let out = scratch.0.join("out");
     fs::create_dir_all(&out).unwrap();
     for entry in fs::read_dir(assembled()).unwrap() {
         let path = entry.unwrap().path();
-        fs::copy(&path, out.join(path.file_name().unwrap())).unwrap();
+        if path.file_name().unwrap() != format!("{name}.tgz").as_str() {
+            let to = out.join(path.file_name().unwrap());
+            fs::hard_link(&path, &to)
+                .or_else(|_| fs::copy(&path, &to).map(drop))
+                .unwrap();
+        }
     }
-    let name = format!("loft-{}", host());
     let staged = scratch.0.join("repack");
     fs::create_dir_all(&staged).unwrap();
-    fs::rename(unpacked(&scratch, &out, &name), staged.join("package")).unwrap();
+    fs::rename(
+        unpacked(&scratch, &assembled(), &name),
+        staged.join("package"),
+    )
+    .unwrap();
     let binary = staged.join("package/bin/loft");
     fs::set_permissions(&binary, fs::Permissions::from_mode(0o644)).unwrap();
     let packed = Command::new("tar")
@@ -165,7 +176,7 @@ fn the_binary_reads_the_standard_input_given_to_the_launcher() {
 #[test]
 fn npm_installs_the_platform_binary_executable() {
     let scratch = Scratch::empty();
-    let out = assembled_with(Path::new(env!("CARGO_BIN_EXE_loft")));
+    let out = assembled();
     let project = scratch.0.join("installed");
     fs::create_dir_all(&project).unwrap();
     fs::write(

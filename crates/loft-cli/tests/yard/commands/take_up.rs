@@ -8,7 +8,7 @@ use serde_json::json;
 use software_plant::Clock;
 
 use crate::common::EPOCH;
-use crate::common::yard::{BRANCH, Yard, send, wait};
+use crate::common::yard::{BRANCH, Yard, send, until_leased, wait};
 
 /// Records `session` as heard at `at`, as the page server records the beat of its mod.
 fn heard(yard: &Yard, session: &str, at: &str) {
@@ -114,16 +114,7 @@ fn a_subagent_of_another_session_does_not_take_up_a_submission() {
 fn two_sessions_on_one_branch_never_both_wait_on_one_submission() {
     let (yard, submission) = sent_then(61);
     let mut taking = yard.spawn(&["wait", "--session", "s2", "--submission", &submission]);
-    let holder = yard
-        .scratch
-        .0
-        .join(".git/yard/leases")
-        .join(format!("{submission}.holder"));
-    let started = std::time::Instant::now();
-    while !holder.exists() {
-        assert!(started.elapsed().as_secs() < 10, "no wait took the lease");
-        std::thread::sleep(std::time::Duration::from_millis(20));
-    }
+    until_leased(&yard, &submission);
     let (code, refused) = wait(&yard, "s3", &submission, &["--timeout", "0"]);
     taking.kill().unwrap();
     taking.wait().unwrap();

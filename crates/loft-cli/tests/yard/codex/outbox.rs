@@ -6,7 +6,8 @@ use std::fs;
 
 use serde_json::{Value, json};
 
-use crate::common::served::{Served, eventually};
+use crate::common::eventually;
+use crate::common::served::Served;
 use crate::common::yard::events::{event, post};
 use crate::common::yard::{ASK, BRANCH, Yard};
 use crate::yard::codex::{hook, queue, state, watch};

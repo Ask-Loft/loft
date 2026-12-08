@@ -1,12 +1,9 @@
 //! Putting a simulator in front of the binary under test.
 
-use std::collections::hash_map::DefaultHasher;
 use std::env;
 use std::fs;
-use std::hash::Hasher;
-use std::io;
 use std::path::{Path, PathBuf};
-use std::process::{self, Command};
+use std::process::Command;
 use std::sync::OnceLock;
 
 use plant_fixture_cache::{Inputs, cached};
@@ -16,10 +13,9 @@ use crate::git::{GitScenario, LOCKS_FILE, SCENARIO_ENV};
 /// How often a build is retried when another test process is re-linking its output.
 const ATTEMPTS: usize = 5;
 
-/// The simulator's `git` executable, built on first use by the Cargo that builds the tests and
-/// copied, named by its content, to a directory of its own beside Cargo's output. Cargo re-links
-/// its own output on every build, even one with nothing to do, so test processes building at
-/// once would otherwise run a file that is briefly missing.
+/// The simulator's `git` executable, built on first use by the Cargo that builds the tests into
+/// the fixture cache, in a directory of its own: a search path that names the directory finds no
+/// other simulator there.
 ///
 /// # Panics
 ///
@@ -29,7 +25,7 @@ pub fn git_executable() -> &'static Path {
     &executables()[0]
 }
 
-/// The browser simulator's executable, built and copied as [`git_executable`] is.
+/// The browser simulator's executable, built and kept as [`git_executable`] is.
 ///
 /// # Panics
 ///
@@ -39,7 +35,7 @@ pub fn browser_executable() -> &'static Path {
     &executables()[1]
 }
 
-/// The toolchain simulator's executable, built and copied as [`git_executable`] is.
+/// The toolchain simulator's executable, built and kept as [`git_executable`] is.
 ///
 /// # Panics
 ///
@@ -52,10 +48,10 @@ pub fn toolchain_executable() -> &'static Path {
 /// The simulators, by the names of their binaries.
 const NAMES: [&str; 3] = ["git", "browser", "toolchain"];
 
-/// The simulators' executables, `git`, `browser` and `toolchain`. A test process finds them in
-/// the fixture cache's entry for its own test binary, which the first process of that binary
-/// fills by building them in one run of Cargo: every process running Cargo would queue on its
-/// build lock. The entry's inputs are what can change the executables without relinking the test
+/// The simulators' executables, `git`, `browser` and `toolchain`, each at `<name>/<name>` in the
+/// fixture cache's entry for the running test binary. The first process of that binary fills it
+/// by building them in one run of Cargo: every process running Cargo would queue on its build
+/// lock. The entry's inputs are what can change the executables without relinking the test
 /// binary, the simulators' `src/bin` files, and the test binary itself, which relinks whenever
 /// the simulators' library or anything beneath it changes.
 fn executables() -> &'static [PathBuf; 3] {
@@ -65,58 +61,32 @@ fn executables() -> &'static [PathBuf; 3] {
         let name = exe
             .file_name()
             .map_or_else(String::new, |n| n.to_string_lossy().into_owned());
-        let entry = cached(&format!("software-plant-{name}"), &inputs(&exe), |dir| {
-            let named: Vec<String> = built()
-                .iter()
-                .map(|path| path.display().to_string())
-                .collect();
-            fs::write(dir.join(LISTED), named.join("\n")).expect("the executables are listed");
-        });
-        listed(&entry).unwrap_or_else(built)
+        let meta = fs::metadata(&exe).expect("the running test's executable is read");
+        let stamp = format!("{} {:?}", meta.len(), meta.modified().ok());
+        let inputs = Inputs::default()
+            .bytes("test binary", stamp.as_bytes())
+            .tree(&Path::new(env!("CARGO_MANIFEST_DIR")).join("src/bin"));
+        let entry = cached(&format!("software-plant-{name}"), &inputs, copied);
+        NAMES.map(|name| entry.join(name).join(name))
     })
 }
 
-/// The file of a cache entry that names the executables, one per line in the order of [`NAMES`].
-const LISTED: &str = "executables";
-
-/// What the executables are built from, beyond what the test binary `exe` links.
-fn inputs(exe: &Path) -> Inputs {
-    let meta = fs::metadata(exe).expect("the running test's executable is read");
-    let stamp = format!("{} {:?}", meta.len(), meta.modified().ok());
-    let mut inputs = Inputs::default().bytes("test binary", stamp.as_bytes());
-    let bin = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/bin");
-    let mut sources: Vec<PathBuf> = fs::read_dir(&bin)
-        .expect("the simulators' sources are read")
-        .map(|entry| entry.expect("the simulators' sources are read").path())
-        .collect();
-    sources.sort();
-    for source in sources {
-        inputs = inputs.file(&source);
-    }
-    inputs
-}
-
-/// The executables the cache entry names, where each is still there.
-fn listed(entry: &Path) -> Option<[PathBuf; 3]> {
-    let text = fs::read_to_string(entry.join(LISTED)).ok()?;
-    let paths: Vec<PathBuf> = text.lines().map(PathBuf::from).collect();
-    let paths: [PathBuf; 3] = paths.try_into().ok()?;
-    paths.iter().all(|path| path.is_file()).then_some(paths)
-}
-
-/// The simulators built in one run of Cargo and copied, each named by its content, retried while
-/// another process re-links Cargo's output.
-fn built() -> [PathBuf; 3] {
+/// Builds the simulators in one run of Cargo and copies each to `<name>/<name>` in `dir`, retried
+/// while another test binary's Cargo re-links their output: Cargo re-links on every build, even
+/// one with nothing to do, so the file can be briefly missing.
+fn copied(dir: &Path) {
     let mut last = None;
     for _ in 0..ATTEMPTS {
-        let built = build(NAMES);
-        let copies: io::Result<Vec<PathBuf>> = built
+        let copies = build(NAMES)
             .iter()
             .zip(NAMES)
-            .map(|(path, name)| stable_copy(path, name))
-            .collect();
+            .try_for_each(|(built, name)| {
+                let own = dir.join(name);
+                fs::create_dir_all(&own)?;
+                fs::copy(built, own.join(name)).map(drop)
+            });
         match copies {
-            Ok(copies) => return copies.try_into().expect("one copy for each simulator"),
+            Ok(()) => return,
             Err(error) => last = Some(error),
         }
     }
@@ -156,27 +126,6 @@ fn build<const N: usize>(names: [&str; N]) -> [PathBuf; N] {
             .and_then(|message| message["executable"].as_str().map(PathBuf::from))
             .expect("cargo names the simulator's executable")
     })
-}
-
-/// Copies the executable to `software-plant/<content>/<name>` beside it, unless a copy of the same
-/// content is there already, and names the copy.
-fn stable_copy(built: &Path, name: &str) -> io::Result<PathBuf> {
-    let bytes = fs::read(built)?;
-    let mut hasher = DefaultHasher::new();
-    hasher.write(&bytes);
-    let dir = built
-        .parent()
-        .expect("the executable lies in a directory")
-        .join("software-plant")
-        .join(format!("{:016x}", hasher.finish()));
-    let path = dir.join(name);
-    if !path.is_file() {
-        fs::create_dir_all(&dir)?;
-        let partial = dir.join(format!("{name}.{}.partial", process::id()));
-        fs::copy(built, &partial)?;
-        fs::rename(&partial, &path)?;
-    }
-    Ok(path)
 }
 
 /// A scenario written into a directory, with the simulator first on the search path.

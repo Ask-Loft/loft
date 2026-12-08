@@ -50,6 +50,41 @@ fn a_file_input_is_read_so_that_a_changed_file_gives_a_new_entry() {
 }
 
 #[test]
+fn a_copy_of_a_file_elsewhere_gives_the_same_entry_as_the_file() {
+    let scratch = Scratch::new("copy");
+    let cache = Cache::at(&scratch.path().join("cache"));
+    for dir in ["here", "there"] {
+        fs::create_dir_all(scratch.path().join(dir)).unwrap();
+        fs::write(scratch.path().join(dir).join("binary"), "one").unwrap();
+    }
+    let file = |dir: &str| Inputs::default().file(&scratch.path().join(dir).join("binary"));
+    let first = cache.entry("copy", &file("here"), |_| {});
+    let second = cache.entry("copy", &file("there"), |_| panic!("built again"));
+    assert_eq!(first, second);
+}
+
+#[test]
+fn a_tree_input_reads_every_file_beneath_its_directory_wherever_the_directory_lies() {
+    let scratch = Scratch::new("tree");
+    let cache = Cache::at(&scratch.path().join("cache"));
+    let write = |dir: &str, text: &str| {
+        let nested = scratch.path().join(dir).join("lib");
+        fs::create_dir_all(&nested).unwrap();
+        fs::write(scratch.path().join(dir).join("top"), "top").unwrap();
+        fs::write(nested.join("deep"), text).unwrap();
+    };
+    let tree = |dir: &str| Inputs::default().tree(&scratch.path().join(dir));
+    write("here", "one");
+    write("there", "one");
+    let first = cache.entry("tree", &tree("here"), |_| {});
+    let same = cache.entry("tree", &tree("there"), |_| panic!("built again"));
+    write("there", "two");
+    let changed = cache.entry("tree", &tree("there"), |_| {});
+    assert_eq!(first, same);
+    assert_ne!(first, changed);
+}
+
+#[test]
 fn building_an_entry_removes_the_entries_of_the_same_name_that_other_inputs_gave() {
     let scratch = Scratch::new("newest");
     let cache = Cache::at(scratch.path());

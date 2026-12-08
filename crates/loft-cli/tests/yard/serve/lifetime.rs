@@ -15,7 +15,8 @@ use sha2::Digest;
 use software_plant::Clock;
 use yardlog_store::lock;
 
-use crate::common::served::{Served, eventually, first_document, free_port};
+use crate::common::eventually;
+use crate::common::served::{Served, first_document, free_port};
 use crate::common::yard::{ASK, EPOCH_TEXT, Yard, document};
 use crate::common::{EPOCH, Scratch, stderr};
 

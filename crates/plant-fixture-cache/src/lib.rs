@@ -5,7 +5,7 @@
 //! nextest runs each test in a process of its own, so a fixture kept in a `OnceLock` is built
 //! again by every test; an entry of this cache is built once for all of them. An entry lives at
 //! `<root>/<name>/<digest of the inputs>`. Its builder holds the name's lock, builds into a
-//! directory whose name starts with `.building-` and renames it into place, so no process ever
+//! directory named `.building` and renames it into place, so no process ever
 //! sees half an entry. Under the same lock it removes the name's other entries and whatever an
 //! interrupted build left behind, so a name keeps its newest entry alone. Inputs that differ
 //! between the tests of one run belong in the name, not only in the inputs.
@@ -17,14 +17,14 @@ use std::collections::hash_map::DefaultHasher;
 use std::env;
 use std::fs::{self, File};
 use std::hash::Hasher;
+use std::io::{ErrorKind, Read};
 use std::path::{Path, PathBuf};
-use std::process;
-use std::time::{SystemTime, UNIX_EPOCH};
 
 /// The file under a name's directory whose lock its builders take.
 const LOCK: &str = ".lock";
-/// The start of the name of a directory being built.
-const BUILDING: &str = ".building-";
+/// The directory an entry is built in. Only the name's lock holder builds, and it clears what
+/// an interrupted build left before it starts, so one name serves every build.
+const BUILDING: &str = ".building";
 
 /// What a fixture is built from: each input is labeled and its bytes added to one digest.
 #[derive(Debug, Clone, Default)]
@@ -41,16 +41,57 @@ impl Inputs {
         self
     }
 
-    /// The same inputs with the content of the file at `path` added, labeled by its path.
+    /// The same inputs with the content of the file at `path` added, labeled by its file name,
+    /// so that a copy of the file elsewhere gives the same inputs. The file is read a piece at
+    /// a time: a fixture is often built from a binary of tens of megabytes.
     ///
     /// # Panics
     ///
     /// The file cannot be read.
     #[must_use]
     pub fn file(self, path: &Path) -> Self {
-        let bytes = fs::read(path)
-            .unwrap_or_else(|error| panic!("{} cannot be read: {error}", path.display()));
-        self.bytes(&path.display().to_string(), &bytes)
+        let label = path
+            .file_name()
+            .map_or_else(String::new, |name| name.to_string_lossy().into_owned());
+        self.content(&label, path)
+    }
+
+    /// The same inputs with every file beneath the directory `dir` added in a stable order, each
+    /// labeled by its path below `dir`.
+    ///
+    /// # Panics
+    ///
+    /// The directory or one of its files cannot be read.
+    #[must_use]
+    pub fn tree(self, dir: &Path) -> Self {
+        let mut files = Vec::new();
+        beneath(dir, &mut files);
+        files.sort();
+        files.iter().fold(self, |inputs, path| {
+            let label = path.strip_prefix(dir).unwrap_or(path).display().to_string();
+            inputs.content(&label, path)
+        })
+    }
+
+    /// The same inputs with the content of the file at `path`, labeled `label`, added.
+    fn content(mut self, label: &str, path: &Path) -> Self {
+        let mut file = File::open(path).unwrap_or_else(|error| unreadable(path, &error));
+        let length = file
+            .metadata()
+            .unwrap_or_else(|error| unreadable(path, &error))
+            .len();
+        self.0.write_usize(label.len());
+        self.0.write(label.as_bytes());
+        self.0.write_u64(length);
+        let mut piece = vec![0; 1 << 16];
+        loop {
+            match file.read(&mut piece) {
+                Ok(0) => return self,
+                Ok(read) => self.0.write(&piece[..read]),
+                Err(error) if error.kind() == ErrorKind::Interrupted => {}
+                Err(error) => unreadable(path, &error),
+            }
+        }
     }
 
     /// The digest that names the inputs' entry.
@@ -112,7 +153,7 @@ impl Cache {
             return entry;
         }
         clear(&dir);
-        let building = Building(dir.join(format!("{BUILDING}{}-{}", process::id(), nanos())));
+        let building = Building(dir.join(BUILDING));
         fs::create_dir_all(&building.0).expect("the entry's directory is created");
         build(&building.0);
         fs::rename(&building.0, &entry).expect("the built entry is put in place");
@@ -145,9 +186,19 @@ impl Drop for Building {
     }
 }
 
-/// The nanoseconds of the current second, which keep two builds of one process apart.
-fn nanos() -> u32 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map_or(0, |time| time.subsec_nanos())
+/// Every file beneath the directory `dir`, added to `files`.
+fn beneath(dir: &Path, files: &mut Vec<PathBuf>) {
+    for item in fs::read_dir(dir).unwrap_or_else(|error| unreadable(dir, &error)) {
+        let path = item.unwrap_or_else(|error| unreadable(dir, &error)).path();
+        if path.is_dir() {
+            beneath(&path, files);
+        } else {
+            files.push(path);
+        }
+    }
+}
+
+/// Stops the test: an input at `path` cannot be read.
+fn unreadable(path: &Path, error: &std::io::Error) -> ! {
+    panic!("{} cannot be read: {error}", path.display())
 }

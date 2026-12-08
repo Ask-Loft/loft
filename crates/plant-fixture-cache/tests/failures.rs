@@ -37,7 +37,7 @@ fn after_a_build_that_panics_no_entry_exists_and_the_next_request_builds_the_ent
 fn a_directory_that_an_interrupted_build_left_behind_is_never_given_as_an_entry() {
     let scratch = Scratch::new("interrupted");
     let cache = Cache::at(scratch.path());
-    let left = scratch.path().join("interrupted").join(".building-1");
+    let left = scratch.path().join("interrupted").join(".building");
     fs::create_dir_all(&left).unwrap();
     fs::write(left.join("half"), "written").unwrap();
     let entry = cache.entry("interrupted", &Inputs::default(), |dir| {

@@ -31,7 +31,7 @@ fn real_codex_hooks_record_native_tool_activity_without_a_remote_model() {
     );
     let server = repo.0.home().join(".yard/server.lock");
     assert!(
-        crate::common::served::eventually(|| !server.exists() || !lock::is_held(&server).unwrap()),
+        crate::common::eventually(|| !server.exists() || !lock::is_held(&server).unwrap()),
         "Codex left its page-server child running"
     );
 }

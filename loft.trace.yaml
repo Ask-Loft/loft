@@ -19043,7 +19043,7 @@ links:
         body: 8b1f4907ada36fd31de2f25007f04d95a26fdf1ae83601b99445ce7e3e678c00
       - file: "crates/loft-cli/tests/release/npm.rs"
         name: "the_smoke_check_fails_where_the_packed_binary_cannot_run"
-        body: 91f99971ac16bf23ddefbcf6961bc38285c9ebde3932cfc6636f80fcaef17796
+        body: 6519733510322d11adadd25484ed1b72bb0d50e07d5d7f11538e51a9b44022eb
   - node: 01a13804-d7aa-7131-91ff-bee8aea3f91b
     reviewed: 1591cc46e9b3c333dc3a2a75d17133de6f9ce4a38d591a81b41e31fbcef90bd0
     tests:
@@ -19055,7 +19055,7 @@ links:
         body: 8b1f4907ada36fd31de2f25007f04d95a26fdf1ae83601b99445ce7e3e678c00
       - file: "crates/loft-cli/tests/release/npm.rs"
         name: "the_smoke_check_fails_where_the_packed_binary_cannot_run"
-        body: 91f99971ac16bf23ddefbcf6961bc38285c9ebde3932cfc6636f80fcaef17796
+        body: 6519733510322d11adadd25484ed1b72bb0d50e07d5d7f11538e51a9b44022eb
   - node: 01a1e77a-e2ce-77cd-8ba9-f5fadfc54bd8
     reviewed: e71afc5aa667fe8951f9ae14afaffdfa508e3920a79e9a9a5f838bb9139d586f
     tests:
@@ -19151,7 +19151,7 @@ links:
         body: 26657ab1857ece5781398c33678b1c172105220db04e99fe6911efd2960a7023
       - file: "crates/loft-cli/tests/release/npm.rs"
         name: "npm_installs_the_platform_binary_executable"
-        body: 75704936f25d2bd2f6d3133b1fa828970000f379cbacc7ceae77c8ec57a372c4
+        body: 14279282be99f3ed56f4c99d6f278484ae7949f2a88fa49ef370cea08704a9a9
   - node: 01a13acd-2cac-7382-9410-cfb8f4b00d96
     reviewed: c230d465fda76c3bd3e0b4325c0508d422311c8ad0233fc7bacfda7d96cfad50
     tests:
@@ -19211,7 +19211,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/release/npm.rs"
         name: "npm_installs_the_platform_binary_executable"
-        body: 75704936f25d2bd2f6d3133b1fa828970000f379cbacc7ceae77c8ec57a372c4
+        body: 14279282be99f3ed56f4c99d6f278484ae7949f2a88fa49ef370cea08704a9a9
   - node: 01a136db-1a3d-7739-a3f4-9ad770100c3e
     reviewed: ccd483cd4865f4562a5795351b31a9c023d9cd21276df26836c785db4e83d920
     tests:
@@ -26409,6 +26409,9 @@ links:
       - file: "crates/plant-fixture-cache/tests/entries.rs"
         name: "two_requests_for_one_name_with_the_same_inputs_build_the_fixture_once_and_give_the_same_entry"
         body: 7062a23fd4127c88470e1ee5db660efc9f14784c8561269363fb06025da28f7f
+      - file: "crates/plant-fixture-cache/tests/entries.rs"
+        name: "a_copy_of_a_file_elsewhere_gives_the_same_entry_as_the_file"
+        body: 2883856aa8b1173a75071114346348fd32939b7315ad480b899ac6bb65aca7a8
   - node: 01a25685-e526-7457-aa06-e767b60269d9
     reviewed: 40d9a43bbd4610ae92f96b4e585a7626a7b068feb67b9df1f1f576766555834b
     tests:
@@ -26418,6 +26421,9 @@ links:
       - file: "crates/plant-fixture-cache/tests/entries.rs"
         name: "a_file_input_is_read_so_that_a_changed_file_gives_a_new_entry"
         body: 976da0bc7b7707911b9bbe20c37753d3a5589e804f742b496ee6e31a507b0b87
+      - file: "crates/plant-fixture-cache/tests/entries.rs"
+        name: "a_tree_input_reads_every_file_beneath_its_directory_wherever_the_directory_lies"
+        body: 5c14374d3752d44f43198f686f567a79c25ecd7a6c252886d96c72d0eeac5d91
   - node: 01a25685-e526-7457-aa06-e768f23b6481
     reviewed: f5bb4dc3fdd795328b90ebf31dec787f2b97b59d48c5e9637dc991bfe7cfe37b
     tests:
@@ -26441,7 +26447,7 @@ links:
     tests:
       - file: "crates/plant-fixture-cache/tests/failures.rs"
         name: "a_directory_that_an_interrupted_build_left_behind_is_never_given_as_an_entry"
-        body: 3c2871e21d55c000213786731d38f19acc73d3ad83bd7d9c48b334afdaf7d886
+        body: 8235c79ea9154117865229b057fa01ba87d1d0480c623ea6622e8ebebaf04b61
   - node: 01a1d600-053b-77ad-8132-b982f4fbae63
     reviewed: 5bc2ff80dfab7c1ca28618d5736380837fc1a438f4db457c731eeaf3536f4d72
     tests:
@@ -27647,7 +27653,7 @@ links:
         body: 53647d62094d4e80d11633af0b38055c21267d15ebda976cee20e3674f32ded1
       - file: "crates/loft-cli/tests/yard/codex/contract.rs"
         name: "real_codex_hooks_record_native_tool_activity_without_a_remote_model"
-        body: 5863421a6e901439cc474b3392d77c40377fbb344361e5136aa9c02c84a8beb7
+        body: 828580258ba67c510886de37212c89708731eb97c19afe35638c7f02db259ed4
   - node: 01a13654-6e11-74fa-a359-25a24d99231b
     reviewed: c75d6d27f4b0506b8351de3c10eae5af779a8539b36c725f92eb12f1c6d29409
     tests:
@@ -27992,7 +27998,7 @@ links:
         body: d0218ddf85c861dbc4b6c8b5a18ce4141e1e8051eede5642821ceda68739bb77
       - file: "crates/loft-cli/tests/yard/agents/hosts.rs"
         name: "a_lease_prevents_a_second_host_from_taking_over"
-        body: ec32aadc818d4ac0b8dd7cda50e8b229df9889282bafa29d817a104a5efc40d2
+        body: d0db32d11d7553711c04b88151811eea68c5df405218bddd618fe956ad17f792
   - node: 01a177f9-8294-77e4-aa6e-707342f97ff9
     reviewed: 76fef104aebc848d9b71029274e36403294a62842bef6148793935dd4337c80c
     tests:
@@ -28274,7 +28280,7 @@ links:
         body: df9a89892bdb4036dbfee6aea06ba9b9cfd46cf8974dc2eea99f1166c7e67a99
       - file: "crates/loft-cli/tests/yard/codex/contract.rs"
         name: "real_codex_hooks_record_native_tool_activity_without_a_remote_model"
-        body: 5863421a6e901439cc474b3392d77c40377fbb344361e5136aa9c02c84a8beb7
+        body: 828580258ba67c510886de37212c89708731eb97c19afe35638c7f02db259ed4
   - node: 01a1787c-f803-70b1-b946-b6f717e44770
     reviewed: 5411df2e2f2cbf31eb3eaeed5fbc6b80a9448b386be0ca2de809cbc0f0391bcc
     tests:
@@ -31769,7 +31775,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/commands/take_up.rs"
         name: "two_sessions_on_one_branch_never_both_wait_on_one_submission"
-        body: 95497bd3807a0152f21cad4c564dbd70666d0e91f9c4f395e4f0611cfad28f72
+        body: d4dc64e56fa1472a1048cfcddc84e7dba4bc83a2f95963b9eaa8ad9626ddf7df
   - node: 01a16a59-cf10-7028-be3f-c198f1fdfac0
     reviewed: efd1ed2abc3708f3d37b2e8ae02c78ed3cb084a160d4678487d3c4cee1a4cb35
     tests:
@@ -38927,7 +38933,7 @@ links:
         body: a300500827977090634cbdaa5d0ddea2b36ca3fb0e2828eb5334a2c346973860
       - file: "crates/loft-cli/tests/yard/codex/contract.rs"
         name: "real_codex_hooks_record_native_tool_activity_without_a_remote_model"
-        body: 5863421a6e901439cc474b3392d77c40377fbb344361e5136aa9c02c84a8beb7
+        body: 828580258ba67c510886de37212c89708731eb97c19afe35638c7f02db259ed4
       - file: "crates/loft-cli/tests/yard/codex/consult.rs"
         name: "a_codex_patch_run_after_cd_names_its_files_from_where_it_runs"
         body: 5dff4692a2d14eb93aab99d9bee0e13304fde667dc2a189539529d4465fab2de

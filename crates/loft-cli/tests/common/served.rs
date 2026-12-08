@@ -8,13 +8,13 @@ use std::net::{IpAddr, Ipv4Addr, SocketAddr, TcpListener, TcpStream, UdpSocket};
 use std::path::PathBuf;
 use std::process::Child;
 use std::sync::mpsc;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 use std::{fs, thread};
 
 use serde_json::Value;
 
 use crate::common::yard::Yard;
-use crate::common::{schema, workspace};
+use crate::common::{schema, within, workspace};
 
 /// A port on the loopback interface that nothing listens on now.
 pub fn free_port() -> u16 {
@@ -178,14 +178,7 @@ impl Served {
 
     /// Waits up to `limit` for the page server's process to end, and says whether it did.
     pub fn ends_within(&mut self, limit: Duration) -> bool {
-        let began = Instant::now();
-        while began.elapsed() < limit {
-            if self.child.try_wait().unwrap().is_some() {
-                return true;
-            }
-            thread::sleep(Duration::from_millis(20));
-        }
-        false
+        within(limit, || self.child.try_wait().unwrap().is_some())
     }
 }
 
@@ -212,30 +205,6 @@ fn reply(whole: &[u8]) -> Reply {
         head,
         body: whole[split + 4..].to_vec(),
     }
-}
-
-/// How long a test waits for what it expects to happen in the end. A wait ends as soon as its
-/// condition holds, so this bounds only how long a failing test takes, and it is wide enough
-/// for a machine that runs the whole suite at once.
-pub const PATIENCE: Duration = Duration::from_secs(30);
-
-/// Waits up to [`PATIENCE`] for `done` to hold, and says whether it did. A wait whose limit is
-/// the behavior under test, or that expects `done` never to hold, names its limit to
-/// [`within`] instead.
-pub fn eventually(done: impl FnMut() -> bool) -> bool {
-    within(PATIENCE, done)
-}
-
-/// Waits up to `limit` for `done` to hold, and says whether it did.
-pub fn within(limit: Duration, mut done: impl FnMut() -> bool) -> bool {
-    let began = Instant::now();
-    while began.elapsed() < limit {
-        if done() {
-            return true;
-        }
-        thread::sleep(Duration::from_millis(20));
-    }
-    done()
 }
 
 /// `yard`'s Yard Log of `branch` as the page reads it from `served`, held to the read schema.

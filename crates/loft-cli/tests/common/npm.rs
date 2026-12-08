@@ -22,7 +22,7 @@ pub fn assembled() -> PathBuf {
 }
 
 /// [`assembled`], with `binary` for this machine's platform and a stand-in that never runs for
-/// every other one, so that a test that runs only this machine's packs a single real binary.
+/// every other one, for a test that puts its own program in place of `loft`.
 pub fn assembled_with(binary: &Path) -> PathBuf {
     let name = binary.file_name().unwrap().to_string_lossy();
     let host = host();
@@ -42,15 +42,13 @@ pub fn assembled_with(binary: &Path) -> PathBuf {
 /// content, with the script, the launcher's sources and the notices, keys the entry.
 fn packed(name: &str, main: &Path, binary: impl Fn(&Path) -> PathBuf) -> PathBuf {
     let root = workspace();
-    let mut inputs = Inputs::default()
+    let inputs = Inputs::default()
         .bytes("version", env!("CARGO_PKG_VERSION").as_bytes())
         .file(main)
         .file(&root.join("scripts/npm-packages.sh"))
         .file(&root.join("LICENSE"))
-        .file(&root.join("NOTICE"));
-    for source in files(&root.join("npm/loft")) {
-        inputs = inputs.file(&source);
-    }
+        .file(&root.join("NOTICE"))
+        .tree(&root.join("npm/loft"));
     cached(name, &inputs, |out| {
         let binaries = out.join("binaries");
         for platform in PLATFORMS {
@@ -73,21 +71,6 @@ fn packed(name: &str, main: &Path, binary: impl Fn(&Path) -> PathBuf) -> PathBuf
         assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
         fs::remove_dir_all(&binaries).unwrap();
     })
-}
-
-/// Every file beneath `dir`, in a stable order.
-fn files(dir: &Path) -> Vec<PathBuf> {
-    let mut found = Vec::new();
-    for entry in fs::read_dir(dir).unwrap() {
-        let path = entry.unwrap().path();
-        if path.is_dir() {
-            found.extend(files(&path));
-        } else {
-            found.push(path);
-        }
-    }
-    found.sort();
-    found
 }
 
 /// The package packed as `<out>/<name>.tgz`, extracted into `into` as npm installs it.

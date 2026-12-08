@@ -7,7 +7,8 @@ use std::time::Duration;
 use serde_json::{Value, json};
 use yardlog_store::lock;
 
-use crate::common::served::{LOOPBACK, Served, eventually, free_port, machine_address};
+use crate::common::eventually;
+use crate::common::served::{LOOPBACK, Served, free_port, machine_address};
 use crate::common::yard::Yard;
 use crate::yard::codex::{Worker, event, hook, watch};
 

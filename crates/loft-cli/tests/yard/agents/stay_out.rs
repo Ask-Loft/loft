@@ -9,7 +9,8 @@ use serde_json::{Value, json};
 use software_plant::{Clock, GitScenario};
 use yardlog_store::lock;
 
-use crate::common::served::{Served, eventually};
+use crate::common::eventually;
+use crate::common::served::Served;
 use crate::common::snapshot::snapshot;
 use crate::common::yard::claude::{context, hook as claude, input};
 use crate::common::yard::events::log;
