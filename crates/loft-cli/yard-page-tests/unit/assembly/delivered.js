@@ -237,7 +237,7 @@ export function delivered() {
   const shipping = stageAt('ship', 'Ship', 'ship', [ship]);
   const returns = [
     { key: key(), from: 'build', to: 'specify', reason: 'The spec misses the import.', returned: { act: act('11:20', 20, PERSON), channel: 'page' } },
-    { key: key(), from: 'qa', to: 'build', reason: 'Fix the failing tests.', issue: qa.failing.key, returned: { act: act('13:10', 45, PERSON), channel: 'page' } },
+    { key: key(), from: 'qa', to: 'build', reason: 'Fix the failing tests.', issues: [qa.failing.key], returned: { act: act('13:10', 45, PERSON), channel: 'page' } },
   ];
   const assembly = {
     key: '01a2f000-0000-7000-8000-00000000abcdef',

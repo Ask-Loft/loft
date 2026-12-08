@@ -261,11 +261,14 @@ fn give_return(ret: &Return) -> Value {
         "rejection",
         ret.rejection.map(|key| json!(key.to_string())),
     );
-    put(
-        &mut fields,
-        "issue",
-        ret.issue.map(|key| json!(key.to_string())),
-    );
+    if !ret.issues.is_empty() {
+        let issues = ret
+            .issues
+            .iter()
+            .map(|key| json!(key.to_string()))
+            .collect();
+        fields.insert("issues".to_owned(), Value::Array(issues));
+    }
     Value::Object(fields)
 }
 

@@ -91,6 +91,53 @@
             },
             "reason": {
               "type": "string"
+            },
+            "issues": {
+              "description": "The issues the return carries, where the person's answers to issues sent the Assembly back",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "key",
+                  "id",
+                  "prompt",
+                  "standsOn"
+                ],
+                "properties": {
+                  "key": {
+                    "type": "string"
+                  },
+                  "id": {
+                    "type": "string"
+                  },
+                  "prompt": {
+                    "type": "string"
+                  },
+                  "standsOn": {
+                    "description": "What the issue stands on: a failed run, a finding of a `findings` view, or a review's finding in its own words",
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "run": {
+                        "type": "string"
+                      },
+                      "view": {
+                        "type": "string"
+                      },
+                      "rule": {
+                        "type": "string"
+                      },
+                      "node": {
+                        "type": "string"
+                      },
+                      "review": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
             }
           }
         },

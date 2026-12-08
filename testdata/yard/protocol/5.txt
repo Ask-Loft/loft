@@ -793,7 +793,7 @@ yard-read/$defs/assembly/properties/pulls/items/properties/state
 yard-read/$defs/assembly/properties/pulls/items/properties/url
 yard-read/$defs/assembly/properties/returns
 yard-read/$defs/assembly/properties/returns/items/properties/from
-yard-read/$defs/assembly/properties/returns/items/properties/issue
+yard-read/$defs/assembly/properties/returns/items/properties/issues
 yard-read/$defs/assembly/properties/returns/items/properties/key
 yard-read/$defs/assembly/properties/returns/items/properties/reason
 yard-read/$defs/assembly/properties/returns/items/properties/rejection

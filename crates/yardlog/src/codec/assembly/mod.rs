@@ -178,8 +178,11 @@ fn write_return(ret: &Return) -> Out {
     if let Some(rejection) = ret.rejection {
         fields.push(("rejection", token(&rejection)));
     }
-    if let Some(issue) = ret.issue {
-        fields.push(("issue", token(&issue)));
+    if !ret.issues.is_empty() {
+        fields.push((
+            "issues",
+            Out::Sequence(ret.issues.iter().map(token).collect()),
+        ));
     }
     Out::Mapping(fields)
 }

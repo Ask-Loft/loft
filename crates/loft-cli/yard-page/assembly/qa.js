@@ -132,7 +132,7 @@ function issues(log, assembly) {
           'ul',
           { class: 'issues' },
           raised.map((issue) => {
-            const back = (assembly.returns ?? []).find((/** @type {any} */ each) => each.issue === issue.key);
+            const back = (assembly.returns ?? []).find((/** @type {any} */ each) => (each.issues ?? []).includes(issue.key));
             const sent = back ? `sent to ${titles.get(back.to) ?? back.to}` : issue.answer ? 'kept at QA' : 'not answered yet';
             return h(
               'li',

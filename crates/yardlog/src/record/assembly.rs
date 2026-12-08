@@ -163,8 +163,9 @@ pub struct Return {
     pub reason: String,
     /// The rejection that sent it back, where it came with one.
     pub rejection: Option<ResponseKey>,
-    /// The issue whose answer sent it back, where it came with one.
-    pub issue: Option<BlockKey>,
+    /// The issues whose answers sent it back, where it came with them, in the order the person
+    /// answered them.
+    pub issues: Vec<BlockKey>,
 }
 
 /// The spec diff the person approved, pinned by the state root and commit of its view.

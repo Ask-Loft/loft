@@ -79,9 +79,37 @@ fn an_issue_is_read_with_qa_and_each_station_before_it_and_its_answer_sends_the_
     let back = assembly["returns"].as_array().unwrap().last().unwrap();
     assert_eq!(back["from"], "qa");
     assert_eq!(back["to"], "build");
-    assert_eq!(back["issue"], sag["key"]);
+    assert_eq!(back["issues"], json!([sag["key"]]));
     assert_eq!(back["reason"], "The shelf sags under ten books.");
     assert_eq!(assembly["qa"]["openIssues"], json!([sag["key"]]));
+}
+
+#[test]
+fn issues_answered_together_send_the_assembly_back_once_and_the_return_names_each() {
+    let yard = at_qa();
+    let issues = json!([{"id": "sag", "kind": "question", "stage": "qa",
+                         "prompt": "The shelf sags under ten books.", "header": "Sag",
+                         "issue": {"review": "The shelf sags."}},
+                        {"id": "wobble", "kind": "question", "stage": "qa",
+                         "prompt": "The legs wobble on a tiled floor.", "header": "Wobble",
+                         "issue": {"review": "The legs wobble."}}]);
+    let raised = yard.write("s1", &issues.to_string(), &["--send"]);
+    assert_eq!(raised["outcome"], "written", "{raised}");
+    let answers = json!([{"block": "sag", "labels": ["Build"]},
+                         {"block": "wobble", "labels": ["Build"], "words": "Add felt pads."}]);
+    let answered = yard.answer("s1", &answers.to_string());
+    assert_eq!(answered["outcome"], "answered", "{answered}");
+    let read = yard.read("s1", &[]);
+    let assembly = assembly(&yard);
+    assert_eq!(assembly["station"], "build");
+    let returns = assembly["returns"].as_array().unwrap();
+    assert_eq!(returns.len(), 1, "{returns:?}");
+    let keys = json!([block(&read, "sag")["key"], block(&read, "wobble")["key"]]);
+    assert_eq!(returns[0]["issues"], keys);
+    assert_eq!(
+        returns[0]["reason"],
+        "The shelf sags under ten books.\n\nThe legs wobble on a tiled floor.\n\nAdd felt pads."
+    );
 }
 
 #[test]

@@ -17,7 +17,7 @@ use yardlog::assembly::standing::{State, standing};
 use yardlog::assembly::{gates, qa};
 use yardlog::log::{Block, Version};
 use yardlog::record::assembly::{Assembly, Cycle, Ending, Return};
-use yardlog::record::body::{Body, TaskState};
+use yardlog::record::body::{Body, Issue, Question, TaskState};
 use yardlog::record::line::{BUILD, ORDER, QA, SHIP, SPECIFY, Station};
 use yardlog::{Actor, Agent, YardLog};
 use yardlog_store::Held;
@@ -28,7 +28,7 @@ use crate::yard::args::{Beyond, Runner};
 use crate::yard::branch::{Branch, log_of};
 use crate::yard::caller::Caller;
 use crate::yard::failure::{self, Failure};
-use crate::yard::page::{render_qa, render_spec_diff};
+use crate::yard::page::{render, render_qa, render_spec_diff};
 use crate::yard::working_tree::{Follows, target};
 
 pub const SCHEMA: &str = "loft-yard-assembly-brief/1";
@@ -166,6 +166,10 @@ fn briefed(
             station.title,
             quoted(&back.reason)
         ));
+        if let Some((issues, listed)) = carried(log, back) {
+            fields["returned"]["issues"] = issues;
+            text.push(listed);
+        }
     }
     text.extend(inputs(log, assembly, station));
     fields["text"] = json!(text.join("\n\n"));
@@ -202,6 +206,59 @@ fn started_by<'a>(assembly: &'a Assembly, cycle: &Cycle) -> Option<&'a Return> {
         return None;
     };
     (assembly.returns.iter()).find(|back| back.key == *key && back.to == cycle.station)
+}
+
+/// The issues `back` carries, each by its id, its prompt and what it stands on, and the section of
+/// the brief that lists them, where it carries any.
+fn carried(log: &YardLog, back: &Return) -> Option<(Value, String)> {
+    let issues: Vec<(&Block, &Question, &Issue)> = (back.issues.iter())
+        .filter_map(|key| {
+            let (_, block) = log.block(*key)?;
+            let Body::Question(question) = &block.current().body else {
+                return None;
+            };
+            Some((block, question, question.issue.as_ref()?))
+        })
+        .collect();
+    if issues.is_empty() {
+        return None;
+    }
+    let listed = (issues.iter())
+        .map(|(block, question, issue)| {
+            json!({
+                "key": block.key.to_string(),
+                "id": block.id.to_string(),
+                "prompt": question.prompt,
+                "standsOn": render::issue(issue),
+            })
+        })
+        .collect();
+    let lines: Vec<String> = (issues.iter())
+        .map(|(block, question, issue)| {
+            let header = &question.header;
+            format!("- `{}`, {header}: {}", block.id, stands_on(issue))
+        })
+        .collect();
+    let text = format!(
+        "### The issues it carries\n\nEach issue by its id, with what it stands on. Close a \
+         review's finding with a task that names its id in `closes`.\n\n{}",
+        lines.join("\n")
+    );
+    Some((Value::Array(listed), text))
+}
+
+/// What the issue `issue` stands on, in words.
+fn stands_on(issue: &Issue) -> String {
+    match issue {
+        Issue::Run(run) => format!("the failed run `{run}`"),
+        Issue::Finding {
+            rule,
+            node: Some(node),
+            ..
+        } => format!("the finding {rule} on `{node}`"),
+        Issue::Finding { rule, .. } => format!("the finding {rule}"),
+        Issue::Review(words) => format!("the review's finding: {words}"),
+    }
 }
 
 /// The title of the station `back` came from.

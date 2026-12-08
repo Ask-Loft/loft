@@ -307,6 +307,43 @@ fn a_cycle_a_return_started_names_where_it_came_from_and_gives_the_reason_as_the
 }
 
 #[test]
+fn a_cycle_a_return_of_issues_started_gives_each_issue_by_its_id_and_what_it_stands_on() {
+    let yard = at_qa();
+    let issues = json!([{"id": "sag", "kind": "question", "stage": "qa",
+                         "prompt": "The shelf sags under ten books.", "header": "Sag",
+                         "issue": {"review": "The shelf sags."}},
+                        {"id": "wobble", "kind": "question", "stage": "qa",
+                         "prompt": "The legs wobble.", "header": "Wobble",
+                         "issue": {"review": "The legs wobble on tiles."}}]);
+    let raised = yard.write("s1", &issues.to_string(), &["--send"]);
+    assert_eq!(raised["outcome"], "written", "{raised}");
+    let answers = json!([{"block": "sag", "labels": ["Build"]},
+                         {"block": "wobble", "labels": ["Build"]}]);
+    let answered = yard.answer("s1", &answers.to_string());
+    assert_eq!(answered["outcome"], "answered", "{answered}");
+    let briefed = briefed_at(&yard, "build");
+    let carried = briefed["returned"]["issues"].as_array().unwrap();
+    let ids: Vec<&Value> = carried.iter().map(|issue| &issue["id"]).collect();
+    assert_eq!(ids, ["sag", "wobble"], "{briefed}");
+    assert_eq!(
+        carried[1]["standsOn"],
+        json!({"review": "The legs wobble on tiles."})
+    );
+    let text = briefed["text"].as_str().unwrap();
+    for each in [
+        "The shelf sags under ten books.",
+        "`sag`",
+        "The shelf sags.",
+        "The legs wobble.",
+        "`wobble`",
+        "The legs wobble on tiles.",
+        "`closes`",
+    ] {
+        assert!(text.contains(each), "{each}: {text}");
+    }
+}
+
+#[test]
 fn a_branch_with_no_assembly_at_work_gives_no_brief_and_exits_0() {
     let none = |yard: &Yard| {
         let (output, briefed) = brief(yard);

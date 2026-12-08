@@ -1785,8 +1785,12 @@
               "rejection": {
                 "type": "string"
               },
-              "issue": {
-                "type": "string"
+              "issues": {
+                "description": "The keys of the issues whose answers sent it back, in the order the person answered them",
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
               }
             }
           }

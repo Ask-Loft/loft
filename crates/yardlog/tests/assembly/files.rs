@@ -146,7 +146,7 @@ fn returned(log: &mut YardLog) {
         to: station("order"),
         reason: "Start over.".to_owned(),
         rejection: None,
-        issue: None,
+        issues: Vec::new(),
     });
     assembly.cycles.push(yardlog::record::assembly::Cycle {
         key: CycleKey::mint(),
