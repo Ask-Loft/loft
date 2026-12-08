@@ -17,6 +17,7 @@ clap.workspace = true
 loft-ports.workspace = true
 
 [dev-dependencies]
+serde_json.workspace = true
 software-plant = { path = "../software-plant" }
 
 [lints]

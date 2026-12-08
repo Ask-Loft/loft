@@ -64,10 +64,31 @@ fn focused(
         .unwrap_or_default())
 }
 
+/// A group of the workspace's tests, by what they start: each is a nextest profile.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Group {
+    /// The tests that start no process.
+    InProcess,
+    /// Every other test.
+    Process,
+}
+
+impl Group {
+    /// The name of the group and of its nextest profile.
+    #[must_use]
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::InProcess => "in-process",
+            Self::Process => "process",
+        }
+    }
+}
+
 /// The plan of a run from the top directory `root`: every step, or, where `changed` gives the
-/// paths a focused run reads, the steps and tests those paths reach.
+/// paths a focused run reads, the steps and tests those paths reach; where `group` names a group,
+/// the test step runs only its tests.
 #[must_use]
-pub fn plan(root: &Path, changed: Option<&BTreeSet<String>>) -> Plan {
+pub fn plan(root: &Path, changed: Option<&BTreeSet<String>>, group: Option<Group>) -> Plan {
     let mut plan = Plan::default();
     let selection = changed.map(|paths| (paths, select(root, paths)));
     for step in STEPS {
@@ -76,7 +97,12 @@ pub fn plan(root: &Path, changed: Option<&BTreeSet<String>>) -> Plan {
             Some((paths, selection)) => focused(step, paths, selection),
         };
         match extra {
-            Ok(extra) => plan.steps.push(Planned { step, extra }),
+            Ok(mut extra) => {
+                if let Some(group) = group.filter(|_| step.tests) {
+                    extra.splice(0..0, ["--profile".to_owned(), group.name().to_owned()]);
+                }
+                plan.steps.push(Planned { step, extra });
+            }
             Err(note) => plan.notes.push(note),
         }
     }

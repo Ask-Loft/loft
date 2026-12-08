@@ -7,6 +7,7 @@ mod dry_run_and_usage;
 mod fixture;
 mod focus;
 mod git_contract;
+mod groups;
 mod invocation;
 mod needs;
 mod nextest_contract;

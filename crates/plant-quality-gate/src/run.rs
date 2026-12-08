@@ -10,7 +10,7 @@ use std::process::{self, Command};
 use loft_ports::git::Git;
 
 use crate::changes::{changed_paths, top_level};
-use crate::plan::{Planned, plan};
+use crate::plan::{Group, Planned, plan};
 use crate::steps::Need;
 
 /// What a run of the gate was asked to do.
@@ -20,6 +20,8 @@ pub struct Options {
     pub dry_run: bool,
     /// Focus the run on the paths the branch changed since its merge base with this base.
     pub focused: Option<String>,
+    /// Run only the tests of this group.
+    pub group: Option<Group>,
 }
 
 /// Why a step failed.
@@ -150,7 +152,7 @@ pub fn gate(
             }
         },
     };
-    let plan = plan(&root, changed.as_ref());
+    let plan = plan(&root, changed.as_ref(), options.group);
     for note in &plan.notes {
         writeln!(err, "cargo gate: {note}")?;
     }

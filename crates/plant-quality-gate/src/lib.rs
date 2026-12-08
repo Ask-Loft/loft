@@ -11,4 +11,5 @@ mod run;
 pub mod selection;
 pub mod steps;
 
+pub use plan::Group;
 pub use run::{Options, gate};

@@ -26156,7 +26156,7 @@ links:
         body: 666564a54cd3aff6ccc3987dea46709b7b55961679293512d95cb859edfa8126
       - file: "crates/plant-quality-gate/tests/nextest_contract.rs"
         name: "rdeps_of_a_crate_selects_the_crates_that_depend_on_it_through_a_dev_dependency"
-        body: 187c72b7798b55854c771dc36c33b32526adc4ac31bc45420b8e8a3bea6abfe3
+        body: 4d3c938c6f3116cacd282532867bdf902db74e35fb688adce4069b766fbf984f
   - node: 01a255f9-8e83-77b7-a700-0061bd0f4460
     reviewed: a5192f58165e085bcc1810cffeb076823f717d5d778cdb47b828e3242c9f20de
     tests:
@@ -26235,6 +26235,54 @@ links:
       - file: "crates/plant-quality-gate/tests/routes.rs"
         name: "each_directory_under_crates_has_the_name_of_the_package_that_it_holds"
         body: eb76677fdd4310c7f14e3b9cc023f3872e03adedc182eca510b16588f4f4fcf7
+  - node: 01a255f9-8e83-77b7-a700-0071b87d1bb7
+    reviewed: 50fd08e94030e12491cb6e1b64d26b40a613ac19b294fd93fe880284031bbd5e
+    tests:
+      - file: "crates/plant-quality-gate/tests/groups.rs"
+        name: "the_in_process_group_holds_the_tests_of_loftspec_yardlog_and_loft_common"
+        body: b8dfe92e8c21b560ecfd5a1e26e9fa709302a536468b934c3fe38f0ad65b4cc5
+  - node: 01a255f9-8e83-77b7-a700-00725190f9fc
+    reviewed: ce4269a3d2ed0c41aee7e2395fb2f9a2dce0aa101512d621529306ae9b0a1b79
+    tests:
+      - file: "crates/plant-quality-gate/tests/groups.rs"
+        name: "the_process_group_holds_each_test_that_the_in_process_group_does_not_hold"
+        body: 9b9233ac0235bfe9d70945e43e61816c95305dff12730c233587e2e271f8611e
+  - node: 01a255f9-8e83-77b7-a700-0073784c8dd0
+    reviewed: 8245695ae6aae10c42775b06b5f68c02f118b25959ec1b451163db10828b6308
+    tests:
+      - file: "crates/plant-quality-gate/tests/nextest_contract.rs"
+        name: "cargo_nextest_run_with_a_group_s_profile_runs_its_tests_without_the_gate"
+        body: f13372c074c75217033983cf30933b868a2f8c4eaae55a5a94bc7f6f32030f52
+  - node: 01a255f9-8e83-77b7-a700-0075f4d8b2d1
+    reviewed: ba600d3c8d3a989896d2adba5c93ac9e35424739a34dd9757b73733ddc866d3d
+    tests:
+      - file: "crates/plant-quality-gate/tests/groups.rs"
+        name: "group_in_process_runs_only_the_tests_of_the_in_process_group"
+        body: 5c4b7d9a22948bac989e7cca26b79c2f76a12fead19432f344d534b67a163793
+  - node: 01a255f9-8e83-77b7-a700-0076e5a82338
+    reviewed: 1d3377e36c7e02a7d6dccf7d238606ccb78a64f13df55d49643db2f316416ba3
+    tests:
+      - file: "crates/plant-quality-gate/tests/groups.rs"
+        name: "group_process_runs_only_the_tests_of_the_process_group"
+        body: 5210c7bb5abf5e4ee97a066c072da0c4928c6a2c41296944344028b04a5dac4d
+  - node: 01a255f9-8e83-77b7-a700-00771257a0e6
+    reviewed: 01412166caf71f65be988d55248ba88c1eefc52d20c2a343b90a754146e65bd3
+    tests:
+      - file: "crates/plant-quality-gate/tests/groups.rs"
+        name: "with_focused_group_runs_only_the_tests_that_both_select"
+        body: 9c7df8ae1790832c4805275941e6ce22b5885544ee475c315c412d7d3cc228cc
+  - node: 01a255f9-8e83-77b7-a700-007809d7ec3c
+    reviewed: 0bf0499d73f11b361fe4e7454e658380168fc3894e03aaba0d857376ce8ba613
+    tests:
+      - file: "crates/plant-quality-gate/tests/groups.rs"
+        name: "a_group_other_than_in_process_and_process_is_a_usage_error_that_names_the_group"
+        body: e821e0f1350807d628b08f47caead8cb59a816a0f9ba8423721b6d0d49e5f231
+  - node: 01a255f9-8e83-77b7-a700-007ac6571f64
+    reviewed: 02326eaf6343cd5810c44197636f55e66554d3c56be43b41b626bf78937a18d4
+    tests:
+      - file: "crates/plant-quality-gate/tests/groups.rs"
+        name: "no_test_source_of_the_in_process_group_starts_a_process"
+        body: cb2a7de3fd9a7149629c1c4eec4003db072f60886c9612473360e8df8179988f
   - node: 01a255f9-8e83-77b7-a700-007d4ec0ce40
     reviewed: 57a547ea62c870e7f6b4c1608bf9247289435237670e0f3ebb38972e3cd2328c
     tests:

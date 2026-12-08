@@ -785,6 +785,7 @@ version = "2.4.4"
 dependencies = [
  "clap",
  "loft-ports",
+ "serde_json",
  "software-plant",
 ]
 
