@@ -11,6 +11,7 @@ members = [
     "crates/software-plant",
     "crates/plant-quality-gate",
     "crates/plant-fixture-cache",
+    "crates/plant-unused-exports",
 ]
 
 [workspace.package]
@@ -42,6 +43,9 @@ httparse = "1.10"
 # Pinned: the language rules read a body's text as this Markdown parser yields it, so a version
 # change can change a finding.
 pulldown-cmark = { version = "=0.13.4", default-features = false }
+# The unused-exports check decodes rust-analyzer's SCIP index, a protobuf message, with these.
+protobuf = "3"
+scip = "0.10"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 serde_json_canonicalizer = "0.3"

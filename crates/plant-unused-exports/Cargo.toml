@@ -1,0 +1,24 @@
+[package]
+name = "plant-unused-exports"
+version = "2.4.4"
+description = "The unused-exports check of the Software Plant: reports each item an internal crate exports and no code of the workspace uses"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+# Equipment of this repository: never published, and never a dependency of a published crate.
+publish = false
+# The integration tests are one binary, `tests/main.rs`: a binary per file is linked and
+# checked by the operating system once each.
+autotests = false
+
+[dependencies]
+protobuf.workspace = true
+scip.workspace = true
+
+[lints]
+workspace = true
+
+[[test]]
+name = "integration"
+path = "tests/main.rs"

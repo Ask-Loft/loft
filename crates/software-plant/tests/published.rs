@@ -1,5 +1,5 @@
-//! The repository's equipment, `software-plant`, `plant-quality-gate` and `plant-fixture-cache`,
-//! is a dependency of no published crate.
+//! The repository's equipment, `software-plant`, `plant-quality-gate`, `plant-fixture-cache` and
+//! `plant-unused-exports`, is a dependency of no published crate.
 
 use std::fs;
 use std::path::Path;
@@ -57,4 +57,9 @@ fn no_published_crate_depends_on_plant_quality_gate() {
 #[test]
 fn no_published_crate_depends_on_plant_fixture_cache() {
     assert_no_published_crate_depends_on("plant-fixture-cache");
+}
+
+#[test]
+fn no_published_crate_depends_on_plant_unused_exports() {
+    assert_no_published_crate_depends_on("plant-unused-exports");
 }
