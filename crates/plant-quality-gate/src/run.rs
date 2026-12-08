@@ -4,11 +4,12 @@
 use std::env;
 use std::fs;
 use std::io::{self, Write};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::process::{self, Command};
 
-use loft_ports::git::{Git, outside_a_repository};
+use loft_ports::git::Git;
 
+use crate::changes::{changed_paths, top_level};
 use crate::steps::{Need, STEPS, Step};
 
 /// What a run of the gate was asked to do.
@@ -16,6 +17,8 @@ use crate::steps::{Need, STEPS, Step};
 pub struct Options {
     /// Print the command of each step that would run, and run none.
     pub dry_run: bool,
+    /// Focus the run on the paths the branch changed since its merge base with this base.
+    pub focused: Option<String>,
 }
 
 /// Why a step failed.
@@ -27,25 +30,6 @@ enum Failure {
     Exited(Option<i32>),
     /// The command could not be started.
     Unstarted(io::Error),
-}
-
-/// The repository's top directory, from `dir`.
-fn top_level(git: &Git, dir: &Path) -> Result<PathBuf, String> {
-    let output = git
-        .run(dir, &["rev-parse", "--show-toplevel"])
-        .map_err(|error| format!("git cannot be run: {error}"))?;
-    if outside_a_repository(&output) {
-        return Err("the quality gate needs a repository; run it inside one".to_owned());
-    }
-    if !output.status.success() {
-        return Err(format!(
-            "git cannot name the repository's top directory: {}",
-            String::from_utf8_lossy(&output.stderr).trim()
-        ));
-    }
-    Ok(PathBuf::from(
-        String::from_utf8_lossy(&output.stdout).trim_end(),
-    ))
 }
 
 /// The step's command as a person would type it from the top directory.
@@ -140,13 +124,27 @@ pub fn gate(
     out: &mut impl Write,
     err: &mut impl Write,
 ) -> io::Result<u8> {
-    let root = match top_level(&Git::default(), dir) {
+    let git = Git::default();
+    let root = match top_level(&git, dir) {
         Ok(root) => root,
-        Err(message) => {
-            writeln!(err, "cargo gate: {message}")?;
+        Err(refusal) => {
+            writeln!(err, "cargo gate: {refusal}")?;
             return Ok(1);
         }
     };
+    if let Some(base) = &options.focused {
+        match changed_paths(&git, &root, base) {
+            Ok(paths) => writeln!(
+                err,
+                "cargo gate: {} paths changed since `{base}`",
+                paths.len()
+            )?,
+            Err(refusal) => {
+                writeln!(err, "cargo gate: {refusal}")?;
+                return Ok(1);
+            }
+        }
+    }
     let steps: Vec<&Step> = STEPS.iter().collect();
     if options.dry_run {
         for step in &steps {

@@ -52,3 +52,12 @@ fn no_step_runs_after_a_usage_error() {
     fixture.run_at_top(&["--frobnicate"]);
     assert_eq!(fixture.tools.calls(), Vec::new());
 }
+
+#[test]
+fn an_option_without_its_value_exits_2_and_names_the_argument_on_standard_error() {
+    let fixture = Fixture::new("no-value", &GitScenario::clean_on("feature"), &passing());
+    let output = fixture.run_at_top(&["--focused", "--base"]);
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert_eq!(output.status.code(), Some(2));
+    assert!(stderr.contains("--base"), "{stderr}");
+}

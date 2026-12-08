@@ -11,6 +11,17 @@ use plant_quality_gate::{Options, gate};
 #[derive(Debug, Parser)]
 #[command(name = "cargo-gate", bin_name = "cargo gate", version)]
 struct Arguments {
+    /// Run only the steps and tests that the branch's changes since its merge base reach.
+    #[arg(long)]
+    focused: bool,
+    /// The branch whose merge base with HEAD a focused run compares with.
+    #[arg(
+        long,
+        value_name = "REVISION",
+        default_value = "develop",
+        requires = "focused"
+    )]
+    base: String,
     /// Print the command of each step that would run, and run none.
     #[arg(long)]
     dry_run: bool,
@@ -20,6 +31,7 @@ fn main() -> ExitCode {
     let arguments = Arguments::parse();
     let options = Options {
         dry_run: arguments.dry_run,
+        focused: arguments.focused.then_some(arguments.base),
     };
     let dir = env::current_dir().unwrap_or_default();
     match gate(&options, &dir, &mut io::stdout(), &mut io::stderr()) {

@@ -5,6 +5,8 @@
 mod ci;
 mod dry_run_and_usage;
 mod fixture;
+mod focus;
+mod git_contract;
 mod invocation;
 mod needs;
 mod run;

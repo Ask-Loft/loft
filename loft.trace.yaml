@@ -24042,6 +24042,9 @@ links:
       - file: "crates/software-plant/tests/git_base.rs"
         name: "diff_name_only_prints_in_gits_order_each_path_the_scenario_gives_as_changed_since_the_commit"
         body: 01d3186a7aa1c9c29fd929a767785919e99a352735cbc92aad72fc8313eb5be5
+      - file: "crates/plant-quality-gate/tests/git_contract.rs"
+        name: "real_git_and_the_simulator_give_the_quality_gate_the_same_changed_paths"
+        body: de3d1003e03fba12e55f277aaebb7e84814a387446536c0d7a830d33ce2784d5
   - node: 01a255f9-8e83-77b7-a700-00974e45d869
     reviewed: 2b4310144dbc093c6715310a164b07dfd937648fec198fd4d9aa291cbf820d01
     tests:
@@ -26109,6 +26112,54 @@ links:
       - file: "crates/software-plant/tests/toolchain_contract.rs"
         name: "real_cargo_and_the_simulator_answer_cargo_version_with_one_line_that_starts_with_cargo"
         body: 4a3c34bf660cc66f67d37451fc86d44fed38d5789c8c08da0a06f4b05aacd016
+  - node: 01a255f9-8e83-77b7-a700-005af6b3f080
+    reviewed: 2f3d38e5590ed2835a8f95be13ce35af46e7a3d2808d1791cfd3e4e2e9aa496e
+    tests:
+      - file: "crates/plant-quality-gate/tests/focus.rs"
+        name: "the_base_branch_is_develop_unless_base_names_another_revision"
+        body: 8bead809a1091a21937d110ffbe2b600656cd9dc79b60014d787c8dcbcd3b0ce
+  - node: 01a255f9-8e83-77b7-a700-005b656ca159
+    reviewed: 4da280fc8cc61f354428368feb40c15b40540d34b3fd1a76e473c4f5a8201bb7
+    tests:
+      - file: "crates/plant-quality-gate/tests/focus.rs"
+        name: "a_path_that_a_commit_since_the_merge_base_changed_added_or_removed_is_a_changed_path"
+        body: 358fb5073ff66a1153579212a5c4447e63dacbbf1364b724541f376f0e5f9393
+  - node: 01a255f9-8e83-77b7-a700-005c87d84fb1
+    reviewed: 3cb756637405d1b97e32485b652846dc4bf80af5f3760774826abe33ee6a9a4a
+    tests:
+      - file: "crates/plant-quality-gate/tests/focus.rs"
+        name: "a_path_that_the_working_tree_changes_and_no_commit_holds_yet_is_a_changed_path"
+        body: ae23733c9e9519f21de0454562388ad00daeb6229ffabd15ce5cb8f936250309
+  - node: 01a255f9-8e83-77b7-a700-005d0039c0d6
+    reviewed: fbe4cbecd548d9dc564aa5a345ca719d01e7f3ce1052a7af21e4b8d4305d5c7e
+    tests:
+      - file: "crates/plant-quality-gate/tests/focus.rs"
+        name: "a_new_file_that_git_does_not_ignore_is_a_changed_path"
+        body: e57865b87fcc5131e99c0b90c9b4b8a1d0dd1de13d255d7962d33a150c8fc63f
+  - node: 01a255f9-8e83-77b7-a700-005e737b2e61
+    reviewed: bded10e48da0f8a1949af143fdbf5c04583e313debfccd7ed9eae81eaf79a8d0
+    tests:
+      - file: "crates/plant-quality-gate/tests/focus.rs"
+        name: "a_renamed_file_gives_both_its_old_path_and_its_new_path_as_changed_paths"
+        body: f3c64dad3e08fdb20bc5f5c232252cbe52354caed1ef64e1bad0b4a1d2f9da3c
+  - node: 01a255f9-8e83-77b7-a700-006a376657be
+    reviewed: 109743bf94345260d25b751ffeeae34e1ab71febae910483440965be36e92cd2
+    tests:
+      - file: "crates/plant-quality-gate/tests/focus.rs"
+        name: "outside_a_repository_the_quality_gate_exits_1_and_says_that_it_needs_a_repository"
+        body: 0eeba01c51cea1fd30a75729baed6c8da553b311b44756c42bc338d3c04f80e3
+  - node: 01a255f9-8e83-77b7-a700-006bb42a5402
+    reviewed: ac5a6641e0f8e11a8f9bde3fcf20f708404f6e249a361b321c071b316c192be2
+    tests:
+      - file: "crates/plant-quality-gate/tests/focus.rs"
+        name: "a_base_that_names_no_commit_exits_1_and_names_the_base"
+        body: 10e537e86f7dbb42bdf85b892ab3c04c08260acecc796ef8a8038ae173c936b9
+  - node: 01a255f9-8e83-77b7-a700-006c060e0240
+    reviewed: 96f0c71c480b04f4bbef3c22e038ec895265a8733a90bbbfc29765cfc5117b83
+    tests:
+      - file: "crates/plant-quality-gate/tests/focus.rs"
+        name: "a_base_with_no_common_ancestor_exits_1_and_names_the_base"
+        body: 7cf03316d9bc0a1ce00ead9166a59fdbf179148a2431aa8b952f1d890a6d5793
   - node: 01a255f9-8e83-77b7-a700-007d4ec0ce40
     reviewed: 57a547ea62c870e7f6b4c1608bf9247289435237670e0f3ebb38972e3cd2328c
     tests:
@@ -26217,6 +26268,9 @@ links:
       - file: "crates/plant-quality-gate/tests/dry_run_and_usage.rs"
         name: "an_unknown_option_exits_2_and_names_the_argument_on_standard_error"
         body: 8e0e284f1e7d54d0d82fdb23d5ba0eac8ad63e8ddc145f2f3011cfcc1a0055d5
+      - file: "crates/plant-quality-gate/tests/dry_run_and_usage.rs"
+        name: "an_option_without_its_value_exits_2_and_names_the_argument_on_standard_error"
+        body: ef296ad9a20ecd1e6bb6d0601216257778732cdab69edf3078b15a0545521647
   - node: 01a255f9-8e83-77b7-a700-0094b6d47386
     reviewed: 09ec4ac20afe0dbf1e9bbab1d701d08d249c1bb50ef8f202f90c73c04f486f7d
     tests:
