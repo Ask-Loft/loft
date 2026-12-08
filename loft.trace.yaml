@@ -26759,10 +26759,10 @@ links:
         body: 6c443935425229304c396b120e0d942e8d2453b5063fbed1824ca91a5bfecba6
       - file: "crates/plant-branch-rules/tests/history.rs"
         name: "a_base_that_names_no_commit_or_shares_none_with_head_is_refused_by_its_name"
-        body: f7127ac02c270668626d124fd69d222eb475c4a97ce97aca5d443075245773e5
+        body: e56a230fc771f4097cc2f4a24fed5bfc811b41fd05a2e589b91566254fbad717
       - file: "crates/plant-branch-rules/tests/git_contract.rs"
         name: "real_git_and_the_simulator_refuse_an_unknown_base_and_a_base_with_no_common_ancestor_alike"
-        body: 9c331ade218f86cec8e2184c35c9b07127d5315ea6a6448e0e562c39de8f7798
+        body: 812473424c1771632ea459a197a7baf778e1a7301279b76d06a7d10a43685272
   - node: 01a1d600-053b-77ad-8132-b982f4fbae63
     reviewed: 5bc2ff80dfab7c1ca28618d5736380837fc1a438f4db457c731eeaf3536f4d72
     tests:

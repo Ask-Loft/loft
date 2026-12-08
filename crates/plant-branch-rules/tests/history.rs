@@ -1,7 +1,8 @@
 //! The base a run checks against, and the history the check reads through git, as the git
 //! simulator scripts it.
 
-use plant_branch_rules::{History, Refusal, base_of, read};
+use loft_ports::git::BaseRefusal;
+use plant_branch_rules::{History, base_of, read};
 use software_plant::GitScenario;
 
 use crate::fixture::{Scratch, commit, simulated};
@@ -80,9 +81,12 @@ fn a_base_that_names_no_commit_or_shares_none_with_head_is_refused_by_its_name()
     let scenario = GitScenario::clean_on("feature").unrelated("orphan");
     let git = simulated(&scenario, scratch.path());
     let unknown = read(&git, scratch.path(), "nosuch").unwrap_err();
-    assert_eq!(unknown, Refusal::UnknownBase("nosuch".to_owned()));
+    assert_eq!(unknown, BaseRefusal::UnknownBase("nosuch".to_owned()));
     assert!(unknown.to_string().contains("`nosuch`"), "{unknown}");
     let unrelated = read(&git, scratch.path(), "orphan").unwrap_err();
-    assert_eq!(unrelated, Refusal::NoCommonAncestor("orphan".to_owned()));
+    assert_eq!(
+        unrelated,
+        BaseRefusal::NoCommonAncestor("orphan".to_owned())
+    );
     assert!(unrelated.to_string().contains("`orphan`"), "{unrelated}");
 }

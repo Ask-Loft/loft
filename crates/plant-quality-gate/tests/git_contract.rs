@@ -6,8 +6,8 @@ use std::collections::BTreeSet;
 use std::fs;
 use std::path::Path;
 
-use loft_ports::git::Git;
-use plant_quality_gate::changes::{Refusal, changed_paths};
+use loft_ports::git::{BaseRefusal, Git};
+use plant_quality_gate::changes::changed_paths;
 use software_plant::GitScenario;
 use software_plant::real_git::{git, git_output, real_git};
 
@@ -110,8 +110,8 @@ fn real_git_and_the_simulator_refuse_an_unknown_base_and_a_base_with_no_common_a
     git(&root, &["checkout", "--quiet", "feature"]);
     let simulator = simulated(&scripted(&base).unrelated("orphan"), dir);
     for (base, refusal) in [
-        ("nosuch", Refusal::UnknownBase("nosuch".to_owned())),
-        ("orphan", Refusal::NoCommonAncestor("orphan".to_owned())),
+        ("nosuch", BaseRefusal::UnknownBase("nosuch".to_owned())),
+        ("orphan", BaseRefusal::NoCommonAncestor("orphan".to_owned())),
     ] {
         assert_eq!(changed_paths(&real(), &root, base), Err(refusal.clone()));
         assert_eq!(changed_paths(&simulator, &root, base), Err(refusal));
@@ -127,10 +127,10 @@ fn real_git_and_the_simulator_refuse_a_directory_outside_any_repository_alike() 
     let simulator = simulated(&GitScenario::outside_repository(), dir);
     assert_eq!(
         changed_paths(&real(), &outside, "develop"),
-        Err(Refusal::NoRepository)
+        Err(BaseRefusal::NoRepository)
     );
     assert_eq!(
         changed_paths(&simulator, &outside, "develop"),
-        Err(Refusal::NoRepository)
+        Err(BaseRefusal::NoRepository)
     );
 }

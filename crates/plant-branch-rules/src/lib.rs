@@ -10,5 +10,5 @@
 mod history;
 mod rules;
 
-pub use history::{DEFAULT_BASE, Refusal, base_of, read};
+pub use history::{base_of, read};
 pub use rules::{Commit, Finding, History, findings, report};
