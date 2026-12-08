@@ -1,12 +1,15 @@
 //! Putting a simulator in front of the binary under test.
 
 use std::collections::hash_map::DefaultHasher;
+use std::env;
 use std::fs;
 use std::hash::Hasher;
 use std::io;
 use std::path::{Path, PathBuf};
 use std::process::{self, Command};
 use std::sync::OnceLock;
+
+use plant_fixture_cache::{Inputs, cached};
 
 use crate::git::{GitScenario, LOCKS_FILE, SCENARIO_ENV};
 
@@ -46,29 +49,78 @@ pub fn toolchain_executable() -> &'static Path {
     &executables()[2]
 }
 
-/// The simulators' executables, `git`, `browser` and `toolchain`, built in one run of Cargo on
-/// first use.
+/// The simulators, by the names of their binaries.
+const NAMES: [&str; 3] = ["git", "browser", "toolchain"];
+
+/// The simulators' executables, `git`, `browser` and `toolchain`. A test process finds them in
+/// the fixture cache's entry for its own test binary, which the first process of that binary
+/// fills by building them in one run of Cargo: every process running Cargo would queue on its
+/// build lock. The entry's inputs are what can change the executables without relinking the test
+/// binary, the simulators' `src/bin` files, and the test binary itself, which relinks whenever
+/// the simulators' library or anything beneath it changes.
 fn executables() -> &'static [PathBuf; 3] {
-    const NAMES: [&str; 3] = ["git", "browser", "toolchain"];
     static BUILT: OnceLock<[PathBuf; 3]> = OnceLock::new();
     BUILT.get_or_init(|| {
-        let mut last = None;
-        for _ in 0..ATTEMPTS {
-            let built = build(NAMES);
-            let copies: io::Result<Vec<PathBuf>> = built
+        let exe = env::current_exe().expect("the running test names its executable");
+        let name = exe
+            .file_name()
+            .map_or_else(String::new, |n| n.to_string_lossy().into_owned());
+        let entry = cached(&format!("software-plant-{name}"), &inputs(&exe), |dir| {
+            let named: Vec<String> = built()
                 .iter()
-                .zip(NAMES)
-                .map(|(path, name)| stable_copy(path, name))
+                .map(|path| path.display().to_string())
                 .collect();
-            match copies {
-                Ok(copies) => {
-                    return copies.try_into().expect("one copy for each simulator");
-                }
-                Err(error) => last = Some(error),
-            }
-        }
-        panic!("the simulators cannot be copied: {last:?}")
+            fs::write(dir.join(LISTED), named.join("\n")).expect("the executables are listed");
+        });
+        listed(&entry).unwrap_or_else(built)
     })
+}
+
+/// The file of a cache entry that names the executables, one per line in the order of [`NAMES`].
+const LISTED: &str = "executables";
+
+/// What the executables are built from, beyond what the test binary `exe` links.
+fn inputs(exe: &Path) -> Inputs {
+    let meta = fs::metadata(exe).expect("the running test's executable is read");
+    let stamp = format!("{} {:?}", meta.len(), meta.modified().ok());
+    let mut inputs = Inputs::default().bytes("test binary", stamp.as_bytes());
+    let bin = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/bin");
+    let mut sources: Vec<PathBuf> = fs::read_dir(&bin)
+        .expect("the simulators' sources are read")
+        .map(|entry| entry.expect("the simulators' sources are read").path())
+        .collect();
+    sources.sort();
+    for source in sources {
+        inputs = inputs.file(&source);
+    }
+    inputs
+}
+
+/// The executables the cache entry names, where each is still there.
+fn listed(entry: &Path) -> Option<[PathBuf; 3]> {
+    let text = fs::read_to_string(entry.join(LISTED)).ok()?;
+    let paths: Vec<PathBuf> = text.lines().map(PathBuf::from).collect();
+    let paths: [PathBuf; 3] = paths.try_into().ok()?;
+    paths.iter().all(|path| path.is_file()).then_some(paths)
+}
+
+/// The simulators built in one run of Cargo and copied, each named by its content, retried while
+/// another process re-links Cargo's output.
+fn built() -> [PathBuf; 3] {
+    let mut last = None;
+    for _ in 0..ATTEMPTS {
+        let built = build(NAMES);
+        let copies: io::Result<Vec<PathBuf>> = built
+            .iter()
+            .zip(NAMES)
+            .map(|(path, name)| stable_copy(path, name))
+            .collect();
+        match copies {
+            Ok(copies) => return copies.try_into().expect("one copy for each simulator"),
+            Err(error) => last = Some(error),
+        }
+    }
+    panic!("the simulators cannot be copied: {last:?}")
 }
 
 /// Builds the simulators `names` in one run of Cargo, and names each one's executable.

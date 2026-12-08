@@ -1144,6 +1144,7 @@ name = "software-plant"
 version = "2.4.4"
 dependencies = [
  "loftspec",
+ "plant-fixture-cache",
  "serde",
  "serde_json",
  "sha2",
