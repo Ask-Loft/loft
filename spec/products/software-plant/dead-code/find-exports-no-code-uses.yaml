@@ -1,7 +1,7 @@
 key: 01a25715-3d6c-74e8-8c82-06bcf99eecf9
 slug: find-exports-no-code-uses
 name: "Find exports no code uses"
-body: "The unused-exports check reads rust-analyzer's index of the workspace and reports each item that an internal crate exports and that no code of the workspace refers to, so that such an item is used or removed. `loftspec` and `loftspec-store` are public libraries whose exports others use, and the check leaves them out."
+body: "The unused-exports check reads rust-analyzer's index of the workspace and reports each item that an internal crate exports and that no code of the workspace refers to, so that such an item is used or removed. It indexes the workspace once for each platform its code is compiled for, Linux, Windows and macOS, so that code compiled for one platform alone still counts. `loftspec` and `loftspec-store` are public libraries whose exports others use, and the check leaves them out."
 realizes:
   - 01a25715-3d65-715f-863a-1c2025a274c0
 requirements:
@@ -17,6 +17,10 @@ requirements:
         name: "An exported item that a test of any crate refers to is not reported."
       - key: 01a25715-3d6c-74e8-8c82-06c0e629e585
         name: "An exported item that code of another crate refers to is not reported."
+      - key: 01a25733-b4d0-768d-b0e8-edc30b6c7ce9
+        name: "A reference from within the item's own definition, from an implementation block of the item, or from a `use` item does not make the item used."
+      - key: 01a25733-b4d0-768d-b0e8-edc4674459c6
+        name: "An exported item that only code compiled for one of Linux, Windows and macOS refers to is not reported."
       - key: 01a25715-3d6c-74e8-8c82-06c1d1654215
         name: "An unused export of `yardlog`, `yardlog-store`, `loft-ports`, `loft-common` or a crate of the Software Plant is reported."
       - key: 01a25715-b8ad-7704-bcfe-359846412ae8
