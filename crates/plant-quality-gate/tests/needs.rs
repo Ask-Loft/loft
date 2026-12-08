@@ -48,6 +48,32 @@ fn without_cargo_shear_the_dependencies_step_fails_and_names_its_install_command
 }
 
 #[test]
+fn without_rust_analyzer_the_unused_exports_step_fails_and_names_its_install_command() {
+    let fixture = Fixture::new(
+        "no-analyzer",
+        &GitScenario::clean_on("feature"),
+        &passing_without("rust-analyzer"),
+    );
+    let output = fixture.run_at_top(&[]);
+    let text = stderr(&output);
+    assert_eq!(output.status.code(), Some(1));
+    assert!(
+        text.contains(
+            "  unused-exports (`cargo run -q -p plant-unused-exports`): missing what it needs; run `rustup component add rust-analyzer`\n"
+        ),
+        "{text}"
+    );
+    let calls = fixture.calls_of("cargo");
+    assert!(
+        !calls
+            .iter()
+            .any(|call| call.contains("plant-unused-exports")),
+        "{calls:?}"
+    );
+    assert!(calls.len() > 3, "the other steps ran");
+}
+
+#[test]
 fn without_the_page_tests_packages_each_page_step_fails_and_names_npm_ci() {
     let fixture = Fixture::new("no-packages", &GitScenario::clean_on("feature"), &passing())
         .without_page_packages();

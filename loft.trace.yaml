@@ -26213,7 +26213,7 @@ links:
     tests:
       - file: "crates/plant-quality-gate/tests/dry_run_and_usage.rs"
         name: "a_dry_run_prints_each_command_on_standard_output_one_for_each_line_in_order"
-        body: 9fb4a59825558d344ad8a53d48d1dacf8a86f0dc1c6d6a889b2442743d56e0dc
+        body: b05a1b93057470d85ef5fe873c4cc65dc7eec9a6800a5855f103675fd6d94a12
   - node: 01a255f9-8e83-77b7-a700-006a376657be
     reviewed: 109743bf94345260d25b751ffeeae34e1ab71febae910483440965be36e92cd2
     tests:
@@ -26376,6 +26376,12 @@ links:
       - file: "crates/plant-quality-gate/tests/needs.rs"
         name: "without_cargo_shear_the_dependencies_step_fails_and_names_its_install_command"
         body: cc2dec5f6476a6f4425a3ae0efcbdf69b26feb9616d7aac657a7291d299555d9
+  - node: 01a25715-3d6c-74e8-8c82-06ca2d80f59c
+    reviewed: 1c401a2d417f88055c58b3f63dab074df152a310119716884cd60dbc0ff90f86
+    tests:
+      - file: "crates/plant-quality-gate/tests/needs.rs"
+        name: "without_rust_analyzer_the_unused_exports_step_fails_and_names_its_install_command"
+        body: 4b673dac44e1c5dfd126c71e4840d7b3fb072bb344d5a1f612b8e3083cb5afeb
   - node: 01a255f9-8e83-77b7-a700-008e4a471c6a
     reviewed: 149f49b8cccfc540c0fa5c633c12876ab29d9c58600c7f9cef9531808a3537a2
     tests:
@@ -26387,7 +26393,7 @@ links:
     tests:
       - file: "crates/plant-quality-gate/tests/dry_run_and_usage.rs"
         name: "a_dry_run_prints_each_command_on_standard_output_one_for_each_line_in_order"
-        body: 9fb4a59825558d344ad8a53d48d1dacf8a86f0dc1c6d6a889b2442743d56e0dc
+        body: b05a1b93057470d85ef5fe873c4cc65dc7eec9a6800a5855f103675fd6d94a12
   - node: 01a255f9-8e83-77b7-a700-009140664064
     reviewed: 2b6d8f8306a03e87e4a2e2927441780b0fc0507ebde4084ca4b8bc5eac28a5b9
     tests:

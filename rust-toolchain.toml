@@ -2,5 +2,7 @@
 # a deliberate bump here rather than as a failing build.
 [toolchain]
 channel = "1.99.0"
-components = ["clippy", "rustfmt"]
+# rust-analyzer indexes the workspace for the unused-exports check, and reads the standard library
+# from rust-src to resolve the calls that go through it.
+components = ["clippy", "rustfmt", "rust-analyzer", "rust-src"]
 profile = "minimal"

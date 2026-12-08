@@ -21,8 +21,9 @@ pub const PAGE_TESTS: &str = "crates/loft-cli/yard-page-tests";
 pub const BASE: &str = "1f2e3d4c5b6a79881f2e3d4c5b6a79881f2e3d4c";
 
 /// The programs the gate runs and the tools it looks for on the search path.
-const PROGRAMS: [&str; 6] = [
+const PROGRAMS: [&str; 7] = [
     "cargo",
+    "rust-analyzer",
     "cargo-nextest",
     "deslop-please",
     "cargo-shear",

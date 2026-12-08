@@ -90,6 +90,17 @@ pub const STEPS: &[Step] = &[
     ),
     Step {
         needs: Need::Program {
+            name: "rust-analyzer",
+            instruction: "run `rustup component add rust-analyzer`",
+        },
+        ..plain(
+            "unused-exports",
+            "rust",
+            "cargo run -q -p plant-unused-exports",
+        )
+    },
+    Step {
+        needs: Need::Program {
             name: "deslop-please",
             instruction: "run `scripts/deslop.sh install`",
         },

@@ -75,6 +75,15 @@ change, or v1 reverts it.
   runs the checks CI runs on every branch, in full or focused on a branch's changes. It reaches
   git through `loft-ports` and runs the developer's toolchain as CI does. It is never published
   and never a dependency of a published crate.
+- `crates/plant-fixture-cache` builds a costly test fixture once and shares it between test
+  processes, on disk under the build's target directory; nextest runs each test in a process of
+  its own, so a fixture kept in a `OnceLock` is built again by every test. Share such a fixture
+  through `plant_fixture_cache::cached`, never a `OnceLock`. It is never published.
+- `crates/plant-unused-exports` is the unused-exports check, `cargo run -p plant-unused-exports`:
+  it reads rust-analyzer's index of the workspace and reports each item that `loft-common`,
+  `loft-ports`, `yardlog`, `yardlog-store` or a Plant crate exports and no code, tests included,
+  refers to. Use such an item or remove it. `loftspec` and `loftspec-store` are public libraries
+  and stay out of it. It is never published.
 - None of these ever depends on a crate of the private Loft server. That boundary is the license
   boundary.
 - Identifiers are typed domain IDs — `ProductId`, `FeatureGroupId`, `FeatureId`,
@@ -380,6 +389,7 @@ The thinking behind the Software Plant is at <https://askloft.ai/vision>.
   ```sh
   cargo fmt --all -- --check
   cargo clippy --workspace --all-targets -- -D warnings
+  cargo run -q -p plant-unused-exports
   scripts/deslop.sh
   scripts/shear.sh
   cargo nextest run --workspace

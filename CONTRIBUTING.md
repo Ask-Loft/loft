@@ -25,6 +25,8 @@ add have keys and no labels until then.
   is fixed at its cause, never allowed.
 - `scripts/shear.sh` holds each crate to the dependencies it uses. An unused one is removed, never
   ignored.
+- `cargo run -p plant-unused-exports` reports each item an internal crate exports and no code
+  uses; it needs the rust-analyzer that `rust-toolchain.toml` installs.
 - Tests never reach git or the clock directly. They put a simulator from the Software Plant
   (`crates/software-plant`) in front of the unchanged `loft` binary; only a contract suite runs the
   real system.
@@ -109,6 +111,7 @@ running, and a restart failure stops the launch with an error. Detached server o
 ```sh
 cargo fmt --all -- --check
 cargo clippy --workspace --all-targets -- -D warnings
+cargo run -q -p plant-unused-exports
 scripts/deslop.sh
 scripts/shear.sh
 cargo nextest run --workspace
