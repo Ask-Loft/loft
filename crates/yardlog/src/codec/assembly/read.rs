@@ -264,13 +264,23 @@ fn read_return(node: &Node) -> Read<Return> {
             .get("rejection")
             .map(|node| key(node).map(ResponseKey::new))
             .transpose()?,
-        issue: fields
-            .get("issue")
-            .map(|node| key(node).map(BlockKey::new))
-            .transpose()?,
+        issues: read_issues(&mut fields)?,
     };
     fields.finish()?;
     Ok(ret)
+}
+
+/// The issues a return names. A return that a `loft` wrote before a return could name several
+/// names its one issue as `issue`.
+fn read_issues(fields: &mut Fields) -> Read<Vec<BlockKey>> {
+    let mut issues = Vec::new();
+    for node in fields.list("issues")? {
+        issues.push(BlockKey::new(key(node)?));
+    }
+    if let Some(node) = fields.get("issue") {
+        issues.push(BlockKey::new(key(node)?));
+    }
+    Ok(issues)
 }
 
 fn read_pin(node: &Node) -> Read<Pin> {

@@ -214,6 +214,9 @@ impl YardLog {
             stages.push(file);
             nodes.push((name, node));
         }
+        if let Some(assembly) = root.assembly.as_deref_mut() {
+            crate::assembly::advance::name_every_issue(assembly, &stages);
+        }
         let log = Self {
             root,
             stages,
