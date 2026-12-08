@@ -34,6 +34,16 @@ pub fn item(krate: &str, descriptors: &str, kind: Kind, signature: &str) -> Item
     }
 }
 
+/// An exported function `name` of `krate`.
+pub fn function(krate: &str, name: &str) -> Item {
+    item(
+        krate,
+        &format!("{name}()."),
+        Kind::Function,
+        &format!("pub fn {name}()"),
+    )
+}
+
 /// An index being written.
 #[derive(Default)]
 pub struct Written(Index);

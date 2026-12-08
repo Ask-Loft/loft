@@ -14,4 +14,4 @@ mod analyzer;
 mod rules;
 
 pub use analyzer::index_of;
-pub use rules::{CHECKED, Finding, findings, report};
+pub use rules::{EXEMPT, Finding, findings, report};

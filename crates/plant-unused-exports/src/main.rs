@@ -5,7 +5,7 @@ use std::io;
 use std::path::Path;
 use std::process::ExitCode;
 
-use plant_unused_exports::{CHECKED, findings, index_of, report};
+use plant_unused_exports::{EXEMPT, findings, index_of, report};
 
 fn main() -> ExitCode {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
@@ -16,7 +16,7 @@ fn main() -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
-    match report(&findings(&index, CHECKED), &mut io::stderr()) {
+    match report(&findings(&index, EXEMPT), &mut io::stderr()) {
         Ok(true) => ExitCode::SUCCESS,
         Ok(false) | Err(_) => ExitCode::FAILURE,
     }

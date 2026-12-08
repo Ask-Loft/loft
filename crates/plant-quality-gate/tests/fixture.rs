@@ -11,6 +11,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use loft_ports::git::Git;
 use plant_quality_gate::Group;
 use plant_quality_gate::plan::plan;
+use plant_quality_gate::steps::{Need, STEPS};
 use software_plant::toolchain::{InstalledToolchain, ToolReply};
 use software_plant::{GitScenario, Installed, ToolchainScenario, git_executable};
 
@@ -20,37 +21,49 @@ pub const PAGE_TESTS: &str = "crates/loft-cli/yard-page-tests";
 /// The commit at which a scripted branch left `develop`.
 pub const BASE: &str = "1f2e3d4c5b6a79881f2e3d4c5b6a79881f2e3d4c";
 
-/// The programs the gate runs and the tools it looks for on the search path.
-const PROGRAMS: [&str; 7] = [
-    "cargo",
-    "rust-analyzer",
-    "cargo-nextest",
-    "deslop-please",
-    "cargo-shear",
-    "npm",
-    "claude",
-];
+/// The programs the gate's steps run, and the tools they look for on the search path.
+fn programs() -> BTreeSet<&'static str> {
+    STEPS
+        .iter()
+        .flat_map(|step| {
+            let program = step
+                .command
+                .split(' ')
+                .next()
+                .filter(|word| !word.starts_with("scripts/"));
+            let needed = match step.needs {
+                Need::Program { name, .. } => Some(name),
+                Need::Nothing | Need::Directory { .. } => None,
+            };
+            program.into_iter().chain(needed)
+        })
+        .collect()
+}
+
+/// The scripts of the repository that the gate's steps run, by file name, placed in each
+/// fixture's repository.
+fn scripts() -> impl Iterator<Item = &'static str> {
+    STEPS
+        .iter()
+        .filter_map(|step| step.command.strip_prefix("scripts/"))
+}
 
 /// A scenario in which each program the gate runs, and each tool it looks for, is present and
 /// passes.
 #[must_use]
 pub fn passing() -> ToolchainScenario {
-    answering(PROGRAMS.into_iter())
+    answering(programs().into_iter())
 }
 
 /// The scenario of [`passing`] without `program`.
 #[must_use]
 pub fn passing_without(program: &str) -> ToolchainScenario {
-    answering(PROGRAMS.into_iter().filter(|name| *name != program))
+    answering(programs().into_iter().filter(|name| *name != program))
 }
 
-/// The scripts of the repository that the gate runs, placed in each fixture's repository.
-const SCRIPTS: [&str; 2] = ["deslop.sh", "shear.sh"];
-
-/// A scenario in which each of [`SCRIPTS`] and each of `programs` passes.
-fn answering<'a>(programs: impl Iterator<Item = &'a str>) -> ToolchainScenario {
-    SCRIPTS
-        .into_iter()
+/// A scenario in which each of the scripts and each of `programs` passes.
+fn answering(programs: impl Iterator<Item = &'static str>) -> ToolchainScenario {
+    scripts()
         .chain(programs)
         .fold(ToolchainScenario::default(), |scenario, name| {
             scenario.answering(name, &[], ToolReply::exits(0))
@@ -157,7 +170,7 @@ pub struct Fixture {
 
 impl Fixture {
     /// A repository named for the test `name`, with `git` and `tools` scripted, the page's tests'
-    /// directory and their installed packages, and each of [`SCRIPTS`] placed.
+    /// directory and their installed packages, and each script the gate runs placed.
     pub fn new(name: &str, git: &GitScenario, tools: &ToolchainScenario) -> Self {
         let scratch = Scratch::new(name);
         let base = scratch.path();
@@ -168,7 +181,7 @@ impl Fixture {
         fs::create_dir_all(root.join(PAGE_TESTS).join("node_modules")).unwrap();
         let root = root.canonicalize().unwrap();
         let tools = tools.install(&base.join("tools"));
-        for script in SCRIPTS {
+        for script in scripts() {
             tools.place(&root.join("scripts").join(script));
         }
         Self {

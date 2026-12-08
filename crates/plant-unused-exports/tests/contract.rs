@@ -24,8 +24,8 @@ fn write(root: &Path, path: &str, text: &str) {
     fs::write(path, text).unwrap();
 }
 
-/// A workspace of two crates: `shapes`, whose exports the check holds, and `uses`, which uses
-/// some of them.
+/// A workspace of two crates: `shapes`, whose exports the check holds, and `uses`, exempt from
+/// it, which uses some of them.
 fn workspace() -> Scratch {
     let root = env::temp_dir().join(format!("plant-unused-exports-{}", process::id()));
     let _ = fs::remove_dir_all(&root);
@@ -34,13 +34,11 @@ fn workspace() -> Scratch {
         "Cargo.toml",
         "[workspace]\nmembers = [\"crates/shapes\", \"crates/uses\"]\nresolver = \"2\"\n",
     );
-    for name in ["shapes", "uses"] {
-        write(
-            &root,
-            &format!("crates/{name}/Cargo.toml"),
-            &format!("[package]\nname = \"{name}\"\nversion = \"0.1.0\"\nedition = \"2024\"\n"),
-        );
-    }
+    write(
+        &root,
+        "crates/shapes/Cargo.toml",
+        "[package]\nname = \"shapes\"\nversion = \"0.1.0\"\nedition = \"2024\"\n",
+    );
     write(
         &root,
         "crates/uses/Cargo.toml",
@@ -68,7 +66,7 @@ fn workspace() -> Scratch {
 fn rust_analyzer_s_index_of_a_workspace_gives_its_one_unused_export() {
     let workspace = workspace();
     let index = index_of(&workspace.0).unwrap();
-    let found: Vec<(String, u32, String)> = findings(&index, &["shapes"])
+    let found: Vec<(String, u32, String)> = findings(&index, &["uses"])
         .into_iter()
         .map(|finding| (finding.path, finding.line, finding.name))
         .collect();

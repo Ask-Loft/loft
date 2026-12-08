@@ -7,11 +7,30 @@ use std::fs;
 
 use crate::common::workspace;
 
-/// Each pinned tool: the name its version is written beside, and its script.
-const TOOLS: [(&str, &str); 2] = [
-    ("deslop-please", "scripts/deslop.sh"),
-    ("cargo-shear", "scripts/shear.sh"),
-];
+/// Each pinned tool and its script: every script under `scripts/` that installs a crate with
+/// `cargo install <tool> ... --version "$version"`, so a script added later is held as well.
+fn tools() -> Vec<(String, String)> {
+    let mut tools = Vec::new();
+    for entry in fs::read_dir(workspace().join("scripts")).unwrap() {
+        let path = entry.unwrap().path();
+        if path.extension().is_none_or(|extension| extension != "sh") {
+            continue;
+        }
+        let text = fs::read_to_string(&path).unwrap();
+        let installed = text.lines().find_map(|line| {
+            let rest = line.split("cargo install ").nth(1)?;
+            line.contains("--version \"$version\"")
+                .then(|| rest.split(' ').next().unwrap_or_default().to_owned())
+        });
+        if let Some(tool) = installed {
+            let name = path.file_name().unwrap().to_string_lossy();
+            tools.push((tool, format!("scripts/{name}")));
+        }
+    }
+    tools.sort();
+    assert!(tools.len() >= 2, "the scan found {tools:?}");
+    tools
+}
 
 /// Whether `line` names a version: three dot-separated runs of digits, as `0.2.0`.
 fn names_a_version(line: &str) -> bool {
@@ -50,8 +69,8 @@ fn readers() -> Vec<(String, String)> {
 fn each_pinned_tool_s_version_is_pinned_in_its_script_alone() {
     let readers = readers();
     assert!(readers.len() >= 5, "the scan found {} files", readers.len());
-    for (tool, script) in TOOLS {
-        let text = fs::read_to_string(workspace().join(script)).unwrap();
+    for (tool, script) in tools() {
+        let text = fs::read_to_string(workspace().join(&script)).unwrap();
         let pinned: Vec<&str> = text
             .lines()
             .filter(|line| line.starts_with("version=") && names_a_version(line))
@@ -60,7 +79,7 @@ fn each_pinned_tool_s_version_is_pinned_in_its_script_alone() {
         let elsewhere: Vec<String> = readers
             .iter()
             .flat_map(|(file, text)| {
-                pins(tool, text)
+                pins(&tool, text)
                     .into_iter()
                     .map(move |line| format!("{file}: {line}"))
             })
@@ -95,11 +114,11 @@ fn runs_after_install(file: &str, text: &str, script: &str) -> usize {
 #[test]
 fn a_workflow_that_runs_a_pinned_tool_installs_it_through_its_script_first() {
     let readers = readers();
-    for (_, script) in TOOLS {
+    for (_, script) in tools() {
         let runs: usize = readers
             .iter()
             .filter(|(file, _)| file.starts_with(".github/workflows/"))
-            .map(|(file, text)| runs_after_install(file, text, script))
+            .map(|(file, text)| runs_after_install(file, text, &script))
             .sum();
         assert_eq!(runs, 2, "{script} runs in CI and in the release");
     }

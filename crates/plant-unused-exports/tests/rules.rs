@@ -1,27 +1,17 @@
 //! Which exported items are findings: those of a checked crate that no occurrence refers to,
 //! apart from the items a trait or a data type's shape gives their use.
 
-use plant_unused_exports::{CHECKED, Finding, findings};
+use plant_unused_exports::{EXEMPT, Finding, findings};
 use scip::types::symbol_information::Kind;
 
-use crate::index::{Item, Written, item, symbol};
+use crate::index::{Written, function, item, symbol};
 
 /// The names of the findings of `written` over the checked crates.
 fn found(written: Written) -> Vec<String> {
-    findings(&written.index(), CHECKED)
+    findings(&written.index(), EXEMPT)
         .into_iter()
         .map(|finding| finding.name)
         .collect()
-}
-
-/// An exported function `name` of `krate`.
-fn function(krate: &str, name: &str) -> Item {
-    item(
-        krate,
-        &format!("{name}()."),
-        Kind::Function,
-        &format!("pub fn {name}()"),
-    )
 }
 
 #[test]
@@ -108,32 +98,34 @@ fn an_exported_item_that_code_of_another_crate_refers_to_is_not_reported() {
 
 #[test]
 fn an_unused_export_of_each_internal_crate_and_each_plant_crate_is_reported() {
-    let written = CHECKED.iter().fold(Written::default(), |written, krate| {
+    let held = [
+        "yardlog",
+        "yardlog-store",
+        "loft-ports",
+        "loft-common",
+        "software-plant",
+        "plant-fixture-cache",
+        "plant-quality-gate",
+        "plant-unused-exports",
+        "plant-added-later",
+    ];
+    let written = held.iter().fold(Written::default(), |written, krate| {
         written.define(
             &format!("crates/{krate}/src/lib.rs"),
             3,
             &function(krate, "lone"),
         )
     });
-    let reported: Vec<String> = findings(&written.index(), CHECKED)
+    let reported: Vec<String> = findings(&written.index(), EXEMPT)
         .into_iter()
         .map(|finding| finding.path)
         .collect();
-    let mut every: Vec<String> = CHECKED
+    let mut every: Vec<String> = held
         .iter()
         .map(|krate| format!("crates/{krate}/src/lib.rs"))
         .collect();
     every.sort_unstable();
     assert_eq!(reported, every);
-    for krate in [
-        "yardlog",
-        "yardlog-store",
-        "loft-ports",
-        "loft-common",
-        "software-plant",
-    ] {
-        assert!(CHECKED.contains(&krate), "{krate}");
-    }
 }
 
 #[test]
@@ -227,7 +219,7 @@ fn a_finding_names_the_file_and_the_line_of_the_item_s_name() {
         &function("yardlog", "lone"),
     );
     assert_eq!(
-        findings(&written.index(), CHECKED),
+        findings(&written.index(), EXEMPT),
         [Finding {
             path: "crates/yardlog/src/record.rs".to_owned(),
             line: 12,
