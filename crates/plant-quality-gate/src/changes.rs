@@ -6,7 +6,10 @@ use std::collections::BTreeSet;
 use std::fmt;
 use std::path::{Path, PathBuf};
 
-use loft_ports::git::{Git, outside_a_repository};
+use loft_ports::PortError;
+use loft_ports::git::{
+    Git, MergeBase, NOT_A_REPOSITORY, TOP_LEVEL, first_line, merge_base, succeeded,
+};
 
 /// Why the changed paths cannot be read.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -17,8 +20,20 @@ pub enum Refusal {
     UnknownBase(String),
     /// The base and `HEAD` share no history.
     NoCommonAncestor(String),
-    /// git failed in a way the gate does not anticipate.
+    /// git failed in a way the gate does not anticipate, as the port reports it.
     Git(String),
+}
+
+impl From<PortError> for Refusal {
+    /// The refusal of a git that cannot run or fails, or that runs outside any repository.
+    fn from(error: PortError) -> Self {
+        match &error {
+            PortError::Git { message, .. } if message.contains(NOT_A_REPOSITORY) => {
+                Self::NoRepository
+            }
+            _ => Self::Git(error.to_string()),
+        }
+    }
 }
 
 impl fmt::Display for Refusal {
@@ -31,26 +46,15 @@ impl fmt::Display for Refusal {
             Self::NoCommonAncestor(base) => {
                 write!(f, "the base `{base}` shares no history with HEAD")
             }
-            Self::Git(message) => write!(f, "git failed: {message}"),
+            Self::Git(message) => f.write_str(message),
         }
     }
 }
 
-/// Runs one git call in `dir`, giving its output, or a refusal for a git that cannot run or a
+/// What one git call in `dir` printed, or a refusal for a git that cannot run or fails, or a
 /// directory outside any repository.
-fn call(git: &Git, dir: &Path, args: &[&str]) -> Result<std::process::Output, Refusal> {
-    let output = git
-        .run(dir, args)
-        .map_err(|error| Refusal::Git(error.to_string()))?;
-    if outside_a_repository(&output) {
-        return Err(Refusal::NoRepository);
-    }
-    Ok(output)
-}
-
-/// What git printed on standard error, trimmed.
-fn message(output: &std::process::Output) -> String {
-    String::from_utf8_lossy(&output.stderr).trim().to_owned()
+fn call(git: &Git, dir: &Path, args: &[&str]) -> Result<Vec<u8>, Refusal> {
+    Ok(succeeded(args, git.run(dir, args)?)?)
 }
 
 /// The repository's top directory, from `dir`.
@@ -59,26 +63,40 @@ fn message(output: &std::process::Output) -> String {
 ///
 /// `dir` lies outside any repository, or git fails.
 pub fn top_level(git: &Git, dir: &Path) -> Result<PathBuf, Refusal> {
-    let output = call(git, dir, &["rev-parse", "--show-toplevel"])?;
-    if !output.status.success() {
-        return Err(Refusal::Git(message(&output)));
-    }
-    Ok(PathBuf::from(
-        String::from_utf8_lossy(&output.stdout).trim_end(),
-    ))
+    Ok(PathBuf::from(first_line(&call(git, dir, &TOP_LEVEL)?)))
 }
 
-/// The commit at which HEAD left `base`.
-fn merge_base(git: &Git, root: &Path, base: &str) -> Result<String, Refusal> {
-    let output = call(git, root, &["merge-base", "HEAD", base])?;
-    match output.status.code() {
-        Some(0) => Ok(String::from_utf8_lossy(&output.stdout).trim().to_owned()),
-        Some(1) => Err(Refusal::NoCommonAncestor(base.to_owned())),
-        _ if message(&output).contains("Not a valid object name") => {
-            Err(Refusal::UnknownBase(base.to_owned()))
-        }
-        _ => Err(Refusal::Git(message(&output))),
-    }
+/// The paths the branch at `root` changed since its merge base with `base`, sorted.
+///
+/// # Errors
+///
+/// The merge base cannot be read, or git fails.
+pub fn changed_paths(git: &Git, root: &Path, base: &str) -> Result<BTreeSet<String>, Refusal> {
+    let commit = match merge_base(git, root, base)? {
+        Some(MergeBase::Commit(commit)) => commit,
+        Some(MergeBase::Unrelated) => return Err(Refusal::NoCommonAncestor(base.to_owned())),
+        None => return Err(Refusal::UnknownBase(base.to_owned())),
+    };
+    let committed = call(
+        git,
+        root,
+        &["diff", "--name-only", "--no-renames", "-z", &commit, "HEAD"],
+    )?;
+    let status = call(
+        git,
+        root,
+        &[
+            "status",
+            "--porcelain=v1",
+            "-z",
+            "--untracked-files=all",
+            "--",
+            ".",
+        ],
+    )?;
+    let mut paths: BTreeSet<String> = records(&committed).collect();
+    paths.extend(status_paths(&status));
+    Ok(paths)
 }
 
 /// The NUL-ended records of `stdout`.
@@ -95,46 +113,13 @@ fn status_paths(stdout: &[u8]) -> Vec<String> {
     let mut paths = Vec::new();
     let mut records = records(stdout);
     while let Some(record) = records.next() {
-        let (code, path) = record.split_at(record.len().min(3));
+        let Some((code, path)) = record.split_at_checked(3) else {
+            continue;
+        };
         paths.push(path.to_owned());
-        if code.contains('R') || code.contains('C') {
+        if code.contains(['R', 'C']) {
             paths.extend(records.next());
         }
     }
     paths
-}
-
-/// The paths the branch at `root` changed since its merge base with `base`, sorted.
-///
-/// # Errors
-///
-/// The merge base cannot be read, or git fails.
-pub fn changed_paths(git: &Git, root: &Path, base: &str) -> Result<BTreeSet<String>, Refusal> {
-    let commit = merge_base(git, root, base)?;
-    let committed = call(
-        git,
-        root,
-        &["diff", "--name-only", "--no-renames", "-z", &commit, "HEAD"],
-    )?;
-    if !committed.status.success() {
-        return Err(Refusal::Git(message(&committed)));
-    }
-    let status = call(
-        git,
-        root,
-        &[
-            "status",
-            "--porcelain=v1",
-            "-z",
-            "--untracked-files=all",
-            "--",
-            ".",
-        ],
-    )?;
-    if !status.status.success() {
-        return Err(Refusal::Git(message(&status)));
-    }
-    let mut paths: BTreeSet<String> = records(&committed.stdout).collect();
-    paths.extend(status_paths(&status.stdout));
-    Ok(paths)
 }
