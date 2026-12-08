@@ -166,9 +166,7 @@ requirements:
       - key: 01a255f9-8e83-77b7-a700-00963879e566
         name: "`diff --name-only --no-renames -z <commit> HEAD` prints each path that the scenario gives as changed between the commit and `HEAD`, each followed by a NUL byte."
       - key: 01a255f9-8e83-77b7-a700-00974e45d869
-        name: "`diff --name-only --no-renames -z <commit> HEAD` exits 128 with git's `bad revision` message for a commit that the scenario does not name."
-      - key: 01a255f9-8e83-77b7-a700-009894595804
-        name: "`diff --name-only --no-renames -z <commit> HEAD` run outside a repository exits 128 with git's message."
+        name: "`diff --name-only --no-renames -z <commit> HEAD` exits 128 with git's `bad object` message for a commit that the scenario does not name."
   - key: 01a16571-d769-7590-94aa-9781dfb65102
     statement:
       form: ubiquitous
