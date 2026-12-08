@@ -37,9 +37,23 @@ impl Planned {
 
 /// The steps a run makes, and why it leaves any out.
 #[derive(Debug, Clone, Default)]
-pub(crate) struct Plan {
+pub struct Plan {
     pub(crate) steps: Vec<Planned>,
     pub(crate) notes: Vec<String>,
+}
+
+impl Plan {
+    /// The command of each step the run makes, in order, as a dry run prints it.
+    #[must_use]
+    pub fn commands(&self) -> Vec<String> {
+        self.steps.iter().map(Planned::shown).collect()
+    }
+
+    /// Why the run leaves out each step it leaves out.
+    #[must_use]
+    pub fn notes(&self) -> &[String] {
+        &self.notes
+    }
 }
 
 /// The arguments `step` takes in a focused run with `paths` changed and `selection` made, or why
@@ -88,7 +102,7 @@ impl Group {
 /// paths a focused run reads, the steps and tests those paths reach; where `group` names a group,
 /// the test step runs only its tests.
 #[must_use]
-pub(crate) fn plan(root: &Path, changed: Option<&BTreeSet<String>>, group: Option<Group>) -> Plan {
+pub fn plan(root: &Path, changed: Option<&BTreeSet<String>>, group: Option<Group>) -> Plan {
     let mut plan = Plan::default();
     let selection = changed.map(|paths| (paths, select(root, paths)));
     for step in STEPS {

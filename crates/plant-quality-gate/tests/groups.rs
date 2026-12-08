@@ -5,7 +5,10 @@ use std::fs;
 
 use software_plant::GitScenario;
 
-use crate::fixture::{Fixture, passing};
+use plant_quality_gate::Group;
+use plant_quality_gate::plan::plan;
+
+use crate::fixture::{BASE, Fixture, Workspace, passing};
 use crate::workspace::{root, test_sources};
 
 /// The crates whose tests make up the in-process group.
@@ -35,15 +38,33 @@ fn default_filter(name: &str) -> String {
         )
 }
 
-/// The test step's command of a dry run with `args`.
-fn test_step(name: &str, args: &[&str]) -> String {
-    let fixture = Fixture::changed(name, &["yardlog"], &["crates/yardlog/src/lib.rs"]);
-    fixture
-        .dry_run(args)
-        .0
+/// The test step's command among `commands`.
+fn test_step(commands: Vec<String>) -> String {
+    commands
         .into_iter()
         .find(|line| line.starts_with("cargo nextest"))
         .expect("the test step runs")
+}
+
+/// The commands a dry run of the gate's binary with `args` prints, in a repository whose branch
+/// changed `crates/yardlog/src/lib.rs`.
+fn dry_run(name: &str, args: &[&str]) -> Vec<String> {
+    let scenario = GitScenario::clean_on("feature")
+        .base("develop", BASE)
+        .changed_since("develop", &["crates/yardlog/src/lib.rs"]);
+    let fixture = Fixture::new(name, &scenario, &passing()).with_crates(&["yardlog"]);
+    let output = fixture.run_at_top(&[args, &["--dry-run"]].concat());
+    assert_eq!(output.status.code(), Some(0), "{output:?}");
+    String::from_utf8_lossy(&output.stdout)
+        .lines()
+        .map(str::to_owned)
+        .collect()
+}
+
+/// The test step's command of a full run of the tests of `group`.
+fn full(name: &str, group: Group) -> String {
+    let workspace = Workspace::new(name, &["yardlog"]);
+    test_step(plan(workspace.root(), None, Some(group)).commands())
 }
 
 #[test]
@@ -66,7 +87,7 @@ fn the_process_group_holds_each_test_that_the_in_process_group_does_not_hold() {
 #[test]
 fn group_in_process_runs_only_the_tests_of_the_in_process_group() {
     assert_eq!(
-        test_step("group-in", &["--group", "in-process", "--dry-run"]),
+        test_step(dry_run("group-in", &["--group", "in-process"])),
         "cargo nextest run --workspace --profile in-process"
     );
 }
@@ -74,7 +95,7 @@ fn group_in_process_runs_only_the_tests_of_the_in_process_group() {
 #[test]
 fn group_process_runs_only_the_tests_of_the_process_group() {
     assert_eq!(
-        test_step("group-process", &["--group", "process", "--dry-run"]),
+        full("group-process", Group::Process),
         "cargo nextest run --workspace --profile process"
     );
 }
@@ -82,10 +103,10 @@ fn group_process_runs_only_the_tests_of_the_process_group() {
 #[test]
 fn with_focused_group_runs_only_the_tests_that_both_select() {
     assert_eq!(
-        test_step(
+        test_step(dry_run(
             "group-focused",
-            &["--focused", "--group", "in-process", "--dry-run"]
-        ),
+            &["--focused", "--group", "in-process"]
+        )),
         "cargo nextest run --workspace --profile in-process -E 'rdeps(yardlog) | package(loft-cli) | package(plant-quality-gate)'"
     );
 }

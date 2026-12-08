@@ -6,7 +6,7 @@
 
 pub mod changes;
 pub mod ci;
-mod plan;
+pub mod plan;
 mod run;
 pub mod selection;
 pub mod steps;

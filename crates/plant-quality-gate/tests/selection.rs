@@ -3,7 +3,7 @@
 
 use std::fs;
 
-use crate::fixture::Fixture;
+use crate::fixture::Workspace;
 
 const CRATES: &[&str] = &[
     "loft-cli",
@@ -15,7 +15,7 @@ const CRATES: &[&str] = &[
 
 /// The commands of a focused dry run after `paths` changed, and what it wrote on standard error.
 fn focused(name: &str, paths: &[&str]) -> (Vec<String>, String) {
-    Fixture::changed(name, CRATES, paths).dry_run(&["--focused", "--dry-run"])
+    Workspace::new(name, CRATES).focused(paths, None)
 }
 
 /// The test step's command among `commands`, if the run makes it.
@@ -93,15 +93,15 @@ fn any_other_changed_path_selects_every_test_of_the_workspace() {
 
 #[test]
 fn a_changed_path_in_a_crate_that_the_workspace_does_not_list_selects_every_test() {
-    let fixture = Fixture::changed("non-member", CRATES, &["crates/outside/src/lib.rs"]);
-    let outside = fixture.root.join("crates/outside");
+    let workspace = Workspace::new("non-member", CRATES);
+    let outside = workspace.root().join("crates/outside");
     fs::create_dir_all(&outside).unwrap();
     fs::write(
         outside.join("Cargo.toml"),
         "[package]\nname = \"outside\"\n",
     )
     .unwrap();
-    let (commands, _) = fixture.dry_run(&["--focused", "--dry-run"]);
+    let (commands, _) = workspace.focused(&["crates/outside/src/lib.rs"], None);
     assert_eq!(tests(&commands), Some("cargo nextest run --workspace"));
 }
 
