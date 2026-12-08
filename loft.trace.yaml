@@ -26208,6 +26208,12 @@ links:
       - file: "crates/plant-quality-gate/tests/selection.rs"
         name: "the_plugin_steps_run_in_a_focused_run_only_when_a_changed_path_lies_under_the_plugin"
         body: 60c5e9e5e12b10e8fea8001f231d156270cef1f61e9a1f53c40db43d1e67ab96
+  - node: 01a2572a-7a13-7457-9810-0e36ba4ef6d8
+    reviewed: b58361eea175f923cf336c1cf53cf18d961191991ffd37e2ec1032977bb2059c
+    tests:
+      - file: "crates/plant-quality-gate/tests/selection.rs"
+        name: "the_unused_exports_step_runs_in_a_focused_run_only_when_the_rust_code_changed"
+        body: 8f129724534fc768bbbfa6c4979501db34e79caa3d5ca735e4f569eb519974fd
   - node: 01a255f9-8e83-77b7-a700-00683c513ec3
     reviewed: 733786868256fe8bf390bfccc77df1743d73954490e84b9ba56e723320a8fafa
     tests:
