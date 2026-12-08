@@ -1,7 +1,7 @@
 key: 01a25768-26e4-76f4-b47b-608377d0747c
 slug: check-a-branch-s-history
 name: "Check a branch's history"
-body: "The branch check reads the commits a branch adds to its base and holds them to the rules of this repository's history that no single tree shows: a change of the specification is committed alone, a branch commits its specification before the code that meets it, a rewrite of v1's reference outputs is committed alone, and only a release writes a version's entry in `CHANGELOG.md`. CI runs it on each pull request, against the pull request's base, and the quality gate runs it against `develop` or the base of a focused run."
+body: "The branch check reads the commits a branch adds to its base and holds them to the rules of this repository's history that no single tree shows: a change of the specification is committed alone, a branch commits its specification before the code that meets it, a rewrite of v1's reference outputs is committed alone, and only a release writes a version's entry in `CHANGELOG.md`. It holds each branch that the history merges to them on its own, so that a pull request that brings many branches, as one from `develop` into `main` does, is read as those branches. CI runs it on each pull request, against the pull request's base, and the quality gate runs it against `develop` or the base of a focused run."
 realizes:
   - 01a25768-26dd-71c3-acc6-9fad59185978
 mentions:
@@ -14,13 +14,25 @@ requirements:
       shall: "check each commit that is not a merge between the merge base of `HEAD` and the base and `HEAD`."
     criteria:
       - key: 01a25768-26e4-76f4-b47b-608587359ce0
-        name: "Without `--base`, the base is `origin/<branch>` where `GITHUB_BASE_REF` names the branch a pull request merges into, and `develop` elsewhere."
+        name: "Without `--base`, the base is `origin/<branch>` where `GITHUB_BASE_REF` names the branch a pull request merges into; elsewhere it is `develop`, or `origin/develop` where `develop` names no commit."
       - key: 01a25768-26e4-76f4-b47b-60861316d373
         name: "`--base` names the base revision in place of the default."
       - key: 01a25768-26e4-76f4-b47b-6087d139fad9
         name: "A merge commit is not checked."
       - key: 01a25768-26e4-76f4-b47b-608879b7088f
         name: "A commit that the base holds is not checked."
+  - key: 01a257a1-99ef-7120-a66f-829b77767e18
+    statement:
+      form: ubiquitous
+      system: "The branch check"
+      shall: "hold each branch that the history brings to the order of its own commits: the line of first parents from `HEAD`, and each line that a merge on a checked line brings from its other parents."
+    criteria:
+      - key: 01a257a1-99ef-7120-a66f-829cea14d28b
+        name: "The commits that a merge's other parent leads to, along their first parents and back to a commit of a line already read or of the base, are a branch of their own."
+      - key: 01a257a1-99ef-7120-a66f-829d69a29789
+        name: "A merged branch whose first commit that changes code comes before its own first commit that changes `spec/` is reported, even where the line it merges into changed `spec/` before it."
+      - key: 01a257a1-99ef-7120-a66f-829e51a616ff
+        name: "A merged branch that changes code and no `spec/` is not reported for coming before the first change of `spec/` of the line it merges into."
   - key: 01a25768-26e4-76f4-b47b-60890c939414
     statement:
       form: unwanted
@@ -63,16 +75,18 @@ requirements:
   - key: 01a25768-26e4-76f4-b47b-60915ff1f177
     statement:
       form: unwanted
-      if: "a branch adds to `CHANGELOG.md` the heading of a version that it does not set"
+      if: "a commit adds to `CHANGELOG.md` the heading of a version other than the one `loft` has at that commit"
       system: "the branch check"
-      shall: "report the heading."
+      shall: "report the commit and the heading."
     criteria:
       - key: 01a25768-26e4-76f4-b47b-6092eb6d96c2
-        name: "A version heading that `CHANGELOG.md` holds at `HEAD` and not at the merge base, and that names a version other than that of `crates/loft-cli/Cargo.toml` at `HEAD`, is reported."
+        name: "A version heading that `CHANGELOG.md` holds at a commit and not at its first parent, and that names a version other than that of `crates/loft-cli/Cargo.toml` at that commit, is reported."
       - key: 01a25768-26e4-76f4-b47b-609371ae78b5
-        name: "A new heading that names the version of `crates/loft-cli/Cargo.toml` at `HEAD` is not reported."
+        name: "A new heading that names the version of `crates/loft-cli/Cargo.toml` at the commit that adds it is not reported."
       - key: 01a25768-26e4-76f4-b47b-60946d2082fd
-        name: "A change to an entry whose heading the merge base holds is not reported."
+        name: "A change to an entry whose heading the commit's first parent holds is not reported."
+      - key: 01a257a1-99ef-7120-a66f-829f9b525cba
+        name: "A heading that a merged branch added for the version it set is not reported, whatever version `loft` has at `HEAD`."
   - key: 01a25768-26e4-76f4-b47b-6095a2bbf130
     statement:
       form: event_driven

@@ -211,7 +211,7 @@ requirements:
       shall: "answer the calls with which the branch check reads a branch's commits and files as its scenario scripts them."
     criteria:
       - key: 01a25769-5c33-70f3-947d-6294617aa41d
-        name: "`log --reverse --no-merges -z --format=%H%x09%s <commit>..HEAD` prints, oldest first and each ended by a NUL, the id and the subject, separated by a tab, of each commit the scenario gives the branch after that commit."
+        name: "`log --reverse --topo-order -z --format=%H%x09%P%x09%s <commit>..HEAD` prints, each after its parents and ended by a NUL, the id, the ids of its parents separated by spaces, and the subject, separated by tabs, of each commit the scenario gives the branch after that commit, merges included."
       - key: 01a25769-5c33-70f3-947d-629531f524c8
         name: "`show <revision>:<path>` prints the text the scenario gives the path at the revision."
       - key: 01a25769-5c33-70f3-947d-629603786d2b
