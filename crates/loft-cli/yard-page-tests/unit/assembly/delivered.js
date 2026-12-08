@@ -46,11 +46,15 @@ function versioned(kind, id, versions, responses = [], more = {}) {
   return { key: key(), id, kind, version: made.at(-1), versions: made, versionCount: made.length, responses, reached: 99, ...counted, ...more };
 }
 
-/** A stage of `station` holding `blocks`. */
+/** When the stage of each station started and ended, across the station's cycles. */
+const SPANS = { order: ['10:00', '10:30'], specify: ['10:30', '11:55'], build: ['11:00', '13:30'], qa: ['12:40', '14:00'], ship: ['14:00', '14:30'] };
+
+/** A stage of `station` holding `blocks`, owned by the main agent over the time of its station's cycles. */
 function stageAt(id, title, station, blocks, more = {}) {
   const made = stage(id, title, 'done', blocks);
   made.version.body.station = station;
-  return Object.assign(made, more);
+  const [started, ended] = SPANS[station];
+  return Object.assign(made, { owner: MAIN, times: { started: T(started), ended: T(ended) } }, more);
 }
 
 /** A run of a check. */
@@ -302,7 +306,7 @@ export function delivered() {
       },
     },
   };
-  const sent = { key: key(), changes: [{ what: 'sent', act: act('10:20', 4) }] };
+  const sent = { key: key(), agent: MAIN, state: 'answered', blocks: [made.intent.key], changes: [{ what: 'sent', act: act('10:20', 4) }, { what: 'answered', act: act('10:30', 5, PERSON) }] };
   const shown = log([order, specify, build, check, shipping], {
     sent: [sent],
     tokenSums: tokenSums({ ...made, order }, sent),
