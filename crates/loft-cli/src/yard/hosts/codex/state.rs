@@ -4,10 +4,10 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::PathBuf;
 
+use loft_ports::lock::Locked;
 use loft_ports::sync::replace_synced;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use yardlog_store::lock::Locked;
 
 use super::Result;
 use crate::yard::session::codex_files::{self, STATE};

@@ -5,7 +5,7 @@ use std::fs;
 use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 
-use yardlog_store::lock::{self, is_held};
+use loft_ports::lock::{self, is_held};
 
 use crate::common::Scratch;
 

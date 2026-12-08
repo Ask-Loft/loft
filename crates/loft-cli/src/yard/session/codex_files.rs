@@ -4,13 +4,13 @@
 
 use std::path::{Path, PathBuf};
 
+use loft_ports::lock::{self, Locked};
 use loft_ports::sync::read_if_present;
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 use yardlog::Agent;
 use yardlog_store::home::Home;
-use yardlog_store::lock::{self, Locked};
 
 /// The host the Codex adapter records its agents under.
 pub const HOST: &str = "codex";

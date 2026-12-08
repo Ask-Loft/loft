@@ -2,8 +2,8 @@
 
 use std::process::Command;
 
+use loft_ports::lock;
 use software_plant::real_git;
-use yardlog_store::lock;
 
 use crate::common::repo::Repo;
 use crate::common::{isolate, stderr, stdout, workspace};

@@ -32096,7 +32096,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/commands/wait.rs"
         name: "a_lease_held_a_moment_by_one_that_looks_does_not_refuse_the_wait"
-        body: 5be8602252e289679540bb3aa5d067a901a22ddbdb87282b12470260cad0b44a
+        body: f75f5f01df1ae564a46bc5bdb3ea64ce598117813008e7759d65a879124b3710
   - node: 01a1647b-208c-755d-8b1a-5883df7ebb39
     reviewed: 1f070568bad56e71709c10a7df0f6465d314f4e816ad8da285b6ed897c65c688
     tests:
@@ -33947,7 +33947,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/format/upgrade_events.rs"
         name: "while_another_process_holds_the_page_server_s_lock_unnamed_events_and_totals_are_left"
-        body: 26233919e540822d9385bdd14021582dc95945d9e340ffd5399fcfb29891aa38
+        body: 6c6ed3d9609254750ebabecbc6a3080166c9b7b0816017a9d0c1842ccacd777b
       - file: "crates/loft-cli/tests/yard/serve/lifetime.rs"
         name: "no_page_server_starts_while_another_process_holds_its_lock_without_naming_itself"
         body: e50e2768743c2cd9b0bc5c0bb35c0a3cd6c4865bce9bd42d4ba0aaa4a88d0533

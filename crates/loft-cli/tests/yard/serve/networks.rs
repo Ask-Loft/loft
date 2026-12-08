@@ -2,8 +2,8 @@ use std::fs;
 use std::net::{IpAddr, Ipv6Addr, SocketAddr, TcpListener, TcpStream};
 use std::time::Duration;
 
+use loft_ports::lock;
 use serde_json::{Value, json};
-use yardlog_store::lock;
 
 use crate::common::served::{LOOPBACK, Served, first_document, free_port, machine_address};
 use crate::common::yard::Yard;

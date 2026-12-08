@@ -273,7 +273,7 @@ fn while_another_process_holds_the_page_server_s_lock_unnamed_events_and_totals_
     let (events, current) = (fs::read(&path).unwrap(), totals(&yard));
     let home = yard.scratch.home().join(".yard");
     fs::remove_file(home.join("server.json")).unwrap();
-    let held = yardlog_store::lock::lock(&home.join("server.lock")).unwrap();
+    let held = loft_ports::lock::lock(&home.join("server.lock")).unwrap();
     let (code, result) = upgrade(&yard);
     assert_eq!(code, Some(0));
     assert!(result["totalsLeft"].get("port").is_none(), "{result}");

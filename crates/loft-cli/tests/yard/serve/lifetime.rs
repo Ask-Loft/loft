@@ -10,10 +10,10 @@ use std::io::Read;
 use std::net::TcpListener;
 use std::time::Duration;
 
+use loft_ports::lock;
 use serde_json::{Value, json};
 use sha2::Digest;
 use software_plant::Clock;
-use yardlog_store::lock;
 
 use crate::common::eventually;
 use crate::common::served::{Served, first_document, free_port};

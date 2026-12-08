@@ -10,13 +10,13 @@ use std::time::Duration;
 
 use loft_ports::clock::Clock;
 
+use loft_ports::lock::Locked;
 use serde_json::{Value, json};
 use yardlog::log::Submission;
 use yardlog::query::{self, State};
 use yardlog::write::respond::Refused;
 use yardlog::{Agent, Key, SubmissionKey, YardLog};
 use yardlog_store::home::Home;
-use yardlog_store::lock::Locked;
 use yardlog_store::{Held, YardStoreError};
 
 use super::change::refusal;

@@ -4,8 +4,8 @@ use std::fs;
 use std::net::{SocketAddr, TcpStream};
 use std::time::Duration;
 
+use loft_ports::lock;
 use serde_json::{Value, json};
-use yardlog_store::lock;
 
 use crate::common::eventually;
 use crate::common::served::{LOOPBACK, Served, free_port, machine_address};

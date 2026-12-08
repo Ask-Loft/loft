@@ -4,51 +4,45 @@
 //! The operating system lets the lock go when the step ends or the gate is stopped.
 
 use std::env;
-use std::fs::{File, OpenOptions, TryLockError};
-use std::io::{self, Read, Seek, Write};
+use std::io::{self, Write};
 use std::path::Path;
+
+use loft_ports::lock::{self, Locked};
 
 /// The lock's file in the system's temporary directory.
 pub const TESTS_LOCK: &str = "loft-quality-gate-tests.lock";
 
 /// Takes the turn of the test step of the gate that runs from `root`, waiting while another
 /// gate holds it, and writing on `err` that it waits and for whom: the lock, which other gates
-/// wait for until it is dropped. Where the lock cannot be opened or taken, as where another user
-/// made it, the gate runs its tests without it.
+/// wait for until it is dropped. Where the lock cannot be taken, as where another user made its
+/// file, the gate runs its tests without it.
 ///
 /// # Errors
 ///
 /// `err` cannot be written.
-pub fn take(root: &Path, err: &mut impl Write) -> io::Result<Option<File>> {
+pub fn take(root: &Path, err: &mut impl Write) -> io::Result<Option<Locked>> {
     let path = env::temp_dir().join(TESTS_LOCK);
-    let Ok(mut file) = OpenOptions::new()
-        .read(true)
-        .write(true)
-        .create(true)
-        .truncate(false)
-        .open(&path)
-    else {
-        return Ok(None);
-    };
-    match file.try_lock() {
-        Ok(()) => {}
-        Err(TryLockError::WouldBlock) => {
-            let mut holder = String::new();
-            let _ = file.read_to_string(&mut holder);
+    let name = root.display().to_string();
+    let mut told = false;
+    loop {
+        match lock::try_lock_as(&path, name.as_bytes()) {
+            Ok(Some(locked)) => return Ok(Some(locked)),
+            Ok(None) => {}
+            Err(_) => return Ok(None),
+        }
+        if !told {
+            let holder = lock::holder(&path).ok().flatten().unwrap_or_default();
             writeln!(
                 err,
                 "cargo gate: waiting for the tests of another quality gate, in {}",
-                holder.trim()
+                String::from_utf8_lossy(&holder).trim()
             )?;
-            if file.lock().is_err() {
-                return Ok(None);
-            }
+            told = true;
         }
-        Err(TryLockError::Error(_)) => return Ok(None),
+        // Waits for the holder to let go, then tries again to take the lock by name, which
+        // another waiting gate may take first.
+        if lock::lock(&path).is_err() {
+            return Ok(None);
+        }
     }
-    let _ = file
-        .set_len(0)
-        .and_then(|()| file.rewind())
-        .and_then(|()| file.write_all(root.display().to_string().as_bytes()));
-    Ok(Some(file))
 }

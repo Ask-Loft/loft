@@ -2,12 +2,12 @@
 //! first's test step to end, naming the directory the first runs in. A test step that fails, or
 //! whose gate is stopped, holds back no other, and a dry run waits for none.
 
-use std::fs::{self, File, OpenOptions};
-use std::io::Write;
+use std::fs::{self, File};
 use std::path::Path;
 use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant};
 
+use loft_ports::lock::{self, Locked};
 use plant_quality_gate::TESTS_LOCK;
 use software_plant::GitScenario;
 use software_plant::toolchain::ToolReply;
@@ -25,18 +25,10 @@ const TESTS: &str = "==> cargo nextest run --workspace";
 
 /// The lock of the test step in the fixture's temporary directory, held by this process as a gate
 /// running from `holder` holds it.
-fn hold(fixture: &Fixture, holder: &str) -> File {
-    let mut file = OpenOptions::new()
-        .read(true)
-        .write(true)
-        .create(true)
-        .truncate(false)
-        .open(fixture.tmp.join(TESTS_LOCK))
-        .unwrap();
-    file.lock().unwrap();
-    file.set_len(0).unwrap();
-    file.write_all(holder.as_bytes()).unwrap();
-    file
+fn hold(fixture: &Fixture, holder: &str) -> Locked {
+    lock::try_lock_as(&fixture.tmp.join(TESTS_LOCK), holder.as_bytes())
+        .unwrap()
+        .unwrap()
 }
 
 /// Starts `command`, its standard error written to `log`.
