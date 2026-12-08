@@ -606,6 +606,7 @@ dependencies = [
  "loft-ports",
  "loftspec",
  "loftspec-store",
+ "plant-fixture-cache",
  "serde",
  "serde_json",
  "sha2",

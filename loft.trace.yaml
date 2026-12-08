@@ -19034,7 +19034,7 @@ links:
         body: 81e4580a7600949911f14ec46ebbbd109f258319f05552c53f056281e58db313
       - file: "crates/loft-cli/tests/release/npm.rs"
         name: "every_package_carries_the_version_of_loft"
-        body: cc4a72adb108893175f85f40fc7715d373abc16abefa6d5d0b91aed1e20b9b8c
+        body: 448c7fad1c390b992b9e892357ddd9c8a2f2c6859a7134560ddd4cfe2d76a011
   - node: 01a13804-d7aa-7131-91ff-bee7f5aa4f49
     reviewed: fce10d2c767970d6504602dc083b4b3a3a0139c4d1859965bd355b3bbe566ca1
     tests:
@@ -19043,10 +19043,10 @@ links:
         body: 8d5cbc4f7df1ec8869114b23c0da977fc56c5afba988765561df853aa773c90a
       - file: "crates/loft-cli/tests/release/npm.rs"
         name: "the_smoke_check_runs_loft_from_the_tarballs_and_reports_its_version"
-        body: b173295be80d34bce88476f1459570fa253950ead4ebf06743e6d6b21c05b97c
+        body: 8b1f4907ada36fd31de2f25007f04d95a26fdf1ae83601b99445ce7e3e678c00
       - file: "crates/loft-cli/tests/release/npm.rs"
         name: "the_smoke_check_fails_where_the_packed_binary_cannot_run"
-        body: a78a396f351525272e2caea651fcc73cad712488e0d4d2a7a5817a3268957908
+        body: 91f99971ac16bf23ddefbcf6961bc38285c9ebde3932cfc6636f80fcaef17796
   - node: 01a13804-d7aa-7131-91ff-bee8aea3f91b
     reviewed: 1591cc46e9b3c333dc3a2a75d17133de6f9ce4a38d591a81b41e31fbcef90bd0
     tests:
@@ -19055,10 +19055,10 @@ links:
         body: eab9b3dc2e34f784d6a8b64c45ad5fa6381f502e50bc3961e6202cc7dc796465
       - file: "crates/loft-cli/tests/release/npm.rs"
         name: "the_smoke_check_runs_loft_from_the_tarballs_and_reports_its_version"
-        body: b173295be80d34bce88476f1459570fa253950ead4ebf06743e6d6b21c05b97c
+        body: 8b1f4907ada36fd31de2f25007f04d95a26fdf1ae83601b99445ce7e3e678c00
       - file: "crates/loft-cli/tests/release/npm.rs"
         name: "the_smoke_check_fails_where_the_packed_binary_cannot_run"
-        body: a78a396f351525272e2caea651fcc73cad712488e0d4d2a7a5817a3268957908
+        body: 91f99971ac16bf23ddefbcf6961bc38285c9ebde3932cfc6636f80fcaef17796
   - node: 01a1e77a-e2ce-77cd-8ba9-f5fadfc54bd8
     reviewed: e71afc5aa667fe8951f9ae14afaffdfa508e3920a79e9a9a5f838bb9139d586f
     tests:
@@ -19112,7 +19112,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/release/npm_install.rs"
         name: "only_the_launcher_package_has_an_install_script_and_each_names_the_repository"
-        body: 3096059ebed9d68f948aac10c7389f1c9baa73537f817f1621ac89e6dcdd2c38
+        body: e202e3be545da516793d7255c41019593781344c0cdfc8c976e1f5744acf5740
   - node: 01a136db-1a3d-7739-a3f4-9acceaf09b98
     reviewed: 14c79bdf4e71c25445621b0acebbcdad21e36e52addc1413682ce1120108ba6f
     tests:
@@ -19124,7 +19124,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/release/npm.rs"
         name: "the_binary_reads_the_standard_input_given_to_the_launcher"
-        body: de66f047ae08b0876bc7688eb259c7d55f4c7b0cb99706b5c8a5cc9c83c2ec9a
+        body: 5dc2ddbc71b8d81ac52f1c80910dbf57142f96a5d12c829bd028d56773f2a8cb
       - file: "crates/loft-cli/tests/release/npm.rs"
         name: "the_launcher_runs_the_binary_with_its_arguments_streams_and_exit_code"
         body: 008d0f239849a4f82a047d38fa99622dbc0b98bcce8090c61bf7fa64947b7524
@@ -19139,13 +19139,13 @@ links:
     tests:
       - file: "crates/loft-cli/tests/release/npm_install.rs"
         name: "only_the_launcher_package_has_an_install_script_and_each_names_the_repository"
-        body: 3096059ebed9d68f948aac10c7389f1c9baa73537f817f1621ac89e6dcdd2c38
+        body: e202e3be545da516793d7255c41019593781344c0cdfc8c976e1f5744acf5740
   - node: 01a13acd-2cac-7382-9410-cfb6ad57bacb
     reviewed: a9a169e9a4662fb516be15429bcb4eee4af9d69ddca8e95542eaaa339ac790ae
     tests:
       - file: "crates/loft-cli/tests/release/npm_install.rs"
         name: "only_the_launcher_package_has_an_install_script_and_each_names_the_repository"
-        body: 3096059ebed9d68f948aac10c7389f1c9baa73537f817f1621ac89e6dcdd2c38
+        body: e202e3be545da516793d7255c41019593781344c0cdfc8c976e1f5744acf5740
   - node: 01a13acd-2cac-7382-9410-cfb7d41d9a6e
     reviewed: 1dbbd41157aca799e1b7021a89d297946afba64e6b5784957989d7979b14efb7
     tests:
@@ -19154,7 +19154,7 @@ links:
         body: 26657ab1857ece5781398c33678b1c172105220db04e99fe6911efd2960a7023
       - file: "crates/loft-cli/tests/release/npm.rs"
         name: "npm_installs_the_platform_binary_executable"
-        body: 8811b1130ef66a386a3584934c3645198ee1c82eb31a0a621f838246f29d6d65
+        body: 75704936f25d2bd2f6d3133b1fa828970000f379cbacc7ceae77c8ec57a372c4
   - node: 01a13acd-2cac-7382-9410-cfb8f4b00d96
     reviewed: c230d465fda76c3bd3e0b4325c0508d422311c8ad0233fc7bacfda7d96cfad50
     tests:
@@ -19184,19 +19184,19 @@ links:
     tests:
       - file: "crates/loft-cli/tests/release/npm.rs"
         name: "each_platform_package_declares_its_platform_and_holds_its_binary"
-        body: 89c9956f038f842a791d7d87ba48097c5c60d8efd793ecd78d2a187ef378e63a
+        body: cffb36f8c8065e11cfbb98b17a7ddbc085fae213992c912bb405baac9759450c
   - node: 01a136db-1a3d-7739-a3f4-9ad215020978
     reviewed: 8d7a168294b4a6136bd0ad0585b2b1563d51ecf57d53aa1bdad9001a3b7bd201
     tests:
       - file: "crates/loft-cli/tests/release/npm.rs"
         name: "each_platform_package_declares_its_platform_and_holds_its_binary"
-        body: 89c9956f038f842a791d7d87ba48097c5c60d8efd793ecd78d2a187ef378e63a
+        body: cffb36f8c8065e11cfbb98b17a7ddbc085fae213992c912bb405baac9759450c
   - node: 01a136db-1a3d-7739-a3f4-9ad353f9bda4
     reviewed: 7a883d5343e933a0f4866bb5e0abb8debea670fd71ddb5f2612d10fd52eb7068
     tests:
       - file: "crates/loft-cli/tests/release/npm.rs"
         name: "every_package_carries_the_version_of_loft"
-        body: cc4a72adb108893175f85f40fc7715d373abc16abefa6d5d0b91aed1e20b9b8c
+        body: 448c7fad1c390b992b9e892357ddd9c8a2f2c6859a7134560ddd4cfe2d76a011
   - node: 01a136db-1a3d-7739-a3f4-9ad4b81acfa6
     reviewed: 9410d4d3aae75aa5d54e6d8230b262a26f9f362ed4eda8255b3e5b11bb8205e5
     tests:
@@ -19214,7 +19214,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/release/npm.rs"
         name: "npm_installs_the_platform_binary_executable"
-        body: 8811b1130ef66a386a3584934c3645198ee1c82eb31a0a621f838246f29d6d65
+        body: 75704936f25d2bd2f6d3133b1fa828970000f379cbacc7ceae77c8ec57a372c4
   - node: 01a136db-1a3d-7739-a3f4-9ad770100c3e
     reviewed: ccd483cd4865f4562a5795351b31a9c023d9cd21276df26836c785db4e83d920
     tests:
@@ -19238,13 +19238,13 @@ links:
     tests:
       - file: "crates/loft-cli/tests/release/npm.rs"
         name: "every_package_carries_the_version_of_loft"
-        body: cc4a72adb108893175f85f40fc7715d373abc16abefa6d5d0b91aed1e20b9b8c
+        body: 448c7fad1c390b992b9e892357ddd9c8a2f2c6859a7134560ddd4cfe2d76a011
   - node: 01a136db-1a3d-7739-a3f4-9add17d89361
     reviewed: 03e94b4cfd93aad4d6fbe701a28d9e7e4d43638d04590544489bb673a626b4e3
     tests:
       - file: "crates/loft-cli/tests/release/npm.rs"
         name: "every_package_carries_the_version_of_loft"
-        body: cc4a72adb108893175f85f40fc7715d373abc16abefa6d5d0b91aed1e20b9b8c
+        body: 448c7fad1c390b992b9e892357ddd9c8a2f2c6859a7134560ddd4cfe2d76a011
   - node: 01a13a90-3556-7106-a68c-260be27502fc
     reviewed: f6d28d3b22fda4d3a1bca0df5f793bfa324da8bfac3b27cf53e678c6e5a32744
     tests:
@@ -43307,7 +43307,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/release/npm_install.rs"
         name: "only_the_launcher_package_has_an_install_script_and_each_names_the_repository"
-        body: 3096059ebed9d68f948aac10c7389f1c9baa73537f817f1621ac89e6dcdd2c38
+        body: e202e3be545da516793d7255c41019593781344c0cdfc8c976e1f5744acf5740
       - file: "crates/loft-cli/tests/release/npm_install.rs"
         name: "the_install_script_records_npm_for_the_platform_binary_and_prints_nothing"
         body: 26657ab1857ece5781398c33678b1c172105220db04e99fe6911efd2960a7023
@@ -43316,7 +43316,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/release/npm.rs"
         name: "the_launcher_depends_on_no_package_outside_the_ask_loft_scope"
-        body: 3962e05aeb9c47787e38d9583a4cb254ef422563df0fcc7bcc22713475812ea7
+        body: 7ceb991050a88542d5cffdd90699b36c6c34aae45409bc26b76c3de5014275d7
   - node: 01a25685-0f68-731f-8ee0-affc115348b2
     reviewed: 6d707a692a1c3533c5fbfd503c843517c3cceb2090cc4ba133c84df60bc2d465
     tests:
