@@ -5599,8 +5599,8 @@ links:
     reviewed: a040fa02856c6aa0a1405560110d632037a4e5e8d21b45fc8b604174f5826e98
     tests:
       - file: "crates/loftspec/tests/check/validate/mod.rs"
-        name: "a_former_label_no_element_carries_raises_no_such_error"
-        body: a4af977bfbdcb43362ead0dfa7a188261214523be0e5da3d3db0e79b108f6dd3
+        name: "a_subject_edge_to_a_former_label_raises_no_unresolved_endpoint_error"
+        body: 393096187355075782ea946a3e0f7987a45c1d94d50aa0c766cdad9901fcc3d1
   - node: 9d2c84d8-9d97-48b9-a5ee-30998eff44be
     reviewed: 252110eb2a81be6899496ae1c42a71ead4619563fa7e9837e464a67e355df364
     tests:

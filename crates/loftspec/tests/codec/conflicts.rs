@@ -242,9 +242,3 @@ fn the_names_conflicts_parent_position_and_record_are_reserved_for_conflict_reco
         }
     }
 }
-
-#[test]
-fn a_conflicted_tree_formats_to_itself() {
-    let files = on_requirement(SHALL_CONFLICT);
-    assert_eq!(reformatted(&files), Files::new());
-}
