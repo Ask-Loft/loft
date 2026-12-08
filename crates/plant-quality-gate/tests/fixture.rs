@@ -3,6 +3,7 @@
 
 use std::collections::BTreeSet;
 use std::env;
+use std::ffi::OsString;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{self, Command, Output};
@@ -214,15 +215,19 @@ impl Fixture {
         let mut command = Command::new(env!("CARGO_BIN_EXE_plant-quality-gate"));
         self.git.apply(&mut command);
         self.tools.apply(&mut command);
-        let path =
-            env::join_paths([self.tools.search_path(), self.git.search_path.clone()]).unwrap();
         fs::create_dir_all(dir).unwrap();
         command
-            .env("PATH", path)
+            .env("PATH", self.search_path(&[]))
             .env("TMPDIR", &self.tmp)
             .args(args)
             .current_dir(dir);
         command
+    }
+
+    /// The search path the gate runs with: `first`, then the simulators.
+    pub fn search_path(&self, first: &[PathBuf]) -> OsString {
+        let simulators = [self.tools.search_path(), self.git.search_path.clone()];
+        env::join_paths(first.iter().cloned().chain(simulators)).unwrap()
     }
 
     /// Runs the gate with `args` from `dir`, a directory of the repository.

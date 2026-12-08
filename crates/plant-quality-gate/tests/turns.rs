@@ -123,24 +123,22 @@ fn a_gate_stopped_during_its_test_step_holds_back_no_other_gate() {
         &GitScenario::clean_on("feature"),
         &passing(),
     );
+    // A `cargo` whose tests run while the marker exists, which the fixture's scratch directory
+    // holds: the test removes it once the gate is stopped, and dropping the fixture removes it
+    // whatever the test's end, so the script never outlives the test.
     let blocking = fixture.tmp.join("blocking");
     fs::create_dir_all(&blocking).unwrap();
+    let marker = blocking.join("running");
+    fs::write(&marker, "").unwrap();
     let cargo = blocking.join("cargo");
-    fs::write(
-        &cargo,
-        "#!/bin/sh\nif [ \"$1\" = nextest ]; then while :; do sleep 1; done; fi\nexit 0\n",
-    )
-    .unwrap();
+    let script = format!(
+        "#!/bin/sh\nif [ \"$1\" = nextest ]; then while [ -e '{}' ]; do sleep 0.05; done; fi\n",
+        marker.display()
+    );
+    fs::write(&cargo, script).unwrap();
     fs::set_permissions(&cargo, fs::Permissions::from_mode(0o755)).unwrap();
     let mut first_command = fixture.command(&[], &fixture.root);
-    let path = first_command
-        .get_envs()
-        .find(|(name, _)| *name == "PATH")
-        .and_then(|(_, value)| value.map(ToOwned::to_owned))
-        .unwrap();
-    let mut search = vec![blocking];
-    search.extend(std::env::split_paths(&path));
-    first_command.env("PATH", std::env::join_paths(search).unwrap());
+    first_command.env("PATH", fixture.search_path(&[blocking]));
     let first_log = fixture.tmp.join("first.log");
     let mut first = start(first_command, &first_log);
     wait_for(&first_log, TESTS);
@@ -149,6 +147,7 @@ fn a_gate_stopped_during_its_test_step_holds_back_no_other_gate() {
     wait_for(&second_log, WAITING);
     first.kill().unwrap();
     first.wait().unwrap();
+    fs::remove_file(&marker).unwrap();
     assert_eq!(
         finish(&mut second),
         0,
