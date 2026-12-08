@@ -5,15 +5,13 @@
 
 use std::iter::Peekable;
 
-/// One step of a job: what it runs, its condition, the action it uses and where it runs.
+/// One step of a job: what it runs, its condition and where it runs.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct CiStep {
     /// The lines of the step's `run:`, each a command, comments and blank lines left out.
     pub run: Vec<String>,
     /// The step's `if:` condition.
     pub condition: Option<String>,
-    /// The action the step's `uses:` names.
-    pub uses: Option<String>,
     /// The step's own `working-directory:`, or the job's default for `run:`.
     pub working_directory: Option<String>,
 }
@@ -100,8 +98,6 @@ fn step(lines: &[&str], default: Option<&String>) -> CiStep {
             }
         } else if let Some(condition) = value(trimmed, "if") {
             step.condition = Some(condition.to_owned());
-        } else if let Some(uses) = value(trimmed, "uses") {
-            step.uses = Some(uses.to_owned());
         } else if let Some(dir) = value(trimmed, "working-directory") {
             step.working_directory = Some(dir.to_owned());
         }

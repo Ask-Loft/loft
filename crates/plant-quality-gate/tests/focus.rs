@@ -2,40 +2,21 @@
 //! and refuses to run when that merge base cannot be read.
 
 use std::collections::BTreeSet;
-use std::env;
-use std::fs;
-use std::path::PathBuf;
-use std::process::{self, Command};
 
-use loft_ports::git::Git;
 use plant_quality_gate::changes::changed_paths;
-use software_plant::{GitScenario, git_executable};
+use software_plant::GitScenario;
 
-use crate::fixture::{Fixture, passing};
-
-const BASE: &str = "1f2e3d4c5b6a79881f2e3d4c5b6a79881f2e3d4c";
+use crate::fixture::{BASE, Fixture, Scratch, passing, simulated, stderr};
 
 /// The changed paths the gate reads through the git simulator scripted with `scenario`.
 fn read(name: &str, scenario: &GitScenario) -> BTreeSet<String> {
-    let dir = env::temp_dir().join(format!("plant-quality-gate-focus-{name}-{}", process::id()));
-    let _ = fs::remove_dir_all(&dir);
-    fs::create_dir_all(&dir).unwrap();
-    let installed = scenario.install(&dir);
-    let git = Git::from_command(move || {
-        let mut command = Command::new(git_executable());
-        installed.apply(&mut command);
-        command
-    });
-    let root: PathBuf = dir.canonicalize().unwrap();
-    changed_paths(&git, &root, "develop").unwrap()
+    let scratch = Scratch::new(name);
+    let git = simulated(scenario, scratch.path());
+    changed_paths(&git, scratch.path(), "develop").unwrap()
 }
 
 fn set(paths: &[&str]) -> BTreeSet<String> {
     paths.iter().map(|path| (*path).to_owned()).collect()
-}
-
-fn stderr(output: &std::process::Output) -> String {
-    String::from_utf8_lossy(&output.stderr).into_owned()
 }
 
 #[test]

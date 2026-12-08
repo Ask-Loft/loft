@@ -6,7 +6,7 @@ use std::collections::BTreeSet;
 
 use plant_quality_gate::selection::{LOFT_CLI, select};
 
-use crate::workspace::{manifests, package_name, reads, root, selected};
+use crate::workspace::{dependents, manifests, package_name, reads, root, selected};
 
 fn one(path: &str) -> BTreeSet<String> {
     BTreeSet::from([path.to_owned()])
@@ -28,6 +28,7 @@ fn each_directory_under_crates_has_the_name_of_the_package_that_it_holds() {
 #[test]
 fn each_changed_path_selects_at_least_the_tests_of_loft_cli() {
     let root = root();
+    let dependents = dependents();
     let mut paths: Vec<String> = manifests()
         .into_keys()
         .map(|name| format!("crates/{name}/src/lib.rs"))
@@ -45,7 +46,7 @@ fn each_changed_path_selects_at_least_the_tests_of_loft_cli() {
         .map(str::to_owned),
     );
     for path in paths {
-        let crates = selected(&select(&root, &one(&path)));
+        let crates = selected(&select(&root, &one(&path)), &dependents);
         assert!(crates.contains(LOFT_CLI), "{path} selects {crates:?}");
     }
 }
@@ -53,6 +54,7 @@ fn each_changed_path_selects_at_least_the_tests_of_loft_cli() {
 #[test]
 fn each_repository_path_that_a_crate_s_test_sources_read_selects_the_tests_of_that_crate() {
     let root = root();
+    let dependents = dependents();
     let reads = reads();
     assert!(
         reads["plant-quality-gate"]
@@ -63,7 +65,7 @@ fn each_repository_path_that_a_crate_s_test_sources_read_selects_the_tests_of_th
     );
     for (name, paths) in reads {
         for (path, source) in paths {
-            let crates = selected(&select(&root, &one(&path)));
+            let crates = selected(&select(&root, &one(&path)), &dependents);
             assert!(
                 crates.contains(&name),
                 "{source} reads `{path}`, which selects {crates:?} and not {name}"

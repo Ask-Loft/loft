@@ -5,22 +5,83 @@ use std::env;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{self, Command, Output};
+use std::sync::atomic::{AtomicUsize, Ordering};
 
+use loft_ports::git::Git;
 use software_plant::toolchain::{InstalledToolchain, ToolReply};
-use software_plant::{GitScenario, Installed, ToolchainScenario};
+use software_plant::{GitScenario, Installed, ToolchainScenario, git_executable};
 
 /// The directory of the page's tests, whose installed packages its steps need.
 pub const PAGE_TESTS: &str = "crates/loft-cli/yard-page-tests";
+
+/// The commit at which a scripted branch left `develop`.
+pub const BASE: &str = "1f2e3d4c5b6a79881f2e3d4c5b6a79881f2e3d4c";
+
+/// The programs the gate runs and the tools it looks for on the search path.
+const PROGRAMS: [&str; 4] = ["cargo", "deslop-please", "npm", "claude"];
 
 /// A scenario in which each program the gate runs, and each tool it looks for, is present and
 /// passes.
 #[must_use]
 pub fn passing() -> ToolchainScenario {
-    ["cargo", "deslop.sh", "deslop-please", "npm", "claude"]
-        .into_iter()
-        .fold(ToolchainScenario::default(), |scenario, program| {
-            scenario.answering(program, &[], ToolReply::exits(0))
-        })
+    answering(PROGRAMS.into_iter())
+}
+
+/// The scenario of [`passing`] without `program`.
+#[must_use]
+pub fn passing_without(program: &str) -> ToolchainScenario {
+    answering(PROGRAMS.into_iter().filter(|name| *name != program))
+}
+
+/// A scenario in which `scripts/deslop.sh` and each of `programs` passes.
+fn answering<'a>(programs: impl Iterator<Item = &'a str>) -> ToolchainScenario {
+    programs.fold(
+        ToolchainScenario::default().answering("deslop.sh", &[], ToolReply::exits(0)),
+        |scenario, name| scenario.answering(name, &[], ToolReply::exits(0)),
+    )
+}
+
+/// What a run wrote on standard error.
+pub fn stderr(output: &Output) -> String {
+    String::from_utf8_lossy(&output.stderr).into_owned()
+}
+
+/// A fresh directory for one test, resolved on disk and removed when it is dropped.
+pub struct Scratch(PathBuf);
+
+impl Scratch {
+    /// A directory named for the test `name`, unique within the run.
+    pub fn new(name: &str) -> Self {
+        static NEXT: AtomicUsize = AtomicUsize::new(0);
+        let dir = env::temp_dir().join(format!(
+            "plant-quality-gate-{name}-{}-{}",
+            process::id(),
+            NEXT.fetch_add(1, Ordering::Relaxed)
+        ));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        Self(dir.canonicalize().unwrap())
+    }
+
+    pub fn path(&self) -> &Path {
+        &self.0
+    }
+}
+
+impl Drop for Scratch {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.0);
+    }
+}
+
+/// The git simulator scripted with `scenario`, its files kept in `dir`.
+pub fn simulated(scenario: &GitScenario, dir: &Path) -> Git {
+    let installed = scenario.install(dir);
+    Git::from_command(move || {
+        let mut command = Command::new(git_executable());
+        installed.apply(&mut command);
+        command
+    })
 }
 
 /// One scratch repository with its simulators.
@@ -28,14 +89,15 @@ pub struct Fixture {
     pub root: PathBuf,
     pub tools: InstalledToolchain,
     git: Installed,
+    _scratch: Scratch,
 }
 
 impl Fixture {
     /// A repository named for the test `name`, with `git` and `tools` scripted, the page's tests'
     /// directory and their installed packages, and `scripts/deslop.sh` placed.
     pub fn new(name: &str, git: &GitScenario, tools: &ToolchainScenario) -> Self {
-        let base = env::temp_dir().join(format!("plant-quality-gate-{name}-{}", process::id()));
-        let _ = fs::remove_dir_all(&base);
+        let scratch = Scratch::new(name);
+        let base = scratch.path();
         let root = base.join("repository");
         for dir in ["git", "tools"] {
             fs::create_dir_all(base.join(dir)).unwrap();
@@ -48,7 +110,17 @@ impl Fixture {
             git: git.install(&base.join("git")),
             tools,
             root,
+            _scratch: scratch,
         }
+    }
+
+    /// A repository with a crate directory for each of `crates`, in which the branch changed
+    /// `paths` since it left `develop`.
+    pub fn changed(name: &str, crates: &[&str], paths: &[&str]) -> Self {
+        let scenario = GitScenario::clean_on("feature")
+            .base("develop", BASE)
+            .changed_since("develop", paths);
+        Self::new(name, &scenario, &passing()).with_crates(crates)
     }
 
     /// The same repository with a crate directory, holding its manifest, for each of `names`.
@@ -90,6 +162,18 @@ impl Fixture {
     /// Runs the gate with `args` from the repository's top directory.
     pub fn run_at_top(&self, args: &[&str]) -> Output {
         self.run(args, &self.root)
+    }
+
+    /// The lines a dry run with `args` printed, after it succeeded, and what it wrote on standard
+    /// error.
+    pub fn dry_run(&self, args: &[&str]) -> (Vec<String>, String) {
+        let output = self.run_at_top(args);
+        assert_eq!(output.status.code(), Some(0), "{output:?}");
+        let lines = String::from_utf8_lossy(&output.stdout)
+            .lines()
+            .map(str::to_owned)
+            .collect();
+        (lines, stderr(&output))
     }
 
     /// Each call of `program`, as the words of its arguments joined by spaces, in order.

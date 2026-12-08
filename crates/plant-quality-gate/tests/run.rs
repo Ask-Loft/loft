@@ -4,11 +4,7 @@
 use software_plant::GitScenario;
 use software_plant::toolchain::ToolReply;
 
-use crate::fixture::{Fixture, PAGE_TESTS, passing};
-
-fn stderr(output: &std::process::Output) -> String {
-    String::from_utf8_lossy(&output.stderr).into_owned()
-}
+use crate::fixture::{Fixture, PAGE_TESTS, passing, stderr};
 
 #[test]
 fn the_steps_run_from_the_top_directory_whatever_directory_the_gate_was_run_from() {

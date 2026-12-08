@@ -7,12 +7,13 @@ use std::path::Path;
 
 use crate::steps::Step;
 
-/// The crate whose guards read each text file of the repository.
+/// The crate whose guards read each text file of the repository, so that every changed path
+/// selects its tests.
 pub const LOFT_CLI: &str = "loft-cli";
 
-/// The paths outside `crates/` that only `loft-cli`'s tests read, as prefixes from the top
-/// directory.
-pub const LOFT_CLI_PATHS: &[&str] = &[
+/// The paths outside `crates/` that only the tests of `loft-cli` and of the crates in
+/// [`READERS`] read, as prefixes from the top directory.
+const LOFT_CLI_PATHS: &[&str] = &[
     "docs/",
     "changes/",
     "scripts/",
@@ -25,23 +26,20 @@ pub const LOFT_CLI_PATHS: &[&str] = &[
 ];
 
 /// The crates whose test sources read paths outside their own crate, by the prefix they read.
-/// `loft-cli`'s guards read every crate's sources, and so the sources of a crate that no crate
-/// depends on, as `loft-cli` itself would not be selected by them otherwise.
-pub const READERS: &[(&str, &[&str])] = &[
+/// The gate's guards read every crate's manifest and test sources.
+const READERS: &[(&str, &[&str])] = &[
     (".github/", &["loftspec", "plant-quality-gate"]),
+    ("crates/", &["plant-quality-gate"]),
     ("crates/loft-cli/", &["loftspec-store"]),
-    ("crates/plant-quality-gate/", &[LOFT_CLI]),
 ];
 
 /// The tests a run selects.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Selection {
-    /// No test: nothing changed.
-    Nothing,
     /// Every test of the workspace.
     Workspace,
     /// The tests of each crate in `rdeps` and every crate that depends on it, and those of each
-    /// crate in `packages`.
+    /// crate in `packages`, which always holds `loft-cli`.
     Crates {
         rdeps: BTreeSet<String>,
         packages: BTreeSet<String>,
@@ -51,14 +49,19 @@ pub enum Selection {
 impl Selection {
     /// The nextest filterset of the selection, when it selects part of the workspace.
     #[must_use]
-    pub fn filterset(&self) -> Option<String> {
+    pub(crate) fn filterset(&self) -> Option<String> {
         let Self::Crates { rdeps, packages } = self else {
             return None;
         };
         let terms: Vec<String> = rdeps
             .iter()
             .map(|name| format!("rdeps({name})"))
-            .chain(packages.iter().map(|name| format!("package({name})")))
+            .chain(
+                packages
+                    .iter()
+                    .filter(|name| !rdeps.contains(*name))
+                    .map(|name| format!("package({name})")),
+            )
             .collect();
         Some(terms.join(" | "))
     }
@@ -70,8 +73,8 @@ enum Route {
     Workspace,
     /// The crate's tests and those of every crate that depends on it.
     Crate(String),
-    /// `loft-cli`'s tests.
-    LoftCli,
+    /// No crate beyond `loft-cli` and the readers of the path.
+    Readers,
 }
 
 /// Where `path` leads, from the repository's top directory `root`.
@@ -87,7 +90,7 @@ fn route(root: &Path, path: &str) -> Route {
             .extension()
             .is_some_and(|extension| extension.eq_ignore_ascii_case("md"));
     if top_markdown || LOFT_CLI_PATHS.iter().any(|prefix| path.starts_with(prefix)) {
-        return Route::LoftCli;
+        return Route::Readers;
     }
     Route::Workspace
 }
@@ -95,20 +98,15 @@ fn route(root: &Path, path: &str) -> Route {
 /// The tests that `paths`, each from the repository's top directory `root`, select.
 #[must_use]
 pub fn select(root: &Path, paths: &BTreeSet<String>) -> Selection {
-    if paths.is_empty() {
-        return Selection::Nothing;
-    }
     let mut rdeps = BTreeSet::new();
-    let mut packages = BTreeSet::new();
+    let mut packages = BTreeSet::from([LOFT_CLI.to_owned()]);
     for path in paths {
         match route(root, path) {
             Route::Workspace => return Selection::Workspace,
             Route::Crate(name) => {
                 rdeps.insert(name);
             }
-            Route::LoftCli => {
-                packages.insert(LOFT_CLI.to_owned());
-            }
+            Route::Readers => {}
         }
         for (prefix, readers) in READERS {
             if path.starts_with(prefix) {
@@ -122,7 +120,7 @@ pub fn select(root: &Path, paths: &BTreeSet<String>) -> Selection {
 /// Whether a focused run with `paths` changed runs `step`: a step with trigger paths runs only
 /// when a changed path lies under one of them.
 #[must_use]
-pub fn triggered(step: &Step, paths: &BTreeSet<String>) -> bool {
+pub(crate) fn triggered(step: &Step, paths: &BTreeSet<String>) -> bool {
     step.triggers.is_empty()
         || paths
             .iter()

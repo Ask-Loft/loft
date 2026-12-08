@@ -1,11 +1,8 @@
 //! A focused run selects the tests of each crate that a changed path reaches, and runs a step
 //! that names trigger paths only when a changed path lies under one of them.
 
-use software_plant::GitScenario;
+use crate::fixture::Fixture;
 
-use crate::fixture::{Fixture, passing};
-
-const BASE: &str = "1f2e3d4c5b6a79881f2e3d4c5b6a79881f2e3d4c";
 const CRATES: &[&str] = &[
     "loft-cli",
     "loftspec",
@@ -16,18 +13,7 @@ const CRATES: &[&str] = &[
 
 /// The commands of a focused dry run after `paths` changed, and what it wrote on standard error.
 fn focused(name: &str, paths: &[&str]) -> (Vec<String>, String) {
-    let scenario = GitScenario::clean_on("feature")
-        .base("develop", BASE)
-        .changed_since("develop", paths);
-    let fixture = Fixture::new(name, &scenario, &passing()).with_crates(CRATES);
-    let output = fixture.run_at_top(&["--focused", "--dry-run"]);
-    assert_eq!(output.status.code(), Some(0), "{output:?}");
-    let commands = String::from_utf8(output.stdout)
-        .unwrap()
-        .lines()
-        .map(str::to_owned)
-        .collect();
-    (commands, String::from_utf8(output.stderr).unwrap())
+    Fixture::changed(name, CRATES, paths).dry_run(&["--focused", "--dry-run"])
 }
 
 /// The test step's command among `commands`, if the run makes it.
@@ -43,7 +29,9 @@ fn a_changed_path_under_a_crate_selects_the_crate_and_each_crate_that_depends_on
     let (commands, _) = focused("crate", &["crates/yardlog/src/lib.rs"]);
     assert_eq!(
         tests(&commands),
-        Some("cargo nextest run --workspace -E 'rdeps(yardlog)'")
+        Some(
+            "cargo nextest run --workspace -E 'rdeps(yardlog) | package(loft-cli) | package(plant-quality-gate)'"
+        )
     );
 }
 
@@ -78,7 +66,9 @@ fn a_changed_path_that_a_test_source_of_another_crate_reads_also_selects_that_cr
     let (contract, _) = focused("readers-crate", &["crates/loft-cli/tests/main.rs"]);
     assert_eq!(
         tests(&contract),
-        Some("cargo nextest run --workspace -E 'rdeps(loft-cli) | package(loftspec-store)'")
+        Some(
+            "cargo nextest run --workspace -E 'rdeps(loft-cli) | package(loftspec-store) | package(plant-quality-gate)'"
+        )
     );
 }
 

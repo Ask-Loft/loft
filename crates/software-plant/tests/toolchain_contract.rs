@@ -1,10 +1,11 @@
 //! The toolchain simulator's contract suite: `cargo --version` answered by real `cargo`, the one
 //! that builds these tests, and by the simulator has the same shape.
 
-use std::fs;
-use std::process::{self, Command, Output};
+use std::process::{Command, Output};
 
 use software_plant::toolchain::{ToolReply, ToolchainScenario};
+
+use crate::toolchain::scratch;
 
 /// The one line of a version answer, when it has exactly one and it starts with `cargo `.
 fn shape(output: &Output) -> (Option<i32>, bool) {
@@ -16,12 +17,7 @@ fn shape(output: &Output) -> (Option<i32>, bool) {
 
 #[test]
 fn real_cargo_and_the_simulator_answer_cargo_version_with_one_line_that_starts_with_cargo() {
-    let dir = std::env::temp_dir().join(format!(
-        "software-plant-toolchain-contract-{}",
-        process::id()
-    ));
-    let _ = fs::remove_dir_all(&dir);
-    fs::create_dir_all(&dir).unwrap();
+    let dir = scratch("contract");
     let installed = ToolchainScenario::default()
         .answering(
             "cargo",

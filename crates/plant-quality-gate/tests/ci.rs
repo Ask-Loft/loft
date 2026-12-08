@@ -2,12 +2,11 @@
 //! and `plugin` run on every branch, apart from those that install a tool.
 
 use std::fs;
-use std::path::Path;
 
 use plant_quality_gate::ci::{CiStep, steps};
 use plant_quality_gate::steps::{JOBS, STEPS};
 
-const WORKSPACE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
+use crate::workspace::root;
 
 /// The line of a `run:` block that gives the plugin's steps a fresh home, as the gate's
 /// `fresh_home` does.
@@ -27,7 +26,7 @@ const INSTALLS: &[&str] = &[
 type Command = (String, String, bool, String);
 
 fn workflow() -> String {
-    fs::read_to_string(Path::new(WORKSPACE).join(".github/workflows/ci.yml")).unwrap()
+    fs::read_to_string(root().join(".github/workflows/ci.yml")).unwrap()
 }
 
 /// Whether a step runs on `main` only.

@@ -28,7 +28,7 @@ pub enum BaseCall {
 }
 
 /// What `git merge-base HEAD <revision>` gives a revision, and the files of that commit.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Base {
     /// The commit, or none where the revision and HEAD share no history.
@@ -58,8 +58,7 @@ impl GitScenario {
     pub fn base(mut self, revision: &str, commit: &str) -> Self {
         let base = Base {
             commit: Some(commit.to_owned()),
-            files: Vec::new(),
-            changed: Vec::new(),
+            ..Base::default()
         };
         self.repository_mut()
             .bases
@@ -86,14 +85,9 @@ impl GitScenario {
     /// The same repository in which `revision` and HEAD share no history.
     #[must_use]
     pub fn unrelated(mut self, revision: &str) -> Self {
-        let base = Base {
-            commit: None,
-            files: Vec::new(),
-            changed: Vec::new(),
-        };
         self.repository_mut()
             .bases
-            .insert(revision.to_owned(), base);
+            .insert(revision.to_owned(), Base::default());
         self
     }
 
@@ -101,12 +95,7 @@ impl GitScenario {
     /// from the top level and its text, stored as the object `object`.
     #[must_use]
     pub fn file_at(mut self, revision: &str, path: &str, object: &str, text: &str) -> Self {
-        let base = self
-            .repository_mut()
-            .bases
-            .get_mut(revision)
-            .expect("a base for the revision");
-        base.files.push(BaseFile {
+        self.base_mut(revision).files.push(BaseFile {
             mode: "100644".to_owned(),
             object: object.to_owned(),
             path: path.to_owned(),
@@ -114,21 +103,23 @@ impl GitScenario {
         });
         self
     }
-}
 
-impl GitScenario {
     /// The same repository in which `paths`, each from the top level, differ between the commit
     /// that `revision` gives and HEAD.
     #[must_use]
     pub fn changed_since(mut self, revision: &str, paths: &[&str]) -> Self {
-        let base = self
-            .repository_mut()
-            .bases
-            .get_mut(revision)
-            .expect("a base for the revision");
-        base.changed
+        self.base_mut(revision)
+            .changed
             .extend(paths.iter().map(|path| (*path).to_owned()));
         self
+    }
+
+    /// The base commit that `revision` gives, added by [`Self::base`] or [`Self::unrelated`].
+    fn base_mut(&mut self, revision: &str) -> &mut Base {
+        self.repository_mut()
+            .bases
+            .get_mut(revision)
+            .expect("a base for the revision")
     }
 }
 

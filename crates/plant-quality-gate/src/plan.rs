@@ -9,15 +9,15 @@ use crate::steps::{STEPS, Step};
 
 /// One step as a run makes it: the step, and the arguments its command takes beyond its own.
 #[derive(Debug, Clone)]
-pub struct Planned {
-    pub step: &'static Step,
-    pub extra: Vec<String>,
+pub(crate) struct Planned {
+    pub(crate) step: &'static Step,
+    pub(crate) extra: Vec<String>,
 }
 
 impl Planned {
     /// The command as a person would type it from the top directory.
     #[must_use]
-    pub fn shown(&self) -> String {
+    pub(crate) fn shown(&self) -> String {
         let mut words = vec![self.step.command.to_owned()];
         words.extend(self.extra.iter().map(|arg| {
             if arg.contains([' ', '(', '|']) {
@@ -37,9 +37,9 @@ impl Planned {
 
 /// The steps a run makes, and why it leaves any out.
 #[derive(Debug, Clone, Default)]
-pub struct Plan {
-    pub steps: Vec<Planned>,
-    pub notes: Vec<String>,
+pub(crate) struct Plan {
+    pub(crate) steps: Vec<Planned>,
+    pub(crate) notes: Vec<String>,
 }
 
 /// The arguments `step` takes in a focused run with `paths` changed and `selection` made, or why
@@ -55,7 +55,7 @@ fn focused(
     if !step.tests {
         return Ok(Vec::new());
     }
-    if *selection == Selection::Nothing {
+    if paths.is_empty() {
         return Err("no changed path, so the step that runs the tests does not run".to_owned());
     }
     Ok(selection
@@ -65,7 +65,7 @@ fn focused(
 }
 
 /// A group of the workspace's tests, by what they start: each is a nextest profile.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, clap::ValueEnum)]
 pub enum Group {
     /// The tests that start no process.
     InProcess,
@@ -88,7 +88,7 @@ impl Group {
 /// paths a focused run reads, the steps and tests those paths reach; where `group` names a group,
 /// the test step runs only its tests.
 #[must_use]
-pub fn plan(root: &Path, changed: Option<&BTreeSet<String>>, group: Option<Group>) -> Plan {
+pub(crate) fn plan(root: &Path, changed: Option<&BTreeSet<String>>, group: Option<Group>) -> Plan {
     let mut plan = Plan::default();
     let selection = changed.map(|paths| (paths, select(root, paths)));
     for step in STEPS {

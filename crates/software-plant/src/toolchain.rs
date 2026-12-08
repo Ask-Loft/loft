@@ -148,16 +148,19 @@ impl InstalledToolchain {
         self.dir.join(BIN)
     }
 
-    /// Copies the simulator to `path`, where it answers as the program its file name names.
+    /// Links the simulator to `path`, or copies it where no link can be made, and it answers
+    /// there as the program its file name names.
     ///
     /// # Panics
     ///
-    /// The copy cannot be written.
+    /// Neither a link nor a copy can be written.
     pub fn place(&self, path: &Path) {
         if let Some(parent) = path.parent() {
             fs::create_dir_all(parent).expect("the program's directory is created");
         }
-        fs::copy(toolchain_executable(), path).expect("the simulator is copied");
+        if fs::hard_link(toolchain_executable(), path).is_err() {
+            fs::copy(toolchain_executable(), path).expect("the simulator is copied");
+        }
     }
 
     /// Gives `command` a search path whose only programs are the scenario's, and the scenario.

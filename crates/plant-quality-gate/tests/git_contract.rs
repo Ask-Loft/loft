@@ -3,32 +3,15 @@
 //! with the same state, and the gate must read the same paths, or refuse alike, through both.
 
 use std::collections::BTreeSet;
-use std::env;
 use std::fs;
-use std::path::{Path, PathBuf};
-use std::process::{self, Command};
+use std::path::Path;
 
 use loft_ports::git::Git;
 use plant_quality_gate::changes::{Refusal, changed_paths};
-use software_plant::real_git::{real_git, setup_git};
-use software_plant::{GitScenario, git_executable};
+use software_plant::GitScenario;
+use software_plant::real_git::{git, git_output, real_git};
 
-/// A fresh directory for one scenario, resolved on disk.
-fn scratch(name: &str) -> PathBuf {
-    let dir = env::temp_dir().join(format!(
-        "plant-quality-gate-contract-{name}-{}",
-        process::id()
-    ));
-    let _ = fs::remove_dir_all(&dir);
-    fs::create_dir_all(&dir).unwrap();
-    dir.canonicalize().unwrap()
-}
-
-/// Runs a setup command of real git in `dir`.
-fn git(dir: &Path, args: &[&str]) {
-    let status = setup_git().arg("-C").arg(dir).args(args).status().unwrap();
-    assert!(status.success(), "git {args:?}");
-}
+use crate::fixture::{Scratch, simulated};
 
 fn put(dir: &Path, path: &str, text: &str) {
     let file = dir.join(path);
@@ -38,27 +21,11 @@ fn put(dir: &Path, path: &str, text: &str) {
 
 /// What real git prints for `args` in `dir`.
 fn stdout(dir: &Path, args: &[&str]) -> Vec<u8> {
-    real_git()
-        .arg("-C")
-        .arg(dir)
-        .args(args)
-        .output()
-        .unwrap()
-        .stdout
+    git_output(dir, args).stdout
 }
 
 fn real() -> Git {
     Git::from_command(real_git)
-}
-
-/// The git simulator scripted with `scenario`, its files kept in `dir`.
-fn simulated(scenario: &GitScenario, dir: &Path) -> Git {
-    let installed = scenario.install(dir);
-    Git::from_command(move || {
-        let mut command = Command::new(git_executable());
-        installed.apply(&mut command);
-        command
-    })
 }
 
 /// A repository on `feature`, which left `develop` and, in commits, changed, added, removed and
@@ -104,12 +71,13 @@ fn scripted(base: &str) -> GitScenario {
 
 #[test]
 fn real_git_and_the_simulator_give_the_quality_gate_the_same_changed_paths() {
-    let dir = scratch("paths");
+    let scratch = Scratch::new("contract-paths");
+    let dir = scratch.path();
     let root = dir.join("repository");
     fs::create_dir_all(&root).unwrap();
     let base = history(&root);
     let through_git: BTreeSet<String> = changed_paths(&real(), &root, "develop").unwrap();
-    let simulator = simulated(&scripted(&base), &dir);
+    let simulator = simulated(&scripted(&base), dir);
     assert_eq!(
         changed_paths(&simulator, &root, "develop").unwrap(),
         through_git
@@ -132,14 +100,15 @@ fn real_git_and_the_simulator_give_the_quality_gate_the_same_changed_paths() {
 
 #[test]
 fn real_git_and_the_simulator_refuse_an_unknown_base_and_a_base_with_no_common_ancestor_alike() {
-    let dir = scratch("refusals");
+    let scratch = Scratch::new("contract-refusals");
+    let dir = scratch.path();
     let root = dir.join("repository");
     fs::create_dir_all(&root).unwrap();
     let base = history(&root);
     git(&root, &["checkout", "--quiet", "--orphan", "orphan"]);
     git(&root, &["commit", "--quiet", "-m", "orphan"]);
     git(&root, &["checkout", "--quiet", "feature"]);
-    let simulator = simulated(&scripted(&base).unrelated("orphan"), &dir);
+    let simulator = simulated(&scripted(&base).unrelated("orphan"), dir);
     for (base, refusal) in [
         ("nosuch", Refusal::UnknownBase("nosuch".to_owned())),
         ("orphan", Refusal::NoCommonAncestor("orphan".to_owned())),
@@ -151,10 +120,11 @@ fn real_git_and_the_simulator_refuse_an_unknown_base_and_a_base_with_no_common_a
 
 #[test]
 fn real_git_and_the_simulator_refuse_a_directory_outside_any_repository_alike() {
-    let dir = scratch("outside");
+    let scratch = Scratch::new("contract-outside");
+    let dir = scratch.path();
     let outside = dir.join("outside");
     fs::create_dir_all(&outside).unwrap();
-    let simulator = simulated(&GitScenario::outside_repository(), &dir);
+    let simulator = simulated(&GitScenario::outside_repository(), dir);
     assert_eq!(
         changed_paths(&real(), &outside, "develop"),
         Err(Refusal::NoRepository)

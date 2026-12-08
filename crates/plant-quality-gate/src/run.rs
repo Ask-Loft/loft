@@ -1,15 +1,16 @@
 //! Running the quality gate: every step from the repository's top directory, each after the one
 //! before it whether that one passed or not, and a report of the steps that failed.
 
+use std::collections::BTreeSet;
 use std::env;
 use std::fs;
 use std::io::{self, Write};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::{self, Command};
 
 use loft_ports::git::Git;
 
-use crate::changes::{changed_paths, top_level};
+use crate::changes::{Refusal, changed_paths, top_level};
 use crate::plan::{Group, Planned, plan};
 use crate::steps::Need;
 
@@ -50,6 +51,20 @@ fn missing(root: &Path, need: Need) -> Option<&'static str> {
         Need::Program { name, instruction } => (!on_search_path(name)).then_some(instruction),
         Need::Directory { path, instruction } => (!root.join(path).is_dir()).then_some(instruction),
     }
+}
+
+/// The repository's top directory from `dir`, and, for a run focused on `base`, the paths the
+/// branch changed since its merge base with it.
+fn locate(
+    git: &Git,
+    dir: &Path,
+    base: Option<&str>,
+) -> Result<(PathBuf, Option<BTreeSet<String>>), Refusal> {
+    let root = top_level(git, dir)?;
+    let changed = base
+        .map(|base| changed_paths(git, &root, base))
+        .transpose()?;
+    Ok((root, changed))
 }
 
 /// Runs one planned step from `root`.
@@ -127,31 +142,20 @@ pub fn gate(
     out: &mut impl Write,
     err: &mut impl Write,
 ) -> io::Result<u8> {
-    let git = Git::default();
-    let root = match top_level(&git, dir) {
-        Ok(root) => root,
+    let (root, changed) = match locate(&Git::default(), dir, options.focused.as_deref()) {
+        Ok(located) => located,
         Err(refusal) => {
             writeln!(err, "cargo gate: {refusal}")?;
             return Ok(1);
         }
     };
-    let changed = match &options.focused {
-        None => None,
-        Some(base) => match changed_paths(&git, &root, base) {
-            Ok(paths) => {
-                writeln!(
-                    err,
-                    "cargo gate: {} paths changed since `{base}`",
-                    paths.len()
-                )?;
-                Some(paths)
-            }
-            Err(refusal) => {
-                writeln!(err, "cargo gate: {refusal}")?;
-                return Ok(1);
-            }
-        },
-    };
+    if let (Some(base), Some(paths)) = (&options.focused, &changed) {
+        writeln!(
+            err,
+            "cargo gate: {} paths changed since `{base}`",
+            paths.len()
+        )?;
+    }
     let plan = plan(&root, changed.as_ref(), options.group);
     for note in &plan.notes {
         writeln!(err, "cargo gate: {note}")?;

@@ -3,18 +3,42 @@
 //! output, recording each call; an unscripted call fails and names itself.
 
 use std::fs;
+use std::ops::Deref;
 use std::path::{Path, PathBuf};
 use std::process::{self, Command, Output};
 
 use software_plant::toolchain::{ToolCall, ToolReply, ToolchainScenario};
 
-/// A fresh directory for one test's scenario.
-fn scratch(name: &str) -> PathBuf {
+/// A fresh directory for one test's scenario, removed when it is dropped.
+pub struct Scratch(PathBuf);
+
+impl Deref for Scratch {
+    type Target = Path;
+
+    fn deref(&self) -> &Path {
+        &self.0
+    }
+}
+
+impl AsRef<Path> for Scratch {
+    fn as_ref(&self) -> &Path {
+        &self.0
+    }
+}
+
+impl Drop for Scratch {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.0);
+    }
+}
+
+/// A fresh directory for the test `name`.
+pub fn scratch(name: &str) -> Scratch {
     let dir =
         std::env::temp_dir().join(format!("software-plant-toolchain-{name}-{}", process::id()));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
-    dir
+    Scratch(dir)
 }
 
 /// Runs `program` with `args` from the installed toolchain, in `cwd`.

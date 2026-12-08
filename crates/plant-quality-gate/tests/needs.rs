@@ -4,28 +4,14 @@
 use software_plant::toolchain::ToolReply;
 use software_plant::{GitScenario, ToolchainScenario};
 
-use crate::fixture::{Fixture, passing};
-
-/// The scenario of `passing` without `program`.
-fn without(program: &str) -> ToolchainScenario {
-    ["cargo", "deslop.sh", "deslop-please", "npm", "claude"]
-        .into_iter()
-        .filter(|name| *name != program)
-        .fold(ToolchainScenario::default(), |scenario, name| {
-            scenario.answering(name, &[], ToolReply::exits(0))
-        })
-}
-
-fn stderr(output: &std::process::Output) -> String {
-    String::from_utf8_lossy(&output.stderr).into_owned()
-}
+use crate::fixture::{Fixture, passing, passing_without, stderr};
 
 #[test]
 fn without_deslop_please_the_architecture_step_fails_and_names_its_install_command() {
     let fixture = Fixture::new(
         "no-deslop",
         &GitScenario::clean_on("feature"),
-        &without("deslop-please"),
+        &passing_without("deslop-please"),
     );
     let output = fixture.run_at_top(&[]);
     let text = stderr(&output);
@@ -60,7 +46,7 @@ fn without_the_claude_program_each_plugin_step_fails_and_names_the_program() {
     let fixture = Fixture::new(
         "no-claude",
         &GitScenario::clean_on("feature"),
-        &without("claude"),
+        &passing_without("claude"),
     );
     let text = stderr(&fixture.run_at_top(&[]));
     for step in ["plugin-validate", "plugin-test"] {
