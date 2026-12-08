@@ -26406,6 +26406,45 @@ links:
       - file: "crates/plant-quality-gate/tests/dry_run_and_usage.rs"
         name: "no_step_runs_after_a_usage_error"
         body: c93f7b63617515e6b465ff2c7d005d81f588e17cd3bfea1f4e8f16da1a03e712
+  - node: 01a25685-e526-7457-aa06-e766838019ec
+    reviewed: 57f55636b7d9464e8066f63b7ec67e81143f3d713eecc46941516b79735506fa
+    tests:
+      - file: "crates/plant-fixture-cache/tests/entries.rs"
+        name: "two_requests_for_one_name_with_the_same_inputs_build_the_fixture_once_and_give_the_same_entry"
+        body: 7062a23fd4127c88470e1ee5db660efc9f14784c8561269363fb06025da28f7f
+  - node: 01a25685-e526-7457-aa06-e767b60269d9
+    reviewed: 40d9a43bbd4610ae92f96b4e585a7626a7b068feb67b9df1f1f576766555834b
+    tests:
+      - file: "crates/plant-fixture-cache/tests/entries.rs"
+        name: "a_request_whose_inputs_differ_in_any_byte_gets_an_entry_of_its_own_built_again"
+        body: ed55f12334c7457cbba03737cb119c8f56a4c0d806b5f5619e4de803d1ba107d
+      - file: "crates/plant-fixture-cache/tests/entries.rs"
+        name: "a_file_input_is_read_so_that_a_changed_file_gives_a_new_entry"
+        body: 976da0bc7b7707911b9bbe20c37753d3a5589e804f742b496ee6e31a507b0b87
+  - node: 01a25685-e526-7457-aa06-e768f23b6481
+    reviewed: f5bb4dc3fdd795328b90ebf31dec787f2b97b59d48c5e9637dc991bfe7cfe37b
+    tests:
+      - file: "crates/plant-fixture-cache/tests/entries.rs"
+        name: "building_an_entry_removes_the_entries_of_the_same_name_that_other_inputs_gave"
+        body: 259133cd0dda6f7dbbf8c80d3a41eec710e3a5fb2ff630a74d3e69f688bb2428
+  - node: 01a25685-e526-7457-aa06-e76a418489ff
+    reviewed: 74fddb7b73fe01ac532cd4c87105afdf3a8c06f466f5e8826f7101972adde583
+    tests:
+      - file: "crates/plant-fixture-cache/tests/race.rs"
+        name: "of_processes_that_ask_at_once_for_one_missing_entry_exactly_one_runs_the_build_and_each_gets_the_entry"
+        body: 0bdf85cb47461cd2caf28f2ba0b6be1277e1d94ee7fda8597e00cdea159b4dd2
+  - node: 01a25685-e526-7457-aa06-e76cdf507f4e
+    reviewed: de2d5e9822b49c72bd8a888caf68a7a24571bb92c3549d177b5d0267aad828a9
+    tests:
+      - file: "crates/plant-fixture-cache/tests/failures.rs"
+        name: "after_a_build_that_panics_no_entry_exists_and_the_next_request_builds_the_entry"
+        body: eb2957df6608be3f23662e09e15887d9a7b09768f782d9b0f7ed1caeece46a51
+  - node: 01a25685-e526-7457-aa06-e76d44466d4a
+    reviewed: 153744e913d539e1e6ce0fc92f3bffb7b9ecb7f284a7b23ea3abe539a2bc5695
+    tests:
+      - file: "crates/plant-fixture-cache/tests/failures.rs"
+        name: "a_directory_that_an_interrupted_build_left_behind_is_never_given_as_an_entry"
+        body: 3c2871e21d55c000213786731d38f19acc73d3ad83bd7d9c48b334afdaf7d886
   - node: 01a1d600-053b-77ad-8132-b982f4fbae63
     reviewed: 5bc2ff80dfab7c1ca28618d5736380837fc1a438f4db457c731eeaf3536f4d72
     tests:
@@ -43278,6 +43317,12 @@ links:
       - file: "crates/loft-cli/tests/release/npm.rs"
         name: "the_launcher_depends_on_no_package_outside_the_ask_loft_scope"
         body: 3962e05aeb9c47787e38d9583a4cb254ef422563df0fcc7bcc22713475812ea7
+  - node: 01a25685-0f68-731f-8ee0-affc115348b2
+    reviewed: 6d707a692a1c3533c5fbfd503c843517c3cceb2090cc4ba133c84df60bc2d465
+    tests:
+      - file: "crates/software-plant/tests/published.rs"
+        name: "no_published_crate_depends_on_plant_fixture_cache"
+        body: ee3bd56e0fc3db808b4b5016c6a03285036b991926dfbcc338664b1d25bb9a9d
   - node: 01a255f9-8e7c-71ff-b743-e56369fb5cd7
     reviewed: 2f122bf8c21e0b04b56c675e2147e510cffd992c9a723dbefa6a00bb26ad578e
     tests:

@@ -53,3 +53,8 @@ fn no_published_crate_depends_on_software_plant() {
 fn no_published_crate_depends_on_plant_quality_gate() {
     assert_no_published_crate_depends_on("plant-quality-gate");
 }
+
+#[test]
+fn no_published_crate_depends_on_plant_fixture_cache() {
+    assert_no_published_crate_depends_on("plant-fixture-cache");
+}
