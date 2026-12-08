@@ -80,9 +80,10 @@ change, or v1 reverts it.
   its own, so a fixture kept in a `OnceLock` is built again by every test. Share such a fixture
   through `plant_fixture_cache::cached`, never a `OnceLock`. It is never published.
 - `crates/plant-unused-exports` is the unused-exports check, `cargo run -p plant-unused-exports`:
-  it reads rust-analyzer's index of the workspace and reports each item that `loft-common`,
-  `loft-ports`, `yardlog`, `yardlog-store` or a Plant crate exports and no code, tests included,
-  refers to. Use such an item or remove it. `loftspec` and `loftspec-store` are public libraries
+  it reads rust-analyzer's indexes of the workspace for Linux, Windows and macOS, written under
+  `target/unused-exports/`, and reports each item that `loft-common`, `loft-ports`, `yardlog`,
+  `yardlog-store` or a Plant crate exports and no code, tests included, refers to. Use such an
+  item or remove it. `loftspec` and `loftspec-store` are public libraries
   and stay out of it. It is never published.
 - None of these ever depends on a crate of the private Loft server. That boundary is the license
   boundary.

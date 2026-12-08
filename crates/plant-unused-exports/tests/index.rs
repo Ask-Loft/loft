@@ -107,8 +107,7 @@ impl Written {
 
     /// The findings over the index written and its files, with `exempt` left out.
     pub fn findings(self, exempt: &[&str]) -> Vec<Finding> {
-        let sources = self.sources;
-        findings(&[self.index], exempt, |path| sources.get(path).cloned())
+        findings_across(vec![self], exempt)
     }
 
     /// The document of `path`, added if it is new.
@@ -126,4 +125,16 @@ impl Written {
             });
         &mut documents[at]
     }
+}
+
+/// The findings over indexes written of one workspace, one for each platform, and their files,
+/// with `exempt` left out.
+pub fn findings_across(platforms: Vec<Written>, exempt: &[&str]) -> Vec<Finding> {
+    let mut sources = HashMap::new();
+    let mut indexes = Vec::new();
+    for platform in platforms {
+        sources.extend(platform.sources);
+        indexes.push(platform.index);
+    }
+    findings(&indexes, exempt, |path| sources.get(path).cloned())
 }

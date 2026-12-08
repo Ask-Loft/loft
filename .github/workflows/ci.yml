@@ -20,7 +20,8 @@ jobs:
       - run: cargo fmt --all -- --check
       - run: cargo clippy --workspace --all-targets -- -D warnings
       # No item that an internal crate exports goes unused: rust-analyzer, a component of the
-      # pinned toolchain, indexes the workspace and every reference in it.
+      # pinned toolchain, indexes the workspace and every reference in it, once each for Linux,
+      # Windows and macOS.
       - run: cargo run -q -p plant-unused-exports
       - run: cargo nextest run --workspace
       # The repository's own specification stays canonical and free of errors and warnings.

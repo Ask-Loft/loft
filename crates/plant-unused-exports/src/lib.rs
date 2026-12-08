@@ -1,5 +1,5 @@
-//! The unused-exports check of the Software Plant: it reads rust-analyzer's SCIP index of the
-//! workspace and reports each item that an internal crate exports and no code of the workspace,
+//! The unused-exports check of the Software Plant: it reads rust-analyzer's SCIP indexes of the
+//! workspace, one for each platform its code is compiled for, and reports each item that an internal crate exports and no code of the workspace,
 //! its tests included, refers to.
 //!
 //! rustc's `dead_code` lint already reports an unused item that its crate does not export; an
@@ -14,5 +14,5 @@ mod analyzer;
 mod inert;
 mod rules;
 
-pub use analyzer::index_of;
+pub use analyzer::{PLATFORMS, indexes_of};
 pub use rules::{EXEMPT, Finding, findings, report};

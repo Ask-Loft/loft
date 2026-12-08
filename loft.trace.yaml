@@ -26479,8 +26479,8 @@ links:
         name: "an_item_that_its_crate_does_not_export_is_not_reported"
         body: c749324e9892eff28dc61978d34d30288a4974829f122181392e10e596babeb1
       - file: "crates/plant-unused-exports/tests/contract.rs"
-        name: "rust_analyzer_s_index_of_a_workspace_gives_the_exports_no_code_uses"
-        body: 1ced7f5aaff289d9ea1b98d5f86d727490306526e44de263609d52280fa5d00d
+        name: "rust_analyzer_s_indexes_of_a_workspace_give_the_exports_no_code_uses"
+        body: 700cd6f4ff70d9034b13e5ba920439edaa106479254195cdb0b4d4510d591d0f
   - node: 01a25715-3d6c-74e8-8c82-06bfd7fe523d
     reviewed: 512a574214ad12d00a9fe677524074b9cf6eb74555baef7500c5d3ac65127881
     tests:
@@ -26488,8 +26488,8 @@ links:
         name: "an_exported_item_that_a_test_of_any_crate_refers_to_is_not_reported"
         body: 669f7b5410d04cd944f5729a143cb3c3848ed55aff6e3f5db8ffaf96e3d084b4
       - file: "crates/plant-unused-exports/tests/contract.rs"
-        name: "rust_analyzer_s_index_of_a_workspace_gives_the_exports_no_code_uses"
-        body: 1ced7f5aaff289d9ea1b98d5f86d727490306526e44de263609d52280fa5d00d
+        name: "rust_analyzer_s_indexes_of_a_workspace_give_the_exports_no_code_uses"
+        body: 700cd6f4ff70d9034b13e5ba920439edaa106479254195cdb0b4d4510d591d0f
   - node: 01a25715-3d6c-74e8-8c82-06c0e629e585
     reviewed: b3696d201c25711df6552ff639848b47d20e1e99078a24f0d78738840e819019
     tests:
@@ -26497,8 +26497,8 @@ links:
         name: "an_exported_item_that_code_of_another_crate_refers_to_is_not_reported"
         body: 1956774fef56a7473da01b3599f63c7ec13f862f1df58db0c2d00bb8e2a2b0b6
       - file: "crates/plant-unused-exports/tests/contract.rs"
-        name: "rust_analyzer_s_index_of_a_workspace_gives_the_exports_no_code_uses"
-        body: 1ced7f5aaff289d9ea1b98d5f86d727490306526e44de263609d52280fa5d00d
+        name: "rust_analyzer_s_indexes_of_a_workspace_give_the_exports_no_code_uses"
+        body: 700cd6f4ff70d9034b13e5ba920439edaa106479254195cdb0b4d4510d591d0f
   - node: 01a25733-b4d0-768d-b0e8-edc30b6c7ce9
     reviewed: 0fa1fbcfa6cc52a7b0652d701dbef62b9d4152ff98d5c220142ff950263a3362
     tests:
@@ -26506,8 +26506,17 @@ links:
         name: "a_reference_from_the_item_s_own_definition_an_implementation_of_it_or_a_use_item_does_not_use_it"
         body: 7609a294951bcbfce7e2edfa4e5934776bf091fa6dcbc93c0f0daaed962ec421
       - file: "crates/plant-unused-exports/tests/contract.rs"
-        name: "rust_analyzer_s_index_of_a_workspace_gives_the_exports_no_code_uses"
-        body: 1ced7f5aaff289d9ea1b98d5f86d727490306526e44de263609d52280fa5d00d
+        name: "rust_analyzer_s_indexes_of_a_workspace_give_the_exports_no_code_uses"
+        body: 700cd6f4ff70d9034b13e5ba920439edaa106479254195cdb0b4d4510d591d0f
+  - node: 01a25733-b4d0-768d-b0e8-edc4674459c6
+    reviewed: 9a2e9507bb4f947c151f12a341e3d975c3aab5c1e59c9721ac5206c7943d328e
+    tests:
+      - file: "crates/plant-unused-exports/tests/rules.rs"
+        name: "an_exported_item_that_only_code_compiled_for_one_platform_refers_to_is_not_reported"
+        body: e589fa2831e52ad809b2accf051e8747a52899b7a4027060d8499e14befa38c9
+      - file: "crates/plant-unused-exports/tests/contract.rs"
+        name: "rust_analyzer_s_indexes_of_a_workspace_give_the_exports_no_code_uses"
+        body: 700cd6f4ff70d9034b13e5ba920439edaa106479254195cdb0b4d4510d591d0f
   - node: 01a25715-3d6c-74e8-8c82-06c1d1654215
     reviewed: aaab3f79212a63b2779b4022018572baa65ac1cf319b2db66c7f2bc35a2bb256
     tests:
@@ -26527,8 +26536,8 @@ links:
         name: "an_item_declared_in_a_trait_and_a_method_of_a_trait_s_implementation_are_not_reported"
         body: 811961ef26daf8998713d63ca28923989394e0128bd05d781a9b96826e589290
       - file: "crates/plant-unused-exports/tests/contract.rs"
-        name: "rust_analyzer_s_index_of_a_workspace_gives_the_exports_no_code_uses"
-        body: 1ced7f5aaff289d9ea1b98d5f86d727490306526e44de263609d52280fa5d00d
+        name: "rust_analyzer_s_indexes_of_a_workspace_give_the_exports_no_code_uses"
+        body: 700cd6f4ff70d9034b13e5ba920439edaa106479254195cdb0b4d4510d591d0f
   - node: 01a25715-3d6c-74e8-8c82-06c43b21335d
     reviewed: a0d4862dd6370d57a71b79f9496c0c7d834ac6ed07bce9ed43d9cd66acd6f7b1
     tests:
@@ -26536,8 +26545,8 @@ links:
         name: "a_field_of_a_struct_and_a_variant_of_an_enum_are_not_reported"
         body: 6bce7f061222bb0becd6df385736ad09ef8c3e254d30b2bf221baf46d5dfc36d
       - file: "crates/plant-unused-exports/tests/contract.rs"
-        name: "rust_analyzer_s_index_of_a_workspace_gives_the_exports_no_code_uses"
-        body: 1ced7f5aaff289d9ea1b98d5f86d727490306526e44de263609d52280fa5d00d
+        name: "rust_analyzer_s_indexes_of_a_workspace_give_the_exports_no_code_uses"
+        body: 700cd6f4ff70d9034b13e5ba920439edaa106479254195cdb0b4d4510d591d0f
   - node: 01a25715-3d6c-74e8-8c82-06c6394585a3
     reviewed: 0ce5e5097548d297e819a274b055ed9bb9be6126ab7ccde02573b1761105d4cc
     tests:

@@ -4,15 +4,16 @@
 use plant_unused_exports::{EXEMPT, Finding};
 use scip::types::symbol_information::Kind;
 
-use crate::index::{Written, function, item, symbol};
+use crate::index::{Written, findings_across, function, item, symbol};
+
+/// The names of `findings`.
+fn names(findings: Vec<Finding>) -> Vec<String> {
+    findings.into_iter().map(|finding| finding.name).collect()
+}
 
 /// The names of the findings of `written` over the checked crates.
 fn found(written: Written) -> Vec<String> {
-    written
-        .findings(EXEMPT)
-        .into_iter()
-        .map(|finding| finding.name)
-        .collect()
+    names(written.findings(EXEMPT))
 }
 
 #[test]
@@ -257,4 +258,26 @@ fn a_reference_from_the_item_s_own_definition_an_implementation_of_it_or_a_use_i
         .refer("crates/loft-cli/src/main.rs", &shape)
         .refer("crates/loft-cli/src/main.rs", &lone);
     assert_eq!(found(elsewhere), Vec::<String>::new());
+}
+
+#[test]
+fn an_exported_item_that_only_code_compiled_for_one_platform_refers_to_is_not_reported() {
+    let platform = |refers: bool| {
+        let written = Written::default().define(
+            "crates/loft-ports/src/clock.rs",
+            3,
+            &function("loft-ports", "wait"),
+        );
+        if refers {
+            written.refer(
+                "crates/loft-ports/src/windows.rs",
+                &symbol("loft-ports", "wait()."),
+            )
+        } else {
+            written
+        }
+    };
+    let across = |refers: [bool; 3]| names(findings_across(refers.map(platform).into(), EXEMPT));
+    assert_eq!(across([false, true, false]), Vec::<String>::new());
+    assert_eq!(across([false, false, false]), ["wait"]);
 }
