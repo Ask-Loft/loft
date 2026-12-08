@@ -18,7 +18,7 @@ pub const PAGE_TESTS: &str = "crates/loft-cli/yard-page-tests";
 pub const BASE: &str = "1f2e3d4c5b6a79881f2e3d4c5b6a79881f2e3d4c";
 
 /// The programs the gate runs and the tools it looks for on the search path.
-const PROGRAMS: [&str; 4] = ["cargo", "deslop-please", "npm", "claude"];
+const PROGRAMS: [&str; 5] = ["cargo", "cargo-nextest", "deslop-please", "npm", "claude"];
 
 /// A scenario in which each program the gate runs, and each tool it looks for, is present and
 /// passes.
@@ -123,8 +123,18 @@ impl Fixture {
         Self::new(name, &scenario, &passing()).with_crates(crates)
     }
 
-    /// The same repository with a crate directory, holding its manifest, for each of `names`.
+    /// The same repository with a crate directory, holding its manifest, for each of `names`,
+    /// each a member of the workspace.
     pub fn with_crates(self, names: &[&str]) -> Self {
+        let members: Vec<String> = names
+            .iter()
+            .map(|name| format!("    \"crates/{name}\",\n"))
+            .collect();
+        fs::write(
+            self.root.join("Cargo.toml"),
+            format!("[workspace]\nmembers = [\n{}]\n", members.concat()),
+        )
+        .unwrap();
         for name in names {
             let dir = self.root.join("crates").join(name);
             fs::create_dir_all(&dir).unwrap();

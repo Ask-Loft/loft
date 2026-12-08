@@ -26100,6 +26100,9 @@ links:
       - file: "crates/software-plant/tests/toolchain.rs"
         name: "a_program_the_scenario_does_not_name_is_not_installed"
         body: d561710062ff9597d0619c2789787d61c0cce20c4b3b250ac6e8b17c3c595c96
+      - file: "crates/software-plant/tests/toolchain.rs"
+        name: "installing_a_scenario_again_leaves_only_its_programs_and_the_simulator_whole"
+        body: dc47a0acd601fa6814d7800f60e1acfee731fa523437be3085d2db647c2252be
   - node: 01a255f9-8e83-77b7-a700-00a1665431ae
     reviewed: 6302d439de46864d6ae7816a036f523cddb9ff13dd44069de6dc634a61a77f95
     tests:
@@ -26175,6 +26178,9 @@ links:
       - file: "crates/plant-quality-gate/tests/selection.rs"
         name: "any_other_changed_path_selects_every_test_of_the_workspace"
         body: 2c21420f71ae0e00aa7e8392b7b1a5f55e9c721043cdfaf4010047eac5546c92
+      - file: "crates/plant-quality-gate/tests/selection.rs"
+        name: "a_changed_path_in_a_crate_that_the_workspace_does_not_list_selects_every_test"
+        body: 2f59e1cb98ca8833a3ecd673c24fad1ff66707bb8a7a6c134f4816aec91df6d4
   - node: 01a25607-87bc-70b7-b3df-a7e2d257a767
     reviewed: dfc42f432e82b30dbca63f7ef2f4d67ca293ddea3362f45019d7bde9b21ea3bb
     tests:

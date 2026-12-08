@@ -83,6 +83,7 @@ fn run_step(root: &Path, planned: &Planned) -> Result<(), Failure> {
     command
         .args(words)
         .args(&planned.extra)
+        .envs(step.env.iter().copied())
         .current_dir(root.join(step.dir));
     let home = step.fresh_home.then(|| {
         env::temp_dir().join(format!(

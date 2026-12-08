@@ -3,7 +3,7 @@
 
 use std::fs;
 
-use plant_quality_gate::ci::{CiStep, steps};
+use plant_quality_gate::ci::{CiStep, env, steps};
 use plant_quality_gate::steps::{JOBS, STEPS};
 
 use crate::workspace::root;
@@ -22,8 +22,8 @@ const INSTALLS: &[&str] = &[
 ];
 
 /// One command as the guard compares it: its job, its directory, whether it runs with a fresh
-/// home, and its words.
-type Command = (String, String, bool, String);
+/// home, the variables it runs with, and its words.
+type Command = (String, String, bool, Vec<(String, String)>, String);
 
 fn workflow() -> String {
     fs::read_to_string(root().join(".github/workflows/ci.yml")).unwrap()
@@ -39,6 +39,7 @@ fn on_main_only(step: &CiStep) -> bool {
 /// The commands `job` runs on every branch, apart from those that install a tool, in order.
 fn ci_commands(workflow: &str, job: &str) -> Vec<Command> {
     let mut commands = Vec::new();
+    let variables = env(workflow, job);
     for step in steps(workflow, job) {
         if on_main_only(&step) {
             continue;
@@ -49,7 +50,13 @@ fn ci_commands(workflow: &str, job: &str) -> Vec<Command> {
             if line == FRESH_HOME || INSTALLS.iter().any(|install| line.starts_with(install)) {
                 continue;
             }
-            commands.push((job.to_owned(), dir.clone(), fresh_home, line.clone()));
+            commands.push((
+                job.to_owned(),
+                dir.clone(),
+                fresh_home,
+                variables.clone(),
+                line.clone(),
+            ));
         }
     }
     commands
@@ -65,6 +72,10 @@ fn gate_commands(job: &str) -> Vec<Command> {
                 step.job.to_owned(),
                 step.dir.to_owned(),
                 step.fresh_home,
+                step.env
+                    .iter()
+                    .map(|(name, value)| ((*name).to_owned(), (*value).to_owned()))
+                    .collect(),
                 step.command.to_owned(),
             )
         })

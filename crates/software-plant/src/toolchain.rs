@@ -107,8 +107,8 @@ impl ToolchainScenario {
         self
     }
 
-    /// Writes the scenario into `dir`, with a copy of the simulator for each program it names in
-    /// `dir/bin`, and forgets the calls of an earlier one.
+    /// Writes the scenario into `dir`, with the simulator in `dir/bin` under the name of each
+    /// program it names and no other, and forgets the programs and the calls of an earlier one.
     ///
     /// # Panics
     ///
@@ -116,6 +116,7 @@ impl ToolchainScenario {
     #[must_use]
     pub fn install(&self, dir: &Path) -> InstalledToolchain {
         let bin = dir.join(BIN);
+        let _ = fs::remove_dir_all(&bin);
         fs::create_dir_all(&bin).expect("the toolchain's directory is created");
         let text = serde_json::to_string(self).expect("the scenario serializes");
         fs::write(dir.join(SCENARIO_FILE), text).expect("the toolchain scenario is written");
@@ -149,7 +150,8 @@ impl InstalledToolchain {
     }
 
     /// Links the simulator to `path`, or copies it where no link can be made, and it answers
-    /// there as the program its file name names.
+    /// there as the program its file name names. A file already at `path` is replaced, never
+    /// written through: it may be a link to the simulator itself.
     ///
     /// # Panics
     ///
@@ -158,6 +160,7 @@ impl InstalledToolchain {
         if let Some(parent) = path.parent() {
             fs::create_dir_all(parent).expect("the program's directory is created");
         }
+        let _ = fs::remove_file(path);
         if fs::hard_link(toolchain_executable(), path).is_err() {
             fs::copy(toolchain_executable(), path).expect("the simulator is copied");
         }

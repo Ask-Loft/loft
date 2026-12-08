@@ -394,10 +394,11 @@ The thinking behind the Software Plant is at <https://askloft.ai/vision>.
 - For docs-only work, run only the checks relevant to the changed documents.
 - For a focused loop, use `cargo gate --focused`: it runs only the steps and tests the branch's
   changes since its merge base with `develop` reach (`--base <branch>` names another), and
-  prints why it skips each step it skips. `cargo gate --group in-process` runs only the tests
-  that start no process, those of `loftspec`, `yardlog` and `loft-common`, in seconds;
-  `--group process` runs the rest. Both combine with `--focused`. For one test, use
-  `cargo nextest run -p <crate> <test-name>`.
+  prints why it skips each step it skips. `--group in-process` narrows the test step to the
+  tests that start no process, those of `loftspec`, `yardlog` and `loft-common`, and
+  `--group process` to the rest; the other steps run as before. Both combine with `--focused`.
+  For the in-process tests alone, in seconds, use `cargo nextest run --profile in-process`; for
+  one test, `cargo nextest run -p <crate> <test-name>`.
 - Run the workspace suite at most once per commit, and never in a loop: a branch's commits are
   not re-tested one by one, and no two workspace runs share a machine at once, however many agents
   are working. A review reads the diff; it builds and tests nothing and creates no worktree.

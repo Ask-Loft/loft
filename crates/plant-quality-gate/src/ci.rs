@@ -49,14 +49,25 @@ fn default_directory(lines: &[&str]) -> Option<String> {
         .map(str::to_owned)
 }
 
+/// The lines of the job's key `key`, those after it and indented deeper than it.
+fn under<'a, 'b>(lines: &'b [&'a str], key: &str) -> &'b [&'a str] {
+    let Some(start) = lines.iter().position(|line| line.trim() == key) else {
+        return &[];
+    };
+    let depth = indent(lines[start]);
+    let rest = &lines[start + 1..];
+    let end = rest
+        .iter()
+        .position(|line| indent(line) <= depth)
+        .unwrap_or(rest.len());
+    &rest[..end]
+}
+
 /// Splits the job's `steps:` list into the lines of each item, the first without its `- `.
 fn items<'a>(lines: &[&'a str]) -> Vec<Vec<&'a str>> {
-    let Some(start) = lines.iter().position(|line| line.trim() == "steps:") else {
-        return Vec::new();
-    };
     let mut items: Vec<Vec<&str>> = Vec::new();
     let mut item_indent = None;
-    for line in &lines[start + 1..] {
+    for line in under(lines, "steps:") {
         let trimmed = line.trim_start();
         let at = indent(line);
         if let Some(first) = trimmed.strip_prefix("- ")
@@ -103,6 +114,21 @@ fn step(lines: &[&str], default: Option<&String>) -> CiStep {
         }
     }
     step
+}
+
+/// The variables the job `name` of `workflow` sets for each of its steps, under its own `env:`,
+/// each with its value unquoted.
+#[must_use]
+pub fn env(workflow: &str, name: &str) -> Vec<(String, String)> {
+    let lines = job_lines(workflow, name);
+    let job = lines
+        .iter()
+        .position(|line| indent(line) == 4 && line.trim() == "env:")
+        .map_or(&[][..], |start| under(&lines[start..], "env:"));
+    job.iter()
+        .filter_map(|line| line.trim().split_once(": "))
+        .map(|(name, value)| (name.to_owned(), value.trim_matches('"').to_owned()))
+        .collect()
 }
 
 /// The steps of the job `name` of `workflow`, in order; none where the workflow has no such job.

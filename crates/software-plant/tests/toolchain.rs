@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 use std::process::{self, Command, Output};
 
 use software_plant::toolchain::{ToolCall, ToolReply, ToolchainScenario};
+use software_plant::toolchain_executable;
 
 /// A fresh directory for one test's scenario, removed when it is dropped.
 pub struct Scratch(PathBuf);
@@ -130,6 +131,25 @@ fn a_program_the_scenario_does_not_name_is_not_installed() {
         .install(&dir);
     assert!(installed.search_path().join("cargo").is_file());
     assert!(!installed.search_path().join("claude").exists());
+}
+
+#[test]
+fn installing_a_scenario_again_leaves_only_its_programs_and_the_simulator_whole() {
+    let dir = scratch("again");
+    let earlier = ToolchainScenario::default()
+        .answering("cargo", &[], ToolReply::exits(0))
+        .answering("claude", &[], ToolReply::exits(0))
+        .install(&dir);
+    assert!(earlier.search_path().join("claude").is_file());
+    let installed = ToolchainScenario::default()
+        .answering("cargo", &[], ToolReply::exits(3))
+        .install(&dir);
+    assert!(!installed.search_path().join("claude").exists());
+    assert_eq!(
+        run(&installed, "cargo", &["build"], &dir).status.code(),
+        Some(3)
+    );
+    assert!(fs::metadata(toolchain_executable()).unwrap().len() > 0);
 }
 
 #[test]

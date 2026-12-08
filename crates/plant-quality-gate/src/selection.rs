@@ -3,6 +3,7 @@
 //! own, and every test for a path the map does not route.
 
 use std::collections::BTreeSet;
+use std::fs;
 use std::path::Path;
 
 use crate::steps::Step;
@@ -77,11 +78,26 @@ enum Route {
     Readers,
 }
 
-/// Where `path` leads, from the repository's top directory `root`.
-fn route(root: &Path, path: &str) -> Route {
+/// The members of the workspace whose manifest lies in `root`, as its `members` list names
+/// them; none where it has no manifest.
+fn members(root: &Path) -> BTreeSet<String> {
+    let manifest = fs::read_to_string(root.join("Cargo.toml")).unwrap_or_default();
+    let Some((_, after)) = manifest.split_once("members") else {
+        return BTreeSet::new();
+    };
+    let list = after.split_once(']').map_or(after, |(list, _)| list);
+    list.split('"')
+        .skip(1)
+        .step_by(2)
+        .map(str::to_owned)
+        .collect()
+}
+
+/// Where `path` leads, with the workspace's `members`.
+fn route(members: &BTreeSet<String>, path: &str) -> Route {
     if let Some(rest) = path.strip_prefix("crates/")
         && let Some((name, _)) = rest.split_once('/')
-        && root.join("crates").join(name).join("Cargo.toml").is_file()
+        && members.contains(&format!("crates/{name}"))
     {
         return Route::Crate(name.to_owned());
     }
@@ -100,8 +116,9 @@ fn route(root: &Path, path: &str) -> Route {
 pub fn select(root: &Path, paths: &BTreeSet<String>) -> Selection {
     let mut rdeps = BTreeSet::new();
     let mut packages = BTreeSet::from([LOFT_CLI.to_owned()]);
+    let members = members(root);
     for path in paths {
-        match route(root, path) {
+        match route(&members, path) {
             Route::Workspace => return Selection::Workspace,
             Route::Crate(name) => {
                 rdeps.insert(name);

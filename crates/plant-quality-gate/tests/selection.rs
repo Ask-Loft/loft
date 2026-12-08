@@ -1,6 +1,8 @@
 //! A focused run selects the tests of each crate that a changed path reaches, and runs a step
 //! that names trigger paths only when a changed path lies under one of them.
 
+use std::fs;
+
 use crate::fixture::Fixture;
 
 const CRATES: &[&str] = &[
@@ -87,6 +89,20 @@ fn any_other_changed_path_selects_every_test_of_the_workspace() {
             "{path}"
         );
     }
+}
+
+#[test]
+fn a_changed_path_in_a_crate_that_the_workspace_does_not_list_selects_every_test() {
+    let fixture = Fixture::changed("non-member", CRATES, &["crates/outside/src/lib.rs"]);
+    let outside = fixture.root.join("crates/outside");
+    fs::create_dir_all(&outside).unwrap();
+    fs::write(
+        outside.join("Cargo.toml"),
+        "[package]\nname = \"outside\"\n",
+    )
+    .unwrap();
+    let (commands, _) = fixture.dry_run(&["--focused", "--dry-run"]);
+    assert_eq!(tests(&commands), Some("cargo nextest run --workspace"));
 }
 
 #[test]

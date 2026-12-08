@@ -37,6 +37,8 @@ pub struct Step {
     pub triggers: &'static [&'static str],
     /// Whether the step runs with a fresh, empty home directory, as CI runs it.
     pub fresh_home: bool,
+    /// The variables the step runs with, as its CI job sets them.
+    pub env: &'static [(&'static str, &'static str)],
     /// Whether the step runs the workspace's tests, and so takes the run's selection of them.
     pub tests: bool,
 }
@@ -55,6 +57,8 @@ const PAGE_PACKAGES: Need = Need::Directory {
     path: "crates/loft-cli/yard-page-tests/node_modules",
     instruction: "run `npm ci` in crates/loft-cli/yard-page-tests",
 };
+/// The variables the plugin's job sets for its steps.
+const PLUGIN_ENV: &[(&str, &str)] = &[("CI", "true")];
 /// The program the plugin's steps need.
 const CLAUDE: Need = Need::Program {
     name: "claude",
@@ -71,6 +75,7 @@ const fn plain(name: &'static str, job: &'static str, command: &'static str) -> 
         needs: Need::Nothing,
         triggers: &[],
         fresh_home: false,
+        env: &[],
         tests: false,
     }
 }
@@ -91,6 +96,10 @@ pub const STEPS: &[Step] = &[
         ..plain("architecture", "architecture", "scripts/deslop.sh")
     },
     Step {
+        needs: Need::Program {
+            name: "cargo-nextest",
+            instruction: "run `cargo install cargo-nextest --locked`",
+        },
         tests: true,
         ..plain("tests", "rust", "cargo nextest run --workspace")
     },
@@ -125,6 +134,7 @@ pub const STEPS: &[Step] = &[
         needs: CLAUDE,
         triggers: PLUGIN,
         fresh_home: true,
+        env: PLUGIN_ENV,
         ..plain(
             "plugin-validate",
             "plugin",
@@ -135,6 +145,7 @@ pub const STEPS: &[Step] = &[
         needs: CLAUDE,
         triggers: PLUGIN,
         fresh_home: true,
+        env: PLUGIN_ENV,
         ..plain(
             "plugin-test",
             "plugin",
