@@ -5,9 +5,9 @@
 
 use std::fs;
 
+use loft_ports::lock;
 use serde_json::{Value, json};
 use software_plant::{Clock, GitScenario};
-use yardlog_store::lock;
 
 use crate::common::eventually;
 use crate::common::served::Served;

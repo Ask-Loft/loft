@@ -44,6 +44,8 @@ follows.
 - Three accessors that no code used are gone: `loft-ports`' `Journal::root` (keep the root a
   journal is made with, `Journal::new(root, dir)`), and `yardlog`'s `Datum::field` (match
   `Datum::Map` and find the field) and `StageKey::key` (`StageKey::block().key()`).
+- `yardlog-store`: `yardlog_store::lock` is `loft_ports::lock`, with the same functions and
+  `Locked`, which fail with `PortError` where they failed with `YardStoreError`.
 - `loftspec`: the paths of a tree are in a module of their own below the codec:
   `SpecPath`, `Role` and the file names `MANIFEST`, `LABELS`, `TAGS`, `CATEGORIES`, `TERMS`
   and `LINT` are in `loftspec::paths`, no longer `loftspec::codec`; `RecordKind` is in

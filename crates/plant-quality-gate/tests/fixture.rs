@@ -3,6 +3,7 @@
 
 use std::collections::BTreeSet;
 use std::env;
+use std::ffi::OsString;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{self, Command, Output};
@@ -164,6 +165,8 @@ impl Workspace {
 pub struct Fixture {
     pub root: PathBuf,
     pub tools: InstalledToolchain,
+    /// The temporary directory the gate runs with, where it keeps the lock of the test step.
+    pub tmp: PathBuf,
     git: Installed,
     _scratch: Scratch,
 }
@@ -175,7 +178,7 @@ impl Fixture {
         let scratch = Scratch::new(name);
         let base = scratch.path();
         let root = base.join("repository");
-        for dir in ["git", "tools"] {
+        for dir in ["git", "tools", "tmp"] {
             fs::create_dir_all(base.join(dir)).unwrap();
         }
         fs::create_dir_all(root.join(PAGE_TESTS).join("node_modules")).unwrap();
@@ -188,6 +191,7 @@ impl Fixture {
             git: git.install(&base.join("git")),
             tools,
             root,
+            tmp: base.join("tmp"),
             _scratch: scratch,
         }
     }
@@ -205,20 +209,31 @@ impl Fixture {
         self
     }
 
-    /// Runs the gate with `args` from `dir`, a directory of the repository.
-    pub fn run(&self, args: &[&str], dir: &Path) -> Output {
+    /// The gate with `args`, to run from `dir`, a directory of the repository, with the
+    /// simulators first on its search path and a temporary directory of its own: `TMPDIR` names
+    /// it on Unix, and `TMP` and `TEMP` on Windows.
+    pub fn command(&self, args: &[&str], dir: &Path) -> Command {
         let mut command = Command::new(env!("CARGO_BIN_EXE_plant-quality-gate"));
         self.git.apply(&mut command);
         self.tools.apply(&mut command);
-        let path =
-            env::join_paths([self.tools.search_path(), self.git.search_path.clone()]).unwrap();
         fs::create_dir_all(dir).unwrap();
+        command.env("PATH", self.search_path(&[]));
+        for variable in ["TMPDIR", "TMP", "TEMP"] {
+            command.env(variable, &self.tmp);
+        }
+        command.args(args).current_dir(dir);
         command
-            .env("PATH", path)
-            .args(args)
-            .current_dir(dir)
-            .output()
-            .unwrap()
+    }
+
+    /// The search path the gate runs with: `first`, then the simulators.
+    pub fn search_path(&self, first: &[PathBuf]) -> OsString {
+        let simulators = [self.tools.search_path(), self.git.search_path.clone()];
+        env::join_paths(first.iter().cloned().chain(simulators)).unwrap()
+    }
+
+    /// Runs the gate with `args` from `dir`, a directory of the repository.
+    pub fn run(&self, args: &[&str], dir: &Path) -> Output {
+        self.command(args, dir).output().unwrap()
     }
 
     /// Runs the gate with `args` from the repository's top directory.

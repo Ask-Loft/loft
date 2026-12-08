@@ -5,10 +5,10 @@
 use std::fs;
 use std::path::PathBuf;
 
+use loft_ports::lock;
 use loft_ports::sync::{read_if_present, replace_synced};
 use serde_json::{Map, Value};
 use yardlog_store::home::Home;
-use yardlog_store::lock;
 
 /// The sessions handed on by the Claude Code process that ended them, by its process id.
 pub const HANDOFFS: &str = "handoffs.json";

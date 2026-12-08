@@ -131,3 +131,10 @@ impl From<YardStoreError> for Failure {
         })
     }
 }
+
+impl From<PortError> for Failure {
+    /// A failure of the ports beneath the store, as the store reports it.
+    fn from(error: PortError) -> Self {
+        YardStoreError::from(error).into()
+    }
+}

@@ -8,11 +8,12 @@ use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::process::{self, Command};
 
-use loft_ports::git::Git;
+use loft_ports::git::{BaseRefusal, Git};
 
-use crate::changes::{Refusal, changed_paths, top_level};
+use crate::changes::{changed_paths, top_level};
 use crate::plan::{Group, Planned, plan};
 use crate::steps::Need;
+use crate::turn;
 
 /// What a run of the gate was asked to do.
 #[derive(Debug, Clone, Default)]
@@ -59,7 +60,7 @@ fn locate(
     git: &Git,
     dir: &Path,
     base: Option<&str>,
-) -> Result<(PathBuf, Option<BTreeSet<String>>), Refusal> {
+) -> Result<(PathBuf, Option<BTreeSet<String>>), BaseRefusal> {
     let root = top_level(git, dir)?;
     let changed = base
         .map(|base| changed_paths(git, &root, base))
@@ -157,7 +158,11 @@ pub fn gate(
             paths.len()
         )?;
     }
-    let plan = plan(&root, changed.as_ref(), options.group);
+    let planned = plan(&root, changed.as_ref(), options.group);
+    let plan = match &options.focused {
+        Some(base) => planned.with_base(base),
+        None => planned,
+    };
     for note in &plan.notes {
         writeln!(err, "cargo gate: {note}")?;
     }
@@ -169,6 +174,11 @@ pub fn gate(
     }
     let mut failures = Vec::new();
     for planned in &plan.steps {
+        let _turn = if planned.step.tests {
+            turn::take(&root, err)?
+        } else {
+            None
+        };
         writeln!(err, "==> {}", planned.shown())?;
         if let Err(failure) = run_step(&root, planned) {
             failures.push((planned, failure));

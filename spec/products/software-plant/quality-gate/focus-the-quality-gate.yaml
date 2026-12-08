@@ -21,6 +21,8 @@ requirements:
     criteria:
       - key: 01a255f9-8e83-77b7-a700-005af6b3f080
         name: "The base branch is `develop`, unless `--base` names another revision."
+      - key: 01a2577f-bc71-724f-b9d5-2b35505d7a91
+        name: "A focused run gives the branch check's step its base as `--base`."
       - key: 01a255f9-8e83-77b7-a700-005b656ca159
         name: "A path that a commit since the merge base changed, added or removed is a changed path."
       - key: 01a255f9-8e83-77b7-a700-005c87d84fb1

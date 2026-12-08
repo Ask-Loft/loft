@@ -33,10 +33,10 @@ use std::{io, thread};
 
 use clap::Args;
 use loft_ports::clock::Clock as _;
+use loft_ports::lock::{self, Locked};
 use serde_json::{Value, json};
 use yardlog::actor::identity::is_session_id;
 use yardlog_store::home::{Home, HomeFile};
-use yardlog_store::lock::{self, Locked};
 
 use super::args::{DEFAULT_PORT, host};
 use super::commands::protocol;

@@ -203,3 +203,16 @@ requirements:
         name: "`show-ref --verify -q refs/heads/<branch>` exits 0 and prints nothing for a local branch the scenario names, and exits 1 for any other."
       - key: 01a164cf-8fd5-7533-a02e-c054dfca0a97
         name: "Each of these calls run outside a repository exits 128 with git's message, except `config --get`, which exits 1."
+  - key: 01a25769-5c33-70f3-947d-62935c16c7b0
+    statement:
+      form: event_driven
+      when: "the branch check reads a branch's commits"
+      system: "the git simulator"
+      shall: "answer the calls with which the branch check reads a branch's commits and files as its scenario scripts them."
+    criteria:
+      - key: 01a25769-5c33-70f3-947d-6294617aa41d
+        name: "`log --reverse --topo-order -z --format=%H%x09%P%x09%s <commit>..HEAD` prints, each after its parents and ended by a NUL, the id, the ids of its parents separated by spaces, and the subject, separated by tabs, of each commit the scenario gives the branch after that commit, merges included."
+      - key: 01a25769-5c33-70f3-947d-629531f524c8
+        name: "`show <revision>:<path>` prints the text the scenario gives the path at the revision."
+      - key: 01a25769-5c33-70f3-947d-629603786d2b
+        name: "`show <revision>:<path>` exits 128 with git's `does not exist` message for a path the scenario gives no text at the revision."

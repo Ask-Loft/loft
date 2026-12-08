@@ -1,0 +1,27 @@
+[package]
+name = "plant-branch-rules"
+version = "2.4.4"
+description = "The branch check of the Software Plant: holds the commits a branch adds to its base to the rules of the repository's history"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+# Equipment of this repository: never published, and never a dependency of a published crate.
+publish = false
+# The integration tests are one binary, `tests/main.rs`: a binary per file is linked and
+# checked by the operating system once each.
+autotests = false
+
+[dependencies]
+clap.workspace = true
+loft-ports.workspace = true
+
+[dev-dependencies]
+software-plant = { path = "../software-plant" }
+
+[lints]
+workspace = true
+
+[[test]]
+name = "integration"
+path = "tests/main.rs"

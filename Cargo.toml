@@ -12,6 +12,7 @@ members = [
     "crates/plant-quality-gate",
     "crates/plant-fixture-cache",
     "crates/plant-unused-exports",
+    "crates/plant-branch-rules",
 ]
 
 [workspace.package]

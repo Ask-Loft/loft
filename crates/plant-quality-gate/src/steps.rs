@@ -1,5 +1,5 @@
 //! The quality gate's steps: the commands that CI's jobs `rust`, `architecture`, `page` and
-//! `plugin` run on every branch, apart from those that install a tool. A guard holds this table
+//! `plugin` run on every branch or for every pull request, apart from those that install a tool. A guard holds this table
 //! equal to the workflow, so a check is added here and in CI together.
 
 /// What a step needs before it can run, and the instruction that provides it.
@@ -41,6 +41,9 @@ pub struct Step {
     pub env: &'static [(&'static str, &'static str)],
     /// Whether the step runs the workspace's tests, and so takes the run's selection of them.
     pub tests: bool,
+    /// Whether the step checks the branch against its base, and so takes a focused run's base as
+    /// `--base`.
+    pub base: bool,
 }
 
 /// The directory of the Yard page's tests.
@@ -79,12 +82,17 @@ const fn plain(name: &'static str, job: &'static str, command: &'static str) -> 
         fresh_home: false,
         env: &[],
         tests: false,
+        base: false,
     }
 }
 
 /// The steps, in the order they run: each job's steps in that job's order.
 pub const STEPS: &[Step] = &[
     plain("fmt", "rust", "cargo fmt --all -- --check"),
+    Step {
+        base: true,
+        ..plain("branch-rules", "rust", "cargo run -q -p plant-branch-rules")
+    },
     plain(
         "clippy",
         "rust",
