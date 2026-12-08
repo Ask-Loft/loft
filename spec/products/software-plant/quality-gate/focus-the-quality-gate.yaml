@@ -1,0 +1,88 @@
+key: 01a255f9-8e83-77b7-a700-005827635379
+slug: focus-the-quality-gate
+name: "Focus the quality gate on a branch's changes"
+body: |
+  A focused run keeps the steps and narrows the tests to those that the branch's changes can affect, by the dependency graph of the workspace's crates. The tests of a crate that depends on a changed crate run too, through a dependency or a dev-dependency, because a test may reach the changed crate through either.
+
+  A step that checks only part of the repository, such as the page's tests, names its trigger paths: the paths whose change it checks. A focused run leaves out a step whose trigger paths no change matches.
+tags:
+  - git
+realizes:
+  - 01a255f9-8e7c-71ff-b743-e562dc820ffd
+mentions:
+  - 01a12ff0-f5e5-7095-8fa8-24b80bc83d86
+requirements:
+  - key: 01a255f9-8e83-77b7-a700-0059080c63f4
+    statement:
+      form: event_driven
+      when: "the quality gate is run with `--focused`"
+      system: "the quality gate"
+      shall: "read the paths that the branch changed since its merge base with the base branch."
+    criteria:
+      - key: 01a255f9-8e83-77b7-a700-005af6b3f080
+        name: "The base branch is `develop`, unless `--base` names another revision."
+      - key: 01a255f9-8e83-77b7-a700-005b656ca159
+        name: "A path that a commit since the merge base changed, added or removed is a changed path."
+      - key: 01a255f9-8e83-77b7-a700-005c87d84fb1
+        name: "A path that the working tree changes, and that no commit holds yet, is a changed path."
+      - key: 01a255f9-8e83-77b7-a700-005d0039c0d6
+        name: "A new file that git does not ignore is a changed path."
+      - key: 01a255f9-8e83-77b7-a700-005e737b2e61
+        name: "A renamed file gives both its old path and its new path as changed paths."
+  - key: 01a255f9-8e83-77b7-a700-005f04dd17cc
+    statement:
+      form: event_driven
+      when: "a focused run selects the tests"
+      system: "the quality gate"
+      shall: "select the tests of each crate that a changed path reaches."
+    criteria:
+      - key: 01a255f9-8e83-77b7-a700-006066834852
+        name: "A changed path under `crates/<name>/` selects the tests of the crate `<name>`."
+      - key: 01a255fa-0d7b-7493-bf7b-549e3aea97b4
+        name: "A changed path under `crates/<name>/` also selects the tests of each crate that depends on `<name>`, directly or through other crates, as a dependency or a dev-dependency."
+      - key: 01a255f9-8e83-77b7-a700-0061bd0f4460
+        name: "A changed path under `docs/`, `changes/`, `scripts/`, `plugins/`, `npm/`, `schemas/`, `.agents/` or `.claude-plugin/`, or a Markdown file at the top of the repository, selects the tests of `loft-cli`."
+      - key: 01a25607-87bc-70b7-b3df-a7e136f3330b
+        name: "A changed path under `.github/` selects the tests of `loft-cli` and of `loftspec`."
+      - key: 01a255f9-8e83-77b7-a700-0063ae9de42c
+        name: "Any other changed path selects every test of the workspace."
+      - key: 01a25607-87bc-70b7-b3df-a7e2d257a767
+        name: "Each changed path selects at least the tests of `loft-cli`, whose guards read each text file of the repository."
+      - key: 01a25607-87bc-70b7-b3df-a7e3c74c04a1
+        name: "A guard fails for a test source of a crate that names a repository path for which the quality gate does not select the tests of that crate."
+      - key: 01a255f9-8e83-77b7-a700-00645559b844
+        name: "With no changed path, the step that runs the tests does not run, and the quality gate says so on standard error."
+  - key: 01a255f9-8e83-77b7-a700-00655957574c
+    statement:
+      form: optional
+      where: "a step names trigger paths"
+      system: "the quality gate"
+      shall: "run the step in a focused run only when a changed path matches one of its trigger paths."
+    criteria:
+      - key: 01a255f9-8e83-77b7-a700-00662ad4d3b7
+        name: "The page steps run in a focused run when a changed path lies under `crates/loft-cli/yard-page/` or `crates/loft-cli/yard-page-tests/`."
+      - key: 01a255f9-8e83-77b7-a700-00672386bce6
+        name: "The plugin steps run in a focused run when a changed path lies under `plugins/claude/`."
+      - key: 01a255f9-8e83-77b7-a700-00683c513ec3
+        name: "A run that is not focused runs each step, whatever its trigger paths."
+  - key: 01a255f9-8e83-77b7-a700-0069a4f650cf
+    statement:
+      form: unwanted
+      if: "the merge base with the base branch cannot be read"
+      system: "the quality gate"
+      shall: "run no step and name the cause."
+    criteria:
+      - key: 01a255f9-8e83-77b7-a700-006a376657be
+        name: "Outside a repository, the quality gate exits 1 and says that it needs a repository."
+      - key: 01a255f9-8e83-77b7-a700-006bb42a5402
+        name: "A base that names no commit exits 1 and names the base."
+      - key: 01a255f9-8e83-77b7-a700-006c060e0240
+        name: "A base with no common ancestor exits 1 and names the base."
+  - key: 01a255f9-8e83-77b7-a700-006d8e0d036d
+    statement:
+      form: ubiquitous
+      system: "Each directory under `crates/`"
+      shall: "have the name of the package that it holds."
+    criteria:
+      - key: 01a255f9-8e83-77b7-a700-006e9d83c9c2
+        name: "A guard fails for a directory under `crates/` whose package has another name."

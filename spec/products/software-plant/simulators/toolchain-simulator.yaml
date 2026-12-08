@@ -1,0 +1,46 @@
+key: 01a255f9-8e83-77b7-a700-0099af841e5b
+slug: toolchain-simulator
+name: "Toolchain simulator"
+body: "A program that stands in for a program of the developer toolchain, such as `cargo`, `npm` or `claude`, when the quality gate's tests run the gate. A test installs it under the program's name first on the search path of the binary under test, and it answers each call as the test's scenario scripts it and records the call. Its contract suite runs `cargo --version` against real `cargo` and against the simulator."
+tags:
+  - plant-simulator
+realizes:
+  - 01a12ff0-f5e5-7095-8fa8-24b9ff6a761e
+mentions:
+  - 01a255f9-8e7c-71ff-b743-e56189b5eb2e
+requirements:
+  - key: 01a255f9-8e83-77b7-a700-009aa0997606
+    statement:
+      form: event_driven
+      when: "the toolchain simulator is run under a program's name"
+      system: "the toolchain simulator"
+      shall: "answer the call as its scenario scripts it for that program."
+    criteria:
+      - key: 01a255f9-8e83-77b7-a700-009bfc5a3044
+        name: "A scenario scripts a call by the program's name and the arguments that the call starts with."
+      - key: 01a255f9-8e83-77b7-a700-009c7f848001
+        name: "The simulator exits with the status that the scenario gives the call."
+      - key: 01a255f9-8e83-77b7-a700-009d740f4c19
+        name: "The simulator prints the standard output and the standard error that the scenario gives the call."
+      - key: 01a255f9-8e83-77b7-a700-009e0e8cadf5
+        name: "A test reads each call in order, with the program's name, its arguments and the directory it ran in."
+      - key: 01a255f9-8e83-77b7-a700-009f9ee7adf8
+        name: "A program that the scenario does not name is not installed, so that the binary under test finds no program of that name."
+  - key: 01a255f9-8e83-77b7-a700-00a038d106d5
+    statement:
+      form: unwanted
+      if: "the scenario scripts no answer for a call of a program that it names"
+      system: "the toolchain simulator"
+      shall: "fail and name the call."
+    criteria:
+      - key: 01a255f9-8e83-77b7-a700-00a1665431ae
+        name: "The simulator exits 2 and names the program and its arguments on standard error."
+  - key: 01a255f9-8e83-77b7-a700-00a28360e011
+    statement:
+      form: event_driven
+      when: "the toolchain simulator's contract suite runs"
+      system: "the Software Plant"
+      shall: "run `cargo --version` against real `cargo` and against the simulator and require the same shape of answer."
+    criteria:
+      - key: 01a255f9-8e83-77b7-a700-00a3383db1d5
+        name: "Real `cargo` and the simulator each exit 0 and print one line that starts with `cargo `."

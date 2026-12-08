@@ -1,7 +1,7 @@
 key: 01a12ff0-f5e5-7095-8fa8-24ba9ff252f2
 slug: software-plant
 name: "Software Plant"
-body: "Simulators of the external systems that Loft depends on. Tests run Loft's own binaries, unchanged, against a simulator's scripted and repeatable behavior instead of the real system, and a contract suite shared with the real system keeps each simulator honest."
+body: "Simulators of the external systems that Loft depends on, and the quality gate that runs this repository's checks. Tests run Loft's own binaries, unchanged, against a simulator's scripted and repeatable behavior instead of the real system, and a contract suite shared with the real system keeps each simulator honest. The quality gate runs on a developer's machine the checks that CI runs, as one command."
 featureGroups:
   - key: 01a12ff0-f5e5-7095-8fa8-24d892139560
     slug: simulators
@@ -16,6 +16,15 @@ featureGroups:
       - 01a156ae-6a51-7230-a9a1-fa8778ff0ee8
       - 01a17989-a8b9-74b1-9049-073969b8f0f3
       - 01a18e1f-8dac-71f7-847a-723a5547f246
+      - 01a255f9-8e83-77b7-a700-0099af841e5b
+  - key: 01a255f9-8e83-77b7-a700-00579a912db5
+    slug: quality-gate
+    name: "Quality gate"
+    body: "The command that runs, before a commit, the checks that CI runs on every branch: all of them, or only the tests that a branch's changes can affect."
+    features:
+      - 01a255f9-8e83-77b7-a700-005827635379
+      - 01a255f9-8e83-77b7-a700-006f868940ac
+      - 01a255f9-8e83-77b7-a700-007b6be3e988
 constraints:
   - key: 01a1d600-053b-77ad-8132-b982f4fbae63
     name: "The Software Plant's specification, code, tests and documentation in this repository shall be written in American English."

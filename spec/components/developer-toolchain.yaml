@@ -1,0 +1,7 @@
+key: 01a255f9-8e7c-71ff-b743-e56189b5eb2e
+slug: developer-toolchain
+name: "Developer toolchain"
+body: "The programs on a developer's machine and on CI's runners that the quality gate runs as its steps: `cargo` with `fmt`, `clippy` and `nextest`, `npm`, Claude Code's `claude`, and deslop-please."
+boundary: external
+scopedTo:
+  - 01a12ff0-f5e5-7095-8fa8-24ba9ff252f2
