@@ -1,0 +1,27 @@
+[package]
+name = "plant-quality-gate"
+version = "2.4.4"
+description = "The quality gate of the Software Plant: runs this repository's checks as CI runs them, in full or focused on a branch's changes"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+# Equipment of this repository: never published, and never a dependency of a published crate.
+publish = false
+# The integration tests are one binary, `tests/main.rs`: a binary per file is linked and
+# checked by the operating system once each.
+autotests = false
+
+[dependencies]
+clap.workspace = true
+loft-ports.workspace = true
+
+[dev-dependencies]
+software-plant = { path = "../software-plant" }
+
+[lints]
+workspace = true
+
+[[test]]
+name = "integration"
+path = "tests/main.rs"

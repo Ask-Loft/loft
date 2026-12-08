@@ -26109,6 +26109,12 @@ links:
       - file: "crates/software-plant/tests/toolchain_contract.rs"
         name: "real_cargo_and_the_simulator_answer_cargo_version_with_one_line_that_starts_with_cargo"
         body: 4a3c34bf660cc66f67d37451fc86d44fed38d5789c8c08da0a06f4b05aacd016
+  - node: 01a255f9-8e83-77b7-a700-007d4ec0ce40
+    reviewed: 57a547ea62c870e7f6b4c1608bf9247289435237670e0f3ebb38972e3cd2328c
+    tests:
+      - file: "crates/plant-quality-gate/tests/invocation.rs"
+        name: "cargo_gate_is_an_alias_that_runs_the_quality_gate_s_binary"
+        body: 28cded8bb3438b796c1fb2efa16bc237d1414804efe8b14de05df33e63ad5fbf
   - node: 01a1d600-053b-77ad-8132-b982f4fbae63
     reviewed: 5bc2ff80dfab7c1ca28618d5736380837fc1a438f4db457c731eeaf3536f4d72
     tests:
@@ -42981,6 +42987,12 @@ links:
       - file: "crates/loft-cli/tests/release/npm.rs"
         name: "the_launcher_depends_on_no_package_outside_the_ask_loft_scope"
         body: 3962e05aeb9c47787e38d9583a4cb254ef422563df0fcc7bcc22713475812ea7
+  - node: 01a255f9-8e7c-71ff-b743-e56369fb5cd7
+    reviewed: 2f122bf8c21e0b04b56c675e2147e510cffd992c9a723dbefa6a00bb26ad578e
+    tests:
+      - file: "crates/software-plant/tests/published.rs"
+        name: "no_published_crate_depends_on_plant_quality_gate"
+        body: 421465d4f3e3afde642020b402794df05a97bc427f7424da78b34b7ec170dee4
   - node: 01a136db-1a3c-76b9-8641-d0a0575393e5
     reviewed: 5cb4202ae79e33fee41fac571f4ad0d03bee50ff63d637868b3b4d2afcd13237
     tests:
@@ -42995,7 +43007,7 @@ links:
     tests:
       - file: "crates/software-plant/tests/published.rs"
         name: "no_published_crate_depends_on_software_plant"
-        body: 095754942003458ec89cffa65a57dd56e4b0ce9cd33a5ad044f3661cb5658beb
+        body: 7dcb21c812ca9e1c0f91683ed8007f2d87b4c05d3aadf9270d616c47815688b0
   - node: 01a16469-559e-73c4-85f2-71b8ff75fdc3
     reviewed: edeb40152131f9b14f0991cd23ed0ade63e6ba3dc52fed3cea2569eb6227e3dd
     tests:

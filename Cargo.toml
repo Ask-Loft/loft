@@ -9,6 +9,7 @@ members = [
     "crates/yardlog-store",
     "crates/loft-cli",
     "crates/software-plant",
+    "crates/plant-quality-gate",
 ]
 
 [workspace.package]

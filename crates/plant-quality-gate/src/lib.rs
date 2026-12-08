@@ -1,0 +1,5 @@
+//! The quality gate of the Software Plant: one command, `cargo gate`, that runs on a developer's
+//! machine the checks CI runs on every branch, in full or focused on a branch's changes.
+//!
+//! This crate is equipment of the repository: it is never published and never a dependency of a
+//! published crate.

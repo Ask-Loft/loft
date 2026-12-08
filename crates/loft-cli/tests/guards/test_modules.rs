@@ -165,7 +165,7 @@ fn every_test_file_is_declared_in_its_crate_s_test_binary() {
                 .map(|file| format!("{shown}/{file}")),
         );
     }
-    assert_eq!(crates, 8, "the scan found {crates} crates with tests");
+    assert_eq!(crates, 9, "the scan found {crates} crates with tests");
     assert_eq!(
         missing,
         Vec::<String>::new(),
