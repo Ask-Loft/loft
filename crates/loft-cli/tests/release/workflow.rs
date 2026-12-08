@@ -23,7 +23,7 @@ fn build() -> String {
 
 /// What the release's check job runs in place of a step of CI's gate, or nothing where it does
 /// not run that step, with the reason.
-const RELEASE_FORM: [(&str, Option<&str>); 2] = [
+const RELEASE_FORM: [(&str, Option<&str>); 3] = [
     // The same dry run, leaving out a crate whose version crates.io already holds, so that a
     // release that stopped part way can run again.
     (
@@ -36,6 +36,9 @@ const RELEASE_FORM: [(&str, Option<&str>); 2] = [
         "cargo run -q -p loft-cli -- publish\ntest -z \"$(git status --porcelain)\"",
         None,
     ),
+    // A tag names no pull request, whose commits the branch check reads; CI checked them on the
+    // pull requests that brought them to `develop`.
+    ("cargo run -q -p plant-branch-rules", None),
 ];
 
 /// The six supported platforms, by Node's names: macOS, Linux and Windows, each on x64 and arm64.

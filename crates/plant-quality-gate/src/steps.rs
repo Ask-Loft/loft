@@ -1,5 +1,5 @@
 //! The quality gate's steps: the commands that CI's jobs `rust`, `architecture`, `page` and
-//! `plugin` run on every branch, apart from those that install a tool. A guard holds this table
+//! `plugin` run on every branch or for every pull request, apart from those that install a tool. A guard holds this table
 //! equal to the workflow, so a check is added here and in CI together.
 
 /// What a step needs before it can run, and the instruction that provides it.

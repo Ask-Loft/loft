@@ -1,5 +1,6 @@
 //! One quality gate of a user runs its test step at a time on a machine: a second waits for the
-//! first's test step to end, naming the directory the first runs in. A test step that fails, or
+//! first's test step to end, naming the directory the first runs in once the first has named it.
+//! A test step that fails, or
 //! whose gate is stopped, holds back no other, and a dry run waits for none.
 
 use std::fs::{self, File};
@@ -18,7 +19,7 @@ use crate::fixture::{Fixture, passing, stderr};
 const PATIENCE: Duration = Duration::from_secs(60);
 
 /// What a gate that waits writes.
-const WAITING: &str = "cargo gate: waiting for the tests of another quality gate, in ";
+const WAITING: &str = "cargo gate: waiting for the tests of another quality gate";
 
 /// The test step's command, as the gate writes it before running it.
 const TESTS: &str = "==> cargo nextest run --workspace";
@@ -74,7 +75,7 @@ fn a_second_gate_waits_for_the_first_s_tests_naming_its_directory_and_then_runs_
     let held = hold(&fixture, "/elsewhere/repository");
     let log = fixture.tmp.join("second.log");
     let mut second = start(fixture.command(&[], &fixture.root), &log);
-    wait_for(&log, &format!("{WAITING}/elsewhere/repository"));
+    wait_for(&log, &format!("{WAITING}, in /elsewhere/repository\n"));
     std::thread::sleep(Duration::from_millis(200));
     assert!(
         !fixture
@@ -93,6 +94,27 @@ fn a_second_gate_waits_for_the_first_s_tests_naming_its_directory_and_then_runs_
     assert!(
         written.find(WAITING) < written.find(TESTS),
         "it waits before its test step: {written}"
+    );
+}
+
+#[test]
+fn a_gate_that_waits_for_one_that_has_not_named_itself_names_no_directory() {
+    let fixture = Fixture::new(
+        "turn-unnamed",
+        &GitScenario::clean_on("feature"),
+        &passing(),
+    );
+    let held = lock::try_lock(&fixture.tmp.join(TESTS_LOCK))
+        .unwrap()
+        .unwrap();
+    let log = fixture.tmp.join("second.log");
+    let mut second = start(fixture.command(&[], &fixture.root), &log);
+    wait_for(&log, &format!("{WAITING}\n"));
+    drop(held);
+    assert_eq!(finish(&mut second), 0);
+    assert!(
+        !fs::read_to_string(&log).unwrap().contains(", in "),
+        "it names no directory"
     );
 }
 

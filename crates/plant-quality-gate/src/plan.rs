@@ -44,10 +44,15 @@ pub struct Plan {
 
 impl Plan {
     /// The same plan for a run focused on `base`, which each step that checks the branch against
-    /// its base takes as `--base`.
+    /// its base takes as `--base`: after `--` where `cargo run` starts the step's program, which
+    /// would otherwise read it as its own.
     #[must_use]
     pub(crate) fn with_base(mut self, base: &str) -> Self {
         for planned in self.steps.iter_mut().filter(|planned| planned.step.base) {
+            let command = planned.step.command;
+            if command.starts_with("cargo run ") && !command.contains(" -- ") {
+                planned.extra.push("--".to_owned());
+            }
             planned.extra.extend(["--base".to_owned(), base.to_owned()]);
         }
         self

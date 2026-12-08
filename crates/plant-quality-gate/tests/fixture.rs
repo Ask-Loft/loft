@@ -210,17 +210,18 @@ impl Fixture {
     }
 
     /// The gate with `args`, to run from `dir`, a directory of the repository, with the
-    /// simulators first on its search path and a temporary directory of its own.
+    /// simulators first on its search path and a temporary directory of its own: `TMPDIR` names
+    /// it on Unix, and `TMP` and `TEMP` on Windows.
     pub fn command(&self, args: &[&str], dir: &Path) -> Command {
         let mut command = Command::new(env!("CARGO_BIN_EXE_plant-quality-gate"));
         self.git.apply(&mut command);
         self.tools.apply(&mut command);
         fs::create_dir_all(dir).unwrap();
-        command
-            .env("PATH", self.search_path(&[]))
-            .env("TMPDIR", &self.tmp)
-            .args(args)
-            .current_dir(dir);
+        command.env("PATH", self.search_path(&[]));
+        for variable in ["TMPDIR", "TMP", "TEMP"] {
+            command.env(variable, &self.tmp);
+        }
+        command.args(args).current_dir(dir);
         command
     }
 

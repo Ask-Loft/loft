@@ -1,6 +1,7 @@
 //! One test step at a time on a machine: the gate holds a lock in the system's temporary
 //! directory while its test step runs, so that two gates of a user never run the workspace's
-//! tests at once, and the second waits for the first's to end, naming the directory it runs in.
+//! tests at once, and the second waits for the first's to end, naming the directory it runs in
+//! once the first has named it.
 //! The operating system lets the lock go when the step ends or the gate is stopped.
 
 use std::env;
@@ -31,11 +32,16 @@ pub fn take(root: &Path, err: &mut impl Write) -> io::Result<Option<Locked>> {
             Err(_) => return Ok(None),
         }
         if !told {
+            // A holder names itself just after it takes the lock, so a gate may find it unnamed.
             let holder = lock::holder(&path).ok().flatten().unwrap_or_default();
+            let holder = String::from_utf8_lossy(&holder);
+            let place = match holder.trim() {
+                "" => String::new(),
+                dir => format!(", in {dir}"),
+            };
             writeln!(
                 err,
-                "cargo gate: waiting for the tests of another quality gate, in {}",
-                String::from_utf8_lossy(&holder).trim()
+                "cargo gate: waiting for the tests of another quality gate{place}"
             )?;
             told = true;
         }

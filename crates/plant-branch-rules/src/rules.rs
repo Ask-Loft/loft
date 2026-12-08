@@ -1,10 +1,13 @@
 //! The rules of the history, over the commits a branch adds to its base: a change of the
-//! specification is committed alone, and so is a rewrite of v1's reference outputs; the branch's
-//! first change of the specification comes before its first change of code; and only the version
-//! the branch sets gains an entry in `CHANGELOG.md`.
+//! specification is committed alone, and so is a rewrite of v1's reference outputs; each branch
+//! the history brings makes its first change of the specification before its first change of
+//! code; and a commit adds to `CHANGELOG.md` only the entry of the version `loft` has at it.
 
 use std::fmt;
 use std::io::{self, Write};
+
+use crate::branches::branches;
+use crate::commit::Commit;
 
 /// The directory of the specification.
 const SPEC: &str = "spec/";
@@ -54,25 +57,6 @@ const SHORT: usize = 8;
 /// How many paths a finding names before it counts the rest.
 const NAMED: usize = 3;
 
-/// One commit the branch adds: its id, its subject and the paths it changes, each from the top
-/// level.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Commit {
-    pub id: String,
-    pub subject: String,
-    pub files: Vec<String>,
-}
-
-/// What the rules read of a branch: its commits since the merge base, oldest first;
-/// `CHANGELOG.md` at the merge base and at `HEAD`; and the version of `loft` at `HEAD`.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct History {
-    pub commits: Vec<Commit>,
-    pub changelog_before: String,
-    pub changelog_after: String,
-    pub version: String,
-}
-
 /// A broken rule: what breaks it, a commit or a file, and the rule with how to keep it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Finding {
@@ -86,10 +70,9 @@ impl fmt::Display for Finding {
     }
 }
 
-/// Each rule `history` breaks: the commits in their order, then `CHANGELOG.md`.
+/// Each rule that `commits`, each after its parents, break, in the order of the commits.
 #[must_use]
-pub fn findings(history: &History) -> Vec<Finding> {
-    let commits = &history.commits;
+pub fn findings(commits: &[Commit]) -> Vec<Finding> {
     let mut found: Vec<(usize, Finding)> = commits
         .iter()
         .enumerate()
@@ -97,15 +80,20 @@ pub fn findings(history: &History) -> Vec<Finding> {
             ALONE
                 .iter()
                 .filter_map(move |alone| Some((index, mixed(commit, alone)?)))
+                .chain(
+                    unreleased_entries(commit)
+                        .into_iter()
+                        .map(move |finding| (index, finding)),
+                )
         })
         .collect();
-    found.extend(code_first(commits));
+    found.extend(
+        branches(commits)
+            .iter()
+            .filter_map(|branch| code_first(commits, branch)),
+    );
     found.sort_by_key(|(index, _)| *index);
-    found
-        .into_iter()
-        .map(|(_, finding)| finding)
-        .chain(unreleased_entries(history))
-        .collect()
+    found.into_iter().map(|(_, finding)| finding).collect()
 }
 
 /// Writes each finding on `out`, one for each line, and a closing line, and says whether there
@@ -199,11 +187,13 @@ fn mixed(commit: &Commit, alone: &Alone) -> Option<Finding> {
     })
 }
 
-/// The finding of the branch's first commit that changes code, with its place among the
-/// commits, where it comes before the branch's first commit that changes the specification.
-fn code_first(commits: &[Commit]) -> Option<(usize, Finding)> {
-    let first_spec = commits.iter().position(changes_spec)?;
-    let first_code = commits.iter().position(changes_code)?;
+/// The finding of a branch's first commit that changes code, with its place among `commits`,
+/// where it comes before the branch's first commit that changes the specification. `branch`
+/// holds the places of the branch's commits, oldest first; as `commits` holds each commit after
+/// its parents, a place's order is the commits' order.
+fn code_first(commits: &[Commit], branch: &[usize]) -> Option<(usize, Finding)> {
+    let first_spec = *branch.iter().find(|at| changes_spec(&commits[**at]))?;
+    let first_code = *branch.iter().find(|at| changes_code(&commits[**at]))?;
     let finding = Finding {
         at: named(&commits[first_code]),
         rule: format!(
@@ -215,20 +205,23 @@ fn code_first(commits: &[Commit]) -> Option<(usize, Finding)> {
     (first_code < first_spec).then_some((first_code, finding))
 }
 
-/// The findings of each version heading that `CHANGELOG.md` gains on the branch and that names
-/// a version other than the one the branch gives `loft`.
-fn unreleased_entries(history: &History) -> Vec<Finding> {
-    let before: Vec<&str> = headings(&history.changelog_before)
+/// The findings of each version heading that `commit` adds to `CHANGELOG.md` and that names a
+/// version other than the one `loft` has at the commit.
+fn unreleased_entries(commit: &Commit) -> Vec<Finding> {
+    let Some(changelog) = &commit.changelog else {
+        return Vec::new();
+    };
+    let before: Vec<&str> = headings(&changelog.before)
         .map(|(version, _)| version)
         .collect();
-    headings(&history.changelog_after)
-        .filter(|(version, _)| !before.contains(version) && *version != history.version)
+    headings(&changelog.after)
+        .filter(|(version, _)| !before.contains(version) && *version != changelog.version)
         .map(|(_, heading)| Finding {
-            at: "CHANGELOG.md".to_owned(),
+            at: named(commit),
             rule: format!(
-                "adds `{heading}`, an entry for a version the branch does not set (`loft` is {}); \
-                 describe the change in a file under `changes/`",
-                history.version
+                "adds `{heading}` to `CHANGELOG.md`, an entry for a version other than `loft`'s \
+                 at the commit, {}; describe the change in a file under `changes/`",
+                changelog.version
             ),
         })
         .collect()

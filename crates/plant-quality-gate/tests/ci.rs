@@ -1,5 +1,6 @@
 //! The quality gate holds as its steps the commands that CI's jobs `rust`, `architecture`, `page`
-//! and `plugin` run on every branch, apart from those that install a tool.
+//! and `plugin` run on every branch or for every pull request, apart from those that install a
+//! tool.
 
 use std::fs;
 
@@ -37,7 +38,8 @@ fn on_main_only(step: &CiStep) -> bool {
         .is_some_and(|condition| condition.contains("refs/heads/main"))
 }
 
-/// The commands `job` runs on every branch, apart from those that install a tool, in order.
+/// The commands `job` runs on every branch or for every pull request, apart from those that
+/// install a tool, in order.
 fn ci_commands(workflow: &str, job: &str) -> Vec<Command> {
     let mut commands = Vec::new();
     let variables = env(workflow, job);
@@ -97,7 +99,7 @@ fn each_command_that_ci_runs_on_every_branch_is_a_step_of_the_quality_gate() {
 }
 
 #[test]
-fn each_step_of_the_quality_gate_is_a_command_that_ci_runs_on_every_branch() {
+fn each_step_of_the_quality_gate_is_a_command_that_ci_runs_on_every_branch_or_pull_request() {
     let workflow = workflow();
     for step in STEPS {
         assert!(

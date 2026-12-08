@@ -73,7 +73,8 @@ their own, which the branch check holds.
 - `crates/software-plant` is the Software Plant: simulators of the external systems Loft depends
   on, for tests only. It is never published and never a dependency of a published crate.
 - `crates/plant-quality-gate` is the quality gate, `cargo gate`, a part of the Software Plant: it
-  runs the checks CI runs on every branch, in full or focused on a branch's changes. It reaches
+  runs the checks CI runs on every branch and pull request, in full or focused on a branch's
+  changes. It reaches
   git through `loft-ports` and runs the developer's toolchain as CI does. It is never published
   and never a dependency of a published crate.
 - `crates/plant-fixture-cache` builds a costly test fixture once and shares it between test
@@ -87,8 +88,10 @@ their own, which the branch check holds.
   item or remove it. `loftspec` and `loftspec-store` are public libraries
   and stay out of it. It is never published.
 - `crates/plant-branch-rules` is the branch check, `cargo run -p plant-branch-rules`: it reads,
-  through git, the commits a branch adds since its merge base with `develop`, a pull request's
-  base in CI, or `--base`, and reports each that breaks a rule of the history. It is never
+  through git, the commits a branch adds since its merge base with `develop` (or
+  `origin/develop` where no local `develop` exists), a pull request's base in CI, or `--base`,
+  and reports each that breaks a rule of the history. It reads each branch the history merges on
+  its own, so a pull request that integrates many branches is read as those branches. It is never
   published.
 - None of these ever depends on a crate of the private Loft server. That boundary is the license
   boundary.
@@ -342,8 +345,8 @@ The thinking behind the Software Plant is at <https://askloft.ai/vision>.
 - Describe each change its readers will notice in a change file, `changes/<branch>.md` (one for
   each unrelated change), as `changes/README.md` describes: a kind, a lead of one sentence and at
   most a short paragraph, with a migration note closing a breaking change. Only a release adds
-  an entry to `CHANGELOG.md`, gathered from the change files; the branch check fails a branch
-  that adds one for a version it does not set. A guard
+  an entry to `CHANGELOG.md`, gathered from the change files; the branch check fails a commit
+  that adds one for a version other than the one `loft` has at it. A guard
   (`crates/loft-cli/tests/guards/change_files.rs`) holds each file to its rules.
 - Link each test to the criterion it verifies in `loft.trace.yaml`, by the criterion's key
   (`loft find <label>` prints it), and run `loft reconcile --accept <label>` once the test is
@@ -391,7 +394,7 @@ The thinking behind the Software Plant is at <https://askloft.ai/vision>.
 - Preserve unrelated worktree changes.
 - Before every commit of code, run what CI runs, `cargo gate`, and fix any failure before
   committing. It runs, from the top directory and in CI's order, the commands of CI's `rust`,
-  `architecture`, `page` and `plugin` jobs that run on every branch:
+  `architecture`, `page` and `plugin` jobs that run on every branch or for every pull request:
 
   ```sh
   cargo fmt --all -- --check

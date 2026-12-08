@@ -2,11 +2,11 @@
 
 use plant_branch_rules::{findings, report};
 
-use crate::fixture::{commit, history};
+use crate::fixture::{commit, line};
 
 #[test]
 fn a_finding_about_a_commit_names_its_short_id_its_subject_and_the_rule_it_breaks() {
-    let branch = history(vec![
+    let branch = line(vec![
         commit("0123456789abcdef", &["crates/x/src/lib.rs"]),
         commit("fedcba9876543210", &["spec/a.yaml", "crates/x/src/lib.rs"]),
     ]);
@@ -32,7 +32,7 @@ fn a_finding_about_a_commit_names_its_short_id_its_subject_and_the_rule_it_break
 
 #[test]
 fn a_finding_names_at_most_three_paths_and_counts_the_rest() {
-    let branch = history(vec![commit(
+    let branch = line(vec![commit(
         "aaaa0001",
         &["spec/a.yaml", "a.txt", "b.txt", "c.txt", "d.txt", "e.txt"],
     )]);
@@ -54,9 +54,6 @@ fn the_report_says_whether_the_branch_keeps_every_rule() {
         String::from_utf8(out).unwrap(),
         "branch-rules: the branch keeps the rules of the history\n"
     );
-    let broken = findings(&history(vec![commit(
-        "aaaa0001",
-        &["spec/a.yaml", "x.txt"],
-    )]));
+    let broken = findings(&line(vec![commit("aaaa0001", &["spec/a.yaml", "x.txt"])]));
     assert!(!report(&broken, &mut Vec::new()).unwrap());
 }

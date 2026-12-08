@@ -7,7 +7,7 @@ use std::process::{self, Command};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use loft_ports::git::Git;
-use plant_branch_rules::{Commit, History};
+use plant_branch_rules::{Changelog, Commit};
 use software_plant::{GitScenario, git_executable};
 
 /// A changelog whose newest entry is that of `loft` 2.4.4.
@@ -16,12 +16,15 @@ pub const CHANGELOG: &str = "# Changelog\n\n## 2.4.4 (2026-12-01)\n";
 /// The manifest of `loft-cli` at 2.4.4.
 pub const MANIFEST: &str = "[package]\nname = \"loft-cli\"\nversion = \"2.4.4\"\n";
 
-/// A commit with the id `id`, the subject `subject`, and `files`.
+/// A commit with the id `id`, the subject `subject`, and `files`, whose parents [`line`] or the
+/// test gives.
 pub fn titled(id: &str, subject: &str, files: &[&str]) -> Commit {
     Commit {
         id: id.to_owned(),
+        parents: Vec::new(),
         subject: subject.to_owned(),
         files: files.iter().map(|file| (*file).to_owned()).collect(),
+        changelog: None,
     }
 }
 
@@ -30,14 +33,41 @@ pub fn commit(id: &str, files: &[&str]) -> Commit {
     titled(id, &format!("commit {id}"), files)
 }
 
-/// A history of `commits` that leaves [`CHANGELOG`] as it was and gives `loft` 2.4.4.
-pub fn history(commits: Vec<Commit>) -> History {
-    History {
-        commits,
-        changelog_before: CHANGELOG.to_owned(),
-        changelog_after: CHANGELOG.to_owned(),
-        version: "2.4.4".to_owned(),
-    }
+/// A commit with the id `id` and the parents `parents`.
+pub fn with_parents(mut commit: Commit, parents: &[&str]) -> Commit {
+    commit.parents = parents.iter().map(|parent| (*parent).to_owned()).collect();
+    commit
+}
+
+/// A merge with the id `id` of `parents`, the first first.
+pub fn merge(id: &str, parents: &[&str]) -> Commit {
+    with_parents(titled(id, &format!("merge {id}"), &[]), parents)
+}
+
+/// A commit with the id `id` that changes `CHANGELOG.md` from [`CHANGELOG`] to `after` while
+/// `loft` has `version`.
+pub fn entry(id: &str, after: &str, version: &str) -> Commit {
+    let mut commit = commit(id, &["CHANGELOG.md"]);
+    commit.changelog = Some(Changelog {
+        before: CHANGELOG.to_owned(),
+        after: after.to_owned(),
+        version: version.to_owned(),
+    });
+    commit
+}
+
+/// `commits` as one line from the base `b0`: each commit's parent the one before it.
+pub fn line(commits: Vec<Commit>) -> Vec<Commit> {
+    let mut parent = "b0".to_owned();
+    commits
+        .into_iter()
+        .map(|commit| {
+            let id = commit.id.clone();
+            let commit = with_parents(commit, &[parent.as_str()]);
+            parent = id;
+            commit
+        })
+        .collect()
 }
 
 /// A fresh directory for one test, resolved on disk and removed when it is dropped.

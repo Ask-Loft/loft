@@ -24148,29 +24148,29 @@ links:
         name: "the_simulator_answers_each_of_yard_client_s_calls_as_real_git_does"
         body: 24e8d53cc9287cc9cec4a16e10d31625c8c9b8d5c09d295c75050bbc42857127
   - node: 01a25769-5c33-70f3-947d-6294617aa41d
-    reviewed: a949e936aa6b01ff8f98c6f78b70b8383d3033a3f6998a34f570d4bd1ae1656f
+    reviewed: 85477d1c3cd0027509faa25735f9fd2e5d38282abb9fdca148670faa061bdfb3
     tests:
       - file: "crates/plant-branch-rules/tests/git_contract.rs"
         name: "real_git_and_the_simulator_give_the_branch_check_the_same_history"
-        body: ff5fde7672b6ecbf94e4982965b0b9f34d5818eba6b014dba72680dd9bb4f209
+        body: 3cf0c8eb69073c380cd50a4d03a631dc80f4536172dbfb9372ee2cd221fbcb0b
   - node: 01a25769-5c33-70f3-947d-629531f524c8
     reviewed: 59bf7dcc9f53df5be3a6abe0bb96635a4e8802fdacc8c862d783b75b3cc91fd3
     tests:
       - file: "crates/plant-branch-rules/tests/git_contract.rs"
         name: "real_git_and_the_simulator_give_the_branch_check_the_same_history"
-        body: ff5fde7672b6ecbf94e4982965b0b9f34d5818eba6b014dba72680dd9bb4f209
+        body: 3cf0c8eb69073c380cd50a4d03a631dc80f4536172dbfb9372ee2cd221fbcb0b
       - file: "crates/plant-branch-rules/tests/history.rs"
-        name: "the_history_is_the_branch_s_commits_their_paths_the_changelog_and_loft_s_version"
-        body: 37cbeefa59d62f931353575bf6c97264c4588f3b9cd75681a8e166d773bbcb19
+        name: "the_history_is_the_branch_s_commits_their_parents_their_paths_and_each_changelog_change"
+        body: a3b41269bf0414da722972e8cc0bb993a7e4ae9a8f223582e2e866c8eab96944
   - node: 01a25769-5c33-70f3-947d-629603786d2b
     reviewed: da86c4598b99ac6161a6bc9527af786a90742ecab03251c91f2e1ce8907ac8ac
     tests:
       - file: "crates/plant-branch-rules/tests/git_contract.rs"
         name: "real_git_and_the_simulator_give_the_branch_check_the_same_history"
-        body: ff5fde7672b6ecbf94e4982965b0b9f34d5818eba6b014dba72680dd9bb4f209
+        body: 3cf0c8eb69073c380cd50a4d03a631dc80f4536172dbfb9372ee2cd221fbcb0b
       - file: "crates/plant-branch-rules/tests/history.rs"
-        name: "a_changelog_the_base_lacks_reads_as_empty"
-        body: cb3705da8ef29ff25911142987b37b33dfe55aebc5a46760eaddc0db9c42e55a
+        name: "a_changelog_the_first_parent_lacks_reads_as_empty"
+        body: 28633670ccd49b95bff625c0b1fe3557253d843a9d94112c9e26abcbc63282fb
   - node: 01a12ff0-f5e5-7095-8fa8-24dd2eb01c49
     reviewed: f242e11af895fe661c626344f19b35f1a330d1c3ce1931da8fa14b1878d5343c
     tests:
@@ -26171,7 +26171,7 @@ links:
     tests:
       - file: "crates/plant-quality-gate/tests/focus.rs"
         name: "a_focused_run_gives_the_branch_check_s_step_its_base"
-        body: d5a2a4ca82cc80ff12de6e2bf36d2d29413ec26c236e988ef84fb5b56f08fbff
+        body: 7feb665f0131c642bd561c1781f7a97c5c2e3e6658fc31c82c80bcd05a44f071
   - node: 01a255f9-8e83-77b7-a700-005b656ca159
     reviewed: 4da280fc8cc61f354428368feb40c15b40540d34b3fd1a76e473c4f5a8201bb7
     tests:
@@ -26365,11 +26365,11 @@ links:
         name: "each_command_that_ci_runs_on_every_branch_is_a_step_of_the_quality_gate"
         body: 568c1af6c7998f7c5f739c8692cc1935f68cbbc2d9c0cdd39b95449af0299a9b
   - node: 01a255f9-8e83-77b7-a700-00818f5078a6
-    reviewed: 56c6c07eb793f300bb7df4ccf70c533e93787524cca8887ff01f19b9f9e04e86
+    reviewed: f0721da8e0ce5af716f329190ceaff1cc90ef2b3800b4ed5841c214d42e61cd1
     tests:
       - file: "crates/plant-quality-gate/tests/ci.rs"
-        name: "each_step_of_the_quality_gate_is_a_command_that_ci_runs_on_every_branch"
-        body: 9dea1933cf0fc24b9873b84c772a7915de84b32d51f9f89649b3932b5017831d
+        name: "each_step_of_the_quality_gate_is_a_command_that_ci_runs_on_every_branch_or_pull_request"
+        body: 1053386d3c00dccd5ec612c2d04d07905b5fd0c3982b04f665dfb8f2465267f2
   - node: 01a255f9-8e83-77b7-a700-0082e7c4ae65
     reviewed: 92a53b4649d5865dc2e361826acf6079157be26601bb3f5f203f80eafa435d10
     tests:
@@ -26423,13 +26423,16 @@ links:
     tests:
       - file: "crates/plant-quality-gate/tests/turns.rs"
         name: "a_second_gate_waits_for_the_first_s_tests_naming_its_directory_and_then_runs_its_own"
-        body: c8b824f5455c95c76d582e217bd84aeb8e0d1ecddf7e5a79adf5d33fe4b72704
+        body: 9a5e36c32c264078f90e94c95a1f56fcc7e2e29df5456611ab6fc1d0c92a5106
   - node: 01a25769-5c33-70f3-947d-6290547137a3
-    reviewed: 0423a31b1aeddd16ed1a6bf05a06d073ec6c8d86f6ab2e3da120670b1a6c5979
+    reviewed: 201011ddfc2361e699f1ed9940d3c1977ab3d737b62799627b79076bffb32c61
     tests:
       - file: "crates/plant-quality-gate/tests/turns.rs"
+        name: "a_gate_that_waits_for_one_that_has_not_named_itself_names_no_directory"
+        body: 7f42181f9b3df0f81411733f8ddb261966a18018cdc6fd74ec352040ab6e943e
+      - file: "crates/plant-quality-gate/tests/turns.rs"
         name: "a_second_gate_waits_for_the_first_s_tests_naming_its_directory_and_then_runs_its_own"
-        body: c8b824f5455c95c76d582e217bd84aeb8e0d1ecddf7e5a79adf5d33fe4b72704
+        body: 9a5e36c32c264078f90e94c95a1f56fcc7e2e29df5456611ab6fc1d0c92a5106
   - node: 01a25769-5c33-70f3-947d-62918603b9d3
     reviewed: 3f56d1feb917d6e63d7c023ef5a89c0853a8704319e6aa14a5cb1c1ff116efa8
     tests:
@@ -26654,16 +26657,22 @@ links:
     tests:
       - file: "crates/plant-branch-rules/tests/history.rs"
         name: "without_base_the_base_is_the_pull_request_s_branch_on_origin_and_develop_elsewhere"
-        body: ca8049b2dd424ab97b0382b8404c0333773922cdf92a069df316d2356b0f0c58
+        body: 3cc22add974434d82c223fb7a066f5a94310c4a1deee5d286bb3479e4d80f074
       - file: "crates/plant-branch-rules/tests/binary.rs"
         name: "in_a_pull_request_the_check_reads_against_the_branch_it_merges_into"
         body: 4ee93073ab831a926624b703de65a0f1703bf3459a8bc37396a348a34366191c
+  - node: 01a257b1-0cef-750a-9ddb-1d09b370e431
+    reviewed: e083441ffaaee4de7edd7fdd4d06aa3967531332d5bc8fc9d7ea875e53339bcd
+    tests:
+      - file: "crates/plant-branch-rules/tests/history.rs"
+        name: "without_a_local_develop_the_base_is_develop_on_origin"
+        body: 4e3bc73f9a8f09559c8bc003b76835bcf587a94966a66857b8332e17f5ba221a
   - node: 01a25768-26e4-76f4-b47b-60861316d373
     reviewed: ed808ddb74ea04aaf1c8c7ea1d451a4297e30aeaae3ed3d07d341f5a0d9b6f2a
     tests:
       - file: "crates/plant-branch-rules/tests/history.rs"
         name: "base_names_the_base_in_place_of_the_default"
-        body: 746c328137d9bfaa1a58c5a1d34be2a26f7b326d89925e7d9732dd7b029d790d
+        body: 6db61fa3760a9ab7a44585635b7055255cee4077a4f50f898d889eccaadce7c0
       - file: "crates/plant-branch-rules/tests/binary.rs"
         name: "in_a_pull_request_the_check_reads_against_the_branch_it_merges_into"
         body: 4ee93073ab831a926624b703de65a0f1703bf3459a8bc37396a348a34366191c
@@ -26672,94 +26681,121 @@ links:
     tests:
       - file: "crates/plant-branch-rules/tests/git_contract.rs"
         name: "real_git_and_the_simulator_give_the_branch_check_the_same_history"
-        body: ff5fde7672b6ecbf94e4982965b0b9f34d5818eba6b014dba72680dd9bb4f209
+        body: 3cf0c8eb69073c380cd50a4d03a631dc80f4536172dbfb9372ee2cd221fbcb0b
   - node: 01a25768-26e4-76f4-b47b-608879b7088f
     reviewed: b7111bc949cba9ea26b04409bde141aad6f4a96dc9a9ddfc2e01de8ce282148b
     tests:
       - file: "crates/plant-branch-rules/tests/git_contract.rs"
         name: "real_git_and_the_simulator_give_the_branch_check_the_same_history"
-        body: ff5fde7672b6ecbf94e4982965b0b9f34d5818eba6b014dba72680dd9bb4f209
+        body: 3cf0c8eb69073c380cd50a4d03a631dc80f4536172dbfb9372ee2cd221fbcb0b
+  - node: 01a257a1-99ef-7120-a66f-829cea14d28b
+    reviewed: 783981b05131c9fd4cb7913dce7394101a1b3ba362bbc343526953c2b3d204f3
+    tests:
+      - file: "crates/plant-branch-rules/tests/rules.rs"
+        name: "a_branch_cut_from_one_that_merged_before_it_begins_where_that_one_ends"
+        body: a90eaf18d980a249c5129198fa637a1da257edcd0c8fb6c2a6c9650cfed88019
+      - file: "crates/plant-branch-rules/tests/git_contract.rs"
+        name: "real_git_and_the_simulator_give_the_branch_check_the_same_history"
+        body: 3cf0c8eb69073c380cd50a4d03a631dc80f4536172dbfb9372ee2cd221fbcb0b
+  - node: 01a257a1-99ef-7120-a66f-829d69a29789
+    reviewed: aec7c8a9ca7870c2a4bc9495128738b159f26b0db8e858913d8f6980cc40b2e9
+    tests:
+      - file: "crates/plant-branch-rules/tests/rules.rs"
+        name: "a_merged_branch_that_changes_code_before_its_own_spec_is_reported_whatever_the_line_did"
+        body: 5d4b9de36888b419e0646f6eafd64edac456b6cb54896375cff2647706dd8eac
+  - node: 01a257a1-99ef-7120-a66f-829e51a616ff
+    reviewed: 7b9184533355a8431f2a98e7a5878d2bd5dca8fbd005013575a024bdbdfc0751
+    tests:
+      - file: "crates/plant-branch-rules/tests/rules.rs"
+        name: "a_merged_branch_with_code_and_no_spec_is_not_held_to_the_line_s_spec"
+        body: ba0a6d6cd1ed17b020db5d323ba79be8769f9fbd22ca422088520a8dd4708bc7
   - node: 01a25768-26e4-76f4-b47b-608aaf37df67
     reviewed: 7a279e49f79bba572c329bb4e45ad7db3a4e06912044f4f28d82859809422598
     tests:
       - file: "crates/plant-branch-rules/tests/rules.rs"
         name: "a_commit_that_changes_spec_and_a_path_outside_it_is_reported"
-        body: e2608ad9bcff6e1b570cfd06727d86d86ee5bcd40bfeaa38c97c993c74581fed
+        body: c64d4e51df3b45fc9168cebecd7e7b4dd506a1d04467a1bbcdcea8cd1798448c
   - node: 01a25768-26e4-76f4-b47b-608b15b318bb
     reviewed: f6bb42be1bdd2ef53c5e88941d6e2bdf993df46eec83b853642d065961c2e347
     tests:
       - file: "crates/plant-branch-rules/tests/rules.rs"
         name: "a_commit_that_changes_only_spec_the_trace_and_the_lock_is_not_reported"
-        body: 8aa5d08e94aab396eae01ef559579927b5c80c2f0cd2a06db85eec0b30230253
+        body: 2615d95218a820934269c77e3bdf127cfd031ff36e07423012127e37cb1d93ae
   - node: 01a2577f-bc70-76fd-a98b-9839026c4eb4
     reviewed: a15a36aef74b4227b3a43c46807a8ed3c229f4319b1a12f8871e4d37e2d56345
     tests:
       - file: "crates/plant-branch-rules/tests/rules.rs"
         name: "a_commit_that_changes_a_v1_output_and_a_path_that_is_not_one_is_reported"
-        body: 2a9375ddbf1487a31e7c46d588545fedfcce5a93b79b2c86ec371fc6b69e0c42
+        body: f42b0b82c16b6e609c3cc324edaf9ab6dd410fa8304df261a1cfba6b531ab079
   - node: 01a2577f-bc70-76fd-a98b-983ab587b3cd
     reviewed: aa1ebddccd7c83c11d52ddce581f7d3cab9b4c38f1774008b67faac362797cae
     tests:
       - file: "crates/plant-branch-rules/tests/rules.rs"
         name: "a_commit_that_changes_only_v1_outputs_and_their_record_is_not_reported"
-        body: f402bf10e4e43aae668aa1b927438170d14e14fb3e991d12087ba6b5206c22b1
+        body: e8ae12d2a963aadc3d860f08d134a5310dc9a482fcbaadfe0b0fcd64562219c0
   - node: 01a25768-26e4-76f4-b47b-608d26ba2d7b
     reviewed: 2a341f1d0e55217e908b15889a10b9672ccf1c6811b827512de38af3ce8bc0e7
     tests:
       - file: "crates/plant-branch-rules/tests/rules.rs"
         name: "a_path_under_crates_plugins_npm_scripts_or_schemas_and_the_root_manifests_are_code"
-        body: 1aa3faeac5500e1159a859b762ceaae1de3675177c6fe1d3423bd392b816a786
+        body: 0c846c9acdd77ae72ee5907ceebd27acf965a1850d7ea88b25042e6c6889930b
   - node: 01a25768-26e4-76f4-b47b-608e797aed76
     reviewed: 3cd7b6ace0c2a892c0afe1de084540983ca9143349e86671b65728f50dec4328
     tests:
       - file: "crates/plant-branch-rules/tests/rules.rs"
         name: "the_first_commit_that_changes_code_before_the_first_that_changes_spec_is_reported"
-        body: be50ab095e84b15675b11d405affc5cf13c29ebaf3633e97aa01a6d4dbda259d
+        body: 8a6e6061343cb0bc97c95df6ada472cccdac64e7b345b33caf481bde98031410
   - node: 01a25768-26e4-76f4-b47b-608f79329c72
     reviewed: af51b21b51930e8c81db86876fa5af9ddc522516403457a85e67e92e9150b4a2
     tests:
       - file: "crates/plant-branch-rules/tests/rules.rs"
         name: "a_commit_that_changes_spec_after_the_branch_s_first_may_follow_code"
-        body: bf9248c51337600d88ee598fee8f9cc4e348074b58dfff55b18feefb50da6423
+        body: 61136f7b9739f017c410eece544a84c979412305ddcc4f9386029ea0276e8b5f
   - node: 01a25768-26e4-76f4-b47b-60904cfa5027
     reviewed: 57bdda5211590969841bf1e3cdd3befac483e14be6de47257bd0bc2122617859
     tests:
       - file: "crates/plant-branch-rules/tests/rules.rs"
         name: "a_branch_that_changes_code_and_not_spec_is_not_reported_for_its_order"
-        body: 594f557e64c3a7cbd034ee5e86b665dc672b6348dc1182f0236651545dfa73a6
+        body: a2fe70e4d929f704f7cb422534011283da76ff699000aa775da3ae21a66a777c
   - node: 01a25768-6df1-7260-b2b0-4b1534d30120
     reviewed: 0ccb33b8302d42b635c447b0edf59908b7ee626c382fe46e48abbf56cae4ab8a
     tests:
       - file: "crates/plant-branch-rules/tests/rules.rs"
         name: "a_branch_that_changes_spec_and_no_code_is_not_reported_for_its_order"
-        body: 8690336c5e4600e8c9f40392af4d4da390de3ac5c8fb40e27fdbae70a92f7c7e
+        body: dfac9af3fdcc74bf83715968e4ffd797bab3ea87ebe08c17ed47abb45c501845
   - node: 01a25768-26e4-76f4-b47b-6092eb6d96c2
-    reviewed: c849c55e47014f35a2632ca4a5477d3ceaf72c58428bc9ce75acfe0337f41661
+    reviewed: c3942b7976618e561652166c8a04b6e6005edb8043efa73386ad68af09331736
     tests:
       - file: "crates/plant-branch-rules/tests/rules.rs"
-        name: "a_heading_the_branch_adds_to_the_changelog_for_a_version_it_does_not_set_is_reported"
-        body: ed1217161ba4a62ff8462c9970bf3c18cc109ad913ef161e72ef8c98f87ee9e8
+        name: "a_heading_a_commit_adds_to_the_changelog_for_a_version_loft_does_not_have_at_it_is_reported"
+        body: 16e80ecd6609c1d18398bf1a767f1fbfe20cefd2bcdd88d2f179eed9a7f8e938
   - node: 01a25768-26e4-76f4-b47b-609371ae78b5
-    reviewed: 13266e51248f55f94a3de2746cbbfb08b2e7ec846a23db38a7368ff327c527ad
+    reviewed: 6131cf0aaef8af70ea1c0b1fa4550c93244b96cb1301d74c7f93c0140cb37d7f
     tests:
       - file: "crates/plant-branch-rules/tests/rules.rs"
-        name: "a_new_heading_that_names_the_version_the_branch_sets_is_not_reported"
-        body: a3a30beb0075e83178085e91def2d32df97a7322db7218c3333622a638638029
+        name: "a_new_heading_that_names_loft_s_version_at_the_commit_that_adds_it_is_not_reported"
+        body: a51307527d322df80a1a9c4d4d9f5303542510dc05ca96cc2f674e8979bd7541
   - node: 01a25768-26e4-76f4-b47b-60946d2082fd
-    reviewed: 0c7e6ca631ef780ad51d90a9ee28480a239456bd4a75448522253598dd9e1f69
+    reviewed: 9b5452494737201871cef277901da84d8cf2a659acd42e545126cb79e33b93f9
     tests:
       - file: "crates/plant-branch-rules/tests/rules.rs"
-        name: "a_change_to_an_entry_whose_heading_the_base_holds_is_not_reported"
-        body: edc35bb53bd88847edad3de88a285abf44e0d40fd1e9a84c2bc60bb606f8b61a
+        name: "a_change_to_an_entry_whose_heading_the_first_parent_holds_is_not_reported"
+        body: e13dd6e41b6875a4fec0f12a241c2bc15854643b49838cba0f2fe746d089521a
+  - node: 01a257a1-99ef-7120-a66f-829f9b525cba
+    reviewed: d523e50c4aa47656be796c31612c4b304e2ea98f485db5962c826d7a94429c52
+    tests:
+      - file: "crates/plant-branch-rules/tests/rules.rs"
+        name: "a_heading_a_merged_branch_added_for_its_own_version_is_not_reported"
+        body: 08eb99381538cb79c7160f8fb35caaeeec03159c84c986b33a10999326d4b251
   - node: 01a25768-26e4-76f4-b47b-609695f019c2
     reviewed: 8dfcf0875673a6ae4eea15e77f9662b64310aea5a115a46c867138913bc96f61
     tests:
       - file: "crates/plant-branch-rules/tests/report.rs"
         name: "a_finding_about_a_commit_names_its_short_id_its_subject_and_the_rule_it_breaks"
-        body: f60a31ca3f665643684f4a9f3aa8e093e49711d8372b1eeec48b2f6693e1e28c
+        body: 2adf21cc7e0ecca9230f8ac576e0c41bd276eebc554f0aa04c90f68298653384
       - file: "crates/plant-branch-rules/tests/report.rs"
         name: "a_finding_names_at_most_three_paths_and_counts_the_rest"
-        body: da5d3efeae5cd9d7965327fcd294a53d56acf3b94ddd4360a073dc51de66592d
+        body: 376a7d7dc6ac322ac528be1b80aa0dc17dce33888c418cf84f16f532f523ca90
   - node: 01a25768-26e4-76f4-b47b-60972cb597da
     reviewed: 000af7873ad85e70b9c49fdd857faf852ea19ade91964b9f6bfe8a7d99217cd4
     tests:
@@ -26768,7 +26804,7 @@ links:
         body: ac56ce30c28f032cb7f63e951e61bdae28ee3b0d592361364c2d530648df17f1
       - file: "crates/plant-branch-rules/tests/report.rs"
         name: "the_report_says_whether_the_branch_keeps_every_rule"
-        body: 851ede659a07497dc1b0eee9548aee31c287fd4eef5cae147e77a13d4926466d
+        body: 0a77d35a4c4186ed39a6b7c63b15c85fe86aa603b3a7a752332ca80a1d50147d
   - node: 01a25768-26e4-76f4-b47b-60991f2ef69c
     reviewed: 5356b99309d5e6b99369d164d49c73d95735b036adef1d114e14d747198321c6
     tests:
@@ -26777,10 +26813,10 @@ links:
         body: 6c443935425229304c396b120e0d942e8d2453b5063fbed1824ca91a5bfecba6
       - file: "crates/plant-branch-rules/tests/history.rs"
         name: "a_base_that_names_no_commit_or_shares_none_with_head_is_refused_by_its_name"
-        body: e56a230fc771f4097cc2f4a24fed5bfc811b41fd05a2e589b91566254fbad717
+        body: e15d98b2bdc0b704d0cee5950311fac6c5c927ab31f195833c891f891b966578
       - file: "crates/plant-branch-rules/tests/git_contract.rs"
         name: "real_git_and_the_simulator_refuse_an_unknown_base_and_a_base_with_no_common_ancestor_alike"
-        body: 812473424c1771632ea459a197a7baf778e1a7301279b76d06a7d10a43685272
+        body: 38df0051d1d4afcd3e9599e01eaf1648422e3f4c9052b6ce5c1f0fa26dc232fe
   - node: 01a1d600-053b-77ad-8132-b982f4fbae63
     reviewed: 5bc2ff80dfab7c1ca28618d5736380837fc1a438f4db457c731eeaf3536f4d72
     tests:

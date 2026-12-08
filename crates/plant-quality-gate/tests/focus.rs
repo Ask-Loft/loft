@@ -54,11 +54,11 @@ fn a_focused_run_gives_the_branch_check_s_step_its_base() {
             "develop-2.5",
             "--dry-run"
         ])),
-        Some("cargo run -q -p plant-branch-rules --base develop-2.5".to_owned())
+        Some("cargo run -q -p plant-branch-rules -- --base develop-2.5".to_owned())
     );
     assert_eq!(
         branch_rules(commands(&["--focused", "--dry-run"])),
-        Some("cargo run -q -p plant-branch-rules --base develop".to_owned())
+        Some("cargo run -q -p plant-branch-rules -- --base develop".to_owned())
     );
     assert_eq!(
         branch_rules(commands(&["--dry-run"])),

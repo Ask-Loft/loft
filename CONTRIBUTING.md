@@ -29,7 +29,8 @@ add have keys and no labels until then.
   uses; it needs the rust-analyzer that `rust-toolchain.toml` installs.
 - `cargo run -p plant-branch-rules` holds a branch's commits to the rules of the history: a
   commit of `spec/` changes nothing else and comes before the branch's code, a rewrite of v1's
-  reference outputs is committed alone, and only a release adds an entry to `CHANGELOG.md`.
+  reference outputs is committed alone, and only a release adds an entry to `CHANGELOG.md`. Each
+  branch the history merges is read on its own.
 - Tests never reach git or the clock directly. They put a simulator from the Software Plant
   (`crates/software-plant`) in front of the unchanged `loft` binary; only a contract suite runs the
   real system.

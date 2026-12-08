@@ -62,14 +62,16 @@ impl Git {
         }
     }
 
-    /// The command of one call in `dir`.
+    /// The command of one call in `dir`: with git's optional locks off, and in the C locale, as
+    /// the messages the port reads are git's own words, which another locale translates.
     fn call(&self, dir: &Path, call: &[&str]) -> Command {
         let mut command = (self.command)();
         command
             .arg("-C")
             .arg(dir)
             .args(call)
-            .env("GIT_OPTIONAL_LOCKS", "0");
+            .env("GIT_OPTIONAL_LOCKS", "0")
+            .env("LC_ALL", "C");
         command
     }
 

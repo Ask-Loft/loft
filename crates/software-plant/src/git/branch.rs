@@ -1,6 +1,6 @@
 //! A branch's history as the git simulator scripts it for the branch check: the commits the
-//! branch adds after a commit, oldest first, each with its subject and the paths it changes, and
-//! the text of a file at a revision.
+//! branch adds after a commit, merges included, each after its parents, with its parents, its
+//! subject and the paths it changes; and the text of a file at a revision.
 
 use std::collections::BTreeMap;
 
@@ -12,7 +12,7 @@ use super::{GitScenario, Reply, Repository, UNSCRIPTED};
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum BranchCall {
-    /// `git log --reverse --no-merges -z --format=%H%x09%s <commit>..HEAD`
+    /// `git log --reverse --topo-order -z --format=%H%x09%P%x09%s <commit>..HEAD`
     Commits,
     /// `git show <revision>:<path>`
     Show,
@@ -22,7 +22,7 @@ pub enum BranchCall {
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Branch {
-    /// The commits after each commit, oldest first, by that commit.
+    /// The commits after each commit, each after its parents, by that commit.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub commits: BTreeMap<String, Vec<Committed>>,
     /// The text of each file at a revision, by `<revision>:<path>`.
@@ -36,23 +36,46 @@ impl Branch {
     }
 }
 
-/// One commit of a branch: its id and its subject.
+/// One commit of a branch: its id, its parents and its subject.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Committed {
     pub commit: String,
+    pub parents: Vec<String>,
     pub subject: String,
 }
 
 impl GitScenario {
     /// The same repository in which the branch adds, after the commits it already adds after
     /// `base`, the commit `commit` with the subject `subject`, which changes `files`, each from
-    /// the top level.
+    /// the top level. Its parent is the last commit it adds after `base`, or `base`.
     #[must_use]
     pub fn committed_after(
         mut self,
         base: &str,
         commit: &str,
+        subject: &str,
+        files: &[&str],
+    ) -> Self {
+        let parent = self
+            .repository_mut()
+            .branch_history
+            .commits
+            .get(base)
+            .and_then(|commits| commits.last())
+            .map_or_else(|| base.to_owned(), |last| last.commit.clone());
+        self.committed_from(base, commit, &[parent.as_str()], subject, files)
+    }
+
+    /// The same repository in which the branch adds, after the commits it already adds after
+    /// `base`, the commit `commit` of `parents`, the first first, with the subject `subject`,
+    /// which changes `files`: a merge, which changes none, where it names more than one parent.
+    #[must_use]
+    pub fn committed_from(
+        mut self,
+        base: &str,
+        commit: &str,
+        parents: &[&str],
         subject: &str,
         files: &[&str],
     ) -> Self {
@@ -64,6 +87,7 @@ impl GitScenario {
             .or_default()
             .push(Committed {
                 commit: commit.to_owned(),
+                parents: parents.iter().map(|parent| (*parent).to_owned()).collect(),
                 subject: subject.to_owned(),
             });
         repository.head.files.insert(
@@ -91,9 +115,9 @@ pub(super) fn parse<'a>(rest: &[&'a str]) -> Option<(BranchCall, Vec<&'a str>)> 
         [
             "log",
             "--reverse",
-            "--no-merges",
+            "--topo-order",
             "-z",
-            "--format=%H%x09%s",
+            "--format=%H%x09%P%x09%s",
             range,
         ] => Some((BranchCall::Commits, vec![range.strip_suffix("..HEAD")?])),
         ["show", object] if object.contains(':') => Some((BranchCall::Show, vec![*object])),
@@ -101,7 +125,8 @@ pub(super) fn parse<'a>(rest: &[&'a str]) -> Option<(BranchCall, Vec<&'a str>)> 
     }
 }
 
-/// The commits after a commit, each its id and subject joined by a tab and ended by a NUL; or
+/// The commits after a commit, each its id, its parents joined by spaces and its subject, joined
+/// by tabs and ended by a NUL; or
 /// the text of a file at a revision, and git's refusal where the scenario gives it none.
 pub(super) fn answer(call: BranchCall, operands: &[&str], repository: &Repository) -> Reply {
     let history = &repository.branch_history;
@@ -110,7 +135,12 @@ pub(super) fn answer(call: BranchCall, operands: &[&str], repository: &Repositor
             Some(commits) => {
                 let mut out = Vec::new();
                 for committed in commits {
-                    let record = format!("{}\t{}\0", committed.commit, committed.subject);
+                    let record = format!(
+                        "{}\t{}\t{}\0",
+                        committed.commit,
+                        committed.parents.join(" "),
+                        committed.subject
+                    );
                     out.extend_from_slice(record.as_bytes());
                 }
                 Reply::ok(out)
