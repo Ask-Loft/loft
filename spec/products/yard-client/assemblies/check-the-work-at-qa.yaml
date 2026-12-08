@@ -20,12 +20,18 @@ requirements:
   - key: 01a23be9-04b6-7011-83c3-f7697f58b704
     statement:
       form: event_driven
-      when: "the person answers an issue"
+      when: "the person answers one or more issues"
       system: "Yard Client"
-      shall: "send the Assembly back to the station the person picked, with the issue as the return's reason, or keep it at QA where the person picked QA."
+      shall: "send the Assembly back once, to the earliest station the person picked, with every issue they answered with a station before QA as the return's reason, or keep it at QA where the person picked QA for each."
     criteria:
       - key: 01a23be9-04b6-7011-83c3-f76a70cc1bca
         name: "An issue answered with a station before QA ends QA's cycle as sent back there."
+      - key: 01a2557d-8669-729e-8a32-a982f5df5db5
+        name: "Issues answered together, each with a station before QA, send the Assembly back once, to the earliest of those stations, and the return names every one of them."
+      - key: 01a2557d-8669-729e-8a32-a983e40f626b
+        name: "The return's reason gives each issue it names by its prompt, followed by the person's own words where they answered it with any."
+      - key: 01a255c7-2474-7210-a7c8-bdbebba21cb7
+        name: "A return of issues that an earlier `loft` recorded naming only the first of them reads as naming every issue answered with it with a station before the one it left, but those another return names."
       - key: 01a23be9-04b6-7011-83c3-f76b540311cd
         name: "An issue reads as closed once a later run of the same check passes, or once a later `findings` view no longer holds the finding, naming that run or view."
       - key: 01a23bef-c2ac-7592-a205-ee8bf3087ca1

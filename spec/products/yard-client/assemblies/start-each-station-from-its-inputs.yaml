@@ -38,6 +38,8 @@ requirements:
         name: "At Ship, the brief gives QA's proof, each criterion of it and whether it passes, and the last run at QA of each check declared there, with its exit code."
       - key: 01a24043-6b89-71c6-bc34-9e4f9d2825a9
         name: "In a cycle that a return started, the brief names the station the Assembly was sent back from and gives the return's reason as the person's prompt for the stage."
+      - key: 01a2557d-8669-729e-8a32-a984527cfa30
+        name: "In a cycle that a return of issues started, the brief gives each issue the return names, by its id and what it stands on, and says to close a review's finding with a task that names it in `closes`."
       - key: 01a24043-6b89-71c6-bc34-9e5020a22b8e
         name: "The brief names the Assembly, its station and the cycle's number there, and tells the agent to read Yard Log for its working stage first, and earlier stations only where its work needs them."
       - key: 01a24043-6b89-71c6-bc34-9e51f2de216d
