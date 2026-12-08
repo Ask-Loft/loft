@@ -3,4 +3,8 @@
 //! system before its first run.
 
 mod ci;
+mod dry_run_and_usage;
+mod fixture;
 mod invocation;
+mod needs;
+mod run;

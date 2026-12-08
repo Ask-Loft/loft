@@ -1,12 +1,32 @@
 //! `cargo gate`: runs the repository's checks as CI runs them.
 
+use std::env;
+use std::io;
+use std::process::ExitCode;
+
 use clap::Parser;
+use plant_quality_gate::{Options, gate};
 
 /// Runs the checks that CI runs on every branch, in full or focused on a branch's changes.
 #[derive(Debug, Parser)]
 #[command(name = "cargo-gate", bin_name = "cargo gate", version)]
-struct Arguments {}
+struct Arguments {
+    /// Print the command of each step that would run, and run none.
+    #[arg(long)]
+    dry_run: bool,
+}
 
-fn main() {
-    let _ = Arguments::parse();
+fn main() -> ExitCode {
+    let arguments = Arguments::parse();
+    let options = Options {
+        dry_run: arguments.dry_run,
+    };
+    let dir = env::current_dir().unwrap_or_default();
+    match gate(&options, &dir, &mut io::stdout(), &mut io::stderr()) {
+        Ok(code) => ExitCode::from(code),
+        Err(error) => {
+            eprintln!("cargo gate: {error}");
+            ExitCode::from(1)
+        }
+    }
 }

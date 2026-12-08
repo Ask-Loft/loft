@@ -83,7 +83,13 @@ pub const STEPS: &[Step] = &[
         "rust",
         "cargo clippy --workspace --all-targets -- -D warnings",
     ),
-    plain("architecture", "architecture", "scripts/deslop.sh"),
+    Step {
+        needs: Need::Program {
+            name: "deslop-please",
+            instruction: "run `scripts/deslop.sh install`",
+        },
+        ..plain("architecture", "architecture", "scripts/deslop.sh")
+    },
     Step {
         tests: true,
         ..plain("tests", "rust", "cargo nextest run --workspace")

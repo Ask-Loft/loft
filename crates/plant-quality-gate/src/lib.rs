@@ -5,4 +5,7 @@
 //! published crate.
 
 pub mod ci;
+mod run;
 pub mod steps;
+
+pub use run::{Options, gate};
