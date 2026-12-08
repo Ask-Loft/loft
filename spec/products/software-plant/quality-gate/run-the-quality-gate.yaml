@@ -61,6 +61,10 @@ requirements:
         name: "Without the installed packages of the page's tests, each page step fails and names `npm ci` in their directory."
       - key: 01a255f9-8e83-77b7-a700-008de48df59e
         name: "Without the `claude` program on the search path, each plugin step fails and names the program."
+      - key: 01a25715-3d6c-74e8-8c82-06c9c4c5714d
+        name: "Without cargo-shear at the version that its script pins, the dependencies step fails and names `scripts/shear.sh install`."
+      - key: 01a25715-3d6c-74e8-8c82-06ca2d80f59c
+        name: "Without rust-analyzer, the unused-exports step fails and names `rustup component add rust-analyzer`."
       - key: 01a255f9-8e83-77b7-a700-008e4a471c6a
         name: "The quality gate installs no tool."
   - key: 01a255f9-8e83-77b7-a700-008f3840b6ae
