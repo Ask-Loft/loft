@@ -233,9 +233,10 @@ function stageRow(stage, chosen, context) {
   const blocks = shownBlocks(stage, context);
   const owner = stage.owner;
   const path = `${stage.key}/open`;
-  // Open while active or chosen and folded otherwise, unless the person chose otherwise under its status.
+  // Open while active or chosen and folded otherwise, unless the person chose otherwise under its
+  // status; and open still where the last draw left it open, until the person folds it.
   const fallback = body.status === 'active' || chosen;
-  let open = kept.get(path, fallback, body.status);
+  let open = kept.opened(path, fallback, body.status);
   const waits = blocks.filter((block) => context.waiting.has(block.key)).length;
   const marked = blocks.filter((block) => context.marked.has(block.key)).length + (context.marked.has(stage.key) ? 1 : 0);
   const listId = `rows-${stage.id}`;
@@ -280,6 +281,7 @@ function stageRow(stage, chosen, context) {
     },
     chevron(),
   );
+  kept.track(fold, { path, open: fallback, basis: body.status });
   return h(
     'li',
     {
