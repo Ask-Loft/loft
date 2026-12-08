@@ -15,6 +15,7 @@ fn a_dry_run_prints_each_command_on_standard_output_one_for_each_line_in_order()
         lines,
         [
             "cargo fmt --all -- --check",
+            "cargo run -q -p plant-branch-rules",
             "cargo clippy --workspace --all-targets -- -D warnings",
             "cargo run -q -p plant-unused-exports",
             "scripts/deslop.sh",

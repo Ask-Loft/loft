@@ -135,6 +135,29 @@ fn a_command_that_ci_runs_only_on_main_is_not_a_step_of_the_quality_gate() {
 }
 
 #[test]
+fn a_command_that_ci_runs_only_for_a_pull_request_is_a_step_of_the_quality_gate() {
+    let pull_request_only: Vec<String> = steps(&workflow(), "rust")
+        .iter()
+        .filter(|step| {
+            step.condition
+                .as_deref()
+                .is_some_and(|condition| condition.contains("pull_request"))
+        })
+        .flat_map(|step| step.run.clone())
+        .collect();
+    assert!(
+        pull_request_only.contains(&"cargo run -q -p plant-branch-rules".to_owned()),
+        "the reader finds the steps that run for a pull request only: {pull_request_only:?}"
+    );
+    for command in pull_request_only {
+        assert!(
+            STEPS.iter().any(|step| step.command == command),
+            "the gate does not run `{command}`"
+        );
+    }
+}
+
+#[test]
 fn the_steps_of_one_job_keep_that_job_s_order() {
     let workflow = workflow();
     for job in JOBS {

@@ -85,6 +85,7 @@ const fn plain(name: &'static str, job: &'static str, command: &'static str) -> 
 /// The steps, in the order they run: each job's steps in that job's order.
 pub const STEPS: &[Step] = &[
     plain("fmt", "rust", "cargo fmt --all -- --check"),
+    plain("branch-rules", "rust", "cargo run -q -p plant-branch-rules"),
     plain(
         "clippy",
         "rust",

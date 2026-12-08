@@ -26243,7 +26243,7 @@ links:
     tests:
       - file: "crates/plant-quality-gate/tests/dry_run_and_usage.rs"
         name: "a_dry_run_prints_each_command_on_standard_output_one_for_each_line_in_order"
-        body: b05a1b93057470d85ef5fe873c4cc65dc7eec9a6800a5855f103675fd6d94a12
+        body: 44b9de60fb48d5928097adfd7a991292faf6ae0da00221c49929d4b71d176af8
   - node: 01a255f9-8e83-77b7-a700-006a376657be
     reviewed: 109743bf94345260d25b751ffeeae34e1ab71febae910483440965be36e92cd2
     tests:
@@ -26346,6 +26346,12 @@ links:
       - file: "crates/plant-quality-gate/tests/ci.rs"
         name: "a_command_that_ci_runs_only_on_main_is_not_a_step_of_the_quality_gate"
         body: cc9f9cad854c5cac33859613eaaad88e61d55db25f54761a2c8b04c92a3fa696
+  - node: 01a25769-5c33-70f3-947d-628d478342f9
+    reviewed: 88b68719455f0f76e941abe49ce7f4b05050101faadc0e8670381440a6e3b42b
+    tests:
+      - file: "crates/plant-quality-gate/tests/ci.rs"
+        name: "a_command_that_ci_runs_only_for_a_pull_request_is_a_step_of_the_quality_gate"
+        body: 761e992f6748661b69e5ef1242b5950045a08bf882e305c5e886484a7d4f68fa
   - node: 01a255f9-8e83-77b7-a700-0083b5329e2f
     reviewed: 1f70819864b87a1d88146c5773dabba6ab2c4095507b94372b9fcb6c627b66a3
     tests:
@@ -26423,7 +26429,7 @@ links:
     tests:
       - file: "crates/plant-quality-gate/tests/dry_run_and_usage.rs"
         name: "a_dry_run_prints_each_command_on_standard_output_one_for_each_line_in_order"
-        body: b05a1b93057470d85ef5fe873c4cc65dc7eec9a6800a5855f103675fd6d94a12
+        body: 44b9de60fb48d5928097adfd7a991292faf6ae0da00221c49929d4b71d176af8
   - node: 01a255f9-8e83-77b7-a700-009140664064
     reviewed: 2b6d8f8306a03e87e4a2e2927441780b0fc0507ebde4084ca4b8bc5eac28a5b9
     tests:

@@ -389,6 +389,7 @@ The thinking behind the Software Plant is at <https://askloft.ai/vision>.
 
   ```sh
   cargo fmt --all -- --check
+  cargo run -q -p plant-branch-rules
   cargo clippy --workspace --all-targets -- -D warnings
   cargo run -q -p plant-unused-exports
   scripts/deslop.sh
