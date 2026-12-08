@@ -61,6 +61,11 @@ fn answer_failure(failure: Failure, schema: &str) -> Response {
         Failure::Refused { fields, errors } => {
             Response::json(409, &json::result(schema, "refused", fields, errors))
         }
+        Failure::Partial {
+            outcome,
+            fields,
+            errors,
+        } => Response::json(409, &json::result(schema, outcome, fields, errors)),
     }
 }
 

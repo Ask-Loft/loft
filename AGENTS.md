@@ -72,27 +72,19 @@ their own, which the branch check holds.
 - `crates/loft-cli` is the `loft` binary and owns nothing the library could own.
 - `crates/software-plant` is the Software Plant: simulators of the external systems Loft depends
   on, for tests only. It is never published and never a dependency of a published crate.
-- `crates/plant-quality-gate` is the quality gate, `cargo gate`, a part of the Software Plant: it
-  runs the checks CI runs on every branch and pull request, in full or focused on a branch's
-  changes. It reaches
-  git through `loft-ports` and runs the developer's toolchain as CI does. It is never published
-  and never a dependency of a published crate.
+- `crates/plant-quality-gate` is the quality gate, `cargo gate` ([Workflow](#workflow)), a part
+  of the Software Plant. It reaches git through `loft-ports`. It is never published and never a
+  dependency of a published crate.
 - `crates/plant-fixture-cache` builds a costly test fixture once and shares it between test
   processes, on disk under the build's target directory; nextest runs each test in a process of
   its own, so a fixture kept in a `OnceLock` is built again by every test. Share such a fixture
   through `plant_fixture_cache::cached`, never a `OnceLock`. It is never published.
-- `crates/plant-unused-exports` is the unused-exports check, `cargo run -p plant-unused-exports`:
-  it reads rust-analyzer's indexes of the workspace for Linux, Windows and macOS, written under
-  `target/unused-exports/`, and reports each item that `loft-common`, `loft-ports`, `yardlog`,
-  `yardlog-store` or a Plant crate exports and no code, tests included, refers to. Use such an
-  item or remove it. `loftspec` and `loftspec-store` are public libraries
-  and stay out of it. It is never published.
-- `crates/plant-branch-rules` is the branch check, `cargo run -p plant-branch-rules`: it reads,
-  through git, the commits a branch adds since its merge base with `develop` (or
-  `origin/develop` where no local `develop` exists), a pull request's base in CI, or `--base`,
-  and reports each that breaks a rule of the history. It reads each branch the history merges on
-  its own, so a pull request that integrates many branches is read as those branches. It is never
-  published.
+- `crates/plant-unused-exports` is the unused-exports check: it reports each item that
+  `loft-common`, `loft-ports`, `yardlog`, `yardlog-store` or a Plant crate exports and no code,
+  tests included, refers to. Use such an item or remove it. It is never published.
+- `crates/plant-branch-rules` is the branch check: it reports each commit a branch adds to its
+  base that breaks a rule of the history, reading each branch the history merges on its own. It
+  is never published.
 - None of these ever depends on a crate of the private Loft server. That boundary is the license
   boundary.
 - Identifiers are typed domain IDs — `ProductId`, `FeatureGroupId`, `FeatureId`,
@@ -272,13 +264,9 @@ simulator from the Software Plant in front of the unchanged binary under test:
   in `BROWSER`. Visiting, it requests the address it is given and follows each redirect, as a
   person who consents does; absent, it fails as a browser that cannot be opened. It records
   each address it was given.
-- **the developer's toolchain**: the quality gate runs `cargo`, `npm`, `claude`, `deslop-please`,
-  `scripts/deslop.sh` and `scripts/shear.sh`. `software_plant::ToolchainScenario` scripts each
-  program's answer by the longest matching start of its arguments; `install` puts the simulator
-  under each program's name first on a search path, and `place` puts it at a path such as
-  `scripts/deslop.sh`. It
-  records each call, and an unscripted call exits 2 naming itself. The gate's tests in
-  `crates/plant-quality-gate/tests/` run the unchanged gate in front of it.
+- **the developer's toolchain**: `software_plant::ToolchainScenario` scripts the answer of each
+  program the quality gate runs by the longest matching start of its arguments, records each
+  call, and exits 2 on an unscripted one. The gate's tests run the unchanged gate in front of it.
 
 The command event, the update check and every request to a remote reach the network only
 through the network client (`crates/loft-cli/src/machine/network.rs`), which accepts plain
@@ -383,169 +371,41 @@ The thinking behind the Software Plant is at <https://askloft.ai/vision>.
   `scripts/deslop.sh install` installs from crates.io; raise it in a change of its own that fixes
   whatever the new release reports. A guard (`crates/loft-cli/tests/guards/pinned_tools.rs`) fails
   on a version named anywhere else.
-- Keep no dependency that nothing uses. `scripts/shear.sh` runs cargo-shear, which reports each
-  dependency a crate declares and never names and each workspace dependency no crate takes. CI's
-  `architecture` job and the release run it. Remove the dependency; never list it as ignored. Its
-  version is pinned in the script as deslop-please's is, and `scripts/shear.sh install` installs it.
+- Keep no dependency that nothing uses: `scripts/shear.sh`, pinned as deslop-please is, reports
+  each one a crate declares and never names. Remove it; never list it as ignored.
 - Keep every commit green. Do not update golden vectors merely to make a failure disappear.
 - Commit each completed step separately; do not combine unrelated steps in one commit.
 - Open pull requests against `develop`. `main` carries released, published states only.
 - Publish on `main` only, as part of a release (see Releasing).
 - Preserve unrelated worktree changes.
-- Before every commit of code, run what CI runs, `cargo gate`, and fix any failure before
-  committing. It runs, from the top directory and in CI's order, the commands of CI's `rust`,
-  `architecture`, `page` and `plugin` jobs that run on every branch or for every pull request:
-
-  ```sh
-  cargo fmt --all -- --check
-  cargo run -q -p plant-branch-rules
-  cargo clippy --workspace --all-targets -- -D warnings
-  cargo run -q -p plant-unused-exports
-  scripts/deslop.sh
-  scripts/shear.sh
-  cargo nextest run --workspace
-  cargo run -q -p loft-cli -- fmt --check
-  cargo run -q -p loft-cli -- check --fail-on warning
-  cargo run -q -p loft-cli -- reconcile --fail-on warning
-  ```
-
-  then the page's tests and type check and the plugin's validation and tests. It runs every step,
-  then names each that failed; `cargo gate --dry-run` prints the steps and runs none. The gate
-  installs nothing: a missing tool fails its step with the command that installs it. Install the
-  runner with `cargo install cargo-nextest --locked`, the architecture checks with
-  `scripts/deslop.sh install` and `scripts/shear.sh install`, and the page's packages with
-  `npm ci` in `crates/loft-cli/yard-page-tests`. `crates/plant-quality-gate/tests/ci.rs` holds its
-  steps to `.github/workflows/ci.yml`: a step added to CI joins the gate in the same change.
-  nextest runs no doctests, and the crates have none; one added later brings
-  `cargo test --workspace --doc` into CI and the gate with it.
+- Before every commit of code, run `cargo gate` and fix any failure before committing. It runs
+  what CI's `rust`, `architecture`, `page` and `plugin` jobs run on every branch or pull request,
+  in CI's order, and names each step that failed. Its steps, what to install, its options and a
+  macOS setting that speeds the suite are in `docs/contributing/quality-gate.md`.
 - For docs-only work, run only the checks relevant to the changed documents.
-- For a focused loop, use `cargo gate --focused`: it runs only the steps and tests the branch's
-  changes since its merge base with `develop` reach (`--base <branch>` names another), and
-  prints why it skips each step it skips. `--group in-process` narrows the test step to the
-  tests that start no process, those of `loftspec`, `yardlog` and `loft-common`, and
-  `--group process` to the rest; the other steps run as before. Both combine with `--focused`.
-  For the in-process tests alone, in seconds, use `cargo nextest run --profile in-process`; for
-  one test, `cargo nextest run -p <crate> <test-name>`.
-- On macOS, list the terminal or app you run the tests from under System Settings → Privacy &
-  Security → Developer Tools. Otherwise macOS assesses each new executable on its first launch,
-  about a second for `loft`, and nextest launches every test in a fresh process: the suite then
-  spends more than twice the processor time it needs.
+- For a focused loop, `cargo gate --focused` runs only what the branch's changes reach, and
+  `cargo nextest run -p <crate> <test-name>` runs one test.
 - Run the workspace suite at most once per commit, never in a loop, and through `cargo gate`,
   whose test step waits while another gate's runs on the machine: a branch's commits are not
-  re-tested one by one. A review reads the diff; it builds and tests nothing and creates no worktree.
+  re-tested one by one. A reviewer builds and tests nothing ([Review](#review)).
+
+## Review
+
+- **Review before a human is asked.** At the end of a branch or a wave, before a person is asked
+  to review or merge it, the change passes the agent review of `docs/contributing/review.md`: two
+  read-only reviewers in parallel, whose findings the author verifies and the person picks from.
+  Here it takes the place of the wave review the `yard` skill describes.
+- **Reviews are read-only.** A reviewer reads and reports: it makes no edit, commit or push, runs
+  no build or test, no `loft fmt`, `loft publish` or `loft reconcile --accept`, writes nothing to
+  Yard Log and creates no worktree. Only the author, verifying a finding, writes and runs tests,
+  and only focused ones. `docs/contributing/review-checklist.md` is what any reviewer of a change
+  here checks, and how it reports.
 
 ## Releasing
 
-A release happens only with the maintainer's approval, and in this order:
-
-0. Run `.github/workflows/build.yml` on `develop` ("Run workflow" on its page, or
-   `gh workflow run build.yml --ref develop`) and wait for every platform to build. Ordinary CI
-   builds only the host platform, so a change that breaks a cross-build, such as a dependency
-   with C code, shows here first.
-1. On a branch from `develop`, set the new version in every crate's `Cargo.toml`, in the workspace
-   dependencies, in both plugin manifests and in `PLUGIN_VERSION` of the Claude Code plugin's
-   `hooks/adapter/index.tsx` (`tests/project/plugins/mod.rs` fails until they agree), and run
-   `scripts/changelog.sh X.Y.Z`, which writes the version's dated entry in `CHANGELOG.md` from the
-   change files under `changes/`, above the entries of that version's prereleases, which stay as
-   they are, and removes the files. Read the entry it wrote before you commit it. Merge the branch
-   into `develop`, then `develop` into `main`.
-2. On `main`, run `loft publish` over the committed `spec/`, commit `spec/labels.yaml` and
-   `loft.lock.json` together as the publish commit, and check that `loft verify` passes. A second
-   `loft publish` with nothing changed writes nothing; CI checks both on `main` only, since
-   `develop` carries unpublished candidates. Push `main`.
-3. On `main`, run `scripts/release-check.sh vX.Y.Z`; it checks `HEAD` while the tag does not
-   exist, and refuses it while `changes/` still holds a change file. Then tag `vX.Y.Z` on `main`
-   and push the tag.
-4. The tag starts `.github/workflows/release.yml`. It runs the release check and the gate, builds
-   `loft` for each supported platform through `build.yml`, packs the npm packages into tarballs,
-   runs `loft` through the launcher from them (`scripts/npm-smoke.sh`) and checks them with a dry
-   run, then waits for the maintainer to approve: on the run's page, "Review deployments", tick
-   `release`, "Approve and deploy". Once approved, the publish job runs the tarballs it downloaded
-   once more, `scripts/publish-crates.sh` publishes the crates to crates.io in dependency order,
-   without building them again (the check job's dry run built each from its package on the same
-   commit), `scripts/publish-npm.sh` publishes the platform packages and then `@ask-loft/loft`, and
-   the tag gets a GitHub release with the binaries, whose notes are the version's changelog entry.
-   Both registries trust the workflow through Trusted Publishing; no registry token is stored
-   anywhere.
-5. Merge `main` back into `develop`, so the allocated labels and the release reach it.
-
-When `develop` holds work that is not ready to go out, a release is cut from `main` instead:
-branch from `main`, run step 0 on that branch (`gh workflow run build.yml --ref <branch>`), make
-the version change of step 1 on it and merge it into `main` alone, then go on from step 2. Step 5
-brings the release into `develop` and removes there the change files the release gathered; those
-of the work that was not ready stay under `changes/` for the next release.
-
-If a step of the publish job fails, fix its cause and choose "Re-run failed jobs" on the run.
-Each step skips what its registry or GitHub already holds, so the run publishes only the rest.
-
-`software-plant` is never published (`publish = false`). CI on `main` runs
-`cargo publish --workspace --dry-run`, so a crate that would not package fails before a release.
-
-### Prerelease from `develop`
-
-A prerelease, `vX.Y.Z-alpha.N`, `-beta.N` or `-rc.N`, lets people try what `develop` holds before
-the release `X.Y.Z`. It too happens only with the maintainer's approval:
-
-1. Run step 0 on `develop`.
-2. On a branch from `develop`, set the version `X.Y.Z-alpha.N` everywhere step 1 sets one, and
-   add by hand a dated entry `## X.Y.Z-alpha.N (YYYY-MM-DD)` above the newest entry in
-   `CHANGELOG.md`: one short paragraph that says how to install it and what it lets people try.
-   The change files stay under `changes/` for the release. Merge it into `develop` and push
-   `develop`.
-3. On `develop`, run `scripts/release-check.sh vX.Y.Z-alpha.N`, then tag `vX.Y.Z-alpha.N` there
-   and push the tag. There is no `loft publish`: `develop`'s specification is published by the
-   release that follows, so the workflow skips `loft verify`.
-4. Approve the run as in step 4. npm publishes the packages under the dist-tag `alpha` (`beta`,
-   `rc`), so `npm install @ask-loft/loft@alpha` installs it and `latest` stays the last release;
-   the GitHub release is marked a prerelease; crates.io serves it only to those who name it.
-
-### A minor line beside `develop`
-
-When the next minor version, `X.Y`, needs to be tried for longer while `develop` goes on
-releasing the version before it, it lives on its own line, the branch `develop-X.Y`, cut from
-`develop` (git refuses `develop/X.Y` beside `develop`). Feature branches for `X.Y` are cut from
-the line and merge into it.
-
-- After each release or prerelease of `develop`, merge `develop` into the line, so the line holds
-  everything `develop` has released. A command's schema that `develop` moved to a new version
-  meanwhile and the line changed too takes the next version on the line, since `develop`'s is
-  released first.
-- The line's change files lie under `changes/` as `develop`'s do. A merge carries them as
-  files in either direction, and a release gathers only the files its branch holds, so a release
-  of `develop` merged into the line removes only its own.
-- A prerelease of the line follows the steps of a prerelease from `develop` on the line instead:
-  step 0 on the line (`gh workflow run build.yml --ref develop-X.Y`), the version
-  `X.Y.0-alpha.N` set and its dated entry added above the newest entry in `CHANGELOG.md`, then
-  `scripts/release-check.sh vX.Y.0-alpha.N` and the tag on the line. The release check accepts a
-  prerelease on the line of its own major and minor numbers, and npm publishes it under the
-  dist-tag `next`, so `npm install @ask-loft/loft@next` installs it while `alpha`, `beta` and
-  `rc` stay with `develop`'s prereleases.
-- Once `X.Y` is ready, and `develop`'s last release before it is out, merge the line into
-  `develop` and delete the line; `X.Y.0` is then released from `develop` and `main` as any
-  release is.
-
-### Release setup
-
-Set up once, and kept as it is:
-
-- The GitHub environment `release` requires the maintainer's approval, and only tags matching
-  `v*` may deploy to it.
-- On crates.io, each published crate names the trusted publisher `Ask-Loft/loft`, workflow
-  `release.yml`, environment `release`.
-- On npmjs.com, each of `@ask-loft/loft` and its platform packages names the same trusted
-  publisher, with "Allow npm publish" ticked and "Allow npm dist-tag" left off.
-
-A registry names a trusted publisher only for a package that already exists, and npm requires
-2FA for a publish with a token. So a new crate or npm package, such as one for a new platform, is
-published by hand the first time, from what the release run built:
-
-- A crate: `cargo publish -p <crate>` from a checkout of the tag, logged in with `cargo login`.
-- An npm package: `gh run download <run> -n release`, then
-  `scripts/publish-npm.sh release/npm` logged in with `npm login`; npm asks for 2FA for each
-  package it publishes and skips those it holds.
-
-Then register its trusted publisher as above, and choose "Re-run failed jobs" on the run, which
-completes the release.
+A release happens only with the maintainer's approval, in the order
+`docs/contributing/releasing.md` gives: a release, a prerelease from `develop`, a minor line
+beside `develop`, and the release setup kept once.
 
 ## Public hygiene
 

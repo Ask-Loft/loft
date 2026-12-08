@@ -353,7 +353,7 @@ fn asking(block: &Block) -> Value {
 pub fn failure_value(failure: Failure) -> Value {
     match failure {
         Failure::Stopped(stop) => json!(stop.errors),
-        Failure::Refused { errors, .. } => json!(errors),
+        Failure::Refused { errors, .. } | Failure::Partial { errors, .. } => json!(errors),
         Failure::Usage(message) => json!([crate::json::error("usage", &message, &[])]),
     }
 }

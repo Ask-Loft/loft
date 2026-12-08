@@ -1,6 +1,6 @@
 //! The quality gate's steps: the commands that CI's jobs `rust`, `architecture`, `page` and
-//! `plugin` run on every branch or for every pull request, apart from those that install a tool. A guard holds this table
-//! equal to the workflow, so a check is added here and in CI together.
+//! `plugin` run on every branch or for every pull request, apart from those that install a tool.
+//! A guard holds this table equal to the workflow, so a check is added here and in CI together.
 
 /// What a step needs before it can run, and the instruction that provides it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -57,6 +57,8 @@ const PAGE: &[&str] = &[
 const RUST: &[&str] = &["crates/", "Cargo.toml", "Cargo.lock", "rust-toolchain.toml"];
 /// What the plugin's steps check.
 const PLUGIN: &[&str] = &["plugins/claude/"];
+/// What the agent review's runner and its tests are.
+const AGENT_REVIEW: &[&str] = &["scripts/agent-review/"];
 /// The installed packages the page's steps need.
 const PAGE_PACKAGES: Need = Need::Directory {
     path: "crates/loft-cli/yard-page-tests/node_modules",
@@ -131,6 +133,18 @@ pub const STEPS: &[Step] = &[
         },
         tests: true,
         ..plain("tests", "rust", "cargo nextest run --workspace")
+    },
+    Step {
+        needs: Need::Program {
+            name: "python3",
+            instruction: "install Python 3, which provides the `python3` program",
+        },
+        triggers: AGENT_REVIEW,
+        ..plain(
+            "agent-review",
+            "rust",
+            "python3 -m unittest discover -s scripts/agent-review",
+        )
     },
     plain(
         "loft-fmt",

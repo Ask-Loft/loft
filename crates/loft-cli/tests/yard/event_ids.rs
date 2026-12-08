@@ -50,6 +50,51 @@ fn identical_identified_requests_are_acknowledged_and_counted_once() {
 }
 
 #[test]
+fn the_answer_names_each_event_it_held_before_by_its_index() {
+    let (yard, served) = open();
+    let sample = request(&yard, "sample-one", 7);
+    let first = post(&served, &[sample.clone(), sample.clone()]);
+    assert_eq!(first["repeated"], json!([1]), "{first}");
+    let again = post(&served, &[request(&yard, "sample-two", 1), sample]);
+    assert_eq!(again["repeated"], json!([1]), "{again}");
+    assert_eq!(again["recorded"], 2, "{again}");
+}
+
+/// The key of the stage `id` of `yard`'s Yard Log.
+fn key_of(yard: &Yard, id: &str) -> Value {
+    let read = yard.read("s1", &[]);
+    let stages = read["stages"].as_array().unwrap();
+    stages.iter().find(|stage| stage["id"] == id).unwrap()["key"].clone()
+}
+
+#[test]
+fn the_answer_names_the_stage_each_event_counted_toward_and_a_repeated_one_its_first() {
+    let (yard, served) = open();
+    let sample = request(&yard, "sample-one", 7);
+    let first = post(&served, std::slice::from_ref(&sample));
+    let shape = key_of(&yard, "shape");
+    assert_eq!(
+        first["stages"],
+        json!([{"index": 0, "stage": shape}]),
+        "{first}"
+    );
+    // The session's work moves on to another stage; a repeat counted toward the first.
+    yard.write(
+        "s1",
+        r#"[{"id": "shape", "kind": "stage", "title": "Shape it", "status": "done"},
+            {"id": "build", "kind": "stage", "title": "Build it", "status": "active"}]"#,
+        &[],
+    );
+    let again = post(&served, &[request(&yard, "sample-two", 1), sample]);
+    let build = key_of(&yard, "build");
+    assert_eq!(
+        again["stages"],
+        json!([{"index": 0, "stage": build}, {"index": 1, "stage": shape}]),
+        "{again}"
+    );
+}
+
+#[test]
 fn conflicting_reuse_of_an_event_identifier_is_refused_without_changing_totals() {
     let (yard, served) = open();
     post(&served, &[request(&yard, "sample-one", 7)]);

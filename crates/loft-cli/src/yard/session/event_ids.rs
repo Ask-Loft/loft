@@ -44,15 +44,16 @@ impl Receipt {
     }
 }
 
+/// The receipt of each event kept, by its event id: its digest, and the stage it counted toward.
 #[derive(Default)]
-pub struct Receipts(BTreeMap<String, String>);
+pub struct Receipts(BTreeMap<String, (String, Option<String>)>);
 
 impl Receipts {
     pub fn contains(&self, receipt: Option<&Receipt>) -> Result<bool, String> {
         let Some(receipt) = receipt else {
             return Ok(false);
         };
-        let Some(digest) = self.0.get(&receipt.id) else {
+        let Some((digest, _)) = self.0.get(&receipt.id) else {
             return Ok(false);
         };
         if digest != &receipt.digest {
@@ -61,9 +62,15 @@ impl Receipts {
         Ok(true)
     }
 
-    pub fn keep(&mut self, receipt: Option<&Receipt>) {
+    /// The stage the event of `receipt` counted toward when it was kept.
+    pub fn stage(&self, receipt: Option<&Receipt>) -> Option<&str> {
+        self.0.get(&receipt?.id)?.1.as_deref()
+    }
+
+    pub fn keep(&mut self, receipt: Option<&Receipt>, stage: Option<&str>) {
         if let Some(receipt) = receipt {
-            self.0.insert(receipt.id.clone(), receipt.digest.clone());
+            let kept = (receipt.digest.clone(), stage.map(ToOwned::to_owned));
+            self.0.insert(receipt.id.clone(), kept);
         }
     }
 }

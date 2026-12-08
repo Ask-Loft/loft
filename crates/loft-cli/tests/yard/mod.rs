@@ -11,6 +11,7 @@ mod dogfood;
 mod event_ids;
 mod format;
 mod home;
+mod outside_runs;
 mod page;
 mod serve;
 mod views;

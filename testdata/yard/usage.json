@@ -1,0 +1,13 @@
+{
+  "host": "codex",
+  "session": "01a23bea-d400-7352-8ee3-d8bf13212993",
+  "task": "review-codex",
+  "requests": [
+    {
+      "eventId": "review-codex-gpt",
+      "model": "gpt-6.2-astra",
+      "at": "2026-12-03T12:43:03Z",
+      "tokens": {"input": 847240, "cacheRead": 775936, "output": 4712}
+    }
+  ]
+}

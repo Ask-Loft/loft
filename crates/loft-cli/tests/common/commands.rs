@@ -43,6 +43,12 @@ pub const YARD_ANSWERS: &str = concat!(
     "/../../testdata/yard/answers.json"
 );
 
+/// An outside run's requests, for `loft yard usage`.
+pub const YARD_USAGE: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../testdata/yard/usage.json"
+);
+
 /// What a command runs over.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Fixture {
@@ -157,7 +163,7 @@ pub type Entry = (&'static str, &'static [&'static str], Fixture, &'static str);
 
 /// Each command by the slug of its Feature, with the arguments that run it, its fixture and its
 /// schema. `import v1` keeps the schema `import`, released before a second import source existed.
-pub const COMMANDS: [Entry; 39] = [
+pub const COMMANDS: [Entry; 40] = [
     (
         "claude-yard-hook",
         &["yard", "claude", "hook"],
@@ -322,6 +328,12 @@ pub const COMMANDS: [Entry; 39] = [
         ],
         Fixture::Clean,
         "yard-task",
+    ),
+    (
+        "loft-yard-usage",
+        &["yard", "usage", "--input", YARD_USAGE],
+        Fixture::Clean,
+        "yard-usage",
     ),
     (
         "wait-for-the-answers",

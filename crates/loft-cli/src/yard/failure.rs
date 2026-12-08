@@ -24,6 +24,13 @@ pub enum Failure {
     Stopped(Stop),
     /// A refusal by Yard Log's rules: the result's fields, and the errors that say why.
     Refused { fields: Value, errors: Vec<Value> },
+    /// A result reached only in part: its outcome and fields, and the errors that say what was
+    /// left undone. It exits 1, as a refusal does.
+    Partial {
+        outcome: &'static str,
+        fields: Value,
+        errors: Vec<Value>,
+    },
 }
 
 impl Failure {
@@ -49,7 +56,12 @@ impl Failure {
                 Finished::usage()
             }
             Self::Stopped(stop) => stop.exit(schema, as_json),
-            Self::Refused { fields, errors } => refuse(schema, fields, errors, as_json),
+            Self::Refused { fields, errors } => refuse(schema, "refused", fields, errors, as_json),
+            Self::Partial {
+                outcome,
+                fields,
+                errors,
+            } => refuse(schema, outcome, fields, errors, as_json),
         }
     }
 }
@@ -75,19 +87,26 @@ pub fn end(
     }
 }
 
-/// Prints a refusal's result, or its reasons for a person, and exits 1.
-fn refuse(schema: &str, fields: Value, errors: Vec<Value>, as_json: bool) -> Finished {
-    let finished = Finished::with(ExitCode::FAILURE, "refused", &errors);
+/// Prints the result of a refusal, or of a result reached in part, with its `outcome`, or its
+/// reasons for a person, and exits 1.
+fn refuse(
+    schema: &str,
+    outcome: &'static str,
+    fields: Value,
+    errors: Vec<Value>,
+    as_json: bool,
+) -> Finished {
+    let finished = Finished::with(ExitCode::FAILURE, outcome, &errors);
     let lines: Vec<String> = errors
         .iter()
         .filter_map(|error| error["message"].as_str())
         .map(ToOwned::to_owned)
         .collect();
     if as_json {
-        json::print(&json::result(schema, "refused", fields, errors));
+        json::print(&json::result(schema, outcome, fields, errors));
     } else {
         for line in &lines {
-            outln!("refused: {line}");
+            outln!("{outcome}: {line}");
         }
     }
     for line in lines {
