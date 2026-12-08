@@ -67,7 +67,7 @@ pub fn replay(home: &Home, key: &str, mut each: impl FnMut(Logged<'_>)) -> Recei
         if receipts.contains(receipt.as_ref()) != Ok(false) {
             continue;
         }
-        receipts.keep(receipt.as_ref());
+        receipts.keep(receipt.as_ref(), line["stage"].as_str());
         let open = strings(&line["submissions"]);
         each(Logged {
             event,

@@ -1,6 +1,8 @@
-//! The guards over this repository's own source: its spelling, change files, test names and
-//! modules, source limits, the ports it reaches the outside through, and the binary it ships.
+//! The guards over this repository's own source: its agent guide's size, its spelling, change
+//! files, test names and modules, source limits, the ports it reaches the outside through, and the
+//! binary it ships.
 
+mod agents_budget;
 mod american_english;
 mod change_files;
 mod citations;

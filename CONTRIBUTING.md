@@ -112,6 +112,7 @@ cargo nextest run --workspace
 cargo run -q -p loft-cli -- fmt --check
 cargo run -q -p loft-cli -- check --fail-on warning
 cargo run -q -p loft-cli -- reconcile --fail-on warning
+python3 -m unittest discover -s scripts/agent-review
 ```
 
 Building needs Rust 1.97 or newer, `cargo install cargo-nextest --locked` provides the test
@@ -121,11 +122,16 @@ On `main`, which carries only published states, CI also runs `loft verify`.
 Every commit stays green. Open pull requests against `develop`; `main` carries released, published
 states only.
 
+Before a person is asked to review it, a change passes the agent review that
+[`docs/contributing/review.md`](docs/contributing/review.md) describes, two read-only reviewers
+run by `scripts/agent-review/review.py`, and the pull request template records the round. Where a
+reviewer cannot run for you, say so in the template instead of leaving its row empty.
+
 ## Releases
 
 Releases are cut by the maintainer: a tag `vX.Y.Z` on `main` runs the release workflow, which
 publishes the crates to crates.io and the prebuilt binaries to npm after the maintainer approves
-it. `AGENTS.md` lists the steps.
+it. `docs/contributing/releasing.md` lists the steps.
 
 ## Public by default
 

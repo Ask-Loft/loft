@@ -43,6 +43,7 @@ jobs:
       - run: scripts/deslop.sh install
       - run: scripts/deslop.sh
       - run: cargo nextest run --workspace
+      - run: python3 -m unittest discover -s scripts/agent-review
       - run: cargo run -q -p loft-cli -- fmt --check
       - run: cargo run -q -p loft-cli -- check --fail-on warning
       - run: cargo run -q -p loft-cli -- reconcile --fail-on warning
