@@ -71,6 +71,10 @@ change, or v1 reverts it.
 - `crates/loft-cli` is the `loft` binary and owns nothing the library could own.
 - `crates/software-plant` is the Software Plant: simulators of the external systems Loft depends
   on, for tests only. It is never published and never a dependency of a published crate.
+- `crates/plant-quality-gate` is the quality gate, `cargo gate`, a part of the Software Plant: it
+  runs the checks CI runs on every branch, in full or focused on a branch's changes. It reaches
+  git through `loft-ports` and runs the developer's toolchain as CI does. It is never published
+  and never a dependency of a published crate.
 - None of these ever depends on a crate of the private Loft server. That boundary is the license
   boundary.
 - Identifiers are typed domain IDs — `ProductId`, `FeatureGroupId`, `FeatureId`,
@@ -250,6 +254,12 @@ simulator from the Software Plant in front of the unchanged binary under test:
   in `BROWSER`. Visiting, it requests the address it is given and follows each redirect, as a
   person who consents does; absent, it fails as a browser that cannot be opened. It records
   each address it was given.
+- **the developer's toolchain**: the quality gate runs `cargo`, `npm`, `claude`, `deslop-please`
+  and `scripts/deslop.sh`. `software_plant::ToolchainScenario` scripts each program's answer by
+  the longest matching start of its arguments; `install` puts the simulator under each program's
+  name first on a search path, and `place` puts it at a path such as `scripts/deslop.sh`. It
+  records each call, and an unscripted call exits 2 naming itself. The gate's tests in
+  `crates/plant-quality-gate/tests/` run the unchanged gate in front of it.
 
 The command event, the update check and every request to a remote reach the network only
 through the network client (`crates/loft-cli/src/machine/network.rs`), which accepts plain
@@ -358,7 +368,9 @@ The thinking behind the Software Plant is at <https://askloft.ai/vision>.
 - Open pull requests against `develop`. `main` carries released, published states only.
 - Publish on `main` only, as part of a release (see Releasing).
 - Preserve unrelated worktree changes.
-- Before every commit of code, run what CI runs, and fix any failure before committing:
+- Before every commit of code, run what CI runs, `cargo gate`, and fix any failure before
+  committing. It runs, from the top directory and in CI's order, the commands of CI's `rust`,
+  `architecture`, `page` and `plugin` jobs that run on every branch:
 
   ```sh
   cargo fmt --all -- --check
@@ -370,12 +382,22 @@ The thinking behind the Software Plant is at <https://askloft.ai/vision>.
   cargo run -q -p loft-cli -- reconcile --fail-on warning
   ```
 
-  Install the runner with `cargo install cargo-nextest --locked`, and the architecture check with
-  `scripts/deslop.sh install`. nextest runs no doctests, and
-  the crates have none; one added later brings `cargo test --workspace --doc` into this list and
-  CI with it.
+  then the page's tests and type check and the plugin's validation and tests. It runs every step,
+  then names each that failed; `cargo gate --dry-run` prints the steps and runs none. The gate
+  installs nothing: a missing tool fails its step with the command that installs it. Install the
+  runner with `cargo install cargo-nextest --locked`, the architecture check with
+  `scripts/deslop.sh install`, and the page's packages with `npm ci` in
+  `crates/loft-cli/yard-page-tests`. `crates/plant-quality-gate/tests/ci.rs` holds its steps to
+  `.github/workflows/ci.yml`: a step added to CI joins the gate in the same change. nextest runs
+  no doctests, and the crates have none; one added later brings `cargo test --workspace --doc`
+  into CI and the gate with it.
 - For docs-only work, run only the checks relevant to the changed documents.
-- For a focused loop, use `cargo nextest run -p <crate> <test-name>`.
+- For a focused loop, use `cargo gate --focused`: it runs only the steps and tests the branch's
+  changes since its merge base with `develop` reach (`--base <branch>` names another), and
+  prints why it skips each step it skips. `cargo gate --group in-process` runs only the tests
+  that start no process, those of `loftspec`, `yardlog` and `loft-common`, in seconds;
+  `--group process` runs the rest. Both combine with `--focused`. For one test, use
+  `cargo nextest run -p <crate> <test-name>`.
 - Run the workspace suite at most once per commit, and never in a loop: a branch's commits are
   not re-tested one by one, and no two workspace runs share a machine at once, however many agents
   are working. A review reads the diff; it builds and tests nothing and creates no worktree.
