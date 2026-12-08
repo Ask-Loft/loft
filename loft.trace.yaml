@@ -24033,6 +24033,18 @@ links:
       - file: "crates/loftspec-store/tests/git_contract/base.rs"
         name: "the_simulator_answers_each_call_of_a_base_read_as_real_git_does"
         body: 278d0a15a88e990d60f96bcea98678e88db131f49953c0f9d0c7973edd05d9fe
+  - node: 01a255f9-8e83-77b7-a700-00963879e566
+    reviewed: aa2ab481c5be3717da5b579378a6982042ae89f9d124a4ed1dccca72c290574e
+    tests:
+      - file: "crates/software-plant/tests/git_base.rs"
+        name: "diff_name_only_prints_in_gits_order_each_path_the_scenario_gives_as_changed_since_the_commit"
+        body: 01d3186a7aa1c9c29fd929a767785919e99a352735cbc92aad72fc8313eb5be5
+  - node: 01a255f9-8e83-77b7-a700-00974e45d869
+    reviewed: 2b4310144dbc093c6715310a164b07dfd937648fec198fd4d9aa291cbf820d01
+    tests:
+      - file: "crates/software-plant/tests/git_base.rs"
+        name: "diff_name_only_exits_128_with_gits_bad_object_message_for_a_commit_the_scenario_does_not_name"
+        body: 299b52c263363c91a3dcb2b25e3d681d92b05c35ed941ba45dc4f034ee3436ba
   - node: 01a16571-d769-7590-94aa-978297cb7f3b
     reviewed: 669d738cc4d0936a92e5707438fce26eb6bf0cc8a71a08f326d28a4272690a07
     tests:

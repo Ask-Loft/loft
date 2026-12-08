@@ -23,6 +23,8 @@ pub enum BaseCall {
     LockWritten,
     /// `git log --reverse --format=%H -- loft.lock.json`
     LockHistory,
+    /// `git diff --name-only --no-renames -z <commit> HEAD`
+    Changed,
 }
 
 /// What `git merge-base HEAD <revision>` gives a revision, and the files of that commit.
@@ -34,6 +36,9 @@ pub struct Base {
     /// The commit's files, in the order git lists them.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub files: Vec<BaseFile>,
+    /// The paths that differ between the commit and HEAD, each from the top level.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub changed: Vec<String>,
 }
 
 /// One file of a base commit: its mode, its object id, its path from the top level and its text.
@@ -54,6 +59,7 @@ impl GitScenario {
         let base = Base {
             commit: Some(commit.to_owned()),
             files: Vec::new(),
+            changed: Vec::new(),
         };
         self.repository_mut()
             .bases
@@ -83,6 +89,7 @@ impl GitScenario {
         let base = Base {
             commit: None,
             files: Vec::new(),
+            changed: Vec::new(),
         };
         self.repository_mut()
             .bases
@@ -109,6 +116,22 @@ impl GitScenario {
     }
 }
 
+impl GitScenario {
+    /// The same repository in which `paths`, each from the top level, differ between the commit
+    /// that `revision` gives and HEAD.
+    #[must_use]
+    pub fn changed_since(mut self, revision: &str, paths: &[&str]) -> Self {
+        let base = self
+            .repository_mut()
+            .bases
+            .get_mut(revision)
+            .expect("a base for the revision");
+        base.changed
+            .extend(paths.iter().map(|path| (*path).to_owned()));
+        self
+    }
+}
+
 /// The call the arguments make and its operands, after any `-C` pairs were taken off.
 pub(super) fn parse<'a>(rest: &[&'a str]) -> Option<(BaseCall, Vec<&'a str>)> {
     match rest {
@@ -122,6 +145,9 @@ pub(super) fn parse<'a>(rest: &[&'a str]) -> Option<(BaseCall, Vec<&'a str>)> {
         ["log", "-1", "--format=%H", "--", LOCK] => Some((BaseCall::LockWritten, Vec::new())),
         ["log", "--reverse", "--format=%H", "--", LOCK] => {
             Some((BaseCall::LockHistory, Vec::new()))
+        }
+        ["diff", "--name-only", "--no-renames", "-z", commit, "HEAD"] => {
+            Some((BaseCall::Changed, vec![*commit]))
         }
         _ => None,
     }
@@ -155,6 +181,7 @@ pub(super) fn answer(
                 .as_ref()
                 .map_or_else(String::new, |commit| format!("{commit}\n")),
         ),
+        BaseCall::Changed => changed(repository, operands[0]),
         BaseCall::LockHistory => {
             let mut out = String::new();
             for commit in &repository.lock_history {
@@ -190,6 +217,26 @@ fn list_tree(repository: &Repository, commit: &str, pathspecs: &[&str]) -> Reply
             .strip_prefix(&repository.prefix)
             .unwrap_or(&file.path);
         out.extend_from_slice(format!("{} blob {}\t{path}\0", file.mode, file.object).as_bytes());
+    }
+    Reply::ok(out)
+}
+
+/// The paths that differ between `commit` and HEAD, sorted by their bytes as git sorts them,
+/// each ended by a NUL.
+fn changed(repository: &Repository, commit: &str) -> Reply {
+    let Some(base) = repository
+        .bases
+        .values()
+        .find(|base| base.commit.as_deref() == Some(commit))
+    else {
+        return Reply::fail(128, format!("fatal: bad object {commit}\n"));
+    };
+    let mut paths: Vec<&String> = base.changed.iter().collect();
+    paths.sort();
+    let mut out = Vec::new();
+    for path in paths {
+        out.extend_from_slice(path.as_bytes());
+        out.push(0);
     }
     Reply::ok(out)
 }
