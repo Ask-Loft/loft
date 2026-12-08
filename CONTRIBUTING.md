@@ -7,7 +7,7 @@ agents alike; this page is the short version.
 
 The contract is this repository's own specification in `spec/`, written in the Loft
 Specification Format. A change of behavior changes `spec/` in the same pull request as the
-code: write the new Requirements and criteria without keys, run `loft fmt` to mint them, and keep
+code, in a commit of its own before the code that meets it: write the new Requirements and criteria without keys, run `loft fmt` to mint them, and keep
 `loft check --fail-on warning` clean. A decision is added in the state that is true, `proposed` or
 `accepted`. When code and `spec/` disagree, `spec/` wins unless the change is to the contract.
 
@@ -27,6 +27,9 @@ add have keys and no labels until then.
   ignored.
 - `cargo run -p plant-unused-exports` reports each item an internal crate exports and no code
   uses; it needs the rust-analyzer that `rust-toolchain.toml` installs.
+- `cargo run -p plant-branch-rules` holds a branch's commits to the rules of the history: a
+  commit of `spec/` changes nothing else and comes before the branch's code, and only a release
+  adds an entry to `CHANGELOG.md`.
 - Tests never reach git or the clock directly. They put a simulator from the Software Plant
   (`crates/software-plant`) in front of the unchanged `loft` binary; only a contract suite runs the
   real system.

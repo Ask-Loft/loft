@@ -14,8 +14,8 @@ The normative state is the one `loft.lock.json` pins: the state root of `spec/` 
 publish on `main`, which `loft verify` recomputes and CI checks there. Edits to `spec/` on
 `develop` and on feature branches are candidates that the next publish makes normative.
 
-- Change the specification in `spec/` in the same pull request as the code, and before the code
-  in the history: a commit of the specification, then the code that meets it.
+- Change `spec/` in the same pull request as the code, in a commit of its own before the code that
+  meets it; the branch check (`plant-branch-rules`) holds both.
 - Write new nodes without keys and run `loft fmt`, which mints them. Labels (`RQ-12`, `AC-40`)
   are allocated only by `loft publish` on `main`; a node added since the last publish has a key
   and no label.
@@ -33,10 +33,10 @@ rules, and this repository leads them (the accepted decision ADR-19). Change sha
 through `spec/`. An intended difference from v1 is an entry of `testdata/v1/divergences.json` in
 the same pull request, naming its rule, condition, direction and the criteria or decisions in
 `decidedBy`. `crates/loftspec/tests/interop/v1/parity.rs` compares loftspec with `v1-lint.json`
-and `v1-ears.json` beside each public v1 export under `testdata/v1/`. Those files
-are written only by a v1 implementation; never edit or regenerate them to make a failure
-disappear. When v1's output changes, the files are rewritten from v1 after `spec/` adopts the
-change, or v1 reverts it.
+and `v1-ears.json` beside each public v1 export under `testdata/v1/`. Only a v1 implementation
+writes those files, and `outputs.rs` beside `parity.rs` holds each to its SHA-256 in
+`testdata/v1/outputs.sha256`. When v1's output changes, the files are rewritten from v1 after
+`spec/` adopts the change, or v1 reverts it, and their sums are recorded in a commit of their own.
 
 ## Repository layout
 
@@ -85,6 +85,10 @@ change, or v1 reverts it.
   `yardlog-store` or a Plant crate exports and no code, tests included, refers to. Use such an
   item or remove it. `loftspec` and `loftspec-store` are public libraries
   and stay out of it. It is never published.
+- `crates/plant-branch-rules` is the branch check, `cargo run -p plant-branch-rules`: it reads,
+  through git, the commits a branch adds since its merge base with `develop`, a pull request's
+  base in CI, or `--base`, and reports each that breaks a rule of the history. It is never
+  published.
 - None of these ever depends on a crate of the private Loft server. That boundary is the license
   boundary.
 - Identifiers are typed domain IDs — `ProductId`, `FeatureGroupId`, `FeatureId`,
@@ -336,8 +340,9 @@ The thinking behind the Software Plant is at <https://askloft.ai/vision>.
   renamed.
 - Describe each change its readers will notice in a change file, `changes/<branch>.md` (one for
   each unrelated change), as `changes/README.md` describes: a kind, a lead of one sentence and at
-  most a short paragraph, with a migration note closing a breaking change. Never edit
-  `CHANGELOG.md` on a branch: a release gathers the change files into it. A guard
+  most a short paragraph, with a migration note closing a breaking change. Only a release adds
+  an entry to `CHANGELOG.md`, gathered from the change files; the branch check fails a branch
+  that adds one for a version it does not set. A guard
   (`crates/loft-cli/tests/guards/change_files.rs`) holds each file to its rules.
 - Link each test to the criterion it verifies in `loft.trace.yaml`, by the criterion's key
   (`loft find <label>` prints it), and run `loft reconcile --accept <label>` once the test is
@@ -421,9 +426,9 @@ The thinking behind the Software Plant is at <https://askloft.ai/vision>.
   Security → Developer Tools. Otherwise macOS assesses each new executable on its first launch,
   about a second for `loft`, and nextest launches every test in a fresh process: the suite then
   spends more than twice the processor time it needs.
-- Run the workspace suite at most once per commit, and never in a loop: a branch's commits are
-  not re-tested one by one, and no two workspace runs share a machine at once, however many agents
-  are working. A review reads the diff; it builds and tests nothing and creates no worktree.
+- Run the workspace suite at most once per commit, never in a loop, and through `cargo gate`,
+  whose test step waits while another gate's runs on the machine: a branch's commits are not
+  re-tested one by one. A review reads the diff; it builds and tests nothing and creates no worktree.
 
 ## Releasing
 
