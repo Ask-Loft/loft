@@ -1,12 +1,14 @@
 // The head of a station's record: its cycle, when it started and ended and how, with the return
-// that started it, the station it came back from, who sent it back and the reason, the prompt for
-// the stage, in a fold kept as the person leaves it; the gate that ended it and who passed it, or
+// that started it, the station it came back from, who sent it back and the prompt for the stage,
+// each issue the return names or else its reason, in a fold kept as the person leaves it; the
+// gate that ended it and who passed it, or
 // the station a return sent it to, who sent it back and why;
 // its time at work, waiting on the person and paused; its revisions and its people; each pause,
 // who or what made it and why, and when it resumed, in which session, host and model; each commit
 // with the lines it added and removed; and its four counts of tokens, which lead to the costs
 // opened at the cycle.
 
+import { blocksByKey } from '../activity/yard-log.js';
 import { h } from '../dom.js';
 import { count, hostName, length, tokens as amount, when, who } from '../format.js';
 import * as kept from '../kept.js';
@@ -54,20 +56,39 @@ function start(cycle, back, titles) {
 }
 
 /**
- * The reason of the return `back` that started `cycle`, the person's prompt for the stage, in a
- * fold open until the person closes it, and kept so through each draw of the page.
+ * An issue a return names: its header, its prompt and the person's own words where they gave any.
+ * @param {any} issue
+ */
+function returnIssue(issue) {
+  const body = issue.version.body;
+  const words = issue.answer?.words?.trim();
+  return h(
+    'li',
+    { class: 'return-issue', dataset: { key: issue.key } },
+    h('strong', {}, body.header ?? issue.id),
+    h('p', { class: 'return-issue-prompt' }, body.prompt),
+    words ? h('p', { class: 'return-issue-words' }, words) : null,
+  );
+}
+
+/**
+ * The person's prompt for the stage that the return `back` started `cycle` with: every issue the
+ * return names, or else its reason, in a fold open until the person closes it, and kept so
+ * through each draw of the page.
  * @param {any} log
  * @param {any} cycle
  * @param {any} back
  */
 function returnReason(log, cycle, back) {
-  if (!back?.reason) return null;
+  const blocks = blocksByKey(log);
+  const issues = (back?.issues ?? []).map((/** @type {string} */ key) => blocks.get(key)).filter(Boolean);
+  if (!issues.length && !back?.reason) return null;
   const key = log?.yardLog?.key;
   return kept.details(
     { path: key ? `${key}/cycle/${cycle.key}/return` : null, open: true },
     { class: 'fold cycle-return' },
-    h('summary', {}, 'Prompt for the stage'),
-    h('p', { class: 'return-reason' }, back.reason),
+    h('summary', {}, issues.length ? `Prompt for the stage: ${count(issues.length, 'issue')}` : 'Prompt for the stage'),
+    issues.length ? h('ol', { class: 'return-issues' }, issues.map(returnIssue)) : h('p', { class: 'return-reason' }, back.reason),
   );
 }
 

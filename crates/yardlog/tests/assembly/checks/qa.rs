@@ -9,12 +9,14 @@ use std::collections::BTreeMap;
 use serde_json::{Value, json};
 use yardlog::YardLog;
 use yardlog::assembly::qa::{Closure, closure, proof};
+use yardlog::codec::ROOT;
 use yardlog::input::read_batch;
 use yardlog::log::{Block, Given};
-use yardlog::record::assembly::Ending;
+use yardlog::record::assembly::{Ending, Return};
 use yardlog::record::body::Body;
 use yardlog::record::datum::Datum;
-use yardlog::record::keys::{BlockKey, RunKey};
+use yardlog::record::keys::{BlockKey, ReturnKey, RunKey};
+use yardlog::record::line::StationId;
 use yardlog::write::Context;
 use yardlog::write::respond::{self, Reply};
 use yardlog::write::runs::{end, start};
@@ -62,17 +64,38 @@ fn raise(log: &mut YardLog, id: &str, issue: &Value, seconds: u64) -> BlockKey {
     log.find(&handle(id)).unwrap().key
 }
 
+/// Sends together at QA a review's issue for each of `prompts`, each asking it, at `seconds`.
+fn raise_all<const N: usize>(log: &mut YardLog, prompts: [&str; N], seconds: u64) -> [BlockKey; N] {
+    let ids: [String; N] = std::array::from_fn(|at| format!("issue-{at}"));
+    let questions: Vec<Value> = (ids.iter().zip(prompts))
+        .map(|(id, prompt)| {
+            json!({"id": id, "kind": "question", "stage": "qa", "prompt": prompt,
+                   "header": "Issue", "issue": {"review": prompt}})
+        })
+        .collect();
+    send(log, &Value::Array(questions), seconds);
+    ids.map(|id| log.find(&handle(&id)).unwrap().key)
+}
+
 /// The person answers the issue `key` with the station titled `label` at `seconds`.
 fn pick(log: &mut YardLog, key: BlockKey, label: &str, seconds: u64) {
-    let reply = Reply {
-        block: key,
-        given: Given::Answer {
-            chosen: vec![label.to_owned()],
-            words: None,
-            notes: None,
-        },
-    };
-    respond::answer_with(log, &[reply], &person(Channel::Page, seconds), &facts()).unwrap();
+    answer_together(log, &[(key, label, None)], seconds);
+}
+
+/// The person answers together, at `seconds`, each issue of `picks` with the station titled as it
+/// names, and with the words beside it where it gives any.
+fn answer_together(log: &mut YardLog, picks: &[(BlockKey, &str, Option<&str>)], seconds: u64) {
+    let replies: Vec<Reply> = (picks.iter())
+        .map(|(key, label, words)| Reply {
+            block: *key,
+            given: Given::Answer {
+                chosen: vec![(*label).to_owned()],
+                words: words.map(str::to_owned),
+                notes: None,
+            },
+        })
+        .collect();
+    respond::answer_with(log, &replies, &person(Channel::Page, seconds), &facts()).unwrap();
 }
 
 /// Records the `loft` view `view` as `id` at QA, its report `report`, at `seconds`.
@@ -148,7 +171,7 @@ fn an_issue_answered_with_a_station_before_qa_ends_qa_s_cycle_as_sent_back_there
         ("qa", "build"),
         "{back:?}"
     );
-    assert_eq!(back.issue, Some(key));
+    assert_eq!(back.issues, [key]);
     assert_eq!(back.rejection, None);
     assert_eq!(back.reason, "The shelf sags.");
     let qa = (assembly.cycles.iter())
@@ -162,6 +185,116 @@ fn an_issue_answered_with_a_station_before_qa_ends_qa_s_cycle_as_sent_back_there
     let assembly = kept.assembly().unwrap();
     assert_eq!(assembly.current().unwrap().station.as_str(), "qa");
     assert_eq!(assembly.returns.len(), 0);
+}
+
+#[test]
+fn issues_answered_together_with_stations_before_qa_send_the_assembly_back_once_to_the_earliest_naming_each()
+ {
+    let prompts = [
+        "The shelf sags.",
+        "The legs wobble.",
+        "The label is the build's own.",
+    ];
+    let mut log = at_qa();
+    let [sag, wobble, label] = raise_all(&mut log, prompts, 10);
+    let picks = [
+        (sag, "Build", None),
+        (wobble, "Build", None),
+        (label, "QA", None),
+    ];
+    answer_together(&mut log, &picks, 11);
+    let assembly = log.assembly().unwrap();
+    assert_eq!(assembly.current().unwrap().station.as_str(), "build");
+    assert_eq!(assembly.returns.len(), 1, "{:?}", assembly.returns);
+    let back = &assembly.returns[0];
+    assert_eq!((back.from.as_str(), back.to.as_str()), ("qa", "build"));
+    assert_eq!(back.issues, [sag, wobble]);
+    let qa = (assembly.cycles.iter())
+        .find(|cycle| cycle.station.as_str() == "qa")
+        .unwrap();
+    assert_eq!(qa.end.as_ref().unwrap().how, Ending::Returned(back.key));
+
+    let mut log = at_qa();
+    let [sag, wobble, label] = raise_all(&mut log, prompts, 10);
+    let picks = [
+        (sag, "Build", None),
+        (wobble, "Specify", None),
+        (label, "Build", None),
+    ];
+    answer_together(&mut log, &picks, 11);
+    let assembly = log.assembly().unwrap();
+    assert_eq!(assembly.current().unwrap().station.as_str(), "specify");
+    assert_eq!(assembly.returns.len(), 1, "{:?}", assembly.returns);
+    let back = &assembly.returns[0];
+    assert_eq!((back.from.as_str(), back.to.as_str()), ("qa", "specify"));
+    assert_eq!(back.issues, [sag, wobble, label]);
+}
+
+#[test]
+fn the_return_s_reason_gives_each_issue_it_names_by_its_prompt_followed_by_the_person_s_words() {
+    let mut log = at_qa();
+    let [sag, wobble] = raise_all(&mut log, ["The shelf sags.", "The legs wobble."], 10);
+    let picks = [
+        (sag, "Build", Some("Use a thicker board.")),
+        (wobble, "Build", None),
+    ];
+    answer_together(&mut log, &picks, 11);
+    let back = log.assembly().unwrap().returns.last().unwrap();
+    assert_eq!(
+        back.reason,
+        "The shelf sags.\n\nUse a thicker board.\n\nThe legs wobble."
+    );
+}
+
+/// `log` written to its files and read back from them.
+fn read_back(log: &YardLog) -> YardLog {
+    let files: BTreeMap<String, String> = log.files().into_iter().collect();
+    YardLog::read(files[ROOT].as_bytes(), |name| {
+        files.get(name).map(|text| text.clone().into_bytes())
+    })
+    .unwrap()
+}
+
+#[test]
+fn a_return_recorded_naming_only_the_first_of_the_issues_answered_with_it_reads_as_naming_each() {
+    let prompts = ["The shelf sags.", "The legs wobble.", "The label is wrong."];
+    let mut log = at_qa();
+    let [sag, wobble, label] = raise_all(&mut log, prompts, 10);
+    let picks = [
+        (sag, "Build", None),
+        (wobble, "Build", None),
+        (label, "QA", None),
+    ];
+    answer_together(&mut log, &picks, 11);
+    log.root.assembly.as_mut().unwrap().returns[0].issues = vec![sag];
+    let read = read_back(&log);
+    assert_eq!(read.assembly().unwrap().returns[0].issues, [sag, wobble]);
+
+    let mut log = at_qa();
+    let [sag, wobble, label] = raise_all(&mut log, prompts, 10);
+    let picks = [
+        (sag, "Build", None),
+        (wobble, "Specify", None),
+        (label, "Build", None),
+    ];
+    answer_together(&mut log, &picks, 11);
+    // An earlier `loft` sent it back to Build for the first issue, then from there to Specify
+    // for the second, and named nothing for the third.
+    let returns = &mut log.root.assembly.as_mut().unwrap().returns;
+    let build = StationId::parse("build").unwrap();
+    let later = Return {
+        key: ReturnKey::mint(),
+        from: build.clone(),
+        issues: vec![wobble],
+        ..returns[0].clone()
+    };
+    returns[0].to = build;
+    returns[0].issues = vec![sag];
+    returns.push(later);
+    let read = read_back(&log);
+    let returns = &read.assembly().unwrap().returns;
+    assert_eq!(returns[0].issues, [sag, label]);
+    assert_eq!(returns[1].issues, [wobble]);
 }
 
 #[test]

@@ -227,6 +227,7 @@ function returnFold(shown) {
 
 test("a cycle that a return started names the station it was sent back from and who sent it back, and shows the return's reason in a fold that is open until the person closes it", () => {
   const made = delivered();
+  delete made.assembly.returns[1].issues;
   kept.begin(made.log);
   const shown = view(made, 'build', 'c7').shown;
   root().replaceChildren(shown);
@@ -424,6 +425,10 @@ test('each issue shows what it stands on, the station the person sent it to, and
   made.blocks.review.closure = { by: 'view', view: made.blocks.findings.key };
   const closed = view(made, 'qa', 'c8').shown.querySelectorAll('.qa-issues li.issue')[1];
   assert.match(closed.querySelector('.issue-facts').textContent, /closed by a later findings view without its finding\.$/);
+  // A return that carries several issues sends each of them to its station.
+  made.assembly.returns[1].issues.push(made.blocks.review.key);
+  const together = view(made, 'qa', 'c8').shown.querySelectorAll('.qa-issues li.issue')[1];
+  assert.match(together.querySelector('.issue-facts').textContent, /; sent to Build; /);
 });
 
 test('the ship request shows what approving it does, with the control to approve or reject it', () => {

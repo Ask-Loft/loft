@@ -183,7 +183,8 @@ fn assembly_fields(body: &Body, fields: &mut Map<String, Value>) {
     }
 }
 
-fn issue(issue: &Issue) -> Value {
+/// What the issue `issue` stands on.
+pub fn issue(issue: &Issue) -> Value {
     match issue {
         Issue::Run(run) => json!({ "run": run.to_string() }),
         Issue::Finding { view, rule, node } => {

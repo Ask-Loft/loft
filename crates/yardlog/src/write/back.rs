@@ -90,7 +90,7 @@ pub fn back(log: &mut YardLog, back: &Back, facts: &Facts) -> Result<(ReturnKey,
         to,
         reason: back.reason.clone(),
         rejection: None,
-        issue: None,
+        issues: Vec::new(),
     };
     let assembly = log.root.assembly.as_deref_mut().expect("checked above");
     crate::assembly::advance::send_back(assembly, ret, &act, facts);
