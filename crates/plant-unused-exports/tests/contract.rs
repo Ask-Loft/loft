@@ -52,7 +52,15 @@ fn workspace() -> Scratch {
          pub trait Sized2 {\n    fn area(&self) -> u8;\n}\n\n\
          impl Sized2 for Shape {\n    fn area(&self) -> u8 {\n        self.width\n    }\n}\n\n\
          impl Shape {\n    pub fn tested(&self) {}\n}\n\n\
-         #[cfg(test)]\nmod tests {\n    #[test]\n    fn tested() {\n        super::used().tested();\n    }\n}\n",
+         #[cfg(test)]\nmod tests {\n    #[test]\n    fn tested() {\n        super::used().tested();\n    }\n}\n\n\
+         mod lone;\n\npub use lone::{Lonely, quiet};\n",
+    );
+    // Items that only their own definitions, implementation block and re-export name.
+    write(
+        &root,
+        "crates/shapes/src/lone.rs",
+        "pub struct Lonely;\n\nimpl Lonely {\n    pub fn make() -> Self {\n        Lonely\n    }\n}\n\n\
+         pub fn quiet(n: u8) -> u8 {\n    if n == 0 { 0 } else { quiet(n - 1) }\n}\n",
     );
     write(
         &root,
@@ -63,19 +71,24 @@ fn workspace() -> Scratch {
 }
 
 #[test]
-fn rust_analyzer_s_index_of_a_workspace_gives_its_one_unused_export() {
+fn rust_analyzer_s_index_of_a_workspace_gives_the_exports_no_code_uses() {
     let workspace = workspace();
     let index = index_of(&workspace.0).unwrap();
-    let found: Vec<(String, u32, String)> = findings(&index, &["uses"])
+    let source = |path: &str| fs::read_to_string(workspace.0.join(path)).ok();
+    let found: Vec<(String, u32, String)> = findings(&[index], &["uses"], source)
         .into_iter()
         .map(|finding| (finding.path, finding.line, finding.name))
         .collect();
+    let at = |path: &str, line: u32, name: &str| {
+        (format!("crates/shapes/src/{path}"), line, name.to_owned())
+    };
     assert_eq!(
         found,
-        [(
-            "crates/shapes/src/lib.rs".to_owned(),
-            5,
-            "unused".to_owned()
-        )]
+        [
+            at("lib.rs", 5, "unused"),
+            at("lone.rs", 1, "Lonely"),
+            at("lone.rs", 4, "make"),
+            at("lone.rs", 9, "quiet"),
+        ]
     );
 }

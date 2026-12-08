@@ -1,14 +1,15 @@
-//! Which exported items are findings: those of a checked crate that no occurrence refers to,
+//! Which exported items are findings: those of a held crate that no code uses,
 //! apart from the items a trait or a data type's shape gives their use.
 
-use plant_unused_exports::{EXEMPT, Finding, findings};
+use plant_unused_exports::{EXEMPT, Finding};
 use scip::types::symbol_information::Kind;
 
 use crate::index::{Written, function, item, symbol};
 
 /// The names of the findings of `written` over the checked crates.
 fn found(written: Written) -> Vec<String> {
-    findings(&written.index(), EXEMPT)
+    written
+        .findings(EXEMPT)
         .into_iter()
         .map(|finding| finding.name)
         .collect()
@@ -116,7 +117,8 @@ fn an_unused_export_of_each_internal_crate_and_each_plant_crate_is_reported() {
             &function(krate, "lone"),
         )
     });
-    let reported: Vec<String> = findings(&written.index(), EXEMPT)
+    let reported: Vec<String> = written
+        .findings(EXEMPT)
         .into_iter()
         .map(|finding| finding.path)
         .collect();
@@ -219,11 +221,40 @@ fn a_finding_names_the_file_and_the_line_of_the_item_s_name() {
         &function("yardlog", "lone"),
     );
     assert_eq!(
-        findings(&written.index(), EXEMPT),
+        written.findings(EXEMPT),
         [Finding {
             path: "crates/yardlog/src/record.rs".to_owned(),
             line: 12,
             name: "lone".to_owned(),
         }]
     );
+}
+
+#[test]
+fn a_reference_from_the_item_s_own_definition_an_implementation_of_it_or_a_use_item_does_not_use_it()
+ {
+    let path = "crates/yardlog/src/record.rs";
+    let text = "pub use crate::record::Shape;\n\npub struct Shape;\n\nimpl Shape {\n    \
+                pub fn new() -> Shape { Shape }\n}\n\npub fn lone() { lone() }\n";
+    let shape = symbol("yardlog", "Shape#");
+    let lone = symbol("yardlog", "lone().");
+    let written = || {
+        Written::default()
+            .source(path, text)
+            .define(
+                path,
+                3,
+                &item("yardlog", "Shape#", Kind::Struct, "pub struct Shape"),
+            )
+            .define(path, 9, &function("yardlog", "lone"))
+            .refer_at(path, (1, 23), &shape)
+            .refer_at(path, (5, 5), &shape)
+            .refer_at(path, (6, 20), &shape)
+            .refer_at(path, (9, 16), &lone)
+    };
+    assert_eq!(found(written()), ["Shape", "lone"]);
+    let elsewhere = written()
+        .refer("crates/loft-cli/src/main.rs", &shape)
+        .refer("crates/loft-cli/src/main.rs", &lone);
+    assert_eq!(found(elsewhere), Vec::<String>::new());
 }

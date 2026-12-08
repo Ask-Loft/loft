@@ -11,6 +11,7 @@
 //! published crate.
 
 mod analyzer;
+mod inert;
 mod rules;
 
 pub use analyzer::index_of;

@@ -1,6 +1,10 @@
 //! An index written by a test, as rust-analyzer writes one: documents that define symbols, with
-//! their kinds and signatures, and occurrences that refer to them.
+//! their kinds, signatures and spans, occurrences that refer to them, and the text of the files
+//! the references lie in.
 
+use std::collections::HashMap;
+
+use plant_unused_exports::{Finding, findings};
 use scip::types::symbol_information::Kind;
 use scip::types::{Document, Index, Occurrence, Signature, SymbolInformation, SymbolRole};
 
@@ -44,9 +48,12 @@ pub fn function(krate: &str, name: &str) -> Item {
     )
 }
 
-/// An index being written.
+/// An index being written, with the text of its files.
 #[derive(Default)]
-pub struct Written(Index);
+pub struct Written {
+    index: Index,
+    sources: HashMap<String, String>,
+}
 
 impl Written {
     /// Defines `item` in the file `path` at `line`, counted from 1.
@@ -57,6 +64,7 @@ impl Written {
             range: vec![line - 1, 4, 10],
             symbol: item.symbol.clone(),
             symbol_roles: SymbolRole::Definition as i32,
+            enclosing_range: vec![line - 1, 0, line, 0],
             ..Occurrence::default()
         });
         document.symbols.push(SymbolInformation {
@@ -73,36 +81,49 @@ impl Written {
         self
     }
 
-    /// Refers to `symbol` from the file `path`.
+    /// Refers to `symbol` from the file `path`, at its start.
     #[must_use]
-    pub fn refer(mut self, path: &str, symbol: &str) -> Self {
+    pub fn refer(self, path: &str, symbol: &str) -> Self {
+        self.refer_at(path, (1, 0), symbol)
+    }
+
+    /// Refers to `symbol` from the file `path` at `line`, counted from 1, and `column`, from 0.
+    #[must_use]
+    pub fn refer_at(mut self, path: &str, (line, column): (i32, i32), symbol: &str) -> Self {
         self.document(path).occurrences.push(Occurrence {
-            range: vec![0, 0, 1],
+            range: vec![line - 1, column, column + 1],
             symbol: symbol.to_owned(),
             ..Occurrence::default()
         });
         self
     }
 
-    /// The index written.
-    pub fn index(self) -> Index {
-        self.0
+    /// Gives the file `path` the text `text`.
+    #[must_use]
+    pub fn source(mut self, path: &str, text: &str) -> Self {
+        self.sources.insert(path.to_owned(), text.to_owned());
+        self
+    }
+
+    /// The findings over the index written and its files, with `exempt` left out.
+    pub fn findings(self, exempt: &[&str]) -> Vec<Finding> {
+        let sources = self.sources;
+        findings(&[self.index], exempt, |path| sources.get(path).cloned())
     }
 
     /// The document of `path`, added if it is new.
     fn document(&mut self, path: &str) -> &mut Document {
-        let at = self
-            .0
-            .documents
+        let documents = &mut self.index.documents;
+        let at = documents
             .iter()
             .position(|document| document.relative_path == path)
             .unwrap_or_else(|| {
-                self.0.documents.push(Document {
+                documents.push(Document {
                     relative_path: path.to_owned(),
                     ..Document::default()
                 });
-                self.0.documents.len() - 1
+                documents.len() - 1
             });
-        &mut self.0.documents[at]
+        &mut documents[at]
     }
 }

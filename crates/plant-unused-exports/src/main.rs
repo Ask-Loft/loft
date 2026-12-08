@@ -1,9 +1,9 @@
 //! `cargo run -p plant-unused-exports`: indexes the workspace with rust-analyzer and reports each
 //! item an internal crate exports and no code uses, exiting 1 while any remains.
 
-use std::io;
 use std::path::Path;
 use std::process::ExitCode;
+use std::{fs, io};
 
 use plant_unused_exports::{EXEMPT, findings, index_of, report};
 
@@ -16,7 +16,8 @@ fn main() -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
-    match report(&findings(&index, EXEMPT), &mut io::stderr()) {
+    let source = |path: &str| fs::read_to_string(root.join(path)).ok();
+    match report(&findings(&[index], EXEMPT, source), &mut io::stderr()) {
         Ok(true) => ExitCode::SUCCESS,
         Ok(false) | Err(_) => ExitCode::FAILURE,
     }

@@ -797,8 +797,10 @@ dependencies = [
 name = "plant-unused-exports"
 version = "2.4.4"
 dependencies = [
+ "proc-macro2",
  "protobuf",
  "scip",
+ "syn 2.0.119",
 ]
 
 [[package]]

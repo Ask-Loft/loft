@@ -13,8 +13,10 @@ publish = false
 autotests = false
 
 [dependencies]
+proc-macro2.workspace = true
 protobuf.workspace = true
 scip.workspace = true
+syn.workspace = true
 
 [lints]
 workspace = true
