@@ -1,7 +1,7 @@
 key: 01a25768-26e4-76f4-b47b-608377d0747c
 slug: check-a-branch-s-history
 name: "Check a branch's history"
-body: "The branch check reads the commits a branch adds to its base and holds them to the rules of this repository's history that no single tree shows: a change of the specification is committed alone, a branch commits its specification before the code that meets it, and only a release writes a version's entry in `CHANGELOG.md`. CI runs it on each pull request, against the pull request's base, and the quality gate runs it against `develop`."
+body: "The branch check reads the commits a branch adds to its base and holds them to the rules of this repository's history that no single tree shows: a change of the specification is committed alone, a branch commits its specification before the code that meets it, a rewrite of v1's reference outputs is committed alone, and only a release writes a version's entry in `CHANGELOG.md`. CI runs it on each pull request, against the pull request's base, and the quality gate runs it against `develop` or the base of a focused run."
 realizes:
   - 01a25768-26dd-71c3-acc6-9fad59185978
 mentions:
@@ -32,6 +32,17 @@ requirements:
         name: "A commit that changes a path under `spec/` and a path outside `spec/` other than `loft.trace.yaml` and `loft.lock.json` is reported."
       - key: 01a25768-26e4-76f4-b47b-608b15b318bb
         name: "A commit that changes only paths under `spec/`, `loft.trace.yaml` and `loft.lock.json` is not reported."
+  - key: 01a2577f-bc70-76fd-a98b-9838134d612f
+    statement:
+      form: unwanted
+      if: "a commit changes a v1 reference output under `testdata/v1/` and a path that is not one"
+      system: "the branch check"
+      shall: "report the commit."
+    criteria:
+      - key: 01a2577f-bc70-76fd-a98b-9839026c4eb4
+        name: "A commit that changes a `v1-lint.json` or `v1-ears.json` under `testdata/v1/` and a path other than those outputs and `testdata/v1/outputs.sha256` is reported."
+      - key: 01a2577f-bc70-76fd-a98b-983ab587b3cd
+        name: "A commit that changes only v1 reference outputs and `testdata/v1/outputs.sha256` is not reported."
   - key: 01a25768-26e4-76f4-b47b-608c0cb2bcff
     statement:
       form: unwanted
@@ -40,7 +51,7 @@ requirements:
       shall: "report the first commit that changes code."
     criteria:
       - key: 01a25768-26e4-76f4-b47b-608d26ba2d7b
-        name: "A path under `crates/`, `plugins/`, `npm/`, `scripts/` or `schemas/` is code."
+        name: "A path under `crates/`, `plugins/`, `npm/`, `scripts/` or `schemas/`, and `Cargo.toml`, `Cargo.lock` and `rust-toolchain.toml`, are code."
       - key: 01a25768-26e4-76f4-b47b-608e797aed76
         name: "On a branch whose first commit that changes code comes before its first commit that changes `spec/`, that commit that changes code is reported."
       - key: 01a25768-26e4-76f4-b47b-608f79329c72
