@@ -10,7 +10,8 @@ use std::process::{self, Command};
 use loft_ports::git::Git;
 
 use crate::changes::{changed_paths, top_level};
-use crate::steps::{Need, STEPS, Step};
+use crate::plan::{Planned, plan};
+use crate::steps::Need;
 
 /// What a run of the gate was asked to do.
 #[derive(Debug, Clone, Default)]
@@ -32,15 +33,6 @@ enum Failure {
     Unstarted(io::Error),
 }
 
-/// The step's command as a person would type it from the top directory.
-fn shown(step: &Step) -> String {
-    if step.dir.is_empty() {
-        step.command.to_owned()
-    } else {
-        format!("cd {} && {}", step.dir, step.command)
-    }
-}
-
 /// Whether a program named `name` lies on the search path.
 fn on_search_path(name: &str) -> bool {
     env::var_os("PATH").is_some_and(|path| {
@@ -58,8 +50,9 @@ fn missing(root: &Path, need: Need) -> Option<&'static str> {
     }
 }
 
-/// Runs one step from `root`.
-fn run_step(root: &Path, step: &Step) -> Result<(), Failure> {
+/// Runs one planned step from `root`.
+fn run_step(root: &Path, planned: &Planned) -> Result<(), Failure> {
+    let step = planned.step;
     if let Some(instruction) = missing(root, step.needs) {
         return Err(Failure::Missing(instruction));
     }
@@ -70,7 +63,10 @@ fn run_step(root: &Path, step: &Step) -> Result<(), Failure> {
     } else {
         Command::new(program)
     };
-    command.args(words).current_dir(root.join(step.dir));
+    command
+        .args(words)
+        .args(&planned.extra)
+        .current_dir(root.join(step.dir));
     let home = step.fresh_home.then(|| {
         env::temp_dir().join(format!(
             "plant-quality-gate-{}-{}",
@@ -95,19 +91,24 @@ fn run_step(root: &Path, step: &Step) -> Result<(), Failure> {
 }
 
 /// Lists each failed step with why it failed.
-fn report(err: &mut impl Write, ran: usize, failures: &[(&Step, Failure)]) -> io::Result<()> {
+fn report(err: &mut impl Write, ran: usize, failures: &[(&Planned, Failure)]) -> io::Result<()> {
     if failures.is_empty() {
         return writeln!(err, "cargo gate: all {ran} steps passed");
     }
     writeln!(err, "cargo gate: {} of {ran} steps failed:", failures.len())?;
-    for (step, failure) in failures {
+    for (planned, failure) in failures {
         let why = match failure {
             Failure::Missing(instruction) => format!("missing what it needs; {instruction}"),
             Failure::Exited(Some(code)) => format!("exit status {code}"),
             Failure::Exited(None) => "ended by a signal".to_owned(),
             Failure::Unstarted(error) => format!("could not start: {error}"),
         };
-        writeln!(err, "  {} (`{}`): {why}", step.name, shown(step))?;
+        writeln!(
+            err,
+            "  {} (`{}`): {why}",
+            planned.step.name,
+            planned.shown()
+        )?;
     }
     Ok(())
 }
@@ -132,33 +133,40 @@ pub fn gate(
             return Ok(1);
         }
     };
-    if let Some(base) = &options.focused {
-        match changed_paths(&git, &root, base) {
-            Ok(paths) => writeln!(
-                err,
-                "cargo gate: {} paths changed since `{base}`",
-                paths.len()
-            )?,
+    let changed = match &options.focused {
+        None => None,
+        Some(base) => match changed_paths(&git, &root, base) {
+            Ok(paths) => {
+                writeln!(
+                    err,
+                    "cargo gate: {} paths changed since `{base}`",
+                    paths.len()
+                )?;
+                Some(paths)
+            }
             Err(refusal) => {
                 writeln!(err, "cargo gate: {refusal}")?;
                 return Ok(1);
             }
-        }
+        },
+    };
+    let plan = plan(&root, changed.as_ref());
+    for note in &plan.notes {
+        writeln!(err, "cargo gate: {note}")?;
     }
-    let steps: Vec<&Step> = STEPS.iter().collect();
     if options.dry_run {
-        for step in &steps {
-            writeln!(out, "{}", shown(step))?;
+        for planned in &plan.steps {
+            writeln!(out, "{}", planned.shown())?;
         }
         return Ok(0);
     }
     let mut failures = Vec::new();
-    for step in &steps {
-        writeln!(err, "==> {}", shown(step))?;
-        if let Err(failure) = run_step(&root, step) {
-            failures.push((*step, failure));
+    for planned in &plan.steps {
+        writeln!(err, "==> {}", planned.shown())?;
+        if let Err(failure) = run_step(&root, planned) {
+            failures.push((planned, failure));
         }
     }
-    report(err, steps.len(), &failures)?;
+    report(err, plan.steps.len(), &failures)?;
     Ok(u8::from(!failures.is_empty()))
 }

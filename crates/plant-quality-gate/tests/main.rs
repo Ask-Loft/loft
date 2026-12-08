@@ -9,4 +9,8 @@ mod focus;
 mod git_contract;
 mod invocation;
 mod needs;
+mod nextest_contract;
+mod routes;
 mod run;
+mod selection;
+mod workspace;

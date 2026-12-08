@@ -51,6 +51,20 @@ impl Fixture {
         }
     }
 
+    /// The same repository with a crate directory, holding its manifest, for each of `names`.
+    pub fn with_crates(self, names: &[&str]) -> Self {
+        for name in names {
+            let dir = self.root.join("crates").join(name);
+            fs::create_dir_all(&dir).unwrap();
+            fs::write(
+                dir.join("Cargo.toml"),
+                format!("[package]\nname = \"{name}\"\n"),
+            )
+            .unwrap();
+        }
+        self
+    }
+
     /// The same repository without the installed packages of the page's tests.
     pub fn without_page_packages(self) -> Self {
         fs::remove_dir_all(self.root.join(PAGE_TESTS).join("node_modules")).unwrap();

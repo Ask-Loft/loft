@@ -6,7 +6,9 @@
 
 pub mod changes;
 pub mod ci;
+pub mod plan;
 mod run;
+pub mod selection;
 pub mod steps;
 
 pub use run::{Options, gate};

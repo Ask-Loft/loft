@@ -1,0 +1,189 @@
+//! The workspace as the guards over the path map read it: its crates, which crate depends on
+//! which, and the repository paths each crate's test sources read.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::fs;
+use std::path::{Path, PathBuf};
+
+use plant_quality_gate::selection::Selection;
+
+/// The repository's top directory.
+pub fn root() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../..")
+        .canonicalize()
+        .unwrap()
+}
+
+/// Each crate's directory name and its manifest's text.
+pub fn manifests() -> BTreeMap<String, String> {
+    fs::read_dir(root().join("crates"))
+        .unwrap()
+        .filter_map(|entry| {
+            let dir = entry.unwrap().path();
+            let text = fs::read_to_string(dir.join("Cargo.toml")).ok()?;
+            Some((dir.file_name()?.to_string_lossy().into_owned(), text))
+        })
+        .collect()
+}
+
+/// The value of the manifest's `[package]` `name`.
+pub fn package_name(manifest: &str) -> Option<String> {
+    manifest
+        .lines()
+        .skip_while(|line| line.trim() != "[package]")
+        .find_map(|line| line.trim().strip_prefix("name = "))
+        .map(|name| name.trim_matches('"').to_owned())
+}
+
+/// The crates of the workspace that `manifest` names in any of its dependency tables.
+fn dependencies(manifest: &str, crates: &BTreeSet<String>) -> BTreeSet<String> {
+    let mut table = String::new();
+    let mut found = BTreeSet::new();
+    for line in manifest.lines().map(str::trim) {
+        if line.starts_with('[') {
+            line.clone_into(&mut table);
+        } else if table.contains("dependencies")
+            && let Some(name) = line.split(['=', '.', ' ']).next()
+            && crates.contains(name)
+        {
+            found.insert(name.to_owned());
+        }
+    }
+    found
+}
+
+/// Each crate, with every crate that depends on it, directly or through others, itself included.
+pub fn dependents() -> BTreeMap<String, BTreeSet<String>> {
+    let manifests = manifests();
+    let crates: BTreeSet<String> = manifests.keys().cloned().collect();
+    let depends: BTreeMap<String, BTreeSet<String>> = manifests
+        .iter()
+        .map(|(name, text)| (name.clone(), dependencies(text, &crates)))
+        .collect();
+    crates
+        .iter()
+        .map(|target| {
+            let mut reached = BTreeSet::from([target.clone()]);
+            loop {
+                let more: BTreeSet<String> = depends
+                    .iter()
+                    .filter(|(name, on)| {
+                        !reached.contains(*name) && on.iter().any(|dep| reached.contains(dep))
+                    })
+                    .map(|(name, _)| name.clone())
+                    .collect();
+                if more.is_empty() {
+                    break;
+                }
+                reached.extend(more);
+            }
+            (target.clone(), reached)
+        })
+        .collect()
+}
+
+/// The crates whose tests `selection` runs.
+pub fn selected(selection: &Selection) -> BTreeSet<String> {
+    match selection {
+        Selection::Nothing => BTreeSet::new(),
+        Selection::Workspace => manifests().into_keys().collect(),
+        Selection::Crates { rdeps, packages } => {
+            let dependents = dependents();
+            rdeps
+                .iter()
+                .flat_map(|name| dependents[name].iter().cloned())
+                .chain(packages.iter().cloned())
+                .collect()
+        }
+    }
+}
+
+/// The Rust sources under `dir`, at any depth.
+fn sources(dir: &Path) -> Vec<PathBuf> {
+    let mut found = Vec::new();
+    let Ok(entries) = fs::read_dir(dir) else {
+        return found;
+    };
+    for entry in entries {
+        let path = entry.unwrap().path();
+        if path.is_dir() {
+            found.extend(sources(&path));
+        } else if path.extension().is_some_and(|ext| ext == "rs") {
+            found.push(path);
+        }
+    }
+    found
+}
+
+/// The text between each pair of double quotes in `text` that holds no escape and no space, as
+/// a path does.
+fn literals(text: &str) -> Vec<&str> {
+    text.split('"')
+        .skip(1)
+        .step_by(2)
+        .filter(|literal| !literal.contains(['\\', '\n', ' ']))
+        .collect()
+}
+
+/// Whether a source reads files from the repository's top directory.
+fn reads_the_repository(text: &str) -> bool {
+    (text.contains("CARGO_MANIFEST_DIR") && text.contains(".."))
+        || text.contains("workspace().join")
+}
+
+/// The test sources of the crate in `dir`: its integration tests, and each source of its own
+/// that holds a test.
+fn test_sources(dir: &Path) -> Vec<(PathBuf, String)> {
+    let mut found = Vec::new();
+    for path in sources(&dir.join("tests"))
+        .into_iter()
+        .chain(sources(&dir.join("src")))
+    {
+        let text = fs::read_to_string(&path).unwrap();
+        let tests = path.starts_with(dir.join("tests")) || text.contains("#[test]");
+        if tests && reads_the_repository(&text) {
+            found.push((path, text));
+        }
+    }
+    found
+}
+
+/// The repository paths that `text` names, outside the crate whose directory is `own`: literals
+/// whose first part is an entry of the top directory in `entries`, a file or a path within one.
+fn named_paths<'a>(text: &'a str, entries: &BTreeSet<String>, own: &str) -> Vec<&'a str> {
+    literals(text)
+        .into_iter()
+        .filter(|literal| {
+            let (first, rest) = literal.split_once('/').unwrap_or((literal, ""));
+            entries.contains(first)
+                && (!rest.is_empty() || first.contains('.'))
+                && !literal.starts_with(own)
+        })
+        .collect()
+}
+
+/// Each crate, with the repository paths outside it that its test sources name, each with the
+/// source that names it.
+pub fn reads() -> BTreeMap<String, BTreeSet<(String, String)>> {
+    let root = root();
+    let ignored = ["target", ".git", ".yard", ".loft"];
+    let entries: BTreeSet<String> = fs::read_dir(&root)
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
+        .filter(|name| !ignored.contains(&name.as_str()))
+        .collect();
+    let mut reads = BTreeMap::new();
+    for name in manifests().into_keys() {
+        let own = format!("crates/{name}/");
+        let mut found = BTreeSet::new();
+        for (path, text) in test_sources(&root.join("crates").join(&name)) {
+            let source = path.strip_prefix(&root).unwrap().display().to_string();
+            for literal in named_paths(&text, &entries, &own) {
+                found.insert((literal.to_owned(), source.clone()));
+            }
+        }
+        reads.insert(name, found);
+    }
+    reads
+}
