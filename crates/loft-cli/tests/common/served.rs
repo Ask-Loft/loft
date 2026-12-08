@@ -214,6 +214,18 @@ fn reply(whole: &[u8]) -> Reply {
     }
 }
 
+/// How long a test waits for what it expects to happen in the end. A wait ends as soon as its
+/// condition holds, so this bounds only how long a failing test takes, and it is wide enough
+/// for a machine that runs the whole suite at once.
+pub const PATIENCE: Duration = Duration::from_secs(30);
+
+/// Waits up to [`PATIENCE`] for `done` to hold, and says whether it did. A wait whose limit is
+/// the behavior under test, or that expects `done` never to hold, names its limit to
+/// [`within`] instead.
+pub fn eventually(done: impl FnMut() -> bool) -> bool {
+    within(PATIENCE, done)
+}
+
 /// Waits up to `limit` for `done` to hold, and says whether it did.
 pub fn within(limit: Duration, mut done: impl FnMut() -> bool) -> bool {
     let began = Instant::now();

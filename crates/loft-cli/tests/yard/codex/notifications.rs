@@ -2,12 +2,11 @@
 #![cfg(unix)]
 
 use std::fs;
-use std::time::Duration;
 
 use serde_json::{Value, json};
 use software_plant::codex::{CodexAppServer, NativeThread, Scenario};
 
-use crate::common::served::{Served, within};
+use crate::common::served::{Served, eventually};
 use crate::common::yard::{ASK, Yard, document};
 use crate::yard::codex::{event, hook, state, worker};
 
@@ -49,7 +48,7 @@ fn an_answer_before_the_first_scan_wakes_its_caller_despite_another_readers_fall
     let page = Served::start(&yard, &[]);
     let peer = peer(&yard);
     let _worker = worker(&yard, page.port, peer.path());
-    assert!(within(Duration::from_secs(3), || peer
+    assert!(eventually(|| peer
         .requests()
         .iter()
         .any(|r| r["method"] == "turn/start")));
@@ -118,10 +117,10 @@ fn a_decision_after_normal_turn_end_wakes_an_idle_caller_without_an_agent_wait_l
     let page = Served::start(&yard, &[]);
     let peer = peer(&yard);
     let _worker = worker(&yard, page.port, peer.path());
-    assert!(within(Duration::from_secs(3), || scanned(&peer)));
+    assert!(eventually(|| scanned(&peer)));
     assert_eq!(starts(&peer), 0);
     answer(&yard);
-    assert!(within(Duration::from_secs(3), || starts(&peer) == 1));
+    assert!(eventually(|| starts(&peer) == 1));
     assert_eq!(
         state(&yard)["notifications"]["callers"]["codex-session"]["armed"],
         true
@@ -150,7 +149,7 @@ fn a_lost_acknowledgment_is_checked_against_native_receipts_before_retrying_inpu
         ..Scenario::default()
     });
     let _worker = worker(&yard, page.port, peer.path());
-    assert!(within(Duration::from_secs(3), || {
+    assert!(eventually(|| {
         state(&yard)["notifications"]["deliveries"]
             .as_object()
             .is_some_and(|d| d.values().any(|t| t["progress"] == "accepted"))
@@ -173,7 +172,7 @@ fn acknowledged_delivery_survives_a_worker_restart_without_another_model_input()
     let page = Served::start(&yard, &[]);
     let peer = peer(&yard);
     let mut first = worker(&yard, page.port, peer.path());
-    assert!(within(Duration::from_secs(3), || {
+    assert!(eventually(|| {
         state(&yard)["notifications"]["deliveries"]
             .as_object()
             .is_some_and(|d| d.values().any(|t| t["progress"] == "accepted"))
@@ -182,8 +181,7 @@ fn acknowledged_delivery_survives_a_worker_restart_without_another_model_input()
     first.0.wait().unwrap();
     let before = peer.requests().len();
     let _second = worker(&yard, page.port, peer.path());
-    assert!(within(Duration::from_secs(3), || peer.requests().len()
-        >= before + 5));
+    assert!(eventually(|| peer.requests().len() >= before + 5));
     assert_eq!(starts(&peer), 1);
 }
 
@@ -197,7 +195,7 @@ fn an_unloaded_thread_keeps_its_decision_queued_without_reopening_codex() {
     let page = Served::start(&yard, &[]);
     let peer = CodexAppServer::start(Scenario::default());
     let _worker = worker(&yard, page.port, peer.path());
-    assert!(within(Duration::from_secs(3), || peer
+    assert!(eventually(|| peer
         .requests()
         .iter()
         .filter(|r| r["method"] == "thread/loaded/list")
@@ -229,7 +227,7 @@ fn an_already_read_resolution_is_not_sent_back_to_its_caller() {
     let page = Served::start(&yard, &[]);
     let peer = peer(&yard);
     let _worker = worker(&yard, page.port, peer.path());
-    assert!(within(Duration::from_secs(3), || scanned(&peer)));
+    assert!(eventually(|| scanned(&peer)));
     assert_eq!(starts(&peer), 0);
     assert!(
         state(&yard)["notifications"]["deliveries"]
@@ -261,7 +259,7 @@ fn an_active_native_turn_receives_a_steer_without_any_configuration_overrides() 
         ..Scenario::default()
     });
     let _worker = worker(&yard, page.port, peer.path());
-    assert!(within(Duration::from_secs(3), || peer
+    assert!(eventually(|| peer
         .requests()
         .iter()
         .any(|r| r["method"] == "turn/steer")));
@@ -295,7 +293,7 @@ fn context_reports_delivery_status_and_late_canceled_prompts_cannot_rearm_the_wo
     let page = Served::start(&yard, &[]);
     let peer = peer(&yard);
     let mut running = worker(&yard, page.port, peer.path());
-    assert!(within(Duration::from_secs(3), || {
+    assert!(eventually(|| {
         state(&yard)["notifications"]["deliveries"]
             .as_object()
             .is_some_and(|d| d.values().any(|t| t["progress"] == "accepted"))
@@ -369,7 +367,7 @@ fn an_unavailable_worker_recovers_its_queued_identity_when_the_endpoint_returns(
     let page = Served::start(&yard, &[]);
     let unavailable = CodexAppServer::start(Scenario::default());
     let mut first = worker(&yard, page.port, unavailable.path());
-    assert!(within(Duration::from_secs(3), || {
+    assert!(eventually(|| {
         state(&yard)["notifications"]["deliveries"]
             .as_object()
             .is_some_and(|d| !d.is_empty())
@@ -386,7 +384,7 @@ fn an_unavailable_worker_recovers_its_queued_identity_when_the_endpoint_returns(
     assert_eq!(starts(&unavailable), 0);
     let returned = peer(&yard);
     let _second = worker(&yard, page.port, returned.path());
-    assert!(within(Duration::from_secs(3), || starts(&returned) == 1));
+    assert!(eventually(|| starts(&returned) == 1));
     let requests = returned.requests();
     let delivered = requests
         .iter()

@@ -6,7 +6,6 @@
 
 use std::io::Write as _;
 use std::process::Stdio;
-use std::time::Duration;
 
 use loftspec::codec;
 use serde_json::json;
@@ -18,7 +17,7 @@ use crate::common::remote::calls::call;
 use crate::common::remote::oauth::{named_elsewhere, parameter};
 use crate::common::remote::signed_in::{granted, keep, name_remote};
 use crate::common::remote::{history, signed_in};
-use crate::common::served::within;
+use crate::common::served::eventually;
 use crate::common::tree;
 
 #[test]
@@ -120,9 +119,7 @@ fn set_takes_no_token_as_an_argument_and_never_reads_standard_input() {
         .unwrap();
     let mut stdin = child.stdin.take().unwrap();
     stdin.write_all(b"a-token\n").unwrap();
-    if !within(Duration::from_secs(30), || {
-        child.try_wait().unwrap().is_some()
-    }) {
+    if !eventually(|| child.try_wait().unwrap().is_some()) {
         child.kill().unwrap();
         panic!("`loft remote set` waited on standard input");
     }

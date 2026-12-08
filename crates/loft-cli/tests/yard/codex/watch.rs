@@ -7,7 +7,7 @@ use std::time::Duration;
 use serde_json::{Value, json};
 use yardlog_store::lock;
 
-use crate::common::served::{LOOPBACK, Served, free_port, machine_address, within};
+use crate::common::served::{LOOPBACK, Served, eventually, free_port, machine_address};
 use crate::common::yard::Yard;
 use crate::yard::codex::{Worker, event, hook, watch};
 
@@ -39,8 +39,8 @@ fn a_codex_worker_delivers_activity_and_recovers_a_stopped_page_server() {
     let input = event(&yard, "UserPromptSubmit");
     hook(&yard, &input);
     let mut running = worker(&yard, &input, served.port);
-    assert!(within(Duration::from_secs(5), || !events(&yard).is_empty()));
-    assert!(within(Duration::from_secs(3), || {
+    assert!(eventually(|| !events(&yard).is_empty()));
+    assert!(eventually(|| {
         let state = super::state(&yard);
         state["events"].as_array().unwrap().is_empty()
             && state["in_flight"].as_array().unwrap().is_empty()
@@ -56,7 +56,7 @@ fn a_codex_worker_delivers_activity_and_recovers_a_stopped_page_server() {
     let mut end = event(&yard, "Stop");
     end["last_assistant_message"] = json!("PRIVATE MESSAGE");
     hook(&yard, &end);
-    let recovered = within(Duration::from_secs(10), || {
+    let recovered = eventually(|| {
         events(&yard)
             .iter()
             .any(|event| event["kind"] == "turn.end")
@@ -77,11 +77,7 @@ fn a_codex_worker_delivers_activity_and_recovers_a_stopped_page_server() {
             .contains("PRIVATE")
     );
     hook(&yard, &event(&yard, "SessionEnd"));
-    assert!(within(Duration::from_secs(3), || running
-        .0
-        .try_wait()
-        .unwrap()
-        .is_some()));
+    assert!(eventually(|| running.0.try_wait().unwrap().is_some()));
     assert!(!lock::is_held(&yard.scratch.home().join(".yard/server.lock")).unwrap());
 }
 
@@ -93,17 +89,14 @@ fn a_page_server_a_codex_worker_starts_listens_on_the_loopback_interface_alone()
     hook(&yard, &input);
     let mut running = worker(&yard, &input, port);
     let named = yard.scratch.home().join(".yard/server.json");
-    assert!(within(Duration::from_secs(10), || named.exists()
-        && TcpStream::connect((LOOPBACK, port)).is_ok()));
+    assert!(eventually(
+        || named.exists() && TcpStream::connect((LOOPBACK, port)).is_ok()
+    ));
     let machine = SocketAddr::new(machine_address(), port);
     assert!(TcpStream::connect_timeout(&machine, Duration::from_secs(5)).is_err());
     assert_eq!(yard.home_file("server.json")["listen"], json!([]));
     hook(&yard, &event(&yard, "SessionEnd"));
-    assert!(within(Duration::from_secs(3), || running
-        .0
-        .try_wait()
-        .unwrap()
-        .is_some()));
+    assert!(eventually(|| running.0.try_wait().unwrap().is_some()));
 }
 
 #[test]
@@ -117,14 +110,9 @@ fn codex_workers_are_unique_per_session_and_one_session_end_leaves_the_other_run
         .scratch
         .home()
         .join(".yard/codex/codex-session/worker.lock");
-    assert!(within(Duration::from_secs(3), || held.exists()
-        && lock::is_held(&held).unwrap()));
+    assert!(eventually(|| held.exists() && lock::is_held(&held).unwrap()));
     let mut duplicate = worker(&yard, &input, served.port);
-    assert!(within(Duration::from_secs(3), || duplicate
-        .0
-        .try_wait()
-        .unwrap()
-        .is_some()));
+    assert!(eventually(|| duplicate.0.try_wait().unwrap().is_some()));
     let mut second = input.clone();
     second["session_id"] = json!("second-session");
     hook(&yard, &second);
@@ -133,24 +121,17 @@ fn codex_workers_are_unique_per_session_and_one_session_end_leaves_the_other_run
         .scratch
         .home()
         .join(".yard/codex/second-session/worker.lock");
-    assert!(within(Duration::from_secs(3), || other_lock.exists()
-        && lock::is_held(&other_lock).unwrap()));
+    assert!(eventually(
+        || other_lock.exists() && lock::is_held(&other_lock).unwrap()
+    ));
     hook(&yard, &event(&yard, "SessionEnd"));
-    assert!(within(Duration::from_secs(3), || one
-        .0
-        .try_wait()
-        .unwrap()
-        .is_some()));
+    assert!(eventually(|| one.0.try_wait().unwrap().is_some()));
     assert!(two.0.try_wait().unwrap().is_none());
     assert!(lock::is_held(&other_lock).unwrap());
     assert_eq!(served.get("/api/version").status, 200);
     second["hook_event_name"] = json!("SessionEnd");
     hook(&yard, &second);
-    assert!(within(Duration::from_secs(3), || two
-        .0
-        .try_wait()
-        .unwrap()
-        .is_some()));
+    assert!(eventually(|| two.0.try_wait().unwrap().is_some()));
 }
 
 #[test]
@@ -161,7 +142,7 @@ fn a_resumed_codex_worker_can_start_before_the_other_startup_hook_clears_the_sto
     let input = event(&yard, "SessionStart");
     let mut resumed = worker(&yard, &input, served.port);
     let heard = yard.scratch.home().join(".yard/sessions.json");
-    assert!(within(Duration::from_secs(3), || heard.exists()));
+    assert!(eventually(|| heard.exists()));
     assert_eq!(
         yard.home_file("sessions.json")["codex~codex-session"],
         "2026-01-01T00:00:00Z"
