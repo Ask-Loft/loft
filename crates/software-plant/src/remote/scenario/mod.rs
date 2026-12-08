@@ -337,13 +337,6 @@ impl RemoteScenario {
         self
     }
 
-    /// Dates the remote's publishes from `seconds` after the Unix epoch, a second apart.
-    #[must_use]
-    pub fn publishing_from(mut self, seconds: u64) -> Self {
-        self.publish_from = seconds;
-        self
-    }
-
     /// Serves the metadata documents as `metadata` says.
     #[must_use]
     pub fn metadata(mut self, metadata: Metadata) -> Self {
