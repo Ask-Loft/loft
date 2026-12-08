@@ -399,6 +399,10 @@ The thinking behind the Software Plant is at <https://askloft.ai/vision>.
   `--group process` to the rest; the other steps run as before. Both combine with `--focused`.
   For the in-process tests alone, in seconds, use `cargo nextest run --profile in-process`; for
   one test, `cargo nextest run -p <crate> <test-name>`.
+- On macOS, list the terminal or app you run the tests from under System Settings → Privacy &
+  Security → Developer Tools. Otherwise macOS assesses each new executable on its first launch,
+  about a second for `loft`, and nextest launches every test in a fresh process: the suite then
+  spends more than twice the processor time it needs.
 - Run the workspace suite at most once per commit, and never in a loop: a branch's commits are
   not re-tested one by one, and no two workspace runs share a machine at once, however many agents
   are working. A review reads the diff; it builds and tests nothing and creates no worktree.
