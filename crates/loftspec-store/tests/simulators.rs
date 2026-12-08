@@ -18,9 +18,13 @@ const TAG: &str = "plant-simulator";
 /// The slug of the Software Plant.
 const PLANT: &str = "software-plant";
 
+/// The slug of the Software Plant's Feature Group of simulators, whose Features stand in for
+/// external systems; the Plant's other Features may mention an external system they use.
+const SIMULATORS: &str = "simulators";
+
 /// The contract suite of each simulator, by the slug of its Feature: a test file of the crate
 /// whose port reaches the real system, by its path in the repository.
-const SUITES: [(&str, &str); 7] = [
+const SUITES: [(&str, &str); 8] = [
     (
         "git-simulator",
         "crates/loftspec-store/tests/git_contract/mod.rs",
@@ -48,6 +52,10 @@ const SUITES: [(&str, &str); 7] = [
     (
         "codex-app-server-simulator",
         "crates/loft-cli/src/yard/hosts/codex/delivery/app_server/contract.rs",
+    ),
+    (
+        "toolchain-simulator",
+        "crates/software-plant/tests/toolchain_contract.rs",
     ),
 ];
 
@@ -99,21 +107,20 @@ fn simulators(document: &Document) -> Vec<Simulator> {
             .collect()
     };
     let mut found = Vec::new();
-    for product in &document.products {
-        let plant = product.slug.as_str() == PLANT;
-        for feature in product
-            .feature_groups
-            .iter()
-            .flat_map(|group| &group.features)
-        {
-            let tagged = feature.details.tags.iter().any(|name| name.as_str() == TAG);
-            if plant || tagged {
-                found.push(Simulator {
-                    slug: feature.slug.as_str().to_owned(),
-                    tagged,
-                    mentioned: mentions(feature),
-                });
-            }
+    let features = document.products.iter().flat_map(|product| {
+        product.feature_groups.iter().flat_map(move |group| {
+            let plant = product.slug.as_str() == PLANT && group.slug.as_str() == SIMULATORS;
+            group.features.iter().map(move |feature| (plant, feature))
+        })
+    });
+    for (plant, feature) in features {
+        let tagged = feature.details.tags.iter().any(|name| name.as_str() == TAG);
+        if plant || tagged {
+            found.push(Simulator {
+                slug: feature.slug.as_str().to_owned(),
+                tagged,
+                mentioned: mentions(feature),
+            });
         }
     }
     found

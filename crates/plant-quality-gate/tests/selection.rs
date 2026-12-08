@@ -1,0 +1,148 @@
+//! A focused run selects the tests of each crate that a changed path reaches, and runs a step
+//! that names trigger paths only when a changed path lies under one of them.
+
+use std::fs;
+
+use crate::fixture::Fixture;
+
+const CRATES: &[&str] = &[
+    "loft-cli",
+    "loftspec",
+    "loftspec-store",
+    "yardlog",
+    "plant-quality-gate",
+];
+
+/// The commands of a focused dry run after `paths` changed, and what it wrote on standard error.
+fn focused(name: &str, paths: &[&str]) -> (Vec<String>, String) {
+    Fixture::changed(name, CRATES, paths).dry_run(&["--focused", "--dry-run"])
+}
+
+/// The test step's command among `commands`, if the run makes it.
+fn tests(commands: &[String]) -> Option<&str> {
+    commands
+        .iter()
+        .map(String::as_str)
+        .find(|command| command.starts_with("cargo nextest"))
+}
+
+#[test]
+fn a_changed_path_under_a_crate_selects_the_crate_and_each_crate_that_depends_on_it() {
+    let (commands, _) = focused("crate", &["crates/yardlog/src/lib.rs"]);
+    assert_eq!(
+        tests(&commands),
+        Some(
+            "cargo nextest run --workspace -E 'rdeps(yardlog) | package(loft-cli) | package(plant-quality-gate)'"
+        )
+    );
+}
+
+#[test]
+fn a_changed_path_that_only_loft_cli_s_tests_read_selects_the_tests_of_loft_cli() {
+    let (commands, _) = focused(
+        "loft-cli-only",
+        &[
+            "README.md",
+            "changes/a-change.md",
+            "docs/commands.md",
+            "plugins/claude/loft/hooks/register.tsx",
+            "schemas/check.json",
+            "scripts/deslop.sh",
+        ],
+    );
+    assert_eq!(
+        tests(&commands),
+        Some("cargo nextest run --workspace -E 'package(loft-cli)'")
+    );
+}
+
+#[test]
+fn a_changed_path_that_a_test_source_of_another_crate_reads_also_selects_that_crate() {
+    let (github, _) = focused("readers-github", &[".github/workflows/ci.yml"]);
+    assert_eq!(
+        tests(&github),
+        Some(
+            "cargo nextest run --workspace -E 'package(loft-cli) | package(loftspec) | package(plant-quality-gate)'"
+        )
+    );
+    let (contract, _) = focused("readers-crate", &["crates/loft-cli/tests/main.rs"]);
+    assert_eq!(
+        tests(&contract),
+        Some(
+            "cargo nextest run --workspace -E 'rdeps(loft-cli) | package(loftspec-store) | package(plant-quality-gate)'"
+        )
+    );
+}
+
+#[test]
+fn any_other_changed_path_selects_every_test_of_the_workspace() {
+    for (name, path) in [
+        ("other-spec", "spec/loftspec.yaml"),
+        ("other-lock", "Cargo.lock"),
+        ("other-testdata", "testdata/golden/README.md"),
+        ("other-unknown-crate", "crates/gone/src/lib.rs"),
+    ] {
+        let (commands, _) = focused(name, &["crates/yardlog/src/lib.rs", path]);
+        assert_eq!(
+            tests(&commands),
+            Some("cargo nextest run --workspace"),
+            "{path}"
+        );
+    }
+}
+
+#[test]
+fn a_changed_path_in_a_crate_that_the_workspace_does_not_list_selects_every_test() {
+    let fixture = Fixture::changed("non-member", CRATES, &["crates/outside/src/lib.rs"]);
+    let outside = fixture.root.join("crates/outside");
+    fs::create_dir_all(&outside).unwrap();
+    fs::write(
+        outside.join("Cargo.toml"),
+        "[package]\nname = \"outside\"\n",
+    )
+    .unwrap();
+    let (commands, _) = fixture.dry_run(&["--focused", "--dry-run"]);
+    assert_eq!(tests(&commands), Some("cargo nextest run --workspace"));
+}
+
+#[test]
+fn with_no_changed_path_the_test_step_does_not_run_and_the_gate_says_so() {
+    let (commands, stderr) = focused("unchanged", &[]);
+    assert_eq!(tests(&commands), None);
+    assert!(
+        stderr.contains("no changed path, so the step that runs the tests does not run"),
+        "{stderr}"
+    );
+}
+
+#[test]
+fn the_page_steps_run_in_a_focused_run_only_when_a_changed_path_lies_under_the_page() {
+    let page = |commands: &[String]| {
+        commands
+            .iter()
+            .filter(|command| command.contains("npm"))
+            .count()
+    };
+    let (untouched, stderr) = focused("page-untouched", &["crates/yardlog/src/lib.rs"]);
+    assert_eq!(page(&untouched), 0);
+    assert!(stderr.contains("page-tests left out"), "{stderr}");
+    let (page_code, _) = focused("page-code", &["crates/loft-cli/yard-page/app.js"]);
+    let (page_tests, _) = focused(
+        "page-tests",
+        &["crates/loft-cli/yard-page-tests/unit/a.test.js"],
+    );
+    assert_eq!((page(&page_code), page(&page_tests)), (2, 2));
+}
+
+#[test]
+fn the_plugin_steps_run_in_a_focused_run_only_when_a_changed_path_lies_under_the_plugin() {
+    let plugin = |commands: &[String]| {
+        commands
+            .iter()
+            .filter(|command| command.starts_with("claude"))
+            .count()
+    };
+    let (untouched, _) = focused("plugin-untouched", &["docs/commands.md"]);
+    let (touched, _) = focused("plugin-touched", &["plugins/claude/loft/loft.ts"]);
+    assert_eq!((plugin(&untouched), plugin(&touched)), (0, 2));
+}

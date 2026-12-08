@@ -23,7 +23,7 @@ const ATTEMPTS: usize = 5;
 /// The executable cannot be built or copied.
 #[must_use]
 pub fn git_executable() -> &'static Path {
-    &executables().0
+    &executables()[0]
 }
 
 /// The browser simulator's executable, built and copied as [`git_executable`] is.
@@ -33,19 +33,38 @@ pub fn git_executable() -> &'static Path {
 /// The executable cannot be built or copied.
 #[must_use]
 pub fn browser_executable() -> &'static Path {
-    &executables().1
+    &executables()[1]
 }
 
-/// The simulators' executables, `git` and `browser`, built in one run of Cargo on first use.
-fn executables() -> &'static (PathBuf, PathBuf) {
-    static BUILT: OnceLock<(PathBuf, PathBuf)> = OnceLock::new();
+/// The toolchain simulator's executable, built and copied as [`git_executable`] is.
+///
+/// # Panics
+///
+/// The executable cannot be built or copied.
+#[must_use]
+pub fn toolchain_executable() -> &'static Path {
+    &executables()[2]
+}
+
+/// The simulators' executables, `git`, `browser` and `toolchain`, built in one run of Cargo on
+/// first use.
+fn executables() -> &'static [PathBuf; 3] {
+    const NAMES: [&str; 3] = ["git", "browser", "toolchain"];
+    static BUILT: OnceLock<[PathBuf; 3]> = OnceLock::new();
     BUILT.get_or_init(|| {
         let mut last = None;
         for _ in 0..ATTEMPTS {
-            let [git, browser] = build(["git", "browser"]);
-            match (stable_copy(&git, "git"), stable_copy(&browser, "browser")) {
-                (Ok(git), Ok(browser)) => return (git, browser),
-                (Err(error), _) | (_, Err(error)) => last = Some(error),
+            let built = build(NAMES);
+            let copies: io::Result<Vec<PathBuf>> = built
+                .iter()
+                .zip(NAMES)
+                .map(|(path, name)| stable_copy(path, name))
+                .collect();
+            match copies {
+                Ok(copies) => {
+                    return copies.try_into().expect("one copy for each simulator");
+                }
+                Err(error) => last = Some(error),
             }
         }
         panic!("the simulators cannot be copied: {last:?}")

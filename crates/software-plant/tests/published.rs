@@ -1,4 +1,5 @@
-//! `software-plant` is a dependency of no published crate.
+//! The repository's equipment, `software-plant` and `plant-quality-gate`, is a dependency of no
+//! published crate.
 
 use std::fs;
 use std::path::Path;
@@ -19,8 +20,8 @@ fn shipped_dependencies(manifest: &str) -> Vec<&str> {
     lines
 }
 
-#[test]
-fn no_published_crate_depends_on_software_plant() {
+/// Fails when a published crate of the workspace depends on `name` outside its tests.
+fn assert_no_published_crate_depends_on(name: &str) {
     let mut published = 0;
     for entry in fs::read_dir(CRATES).unwrap() {
         let manifest = entry.unwrap().path().join("Cargo.toml");
@@ -33,12 +34,22 @@ fn no_published_crate_depends_on_software_plant() {
         published += 1;
         let depends = shipped_dependencies(&text)
             .iter()
-            .any(|line| line.starts_with("software-plant"));
+            .any(|line| line.starts_with(name));
         assert!(
             !depends,
-            "{} depends on software-plant",
+            "{} depends on {name}",
             Path::new(&manifest).display()
         );
     }
     assert!(published >= 3, "the published crates are found");
+}
+
+#[test]
+fn no_published_crate_depends_on_software_plant() {
+    assert_no_published_crate_depends_on("software-plant");
+}
+
+#[test]
+fn no_published_crate_depends_on_plant_quality_gate() {
+    assert_no_published_crate_depends_on("plant-quality-gate");
 }

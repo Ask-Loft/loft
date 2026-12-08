@@ -14,9 +14,7 @@ use crate::YardStoreError;
 /// The directory, under the worktree's own git directory, of Yard Log's locks, leases and
 /// journals, as `git rev-parse --git-path` is given it.
 pub const GIT_DIR_NAME: &str = "yard";
-/// The top of the worktree, as an absolute path.
-pub const TOP_LEVEL: [&str; 2] = ["rev-parse", "--show-toplevel"];
-pub use loft_ports::git::{CURRENT_BRANCH, GIT_PATH};
+pub use loft_ports::git::{CURRENT_BRANCH, GIT_PATH, TOP_LEVEL};
 /// The repository's common directory, from the working directory.
 pub const COMMON_DIR: [&str; 2] = ["rev-parse", "--git-common-dir"];
 /// The top of the worktree, the common directory and Yard's directory under the worktree's own

@@ -1,0 +1,80 @@
+key: 01a255f9-8e7c-71ff-b743-e56494b8a9fa
+slug: the-quality-gate-is-a-rust-crate-of-the-software-plant
+title: "The quality gate is a Rust crate of the Software Plant"
+context: "The agent guide listed the checks that CI runs, and agents ran them one at a time by hand. A command that runs them needs tests of its own, and those tests must not reach git or the developer toolchain directly. The Software Plant already simulates git, and its contract suites keep each simulator equal to the real system."
+state:
+  kind: accepted
+  selectedOption: 01a255f9-8e7c-71ff-b743-e5686e891296
+  outcome: "The quality gate is the crate `plant-quality-gate`, run as `cargo gate`, and its tests use the git simulator and the toolchain simulator of the Software Plant."
+drivers:
+  - key: 01a255f9-8e7c-71ff-b743-e56503274e63
+    kind: local
+    label: "One simulator for each system"
+    statement: "Each external system that the repository's code reaches has one simulator, and one contract suite holds it to the real system."
+  - key: 01a255f9-8e7c-71ff-b743-e56623f23055
+    kind: local
+    label: "Held by the architecture check"
+    statement: "deslop-please and the limits on source files hold the code of the quality gate as they hold every crate."
+  - key: 01a255f9-8e7c-71ff-b743-e567e8fb414d
+    kind: local
+    label: "Quick to start"
+    statement: "The first run of the quality gate builds little beyond the gate itself."
+options:
+  - key: 01a255f9-8e7c-71ff-b743-e5686e891296
+    title: "A Rust crate of the Software Plant"
+    description: "A crate `plant-quality-gate` reaches git through `loft-ports`, and its tests use the simulators of the Software Plant."
+  - key: 01a255f9-8e7c-71ff-b743-e5699cc326c0
+    title: "A Python package under scripts"
+    description: "A package of the Python standard library beside the other scripts, tested with fakes of its own."
+  - key: 01a255f9-8e7c-71ff-b743-e56a89513ec3
+    title: "A shell script"
+    description: "A POSIX shell script beside `scripts/deslop.sh`."
+assessments:
+  - option: 01a255f9-8e7c-71ff-b743-e5686e891296
+    driver: 01a255f9-8e7c-71ff-b743-e56503274e63
+    rating: supports
+    rationale: "its tests use the git simulator and a toolchain simulator of the Software Plant"
+  - option: 01a255f9-8e7c-71ff-b743-e5686e891296
+    driver: 01a255f9-8e7c-71ff-b743-e56623f23055
+    rating: supports
+    rationale: "deslop-please reads the crate as it reads every crate"
+  - option: 01a255f9-8e7c-71ff-b743-e5686e891296
+    driver: 01a255f9-8e7c-71ff-b743-e567e8fb414d
+    rating: neutral
+    rationale: "the first run builds `loft-ports` and the gate, but not `loftspec`"
+  - option: 01a255f9-8e7c-71ff-b743-e5699cc326c0
+    driver: 01a255f9-8e7c-71ff-b743-e56503274e63
+    rating: conflicts
+    rationale: "its tests need a second fake of git that no contract suite checks"
+  - option: 01a255f9-8e7c-71ff-b743-e5699cc326c0
+    driver: 01a255f9-8e7c-71ff-b743-e56623f23055
+    rating: supports
+    rationale: "deslop-please reads the Python that the root `pyproject.toml` marks"
+  - option: 01a255f9-8e7c-71ff-b743-e5699cc326c0
+    driver: 01a255f9-8e7c-71ff-b743-e567e8fb414d
+    rating: supports
+    rationale: "it needs no build"
+  - option: 01a255f9-8e7c-71ff-b743-e56a89513ec3
+    driver: 01a255f9-8e7c-71ff-b743-e56503274e63
+    rating: conflicts
+    rationale: "its tests need real git or a fake that no contract suite checks"
+  - option: 01a255f9-8e7c-71ff-b743-e56a89513ec3
+    driver: 01a255f9-8e7c-71ff-b743-e56623f23055
+    rating: conflicts
+    rationale: "deslop-please does not read shell scripts"
+  - option: 01a255f9-8e7c-71ff-b743-e56a89513ec3
+    driver: 01a255f9-8e7c-71ff-b743-e567e8fb414d
+    rating: supports
+    rationale: "it needs no build"
+consequences:
+  - key: 01a255f9-8e7c-71ff-b743-e56b1f400432
+    kind: obligation
+    statement: "The git simulator answers the calls of the quality gate, and the toolchain simulator stands in for the programs that it runs."
+  - key: 01a255f9-8e7c-71ff-b743-e56c8fa40b86
+    kind: cost
+    statement: "The first run of `cargo gate` on a machine builds the crate."
+subjects:
+  - role: affected
+    node: 01a12ff0-f5e5-7095-8fa8-24b9ff6a761e
+  - role: outcome
+    node: 01a255f9-8e7c-71ff-b743-e562dc820ffd

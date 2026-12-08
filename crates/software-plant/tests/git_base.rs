@@ -117,3 +117,29 @@ fn the_executable_reads_the_object_ids_of_cat_file_batch_on_standard_input() {
     let _ = std::fs::remove_dir_all(&plant);
     assert_eq!(output.stdout, format!("{TAGS} blob 3\n[]\n\n").into_bytes());
 }
+
+#[test]
+fn diff_name_only_prints_in_gits_order_each_path_the_scenario_gives_as_changed_since_the_commit() {
+    let scenario = based().changed_since("develop", &["crates/yardlog/src/lib.rs", "README.md"]);
+    let reply = answer(
+        &scenario,
+        &format!("diff --name-only --no-renames -z {BASE} HEAD"),
+    );
+    assert_eq!(
+        (reply.code, reply.stdout),
+        (0, b"README.md\0crates/yardlog/src/lib.rs\0".to_vec())
+    );
+}
+
+#[test]
+fn diff_name_only_exits_128_with_gits_bad_object_message_for_a_commit_the_scenario_does_not_name() {
+    let unknown = "0123456789abcdef0123456789abcdef01234567";
+    let reply = answer(
+        &based(),
+        &format!("diff --name-only --no-renames -z {unknown} HEAD"),
+    );
+    assert_eq!(
+        (reply.code, reply.stderr),
+        (128, format!("fatal: bad object {unknown}\n"))
+    );
+}

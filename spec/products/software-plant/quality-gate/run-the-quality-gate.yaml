@@ -1,0 +1,87 @@
+key: 01a255f9-8e83-77b7-a700-007b6be3e988
+slug: run-the-quality-gate
+name: "Run the quality gate"
+body: "One command runs on a developer's machine the checks that CI runs on every branch, so that an agent or a person runs all of them before a commit without typing each one. CI keeps its own jobs and steps. The quality gate holds the same commands, and a guard keeps the two equal."
+realizes:
+  - 01a255f9-8e7c-71ff-b743-e562dc820ffd
+mentions:
+  - 01a255f9-8e7c-71ff-b743-e56189b5eb2e
+requirements:
+  - key: 01a255f9-8e83-77b7-a700-007cc6a1fb91
+    statement:
+      form: ubiquitous
+      system: "The quality gate"
+      shall: "run as `cargo gate` from any directory of the repository."
+    criteria:
+      - key: 01a255f9-8e83-77b7-a700-007d4ec0ce40
+        name: "`cargo gate` is an alias in `.cargo/config.toml` that runs the quality gate's binary."
+      - key: 01a255f9-8e83-77b7-a700-007ef785cb3d
+        name: "The steps run from the repository's top directory, whatever directory `cargo gate` was run from."
+  - key: 01a255f9-8e83-77b7-a700-007f2eee8bff
+    statement:
+      form: ubiquitous
+      system: "The quality gate"
+      shall: "hold as its steps the commands that CI's jobs `rust`, `architecture`, `page` and `plugin` run on every branch."
+    criteria:
+      - key: 01a255f9-8e83-77b7-a700-0080cf4f2034
+        name: "Each command that one of these jobs runs on every branch, apart from one that installs a tool, is a step of the quality gate."
+      - key: 01a255f9-8e83-77b7-a700-00818f5078a6
+        name: "Each step of the quality gate is a command that one of these jobs runs on every branch."
+      - key: 01a255f9-8e83-77b7-a700-0082e7c4ae65
+        name: "A command that CI runs only on `main` is not a step of the quality gate."
+      - key: 01a255f9-8e83-77b7-a700-0083b5329e2f
+        name: "The steps of one job keep that job's order."
+  - key: 01a255f9-8e83-77b7-a700-008486a24694
+    statement:
+      form: event_driven
+      when: "the quality gate runs"
+      system: "the quality gate"
+      shall: "run each of its steps and report every step that failed."
+    criteria:
+      - key: 01a255f9-8e83-77b7-a700-00853866917d
+        name: "A step runs after an earlier step failed."
+      - key: 01a255f9-8e83-77b7-a700-008693287686
+        name: "The command of each step is written to standard error before the step runs."
+      - key: 01a255f9-8e83-77b7-a700-0087f8e6afda
+        name: "After the last step, each step that failed is listed with its exit status on standard error."
+      - key: 01a255f9-8e83-77b7-a700-0088c24f0ab7
+        name: "The quality gate exits 0 when every step passed, and 1 when a step failed."
+      - key: 01a255f9-8e83-77b7-a700-008940bb8f7c
+        name: "Without options, the step that runs the tests runs every test of the workspace."
+  - key: 01a255f9-8e83-77b7-a700-008a39370c6e
+    statement:
+      form: unwanted
+      if: "a tool that a step needs is missing"
+      system: "the quality gate"
+      shall: "fail the step with the instruction that installs the tool, and run the other steps."
+    criteria:
+      - key: 01a255f9-8e83-77b7-a700-008b55b3bd24
+        name: "Without deslop-please at the version that its script pins, the architecture step fails and names `scripts/deslop.sh install`."
+      - key: 01a255f9-8e83-77b7-a700-008c19359018
+        name: "Without the installed packages of the page's tests, each page step fails and names `npm ci` in their directory."
+      - key: 01a255f9-8e83-77b7-a700-008de48df59e
+        name: "Without the `claude` program on the search path, each plugin step fails and names the program."
+      - key: 01a255f9-8e83-77b7-a700-008e4a471c6a
+        name: "The quality gate installs no tool."
+  - key: 01a255f9-8e83-77b7-a700-008f3840b6ae
+    statement:
+      form: event_driven
+      when: "the quality gate is run with `--dry-run`"
+      system: "the quality gate"
+      shall: "print the command of each step that it would run, and run no step."
+    criteria:
+      - key: 01a255f9-8e83-77b7-a700-0090ef07732b
+        name: "Each command is printed on standard output, one for each line, in the order in which the steps would run."
+      - key: 01a255f9-8e83-77b7-a700-009140664064
+        name: "No step runs, and the quality gate exits 0."
+  - key: 01a255f9-8e83-77b7-a700-00928c661a67
+    statement:
+      form: unwanted
+      if: "the quality gate's arguments are not valid"
+      system: "the quality gate"
+      shall: "run no step and name the argument."
+    criteria:
+      - key: 01a255f9-8e83-77b7-a700-00933383e323
+        name: "An unknown option, or an option without its value, exits 2 and names the argument on standard error."
+      - key: 01a255f9-8e83-77b7-a700-0094b6d47386
+        name: "No step runs after a usage error."

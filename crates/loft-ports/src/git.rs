@@ -16,6 +16,19 @@ pub const NOT_A_REPOSITORY: &str = "not a git repository";
 pub const CURRENT_BRANCH: [&str; 4] = ["symbolic-ref", "--quiet", "--short", "HEAD"];
 /// A path under the worktree's own git directory, from the working directory, completed by it.
 pub const GIT_PATH: [&str; 2] = ["rev-parse", "--git-path"];
+/// The top of the worktree, as an absolute path.
+pub const TOP_LEVEL: [&str; 2] = ["rev-parse", "--show-toplevel"];
+/// The commit where HEAD left a revision, completed by the revision.
+pub const MERGE_BASE: [&str; 2] = ["merge-base", "HEAD"];
+
+/// What `git merge-base HEAD <revision>` says of a revision that names a commit.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum MergeBase {
+    /// The commit where HEAD left the revision.
+    Commit(String),
+    /// HEAD and the revision share no history.
+    Unrelated,
+}
 
 /// Runs git.
 pub struct Git {
@@ -153,4 +166,30 @@ pub fn first_line(stdout: &[u8]) -> String {
         .next()
         .unwrap_or_default()
         .to_owned()
+}
+
+/// The commit where HEAD left `revision` in the repository that holds `dir`, or none where
+/// `revision` names no commit; a revision that git would read as an option names none.
+///
+/// # Errors
+///
+/// git fails or cannot be run.
+pub fn merge_base(git: &Git, dir: &Path, revision: &str) -> Result<Option<MergeBase>, PortError> {
+    if revision.is_empty() || revision.starts_with('-') {
+        return Ok(None);
+    }
+    let call: Vec<&str> = MERGE_BASE.into_iter().chain([revision]).collect();
+    let output = git.run(dir, &call)?;
+    match output.status.code() {
+        Some(1) => return Ok(Some(MergeBase::Unrelated)),
+        Some(128)
+            if String::from_utf8_lossy(&output.stderr).contains("Not a valid object name") =>
+        {
+            return Ok(None);
+        }
+        _ => {}
+    }
+    Ok(Some(MergeBase::Commit(first_line(&succeeded(
+        &call, output,
+    )?))))
 }
