@@ -28,7 +28,8 @@ import { waitingIn } from './waiting.js';
 /**
  * @typedef {{ tree: string, branch: string, last: number | null, now: number, width: number,
  *   refresh: () => void, notify: (text: string) => void, onView: () => void,
- *   onPick: (id: string) => void, onWaiting?: (blockKey?: string) => void,
+ *   onPick: (id: string, at?: { station?: string, cycle?: string }) => void,
+ *   onWaiting?: (blockKey?: string) => void,
  *   place?: { repository: string, main: boolean },
  *   chosen?: { stage?: string, block?: string },
  *   onChoose?: (stage: string, block?: string) => void,
