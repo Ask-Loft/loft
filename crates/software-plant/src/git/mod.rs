@@ -8,6 +8,7 @@ use std::{env, fs};
 use serde::{Deserialize, Serialize};
 
 mod base;
+mod branch;
 mod head;
 mod index;
 mod launcher;
@@ -15,6 +16,7 @@ mod stopped;
 mod yard;
 
 pub use base::{Base, BaseCall, BaseFile};
+pub use branch::{Branch, BranchCall, Committed};
 pub use head::{Head, HeadCall, Logged};
 pub use launcher::ALIAS as LAUNCHER_ALIAS;
 pub use stopped::{IndexEntry, LockBlob, Operation, Stopped, StoppedCall};
@@ -98,6 +100,9 @@ pub struct Repository {
     /// What Yard Client's calls read.
     #[serde(default, skip_serializing_if = "Yard::is_empty")]
     pub yard: Yard,
+    /// The commits a branch adds and the files at revisions, which the branch check reads.
+    #[serde(default, skip_serializing_if = "Branch::is_empty")]
+    pub branch_history: Branch,
 }
 
 /// One entry of the porcelain v1 status: its two-letter code and its path, and for a rename or
@@ -137,6 +142,8 @@ pub enum Call {
     Index(index::IndexCall),
     /// A call that reads the commit checked out.
     Head(HeadCall),
+    /// A call that reads a branch's commits and files.
+    Branch(BranchCall),
 }
 
 /// A call that fails with a scripted exit code and message.
@@ -199,6 +206,7 @@ impl GitScenario {
                 lock_written: None,
                 lock_history: Vec::new(),
                 yard: Yard::default(),
+                branch_history: Branch::default(),
             }),
             failures: Vec::new(),
             launchers: BTreeMap::new(),
@@ -390,6 +398,7 @@ impl GitScenario {
             Call::Yard(call) => yard::answer(call, &operands, repository, &yard::directory(args)),
             Call::Index(call) => index::answer(call, &operands, repository),
             Call::Head(call) => head::answer(call, &operands, repository),
+            Call::Branch(call) => branch::answer(call, &operands, repository),
         }
     }
 }
@@ -480,6 +489,7 @@ fn parse(args: &[String]) -> Option<(Call, Vec<&str>)> {
             .or_else(|| base::parse(rest).map(|(call, operands)| (Call::Base(call), operands)))
             .or_else(|| yard::parse(rest).map(|(call, operands)| (Call::Yard(call), operands)))
             .or_else(|| index::parse(rest).map(|(call, operands)| (Call::Index(call), operands)))
-            .or_else(|| head::parse(rest).map(|(call, operands)| (Call::Head(call), operands))),
+            .or_else(|| head::parse(rest).map(|(call, operands)| (Call::Head(call), operands)))
+            .or_else(|| branch::parse(rest).map(|(call, operands)| (Call::Branch(call), operands))),
     }
 }

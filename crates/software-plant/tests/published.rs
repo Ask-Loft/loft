@@ -63,3 +63,8 @@ fn no_published_crate_depends_on_plant_fixture_cache() {
 fn no_published_crate_depends_on_plant_unused_exports() {
     assert_no_published_crate_depends_on("plant-unused-exports");
 }
+
+#[test]
+fn no_published_crate_depends_on_plant_branch_rules() {
+    assert_no_published_crate_depends_on("plant-branch-rules");
+}
