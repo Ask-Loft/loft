@@ -155,14 +155,17 @@ function pauses(assembly, cycle) {
 }
 
 /**
- * The commits of the cycle, each with its hash, subject, author, time and lines.
+ * The commits of `cycle`, a cycle of the Assembly whose Yard Log is `log`, each with its hash,
+ * subject, author, time and lines.
+ * @param {any} log
  * @param {any} cycle
  */
-function commits(cycle) {
+function commits(log, cycle) {
   const made = cycle.end?.commits ?? [];
   if (!made.length) return null;
-  return h(
-    'details',
+  const key = log?.yardLog?.key;
+  return kept.details(
+    { path: key ? `${key}/cycle/${cycle.key}/commits` : null, open: false },
     { class: 'fold cycle-commits' },
     h('summary', {}, count(made.length, 'commit')),
     h(
@@ -232,7 +235,7 @@ export function cycleHead(log, assembly, cycle, context) {
     returnReason(log, cycle, back),
     figures(cycle),
     pauses(assembly, cycle),
-    commits(cycle),
+    commits(log, cycle),
     cycleTokens(log, cycle, context),
   );
 }

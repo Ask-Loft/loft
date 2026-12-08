@@ -35689,7 +35689,7 @@ links:
         name: "the_page_server_forgets_what_it_read_of_a_yard_log_no_tree_holds_any_more"
         body: db0a7ab91df2e1a67d7d9396341dec8d83ff4cd1c18e5a26662f5556d4e5b3f1
   - node: 01a1646f-546d-7042-befd-eb2917150250
-    reviewed: a2c9d0e622f59eba550632d93be6fc7402ab1be5aabdff3e165b5e69fe2f3afc
+    reviewed: f3e644a2dbf7b72aecc7a6f2ff18978289e92aba080dc4ceb275a2bc3210b160
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/activity/timeline.test.js"
         name: "in the list, each active stage and the stage chosen are open to their blocks, and every other stage is folded"
@@ -35697,6 +35697,9 @@ links:
       - file: "crates/loft-cli/yard-page-tests/browser/page.spec.js"
         name: "in the list, the active stage is open to its blocks and the planned one folded, and the person folds and opens each"
         body: db6faff02d3b13147def4e14033a3508148c427c39e520cf52bf6a2dc78db9d1
+      - file: "crates/loft-cli/yard-page-tests/unit/kept.test.js"
+        name: "a stage open in the list because it was chosen stays open when the person chooses another stage or block"
+        body: e86a44a604291e442cf0d38a67b16eb9f7c72c25cfd3081b312ea68204a4ecac
   - node: 01a1646f-546d-7042-befd-eb2a277e3a0d
     reviewed: f16a291a36918ab4cf24726060037d581f81d3b3b54a807a172570c8b4f74af9
     tests:
@@ -35863,14 +35866,29 @@ links:
         name: "with more than one stage, the list holds a row for each stage, with the rows of its blocks beneath it"
         body: 77fad2ede38392d3e24816051160de478726916225cf972cfc6849bad7319569
   - node: 01a1690b-2c9b-7594-809f-4a8b682c03f5
-    reviewed: 8af40b72e585a526966ba9ec1a4717bafcb502268892efc0a5b51ac1810854a6
+    reviewed: 7272335b8d1b3e2273d032e91ea77510edc91d640541d0dce1a998a5c696bc62
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/kept.test.js"
         name: "a stage and a folded note the person toggled stay so through a fresh draw and after the page loads again"
         body: f5b99710d76a7fbbba25163106838f7de136eef5e469d799bb948bfd80377a06
       - file: "crates/loft-cli/yard-page-tests/browser/page.spec.js"
-        name: "a fold the person toggled stays so through a change and after a reload, and a stage takes its default once its status changes"
-        body: 8e15002d3bd77e509585092b0f647453d545b5767ab5e0da5f5eaa7c9f93e21d
+        name: "a fold the person toggled stays so through a change and after a reload, and a stage they opened stays open once its status changes"
+        body: 213f546259e1db76887e13e8b52a41699535db9e6804662410bd04f7a89bee94
+      - file: "crates/loft-cli/yard-page-tests/unit/kept.test.js"
+        name: "the row of a decision's option the person opened stays open when a change draws the page again"
+        body: 782fb2da296fafa1e08dc7975952829c6e299a9478312bdc1a541dd2d35b098d
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/folds.test.js"
+        name: "the rest of an agreed intent the person opened stays open when a change draws the page again"
+        body: 671f9511df3d26e838f866aa45f76b8c979143c281e4671e28e5a6bbd2a93a89
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/folds.test.js"
+        name: "the earlier versions of the intent and a cycle's commits the person opened stay open when a change draws the page again"
+        body: 00892da2a41af3ea9fb8c75d50b2cc776455fc5830b614531f4348b45e2ef390
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/folds.test.js"
+        name: "the earlier runs of a check the person opened stay open when a change draws the page again"
+        body: 7d36e70bf72c625cdab27e266211da801b46aaea5608a6ffe33e68a3026331c0
+      - file: "crates/loft-cli/yard-page-tests/unit/activity/consultation-view.test.js"
+        name: "a table the person opened beneath a chart stays open when a change draws the page again"
+        body: 08690b51b3da5fa2e1521ed0d4d0455dcbf7e0fc625970cd85eb4c94e420965c
   - node: 01a1690b-2c9b-7594-809f-4a8c73851ca5
     reviewed: 3155a2dc73a39056ce67fa4b81160f8d94b88ad59430d45f9ddde068f2cd9575
     tests:
@@ -35881,8 +35899,8 @@ links:
         name: "a stage and a folded note the person toggled stay so through a fresh draw and after the page loads again"
         body: f5b99710d76a7fbbba25163106838f7de136eef5e469d799bb948bfd80377a06
       - file: "crates/loft-cli/yard-page-tests/browser/page.spec.js"
-        name: "a fold the person toggled stays so through a change and after a reload, and a stage takes its default once its status changes"
-        body: 8e15002d3bd77e509585092b0f647453d545b5767ab5e0da5f5eaa7c9f93e21d
+        name: "a fold the person toggled stays so through a change and after a reload, and a stage they opened stays open once its status changes"
+        body: 213f546259e1db76887e13e8b52a41699535db9e6804662410bd04f7a89bee94
   - node: 01a1690b-2c9b-7594-809f-4a8d7ad2d600
     reviewed: 4e025fbfc450750bda286937c41624cc217ba9987e7183c30e44d3b51f460577
     tests:
@@ -35890,17 +35908,11 @@ links:
         name: "the Feature Group the person opened in a spec-change view is open again after the page loads again"
         body: 4ec42576465c7acb7794faf672a120e29ff86a0d6da9e51f29c90a6ca4be0abc
   - node: 01a1690b-2c9b-7594-809f-4a8ed8751bc7
-    reviewed: 218662597ee21fbdf64de9d7bd6166d20939e04f56613016f556bb4516adfcef
+    reviewed: ce8aaa1ce80d48985a6dfbfba4cb1a944e07fa1a713404ba95c07f7a9b7eb0f6
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/kept.test.js"
         name: "a stage the person folded takes its default again once its status changes"
         body: d56d4509a11b1353c9b1431cb2df5d0bd79e3f62d1fc4784716601ff4491d543
-      - file: "crates/loft-cli/yard-page-tests/unit/kept.test.js"
-        name: "a planned stage the person opened is folded again once it is done"
-        body: ae828d55eab649eaaa9300ca32d312ab0ebbcf4f560f1be6dda888318798b59e
-      - file: "crates/loft-cli/yard-page-tests/browser/page.spec.js"
-        name: "a fold the person toggled stays so through a change and after a reload, and a stage takes its default once its status changes"
-        body: 8e15002d3bd77e509585092b0f647453d545b5767ab5e0da5f5eaa7c9f93e21d
   - node: 01a1690b-2c9b-7594-809f-4a8fd5152b89
     reviewed: f667dc45fe9ab7cb9b08c0090013aa6f2e7906dbbf42cfb900be4d27fb57333f
     tests:
@@ -35910,6 +35922,12 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/kept.test.js"
         name: "the browser forgets the folds of blocks a Yard Log no longer holds"
         body: 92d338afa27ae8357c4b35127539d198031fe511023d8be057f630e2f33c5420
+  - node: 01a25566-9f8b-7584-9812-a5fb1034c123
+    reviewed: e1c8f7fa8aba2ac994c39c4b14a58eeff2d297b51cbd787f84a2284a9a9710dc
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/folds.test.js"
+        name: "the folds of the stations and cycles of an Assembly that the person left are kept while another is shown, and drawn so again once the person comes back to it"
+        body: a90f04a13e7af06177e17bbf10d4ac209384c834d5ee16d0c9306af919c0bedc
   - node: 01a1690b-2c9b-7594-809f-4a9086940336
     reviewed: 44af7042646cb87ac95f30fafe7061e20de6858a2150f49b50b6d2eac194ad3a
     tests:
@@ -35922,6 +35940,36 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/kept.test.js"
         name: "a write from another tab to another Yard Log is not lost when this page writes"
         body: fa0c3ac365a6ce03dbdc56ece465109f1f24d372cc12ff06279ff166e2e503ea
+  - node: 01a25566-9f8b-7584-9812-a5fde27856a5
+    reviewed: 14f13367a2940c48ac66647970f4132bbf077cda1d0bd1fc18b44b1bc20ee033
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/kept.test.js"
+        name: "a stage open in the list stays open when its status changes, until the person folds it"
+        body: e83dc3dc99884cc8a06eb0ba1a37b7d82204b04e488c0410ad6bab9b7940e65d
+      - file: "crates/loft-cli/yard-page-tests/browser/page.spec.js"
+        name: "a fold the person toggled stays so through a change and after a reload, and a stage they opened stays open once its status changes"
+        body: 213f546259e1db76887e13e8b52a41699535db9e6804662410bd04f7a89bee94
+  - node: 01a25566-9f8b-7584-9812-a5fec49b9e28
+    reviewed: 67e26bf897d52791a20cb10a41439bf54b1673a08fa63a86f3b0a66288583e60
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/kept.test.js"
+        name: "a stage open in the list because it was chosen stays open when the person chooses another stage or block"
+        body: e86a44a604291e442cf0d38a67b16eb9f7c72c25cfd3081b312ea68204a4ecac
+  - node: 01a25566-9f8b-7584-9812-a5ff77badd79
+    reviewed: 6dab659366398b38019d44d24d5b844f4e5dc903915f6118e474b1d2fb119818
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/kept.test.js"
+        name: "a fold open by its default stays open when a change makes its default folded, and after a reload of the page"
+        body: 32e0fc634f93e316232efc9ae8a5a9e5c3db4d620c03685e1d1b02143383237b
+  - node: 01a25566-9f8b-7584-9812-a6003cd99ae0
+    reviewed: b1b9244e7b79cf58f489f72e9d109b7771093977f619d61906bb3e4556be327e
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/kept.test.js"
+        name: "a fold open by its default stays open when a change makes its default folded, and after a reload of the page"
+        body: 32e0fc634f93e316232efc9ae8a5a9e5c3db4d620c03685e1d1b02143383237b
+      - file: "crates/loft-cli/yard-page-tests/unit/kept.test.js"
+        name: "a stage open in the list stays open when its status changes, until the person folds it"
+        body: e83dc3dc99884cc8a06eb0ba1a37b7d82204b04e488c0410ad6bab9b7940e65d
   - node: 01a1646f-546d-7042-befd-eb2f03e5bd8d
     reviewed: 265ae00336a5baf3733982a7b3b0ad22e2adff3dad924ea1e3102a848c4b7548
     tests:

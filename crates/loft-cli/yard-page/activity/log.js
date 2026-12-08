@@ -32,8 +32,10 @@ import { waitingIn } from './waiting.js';
  *   place?: { repository: string, main: boolean },
  *   chosen?: { stage?: string, block?: string },
  *   onChoose?: (stage: string, block?: string) => void,
- *   marks?: import('./blocks.js').Marks, bannered?: boolean }} LogContext
+ *   marks?: import('./blocks.js').Marks, bannered?: boolean, begun?: boolean }} LogContext
  * `bannered` says the Yard Log's banners stand above the view already, as above an Assembly's line.
+ * `begun` says the draw of the page's folds is begun already, by a view that draws `log` as a part
+ * of its whole Yard Log, as an Assembly's record draws the stages of one station.
  */
 
 /**
@@ -95,7 +97,7 @@ export function unreadable(body) {
  */
 export function logView(log, context) {
   // What the browser keeps of this Yard Log's folds and scroll is taken up before it is drawn.
-  kept.begin(log);
+  if (!context.begun) kept.begin(log);
   const blocks = blocksByKey(log);
   const answering = answeringIn(log, context);
   const waiting = new Set();

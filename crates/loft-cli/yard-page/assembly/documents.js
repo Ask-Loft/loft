@@ -27,6 +27,9 @@ function picksPath(log) {
   return key ? `${key}/picks` : null;
 }
 
+/** The names the documents' folds are kept by. */
+const DOCUMENTS = ['intent', 'spec-diff'];
+
 /**
  * Folds the intent and the spec diff again, as a station the person picks on the line does:
  * whatever of them the person opened since the last pick is forgotten.
@@ -34,7 +37,10 @@ function picksPath(log) {
  */
 export function foldDocuments(log) {
   const path = picksPath(log);
-  if (path) kept.set(path, kept.get(path, 0) + 1, 0);
+  if (!path) return;
+  kept.set(path, kept.get(path, 0) + 1, 0);
+  // The pick is the person's own act, so the documents fold although they lie open on the screen.
+  kept.close(...DOCUMENTS.map((name) => documentFold(log, name, true).path ?? ''));
 }
 
 /**
@@ -94,8 +100,8 @@ export function verdictLine(decided) {
 export function earlierVersions(block, what) {
   const earlier = decidedVersions(block).slice(1);
   if (!earlier.length) return null;
-  return h(
-    'details',
+  return kept.details(
+    { path: `${block.key}/earlier`, open: false },
     { class: 'fold earlier-versions' },
     h('summary', {}, `${count(earlier.length, `earlier version`)} of the ${what}`),
     h(
@@ -121,14 +127,14 @@ export function decideControl(log, block, context) {
 }
 
 /**
- * The words of a block opened to their first part, the rest folded beneath it.
- * @param {any} body
+ * The words of `block` opened to their first part, the rest folded beneath it.
+ * @param {any} block
  */
-function firstPartOpen(body) {
-  const prose = html(body.html ?? '', 'prose');
+function firstPartOpen(block) {
+  const prose = html(block.version.body.html ?? '', 'prose');
   const parts = [...prose.children];
   if (parts.length < 2) return prose;
-  const rest = h('details', { class: 'fold document-rest' }, h('summary', {}, 'The rest'));
+  const rest = kept.details({ path: `${block.key}/rest`, open: false }, { class: 'fold document-rest' }, h('summary', {}, 'The rest'));
   for (const part of parts.slice(1)) rest.append(part);
   prose.append(rest);
   return prose;
@@ -164,7 +170,7 @@ export function intentPanel(log, context) {
     'Intent',
     state,
     h('h3', { class: 'document-name' }, body.title),
-    standing === 'approved' ? firstPartOpen(body) : html(body.html ?? '', 'prose'),
+    standing === 'approved' ? firstPartOpen(block) : html(body.html ?? '', 'prose'),
     earlierVersions(block, 'intent'),
   );
 }

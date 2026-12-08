@@ -96,9 +96,9 @@ function stationRecord(log, assembly, station, cycle, context) {
   }
   const stages = stagesAt(log, station.id).map((/** @type {any} */ stage) => ({ ...stage, blocks: blocksInCycle(stage, cycle) }));
   const notes = stages.flatMap((/** @type {any} */ stage) => stage.blocks.filter((/** @type {any} */ block) => block.kind === 'note'));
-  // The log view begins the draw of the page's folds again, so the blocks are drawn first and the
-  // folds above them after, so that the page keeps them.
-  const blocks = logView({ ...log, stages }, { ...context, marks: marksOf(log, assembly), bannered: true });
+  // The Assembly's view began the draw of the page's folds for its whole Yard Log, so that those
+  // of the stations and cycles not shown are kept.
+  const blocks = logView({ ...log, stages }, { ...context, marks: marksOf(log, assembly), bannered: true, begun: true });
   return h(
     'section',
     { class: 'station-record' },
@@ -126,8 +126,6 @@ export function assemblyView(log, assembly, context) {
   const line = assemblyLine(stations, station.id, context.onStation);
   const above = banners(log);
   if (prefs.view() === 'tokens') return h('div', { class: 'assembly-view' }, above, line, costsView(log, assembly, context.cycle));
-  // The record draws its blocks through the log view, which begins the draw of the page's folds
-  // again; the documents' folds are made after it, so that the page keeps them.
   const record = stationRecord(log, assembly, station, shownCycle(station, context.cycle), context);
   return h('div', { class: 'assembly-view' }, above, line, intentPanel(log, context), specDiffPanel(log, assembly, context), record);
 }

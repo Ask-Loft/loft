@@ -741,7 +741,7 @@ test('content taller than the panel scrolls within it under its heading, and a c
   await page.setViewportSize({ width: 1280, height: 900 });
 });
 
-test('a fold the person toggled stays so through a change and after a reload, and a stage takes its default once its status changes', async ({ page }) => {
+test('a fold the person toggled stays so through a change and after a reload, and a stage they opened stays open once its status changes', async ({ page }) => {
   write([
     { id: 'kept-fold', kind: 'note', stage: 'shape', title: 'Folded at first', markdown: 'Held open.', folded: true },
     { id: 'kept-stage', kind: 'stage', title: 'A stage for later', status: 'planned' },
@@ -770,7 +770,7 @@ test('a fold the person toggled stays so through a change and after a reload, an
   await held();
   write([{ id: 'kept-stage', kind: 'stage', title: 'A stage for later', status: 'done' }]);
   await expect(page.locator('#row-kept-stage .status')).toHaveText('Done', { timeout: LIVE });
-  await expect(later).toHaveAttribute('aria-expanded', 'false');
+  await expect(later).toHaveAttribute('aria-expanded', 'true');
 });
 
 test('an answer given in Claude Code shows within 2 seconds, and the count of what waits changes with it', async ({ page }) => {

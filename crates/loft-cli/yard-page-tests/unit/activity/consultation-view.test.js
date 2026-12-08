@@ -2,16 +2,20 @@
 // partial and unmeasured notes, the labels a mark gives when pointed at or focused, the tables
 // beneath the charts, and one hue for each class in both themes.
 
-import { forget } from '../dom.js';
+import { forget, root } from '../dom.js';
 
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { beforeEach, test } from 'node:test';
 
+import * as kept from '../../../yard-page/kept.js';
 import { consultationView } from '../../../yard-page/activity/consultation.js';
 import { log, stage } from '../fixtures.js';
 
-beforeEach(forget);
+beforeEach(() => {
+  forget();
+  kept.reset();
+});
 
 const counts = (more = {}) => ({ specReads: 0, codeReads: 0, otherReads: 0, loftReads: 0, specEdits: 0, codeEdits: 0, ...more });
 
@@ -128,6 +132,20 @@ test('each chart has a table of its counts beneath it', () => {
   assert.ok(tables.every(Boolean));
   const building = [...(tables[0]?.querySelectorAll('tbody tr') ?? [])][1];
   assert.deepEqual([...(building?.children ?? [])].map((cell) => cell.textContent), ['Building', '1', '1', '7', '1', '0', '3', 'code first, 2 edits']);
+});
+
+test('a table the person opened beneath a chart stays open when a change draws the page again', () => {
+  const measured = shown();
+  const draw = () => {
+    kept.begin(measured);
+    const drawn = consultationView(measured);
+    root().replaceChildren(drawn);
+    return drawn;
+  };
+  const fold = draw().querySelector('details.consult-table');
+  fold.open = true;
+  fold.dispatchEvent(new Event('toggle'));
+  assert.equal(draw().querySelector('details.consult-table').open, true);
 });
 
 test('each class is drawn in one hue in every chart, in the light and the dark theme alike', () => {

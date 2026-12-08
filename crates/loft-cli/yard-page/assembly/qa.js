@@ -4,6 +4,7 @@
 // with what it stands on, the station the person sent it to and what closed it.
 
 import { h } from '../dom.js';
+import * as kept from '../kept.js';
 import { stationTitles } from './assembly.js';
 import { issuesOf, checksAtQa, lastFindings, runsByKey } from './records.js';
 import { loftView, named } from '../loft/index.js';
@@ -74,7 +75,14 @@ function checks(log) {
           ' ',
           h('span', { class: 'check-state' }, state),
           runs.length ? h('ul', { class: 'runs' }, runItem(runs[0])) : null,
-          runs.length > 1 ? h('details', { class: 'fold earlier-runs' }, h('summary', {}, `${runs.length - 1} earlier`), h('ul', { class: 'runs' }, runs.slice(1).map(runItem))) : null,
+          runs.length > 1
+            ? kept.details(
+                { path: log.yardLog?.key ? `${log.yardLog.key}/check/${check}/earlier` : null, open: false },
+                { class: 'fold earlier-runs' },
+                h('summary', {}, `${runs.length - 1} earlier`),
+                h('ul', { class: 'runs' }, runs.slice(1).map(runItem)),
+              )
+            : null,
         ),
       ),
     ),
