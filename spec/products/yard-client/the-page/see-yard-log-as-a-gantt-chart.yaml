@@ -214,3 +214,17 @@ requirements:
         name: "A session never heard, or not heard for 60 seconds, is given as stopped."
       - key: 01a1a7e1-2b67-777d-ab6f-d4c5ee134a0d
         name: "A session heard within the last 60 seconds is given as not stopped."
+  - key: 01a25566-9f8b-7584-9812-a601ca67d110
+    statement:
+      form: state_driven
+      while: "the Gantt chart is chosen in an Assembly's view"
+      system: "the page"
+      shall: "draw beneath the Assembly's line the Gantt chart of its whole Yard Log, the stages of every station in every cycle, in place of the record of the station picked."
+    body: "The chart shows where the time of the whole Assembly went, so that the person sees its stations side by side along time, whichever station they picked."
+    criteria:
+      - key: 01a25566-9f8b-7584-9812-a602b388da5f
+        name: "With the Gantt chart chosen, an Assembly's view draws the stages of every station that has one in one chart, whichever station is picked."
+      - key: 01a25566-9f8b-7584-9812-a603b4cf42c5
+        name: "With the Gantt chart chosen, an Assembly's view draws no station record, intent or spec diff beneath its line."
+      - key: 01a25566-9f8b-7584-9812-a60474794041
+        name: "Choosing a stage, a task or a submission in an Assembly's Gantt chart opens the timeline at it, in the record of its station and of the cycle it lies in."
