@@ -21,7 +21,14 @@ pub const PAGE_TESTS: &str = "crates/loft-cli/yard-page-tests";
 pub const BASE: &str = "1f2e3d4c5b6a79881f2e3d4c5b6a79881f2e3d4c";
 
 /// The programs the gate runs and the tools it looks for on the search path.
-const PROGRAMS: [&str; 5] = ["cargo", "cargo-nextest", "deslop-please", "npm", "claude"];
+const PROGRAMS: [&str; 6] = [
+    "cargo",
+    "cargo-nextest",
+    "deslop-please",
+    "cargo-shear",
+    "npm",
+    "claude",
+];
 
 /// A scenario in which each program the gate runs, and each tool it looks for, is present and
 /// passes.
@@ -36,12 +43,17 @@ pub fn passing_without(program: &str) -> ToolchainScenario {
     answering(PROGRAMS.into_iter().filter(|name| *name != program))
 }
 
-/// A scenario in which `scripts/deslop.sh` and each of `programs` passes.
+/// The scripts of the repository that the gate runs, placed in each fixture's repository.
+const SCRIPTS: [&str; 2] = ["deslop.sh", "shear.sh"];
+
+/// A scenario in which each of [`SCRIPTS`] and each of `programs` passes.
 fn answering<'a>(programs: impl Iterator<Item = &'a str>) -> ToolchainScenario {
-    programs.fold(
-        ToolchainScenario::default().answering("deslop.sh", &[], ToolReply::exits(0)),
-        |scenario, name| scenario.answering(name, &[], ToolReply::exits(0)),
-    )
+    SCRIPTS
+        .into_iter()
+        .chain(programs)
+        .fold(ToolchainScenario::default(), |scenario, name| {
+            scenario.answering(name, &[], ToolReply::exits(0))
+        })
 }
 
 /// What a run wrote on standard error.
@@ -144,7 +156,7 @@ pub struct Fixture {
 
 impl Fixture {
     /// A repository named for the test `name`, with `git` and `tools` scripted, the page's tests'
-    /// directory and their installed packages, and `scripts/deslop.sh` placed.
+    /// directory and their installed packages, and each of [`SCRIPTS`] placed.
     pub fn new(name: &str, git: &GitScenario, tools: &ToolchainScenario) -> Self {
         let scratch = Scratch::new(name);
         let base = scratch.path();
@@ -155,7 +167,9 @@ impl Fixture {
         fs::create_dir_all(root.join(PAGE_TESTS).join("node_modules")).unwrap();
         let root = root.canonicalize().unwrap();
         let tools = tools.install(&base.join("tools"));
-        tools.place(&root.join("scripts/deslop.sh"));
+        for script in SCRIPTS {
+            tools.place(&root.join("scripts").join(script));
+        }
         Self {
             git: git.install(&base.join("git")),
             tools,

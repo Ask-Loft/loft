@@ -17,6 +17,7 @@ const INSTALLS: &[&str] = &[
     "rustup toolchain install",
     "sudo apt-get",
     "scripts/deslop.sh install",
+    "scripts/shear.sh install",
     "npm ci",
     "npm install --global",
 ];

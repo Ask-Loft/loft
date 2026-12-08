@@ -671,7 +671,6 @@ dependencies = [
  "loft-ports",
  "loftspec",
  "serde",
- "serde_json",
  "software-plant",
  "thiserror",
 ]

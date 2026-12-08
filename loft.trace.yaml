@@ -26213,7 +26213,7 @@ links:
     tests:
       - file: "crates/plant-quality-gate/tests/dry_run_and_usage.rs"
         name: "a_dry_run_prints_each_command_on_standard_output_one_for_each_line_in_order"
-        body: 0673e80d9d15ed0ca5c408c68c0556d5afcac9ab26dabe4dd183faac85459559
+        body: 9fb4a59825558d344ad8a53d48d1dacf8a86f0dc1c6d6a889b2442743d56e0dc
   - node: 01a255f9-8e83-77b7-a700-006a376657be
     reviewed: 109743bf94345260d25b751ffeeae34e1ab71febae910483440965be36e92cd2
     tests:
@@ -26339,7 +26339,7 @@ links:
     tests:
       - file: "crates/plant-quality-gate/tests/run.rs"
         name: "after_the_last_step_each_failed_step_is_listed_with_its_exit_status"
-        body: a7f698b33a3c5271ab091b244c3752f15f9be6888fa3ee314c5fbc2adaed8be2
+        body: 598526447a4493cb0cc58e617d82a3def162fc7b995eb0e7d28cda0c3a680df9
   - node: 01a255f9-8e83-77b7-a700-0088c24f0ab7
     reviewed: 06d04a82f39f675d3d68255ecb35751bebda507078e73713a79588715c571f67
     tests:
@@ -26370,6 +26370,12 @@ links:
       - file: "crates/plant-quality-gate/tests/needs.rs"
         name: "without_the_claude_program_each_plugin_step_fails_and_names_the_program"
         body: 7d5726980326ee5ad877c8286d78782aea036ad42834ad07903a4455eb24bfb4
+  - node: 01a25715-3d6c-74e8-8c82-06c9c4c5714d
+    reviewed: 349066f5bd16d1c536e7d106c99f8619fbeffc25fc00181db90137fd14cece85
+    tests:
+      - file: "crates/plant-quality-gate/tests/needs.rs"
+        name: "without_cargo_shear_the_dependencies_step_fails_and_names_its_install_command"
+        body: cc2dec5f6476a6f4425a3ae0efcbdf69b26feb9616d7aac657a7291d299555d9
   - node: 01a255f9-8e83-77b7-a700-008e4a471c6a
     reviewed: 149f49b8cccfc540c0fa5c633c12876ab29d9c58600c7f9cef9531808a3537a2
     tests:
@@ -26381,7 +26387,7 @@ links:
     tests:
       - file: "crates/plant-quality-gate/tests/dry_run_and_usage.rs"
         name: "a_dry_run_prints_each_command_on_standard_output_one_for_each_line_in_order"
-        body: 0673e80d9d15ed0ca5c408c68c0556d5afcac9ab26dabe4dd183faac85459559
+        body: 9fb4a59825558d344ad8a53d48d1dacf8a86f0dc1c6d6a889b2442743d56e0dc
   - node: 01a255f9-8e83-77b7-a700-009140664064
     reviewed: 2b6d8f8306a03e87e4a2e2927441780b0fc0507ebde4084ca4b8bc5eac28a5b9
     tests:

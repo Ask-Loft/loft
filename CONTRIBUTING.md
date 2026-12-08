@@ -23,6 +23,8 @@ add have keys and no labels until then.
 - `scripts/deslop.sh` holds the architecture of the Rust, TypeScript, JavaScript and Python: no
   module cycle, no field leak, no shallow module, no directory of more than 15 entries. A finding
   is fixed at its cause, never allowed.
+- `scripts/shear.sh` holds each crate to the dependencies it uses. An unused one is removed, never
+  ignored.
 - Tests never reach git or the clock directly. They put a simulator from the Software Plant
   (`crates/software-plant`) in front of the unchanged `loft` binary; only a contract suite runs the
   real system.
@@ -108,6 +110,7 @@ running, and a restart failure stops the launch with an error. Detached server o
 cargo fmt --all -- --check
 cargo clippy --workspace --all-targets -- -D warnings
 scripts/deslop.sh
+scripts/shear.sh
 cargo nextest run --workspace
 cargo run -q -p loft-cli -- fmt --check
 cargo run -q -p loft-cli -- check --fail-on warning
@@ -115,7 +118,8 @@ cargo run -q -p loft-cli -- reconcile --fail-on warning
 ```
 
 Building needs Rust 1.97 or newer, `cargo install cargo-nextest --locked` provides the test
-runner, and `scripts/deslop.sh install` the architecture check, at the version the script pins.
+runner, and `scripts/deslop.sh install` and `scripts/shear.sh install` the architecture checks, at
+the versions their scripts pin.
 On `main`, which carries only published states, CI also runs `loft verify`.
 
 Every commit stays green. Open pull requests against `develop`; `main` carries released, published

@@ -17,6 +17,7 @@ fn a_dry_run_prints_each_command_on_standard_output_one_for_each_line_in_order()
             "cargo fmt --all -- --check",
             "cargo clippy --workspace --all-targets -- -D warnings",
             "scripts/deslop.sh",
+            "scripts/shear.sh",
             "cargo nextest run --workspace",
             "cargo run -q -p loft-cli -- fmt --check",
             "cargo run -q -p loft-cli -- check --fail-on warning",

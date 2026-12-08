@@ -44,20 +44,23 @@ jobs:
         run: cargo publish --workspace --dry-run
   # The repository's architecture: deslop-please reports no module cycle or tangle, field leak,
   # shallow module, wide directory or long file, in any language, on each platform's
-  # configuration. It builds nothing of the workspace, so this job answers before the others.
+  # configuration, and cargo-shear no dependency that a crate declares and never uses. Neither
+  # builds anything of the workspace, so this job answers before the others.
   architecture:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       # Installs the toolchain rust-toolchain.toml pins, whose cargo reads the workspace.
       - run: rustup toolchain install
-      # Keeps the deslop-please that crates.io built in ~/.cargo/bin until the pin in the script
-      # changes, so only the first run after a change compiles it.
+      # Keeps the tools that crates.io built in ~/.cargo/bin until a pin in their scripts changes,
+      # so only the first run after a change compiles them.
       - uses: Swatinem/rust-cache@v2
         with:
-          key: deslop-please-${{ hashFiles('scripts/deslop.sh') }}
+          key: architecture-tools-${{ hashFiles('scripts/deslop.sh', 'scripts/shear.sh') }}
       - run: scripts/deslop.sh install
       - run: scripts/deslop.sh
+      - run: scripts/shear.sh install
+      - run: scripts/shear.sh
   # Windows is a supported platform, and the Linux job never compiles code that only Windows
   # compiles: a test that needs Unix (symbolic links, file modes) is gated with `cfg(unix)`, and so
   # is every helper only such tests use. Clippy over every target holds that; the suite itself is

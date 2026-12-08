@@ -97,6 +97,13 @@ pub const STEPS: &[Step] = &[
     },
     Step {
         needs: Need::Program {
+            name: "cargo-shear",
+            instruction: "run `scripts/shear.sh install`",
+        },
+        ..plain("dependencies", "architecture", "scripts/shear.sh")
+    },
+    Step {
+        needs: Need::Program {
             name: "cargo-nextest",
             instruction: "run `cargo install cargo-nextest --locked`",
         },

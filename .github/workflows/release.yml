@@ -42,6 +42,8 @@ jobs:
       - run: cargo clippy --workspace --all-targets -- -D warnings
       - run: scripts/deslop.sh install
       - run: scripts/deslop.sh
+      - run: scripts/shear.sh install
+      - run: scripts/shear.sh
       - run: cargo nextest run --workspace
       - run: cargo run -q -p loft-cli -- fmt --check
       - run: cargo run -q -p loft-cli -- check --fail-on warning

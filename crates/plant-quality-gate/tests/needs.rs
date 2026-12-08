@@ -25,6 +25,29 @@ fn without_deslop_please_the_architecture_step_fails_and_names_its_install_comma
 }
 
 #[test]
+fn without_cargo_shear_the_dependencies_step_fails_and_names_its_install_command() {
+    let fixture = Fixture::new(
+        "no-shear",
+        &GitScenario::clean_on("feature"),
+        &passing_without("cargo-shear"),
+    );
+    let output = fixture.run_at_top(&[]);
+    let text = stderr(&output);
+    assert_eq!(output.status.code(), Some(1));
+    assert!(
+        text.contains(
+            "  dependencies (`scripts/shear.sh`): missing what it needs; run `scripts/shear.sh install`\n"
+        ),
+        "{text}"
+    );
+    assert_eq!(fixture.calls_of("shear.sh"), Vec::<String>::new());
+    assert!(
+        fixture.calls_of("deslop.sh").len() == 1,
+        "the other steps ran"
+    );
+}
+
+#[test]
 fn without_the_page_tests_packages_each_page_step_fails_and_names_npm_ci() {
     let fixture = Fixture::new("no-packages", &GitScenario::clean_on("feature"), &passing())
         .without_page_packages();
