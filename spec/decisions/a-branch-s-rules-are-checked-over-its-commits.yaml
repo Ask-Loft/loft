@@ -1,0 +1,80 @@
+key: 01a25768-9760-77c1-ad74-bdf621836dad
+slug: a-branch-s-rules-are-checked-over-its-commits
+title: "A branch's rules are checked over its commits since the merge base"
+context: "Some rules of this repository hold its history rather than any one tree: a change of the specification is committed alone and before the code that meets it, and only a release writes a version's entry in `CHANGELOG.md`. `AGENTS.md` states them, and nothing checks them, so a slip is found in review or not at all. A tree-level guard sees no commits; CI's checkout fetches one commit unless it asks for the history."
+state:
+  kind: accepted
+  selectedOption: 01a25768-9760-77c1-ad74-bdfa64d50403
+  outcome: "The crate `plant-branch-rules` reads the commits a branch adds to its base and reports each that breaks a rule of the history. CI's `rust` job runs it on each pull request, with the full history, and the quality gate runs it against `develop`."
+drivers:
+  - key: 01a25768-9760-77c1-ad74-bdf76d799965
+    kind: local
+    label: "Checks the history"
+    statement: "The check reads each commit a branch adds to its base, with the paths it changes."
+  - key: 01a25768-9760-77c1-ad74-bdf87bb57450
+    kind: local
+    label: "Same check everywhere"
+    statement: "CI and a developer's machine run the same check, before the branch merges."
+  - key: 01a25768-9760-77c1-ad74-bdf98dc511ee
+    kind: local
+    label: "Testable"
+    statement: "The check's rules are tested on scripted histories, as the rest of the Software Plant is."
+options:
+  - key: 01a25768-9760-77c1-ad74-bdfa64d50403
+    title: "A Plant crate over git"
+    description: "A crate of the Software Plant reads the branch's commits through `loft-ports`' git runner and reports each that breaks a rule. CI runs it on each pull request, with the full history, and the quality gate runs it too."
+  - key: 01a25768-9760-77c1-ad74-bdfb13d4960d
+    title: "git hooks"
+    description: "A `pre-commit` or `pre-push` hook in the repository checks each commit as it is made or pushed."
+  - key: 01a25768-9760-77c1-ad74-bdfc8c732060
+    title: "A shell step in CI"
+    description: "A step of CI's workflow lists the pull request's commits with git and fails on a broken rule."
+assessments:
+  - option: 01a25768-9760-77c1-ad74-bdfa64d50403
+    driver: 01a25768-9760-77c1-ad74-bdf76d799965
+    rating: supports
+    rationale: "it lists the commits since the merge base and the paths of each"
+  - option: 01a25768-9760-77c1-ad74-bdfa64d50403
+    driver: 01a25768-9760-77c1-ad74-bdf87bb57450
+    rating: supports
+    rationale: "CI and the quality gate run the same program"
+  - option: 01a25768-9760-77c1-ad74-bdfa64d50403
+    driver: 01a25768-9760-77c1-ad74-bdf98dc511ee
+    rating: supports
+    rationale: "the git simulator scripts the histories its tests read"
+  - option: 01a25768-9760-77c1-ad74-bdfb13d4960d
+    driver: 01a25768-9760-77c1-ad74-bdf76d799965
+    rating: supports
+    rationale: "a hook sees each commit as it is made"
+  - option: 01a25768-9760-77c1-ad74-bdfb13d4960d
+    driver: 01a25768-9760-77c1-ad74-bdf87bb57450
+    rating: conflicts
+    rationale: "a hook is installed in each clone by hand and skipped with `--no-verify`, and CI runs none"
+  - option: 01a25768-9760-77c1-ad74-bdfb13d4960d
+    driver: 01a25768-9760-77c1-ad74-bdf98dc511ee
+    rating: neutral
+    rationale: "a hook is a script, tested only by running git"
+  - option: 01a25768-9760-77c1-ad74-bdfc8c732060
+    driver: 01a25768-9760-77c1-ad74-bdf76d799965
+    rating: supports
+    rationale: "the step reads the pull request's commits"
+  - option: 01a25768-9760-77c1-ad74-bdfc8c732060
+    driver: 01a25768-9760-77c1-ad74-bdf87bb57450
+    rating: conflicts
+    rationale: "a developer runs the step only by copying it out of the workflow"
+  - option: 01a25768-9760-77c1-ad74-bdfc8c732060
+    driver: 01a25768-9760-77c1-ad74-bdf98dc511ee
+    rating: conflicts
+    rationale: "a step of the workflow runs only in CI, so its rules have no tests"
+consequences:
+  - key: 01a25768-f306-732b-ac8a-943641f048e5
+    kind: cost
+    statement: "CI's `rust` job checks out the whole history, which its checkout takes a few seconds longer to fetch."
+  - key: 01a25768-f306-732b-ac8a-94376dd33dc5
+    kind: obligation
+    statement: "A branch that breaks a rule of the history rewrites its commits before it merges."
+subjects:
+  - role: affected
+    node: 01a12ff0-f5e5-7095-8fa8-24b9ff6a761e
+  - role: outcome
+    node: 01a25768-26dd-71c3-acc6-9fad59185978
