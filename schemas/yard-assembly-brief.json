@@ -96,47 +96,41 @@
               "description": "The issues the return carries, where the person's answers to issues sent the Assembly back",
               "type": "array",
               "items": {
-                "type": "object",
-                "additionalProperties": false,
-                "required": [
-                  "key",
-                  "id",
-                  "prompt",
-                  "standsOn"
-                ],
-                "properties": {
-                  "key": {
-                    "type": "string"
-                  },
-                  "id": {
-                    "type": "string"
-                  },
-                  "prompt": {
-                    "type": "string"
-                  },
-                  "standsOn": {
-                    "description": "What the issue stands on: a failed run, a finding of a `findings` view, or a review's finding in its own words",
-                    "type": "object",
-                    "additionalProperties": false,
-                    "properties": {
-                      "run": {
-                        "type": "string"
-                      },
-                      "view": {
-                        "type": "string"
-                      },
-                      "rule": {
-                        "type": "string"
-                      },
-                      "node": {
-                        "type": "string"
-                      },
-                      "review": {
-                        "type": "string"
-                      }
-                    }
-                  }
-                }
+                "$ref": "#/$defs/issue"
+              }
+            }
+          }
+        },
+        "issues": {
+          "description": "Each issue still open that the person answered with the station and that the return starting the cycle does not name, as when issues answered together went back first to an earlier station",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/issue"
+          }
+        },
+        "rejections": {
+          "description": "In the station's first cycle after a return to an earlier station, each rejection the return records that named this station, in the order the person gave them",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "key",
+              "id",
+              "reason"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "key": {
+                "description": "The key of the block rejected",
+                "type": "string"
+              },
+              "id": {
+                "description": "The id of the block rejected",
+                "type": "string"
+              },
+              "reason": {
+                "description": "The person's reason for the rejection",
+                "type": "string"
               }
             }
           }
@@ -186,6 +180,50 @@
     }
   ],
   "$defs": {
+    "issue": {
+      "description": "An issue raised at QA: its key, its id, its prompt and what it stands on",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key",
+        "id",
+        "prompt",
+        "standsOn"
+      ],
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "prompt": {
+          "type": "string"
+        },
+        "standsOn": {
+          "description": "What the issue stands on: a failed run, a finding of a `findings` view, or a review's finding in its own words",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "run": {
+              "type": "string"
+            },
+            "view": {
+              "type": "string"
+            },
+            "rule": {
+              "type": "string"
+            },
+            "node": {
+              "type": "string"
+            },
+            "review": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
     "station": {
       "type": "object",
       "additionalProperties": false,

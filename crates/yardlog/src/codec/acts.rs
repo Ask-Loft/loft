@@ -17,6 +17,17 @@ pub(super) fn token<T: std::fmt::Display + ?Sized>(value: &T) -> Out {
     Out::Token(value.to_string())
 }
 
+/// The list of keys `name`, where it holds any.
+pub(super) fn keys<T: std::fmt::Display>(
+    fields: &mut Vec<Field>,
+    name: &'static str,
+    values: &[T],
+) {
+    if !values.is_empty() {
+        fields.push((name, Out::Sequence(values.iter().map(token).collect())));
+    }
+}
+
 /// The text field `name`, where it has a value.
 pub(super) fn optional(fields: &mut Vec<Field>, name: &'static str, value: Option<&String>) {
     if let Some(value) = value {

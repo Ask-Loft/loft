@@ -1,12 +1,12 @@
 // The head of a station's record: its cycle, when it started and ended and how, with the return
 // that started it, the station it came back from, who sent it back and the prompt for the stage,
-// each issue the return names or else its reason, in a fold kept as the person leaves it; the
-// gate that ended it and who passed it, or
-// the station a return sent it to, who sent it back and why;
-// its time at work, waiting on the person and paused; its revisions and its people; each pause,
-// who or what made it and why, and when it resumed, in which session, host and model; each commit
-// with the lines it added and removed; and its four counts of tokens, which lead to the costs
-// opened at the cycle.
+// the reason of each rejection the return records and each issue it names, or else its reason,
+// in a fold kept as the person leaves it; the
+// gate that ended it and who passed it, or the station a return sent it to, who sent it back and
+// why; its time at work, waiting on the person and paused; its revisions and its people; each
+// pause, who or what made it and why, and when it resumed, in which session, host and model; each
+// commit with the lines it added and removed; and its four counts of tokens, which lead to the
+// costs opened at the cycle.
 
 import { blocksByKey } from '../activity/yard-log.js';
 import { h } from '../dom.js';
@@ -66,30 +66,47 @@ function returnIssue(issue) {
     'li',
     { class: 'return-issue', dataset: { key: issue.key } },
     h('strong', {}, body.header ?? issue.id),
-    h('p', { class: 'return-issue-prompt' }, body.prompt),
+    h('p', {}, body.prompt),
     words ? h('p', { class: 'return-issue-words' }, words) : null,
   );
 }
 
 /**
- * The person's prompt for the stage that the return `back` started `cycle` with: every issue the
- * return names, or else its reason, in a fold open until the person closes it, and kept so
- * through each draw of the page.
+ * The reason of each rejection the return `back` records, in its order, from the responses of
+ * `blocks`.
+ * @param {Map<string, any>} blocks
+ * @param {any} back
+ * @returns {string[]}
+ */
+function rejectionReasons(blocks, back) {
+  const wanted = new Set(back.rejections ?? []);
+  if (!wanted.size) return [];
+  const responses = [...blocks.values()].flatMap((block) => block.responses ?? []);
+  const reasons = new Map(responses.filter((response) => wanted.has(response.key)).map((response) => [response.key, response.reason]));
+  return [...wanted].map((key) => reasons.get(key)).filter(Boolean);
+}
+
+/**
+ * The person's prompt for the stage that the return `back` started `cycle` with: the reason of
+ * each rejection the return records and every issue it names, or else its reason, in a fold open
+ * until the person closes it, and kept so through each draw of the page.
  * @param {any} log
  * @param {any} cycle
  * @param {any} back
  */
 function returnReason(log, cycle, back) {
-  const blocks = blocksByKey(log);
-  const issues = (back?.issues ?? []).map((/** @type {string} */ key) => blocks.get(key)).filter(Boolean);
-  if (!issues.length && !back?.reason) return null;
+  if (!back) return null;
+  const blocks = back.issues?.length ? blocksByKey(log) : new Map();
+  const issues = (back.issues ?? []).map((/** @type {string} */ key) => blocks.get(key)).filter(Boolean);
+  if (!issues.length && !back.reason) return null;
   const key = log?.yardLog?.key;
-  return kept.details(
-    { path: key ? `${key}/cycle/${cycle.key}/return` : null, open: true },
-    { class: 'fold cycle-return' },
-    h('summary', {}, issues.length ? `Prompt for the stage: ${count(issues.length, 'issue')}` : 'Prompt for the stage'),
-    issues.length ? h('ol', { class: 'return-issues' }, issues.map(returnIssue)) : h('p', { class: 'return-reason' }, back.reason),
-  );
+  const [summary, prompt] = issues.length
+    ? [
+        `Prompt for the stage: ${count(issues.length, 'issue')}`,
+        [...rejectionReasons(blocks, back).map((reason) => h('p', { class: 'return-reason' }, reason)), h('ol', { class: 'return-issues' }, issues.map(returnIssue))],
+      ]
+    : ['Prompt for the stage', h('p', { class: 'return-reason' }, back.reason)];
+  return kept.details({ path: key ? `${key}/cycle/${cycle.key}/return` : null, open: true }, { class: 'fold cycle-return' }, h('summary', {}, summary), prompt);
 }
 
 /**
