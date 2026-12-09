@@ -194,6 +194,11 @@ impl<'a> Fields<'a> {
         }
     }
 
+    /// The keys of the list `name`; none where the field is left out.
+    pub(super) fn keys(&mut self, name: &'static str) -> Read<Vec<Key>> {
+        self.list(name)?.iter().map(key).collect()
+    }
+
     /// Refuses a field this mapping does not read, but in a lenient read.
     pub(super) fn finish(self) -> Read<()> {
         if is_lenient() {

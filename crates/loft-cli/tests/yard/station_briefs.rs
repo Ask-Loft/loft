@@ -306,8 +306,9 @@ fn a_cycle_a_return_started_names_where_it_came_from_and_gives_the_reason_as_the
     assert!(text.contains(INTENT), "{text}");
 }
 
-#[test]
-fn a_cycle_a_return_of_issues_started_gives_each_issue_by_its_id_and_what_it_stands_on() {
+/// Raises the issues `sag` and `wobble` at QA and answers them together, with the stations
+/// `picks` names in that order.
+fn answered(picks: [&str; 2]) -> Yard {
     let yard = at_qa();
     let issues = json!([{"id": "sag", "kind": "question", "stage": "qa",
                          "prompt": "The shelf sags under ten books.", "header": "Sag",
@@ -317,10 +318,16 @@ fn a_cycle_a_return_of_issues_started_gives_each_issue_by_its_id_and_what_it_sta
                          "issue": {"review": "The legs wobble on tiles."}}]);
     let raised = yard.write("s1", &issues.to_string(), &["--send"]);
     assert_eq!(raised["outcome"], "written", "{raised}");
-    let answers = json!([{"block": "sag", "labels": ["Build"]},
-                         {"block": "wobble", "labels": ["Build"]}]);
+    let answers = json!([{"block": "sag", "labels": [picks[0]]},
+                         {"block": "wobble", "labels": [picks[1]]}]);
     let answered = yard.answer("s1", &answers.to_string());
     assert_eq!(answered["outcome"], "answered", "{answered}");
+    yard
+}
+
+#[test]
+fn a_cycle_a_return_of_issues_started_gives_each_issue_by_its_id_and_what_it_stands_on() {
+    let yard = answered(["Build", "Build"]);
     let briefed = briefed_at(&yard, "build");
     let carried = briefed["returned"]["issues"].as_array().unwrap();
     let ids: Vec<&Value> = carried.iter().map(|issue| &issue["id"]).collect();
@@ -341,6 +348,97 @@ fn a_cycle_a_return_of_issues_started_gives_each_issue_by_its_id_and_what_it_sta
     ] {
         assert!(text.contains(each), "{each}: {text}");
     }
+}
+
+#[test]
+fn an_open_issue_answered_with_a_station_reaches_its_brief_though_the_return_went_earlier() {
+    let yard = answered(["Build", "Specify"]);
+    let at_specify = briefed_at(&yard, "specify");
+    assert_eq!(
+        at_specify["returned"]["issues"].as_array().unwrap().len(),
+        2
+    );
+    assert!(at_specify.get("issues").is_none(), "{at_specify}");
+    specified_again(&yard);
+    let briefed = briefed_at(&yard, "build");
+    assert!(briefed.get("returned").is_none(), "{briefed}");
+    let left = briefed["issues"].as_array().unwrap();
+    let ids: Vec<&Value> = left.iter().map(|issue| &issue["id"]).collect();
+    assert_eq!(ids, ["sag"], "{briefed}");
+    assert_eq!(left[0]["standsOn"], json!({"review": "The shelf sags."}));
+    let text = briefed["text"].as_str().unwrap();
+    for each in ["`sag`", "The shelf sags.", "`closes`"] {
+        assert!(text.contains(each), "{each}: {text}");
+    }
+    assert!(!text.contains("`wobble`"), "{text}");
+}
+
+/// Specify's view of a later state and its approval, sent again and approved, which moves the
+/// Assembly sent back to Specify on to Build.
+fn specified_again(yard: &Yard) {
+    // A view of a later state goes right after the first, before the approval, which keeps its
+    // place.
+    let again = json!([
+        {"id": "view-again", "kind": "loft", "stage": "specify", "view": "spec-change",
+         "after": "view"},
+        {"id": "spec", "kind": "approval", "stage": "specify", "title": "spec",
+         "markdown": "Agreed, with the link named right.", "gate": "spec-approved"}
+    ]);
+    let sent = yard.write("s1", &again.to_string(), &["--send"]);
+    assert_eq!(sent["outcome"], "written", "{sent}");
+    approve(yard, "spec");
+}
+
+#[test]
+fn a_rejection_naming_build_that_went_back_first_to_specify_reaches_build_s_next_brief_alone() {
+    let yard = at_qa();
+    let asked = json!([{"id": "summary", "kind": "approval", "stage": "qa", "title": "Summary",
+                        "markdown": "Every check passes."},
+                       {"id": "sag", "kind": "question", "stage": "qa",
+                        "prompt": "The shelf sags under ten books.", "header": "Sag",
+                        "issue": {"review": "The shelf sags."}}]);
+    let sent = yard.write("s1", &asked.to_string(), &["--send"]);
+    assert_eq!(sent["outcome"], "written", "{sent}");
+    let answers = json!([{"block": "summary", "verdict": "rejected",
+                          "reason": "Redo the importer.", "station": "build"},
+                         {"block": "sag", "labels": ["Specify"]}]);
+    let answered = yard.answer("s1", &answers.to_string());
+    assert_eq!(answered["outcome"], "answered", "{answered}");
+    let at_specify = briefed_at(&yard, "specify");
+    assert!(at_specify.get("rejections").is_none(), "{at_specify}");
+    specified_again(&yard);
+    let briefed = briefed_at(&yard, "build");
+    let rejections = briefed["rejections"].as_array().unwrap();
+    assert_eq!(rejections.len(), 1, "{briefed}");
+    assert_eq!(rejections[0]["id"], "summary");
+    assert_eq!(rejections[0]["reason"], "Redo the importer.");
+    let text = briefed["text"].as_str().unwrap();
+    for each in ["`summary`", "Redo the importer."] {
+        assert!(text.contains(each), "{each}: {text}");
+    }
+    yard.write(
+        "s1",
+        &gated("plan-again", "build", "plan-approved"),
+        &["--send"],
+    );
+    approve(&yard, "plan-again");
+    let moved = yard.write("s1", &moving("build", "qa"), &[]);
+    assert_eq!(moved["outcome"], "written", "{moved}");
+    let back = ["assembly", "back", "--session", "s1", "--to", "build"];
+    let returned = document(
+        "assembly-back",
+        &yard.run(&[&back[..], &["--reason", "Again."]].concat()),
+    );
+    assert_eq!(returned["outcome"], "returned", "{returned}");
+    let later = briefed_at(&yard, "build");
+    assert!(later.get("rejections").is_none(), "{later}");
+    assert!(
+        !later["text"]
+            .as_str()
+            .unwrap()
+            .contains("Redo the importer."),
+        "{later}"
+    );
 }
 
 #[test]

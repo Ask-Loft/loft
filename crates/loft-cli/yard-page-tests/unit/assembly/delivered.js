@@ -4,6 +4,7 @@
 // Build; and Ship's request, pull request, merge and publish. The tests of the station records
 // and of the costs draw it.
 
+import { assemblyView } from '../../../yard-page/assembly/record.js';
 import { EXPLORE, MAIN, PERSON, key, log, stage } from '../fixtures.js';
 
 export const LINE = {
@@ -340,4 +341,15 @@ export function drawing(more = {}) {
     ...more,
   };
   return { context, asked };
+}
+
+/** The view of the Assembly `made` drawn at `station` and `cycle`, with what its controls asked for. */
+export function view(made, station, cycle) {
+  const { context, asked } = drawing({ station, cycle });
+  return { shown: assemblyView(made.log, made.assembly, context), asked };
+}
+
+/** The fold of the return that started the cycle `shown` shows, where a return started it. */
+export function returnFold(shown) {
+  return shown.querySelector('.cycle-head details.cycle-return');
 }
