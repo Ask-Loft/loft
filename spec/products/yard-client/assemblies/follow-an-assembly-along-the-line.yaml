@@ -43,6 +43,34 @@ requirements:
         name: "A paused Assembly reads as paused, whatever it waits on."
       - key: 01a23be7-429d-77c1-ae82-1465a3ad123e
         name: "An Assembly that is shipped or dropped is neither at work, nor waiting on the person, nor paused."
+  - key: 01a25a0e-3664-77c0-8a6b-a705fc13cace
+    statement:
+      form: state_driven
+      while: "a block an agent sent to the person waits on their answer or decision"
+      system: "Yard Client"
+      shall: "keep the Assembly at its station, so that it leaves no question, issue or approval behind: a gate the person passes, or answers that send the Assembly back, move it once no block waits any more."
+    criteria:
+      - key: 01a25a0e-3664-77c0-8a6b-a706583a12d3
+        name: "An approval that passes the gate ending the Assembly's station while another block waits on the person moves the Assembly on once that block is answered or decided, and not before."
+      - key: 01a25a0e-3664-77c0-8a6b-a707d32967eb
+        name: "Answers that send the Assembly back while another block waits on the person make their return once that block is answered or decided: the one return records every answer of the cycle that names a station before the Assembly's, those given later included."
+      - key: 01a25a0e-3664-77c0-8a6b-a70845233f13
+        name: "An issue left unanswered when the person rejects a block naming an earlier station, and answered later with that station, goes back with the rejection in its one return."
+      - key: 01a25a0e-3664-77c0-8a6b-a7097bbf361b
+        name: "Where the agent withdraws the last submission that waits on the person, the Assembly moves as the answers given before ask, by the person's return that the agent recorded."
+  - key: 01a25a0e-3664-77c0-8a6b-a70a2f4c76ac
+    statement:
+      form: unwanted
+      if: "an agent makes active a stage of a station after the Assembly's, or the person sends the Assembly back, while a block sent to the person waits on their answer or decision"
+      system: "Yard Client"
+      shall: "refuse it and name each block that waits."
+    criteria:
+      - key: 01a25a0e-3664-77c0-8a6b-a70b4a1417da
+        name: "Making active a stage of the station after the Assembly's is refused while a question waits on the person."
+      - key: 01a25a0e-3664-77c0-8a6b-a70c62b79be2
+        name: "`loft yard assembly back` is refused while a block waits on the person."
+      - key: 01a25a0e-3664-77c0-8a6b-a70d7cf38a92
+        name: "Nothing is recorded."
   - key: 01a23be7-429d-77c1-ae82-1466d99c3857
     statement:
       form: event_driven
