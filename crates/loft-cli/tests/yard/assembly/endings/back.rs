@@ -10,6 +10,7 @@ use serde_json::{Value, json};
 use super::{approved_to_ship, building, pr};
 use crate::common::served::Served;
 use crate::common::snapshot::snapshot;
+use crate::common::yard::claude::{PRODUCT, denied, hook, kinds, running};
 use crate::common::yard::{Yard, block, document};
 use crate::yard::assembly::{approve, assembly, gate_states, gated, started};
 
@@ -74,6 +75,54 @@ fn a_return_to_no_station_before_the_assembly_s_or_with_no_reason_is_refused_and
     assert_eq!(output.status.code(), Some(1));
     assert_eq!(refused["errors"][0]["kind"], "reason", "{refused}");
     assert!(snapshot(&yard.scratch.0) == before, "a file changed");
+}
+
+#[test]
+fn a_return_while_a_question_waits_on_the_person_is_refused_naming_it_and_changes_nothing() {
+    let yard = building();
+    let question = json!([{"id": "q", "kind": "question", "stage": "build",
+        "prompt": "Which shelf?", "header": "Shelf",
+        "options": [{"label": "Top"}, {"label": "Bottom"}]}]);
+    let sent = yard.write("s1", &question.to_string(), &["--send"]);
+    assert_eq!(sent["outcome"], "written", "{sent}");
+    let before = snapshot(&yard.scratch.0);
+    let (output, refused) = back(
+        &yard,
+        &["--to", "specify", "--reason", "Sizes are missing."],
+    );
+    assert_eq!(output.status.code(), Some(1));
+    assert_eq!(refused["errors"][0]["kind"], "waiting", "{refused}");
+    let message = refused["errors"][0]["message"].as_str().unwrap();
+    assert!(message.contains("`q`"), "{message}");
+    assert!(snapshot(&yard.scratch.0) == before, "a file changed");
+}
+
+#[test]
+fn a_withdrawal_of_what_waits_sends_the_assembly_back_as_the_person_s_rejection_asked() {
+    let yard = building();
+    let plan = gated("plan", "build", "plan-approved");
+    yard.write("s1", &plan, &["--send"]);
+    let question = json!([{"id": "q", "kind": "question", "stage": "build",
+        "prompt": "Which shelf?", "header": "Shelf",
+        "options": [{"label": "Top"}, {"label": "Bottom"}]}]);
+    let sent = yard.write("s1", &question.to_string(), &["--send"]);
+    let submission = sent["submission"].as_str().unwrap();
+    let answers = json!([{"block": "plan", "verdict": "rejected", "reason": "The spec is wrong.",
+        "station": "specify"}]);
+    let answered = yard.answer("s1", &answers.to_string());
+    assert_eq!(answered["outcome"], "answered", "{answered}");
+    assert_eq!(assembly(&yard)["station"], "build");
+    let withdrawn = yard.run(&["withdraw", "--session", "s1", "--submission", submission]);
+    assert!(withdrawn.status.success());
+    let assembly = assembly(&yard);
+    assert_eq!(assembly["station"], "specify");
+    let ret = &assembly["returns"][0];
+    assert_eq!(ret["reason"], "The spec is wrong.");
+    assert_eq!(
+        ret["returned"]["act"]["by"]["email"], "ada@example.com",
+        "{ret}"
+    );
+    assert_eq!(ret["returned"]["recordedBy"]["session"], "s1", "{ret}");
 }
 
 #[test]
@@ -164,4 +213,72 @@ fn a_rejection_on_the_page_that_names_an_earlier_station_sends_the_assembly_back
     assert_eq!(ret["returned"]["channel"], "page");
     assert_eq!(ret["reason"], "The spec is wrong.");
     assert_eq!(ret["rejections"].as_array().map(Vec::len), Some(1), "{ret}");
+}
+
+/// The reason the hook gives for denying session `s1`'s commit of `spec/`, with `spec/` changed
+/// and a page server running; none where it lets the commit through.
+fn commit_of_spec_denied(yard: &mut Yard) -> Option<String> {
+    yard.git = yard.git.clone().with("M ", PRODUCT);
+    let _served = Served::start(yard, &["--tree", &yard.scratch.0.display().to_string()]);
+    let document = hook(yard, &running(yard, "git commit -m spec"), None);
+    denied(&document).map(str::to_owned)
+}
+
+#[test]
+fn a_commit_of_spec_after_the_assembly_is_sent_back_to_specify_waits_for_a_new_approval_as_after_a_rejection()
+ {
+    let mut yard = building();
+    let (output, returned) = back(
+        &yard,
+        &["--to", "specify", "--reason", "Sizes are missing."],
+    );
+    assert!(output.status.success(), "{returned}");
+    let reason = commit_of_spec_denied(&mut yard).expect("the commit is denied");
+    assert!(reason.contains("`spec-commit-before-gate`"), "{reason}");
+    assert!(
+        reason.contains("as the rejection or the return asks"),
+        "{reason}"
+    );
+}
+
+#[test]
+fn a_plan_approved_before_a_return_to_specify_pre_approves_no_commit_of_spec() {
+    let mut yard = building();
+    let plan = json!([{"id": "plan", "kind": "plan", "stage": "build", "title": "plan",
+        "markdown": "Agreed.", "gate": "plan-approved", "preapprovesSpecEdits": true}]);
+    yard.write("s1", &plan.to_string(), &["--send"]);
+    approve(&yard, "plan");
+    let (output, returned) = back(
+        &yard,
+        &["--to", "specify", "--reason", "Sizes are missing."],
+    );
+    assert!(output.status.success(), "{returned}");
+    let view = json!([{"id": "view-2", "kind": "loft", "stage": "specify", "view": "spec-change"}]);
+    let written = yard.write("s1", &view.to_string(), &[]);
+    assert_eq!(written["outcome"], "written", "{written}");
+    let reason = commit_of_spec_denied(&mut yard).expect("the commit is denied");
+    assert!(reason.contains("`spec-commit-before-gate`"), "{reason}");
+}
+
+#[test]
+fn a_plan_approved_with_a_rejection_that_sends_the_assembly_back_moves_no_agent_out_of_plan() {
+    for sent_back in [false, true] {
+        let yard = building();
+        let _served = Served::start(&yard, &["--tree", &yard.scratch.0.display().to_string()]);
+        let asked = json!([
+            {"id": "plan", "kind": "plan", "stage": "build", "title": "plan",
+             "markdown": "Agreed.", "gate": "plan-approved"},
+            {"id": "q", "kind": "approval", "stage": "build", "title": "Q", "markdown": "Q?"}
+        ]);
+        yard.write("s1", &asked.to_string(), &["--send"]);
+        let mut answers = vec![json!({"block": "plan", "verdict": "approved"})];
+        if sent_back {
+            answers.push(json!({"block": "q", "verdict": "rejected",
+                "reason": "The spec is wrong.", "station": "specify"}));
+        }
+        let answered = yard.answer("s1", &Value::Array(answers).to_string());
+        assert_eq!(answered["outcome"], "answered", "{answered}");
+        let approved = kinds(&yard).iter().any(|kind| kind == "plan.approved");
+        assert_eq!(approved, !sent_back, "sent back: {sent_back}");
+    }
 }

@@ -13,7 +13,7 @@ use yardlog::write::back::{Back, Unreturned, back};
 use yardlog::write::respond;
 
 use crate::assembly::cycles::planned;
-use crate::assembly::{facts, gated, move_to, pass, rejection, send, started};
+use crate::assembly::{approval, facts, gated, move_to, pass, rejection, send, started, view};
 use crate::common::{at, handle, main_agent, person};
 
 const GATES: [&str; 4] = [
@@ -187,8 +187,17 @@ fn a_plain_yard_log_is_not_sent_back() {
     assert_eq!(refused, Unreturned::Plain);
 }
 
+/// The station the person's latest outcome of the block `id` names, where it names one.
+fn named<'a>(log: &'a YardLog, id: &str) -> Option<&'a str> {
+    let block = log.find(&handle(id)).unwrap();
+    match &block.responses.last()?.given {
+        Given::Outcome { station, .. } => station.as_ref().map(StationId::as_str),
+        Given::Answer { .. } => None,
+    }
+}
+
 #[test]
-fn a_rejection_that_names_no_station_keeps_the_assembly_at_the_block_s_station() {
+fn a_rejection_that_names_no_station_is_recorded_naming_the_assembly_s_current_station() {
     let mut log = planned();
     send(
         &mut log,
@@ -198,6 +207,18 @@ fn a_rejection_that_names_no_station_keeps_the_assembly_at_the_block_s_station()
     reject(&mut log, "plan-2", None, Some("Not this way."), 21).unwrap();
     assert_eq!(at_station(&log), "build");
     assert_eq!(log.assembly().unwrap().returns.len(), 0);
+    assert_eq!(named(&log, "plan-2"), Some("build"));
+
+    let mut log = planned();
+    let aside = serde_json::json!([
+        {"id": "aside", "kind": "approval", "stage": "specify", "title": "Aside",
+         "markdown": "Also this?"}
+    ]);
+    send(&mut log, &aside, 20);
+    reject(&mut log, "aside", None, Some("Not this."), 21).unwrap();
+    assert_eq!(at_station(&log), "build");
+    assert_eq!(log.assembly().unwrap().returns.len(), 0);
+    assert_eq!(named(&log, "aside"), Some("build"));
 }
 
 #[test]
@@ -250,6 +271,38 @@ fn rejections_given_together_send_the_assembly_back_once_to_the_earliest_and_rec
     let given = [a, b].map(|key| log.block(key).unwrap().1.responses[0].key);
     assert_eq!(returns[0].rejections, given);
     assert_eq!(returns[0].reason, "Fix A.\n\nFix B.");
+}
+
+#[test]
+fn an_approval_given_with_answers_that_send_the_assembly_back_passes_no_gate_the_return_unpasses() {
+    for approval_first in [true, false] {
+        let mut log = planned();
+        let pins = log.assembly().unwrap().pins.len();
+        let asked = serde_json::json!([
+            view("spec-view-2", "specify"),
+            gated("spec-2", "specify", "spec-approved", "Agreed, again."),
+            {"id": "q", "kind": "approval", "stage": "build", "title": "Q", "markdown": "Q?"}
+        ]);
+        send(&mut log, &asked, 20);
+        let [spec, q] = ["spec-2", "q"].map(|id| log.find(&handle(id)).unwrap().key);
+        let approved = approval(spec);
+        let rejected = rejection(q, Some("specify"), Some("The spec is wrong."));
+        let replies = if approval_first {
+            [approved, rejected]
+        } else {
+            [rejected, approved]
+        };
+        respond::answer_with(&mut log, &replies, &person(Channel::Page, 21), &facts()).unwrap();
+        assert_eq!(
+            at_station(&log),
+            "specify",
+            "approval first: {approval_first}"
+        );
+        let assembly = log.assembly().unwrap();
+        assert!(assembly.current().unwrap().end.is_none());
+        assert_eq!(assembly.pins.len(), pins);
+        assert_eq!(passed(&log), [true, false, false, false]);
+    }
 }
 
 #[test]

@@ -161,8 +161,9 @@ pub struct Return {
     pub from: StationId,
     pub to: StationId,
     pub reason: String,
-    /// The rejections naming an earlier station that sent it back, where it came with any, in
-    /// the order the person gave them.
+    /// The rejections that went with it, where it came with any, in the order the person gave
+    /// them: those naming an earlier station, which sent it back, and those naming the station it
+    /// left, whose cycle it ended.
     pub rejections: Vec<ResponseKey>,
     /// The issues whose answers sent it back, where it came with them, in the order the person
     /// answered them.

@@ -148,12 +148,7 @@ pub fn standing(log: &YardLog, on_base: bool) -> Option<Standing<'_>> {
 /// The blocks of the open submissions of `station`'s stages that the person has not answered
 /// or decided.
 fn waiting_at(log: &YardLog, station: &StationId) -> usize {
-    query::open_submissions(log)
-        .into_iter()
-        .filter_map(|key| log.submission(key))
-        .flat_map(|submission| submission.blocks.iter().copied())
-        .filter(|key| log.station_of(*key) == Some(station))
-        .filter_map(|key| log.block(key).map(|(_, block)| block))
-        .filter(|block| query::counted(log, block).is_none())
+    (query::waiting(log).into_iter())
+        .filter(|block| log.station_of(block.key) == Some(station))
         .count()
 }
