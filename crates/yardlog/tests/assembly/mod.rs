@@ -94,16 +94,24 @@ pub fn send(log: &mut YardLog, batch: &Value, seconds: u64) {
 
 /// The person decides the block `id` on the page at `seconds`, with the facts given.
 pub fn decide(log: &mut YardLog, id: &str, verdict: Verdict, seconds: u64, facts: &Facts) {
-    let reason = (verdict == Verdict::Rejected).then(|| "Not yet.".to_owned());
-    let reply = Reply {
-        block: log.find(&handle(id)).unwrap().key,
-        given: Given::Outcome {
-            verdict,
-            reason,
-            station: None,
-        },
+    let block = log.find(&handle(id)).unwrap().key;
+    let reply = match verdict {
+        Verdict::Approved => approval(block),
+        Verdict::Rejected => rejection(block, None, Some("Not yet.")),
     };
     respond::answer_with(log, &[reply], &person(Channel::Page, seconds), facts).unwrap();
+}
+
+/// The person's approval of the block `block`.
+pub fn approval(block: BlockKey) -> Reply {
+    Reply {
+        block,
+        given: Given::Outcome {
+            verdict: Verdict::Approved,
+            reason: None,
+            station: None,
+        },
+    }
 }
 
 /// The person's rejection of the block `block`, naming the station `to` with `reason`.

@@ -3,21 +3,23 @@
 //! active a stage of the next station where no gate ends the station, ends the current cycle and
 //! starts the next. A gate that opens a station changes no cycle. The person sending it back, by
 //! itself, or with the answers to issues and the rejections that name an earlier station, all
-//! given together making one return, ends the cycle as a return and starts one there. The caller
+//! given while blocks waited on them making one return, ends the cycle as a return and starts one
+//! there; the rejections that name the station it leaves go with that return too. The person's
+//! answers move the Assembly only once no block waits on them. The caller
 //! says what only git knows: the branch's head, and the commits made since the current cycle
 //! started.
 
 use std::collections::BTreeSet;
 
 use super::Facts;
-use super::gates::served;
-use crate::actor::act::Act;
+use super::gates::passing;
+use crate::actor::act::{Act, Actor};
 use crate::input::{Input, Request};
-use crate::log::{Block, Given, Response, StageFile, YardLog};
-use crate::query::spec_view;
+use crate::log::{Block, Given, Response, StageFile, YardLog, order};
+use crate::query::{self, spec_view};
 use crate::record::assembly::{Assembly, Cycle, CycleEnd, Deed, Ending, Pin, Return};
 use crate::record::body::{Body, Status, Verdict};
-use crate::record::keys::{BlockKey, CycleKey, ResponseKey, ReturnKey};
+use crate::record::keys::{BlockKey, CycleKey, ReturnKey};
 use crate::record::line::{Line, SPEC_APPROVED, StationId};
 
 /// The place in the line of the current cycle's station.
@@ -89,79 +91,86 @@ impl Sending<'_> {
     }
 }
 
-/// The block `block` as the person rejected it with `act`, naming a station of `line`.
-fn rejection<'a>(block: &'a Block, line: &'a Line, act: &Act) -> Option<Sending<'a>> {
-    let (response, station, reason) =
-        (block.responses.iter()).find_map(|response| match &response.given {
+/// The person's answer `response` to `block` where it names a station of `line`: a rejection
+/// naming one, or the answer to an issue, with the station it picked.
+fn sending<'a>(block: &'a Block, line: &'a Line, response: &'a Response) -> Option<Sending<'a>> {
+    let (issue, station, prompt, words) = match (&block.current().body, &response.given) {
+        (
+            _,
             Given::Outcome {
                 verdict: Verdict::Rejected,
                 reason,
                 station: Some(station),
-            } if response.act.revision == act.revision => Some((response, station, reason)),
-            _ => None,
-        })?;
+            },
+        ) => (None, station, reason.as_deref().unwrap_or_default(), None),
+        (Body::Question(question), Given::Answer { chosen, words, .. })
+            if question.issue.is_some() =>
+        {
+            let words = (words.as_deref().map(str::trim)).filter(|words| !words.is_empty());
+            let station = super::qa::picked(line, chosen)?;
+            (Some(block.key), station, question.prompt.as_str(), words)
+        }
+        _ => return None,
+    };
     let (at, _) = line.station(station)?;
     Some(Sending {
-        issue: None,
+        issue,
         response,
         station,
         at,
-        prompt: reason.as_deref().unwrap_or_default(),
-        words: None,
+        prompt,
+        words,
     })
 }
 
 /// The issue `block` as the person answered it with `act`, with the station their answer picked
 /// on `line`.
 fn pick<'a>(block: &'a Block, line: &'a Line, act: &Act) -> Option<Sending<'a>> {
-    let Body::Question(question) = &block.current().body else {
-        return None;
-    };
-    question.issue.as_ref()?;
-    let (response, chosen, words) =
-        (block.responses.iter()).find_map(|response| match &response.given {
-            Given::Answer { chosen, words, .. } if response.act.revision == act.revision => {
-                Some((response, chosen, words))
-            }
-            _ => None,
-        })?;
-    let station = super::qa::picked(line, chosen)?;
-    let (at, _) = line.station(station)?;
-    Some(Sending {
-        issue: Some(block.key),
-        response,
-        station,
-        at,
-        prompt: &question.prompt,
-        words: words
-            .as_deref()
-            .map(str::trim)
-            .filter(|words| !words.is_empty()),
-    })
+    (block.responses.iter())
+        .filter(|response| response.act.revision == act.revision)
+        .find_map(|response| sending(block, line, response))
+        .filter(|sending| sending.issue.is_some())
 }
 
-/// The return the answers recorded with `act` make, where among the blocks `recorded` the person
-/// answered issues with stations before the Assembly's or rejected blocks naming such a station:
-/// one return, to the earliest of those stations, naming each of those issues and recording each
-/// of those rejections, with their prompts, the person's words and the rejections' reasons as
-/// its reason, in the order the person gave them.
-fn sent_back(log: &YardLog, recorded: &[BlockKey], act: &Act) -> Option<Return> {
+/// The return the person's answers make once no block waits on them, settled with `act`: where,
+/// since the Assembly's current cycle started, they answered issues with stations before the
+/// Assembly's or rejected blocks naming such a station, one return, to the earliest of those
+/// stations, naming each of those issues and recording each of those rejections, with their
+/// prompts, the person's words and the rejections' reasons as its reason, in the order the person
+/// gave them. A rejection that names the Assembly's own station goes with the return too, since
+/// the return ends that station's cycle. Where an agent settles it, by withdrawing what waited,
+/// the return is the person's, as the agent recorded it for them.
+fn sent_back(log: &YardLog, act: &Act) -> Option<Return> {
     let assembly = log.assembly()?;
     let current = assembly.current()?;
     let (at, _) = assembly.line.station(&current.station)?;
     let line = &assembly.line;
-    let sent: Vec<Sending> = (recorded.iter())
-        .filter_map(|key| log.block(*key))
-        .filter_map(|(_, block)| pick(block, line, act).or_else(|| rejection(block, line, act)))
-        .filter(|sending| sending.at < at)
+    let mut sent: Vec<Sending> = (log.blocks())
+        .filter_map(|block| query::counted(log, block).map(|response| (block, response)))
+        .filter(|(_, response)| response.act.revision > current.act.revision)
+        .filter_map(|(block, response)| sending(block, line, response))
+        .filter(|sending| sending.at < at || (sending.issue.is_none() && sending.at == at))
         .collect();
-    let earliest = sent.iter().min_by_key(|sending| sending.at)?;
+    sent.sort_by_key(|sending| order(&sending.response.act, sending.response.key.key()));
+    let earliest = (sent.iter())
+        .min_by_key(|sending| sending.at)
+        .filter(|sending| sending.at < at)?;
+    let (actor, recorder) = match &act.actor {
+        Actor::Agent(agent) => (
+            sent.last().map(|last| last.response.act.actor.clone())?,
+            Some(agent.clone()),
+        ),
+        person @ Actor::Person { .. } => (person.clone(), None),
+    };
     Some(Return {
         key: ReturnKey::mint(),
         deed: Deed {
-            act: act.clone(),
+            act: Act {
+                actor,
+                ..act.clone()
+            },
             channel: Some(earliest.response.channel),
-            recorder: None,
+            recorder,
         },
         from: current.station.clone(),
         to: earliest.station.clone(),
@@ -233,76 +242,56 @@ pub(crate) fn after_write(log: &mut YardLog, inputs: &[Input], act: &Act, facts:
     }
 }
 
-/// After the person's answers: the issues they answered with stations before the Assembly's and
-/// the rejections that name such a station send it back once, to the earliest of them; an
-/// approval of the block serving the gate that ends the current station moves the Assembly to the
-/// next station; and an approval passing spec approved pins the `spec-change` view the approval
-/// followed.
-pub(crate) fn after_answer(log: &mut YardLog, recorded: &[BlockKey], act: &Act, facts: &Facts) {
-    if let Some(back) = sent_back(log, recorded, act)
-        && let Some(assembly) = log.root.assembly.as_deref_mut()
-    {
-        send_back(assembly, back, act, facts);
+/// Moves the Assembly as the person's answers say once no block waits on them, settled with `act`:
+/// the person's answer that leaves nothing waiting, or an agent's withdrawal of what waited. While
+/// a block waits, the Assembly stays where it is, whatever the answers given meanwhile. Then the
+/// issues answered with stations before the Assembly's and the rejections that name such a station
+/// send it back once, to the earliest of them; failing that, a passing gate that ends the current
+/// station (`gates::passing`) moves it to the next, pinning the `spec-change` view a passing spec
+/// approved followed. The return is made first, so an approval of a gate the return unpasses
+/// passes nothing, whatever order the person gave them in.
+pub(crate) fn settle(log: &mut YardLog, act: &Act, facts: &Facts) {
+    if log.assembly().is_none() || !query::waiting(log).is_empty() {
+        return;
     }
-    for key in recorded {
-        let Some((gate, response)) = approved(log, *key, act) else {
-            continue;
-        };
-        let pin = (gate.as_str() == SPEC_APPROVED)
-            .then(|| spec_view(log, *key))
-            .flatten()
-            .and_then(|(view, recorded)| {
-                Some(Pin {
-                    act: act.clone(),
-                    view: view.key,
-                    state_root: recorded.state_root.clone()?,
-                    commit: recorded.commit.clone(),
-                })
-            });
-        let Some(assembly) = log.root.assembly.as_deref_mut() else {
-            return;
-        };
-        assembly.pins.extend(pin);
-        let Some(current) = at(assembly) else {
-            continue;
-        };
-        let ends = assembly.line.ending_gate(current) == Some(&gate);
-        let Some(next) = assembly
-            .line
-            .stations
-            .get(current + 1)
-            .map(|s| s.id.clone())
-        else {
-            continue;
-        };
-        if ends {
-            let how = Ending::Gate {
-                gate,
-                approval: response,
-            };
-            move_on(assembly, next, how, act, facts);
+    if let Some(back) = sent_back(log, act) {
+        let act = back.deed.act.clone();
+        if let Some(assembly) = log.root.assembly.as_deref_mut() {
+            send_back(assembly, back, &act, facts);
         }
+        return;
+    }
+    let Some((next, how, pin)) = passed(log, act) else {
+        return;
+    };
+    if let Some(assembly) = log.root.assembly.as_deref_mut() {
+        assembly.pins.extend(pin);
+        move_on(assembly, next, how, act, facts);
     }
 }
 
-/// The gate served by the block `key` and the approval of it recorded with `act`, where the
-/// person approved it.
-fn approved(
-    log: &YardLog,
-    key: BlockKey,
-    act: &Act,
-) -> Option<(crate::record::line::GateId, ResponseKey)> {
-    let (_, block) = log.block(key)?;
-    let gate = served(block)?.clone();
-    let response = block.responses.iter().find(|response| {
-        response.act.revision == act.revision
-            && matches!(
-                response.given,
-                Given::Outcome {
-                    verdict: Verdict::Approved,
-                    ..
-                }
-            )
-    })?;
-    Some((gate, response.key))
+/// The station after the Assembly's, where the gate that ends its station passes, with that
+/// ending and the pin of the `spec-change` view a passing spec approved followed, made with `act`.
+fn passed(log: &YardLog, act: &Act) -> Option<(StationId, Ending, Option<Pin>)> {
+    let assembly = log.assembly()?;
+    let current = at(assembly)?;
+    let gate = assembly.line.ending_gate(current)?;
+    let next = assembly.line.stations.get(current + 1)?.id.clone();
+    let (block, response) = passing(log, gate)?;
+    let pin = (gate.as_str() == SPEC_APPROVED)
+        .then(|| spec_view(log, block.key))
+        .flatten()
+        .and_then(|(view, recorded)| {
+            Some(Pin {
+                act: act.clone(),
+                view: view.key,
+                state_root: recorded.state_root.clone()?,
+                commit: recorded.commit.clone(),
+            })
+        });
+    let how = Ending::Gate {
+        gate: gate.clone(),
+        approval: response.key,
+    };
+    Some((next, how, pin))
 }

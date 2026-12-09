@@ -34,7 +34,7 @@ pub fn run(root: &Path, args: CloseArgs) -> Finished {
             args.writer,
             args.beyond,
             Follows::Directory,
-            yardlog::write::respond::close,
+            |log, agent, at, _| yardlog::write::respond::close(log, agent, at),
         )
         .map(|fields| (OUTCOME, fields)),
     };

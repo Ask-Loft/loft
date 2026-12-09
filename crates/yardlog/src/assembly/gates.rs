@@ -8,7 +8,7 @@ use crate::log::{Block, Given, Response, Version, YardLog, order};
 use crate::query;
 use crate::record::body::{Body, Verdict};
 use crate::record::keys::Key;
-use crate::record::line::{GateId, INTENT_AGREED, SPEC_APPROVED, StationGate};
+use crate::record::line::{GateId, INTENT_AGREED, Line, SPEC_APPROVED, StationGate, StationId};
 
 /// Where a gate stands.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -39,22 +39,29 @@ pub fn served(block: &Block) -> Option<&GateId> {
     }
 }
 
-/// When the latest return that unpasses `gate` was made: one to the station the gate ends or
-/// opens, or to a station before it.
+/// Whether a return to `to` unpasses `gate`: the gate ends or opens that station or a station
+/// after it.
+fn unpasses(line: &Line, to: &StationId, gate: &GateId) -> bool {
+    (line.station_of_gate(gate).zip(line.station(to)))
+        .is_some_and(|((holder, _), (sent_to, _))| sent_to <= holder)
+}
+
+/// When the latest return that unpasses `gate` was made.
 fn unpassed_since(log: &YardLog, gate: &GateId) -> Option<(Time, Key)> {
     let assembly = log.assembly()?;
-    let (holder, _) = assembly.line.station_of_gate(gate)?;
-    assembly
-        .returns
-        .iter()
-        .filter(|back| {
-            assembly
-                .line
-                .station(&back.to)
-                .is_some_and(|(to, _)| to <= holder)
-        })
+    (assembly.returns.iter())
+        .filter(|back| unpasses(&assembly.line, &back.to, gate))
         .map(|back| order(&back.deed.act, back.key.key()))
         .max()
+}
+
+/// Whether a return made after the person's answer `response` to `block` unpassed the gate the
+/// block serves: an approval reads as a rejection from then on, which the agent goes on from with
+/// the return's reason.
+#[must_use]
+pub fn returned_since(log: &YardLog, block: &Block, response: &Response) -> bool {
+    (served(block).and_then(|gate| unpassed_since(log, gate)))
+        .is_some_and(|since| order(&response.act, response.key.key()) < since)
 }
 
 /// The approval that passed `gate`, with the block it decided: the latest approval that counts
