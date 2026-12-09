@@ -8,6 +8,7 @@ use loftspec::change::publish::ReadTree;
 use loftspec::codec::Files;
 use loftspec::inspect::lint::Severity;
 use loftspec_store::repository::GitCommand;
+use yardlog::assembly::gates::returned_since;
 use yardlog::guards::{Approval, Gate, Plans};
 use yardlog::log::{Block, Given, Happened, Response};
 use yardlog::record::body::{Body, Kind, Recorded, Verdict, View};
@@ -147,9 +148,13 @@ fn checks_pass(files: &Files) -> bool {
         })
 }
 
-/// The person's verdict on an approval or a plan, where they gave one.
+/// The person's verdict on an approval or a plan, where they gave one: an approval given before
+/// a return that unpassed the gate its block serves reads as a rejection, which the agent goes on
+/// from with the return's reason.
 fn decided(log: &YardLog, block: &Block) -> Option<Verdict> {
-    match &query::counted(log, block)?.given {
+    let response = query::counted(log, block)?;
+    match &response.given {
+        Given::Outcome { .. } if returned_since(log, block, response) => Some(Verdict::Rejected),
         Given::Outcome { verdict, .. } => Some(*verdict),
         Given::Answer { .. } => None,
     }
@@ -170,7 +175,8 @@ fn approval(log: &YardLog, block: &Block) -> Approval {
 /// plan pre-approves them. A plan rewritten or sent again since loses its approval
 /// (`YardLog::counted`) and ends a pre-approval with it, rather than giving an earlier plan's
 /// approval back; and since a change of the field resets the decision, the plan's current
-/// version is the one decided.
+/// version is the one decided. A return made since that unpassed the gate the plan serves ends
+/// the pre-approval too, as a rejection would.
 fn preapproved(log: &YardLog) -> bool {
     log.blocks()
         .filter(|block| block.kind == Kind::Plan)
@@ -187,6 +193,7 @@ fn preapproved(log: &YardLog) -> bool {
             // approval was given since: two approvals of one send both count.
             query::counted(log, block)
                 .is_some_and(|counted| approves(counted) && when(&counted.act) <= when(&latest.act))
+                && !returned_since(log, block, latest)
                 && matches!(&block.current().body, Body::Plan(plan) if plan.preapproves_spec_edits)
         })
 }

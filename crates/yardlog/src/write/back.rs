@@ -7,6 +7,7 @@ use super::Facts;
 use super::stations::words;
 use crate::actor::act::{Actor, Agent, Channel, Time};
 use crate::log::YardLog;
+use crate::query;
 use crate::record::assembly::{Deed, Return};
 use crate::record::keys::ReturnKey;
 use crate::record::line::StationId;
@@ -38,6 +39,11 @@ pub enum Unreturned {
     First { at: StationId },
     #[error("a return names a station before the Assembly's, `{at}`: {before}")]
     NotBefore { at: StationId, before: String },
+    #[error(
+        "the Assembly leaves its station once no block waits on the person: answer or decide \
+         {blocks} first"
+    )]
+    Waiting { blocks: String },
 }
 
 /// Sends the Assembly whose Yard Log is `log` back as `back` says, and gives the return's key and
@@ -45,8 +51,8 @@ pub enum Unreturned {
 ///
 /// # Errors
 ///
-/// Yard Log is closed or plain, the return gives no reason, or the station it names is not
-/// before the Assembly's.
+/// Yard Log is closed or plain, the return gives no reason, the station it names is not before
+/// the Assembly's, or a block waits on the person.
 pub fn back(log: &mut YardLog, back: &Back, facts: &Facts) -> Result<(ReturnKey, u64), Unreturned> {
     if log.is_closed() {
         return Err(Unreturned::Closed);
@@ -73,6 +79,9 @@ pub fn back(log: &mut YardLog, back: &Back, facts: &Facts) -> Result<(ReturnKey,
     };
     if back.reason.trim().is_empty() {
         return Err(Unreturned::NoReason);
+    }
+    if let Some(blocks) = query::waiting_ids(log) {
+        return Err(Unreturned::Waiting { blocks });
     }
     let to = to.id.clone();
     let from = current.station.clone();

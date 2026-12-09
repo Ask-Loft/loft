@@ -328,7 +328,7 @@ fn gate(facts: Gate, commit: bool) -> Vec<String> {
                 steps.push("Wait for the person's decision on the approval that follows the view.".to_owned());
             }
             Approval::Rejected if facts.view_at_root => steps.push(
-                "Change the specification as the rejection asks, record a new view and send a new approval.".to_owned(),
+                "Change the specification as the rejection or the return asks, record a new view and send a new approval.".to_owned(),
             ),
             _ => steps.push("Send an approval placed directly after the view, and wait for the person's decision.".to_owned()),
         }

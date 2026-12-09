@@ -5,6 +5,7 @@
 use std::path::Path;
 
 use serde_json::Value;
+use yardlog::write::Facts;
 use yardlog::write::respond::Refused;
 use yardlog::{Agent, Time, YardLog};
 
@@ -15,13 +16,13 @@ use crate::yard::failure::{self, Failure};
 use crate::yard::working_tree::{Follows, target, wrote};
 
 /// Applies `change` to the branch's Yard Log for the calling agent at the time the clock gives,
-/// and gives the result's fields at the revision it returns.
+/// with what git knows for an Assembly, and gives the result's fields at the revision it returns.
 pub fn apply(
     dir: &Path,
     writer: Writer,
     beyond: Beyond,
     follows: Follows,
-    change: impl FnOnce(&mut YardLog, Agent, Time) -> Result<u64, Refused>,
+    change: impl FnOnce(&mut YardLog, Agent, Time, &Facts) -> Result<u64, Refused>,
 ) -> Result<Value, Failure> {
     let named = writer.tree.clone();
     let caller = Caller::new(&writer.into());
@@ -35,8 +36,9 @@ pub fn apply(
     branch.refuse_if_merged(&held)?;
     let applied = branch.update(|current| {
         let mut log = current.ok_or(Unapplied::Refused(branch::absent()))?;
-        let revision =
-            change(&mut log, agent, at).map_err(|refused| Unapplied::Refused(refusal(&refused)))?;
+        let facts = branch.facts(Some(&log), None).map_err(Unapplied::Failed)?;
+        let revision = change(&mut log, agent, at, &facts)
+            .map_err(|refused| Unapplied::Refused(refusal(&refused)))?;
         Ok((log, revision))
     })?;
     match applied {

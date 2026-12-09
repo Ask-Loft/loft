@@ -1783,7 +1783,7 @@
                 "type": "string"
               },
               "rejections": {
-                "description": "The keys of the rejections naming an earlier station that sent it back, in the order the person gave them",
+                "description": "The keys of the rejections that went with it, in the order the person gave them: those naming an earlier station, which sent it back, and those naming the station it left, whose cycle it ended",
                 "type": "array",
                 "items": {
                   "type": "string"

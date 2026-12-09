@@ -38,7 +38,9 @@ pub fn run(root: &Path, args: WithdrawArgs) -> Finished {
         writer,
         args.beyond,
         Follows::Work,
-        |log, agent, at| yardlog::write::respond::withdraw(log, submission, agent, at),
+        |log, agent, at, facts| {
+            yardlog::write::respond::withdraw_with(log, submission, agent, at, facts)
+        },
     )
     .map(|mut fields| {
         fields["submission"] = json!(submission.to_string());

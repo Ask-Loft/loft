@@ -1,5 +1,6 @@
 //! The rules an Assembly's line holds a batch to: a stage whose station lies past a gate that has
-//! not passed is not made active, nor a task of a station whose opening gate has not passed; an
+//! not passed is not made active, nor one of a station after the Assembly's while a block waits on
+//! the person, nor a task of a station whose opening gate has not passed; an
 //! agreed intent is not rewritten while the Assembly is past Order; and a new stage goes among
 //! the stages of its own station; and the ship request is not sent while a check of QA has not
 //! passed or an issue is open. A plain Yard Log takes none of them.
@@ -9,7 +10,7 @@ use crate::assembly::gates::{passing, served};
 use crate::assembly::qa;
 use crate::input::{Fault, Input, Request};
 use crate::log::YardLog;
-use crate::query::spec_view;
+use crate::query::{self, spec_view};
 use crate::record::body::{Body, Status, TaskState};
 use crate::record::line::{INTENT_AGREED, Line, SHIP_APPROVED, SPEC_APPROVED, StationId};
 
@@ -30,6 +31,7 @@ pub(super) fn faults(log: &YardLog, inputs: &[Input], input: &Input) -> Vec<Faul
             });
             if stage.status == Status::Active && !was_active {
                 faults.extend(station.and_then(|station| past_gate(log, line, input, station)));
+                faults.extend(station.and_then(|station| left_waiting(log, line, input, station)));
             }
             if held.is_none() {
                 faults.extend(station.and_then(|station| after(log, inputs, input, station)));
@@ -76,6 +78,23 @@ fn past_gate(log: &YardLog, line: &Line, input: &Input, station: &StationId) -> 
         format!(
             "the stage's station `{station}` lies past the gate `{gate}`, which the person has \
              not passed: make it active once they approve the block that serves the gate"
+        ),
+    ))
+}
+
+/// A stage made active whose station lies after the Assembly's while a block waits on the person.
+fn left_waiting(log: &YardLog, line: &Line, input: &Input, station: &StationId) -> Option<Fault> {
+    let (at, _) = line.station(station)?;
+    let current = log.assembly()?.current()?;
+    let (here, _) = line.station(&current.station)?;
+    let blocks = (at > here).then(|| query::waiting_ids(log)).flatten()?;
+    Some(Fault::at(
+        input,
+        "status",
+        format!(
+            "the Assembly leaves `{}` once no block waits on the person: make the stage active \
+             once they answer or decide {blocks}",
+            current.station
         ),
     ))
 }

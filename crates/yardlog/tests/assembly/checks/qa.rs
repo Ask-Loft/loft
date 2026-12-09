@@ -9,10 +9,11 @@ use std::collections::BTreeMap;
 use serde_json::{Value, json};
 use yardlog::YardLog;
 use yardlog::assembly::qa::{Closure, closure, proof};
+use yardlog::assembly::returns::rejections_left_for;
 use yardlog::input::read_batch;
 use yardlog::log::{Block, Given};
 use yardlog::record::assembly::{Ending, Return};
-use yardlog::record::body::Body;
+use yardlog::record::body::{Body, Verdict};
 use yardlog::record::datum::Datum;
 use yardlog::record::keys::{BlockKey, ReturnKey, RunKey};
 use yardlog::record::line::StationId;
@@ -21,8 +22,8 @@ use yardlog::write::respond::{self, Reply};
 use yardlog::write::runs::{end, start};
 
 use crate::assembly::{
-    facts, faults, gated, move_to, moving, pass, read_back, rejection, send, started, try_write,
-    write,
+    decide, facts, faults, gated, move_to, moving, pass, read_back, rejection, send, started,
+    try_write, view, write,
 };
 use crate::common::{at, context, handle, inputs, main_agent, person, recorded};
 use yardlog::actor::act::Channel;
@@ -250,9 +251,10 @@ fn the_return_s_reason_gives_each_issue_it_names_by_its_prompt_followed_by_the_p
     );
 }
 
-#[test]
-fn a_rejection_naming_a_station_given_together_with_issues_answered_with_stations_joins_their_one_return()
- {
+/// An Assembly at QA where the person rejected its summary naming `to`, where they named a
+/// station, with `reason` and, in the same answers, answered the issue that the shelf sags with
+/// Specify; with the summary and the issue.
+fn rejected_with_an_issue(to: Option<&str>, reason: &str) -> (YardLog, BlockKey, BlockKey) {
     let mut log = at_qa();
     let sent = json!([
         {"id": "summary", "kind": "approval", "stage": "qa", "title": "Summary",
@@ -262,9 +264,16 @@ fn a_rejection_naming_a_station_given_together_with_issues_answered_with_station
     ]);
     send(&mut log, &sent, 10);
     let [summary, sag] = ["summary", "sag"].map(|id| log.find(&handle(id)).unwrap().key);
-    let rejected = rejection(summary, Some("build"), Some("Redo the importer."));
+    let rejected = rejection(summary, to, Some(reason));
     let replies = [&[rejected][..], &answers(&[(sag, "Specify", None)])].concat();
     reply(&mut log, &replies, 11);
+    (log, summary, sag)
+}
+
+#[test]
+fn a_rejection_naming_a_station_given_together_with_issues_answered_with_stations_joins_their_one_return()
+ {
+    let (log, summary, sag) = rejected_with_an_issue(Some("build"), "Redo the importer.");
     let rejection = block(&log, summary).responses[0].key;
     let assembly = log.assembly().unwrap();
     assert_eq!(assembly.current().unwrap().station.as_str(), "specify");
@@ -274,6 +283,54 @@ fn a_rejection_naming_a_station_given_together_with_issues_answered_with_station
     assert_eq!(back.rejections, [rejection]);
     assert_eq!(back.issues, [sag]);
     assert_eq!(back.reason, "Redo the importer.\n\nThe shelf sags.");
+}
+
+#[test]
+fn a_rejection_naming_qa_given_with_an_issue_sent_back_goes_with_the_return_to_qa_s_next_cycle() {
+    let (mut log, summary, _) = rejected_with_an_issue(Some("qa"), "Redo the report.");
+    let given = block(&log, summary).responses[0].key;
+    let back = &log.assembly().unwrap().returns[0];
+    assert_eq!((back.from.as_str(), back.to.as_str()), ("qa", "specify"));
+    assert_eq!(back.rejections, [given]);
+    assert_eq!(back.reason, "Redo the report.\n\nThe shelf sags.");
+    let left = |log: &YardLog, station: &str, reasons: &[&str]| {
+        let cycle = log.assembly().unwrap().current().unwrap();
+        assert_eq!(cycle.station.as_str(), station);
+        let left = rejections_left_for(log, cycle);
+        assert_eq!(
+            left.iter().map(|each| each.reason).collect::<Vec<_>>(),
+            reasons
+        );
+    };
+    left(&log, "specify", &[]);
+    send(
+        &mut log,
+        &json!([
+            view("spec-view-2", "specify"),
+            gated("spec-2", "specify", "spec-approved", "Again.")
+        ]),
+        12,
+    );
+    decide(&mut log, "spec-2", Verdict::Approved, 13, &facts());
+    left(&log, "build", &[]);
+    pass(&mut log, "build", "plan-approved", 14);
+    move_to(&mut log, "build", "qa", 16);
+    left(&log, "qa", &["Redo the report."]);
+}
+
+#[test]
+fn a_rejection_naming_no_station_given_with_an_issue_sent_back_goes_with_the_return_as_one_naming_qa()
+ {
+    let (log, summary, _) = rejected_with_an_issue(None, "Redo the report.");
+    let given = &block(&log, summary).responses[0];
+    assert!(
+        matches!(&given.given, Given::Outcome { station: Some(station), .. } if station.as_str() == "qa"),
+        "{given:?}"
+    );
+    let back = &log.assembly().unwrap().returns[0];
+    assert_eq!((back.from.as_str(), back.to.as_str()), ("qa", "specify"));
+    assert_eq!(back.rejections, [given.key]);
+    assert_eq!(back.reason, "Redo the report.\n\nThe shelf sags.");
 }
 
 #[test]

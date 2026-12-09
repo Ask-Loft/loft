@@ -29451,6 +29451,60 @@ links:
       - file: "crates/yardlog/tests/assembly/pause.rs"
         name: "the_submissions_open_at_a_pause_stay_open_and_the_person_answers_them_while_it_lasts"
         body: 8bc87aa3da696eb4b5fa76bd3612e9f3de970911410a55a524fa2fc105cb9db4
+  - node: 01a25a0e-3664-77c0-8a6b-a706583a12d3
+    reviewed: 464b7eef9891c19e5c7427ed251ac3dcf10360015847b221f8018810eb5cfed7
+    tests:
+      - file: "crates/yardlog/tests/assembly/endings/held.rs"
+        name: "an_approval_passing_the_gate_that_ends_the_station_moves_the_assembly_on_once_no_block_waits"
+        body: f85943acba234a9479b65461c5749b48f60e087af2ffe107c08d969af1b671bc
+  - node: 01a25a0e-3664-77c0-8a6b-a707d32967eb
+    reviewed: c9f711bc87e10410b28e27e2ff7b6eef2ae46aa35cb439ec1bd6ae64e24b2c6a
+    tests:
+      - file: "crates/yardlog/tests/assembly/endings/held.rs"
+        name: "an_issue_left_unanswered_when_a_rejection_names_an_earlier_station_goes_back_with_it_once_answered"
+        body: 4fe211732b0a6923b05b01aa6f372939f9086933ddba65ae5f9605c869442482
+  - node: 01a25a0e-3664-77c0-8a6b-a70845233f13
+    reviewed: e0df732f4cda2730684c6d7eed9465671609ba4651158357b6acb3c0e387e08f
+    tests:
+      - file: "crates/yardlog/tests/assembly/endings/held.rs"
+        name: "an_issue_left_unanswered_when_a_rejection_names_an_earlier_station_goes_back_with_it_once_answered"
+        body: 4fe211732b0a6923b05b01aa6f372939f9086933ddba65ae5f9605c869442482
+  - node: 01a25a0e-3664-77c0-8a6b-a7097bbf361b
+    reviewed: 2d29114b699eb20a6454ccb886bf7540a5cc2d8f609105f4c3a6baf84beae36d
+    tests:
+      - file: "crates/yardlog/tests/assembly/endings/held.rs"
+        name: "a_withdrawal_of_the_last_submission_that_waits_moves_the_assembly_by_the_person_s_return"
+        body: e41855783794cdad88a246a1d53d9f2bdf79ae41d5bb5aca3e80d4516c90f2db
+      - file: "crates/loft-cli/tests/yard/assembly/endings/back.rs"
+        name: "a_withdrawal_of_what_waits_sends_the_assembly_back_as_the_person_s_rejection_asked"
+        body: 69ffb243bd9d76c2c4b6caefbaf6d35bbd83342907ca62d46adabd959d6bef10
+  - node: 01a25a0e-3664-77c0-8a6b-a70b4a1417da
+    reviewed: 25df694ee0da7837cbc18e5f3d633fe7b23cb2deb6931b756860c61af13ecef4
+    tests:
+      - file: "crates/yardlog/tests/assembly/endings/held.rs"
+        name: "making_active_a_stage_of_the_next_station_is_refused_while_a_question_waits_naming_it"
+        body: e25f499febe8889b494369443d9f714ddb412a167b7749b1fab441522744aa69
+  - node: 01a25a0e-3664-77c0-8a6b-a70c62b79be2
+    reviewed: b4b2cafd8306e7e6f9978b118fb95674df3558e5b87457c77af6423be51b1cdb
+    tests:
+      - file: "crates/yardlog/tests/assembly/endings/held.rs"
+        name: "sending_the_assembly_back_is_refused_while_a_block_waits_naming_it"
+        body: ac559117131ecd817273a08caa315f463466bbf2c7b40f186852cde2fd4eb402
+      - file: "crates/loft-cli/tests/yard/assembly/endings/back.rs"
+        name: "a_return_while_a_question_waits_on_the_person_is_refused_naming_it_and_changes_nothing"
+        body: 1318d3efd37d6d0cafd5bb50634a4b4afa51a06a99c2e27902732253505a51ca
+  - node: 01a25a0e-3664-77c0-8a6b-a70d7cf38a92
+    reviewed: da8a80635bea5f85250a216fbb3a209fad8da4f16ec212947e803721540721db
+    tests:
+      - file: "crates/yardlog/tests/assembly/endings/held.rs"
+        name: "making_active_a_stage_of_the_next_station_is_refused_while_a_question_waits_naming_it"
+        body: e25f499febe8889b494369443d9f714ddb412a167b7749b1fab441522744aa69
+      - file: "crates/yardlog/tests/assembly/endings/held.rs"
+        name: "sending_the_assembly_back_is_refused_while_a_block_waits_naming_it"
+        body: ac559117131ecd817273a08caa315f463466bbf2c7b40f186852cde2fd4eb402
+      - file: "crates/loft-cli/tests/yard/assembly/endings/back.rs"
+        name: "a_return_while_a_question_waits_on_the_person_is_refused_naming_it_and_changes_nothing"
+        body: 1318d3efd37d6d0cafd5bb50634a4b4afa51a06a99c2e27902732253505a51ca
   - node: 01a23be7-429d-77c1-ae82-14678e1c8016
     reviewed: 34b081ec8aed2546bdd9d58ea571ec2095f8b571be0f65b377bd74d2eec72285
     tests:
@@ -29661,6 +29715,12 @@ links:
       - file: "crates/yardlog/tests/assembly/endings/back.rs"
         name: "the_approvals_that_passed_the_unpassed_gates_keep_their_outcomes"
         body: e8336b344f6f2a352e4088cbeaa6d361fc55e4d9e2cef8e354e451109cb19f29
+  - node: 01a259c3-4470-7165-9e8d-bf2d25e1a80c
+    reviewed: edb364d4bec18c31e8712aca6f7b8ea53c3ec5d9c9d4483d6ceef3cb3b9e9a2e
+    tests:
+      - file: "crates/yardlog/tests/assembly/endings/back.rs"
+        name: "an_approval_given_with_answers_that_send_the_assembly_back_passes_no_gate_the_return_unpasses"
+        body: b6c26516354c9f66c8592ca80ef2932a0060da665629fe90447d914bb8e288da
   - node: 01a23be9-04b6-7011-83c3-f7ed17110278
     reviewed: f4fc67ba2591e0197f31374ffb38608c98ce2aa705c7239242116e1fee8c2793
     tests:
@@ -29680,11 +29740,14 @@ links:
         name: "the_person_s_return_in_the_chat_is_recorded_for_them_with_the_agent_and_the_terminal"
         body: 1bb5dbd7d14e3285b62133f0587a31533f3db6f82e204848efa508fdbf850afe
   - node: 01a23be9-04b6-7011-83c3-f7f215b5d3f1
-    reviewed: 4fc31cd2fc6aeba28fe57e15e5e2d2e3a125a31d65f05f2c11ed1fd8099b0c56
+    reviewed: 1e28af1162afa9418bda6d62a21d93065005460d5eecae1544d61678215f339a
     tests:
       - file: "crates/yardlog/tests/assembly/endings/back.rs"
-        name: "a_rejection_that_names_no_station_keeps_the_assembly_at_the_block_s_station"
-        body: dc2c79deaae6277ac4f3258538936b9a0b3a1d64ca0663c2fb0ed5b0cc503894
+        name: "a_rejection_that_names_no_station_is_recorded_naming_the_assembly_s_current_station"
+        body: 4484a3ba4c125919159f902afaa107f62df64dba1b183d98dfb1574d65ab705f
+      - file: "crates/yardlog/tests/assembly/checks/qa.rs"
+        name: "a_rejection_naming_no_station_given_with_an_issue_sent_back_goes_with_the_return_as_one_naming_qa"
+        body: 010d8ddc910bed7e06af09bb3194741d1d4deb240d17d0acf3a9edf258f4a0bf
   - node: 01a23be9-04b6-7011-83c3-f7f37f25d41c
     reviewed: 8991c19a881effc783e098bdbaa84067c7c9d5999cf0aebac6123fa18a3cc1c2
     tests:
@@ -29706,6 +29769,12 @@ links:
       - file: "crates/yardlog/tests/assembly/files.rs"
         name: "a_return_an_earlier_loft_recorded_with_its_one_rejection_reads_as_recording_it"
         body: bcede6ec7d61a365667b7967a1d1d41d9ad7af4e394bf1a9f73b0d056e9ebdd5
+  - node: 01a259c3-4471-73ca-8c43-32d85093f949
+    reviewed: 463ab59717d5c454881ed9cdd3313d35a1d8e06f443ce43765efa2bd50b5ed2c
+    tests:
+      - file: "crates/yardlog/tests/assembly/checks/qa.rs"
+        name: "a_rejection_naming_qa_given_with_an_issue_sent_back_goes_with_the_return_to_qa_s_next_cycle"
+        body: 57731fe6afb37ad0c9301a30a996023a4c1cbff0ae9c39a9bc76f945878240dc
   - node: 01a23be9-04b6-7011-83c3-f7f4eb58b4bc
     reviewed: 45ac8fa655d4be282e701ae2f6d209880177976b065b6d35b69fea3e71c21f6d
     tests:
@@ -29721,6 +29790,24 @@ links:
       - file: "crates/yardlog/tests/assembly/endings/back.rs"
         name: "a_rejection_that_sends_the_assembly_back_with_no_reason_is_refused_in_the_terminal_too"
         body: 855a1bc4df6844db001e30377e941fba6761877787c6c782b567cd77048f471b
+  - node: 01a259f2-ea83-7264-a41c-e46e992d83b7
+    reviewed: 9f7f9d1493d38e99c63f7f17471e2d11aee4ffac5840be1d2621dd20b69ab65c
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/endings/back.rs"
+        name: "a_commit_of_spec_after_the_assembly_is_sent_back_to_specify_waits_for_a_new_approval_as_after_a_rejection"
+        body: dbffc3276e725713f6754190945a772699f73d0ada95ec466cd162a59a0f782f
+  - node: 01a259f2-ea83-7264-a41c-e46fcf913245
+    reviewed: b00e3bfaa32fd0815058d9a6360d6c35d3f5ecc234dff1017f32977189a40328
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/endings/back.rs"
+        name: "a_plan_approved_before_a_return_to_specify_pre_approves_no_commit_of_spec"
+        body: fd5738bc535ce6c157093ab955c67ca47b6ff2c949adc97268b8ce6efbba8bab
+  - node: 01a259f2-ea83-7264-a41c-e47092ada974
+    reviewed: 682b50458b211b68e4e91aab8018d0b183de01a8724270f73f784e80f797a3b6
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/endings/back.rs"
+        name: "a_plan_approved_with_a_rejection_that_sends_the_assembly_back_moves_no_agent_out_of_plan"
+        body: 4fb67bf742d598ae2a42898cd70d4caaf8e1052b5b3dc6421a9915f6f94ef779
   - node: 01a23be9-04b6-7011-83c3-f7f7e67afe68
     reviewed: da8a80635bea5f85250a216fbb3a209fad8da4f16ec212947e803721540721db
     tests:
@@ -30134,7 +30221,7 @@ links:
     tests:
       - file: "crates/yardlog/tests/assembly/checks/qa.rs"
         name: "a_rejection_naming_a_station_given_together_with_issues_answered_with_stations_joins_their_one_return"
-        body: 7c49f27aa65c98e28b3f23ae28da23380115ab9ffb4f2edb200ef6c7a7d8691f
+        body: 8da619d327760c6f2d8b4c5629ddd761cc484bf58e32ebb9660dd2dce1395709
   - node: 01a255c7-2474-7210-a7c8-bdbebba21cb7
     reviewed: 8af2e42408bd3111b0385c57b6af718b03520434e66b3905f5ba35d1063400ce
     tests:

@@ -70,7 +70,8 @@ pub fn answer(log: &mut YardLog, replies: &[Reply], who: &Answering) -> Result<A
 }
 
 /// Records the person's answers and outcomes as [`answer`] does, with what the caller learned
-/// for an Assembly: an approval that passes the gate ending its station moves it on.
+/// for an Assembly: once no block waits on the person, an approval that passes the gate ending
+/// its station moves it on, and answers that name an earlier station send it back.
 ///
 /// # Errors
 ///
@@ -84,7 +85,8 @@ pub fn answer_with(
     if log.is_closed() {
         return Err(Refused::Closed);
     }
-    for reply in replies {
+    let replies: Vec<Reply> = replies.iter().map(|reply| stationed(log, reply)).collect();
+    for reply in &replies {
         check(log, reply, who.channel)?;
     }
     let open: Vec<SubmissionKey> = query::open_submissions(log);
@@ -100,7 +102,7 @@ pub fn answer_with(
         elsewhere: Vec::new(),
         completed: Vec::new(),
     };
-    for reply in replies {
+    for reply in &replies {
         let (_, block) = next.block(reply.block).expect("checked");
         if let Some(first) = query::counted(&next, block) {
             answered.elsewhere.push((reply.block, first.channel));
@@ -119,11 +121,28 @@ pub fn answer_with(
     }
     if let Some(act) = act {
         answered.completed = complete(&mut next, &open, &act);
-        crate::assembly::advance::after_answer(&mut next, &answered.recorded, &act, facts);
+        crate::assembly::advance::settle(&mut next, &act, facts);
     }
     answered.revision = next.root.revision;
     *log = next;
     Ok(answered)
+}
+
+/// `reply`, naming the Assembly's current station where it rejects a block of a station and names
+/// none, as one given in the terminal may: the Assembly stays where it is.
+fn stationed(log: &YardLog, reply: &Reply) -> Reply {
+    let mut reply = reply.clone();
+    if let Given::Outcome {
+        verdict: Verdict::Rejected,
+        station: station @ None,
+        ..
+    } = &mut reply.given
+        && log.station_of(reply.block).is_some()
+        && let Some(current) = log.assembly().and_then(|assembly| assembly.current())
+    {
+        *station = Some(current.station.clone());
+    }
+    reply
 }
 
 /// Records as answered each of `open` that the answers just given completed.
@@ -207,8 +226,8 @@ fn check(log: &YardLog, reply: &Reply, channel: Channel) -> Result<(), Refused> 
 }
 
 /// Refuses a station named by an outcome that is not a rejection of an Assembly's block, or
-/// that is neither the block's station nor one before it, and a rejection with no reason that
-/// sends the Assembly back.
+/// that is neither the block's station, one before it nor the Assembly's own, where it stays, and
+/// a rejection with no reason that sends the Assembly back.
 fn rejection_station(
     log: &YardLog,
     block: BlockKey,
@@ -237,7 +256,7 @@ fn rejection_station(
         );
     }
     match (own, named) {
-        (Some(own), Some(named)) if named <= own => Ok(()),
+        (Some(own), Some(named)) if named <= own || Some(named) == current => Ok(()),
         (Some(own), _) => Err(format!(
             "a rejection sends the Assembly to the block's station or one before it: {}",
             words(&line.stations[..=own])
@@ -257,12 +276,30 @@ pub fn withdraw(
     agent: Agent,
     at: Time,
 ) -> Result<u64, Refused> {
+    withdraw_with(log, key, agent, at, &Facts::default())
+}
+
+/// Withdraws an open submission as [`withdraw`] does, with what the caller learned for an
+/// Assembly: where nothing waits on the person any more, the Assembly moves as their answers say,
+/// as it does once they answer the last block that waited.
+///
+/// # Errors
+///
+/// As [`withdraw`].
+pub fn withdraw_with(
+    log: &mut YardLog,
+    key: SubmissionKey,
+    agent: Agent,
+    at: Time,
+    facts: &Facts,
+) -> Result<u64, Refused> {
     if log.is_closed() {
         return Err(Refused::Closed);
     }
     must_be_open(log, key)?;
     let act = super::act(log, at, Actor::Agent(agent));
-    push(log, key, Happened::Withdrawn, act);
+    push(log, key, Happened::Withdrawn, act.clone());
+    crate::assembly::advance::settle(log, &act, facts);
     Ok(log.root.revision)
 }
 

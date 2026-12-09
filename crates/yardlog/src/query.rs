@@ -212,6 +212,29 @@ pub fn open_submissions(log: &YardLog) -> Vec<SubmissionKey> {
         .collect()
 }
 
+/// The blocks that wait on the person: those of the open submissions that the person has not
+/// answered or decided, in the order they were sent.
+#[must_use]
+pub fn waiting(log: &YardLog) -> Vec<&Block> {
+    (open_submissions(log).into_iter())
+        .filter_map(|key| log.submission(key))
+        .flat_map(|submission| submission.blocks.iter().copied())
+        .filter_map(|key| log.block(key).map(|(_, block)| block))
+        .filter(|block| counted(log, block).is_none())
+        .collect()
+}
+
+/// The ids of the blocks that wait on the person, as a refusal names them, where any wait.
+#[must_use]
+pub fn waiting_ids(log: &YardLog) -> Option<String> {
+    let blocks = waiting(log);
+    (!blocks.is_empty()).then(|| {
+        (blocks.iter().map(|block| format!("`{}`", block.id)))
+            .collect::<Vec<_>>()
+            .join(", ")
+    })
+}
+
 /// The publish recorded after the close, where one is: a `loft` block of the `publish` view
 /// recorded on a branch other than Yard Log's own.
 #[must_use]

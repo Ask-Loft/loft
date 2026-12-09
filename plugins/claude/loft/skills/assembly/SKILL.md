@@ -54,6 +54,12 @@ without asking once the work of your station is done.
 A rejection names the station to work in next. Go back to that station's stage, revise the work
 there, and send it again.
 
+The Assembly leaves its station only once nothing you sent waits on the person. A gate they pass,
+or answers that send it back, move it once they have answered or decided every block you sent;
+until then no stage of a later station is made active and no return is recorded. Where a block
+you sent no longer matters, withdraw its submission: the Assembly then moves as the person's
+answers ask.
+
 ## Start each station from its brief
 
 End your turn when the Assembly moves on to a new cycle: once the gate that ends your station
@@ -169,7 +175,8 @@ Only the person sends an Assembly back. Where they ask for it in the chat, send 
 a return names the earlier station and the reason the person gives, in their words. The return
 ends the cycle at the Assembly's station and starts one at the station it names, and each gate
 from there on must pass again. Read Yard Log, then go on at that station's stage. The return's
-reason is the person's prompt for that stage: work from it there.
+reason is the person's prompt for that stage: work from it there. A return is refused while a
+block you sent waits on the person: ask them to answer or decide it first.
 
 ## Pause and resume
 
