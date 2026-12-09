@@ -54,7 +54,7 @@ requirements:
       - key: 01a24023-de45-755c-a7ec-6901fbb34fe2
         name: "A cycle that a return started names the station it was sent back from and who sent it back, and shows the return's reason in a fold that is open until the person closes it."
       - key: 01a255c7-2475-778d-8ebf-bb7dffb1f3bf
-        name: "A cycle that a return of issues started shows in that fold, in place of the reason, every issue the return names: its header, its prompt and the person's own words where they gave any."
+        name: "A cycle that a return of issues started shows in that fold, in place of the reason, the reason of each rejection the return records and every issue the return names: its header, its prompt and the person's own words where they gave any."
       - key: 01a23bef-c2ad-71e0-9353-cd4b4718f481
         name: "Each pause of the cycle shows who or what paused it, when and why, and when it resumed, in which session, on which host and model."
       - key: 01a23bef-c2ad-71e0-9353-cd4c0828902e

@@ -2,7 +2,7 @@ key: 01a24043-6b89-71c6-bc34-9e48b4be2a07
 slug: start-each-station-from-its-inputs
 name: "Start each station from its inputs"
 body: |
-  Each station of an Assembly starts its work from what it needs of the stations before it, not from the whole conversation that led there. Those inputs are in Yard Log, so a station's brief gathers them: Specify takes the intent the person agreed, Build the spec diff the person approved, QA that spec diff with the tasks Build did and the checks declared, and Ship what QA proved. A cycle that a return started adds the person's prompt for the stage.
+  Each station of an Assembly starts its work from what it needs of the stations before it, not from the whole conversation that led there. Those inputs are in Yard Log, so a station's brief gathers them: Specify takes the intent the person agreed, Build the spec diff the person approved, QA that spec diff with the tasks Build did and the checks declared, and Ship what QA proved. A cycle that a return started adds the person's prompt for the stage. Each issue the person sent to the station is in its brief while it is open, and a rejection that named the station but went back first to an earlier one, with the answers given together with it, is in the brief of the station's next cycle.
 
   On Claude Code, the Loft mod compacts the conversation when the Assembly moves on to a new cycle, and gives the agent the station's brief as its next prompt. The model then works from the station's inputs alone, while the terminal keeps the whole conversation for the person to read back. Where no person is at the session's prompt, as in a session a program drives, Claude Code may not compact; the mod then gives the brief without compacting, so the Assembly still moves on with nothing from the person but approvals and answers.
 tags:
@@ -40,6 +40,10 @@ requirements:
         name: "In a cycle that a return started, the brief names the station the Assembly was sent back from and gives the return's reason as the person's prompt for the stage."
       - key: 01a2557d-8669-729e-8a32-a984527cfa30
         name: "In a cycle that a return of issues started, the brief gives each issue the return names, by its id and what it stands on, and says to close a review's finding with a task that names it in `closes`."
+      - key: 01a2596f-59c3-7277-91c2-aafd8f41e90c
+        name: "The brief gives each open issue the person answered with its station that the return starting the cycle does not name, by its id and what it stands on: an issue answered with Build together with one answered with Specify reaches Build's brief once Specify passes its gate."
+      - key: 01a25990-2854-75ac-9854-cbec9fb0ecdb
+        name: "In the first cycle at a station after a return to an earlier station, the brief gives each rejection the return records that named this station, by the id of the block rejected and its reason: a rejection naming Build given together with an issue answered with Specify reaches Build's brief once Specify passes its gate, and no later brief of Build."
       - key: 01a24043-6b89-71c6-bc34-9e5020a22b8e
         name: "The brief names the Assembly, its station and the cycle's number there, and tells the agent to read Yard Log for its working stage first, and earlier stations only where its work needs them."
       - key: 01a24043-6b89-71c6-bc34-9e51f2de216d

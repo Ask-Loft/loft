@@ -55,6 +55,10 @@ requirements:
         name: "A rejection that names no station keeps the Assembly at the station of the rejected block, and the agent's next version is a revision."
       - key: 01a23be9-04b6-7011-83c3-f7f37f25d41c
         name: "A rejection that names an earlier station sends the Assembly back there, as a return with the rejection's reason."
+      - key: 01a25990-2854-75ac-9854-cbea0dd1e013
+        name: "Rejections given together, each naming an earlier station, send the Assembly back once, to the earliest station they name: the return records every one of them, and its reason gives each rejection's reason in the order the person gave them."
+      - key: 01a25990-2854-75ac-9854-cbebd7750382
+        name: "A return that an earlier `loft` recorded with its one rejection reads as recording that rejection."
       - key: 01a23be9-04b6-7011-83c3-f7f4eb58b4bc
         name: "The page's rejection offers the station of the block and each station before it, Order included, with the station of the block chosen."
       - key: 01a23be9-04b6-7011-83c3-f7f5908fb090

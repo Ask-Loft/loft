@@ -30,6 +30,8 @@ requirements:
         name: "Issues answered together, each with a station before QA, send the Assembly back once, to the earliest of those stations, and the return names every one of them."
       - key: 01a2557d-8669-729e-8a32-a983e40f626b
         name: "The return's reason gives each issue it names by its prompt, followed by the person's own words where they answered it with any."
+      - key: 01a2596f-59c2-71bc-b0bb-0956936c36a9
+        name: "A rejection that names an earlier station, given together with those answers, joins their one return: the return goes to the earliest station any of them names, records the rejection, and gives its reason among the issues' prompts in the order the person gave them."
       - key: 01a255c7-2474-7210-a7c8-bdbebba21cb7
         name: "A return of issues that an earlier `loft` recorded naming only the first of them reads as naming every issue answered with it with a station before the one it left, but those another return names."
       - key: 01a23be9-04b6-7011-83c3-f76b540311cd
