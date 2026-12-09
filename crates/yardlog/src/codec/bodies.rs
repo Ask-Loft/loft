@@ -2,14 +2,14 @@
 
 use loft_common::yaml::Out;
 
-use super::acts::{Field, optional, text, token};
+use super::acts::{Field, keys, optional, text, token};
 use super::reader::{Fields, Read, at};
 use crate::record::body::{
     Approval, Body, Choice, Decision, Issue, Kind, Loft, Note, Plan, Question, Reason, Recorded,
     Stage, Status, TakenBy, Task, TaskState, TaskType, Tone, View,
 };
 use crate::record::datum::Datum;
-use crate::record::keys::{BlockKey, Key, RunKey};
+use crate::record::keys::{BlockKey, RunKey};
 use crate::record::line::{GateId, StationId};
 
 fn flag(fields: &mut Vec<Field>, name: &'static str, value: bool) {
@@ -132,12 +132,6 @@ fn texts(fields: &mut Vec<Field>, name: &'static str, values: &[String]) {
     }
 }
 
-fn keys(fields: &mut Vec<Field>, name: &'static str, values: &[Key]) {
-    if !values.is_empty() {
-        fields.push((name, Out::Sequence(values.iter().map(token).collect())));
-    }
-}
-
 fn gate(fields: &mut Vec<Field>, gate: Option<&GateId>) {
     if let Some(gate) = gate {
         fields.push(("gate", token(gate)));
@@ -190,10 +184,6 @@ fn read_taken_by(node: &loft_common::yaml::Node) -> Read<TakenBy> {
     };
     fields.finish()?;
     Ok(taken)
-}
-
-fn read_keys(fields: &mut Fields<'_>, name: &'static str) -> Read<Vec<Key>> {
-    fields.list(name)?.iter().map(super::reader::key).collect()
 }
 
 fn read_texts(fields: &mut Fields<'_>, name: &'static str) -> Read<Vec<String>> {
@@ -287,7 +277,7 @@ pub(super) fn read_body(kind: Kind, fields: &mut Fields<'_>) -> Read<Body> {
                 None => None,
             },
             taken_by: fields.get("takenBy").map(read_taken_by).transpose()?,
-            bears_on: read_keys(fields, "bearsOn")?,
+            bears_on: fields.keys("bearsOn")?,
         }),
         Kind::Task => Body::Task(Task {
             assignee: fields
@@ -315,7 +305,7 @@ pub(super) fn read_body(kind: Kind, fields: &mut Fields<'_>) -> Read<Body> {
             kind: fields
                 .optional_word("type", TaskType::parse)?
                 .unwrap_or(TaskType::Regular),
-            serves: read_keys(fields, "serves")?,
+            serves: fields.keys("serves")?,
             closes: fields
                 .get("closes")
                 .map(|node| super::reader::key(node).map(BlockKey::new))

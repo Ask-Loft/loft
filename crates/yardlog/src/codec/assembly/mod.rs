@@ -6,7 +6,7 @@ mod read;
 use loft_common::yaml::Out;
 
 pub(super) use self::read::read;
-use super::acts::{Field, optional, text, token, write_act, write_actor};
+use super::acts::{Field, keys, optional, text, token, write_act, write_actor};
 use crate::actor::act::Actor;
 use crate::record::assembly::{
     Assembly, Commit, Cycle, CycleEnd, Deed, Ending, Pause, Pin, PullRequest, Return,
@@ -175,15 +175,8 @@ fn write_return(ret: &Return) -> Out {
     fields.push(("from", token(&ret.from)));
     fields.push(("to", token(&ret.to)));
     fields.push(("reason", text(&ret.reason)));
-    if let Some(rejection) = ret.rejection {
-        fields.push(("rejection", token(&rejection)));
-    }
-    if !ret.issues.is_empty() {
-        fields.push((
-            "issues",
-            Out::Sequence(ret.issues.iter().map(token).collect()),
-        ));
-    }
+    keys(&mut fields, "rejections", &ret.rejections);
+    keys(&mut fields, "issues", &ret.issues);
     Out::Mapping(fields)
 }
 

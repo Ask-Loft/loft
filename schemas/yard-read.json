@@ -1782,8 +1782,12 @@
               "reason": {
                 "type": "string"
               },
-              "rejection": {
-                "type": "string"
+              "rejections": {
+                "description": "The keys of the rejections naming an earlier station that sent it back, in the order the person gave them",
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
               },
               "issues": {
                 "description": "The keys of the issues whose answers sent it back, in the order the person answered them",

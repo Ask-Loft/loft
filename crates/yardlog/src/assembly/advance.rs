@@ -2,9 +2,10 @@
 //! person's approval of a block that serves the gate ending its station, or the agent making
 //! active a stage of the next station where no gate ends the station, ends the current cycle and
 //! starts the next. A gate that opens a station changes no cycle. The person sending it back, by
-//! itself, with a rejection that names an earlier station or with the answers to issues, ends
-//! the cycle as a return and starts one there. The caller says what only git knows: the branch's head, and the commits made
-//! since the current cycle started.
+//! itself, or with the answers to issues and the rejections that name an earlier station, all
+//! given together making one return, ends the cycle as a return and starts one there. The caller
+//! says what only git knows: the branch's head, and the commits made since the current cycle
+//! started.
 
 use std::collections::BTreeSet;
 
@@ -62,44 +63,57 @@ pub(crate) fn send_back(assembly: &mut Assembly, back: Return, act: &Act, facts:
     move_on(assembly, to, how, act, facts);
 }
 
-/// The return a rejection recorded with `act` makes, where the person rejected the block `key`
-/// naming a station before the Assembly's: with the rejection's reason.
-fn rejected(log: &YardLog, key: BlockKey, act: &Act) -> Option<Return> {
-    let (_, block) = log.block(key)?;
-    let assembly = log.assembly()?;
-    let (response, station, reason) =
-        block
-            .responses
-            .iter()
-            .find_map(|response| match &response.given {
-                Given::Outcome {
-                    verdict: Verdict::Rejected,
-                    reason,
-                    station: Some(station),
-                } if response.act.revision == act.revision => Some((response, station, reason)),
-                _ => None,
-            })?;
-    back_to(assembly, response, station, act).map(|back| Return {
-        reason: reason.clone().unwrap_or_default(),
-        rejection: Some(response.key),
-        ..back
-    })
-}
-
-/// An issue the person answered, with the station their answer picked.
-struct Pick<'a> {
-    issue: BlockKey,
+/// An answer of the person that names a station to send the Assembly to: an issue answered with
+/// one, or a rejection that names one.
+struct Sending<'a> {
+    /// The issue answered; none for a rejection.
+    issue: Option<BlockKey>,
     response: &'a Response,
     station: &'a StationId,
     /// The place of `station` in the line.
     at: usize,
-    /// The issue's prompt, followed by the person's own words where they gave any.
-    text: String,
+    /// The issue's prompt, or the rejection's reason.
+    prompt: &'a str,
+    /// The person's own words, where they gave any.
+    words: Option<&'a str>,
+}
+
+impl Sending<'_> {
+    /// The issue's prompt followed by the person's own words where they gave any, or the
+    /// rejection's reason.
+    fn text(&self) -> String {
+        match self.words {
+            Some(words) => format!("{}\n\n{words}", self.prompt),
+            None => self.prompt.to_owned(),
+        }
+    }
+}
+
+/// The block `block` as the person rejected it with `act`, naming a station of `line`.
+fn rejection<'a>(block: &'a Block, line: &'a Line, act: &Act) -> Option<Sending<'a>> {
+    let (response, station, reason) =
+        (block.responses.iter()).find_map(|response| match &response.given {
+            Given::Outcome {
+                verdict: Verdict::Rejected,
+                reason,
+                station: Some(station),
+            } if response.act.revision == act.revision => Some((response, station, reason)),
+            _ => None,
+        })?;
+    let (at, _) = line.station(station)?;
+    Some(Sending {
+        issue: None,
+        response,
+        station,
+        at,
+        prompt: reason.as_deref().unwrap_or_default(),
+        words: None,
+    })
 }
 
 /// The issue `block` as the person answered it with `act`, with the station their answer picked
 /// on `line`.
-fn pick<'a>(block: &'a Block, line: &'a Line, act: &Act) -> Option<Pick<'a>> {
+fn pick<'a>(block: &'a Block, line: &'a Line, act: &Act) -> Option<Sending<'a>> {
     let Body::Question(question) = &block.current().body else {
         return None;
     };
@@ -107,42 +121,59 @@ fn pick<'a>(block: &'a Block, line: &'a Line, act: &Act) -> Option<Pick<'a>> {
     let (response, chosen, words) =
         (block.responses.iter()).find_map(|response| match &response.given {
             Given::Answer { chosen, words, .. } if response.act.revision == act.revision => {
-                Some((response, chosen.first()?, words))
+                Some((response, chosen, words))
             }
             _ => None,
         })?;
     let station = super::qa::picked(line, chosen)?;
     let (at, _) = line.station(station)?;
-    let text = match words.as_deref().map(str::trim) {
-        Some(words) if !words.is_empty() => format!("{}\n\n{words}", question.prompt),
-        _ => question.prompt.clone(),
-    };
-    Some(Pick {
-        issue: block.key,
+    Some(Sending {
+        issue: Some(block.key),
         response,
         station,
         at,
-        text,
+        prompt: &question.prompt,
+        words: words
+            .as_deref()
+            .map(str::trim)
+            .filter(|words| !words.is_empty()),
     })
 }
 
-/// The return the answers recorded with `act` make, where the person answered issues among the
-/// blocks `recorded` with stations before the Assembly's: one return, to the earliest of those
-/// stations, naming each of those issues, with their prompts and the person's words as its reason.
-fn picked(log: &YardLog, recorded: &[BlockKey], act: &Act) -> Option<Return> {
+/// The return the answers recorded with `act` make, where among the blocks `recorded` the person
+/// answered issues with stations before the Assembly's or rejected blocks naming such a station:
+/// one return, to the earliest of those stations, naming each of those issues and recording each
+/// of those rejections, with their prompts, the person's words and the rejections' reasons as
+/// its reason, in the order the person gave them.
+fn sent_back(log: &YardLog, recorded: &[BlockKey], act: &Act) -> Option<Return> {
     let assembly = log.assembly()?;
-    let (current, _) = assembly.line.station(&assembly.current()?.station)?;
-    let picks: Vec<Pick> = (recorded.iter())
-        .filter_map(|key| pick(log.block(*key)?.1, &assembly.line, act))
-        .filter(|pick| pick.at < current)
+    let current = assembly.current()?;
+    let (at, _) = assembly.line.station(&current.station)?;
+    let line = &assembly.line;
+    let sent: Vec<Sending> = (recorded.iter())
+        .filter_map(|key| log.block(*key))
+        .filter_map(|(_, block)| pick(block, line, act).or_else(|| rejection(block, line, act)))
+        .filter(|sending| sending.at < at)
         .collect();
-    let earliest = picks.iter().min_by_key(|pick| pick.at)?;
-    back_to(assembly, earliest.response, earliest.station, act).map(|back| Return {
-        reason: (picks.iter().map(|pick| pick.text.as_str()))
+    let earliest = sent.iter().min_by_key(|sending| sending.at)?;
+    Some(Return {
+        key: ReturnKey::mint(),
+        deed: Deed {
+            act: act.clone(),
+            channel: Some(earliest.response.channel),
+            recorder: None,
+        },
+        from: current.station.clone(),
+        to: earliest.station.clone(),
+        reason: (sent.iter().map(Sending::text))
+            .filter(|text| !text.is_empty())
             .collect::<Vec<_>>()
             .join("\n\n"),
-        issues: picks.iter().map(|pick| pick.issue).collect(),
-        ..back
+        rejections: (sent.iter())
+            .filter(|sending| sending.issue.is_none())
+            .map(|sending| sending.response.key)
+            .collect(),
+        issues: sent.iter().filter_map(|sending| sending.issue).collect(),
     })
 }
 
@@ -152,50 +183,23 @@ fn picked(log: &YardLog, recorded: &[BlockKey], act: &Act) -> Option<Return> {
 /// together named that one alone, and sent it back for no other whose station no longer lay
 /// before the Assembly's.
 pub(crate) fn name_every_issue(assembly: &mut Assembly, stages: &[StageFile]) {
+    let line = &assembly.line;
     let mut named: BTreeSet<BlockKey> = (assembly.returns.iter())
         .flat_map(|back| back.issues.iter().copied())
         .collect();
-    let mut missed = Vec::new();
-    for (at, back) in assembly.returns.iter().enumerate() {
-        let Some((from, _)) = assembly.line.station(&back.from) else {
+    for back in (assembly.returns.iter_mut()).filter(|back| !back.issues.is_empty()) {
+        let Some((from, _)) = line.station(&back.from) else {
             continue;
         };
-        if back.issues.is_empty() {
-            continue;
-        }
         let more: Vec<BlockKey> = (stages.iter().flat_map(|file| &file.blocks))
             .filter(|block| !named.contains(&block.key))
-            .filter_map(|block| pick(block, &assembly.line, &back.deed.act))
+            .filter_map(|block| pick(block, line, &back.deed.act))
             .filter(|pick| pick.at < from)
-            .map(|pick| pick.issue)
+            .filter_map(|pick| pick.issue)
             .collect();
         named.extend(&more);
-        missed.push((at, more));
+        back.issues.extend(more);
     }
-    for (at, more) in missed {
-        assembly.returns[at].issues.extend(more);
-    }
-}
-
-/// The return the person's `response`, recorded with `act`, makes to the station `to`, where it
-/// lies before the Assembly's: with no reason and nothing that caused it, which the caller adds.
-fn back_to(assembly: &Assembly, response: &Response, to: &StationId, act: &Act) -> Option<Return> {
-    let current = assembly.current()?;
-    let (at, _) = assembly.line.station(&current.station)?;
-    let (before, _) = assembly.line.station(to)?;
-    (before < at).then(|| Return {
-        key: ReturnKey::mint(),
-        deed: Deed {
-            act: act.clone(),
-            channel: Some(response.channel),
-            recorder: None,
-        },
-        from: current.station.clone(),
-        to: to.clone(),
-        reason: String::new(),
-        rejection: None,
-        issues: Vec::new(),
-    })
 }
 
 /// After a batch: a stage of the next station made active, where no gate ends the current
@@ -229,25 +233,18 @@ pub(crate) fn after_write(log: &mut YardLog, inputs: &[Input], act: &Act, facts:
     }
 }
 
-/// After the person's answers: the issues they answered with stations before the Assembly's send
-/// it back once, to the earliest of them; a rejection that names a station before the Assembly's
-/// sends it back there; an approval of the block serving the gate that ends the current station
-/// moves the Assembly to the next station; and an approval passing spec approved pins the
-/// `spec-change` view the approval followed.
+/// After the person's answers: the issues they answered with stations before the Assembly's and
+/// the rejections that name such a station send it back once, to the earliest of them; an
+/// approval of the block serving the gate that ends the current station moves the Assembly to the
+/// next station; and an approval passing spec approved pins the `spec-change` view the approval
+/// followed.
 pub(crate) fn after_answer(log: &mut YardLog, recorded: &[BlockKey], act: &Act, facts: &Facts) {
-    if let Some(back) = picked(log, recorded, act)
+    if let Some(back) = sent_back(log, recorded, act)
         && let Some(assembly) = log.root.assembly.as_deref_mut()
     {
         send_back(assembly, back, act, facts);
     }
     for key in recorded {
-        if let Some(back) = rejected(log, *key, act) {
-            let Some(assembly) = log.root.assembly.as_deref_mut() else {
-                return;
-            };
-            send_back(assembly, back, act, facts);
-            continue;
-        }
         let Some((gate, response)) = approved(log, *key, act) else {
             continue;
         };

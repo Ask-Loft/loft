@@ -10,8 +10,7 @@ import { beforeEach, test } from 'node:test';
 import * as kept from '../../../yard-page/kept.js';
 import * as prefs from '../../../yard-page/prefs.js';
 import { foldDocuments } from '../../../yard-page/assembly/documents.js';
-import { assemblyView } from '../../../yard-page/assembly/record.js';
-import { T, delivered, drawing } from './delivered.js';
+import { T, delivered, returnFold, view } from './delivered.js';
 import { open } from '../fixtures.js';
 
 beforeEach(() => {
@@ -19,12 +18,6 @@ beforeEach(() => {
   kept.reset();
   prefs.set('view', 'timeline');
 });
-
-/** The Assembly's view drawn at `station` and `cycle`, with what its controls asked for. */
-function view(made, station, cycle) {
-  const { context, asked } = drawing({ station, cycle });
-  return { shown: assemblyView(made.log, made.assembly, context), asked };
-}
 
 /** Takes the person's verdict off `block` and has its submission wait on the person. */
 function waitOn(made, block, at) {
@@ -219,11 +212,6 @@ test('a cycle that ended by a return names the station it went to, who sent it b
   assert.match(facts.textContent, /Sent back to Specify by Ada Reader, .*: The spec misses the import\.\.$/);
   assert.equal(facts.querySelector('strong').textContent, 'Specify');
 });
-
-/** The fold of the return that started the cycle `shown` shows, where a return started it. */
-function returnFold(shown) {
-  return shown.querySelector('.cycle-head details.cycle-return');
-}
 
 test("a cycle that a return started names the station it was sent back from and who sent it back, and shows the return's reason in a fold that is open until the person closes it", () => {
   const made = delivered();
@@ -425,10 +413,14 @@ test('each issue shows what it stands on, the station the person sent it to, and
   made.blocks.review.closure = { by: 'view', view: made.blocks.findings.key };
   const closed = view(made, 'qa', 'c8').shown.querySelectorAll('.qa-issues li.issue')[1];
   assert.match(closed.querySelector('.issue-facts').textContent, /closed by a later findings view without its finding\.$/);
-  // A return that carries several issues sends each of them to its station.
+  // Issues answered together go back once, to the earliest station picked: each still shows the
+  // station the person sent it to.
+  made.blocks.review.answer = { ...made.blocks.review.answer, labels: ['Specify'] };
   made.assembly.returns[1].issues.push(made.blocks.review.key);
-  const together = view(made, 'qa', 'c8').shown.querySelectorAll('.qa-issues li.issue')[1];
-  assert.match(together.querySelector('.issue-facts').textContent, /; sent to Build; /);
+  made.assembly.returns[1].to = 'specify';
+  const together = [...view(made, 'qa', 'c8').shown.querySelectorAll('.qa-issues li.issue')];
+  const sent = together.map((issue) => issue.querySelector('.issue-facts').textContent.split('; ')[1]);
+  assert.deepEqual(sent, ['sent to Build', 'sent to Specify']);
 });
 
 test('the ship request shows what approving it does, with the control to approve or reject it', () => {

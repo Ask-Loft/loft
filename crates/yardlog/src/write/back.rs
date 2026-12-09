@@ -89,7 +89,7 @@ pub fn back(log: &mut YardLog, back: &Back, facts: &Facts) -> Result<(ReturnKey,
         from,
         to,
         reason: back.reason.clone(),
-        rejection: None,
+        rejections: Vec::new(),
         issues: Vec::new(),
     };
     let assembly = log.root.assembly.as_deref_mut().expect("checked above");

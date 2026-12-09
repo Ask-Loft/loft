@@ -814,9 +814,9 @@ details.document[open] > .document-head .document-title::before { transform: rot
 .cycle-pauses { margin: 0; padding-left: 18px; font-size: 13px; color: var(--wait); }
 .cycle-commits > summary { cursor: pointer; font-size: 13px; color: var(--signal); }
 .cycle-return > summary { font-size: 13px; font-weight: 600; color: var(--ink); }
-.cycle-return .return-reason { margin: 0; max-width: 75ch; padding: 10px 14px; border-left: 3px solid var(--wait); background: var(--surface-2); font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
-.cycle-return .return-issues { margin: 6px 0 0; max-width: 75ch; padding: 0; list-style: none; display: grid; gap: 8px; }
-.return-issue { padding: 10px 14px; border-left: 3px solid var(--wait); background: var(--surface-2); font-size: 14px; overflow-wrap: anywhere; }
+.cycle-return .return-reason, .return-issue { padding: 10px 14px; border-left: 3px solid var(--wait); background: var(--surface-2); font-size: 14px; overflow-wrap: anywhere; }
+.cycle-return .return-reason { margin: 0; max-width: 75ch; white-space: pre-wrap; }
+.cycle-return .return-issues { margin: 6px 0 0; max-width: 75ch; gap: 8px; font-size: inherit; }
 .return-issue > strong { display: block; font-size: 13px; color: var(--ink); }
 .return-issue > p { margin: 4px 0 0; white-space: pre-wrap; }
 .return-issue > .return-issue-words { color: var(--body); font-style: italic; }
@@ -842,7 +842,7 @@ details.document[open] > .document-head .document-title::before { transform: rot
 .tasks-table ul { margin: 0; padding: 0; list-style: none; }
 .task-row.state--dropped th { color: var(--muted); text-decoration: line-through; }
 .task-waits { margin: 4px 0 0; color: var(--wait); font-weight: 400; }
-.runs, .checks, .issues, .proof-criteria, .labeled-nodes { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 13px; }
+.runs, .checks, .issues, .proof-criteria, .labeled-nodes, .return-issues { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 13px; }
 .run { padding-left: 10px; border-left: 3px solid var(--rail); }
 .run--passed { border-color: var(--done); }
 .run--failed { border-color: var(--danger); }

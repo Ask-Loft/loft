@@ -5,7 +5,6 @@
 
 import { h } from '../dom.js';
 import * as kept from '../kept.js';
-import { stationTitles } from './assembly.js';
 import { issuesOf, checksAtQa, lastFindings, runsByKey } from './records.js';
 import { loftView, named } from '../loft/index.js';
 import { runItem } from './build.js';
@@ -114,6 +113,19 @@ function closedBy(closure, runs) {
 }
 
 /**
+ * Where the person sent `issue`, in words: to the station before QA their answer picked, which
+ * issues answered together reach in turn from the earliest of them, or kept at QA.
+ * @param {any} issue
+ * @param {any} assembly
+ */
+function sentTo(issue, assembly) {
+  if (!issue.answer) return 'not answered yet';
+  const picked = issue.answer.labels?.[0];
+  const station = (assembly.line?.stations ?? []).find((/** @type {any} */ each) => each.title === picked);
+  return station && station.id !== 'qa' ? `sent to ${station.title}` : 'kept at QA';
+}
+
+/**
  * QA's issues: how many are closed out of those raised, each with what it stands on, the station
  * the person sent it to and what closed it.
  * @param {any} log
@@ -122,7 +134,6 @@ function closedBy(closure, runs) {
 function issues(log, assembly) {
   const { issues: raised, closed } = issuesOf(log);
   const runs = runsByKey(log);
-  const titles = stationTitles(assembly);
   return h(
     'section',
     { class: 'qa-issues' },
@@ -132,8 +143,7 @@ function issues(log, assembly) {
           'ul',
           { class: 'issues' },
           raised.map((issue) => {
-            const back = (assembly.returns ?? []).find((/** @type {any} */ each) => (each.issues ?? []).includes(issue.key));
-            const sent = back ? `sent to ${titles.get(back.to) ?? back.to}` : issue.answer ? 'kept at QA' : 'not answered yet';
+            const sent = sentTo(issue, assembly);
             return h(
               'li',
               { class: ['issue', issue.closure ? 'is-closed' : 'is-open'], dataset: { key: issue.key } },

@@ -260,23 +260,35 @@ fn read_return(node: &Node) -> Read<Return> {
         from: station_id(&mut fields, "from")?,
         to: station_id(&mut fields, "to")?,
         reason: fields.text("reason")?,
-        rejection: fields
-            .get("rejection")
-            .map(|node| key(node).map(ResponseKey::new))
-            .transpose()?,
+        rejections: read_rejections(&mut fields)?,
         issues: read_issues(&mut fields)?,
     };
     fields.finish()?;
     Ok(ret)
 }
 
+/// The rejections a return records. A return that a `loft` wrote before a return could record
+/// several records its one rejection as `rejection`.
+fn read_rejections(fields: &mut Fields) -> Read<Vec<ResponseKey>> {
+    let mut rejections: Vec<ResponseKey> = fields
+        .keys("rejections")?
+        .into_iter()
+        .map(ResponseKey::new)
+        .collect();
+    if let Some(node) = fields.get("rejection") {
+        rejections.push(ResponseKey::new(key(node)?));
+    }
+    Ok(rejections)
+}
+
 /// The issues a return names. A return that a `loft` wrote before a return could name several
 /// names its one issue as `issue`.
 fn read_issues(fields: &mut Fields) -> Read<Vec<BlockKey>> {
-    let mut issues = Vec::new();
-    for node in fields.list("issues")? {
-        issues.push(BlockKey::new(key(node)?));
-    }
+    let mut issues: Vec<BlockKey> = fields
+        .keys("issues")?
+        .into_iter()
+        .map(BlockKey::new)
+        .collect();
     if let Some(node) = fields.get("issue") {
         issues.push(BlockKey::new(key(node)?));
     }

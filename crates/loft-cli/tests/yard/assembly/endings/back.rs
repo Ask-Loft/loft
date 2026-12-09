@@ -163,5 +163,5 @@ fn a_rejection_on_the_page_that_names_an_earlier_station_sends_the_assembly_back
     let ret = &assembly["returns"][0];
     assert_eq!(ret["returned"]["channel"], "page");
     assert_eq!(ret["reason"], "The spec is wrong.");
-    assert!(ret.get("rejection").is_some(), "{ret}");
+    assert_eq!(ret["rejections"].as_array().map(Vec::len), Some(1), "{ret}");
 }

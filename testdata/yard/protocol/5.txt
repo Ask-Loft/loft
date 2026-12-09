@@ -796,7 +796,7 @@ yard-read/$defs/assembly/properties/returns/items/properties/from
 yard-read/$defs/assembly/properties/returns/items/properties/issues
 yard-read/$defs/assembly/properties/returns/items/properties/key
 yard-read/$defs/assembly/properties/returns/items/properties/reason
-yard-read/$defs/assembly/properties/returns/items/properties/rejection
+yard-read/$defs/assembly/properties/returns/items/properties/rejections
 yard-read/$defs/assembly/properties/returns/items/properties/returned
 yard-read/$defs/assembly/properties/returns/items/properties/to
 yard-read/$defs/assembly/properties/short

@@ -256,20 +256,18 @@ fn give_return(ret: &Return) -> Value {
     fields.insert("from".to_owned(), json!(ret.from.as_str()));
     fields.insert("to".to_owned(), json!(ret.to.as_str()));
     fields.insert("reason".to_owned(), json!(ret.reason));
-    put(
-        &mut fields,
-        "rejection",
-        ret.rejection.map(|key| json!(key.to_string())),
-    );
-    if !ret.issues.is_empty() {
-        let issues = ret
-            .issues
-            .iter()
-            .map(|key| json!(key.to_string()))
-            .collect();
-        fields.insert("issues".to_owned(), Value::Array(issues));
+    for (name, keys) in [
+        ("rejections", strings(&ret.rejections)),
+        ("issues", strings(&ret.issues)),
+    ] {
+        put(&mut fields, name, (!keys.is_empty()).then(|| json!(keys)));
     }
     Value::Object(fields)
+}
+
+/// Each of `keys` in words.
+fn strings<T: ToString>(keys: &[T]) -> Vec<String> {
+    keys.iter().map(ToString::to_string).collect()
 }
 
 fn pull(pull: &PullRequest) -> Value {

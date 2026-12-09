@@ -1,13 +1,14 @@
 //! QA (the Feature "Check the work at QA"): an issue's options are QA and each station before
 //! it, and its answer sends the Assembly to the station the person picked; an issue reads as
 //! closed once a later run of its check passes, a later `findings` view no longer holds its
-//! finding, or a task that names it in `closes` is done; the ship request waits while a check
-//! declared at QA has no passing last run or an issue is open; and QA's proof is the `trace`
-//! view recorded in its last cycle.
+//! finding, or a task that names it in `closes` is done, and until then is left for the station
+//! the person answered it with; the ship request waits while a check declared at QA has no
+//! passing last run or an issue is open; and QA's proof is the `trace` view recorded in its last
+//! cycle.
 
 use serde_json::Value;
 
-use crate::log::{Block, Run, YardLog};
+use crate::log::{Block, Given, Run, YardLog};
 use crate::record::assembly::Cycle;
 use crate::record::body::{Body, Choice, Issue, TaskState, View};
 use crate::record::keys::{BlockKey, RunKey};
@@ -46,11 +47,12 @@ pub fn options(line: &Line) -> Vec<Choice> {
         .collect()
 }
 
-/// The station an issue's answer picks on `line` by the label `chosen`.
+/// The station an issue's answer picks on `line` by the first of the labels `chosen`.
 #[must_use]
-pub fn picked<'a>(line: &'a Line, chosen: &str) -> Option<&'a StationId> {
+pub fn picked<'a>(line: &'a Line, chosen: &[String]) -> Option<&'a StationId> {
+    let chosen = chosen.first()?;
     (line.stations.iter())
-        .find(|station| station.title == chosen)
+        .find(|station| station.title == *chosen)
         .map(|station| &station.id)
 }
 
@@ -141,12 +143,33 @@ fn holds(report: &Value, rule: &str, node: Option<&crate::record::keys::Key>) ->
     })
 }
 
-/// The questions of QA that raise an issue that is still open.
-#[must_use]
-pub fn open_issues(log: &YardLog) -> Vec<&Block> {
+/// The questions of QA that raise an issue.
+fn issues(log: &YardLog) -> impl Iterator<Item = &Block> {
     (log.blocks())
         .filter(|block| at_qa(log, block.key))
         .filter(|block| matches!(&block.current().body, Body::Question(q) if q.issue.is_some()))
+}
+
+/// The questions of QA that raise an issue that is still open.
+#[must_use]
+pub fn open_issues(log: &YardLog) -> Vec<&Block> {
+    (issues(log))
+        .filter(|block| closure(log, block).is_none())
+        .collect()
+}
+
+/// The issues still open that the person answered with `station`: those left for it.
+#[must_use]
+pub fn left_for<'a>(log: &'a YardLog, station: &StationId) -> Vec<&'a Block> {
+    let Some(assembly) = log.assembly() else {
+        return Vec::new();
+    };
+    let answered_with = |block: &Block| match crate::query::counted(log, block).map(|r| &r.given) {
+        Some(Given::Answer { chosen, .. }) => picked(&assembly.line, chosen) == Some(station),
+        _ => false,
+    };
+    (issues(log))
+        .filter(|block| answered_with(block))
         .filter(|block| closure(log, block).is_none())
         .collect()
 }

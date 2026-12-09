@@ -10,10 +10,10 @@ use yardlog::log::Given;
 use yardlog::record::body::Verdict;
 use yardlog::record::line::{GateId, StationId};
 use yardlog::write::back::{Back, Unreturned, back};
-use yardlog::write::respond::{self, Reply};
+use yardlog::write::respond;
 
 use crate::assembly::cycles::planned;
-use crate::assembly::{facts, gated, move_to, pass, send, started};
+use crate::assembly::{facts, gated, move_to, pass, rejection, send, started};
 use crate::common::{at, handle, main_agent, person};
 
 const GATES: [&str; 4] = [
@@ -62,14 +62,7 @@ fn reject(
     reason: Option<&str>,
     seconds: u64,
 ) -> Result<(), respond::Refused> {
-    let reply = Reply {
-        block: log.find(&handle(id)).unwrap().key,
-        given: Given::Outcome {
-            verdict: Verdict::Rejected,
-            reason: reason.map(str::to_owned),
-            station: to.map(station),
-        },
-    };
+    let reply = rejection(log.find(&handle(id)).unwrap().key, to, reason);
     respond::answer_with(log, &[reply], &person(Channel::Terminal, seconds), &facts()).map(|_| ())
 }
 
@@ -148,7 +141,7 @@ fn the_return_records_the_person_the_time_the_channel_both_stations_and_the_reas
     assert_eq!(ret.deed.recorder, Some(main_agent()));
     assert_eq!((ret.from.as_str(), ret.to.as_str()), ("build", "specify"));
     assert_eq!(ret.reason, "The spec is wrong.");
-    assert_eq!(ret.rejection, None);
+    assert!(ret.rejections.is_empty(), "{:?}", ret.rejections);
 }
 
 #[test]
@@ -234,7 +227,29 @@ fn a_rejection_that_names_an_earlier_station_sends_the_assembly_back_with_its_re
         .responses
         .last()
         .unwrap();
-    assert_eq!(ret.rejection, Some(rejection.key));
+    assert_eq!(ret.rejections, [rejection.key]);
+}
+
+#[test]
+fn rejections_given_together_send_the_assembly_back_once_to_the_earliest_and_record_every_one() {
+    let mut log = planned();
+    let asked = serde_json::json!([
+        {"id": "a", "kind": "approval", "stage": "build", "title": "A", "markdown": "A?"},
+        {"id": "b", "kind": "approval", "stage": "build", "title": "B", "markdown": "B?"}
+    ]);
+    send(&mut log, &asked, 20);
+    let [a, b] = ["a", "b"].map(|id| log.find(&handle(id)).unwrap().key);
+    let replies = [
+        rejection(a, Some("specify"), Some("Fix A.")),
+        rejection(b, Some("order"), Some("Fix B.")),
+    ];
+    respond::answer_with(&mut log, &replies, &person(Channel::Page, 21), &facts()).unwrap();
+    assert_eq!(at_station(&log), "order");
+    let returns = &log.assembly().unwrap().returns;
+    assert_eq!(returns.len(), 1, "{returns:?}");
+    let given = [a, b].map(|key| log.block(key).unwrap().1.responses[0].key);
+    assert_eq!(returns[0].rejections, given);
+    assert_eq!(returns[0].reason, "Fix A.\n\nFix B.");
 }
 
 #[test]

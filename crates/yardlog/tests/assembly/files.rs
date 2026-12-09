@@ -17,18 +17,11 @@ use yardlog::record::line::StationId;
 use yardlog::write::respond::{self, Reply};
 use yardlog::{Act, Actor, Channel};
 
-use super::{started, write};
+use super::{read_back, started, write};
 use crate::common::{at, context, handle, main_agent, person};
 
 fn files(log: &YardLog) -> BTreeMap<String, String> {
     log.files().into_iter().collect()
-}
-
-fn read(files: &BTreeMap<String, String>) -> YardLog {
-    YardLog::read(files[ROOT].as_bytes(), |name| {
-        files.get(name).map(|text| text.clone().into_bytes())
-    })
-    .unwrap()
 }
 
 fn station(id: &str) -> StationId {
@@ -145,7 +138,7 @@ fn returned(log: &mut YardLog) {
         from: station("specify"),
         to: station("order"),
         reason: "Start over.".to_owned(),
-        rejection: None,
+        rejections: Vec::new(),
         issues: Vec::new(),
     });
     assembly.cycles.push(yardlog::record::assembly::Cycle {
@@ -217,7 +210,7 @@ fn records(log: &mut YardLog) {
 #[test]
 fn an_assembly_s_yard_log_reads_back_from_its_files_as_it_was_written() {
     let log = full();
-    assert_eq!(read(&files(&log)), log);
+    assert_eq!(read_back(&log), log);
 }
 
 #[test]
@@ -315,6 +308,24 @@ fn an_assembly_section_whose_line_is_not_greenfield_is_refused_naming_the_line()
     })
     .unwrap_err();
     assert!(refused.to_string().contains("`brownfield`"), "{refused}");
+}
+
+#[test]
+fn a_return_an_earlier_loft_recorded_with_its_one_rejection_reads_as_recording_it() {
+    let mut log = full();
+    let rejected = log.find(&handle("spec")).unwrap().responses[0].key;
+    log.root.assembly.as_mut().unwrap().returns[0].rejections = vec![rejected];
+    let mut written = files(&log);
+    let listed = format!("      rejections:\n        - {rejected}\n");
+    assert!(written[ROOT].contains(&listed), "{}", written[ROOT]);
+    let root = written[ROOT].replace(&listed, &format!("      rejection: {rejected}\n"));
+    written.insert(ROOT.to_owned(), root);
+    let read = YardLog::read(written[ROOT].as_bytes(), |name| {
+        written.get(name).map(|text| text.clone().into_bytes())
+    })
+    .unwrap();
+    assert_eq!(read.assembly().unwrap().returns[0].rejections, [rejected]);
+    assert_eq!(read, log);
 }
 
 #[test]

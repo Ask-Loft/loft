@@ -29666,7 +29666,7 @@ links:
     tests:
       - file: "crates/yardlog/tests/assembly/endings/back.rs"
         name: "the_return_records_the_person_the_time_the_channel_both_stations_and_the_reason"
-        body: e47daff2c8c0f0f78f9e980ae001ecb67d30d20f95a45c8a850c6c264e7f818c
+        body: 1e8db8491881607f64d6a0e41175d13fcd210fb9446f9fab50643956baa65f38
   - node: 01a23be9-04b6-7011-83c3-f7eeee6be6e5
     reviewed: 133be73b2708d343318148e7ccf8f6c00d32464204da6d693b74eec660033897
     tests:
@@ -29690,10 +29690,22 @@ links:
     tests:
       - file: "crates/yardlog/tests/assembly/endings/back.rs"
         name: "a_rejection_that_names_an_earlier_station_sends_the_assembly_back_with_its_reason"
-        body: 0a8ae52e97a1ce28adeb3f51975a0ab6223efdc1f6e2326ac582c74ee2e4f69c
+        body: 45665862b5f075dc0659c37b5b4afe048e725b509d581752f1d716c03ad4e601
       - file: "crates/loft-cli/tests/yard/assembly/endings/back.rs"
         name: "a_rejection_on_the_page_that_names_an_earlier_station_sends_the_assembly_back"
-        body: 9e46ed11a3cd5d78dc9659ff5f045567d6d68026c687c817aca04fe62903c375
+        body: 1f3133c7957bd82cfb6abdc7dce4de5ec3615714549948ff971d1838d90b2d5a
+  - node: 01a25990-2854-75ac-9854-cbea0dd1e013
+    reviewed: 43e6bca70c0ad9a4b73f80e9b16c4af7b9ebcd6a6d1f4c9f42382b89019fffa2
+    tests:
+      - file: "crates/yardlog/tests/assembly/endings/back.rs"
+        name: "rejections_given_together_send_the_assembly_back_once_to_the_earliest_and_record_every_one"
+        body: 90c999e43371c96e94a8944e393f98bb255b97f27b3c8e04e3bd62c67af76b6f
+  - node: 01a25990-2854-75ac-9854-cbebd7750382
+    reviewed: def7536a592e733a673dc336f6951dd9f9f7340c6da2b5ea80f8787abf7985de
+    tests:
+      - file: "crates/yardlog/tests/assembly/files.rs"
+        name: "a_return_an_earlier_loft_recorded_with_its_one_rejection_reads_as_recording_it"
+        body: bcede6ec7d61a365667b7967a1d1d41d9ad7af4e394bf1a9f73b0d056e9ebdd5
   - node: 01a23be9-04b6-7011-83c3-f7f4eb58b4bc
     reviewed: 45ac8fa655d4be282e701ae2f6d209880177976b065b6d35b69fea3e71c21f6d
     tests:
@@ -30095,7 +30107,7 @@ links:
     tests:
       - file: "crates/yardlog/tests/assembly/checks/qa.rs"
         name: "an_issue_answered_with_a_station_before_qa_ends_qa_s_cycle_as_sent_back_there"
-        body: 448d90e24e33d0c1ff99d03f35933bf253e615561fd84b4f776374917c669e0a
+        body: 3ba9043fd5b04a4957002728d1ed5b7a18f8fab18d427379657ecbc3da56203c
       - file: "crates/loft-cli/tests/yard/assembly/qa.rs"
         name: "an_issue_is_read_with_qa_and_each_station_before_it_and_its_answer_sends_the_assembly_there"
         body: f0d38d7665c2e0288dc3efa3515c1d93147a03e5003aeaea4ddea761776d2ef8
@@ -30104,7 +30116,7 @@ links:
     tests:
       - file: "crates/yardlog/tests/assembly/checks/qa.rs"
         name: "issues_answered_together_with_stations_before_qa_send_the_assembly_back_once_to_the_earliest_naming_each"
-        body: 43a91e1567ab950304fe380bb221a865e3e8f97dc9640df68d3919f1cfec6af4
+        body: fc6c8bbe9a8d7c2a0388df5ed42139245cc15280528d0f4a3b65de5774aaa11a
       - file: "crates/loft-cli/tests/yard/assembly/qa.rs"
         name: "issues_answered_together_send_the_assembly_back_once_and_the_return_names_each"
         body: 1a8e9f4e3c3dd56944fc669d58040629c35518a17f4e1f61e5151df9e6451724
@@ -30117,12 +30129,18 @@ links:
       - file: "crates/loft-cli/tests/yard/assembly/qa.rs"
         name: "issues_answered_together_send_the_assembly_back_once_and_the_return_names_each"
         body: 1a8e9f4e3c3dd56944fc669d58040629c35518a17f4e1f61e5151df9e6451724
+  - node: 01a2596f-59c2-71bc-b0bb-0956936c36a9
+    reviewed: 8cfb3e7c7ea41599fcf2cf2563cba5812b866fff1f9626a3d3bbc90fb29edf52
+    tests:
+      - file: "crates/yardlog/tests/assembly/checks/qa.rs"
+        name: "a_rejection_naming_a_station_given_together_with_issues_answered_with_stations_joins_their_one_return"
+        body: 7c49f27aa65c98e28b3f23ae28da23380115ab9ffb4f2edb200ef6c7a7d8691f
   - node: 01a255c7-2474-7210-a7c8-bdbebba21cb7
     reviewed: 8af2e42408bd3111b0385c57b6af718b03520434e66b3905f5ba35d1063400ce
     tests:
       - file: "crates/yardlog/tests/assembly/checks/qa.rs"
         name: "a_return_recorded_naming_only_the_first_of_the_issues_answered_with_it_reads_as_naming_each"
-        body: 6ed6e3d350e2905945a31bf1375b496f40fdd1ac65b6de18f53b784877f69bd1
+        body: ce66673cf7c207bab66d3d430c7c4d3043c3d21c9e6a45e899897c37fea4c5b2
   - node: 01a23be9-04b6-7011-83c3-f76b540311cd
     reviewed: 5389ab194a55f554a25d11c6eec5532a5812e3608248ee24a7de8e3f9208140c
     tests:
@@ -30527,7 +30545,19 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/station_briefs.rs"
         name: "a_cycle_a_return_of_issues_started_gives_each_issue_by_its_id_and_what_it_stands_on"
-        body: 06cf92c541d55402c622be32f36e6f779e52fbc31cd06bb97f10133250905ab7
+        body: d35d85f7904b00ae6b6918f18a007a82e2bc8f66650c8acc509157daff74d1e5
+  - node: 01a2596f-59c3-7277-91c2-aafd8f41e90c
+    reviewed: 34377e5f1b3433940956fdc8a1c2a9e88834c418540fc6616eda4a479e4b61d3
+    tests:
+      - file: "crates/loft-cli/tests/yard/station_briefs.rs"
+        name: "an_open_issue_answered_with_a_station_reaches_its_brief_though_the_return_went_earlier"
+        body: 5c48f7aa4cbc5384cb4b881bc8f2788d099a8546600e55b0f036c4ed6938741b
+  - node: 01a25990-2854-75ac-9854-cbec9fb0ecdb
+    reviewed: 3a39172d94cc36ba58b98ac46b16511bb01dc5a331d4a009d2f03b1aa69ed627
+    tests:
+      - file: "crates/loft-cli/tests/yard/station_briefs.rs"
+        name: "a_rejection_naming_build_that_went_back_first_to_specify_reaches_build_s_next_brief_alone"
+        body: 8fcdb7e68eb0cc1dae7fc48ceed13be1fe0a857849f8465e50f05072e8c15de6
   - node: 01a24043-6b89-71c6-bc34-9e5020a22b8e
     reviewed: dddb88b1dccb16da997eb81f41179fdab4f356e4070e50c02267a399e7cc8df3
     tests:
@@ -38488,11 +38518,14 @@ links:
         name: "a cycle that a return started names the station it was sent back from and who sent it back, and shows the return's reason in a fold that is open until the person closes it"
         body: 02c0234af7a3e1e1fba5c68bd4078947bf760a82ecc9245c148f8101f135bec9
   - node: 01a255c7-2475-778d-8ebf-bb7dffb1f3bf
-    reviewed: 29c522c636bb0eae020a36b5bf124948ac445bb700eabdbaf26560b2a1169a4d
+    reviewed: e7764938afc0ab7bb040cf2a060ffc54072cdf7aeb4853f7ed52934bbb764e9a
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/returns.test.js"
         name: "a cycle that a return of issues started shows in that fold, in place of the reason, every issue the return names: its header, its prompt and the person's own words where they gave any"
-        body: b093e25ce7f85064d2554dc521d9a8cce22166aa8fd0d51e83e980e31ff29834
+        body: ab9f9ba3df42c358fbcd013a0697fc3bed42d1a46a3e4eb7dd47c82e6317b452
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/returns.test.js"
+        name: "a cycle that a return of issues and a rejection started shows the rejection's reason in that fold, above the issues"
+        body: c7d7b6ca7849ee944068ddfa50178083fc50de8ae24a5ee9becca0c17824145e
   - node: 01a23bef-c2ad-71e0-9353-cd4b4718f481
     reviewed: eb58cbaa3681886b9819a58a5683758cc80fcb10d132e699f4465a75534edf4c
     tests:
@@ -38600,7 +38633,7 @@ links:
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "each issue shows what it stands on, the station the person sent it to, and the run, view or commit that closed it"
-        body: 805b38cf55e4cf6b61e34e4bd498d503174bbcdd64a6b67e9bc32d57fb85d2d3
+        body: 211a1bbd616af8908bfc1fab31027e937b53f3d6277c737a51db6014968e4b72
   - node: 01a2377e-15f0-72f6-894d-85d0d2fb95c3
     reviewed: b0373f56f4fb39531e4678f65cb4370efd90941a0f394fb8cc6a7f78681a5663
     tests:

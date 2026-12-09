@@ -16,16 +16,30 @@ mod specify;
 mod start;
 mod tasks;
 
+use std::collections::BTreeMap;
+
 use serde_json::{Value, json};
 use yardlog::YardLog;
 use yardlog::actor::act::Channel;
+use yardlog::codec::ROOT;
 use yardlog::log::Given;
 use yardlog::record::body::Verdict;
+use yardlog::record::keys::BlockKey;
+use yardlog::record::line::StationId;
 use yardlog::write::respond::{self, Reply};
 use yardlog::write::start::{Start, start};
 use yardlog::write::{Context, Facts, Refusal, Written};
 
 use crate::common::{at, context, handle, inputs, main_agent, person, recorded};
+
+/// `log` written to its files and read back from them.
+pub fn read_back(log: &YardLog) -> YardLog {
+    let files: BTreeMap<String, String> = log.files().into_iter().collect();
+    YardLog::read(files[ROOT].as_bytes(), |name| {
+        files.get(name).map(|text| text.clone().into_bytes())
+    })
+    .unwrap()
+}
 
 /// The Assembly started on `feat/shelf` by the main agent, its head at `c0`.
 pub fn started() -> YardLog {
@@ -90,6 +104,18 @@ pub fn decide(log: &mut YardLog, id: &str, verdict: Verdict, seconds: u64, facts
         },
     };
     respond::answer_with(log, &[reply], &person(Channel::Page, seconds), facts).unwrap();
+}
+
+/// The person's rejection of the block `block`, naming the station `to` with `reason`.
+pub fn rejection(block: BlockKey, to: Option<&str>, reason: Option<&str>) -> Reply {
+    Reply {
+        block,
+        given: Given::Outcome {
+            verdict: Verdict::Rejected,
+            reason: reason.map(str::to_owned),
+            station: to.map(|to| StationId::parse(to).unwrap()),
+        },
+    }
 }
 
 /// The approval `id` of the stage `stage`, serving `gate`, its Markdown `markdown`.
