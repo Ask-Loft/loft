@@ -82,10 +82,16 @@ pub struct Event {
     tokens: Option<Tokens>,
 }
 
-/// The time an event gives, to the second: a fraction of a second is dropped.
-fn time(text: &str) -> Option<Time> {
+/// The time an event gives, to the second: a fraction of a second, one digit or more, is dropped.
+pub fn time(text: &str) -> Option<Time> {
     let whole = match (text.find('.'), text.strip_suffix('Z')) {
-        (Some(dot), Some(_)) => format!("{}Z", &text[..dot]),
+        (Some(dot), Some(body)) => {
+            let fraction = body.get(dot + 1..).unwrap_or_default();
+            if fraction.is_empty() || !fraction.bytes().all(|byte| byte.is_ascii_digit()) {
+                return None;
+            }
+            format!("{}Z", &text[..dot])
+        }
         _ => text.to_owned(),
     };
     whole.parse().ok()

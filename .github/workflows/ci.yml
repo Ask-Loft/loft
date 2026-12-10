@@ -20,6 +20,8 @@ jobs:
       - run: cargo fmt --all -- --check
       - run: cargo clippy --workspace --all-targets -- -D warnings
       - run: cargo nextest run --workspace
+      # The agent review's runner, on fixture output: no reviewer is reached.
+      - run: python3 -m unittest discover -s scripts/agent-review
       # The repository's own specification stays canonical and free of errors and warnings.
       # These runs of `loft` send nothing: `.cargo/config.toml` starts every process Cargo runs
       # with telemetry off. A runner is new on every run, so its events would count runs as

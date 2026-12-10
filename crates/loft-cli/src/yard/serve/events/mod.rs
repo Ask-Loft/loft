@@ -12,30 +12,29 @@
 //! such a request, which the log never held.
 
 pub mod activity;
+mod arrival;
 pub mod consulted;
 pub mod newest;
 
 use std::collections::{BTreeMap, HashMap};
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::Mutex;
 
 use serde_json::{Value, json};
 use yardlog::session::adapter::Descriptor;
-use yardlog::{YardLog, query, stages};
-use yardlog_store::git::YardGit;
+use yardlog_store::YardStore;
 use yardlog_store::home::Home;
 use yardlog_store::session::SessionFile;
-use yardlog_store::{Held, Place, YardStore};
 
 use yardlog::session::consult::{Consultation, Live};
 use yardlog::session::totals::Totals;
 
 use super::http::Response;
-use crate::yard::session::event::{Event, Who, agent_of};
+use crate::yard::session::event::Event;
 use crate::yard::session::event_ids::Receipts;
 use crate::yard::session::{session_files, totals};
-use crate::yard::working_tree;
 use activity::Activity;
+use arrival::{Arrival, arrivals, open_at, working_dir};
 use newest::Newest;
 
 /// What one session keeps in one branch's Yard Log.
@@ -76,145 +75,6 @@ impl SessionKept {
 pub struct Sessions {
     kept: Mutex<HashMap<String, SessionKept>>,
     written: Newest,
-}
-
-/// Where an event is kept: its agent's tree and branch, the stage it counts toward and the
-/// submissions open as it arrives.
-struct Arrival {
-    store: YardStore,
-    stage: Option<String>,
-    open: Vec<String>,
-}
-
-/// What the stage an event counts toward depends on: its directory's Yard Log, its agent,
-/// whether a subagent's run starts, and the task it names, if any, where that is text. A batch
-/// works out each one's stage once.
-#[derive(PartialEq, Eq, Hash)]
-struct StageQuery<'a> {
-    dir: &'a str,
-    host: &'a str,
-    session: &'a str,
-    who: &'a Who,
-    starting: bool,
-    task: Named<'a>,
-}
-
-/// The task an event names.
-#[derive(PartialEq, Eq, Hash)]
-enum Named<'a> {
-    None,
-    Task(&'a str),
-    /// A `task` that is not text, which names no block.
-    Unusable,
-}
-
-impl<'a> StageQuery<'a> {
-    /// The query of `event`, whose agent's working tree is the directory `dir`.
-    fn of(event: &'a Event, dir: &'a str) -> Self {
-        Self {
-            dir,
-            host: &event.host,
-            session: &event.session,
-            who: &event.who,
-            starting: matches!(event.who, Who::Sub { .. }) && event.kind == "subagent.start",
-            task: match event.posted.get("task").map(Value::as_str) {
-                None => Named::None,
-                Some(Some(id)) => Named::Task(id),
-                Some(None) => Named::Unusable,
-            },
-        }
-    }
-
-    /// The stage counted, by its key: the agent's working stage, or, as a subagent's run
-    /// starts, the stage that run starts in. A posted task that is not text counts toward none.
-    fn stage(&self, log: &YardLog) -> Option<String> {
-        let agent = agent_of(self.host, self.session, self.who);
-        let task = match self.task {
-            Named::None => None,
-            Named::Task(id) => Some(id),
-            Named::Unusable => return None,
-        };
-        let stage = if self.starting {
-            stages::starting_stage(log, &agent, task)
-        } else {
-            stages::working_stage(log, &agent, task)
-        };
-        stage.map(|stage| stage.to_string())
-    }
-}
-
-/// The store and open Yard Log of the branch the directory `dir` is on, where it has one.
-fn open_at(dir: &str) -> Option<(YardStore, YardLog)> {
-    let place = Place::locate(&YardGit::default(), Path::new(dir)).ok()?;
-    place.branch.as_ref()?;
-    let store = YardStore::new(place).ok()?;
-    let Ok(Held::Log(log)) = store.read() else {
-        return None;
-    };
-    (!log.is_closed()).then_some((store, *log))
-}
-
-/// The directory of the working tree of `event`'s agent: the worktree its session wrote in
-/// whose Yard Log holds its working stage, else the directory the event names.
-fn working_dir(home: &Home, event: &Event) -> String {
-    let agent = event.agent();
-    let dir = Path::new(&event.dir);
-    working_tree::resolve(Some(home), &agent, dir)
-        .map_or_else(|_| event.dir.clone(), |tree| tree.display().to_string())
-}
-
-/// A tree's Yard Log, with its open submissions, as a batch opens it.
-type Opened = Option<(YardStore, YardLog, Vec<String>)>;
-
-/// Where each of `events` is kept, where its agent's working tree has its Yard Log open:
-/// `working` finds that tree once for each agent and directory the batch names, and `open`
-/// finds and reads its Yard Log once for each tree, however many events name it.
-fn arrivals(
-    events: &[Event],
-    mut working: impl FnMut(&Event) -> String,
-    mut open: impl FnMut(&str) -> Option<(YardStore, YardLog)>,
-) -> Vec<Option<Arrival>> {
-    let mut trees: HashMap<(&str, &str, &str, &Who), String> = HashMap::new();
-    let dirs: Vec<String> = events
-        .iter()
-        .map(|event| {
-            let agent = (
-                event.dir.as_str(),
-                event.host.as_str(),
-                event.session.as_str(),
-                &event.who,
-            );
-            trees.entry(agent).or_insert_with(|| working(event)).clone()
-        })
-        .collect();
-    // Each tree's Yard Log, with its open submissions, worked out once for the batch.
-    let mut opened: HashMap<&str, Opened> = HashMap::new();
-    let mut stages: HashMap<StageQuery, Option<String>> = HashMap::new();
-    events
-        .iter()
-        .zip(&dirs)
-        .map(|(event, dir)| {
-            let (store, log, submissions) = opened
-                .entry(dir.as_str())
-                .or_insert_with(|| {
-                    let (store, log) = open(dir)?;
-                    let submissions = query::open_submissions(&log)
-                        .iter()
-                        .map(ToString::to_string)
-                        .collect();
-                    Some((store, log, submissions))
-                })
-                .as_ref()?;
-            let stage = stages
-                .entry(StageQuery::of(event, dir))
-                .or_insert_with_key(|query| query.stage(log));
-            Some(Arrival {
-                stage: stage.clone(),
-                open: submissions.clone(),
-                store: store.clone(),
-            })
-        })
-        .collect()
 }
 
 impl Kept {
@@ -310,11 +170,18 @@ impl Sessions {
         }
     }
 
-    /// Records `posted`, events in the order they happened.
+    /// Records `posted`, events in the order they happened. The answer gives how many it
+    /// recorded and skipped, the index of each it rejected and why, the index of each it had
+    /// recorded before, by its event id, which it counts as recorded and keeps once, the index
+    /// of each recorded event whose session file it could not write, and why, and the stage each
+    /// recorded event counted toward, by its key, or none.
     pub fn record_events(&self, home: &Home, posted: &[Value]) -> Response {
         let mut recorded = 0;
         let mut skipped = 0;
         let mut rejected = Vec::new();
+        let mut repeated = Vec::new();
+        let mut unwritten = Vec::new();
+        let mut stages = Vec::new();
         let mut read = Vec::new();
         for (index, posted) in posted.iter().enumerate() {
             match Event::read(posted) {
@@ -341,8 +208,14 @@ impl Sessions {
                 continue;
             };
             match keep(home, &mut kept, event, &arrival) {
-                Ok(files) => {
+                Ok(Keeping {
+                    before,
+                    stage,
+                    files,
+                }) => {
                     recorded += 1;
+                    repeated.extend(before.then_some(index));
+                    stages.push(json!({ "index": index, "stage": stage }));
                     let generation = self.written.generation();
                     note(&mut changed, (index, generation), event, &arrival, files);
                 }
@@ -359,13 +232,21 @@ impl Sessions {
             let wrote = self.written.write(&path, generation, || {
                 store.write_session(file, &session, text.as_bytes())
             });
+            // The event is kept in its log all the same, and counts when the file is next written.
             if let Err(error) = wrote {
-                rejected.push(json!({ "index": index, "message": error.to_string() }));
+                unwritten.push(json!({ "index": index, "message": error.to_string() }));
             }
         }
         Response::json(
             200,
-            &json!({ "recorded": recorded, "skipped": skipped, "rejected": rejected }),
+            &json!({
+                "recorded": recorded,
+                "skipped": skipped,
+                "rejected": rejected,
+                "repeated": repeated,
+                "unwritten": unwritten,
+                "stages": stages,
+            }),
         )
     }
 }
@@ -409,14 +290,22 @@ fn skip(kept: &mut HashMap<String, SessionKept>, event: &Event) {
 /// event log the next time it is heard of.
 const SESSIONS_KEPT: usize = 256;
 
-/// Appends `event` to its session's log and keeps what it adds; gives the session's files of its
-/// Yard Log's folder whose text changed.
+/// What keeping an event did: whether its event id was recorded before, the stage it counted
+/// toward, by its key, then or now, and the session's files of its Yard Log's folder whose text
+/// changed.
+struct Keeping {
+    before: bool,
+    stage: Option<String>,
+    files: Vec<(SessionFile, String)>,
+}
+
+/// Appends `event` to its session's log and keeps what it adds.
 fn keep(
     home: &Home,
     kept: &mut HashMap<String, SessionKept>,
     event: &Event,
     arrival: &Arrival,
-) -> Result<Vec<(SessionFile, String)>, String> {
+) -> Result<Keeping, String> {
     let tree = arrival.store.tree().display().to_string();
     let branch = arrival.store.branch().to_owned();
     if !kept.contains_key(&event.session_key()) && kept.len() >= SESSIONS_KEPT {
@@ -428,10 +317,16 @@ fn keep(
         .or_insert_with(|| replay(home, &event.session_key()));
     let place_key = (tree.clone(), branch.clone());
     if session.receipts.contains(event.receipt.as_ref())? {
-        return Ok(session
+        let files = session
             .logs
             .get(&place_key)
-            .map_or_else(Vec::new, |kept| kept.texts(SessionFile::ALL)));
+            .map_or_else(Vec::new, |kept| kept.texts(SessionFile::ALL));
+        let stage = session.receipts.stage(event.receipt.as_ref());
+        return Ok(Keeping {
+            before: true,
+            stage: stage.map(ToOwned::to_owned),
+            files,
+        });
     }
     let mut line = event.posted.clone();
     if let Some(receipt) = &event.receipt {
@@ -444,7 +339,9 @@ fn keep(
     let text = serde_json::to_vec(&line).map_err(|error| error.to_string())?;
     home.append_event(&event.session_key(), &text)
         .map_err(|error| error.to_string())?;
-    session.receipts.keep(event.receipt.as_ref());
+    session
+        .receipts
+        .keep(event.receipt.as_ref(), arrival.stage.as_deref());
     session.describe(event);
     let kept = session.logs.entry(place_key).or_default();
     let changed = kept.apply(
@@ -453,7 +350,11 @@ fn keep(
         session.adapter.as_ref(),
         &mut session.live,
     );
-    Ok(kept.texts(changed))
+    Ok(Keeping {
+        before: false,
+        stage: arrival.stage.clone(),
+        files: kept.texts(changed),
+    })
 }
 
 mod hints;
