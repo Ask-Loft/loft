@@ -12,8 +12,7 @@ for each change, until a release gathers it here with `scripts/changelog.sh`.
 The first prerelease of 3.0.0, to try one sign-in over a remote's companion resources,
 Interfaces shared between connected documents and a public document's pull:
 `npm install @ask-loft/loft@alpha`, or `cargo install --locked loft-cli --version 3.0.0-alpha.1`.
-The libraries' modules are regrouped, as `docs/migrating-to-3.0.md` lists. The change files under
-`changes/` list everything 3.0.0 will hold.
+The libraries' modules are regrouped, as `docs/migrating-to-3.0.md` lists.
 
 ## 2.4.4 (2026-12-02)
 

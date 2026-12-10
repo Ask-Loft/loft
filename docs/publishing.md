@@ -105,7 +105,10 @@ server, with the scope `loft:write` (`loft:read` alone reads the document and ca
 and the server shows the client's identifier and its secret once: keep both as the job's secrets.
 The job asks the server's token endpoint for a token with the client credentials grant, naming
 the resource of your organization's API, and gives `loft` the token in `LOFT_REMOTE_TOKEN` and
-the document's address in `LOFT_REMOTE_ENDPOINT`:
+the document's address in `LOFT_REMOTE_ENDPOINT`. The token endpoint and the resource below are
+a Loft server's usual ones; the server names its own in its metadata, the resource in the
+document's protected resource metadata and the token endpoint in its authorization server's, as
+`loft remote login` reads them:
 
 ```sh
 address="https://<host>/loft/t/<organization-slug>/api/v2/documents/<documentKey>/remote"
@@ -115,16 +118,17 @@ token="$(printf '%s' "$LOFT_CLIENT_SECRET" | curl -fsS https://<host>/loft/oauth
   --data-urlencode client_secret@- \
   --data-urlencode "resource=https://<host>/loft/t/<organization-slug>/api" \
   | jq -er .access_token)" || exit 1
+[ -n "$token" ] || exit 1
 LOFT_REMOTE_ENDPOINT="$address" LOFT_REMOTE_TOKEN="$token" loft publish
 ```
 
 The token endpoint answers with `access_token` and `expires_in`: the token lasts an hour at most
 and comes with no refresh token, so each run asks for its own. The secret reaches `curl` on its
 standard input, so it never shows in the runner's process list. The job stops when the token
-request fails: `curl -f` fails on an error status and `jq -e` on an answer with no
-`access_token`. Do not let it go on without a token: `loft` treats an empty `LOFT_REMOTE_TOKEN`
-as unset, and on a runner where someone once signed in it would publish under that person's
-sign-in.
+request fails: `curl -f` fails on an error status, `jq -e` on an answer with no `access_token`,
+and the test after it on an empty one. Do not let it go on without a token: `loft` treats an
+empty `LOFT_REMOTE_TOKEN` as unset, and on a runner where someone once signed in it would publish
+under that person's sign-in.
 
 Set both variables: a token from the environment goes only to an address from the environment,
 never to the one `spec/loftspec.yaml` names, and a command refuses `LOFT_REMOTE_TOKEN` alone.
