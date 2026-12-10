@@ -7,7 +7,7 @@ Each release lists its changes under Breaking, Security, Added, Changed and Fixe
 with a lead in bold. What the next release will carry waits under [`changes/`](changes/), one file
 for each change, until a release gathers it here with `scripts/changelog.sh`.
 
-## 3.0.0-alpha.1 (2026-12-07)
+## 3.0.0-alpha.1 (2026-12-10)
 
 The first prerelease of 3.0.0, to try one sign-in over a remote's companion resources,
 Interfaces shared between connected documents and a public document's pull:
