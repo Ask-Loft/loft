@@ -15,5 +15,4 @@ mod home;
 mod outside_runs;
 mod page;
 mod serve;
-mod station_briefs;
 mod views;

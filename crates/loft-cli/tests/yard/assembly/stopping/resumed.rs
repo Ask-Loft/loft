@@ -4,8 +4,8 @@
 
 use serde_json::json;
 
-use super::{ASK_AT_ORDER, STARTED, commit, started};
 use crate::common::yard::{Yard, block, document};
+use crate::yard::assembly::{ASK_AT_ORDER, STARTED, commit, started};
 
 /// The commit the branch's head moved to while the Assembly was paused.
 const MOVED: &str = "d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1";
