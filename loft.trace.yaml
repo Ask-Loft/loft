@@ -30447,31 +30447,31 @@ links:
   - node: 01a23be9-04b6-7011-83c3-f812cb8fbc4c
     reviewed: fe03d25d3830c7c090ed1dc81f95d85af58c0de2e10e3eda50b84e567b77b7d3
     tests:
-      - file: "crates/loft-cli/tests/yard/assembly/paused.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/stopping/paused.rs"
         name: "a_paused_assembly_lets_through_the_calls_that_read_yard_log_or_resume_it"
         body: c78a1da0a0ecaaecb614ae7e71234129f190ba33ca6a10a4251e4a8538b01da8
   - node: 01a23be9-04b6-7011-83c3-f813cb36a210
     reviewed: 2ac2a95ee8a08bbba0ff92d0da257010b6fed81782dbd466dbdc928006f73571
     tests:
-      - file: "crates/loft-cli/tests/yard/assembly/paused.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/stopping/paused.rs"
         name: "each_tool_call_of_a_paused_assembly_s_agent_is_denied_on_claude_code_saying_why_and_how_it_resumes"
         body: a0654fc4038d65804d87ac2c33e00fd7a967af1b8c9167966215437a7ce665c9
   - node: 01a23be9-04b6-7011-83c3-f814c6844fea
     reviewed: e0899e8196e21ef78d1e2c44c65bb0f1fd592e9bfdf89ae0d7d6c281bf7cb75f
     tests:
-      - file: "crates/loft-cli/tests/yard/assembly/paused.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/stopping/paused.rs"
         name: "a_codex_agent_s_tool_call_on_a_paused_assembly_is_denied_through_its_native_hook"
         body: 1dea311dfd38aad7cc0169ed14f68971be89a225278fa666cc56416a16ef5ea2
   - node: 01a23be9-04b6-7011-83c3-f815f0d38177
     reviewed: 5ccfd96fde0b9c12ccd043ea80824de650de18b26a124d382b0d465c16fa5437
     tests:
-      - file: "crates/loft-cli/tests/yard/assembly/paused.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/stopping/paused.rs"
         name: "each_tool_call_of_a_paused_assembly_s_agent_is_denied_on_claude_code_saying_why_and_how_it_resumes"
         body: a0654fc4038d65804d87ac2c33e00fd7a967af1b8c9167966215437a7ce665c9
   - node: 01a23be9-04b6-7011-83c3-f81639e1138e
     reviewed: 1132450889030cd0a93db2e30b70efd5bf6efe3cf394f15ffa95df974c1f84e1
     tests:
-      - file: "crates/loft-cli/tests/yard/assembly/paused.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/stopping/paused.rs"
         name: "an_agent_whose_working_tree_holds_another_yard_log_is_not_held_by_the_pause"
         body: b7676780e03c6bfc936ef88aa8c13bb02f8a15d9dd97b72effbb5e9f30583c35
   - node: 01a23be9-04b6-7011-83c3-f8175e54865d
@@ -30480,13 +30480,13 @@ links:
       - file: "crates/yardlog/tests/assembly/pause.rs"
         name: "each_tool_call_of_a_paused_assembly_is_refused_at_every_level_saying_why_and_how_it_resumes"
         body: d5192d3ccf7bc3b90c0aaa3b4c45f6df35dcb6b6d73ff32e67d0d836b84bcbd8
-      - file: "crates/loft-cli/tests/yard/assembly/paused.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/stopping/paused.rs"
         name: "each_tool_call_of_a_paused_assembly_s_agent_is_denied_on_claude_code_saying_why_and_how_it_resumes"
         body: a0654fc4038d65804d87ac2c33e00fd7a967af1b8c9167966215437a7ce665c9
   - node: 01a23be9-04b6-7011-83c3-f819e8ff0339
     reviewed: 9b31221d354d3ce0c97e176e6779c7b289111ffd5ed1ce4ef1ee4849ffdee9b6
     tests:
-      - file: "crates/loft-cli/tests/yard/assembly/interrupted.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/stopping/interrupted.rs"
         name: "an_assembly_one_of_whose_agents_was_heard_in_the_last_60_seconds_reads_as_at_work"
         body: ffaa59b85acbc96e0aea031591404223982fcc63d4d9566051caebd619e32ab9
       - file: "crates/yardlog/tests/assembly/pause.rs"
@@ -30495,10 +30495,10 @@ links:
   - node: 01a23be9-04b6-7011-83c3-f81a8c9ebdd1
     reviewed: a3137c1199dc3610d81483210c147d877942ad2fbf29a3526423f28de3e8ae65
     tests:
-      - file: "crates/loft-cli/tests/yard/assembly/interrupted.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/stopping/interrupted.rs"
         name: "an_assembly_whose_agents_all_went_unheard_for_60_seconds_reads_as_paused_by_an_interruption_since_the_last_was_heard"
         body: 065c6c6c5da9c375ff64e4b838abd1c8a52f9c3ced335c57a64d03ace0c745c7
-      - file: "crates/loft-cli/tests/yard/assembly/interrupted.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/stopping/interrupted.rs"
         name: "the_page_lists_an_assembly_whose_agents_all_went_unheard_as_paused_by_an_interruption"
         body: e64e49489cdd3ce9e747d1370c36643cae43c789d7cfe0808904d83f20c7ff85
       - file: "crates/yardlog/tests/assembly/pause.rs"
@@ -30507,7 +30507,7 @@ links:
   - node: 01a23be9-04b6-7011-83c3-f81bbda07af4
     reviewed: ad32db7bf77089eefd1a85630c960fe47fff72adf7bcd898efe0dedff8997419
     tests:
-      - file: "crates/loft-cli/tests/yard/assembly/interrupted.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/stopping/interrupted.rs"
         name: "the_next_command_an_agent_runs_records_the_interruption_once_with_its_start_its_end_and_its_session"
         body: 18129c565310680e940cdb26afa4e63e837dc95231b9014ac4ac7a3cf30d2e18
       - file: "crates/yardlog/tests/assembly/pause.rs"
@@ -30528,7 +30528,7 @@ links:
       - file: "crates/yardlog/tests/assembly/pause.rs"
         name: "the_agents_of_an_assembly_are_the_sessions_whose_acts_it_holds_a_subagent_through_its_session"
         body: 2b0fbb84328ef9b53657b23da53e1e19f1217a832d7187893c4b08df9ed7904a
-      - file: "crates/loft-cli/tests/yard/assembly/interrupted.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/stopping/interrupted.rs"
         name: "an_assembly_one_of_whose_agents_was_heard_in_the_last_60_seconds_reads_as_at_work"
         body: ffaa59b85acbc96e0aea031591404223982fcc63d4d9566051caebd619e32ab9
   - node: 01a23be9-04b6-7011-83c3-f81e0eec6eb1
@@ -30552,7 +30552,7 @@ links:
   - node: 01a23be9-04b6-7011-83c3-f82011361835
     reviewed: 836e1f3321616ff8a8974ee80bca372d5adc7db332948495bb9c78831de66658
     tests:
-      - file: "crates/loft-cli/tests/yard/assembly/paused.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/stopping/paused.rs"
         name: "once_resumed_the_agent_s_tool_calls_go_through_again"
         body: 301cdf529748ed0211efaf7269217624e8e1628eeb29b0359a35a236905cb708
       - file: "crates/yardlog/tests/assembly/pause.rs"
@@ -30567,106 +30567,106 @@ links:
   - node: 01a23be9-04b6-7011-83c3-f824b6d6889f
     reviewed: e87827983bd7cb3424e4e1a4e11ecec4112c0ff2bd95bd935cacdfa715cc9c45
     tests:
-      - file: "crates/loft-cli/tests/yard/assembly/resumed.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/stopping/resumed.rs"
         name: "answers_given_while_the_assembly_was_paused_are_given_to_the_agent_as_new"
         body: bc530202d8671a41d60712419e41c529ec2bb611891c4c09b4bf4a9e2434852e
   - node: 01a23be9-04b6-7011-83c3-f8256f082ddb
     reviewed: 5f68585e6a9c322d039963ea5c15e0c3c431a7d24bd2171a6bfa269f7d7dbea8
     tests:
-      - file: "crates/loft-cli/tests/yard/assembly/resumed.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/stopping/resumed.rs"
         name: "a_branch_whose_head_moved_since_the_pause_is_reported_as_moved_with_both_commits_once_read"
         body: 5dbfd13ce6a73f0029db6ddfcc07e7fbcdcf977b4460d1700495ba6613cdda07
   - node: 01a23be9-04b6-7011-83c3-f8261fe89f64
     reviewed: 0353e7795f88fdee897df70cd35ba82ef5ff8f8c2c38fb60afe792afe81280f0
     tests:
-      - file: "crates/loft-cli/tests/yard/assembly/resumed.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/stopping/resumed.rs"
         name: "a_task_left_active_at_the_pause_is_still_active_once_resumed"
         body: 293fac9d68b2a6a6e52c6751202f4a22d2b55248e8f45137fb4a44faf0074ed9
   - node: 01a24043-6b89-71c6-bc34-9e4a5ed23a2b
     reviewed: c290351d7abeb5f2c6e7bd534f90abc7199caa1384e70f35ce293736fd143664
     tests:
-      - file: "crates/loft-cli/tests/yard/station_briefs.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/station_briefs.rs"
         name: "at_order_the_brief_names_the_assembly_its_station_and_cycle_and_sends_the_agent_to_yard_log"
         body: f25c2228c28d53a72ec070d1aa7926340e932b765cfe6f90862ddc1c77a8d32a
   - node: 01a24043-6b89-71c6-bc34-9e4b60274fb7
     reviewed: 730119e0b867ebfc5682869e1297457f6062f1eb0fe8aa8e56c1c9bd57617733
     tests:
-      - file: "crates/loft-cli/tests/yard/station_briefs.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/station_briefs.rs"
         name: "at_specify_the_brief_gives_the_intent_as_the_person_agreed_it"
         body: 9edb0d787c26de56256a707f0ac1aac73f8fe55fa6e694f55664ca61d65f56b3
   - node: 01a24043-6b89-71c6-bc34-9e4cc3b79034
     reviewed: 0369a2d22b2cba7ddd717508a02e19100a1340707afa8fcb8286fb7fcc7b03b7
     tests:
-      - file: "crates/loft-cli/tests/yard/station_briefs.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/station_briefs.rs"
         name: "at_build_the_brief_gives_the_approved_spec_diff_as_pinned_in_place_of_the_intent"
         body: 191e2d0de5f9edeae71f056eb9f198c7a8d071ab71c4a5dc40549ff73201b36c
   - node: 01a24043-6b89-71c6-bc34-9e4d842ba14b
     reviewed: a9eba406a77bd7a98cc5c2e7d9a53d3583474e0362c62ac4f65ed26b4f6ccb79
     tests:
-      - file: "crates/loft-cli/tests/yard/station_briefs.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/station_briefs.rs"
         name: "at_qa_the_brief_gives_the_spec_diff_build_s_done_tasks_with_their_commits_and_the_checks"
         body: ede877d5f72c189904acbac306c2066cf7c23bf5b2f49e2ae1318b214b390846
   - node: 01a24f6a-e303-72f9-9f43-a87b659a7a20
     reviewed: 2eb537f4e8409f1027552eb99c6706725614310b46de2a9da561a0344b56b61c
     tests:
-      - file: "crates/loft-cli/tests/yard/station_briefs.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/station_briefs.rs"
         name: "at_build_and_qa_a_spec_diff_that_changes_nothing_gives_the_approval_naming_what_the_work_builds_on"
         body: 4ddbe14d3d8015efadad6353c333027fce8c9f6c5385156de2449f155696c93f
-      - file: "crates/loft-cli/tests/yard/station_briefs.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/station_briefs.rs"
         name: "a_spec_diff_that_changes_something_gives_no_approval_text_in_the_brief"
         body: 38ac2a9107ee1d77bf5b2e50fdd484d907f829d9cddf9217ca47ee3a32254996
   - node: 01a24043-6b89-71c6-bc34-9e4e91cc9323
     reviewed: a73f02309ee395e2750feb2686767c7460b80db5ded16ffbe999ded54a28eb91
     tests:
-      - file: "crates/loft-cli/tests/yard/station_briefs.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/station_briefs.rs"
         name: "at_ship_the_brief_gives_qa_s_proof_and_the_last_run_of_each_check_with_its_exit_code"
         body: f2d8c5c76186cfb56377442ace539a261243959917be056699aeef4ecebf7ad4
   - node: 01a24043-6b89-71c6-bc34-9e4f9d2825a9
     reviewed: cab1c4bfc06c350f0d8032179a4637547b53c930c8b7a7d18dc62fd4d90fc737
     tests:
-      - file: "crates/loft-cli/tests/yard/station_briefs.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/station_briefs.rs"
         name: "a_cycle_a_return_started_names_where_it_came_from_and_gives_the_reason_as_the_prompt"
         body: d23c8bc996b8238478bf8142fba6adb157d4c1c8c952933d8a85656aae821283
   - node: 01a2557d-8669-729e-8a32-a984527cfa30
     reviewed: 4f160decf456559193e1dd5f3ea201ab98986a7b3486b9608db37b56337112d3
     tests:
-      - file: "crates/loft-cli/tests/yard/station_briefs.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/station_briefs.rs"
         name: "a_cycle_a_return_of_issues_started_gives_each_issue_by_its_id_and_what_it_stands_on"
         body: d35d85f7904b00ae6b6918f18a007a82e2bc8f66650c8acc509157daff74d1e5
   - node: 01a2596f-59c3-7277-91c2-aafd8f41e90c
     reviewed: 34377e5f1b3433940956fdc8a1c2a9e88834c418540fc6616eda4a479e4b61d3
     tests:
-      - file: "crates/loft-cli/tests/yard/station_briefs.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/station_briefs.rs"
         name: "an_open_issue_answered_with_a_station_reaches_its_brief_though_the_return_went_earlier"
         body: 5c48f7aa4cbc5384cb4b881bc8f2788d099a8546600e55b0f036c4ed6938741b
   - node: 01a25990-2854-75ac-9854-cbec9fb0ecdb
     reviewed: 3a39172d94cc36ba58b98ac46b16511bb01dc5a331d4a009d2f03b1aa69ed627
     tests:
-      - file: "crates/loft-cli/tests/yard/station_briefs.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/station_briefs.rs"
         name: "a_rejection_naming_build_that_went_back_first_to_specify_reaches_build_s_next_brief_alone"
         body: 8fcdb7e68eb0cc1dae7fc48ceed13be1fe0a857849f8465e50f05072e8c15de6
   - node: 01a24043-6b89-71c6-bc34-9e5020a22b8e
     reviewed: dddb88b1dccb16da997eb81f41179fdab4f356e4070e50c02267a399e7cc8df3
     tests:
-      - file: "crates/loft-cli/tests/yard/station_briefs.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/station_briefs.rs"
         name: "at_order_the_brief_names_the_assembly_its_station_and_cycle_and_sends_the_agent_to_yard_log"
         body: f25c2228c28d53a72ec070d1aa7926340e932b765cfe6f90862ddc1c77a8d32a
   - node: 01a24043-6b89-71c6-bc34-9e51f2de216d
     reviewed: c9e4b7ccd1e8225abc2e71a24077efca22231af40d1233826b8859593e760253
     tests:
-      - file: "crates/loft-cli/tests/yard/station_briefs.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/station_briefs.rs"
         name: "a_branch_with_no_assembly_at_work_gives_no_brief_and_exits_0"
         body: 1b73623657498d5591bc24ab3bdab40ee4270977daa315976635596a53c6f57a
   - node: 01a24043-6b89-71c6-bc34-9e52a22c7db7
     reviewed: 6efc0e696621f6b0fbb75568e13aaba910118e9a51a4959d658294d81fbae331
     tests:
-      - file: "crates/loft-cli/tests/yard/station_briefs.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/station_briefs.rs"
         name: "asking_for_a_brief_writes_nothing"
         body: f58b8d628249f69a86a20c7ad72cfb608563036e4e30d013bfb383225b1b502c
   - node: 01a24069-2eb7-7002-a4d1-b96f979a23b3
     reviewed: c2bc229dbd9af158d5bd3a08a24b51d9391d64ba83a06954b260330f72e2c450
     tests:
-      - file: "crates/loft-cli/tests/yard/station_briefs.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/station_briefs.rs"
         name: "the_brief_says_whether_the_session_that_asks_recorded_anything_before_the_cycle_began"
         body: d97d4562850a132d82110345d25bb64d3d70b58b1127611e6b5483b4aca2e27b
   - node: 01a24043-6b89-71c6-bc34-9e549affc4aa
@@ -38820,7 +38820,7 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/assembly.test.js"
         name: "a tree's Assemblies are listed above its plain Yard Logs, each by its name and where it stands"
         body: 8a12f8e432d03f720fc1be091082d53e4f2a189b1a1fdde2326f0c8732ee983b
-      - file: "crates/loft-cli/tests/yard/assembly/interrupted.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/stopping/interrupted.rs"
         name: "the_page_lists_an_assembly_whose_agents_all_went_unheard_as_paused_by_an_interruption"
         body: e64e49489cdd3ce9e747d1370c36643cae43c789d7cfe0808904d83f20c7ff85
   - node: 01a2377e-15f0-72f6-894d-85d920438aab
