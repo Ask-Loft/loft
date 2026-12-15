@@ -4,9 +4,10 @@
 use yardlog::assembly::standing::{State, standing};
 use yardlog::record::body::{Body, Status};
 use yardlog::record::line::{GREENFIELD, StationGate};
+use yardlog::write::start::{Start, start};
 
 use super::started;
-use crate::common::main_agent;
+use crate::common::{at, main_agent};
 
 #[test]
 fn a_started_assembly_holds_its_name_and_the_line_greenfield_with_its_stations_in_order() {
@@ -30,6 +31,26 @@ fn a_started_assembly_holds_its_name_and_the_line_greenfield_with_its_stations_i
             ("ship", "Ship")
         ]
     );
+}
+
+#[test]
+fn an_assembly_started_with_no_name_or_a_blank_one_is_named_after_its_branch() {
+    for (given, named) in [
+        (None, "feat/shelf"),
+        (Some(" \t"), "feat/shelf"),
+        (Some("A shelf"), "A shelf"),
+    ] {
+        let (log, _) = start(&Start {
+            branch: "feat/shelf".to_owned(),
+            base: "develop".to_owned(),
+            name: given.map(str::to_owned),
+            at: at(0),
+            agent: main_agent(),
+            head: None,
+        })
+        .unwrap();
+        assert_eq!(log.assembly().unwrap().name, named, "{given:?}");
+    }
 }
 
 #[test]

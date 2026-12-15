@@ -7,7 +7,7 @@ use yardlog::record::assembly::{
     Assembly, Commit, Cycle, CycleEnd, Deed, Ending, Pause, PullRequest, Return,
 };
 use yardlog::record::line::{Line, StationGate};
-use yardlog::write::ship::CLOSED;
+use yardlog::write::ship::PullState;
 use yardlog::{Actor, YardLog, query};
 
 use super::render::{act, actor, put};
@@ -84,7 +84,8 @@ fn endings(log: &YardLog, assembly: &Assembly, state: State, fields: &mut Map<St
         drop.insert("reason".to_owned(), json!(dropped.reason));
         put(&mut drop, "head", dropped.head.as_ref().map(|h| json!(h)));
         // Whether the agent recorded its pull request closed: the latest record says so.
-        let closed = (assembly.pulls.last()).is_some_and(|pull| pull.state == CLOSED);
+        let closed = (assembly.pulls.last())
+            .is_some_and(|pull| PullState::given(&pull.state) == Some(PullState::Closed));
         drop.insert("pullClosed".to_owned(), json!(closed));
         fields.insert("dropped".to_owned(), Value::Object(drop));
     }

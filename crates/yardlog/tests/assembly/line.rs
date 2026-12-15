@@ -6,7 +6,7 @@ use serde_json::{Value, json};
 use yardlog::YardLog;
 
 use super::cycles::planned;
-use super::{faults, move_to, moving, pass, started, try_write, write};
+use super::{NODE, faults, move_to, moving, pass, started, try_write, write};
 use crate::common::{context, main_agent};
 
 /// The faults of `batch`, after checking that the refusal left Yard Log as it was.
@@ -24,7 +24,8 @@ fn names(found: &[(String, String)], field: &str, gate: &str) -> bool {
 }
 
 fn active_task(stage: &str) -> Value {
-    json!([{"id": "t", "kind": "task", "stage": stage, "title": "T", "state": "active"}])
+    json!([{"id": "t", "kind": "task", "stage": stage, "title": "T", "state": "active",
+            "serves": [NODE]}])
 }
 
 fn stage_order(log: &YardLog) -> Vec<String> {

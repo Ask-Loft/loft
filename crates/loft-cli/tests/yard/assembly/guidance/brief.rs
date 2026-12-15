@@ -4,8 +4,8 @@
 
 use serde_json::json;
 
-use super::super::station_briefs::{CHECK, at_qa, building, check, text_at};
-use super::super::{approve, gated, moving, started};
+use super::super::station_briefs::{at_qa, building, text_at};
+use super::super::{approve, gated, moving, prove, started};
 use crate::common::yard::Yard;
 
 /// What every brief says of drawing.
@@ -30,6 +30,24 @@ fn at_build_the_brief_says_that_each_task_names_the_criteria_it_builds() {
     assert!(!text_at(&started(), "order").contains(said));
 }
 
+#[test]
+fn at_build_the_brief_says_to_finish_or_drop_every_task_of_the_plan_before_qa_starts() {
+    let said = "Make every task of the plan `done`, or drop it with its `reason`";
+    assert!(text_at(&building(), "build").contains(said));
+    assert!(!text_at(&at_qa(), "qa").contains(said));
+}
+
+#[test]
+fn at_qa_the_brief_says_what_the_ship_request_waits_for() {
+    let text = text_at(&at_qa(), "qa");
+    let said = (text.lines())
+        .find(|line| line.contains("The ship request waits for"))
+        .unwrap_or_else(|| panic!("{text}"));
+    for each in ["`checks`", "`trace` view", "this cycle", "open issue"] {
+        assert!(said.contains(each), "{each}: {said}");
+    }
+}
+
 /// The delivery step `id` as a task of Ship in the state `state`.
 fn step(id: &str, title: &str, state: &str) -> serde_json::Value {
     json!({"id": id, "kind": "task", "stage": "ship", "title": title, "state": state})
@@ -39,10 +57,9 @@ fn step(id: &str, title: &str, state: &str) -> serde_json::Value {
 /// and one the agent dropped.
 fn at_ship() -> Yard {
     let yard = at_qa();
-    let declared = json!([{"id": "qa", "kind": "stage", "title": "qa", "status": "active",
-                           "checks": [CHECK]}]);
-    yard.write("s1", &declared.to_string(), &[]);
-    check(&yard, "0");
+    prove(&yard);
+    let mut dropped = step("announce", "Announce it in the channel", "dropped");
+    dropped["reason"] = json!("Nobody reads the channel.");
     let steps = json!([
         step(
             "describe",
@@ -50,7 +67,7 @@ fn at_ship() -> Yard {
             "open"
         ),
         step("wait", "Wait for the pull request's checks", "open"),
-        step("announce", "Announce it in the channel", "dropped"),
+        dropped,
     ]);
     let written = yard.write("s1", &steps.to_string(), &[]);
     assert_eq!(written["outcome"], "written", "{written}");

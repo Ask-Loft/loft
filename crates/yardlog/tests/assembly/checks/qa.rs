@@ -1,8 +1,7 @@
 //! QA: an issue's options are QA and each station before it, which the write gives; answered with
 //! an earlier station it sends the Assembly back there; it reads as closed by a later passing run,
-//! a later `findings` view without its finding or a done task that closes it; the ship request
-//! waits on every check of QA and every open issue; and the proof is the last `trace` view of
-//! QA's last cycle.
+//! a later `findings` view without its finding or a done task that closes it; and the proof is the
+//! last `trace` view of QA's last cycle.
 
 use std::collections::BTreeMap;
 
@@ -17,25 +16,18 @@ use yardlog::record::body::{Body, Verdict};
 use yardlog::record::datum::Datum;
 use yardlog::record::keys::{BlockKey, ReturnKey, RunKey};
 use yardlog::record::line::StationId;
-use yardlog::write::Context;
 use yardlog::write::respond::{self, Reply};
 use yardlog::write::runs::{end, start};
 
 use crate::assembly::{
-    decide, facts, faults, gated, move_to, moving, pass, read_back, rejection, send, started,
-    try_write, view, write,
+    CHECK, NODE, decide, facts, gated, move_to, moving, pass, read_back, rejection, send, started,
+    view, work, write,
 };
 use crate::common::{at, context, handle, inputs, main_agent, person, recorded};
 use yardlog::actor::act::Channel;
 
-/// The check the QA stage declares.
-const CHECK: &str = "cargo nextest run";
-
-/// A node of the specification a finding names.
-const NODE: &str = "01a1646f-546d-7042-befd-ea4a4433bbd3";
-
 /// An Assembly at QA, its stage `qa` active for the main agent and declaring [`CHECK`].
-fn at_qa() -> YardLog {
+pub(super) fn at_qa() -> YardLog {
     let mut log = started();
     pass(&mut log, "order", "intent-agreed", 1);
     move_to(&mut log, "order", "specify", 3);
@@ -44,21 +36,22 @@ fn at_qa() -> YardLog {
     pass(&mut log, "build", "plan-approved", 7);
     let batch = json!([
         {"id": "build", "kind": "stage", "title": "build", "status": "done"},
-        {"id": "qa", "kind": "stage", "title": "qa", "status": "active", "checks": [CHECK]}
+        {"id": "qa", "kind": "stage", "title": "qa", "status": "active", "checks": [CHECK]},
+        work("done")
     ]);
     write(&mut log, &batch, &context(&main_agent(), 9));
     log
 }
 
 /// A run of [`CHECK`] by the main agent from `seconds`, ended a second later with `exit`.
-fn run(log: &mut YardLog, exit: i64, seconds: u64) -> RunKey {
+pub(super) fn run(log: &mut YardLog, exit: i64, seconds: u64) -> RunKey {
     let key = start(log, &main_agent(), CHECK, at(seconds)).unwrap().key;
     end(log, key, (&main_agent(), at(seconds + 1)), exit).unwrap();
     key
 }
 
 /// Sends the issue `id` at QA, standing on `issue`, at `seconds`.
-fn raise(log: &mut YardLog, id: &str, issue: &Value, seconds: u64) -> BlockKey {
+pub(super) fn raise(log: &mut YardLog, id: &str, issue: &Value, seconds: u64) -> BlockKey {
     let question = json!([{"id": id, "kind": "question", "stage": "qa",
                            "prompt": "The shelf sags.", "header": "Issue", "issue": issue}]);
     send(log, &question, seconds);
@@ -79,7 +72,7 @@ fn raise_all<const N: usize>(log: &mut YardLog, prompts: [&str; N], seconds: u64
 }
 
 /// The person answers the issue `key` with the station titled `label` at `seconds`.
-fn pick(log: &mut YardLog, key: BlockKey, label: &str, seconds: u64) {
+pub(super) fn pick(log: &mut YardLog, key: BlockKey, label: &str, seconds: u64) {
     answer_together(log, &[(key, label, None)], seconds);
 }
 
@@ -110,7 +103,13 @@ fn answer_together(log: &mut YardLog, picks: &[(BlockKey, &str, Option<&str>)], 
 }
 
 /// Records the `loft` view `view` as `id` at QA, its report `report`, at `seconds`.
-fn record(log: &mut YardLog, id: &str, view: &str, report: &Value, seconds: u64) -> BlockKey {
+pub(super) fn record(
+    log: &mut YardLog,
+    id: &str,
+    view: &str,
+    report: &Value,
+    seconds: u64,
+) -> BlockKey {
     let batch = json!([{"id": id, "kind": "loft", "stage": "qa", "view": view}]);
     let reports: BTreeMap<_, _> = [(handle(id), Ok((recorded().0, Datum::from(report))))].into();
     let context = context(&main_agent(), seconds);
@@ -125,20 +124,8 @@ fn findings(holding: bool) -> Value {
     json!({"check": {"findings": findings}, "nodes": []})
 }
 
-fn block(log: &YardLog, key: BlockKey) -> Block {
+pub(super) fn block(log: &YardLog, key: BlockKey) -> Block {
     log.block(key).unwrap().1.clone()
-}
-
-/// The ship request, sent at `seconds`.
-fn ship(log: &mut YardLog, seconds: u64) -> Result<(), Vec<(String, String)>> {
-    let batch = json!([gated("ship-request", "ship", "ship-approved", "Ready.")]);
-    let context = Context {
-        send: true,
-        ..context(&main_agent(), seconds)
-    };
-    try_write(log, &batch, &context)
-        .map(|_| ())
-        .map_err(|refusal| faults(&refusal))
 }
 
 #[test]
@@ -406,52 +393,6 @@ fn an_issue_of_a_review_reads_as_closed_once_a_task_that_closes_it_is_done_namin
             task,
             commit: Some("c1".to_owned())
         })
-    );
-}
-
-#[test]
-fn the_ship_request_is_refused_naming_each_check_and_issue_that_holds_it_and_nothing_changes() {
-    let mut log = at_qa();
-    let before = log.clone();
-    let found = ship(&mut log, 10).unwrap_err();
-    assert_eq!(log, before);
-    assert!(
-        found
-            .iter()
-            .any(|(field, message)| field == "gate" && message.contains(CHECK)),
-        "{found:?}"
-    );
-    let failed = run(&mut log, 1, 11);
-    let before = log.clone();
-    assert!(ship(&mut log, 13).is_err());
-    assert_eq!(log, before);
-    let key = raise(&mut log, "red", &json!({"run": failed.to_string()}), 14);
-    let sag = raise(&mut log, "sag", &json!({"review": "The shelf sags."}), 15);
-    let passed = run(&mut log, 0, 16);
-    assert_eq!(closure(&log, &block(&log, key)), Some(Closure::Run(passed)));
-    let before = log.clone();
-    let found = ship(&mut log, 18).unwrap_err();
-    assert_eq!(log, before);
-    assert_eq!(found.len(), 1, "{found:?}");
-    assert!(found[0].1.contains("`sag`"), "{found:?}");
-    let done = json!([{"id": "fix", "kind": "task", "stage": "qa", "title": "Brace the shelf",
-                       "state": "done", "closes": "sag"}]);
-    write(&mut log, &done, &context(&main_agent(), 19));
-    assert!(closure(&log, &block(&log, sag)).is_some());
-    ship(&mut log, 20).unwrap();
-}
-
-#[test]
-fn a_check_whose_last_run_was_interrupted_holds_the_ship_request_back_as_a_failed_one_does() {
-    let mut log = at_qa();
-    run(&mut log, 0, 10);
-    start(&mut log, &main_agent(), CHECK, at(12)).unwrap();
-    let before = log.clone();
-    let found = ship(&mut log, 13).unwrap_err();
-    assert_eq!(log, before);
-    assert!(
-        found.iter().any(|(_, message)| message.contains(CHECK)),
-        "{found:?}"
     );
 }
 

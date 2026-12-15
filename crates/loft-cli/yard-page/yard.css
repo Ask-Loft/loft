@@ -967,6 +967,7 @@ textarea:focus { border-color: var(--signal); }
 .task-nodes .is-unknown { color: var(--muted); }
 .task-facts { display: flex; flex-wrap: wrap; gap: 2px 14px; color: var(--muted); font-size: 12px; }
 .task-waits { margin: 4px 0 0; color: var(--wait); font-weight: 400; }
+.task-dropped { margin: 4px 0 0; color: var(--body); overflow-wrap: anywhere; }
 .icon--spinner { animation: spin 1.1s linear infinite; transform-origin: center; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .icon--spinner { animation: none; } }

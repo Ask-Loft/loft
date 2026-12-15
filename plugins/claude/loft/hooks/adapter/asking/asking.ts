@@ -10,12 +10,15 @@ import type { Doc, Ran } from '../../loft'
 import { askResultOf, givenOf, planId, planPath, planTitle, isCanceled, questionBlocks, rejectionIn, type Asked, type Given } from './answers'
 import { dialogOf, recordedOf, type DialogQuestion, type Paging } from './dialog'
 import { capture, checkCapture } from './capture'
-import { activeStage, assemblyStation, idOf, isAsker, lastUnplanned, openSubmissions, pageOf, waitingOf, whoOf, workingStage, type Asker, type Block } from '../log'
-import { callerArgs, spawnYard, succeeded, type Caller, type Running } from '../run'
+import { activeStage, assemblyStation, idOf, isAsker, lastUnplanned, openSubmissions, pageOf, stationOf, waitingOf, whoOf, workingStage, type Asker, type Block } from '../log'
+import { callerArgs, failureOf, spawnYard, succeeded, type Caller, type Running } from '../run'
 import { askerOf, peek, prepare, run, state, type Outcome } from '../state'
 
 type Next = ((e: never) => Promise<ToolCallResult>) & { signal: AbortSignal }
-type SelectedStage = { id: string; key?: string; blocks?: Block[]; opened?: Record<string, unknown> }
+type SelectedStage = { id: string; key?: string; blocks?: Block[]; station?: string; opened?: Record<string, unknown> }
+
+/** The station whose plan serves a gate, and the gate: no task of Build starts before it passes. */
+const PLANNED = { station: 'build', gate: 'plan-approved' } as const
 
 const ENDED: Ran = { exitCode: -1, stderr: '', unrun: 'ended' }
 
@@ -67,13 +70,14 @@ const isAnswered = (ran: ToolCallResult) =>
  * The stage a batch writes to: `chosen`, or else one the mod opens for the agent, which on an
  * Assembly's branch belongs to the station of the Assembly's current cycle.
  */
-function stageFor(doc: Doc, chosen: { id: string; key?: string; blocks?: Block[] } | undefined, minted: string): SelectedStage {
-  if (chosen) return { id: chosen.id, key: chosen.key, blocks: chosen.blocks }
+function stageFor(doc: Doc, chosen: { id: string; key?: string; blocks?: Block[]; version?: Block['version'] } | undefined, minted: string): SelectedStage {
+  if (chosen) return { id: chosen.id, key: chosen.key, blocks: chosen.blocks, station: stationOf(chosen.version?.body) }
   const id = idOf('asked', minted)
   const after = lastUnplanned(doc)
   const station = assemblyStation(doc)
   return {
     id,
+    station,
     opened: { id, kind: 'stage', title: 'Asked in the session', status: 'active', ...(station ? { station } : {}), ...(after ? { after: after.id } : {}) },
   }
 }
@@ -98,10 +102,14 @@ function planFor(stage: SelectedStage, path: string | undefined, fallback: strin
 const mintedFor = (e: { tool_use_id?: unknown }, caller: Caller) =>
   typeof e.tool_use_id === 'string' && e.tool_use_id !== '' ? idOf(e.tool_use_id) : idOf('call', whoOf(caller), String(Date.now()))
 
-/** Sends a batch and returns its submission's key, or undefined where it could not be sent. */
-async function send($: EngineInterface, cwd: string, caller: Caller, batch: unknown[]): Promise<string | undefined> {
+/** What sending a batch gave: its submission's key, or why `loft` refused it; neither where it could not be sent. */
+type Sent = { submission?: string; refused?: string }
+
+/** Sends a batch to the person, as the calling agent's. */
+async function send($: EngineInterface, cwd: string, caller: Caller, batch: unknown[]): Promise<Sent> {
   const sent = await run($, cwd, ['write', '--input', '-', '--send', ...callerArgs(caller)], JSON.stringify(batch))
-  return succeeded(sent) && typeof sent.doc.submission === 'string' ? sent.doc.submission : undefined
+  if (succeeded(sent)) return typeof sent.doc.submission === 'string' ? { submission: sent.doc.submission } : {}
+  return sent.doc?.outcome === 'refused' ? { refused: failureOf(sent) } : {}
 }
 
 /** Records what the person gave in the terminal with `loft yard answer`. */
@@ -135,7 +143,7 @@ export async function askQuestions($: EngineInterface, e: { questions: readonly 
     const ids = e.questions.map((_, n) => idOf('ask', minted, String(n + 1)))
     const stage = stageFor(doc, workingStage(doc, askerOf(caller)), minted)
     const batch = [...(stage.opened ? [stage.opened] : []), ...questionBlocks(e.questions, ids, stage.id)]
-    const submission = await send($, cwd, caller, batch)
+    const { submission } = await send($, cwd, caller, batch)
     return submission === undefined ? undefined : { cwd, caller, ids, submission }
   })
   if (!captured) return next(e as never)
@@ -183,6 +191,10 @@ function undecided(host: string, submission: string, address: string | undefined
   return { deny: host ? `${note}${follow}\n\n${host}` : note }
 }
 
+/** What the agent is told of a plan for plan approved that `loft` refused. */
+const unsent = (refusal: string) =>
+  `Yard Log refused this plan, so nobody was asked to approve it: ${refusal}. Put that right, then present the plan again.`
+
 const rejection = (reason: unknown) =>
   `The person rejected the plan on the Yard page${typeof reason === 'string' && reason !== '' ? `: ${reason}` : '.'}`
 
@@ -192,6 +204,10 @@ const rejection = (reason: unknown) =>
  * for it beside Claude Code's dialog; once Claude Code goes on, a decision the page made is
  * Yard Log's already, and only one made in the terminal is recorded here. A call that ends with
  * neither, as when the host answers it, leaves the plan open on the page for the agent to wait on.
+ *
+ * A plan of an Assembly's Build serves its gate. Where `loft` refuses that plan, as one sent with no
+ * task, the call is denied with the refusal: an approval in the terminal would pass no gate, and the
+ * Assembly would stay before its first task.
  */
 export async function presentPlan(
   $: EngineInterface,
@@ -213,11 +229,14 @@ export async function presentPlan(
     const held = heldBy(doc, key, asker)
     if (held) await withdraw($, cwd, caller, held)
     const kept = planPath(typeof doc?.tree === 'string' ? doc.tree : undefined, path)
-    const block = { id, kind: 'plan', stage: stage.id, title: planTitle(plan, path), markdown: plan, ...(kept ? { path: kept } : {}), planMode: true }
-    const submission = await send($, cwd, caller, [...('opened' in stage && stage.opened ? [stage.opened] : []), block])
+    const gate = stage.station === PLANNED.station ? { gate: PLANNED.gate } : {}
+    const block = { id, kind: 'plan', stage: stage.id, title: planTitle(plan, path), markdown: plan, ...gate, ...(kept ? { path: kept } : {}), planMode: true }
+    const { submission, refused } = await send($, cwd, caller, [...(stage.opened ? [stage.opened] : []), block])
+    if (refused !== undefined && 'gate' in gate) return { refused }
     return submission === undefined ? undefined : { id, cwd, caller, submission, address: pageOf(doc) }
   })
   if (!captured) return next(e as never)
+  if (captured.refused !== undefined) return { deny: unsent(captured.refused) }
   const { id, cwd, caller, submission, address } = captured
   const ran = await next(e as never)
   const page = await decidedOnPage($, cwd, caller, id)

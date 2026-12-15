@@ -12,7 +12,7 @@ use std::process::Output;
 
 use serde_json::Value;
 
-use super::{approve, gated, moving, planned, specified, specifying};
+use super::{approve, gated, moving, planned, prove, specified, specifying};
 use crate::common::yard::{Yard, document};
 
 /// An Assembly whose spec the person approved, at Build.
@@ -34,6 +34,7 @@ pub fn at_qa() -> Yard {
 /// An Assembly whose ship request, `ship-request`, the person approved, its agent at Ship.
 pub fn approved_to_ship() -> Yard {
     let yard = at_qa();
+    prove(&yard);
     let request = gated("ship-request", "ship", "ship-approved");
     let sent = yard.write("s1", &request, &["--send"]);
     assert_eq!(sent["outcome"], "written", "{sent}");
@@ -44,22 +45,21 @@ pub fn approved_to_ship() -> Yard {
 }
 
 /// Runs `loft yard assembly pr` as session `s1`'s main agent for pull request 7 in `state`, with
-/// `extra` arguments.
+/// `extra` arguments, and with the commit pushed where it is open and they give none.
 pub fn pr(yard: &Yard, state: &str, extra: &[&str]) -> (Output, Value) {
-    let mut args = vec![
-        "assembly",
-        "pr",
-        "--session",
-        "s1",
-        "--url",
-        "https://forge.example/shelf/pull/7",
-        "--number",
-        "7",
-        "--state",
-        state,
-    ];
+    let mut args = vec!["--number", "7", "--state", state];
+    args.extend_from_slice(&["--url", "https://forge.example/shelf/pull/7"]);
+    if state == "open" && !extra.contains(&"--commit") {
+        args.extend_from_slice(&["--commit", "c7c7c7c"]);
+    }
     args.extend_from_slice(extra);
-    let output = yard.run(&args);
+    recorded(yard, &args)
+}
+
+/// Runs `loft yard assembly pr` as session `s1`'s main agent with `args`.
+pub fn recorded(yard: &Yard, args: &[&str]) -> (Output, Value) {
+    let all = [&["assembly", "pr", "--session", "s1"], args].concat();
+    let output = yard.run(&all);
     let recorded = document("assembly-pr", &output);
     (output, recorded)
 }

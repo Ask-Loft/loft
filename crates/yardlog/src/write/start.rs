@@ -17,7 +17,7 @@ use super::{Context, Refusal, Reports, Written, write};
 pub struct Start {
     pub branch: String,
     pub base: String,
-    /// The Assembly's name; the branch's where none is given.
+    /// The Assembly's name; the branch's where none is given, or only blanks.
     pub name: Option<String>,
     pub at: Time,
     pub agent: Agent,
@@ -35,7 +35,9 @@ pub struct Start {
 pub fn start(start: &Start) -> Result<(YardLog, Written), Refusal> {
     let mut log = YardLog::open(&start.branch, &start.base, start.at, start.agent.clone());
     let line = Line::greenfield();
-    let name = start.name.clone().unwrap_or_else(|| start.branch.clone());
+    let name = (start.name.clone())
+        .filter(|name| !name.trim().is_empty())
+        .unwrap_or_else(|| start.branch.clone());
     log.root.assembly = Some(Box::new(Assembly::new(name, line.clone())));
     let inputs: Vec<Input> = line
         .stations

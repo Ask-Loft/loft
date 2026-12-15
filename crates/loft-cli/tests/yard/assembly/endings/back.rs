@@ -12,7 +12,7 @@ use crate::common::served::Served;
 use crate::common::snapshot::snapshot;
 use crate::common::yard::claude::{PRODUCT, denied, hook, kinds, running};
 use crate::common::yard::{Yard, block, document};
-use crate::yard::assembly::{approve, assembly, gate_states, gated, started};
+use crate::yard::assembly::{approve, assembly, gate_states, gated, proved, started, work};
 
 /// Runs `loft yard assembly back` as session `s1`'s main agent with `args`.
 fn back(yard: &Yard, args: &[&str]) -> (Output, Value) {
@@ -149,7 +149,7 @@ fn a_rejection_in_the_terminal_that_names_an_earlier_station_sends_the_assembly_
     approve(&yard, "intent");
     let sent = yard.write(
         "s1",
-        &json!([{"id": "q", "kind": "approval", "stage": "specify", "title": "Q",
+        &json!([{"id": "q", "kind": "plan", "stage": "specify", "title": "Q",
                  "markdown": "Is the scope right?"}])
         .to_string(),
         &["--send"],
@@ -182,6 +182,7 @@ fn a_return_while_the_pull_request_is_open_unpasses_ship_approved_and_keeps_the_
     assert_eq!(pulls.len(), 1, "{assembly}");
     assert_eq!(pulls[0]["request"], first);
     // The next ship request, once approved, is the one the same pull request serves.
+    proved(&yard, "proof-again");
     let again = gated("ship-again", "ship", "ship-approved");
     let sent = yard.write("s1", &again, &["--send"]);
     assert_eq!(sent["outcome"], "written", "{sent}");
@@ -245,7 +246,8 @@ fn a_commit_of_spec_after_the_assembly_is_sent_back_to_specify_waits_for_a_new_a
 fn a_plan_approved_before_a_return_to_specify_pre_approves_no_commit_of_spec() {
     let mut yard = building();
     let plan = json!([{"id": "plan", "kind": "plan", "stage": "build", "title": "plan",
-        "markdown": "Agreed.", "gate": "plan-approved", "preapprovesSpecEdits": true}]);
+        "markdown": "Agreed.", "gate": "plan-approved", "preapprovesSpecEdits": true},
+        work("open")]);
     yard.write("s1", &plan.to_string(), &["--send"]);
     approve(&yard, "plan");
     let (output, returned) = back(
@@ -268,6 +270,7 @@ fn a_plan_approved_with_a_rejection_that_sends_the_assembly_back_moves_no_agent_
         let asked = json!([
             {"id": "plan", "kind": "plan", "stage": "build", "title": "plan",
              "markdown": "Agreed.", "gate": "plan-approved"},
+            work("open"),
             {"id": "q", "kind": "approval", "stage": "build", "title": "Q", "markdown": "Q?"}
         ]);
         yard.write("s1", &asked.to_string(), &["--send"]);

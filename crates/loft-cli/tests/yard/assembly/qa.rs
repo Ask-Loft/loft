@@ -6,25 +6,20 @@
 use serde_json::{Value, json};
 
 use super::checks::ran;
-use super::{assembly, gated, planned};
+use super::{CHECK, SERVED as CRITERION, assembly, gated, moving, planned, proved, work};
 use crate::common::snapshot::snapshot;
 use crate::common::yard::{Yard, block, document};
 
-/// The check the QA stage declares.
-const CHECK: &str = "cargo nextest run";
-
-/// The Feature file whose criterion the branch changes.
+/// The Feature file that holds [`CRITERION`], which the branch changes.
 const SHARE: &str = "products/reading-list/sharing/share-a-list.yaml";
-
-/// The criterion of [`SHARE`] the branch changes.
-const CRITERION: &str = "00000000-0000-4000-8000-000000000036";
 
 /// An Assembly at QA, its stage `qa` active for session `s1` and declaring [`CHECK`].
 fn at_qa() -> Yard {
     let yard = planned(Yard::with_spec());
     let qa = json!([{"id": "build", "kind": "stage", "title": "build", "status": "done"},
                      {"id": "qa", "kind": "stage", "title": "qa", "status": "active",
-                      "checks": [CHECK]}]);
+                      "checks": [CHECK]},
+                     work("done")]);
     let written = yard.write("s1", &qa.to_string(), &[]);
     assert_eq!(written["outcome"], "written", "{written}");
     assert_eq!(assembly(&yard)["station"], "qa");
@@ -119,6 +114,10 @@ fn the_ship_request_is_refused_while_a_check_has_not_passed_or_an_issue_is_open(
     let messages = refused_ship(&yard);
     assert!(messages.iter().any(|m| m.contains(CHECK)), "{messages:?}");
     let passed = check(&yard, "0");
+    let messages = refused_ship(&yard);
+    assert_eq!(messages.len(), 1, "{messages:?}");
+    assert!(messages[0].contains("`trace` view"), "{messages:?}");
+    proved(&yard, "proof");
     raise(&yard);
     let messages = refused_ship(&yard);
     assert_eq!(messages.len(), 1, "{messages:?}");
@@ -140,6 +139,20 @@ fn the_ship_request_is_refused_while_a_check_has_not_passed_or_an_issue_is_open(
     let request = gated("ship-request", "ship", "ship-approved");
     let sent = yard.write("s1", &request, &["--send"]);
     assert_eq!(sent["outcome"], "written", "{sent}");
+}
+
+#[test]
+fn the_ship_request_is_refused_while_qa_declares_no_check_though_build_declared_one() {
+    let yard = planned(Yard::with_spec());
+    let build = json!([{"id": "build", "kind": "stage", "title": "build", "status": "active",
+                        "checks": [CHECK]}]);
+    yard.write("s1", &build.to_string(), &[]);
+    let moved = yard.write("s1", &moving("build", "qa"), &[]);
+    assert_eq!(moved["outcome"], "written", "{moved}");
+    proved(&yard, "proof");
+    let messages = refused_ship(&yard);
+    assert_eq!(messages.len(), 1, "{messages:?}");
+    assert!(messages[0].contains("declares no check"), "{messages:?}");
 }
 
 #[test]
@@ -176,9 +189,7 @@ fn qa_s_proof_gives_each_criterion_of_its_trace_view_with_its_tests_and_whether_
     let accepted = yard.loft(&["reconcile", "--accept", CRITERION]);
     assert_eq!(accepted["accepted"], json!([CRITERION]), "{accepted}");
     check(&yard, "0");
-    let view = json!([{"id": "proof", "kind": "loft", "stage": "qa", "view": "trace"}]);
-    let written = yard.write("s1", &view.to_string(), &[]);
-    assert_eq!(written["outcome"], "written", "{written}");
+    proved(&yard, "proof");
     let read = yard.read("s1", &[]);
     let proof = &read["yardLog"]["assembly"]["qa"]["proof"];
     assert_eq!(proof["view"], block(&read, "proof")["key"], "{proof}");

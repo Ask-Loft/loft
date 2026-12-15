@@ -107,6 +107,7 @@ fn attempt(dir: &Path, args: WriteArgs) -> Result<Value, Failure> {
         // Asked under the lock, so that the commits are those of the cycle as this write finds it.
         let facts = Facts {
             state_root: state_root.clone(),
+            mirrored: args.mirror,
             ..branch
                 .facts(current.as_ref(), model.clone())
                 .map_err(Unapplied::Failed)?

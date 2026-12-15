@@ -382,6 +382,14 @@ function foldedRest(block, context, title, rest, open = false) {
 }
 
 /**
+ * Why a task was dropped, where it was and says why.
+ * @param {any} body the task's current version
+ */
+export function dropReason(body) {
+  return body.state === 'dropped' && body.reason ? h('p', { class: 'task-dropped' }, `Dropped: ${body.reason}`) : null;
+}
+
+/**
  * @param {Block} block
  * @param {Context} context
  */
@@ -396,6 +404,7 @@ function task(block, context) {
       h('h4', {}, body.title),
     ),
     body.assignee ? h('p', { class: 'task-assignee' }, `Assigned to ${assignee(body.assignee)}`) : null,
+    dropReason(body),
     foldedRest(block, context, 'What it does', markdown(body.detailHtml, body.detail, 'detail')),
   ];
 }

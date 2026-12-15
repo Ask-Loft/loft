@@ -236,6 +236,8 @@ pub struct Task {
     pub title: String,
     pub detail: Option<String>,
     pub state: TaskState,
+    /// Why a dropped task was dropped.
+    pub reason: Option<String>,
     /// Its type, written `type`: a fix the person asked for, or regular work.
     pub kind: TaskType,
     /// Execution assignment, independent of the stage's owner.

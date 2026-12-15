@@ -5,8 +5,8 @@
 use serde_json::{Value, json};
 
 use super::{
-    STARTED, approve, assembly, commit, gate_states, gated, moving, specified, started,
-    started_with,
+    STARTED, approve, assembly, commit, gate_states, gated, moving, planned, specified, specifying,
+    started, started_with, work,
 };
 use crate::common::served::Served;
 use crate::common::snapshot::snapshot;
@@ -221,6 +221,95 @@ fn a_stage_made_active_past_a_gate_not_passed_is_refused_naming_the_gate_and_no_
     let message = refused["errors"][0]["message"].as_str().unwrap();
     assert!(message.contains("`intent-agreed`"), "{refused}");
     assert!(snapshot(&yard.scratch.0) == before, "a file changed");
+}
+
+/// Writes `batch` with `extra` arguments, which is refused and changes no file: its errors'
+/// messages.
+fn refused(yard: &Yard, batch: &Value, extra: &[&str]) -> Vec<String> {
+    let before = snapshot(&yard.scratch.0);
+    let args = [&["write", "--session", "s1"], extra].concat();
+    let output = yard.run_with(&args, &batch.to_string());
+    assert_eq!(output.status.code(), Some(1), "{batch}");
+    assert!(snapshot(&yard.scratch.0) == before, "a file changed");
+    let refused = document("write", &output);
+    (refused["errors"].as_array().unwrap().iter())
+        .map(|error| error["message"].as_str().unwrap().to_owned())
+        .collect()
+}
+
+/// Asserts that `messages` is one message that holds each of `words`.
+fn says(messages: &[String], words: &[&str]) {
+    assert_eq!(messages.len(), 1, "{messages:?}");
+    for word in words {
+        assert!(messages[0].contains(word), "{word}: {messages:?}");
+    }
+}
+
+#[test]
+fn a_block_the_person_decides_a_gate_by_is_refused_without_its_gate_or_its_text() {
+    let yard = started();
+    let intent = |fields: Value| {
+        let mut block = json!({"id": "intent", "kind": "approval", "stage": "order",
+                               "title": "I", "markdown": "A shelf.", "gate": "intent-agreed"});
+        for (field, value) in fields.as_object().unwrap() {
+            block[field] = value.clone();
+        }
+        json!([block])
+    };
+    let gateless = refused(&yard, &intent(json!({"gate": null})), &[]);
+    says(
+        &gateless,
+        &[
+            "block `intent`, field `gate`",
+            "is required",
+            "`intent-agreed`",
+        ],
+    );
+    let blank = refused(&yard, &intent(json!({"markdown": " \n"})), &["--send"]);
+    says(&blank, &["block `intent`, field `markdown`", "is blank"]);
+    let plan = json!([{"id": "plan", "kind": "plan", "stage": "build", "title": "P",
+                       "markdown": "1. Build."}]);
+    says(
+        &refused(&yard, &plan, &[]),
+        &["field `gate`", "`plan-approved`"],
+    );
+}
+
+#[test]
+fn a_gate_s_block_sent_out_of_its_turn_is_refused_naming_the_gate_and_where_the_assembly_stands() {
+    let yard = specifying(Yard::with_spec());
+    let plan: Value = serde_json::from_str(&gated("plan", "build", "plan-approved")).unwrap();
+    let early = refused(&yard, &plan, &["--send"]);
+    says(
+        &early,
+        &["field `gate`", "is at `specify`", "`plan-approved`"],
+    );
+    let drafted = yard.write("s1", &plan.to_string(), &[]);
+    assert_eq!(drafted["outcome"], "written", "{drafted}");
+    let again: Value = serde_json::from_str(&gated("again", "order", "intent-agreed")).unwrap();
+    let late = refused(&yard, &again, &["--send"]);
+    says(
+        &late,
+        &["field `gate`", "is at `specify`", "has left `order`"],
+    );
+}
+
+#[test]
+fn a_stage_that_passes_over_qa_or_leaves_a_task_of_build_is_refused_naming_it() {
+    let yard = planned(Yard::with_spec());
+    let mut skips: Value = serde_json::from_str(&moving("build", "ship")).unwrap();
+    skips.as_array_mut().unwrap().push(work("done"));
+    says(
+        &refused(&yard, &skips, &[]),
+        &["block `ship`, field `status`", "`qa`"],
+    );
+    let mut leaves: Value = serde_json::from_str(&moving("build", "qa")).unwrap();
+    leaves[2] = work("active");
+    says(
+        &refused(&yard, &leaves, &[]),
+        &["block `qa`, field `status`", "`work`"],
+    );
+    assert_eq!(assembly(&yard)["station"], "build");
 }
 
 #[test]

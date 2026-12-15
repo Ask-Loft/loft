@@ -10,7 +10,7 @@ use yardlog::assembly::standing::{State, standing};
 use yardlog::record::assembly::Ending;
 use yardlog::record::line::{GateId, StationGate, StationId};
 use yardlog::write::Refusal;
-use yardlog::write::ship::{Unshipped, pull};
+use yardlog::write::ship::{Pull, PullState, Unshipped, pull};
 
 use super::{approved, pull as forge};
 use crate::assembly::cycles::planned;
@@ -55,7 +55,7 @@ fn a_merged_pull_request_records_the_merge_ends_the_cycle_as_merged_and_closes_y
         Err(Unshipped::NoMergeCommit)
     );
     assert_eq!(log, before);
-    let merged = yardlog::write::ship::Pull {
+    let merged = Pull {
         merge: Some(("m1".to_owned(), Some(at(20)))),
         ..forge("merged", 21)
     };
@@ -80,9 +80,86 @@ fn a_merged_pull_request_records_the_merge_ends_the_cycle_as_merged_and_closes_y
 }
 
 #[test]
+fn a_pull_request_s_state_is_open_closed_or_merged_in_any_case_and_kept_in_lowercase() {
+    for (given, read) in [
+        ("OPEN", Some(PullState::Open)),
+        ("Closed", Some(PullState::Closed)),
+        ("MERGED", Some(PullState::Merged)),
+        ("draft", None),
+        ("", None),
+    ] {
+        assert_eq!(PullState::given(given), read, "{given}");
+    }
+    let mut log = approved();
+    pull(&mut log, &forge("OPEN", 13), &facts()).unwrap();
+    let merged = Pull {
+        merge: Some(("m1".to_owned(), None)),
+        ..forge("MERGED", 14)
+    };
+    pull(&mut log, &merged, &facts()).unwrap();
+    let pulls = &log.assembly().unwrap().pulls;
+    let states: Vec<_> = pulls.iter().map(|pull| pull.state.as_str()).collect();
+    assert_eq!(states, ["open", "merged"]);
+    assert!(log.is_closed(), "a pull request merged in capitals ships");
+}
+
+#[test]
+fn a_pull_request_is_refused_without_its_address_its_number_or_the_commit_its_state_needs() {
+    let mut log = approved();
+    let before = log.clone();
+    let blank = || Some("  ".to_owned());
+    let merge = |commit: &str| Some((commit.to_owned(), None));
+    for (given, refused) in [
+        (
+            Pull {
+                url: " ".to_owned(),
+                ..forge("open", 13)
+            },
+            Unshipped::NoAddress,
+        ),
+        (
+            Pull {
+                number: 0,
+                ..forge("closed", 13)
+            },
+            Unshipped::NoNumber,
+        ),
+        (
+            Pull {
+                commit: None,
+                ..forge("open", 13)
+            },
+            Unshipped::NoCommit,
+        ),
+        (
+            Pull {
+                commit: blank(),
+                ..forge("open", 13)
+            },
+            Unshipped::NoCommit,
+        ),
+        (
+            Pull {
+                merge: merge(" "),
+                ..forge("merged", 13)
+            },
+            Unshipped::NoMergeCommit,
+        ),
+    ] {
+        assert_eq!(pull(&mut log, &given, &facts()), Err(refused));
+        assert_eq!(log, before);
+    }
+    let closed = Pull {
+        commit: None,
+        ..forge("closed", 13)
+    };
+    pull(&mut log, &closed, &facts()).unwrap();
+}
+
+#[test]
 fn a_shipped_assembly_takes_no_further_pull_request_nor_batch() {
     let mut log = approved();
-    let merged = yardlog::write::ship::Pull {
+    let merged = Pull {
         merge: Some(("m1".to_owned(), None)),
         ..forge("merged", 13)
     };

@@ -21,6 +21,11 @@ Record the pull request with `mcp__loft__yard_assembly`, the `action` `pr`, its 
 and `state` as the forge gives them and the `commit` you pushed. Record its merge with the `state`
 `merged`, the `mergeCommit` and `mergedAt`; record its closing with the `state` `closed`.
 
+Write the tasks of the plan with `yard_write`, each with what it `serves`. A task you create with
+`TaskCreate` is a step of your own: it names no spec node, so it is no task of the plan and holds
+nothing back. A plan you present with `ExitPlanMode` at Build serves `plan-approved`: write its
+tasks first, since a plan refused for want of them is denied before anyone is asked to approve it.
+
 Claude Code holds the project's guidance wherever it is defined. Look in each of these places, at
 Build for what reviews the change and at QA for how the project delivers one:
 

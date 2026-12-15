@@ -7,12 +7,16 @@ use serde_json::{Value, json};
 
 use super::specify::{SHARE, STORE_A_SHELF, STORE_A_SHELF_KEY};
 use super::{
-    ASK_AT_ORDER, approve, assembly, gated, planned, specified, specifying, started, started_with,
+    ASK_AT_ORDER, approve, assembly, building, commit, gated, planned, specified, specifying,
+    started, started_with, work,
 };
 use crate::common::served::Served;
 use crate::common::snapshot::snapshot;
 use crate::common::yard::events::{event, post};
-use crate::common::yard::{Yard, block};
+use crate::common::yard::{Yard, block, document};
+
+/// A commit made at Build.
+const BUILT: &str = "d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1";
 
 /// The Requirement of the Reading List labeled RQ-2.
 const RQ_2: &str = "00000000-0000-4000-8000-00000000002b";
@@ -88,6 +92,117 @@ fn a_read_gives_each_node_a_task_serves_with_its_label() {
     assert!(nodes[0]["name"].is_string(), "{assembly}");
 }
 
+/// Runs `loft yard <command>` with `args` as session `s1`'s main agent, and with `batch` where the
+/// command takes one, which is refused and changes no file: its errors' messages.
+fn refused(yard: &Yard, command: &str, args: &[&str], batch: Option<&str>) -> Vec<String> {
+    let before = snapshot(&yard.scratch.0.join(".yard"));
+    let args = [&[command, "--session", "s1"], args].concat();
+    let output = match batch {
+        Some(batch) => yard.run_with(&args, batch),
+        None => yard.run(&args),
+    };
+    assert_eq!(output.status.code(), Some(1), "{args:?} {batch:?}");
+    assert_eq!(snapshot(&yard.scratch.0.join(".yard")), before);
+    errors(&document(command, &output))
+}
+
+#[test]
+fn a_task_of_build_and_an_agent_s_decision_are_refused_without_the_nodes_they_stand_on() {
+    let yard = building(Yard::with_spec());
+    let bare = json!([{"id": "shelf", "kind": "task", "stage": "build", "title": "Share it"}]);
+    let messages = refused(&yard, "write", &[], Some(&bare.to_string()));
+    assert_eq!(messages.len(), 1, "{messages:?}");
+    assert!(
+        messages[0].contains("block `shelf`, field `serves`: is required"),
+        "{messages:?}"
+    );
+    let alone = json!([{"id": "d1", "kind": "decision", "stage": "build", "title": "Use a link",
+                        "consequence": "No accounts.", "takenBy": "agent"}]);
+    let messages = refused(&yard, "write", &[], Some(&alone.to_string()));
+    assert_eq!(messages.len(), 1, "{messages:?}");
+    assert!(
+        messages[0].contains("block `d1`, field `bearsOn`: is required"),
+        "{messages:?}"
+    );
+}
+
+#[test]
+fn the_plan_sent_with_no_task_to_carry_it_out_is_refused() {
+    let yard = building(Yard::with_spec());
+    let plan = json!([{"id": "plan", "kind": "plan", "stage": "build", "title": "Plan",
+                       "markdown": "1. Share it.", "gate": "plan-approved"}]);
+    let messages = refused(&yard, "write", &["--send"], Some(&plan.to_string()));
+    assert_eq!(messages.len(), 1, "{messages:?}");
+    assert!(
+        messages[0].contains("the plan is sent with its tasks"),
+        "{messages:?}"
+    );
+}
+
+#[test]
+fn a_task_of_an_assembly_is_dropped_with_its_reason_by_either_command_and_a_read_gives_it() {
+    let yard = planned(Yard::with_spec());
+    let written = json!([work("dropped")]).to_string();
+    for (command, args, batch) in [
+        ("write", &[][..], Some(written.as_str())),
+        ("task", &["work", "--state", "dropped"], None),
+    ] {
+        let messages = refused(&yard, command, args, batch);
+        assert_eq!(messages.len(), 1, "{messages:?}");
+        assert!(
+            messages[0].contains("block `work`, field `reason`: is required"),
+            "{messages:?}"
+        );
+    }
+    let change = ["task", "work", "--session", "s1", "--state", "dropped"];
+    let why = ["--reason", "The library shares it."];
+    let changed = document("task", &yard.run(&[&change[..], &why].concat()));
+    assert_eq!(changed["outcome"], "changed", "{changed}");
+    let read = yard.read("s1", &[]);
+    let body = &block(&read, "work")["version"]["body"];
+    assert_eq!(body["state"], "dropped", "{body}");
+    assert_eq!(body["reason"], "The library shares it.", "{body}");
+}
+
+#[test]
+fn a_task_made_done_by_loft_yard_task_records_the_branch_s_head() {
+    let mut yard = planned(Yard::with_spec());
+    commit(&mut yard, BUILT, 1_700_000_100, "Share it", "src/share.rs");
+    let done = ["task", "work", "--session", "s1", "--state", "done"];
+    let changed = document("task", &yard.run(&done));
+    assert_eq!(changed["outcome"], "changed", "{changed}");
+    let read = yard.read("s1", &[]);
+    assert_eq!(
+        block(&read, "work")["version"]["body"]["commit"],
+        BUILT,
+        "{read}"
+    );
+}
+
+#[test]
+fn a_task_mirrored_from_the_agent_s_own_list_needs_no_node_and_no_reason_and_drops_no_planned_task()
+{
+    let yard = planned(Yard::with_spec());
+    for state in ["open", "dropped"] {
+        let own = json!([{"id": "own", "kind": "task", "stage": "build", "title": "My own step",
+                          "state": state}]);
+        let written = yard.write("s1", &own.to_string(), &["--mirror"]);
+        assert_eq!(written["outcome"], "written", "{written}");
+    }
+    let drop = [
+        "task",
+        "work",
+        "--session",
+        "s1",
+        "--state",
+        "dropped",
+        "--mirror",
+    ];
+    let kept = document("task", &yard.run(&drop));
+    assert_eq!(kept["outcome"], "unchanged", "{kept}");
+    assert_eq!(kept["state"], "open", "{kept}");
+}
+
 #[test]
 fn an_agent_making_a_second_task_active_is_refused_naming_its_active_task_and_no_file_is_changed() {
     let yard = started();
@@ -118,6 +233,7 @@ fn subagent(agent: &str) -> [&str; 4] {
 /// The task `id` of the stage `build` in the state `state`, assigned to subagent `agent`.
 fn assigned(id: &str, state: &str, agent: &str) -> Value {
     json!({"id": id, "kind": "task", "stage": "build", "title": id, "state": state,
+           "serves": [RQ_2],
            "assignee": {"host": "claude-code", "session": "s1", "agent": agent,
                         "agentType": "builder"}})
 }

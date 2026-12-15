@@ -66,14 +66,17 @@ fn blocks(log: &mut YardLog) {
             {"id": "d1", "kind": "decision", "stage": "order", "title": "D", "consequence": "C",
              "takenBy": "agent", "bearsOn": ["01a1646f-546d-7042-befd-ea4a4433bbd3"]},
             {"id": "spec", "kind": "approval", "stage": "specify", "title": "Spec diff",
-             "markdown": "", "gate": "spec-approved"},
+             "markdown": "The diff.", "gate": "spec-approved"},
             {"id": "build", "kind": "stage", "title": "Build", "checks": ["cargo nextest run"]},
             {"id": "plan", "kind": "plan", "stage": "build", "title": "Plan", "markdown": "1.",
              "gate": "plan-approved"},
             {"id": "q2", "kind": "question", "stage": "qa", "prompt": "Where?", "header": "Issue",
              "issue": {"review": "The shelf sags."}},
             {"id": "t1", "kind": "task", "stage": "build", "title": "Fix the sag",
-             "state": "done", "serves": ["01a1646f-546d-7042-befd-ea4a4433bbd3"], "closes": "q2"}
+             "state": "done", "serves": ["01a1646f-546d-7042-befd-ea4a4433bbd3"], "closes": "q2"},
+            {"id": "t2", "kind": "task", "stage": "build", "title": "Paint the shelf",
+             "state": "dropped", "reason": "Bare wood was asked for.",
+             "serves": ["01a1646f-546d-7042-befd-ea4a4433bbd3"]}
         ]),
         &context(&main_agent(), 1),
     );

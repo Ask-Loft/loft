@@ -4,7 +4,7 @@
 //! the gates from that station on read as unpassed until the person approves their blocks again.
 
 use super::Facts;
-use super::stations::words;
+use super::rules::words;
 use crate::actor::act::{Actor, Agent, Channel, Time};
 use crate::log::YardLog;
 use crate::query;

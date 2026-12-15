@@ -15,6 +15,9 @@ type Field = { type: 'integer' | 'boolean' | 'string' | 'array'; description: st
 /** The actions `yard_assembly` takes, each running `loft yard assembly` with it. */
 const ASSEMBLY_ACTIONS = ['start', 'back', 'pause', 'resume', 'pr'] as const
 
+/** The states of a pull request, which a forge's command line gives in letters of any case. */
+const PULL_STATES = ['open', 'closed', 'merged'] as const
+
 /** The worktree a call names in place of the agent's working tree. */
 const TREE: Field = {
   type: 'string',
@@ -65,13 +68,13 @@ const FIELDS: Record<ToolName, Record<string, Field>> = {
       oneOf: ASSEMBLY_ACTIONS,
     },
     name: { type: 'string', description: "With `start`, the Assembly's name; the branch's name where none is given." },
-    to: { type: 'string', description: 'With `back`, the id of the station the person sends the Assembly back to, one before its own.' },
-    reason: { type: 'string', description: "With `back`, the person's reason, in their words; with `pause`, their reason where they gave one." },
-    url: { type: 'string', description: "With `pr`, the pull request's address, as the forge gives it." },
-    number: { type: 'integer', description: "With `pr`, the pull request's number." },
-    state: { type: 'string', description: 'With `pr`, its state as the forge gives it, such as `open`, `closed` or `merged`.' },
-    commit: { type: 'string', description: 'With `pr`, the commit you pushed to it.' },
-    mergeCommit: { type: 'string', description: 'With `pr` and the state `merged`, the merge commit, which ships the Assembly.' },
+    to: { type: 'string', description: 'Required with `back`: the id of the station the person sends the Assembly back to, one before its own.' },
+    reason: { type: 'string', description: "Required with `back`: the person's reason, in their words; with `pause`, their reason where they gave one." },
+    url: { type: 'string', description: "Required with `pr`: the pull request's address, as the forge gives it." },
+    number: { type: 'integer', description: "Required with `pr`: the pull request's number, 1 or more." },
+    state: { type: 'string', description: 'Required with `pr`: its state, as the forge gives it.', oneOf: PULL_STATES },
+    commit: { type: 'string', description: 'Required with `pr` and the state `open`: the commit you pushed to it.' },
+    mergeCommit: { type: 'string', description: 'Required with `pr` and the state `merged`: the merge commit, which ships the Assembly.' },
     mergedAt: { type: 'string', description: 'With `pr` and the state `merged`, when the forge merged it, in RFC 3339.' },
     tree: TREE,
   },
@@ -134,7 +137,24 @@ const fits = (type: Field['type'], value: unknown) =>
       ? Array.isArray(value) && value.every(each => typeof each === 'object' && each !== null && !Array.isArray(each))
       : typeof value === type
 
-/** The input's arguments, or the fault that names the field at fault. */
+/** The fields each action of `yard_assembly` needs beside it, and those a pull request's state needs. */
+const NEEDED: Record<string, readonly string[]> = { back: ['to', 'reason'], pr: ['url', 'number', 'state'] }
+const NEEDED_IN: Record<string, string> = { open: 'commit', merged: 'mergeCommit' }
+
+/** The fault of a `yard_assembly` call that leaves out a field its action needs, if it does. */
+function leftOut(args: Record<string, unknown>): string | undefined {
+  const { action, state } = args
+  const absent = NEEDED[String(action)]?.find(field => args[field] === undefined)
+  if (absent !== undefined) return `the field \`${absent}\` is required with the action \`${String(action)}\`.`
+  const commit = action === 'pr' ? NEEDED_IN[String(state)] : undefined
+  if (commit === undefined || args[commit] !== undefined) return undefined
+  return `the field \`${commit}\` is required with the action \`pr\` and the state \`${String(state)}\`.`
+}
+
+/**
+ * The input's arguments, a value of a fixed list in the list's own letters, or the fault that names
+ * the field at fault.
+ */
 export function argumentsOf(name: ToolName, e: Record<string, unknown>): { args: Record<string, unknown> } | { fault: string } {
   const fields = FIELDS[name]
   const args: Record<string, unknown> = {}
@@ -143,15 +163,17 @@ export function argumentsOf(name: ToolName, e: Record<string, unknown>): { args:
     const expected = fields[field]
     if (!expected) return { fault: `\`${name}\` takes no field \`${field}\`.` }
     if (!fits(expected.type, value)) return { fault: `\`${name}\`: the field \`${field}\` must be ${article(expected.type)}.` }
-    if (expected.oneOf && !expected.oneOf.includes(value as string)) {
+    const listed = expected.oneOf?.find(each => each === String(value).toLowerCase())
+    if (expected.oneOf && listed === undefined) {
       return { fault: `\`${name}\`: the field \`${field}\` must be one of ${expected.oneOf.map(each => `\`${each}\``).join(', ')}.` }
     }
-    args[field] = value
+    args[field] = listed ?? value
   }
   for (const [field, { isRequired }] of Object.entries(fields)) {
     if (isRequired && args[field] === undefined) return { fault: `\`${name}\`: the field \`${field}\` is required.` }
   }
-  return { args }
+  const absent = name === 'yard_assembly' ? leftOut(args) : undefined
+  return absent === undefined ? { args } : { fault: `\`${name}\`: ${absent}` }
 }
 
 function article(type: Field['type']): string {

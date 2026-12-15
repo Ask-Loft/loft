@@ -591,6 +591,17 @@ test('each task shows its state, the agent that worked on it, the spec nodes it 
   assert.ok(!view(made, 'build', 'c5').shown.querySelector('.station-column article[data-kind="task"]'), 'each task is drawn once, in the list');
 });
 
+test('a dropped task shows the reason it was dropped, and no task that was not dropped shows one', () => {
+  const made = delivered();
+  made.blocks.sync.version.body.reason = 'The library keeps shelves in step.';
+  made.blocks.store.version.body.reason = 'Left from before it was taken up again.';
+  const rows = taskRows(made);
+  assert.equal(rows[2].querySelector('.task-dropped').textContent, 'Dropped: The library keeps shelves in step.');
+  assert.equal(rows.filter((row) => row.querySelector('.task-dropped')).length, 1);
+  delete made.blocks.sync.version.body.reason;
+  assert.ok(!taskRows(made)[2].querySelector('.task-dropped'), 'one dropped before a reason was asked for shows none');
+});
+
 test('a task paused by a question shows the question it waits on', () => {
   const made = delivered();
   assert.ok(!view(made, 'build', 'c5').shown.querySelector('.task-waits'), 'no question waits');
