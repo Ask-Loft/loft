@@ -42072,6 +42072,15 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/costs.test.js"
         name: "the breakdown by spec node gives each node a task serves by its label where it has one, and says the nodes' sums are not added up"
         body: 3629018b32489e6c006b768133d5ca6269e4fcd492004cb29381dcaa2d5ff91a
+  - node: 01a279d6-a630-754b-bfcc-f55d77538afa
+    reviewed: 6c290b1e98cfcba1e7d66311954facd20635ff2347ec6c2d9713f1aa91eac4fe
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/costs.test.js"
+        name: "a node of the breakdown by spec node leads to its row of the spec diff, and stays plain words while no spec diff is shown"
+        body: fed33bacb52978c188ddc3a7f202db4cea8a9600874af59db94c76a77b1fda13
+      - file: "crates/loft-cli/yard-page-tests/browser/assembly.spec.js"
+        name: "a spec node of the costs leads to its row of the spec diff, shown whole with the row in view and marked"
+        body: a7bf0772d2e7fa193164d87a97060060bf47b663870e3808de4560230c000105
   - node: 01a23bef-c2ad-71e0-9353-cd5a400b3514
     reviewed: ffa75e679c649d660ff7b37e3eb38c8b973a9c0e666fd59720d0851d5d4f0d39
     tests:

@@ -188,11 +188,11 @@ export function assemblyView(log, assembly, context) {
   const onPick = (/** @type {string} */ id) => context.onPick(id, placeOf(log, stations, id));
   if (prefs.view(true) === 'graph') return h('div', { class: 'assembly-view' }, above, graphView({ log, assembly, onPick }));
   const line = assemblyLine(stations, station.id, context.onStation);
-  if (prefs.view() === 'tokens') return h('div', { class: 'assembly-view' }, above, line, costsView(log, assembly, context.cycle));
   if (prefs.view() === 'gantt') {
     return h('div', { class: 'assembly-view' }, above, line, logView(log, { ...context, bannered: true, begun: true, onPick }));
   }
   const links = linksOf(log, assembly, context);
+  if (prefs.view() === 'tokens') return h('div', { class: 'assembly-view' }, above, line, costsView(log, assembly, { picked: context.cycle, links }));
   if (context.node && context.arriving) {
     showSpecDiff(log);
     links.open(context.node);

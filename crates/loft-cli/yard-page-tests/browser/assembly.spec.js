@@ -5,7 +5,7 @@
 
 import { expect, test } from '@playwright/test';
 
-import { setup, write } from './yard.js';
+import { answerInTerminal, postAsMod, setup, since, write } from './yard.js';
 
 /** Live changes reach an open page within this many milliseconds. */
 const LIVE = 2000;
@@ -156,6 +156,21 @@ test("a label in the plan leads to the node's row of the spec diff and a criteri
   await page.goBack();
   await expect(marked.locator('h4')).toBeInViewport();
   await page.reload();
+  await expect(marked.locator('h4')).toBeInViewport();
+});
+
+test("a spec node of the costs leads to its row of the spec diff, shown whole with the row in view and marked", async ({ page }) => {
+  write([{ id: 'plan', kind: 'plan', stage: 'build', title: 'Build the shelf', gate: 'plan-approved', markdown: 'First RQ-2.' }], ['--send']);
+  answerInTerminal([{ block: 'plan', verdict: 'approved' }]);
+  write([{ id: 'store', kind: 'task', stage: 'build', title: 'Store the shelf', state: 'active', detail: 'One table.', serves: [REQUIREMENT] }]);
+  const request = { session: 's1', dir: setup.tree, at: since(0), kind: 'request', model: 'claude-opus-5-5', tokens: { input: 5, cacheRead: 5, cacheWrite: 5, output: 5 } };
+  expect((await postAsMod('/api/events', [request])).status).toBe(200);
+  await page.goto(at('build'));
+  await page.locator('.view-tab[data-view="tokens"]').click();
+  await page.locator('#costs tbody[data-by="node"] .node-link').click();
+  await expect(page.locator('.document.spec-diff')).toHaveClass(/is-whole/);
+  const marked = page.locator('.criteria-list .is-marked');
+  await expect(marked).toHaveAttribute('id', `node-${REQUIREMENT}`);
   await expect(marked.locator('h4')).toBeInViewport();
 });
 
