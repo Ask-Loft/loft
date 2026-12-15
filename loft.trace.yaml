@@ -33725,7 +33725,7 @@ links:
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/shell/trees.test.js"
         name: "with no Yard Log served, the page links adapter installation instructions"
-        body: ae3cfda45f74e980c439e9721cea8065764d56a77fd04c3153be9fa84fb89d28
+        body: c718e23cf1986c0912f28e61b07459a69476bfbe872c6febbff2e5d06a63ad4d
   - node: 01a1877b-6de6-72d5-a7d7-a99b2ec84e15
     reviewed: b546c0e33662da7047236638ccddab7261b718d16c8f8eac78718f3829e6d322
     tests:
