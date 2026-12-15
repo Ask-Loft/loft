@@ -54,6 +54,8 @@ export type YardState = {
   /** Whether a person is at the session's prompt, as its start said; false where a program drives it. */
   isInteractive: boolean
   isOn: boolean
+  /** Whether Yard Client waits until the session asks for it, where `loft.yard` is `request`. */
+  waits: boolean
   /** The check under way; none once a check leaves Yard Client off. */
   enabling: Promise<boolean> | undefined
 }
@@ -76,6 +78,7 @@ function fresh(options: PluginOptions): YardState {
     listed: new Set(),
     isInteractive: true,
     isOn: false,
+    waits: false,
     enabling: undefined,
   }
 }

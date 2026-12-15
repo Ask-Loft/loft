@@ -84,7 +84,11 @@ impl Branch {
     /// Whether the tip of the base branch `log`'s root records holds Yard Log's root, so that
     /// the merge closed it.
     pub fn closed_by_merge(&self, log: &YardLog) -> Result<bool, Failure> {
-        let base = &log.root.base;
+        self.base_holds(&log.root.base)
+    }
+
+    /// Whether the tip of the base branch `base`, as Yard Log's root records it, holds that root.
+    pub fn base_holds(&self, base: &str) -> Result<bool, Failure> {
         if self.store.branch() == base {
             return Ok(false);
         }

@@ -20,6 +20,8 @@ use std::path::PathBuf;
 
 use clap::{Args, Subcommand};
 use serde_json::{Value, json};
+use yardlog::Agent;
+use yardlog_store::home::Home;
 
 use crate::finish::Finished;
 use crate::json;
@@ -27,9 +29,14 @@ use crate::out::format::Output;
 use crate::stop::Stop;
 use crate::yard::failure::Failure;
 use crate::yard::session::codex_files::STATE;
+use crate::yard::session::request;
+use crate::yard::session::uses_loft::{self, Acts};
 use delivery::notification_hooks::Disposition;
 
 type Result<T> = std::result::Result<T, String>;
+
+/// The skill by whose name the person asks for Yard, as Codex names it.
+const ASKED_BY: &str = "$loft:yard";
 
 #[derive(Subcommand)]
 pub enum Action {
@@ -89,32 +96,51 @@ pub fn run(action: Action) -> Finished {
 }
 
 /// Serves `hook` as the watch, where `watching`, or as the hook. A working tree that does not use
-/// Loft gets nothing: no context, no adapter state, no worker and no page server.
+/// Loft gets nothing: no context, no adapter state, no worker and no page server. Neither does a
+/// session in which Yard Client waits to be asked, but for the line that says so as it starts.
 fn serve(
     hook: &translate::Hook,
     watching: bool,
     port: u16,
     socket: Option<&PathBuf>,
 ) -> Result<Value> {
+    // A session's start is observed before its working tree is checked, so that a later stop wins.
     let startup = (hook.kind() == translate::HookKind::SessionStart
         && hook.0["source"] == "startup"
         && hook.0.get("agent_id").is_none())
     .then(crate::yard::serve::Startup::observe)
     .flatten();
-    if crate::yard::session::uses_loft::of_agent(
-        std::path::Path::new(hook.dir()),
-        &hook.named_agent(),
-    )
-    .is_none()
-    {
-        if !watching {
-            end_served(hook)?;
+    let agent = hook.named_agent();
+    let acts = uses_loft::of(std::path::Path::new(hook.dir()), Some(&agent));
+    let asks = matches!(acts, Acts::Waits(_)) && asks(hook);
+    if asks || matches!(acts, Acts::On(_)) {
+        if let Some(startup) = startup {
+            let _ = startup.admit("codex", hook.session());
         }
+        return served(hook, &agent, asks, watching, port, socket);
+    }
+    if watching {
         return Ok(json!({}));
     }
-    if let Some(startup) = startup {
-        let _ = startup.admit("codex", hook.session());
-    }
+    end_served(hook)?;
+    let told = matches!(acts, Acts::Waits(_)) && hook.kind() == translate::HookKind::SessionStart;
+    Ok(if told {
+        context::waiting(hook, ASKED_BY)
+    } else {
+        json!({})
+    })
+}
+
+/// Serves `hook` of `agent`, whose session Yard Client serves or which `asks` for it: as the
+/// watch, where `watching`, or as the hook, which records that the session asked.
+fn served(
+    hook: &translate::Hook,
+    agent: &Agent,
+    asks: bool,
+    watching: bool,
+    port: u16,
+    socket: Option<&PathBuf>,
+) -> Result<Value> {
     if hook.kind() == translate::HookKind::PostModelRequest {
         // Diagnostic hooks must never consume the next user-facing warning.
         return state::Files::of_session(hook.session())?.update(|state| {
@@ -123,23 +149,36 @@ fn serve(
         });
     }
     if watching {
-        watch::run(hook, port, socket)
-    } else {
-        let mut output = handle(hook, port)?;
-        if hook.supported()
-            && output.get("systemMessage").is_none()
-            && let Ok(files) = state::Files::of_session(hook.session())
-            && let Ok(Some(message)) = files.update(|state| Ok(state.page_warning.take()))
-        {
-            output["systemMessage"] = json!(message);
-        }
-        Ok(output)
+        // Codex runs the watch and the hook of one prompt at once, and the hook alone records
+        // that the session asked, so that each of them hears the prompt as the one that asks.
+        return watch::run(hook, port, socket);
     }
+    if asks {
+        let home = Home::from_env().ok_or("no machine home for Yard")?;
+        let at = crate::yard::now().map_err(message)?;
+        request::record(&home, agent, at).map_err(message)?;
+    }
+    let mut output = handle(hook, port, asks)?;
+    if hook.supported()
+        && output.get("systemMessage").is_none()
+        && let Ok(files) = state::Files::of_session(hook.session())
+        && let Ok(Some(message)) = files.update(|state| Ok(state.page_warning.take()))
+    {
+        output["systemMessage"] = json!(message);
+    }
+    Ok(output)
 }
 
-/// Records the end of a session whose adapter state is kept, where its working tree no longer
-/// uses Loft, so that the worker it started where it did stops; nothing for any other hook, or a
-/// session that has no state.
+/// Whether `hook` is the person's prompt that names the `yard` skill, by which a session in which
+/// Yard Client waits asks for it.
+fn asks(hook: &translate::Hook) -> bool {
+    hook.kind() == translate::HookKind::UserPromptSubmit
+        && (hook.0["prompt"].as_str()).is_some_and(|prompt| request::names(prompt, ASKED_BY))
+}
+
+/// Records the end of a session whose adapter state is kept, where Yard Client no longer acts in
+/// its working tree, so that the worker it started where it did stops; nothing for any other
+/// hook, or a session that has no state.
 fn end_served(hook: &translate::Hook) -> Result<()> {
     if !matches!(
         hook.kind(),
@@ -179,7 +218,9 @@ pub(super) fn message(error: Failure) -> String {
     }
 }
 
-fn handle(hook: &translate::Hook, port: u16) -> Result<Value> {
+/// Handles a `hook` Yard Client serves; one that `asks` for Yard, in a session that had no
+/// context as it started, is given what a session start gives.
+fn handle(hook: &translate::Hook, port: u16, asks: bool) -> Result<Value> {
     if !hook.supported() {
         return Ok(json!({}));
     }
@@ -258,11 +299,13 @@ fn handle(hook: &translate::Hook, port: u16) -> Result<Value> {
     let Some(caller) = caller else {
         return Ok(json!({}));
     };
+    let start = || {
+        let briefing = commands::briefing(hook.dir(), &caller, port);
+        Ok(context::start(hook, &caller, &briefing))
+    };
     match hook.kind() {
-        translate::HookKind::SessionStart | translate::HookKind::SubagentStart => {
-            let briefing = commands::briefing(hook.dir(), &caller, port);
-            Ok(context::start(hook, &caller, &briefing))
-        }
+        translate::HookKind::SessionStart | translate::HookKind::SubagentStart => start(),
+        translate::HookKind::UserPromptSubmit if asks => start(),
         translate::HookKind::UserPromptSubmit => Ok(context::prompt(hook, &caller, &told)),
         _ => Ok(json!({})),
     }

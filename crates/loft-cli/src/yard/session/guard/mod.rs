@@ -135,7 +135,7 @@ pub fn reads_or_resumes(commands: &[Vec<Word>]) -> bool {
 
 /// Whether the worktree at or above `dir` holds a `.yard/` directory, read on disk with no
 /// process: a tool call no other rule holds is judged only where Yard Log may be an Assembly's.
-fn holds_yard(dir: &Path) -> bool {
+pub fn holds_yard(dir: &Path) -> bool {
     for each in dir.ancestors() {
         if each.join(".yard").is_dir() {
             return true;

@@ -1,10 +1,10 @@
 //! What Yard Client asks of git, through `loft-ports`' runner: where the worktree's top is, which
 //! branch it is on, where git keeps its own files for it and for the repository, whether it
-//! ignores `.yard/`, who the person is, whether its configuration sets a name to true, such as
-//! the `loft.yard` that turns Yard Client on, whether a revision holds a path, which local branch
-//! a branch was cut from, which branch it tracks, whether its configuration names a remote, the
-//! commit checked out, the commits made since another, and when a path first reached the branch.
-//! Nothing else in this crate runs git.
+//! ignores `.yard/`, who the person is, what its configuration gives a name and whether it sets
+//! one to true, such as the `loft.yard` that turns Yard Client on, whether a revision holds a
+//! path, which local branch a branch was cut from, which branch it tracks, whether its
+//! configuration names a remote, the commit checked out, the commits made since another, and when
+//! a path first reached the branch. Nothing else in this crate runs git.
 
 use std::path::{Component, Path, PathBuf};
 use std::process::{Command, Output};
@@ -180,13 +180,19 @@ impl YardGit {
     /// git fails or cannot be run.
     pub fn person(&self, dir: &Path) -> Result<Person, YardStoreError> {
         Ok(Person {
-            name: self.config(dir, "user.name")?,
-            email: self.config(dir, "user.email")?,
+            name: self.value(dir, "user.name")?,
+            email: self.value(dir, "user.email")?,
         })
     }
 
-    /// The value git's configuration gives `name` from `dir`; none where it is unset.
-    fn config(&self, dir: &Path, name: &str) -> Result<Option<String>, YardStoreError> {
+    /// The value git's configuration gives `name` from `dir`, as it is written there, from every
+    /// scope; none where it is unset. Outside a repository, git reads the person's and the
+    /// system's configuration.
+    ///
+    /// # Errors
+    ///
+    /// git fails or cannot be run.
+    pub fn value(&self, dir: &Path, name: &str) -> Result<Option<String>, YardStoreError> {
         let call: Vec<&str> = CONFIG_GET.into_iter().chain([name]).collect();
         let output = self.git.run(dir, &call)?;
         Ok(if_found(&call, output)?.map(|out| first_line(&out)))
@@ -346,7 +352,7 @@ impl YardGit {
     ///
     /// git fails or cannot be run.
     pub fn is_remote(&self, dir: &Path, name: &str) -> Result<bool, YardStoreError> {
-        Ok(self.config(dir, &format!("remote.{name}.url"))?.is_some())
+        Ok(self.value(dir, &format!("remote.{name}.url"))?.is_some())
     }
 }
 
