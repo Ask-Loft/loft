@@ -122,7 +122,7 @@ requirements:
       - key: 01a2377e-d8d0-7713-8cfb-a40f83a1324d
         name: "The proof lists each criterion of the spec diff with the tests linked to it."
       - key: 01a2377e-15f0-72f6-894d-85cd27916cdd
-        name: "The checks show each check declared at QA with its last run, passed, failed, interrupted or not yet run, and its earlier runs beneath it."
+        name: "The checks show each check declared at QA with its last run in the last cycle of QA, passed, failed, interrupted or not yet run there, and its earlier runs beneath it."
       - key: 01a2377e-15f0-72f6-894d-85ce816f0330
         name: "The findings show QA's last `findings` view, and the issues show the number closed out of the number raised."
       - key: 01a2377e-d8d0-7713-8cfb-a410e0ae01e3
