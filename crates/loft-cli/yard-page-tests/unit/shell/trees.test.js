@@ -161,7 +161,7 @@ test('with no Yard Log served, the page asks for a session rather than a choice 
 test('with no Yard Log served, the page links adapter installation instructions', () => {
   const shown = welcome(listing({ repositories: [] }));
   assert.match(shown.querySelector('a').textContent, /Install a Yard adapter/);
-  assert.equal(shown.querySelector('a').getAttribute('href'), 'https://github.com/Ask-Loft/loft#yard-client');
+  assert.equal(shown.querySelector('a').getAttribute('href'), 'https://github.com/Ask-Loft/loft#get-started');
 });
 
 /** The sidebar drawn from `shown`, folded or open, for the Yard Log `current` in the view `view`. */
