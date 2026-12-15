@@ -35,6 +35,8 @@ requirements:
         name: "A change that git makes, such as a checkout of another branch or a merge, reaches open pages."
       - key: 01a16651-7f23-700e-b716-8dbcc1ebd2be
         name: "A change names each branch whose Yard Log it changed, and whether only its sessions' files changed, so that a page reads again only what it shows of them."
+      - key: 01a2798c-cc89-73d5-9a4f-a332ee21e054
+        name: "A session that starts or stops on the machine reaches open pages within 6 seconds, with no change to any Yard Log."
   - key: 01a16920-ad17-71b2-ad0b-ba327948808a
     statement:
       form: ubiquitous

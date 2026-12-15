@@ -129,14 +129,22 @@ requirements:
     statement:
       form: ubiquitous
       system: "The page"
-      shall: "list Yard Log of each branch of every tree the page server serves, grouped by repository, then by worktree and branch."
+      shall: "list Yard Log of each branch of every tree the page server serves in one block for each repository, which shows its Yard Logs once the person opens it."
     criteria:
       - key: 01a1646f-546d-7042-befd-eb2339a1f113
         name: "Each repository is named by the top of its main worktree."
+      - key: 01a27981-1093-74cb-9895-93881c997261
+        name: "A block is folded until the person opens it, and the browser keeps which blocks are open."
+      - key: 01a27981-1093-74cb-9895-93896a823058
+        name: "Folded or open, a block gives its repository's name and the directory it lies in, the number of its Yard Logs with a running session, and the count of their blocks that wait on the person."
+      - key: 01a27981-1093-74cb-9895-938a85771f37
+        name: "A repository whose trees hold no Yard Log has no block."
+      - key: 01a27981-1093-74cb-9895-938b9efbb8ec
+        name: "The block of the repository that holds the Yard Log shown is marked, folded or open."
       - key: 01a1660b-dd8a-760c-ade4-a7dfa7044f96
         name: "A repository's main worktree, whose folder is the repository's own, is named once, in the list and among what waits on the person."
       - key: 01a1646f-546d-7042-befd-eb24d506d9d2
-        name: "Each listed branch shows its worktree, its name and its Yard Log's title."
+        name: "Each listed Yard Log shows its title, or its branch where its title says no more, and gives its branch and its worktree while the pointer rests on it."
       - key: 01a1646f-546d-7042-befd-eb25f7e1f2d7
         name: "Each listed branch gives the count of its Yard Log's blocks that wait on the person."
       - key: 01a1646f-546d-7042-befd-eb26bca8ff00
@@ -145,6 +153,58 @@ requirements:
         name: "Choosing a listed branch opens its Yard Log at an address of its own, which names its tree and its branch."
       - key: 01a16827-8a6d-74e8-a5d2-6fa1ea625f7d
         name: "With Yard Logs listed and none chosen, the page asks the person to choose one from the list."
+  - key: 01a27981-1093-74cb-9895-938c036f0bbe
+    statement:
+      form: ubiquitous
+      system: "The page"
+      shall: "list first, in a repository's block, the Yard Logs with a running session, and then the others, the latest started first in each part."
+    criteria:
+      - key: 01a27981-1093-74cb-9895-938da05cd9eb
+        name: "A Yard Log has a running session while a session of an agent that wrote it was heard, or wrote it, within the last 60 seconds."
+      - key: 01a27981-1093-74cb-9895-938ea349f2da
+        name: "A closed Yard Log, and an Assembly that is paused, shipped or dropped, has no running session."
+      - key: 01a27991-a84f-73e3-8499-04b32ffc1668
+        name: "A Yard Log with a running session is listed above one without, though the other was started later."
+      - key: 01a27981-1093-74cb-9895-938f011aa7e6
+        name: "A Yard Log with a running session is marked as running."
+  - key: 01a27981-1093-74cb-9895-9390edc2ba9b
+    statement:
+      form: ubiquitous
+      system: "The page"
+      shall: "show at the right of each listed Yard Log the total time since it was started, beneath the station of an Assembly under way."
+    criteria:
+      - key: 01a27991-a84f-73e3-8499-04b444bbc35f
+        name: "An Assembly at Build for 3 hours shows `Build` above `3 h` at its right."
+      - key: 01a27981-1093-74cb-9895-9391a3cf5be2
+        name: "The time of a Yard Log with a running session runs to now, and grows while the page is open without the sidebar being drawn again."
+      - key: 01a27981-1093-74cb-9895-9392e9377e91
+        name: "The time of a Yard Log with no running session runs to when one of its sessions was last heard or last wrote it, that of a paused Assembly to its pause, and that of a closed Yard Log to its close."
+      - key: 01a27981-1093-74cb-9895-93936400f35a
+        name: "A length of a day or more is given in days and hours, such as `3 d 4 h`."
+      - key: 01a27981-1093-74cb-9895-9394f0e80532
+        name: "A shipped or dropped Assembly and a plain Yard Log show no station."
+  - key: 01a27981-1093-74cb-9895-9395b9dfd69d
+    statement:
+      form: state_driven
+      while: "a Yard Log is shown"
+      system: "the page"
+      shall: "name it in the page's title, by the Assembly's name or else by Yard Log's title, between the count of the blocks that wait on the person and the word Yard."
+    criteria:
+      - key: 01a27981-1093-74cb-9895-9396db7a7b93
+        name: "With one block waiting anywhere and the Assembly `Shelves` shown, the title reads `(1) Shelves · Yard`."
+      - key: 01a27981-1093-74cb-9895-93975742108d
+        name: "With no Yard Log shown, the title holds the count and the word Yard alone."
+  - key: 01a2797c-d9a4-7096-a3d8-f500397d85bc
+    statement:
+      form: state_driven
+      while: "the page server has not yet answered with the list of Yard Logs"
+      system: "the page"
+      shall: "say that the Yard Logs are loading."
+    criteria:
+      - key: 01a2797c-d9a4-7096-a3d8-f5012d25703b
+        name: "Until the list is read, the sidebar says that the Yard Logs are loading, and not that there is none yet."
+      - key: 01a2797c-d9a4-7096-a3d8-f502ad5c386e
+        name: "Until the list is read and with no Yard Log chosen, the page asks for neither a session nor a choice from the list."
   - key: 01a16827-8a6d-74e8-a5d2-6fa2a20ebe40
     statement:
       form: state_driven
