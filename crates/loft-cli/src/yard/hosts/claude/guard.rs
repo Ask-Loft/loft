@@ -14,6 +14,7 @@ use serde_json::{Value, json};
 use yardlog::Time;
 use yardlog::strictness::Response;
 
+use super::acting;
 use super::hook::Hook;
 use super::store::{HEADS, Store};
 use crate::yard::session::consult::{commands_of, git_commit};
@@ -30,9 +31,13 @@ const EDITS: [(&str, &str); 4] = [
     ("NotebookEdit", "notebook_path"),
 ];
 
-/// Claude Code's output for a `PreToolUse` hook: a denial, context or nothing. A shell call
-/// that no breach stops or tells of is watched.
+/// Claude Code's output for a `PreToolUse` hook: a denial, context or nothing. A shell call that
+/// would write to Yard Log as another agent is denied before any rule is asked; one that no breach
+/// stops or tells of is watched.
 pub fn before_tool(hook: &Hook, at: Time) -> Value {
+    if let Some(reason) = acting::refusal(hook) {
+        return guard::denial(&reason);
+    }
     let (call, watched) = tool_call(hook);
     let judged = call.and_then(|call| judged(hook, at, call));
     if let Some(before) = watched.and_then(|watched| guard::before(judged.as_ref(), &watched)) {

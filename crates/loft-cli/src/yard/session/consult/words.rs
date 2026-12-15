@@ -91,7 +91,7 @@ fn heredoc_at(rest: &str) -> Option<String> {
 }
 
 /// Whether `name` is a shell variable's name: a letter or `_`, then letters, digits and `_`.
-fn is_name(name: &str) -> bool {
+pub fn is_name(name: &str) -> bool {
     let mut chars = name.chars();
     chars
         .next()
@@ -100,7 +100,7 @@ fn is_name(name: &str) -> bool {
 }
 
 /// The name of the variable that `word` is alone: `$NAME` or `${NAME}`.
-fn variable_name(word: &str) -> Option<&str> {
+pub fn variable_name(word: &str) -> Option<&str> {
     let body = word.strip_prefix('$')?;
     let name = match body.strip_prefix('{') {
         Some(braced) => braced.strip_suffix('}')?,
@@ -175,7 +175,7 @@ pub fn commands_of(command: &str) -> Vec<Vec<Word>> {
 }
 
 /// The name and value of `word` where it assigns a shell variable: `NAME=value`.
-fn assignment(word: &str) -> Option<(&str, &str)> {
+pub fn assignment(word: &str) -> Option<(&str, &str)> {
     let (name, value) = word.split_once('=')?;
     is_name(name).then_some((name, value))
 }
@@ -188,7 +188,8 @@ pub fn assignments(words: &[Word]) -> usize {
         .count()
 }
 
-fn is_loft(word: &str) -> bool {
+/// Whether `word` is `loft` or a path to it.
+pub fn is_loft(word: &str) -> bool {
     word == "loft"
         || ["/loft", "\\loft", "/loft.exe", "\\loft.exe"]
             .iter()

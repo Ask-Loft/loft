@@ -29742,6 +29742,42 @@ links:
       - file: "crates/loft-cli/tests/yard/claude/hook.rs"
         name: "a_subagent_s_briefing_names_its_assigned_tasks_and_is_read_in_its_own_name"
         body: 2075286f1c4c520ce73b8670f6ff1e2a5d8f88980494292fe456778570ee6289
+  - node: 01a279d0-cceb-7324-8c2d-bdb13b84dfc0
+    reviewed: b62b2c77d4ab90e5f1cc5ed4e79449900834516283d4790fafe156c3a295e617
+    tests:
+      - file: "crates/loft-cli/tests/yard/claude/guards/acting.rs"
+        name: "a_subagents_command_under_another_id_is_denied_with_the_arguments_that_name_it"
+        body: 668cef597fac1cd6f4b373c2c2bdb7d2a387a2a504cdc25ae024c25cfc5a8e86
+  - node: 01a279d0-cceb-7324-8c2d-bdb27a9abbc5
+    reviewed: e08b549c0bb1498642075ff6cac220276ba989da9035a398f0a5d64b2c2dc026
+    tests:
+      - file: "crates/loft-cli/tests/yard/claude/guards/acting.rs"
+        name: "a_subagents_command_that_names_no_agent_is_denied_as_acting_for_the_main_agent"
+        body: 65f3d6d3aaeaef461fb1121522a63ef09013d3ec7d5020a94da90ec804129f32
+  - node: 01a279d0-cceb-7324-8c2d-bdb3d15814bb
+    reviewed: 3e69c553f5facd629315b43cc6b34a86310a7930ac97690bd5e74d219aa45f2e
+    tests:
+      - file: "crates/loft-cli/tests/yard/claude/guards/acting.rs"
+        name: "a_main_agents_command_that_names_a_subagent_is_denied_and_told_to_leave_the_agent_out"
+        body: 073ab65008124bd1fa16f130f0c50572822997df1bbaef52ebf4e0056a1f3182
+  - node: 01a279d0-cceb-7324-8c2d-bdb4d78e19ff
+    reviewed: 4b6588bcd10b377e05f7dd5ed5c4f9a9184ab9565c66ced10c045710b1bc9b80
+    tests:
+      - file: "crates/loft-cli/tests/yard/claude/guards/acting.rs"
+        name: "a_command_is_judged_by_the_program_and_the_arguments_its_shell_variables_hold"
+        body: 44ac660c9e0a45abb0932d06aa92c5ed65b9a9f66c5453ca53a96eade8e300d6
+  - node: 01a279d0-cceb-7324-8c2d-bdb570c3727b
+    reviewed: f0426fbc151bcaa67e50faa6a355098ac1a54b3cbdf5628a5d639a5835892a14
+    tests:
+      - file: "crates/loft-cli/tests/yard/claude/guards/acting.rs"
+        name: "a_command_of_its_own_agent_of_another_session_or_of_an_agent_left_untold_is_not_denied"
+        body: 8f3900e527ca922a82ffe55f1da15cc4f635b6d49ce3823d9707ca69fcdd9436
+  - node: 01a279d0-cceb-7324-8c2d-bdb66a80b5a0
+    reviewed: 06ea54dfb718ca3b0faa88f035f2724aaf902b70f3e0013cf1ca3aa902160053
+    tests:
+      - file: "crates/loft-cli/tests/yard/claude/guards/acting.rs"
+        name: "a_command_for_another_agent_is_denied_at_every_level_the_guards_act_at"
+        body: 284caabe5f227642b450b7f09bc8df0c364be51cde89f4359019a8672b5264c6
   - node: 01a183e9-dfd2-74b1-a45a-14a88aecc4ac
     reviewed: cdc73a3b92f2a84b5c48d2107e0c311fd629461410e3ff820c6ae557f334d779
     tests:
@@ -46260,6 +46296,12 @@ links:
       - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_change_each_task_s_state_as_its_work_starts_and_ends"
         body: 612c88f61b84ed8ed9d10ef8e1f4b5e15ca4c83eb38e0fcf52b6c52d85501f70
+  - node: 01a279d0-ccec-74d9-a4c8-63f027291669
+    reviewed: 70a755cd1026fb54af6245ce3ba100441dc4efb7ff567e93cd4869f470e2f793
+    tests:
+      - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
+        name: "the_yard_skill_says_to_put_no_agent_id_in_a_delegated_worker_s_brief"
+        body: 892cf90e0cb505b51cb7e7262b77052ae634f75bbf1a4ed76cfcd63055a1a477
   - node: 01a16a04-3f8b-71a9-baa3-95e262698f8b
     reviewed: 224e233431513bd319b01f44504e469f518d2f62128bc95a41d0ea09bf4642c3
     tests:

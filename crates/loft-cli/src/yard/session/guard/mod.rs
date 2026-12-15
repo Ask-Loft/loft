@@ -70,11 +70,7 @@ impl Judged {
     pub fn before_tool(&self) -> Option<Value> {
         let message = self.breach.message();
         match self.response() {
-            Response::Refuse => Some(json!({"hookSpecificOutput": {
-                "hookEventName": "PreToolUse",
-                "permissionDecision": "deny",
-                "permissionDecisionReason": message,
-            }})),
+            Response::Refuse => Some(denial(&message)),
             Response::Tell => Some(json!({"hookSpecificOutput": {
                 "hookEventName": "PreToolUse",
                 "additionalContext": message,
@@ -90,6 +86,16 @@ impl Judged {
         (self.response() == Response::Refuse)
             .then(|| json!({"decision": "block", "reason": self.breach.message()}))
     }
+}
+
+/// The output of a hook before a tool call that denies the call for `reason`, which Claude Code
+/// and Codex read alike.
+pub fn denial(reason: &str) -> Value {
+    json!({"hookSpecificOutput": {
+        "hookEventName": "PreToolUse",
+        "permissionDecision": "deny",
+        "permissionDecisionReason": reason,
+    }})
 }
 
 /// What a hook sees an agent start, before any fact is read: an edit of files by their paths, a

@@ -162,7 +162,8 @@ adds:
 - Hand the tasks that do not depend on each other to subagents, which work them in parallel.
   Each subagent claims its task, as the `yard` skill says for delegated work, and asks its
   questions in the stage of its task, the `build` stage: one subagent's question waits on the
-  person while the others go on.
+  person while the others go on. Put no agent id in its brief: the page shows each task's agent and
+  its tokens by the id the host gives the subagent as it starts.
 - Declare each command that checks the work, such as the tests or the linter, as a check of the
   stage before running it: list it in the stage's `checks` as you will type it. Each run of it is
   recorded with its exit code; after one, write a `summary` that names the `run` by its key and

@@ -289,6 +289,15 @@ fn the_yard_skill_tells_the_agent_to_change_each_task_s_state_as_its_work_starts
 }
 
 #[test]
+fn the_yard_skill_says_to_put_no_agent_id_in_a_delegated_worker_s_brief() {
+    says(&[
+        "Put no agent id in the brief",
+        "the host gives the worker its id only as it starts",
+        "the worker's tokens count toward none of its tasks",
+    ]);
+}
+
+#[test]
 fn the_yard_skill_tells_the_agent_to_give_the_type_fix_to_a_task_that_corrects_work_at_the_person_s_request()
  {
     says(&[

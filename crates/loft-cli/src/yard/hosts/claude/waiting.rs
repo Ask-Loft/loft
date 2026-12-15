@@ -7,6 +7,7 @@ use serde_json::{Value, json};
 
 use super::BRIEFED;
 use super::hook::Hook;
+use crate::yard::session::guard::denial;
 use crate::yard::session::request::opens_with;
 
 /// The commands by which the person asks for Yard.
@@ -43,11 +44,7 @@ pub fn answer(hook: &Hook) -> Value {
                 "additionalContext": WAITS,
             }})
         }
-        "PreToolUse" if loaded(hook) == Some(YARD) => json!({"hookSpecificOutput": {
-            "hookEventName": "PreToolUse",
-            "permissionDecision": "deny",
-            "permissionDecisionReason": REFUSED,
-        }}),
+        "PreToolUse" if loaded(hook) == Some(YARD) => denial(REFUSED),
         _ => json!({}),
     }
 }
