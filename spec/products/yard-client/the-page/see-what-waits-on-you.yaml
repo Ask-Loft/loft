@@ -54,13 +54,13 @@ requirements:
       - key: 01a1a82c-15aa-71db-b193-37675ce01170
         name: "Only the panel's title says that blocks wait on the person: a submission in it has no heading of its own."
       - key: 01a1a82c-15aa-71db-b193-37687bb90e93
-        name: "A question in the panel is headed by its prompt, above its header chip and its state."
+        name: "A question in the panel is headed by its prompt, with its header chip and its state at the prompt's right."
       - key: 01a1646f-546d-7042-befd-eb648d58cd02
         name: "Where Yard Log has no open submission, no panel opens and nothing shows above the timeline."
       - key: 01a1693f-7b72-7290-8335-f171c49df026
-        name: "Opening a branch's Yard Log that has an open submission opens the panel."
+        name: "Opening a branch's Yard Log that has an open submission opens the panel, unless the Yard Log is an Assembly's, whose record answers every block that waits."
       - key: 01a24f98-deb6-741d-a518-b19ff50c5ef5
-        name: "Opening a branch's Yard Log or an Assembly that has an open submission puts the focus on the form of the first block that waits, and brings that block into view where the page shows it."
+        name: "Opening a branch's Yard Log or an Assembly that has an open submission puts the focus on the form of the first block that waits, in an Assembly's record where the station shown holds it and else in the panel, and brings that block into view where the page shows it."
       - key: 01a1693f-7b72-7290-8335-f1728dce2d53
         name: "Nothing of an open submission is shown above the timeline or the Gantt chart."
       - key: 01a1693f-7b72-7290-8335-f17339a7026b
@@ -75,15 +75,15 @@ requirements:
       - key: 01a1693f-7b72-7290-8335-f1758a4c74e2
         name: "The panel closes by its close button, and by Escape while the focus is within it."
       - key: 01a1693f-7b72-7290-8335-f1760105ed39
-        name: "A button among the controls of the page's head gives the count of the blocks that wait on the person and opens the panel."
+        name: "A button among the controls of the page's head gives the count of the blocks that wait on the person and opens the panel, or on an Assembly shows the station where the first of them waits and puts the focus on its form in the record."
       - key: 01a16984-aadb-7721-9995-472382b34b90
         name: "The button stays in view while the panes of the Yard Log scroll."
       - key: 01a1693f-7b72-7290-8335-f177e0a5756c
-        name: "Each waiting block's button to answer opens the panel at that block's form."
+        name: "Each waiting block's button to answer opens the panel at that block's form, or on an Assembly puts the focus on the block's form in the record."
       - key: 01a1693f-7b72-7290-8335-f17849978e57
         name: "A change to Yard Log that sends no new submission leaves the panel closed."
       - key: 01a1693f-7b72-7290-8335-f179f5c9ece5
-        name: "A submission sent after the panel was closed opens it again."
+        name: "A submission sent after the panel was closed opens it again, unless the Yard Log is an Assembly's."
       - key: 01a1693f-7b72-7290-8335-f17afbea573e
         name: "What was chosen or typed and not sent is shown again when the panel opens again."
   - key: 01a1693f-7b72-7290-8335-f17bf63ec21e
