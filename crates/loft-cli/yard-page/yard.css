@@ -388,50 +388,59 @@ button { font: inherit; }
 .asked-line { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
 .sent { color: var(--muted); font-size: 13px; }
 
-.trees { display: grid; gap: 20px; }
-.repository h2 { padding: 0 10px; margin-bottom: 2px; font-size: 13px; color: var(--muted); font-weight: 500; letter-spacing: 0; }
-.worktree h3 { padding: 0 10px; font-size: 12px; font-weight: 400; margin: 8px 0 2px; font-family: var(--mono); color: var(--muted); letter-spacing: 0; }
-.logs { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
-.log-item > a {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0 12px;
-  min-height: 40px;
-  padding: 6px 10px;
+.trees { display: grid; grid-template-columns: minmax(0, 1fr); }
+/* A repository: the fold of its Yard Logs, whose head names it above where it lies, with what runs
+   and what waits in it at the right. */
+.trees > .repository { border-top: 1px solid var(--line); }
+.trees > .repository:last-child { border-bottom: 1px solid var(--line); }
+.repository > summary {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 0 6px;
+  padding: 9px 4px 9px 6px;
+  cursor: pointer;
+  list-style: none;
+}
+.repository > summary::-webkit-details-marker { display: none; }
+.repository > summary::before { content: ""; align-self: start; width: 6px; height: 6px; margin: 6px 0 0 1px; border: solid var(--muted); border-width: 1.5px 1.5px 0 0; transform: rotate(45deg); transition: transform 120ms; }
+.repository[open] > summary::before { transform: rotate(135deg); }
+.repository > summary:hover { background: var(--mist); }
+.repository > summary h2 { font-size: 14px; line-height: 20px; font-weight: 600; letter-spacing: 0; }
+.repository.is-current > summary h2 { color: var(--signal); }
+.repository-counts { display: flex; align-items: baseline; font-size: 12px; white-space: nowrap; }
+.running-count { color: var(--done); font-weight: 600; font-variant-numeric: tabular-nums; }
+.repository-place { grid-column: 2 / -1; overflow: hidden; color: var(--muted); font-family: var(--mono); font-size: 11px; line-height: 16px; text-overflow: ellipsis; white-space: nowrap; }
+.logs { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; }
+.repository > .logs { margin-bottom: 10px; }
+/* A Yard Log: its name above where it stands and, at its right, its station above its total time. */
+.log-item > a, .assembly-item > a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 10px;
+  padding: 7px 6px 7px 12px;
   color: var(--ink);
   font-size: 14px;
+  line-height: 20px;
   text-decoration: none;
 }
-.log-item > a:hover { background: var(--mist); }
-.log-item.is-current > a { background: var(--mist); font-weight: 600; }
-.log-item .branch { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
-.log-item .title { color: var(--muted); font-size: 13px; font-weight: 400; flex-basis: 100%; }
-.log-item.is-inherited .branch { color: var(--muted); }
-.log-item .waiting-count { margin-left: auto; }
-/* A tree's Assemblies, above its plain Yard Logs: each by its name, and where it stands beneath. */
-.assemblies { list-style: none; margin: 0 0 6px; padding: 0; display: grid; gap: 2px; }
-.assembly-item > a {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0 12px;
-  min-height: 40px;
-  padding: 6px 10px;
-  color: var(--ink);
-  font-size: 14px;
-  text-decoration: none;
-  box-shadow: inset 3px 0 0 var(--rail);
-}
-.assembly-item > a:hover { background: var(--mist); }
-.assembly-item.is-current > a { background: var(--mist); font-weight: 600; }
+.log-item > a:hover, .assembly-item > a:hover { background: var(--mist); }
+.log-item.is-current > a, .assembly-item.is-current > a { background: var(--mist); }
+.is-current > a .item-name { font-weight: 600; }
+.assembly-item > a { box-shadow: inset 3px 0 0 var(--rail); }
 .assembly-item.state--at-work > a { box-shadow: inset 3px 0 0 var(--signal); }
 .assembly-item.state--waits-on-you > a { box-shadow: inset 3px 0 0 var(--wait); }
 .assembly-item.state--shipped > a { box-shadow: inset 3px 0 0 var(--done); }
-.assembly-item .assembly-name { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
-.assembly-item .waiting-count { margin-left: auto; }
-.assembly-item .standing { flex-basis: 100%; color: var(--muted); font-size: 13px; font-weight: 400; }
-.assembly-item.state--dropped .assembly-name { color: var(--muted); text-decoration: line-through; }
+.assembly-item.state--dropped .item-name { color: var(--muted); text-decoration: line-through; }
+.item-text { display: grid; align-content: start; min-width: 0; }
+.item-text .standing, .item-text .branch:not(.item-name) { color: var(--muted); font-size: 12px; line-height: 18px; }
+.is-inherited .item-name { color: var(--muted); }
+.running-dot { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--done); }
+.tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
+.item-side { display: grid; align-content: start; justify-items: end; color: var(--muted); font-size: 12px; line-height: 20px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.item-side .waiting-count { padding: 0; min-width: 0; line-height: 20px; }
+.item-station { color: var(--ink); font-weight: 600; }
+.is-running .total { color: var(--done); font-weight: 600; }
 .waiting-count {
   min-width: 20px;
   padding: 0 6px;
@@ -445,7 +454,7 @@ button { font: inherit; }
 .tag--warning { color: var(--wait); border-color: var(--wait-line); }
 .tag--danger { color: var(--danger); border-color: var(--danger); }
 /* A repository's inherited Yard Logs, folded beneath their count, fetched a page at a time. */
-.inherited { margin-top: 10px; }
+.inherited { margin-bottom: 10px; }
 .inherited > summary { cursor: pointer; padding: 4px 10px; font-size: 13px; font-weight: 600; color: var(--muted); }
 .inherited-count { font-variant-numeric: tabular-nums; font-weight: 400; }
 .inherited[open] > summary { margin-bottom: 6px; }

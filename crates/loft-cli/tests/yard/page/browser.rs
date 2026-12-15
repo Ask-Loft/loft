@@ -88,16 +88,17 @@ fn the_page_meets_its_criteria_in_a_headless_browser() {
         "other": driver(&other),
         "unserved": unserved_driver,
     });
-    run_suite(&yard, "page.spec.js", &setup);
+    run_suite(&yard, &["page.spec.js", "repositories.spec.js"], &setup);
 }
 
-/// Runs the Playwright file `spec` against the page server `setup` names, kept in `yard`'s home.
-fn run_suite(yard: &Yard, spec: &str, setup: &Value) {
+/// Runs the Playwright files `specs` against the page server `setup` names, kept in `yard`'s home.
+fn run_suite(yard: &Yard, specs: &[&str], setup: &Value) {
     let file = yard.scratch.home().join("browser-setup.json");
     fs::write(&file, setup.to_string()).unwrap();
     let tests = Path::new(env!("CARGO_MANIFEST_DIR")).join("yard-page-tests");
     let status = Command::new("npm")
-        .args(["run", "browser", "--", spec])
+        .args(["run", "browser", "--"])
+        .args(specs)
         .current_dir(&tests)
         .env("YARD_BROWSER_SETUP", &file)
         .status()
@@ -144,5 +145,5 @@ fn an_assemblys_records_and_costs_meet_their_criteria_in_a_headless_browser() {
         "assembly": assembly(&yard)["key"],
         "driver": driver(&yard),
     });
-    run_suite(&yard, "assembly.spec.js", &setup);
+    run_suite(&yard, &["assembly.spec.js"], &setup);
 }

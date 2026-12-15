@@ -66,6 +66,11 @@ impl Heard {
             .and_then(|text| text.parse().ok())
     }
 
+    /// The key of each session that has not stopped by `now`, in their order.
+    pub fn running(&self, now: Time) -> impl Iterator<Item = &str> {
+        (self.0.keys().map(String::as_str)).filter(move |session| !stopped(self.of(session), now))
+    }
+
     /// When each of `agents`' sessions was last heard.
     pub fn agents<'a>(&self, agents: impl Iterator<Item = &'a Agent>) -> Vec<Option<Time>> {
         agents

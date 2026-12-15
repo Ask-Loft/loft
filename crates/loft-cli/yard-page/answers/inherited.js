@@ -36,18 +36,8 @@ function heldOf(repository) {
   return found;
 }
 
-/** Whether the person opened `repository`'s fold, as the browser keeps it. @param {string} repository */
-export function isOpen(repository) {
-  return Boolean(prefs.getJson('inherited', {})[repository]);
-}
-
-/** @param {string} repository @param {boolean} open */
-function keepOpen(repository, open) {
-  const kept = { ...prefs.getJson('inherited', {}) };
-  if (open) kept[repository] = true;
-  else delete kept[repository];
-  prefs.setJson('inherited', Object.keys(kept).length ? kept : null);
-}
+/** The browser's name for the repositories whose folds are open. */
+const OPEN = 'inherited';
 
 /**
  * The fold of `repository`'s inherited Yard Logs, each drawn by `item`; `index` names its filter
@@ -101,7 +91,7 @@ export function inheritedFold(repository, index, item) {
       pause = setTimeout(() => void fetchFrom(0), PAUSE);
     },
   });
-  const open = isOpen(name);
+  const open = prefs.isOpen(OPEN, name);
   const fold = h(
     'details',
     {
@@ -109,8 +99,8 @@ export function inheritedFold(repository, index, item) {
       open,
       ontoggle: (/** @type {Event} */ event) => {
         const now = /** @type {HTMLDetailsElement} */ (event.currentTarget).open;
-        if (now === isOpen(name)) return;
-        keepOpen(name, now);
+        if (now === prefs.isOpen(OPEN, name)) return;
+        prefs.keepOpen(OPEN, name, now);
         if (now) void again();
       },
     },

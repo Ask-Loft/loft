@@ -8,14 +8,16 @@ import { latest } from './shell/latest.js';
 import * as prefs from './prefs.js';
 import { format, parse } from './route.js';
 import { held as sideHeld, edge as sideEdge } from './shell/side-width.js';
-import { assemblyOf, listedAssembly } from './assembly/assembly.js';
+import { assemblyOf } from './assembly/assembly.js';
 import { wantedBy } from './shell/change.js';
+import { listedAssembly } from './shell/listing.js';
 import { foldDocuments } from './assembly/documents.js';
 import { assemblyHead } from './assembly/head.js';
 import { assemblyView, placeOfBlock } from './assembly/record.js';
 import { blocksByKey } from './activity/yard-log.js';
 import { settle } from './activity/gantt.js';
 import { failedLog, logHead, logView } from './activity/log.js';
+import { tick } from './shell/repositories.js';
 import { sidebar, title, welcome } from './shell/trees.js';
 import { openWaiting, waitingModal } from './activity/waiting.js';
 
@@ -28,6 +30,9 @@ const state = {
   visits: new Map(),
   notice: '',
 };
+
+/** How often the times of the running Yard Logs grow, in milliseconds. */
+const TICK = 10_000;
 
 /** The revision of the last visit to a Yard Log, as this visit began; recorded once. */
 function lastVisit(log) {
@@ -109,7 +114,7 @@ let drawnSide = '';
 
 function render() {
   const route = parse(location.hash);
-  document.title = title(state.listing);
+  document.title = title(state.listing, route && state.logStatus === 200 ? state.log : null);
   const focused = /** @type {HTMLInputElement | null} */ (document.activeElement);
   const focus = focused?.id ? { id: focused.id, start: focused.selectionStart, end: focused.selectionEnd } : null;
   const main = document.getElementById('log');
@@ -431,6 +436,8 @@ function start() {
   new ResizeObserver(() => {
     if (!sideHeld()) fit();
   }).observe(room);
+  // The times of the running Yard Logs grow where they stand, between one draw of the list and the next.
+  setInterval(() => tick(document, Date.now()), TICK);
   // The sidebar's right edge, and the width the person chose, lie outside what is drawn again at each change.
   document.getElementById('side')?.append(sideEdge(fit));
   api.follow({

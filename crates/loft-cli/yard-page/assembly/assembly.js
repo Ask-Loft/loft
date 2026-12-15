@@ -1,7 +1,6 @@
-// An Assembly as the page shows it: where it is listed, and its line, each
-// station with where it stands, its cycles and the returns to it, and each gate where it stands
-// on the line. The page server gives the Assembly with its Yard Log; the page derives no state
-// of its own beyond what each station's cycles say.
+// An Assembly as the page shows it: its line, each station with where it stands, its cycles and
+// the returns to it, and each gate where it stands on the line. The page server gives the Assembly
+// with its Yard Log; the page derives no state of its own beyond what each station's cycles say.
 
 import { ms } from '../format.js';
 
@@ -23,22 +22,6 @@ import { ms } from '../format.js';
  */
 export function assemblyOf(log) {
   return log?.yardLog?.assembly ?? null;
-}
-
-/**
- * The Assembly of the listing whose key is `key`, with the tree that holds it and its branch.
- * @param {any} listing
- * @param {string} key
- * @returns {{ tree: string, branch: string, entry: any } | null}
- */
-export function listedAssembly(listing, key) {
-  for (const repository of listing?.repositories ?? []) {
-    for (const tree of repository.trees ?? []) {
-      const entry = (tree.assemblies ?? []).find((each) => each.key === key);
-      if (entry) return { tree: tree.tree, branch: entry.branch, entry };
-    }
-  }
-  return null;
 }
 
 /**

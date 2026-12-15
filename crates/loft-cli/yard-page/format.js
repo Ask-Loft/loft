@@ -43,6 +43,18 @@ export function length(millis) {
 }
 
 /**
+ * A length of time that may last days, in words: `3 d 4 h` from a day on, and as `length` has it
+ * below that.
+ * @param {number} millis
+ */
+export function span(millis) {
+  const hours = Math.floor(Math.round(millis / 60_000) / 60);
+  if (hours < 24) return length(millis);
+  const rest = hours % 24;
+  return rest ? `${Math.floor(hours / 24)} d ${rest} h` : `${hours / 24} d`;
+}
+
+/**
  * A count of tokens: `950`, `12.4k`, `3.1M`.
  * @param {number} count
  */

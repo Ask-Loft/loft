@@ -1,4 +1,4 @@
-// The list of Yard Logs and what waits on the person across them.
+// The sidebar: what waits on the person across the Yard Logs, above their list, and the page's title.
 
 import { forget } from '../dom.js';
 
@@ -8,7 +8,8 @@ import { beforeEach, test } from 'node:test';
 import * as prefs from '../../../yard-page/prefs.js';
 import { parse } from '../../../yard-page/route.js';
 import * as inherited from '../../../yard-page/answers/inherited.js';
-import { sidebar, title, treeList, waitingList, welcome } from '../../../yard-page/shell/trees.js';
+import { repositoryList } from '../../../yard-page/shell/repositories.js';
+import { sidebar, title, waitingList, welcome } from '../../../yard-page/shell/trees.js';
 
 beforeEach(() => {
   forget();
@@ -40,30 +41,26 @@ function listing(more = {}) {
   };
 }
 
-test('the Yard Logs are listed by repository, then by worktree and branch', () => {
-  const list = treeList(listing(), null);
-  assert.deepEqual([...list.querySelectorAll('.repository > h2')].map((each) => each.textContent), ['shelf']);
-  assert.deepEqual([...list.querySelectorAll('.worktree > h3')].map((each) => each.textContent), ['shelf-docs']);
-  assert.deepEqual([...list.querySelectorAll('.log-item .branch')].map((each) => each.textContent), ['feat/shelf', 'docs']);
-});
-
 test('each repository is named by the top of its main worktree', () => {
-  const list = treeList(listing(), null);
-  assert.equal(list.querySelector('.repository > h2').getAttribute('title'), '/work/shelf');
+  const list = repositoryList(listing(), null);
+  const head = list.querySelector('.repository > summary');
+  assert.equal(head.querySelector('h2').textContent, 'shelf');
+  assert.equal(head.getAttribute('title'), '/work/shelf');
 });
 
-test('each listed branch shows its worktree, its name, its title and the count of blocks that wait on the person', () => {
-  const list = treeList(listing(), null);
-  const item = list.querySelector('.log-item');
-  assert.equal(item.querySelector('.branch').textContent, 'feat/shelf');
-  assert.equal(item.querySelector('.title').textContent, 'Shelves for two readers');
-  assert.equal(item.querySelector('.waiting-count').textContent, '2');
-  // The repository's main worktree is named by the repository's heading, once.
-  assert.equal(item.closest('.repository').querySelector('h2').getAttribute('title'), '/work/shelf');
+test('each listed Yard Log shows its title, or its branch where its title says no more, and gives its branch and worktree to the pointer', () => {
+  const items = [...repositoryList(listing(), null).querySelectorAll('.log-item')];
+  assert.deepEqual(items.map((item) => item.querySelector('.item-name').textContent), ['Shelves for two readers', 'docs']);
+  assert.deepEqual(items.map((item) => item.querySelector('a').getAttribute('title')), ['Shelves for two readers\nfeat/shelf\n/work/shelf', 'docs\n/work/shelf-docs']);
+});
+
+test('each listed branch gives the count of its blocks that wait on the person', () => {
+  const items = [...repositoryList(listing(), null).querySelectorAll('.log-item')];
+  assert.deepEqual(items.map((item) => item.querySelector('.waiting-count')?.textContent ?? null), ['2', null]);
 });
 
 test('choosing a listed branch opens its Yard Log at an address of its own that names its tree and branch', () => {
-  const list = treeList(listing(), null);
+  const list = repositoryList(listing(), null);
   const href = list.querySelector('.log-item a').getAttribute('href');
   assert.deepEqual(parse(href), { tree: '/work/shelf', branch: 'feat/shelf', stage: undefined, block: undefined });
 });
@@ -123,13 +120,22 @@ test('the page title gives the count of blocks that wait on the person', () => {
   assert.equal(title(listing({ count: 0 })), 'Yard');
 });
 
+test('the page title names the Yard Log shown, by its Assembly’s name or else by its title, after the count', () => {
+  const plain = { yardLog: { title: 'Shelves for two readers' } };
+  const assembly = { yardLog: { title: 'feat/shelf', assembly: { name: 'Shelves', short: 'abc123' } } };
+  assert.equal(title(listing({ count: 1 }), assembly), '(1) Shelves · Yard');
+  assert.equal(title(listing({ count: 0 }), plain), 'Shelves for two readers · Yard');
+});
+
+test('with no Yard Log shown, the page title holds the count and the word Yard alone', () => {
+  assert.equal(title(listing({ count: 1 }), null), '(1) Yard');
+  assert.equal(title(null, null), 'Yard');
+});
+
 test('a repository’s main worktree, whose folder is the repository’s own, is named once', () => {
-  const list = treeList(listing(), null);
-  const worktrees = [...list.querySelectorAll('.worktree')];
-  assert.deepEqual(
-    worktrees.map((worktree) => worktree.querySelector('h3')?.textContent ?? null),
-    [null, 'shelf-docs'],
-  );
+  const list = repositoryList(listing(), null);
+  assert.deepEqual([...list.querySelectorAll('.repository > summary h2')].map((each) => each.textContent), ['shelf']);
+  assert.ok([...list.querySelectorAll('.log-item')].every((item) => !/shelf-docs|\/work/.test(item.textContent ?? '')), 'no worktree is named in the list');
   const waits = waitingList({
     ...listing(),
     waiting: [
@@ -142,6 +148,19 @@ test('a repository’s main worktree, whose folder is the repository’s own, is
     ['feat/shelf', 'shelf'],
     ['docs', 'shelf-docs', 'shelf'],
   ]);
+});
+
+test('until the list is read, the sidebar says that the Yard Logs are loading, not that there is none', () => {
+  const list = repositoryList(null, null);
+  assert.match(list.textContent, /Loading the Yard Logs/);
+  assert.doesNotMatch(list.textContent, /No Yard Log yet/);
+  assert.match(repositoryList(listing({ repositories: [] }), null).textContent, /No Yard Log yet/);
+});
+
+test('until the list is read, the page asks for neither a session nor a choice from the list', () => {
+  const shown = welcome(null);
+  assert.match(shown.textContent, /Loading the Yard Logs/);
+  assert.doesNotMatch(shown.textContent, /Start a session|Choose/);
 });
 
 test('with Yard Logs listed and none chosen, the page asks to choose one from the list', () => {
@@ -277,7 +296,7 @@ function foldOf(list) {
 
 test('each tree lists only its current branch’s Yard Log, and the repository folds the inherited ones beneath their count', async () => {
   const asked = serving();
-  const list = treeList(listing(), null);
+  const list = repositoryList(listing(), null);
   const fold = foldOf(list);
   assert.equal(fold.querySelector('summary')?.textContent, 'Inherited (51)');
   assert.equal(fold.open, false);
@@ -288,7 +307,7 @@ test('each tree lists only its current branch’s Yard Log, and the repository f
 
 test('opened, the fold lists the inherited Yard Logs 50 at a time, and the browser keeps it open', async () => {
   const asked = serving();
-  const fold = foldOf(treeList(listing(), parse('#tree=%2Fwork%2Fshelf&branch=old-03')));
+  const fold = foldOf(repositoryList(listing(), parse('#tree=%2Fwork%2Fshelf&branch=old-03')));
   fold.open = true;
   fold.dispatchEvent(new Event('toggle'));
   await settled();
@@ -304,7 +323,7 @@ test('opened, the fold lists the inherited Yard Logs 50 at a time, and the brows
   assert.equal(items().length, 51);
   assert.equal(more.hidden, true);
   assert.equal(prefs.getJson('inherited', {})['/work/shelf'], true);
-  const again = foldOf(treeList(listing(), null));
+  const again = foldOf(repositoryList(listing(), null));
   assert.equal(again.open, true);
   await settled();
   assert.equal(again.querySelectorAll('.inherited-logs .log-item').length, 51, 'a sidebar drawn again keeps those shown');
@@ -313,7 +332,7 @@ test('opened, the fold lists the inherited Yard Logs 50 at a time, and the brows
 test('the filter lists only the inherited Yard Logs whose branch or title holds its text, whatever its case', async () => {
   const asked = serving();
   prefs.setJson('inherited', { '/work/shelf': true });
-  const fold = foldOf(treeList(listing(), null));
+  const fold = foldOf(repositoryList(listing(), null));
   await settled();
   const filter = /** @type {HTMLInputElement} */ (fold.querySelector('.inherited-filter'));
   filter.value = 'READING';
@@ -326,7 +345,7 @@ test('the filter lists only the inherited Yard Logs whose branch or title holds 
 test('a closed Yard Log is listed as closed, and an inherited one as inherited', async () => {
   serving();
   prefs.setJson('inherited', { '/work/shelf': true });
-  const fold = foldOf(treeList(listing(), null));
+  const fold = foldOf(repositoryList(listing(), null));
   await settled();
   const first = fold.querySelector('.inherited-logs .log-item');
   assert.deepEqual([...(first?.querySelectorAll('.tag') ?? [])].map((tag) => tag.textContent), ['closed', 'inherited']);
