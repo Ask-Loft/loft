@@ -170,3 +170,115 @@ test('at the width of a phone, the record and the costs fit the window and the p
   await expect(page.locator('#costs')).toBeVisible();
   expect(await scrollsSideways(page)).toBe(false);
 });
+
+/** Opens the Assembly's page and shows its graph. */
+async function openGraph(page) {
+  await page.goto(at());
+  await page.locator('.view-tab[data-view="graph"]').click();
+  await expect(page.locator('.graph-canvas')).toBeVisible();
+}
+
+/**
+ * Where in the window the graph says it draws `name`, or null where it draws no such thing: the
+ * pointer is moved over the canvas until the tip is headed by it, and off it again.
+ */
+function drawnAt(page, name) {
+  return page.evaluate((named) => {
+    const canvas = document.querySelector('.graph-canvas');
+    const tip = document.querySelector('.graph-tip');
+    const box = canvas.getBoundingClientRect();
+    const move = (type, x, y) => canvas.dispatchEvent(new MouseEvent(type, { clientX: x, clientY: y }));
+    let found = null;
+    for (let y = box.top + 4; !found && y < box.bottom; y += 4) {
+      for (let x = box.left + 4; !found && x < box.right; x += 6) {
+        move('mousemove', x, y);
+        if (!tip.hidden && tip.querySelector('strong').textContent === named) found = { x, y };
+      }
+    }
+    move('mouseleave', 0, 0);
+    return found;
+  }, name);
+}
+
+test('resting the pointer on a task in the graph says its title in full beside it, within the window, and picking it opens the timeline at the task', async ({ page }) => {
+  // The graph draws a stage once it started: the agent carries on from Specify to Build.
+  write([{ id: 'specify', kind: 'stage', title: 'specify', status: 'done' }, { id: 'build', kind: 'stage', title: 'build', status: 'active' }]);
+  await openGraph(page);
+  await expect(page.locator('.assembly-line, .station-record')).toHaveCount(0);
+  const task = await drawnAt(page, 'Store the shelf');
+  expect(task).not.toBeNull();
+  const tip = page.locator('.graph-tip');
+  await expect(tip).toBeHidden();
+  await page.mouse.move(task.x + 3, task.y + 3);
+  await expect(tip.locator('strong')).toHaveText('Store the shelf');
+  const box = await tip.boundingBox();
+  const { width, height } = page.viewportSize();
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.y).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(width);
+  expect(box.y + box.height).toBeLessThanOrEqual(height);
+  await page.mouse.click(task.x + 3, task.y + 3);
+  await expect(page.locator('.view-tab[data-view="timeline"]')).toHaveAttribute('aria-current', 'page');
+  const row = page.locator('.task-item.is-picked');
+  await expect(row).toHaveCount(1);
+  await expect(row).toContainText('Store the shelf');
+  await expect(row.locator('summary').first()).toBeInViewport();
+});
+
+test('the graph fits the width of the page and the height the window leaves, is laid out again as the window is resized, and never scrolls sideways', async ({ page }) => {
+  await openGraph(page);
+  const holder = page.locator('.graph-holder');
+  const room = () => holder.evaluate((element) => {
+    const canvas = element.querySelector('canvas').getBoundingClientRect();
+    const box = element.getBoundingClientRect();
+    const { clientWidth, scrollWidth, clientHeight, scrollHeight } = element;
+    return { wide: canvas.width - clientWidth, over: [scrollWidth - clientWidth, scrollHeight - clientHeight], beneath: window.innerHeight - box.bottom };
+  });
+  for (const [width, height] of [[1280, 900], [1920, 1080], [900, 700]]) {
+    await page.setViewportSize({ width, height });
+    const where = `in a window of ${width} by ${height}`;
+    await expect.poll(async () => Math.abs((await room()).wide), where).toBeLessThanOrEqual(1);
+    const { over, beneath } = await room();
+    expect(over, where).toEqual([0, 0]);
+    expect(beneath, where).toBeGreaterThanOrEqual(0);
+    expect(beneath, where).toBeLessThanOrEqual(60);
+    expect(await scrollsSideways(page), where).toBe(false);
+  }
+});
+
+test('the graph is drawn in the colors of the scheme the browser asks for, and again in the other’s when it asks for that', async ({ page }) => {
+  /** The color of the canvas beneath the words of the head of Order, and that of the page's ground. */
+  const colors = (head) => page.evaluate(({ x, y }) => {
+    const canvas = document.querySelector('.graph-canvas');
+    const box = canvas.getBoundingClientRect();
+    const ratio = canvas.width / box.width;
+    const drawn = canvas.getContext('2d').getImageData((x - box.left) * ratio, (y + 40 - box.top) * ratio, 1, 1).data;
+    const ground = document.body.appendChild(document.createElement('i'));
+    ground.style.color = 'var(--canvas)';
+    const page = getComputedStyle(ground).color;
+    ground.remove();
+    return { drawn: `rgb(${drawn[0]}, ${drawn[1]}, ${drawn[2]})`, page };
+  }, head);
+  await page.emulateMedia({ colorScheme: 'light' });
+  await openGraph(page);
+  const head = await drawnAt(page, 'Order');
+  await expect.poll(async () => { const { drawn, page: ground } = await colors(head); return drawn === ground; }).toBe(true);
+  const light = (await colors(head)).drawn;
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await expect.poll(async () => { const { drawn, page: ground } = await colors(head); return drawn === ground; }).toBe(true);
+  expect((await colors(head)).drawn).not.toBe(light);
+});
+
+test('a task an agent lists shows in the open graph within 2 seconds, and a stage of more tasks than the window has room for scrolls down within the graph', async ({ page }) => {
+  await openGraph(page);
+  expect(await drawnAt(page, 'Import a shelf')).toBeNull();
+  const listed = (id, title) => ({ id, kind: 'task', stage: 'build', title, state: 'open', detail: 'One table.', serves: [REQUIREMENT] });
+  write([listed('import', 'Import a shelf')]);
+  await expect.poll(() => drawnAt(page, 'Import a shelf'), { timeout: LIVE }).not.toBeNull();
+  write(Array.from({ length: 400 }, (_, index) => listed(`shelf-${index}`, `Shelf number ${index}`)));
+  await page.setViewportSize({ width: 760, height: 420 });
+  const holder = page.locator('.graph-holder');
+  await expect.poll(() => holder.evaluate((element) => element.scrollHeight - element.clientHeight)).toBeGreaterThan(0);
+  expect(await holder.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
+  expect(await scrollsSideways(page)).toBe(false);
+});

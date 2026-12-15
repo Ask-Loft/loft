@@ -202,7 +202,7 @@ function drawLog(route, shown, head, main) {
   };
   // A change drawn again leaves the list and the pane where they were scrolled; only a stage, a
   // block or a spec node chosen anew, or another view or Yard Log, moves them.
-  const aim = JSON.stringify([shown.tree, shown.branch, route.station ?? null, route.stage ?? null, route.block ?? null, route.node ?? null, prefs.view()]);
+  const aim = JSON.stringify([shown.tree, shown.branch, route.station ?? null, route.stage ?? null, route.block ?? null, route.node ?? null, prefs.view(Boolean(assembly))]);
   const arriving = aim !== aimed;
   const context = {
     tree: shown.tree,
@@ -223,6 +223,7 @@ function drawLog(route, shown, head, main) {
     onChoose: (/** @type {string} */ stage, /** @type {string | undefined} */ block) => go({ stage, block }),
     onWaiting: openWaiting,
     place: placeOf(state.listing, shown.tree),
+    isAssembly: Boolean(assembly),
     station: route.station,
     cycle: route.cycle,
     // Each station picked folds the intent and the spec diff again. The pick of the station
@@ -271,9 +272,10 @@ function drawLog(route, shown, head, main) {
   drawAll(main);
   settle(main);
   const sameLog = scrolled.log === JSON.stringify([shown.tree, shown.branch]);
-  if (route.block && prefs.view() === 'timeline') pick(route.block, arriving);
+  const isTimeline = prefs.view(Boolean(assembly)) === 'timeline';
+  if (route.block && isTimeline) pick(route.block, arriving);
   if (sameLog) restoreScroll(main, scrolled, !arriving);
-  if (arriving && prefs.view() === 'timeline') {
+  if (arriving && isTimeline) {
     if (route.node) reveal(`node-${route.node}`);
     if (route.block) reveal(`block-${route.block}`);
   }
