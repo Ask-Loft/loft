@@ -6,7 +6,7 @@ Loft is multiplayer agentic development, open source. Product, architecture, eng
 build each change together with their agents, in sync on one spec in your repository.
 
 - **Open source**, Apache-2.0, with no server to set up.
-- **Works with Claude Code and Codex**, as one plugin.
+- **Works with Claude Code and Codex**, through a plugin for each.
 - **Your spec and your record stay in your repository**, versioned with your code.
 
 ```sh
@@ -31,8 +31,8 @@ bottleneck:
 
 | | Ends | What the team shares |
 | --- | --- | --- |
-| **One agreement** | The rework loop | A structured spec of features, requirements, acceptance criteria and decisions, in `spec/`. The team approves each change to it, and the agent cannot edit code until it is approved. Every agent builds from it. |
-| **One record** | The late surprise | Each branch's Yard Log, in `.yard/`, keeps every question, answer, plan and approval with the work. Pull a teammate's branch and your agent already knows what was decided and why. |
+| **One agreement** | The rework loop | A structured spec of features, requirements, acceptance criteria and decisions, in `spec/`. The team approves each change to it, and by default the plugin refuses the agent's code edits until it is approved. Every agent builds from it. |
+| **One record** | The late surprise | Each branch's Yard Log, committed with the work in `.yard/`, keeps every question, answer, plan and approval. Pull a teammate's branch and your agent already knows what was decided and why. |
 | **One proof** | The review queue | Each acceptance criterion links to the tests that prove it, in `loft.trace.yaml`. Review starts from what was agreed and what proved it, then reads the diff. |
 
 ### Three ways to build with agents
@@ -95,7 +95,9 @@ Install the loft command line and set up Loft in a new folder for an idea of min
 ```
 
 Setting up runs `loft init`, registers Loft's merge driver for the clone, and commits the skill
-and settings, so everyone who works on the project gets them too.
+and settings, so everyone who works on the project gets them too. Then start a new agent session
+in that repository, or in the new idea's folder: the plugin loads the Yard as a session starts
+there, and every approval after that goes through it.
 
 ### 3. Publish it to hosted Loft (optional)
 
@@ -105,17 +107,25 @@ it. On the free plan, what you publish is public.
 
 ### By hand
 
-Prefer to run each command yourself?
+Prefer to run each command yourself? From crates.io, with Rust 1.97 or newer:
 
 ```sh
-npm install --save-dev @ask-loft/loft      # a prebuilt binary, in a project that uses npm
-cargo install --locked loft-cli            # or from crates.io; needs Rust 1.97 or newer
-loft init                                  # an empty spec here, and the agent skill beside it
-loft merge-driver --install                # Loft's merge driver for spec/ and .yard/, in this clone
+cargo install --locked loft-cli
+loft init                     # an empty spec here, and the agent skill beside it
+loft merge-driver --install   # Loft's merge driver for spec/ and .yard/, in this clone
+```
+
+In a project that uses npm, the prebuilt binary runs through `npx`, and git needs that command to
+start the merge driver:
+
+```sh
+npm install --save-dev @ask-loft/loft
+npx --no-install loft init
+npx --no-install loft merge-driver --install --command "npx --no-install loft"
 ```
 
 Inside a Claude Code session, `/plugin marketplace add Ask-Loft/loft`, then
-`/plugin install loft@ask-loft`, adds the plugin. Every command is in
+`/plugin install loft@ask-loft`, adds the plugin. The commands are in
 [docs/commands.md](docs/commands.md).
 
 Found a problem? [Open a GitHub issue](https://github.com/Ask-Loft/loft/issues) with the version
@@ -134,7 +144,7 @@ for a person at each gate.
    both pass.
 2. **Approve the spec change.** Each change to `spec/` comes to you for approval before it is
    committed, drawn on the Yard page. Approve it, or reject it with what to change. Until it is
-   approved, the agent cannot edit code.
+   approved, the plugin refuses the agent's code edits, at its default level.
 
    <picture>
      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Ask-Loft/loft/main/docs/images/spec-change-dark.png">
@@ -144,8 +154,8 @@ for a person at each gate.
 ### Build: only what was approved
 
 3. **Approve the plan.** The agent works out the build from the criteria you approved: which
-   criteria each step meets and which tests will show it. You approve the plan before any code
-   is written.
+   criteria each step meets and which tests will show it. You approve the plan before the build
+   starts.
 4. **Watch the build.** The agent works test-first, step by step. Its tasks, the questions it
    still has and, where your agent reports them, the tokens each step takes show up live on the
    Yard page.
@@ -160,8 +170,8 @@ for a person at each gate.
    (`RQ-12`, `AC-40`) and writes the lock that makes this state the agreed spec. CI checks it
    with `loft verify`.
 
-A named person holds every gate; building alone, you hold them all. Nothing is merged, pushed or
-published until that person says so.
+A person approves at every gate; building alone, you hold them all. Nothing is merged, pushed or
+published until a person says so.
 
 Why not edit the YAML yourself? A change rarely stays in one place: a reworded rule, a split
 Requirement or a new decision touches criteria, edges and citations elsewhere. The agent follows
@@ -188,10 +198,16 @@ someone else has published first, `loft pull` brings your tree up to date. More 
 
 ## Coming from OpenSpec?
 
-Keep the habit. OpenSpec serves one builder and one agent; Loft adds the team: gates held by named
-roles, a record of each decision and proof for each criterion. Your OpenSpec specs import into
-Loft, so the team keeps what it has written. Say: "Import our OpenSpec specs into Loft and adopt
-them." The agent reads what the import found, gives each Feature its Components, rewrites the
+Keep the habit. OpenSpec serves one builder and one agent; Loft adds the team: gates before the
+code, a record of each decision and proof for each criterion. Your OpenSpec specs import into Loft,
+so the team keeps what it has written. The import writes a new `spec/`, so give your agent this
+request in place of the setup request:
+
+```text
+Install the loft command line, import our OpenSpec specs into Loft, and adopt them.
+```
+
+The agent reads what the import found, gives each Feature its Components, rewrites the
 criteria, links the tests, and keeps an OpenSpec copy up to date while the team switches.
 
 | Command | What it does |
@@ -206,10 +222,10 @@ team cannot read.
 
 | | |
 | --- | --- |
-| **Open source** | The spec format, the plugin and the Yard are Apache-2.0. |
+| **Open source** | Loft's own code, the spec format, the plugins and the Yard, is Apache-2.0; what it vendors keeps its own license. |
 | **In your repository** | The spec lives in `spec/` and the record in `.yard/`, versioned with your code. |
 | **With your agents** | Claude Code and Codex, under your own accounts and their data terms. The spec belongs to neither. |
-| **Telemetry you can switch off** | `loft` sends one small event at the end of most commands, never your spec, code or names. |
+| **Telemetry you can switch off** | What `loft` sends, and how to switch it off, is [below](#telemetry-and-the-update-check). |
 
 ### Telemetry and the update check
 
@@ -228,9 +244,9 @@ machine. The Claude Code plugin runs `loft` with both off.
 ## The Yard
 
 The Yard is the review page, at <http://127.0.0.1:7411/>. It shows every branch's Yard Log on
-your machine, live, and what waits on you comes first. Answer there or in your agent's own
-dialog: in Claude Code, whichever you answer first counts, and the other closes. Each branch's
-Yard Log is committed with its work, so a teammate who pulls the branch, and their agent, see how
+your machine, live, and what waits on you comes first. In Claude Code, answer there or in Claude
+Code's own dialog: whichever you answer first counts, and the other closes. In Codex, answer on the
+page. Each branch's Yard Log is committed with its work, so a teammate who pulls the branch, and their agent, see how
 it was planned, what was asked and what was decided. More in [docs/yard.md](docs/yard.md).
 
 ## More
@@ -238,7 +254,7 @@ it was planned, what was asked and what was decided. More in [docs/yard.md](docs
 | Page | What it covers |
 | --- | --- |
 | [Yard](docs/yard.md) | The page, answering, Claude Code and Codex, several agents on one stage |
-| [Commands](docs/commands.md) | Every `loft` command, the agent skill, exit codes and JSON output |
+| [Commands](docs/commands.md) | The `loft` commands, the agent skill, exit codes and JSON output |
 | [Publishing and merging](docs/publishing.md) | Labels and the lock, connecting to a Loft server, the merge driver, two publishes that meet |
 | [Tracing](docs/tracing.md) | Linking tests to criteria with `loft.trace.yaml` and `loft reconcile` |
 | [Telemetry](docs/telemetry.md) | What `loft` sends, the update check, and how to switch both off |
