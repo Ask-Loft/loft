@@ -4,7 +4,7 @@ name: "Stay out of a repository that does not use Loft"
 body: |
   A person may enable the Loft plugin for themselves rather than for one project, and Claude Code and Codex then run its hooks, its mod and its `yard` skill in every repository they open. A repository that does not use Loft gets nothing from Yard Client: no briefing that steers the agent to Yard, no Yard Log, no page server and no file. So Yard Client acts only for an agent whose working tree uses Loft, and leaves every other session as it would be without the plugin.
 
-  A working tree shows that it uses Loft by what it holds: the Format's tree or its lock, or Yard Log of any branch. Yard Log needs no specification, so a repository that keeps only Yard Log uses Loft as well. A repository that ignores `.yard/` holds no Yard Log in a fresh worktree or clone; its specification shows it there, and where it has none, `loft.yard` in git's configuration, which every worktree of a repository shares, turns Yard Client on.
+  A working tree shows that it uses Loft by what it holds: the Format's tree or its lock, or Yard Log of any branch. Yard Log needs no specification, so a repository that keeps only Yard Log uses Loft as well. A repository that ignores `.yard/` holds no Yard Log in a fresh worktree or clone; its specification shows it there, and where it has none, `loft.yard` in git's configuration, which every worktree of a repository shares, turns Yard Client on. A repository that uses Loft and wants Yard Client only where the person asks for it sets `loft.yard` to `request`, as "Wait until a session asks for Yard" states.
 realizes:
   - 01a16469-559e-73c4-85f2-71afd78c6e3e
   - 01a1787c-f7fc-7749-a978-1a96e6c41c4a
@@ -35,7 +35,7 @@ requirements:
       - key: 01a21c5b-c155-757a-af09-34a047bc7dd3
         name: "A session that continues, after `/clear` or a resume, a session Yard Client served is served from its start, whatever its directory holds."
       - key: 01a21c37-045d-7584-a2b8-5794348b1183
-        name: "Where the agent's directory shows that it uses Loft, the check runs no git command."
+        name: "Where the agent's directory shows that it uses Loft, the check asks git for nothing but `loft.yard`, and for nothing at all in a session that asked for Yard or wrote Yard Log."
   - key: 01a21c37-045d-7584-a2b8-57955f08bc4f
     statement:
       form: optional
@@ -50,9 +50,9 @@ requirements:
       - key: 01a21c37-045d-7584-a2b8-5798aacd5fab
         name: "A value of `loft.yard` that git reads as false, or none, turns nothing on."
       - key: 01a21c5b-c155-757a-af09-34a1760be972
-        name: "A value of `loft.yard` that git reads as no boolean turns nothing on."
+        name: "A value of `loft.yard` that git reads as no boolean, and that is not `request`, turns nothing on."
       - key: 01a21c37-045d-7584-a2b8-57993562a19b
-        name: "The configuration is read only where the working tree shows nothing."
+        name: "What the working tree holds shows that it uses Loft before `loft.yard` does, and a `loft.yard` of false turns nothing off."
   - key: 01a21c37-045d-7584-a2b8-579a55b4c3f5
     statement:
       form: state_driven
