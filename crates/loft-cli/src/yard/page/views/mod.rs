@@ -17,6 +17,7 @@ use std::path::Path;
 
 use loftspec::change::publish::{ReadTree, RepoState};
 use loftspec::identity::Key;
+use loftspec::model::document::Document;
 use loftspec_store::repository::{GitCommand, MergeBase, Repository as _};
 use serde_json::{Value, json};
 use yardlog::Time;
@@ -33,9 +34,7 @@ use crate::tree::{base, check, status};
 /// with its key, its label and its name, in the order of their keys; none where the tree holds no
 /// specification that reads.
 pub fn named(tree: &Path, keys: &BTreeSet<Key>) -> Option<Value> {
-    let opened = Opened::open(tree).ok()?;
-    let read = ReadTree::read(&opened.files).ok()?;
-    let Value::Object(named) = graph::named(read.document(), keys) else {
+    let Value::Object(named) = in_document(tree, |document| graph::named(document, keys))? else {
         return None;
     };
     let nodes = named.into_iter().map(|(key, mut node)| {
@@ -43,6 +42,21 @@ pub fn named(tree: &Path, keys: &BTreeSet<Key>) -> Option<Value> {
         node
     });
     Some(Value::Array(nodes.collect()))
+}
+
+/// Each node and decision whose key is one of `keys` that the specification under `tree` holds,
+/// with each node above one of them and the criteria of each Requirement among them, as the page
+/// places them; none where the tree holds no specification that reads.
+pub fn around(tree: &Path, keys: &BTreeSet<Key>) -> Option<Value> {
+    in_document(tree, |document| graph::around(document, keys)).map(Value::Array)
+}
+
+/// What `read` gives of the specification under `tree`; none where the tree holds none that
+/// reads.
+fn in_document<T>(tree: &Path, read: impl FnOnce(&Document) -> T) -> Option<T> {
+    let opened = Opened::open(tree).ok()?;
+    let held = ReadTree::read(&opened.files).ok()?;
+    Some(read(held.document()))
 }
 
 /// Computes the `loft` views of a batch over the tree under `tree`, the directory the command

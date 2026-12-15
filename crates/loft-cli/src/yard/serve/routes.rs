@@ -147,8 +147,8 @@ fn respond(server: &Server, request: &Request, reached: Reached) -> Response {
         }
         ("GET", "/api/log") => logs::read(
             home,
-            request.param("tree"),
-            request.param("branch"),
+            &server.sessions,
+            (request.param("tree"), request.param("branch")),
             server.port,
         ),
         ("POST", "/api/answer") => logs::answer(home, &server.sessions, &request.body, server.port),

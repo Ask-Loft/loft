@@ -25,6 +25,7 @@ use crate::yard::caller::{Caller, Continuations, LastRead};
 use crate::yard::failure::{self, Failure};
 use crate::yard::page::briefing::{Where, briefing};
 use crate::yard::page::render_log::{Selection, closed_by, root, stages, submissions};
+use crate::yard::page::views;
 use crate::yard::session::{session_files, totals};
 use crate::yard::working_tree::{Follows, target};
 
@@ -198,11 +199,9 @@ fn pauses(held: &Held) -> Vec<(u64, Option<String>)> {
         .collect()
 }
 
-/// The spec nodes the tasks of the Assembly Yard Log holds serve and its decisions bear on, each
-/// with its label and name as the specification under `dir` holds it, by its key (the Features
-/// "Work through the tasks" and "Record who took each decision"); none for a plain Yard Log, nor
-/// where no task or decision names a node.
-fn nodes(held: &Held, dir: &Path) -> Option<Value> {
+/// The keys of the spec nodes the tasks of the Assembly Yard Log holds serve and its decisions
+/// bear on; none for a plain Yard Log, nor where no task or decision names a node.
+pub fn named_nodes(held: &Held) -> Option<BTreeSet<Key>> {
     let log = log_of(held).filter(|log| log.assembly().is_some())?;
     let keys: BTreeSet<Key> = log
         .blocks()
@@ -213,9 +212,14 @@ fn nodes(held: &Held, dir: &Path) -> Option<Value> {
         })
         .copied()
         .collect();
-    (!keys.is_empty())
-        .then(|| crate::yard::page::views::named(dir, &keys))
-        .flatten()
+    (!keys.is_empty()).then_some(keys)
+}
+
+/// The spec nodes the Assembly Yard Log holds names, each with its label and name as the
+/// specification under `dir` holds it, by its key (the Features "Work through the tasks" and
+/// "Record who took each decision").
+fn nodes(held: &Held, dir: &Path) -> Option<Value> {
+    views::named(dir, &named_nodes(held)?)
 }
 
 /// Whether the branch moved since the latest of `pauses` made after the agent's last read

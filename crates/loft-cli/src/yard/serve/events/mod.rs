@@ -18,6 +18,7 @@ pub mod activity;
 mod arrival;
 pub mod consulted;
 pub mod newest;
+mod steps;
 
 use std::collections::{BTreeMap, HashMap};
 use std::path::PathBuf;
@@ -40,6 +41,7 @@ use crate::yard::session::{session_files, totals};
 use activity::Activity;
 use arrival::{Arrival, Finding, Lasts, LogAt, arrivals, open_at, open_on, working_dir};
 use newest::Newest;
+use steps::{Asked, Steps, Told};
 
 /// What one session keeps in one branch's Yard Log.
 #[derive(Default)]
@@ -67,6 +69,8 @@ struct SessionKept {
     last: HashMap<Who, LogAt>,
     /// What the session spent before any Yard Log kept one of its events.
     held: Held,
+    /// What its agents did for each task of an Assembly, whichever Yard Log keeps their events.
+    steps: Steps,
 }
 
 impl SessionKept {
@@ -166,6 +170,7 @@ fn replay(home: &Home, session: &str) -> SessionKept {
         kept.describe(&logged.event);
         let at = (logged.tree.to_owned(), logged.branch.to_owned());
         kept.kept_at(&logged.event, &at);
+        kept.steps.take(&logged.event, logged.toward().task());
         kept.logs.entry(at).or_default().apply(
             &logged.event,
             logged.toward(),
@@ -276,6 +281,23 @@ impl Sessions {
                 "stages": stages,
             }),
         )
+    }
+
+    /// The steps of each task of the Assembly `log`, a Yard Log with its token sums as the page
+    /// reads it, from the event logs of its sessions on this machine; a session that ran on
+    /// another has none here.
+    pub fn steps(&self, home: &Home, log: &Value) -> Value {
+        let asked = Asked::of(log);
+        let mut told = Told::default();
+        let mut kept = self.lock();
+        for (host, session) in asked.sessions() {
+            let key = yardlog::actor::identity::session_key(host, session);
+            if home.events(&key).is_file() {
+                let steps = &loaded(&mut kept, home, &key).steps;
+                told.add(steps, (host, session), &asked);
+            }
+        }
+        told.json()
     }
 
     /// The Yard Log that kept each agent's last event, for each session `events` names, as the
@@ -416,6 +438,7 @@ fn keep(
         .keep(event.receipt.as_ref(), arrival.stage.as_deref());
     session.describe(event);
     session.kept_at(event, &place_key);
+    session.steps.take(event, arrival.toward().task());
     let kept = session.logs.entry(place_key).or_default();
     let more = kept.apply(
         event,

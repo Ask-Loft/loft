@@ -4,7 +4,7 @@
 export const PLAN_APPROVAL = "Approving authorizes the planned work, subject to the agent's mode and permissions.";
 
 /**
- * @typedef {{ labels: string[], words?: string, ownWordsSelected?: boolean }} Answer
+ * @typedef {{ labels: string[], words?: string, ownWordsSelected?: boolean, ownWordsOpen?: boolean }} Answer
  * @typedef {{ verdict: 'approved' | 'rejected', reason?: string }} Verdict
  * @typedef {Record<string, Answer>} Draft
  */
@@ -70,6 +70,38 @@ export function say(draft, block, words) {
 }
 
 /**
+ * Whether the field of the person's own words for a question is open: as the person last left it,
+ * else while they are selected or hold text.
+ * @param {Answer} answer
+ */
+export function ownWordsOpen(answer) {
+  return answer.ownWordsOpen ?? (answer.ownWordsSelected === true || Boolean(answer.words));
+}
+
+/**
+ * The draft with the field of the person's own words for the question `block` opened.
+ * @param {Draft} draft
+ * @param {any} block
+ * @returns {Draft}
+ */
+export function openOwnWords(draft, block) {
+  const answer = answerOf(draft, block.key);
+  return { ...draft, [block.key]: { ...answer, ownWordsOpen: true } };
+}
+
+/**
+ * The draft with the person's own words for the question `block` canceled: not chosen and their
+ * field closed, the options chosen and the words the person typed kept.
+ * @param {Draft} draft
+ * @param {any} block
+ * @returns {Draft}
+ */
+export function cancelOwnWords(draft, block) {
+  const answer = answerOf(draft, block.key);
+  return { ...draft, [block.key]: { ...answer, ownWordsSelected: false, ownWordsOpen: false } };
+}
+
+/**
  * The draft with the question `block`'s choice cleared: none of its options and not its own words
  * chosen, the words the person typed kept.
  * @param {Draft} draft
@@ -126,6 +158,16 @@ export function readyToSend(draft, questions) {
 }
 
 /**
+ * How many of the questions of a submission have an answer, out of how many it asks.
+ * @param {Draft} draft
+ * @param {any[]} questions
+ */
+export function answeredCount(draft, questions) {
+  const asked = questions.filter((block) => block.kind === 'question');
+  return { answered: asked.filter((block) => isAnswered(draft, block)).length, asked: asked.length };
+}
+
+/**
  * The answers to send for `questions`, as the page server takes them.
  * @param {Draft} draft
  * @param {any[]} questions
@@ -166,7 +208,7 @@ export function verdictToSend(block, verdict, reason, station) {
  * @returns {{ id: string, title: string }[]}
  */
 export function rejectionStations(log, block) {
-  const stations = log?.assembly?.line?.stations ?? [];
+  const stations = log?.yardLog?.assembly?.line?.stations ?? [];
   const stage = (log?.stages ?? []).find((held) => (held.blocks ?? []).some((child) => child.key === block.key));
   const own = stage?.version?.body?.station;
   const at = stations.findIndex((station) => station.id === own);

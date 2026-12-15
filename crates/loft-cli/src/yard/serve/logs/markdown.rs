@@ -62,8 +62,11 @@ pub fn to_inline_html(markdown: &str) -> Option<String> {
 }
 
 /// Gives each Markdown field of every version of every block and stage in a read document its
-/// HTML beside it.
+/// HTML beside it, and the name of each spec node its Assembly gives.
 pub fn render_document(document: &mut Value) {
+    if let Some(nodes) = document.pointer_mut("/yardLog/assembly/nodes") {
+        render_names(nodes);
+    }
     let Some(stages) = document.get_mut("stages").and_then(Value::as_array_mut) else {
         return;
     };
@@ -268,6 +271,17 @@ mod tests {
         );
         assert!(feature["criteria"][1].get("nameHtml").is_none());
         assert_eq!(feature["name"], "`loft merge-driver`");
+    }
+
+    #[test]
+    fn the_name_of_each_spec_node_an_assembly_gives_gets_its_html() {
+        let mut document = serde_json::json!({"stages": [], "yardLog": {"assembly": {
+            "nodes": [{"key": "k1", "kind": "criterion", "name": "It exits `0`."}]
+        }}});
+        render_document(&mut document);
+        let node = &document["yardLog"]["assembly"]["nodes"][0];
+        assert_eq!(node["nameHtml"], "It exits <code>0</code>.");
+        assert_eq!(node["name"], "It exits `0`.");
     }
 
     #[test]

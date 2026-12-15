@@ -1,11 +1,11 @@
 // An Assembly's costs: the tokens view of its Yard Log with the breakdowns an Assembly adds. The
 // four counts in all, then one table: by station with each cycle beneath its station's sum, by
-// gate with each round beneath and the requests under no gate, by stage, by task and under no
-// task, by spec node, each agent apart, by model and provider, by session, and while waiting on
-// the person; beneath it, apart from every sum, what the sessions spent before the Assembly
-// started; then every other count the hosts reported, a count none reported as not reported;
-// and what the costs leave out. Every sum is the page server's: the page adds no counts itself.
-// Opened at a cycle, the costs mark that cycle's row.
+// gate with each round beneath and the requests under no gate, by stage, by task with its steps
+// beneath and under no task, by spec node, each agent apart, by model and provider, by session,
+// and while waiting on the person; beneath it, apart from every sum, what the sessions spent
+// before the Assembly started; then every other count the hosts reported, a count none reported
+// as not reported; and what the costs leave out. Every sum is the page server's: the page adds no
+// counts itself. Opened at a cycle, the costs mark that cycle's row.
 
 import { h } from '../dom.js';
 import { count, hostName, when } from '../format.js';
@@ -15,6 +15,7 @@ import { gatedBlock, nodesOf } from './records.js';
 import { COUNTERS, any } from '../activity/token-counts.js';
 import { named } from '../loft/index.js';
 import { agentName, breakdowns, sessionName, spentBefore, totals } from '../activity/tokens.js';
+import { elsewhere, taskSteps } from './build/steps.js';
 
 /** The counters a host may report beside the four counts, with their words. */
 const OTHERS = [
@@ -77,13 +78,18 @@ function byGate(log, sums) {
 }
 
 /**
- * By task, each by its title, then the requests under no task.
+ * By task, each by its title with the steps its tokens went to beneath it, where this machine keeps
+ * them, then the requests under no task.
  * @param {any} log
  * @param {any} sums
  */
 function byTask(log, sums) {
   const blocks = blocksByKey(log);
-  const rows = (sums.tasks ?? []).map((/** @type {any} */ task) => [blocks.get(task.task)?.version.body.title ?? task.task, task.tokens]);
+  const kept = new Set((log.taskSteps ?? []).map((/** @type {any} */ each) => each.task));
+  const rows = (sums.tasks ?? []).flatMap((/** @type {any} */ task) => [
+    [blocks.get(task.task)?.version.body.title ?? task.task, task.tokens],
+    ...(kept.has(task.task) ? [[taskSteps(log, task.task, { name: 'cost-steps', open: false }), null, 'steps-row']] : []),
+  ]);
   if (sums.noTask && any(sums.noTask)) rows.push([h('span', { class: 'no-stage' }, 'Under no task'), sums.noTask]);
   return rows;
 }
@@ -172,6 +178,7 @@ export function costsView(log, assembly, picked) {
     partialNote(log, sums) ?? '',
     totals(sums.all ?? {}, sums.notCounted),
     breakdowns(groups, sums.all ?? {}, { marked: true }),
+    elsewhere(log) ?? '',
     spentBefore(sums.before ?? [], 'Before the Assembly started, in none of the sums above') ?? '',
     otherCounts(sums.others),
     leftOut,

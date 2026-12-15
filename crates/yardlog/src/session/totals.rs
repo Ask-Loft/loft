@@ -166,6 +166,15 @@ pub struct Toward<'a> {
     pub placed: Option<&'a Placed>,
 }
 
+impl<'a> Toward<'a> {
+    /// The key of the task of an Assembly a request counts toward, where its agent had one
+    /// active.
+    #[must_use]
+    pub fn task(&self) -> Option<&'a str> {
+        self.placed?.task.as_deref()
+    }
+}
+
 /// What counted toward one stage: in all, and by agent.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 struct Stage {

@@ -1,20 +1,23 @@
 // The two documents above every station's record, which the rest of the work answers to: the
 // Assembly's intent, in the state it has reached, and once the agent has sent it, the spec diff
 // that serves the gate spec approved, with its counts by kind, its blast radius apart, the state
-// root and the commit that pin it, and each earlier version with its outcome. A document waiting
-// on the person offers the control that opens it to approve or reject; the page starts no work.
-// Each document is a fold whose summary holds its title and its state: open while no station is
-// picked, and folded by each station the person picks, until they open it again.
+// root and the commit that pin it, and each earlier version with its outcome. Each is a card headed
+// by a line of its title, its state, and when and who decided it. A document waiting on the person
+// is shown whole, the bar that approves or rejects it in place at its foot; the page starts no work.
+// A decided one shows its opening until the person shows the whole of it, which the page keeps
+// until the next station picked.
 
 import { h, html } from '../dom.js';
 import { count, when, who } from '../format.js';
 import * as kept from '../kept.js';
-import { answerable, blocksByKey, decidedVersions } from '../activity/yard-log.js';
-import { gatedBlock, sentOf, standingOf } from './records.js';
+import { decidedVersions } from '../activity/yard-log.js';
+import { decisionBar } from '../activity/decision-bar.js';
+import { icon } from '../activity/blocks.js';
+import { gatedBlock, sentOf, specDiffShown, specDiffVersion, standingOf } from './records.js';
 import { loftView, named, tag } from '../loft/index.js';
 
 /**
- * @typedef {import('../activity/log.js').LogContext & { station?: string, onWaiting?: (block?: string) => void }} DocumentContext
+ * @typedef {import('../activity/log.js').LogContext & { station?: string }} DocumentContext
  */
 
 /**
@@ -31,49 +34,136 @@ function picksPath(log) {
 const DOCUMENTS = ['intent', 'spec-diff'];
 
 /**
- * Folds the intent and the spec diff again, as a station the person picks on the line does:
- * whatever of them the person opened since the last pick is forgotten.
+ * Folds the intent and the spec diff to their openings again, as a station the person picks on the
+ * line does: whichever of them the person showed whole since the last pick is forgotten.
  * @param {any} log
  */
 export function foldDocuments(log) {
   const path = picksPath(log);
   if (!path) return;
   kept.set(path, kept.get(path, 0) + 1, 0);
-  // The pick is the person's own act, so the documents fold although they lie open on the screen.
-  kept.close(...DOCUMENTS.map((name) => documentFold(log, name, true).path ?? ''));
+  // The pick is the person's own act, so the documents fold although they lie whole on the screen.
+  kept.close(...DOCUMENTS.map((name) => documentFold(log, name).path ?? ''));
 }
 
 /**
- * The fold of the document `name`: open while no station is picked, else folded until the person
- * opens it, which the page keeps until the next station picked.
+ * Has the next draw show the spec diff whole, as the person who picks a node of it asks.
+ * @param {any} log
+ */
+export function showSpecDiff(log) {
+  const { path, open, basis } = documentFold(log, 'spec-diff');
+  if (path) kept.set(path, true, open, basis);
+}
+
+/**
+ * The fold of the document `name`: to its opening until the person shows it whole, which the page
+ * keeps until the next station picked.
  * @param {any} log
  * @param {string} name
- * @param {boolean} picked
  * @returns {{ path: string | null, open: boolean, basis?: string }}
  */
-function documentFold(log, name, picked) {
+function documentFold(log, name) {
   const key = log?.yardLog?.key;
-  if (!key) return { path: null, open: !picked };
-  if (!picked) return { path: `${key}/${name}`, open: true };
+  if (!key) return { path: null, open: false };
   const picks = picksPath(log);
-  return { path: `${key}/${name}/picked`, open: false, basis: `pick-${picks ? kept.get(picks, 0) : 0}` };
+  return { path: `${key}/${name}`, open: false, basis: `pick-${picks ? kept.get(picks, 0) : 0}` };
 }
 
 /**
- * A document as a fold, its title and its state in the summary and the rest beneath.
- * @param {{ path: string | null, open: boolean, basis?: string }} fold
- * @param {string[]} classes
- * @param {string} title
- * @param {any[]} state
- * @param {...any} rest
+ * @typedef {{
+ *   name: string,
+ *   what: string,
+ *   standing: string,
+ *   state: any[],
+ *   decided?: any,
+ *   words: any[],
+ *   whole?: any[],
+ *   bar?: HTMLElement | null,
+ * }} Card
  */
-function documentPanel(fold, classes, title, state, ...rest) {
-  return kept.details(
-    fold,
-    { class: ['document', ...classes] },
-    h('summary', { class: 'document-head' }, h('h2', { class: 'document-title' }, title), h('span', { class: 'document-state' }, state)),
-    ...rest,
+
+/**
+ * A document as a card: a header line of its title, its state, and when and who decided it; its
+ * opening, `words`; and the rest of it, `whole`. While it waits it is whole with its bar at its
+ * foot; once decided its foot holds the control that shows the whole of it or only its opening.
+ * @param {any} log
+ * @param {Card} card
+ */
+function documentCard(log, { name, what, standing, state, decided, words, whole = [], bar = null }) {
+  const head = h(
+    'header',
+    { class: 'document-head' },
+    h('h2', { class: 'document-title' }, `The ${what}`),
+    h('span', { class: 'document-state' }, state),
+    decided ? h('span', { class: 'document-who' }, icon('person'), who(decided.act.by)) : null,
   );
+  const body = h('div', { class: 'document-body', id: `document-${name}` }, words, h('div', { class: 'document-whole' }, whole));
+  const section = h('section', { class: ['document', name, `is-${standing}`] }, head, body);
+  if (standing === 'waiting') {
+    showWhole(section, true);
+    if (bar) section.append(bar);
+    return section;
+  }
+  section.append(h('footer', { class: 'document-foot' }, wholeToggle(documentFold(log, name), what, section)));
+  return section;
+}
+
+/**
+ * Shows the whole of the document `card`, or only its opening, the rest then out of reach.
+ * @param {HTMLElement} card
+ * @param {boolean} shown
+ */
+function showWhole(card, shown) {
+  card.classList.toggle('is-whole', shown);
+  for (const part of card.querySelectorAll('.document-whole, .document-more')) part.toggleAttribute('inert', !shown);
+}
+
+/**
+ * The control that shows the whole of the document `card`, or only its opening, kept at `fold`.
+ * @param {{ path: string | null, open: boolean, basis?: string }} fold
+ * @param {string} what
+ * @param {HTMLElement} card
+ */
+function wholeToggle({ path, open, basis = '' }, what, card) {
+  const wordsFor = (/** @type {boolean} */ shown) => (shown ? 'Show only its opening' : `Show the whole ${what}`);
+  let shown = path ? kept.opened(path, open, basis) : open;
+  showWhole(card, shown);
+  const button = h(
+    'button',
+    {
+      type: 'button',
+      class: ['link', 'document-toggle'],
+      'aria-expanded': String(shown),
+      'aria-controls': card.querySelector('.document-body')?.id ?? null,
+      onclick: () => {
+        shown = !shown;
+        button.setAttribute('aria-expanded', String(shown));
+        button.textContent = wordsFor(shown);
+        showWhole(card, shown);
+        if (path) kept.set(path, shown, open, basis);
+      },
+    },
+    wordsFor(shown),
+  );
+  if (path) kept.track(button, { path, open, basis });
+  return button;
+}
+
+/**
+ * The state a decided document's header names, `agreed` the word for an approval, and when.
+ * @param {any} decided
+ * @param {string} agreed
+ */
+function decidedState(decided, agreed) {
+  return [decided.verdict === 'approved' ? `${agreed} ` : 'Rejected ', h('time', { datetime: decided.act.at }, when(decided.act.at))];
+}
+
+/**
+ * The reason of a rejected document, where it has one.
+ * @param {any} decided
+ */
+function rejectedFor(decided) {
+  return decided?.verdict === 'rejected' && decided.reason ? h('p', { class: 'document-reason' }, 'Rejected: ', h('q', {}, decided.reason)) : null;
 }
 
 /**
@@ -115,64 +205,62 @@ export function earlierVersions(block, what) {
 }
 
 /**
- * The control that opens a block waiting on the person, to approve or reject it; none where the
- * page takes no answer for `log`, as where its worktree is on another branch.
- * @param {any} log
+ * The words of `block` split at the end of their first part, the opening a card shows: what comes
+ * up to and with the first part that is not a heading, and the rest, `null` where nothing follows.
  * @param {any} block
- * @param {{ onWaiting?: (block?: string) => void }} context
+ * @param {string} [className] the opening's class beside `prose`
+ * @returns {{ opening: HTMLElement, rest: HTMLElement | null }}
  */
-export function decideControl(log, block, context) {
-  if (!context.onWaiting || !answerable(log)) return null;
-  return h('button', { type: 'button', class: 'primary decide', onclick: () => context.onWaiting?.(block.key) }, 'Approve or reject');
+function splitAtFirstPart(block, className = '') {
+  const opening = html(block.version.body.html ?? '', ['prose', className].filter(Boolean).join(' '));
+  const parts = [...opening.children];
+  const first = parts.findIndex((part) => !/^H[1-6]$/.test(part.tagName));
+  const after = first < 0 ? [] : parts.slice(first + 1);
+  if (!after.length) return { opening, rest: null };
+  const rest = h('div', { class: 'prose' });
+  for (const part of after) rest.append(part);
+  return { opening, rest };
 }
 
 /**
- * The words of `block` opened to their first part, the rest folded beneath it.
+ * The state of a document that waits on the person, with when it was sent.
+ * @param {any} log
  * @param {any} block
  */
-function firstPartOpen(block) {
-  const prose = html(block.version.body.html ?? '', 'prose');
-  const parts = [...prose.children];
-  if (parts.length < 2) return prose;
-  const rest = kept.details({ path: `${block.key}/rest`, open: false }, { class: 'fold document-rest' }, h('summary', {}, 'The rest'));
-  for (const part of parts.slice(1)) rest.append(part);
-  prose.append(rest);
-  return prose;
+function waitingState(log, block) {
+  const sent = sentOf(log, block);
+  return [h('span', { class: 'is-waiting' }, 'Waits on your approval'), sent ? h('span', { class: 'document-fact' }, 'Sent at ', h('time', { datetime: sent.at }, when(sent.at))) : null];
 }
 
 /**
  * The intent of the Assembly whose Yard Log is `log`: not written yet until it is sent, then
- * waiting on the person with when it was sent, or agreed with who agreed it and when.
+ * waiting on the person with when it was sent, or agreed with when and who agreed it.
  * @param {any} log
  * @param {DocumentContext} context
  */
 export function intentPanel(log, context) {
   const block = gatedBlock(log, 'intent-agreed');
   const standing = standingOf(log, block);
-  const head = h('h2', { class: 'document-title' }, 'Intent');
   if (!block || standing === 'drafted') {
-    return h('section', { class: 'document intent is-unwritten' }, head, h('p', { class: 'document-state' }, 'Not written yet.'));
+    return h(
+      'section',
+      { class: 'document intent is-unwritten' },
+      h('header', { class: 'document-head' }, h('h2', { class: 'document-title' }, 'The intent'), h('span', { class: 'document-state' }, 'Not written yet')),
+      h('p', { class: 'document-body' }, 'You and the agent are still discussing it. The agent writes the intent from the discussion and sends it here for your approval.'),
+    );
   }
-  const body = block.version.body;
-  /** @type {any[]} */
-  let state;
-  if (standing === 'waiting') {
-    const sent = sentOf(log, block);
-    state = ['Waits on your approval, sent ', h('time', { datetime: sent?.at }, when(sent?.at)), '. ', decideControl(log, block, context)];
-  } else if (standing === 'approved') {
-    state = [`Agreed by ${who(block.outcome.act.by)}, `, h('time', { datetime: block.outcome.act.at }, when(block.outcome.act.at))];
-  } else {
-    state = [verdictLine(block.outcome)];
-  }
-  return documentPanel(
-    documentFold(log, 'intent', Boolean(context.station)),
-    ['intent', `is-${standing}`],
-    'Intent',
-    state,
-    h('h3', { class: 'document-name' }, body.title),
-    standing === 'approved' ? firstPartOpen(block) : html(body.html ?? '', 'prose'),
-    earlierVersions(block, 'intent'),
-  );
+  const decided = standing === 'waiting' ? null : block.outcome;
+  const { opening, rest } = splitAtFirstPart(block);
+  return documentCard(log, {
+    name: 'intent',
+    what: 'intent',
+    standing,
+    state: decided ? decidedState(decided, 'Agreed') : waitingState(log, block),
+    decided,
+    words: [rejectedFor(decided), h('h3', { class: 'document-name' }, block.version.body.title), opening],
+    whole: [rest, earlierVersions(block, 'intent')],
+    bar: decided ? null : decisionBar(log, block, context),
+  });
 }
 
 /**
@@ -250,38 +338,83 @@ function growth(assembly) {
 /**
  * What pins an approved spec diff: its state root and, where it was committed, its commit.
  * @param {any} diff
- * @returns {(string | HTMLElement)[]}
  */
 function pinned(diff) {
-  const root = ['. Pinned at the state root ', h('code', {}, String(diff.stateRoot).slice(0, 12))];
-  return diff.commit ? [...root, ' and the commit ', h('code', {}, String(diff.commit).slice(0, 10))] : root;
+  return h(
+    'p',
+    { class: 'document-pin' },
+    'Pinned at the state root ',
+    h('code', {}, String(diff.stateRoot).slice(0, 12)),
+    diff.commit ? [' and the commit ', h('code', {}, String(diff.commit).slice(0, 10))] : null,
+    '.',
+  );
 }
 
 /**
- * The spec diff of `assembly`, once the agent has sent it for the gate spec approved: its view,
- * its counts by kind and its blast radius, what pins an approved one, and its earlier versions.
+ * The base revision and commit the spec diff's view compares with.
+ * @param {any} body the view's body
+ */
+function compared(body) {
+  const base = body?.report?.status?.base ?? {};
+  const revision = base.revision ?? body?.base;
+  if (!revision) return null;
+  return h('p', { class: 'document-compared' }, `Compared with ${revision}`, base.commit ? [' at ', h('code', {}, String(base.commit).slice(0, 10))] : null, '.');
+}
+
+/**
+ * How many nodes the spec diff adds, changes and removes in all, each a mark of its own.
+ * @param {any} diff
+ */
+function tally(diff) {
+  if (diff.unchanged) return h('p', { class: 'clean' }, 'It adds, changes and removes nothing.');
+  /** @param {'added' | 'changed' | 'removed'} change */
+  const sum = (change) => (diff.counts ?? []).reduce((/** @type {number} */ all, /** @type {any} */ row) => all + (row[change] ?? 0), 0);
+  const marks = /** @type {const} */ ([
+    ['added', 'new'],
+    ['changed', 'changed'],
+    ['removed', 'removed'],
+  ]).flatMap(([change, word]) => (sum(change) ? [h('span', { class: ['tally', `tally--${change}`] }, `${sum(change)} ${word}`)] : []));
+  return h('p', { class: 'spec-tally' }, marks);
+}
+
+/**
+ * The spec diff of `assembly`, once the agent has sent it for the gate spec approved: opened to the
+ * words the agent sent it with, what it is compared with, how many nodes it adds, changes and
+ * removes and how many criteria are built; then the criteria with the tasks that build them, its
+ * counts by kind, its blast radius, its view, how it grew and its earlier versions.
  * @param {any} log
  * @param {any} assembly
- * @param {DocumentContext} context
+ * @param {DocumentContext & { links: import('./build/criteria.js').Links }} context
  */
 export function specDiffPanel(log, assembly, context) {
   const approval = gatedBlock(log, 'spec-approved');
+  if (!approval || !specDiffShown(log, assembly)) return null;
+  const { links } = context;
   const standing = standingOf(log, approval);
   const diff = assembly.specDiff;
-  if (!approval || !diff || standing === 'drafted') return null;
-  const view = blocksByKey(log).get(diff.view);
-  const version = (view?.versions ?? []).find((each) => each.key === diff.version) ?? view?.version;
-  const pin = standing === 'approved' && diff.pinned ? pinned(diff) : [];
-  const state = standing === 'waiting' ? ['Waits on your approval. ', decideControl(log, approval, context)] : [verdictLine(approval.outcome), ...pin];
-  return documentPanel(
-    documentFold(log, 'spec-diff', Boolean(context.station)),
-    ['spec-diff', `is-${standing}`],
-    'Spec diff',
-    state,
-    diff.unchanged ? h('p', { class: 'clean' }, 'It adds, changes and removes nothing.') : countsTable(diff.counts),
-    blastRadius(diff.blastRadius),
-    version ? loftView(version.body, { branch: log.yardLog?.branch, key: diff.view }) : null,
-    growth(assembly),
-    earlierVersions(approval, 'spec diff'),
-  );
+  const version = specDiffVersion(log, assembly);
+  const decided = standing === 'waiting' ? null : approval.outcome;
+  // The words the agent sent it with: their first part opens the card, the rest follows them once
+  // the whole is shown.
+  const sent = approval.version.body.html ? splitAtFirstPart(approval, 'document-words') : null;
+  if (sent?.rest) sent.rest.classList.add('document-more');
+  return documentCard(log, {
+    name: 'spec-diff',
+    what: 'spec diff',
+    standing,
+    state: decided ? decidedState(decided, 'Approved') : waitingState(log, approval),
+    decided,
+    words: [rejectedFor(decided), sent?.opening, sent?.rest, compared(version?.body), standing === 'approved' && diff.pinned ? pinned(diff) : null, tally(diff), links.tally()],
+    whole: [
+      // Once tasks build it, how far they are comes first; before the plan, the change itself.
+      links.tasked ? links.list() : null,
+      diff.unchanged ? null : countsTable(diff.counts),
+      blastRadius(diff.blastRadius),
+      version ? loftView(version.body, { branch: log.yardLog?.branch, key: diff.view, beside: (entry) => links.built(entry.key) }) : null,
+      links.tasked ? null : links.list(),
+      growth(assembly),
+      earlierVersions(approval, 'spec diff'),
+    ],
+    bar: decided ? null : decisionBar(log, approval, context),
+  });
 }

@@ -1,5 +1,5 @@
 // Ship's record: the ship request, what approving it does and, while it waits on the person, the
-// control that opens it to approve or reject; once approved, the shipping: the commit pushed, the
+// bar that approves or rejects it in place; once approved, the shipping: the commit pushed, the
 // pull request's address, number and state, the merge with its commit and how Yard Client learned
 // of it, and the publish with the labels it gave, the Assembly's own among them. A dropped
 // Assembly's record says whether its pull request was closed.
@@ -8,12 +8,13 @@ import { h } from '../dom.js';
 import { when } from '../format.js';
 import { gatedBlock, standingOf } from './records.js';
 import { tag } from '../loft/index.js';
-import { decideControl, verdictLine } from './documents.js';
+import { decisionBar } from '../activity/decision-bar.js';
+import { verdictLine } from './documents.js';
 
 /**
  * The ship request and what approving it does.
  * @param {any} log
- * @param {{ onWaiting?: (block?: string) => void }} context
+ * @param {import('../answers/answering.js').Where} context
  */
 function request(log, context) {
   const block = gatedBlock(log, 'ship-approved');
@@ -25,9 +26,7 @@ function request(log, context) {
     { class: 'ship-request' },
     h('h3', {}, 'Ship request: ', block.version.body.title),
     h('p', { class: 'ship-does' }, `Approving it lets the agent push the branch and open a pull request into ${base}, with the commits it holds. Yard Client pushes and merges nothing.`),
-    waiting
-      ? h('p', {}, 'Waits on your approval. ', decideControl(log, block, context))
-      : h('p', {}, verdictLine(block.outcome)),
+    waiting ? [h('p', {}, 'Waits on your approval.'), decisionBar(log, block, context)] : h('p', {}, verdictLine(block.outcome)),
   );
 }
 
@@ -84,7 +83,7 @@ function publishLine(assembly) {
  * Ship's record.
  * @param {any} log
  * @param {any} assembly
- * @param {{ onWaiting?: (block?: string) => void }} context
+ * @param {import('../answers/answering.js').Where} context
  */
 export function shipRecord(log, assembly, context) {
   const pull = (assembly.pulls ?? []).at(-1);

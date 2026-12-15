@@ -31,12 +31,12 @@ function opened(fold) {
   fold.dispatchEvent(new Event('toggle'));
 }
 
-test('the rest of an agreed intent the person opened stays open when a change draws the page again', () => {
+test('an agreed intent the person showed whole stays whole when a change draws the page again', () => {
   const made = delivered();
-  const rest = (shown) => shown.querySelector('.document.intent details.document-rest');
-  assert.equal(rest(drawn(made)).open, false, 'folded beneath the first part');
-  opened(rest(drawn(made)));
-  assert.equal(rest(drawn(made)).open, true);
+  const intent = (shown) => shown.querySelector('.document.intent');
+  assert.ok(!intent(drawn(made)).classList.contains('is-whole'), 'shown to its opening');
+  intent(drawn(made)).querySelector('.document-toggle').click();
+  assert.ok(intent(drawn(made)).classList.contains('is-whole'));
 });
 
 test("the earlier versions of the intent and a cycle's commits the person opened stay open when a change draws the page again", () => {

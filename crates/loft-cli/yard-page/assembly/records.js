@@ -48,6 +48,28 @@ export function standingOf(log, block) {
 }
 
 /**
+ * Whether the spec diff of `assembly` stands above its records: once the agent has sent it.
+ * @param {any} log
+ * @param {any} assembly
+ */
+export function specDiffShown(log, assembly) {
+  const approval = gatedBlock(log, 'spec-approved');
+  return Boolean(approval && assembly.specDiff) && standingOf(log, approval) !== 'drafted';
+}
+
+/**
+ * The version of the `spec-change` view the spec diff of `assembly` was sent with, where it has
+ * one.
+ * @param {any} log
+ * @param {any} assembly
+ */
+export function specDiffVersion(log, assembly) {
+  const diff = assembly.specDiff;
+  const view = diff ? blocksByKey(log).get(diff.view) : undefined;
+  return (view?.versions ?? []).find((each) => each.key === diff.version) ?? view?.version;
+}
+
+/**
  * The blocks of `stage` written, revised or answered during `cycle`: from its start to its end,
  * or to now for the cycle under way.
  * @param {any} stage
