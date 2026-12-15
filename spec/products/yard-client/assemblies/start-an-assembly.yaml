@@ -26,6 +26,8 @@ requirements:
         name: "Yard Log is opened as a first write opens it, with a key of its own that is the Assembly's key, titled with the branch's name and with the Act of the start."
       - key: 01a23be7-429e-70cb-86c3-8b22f0d65cb8
         name: "Yard Log's root holds the Assembly's name, as the start was given it or else the branch's name."
+      - key: 01a278f2-4c35-7293-b39e-09aa4ce1f326
+        name: "A name of blanks alone counts as none given."
       - key: 01a23be7-429e-70cb-86c3-8b23b7e708d2
         name: "Yard Log's root holds the line `greenfield` with its stations in order."
       - key: 01a23be7-429e-70cb-86c3-8b24f579a766

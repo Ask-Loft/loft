@@ -27,8 +27,17 @@ requirements:
     statement:
       form: ubiquitous
       system: "A `decision` block of an Assembly"
-      shall: "hold an optional list of the spec nodes it bears on, by their keys."
+      shall: "hold, in `bearsOn`, the spec nodes it bears on, by their keys."
+    body: "A person's decision shows with the question it settles. One the agent took alone has no question, so the nodes it bears on are what leads a reader to it. At Order there is no spec diff yet to name a node of."
     criteria:
+      - key: 01a278f2-4c35-7293-b39e-09ab39f0a71b
+        name: "A new decision that the agent took alone at a station after Order and that names no node is refused, naming the decision."
+      - key: 01a278f2-4c35-7293-b39e-09acb17dad33
+        name: "A decision that a person took may name no node."
+      - key: 01a278f2-4c35-7293-b39e-09adf3550851
+        name: "A decision of a stage of Order may name no node, whoever took it."
+      - key: 01a278f2-4c35-7293-b39e-09ae0de56490
+        name: "A decision rewritten without `bearsOn` keeps the nodes it named."
       - key: 01a23be9-04b6-7011-83c3-f7e5e52b3b1d
         name: "A decision that names a node the tree does not hold is refused, naming the key."
   - key: 01a23be9-04b6-7011-83c3-f7e6987fb647

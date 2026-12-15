@@ -127,6 +127,20 @@ requirements:
         name: "The skill says that a rejection names the station to work in next, and to revise there."
       - key: 01a240b6-ef91-72c5-9f86-d88ac362dbb6
         name: "The skill says to wait for the person only at a gate, and to go on to the next station without asking where no gate stands before it."
+  - key: 01a278f2-4c35-7293-b39e-09c10b5ed318
+    statement:
+      form: ubiquitous
+      system: "The `assembly` skill"
+      shall: "tell the agent what each record of an Assembly is refused without."
+    criteria:
+      - key: 01a278f2-4c35-7293-b39e-09c271e41dfe
+        name: "The skill lists, for each block that serves a gate, the gate and the text it holds and what stands before it is sent: the plan's tasks, and QA's checks and its proof."
+      - key: 01a278f2-4c35-7293-b39e-09c3058dc09c
+        name: "The skill names the fields that a task, a decision and a pull request of an Assembly must hold, and where each may be left out."
+      - key: 01a278f2-4c35-7293-b39e-09c48132b1a7
+        name: "The skill says to drop a task with its reason in `reason`."
+      - key: 01a278f2-4c35-7293-b39e-09c5bc12b2a6
+        name: "The skill says to make every task of the plan done, or to drop it, before a stage of QA is made active."
   - key: 01a24043-6b89-71c6-bc34-9e5bf4307c78
     statement:
       form: ubiquitous

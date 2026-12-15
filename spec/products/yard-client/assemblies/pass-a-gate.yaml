@@ -11,8 +11,17 @@ requirements:
     statement:
       form: ubiquitous
       system: "An `approval` or a `plan` block of an Assembly"
-      shall: "hold an optional gate: `intent-agreed`, `spec-approved`, `plan-approved` or `ship-approved`."
+      shall: "hold the gate that its station keeps for its kind: `intent-agreed`, `spec-approved`, `plan-approved` or `ship-approved`."
+    body: "Without its gate a block can be approved and pass nothing, and the Assembly then stands where it was with nothing left to decide. Build and QA keep no gate for an `approval`, and only Build keeps one for a `plan`, so such a block names none there."
     criteria:
+      - key: 01a278f2-4c35-7293-b39e-0994f5308a10
+        name: "An `approval` of a stage of Order, Specify or Ship written with no gate is refused, naming the gate that its station keeps."
+      - key: 01a278f2-4c35-7293-b39e-0995e3c8731f
+        name: "A `plan` of a stage of Build written with no gate is refused, naming `plan-approved`."
+      - key: 01a278f2-4c35-7293-b39e-099688636dc4
+        name: "An `approval` of a stage of Build or QA is written with no gate."
+      - key: 01a278f2-4c35-7293-b39e-09976fd132a3
+        name: "A block written again without its gate keeps the gate it held."
       - key: 01a23be9-04b6-7011-83c3-f7c1dc014328
         name: "The gate `intent-agreed` is held only by an `approval` of a stage of Order."
       - key: 01a23be9-04b6-7011-83c3-f7c2457a7a04
@@ -25,6 +34,37 @@ requirements:
         name: "A block written with a gate that its kind or its station does not hold is refused, naming the gate and the station."
       - key: 01a23be9-04b6-7011-83c3-f7c619e8bfc2
         name: "A block of a plain Yard Log written with a gate is refused."
+  - key: 01a278f2-4c35-7293-b39e-0998afaeeb29
+    statement:
+      form: unwanted
+      if: "an agent writes a block that serves a gate with no text"
+      system: "`loft yard write`"
+      shall: "refuse the batch and name the block."
+    criteria:
+      - key: 01a278f2-4c35-7293-b39e-0999c5f6c90b
+        name: "Text of blanks alone counts as none."
+      - key: 01a278f2-4c35-7293-b39e-099a56eae9fd
+        name: "No file is changed."
+  - key: 01a278f2-4c35-7293-b39e-099b5822bc0c
+    statement:
+      form: unwanted
+      if: "an agent sends a block that serves a gate while the Assembly is at a station that does not come to that gate"
+      system: "`loft yard write`"
+      shall: "refuse the batch and name the gate and the station the Assembly is at."
+    body: "An Assembly comes to a gate at the gate's own station. It comes to ship approved at QA too, since no gate ends QA and the ship request is what QA ends with. A draft may be written at any station, since only a sent block is decided."
+    criteria:
+      - key: 01a278f2-4c35-7293-b39e-099c946931fa
+        name: "The `approval` of the spec diff sent while the Assembly is at Order is refused."
+      - key: 01a278f2-4c35-7293-b39e-099d3a7666c3
+        name: "The plan sent while the Assembly is at Order or Specify is refused."
+      - key: 01a278f2-4c35-7293-b39e-099ee932a540
+        name: "The ship request sent before the Assembly is at QA is refused."
+      - key: 01a278f2-4c35-7293-b39e-099f2ad4e5f8
+        name: "A block that serves a gate of a station that the Assembly has left is refused until the Assembly is sent back there."
+      - key: 01a278f2-4c35-7293-b39e-09a0f8f23f27
+        name: "A draft of a block that serves a gate is written at any station."
+      - key: 01a278f2-4c35-7293-b39e-09a10e32f920
+        name: "No file is changed."
   - key: 01a23be9-04b6-7011-83c3-f7c705e75495
     statement:
       form: event_driven

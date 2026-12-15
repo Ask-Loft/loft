@@ -49,6 +49,30 @@ requirements:
         name: "No file is changed."
       - key: 01a23be9-04b6-7011-83c3-f76e23bc424e
         name: "A check whose last run was interrupted holds the ship request back as a failed one does."
+  - key: 01a278f2-4c35-7293-b39e-0986849a80b9
+    statement:
+      form: unwanted
+      if: "an agent sends the ship request while QA declares no check"
+      system: "`loft yard write`"
+      shall: "refuse the batch and say that QA declares the checks that the ship request stands on."
+    criteria:
+      - key: 01a278f2-4c35-7293-b39e-09874a843ae8
+        name: "A check declared at Build alone does not count."
+      - key: 01a278f2-4c35-7293-b39e-098889b6a537
+        name: "No file is changed."
+  - key: 01a278f2-4c35-7293-b39e-098954480a08
+    statement:
+      form: unwanted
+      if: "an agent sends the ship request while the last cycle of QA holds no `trace` view"
+      system: "`loft yard write`"
+      shall: "refuse the batch and say that the proof of the criteria is missing."
+    criteria:
+      - key: 01a278f2-4c35-7293-b39e-098a54ecc087
+        name: "A `trace` view recorded in an earlier cycle of QA does not count."
+      - key: 01a278f2-4c35-7293-b39e-098bb8855b1b
+        name: "A `trace` view written in the same batch as the ship request counts."
+      - key: 01a278f2-4c35-7293-b39e-098c894f37ca
+        name: "No file is changed."
   - key: 01a23be9-04b6-7011-83c3-f76fa2ec5027
     statement:
       form: ubiquitous

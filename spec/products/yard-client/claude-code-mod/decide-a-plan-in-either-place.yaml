@@ -39,6 +39,20 @@ requirements:
         name: "The terminal asks for approval as it would without the plugin."
       - key: 01a1eb26-527d-769d-91c8-de3d9414f9bd
         name: "Presenting a plan again whose block the agent's own open submission still holds withdraws that submission and sends the new version."
+      - key: 01a278f2-4c35-7293-b39e-09bc16f09496
+        name: "On an Assembly's branch, a plan presented in a stage of Build serves the gate plan approved."
+  - key: 01a278f2-4c35-7293-b39e-09bde5249da6
+    statement:
+      form: unwanted
+      if: "`loft` refuses the plan that an agent presents for the gate plan approved"
+      system: "the Loft mod"
+      shall: "deny the `ExitPlanMode` call with the refusal."
+    body: "An approval in the terminal of a plan that Yard Log does not hold passes no gate, and the Assembly then stays before its first task. The refusal tells the agent what the plan lacks, such as its tasks."
+    criteria:
+      - key: 01a278f2-4c35-7293-b39e-09be0937ae03
+        name: "The terminal asks for no approval of that plan."
+      - key: 01a278f2-4c35-7293-b39e-09bf7a50ae1c
+        name: "A plan that serves no gate and that `loft` refuses shows in the terminal as it would without the plugin."
   - key: 01a1646f-546c-7521-9643-bc47f41789df
     statement:
       form: event_driven
