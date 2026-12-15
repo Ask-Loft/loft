@@ -202,8 +202,9 @@ fn untasked(next: &YardLog, input: &Input) -> Option<Fault> {
 }
 
 /// A ship request sent while QA has not shown the work ready: it declares no check, a check it
-/// declares has no passing last run there, an interrupted or running one counting as failed, its
-/// last cycle holds no `trace` view, or an issue of it is open. Each names what holds it back.
+/// declares has no passing last run in its last cycle, an interrupted or running one counting as
+/// failed, that cycle holds no `trace` view, or an issue of it is open. Each names what holds it
+/// back.
 fn held_back(next: &YardLog, input: &Input) -> Vec<Fault> {
     let mut held: Vec<String> = Vec::new();
     if qa::declared(next).is_empty() {
@@ -214,8 +215,8 @@ fn held_back(next: &YardLog, input: &Input) -> Vec<Fault> {
     }
     held.extend(qa::unpassed(next).into_iter().map(|check| {
         format!(
-            "the check `{check}` declared at QA has no passing last run there: run it again until \
-             it passes, then send the ship request"
+            "the check `{check}` declared at QA has no passing last run in this visit to it: run it \
+             until it passes, in a `{QA}` stage whose `checks` list it, then send the ship request"
         )
     }));
     if qa::proof(next).is_none() {

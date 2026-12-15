@@ -1,10 +1,10 @@
 //! QA as a read gives it (the Feature "Check the work at QA"): an issue with what closed it, and,
-//! once the Assembly reached QA, each check declared there with its last run there, the issues
-//! still open and QA's proof. The proof is the last `trace` view of QA's last cycle: each
+//! once the Assembly reached QA, each check declared there with its last run in QA's last cycle,
+//! the issues still open and QA's proof. The proof is the last `trace` view of that cycle: each
 //! criterion it holds with the tests linked to it, the rules reported of it and whether it
 //! passes, which it does where tests are linked to it, no rule is reported of it and every check
-//! declared at QA passed on its last run there; the view keeps no test's outcome, so the checks'
-//! runs stand for it. A cycle of QA with no `trace` view gives no proof, and says so.
+//! declared at QA passed on its last run in that cycle; the view keeps no test's outcome, so the
+//! checks' runs stand for it. A cycle of QA with no `trace` view gives no proof, and says so.
 
 use serde_json::{Map, Value, json};
 use yardlog::YardLog;
@@ -53,7 +53,7 @@ pub fn of(log: &YardLog) -> Option<Value> {
 }
 
 /// QA's proof of its last cycle `cycle`, where `checked` says whether every check declared at QA
-/// passed on its last run there.
+/// passed on its last run in that cycle.
 fn proof(log: &YardLog, cycle: &Cycle, checked: bool) -> Value {
     let mut fields = Map::new();
     fields.insert("cycle".to_owned(), json!(cycle.key.to_string()));

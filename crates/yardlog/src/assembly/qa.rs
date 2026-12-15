@@ -3,8 +3,11 @@
 //! closed once a later run of its check passes, a later `findings` view no longer holds its
 //! finding, or a task that names it in `closes` is done, and until then is left for the station
 //! the person answered it with; the ship request waits while a check declared at QA has no
-//! passing last run or an issue is open; and QA's proof is the `trace` view recorded in its last
-//! cycle.
+//! passing last run in QA's last cycle or an issue is open; and QA's proof is the `trace` view
+//! recorded in that cycle. What an earlier cycle of QA showed is of the work as it then was, so
+//! neither its runs nor its views count.
+
+use std::ops::RangeInclusive;
 
 use serde_json::Value;
 
@@ -193,16 +196,17 @@ pub fn declared(log: &YardLog) -> Vec<&str> {
     checks
 }
 
-/// The last run at QA of `check`, where it ran there.
+/// The last run of `check` at QA that started within QA's last cycle, where one did.
 #[must_use]
 pub fn last_run<'a>(log: &'a YardLog, check: &str) -> Option<&'a Run> {
+    let within = revisions(last_cycle(log)?);
     qa_runs(log)
-        .filter(|run| run.check == check)
+        .filter(|run| run.check == check && within.contains(&run.act.revision))
         .max_by_key(|run| (run.act.revision, run.act.at))
 }
 
-/// The checks declared at QA whose last run did not pass: one that never ran, failed, or has no
-/// end, as one interrupted or still running.
+/// The checks declared at QA whose last run in QA's last cycle did not pass: one that never ran
+/// in it, failed, or has no end, as one interrupted or still running.
 #[must_use]
 pub fn unpassed(log: &YardLog) -> Vec<&str> {
     (declared(log).into_iter())
@@ -216,18 +220,23 @@ pub fn last_cycle(log: &YardLog) -> Option<&Cycle> {
     (log.assembly()?.cycles_in_order().into_iter()).rfind(|cycle| cycle.station.as_str() == QA)
 }
 
+/// The revisions of Yard Log made within `cycle`, from its start to its end, or on where it has
+/// not ended.
+fn revisions(cycle: &Cycle) -> RangeInclusive<u64> {
+    let to = cycle.end.as_ref().map_or(u64::MAX, |end| end.act.revision);
+    cycle.act.revision..=to
+}
+
 /// QA's proof: the last `trace` view of QA recorded within QA's last cycle, where one was; none
 /// where QA's last cycle recorded none.
 #[must_use]
 pub fn proof(log: &YardLog) -> Option<&Block> {
-    let cycle = last_cycle(log)?;
-    let from = cycle.act.revision;
-    let to = cycle.end.as_ref().map_or(u64::MAX, |end| end.act.revision);
+    let within = revisions(last_cycle(log)?);
     (log.blocks())
         .filter(|block| at_qa(log, block.key))
         .filter(
             |block| matches!(&block.current().body, Body::Loft(loft) if loft.view == View::Trace),
         )
-        .filter(|block| (from..=to).contains(&block.current().act.revision))
+        .filter(|block| within.contains(&block.current().act.revision))
         .max_by_key(|block| block.current().act.revision)
 }

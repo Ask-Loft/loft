@@ -223,7 +223,7 @@ fn proof(log: &YardLog) -> String {
     format!("## QA's proof\n\n{listed}")
 }
 
-/// The last run at QA of each check declared there, with its exit code.
+/// The last run in QA's last cycle of each check declared there, with its exit code.
 fn last_runs(log: &YardLog) -> String {
     let lines: Vec<String> = (qa::declared(log).into_iter())
         .map(
@@ -233,7 +233,7 @@ fn last_runs(log: &YardLog) -> String {
                     format!("- `{check}`: exit {}, {passed}", end.exit)
                 }
                 Some(None) => format!("- `{check}`: its last run has no end, as one interrupted"),
-                None => format!("- `{check}`: never ran at QA"),
+                None => format!("- `{check}`: did not run in the last visit to QA"),
             },
         )
         .collect();
@@ -242,5 +242,5 @@ fn last_runs(log: &YardLog) -> String {
     } else {
         lines.join("\n")
     };
-    format!("## The last run of each check at QA\n\n{listed}")
+    format!("## The last run of each check in the last visit to QA\n\n{listed}")
 }

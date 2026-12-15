@@ -1,7 +1,8 @@
 // QA's record: its proof, how many of the spec diff's criteria have a passing test with each
 // criterion, the tests linked to it and the tasks that build it; each check declared at QA with
-// its last run and its earlier runs beneath it; its last `findings` view; and its issues, how many
-// are closed, each with what it stands on, the station the person sent it to and what closed it.
+// its last run in QA's last cycle and its earlier runs beneath it; its last `findings` view; and its
+// issues, how many are closed, each with what it stands on, the station the person sent it to and
+// what closed it.
 
 import { h } from '../dom.js';
 import * as kept from '../kept.js';
@@ -55,11 +56,12 @@ function proof(assembly, links) {
 }
 
 /**
- * Each check declared at QA, with its last run and its earlier runs beneath it.
+ * Each check declared at QA, with its last run in QA's last cycle and its earlier runs beneath it.
  * @param {any} log
+ * @param {any} assembly
  */
-function checks(log) {
-  const declared = checksAtQa(log);
+function checks(log, assembly) {
+  const declared = checksAtQa(log, assembly);
   if (!declared.length) return h('section', { class: 'qa-checks' }, h('h3', {}, 'Checks'), h('p', { class: 'empty' }, 'No check is declared at QA.'));
   return h(
     'section',
@@ -68,20 +70,20 @@ function checks(log) {
     h(
       'ul',
       { class: 'checks' },
-      declared.map(({ check, state, runs }) =>
+      declared.map(({ check, state, last, earlier }) =>
         h(
           'li',
           { class: ['check', `state--${state.replaceAll(' ', '-')}`] },
           h('code', {}, check),
           ' ',
           h('span', { class: 'check-state' }, state),
-          runs.length ? h('ul', { class: 'runs' }, runItem(runs[0])) : null,
-          runs.length > 1
+          last ? h('ul', { class: 'runs' }, runItem(last)) : null,
+          earlier.length
             ? kept.details(
                 { path: log.yardLog?.key ? `${log.yardLog.key}/check/${check}/earlier` : null, open: false },
                 { class: 'fold earlier-runs' },
-                h('summary', {}, `${runs.length - 1} earlier`),
-                h('ul', { class: 'runs' }, runs.slice(1).map(runItem)),
+                h('summary', {}, `${earlier.length} earlier`),
+                h('ul', { class: 'runs' }, earlier.map(runItem)),
               )
             : null,
         ),
@@ -170,7 +172,7 @@ export function qaRecord(log, assembly, links) {
     'section',
     { class: 'station-part qa-record' },
     proof(assembly, links),
-    checks(log),
+    checks(log, assembly),
     h('section', { class: 'qa-findings' }, h('h3', {}, 'Findings'), findings ? loftView(findings.version.body, { branch: log.yardLog?.branch, key: findings.key }) : h('p', { class: 'empty' }, 'No findings view is recorded at QA.')),
     issues(log, assembly),
   );

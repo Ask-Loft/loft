@@ -132,6 +132,12 @@ pub const CHECK: &str = "cargo nextest run";
 /// Shows at QA, whose agent is session `s1`'s, that the work is ready to ship: its check declared
 /// and passed, and the proof of its criteria, `proof`, recorded.
 pub fn prove(yard: &Yard) {
+    checked(yard);
+    proved(yard, "proof");
+}
+
+/// Declares [`CHECK`] at QA, whose agent is session `s1`'s, and passes it.
+pub fn checked(yard: &Yard) {
     let declared = json!([{"id": "qa", "kind": "stage", "title": "qa", "status": "active",
                            "checks": [CHECK]}]);
     let written = yard.write("s1", &declared.to_string(), &[]);
@@ -139,7 +145,6 @@ pub fn prove(yard: &Yard) {
     let started = checks::ran(yard, &["--command", CHECK]);
     let run = started["run"]["key"].as_str().unwrap().to_owned();
     checks::ran(yard, &["--end", &run, "--exit", "0"]);
-    proved(yard, "proof");
 }
 
 /// Records at QA the `trace` view `id`, its proof.
