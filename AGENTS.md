@@ -32,8 +32,8 @@ Loft v1 implements the same structural and language rules (`SH-*`, `LQ-*`), EARS
 rules, and this repository leads them (the accepted decision ADR-19). Change shared behavior
 through `spec/`. An intended difference from v1 is an entry of `testdata/v1/divergences.json` in
 the same pull request, naming its rule, condition, direction and the criteria or decisions in
-`decidedBy`. `tests/v1_parity.rs` compares loftspec with
-`v1-lint.json` and `v1-ears.json` beside each public v1 export under `testdata/v1/`. Those files
+`decidedBy`. `crates/loftspec/tests/interop/v1/parity.rs` compares loftspec with `v1-lint.json`
+and `v1-ears.json` beside each public v1 export under `testdata/v1/`. Those files
 are written only by a v1 implementation; never edit or regenerate them to make a failure
 disappear. When v1's output changes, the files are rewritten from v1 after `spec/` adopts the
 change, or v1 reverts it.
@@ -46,7 +46,9 @@ change, or v1 reverts it.
   which performs no I/O; beneath both stores lies `loft-ports`, which does.
 - `crates/loft-common` owns what the formats share: the reader and writer of the strict YAML
   subset, the `Key` type and the UTC `Time`. It performs no I/O and depends on no other crate of
-  the workspace. `loftspec` re-exports each of them where it always had them.
+  the workspace. `loftspec` re-exports each of them, so that its callers never name
+  `loft-common`: the reader and writer as `loftspec::base::yaml`, `Key` from `loftspec::identity`
+  and the time as `loftspec::change::publish::PublishedAt`.
 - `crates/loftspec` owns the document model, identity, the canonical byte form, hashing, the
   merge engine, the publisher and the conversion from the v1 export. It performs no I/O and
   depends on no store.
@@ -82,33 +84,33 @@ change, or v1 reverts it.
   a router whose frontmatter holds only `name` and `description`; `references/`, one workflow
   each; and `agents/`, each host's adaptation (`openai.yaml` for Codex; a frontmatter fragment, a
   route bullet and a host reference under `claude/` for Claude Code). `loft` embeds it, and
-  `crates/loft-cli/src/skill/` composes one package per host, which `loft skill install` and
-  `loft init` write into a project.
-- `plugins/claude/loft/` and `plugins/codex/loft/` are the plugins, each holding its host's
-  package under `skills/loft-spec/`; `.claude-plugin/marketplace.json` and
-  `.agents/plugins/marketplace.json` list them. The Claude Code plugin also holds the Loft mod,
-  one hooks module written by hand that runs Yard Client: `hooks/register.tsx` registers the
-  hooks it records events with around Claude Code's own, `loft.ts` runs `loft` and the pure
-  `model.ts` reads what it prints, and Yard Client lies in `hooks/adapter/`. Its state contract is
-  `types/index.d.ts` and its tests are `tests/`, written with Claude Code's test kit. It learns
-  of the tree and of Yard Log only from `loft … --format json` (the accepted decision "Yard
-  Client is a mod over loft"), and reaches the page server only to post its events. Beside `skills/loft-spec/` it
-  holds the composed `yard` skill, `skills/yard/SKILL.md`, for the Claude adapter.
-  CI runs `claude plugin validate plugins/claude/loft` and `claude plugin test
-  plugins/claude/loft` under a pinned Claude Code; run both after a change to the mod, and
-  type-check it with TypeScript once a session has loaded the plugin and written its types.
-  Where Claude Code's built-in guard loads (managed settings, or a Team or Enterprise login), it
-  runs no hook of a user's mod on a `classic.` event, `session.compact` or the prompt's events,
-  so the mod hooks none of them (the accepted decision "Claude Code's guarded events reach Yard
-  Client through command hooks"; `tests/plugins.rs` fails on one). The plugin's
-  `hooks/hooks.json` runs `loft yard claude hook`, in `crates/loft-cli/src/yard/claude/`, for
-  those events instead: the session's and a subagent's context, the hand-off of a session after
-  `/clear`, plan mode, compactions and the page's decision of a plan.
+  `crates/loft-cli/src/project/skill/` composes one package per host, which
+  `loft skill install` and `loft init` write into a project.
+- `plugins/claude/loft/` and `plugins/codex/loft/` are the plugins, each holding its host's package
+  under `skills/loft-spec/`; `.claude-plugin/marketplace.json` and
+  `.agents/plugins/marketplace.json` list them. The Claude Code plugin also holds the Loft mod, one
+  hooks module written by hand that runs Yard Client: `hooks/register.tsx` registers the hooks it
+  records events with around Claude Code's own, `loft.ts` runs `loft` and the pure `model.ts` reads
+  what it prints, and Yard Client lies in `hooks/adapter/`. Its state contract is `types/index.d.ts`
+  and its tests are `tests/`, written with Claude Code's test kit. It learns of the tree and of Yard
+  Log only from `loft … --format json` (the accepted decision "Yard Client is a mod over loft"), and
+  reaches the page server only to post its events. Beside `skills/loft-spec/` it holds the composed
+  `yard` skill, `skills/yard/`, for the Claude adapter. CI runs `claude plugin validate
+  plugins/claude/loft` and `claude plugin test plugins/claude/loft` under a pinned Claude Code; run
+  both after a change to the mod, and type-check it with TypeScript once a session has loaded the
+  plugin and written its types. Where Claude Code's built-in guard loads (managed settings, or a
+  Team or Enterprise login), it runs no hook of a user's mod on a `classic.` event,
+  `session.compact` or the prompt's events, so the mod hooks none of them (the accepted decision
+  "Claude Code's guarded events reach Yard Client through command hooks";
+  `tests/project/plugins/mod.rs` fails on one). The plugin's `hooks/hooks.json` runs `loft yard
+  claude hook`, in `crates/loft-cli/src/yard/hosts/claude/`, for those events instead: the session's
+  and a subagent's context, the hand-off of a session after `/clear`, plan mode, compactions and the
+  page's decision of a plan.
 - The Codex plugin holds native command hooks in `plugins/codex/loft/hooks/hooks.json`, calling
-  the adapter in `crates/loft-cli/src/yard/codex/`. It reaches Yard Log through JSON commands;
-  its native hook command returns Codex wire output by default and a Loft envelope with
+  the adapter in `crates/loft-cli/src/yard/hosts/codex/`. It reaches Yard Log through JSON
+  commands; its native hook command returns Codex wire output by default and a Loft envelope with
   `--format json`. Codex owns the background worker's lifetime. Test it with the focused
-  `yard_codex` suites; the ignored `real_codex_hooks` contract uses Codex 0.164.0, Python 3 and
+  `yard::codex` suites; the ignored `real_codex_hooks` contract uses Codex 0.164.0, Python 3 and
   a loopback model fixture, never a paid API. Its skill is composed beside `loft-spec` too.
   Its root manifest uses Codex's native fields without `$schema`: Codex 0.164.0 ignores hooks
   in schema-declared Agent Plugins manifests. The installed-plugin contract verifies activation.
@@ -120,21 +122,18 @@ change, or v1 reverts it.
   after `npm ci` there, `npm test` runs them in a DOM emulator and `npm run types` type-checks
   the page, and CI runs both. The browser suite drives the page in a real browser and runs on
   demand only, after `npx playwright install chromium`:
-  `cargo nextest run -p loft-cli --run-ignored only -E 'test(/yard_page_browser/)'`. Run it after
-  a change to the page or the page server, and before a release.
+  `cargo nextest run -p loft-cli --run-ignored only -E 'test(/yard::page::browser::/)'`. Run it
+  after a change to the page or the page server, and before a release.
 - Yard Log is kept under `.yard/<branch>/` in a tree, committed with the work unless the
   repository ignores `.yard/`, as this one does. What belongs to the machine, not the branch,
   lies in `~/.yard/`: the page server's `server.json`, its lock and stop request, the trees it
   serves, each session's events, when each session was last heard, the revision each agent last
   read, the sessions that continue others, the worktrees each session wrote Yard Log in and its
   main agent's directory, by which an agent's work follows its working stage into another
-  worktree, the control token, in `claude/` the Claude hook's hand-offs and each session's
-  last permission mode, and in connected mode the outbox, `outbox/`, of the versions not yet
-  sent to Yard Server, with `outbox/dead/` for the files that cannot be sent, each beside a
-  `.reason` file, `flush.json`, the last run of `loft yard flush` for each address with the
-  runs in a row that failed, the time before which no run makes a request and the versions Yard
-  Server will take later, and
-  `flush.lock`, which the one flush that sends holds. `LOFT_YARD_HOME`, an absolute directory, takes the place of `~/.yard/`;
+  worktree, the control token, in `claude/` the Claude hook's hand-offs, each session's last
+  permission mode and each agent's last answer to whether `spec/` holds a change, and in
+  connected mode the outbox, `outbox/` with `outbox/dead/`, and the flush's `flush.json` and
+  `flush.lock`. `LOFT_YARD_HOME`, an absolute directory, takes the place of `~/.yard/`;
   a relative or empty value is ignored.
 - `scripts/yard-dogfood.sh` runs this worktree's `loft` and plugins beside the installed ones:
   `claude` and `codex` start a session on them, and `desktop <project>` (`--undo` to reverse)
@@ -144,8 +143,9 @@ change, or v1 reverts it.
 - `npm/loft/` is the launcher of the npm package `@ask-loft/loft`, which runs the prebuilt `loft`
   of the platform it is installed on. A release packs it, and one package per platform, into
   tarballs with `scripts/npm-packages.sh`, and runs `loft` from them with `scripts/npm-smoke.sh`;
-  `crates/loft-cli/tests/npm.rs` tests all three.
-- `spec/` is the specification. `schemas/` holds the JSON schema of each command's output.
+  `crates/loft-cli/tests/release/npm.rs` tests all three.
+- `spec/` is the specification. `changes/` holds the change files of what no release has carried
+  yet. `schemas/` holds the JSON schema of each command's output.
   `testdata/` holds synthetic fixtures, the golden vectors under `testdata/golden/` and the v1
   exports the converter is tested on.
 
@@ -165,37 +165,40 @@ text goes to standard error only.
   schema in the same commit; once released, that change is a new version of the schema.
 - A new command needs its Feature in `spec/`, with the tag `reads-tree` if it reads the tree and
   `writes-tree` if it writes a file of the Format; an entry in
-  `crates/loft-cli/tests/common/commands.rs`; and its schema. The suites in `reads_tree.rs`,
-  `writes_tree.rs` and `schemas.rs` then hold it to every shared rule, and fail until each of
-  those is in place.
+  `crates/loft-cli/tests/common/commands.rs`; and its schema. The suites `reads_tree`,
+  `writes_tree` and `schemas` of `crates/loft-cli/tests/rules/` then hold it to every shared rule,
+  and fail until each of those is in place.
 
 ## The agent skill
 
 - Change the skill only in its source, then run `scripts/package-skill.sh` to rewrite the plugin
-  packages; it runs the hidden `loft skill package`, which composes every package from the
-  sources `loft` embeds, and `loft skill package --check` names each file that differs. Never
-  edit a package under `plugins/` by hand: `crates/loft-cli/tests/plugins.rs` fails while a
-  package differs from the composition, or a manifest's version from the version of `loft`.
+  packages; it runs the hidden `loft skill package`, which composes every package from the sources
+  `loft` embeds, and `loft skill package --check` names each file that differs. Never edit a package
+  under `plugins/` by hand: `crates/loft-cli/tests/project/plugins/mod.rs` fails while a package
+  differs from the composition, or a manifest's version from the version of `loft`.
 - This repository exposes that source to Codex through the relative link
   `.agents/skills/loft-spec` to `../../crates/loft-cli/skill/loft-spec`. Keep the link; never
   replace it with a copy. Before editing `spec/`, load the source skill's router and the
   references it selects. The installer preserves this link and the packager checks it.
 - `SKILL.md` and the references name no host; whatever is particular to a host lies under
-  `agents/`. A new source file is also listed in `SOURCE` in `crates/loft-cli/src/skill/mod.rs`,
-  or in `YARD_SOURCE` for the `yard` skill.
-- Every YAML block of a reference is marked: `path=` blocks form the reference's example tree,
-  which passes `loft check --fail-on warning`; a `rule=` block is a wrong example that raises its
-  rule and no other warning; a `fragment` is shown and not run. The lint guide describes every
-  rule the linter defines. `crates/loft-cli/tests/skill.rs` holds the source to these rules and
+  `agents/`. A new source file is also listed in `SOURCE` in
+  `crates/loft-cli/src/project/skill/mod.rs`, or in `YARD_SOURCE` for the `yard` skill.
+- Every YAML block of a reference is marked: `path=` blocks form the reference's example tree, which
+  passes `loft check --fail-on warning`; a `rule=` block is a wrong example that raises its rule and
+  no other warning; a `fragment` is shown and not run. The lint guide describes every rule the
+  linter defines. `crates/loft-cli/tests/project/skill/mod.rs` holds the source to these rules and
   to each reference's opening and contents.
-- The `yard` skill has its shared workflow at `crates/loft-cli/skill/yard/SKILL.md`, with no
-  host or native tool names, and its adaptations at `agents/claude.md` and `agents/codex.md` beside it. Change
-  those sources and run `scripts/package-skill.sh`; never edit the plugin package by hand.
-  `loft skill package` composes it: it appends the selected adaptation to the shared source,
-  making each plugin's single `skills/yard/SKILL.md`. `crates/loft-cli/tests/yard_skill.rs` and `yard_codex_skill.rs` hold it to that composition,
-  to at most 500 lines, to naming exactly the adapter's tools and to each habit its Feature
-  states. Only hosts with a Yard adapter receive a Yard package; `loft skill install` continues
-  to install the specification skill alone.
+- The `yard` skill's shared source under `crates/loft-cli/skill/yard/` names no host or native tool.
+  Its `SKILL.md` holds what every session needs and links each file of `references/` with when to
+  read it. Each host's adaptation lies at `agents/<host>.md`, and its situational text in
+  `agents/<host>/`: a file named as a shared reference is appended to it, any other is a reference
+  of the host's own. Change those sources and run `scripts/package-skill.sh`; never edit the plugin
+  package by hand. `loft skill package` composes each plugin's `skills/yard/`, the shared `SKILL.md`
+  followed by the adaptation with the references beside it, and refuses a package whose `SKILL.md`
+  and references do not link one to one. `crates/loft-cli/tests/yard/agents/skill.rs` and
+  `yard/codex/skill.rs` hold it to that composition, its `SKILL.md` to at most 500 lines, to naming
+  exactly the adapter's tools and to each habit its Feature states. Only hosts with a Yard adapter
+  receive a Yard package; `loft skill install` continues to install the specification skill alone.
 - The Codex plugin also carries the `yard-page` skill, whose one source is
   `crates/loft-cli/skill/yard-page/SKILL.md`, listed in `YARD_PAGE_SOURCE`: it has the agent run
   `loft yard page` and relay its words, since Codex offers a plugin no command of its own. The
@@ -245,38 +248,33 @@ simulator from the Software Plant in front of the unchanged binary under test:
   authorization endpoint that consents or refuses, and a token endpoint that exchanges a code
   under PKCE and rotates, refuses or lapses a refresh. It records every request. A test reaches
   it with `LOFT_REMOTE_ENDPOINT` and `LOFT_REMOTE_TOKEN`, which bypass the sign-in, or signs in
-  to it as a person would; `tests/common/signed_in.rs` and `tests/common/connected.rs` hold
-  the harness.
+  to it as a person would; `tests/common/remote/signed_in.rs` and
+  `tests/common/remote/connected.rs` hold the harness.
 - **the web browser**: `software_plant::BrowserScenario` installs a program that a test names
   in `BROWSER`. Visiting, it requests the address it is given and follows each redirect, as a
   person who consents does; absent, it fails as a browser that cannot be opened. It records
   each address it was given.
 - **Yard Server**: `software_plant::YardServer` takes batches of versions at
-  `POST <address>/batches` on a loopback port, admits one bearer token (`TOKEN`), holds each
-  version once by its key and answers each version of a batch with its outcome
-  (`yardlog-answer/1`: `stored`, `held`, `conflict`, `refused` or `later`), refusing a body over
-  1 MiB with `413`; it can also fail with a status, ask to come back later with `429` or `503`
-  and a `Retry-After`, refuse or put off the versions a test names, answer with a status and a
-  body the test names, as a proxy on the way would, refuse a body over a smaller size the test
-  names with `413`, stay silent, refuse the connection, store a batch and hang up, or store it
-  and answer late. It records every request and the records it holds. A test turns connected mode on with
-  `LOFT_YARD_SERVER_ENDPOINT` and `LOFT_YARD_SERVER_TOKEN`, and shortens a flush's wait for an
-  answer with `LOFT_YARD_SERVER_TIMEOUT`; `tests/yard_connected.rs` holds the harness,
-  `tests/yard_server_scenarios.rs` the scenarios a real server cannot be scripted with, and
-  `tests/yard_server_contract.rs` runs its real half on demand against
-  `LOFT_YARD_SERVER_CONTRACT_ADDRESS` and `LOFT_YARD_SERVER_CONTRACT_TOKEN`.
+  `POST <address>/batches` on a loopback port under one bearer token and answers each version
+  with its outcome (`yardlog-answer/1`); it can also fail, ask to come back later, refuse or put
+  off the versions a test names, answer as a proxy would, limit a body's size, stay silent, refuse
+  the connection or hang up, and it records every request and record. A test turns connected mode
+  on with `LOFT_YARD_SERVER_ENDPOINT` and `LOFT_YARD_SERVER_TOKEN`; `tests/yard/connected/`
+  holds the harness, the scenarios a real server cannot be scripted with and the contract suite,
+  whose real half runs on demand against `LOFT_YARD_SERVER_CONTRACT_ADDRESS` and
+  `LOFT_YARD_SERVER_CONTRACT_TOKEN`.
 
 The command event, the update check, every request to a remote and every batch of versions sent
 to Yard Server reach the network only through the network client
-(`crates/loft-cli/src/network.rs`), which accepts plain `http` only on the loopback interface, so
-`LOFT_TELEMETRY_ENDPOINT`, `LOFT_UPDATE_ENDPOINT`, a remote's address and
+(`crates/loft-cli/src/machine/network.rs`), which accepts plain `http` only on the loopback
+interface, so `LOFT_TELEMETRY_ENDPOINT`, `LOFT_UPDATE_ENDPOINT`, a remote's address and
 `LOFT_YARD_SERVER_ENDPOINT` can point a run at a simulator and at nothing else unencrypted. The only sockets opened
 elsewhere are the listen-only listeners of the Yard page server, on the loopback interface and on
 the addresses `--listen` names, and of a sign-in's loopback redirect, which
-`tests/network_client.rs` admits by name. The remote's contract suites run their
+`tests/guards/network_client.rs` admits by name. The remote's contract suites run their
 real half on demand, against `LOFT_REMOTE_CONTRACT_ADDRESS` and `LOFT_REMOTE_CONTRACT_TOKEN`, and spend the sign-in that `LOFT_REMOTE_CONTRACT_SIGN_IN`, a `loft/remotes.json`, keeps for that address; the public half reads, with no token, the public document at `LOFT_REMOTE_CONTRACT_PUBLIC_ADDRESS`, which holds a published state. `.cargo/config.toml` starts every process Cargo runs with both off and
 both addresses at a closed loopback port; a test that exercises either switches it on through
-`tests/common/telemetry.rs` or `asking` in `tests/update_check.rs`. Run a gate's own `loft`
+`tests/common/telemetry.rs` or `asking` in `tests/machine/update/mod.rs`. Run a gate's own `loft`
 through `cargo run`, never `target/debug/loft` directly, or set `LOFT_TELEMETRY=internal`.
 `.cargo/config.toml` also forces `LOFT_YARD_SERVER_ENDPOINT` and `LOFT_YARD_SERVER_TOKEN` empty,
 so connected mode is off unless a test turns it on, and `LOFT_YARD_HOME` empty, so no test
@@ -304,7 +302,7 @@ The rules:
 - A system that calls Loft, rather than one Loft calls, gets no simulator: Loft never calls it,
   so there is nothing for a simulator to answer. Its contract suite runs Loft under the real
   system instead. git's merge machinery calls `loft merge-driver`, so
-  `crates/loft-cli/tests/merge_contract.rs` runs the parallel-work scenarios under a real
+  `crates/loft-cli/tests/project/merge_contract.rs` runs the parallel-work scenarios under a real
   `git merge` with the driver registered, and every other merge test calls the engine or the
   driver directly.
 - `software-plant` holds simulators only. Fixtures and conformance harnesses stay in the crates
@@ -313,7 +311,7 @@ The rules:
 In the command-line tests, `Scratch::loft` runs `loft` with no `git` on its search path and a
 fixed clock, as every command but a publish needs; a test that needs a repository or another
 time passes its own `GitScenario` and `Clock` to `Scratch::loft_with`.
-`crates/loft-cli/tests/publish.rs` is the worked example.
+`crates/loft-cli/tests/connect/publish/mod.rs` is the worked example.
 
 The thinking behind the Software Plant is at <https://askloft.ai/vision>.
 
@@ -321,15 +319,21 @@ The thinking behind the Software Plant is at <https://askloft.ai/vision>.
 
 - Work test-first: add a focused failing test, implement the smallest correct behavior, then
   refactor. Check each key behavior negatively too: break it and see a test fail.
-- Test names say what they prove in words and cite no label: a publish can withdraw a label and
-  give its node a new one, and a guard (`crates/loft-cli/tests/citations.rs`) fails on a label
-  in a test name.
+- Test names say what they prove in words and cite no label: a publish can withdraw a label and give
+  its node a new one, and a guard (`crates/loft-cli/tests/guards/citations.rs`) fails on a label in
+  a test name.
 - Write in American English: `spec/`, code, comments, identifiers, test names, the skill and the
   docs. Each Product carries a Constraint that says so, and a guard
-  (`crates/loft-cli/tests/american_english.rs`) fails on a British spelling, naming its file, its
-  line and the American form. Decisions published as resolved, `testdata/`, vendored files and
-  released changelog entries keep their spelling. A British form that a standard or a persisted
-  file fixes goes on the guard's allow list, with its reason, and is never renamed.
+  (`crates/loft-cli/tests/guards/american_english.rs`) fails on a British spelling, naming its file,
+  its line and the American form. Decisions published as resolved, `testdata/`, vendored files and
+  `CHANGELOG.md`, whose entries are all released, keep their spelling. A British form that a
+  standard or a persisted file fixes goes on the guard's allow list, with its reason, and is never
+  renamed.
+- Describe each change its readers will notice in a change file, `changes/<branch>.md` (one for
+  each unrelated change), as `changes/README.md` describes: a kind, a lead of one sentence and at
+  most a short paragraph, with a migration note closing a breaking change. Never edit
+  `CHANGELOG.md` on a branch: a release gathers the change files into it. A guard
+  (`crates/loft-cli/tests/guards/change_files.rs`) holds each file to its rules.
 - Link each test to the criterion it verifies in `loft.trace.yaml`, by the criterion's key
   (`loft find <label>` prints it), and run `loft reconcile --accept <label>` once the test is
   read against the criterion as it now reads. When a criterion changes, its link turns stale
@@ -340,17 +344,31 @@ The thinking behind the Software Plant is at <https://askloft.ai/vision>.
   and cannot be accepted: make the file parse there. A criterion that no test can
   verify is linked `unverified` with the reason. Nodes no link names yet are reported as
   `TR-001`; link them as their tests are touched.
-- Each crate's integration tests are one binary, `tests/main.rs`, with a module for each file of
-  `tests/` and the modules they share; one binary links once, where a binary per file linked
-  dozens of times. Declare a new test file there as `mod <file>;`: Cargo no longer finds it by
-  itself, and a guard (`crates/loft-cli/tests/test_modules.rs`) fails on a file left out.
+- Each crate's integration tests are one binary, `tests/main.rs`, whose modules group the files
+  of `tests/` by subject, each group a directory whose `mod.rs` declares its files, beside the
+  modules they share; one binary links once, where a binary per file linked dozens of times.
+  Declare a new test file in its group's module file as `mod <file>;`: Cargo no longer finds it by
+  itself, and a guard (`crates/loft-cli/tests/guards/test_modules.rs`) fails on a file left out,
+  at any depth. Keep each directory of `tests/` to 15 entries or fewer, as `src/`.
 - Treat `clippy::too_many_lines` as a hard refactoring gate: never allow, expect, or suppress it.
   When it fires, complete the necessary refactoring within the same turn before continuing or
   handing work off.
 - Keep the complexity thresholds in `clippy.toml` enabled. Rust source files have a 500-line
   ceiling. Crossing either gate requires same-turn refactoring, never a raised threshold or budget.
-  Guards in `crates/loft-cli/tests/source_limits.rs` hold the ceiling, the thresholds and the
+  Guards in `crates/loft-cli/tests/guards/source_limits.rs` hold the ceiling, the thresholds and the
   ban on suppressing `clippy::too_many_lines`.
+- Keep the architecture `deslop-please` holds: no module cycle or tangle, no field leak, no shallow
+  module, no directory of more than 15 entries and no long file. It reads the Rust, TypeScript,
+  JavaScript and Python: it reads a language only where the repository root holds that language's
+  manifest, and the root `jsconfig.json` and `pyproject.toml` exist for this alone.
+  `scripts/deslop.sh` reads every language, then the Rust again for Windows and for macOS, since a
+  run sees only the code its target compiles; it runs every check before it fails. CI's
+  `architecture` job and the release run it. Fix a finding at its cause, from first principles: cut
+  the cycle, deepen or merge the module, narrow the interface, group the directory. Never list a
+  finding in an allow file. The version is pinned in the script alone, which
+  `scripts/deslop.sh install` installs from crates.io; raise it in a change of its own that fixes
+  whatever the new release reports. A guard (`crates/loft-cli/tests/guards/deslop.rs`) fails on a
+  version named anywhere else.
 - Keep every commit green. Do not update golden vectors merely to make a failure disappear.
 - Commit each completed step separately; do not combine unrelated steps in one commit.
 - Open pull requests against `develop`. `main` carries released, published states only.
@@ -361,129 +379,41 @@ The thinking behind the Software Plant is at <https://askloft.ai/vision>.
   ```sh
   cargo fmt --all -- --check
   cargo clippy --workspace --all-targets -- -D warnings
+  scripts/deslop.sh
   cargo nextest run --workspace
   cargo run -q -p loft-cli -- fmt --check
   cargo run -q -p loft-cli -- check --fail-on warning
   cargo run -q -p loft-cli -- reconcile --fail-on warning
+  python3 -m unittest discover -s scripts/agent-review
   ```
 
-  Install the runner with `cargo install cargo-nextest --locked`. nextest runs no doctests, and
+  Install the runner with `cargo install cargo-nextest --locked`, and the architecture check with
+  `scripts/deslop.sh install`. nextest runs no doctests, and
   the crates have none; one added later brings `cargo test --workspace --doc` into this list and
   CI with it.
 - For docs-only work, run only the checks relevant to the changed documents.
 - For a focused loop, use `cargo nextest run -p <crate> <test-name>`.
 - Run the workspace suite at most once per commit, and never in a loop: a branch's commits are
   not re-tested one by one, and no two workspace runs share a machine at once, however many agents
-  are working. A review reads the diff; it builds and tests nothing and creates no worktree.
+  are working. A reviewer builds and tests nothing ([Review](#review)).
+
+## Review
+
+- **Review before a human is asked.** At the end of a branch or a wave, before a person is asked
+  to review or merge it, the change passes the agent review of `docs/contributing/review.md`: two
+  read-only reviewers in parallel, whose findings the author verifies and the person picks from.
+  Here it takes the place of the wave review the `yard` skill describes.
+- **Reviews are read-only.** A reviewer reads and reports: it makes no edit, commit or push, runs
+  no build or test, no `loft fmt`, `loft publish` or `loft reconcile --accept`, writes nothing to
+  Yard Log and creates no worktree. Only the author, verifying a finding, writes and runs tests,
+  and only focused ones. `docs/contributing/review-checklist.md` is what any reviewer of a change
+  here checks, and how it reports.
 
 ## Releasing
 
-A release happens only with the maintainer's approval, and in this order:
-
-0. Run `.github/workflows/build.yml` on `develop` ("Run workflow" on its page, or
-   `gh workflow run build.yml --ref develop`) and wait for every platform to build. Ordinary CI
-   builds only the host platform, so a change that breaks a cross-build, such as a dependency
-   with C code, shows here first.
-1. On a branch from `develop`, set the new version in every crate's `Cargo.toml`, in the
-   workspace dependencies, in both plugin manifests and in `PLUGIN_VERSION` of the Claude Code
-   plugin's `hooks/adapter/index.tsx` (`tests/plugins.rs` fails until they agree), and turn
-   `## Unreleased` in `CHANGELOG.md` into `## X.Y.Z (YYYY-MM-DD)`, moved above the entries of
-   that version's prereleases, which stay as they are, with a new empty `## Unreleased` above
-   it. Merge it into `develop`, then `develop` into `main`.
-2. On `main`, run `loft publish` over the committed `spec/`, commit `spec/labels.yaml` and
-   `loft.lock.json` together as the publish commit, and check that `loft verify` passes. A second
-   `loft publish` with nothing changed writes nothing; CI checks both on `main` only, since
-   `develop` carries unpublished candidates. Push `main`.
-3. On `main`, run `scripts/release-check.sh vX.Y.Z`; it checks `HEAD` while the tag does not
-   exist. Then tag `vX.Y.Z` on `main` and push the tag.
-4. The tag starts `.github/workflows/release.yml`. It runs the release check and the gate, builds
-   `loft` for each supported platform through `build.yml`, packs the npm packages into tarballs, runs `loft` through
-   the launcher from them (`scripts/npm-smoke.sh`) and checks them with a dry run, then waits for
-   the maintainer to approve: on the run's page, "Review deployments", tick `release`, "Approve and
-   deploy". Once approved, the publish job runs the tarballs it downloaded once more,
-   `scripts/publish-crates.sh` publishes the crates to crates.io in dependency order, without
-   building them again (the check job's dry run built each from its package on the same commit),
-   `scripts/publish-npm.sh` publishes the platform packages and then `@ask-loft/loft`, and the tag
-   gets a GitHub release with the binaries, whose notes are the version's changelog entry. Both
-   registries trust the workflow through Trusted Publishing; no registry token is stored anywhere.
-5. Merge `main` back into `develop`, so the allocated labels and the release reach it.
-
-When `develop` holds work that is not ready to go out, a release is cut from `main` instead:
-branch from `main`, run step 0 on that branch (`gh workflow run build.yml --ref <branch>`), make
-the version change of step 1 on it and merge it into `main` alone, then go on from step 2. Step 5
-brings the release into `develop`, where `## Unreleased` stays above the new version's entry in
-`CHANGELOG.md`.
-
-If a step of the publish job fails, fix its cause and choose "Re-run failed jobs" on the run.
-Each step skips what its registry or GitHub already holds, so the run publishes only the rest.
-
-`software-plant` is never published (`publish = false`). CI on `main` runs
-`cargo publish --workspace --dry-run`, so a crate that would not package fails before a release.
-
-### Prerelease from `develop`
-
-A prerelease, `vX.Y.Z-alpha.N`, `-beta.N` or `-rc.N`, lets people try what `develop` holds before
-the release `X.Y.Z`. It too happens only with the maintainer's approval:
-
-1. Run step 0 on `develop`.
-2. On a branch from `develop`, set the version `X.Y.Z-alpha.N` everywhere step 1 sets one, and
-   add a dated entry `## X.Y.Z-alpha.N (YYYY-MM-DD)` above `## Unreleased` in `CHANGELOG.md`,
-   whose notes say what the prerelease lets people try; `## Unreleased` stays for the release.
-   Merge it into `develop` and push `develop`.
-3. On `develop`, run `scripts/release-check.sh vX.Y.Z-alpha.N`, then tag `vX.Y.Z-alpha.N` there
-   and push the tag. There is no `loft publish`: `develop`'s specification is published by the
-   release that follows, so the workflow skips `loft verify`.
-4. Approve the run as in step 4. npm publishes the packages under the dist-tag `alpha` (`beta`,
-   `rc`), so `npm install @ask-loft/loft@alpha` installs it and `latest` stays the last release;
-   the GitHub release is marked a prerelease; crates.io serves it only to those who name it.
-
-### A minor line beside `develop`
-
-When the next minor version, `X.Y`, needs to be tried for longer while `develop` goes on
-releasing the version before it, it lives on its own line, the branch `develop-X.Y`, cut from
-`develop` (git refuses `develop/X.Y` beside `develop`). Feature branches for `X.Y` are cut from
-the line and merge into it.
-
-- After each release or prerelease of `develop`, merge `develop` into the line, so the line holds
-  everything `develop` has released. A command's schema that `develop` moved to a new version
-  meanwhile and the line changed too takes the next version on the line, since `develop`'s is
-  released first.
-- The line's changelog entries sit in their own section, `## Unreleased in X.Y.0`, at the top of
-  `CHANGELOG.md`, never under `develop`'s `## Unreleased`, so a release merged forward leaves them
-  where they are.
-- A prerelease of the line follows the steps of a prerelease from `develop` on the line instead:
-  step 0 on the line (`gh workflow run build.yml --ref develop-X.Y`), the version
-  `X.Y.0-alpha.N` set and its dated entry added above `## Unreleased in X.Y.0`, then
-  `scripts/release-check.sh vX.Y.0-alpha.N` and the tag on the line. The release check accepts a
-  prerelease on the line of its own major and minor numbers, and npm publishes it under the
-  dist-tag `next`, so `npm install @ask-loft/loft@next` installs it while `alpha`, `beta` and
-  `rc` stay with `develop`'s prereleases.
-- Once `X.Y` is ready, and `develop`'s last release before it is out, merge the line into
-  `develop`, fold `## Unreleased in X.Y.0` into `## Unreleased`, and delete the line; `X.Y.0` is
-  then released from `develop` and `main` as any release is.
-
-### Release setup
-
-Set up once, and kept as it is:
-
-- The GitHub environment `release` requires the maintainer's approval, and only tags matching
-  `v*` may deploy to it.
-- On crates.io, each published crate names the trusted publisher `Ask-Loft/loft`, workflow
-  `release.yml`, environment `release`.
-- On npmjs.com, each of `@ask-loft/loft` and its platform packages names the same trusted
-  publisher, with "Allow npm publish" ticked and "Allow npm dist-tag" left off.
-
-A registry names a trusted publisher only for a package that already exists, and npm requires
-2FA for a publish with a token. So a new crate or npm package, such as one for a new platform, is
-published by hand the first time, from what the release run built:
-
-- A crate: `cargo publish -p <crate>` from a checkout of the tag, logged in with `cargo login`.
-- An npm package: `gh run download <run> -n release`, then
-  `scripts/publish-npm.sh release/npm` logged in with `npm login`; npm asks for 2FA for each
-  package it publishes and skips those it holds.
-
-Then register its trusted publisher as above, and choose "Re-run failed jobs" on the run, which
-completes the release.
+A release happens only with the maintainer's approval, in the order
+`docs/contributing/releasing.md` gives: a release, a prerelease from `develop`, a minor line
+beside `develop`, and the release setup kept once.
 
 ## Public hygiene
 

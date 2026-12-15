@@ -5,19 +5,27 @@
 use std::fs;
 use std::path::Path;
 
-/// Each source file of the crate, by its name, with its text.
+/// Each source file of the crate, by its path from `src/` with its parts separated by `/`, with
+/// its text.
 fn sources() -> Vec<(String, String)> {
     let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
-    let found: Vec<(String, String)> = fs::read_dir(src)
-        .unwrap()
-        .map(|entry| entry.unwrap().path())
-        .map(|path| {
-            let name = path.file_name().unwrap().to_string_lossy().into_owned();
-            (name, fs::read_to_string(path).unwrap())
-        })
-        .collect();
+    let mut found = Vec::new();
+    gather(&src, "", &mut found);
     assert!(found.len() > 5, "the scan found {} files", found.len());
     found
+}
+
+/// Adds each source file under `dir`, whose path from `src/` is `prefix`, to `found`.
+fn gather(dir: &Path, prefix: &str, found: &mut Vec<(String, String)>) {
+    for entry in fs::read_dir(dir).unwrap() {
+        let path = entry.unwrap().path();
+        let name = format!("{prefix}{}", path.file_name().unwrap().to_string_lossy());
+        if path.is_dir() {
+            gather(&path, &format!("{name}/"), found);
+        } else {
+            found.push((name, fs::read_to_string(path).unwrap()));
+        }
+    }
 }
 
 /// The names the `[dependencies]` table of the manifest at `path` lists.
@@ -74,7 +82,7 @@ fn the_store_of_yard_log_writes_its_files_only_through_the_ports_journal() {
     for (name, text) in sources() {
         // `~/.yard/` and the files of locks are the machine's, not Yard Log's; a session's token
         // totals and activity are its own, written outside Yard Log's lock and revision.
-        if name == "home.rs" || name == "lock.rs" || name == "session.rs" {
+        if name == "home.rs" || name == "lock.rs" || name == "store/sessions.rs" {
             continue;
         }
         for call in writes {
@@ -83,7 +91,7 @@ fn the_store_of_yard_log_writes_its_files_only_through_the_ports_journal() {
     }
     let store = sources()
         .into_iter()
-        .find(|(name, _)| name == "store.rs")
+        .find(|(name, _)| name == "store/mod.rs")
         .unwrap()
         .1;
     assert!(store.contains(".save(&changes)"));

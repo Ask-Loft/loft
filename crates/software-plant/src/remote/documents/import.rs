@@ -1,7 +1,7 @@
 //! An import: the published states of a document that holds none yet, each verified against its
 //! lock, taken as its history and answered with the head they make.
 
-use loftspec::publish::{self, Lock};
+use loftspec::change::publish::{self, Lock};
 use serde_json::{Value, json};
 
 use super::files::{read_tree, spec_files, wire_files};

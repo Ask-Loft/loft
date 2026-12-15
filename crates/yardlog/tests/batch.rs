@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 
 use serde_json::{Value, json};
 use yardlog::YardLog;
-use yardlog::batch::{FORMAT, batch, record};
+use yardlog::connected::batch::{FORMAT, batch, record};
 use yardlog::log::{Block, StageFile};
 
 use crate::common::{answer, context, main_agent, person, planned, question, recorded, write};

@@ -8,7 +8,9 @@ pub mod clock;
 mod error;
 pub mod git;
 pub mod journal;
+pub mod path;
 mod plan;
+mod scope;
 pub mod sync;
 
 pub use error::{PortError, io_error};

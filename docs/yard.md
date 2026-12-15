@@ -32,26 +32,28 @@ session that runs `loft` without the plugin's mod, such as one an agent host sta
 of its own, is on the page. If the page says that it does not serve a worktree, run
 `loft yard serve --join --tree <worktree>` on the machine to add it.
 
-By default the page server listens on `127.0.0.1` alone, so only this machine opens the page.
-To open it from another device, such as a phone in your tailnet, name the addresses it listens on
-as well in the plugin's `yardListen` setting, such as your tailnet address, and open
-`http://<that address>:7411/` there; the setting takes effect when the next session starts. Anyone
-who reaches a named address can read every Yard Log the page serves and answer for you, an answer
-the agent takes as your word, so name a tailnet address rather than `0.0.0.0`, which opens the
-page on every network, a coffee shop's included. Run by hand, `loft yard serve --listen <address>`
-does the same, `--listen` given once for each address; it replaces a running page server of its
-version that listens on other addresses, and so does each Claude Code session when it starts, so
-keep `yardListen` and a page server you start by hand to the same addresses. A page server of a
-newer `loft` is never replaced, and a Claude Code session replaces one only within its first 30
-seconds. Where no page server runs, the one the plugin or the Codex watch starts again listens
-where the last one listened, so a session started before you narrowed `yardListen` never opens
-the page wider again; those addresses hold across restarts until a session starts or you run
-`loft yard serve` with other ones, so run it once without `--listen` to close the page to other
-devices. Name `0.0.0.0` for every address: `::` and `::ffff:0.0.0.0` are
-refused, since on Windows `::` would leave `127.0.0.1` unreached. `yardListen` needs a `loft` of
-the yard protocol 4 or later; with an older one the plugin says so once and the page opens on this
-machine alone. An address the machine does not have yet, such as a tailnet address before the VPN
-is up, is taken within seconds of appearing.
+By default the page server listens on `127.0.0.1` alone, so only this machine opens the page. To
+open it from another device, such as a phone in your tailnet, name the addresses it listens on as
+well in the plugin's `yardListen` setting, such as your tailnet address, and open `http://<that
+address>:7411/` there; the setting takes effect when the next session starts. Anyone who reaches a
+named address can read every Yard Log the page serves and answer for you, an answer the agent takes
+as your word, so name a tailnet address rather than `0.0.0.0`, which opens the page on every
+network, a coffee shop's included. Run by hand, `loft yard serve --listen <address>` does the same,
+`--listen` given once for each address; it replaces a running page server of its version that
+listens on other addresses, and so does each Claude Code session whose `yardListen` is not empty
+when it starts, so keep `yardListen` and a page server you start by hand to the same addresses. A
+page server of a newer `loft` is never replaced, and a Claude Code session replaces one only within
+its first 30 seconds. A session whose `yardListen` is empty, such as a reviewer started with
+`claude -p --setting-sources project`, joins the running page server and never narrows it. Where no
+page server runs, the one the plugin or the Codex watch starts again listens where the last one
+listened, so a session started before you narrowed `yardListen` never opens the page wider again;
+those addresses hold across restarts until a session whose `yardListen` is not empty starts or you
+run `loft yard serve` with other ones, so emptying `yardListen` closes nothing by itself: run `loft
+yard serve` once without `--listen` to close the page to other devices. Name `0.0.0.0` for every
+address: `::` and `::ffff:0.0.0.0` are refused, since on Windows `::` would leave `127.0.0.1`
+unreached. `yardListen` needs a `loft` of the yard protocol 4 or later; with an older one the
+plugin says so once and the page opens on this machine alone. An address the machine does not have
+yet, such as a tailnet address before the VPN is up, is taken within seconds of appearing.
 
 - **What waits on you** comes first, across every branch. Inside a branch's Yard Log it opens in
   a panel along the bottom, over a page that stays live, so you can read the log while you
@@ -82,8 +84,15 @@ and permissions still govern what the agent may run.
 
 ### Claude Code
 
-Install the plugin (`/plugin marketplace add Ask-Loft/loft`, then `/plugin install loft@ask-loft`)
-and have `loft` on the path. The plugin and `loft` should be the same version: `loft init` and
+Install the plugin from a terminal:
+
+```sh
+claude plugin marketplace add Ask-Loft/loft
+claude plugin install loft@ask-loft
+```
+
+Inside a session, `/plugin marketplace add Ask-Loft/loft`, then `/plugin install loft@ask-loft`,
+does the same. Have `loft` on the path. The plugin and `loft` should be the same version: `loft init` and
 `loft skill install` end with a report that says whether the `loft` the hooks find is, and how to
 move an installed plugin to that version. The plugin's settings:
 
@@ -91,8 +100,28 @@ move an installed plugin to that version. The plugin's settings:
 | --- | --- | --- |
 | `loftCommand` | `loft` | The command that runs `loft`, such as `npx --no-install loft` or `pnpm exec loft` |
 | `yardPort` | `7411` | The port of the page server, shared by every session on the machine |
-| `yardListen` | empty | The IP addresses of the machine the page server listens on beside `127.0.0.1`, separated by commas, `0.0.0.0` for every network; empty, the page opens on this machine alone |
+| `yardListen` | empty | The IP addresses of the machine the page server listens on beside `127.0.0.1`, separated by commas, `0.0.0.0` for every network; empty, the page server keeps listening where it listens, on this machine alone unless it was opened wider before; `loft yard serve` closes it to other devices |
 | `baseBranch` | `develop` | The base branch Yard Log records where git names none |
+
+The plugin can stay enabled for you in every project: Yard Client acts only in a repository that
+uses Loft, and leaves every other session as it would be without the plugin, with no context, no
+tools, no page server and no file written. A repository uses Loft where the session's directory,
+or a directory above it up to the top of its worktree, holds `spec/loftspec.yaml`,
+`loft.lock.json` or a Yard Log of any branch under `.yard/`. Where none of them is there yet, as
+in a repository that keeps only Yard Log, ignores `.yard/` and has a fresh worktree, or a
+monorepo whose `spec/` lies in a package, turn Yard Client on with `git config loft.yard true`,
+which every worktree of the repository shares; `git config --global loft.yard true` turns it on
+in every repository. `loft yard protocol` says whether the directory it runs in uses Loft, and
+names the file that shows it, such as a `.yard/` an earlier plugin left behind. The Codex plugin
+follows the same rule.
+
+A session's work can lie in another worktree. Where a session already keeps its working stage in a
+worktree that uses Loft, as after a resume, Yard Client acts for it wherever it started: the
+Claude Code mod asks `loft yard protocol --session` for it, as the command hooks decide. While
+Yard Client is off, each session start, after `/clear` or a resume, checks again. A new session
+started in a folder that holds several repositories, and is none of them, gets no Yard tools, so
+it cannot reach a worktree through `tree`: start it in one of the repositories, or set
+`git config --global loft.yard true`.
 
 The plugin works the same on every machine. Where an organization manages Claude Code, or the
 session is signed in with a Team or Enterprise account, Claude Code's built-in guard skips a

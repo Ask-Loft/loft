@@ -14,7 +14,7 @@ use super::http::write_event_stream_head;
 use super::listener::Connection;
 use super::live::{Area, TICK};
 use crate::yard::clock;
-use crate::yard::protocol;
+use crate::yard::commands::protocol;
 
 /// Ticks between two comments that keep the stream open.
 const KEEP: u64 = 60;

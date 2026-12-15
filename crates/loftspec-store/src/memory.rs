@@ -1,8 +1,8 @@
 //! The memory store: the document held as the model, for tests and for a later server.
 
 use loftspec::codec::{self, Files};
-use loftspec::document::Document;
-use loftspec::hash::{Roots, hash_document};
+use loftspec::model::document::Document;
+use loftspec::model::hash::{Roots, hash_document};
 
 use crate::{DocumentStore, Saved, StoreError};
 

@@ -5,7 +5,7 @@ import { root } from './dom.js';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { html, inkOn, inline } from '../../yard-page/lib/dom.js';
+import { html, inkOn, inline } from '../../yard-page/dom.js';
 
 /** `color` as the browser writes it back once set as a background. */
 function asSet(color) {

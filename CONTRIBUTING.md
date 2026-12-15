@@ -20,6 +20,9 @@ add have keys and no labels until then.
 - Test names say what they prove in words and never cite a label; a guard fails on one.
 - Functions stay within the thresholds in `clippy.toml` and files within 500 lines. Lints are
   never allowed or suppressed: refactor instead.
+- `scripts/deslop.sh` holds the architecture of the Rust, TypeScript, JavaScript and Python: no
+  module cycle, no field leak, no shallow module, no directory of more than 15 entries. A finding
+  is fixed at its cause, never allowed.
 - Tests never reach git or the clock directly. They put a simulator from the Software Plant
   (`crates/software-plant`) in front of the unchanged `loft` binary; only a contract suite runs the
   real system.
@@ -74,7 +77,7 @@ it on and points it at a simulator. The thinking behind the Software Plant is at
 
 Two suites run on demand only. The Yard page's browser suite needs
 `npx playwright install chromium` first:
-`cargo nextest run -p loft-cli --run-ignored only -E 'test(/yard_page_browser/)'`. The native
+`cargo nextest run -p loft-cli --run-ignored only -E 'test(/yard::page::browser::/)'`. The native
 Codex contract needs Codex 0.164.0 and Python 3, and uses a loopback model fixture with no API
 account: `cargo nextest run -p loft-cli --run-ignored only -E 'test(real_codex_hooks)'`.
 
@@ -104,23 +107,31 @@ running, and a restart failure stops the launch with an error. Detached server o
 ```sh
 cargo fmt --all -- --check
 cargo clippy --workspace --all-targets -- -D warnings
+scripts/deslop.sh
 cargo nextest run --workspace
 cargo run -q -p loft-cli -- fmt --check
 cargo run -q -p loft-cli -- check --fail-on warning
 cargo run -q -p loft-cli -- reconcile --fail-on warning
+python3 -m unittest discover -s scripts/agent-review
 ```
 
-Building needs Rust 1.97 or newer, and `cargo install cargo-nextest --locked` provides the test
-runner. On `main`, which carries only published states, CI also runs `loft verify`.
+Building needs Rust 1.97 or newer, `cargo install cargo-nextest --locked` provides the test
+runner, and `scripts/deslop.sh install` the architecture check, at the version the script pins.
+On `main`, which carries only published states, CI also runs `loft verify`.
 
 Every commit stays green. Open pull requests against `develop`; `main` carries released, published
 states only.
+
+Before a person is asked to review it, a change passes the agent review that
+[`docs/contributing/review.md`](docs/contributing/review.md) describes, two read-only reviewers
+run by `scripts/agent-review/review.py`, and the pull request template records the round. Where a
+reviewer cannot run for you, say so in the template instead of leaving its row empty.
 
 ## Releases
 
 Releases are cut by the maintainer: a tag `vX.Y.Z` on `main` runs the release workflow, which
 publishes the crates to crates.io and the prebuilt binaries to npm after the maintainer approves
-it. `AGENTS.md` lists the steps.
+it. `docs/contributing/releasing.md` lists the steps.
 
 ## Public by default
 

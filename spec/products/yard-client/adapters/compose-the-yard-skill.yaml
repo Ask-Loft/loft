@@ -2,9 +2,9 @@ key: 01a177f9-8294-77e4-aa6e-705fbff4e41f
 slug: compose-the-yard-skill
 name: "Compose the Yard skill"
 body: |
-  The shared Yard workflow has one source under `crates/loft-cli/skill/yard/`. Its `SKILL.md` names no host or native host tool; the Claude-specific tools, task metadata, automatic mirroring and plan-mode instructions lie in `agents/claude.md`. Composition appends that adaptation to the common source and produces the Claude plugin's single `skills/yard/SKILL.md`, with its existing name, description fields and 500-line ceiling.
+  The shared Yard workflow has one source under `crates/loft-cli/skill/yard/`, disclosed in steps: its `SKILL.md` holds what every session needs and routes to the files of `references/`, each read only when its situation comes up. The shared source names no host or native host tool; the Claude-specific tools, task metadata and automatic mirroring lie in `agents/claude.md`, and a host's situational instructions, such as Claude Code's plan mode or Codex's planning workflow and usage notes, in its own folder, `agents/<host>/`. Composition appends the host's adaptation to the common `SKILL.md`, within its name, description fields and 500-line ceiling, and places beside it the shared references, each followed by the host's file of the same name where it has one, and the host's references of its own, so the agent's context holds only what its step needs and a situation's host instructions come with its shared ones.
 
-  The Codex adaptation lies in agents/codex.md beside the shared source. It describes the six Yard CLI operations, page-based questions and plans, automatic plan-step mirroring and the limits of native integration. Both plugins carry the composition for their own adapter. Codex, which offers a plugin no command of its own, also carries a skill `yard-page` that gives the person the Yard page's address through `loft yard page`, as Claude Code's `/yard-pane` does. The existing specification skill's installation is unchanged: loft skill install installs loft-spec alone. `loft` embeds the Yard source and composes the Yard packages, as it composes `loft-spec`: `loft skill package` rewrites them, and a guard detects drift.
+  The Codex adaptation lies in agents/codex.md beside the shared source. It describes the six Yard CLI operations, page-based questions and plans and automatic plan-step mirroring; its planning workflow and the limits of its usage reporting lie in `agents/codex/`. Both plugins carry the composition for their own adapter. Codex, which offers a plugin no command of its own, also carries a skill `yard-page` that gives the person the Yard page's address through `loft yard page`, as Claude Code's `/yard-pane` does. The existing specification skill's installation is unchanged: loft skill install installs loft-spec alone. `loft` embeds the Yard source and composes the Yard packages, as it composes `loft-spec`: `loft skill package` rewrites them, and a guard detects drift.
 
   Codex planning follows an adaptation of OpenAI Codex's Plan mode prompt at release rust-v0.164.0, with its source and attribution retained. Yard supplies the planning records, questions and approval surface while Codex retains its native collaboration mode and permissions.
 realizes:
@@ -21,13 +21,21 @@ requirements:
       - key: 01a177f9-8294-77e4-aa6e-7062ff87c95e
         name: "The Claude adaptation names all six registered Yard tools and retains native dialog, task metadata and plan-mode instructions."
       - key: 01a177f9-8294-77e4-aa6e-7063a3a5f1a5
-        name: "The composed Claude package is one SKILL.md of at most 500 lines, whose frontmatter holds name and description alone."
+        name: "The composed Claude package's SKILL.md is at most 500 lines, and its frontmatter holds name and description alone."
       - key: 01a177f9-8294-77e4-aa6e-7064fd177e6d
         name: "The committed package equals the composition, and packaging does not install Yard for a host without an adapter."
       - key: 01a1835b-df01-7555-84b6-2dc33427b39a
         name: "The Yard packages are composed by `loft` from the source it embeds, with no composition outside it."
       - key: 01a1787c-f803-70b1-b946-b71adb17c6f4
-        name: "The Codex package is the shared source followed by its Codex adaptation in one SKILL.md of at most 500 lines."
+        name: "The Codex package's SKILL.md is the shared SKILL.md followed by its Codex adaptation, in at most 500 lines."
+      - key: 01a222c1-6a9b-715f-9f8d-739196f5a68f
+        name: "Each package holds the shared references and its own host's references under `references/`, and no other host's."
+      - key: 01a222c1-6a9b-715f-9f8d-7392c8aefbe6
+        name: "A package's SKILL.md links each reference the package holds, with when to read it, and each link names a file the package holds."
+      - key: 01a222c1-6a9b-715f-9f8d-739309a36953
+        name: "A host reference whose name a shared reference has is appended to that reference, after a line break, as the adaptation is to `SKILL.md`."
+      - key: 01a222cb-cde3-755c-b8ea-db7b3e6e2c20
+        name: "The composition refuses a package whose SKILL.md leaves a reference it holds unlinked, or links one it does not hold."
       - key: 01a1787c-f803-70b1-b946-b71b18646046
         name: "The Codex adaptation names caller identity, revision handling, all six Yard CLI operations, task mirroring and page-based submissions."
       - key: 01a1d144-b627-70b3-a7fa-119f826bb1a9

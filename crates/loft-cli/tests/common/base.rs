@@ -4,7 +4,7 @@
 
 use software_plant::GitScenario;
 
-use super::common::{Scratch, tree};
+use super::{Scratch, tree};
 
 /// The commit the base revision `develop` gives.
 pub const COMMIT: &str = "c0ffee00c0ffee00c0ffee00c0ffee00c0ffee00";

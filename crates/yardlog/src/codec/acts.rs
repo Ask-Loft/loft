@@ -4,7 +4,7 @@
 use loft_common::yaml::Out;
 
 use super::reader::{Fields, Read, at};
-use crate::act::{Act, Actor, Agent, Subagent};
+use crate::actor::act::{Act, Actor, Agent, Subagent};
 use crate::log::Arrival;
 
 pub(super) type Field = (&'static str, Out);

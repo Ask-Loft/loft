@@ -3,7 +3,7 @@
 
 use std::fs;
 
-use yardlog::batch::{MOST_BYTES, MOST_RECORDS};
+use yardlog::connected::batch::{MOST_BYTES, MOST_RECORDS};
 use yardlog_store::outbox::{self, DEAD};
 
 use crate::common::Scratch;
@@ -105,7 +105,8 @@ fn a_take_reads_no_file_past_a_full_batch() {
 fn an_entry_whose_record_holds_no_version_key_is_moved_into_dead_and_the_others_are_taken() {
     let scratch = Scratch::new();
     put(&scratch, ENDPOINT, 1, 10);
-    let keyless = yardlog::entry::write(ENDPOINT, r#"{"record":"version","id":"2","version":{}}"#);
+    let keyless =
+        yardlog::connected::entry::write(ENDPOINT, r#"{"record":"version","id":"2","version":{}}"#);
     scratch.put(&format!(".yard/outbox/{}", name(2)), &keyless);
     put(&scratch, ENDPOINT, 3, 10);
     assert_eq!(taken(&scratch), [key(1), key(3)]);

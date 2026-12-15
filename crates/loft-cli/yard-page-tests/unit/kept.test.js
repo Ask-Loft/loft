@@ -5,11 +5,11 @@ import { forget, root } from './dom.js';
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 
-import * as kept from '../../yard-page/lib/kept.js';
-import * as prefs from '../../yard-page/lib/prefs.js';
-import { blocksByKey, decisionsByQuestion } from '../../yard-page/model/log.js';
-import { loftView } from '../../yard-page/views/loft/index.js';
-import { timeline } from '../../yard-page/views/timeline.js';
+import * as kept from '../../yard-page/kept.js';
+import * as prefs from '../../yard-page/prefs.js';
+import { blocksByKey, decisionsByQuestion } from '../../yard-page/activity/yard-log.js';
+import { loftView } from '../../yard-page/loft/index.js';
+import { timeline } from '../../yard-page/activity/timeline.js';
 import { block, log as yardLog, stage } from './fixtures.js';
 
 beforeEach(() => {

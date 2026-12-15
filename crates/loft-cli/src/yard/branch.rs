@@ -33,22 +33,22 @@ impl Branch {
 
     /// The Yard Log of the branch `place` is on.
     pub fn at(git: YardGit, place: Place, beyond: Beyond) -> Result<Self, Failure> {
-        let store = YardStore::new(place)?.with_outbox(super::flush::outbox());
+        let store = YardStore::new(place)?.with_outbox(super::connected::flush::outbox());
         Ok(Self { git, store, beyond })
     }
 
-    pub fn place(&self) -> &Place {
-        self.store.place()
+    /// The top of the worktree whose branch's Yard Log this is.
+    pub fn tree(&self) -> &Path {
+        self.store.tree()
     }
 
     /// Where the result says it acted: the tree, the branch and the repository's common
     /// directory.
     pub fn located(&self) -> Value {
-        let place = self.place();
         json!({
-            "tree": place.tree.display().to_string(),
+            "tree": self.tree().display().to_string(),
             "branch": self.store.branch(),
-            "commonDir": place.common_dir.display().to_string(),
+            "commonDir": self.store.common_dir().display().to_string(),
         })
     }
 
@@ -63,7 +63,7 @@ impl Branch {
 
     /// The branch's Yard Log on the page.
     pub fn page(&self) -> Value {
-        page::address(&self.place().tree, self.store.branch(), self.beyond.port)
+        page::address(self.tree(), self.store.branch(), self.beyond.port)
     }
 
     /// Whether the tip of the base branch `log`'s root records holds Yard Log's root, so that
@@ -74,7 +74,7 @@ impl Branch {
             return Ok(false);
         }
         let root = format!("{}/{ROOT}", self.store.folder_rel());
-        Ok(self.git.holds(&self.place().tree, base, &root)?)
+        Ok(self.git.holds(self.tree(), base, &root)?)
     }
 
     /// Whether Yard Log as it is held is open, and closed by its merge all the same.
@@ -103,7 +103,7 @@ impl Branch {
         // Yard Log removed since it was read, as by a checkout, is left absent: nothing settles.
         let _gone = self.update(|current| match current {
             Some(mut log) => {
-                log.settle(at, actor);
+                yardlog::write::settle::settle(&mut log, at, actor);
                 Ok((log, ()))
             }
             None => Err(Unapplied::Refused(())),
@@ -128,12 +128,22 @@ impl<R> From<YardStoreError> for Unapplied<R> {
 
 impl Branch {
     /// Applies `change` under Yard Log's lock: its value, or what it refused with, where it
-    /// refused and nothing was written.
+    /// refused and nothing was written. Yard Log a change leaves open in an older format, and
+    /// that the change writes, is written in this `loft`'s, so that no write leaves a field of a newer format under an older name.
     pub fn update<T, R>(
         &self,
         change: impl FnOnce(Option<YardLog>) -> Result<(YardLog, T), Unapplied<R>>,
     ) -> Result<Result<T, R>, Failure> {
-        match self.store.update(change) {
+        let upgraded = |current: Option<YardLog>| {
+            let was = current.as_ref().map(|log| log.root.revision);
+            let (mut next, value): (YardLog, T) = change(current)?;
+            // Only a change that made an Act writes Yard Log; one that made none leaves it as it is.
+            if !next.is_closed() && was != Some(next.root.revision) {
+                yardlog::write::upgrade_format(&mut next);
+            }
+            Ok((next, value))
+        };
+        match self.store.update(upgraded) {
             Ok(updated) => {
                 if let Some(unsent) = &updated.unsent {
                     errln!("{unsent}");

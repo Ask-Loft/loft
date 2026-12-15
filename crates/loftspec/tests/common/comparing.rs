@@ -1,7 +1,7 @@
 //! Two versions of a document compared, neither holding `spec/lint.yaml`.
 
-use loftspec::diff::{Comparison, Version, compare};
-use loftspec::document::Document;
+use loftspec::compare::diff::{Comparison, Version, compare};
+use loftspec::model::document::Document;
 
 /// A version without `spec/lint.yaml`.
 pub fn version(document: &Document) -> Version<'_> {

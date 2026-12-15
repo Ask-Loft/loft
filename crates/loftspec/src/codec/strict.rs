@@ -4,7 +4,7 @@
 //! checks of shape are shared here.
 
 use super::Problem;
-use crate::yaml::{Entry, Node, Position, Value};
+use crate::base::yaml::{Entry, Node, Position, Value};
 
 /// A file's fields that its reader allows, found by name.
 #[derive(Clone, Copy)]

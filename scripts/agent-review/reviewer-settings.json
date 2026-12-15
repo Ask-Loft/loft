@@ -1,0 +1,29 @@
+{
+  "permissions": {
+    "deny": [
+      "Edit",
+      "Write",
+      "NotebookEdit",
+      "WebFetch",
+      "WebSearch",
+      "mcp__loft",
+      "Bash(git *--output*)",
+      "Bash(git *--ext-diff*)",
+      "Bash(git *--textconv*)",
+      "Bash(git *--filters*)"
+    ],
+    "allow": [
+      "Bash(git diff:*)",
+      "Bash(git log:*)",
+      "Bash(git show:*)",
+      "Bash(git ls-tree:*)",
+      "Bash(git merge-base:*)",
+      "Bash(grep:*)",
+      "Bash(head:*)",
+      "Bash(tail:*)",
+      "Bash(wc:*)",
+      "Bash(cat:*)",
+      "Bash(jq:*)"
+    ]
+  }
+}

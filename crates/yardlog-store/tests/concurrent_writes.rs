@@ -9,7 +9,8 @@ use std::time::Duration;
 use std::{env, fs, thread};
 
 use crate::common::{Failed, HELPER_ENV, HELPER_TEST, Tree, holding, read, wait_for, write};
-use loft_ports::journal::{Changes, RelPath};
+use loft_ports::journal::Changes;
+use loft_ports::path::RelPath;
 use serde_json::json;
 use yardlog_store::lock::{self, is_held};
 use yardlog_store::{Place, YardStore};
@@ -47,7 +48,7 @@ fn writes_from_two_processes_at_once_are_each_applied() {
     let tree = Tree::new();
     let store = designed(&tree);
     let ready = tree.scratch.0.join("ready");
-    let place = store.place();
+    let place = tree.located("main");
     let mut child = Command::new(env::current_exe().unwrap())
         .args([HELPER_TEST, "--exact", "--include-ignored", "--nocapture"])
         .env(
@@ -147,7 +148,8 @@ fn a_lock_left_by_a_process_that_ended_is_taken_over_by_the_next_write() {
 /// The changes of a write of `log`'s next revision, with one more note, as a save would make them.
 fn next_revision(store: &YardStore) -> Changes {
     let mut next = read(store);
-    next.write(
+    yardlog::write::write(
+        &mut next,
         &yardlog::input::read_batch(&note("interrupted")).unwrap(),
         &yardlog::write::Context {
             at: crate::common::at(100),

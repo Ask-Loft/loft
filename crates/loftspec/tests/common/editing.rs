@@ -1,11 +1,11 @@
 //! The document the editing tests change, and what they read of it.
 
-use loftspec::diff::{NodeChanges, node_changes};
-use loftspec::document::Document;
-use loftspec::edit::{self, Found, Parent};
+use loftspec::change::edit::{self, Found, Parent};
+use loftspec::compare::diff::{NodeChanges, node_changes};
 use loftspec::ids::{ComponentId, FeatureGroupId, FeatureId, NodeId};
-use loftspec::node::Node;
-use loftspec::tree::{Details, FeatureGroup};
+use loftspec::model::document::Document;
+use loftspec::model::node::Node;
+use loftspec::model::tree::{Details, FeatureGroup};
 
 use super::full::full_nested_document;
 use super::{criterion, feature, key, requirement, slug};

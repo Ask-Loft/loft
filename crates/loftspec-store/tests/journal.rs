@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use std::fs;
 
 use crate::common::Scratch;
-use loftspec::codec::SpecPath;
+use loftspec::paths::SpecPath;
 use loftspec_store::StoreError;
 use loftspec_store::journal::{self, Changes, JOURNAL, RootPath};
 

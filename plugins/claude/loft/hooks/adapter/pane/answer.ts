@@ -5,8 +5,8 @@
 
 import type { EngineInterface } from 'claude-code'
 
-import type { Given } from '../answers'
-import { record } from '../asking'
+import type { Given } from '../asking/answers'
+import { record } from '../asking/asking'
 import { failureOf, succeeded } from '../run'
 import { callerOf } from '../state'
 import { paneOf, setDrafts } from './atoms'

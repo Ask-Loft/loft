@@ -208,7 +208,7 @@ fn closing_yard_log_saves_the_live_copies_then_removes_them() {
     store
         .update(|log| {
             let mut log = log.unwrap();
-            log.close(agent(), at(9)).unwrap();
+            yardlog::write::respond::close(&mut log, agent(), at(9)).unwrap();
             Ok::<_, YardStoreError>((log, ()))
         })
         .unwrap();
@@ -299,7 +299,7 @@ fn closing_yard_log_keeps_the_live_copies_where_one_could_not_be_saved() {
     store
         .update(|log| {
             let mut log = log.unwrap();
-            log.close(agent(), at(9)).unwrap();
+            yardlog::write::respond::close(&mut log, agent(), at(9)).unwrap();
             Ok::<_, YardStoreError>((log, ()))
         })
         .unwrap();

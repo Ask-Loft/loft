@@ -8,7 +8,7 @@
 use std::path::{Path, PathBuf};
 
 use serde_json::{Map, Value, json};
-use yardlog::{Agent, Time, YardLog};
+use yardlog::{Agent, Time, YardLog, stages};
 use yardlog_store::git::YardGit;
 use yardlog_store::home::{Home, HomeFile};
 use yardlog_store::{Held, Place, YardStore};
@@ -103,7 +103,13 @@ fn open(tree: &Path, writers: &Value, identity: &Identity) -> Option<Written> {
     let place = Place::locate(&YardGit::default(), tree).ok()?;
     place.branch.as_ref()?;
     let top = place.tree.clone();
-    let Ok(Held::Log(log)) = YardStore::new(place).ok()?.read() else {
+    let store = YardStore::new(place).ok()?;
+    // A branch whose folder is gone holds no Yard Log: it is not read, so that its lock is not
+    // made in a worktree that may no longer use Loft.
+    if !store.folder().is_dir() {
+        return None;
+    }
+    let Ok(Held::Log(log)) = store.read() else {
         return None;
     };
     if log.is_closed() {
@@ -176,9 +182,9 @@ pub fn resolve(home: Option<&Home>, agent: &Agent, dir: &Path) -> Result<PathBuf
         .into_iter()
         .filter(|each| {
             if own {
-                each.log.own_stage(agent, None).is_some()
+                stages::own_stage(&each.log, agent, None).is_some()
             } else {
-                each.log.working_stage(agent, None).is_some()
+                stages::working_stage(&each.log, agent, None).is_some()
             }
         })
         .map(|each| (each.tree, each.last));

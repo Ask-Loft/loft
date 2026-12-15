@@ -9,6 +9,11 @@ doing, and is where you answer its questions and approve its changes and plans.
 There is no server to set up. Everything stays in git: the specification in `spec/`, the
 contract pinned by `loft.lock.json`, and each branch's record of the work in `.yard/`.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Ask-Loft/loft/main/docs/images/yard-overview-dark.png">
+  <img alt="The Yard page: a branch in the middle of its build, with its stages, the tasks done and the one in progress, and in the sidebar the question and the approval that wait on you" src="https://raw.githubusercontent.com/Ask-Loft/loft/main/docs/images/yard-overview-light.png">
+</picture>
+
 ## Get started
 
 Install `loft`, or ask your agent to:
@@ -18,11 +23,25 @@ npm install --save-dev @ask-loft/loft      # a prebuilt binary, in a project tha
 cargo install --locked loft-cli            # or from crates.io; needs Rust 1.97 or newer
 ```
 
-Add the plugin to your agent:
+Add the plugin to your agent, from a terminal:
 
-- **Claude Code:** `/plugin marketplace add Ask-Loft/loft`, then `/plugin install loft@ask-loft`.
-- **Codex:** `codex plugin marketplace add Ask-Loft/loft`, then `codex plugin add loft@ask-loft`,
-  and trust its hooks in `/hooks`.
+- **Claude Code:**
+
+  ```sh
+  claude plugin marketplace add Ask-Loft/loft
+  claude plugin install loft@ask-loft
+  ```
+
+  Inside a session, `/plugin marketplace add Ask-Loft/loft`, then
+  `/plugin install loft@ask-loft`, does the same.
+- **Codex:**
+
+  ```sh
+  codex plugin marketplace add Ask-Loft/loft
+  codex plugin add loft@ask-loft
+  ```
+
+  Then trust its hooks in `/hooks`.
 
 Then, in your product's repository, say:
 
@@ -42,6 +61,12 @@ You talk; the agent writes. Each step below starts with something you might say.
 2. **Approve the change.** Each change to `spec/` comes to you for approval before it is
    committed, with the change drawn on the Yard page. Approve it, or reject it with what to
    change.
+
+   <picture>
+     <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Ask-Loft/loft/main/docs/images/spec-change-dark.png">
+     <img alt="A change to spec/ drawn on the Yard page: a new Feature with its Requirements and criteria marked new, one criterion marked changed, and beneath it the approval that waits on you" src="https://raw.githubusercontent.com/Ask-Loft/loft/main/docs/images/spec-change-light.png">
+   </picture>
+
 3. **Approve the plan.** The agent works out the build from the criteria you approved: which
    criteria each step meets and which tests will show it. You approve the plan before any code
    is written.
@@ -67,9 +92,9 @@ suits a typo, not a feature.
 ## Working as a team
 
 A team can connect its document to a Loft server, which then publishes it for everyone: "Connect
-this specification to our Loft server at <host>, tenant <tenant-slug>." The agent runs
-`loft remote set` with the document's address on that server,
-`https://<host>/loft/t/<tenant-slug>/api/v2/documents/<documentKey>/remote`, taking
+this specification to our Loft server at <host>, organization <organization-slug>." The agent
+runs `loft remote set` with the document's address on that server,
+`https://<host>/loft/t/<organization-slug>/api/v2/documents/<documentKey>/remote`, taking
 `<documentKey>` from `spec/loftspec.yaml`. The command signs you in, brings over what the
 repository has already published, and records the remote in `spec/loftspec.yaml` for every
 clone. From then on, "publish" works from any branch, the server gives the labels, and when

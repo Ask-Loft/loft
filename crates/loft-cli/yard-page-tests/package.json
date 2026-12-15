@@ -4,7 +4,7 @@
   "description": "The tests of the Yard page that loft serves: its logic in a DOM emulator, its types, and the page in a real browser on demand.",
   "type": "module",
   "scripts": {
-    "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test 'unit/*.test.js'",
+    "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test 'unit/**/*.test.js'",
     "types": "tsc -p .",
     "browser": "playwright test"
   },

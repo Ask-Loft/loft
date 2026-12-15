@@ -162,9 +162,9 @@ requirements:
   - key: 01a1646f-546d-7042-befd-eb7b30851fda
     statement:
       form: optional
-      where: "the session's activity holds stretches of the main agent's plan mode"
+      where: "the activity of Yard Log's sessions holds stretches of an agent's `plan` mode"
       system: "the page"
-      shall: "mark each stretch of plan mode in a track of modes above the lanes of the Gantt chart, and faintly across every lane."
+      shall: "mark each main agent's stretch of plan mode in a track of modes above the lanes of the Gantt chart and faintly across every lane, and each subagent's faintly across its own work."
     criteria:
       - key: 01a1646f-546d-7042-befd-eb7c8d9f3725
         name: "Each stretch of plan mode is drawn in the track of modes from the time it started to the time it ended, or to now where it has not ended."
@@ -172,12 +172,16 @@ requirements:
         name: "Each stretch of plan mode is shaded faintly across every lane of the chart, over each lane's background."
       - key: 01a1646f-546d-7042-befd-eb7d31ce0c2d
         name: "Each stretch of plan mode is labeled as plan mode, and gives its length on hover."
+      - key: 01a21e01-004a-74be-8e11-771266ad3c8f
+        name: "A subagent's stretch of plan mode is shaded across its own lane, or across its run in the bar of the stage it worked for where it has no lane, and in no other lane."
+      - key: 01a21e01-004a-74be-8e11-7713b944b19d
+        name: "Where the chart holds more than one session, each stretch in the track of modes names its session's host on hover."
   - key: 01a1646f-546d-7042-befd-eb7e81779f4d
     statement:
       form: optional
-      where: "the session's activity holds stretches of the main agent's spec mode"
+      where: "the activity of Yard Log's sessions holds stretches of an agent's `spec` mode"
       system: "the page"
-      shall: "mark each stretch of spec mode in the track of modes and faintly across every lane, apart from plan mode by its color and its hatching."
+      shall: "mark each main agent's stretch of spec mode in the track of modes and faintly across every lane, and each subagent's faintly across its own work, apart from plan mode by its color and its hatching."
     criteria:
       - key: 01a1646f-546d-7042-befd-eb7fd8a33165
         name: "Each stretch of spec mode is drawn hatched in the track of modes, from the time it started to the time it ended, or to now where it has not ended."
@@ -185,6 +189,8 @@ requirements:
         name: "Each stretch of spec mode is shaded faintly and hatched across every lane of the chart, over each lane's background."
       - key: 01a1646f-546d-7042-befd-eb80ccffb25f
         name: "Each stretch of spec mode is labeled as spec mode, and gives its length on hover."
+      - key: 01a21e01-004a-74be-8e11-7714d186e1dd
+        name: "A subagent's stretch of spec mode is shaded and hatched across its own lane, or across its run in the bar of the stage it worked for where it has no lane, and in no other lane."
   - key: 01a1a7e1-2b67-777d-ab6f-d4bf3e94624b
     statement:
       form: optional

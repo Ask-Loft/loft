@@ -100,18 +100,14 @@ impl YardServer {
     /// it, and stores and answers the others as an accepting one does.
     #[must_use]
     pub fn refusing_versions(versions: &[(&str, &str)]) -> Self {
-        let mut batches = Batches::new(Behavior::Accepting);
-        batches.refused = named(versions);
-        Self::start(batches)
+        Self::start(Batches::new(Behavior::Accepting).refusing(versions))
     }
 
     /// A server that answers each version named in `versions` `later` with the code beside it,
     /// stores none of them, and stores and answers the others as an accepting one does.
     #[must_use]
     pub fn putting_off(versions: &[(&str, &str)]) -> Self {
-        let mut batches = Batches::new(Behavior::Accepting);
-        batches.put_off = named(versions);
-        Self::start(batches)
+        Self::start(Batches::new(Behavior::Accepting).putting_off(versions))
     }
 
     /// A server that answers every batch it admits `200` with exactly `body`, and stores
@@ -136,9 +132,7 @@ impl YardServer {
     /// does, and takes a smaller one as an accepting server does.
     #[must_use]
     pub fn limiting(most_bytes: usize) -> Self {
-        let mut batches = Batches::new(Behavior::Accepting);
-        batches.most_bytes = most_bytes;
-        Self::start(batches)
+        Self::start(Batches::new(Behavior::Accepting).limited_to(most_bytes))
     }
 
     /// A server that accepts each connection and never answers.
@@ -154,7 +148,7 @@ impl YardServer {
     }
 
     fn start(batches: Batches) -> Self {
-        let stored = Arc::clone(&batches.stored);
+        let stored = batches.stored();
         let server = Server::start(batches);
         Self { server, stored }
     }
@@ -248,6 +242,32 @@ impl Batches {
             most_bytes: MOST_BYTES,
             stored: Arc::new(Mutex::new(Vec::new())),
         }
+    }
+
+    /// These batches, answering each version named in `versions` `refused`.
+    fn refusing(self, versions: &[(&str, &str)]) -> Self {
+        Self {
+            refused: named(versions),
+            ..self
+        }
+    }
+
+    /// These batches, answering each version named in `versions` `later`.
+    fn putting_off(self, versions: &[(&str, &str)]) -> Self {
+        Self {
+            put_off: named(versions),
+            ..self
+        }
+    }
+
+    /// These batches, refusing a body larger than `most_bytes`.
+    fn limited_to(self, most_bytes: usize) -> Self {
+        Self { most_bytes, ..self }
+    }
+
+    /// The records these batches store, shared with the server that answers them.
+    fn stored(&self) -> Arc<Mutex<Vec<Value>>> {
+        Arc::clone(&self.stored)
     }
 
     /// The outcome of `record`'s version, storing the record where the version is new.

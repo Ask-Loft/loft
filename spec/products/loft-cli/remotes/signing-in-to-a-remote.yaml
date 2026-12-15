@@ -85,7 +85,7 @@ requirements:
       - key: 01a1f967-f816-765c-9e69-fb977010945c
         name: "The error says that the address may not be a document's remote."
       - key: 01a1f967-f816-765c-9e69-fb9858ebd01e
-        name: "For the document's own remote, the error gives the form `https://<host>/loft/t/<tenant-slug>/api/v2/documents/<documentKey>/remote` with the manifest's `documentKey` in place of `<documentKey>`."
+        name: "For the document's own remote, the error gives the form `https://<host>/loft/t/<organization-slug>/api/v2/documents/<documentKey>/remote` with the manifest's `documentKey` in place of `<documentKey>`."
       - key: 01a1f97c-52bb-707f-9285-bc934b680c8f
         name: "For the document's own remote, the error says that `loft remote set` with the document's address replaces the `remote` that `spec/loftspec.yaml` names."
       - key: 01a1f967-f816-765c-9e69-fb9a9ccbbaaa

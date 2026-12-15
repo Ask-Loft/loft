@@ -44,3 +44,14 @@ pub fn set(home: &Home, file: HomeFile, name: &str, value: Value) -> Result<bool
     })?;
     Ok(changed)
 }
+
+/// The strings of the list `value` holds; none where it holds no list.
+pub fn strings(value: &Value) -> Vec<String> {
+    value.as_array().map_or_else(Vec::new, |items| {
+        items
+            .iter()
+            .filter_map(Value::as_str)
+            .map(ToOwned::to_owned)
+            .collect()
+    })
+}

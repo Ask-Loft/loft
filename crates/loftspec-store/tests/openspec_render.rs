@@ -4,9 +4,9 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
-use loftspec::convert::openspec::convert;
 use loftspec::ids::DocumentId;
-use loftspec::render::openspec::openspec;
+use loftspec::interop::convert::openspec::convert;
+use loftspec::interop::render::openspec::openspec;
 use loftspec_store::openspec::read_project;
 
 #[test]

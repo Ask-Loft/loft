@@ -15,12 +15,12 @@ use std::path::{Path, PathBuf};
 use loft_ports::io_error;
 use loft_ports::sync::{move_into_place, read_if_present, remove_if_present, replace_synced};
 use yardlog::YardLog;
-use yardlog::entry::{self, Read};
-use yardlog::keys::VersionKey;
+use yardlog::connected::entry::{self, Read};
+use yardlog::record::keys::VersionKey;
 
 use crate::YardStoreError;
 
-pub use yardlog::entry::FORMAT;
+pub use yardlog::connected::entry::FORMAT;
 
 /// Where the files that cannot be sent are moved, inside the outbox.
 pub const DEAD: &str = "dead";
@@ -114,7 +114,7 @@ impl Outbox {
             .versions()
             .filter(|(_, _, version)| !before.contains(&version.key) && version.arrived.is_none());
         for (stage, block, version) in new {
-            let record = yardlog::batch::record(log.root.key, stage, block, version);
+            let record = yardlog::connected::batch::record(log.root.key, stage, block, version);
             match self.put(version.key, &record) {
                 Ok(()) => put += 1,
                 Err(error) => left_out.push(format!("{} ({error})", version.key)),
@@ -414,7 +414,7 @@ mod tests {
     use std::collections::BTreeSet;
     use std::fs;
 
-    use yardlog::keys::VersionKey;
+    use yardlog::record::keys::VersionKey;
 
     use super::Outbox;
 

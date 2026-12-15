@@ -5,8 +5,8 @@ use std::fmt;
 
 use loft_common::yaml::{Entry, Node, Position, Value};
 
-use crate::act::Time;
-use crate::keys::{Handle, Key};
+use crate::actor::act::Time;
+use crate::record::keys::{Handle, Key};
 
 /// Why a file of Yard Log does not read, and where.
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -9,26 +9,7 @@ use crate::http::{Request, Response};
 use crate::remote::State;
 use crate::remote::problem::oauth;
 
-/// Whether `uri` is `http` on the loopback interface.
-pub(super) fn loopback(uri: &str) -> bool {
-    uri.strip_prefix("http://").is_some_and(|rest| {
-        let host = rest.split(['/', '?']).next().unwrap_or_default();
-        let host = host.rsplit_once(':').map_or(host, |(host, _)| host);
-        matches!(host, "127.0.0.1" | "[::1]" | "localhost")
-    })
-}
-
-/// A URI without the port of its authority, for matching a loopback redirect.
-pub(super) fn portless(uri: &str) -> String {
-    let Some(rest) = uri.strip_prefix("http://") else {
-        return uri.to_owned();
-    };
-    let (authority, path) = rest.split_at(rest.find('/').unwrap_or(rest.len()));
-    let host = authority
-        .rsplit_once(':')
-        .map_or(authority, |(host, _)| host);
-    format!("http://{host}{path}")
-}
+use super::auth::loopback;
 
 pub(crate) fn register(state: &mut State, request: &Request) -> Response {
     if let Some(error) = &state.scenario.refused_registration {
@@ -63,8 +44,7 @@ pub(crate) fn register(state: &mut State, request: &Request) -> Response {
     {
         return oauth("invalid_client_metadata");
     }
-    let client_id = state.auth.next("client");
-    state.auth.clients.insert(client_id.clone(), uris.clone());
+    let client_id = state.auth.register(uris.clone());
     let mut answer = metadata;
     answer["client_id"] = json!(client_id);
     answer["client_id_issued_at"] = json!(state.scenario.publish_from);

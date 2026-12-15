@@ -3,7 +3,7 @@
 use serde_json::json;
 use yardlog::input::read_batch;
 use yardlog::write::{Context, Reports};
-use yardlog::{Agent, YardLog};
+use yardlog::{Agent, YardLog, query};
 
 use crate::common::{Failed, Tree, agent, at, read};
 
@@ -60,8 +60,7 @@ fn scenario(persisted: bool) {
             let before = tree.scratch.snapshot();
             let result = store.update(|current| -> Result<_, Failed> {
                 let mut log = current.unwrap_or_else(|| memory.clone());
-                let written = log
-                    .write(&inputs, &context, &Reports::new())
+                let written = yardlog::write::write(&mut log, &inputs, &context, &Reports::new())
                     .map_err(Failed::Refused)?;
                 Ok((log, written))
             });
@@ -73,7 +72,7 @@ fn scenario(persisted: bool) {
         } else {
             let before = memory.clone();
             assert_eq!(
-                memory.write(&inputs, &context, &Reports::new()).is_ok(),
+                yardlog::write::write(&mut memory, &inputs, &context, &Reports::new()).is_ok(),
                 accepted
             );
             if !accepted {
@@ -82,8 +81,8 @@ fn scenario(persisted: bool) {
         }
         let task = &memory.stages[0].blocks[0];
         assert_eq!(*key.get_or_insert(task.key), task.key);
-        assert_eq!(memory.stages[0].stage.owner(), Some(&agent()));
+        assert_eq!(query::owner(&memory.stages[0].stage), Some(&agent()));
     }
     assert_eq!(memory.stages[0].blocks[0].versions.len(), 4);
-    assert_eq!(memory.stages[0].blocks[0].executions().len(), 2);
+    assert_eq!(query::executions(&memory.stages[0].blocks[0]).len(), 2);
 }

@@ -1,9 +1,9 @@
 import { expect, test } from 'claude-code/testing'
 
-import { askResultOf, feedbackIn, givenOf, planId, planPath, planTitle, questionBlocks, taskId, taskState } from '../hooks/adapter/answers'
-import { APPROVE, dialogOf, MORE, recordedOf, REJECT } from '../hooks/adapter/dialog'
+import { askResultOf, feedbackIn, givenOf, planId, planPath, planTitle, questionBlocks, taskId, taskState } from '../hooks/adapter/asking/answers'
+import { APPROVE, dialogOf, MORE, recordedOf, REJECT } from '../hooks/adapter/asking/dialog'
 import { activeStage, lastUnplanned, waitingOf, whoOf, type Block } from '../hooks/adapter/log'
-import { loftSubcommands } from '../hooks/adapter/shell'
+import { loftSubcommands } from '../hooks/adapter/events/shell'
 import { argumentsOf, commandOf, specOf, TOOL_NAMES } from '../hooks/adapter/tools'
 import { block, readDoc, stage } from './yard-world'
 

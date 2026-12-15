@@ -2,11 +2,11 @@
 
 use serde_json::{Value, json};
 use yardlog::YardLog;
-use yardlog::act::{Agent, Channel, Time};
-use yardlog::body::Recorded;
-use yardlog::datum::Datum;
+use yardlog::actor::act::{Agent, Channel, Time};
 use yardlog::input::{Input, read_batch};
-use yardlog::respond::{Answered, Answering, Reply};
+use yardlog::record::body::Recorded;
+use yardlog::record::datum::Datum;
+use yardlog::write::respond::{Answered, Answering, Reply};
 use yardlog::write::{Context, Refusal, Written};
 
 /// 2026-10-22T12:00:00Z plus `seconds`.
@@ -51,6 +51,7 @@ pub fn recorded() -> (Recorded, Datum) {
             commit: Some("0123abc".to_owned()),
             branch: Some("feat/x".to_owned()),
             dirty: false,
+            state_root: Some("d9cb9f74".to_owned()),
             loft: "2.2.1".to_owned(),
             at: at(0),
         },
@@ -64,7 +65,7 @@ pub fn try_write(log: &mut YardLog, batch: &Value, context: &Context) -> Result<
         .iter()
         .map(|input| (input.id.clone(), Ok(recorded())))
         .collect();
-    log.write(&inputs, context, &reports)
+    yardlog::write::write(log, &inputs, context, &reports)
 }
 
 pub fn write(log: &mut YardLog, batch: &Value, context: &Context) -> Written {
@@ -103,7 +104,8 @@ pub fn person(channel: Channel, seconds: u64) -> Answering {
 
 pub fn answer(log: &mut YardLog, id: &str, label: &str, who: &Answering) -> Answered {
     let key = log.find(&yardlog::Handle::parse(id).unwrap()).unwrap().key;
-    log.answer(
+    yardlog::write::respond::answer(
+        log,
         &[Reply {
             block: key,
             given: yardlog::log::Given::Answer {

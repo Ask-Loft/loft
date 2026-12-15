@@ -4,9 +4,9 @@
 
 use std::path::Path;
 
-use loftspec::check::Placed;
 use loftspec::codec::{Files, ReadError, site_fields};
-use loftspec::trace::{TRACE, TraceError};
+use loftspec::inspect::check::Placed;
+use loftspec::inspect::trace::{TRACE, TraceError};
 use loftspec_store::{FileStore, StoreError};
 use serde_json::Value;
 

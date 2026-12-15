@@ -3,8 +3,9 @@
 
 use std::collections::BTreeMap;
 
-use loftspec::codec::{Files, SpecPath};
-use loftspec::publish::ReadTree;
+use loftspec::change::publish::ReadTree;
+use loftspec::codec::Files;
+use loftspec::paths::SpecPath;
 use serde_json::{Value, json};
 
 use crate::http::Response;

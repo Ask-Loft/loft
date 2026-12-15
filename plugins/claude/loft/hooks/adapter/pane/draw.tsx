@@ -5,7 +5,7 @@
 import type { EngineInterface, On, RenderSurface } from 'claude-code'
 
 import type { PaneBlock, YardPane, YardPaneDrafts } from '../../../types'
-import type { Given } from '../answers'
+import type { Given } from '../asking/answers'
 import { answerIn, decisionGiven, questionGiven } from './answer'
 import { browserOf, draftsOf, paneOf, setDrafts } from './atoms'
 import { PANE } from './follow'

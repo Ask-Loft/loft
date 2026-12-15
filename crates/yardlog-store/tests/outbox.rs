@@ -5,7 +5,7 @@
 use std::fs;
 
 use serde_json::{Value, json};
-use yardlog::batch::{FORMAT as BATCH, MOST_BYTES};
+use yardlog::connected::batch::{FORMAT as BATCH, MOST_BYTES};
 use yardlog_store::home::Home;
 use yardlog_store::outbox::{FORMAT, Outbox};
 
@@ -237,8 +237,10 @@ fn a_record_is_taken_with_its_fields_in_the_order_written() {
         "{}",
         taken.entries[0].record
     );
-    let batch: Value =
-        serde_json::from_str(&yardlog::batch::batch(&[&taken.entries[0].record])).unwrap();
+    let batch: Value = serde_json::from_str(&yardlog::connected::batch::batch(&[&taken.entries
+        [0]
+    .record]))
+    .unwrap();
     assert_eq!(batch["format"], BATCH);
 }
 
@@ -387,7 +389,7 @@ fn the_person_s_answer_puts_no_entry() {
             .find(&yardlog::Handle::parse("q1").unwrap())
             .unwrap()
             .key;
-        let reply = yardlog::respond::Reply {
+        let reply = yardlog::write::respond::Reply {
             block,
             given: yardlog::log::Given::Answer {
                 chosen: vec!["A".to_owned()],
@@ -395,13 +397,13 @@ fn the_person_s_answer_puts_no_entry() {
                 notes: None,
             },
         };
-        let who = yardlog::respond::Answering {
+        let who = yardlog::write::respond::Answering {
             at: crate::common::at(9),
             name: "Ada".to_owned(),
             email: "ada@example.com".to_owned(),
             channel: yardlog::Channel::Terminal,
         };
-        log.answer(&[reply], &who).unwrap();
+        yardlog::write::respond::answer(&mut log, &[reply], &who).unwrap();
         Ok::<_, Failed>((log, ()))
     });
     assert!(answered.is_ok());

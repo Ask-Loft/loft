@@ -2,18 +2,23 @@
 // protocol this mod speaks, they register Yard's tools, keep a page server running, send the
 // agent's questions, plans and tasks to Yard Log and the session's events to the page server.
 // Otherwise they leave Claude Code as it is and tell the person once (the Features "Yard's tools",
-// "Keep the mod and loft in step" and "Start with the session"). They hook no event that Claude
-// Code's built-in guard passes over for a user's mod: the plugin's command hooks serve those
-// (the Feature "The Loft plugin").
+// "Keep the mod and loft in step" and "Start with the session"). Where the protocol is one this
+// mod speaks and the check, run again for the session where its directory shows nothing, shows
+// that the session's working tree does not use Loft, they leave Claude Code as it is and say
+// nothing, run no other `loft` command, and check again at the next session start (the Feature
+// "Stay out of a repository that does not use Loft"). They hook no event that Claude Code's
+// built-in guard passes over for a user's mod: the plugin's command hooks serve those (the
+// Feature "The Loft plugin").
 
 import type { EngineInterface, On, PluginOptions } from 'claude-code'
 
-import { QUIET, type Ran } from '../loft'
-import { isAskable } from './answers'
-import { askQuestions, ownDialog, presentPlan, waitOn } from './asking'
-import { capture, checkCapture } from './capture'
+import { loftCandidates, QUIET, type Doc, type Ran } from '../loft'
+import { isObject } from '../model'
+import { isAskable } from './asking/answers'
+import { askQuestions, ownDialog, presentPlan, waitOn } from './asking/asking'
+import { capture, checkCapture } from './asking/capture'
 import { descriptor, LISTENS } from './contract'
-import { registerEvents } from './events'
+import { registerEvents } from './events/events'
 import { flushAtBeat, startFlush } from './flushing'
 import { flush } from './outbox'
 import { registerDraw } from './pane/draw'
@@ -22,11 +27,11 @@ import { failureOf, succeeded, yard } from './run'
 import { beat, BEAT } from './server'
 import { callerOf, continued, pageNoted, PLUGIN, prepare, reset, run, state } from './state'
 import { mirrorCreated, mirrorUpdated } from './tasks'
-import { endAssigned } from './task-writes'
+import { endAssigned } from './events/task-writes'
 import { argumentsOf, commandOf, specOf, TOOL_NAMES, type ToolName } from './tools'
 
-/** The plugin's version: the same as the `loft` it is released with (`tests/plugins.rs`). */
-export const PLUGIN_VERSION = '2.4.1'
+/** The plugin's version: the same as the `loft` it is released with (`tests/project/plugins/mod.rs`). */
+export const PLUGIN_VERSION = '2.4.4'
 /** The oldest and the newest yard protocol this mod speaks. */
 export const PROTOCOLS = { oldest: 1, newest: 5 } as const
 
@@ -41,10 +46,17 @@ export function ensureYard($: EngineInterface, cwd: string): Promise<boolean> {
 }
 
 async function enable($: EngineInterface, cwd: string): Promise<boolean> {
-  const checked = await yard($, state.settings, cwd, ['protocol'], { beyond: false })
+  const { checked, tried } = await findLoft($, cwd)
   const protocol = checked.doc?.protocol
-  if (!succeeded(checked) || typeof protocol !== 'number') return off($, checked, cwd)
+  if (!succeeded(checked) || typeof protocol !== 'number') return off($, checked, cwd, undefined, tried.slice(1))
   if (protocol < PROTOCOLS.oldest || protocol > PROTOCOLS.newest) return off($, checked, cwd, protocol)
+  // A working tree that does not use Loft is left as it would be without the plugin, silently,
+  // unless the session's working stage lies in another worktree that does; the next session start,
+  // after `/clear` or a resume, checks again.
+  if (isWithoutLoft(checked.doc) && !(await isSessionUsingLoft($, cwd))) {
+    state.enabling = undefined
+    return false
+  }
   state.settings.protocol = protocol
   state.adapter = protocol >= 2 ? descriptor(PLUGIN_VERSION, protocol) : undefined
   await Promise.all(TOOL_NAMES.map(name => $.tool.register(specOf(name))))
@@ -72,22 +84,75 @@ async function enable($: EngineInterface, cwd: string): Promise<boolean> {
 }
 
 /**
+ * Asks `loft yard protocol` through `loftCommand`; where that is the bare `loft` and it cannot be
+ * run, through the `loft` that `cargo install` puts in the `bin` of cargo's home (`CARGO_HOME`,
+ * else `~/.cargo`), which a host that never reads the shell's startup files leaves off the search
+ * path. The first that runs is the session's `loft` from then on. Gives what that run gave, else what `loftCommand`'s gave, and
+ * each command tried.
+ */
+async function findLoft($: EngineInterface, cwd: string): Promise<{ checked: Ran; tried: string[] }> {
+  const settings = state.settings
+  const tried: string[] = []
+  let first: Ran | undefined
+  for (const words of loftCandidates(settings.words, await homeOf($), await $.env.get('CARGO_HOME'))) {
+    tried.push(words.join(' '))
+    const checked = await yard($, { ...settings, words }, cwd, ['protocol'], { beyond: false })
+    if (checked.unrun === undefined) {
+      settings.words = words
+      return { checked, tried }
+    }
+    first ??= checked
+  }
+  return { checked: first ?? { exitCode: -1, stderr: '', unrun: 'no command to run' }, tried }
+}
+
+/** The person's home directory: `HOME`, else `USERPROFILE` as Windows names it. */
+async function homeOf($: EngineInterface): Promise<string | undefined> {
+  return (await $.env.get('HOME')) ?? (await $.env.get('USERPROFILE'))
+}
+
+/**
+ * Whether `loft yard protocol` reports that the working tree it ran in does not use Loft; a `loft`
+ * that reports nothing of the working tree leaves Yard Client to the protocol alone.
+ */
+function isWithoutLoft(doc: Doc): boolean {
+  const tree = doc.workingTree
+  return isObject(tree) && tree.usesLoft === false
+}
+
+/**
+ * Whether `loft yard protocol`, run again naming the session, reports that the session's working
+ * tree uses Loft, as the command hooks decide it: its working stage may lie in another worktree. A
+ * `loft` that reports the working tree takes `--session`; a run that fails counts as no.
+ */
+async function isSessionUsingLoft($: EngineInterface, cwd: string): Promise<boolean> {
+  const session = await $.session.id()
+  const checked = await yard($, state.settings, cwd, ['protocol', '--session', session], { beyond: false })
+  const tree = checked.doc?.workingTree
+  return succeeded(checked) && isObject(tree) && tree.usesLoft === true
+}
+
+/**
  * The control token's file: in the machine home `loft yard protocol` reports, which
  * `LOFT_YARD_HOME` may move, else in `~/.yard/`, for a `loft` that reports none.
  */
 async function tokenPathOf($: EngineInterface, reported: unknown): Promise<string | undefined> {
   if (typeof reported === 'string' && reported !== '') return `${reported}/token`
-  const home = (await $.env.get('HOME')) ?? (await $.env.get('USERPROFILE'))
+  const home = await homeOf($)
   return home ? `${home}/.yard/token` : undefined
 }
 
-/** Tells the person once why Yard Client is off; Claude Code's own dialogs then ask alone. */
-async function off($: EngineInterface, checked: Ran, cwd: string, protocol?: number): Promise<false> {
+/**
+ * Tells the person once why Yard Client is off, naming `also`, the commands tried after
+ * `loftCommand`; Claude Code's own dialogs then ask alone.
+ */
+async function off($: EngineInterface, checked: Ran, cwd: string, protocol?: number, also: string[] = []): Promise<false> {
   const command = `\`${state.settings.words.join(' ')}\``
   const speaks = `the yard protocol ${protocolRange(PROTOCOLS)}`
   let text: string
   if (checked.unrun !== undefined) {
-    text = `Yard Client is off: ${command} cannot be run (${checked.unrun}). Set the loft plugin's loftCommand setting to a loft that can.`
+    const more = also.length > 0 ? ` Also tried: ${also.map(each => `\`${each}\``).join(', ')}.` : ''
+    text = `Yard Client is off: ${command} cannot be run (${checked.unrun}).${more} Set the loft plugin's loftCommand setting to a loft that can, or put loft on the search path.`
   } else {
     const version = typeof checked.doc?.loft === 'string' ? checked.doc.loft : await versionOf($, cwd)
     const heard = protocol === undefined ? 'which has no yard commands' : `which speaks the yard protocol ${protocol}`

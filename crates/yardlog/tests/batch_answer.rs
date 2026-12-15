@@ -1,7 +1,7 @@
 //! Yard Server's answer to a batch of versions, `yardlog-answer/1`: each version's key and its
 //! outcome, read so that the sending settles each entry by it and leaves the rest where it is.
 
-use yardlog::batch_answer::{Outcome, read};
+use yardlog::connected::answer::{Outcome, read};
 
 #[test]
 fn an_answer_gives_each_version_its_outcome_and_code() {

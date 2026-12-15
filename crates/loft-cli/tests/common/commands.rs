@@ -3,15 +3,19 @@
 //! command to a rule read it; the first argument is the subcommand, which names its schema.
 
 use std::fs;
+use std::path::Path;
 use std::process::Command;
 use std::sync::OnceLock;
 
-use crate::common::others::{self, listing, shelves_remote};
-use crate::common::remote::{History, history};
-use crate::common::signed_in::{name_remote, place};
-use crate::common::{EPOCH, Scratch};
+use loftspec::model::node::Node;
+use loftspec_store::{DocumentStore, FileStore};
 use software_plant::remote::{Remote, RemoteScenario, TOKEN};
 use software_plant::{Clock, GitScenario};
+
+use crate::common::remote::others::{listing, shelves_remote};
+use crate::common::remote::signed_in::{name_remote, place};
+use crate::common::remote::{History, history, others};
+use crate::common::{EPOCH, Scratch};
 
 /// The Product's file, from which the unkeyed fixture leaves a key out.
 pub const PRODUCT: &str = "products/reading-list/product.yaml";
@@ -37,6 +41,12 @@ pub const YARD_BATCH: &str = concat!(
 pub const YARD_ANSWERS: &str = concat!(
     env!("CARGO_MANIFEST_DIR"),
     "/../../testdata/yard/answers.json"
+);
+
+/// An outside run's requests, for `loft yard usage`.
+pub const YARD_USAGE: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../testdata/yard/usage.json"
 );
 
 /// What a command runs over.
@@ -153,7 +163,7 @@ pub type Entry = (&'static str, &'static [&'static str], Fixture, &'static str);
 
 /// Each command by the slug of its Feature, with the arguments that run it, its fixture and its
 /// schema. `import v1` keeps the schema `import`, released before a second import source existed.
-pub const COMMANDS: [Entry; 41] = [
+pub const COMMANDS: [Entry; 42] = [
     (
         "claude-yard-hook",
         &["yard", "claude", "hook"],
@@ -320,6 +330,12 @@ pub const COMMANDS: [Entry; 41] = [
         "yard-task",
     ),
     (
+        "loft-yard-usage",
+        &["yard", "usage", "--input", YARD_USAGE],
+        Fixture::Clean,
+        "yard-usage",
+    ),
+    (
         "wait-for-the-answers",
         &[
             "yard",
@@ -416,3 +432,32 @@ pub const COMMANDS: [Entry; 41] = [
         "yard-serve",
     ),
 ];
+
+/// The slugs of the Features in this repository's `spec/` that list `tag`.
+pub fn tagged(tag: &str) -> Vec<String> {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let document = FileStore::open(&root).unwrap().load().unwrap();
+    let mut slugs = Vec::new();
+    document.walk(&mut |node| {
+        if let Node::Feature(feature) = node
+            && feature.details.tags.iter().any(|name| name.as_str() == tag)
+        {
+            slugs.push(feature.slug.as_str().to_owned());
+        }
+    });
+    slugs.sort();
+    slugs
+}
+
+/// The command of each Feature that lists `tag`, each with its arguments and fixture.
+pub fn tagged_commands(tag: &str) -> Vec<Entry> {
+    tagged(tag)
+        .into_iter()
+        .map(|slug| {
+            COMMANDS
+                .into_iter()
+                .find(|(name, ..)| *name == slug)
+                .unwrap_or_else(|| panic!("{slug} lists `{tag}` but COMMANDS has no entry"))
+        })
+        .collect()
+}

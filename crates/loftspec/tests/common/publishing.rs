@@ -1,11 +1,11 @@
 //! Publishing a tree that reads, as the publisher's tests do: in a clean repository, at a fixed
 //! time, and the tree with what the publish wrote.
 
-use loftspec::codec::Files;
-use loftspec::document::Document;
-use loftspec::publish::{
+use loftspec::change::publish::{
     Lock, Made, Publication, PublishedAt, ReadTree, Refusal, RepoState, allocate, publish,
 };
+use loftspec::codec::Files;
+use loftspec::model::document::Document;
 
 /// A repository on `branch` with no uncommitted change and nothing stopped.
 pub fn clean_on(branch: &str) -> RepoState {

@@ -6,10 +6,10 @@ use loft_common::yaml::{Node, Out};
 
 use super::acts::{Field, read_act, read_arrival, text, token, write_act};
 use super::reader::{Fields, Read, at, each, scalar};
-use crate::act::Act;
-use crate::format::Format;
-use crate::keys::{BlockKey, StageKey, SubmissionKey, YardLogKey};
+use crate::actor::act::Act;
 use crate::log::{Change, Happened, Root, Settling, StageEntry, Submission};
+use crate::record::format::Format;
+use crate::record::keys::{BlockKey, StageKey, SubmissionKey, YardLogKey};
 
 pub(super) fn write(root: &Root) -> Out {
     let mut fields: Vec<Field> = vec![

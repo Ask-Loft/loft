@@ -104,6 +104,10 @@ requirements:
       - key: 01a18504-d7d1-7279-8543-2543107375b3
         name: "The step says that a machine which added the marketplace `ask-loft` before keeps its own entry until the marketplace is added again."
       - key: 01a18504-d7d1-7279-8543-2544719f9b2f
-        name: "The step names `claude plugin marketplace remove ask-loft`, `claude plugin marketplace add Ask-Loft/loft@v<version>` and `claude plugin install loft@ask-loft`."
+        name: "The step names `claude plugin marketplace remove ask-loft --scope user`, `claude plugin marketplace add Ask-Loft/loft@v<version>` and `claude plugin update loft@ask-loft --scope user`."
+      - key: 01a22d1b-7fe2-704b-8ae3-74301fbd140f
+        name: "The step names `claude plugin install loft@ask-loft` for a machine where the plugin is not installed."
+      - key: 01a22d1b-7fe2-704b-8ae3-7431a7e53481
+        name: "The step says that a removal without `--scope user` also removes the marketplace and the plugin from the project's `.claude/settings.json`."
       - key: 01a18504-d7d1-7279-8543-25451c05bdf8
         name: "The step names `claude plugin list` as the way to see the installed version."

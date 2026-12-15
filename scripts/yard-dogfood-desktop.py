@@ -115,7 +115,8 @@ def desktop(tree, port, command, project):
     elif Path(known.get("path") or known.get("installLocation") or "").resolve() != market:
         added = known.get("path") or known.get("installLocation") or "a source it does not name"
         raise DesktopError(f"the marketplace {MARKETPLACE} is already added from {added}; "
-                           f"remove it with `claude plugin marketplace remove {MARKETPLACE}` first")
+                           f"remove it with `claude plugin marketplace remove {MARKETPLACE} "
+                           "--scope user` first")
     listed = installed(project)
     if not installed_here(listed, project):
         say(f"Install {DEV} in {project}'s local settings")

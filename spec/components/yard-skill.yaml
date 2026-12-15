@@ -6,5 +6,5 @@ scopedTo:
   - 01a16469-55a3-716f-a42c-3a3548428b77
 constraints:
   - key: 01a16469-559e-73c4-85f2-71b8ff75fdc3
-    name: "The `yard` skill shall consist of one `SKILL.md` file of at most 500 lines."
+    name: "The `yard` skill shall consist of one `SKILL.md` file of at most 500 lines and the reference files it links."
     verificationFate: proved

@@ -1,53 +1,44 @@
 //! The small document the hashing tests and the golden vectors share. `testdata/golden/README.md`
 //! describes the same document in prose.
 
+pub mod check;
 pub mod comparing;
+pub mod convert;
 pub mod copies;
 pub mod decisions;
-pub mod doc_edits;
-pub mod edit_tree;
-pub mod edit_values;
 pub mod editing;
-pub mod edits;
 pub mod fields;
 pub mod full;
-pub mod generated;
+pub mod generate;
 pub mod interfaces;
-pub mod lint;
 pub mod merge;
-pub mod merge_cases;
-pub mod merge_keys;
-pub mod merge_tree;
-pub mod openspec;
 pub mod own;
-pub mod parity;
 pub mod publishing;
-pub mod settle;
 pub mod text;
-pub mod trace;
-pub mod v1;
 
-use loftspec::attributes::{
+use loftspec::base::content::attributes::{
     QaKind, QualityAggregation, QualityBand, QualityTarget, TechnicalBinding, VerificationFate,
 };
-use loftspec::decision::{
-    Assessment, Consequence, ConsequenceKind, Decision, DecisionOption, DecisionState, Driver,
-    DriverPayload, Rating,
-};
-use loftspec::document::{CategoryEntry, Document, Edge, SubjectRole, TagEntry};
+use loftspec::base::content::statement::{EarsForm, Statement};
+use loftspec::base::names::{CategoryName, TagName};
 use loftspec::identity::{Key, Label};
 use loftspec::ids::{
     CategoryId, ComponentId, ConsequenceId, ConstraintId, CriterionId, DecisionId, DocumentId,
     DriverId, FeatureGroupId, FeatureId, OptionId, ProductId, QualityAttributeId, RequirementId,
     SectionId, TagId,
 };
-use loftspec::names::{CategoryName, TagName};
-use loftspec::slug::Slug;
-use loftspec::statement::{EarsForm, Statement};
-use loftspec::tree::{
+use loftspec::model::bindings::LabelChange;
+use loftspec::model::decision::{
+    Assessment, Consequence, ConsequenceKind, Decision, DecisionOption, DecisionState, Driver,
+    DriverPayload, Rating,
+};
+use loftspec::model::document::{CategoryEntry, Document, TagEntry};
+use loftspec::model::edge::{Edge, SubjectRole};
+use loftspec::model::tree::{
     Component, Constraint, Criterion, Details, Feature, FeatureGroup, Product, QualityAttribute,
     Requirement, RootComponent, Section,
 };
+use loftspec::slug::Slug;
 
 /// A deterministic version 7 key numbered `n`.
 pub fn key(n: u32) -> Key {
@@ -76,7 +67,7 @@ pub fn section(n: u32, name: &str, body: &str) -> Section {
         name: name.to_owned(),
         body: body.to_owned(),
         sections: Vec::new(),
-        ext: loftspec::ext::Ext::new(),
+        ext: loftspec::base::content::ext::Ext::new(),
     }
 }
 
@@ -344,7 +335,10 @@ fn bind(document: &mut Document, k: &dyn Fn(u32) -> Key) {
         .bind(RequirementId::new(k(4)), label("RQ-1"))
         .unwrap();
     bindings
-        .relabel(RequirementId::new(k(4)), label("RQ-2"))
+        .change(
+            RequirementId::new(k(4)),
+            LabelChange::Relabel(label("RQ-2")),
+        )
         .unwrap();
     bindings
         .bind(ComponentId::new(k(6)), label("CMP-1"))
@@ -419,9 +413,9 @@ pub fn small_document() -> Document {
 /// `body`.
 pub fn with_hyphenated_tag(body: &str) -> Document {
     let mut document = small_document();
-    document.tags.push(loftspec::document::TagEntry {
+    document.tags.push(loftspec::model::document::TagEntry {
         id: loftspec::ids::TagId::new(key(63)),
-        name: loftspec::names::TagName::parse("key-shape").unwrap(),
+        name: loftspec::base::names::TagName::parse("key-shape").unwrap(),
         definition: "How a key is written.".to_owned(),
     });
     document.products[0].details.body = Some(body.to_owned());
@@ -429,8 +423,8 @@ pub fn with_hyphenated_tag(body: &str) -> Document {
 }
 
 /// A term of the term list keyed `n`, with `name`, a definition built from it, and `aliases`.
-pub fn term(n: u32, name: &str, aliases: &[&str]) -> loftspec::document::TermEntry {
-    loftspec::document::TermEntry {
+pub fn term(n: u32, name: &str, aliases: &[&str]) -> loftspec::model::document::TermEntry {
+    loftspec::model::document::TermEntry {
         id: loftspec::ids::TermId::new(key(n)),
         name: name.to_owned(),
         definition: format!("What {name} means."),

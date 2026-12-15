@@ -4,7 +4,7 @@ name: "Read and write across format versions"
 body: |
   Yard Log is committed, so a repository holds branches' Yard Logs written by several versions of `loft`, and the people who work on it may run different ones. A newer `loft` reads every older format and brings an open branch's Yard Log up to its own format as it writes it. Once closed, Yard Log is a record of finished work and stays as it was written. An older `loft` reads what it can of Yard Log in a newer format and never writes it.
 
-  The format's version is named in `yardlog.yaml`, as `yardlog/1`.
+  The format's version is named in `yardlog.yaml`, as `yardlog/2`. A `loft` that reads only `yardlog/1` refuses a field it does not know, so a field added to Yard Log comes with a new version: that `loft` then meets a format it can name, and says which `loft` it needs.
 realizes:
   - 01a16469-559e-73c4-85f2-71b305365c69
   - 01a16469-559e-73c4-85f2-71b98f3a0df7
@@ -57,3 +57,13 @@ requirements:
         name: "The refusal names the format of that Yard Log and the newest format this `loft` writes."
       - key: 01a1646f-546e-76cb-8b4f-f20e4e874671
         name: "A read returns the records whose kinds this `loft` knows and counts the ones it left out."
+  - key: 01a228d7-a360-70f7-9455-a05bcaefbf0e
+    statement:
+      form: ubiquitous
+      system: "`yardlog-store`"
+      shall: "write Yard Log in `yardlog/2`, the format that adds a recorded view's state root and a plan's pre-approval of the specification's edits."
+    criteria:
+      - key: 01a228d7-a360-70f7-9455-a05c22c193b7
+        name: "A new Yard Log is opened in `yardlog/2`."
+      - key: 01a228d7-a360-70f7-9455-a05d7cf00675
+        name: "A recorded view's `stateRoot` and a plan's `preapprovesSpecEdits` are written only in Yard Log of `yardlog/2`."

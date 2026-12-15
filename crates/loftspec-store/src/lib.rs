@@ -12,9 +12,10 @@ pub mod merge_driver;
 pub mod openspec;
 pub mod repository;
 
-use loftspec::codec::{Files, Role, SpecPath};
-use loftspec::document::Document;
-use loftspec::hash::{Roots, hash_document};
+use loftspec::codec::Files;
+use loftspec::model::document::Document;
+use loftspec::model::hash::{Roots, hash_document};
+use loftspec::paths::{Role, SpecPath};
 
 pub use error::StoreError;
 pub use file::FileStore;

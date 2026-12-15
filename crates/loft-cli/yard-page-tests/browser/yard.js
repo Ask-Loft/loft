@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 const file = process.env.YARD_BROWSER_SETUP;
-if (!file) throw new Error('YARD_BROWSER_SETUP names no file: run the suite through tests/yard_page_browser.rs');
+if (!file) throw new Error('YARD_BROWSER_SETUP names no file: run the suite through tests/yard/page/browser.rs');
 
 /** @type {{ url: string, token: string, tree: string, branch: string, driver: Driver, other: Driver, unserved: Driver }} */
 export const setup = JSON.parse(readFileSync(file, 'utf8'));
