@@ -182,7 +182,9 @@ what to change. Withdraw a submission that the work has overtaken rather than le
 
 When a stage ends, write a note of what it produced: what was built or found, what it means for
 the next step, and anything left open. Write the note in Markdown, with a table where things are
-compared and a `mermaid` diagram where a flow or a structure is clearer drawn than told. Use a
+compared and a `mermaid` diagram wherever it describes states, a flow or a structure:
+`stateDiagram-v2` for states, `flowchart` for flows and structures, `sequenceDiagram` for who calls
+whom. Write nothing the diagram already says. Do the same in an approval and in a plan. Use a
 tone where it helps the reader: `success` for a result, `warning` for a risk.
 
 ## Record each choice as a decision

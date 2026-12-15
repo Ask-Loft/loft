@@ -1,7 +1,7 @@
 //! The sections of a station's brief that give what it takes from the stations before it: Order
 //! the Assembly's name, Specify the intent as the person agreed it, Build the spec diff they
 //! approved, QA that spec diff with the tasks Build did and the checks declared, and Ship QA's
-//! proof with the last run of each of its checks.
+//! proof with the last run of each of its checks and the delivery steps left to take.
 
 use serde_json::Value;
 use yardlog::YardLog;
@@ -20,7 +20,10 @@ pub(super) fn of(log: &YardLog, assembly: &Assembly, station: &Station) -> Vec<S
         SPECIFY => vec![intent(log)],
         BUILD => vec![spec_diff(log)],
         QA => vec![spec_diff(log), done_tasks(log), declared(log)],
-        SHIP => vec![proof(log), last_runs(log)],
+        SHIP => {
+            let proved = vec![proof(log), last_runs(log)];
+            proved.into_iter().chain(delivery(log)).collect()
+        }
         _ => Vec::new(),
     }
 }
@@ -124,6 +127,28 @@ fn done_tasks(log: &YardLog) -> String {
         lines.join("\n")
     };
     format!("## The tasks Build did\n\n{listed}")
+}
+
+/// The steps the project takes to deliver the change, which QA wrote as tasks of the Ship stage
+/// and the person approved with the ship request: each not yet done or dropped. None where there
+/// is none.
+fn delivery(log: &YardLog) -> Option<String> {
+    let steps: Vec<String> = at_station(log, SHIP)
+        .filter_map(|body| match body {
+            Body::Task(task) if !matches!(task.state, TaskState::Done | TaskState::Dropped) => {
+                Some(format!("- {}: {}", task.title, task.state.as_str()))
+            }
+            _ => None,
+        })
+        .collect();
+    (!steps.is_empty()).then(|| {
+        format!(
+            "## The delivery steps the person approved\n\nEach is a task of the `ship` stage: \
+             work them in this order, one active at a time, and finish each before you record the \
+             merge.\n\n{}",
+            steps.join("\n")
+        )
+    })
 }
 
 /// The checks declared at Build or QA, each once: in any version of their stages, since a

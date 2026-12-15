@@ -23,7 +23,7 @@ const CRITERION: &str = "00000000-0000-4000-8000-000000000036";
 const CHANGED_NAME: &str = "An edit made through the link is refused, and the link says so.";
 
 /// The check the agent declares at Build.
-const CHECK: &str = "cargo nextest run";
+pub(super) const CHECK: &str = "cargo nextest run";
 
 /// The intent the person agrees, after a first draft they never saw.
 const INTENT: &str = "Readers share one shelf through a link.";
@@ -48,7 +48,7 @@ fn briefed_at(yard: &Yard, station: &str) -> Value {
 }
 
 /// The text of the brief at `station`.
-fn text_at(yard: &Yard, station: &str) -> String {
+pub(super) fn text_at(yard: &Yard, station: &str) -> String {
     briefed_at(yard, station)["text"]
         .as_str()
         .unwrap()
@@ -77,7 +77,7 @@ fn agreed(yard: Yard) -> Yard {
 
 /// An Assembly whose spec diff, which changes [`CRITERION`], the person approved, its agent at
 /// Build.
-fn building() -> Yard {
+pub(super) fn building() -> Yard {
     let yard = agreed(Yard::with_spec());
     yard.scratch.edit(
         SHARE,
@@ -101,7 +101,7 @@ fn task(state: &str) -> String {
 
 /// An Assembly at QA whose Build declared [`CHECK`] and did the task `shelf` in the commit
 /// [`SHARED`].
-fn at_qa() -> Yard {
+pub(super) fn at_qa() -> Yard {
     let mut yard = building();
     let declared = json!([{"id": "build", "kind": "stage", "title": "build", "status": "active",
                            "checks": [CHECK]}]);
@@ -125,7 +125,7 @@ fn at_qa() -> Yard {
 }
 
 /// A run of [`CHECK`] at QA that ends with `exit`.
-fn check(yard: &Yard, exit: &str) {
+pub(super) fn check(yard: &Yard, exit: &str) {
     let start = ["assembly", "run", "--command", CHECK, "--session", "s1"];
     let started = document("assembly-run", &yard.run(&start));
     let key = started["run"]["key"].as_str().unwrap().to_owned();

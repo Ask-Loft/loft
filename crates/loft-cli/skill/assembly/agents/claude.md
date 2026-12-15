@@ -21,6 +21,27 @@ Record the pull request with `mcp__loft__yard_assembly`, the `action` `pr`, its 
 and `state` as the forge gives them and the `commit` you pushed. Record its merge with the `state`
 `merged`, the `mergeCommit` and `mergedAt`; record its closing with the `state` `closed`.
 
+Claude Code holds the project's guidance wherever it is defined. Look in each of these places, at
+Build for what reviews the change and at QA for how the project delivers one:
+
+- the skills and subagent types the session offers, the plugins' included;
+- under `CLAUDE_CONFIG_DIR`, or `~/.claude` where it is unset: `CLAUDE.md`, and the skills,
+  agents, commands and rules in `skills/`, `agents/`, `commands/` and `rules/`;
+- in the repository: each `CLAUDE.md` and `CLAUDE.local.md`, at any depth, and each `.claude/`
+  folder, at any depth, with its skills, agents, commands and rules;
+- what the settings add, in `settings.json` under `CLAUDE_CONFIG_DIR` and in the repository's
+  `.claude/settings.json` and `.claude/settings.local.json`: the plugins they enable and the
+  directories they add;
+- the files any of these names, such as a contributing guide or a pull request template.
+
+Keep only those that bear on the project and on the change's languages and parts, such as a
+review skill of the repository's backend for a change to it. Where none of them reviews the
+change, run the `code-review` skill on the branch's changes against its base branch.
+
+For Ship, take the steps they give for delivering a change, such as a `CLAUDE.md` that says how the
+team delivers a feature, a skill or command that opens or reviews a pull request, or the checks to
+pass before one is opened. Where two of them disagree, say in the ship request which you follow.
+
 Drop the Assembly with `mcp__loft__yard_close` and the person's reason as `drop`. Only an
 Assembly's Yard Log takes a drop.
 

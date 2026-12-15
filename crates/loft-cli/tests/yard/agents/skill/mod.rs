@@ -313,7 +313,8 @@ fn the_yard_skill_tells_the_agent_to_send_a_decision_point_s_questions_together_
 fn the_yard_skill_tells_the_agent_to_write_what_each_stage_produced_in_markdown() {
     says(&[
         "When a stage ends, write a note of what it produced",
-        "Write the note in Markdown, with a table where things are compared and a `mermaid` diagram",
+        "Write the note in Markdown, with a table where things are compared and a `mermaid` diagram wherever it describes states, a flow or a structure",
+        "Write nothing the diagram already says. Do the same in an approval and in a plan.",
     ]);
 }
 

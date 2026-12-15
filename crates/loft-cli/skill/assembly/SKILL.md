@@ -69,6 +69,27 @@ since the next station starts by itself from its brief. The brief gives what the
 from the stations before it and nothing else of them. Work at a station from its brief, and
 read earlier stations in Yard Log only where the work needs them.
 
+## Draw it, then say the rest
+
+The person reads what you send on the page, which draws Mermaid, and a drawing is read faster than
+the prose it replaces. Draw whatever has one of these shapes in a `mermaid` block:
+
+| What you describe | Draw it as |
+| --- | --- |
+| The states of a thing, and what moves it from one to the next | `stateDiagram-v2` |
+| The steps of a flow and where it branches, or what depends on what | `flowchart` |
+| Who calls whom, in what order | `sequenceDiagram` |
+| Cases, options, or before and after, compared | a Markdown table |
+
+- Draw in the intent, the approval of the spec diff, the plan and the ship request wherever they
+  describe such a shape, and in a question's `context` where the choice turns on one. In the plan,
+  draw the order of the tasks and which of them run in parallel.
+- Open with one or two sentences that say what the person decides, then the diagram. Write nothing
+  the diagram already says: keep the words to the reasons, the limits and what is left out.
+- Give one diagram one subject and at most about twelve boxes, named in the words of the
+  specification. Mark in it what is new or changed.
+- Work with none of these shapes, such as a reworded message, needs no diagram.
+
 ## Order
 
 At Order you learn what the work is and why. Change nothing under `spec/`.
@@ -76,8 +97,9 @@ At Order you learn what the work is and why. Change nothing under `spec/`.
 - Study the code and the specification before you ask, so that you ask only what they leave
   open.
 - Ask each question of Order as a `question` of the `order` stage.
-- Write the intent from the discussion: what the work is and why, with diagrams where they help.
-  Send it as the `approval` of the `order` stage that serves the gate `intent-agreed`.
+- Write the intent from the discussion: what the work is and why, with a diagram of each state, flow
+  and structure it describes. Send it as the `approval` of the `order` stage that serves the gate
+  `intent-agreed`.
 - An agreed intent changes only once the person sends the Assembly back to Order.
 
 ## Specify
@@ -110,6 +132,9 @@ adds:
 - Send the plan as the `plan` of the `build` stage that serves the gate `plan-approved`, and with
   it the tasks that carry it out, each naming the spec nodes it serves, by their keys, in its
   `serves`. No task of Build is made active before the plan is approved.
+- Name in a task's `serves` the criteria it builds, rather than only their Requirement, and leave no
+  criterion the spec diff adds or changes without a task of the plan: the page leads from each
+  criterion to the tasks that name it, and back. Name each by its label in the plan's words as well.
 - Once the plan is approved, work through the tasks: each agent makes one task active at a time.
   Making a second one active while yours is active is refused, naming it. Make a task done once
   the commit that completes it is made, so that it records that commit.
@@ -125,8 +150,17 @@ adds:
   is shaped, as the agent's, with `takenBy` `agent` and the spec nodes it bears on in its
   `bearsOn`. A decision that records what the person answered is the person's, with `takenBy`
   `person` and the `question` it settles.
-- Once every task of the plan is done, mark the `build` stage done and make the `qa` stage active
-  in the same write, without asking the person: no gate stands between Build and QA.
+- Once every task of the plan is done, review the change before it leaves Build. Review it with
+  the skills, subagents and rules that bear on the project, wherever the agent and the repository
+  define them: the host adaptation below names where to look, and the review the host offers by
+  default where none of them reviews the change. Hold the change to each rule that bears on it,
+  and use each review skill or subagent that bears on its languages and parts.
+- Fix each finding of the review, with a commit, and keep it with its fix in the stage's note of
+  issues, as the `yard` skill says. Record a finding you judge wrong as a decision you take alone,
+  with your reason in its `consequence`.
+- Once every task of the plan is done and the review's findings are fixed, mark the `build` stage
+  done and make the `qa` stage active in the same write, without asking the person: no gate stands
+  between Build and QA.
 
 ## QA
 
@@ -147,10 +181,20 @@ stage, in its `checks`, before running it.
   done once the commit that fixes it is made, so that it records that commit.
 - Once every check passes, record the proof as a `trace` view of the `qa` stage: each criterion of
   the spec diff with the tests linked to it and whether they pass.
+- Find how the project delivers a change before you send the ship request. Look in the places the
+  host adaptation below names for what they say of delivering a feature, of how a pull request is
+  named, described and reviewed, and of what must pass before and after it is opened. Run what must
+  pass before it is opened as a check of QA.
+- Write each step of that guidance that bears on this change as an open `task` of the `ship` stage,
+  in the order it is taken, its `detail` naming where the guidance stands and the skill or subagent
+  that does it. Where the repository runs checks on a pull request, the wait for them is a step too.
+  Leave out a step that merges or that changes `spec/`. Where you find no guidance, write no task:
+  ship by pull request alone.
 - Send the ship request, the `approval` of the `ship` stage that serves the gate `ship-approved`,
   only once every check of QA passes on its last run and no issue is open. Sent before, it is
   refused, naming each check and issue that holds it back. It names what approving it does: you
-  push the branch and open a pull request into the base branch.
+  push the branch, open a pull request into the base branch and take each step you wrote as a task.
+  Name in it each step of the guidance you left out, with your reason.
 
 ## Ship
 
@@ -161,8 +205,17 @@ command line, such as `gh`.
 - Push the branch and open a pull request into the base branch with the forge's own command line.
   Record the pull request with its address, number and state as the forge gives them, and the
   commit you pushed.
+- Work the tasks of the `ship` stage in their order, one active at a time, each as the guidance it
+  names says, with the skill or subagent it names. Make a task done once its result is there, such
+  as the pull request's checks passed or its review answered. Ask the person, as a `question` of the
+  `ship` stage, before any step the ship request did not name.
+- Where the pull request's checks or its review ask for a change to the code, do not make it at
+  Ship: name the change to the person and ask them to send the Assembly back to the station that
+  makes it.
 - Record it again each time its state changes. A ship request sent again after the Assembly was
   sent back updates the same pull request: push to it, and record it with the new ship request.
+- Finish each task of the `ship` stage, or drop it with the reason in its `detail`, before you record
+  the merge: a shipped Assembly takes no more records.
 - Merge nothing yourself: the merge happens wherever the repository merges, through its own
   review. Once the forge's command line reports the pull request merged, record the merge with its
   merge commit and when it was merged. That ships the Assembly and closes its Yard Log.
