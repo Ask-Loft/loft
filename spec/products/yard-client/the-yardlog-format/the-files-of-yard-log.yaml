@@ -98,6 +98,8 @@ requirements:
         name: "The worktrees each session wrote Yard Log in are kept in `~/.yard/session-trees.json`."
       - key: 01a18a68-6812-7158-8a5a-72f045eb5c9b
         name: "The directory each session's main agent last named is kept in `~/.yard/session-dirs.json`."
+      - key: 01a279ab-3c63-769d-9c62-d8bdffaa2f11
+        name: "The sessions that asked for Yard are kept in `~/.yard/asked.json`."
       - key: 01a1646f-546e-76cb-8b4f-f1ec3c4ff3b2
         name: "The page server's control token is kept in `~/.yard/token`, readable only by the person's own account."
       - key: 01a1649f-62f0-7320-902c-7d8fc94401ef
