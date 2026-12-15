@@ -9,6 +9,7 @@
 //! so it answers every hook whose working tree does not use Loft, writing nothing (`uses_loft`).
 //! A session in which Yard Client waits to be asked is answered by `waiting` until it asks.
 
+mod acting;
 mod guard;
 mod handoff;
 mod hook;

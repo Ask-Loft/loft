@@ -21,7 +21,10 @@ You reach it through seven tools:
 | `mcp__loft__yard_assembly` | Acts on the branch's Assembly: the `action` `start` starts one, with an optional `name`; `back` sends it back to an earlier station, `to`, with the person's `reason`; `pause` pauses it, with the person's `reason` where they gave one; and `resume` resumes the person's pause, as the `assembly` skill describes. A `loft` older than the plugin may not offer it. |
 
 The tools run for your host, session and optional subagent. Do not supply another agent's
-identity or write answers or outcomes on the person's behalf.
+identity or write answers or outcomes on the person's behalf. A subagent that has none of these
+tools writes with `loft yard` in the shell. A command of it that names another agent than the one
+that runs it, or none, is refused with the `--agent` and `--agent-type` to run it with, so give
+such a subagent no id of your own making.
 
 Each tool takes an optional `tree`, a directory of the worktree whose Yard Log it reaches in place
 of your working tree: name it to open a stage in another worktree, and to close that worktree's
