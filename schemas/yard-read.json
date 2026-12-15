@@ -64,6 +64,13 @@
           "description": "The page server's only: Yard Log's token sums, from every session's totals file",
           "$ref": "#/$defs/tokenSums"
         },
+        "taskSteps": {
+          "description": "The page server's only, for an Assembly: the steps of each task its agents worked on, from the event logs its sessions keep on the page server's machine",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/taskSteps"
+          }
+        },
         "sent": {
           "description": "With --submissions or on the page: every submission with its lifecycle and reached revision",
           "type": "array",
@@ -1202,7 +1209,7 @@
           }
         },
         "nodes": {
-          "description": "Each spec node a task serves or a decision bears on that the tree's specification holds, in the order of their keys: its key, its label, or null where it has none yet, and its name",
+          "description": "Each spec node a task serves or a decision bears on that the tree's specification holds, in the order of their keys: its key, its label, or null where it has none yet, and its name. The page server's hold each node above one of them and each criterion of a Requirement among them as well, in the order of the specification, each with its kind and its parent",
           "type": "array",
           "items": {
             "type": "object",
@@ -1216,6 +1223,10 @@
               "key": {
                 "type": "string"
               },
+              "kind": {
+                "description": "The page server's only: the node's kind, or `decision`",
+                "type": "string"
+              },
               "label": {
                 "type": [
                   "string",
@@ -1224,6 +1235,17 @@
               },
               "name": {
                 "type": "string"
+              },
+              "nameHtml": {
+                "description": "The page server's only: the name's Markdown as HTML, where it is one line",
+                "type": "string"
+              },
+              "parent": {
+                "description": "The page server's only: the key of the node above it, or null where none lies above it",
+                "type": [
+                  "string",
+                  "null"
+                ]
               }
             }
           }
@@ -2567,6 +2589,179 @@
               "commit": {
                 "description": "The commit a breach kept once it was made names",
                 "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "workKind": {
+      "description": "What a step of a task was: study before its first change, a stretch of changes, or a stretch of checks",
+      "enum": [
+        "study",
+        "change",
+        "check"
+      ]
+    },
+    "taskSteps": {
+      "description": "One task's steps: the sums of them all, the sums of each kind of work in the order study, change, check, and each step in the order they began. `total` is the sum of the four counts and `seconds` the time at work",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "task",
+        "tokens",
+        "total",
+        "seconds",
+        "requests",
+        "work",
+        "steps"
+      ],
+      "properties": {
+        "task": {
+          "type": "string"
+        },
+        "tokens": {
+          "$ref": "#/$defs/counts"
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "seconds": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "requests": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "work": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "tokens",
+              "total",
+              "seconds",
+              "requests"
+            ],
+            "properties": {
+              "kind": {
+                "$ref": "#/$defs/workKind"
+              },
+              "tokens": {
+                "$ref": "#/$defs/counts"
+              },
+              "total": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "seconds": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "requests": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "host",
+              "session",
+              "started",
+              "ended",
+              "tokens",
+              "total",
+              "seconds",
+              "requests",
+              "tools",
+              "programs"
+            ],
+            "properties": {
+              "kind": {
+                "$ref": "#/$defs/workKind"
+              },
+              "host": {
+                "type": "string"
+              },
+              "session": {
+                "type": "string"
+              },
+              "agent": {
+                "description": "The subagent that took the step; none for the session's main agent",
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "id",
+                  "type"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "type": {
+                    "type": "string"
+                  }
+                }
+              },
+              "started": {
+                "type": "string"
+              },
+              "ended": {
+                "type": "string"
+              },
+              "tokens": {
+                "$ref": "#/$defs/counts"
+              },
+              "total": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "seconds": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "requests": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "tools": {
+                "description": "Each tool the step called, with the number of its calls",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "tool",
+                    "calls"
+                  ],
+                  "properties": {
+                    "tool": {
+                      "type": "string"
+                    },
+                    "calls": {
+                      "type": "integer",
+                      "minimum": 1
+                    }
+                  }
+                }
+              },
+              "programs": {
+                "description": "The build and test programs the step ran",
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
               }
             }
           }

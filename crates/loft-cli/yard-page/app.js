@@ -12,7 +12,8 @@ import { assemblyOf, listedAssembly } from './assembly/assembly.js';
 import { wantedBy } from './shell/change.js';
 import { foldDocuments } from './assembly/documents.js';
 import { assemblyHead } from './assembly/head.js';
-import { assemblyView } from './assembly/record.js';
+import { assemblyView, placeOfBlock } from './assembly/record.js';
+import { blocksByKey } from './activity/yard-log.js';
 import { settle } from './activity/gantt.js';
 import { failedLog, logHead, logView } from './activity/log.js';
 import { sidebar, title, welcome } from './shell/trees.js';
@@ -56,13 +57,17 @@ async function load(wanted = { listing: true, log: true }, always = true) {
   let listed = false;
   if (route?.assembly && !logOf(route)) {
     const listing = await readListing(api.trees());
-    if (listing) state.listing = listing.body;
-    listed = Boolean(listing);
+    // A later load read the list meanwhile, and goes on from it to the Yard Log it leads to.
+    if (!listing) return;
+    state.listing = listing.body;
+    listed = true;
   }
   const shown = logOf(route);
   const [listing, log] = await Promise.all([
     wanted.listing && !listed ? readListing(api.trees()) : Promise.resolve(null),
-    wanted.log ? readLog(shown ? api.log(shown.tree, shown.branch) : Promise.resolve({ status: 0, body: null })) : Promise.resolve(null),
+    // What a change wants is told before the list leads to the Yard Log, so the Yard Log the list
+    // was read to find is read whatever the change wanted.
+    wanted.log || listed ? readLog(shown ? api.log(shown.tree, shown.branch) : Promise.resolve({ status: 0, body: null })) : Promise.resolve(null),
   ]);
   const before = JSON.stringify([state.listing, state.log, state.logStatus]);
   if (listing) state.listing = listing.body;
@@ -185,6 +190,20 @@ function drawLog(route, shown, head, main) {
   const go = (/** @type {import('./route.js').Route} */ more) => {
     location.hash = format({ ...at, ...more });
   };
+  // Leads to a place in the timeline; where its address is the one already shown, as when the
+  // person scrolled away from it, the page comes to it again.
+  const follow = (/** @type {import('./route.js').Route} */ more) => {
+    prefs.set('view', 'timeline');
+    const before = location.hash;
+    go(more);
+    if (location.hash !== before) return;
+    aimed = '';
+    render();
+  };
+  // A change drawn again leaves the list and the pane where they were scrolled; only a stage, a
+  // block or a spec node chosen anew, or another view or Yard Log, moves them.
+  const aim = JSON.stringify([shown.tree, shown.branch, route.station ?? null, route.stage ?? null, route.block ?? null, route.node ?? null, prefs.view()]);
+  const arriving = aim !== aimed;
   const context = {
     tree: shown.tree,
     branch: shown.branch,
@@ -221,6 +240,14 @@ function drawLog(route, shown, head, main) {
       go({ cycle });
       render();
     },
+    node: route.node,
+    arriving,
+    // A spec node leads to its row of the spec diff, and a task to its row of Build's record.
+    onNode: (/** @type {string} */ node) => follow({ node }),
+    onTask: (/** @type {string} */ key) => {
+      const id = blocksByKey(state.log).get(key)?.id;
+      if (id) follow({ cycle: undefined, ...placeOfBlock(state.log, assembly, key), stage: stageOf(state.log, id), block: id });
+    },
   };
   const notice = h('p', { id: 'notice', class: 'notice', role: 'status', 'aria-live': 'polite' }, state.notice);
   if (assembly) {
@@ -230,17 +257,26 @@ function drawLog(route, shown, head, main) {
     replace(head, logHead(state.log, context));
     replace(main, notice, logView(state.log, context));
   }
-  // What waits on the person lies in the modal, outside what is drawn again at each change.
-  waitingModal(state.log, { tree: shown.tree, branch: shown.branch, refresh, notify });
+  // What waits on the person lies in the modal, outside what is drawn again at each change; an
+  // Assembly's record answers it in place, at the station where it waits.
+  const show = assembly
+    ? (/** @type {string} */ key) => {
+        prefs.set('view', 'timeline');
+        const before = location.hash;
+        go({ cycle: undefined, ...placeOfBlock(state.log, assembly, key), stage: undefined, block: undefined });
+        if (location.hash === before) render();
+      }
+    : undefined;
+  waitingModal(state.log, { tree: shown.tree, branch: shown.branch, refresh, notify, show });
   drawAll(main);
   settle(main);
-  // A change drawn again leaves the list and the pane where they were scrolled; only a stage or
-  // a block chosen anew, or another view or Yard Log, moves them.
-  const aim = JSON.stringify([shown.tree, shown.branch, route.station ?? null, route.stage ?? null, route.block ?? null, prefs.view()]);
   const sameLog = scrolled.log === JSON.stringify([shown.tree, shown.branch]);
-  if (route.block && prefs.view() === 'timeline') pick(route.block);
-  if (sameLog) restoreScroll(main, scrolled, aim === aimed);
-  if (aim !== aimed && route.block && prefs.view() === 'timeline') reveal(route.block);
+  if (route.block && prefs.view() === 'timeline') pick(route.block, arriving);
+  if (sameLog) restoreScroll(main, scrolled, !arriving);
+  if (arriving && prefs.view() === 'timeline') {
+    if (route.node) reveal(`node-${route.node}`);
+    if (route.block) reveal(`block-${route.block}`);
+  }
   // The costs opened at a cycle bring its row into view.
   if (assembly && route.cycle && prefs.view() === 'tokens') document.getElementById(`costs-cycle-${route.cycle}`)?.scrollIntoView({ block: 'center' });
   aimed = aim;
@@ -291,7 +327,7 @@ function blockOf(log, id) {
   return (log?.stages ?? []).some((stage) => stage.id === id) ? undefined : id;
 }
 
-/** The stage, block, view and Yard Log the panes were last brought to, as JSON. */
+/** The stage, block, spec node, view and Yard Log the panes were last brought to, as JSON. */
 let aimed = '';
 /** The Yard Log drawn last, as JSON. */
 let drawnLog = '';
@@ -324,24 +360,31 @@ function restoreScroll(main, was, pane) {
 }
 
 /**
- * Marks the block `id` in the pane of its stage as the block chosen, and opens what folds it there.
+ * Marks the block `id` in the pane of its stage as the block chosen, and opens what folds it there;
+ * as the page comes to it, where `arriving`, a block that is a row of a list is opened too, and
+ * then left as the person folds it.
  * @param {string} id
+ * @param {boolean} arriving
  */
-function pick(id) {
+function pick(id, arriving) {
   const target = document.getElementById(`block-${id}`);
   if (!target) return;
   for (let at = target; at; at = at.parentElement) {
     if (at instanceof HTMLDetailsElement) at.open = true;
   }
+  const row = arriving ? target.querySelector(':scope > details.row-fold') : null;
+  if (row instanceof HTMLDetailsElement) row.open = true;
   target.classList.add('is-picked');
 }
 
 /**
- * Brings the block `id` into view in the pane of its stage.
+ * Brings the element `id` into view where it lies, a row or a group by its head, since what it
+ * holds may be taller than the window.
  * @param {string} id
  */
 function reveal(id) {
-  document.getElementById(`block-${id}`)?.scrollIntoView({ block: 'center' });
+  const target = document.getElementById(id);
+  (target?.querySelector(':scope > summary, :scope > h4, :scope > details.row-fold > summary') ?? target)?.scrollIntoView({ block: 'center' });
 }
 
 /**

@@ -37,9 +37,10 @@ export function legend(shown) {
 }
 
 /**
+ * What `beside` gives of an entry of the diff, such as the tasks that build it, is drawn after it.
  * @param {any} report
  * @param {any} body
- * @param {{ key?: string }} [context]
+ * @param {{ key?: string, beside?: (entry: any) => HTMLElement | null }} [context]
  */
 export function specChangeView(report, body, context = {}) {
   const status = report.status ?? {};
@@ -130,7 +131,7 @@ export function specChangeView(report, body, context = {}) {
           fold,
           { class: 'fold change-tree diff' },
           h('summary', {}, `${diff.length} nodes and decisions changed`),
-          h('ul', {}, diff.map(diffItem)),
+          h('ul', {}, diff.map((/** @type {any} */ entry) => diffItem(entry, context.beside?.(entry)))),
         )
       : kept.details(
           fold,
@@ -147,12 +148,13 @@ export function specChangeView(report, body, context = {}) {
  * node's once, with the words removed and the words added marked in place; an added node's as
  * they are, the word beside them saying they were added; a removed node's struck through. A
  * decision's lists beneath them each subject it gained or lost, marked added or removed, with its
- * role.
+ * role. What lies `beside` it comes last.
  * @param {{ key?: string, change: string, kind: string, label?: string | null, name?: string,
  *   words?: { before?: string, after?: string }, subjects?: Subject[],
  *   pin?: { before: number | null, after: number | null } }} entry
+ * @param {HTMLElement | null} [beside]
  */
-export function diffItem(entry) {
+export function diffItem(entry, beside) {
   const { before, after } = entry.words ?? {};
   /** @type {import('./words.js').Run[]} */
   const runs =
@@ -171,6 +173,7 @@ export function diffItem(entry) {
   if (entry.pin) item.append(h('p', { class: 'diff-pin' }, pinned(entry.pin)));
   else if (before !== undefined && before === after) item.append(h('p', { class: 'diff-same' }, 'Only its other fields changed.'));
   item.append(...(entry.subjects ?? []).map(subjectLine));
+  if (beside) item.append(beside);
   return item;
 }
 

@@ -7,6 +7,7 @@
 //! diff gives the words of every added, changed and removed node and decision, before and after,
 //! and the subjects each decision gained and lost.
 
+mod around;
 mod edges;
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -26,6 +27,7 @@ use serde_json::{Value, json};
 
 use super::graph_copies::{Copies, gained_interfaces, other_documents};
 use super::words;
+pub use around::around;
 use edges::edges;
 
 /// One keyed node of a document: what a box or a tree line shows of it, and the node above it.

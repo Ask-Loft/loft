@@ -2,8 +2,9 @@
 // picked, the Assembly's own when the view opens, or with the tokens tab chosen the Assembly's
 // costs. Above every record stand the intent and the spec diff. A station's record offers each of
 // its cycles where it took more than one and shows the one picked, its latest unless another is:
-// the cycle's head, Build's, QA's or Ship's own part, the study, and the blocks of the station's
-// stages in that cycle, in the view chosen in the tabs; a station not reached says so.
+// the cycle's head, what the person is asked there, Build's, QA's or Ship's own part, the blocks
+// of the station's stages in that cycle, in one column with the timeline chosen in the tabs and
+// else in the view chosen, and beneath them the study; a station not reached says so.
 
 import { h } from '../dom.js';
 import * as kept from '../kept.js';
@@ -11,11 +12,13 @@ import * as prefs from '../prefs.js';
 import { shownCycle, shownStation, stagesAt, stationsOf } from './assembly.js';
 import { blocksByKey, openSubmissions, waitingBlocks } from '../activity/yard-log.js';
 import { blocksInCycle } from './records.js';
-import { banners, logView } from '../activity/log.js';
-import { buildRecord } from './build.js';
+import { banners, logView, timelineContext } from '../activity/log.js';
+import { buildRecord } from './build/build.js';
+import { linksOf } from './build/criteria.js';
+import { stationColumn } from './column.js';
 import { costsView } from './costs.js';
 import { cycleHead } from './cycle.js';
-import { intentPanel, specDiffPanel } from './documents.js';
+import { intentPanel, showSpecDiff, specDiffPanel } from './documents.js';
 import { assemblyLine, stationWords } from './line.js';
 import { marksOf, study } from './marks.js';
 import { qaRecord } from './qa.js';
@@ -24,9 +27,13 @@ import { shipRecord } from './ship.js';
 /**
  * @typedef {import('./assembly.js').Station} Station
  * @typedef {import('./assembly.js').Cycle} Cycle
+ * @typedef {import('./build/criteria.js').Links} Links
  * @typedef {import('../activity/log.js').LogContext & { station?: string, cycle?: string,
  *   onStation: (station: string) => void, onCycle: (cycle: string) => void,
- *   onCosts?: (cycle: string) => void }} AssemblyContext
+ *   onCosts?: (cycle: string) => void, node?: string, arriving?: boolean,
+ *   onNode?: (key: string) => void, onTask?: (key: string) => void }} AssemblyContext
+ * `node` is the spec node picked, whose row of the spec diff is marked, and `arriving` says that
+ * the page comes to it with this draw, which then shows it whatever was folded before.
  */
 
 /**
@@ -65,29 +72,30 @@ function waitingIn(log) {
  * @param {any} log
  * @param {any} assembly
  * @param {Station} station
- * @param {AssemblyContext} context
+ * @param {AssemblyContext & { links: Links }} context
  */
 function stationPart(log, assembly, station, context) {
   switch (station.id) {
     case 'build':
-      return buildRecord(log, assembly, waitingIn(log));
+      return buildRecord(log, assembly, waitingIn(log), context.links, where(context));
     case 'qa':
-      return qaRecord(log, assembly);
+      return qaRecord(log, assembly, context.links);
     case 'ship':
-      return shipRecord(log, assembly, context);
+      return shipRecord(log, assembly, where(context));
     default:
       return null;
   }
 }
 
 /**
- * The record of `station` for its cycle `cycle`: the cycle's head, the station's own part, its
- * study and the blocks of its stages in that cycle; or that it is not reached.
+ * The record of `station` for its cycle `cycle`: the cycle's head, what it asks of the person, the
+ * station's own part, the blocks of its stages in that cycle and its study; or that it is not
+ * reached.
  * @param {any} log
  * @param {any} assembly
  * @param {Station} station
  * @param {Cycle | undefined} cycle
- * @param {AssemblyContext} context
+ * @param {AssemblyContext & { links: Links }} context
  */
 function stationRecord(log, assembly, station, cycle, context) {
   const head = h('h2', { class: 'station-record-title' }, station.title, h('span', { class: 'station-state' }, stationWords(station)));
@@ -96,19 +104,32 @@ function stationRecord(log, assembly, station, cycle, context) {
   }
   const stages = stagesAt(log, station.id).map((/** @type {any} */ stage) => ({ ...stage, blocks: blocksInCycle(stage, cycle) }));
   const notes = stages.flatMap((/** @type {any} */ stage) => stage.blocks.filter((/** @type {any} */ block) => block.kind === 'note'));
+  const held = { ...log, stages };
+  const drawing = { ...context, marks: marksOf(log, assembly, context.links), bannered: true, begun: true };
+  const blockContext = timelineContext(held, drawing);
   // The Assembly's view began the draw of the page's folds for its whole Yard Log, so that those
   // of the stations and cycles not shown are kept.
-  const blocks = logView({ ...log, stages }, { ...context, marks: marksOf(log, assembly), bannered: true, begun: true });
+  const { asks, column } = prefs.view() === 'timeline' ? stationColumn(log, stages, { ...blockContext, ...where(context) }) : { asks: null, column: logView(held, drawing) };
   return h(
     'section',
     { class: 'station-record' },
     head,
     cyclePicker(station, cycle, context.onCycle),
     cycleHead(log, assembly, cycle, context),
+    asks,
     stationPart(log, assembly, station, context),
-    study(log, stages, notes),
-    blocks,
+    column,
+    study(log, stages, notes, blockContext),
   );
+}
+
+/**
+ * Where the answers given in a station's record are sent, and what the page does once they are.
+ * @param {AssemblyContext} context
+ * @returns {import('../answers/answering.js').Where}
+ */
+function where(context) {
+  return { tree: context.tree, branch: context.branch, refresh: context.refresh, notify: context.notify };
 }
 
 /**
@@ -133,6 +154,19 @@ function placeOf(log, stations, id) {
 }
 
 /**
+ * Where the timeline of the Assembly `assembly` shows the block whose key is `key`: the station of
+ * its stage and the last cycle of that station it lies in.
+ * @param {any} log
+ * @param {any} assembly
+ * @param {string} key
+ * @returns {{ station?: string, cycle?: string }}
+ */
+export function placeOfBlock(log, assembly, key) {
+  const id = blocksByKey(log).get(key)?.id;
+  return id ? placeOf(log, stationsOf(assembly), id) : {};
+}
+
+/**
  * The view of the Assembly `assembly`, whose Yard Log is `log`: its banners, such as how to
  * answer it where its worktree is on another branch, and its line; then its costs where the
  * tokens tab is chosen, the Gantt chart of the whole Assembly where that tab is, else the intent,
@@ -153,6 +187,12 @@ export function assemblyView(log, assembly, context) {
     const onPick = (/** @type {string} */ id) => context.onPick(id, placeOf(log, stations, id));
     return h('div', { class: 'assembly-view' }, above, line, logView(log, { ...context, bannered: true, begun: true, onPick }));
   }
-  const record = stationRecord(log, assembly, station, shownCycle(station, context.cycle), context);
-  return h('div', { class: 'assembly-view' }, above, line, intentPanel(log, context), specDiffPanel(log, assembly, context), record);
+  const links = linksOf(log, assembly, context);
+  if (context.node && context.arriving) {
+    showSpecDiff(log);
+    links.open(context.node);
+  }
+  const drawing = { ...context, links };
+  const record = stationRecord(log, assembly, station, shownCycle(station, context.cycle), drawing);
+  return h('div', { class: 'assembly-view' }, above, line, intentPanel(log, context), specDiffPanel(log, assembly, drawing), record);
 }

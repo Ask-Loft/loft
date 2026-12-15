@@ -37,9 +37,10 @@ function cell(count, all, word, partial = false) {
 }
 
 /**
- * Every breakdown in one table, whose columns are the four counts: a group of rows for each. With
- * `marked`, each count a request with that count unreported counts toward is marked partial.
- * @param {{ by: string, title: any, rows: [any, import('./token-counts.js').Counts, string?][] }[]} groups
+ * Every breakdown in one table, whose columns are the four counts: a group of rows for each, a row
+ * with no counts across them all. With `marked`, each count a request with that count unreported
+ * counts toward is marked partial.
+ * @param {{ by: string, title: any, rows: [any, import('./token-counts.js').Counts | null, string?][] }[]} groups
  * @param {import('./token-counts.js').Counts} all
  * @param {{ marked?: boolean }} [options]
  */
@@ -57,7 +58,13 @@ export function breakdowns(groups, all, { marked = false } = {}) {
           { dataset: { by } },
           h('tr', { class: 'group' }, h('th', { scope: 'rowgroup', colspan: String(COUNTS.length + 1) }, title)),
           rows.map(([name, counts, kind]) =>
-            h('tr', kind ? { class: kind } : {}, h('th', { scope: 'row' }, name), COUNTS.map(([key, word]) => cell(counts[key], all[key], word, marked && Boolean(counts.partial?.includes(key))))),
+            h(
+              'tr',
+              kind ? { class: kind } : {},
+              counts
+                ? [h('th', { scope: 'row' }, name), COUNTS.map(([key, word]) => cell(counts[key], all[key], word, marked && Boolean(counts.partial?.includes(key))))]
+                : h('td', { colspan: String(COUNTS.length + 1) }, name),
+            ),
           ),
         ),
       ),

@@ -1,62 +1,60 @@
 // A question as the page draws it, in the timeline and in the panel of what waits alike: a head
-// that gives its header as a chip and its state at the right, its prompt as its title with its
-// context beneath, and its options as cards side by side, each lettered A, B, C and on in a
-// circle before its label, a recommended one marked beneath its label, and its detail beneath,
-// at most three to a row; the person's own words are a card of their own beneath them. The
-// panel's cards choose, and a button beside the state clears the choice; the timeline's only show.
+// that gives its prompt as its title, beside it that the person picks any that apply where it
+// takes more than one option, and at its right its header in small capitals and its state; its
+// context beneath; and its options as cards side by side, at most three to a row, each its label
+// first, a recommended one marked beside its label in small capitals, and its detail beneath. A
+// chosen card is bordered and tinted in action blue. The panel's cards choose, and a control
+// beside the state clears the choice; the timeline's only show.
 
 import { h } from '../dom.js';
 
 /**
- * The letter of the option at `index`: A to Z, then AA, AB and on.
- * @param {number} index
+ * The head of a question: its prompt as its title, what it asks of the person where it takes
+ * more than one option, and at its right its header as a chip and its state.
+ * @param {any} body the question's body
+ * @param {{ id?: string, state: string, tone?: string, after?: Node }} shown its state, `tone`
+ *   `chosen`, `answered` or `waiting`, and what follows the state, as the control that clears
  */
-export function letter(index) {
-  let text = '';
-  for (let n = index; n >= 0; n = Math.floor(n / 26) - 1) text = String.fromCharCode(65 + (n % 26)) + text;
-  return text;
-}
-
-/**
- * The head of a question: its kind, its header as a chip, and its state at the right.
- * @param {string} header
- * @param {string} state
- * @param {string} [tone] `chosen`, `answered` or `waiting`
- * @param {Node} [after] what follows the state, as the button that clears the choice
- */
-export function questionHead(header, state, tone, after) {
+export function questionHead(body, { id, state, tone, after }) {
   return h(
     'header',
-    { class: 'block-head question-head' },
-    h('span', { class: 'kind' }, 'Question'),
-    header ? h('h4', { class: 'question-chip' }, header) : null,
-    h('span', { class: ['question-state', tone ? `question-state--${tone}` : null], 'aria-live': 'polite' }, state),
-    after ?? null,
+    { class: 'question-head' },
+    h('h3', { class: 'prompt', id }, body.prompt),
+    body.multiple ? h('span', { class: 'pick-any' }, 'Pick any that apply') : null,
+    h(
+      'span',
+      { class: 'question-aside' },
+      body.header ? h('span', { class: 'question-chip' }, body.header) : null,
+      h('span', { class: ['question-state', tone ? `question-state--${tone}` : null], 'aria-live': 'polite' }, state),
+      after ?? null,
+    ),
   );
 }
 
 /**
- * The words of a state that names the options chosen by their letters: `Chosen: B`.
- * @param {string[]} letters
+ * The words of a question's state from how many of its choices are chosen: that nothing is yet,
+ * that one is, or how many are of a question that takes more than one.
+ * @param {number} chosen
+ * @param {boolean} [multiple]
  */
-export function chosenState(letters) {
-  return letters.length ? `Chosen: ${letters.join(', ')}` : 'Not chosen yet';
+export function chosenState(chosen, multiple) {
+  if (!chosen) return 'Not chosen yet';
+  return multiple ? `${chosen} chosen` : 'Chosen';
 }
 
 /**
- * An option's card: `tag` with `attributes`, the option's letter in a circle before its label,
- * the recommended mark beneath the label, then its detail and anything else it holds.
+ * An option's card: `tag` with `attributes`, its label first with a recommended one's mark beside
+ * it, then its detail and anything else it holds.
  * @param {string} tag
  * @param {Record<string, any>} attributes
- * @param {{ index: number, label: Node, recommended?: boolean, chosen?: boolean, before?: any, after?: any[] }} option
+ * @param {{ label: Node, recommended?: boolean, chosen?: boolean, before?: any, after?: any[] }} option
  */
-export function optionCard(tag, attributes, { index, label, recommended, chosen, before, after = [] }) {
+export function optionCard(tag, attributes, { label, recommended, chosen, before, after = [] }) {
   return h(
     tag,
-    { ...attributes, class: [attributes.class, 'option-card', chosen ? 'is-chosen' : null], dataset: { letter: letter(index), ...(attributes.dataset ?? {}) } },
+    { ...attributes, class: [attributes.class, 'option-card', chosen ? 'is-chosen' : null] },
     before,
-    h('span', { class: 'option-top' }, h('span', { class: 'option-letter', 'aria-hidden': 'true' }, letter(index)), label),
-    recommended ? h('span', { class: 'badge badge--recommended' }, 'Recommended') : null,
+    h('span', { class: 'option-top' }, label, recommended ? h('span', { class: 'badge badge--recommended' }, 'Recommended') : null),
     ...after,
   );
 }

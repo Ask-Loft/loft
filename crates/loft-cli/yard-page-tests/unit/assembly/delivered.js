@@ -63,10 +63,11 @@ function run(check, hhmm, revision, state, exit, seconds, summary) {
   return { key: key(), check, started: act(hhmm, revision), state, ended: T(hhmm), exit, seconds, summary };
 }
 
-/** The spec nodes the fixture's spec diff adds or changes. */
+/** The spec nodes the fixture's tasks serve, with the Requirement between them, as the page server gives them. */
 export const NODES = {
-  feature: { key: '01a2f000-0000-7000-8000-000000000001', kind: 'feature', label: 'F-9', name: 'Keep a shelf' },
-  criterion: { key: '01a2f000-0000-7000-8000-000000000002', kind: 'criterion', label: null, name: 'An import keeps empty shelves.' },
+  feature: { key: '01a2f000-0000-7000-8000-000000000001', kind: 'feature', label: 'F-9', name: 'Keep a shelf', parent: null },
+  requirement: { key: '01a2f000-0000-7000-8000-000000000003', kind: 'requirement', label: 'RQ-30', name: 'The shelf keeps what is imported.', parent: '01a2f000-0000-7000-8000-000000000001' },
+  criterion: { key: '01a2f000-0000-7000-8000-000000000002', kind: 'criterion', label: null, name: 'An import keeps empty shelves.', parent: '01a2f000-0000-7000-8000-000000000003' },
 };
 
 const RECORDED = { commit: 'abcdef0123456789', branch: 'feat/shelf', dirty: false, loft: '2.2.1', at: T('10:50') };
@@ -272,7 +273,7 @@ export function delivered() {
         retired: [{ key: 'd-ret', kind: 'decision', label: 'ADR-3', name: 'Sync nightly' }],
       },
     },
-    nodes: [NODES.feature, NODES.criterion],
+    nodes: [NODES.feature, NODES.requirement, NODES.criterion],
     figures: {
       specDiffs: [
         { view: made.view.key, stateRoot: 'aaaa0123456789', counts: [] },
@@ -322,7 +323,7 @@ export function delivered() {
 
 /** The context an Assembly's view is drawn in, recording what its controls ask for. */
 export function drawing(more = {}) {
-  const asked = { waiting: [], costs: [], cycles: [], stations: [] };
+  const asked = { waiting: [], costs: [], cycles: [], stations: [], nodes: [], tasks: [] };
   const context = {
     tree: '/work/shelf',
     branch: 'feat/shelf',
@@ -337,15 +338,20 @@ export function drawing(more = {}) {
     onCycle: (cycle) => asked.cycles.push(cycle),
     onWaiting: (block) => asked.waiting.push(block),
     onCosts: (cycle) => asked.costs.push(cycle),
+    onNode: (node) => asked.nodes.push(node),
+    onTask: (task) => asked.tasks.push(task),
     place: { repository: '/work/shelf', main: false },
     ...more,
   };
   return { context, asked };
 }
 
-/** The view of the Assembly `made` drawn at `station` and `cycle`, with what its controls asked for. */
-export function view(made, station, cycle) {
-  const { context, asked } = drawing({ station, cycle });
+/**
+ * The view of the Assembly `made` drawn at `station` and `cycle`, in a context that holds `more`,
+ * with what its controls asked for.
+ */
+export function view(made, station, cycle, more = {}) {
+  const { context, asked } = drawing({ station, cycle, ...more });
   return { shown: assemblyView(made.log, made.assembly, context), asked };
 }
 

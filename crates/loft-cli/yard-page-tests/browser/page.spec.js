@@ -1606,6 +1606,9 @@ test('typing selects the free form radio while a later named choice sends no ret
   const text = panel.getByLabel('Your answer', { exact: true });
   const send = panel.getByRole('button', { name: 'Send answers', exact: true });
   await panel.getByRole('radio', { name: 'Red', exact: true }).check();
+  await expect(text).toBeHidden();
+  await panel.getByRole('button', { name: 'Answer in your own words', exact: true }).click();
+  await expect(text).toBeFocused();
   await text.fill('Teal');
   await expect(own).toBeChecked();
   await expect(panel.getByRole('radio', { name: 'Red', exact: true })).not.toBeChecked();
@@ -1668,6 +1671,7 @@ test('free form checkboxes combine with named choices and keep selection indepen
   const text = panel.getByLabel('Your answer', { exact: true });
   const send = panel.getByRole('button', { name: 'Send answers', exact: true });
   await panel.getByRole('checkbox', { name: 'Red', exact: true }).check();
+  await panel.getByRole('button', { name: 'Answer in your own words', exact: true }).click();
   await text.fill('Teal');
   await expect(own).toBeChecked();
   await panel.getByRole('checkbox', { name: 'Blue', exact: true }).check();
@@ -1851,8 +1855,9 @@ test('the cards of a question’s options stand side by side, at most three to a
     const clearing = form.locator('.question-head .clear-choice');
     await expect(clearing).toBeDisabled();
     await form.locator('label.choice', { hasText: 'Middle' }).click();
-    await expect(form.locator('.question-state')).toHaveText('Chosen: B');
-    expect(await color(cards.nth(1), 'outline-color')).toBe('rgb(20, 72, 143)');
+    await expect(form.locator('.question-state')).toHaveText('Chosen');
+    expect(await color(cards.nth(1), 'border-top-color')).toBe('rgb(20, 72, 143)');
+    expect(await color(cards.nth(0), 'border-top-color')).not.toBe('rgb(20, 72, 143)');
     await clearing.click();
     await expect(form.locator('.question-state')).toHaveText('Not chosen yet');
     await expect(clearing).toBeDisabled();

@@ -5,6 +5,7 @@
 mod formats;
 mod others;
 mod placed;
+mod steps;
 mod sums;
 
 use std::fs;

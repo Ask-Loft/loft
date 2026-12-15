@@ -26,11 +26,13 @@ use crate::yard::branch::Branch;
 use crate::yard::caller::{Caller, Continuations};
 use crate::yard::commands::answer::{OUTCOME, PARTLY, Recorded, answer_input, record};
 use crate::yard::commands::consultation;
-use crate::yard::commands::read::{SCHEMA as READ_SCHEMA, settler, shown, with_models};
+use crate::yard::commands::read::{
+    SCHEMA as READ_SCHEMA, named_nodes, settler, shown, with_models,
+};
 use crate::yard::failure::Failure;
 use crate::yard::page::render_log::Selection;
 use crate::yard::page::served::is_served;
-use crate::yard::page::sessions;
+use crate::yard::page::{sessions, views};
 use crate::yard::session::session_files;
 
 const ANSWER_SCHEMA: &str = "loft-yard-answer/1";
@@ -70,8 +72,14 @@ fn answer_failure(failure: Failure, schema: &str) -> Response {
     }
 }
 
-/// `branch`'s Yard Log in the served tree `tree`, as the page reads it.
-pub fn read(home: &Home, tree: Option<&str>, branch: Option<&str>, port: u16) -> Response {
+/// `branch`'s Yard Log in the served tree `tree`, as the page reads it, with the steps of each
+/// of an Assembly's tasks as `sessions` holds them.
+pub fn read(
+    home: &Home,
+    sessions: &Sessions,
+    (tree, branch): (Option<&str>, Option<&str>),
+    port: u16,
+) -> Response {
     let tree = match served_tree(home, tree) {
         Ok(tree) => tree,
         Err(refused) => return refused,
@@ -93,6 +101,9 @@ pub fn read(home: &Home, tree: Option<&str>, branch: Option<&str>, port: u16) ->
     match read {
         Ok(mut fields) => {
             mark_stopped(&mut fields["activity"], home);
+            if fields["yardLog"]["assembly"].is_object() {
+                fields["taskSteps"] = sessions.steps(home, &fields);
+            }
             Response::json(200, &json::result(READ_SCHEMA, "read", fields, Vec::new()))
         }
         Err(failure) => answer_failure(failure, READ_SCHEMA),
@@ -136,9 +147,9 @@ fn inherited(place: &Place, branch: &str, beyond: Beyond) -> Result<Value, Failu
 }
 
 /// Yard Log as a read with every version renders it, recording nothing, with its Markdown
-/// rendered, every submission it sent, the activity its sessions keep, the sums of their token
-/// totals and of their consultation files, and whether it is `inherited` from the branch the
-/// tree's was cut from.
+/// rendered, every submission it sent, the spec nodes an Assembly's tasks and decisions name with
+/// those around them, the activity its sessions keep, the sums of their token totals and of their
+/// consultation files, and whether it is `inherited` from the branch the tree's was cut from.
 fn shown_with_versions(branch: &Branch, held: Held, inherited: bool) -> Result<Value, Failure> {
     let selection = Selection {
         since: None,
@@ -151,7 +162,11 @@ fn shown_with_versions(branch: &Branch, held: Held, inherited: bool) -> Result<V
         Held::Log(log) => token_sums::placing::Layout::of(log),
         Held::Newer(_) | Held::Absent => token_sums::placing::Layout::default(),
     };
+    let named = named_nodes(&held);
     let mut fields = shown(branch, held, &selection, &continuations)?.0;
+    if let Some(nodes) = named.and_then(|keys| views::around(branch.tree(), &keys)) {
+        fields["yardLog"]["assembly"]["nodes"] = nodes;
+    }
     markdown::render_document(&mut fields);
     let activity = session_files::read(&branch.store, SessionFile::Activity);
     let totals = session_files::read(&branch.store, SessionFile::Tokens);

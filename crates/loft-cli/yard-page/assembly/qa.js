@@ -1,13 +1,13 @@
 // QA's record: its proof, how many of the spec diff's criteria have a passing test with each
-// criterion and the tests linked to it; each check declared at QA with its last run and its
-// earlier runs beneath it; its last `findings` view; and its issues, how many are closed, each
-// with what it stands on, the station the person sent it to and what closed it.
+// criterion, the tests linked to it and the tasks that build it; each check declared at QA with
+// its last run and its earlier runs beneath it; its last `findings` view; and its issues, how many
+// are closed, each with what it stands on, the station the person sent it to and what closed it.
 
 import { h } from '../dom.js';
 import * as kept from '../kept.js';
 import { issuesOf, checksAtQa, lastFindings, runsByKey } from './records.js';
-import { loftView, named } from '../loft/index.js';
-import { runItem } from './build.js';
+import { loftView } from '../loft/index.js';
+import { runItem } from './build/build.js';
 
 /**
  * A test as the trace view recorded it, by its name and its file.
@@ -20,10 +20,11 @@ function testName(test) {
 
 /**
  * QA's proof: the count of criteria with a passing test, out of those the spec diff adds and
- * changes, and each criterion with its tests.
+ * changes, and each criterion with its tests and the tasks that build it, to which it leads.
  * @param {any} assembly
+ * @param {import('./build/criteria.js').Links} links
  */
-function proof(assembly) {
+function proof(assembly, links) {
   const held = assembly.qa?.proof;
   if (!held) return h('p', { class: 'empty' }, 'QA has not begun.');
   const criteria = held.criteria ?? [];
@@ -42,10 +43,11 @@ function proof(assembly) {
           { class: criterion.passes ? 'passes' : 'fails', dataset: { key: criterion.key ?? '' } },
           h('span', { class: 'proof-mark' }, criterion.passes ? 'Passes' : 'Not yet'),
           ' ',
-          named({ label: criterion.label, name: criterion.name ?? '' }),
+          links.criterion({ key: criterion.key ?? '', label: criterion.label, name: criterion.name ?? '' }),
           criterion.tests?.length
             ? h('ul', { class: 'proof-tests' }, criterion.tests.map((/** @type {any} */ test) => h('li', {}, h('code', {}, testName(test)))))
             : h('p', { class: 'proof-none' }, criterion.unverified ? `Unverified: ${criterion.unverified}` : 'No test is linked.'),
+          links.built(criterion.key),
         ),
       ),
     ),
@@ -160,13 +162,14 @@ function issues(log, assembly) {
  * QA's record.
  * @param {any} log
  * @param {any} assembly
+ * @param {import('./build/criteria.js').Links} links
  */
-export function qaRecord(log, assembly) {
+export function qaRecord(log, assembly, links) {
   const findings = lastFindings(log);
   return h(
     'section',
     { class: 'station-part qa-record' },
-    proof(assembly),
+    proof(assembly, links),
     checks(log),
     h('section', { class: 'qa-findings' }, h('h3', {}, 'Findings'), findings ? loftView(findings.version.body, { branch: log.yardLog?.branch, key: findings.key }) : h('p', { class: 'empty' }, 'No findings view is recorded at QA.')),
     issues(log, assembly),

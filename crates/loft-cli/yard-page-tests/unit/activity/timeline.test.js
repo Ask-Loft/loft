@@ -310,7 +310,7 @@ test('every field that a block or a stage holds in Markdown is drawn from the HT
   const article = (kind) => drawn.querySelector(`article.block[data-kind="${kind}"]`);
   assert.equal(drawn.querySelector('.goal em').textContent, 'store');
   assert.equal(article('question').querySelector('.option-detail strong').textContent, 'top');
-  assert.equal(article('question').querySelector('.decision-head .consequence code').textContent, 'b84b656');
+  assert.equal(article('question').querySelector('.decision-line .consequence code').textContent, 'b84b656');
   assert.equal(article('decision').querySelector('.consequence em').textContent, 'it');
   assert.equal(article('task').querySelector('.detail code').textContent, '5ddbbfe');
   assert.equal(article('loft').querySelector('.note em').textContent, 'what changed');
@@ -353,10 +353,55 @@ test('a decision is drawn at the head of the question it settles and given no ca
   const drawn = timeline(shown, context(shown));
   const cards = [...drawn.querySelectorAll('article.block')].map((each) => each.dataset.kind);
   assert.deepEqual(cards, ['question']);
-  const head = drawn.querySelector('.decision-head');
-  assert.match(head.textContent, /Decision 1.*Top shelf.*Readers reach it/);
-  assert.equal(drawn.querySelector('.prompt').textContent, 'Which shelf?');
+  const head = drawn.querySelector('.decision-line');
+  assert.match(head.textContent, /D1.*Top shelf.*Readers reach it/);
+  assert.equal(drawn.querySelector('.answer .answer-prompt').textContent, 'Which shelf?');
   assert.equal(drawn.querySelector('.answer-text').textContent, 'Top');
+});
+
+test('an answered question that became a decision is drawn as it, then the line of the prompt, the answer after a check, who gave it, when and where, its context and options folded beneath', () => {
+  const asked = question('shelf', ['Top', 'Bottom'], { contextHtml: '<p>Readers stand</p>' });
+  asked.answer = answer(['Top'], 'terminal');
+  const decided = block('decision', 'd1', { title: 'Top shelf', consequence: 'Readers reach it', question: asked.key }, { more: { number: 1 } });
+  const shown = log([stage('s', 'S', 'active', [asked, decided])]);
+  const drawn = /** @type {HTMLElement} */ (timeline(shown, context(shown)).querySelector('article.block--question'));
+  assert.ok(drawn.classList.contains('has-number'), 'its number in the margin');
+  assert.equal(drawn.querySelector('.decision-line > .decision-number')?.textContent, 'D1');
+  const line = /** @type {HTMLElement} */ (drawn.querySelector('.decision-line + .answer'));
+  assert.ok(line, 'the line follows the decision');
+  assert.deepEqual([...line.children].map((each) => each.className), ['answer-prompt', 'dot', 'answer-text', 'dot', 'byline']);
+  assert.ok(line.querySelector('.answer-text .icon--check'), 'the answer marked with a check');
+  assert.match(line.querySelector('.byline')?.textContent ?? '', /^Ada Reader .+ in the terminal$/);
+  assert.equal(line.querySelector('.byline time')?.getAttribute('datetime'), asked.answer.act.at);
+  const fold = /** @type {HTMLDetailsElement} */ (drawn.querySelector('details.fold'));
+  assert.equal(fold.open, false);
+  assert.equal(fold.querySelector('summary')?.textContent, 'Context and options');
+  assert.ok(fold.querySelector('.context') && fold.querySelector('.option-card.is-chosen'), 'its context and its options, the chosen bordered');
+});
+
+test('an answered question that became no decision is titled by its prompt, then the same line without it', () => {
+  const asked = question('shelf', ['Top', 'Bottom']);
+  asked.answer = answer(['Top'], 'page');
+  const shown = log([stage('s', 'S', 'active', [asked])]);
+  const drawn = /** @type {HTMLElement} */ (timeline(shown, context(shown)).querySelector('article.block--question'));
+  assert.ok(!drawn.classList.contains('has-number'));
+  assert.equal(drawn.querySelector('.prompt')?.textContent, 'Which shelf?');
+  const line = /** @type {HTMLElement} */ (drawn.querySelector('.prompt + .answer'));
+  assert.deepEqual([...line.children].map((each) => each.className), ['answer-text', 'dot', 'byline']);
+  assert.match(line.textContent ?? '', /on the page$/);
+  assert.equal(drawn.querySelector('details.fold summary')?.textContent, 'The options');
+});
+
+test('a decision shows its number as D and the number in monospace at its left, its title and its consequence', () => {
+  const alone = block('decision', 'd2', { title: 'Alone', consequence: 'Kept' }, { more: { number: 2 } });
+  const shown = log([stage('s', 'S', 'active', [alone])]);
+  const drawn = /** @type {HTMLElement} */ (card(alone, context(shown)));
+  assert.ok(drawn.classList.contains('has-number'));
+  assert.deepEqual([...drawn.querySelectorAll('.decision-line > *')].map((each) => each.textContent), ['D2', 'Alone', 'Kept']);
+  const css = readFileSync(new URL('../../../yard-page/yard.css', import.meta.url), 'utf8');
+  assert.match(css,/\.decision-number \{ font-family: var\(--mono\);/);
+  assert.match(css, /\.decision-line > \.decision-number \{ position: absolute; left: -36px;/);
+  assert.match(css, /\.block\.has-number \{ padding-left: 52px; \}/);
 });
 
 test('a question that more than one decision names is headed by each of them, in the order of their numbers', () => {

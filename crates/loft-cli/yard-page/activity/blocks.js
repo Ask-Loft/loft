@@ -1,10 +1,11 @@
-// Each block drawn by its kind, from its current version: a note, a question with the decisions
-// that settle it drawn at its head, an approval or a plan with its outcome, a task, a decision
+// Each block drawn by its kind, from its current version: a note, a question, drawn once answered
+// as the decisions that settle it, an approval or a plan with its outcome, a task, a decision
 // whose question is not in Yard Log, and a `loft` view. Each card offers who wrote it, its
 // version and when, and its earlier versions, an approval's and a plan's each with its verdict.
-// A block drawn in an Assembly's view also shows the marks that view draws for it.
+// A block drawn in an Assembly's view also shows the marks that view draws for it, and a question
+// that waits there is drawn as the form that answers it.
 
-import { h, html, markdown } from '../dom.js';
+import { h, html, markdown, svg } from '../dom.js';
 import { assignee, count, when, who } from '../format.js';
 import * as kept from '../kept.js';
 import { PLAN_APPROVAL } from '../answers/answers.js';
@@ -18,8 +19,38 @@ import { decidedVersions } from './yard-log.js';
  *   beside what any block shows, such as an Assembly's marks.
  * @typedef {{ blocks: Map<string, Block>, decisions: Map<string, Block[]>, marked: Set<string>,
  *   waiting: Set<string>, onAnswer?: (block: Block) => void, branch?: string,
- *   marks?: Marks }} Context
+ *   marks?: Marks, answerHere?: (block: Block) => Node | null, folded?: boolean }} Context
+ *   `folded` draws each block as its head and its short words, what it holds beyond them folded
+ *   beneath, as an Assembly's record lists them. `answerHere` draws what
+ *   answers a block that waits where the view answers it, the form of a question or the bar that
+ *   decides an approval or a plan, and none where it does not.
  */
+
+/**
+ * Small icons drawn in light strokes on a square of 16: a check, a person, a pencil, a magnifier,
+ * a document, a hollow circle, two bars of a pause, a start in a circle, the arc of a spinner and
+ * a cross.
+ */
+const ICONS = {
+  check: ['M3.5 8.5l3 3 6-7'],
+  person: ['M8 2.75a2.75 2.75 0 1 0 0 5.5a2.75 2.75 0 1 0 0-5.5z', 'M2.75 13.75c.6-2.5 2.75-3.75 5.25-3.75s4.65 1.25 5.25 3.75'],
+  pencil: ['M10.5 2.75l2.75 2.75-7.5 7.5H3v-2.75z', 'M9 4.25l2.75 2.75'],
+  search: ['M7 2.75a4.25 4.25 0 1 0 0 8.5a4.25 4.25 0 1 0 0-8.5z', 'M10.25 10.25l3 3'],
+  document: ['M4 2.25h5.25L12 5v8.75H4z', 'M9.25 2.25V5H12', 'M6 8h4', 'M6 10.75h4'],
+  circle: ['M8 4.75a3.25 3.25 0 1 0 0 6.5a3.25 3.25 0 1 0 0-6.5z'],
+  pause: ['M6 4.5v7', 'M10 4.5v7'],
+  start: ['M8 2.25a5.75 5.75 0 1 0 0 11.5a5.75 5.75 0 1 0 0-11.5z', 'M6.75 5.75l3.5 2.25-3.5 2.25z'],
+  spinner: ['M8 2.75a5.25 5.25 0 1 1-5.25 5.25'],
+  cross: ['M5 5l6 6', 'M11 5l-6 6'],
+};
+
+/**
+ * A small icon that a reader skips, its words beside it saying what it marks.
+ * @param {keyof typeof ICONS} name
+ */
+export function icon(name) {
+  return svg('svg', { class: ['icon', `icon--${name}`].join(' '), viewBox: '0 0 16 16', width: 14, height: 14, 'aria-hidden': 'true' }, ICONS[name].map((d) => svg('path', { d })));
+}
 
 const KINDS = {
   note: 'Note',
@@ -58,17 +89,20 @@ export function card(block, context) {
   const body = block.version.body;
   const marked = context.marked.has(block.key);
   const waiting = context.waiting.has(block.key);
+  const here = waiting ? context.answerHere?.(block) ?? null : null;
   const classes = [
     'block',
     `block--${block.kind}`,
     body.tone ? `tone--${body.tone}` : null,
     marked ? 'is-new' : null,
     waiting ? 'is-waiting' : null,
+    here ? 'is-answered-here' : null,
+    numbered(block, context) ? 'has-number' : null,
   ];
   return h(
     'article',
     { class: classes, id: `block-${block.id}`, dataset: { key: block.key, kind: block.kind } },
-    content(block, context),
+    block.kind === 'question' && here ? here : content(block, context, here),
     context.marks?.(block) ?? null,
     marked ? h('span', { class: 'new-mark' }, 'New since your last visit') : null,
     meta(block),
@@ -78,8 +112,9 @@ export function card(block, context) {
 /**
  * @param {Block} block
  * @param {Context} context
+ * @param {Node | null} here what decides the block where the view decides it
  */
-function content(block, context) {
+function content(block, context, here) {
   switch (block.kind) {
     case 'note':
       return note(block);
@@ -87,11 +122,11 @@ function content(block, context) {
       return question(block, context);
     case 'approval':
     case 'plan':
-      return decidable(block, context);
+      return decidable(block, context, here);
     case 'decision':
-      return decision(block);
+      return decisionRow(block, { ...context, marks: undefined });
     case 'task':
-      return task(block);
+      return task(block, context);
     case 'loft':
       return loft(block, context);
     default:
@@ -99,23 +134,59 @@ function content(block, context) {
   }
 }
 
+/**
+ * Whether a block is drawn with its decision's number in the margin at its left: a decision, and
+ * a question that decisions settle.
+ * @param {Block} block
+ * @param {Context} context
+ */
+function numbered(block, context) {
+  return block.kind === 'decision' || (block.kind === 'question' && (context.decisions.get(block.key) ?? []).length > 0);
+}
+
+/** @param {Block} block */
+function toneWord(block) {
+  const tone = block.version.body.tone;
+  return tone ? h('span', { class: ['tone-word', `tone--${tone}`] }, tone) : null;
+}
+
 /** @param {Block} block */
 function note(block) {
   const body = block.version.body;
-  const tone = body.tone ? h('span', { class: ['tone-word', `tone--${body.tone}`] }, body.tone) : null;
   const text = html(body.html ?? '', 'prose');
   if (body.folded) {
     return kept.details(
       { path: `${block.key}/note`, open: false },
       { class: 'fold' },
-      h('summary', {}, h('span', { class: 'kind' }, KINDS.note), ' ', body.title ?? 'A folded note', ' ', tone),
+      h('summary', {}, h('span', { class: 'kind' }, KINDS.note), ' ', body.title ?? 'A folded note', ' ', toneWord(block)),
       text,
     );
   }
   return [
-    h('header', { class: 'block-head' }, h('span', { class: 'kind' }, KINDS.note), body.title ? h('h4', {}, body.title) : null, tone),
+    h('header', { class: 'block-head' }, h('span', { class: 'kind' }, KINDS.note), body.title ? h('h4', {}, body.title) : null, toneWord(block)),
     text,
   ];
+}
+
+/**
+ * A note folded to its title and its tone, as the study of a station's record lists it, and
+ * opened, its Markdown, its marks and who wrote it, its version and when. The person's fold is
+ * kept, as a folded note's is.
+ * @param {Block} block
+ * @param {Context} context
+ */
+export function noteFold(block, context) {
+  const body = block.version.body;
+  return kept.details(
+    { path: `${block.key}/note`, open: false },
+    {
+      class: ['note-fold', body.tone ? `tone--${body.tone}` : null, context.marked.has(block.key) ? 'is-new' : null],
+      id: `block-${block.id}`,
+      dataset: { key: block.key, kind: block.kind },
+    },
+    h('summary', {}, h('span', { class: 'note-title' }, body.title || 'A note'), toneWord(block)),
+    h('div', { class: 'note-body' }, html(body.html ?? '', 'prose'), context.marks?.(block) ?? null, meta(block)),
+  );
 }
 
 /**
@@ -129,9 +200,57 @@ export function answerText(answer) {
 }
 
 /**
- * A question in the timeline: its card as the panel draws it, read only, headed by its header and
- * its state, or by the decisions that settle it; its options as lettered cards, those chosen
- * outlined, folded beneath the answer once it is answered.
+ * A decision as a row: its number in the margin at its left, its title, its consequence and the
+ * marks of the view it is drawn in.
+ * @param {Block} decision
+ * @param {Context} context
+ * @param {Record<string, any>} [attributes]
+ */
+function decisionRow(decision, context, attributes = {}) {
+  const body = decision.version.body;
+  return h(
+    'div',
+    { ...attributes, class: ['decision-line', attributes.class] },
+    h('span', { class: 'decision-number' }, `D${decision.number ?? ''}`),
+    h('h4', { class: 'decision-title' }, body.title),
+    markdown(body.consequenceHtml, body.consequence, 'consequence'),
+    context.marks?.(decision) ?? null,
+  );
+}
+
+/**
+ * The line of an answered question: its prompt where the decisions it became title it, its answer
+ * marked with a check, who gave it, when and on which channel.
+ * @param {any} body
+ * @param {any} answer
+ * @param {boolean} decided
+ */
+function answerLine(body, answer, decided) {
+  const dot = () => h('span', { class: 'dot', 'aria-hidden': 'true' }, '·');
+  const channel = CHANNELS[answer.channel] ?? answer.channel ?? '';
+  return h(
+    'p',
+    { class: 'answer' },
+    decided ? [h('span', { class: 'answer-prompt' }, body.prompt), dot()] : null,
+    h('span', { class: 'answer-text' }, icon('check'), answerText(answer)),
+    dot(),
+    h(
+      'span',
+      { class: 'byline' },
+      icon('person'),
+      h('span', { class: 'who' }, who(answer.act?.by)),
+      ' ',
+      h('time', { datetime: answer.act?.at }, when(answer.act?.at)),
+      channel ? ` ${channel}` : null,
+    ),
+  );
+}
+
+/**
+ * A question in the timeline: its card as the panel draws it, read only, titled by its prompt with
+ * its header and its state at its right, its options as cards, those chosen bordered. Once
+ * answered it is drawn as the decisions that settle it, or titled by its prompt where none does,
+ * then the line of its answer, with its context and its options folded beneath.
  * @param {Block} block
  * @param {Context} context
  */
@@ -140,9 +259,8 @@ function question(block, context) {
   const decisions = context.decisions.get(block.key) ?? [];
   const answer = block.answer;
   const chosen = new Set(answer?.labels ?? []);
-  const cards = body.options.map((option, index) =>
+  const cards = body.options.map((/** @type {any} */ option) =>
     optionCard('div', { class: 'option' }, {
-      index,
       chosen: chosen.has(option.label),
       recommended: option.recommended,
       label: h('span', { class: 'option-label' }, option.label),
@@ -151,7 +269,6 @@ function question(block, context) {
   );
   const own = answer?.words
     ? optionCard('div', { class: 'option own-words' }, {
-      index: body.options.length,
       chosen: true,
       label: h('span', { class: 'option-label' }, 'In your own words'),
       after: [h('p', { class: 'option-detail' }, answer.words)],
@@ -159,40 +276,12 @@ function question(block, context) {
     : null;
   const options = [optionGrid(cards), own];
   const context_ = body.contextHtml ? html(body.contextHtml, 'prose context') : null;
-  const prompt = h('p', { class: 'prompt' }, body.prompt);
-  const waiting = context.waiting.has(block.key);
-  const state = answer ? answerText(answer) : waiting ? 'Waits on you' : 'Not chosen yet';
-  const head = questionHead(body.header, state, answer ? 'answered' : waiting ? 'waiting' : undefined);
-  const decided = decisions.length
-    ? h(
-        'header',
-        { class: 'decision-head' },
-        decisions.map((decision) =>
-          h(
-            'div',
-            { class: 'decision-line', id: `block-${decision.id}`, dataset: { key: decision.key } },
-            h('span', { class: 'decision-number' }, `Decision ${decision.number ?? ''}`.trim()),
-            h('h4', {}, decision.version.body.title),
-            markdown(decision.version.body.consequenceHtml, decision.version.body.consequence, 'consequence'),
-            context.marks?.(decision) ?? null,
-          ),
-        ),
-      )
-    : null;
+  const decided = decisions.map((decision) => decisionRow(decision, context, { id: `block-${decision.id}`, dataset: { key: decision.key } }));
   if (answer) {
-    const answered = h(
-      'p',
-      { class: 'answer' },
-      h('span', { class: 'answer-text' }, answerText(answer)),
-      ' ',
-      byline(answer),
-      answer.notes ? h('span', { class: 'answer-notes' }, ` ${answer.notes}`) : null,
-    );
     return [
-      decided,
-      head,
-      prompt,
-      answered,
+      decided.length ? decided : h('h4', { class: 'prompt' }, body.prompt),
+      answerLine(body, answer, decided.length > 0),
+      answer.notes ? h('p', { class: 'answer-notes' }, answer.notes) : null,
       kept.details(
         { path: `${block.key}/options`, open: false },
         { class: 'fold' },
@@ -202,10 +291,11 @@ function question(block, context) {
       ),
     ];
   }
+  const waiting = context.waiting.has(block.key);
+  const head = questionHead(body, { state: waiting ? 'Waits on you' : 'Not chosen yet', tone: waiting ? 'waiting' : undefined });
   return [
     decided,
     head,
-    prompt,
     context_,
     options,
     waiting
@@ -222,10 +312,13 @@ function question(block, context) {
 }
 
 /**
+ * An approval or a plan: its title, its outcome once decided, and its text; while it waits, what
+ * decides it where the view decides it, and else the link to where the person decides it.
  * @param {Block} block
  * @param {Context} context
+ * @param {Node | null} here
  */
-function decidable(block, context) {
+function decidable(block, context, here) {
   const body = block.version.body;
   const outcome = block.outcome;
   const head = h(
@@ -257,8 +350,9 @@ function decidable(block, context) {
     block.kind === 'plan'
       ? h('p', { class: 'plan-mode' }, PLAN_APPROVAL)
       : null,
-    html(body.html ?? '', 'prose'),
-    waiting
+    // What waits on the person stands open; what is decided folds to its head and its outcome.
+    foldedRest(block, context, block.kind === 'plan' ? 'The plan' : 'What was sent', html(body.html ?? '', 'prose'), waiting),
+    here ?? (waiting
       ? h(
           'p',
           { class: 'waits' },
@@ -267,23 +361,31 @@ function decidable(block, context) {
             ? h('button', { type: 'button', class: 'link', onclick: () => context.onAnswer?.(block) }, 'Decide it')
             : null,
         )
-      : null,
-  ];
-}
-
-/** @param {Block} block */
-function decision(block) {
-  const body = block.version.body;
-  return [
-    h('header', { class: 'block-head' }, h('span', { class: 'decision-number' }, `Decision ${block.number ?? ''}`.trim()), h('h4', {}, body.title)),
-    markdown(body.consequenceHtml, body.consequence, 'consequence'),
+      : null),
   ];
 }
 
 const TASK_STATES = { open: 'Open', active: 'Active', done: 'Done', dropped: 'Dropped' };
 
-/** @param {Block} block */
-function task(block) {
+/**
+ * What a block holds beyond its head and its short words: in a view that folds it, behind a fold
+ * titled `title`, folded unless `open`; else as it is.
+ * @param {Block} block
+ * @param {Context} context
+ * @param {string} title
+ * @param {Node | Node[] | null} rest
+ * @param {boolean} [open]
+ */
+function foldedRest(block, context, title, rest, open = false) {
+  if (!context.folded || !rest) return rest;
+  return kept.details({ path: `${block.key}/rest`, open }, { class: 'fold block-rest' }, h('summary', {}, title), rest);
+}
+
+/**
+ * @param {Block} block
+ * @param {Context} context
+ */
+function task(block, context) {
   const body = block.version.body;
   return [
     h(
@@ -294,7 +396,7 @@ function task(block) {
       h('h4', {}, body.title),
     ),
     body.assignee ? h('p', { class: 'task-assignee' }, `Assigned to ${assignee(body.assignee)}`) : null,
-    markdown(body.detailHtml, body.detail, 'detail'),
+    foldedRest(block, context, 'What it does', markdown(body.detailHtml, body.detail, 'detail')),
   ];
 }
 
@@ -307,7 +409,7 @@ function loft(block, context) {
   return [
     h('header', { class: 'block-head' }, h('span', { class: 'kind' }, KINDS.loft), h('h4', {}, VIEW_NAMES[body.view] ?? body.view)),
     markdown(body.noteHtml, body.note, 'note'),
-    loftView(body, { branch: context.branch, key: block.key }),
+    foldedRest(block, context, 'The view', loftView(body, { branch: context.branch, key: block.key })),
   ];
 }
 

@@ -140,9 +140,10 @@ function entry(branch, assembly) {
   return { key: `key-${branch}`, branch, assembly: { name: branch, short: 'abc123', waiting: 0, ...assembly } };
 }
 
-test("an Assembly's address names it by its key, with the station and the cycle picked", () => {
-  const hash = format({ assembly: 'k1', station: 'build', cycle: 'c3', stage: 'plan' });
-  assert.deepEqual(parse(hash), { assembly: 'k1', station: 'build', cycle: 'c3', stage: 'plan', block: undefined });
+test("an Assembly's address names it by its key, with the station, the cycle and the spec node picked", () => {
+  const hash = format({ assembly: 'k1', station: 'build', cycle: 'c3', node: 'n7', stage: 'plan' });
+  assert.deepEqual(parse(hash), { assembly: 'k1', station: 'build', cycle: 'c3', node: 'n7', stage: 'plan', block: undefined });
+  assert.equal(format({ tree: '/work', branch: 'b', node: 'n7' }), '#tree=%2Fwork&branch=b', 'a plain Yard Log has no spec diff to pick a node in');
   assert.deepEqual(parse('#tree=%2Fwork&branch=b'), { tree: '/work', branch: 'b', stage: undefined, block: undefined });
 });
 
@@ -177,6 +178,7 @@ test("a tree's Assemblies are listed above its plain Yard Logs, each by its name
     assembly: 'key-feat/at-work',
     station: undefined,
     cycle: undefined,
+    node: undefined,
     stage: undefined,
     block: undefined,
   });
@@ -260,9 +262,8 @@ test("the view opens on the Assembly's station, offering each of its cycles and 
     ['Cycle 2', 'true'],
   ]);
   assert.doesNotMatch(record.querySelector('.cycle-facts').textContent, /ended/i);
-  const stages = [...record.querySelectorAll('.yard-log .stage-title')].map((row) => row.textContent);
-  assert.ok(stages.some((text) => text.includes('Specify')), stages.join(' | '));
-  assert.ok(!stages.some((text) => text.includes('Order')), 'only the stages of the station shown');
+  const stages = [...record.querySelectorAll('.station-column .column-stage')].map((each) => each.id);
+  assert.deepEqual(stages, ['block-specify'], 'only the stages of the station shown');
 });
 
 test('a cycle picked is shown with how it ended, and a station not reached says so', () => {

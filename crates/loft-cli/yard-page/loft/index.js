@@ -19,7 +19,7 @@ const VIEWS = {
 
 /**
  * @param {any} body the `loft` block's body
- * @param {{ branch?: string, key?: string }} [context]
+ * @param {{ branch?: string, key?: string, beside?: (entry: any) => HTMLElement | null }} [context]
  */
 export function loftView(body, context = {}) {
   const draw = VIEWS[body.view];

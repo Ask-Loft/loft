@@ -107,6 +107,29 @@ test('the page offers to send only once each open question of the submission has
   assert.ok(panel.querySelector('#send-s2').hasAttribute('disabled'));
 });
 
+test('beside the control that sends a submission’s answers stands how many of its questions are answered out of those it asks', () => {
+  const first = question('first', ['A', 'B']);
+  const second = question('second', ['C', 'D']);
+  const panel = submissionPanel({ key: 's4', state: 'open', blocks: [first.key, second.key], sent: { at: '', revision: 1, by: {} } }, [first, second], where);
+  root().append(panel);
+  const count = panel.querySelector('.send-row > .send-count');
+  assert.equal(count.textContent, '0 of 2 answered');
+  /** @type {HTMLElement} */ (panel.querySelector(`#answer-${second.id}-1`)).click();
+  assert.equal(count.textContent, '1 of 2 answered');
+  /** @type {HTMLElement} */ (panel.querySelector(`#answer-${first.id}-0`)).click();
+  assert.equal(count.textContent, '2 of 2 answered');
+});
+
+test('a submission a Claude Code agent sent says beside its count that the person can also answer in the chat, and one sent from elsewhere says nothing of it', () => {
+  const asked = question('chat', ['A', 'B']);
+  const sent = { key: 's5', state: 'open', blocks: [asked.key], sent: { at: '', revision: 1, by: {} } };
+  const claude = submissionPanel({ ...sent, agent: { host: 'claude-code', session: 's1' } }, [asked], where);
+  assert.equal(claude.querySelector('.send-count').textContent, '0 of 1 answered · You can also answer in the chat.');
+  const codex = submissionPanel({ ...sent, agent: { host: 'codex', session: 's2' } }, [asked], where);
+  assert.equal(codex.querySelector('.send-count').textContent, '0 of 1 answered');
+  assert.equal(submissionPanel(sent, [asked], where).querySelector('.send-count').textContent, '0 of 1 answered');
+});
+
 test('sending sends every answer of the submission at once', async () => {
   const first = question('first', ['A', 'B']);
   const second = question('second', ['C', 'D']);
@@ -223,7 +246,7 @@ function assemblyAt(held) {
   const stations = Object.entries(titles).map(([id, title]) => ({ id, title, roles: [] }));
   const built = stage('build', 'Build', 'active', [held]);
   built.version.body.station = 'build';
-  return { assembly: { line: { name: 'greenfield', stations } }, stages: [built] };
+  return { yardLog: { assembly: { line: { name: 'greenfield', stations } } }, stages: [built] };
 }
 
 test('a rejection of an Assembly may send it to the block\'s station or each one before it', () => {

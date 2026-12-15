@@ -99,24 +99,7 @@ export function unreadable(body) {
 export function logView(log, context) {
   // What the browser keeps of this Yard Log's folds and scroll is taken up before it is drawn.
   if (!context.begun) kept.begin(log);
-  const blocks = blocksByKey(log);
-  const answering = answeringIn(log, context);
-  const waiting = new Set();
-  for (const submission of openSubmissions(log)) {
-    for (const block of waitingBlocks(submission, blocks)) waiting.add(block.key);
-  }
-  const marked = changedSince(log, context.last);
-  const order = prefs.order();
   const view = prefs.view();
-  const blockContext = {
-    blocks,
-    decisions: decisionsByQuestion(log),
-    marked,
-    waiting,
-    branch: log.yardLog?.branch,
-    onAnswer: answering ? (block) => answering(block.key) : undefined,
-    marks: context.marks,
-  };
   const section = h('section', { class: ['yard-log', `view--${view}`], 'aria-labelledby': 'log-title' });
   add(
     section,
@@ -127,9 +110,42 @@ export function logView(log, context) {
         ? tokensView(log)
         : view === 'consultation'
           ? consultationView(log)
-          : timeline(log, { ...blockContext, order, modes: stretches(log), guards: guardMarks(log), now: context.now, chosen: context.chosen, onChoose: context.onChoose }),
+          : timeline(log, timelineContext(log, context)),
   );
   return section;
+}
+
+/**
+ * What the timeline of `log` draws its stages and blocks with: the blocks by their key, the
+ * decisions of each question, those changed since the last visit and those that wait on the
+ * person, how the person opens what waits, the marks of the view, the order of the stages, the
+ * stretches of plan and spec mode and the guards' marks.
+ * @param {any} log
+ * @param {LogContext} context
+ * @returns {import('./timeline.js').TimelineContext}
+ */
+export function timelineContext(log, context) {
+  const blocks = blocksByKey(log);
+  const answering = answeringIn(log, context);
+  const waiting = new Set();
+  for (const submission of openSubmissions(log)) {
+    for (const block of waitingBlocks(submission, blocks)) waiting.add(block.key);
+  }
+  return {
+    blocks,
+    decisions: decisionsByQuestion(log),
+    marked: changedSince(log, context.last),
+    waiting,
+    branch: log.yardLog?.branch,
+    onAnswer: answering ? (block) => answering(block.key) : undefined,
+    marks: context.marks,
+    order: prefs.order(),
+    modes: stretches(log),
+    guards: guardMarks(log),
+    now: context.now,
+    chosen: context.chosen,
+    onChoose: context.onChoose,
+  };
 }
 
 const STATUSES = [
