@@ -4,8 +4,11 @@
 //! A session's totals file in Yard Log's folder holds them, `tokens/<session id>.yaml`, and names
 //! its totals format, `yardtokens/<n>`. From `yardtokens/3` it also holds the host's version,
 //! each agent's provider, every other count the host reports, and, for a request made for an
-//! Assembly, the counts by cycle, task and gate round.
+//! Assembly, the counts by cycle, task and gate round. What the session spent before a Yard Log
+//! kept its first event it holds apart, under `before`, and the model requests the host's mod
+//! dropped by their number, under `notCounted`.
 
+pub mod before;
 pub mod placing;
 
 use std::collections::BTreeMap;
@@ -18,6 +21,7 @@ use crate::Time;
 use crate::session::others::Others;
 use crate::session::placed::Placed;
 use crate::session::usage::Counts;
+use before::Before;
 use placing::Placing;
 
 /// A version of the totals format, `yardtokens/<n>`, which a totals file names as its `format`. A
@@ -135,6 +139,24 @@ pub struct Request<'a> {
     pub others: Others,
 }
 
+impl Request<'_> {
+    /// The agent the request counts toward, with its tokens: a compaction's own request counts as
+    /// the main agent's, and none where a compaction reports no tokens. A model request always
+    /// costs tokens, so one that reports none counts them as unreported.
+    fn counted(&self) -> Option<(Who, Counts)> {
+        let who = if self.compaction {
+            Who::Main
+        } else {
+            self.who.clone()
+        };
+        match self.tokens {
+            Some(tokens) => Some((who, tokens)),
+            None if self.compaction => None,
+            None => Some((who, Counts::unreported())),
+        }
+    }
+}
+
 /// What a request counts toward beside its session and agent: the stage, the submissions open
 /// when it ended, and where it lies on an Assembly's line, where it was made for one.
 #[derive(Debug, Clone, Copy, Default)]
@@ -175,6 +197,8 @@ pub struct Totals {
     agents: BTreeMap<(Who, String), Agent>,
     submissions: BTreeMap<String, Counts>,
     placing: Placing,
+    before: Before,
+    not_counted: u64,
 }
 
 impl Totals {
@@ -194,17 +218,10 @@ impl Totals {
 
     /// Counts `request` toward what `toward` names; says whether it counted.
     pub fn apply(&mut self, request: &Request<'_>, toward: Toward<'_>) -> bool {
-        let who = if request.compaction {
-            Who::Main
-        } else {
-            request.who.clone()
-        };
-        // A request always costs tokens, so one that reports none leaves the totals partial; a
-        // compaction that reports none may have made no request of its own.
-        let tokens = match request.tokens {
-            Some(tokens) => tokens,
-            None if request.compaction => return false,
-            None => Counts::unreported(),
+        // A request that reports no tokens leaves the totals partial; a compaction that reports
+        // none may have made no request of its own.
+        let Some((who, tokens)) = request.counted() else {
+            return false;
         };
         if self.host.is_empty() {
             request.host.clone_into(&mut self.host);
@@ -251,6 +268,17 @@ impl Totals {
         true
     }
 
+    /// Counts what the session spent before a Yard Log kept its first event, apart from every
+    /// other count.
+    pub fn add_before(&mut self, before: &Before) {
+        self.before.add(before);
+    }
+
+    /// Adds `requests` model requests that were not counted, as the host's mod dropped them.
+    pub fn drop_requests(&mut self, requests: u64) {
+        self.not_counted = self.not_counted.saturating_add(requests);
+    }
+
     /// Makes each of the counts these totals hold what `map` makes of it: in all, by stage and
     /// within each by agent, under no stage, by agent and model, by submission, and by cycle,
     /// task and gate round.
@@ -270,6 +298,7 @@ impl Totals {
             *counts = map(*counts);
         }
         self.placing.map_counts(&map);
+        self.before.map_counts(&map);
     }
 
     /// Reads a totals file of a known totals format as JSON, as [`Totals::text`] wrote it, so
@@ -321,6 +350,8 @@ impl Totals {
             agents: agents.collect(),
             submissions: submissions.collect(),
             placing: Placing::read(file),
+            before: Before::read(&file["before"]),
+            not_counted: file["notCounted"].as_u64().unwrap_or(0),
         }
     }
 
@@ -383,6 +414,12 @@ impl Totals {
             fields.push(("submissions", Out::Sequence(submissions.collect())));
         }
         fields.extend(self.placing.fields());
+        if !self.before.is_empty() {
+            fields.push(("before", Out::Sequence(self.before.rows())));
+        }
+        if self.not_counted > 0 {
+            fields.push(("notCounted", Out::Integer(self.not_counted)));
+        }
         write(&Out::Mapping(fields))
     }
 }

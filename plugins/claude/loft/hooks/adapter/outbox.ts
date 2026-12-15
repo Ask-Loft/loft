@@ -11,11 +11,15 @@ export const MOST = 1000
 
 export type Event = Record<string, unknown> & { kind: string }
 
-/** The events not yet posted, and how many were dropped since the last post. */
+/**
+ * The events not yet posted, and how many were dropped, and of those how many were model requests,
+ * since an event last took the numbers to post them.
+ */
 export type Outbox = {
   port: number
   queue: Event[]
   dropped: number
+  droppedRequests: number
   isPosting: boolean
   relay?: Settings
   token?: string
@@ -24,7 +28,7 @@ export type Outbox = {
 }
 
 export function outboxOf(port: number): Outbox {
-  return { port, queue: [], dropped: 0, isPosting: false }
+  return { port, queue: [], dropped: 0, droppedRequests: 0, isPosting: false }
 }
 
 /** An Act's time: UTC, to the second. */
@@ -38,12 +42,36 @@ export function keep(box: Outbox, event: Event) {
   trim(box)
 }
 
+/** A number an event holds under `name`, or none. */
+function numberAt(event: Event, name: 'dropped' | 'droppedRequests'): number {
+  const value = event[name]
+  return typeof value === 'number' ? value : 0
+}
+
+/** Drops the oldest past MOST, counting them and the model requests among them. */
 function trim(box: Outbox) {
   const over = box.queue.length - MOST
   if (over <= 0) return
-  for (const event of box.queue.splice(0, over)) {
-    box.dropped += 1 + (typeof event.dropped === 'number' ? event.dropped : 0)
+  for (const gone of box.queue.splice(0, over)) {
+    // An event that held numbers dropped before it passes them on.
+    box.dropped += 1 + numberAt(gone, 'dropped')
+    box.droppedRequests += (gone.kind === 'request' ? 1 : 0) + numberAt(gone, 'droppedRequests')
   }
+}
+
+/**
+ * Gives the numbers dropped to the first of `sent` that holds none and has no event id yet, which
+ * then holds them each time it is posted, so that every post of an event, and its event id, carries
+ * the same fields.
+ */
+function carry(box: Outbox, sent: Event[]) {
+  if (box.dropped === 0) return
+  const carrier = sent.find(event => !('dropped' in event) && event.eventId === undefined)
+  if (carrier === undefined) return
+  carrier.dropped = box.dropped
+  carrier.droppedRequests = box.droppedRequests
+  box.dropped = 0
+  box.droppedRequests = 0
 }
 
 export async function tokenOf($: EngineInterface, box: Outbox): Promise<string | undefined> {
@@ -105,14 +133,10 @@ export async function postToServer($: EngineInterface, box: Outbox, path: string
 let sequence = 0
 const generation = Math.random().toString(36).slice(2)
 
-function identify(box: Outbox, sent: Event[]) {
+function identify(sent: Event[]) {
   for (const event of sent) {
     if (event.eventId !== undefined) continue
     event.eventId = `claude-${generation}-${++sequence}`
-    if (box.dropped > 0) {
-      event.dropped = box.dropped
-      box.dropped = 0
-    }
   }
 }
 
@@ -127,16 +151,15 @@ export async function flush($: EngineInterface, box: Outbox): Promise<void> {
     while (box.queue.length > 0) {
       if (!box.relay && (await tokenOf($, box)) === undefined) return
       const sent = box.queue.splice(0)
-      if (box.relay) identify(box, sent)
-      const dropped = box.relay ? 0 : box.dropped
-      // The first event posted after a drop says how many were dropped.
-      const body = sent.map((event, n) => (n === 0 && dropped > 0 ? { ...event, dropped } : event))
-      if (!(await postToServer($, box, '/api/events', body))) {
+      // The first new event posted after a drop says how many were dropped; it is given its numbers
+      // before its identity, and keeps both on every retry.
+      carry(box, sent)
+      if (box.relay) identify(sent)
+      if (!(await postToServer($, box, '/api/events', sent))) {
         box.queue.unshift(...sent)
         trim(box)
         return
       }
-      box.dropped -= dropped
     }
   } finally {
     box.isPosting = false

@@ -1,7 +1,9 @@
-//! Where each event of a batch is kept: its agent's working tree, that tree's open Yard Log, the
-//! stage the event counts toward, the submissions open as it arrives and where it lies on an
-//! Assembly's line, each worked out once for the batch.
+//! Where each event of a batch is kept: its agent's working tree, that tree's open Yard Log, else
+//! the open Yard Log that kept its agent's last event, else its session's main agent's (the
+//! Feature "Record a session's events"); the stage the event counts toward, the submissions open
+//! as it arrives and where it lies on an Assembly's line, each worked out once for the batch.
 
+use std::cell::RefCell;
 use std::collections::HashMap;
 use std::path::Path;
 
@@ -36,12 +38,18 @@ impl Arrival {
     }
 }
 
-/// What the stage an event counts toward depends on: its directory's Yard Log, its agent,
+/// A Yard Log, by the top of the worktree that holds it and its branch.
+pub(super) type LogAt = (String, String);
+
+/// The Yard Log that kept each agent's last event, by its session's key and the agent.
+pub(super) type Lasts = HashMap<(String, Who), LogAt>;
+
+/// What the stage an event counts toward depends on: the Yard Log that keeps it, its agent,
 /// whether a subagent's run starts, and the task it names, if any, where that is text. A batch
 /// works out each one's stage once.
 #[derive(PartialEq, Eq, Hash)]
 struct StageQuery<'a> {
-    dir: &'a str,
+    at: &'a LogAt,
     host: &'a str,
     session: &'a str,
     who: &'a Who,
@@ -59,10 +67,10 @@ enum Named<'a> {
 }
 
 impl<'a> StageQuery<'a> {
-    /// The query of `event`, whose agent's working tree is the directory `dir`.
-    fn of(event: &'a Event, dir: &'a str) -> Self {
+    /// The query of `event`, which the Yard Log `at` keeps.
+    fn of(event: &'a Event, at: &'a LogAt) -> Self {
         Self {
-            dir,
+            at,
             host: &event.host,
             session: &event.session,
             who: &event.who,
@@ -106,6 +114,50 @@ pub(super) fn open_at(dir: &str) -> Option<(YardStore, YardLog)> {
     (!log.is_closed()).then_some((store, *log))
 }
 
+/// The store and open Yard Log of `branch` in the worktree whose top is `tree`, whichever branch
+/// the worktree is on now, where its folder is there.
+pub(super) fn open_on((tree, branch): &LogAt) -> Option<(YardStore, YardLog)> {
+    let mut place = Place::locate(&YardGit::default(), Path::new(tree)).ok()?;
+    place.branch = Some(branch.clone());
+    let store = YardStore::new(place).ok()?;
+    // A branch whose folder is gone is not read, so that its lock is not made in a worktree that
+    // no longer holds its Yard Log.
+    if !store.folder().is_dir() {
+        return None;
+    }
+    let Ok(Held::Log(log)) = store.read() else {
+        return None;
+    };
+    (!log.is_closed()).then_some((store, *log))
+}
+
+/// The Yard Log each of `events` is kept in, in their order: the one `own` finds open in its
+/// agent's working tree; else, where `opens` finds it open, the one that kept its agent's last
+/// event, else its session's main agent's, as `lasts` holds them when the batch arrives and the
+/// batch's earlier events leave them. None where no open Yard Log keeps it.
+pub(super) fn kept_at(
+    events: &[Event],
+    mut own: impl FnMut(usize) -> Option<LogAt>,
+    mut opens: impl FnMut(&LogAt) -> bool,
+    mut lasts: Lasts,
+) -> Vec<Option<LogAt>> {
+    let mut found = Vec::with_capacity(events.len());
+    for (index, event) in events.iter().enumerate() {
+        let key = event.session_key();
+        let at = own(index).or_else(|| {
+            let last = lasts
+                .get(&(key.clone(), event.who.clone()))
+                .or_else(|| lasts.get(&(key.clone(), Who::Main)))?;
+            opens(last).then(|| last.clone())
+        });
+        if let Some(at) = &at {
+            lasts.insert((key, event.who.clone()), at.clone());
+        }
+        found.push(at);
+    }
+    found
+}
+
 /// The directory of the working tree of `event`'s agent: the worktree its session wrote in
 /// whose Yard Log holds its working stage, else the directory the event names.
 pub(super) fn working_dir(home: &Home, event: &Event) -> String {
@@ -118,14 +170,41 @@ pub(super) fn working_dir(home: &Home, event: &Event) -> String {
 /// A tree's Yard Log, with its open submissions, as a batch opens it.
 type Opened = Option<(YardStore, YardLog, Vec<String>)>;
 
-/// Where each of `events` is kept, where its agent's working tree has its Yard Log open:
-/// `working` finds that tree once for each agent and directory the batch names, and `open`
-/// finds and reads its Yard Log once for each tree, however many events name it.
-pub(super) fn arrivals(
-    events: &[Event],
-    mut working: impl FnMut(&Event) -> String,
-    mut open: impl FnMut(&str) -> Option<(YardStore, YardLog)>,
-) -> Vec<Option<Arrival>> {
+/// `log`, kept by `store`, with its open submissions.
+fn opened((store, log): (YardStore, YardLog)) -> (YardStore, YardLog, Vec<String>) {
+    let submissions = query::open_submissions(&log)
+        .iter()
+        .map(ToString::to_string)
+        .collect();
+    (store, log, submissions)
+}
+
+/// How a batch finds the Yard Log that keeps each event: `working` finds its agent's working
+/// tree, `open` the open Yard Log of a directory's branch, `open_on` the open Yard Log of a branch
+/// in a worktree, and `lasts` holds the Yard Log that kept each agent's last event before the
+/// batch.
+pub(super) struct Finding<W, O, B> {
+    pub(super) working: W,
+    pub(super) open: O,
+    pub(super) open_on: B,
+    pub(super) lasts: Lasts,
+}
+
+/// Where each of `events` is kept, where an open Yard Log keeps it: the working tree is found
+/// once for each agent and directory the batch names, and each Yard Log is found and read once
+/// for each directory and each branch, however many events name it.
+pub(super) fn arrivals<W, O, B>(events: &[Event], finding: Finding<W, O, B>) -> Vec<Option<Arrival>>
+where
+    W: FnMut(&Event) -> String,
+    O: FnMut(&str) -> Option<(YardStore, YardLog)>,
+    B: FnMut(&LogAt) -> Option<(YardStore, YardLog)>,
+{
+    let Finding {
+        mut working,
+        mut open,
+        mut open_on,
+        lasts,
+    } = finding;
     let mut trees: HashMap<(&str, &str, &str, &Who), String> = HashMap::new();
     let dirs: Vec<String> = events
         .iter()
@@ -139,26 +218,46 @@ pub(super) fn arrivals(
             trees.entry(agent).or_insert_with(|| working(event)).clone()
         })
         .collect();
-    // Each tree's Yard Log, with its open submissions, worked out once for the batch.
-    let mut opened: HashMap<&str, Opened> = HashMap::new();
+    // Each Yard Log, with its open submissions, by where it lies, and the one each directory's
+    // branch holds, worked out once for the batch.
+    let logs: RefCell<HashMap<LogAt, Opened>> = RefCell::new(HashMap::new());
+    let mut at_dir: HashMap<&str, Option<LogAt>> = HashMap::new();
+    let found = kept_at(
+        events,
+        |index| {
+            let dir = dirs[index].as_str();
+            let at = at_dir.entry(dir).or_insert_with(|| {
+                let (store, log) = open(dir)?;
+                let at = (
+                    store.tree().display().to_string(),
+                    store.branch().to_owned(),
+                );
+                let mut logs = logs.borrow_mut();
+                logs.entry(at.clone())
+                    .or_insert_with(|| Some(opened((store, log))));
+                Some(at)
+            });
+            at.clone()
+        },
+        |at| {
+            let mut logs = logs.borrow_mut();
+            let held = logs
+                .entry(at.clone())
+                .or_insert_with(|| open_on(at).map(opened));
+            held.is_some()
+        },
+        lasts,
+    );
+    let logs = logs.into_inner();
     let mut stages: HashMap<StageQuery, (Option<String>, Option<Placed>)> = HashMap::new();
     events
         .iter()
-        .zip(&dirs)
-        .map(|(event, dir)| {
-            let (store, log, submissions) = opened
-                .entry(dir.as_str())
-                .or_insert_with(|| {
-                    let (store, log) = open(dir)?;
-                    let submissions = query::open_submissions(&log)
-                        .iter()
-                        .map(ToString::to_string)
-                        .collect();
-                    Some((store, log, submissions))
-                })
-                .as_ref()?;
+        .zip(&found)
+        .map(|(event, at)| {
+            let at = at.as_ref()?;
+            let (store, log, submissions) = logs.get(at)?.as_ref()?;
             let (stage, placed) = stages
-                .entry(StageQuery::of(event, dir))
+                .entry(StageQuery::of(event, at))
                 .or_insert_with_key(|query| query.place(log));
             Some(Arrival {
                 stage: stage.clone(),

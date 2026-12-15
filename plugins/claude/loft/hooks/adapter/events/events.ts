@@ -151,7 +151,10 @@ export function tell($: EngineInterface, agentId: string | undefined, fields: Ev
       // The descriptor goes with the session's first event and each turn's start only.
       const described = state.adapter !== undefined && (event.kind === 'turn.start' || !state.described.has(session))
       if (described) state.described.add(session)
-      keep(state.box, { session, dir, at: timeOf(now), host: HOST, ...reported, ...(described ? { adapter: state.adapter } : {}), ...(agent ? { agent } : {}), ...event })
+      // An event id of its own, which every post of the event repeats, so that the page server
+      // counts an event it already holds once.
+      const eventId = crypto.randomUUID()
+      keep(state.box, { eventId, session, dir, at: timeOf(now), host: HOST, ...reported, ...(described ? { adapter: state.adapter } : {}), ...(agent ? { agent } : {}), ...event })
       void flush($, state.box)
     })
     .catch(() => {})

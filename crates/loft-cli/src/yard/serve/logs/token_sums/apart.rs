@@ -1,7 +1,9 @@
-//! Each agent's sums apart, as an Assembly's costs show them (the Feature "Count what an Assembly
-//! cost"): the main agent of each host, and each subagent by its session, its id and its type,
-//! for every model and provider it ran on. The plain breakdown sums subagents by their type; this
-//! one never joins two subagents.
+//! Each agent's sums apart, as the tokens view and an Assembly's costs show them (the Features
+//! "See the tokens Yard Log took" and "Count what an Assembly cost"): the main agent of each host,
+//! and each subagent by its session, its id and its type, for every model and provider it ran on.
+//! The breakdown by model and provider sums subagents by their type; this one never joins two
+//! subagents. It sums a totals file's agents, or what its sessions spent before Yard Log kept
+//! their first event.
 
 use serde_json::{Value, json};
 use yardlog::session::usage::Counts;
@@ -28,10 +30,10 @@ struct Row {
 }
 
 impl Apart {
-    /// Adds each agent of the totals file `file`, as JSON.
-    pub fn add(&mut self, file: &Value) {
+    /// Adds each agent's row of the totals file `file`, as JSON, under `field`.
+    pub fn add(&mut self, file: &Value, field: &str) {
         let text = |value: &Value| value.as_str().unwrap_or(UNKNOWN).to_owned();
-        for agent in array(file, "agents") {
+        for agent in array(file, field) {
             let id = agent["agent"].as_str().unwrap_or("main");
             let subagent = (id != "main").then(|| {
                 let kind = agent["type"].as_str().unwrap_or("subagent").to_owned();

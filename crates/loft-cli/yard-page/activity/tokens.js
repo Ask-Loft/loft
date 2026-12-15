@@ -1,10 +1,12 @@
-// The tokens Yard Log took: the four counts in all as a row of figures, then one table of their
-// breakdowns, by stage with each type of subagent's share beneath it, by session, by agent and
-// model, and by submission, each count right-aligned in digits of one width with a thin bar of
-// its share; then which agent hosts report what, and what the counts may leave out. Nothing folds.
+// The tokens Yard Log took: the four counts in all as a row of figures, with the number of
+// requests not counted beside them, then one table of their breakdowns, by stage with each
+// subagent's share beneath it, by session, by agent and model, and by submission, each count
+// right-aligned in digits of one width with a thin bar of its share; beneath it, apart, what the
+// sessions spent before Yard Log was opened; then which agent hosts report what, and what the
+// counts may leave out. Nothing folds.
 
 import { add, h } from '../dom.js';
-import { tokens as amount, when } from '../format.js';
+import { tokens as amount, count as counted, hostName, when } from '../format.js';
 import { COUNTERS as KEYS, any, summary as keyed } from './token-counts.js';
 
 /** @type {Record<string, string>} */
@@ -76,18 +78,31 @@ export function sessionName(session) {
 }
 
 /**
- * An agent, by who it is, and the model it ran on.
- * @param {{ who: string, model: string }} agent
+ * A subagent, by its type and its id.
+ * @param {string} type
+ * @param {string} id
  */
-function agentName(agent) {
-  return [agent.who.charAt(0).toUpperCase() + agent.who.slice(1), h('span', { class: 'model' }, agent.model)];
+function subagentName(type, id) {
+  return [`${type} `, h('code', {}, id)];
 }
 
 /**
- * The four counts in all, each a figure under its name.
- * @param {import('./token-counts.js').Counts} all
+ * An agent apart, by who it is, its host, the provider where it is known, and its model.
+ * @param {import('./token-counts.js').AgentApart} agent
  */
-export function totals(all) {
+export function agentName(agent) {
+  const who = agent.agent === 'main' ? 'Main agent' : subagentName(agent.type ?? 'Subagent', agent.agent);
+  const provider = agent.provider && agent.provider !== 'unknown' ? ` · ${agent.provider}` : '';
+  return [who, h('span', { class: 'model' }, ` ${hostName(agent.host)}${provider} · ${agent.model}`)];
+}
+
+/**
+ * The four counts in all, each a figure under its name, and beside them the number of requests
+ * not counted, where there are any.
+ * @param {import('./token-counts.js').Counts} all
+ * @param {number} [notCounted]
+ */
+export function totals(all, notCounted = 0) {
   return h(
     'dl',
     { class: 'token-totals' },
@@ -100,7 +115,27 @@ export function totals(all) {
         h('dd', { title: value === undefined ? 'Unavailable' : String(value) }, value === undefined ? 'Unavailable' : amount(value)),
       );
     }),
+    notCounted > 0
+      ? h(
+          'div',
+          { class: 'stat not-counted' },
+          h('dt', {}, 'Not counted'),
+          h('dd', { title: 'Model requests dropped before they reached the page server: their tokens are in no count' }, counted(notCounted, 'request')),
+        )
+      : null,
   );
+}
+
+/**
+ * What the sessions spent before Yard Log kept their first event, apart beneath the table, under
+ * `heading`: for each agent and model, with no share of any subtotal, since it adds to none.
+ * @param {import('./token-counts.js').AgentApart[]} before
+ * @param {string} heading
+ */
+export function spentBefore(before, heading) {
+  if (!before.length) return null;
+  const rows = before.map((agent) => /** @type {[any, import('./token-counts.js').Counts]} */ ([agentName(agent), agent.tokens]));
+  return h('div', { class: 'tokens-before' }, breakdowns([{ by: 'before', title: heading, rows }], {}));
 }
 
 /**
@@ -126,8 +161,8 @@ export function tokensView(log) {
     const sums = summary.stages.get(stage.key);
     return [
       [stage.version.body.title, sums?.tokens ?? zeroFor(summary.sessions, stage.owner)],
-      // Each type of subagent that worked for the stage, its counts within the stage's.
-      ...(sums?.agents ?? []).map(({ type, tokens }) => [`${type} subagent`, tokens, 'within']),
+      // Each subagent that worked for the stage, its counts within the stage's.
+      ...(sums?.agents ?? []).map(({ type, agent, tokens }) => [subagentName(type, agent), tokens, 'within']),
     ];
   });
   if (any(summary.noStage)) stages.push([h('span', { class: 'no-stage' }, 'Under no stage'), summary.noStage]);
@@ -140,13 +175,14 @@ export function tokensView(log) {
   const groups = [
     { by: 'stage', title: 'By stage', rows: stages },
     { by: 'session', title: 'By session', rows: summary.sessions.map((session) => [sessionName(session), session.tokens]) },
-    { by: 'agent', title: 'By agent and model', rows: summary.agents.map((agent) => [agentName(agent), agent.tokens]) },
+    { by: 'agent', title: 'By agent and model', rows: summary.agentsApart.map((agent) => [agentName(agent), agent.tokens]) },
     { by: 'submission', title: 'While a submission was open', rows: submissions },
   ].filter((group) => group.rows.length);
   add(
     section,
-    totals(summary.all),
+    totals(summary.all, summary.notCounted),
     breakdowns(groups, summary.all),
+    spentBefore(summary.before, 'Before Yard Log was opened, in none of the counts above'),
     reporting,
     note,
   );

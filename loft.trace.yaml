@@ -28826,7 +28826,7 @@ links:
         body: e0d407fa42a8586f5ac1a024bc0fbf39d3f5a9f59b12ff4dd2a34c1b6ba9ceff
       - file: "crates/loft-cli/yard-page-tests/unit/activity/capabilities.test.js"
         name: "partial log coverage is shown once while breakdown bars use recorded subtotals"
-        body: 7f7777a91272100246cc5350795d3c056134d02597490e7d7bba0dd688aea2d1
+        body: 7e36dd72819e90c83b2994125773c98ce910d2a55028c0baaf85800c2b27d2d1
       - file: "crates/loft-cli/src/yard/serve/logs/token_sums/tests.rs"
         name: "a_counter_a_contributing_totals_file_is_missing_makes_the_sum_partial"
         body: 2e46e05442367518017e2eed887f1471e5d024e5f8e5713b242691865df8ce10
@@ -28844,13 +28844,13 @@ links:
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/activity/capabilities.test.js"
         name: "partial log coverage is shown once while breakdown bars use recorded subtotals"
-        body: 7f7777a91272100246cc5350795d3c056134d02597490e7d7bba0dd688aea2d1
+        body: 7e36dd72819e90c83b2994125773c98ce910d2a55028c0baaf85800c2b27d2d1
   - node: 01a17a6d-c247-738d-ac55-ded71d91edfc
     reviewed: cf7b763149e3d1febbbe012296b3b31766d2a2173dc46bde4dca14413a273ee0
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/activity/capabilities.test.js"
         name: "partial log coverage is shown once while breakdown bars use recorded subtotals"
-        body: 7f7777a91272100246cc5350795d3c056134d02597490e7d7bba0dd688aea2d1
+        body: 7e36dd72819e90c83b2994125773c98ce910d2a55028c0baaf85800c2b27d2d1
   - node: 01a17a6d-c247-738d-ac55-ded87f1a5251
     reviewed: 27bea7eeb3f58f9751970b737c6bf93c77a218c1df86d7188da29447879126f5
     tests:
@@ -41125,11 +41125,23 @@ links:
         name: "a sum a request with unreported tokens counts toward is marked partial, and the page says which requests made it so"
         body: 508e19b754cfa8a27c944e7d1c9c54555ee9e693c27888e61225a6b1dc000efd
   - node: 01a23bef-c2ad-71e0-9353-cd6134932f78
-    reviewed: cdb95c4569ff81f4918cc57abd8a93bb0f6065bdeafa538bd59ffa363f01a22f
+    reviewed: 31a3464dab71f39a43ed7b0b83cca6d5bfa939f41702067fc5b88e9c1db0a84a
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/costs.test.js"
-        name: "the page says that requests before the Assembly started, or in a host with no Yard adapter, are not counted, and prices nothing"
-        body: f05c3760afdcf00fcf3d86ebd1e2e7d5aa508c96f967dbb3b333fc34a7e15992
+        name: "the page says that requests made in a host with no Yard adapter are not counted, and prices nothing"
+        body: 01a12f1e5c3bd4547b7fb416af9ea85fffd2f863cb237dd73e217997200a3e2e
+  - node: 01a26574-dc02-7532-b4d2-b9b2a2d398eb
+    reviewed: 6052b9719aa1669ba0f30f2b5d299acb0003a7aa13cb079ac11344b4cfe860cf
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/costs.test.js"
+        name: "the costs show apart, as before the Assembly started, what its sessions spent before its Yard Log kept their first event, outside every sum"
+        body: 6b6ebbae979effd021db4e94bcff6af27314d86d665dda5e2a22c80fa4e06b04
+  - node: 01a26574-dc02-7532-b4d2-b9b315ef809a
+    reviewed: 398a53fb989f65c9ea0c5faad154c8dd6cc191cc4b123b924b0d0b5faaa071cc
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/costs.test.js"
+        name: "the costs show the number of model requests not counted, where the mod dropped any"
+        body: a1c44950c97d3f54061980b5c57569b0b8319fa6799aa08063540cb561393da6
   - node: 01a23bef-c2ad-71e0-9353-cd63ffe02e71
     reviewed: 9d12a70f9a5cf5570199bd3dc9a89876a156e0468071f3db73046a3378ea5304
     tests:
@@ -42348,6 +42360,84 @@ links:
       - file: "crates/loft-cli/tests/yard/serve/events.rs"
         name: "a_request_whose_agent_works_in_another_worktree_is_counted_in_that_worktree_s_yard_log"
         body: b08bcf38028d4cd4d0ab5c00eec513e7ad67e22d966e303f06d09315dcc7dcfa
+  - node: 01a26574-dc02-7532-b4d2-b999541c3736
+    reviewed: 100cf0153b8f3e9992333c5a5175a41b5e0505db2dfb31d175d3b7869207d9b3
+    tests:
+      - file: "crates/loft-cli/tests/yard/serve/trees/working_tree.rs"
+        name: "an_event_made_on_a_branch_with_no_yard_log_is_kept_where_its_agent_s_last_event_was"
+        body: c186761ca7884c9ba3007f660f9d0f6c0b5b8a117e576217bd1a29531c9e5a15
+      - file: "crates/loft-cli/tests/yard/serve/trees/working_tree.rs"
+        name: "a_subagent_in_a_worktree_with_no_yard_log_is_kept_where_its_main_agent_s_last_event_was"
+        body: ca1575ef6b626e9e2cab34ced67124574b8d5f064c1a8e825c3feed6f7c2ff8e
+  - node: 01a26574-dc02-7532-b4d2-b99b9c325f1a
+    reviewed: d3fa15f3f5a5b4a85dd4d333603a4591d6b3424623e661fb7f49b6b777561697
+    tests:
+      - file: "crates/loft-cli/tests/yard/serve/usage.rs"
+        name: "requests_made_before_a_yard_log_keeps_the_session_s_first_event_are_counted_apart"
+        body: 22c38a360477b1a8b5ebf32d929628f724cf51b3efe7130bede42fa70104fa33
+      - file: "crates/yardlog/tests/files/totals.rs"
+        name: "requests_made_before_the_first_kept_event_are_written_apart_and_add_to_no_other_count"
+        body: 05ab11f8ebdcd219a1482dc5be43821ef639ea046fa491f88d9a76287a131519
+      - file: "crates/yardlog/tests/files/totals.rs"
+        name: "a_compaction_that_reports_no_tokens_counts_nothing_before"
+        body: 7b2e819eeb3263dbd084fbfa5e4de8c098359a98624f58fcfdd510ceafe38069
+  - node: 01a26574-dc02-7532-b4d2-b99cbd94c094
+    reviewed: 8b541a0df22c6f3ead41b9d373c03b0292f292c09f48ae4c44bc712928fd7120
+    tests:
+      - file: "crates/loft-cli/tests/yard/serve/usage.rs"
+        name: "requests_made_before_a_yard_log_keeps_the_session_s_first_event_are_counted_apart"
+        body: 22c38a360477b1a8b5ebf32d929628f724cf51b3efe7130bede42fa70104fa33
+      - file: "crates/yardlog/tests/files/totals.rs"
+        name: "requests_made_before_the_first_kept_event_are_written_apart_and_add_to_no_other_count"
+        body: 05ab11f8ebdcd219a1482dc5be43821ef639ea046fa491f88d9a76287a131519
+  - node: 01a26574-dc02-7532-b4d2-b99d549a65b4
+    reviewed: 45c3f7961ebdadb8fc6541b5138ebbb22d222b3179335214ed6f2f754fd183fb
+    tests:
+      - file: "crates/loft-cli/tests/yard/serve/usage.rs"
+        name: "requests_made_before_a_yard_log_keeps_the_session_s_first_event_are_counted_apart"
+        body: 22c38a360477b1a8b5ebf32d929628f724cf51b3efe7130bede42fa70104fa33
+  - node: 01a26574-dc02-7532-b4d2-b99eebf4cc6c
+    reviewed: 69960611439cef940ce3fcc429c3ff2dd4646edc6eaa157ecec822e51500c601
+    tests:
+      - file: "crates/loft-cli/tests/yard/serve/usage.rs"
+        name: "the_counts_before_are_rebuilt_from_the_event_log_after_the_page_server_is_replaced"
+        body: 7973140f2ff50af2fafebf4d4d332ff1e4fbf56baf11457ff2659c29c3c42ec1
+      - file: "crates/yardlog/tests/files/totals.rs"
+        name: "counts_before_read_from_an_event_log_line_are_the_counts_written"
+        body: b923c37f83202a72645eb2a736e56db4e24dde089d0126e2eee052a55015bf5e
+      - file: "crates/yardlog/tests/files/totals.rs"
+        name: "a_totals_file_reads_back_its_counts_before_and_its_requests_not_counted"
+        body: 649b13cf2a673d156bd1d2f9425ace1c7b253b8eb799925a09d2adb8770f407e
+  - node: 01a26574-dc02-7532-b4d2-b99fc93bc65d
+    reviewed: 400811b2754eec1d582e4f129d4ac6e0faf004c361fd71c8f183a2a86c71e38c
+    tests:
+      - file: "crates/loft-cli/tests/yard/serve/usage.rs"
+        name: "a_request_posted_again_with_its_event_id_before_any_yard_log_keeps_its_session_counts_once"
+        body: 2b7b2b6fe82653b7a6855d19d3d2121d269e275d845eb24bb6bf12997d644d76
+  - node: 01a26574-dc02-7532-b4d2-b9a1062f9666
+    reviewed: d596b3f992e7ba1ac585b8b6b5091dd8cbbcc8926f5e3afbbc5bb20efbe16549
+    tests:
+      - file: "crates/loft-cli/tests/yard/serve/usage.rs"
+        name: "requests_the_mod_dropped_are_counted_by_their_number_and_add_nothing_to_the_four_counts"
+        body: 99e5e1310512b278e4c4ae1532e1acc2cb72e781f1cb67ad48a0bcd96978789c
+      - file: "crates/yardlog/tests/files/totals.rs"
+        name: "requests_not_counted_are_written_as_their_number_and_add_nothing_to_the_four_counts"
+        body: d4a53d0b5bbcc74750db0ee10ecbf25d5e28d38dffb0e1db13d458539c5e28b3
+  - node: 01a26574-dc02-7532-b4d2-b9a26d2cc14f
+    reviewed: aef4f35fdc94e968b8318b36fbdd9a897c3c5cd8c536d2d94cfb9ad932de303d
+    tests:
+      - file: "crates/loft-cli/tests/yard/serve/usage.rs"
+        name: "requests_dropped_before_the_session_s_first_kept_event_are_counted_in_the_yard_log_that_keeps_it"
+        body: e732514ed60319ef184d17f4538be934e140b9f4951ac50ad739a6ed1eb697ea
+  - node: 01a26574-dc02-7532-b4d2-b9a365122a9d
+    reviewed: db52e1e2e59f29f3dc74a3585d107d9750a29de4d14988e2ec72fe379a3a7b94
+    tests:
+      - file: "crates/loft-cli/tests/yard/serve/usage.rs"
+        name: "requests_the_mod_dropped_are_counted_by_their_number_and_add_nothing_to_the_four_counts"
+        body: 99e5e1310512b278e4c4ae1532e1acc2cb72e781f1cb67ad48a0bcd96978789c
+      - file: "crates/yardlog/tests/files/totals.rs"
+        name: "requests_not_counted_are_written_as_their_number_and_add_nothing_to_the_four_counts"
+        body: d4a53d0b5bbcc74750db0ee10ecbf25d5e28d38dffb0e1db13d458539c5e28b3
   - node: 01a17d58-a535-7258-91b4-bc968d111228
     reviewed: 15993fb0f4a85deb698818033c88f618fe0dc215dc9d07996dc15b3b804b4d93
     tests:
@@ -42593,7 +42683,7 @@ links:
     tests:
       - file: "plugins/claude/loft/tests/events/yard-events.test.ts"
         name: "each event names the session, its directory, its time to the second, its kind and the host, and is posted to the page server's events with the token"
-        body: 1a59a54f5d80d7a560de28a0aea6e0037a07481667947cd0946a34856f7bcdcc
+        body: b74239e0a84b4f773c317d882f1cdc8b89045d3743ada6770800652b9fa140b0
       - file: "plugins/claude/loft/tests/events/yard-events.test.ts"
         name: "a subagent's events name it by its id and type, from its spawn to its turn's end"
         body: 4ec21b2d108dbcc4cb8027fffc741c76c3d1ae68820734687af0a8fa9fe2cba3
@@ -42608,7 +42698,7 @@ links:
     tests:
       - file: "plugins/claude/loft/tests/events/yard-events.test.ts"
         name: "each event names the session, its directory, its time to the second, its kind and the host, and is posted to the page server's events with the token"
-        body: 1a59a54f5d80d7a560de28a0aea6e0037a07481667947cd0946a34856f7bcdcc
+        body: b74239e0a84b4f773c317d882f1cdc8b89045d3743ada6770800652b9fa140b0
   - node: 01a1646f-546d-7042-befd-eb00d74acf56
     reviewed: ae723b9bef1e370b7ce29346e53c4bf51b69c7189b2bd56ec72d3715668b837c
     tests:
@@ -42665,7 +42755,7 @@ links:
         body: 6eecd69538720c0ab4cea4e3ab8475d32ba35e92bcc8a2adb466a5868ba7826d
       - file: "plugins/claude/loft/tests/events/yard-events.test.ts"
         name: "no event holds the prompt, the agent's text, a tool call's input or its result"
-        body: f21b03cc389125501e561ab261627bf2476395270dbdb67b5eddba029328ee27
+        body: 6e2fcbfde7becee9c1c10ee9bc62ddbb49fdff2c6d91797365d4f2da295c29e0
   - node: 01a1646f-546d-7042-befd-eb079e1b22d9
     reviewed: 9b9ccec472b3c063470bb72a888aaa4f89a59d81afb8d30d4ff1514792df6667
     tests:
@@ -42680,7 +42770,7 @@ links:
     tests:
       - file: "plugins/claude/loft/tests/events/yard-events.test.ts"
         name: "no event holds the prompt, the agent's text, a tool call's input or its result"
-        body: f21b03cc389125501e561ab261627bf2476395270dbdb67b5eddba029328ee27
+        body: 6e2fcbfde7becee9c1c10ee9bc62ddbb49fdff2c6d91797365d4f2da295c29e0
       - file: "plugins/claude/loft/tests/events/yard-events.test.ts"
         name: "a tool call that consults holds its classes alone, and nothing of its path, its pattern or its command"
         body: 8f3b6a9d0e3bcdc79c04e79bb76f1c72680b7b8b71ca72a9dda82113da8de505
@@ -42710,7 +42800,7 @@ links:
     tests:
       - file: "plugins/claude/loft/tests/events/yard-events.test.ts"
         name: "each event names the session, its directory, its time to the second, its kind and the host, and is posted to the page server's events with the token"
-        body: 1a59a54f5d80d7a560de28a0aea6e0037a07481667947cd0946a34856f7bcdcc
+        body: b74239e0a84b4f773c317d882f1cdc8b89045d3743ada6770800652b9fa140b0
       - file: "plugins/claude/loft/tests/events/yard-events.test.ts"
         name: "a post carries no Origin, so the page server tells the mod from a page"
         body: be75fd9790c04a38e35eafa27d171096d45cf3f764294158c78a7f2683c53565
@@ -42735,12 +42825,18 @@ links:
       - file: "plugins/claude/loft/tests/events/yard-events.test.ts"
         name: "events wait while the page server does not take them, and go in their order once it does"
         body: 24d50f0f39fc2e3dfa3e27b24a58562cef3d47cdeb867af5351f098bf0dc28c5
+  - node: 01a26574-dc02-7532-b4d2-b9a46daca767
+    reviewed: 0ce623e8ac594c89e2e146d6496de202f91b5c9636109146c705ee060b1b7d3c
+    tests:
+      - file: "plugins/claude/loft/tests/events/yard-events.test.ts"
+        name: "each event holds an event id of its own, which every post of the event repeats"
+        body: 6b8288e9d9cc2e1cda8e15d2469ce84468cd835e9a0b2e5d81cc040fee6ddb01
   - node: 01a1646f-546d-7042-befd-eb0eeba43565
     reviewed: 320bc8087cd122a1aa91569b4a17da03dadff381991b341901b2f4d380873ba7
     tests:
       - file: "plugins/claude/loft/tests/events/yard-events.test.ts"
         name: "past 1,000 events kept the oldest is dropped, and the next post says how many were"
-        body: c9b03ad7a7f1c0fb9f3d01c3809cc66d6f440db8697ba801d6454087cff8c05f
+        body: 9ef10202897e1e4dde2e7146a13440e24a566495ac2a909d8df2582cf84142db
       - file: "plugins/claude/loft/tests/events/yard-events.test.ts"
         name: "a full post the page server does not take keeps the newest 1,000 events, and counts the oldest dropped"
         body: 546392e659e12898744ef1a6a9e963b800d67bfba294bd6a7190793ffbf4d055
@@ -42749,10 +42845,25 @@ links:
     tests:
       - file: "plugins/claude/loft/tests/events/yard-events.test.ts"
         name: "past 1,000 events kept the oldest is dropped, and the next post says how many were"
-        body: c9b03ad7a7f1c0fb9f3d01c3809cc66d6f440db8697ba801d6454087cff8c05f
+        body: 9ef10202897e1e4dde2e7146a13440e24a566495ac2a909d8df2582cf84142db
       - file: "plugins/claude/loft/tests/events/yard-events.test.ts"
         name: "an overflow carries forward the count on an evicted retry"
         body: c98e01082c4fd4c5afad8678968a2ba972874dc233481605a50664e8340b722d
+  - node: 01a26574-dc02-7532-b4d2-b9a5bc4e8442
+    reviewed: 63cdec7b42bded1102d7467989e0f9d313380725ab334c72b1e450f2a1598016
+    tests:
+      - file: "plugins/claude/loft/tests/events/yard-events.test.ts"
+        name: "the first event posted after a drop holds the number of model requests among the events dropped"
+        body: 6cc04503f122926544cce28ef9e7bf0bd60890a9c411ae53cdc35aa3f5d2a729
+  - node: 01a26574-dc02-7532-b4d2-b9a61a9f42ee
+    reviewed: 776c3d607a45b09e4126cb3bd1ab6d4bad7333774f2a3952c7115d39d2944e0d
+    tests:
+      - file: "plugins/claude/loft/tests/events/yard-events.test.ts"
+        name: "an event that holds numbers dropped holds the same numbers each time it is posted"
+        body: a3d130a9ab8ba0b28188534ee39965de4777a9e924dcde918681908950dd3034
+      - file: "plugins/claude/loft/tests/events/yard-events.test.ts"
+        name: "an event dropped with numbers dropped passes them on to the next event posted"
+        body: 942c83b70937fa4ea0cc140830b07602b4c7205b0ebe8bde06d9d6a3baac0bb8
   - node: 01a16a54-ced2-7361-9f2d-5f1bed8103e9
     reviewed: 689cce4d82c418f36b8d6ffec670e7045e86585cbef090c3b19cbdb696698476
     tests:
@@ -42779,21 +42890,12 @@ links:
     tests:
       - file: "crates/loft-cli/src/yard/serve/events/tests.rs"
         name: "a_batch_finds_each_agent_s_working_tree_once_and_opens_the_yard_log_there"
-        body: 016582b3b45a25a11c803f3f774508b0c649aec7d4f28a188cc1b5ee22faafad
+        body: b2c9ea91b0b822ac57f3a9099e64f39ef5254321f3c5b3692ed03a198c705cc5
       - file: "crates/loft-cli/src/yard/serve/events/tests.rs"
         name: "a_batch_opens_the_yard_log_of_each_directory_it_names_once"
-        body: 816070ea905902e6c9d926801ec5b98afbb1b847d29b9a0f05f8cbd9141e509f
-  - node: 01a1646f-546d-7042-befd-eb139c5d21b6
-    reviewed: f50e8f1c4aae2756237e790491749be398f91be06bc499eae9ee1fdd76c6051c
-    tests:
-      - file: "crates/loft-cli/tests/yard/serve/trees/working_tree.rs"
-        name: "a_worktree_whose_yard_log_is_closed_never_takes_an_event"
-        body: 6c30520d0f2d696a7a2897f79825192d2533226789fd12769a0ff89592372f26
-      - file: "crates/loft-cli/tests/yard/serve/events.rs"
-        name: "an_event_whose_branch_has_no_yard_log_or_a_closed_one_is_not_recorded"
-        body: ad2d9da7d76a0245c4df3ffee6476066ad209f45ba9fa16f9ed416efe4526b0a
+        body: 89d741e2531496c98264ba820efe06105a9680dfc0987283107ab88aa6e97773
   - node: 01a1646f-546d-7042-befd-eb14bec05c05
-    reviewed: 273fe11cb6d9fb5313fe9bd973ba7354d5a2cf075b5ee49d34e0a0c20e4cf03e
+    reviewed: 3e2c23f5530ae92a55132d5dcae3542bac962922afd81ee86ee211299786d087
     tests:
       - file: "crates/loft-cli/tests/yard/serve/trees/working_tree.rs"
         name: "a_main_agent_s_event_is_filed_under_the_worktree_that_holds_its_working_stage"
@@ -42828,6 +42930,60 @@ links:
       - file: "crates/loft-cli/src/yard/serve/events/newest.rs"
         name: "a_text_whose_write_failed_is_not_taken_for_written"
         body: dafa34b66d7bcb4707ce5a4f8a69306af0ddfb07584b27ede50112a12f3f502d
+  - node: 01a26574-dc02-7532-b4d2-b9a8261f3ed4
+    reviewed: 3ae81d053c02a296a648f5be795188de78c663a0713df08cb4f27b0406a19778
+    tests:
+      - file: "crates/loft-cli/tests/yard/serve/trees/working_tree.rs"
+        name: "an_event_made_on_a_branch_with_no_yard_log_is_kept_where_its_agent_s_last_event_was"
+        body: c186761ca7884c9ba3007f660f9d0f6c0b5b8a117e576217bd1a29531c9e5a15
+      - file: "crates/loft-cli/src/yard/serve/events/tests.rs"
+        name: "an_event_where_no_yard_log_is_open_is_kept_where_its_agent_s_last_event_was"
+        body: 83749b437f8c21386590f679c60d225a2f2ec9bf2f97cb8a5772c20b6e5a81fb
+      - file: "crates/loft-cli/src/yard/serve/events/tests.rs"
+        name: "an_event_of_another_session_is_not_kept_where_this_session_s_last_event_was"
+        body: a59f5e274df9237c0a4320fc72ace6bc04ecc06edb50ce05097cfe385b4392b2
+  - node: 01a26574-dc02-7532-b4d2-b9a9630fb36c
+    reviewed: a3782e34342f6434db189e5e13825523a08fe17c26134e1d4b3c2113feac43b2
+    tests:
+      - file: "crates/loft-cli/tests/yard/serve/trees/working_tree.rs"
+        name: "a_subagent_in_a_worktree_with_no_yard_log_is_kept_where_its_main_agent_s_last_event_was"
+        body: ca1575ef6b626e9e2cab34ced67124574b8d5f064c1a8e825c3feed6f7c2ff8e
+      - file: "crates/loft-cli/src/yard/serve/events/tests.rs"
+        name: "a_subagent_none_of_whose_events_was_kept_is_kept_where_its_main_agent_s_last_event_was"
+        body: be48f6667aca4721f928ce44cecc31323b23676ead2cc20ae994c443ca454f53
+  - node: 01a26574-dc02-7532-b4d2-b9aac04bbb29
+    reviewed: c578d985ac06e2e3a2b74d0f2e448f16d407333b7e653862b9c6e390eef07b06
+    tests:
+      - file: "crates/loft-cli/tests/yard/serve/trees/working_tree.rs"
+        name: "an_event_made_on_a_branch_with_no_yard_log_is_kept_where_its_agent_s_last_event_was"
+        body: c186761ca7884c9ba3007f660f9d0f6c0b5b8a117e576217bd1a29531c9e5a15
+  - node: 01a26574-dc02-7532-b4d2-b9ab55ebc6bf
+    reviewed: 8d41fd0dbbef82cd27d09563cbd480c82bed7fcf9ee137ee75f509450e72204d
+    tests:
+      - file: "crates/loft-cli/src/yard/serve/events/tests.rs"
+        name: "an_event_is_kept_where_an_earlier_event_of_its_batch_left_its_agent"
+        body: e53da6c21fa440006d3a518d79e590253ddb25c763cda06f4480c4c9876ae0dd
+  - node: 01a26574-dc02-7532-b4d2-b9ace31e0913
+    reviewed: 40db52261a86b251ab4c107d1afd75fb65fedd2853b0432afefe3238db9ccb22
+    tests:
+      - file: "crates/loft-cli/tests/yard/serve/trees/working_tree.rs"
+        name: "an_event_is_never_kept_in_the_closed_yard_log_that_kept_its_agent_s_last_event"
+        body: 933bd0c29caa2e136c4ed08addd668d79972db2a82864f09db3955de41b0ef19
+      - file: "crates/loft-cli/src/yard/serve/events/tests.rs"
+        name: "an_event_is_not_kept_where_its_agent_s_last_event_was_once_that_yard_log_is_closed"
+        body: 24f7c4e369cdb0dd9c0ebd51d711e83a3e6f1251464da7bfe226fea2b38e1c8a
+  - node: 01a1646f-546d-7042-befd-eb139c5d21b6
+    reviewed: 46dafd9c02a95dba7c40f42dab7454b549192f426c6c9d15c17936df95614536
+    tests:
+      - file: "crates/loft-cli/tests/yard/serve/trees/working_tree.rs"
+        name: "a_worktree_whose_yard_log_is_closed_never_takes_an_event"
+        body: 6c30520d0f2d696a7a2897f79825192d2533226789fd12769a0ff89592372f26
+      - file: "crates/loft-cli/tests/yard/serve/events.rs"
+        name: "an_event_whose_branch_has_no_yard_log_or_a_closed_one_is_not_recorded"
+        body: ad2d9da7d76a0245c4df3ffee6476066ad209f45ba9fa16f9ed416efe4526b0a
+      - file: "crates/loft-cli/tests/yard/serve/trees/working_tree.rs"
+        name: "an_event_is_never_kept_in_the_closed_yard_log_that_kept_its_agent_s_last_event"
+        body: 933bd0c29caa2e136c4ed08addd668d79972db2a82864f09db3955de41b0ef19
   - node: 01a1646f-546d-7042-befd-eb18be1fe4d9
     reviewed: ba2bacdc8df73216c5f5e2b2f95c60502be149fc483aa98c37d00d00c6db10ef
     tests:
@@ -42842,19 +42998,19 @@ links:
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/activity/tokens.test.js"
         name: "each stage has the counts of its requests, and those under no stage are shown apart"
-        body: 9b50402a3aba02de4e2a7919473169ebe5eb06e622eb99ebdbc538e65bb8ab36
+        body: 9dcc7d54d7dd75cb6217069caf149278ba0362c8282c11d64e0377f4da5b6c34
       - file: "crates/loft-cli/src/yard/serve/logs/token_sums/tests.rs"
-        name: "each_stage_has_its_counts_and_its_subagents_within_them_and_those_under_no_stage_apart"
-        body: a9bf8c015c5ddbf62a2eecd653614bd4a93cff34280f6dd54b87dfeddbaea083
+        name: "each_stage_has_its_counts_and_each_subagent_s_within_them_and_those_under_no_stage_apart"
+        body: 465c6ae7de8c50c493c619ef53e9562c97410abd1b1948691e2b5a18549c6642
   - node: 01a16995-313c-7343-8413-b553db01c09c
-    reviewed: a2703f5710d635a9eb32df4888e70651b103bd421d9ce43dc503b170c5b1be84
+    reviewed: 5a5f06a9f3f21a934b4d880269e66c554dbe60ca75b8959a89c13f8e10b5c0ef
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/activity/tokens.test.js"
-        name: "beside a stage that subagents counted toward, each type of subagent’s counts are shown within the stage’s"
-        body: d5abbdbee75771475f5585f5ad1b7caefe6502bd7f741a9cf05df8cba1c02b7e
+        name: "beside a stage that subagents counted toward, each subagent’s counts are shown within the stage’s, by its type and id"
+        body: 7d99ae1330099d8dfccb06e3fb7b88605761691c56cda32e3eb79e35d80c32f3
       - file: "crates/loft-cli/src/yard/serve/logs/token_sums/tests.rs"
-        name: "each_stage_has_its_counts_and_its_subagents_within_them_and_those_under_no_stage_apart"
-        body: a9bf8c015c5ddbf62a2eecd653614bd4a93cff34280f6dd54b87dfeddbaea083
+        name: "each_stage_has_its_counts_and_each_subagent_s_within_them_and_those_under_no_stage_apart"
+        body: 465c6ae7de8c50c493c619ef53e9562c97410abd1b1948691e2b5a18549c6642
   - node: 01a1646f-546d-7042-befd-eb1a9003423c
     reviewed: 178ca3146367dd4f40f870fd8b64b77a7a9e58a276935fc0bb156dc5fd9fd2bb
     tests:
@@ -42865,17 +43021,17 @@ links:
         name: "each_session_has_its_counts_and_when_its_requests_ended_the_earliest_first"
         body: 6fe4ee32d9c1cf2024d77b4ed7212fe1621aa0e8cd00ca5d7cd3db5a86310787
   - node: 01a1646f-546d-7042-befd-eb1b42b4a475
-    reviewed: 10e7243d61531774206b026bf3e6726a1cda4ab44e9f10fa19148c892ae7cc80
+    reviewed: 2a328086b7cd89c39e01f9f6d01dfa45cf9c12f15338f17219aa2c29ca139714
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/activity/tokens.test.js"
-        name: "the main agent and each type of subagent have their counts for each model they ran on"
-        body: 25cac431f2f031b43a2f5bcb1230bfbff68cf0854160261f198f705ba9326e7f
-      - file: "crates/loft-cli/src/yard/serve/logs/token_sums/tests.rs"
-        name: "the_main_agent_and_each_type_of_subagent_have_their_counts_for_each_model"
-        body: 153bc537245ca1ec6c7790ad624726919e5e853036c6215c8f8eff95bc1aa307
-      - file: "crates/loft-cli/src/yard/serve/logs/token_sums/tests.rs"
-        name: "an_agent_of_another_host_is_named_with_its_host"
-        body: cbd1a518b55d40b3a496b05b85b417f78e300949186ea3a2413320917b6a43d2
+        name: "the main agent and each subagent, by its type and id, have their counts for each model they ran on"
+        body: 24f8c797d78ffb36c382ffbde1e8de41a4dcf7c4a3f09d24604719e186278eb8
+      - file: "crates/loft-cli/yard-page-tests/unit/activity/tokens.test.js"
+        name: "an agent whose provider is unknown is shown with its host and model alone"
+        body: 7afaa31f4a348cf01b812382a3db37aed1b5cac4c99d5a627d7afcd5420b1814
+      - file: "crates/loft-cli/tests/yard/serve/costs/sums.rs"
+        name: "each_agent_is_summed_apart_and_a_subagent_by_its_session_id_and_type_for_each_model"
+        body: 63a40e17bddb9dc97214e68d5de1c66b8209f8acda8505d8c576f4084404d53b
   - node: 01a1646f-546d-7042-befd-eb1c9a6d4d36
     reviewed: d4c89d4b6e29286a2657c41829f157f6dadfae4df8ddc07283bc17c000ae7d21
     tests:
@@ -42896,19 +43052,19 @@ links:
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/activity/tokens.test.js"
         name: "each measured breakdown count shows its share of the recorded log subtotal"
-        body: 82ac73e7f0cdac4ffc64bc38d10df2ffd47f29524abdad73b65d88d24f2e2d0d
+        body: 883d53045f7212c930ba023106117fc537b7d6a929d0f9f90b7cb67fc1782521
       - file: "crates/loft-cli/yard-page-tests/unit/activity/capabilities.test.js"
         name: "partial log coverage is shown once while breakdown bars use recorded subtotals"
-        body: 7f7777a91272100246cc5350795d3c056134d02597490e7d7bba0dd688aea2d1
+        body: 7e36dd72819e90c83b2994125773c98ce910d2a55028c0baaf85800c2b27d2d1
   - node: 01a17a6d-c247-738d-ac55-ded98716c59e
     reviewed: a3ac2660ac107394772496a678240c8f4bcded627430d29c835c572250e2e018
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/activity/tokens.test.js"
         name: "each measured breakdown count shows its share of the recorded log subtotal"
-        body: 82ac73e7f0cdac4ffc64bc38d10df2ffd47f29524abdad73b65d88d24f2e2d0d
+        body: 883d53045f7212c930ba023106117fc537b7d6a929d0f9f90b7cb67fc1782521
       - file: "crates/loft-cli/yard-page-tests/unit/activity/capabilities.test.js"
         name: "partial log coverage is shown once while breakdown bars use recorded subtotals"
-        body: 7f7777a91272100246cc5350795d3c056134d02597490e7d7bba0dd688aea2d1
+        body: 7e36dd72819e90c83b2994125773c98ce910d2a55028c0baaf85800c2b27d2d1
   - node: 01a1a7cf-9eae-75c1-bbfd-bbd173b1e084
     reviewed: 6bf61d5378c91516f62b357452e80879a036244d43e2853f786fd05e995e94ac
     tests:
@@ -42942,6 +43098,27 @@ links:
       - file: "crates/loft-cli/src/yard/serve/logs/token_sums/tests.rs"
         name: "with_no_totals_file_nothing_is_counted"
         body: 48ec41a2ce5627a62bba1abb6cccfcc81d3520faea2fce1ba03e542d02bd04d6
+  - node: 01a26574-dc02-7532-b4d2-b9addbdd1c0e
+    reviewed: 410bbdb4230984ed956e10f9cf6e936134c98b87000b2299d6ccc0511fa87cf1
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/activity/tokens.test.js"
+        name: "what the sessions spent before Yard Log was opened is shown apart beneath the table, for each agent and model, under a heading that says so"
+        body: edb35a22a01f629d08c4821d725739f43cd0c6a1a27ccb365e049080d771d268
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/costs.test.js"
+        name: "the costs show apart, as before the Assembly started, what its sessions spent before its Yard Log kept their first event, outside every sum"
+        body: 6b6ebbae979effd021db4e94bcff6af27314d86d665dda5e2a22c80fa4e06b04
+  - node: 01a26574-dc02-7532-b4d2-b9ae4891f686
+    reviewed: f8e8e4d10b2c09f4170a43ad778a408fad3ba4da55ee808d796d76537a1f68f6
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/activity/tokens.test.js"
+        name: "what was spent before Yard Log was opened adds to none of the other counts and to no share bar"
+        body: 040011cea6548bf8107e56813fe4e17d0a626fc4956df99a0e02ec61b6f2212a
+  - node: 01a26574-dc02-7532-b4d2-b9af9a069be1
+    reviewed: 883b8ccee7c5fc79d8c7baaee8f1958aa2206cdcdcd0ad92d76d6c3fb9fb580d
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/activity/tokens.test.js"
+        name: "where requests were not counted, their number is shown beside the four totals"
+        body: 70344528428ae7f4aacaec820aff8d242e9249d14f324e5041c23c2efda234dc
   - node: 01a18002-11df-7502-aae7-e833332abdbc
     reviewed: ed1e2ef2f26c5a4e886f98fca56366938c169f815990cf79815cf139ba921bf6
     tests:
@@ -42996,6 +43173,18 @@ links:
       - file: "crates/loft-cli/src/yard/serve/logs/token_sums/tests.rs"
         name: "a_counter_missing_from_every_contributing_totals_file_is_unavailable_in_the_sum"
         body: c567a69270c48bc6517796767b5cfd5221ee612d6c97c1fe4e0de35cc5ca21a8
+  - node: 01a26574-dc02-7532-b4d2-b9b0d9eedc05
+    reviewed: 8dbb2d1b2d42b92683c2378db5e0cdec7b3c3b6c856933f5999df622943aab44
+    tests:
+      - file: "crates/loft-cli/src/yard/serve/logs/token_sums/tests.rs"
+        name: "what_the_sessions_spent_before_is_summed_apart_for_each_agent_and_added_to_no_other_sum"
+        body: 78501b342c07c90a58721932555dcf862c52b7df25e5ad628fce791a3400dc50
+  - node: 01a26574-dc02-7532-b4d2-b9b17377992a
+    reviewed: 42187fb2a51551ad3abca912b2b6a1b77223f9786117fcc3ac6a7a0a5e0fe50a
+    tests:
+      - file: "crates/loft-cli/src/yard/serve/logs/token_sums/tests.rs"
+        name: "the_requests_not_counted_are_summed_and_make_the_sums_partial"
+        body: cc689b917dda23dfdd0bd9801b13d8149d6ace9a115ddf33025a828082bf44e6
   - node: 01a1c32b-8dbe-7792-8bde-87a420f97222
     reviewed: 96880d43729d2702b09df9cf787ea49f84252b0167782aaf2965f69729262156
     tests:
@@ -43652,7 +43841,7 @@ links:
         body: 0d76be8ab0b25ce7f9b314565485adfc9c12b7a199db74ae6acacc28561b749c
       - file: "crates/loft-cli/tests/yard/serve/consult.rs"
         name: "a_request_after_one_no_yard_log_kept_attributes_nothing"
-        body: f65dd86bf7b0fc115b3dce122f648eff7701c2fa80bcf251bb95d4f1387606c7
+        body: 4a2da9506c572707568c6a096e4f99756d1d59312aee1e55674a4a12307c62c9
   - node: 01a1c32b-8dbe-7792-8bde-87e52b1f0e19
     reviewed: b04493093a9597d1efdd256038b770019002354b269400f0e7f19d8c1f5238ef
     tests:
