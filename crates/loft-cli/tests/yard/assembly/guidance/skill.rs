@@ -11,7 +11,7 @@ fn the_assembly_skill_lists_for_each_gate_s_block_its_gate_its_text_and_what_sta
         "| The intent: an `approval` of `order` | The `gate` `intent-agreed`, and its `markdown`. |",
         "| The spec diff: an `approval` of `specify` | The `gate` `spec-approved`, its `markdown`, and before it in its stage a `spec-change` view of the tree's state root. |",
         "| The plan: the `plan` of `build` | The `gate` `plan-approved`, its `markdown`, and a task of `build` that is open and names what it `serves`, in the same batch or before it. |",
-        "| The ship request: an `approval` of `ship` | The `gate` `ship-approved`, its `markdown`, a check declared at QA, every check passing at its last run, a `trace` view recorded in this visit to QA, and no open issue. |",
+        "| The ship request: an `approval` of `ship` | The `gate` `ship-approved`, its `markdown`, a check declared at QA, every check passing at its last run in this visit to QA, a `trace` view recorded in this visit, and no open issue. |",
     ]);
 }
 

@@ -70,7 +70,7 @@ nothing. Write each with what it needs the first time:
 | The intent: an `approval` of `order` | The `gate` `intent-agreed`, and its `markdown`. |
 | The spec diff: an `approval` of `specify` | The `gate` `spec-approved`, its `markdown`, and before it in its stage a `spec-change` view of the tree's state root. |
 | The plan: the `plan` of `build` | The `gate` `plan-approved`, its `markdown`, and a task of `build` that is open and names what it `serves`, in the same batch or before it. |
-| The ship request: an `approval` of `ship` | The `gate` `ship-approved`, its `markdown`, a check declared at QA, every check passing at its last run, a `trace` view recorded in this visit to QA, and no open issue. |
+| The ship request: an `approval` of `ship` | The `gate` `ship-approved`, its `markdown`, a check declared at QA, every check passing at its last run in this visit to QA, a `trace` view recorded in this visit, and no open issue. |
 | A `task` of `build` | `serves`, the keys of the spec nodes it serves. A task of another station may leave it out. |
 | A `task` you drop | `reason`, why it is dropped. |
 | A `decision` | `takenBy`, and `bearsOn`, the keys of the spec nodes it bears on. One the person took, and any decision at Order, may leave `bearsOn` out. |
@@ -190,6 +190,9 @@ the commands it says to run before a change is done, and declare each as a check
 stage, in its `checks`, before running it.
 
 - Run each check of QA. After each run, write a `summary` of it that names the tests that failed.
+- Run each check again every time the Assembly comes back to QA: a run in an earlier visit does not
+  count, since the work changed after it. Where you work in a new stage of QA, declare the checks in
+  its `checks` again first: a run is recorded only for a check your working stage declares.
 - Record what `loft check` finds as a `findings` view. Where the agent guide asks for a review,
   review the change and raise each of the review's findings as an issue.
 - Raise each failed run or finding as an issue: a `question` of the `qa` stage whose `issue` names
@@ -212,9 +215,10 @@ stage, in its `checks`, before running it.
   Leave out a step that merges or that changes `spec/`. Where you find no guidance, write no task:
   ship by pull request alone.
 - Send the ship request, the `approval` of the `ship` stage that serves the gate `ship-approved`,
-  only once every check of QA passes on its last run and no issue is open. Sent before, or with no
-  check or proof, it is refused, naming what holds it back. It names what approving it does: you
-  push the branch, open a pull request into the base branch and take each step you wrote as a task.
+  only once every check of QA passes on its last run in this visit and no issue is open. Sent
+  before, or with no check or proof, it is refused, naming what holds it back. It names what
+  approving it does: you push the branch, open a pull request into the base branch
+  and take each step you wrote as a task.
   Name in it each step of the guidance you left out, with your reason.
 
 ## Ship

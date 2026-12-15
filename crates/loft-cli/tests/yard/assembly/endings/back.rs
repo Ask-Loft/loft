@@ -12,7 +12,9 @@ use crate::common::served::Served;
 use crate::common::snapshot::snapshot;
 use crate::common::yard::claude::{PRODUCT, denied, hook, kinds, running};
 use crate::common::yard::{Yard, block, document};
-use crate::yard::assembly::{approve, assembly, gate_states, gated, proved, started, work};
+use crate::yard::assembly::{
+    approve, assembly, checked, gate_states, gated, moving, proved, started, work,
+};
 
 /// Runs `loft yard assembly back` as session `s1`'s main agent with `args`.
 fn back(yard: &Yard, args: &[&str]) -> (Output, Value) {
@@ -181,7 +183,11 @@ fn a_return_while_the_pull_request_is_open_unpasses_ship_approved_and_keeps_the_
     let pulls = assembly["pulls"].as_array().unwrap();
     assert_eq!(pulls.len(), 1, "{assembly}");
     assert_eq!(pulls[0]["request"], first);
-    // The next ship request, once approved, is the one the same pull request serves.
+    // The next ship request, once approved, is the one the same pull request serves. It waits for
+    // the check to pass again in this visit to QA.
+    let moved = yard.write("s1", &moving("ship", "qa"), &[]);
+    assert_eq!(moved["outcome"], "written", "{moved}");
+    checked(&yard);
     proved(&yard, "proof-again");
     let again = gated("ship-again", "ship", "ship-approved");
     let sent = yard.write("s1", &again, &["--send"]);

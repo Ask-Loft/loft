@@ -23,9 +23,10 @@ const DELIVER: &str = "Before you send the ship request, find how the project de
                        and write each step of it as an open task of the `ship` stage.";
 
 /// What the ship request is refused without.
-const PROVE: &str = "The ship request waits for the `checks` the `qa` stage declares, at least \
-                     one and each passing at its last run, for a `trace` view recorded in this \
-                     cycle of QA, and for every open issue.";
+const PROVE: &str = "The ship request waits for the `checks` QA declares, at least one and each \
+                     passing at its last run in this cycle of QA, for a `trace` view recorded in \
+                     this cycle, and for every open issue. A run in an earlier cycle does not \
+                     count: run each check again, in a stage whose `checks` list it.";
 
 /// The section that reminds `station`.
 pub(super) fn of(station: &Station) -> String {

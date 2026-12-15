@@ -358,6 +358,15 @@ fn the_assembly_skill_tells_the_agent_to_summarize_each_run_of_qa_naming_the_tes
 }
 
 #[test]
+fn the_assembly_skill_tells_the_agent_to_run_each_check_again_every_time_the_assembly_comes_back_to_qa()
+ {
+    says(&[
+        "Run each check again every time the Assembly comes back to QA",
+        "Where you work in a new stage of QA, declare the checks in\n  its `checks` again first",
+    ]);
+}
+
+#[test]
 fn the_assembly_skill_tells_the_agent_to_record_findings_as_a_view_and_a_review_s_as_issues() {
     says(&[
         "Record what `loft check` finds as a `findings` view",
@@ -382,7 +391,7 @@ fn the_assembly_skill_tells_the_agent_to_send_the_ship_request_only_once_qa_pass
  {
     says(&[
         "Send the ship request",
-        "only once every check of QA passes on its last run and no issue is open",
+        "only once every check of QA passes on its last run in this visit and no issue is open",
     ]);
 }
 

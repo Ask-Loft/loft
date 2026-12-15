@@ -1,15 +1,15 @@
 //! The ship request waits on what QA has to show: a check declared, each declared check passing at
-//! its last run there, the `trace` view of the current visit to QA, and no open issue.
+//! its last run in the current visit to QA, the `trace` view of that visit, and no open issue.
 
 use serde_json::json;
 use yardlog::YardLog;
-use yardlog::assembly::qa::{Closure, closure};
+use yardlog::assembly::qa::{Closure, closure, last_run};
 use yardlog::write::Context;
 use yardlog::write::runs::start;
 
 use super::qa::{at_qa, block, pick, raise, record, run};
 use crate::assembly::{
-    CHECK, NODE, faults, gated, move_to, moving, pass, started, try_write, write,
+    CHECK, NODE, faults, gated, move_to, moving, pass, started, try_write, work, write,
 };
 use crate::common::{at, context, main_agent};
 
@@ -82,6 +82,18 @@ fn the_ship_request_of_a_qa_that_declares_no_check_is_refused_asking_for_one() {
     waits_only_for(&mut log, "declares no check", 11);
 }
 
+/// Sends an Assembly ready to ship at second 12 back to Build over an issue, mends it there, and
+/// stops before the Assembly moves on to QA again: from second 13 to second 18.
+fn mended_at_build(log: &mut YardLog) {
+    let sag = raise(log, "sag", &json!({"review": "The shelf sags."}), 13);
+    pick(log, sag, "Build", 14);
+    write(log, &moving("qa", "build"), &context(&main_agent(), 15));
+    pass(log, "build", "plan-approved", 16);
+    let mended = json!([{"id": "fix", "kind": "task", "stage": "build", "title": "Brace it",
+                         "state": "done", "serves": [NODE], "closes": "sag"}]);
+    write(log, &mended, &context(&main_agent(), 18));
+}
+
 #[test]
 fn the_ship_request_waits_for_the_proof_of_the_current_visit_to_qa() {
     let mut log = at_qa();
@@ -90,22 +102,54 @@ fn the_ship_request_waits_for_the_proof_of_the_current_visit_to_qa() {
     prove(&mut log, "proof", 12);
     ship(&mut log.clone(), 13).unwrap();
 
-    let sag = raise(&mut log, "sag", &json!({"review": "The shelf sags."}), 13);
-    pick(&mut log, sag, "Build", 14);
-    write(
-        &mut log,
-        &moving("qa", "build"),
-        &context(&main_agent(), 15),
-    );
-    pass(&mut log, "build", "plan-approved", 16);
-    let mended = json!([{"id": "fix", "kind": "task", "stage": "build", "title": "Brace it",
-                         "state": "done", "serves": [NODE], "closes": "sag"}]);
-    write(&mut log, &mended, &context(&main_agent(), 18));
+    mended_at_build(&mut log);
     move_to(&mut log, "build", "qa", 19);
     run(&mut log, 0, 20);
     waits_only_for(&mut log, "`trace`", 22);
     prove(&mut log, "proof-2", 22);
     ship(&mut log, 23).unwrap();
+}
+
+#[test]
+fn the_ship_request_waits_for_each_check_to_pass_again_in_the_current_visit_to_qa() {
+    let mut log = at_qa();
+    let before = run(&mut log, 0, 10);
+    prove(&mut log, "proof", 12);
+    assert_eq!(last_run(&log, CHECK).map(|run| run.key), Some(before));
+
+    mended_at_build(&mut log);
+    // Back at Build, QA's last visit is still the one that passed.
+    assert_eq!(last_run(&log, CHECK).map(|run| run.key), Some(before));
+    move_to(&mut log, "build", "qa", 19);
+    prove(&mut log, "proof-2", 20);
+    assert_eq!(last_run(&log, CHECK), None);
+    waits_only_for(&mut log, CHECK, 21);
+    let again = run(&mut log, 0, 22);
+    assert_eq!(last_run(&log, CHECK).map(|run| run.key), Some(again));
+    ship(&mut log, 24).unwrap();
+}
+
+#[test]
+fn a_check_that_a_new_stage_of_qa_does_not_list_is_named_with_where_to_list_and_run_it() {
+    let mut log = at_qa();
+    run(&mut log, 0, 10);
+    prove(&mut log, "proof", 12);
+    mended_at_build(&mut log);
+    let again = json!([{"id": "build", "kind": "stage", "title": "build", "status": "done"},
+                       {"id": "qa-2", "kind": "stage", "title": "QA again", "station": "qa",
+                        "status": "active"},
+                       work("done")]);
+    write(&mut log, &again, &context(&main_agent(), 19));
+    prove(&mut log, "proof-2", 20);
+    // The stage worked in does not list the check, so a run of it is not recorded.
+    assert_eq!(start(&mut log, &main_agent(), CHECK, at(21)), None);
+    waits_only_for(&mut log, "in this visit to it", 22);
+    waits_only_for(&mut log, "whose `checks` list it", 22);
+    let listed = json!([{"id": "qa-2", "kind": "stage", "title": "QA again", "station": "qa",
+                         "status": "active", "checks": [CHECK]}]);
+    write(&mut log, &listed, &context(&main_agent(), 23));
+    run(&mut log, 0, 24);
+    ship(&mut log, 26).unwrap();
 }
 
 #[test]

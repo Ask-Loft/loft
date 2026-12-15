@@ -644,7 +644,23 @@ test('the checks show each check declared at QA with its last run and its earlie
   assert.match(check.querySelector(':scope > .runs li').textContent, /^Passed cargo nextest run exit 0/);
   assert.equal(check.querySelector('.earlier-runs summary').textContent, '1 earlier');
   made.stages.check.runs = [];
-  assert.equal(view(made, 'qa', 'c8').shown.querySelector('.qa-checks .check-state').textContent, 'not yet run');
+  made.assembly.qa.checks = [{ check: 'cargo nextest run', passed: false }];
+  const unrun = view(made, 'qa', 'c8').shown.querySelector('.qa-checks li.check');
+  assert.equal(unrun.querySelector('.check-state').textContent, 'not yet run');
+  assert.ok(!unrun.querySelector('.runs'), 'a check that never ran shows no run');
+});
+
+test("a check that last ran in an earlier cycle of QA shows as not yet run, with each of its runs among the earlier ones", () => {
+  const made = delivered();
+  // The read names no run of QA's last cycle, though the check passed before it.
+  made.assembly.qa.checks = [{ check: 'cargo nextest run', passed: false }];
+  const check = view(made, 'qa', 'c8').shown.querySelector('.qa-checks li.check');
+  assert.equal(check.querySelector('.check-state').textContent, 'not yet run');
+  assert.ok(check.classList.contains('state--not-yet-run'));
+  assert.ok(!check.querySelector(':scope > .runs'), 'no run stands as its last one');
+  assert.equal(check.querySelector('.earlier-runs summary').textContent, '2 earlier');
+  const states = [...check.querySelectorAll('.earlier-runs li.run .run-state')].map((run) => run.textContent);
+  assert.deepEqual(states, ['Passed', 'Failed']);
 });
 
 test("the findings show QA's last findings view, and the issues the number closed of those raised", () => {

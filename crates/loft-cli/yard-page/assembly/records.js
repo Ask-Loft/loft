@@ -135,18 +135,21 @@ export function waitedOn(task, stage, waiting) {
 }
 
 /**
- * Each check declared at QA with its runs there, the latest first, and how its last run stands:
- * passed, failed, interrupted, running, or not yet run.
+ * Each check declared at QA, as the read of `assembly` gives it: its last run in QA's last cycle,
+ * how it stands, which is passed, failed, interrupted, running, or not yet run there, and its
+ * earlier runs at QA, the latest first. A check that last ran in an earlier cycle has no last run.
  * @param {any} log
- * @returns {{ check: string, state: string, runs: any[] }[]}
+ * @param {any} assembly
+ * @returns {{ check: string, state: string, last: any, earlier: any[] }[]}
  */
-export function checksAtQa(log) {
-  const stages = stagesAt(log, 'qa');
-  const runs = stages.flatMap((stage) => stage.runs ?? []);
-  const declared = [...new Set(stages.flatMap((stage) => stage.version.body.checks ?? []))];
-  return declared.map((check) => {
-    const its = runs.filter((run) => run.check === check).sort((a, b) => ms(b.started.at) - ms(a.started.at));
-    return { check, state: its[0]?.state ?? 'not yet run', runs: its };
+export function checksAtQa(log, assembly) {
+  const runs = stagesAt(log, 'qa')
+    .flatMap((stage) => stage.runs ?? [])
+    .sort((a, b) => ms(b.started.at) - ms(a.started.at));
+  return (assembly.qa?.checks ?? []).map((/** @type {{ check: string, run?: string }} */ declared) => {
+    const its = runs.filter((run) => run.check === declared.check);
+    const last = its.find((run) => run.key === declared.run);
+    return { check: declared.check, state: last?.state ?? 'not yet run', last, earlier: its.filter((run) => run !== last) };
   });
 }
 

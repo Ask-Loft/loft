@@ -1,12 +1,12 @@
 //! QA through the commands: an issue is written with no options and read with QA and each
 //! station before it; the person's answer naming an earlier station sends the Assembly there; the
-//! ship request is refused while a check of QA has not passed or an issue is open, and no file
-//! changes; and a read gives QA's checks, open issues and proof.
+//! ship request is refused while a check of QA has not passed in this visit to it or an issue is
+//! open, and no file changes; and a read gives QA's checks, open issues and proof.
 
 use serde_json::{Value, json};
 
 use super::checks::ran;
-use super::{CHECK, SERVED as CRITERION, assembly, gated, moving, planned, proved, work};
+use super::{CHECK, SERVED as CRITERION, approve, assembly, gated, moving, planned, proved, work};
 use crate::common::snapshot::snapshot;
 use crate::common::yard::{Yard, block, document};
 
@@ -162,6 +162,47 @@ fn a_check_whose_last_run_was_interrupted_holds_the_ship_request_back() {
     ran(&yard, &["--command", CHECK]);
     let messages = refused_ship(&yard);
     assert!(messages.iter().any(|m| m.contains(CHECK)), "{messages:?}");
+}
+
+/// Sends the Assembly of `yard`, at QA, back to Build, and brings it to QA again.
+fn at_qa_again(yard: &Yard) {
+    let back = ["assembly", "back", "--session", "s1", "--to", "build"];
+    let returned = yard.run(&[&back[..], &["--reason", "Brace the shelf."]].concat());
+    assert_eq!(document("assembly-back", &returned)["outcome"], "returned");
+    let write = |batch: &str, flags: &[&str]| {
+        let written = yard.write("s1", batch, flags);
+        assert_eq!(written["outcome"], "written", "{written}");
+    };
+    write(&moving("qa", "build"), &[]);
+    write(&gated("plan", "build", "plan-approved"), &["--send"]);
+    approve(yard, "plan");
+    write(&moving("build", "qa"), &[]);
+}
+
+#[test]
+fn a_check_that_passed_in_an_earlier_visit_to_qa_holds_the_ship_request_back_until_it_passes_again()
+{
+    let yard = at_qa();
+    let before = check(&yard, "0");
+    proved(&yard, "proof");
+    let passing = json!([{"check": CHECK, "run": before, "passed": true}]);
+    assert_eq!(assembly(&yard)["qa"]["checks"], passing);
+
+    at_qa_again(&yard);
+    proved(&yard, "proof-2");
+    let unrun = json!([{"check": CHECK, "passed": false}]);
+    assert_eq!(assembly(&yard)["qa"]["checks"], unrun);
+    let messages = refused_ship(&yard);
+    assert_eq!(messages.len(), 1, "{messages:?}");
+    assert!(messages[0].contains(CHECK), "{messages:?}");
+    assert!(messages[0].contains("in this visit to it"), "{messages:?}");
+
+    let again = check(&yard, "0");
+    let passing = json!([{"check": CHECK, "run": again, "passed": true}]);
+    assert_eq!(assembly(&yard)["qa"]["checks"], passing);
+    let request = gated("ship-request", "ship", "ship-approved");
+    let sent = yard.write("s1", &request, &["--send"]);
+    assert_eq!(sent["outcome"], "written", "{sent}");
 }
 
 #[test]

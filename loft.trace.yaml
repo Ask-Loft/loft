@@ -30779,13 +30779,13 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/endings/back.rs"
         name: "a_return_while_the_pull_request_is_open_unpasses_ship_approved_and_keeps_the_pull_request"
-        body: 0eee7803b5224454b3f6a987cdc718c5a3bc2ced2df773ab266de89e83b8ad26
+        body: a7513448abf6db3efe3ba4fd52bfb6aaec75d7409c3dff1dcb55dd770b0cc070
   - node: 01a23be9-04b6-7011-83c3-f7fc90c97e88
     reviewed: 2523433e41b042708f48cf68d44b8a330f9a9f810823620117eaf2cfdcf400e6
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/endings/back.rs"
         name: "a_return_while_the_pull_request_is_open_unpasses_ship_approved_and_keeps_the_pull_request"
-        body: 0eee7803b5224454b3f6a987cdc718c5a3bc2ced2df773ab266de89e83b8ad26
+        body: a7513448abf6db3efe3ba4fd52bfb6aaec75d7409c3dff1dcb55dd770b0cc070
       - file: "crates/loft-cli/tests/yard/assembly/skill.rs"
         name: "the_assembly_skill_says_a_ship_request_sent_again_updates_the_same_pull_request"
         body: 385aec1011952f2f1dbaddb60c48a2223144a3f27ac3578f412645156f9b5acc
@@ -31272,6 +31272,21 @@ links:
       - file: "crates/loft-cli/tests/yard/assembly/qa.rs"
         name: "a_check_whose_last_run_was_interrupted_holds_the_ship_request_back"
         body: 23c1a2a85179cd26e86e40289e9a7accf09c6eb5ce20b60e919e754746062566
+  - node: 01a27949-e44d-700a-967d-39c97b886310
+    reviewed: fba3051558e6b5ddd65ed75b773b0a977b5dc9b2950240eb4a256553982b30e3
+    tests:
+      - file: "crates/yardlog/tests/assembly/checks/ship_request.rs"
+        name: "the_ship_request_waits_for_each_check_to_pass_again_in_the_current_visit_to_qa"
+        body: 7f17a9d3cb80f0d30f2d4d8540c6a6d8f4830da697b3b8a8d241e36b61714280
+      - file: "crates/loft-cli/tests/yard/assembly/qa.rs"
+        name: "a_check_that_passed_in_an_earlier_visit_to_qa_holds_the_ship_request_back_until_it_passes_again"
+        body: f0c943fd994ce1877bcbc48e67a45b33cc74a125065c7cd378fa95a29ec12bc1
+  - node: 01a27949-e44d-700a-967d-39ca35767c6b
+    reviewed: ebd807476f1e5c10e971a67f26bd73492d1f4a054fbc781f5d529616de293e78
+    tests:
+      - file: "crates/yardlog/tests/assembly/checks/ship_request.rs"
+        name: "a_check_that_a_new_stage_of_qa_does_not_list_is_named_with_where_to_list_and_run_it"
+        body: cd1b6337ea2c3657ed3b43367cd8c589413bceb883ded4681028c511fabda009
   - node: 01a278f2-4c35-7293-b39e-09874a843ae8
     reviewed: 09097ff00b16868e8b30f54b1d509315e3172785d10605d5794d9765c15037b3
     tests:
@@ -31289,7 +31304,7 @@ links:
     tests:
       - file: "crates/yardlog/tests/assembly/checks/ship_request.rs"
         name: "the_ship_request_waits_for_the_proof_of_the_current_visit_to_qa"
-        body: ff0d76255f887a38d6d22d16582e204f98599ad587dcc2ba57549f322a0dc481
+        body: 485b0f1323735ef6d27ae8a7dbfb59814d794cf7c8e70ed5f97f208b8a5a6d79
   - node: 01a278f2-4c35-7293-b39e-098bb8855b1b
     reviewed: 3f91058eb2362d5aef88cc1aa8d823e1e78f0ba8922616333137a6a054a9d81a
     tests:
@@ -31654,7 +31669,7 @@ links:
         name: "a_spec_diff_that_changes_something_gives_no_approval_text_in_the_brief"
         body: 38ac2a9107ee1d77bf5b2e50fdd484d907f829d9cddf9217ca47ee3a32254996
   - node: 01a24043-6b89-71c6-bc34-9e4e91cc9323
-    reviewed: a73f02309ee395e2750feb2686767c7460b80db5ded16ffbe999ded54a28eb91
+    reviewed: ab4e80bfd113a4e19e448f9c5547a34f656a8a47b5506acacae177ab1f79b47d
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/station_briefs.rs"
         name: "at_ship_the_brief_gives_qa_s_proof_and_the_last_run_of_each_check_with_its_exit_code"
@@ -31690,11 +31705,11 @@ links:
         name: "at_build_the_brief_says_to_finish_or_drop_every_task_of_the_plan_before_qa_starts"
         body: 780bfd4916bfe6ff46a131c5cb22ed6a3c906e5c63c61c08c0d6452109b41afc
   - node: 01a278ff-ba94-76a8-85c6-e920dd5abab4
-    reviewed: f4c80fb2cfb7e06c73d2c038eb319adbf5e9356899ae4df7a9a7d6f22b138e3a
+    reviewed: 035037d072949f13f2e170b1a03e22c492f7e528bd4cc47dbdad28aa78e491ae
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/guidance/brief.rs"
         name: "at_qa_the_brief_says_what_the_ship_request_waits_for"
-        body: 0a1ad30e5adb5b8b7deb3c5e754168f87ff3a3db6d012328b618fb9462d1e732
+        body: acd9c562d442eeefbd589b914b3ec7dd699e7918fcd7600e53a1c75cc95a189a
   - node: 01a24043-6b89-71c6-bc34-9e4f9d2825a9
     reviewed: cab1c4bfc06c350f0d8032179a4637547b53c930c8b7a7d18dc62fd4d90fc737
     tests:
@@ -39976,11 +39991,14 @@ links:
         name: "QA's proof counts the criteria with a passing test of those the spec diff adds and changes, and lists each with its tests"
         body: 89f3e4d836ac5ef8e13585d3e2f2d97beb471630bdb340f1bfd862cd83735e52
   - node: 01a2377e-15f0-72f6-894d-85cd27916cdd
-    reviewed: 20cdf1d4c0cbcc9c8a04287da8ae22264f471621984d95b019d6e3356903abf3
+    reviewed: 85395a9817290114284a74b67c5cb3ad452ba9e0d93b5f8b6e3cb07b85e374c1
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "the checks show each check declared at QA with its last run and its earlier runs beneath it"
-        body: 2d9d52ce46e1ace68df41280936402bd33b4cd486356b3de3eef7da3b9d115cc
+        body: 9f593c43fc75d90a81a5ae7d6217f0a5a1ac54c87c86a967af51b0ef5956100f
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "a check that last ran in an earlier cycle of QA shows as not yet run, with each of its runs among the earlier ones"
+        body: 8ebf76851d76f13a901523269b4d3e2c6a11d677a586c52f5511d9de510b87dd
   - node: 01a2377e-15f0-72f6-894d-85ce816f0330
     reviewed: bd92e39ef736eba486fa2a7230bc5909ec497fb1af7a563bded6c8b89427cbdd
     tests:
@@ -46971,6 +46989,12 @@ links:
       - file: "crates/loft-cli/tests/yard/assembly/skill.rs"
         name: "the_assembly_skill_tells_the_agent_to_summarize_each_run_of_qa_naming_the_tests_that_failed"
         body: 6982dce167b523b83975a7f7cde2caab386d334f1cf32becf8cec62fef54aa9a
+  - node: 01a2794c-65dc-75d3-a01e-a9aff16002a4
+    reviewed: 1e88daad194c2efb331262bbd8d5f65f3a93b7d1b12d54162be917579d98430b
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/skill.rs"
+        name: "the_assembly_skill_tells_the_agent_to_run_each_check_again_every_time_the_assembly_comes_back_to_qa"
+        body: cc6a70546a35c73dad9f683dea709a9972cb8aef71500fb3d6d2be1279ebf158
   - node: 01a23bef-c2ac-7592-a205-ee9b50755980
     reviewed: 7466f031b5e1b9b36a5e51ef43e65fd8bbfe16cb1fb87515c5c3d9a777e49f35
     tests:
@@ -46988,7 +47012,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/skill.rs"
         name: "the_assembly_skill_tells_the_agent_to_send_the_ship_request_only_once_qa_passes_with_no_open_issue"
-        body: fb02e568ef414534273e78b4d943cc35aca246edf8b11968aa447cc70c89c15b
+        body: 9ef723e2c0a89992a8d9e4c3b7b30679ca8a371a149caa600597416c7416d389
   - node: 01a2377e-15ef-72f6-a525-6cfa6b845f4d
     reviewed: 95970cf70a460aea62702af7db98897bb4ce56d75533b1d59938c2432ad8dd29
     tests:
@@ -47012,7 +47036,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/guidance/skill.rs"
         name: "the_assembly_skill_lists_for_each_gate_s_block_its_gate_its_text_and_what_stands_before_it_is_sent"
-        body: c517b087f04050f98058f05b2c95d116068512743c49276eccb72b9e01471e19
+        body: d6d0d078f0eca5b9b55b3f4083c05d5ae52fbed65a491b6283308f8b7c070d0c
   - node: 01a278f2-4c35-7293-b39e-09c3058dc09c
     reviewed: 66faac45111adc2f73e0caf4bf3e7b952d497626fce204d9c97a6a618ac3290f
     tests:

@@ -43,7 +43,13 @@ fn at_qa_the_brief_says_what_the_ship_request_waits_for() {
     let said = (text.lines())
         .find(|line| line.contains("The ship request waits for"))
         .unwrap_or_else(|| panic!("{text}"));
-    for each in ["`checks`", "`trace` view", "this cycle", "open issue"] {
+    for each in [
+        "`checks` QA declares",
+        "passing at its last run in this cycle of QA",
+        "`trace` view recorded in this cycle",
+        "open issue",
+        "A run in an earlier cycle does not count",
+    ] {
         assert!(said.contains(each), "{each}: {said}");
     }
 }

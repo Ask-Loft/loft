@@ -1891,7 +1891,7 @@
           }
         },
         "qa": {
-          "description": "Where the Assembly reached QA: each check declared there with its last run there, the issues still open, and QA's proof",
+          "description": "Where the Assembly reached QA: each check declared there with its last run in QA's last cycle, the issues still open, and QA's proof",
           "type": "object",
           "additionalProperties": false,
           "required": [
@@ -1914,11 +1914,11 @@
                     "type": "string"
                   },
                   "run": {
-                    "description": "The key of its last run at QA",
+                    "description": "The key of its last run in QA's last cycle, where it ran in it",
                     "type": "string"
                   },
                   "passed": {
-                    "description": "Whether its last run at QA ended with the exit code 0; one interrupted or running counts as failed",
+                    "description": "Whether its last run in QA's last cycle ended with the exit code 0; one interrupted or running counts as failed, and so does none",
                     "type": "boolean"
                   }
                 }
@@ -2006,7 +2006,7 @@
                         "type": "string"
                       },
                       "passes": {
-                        "description": "Whether tests are linked to it, no rule is reported of it, and every check declared at QA passed on its last run there",
+                        "description": "Whether tests are linked to it, no rule is reported of it, and every check declared at QA passed on its last run in QA's last cycle",
                         "type": "boolean"
                       }
                     }
