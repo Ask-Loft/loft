@@ -4,7 +4,7 @@
 
 import { expect, test } from '@playwright/test';
 
-import { atEpoch, address, answerInTerminal, unmeasuredCodexTotals, postAsMod, read, sendAs, setup, since, withdraw, write, unservedAddress, otherAddress, writeOther, writeUnserved } from './yard.js';
+import { atEpoch, address, answerInTerminal, unmeasuredCodexTotals, postAsMod, read, repositoryOf, sendAs, setup, since, withdraw, write, unservedAddress, otherAddress, writeOther, writeUnserved } from './yard.js';
 
 /** Live changes reach an open page within this many milliseconds. */
 const LIVE = 2000;
@@ -57,6 +57,11 @@ function foldOf(page, id) {
 async function chooseStage(page, id) {
   await page.locator(`#row-${id} .stage-choose`).click();
   await expect(page.locator(`.stage-pane #block-${id}`)).toBeVisible();
+}
+
+/** The page's title with the first tree's Yard Log shown and `waiting` blocks waiting on the person. */
+function titled(waiting) {
+  return `${waiting ? `(${waiting}) ` : ''}${setup.branch} · Yard`;
 }
 
 test('in the list, the active stage is open to its blocks and the planned one folded, and the person folds and opens each', async ({ page }) => {
@@ -305,13 +310,6 @@ test('the splitter narrows and widens the list by the keyboard and by a drag, an
   if (await waitingModal(page).isVisible()) await closeWaiting(page);
   expect((await box(list)).width).toBe(start + 44);
   await page.evaluate(() => localStorage.removeItem('yard.split'));
-});
-
-test('choosing a listed branch opens its Yard Log at its own address', async ({ page }) => {
-  await page.goto(setup.url);
-  await page.locator('.log-item a', { hasText: setup.branch }).first().click();
-  await expect(page.locator('#log-title')).toBeVisible();
-  expect(new URLSearchParams(new URL(page.url()).hash.slice(1)).get('tree')).toBe(setup.tree);
 });
 
 test('a diagram is drawn from the vendored Mermaid, and one that does not parse shows its source', async ({ page }) => {
@@ -775,14 +773,14 @@ test('a fold the person toggled stays so through a change and after a reload, an
 
 test('an answer given in Claude Code shows within 2 seconds, and the count of what waits changes with it', async ({ page }) => {
   await page.goto(address());
-  await expect(page).toHaveTitle('(1) Yard');
+  await expect(page).toHaveTitle(titled(1));
   answerInTerminal([{ block: 'q1', labels: ['Top'] }]);
   const card = page.locator('#block-q1');
   await expect(card.locator('.answer-text')).toHaveText('Top', { timeout: LIVE });
   await expect(card.locator('.answer .byline')).toContainText('in the terminal');
-  await expect(page).toHaveTitle('Yard', { timeout: LIVE });
+  await expect(page).toHaveTitle(titled(0), { timeout: LIVE });
   ask('q2', 'Which color?');
-  await expect(page).toHaveTitle('(1) Yard', { timeout: LIVE });
+  await expect(page).toHaveTitle(titled(1), { timeout: LIVE });
 });
 
 test('the page sends every answer of a submission at once, and shows them given on the page', async ({ page }) => {
@@ -821,19 +819,19 @@ test('the page shows the first answer with the channel it came from', async ({ p
 test('the page shows a block approved once the person approves it, and the count of what waits changes', async ({ page }) => {
   approval('ship', 'Ship it');
   await page.goto(address());
-  await expect(page).toHaveTitle('(1) Yard');
+  await expect(page).toHaveTitle(titled(1));
   await page.locator('#approve-ship').click();
   await expect(page.locator('#block-ship .verdict-word')).toHaveText('Approved', { timeout: LIVE });
   await expect(page.locator('#block-ship .outcome')).toContainText('on the page');
-  await expect(page).toHaveTitle('Yard', { timeout: LIVE });
+  await expect(page).toHaveTitle(titled(0), { timeout: LIVE });
 });
 
 test('the count of what waits changes within 2 seconds of a submission being withdrawn', async ({ page }) => {
   const key = approval('varnish', 'Varnish it');
   await page.goto(address());
-  await expect(page).toHaveTitle('(1) Yard');
+  await expect(page).toHaveTitle(titled(1));
   withdraw(key);
-  await expect(page).toHaveTitle('Yard', { timeout: LIVE });
+  await expect(page).toHaveTitle(titled(0), { timeout: LIVE });
 });
 
 test('a choice the person made and did not send is kept through a reload of the page', async ({ page }) => {
@@ -878,12 +876,11 @@ test('a Yard Log opened in another tree the page server serves shows in the list
   const registered = await postAsMod('/api/register', { tree: setup.other.cwd });
   expect(registered.status).toBe(200);
   await page.goto(address());
-  await expect(page.locator('.trees > .repository')).toHaveCount(2, { timeout: LIVE });
-  // The other tree is its repository's main worktree, named once, by the repository's heading.
-  const other = page.locator(`.repository:has(> h2[title="${setup.other.cwd}"]) .log-item`);
+  await expect(repositoryOf(page, setup.tree)).toBeVisible();
+  const other = repositoryOf(page, setup.other.cwd);
   await expect(other).toHaveCount(0);
   writeOther([{ id: 'docs', kind: 'stage', title: 'Write the docs', status: 'active' }]);
-  await expect(other).toHaveCount(1, { timeout: LIVE });
+  await expect(other.locator('.log-item')).toHaveCount(1, { timeout: LIVE });
 });
 
 test('after a rejection on the page, a rejection in another tree’s Yard Log and one back in the first are each recorded', async ({ page }) => {
@@ -1007,26 +1004,6 @@ async function box(locator) {
   if (!found) throw new Error('nothing drawn');
   return found;
 }
-
-test('the inherited Yard Logs are folded beneath their count under the repository, listed when opened, filtered, and kept open', async ({ page }) => {
-  await page.goto(address());
-  const fold = page.locator('#side details.inherited');
-  await expect(fold.locator('summary')).toHaveText('Inherited (2)');
-  await expect(fold).not.toHaveAttribute('open', '');
-  await expect(page.locator('#side .log-item.is-inherited')).toHaveCount(0);
-  await fold.locator('summary').click();
-  const items = fold.locator('.log-item.is-inherited');
-  await expect(items).toHaveCount(2);
-  await fold.locator('.inherited-filter').fill('LAMP');
-  await expect(items).toHaveCount(1);
-  await expect(items.locator('.branch')).toHaveText('old/lamp');
-  await page.reload();
-  await expect(fold).toHaveAttribute('open', '');
-  await expect(items).toHaveCount(2);
-  await items.locator('a', { hasText: 'old/desk' }).click();
-  await expect(page.locator('#log-title')).toHaveText('old/desk');
-  await page.evaluate(() => localStorage.removeItem('yard.inherited'));
-});
 
 test('the sidebar runs down the window’s left from top to bottom, on a ground of its own, and stays while the Yard Log scrolls', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 400 });

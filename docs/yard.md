@@ -59,6 +59,10 @@ VPN connects, becomes available within seconds.
 - **What waits on you** comes first, across every branch. Inside a branch's Yard Log it opens in
   a panel along the bottom, over a page that stays live, so you can read the log while you
   consider a plan or a question.
+- **The list of sessions** lies beneath it, folded by repository. Each repository says how many of
+  its sessions run and how many answers it waits for; open it to see them, the running ones first,
+  each with its total time and an Assembly with its station. The browser tab is named after the one
+  you have open.
 - **A branch's Yard Log** is drawn as a timeline of its stages, from the work done through the
   stage in hand to the stages still planned. Every earlier version of a block is kept and can be
   opened.

@@ -7,7 +7,7 @@
 use std::collections::BTreeMap;
 
 use crate::actor::act::{Actor, Agent, Time};
-use crate::log::YardLog;
+use crate::log::{Root, YardLog};
 use crate::query;
 use crate::record::assembly::{Assembly, Cycle};
 use crate::record::line::StationId;
@@ -90,26 +90,33 @@ impl Standing<'_> {
     }
 }
 
-/// Each Act by an agent that the Yard Log `log` holds, with that agent.
-fn agent_acts(log: &YardLog) -> impl Iterator<Item = (&Agent, Time)> {
-    let acts = log.root.acts.iter().chain(&log.root.arriving);
-    acts.chain(std::iter::once(&log.root.opened))
+/// Each Act by an agent that the Yard Log whose root is `root` holds, with that agent.
+fn agent_acts(root: &Root) -> impl Iterator<Item = (&Agent, Time)> {
+    let acts = root.acts.iter().chain(&root.arriving);
+    acts.chain(std::iter::once(&root.opened))
         .filter_map(|act| match &act.actor {
             Actor::Agent(agent) => Some((agent, act.at)),
             Actor::Person { .. } => None,
         })
 }
 
-/// The agents of the Assembly whose Yard Log is `log`, one for each session whose Acts it holds,
-/// in the order of their host and session.
-fn sessions(log: &YardLog) -> Vec<&Agent> {
+/// The agents that wrote the Yard Log whose root is `root`, one for each session whose Acts it
+/// holds, in the order of their host and session.
+#[must_use]
+pub fn sessions(root: &Root) -> Vec<&Agent> {
     let mut found: BTreeMap<(&str, &str), &Agent> = BTreeMap::new();
-    for (agent, _) in agent_acts(log) {
+    for (agent, _) in agent_acts(root) {
         found
             .entry((agent.host.as_str(), agent.session.as_str()))
             .or_insert(agent);
     }
     found.into_values().collect()
+}
+
+/// When an agent last wrote the Yard Log whose root is `root`, where one ever did.
+#[must_use]
+pub fn acted(root: &Root) -> Option<Time> {
+    agent_acts(root).map(|(_, at)| at).max()
 }
 
 /// Where the Assembly whose Yard Log is `log` stands, or none for a plain Yard Log.
@@ -139,8 +146,8 @@ pub fn standing(log: &YardLog, on_base: bool) -> Option<Standing<'_>> {
         cycle,
         state,
         waiting,
-        sessions: sessions(log),
-        acted: agent_acts(log).map(|(_, at)| at).max(),
+        sessions: sessions(&log.root),
+        acted: acted(&log.root),
         interrupted: None,
     })
 }

@@ -3,23 +3,13 @@
 //! as paused by an interruption since the last of them was heard. The next command an agent runs
 //! on it records the interruption, with its start, its end and its session, and records it once.
 
-use serde_json::{Map, Value, json};
+use serde_json::{Value, json};
 use software_plant::Clock;
 
 use crate::common::EPOCH;
 use crate::common::served::Served;
 use crate::common::yard::{EPOCH_TEXT, Yard, document};
 use crate::yard::assembly::{assembly, started};
-
-/// Records each of `sessions` as heard at its time, as the page server records its mod's beat.
-fn heard(yard: &Yard, sessions: &[(&str, &str)]) {
-    let home = yard.scratch.home().join(".yard");
-    std::fs::create_dir_all(&home).unwrap();
-    let heard: Map<String, Value> = (sessions.iter())
-        .map(|(session, at)| ((*session).to_owned(), json!(at)))
-        .collect();
-    std::fs::write(home.join("sessions.json"), Value::Object(heard).to_string()).unwrap();
-}
 
 /// The Assembly as a read gives it to the person, whom no agent calls for.
 fn read_by_the_person(yard: &Yard) -> Value {
@@ -30,7 +20,7 @@ fn read_by_the_person(yard: &Yard) -> Value {
 /// later.
 fn unheard_for(seconds: u64) -> Yard {
     let mut yard = started();
-    heard(&yard, &[("s1", EPOCH_TEXT)]);
+    yard.heard(&[("s1", EPOCH_TEXT)]);
     yard.clock = Clock::fixed(EPOCH + seconds);
     yard
 }
@@ -58,7 +48,7 @@ fn an_assembly_one_of_whose_agents_was_heard_in_the_last_60_seconds_reads_as_at_
         json!([{"id": "n", "kind": "note", "stage": "order", "title": "N", "markdown": "N."}]);
     let written = yard.write("s2", &note.to_string(), &[]);
     assert_eq!(written["outcome"], "written", "{written}");
-    heard(&yard, &[("s1", EPOCH_TEXT), ("s2", "2026-01-01T00:00:30Z")]);
+    yard.heard(&[("s1", EPOCH_TEXT), ("s2", "2026-01-01T00:00:30Z")]);
     yard.clock = Clock::fixed(EPOCH + 89);
     assert_eq!(read_by_the_person(&yard)["state"], "at work");
     yard.clock = Clock::fixed(EPOCH + 90);

@@ -12,13 +12,13 @@ import {
   RESUMES_ON_PROMPT,
   RESUMES_ON_SESSION,
   controlsOf,
-  listedAssembly,
   stationsOf,
 } from '../../../yard-page/assembly/assembly.js';
 import { assemblyHead } from '../../../yard-page/assembly/head.js';
 import { assemblyLine } from '../../../yard-page/assembly/line.js';
 import { assemblyView } from '../../../yard-page/assembly/record.js';
-import { assemblyName, standingWords, treeList } from '../../../yard-page/shell/trees.js';
+import { listedAssembly } from '../../../yard-page/shell/listing.js';
+import { assemblyName, repositoryList } from '../../../yard-page/shell/repositories.js';
 import { MAIN, PERSON, log, stage } from '../fixtures.js';
 
 beforeEach(() => {
@@ -153,27 +153,46 @@ test("the list leads an Assembly's key to the tree and the branch that hold it",
   assert.equal(listedAssembly(listing([]), 'key-feat/two'), null);
 });
 
-test("a tree's Assemblies are listed above its plain Yard Logs, each by its name and where it stands", () => {
-  const list = treeList(
+test('an Assembly that several trees of a repository hold is listed once, and opens in the tree on its branch, else in the main worktree', () => {
+  const carried = { ...entry('feat/two', { state: 'at work' }), inherited: true };
+  const held = (/** @type {any[]} */ ...trees) => ({
+    repositories: [{ repository: '/work/shelf', inherited: 0, trees: trees.map(([tree, main, its]) => ({ tree, main, branch: 'b', logs: [], assemblies: [its] })) }],
+  });
+  const own = held(['/work/other', false, carried], ['/work/shelf', true, carried], ['/work/two', false, entry('feat/two', { state: 'at work' })]);
+  assert.equal(repositoryList(own, null).querySelectorAll('.assembly-item').length, 1);
+  assert.equal(listedAssembly(own, 'key-feat/two')?.tree, '/work/two');
+  const merged = held(['/work/other', false, carried], ['/work/shelf', true, carried]);
+  assert.equal(repositoryList(merged, null).querySelectorAll('.assembly-item').length, 1);
+  assert.equal(listedAssembly(merged, 'key-feat/two')?.tree, '/work/shelf');
+});
+
+test('the Assemblies a repository holds are listed with its plain Yard Logs, each by its name, its state and its station', () => {
+  const list = repositoryList(
     listing([
       entry('feat/at-work', { state: 'at work', stationTitle: 'Order' }),
       entry('feat/waits', { state: 'waits on you', stationTitle: 'Specify', waiting: 2 }),
       entry('feat/paused', { state: 'paused', stationTitle: 'Build', pausedBy: 'interruption' }),
       entry('feat/held', { state: 'paused', stationTitle: 'QA', pausedBy: 'person' }),
-      entry('feat/shipped', { state: 'shipped' }),
-      entry('feat/dropped', { state: 'dropped' }),
+      entry('feat/shipped', { state: 'shipped', stationTitle: 'Ship' }),
+      entry('feat/dropped', { state: 'dropped', stationTitle: 'Build' }),
     ]),
     null,
   );
-  const tree = list.querySelector('.worktree');
-  const items = [...tree.querySelectorAll('.assembly-item')];
+  const items = [...list.querySelectorAll('.repository > .logs > .assembly-item')];
   assert.deepEqual(
-    items.map((item) => item.querySelector('.standing').textContent),
-    ['Order · at work', 'Specify · waits on you', 'Build · paused by an interruption', 'QA · paused by you', 'shipped', 'dropped'],
+    items.map((item) => [item.querySelector('.standing').textContent, item.querySelector('.item-station')?.textContent ?? null]),
+    [
+      ['at work', 'Order'],
+      ['waits on you', 'Specify'],
+      ['paused by an interruption', 'Build'],
+      ['paused by you', 'QA'],
+      ['shipped', null],
+      ['dropped', null],
+    ],
   );
   assert.equal(items[1].querySelector('.waiting-count').textContent, '2');
-  assert.ok(tree.querySelector('.assemblies + .logs'), 'the plain Yard Logs follow the Assemblies');
-  assert.equal(tree.querySelectorAll('.logs .log-item').length, 1);
+  const plain = [...list.querySelectorAll('.repository > .logs > .log-item')];
+  assert.deepEqual(plain.map((item) => [item.querySelector('.item-name').textContent, item.querySelector('.item-station')]), [['main', null]]);
   assert.deepEqual(parse(items[0].querySelector('a').getAttribute('href')), {
     assembly: 'key-feat/at-work',
     station: undefined,
@@ -187,17 +206,16 @@ test("a tree's Assemblies are listed above its plain Yard Logs, each by its name
 test('an Assembly whose branch its tree is not on reads as where it stands on that branch, with no number of answers', () => {
   const off = { ...entry('feat/shelf', { state: 'waits on you', stationTitle: 'Specify', waiting: 5 }), inherited: true };
   const on = entry('feat/here', { state: 'waits on you', stationTitle: 'Order', waiting: 1 });
-  const items = [...treeList(listing([off, on]), null).querySelectorAll('.assembly-item')];
-  assert.equal(items[0].querySelector('.standing').textContent, 'Specify · waits on you on feat/shelf');
+  const items = [...repositoryList(listing([off, on]), null).querySelectorAll('.assembly-item')];
+  assert.equal(items[0].querySelector('.standing').textContent, 'waits on you on feat/shelf');
   assert.ok(!items[0].querySelector('.waiting-count'), 'no number of answers the page cannot take');
-  assert.equal(items[1].querySelector('.standing').textContent, 'Order · waits on you');
+  assert.equal(items[1].querySelector('.standing').textContent, 'waits on you');
   assert.equal(items[1].querySelector('.waiting-count').textContent, '1');
 });
 
 test('a labeled Assembly is named by its label before its name, and one without by its name and short key', () => {
   assert.equal(assemblyName({ name: 'Shelf', short: 'abc123', label: 'A-3' }), 'A-3 Shelf');
   assert.equal(assemblyName({ name: 'Shelf', short: 'abc123' }), 'Shelf abc123');
-  assert.equal(standingWords({ state: 'waits on you', stationTitle: 'Specify', waiting: 1 }), 'Specify · waits on you');
 });
 
 test("the line draws each station with where it stands, its cycles and the returns to it, and each gate where it stands", () => {

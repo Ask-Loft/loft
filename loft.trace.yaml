@@ -32060,7 +32060,7 @@ links:
         body: f4b0e34639dcd18c71647a946d27b94640b3a0757b5de25c8fcd71e87dda89ca
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/assembly.test.js"
         name: "a labeled Assembly is named by its label before its name, and one without by its name and short key"
-        body: f71e5a768fe8d4c4d18f713876ca9806b7dd23f5a932745ee91120a63e09f462
+        body: 0c956189f03abed223636756fb7bfccc15933f06c871fb2eb98a212ea7bb4cf2
   - node: 01a23be9-04b6-7011-83c3-f80d9f3400c2
     reviewed: 93baed6a4532d265c78f93b54bf8cc8023c287994be2a488b642c5af0f964d38
     tests:
@@ -32138,7 +32138,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/stopping/interrupted.rs"
         name: "an_assembly_one_of_whose_agents_was_heard_in_the_last_60_seconds_reads_as_at_work"
-        body: ffaa59b85acbc96e0aea031591404223982fcc63d4d9566051caebd619e32ab9
+        body: 39ad80242d8e0bb0e9a337f6121048472cff1d15957364026656bf090bb834b8
       - file: "crates/yardlog/tests/assembly/pause.rs"
         name: "an_assembly_at_work_whose_agents_all_went_unheard_reads_as_paused_by_an_interruption_since_the_last_was_heard"
         body: 236854c95d6d20e852deb1a92f24592088c137a31b3dd0c7ba849bfe53c8cc53
@@ -32180,7 +32180,7 @@ links:
         body: 2b0fbb84328ef9b53657b23da53e1e19f1217a832d7187893c4b08df9ed7904a
       - file: "crates/loft-cli/tests/yard/assembly/stopping/interrupted.rs"
         name: "an_assembly_one_of_whose_agents_was_heard_in_the_last_60_seconds_reads_as_at_work"
-        body: ffaa59b85acbc96e0aea031591404223982fcc63d4d9566051caebd619e32ab9
+        body: 39ad80242d8e0bb0e9a337f6121048472cff1d15957364026656bf090bb834b8
   - node: 01a23be9-04b6-7011-83c3-f81e0eec6eb1
     reviewed: b650c58e49c4b3386d76967dce6427a24990e46203e13cdd2fc3f70fa10d2fc4
     tests:
@@ -34988,7 +34988,7 @@ links:
     tests:
       - file: "crates/loft-cli/yard-page-tests/browser/page.spec.js"
         name: "the page shows a block approved once the person approves it, and the count of what waits changes"
-        body: 874db02fcbffec2b6a552d538dd378f53ba85a808792c949795c60f0e467af25
+        body: 77e2a9ff7a82843a1b2d003f93adf0c2e41e62cee14781005ee2f2e2dc3eb761
   - node: 01a1a86a-2483-76c7-894e-d32891589f53
     reviewed: 063ab0e04bf642ee929a53b93551cf0384b3c6708d0486f06f386570b2cbc561
     tests:
@@ -37883,49 +37883,172 @@ links:
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/shell/trees.test.js"
         name: "each repository is named by the top of its main worktree"
-        body: e25d54ecdd354fdc428f24902648e48278bd3f9320f9a90e13dbe340324420f7
+        body: c71fe927d859056969d159ffaef24276b02a6cd9facf5be4c45f4cfd49eedc31
       - file: "crates/loft-cli/tests/yard/serve/page_data.rs"
         name: "the_listing_marks_a_repository_s_main_worktree_and_no_linked_one"
         body: bcb07150dc2cd8dca82574e763f36e2c404f81afaf842e471b69e8997ea886e6
+  - node: 01a27981-1093-74cb-9895-93881c997261
+    reviewed: 31a764fdce217f2c221c5f483d3683f8e2d37a9ec0165dfcc326d04a230729a0
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/shell/repositories.test.js"
+        name: "a repository’s Yard Logs are folded until the person opens it, and the browser keeps which are open"
+        body: 5b945995dfdbe35a01e16ba6b84c25706a967951b764d524da08245ddefb2198
+      - file: "crates/loft-cli/yard-page-tests/browser/repositories.spec.js"
+        name: "a repository shows its Yard Logs once the person opens it, each with its total time, and is open again after a reload"
+        body: 689606f26bc9cfcb256a59061e150060335716ee50611292aa658bf3d0e7e255
+  - node: 01a27981-1093-74cb-9895-93896a823058
+    reviewed: 6e6653ede56169f930e1e79cbe3eb448b644197ba6bc9fe021d999d978d92834
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/shell/repositories.test.js"
+        name: "a repository’s head gives its name, the directory it lies in, the number of Yard Logs running and the count that waits"
+        body: c27abb391ffc5b8b8e211a52585828e12c741882fd6215bde560a8f1cc75bb77
+  - node: 01a27981-1093-74cb-9895-938a85771f37
+    reviewed: fc6aa33b45248743cff22ffd8a278cb8bdc81ca2c63cedf4ff7bf9d543ba35cc
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/shell/repositories.test.js"
+        name: "a repository whose trees hold no Yard Log has no block"
+        body: 78e3d52965e82b5cb8c4d3a83fbc0dc01ddb431ea5a65279d6cec30e6ec7691a
+  - node: 01a27981-1093-74cb-9895-938b9efbb8ec
+    reviewed: bc33b33c2f1243893e2b85d3681fafa3184986ea314343e082d4553a5d35d79e
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/shell/repositories.test.js"
+        name: "the block of the repository that holds the Yard Log shown is marked, folded or open"
+        body: 4bbd793c2227085b44b0c3b4e3e211ef3f5f377a45adddd6fb14a29852b078a2
   - node: 01a1660b-dd8a-760c-ade4-a7dfa7044f96
     reviewed: 256780821b92fd9294568433f50bce02cf013a0005b2288104b39d4c67e9a982
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/shell/trees.test.js"
         name: "a repository’s main worktree, whose folder is the repository’s own, is named once"
-        body: 37e372e0f2823022ea1fe699a6ae98bc0b2b18367402f80338bbb2ea6d08982c
+        body: 974d875d295f23a657d951fe748804bbcf2338d68d339ab68eac5c2cde8d753f
   - node: 01a1646f-546d-7042-befd-eb24d506d9d2
-    reviewed: d9224ecea17090955c800a0023787e38211d572d365661d4a91e5353784334ad
+    reviewed: 87ac70791bcd94bc16b9df33105fbfa752415cc901cee56fe7829218ee603c27
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/shell/trees.test.js"
-        name: "each listed branch shows its worktree, its name, its title and the count of blocks that wait on the person"
-        body: 764e3720e7d1569756e6127fac27b00de25d61ad4d99c48fa6cfc62bd3cd1e2c
+        name: "each listed Yard Log shows its title, or its branch where its title says no more, and gives its branch and worktree to the pointer"
+        body: 5abd8d37fc4bcea884bd9eeb1b91e70f6cb7447786dae13217b918dda1eef0d3
   - node: 01a1646f-546d-7042-befd-eb25f7e1f2d7
     reviewed: 189b8854422bc6832ad84ad55ab49db8cf711387b8e7c984180d860507a01771
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/shell/trees.test.js"
-        name: "each listed branch shows its worktree, its name, its title and the count of blocks that wait on the person"
-        body: 764e3720e7d1569756e6127fac27b00de25d61ad4d99c48fa6cfc62bd3cd1e2c
+        name: "each listed branch gives the count of its blocks that wait on the person"
+        body: 0df8d2e49939b406b6d7560f324b19c6354a0433e660178271109eb870250deb
   - node: 01a1646f-546d-7042-befd-eb26bca8ff00
     reviewed: 9cfff6b9171a7574879ca052aa49d043c9521f23117c3b3b72894c2c69e00e2a
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/shell/trees.test.js"
         name: "a closed Yard Log is listed as closed, and an inherited one as inherited"
-        body: af263aebe08b6512788445e81e88ede3bde4ba6a7df67f1eabef3bce5a689905
+        body: 51f7dd5454c3d1e9eac3ff9cb9cd938b7f6102d05709132319861c5f2de820c5
   - node: 01a1646f-546d-7042-befd-eb2740b8a1ba
     reviewed: 6576fb2ea87de71c8b68934ce0fa7a7e05e8186e2d49a187c4567c9519934758
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/shell/trees.test.js"
         name: "choosing a listed branch opens its Yard Log at an address of its own that names its tree and branch"
-        body: 69d7fa9cd1a626a264eeb6aac42ebbb8c60fe94105904a692d667ede368cd5d0
-      - file: "crates/loft-cli/yard-page-tests/browser/page.spec.js"
+        body: 650d4c70e460a663712c333a53206831fcd92d159b54fa13a3b5cb9fa92d80fa
+      - file: "crates/loft-cli/yard-page-tests/browser/repositories.spec.js"
         name: "choosing a listed branch opens its Yard Log at its own address"
-        body: 38115826f9dec0d08d0ef6a47db318cd2e23f761527bd2b169a99c4a7f6aa28b
+        body: 71507f96f5bfd4cdbd168ab83c6433de735d08cef7c463e91479bf87ab9cda79
   - node: 01a16827-8a6d-74e8-a5d2-6fa1ea625f7d
     reviewed: 19112d1c4fcaa976848a6920e29c59eff17b50c02ecab32d02fd42706031f989
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/shell/trees.test.js"
         name: "with Yard Logs listed and none chosen, the page asks to choose one from the list"
         body: c4f7320ba41edd01a995e6216702c43bd6bf80a66d0df90e6f7fe86c6666537c
+  - node: 01a27981-1093-74cb-9895-938da05cd9eb
+    reviewed: 73af55d836c23613936ea6f2696069d391d63f80182e64f43973d8d68e47424f
+    tests:
+      - file: "crates/loft-cli/tests/yard/serve/trees/running.rs"
+        name: "a_yard_log_has_a_running_session_while_one_that_wrote_it_was_heard_in_the_last_60_seconds"
+        body: 49ccd318a7ebff5a1edde8683c1261a80555f266b444de3fee7c18efcc4d4bd5
+      - file: "crates/loft-cli/tests/yard/serve/trees/running.rs"
+        name: "a_session_that_writes_a_yard_log_is_heard_by_that_change"
+        body: 39389f061f7c44b48ecd133e0832893a3b22e05294b1f55a0aebd15a77c7d209
+  - node: 01a27981-1093-74cb-9895-938ea349f2da
+    reviewed: 034840201b06041f5baca90e19e71d43d125c82126723966f436099e39391721
+    tests:
+      - file: "crates/loft-cli/tests/yard/serve/trees/running.rs"
+        name: "a_closed_yard_log_has_no_running_session_and_last_had_one_at_its_close"
+        body: da1ac4b4a7616cc48eef713d51b889113027869ff1878d71c894d21204fa8474
+      - file: "crates/loft-cli/tests/yard/serve/trees/running.rs"
+        name: "an_assembly_that_waits_on_the_person_runs_while_its_session_is_heard_and_a_paused_one_does_not"
+        body: ec3ac51e8a39db764b08d3fe59c2fe4fdbc1deb795e51c1b72fb4dd6b8ac043c
+  - node: 01a27991-a84f-73e3-8499-04b32ffc1668
+    reviewed: a9c8466a6ace4f504de7d2cb1ba4d511b00ec223655135a07cbdb76b8ed20a5e
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/shell/repositories.test.js"
+        name: "the Yard Logs with a running session come first, and the latest started first in each part"
+        body: 3eaeb2b61079d36d5b6f84bdc0e886e1a7874834c0bdfd0df81ab2c7613dad7c
+  - node: 01a27981-1093-74cb-9895-938f011aa7e6
+    reviewed: c47a38faa52f2892773da9f8a173c72f3f149f4ab6cf3554b656a5658440bfa3
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/shell/repositories.test.js"
+        name: "a Yard Log with a running session is marked as running"
+        body: 43d121a8b8aa3e068a807c8b4109ce83ca3ba66d770c1b8fc942fd3d9fa0972a
+  - node: 01a27991-a84f-73e3-8499-04b444bbc35f
+    reviewed: 36313e2cf2234361de7287c6018b2c004af397dbca82cc14120448a9ee1109a2
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/shell/repositories.test.js"
+        name: "at the right of each Yard Log stands its total time, beneath the station of an Assembly under way"
+        body: 730cdd394b0ae25a9918b42a6714e03f5be803d388cd8e74da1df1720f2f4ed7
+  - node: 01a27981-1093-74cb-9895-9391a3cf5be2
+    reviewed: e2d957155fb5977f6e40f988320975cf9f7064d2cf4c109b46cfad115388f44a
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/shell/repositories.test.js"
+        name: "the time of a running Yard Log grows to now where it stands, and that of one at rest stays"
+        body: 02159a21f5c6991d125365fa3bcb4f6398a1d9c36509ce524858e79fc806cb2f
+  - node: 01a27981-1093-74cb-9895-9392e9377e91
+    reviewed: 4557381042d5bb721374eeb375b8b93ac01dd9bb1bb515682bf8621685105416
+    tests:
+      - file: "crates/loft-cli/tests/yard/serve/trees/running.rs"
+        name: "a_yard_log_has_a_running_session_while_one_that_wrote_it_was_heard_in_the_last_60_seconds"
+        body: 49ccd318a7ebff5a1edde8683c1261a80555f266b444de3fee7c18efcc4d4bd5
+      - file: "crates/loft-cli/tests/yard/serve/trees/running.rs"
+        name: "a_closed_yard_log_has_no_running_session_and_last_had_one_at_its_close"
+        body: da1ac4b4a7616cc48eef713d51b889113027869ff1878d71c894d21204fa8474
+      - file: "crates/loft-cli/tests/yard/serve/trees/running.rs"
+        name: "an_assembly_that_waits_on_the_person_runs_while_its_session_is_heard_and_a_paused_one_does_not"
+        body: ec3ac51e8a39db764b08d3fe59c2fe4fdbc1deb795e51c1b72fb4dd6b8ac043c
+      - file: "crates/loft-cli/yard-page-tests/unit/shell/repositories.test.js"
+        name: "the time of a running Yard Log grows to now where it stands, and that of one at rest stays"
+        body: 02159a21f5c6991d125365fa3bcb4f6398a1d9c36509ce524858e79fc806cb2f
+  - node: 01a27981-1093-74cb-9895-93936400f35a
+    reviewed: a5ff813d6008362e5ce3dd69c1227670983aee7b5a9545ad3c877587fdd0c27d
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/shell/repositories.test.js"
+        name: "a total time of a day or more is given in days and hours"
+        body: 3e1758348991f0a0bbc569fd7a9742f659b029a9c26d4572f47fe68158a18bd0
+  - node: 01a27981-1093-74cb-9895-9394f0e80532
+    reviewed: a8f7fdc0d23bec81391ca0987ecd9cec25c84dde1419dba7dce9fca2bf7caa3e
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/assembly.test.js"
+        name: "the Assemblies a repository holds are listed with its plain Yard Logs, each by its name, its state and its station"
+        body: 8c62ad5b1628974856c30c4fa5cd31eb4822bec5635d48a968c6b40502008884
+  - node: 01a27981-1093-74cb-9895-9396db7a7b93
+    reviewed: 15b31985252d4ddfca31d9f50c845051ee470a30bb1504ff3abee9338252c32d
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/shell/trees.test.js"
+        name: "the page title names the Yard Log shown, by its Assembly’s name or else by its title, after the count"
+        body: 1edb79d53acab61a5ca02ad2662ba91eb21541cb7a3823eeaab85aa16170f85e
+      - file: "crates/loft-cli/yard-page-tests/browser/page.spec.js"
+        name: "the page shows a block approved once the person approves it, and the count of what waits changes"
+        body: 77e2a9ff7a82843a1b2d003f93adf0c2e41e62cee14781005ee2f2e2dc3eb761
+  - node: 01a27981-1093-74cb-9895-93975742108d
+    reviewed: 165367543757b4c0307b858f8278be7892deb4a903138c17ec04544f37290deb
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/shell/trees.test.js"
+        name: "with no Yard Log shown, the page title holds the count and the word Yard alone"
+        body: 265c69c4b54102419eb2e0156f71de34ba72267847e4e65ae4d61b44d49a3331
+  - node: 01a2797c-d9a4-7096-a3d8-f5012d25703b
+    reviewed: 27cfcb0d69bec542cf0c78113a6a4dca99f1e029fed39efff9cfdb740e5dee91
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/shell/trees.test.js"
+        name: "until the list is read, the sidebar says that the Yard Logs are loading, not that there is none"
+        body: ad42f16df656f12d038659b1964df9318526fac6073636bc728ffff1cc98184c
+  - node: 01a2797c-d9a4-7096-a3d8-f502ad5c386e
+    reviewed: bedce6a368c8f50f19ab500c8f6fd08564d8200241c974c63bf15aa1f1606ceb
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/shell/trees.test.js"
+        name: "until the list is read, the page asks for neither a session nor a choice from the list"
+        body: e07205b547bb671acf63c2c2799206d1e38d1dfb35c69e7db2bc9f11460f8d0a
   - node: 01a16827-8a6d-74e8-a5d2-6fa3517630a4
     reviewed: bd3f9eff7336b2d9c43242c5357a0df3378913e57abc09dac0a47730f6b22b4c
     tests:
@@ -37979,22 +38102,22 @@ links:
         body: 07dc39d8eb2fa5b927a9117f562ace8fe11e6fd29f36b0636f89106056383997
       - file: "crates/loft-cli/yard-page-tests/unit/shell/trees.test.js"
         name: "each tree lists only its current branch’s Yard Log, and the repository folds the inherited ones beneath their count"
-        body: 7df0a0713d57f48bb0203ac88aafd12977544060d8b722597a7eafb8b05514ac
-      - file: "crates/loft-cli/yard-page-tests/browser/page.spec.js"
+        body: 48c6ce046b150f3a2fc2a1b296d0dfab4f3e14a185f678be05c3a73bf1335deb
+      - file: "crates/loft-cli/yard-page-tests/browser/repositories.spec.js"
         name: "the inherited Yard Logs are folded beneath their count under the repository, listed when opened, filtered, and kept open"
-        body: 1d106f4c3cf0cb6cc8a422406a147ad582ac006d3a0066d99e3537f5c2df7681
+        body: e1f199fb80f5a8529d8cace3d4c52319d976502af6222fdeb73ff9889e11158f
   - node: 01a16920-dde7-743a-aadb-6553a3ec2a91
     reviewed: 59c70a5dd2ae068faf2caa0511445939d28249935c297e41bc5089f15ad63052
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/shell/trees.test.js"
         name: "each tree lists only its current branch’s Yard Log, and the repository folds the inherited ones beneath their count"
-        body: 7df0a0713d57f48bb0203ac88aafd12977544060d8b722597a7eafb8b05514ac
+        body: 48c6ce046b150f3a2fc2a1b296d0dfab4f3e14a185f678be05c3a73bf1335deb
       - file: "crates/loft-cli/yard-page-tests/unit/shell/trees.test.js"
         name: "opened, the fold lists the inherited Yard Logs 50 at a time, and the browser keeps it open"
-        body: 4130f6f57bf52839a003dbac73f0fab087dfa479dde22a37419291ebd5e43931
-      - file: "crates/loft-cli/yard-page-tests/browser/page.spec.js"
+        body: b09b05d126ed056b22e13c41725b3da9784ad56b15f87b92b9c773d80bc56e39
+      - file: "crates/loft-cli/yard-page-tests/browser/repositories.spec.js"
         name: "the inherited Yard Logs are folded beneath their count under the repository, listed when opened, filtered, and kept open"
-        body: 1d106f4c3cf0cb6cc8a422406a147ad582ac006d3a0066d99e3537f5c2df7681
+        body: e1f199fb80f5a8529d8cace3d4c52319d976502af6222fdeb73ff9889e11158f
   - node: 01a16920-dde7-743a-aadb-655415977acf
     reviewed: 735330e2c35a54a8ec8b50e74d40fce1cd4327c9442727ce660214df92080a4c
     tests:
@@ -38003,7 +38126,7 @@ links:
         body: 07dc39d8eb2fa5b927a9117f562ace8fe11e6fd29f36b0636f89106056383997
       - file: "crates/loft-cli/yard-page-tests/unit/shell/trees.test.js"
         name: "each tree lists only its current branch’s Yard Log, and the repository folds the inherited ones beneath their count"
-        body: 7df0a0713d57f48bb0203ac88aafd12977544060d8b722597a7eafb8b05514ac
+        body: 48c6ce046b150f3a2fc2a1b296d0dfab4f3e14a185f678be05c3a73bf1335deb
   - node: 01a16920-dde7-743a-aadb-6555b77571c9
     reviewed: 3574a7bd8f4d3dd6f6197b481b51f6288b4389083792aca976a20175fa78ef43
     tests:
@@ -38015,7 +38138,7 @@ links:
         body: eecb69c17f2ebf8d681c401daef49cc90a4bcf403d75e6ee7845f959ca37353a
       - file: "crates/loft-cli/yard-page-tests/unit/shell/trees.test.js"
         name: "opened, the fold lists the inherited Yard Logs 50 at a time, and the browser keeps it open"
-        body: 4130f6f57bf52839a003dbac73f0fab087dfa479dde22a37419291ebd5e43931
+        body: b09b05d126ed056b22e13c41725b3da9784ad56b15f87b92b9c773d80bc56e39
       - file: "crates/loft-cli/tests/yard/serve/trees/inherited.rs"
         name: "a_repository_s_inherited_yard_logs_are_given_a_page_at_a_time_filtered_by_branch_or_title"
         body: c8ad746177d7d9f7d4dd62c8cd5c6bf0117370b0264a10b9278e64a4a03a7d3a
@@ -38027,13 +38150,13 @@ links:
         body: eecb69c17f2ebf8d681c401daef49cc90a4bcf403d75e6ee7845f959ca37353a
       - file: "crates/loft-cli/yard-page-tests/unit/shell/trees.test.js"
         name: "the filter lists only the inherited Yard Logs whose branch or title holds its text, whatever its case"
-        body: c3c97b6a85b1176e8b47a3a71559c5cae5011832a6f41465ac7ba011aaaf5de2
+        body: 5c46cd53bf57708825060fbc1198c36e228230375081d223ac526fd0776fa1f4
       - file: "crates/loft-cli/tests/yard/serve/trees/inherited.rs"
         name: "a_repository_s_inherited_yard_logs_are_given_a_page_at_a_time_filtered_by_branch_or_title"
         body: c8ad746177d7d9f7d4dd62c8cd5c6bf0117370b0264a10b9278e64a4a03a7d3a
-      - file: "crates/loft-cli/yard-page-tests/browser/page.spec.js"
+      - file: "crates/loft-cli/yard-page-tests/browser/repositories.spec.js"
         name: "the inherited Yard Logs are folded beneath their count under the repository, listed when opened, filtered, and kept open"
-        body: 1d106f4c3cf0cb6cc8a422406a147ad582ac006d3a0066d99e3537f5c2df7681
+        body: e1f199fb80f5a8529d8cace3d4c52319d976502af6222fdeb73ff9889e11158f
   - node: 01a16920-dde7-743a-aadb-65570f7e95f9
     reviewed: 32a3984b972151b7a8e61e6af22f63a2460e1e0fba660be9d63ddc9ae22bd2b6
     tests:
@@ -38570,7 +38693,7 @@ links:
         body: 46ba888a72ca4de4ec58e7fdaebd2180dc1e6e40f74e2b61d2fbf17ac50d1356
       - file: "crates/loft-cli/yard-page-tests/browser/page.spec.js"
         name: "the page shows a block approved once the person approves it, and the count of what waits changes"
-        body: 874db02fcbffec2b6a552d538dd378f53ba85a808792c949795c60f0e467af25
+        body: 77e2a9ff7a82843a1b2d003f93adf0c2e41e62cee14781005ee2f2e2dc3eb761
   - node: 01a1a7e1-2b66-70b4-981e-7a921242b3f3
     reviewed: 6ec463e30371e7a30ea7edf0d6de1ef2a1da1fef799b98feb8a725fb790b7389
     tests:
@@ -39302,13 +39425,13 @@ links:
     tests:
       - file: "crates/loft-cli/yard-page-tests/browser/page.spec.js"
         name: "an answer given in Claude Code shows within 2 seconds, and the count of what waits changes with it"
-        body: 8f3cb31c6a2a2dd32dcc3d417c31a03753c871fc6fa51b3d588ea29e58962321
+        body: bbf391ef0a88a390cb38780c567b336fda889549700677d87e80a89480f6929e
   - node: 01a1646f-546d-7042-befd-eb5075712d1c
     reviewed: c642e8b75525866c4ac4718bbbb1bdb206ef0d148334cb35d22c8241b33ddb95
     tests:
       - file: "crates/loft-cli/yard-page-tests/browser/page.spec.js"
         name: "a Yard Log opened in another tree the page server serves shows in the list within 2 seconds"
-        body: 0b56d7ede8869bcee5000585218bd4635121b24cd3f7d7421ed2da9edcc8d474
+        body: ca1ccd022c5ebaed237412ce6eb1f36795accd4da858a5d0b15a67258914f168
   - node: 01a1646f-546d-7042-befd-eb5140658694
     reviewed: 1e2c80d37d8d6981f5730d55fab8b4f0bd2c9b1c28a7af964f364d3d5083b932
     tests:
@@ -39357,6 +39480,12 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/shell/change.test.js"
         name: "another Yard Log changing loads the listing and not the Yard Log shown"
         body: 6a4fbd4c9a28c14b91d314161a69f92fbc34bf845191063fc406f4077958a2e2
+  - node: 01a2798c-cc89-73d5-9a4f-a332ee21e054
+    reviewed: bb4f40efd88602bc51df97e6def545cbaeaa0b8deda0e2073210d1dc24bef327
+    tests:
+      - file: "crates/loft-cli/tests/yard/serve/trees/running.rs"
+        name: "a_session_that_starts_reaches_open_pages_within_six_seconds_with_no_change_to_a_yard_log"
+        body: 779a27db230f28223817c07c831c55fc6bb9a595f6740f27d159471b9046264e
   - node: 01a16920-ad17-71b2-ad0b-ba33eaff36a2
     reviewed: 932d7cfd01cc22c65eb6b7bbee1a9dd2f8cb67e73a9fc02822959b40933f0887
     tests:
@@ -39380,7 +39509,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/serve/trees/inherited.rs"
         name: "a_change_to_an_inherited_yard_log_reaches_open_pages_within_six_seconds"
-        body: 916b41ae0891b5cc37e82ea17344dcd3c7e76acb7e877a7b98cb04ad3ed2dee4
+        body: 32c19530a3577644ecba1b8531ba7b91c0d720ace912b2ca9e441ebd72996e90
   - node: 01a1646f-546d-7042-befd-eb57085a1ead
     reviewed: 7ca4a201916a9d2867f8a0bb74877f8a87f713db324ee8af7624230601b269db
     tests:
@@ -39764,13 +39893,13 @@ links:
     tests:
       - file: "crates/loft-cli/yard-page-tests/browser/page.spec.js"
         name: "an answer given in Claude Code shows within 2 seconds, and the count of what waits changes with it"
-        body: 8f3cb31c6a2a2dd32dcc3d417c31a03753c871fc6fa51b3d588ea29e58962321
+        body: bbf391ef0a88a390cb38780c567b336fda889549700677d87e80a89480f6929e
       - file: "crates/loft-cli/yard-page-tests/browser/page.spec.js"
         name: "the page shows a block approved once the person approves it, and the count of what waits changes"
-        body: 874db02fcbffec2b6a552d538dd378f53ba85a808792c949795c60f0e467af25
+        body: 77e2a9ff7a82843a1b2d003f93adf0c2e41e62cee14781005ee2f2e2dc3eb761
       - file: "crates/loft-cli/yard-page-tests/browser/page.spec.js"
         name: "the count of what waits changes within 2 seconds of a submission being withdrawn"
-        body: cea3e001221a5f274f7f2ac89012fdeee10e002c875236d2c8ee1db2dcf6bb0d
+        body: c99f2c8ce7a84b8b0073129348f498b77cece6e064b2425d796fa92f1a48f380
       - file: "crates/loft-cli/yard-page-tests/unit/shell/trees.test.js"
         name: "the page title gives the count of blocks that wait on the person"
         body: e3d7cc9af84f82f634f11ef386e77e053e4ac8832c6b88a8f13e8782ef4fe394
@@ -41431,35 +41560,35 @@ links:
         name: "above the line of an Assembly whose worktree is on another branch, the page says how to answer it, once"
         body: 048d33deb5319f8ff6cedd253afa1774beb1545aaaddccc63b7b2c2067726a52
   - node: 01a2377e-15f0-72f6-894d-85d7357f76e0
-    reviewed: bef5cf318a272fdb8ce25f710dfb085316ba1dfe772f23e384354eb9730cec68
+    reviewed: d579b94d0e5e5f01d134fdd6375c63381fca9cdc23666d41f095809adaa87f84
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/listed.rs"
         name: "an_assembly_at_work_is_listed_with_its_tree_by_its_name_and_its_station_apart_from_the_plain_logs"
         body: 504ff02e33f119b447503e83cf0b53b30b451e40ed95452b28eb3e4d6dda815b
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/assembly.test.js"
-        name: "a tree's Assemblies are listed above its plain Yard Logs, each by its name and where it stands"
-        body: b27722f968950bd7061342c3769d34b1db99f9d7c438e0436ff7c3ee3da58842
+        name: "the Assemblies a repository holds are listed with its plain Yard Logs, each by its name, its state and its station"
+        body: 8c62ad5b1628974856c30c4fa5cd31eb4822bec5635d48a968c6b40502008884
   - node: 01a2377e-15f0-72f6-894d-85d8c8bdbd70
-    reviewed: d02bfdb976a121b5962e01506fb4e9945fe49955cfa4633b5a25085fccebcdc8
+    reviewed: 8b8eb83c4fb1a572a241a3d5da381c4aea88f3c3b6943afe45b1d8b265f99e0e
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/listed.rs"
         name: "an_assembly_that_waits_on_the_person_lists_how_many_answers_it_waits_for"
         body: ff01dcd796a4b5d376b7f7f9da8bbe844346eba91c649184f2f5291ba9e3fd9b
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/assembly.test.js"
-        name: "a tree's Assemblies are listed above its plain Yard Logs, each by its name and where it stands"
-        body: b27722f968950bd7061342c3769d34b1db99f9d7c438e0436ff7c3ee3da58842
+        name: "the Assemblies a repository holds are listed with its plain Yard Logs, each by its name, its state and its station"
+        body: 8c62ad5b1628974856c30c4fa5cd31eb4822bec5635d48a968c6b40502008884
   - node: 01a24f98-deb6-741d-a518-b19e13a980c9
-    reviewed: d3612b391ed06b8724fa37927c7094caead40d888784ffffde015dd66e04227e
+    reviewed: 941a3b035765ff386773acba7ff4b7f92b67b34d04eb8aac528c35b5f0e5b621
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/assembly.test.js"
         name: "an Assembly whose branch its tree is not on reads as where it stands on that branch, with no number of answers"
-        body: 3e70b3291e856891daf2a7958c3002fb5d3ccc0b12d1a1367da8c599f2dcdf51
+        body: 824954143102d2efe5e3e091f6ca7b2286813c2a80603cf8a35325fcb0d91bfd
   - node: 01a23bef-c2ad-71e0-9353-cd53ca1f5f2e
-    reviewed: f2176edd93ed1ec91ee1a45a883ac5b54d63e6b110eb10e6cde1b6c5738c5e4a
+    reviewed: 07c89f805e6093f538ff7ade54d4ea990945d09638fdaf126f1c6cd61aa64af8
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/assembly.test.js"
-        name: "a tree's Assemblies are listed above its plain Yard Logs, each by its name and where it stands"
-        body: b27722f968950bd7061342c3769d34b1db99f9d7c438e0436ff7c3ee3da58842
+        name: "the Assemblies a repository holds are listed with its plain Yard Logs, each by its name, its state and its station"
+        body: 8c62ad5b1628974856c30c4fa5cd31eb4822bec5635d48a968c6b40502008884
       - file: "crates/loft-cli/tests/yard/assembly/stopping/interrupted.rs"
         name: "the_page_lists_an_assembly_whose_agents_all_went_unheard_as_paused_by_an_interruption"
         body: e64e49489cdd3ce9e747d1370c36643cae43c789d7cfe0808904d83f20c7ff85
@@ -41467,29 +41596,35 @@ links:
     reviewed: dfa3422d2c1514cc0d95e6dea6e244ca7e87f61e738d8cdc6e32c1421d354edb
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/assembly.test.js"
-        name: "a tree's Assemblies are listed above its plain Yard Logs, each by its name and where it stands"
-        body: b27722f968950bd7061342c3769d34b1db99f9d7c438e0436ff7c3ee3da58842
+        name: "the Assemblies a repository holds are listed with its plain Yard Logs, each by its name, its state and its station"
+        body: 8c62ad5b1628974856c30c4fa5cd31eb4822bec5635d48a968c6b40502008884
   - node: 01a23bef-c2ad-71e0-9353-cd540fb2d0b0
     reviewed: eec5359bd144f478bb7b7a0620dd5ccdb13ac3df15c9d765c3094039290ef12e
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/assembly.test.js"
         name: "a labeled Assembly is named by its label before its name, and one without by its name and short key"
-        body: f71e5a768fe8d4c4d18f713876ca9806b7dd23f5a932745ee91120a63e09f462
+        body: 0c956189f03abed223636756fb7bfccc15933f06c871fb2eb98a212ea7bb4cf2
   - node: 01a2377e-15f0-72f6-894d-85da2d6a3536
     reviewed: a3804a5477db904ba2f4d190542bab037d992de05918f476871b50ea07d6dde2
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/listed.rs"
         name: "the_assemblies_a_tree_holds_are_listed_whichever_branch_it_is_on_the_latest_started_first"
         body: 830b2aa40c39a5d4fdd9b0c3598cfdb899700f5972c2b4737bd6bf9ab88eb662
+  - node: 01a2798c-cc89-73d5-9a4f-a333d33bd4a7
+    reviewed: 16db6035ef01eea9c714b03661536ab17e26c0b528a994ef4eeb16244554323b
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/assembly.test.js"
+        name: "an Assembly that several trees of a repository hold is listed once, and opens in the tree on its branch, else in the main worktree"
+        body: 540e43ff50f82ea11537122d8227fc1472669883217a652d3cf9e9b3f4f08b43
   - node: 01a2377e-15f0-72f6-894d-85db35e3f486
-    reviewed: a67572799f604715058d2118dba9a703c22c8e341ba12433837b71fdc890cc83
+    reviewed: 709cec4ffaa9b6b32c389cea3292e88d09cd0e2666e7ae2465960c2ceb08c1ff
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/listed.rs"
         name: "an_assembly_at_work_is_listed_with_its_tree_by_its_name_and_its_station_apart_from_the_plain_logs"
         body: 504ff02e33f119b447503e83cf0b53b30b451e40ed95452b28eb3e4d6dda815b
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/assembly.test.js"
-        name: "a tree's Assemblies are listed above its plain Yard Logs, each by its name and where it stands"
-        body: b27722f968950bd7061342c3769d34b1db99f9d7c438e0436ff7c3ee3da58842
+        name: "the Assemblies a repository holds are listed with its plain Yard Logs, each by its name, its state and its station"
+        body: 8c62ad5b1628974856c30c4fa5cd31eb4822bec5635d48a968c6b40502008884
   - node: 01a2377e-15f0-72f6-894d-85dd23cb07ac
     reviewed: 93db4daa23b2cf0ca06d1294f94af98fe3e5f2171d17a41a08641f46aa3eff3c
     tests:
