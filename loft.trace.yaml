@@ -36345,6 +36345,24 @@ links:
       - file: "crates/loft-cli/yard-page-tests/browser/page.spec.js"
         name: "a choice the person made and did not send is kept through a reload of the page"
         body: 1c169df88baf94120e1a1b30ee2d986f1ae98666a8c3c4254efebf9af1b2b5d6
+  - node: 01a279a4-1855-7566-ae6f-e159e46ac114
+    reviewed: 4a184b84d938f8dbf165e0b2aa61de436e31cdc9c9e3c015fb9d9cd3015eb615
+    tests:
+      - file: "crates/loft-cli/tests/yard/serve/page_data.rs"
+        name: "a_page_that_connects_is_given_a_digest_of_the_page_files_the_same_from_each_server_that_serves_them"
+        body: 9ef2fa1bfba8f35eb3babeb924162e48c59c871113ac8ca68f22fbfcc5ddf68a
+  - node: 01a279a4-1855-7566-ae6f-e15a440840a6
+    reviewed: 75fca08e6ba51b408280879c897f6b00ffcffa153d7a468cb228e4a9ae227a6b
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/browser/page.spec.js"
+        name: "an open page reloads once where a page server of the same version serves other page files, and not where it serves the same"
+        body: cef66b9088bc31a1840aab0262e4f91099438cebeed6082a09c73bf20eea0286
+      - file: "crates/loft-cli/yard-page-tests/unit/shell/change.test.js"
+        name: "a page server of another version, or with another digest of its page files, serves other files than the one the page first met"
+        body: 836f5f118eaef0c2141d598bedca2964ba54eb1a5aa4caa98f88ae043fa980b8
+      - file: "crates/loft-cli/yard-page-tests/unit/shell/change.test.js"
+        name: "the first page server a page meets, and one whose words could not be read, ask for no reload"
+        body: 2e2af5954efa6423601ab520adf094a2f789040908dddec4b606ddcc4df85773
   - node: 01a1646f-546e-76cb-8b4f-f21a4834c983
     reviewed: 34881a4552f6c477f7e430d3a8248aabfc216a1e88bc57000f5e626a53c90bbb
     tests:

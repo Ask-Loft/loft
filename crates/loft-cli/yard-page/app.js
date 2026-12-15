@@ -9,7 +9,7 @@ import * as prefs from './prefs.js';
 import { format, parse } from './route.js';
 import { held as sideHeld, edge as sideEdge } from './shell/side-width.js';
 import { assemblyOf } from './assembly/assembly.js';
-import { wantedBy } from './shell/change.js';
+import { servesOtherFiles, wantedBy } from './shell/change.js';
 import { listedAssembly } from './shell/listing.js';
 import { foldDocuments } from './assembly/documents.js';
 import { assemblyHead } from './assembly/head.js';
@@ -25,7 +25,8 @@ const state = {
   /** @type {any} */ listing: null,
   /** @type {any} */ log: null,
   /** @type {number} */ logStatus: 0,
-  /** @type {string | null} */ version: null,
+  /** What the page server said of itself as this page first connected. @type {import('./shell/change.js').Hello | null} */
+  hello: null,
   /** The revision each Yard Log was at when this visit began, by its key. @type {Map<string, number | null>} */
   visits: new Map(),
   notice: '',
@@ -441,14 +442,14 @@ function start() {
   // The sidebar's right edge, and the width the person chose, lie outside what is drawn again at each change.
   document.getElementById('side')?.append(sideEdge(fit));
   api.follow({
-    onHello: (protocol) => {
-      // A page server of another version took over: the page takes up its files. What the person
+    onHello: (hello) => {
+      // A page server with other page files took over: the page takes them up. What the person
       // chose and did not send is kept in the browser, so it outlives the reload.
-      if (state.version && protocol.loft && protocol.loft !== state.version) {
+      if (servesOtherFiles(state.hello, hello)) {
         location.reload();
         return;
       }
-      state.version ??= protocol.loft ?? null;
+      if (hello.loft) state.hello ??= hello;
       refresh();
     },
     onChange: refresh,

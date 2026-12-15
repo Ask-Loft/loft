@@ -843,6 +843,22 @@ test('a choice the person made and did not send is kept through a reload of the 
   answerInTerminal([{ block: 'q5', labels: ['Blue'] }]);
 });
 
+test('an open page reloads once where a page server of the same version serves other page files, and not where it serves the same', async ({ page }) => {
+  // What the stream says at each connection: the same page server twice, then one built anew.
+  const hellos = ['first', 'first', 'second'];
+  let connections = 0;
+  let loads = 0;
+  page.on('load', () => (loads += 1));
+  await page.route('**/api/stream', (route) => {
+    const hello = { loft: '1.0.0', page: hellos[Math.min(connections, 2)] };
+    connections += 1;
+    return route.fulfill({ contentType: 'text/event-stream', body: `retry: 50\nevent: hello\ndata: ${JSON.stringify(hello)}\n\n` });
+  });
+  await page.goto(address());
+  await expect.poll(() => connections).toBeGreaterThan(5);
+  expect(loads).toBe(2);
+});
+
 test('a rejection without a reason records nothing and asks for the reason; with one, the page shows it rejected', async ({ page }) => {
   approval('paint', 'Paint it');
   await page.goto(address());
