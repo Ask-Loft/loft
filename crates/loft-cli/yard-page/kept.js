@@ -7,7 +7,8 @@
 // once when the page is hidden; it takes up what another tab wrote of the other Yard Logs.
 //
 // Only the person folds what is open: a fold the page drew open stays open when it is drawn
-// again, whatever its default has become, and is kept so as though the person had opened it.
+// again, whatever its default has become, and is kept so as though the person had opened it. A
+// fold that yields is the exception: one the person never opened folds with its default.
 
 import { h } from './dom.js';
 import { getJson, setJson } from './prefs.js';
@@ -223,21 +224,26 @@ export function close(...paths) {
 
 /**
  * A `<details>` open as the person left it at `path`, or as `open` says, keeping each toggle.
- * Without a path it is kept nowhere.
- * @param {{ path: string | null, open: boolean, basis?: string }} fold
+ * Without a path it is kept nowhere. One that `yields` folds once `open` no longer holds, though
+ * the last draw left it open, unless the person opened it.
+ * @param {{ path: string | null, open: boolean, basis?: string, yields?: boolean }} fold
  * @param {Record<string, any>} attributes
  * @param {...any} children
  */
 export function details(fold, attributes, ...children) {
-  const { path, open, basis = '' } = fold;
+  const { path, open, basis = '', yields = false } = fold;
+  const draw = yields ? get : opened;
   const node = /** @type {HTMLDetailsElement} */ (h(
     'details',
     {
       ...attributes,
-      open: path ? opened(path, open, basis) : open,
+      open: path ? draw(path, open, basis) : open,
       ontoggle: path
         ? (/** @type {Event} */ event) => {
             const node = /** @type {HTMLDetailsElement} */ (event.currentTarget);
+            // A browser also tells of a fold drawn open, which is no act of the person's: it must
+            // not make a fold that yields forget that they had opened it.
+            if (yields && get(path, open, basis) === node.open) return;
             if (drawn.has(node)) set(path, node.open, open, basis);
           }
         : null,

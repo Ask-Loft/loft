@@ -120,10 +120,10 @@ function blocks() {
   );
   const plan = versioned('plan', 'plan', [['11:58', 32, { title: 'Build the shelf', gate: 'plan-approved', html: '<p>Three tasks.</p>' }]], [verdict('approved', '12:00', 33)]);
   const store = versioned('task', 'store', [['12:05', 34, { title: 'Store the shelf', state: 'done', serves: [NODES.feature.key, NODES.criterion.key], commit: '1111111111aaaaaa', assignee: MAIN }]], [], {
-    executions: [{ started: T('12:05'), ended: T('12:20'), assignee: MAIN }],
+    executions: [{ started: T('12:05'), ended: T('12:20'), assignee: MAIN, by: MAIN }],
   });
   const importing = versioned('task', 'import', [['12:21', 35, { title: 'Import a shelf', state: 'open', serves: [NODES.criterion.key] }]], [], {
-    executions: [{ started: T('12:21'), ended: T('12:25'), assignee: EXPLORE }],
+    executions: [{ started: T('12:21'), ended: T('12:25'), assignee: EXPLORE, by: EXPLORE }],
   });
   const asked = versioned('question', 'csv-header', [
     ['12:24', 36, { prompt: 'Does the CSV carry a header?', header: 'CSV header', options: [{ label: 'Yes', recommended: true, detail: '' }], multiple: false, ownWords: false }],

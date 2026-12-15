@@ -4,7 +4,7 @@
 // subagent that worked for the stage, each wait on the person, and the stage's Loft runs and
 // views together. An infinite time is now.
 
-import { agentKey, count, length, ms } from '../../format.js';
+import { agentKey, count, length, ms, worker } from '../../format.js';
 import { blockTitle } from '../../activity/timeline.js';
 import { lastRecord } from '../../activity/until.js';
 import { stationsOf } from '../assembly.js';
@@ -69,12 +69,6 @@ function subagent(by) {
   return by?.agent ? [agentKey({ host: 'claude-code', ...by })] : [];
 }
 
-/** Who a task is assigned to, as its card has room to say. @param {any} by */
-function worker(by) {
-  if (!by) return '';
-  return by.agent ? `${by.agentType ?? 'subagent'} ${by.agent.slice(0, 8)}` : 'main agent';
-}
-
 /**
  * The state of a task at `at`: at work in one of its executions, done or dropped once it ended so,
  * or else open.
@@ -99,7 +93,7 @@ function taskCard(task, block, at) {
     id: task.id,
     title: task.title,
     state: taskState(task, body.state ?? 'open', at),
-    sub: [worker(task.assignee), worked ? length(worked) : ''].filter(Boolean).join(' · '),
+    sub: [task.assignee ? worker(task.assignee) : '', worked ? length(worked) : ''].filter(Boolean).join(' · '),
     fix: task.fix,
     agents: new Set([task.assignee, ...active.map((run) => /** @type {any} */ (run).assignee)].flatMap(subagent)),
     detail: { from: task.from, to: task.to, assignee: task.assignee, reason: body.reason, worked, executions: active.length },

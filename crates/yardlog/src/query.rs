@@ -258,6 +258,9 @@ pub struct Execution {
     pub started: Time,
     pub ended: Option<Time>,
     pub assignee: Option<Agent>,
+    /// The agent that worked in it: the assignee, or where there is none, the one that made the
+    /// task active.
+    pub by: Option<Agent>,
 }
 
 /// Derives execution attempts without changing or duplicating the task's history.
@@ -280,10 +283,12 @@ pub fn executions(block: &Block) -> Vec<Execution> {
             span.ended = Some(version.act.at);
         }
         if task.state == TaskState::Active {
+            let worker = task.assignee.as_ref().or_else(|| version.act.actor.agent());
             spans.push(Execution {
                 started: version.act.at,
                 ended: None,
                 assignee: task.assignee.clone(),
+                by: worker.cloned(),
             });
         }
     }

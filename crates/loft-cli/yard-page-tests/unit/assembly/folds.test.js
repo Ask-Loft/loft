@@ -57,6 +57,31 @@ test('the earlier runs of a check the person opened stay open when a change draw
   assert.equal(earlier(drawn(made, 'qa')).open, true);
 });
 
+/** The fold of the task `import` in Build's record, drawn while the task is `state`. */
+function taskFold(made, state) {
+  made.blocks.importing.version.body.state = state;
+  return drawn(made, 'build', 'c5').querySelector(`.task-item[data-key="${made.blocks.importing.key}"] > details`);
+}
+
+test("a task of Build's record that the page opened because it was active folds once it is done, dropped or open again", () => {
+  for (const ended of ['done', 'dropped', 'open']) {
+    const made = delivered();
+    assert.equal(taskFold(made, 'active').open, true, 'at work');
+    assert.equal(taskFold(made, 'active').open, true, 'at work still');
+    assert.equal(taskFold(made, ended).open, false, ended);
+    kept.reset();
+  }
+});
+
+test("a task of Build's record that the person opened before it was active stays open once it is done", () => {
+  const made = delivered();
+  opened(taskFold(made, 'open'));
+  const atWork = taskFold(made, 'active');
+  assert.equal(atWork.open, true);
+  atWork.dispatchEvent(new Event('toggle')); // as a browser tells of each fold it draws open
+  assert.equal(taskFold(made, 'done').open, true);
+});
+
 test('the folds of the stations and cycles of an Assembly that the person left are kept while another is shown, and drawn so again once the person comes back to it', () => {
   const made = delivered();
   const options = (shown) => shown.querySelector(`#block-${made.blocks.review.id} details.fold`);
