@@ -2295,6 +2295,10 @@
               },
               "assignee": {
                 "$ref": "#/$defs/assignee"
+              },
+              "by": {
+                "description": "The agent that worked in the execution: its assignee, or where it had none, the agent that made the task active.",
+                "$ref": "#/$defs/assignee"
               }
             }
           }

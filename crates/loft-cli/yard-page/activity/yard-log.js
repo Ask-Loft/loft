@@ -12,7 +12,7 @@ import { agentKey, hostName, ms } from '../format.js';
  *   version: { key: string, number: number, act: Act, arrived?: any, body: any },
  *   versions?: any[], versionCount: number, answer?: any, outcome?: any, responses?: any[],
  *   times?: { listed?: string, started?: string, ended?: string }, owner?: Actor,
- *   executions?: { started: string, ended?: string, assignee?: Actor }[],
+ *   executions?: { started: string, ended?: string, assignee?: Actor, by?: Actor }[],
  *   reached: number, blocks?: Block[] }} Block
  * @typedef {{ key: string, state: string, blocks: string[], sent: Act, sentReached?: number, agent?: Actor }} Submission
  * @typedef {{ agent: string, host?: string, subagent?: string, type?: string }} StretchAgent

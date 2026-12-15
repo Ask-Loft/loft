@@ -1,14 +1,15 @@
 // Build's record: the spec diff it works from; the plan, drawn while it waits on the person as a
 // card that ends in the bar that approves or rejects it in place; the list of the tasks, headed by
 // how many of the plan's are done, the plan its first row once decided; and the runs of its
-// checks. A row of the list shows its state by an icon, its title, folded to it once done, and at
-// its right how long it took, when it started or that it waits on the person. Opened, a task shows
-// what it does, the spec nodes it serves by their labels, each leading to its row of the spec
-// diff, the agent that worked on it, the commit that completed it, the tokens it took with the
-// steps they went to and, paused by a question, the question it waits on; dropped, why.
+// checks. A row of the list shows its state by an icon, its title, folded to it unless an agent is
+// at work on it, and at its right how long it took, when it started or that it waits on the
+// person. Opened, a task shows what it does, the spec nodes it serves by their labels, each
+// leading to its row of the spec diff, the agent that worked on it, the commit that completed it,
+// the tokens it took with the steps they went to and, paused by a question, the question it waits
+// on; dropped, why.
 
 import { h, markdown } from '../../dom.js';
-import { assignee, length, ms, when, who } from '../../format.js';
+import { assignee, length, ms, when, who, worker } from '../../format.js';
 import * as kept from '../../kept.js';
 import { gatedBlock, nodesOf, runsAtBuild, sentOf, standingOf, tasksOf, waitedOn } from '../records.js';
 import { dropReason, icon } from '../../activity/blocks.js';
@@ -51,13 +52,32 @@ export function stripHead(label, counted) {
   return h('p', { class: 'strip-head' }, h('span', { class: 'strip-label' }, label), counted ? h('span', { class: 'strip-count' }, counted) : null);
 }
 
+/** Why a task that ended can have no tokens, which its agent's own requests alone give it. */
+const UNCOUNTED = 'No request was counted of the agent that made this task active, under the id it gave Yard Log';
+
+/** Whether a task has ended, done or dropped. @param {any} task */
+const ended = (task) => ['done', 'dropped'].includes(task.version.body.state);
+
 /**
- * The tokens a task took, as the page server summed them.
+ * The tokens a task took, as the page server summed them; of one that ended with none counted,
+ * that none were, since none will be.
  * @param {any} log
- * @param {string} key
+ * @param {any} task
  */
-function taskTokens(log, key) {
-  return countWords((log.tokenSums?.tasks ?? []).find((/** @type {any} */ each) => each.task === key)?.tokens);
+function taskTokens(log, task) {
+  const sums = (log.tokenSums?.tasks ?? []).find((/** @type {any} */ each) => each.task === task.key)?.tokens;
+  return !sums && ended(task) ? h('span', { class: 'task-tokens', title: UNCOUNTED }, 'no tokens counted') : h('span', { class: 'task-tokens' }, countWords(sums));
+}
+
+/**
+ * The agent that worked on a task: its assignee, or where it has none the one that made it active
+ * last, or that wrote it done where none did.
+ * @param {any} task
+ */
+function taskAgent(task) {
+  const { body, act } = task.version;
+  const by = body.assignee ?? task.executions?.at(-1)?.by ?? (body.state === 'done' ? act.by : undefined);
+  return by ? h('span', { class: 'task-agent', title: assignee(by) }, worker(by)) : h('span', { class: 'task-agent' }, 'no agent yet');
 }
 
 /**
@@ -113,7 +133,7 @@ function servedNodes(task, nodes, links) {
 }
 
 /**
- * A task as a row of the list: folded to its title once done or dropped, else open on what it
+ * A task as a row of the list: folded to its title unless it is active, and opened on what it
  * does, the nodes it serves, who worked on it and the steps it took.
  * @param {any} log
  * @param {any} task
@@ -122,14 +142,12 @@ function servedNodes(task, nodes, links) {
  */
 function taskItem(log, task, { nodes, links }, waitsOn) {
   const body = task.version.body;
-  const worker = body.assignee ?? task.executions?.at(-1)?.assignee;
-  const settled = body.state === 'done' || body.state === 'dropped';
   return h(
     'li',
     { class: ['task-item', `state--${body.state}`, waitsOn ? 'is-waiting' : null], id: `block-${task.id}`, dataset: { key: task.key, kind: 'task' } },
     h('span', { class: 'row-icon' }, icon(waitsOn ? 'pause' : TASK_ICONS[body.state] ?? 'circle')),
     kept.details(
-      { path: `${task.key}/task`, open: !settled },
+      { path: `${task.key}/row`, open: body.state === 'active', yields: true },
       { class: 'row-fold' },
       h('summary', {}, h('span', { class: 'row-title' }, body.title), taskMeta(task, waitsOn)),
       h(
@@ -142,9 +160,9 @@ function taskItem(log, task, { nodes, links }, waitsOn) {
         h(
           'p',
           { class: 'task-facts' },
-          h('span', { class: 'task-agent' }, worker ? assignee(worker) : 'no agent yet'),
-          body.commit ? h('code', { class: 'task-commit', title: body.commit }, String(body.commit).slice(0, 10)) : null,
-          h('span', { class: 'task-tokens' }, taskTokens(log, task.key)),
+          taskAgent(task),
+          body.commit ? h('span', { class: 'task-commit', title: body.commit }, 'commit ', h('code', {}, String(body.commit).slice(0, 10))) : null,
+          taskTokens(log, task),
         ),
         taskSteps(log, task.key, { name: 'steps', open: true }),
       ),

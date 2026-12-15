@@ -17,7 +17,7 @@ import { begin } from '../../../yard-page/answers/question-form.js';
 import { waitingModal } from '../../../yard-page/activity/waiting.js';
 import * as modal from '../../../yard-page/shell/modal.js';
 import { T, delivered, returnFold, view } from './delivered.js';
-import { open } from '../fixtures.js';
+import { EXPLORE, MAIN, open } from '../fixtures.js';
 
 const css = readFileSync(new URL('../../../yard-page/yard.css', import.meta.url), 'utf8');
 
@@ -579,16 +579,55 @@ test('each task shows its state, the agent that worked on it, the spec nodes it 
     [false, 'Import a shelf'],
     [false, 'Sync shelves'],
   ]);
-  assert.equal(rows[0].querySelector('details').open, false, 'a task done is folded to its title');
   assert.equal(rows[0].querySelector('.row-meta').textContent, '15 min', 'how long it was worked on');
-  assert.equal(rows[0].querySelector('.task-agent').textContent, 'claude-code / s1 / main');
+  assert.equal(rows[0].querySelector('.task-agent').textContent, 'main agent');
+  assert.equal(rows[0].querySelector('.task-agent').title, 'claude-code / s1 / main', 'its whole identity on hover');
   assert.deepEqual([...rows[0].querySelectorAll('.task-nodes > li > .node-link')].map((node) => node.textContent.trim()), ['F-9 Keep a shelf', 'An import keeps empty shelves.']);
-  assert.equal(rows[0].querySelector('.task-commit').textContent, '1111111111');
+  assert.equal(rows[0].querySelector('.task-commit').textContent, 'commit 1111111111');
   assert.equal(rows[0].querySelector('.task-tokens').textContent, '1.2k input, 5.0k cache read, 400 cache write, 600 output');
-  assert.equal(rows[1].querySelector('details').open, true, 'a task not done stands open');
-  assert.equal(rows[1].querySelector('.task-agent').textContent, 'claude-code / s1 / a1 (Explore)');
-  assert.equal(rows[1].querySelector('.task-tokens').textContent, 'no tokens counted yet');
   assert.ok(!view(made, 'build', 'c5').shown.querySelector('.station-column article[data-kind="task"]'), 'each task is drawn once, in the list');
+});
+
+test('a task is folded to its title unless it is active', () => {
+  const made = delivered();
+  const open = () => taskRows(made)[1].querySelector('details').open;
+  for (const [state, stands] of [['open', false], ['active', true], ['done', false], ['dropped', false]]) {
+    kept.reset();
+    made.blocks.importing.version.body.state = state;
+    assert.equal(open(), stands, state);
+  }
+});
+
+test('the agent that worked on a task is its assignee, or where it has none the agent that made it active', () => {
+  const made = delivered();
+  const { importing } = made.blocks;
+  const agent = () => taskRows(made)[1].querySelector('.task-agent');
+  importing.version.body.state = 'done';
+  importing.executions = [{ started: T('12:10'), ended: T('12:12'), by: MAIN }, { started: T('12:21'), ended: T('12:25'), by: EXPLORE }];
+  assert.equal(agent().textContent, 'Explore a1', 'the last that made it active, though the main agent wrote its last version');
+  assert.equal(agent().title, 'claude-code / s1 / a1 (Explore)');
+  importing.version.body.assignee = MAIN;
+  assert.equal(agent().textContent, 'main agent');
+  delete importing.version.body.assignee;
+  importing.executions = [];
+  assert.equal(agent().textContent, 'main agent', 'a task done that was never active is the work of the agent that says so');
+});
+
+test('a task with no assignee that no agent has started says that no agent works on it yet', () => {
+  const made = delivered();
+  made.blocks.importing.executions = [];
+  const agent = taskRows(made)[1].querySelector('.task-agent');
+  assert.equal(agent.textContent, 'no agent yet');
+  assert.ok(!agent.title);
+});
+
+test('a task that ended with no counted request says that no tokens were counted, and one that has not that none were counted yet', () => {
+  const made = delivered();
+  const tokens = () => taskRows(made)[1].querySelector('.task-tokens').textContent;
+  for (const [state, words] of [['open', 'no tokens counted yet'], ['active', 'no tokens counted yet'], ['done', 'no tokens counted'], ['dropped', 'no tokens counted']]) {
+    made.blocks.importing.version.body.state = state;
+    assert.equal(tokens(), words, state);
+  }
 });
 
 test('a dropped task shows the reason it was dropped, and no task that was not dropped shows one', () => {

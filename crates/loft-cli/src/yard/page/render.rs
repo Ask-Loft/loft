@@ -300,22 +300,26 @@ pub fn block(log: &YardLog, block: &Block, stage: Option<&Block>, every_version:
     }
     times(&mut fields, block);
     if block.kind == yardlog::record::body::Kind::Task {
-        let executions: Vec<_> = query::executions(block)
-            .into_iter()
-            .map(|span| {
-                let mut value = json!({"started":span.started.to_string()});
-                if let Some(ended) = span.ended {
-                    value["ended"] = json!(ended.to_string());
-                }
-                if let Some(agent) = span.assignee {
-                    value["assignee"] = actor(&Actor::Agent(agent));
-                }
-                value
-            })
-            .collect();
-        fields.insert("executions".to_owned(), json!(executions));
+        let executions = query::executions(block).into_iter().map(execution);
+        fields.insert("executions".to_owned(), Value::Array(executions.collect()));
     }
     fields.insert("reached".to_owned(), json!(block.reached()));
+    Value::Object(fields)
+}
+
+/// An execution of a task: its times, its assignee and the agent that worked in it.
+fn execution(span: query::Execution) -> Value {
+    let mut fields = Map::new();
+    let ended = span.ended.map(|ended| json!(ended.to_string()));
+    let agent = |agent| actor(&Actor::Agent(agent));
+    put(
+        &mut fields,
+        "started",
+        Some(json!(span.started.to_string())),
+    );
+    put(&mut fields, "ended", ended);
+    put(&mut fields, "assignee", span.assignee.map(agent));
+    put(&mut fields, "by", span.by.map(agent));
     Value::Object(fields)
 }
 

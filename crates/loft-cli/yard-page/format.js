@@ -77,6 +77,15 @@ export function who(by) {
   return 'main agent';
 }
 
+/**
+ * The agent a task was worked on by, as a card or a row has room to say: `main agent`, or the
+ * subagent's type and the start of its id, which tells it from another of its type.
+ * @param {Actor} by
+ */
+export function worker(by) {
+  return by.agent ? `${by.agentType ?? 'subagent'} ${by.agent.slice(0, 8)}` : 'main agent';
+}
+
 /** The full execution identity, kept separate from a stage's owner and version author.
  * @param {Actor} by
  */

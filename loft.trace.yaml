@@ -36759,6 +36759,15 @@ links:
       - file: "crates/yardlog/tests/agents/delegation.rs"
         name: "releasing_an_assignment_keeps_protection_and_allows_a_new_self_claim"
         body: 95936670556fbd95e5f97cf1297b8033fe86765a69863bbd138a17c34c0b06f7
+  - node: 01a279d0-cced-70e8-9b95-cf3fbf09f75f
+    reviewed: f4eb50929e5a0a2f1f624ce7643ddd102ad026929ef3bf687bb0265403571e4a
+    tests:
+      - file: "crates/yardlog/tests/agents/delegation.rs"
+        name: "the_agent_that_worked_in_an_execution_is_its_assignee_or_the_one_that_made_the_task_active"
+        body: 69d343101ef118170a69779b614882d31b3114e0cc6b555d0e879e974c1764b4
+      - file: "crates/loft-cli/tests/yard/agents/delegation.rs"
+        name: "a_read_gives_each_execution_the_agent_that_worked_in_it_though_the_task_has_no_assignee"
+        body: c0b9510e4d1e30c5399d03299081b8aa8a5a9575fd12275626373dffbebd28b4
   - node: 01a18053-9e08-72a7-ab94-f3bc9471690c
     reviewed: 4152bbf5d4cb37f358873f7a4a2cf10d3b41e0890107279b621a6f6052030bbc
     tests:
@@ -38763,6 +38772,18 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/kept.test.js"
         name: "a stage open in the list stays open when its status changes, until the person folds it"
         body: e83dc3dc99884cc8a06eb0ba1a37b7d82204b04e488c0410ad6bab9b7940e65d
+  - node: 01a279d0-cced-70e8-9b95-cf406b74ba0f
+    reviewed: 8277adaa13e283faee5d7fe76fd76761c401288b94c3b77cd8079cbd472b8b8a
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/folds.test.js"
+        name: "a task of Build's record that the page opened because it was active folds once it is done, dropped or open again"
+        body: b2084a50661006511eb40150ec3b1040f4af9272ebbc8b6ddf98f2ff0dd61870
+  - node: 01a279d0-cced-70e8-9b95-cf4185a0708f
+    reviewed: f5012c3aaf0236544cfa5cbceacf72eacc3799d3638d37fb3173832d4b0aaba0
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/folds.test.js"
+        name: "a task of Build's record that the person opened before it was active stays open once it is done"
+        body: 9892bc94a686e0f614af8f43358806bd025c7693b105c0ce9bbb2a40453df1e9
   - node: 01a1646f-546d-7042-befd-eb2f03e5bd8d
     reviewed: 265ae00336a5baf3733982a7b3b0ad22e2adff3dad924ea1e3102a848c4b7548
     tests:
@@ -41636,7 +41657,31 @@ links:
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "each task shows its state, the agent that worked on it, the spec nodes it serves, the commit that completed it and its tokens"
-        body: 081f33c4fd5ce7b6e931dd9f0f7c5addf623673f47891d7a0afc1fff9783060c
+        body: c8c70ca8374e1b0cc6d478cfed3fec0f98f09e97f0e8d83c03cd12aa418ece64
+  - node: 01a279d0-ccee-7337-8d92-2133c5a234f0
+    reviewed: e40f1722e43f33edd6487f175f74045df65a0ce835073975061e4241f7ae7d7d
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "a task is folded to its title unless it is active"
+        body: aa3e471e10b786d4bf131b8c5671bf6fe77269f3ca7005ed156effccfc560fca
+  - node: 01a279d0-ccee-7337-8d92-21348954a2b3
+    reviewed: 8d396ca50e51474203659e2914dfad032a2d15de479e13487f0cd649e909397c
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "the agent that worked on a task is its assignee, or where it has none the agent that made it active"
+        body: e39a1fe0e7f46b07f92be2ab1fb20b784f8084f98d67e626b9e1389c5d5bd0ce
+  - node: 01a279d1-3791-74ef-8c2b-e94632924cdc
+    reviewed: eeeefc5938541b0ca158d0d14c174f5a55151a3cd38b9090be7c846e2f7e864c
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "a task with no assignee that no agent has started says that no agent works on it yet"
+        body: dd97dbc4ef01f1fe5027f60ec1ee7c408659bef17142ccee74a35cf4e248b4b6
+  - node: 01a279d0-ccee-7337-8d92-2135b907f81b
+    reviewed: 2f2c128697d5f939f30c7a6f3942c865b4e9cd51f93ff4dc3e4371651994c899
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "a task that ended with no counted request says that no tokens were counted, and one that has not that none were counted yet"
+        body: 8fa24d9b036d0e85ce3cb8f7367b04a7a15db55cae060ab0e10f310aefd78623
   - node: 01a278f2-4c37-71a2-8035-abaa063a1544
     reviewed: cb72e12dfdcf01dc8dac2e37e759b3d1f11558ca3b6c81634ace7eade4692ac9
     tests:
