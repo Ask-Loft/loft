@@ -142,10 +142,11 @@ a commit that changes them beside other files.
   repository ignores `.yard/`, as this one does. What belongs to the machine, not the branch,
   lies in `~/.yard/`: the page server's `server.json`, its lock and stop request, the trees it
   serves, each session's events, when each session was last heard, the revision each agent last
-  read, the sessions that continue others, the worktrees each session wrote Yard Log in and its
-  main agent's directory, by which an agent's work follows its working stage into another
-  worktree, the control token, and in `claude/` the Claude hook's hand-offs, each session's
-  last permission mode and each agent's last answer to whether `spec/` holds a change.
+  read, the sessions that continue others, the sessions that asked for Yard where `loft.yard` is
+  `request`, the worktrees each session wrote Yard Log in and its main agent's directory, by
+  which an agent's work follows its working stage into another worktree, the control token, and
+  in `claude/` the Claude hook's hand-offs, each session's last permission mode and each agent's
+  last answer to whether `spec/` holds a change.
   `LOFT_YARD_HOME`, an absolute directory, takes the place of `~/.yard/`;
   a relative or empty value is ignored.
 - `scripts/yard-dogfood.sh` runs this worktree's `loft` and plugins beside the installed ones:

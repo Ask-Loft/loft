@@ -1,7 +1,7 @@
 //! The context the hook gives through native additionalContext: as a session or subagent
 //! starts, the caller's briefing, which its read records as the caller's last, followed only by
 //! the caller's arguments and whether decision notifications reach it; with each later prompt,
-//! only whether they do.
+//! only whether they do; and where Yard Client waits to be asked, only that it waits.
 
 use std::fmt::Write as _;
 
@@ -43,6 +43,15 @@ pub fn prompt(hook: &Hook, caller: &Caller, told: &[String]) -> Value {
         text.push('\n');
         text.push_str(breach);
     }
+    output(hook, &text)
+}
+
+/// The context as a session starts in which Yard Client waits until a prompt names the skill
+/// `asked_by`.
+pub fn waiting(hook: &Hook, asked_by: &str) -> Value {
+    let text = format!(
+        "Yard Client waits in this repository until the person asks for it with `{asked_by}`. Until then, work as you would without it: keep no Yard Log, and do not use the `yard` skill."
+    );
     output(hook, &text)
 }
 

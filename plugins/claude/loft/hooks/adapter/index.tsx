@@ -6,9 +6,11 @@
 // mod speaks and the check, run again for the session where its directory shows nothing, shows
 // that the session's working tree does not use Loft, they leave Claude Code as it is and say
 // nothing, run no other `loft` command, and check again at the next session start (the Feature
-// "Stay out of a repository that does not use Loft"). They hook no event that Claude Code's
-// built-in guard passes over for a user's mod: the plugin's command hooks serve those (the
-// Feature "The Loft plugin").
+// "Stay out of a repository that does not use Loft"). So they do where it shows that Yard Client
+// waits until the session asks for it, and then check again as each turn starts and after each
+// skill the agent loads (the Feature "Wait until a session asks for Yard"). They hook no event
+// that Claude Code's built-in guard passes over for a user's mod: the plugin's command hooks serve
+// those (the Feature "The Loft plugin").
 
 import type { EngineInterface, On, PluginOptions } from 'claude-code'
 
@@ -18,7 +20,7 @@ import { isAskable } from './asking/answers'
 import { askQuestions, ownDialog, presentPlan, waitOn } from './asking/asking'
 import { capture, checkCapture } from './asking/capture'
 import { descriptor, LISTENS } from './contract'
-import { registerEvents } from './events/events'
+import { eventsOfTurnStart, registerEvents } from './events/events'
 import { flush } from './outbox'
 import { registerDraw } from './pane/draw'
 import { registerCommand, registerPane, showBeside } from './pane/follow'
@@ -49,17 +51,45 @@ async function enable($: EngineInterface, cwd: string): Promise<boolean> {
   const protocol = checked.doc?.protocol
   if (!succeeded(checked) || typeof protocol !== 'number') return off($, checked, cwd, undefined, tried.slice(1))
   if (protocol < PROTOCOLS.oldest || protocol > PROTOCOLS.newest) return off($, checked, cwd, protocol)
-  // A working tree that does not use Loft is left as it would be without the plugin, silently,
-  // unless the session's working stage lies in another worktree that does; the next session start,
+  // A working tree that does not use Loft, or in which Yard Client waits to be asked, is left as it
+  // would be without the plugin, silently, unless Yard Client acts for the session all the same: its
+  // working stage lies in another worktree that uses Loft, or it asked. The next session start,
   // after `/clear` or a resume, checks again.
-  if (isWithoutLoft(checked.doc) && !(await isSessionUsingLoft($, cwd))) {
-    state.enabling = undefined
-    return false
+  if (isHeldBack(checked.doc)) {
+    const own = await checkSession($, cwd)
+    if (!isServed(own)) {
+      state.waits = treeOf(succeeded(own) ? own.doc : checked.doc).onRequest === true
+      state.enabling = undefined
+      return false
+    }
   }
+  return turnOn($, cwd, checked.doc, protocol)
+}
+
+/**
+ * Turns Yard Client on where it waits and the session has asked for it since, as one run of `loft
+ * yard protocol` for the session tells: the plugin's command hooks hear what asks, a prompt or the
+ * load of a skill, and record it before this runs.
+ */
+async function turnOnIfAsked($: EngineInterface): Promise<void> {
+  if (!state.waits) return
+  const cwd = await $.session.cwd()
+  const own = await checkSession($, cwd)
+  const protocol = own.doc?.protocol
+  // Two skills loaded at once check at once; the first that hears the asking turns it on for both.
+  if (state.waits && isServed(own) && typeof protocol === 'number') {
+    state.waits = false
+    state.enabling = turnOn($, cwd, own.doc, protocol)
+  }
+  await state.enabling
+}
+
+/** Turns Yard Client on, in step with the `loft` whose `loft yard protocol` reported `doc`. */
+async function turnOn($: EngineInterface, cwd: string, doc: Doc, protocol: number): Promise<true> {
   state.settings.protocol = protocol
   state.adapter = protocol >= 2 ? descriptor(PLUGIN_VERSION, protocol) : undefined
   await Promise.all(toolsOf(protocol).map(name => $.tool.register(specOf(name))))
-  state.box.tokenPath = await tokenPathOf($, checked.doc?.home)
+  state.box.tokenPath = await tokenPathOf($, doc.home)
   state.isOn = true
   await registerCommand($)
   const notIp = state.settings.notIp ?? []
@@ -68,7 +98,7 @@ async function enable($: EngineInterface, cwd: string): Promise<boolean> {
     $.ui.toast(`The loft plugin's yardListen setting names ${named}, which the page server does not listen on: name IP addresses there, such as the machine's tailnet address, and \`0.0.0.0\`, not \`::\`, for every address.`, { timeoutMs: 15000 })
   }
   if (protocol < LISTENS && state.settings.listen.length > 0) {
-    $.ui.toast(`The loft plugin's yardListen setting waits for a newer loft: loft ${String(checked.doc?.loft ?? '')} speaks the yard protocol ${protocol}, so the page opens on this machine alone until loft is brought up to date.`, { timeoutMs: 15000 })
+    $.ui.toast(`The loft plugin's yardListen setting waits for a newer loft: loft ${String(doc.loft ?? '')} speaks the yard protocol ${protocol}, so the page opens on this machine alone until loft is brought up to date.`, { timeoutMs: 15000 })
   }
   void beat($, state.settings, state.server, state.box, await continued($), cwd)
   $.clock.every(BEAT, async () => {
@@ -107,25 +137,35 @@ async function homeOf($: EngineInterface): Promise<string | undefined> {
   return (await $.env.get('HOME')) ?? (await $.env.get('USERPROFILE'))
 }
 
-/**
- * Whether `loft yard protocol` reports that the working tree it ran in does not use Loft; a `loft`
- * that reports nothing of the working tree leaves Yard Client to the protocol alone.
- */
-function isWithoutLoft(doc: Doc): boolean {
-  const tree = doc.workingTree
-  return isObject(tree) && tree.usesLoft === false
+/** What `loft yard protocol` reports of the working tree: nothing, for a `loft` that does not. */
+function treeOf(doc: Doc | undefined): Doc {
+  const tree = doc?.workingTree
+  return isObject(tree) ? tree : {}
 }
 
 /**
- * Whether `loft yard protocol`, run again naming the session, reports that the session's working
- * tree uses Loft, as the command hooks decide it: its working stage may lie in another worktree. A
- * `loft` that reports the working tree takes `--session`; a run that fails counts as no.
+ * Whether `loft yard protocol` reports that the working tree it ran in does not use Loft, or that
+ * Yard Client waits in it to be asked; a `loft` that reports nothing of the working tree leaves
+ * Yard Client to the protocol alone.
  */
-async function isSessionUsingLoft($: EngineInterface, cwd: string): Promise<boolean> {
+function isHeldBack(doc: Doc): boolean {
+  const { usesLoft, onRequest } = treeOf(doc)
+  return usesLoft === false || onRequest === true
+}
+
+/**
+ * Runs `loft yard protocol` naming the session, for which it reports what the command hooks decide:
+ * the session's working stage may lie in another worktree, and the session may have asked for Yard.
+ * A `loft` that reports the working tree takes `--session`.
+ */
+async function checkSession($: EngineInterface, cwd: string): Promise<Ran> {
   const session = await $.session.id()
-  const checked = await yard($, state.settings, cwd, ['protocol', '--session', session], { beyond: false })
-  const tree = checked.doc?.workingTree
-  return succeeded(checked) && isObject(tree) && tree.usesLoft === true
+  return yard($, state.settings, cwd, ['protocol', '--session', session], { beyond: false })
+}
+
+/** Whether the check of the session, as {@link checkSession} ran it, shows that Yard Client acts for it. */
+function isServed(checked: Ran): checked is Ran & { doc: Doc } {
+  return succeeded(checked) && treeOf(checked.doc).usesLoft === true && !isHeldBack(checked.doc)
 }
 
 /**
@@ -200,9 +240,27 @@ export function registerYard(on: On, options: PluginOptions) {
   reset(options)
 
   on('session.end', async ($, e, next) => {
-    if (state.isOn) await endAssigned($, undefined).catch(() => {})
-    if (e.reason === 'clear' || e.reason === 'resume') state.continues = e.sessionId
+    // A session Yard Client never served is continued by none: the next one asks for itself.
+    if (state.isOn) {
+      await endAssigned($, undefined).catch(() => {})
+      if (e.reason === 'clear' || e.reason === 'resume') state.continues = e.sessionId
+    }
     return next(e)
+  })
+
+  // What asks for Yard has been heard once a prompt's turn starts, and once a skill has loaded:
+  // Yard's tools are then there for the model request that follows, and the first turn served is
+  // recorded too.
+  on('turn.start', async ($, e, next) => {
+    if (!e.agentId) await turnOnIfAsked($).catch(() => {})
+    await eventsOfTurnStart($, e)
+    return next(e)
+  })
+
+  on('tool.call', { tool: 'Skill' }, async ($, e, next) => {
+    const loaded = await next(e)
+    await turnOnIfAsked($).catch(() => {})
+    return loaded
   })
 
   // Each tool is served by a hook whose matcher names it literally.

@@ -119,6 +119,13 @@ in every repository. `loft yard protocol` says whether the directory it runs in 
 names the file that shows it, such as a `.yard/` an earlier plugin left behind. The Codex plugin
 follows the same rule.
 
+To keep Yard Client for the work you choose, set `git config loft.yard request` in a repository.
+Each session then runs without it until you type `/loft:assembly` or `/loft:yard`, or ask for an
+Assembly in your own words; in Codex, name `$loft:yard` in a prompt. From then on that session has
+its briefing, its tools and its page, and so has the one that continues it after `/clear`. A
+session that kept Yard Log before, and any session on a branch whose Assembly is under way, need
+not ask. `git config --unset loft.yard` goes back to the rule above.
+
 A session's work can lie in another worktree. Where a session already keeps its working stage in a
 worktree that uses Loft, as after a resume, Yard Client acts for it wherever it started: the
 Claude Code mod asks `loft yard protocol --session` for it, as the command hooks decide. While

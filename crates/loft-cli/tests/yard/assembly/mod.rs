@@ -2,7 +2,7 @@
 //! back with where it stands.
 
 mod checks;
-mod endings;
+pub mod endings;
 mod gates;
 mod guidance;
 mod hold;

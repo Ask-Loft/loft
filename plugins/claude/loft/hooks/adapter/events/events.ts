@@ -160,19 +160,19 @@ export function tell($: EngineInterface, agentId: string | undefined, fields: Ev
     .catch(() => {})
 }
 
-/** Registers the hooks that record the session's events, but those the entry hooks for both parts. */
+/** A turn's start, told before Claude Code starts it. */
+export async function eventsOfTurnStart($: EngineInterface, e: { turnId: string; agentId?: string }) {
+  // The main loop's turn names the session now, so that after `/clear`, which no session start
+  // follows, the session's captures run in its own lane.
+  if (!e.agentId && state.isOn) await continued($).catch(() => {})
+  state.endedTasks.delete(actorKey(state.sessions[0] ?? await $.session.id(), e.agentId))
+  tell($, e.agentId, { kind: 'turn.start', turn: e.turnId })
+}
+
+/** Registers the hooks that record the session's events, but those hooked with something else. */
 export function registerEvents(on: On) {
   told = Promise.resolve()
   facts = undefined
-
-  on('turn.start', async ($, e, next) => {
-    // The main loop's turn names the session now, so that after `/clear`, which no session start
-    // follows, the session's captures run in its own lane.
-    if (!e.agentId && state.isOn) await continued($).catch(() => {})
-    state.endedTasks.delete(actorKey(state.sessions[0] ?? await $.session.id(), e.agentId))
-    tell($, e.agentId, { kind: 'turn.start', turn: e.turnId })
-    return next(e)
-  })
 
   on('turn.step', async function* ($, e, next) {
     const response = yield* next(e)

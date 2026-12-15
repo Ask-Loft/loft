@@ -1,13 +1,14 @@
-//! Whether an agent's working tree uses Loft (the Feature "Stay out of a repository that does not
-//! use Loft"): where it, or a directory above it up to the top of its worktree, holds the
-//! Format's manifest, its lock or a Yard Log of any branch; else where git's configuration sets
-//! `loft.yard` to true. Yard Client's adapters ask it before anything else and do nothing where
-//! the answer is no, so that the plugin can stay enabled in every repository.
+//! Whether Yard Client acts for an agent. It does where the agent's working tree uses Loft (the
+//! Feature "Stay out of a repository that does not use Loft"): where it, or a directory above it
+//! up to the top of its worktree, holds the Format's manifest, its lock or a Yard Log of any
+//! branch; else where git's configuration sets `loft.yard` to true. And where `loft.yard` is
+//! `request`, it waits until the session asks (the Feature "Wait until a session asks for Yard").
+//! Yard Client's adapters ask it before anything else and do nothing where the answer is no, so
+//! that the plugin can stay enabled in every repository.
 //!
-//! What a working tree holds is looked up on disk, with no git, so that a hook in a repository
-//! that uses Loft pays for no process. The walk up ends at the directory that holds `.git`, a
-//! directory in a repository and a file in a linked worktree or a submodule: what lies above the
-//! top of the worktree belongs to another repository, or to none.
+//! What a working tree holds is looked up on disk, with no git. The walk up ends at the directory
+//! that holds `.git`, a directory in a repository and a file in a linked worktree or a submodule:
+//! what lies above the top of the worktree belongs to another repository, or to none.
 
 use std::path::{Path, PathBuf};
 
@@ -16,11 +17,15 @@ use yardlog::Agent;
 use yardlog_store::git::YardGit;
 use yardlog_store::home::{HOME_DIR, Home};
 
+use super::request;
 use crate::yard::working_tree;
 
 /// The name in git's configuration that turns Yard Client on where nothing in the working tree
-/// shows that it uses Loft.
+/// shows that it uses Loft, or makes it wait to be asked.
 pub const SETTING: &str = "loft.yard";
+
+/// The value of [`SETTING`] that makes Yard Client wait until a session asks for it.
+const ON_REQUEST: &str = "request";
 
 /// The entry that marks the top of a worktree.
 const GIT: &str = ".git";
@@ -34,7 +39,7 @@ pub enum Shown {
     Lock(PathBuf),
     /// The `.yard/` directory that holds a Yard Log of any branch.
     YardLog(PathBuf),
-    /// `loft.yard` set to true in git's configuration.
+    /// `loft.yard` set to true, or to `request`, in git's configuration.
     Config,
 }
 
@@ -50,38 +55,55 @@ impl Shown {
     }
 }
 
-/// What shows that the working tree of `dir` uses Loft, where something does.
-pub fn of_dir(dir: &Path) -> Option<Shown> {
-    let dir = real(dir);
-    held(&dir).or_else(|| configured(&dir))
+/// What Yard Client does for an agent, with what shows that its working tree uses Loft.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Acts {
+    /// Nothing: the working tree does not use Loft.
+    Off,
+    /// It waits until the session asks for Yard.
+    Waits(Shown),
+    /// It serves the agent.
+    On(Shown),
 }
 
-/// What shows that the working tree of `agent`, whose hook runs in `dir`, uses Loft: `dir`'s
-/// own, else that of the worktree its working stage lies in, else the setting.
-pub fn of_agent(dir: &Path, agent: &Agent) -> Option<Shown> {
-    let dir = real(dir);
-    held(&dir)
-        .or_else(|| followed(&dir, agent))
-        .or_else(|| configured(&dir))
+impl Acts {
+    /// The report `loft yard protocol` gives of it.
+    pub fn report(&self) -> Value {
+        match self {
+            Self::Off => json!({"usesLoft": false}),
+            Self::Waits(shown) => {
+                json!({"usesLoft": true, "by": shown.name(), "onRequest": true})
+            }
+            Self::On(shown) => json!({"usesLoft": true, "by": shown.name()}),
+        }
+    }
 }
 
-/// What shows that the working tree of `dir` uses Loft: as the command hooks decide it for
+/// What Yard Client does in the working tree of `dir`: as the command hooks decide it for
 /// `agent`, where a caller is named, else for `dir` alone.
-pub fn of(dir: &Path, agent: Option<&Agent>) -> Option<Shown> {
-    agent.map_or_else(|| of_dir(dir), |agent| of_agent(dir, agent))
+///
+/// Where `loft.yard` is `request`, it waits, unless the agent's session asked for Yard or wrote
+/// Yard Log, which `~/.yard/` tells without git, or the branch holds an Assembly under way. Else
+/// what shows that the working tree uses Loft is `dir`'s own, then that of the worktree the
+/// agent's working stage lies in, then the setting.
+pub fn of(dir: &Path, agent: Option<&Agent>) -> Acts {
+    let dir = real(dir);
+    let chose = agent.is_some_and(request::chose);
+    let read = (!chose).then(|| setting(&dir));
+    if matches!(&read, Some(Some(value)) if value == ON_REQUEST)
+        && !request::assembly_under_way(&dir)
+    {
+        return Acts::Waits(held(&dir).unwrap_or(Shown::Config));
+    }
+    held(&dir)
+        .or_else(|| agent.and_then(|agent| followed(&dir, agent)))
+        .or_else(|| configured(&dir, read.unwrap_or_else(|| setting(&dir))))
+        .map_or(Acts::Off, Acts::On)
 }
 
 /// `dir` by its real path, as git and Yard Log's place name it, where it resolves.
 fn real(dir: &Path) -> PathBuf {
     dir.canonicalize().unwrap_or_else(|_| dir.to_owned())
-}
-
-/// The report `loft yard protocol` gives of what `shown` shows.
-pub fn report(shown: Option<&Shown>) -> Value {
-    match shown {
-        Some(shown) => json!({"usesLoft": true, "by": shown.name()}),
-        None => json!({"usesLoft": false}),
-    }
 }
 
 /// What `dir`, or a directory above it up to the top of its worktree, holds that shows Loft.
@@ -137,8 +159,18 @@ fn followed(dir: &Path, agent: &Agent) -> Option<Shown> {
     held(&working)
 }
 
-/// Whether git's configuration, from `dir`, sets `loft.yard` to a value git reads as true; a
-/// value git reads as no boolean turns nothing on.
-fn configured(dir: &Path) -> Option<Shown> {
-    matches!(YardGit::default().flag(dir, SETTING), Ok(Some(true))).then_some(Shown::Config)
+/// The value git's configuration gives `loft.yard` from `dir`; none where it is unset or git
+/// cannot tell.
+fn setting(dir: &Path) -> Option<String> {
+    YardGit::default().value(dir, SETTING).ok().flatten()
+}
+
+/// Whether `value`, which git's configuration gives `loft.yard` from `dir`, turns Yard Client on:
+/// `request`, or a value git reads as true. A value git reads as no boolean turns nothing on, and
+/// git is asked how it reads one only where there is one.
+fn configured(dir: &Path, value: Option<String>) -> Option<Shown> {
+    let value = value?;
+    let is_on =
+        value == ON_REQUEST || matches!(YardGit::default().flag(dir, SETTING), Ok(Some(true)));
+    is_on.then_some(Shown::Config)
 }

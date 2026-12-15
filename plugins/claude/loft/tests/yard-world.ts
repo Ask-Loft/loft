@@ -126,11 +126,11 @@ export type World = ReturnType<typeof world>
 let settle: (() => Promise<unknown>) | undefined
 
 /**
- * Whether the working tree uses Loft, as `loft yard protocol` reports it: by default, as a `loft`
- * that reports it does in a tree that holds a specification; `unreported`, as an older `loft` that
- * reports nothing of the working tree.
+ * Whether the working tree uses Loft, and Yard Client waits in it to be asked, as `loft yard
+ * protocol` reports it: by default, as a `loft` that reports it does in a tree that holds a
+ * specification; `unreported`, as an older `loft` that reports nothing of the working tree.
  */
-export type WorkingTree = { usesLoft: boolean; by?: string } | 'unreported'
+export type WorkingTree = { usesLoft: boolean; by?: string; onRequest?: true } | 'unreported'
 
 export function world(
   on: On,
@@ -366,7 +366,7 @@ export function world(
       case 'protocol': {
         const reported = e.argv.includes('--session') ? (state.sessionTree ?? state.workingTree) : state.workingTree
         const tree = reported === 'unreported' ? {} : { workingTree: reported }
-        const schema = reported === 'unreported' ? 'loft-yard-protocol/2' : 'loft-yard-protocol/3'
+        const schema = reported === 'unreported' ? 'loft-yard-protocol/2' : 'loft-yard-protocol/4'
         return out({ schema, outcome: 'ok', errors: [], protocol: state.protocol, loft: '2.2.1', formats: {}, ...(state.home === undefined ? {} : { home: state.home }), ...tree })
       }
       case 'read':
