@@ -355,8 +355,8 @@ requirements:
     statement:
       form: ubiquitous
       system: "The page"
-      shall: "fold nothing that is open but by the person's own act: their fold of it, or their pick of a station on an Assembly's line, which folds the intent and the spec diff."
-    body: "The person keeps in view what they opened while the agents work: no change that draws the page again takes it away."
+      shall: "fold nothing that is open but by the person's own act, their fold of it or their pick of a station on an Assembly's line, which folds the intent and the spec diff, and but a task of Build's record that the page itself opened while it was active."
+    body: "The person keeps in view what they opened while the agents work: no change that draws the page again takes it away. Build's record opens the tasks at work, so that each gives way to the next as it ends."
     criteria:
       - key: 01a25566-9f8b-7584-9812-a5fde27856a5
         name: "A stage open in the list stays open when its status changes, until the person folds it."
@@ -366,6 +366,10 @@ requirements:
         name: "A fold open by its default stays open when a change makes its default folded, as a rule's group of findings does once the branch introduces none of its findings."
       - key: 01a25566-9f8b-7584-9812-a6003cd99ae0
         name: "A fold the page kept open stays open after a reload of the page, as one the person opened does."
+      - key: 01a279d0-cced-70e8-9b95-cf406b74ba0f
+        name: "A task of Build's record that the page opened because it was active folds once it is done, dropped or open again."
+      - key: 01a279d0-cced-70e8-9b95-cf4185a0708f
+        name: "A task of Build's record that the person opened before it was active stays open once it is done."
   - key: 01a1646f-546d-7042-befd-eb2eef98b18f
     statement:
       form: ubiquitous

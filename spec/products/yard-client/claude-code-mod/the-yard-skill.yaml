@@ -84,6 +84,8 @@ requirements:
         name: "The skill says to reread a task after a stale refusal without overwriting another agent's assignment or progress."
       - key: 01a18053-9e08-72a7-ab94-f3ab07cae130
         name: "The skill says that an agent's end alone does not prove its delegated task complete."
+      - key: 01a279d0-ccec-74d9-a4c8-63f027291669
+        name: "The skill says to put no agent id in a delegated worker's brief, since only the worker's host gives it one."
   - key: 01a16a04-3f8b-71a9-baa3-95e142be0bf6
     statement:
       form: ubiquitous

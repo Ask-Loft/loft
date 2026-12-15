@@ -40,6 +40,26 @@ requirements:
         name: "The briefing names the tasks assigned to the subagent and their recorded stages."
       - key: 01a183e9-dfd2-74b1-a45a-14a2bb2ea2f0
         name: "The read records the revision the briefing showed as the subagent's last read."
+  - key: 01a279d0-cceb-7324-8c2d-bdb029ca0e83
+    statement:
+      form: unwanted
+      if: "a shell command an agent runs has `loft yard write`, `task`, `withdraw`, `close`, `published` or `assembly` act, in the hook's session, for another agent than the one the hook names"
+      system: "the Claude Yard hook"
+      shall: "deny the tool call and give the agent the arguments that name it."
+    body: "A main agent that writes a subagent's brief does not know the id the subagent will have, so an id it puts there is one of its own making. Yard Log would keep it as the writer of the subagent's tasks, and the subagent's requests, which its host sends under its real id, would count toward none of them. Claude Code tells the hook which agent runs each tool call."
+    criteria:
+      - key: 01a279d0-cceb-7324-8c2d-bdb13b84dfc0
+        name: "A subagent's command whose `--agent` is not its id is denied, and the reason gives the `--agent` and `--agent-type` that name the subagent."
+      - key: 01a279d0-cceb-7324-8c2d-bdb27a9abbc5
+        name: "A subagent's command with no `--agent`, which would act for the main agent, is denied with the same arguments."
+      - key: 01a279d0-cceb-7324-8c2d-bdb3d15814bb
+        name: "A main agent's command that names an `--agent` is denied, and the reason says to leave `--agent` and `--agent-type` out."
+      - key: 01a279d0-cceb-7324-8c2d-bdb4d78e19ff
+        name: "A command is judged by the program and the arguments it takes from shell variables set earlier in the same tool call."
+      - key: 01a279d0-cceb-7324-8c2d-bdb570c3727b
+        name: "A command that names the agent that runs it, one of another session or host, and one whose agent the hook cannot tell from its words are not denied for it."
+      - key: 01a279d0-cceb-7324-8c2d-bdb66a80b5a0
+        name: "The denial does not depend on how strictly the repository has the guards act."
   - key: 01a183e9-dfd2-74b1-a45a-14a3956185c3
     statement:
       form: event_driven

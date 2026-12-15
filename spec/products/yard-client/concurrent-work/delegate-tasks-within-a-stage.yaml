@@ -54,6 +54,8 @@ requirements:
         name: "A write based on a version preceding an assignment change is refused without changing any block."
       - key: 01a18053-9e08-72a7-ab94-f3ba1405ce1b
         name: "Tasks with no assignment history retain their existing write behavior."
+      - key: 01a279d0-cced-70e8-9b95-cf3fbf09f75f
+        name: "A read gives each execution of a task the agent that worked in it: its assignee, or where it had none, the agent that made the task active."
   - key: 01a18053-9e08-72a7-ab94-f3bb4253a6d1
     statement:
       form: event_driven
