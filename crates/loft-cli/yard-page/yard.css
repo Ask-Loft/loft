@@ -1521,6 +1521,8 @@ svg[id^="diagram-"] .label { display: revert; gap: normal; color: inherit; font-
 .tokens-table thead :is(th, td) { padding-top: 0; padding-bottom: 8px; color: var(--muted); font-size: 12px; font-weight: 500; border-bottom: 1px solid var(--rail); }
 .tokens-table tbody th { color: var(--ink); font-weight: 500; overflow-wrap: anywhere; }
 .tokens-table th[scope="row"] { min-width: 12em; }
+/* Among rows that lead nowhere, a spec node shows before it is pointed at that it can be picked. */
+.tokens-table button.node-link:not(:hover) { text-decoration: underline; text-decoration-color: var(--rail); text-underline-offset: 3px; }
 .tokens-table .group th { padding-top: 24px; padding-bottom: 6px; color: var(--muted); font-family: var(--mono); font-size: 11px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; }
 /* A subagent's share of a stage, beneath the stage it worked for. */
 .tokens-table .within th { padding-left: 28px; color: var(--body); font-weight: 400; }

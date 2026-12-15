@@ -1,11 +1,12 @@
 // An Assembly's costs: the tokens view of its Yard Log with the breakdowns an Assembly adds. The
 // four counts in all, then one table: by station with each cycle beneath its station's sum, by
 // gate with each round beneath and the requests under no gate, by stage, by task with its steps
-// beneath and under no task, by spec node, each agent apart, by model and provider, by session,
-// and while waiting on the person; beneath it, apart from every sum, what the sessions spent
-// before the Assembly started; then every other count the hosts reported, a count none reported
-// as not reported; and what the costs leave out. Every sum is the page server's: the page adds no
-// counts itself. Opened at a cycle, the costs mark that cycle's row.
+// beneath and under no task, by spec node, each leading to its row of the spec diff, each agent
+// apart, by model and provider, by session, and while waiting on the person; beneath it, apart
+// from every sum, what the sessions spent before the Assembly started; then every other count the
+// hosts reported, a count none reported as not reported; and what the costs leave out. Every sum
+// is the page server's: the page adds no counts itself. Opened at a cycle, the costs mark that
+// cycle's row.
 
 import { h } from '../dom.js';
 import { count, hostName, when } from '../format.js';
@@ -13,7 +14,6 @@ import { stationTitles } from './assembly.js';
 import { blocksByKey, decidedVersions } from '../activity/yard-log.js';
 import { gatedBlock, nodesOf } from './records.js';
 import { COUNTERS, any } from '../activity/token-counts.js';
-import { named } from '../loft/index.js';
 import { agentName, breakdowns, sessionName, spentBefore, totals } from '../activity/tokens.js';
 import { elsewhere, taskSteps } from './build/steps.js';
 
@@ -140,12 +140,13 @@ function partialNote(log, sums) {
 }
 
 /**
- * The costs of the Assembly `assembly`, whose Yard Log is `log`, opened at the cycle `picked`.
+ * The costs of the Assembly `assembly`, whose Yard Log is `log`, opened at the cycle `picked`,
+ * each spec node drawn with `links`.
  * @param {any} log
  * @param {any} assembly
- * @param {string | undefined} picked
+ * @param {{ picked?: string, links: import('./build/criteria.js').Links }} drawing
  */
-export function costsView(log, assembly, picked) {
+export function costsView(log, assembly, { picked, links }) {
   const sums = log.tokenSums ?? {};
   const section = h('section', { class: 'tokens costs', id: 'costs', 'aria-label': 'Costs' });
   const leftOut = h('p', { class: 'tokens-note' }, LEFT_OUT, ' The page prices nothing.');
@@ -167,7 +168,7 @@ export function costsView(log, assembly, picked) {
     {
       by: 'node',
       title: "By spec node: a node's tokens are shared with the other nodes its tasks serve, so the nodes' sums are not added up",
-      rows: (sums.nodes ?? []).map((/** @type {any} */ node) => [named(nodes.get(node.node) ?? { label: null, name: node.node }), node.tokens]),
+      rows: (sums.nodes ?? []).map((/** @type {any} */ node) => [links.node(nodes.get(node.node) ?? { key: node.node, label: null, name: node.node }), node.tokens]),
     },
     { by: 'agent', title: 'By agent', rows: (sums.agentsApart ?? []).map((/** @type {any} */ agent) => [agentName(agent), agent.tokens]) },
     { by: 'model', title: 'By model and provider', rows: (sums.agents ?? []).map((/** @type {any} */ agent) => [`${agent.who} · ${agent.model} · ${agent.provider}`, agent.tokens]) },
