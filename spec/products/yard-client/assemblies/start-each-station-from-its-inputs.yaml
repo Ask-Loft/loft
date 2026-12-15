@@ -35,7 +35,7 @@ requirements:
       - key: 01a24f6a-e303-72f9-9f43-a87b659a7a20
         name: "Where the spec diff the person approved changes nothing, the brief at Build and at QA says so and gives the version of the `approval` the person approved, which names what of the specification the work builds on."
       - key: 01a24043-6b89-71c6-bc34-9e4e91cc9323
-        name: "At Ship, the brief gives QA's proof, each criterion of it and whether it passes, and the last run at QA of each check declared there, with its exit code."
+        name: "At Ship, the brief gives QA's proof, each criterion of it and whether it passes, and, for each check declared at QA, its last run in the last cycle of QA with its exit code."
       - key: 01a27844-0bbb-7733-8ca3-a17646dc6c09
         name: "At Ship, the brief lists each task of the Ship stage that is neither done nor dropped as a delivery step, with its title and its state."
       - key: 01a27844-0bbc-74b9-a480-18b82a68feb8
@@ -47,7 +47,7 @@ requirements:
       - key: 01a278ff-ba94-76a8-85c6-e91f5fc2d8dd
         name: "At Build, the brief says to make every task of the plan done, or to drop it with its reason, before QA starts."
       - key: 01a278ff-ba94-76a8-85c6-e920dd5abab4
-        name: "At QA, the brief says that the ship request waits for the checks that the QA stage declares, for its `trace` view in this cycle and for every open issue."
+        name: "At QA, the brief says that the ship request waits for each check that QA declares to pass in this cycle, for a `trace` view in this cycle and for every open issue."
       - key: 01a24043-6b89-71c6-bc34-9e4f9d2825a9
         name: "In a cycle that a return started, the brief names the station the Assembly was sent back from and gives the return's reason as the person's prompt for the stage."
       - key: 01a2557d-8669-729e-8a32-a984527cfa30

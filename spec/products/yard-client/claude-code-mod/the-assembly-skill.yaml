@@ -109,6 +109,8 @@ requirements:
     criteria:
       - key: 01a23bef-c2ac-7592-a205-ee9addf8d838
         name: "The skill says to write a summary for each run of a check, naming the tests that failed."
+      - key: 01a2794c-65dc-75d3-a01e-a9aff16002a4
+        name: "The skill says to run each check again every time the Assembly comes back to QA, and to declare the checks again first where the agent works in a new stage of QA."
       - key: 01a23bef-c2ac-7592-a205-ee9b50755980
         name: "The skill says to record `loft check`'s findings as a `findings` view, and a review's findings as issues, where the agent guide asks for a review."
       - key: 01a23bef-c2ac-7592-a205-ee9cd4fad5b0

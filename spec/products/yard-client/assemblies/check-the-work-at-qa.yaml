@@ -41,7 +41,7 @@ requirements:
   - key: 01a23be9-04b6-7011-83c3-f76c8844d2c4
     statement:
       form: unwanted
-      if: "an agent sends the ship request while a check declared at QA has no passing last run, or an issue is open"
+      if: "an agent sends the ship request while a check declared at QA has no passing last run in the last cycle of QA, or an issue is open"
       system: "`loft yard write`"
       shall: "refuse the batch and name the check or the issue."
     criteria:
@@ -49,6 +49,10 @@ requirements:
         name: "No file is changed."
       - key: 01a23be9-04b6-7011-83c3-f76e23bc424e
         name: "A check whose last run was interrupted holds the ship request back as a failed one does."
+      - key: 01a27949-e44d-700a-967d-39c97b886310
+        name: "A run in an earlier cycle of QA does not count, so each check passes again once the Assembly comes back to QA."
+      - key: 01a27949-e44d-700a-967d-39ca35767c6b
+        name: "The refusal that names a check says to run it in this cycle, in a stage of QA whose `checks` list it."
   - key: 01a278f2-4c35-7293-b39e-0986849a80b9
     statement:
       form: unwanted
