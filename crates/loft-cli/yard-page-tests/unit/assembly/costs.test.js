@@ -127,13 +127,34 @@ test('a sum a request with unreported tokens counts toward is marked partial, an
   );
 });
 
-test('the page says that requests before the Assembly started, or in a host with no Yard adapter, are not counted, and prices nothing', () => {
-  assert.match(LEFT_OUT, /before the Assembly started/);
+test('the page says that requests made in a host with no Yard adapter are not counted, and prices nothing', () => {
   assert.match(LEFT_OUT, /a host with no Yard adapter/);
   const made = delivered();
   assert.equal(costs(made).querySelector('.tokens-note').textContent, `${LEFT_OUT} The page prices nothing.`);
   made.log.tokenSums = { counted: false };
   assert.match(costs(made).querySelector('.tokens-note').textContent, /a host with no Yard adapter/);
+});
+
+test('the costs show apart, as before the Assembly started, what its sessions spent before its Yard Log kept their first event, outside every sum', () => {
+  const made = delivered();
+  assert.equal(costs(made).querySelector('.tokens-before'), null, 'nothing apart where nothing was spent before');
+  made.log.tokenSums.before = [{ host: 'claude-code', agent: 'main', model: 'claude-opus-5-5', provider: 'unknown', tokens: counts(500, 2000, 100, 40) }];
+  const view = costs(made);
+  const apart = view.querySelector('.tokens-before');
+  assert.equal(apart.querySelector('.group').textContent, 'Before the Assembly started, in none of the sums above');
+  assert.deepEqual(rows(apart, 'before'), [['Main agent Claude Code · claude-opus-5-5', '500', '']]);
+  assert.equal(apart.querySelector('.share'), null);
+  assert.deepEqual([...view.querySelectorAll('.token-totals dd')].map((count) => count.textContent), ['9.0k', '40k', '3.0k', '4.5k']);
+  assert.equal(rows(view, 'agent')[0][1], '8.0k');
+});
+
+test('the costs show the number of model requests not counted, where the mod dropped any', () => {
+  const made = delivered();
+  assert.equal(costs(made).querySelector('.not-counted'), null);
+  Object.assign(made.log.tokenSums, { notCounted: 2, partial: true });
+  const view = costs(made);
+  assert.equal(view.querySelector('.token-totals .not-counted dd').textContent, '2 requests');
+  assert.equal(view.querySelector('.token-coverage').textContent, 'These sums are partial: 2 model requests dropped before the page server took them are not counted.');
 });
 
 test("the costs are reached from the Assembly's head and from the tokens of a cycle, opened at that cycle", () => {

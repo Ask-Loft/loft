@@ -252,10 +252,11 @@ fn a_request_is_measured_against_its_agent_s_previous_request_whichever_yard_log
 fn a_request_after_one_no_yard_log_kept_attributes_nothing() {
     let (yard, served) = open();
     let nowhere = Yard::new();
+    // A request where no Yard Log is open, before any Yard Log kept an event of its session, has
+    // no Yard Log to be kept in.
     let mut events = vec![
+        sub_request(&yard, &nowhere, 1, 1000),
         described(&yard, true),
-        sub_request(&yard, &yard, 1, 100),
-        sub_request(&yard, &nowhere, 2, 1000),
     ];
     events.extend(sub_call(&yard, "c1", 3, "spec"));
     events.push(sub_request(&yard, &yard, 5, 1100));
@@ -266,6 +267,7 @@ fn a_request_after_one_no_yard_log_kept_attributes_nothing() {
     let text = consultation(&yard).unwrap();
     // The request after the skipped one has no earlier one; the next: 1210 - (1110 + 5) = 95.
     assert!(text.contains("estimate:\n  code: 95\n"), "{text}");
+    assert!(!text.contains("spec: "), "{text}");
 }
 
 #[test]

@@ -15,7 +15,29 @@ test("each event names the session, its directory, its time to the second, its k
   const [post] = w.state.posts
   expect(post!.url).toBe('http://127.0.0.1:7411/api/events')
   expect(post!.headers).toEqual({ 'Content-Type': 'application/json', Authorization: 'Bearer token-1' })
-  expect(post!.events).toEqual([{ session: SESSION, dir: TREE, at: '2026-10-22T09:30:00Z', host: 'claude-code', kind: 'turn.start', turn: 't1' }])
+  expect(post!.events).toEqual([
+    { eventId: expect.any(String), session: SESSION, dir: TREE, at: '2026-10-22T09:30:00Z', host: 'claude-code', kind: 'turn.start', turn: 't1' },
+  ])
+})
+
+test('each event holds an event id of its own, which every post of the event repeats', async ($, on) => {
+  const w = world(on)
+  await start($)
+  w.state.postStatus = 503
+  await $.turn.start({ text: 'a', turnId: 't1' })
+  await $.turn.start({ text: 'b', turnId: 't2' })
+  await w.clock.settle()
+  await w.clock.advance(5000)
+  w.state.postStatus = 200
+  await w.clock.advance(5000)
+  const idsOf = (turn: string) => new Set(events(w).filter(event => event.turn === turn).map(event => event.eventId))
+  expect(events(w).filter(event => event.turn === 't1').length).toBeGreaterThan(1)
+  const [first] = idsOf('t1')
+  const [second] = idsOf('t2')
+  expect(idsOf('t1').size).toBe(1)
+  expect(idsOf('t2').size).toBe(1)
+  expect(first).toEqual(expect.stringMatching(/^[0-9a-f-]{36}$/))
+  expect(second).not.toBe(first)
 })
 
 test('a post carries no Origin, so the page server tells the mod from a page', async ($, on) => {
@@ -139,7 +161,7 @@ test('past 1,000 events kept the oldest is dropped, and the next post says how m
   await w.clock.advance(5000)
   const sent = events(w)
   expect(sent).toHaveLength(1000)
-  expect(sent[0]).toMatchObject({ turn: 't3', dropped: 3 })
+  expect(sent[0]).toMatchObject({ turn: 't3', dropped: 3, droppedRequests: 0 })
   expect(sent[1]!.dropped).toBeUndefined()
 })
 
@@ -351,7 +373,7 @@ test("no event holds the prompt, the agent's text, a tool call's input or its re
   await $.tool.call({ tool: 'Bash', command: 'echo secret && loft check', tool_use_id: 'u1' } as never)
   await $.tool.call({ tool: 'Edit', file_path: `${TREE}/spec/secret.yaml`, old_string: 'secret', new_string: 'secret', tool_use_id: 'u2' } as never)
   await w.clock.settle()
-  const allowed = new Set(['session', 'dir', 'at', 'host', 'agent', 'kind', 'turn', 'model', 'tools', 'tokens', 'tool', 'call', 'spec', 'loft', 'failed'])
+  const allowed = new Set(['eventId', 'session', 'dir', 'at', 'host', 'agent', 'kind', 'turn', 'model', 'tools', 'tokens', 'tool', 'call', 'spec', 'loft', 'failed'])
   for (const event of events(w)) for (const field of Object.keys(event)) expect(allowed.has(field), field).toBe(true)
   expect(JSON.stringify(events(w))).not.toContain('secret')
 })
@@ -438,6 +460,63 @@ test('a full post the page server does not take keeps the newest 1,000 events, a
   expect(box.queue[0]).toMatchObject({ turn: 't1' })
   expect(box.queue.at(-1)).toMatchObject({ turn: 'late' })
   expect(box.dropped).toBe(1)
+})
+
+const request = (n: number) => ({ kind: 'request', model: 'm', input: n })
+
+test('the first event posted after a drop holds the number of model requests among the events dropped', async () => {
+  const { box, posts, posted, flushing } = heldOutbox()
+  keep(box, request(0))
+  keep(box, { kind: 'turn.start', turn: 't0' })
+  keep(box, request(1))
+  for (let n = 3; n < MOST + 3; n++) keep(box, { kind: 'turn.start', turn: `t${n}` })
+  const flushed = flushing()
+  await posted(0)
+  posts[0]!.answer(200)
+  await flushed
+  expect(posts[0]!.events[0]).toMatchObject({ turn: 't3', dropped: 3, droppedRequests: 2 })
+  expect(posts[0]!.events.slice(1).some(event => 'dropped' in event || 'droppedRequests' in event)).toBe(false)
+  expect(box.dropped).toBe(0)
+  expect(box.droppedRequests).toBe(0)
+})
+
+test('an event that holds numbers dropped holds the same numbers each time it is posted', async () => {
+  const { box, posts, posted, flushing } = heldOutbox()
+  keep(box, request(0))
+  for (let n = 1; n < MOST + 1; n++) keep(box, { kind: 'turn.start', turn: `t${n}` })
+  const first = flushing()
+  await posted(0)
+  posts[0]!.answer(503)
+  await first
+  const second = flushing()
+  await posted(1)
+  posts[1]!.answer(200)
+  await second
+  expect(posts[0]!.events[0]).toMatchObject({ turn: 't1', dropped: 1, droppedRequests: 1 })
+  expect(posts[1]!.events[0]).toEqual(posts[0]!.events[0])
+  expect(posts[1]!.events.filter(event => 'dropped' in event)).toHaveLength(1)
+})
+
+test('an event dropped with numbers dropped passes them on to the next event posted', async () => {
+  const { box, posts, posted, flushing } = heldOutbox()
+  keep(box, request(0))
+  for (let n = 1; n < MOST + 1; n++) keep(box, { kind: 'turn.start', turn: `t${n}` })
+  const first = flushing()
+  await posted(0)
+  // A request kept while the post is under way pushes out, once the post fails, the event that
+  // held the first drop's numbers.
+  keep(box, request(1))
+  posts[0]!.answer(503)
+  await first
+  expect(box.queue[0]).toMatchObject({ turn: 't2' })
+  expect(box.dropped).toBe(2)
+  expect(box.droppedRequests).toBe(1)
+  const second = flushing()
+  await posted(1)
+  posts[1]!.answer(200)
+  await second
+  expect(posts[1]!.events[0]).toMatchObject({ turn: 't2', dropped: 2, droppedRequests: 1 })
+  expect(posts[1]!.events.at(-1)).toMatchObject({ kind: 'request', input: 1 })
 })
 
 /** The `tool.start` events posted, by their call, with what each says it consults. */

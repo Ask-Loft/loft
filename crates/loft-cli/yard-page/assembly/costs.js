@@ -2,18 +2,19 @@
 // four counts in all, then one table: by station with each cycle beneath its station's sum, by
 // gate with each round beneath and the requests under no gate, by stage, by task and under no
 // task, by spec node, each agent apart, by model and provider, by session, and while waiting on
-// the person; then every other count the hosts reported, a count none reported as not reported;
+// the person; beneath it, apart from every sum, what the sessions spent before the Assembly
+// started; then every other count the hosts reported, a count none reported as not reported;
 // and what the costs leave out. Every sum is the page server's: the page adds no counts itself.
 // Opened at a cycle, the costs mark that cycle's row.
 
 import { h } from '../dom.js';
-import { hostName, when } from '../format.js';
+import { count, hostName, when } from '../format.js';
 import { stationTitles } from './assembly.js';
 import { blocksByKey, decidedVersions } from '../activity/yard-log.js';
 import { gatedBlock, nodesOf } from './records.js';
 import { COUNTERS, any } from '../activity/token-counts.js';
 import { named } from '../loft/index.js';
-import { breakdowns, sessionName, totals } from '../activity/tokens.js';
+import { agentName, breakdowns, sessionName, spentBefore, totals } from '../activity/tokens.js';
 
 /** The counters a host may report beside the four counts, with their words. */
 const OTHERS = [
@@ -25,8 +26,7 @@ const OTHERS = [
 ];
 
 /** What the costs leave out, said plainly. */
-export const LEFT_OUT =
-  'Requests made before the Assembly started, and requests made in a host with no Yard adapter, are not counted.';
+export const LEFT_OUT = 'Requests made in a host with no Yard adapter are not counted.';
 
 /**
  * By station, each station's sum with each of its cycles beneath it, the picked one marked.
@@ -89,15 +89,6 @@ function byTask(log, sums) {
 }
 
 /**
- * An agent apart, by who it is, its host, its provider and its model.
- * @param {any} agent
- */
-function agentApart(agent) {
-  const who = agent.agent === 'main' ? 'Main agent' : [`${agent.type ?? 'Subagent'} `, h('code', {}, agent.agent)];
-  return [who, h('span', { class: 'model' }, ` ${hostName(agent.host)} · ${agent.provider} · ${agent.model}`)];
-}
-
-/**
  * Every other count the hosts reported, each one none reported as not reported.
  * @param {any} others
  */
@@ -122,8 +113,8 @@ function otherCounts(others = {}) {
 }
 
 /**
- * Which requests made the sums partial: each session that left a count unreported, and each
- * session that kept activity and no totals file.
+ * Which requests made the sums partial: each session that left a count unreported, each session
+ * that kept activity and no totals file, and the requests dropped before the page server took them.
  * @param {any} log
  * @param {any} sums
  */
@@ -137,7 +128,8 @@ function partialNote(log, sums) {
   const kept = (log.activity ?? [])
     .filter((/** @type {any} */ activity) => !counted.has(`${activity.host}/${activity.session}`))
     .map((/** @type {any} */ activity) => `${hostName(activity.host)} session ${String(activity.session).slice(0, 8)} kept no totals file`);
-  const why = [...sessions, ...kept];
+  const dropped = sums.notCounted > 0 ? [`${count(sums.notCounted, 'model request')} dropped before the page server took them are not counted`] : [];
+  const why = [...sessions, ...kept, ...dropped];
   return h('p', { class: 'token-coverage', role: 'status' }, 'These sums are partial', why.length ? `: ${why.join('; ')}.` : '.');
 }
 
@@ -171,11 +163,18 @@ export function costsView(log, assembly, picked) {
       title: "By spec node: a node's tokens are shared with the other nodes its tasks serve, so the nodes' sums are not added up",
       rows: (sums.nodes ?? []).map((/** @type {any} */ node) => [named(nodes.get(node.node) ?? { label: null, name: node.node }), node.tokens]),
     },
-    { by: 'agent', title: 'By agent', rows: (sums.agentsApart ?? []).map((/** @type {any} */ agent) => [agentApart(agent), agent.tokens]) },
+    { by: 'agent', title: 'By agent', rows: (sums.agentsApart ?? []).map((/** @type {any} */ agent) => [agentName(agent), agent.tokens]) },
     { by: 'model', title: 'By model and provider', rows: (sums.agents ?? []).map((/** @type {any} */ agent) => [`${agent.who} · ${agent.model} · ${agent.provider}`, agent.tokens]) },
     { by: 'session', title: 'By session', rows: (sums.sessions ?? []).map((/** @type {any} */ session) => [sessionName(session), session.tokens]) },
     { by: 'waiting', title: 'While waiting on you', rows: submissions },
   ].filter((group) => group.rows.length);
-  section.append(partialNote(log, sums) ?? '', totals(sums.all ?? {}), breakdowns(groups, sums.all ?? {}, { marked: true }), otherCounts(sums.others), leftOut);
+  section.append(
+    partialNote(log, sums) ?? '',
+    totals(sums.all ?? {}, sums.notCounted),
+    breakdowns(groups, sums.all ?? {}, { marked: true }),
+    spentBefore(sums.before ?? [], 'Before the Assembly started, in none of the sums above') ?? '',
+    otherCounts(sums.others),
+    leftOut,
+  );
   return section;
 }

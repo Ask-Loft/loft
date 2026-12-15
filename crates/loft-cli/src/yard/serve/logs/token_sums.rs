@@ -1,9 +1,11 @@
 //! Yard Log's token sums as the page shows them, summed from every session's totals file by the
-//! rules of Yard Log's model: in all, by stage and within each stage by type of subagent, under
-//! no stage, by session, by agent, model and provider, and by submission, with every other count
-//! the hosts reported; and for an Assembly by station and cycle, task, gate and gate round, spec
-//! node, and each agent apart. Each totals file is summed as it gives its counts, whatever its
-//! host; one of a newer totals format is left out, and makes the sums partial.
+//! rules of Yard Log's model: in all, by stage and within each stage by subagent, under no stage,
+//! by session, by agent, model and provider, and by submission, with every other count the hosts
+//! reported; and for an Assembly by station and cycle, task, gate and gate round, spec node, and
+//! each agent apart. What the sessions spent before Yard Log kept their first event is summed
+//! apart, for each agent, and added to no other sum; the requests not counted are summed by their
+//! number. Each totals file is summed as it gives its counts, whatever its host; one of a newer
+//! totals format is left out, and makes the sums partial, as requests not counted do.
 
 mod apart;
 pub mod placing;
@@ -52,13 +54,24 @@ struct Sums {
     sessions: Vec<Session>,
     placing: placing::Placing,
     apart: apart::Apart,
+    before: apart::Apart,
+    not_counted: u64,
 }
 
 struct Stage {
     key: String,
     tokens: Counts,
-    /// Each type of subagent that worked for the stage, with its counts within the stage's.
-    agents: Vec<(String, Counts)>,
+    /// Each subagent that worked for the stage, by its session, its id and its type, with its
+    /// counts within the stage's.
+    agents: Vec<(Subagent, Counts)>,
+}
+
+/// A subagent, by its session, its id and its type.
+#[derive(PartialEq, Eq)]
+struct Subagent {
+    session: String,
+    id: String,
+    kind: String,
 }
 
 struct Agent {
@@ -94,7 +107,12 @@ impl Sums {
         self.all.get_or_insert_default().add(tokens);
         self.others.add(&others_of(file));
         self.placing.add(file);
-        self.apart.add(file);
+        self.apart.add(file, "agents");
+        self.before.add(file, "before");
+        self.not_counted = self
+            .not_counted
+            .saturating_add(file["notCounted"].as_u64().unwrap_or(0));
+        let session = file["session"].as_str().unwrap_or_default();
         // A file that keeps no counts under no stage counted nothing there: a measured zero
         // of each counter it reports.
         let no_stage = match file.get("noStage") {
@@ -110,8 +128,16 @@ impl Sums {
             at.tokens.add(Counts::from_fields(stage));
             let subagents = array(stage, "agents").filter(|agent| agent["agent"] != "main");
             for agent in subagents {
-                let kind = agent["type"].as_str().unwrap_or("subagent");
-                add_to(&mut at.agents, kind, Counts::from_fields(agent));
+                let subagent = Subagent {
+                    session: session.to_owned(),
+                    id: agent["agent"].as_str().unwrap_or_default().to_owned(),
+                    kind: agent["type"].as_str().unwrap_or("subagent").to_owned(),
+                };
+                let tokens = Counts::from_fields(agent);
+                match at.agents.iter_mut().find(|(held, _)| *held == subagent) {
+                    Some((_, held)) => held.add(tokens),
+                    None => at.agents.push((subagent, tokens)),
+                }
             }
         }
         for submission in array(file, "submissions") {
@@ -203,10 +229,18 @@ impl Sums {
             .stages
             .iter()
             .map(|stage| {
+                let agents = stage.agents.iter().map(|(subagent, tokens)| {
+                    json!({
+                        "session": subagent.session,
+                        "agent": subagent.id,
+                        "type": subagent.kind,
+                        "tokens": tokens.json(),
+                    })
+                });
                 json!({
                     "stage": stage.key,
                     "tokens": stage.tokens.json(),
-                    "agents": named(&stage.agents, "type"),
+                    "agents": agents.collect::<Vec<_>>(),
                 })
             })
             .collect();
@@ -238,9 +272,11 @@ impl Sums {
             "submissions": named(&self.submissions, "submission"),
             "agents": agents,
             "sessions": sessions,
-            "partial": self.all.is_some_and(Counts::partial),
+            "partial": self.all.is_some_and(Counts::partial) || self.not_counted > 0,
             "counted": self.all.is_some_and(Counts::measured),
             "agentsApart": self.apart.json(),
+            "before": self.before.json(),
+            "notCounted": self.not_counted,
         });
         self.placing.json(&mut sums);
         sums

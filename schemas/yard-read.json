@@ -2574,7 +2574,7 @@
       }
     },
     "tokenSums": {
-      "description": "Yard Log's token sums, summed by the page server from every session's totals file: in all with the hosts' other counts, under no stage, by stage with each type of subagent within it, by submission, by agent, model and provider and by session; and for an Assembly by station and cycle, by task and under no task, by gate and gate round and under no gate, by spec node, and each agent apart",
+      "description": "Yard Log's token sums, summed by the page server from every session's totals file: in all with the hosts' other counts, under no stage, by stage with each subagent within it, by submission, by agent, model and provider, by session, and each agent apart; what the sessions spent before Yard Log kept their first event, apart; the number of requests not counted; and for an Assembly by station and cycle, by task and under no task, by gate and gate round and under no gate, and by spec node",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -2595,7 +2595,9 @@
         "stations",
         "gates",
         "noGate",
-        "agentsApart"
+        "agentsApart",
+        "before",
+        "notCounted"
       ],
       "properties": {
         "all": {
@@ -2768,17 +2770,26 @@
                 "$ref": "#/$defs/counts"
               },
               "agents": {
-                "description": "Each type of subagent's counts within the stage's, the most tokens first",
+                "description": "Each subagent's counts within the stage's, the most tokens first",
                 "type": "array",
                 "items": {
-                  "description": "A type of subagent",
+                  "description": "A subagent, by its session, its id and its type",
                   "type": "object",
                   "additionalProperties": false,
                   "required": [
+                    "session",
+                    "agent",
                     "type",
                     "tokens"
                   ],
                   "properties": {
+                    "session": {
+                      "type": "string"
+                    },
+                    "agent": {
+                      "description": "The subagent's id",
+                      "type": "string"
+                    },
                     "type": {
                       "type": "string"
                     },
@@ -2879,8 +2890,53 @@
             }
           }
         },
+        "before": {
+          "description": "What the sessions spent before Yard Log kept their first event, added to no other sum: each host's main agent first, then each subagent by its session, its id and its type, each for every model it ran on",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "host",
+              "agent",
+              "model",
+              "provider",
+              "tokens"
+            ],
+            "properties": {
+              "host": {
+                "type": "string"
+              },
+              "session": {
+                "type": "string"
+              },
+              "agent": {
+                "description": "`main` for a main agent, else the subagent's id",
+                "type": "string"
+              },
+              "type": {
+                "type": "string"
+              },
+              "model": {
+                "type": "string"
+              },
+              "provider": {
+                "description": "`unknown`, since the counts before name no provider",
+                "type": "string"
+              },
+              "tokens": {
+                "$ref": "#/$defs/counts"
+              }
+            }
+          }
+        },
+        "notCounted": {
+          "description": "The number of model requests dropped before the page server took them, summed over every totals file; their tokens are in no count",
+          "type": "integer",
+          "minimum": 0
+        },
         "partial": {
-          "description": "Whether a counter of the sums is unavailable or was left unavailable by a totals file or by a session that kept none",
+          "description": "Whether a counter of the sums is unavailable or was left unavailable by a totals file or by a session that kept none, or a request was not counted",
           "type": "boolean"
         },
         "counted": {
