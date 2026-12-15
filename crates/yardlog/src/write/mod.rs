@@ -1,9 +1,7 @@
 //! Writing a batch: every block of it, or none. A new id is a new block with a key `loft` mints;
 //! an id Yard Log holds gains a version and keeps its key and its earlier versions.
 
-mod assignment;
 pub mod back;
-mod gated;
 pub mod pause;
 pub mod published;
 mod resolve;
@@ -13,7 +11,6 @@ pub mod runs;
 pub mod settle;
 pub mod ship;
 pub mod start;
-mod stations;
 pub mod task_change;
 
 use std::collections::BTreeMap;
@@ -22,7 +19,6 @@ use crate::actor::act::{Act, Actor, Agent, Time};
 pub use crate::assembly::Facts;
 use crate::input::{Fault, Input, Request};
 use crate::log::{Block, Change, Happened, StageEntry, StageFile, Submission, Version, YardLog};
-use crate::query;
 use crate::record::body::{Body, Decision, Kind, Loft, Recorded};
 use crate::record::datum::Datum;
 use crate::record::format::Format;
@@ -119,45 +115,6 @@ fn send(
     key
 }
 
-/// Faults for an agent left with two stages `active`, once a batch is applied: each stage the
-/// batch makes `active` names the agent's other active stages, and how to set them aside in
-/// the same batch.
-fn active_stages(log: &YardLog, agent: &Agent, inputs: &[Input]) -> Vec<Fault> {
-    let active: Vec<&Handle> = query::active_stages_of(log, agent)
-        .map(|stage| &stage.id)
-        .collect();
-    if active.len() < 2 {
-        return Vec::new();
-    }
-    inputs
-        .iter()
-        .filter(|input| active.contains(&&input.id))
-        .map(|input| {
-            let others: Vec<String> = active
-                .iter()
-                .filter(|id| ***id != input.id)
-                .map(|id| format!("`{id}`"))
-                .collect();
-            let (stage, verb, its) = if others.len() == 1 {
-                ("stage", "is", "its")
-            } else {
-                ("stages", "are", "their")
-            };
-            Fault::at(
-                input,
-                "status",
-                format!(
-                    "{stage} {} {verb} already active for this agent, which has one stage \
-                     active at a time: set {its} status to `done`, `planned` or `dropped` in \
-                     the same batch to make `{}` active",
-                    others.join(", "),
-                    input.id,
-                ),
-            )
-        })
-        .collect()
-}
-
 /// What checking a batch against Yard Log found: each id's key, minted for a new block, and
 /// which ids Yard Log already holds.
 struct Plan {
@@ -198,33 +155,32 @@ pub fn write_with(
     if log.is_closed() {
         return Err(Refusal::Closed);
     }
-    let plan = Plan::check(log, inputs, context)?;
+    let plan = Plan::check(log, inputs, context, facts)?;
     let mut next = log.clone();
     let written = plan.apply(&mut next, inputs, context, reports, facts)?;
-    let mut faults = active_stages(&next, &context.agent, inputs);
-    faults.extend(gated::unviewed(
-        &next,
-        inputs,
-        context.send,
-        facts.state_root.as_deref(),
-    ));
-    faults.extend(gated::held_back(&next, inputs, context.send));
-    if !faults.is_empty() {
-        return Err(Refusal::Faults(faults));
-    }
     let act = next
         .root
         .acts
         .last()
         .cloned()
         .expect("the write recorded its Act");
+    // The Assembly moves first, so that a batch is held to the station it leaves the Assembly at.
     crate::assembly::advance::after_write(&mut next, inputs, &act, facts);
+    let faults = rules::left((log, &next), inputs, context, facts);
+    if !faults.is_empty() {
+        return Err(Refusal::Faults(faults));
+    }
     *log = next;
     Ok(written)
 }
 
 impl Plan {
-    fn check(log: &YardLog, inputs: &[Input], context: &Context) -> Result<Self, Refusal> {
+    fn check(
+        log: &YardLog,
+        inputs: &[Input],
+        context: &Context,
+        facts: &Facts,
+    ) -> Result<Self, Refusal> {
         let mut plan = Self {
             keys: log
                 .blocks()
@@ -251,9 +207,7 @@ impl Plan {
                 }
             }
         }
-        for input in inputs {
-            faults.extend(rules::faults(log, inputs, input));
-        }
+        faults.extend(rules::asked(log, inputs, facts));
         if !faults.is_empty() {
             return Err(Refusal::Faults(faults));
         }
@@ -261,10 +215,7 @@ impl Plan {
         if let Some(base) = context.base {
             rules::stale(log, base, &plan.existing)?;
         }
-        let faults: Vec<_> = inputs
-            .iter()
-            .flat_map(|input| assignment::faults(log, inputs, input, context))
-            .collect();
+        let faults = rules::assigned(log, inputs, context);
         if !faults.is_empty() {
             return Err(Refusal::Faults(faults));
         }
@@ -374,7 +325,7 @@ impl Plan {
             responses: Vec::new(),
         };
         let Some(stage) = &input.stage else {
-            let unnamed = || gated::place(log, input).unwrap_or(log.stages.len());
+            let unnamed = || rules::place(log, input).unwrap_or(log.stages.len());
             let at = input.after.as_ref().map_or_else(unnamed, |after| {
                 log.stages
                     .iter()

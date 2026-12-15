@@ -53,8 +53,8 @@ block that an open submission holds cannot change: withdraw the submission first
   Never set `planMode`: the adapter sets it on a plan presented through the host's plan mode.
 - `decision`: `title`, `consequence`, and the `question` it settles, by the question's id.
 - `task`: `title`, `state` (`open`, `active`, `done` or `dropped`), `detail` and `type`
-  (`regular`, the default, or `fix`), with optional `assignee`: an agent's `host` and `session`,
-  plus `agent` and `agentType` for a subagent.
+  (`regular`, the default, or `fix`), a `reason` only where it is dropped, and an optional
+  `assignee`: an agent's `host` and `session`, plus `agent` and `agentType` for a subagent.
 - `loft`: a `view` of the branch's Loft specification (`spec-change`, `decision`, `trace`,
   `findings` or `publish`) and an optional `note`, in Markdown with no raw HTML. `loft` runs the
   view and keeps its report, as [`references/specification.md`](references/specification.md) says.
@@ -111,7 +111,7 @@ as the moment it is written. Write `task` blocks yourself, or use the task mirro
 by the host adaptation where it is available.
 
 Either way, mark a task `active` in a write before its work starts. As soon as its work ends, mark
-it `done`, or `dropped` with a reason in its `detail`. Different tasks can be active in parallel,
+it `done`, or `dropped` with its `reason`. Different tasks can be active in parallel,
 including tasks executed by different agents within one stage. Update each task when its own
 work ends, independently of the others. An agent's end alone does not prove its task complete:
 unfinished execution returns to `open`, retaining its assignee for review or reassignment. An

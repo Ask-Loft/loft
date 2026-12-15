@@ -9,21 +9,18 @@ use std::process::Output;
 
 use serde_json::{Value, json};
 
-use super::{approve, assembly, commit, gated, moving, specified, started_with};
+use super::{
+    CHECK, SERVED as CRITERION, approve, assembly, commit, gated, moving, proved, specified,
+    started_with,
+};
 use crate::common::snapshot::snapshot;
 use crate::common::yard::{Yard, document};
 
 /// The Feature file whose criterion the branch changes.
 const SHARE: &str = "products/reading-list/sharing/share-a-list.yaml";
 
-/// The criterion of [`SHARE`] the branch changes.
-const CRITERION: &str = "00000000-0000-4000-8000-000000000036";
-
-/// The criterion's name once the branch changed it.
+/// The name of [`CRITERION`], which [`SHARE`] holds, once the branch changed it.
 const CHANGED_NAME: &str = "An edit made through the link is refused, and the link says so.";
-
-/// The check the agent declares at Build.
-pub(super) const CHECK: &str = "cargo nextest run";
 
 /// The intent the person agrees, after a first draft they never saw.
 const INTENT: &str = "Readers share one shelf through a link.";
@@ -95,7 +92,7 @@ pub(super) fn building() -> Yard {
 /// The task `shelf` at Build in the state `state`.
 fn task(state: &str) -> String {
     json!([{"id": "shelf", "kind": "task", "stage": "build", "title": "Share the shelf",
-            "state": state}])
+            "state": state, "serves": [CRITERION]}])
     .to_string()
 }
 
@@ -258,9 +255,7 @@ fn at_ship_the_brief_gives_qa_s_proof_and_the_last_run_of_each_check_with_its_ex
     linked(&yard);
     check(&yard, "1");
     check(&yard, "0");
-    let view = json!([{"id": "proof", "kind": "loft", "stage": "qa", "view": "trace"}]);
-    let written = yard.write("s1", &view.to_string(), &[]);
-    assert_eq!(written["outcome"], "written", "{written}");
+    proved(&yard, "proof");
     let request = gated("ship-request", "ship", "ship-approved");
     let sent = yard.write("s1", &request, &["--send"]);
     assert_eq!(sent["outcome"], "written", "{sent}");

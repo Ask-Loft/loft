@@ -71,16 +71,28 @@ pub fn started() -> Yard {
     started_with(Yard::new())
 }
 
-/// The batch that writes the block serving `gate` at `stage` with the id `id`.
+/// The criterion of the Reading List that the task [`work`] builds.
+pub const SERVED: &str = "00000000-0000-4000-8000-000000000036";
+
+/// The one task of the plan the tests build, `work`, in the state `state`.
+pub fn work(state: &str) -> Value {
+    json!({"id": "work", "kind": "task", "stage": "build", "title": "Build it", "state": state,
+           "serves": [SERVED]})
+}
+
+/// The batch that writes the block serving `gate` at `stage` with the id `id`, and the plan's
+/// task, [`work`], where it is the plan.
 pub fn gated(id: &str, stage: &str, gate: &str) -> String {
-    let kind = if gate == "plan-approved" {
-        "plan"
-    } else {
-        "approval"
+    let block = |kind: &str| {
+        json!({"id": id, "kind": kind, "stage": stage, "title": id, "markdown": "Agreed.",
+               "gate": gate})
     };
-    json!([{"id": id, "kind": kind, "stage": stage, "title": id, "markdown": "Agreed.",
-            "gate": gate}])
-    .to_string()
+    let batch = if gate == "plan-approved" {
+        json!([block("plan"), work("open")])
+    } else {
+        json!([block("approval")])
+    };
+    batch.to_string()
 }
 
 /// The batch that records the `spec-change` view `view` at Specify and then writes the approval
@@ -101,13 +113,40 @@ pub fn approve(yard: &Yard, block: &str) {
     assert_eq!(answered["outcome"], "answered", "{answered}");
 }
 
-/// The batch that finishes the stage `from` and makes `to` active.
+/// The batch that finishes the stage `from` and makes `to` active, the plan's task, [`work`], done
+/// where it leaves Build for QA.
 pub fn moving(from: &str, to: &str) -> String {
-    json!([
-        {"id": from, "kind": "stage", "title": from, "status": "done"},
-        {"id": to, "kind": "stage", "title": to, "status": "active"}
-    ])
-    .to_string()
+    let mut batch = vec![
+        json!({"id": from, "kind": "stage", "title": from, "status": "done"}),
+        json!({"id": to, "kind": "stage", "title": to, "status": "active"}),
+    ];
+    if (from, to) == ("build", "qa") {
+        batch.push(work("done"));
+    }
+    Value::Array(batch).to_string()
+}
+
+/// The check QA declares.
+pub const CHECK: &str = "cargo nextest run";
+
+/// Shows at QA, whose agent is session `s1`'s, that the work is ready to ship: its check declared
+/// and passed, and the proof of its criteria, `proof`, recorded.
+pub fn prove(yard: &Yard) {
+    let declared = json!([{"id": "qa", "kind": "stage", "title": "qa", "status": "active",
+                           "checks": [CHECK]}]);
+    let written = yard.write("s1", &declared.to_string(), &[]);
+    assert_eq!(written["outcome"], "written", "{written}");
+    let started = checks::ran(yard, &["--command", CHECK]);
+    let run = started["run"]["key"].as_str().unwrap().to_owned();
+    checks::ran(yard, &["--end", &run, "--exit", "0"]);
+    proved(yard, "proof");
+}
+
+/// Records at QA the `trace` view `id`, its proof.
+pub fn proved(yard: &Yard, id: &str) {
+    let view = json!([{"id": id, "kind": "loft", "stage": "qa", "view": "trace"}]);
+    let written = yard.write("s1", &view.to_string(), &[]);
+    assert_eq!(written["outcome"], "written", "{written}");
 }
 
 /// The Assembly as session `s1`'s read gives it.

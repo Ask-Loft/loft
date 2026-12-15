@@ -1,7 +1,7 @@
 //! The rules a batch is held to for the fields of an Assembly: each stage of an Assembly belongs
 //! to one station of its line and keeps it, a gate is held only by the block its station writes,
-//! checks are declared only at Build and QA, a decision of an Assembly says who took it, and an
-//! issue stands on a run or a finding that Yard Log holds. A plain Yard Log takes none of them.
+//! checks are declared only at Build and QA, an issue stands on a run or a finding that Yard Log
+//! holds, and a task closes an issue it holds. A plain Yard Log takes none of them.
 
 use crate::input::{Fault, Input, IssueInput, Request};
 use crate::log::YardLog;
@@ -13,12 +13,22 @@ use crate::record::line::{BUILD, GateId, Line, PLAN_APPROVED, QA, Station, Stati
 const CHECKED: [&str; 2] = [BUILD, QA];
 
 /// The ids of `stations`, as a refusal lists them.
-pub(super) fn words(stations: &[Station]) -> String {
+pub(in crate::write) fn words(stations: &[Station]) -> String {
     stations
         .iter()
         .map(|station| format!("`{}`", station.id))
         .collect::<Vec<_>>()
         .join(", ")
+}
+
+/// The kind of the block that holds `gate`: a `plan` for plan approved, and an `approval` for
+/// every other.
+pub(super) fn holder(gate: &GateId) -> Kind {
+    if gate.as_str() == PLAN_APPROVED {
+        Kind::Plan
+    } else {
+        Kind::Approval
+    }
 }
 
 /// The faults of one block of a batch for the fields of an Assembly.
@@ -36,15 +46,6 @@ pub(super) fn faults(log: &YardLog, inputs: &[Input], input: &Input) -> Vec<Faul
             faults.extend(gate(log, inputs, input, line, approval.gate.as_ref()));
         }
         Request::Plan(plan) => faults.extend(gate(log, inputs, input, line, plan.gate.as_ref())),
-        Request::Decision { taken_by, .. } => {
-            if line.is_some() && taken_by.is_none() {
-                faults.push(Fault::at(
-                    input,
-                    "takenBy",
-                    "a decision of an Assembly says who took it: `agent` or `person`",
-                ));
-            }
-        }
         Request::Question {
             issue: Some(issue), ..
         } => faults.extend(issue_faults(log, inputs, input, line, issue)),
@@ -73,7 +74,11 @@ pub(super) fn station_of_stage(log: &YardLog, inputs: &[Input], id: &Handle) -> 
 }
 
 /// The station of the block `input` writes: its own for a stage, else its stage's.
-fn station_of_input(log: &YardLog, inputs: &[Input], input: &Input) -> Option<StationId> {
+pub(super) fn station_of_input(
+    log: &YardLog,
+    inputs: &[Input],
+    input: &Input,
+) -> Option<StationId> {
     match &input.stage {
         Some(stage) => station_of_stage(log, inputs, stage),
         None => station_of_stage(log, inputs, &input.id),
@@ -163,11 +168,7 @@ fn gate(
         ));
     };
     let station = station_of_input(log, inputs, input);
-    let kind = if gate.as_str() == PLAN_APPROVED {
-        Kind::Plan
-    } else {
-        Kind::Approval
-    };
+    let kind = holder(gate);
     let holder = line.station_of_gate(gate).map(|(_, station)| &station.id);
     if holder.is_some() && holder == station.as_ref() && input.request.kind() == kind {
         return None;

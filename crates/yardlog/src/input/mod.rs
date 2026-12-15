@@ -220,6 +220,7 @@ fn request(kind: Kind, fields: &mut Fields<'_>) -> Request {
                 state: fields
                     .word("state", TaskState::parse, &TaskState::words())
                     .unwrap_or(TaskState::Open),
+                reason: fields.optional_text("reason"),
                 kind: fields
                     .word("type", TaskType::parse, &TaskType::words())
                     .unwrap_or(TaskType::Regular),

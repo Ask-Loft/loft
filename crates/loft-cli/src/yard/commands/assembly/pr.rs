@@ -1,16 +1,17 @@
 //! `loft yard assembly pr` (the Features "Ship an Assembly" and "Drop an Assembly"): the agent
 //! records the pull request of the Assembly's ship request as it read it from the forge with the
 //! forge's own command line: its address, number and state, and the commit pushed. `loft` reaches
-//! no forge. Each record is kept, the latest standing for the pull request. A merged pull request,
-//! with its merge commit, records the merge and closes Yard Log as shipped; a dropped Assembly
-//! takes only the closing of its pull request. An Assembly whose base branch holds its Yard Log is
-//! shipped, and takes only the record of its merge.
+//! no forge. Each record is kept, the latest standing for the pull request, and one that leaves
+//! out what its state needs is refused. A merged pull request, with its merge commit, records the
+//! merge and closes Yard Log as shipped; a dropped Assembly takes only the closing of its pull
+//! request. An Assembly whose base branch holds its Yard Log is shipped, and takes only the
+//! record of its merge.
 
 use std::path::Path;
 
 use clap::Args;
 use serde_json::{Value, json};
-use yardlog::write::ship::{MERGED, Pull, Unshipped, pull};
+use yardlog::write::ship::{Pull, PullState, Unshipped, pull};
 use yardlog::{Actor, Time, YardLog};
 
 use crate::finish::Finished;
@@ -32,13 +33,14 @@ pub struct PrArgs {
     /// The pull request's number, as the forge gives it.
     #[arg(long, value_name = "NUMBER")]
     pub number: u64,
-    /// Its state, as the forge gives it, such as `open`, `closed` or `merged`.
-    #[arg(long, value_name = "STATE")]
+    /// Its state, in any case, as the forge gives it: `closed` is one closed without a merge.
+    #[arg(long, value_name = "STATE", ignore_case = true,
+          value_parser = ["open", "closed", "merged"])]
     pub state: String,
-    /// The commit pushed to it.
+    /// The commit pushed to it, which an open pull request needs.
     #[arg(long, value_name = "COMMIT")]
     pub commit: Option<String>,
-    /// The merge commit, where the forge merged it.
+    /// The merge commit, which a merged pull request needs.
     #[arg(long, value_name = "COMMIT")]
     pub merge_commit: Option<String>,
     /// When the forge merged it, in RFC 3339.
@@ -84,13 +86,14 @@ fn attempt(dir: &Path, args: PrArgs) -> Result<(&'static str, Value), Failure> {
     let at = crate::yard::now()?;
     let settler = agent.clone();
     let held = branch.open(at, || Ok(Actor::Agent(settler)))?;
-    if args.state != MERGED && branch.merged(&held)? {
+    let state = PullState::given(&args.state).expect("clap checks it");
+    if state != PullState::Merged && branch.merged(&held)? {
         return Err(branch.refused(&held, vec![failure::error("shipped", branch::SHIPPED)]));
     }
     let record = Pull {
         url: args.url,
         number: args.number,
-        state: args.state,
+        state,
         commit: args.commit,
         merge: args.merge_commit.map(|commit| (commit, args.merged_at)),
         at,
@@ -148,6 +151,9 @@ fn refusal(unshipped: &Unshipped) -> Value {
         Unshipped::Closed => "closed",
         Unshipped::Unapproved => "gate",
         Unshipped::NoMergeCommit => "merge-commit",
+        Unshipped::NoCommit => "commit",
+        Unshipped::NoAddress => "url",
+        Unshipped::NoNumber => "number",
     };
     failure::error(kind, &unshipped.to_string())
 }

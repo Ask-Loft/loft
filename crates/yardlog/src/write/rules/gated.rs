@@ -1,18 +1,17 @@
 //! The rules an Assembly's line holds a batch to: a stage whose station lies past a gate that has
-//! not passed is not made active, nor one of a station after the Assembly's while a block waits on
-//! the person, nor a task of a station whose opening gate has not passed; an
-//! agreed intent is not rewritten while the Assembly is past Order; and a new stage goes among
-//! the stages of its own station; and the ship request is not sent while a check of QA has not
-//! passed or an issue is open. A plain Yard Log takes none of them.
+//! not passed, or past a station the Assembly has not been at, is not made active, nor one of a
+//! station after the Assembly's while a block waits on the person, nor a task of a station whose
+//! opening gate has not passed; an agreed intent is not rewritten while the Assembly is past
+//! Order; and a new stage goes among the stages of its own station. A plain Yard Log takes none
+//! of them.
 
-use super::stations::station_of_stage as station_of;
+use super::stations::{station_of_stage as station_of, words};
 use crate::assembly::gates::{passing, served};
-use crate::assembly::qa;
 use crate::input::{Fault, Input, Request};
 use crate::log::YardLog;
-use crate::query::{self, spec_view};
+use crate::query;
 use crate::record::body::{Body, Status, TaskState};
-use crate::record::line::{INTENT_AGREED, Line, SHIP_APPROVED, SPEC_APPROVED, StationId};
+use crate::record::line::{INTENT_AGREED, Line, StationId};
 
 /// The faults of one block of a batch for the line.
 pub(super) fn faults(log: &YardLog, inputs: &[Input], input: &Input) -> Vec<Fault> {
@@ -30,7 +29,10 @@ pub(super) fn faults(log: &YardLog, inputs: &[Input], input: &Input) -> Vec<Faul
                 _ => None,
             });
             if stage.status == Status::Active && !was_active {
-                faults.extend(station.and_then(|station| past_gate(log, line, input, station)));
+                faults.extend(station.and_then(|station| {
+                    past_gate(log, line, input, station)
+                        .or_else(|| skipping(log, line, input, station))
+                }));
                 faults.extend(station.and_then(|station| left_waiting(log, line, input, station)));
             }
             if held.is_none() {
@@ -78,6 +80,27 @@ fn past_gate(log: &YardLog, line: &Line, input: &Input, station: &StationId) -> 
         format!(
             "the stage's station `{station}` lies past the gate `{gate}`, which the person has \
              not passed: make it active once they approve the block that serves the gate"
+        ),
+    ))
+}
+
+/// A stage made active whose station lies more than one past the Assembly's: no gate ends Build or
+/// QA, so nothing else keeps the Assembly from passing over the station between.
+fn skipping(log: &YardLog, line: &Line, input: &Input, station: &StationId) -> Option<Fault> {
+    let (at, _) = line.station(station)?;
+    let current = &log.assembly()?.current()?.station;
+    let (here, _) = line.station(current)?;
+    let skipped = line
+        .stations
+        .get(here + 1..at)
+        .filter(|between| !between.is_empty())?;
+    Some(Fault::at(
+        input,
+        "status",
+        format!(
+            "the Assembly is at `{current}`, and `{station}` comes after {}: take the stations in \
+             turn, making a stage of the next one active first",
+            words(skipped)
         ),
     ))
 }
@@ -154,80 +177,9 @@ fn intent_rewrite(log: &YardLog, input: &Input, markdown: &str) -> Option<Fault>
     })
 }
 
-/// The approvals serving spec approved that a batch sends with no `spec-change` view of the
-/// tree's state root, `state_root`, placed before them in their stage, as the batch leaves Yard
-/// Log `next`: the view is the Assembly's spec diff, so it is recorded first.
-pub(super) fn unviewed(
-    next: &YardLog,
-    inputs: &[Input],
-    send: bool,
-    state_root: Option<&str>,
-) -> Vec<Fault> {
-    if !send || next.assembly().is_none() {
-        return Vec::new();
-    }
-    inputs
-        .iter()
-        .filter(|input| {
-            let Some(block) = next.find(&input.id) else {
-                return false;
-            };
-            let viewed =
-                spec_view(next, block.key).and_then(|(_, recorded)| recorded.state_root.as_deref());
-            served(block).is_some_and(|gate| gate.as_str() == SPEC_APPROVED)
-                && (state_root.is_none() || viewed != state_root)
-        })
-        .map(|input| {
-            Fault::at(
-                input,
-                "gate",
-                "an approval serving `spec-approved` follows a `spec-change` view of the \
-                 specification as it now stands: record that view in its stage before it, then \
-                 send the approval",
-            )
-        })
-        .collect()
-}
-
-/// The ship requests a batch sends while a check declared at QA has no passing last run there,
-/// an interrupted or running one counting as failed, or an issue of QA is open, as the batch
-/// leaves Yard Log `next`: each names the check or the issue that holds it back.
-pub(super) fn held_back(next: &YardLog, inputs: &[Input], send: bool) -> Vec<Fault> {
-    if !send || next.assembly().is_none() {
-        return Vec::new();
-    }
-    let requests: Vec<&Input> = (inputs.iter())
-        .filter(|input| {
-            next.find(&input.id)
-                .and_then(served)
-                .is_some_and(|gate| gate.as_str() == SHIP_APPROVED)
-        })
-        .collect();
-    let Some(input) = requests.first() else {
-        return Vec::new();
-    };
-    let checks = qa::unpassed(next).into_iter().map(|check| {
-        format!(
-            "the check `{check}` declared at QA has no passing last run there: run it again until \
-             it passes, then send the ship request"
-        )
-    });
-    let issues = qa::open_issues(next).into_iter().map(|issue| {
-        format!(
-            "the issue `{}` is open: close it, or have the person send it to an earlier station, \
-             then send the ship request",
-            issue.id
-        )
-    });
-    checks
-        .chain(issues)
-        .map(|message| Fault::at(input, "gate", message))
-        .collect()
-}
-
 /// Where a new stage of an Assembly that names no place goes: after the last stage of its
 /// station, or of the nearest station before it.
-pub(super) fn place(log: &YardLog, input: &Input) -> Option<usize> {
+pub(in crate::write) fn place(log: &YardLog, input: &Input) -> Option<usize> {
     let line = &log.assembly()?.line;
     let Request::Stage(stage) = &input.request else {
         return None;

@@ -8,19 +8,23 @@ use crate::input::{Fault, Input, Request};
 use crate::log::{StageFile, YardLog};
 use crate::record::body::{Body, Task, TaskState, TaskType};
 use crate::record::keys::Handle;
-use crate::write::{Context, Refusal, Reports, Written, write};
+use crate::write::{Context, Facts, Refusal, Reports, Written, write_with};
 use crate::{query, stages};
 
 /// The fields a change of a task gives; a field it leaves `None` keeps its value.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct TaskPatch {
     pub state: Option<TaskState>,
+    /// Why the task is dropped; a task taken up again loses the reason it held.
+    pub reason: Option<String>,
     pub title: Option<String>,
     pub detail: Option<String>,
     pub kind: Option<TaskType>,
     /// The change mirrors a native task update: it leaves a task another agent is assigned,
     /// and an unassigned task of a stage the agent does not own, as they are, and keeps the
-    /// state of a done or dropped task.
+    /// state of a done or dropped task. The agent's own list gives no reason for a task it
+    /// drops, so a task that names the spec nodes it serves, which the plan holds, is not dropped
+    /// by it.
     pub mirror: bool,
 }
 
@@ -37,8 +41,9 @@ pub enum TaskChange {
 }
 
 /// Applies `patch` to the task `id` as `log` holds it, writing a new version that keeps its stage,
-/// its assignee and every field the patch does not give. A patch that leaves the task as it
-/// was writes nothing.
+/// its assignee and every field the patch does not give, with what the caller learned for an
+/// Assembly, such as the head a task made done records. A patch that leaves the task as it was
+/// writes nothing.
 ///
 /// # Errors
 ///
@@ -48,9 +53,14 @@ pub fn change_task(
     id: &Handle,
     patch: &TaskPatch,
     context: &Context,
+    facts: &Facts,
 ) -> Result<TaskChange, Refusal> {
+    let facts = Facts {
+        mirrored: patch.mirror,
+        ..facts.clone()
+    };
     match patched(log, id, patch, &context.agent)? {
-        Some(input) => change_tasks(log, vec![input], context),
+        Some(input) => change_tasks(log, vec![input], context, &facts),
         None => Ok(TaskChange::Unchanged),
     }
 }
@@ -72,11 +82,13 @@ pub fn release(log: &mut YardLog, agent: &Agent, context: &Context) -> Result<Ta
             input(&block.id, &file.stage.id, open)
         })
         .collect();
-    change_tasks(log, inputs, context)
+    // A task returned to `open` records nothing of the branch or of who wrote.
+    change_tasks(log, inputs, context, &Facts::default())
 }
 
 /// Writes the tasks `inputs` give in one write, with no revision to base it on, under the
-/// same rules as any batch; with none, writes nothing.
+/// same rules as any batch and with what the caller learned for an Assembly; with none, writes
+/// nothing.
 ///
 /// # Errors
 ///
@@ -85,6 +97,7 @@ pub fn change_tasks(
     log: &mut YardLog,
     inputs: Vec<Input>,
     context: &Context,
+    facts: &Facts,
 ) -> Result<TaskChange, Refusal> {
     if inputs.is_empty() {
         return Ok(TaskChange::Unchanged);
@@ -94,7 +107,7 @@ pub fn change_tasks(
         send: false,
         ..context.clone()
     };
-    let written = write(log, &inputs, &context, &Reports::new())?;
+    let written = write_with(log, &inputs, &context, &Reports::new(), facts)?;
     let tasks = inputs.into_iter().map(|input| input.id).collect();
     Ok(TaskChange::Changed { written, tasks })
 }
@@ -116,10 +129,17 @@ pub fn patched(
     if patch.mirror && !mirrored(&log.lineage, file, current, agent) {
         return Ok(None);
     }
+    let drops = patch.state == Some(TaskState::Dropped);
+    if patch.mirror && drops && log.assembly().is_some() && !current.serves.is_empty() {
+        return Ok(None);
+    }
     let finished = matches!(current.state, TaskState::Done | TaskState::Dropped);
     let mut task = current.clone();
     if let Some(state) = patch.state.filter(|_| !(patch.mirror && finished)) {
         task.state = state;
+    }
+    if patch.reason.is_some() || task.state != TaskState::Dropped {
+        task.reason.clone_from(&patch.reason);
     }
     if let Some(title) = &patch.title {
         task.title.clone_from(title);

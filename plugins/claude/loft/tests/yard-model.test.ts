@@ -335,6 +335,35 @@ test('yard_assembly pause and resume run loft yard assembly pause, with the reas
   expect(commandOf('yard_assembly', { action: 'resume' }, main).args).toEqual(['assembly', 'resume', '--session', 's1'])
 })
 
+test('a yard_assembly call that leaves out a field its action needs is refused, naming the field and the action', () => {
+  const fault = (args: Record<string, unknown>) => {
+    const checked = argumentsOf('yard_assembly', args)
+    return 'fault' in checked ? checked.fault : undefined
+  }
+  expect(fault({ action: 'back', reason: 'Too slow.' })).toBe('`yard_assembly`: the field `to` is required with the action `back`.')
+  expect(fault({ action: 'back', to: 'build' })).toBe('`yard_assembly`: the field `reason` is required with the action `back`.')
+  const pull = { action: 'pr', url: 'https://forge.example/pull/7', number: 7, state: 'closed' }
+  expect(fault(pull)).toBeUndefined()
+  for (const field of ['url', 'number', 'state']) {
+    expect(fault({ ...pull, [field]: undefined })).toBe(`\`yard_assembly\`: the field \`${field}\` is required with the action \`pr\`.`)
+  }
+  for (const action of ['start', 'pause', 'resume']) expect(fault({ action })).toBeUndefined()
+})
+
+test('a pull request is recorded open with the commit pushed to it and merged with its merge commit, its state taken in any case', () => {
+  const pull = { action: 'pr', url: 'https://forge.example/pull/7', number: 7 }
+  expect(argumentsOf('yard_assembly', { ...pull, state: 'open' })).toEqual({
+    fault: '`yard_assembly`: the field `commit` is required with the action `pr` and the state `open`.',
+  })
+  expect(argumentsOf('yard_assembly', { ...pull, state: 'MERGED', commit: 'c1' })).toEqual({
+    fault: '`yard_assembly`: the field `mergeCommit` is required with the action `pr` and the state `merged`.',
+  })
+  expect(argumentsOf('yard_assembly', { ...pull, state: 'OPEN', commit: 'c1' })).toEqual({ args: { ...pull, state: 'open', commit: 'c1' } })
+  expect(argumentsOf('yard_assembly', { ...pull, state: 'draft' })).toEqual({
+    fault: '`yard_assembly`: the field `state` must be one of `open`, `closed`, `merged`.',
+  })
+})
+
 test("a started Assembly's page is the address its start gives, where a page server serves it", () => {
   const url = 'http://127.0.0.1:7411/#tree=%2Fwork%2Fshelf&branch=feat%2Fshelf'
   expect(startedPage({ outcome: 'started', page: { available: true, port: 7411, url } })).toBe(url)

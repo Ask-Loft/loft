@@ -1,25 +1,54 @@
 //! The rules a batch is held to that need Yard Log: what an id may become, where a new block
-//! goes, what a decision may name, and which blocks may change at all.
+//! goes, what a decision may name, and which blocks may change at all. Each other subject has its
+//! own module: the fields of an Assembly, what its blocks are refused without, what its line lets
+//! move, who may work a task, and what Yard Log may be left as.
+
+mod assignment;
+mod gated;
+mod required;
+mod resulting;
+mod stations;
 
 use std::collections::BTreeMap;
 
-use super::Refusal;
+use super::{Context, Facts, Refusal};
 use crate::input::{Fault, Input, Request};
 use crate::log::YardLog;
 use crate::query;
 use crate::record::body::Kind;
 use crate::record::keys::{BlockKey, Handle};
 
+pub(super) use gated::place;
+pub(super) use resulting::left;
+pub(super) use stations::words;
+
+/// The faults of a batch in what each of its blocks asks of Yard Log as it stands.
+pub(super) fn asked(log: &YardLog, inputs: &[Input], facts: &Facts) -> Vec<Fault> {
+    inputs
+        .iter()
+        .flat_map(|input| faults(log, inputs, input, facts))
+        .collect()
+}
+
+/// The faults of a batch in who works its tasks.
+pub(super) fn assigned(log: &YardLog, inputs: &[Input], context: &Context) -> Vec<Fault> {
+    inputs
+        .iter()
+        .flat_map(|input| assignment::faults(log, inputs, input, context))
+        .collect()
+}
+
 /// The faults of one block of a batch.
-pub(super) fn faults(log: &YardLog, inputs: &[Input], input: &Input) -> Vec<Fault> {
+fn faults(log: &YardLog, inputs: &[Input], input: &Input, facts: &Facts) -> Vec<Fault> {
     match log.find(&input.id) {
         Some(_) => rewrite(log, input),
         None => placement(log, inputs, input),
     }
     .into_iter()
     .chain(decision(log, inputs, input))
-    .chain(super::stations::faults(log, inputs, input))
-    .chain(super::gated::faults(log, inputs, input))
+    .chain(stations::faults(log, inputs, input))
+    .chain(required::faults(log, inputs, input, facts))
+    .chain(gated::faults(log, inputs, input))
     .collect()
 }
 

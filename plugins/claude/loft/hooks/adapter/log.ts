@@ -36,6 +36,11 @@ export function statusOf(block: Block): string | undefined {
   return typeof status === 'string' ? status : undefined
 }
 
+/** The station a record names: a stage's body or a stage to write its own, an Assembly its current cycle's. */
+export function stationOf(body: Record<string, unknown> | undefined): string | undefined {
+  return typeof body?.station === 'string' ? body.station : undefined
+}
+
 /** Whether a record's actor is the asking agent. */
 export function isAsker(actor: Actor | null | undefined, asker: Asker): boolean {
   if (!actor?.session || !asker.sessions.includes(actor.session)) return false
@@ -63,8 +68,7 @@ export function workingStage(doc: Doc, asker: Asker): { id: string; owned: boole
 /** The station of the current cycle of the Assembly a `loft yard read` document holds, if it holds one. */
 export function assemblyStation(doc: Doc): string | undefined {
   const log = isObject(doc.yardLog) ? doc.yardLog : undefined
-  const assembly = isObject(log?.assembly) ? log.assembly : undefined
-  return typeof assembly?.station === 'string' ? assembly.station : undefined
+  return stationOf(isObject(log?.assembly) ? log.assembly : undefined)
 }
 
 /** The last stage that is no longer `planned`: a stage the mod opens goes after it. */

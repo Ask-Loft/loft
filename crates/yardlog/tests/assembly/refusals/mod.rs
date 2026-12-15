@@ -1,6 +1,10 @@
 //! The rules a batch is held to for an Assembly's fields, each refusal changing nothing: a
 //! stage's station, a block's gate, a stage's checks, who took a decision, an issue, and the
-//! section only `loft yard assembly start` writes.
+//! section only `loft yard assembly start` writes. `required` holds what a block is refused
+//! without, and `order` the turn each station and gate of the line waits for.
+
+mod order;
+mod required;
 
 use serde_json::{Value, json};
 use yardlog::YardLog;
@@ -205,7 +209,7 @@ fn a_rejection_naming_a_station_after_its_block_s_is_refused_naming_the_stations
     super::write(
         &mut log,
         &json!([{"id": "intent", "kind": "approval", "stage": "order", "title": "I",
-                 "markdown": "", "gate": "intent-agreed"}]),
+                 "markdown": "A shelf.", "gate": "intent-agreed"}]),
         &context(&main_agent(), 1),
     );
     let before = log.clone();

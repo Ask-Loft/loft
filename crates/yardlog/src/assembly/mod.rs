@@ -28,4 +28,7 @@ pub struct Facts {
     /// The state root of the tree's specification as the write finds it, where the batch sends
     /// an approval serving spec approved and the specification has one.
     pub state_root: Option<String>,
+    /// Whether the write mirrors the agent's own list of tasks, which knows no spec node and
+    /// gives no reason for a task it drops.
+    pub mirrored: bool,
 }

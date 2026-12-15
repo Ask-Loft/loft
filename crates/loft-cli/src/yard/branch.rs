@@ -117,6 +117,7 @@ impl Branch {
             head,
             commits,
             state_root: None,
+            mirrored: false,
         })
     }
 

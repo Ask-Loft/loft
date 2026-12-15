@@ -1,16 +1,19 @@
-//! Completing the body of a block of an Assembly from what Yard Log and the caller know: a stage
-//! written again keeps its station, and the checks it declared where it names none, an issue and
-//! the issue a task closes are named by key, an
-//! issue's options are QA and each station before it, a task made done records the branch's
-//! head, and a decision records which agent or person took it.
+//! Completing the body of a block of an Assembly from what Yard Log and the caller know: a block
+//! written again keeps what it leaves out, which is a stage's station and checks, the gate an
+//! approval or a plan serves, the spec nodes a task serves or a decision bears on, and why a task
+//! was dropped; an issue and the issue a task closes are named by key; an issue's options are QA
+//! and each station before it; a task made done records the branch's head; and a decision records
+//! which agent or person took it.
 
 use std::collections::BTreeMap;
 
 use super::{Context, Facts, Refusal};
+use crate::assembly::gates::served;
 use crate::input::{Fault, Input, IssueInput, Request, Taker};
 use crate::log::{Given, YardLog};
-use crate::record::body::{Body, Issue, TakenBy, TaskState};
+use crate::record::body::{Body, Issue, TakenBy, Task, TaskState};
 use crate::record::keys::{BlockKey, Handle};
+use crate::record::line::GateId;
 
 /// The body `input` writes, completed.
 pub(super) fn body(
@@ -36,6 +39,16 @@ pub(super) fn body(
             }
             Body::Stage(stage)
         }
+        // A block written again without its gate still serves it, so that a revision cannot leave
+        // the person an approval that passes nothing.
+        (Body::Approval(mut approval), _) => {
+            approval.gate = approval.gate.or_else(|| held_gate(log, input));
+            Body::Approval(approval)
+        }
+        (Body::Plan(mut plan), _) => {
+            plan.gate = plan.gate.or_else(|| held_gate(log, input));
+            Body::Plan(plan)
+        }
         (Body::Question(mut question), Request::Question { issue, .. }) => {
             question.issue = issue.as_ref().map(|issue| match issue {
                 IssueInput::Run(run) => Issue::Run(*run),
@@ -52,29 +65,21 @@ pub(super) fn body(
             Body::Question(question)
         }
         (Body::Task(mut task), Request::Task { closes, .. }) => {
+            task.closes = closes.as_ref().map(|id| keys[id]).or(task.closes);
             let held = match before {
                 Some(Body::Task(held)) => Some(held),
                 _ => None,
             };
-            task.closes = closes
-                .as_ref()
-                .map(|id| keys[id])
-                .or(task.closes)
-                .or_else(|| held.and_then(|held| held.closes));
-            if task.serves.is_empty()
-                && let Some(held) = held
-            {
-                task.serves.clone_from(&held.serves);
-            }
-            let finished = held.is_some_and(|held| held.state == TaskState::Done);
-            task.commit = match task.state {
-                TaskState::Done if finished => held.and_then(|held| held.commit.clone()),
-                TaskState::Done if log.assembly().is_some() => facts.head.clone(),
-                _ => None,
-            };
+            let commit = facts.head.as_ref().filter(|_| log.assembly().is_some());
+            complete(&mut task, held, commit);
             Body::Task(task)
         }
         (Body::Decision(mut decision), Request::Decision { taken_by, .. }) => {
+            if let Some(Body::Decision(held)) = before
+                && decision.bears_on.is_empty()
+            {
+                decision.bears_on.clone_from(&held.bears_on);
+            }
             decision.taken_by = match taken_by {
                 None => None,
                 Some(Taker::Agent) => Some(TakenBy::Agent {
@@ -96,6 +101,31 @@ pub(super) fn body(
         }
         (body, _) => body,
     })
+}
+
+/// Completes `task` from `held`, the same task as Yard Log holds it: it keeps the issue it closes,
+/// the spec nodes it serves and, while it stays dropped, why it was dropped. Made done, it records
+/// `commit`, the branch's head where the Yard Log is an Assembly's; done already, the one it has.
+fn complete(task: &mut Task, held: Option<&Task>, commit: Option<&String>) {
+    if let Some(held) = held {
+        task.closes = task.closes.or(held.closes);
+        if task.serves.is_empty() {
+            task.serves.clone_from(&held.serves);
+        }
+        if task.state == TaskState::Dropped && task.reason.is_none() {
+            task.reason.clone_from(&held.reason);
+        }
+    }
+    task.commit = match (task.state, held) {
+        (TaskState::Done, Some(held)) if held.state == TaskState::Done => held.commit.clone(),
+        (TaskState::Done, _) => commit.cloned(),
+        _ => None,
+    };
+}
+
+/// The gate the block `input` writes again serves, where Yard Log holds it serving one.
+fn held_gate(log: &YardLog, input: &Input) -> Option<GateId> {
+    log.find(&input.id).and_then(served).cloned()
 }
 
 /// The person who took a decision: whoever answered the question it settles, else the person

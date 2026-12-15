@@ -1,8 +1,54 @@
-//! What the `assembly` skill says of drawing what it sends the person, of naming the criteria each
-//! task builds, and of shipping as the agent's configuration and the repository say the project
-//! delivers a change.
+//! What the `assembly` skill says of what each record must hold, of drawing what it sends the
+//! person, of naming the criteria each task builds, and of shipping as the agent's configuration
+//! and the repository say the project delivers a change.
 
 use super::super::skill::says;
+
+#[test]
+fn the_assembly_skill_lists_for_each_gate_s_block_its_gate_its_text_and_what_stands_before_it_is_sent()
+ {
+    says(&[
+        "| The intent: an `approval` of `order` | The `gate` `intent-agreed`, and its `markdown`. |",
+        "| The spec diff: an `approval` of `specify` | The `gate` `spec-approved`, its `markdown`, and before it in its stage a `spec-change` view of the tree's state root. |",
+        "| The plan: the `plan` of `build` | The `gate` `plan-approved`, its `markdown`, and a task of `build` that is open and names what it `serves`, in the same batch or before it. |",
+        "| The ship request: an `approval` of `ship` | The `gate` `ship-approved`, its `markdown`, a check declared at QA, every check passing at its last run, a `trace` view recorded in this visit to QA, and no open issue. |",
+    ]);
+}
+
+#[test]
+fn the_assembly_skill_names_the_fields_a_task_a_decision_and_a_pull_request_hold_and_where_each_may_be_left_out()
+ {
+    says(&[
+        "| A `task` of `build` | `serves`, the keys of the spec nodes it serves. A task of another station may leave it out. |",
+        "| A `decision` | `takenBy`, and `bearsOn`, the keys of the spec nodes it bears on. One the person took, and any decision at Order, may leave `bearsOn` out. |",
+        "| The pull request | Its address, its number and its state, `open`, `closed` or `merged`; while it is open the commit you pushed, and once merged its merge commit. |",
+    ]);
+}
+
+#[test]
+fn the_assembly_skill_tells_the_agent_to_drop_a_task_with_its_reason_in_reason() {
+    says(&[
+        "| A `task` you drop | `reason`, why it is dropped. |",
+        "or drop it with its `reason`, before you record\n  the merge",
+    ]);
+}
+
+#[test]
+fn the_assembly_skill_tells_the_agent_to_finish_or_drop_every_task_of_the_plan_before_qa() {
+    says(&[
+        "Make every task of the plan done, or drop it, before you make a stage of QA active:",
+        "a task left open or active keeps the Assembly at Build",
+    ]);
+}
+
+#[test]
+fn the_assembly_skill_tells_a_claude_code_agent_that_its_own_list_is_no_plan_and_its_plan_mode_serves_the_gate()
+ {
+    says(&[
+        "A task you create with\n`TaskCreate` is a step of your own: it names no spec node, so it is no task of the plan",
+        "A plan you present with `ExitPlanMode` at Build serves `plan-approved`: write its\ntasks first",
+    ]);
+}
 
 #[test]
 fn the_assembly_skill_names_the_diagram_for_each_shape_and_a_table_for_what_is_compared() {

@@ -12,14 +12,25 @@ use crate::assembly::advance::end_current;
 use crate::assembly::gates::passing;
 use crate::log::YardLog;
 use crate::record::assembly::{Dropped, Ending, Merged, PullRequest};
+use crate::record::body::words;
 use crate::record::keys::{BlockKey, PullKey};
 use crate::record::line::{GateId, SHIP_APPROVED};
 
-/// The state a forge gives a merged pull request.
-pub const MERGED: &str = "merged";
+words! {
+    /// The state of a pull request: `closed` is one closed without a merge.
+    PullState { Open = "open", Closed = "closed", Merged = "merged" }
+}
 
-/// The state a forge gives a pull request closed without a merge.
-pub const CLOSED: &str = "closed";
+impl PullState {
+    /// Reads a state in any case, as a forge's own command line may print it in capitals.
+    #[must_use]
+    pub fn given(text: &str) -> Option<Self> {
+        Self::parse(&text.to_lowercase())
+    }
+}
+
+/// A merge commit and, where the forge gave it, when it was merged.
+pub type Merge = (String, Option<Time>);
 
 /// A record of the pull request of an Assembly's ship request, as the agent read it from the
 /// forge.
@@ -27,12 +38,11 @@ pub const CLOSED: &str = "closed";
 pub struct Pull {
     pub url: String,
     pub number: u64,
-    /// Its state, as the forge gave it.
-    pub state: String,
-    /// The commit pushed.
+    pub state: PullState,
+    /// The commit pushed, which an open pull request gives.
     pub commit: Option<String>,
-    /// The merge commit and when the forge merged it, where it is merged.
-    pub merge: Option<(String, Option<Time>)>,
+    /// The merge, where it is merged.
+    pub merge: Option<Merge>,
     pub at: Time,
     pub agent: Agent,
 }
@@ -61,6 +71,12 @@ pub enum Unshipped {
     Unapproved,
     #[error("a pull request recorded as `merged` gives its merge commit")]
     NoMergeCommit,
+    #[error("a pull request recorded as `open` gives the commit pushed to it")]
+    NoCommit,
+    #[error("a pull request gives its address, and this one is blank")]
+    NoAddress,
+    #[error("a pull request gives its number, which is 1 or more")]
+    NoNumber,
 }
 
 /// Why a drop was refused; nothing is recorded.
@@ -81,12 +97,12 @@ pub enum Undropped {
 /// # Errors
 ///
 /// Yard Log is plain or closed; the Assembly is shipped; it is dropped and `pull` does not close
-/// its pull request; the person has not approved the ship request; or a merged pull request gives
-/// no merge commit.
+/// its pull request; the person has not approved the ship request; or `pull` leaves out what its
+/// state needs.
 pub fn pull(log: &mut YardLog, pull: &Pull, facts: &Facts) -> Result<(PullKey, u64), Unshipped> {
     let assembly = log.assembly().ok_or(Unshipped::Plain)?;
     let request = if assembly.dropped.is_some() {
-        if pull.state != CLOSED {
+        if pull.state != PullState::Closed {
             return Err(Unshipped::Dropped);
         }
         request_of(log, pull.number).ok_or(Unshipped::Unapproved)?
@@ -99,11 +115,7 @@ pub fn pull(log: &mut YardLog, pull: &Pull, facts: &Facts) -> Result<(PullKey, u
         let (block, _) = passing(log, &gate).ok_or(Unshipped::Unapproved)?;
         block.key
     };
-    let merge = match (pull.state.as_str(), &pull.merge) {
-        (MERGED, None) => return Err(Unshipped::NoMergeCommit),
-        (MERGED, Some(merge)) => Some(merge.clone()),
-        _ => None,
-    };
+    let merge = whole(pull)?;
     let act = super::act(log, pull.at, Actor::Agent(pull.agent.clone()));
     let key = PullKey::mint();
     let record = PullRequest {
@@ -112,7 +124,7 @@ pub fn pull(log: &mut YardLog, pull: &Pull, facts: &Facts) -> Result<(PullKey, u
         request,
         url: pull.url.clone(),
         number: pull.number,
-        state: pull.state.clone(),
+        state: pull.state.as_str().to_owned(),
         commit: pull.commit.clone(),
     };
     let assembly = log.root.assembly.as_deref_mut().expect("checked above");
@@ -128,6 +140,29 @@ pub fn pull(log: &mut YardLog, pull: &Pull, facts: &Facts) -> Result<(PullKey, u
         log.root.closed = Some(act);
     }
     Ok((key, log.root.revision))
+}
+
+/// Checks that `pull` holds what its state needs, and gives its merge where it is merged: every
+/// pull request its address and its number, an open one the commit pushed and a merged one the
+/// merge commit. A commit of blanks alone counts as none.
+fn whole(pull: &Pull) -> Result<Option<Merge>, Unshipped> {
+    if pull.url.trim().is_empty() {
+        return Err(Unshipped::NoAddress);
+    }
+    if pull.number == 0 {
+        return Err(Unshipped::NoNumber);
+    }
+    let is_given = |commit: &str| !commit.trim().is_empty();
+    match pull.state {
+        PullState::Open if !pull.commit.as_deref().is_some_and(is_given) => {
+            Err(Unshipped::NoCommit)
+        }
+        PullState::Merged => (pull.merge.clone())
+            .filter(|(commit, _)| is_given(commit))
+            .map(Some)
+            .ok_or(Unshipped::NoMergeCommit),
+        PullState::Open | PullState::Closed => Ok(None),
+    }
 }
 
 /// The ship request a pull request numbered `number` serves: the one an earlier record of it

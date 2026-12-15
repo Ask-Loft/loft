@@ -60,6 +60,27 @@ until then no stage of a later station is made active and no return is recorded.
 you sent no longer matters, withdraw its submission: the Assembly then moves as the person's
 answers ask.
 
+## Give each record what the line needs
+
+`loft` refuses a record the line could not go on from: it names what is missing and changes
+nothing. Write each with what it needs the first time:
+
+| What you write | What it is refused without |
+| --- | --- |
+| The intent: an `approval` of `order` | The `gate` `intent-agreed`, and its `markdown`. |
+| The spec diff: an `approval` of `specify` | The `gate` `spec-approved`, its `markdown`, and before it in its stage a `spec-change` view of the tree's state root. |
+| The plan: the `plan` of `build` | The `gate` `plan-approved`, its `markdown`, and a task of `build` that is open and names what it `serves`, in the same batch or before it. |
+| The ship request: an `approval` of `ship` | The `gate` `ship-approved`, its `markdown`, a check declared at QA, every check passing at its last run, a `trace` view recorded in this visit to QA, and no open issue. |
+| A `task` of `build` | `serves`, the keys of the spec nodes it serves. A task of another station may leave it out. |
+| A `task` you drop | `reason`, why it is dropped. |
+| A `decision` | `takenBy`, and `bearsOn`, the keys of the spec nodes it bears on. One the person took, and any decision at Order, may leave `bearsOn` out. |
+| The pull request | Its address, its number and its state, `open`, `closed` or `merged`; while it is open the commit you pushed, and once merged its merge commit. |
+
+- Take the stations in turn: a stage of a station past the next one is not made active, and a gate's
+  block is sent only once the Assembly has come to that gate. Nothing ships without QA.
+- Make every task of the plan done, or drop it, before you make a stage of QA active:
+  a task left open or active keeps the Assembly at Build.
+
 ## Start each station from its brief
 
 End your turn when the Assembly moves on to a new cycle: once the gate that ends your station
@@ -191,8 +212,8 @@ stage, in its `checks`, before running it.
   Leave out a step that merges or that changes `spec/`. Where you find no guidance, write no task:
   ship by pull request alone.
 - Send the ship request, the `approval` of the `ship` stage that serves the gate `ship-approved`,
-  only once every check of QA passes on its last run and no issue is open. Sent before, it is
-  refused, naming each check and issue that holds it back. It names what approving it does: you
+  only once every check of QA passes on its last run and no issue is open. Sent before, or with no
+  check or proof, it is refused, naming what holds it back. It names what approving it does: you
   push the branch, open a pull request into the base branch and take each step you wrote as a task.
   Name in it each step of the guidance you left out, with your reason.
 
@@ -214,7 +235,7 @@ command line, such as `gh`.
   makes it.
 - Record it again each time its state changes. A ship request sent again after the Assembly was
   sent back updates the same pull request: push to it, and record it with the new ship request.
-- Finish each task of the `ship` stage, or drop it with the reason in its `detail`, before you record
+- Finish each task of the `ship` stage, or drop it with its `reason`, before you record
   the merge: a shipped Assembly takes no more records.
 - Merge nothing yourself: the merge happens wherever the repository merges, through its own
   review. Once the forge's command line reports the pull request merged, record the merge with its
@@ -285,6 +306,11 @@ every other tool call but `yard_read`.
 Record the pull request with `mcp__loft__yard_assembly`, the `action` `pr`, its `url`, `number`
 and `state` as the forge gives them and the `commit` you pushed. Record its merge with the `state`
 `merged`, the `mergeCommit` and `mergedAt`; record its closing with the `state` `closed`.
+
+Write the tasks of the plan with `yard_write`, each with what it `serves`. A task you create with
+`TaskCreate` is a step of your own: it names no spec node, so it is no task of the plan and holds
+nothing back. A plan you present with `ExitPlanMode` at Build serves `plan-approved`: write its
+tasks first, since a plan refused for want of them is denied before anyone is asked to approve it.
 
 Claude Code holds the project's guidance wherever it is defined. Look in each of these places, at
 Build for what reviews the change and at QA for how the project delivers one:

@@ -211,7 +211,7 @@ fn a_rejection_that_names_no_station_is_recorded_naming_the_assembly_s_current_s
 
     let mut log = planned();
     let aside = serde_json::json!([
-        {"id": "aside", "kind": "approval", "stage": "specify", "title": "Aside",
+        {"id": "aside", "kind": "plan", "stage": "specify", "title": "Aside",
          "markdown": "Also this?"}
     ]);
     send(&mut log, &aside, 20);
@@ -276,17 +276,18 @@ fn rejections_given_together_send_the_assembly_back_once_to_the_earliest_and_rec
 #[test]
 fn an_approval_given_with_answers_that_send_the_assembly_back_passes_no_gate_the_return_unpasses() {
     for approval_first in [true, false] {
-        let mut log = planned();
-        let pins = log.assembly().unwrap().pins.len();
+        let mut log = started();
+        pass(&mut log, "order", "intent-agreed", 1);
+        move_to(&mut log, "order", "specify", 3);
         let asked = serde_json::json!([
-            view("spec-view-2", "specify"),
-            gated("spec-2", "specify", "spec-approved", "Agreed, again."),
-            {"id": "q", "kind": "approval", "stage": "build", "title": "Q", "markdown": "Q?"}
+            view("spec-view", "specify"),
+            gated("spec", "specify", "spec-approved", "Agreed."),
+            {"id": "q", "kind": "plan", "stage": "specify", "title": "Q", "markdown": "Q?"}
         ]);
         send(&mut log, &asked, 20);
-        let [spec, q] = ["spec-2", "q"].map(|id| log.find(&handle(id)).unwrap().key);
+        let [spec, q] = ["spec", "q"].map(|id| log.find(&handle(id)).unwrap().key);
         let approved = approval(spec);
-        let rejected = rejection(q, Some("specify"), Some("The spec is wrong."));
+        let rejected = rejection(q, Some("order"), Some("The intent is wrong."));
         let replies = if approval_first {
             [approved, rejected]
         } else {
@@ -295,13 +296,13 @@ fn an_approval_given_with_answers_that_send_the_assembly_back_passes_no_gate_the
         respond::answer_with(&mut log, &replies, &person(Channel::Page, 21), &facts()).unwrap();
         assert_eq!(
             at_station(&log),
-            "specify",
+            "order",
             "approval first: {approval_first}"
         );
         let assembly = log.assembly().unwrap();
         assert!(assembly.current().unwrap().end.is_none());
-        assert_eq!(assembly.pins.len(), pins);
-        assert_eq!(passed(&log), [true, false, false, false]);
+        assert!(assembly.pins.is_empty(), "{:?}", assembly.pins);
+        assert_eq!(passed(&log), [false; 4]);
     }
 }
 

@@ -2,9 +2,9 @@
 //! agent claiming an unassigned, unfinished task for itself. An agent of an Assembly works one
 //! task at a time.
 
-use super::Context;
 use crate::input::{Fault, Input, Request};
 use crate::record::body::{Body, Status, Task, TaskState};
+use crate::write::Context;
 use crate::{Agent, YardLog, query};
 
 pub(super) fn faults(

@@ -1,11 +1,16 @@
 //! An Assembly's tasks: each agent works through them one at a time, so making a task active
 //! while another task of the same agent is active is refused, naming that task; a subagent and
-//! its main agent each work their own.
+//! its main agent each work their own. A change of one task is held to the rules of a batch.
 
 use serde_json::{Value, json};
+use yardlog::YardLog;
+use yardlog::record::body::{Body, Task, TaskState};
+use yardlog::write::Refusal;
+use yardlog::write::task_change::{TaskChange, TaskPatch, change_task};
 
-use super::{faults, started, try_write, write};
-use crate::common::{context, main_agent, planned, subagent};
+use super::cycles::planned as assembled;
+use super::{facts, faults, started, try_write, write};
+use crate::common::{context, handle, main_agent, planned, subagent};
 
 /// The task `id` at Order in the state `state`.
 fn task(id: &str, state: &str) -> Value {
@@ -103,6 +108,65 @@ fn a_task_assigned_to_a_subagent_is_the_subagent_s_to_work() {
         "host": who.host, "session": who.session, "agent": sub.id, "agentType": sub.kind
     });
     write(&mut log, &json!([delegated]), &context(&main_agent(), 6));
+}
+
+/// Changes the plan's task `work` by `patch`, with the facts a write to the Assembly is given.
+fn change(log: &mut YardLog, patch: &TaskPatch, seconds: u64) -> Result<TaskChange, Refusal> {
+    change_task(
+        log,
+        &handle("work"),
+        patch,
+        &context(&main_agent(), seconds),
+        &facts(),
+    )
+}
+
+fn work(log: &YardLog) -> Task {
+    match &log.find(&handle("work")).unwrap().current().body {
+        Body::Task(task) => task.clone(),
+        other => panic!("not a task: {other:?}"),
+    }
+}
+
+#[test]
+fn a_task_made_done_by_a_change_of_the_task_records_the_branch_s_head_as_a_batch_does() {
+    let mut log = assembled();
+    let done = TaskPatch {
+        state: Some(TaskState::Done),
+        ..TaskPatch::default()
+    };
+    change(&mut log, &done, 9).unwrap();
+    assert_eq!(work(&log).commit.as_deref(), Some("c1"));
+}
+
+#[test]
+fn a_change_that_drops_a_task_of_an_assembly_is_refused_without_its_reason() {
+    let mut log = assembled();
+    let before = log.clone();
+    let mut dropped = TaskPatch {
+        state: Some(TaskState::Dropped),
+        ..TaskPatch::default()
+    };
+    let refusal = change(&mut log, &dropped, 9).unwrap_err();
+    assert_eq!(faults(&refusal)[0].0, "reason", "{refusal:?}");
+    assert_eq!(log, before);
+    dropped.reason = Some("Bought one.".to_owned());
+    change(&mut log, &dropped, 9).unwrap();
+    assert_eq!(work(&log).reason.as_deref(), Some("Bought one."));
+}
+
+#[test]
+fn a_task_of_the_plan_dropped_from_the_agent_s_own_list_stays_as_it_was() {
+    let mut log = assembled();
+    let before = log.clone();
+    let dropped = TaskPatch {
+        state: Some(TaskState::Dropped),
+        mirror: true,
+        ..TaskPatch::default()
+    };
+    let change = change(&mut log, &dropped, 9).unwrap();
+    assert!(matches!(change, TaskChange::Unchanged), "{change:?}");
+    assert_eq!(log, before);
 }
 
 #[test]

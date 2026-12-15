@@ -5,13 +5,13 @@
 // its right how long it took, when it started or that it waits on the person. Opened, a task shows
 // what it does, the spec nodes it serves by their labels, each leading to its row of the spec
 // diff, the agent that worked on it, the commit that completed it, the tokens it took with the
-// steps they went to and, paused by a question, the question it waits on.
+// steps they went to and, paused by a question, the question it waits on; dropped, why.
 
 import { h, markdown } from '../../dom.js';
 import { assignee, length, ms, when, who } from '../../format.js';
 import * as kept from '../../kept.js';
 import { gatedBlock, nodesOf, runsAtBuild, sentOf, standingOf, tasksOf, waitedOn } from '../records.js';
-import { icon } from '../../activity/blocks.js';
+import { dropReason, icon } from '../../activity/blocks.js';
 import { countWords } from '../cycle.js';
 import { decisionBar } from '../../activity/decision-bar.js';
 import { TASK_ICONS } from './criteria.js';
@@ -135,6 +135,7 @@ function taskItem(log, task, { nodes, links }, waitsOn) {
       h(
         'div',
         { class: 'row-body' },
+        dropReason(body),
         links.words(markdown(body.detailHtml, body.detail, 'task-detail')),
         waitsOn ? h('p', { class: 'task-waits' }, 'Waits on the question ', h('strong', {}, waitsOn.version.body.header ?? waitsOn.version.body.prompt)) : null,
         servedNodes(task, nodes, links),

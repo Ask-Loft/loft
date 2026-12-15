@@ -109,6 +109,21 @@ test('an ended worker cannot mirror late delegated progress until an identified 
   expect(taskRuns(w).filter(run => run.startsWith('task shared'))).toHaveLength(1)
 })
 
+test("a native task is written as a mirrored one on an Assembly's branch alone, where loft takes it with no spec node", async ($, on) => {
+  const w = world(on)
+  w.state.terminal.TaskCreate = () => ({ result: { task: { id: '3' } }, text: 'ok' })
+  w.state.read = doc()
+  await start($)
+  const create = () => $.tool.call({ tool: 'TaskCreate', subject: 'My own step', description: '' } as never)
+  await create()
+  expect(writes(w).at(-1)!.argv).not.toContain('--mirror')
+  const yardLog = { key: 'yard-log-1', title: 'feat/shelf', closedBy: 'open', assembly: { key: 'assembly-1', station: 'build' } }
+  w.state.read = { ...doc(), yardLog }
+  await create()
+  expect(writes(w)).toHaveLength(2)
+  expect(writes(w).at(-1)!.argv).toContain('--mirror')
+})
+
 test('a bound native create leaves the existing task identity and scope intact', async ($, on) => {
   const w = world(on)
   w.state.terminal.TaskCreate = () => ({ result: { task: { id: '3' } }, text: 'ok' })

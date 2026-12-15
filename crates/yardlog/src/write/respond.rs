@@ -2,7 +2,7 @@
 //! that agents make: withdrawing a submission, taking one up, and closing Yard Log.
 
 use super::Facts;
-use super::stations::words;
+use super::rules::words;
 use crate::actor::act::{Act, Actor, Agent, Channel, Time};
 use crate::log::{Change, Given, Happened, Response, YardLog};
 use crate::query::{self, State};

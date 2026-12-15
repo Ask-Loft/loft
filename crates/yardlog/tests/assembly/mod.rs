@@ -27,6 +27,7 @@ use yardlog::record::body::Verdict;
 use yardlog::record::keys::BlockKey;
 use yardlog::record::line::StationId;
 use yardlog::write::respond::{self, Reply};
+use yardlog::write::runs;
 use yardlog::write::start::{Start, start};
 use yardlog::write::{Context, Facts, Refusal, Written};
 
@@ -67,6 +68,7 @@ pub fn facts() -> Facts {
         head: Some("c1".to_owned()),
         commits: Vec::new(),
         state_root: Some(STATE_ROOT.to_owned()),
+        mirrored: false,
     }
 }
 
@@ -142,25 +144,57 @@ pub fn view(id: &str, stage: &str) -> Value {
     json!({"id": id, "kind": "loft", "stage": stage, "view": "spec-change"})
 }
 
+/// A node of the specification that a task serves or a decision bears on.
+pub const NODE: &str = "01a1646f-546d-7042-befd-ea4a4433bbd3";
+
+/// The one task of the plan the tests build, `work`, in the state `state`.
+pub fn work(state: &str) -> Value {
+    json!({"id": "work", "kind": "task", "stage": "build", "title": "Build the shelf",
+           "state": state, "serves": [NODE]})
+}
+
 /// Sends the block serving `gate` at the stage `stage`, after a `spec-change` view where it
-/// serves spec approved, and has the person approve it.
+/// serves spec approved and with its task where it is the plan, and has the person approve it.
 pub fn pass(log: &mut YardLog, stage: &str, gate: &str, seconds: u64) {
     let approval = gated(gate, stage, gate, "Agreed.");
-    let batch = if gate == "spec-approved" {
-        json!([view("spec-view", stage), approval])
-    } else {
-        json!([approval])
+    let batch = match gate {
+        "spec-approved" => json!([view("spec-view", stage), approval]),
+        "plan-approved" => json!([approval, work("open")]),
+        _ => json!([approval]),
     };
     send(log, &batch, seconds);
     decide(log, gate, Verdict::Approved, seconds + 1, &facts());
 }
 
-/// The batch in which the main agent finishes the stage `from` and makes the stage `to` active.
+/// The batch in which the main agent finishes the stage `from` and makes the stage `to` active,
+/// its task done where it leaves Build for QA.
 pub fn moving(from: &str, to: &str) -> Value {
-    json!([
-        {"id": from, "kind": "stage", "title": from, "status": "done"},
-        {"id": to, "kind": "stage", "title": to, "status": "active"}
-    ])
+    let mut batch = vec![
+        json!({"id": from, "kind": "stage", "title": from, "status": "done"}),
+        json!({"id": to, "kind": "stage", "title": to, "status": "active"}),
+    ];
+    if (from, to) == ("build", "qa") {
+        batch.push(work("done"));
+    }
+    Value::Array(batch)
+}
+
+/// The check QA declares.
+pub const CHECK: &str = "cargo nextest run";
+
+/// Shows at QA from `seconds` that the work is ready to ship: its check declared and passed, and
+/// the proof of its criteria recorded.
+pub fn prove(log: &mut YardLog, seconds: u64) {
+    let context = context(&main_agent(), seconds);
+    let declared = json!([{"id": "qa", "kind": "stage", "title": "qa", "status": "active",
+                           "checks": [CHECK]}]);
+    write(log, &declared, &context);
+    let run = runs::start(log, &main_agent(), CHECK, at(seconds))
+        .unwrap()
+        .key;
+    runs::end(log, run, (&main_agent(), at(seconds)), 0).unwrap();
+    let proof = json!([{"id": "proof", "kind": "loft", "stage": "qa", "view": "trace"}]);
+    write(log, &proof, &context);
 }
 
 /// The main agent finishes the stage `from` and makes the stage `to` active at `seconds`.

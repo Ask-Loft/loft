@@ -65,6 +65,7 @@ pub(super) fn write_body(body: &Body) -> Vec<Field> {
             fields.push(("title", text(&task.title)));
             optional(&mut fields, "detail", task.detail.as_ref());
             fields.push(("state", token(&task.state.as_str())));
+            optional(&mut fields, "reason", task.reason.as_ref());
             if task.kind != TaskType::Regular {
                 fields.push(("type", token(&task.kind.as_str())));
             }
@@ -302,6 +303,7 @@ pub(super) fn read_body(kind: Kind, fields: &mut Fields<'_>) -> Read<Body> {
             title: fields.text("title")?,
             detail: fields.optional_text("detail")?,
             state: fields.word("state", TaskState::parse)?,
+            reason: fields.optional_text("reason")?,
             kind: fields
                 .optional_word("type", TaskType::parse)?
                 .unwrap_or(TaskType::Regular),

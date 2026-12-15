@@ -6,7 +6,7 @@ import type { EngineInterface, ToolCallResult } from 'claude-code'
 import { isObject } from '../model'
 import { taskId, taskState, taskType } from './asking/answers'
 import { HOST } from './contract'
-import { whoOf, workingStage } from './log'
+import { assemblyStation, whoOf, workingStage } from './log'
 import { callerArgs, type Caller } from './run'
 import { actorKey, callerOf, run, state, type prepare } from './state'
 
@@ -29,7 +29,9 @@ const assigneeOf = (caller: Caller) => ({
 
 /**
  * Writes an unbound native task as a task block of the working stage its briefing named before
- * the native creation ran, assigned to the agent where the agent does not own that stage.
+ * the native creation ran, assigned to the agent where the agent does not own that stage. On an
+ * Assembly's branch it is written as a mirrored one, which `loft` asks for no spec node: an agent's
+ * own list names none. An older `loft`, which knows no Assembly, knows no such write either.
  */
 export async function mirrorCreated($: EngineInterface, e: Change, ran: ToolCallResult, asking: Prepared, signal?: AbortSignal) {
   const id = (ran.result as { task?: { id?: unknown } } | undefined)?.task?.id
@@ -41,7 +43,8 @@ export async function mirrorCreated($: EngineInterface, e: Change, ran: ToolCall
   const type = taskType(e.metadata)
   const block = { id: taskId(id, whoOf(caller)), kind: 'task', stage: stage.id, title, state: 'open',
     ...(type && type !== 'regular' ? { type } : {}), ...(stage.owned ? {} : { assignee: assigneeOf(caller) }) }
-  await run($, cwd, ['write', '--input', '-', ...callerArgs(caller)], JSON.stringify([block]))
+  const mirrored = assemblyStation(doc) === undefined ? [] : ['--mirror']
+  await run($, cwd, ['write', '--input', '-', ...mirrored, ...callerArgs(caller)], JSON.stringify([block]))
 }
 
 /** The `loft yard task` flags of the fields a native update changes. */

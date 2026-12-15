@@ -6,8 +6,9 @@
 
 use serde_json::json;
 
-use super::{approved_to_ship, at_qa, merged_into_base, pr};
+use super::{approved_to_ship, at_qa, merged_into_base, pr, recorded};
 use crate::common::snapshot::snapshot;
+use crate::common::stderr;
 use crate::common::yard::{Yard, block, document};
 use crate::yard::assembly::{ASK_AT_ORDER, assembly, gate_states};
 
@@ -58,6 +59,55 @@ fn a_pull_request_recorded_before_the_ship_request_is_approved_is_refused_and_ch
     assert_eq!(refused["outcome"], "refused");
     assert_eq!(refused["errors"][0]["kind"], "gate", "{refused}");
     assert!(snapshot(&yard.scratch.0) == before, "a file changed");
+}
+
+#[test]
+fn a_pull_request_recorded_without_what_its_state_needs_is_refused_naming_it_and_changes_nothing() {
+    let yard = approved_to_ship();
+    let before = snapshot(&yard.scratch.0);
+    let commit = ["--commit", "c1c1c1c"];
+    for (url, number, state, extra, missing) in [
+        (URL, "7", "open", &[][..], "commit"),
+        (URL, "7", "open", &["--commit", " "], "commit"),
+        (" ", "7", "open", &commit, "url"),
+        (URL, "0", "open", &commit, "number"),
+        (URL, "7", "merged", &commit, "merge-commit"),
+    ] {
+        let named = ["--url", url, "--number", number, "--state", state];
+        let (output, refused) = recorded(&yard, &[&named[..], extra].concat());
+        assert_eq!(output.status.code(), Some(1), "{missing}");
+        assert_eq!(refused["outcome"], "refused", "{refused}");
+        assert_eq!(refused["errors"][0]["kind"], missing, "{refused}");
+        assert!(snapshot(&yard.scratch.0) == before, "a file changed");
+    }
+}
+
+#[test]
+fn a_pull_request_s_state_is_read_in_capitals_and_any_but_the_three_is_refused_naming_them() {
+    let yard = approved_to_ship();
+    let before = snapshot(&yard.scratch.0);
+    let named = [
+        "assembly",
+        "pr",
+        "--session",
+        "s1",
+        "--url",
+        URL,
+        "--number",
+        "7",
+    ];
+    let output = yard.run(&[&named[..], &["--state", "draft"]].concat());
+    assert_eq!(output.status.code(), Some(2));
+    let said = stderr(&output);
+    assert!(said.contains("open, closed, merged"), "{said}");
+    assert!(snapshot(&yard.scratch.0) == before, "a file changed");
+    let (_, opened) = pr(&yard, "OPEN", &["--commit", "c1c1c1c"]);
+    assert_eq!(opened["pull"]["state"], "open", "{opened}");
+    let (output, shipped) = pr(&yard, "MERGED", &["--merge-commit", "m3m3m3m"]);
+    assert!(output.status.success(), "{shipped}");
+    assert_eq!(shipped["outcome"], "shipped");
+    assert_eq!(shipped["pull"]["state"], "merged", "{shipped}");
+    assert_eq!(assembly(&yard)["state"], "shipped");
 }
 
 #[test]

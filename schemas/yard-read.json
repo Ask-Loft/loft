@@ -781,6 +781,10 @@
                 "dropped"
               ]
             },
+            "reason": {
+              "description": "Why the task was dropped, where that was given",
+              "type": "string"
+            },
             "type": {
               "description": "The task's type: `regular` work, or a `fix` the person asked for",
               "type": "string",

@@ -180,7 +180,10 @@
             "shipped",
             "dropped",
             "gate",
-            "merge-commit"
+            "merge-commit",
+            "commit",
+            "url",
+            "number"
           ]
         },
         "message": {
@@ -282,10 +285,16 @@
         },
         "number": {
           "type": "integer",
-          "minimum": 0
+          "minimum": 1
         },
         "state": {
-          "type": "string"
+          "description": "`closed` is a pull request closed without a merge",
+          "type": "string",
+          "enum": [
+            "open",
+            "closed",
+            "merged"
+          ]
         },
         "commit": {
           "type": "string"
