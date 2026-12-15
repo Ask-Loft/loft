@@ -4,6 +4,7 @@
 mod checks;
 mod endings;
 mod gates;
+mod guidance;
 mod hold;
 mod listed;
 mod on_page;

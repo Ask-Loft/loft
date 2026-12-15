@@ -31446,6 +31446,30 @@ links:
       - file: "crates/loft-cli/tests/yard/assembly/station_briefs.rs"
         name: "at_ship_the_brief_gives_qa_s_proof_and_the_last_run_of_each_check_with_its_exit_code"
         body: f2d8c5c76186cfb56377442ace539a261243959917be056699aeef4ecebf7ad4
+  - node: 01a27844-0bbb-7733-8ca3-a17646dc6c09
+    reviewed: 36bc6050a5921ebaada00f432c323b2dab1804599f78f4339aed140fe6388880
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/brief.rs"
+        name: "at_ship_the_brief_lists_each_delivery_step_neither_done_nor_dropped_with_its_state"
+        body: 7a1f4db685722097a89cc9cd5acbee80018af76bcfa4823693e1be9475eee913
+  - node: 01a27844-0bbc-74b9-a480-18b82a68feb8
+    reviewed: 5bcc518601c67cb70af53c8521c58ede78bb0560c69e04b880741f26fed3d199
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/brief.rs"
+        name: "every_brief_says_to_draw_what_the_station_sends_the_person_with_few_words_beside_it"
+        body: 80a111b2c843c15d7d265432e517a0260b2fda90e57e84e3c42c8616b3e02a24
+  - node: 01a27844-0bbc-74b9-a480-18b9cab32138
+    reviewed: 581213d31a52e9ac73de83827946b58cc92d33c9d7ae1e353beab2b30a56dc3d
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/brief.rs"
+        name: "at_build_the_brief_says_that_each_task_names_the_criteria_it_builds"
+        body: 022760b5623f89a4d39d05e670bb45bc15449ef28b06f96add1bd8d95b6e1956
+  - node: 01a27846-6f1d-77e4-a58f-2009ce63c5af
+    reviewed: aa9ae2d83438e4cdbd28cbf38ff49163872417759bfe000a6002278958533a0d
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/brief.rs"
+        name: "at_qa_the_brief_says_to_write_the_project_s_delivery_steps_as_open_tasks_of_ship"
+        body: 63268626f4ff41e0dd3d31573d708db826086ebe36d73e1a99c1f0762d60b83d
   - node: 01a24043-6b89-71c6-bc34-9e4f9d2825a9
     reviewed: cab1c4bfc06c350f0d8032179a4637547b53c930c8b7a7d18dc62fd4d90fc737
     tests:
@@ -44572,11 +44596,11 @@ links:
         name: "the_yard_skill_tells_the_agent_to_send_a_decision_point_s_questions_together_and_wait"
         body: b492781488803ac7f2845dbaf8080044f069e755de14dec6aceb250591135b99
   - node: 01a1646f-546c-7521-9643-bc90aff52ee8
-    reviewed: 3dadf95050ff0ef572837890759fdea6d89e961811b56813a27bd225ac3852de
+    reviewed: 0d96e3a981cd37e6c5a0fb00739a665c933efca0df778ccd674740895ee619c9
     tests:
       - file: "crates/loft-cli/tests/yard/agents/skill/mod.rs"
         name: "the_yard_skill_tells_the_agent_to_write_what_each_stage_produced_in_markdown"
-        body: ac118a05c0c2d0f7dedcf5c080f5ab2d5321ce90234dfec625fc0088274e2bad
+        body: 8ca29bfbda722dafd1c1be4434e5e2312622e7cc01e0efee2643b438db31c8a5
   - node: 01a16a1a-78f9-750e-8105-fbc646218d46
     reviewed: 588da8587326abec4d9d2405e1d544feae7e365baa14fa552fb6e210aa16d17b
     tests:
@@ -45499,17 +45523,41 @@ links:
         name: "the_assembly_skill_tells_the_agent_to_study_first_and_ask_each_order_question_in_its_stage"
         body: 5cc2a9864c98d99f0658ba2bb2ee9e6797a7f7eddac5561c8377175af9aefb34
   - node: 01a23bef-c2ac-7592-a205-ee8e09265a8a
-    reviewed: 9ff41263d439f068076ccfb4ff712fd7b0fc13f9543c4d6f5127fbdd4616177c
+    reviewed: 37fce4f4dfad1c80bffb9a749407797f4383023503529a256fbce4234e047e40
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/skill.rs"
         name: "the_assembly_skill_tells_the_agent_to_send_the_intent_as_the_approval_of_intent_agreed"
-        body: 98280b010b8388bb432610bba6c4cf59c194f289f65cdcad3e5feea3aa70a64b
+        body: bc4d1e568c9bfc0911abcd236d1937d6083e935c88bc91c0eebdc3f1bacc30df
   - node: 01a23bef-c2ac-7592-a205-ee8fe6df7918
     reviewed: a74c19018b08d7db4acba3b5858ca214a4bdfdc7a4752c8cb81d650ab76cf225
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/skill.rs"
         name: "the_assembly_skill_says_an_agreed_intent_changes_only_once_sent_back_to_order"
         body: 4a5fc7e0f248b731e96f4ffd395fa4319d93a5d3a06f3f9e3d16510ceb8eaaba
+  - node: 01a27844-0bbc-74b9-a480-18bbd8ddcfc7
+    reviewed: e294b0dfb73cf7969a734c1d75516ad5b45fa14dc298470371e8004f095fd64a
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/skill.rs"
+        name: "the_assembly_skill_names_the_diagram_for_each_shape_and_a_table_for_what_is_compared"
+        body: 6c52b90a3f84e816c36838510d0d122daf56a6d65733a88bee37c86123cbd86b
+  - node: 01a27844-0bbc-74b9-a480-18bc0d319723
+    reviewed: 272146829dd2f75ea25558839c10be6018b478ee2e58cb7f2b13461f4d4ce826
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/skill.rs"
+        name: "the_assembly_skill_asks_for_diagrams_in_all_that_it_sends_the_person"
+        body: 048a060c903a6f83eb7aa2f44fe65d9ab3f007d049ec0be873931ccb26254cb7
+  - node: 01a27844-0bbc-74b9-a480-18bdde218ca3
+    reviewed: 1c6a7f3d237e87dc303b1de335ecbb0dcfa9106104b4779aa4867708bce9c335
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/skill.rs"
+        name: "the_assembly_skill_tells_the_agent_to_open_with_the_decision_then_the_diagram_and_repeat_nothing"
+        body: 42e3ef53c9095c108c319c6aeb56d37e654504fabe2a84847e760eb9b25a2df7
+  - node: 01a27844-0bbc-74b9-a480-18bea43ed2a5
+    reviewed: 0491bebd41c7c200be9cd069291cee1d7cda828964d322656300132f8899d699
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/skill.rs"
+        name: "the_assembly_skill_says_that_work_with_no_such_shape_needs_no_diagram"
+        body: d667b17550e5859999b9de4b50707233445bd09ff612599de88fe20e1a926c29
   - node: 01a23bef-c2ac-7592-a205-ee91c4a75778
     reviewed: ac8c6c2fd0aea640540bf5fd22904edb84f5ecf3bba35939288328cf7c253ac9
     tests:
@@ -45540,6 +45588,12 @@ links:
       - file: "crates/loft-cli/tests/yard/assembly/skill.rs"
         name: "the_assembly_skill_tells_the_agent_to_send_the_plan_as_the_plan_of_plan_approved_with_its_tasks"
         body: 54460345b9d2a424a238015ccfaf5a9239e4b24fbd9b9531edc60af2dd6d271a
+  - node: 01a27844-0bbc-74b9-a480-18bf2d66db85
+    reviewed: b027af2733d1490261dfa1ed21d203a7763024e6a6c5ef0c2e1f5bf1aec21279
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/skill.rs"
+        name: "the_assembly_skill_tells_the_agent_to_leave_no_criterion_of_the_spec_diff_without_a_task"
+        body: 4543c92f378bac929e7af16b5b6f29f81fedbaff2c2c3dc95b0fb96b2808f1d9
   - node: 01a23bef-c2ac-7592-a205-ee9674799d18
     reviewed: 82a0b692035013285ca049980b9cf1f6d25cc6943ed6754afbd838f9136ef517
     tests:
@@ -45565,11 +45619,29 @@ links:
         name: "the_assembly_skill_tells_the_agent_to_declare_each_command_that_checks_the_work_before_running_it"
         body: 66bb7e139bae2db519f1707c95047010b6f305b0b6eb0ea2a83ddf7ea4057474
   - node: 01a240b6-ef91-72c5-9f86-d8890c9c9d5d
-    reviewed: a7aacf4883949d6cc2234ad5e5e6b628c677f225f13c5d0e0cc16be6a6c925d6
+    reviewed: 41cb87c98d5969e341b627d84b183668044f7d5edef2c7175a398f54661977b2
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/skill.rs"
-        name: "the_assembly_skill_tells_the_agent_to_go_on_to_qa_without_asking_once_every_task_is_done"
-        body: 9d80e7a6cad2b7c5038f6452f65a7a7bbd74778422c37dce2cccfeeae6a7bf09
+        name: "the_assembly_skill_tells_the_agent_to_go_on_to_qa_without_asking_once_every_task_is_done_and_the_review_s_findings_are_fixed"
+        body: 6d5875578a95165e6c34c1a8e14866aa25a39e7f290a75f801d225c1eae714f1
+  - node: 01a27439-f153-762e-8648-554753b7a611
+    reviewed: f96235e3f2ed7dc616ecd3ea8e44ffa8d67851712692683027cb3a304b84472f
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/skill.rs"
+        name: "the_assembly_skill_tells_the_agent_to_review_the_change_at_build_with_what_the_agent_s_configuration_and_the_repository_define"
+        body: fe421803265a389e8122261c76eb4db86fa28fa62cfa079aca16979c1256bf71
+  - node: 01a27439-f153-762e-8648-554891528811
+    reviewed: 3e6bd05f311e52274ed18ca53092ee2efb85e178c7c9956bb685350044e21c6a
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/skill.rs"
+        name: "the_assembly_skill_tells_the_agent_to_run_the_code_review_skill_where_nothing_it_found_reviews_the_change"
+        body: b66297d6931f8c82d75d2391ba15765f8cb36fa9627b435159a081285167d8bb
+  - node: 01a27439-f153-762e-8648-55493ea20827
+    reviewed: a4958ad10c1ee7a2e828662e0652b492af57a7ad59b016b5c9453e8dfcbee4ce
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/skill.rs"
+        name: "the_assembly_skill_tells_the_agent_to_fix_each_finding_of_build_s_review_or_record_why_it_is_wrong"
+        body: 85e9f7d78bce72408cafa1d1db89afd3e526bfaf23c49bf1a462d4a33add1a55
   - node: 01a23bef-c2ac-7592-a205-ee9addf8d838
     reviewed: fac5653a27e62313843ee86022dc55e39ff0cafdc4217f2732a8feada9ab6b21
     tests:
@@ -45651,6 +45723,48 @@ links:
       - file: "crates/loft-cli/tests/yard/assembly/skill.rs"
         name: "the_assembly_skill_tells_the_agent_to_merge_nothing_and_record_the_merge_the_forge_reports"
         body: d7690848e2b136c6198bfff5cd2234f12b0ee21ed4d91b5043a3cedaa48c1ef1
+  - node: 01a27844-0bbc-74b9-a480-18c17b50351c
+    reviewed: fce92d91e398b5147fda5feea095243e60e0a045410425e03ddc758439f255c4
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/skill.rs"
+        name: "the_assembly_skill_tells_the_agent_to_find_the_delivery_guidance_before_the_ship_request"
+        body: a3a32bea286b40e3f8ed0faa5ae532d4b7d4de630636ff187cf73b7f18ede9de
+  - node: 01a27844-0bbc-74b9-a480-18c2c2eb939c
+    reviewed: 6aef052512f2622056e06fb3564dddc5cfb7fd3ecc8638dc81e06f986a24a19f
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/skill.rs"
+        name: "the_assembly_skill_tells_the_agent_to_write_each_delivery_step_as_an_open_task_the_request_names"
+        body: 94220a4ad196b94b7cde0b337cd297003a5804243115728cfd8b3664fc363717
+  - node: 01a27844-0bbc-74b9-a480-18c386d8743c
+    reviewed: 3d56114136da494355a14e4f9766afe9e0b744c70b64bb2d3b5cf6a96652a3c9
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/skill.rs"
+        name: "the_assembly_skill_tells_the_agent_to_run_what_must_pass_before_a_pull_request_as_a_check_of_qa"
+        body: a7f142c9977d9557202dd96ff0bf142d6e6ba8a8c6d7acf2b5c99daaff508e6e
+  - node: 01a27844-0bbc-74b9-a480-18c4054f25ec
+    reviewed: 13b0fd38bd77ff656727a86b594ad89e12a806490482cb3340c29251af33e50e
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/skill.rs"
+        name: "the_assembly_skill_tells_the_agent_to_work_the_delivery_steps_in_order_and_finish_before_the_merge"
+        body: 34e850d7b1d89faa4623fb9ef51875197c94d289908331d905f582d49ff5e98f
+  - node: 01a27844-0bbc-74b9-a480-18c520f1acb4
+    reviewed: 4cb232aaeaf8bd22cf1c09cfe9615456ff8819890c3b8293031ddde196d24c58
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/skill.rs"
+        name: "the_assembly_skill_tells_the_agent_to_leave_out_a_merging_step_and_ask_before_one_not_named"
+        body: b538b1ae7c1eb00717c003b6ad16c6723c9c1e7b0050be74f6cdb6efbfdb564b
+  - node: 01a27844-0bbc-74b9-a480-18c6cb79862f
+    reviewed: 5725f7e2ae451d9c10704900d2ec1100003956ced406a03ce7237434a320b081
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/skill.rs"
+        name: "the_assembly_skill_tells_the_agent_to_have_the_person_send_back_a_change_the_pull_request_asks_for"
+        body: 5336deb9f73cd5060b36d58307a3ea82e79d0e6e723bf0ac99c3d45996eec029
+  - node: 01a27844-0bbc-74b9-a480-18c711d8d877
+    reviewed: fcb6adac29a5fb6828cde13730f72c3f44bccbc18909033a7d8751add10c720f
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/skill.rs"
+        name: "the_assembly_skill_tells_the_agent_to_ship_by_pull_request_alone_where_it_finds_no_guidance"
+        body: 4ffe519bab427bb8496c10c0e2fb4430ca19213266d41fefb720c71691e01286
   - node: 01a23bef-c2ac-7592-a205-ee9fa05f8290
     reviewed: ebf7d5a54006c1f3f86e8e853fc036244c3e494f0bc909d0a25b941a15be8d05
     tests:

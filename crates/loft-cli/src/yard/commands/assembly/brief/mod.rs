@@ -4,12 +4,14 @@
 //! sent the station (`returned`): a cycle a return started adds the person's prompt for the
 //! stage, every station's brief gives each open issue the person answered with it, and a
 //! station's first cycle after a return to an earlier one gives each rejection given with it
-//! that named the station. A host's adapter starts the station's conversation from it, and learns
+//! that named the station. It ends with what the station is reminded of (`reminders`). A host's
+//! adapter starts the station's conversation from it, and learns
 //! from `workedEarlier` whether the asking session's conversation may still hold earlier
 //! stations' work. A plain Yard Log, a branch with none and a shipped or dropped Assembly give no
 //! brief, with the outcome `none`. It reads Yard Log and writes nothing.
 
 mod inputs;
+mod reminders;
 mod returned;
 
 use std::path::Path;
@@ -153,6 +155,7 @@ fn briefed(
     ];
     text.extend(returned::sections(log, assembly, (cycle, station), fields));
     text.extend(inputs::of(log, assembly, station));
+    text.push(reminders::of(station));
     fields["text"] = json!(text.join("\n\n"));
 }
 

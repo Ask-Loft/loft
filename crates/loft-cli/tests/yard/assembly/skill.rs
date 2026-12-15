@@ -35,7 +35,7 @@ fn description() -> String {
 }
 
 /// Holds the skill to each phrase.
-fn says(phrases: &[&str]) {
+pub(super) fn says(phrases: &[&str]) {
     let text = skill();
     for phrase in phrases {
         assert!(
@@ -130,8 +130,8 @@ fn the_assembly_skill_tells_the_agent_to_study_first_and_ask_each_order_question
 #[test]
 fn the_assembly_skill_tells_the_agent_to_send_the_intent_as_the_approval_of_intent_agreed() {
     says(&[
-        "what the work is and why, with diagrams where they help",
-        "Send it as the `approval` of the `order` stage that serves the gate `intent-agreed`",
+        "what the work is and why, with a diagram of each state, flow\n  and structure it describes",
+        "Send it as the `approval` of the `order` stage that serves the gate\n  `intent-agreed`",
     ]);
 }
 
@@ -302,10 +302,43 @@ fn the_assembly_skill_tells_the_agent_to_declare_each_command_that_checks_the_wo
 }
 
 #[test]
-fn the_assembly_skill_tells_the_agent_to_go_on_to_qa_without_asking_once_every_task_is_done() {
+fn the_assembly_skill_tells_the_agent_to_go_on_to_qa_without_asking_once_every_task_is_done_and_the_review_s_findings_are_fixed()
+ {
     says(&[
-        "Once every task of the plan is done, mark the `build` stage done and make the `qa` stage active",
-        "without asking the person: no gate stands between Build and QA.",
+        "Once every task of the plan is done and the review's findings are fixed, mark the `build` stage\n  done and make the `qa` stage active",
+        "without asking the person: no gate stands\n  between Build and QA.",
+    ]);
+}
+
+#[test]
+fn the_assembly_skill_tells_the_agent_to_review_the_change_at_build_with_what_the_agent_s_configuration_and_the_repository_define()
+ {
+    says(&[
+        "Once every task of the plan is done, review the change before it leaves Build.",
+        "the skills, subagents and rules that bear on the project, wherever the agent and the repository",
+        "Hold the change to each rule that bears on it,",
+        "- the skills and subagent types the session offers, the plugins' included;",
+        "- under `CLAUDE_CONFIG_DIR`, or `~/.claude` where it is unset: `CLAUDE.md`, and the skills,",
+        "- in the repository: each `CLAUDE.md` and `CLAUDE.local.md`, at any depth, and each `.claude/`",
+        "`.claude/settings.json` and `.claude/settings.local.json`: the plugins they enable and the",
+    ]);
+}
+
+#[test]
+fn the_assembly_skill_tells_the_agent_to_run_the_code_review_skill_where_nothing_it_found_reviews_the_change()
+ {
+    says(&[
+        "and the review the host offers by\n  default where none of them reviews the change",
+        "Where none of them reviews the\nchange, run the `code-review` skill on the branch's changes against its base branch.",
+    ]);
+}
+
+#[test]
+fn the_assembly_skill_tells_the_agent_to_fix_each_finding_of_build_s_review_or_record_why_it_is_wrong()
+ {
+    says(&[
+        "Fix each finding of the review, with a commit, and keep it with its fix in the stage's note of\n  issues",
+        "Record a finding you judge wrong as a decision you take alone,\n  with your reason in its `consequence`.",
     ]);
 }
 
