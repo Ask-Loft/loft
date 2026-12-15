@@ -41,7 +41,11 @@ requirements:
       - key: 01a23bef-c2ad-71e0-9353-cd60bb432200
         name: "A sum that a request with unreported tokens counts toward is marked partial, and the page says which requests made it so."
       - key: 01a23bef-c2ad-71e0-9353-cd6134932f78
-        name: "The page says that requests made before the Assembly started, or in a host with no Yard adapter, are not counted."
+        name: "The page says that requests made in a host with no Yard adapter are not counted."
+      - key: 01a26574-dc02-7532-b4d2-b9b2a2d398eb
+        name: "The costs show apart, as before the Assembly started, the tokens its sessions spent before the Assembly's Yard Log kept their first event, outside every sum of the Assembly."
+      - key: 01a26574-dc02-7532-b4d2-b9b315ef809a
+        name: "The costs show the number of model requests not counted, where the mod dropped any."
   - key: 01a23bef-c2ad-71e0-9353-cd62999da2dd
     statement:
       form: event_driven

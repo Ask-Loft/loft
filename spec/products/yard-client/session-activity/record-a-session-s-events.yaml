@@ -89,18 +89,24 @@ requirements:
     criteria:
       - key: 01a1646f-546d-7042-befd-eb0d02f241f6
         name: "Events kept while the page server was away reach it in the order they happened."
+      - key: 01a26574-dc02-7532-b4d2-b9a46daca767
+        name: "Each event holds an event id of its own, which every post of the event repeats."
       - key: 01a1646f-546d-7042-befd-eb0eeba43565
         name: "Past 1,000 kept events, the oldest is dropped."
       - key: 01a1646f-546d-7042-befd-eb0f5266c105
         name: "The first event posted after a drop holds the number of events dropped."
+      - key: 01a26574-dc02-7532-b4d2-b9a5bc4e8442
+        name: "The first event posted after a drop holds the number of model requests among the events dropped."
+      - key: 01a26574-dc02-7532-b4d2-b9a61a9f42ee
+        name: "An event that holds numbers dropped holds the same numbers each time it is posted, and an event dropped with them passes them on to the next event posted."
       - key: 01a16a54-ced2-7361-9f2d-5f1bed8103e9
         name: "An event kept while a post is under way is posted after it, and is never taken for one of the events that post carried."
   - key: 01a1646f-546d-7042-befd-eb103c0010bb
     statement:
       form: event_driven
-      when: "the page server receives an event of a session whose agent's working tree has its Yard Log open"
+      when: "the page server receives an event that an open Yard Log keeps"
       system: "the page server"
-      shall: "append the event to the session's event log, with the tree, the branch, the stage that is active for the event's agent and the submissions that are open when it arrives."
+      shall: "append the event to the session's event log, with the tree and the branch of that Yard Log, the stage that is active there for the event's agent and the submissions that are open there when it arrives."
     criteria:
       - key: 01a1646f-546d-7042-befd-eb11fb7e4314
         name: "A session's event log is `~/.yard/events/<session id>.jsonl`, one event to a line, in the order the events arrived."
@@ -108,13 +114,30 @@ requirements:
         name: "The event log is never written under the working tree."
       - key: 01a165fd-782b-723a-b2d7-578e4cefd187
         name: "A batch of events finds and reads the Yard Log of each directory it names once, even where more than one of its events names that directory."
-      - key: 01a1646f-546d-7042-befd-eb139c5d21b6
-        name: "An event whose agent's working tree has no Yard Log, or a closed one, is not recorded."
       - key: 01a1646f-546d-7042-befd-eb14bec05c05
-        name: "An event names the tree and branch of its agent's working tree when it arrives, so that each event is recorded with the branch its agent's work is on."
+        name: "An event is recorded with the tree and branch of the Yard Log that keeps it as it arrives, so that each event is recorded with the branch its agent's work is on."
       - key: 01a1646f-546d-7042-befd-eb15a1f51483
         name: "Events of two agents of one session that work in two worktrees are recorded each with its own tree and branch."
       - key: 01a18a50-2ff6-715f-af9c-709a65d54002
         name: "The events of a turn during which its agent's working tree changes are recorded each with the working tree it arrived under, so that the turn's tokens are split where its work moved."
       - key: 01a16a5b-5fc8-7605-ba92-760602622149
         name: "Of two posts of one session's events handled at once, the session's activity and token files are left as the events kept last make them, whichever post writes last."
+  - key: 01a26574-dc02-7532-b4d2-b9a7afc31110
+    statement:
+      form: ubiquitous
+      system: "The page server"
+      shall: "keep each event in the open Yard Log of its agent's working tree, else in the open Yard Log that kept its agent's last event, else in the open Yard Log that kept its session's main agent's last event."
+    body: "An agent may step off its work's branch for a while, as one that switches its worktree to another branch or works in a detached worktree does, and a subagent may work in a worktree of its own that holds no Yard Log. What it does there is still the work's, so it is kept where the work's last event was."
+    criteria:
+      - key: 01a26574-dc02-7532-b4d2-b9a8261f3ed4
+        name: "An event made on a branch with no Yard Log, or on a detached HEAD, after its agent's last event was kept in a Yard Log that is still open, is kept in that Yard Log."
+      - key: 01a26574-dc02-7532-b4d2-b9a9630fb36c
+        name: "An event of a subagent none of whose events a Yard Log kept, made where its working tree has no open Yard Log, is kept in the Yard Log that kept its main agent's last event."
+      - key: 01a26574-dc02-7532-b4d2-b9aac04bbb29
+        name: "An event kept in the Yard Log that kept its agent's last event counts toward the stage that its agent works in there."
+      - key: 01a26574-dc02-7532-b4d2-b9ab55ebc6bf
+        name: "An event is kept where an earlier event of the same batch left its agent's last event."
+      - key: 01a26574-dc02-7532-b4d2-b9ace31e0913
+        name: "An event is never kept in a closed Yard Log, whichever Yard Log kept its agent's last event."
+      - key: 01a1646f-546d-7042-befd-eb139c5d21b6
+        name: "An event that no open Yard Log keeps is not recorded in the session's event log."
