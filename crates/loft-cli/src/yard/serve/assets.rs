@@ -167,6 +167,19 @@ impl Asset {
     }
 }
 
+/// A digest of every file of the page, worked out once: the same for every build of `loft` that
+/// holds the same files at the same paths, whatever its version.
+pub fn digest() -> &'static str {
+    static DIGEST: OnceLock<String> = OnceLock::new();
+    DIGEST.get_or_init(|| {
+        let mut hasher = DefaultHasher::new();
+        for asset in ASSETS {
+            (asset.path, asset.tag()).hash(&mut hasher);
+        }
+        format!("{:016x}", hasher.finish())
+    })
+}
+
 /// The file of the page served at `path`, `/` naming the page itself.
 pub fn find(path: &str) -> Option<&'static Asset> {
     let path = path.trim_start_matches('/');
