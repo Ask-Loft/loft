@@ -1580,3 +1580,42 @@ svg[id^="diagram-"] .label { display: revert; gap: normal; color: inherit; font-
   .consult-row { grid-template-columns: minmax(0, 1fr) auto; }
   .consult-row .consult-bar { grid-column: 1 / -1; grid-row: 2; }
 }
+
+/* An Assembly's graph fills its tab: the bar that replays it, its key, and a canvas as tall as the
+   window leaves. */
+.graph-panel { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; min-width: 0; margin-top: 12px; }
+.graph-scope { margin: 0; font-size: 13px; color: var(--muted); }
+.graph-scope[hidden], .graph-key[hidden], .graph-tip[hidden] { display: none; }
+.graph-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; min-width: 0; }
+.graph-replay { flex: 1; display: flex; align-items: center; gap: 10px; min-width: 260px; }
+.graph-replay button, .graph-key-toggle { padding: 4px 12px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: 13px; cursor: pointer; }
+.graph-replay button:disabled { color: var(--muted); cursor: default; }
+.graph-key-toggle[aria-expanded="true"] { border-color: var(--signal); color: var(--signal); }
+.graph-range { flex: 1; max-width: 520px; }
+.graph-time { min-width: 120px; font-size: 13px; color: var(--body); font-variant-numeric: tabular-nums; }
+.graph-holder { position: relative; min-width: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior-y: contain; }
+.graph-canvas { display: block; }
+.graph-tip { position: fixed; z-index: 50; display: grid; gap: 2px; max-width: 320px; padding: 6px 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-size: 12px; pointer-events: none; box-shadow: var(--float); }
+.graph-key { display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
+.graph-key p { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin: 0; }
+.graph-mark { display: inline-flex; align-items: center; gap: 6px; }
+.graph-shape { display: inline-block; width: 8px; height: 8px; background: var(--body); }
+.graph-shape.is-crew { border-radius: 50%; box-shadow: 0 0 0 1.5px var(--canvas), 0 0 0 3px var(--body); }
+.graph-shape.is-wait { width: 7px; background: linear-gradient(90deg, var(--body) 0 2px, transparent 2px 5px, var(--body) 5px 7px); }
+.graph-shape.is-loft { transform: rotate(45deg) scale(0.9); }
+.graph-swatch { --tone: var(--body); display: inline-block; width: 18px; height: 11px; border: 1px solid var(--tone); border-radius: 2px; background: color-mix(in srgb, var(--tone) 15%, var(--canvas)); }
+.graph-swatch.is-active { --tone: var(--series-task); }
+.graph-swatch.is-fix { --tone: var(--series-fix); }
+.graph-swatch.is-done { --tone: var(--done); }
+.graph-swatch.is-open { background: color-mix(in srgb, var(--body) 5%, var(--canvas)); }
+.graph-swatch.is-dropped { --tone: var(--muted); }
+.graph-swatch.is-crew { --tone: var(--series-subagent); }
+.graph-swatch.is-stopped { --tone: var(--wait); }
+.graph-swatch.is-wait { --tone: var(--series-wait); }
+.graph-swatch.is-loft { --tone: var(--series-loft); }
+.graph-swatch.is-failed { --tone: var(--danger); }
+.graph-part { display: inline-block; width: 14px; height: 4px; background: var(--series-work); }
+.graph-part.is-task { background: var(--series-task); }
+.graph-part.is-subagent { background: var(--series-subagent); }
+.graph-part.is-loft { background: var(--series-loft); }
+.graph-part.is-wait { background: var(--series-wait); }

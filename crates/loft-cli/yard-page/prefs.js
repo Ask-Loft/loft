@@ -1,5 +1,6 @@
 // What the page keeps in this browser, and only here: the order of the stages, the view chosen,
-// whether the sidebar is folded, the sizes the person dragged, the revision of each Yard Log's last visit, and the answers chosen and not sent. Storage may be
+// whether the sidebar is folded and the graph's key open, the sizes the person dragged, the
+// revision of each Yard Log's last visit, and the answers chosen and not sent. Storage may be
 // missing or refuse, as in a private window; the page then works with what it holds in memory.
 
 const PREFIX = 'yard.';
@@ -86,12 +87,15 @@ export function order() {
 }
 
 /**
- * The view of Yard Log: the `timeline` unless the person chose the `gantt` chart, the `tokens` or
- * the `consultation`.
- * @returns {'timeline' | 'gantt' | 'tokens' | 'consultation'}
+ * The view of the Yard Log shown: the `timeline` unless the person chose the `gantt` chart, the
+ * `tokens` or the `consultation`, or the `graph`, which is an Assembly's alone: a plain Yard Log
+ * shows its timeline where the person chose the graph last.
+ * @param {boolean} [isAssembly]
+ * @returns {'timeline' | 'graph' | 'gantt' | 'tokens' | 'consultation'}
  */
-export function view() {
+export function view(isAssembly = false) {
   const chosen = get('view');
+  if (chosen === 'graph') return isAssembly ? chosen : 'timeline';
   return chosen === 'gantt' || chosen === 'tokens' || chosen === 'consultation' ? chosen : 'timeline';
 }
 

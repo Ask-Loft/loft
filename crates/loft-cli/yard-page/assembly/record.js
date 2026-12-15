@@ -1,10 +1,11 @@
 // An Assembly's view below its head: its line, and below the line the record of the station
-// picked, the Assembly's own when the view opens, or with the tokens tab chosen the Assembly's
-// costs. Above every record stand the intent and the spec diff. A station's record offers each of
-// its cycles where it took more than one and shows the one picked, its latest unless another is:
-// the cycle's head, what the person is asked there, Build's, QA's or Ship's own part, the blocks
-// of the station's stages in that cycle, in one column with the timeline chosen in the tabs and
-// else in the view chosen, and beneath them the study; a station not reached says so.
+// picked, the Assembly's own when the view opens, with the graph's tab chosen its graph, or with
+// the tokens tab chosen the Assembly's costs. Above every record stand the intent and the spec
+// diff. A station's record offers each of its cycles where it took more than one and shows the one
+// picked, its latest unless another is: the cycle's head, what the person is asked there, Build's,
+// QA's or Ship's own part, the blocks of the station's stages in that cycle, in one column with
+// the timeline chosen in the tabs and else in the view chosen, and beneath them the study; a
+// station not reached says so.
 
 import { h } from '../dom.js';
 import * as kept from '../kept.js';
@@ -19,6 +20,7 @@ import { stationColumn } from './column.js';
 import { costsView } from './costs.js';
 import { cycleHead } from './cycle.js';
 import { intentPanel, showSpecDiff, specDiffPanel } from './documents.js';
+import { graphView } from './graph/graph.js';
 import { assemblyLine, stationWords } from './line.js';
 import { marksOf, study } from './marks.js';
 import { qaRecord } from './qa.js';
@@ -170,7 +172,8 @@ export function placeOfBlock(log, assembly, key) {
  * The view of the Assembly `assembly`, whose Yard Log is `log`: its banners, such as how to
  * answer it where its worktree is on another branch, and its line; then its costs where the
  * tokens tab is chosen, the Gantt chart of the whole Assembly where that tab is, else the intent,
- * the spec diff and the record of the station picked.
+ * the spec diff and the record of the station picked. Its graph, where that tab is chosen, draws
+ * the line itself and stands in its place.
  * @param {any} log
  * @param {any} assembly
  * @param {AssemblyContext} context
@@ -179,12 +182,14 @@ export function assemblyView(log, assembly, context) {
   kept.begin(log);
   const stations = stationsOf(assembly);
   const station = shownStation(stations, context.station);
-  const line = assemblyLine(stations, station.id, context.onStation);
   const above = banners(log);
+  // The graph and the chart draw every station in every cycle; a pick in either opens the record
+  // it lies in.
+  const onPick = (/** @type {string} */ id) => context.onPick(id, placeOf(log, stations, id));
+  if (prefs.view(true) === 'graph') return h('div', { class: 'assembly-view' }, above, graphView({ log, assembly, onPick }));
+  const line = assemblyLine(stations, station.id, context.onStation);
   if (prefs.view() === 'tokens') return h('div', { class: 'assembly-view' }, above, line, costsView(log, assembly, context.cycle));
   if (prefs.view() === 'gantt') {
-    // The chart draws every station in every cycle; a pick in it opens the record it lies in.
-    const onPick = (/** @type {string} */ id) => context.onPick(id, placeOf(log, stations, id));
     return h('div', { class: 'assembly-view' }, above, line, logView(log, { ...context, bannered: true, begun: true, onPick }));
   }
   const links = linksOf(log, assembly, context);

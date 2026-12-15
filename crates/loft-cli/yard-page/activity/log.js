@@ -33,7 +33,8 @@ import { waitingIn } from './waiting.js';
  *   place?: { repository: string, main: boolean },
  *   chosen?: { stage?: string, block?: string },
  *   onChoose?: (stage: string, block?: string) => void,
- *   marks?: import('./blocks.js').Marks, bannered?: boolean, begun?: boolean }} LogContext
+ *   marks?: import('./blocks.js').Marks, bannered?: boolean, begun?: boolean,
+ *   isAssembly?: boolean }} LogContext
  * `bannered` says the Yard Log's banners stand above the view already, as above an Assembly's line.
  * `begun` says the draw of the page's folds is begun already, by a view that draws `log` as a part
  * of its whole Yard Log, as an Assembly's record draws the stages of one station.
@@ -204,11 +205,15 @@ export function headTools(log, context) {
   return [h('div', { class: 'head-controls' }, orderControl(context), waitControl(log, context)), viewTabs(context)];
 }
 
-/** @typedef {'timeline' | 'gantt' | 'tokens' | 'consultation'} View */
+/** @typedef {'timeline' | 'graph' | 'gantt' | 'tokens' | 'consultation'} View */
 
-/** The views of a Yard Log, in their order, each with Loft Web's icon drawn on a square of 16. */
+/**
+ * The views of a Yard Log, in their order, each with Loft Web's icon drawn on a square of 16. The
+ * graph is an Assembly's alone.
+ */
 export const VIEWS = /** @type {[View, string, string[]][]} */ ([
   ['timeline', 'Timeline', ['M3.5 3.5h2v2h-2zM3.5 7h2v2h-2zM3.5 10.5h2v2h-2z', 'M8 4.5h5.5M8 8h5.5M8 11.5h5.5']],
+  ['graph', 'Graph', ['M4 4.5a1.5 1.5 0 1 0 0.01 0M12 4.5a1.5 1.5 0 1 0 0.01 0M8 11.5a1.5 1.5 0 1 0 0.01 0', 'M5.5 4.5h5M4.8 5.8l2.4 4.4M11.2 5.8l-2.4 4.4']],
   ['gantt', 'Gantt chart', ['M2.5 4h6M5.5 8h7.5M8.5 12h5']],
   ['tokens', 'Tokens', ['M6 2.5l-1.5 11M11.5 2.5l-1.5 11M2.5 6h11M2 10h11']],
   ['consultation', 'Consultation', ['M2.5 13.5h11', 'M4 11V7.5M8 11V3.5M12 11V9']],
@@ -220,11 +225,11 @@ export const VIEWS = /** @type {[View, string, string[]][]} */ ([
  * @param {LogContext} context
  */
 function viewTabs(context) {
-  const shown = prefs.view();
+  const shown = prefs.view(context.isAssembly);
   return h(
     'nav',
     { class: 'view-tabs', 'aria-label': 'Views' },
-    VIEWS.map(([view, name, paths]) =>
+    VIEWS.filter(([view]) => view !== 'graph' || context.isAssembly).map(([view, name, paths]) =>
       h(
         'button',
         {
@@ -233,7 +238,7 @@ function viewTabs(context) {
           dataset: { view },
           'aria-current': view === shown ? 'page' : null,
           onclick: () => {
-            if (view === prefs.view()) return;
+            if (view === prefs.view(context.isAssembly)) return;
             prefs.set('view', view);
             context.onView();
           },
@@ -250,7 +255,7 @@ function viewTabs(context) {
  * @param {LogContext} context
  */
 function orderControl(context) {
-  if (prefs.view() !== 'timeline') return null;
+  if (prefs.view(context.isAssembly) !== 'timeline') return null;
   const order = prefs.order();
   const select = h(
     'select',

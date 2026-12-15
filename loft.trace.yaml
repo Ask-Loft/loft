@@ -40632,6 +40632,342 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/steps.test.js"
         name: "the steps and the shares are drawn from the sums the page server gives, and none is worked out again"
         body: 34a7529ab651695eaad8178f516d0f79997e8ead4b54161f7b7fc6afffbc1c1d
+  - node: 01a2791c-ce6b-77d3-855a-60e734676cd6
+    reviewed: 1a8f80c512081617c973cc70813596f4f46134e985ab90bd80531e7d8046cd8a
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/graph/view.test.js"
+        name: "the head of an Assembly holds the tab Graph between Timeline and Gantt chart, and that of a plain Yard Log holds none"
+        body: f59556bf8a6f16ef7c4770b9024aefa5fa24f6cdaea06a6f21bfa232aa7809b7
+  - node: 01a2791c-ce6b-77d3-855a-60e8f8752178
+    reviewed: a736ebac5299180c196fcd25b4fc97f86bbda46b2a35f25abe7fcc61af3be787
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/graph/view.test.js"
+        name: "the head of an Assembly holds the tab Graph between Timeline and Gantt chart, and that of a plain Yard Log holds none"
+        body: f59556bf8a6f16ef7c4770b9024aefa5fa24f6cdaea06a6f21bfa232aa7809b7
+  - node: 01a2791c-ce6b-77d3-855a-60e90441fc28
+    reviewed: 323bad9b9eed229736fac7a7c1a37be82d1d2fa3ea6d782c45baf51205eba737
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/graph/view.test.js"
+        name: "the head of an Assembly holds the tab Graph between Timeline and Gantt chart, and that of a plain Yard Log holds none"
+        body: f59556bf8a6f16ef7c4770b9024aefa5fa24f6cdaea06a6f21bfa232aa7809b7
+  - node: 01a2791c-ce6b-77d3-855a-60eb2f2c2777
+    reviewed: 7d9514f65f5c60845680c6b953e4d916a4f80eef93532c17b312fe6d8790418a
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/graph/view.test.js"
+        name: "with the graph chosen, an Assembly’s view draws no line, station record, intent or spec diff beneath its head"
+        body: 41ac673eed5c680d37d060dacdc7f792f7256617c837fbd2a724274ad3048ed3
+  - node: 01a2791c-ce6b-77d3-855a-60ec36f1b52b
+    reviewed: ca8f5624dd7063b5a62801acf288449d2419a8ff742253d9fbf6a737019ac167
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/graph/draw.test.js"
+        name: "each column of the graph is headed by its station’s name, where it stands as the line says it, and its cycles where it took more than one"
+        body: 538b54479f8828e74406ebbf002d7d0940cee35d1f38dccf9bc99bd2855a944d
+  - node: 01a2791c-ce6b-77d3-855a-60ed74ffe077
+    reviewed: 1c7588453a66f4124d6d3d4d0d571cd75acf01aa1f369209f0d40c5723ffe8d2
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/graph/model.test.js"
+        name: "a station of the graph counts the subagents that worked for its stages as running, finished and stopped"
+        body: 9190d753b41c7177c76e86b023cf0acad10fb6634055b2f380ad724b33ea0971
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/graph/draw.test.js"
+        name: "each column’s head counts its subagents by where they stand, in words where it has room for them"
+        body: a5fb8b231df5203069a150fbf6014e74574acbe18a95b2abaa2d61bbde3272b2
+  - node: 01a2791c-ce6b-77d3-855a-60ee5d1789da
+    reviewed: 9b63d91769162b6fb2d14a938613a754456ec4db48bf842c9821127cf2973897
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/graph/layout.test.js"
+        name: "each gate of the graph stands at the side of its station it opens or ends"
+        body: 0a51311f7b435f49f26869b7acda1b662f50d467c6529d67c8df73c560dca271
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/graph/draw.test.js"
+        name: "each gate of the graph is drawn between its columns, filled in ink once passed, in the color of a wait while it waits on the person, and hollow while not reached"
+        body: 4a05e726c8ea074e9ee8f7e31601f85c85ed5765d2a72aa909445d69d307fa44
+  - node: 01a2791c-ce6b-77d3-855a-60efa2a04291
+    reviewed: 096f8c497a029f748bd209f627e40f38cb54997394a95cdc0921d3d8cb46d7b1
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/graph/draw.test.js"
+        name: "each return is drawn as an arc over the heads, from the column of the station it left to that of the station it went to"
+        body: b14616867403feb619eec891eca3546182769794860cdd39c39d466fa252d67f
+  - node: 01a2791c-ce6b-77d3-855a-60f085a895c9
+    reviewed: 6f60e4511416040ae8371131218707b6ef79d920f663abc63a75c94760d6b47e
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/graph/view.test.js"
+        name: "the graph gives a screen reader each station’s name and where it stands"
+        body: 1d3465ed9889c2e7298074f6f9058c7b19ca91c5c5d67603538c4b2d3c9d7f50
+  - node: 01a2791c-ce6c-7742-8101-89c215f91ba0
+    reviewed: b6af0c1d7c84ba801354f59e3a03808a6e5374e95d8440b509e9a0cbd047756c
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/graph/model.test.js"
+        name: "the bar of a stage in the graph divides its time as the Gantt chart divides it"
+        body: b772c9b5df66fad41b2c059e871ef1f08e6340bedbb8bf82ef42d0af33d80b24
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/graph/draw.test.js"
+        name: "a stage of the graph is drawn with its title, how long it ran and a bar of each part of its time, as wide as its share"
+        body: 95c249387ad3ff33a4988f224dc87b5617fe99904235d7b008ac831d82e4a7c4
+  - node: 01a2791c-ce6c-7742-8101-89c3c75c9538
+    reviewed: 8ab6ec9074161b55b58207ee78786d65a8b873858560bfd6ab0508ebc3147451
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/graph/model.test.js"
+        name: "a stage of the graph holds a card for each of its tasks, with where the task stands and whether it is a fix"
+        body: a37d56f0adec285eadb70c4e05d4f04da2cbfc00317a082a4c2bae0a1dbc58fe
+  - node: 01a2791c-ce6c-7742-8101-89c44c9258a4
+    reviewed: 41c1b24fa98b1cdd0a2dbfb3ef45bc230b653770ebdd00ee7192c40b28f1657c
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/graph/model.test.js"
+        name: "a stage of the graph holds one card for each type of subagent that worked for it, which names the one it stands for or gives the number of them"
+        body: 9f4939a377e7806753ac47a93c99cb9bdea170228028cedb565bd20fbef7131e
+  - node: 01a2791c-ce6c-7742-8101-89c55f70f13e
+    reviewed: 621b4df47b680711366c91edbeb8b9c923df8e88f0fd2d706c28225f1a2ce174
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/graph/model.test.js"
+        name: "a stage of the graph holds a card for each of its waits on the person, titled by the block that was sent"
+        body: b95a243ee7312ec4d7242282ea81fa68365a6caa0e3ff31f3be7a691f59e89c8
+  - node: 01a2791c-ce6c-7742-8101-89c641715f6a
+    reviewed: ecd09a96299b472e8c17d39f8660bca742e32c11fc4c78da0f5163d22443778d
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/graph/model.test.js"
+        name: "a stage of the graph holds one card for its Loft runs and its Loft views, which counts each"
+        body: fcec8724053d03ba896ed42a0bdd2b0c3464d66303d57244b1e65dc56e8faba1
+  - node: 01a2791c-ce6c-7742-8101-89c7412761f0
+    reviewed: 897c2780cf49db9b964d0130815d5c0c8a53ee7fd72ec1b8e871801e222110d0
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/graph/draw.test.js"
+        name: "a card takes the Gantt chart’s color of its kind or the color of where it stands, a fix apart until it is done"
+        body: 782c38c1fa3aff2122dd543b103e2a3292917652541c57a33b74b2e2fc60dd48
+  - node: 01a2791c-ce6c-7742-8101-89c9bf323150
+    reviewed: bc64cfbfa7c9a8238c555556cac7aa1f9976f9cf018227bc4686867e1be23fe6
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/graph/layout.test.js"
+        name: "the columns of the graph lie in the order of the line and share the width of the page by how much each holds, whatever that width"
+        body: 72311b524ca8d1bd746a2f74903bf7e2e17e1deea7850f1e25657ed5a1fc18c4
+      - file: "crates/loft-cli/yard-page-tests/browser/assembly.spec.js"
+        name: "the graph fits the width of the page and the height the window leaves, is laid out again as the window is resized, and never scrolls sideways"
+        body: 088065143c4b6907e21370c93f3e700d3587f9e51283ce93ed697d792208ddd9
+  - node: 01a2791c-ce6c-7742-8101-89cac3381083
+    reviewed: f2e975c8650721c8fa27d67ae1cd4859842cf05d4947724b1ca4b25e99695eff
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/graph/layout.test.js"
+        name: "every card of a column takes one size, the largest of one to three lines that keeps the column within the height"
+        body: 8a35e3ffcc4785695138f2ad82a87d5c86a8907a7c3a3599870eeaf9ce0fbbf6
+  - node: 01a2791c-ce6c-7742-8101-89cbb9928b6b
+    reviewed: b800c317660c9cc5b61e686aaf076736eff105fabdc3000a7ebc8e582f4a8d0d
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/graph/layout.test.js"
+        name: "a title longer than the lines of its card is wrapped by its words and cut with an ellipsis"
+        body: 962d6f4a73c8b86939f175dfc8358aef8fca8220b7934bfe6d7100fb645d6286
+  - node: 01a2791c-ce6c-7742-8101-89cc98024d30
+    reviewed: 004d6a7b7a7722f790e647202e3f3e77089e40d6624ca427863a58ca57bd482a
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/graph/layout.test.js"
+        name: "where no card of a column can show a line of text within the height, its cards are the shapes of their kinds"
+        body: 75da7cb9df60920b642c4849e96199265836c3860f32d4c53a8fe41a3f93ce21
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/graph/draw.test.js"
+        name: "a card that shows text draws its title, and one that has no room for a line draws the shape of its kind alone"
+        body: fb439e8c1ac5c3f5c81a2c572698fafaaec0d8164926d01475e21e7eb975f142
+  - node: 01a2791c-ce6c-7742-8101-89cd58f38b23
+    reviewed: d2349dccc5b670642bae16a4df5394feb826416a6c8be1d9ef0bb8d2bb3c9c39
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/graph/layout.test.js"
+        name: "where even the smallest shapes need more than the height, the graph reaches down as far as they need"
+        body: a4122cc369bbdc2fae28ba66353a67ecf18f6cdb6910cc8905ba8cff26630bd8
+      - file: "crates/loft-cli/yard-page-tests/browser/assembly.spec.js"
+        name: "a task an agent lists shows in the open graph within 2 seconds, and a stage of more tasks than the window has room for scrolls down within the graph"
+        body: 1b69c32db3768aeb34bb6385a790eca8e706dd9fa59a4a3efeaf6a3d9d65dee5
+  - node: 01a2791c-ce6c-7742-8101-89ce559d69ce
+    reviewed: d9e398daec38c1b85cf87aca20341d7be0e8ef89d46294314495172b889f653a
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/browser/assembly.spec.js"
+        name: "the graph fits the width of the page and the height the window leaves, is laid out again as the window is resized, and never scrolls sideways"
+        body: 088065143c4b6907e21370c93f3e700d3587f9e51283ce93ed697d792208ddd9
+  - node: 01a2791c-ce6c-7742-8101-89d042462885
+    reviewed: a1ddcc3164ff829cf06be208a7e090b5bf67a9380ff10f1a4c01a43ff95c43c2
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/graph/tips.test.js"
+        name: "resting on a task’s card gives its whole title, where it stands, who it is assigned to, how long it was worked on and its stage"
+        body: 9b893a289a10e5af866b8166e8f421d51c55defd6169522e62ef931ece4195b5
+      - file: "crates/loft-cli/yard-page-tests/browser/assembly.spec.js"
+        name: "resting the pointer on a task in the graph says its title in full beside it, within the window, and picking it opens the timeline at the task"
+        body: 1c15b6e1768ef06fb1839885efc1ec3b95401d746a7a49b130cfe3286d90817a
+  - node: 01a2791c-ce6c-7742-8101-89d10b210bde
+    reviewed: a795e2bf0c908324b0c9d42f6374a92464db194a7233f8c946b17a856d006c7a
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/graph/tips.test.js"
+        name: "resting on a dropped task’s card gives the reason the task was dropped"
+        body: 1fe4df43153fa6540d825b8204d892541891fcb0657f0534498663a8541f7037
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/graph/view.test.js"
+        name: "resting the pointer on the graph says beside it what it rests on, and nothing once it leaves"
+        body: f72267eba8563186e730b09cbecd1736c1be6a46663f47432815e5279e405eb9
+  - node: 01a2791c-ce6c-7742-8101-89d2372f5a93
+    reviewed: 97f762148fae059a0e2be925612a7c9bf669220f8f0bfa5046404334db27d14d
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/graph/tips.test.js"
+        name: "resting on a card of subagents gives for each where it stands, how often and how long it ran, and the tasks assigned to it"
+        body: 519f9b39bea4e37cb7bdda709b37f1877faf76ff52887059130d63236fcbde40
+  - node: 01a2791c-ce6c-7742-8101-89d3a4ce7268
+    reviewed: e170aa320a48f8b55b5c7976ec1d8c07984e957c3d1f105fa22d183ac7f5d67a
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/graph/tips.test.js"
+        name: "resting on the card of a wait gives how long the person was waited on, or is waited on so far"
+        body: dee751c48f7d90a5c149c3fafef2d2abdcee1150251cea27103c2e3491f09330
+  - node: 01a2791c-ce6c-7742-8101-89d400e88352
+    reviewed: fa7565213e7aecb544d38479594d56ff751e31ce16c3c7dd1c14a65f0222de47
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/graph/tips.test.js"
+        name: "resting on a stage’s title gives the length and the share of each part of its bar"
+        body: bdf1abd3aa2c41503036259815427c0aa8fcffb5cb46858b988008827753b61b
+  - node: 01a2791c-ce6c-7742-8101-89d59326bfb5
+    reviewed: 94d7571c96e56619a6ec48aee1886711c9e852fed0bd29aeaabe11680949c151
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/graph/tips.test.js"
+        name: "resting on a station’s head gives each return to it, with the station it came from and the reason"
+        body: 27e9adeab626a16b1562cf0366c543880129b2f76d35461d81214d535d4b7bd1
+  - node: 01a2791c-ce6c-7742-8101-89d6fde982cd
+    reviewed: 0382038206b3dfae236b3a4ff1ef66dcb31fd9458e5594ac9a7e91d9d75f256f
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/graph/tips.test.js"
+        name: "resting on a passed gate gives who passed it and when, and on another where it stands"
+        body: 4b3c66ab4d9ea16b217b942152a051f66699c31142d4d8bf801e79bf3996226a
+  - node: 01a2791c-ce6c-7742-8101-89d7c53ec107
+    reviewed: 29a7ec5cfa3c2f0e525d1981dd214034b416a0d79bcaf5eb606c2573896f674c
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/graph/draw.test.js"
+        name: "while the pointer rests on a card a subagent worked on, lines join it to the other cards of that subagent and the rest fade"
+        body: 1426ce92e06ccb055c096303e150ea4a2fdaf5eb590b84ad25bfb7c1aa1f1b2d
+  - node: 01a2791c-ce6c-7742-8101-89d91afaa8ee
+    reviewed: 1206595c53fb57d9c8cd1d948d36ff9008de7828c20697cbeb39cbb5126b8501
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/graph/view.test.js"
+        name: "picking a task’s card or the card of a wait opens the timeline at the task or at the block that was sent, in the cycle it lies in"
+        body: afcc4444fe3bfad7982aeb6e30c030f51a5906882022470365f783bbe8467921
+      - file: "crates/loft-cli/yard-page-tests/browser/assembly.spec.js"
+        name: "resting the pointer on a task in the graph says its title in full beside it, within the window, and picking it opens the timeline at the task"
+        body: 1c15b6e1768ef06fb1839885efc1ec3b95401d746a7a49b130cfe3286d90817a
+  - node: 01a2791c-ce6c-7742-8101-89dafa7768db
+    reviewed: b5fb8a7aa18d4bbf39d877cddd5452e725e4a9060f91e0ae6f2c612899c8c2ae
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/graph/view.test.js"
+        name: "picking a task’s card or the card of a wait opens the timeline at the task or at the block that was sent, in the cycle it lies in"
+        body: afcc4444fe3bfad7982aeb6e30c030f51a5906882022470365f783bbe8467921
+  - node: 01a2791c-ce6c-7742-8101-89db5465f879
+    reviewed: 0d9572434919b597b52f21a91756c3a8c462bc3daebc77562830b932b7798156
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/graph/view.test.js"
+        name: "picking a card of subagents opens the timeline at the first task assigned to one of them, or at their stage where none is"
+        body: 8e194b4d282d3bca57eb1866700bd6f5fb19e26621bc0512130c435c4f5e911b
+  - node: 01a2791c-ce6c-7742-8101-89dcecb0031e
+    reviewed: f9ab603fc59cda94a140e92ec415772fde2c8d695e22f0380676a5ca7c9040d2
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/graph/view.test.js"
+        name: "picking a stage’s title or its card of Loft runs and views opens the timeline at the stage"
+        body: a5055e5de0d97464a53d1c8da6a269d65dad4b6d6e94cd46a00c36d37e745ed9
+  - node: 01a2791c-ce6c-7742-8101-89de0a5a4049
+    reviewed: e16b99ec20882f9c6d6061646e4dc854e19473d02060d847b496d3abcd706b9f
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/graph/layout.test.js"
+        name: "a graph narrowed to a station lays out that station alone, over the whole width"
+        body: ae83cd61c67162ca19aa73cf1d71e7e2c0e1b0da3f1025884d8fe69b16885967
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/graph/view.test.js"
+        name: "picking a station’s head narrows the graph to that station, named above it, and picking it again draws every station"
+        body: 593d64b9929539f90340debbc65d6880c7d03a5b87d67b04749ab52053202072
+  - node: 01a2791c-ce6c-7742-8101-89dfab10a040
+    reviewed: b92650a514b041948fed6f1ddd5185bd0fa6e48b791b7965cc34f95f0981b59f
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/graph/view.test.js"
+        name: "picking a station’s head narrows the graph to that station, named above it, and picking it again draws every station"
+        body: 593d64b9929539f90340debbc65d6880c7d03a5b87d67b04749ab52053202072
+  - node: 01a2791c-ce6c-7742-8101-89e016c3120f
+    reviewed: 59e9ecde8431435c94cc83d7cad71a08a32ec155c7d177884c512d5d21e2bcc0
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/graph/view.test.js"
+        name: "narrowing the graph leaves the station whose record the timeline shows as it was"
+        body: 837c3524fc845871360730a09e25d5ed614b5fe6ccc8e6c55be04fb9376001b2
+  - node: 01a2791c-ce6c-7742-8101-89e249e03632
+    reviewed: 32969dd1d4b57f347bde650f41f53424866a986cfb96ab716a807854a5e9d40c
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/graph/draw.test.js"
+        name: "a card that a change moves or resizes slides to its new place and size"
+        body: 43adf0b308a280a64a459603c6fb38bd996f2c78635230aaa7c969c8990a178a
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/graph/view.test.js"
+        name: "the graph stays the one on the page as Yard Log changes, narrowed as it was"
+        body: 3810a6c95b94971ab37621930ade123551062a6d32141077f4d68b76d2b0c1d6
+  - node: 01a2791c-ce6c-7742-8101-89e3ad8aa145
+    reviewed: b055c1c618b77388bd53d3d09c6b576ff45ce70a21f4400ddb44482662cb1449
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/graph/draw.test.js"
+        name: "a card that a change adds, or whose state it changes, is ringed for a moment, and no other"
+        body: ae107f7b412aaa8699a064e685f68e9be49b02346db18352a8f09854c566ee91
+  - node: 01a2791c-ce6c-7742-8101-89e4bc212424
+    reviewed: 3a019b430583b962cae7192970858c26a91fbec694f05bfe2c92c4cafd4e0ab6
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/graph/view.test.js"
+        name: "in a browser that asks for reduced motion, a change is drawn at once and nothing pulses"
+        body: 6f378b58fcbb99f04636aa4da4ffaa95d13a6b32adc53b8b5c7d97bebf5298e7
+  - node: 01a2791c-ce6c-7742-8101-89e55758991b
+    reviewed: 6cc242bb82cce9ac82cb0d0d7a766266f6e62c75358ba91873cd57c7968d3756
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/graph/view.test.js"
+        name: "the page stops drawing the graph once nothing in it moves, until it changes again"
+        body: 246f237d7cb446c70e68295bb7314ff2eec31d3829e1ee461e23ba2969c18880
+  - node: 01a2791c-ce6c-7742-8101-89e70807c9b5
+    reviewed: 950ee826fdba1ac0fa39e000ab0541581e74243c0d3b9c9e844c0454e8adeac0
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/graph/model.test.js"
+        name: "at a time replayed, the graph holds only what had started by then, each as it stood then"
+        body: 5b0dfece1007be330277c309ec3eb51830246f96414bde6ed09f8344cc307783
+  - node: 01a2791c-ce6c-7742-8101-89e8981c8f6e
+    reviewed: ac3559c0d9d8d08509c5937b283838bd4f3dbb4f9d36fc822115a1b8acfd2032
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/graph/model.test.js"
+        name: "at a time replayed, each station is at work, done or not reached, each gate passed or not reached, and a return is there only once it was made"
+        body: da0975d3365843c96ae4630ae451b7bf4bd3a64111d5850939aa401b8282df8d
+  - node: 01a2791c-ce6c-7742-8101-89e9292b63d6
+    reviewed: a00fd89b97c1f9f66db7c4638de93a21ebe2f339033e747184f06574037ff37e
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/graph/model.test.js"
+        name: "an Assembly is replayed from the start of its first cycle to its last record"
+        body: 7d7b6cfd8f9991347769fb783d0f0ab00a8bb4d32ee51991089ec44dea23f0b4
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/graph/view.test.js"
+        name: "a replay plays the whole Assembly in 45 seconds, and goes on from where the person paused it"
+        body: 955b6a9dc4eb765f99c7c807ba09c0954875dab18cea96b5dd19f7f871257b54
+  - node: 01a2791c-ce6c-7742-8101-89eab2501c28
+    reviewed: a850ab033a51f33864a6902c7a388ec0f3b5547da8730439469c176fd42bcbd0
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/graph/view.test.js"
+        name: "a replay plays the whole Assembly in 45 seconds, and goes on from where the person paused it"
+        body: 955b6a9dc4eb765f99c7c807ba09c0954875dab18cea96b5dd19f7f871257b54
+  - node: 01a2791d-2d8f-72b1-ad96-bedc547766cd
+    reviewed: d273010110e803a1d9fc019cdc0994132171cc27a9f2e8c680cb64fa2c020abf
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/graph/view.test.js"
+        name: "moving the replay draws the Assembly as it stood at that time, pauses there and gives the date and time drawn, and Live draws it as it stands"
+        body: d0deb87f58aeb0bb7e9676072f1345c3c9820ce7840a01964796dceef0110257
+  - node: 01a2791d-2d8f-72b1-ad96-beddc0810467
+    reviewed: 863a29d11888c5ca9e3f503d0c11f34eb323d0db5d1d9c37ba65eee5699f17e6
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/graph/view.test.js"
+        name: "moving the replay draws the Assembly as it stood at that time, pauses there and gives the date and time drawn, and Live draws it as it stands"
+        body: d0deb87f58aeb0bb7e9676072f1345c3c9820ce7840a01964796dceef0110257
+  - node: 01a2791c-ce6c-7742-8101-89ebe6b91f68
+    reviewed: dd1aa9346748a3b4f95bedbada3ec7bcab77a713322db408c6733e9fef1e8916
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/graph/view.test.js"
+        name: "moving the replay draws the Assembly as it stood at that time, pauses there and gives the date and time drawn, and Live draws it as it stands"
+        body: d0deb87f58aeb0bb7e9676072f1345c3c9820ce7840a01964796dceef0110257
+  - node: 01a2791d-2d8f-72b1-ad96-bedf648193c7
+    reviewed: 9fb1552cb7a5ca6dca10de47186854a66f23518caae4bcc8315744e7c50ca4c3
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/browser/assembly.spec.js"
+        name: "the graph is drawn in the colors of the scheme the browser asks for, and again in the other’s when it asks for that"
+        body: 4a0d75392b8989525f07c7e4d99fd8fd2ef75c5a206158bdc6505677cfe865ba
+  - node: 01a2791d-2d8f-72b1-ad96-bee0c991a4e0
+    reviewed: 019096743fbf09bde9d3ca668d211abe966059f89e5f689a000a6356b2b98b4d
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/browser/assembly.spec.js"
+        name: "the graph is drawn in the colors of the scheme the browser asks for, and again in the other’s when it asks for that"
+        body: 4a0d75392b8989525f07c7e4d99fd8fd2ef75c5a206158bdc6505677cfe865ba
+  - node: 01a2791c-ce6c-7742-8101-89edb1f74cd2
+    reviewed: 4a0f90fd8e8aec1cb249b8806f6fd7feb1f8e705c126d1853cd618863ed043b9
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/graph/view.test.js"
+        name: "the key to the graph is folded until the person opens it, and stays as they left it in this browser"
+        body: fb3eaa496c7a82ddd29ea78db1e92b19d657445ecc323434e20eb69f7afa5164
   - node: 01a1646f-546d-7042-befd-eaa32ea3a711
     reviewed: ef0fbe1d2d9aad2e1a3034ca3160a8f0acee76a1050b28e0d23fd43c958ab0ba
     tests:
