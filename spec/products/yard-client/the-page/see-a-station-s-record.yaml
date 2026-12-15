@@ -2,7 +2,7 @@ key: 01a2377e-15f0-72f6-894d-85ba11c7cecb
 slug: see-a-station-s-record
 name: "See a station's record"
 body: |
-  Each station's record shows, for one of its cycles, what came out of it and how it got there. Above every record stand the intent and, once sent, the spec diff, the two documents the rest of the work answers to. Once the person picks a station, they fold to their titles and states, so that the record picked comes first. Below them, the cycle shows what it took and the blocks of its station's stages: its study, its questions and the decisions taken, and what it sends for approval.
+  Each station's record shows, for one of its cycles, what came out of it and how it got there. Above every record stand the intent and, once sent, the spec diff, the two documents the rest of the work answers to. Each is a card that shows its opening until the person shows the whole of it, and is shown whole while it waits on the person, so that the record picked comes first. Below them, the cycle shows what it took and the blocks of its station's stages: its study, its questions and the decisions taken, and what it sends for approval.
 
   The page answers and approves, but never starts work: Approve and Reject act on the block the agent sent, and the chat stays in the agent's own window.
 realizes:
@@ -16,11 +16,11 @@ requirements:
       shall: "show above every station's record the Assembly's intent, in the state it has reached."
     criteria:
       - key: 01a2377e-15f0-72f6-894d-85bcc79bf31c
-        name: "An intent not yet sent reads as not written yet."
+        name: "An intent not yet sent reads as not written yet, and says that the agent writes it from the discussion and sends it for the person's approval."
       - key: 01a2377e-15f0-72f6-894d-85bdec4fa450
         name: "An intent sent and not decided reads as waiting on the person's approval, with the time it was sent and the controls to approve or reject it."
       - key: 01a2377e-15f0-72f6-894d-85be514dfb2b
-        name: "An agreed intent reads as agreed, with who agreed it and when, opened to its first part with the rest folded."
+        name: "An agreed intent reads as agreed, with when and who agreed it, and opens to its title and its first part, the part after it fading out."
       - key: 01a2377e-15f0-72f6-894d-85bfbcd6141e
         name: "Each earlier version of the intent is offered after it, with its outcome, who decided it and when."
   - key: 01a2377e-15f0-72f6-894d-85c03493ae78
@@ -29,6 +29,8 @@ requirements:
       system: "The page"
       shall: "show below the intent the spec diff that serves the gate spec approved, once the agent has sent it."
     criteria:
+      - key: 01a273c2-c8a8-77df-a664-cb8fe784d1e6
+        name: "The spec diff opens to the words the agent sent it with, the base revision and commit it is compared with, and the number of nodes it adds, changes and removes in all."
       - key: 01a2377e-15f0-72f6-894d-85c1939a0033
         name: "The spec diff shows the nodes it adds, changes and removes, each marked by its kind and its label."
       - key: 01a23bef-c2ad-71e0-9353-cd4561867ed8
@@ -69,10 +71,24 @@ requirements:
     criteria:
       - key: 01a2377e-15f0-72f6-894d-85c5cbe70a49
         name: "The study counts the reads of code and of the specification, and lists each subagent run and each note."
+      - key: 01a26e6f-157b-732c-b566-1972a336eb2b
+        name: "The station's blocks stand in one column across the record, with no list of stages beside them, and where the record holds more than one stage, each stage's blocks follow its title, its status and its owner."
+      - key: 01a26e6f-157b-732c-b566-1973abd8c2d2
+        name: "The study follows the station's blocks, headed by its name in small monospace capitals with its counts of reads beside it."
+      - key: 01a26e6f-157b-732c-b566-197487272f84
+        name: "Each subagent run of the study gives its type, its agent, its host and when it started, and at its right how long it ran, or that it runs still."
+      - key: 01a26e6f-157b-732c-b566-19752b2af8b1
+        name: "Each note of the study is folded to its title until the person opens it, and opened shows its Markdown, its tone and who wrote it, its version and when."
+      - key: 01a26e6f-6d8f-73d7-a558-d4a4de1ee46a
+        name: "A note drawn in the study is not drawn again among the station's blocks."
       - key: 01a2377e-15f0-72f6-894d-85c619ae5354
         name: "Each question the station asked shows where it was asked, the roles it lists, who answered it and when, and the decision it became."
       - key: 01a2377e-15f0-72f6-894d-85c7e915dadf
         name: "Open questions are answered where they are asked, with one control that sends every answer."
+      - key: 01a26e6f-157b-732c-b566-19763da9262b
+        name: "Each open question that waits on the person is answered in the station's record in the form the panel of what waits gives it, each submission's questions followed by the control that sends their answers."
+      - key: 01a26e6f-157b-732c-b566-1977c13f0718
+        name: "What the person chooses or types for a question in the station's record or in the panel of what waits is shown in the other at once."
       - key: 01a23bef-c2ad-71e0-9353-cd4eca8950af
         name: "Each decision shows who took it, the person or the agent with its model, and the spec nodes it bears on, by their labels where they have them."
       - key: 01a23bef-c2ad-71e0-9353-cd4f4231e213
@@ -87,6 +103,8 @@ requirements:
         name: "The tasks show the number of them done out of the number in the plan."
       - key: 01a23bef-c2ad-71e0-9353-cd506aafa773
         name: "Each task shows its state, the agent that worked on it, the spec nodes it serves, the commit that completed it and the tokens it took."
+      - key: 01a2785e-cbad-7738-8b15-c6c98c6286f6
+        name: "A task that serves a Requirement or a Feature shows beneath that node, in a fold, each criterion under it that the spec diff's card lists."
       - key: 01a2377e-15f0-72f6-894d-85cad15529d9
         name: "A task paused by a question shows the question it waits on."
       - key: 01a23bef-c2ad-71e0-9353-cd516d9429b8
@@ -128,23 +146,44 @@ requirements:
     criteria:
       - key: 01a2377e-15f0-72f6-894d-85d34ee31939
         name: "The rejection is not sent without a reason."
+      - key: 01a273af-d52f-7445-9c91-f42495dc9b25
+        name: "Rejecting a block in the Assembly's record puts in place of its bar the field for the reason, the station the rejection sends the Assembly to, the control that sends the rejection and the control that cancels it, which puts the bar back."
+      - key: 01a273af-d52f-7445-9c91-f42504ea1906
+        name: "The reason typed and not sent is kept in this browser and shown again when the rejection is opened again."
+  - key: 01a273af-d52f-7445-9c91-f4265017a476
+    statement:
+      form: state_driven
+      while: "the page shows an Assembly that waits on the person"
+      system: "the page"
+      shall: "ask each block that waits in the Assembly's record, where the record shows the block, and in no panel over the page."
+    criteria:
+      - key: 01a273af-d52f-7445-9c91-f427c434614c
+        name: "The intent and the spec diff above the record, the plan in Build's record and the ship request in Ship's record each end, while it waits on the person, in a bar with the control that approves it and the control that opens its rejection."
+      - key: 01a273af-d52f-7445-9c91-f4281229218e
+        name: "A block sent for approval among a station's blocks, other than those, ends in the same bar where the station's record shows it."
+      - key: 01a273af-d52f-7445-9c91-f42980ad7fc0
+        name: "Where the agent that sent a block runs in Claude Code, its bar says that the person can also answer in the chat."
+      - key: 01a273af-d52f-7445-9c91-f42aef92cc89
+        name: "An intent or a spec diff that waits on the person is shown whole, whichever station is picked, with its bar at the card's foot."
+      - key: 01a273af-d52f-7445-9c91-f42b577f04c9
+        name: "Neither opening the Assembly nor a submission sent while the person reads it opens a panel, whichever station is shown."
   - key: 01a23fe0-e125-71dd-b745-a67b91ec4ee1
     statement:
       form: event_driven
       when: "the person picks a station on the Assembly's line"
       system: "the page"
-      shall: "fold the intent and the spec diff above the station's record to their titles and their states."
+      shall: "fold each decided document above the station's record, the intent and the spec diff, to its opening."
     criteria:
       - key: 01a23fe0-e125-71dd-b745-a67cdb12ee54
-        name: "With a station picked, the intent and the spec diff each show only their title and their state until the person opens them."
+        name: "A decided intent or spec diff shows a header line of its title, its state, when and who decided it, then only the opening of its words, fading out, above the control that shows the whole of it."
       - key: 01a23fe0-e125-71dd-b745-a67d81702475
-        name: "A folded document that waits on the person keeps in view the control to approve or reject it."
+        name: "The control reads Show the whole intent or Show the whole spec diff, and once the whole is shown, Show only its opening."
       - key: 01a23fe0-e125-71dd-b745-a67e3fd73421
-        name: "A document the person opens stays open while the page draws again, until the next station picked."
+        name: "A document the person shows whole stays whole while the page draws again, until the next station picked."
       - key: 01a23fe0-e125-71dd-b745-a67f8f755db7
-        name: "Each pick folds both documents again, whichever of them the person opened, the pick of the station already shown included."
+        name: "Each pick folds both documents to their openings again, whichever of them the person showed whole, the pick of the station already shown included."
       - key: 01a23fe0-e126-7681-bbe8-59ae65cefe05
-        name: "The Assembly's view opened with no station picked shows the intent and the spec diff open."
+        name: "The Assembly's view opened with no station picked shows each decided document to its opening, as a pick does."
   - key: 01a24f98-deb6-741d-a518-b19be04ddead
     statement:
       form: state_driven

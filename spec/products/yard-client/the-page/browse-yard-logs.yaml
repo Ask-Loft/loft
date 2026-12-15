@@ -375,6 +375,10 @@ requirements:
         name: "A question shows its prompt, its context and its options, with each recommended option marked."
       - key: 01a1646f-546d-7042-befd-eb3a326031ea
         name: "An answered question folds to its answer, with who gave it, when and on which channel."
+      - key: 01a26e6f-157b-732c-b566-196fe019966e
+        name: "An answered question that became a decision is drawn as that decision, followed by a line that gives the question's prompt, its answer marked with a check, who gave it, when and on which channel, with the question's context and options folded beneath the line."
+      - key: 01a26e6f-157b-732c-b566-1970b159fd47
+        name: "An answered question that became no decision is titled by its prompt, followed by the same line without the prompt."
       - key: 01a1646f-546d-7042-befd-eb3b26314975
         name: "An `approval` or a `plan` block shows its Markdown."
       - key: 01a16475-7fbd-7213-a7f7-927e63f98c39
@@ -383,10 +387,12 @@ requirements:
     statement:
       form: ubiquitous
       system: "The page"
-      shall: "draw a question, in the timeline and in the panel of what waits alike, as a card headed by its header and its state, titled by its prompt, with its context beneath and its options as cards side by side."
+      shall: "draw a question, in the timeline and in the panel of what waits alike, as a card titled by its prompt, with its header and its state at the prompt's right, its context beneath and its options as cards side by side."
     criteria:
       - key: 01a1a7e1-2b66-70b4-981e-7a921242b3f3
-        name: "The head of a question gives its header in small monospace capitals and, at its right, its state: not chosen yet, the options chosen, or its answer."
+        name: "At the right of a question's prompt stand its header in small monospace capitals and its state: not chosen yet, chosen, or waiting on the person."
+      - key: 01a26e6f-157b-732c-b566-1971e1998b18
+        name: "A question that takes more than one option says beside its prompt, in small monospace capitals, to pick any that apply."
       - key: 01a1a7e1-2b66-70b4-981e-7a9328745df3
         name: "A question's prompt is its title, and its context lies beneath it."
       - key: 01a1a823-8647-71dc-a940-bd041c4a1e74
@@ -396,15 +402,15 @@ requirements:
       - key: 01a1a823-d964-77b1-8ed3-9bad6d86d0bd
         name: "Nothing in a question is bolder than semibold."
       - key: 01a1a7e1-2b66-70b4-981e-7a94b97d8ed1
-        name: "Each option is a card of its own, lettered A, B, C and on in a circle before its label, with its detail beneath, and a recommended option is marked as recommended beneath its label."
+        name: "Each option is a card of its own, its label first with its detail beneath, and a recommended option is marked as recommended in small monospace capitals beside its label."
       - key: 01a1a7e1-2b66-70b4-981e-7a95a684080d
         name: "The cards of the options stand side by side, at most three to a row, and one beneath another in a narrow window."
       - key: 01a1a7e1-2b66-70b4-981e-7a96621ff53a
-        name: "The card of a chosen option is outlined in action blue."
+        name: "The card of a chosen option is bordered in action blue and tinted with its soft shade."
       - key: 01a1a7e1-2b66-70b4-981e-7a9758c93481
-        name: "In the timeline, a question's cards offer no control that chooses an option."
+        name: "In a plain Yard Log's timeline, a question's cards offer no control that chooses an option."
       - key: 01a1646f-546d-7042-befd-eb3c782601a4
-        name: "A decision shows its number, its title and its consequence."
+        name: "A decision shows its number, as a D and the number in monospace at its left, its title and its consequence."
       - key: 01a1646f-546d-7042-befd-eb3dabdc81f0
         name: "A task shows its title and its state."
       - key: 01a16a04-3f8b-71a9-baa3-95e52d75699d

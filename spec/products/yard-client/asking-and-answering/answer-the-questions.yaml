@@ -17,7 +17,11 @@ requirements:
       - key: 01a1646f-546c-7521-9643-bbca52bc4f23
         name: "A question that takes more than one option lets the person choose one or more."
       - key: 01a1646f-546c-7521-9643-bbcb591fde24
-        name: "Every question offers the person's own words as a selectable option, lettered after its named options, in a card of its own beneath the cards of its options and as wide as they are, holding its text field."
+        name: "Every question offers the person's own words as a selectable option beneath the cards of its options, behind a link that opens their text field."
+      - key: 01a26e6f-1579-77d5-8fd5-2807d43db9a7
+        name: "The field of the person's own words is open while they are selected or hold text the person typed, and closed otherwise, until the person opens or cancels them, and stays as the person left it when the page is drawn again or reloaded."
+      - key: 01a26e6f-1579-77d5-8fd5-2808a958d7ef
+        name: "A control beside the open field of the person's own words cancels them: it deselects them, closes their field and keeps the text the person typed."
       - key: 01a17fef-700e-72d2-a706-77312594a4f4
         name: "The own-words option of a question that takes one option has a radio button in the same group as its named options."
       - key: 01a17fef-700e-72d2-a706-7732f76e866c
@@ -43,7 +47,7 @@ requirements:
       - key: 01a1a7e1-2b66-70b4-981e-7a9051f31e38
         name: "Clearing a question's choice deselects its options and its own words, and keeps the text the person typed."
       - key: 01a1a823-8646-7346-9e17-367cc6db12b2
-        name: "A button beside the question's state, in its head, clears its choice, and is disabled while nothing is chosen."
+        name: "A control beside the question's state clears its choice, and is disabled while nothing is chosen."
   - key: 01a1646f-546c-7521-9643-bbcda4ebeec9
     statement:
       form: event_driven
@@ -76,6 +80,10 @@ requirements:
         name: "Sending raises Yard Log's revision by one."
       - key: 01a1646f-546c-7521-9643-bbd5065188ba
         name: "The page offers to send only once each open question of the submission has an answer."
+      - key: 01a26e6f-1579-77d5-8fd5-28092ff166bd
+        name: "Beside the control that sends, the page counts the submission's questions that have an answer out of the questions it asks."
+      - key: 01a26e6f-1579-77d5-8fd5-280a1b03c7ba
+        name: "Where the agent that sent the submission runs in Claude Code, the page says beside the count that the person can also answer in the chat, and says nothing of the chat otherwise."
       - key: 01a17fef-700e-72d2-a706-773bf0bde7e5
         name: "The page sends the person's own words only when the own-words option is selected."
       - key: 01a17fef-700e-72d2-a706-773c0bf9ddcb
