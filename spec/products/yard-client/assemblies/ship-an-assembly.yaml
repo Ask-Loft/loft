@@ -19,14 +19,35 @@ requirements:
       form: event_driven
       when: "an agent records the pull request of an Assembly's ship request"
       system: "`loft yard assembly pr`"
-      shall: "keep with the ship request the pull request's address, its number, its state as the forge gave it and the commit pushed."
+      shall: "keep with the ship request the pull request's address, its number, its state, which is `open`, `closed` or `merged`, and the commit pushed."
     criteria:
+      - key: 01a278f2-4c35-7293-b39e-09a28797f0a8
+        name: "A state given in capitals, as a forge's command line prints it, is kept in lower case and means the same."
+      - key: 01a278f2-4c35-7293-b39e-09a3755aa165
+        name: "A pull request recorded with any other state is refused, naming the three."
       - key: 01a23be9-04b6-7011-83c3-f7feb2a00941
         name: "A read of the Assembly gives its pull request's address, number and state."
       - key: 01a23be9-04b6-7011-83c3-f7ffcd1c9c48
         name: "A later record of the same pull request replaces its state, and the earlier states stay in Yard Log's history."
       - key: 01a23be9-04b6-7011-83c3-f800c6a66e8c
         name: "A pull request recorded for an Assembly whose gate ship approved has not passed is refused."
+  - key: 01a278f2-4c35-7293-b39e-09a4521326af
+    statement:
+      form: unwanted
+      if: "an agent records a pull request without what its state needs"
+      system: "`loft yard assembly pr`"
+      shall: "refuse the record and name what is missing."
+    criteria:
+      - key: 01a278f2-4c35-7293-b39e-09a55bd50b3b
+        name: "A pull request with a blank address is refused."
+      - key: 01a278f2-4c35-7293-b39e-09a61b35492c
+        name: "A pull request with the number 0 is refused."
+      - key: 01a278f2-4c35-7293-b39e-09a71e2ea997
+        name: "An open pull request with no pushed commit is refused."
+      - key: 01a278f2-4c35-7293-b39e-09a86c85f4b1
+        name: "A merged pull request with no merge commit is refused."
+      - key: 01a278f2-4c35-7293-b39e-09a9ad1d96a2
+        name: "No file is changed."
   - key: 01a23be9-04b6-7011-83c3-f8015660a50e
     statement:
       form: state_driven

@@ -67,6 +67,10 @@ requirements:
     criteria:
       - key: 01a1646f-546d-7042-befd-ea32b43b5531
         name: "No file is changed."
+      - key: 01a278f2-4c36-750d-af8f-a64042a0c17d
+        name: "A `yard_assembly` call that leaves out a field its action needs is refused, naming the field: the station and the reason of `back`, and the address, number and state of `pr`."
+      - key: 01a278f2-4c36-750d-af8f-a641582e0078
+        name: "A `yard_assembly` call with the action `pr` is refused where an open pull request names no pushed commit or a merged one no merge commit."
   - key: 01a1687f-8b71-721a-b646-45d0aa68e4bd
     statement:
       form: unwanted

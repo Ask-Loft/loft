@@ -98,6 +98,31 @@ requirements:
         name: "Making a stage of QA or Ship active before the gate plan approved passes is refused."
       - key: 01a23be7-429d-77c1-ae82-146db7a9e5c6
         name: "No file is changed."
+  - key: 01a278f2-4c35-7293-b39e-098d18a9a542
+    statement:
+      form: unwanted
+      if: "an agent makes active a stage that lies more than one station past the Assembly's own"
+      system: "`loft yard write`"
+      shall: "refuse the batch and name each station skipped."
+    body: "No gate ends Build or QA, so the gates alone let an Assembly go from Build to Ship with nothing checked."
+    criteria:
+      - key: 01a278f2-4c35-7293-b39e-098ef0df7df1
+        name: "Making a stage of Ship active while the Assembly is at Build is refused, naming QA."
+      - key: 01a278f2-4c35-7293-b39e-098fb995f239
+        name: "No file is changed."
+  - key: 01a278f2-4c35-7293-b39e-09909471ac6a
+    statement:
+      form: unwanted
+      if: "an agent makes active a stage of QA while a task of Build that names the spec nodes it serves is open or active"
+      system: "`loft yard write`"
+      shall: "refuse the batch and name each such task."
+    criteria:
+      - key: 01a278f2-4c35-7293-b39e-0991863257b4
+        name: "A task that the same batch makes done or drops holds QA back no longer."
+      - key: 01a278f2-4c35-7293-b39e-09929a3a4868
+        name: "A task mirrored from the agent's own list, which names no spec node, does not hold QA back."
+      - key: 01a278f2-4c35-7293-b39e-0993896bc47d
+        name: "No file is changed."
   - key: 01a23be7-429d-77c1-ae82-146e0b2ab4d4
     statement:
       form: unwanted
