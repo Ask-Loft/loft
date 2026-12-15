@@ -115,7 +115,7 @@ requirements:
       shall: "tell the agent to write what each stage produced as a note when the stage ends."
     criteria:
       - key: 01a1646f-546c-7521-9643-bc90aff52ee8
-        name: "The skill says to write the note in Markdown, with tables and diagrams where they help."
+        name: "The skill says to write the note in Markdown, with a table for what is compared and a Mermaid diagram for each state, flow and structure it describes, and to write an approval and a plan so as well."
   - key: 01a16a1a-78f9-750e-8105-fbc54c09e2a8
     statement:
       form: optional

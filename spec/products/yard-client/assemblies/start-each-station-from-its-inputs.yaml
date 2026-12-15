@@ -36,6 +36,14 @@ requirements:
         name: "Where the spec diff the person approved changes nothing, the brief at Build and at QA says so and gives the version of the `approval` the person approved, which names what of the specification the work builds on."
       - key: 01a24043-6b89-71c6-bc34-9e4e91cc9323
         name: "At Ship, the brief gives QA's proof, each criterion of it and whether it passes, and the last run at QA of each check declared there, with its exit code."
+      - key: 01a27844-0bbb-7733-8ca3-a17646dc6c09
+        name: "At Ship, the brief lists each task of the Ship stage that is neither done nor dropped as a delivery step, with its title and its state."
+      - key: 01a27844-0bbc-74b9-a480-18b82a68feb8
+        name: "The brief says to draw the states, the flows and the structure of what the station sends the person as Mermaid diagrams, and to keep its words to what they do not show."
+      - key: 01a27844-0bbc-74b9-a480-18b9cab32138
+        name: "At Build, the brief says that each task names in its `serves` the criteria it builds, so that none of the spec diff's criteria is left without a task."
+      - key: 01a27846-6f1d-77e4-a58f-2009ce63c5af
+        name: "At QA, the brief says to find how the project delivers a change before the ship request is sent, and to write its steps as open tasks of the Ship stage."
       - key: 01a24043-6b89-71c6-bc34-9e4f9d2825a9
         name: "In a cycle that a return started, the brief names the station the Assembly was sent back from and gives the return's reason as the person's prompt for the stage."
       - key: 01a2557d-8669-729e-8a32-a984527cfa30

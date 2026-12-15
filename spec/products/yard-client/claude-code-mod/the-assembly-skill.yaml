@@ -38,9 +38,23 @@ requirements:
       - key: 01a23bef-c2ac-7592-a205-ee8de97c1e95
         name: "The skill says to study the code and the specification before asking, and to ask each question of Order as a question of its stage."
       - key: 01a23bef-c2ac-7592-a205-ee8e09265a8a
-        name: "The skill says to write the intent as what the work is and why, with diagrams where they help, and to send it as the `approval` that serves the gate intent agreed."
+        name: "The skill says to write the intent as what the work is and why, with a diagram of each state, flow and structure it describes, and to send it as the `approval` that serves the gate intent agreed."
       - key: 01a23bef-c2ac-7592-a205-ee8fe6df7918
         name: "The skill says that an agreed intent changes only once the person sends the Assembly back to Order."
+  - key: 01a27844-0bbc-74b9-a480-18bae8804212
+    statement:
+      form: ubiquitous
+      system: "The `assembly` skill"
+      shall: "tell the agent to draw the states, the flows and the structure of what it sends the person as Mermaid diagrams, and to keep its words to what the diagrams do not show."
+    criteria:
+      - key: 01a27844-0bbc-74b9-a480-18bbd8ddcfc7
+        name: "The skill names the diagram for each shape: `stateDiagram-v2` for states, `flowchart` for the steps of a flow and for what depends on what, `sequenceDiagram` for who calls whom, and a table for what is compared."
+      - key: 01a27844-0bbc-74b9-a480-18bc0d319723
+        name: "The skill asks for a diagram in the intent, the approval of the spec diff, the plan and the ship request wherever each has such a shape, and in a question's context where its choice turns on one."
+      - key: 01a27844-0bbc-74b9-a480-18bdde218ca3
+        name: "The skill says to open with one or two sentences and then the diagram, and to write nothing the diagram already says."
+      - key: 01a27844-0bbc-74b9-a480-18bea43ed2a5
+        name: "The skill says that work with none of these shapes needs no diagram."
   - key: 01a23bef-c2ac-7592-a205-ee9087ccc708
     statement:
       form: ubiquitous
@@ -63,6 +77,8 @@ requirements:
     criteria:
       - key: 01a23bef-c2ac-7592-a205-ee955830ca27
         name: "The skill says to send the plan as the `plan` that serves the gate plan approved."
+      - key: 01a27844-0bbc-74b9-a480-18bf2d66db85
+        name: "The skill says that each task names the criteria it builds, and that a task of the plan names every criterion the spec diff adds or changes, since the page links each criterion to the tasks that name it."
       - key: 01a23bef-c2ac-7592-a205-ee9674799d18
         name: "The skill says to make one task active at a time, and to make it done once the commit that completes it is made."
       - key: 01a245b3-bc98-71e9-a2d4-f0e9c6794038
@@ -72,7 +88,19 @@ requirements:
       - key: 01a23bef-c2ac-7592-a205-ee98bf2d7f58
         name: "The skill says to declare each command that checks the work as a check of the stage before running it."
       - key: 01a240b6-ef91-72c5-9f86-d8890c9c9d5d
-        name: "The skill says that once every task of the plan is done, the agent marks the Build stage done and makes the QA stage active without asking the person, since no gate stands between Build and QA."
+        name: "The skill says that once every task of the plan is done and the findings of Build's review are fixed, the agent marks the Build stage done and makes the QA stage active without asking the person, since no gate stands between Build and QA."
+  - key: 01a27439-f153-762e-8648-55469b422449
+    statement:
+      form: ubiquitous
+      system: "The `assembly` skill"
+      shall: "tell the agent to review the change once every task of Build is done, and to fix what the review finds before it makes the QA stage active."
+    criteria:
+      - key: 01a27439-f153-762e-8648-554753b7a611
+        name: "The skill says to review with the skills, subagents and rules that bear on the project: those the session offers, those of the agent's configuration folder, `CLAUDE_CONFIG_DIR` or `~/.claude` where it is unset, and those the repository and its settings hold."
+      - key: 01a27439-f153-762e-8648-554891528811
+        name: "The skill says to run the `code-review` skill on the branch's changes where none of them reviews the change."
+      - key: 01a27439-f153-762e-8648-55493ea20827
+        name: "The skill says to fix each finding of the review and keep it with its fix in the stage's note of issues, and to record a finding the agent judges wrong as a decision it takes alone, with its reason."
   - key: 01a23bef-c2ac-7592-a205-ee99f84cb559
     statement:
       form: ubiquitous
@@ -123,6 +151,26 @@ requirements:
         name: "The skill says that a ship request sent again after the Assembly was sent back updates the same pull request."
       - key: 01a2377e-15ef-72f6-a525-6cff96f78080
         name: "The skill says to merge nothing itself, and to record the merge once the forge's command line reports the pull request merged."
+  - key: 01a27844-0bbc-74b9-a480-18c0f9f503dc
+    statement:
+      form: ubiquitous
+      system: "The `assembly` skill"
+      shall: "tell the agent to ship as the agent's configuration and the repository say the project delivers a change, where they say so."
+    criteria:
+      - key: 01a27844-0bbc-74b9-a480-18c17b50351c
+        name: "The skill says to look for the delivery guidance before the ship request is sent, in the places it names for Build's review: how the project delivers a feature, how a pull request is named, described and reviewed, and what must pass before and after it is opened."
+      - key: 01a27844-0bbc-74b9-a480-18c2c2eb939c
+        name: "The skill says to write each step of the guidance that bears on the change as an open task of the Ship stage, naming where the guidance stands, and to name the steps in the ship request, so that the person approves them with it."
+      - key: 01a27844-0bbc-74b9-a480-18c386d8743c
+        name: "The skill says to run before the ship request, as a check of QA, what the guidance asks to pass before a pull request is opened."
+      - key: 01a27844-0bbc-74b9-a480-18c4054f25ec
+        name: "The skill says to work the steps in order once the ship request is approved, with the skill or subagent a step names, and to finish each before the merge is recorded, since a shipped Assembly takes no more records."
+      - key: 01a27844-0bbc-74b9-a480-18c520f1acb4
+        name: "The skill says to leave out a step that merges or that changes `spec/`, to name in the ship request each step left out with its reason, and to ask the person before a step the ship request did not name."
+      - key: 01a27844-0bbc-74b9-a480-18c6cb79862f
+        name: "The skill says that where the pull request's checks or its review ask for a change to the code, the agent names the change and asks the person to send the Assembly back to the station that makes it."
+      - key: 01a27844-0bbc-74b9-a480-18c711d8d877
+        name: "The skill says to ship by pull request alone where no guidance is found."
   - key: 01a23bef-c2ac-7592-a205-ee9e05a69a98
     statement:
       form: ubiquitous
