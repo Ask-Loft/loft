@@ -73,6 +73,18 @@ fn no_help_cites_a_label_of_the_specification() {
 }
 
 #[test]
+fn the_walk_reads_the_help_of_a_hidden_command() {
+    let helps = every_help();
+    assert!(
+        helps
+            .iter()
+            .any(|(command, text)| command.starts_with("loft skill package") && !text.is_empty()),
+        "{:?}",
+        helps.iter().map(|(command, _)| command).collect::<Vec<_>>()
+    );
+}
+
+#[test]
 fn a_label_is_cited_only_in_prose_outside_code_spans() {
     let lines = [
         Some("Read `spec/` (RQ-136)."),

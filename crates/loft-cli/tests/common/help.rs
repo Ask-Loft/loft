@@ -4,6 +4,8 @@
 use std::ffi::OsStr;
 use std::process::Command;
 
+use super::commands::COMMANDS;
+
 pub fn subcommands() -> Vec<String> {
     listed(&[])
 }
@@ -33,7 +35,8 @@ fn listed(command: &[&str]) -> Vec<String> {
     commands_in(&help(command))
 }
 
-/// The help text of `loft` and of every command beneath it that a help lists, by its command.
+/// The help text of `loft`, of every command beneath it that a help lists, and of every command
+/// `COMMANDS` runs, hidden ones included, by the command and the arguments it was asked with.
 pub fn every_help() -> Vec<(String, String)> {
     let mut pending = vec![Vec::<String>::new()];
     let mut helps = Vec::new();
@@ -42,10 +45,20 @@ pub fn every_help() -> Vec<(String, String)> {
         for name in commands_in(&text) {
             pending.push(command.iter().cloned().chain([name]).collect());
         }
-        let shown = std::iter::once("loft").chain(command.iter().map(String::as_str));
-        helps.push((shown.collect::<Vec<_>>().join(" "), text));
+        helps.push((shown(&command), text));
+    }
+    for (_, args, ..) in COMMANDS {
+        helps.push((shown(args), help(args)));
     }
     helps
+}
+
+/// `command` as a person types it, after `loft`.
+fn shown<S: AsRef<str>>(command: &[S]) -> String {
+    std::iter::once("loft")
+        .chain(command.iter().map(AsRef::as_ref))
+        .collect::<Vec<_>>()
+        .join(" ")
 }
 
 /// What `loft <command> --help` prints.
@@ -55,7 +68,18 @@ fn help<S: AsRef<OsStr>>(command: &[S]) -> String {
         .arg("--help")
         .output()
         .unwrap();
-    String::from_utf8(output.stdout).unwrap()
+    let text = String::from_utf8(output.stdout).unwrap();
+    let shown = shown(
+        &command
+            .iter()
+            .map(|word| word.as_ref().to_string_lossy())
+            .collect::<Vec<_>>(),
+    );
+    assert!(
+        output.status.success() && !text.is_empty(),
+        "{shown} --help failed"
+    );
+    text
 }
 
 /// The commands a help lists under `Commands:`, without `help`.
