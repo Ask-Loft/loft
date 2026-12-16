@@ -180,7 +180,7 @@ test('a node the list does not hold is named with nothing to pick, as each is be
   const made = building({ store: ['active', [NODES.criterion]] });
   made.blocks.format.version.body.bearsOn = [ELSEWHERE.key];
   const bears = view(made, 'specify', 'c2').shown.querySelector(`#block-${made.blocks.format.id} .bears-on`);
-  assert.equal(bears.textContent, 'Bears on AC-50 A list is shared by a link.');
+  assert.equal(bears.textContent, 'AC-50 A list is shared by a link.');
   assert.ok(!bears.querySelector('.node-link'));
   delete made.blocks.spec.outcome;
   made.blocks.spec.responses = [];
@@ -236,7 +236,7 @@ test('a task that serves a Requirement shows the criteria under it in a fold, ea
   const { shown, asked } = view(made, 'build', 'c5');
   const fold = shown.querySelector(`#block-${made.blocks.store.id} details.served-criteria`);
   assert.deepEqual([fold.open, fold.querySelector('summary').textContent], [false, '2 criteria']);
-  assert.deepEqual([...fold.querySelectorAll('li')].map((item) => item.textContent.trim()), ['An import keeps empty shelves.', 'AC-41 An import keeps the order of the books.']);
+  assert.deepEqual([...fold.querySelectorAll('li')].map((item) => item.textContent.trim()), ['ACCriterion, no label yet An import keeps empty shelves.', 'AC-41 An import keeps the order of the books.']);
   fold.querySelectorAll('.node-link')[1].click();
   assert.deepEqual(asked.nodes, [SECOND.key]);
   assert.ok(!shown.querySelector(`#block-${made.blocks.importing.id} details.served-criteria`), 'a criterion served has none under it');

@@ -9,7 +9,7 @@ import { h } from '../../dom.js';
 import { count, ms } from '../../format.js';
 import * as kept from '../../drawing/kept.js';
 import { icon } from '../../drawing/icons.js';
-import { named } from '../../loft/index.js';
+import { named, slot } from '../../loft/index.js';
 import { specDiffShown, specDiffVersion } from '../records.js';
 import { segmentBar, segmentKey } from './bar.js';
 
@@ -193,13 +193,16 @@ export function linksOf(log, assembly, { node: picked, onNode, onTask }) {
   const foldOf = (at) => (log.yardLog?.key ? `${log.yardLog.key}/criteria/${at || 'others'}` : null);
 
   /**
-   * A spec node by its label and its name, leading to its row where the list holds it.
+   * A spec node by its label, or the slot for one, and its name, leading to its row where the list
+   * holds it.
    * @param {Node} node
    */
-  const node = (node) =>
-    rows && shown.has(node.key)
-      ? h('button', { type: 'button', class: 'node-link', dataset: { node: node.key }, title: 'Show it in the spec diff', onclick: () => rows(node.key) }, named(node))
-      : named(node);
+  const node = (node) => {
+    const words = node.label || !node.kind ? named(node) : [slot(node.kind), named(node)];
+    return rows && shown.has(node.key)
+      ? h('button', { type: 'button', class: 'node-link', dataset: { node: node.key }, title: 'Show it in the spec diff', onclick: () => rows(node.key) }, words)
+      : words;
+  };
 
   /** A task by its title, its state and the commit that completed it. @param {any} task */
   const taskLink = (task) => {

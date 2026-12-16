@@ -2,6 +2,7 @@
 // was recorded.
 
 import { h, inline } from '../dom.js';
+import { KIND_NAMES, KIND_PREFIXES } from '../diagrams/spec-graph.js';
 import { when } from '../format.js';
 import { decisionView } from './decision.js';
 import { findingsView } from './findings.js';
@@ -76,6 +77,19 @@ export function nameOf(node) {
  */
 export function named(node) {
   return [node.label ? tag(node.label) : null, ' ', nameOf(node)];
+}
+
+/**
+ * What stands for the label of a node that has none yet, as Loft Web draws it: the square of its
+ * kind, then its kind's prefix in a dashed slot, which a publish fills. A kind that has no labels,
+ * as a Section has none, gets its square alone.
+ * @param {string} kind
+ */
+export function slot(kind) {
+  const name = KIND_NAMES[/** @type {keyof typeof KIND_NAMES} */ (kind)] ?? kind;
+  const prefix = KIND_PREFIXES[/** @type {keyof typeof KIND_PREFIXES} */ (kind)];
+  if (!prefix) return h('span', { class: 'label' }, h('span', { class: 'sr-only' }, name));
+  return h('span', { class: ['label', `label--${prefix.toLowerCase()}`] }, h('span', { class: 'label-slot', 'aria-hidden': 'true' }, prefix), h('span', { class: 'sr-only' }, `${name}, no label yet`));
 }
 
 /** The chip of each change a node can have gone through, as Loft Web draws them. @type {Record<string, string>} */

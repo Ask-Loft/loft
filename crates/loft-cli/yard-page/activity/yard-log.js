@@ -58,6 +58,33 @@ export function decisionsByQuestion(log) {
 }
 
 /**
+ * A decision that settled a question until it was written again to settle another, with the last
+ * of its versions that settled the first.
+ * @typedef {{ decision: Block, was: any }} Replaced
+ */
+
+/**
+ * The questions whose decision was replaced, by the question's key: each that no decision settles
+ * now, and that an earlier version of a decision settled before that decision settled another.
+ * @param {any} log
+ * @returns {Map<string, Replaced>}
+ */
+export function replacedDecisions(log) {
+  /** @type {Map<string, Replaced>} */
+  const found = new Map();
+  const settled = decisionsByQuestion(log);
+  for (const decision of blocksByKey(log).values()) {
+    const now = decision.kind === 'decision' ? decision.version.body.question : undefined;
+    if (!now) continue;
+    for (const was of decision.versions ?? []) {
+      const question = was.body?.question;
+      if (question && question !== now && !settled.has(question)) found.set(question, { decision, was });
+    }
+  }
+  return found;
+}
+
+/**
  * Whether a decision is drawn in its question's card rather than as a card of its own.
  * @param {Block} block
  * @param {Map<string, Block>} blocks

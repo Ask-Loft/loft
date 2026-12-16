@@ -455,6 +455,8 @@ test('each block written, answered or decided since the last visit is marked, an
   const drawn = page(shown, { last: 3 });
   assert.equal(drawn.querySelector('.changed-count').textContent, '2 blocks changed since your last visit');
   assert.equal(drawn.querySelectorAll('article.is-new').length, 2);
+  const marks = [...drawn.querySelectorAll('article.is-new > .new-mark')].map((mark) => [Boolean(mark.querySelector('.icon--new')), mark.title, mark.querySelector('.sr-only').textContent]);
+  assert.deepEqual(marks, Array(2).fill([true, 'New since your last visit', 'New since your last visit']), 'by an icon that keeps its words');
 });
 
 test('a block that a merge brought in since the last visit is marked', () => {

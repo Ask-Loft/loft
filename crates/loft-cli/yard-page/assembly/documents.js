@@ -4,8 +4,8 @@
 // root and the commit that pin it, and each earlier version with its outcome. Each is a card headed
 // by a line of its title, its state, and when and who decided it. A document waiting on the person
 // is shown whole, the bar that approves or rejects it in place at its foot; the page starts no work.
-// A decided one shows its opening until the person shows the whole of it, which the page keeps
-// until the next station picked.
+// A decided one shows its opening until the person shows the whole of it by the chevron at the end
+// of its header, which the page keeps until the next station picked.
 
 import { h, html } from '../dom.js';
 import { count, when, who } from '../format.js';
@@ -85,7 +85,7 @@ function documentFold(log, name) {
 /**
  * A document as a card: a header line of its title, its state, and when and who decided it; its
  * opening, `words`; and the rest of it, `whole`. While it waits it is whole with its bar at its
- * foot; once decided its foot holds the control that shows the whole of it or only its opening.
+ * foot; once decided its header ends in the control that shows the whole of it or only its opening.
  * @param {any} log
  * @param {Card} card
  */
@@ -105,7 +105,7 @@ function documentCard(log, { name, what, standing, state, decided, words, whole 
     return section;
   }
   const toggle = wholeToggle(documentFold(log, name), what, body.id);
-  section.append(h('footer', { class: 'document-foot' }, toggle));
+  head.append(toggle);
   showWhole(section, isWhole(toggle));
   return section;
 }
@@ -126,9 +126,9 @@ function isWhole(toggle) {
 }
 
 /**
- * The control that shows the whole of the document it lies in, or only its opening, kept at
- * `fold`. Left in place by a change, it folds the document that holds it then, and is kept where
- * the last draw keeps it.
+ * The control that shows the whole of the document it lies in, or only its opening: a chevron that
+ * turns over, its words given on hover and to a reader, kept at `fold`. Left in place by a change,
+ * it folds the document that holds it then, and is kept where the last draw keeps it.
  * @param {{ path: string | null, open: boolean, basis?: string }} fold
  * @param {string} what
  * @param {string} body the id of what it opens
@@ -136,23 +136,27 @@ function isWhole(toggle) {
 function wholeToggle({ path, open, basis = '' }, what, body) {
   const wordsFor = (/** @type {boolean} */ shown) => (shown ? 'Show only its opening' : `Show the whole ${what}`);
   const whole = path ? kept.opened(path, open, basis) : open;
+  const words = h('span', { class: 'sr-only' }, wordsFor(whole));
   const button = h(
     'button',
     {
       type: 'button',
-      class: ['link', 'document-toggle'],
+      class: 'document-toggle',
+      title: wordsFor(whole),
       'aria-expanded': String(whole),
       'aria-controls': body,
       onclick: () => {
         const shown = !isWhole(button);
         button.setAttribute('aria-expanded', String(shown));
-        button.textContent = wordsFor(shown);
+        button.title = wordsFor(shown);
+        words.textContent = button.title;
         const card = /** @type {HTMLElement | null} */ (button.closest('.document'));
         if (card) showWhole(card, shown);
         kept.keep(button);
       },
     },
-    wordsFor(whole),
+    icon('chevron'),
+    words,
   );
   if (path) kept.track(button, { path, open, basis });
   return button;

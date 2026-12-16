@@ -11,7 +11,7 @@ import { h } from '../dom.js';
 import * as kept from '../drawing/kept.js';
 import * as prefs from '../prefs.js';
 import { shownCycle, shownStation, stagesAt, stationsOf, workingOn } from './assembly.js';
-import { blocksByKey, openSubmissions, waitingBlocks } from '../activity/yard-log.js';
+import { blocksByKey, openSubmissions, replacedDecisions, waitingBlocks } from '../activity/yard-log.js';
 import { blocksInCycle } from './records.js';
 import { banners, logView, timelineContext } from '../activity/log.js';
 import { buildRecord } from './build/build.js';
@@ -33,7 +33,7 @@ import { shipRecord } from './ship.js';
  * @typedef {import('../activity/log.js').LogContext & { station?: string, cycle?: string,
  *   onStation: (station: string) => void, onCycle: (cycle: string) => void,
  *   onCosts?: (cycle?: string) => void, node?: string, arriving?: boolean,
- *   onNode?: (key: string) => void, onTask?: (key: string) => void }} AssemblyContext
+ *   onNode?: (key: string) => void, onTask?: (key: string) => void, onBlock?: (key: string) => void }} AssemblyContext
  * `node` is the spec node picked, whose row of the spec diff is marked, and `arriving` says that
  * the page comes to it with this draw, which then shows it whatever was folded before.
  */
@@ -114,7 +114,7 @@ function stationRecord(log, assembly, station, cycle, context) {
   }
   const notes = stages.flatMap((/** @type {any} */ stage) => stage.blocks.filter((/** @type {any} */ block) => block.kind === 'note'));
   const held = { ...log, stages };
-  const drawing = { ...context, marks: marksOf(log, assembly, context.links), bannered: true, begun: true };
+  const drawing = { ...context, marks: marksOf(log, assembly, context.links), replaced: replacedDecisions(log), bannered: true, begun: true };
   const blockContext = timelineContext(held, drawing);
   // The Assembly's view began the draw of the page's folds for its whole Yard Log, so that those
   // of the stations and cycles not shown are kept.
