@@ -51,7 +51,7 @@ requirements:
       - key: 01a23be9-04b6-7011-83c3-f77f1557a013
         name: "The time paused is the time a pause of the Assembly was open during the cycle."
       - key: 01a23be9-04b6-7011-83c3-f7803a972a75
-        name: "The time waiting on the person is the time, outside a pause, that a submission of the cycle's station was open."
+        name: "The time waiting on the person is the time, outside a pause, that a submission was open."
       - key: 01a23be9-04b6-7011-83c3-f781dc45aeed
         name: "The time at work is the rest of the cycle's time."
       - key: 01a23be9-04b6-7011-83c3-f782b77aae58
