@@ -14,12 +14,16 @@ requirements:
     statement:
       form: ubiquitous
       system: "The page"
-      shall: "head an Assembly's view with its name, its label once it has one, the short form of its key, its base branch, who started it and when, and, once shipped, when it shipped."
+      shall: "head an Assembly's view with a path of its repository's name and its label, or the short form of its key until it has a label, then with its name, when it started and, once shipped, when it shipped."
     criteria:
       - key: 01a2377e-15f0-72f6-894d-85e0cf288116
-        name: "The head names the tree the Assembly belongs to."
-      - key: 01a23bef-c2ad-71e0-9353-cd6521f76a7b
-        name: "The head names every model the Assembly's agents ran on."
+        name: "The path gives the Assembly's tree, branch and base branch while the person points at it or it has the focus."
+      - key: 01a27f25-1391-7707-89da-0359156cbb77
+        name: "The start gives who started the Assembly while the person points at it or it has the focus."
+      - key: 01a27f25-1391-7707-89da-035a5f55e544
+        name: "The start is shown with its day, month, year and time of day, on whichever day the page is read."
+      - key: 01a27f25-1391-7707-89da-035b26d475a9
+        name: "The repository, the label or key, the start and the ship each follow an icon of their own."
       - key: 01a2377e-15f0-72f6-894d-85e1f9e1b7f6
         name: "A dropped Assembly's head says that it was dropped, by whom, when and why, and whether its pull request was closed."
       - key: 01a23bef-c2ad-71e0-9353-cd66e6109c4f
