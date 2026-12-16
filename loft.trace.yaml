@@ -26201,13 +26201,13 @@ links:
     tests:
       - file: "crates/plant-quality-gate/tests/selection.rs"
         name: "a_changed_path_under_a_crate_selects_the_crate_and_each_crate_that_depends_on_it"
-        body: b692d4b3518d5894ed4ab772e71123ec1cb6e7f1e9712aee2d18fb5823962641
+        body: bb60a0ead6037f78e7b699d91982e5570ba02afcb5d1b48a337ea3262d0fe2b8
   - node: 01a255fa-0d7b-7493-bf7b-549e3aea97b4
     reviewed: 538d531b455d0e2ec33f9689efb7e352cd94b877c6d94188ca265f0a039dc362
     tests:
       - file: "crates/plant-quality-gate/tests/selection.rs"
         name: "a_changed_path_under_a_crate_selects_the_crate_and_each_crate_that_depends_on_it"
-        body: b692d4b3518d5894ed4ab772e71123ec1cb6e7f1e9712aee2d18fb5823962641
+        body: bb60a0ead6037f78e7b699d91982e5570ba02afcb5d1b48a337ea3262d0fe2b8
       - file: "crates/plant-quality-gate/tests/nextest_contract.rs"
         name: "rdeps_of_a_crate_selects_the_crates_that_depend_on_it_through_a_dev_dependency"
         body: 4d3c938c6f3116cacd282532867bdf902db74e35fb688adce4069b766fbf984f
@@ -26222,7 +26222,10 @@ links:
     tests:
       - file: "crates/plant-quality-gate/tests/selection.rs"
         name: "a_changed_path_that_a_test_source_of_another_crate_reads_also_selects_that_crate"
-        body: 9fbbb984754a7f95c2cb0313ef335a9c61dfa2be7e56ace3fa117e3bc88181c4
+        body: d00ec545b8831a06ad66874f7f689d62e5b25187e67cb76610be014450317034
+      - file: "crates/plant-quality-gate/tests/selection.rs"
+        name: "a_changed_manifest_selects_the_plant_s_publication_guard_and_a_changed_source_does_not"
+        body: 501617211221df27d1b9c2fbc8daab257acb510fd83c93c28d6e9c1c5d2d7ecb
   - node: 01a255f9-8e83-77b7-a700-0063ae9de42c
     reviewed: 96d8a5ed9b5211f6951367d8f0df877755e886777a115006d0221a613abfe0ad
     tests:
@@ -26243,7 +26246,7 @@ links:
     tests:
       - file: "crates/plant-quality-gate/tests/routes.rs"
         name: "each_repository_path_that_a_crate_s_test_sources_read_selects_the_tests_of_that_crate"
-        body: 641c37a23fb7d5060656d7f55cd6b7e872ba7d9416d68071d9f393edf9db8515
+        body: 567c89bcd0aaec03d5416f4feacaa0dfdf8b980c5a0d5a74502549002acd4db3
   - node: 01a255f9-8e83-77b7-a700-00645559b844
     reviewed: e7cda192f176cc113e0bfbf74d1a98dab0975a810281cbb2d0fc790b9149067d
     tests:
@@ -26342,7 +26345,7 @@ links:
     tests:
       - file: "crates/plant-quality-gate/tests/groups.rs"
         name: "with_focused_group_runs_only_the_tests_that_both_select"
-        body: 71d62801cff91f0c0903aa34722ae7de9aaf0f5e14c835dc480e7e09d79b5636
+        body: 375f20e6016a464dad5742d89a8cc44117b44320aa96f787f73e415a7744397c
   - node: 01a27c63-a5d9-7030-a5f4-9dbd7d5469db
     reviewed: 1f4a6f5d914e5145f1678523a2c5278cd7407d346e7cde6a658e4c4e1ab43685
     tests:
@@ -43904,7 +43907,7 @@ links:
     tests:
       - file: "crates/loft-ports/tests/boundary.rs"
         name: "the_ports_depend_on_no_crate_of_the_format_and_on_no_store"
-        body: f6583ebc6ec70c94af64988dc5a51e9096fe6258cb5c701a1846a28a1bd06b7b
+        body: f8444ad3a5bcbe9be23dd058ad726ae0537e3d5c1f3183e2a936ba634cc441a7
       - file: "crates/loft-ports/tests/boundary.rs"
         name: "no_source_of_the_ports_names_an_item_of_the_format_or_a_store"
         body: 9c4ee1f044e6843620c4c7e0ca5f4f42d8682d10d5fab2da6e559277aa6f8bba

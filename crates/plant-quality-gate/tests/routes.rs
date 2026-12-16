@@ -56,31 +56,25 @@ fn each_repository_path_that_a_crate_s_test_sources_read_selects_the_tests_of_th
     let root = root();
     let dependents = dependents();
     let reads = reads();
-    assert!(
-        reads["plant-quality-gate"]
-            .iter()
-            .any(|(path, _)| path == ".github/workflows/ci.yml"),
-        "the scan finds the gate's own read of CI: {:?}",
-        reads["plant-quality-gate"]
-    );
+    for (name, path) in [
+        ("plant-quality-gate", ".github/workflows/ci.yml"),
+        ("software-plant", "crates/"),
+        ("loftspec", "spec/"),
+    ] {
+        assert!(
+            reads[name].iter().any(|(read, _)| read == path),
+            "the scan finds {name}'s read of `{path}`: {:?}",
+            reads[name]
+        );
+    }
     let crate_files: Vec<String> = manifests()
         .into_keys()
         .map(|name| format!("crates/{name}/Cargo.toml"))
         .collect();
     for (name, paths) in reads {
         for (read, source) in paths {
-            // A directory is read through each crate's manifest beneath it.
-            let changed: Vec<&str> = if read.ends_with('/') {
-                crate_files
-                    .iter()
-                    .map(String::as_str)
-                    .filter(|file| file.starts_with(&read))
-                    .collect()
-            } else {
-                vec![read.as_str()]
-            };
-            for path in changed {
-                let crates = selected(&select(&root, &one(path)), &dependents);
+            for path in changed_by(&read, &crate_files) {
+                let crates = selected(&select(&root, &one(&path)), &dependents);
                 assert!(
                     crates.contains(&name),
                     "{source} reads `{read}`; `{path}` selects {crates:?} and not {name}"
@@ -88,4 +82,20 @@ fn each_repository_path_that_a_crate_s_test_sources_read_selects_the_tests_of_th
             }
         }
     }
+}
+
+/// The changed paths that stand for the read `read`: a file, itself; a directory, a file beneath
+/// it and each crate's manifest beneath it.
+fn changed_by(read: &str, crate_files: &[String]) -> Vec<String> {
+    if !read.ends_with('/') {
+        return vec![read.to_owned()];
+    }
+    let mut paths = vec![format!("{read}changed.txt")];
+    paths.extend(
+        crate_files
+            .iter()
+            .filter(|file| file.starts_with(read))
+            .cloned(),
+    );
+    paths
 }

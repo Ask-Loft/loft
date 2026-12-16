@@ -32,7 +32,7 @@ fn a_changed_path_under_a_crate_selects_the_crate_and_each_crate_that_depends_on
     assert_eq!(
         tests(&commands),
         Some(
-            "cargo nextest run --workspace -E 'rdeps(yardlog) | package(loft-cli) | package(plant-quality-gate) | package(software-plant)'"
+            "cargo nextest run --workspace -E 'rdeps(yardlog) | package(loft-cli) | package(plant-quality-gate)'"
         )
     );
 }
@@ -69,7 +69,7 @@ fn a_changed_path_that_a_test_source_of_another_crate_reads_also_selects_that_cr
     assert_eq!(
         tests(&contract),
         Some(
-            "cargo nextest run --workspace -E 'rdeps(loft-cli) | package(loftspec-store) | package(plant-quality-gate) | package(software-plant)'"
+            "cargo nextest run --workspace -E 'rdeps(loft-cli) | package(loftspec-store) | package(plant-quality-gate)'"
         )
     );
 }
@@ -167,4 +167,18 @@ fn the_unused_exports_step_runs_in_a_focused_run_only_when_the_rust_code_changed
     ] {
         assert!(runs(name, &[path]), "{path}");
     }
+}
+
+#[test]
+fn a_changed_manifest_selects_the_plant_s_publication_guard_and_a_changed_source_does_not() {
+    let (manifest, _) = focused("reader-manifest", &["crates/yardlog/Cargo.toml"]);
+    assert!(
+        tests(&manifest).is_some_and(|step| step.contains("package(software-plant)")),
+        "{manifest:?}"
+    );
+    let (source, _) = focused("reader-source", &["crates/yardlog/src/lib.rs"]);
+    assert!(
+        tests(&source).is_some_and(|step| !step.contains("software-plant")),
+        "{source:?}"
+    );
 }

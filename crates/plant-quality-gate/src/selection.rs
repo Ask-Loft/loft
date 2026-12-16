@@ -26,13 +26,15 @@ const LOFT_CLI_PATHS: &[&str] = &[
     ".claude-plugin/",
 ];
 
-/// The crates whose test sources read paths outside their own crate, by the prefix they read.
-/// The gate's guards read every crate's manifest and test sources, and the Software Plant's
-/// guard every manifest, for a published crate that depends on one of its crates.
-const READERS: &[(&str, &[&str])] = &[
-    (".github/", &["loftspec", "plant-quality-gate"]),
-    ("crates/", &["plant-quality-gate", "software-plant"]),
-    ("crates/loft-cli/", &["loftspec-store"]),
+/// The crates whose test sources read paths outside their own crate, by the start and the end of
+/// the paths they read. The gate's guards read every crate's manifest and test sources, and the
+/// Software Plant's guard every crate's manifest, for a published crate that depends on a crate
+/// of the Plant.
+const READERS: &[(&str, &str, &[&str])] = &[
+    (".github/", "", &["loftspec", "plant-quality-gate"]),
+    ("crates/", "", &["plant-quality-gate"]),
+    ("crates/", "/Cargo.toml", &["software-plant"]),
+    ("crates/loft-cli/", "", &["loftspec-store"]),
 ];
 
 /// The tests a run selects.
@@ -126,8 +128,8 @@ pub fn select(root: &Path, paths: &BTreeSet<String>) -> Selection {
             }
             Route::Readers => {}
         }
-        for (prefix, readers) in READERS {
-            if path.starts_with(prefix) {
+        for (start, end, readers) in READERS {
+            if path.starts_with(start) && path.ends_with(end) {
                 packages.extend(readers.iter().map(|name| (*name).to_owned()));
             }
         }
