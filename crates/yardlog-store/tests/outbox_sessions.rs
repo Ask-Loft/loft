@@ -324,3 +324,21 @@ fn a_rewrite_while_connected_mode_is_off_puts_no_entry() {
     assert!(store.session_path(SessionFile::Tokens, "s1").is_file());
     assert!(!tree.scratch.0.join(".yard/outbox").exists());
 }
+
+#[test]
+fn a_rewrite_whose_yard_log_s_root_does_not_read_is_saved_and_warns_and_puts_no_entry() {
+    let tree = Tree::new();
+    let store = opened(&tree);
+    tree.scratch
+        .put("tree/.yard/feat/x/yardlog.yaml", "<<<<<<< ours\n");
+    let warning = store
+        .rewrite_session(SessionFile::Tokens, "s1", REWRITTEN)
+        .unwrap()
+        .expect("a warning");
+    assert_eq!(
+        std::fs::read(store.session_path(SessionFile::Tokens, "s1")).unwrap(),
+        REWRITTEN
+    );
+    assert_eq!(session_records(&tree), Vec::<Value>::new());
+    assert!(warning.contains("tokens/s1.yaml"), "{warning}");
+}
