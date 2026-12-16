@@ -28,6 +28,22 @@ requirements:
         name: "A dropped Assembly's head says that it was dropped, by whom, when and why, and whether its pull request was closed."
       - key: 01a23bef-c2ad-71e0-9353-cd66e6109c4f
         name: "A paused Assembly's head says who or what paused it, since when and why."
+  - key: 01a27f37-c9f8-7676-a85d-f7585c5125d2
+    statement:
+      form: ubiquitous
+      system: "The page"
+      shall: "show in an Assembly's head, beside its start, the time at work, the time waiting on the person and the tokens of the whole Assembly."
+    criteria:
+      - key: 01a27f37-c9f8-7676-a85d-f7598f4f1130
+        name: "Each figure is an icon and its number, and gives its name while the person points at it or it has the focus."
+      - key: 01a27f37-c9f8-7676-a85d-f75a5b42bc68
+        name: "The times and the revisions are the sums of those of the Assembly's cycles."
+      - key: 01a27f37-c9f8-7676-a85d-f75b44fa2367
+        name: "The time paused and the number of revisions are shown only where they are more than zero."
+      - key: 01a27f37-c9f8-7676-a85d-f75ce6748a5c
+        name: "The tokens are one number, the sum of the four counts, and give each of the four while the person points at them or they have the focus."
+      - key: 01a27f37-c9f8-7676-a85d-f75d933ab552
+        name: "Picking the tokens opens the Assembly's costs."
   - key: 01a2377e-15f0-72f6-894d-85e2acc87d12
     statement:
       form: ubiquitous

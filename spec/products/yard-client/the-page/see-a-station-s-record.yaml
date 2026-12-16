@@ -47,7 +47,7 @@ requirements:
     statement:
       form: ubiquitous
       system: "The page"
-      shall: "show at the head of a station's record its cycle: when it started and ended, how it ended, its time at work, waiting on the person and paused, its revisions, its people, its pauses, its commits and its tokens."
+      shall: "show at the head of a station's record how its cycle ended and when, its pauses and its commits."
     criteria:
       - key: 01a23bef-c2ad-71e0-9353-cd49b07b1475
         name: "A cycle that ended by a gate names the gate, who passed it and when."
@@ -61,8 +61,23 @@ requirements:
         name: "Each pause of the cycle shows who or what paused it, when and why, and when it resumed, in which session, on which host and model."
       - key: 01a23bef-c2ad-71e0-9353-cd4c0828902e
         name: "Each commit of the cycle shows its hash, its subject, its author, its time and the lines it added and removed."
+  - key: 01a27f37-c9f8-7676-a85d-f753357a3be0
+    statement:
+      form: state_driven
+      while: "an Assembly has had more than one cycle"
+      system: "the page"
+      shall: "show beside the title of a station's record the start, the time at work, the time waiting on the person and the tokens of the cycle shown."
+    criteria:
+      - key: 01a27f37-c9f8-7676-a85d-f754b2557bdb
+        name: "The figures of a cycle take the form of those in the Assembly's head, with the time paused and the number of revisions only where they are more than zero."
+      - key: 01a27f37-c9f8-7676-a85d-f7556931d4d0
+        name: "The start of the cycle gives who started it while the person points at it or it has the focus."
+      - key: 01a27f37-c9f8-7676-a85d-f756101a2e45
+        name: "The time waiting on the person gives the people of the cycle while the person points at it or it has the focus."
       - key: 01a23bef-c2ad-71e0-9353-cd4dca91c8ab
-        name: "The cycle's tokens show the four counts in all and link to the Assembly's costs, opened at that cycle."
+        name: "Picking the cycle's tokens opens the Assembly's costs at that cycle."
+      - key: 01a27f37-c9f8-7676-a85d-f757ae42d0e2
+        name: "The record of an Assembly's only cycle shows no figures, since the Assembly's head gives the same ones."
   - key: 01a2377e-15f0-72f6-894d-85c4080e49c1
     statement:
       form: ubiquitous
