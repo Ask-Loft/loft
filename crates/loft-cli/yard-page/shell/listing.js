@@ -2,15 +2,15 @@
 // its trees and the Yard Logs of each tree.
 
 /**
- * The Assembly of the listing whose key is `key`, with the tree that holds it and its branch.
+ * Where the listing holds the Assembly whose key is `key`: the tree it opens in, and its branch.
  * @param {any} listing
  * @param {string} key
- * @returns {{ tree: string, branch: string, entry: any } | null}
+ * @returns {{ tree: string, branch: string } | null}
  */
 export function listedAssembly(listing, key) {
   for (const repository of listing?.repositories ?? []) {
     const found = assembliesOf(repository).find(({ entry }) => entry.key === key);
-    if (found) return { tree: found.tree, branch: found.entry.branch, entry: found.entry };
+    if (found) return { tree: found.tree, branch: found.entry.branch };
   }
   return null;
 }
@@ -31,5 +31,5 @@ export function assembliesOf(repository) {
       if (rank < (found.get(entry.key)?.rank ?? Infinity)) found.set(entry.key, { tree, entry, rank });
     }
   }
-  return [...found.values()].map(({ tree, entry }) => ({ tree, entry }));
+  return [...found.values()];
 }

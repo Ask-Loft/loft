@@ -404,10 +404,7 @@ function reveal(id) {
  */
 function logOf(route) {
   if (!route) return null;
-  if (route.assembly) {
-    const found = listedAssembly(state.listing, route.assembly);
-    return found && { tree: found.tree, branch: found.branch };
-  }
+  if (route.assembly) return listedAssembly(state.listing, route.assembly);
   return route.tree && route.branch ? { tree: route.tree, branch: route.branch } : null;
 }
 

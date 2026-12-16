@@ -37430,7 +37430,7 @@ links:
         body: 48c6ce046b150f3a2fc2a1b296d0dfab4f3e14a185f678be05c3a73bf1335deb
       - file: "crates/loft-cli/yard-page-tests/unit/shell/trees.test.js"
         name: "opened, the fold lists the inherited Yard Logs 50 at a time, and the browser keeps it open"
-        body: b09b05d126ed056b22e13c41725b3da9784ad56b15f87b92b9c773d80bc56e39
+        body: 43d76d73710fbfd440750fc3e03256a98c7e39a1e82012c86a41cdae1c2d6c25
       - file: "crates/loft-cli/yard-page-tests/browser/repositories.spec.js"
         name: "the inherited Yard Logs are folded beneath their count under the repository, listed when opened, filtered, and kept open"
         body: e1f199fb80f5a8529d8cace3d4c52319d976502af6222fdeb73ff9889e11158f
@@ -37454,7 +37454,7 @@ links:
         body: eecb69c17f2ebf8d681c401daef49cc90a4bcf403d75e6ee7845f959ca37353a
       - file: "crates/loft-cli/yard-page-tests/unit/shell/trees.test.js"
         name: "opened, the fold lists the inherited Yard Logs 50 at a time, and the browser keeps it open"
-        body: b09b05d126ed056b22e13c41725b3da9784ad56b15f87b92b9c773d80bc56e39
+        body: 43d76d73710fbfd440750fc3e03256a98c7e39a1e82012c86a41cdae1c2d6c25
       - file: "crates/loft-cli/tests/yard/serve/trees/inherited.rs"
         name: "a_repository_s_inherited_yard_logs_are_given_a_page_at_a_time_filtered_by_branch_or_title"
         body: c8ad746177d7d9f7d4dd62c8cd5c6bf0117370b0264a10b9278e64a4a03a7d3a
