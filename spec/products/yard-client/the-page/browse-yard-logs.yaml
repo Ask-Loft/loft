@@ -383,6 +383,26 @@ requirements:
         name: "A task of Build's record that the person opened before it was active stays open once it is done."
       - key: 01a27d4d-a8b1-761d-bf3f-c36382a275ce
         name: "A task of Build's record that the person folded while it was active and then opened again stays open once it is done."
+  - key: 01a27d9e-cdc2-7008-a801-babd72cf78aa
+    statement:
+      form: event_driven
+      when: "a change reaches the Yard Log the page shows or the list of Yard Logs"
+      system: "the page"
+      shall: "draw again only the parts of the page that the change alters, and leave every other part in place as the person sees and uses it."
+    body: "Agents write while the person reads. A page drawn again whole takes away what is selected, what the pointer rests on and where the person is, in blocks that nothing touched."
+    criteria:
+      - key: 01a27d9e-cdc2-7008-a801-babe8e70d549
+        name: "A block that the change leaves as it was stays in place, with its diagrams drawn, the text selected in it and the focus."
+      - key: 01a27d9e-cdc2-7008-a801-babf54aa303e
+        name: "A block that the change adds, revises, answers or decides is drawn anew in its place, and one that the change removes leaves the page."
+      - key: 01a27d9e-cdc2-7008-a801-bac011c6fe24
+        name: "The change to one row redraws that row and none beside it, in the list of stages, an Assembly's documents, tasks, criteria and costs, and the sidebar's lists."
+      - key: 01a27d9e-cdc2-7008-a801-bac1bdda787d
+        name: "A form that the change leaves as it was keeps what the person chose, typed or was told in it, as the station picked for a rejection and why an answer was not sent."
+      - key: 01a27d9e-cdc2-7008-a801-bac21430ebd3
+        name: "A control of a part left in place acts on what the page shows now, as on the station and the cycle picked since the part was drawn."
+      - key: 01a27d9e-cdc2-7008-a801-bac34b6879f5
+        name: "Once the person opens another Yard Log, the page draws it whole and keeps no part of the one it left."
   - key: 01a1646f-546d-7042-befd-eb2eef98b18f
     statement:
       form: ubiquitous
