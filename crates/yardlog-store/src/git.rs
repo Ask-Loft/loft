@@ -165,15 +165,17 @@ impl YardGit {
     ///
     /// git fails or cannot be run.
     pub fn person(&self, dir: &Path) -> Result<Person, YardStoreError> {
-        let value = |name: &str| -> Result<Option<String>, YardStoreError> {
-            let call: Vec<&str> = CONFIG_GET.into_iter().chain([name]).collect();
-            let output = self.git.run(dir, &call)?;
-            Ok(if_found(&call, output)?.map(|out| first_line(&out)))
-        };
         Ok(Person {
-            name: value("user.name")?,
-            email: value("user.email")?,
+            name: self.config(dir, "user.name")?,
+            email: self.config(dir, "user.email")?,
         })
+    }
+
+    /// The value git's configuration gives `name` from `dir`; none where it is unset.
+    fn config(&self, dir: &Path, name: &str) -> Result<Option<String>, YardStoreError> {
+        let call: Vec<&str> = CONFIG_GET.into_iter().chain([name]).collect();
+        let output = self.git.run(dir, &call)?;
+        Ok(if_found(&call, output)?.map(|out| first_line(&out)))
     }
 
     /// Whether git's configuration sets `name` to true from `dir`, as git reads a boolean, from
@@ -258,10 +260,7 @@ impl YardGit {
     ///
     /// git fails or cannot be run.
     pub fn is_remote(&self, dir: &Path, name: &str) -> Result<bool, YardStoreError> {
-        let address = format!("remote.{name}.url");
-        let call: Vec<&str> = CONFIG_GET.into_iter().chain([address.as_str()]).collect();
-        let output = self.git.run(dir, &call)?;
-        Ok(if_found(&call, output)?.is_some())
+        Ok(self.config(dir, &format!("remote.{name}.url"))?.is_some())
     }
 }
 

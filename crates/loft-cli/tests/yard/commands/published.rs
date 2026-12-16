@@ -7,21 +7,13 @@
 use software_plant::GitScenario;
 
 use crate::common::snapshot::snapshot;
-use crate::common::yard::{ASK, BRANCH, Yard, block, document, merged, on_head as on};
+use crate::common::yard::{BRANCH, Yard, block, closed, document, merged, on_head as on};
 
 /// The address of the remote `origin`, which no call reaches.
 const ORIGIN: &str = "https://example.com/shelf.git";
 
 /// The feature branch [`BRANCH`] is cut from where the two are stacked.
 const PARENT: &str = "feat/parent";
-
-/// Opens the Yard Log of the branch `git` is on as session `session`, with `extra` arguments to
-/// its first write, and closes it.
-fn closed(yard: &mut Yard, git: GitScenario, session: &str, extra: &[&str]) {
-    yard.git = git;
-    yard.write(session, ASK, extra);
-    yard.run(&["close", "--session", session]);
-}
 
 /// The Reading List's tree with the closed Yard Log of [`BRANCH`], opened with the base branch
 /// `base`, now on the branch `git` gives.
@@ -48,6 +40,12 @@ fn not_base(code: Option<i32>, refused: &serde_json::Value) -> String {
     assert_eq!(code, Some(1), "{refused}");
     assert_eq!(refused["errors"][0]["kind"], "not-base", "{refused}");
     refused["errors"][0]["message"].as_str().unwrap().to_owned()
+}
+
+/// Asserts that the publish was recorded.
+fn taken(code: Option<i32>, recorded: &serde_json::Value) {
+    assert_eq!(code, Some(0), "{recorded}");
+    assert_eq!(recorded["block"]["id"], "published", "{recorded}");
 }
 
 fn published(yard: &Yard, branch: &str) -> (Option<i32>, serde_json::Value) {
@@ -108,9 +106,7 @@ fn a_publish_on_a_branch_other_than_the_base_branch_is_refused_naming_the_three_
     yard.git = on("feat/other");
     let before = snapshot(&yard.scratch.0);
     let (code, refused) = published(&yard, BRANCH);
-    assert_eq!(code, Some(1));
-    assert_eq!(refused["errors"][0]["kind"], "not-base");
-    let message = refused["errors"][0]["message"].as_str().unwrap();
+    let message = not_base(code, &refused);
     for name in ["feat/other", "develop", BRANCH] {
         assert!(message.contains(name), "{message}");
     }
@@ -137,8 +133,7 @@ fn a_branch_whose_upstream_is_the_recorded_base_branch_takes_the_publish_whateve
             on(local).tracking(local, "origin/develop"),
         );
         let (code, recorded) = published(&yard, BRANCH);
-        assert_eq!(code, Some(0), "{local}: {recorded}");
-        assert_eq!(recorded["block"]["id"], "published", "{local}");
+        taken(code, &recorded);
     }
 }
 
@@ -162,8 +157,7 @@ fn a_branch_that_tracks_nothing_takes_the_publish_for_its_name_on_a_remote_git_n
     let git = on("develop").with_config("remote.origin.url", ORIGIN);
     let yard = merged_into("origin/develop", git);
     let (code, recorded) = published(&yard, BRANCH);
-    assert_eq!(code, Some(0), "{recorded}");
-    assert_eq!(recorded["block"]["id"], "published");
+    taken(code, &recorded);
 }
 
 #[test]
@@ -194,7 +188,7 @@ fn a_branch_that_tracks_nothing_is_refused_where_no_remote_git_names_has_the_bas
 fn a_branch_cut_from_a_feature_branch_takes_its_publish_where_both_were_merged() {
     let mut yard = stacked(&[], on("develop"));
     let (code, recorded) = published(&yard, BRANCH);
-    assert_eq!(code, Some(0), "{recorded}");
+    taken(code, &recorded);
     assert_eq!(recorded["branch"], BRANCH);
     yard.git = on(BRANCH);
     let read = yard.read("s3", &[]);
@@ -209,8 +203,7 @@ fn a_base_branch_along_the_stack_is_taken_through_the_branch_that_tracks_it() {
     let git = on("dev").tracking("dev", "origin/develop");
     let yard = stacked(&["--base", "origin/develop"], git);
     let (code, recorded) = published(&yard, BRANCH);
-    assert_eq!(code, Some(0), "{recorded}");
-    assert_eq!(recorded["block"]["id"], "published");
+    taken(code, &recorded);
 }
 
 #[test]

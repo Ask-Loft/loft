@@ -16,7 +16,7 @@ use yardlog::input::LoftRequest;
 use yardlog::record::body::{Loft, View};
 use yardlog::write::published::Unpublished;
 use yardlog_store::git::YardGit;
-use yardlog_store::{Held, Place, YardStore, YardStoreError};
+use yardlog_store::{Held, Place, YardStore, session};
 
 use crate::finish::Finished;
 use crate::yard::args::PublishedArgs;
@@ -76,9 +76,7 @@ fn attempt(dir: &Path, args: PublishedArgs) -> Result<Value, Failure> {
             upstream: branch.git.upstream(&dir, &on)?,
             branch: &on,
         };
-        let (reached, followed) = run_on.along_the_stack(&place, &named, base.clone())?;
-        if !reached {
-            let error = run_on.not_base(&named, &followed);
+        if let Some(error) = run_on.refusal(&place, &named, &base)? {
             return Err(refused(&branch, &Held::Absent, error));
         }
     }
@@ -115,6 +113,16 @@ fn recorded_base(store: &YardStore, held: &Held) -> Result<Option<String>, Failu
     })
 }
 
+/// The base branch that the root of the Yard Log `store` holds records, read without its stages
+/// where this `loft` reads the root's format; none where the tree holds none of it.
+fn root_base(store: &YardStore) -> Result<Option<String>, Failure> {
+    Ok(match store.read_root()? {
+        Some(Ok(root)) => Some(root.base),
+        Some(Err(_)) => store.read_partial()?.map(|partial| partial.log.root.base),
+        None => None,
+    })
+}
+
 /// The branch a publish runs on, and the branch it tracks as its upstream.
 struct RunOn<'a> {
     git: &'a YardGit,
@@ -143,45 +151,42 @@ impl RunOn<'_> {
         }
     }
 
-    /// The base branches followed from `base`, the one the Yard Log of `named` records, along
-    /// the stack, and whether the branch stands for the last of them: each next one is the base
-    /// branch that the tree's Yard Log of the one before records. The stack ends where the tree
-    /// holds no Yard Log of a base branch, and where one leads back to a Yard Log followed.
-    fn along_the_stack(
-        &self,
-        place: &Place,
-        named: &str,
-        base: String,
-    ) -> Result<(bool, Vec<String>), Failure> {
-        let mut followed = vec![base];
+    /// The error of a publish refused since the branch stands for none of the base branches
+    /// followed along the stack from `base`, the one the Yard Log of `named` records; none where
+    /// it stands for one of them. Each next one is the base branch that the tree's Yard Log of
+    /// the one before records. The stack ends where the tree holds no Yard Log of a base branch,
+    /// and where one leads back to a Yard Log followed.
+    fn refusal(&self, place: &Place, named: &str, base: &str) -> Result<Option<Value>, Failure> {
+        let logs = session::branches(&place.tree)?;
+        let mut along: Vec<String> = Vec::new();
         loop {
-            let last = followed.last().map_or("", String::as_str);
+            let last = along.last().map_or(base, String::as_str);
             if self.stands_for(last)? {
-                return Ok((true, followed));
+                return Ok(None);
             }
-            let next = match YardStore::new(place.on(last)) {
-                Ok(store) => recorded_base(&store, &store.read()?)?,
-                // A base branch that names no folder of Yard Log has no Yard Log in the tree.
-                Err(YardStoreError::Branch(_)) => None,
-                Err(error) => return Err(error.into()),
+            let next = if logs.iter().any(|log| log == last) {
+                root_base(&YardStore::new(place.on(last))?)?
+            } else {
+                None
             };
             match next {
-                Some(next) if next != named && !followed.contains(&next) => followed.push(next),
-                _ => return Ok((false, followed)),
+                Some(next) if next != named && next != base && !along.contains(&next) => {
+                    along.push(next);
+                }
+                _ => return Ok(Some(self.not_base(named, base, &along))),
             }
         }
     }
 
-    /// The error of a publish refused since the branch stands for none of the base branches
-    /// `followed` from the one the Yard Log of `named` records.
-    fn not_base(&self, named: &str, followed: &[String]) -> Value {
+    /// The error of a publish refused since the branch stands for neither `recorded`, the base
+    /// branch the Yard Log of `named` records, nor any base branch `along` the stack from it.
+    fn not_base(&self, named: &str, recorded: &str, along: &[String]) -> Value {
         let on = self.branch;
-        let tracks = (self.upstream.as_ref())
+        let tracks = self
+            .upstream
+            .as_ref()
             .map(|upstream| format!(", which tracks {upstream}"))
             .unwrap_or_default();
-        let (recorded, along) = followed
-            .split_first()
-            .map_or(("", &[][..]), |(first, rest)| (first.as_str(), rest));
         let along = if along.is_empty() {
             String::new()
         } else {
