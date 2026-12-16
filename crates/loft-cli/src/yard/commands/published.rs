@@ -142,10 +142,9 @@ struct RunOn<'a> {
 
 impl RunOn<'_> {
     /// Whether the branch stands for `base`, a base branch a Yard Log records: it is `base`, or
-    /// `base` names it on a remote, as `origin/develop` names `develop`, and either the branch
-    /// tracks `base` or, tracking none, git's configuration names that remote. A branch of
-    /// another name never stands for `base`, though it tracks it, as git sets a branch created
-    /// from `origin/develop` to.
+    /// `base` names it on a remote that git's configuration names, as `origin/develop` names
+    /// `develop`, and the branch tracks `base` or none. A branch of another name never stands for
+    /// `base`, though it tracks it, as git sets a branch created from `origin/develop` to.
     fn stands_for(&self, base: &str) -> Result<bool, Failure> {
         if base == self.branch {
             return Ok(true);
@@ -153,10 +152,11 @@ impl RunOn<'_> {
         let Some(remote) = remote_of(base, self.branch) else {
             return Ok(false);
         };
-        match &self.upstream {
-            Some(upstream) => Ok(base == upstream),
-            None => Ok(self.git.is_remote(self.dir, remote)?),
-        }
+        let tracked = self
+            .upstream
+            .as_ref()
+            .is_none_or(|upstream| base == upstream);
+        Ok(tracked && self.git.is_remote(self.dir, remote)?)
     }
 
     /// The branch, of the `logs` whose Yard Log the tree holds, that the base branch `base`
@@ -179,26 +179,33 @@ impl RunOn<'_> {
     /// followed along the stack from `base`, the one the Yard Log of `named` records; none where
     /// it stands for one of them. Each next one is the base branch that the tree's Yard Log of
     /// the one before records. The stack ends where the tree holds no Yard Log of a base branch,
-    /// and where one leads back to a Yard Log followed.
+    /// and where one leads back to a Yard Log followed, by whichever name.
     fn refusal(&self, place: &Place, named: &str, base: &str) -> Result<Option<Value>, Failure> {
         let logs = session::branches(&place.tree)?;
+        // The Yard Logs whose base branch the search has read, that of `named` first.
+        let mut read = vec![named];
         let mut along: Vec<String> = Vec::new();
+        let mut log = self.log_of(&logs, base)?;
         loop {
             let last = along.last().map_or(base, String::as_str);
             if self.stands_for(last)? {
                 return Ok(None);
             }
-            let next = match self.log_of(&logs, last)? {
-                Some(log) => root_base(&YardStore::new(place.on(log))?)?,
-                None => None,
-            };
-            match next {
-                Some(next) if next != named && next != base && !along.contains(&next) => {
-                    along.push(next);
+            let next = match log {
+                Some(unread) if !read.contains(&unread) => {
+                    read.push(unread);
+                    root_base(&YardStore::new(place.on(unread))?)?
                 }
-                _ => return Ok(Some(self.not_base(named, base, &along))),
+                _ => None,
+            };
+            let Some(next) = next else { break };
+            log = self.log_of(&logs, &next)?;
+            if log.is_some_and(|log| read.contains(&log)) {
+                break;
             }
+            along.push(next);
         }
+        Ok(Some(self.not_base(named, base, &along)))
     }
 
     /// The error of a publish refused since the branch stands for neither `recorded`, the base
@@ -216,7 +223,7 @@ impl RunOn<'_> {
             format!(", followed along the stack to {}", along.join(", then "))
         };
         let message = format!(
-            "a publish is recorded on the base branch only: this ran on {on}{tracks}, while the Yard Log of {named} records the base branch {recorded}{along}; run it on a base branch or on a branch that tracks one"
+            "a publish is recorded on the base branch only: this ran on {on}{tracks}, while the Yard Log of {named} records the base branch {recorded}{along}; run it on one of those base branches, or on the local branch whose name one of them gives on a remote that git knows"
         );
         failure::error("not-base", &message)
     }
