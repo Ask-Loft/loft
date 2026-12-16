@@ -22,7 +22,7 @@ pub const MODES: &str = "modes.json";
 pub const HEADS: &str = "heads";
 
 /// The directory of the runs of declared checks that shell calls started: one file for each call
-/// that holds its run's key, under a directory for its session, kept as [`HEADS`] is.
+/// that holds its runs' keys, under a directory for its session, kept as [`HEADS`] is.
 pub const RUNS: &str = "runs";
 
 /// Each agent's last answer to whether `spec/` holds a change, by its session and agent id.

@@ -17,11 +17,11 @@ use yardlog::record::datum::Datum;
 use yardlog::record::keys::{BlockKey, ReturnKey, RunKey};
 use yardlog::record::line::StationId;
 use yardlog::write::respond::{self, Reply};
-use yardlog::write::runs::{end, start};
+use yardlog::write::runs::end;
 
 use crate::assembly::{
-    CHECK, NODE, decide, facts, gated, move_to, moving, pass, read_back, rejection, send, started,
-    view, work, write,
+    CHECK, NODE, begun, decide, facts, gated, move_to, moving, pass, read_back, rejection, send,
+    started, view, work, write,
 };
 use crate::common::{at, context, handle, inputs, main_agent, person, recorded};
 use yardlog::actor::act::Channel;
@@ -45,8 +45,8 @@ pub(super) fn at_qa() -> YardLog {
 
 /// A run of [`CHECK`] by the main agent from `seconds`, ended a second later with `exit`.
 pub(super) fn run(log: &mut YardLog, exit: i64, seconds: u64) -> RunKey {
-    let key = start(log, &main_agent(), CHECK, at(seconds)).unwrap().key;
-    end(log, key, (&main_agent(), at(seconds + 1)), exit).unwrap();
+    let key = begun(log, &main_agent(), seconds);
+    end(log, &[key], (&main_agent(), at(seconds + 1)), exit).unwrap();
     key
 }
 

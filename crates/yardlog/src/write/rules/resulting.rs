@@ -216,7 +216,9 @@ fn held_back(next: &YardLog, input: &Input) -> Vec<Fault> {
     held.extend(qa::unpassed(next).into_iter().map(|check| {
         format!(
             "the check `{check}` declared at QA has no passing last run in this visit to it: run it \
-             until it passes, in a `{QA}` stage whose `checks` list it, then send the ship request"
+             until it passes, in a `{QA}` stage whose `checks` list it, then send the ship \
+             request. A run is recorded where the shell command runs the check as declared, in \
+             the foreground and last, and through a pipe only after `set -o pipefail`"
         )
     }));
     if qa::proof(next).is_none() {

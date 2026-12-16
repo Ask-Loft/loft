@@ -1,8 +1,8 @@
 //! The runs of an Assembly's declared checks through the commands: `loft yard assembly run`
-//! records a run's start where the shell command runs a check of the agent's working stage, and
-//! nothing where it runs none; its end with the exit code; a read gives each run with how it
-//! stands; and `loft yard write` keeps the summary the agent writes. No command line beyond the
-//! check as declared reaches `.yard/`.
+//! records the start of a run of each check of the agent's working stage the shell command runs,
+//! and nothing where it runs none; their end with the exit code; a read gives each run with how
+//! it stands; and `loft yard write` keeps the summary the agent writes. No command line beyond
+//! the check as declared reaches `.yard/`.
 
 use serde_json::{Map, Value, json};
 
@@ -33,6 +33,22 @@ pub fn ran(yard: &Yard, args: &[&str]) -> Value {
     document("assembly-run", &yard.run(&all))
 }
 
+/// A run of `check`, as session `s1`'s main agent, that ends with `exit`; its key.
+pub fn check(yard: &Yard, check: &str, exit: &str) -> String {
+    let key = begun(&ran(yard, &["--command", check]));
+    let ended = ran(yard, &["--end", &key, "--exit", exit]);
+    assert_eq!(ended["outcome"], "ended", "{ended}");
+    key
+}
+
+/// The key of the one run `started` tells of.
+fn begun(started: &Value) -> String {
+    assert_eq!(started["outcome"], "started", "{started}");
+    let runs = started["runs"].as_array().unwrap();
+    assert_eq!(runs.len(), 1, "{started}");
+    runs[0]["key"].as_str().unwrap().to_owned()
+}
+
 /// Records session `s1` as heard now, as the page server records its mod's beat.
 fn heard_now(yard: &Yard) {
     let home = yard.scratch.home().join(".yard");
@@ -61,14 +77,10 @@ fn yard_text(yard: &Yard) -> String {
 fn a_run_of_a_declared_check_is_recorded_from_start_to_end_and_read_failed_by_its_exit_code() {
     let yard = building();
     heard_now(&yard);
-    let started = ran(
-        &yard,
-        &["--command", "cd crates && cargo nextest run --workspace"],
-    );
-    assert_eq!(started["outcome"], "started", "{started}");
-    assert_eq!(started["run"]["check"], CHECK);
-    assert_eq!(started["run"]["stage"], "build");
-    let key = started["run"]["key"].as_str().unwrap().to_owned();
+    let started = ran(&yard, &["--command", "cd crates && cargo nextest run"]);
+    let key = begun(&started);
+    assert_eq!(started["runs"][0]["check"], CHECK);
+    assert_eq!(started["runs"][0]["stage"], "build");
     assert_eq!(runs(&yard)[0]["state"], "running");
     let ended = ran(&yard, &["--end", &key, "--exit", "101"]);
     assert_eq!(ended["outcome"], "ended", "{ended}");
@@ -101,9 +113,41 @@ fn a_stage_written_again_with_no_checks_keeps_those_it_declared() {
 fn a_command_that_runs_no_declared_check_records_nothing() {
     let yard = building();
     let before = snapshot(&yard.scratch.0.join(".yard"));
-    let ran = ran(&yard, &["--command", "cargo build --release"]);
-    assert_eq!(ran["outcome"], "unmatched", "{ran}");
+    for command in [
+        "cargo build --release",
+        "cargo nextest run | tail -5",
+        "cargo nextest run; echo done",
+        "cargo nextest run a_shelf_opens",
+        "git commit -m 'It passes cargo nextest run'",
+    ] {
+        let ran = ran(&yard, &["--command", command]);
+        assert_eq!(ran["outcome"], "unmatched", "{command}: {ran}");
+    }
     assert_eq!(snapshot(&yard.scratch.0.join(".yard")), before);
+}
+
+#[test]
+fn a_command_that_runs_several_declared_checks_records_a_run_of_each_with_its_one_exit_code() {
+    let yard = building();
+    let declared = json!([{"id": "build", "kind": "stage", "title": "build", "status": "active",
+                           "checks": [CHECK, "cargo clippy"]}]);
+    yard.write("s1", &declared.to_string(), &[]);
+    let started = ran(&yard, &["--command", "cargo clippy && cargo nextest run"]);
+    let keys: Vec<&str> = (started["runs"].as_array().unwrap().iter())
+        .map(|run| run["key"].as_str().unwrap())
+        .collect();
+    assert_eq!(keys.len(), 2, "{started}");
+    let ended = ran(
+        &yard,
+        &["--end", keys[0], "--end", keys[1], "--exit", "101"],
+    );
+    assert_eq!(ended["runs"].as_array().unwrap().len(), 2, "{ended}");
+    let mut read: Vec<(String, i64)> = (runs(&yard).iter())
+        .map(|run| (run["check"].to_string(), run["exit"].as_i64().unwrap()))
+        .collect();
+    read.sort();
+    let quoted = |check: &str| json!(check).to_string();
+    assert_eq!(read, [(quoted("cargo clippy"), 101), (quoted(CHECK), 101)]);
 }
 
 #[test]
@@ -113,13 +157,11 @@ fn no_command_line_but_the_declared_check_s_is_written_under_yard() {
         &yard,
         &["--command", "API_TOKEN=hunter2 curl https://example.com"],
     );
-    let command = "SECRET=hunter2 cargo nextest run --features shelves";
-    let started = ran(&yard, &["--command", command]);
-    let key = started["run"]["key"].as_str().unwrap();
-    ran(&yard, &["--end", key, "--exit", "0"]);
+    let command = "cd shelves && SECRET=hunter2 cargo nextest run > report.txt";
+    check(&yard, command, "0");
     let text = yard_text(&yard);
     assert!(text.contains(CHECK), "{text}");
-    for kept in ["hunter2", "API_TOKEN", "curl", "--features"] {
+    for kept in ["hunter2", "API_TOKEN", "curl", "cd shelves", "report.txt"] {
         assert!(!text.contains(kept), "`{kept}` is under .yard/");
     }
 }
@@ -137,11 +179,9 @@ fn a_run_with_no_end_reads_as_interrupted_once_its_agent_s_session_stopped() {
 #[test]
 fn ending_a_run_that_ended_already_is_refused_and_changes_nothing() {
     let yard = building();
-    let started = ran(&yard, &["--command", CHECK]);
-    let key = started["run"]["key"].as_str().unwrap();
-    ran(&yard, &["--end", key, "--exit", "0"]);
+    let key = check(&yard, CHECK, "0");
     let before = snapshot(&yard.scratch.0.join(".yard"));
-    let again = ran(&yard, &["--end", key, "--exit", "1"]);
+    let again = ran(&yard, &["--end", &key, "--exit", "1"]);
     assert_eq!(again["outcome"], "refused", "{again}");
     assert_eq!(again["errors"][0]["kind"], "ended");
     assert_eq!(snapshot(&yard.scratch.0.join(".yard")), before);
@@ -161,7 +201,7 @@ fn shell_call(yard: &Yard, event: &str, call: &str, command: &str) -> Value {
 fn claude_code_s_hooks_record_a_run_before_its_shell_call_and_its_exit_code_after_it() {
     let yard = building();
     heard_now(&yard);
-    let command = "cargo nextest run --workspace";
+    let command = "cd crates && cargo nextest run";
     hook(&yard, &shell_call(&yard, "PreToolUse", "c1", command), None);
     assert_eq!(runs(&yard)[0]["state"], "running");
     hook(
@@ -193,6 +233,42 @@ fn claude_code_s_hooks_record_a_run_before_its_shell_call_and_its_exit_code_afte
             (json!("running"), Value::Null)
         ]
     );
+}
+
+#[test]
+fn a_run_claude_code_goes_on_with_in_the_background_has_no_end_as_its_call_ends() {
+    let yard = building();
+    heard_now(&yard);
+    let mut asked = shell_call(&yard, "PreToolUse", "c1", CHECK);
+    asked["tool_input"]["run_in_background"] = json!(true);
+    hook(&yard, &asked, None);
+    asked["hook_event_name"] = json!("PostToolUse");
+    hook(&yard, &asked, None);
+    // The person sent this one to the background while it ran.
+    hook(&yard, &shell_call(&yard, "PreToolUse", "c2", CHECK), None);
+    let mut sent = shell_call(&yard, "PostToolUse", "c2", CHECK);
+    sent["tool_response"] = json!({"stdout": "", "backgroundTaskId": "b1"});
+    hook(&yard, &sent, None);
+    let states: Vec<Value> = (runs(&yard).iter())
+        .map(|run| run["state"].clone())
+        .collect();
+    assert_eq!(states, ["running", "running"]);
+}
+
+#[test]
+fn claude_code_s_hooks_end_each_run_of_a_call_that_runs_several_declared_checks() {
+    let yard = building();
+    let declared = json!([{"id": "build", "kind": "stage", "title": "build", "status": "active",
+                           "checks": [CHECK, "cargo clippy"]}]);
+    yard.write("s1", &declared.to_string(), &[]);
+    let command = "cargo clippy && cargo nextest run";
+    for event in ["PreToolUse", "PostToolUse"] {
+        hook(&yard, &shell_call(&yard, event, "c1", command), None);
+    }
+    let states: Vec<Value> = (runs(&yard).iter())
+        .map(|run| run["state"].clone())
+        .collect();
+    assert_eq!(states, ["passed", "passed"]);
 }
 
 /// Session `s1`'s consultation file, its live copy or its folder's, on the branch `feature` that
@@ -272,7 +348,7 @@ fn codex_s_hook_queues_the_programs_of_a_shell_command_that_runs_no_declared_che
 fn codex_s_hooks_record_a_run_before_its_shell_call_and_its_exit_code_after_it() {
     let yard = building();
     let declared = json!([{"id": "build", "kind": "stage", "title": "build", "status": "active",
-                           "checks": [CHECK]}]);
+                           "checks": [CHECK, "cargo clippy"]}]);
     let args = ["write", "--session", "codex-session", "--host", "codex"];
     let written = document("write", &yard.run_with(&args, &declared.to_string()));
     assert_eq!(written["outcome"], "written", "{written}");
@@ -280,16 +356,19 @@ fn codex_s_hooks_record_a_run_before_its_shell_call_and_its_exit_code_after_it()
         let mut hooked = codex::event(&yard, name);
         hooked["tool_name"] = json!("Bash");
         hooked["tool_use_id"] = json!("x1");
-        hooked["tool_input"] = json!({"command": "cargo nextest run -p yardlog"});
+        hooked["tool_input"] = json!({"command": "cargo clippy && cargo nextest run"});
         hooked
     };
     codex::hook(&yard, &call("PreToolUse"));
     let mut ended = call("PostToolUse");
     ended["tool_response"] = json!({"exit_code": 4});
     codex::hook(&yard, &ended);
-    let run = &runs(&yard)[0];
-    assert_eq!((&run["state"], &run["exit"]), (&json!("failed"), &json!(4)));
-    assert_eq!(run["started"]["by"]["host"], "codex", "{run}");
+    let runs = runs(&yard);
+    assert_eq!(runs.len(), 2, "one of each declared check: {runs:?}");
+    for run in &runs {
+        assert_eq!((&run["state"], &run["exit"]), (&json!("failed"), &json!(4)));
+        assert_eq!(run["started"]["by"]["host"], "codex", "{run}");
+    }
     assert_eq!(codex::state(&yard)["runs"], json!([]));
 }
 
@@ -297,11 +376,7 @@ fn codex_s_hooks_record_a_run_before_its_shell_call_and_its_exit_code_after_it()
 fn a_summary_written_in_a_batch_is_kept_with_its_run_and_one_naming_no_run_is_refused() {
     let yard = building();
     heard_now(&yard);
-    let key = ran(&yard, &["--command", CHECK])["run"]["key"]
-        .as_str()
-        .unwrap()
-        .to_owned();
-    ran(&yard, &["--end", &key, "--exit", "1"]);
+    let key = check(&yard, CHECK, "1");
     let summary = "412 ran, 1 failed: `a_shelf_opens`.";
     let batch = json!([{"kind": "summary", "run": key, "markdown": summary}]);
     let written = yard.write("s1", &batch.to_string(), &[]);

@@ -10,13 +10,12 @@ use crate::input::{Fault, SummaryInput};
 use crate::log::{Run, RunEnd, YardLog};
 use crate::record::keys::{Handle, RunKey};
 
-/// A run's start, as recorded.
+/// The starts of the runs one shell command makes, as recorded by one Act.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Started {
-    pub key: RunKey,
-    /// The check it runs, as declared.
-    pub check: String,
-    /// The id of the stage that holds it.
+    /// Each run with the check it runs, as declared.
+    pub runs: Vec<(RunKey, String)>,
+    /// The id of the stage that holds them.
     pub stage: Handle,
     pub revision: u64,
 }
@@ -32,57 +31,67 @@ pub enum Unrun {
     Ended(RunKey),
 }
 
-/// Records, by `agent` at `at`, the start of the run of the declared check that the shell
-/// command `command` runs, in the agent's working stage. Records nothing, and gives none, where
-/// the command runs no check its working stage declares, Yard Log is plain, or it is closed.
+/// Records, by `agent` at `at`, the start of a run of each declared check that a shell command
+/// runs, as `runs` says of each check, in the agent's working stage. Records nothing, and gives
+/// none, where the command runs no check its working stage declares, Yard Log is plain, or it is
+/// closed.
 #[must_use]
-pub fn start(log: &mut YardLog, agent: &Agent, command: &str, at: Time) -> Option<Started> {
+pub fn start(
+    log: &mut YardLog,
+    agent: &Agent,
+    runs: impl Fn(&str) -> bool,
+    at: Time,
+) -> Option<Started> {
     if log.is_closed() {
         return None;
     }
-    let (stage, check) = declared(log, agent, command)?;
-    let check = check.to_owned();
+    let (stage, checks) = declared(log, agent, runs)?;
+    let runs: Vec<(RunKey, String)> = (checks.into_iter())
+        .map(|check| (RunKey::mint(), check.to_owned()))
+        .collect();
     let act = super::act(log, at, Actor::Agent(agent.clone()));
-    let key = RunKey::mint();
     let file = (log.stages.iter_mut())
         .find(|file| file.stage.key.stage() == stage)
         .expect("the working stage is one of Yard Log's");
-    file.runs.push(Run {
-        key,
+    file.runs.extend(runs.iter().map(|(key, check)| Run {
+        key: *key,
         check: check.clone(),
         act: act.clone(),
         end: None,
         summary: None,
-    });
+    }));
     Some(Started {
-        key,
-        check,
+        runs,
         stage: file.stage.id.clone(),
         revision: act.revision,
     })
 }
 
-/// Records, by `agent` at `at`, the end of the run `key` with the exit code `exit`; gives Yard
-/// Log's revision.
+/// Records, by `agent` at `at`, the end of each of the runs `keys`, which one shell command
+/// made, with its exit code `exit`; gives Yard Log's revision.
 ///
 /// # Errors
 ///
-/// Yard Log is closed, holds no run `key`, or the run has ended already.
+/// Yard Log is closed, holds no run of a key, or that run has ended already; none ends then.
 pub fn end(
     log: &mut YardLog,
-    key: RunKey,
+    keys: &[RunKey],
     (agent, at): (&Agent, Time),
     exit: i64,
 ) -> Result<u64, Unrun> {
     if log.is_closed() {
         return Err(Unrun::Closed);
     }
-    let run = run_mut(log, key).ok_or(Unrun::Unknown(key))?;
-    if run.end.is_some() {
-        return Err(Unrun::Ended(key));
+    for &key in keys {
+        let run = run_mut(log, key).ok_or(Unrun::Unknown(key))?;
+        if run.end.is_some() {
+            return Err(Unrun::Ended(key));
+        }
     }
     let act = super::act(log, at, Actor::Agent(agent.clone()));
-    run_mut(log, key).expect("found above").end = Some(RunEnd { at: act.at, exit });
+    for &key in keys {
+        run_mut(log, key).expect("found above").end = Some(RunEnd { at: act.at, exit });
+    }
     Ok(act.revision)
 }
 

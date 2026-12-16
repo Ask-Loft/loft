@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "loft-yard-assembly-run-1.json",
-  "title": "The result of `loft yard assembly run --format json`, version 1: a run's start or end recorded, nothing recorded for a command that runs no declared check, or why it was refused",
+  "title": "The result of `loft yard assembly run --format json`, version 1: the start or the end of a shell command's runs recorded, nothing recorded for a command that runs no declared check, or why it was refused",
   "oneOf": [
     {
       "type": "object",
@@ -14,7 +14,7 @@
         "commonDir",
         "revision",
         "page",
-        "run",
+        "runs",
         "errors"
       ],
       "properties": {
@@ -34,24 +34,28 @@
         "page": {
           "$ref": "#/$defs/page"
         },
-        "run": {
-          "description": "The run started: its key, the check it runs as declared, and the id of the stage that holds it",
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "key",
-            "check",
-            "stage"
-          ],
-          "properties": {
-            "key": {
-              "type": "string"
-            },
-            "check": {
-              "type": "string"
-            },
-            "stage": {
-              "type": "string"
+        "runs": {
+          "description": "The runs started, one of each declared check the command runs: its key, the check it runs as declared, and the id of the stage that holds it",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "key",
+              "check",
+              "stage"
+            ],
+            "properties": {
+              "key": {
+                "type": "string"
+              },
+              "check": {
+                "type": "string"
+              },
+              "stage": {
+                "type": "string"
+              }
             }
           }
         },
@@ -80,7 +84,7 @@
         "commonDir",
         "revision",
         "page",
-        "run",
+        "runs",
         "errors"
       ],
       "properties": {
@@ -100,20 +104,24 @@
         "page": {
           "$ref": "#/$defs/page"
         },
-        "run": {
-          "description": "The run ended: its key and the exit code its shell command ended with",
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "key",
-            "exit"
-          ],
-          "properties": {
-            "key": {
-              "type": "string"
-            },
-            "exit": {
-              "type": "integer"
+        "runs": {
+          "description": "The runs ended: the key of each, and the exit code the shell command that made them ended with",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "key",
+              "exit"
+            ],
+            "properties": {
+              "key": {
+                "type": "string"
+              },
+              "exit": {
+                "type": "integer"
+              }
             }
           }
         },
@@ -132,7 +140,7 @@
       }
     },
     {
-      "description": "The command runs no check declared in the agent's working stage, or the branch's Yard Log is no Assembly's: nothing was recorded, and the command's line is neither kept nor given back",
+      "description": "The command runs no check declared in the agent's working stage or does not end with its exit code, or the branch's Yard Log is no Assembly's: nothing was recorded, and the command's line is neither kept nor given back",
       "type": "object",
       "additionalProperties": false,
       "required": [

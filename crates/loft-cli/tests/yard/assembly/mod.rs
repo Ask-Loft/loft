@@ -142,9 +142,7 @@ pub fn checked(yard: &Yard) {
                            "checks": [CHECK]}]);
     let written = yard.write("s1", &declared.to_string(), &[]);
     assert_eq!(written["outcome"], "written", "{written}");
-    let started = checks::ran(yard, &["--command", CHECK]);
-    let run = started["run"]["key"].as_str().unwrap().to_owned();
-    checks::ran(yard, &["--end", &run, "--exit", "0"]);
+    checks::check(yard, CHECK, "0");
 }
 
 /// Records at QA the `trace` view `id`, its proof.

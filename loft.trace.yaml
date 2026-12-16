@@ -31520,7 +31520,7 @@ links:
     tests:
       - file: "crates/yardlog/tests/assembly/checks/ship_request.rs"
         name: "a_check_whose_last_run_was_interrupted_holds_the_ship_request_back_as_a_failed_one_does"
-        body: e6373782a68a762289bedcbf6c10787820b0a76fe19c3b46e4340d5808ad456e
+        body: ff1c69f3f5e81603d0581c5b9c627bc673ae7ad356019510703dfecc818237c1
       - file: "crates/loft-cli/tests/yard/assembly/qa.rs"
         name: "a_check_whose_last_run_was_interrupted_holds_the_ship_request_back"
         body: 23c1a2a85179cd26e86e40289e9a7accf09c6eb5ce20b60e919e754746062566
@@ -31538,7 +31538,7 @@ links:
     tests:
       - file: "crates/yardlog/tests/assembly/checks/ship_request.rs"
         name: "a_check_that_a_new_stage_of_qa_does_not_list_is_named_with_where_to_list_and_run_it"
-        body: cd1b6337ea2c3657ed3b43367cd8c589413bceb883ded4681028c511fabda009
+        body: 88e10eef27829d75f844c60dfc01af060a520dd75dfc74a30addb321e972af7e
   - node: 01a278f2-4c35-7293-b39e-09874a843ae8
     reviewed: 09097ff00b16868e8b30f54b1d509315e3172785d10605d5794d9765c15037b3
     tests:
@@ -32431,32 +32431,83 @@ links:
         name: "a_stage_written_again_with_no_checks_keeps_those_it_declared"
         body: ba731dec770ec51010a3fe4105b0a7588ec1ba2c50e548ca59f61b447c427f56
   - node: 01a23be9-04b6-7011-83c3-f7d41e40e114
-    reviewed: 325f8198a8accd5199e3343d711ca69b2bc74783a81d7e68fe77689725112061
+    reviewed: 104a105ef8b44e78b279b05632ba426eff0e11cf6ea8aba42805d6eda94623ba
     tests:
-      - file: "crates/yardlog/tests/assembly/checks/runs.rs"
-        name: "a_shell_command_runs_a_declared_check_when_the_check_s_command_line_appears_in_it_whole"
-        body: 8581a289da8835ec1ca27667bc2a245347d98ffa76aafbbc3f8535d3077e4a05
+      - file: "crates/loft-cli/src/yard/session/consult/checks.rs"
+        name: "a_check_is_run_by_a_command_that_holds_its_command_line_as_a_command_and_ends_with_it"
+        body: fe5dc683ba23ed392b14fa61d5e7698225ac0c67ab71b1d419a73dcc54878160
+      - file: "crates/loft-cli/src/yard/session/consult/checks.rs"
+        name: "a_check_of_several_commands_is_run_by_a_command_that_joins_them_alike"
+        body: 4981940ba9f032bbc9c3b7115bd7e1939b6140f5a2f0652b2edd98ac7112516a
       - file: "crates/yardlog/tests/assembly/checks/runs.rs"
         name: "a_command_that_runs_no_declared_check_records_nothing"
-        body: 614d5a10c5770f813e8799462a5ca9c4d69879864922f33e84d1507dafef1f23
+        body: 5b2367c77d5c159f815d058c75beb3fecb46f125a7f7879ba1ca6d21a5b550d5
       - file: "crates/loft-cli/tests/yard/assembly/checks.rs"
         name: "a_command_that_runs_no_declared_check_records_nothing"
-        body: e06f8764cb0f08b1ccc90003d7e56064b12c84f2fcd90cb70e7b8f1f1b54f947
+        body: 6b9d624a676f6ae6ca3e1acfcf7f72d9ebb5794fde89fc63791722685d9f8818
+  - node: 01a27d4d-a8b0-754c-a82e-f11d8c12cacb
+    reviewed: 013eca2e129813dcedf45173942b289a2e869c0814f0793e69bd5dbb693440bd
+    tests:
+      - file: "crates/loft-cli/src/yard/session/consult/checks.rs"
+        name: "variables_set_before_a_check_and_redirections_after_it_are_no_further_arguments"
+        body: cf0472068d5f016eaacf15ec853c1aab9c9f25237fc5c89ccca3e65f7f976c4a
+  - node: 01a27d4d-a8b0-754c-a82e-f11e382a8d19
+    reviewed: e22e5683646cac2a51734edf054454a9eee43187dbd3af3d7178dc810cff669c
+    tests:
+      - file: "crates/loft-cli/src/yard/session/consult/checks.rs"
+        name: "a_check_whose_exit_code_the_command_does_not_end_with_is_not_run_by_it"
+        body: 7e588fff6d7686a8047dc4360e04381e81aaeae2f9b3624c961b79655c46c38c
+      - file: "crates/loft-cli/src/yard/session/consult/checks.rs"
+        name: "a_check_run_only_where_another_command_fails_is_not_run"
+        body: f03045bbabca67a5a40a81d1722e0d2b7a12973640032acd9c2e4b48c5859ae8
+  - node: 01a27d4d-a8b0-754c-a82e-f11f9dc118c7
+    reviewed: 03c9c9c86bddaba76cc0380e086cd8814388e094be5764634007901cc4fb54e0
+    tests:
+      - file: "crates/loft-cli/src/yard/session/consult/checks.rs"
+        name: "a_piped_check_is_run_only_where_the_command_sets_pipefail_first"
+        body: c06ee627c195bfa831ddb9be56abb501d8efda856f750f04c90af425789ff3eb
+  - node: 01a27d4d-a8b0-754c-a82e-f120499edf92
+    reviewed: 6e235d1c47df7e1b9b9bd1bcf8249cb03d65cfa532f8a90ebe976fc240c0bdfb
+    tests:
+      - file: "crates/loft-cli/src/yard/session/consult/checks.rs"
+        name: "a_command_that_only_writes_a_check_out_runs_none"
+        body: baf19be8faa1a41f15e17f47edb1ab7e043f2cbb07ea19bb7678061616d2f679
+  - node: 01a27d4d-a8b0-754c-a82e-f1218b622986
+    reviewed: 33c2818f83780a256ec003c1f83bdf862de7fb666c15b28a620922a1bb9c077f
+    tests:
+      - file: "crates/yardlog/tests/assembly/checks/runs.rs"
+        name: "a_command_that_runs_several_declared_checks_records_a_run_of_each_with_its_one_exit_code"
+        body: 3c6287b835a4dc590e9ca8d3280d248a8e28d9ab4dbf2c2ca47147f8fcc4995d
+      - file: "crates/loft-cli/tests/yard/assembly/checks.rs"
+        name: "a_command_that_runs_several_declared_checks_records_a_run_of_each_with_its_one_exit_code"
+        body: 7e8bce51f55384da4f3c9c833c6341e0419db0525598200273a47a793303de7e
+      - file: "crates/loft-cli/tests/yard/assembly/checks.rs"
+        name: "claude_code_s_hooks_end_each_run_of_a_call_that_runs_several_declared_checks"
+        body: 31d15bd6a3da430011c995e7c27591a7f8ef53e1f66edc18fedd1ca97b596253
+      - file: "crates/loft-cli/tests/yard/assembly/checks.rs"
+        name: "codex_s_hooks_record_a_run_before_its_shell_call_and_its_exit_code_after_it"
+        body: 56eb0fe1e8986a16dcf3b60a07a3d2478600649b288cd259ec7308eead13a19c
+  - node: 01a27d4d-a8b0-754c-a82e-f1225c067e08
+    reviewed: ae6c1c42b8b622cf7d0c34c3df66625a8b7b8f6ef770c2e8cac50be0b6bfa299
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/checks.rs"
+        name: "a_run_claude_code_goes_on_with_in_the_background_has_no_end_as_its_call_ends"
+        body: ad358288eba9ccc93e3a35ab0b66fd39c701f60a94dcaa703403b6d13b84792f
   - node: 01a23be9-04b6-7011-83c3-f7d57abc5218
     reviewed: 1800ad58793345a9da3ba91f8ec739e90a4ae49b441c8493c07c572e517c1282
     tests:
       - file: "crates/yardlog/tests/assembly/checks/runs.rs"
         name: "a_run_of_a_declared_check_is_recorded_in_the_agent_s_working_stage_with_its_start_and_end"
-        body: e28ef00d52f3d9748cca68a54a1adde8cd4a5a7c87bbf436d06cd60e19ea1fc7
+        body: 8edf9602583d350f61ff06aad3d8b648f1fed9bf983b02055d1464d4c07c862c
       - file: "crates/yardlog/tests/assembly/checks/runs.rs"
         name: "a_subagent_with_no_working_stage_runs_its_checks_in_its_main_agent_s"
-        body: da7a9317f3d5d3808191cfc501160ca9abd8317f1e5b7eb5202e118912ff576e
+        body: 525008d34590e726b8878dcd13f9100859b1e011b4148854ffaf7d68d44efa35
       - file: "crates/loft-cli/tests/yard/assembly/checks.rs"
         name: "claude_code_s_hooks_record_a_run_before_its_shell_call_and_its_exit_code_after_it"
-        body: 0068ba2b5cfebb872e023f033fe6c8b81ebaa3c971b2114639c4a7f6198c2406
+        body: 6eeb3aa5497c6604165dbcb9ac80c9c18d93af81a940dbf77d83b36a69a8da38
       - file: "crates/loft-cli/tests/yard/assembly/checks.rs"
         name: "codex_s_hooks_record_a_run_before_its_shell_call_and_its_exit_code_after_it"
-        body: 2dd75340ec610a01b964dd1a8dd7cf0dbee7f4a10206764558cc42629b7b1ed7
+        body: 56eb0fe1e8986a16dcf3b60a07a3d2478600649b288cd259ec7308eead13a19c
       - file: "crates/loft-cli/src/yard/hosts/claude/runs.rs"
         name: "the_exit_code_is_read_from_the_first_line_of_the_error_alone"
         body: 1ba3173ee25ddfd93eaab5aa9ac0fd3ffe569694be61d37ac4f9c8df5e77afd2
@@ -32465,40 +32516,37 @@ links:
     tests:
       - file: "crates/yardlog/tests/assembly/checks/runs.rs"
         name: "a_run_ended_with_0_passed_and_with_any_other_exit_code_failed"
-        body: 60e742a2a536c2140ce2f762b3ce7085f8f9e61fa2929d33fc67fd731fcc669f
+        body: b3f9667acd01af85b2002c45e914492dbbe5274e9a4bbaa30977c2680a6ebb20
       - file: "crates/loft-cli/tests/yard/assembly/checks.rs"
         name: "a_run_of_a_declared_check_is_recorded_from_start_to_end_and_read_failed_by_its_exit_code"
-        body: f1b4fc144b7f83dc411ec559a25b0d457c970b1e4dae0fa93e025b1dbc9a6ea8
+        body: 980b5fc3c7526cbdbe44785dc5a4c34b6baf26ed792853d66c941998e6bb9634
   - node: 01a23be9-04b6-7011-83c3-f7d7af3d53f4
     reviewed: a2408e6acdbd53cf5b5c7beffac73f8030d64e3532a2ba9dcd43b9f1925452f7
     tests:
       - file: "crates/yardlog/tests/assembly/checks/runs.rs"
         name: "a_run_with_no_end_is_interrupted_once_its_session_stopped_or_the_assembly_was_paused"
-        body: 7c42bf978d824e4a8361858d30b76669b48bf379f1c194c7652da9892c3a1520
+        body: ed5a8a98e65212634cb46349b379e3a9a106bef722975f6df4f044b962909b22
       - file: "crates/loft-cli/tests/yard/assembly/checks.rs"
         name: "a_run_with_no_end_reads_as_interrupted_once_its_agent_s_session_stopped"
         body: 55137fa767421c3f6989317ef8a25a3453a791ee2823b8ac6bb681df6a50ce61
   - node: 01a23be9-04b6-7011-83c3-f7d89ada489c
     reviewed: ccc535fdf54759a0a25457a09489b6f30d1d73b19ac12ba7cf9a71a05da66643
     tests:
-      - file: "crates/yardlog/tests/assembly/checks/runs.rs"
-        name: "a_run_keeps_none_of_the_command_s_output_nor_the_rest_of_its_command_line"
-        body: 3fad0ad951190a4518e9e6da7246ae9a8605c7b314c57b86161b4649eb061f99
       - file: "crates/loft-cli/tests/yard/assembly/checks.rs"
         name: "no_command_line_but_the_declared_check_s_is_written_under_yard"
-        body: 505a884690f27daa423ff8b2a6497512506fceaadf5c2d540a654a601018f673
+        body: d046906d08b3fc132bc77ca0c8ba20193e8e345e97f678b70c13204c335948db
   - node: 01a23be9-04b6-7011-83c3-f7daf25a72be
     reviewed: 3980e06737350e753cc78c305dafb23921321a7be7dbb2807117f094575141f7
     tests:
       - file: "crates/yardlog/tests/assembly/checks/runs.rs"
         name: "a_summary_is_kept_with_its_run_and_leaves_its_command_times_and_exit_code_as_measured"
-        body: 5b5ec7890a845685b990d2610c632e77dd2f3e1ec5ed998ab191060ead8bde19
+        body: 258ff765c635c77f81f9cc1932d4abd3d4a97eaaed8fc47e7bfc589ef7855379
       - file: "crates/yardlog/tests/assembly/checks/runs.rs"
         name: "a_summary_that_names_no_run_of_yard_log_is_refused_and_one_that_does_not_read_names_its_place"
-        body: 5243ba12c21edd95ed48bb4781471762ea224e4133a609df28dbb3c293db6fc5
+        body: 65f7f6fa6259dd69a702d76e6c66997a7c74ee481b4f70957b72d48049d04a21
       - file: "crates/loft-cli/tests/yard/assembly/checks.rs"
         name: "a_summary_written_in_a_batch_is_kept_with_its_run_and_one_naming_no_run_is_refused"
-        body: fbeb50ee6691589ebef6d6e76b3fa5bde13c3d98b1b1feb3d0ebe7ffd9cbf7f0
+        body: 33c4b5312cb53b7cf1f9455bac3e484e33d1f14268dd6622f00747749ca85321
   - node: 01a23be9-04b6-7011-83c3-f7dc9e2aea9a
     reviewed: 30f51af10b023505870357a114d2714b3dd384bb30a826c96c71bf2c404a45b9
     tests:
@@ -32510,7 +32558,7 @@ links:
         body: 8d006aa894da715b7244da77782c1953d93ae9428a1a33752dfe60134f7adc64
       - file: "crates/loft-cli/tests/yard/assembly/checks.rs"
         name: "no_command_line_but_the_declared_check_s_is_written_under_yard"
-        body: 505a884690f27daa423ff8b2a6497512506fceaadf5c2d540a654a601018f673
+        body: d046906d08b3fc132bc77ca0c8ba20193e8e345e97f678b70c13204c335948db
   - node: 01a23da4-e4df-70ac-ab2e-0273d1e4c84f
     reviewed: 79e83385649f3bd784c85814d6a3b24da1822809b8e7ba991b8539cb1304f037
     tests:
@@ -47427,6 +47475,12 @@ links:
       - file: "crates/loft-cli/tests/yard/assembly/skill.rs"
         name: "the_assembly_skill_tells_the_agent_to_declare_each_command_that_checks_the_work_before_running_it"
         body: 66bb7e139bae2db519f1707c95047010b6f305b0b6eb0ea2a83ddf7ea4057474
+  - node: 01a27d57-d8c9-7727-bbfa-ac48920dc3d9
+    reviewed: beea92394b4d65ec302cd82de94ddadd06cacfeeae87e23ec58c722684b27251
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/skill.rs"
+        name: "the_assembly_skill_tells_the_agent_how_to_run_a_declared_check_so_that_its_run_is_recorded"
+        body: 2df919f286550c5737a37077d6a3d47171216cb5c9646f36ebf9067340f8c268
   - node: 01a240b6-ef91-72c5-9f86-d8890c9c9d5d
     reviewed: 41cb87c98d5969e341b627d84b183668044f7d5edef2c7175a398f54661977b2
     tests:
