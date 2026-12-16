@@ -39,7 +39,7 @@ requirements:
       - key: 01a278f2-4c35-7293-b39e-09ae0de56490
         name: "A decision rewritten without `bearsOn` keeps the nodes it named."
       - key: 01a23be9-04b6-7011-83c3-f7e5e52b3b1d
-        name: "A decision that names a node the tree does not hold is refused, naming the key."
+        name: "A decision that names a node that neither the tree nor the base revision holds is refused, naming the key."
   - key: 01a23be9-04b6-7011-83c3-f7e6987fb647
     statement:
       form: ubiquitous

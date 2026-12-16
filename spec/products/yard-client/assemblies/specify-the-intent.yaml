@@ -105,7 +105,7 @@ requirements:
       - key: 01a280cd-0240-77bd-b875-4b21469ad0bc
         name: "A node beneath another node beyond the intent is given with the node above it and not apart, unless it meets a point."
       - key: 01a280cd-0240-77bd-b875-4b2218fb5ac5
-        name: "A node whose changed nodes beneath it each meet a point is not beyond the intent."
+        name: "A node above one that meets a point is not beyond the intent, and each node beneath it that meets none is given apart."
       - key: 01a280cd-0240-77bd-b875-4b238e8413fe
         name: "A spec diff with no answer gives no nodes beyond the intent."
   - key: 01a23be7-429d-77c1-ae82-149306c848d1
