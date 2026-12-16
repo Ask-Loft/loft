@@ -47877,6 +47877,60 @@ links:
       - file: "crates/loft-cli/tests/yard/connected/codex_flush.rs"
         name: "the_worker_flushes_at_its_first_beat_with_the_address_and_the_token_codex_gives_it"
         body: 06da9a749f5f6c6285bd492854fd4118dd88d0953daea97bdf0c613ef1b4d55c
+  - node: 01a27e7b-9a7d-7220-99b6-b56090737e0a
+    reviewed: a77ff6f6274893eac48bcc4568d9397fc12d7dee0a8868c209c401f8d10b69ae
+    tests:
+      - file: "crates/yardlog/tests/session_records.rs"
+        name: "the_contents_keep_the_file_s_fields_in_their_order"
+        body: 49dce831019d777b98d01e55b2d34298088fcf65a0123fdd5ba0ba40d7460a57
+  - node: 01a27e7b-9a7d-7220-99b6-b5612d8464aa
+    reviewed: 00eed1af28c18c80b982fd7f46e6d1f4ce7c35e9fbf249c4972d04aa19da640b
+    tests:
+      - file: "crates/yardlog/tests/session_records.rs"
+        name: "in_the_contents_a_mapping_is_an_object_and_a_sequence_an_array"
+        body: 415a00f735e8c65b825e8823220c970ad91dbb799c5adda1abce84b5bffc081e
+  - node: 01a27e80-bc1b-746a-9463-2a142a57d8f2
+    reviewed: d03f35b833bd759929bc4de844bfabafe5c0c33baaec0626e5b5d0c04d4c7b65
+    tests:
+      - file: "crates/yardlog/tests/session_records.rs"
+        name: "a_session_record_names_its_kind_yard_log_session_and_file_s_kind_and_holds_its_version"
+        body: becb3389d0d80f0a8250ef427de2af0f69c4c309a1713b63ba3307b99a5969bf
+  - node: 01a27e80-bc1b-746a-9463-2a168df5d6b2
+    reviewed: 7753af1a3236b9360bdb1a7451de5fd010437923fdae74a256eb2677a3c32615
+    tests:
+      - file: "crates/yardlog/tests/session_records.rs"
+        name: "in_the_contents_text_keys_times_identifiers_and_enumerated_values_are_strings"
+        body: 4efb2fa80109270de291d7a2d739bd24ae2707da2c97f413d1ab8882c067728e
+  - node: 01a27e80-bc1b-746a-9463-2a17eed786d6
+    reviewed: 83a8219afc6d0ea18655d6eafc7f8c9f403294de06f53eaf6380270aa8c57152
+    tests:
+      - file: "crates/yardlog/tests/session_records.rs"
+        name: "in_the_contents_an_integer_is_a_number"
+        body: 2641d8ee69bba59e630af86c8eebd59a4db063231684128a02913d7a708345ee
+  - node: 01a27e80-bc1b-746a-9463-2a1830c2c843
+    reviewed: 6ecafa64e88ae7532c3726e195bc18414983a9a1afd352037949449aa2cc1bab
+    tests:
+      - file: "crates/yardlog/tests/session_records.rs"
+        name: "in_the_contents_a_value_written_true_or_false_is_a_boolean"
+        body: c09ff4927be84716fcd015e1a5fee5ddfb28e3aa8d9ffafe3476e86c31a59462
+  - node: 01a27e7b-9a7d-7220-99b6-b562c9f865b1
+    reviewed: af7824e15531fa30327027cd659acafa6c45cde2d4ebea71aa6fc6325d7e1b09
+    tests:
+      - file: "crates/yardlog/tests/session_records.rs"
+        name: "the_session_of_a_record_is_the_id_it_is_given"
+        body: 1ef2db1cab4d93b769c8c42c0baa368738e76ca3138ecf9269cfd3530a2c846f
+  - node: 01a27e7b-9a7d-7220-99b6-b5639eaa88b0
+    reviewed: 6883c98536c31afbab14eeb7c2d9d4a381e187b26bfb6e9acf2a00399449cf27
+    tests:
+      - file: "crates/yardlog/tests/session_records.rs"
+        name: "writing_a_session_record_changes_no_byte_of_the_file"
+        body: c8565cd594e034f6ad74f2c26dbc210ca4f90ba42fe5f45032188cfbe293c69d
+  - node: 01a27e7b-9a7d-7220-99b6-b5645a98a4fb
+    reviewed: 9f97b035f34485ca1289ba31fd83666d0495f4d3c659ea17142775b0ed5b765c
+    tests:
+      - file: "crates/yardlog/tests/session_records.rs"
+        name: "a_session_record_names_no_path_or_branch_outside_its_contents"
+        body: 669ef09fde32c19f0337732ba6216649558da17b34d7afff05d1c62d367b5807
   - node: 01a1d600-053c-73ed-b18e-e5a0c1114446
     reviewed: 9053d55a1c2bb4d36c39e44ae7192c5f2555f7b328a282a3c8fa0547644c5b8c
     tests:
