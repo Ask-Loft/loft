@@ -13,7 +13,7 @@ use super::{
 use crate::common::served::Served;
 use crate::common::snapshot::snapshot;
 use crate::common::yard::events::{event, post};
-use crate::common::yard::{Yard, block, document};
+use crate::common::yard::{Yard, block, document, wait};
 
 /// A commit made at Build.
 const BUILT: &str = "d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1";
@@ -434,4 +434,40 @@ fn the_figures_give_each_return_and_each_approved_spec_diff_with_what_it_grew_by
         .collect();
     assert_eq!(grew, [&json!(STORE_A_SHELF_KEY)], "{figures}");
     assert_eq!(figures["stations"][1]["cycles"], 2, "{figures}");
+}
+
+/// Writes `batch` as session `s1`'s main agent and sends it, and gives what its wait returns, held
+/// to the wait's schema, once the person gave `answer`.
+fn waited(yard: &Yard, batch: &str, answer: &Value) -> Value {
+    let sent = yard.write("s1", batch, &["--send"]);
+    let submission = sent["submission"].as_str().expect("a submission");
+    yard.answer("s1", &json!([answer]).to_string());
+    let (code, waited) = wait(yard, "s1", submission, &[]);
+    assert_eq!(code, Some(0), "{waited}");
+    waited["blocks"][0].clone()
+}
+
+#[test]
+fn a_wait_gives_each_block_of_an_assembly_with_the_fields_its_line_added() {
+    let yard = started_with(Yard::with_spec());
+    let (approved, intent) = (
+        |id: &str| json!({"block": id, "verdict": "approved"}),
+        gated("intent", "order", "intent-agreed"),
+    );
+    let agreed = waited(&yard, &intent, &approved("intent"));
+    assert_eq!(agreed["version"]["body"]["aims"][0]["number"], 1);
+
+    let yard = specifying(Yard::with_spec());
+    let back = json!({"block": "spec", "verdict": "rejected", "reason": "No.", "station": "order"});
+    let returned = waited(&yard, &specified("view", "spec"), &back);
+    assert_eq!(returned["version"]["body"]["answers"][0]["to"], 1);
+    assert_eq!(returned["outcome"]["station"], "order");
+
+    let yard = building(Yard::with_spec());
+    let plan = waited(
+        &yard,
+        &gated("plan", "build", "plan-approved"),
+        &approved("plan"),
+    );
+    assert_eq!(plan["version"]["body"]["gate"], "plan-approved");
 }

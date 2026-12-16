@@ -5,8 +5,8 @@
 use serde_json::{Value, json};
 
 use super::{
-    STARTED, approve, assembly, commit, gate_states, gated, moving, planned, specified, specifying,
-    started, started_with, work,
+    SERVED, STARTED, answering, approve, assembly, commit, gate_states, gated, moving, planned,
+    specified, specifying, started, started_with, work,
 };
 use crate::common::served::Served;
 use crate::common::snapshot::snapshot;
@@ -351,4 +351,40 @@ fn an_intent_sent_with_no_aim_or_an_aim_with_no_reason_is_refused_and_no_file_ch
         &refused(&yard, &intent, &["--send"]),
         &["block `intent`, field `aims`", "no reason", "A shelf."],
     );
+}
+
+#[test]
+fn a_write_refused_as_stale_gives_each_block_of_an_assembly_with_the_fields_its_line_added() {
+    let yard = planned(Yard::with_spec());
+    let decision = json!([{"id": "link", "kind": "decision", "stage": "build", "title": "Link it",
+                           "consequence": "No accounts.", "takenBy": "agent", "bearsOn": [SERVED]}]);
+    yard.write("s1", &decision.to_string(), &[]);
+    let mut batch: Vec<Value> = [
+        gated("intent", "order", "intent-agreed"),
+        json!([answering("spec")]).to_string(),
+        gated("plan", "build", "plan-approved"),
+        decision.to_string(),
+    ]
+    .iter()
+    .flat_map(|batch| serde_json::from_str::<Vec<Value>>(batch).unwrap())
+    .collect();
+    batch.push(json!({"id": "build", "kind": "stage", "title": "build", "status": "active"}));
+    let batch = Value::Array(batch).to_string();
+    let output = yard.run_with(&["write", "--session", "s1", "--based-on", "0"], &batch);
+    let refused = document("write", &output);
+    assert_eq!(refused["errors"][0]["kind"], "stale", "{refused}");
+    let body = |id: &str| {
+        let stale = refused["stale"].as_array().unwrap().iter();
+        stale
+            .filter(|block| block["id"] == id)
+            .map(|block| &block["version"]["body"])
+            .next()
+            .unwrap()
+    };
+    assert_eq!(body("intent")["aims"][0]["number"], 1);
+    assert_eq!(body("spec")["answers"][0]["to"], 1);
+    assert_eq!(body("plan")["gate"], "plan-approved");
+    assert_eq!(body("work")["serves"], json!([SERVED]));
+    assert_eq!(body("link")["bearsOn"], json!([SERVED]));
+    assert_eq!(body("build")["station"], "build");
 }
