@@ -10,6 +10,7 @@ use crate::assembly::gates::{passing, served};
 use crate::input::{Fault, Input, Request};
 use crate::log::YardLog;
 use crate::query;
+use crate::record::assembly::Assembly;
 use crate::record::body::{Body, Status, TaskState};
 use crate::record::line::{INTENT_AGREED, Line, StationId};
 
@@ -28,7 +29,10 @@ pub(super) fn faults(log: &YardLog, inputs: &[Input], input: &Input) -> Vec<Faul
                 Some(Body::Stage(old)) => old.station.as_ref(),
                 _ => None,
             });
-            if stage.status == Status::Active && !was_active {
+            // A return leaves the stages of the stations after it as they were: one still active
+            // there takes the Assembly on as one made active does.
+            let ahead = || station.is_some_and(|station| lies_ahead(log, line, station));
+            if stage.status == Status::Active && (!was_active || ahead()) {
                 faults.extend(station.and_then(|station| {
                     past_gate(log, line, input, station)
                         .or_else(|| skipping(log, line, input, station))
@@ -56,6 +60,13 @@ pub(super) fn faults(log: &YardLog, inputs: &[Input], input: &Input) -> Vec<Faul
             .collect(),
         _ => Vec::new(),
     }
+}
+
+/// Whether `station` comes after the one the Assembly is at.
+fn lies_ahead(log: &YardLog, line: &Line, station: &StationId) -> bool {
+    let place = |station| line.station(station).map(|(at, _)| at);
+    let current = log.assembly().and_then(Assembly::current);
+    current.is_some_and(|current| place(station) > place(&current.station))
 }
 
 /// The station of the stage that holds the block `input` writes.
@@ -107,10 +118,10 @@ fn skipping(log: &YardLog, line: &Line, input: &Input, station: &StationId) -> O
 
 /// A stage made active whose station lies after the Assembly's while a block waits on the person.
 fn left_waiting(log: &YardLog, line: &Line, input: &Input, station: &StationId) -> Option<Fault> {
-    let (at, _) = line.station(station)?;
     let current = log.assembly()?.current()?;
-    let (here, _) = line.station(&current.station)?;
-    let blocks = (at > here).then(|| query::waiting_ids(log)).flatten()?;
+    let blocks = lies_ahead(log, line, station)
+        .then(|| query::waiting_ids(log))
+        .flatten()?;
     Some(Fault::at(
         input,
         "status",

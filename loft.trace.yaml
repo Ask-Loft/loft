@@ -30522,6 +30522,12 @@ links:
       - file: "crates/loft-cli/tests/yard/assembly/gates.rs"
         name: "an_assembly_walks_the_line_through_the_person_s_approvals_each_cycle_with_its_commits"
         body: b559ac17a246478030c98785114c5d06b012790b9f0d601a4c156a491e5fd0fa
+  - node: 01a27d4d-a8af-76ae-a05d-b35030da9cd0
+    reviewed: f0c0e18da0ab57ad621d6a9bd7b73d0f9599f91193caf2bafb29da8a8aae2018
+    tests:
+      - file: "crates/yardlog/tests/assembly/checks/ship_request.rs"
+        name: "an_assembly_at_qa_whose_ship_request_waits_on_the_person_waits_on_the_person"
+        body: 490be27b3839c528662ac97e7737352bcaeecd8c9b6cf85b8f3fe1f00a5e044b
   - node: 01a23be7-429d-77c1-ae82-1464fa955cb7
     reviewed: 62bad90dc48720072beccf9ea53e33942953ae010da59057c6ddd97bc6fe9879
     tests:
@@ -30615,6 +30621,12 @@ links:
       - file: "crates/yardlog/tests/assembly/line.rs"
         name: "making_a_stage_of_qa_or_ship_active_before_the_plan_is_approved_is_refused_naming_the_gate"
         body: 91f85b1e0e2880ee74a15db1c2274c27ebc49e4d67187390eabc971e5fdab80d
+  - node: 01a27d4d-a8b0-754c-a82e-f11917c4b043
+    reviewed: 67c5c2891e74ba2b4156e06106bfe269b2c6ecf0025f3f8d4606efd96f73362a
+    tests:
+      - file: "crates/yardlog/tests/assembly/endings/back.rs"
+        name: "a_stage_a_return_left_active_is_refused_when_written_active_again_before_its_gates_pass"
+        body: 3c8ba0201a4d874222b67cbbc9e0cc57c06a960e1424cb6d4ab2c90f3134520f
   - node: 01a23be7-429d-77c1-ae82-146db7a9e5c6
     reviewed: 95dab0dbfac115a9f7e0acfa39011bc8e5b1b2c685cebbeb58b3a6cfeb92b188
     tests:
@@ -32217,6 +32229,12 @@ links:
       - file: "crates/loft-cli/tests/yard/codex/tasks.rs"
         name: "a_codex_plan_on_an_assembly_is_mirrored_with_no_spec_node_and_dropped_with_no_reason"
         body: 5d14ed950752091491c4ec6f209d7dfc3c18bf5b40a71d8187e6c26f1d4ef67d
+  - node: 01a27d4d-a8b0-754c-a82e-f1238a61077a
+    reviewed: 475383ed3957e5e04b24da0f50a346f758564ef3357a75c31ef55f357a27eb2f
+    tests:
+      - file: "crates/yardlog/tests/assembly/tasks.rs"
+        name: "an_active_task_with_no_assignee_stays_the_work_of_the_agent_that_made_it_active"
+        body: 9a7b3d8bbd3b947ecb6295464c36ab24c98a3ff69e6bd79b0c8985905e904b83
   - node: 01a23be9-04b6-7011-83c3-f7df0d91426b
     reviewed: aabcdc2f88656e7b6562fce8c338f49bea75093715649b314387456fe3b39446
     tests:
@@ -32374,11 +32392,11 @@ links:
         name: "an_interruption_the_read_derives_counts_as_paused_until_now"
         body: d1a024a97e60820d735c14b10cafb0b2fb6e6714760111ae55d4166ca6bf0817
   - node: 01a23be9-04b6-7011-83c3-f7803a972a75
-    reviewed: ccbbb0790ec822bf028f5f0bd44297a45f52eb3d2e0a086828ae8ed13ae65e9e
+    reviewed: 7bb48c5a80dcab7d21f020cef4aa02d2becc8804ffcec5434688058213e38174
     tests:
       - file: "crates/yardlog/tests/assembly/figures.rs"
-        name: "a_cycle_s_time_waiting_is_the_time_outside_a_pause_that_a_submission_of_its_station_was_open"
-        body: 04676852fa5c0d7eda782aec8be7a39f9138af1f552dbe252f250d742da16857
+        name: "a_cycle_s_time_waiting_is_the_time_outside_a_pause_that_a_submission_was_open"
+        body: 7af4bbb63856f5c67c24b50a57698d7fc730a8b9f045b54e8098efd9f259fda2
   - node: 01a23be9-04b6-7011-83c3-f781dc45aeed
     reviewed: f6c948df4bc75b13851eef7e4ed101b706d9239c5a561a43a43350848d208afc
     tests:

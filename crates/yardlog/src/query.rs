@@ -295,6 +295,14 @@ pub fn executions(block: &Block) -> Vec<Execution> {
     spans
 }
 
+/// The agent that works `block`, where it is an active task: its assignee, or where it has none,
+/// the one that made it active, whichever agent wrote it since.
+#[must_use]
+pub fn worker(block: &Block) -> Option<Agent> {
+    let last = executions(block).pop()?;
+    last.by.filter(|_| last.ended.is_none())
+}
+
 /// A submission's state.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum State {

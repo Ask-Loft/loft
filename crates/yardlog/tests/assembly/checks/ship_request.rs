@@ -3,7 +3,9 @@
 
 use serde_json::json;
 use yardlog::YardLog;
+use yardlog::assembly::figures::figures;
 use yardlog::assembly::qa::{Closure, closure, last_run};
+use yardlog::assembly::standing::{State, standing};
 use yardlog::write::Context;
 use yardlog::write::runs::start;
 
@@ -150,6 +152,19 @@ fn a_check_that_a_new_stage_of_qa_does_not_list_is_named_with_where_to_list_and_
     write(&mut log, &listed, &context(&main_agent(), 23));
     run(&mut log, 0, 24);
     ship(&mut log, 26).unwrap();
+}
+
+#[test]
+fn an_assembly_at_qa_whose_ship_request_waits_on_the_person_waits_on_the_person() {
+    let mut log = at_qa();
+    run(&mut log, 0, 10);
+    prove(&mut log, "proof", 12);
+    ship(&mut log, 14).unwrap();
+    let standing = standing(&log, false).unwrap();
+    assert_eq!(standing.station.unwrap().as_str(), "qa");
+    assert_eq!((standing.state, standing.waiting), (State::WaitsOnYou, 1));
+    let cycles = figures(&log, at(30), None);
+    assert_eq!(cycles.last().unwrap().waiting, 30 - 14);
 }
 
 #[test]
