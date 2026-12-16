@@ -7,7 +7,7 @@
 
 import { h } from '../dom.js';
 import { count } from '../format.js';
-import * as kept from '../kept.js';
+import * as kept from '../drawing/kept.js';
 import { chip, named, tag } from './index.js';
 
 const STATES = {

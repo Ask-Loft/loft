@@ -5,7 +5,7 @@
 // what closed it.
 
 import { h } from '../dom.js';
-import * as kept from '../kept.js';
+import * as kept from '../drawing/kept.js';
 import { issuesOf, checksAtQa, lastFindings, runsByKey } from './records.js';
 import { loftView } from '../loft/index.js';
 import { runItem } from './build/build.js';

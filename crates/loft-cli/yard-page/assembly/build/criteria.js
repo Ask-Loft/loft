@@ -7,7 +7,7 @@
 
 import { h } from '../../dom.js';
 import { count, ms } from '../../format.js';
-import * as kept from '../../kept.js';
+import * as kept from '../../drawing/kept.js';
 import { icon } from '../../activity/blocks.js';
 import { named } from '../../loft/index.js';
 import { specDiffShown, specDiffVersion } from '../records.js';

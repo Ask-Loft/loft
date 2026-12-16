@@ -4,7 +4,7 @@
 
 import { h } from '../dom.js';
 import { when } from '../format.js';
-import * as kept from '../kept.js';
+import * as kept from '../drawing/kept.js';
 import { changeItem, chip } from './index.js';
 
 const KIND_NAMES = {

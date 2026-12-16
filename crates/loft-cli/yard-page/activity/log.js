@@ -7,7 +7,7 @@
 
 import { add, h, svg } from '../dom.js';
 import { base, count, place, when } from '../format.js';
-import * as kept from '../kept.js';
+import * as kept from '../drawing/kept.js';
 import * as prefs from '../prefs.js';
 import {
   answerable,

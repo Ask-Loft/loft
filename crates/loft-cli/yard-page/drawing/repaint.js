@@ -6,7 +6,7 @@
 // finely it is drawn again. A part that stays keeps the listeners it was first drawn with, so what
 // a view draws names in its markup whatever its listeners act on, or they look it up when used.
 
-import { add, drawnFrom, isParted } from './dom.js';
+import { add, drawnFrom, isParted } from '../dom.js';
 import * as kept from './kept.js';
 
 /** @typedef {[HTMLElement, HTMLElement]} Pair a fold on the page, and the same fold drawn again */
@@ -174,7 +174,7 @@ function settle(live, fresh) {
 /**
  * Draws `children` into `live`, where each part of them that says the same as on the page stays.
  * @param {HTMLElement} live
- * @param {...(import('./dom.js').Child | import('./dom.js').Child[])} children
+ * @param {...(import('../dom.js').Child | import('../dom.js').Child[])} children
  */
 export function repaint(live, ...children) {
   const fresh = document.createElement('div');

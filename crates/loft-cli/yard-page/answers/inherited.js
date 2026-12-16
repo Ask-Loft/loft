@@ -6,7 +6,7 @@
 import * as api from './api.js';
 import { h } from '../dom.js';
 import * as prefs from '../prefs.js';
-import { repaint } from '../repaint.js';
+import { repaint } from '../drawing/repaint.js';
 
 /** How many inherited Yard Logs the page server gives at a time. */
 export const PAGE = 50;
