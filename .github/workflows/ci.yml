@@ -34,8 +34,8 @@ jobs:
       - run: cargo run -q -p plant-unused-exports
       - run: cargo nextest run --workspace
       # Every link of a doc comment resolves, and no public doc links a private item: the
-      # workspace's lints deny each rustdoc warning. It runs after the tests, so that a failing
-      # test is reported first.
+      # workspace's lints deny each lint rustdoc warns on by default. It runs after the tests, so
+      # that a failing test is reported first.
       - run: cargo doc --workspace --no-deps --document-private-items
       # The agent review's runner, on fixture output: no reviewer is reached.
       - run: python3 -m unittest discover -s scripts/agent-review
