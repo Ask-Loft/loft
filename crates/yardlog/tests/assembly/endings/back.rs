@@ -13,8 +13,11 @@ use yardlog::write::back::{Back, Unreturned, back};
 use yardlog::write::respond;
 
 use crate::assembly::cycles::planned;
-use crate::assembly::{approval, facts, gated, move_to, pass, rejection, send, started, view};
-use crate::common::{at, handle, main_agent, person};
+use crate::assembly::{
+    approval, facts, faults, gated, move_to, pass, rejection, send, started, try_write, view, work,
+    write,
+};
+use crate::common::{at, context, handle, main_agent, person};
 
 const GATES: [&str; 4] = [
     "intent-agreed",
@@ -304,6 +307,27 @@ fn an_approval_given_with_answers_that_send_the_assembly_back_passes_no_gate_the
         assert!(assembly.pins.is_empty(), "{:?}", assembly.pins);
         assert_eq!(passed(&log), [false; 4]);
     }
+}
+
+#[test]
+fn a_stage_a_return_left_active_is_refused_when_written_active_again_before_its_gates_pass() {
+    let mut log = planned();
+    move_to(&mut log, "build", "qa", 9);
+    send_back(&mut log, "build", 20);
+    let again = serde_json::json!([
+        {"id": "qa", "kind": "stage", "title": "QA", "status": "active"}, work("done")
+    ]);
+    let before = log.clone();
+    let refusal = try_write(&mut log, &again, &context(&main_agent(), 21)).unwrap_err();
+    let found = faults(&refusal);
+    let names = |(field, message): &(String, String)| {
+        field == "status" && message.contains("`plan-approved`")
+    };
+    assert!(found.iter().any(names), "{found:?}");
+    assert_eq!(log, before);
+    pass(&mut log, "build", "plan-approved", 22);
+    write(&mut log, &again, &context(&main_agent(), 24));
+    assert_eq!(at_station(&log), "qa");
 }
 
 #[test]

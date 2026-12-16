@@ -47,7 +47,7 @@ pub struct Standing<'a> {
     pub station: Option<&'a StationId>,
     pub cycle: Option<&'a Cycle>,
     pub state: State,
-    /// The blocks of its station's open submissions that wait on the person.
+    /// The blocks of its open submissions that wait on the person; none once it is shipped.
     pub waiting: usize,
     /// Its agents: one for each session whose Acts its Yard Log holds, a subagent through its
     /// session, in the order of their host and session.
@@ -127,7 +127,9 @@ pub fn standing(log: &YardLog, on_base: bool) -> Option<Standing<'_>> {
     let cycle = assembly.current();
     let shipped = assembly.dropped.is_none() && (assembly.merged.is_some() || on_base);
     let station = cycle.map(|cycle| &cycle.station).filter(|_| !shipped);
-    let waiting = station.map_or(0, |station| waiting_at(log, station));
+    // The ship request, a block of Ship, is sent while the Assembly is at QA: whichever station's
+    // stage holds a block that waits, the Assembly waits.
+    let waiting = station.map_or(0, |_| query::waiting(log).len());
     let paused = assembly.open_pause().is_some();
     let state = if assembly.dropped.is_some() {
         State::Dropped
@@ -150,12 +152,4 @@ pub fn standing(log: &YardLog, on_base: bool) -> Option<Standing<'_>> {
         acted: acted(&log.root),
         interrupted: None,
     })
-}
-
-/// The blocks of the open submissions of `station`'s stages that the person has not answered
-/// or decided.
-fn waiting_at(log: &YardLog, station: &StationId) -> usize {
-    (query::waiting(log).into_iter())
-        .filter(|block| log.station_of(block.key) == Some(station))
-        .count()
 }

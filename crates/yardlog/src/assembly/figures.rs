@@ -10,7 +10,6 @@
 use crate::log::{Given, Happened, Response, YardLog};
 use crate::record::assembly::{Assembly, Cycle, Deed};
 use crate::record::body::{Body, TakenBy, Verdict};
-use crate::record::line::StationId;
 use crate::{Actor, Time};
 
 /// The decisions of a cycle, by who took them.
@@ -64,7 +63,7 @@ pub fn figures(log: &YardLog, now: Time, interrupted: Option<Time>) -> Vec<Figur
                 cycle.end.as_ref().map_or(u64::MAX, |end| end.act.revision),
             );
             let paused = overlap(&held, span);
-            let waiting = waiting(log, &cycle.station, span, &held, now);
+            let waiting = waiting(log, span, &held, now);
             Figures {
                 cycle,
                 at_work: (span.1 - span.0).saturating_sub(paused + waiting),
@@ -116,12 +115,10 @@ fn paused(assembly: &Assembly, now: u64, interrupted: Option<Time>) -> Vec<Span>
     merged(recorded.chain(derived).collect())
 }
 
-/// How long, outside the `pauses`, a submission of `station` was open during `span`: from its
-/// send to its answer or withdrawal, or to `now` while it is open.
-fn waiting(log: &YardLog, station: &StationId, span: Span, pauses: &[Span], now: u64) -> u64 {
+/// How long, outside the `pauses`, a submission was open during `span`: from its send to its
+/// answer or withdrawal, or to `now` while it is open.
+fn waiting(log: &YardLog, span: Span, pauses: &[Span], now: u64) -> u64 {
     let open = log.root.submissions.iter().filter_map(|submission| {
-        let first = submission.blocks.first()?;
-        (log.station_of(*first) == Some(station)).then_some(())?;
         let sent = submission.changes.first()?.act.at.unix_seconds();
         let closed = submission
             .changes

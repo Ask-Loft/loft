@@ -3,10 +3,11 @@
 //! its main agent each work their own. A change of one task is held to the rules of a batch.
 
 use serde_json::{Value, json};
-use yardlog::YardLog;
+use yardlog::assembly::placement::place;
 use yardlog::record::body::{Body, Task, TaskState};
 use yardlog::write::Refusal;
 use yardlog::write::task_change::{TaskChange, TaskPatch, change_task};
+use yardlog::{Agent, YardLog};
 
 use super::cycles::planned as assembled;
 use super::{facts, faults, started, try_write, write};
@@ -91,6 +92,27 @@ fn a_subagent_s_active_task_holds_back_neither_its_main_agent_nor_the_main_agent
     );
     let batch = json!([task("t1", "done"), task("t3", "active")]);
     write(&mut log, &batch, &context(&subagent(), 8));
+}
+
+#[test]
+fn an_active_task_with_no_assignee_stays_the_work_of_the_agent_that_made_it_active() {
+    let mut log = started();
+    let write_by = |log: &mut YardLog, agent: &Agent, batch: &[Value], seconds| {
+        write(log, &json!(batch), &context(agent, seconds));
+    };
+    write_by(&mut log, &subagent(), &[task("t1", "active")], 5);
+    // The main agent writes the subagent's task again as it takes up one of its own.
+    let batch = [task("t1", "active"), task("t2", "active")];
+    write_by(&mut log, &main_agent(), &batch, 6);
+    let works = |log: &YardLog, agent: &Agent| place(log, agent).unwrap().task;
+    let key = |log: &YardLog, id: &str| Some(log.find(&handle(id)).unwrap().key.to_string());
+    assert_eq!(works(&log, &subagent()), key(&log, "t1"));
+    assert_eq!(works(&log, &main_agent()), key(&log, "t2"));
+    let third = json!([task("t3", "active")]);
+    let refusal = try_write(&mut log, &third, &context(&subagent(), 7)).unwrap_err();
+    assert!(faults(&refusal)[0].1.contains("`t1`"), "{refusal:?}");
+    write_by(&mut log, &main_agent(), &[task("t2", "done")], 8);
+    write_by(&mut log, &main_agent(), &[task("t3", "active")], 9);
 }
 
 #[test]

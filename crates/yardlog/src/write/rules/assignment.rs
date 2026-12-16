@@ -4,6 +4,7 @@
 
 use crate::input::{Fault, Input, Request};
 use crate::record::body::{Body, Status, Task, TaskState};
+use crate::record::keys::Handle;
 use crate::write::Context;
 use crate::{Agent, YardLog, query};
 
@@ -21,9 +22,19 @@ pub(super) fn faults(
     faults
 }
 
-/// The task's own worker: its assignee, else the agent that wrote it.
-fn worker<'a>(task: &'a Task, writer: &'a Agent) -> &'a Agent {
-    task.assignee.as_ref().unwrap_or(writer)
+/// The agent that works the task `id` once `writer` writes it active as `task`: its assignee;
+/// else the one that made it active, where Yard Log holds it active with no assignee; else the
+/// writer.
+fn worker(log: &YardLog, id: &Handle, task: &Task, writer: &Agent) -> Agent {
+    let held = || {
+        let block = log.find(id)?;
+        matches!(&block.current().body, Body::Task(task) if task.assignee.is_none())
+            .then(|| query::worker(block))
+            .flatten()
+    };
+    (task.assignee.clone())
+        .or_else(held)
+        .unwrap_or_else(|| writer.clone())
 }
 
 /// Where `input` makes a task of an Assembly active, the fault naming another task active for the
@@ -39,26 +50,19 @@ fn busy(log: &YardLog, inputs: &[Input], input: &Input, context: &Context) -> Op
     if log.assembly().is_none() || next.state != TaskState::Active || was_active {
         return None;
     }
-    let mine = worker(next, &context.agent);
-    let written = inputs.iter().filter(|other| other.id != input.id);
-    let batch = written.filter_map(|other| match &other.request {
-        Request::Task { task, .. } => Some((&other.id, task, &context.agent)),
-        _ => None,
-    });
-    let held = log
-        .blocks()
-        .filter_map(|block| match &block.current().body {
-            Body::Task(task) if inputs.iter().all(|other| other.id != block.id) => {
-                let writer = block.current().act.actor.agent()?;
-                Some((&block.id, task, writer))
+    let mine = worker(log, &input.id, next, &context.agent);
+    let batch = (inputs.iter())
+        .filter(|other| other.id != input.id)
+        .filter_map(|other| match &other.request {
+            Request::Task { task, .. } if task.state == TaskState::Active => {
+                Some((&other.id, worker(log, &other.id, task, &context.agent)))
             }
             _ => None,
         });
-    let (other, _, _) = batch.chain(held).find(|(id, task, writer)| {
-        **id != input.id
-            && task.state == TaskState::Active
-            && log.lineage.same(worker(task, writer), mine)
-    })?;
+    let held = (log.blocks())
+        .filter(|block| inputs.iter().all(|other| other.id != block.id))
+        .filter_map(|block| Some((&block.id, query::worker(block)?)));
+    let (other, _) = (batch.chain(held)).find(|(_, worker)| log.lineage.same(worker, &mine))?;
     Some(Fault::at(
         input,
         "state",

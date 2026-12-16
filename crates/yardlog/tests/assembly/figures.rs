@@ -67,7 +67,7 @@ fn a_cycle_s_time_paused_is_the_time_a_pause_was_open_during_it() {
 }
 
 #[test]
-fn a_cycle_s_time_waiting_is_the_time_outside_a_pause_that_a_submission_of_its_station_was_open() {
+fn a_cycle_s_time_waiting_is_the_time_outside_a_pause_that_a_submission_was_open() {
     let log = ordered();
     let cycles = figures(&log, at(150), None);
     // The question waited from 10 to 20, the pause holding the rest; the intent from 50 to 60

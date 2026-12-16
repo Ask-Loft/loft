@@ -5,12 +5,11 @@
 //! while the version waits on the person, and once the gate has passed, a request counts toward
 //! no gate.
 
-use crate::Agent;
 use crate::assembly::gates::{self, GateState};
 use crate::log::YardLog;
-use crate::record::body::{Body, TaskState};
 use crate::record::line::{GateId, StationGate};
 use crate::session::placed::{Placed, Round};
+use crate::{Agent, query};
 
 /// Where a request `agent` made counts on the line of the Assembly `log` holds; none for a plain
 /// Yard Log.
@@ -30,21 +29,12 @@ pub fn place(log: &YardLog, agent: &Agent) -> Option<Placed> {
     })
 }
 
-/// The key of the task `agent` works: active, and assigned to it, or written by it with no
-/// assignee.
+/// The key of the active task `agent` works.
 fn active_task(log: &YardLog, agent: &Agent) -> Option<String> {
-    log.blocks().find_map(|block| {
-        let version = block.current();
-        let Body::Task(task) = &version.body else {
-            return None;
-        };
-        let worker = task
-            .assignee
-            .as_ref()
-            .or_else(|| version.act.actor.agent())?;
-        (task.state == TaskState::Active && log.lineage.same(worker, agent))
-            .then(|| block.key.to_string())
-    })
+    let task = log.blocks().find(|block| {
+        query::worker(block).is_some_and(|worker| log.lineage.same(&worker, agent))
+    })?;
+    Some(task.key.to_string())
 }
 
 /// The open round of `gate`: while it is not reached, the round its block's next version sent
