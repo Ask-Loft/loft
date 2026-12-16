@@ -41704,17 +41704,20 @@ links:
         name: "each earlier version of the intent is offered after it, with its outcome, who decided it and when"
         body: 64828d4c6808162e87ceab11e9b78ec5f6dc796d233409396a29fdda08739e87
   - node: 01a273c2-c8a8-77df-a664-cb8fe784d1e6
-    reviewed: 59106c4df375c3af8b560835ef2d875a87743a73f1aa5f48cf9cf3083b6ec7b7
+    reviewed: 6a0e8a4aef34247fdabe4d206f2f10107834370e90066bd20d9019dfa10a1275
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "the spec diff opens to the words the agent sent it with, the base revision and commit it is compared with, and the number of nodes it adds, changes and removes in all"
-        body: 8d6a202cfd1992adb3db5de0d83ce0bd8370d30adca020de386d8690aa600699
+        body: 12ab18bdb78dc635857e00289aeba6ae875f3c492125bea7cf9f418cbcf16fc5
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "the spec diff gives the note the agent wrote on its view beneath what it is compared with"
+        body: 6b402d2880922dc2e83a8d8948ebe188b283e6e29ca2f9bab35ec3d1f12a828a
   - node: 01a2377e-15f0-72f6-894d-85c1939a0033
-    reviewed: f2fbbd6124df59299e90d41fabb3636b7ae5e2116ea5dd1c8a76485e3857cd5d
+    reviewed: 01602d3f2b7d083a9315988f465351756e86488fdcb4df84d9c6af7647be8668
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "the spec diff shows the nodes it adds, changes and removes by kind and label, and the number of each kind"
-        body: d8ead10535ff913ed6d70e9551eb9d7a249231c5ba906e021b66acbbab14461e
+        body: b5784e7185fb3b7e0365262e46c0fb14091ecf1e939a69b878a75c70b15a0e5b
   - node: 01a23bef-c2ad-71e0-9353-cd4561867ed8
     reviewed: f374594693d02434981bea26cd3a8113e9bbfc45b09260df740ec899efcf54af
     tests:
@@ -41722,11 +41725,11 @@ links:
         name: "the spec diff shows its blast radius apart: what of the base it changes or removes, each decision it supersedes with its successor, and each it retires"
         body: 3e7c91651080891f38bc34840e79c69a838fb855044300298e1d56cbe18135b0
   - node: 01a2377e-15f0-72f6-894d-85c267fdd52d
-    reviewed: 6ee37ea1afa1617dfa0bb86154129ead4d9ef9faaa52f824298d80fd08d8c6cd
+    reviewed: f6a29431cb27f0c6e9c739ad56ca23b0ef972c041c6da2f28ad297ce50a5c469
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "the spec diff shows the nodes it adds, changes and removes by kind and label, and the number of each kind"
-        body: d8ead10535ff913ed6d70e9551eb9d7a249231c5ba906e021b66acbbab14461e
+        body: b5784e7185fb3b7e0365262e46c0fb14091ecf1e939a69b878a75c70b15a0e5b
   - node: 01a2377e-15f0-72f6-894d-85c3e9837a8c
     reviewed: e306cf13186ed396a062fe6ff85d9a23611882afa2a268729fc7762da1d064ea
     tests:
@@ -41740,11 +41743,20 @@ links:
         name: "an approved spec diff names the state root and the commit that pin it"
         body: 2e2293da4874a81cb256ddd15ca4db83e56c36a7efa44bda229d7a94f8456c0f
   - node: 01a23bef-c2ad-71e0-9353-cd47984e4329
-    reviewed: ac8ac82a56336888309a855b07ee8f79816c9f371c20e5f4ad0333e87cc71b65
+    reviewed: 106d2f3b0f2ed4661b05413e7d031a5d10e4a61d00e711c4a7657bfc074c19f9
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "each earlier version of the spec diff is offered with its outcome, and one approved after the first shows the nodes it holds that the first did not"
-        body: 01101af7d29d148b67b50c7bcd51c918815d999c090b744cb00f0855b7bc9073
+        body: 3da8a946bb48a063dab295e9fbab8feb9184bd0e626fb8b1778bc2ad40ccfb40
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "a spec diff rejected and sent again as another block stays among the earlier versions, with the reason it was rejected for"
+        body: 66e6b0ebb4469e9a1803781eb76dacde4190e4659e36ee5a6cea9eafef21cadd
+  - node: 01a27ff4-b3bf-7250-a1d6-8b23272d3a80
+    reviewed: f5d3d94fcafdae79be617dc7fb5b2491417607263d7d863b16f30978778ad44e
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "an earlier version the agent withdrew before the person decided it says so, and one sent again after that does not"
+        body: b1f27df3f22925610d605dadb7aa50bf4df50bb60b742e484e3a40c036f76d51
   - node: 01a23bef-c2ad-71e0-9353-cd49b07b1475
     reviewed: a443c05c2b2e1c8db02343caa2fb743557666f966445da499382a4d0192991a7
     tests:
@@ -41953,7 +41965,7 @@ links:
         name: "a decision lists the spec nodes it bears on, a row for each after its label or a slot that holds its kind’s prefix, and names who took it where another gave the answer it is drawn with"
         body: d04f9d44421af603b35532ae67b234c032165ab7c93560946537cd8b324a86a5
   - node: 01a27fdd-c9f3-76bc-9609-7215e89e002c
-    reviewed: b55e010bcee70f2377b54febb4ba858debda07b6d576b51c7fffdcd5d6d6d5f1
+    reviewed: 0e9119c2ee13e286cd0a676dd14b8df4dbf52624ef0b53a56d178bf99831f729
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "a decision lists the spec nodes it bears on, a row for each after its label or a slot that holds its kind’s prefix, and names who took it where another gave the answer it is drawn with"
@@ -41961,6 +41973,9 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "each task shows its state, the agent that worked on it, the spec nodes it serves, the commit that completed it and its tokens"
         body: 38117c3bf373cd2c56b81673c79c6fb387c0ceb96b515d2290e1efa91fbfba47
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/criteria.test.js"
+        name: "each node of the list with no label yet stands after the slot for one, its kind’s prefix: a Feature, a Requirement and a criterion"
+        body: 1a9bbf4cc14119c7a15529ba293dcf45a246eaa3601e9adb96696855ba54ed81
   - node: 01a2377e-15f0-72f6-894d-85c619ae5354
     reviewed: ff904dcaa7696aae1fecb3db5978f1c8320b9c558de95771ea5d04fe96f579b4
     tests:
@@ -42669,6 +42684,12 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/criteria.test.js"
         name: "a criterion reads as built once each task that builds it is done, as in work while one has begun, as planned while none has and as with no task yet where none builds it"
         body: 766b5d2bbc1282bc4b0b56f5e79f33ca28e2bc475be7ec2e3afdabfff8a0c0a7
+  - node: 01a27ff4-b3bf-7250-a1d6-8b22fde185af
+    reviewed: b9e7d82fd9936cdc97f59cccd5b90d056236df9d3b283324536e05006565a31a
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/criteria.test.js"
+        name: "how far a criterion is stands as an icon of its own, its word given on hover and to a reader"
+        body: 9fa71597f911c8a62fb69ebbabaac011581d67ca09d8c971047bcd53d9320ef6
   - node: 01a27844-0bbd-71d0-ac13-34a1ce7b401b
     reviewed: 98e9042dbf8de729d9b7e85da8df1f958dfaf05ad08704bae1296ffa9dbee33d
     tests:
@@ -43619,7 +43640,7 @@ links:
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/loft/loft.test.js"
         name: "a report recorded without the words lists every changed node by its kind, its label and its name in a tree that starts folded"
-        body: 316ae92e9ff423fa714faafe0a09b407dcec10a675d50963333b0cb64a263240
+        body: 8924ef178d005e21c06c5691e5927d84d744c16eb93364ca59961fe3d1d5dffd
   - node: 01a1646f-546d-7042-befd-eac7b48cb905
     reviewed: 5a775079803ebb72a354fb9583c1d66ca46e2c7d47624f623ad2b09cad64f1fa
     tests:
@@ -43789,7 +43810,7 @@ links:
         name: "the diagram draws the realizes and decision subject edges between the nodes it shows"
         body: f51b97110de62df6475f45fe8f8ab96a1034c19750094f55538a48bfae2a7002
   - node: 01a1a814-5ac4-7523-9962-5ad2905ffb74
-    reviewed: 4e84319b7c32829b5b50ca0e3c6e704b37c0df2dbe3ac50fe6a01c4e1507d342
+    reviewed: ab60cbd5c168489bc9d2768d768da9f334e50aaedea69e178143744b6d55963d
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/diagrams/diagrams.test.js"
         name: "a spec-change view’s diagram is drawn by the page’s renderer, under a legend that counts each change"
@@ -43797,6 +43818,9 @@ links:
       - file: "crates/loft-cli/yard-page-tests/browser/page.spec.js"
         name: "a spec-change diagram is drawn as nested panels and cards at its own size, outlines what a card joins and fades nothing, and opens the diff at a chosen card"
         body: 4a6c864d34b51e5cd3c5b9bf5457fc678e791e9b4fe9de8db59b02d849a327c3
+      - file: "crates/loft-cli/yard-page-tests/unit/diagrams/diagrams.test.js"
+        name: "the legend counts every change the diagram holds while its Feature Groups are folded, and while one is open"
+        body: 85d9db35c26f363b925921ea899175db3561af1b6ae8e5d3fa70c8cc856dae5f
   - node: 01a1a814-5ac4-7523-9962-5ad3b612d689
     reviewed: e9fb570c6efdef36923ac7f76d9831ace1a220dca9a8b6b225b3928b1fab2445
     tests:
@@ -43852,11 +43876,11 @@ links:
         name: "panels that stand one beneath another in a column are as wide as one another, and a panel spans the panel that holds it"
         body: 39bab3a949df53f3749181d4a79f470543b3673bbd2aa22ff049af6aa637cce8
   - node: 01a1646f-546d-7042-befd-eac5a7afa6b1
-    reviewed: 5e8a8d2490cd2c5b2f68bef2301663b81adf663d9c4fa6f7915d59c49262b6fb
+    reviewed: 5bf0c77b1fc7d43df7ad0200d1ac3e29d258318db2dce8e828799398016bdd8f
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/loft/loft.test.js"
         name: "the diff beneath the diagram lists every changed node by its kind, its label and its name, and starts folded"
-        body: f13c947e66fce78003a7ecddb48172781ecdbaa245b55f3556e5541e1c018aaf
+        body: b19fd07f5a6033e7bbb40e615aebec7ee75eb9fe58e697234e5193e873ff2579
       - file: "crates/loft-cli/yard-page-tests/unit/loft/loft.test.js"
         name: "a node of the diff says nothing more than its change, its kind, its label, its name and its words"
         body: 494508b075dcecc671d0b8e04db51ca74d31b15119b8016ed1419fb34ba816ca
@@ -43925,7 +43949,7 @@ links:
         body: c2213577f74315f581a9666a0cecf9a51c9c47136fb6104fe3aa0dae7b248fc2
       - file: "crates/loft-cli/yard-page-tests/unit/loft/loft.test.js"
         name: "a decision’s entry lists each subject added to it or removed from it by its label or its kind, its name, its role and its change"
-        body: a43bad29f59e500c365e2efd2c76ff61bf6f8756c065682d2bf0a09344809a52
+        body: 12ee358308da8c58bcb6031bde87f71793006142876776c7b1309be7e1d490c9
       - file: "crates/loft-cli/tests/yard/views/subjects.rs"
         name: "a_spec_change_view_lists_a_subject_gained_by_its_former_label_under_that_label"
         body: 875c6576164dfc126e4b668a15768a6122e43f974991baa277b66e3dfed14c0e
@@ -43967,7 +43991,7 @@ links:
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/loft/loft.test.js"
         name: "the diff beneath the diagram lists every changed node by its kind, its label and its name, and starts folded"
-        body: f13c947e66fce78003a7ecddb48172781ecdbaa245b55f3556e5541e1c018aaf
+        body: b19fd07f5a6033e7bbb40e615aebec7ee75eb9fe58e697234e5193e873ff2579
   - node: 01a1695a-dd72-7090-817b-abf37e7d1fe9
     reviewed: 2b4acba132d51a09070e64e824725a172b148d5eb0731c21049e2cc0aca411a2
     tests:
@@ -43979,7 +44003,7 @@ links:
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/loft/loft.test.js"
         name: "a report recorded without the words lists every changed node by its kind, its label and its name in a tree that starts folded"
-        body: 316ae92e9ff423fa714faafe0a09b407dcec10a675d50963333b0cb64a263240
+        body: 8924ef178d005e21c06c5691e5927d84d744c16eb93364ca59961fe3d1d5dffd
   - node: 01a1646f-546d-7042-befd-eac9dc2edaf7
     reviewed: 3a89e14f340920abeca25e1e19843b954e64788afa8853e804f12aca3783612c
     tests:
@@ -44120,7 +44144,7 @@ links:
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/loft/loft.test.js"
         name: "a tree that differs from the lock lists each node added, changed or removed since the publish"
-        body: d5764829410e4e37f42a137d48de620ad30adfbc3d19b86834f303f348961236
+        body: ce9fb145c22ad1a745477107dc48e0eb94bf46616944303888a2b6b6c107eb29
       - file: "crates/loft-cli/tests/yard/views/reports.rs"
         name: "a_publish_view_compares_the_tree_with_the_commit_that_last_wrote_the_lock"
         body: f508db52ccd4328d467d3fc9053e8daaa1c7552ee30c1ddb50c2036106f19bd8

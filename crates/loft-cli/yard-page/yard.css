@@ -206,8 +206,8 @@ pre code, .label code { background: none; padding: 0; }
 code.color { box-shadow: inset 0 0 0 1px var(--line); font-variant-numeric: tabular-nums; }
 /* A label as Loft Web sets one: in monospace and muted, after a square in its node's kind's color,
    apart from the name beside it, which keeps the ink. */
-.label { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12px; font-weight: 400; line-height: 1.6; white-space: nowrap; }
-.label::before { content: ""; flex: none; width: 6px; height: 6px; background: var(--kind, var(--rail)); }
+.label { position: relative; display: inline-flex; align-items: baseline; gap: 6px; color: var(--muted); font-size: 12px; font-weight: 400; line-height: 1.6; white-space: nowrap; }
+.label::before { content: ""; flex: none; width: 6px; height: 6px; background: var(--kind, var(--rail)); transform: translateY(-1.5px); }
 .label--p { --kind: var(--kind-product); }
 .label--fg { --kind: var(--kind-group); }
 .label--f { --kind: var(--kind-feature); }
@@ -220,7 +220,7 @@ code.color { box-shadow: inset 0 0 0 1px var(--line); font-variant-numeric: tabu
 .label--adr { --kind: var(--rail); }
 .label--new { padding: 0 6px; border: 1px dashed var(--new); color: var(--new); }
 .label--new::before { content: none; }
-.label-slot { padding: 0 4px; border: 1px dashed var(--rail); line-height: calc(1.6em - 2px); }
+.label-slot { margin-right: 2px; padding: 0 4px; border: 1px dashed var(--rail); line-height: calc(1.6em - 2px); }
 button { font: inherit; }
 :focus-visible { outline: 3px solid var(--signal); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) {
@@ -878,10 +878,11 @@ textarea:focus { border-color: var(--signal); }
 .document:not(.is-whole) .document-whole { max-height: 2.2em; overflow: hidden; -webkit-mask-image: linear-gradient(to bottom, #000, transparent); mask-image: linear-gradient(to bottom, #000, transparent); }
 .document.spec-diff:not(.is-whole) :is(.document-whole, .document-more) { display: none; }
 .document-compared, .document-pin { margin: 0; font-size: 12px; color: var(--muted); }
+.document-note { margin: 0; max-width: 78ch; font-size: 14px; color: var(--body); }
 .document-reason { margin: 0; font-size: 14px; color: var(--danger); }
-.document.spec-diff .loft-view .base { display: none; }
 .document-body > .clean { margin: 0; font-size: 13px; color: var(--muted); }
 .spec-tally { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; font-size: 13px; color: var(--muted); }
+.tally strong { color: var(--ink); font-weight: 600; }
 .tally { padding-left: 7px; border-left: 3px solid currentColor; }
 .tally--added { border-left-color: var(--change-added); }
 .tally--changed { border-left-color: var(--change-changed); }
@@ -905,14 +906,11 @@ textarea:focus { border-color: var(--signal); }
 .decision-bar .send-message:empty { display: none; }
 .block .decision-bar { margin-top: 6px; }
 .earlier-versions > summary, .earlier-runs > summary { color: var(--signal); cursor: pointer; font-size: 13px; }
-.earlier-versions ol { margin: 6px 0 0; padding-left: 20px; display: grid; gap: 4px; font-size: 13px; }
+.earlier-versions ol { list-style: none; margin: 6px 0 0; padding-left: 14px; display: grid; gap: 4px; font-size: 13px; }
 .verdict--approved { color: var(--done); }
 .verdict--rejected { color: var(--danger); }
 .verdict.is-none, .version-verdict.is-none { color: var(--muted); }
 .version-verdict { margin: 2px 0 6px; font-size: 13px; }
-.spec-counts { border-collapse: collapse; font-size: 13px; }
-.spec-counts th, .spec-counts td { padding: 4px 12px 4px 0; text-align: left; border-bottom: 1px solid var(--line); }
-.spec-counts .number { text-align: right; font-variant-numeric: tabular-nums; }
 .blast-radius { display: grid; gap: 6px; }
 .blast-radius h3 { margin: 0; font-size: 14px; }
 .blast-radius.is-empty { margin: 0; font-size: 13px; color: var(--muted); }
@@ -998,8 +996,8 @@ button.replaced-by:hover { text-decoration: underline; text-underline-offset: 3p
 .is-settled .byline .icon { width: 14px; height: 14px; color: var(--muted); }
 .is-settled .bears-on { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
 /* A name that wraps goes on under its label, with the square alone in the margin. */
-.is-settled .bears-on > li { padding-left: 12px; }
-.is-settled .bears-on .label::before { position: absolute; margin-left: -12px; }
+:is(.bears-on > li, .criteria-part > h4, .criteria-list .criterion-words) { padding-left: 12px; }
+:is(.bears-on > li, .criteria-part > h4, .criteria-list .criterion-words) .label { margin-left: -12px; }
 .is-settled > .versions { margin-top: 4px; color: var(--muted); font-size: 13.5px; }
 .is-settled .answer-notes { margin-top: 4px; }
 .is-settled > .fold { margin-top: 4px; font-size: 13.5px; }
@@ -1098,9 +1096,11 @@ button:is(.node-link, .criterion-link, .task-link):focus-visible { outline: 2px 
 .criteria-group-body { display: grid; gap: 14px; min-width: 0; padding: 6px 0 8px 18px; }
 .criteria-part { display: grid; gap: 6px; min-width: 0; }
 .criteria-part h4 { font-size: 13px; font-weight: 500; line-height: 1.5; color: var(--body); }
-.criteria-list .criterion { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 4px 12px; align-items: baseline; font-size: 13px; }
-.criteria-list .criterion-state { display: inline-flex; align-items: center; gap: 6px; width: auto; color: var(--muted); }
-.criteria-list .criterion-state .icon { flex: none; width: 13px; height: 13px; }
+.criteria-list .criterion { display: grid; grid-template-columns: 14px minmax(0, 1fr); gap: 4px 10px; align-items: baseline; font-size: 13px; }
+.criteria-list .criterion.is-other { grid-template-columns: 96px minmax(0, 1fr); }
+.criteria-list .criterion-state { display: inline-flex; align-items: baseline; gap: 6px; width: auto; color: var(--muted); }
+.criteria-list .criterion-state .icon { flex: none; width: 14px; height: 14px; transform: translateY(2px); }
+.icon--untasked { stroke-dasharray: 2.75; }
 .criteria-list :is(.is-proven, .is-built) > .criterion-state { color: var(--done); }
 .criteria-list .is-work > .criterion-state { color: var(--signal); }
 .criterion-words { display: grid; gap: 2px; min-width: 0; }
@@ -1627,7 +1627,7 @@ svg[id^="diagram-"] .label { display: revert; gap: normal; color: inherit; font-
   .criteria-group > summary { grid-template-columns: auto minmax(0, 1fr); }
   .criteria-group > summary > :is(.criteria-count, .segments) { grid-column: 2; }
   .criteria-group-body { padding-left: 0; }
-  .criteria-list .criterion { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .criteria-list .criterion.is-other { grid-template-columns: minmax(0, 1fr); gap: 2px; }
   .token-totals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .share { display: none; }
   .tokens-table .span, .tokens-table .model { display: block; margin-left: 0; }

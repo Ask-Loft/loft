@@ -77,6 +77,16 @@ test('a task that serves a Feature builds each criterion under it that the list 
   assert.ok(!rowOf(list, SECOND), 'the criteria of a Feature served are listed where the spec diff changes them');
 });
 
+test('each node of the list with no label yet stands after the slot for one, its kind’s prefix: a Feature, a Requirement and a criterion', () => {
+  const made = building({ store: ['active', [NODES.feature]] });
+  made.assembly.nodes = [NODES.feature, NODES.requirement, NODES.criterion].map((node) => ({ ...node, label: null }));
+  const slots = [...listOf(adding(made, NODES.criterion)).querySelectorAll('.label-slot')];
+  assert.deepEqual(slots.map((slot) => slot.textContent), ['F', 'RQ', 'AC']);
+  const words = listOf(adding(building({ store: ['dropped', []] }), NODES.criterion)).querySelector('.criterion-words');
+  assert.deepEqual([...words.children].map((part) => part.textContent.trim()), ['ACCriterion, no label yet An import keeps empty shelves.'], 'on the line of its name');
+  assert.ok(![...listOf(building({ store: ['active', [SECOND]] })).querySelectorAll('.criteria-group-name')].some((name) => name.querySelector('.label-slot')), 'a Feature with a label has none');
+});
+
 test('each task is listed once, at the node it serves', () => {
   const list = listOf(building({ store: ['done', [NODES.feature]], importing: ['done', [NODES.requirement]], sync: ['done', [NODES.criterion]] }));
   assert.deepEqual([NODES.feature, NODES.requirement, NODES.criterion, SECOND].map((node) => listedAt(list, node)), [['Store the shelf'], ['Import a shelf'], ['Sync shelves'], []]);
@@ -90,6 +100,24 @@ test('a criterion reads as built once each task that builds it is done, as in wo
     ['Built', 'In work', 'In work', 'Planned'],
   );
   assert.equal(standing(listOf(adding(building({ store: ['done', [NODES.criterion]] }), NODES.criterion, ELSEWHERE)), ELSEWHERE), 'No task yet');
+});
+
+test('how far a criterion is stands as an icon of its own, its word given on hover and to a reader', () => {
+  const state = (list, node) => rowOf(list, node).querySelector('.criterion-state');
+  const proven = building({ store: ['done', [NODES.criterion]] });
+  proven.assembly.qa.proof.criteria = [{ key: NODES.criterion.key, passes: true }];
+  const shown = [
+    state(listOf(proven), NODES.criterion),
+    state(listOf(building({ store: ['done', [NODES.criterion]] })), NODES.criterion),
+    state(listOf(building({ store: ['active', [NODES.criterion]] })), NODES.criterion),
+    state(listOf(building({ store: ['open', [NODES.criterion]] })), NODES.criterion),
+    state(listOf(adding(building({ store: ['done', [NODES.criterion]] }), NODES.criterion, ELSEWHERE)), ELSEWHERE),
+  ];
+  assert.deepEqual(shown.map((each) => each.title), ['Proven', 'Built', 'In work', 'Planned', 'No task yet']);
+  assert.ok(shown.every((each) => each.querySelector('.sr-only').textContent === each.title));
+  const icons = shown.map((each) => each.querySelector('.icon').getAttribute('class'));
+  assert.equal(new Set(icons).size, 5, 'none shares its icon with another');
+  assert.equal(icons[4], 'icon icon--untasked');
 });
 
 test('a dropped task builds nothing', () => {
