@@ -137,11 +137,11 @@ pub fn write(
     write_with(log, inputs, context, reports, &Facts::default())
 }
 
-/// Writes a batch as [`write`] does, with what the caller learned for an Assembly.
+/// Writes a batch as [`write()`] does, with what the caller learned for an Assembly.
 ///
 /// # Errors
 ///
-/// As [`write`].
+/// As [`write()`].
 pub fn write_with(
     log: &mut YardLog,
     inputs: &[Input],
