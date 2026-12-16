@@ -23,7 +23,7 @@ requirements:
       - key: 01a23bef-c2ad-71e0-9353-cd5956f5c74a
         name: "The breakdown by spec node gives each node of the spec diff that a task serves, by its label or by its kind's label prefix in a dashed slot where it has none, and says that a node's tokens are shared with the other nodes its tasks serve, so the nodes' sums are not added up."
       - key: 01a279d6-a630-754b-bfcc-f55d77538afa
-        name: "Picking a node in the breakdown by spec node shows the spec diff's card, with the node's row under its Feature and its Requirement in view and marked."
+        name: "Picking a node in the breakdown by spec node shows the spec diff's card, with the node's row under its Feature and its Requirement in view and lit."
       - key: 01a23bef-c2ad-71e0-9353-cd5a400b3514
         name: "The breakdown by agent gives the main agent and each subagent apart, each subagent by its id and type, each with its host, its provider and its model."
       - key: 01a23bef-c2ad-71e0-9353-cd5b978d411f
