@@ -30,19 +30,21 @@ requirements:
       shall: "show below the intent the spec diff that serves the gate spec approved, once the agent has sent it."
     criteria:
       - key: 01a273c2-c8a8-77df-a664-cb8fe784d1e6
-        name: "The spec diff opens to the words the agent sent it with, the base revision and commit it is compared with, and the number of nodes it adds, changes and removes in all."
+        name: "The spec diff opens to the words the agent sent it with, the base revision and commit it is compared with, the note the agent wrote on its view, and the number of nodes it adds, changes and removes."
       - key: 01a2377e-15f0-72f6-894d-85c1939a0033
-        name: "The spec diff shows the nodes it adds, changes and removes, each marked by its kind and its label."
+        name: "The spec diff shows the nodes it adds, changes and removes, each marked by its kind and its label, or by the slot for a label where it is not removed and has none yet."
       - key: 01a23bef-c2ad-71e0-9353-cd4561867ed8
         name: "The spec diff shows its blast radius apart: the nodes of the base revision it changes or removes, each decision it supersedes with the decision that supersedes it, and each decision it retires."
       - key: 01a2377e-15f0-72f6-894d-85c267fdd52d
-        name: "The spec diff shows, for each kind of node, the number it adds, changes and removes."
+        name: "The numbers of nodes the spec diff adds, changes and removes are each given once, in all and then for each kind of node."
       - key: 01a2377e-15f0-72f6-894d-85c3e9837a8c
         name: "A spec diff sent and not decided shows the controls to approve or reject it."
       - key: 01a23bef-c2ad-71e0-9353-cd467de1b5fe
         name: "An approved spec diff names the state root and the commit that pin it."
       - key: 01a23bef-c2ad-71e0-9353-cd47984e4329
-        name: "Each earlier version of the spec diff is offered after it, with its outcome, and an approved spec diff after the first shows the nodes it holds that the first did not."
+        name: "Each earlier version of the spec diff is offered after it, whichever block the agent sent it as, with its outcome and the reason of a rejection, and an approved spec diff after the first shows the nodes it holds that the first did not."
+      - key: 01a27ff4-b3bf-7250-a1d6-8b23272d3a80
+        name: "An earlier version of the intent or of the spec diff that the agent withdrew before the person decided it says that the agent withdrew it."
   - key: 01a23bef-c2ad-71e0-9353-cd48ce3c5cbb
     statement:
       form: ubiquitous
@@ -131,7 +133,7 @@ requirements:
       - key: 01a27fdd-c9f3-76bc-9609-7214b9284278
         name: "Each decision lists the spec nodes it bears on, a row for each."
       - key: 01a27fdd-c9f3-76bc-9609-7215e89e002c
-        name: "A spec node with no label yet that a decision or a task names shows the colored square of its kind, then its kind's label prefix in a dashed slot where its label would be."
+        name: "A spec node with no label yet that a decision, a task or the spec diff's card names shows the colored square of its kind, then its kind's label prefix in a dashed slot where its label would be."
       - key: 01a2377e-15f0-72f6-894d-85c619ae5354
         name: "Each question the station asked, once answered, is drawn as the decision it became, then a fold headed by its prompt and by its answer marked with a check."
       - key: 01a27fdd-c9f3-76bc-9609-7216057b19df
