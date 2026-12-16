@@ -21,6 +21,8 @@ requirements:
         name: "Where a task serves a Requirement, the list holds each criterion of that Requirement, whether the spec diff changes it or not."
       - key: 01a27844-0bbd-71d0-ac13-34a002d15349
         name: "A criterion reads as built once every task that builds it is done, as in work while one of them is active or done and another is not, as planned while none of them has begun, and as with no task yet where none builds it."
+      - key: 01a27ff4-b3bf-7250-a1d6-8b22fde185af
+        name: "How far a criterion is stands before its label as an icon that no other state shares, which gives the state in words while the person points at it, and to a screen reader."
       - key: 01a27844-0bbd-71d0-ac13-34a1ce7b401b
         name: "A dropped task builds nothing."
       - key: 01a27844-0bbd-71d0-ac13-34a2dfe73351

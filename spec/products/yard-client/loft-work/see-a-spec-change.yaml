@@ -106,7 +106,7 @@ requirements:
       - key: 01a1a814-5ac4-7523-9962-5ad1ea6ba4e7
         name: "A `realizes`, `provides`, `requires` or decision subject edge is dashed and ends in an arrowhead, its kind named in a pill beside it."
       - key: 01a1a814-5ac4-7523-9962-5ad2905ffb74
-        name: "A legend above the diagram keys each change the diagram holds by its bar, with the number of boxes and panels of each."
+        name: "A legend above the diagram keys each kind of change by its bar, with the number of nodes and decisions that went through it, those within a folded Feature Group included."
       - key: 01a1a814-5ac4-7523-9962-5ad3b612d689
         name: "Pointing at a box outlines it and the boxes its edges join in action blue and draws those edges in action blue, and fades nothing."
       - key: 01a1a814-5ac4-7523-9962-5ad4d5b14101
@@ -126,7 +126,7 @@ requirements:
       shall: "show in the diff beneath the diagram the words of each added, changed and removed node and the subjects of each changed decision, with what was added and what was removed marked."
     criteria:
       - key: 01a1646f-546d-7042-befd-eac5a7afa6b1
-        name: "The diff lists every added, changed and removed node by its kind, its label and its name."
+        name: "The diff lists every added, changed and removed node by its kind, its label and its name, with its kind's label prefix in a dashed slot where an added or changed node has no label yet."
       - key: 01a1695a-dd72-7090-817b-abed3355eb7d
         name: "A node's words are a Requirement's statement, a criterion's name, a decision's title and outcome, and the name and body of any other node."
       - key: 01a1695a-dd72-7090-817b-abee85f754da
