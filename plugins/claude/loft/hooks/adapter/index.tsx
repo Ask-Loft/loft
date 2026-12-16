@@ -30,7 +30,7 @@ import { endAssigned } from './events/task-writes'
 import { argumentsOf, commandOf, specOf, TOOL_NAMES, type ToolName } from './tools'
 
 /** The plugin's version: the same as the `loft` it is released with (`tests/project/plugins/mod.rs`). */
-export const PLUGIN_VERSION = '2.4.4'
+export const PLUGIN_VERSION = '3.0.0-alpha.1'
 /** The oldest and the newest yard protocol this mod speaks. */
 export const PROTOCOLS = { oldest: 1, newest: 4 } as const
 
