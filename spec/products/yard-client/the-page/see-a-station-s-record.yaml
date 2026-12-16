@@ -85,19 +85,21 @@ requirements:
       shall: "show in a station's record the blocks of the station's stages in that cycle: its study, its questions and decisions, and what it sends for approval."
     criteria:
       - key: 01a2377e-15f0-72f6-894d-85c5cbe70a49
-        name: "The study counts the reads of code and of the specification, and lists each subagent run and each note."
+        name: "The study gives the count of the reads of code and that of the specification, each where it is more than zero, and lists each subagent run and each note in the order they began."
       - key: 01a26e6f-157b-732c-b566-1972a336eb2b
         name: "The station's blocks stand in one column across the record, with no list of stages beside them, and where the record holds more than one stage, each stage's blocks follow its title, its status and its owner."
       - key: 01a26e6f-157b-732c-b566-1973abd8c2d2
         name: "The study follows the station's blocks, headed by its name in small monospace capitals with its counts of reads beside it."
+      - key: 01a27fdd-c9f3-76bc-9609-720ef0f5c5e1
+        name: "A station's record whose stages hold no read, no subagent run and no note shows no study."
       - key: 01a26e6f-157b-732c-b566-197487272f84
-        name: "Each subagent run of the study gives its type, its agent, its host and when it started, and at its right how long it ran, or that it runs still."
+        name: "Each subagent run of the study gives its type, and at its right how long it ran, or an icon that turns while it runs and stands still where its session stopped before it ended."
+      - key: 01a27fdd-c9f3-76bc-9609-720fe369dbf4
+        name: "A subagent run of the study gives its agent, its host and when it started while the person points at it, and to a screen reader."
       - key: 01a26e6f-157b-732c-b566-19752b2af8b1
-        name: "Each note of the study is folded to its title until the person opens it, and opened shows its Markdown, its tone and who wrote it, its version and when."
+        name: "Each note of the study is folded to its title until the person opens it, and opened shows its tone, its Markdown and who wrote it, its version and when."
       - key: 01a26e6f-6d8f-73d7-a558-d4a4de1ee46a
         name: "A note drawn in the study is not drawn again among the station's blocks."
-      - key: 01a2377e-15f0-72f6-894d-85c619ae5354
-        name: "Each question the station asked, once answered, shows where it was asked, the roles it lists, who answered it and when, and the decision it became."
       - key: 01a2377e-15f0-72f6-894d-85c7e915dadf
         name: "Open questions are answered where they are asked, with one control that sends every answer."
       - key: 01a26e6f-157b-732c-b566-19763da9262b
@@ -106,14 +108,38 @@ requirements:
         name: "A question answered in the station's record shows neither where it was asked nor who wrote it while it waits."
       - key: 01a26e6f-157b-732c-b566-1977c13f0718
         name: "What the person chooses or types for a question in the station's record or in the panel of what waits is shown in the other at once."
-      - key: 01a23bef-c2ad-71e0-9353-cd4eca8950af
-        name: "Each decision shows who took it, the person or the agent with its model, and the spec nodes it bears on, by their labels where they have them."
       - key: 01a23bef-c2ad-71e0-9353-cd4f4231e213
         name: "Each version of a block sent for approval shows who approved or rejected it, when, and a rejection's reason."
       - key: 01a27d4d-a8b1-761d-bf3f-c364e9bff4d1
         name: "The record of a station the Assembly has not reached says so, and shows the blocks already written in the station's stages, such as the ship request and the delivery steps that QA writes for Ship."
       - key: 01a27d4d-a8b1-761d-bf3f-c365d8ea35d6
         name: "A station's first cycle shows the blocks written in the station's stages before it began, so that a delivery step written at QA stands in Ship's record before and after it is started."
+      - key: 01a27fdd-c9f3-76bc-9609-7210f28f69f0
+        name: "No band marks the blocks of a station's record that were written in plan or spec mode."
+      - key: 01a27fdd-c9f3-76bc-9609-7211fb8c8c65
+        name: "The blocks of a station's record leave out the view of the specification's change once the spec diff stands above the record."
+  - key: 01a27fdd-c9f3-76bc-9609-721285da3197
+    statement:
+      form: ubiquitous
+      system: "The page"
+      shall: "show in a station's record what was settled there: each decision, with who took it and when, and each answered question as the decision it became."
+    criteria:
+      - key: 01a23bef-c2ad-71e0-9353-cd4eca8950af
+        name: "Each decision gives after its title who took it, by an icon and the person's name, the word `agent` or the subagent's type, and when."
+      - key: 01a27fdd-c9f3-76bc-9609-72130930ee4d
+        name: "Pointing at who took a decision gives the agent's host and model, and pointing at its time gives who answered and on which channel, or where no question was asked, the version and who wrote it."
+      - key: 01a27fdd-c9f3-76bc-9609-7214b9284278
+        name: "Each decision lists the spec nodes it bears on, a row for each."
+      - key: 01a27fdd-c9f3-76bc-9609-7215e89e002c
+        name: "A spec node with no label yet that a decision or a task names shows the colored square of its kind, then its kind's label prefix in a dashed slot where its label would be."
+      - key: 01a2377e-15f0-72f6-894d-85c619ae5354
+        name: "Each question the station asked, once answered, is drawn as the decision it became, then a fold headed by its prompt and by its answer marked with a check."
+      - key: 01a27fdd-c9f3-76bc-9609-7216057b19df
+        name: "The fold of an answered question holds its context, its options, where it was asked, the roles it lists and who wrote it."
+      - key: 01a27fdd-c9f3-76bc-9609-72172f31bbda
+        name: "An answered question that became no decision is titled by its prompt, followed by who answered it and when, and its fold is headed by its answer alone."
+      - key: 01a27fdd-c9f3-76bc-9609-72183cc616b6
+        name: "An answered question whose decision was written again to settle another question is titled by the decision it had, struck through, beside an icon that leads to the decision that replaced it."
   - key: 01a2377e-15f0-72f6-894d-85c8f6e9c14d
     statement:
       form: ubiquitous
@@ -210,9 +236,9 @@ requirements:
       shall: "fold each decided document above the station's record, the intent and the spec diff, to its opening."
     criteria:
       - key: 01a23fe0-e125-71dd-b745-a67cdb12ee54
-        name: "A decided intent or spec diff shows a header line of its title, its state, when and who decided it, then only the opening of its words, fading out, above the control that shows the whole of it."
+        name: "A decided intent or spec diff shows a header line of its title, its state, when and who decided it and the control that shows the whole of it, then only the opening of its words, fading out."
       - key: 01a23fe0-e125-71dd-b745-a67d81702475
-        name: "The control reads Show the whole intent or Show the whole spec diff, and once the whole is shown, Show only its opening."
+        name: "The control is a chevron at the right end of the header line, which turns over once the whole is shown and gives Show the whole intent, Show the whole spec diff or Show only its opening while the person points at it, and to a screen reader."
       - key: 01a23fe0-e125-71dd-b745-a67e3fd73421
         name: "A document the person shows whole stays whole while the page draws again, until the next station picked."
       - key: 01a23fe0-e125-71dd-b745-a67f8f755db7
