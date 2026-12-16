@@ -72,12 +72,6 @@ impl Others {
         self.named.get(name).copied()
     }
 
-    /// The calls made of each tool, by its name.
-    #[must_use]
-    pub const fn tools(&self) -> &BTreeMap<String, u64> {
-        &self.tools
-    }
-
     /// Adds another request's, or another sum's, counts.
     pub fn add(&mut self, other: &Self) {
         for (name, value) in &other.named {

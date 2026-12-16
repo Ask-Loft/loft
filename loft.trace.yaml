@@ -30215,7 +30215,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/agents/stay_out.rs"
         name: "a_codex_worker_stops_at_its_session_s_end_after_the_tree_stops_using_loft"
-        body: 00b2acc272eefae7e07ef3c3a3a5ad0ab353374f85d68baf0f55dfcca54418b4
+        body: 099c0abb5371068f5e9e5a3e992f47d3b60d1448f442702604a115d44d52908e
   - node: 01a279ab-3c60-7602-9676-717affc0d579
     reviewed: ddb2a5079f4cbbc576b486c76670743f6986c926c344b7a11a51b7f61b100839
     tests:
