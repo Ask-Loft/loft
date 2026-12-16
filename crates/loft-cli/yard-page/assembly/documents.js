@@ -1,20 +1,20 @@
 // The two documents above every station's record, which the rest of the work answers to: the
 // Assembly's intent, in the state it has reached, and once the agent has sent it, the spec diff
-// that serves the gate spec approved, with its counts by kind, its blast radius apart, the state
+// that serves the gate spec approved, with its counts in all and by kind, its blast radius apart, the state
 // root and the commit that pin it, and each earlier version with its outcome. Each is a card headed
 // by a line of its title, its state, and when and who decided it. A document waiting on the person
 // is shown whole, the bar that approves or rejects it in place at its foot; the page starts no work.
 // A decided one shows its opening until the person shows the whole of it by the chevron at the end
 // of its header, which the page keeps until the next station picked.
 
-import { h, html } from '../dom.js';
+import { h, html, markdown } from '../dom.js';
 import { count, when, who } from '../format.js';
 import * as kept from '../drawing/kept.js';
-import { decidedVersions } from '../activity/yard-log.js';
 import { decisionBar } from '../activity/decision-bar.js';
 import { icon } from '../drawing/icons.js';
-import { gatedBlock, sentOf, specDiffShown, specDiffVersion, standingOf } from './records.js';
-import { loftView, named, tag } from '../loft/index.js';
+import { gatedBlock, sentOf, specDiffShown, specDiffVersion, standingOf, versionsFor } from './records.js';
+import { KIND_NAMES, KIND_PLURALS } from '../diagrams/spec-graph.js';
+import { loftView, named, slotted, tag } from '../loft/index.js';
 
 /**
  * @typedef {import('../activity/log.js').LogContext & { station?: string }} DocumentContext
@@ -196,22 +196,24 @@ export function verdictLine(decided) {
 }
 
 /**
- * Each version of `block` before its current one, the latest first, with its outcome.
- * @param {any} block
+ * Each version sent to reach `gate` before the current one, the latest first, with its outcome,
+ * whichever block it stood in.
+ * @param {any} log
+ * @param {string} gate
  * @param {string} what
  */
-export function earlierVersions(block, what) {
-  const earlier = decidedVersions(block).slice(1);
+function earlierVersions(log, gate, what) {
+  const earlier = versionsFor(log, gate).slice(1);
   if (!earlier.length) return null;
   return kept.details(
-    { path: `${block.key}/earlier`, open: false },
+    { path: `${gatedBlock(log, gate)?.key}/earlier`, open: false },
     { class: 'fold earlier-versions' },
     h('summary', {}, `${count(earlier.length, `earlier version`)} of the ${what}`),
     h(
       'ol',
       {},
-      earlier.map(({ version, decided }) =>
-        h('li', {}, h('span', { class: 'version-head' }, `Version ${version.number}, sent ${when(version.act.at)}: `), verdictLine(decided)),
+      earlier.map(({ number, version, decided, withdrawn }) =>
+        h('li', {}, h('span', { class: 'version-head' }, `Version ${number}, sent ${when(version.act.at)}: `), withdrawn ? h('span', { class: 'verdict is-none' }, 'withdrawn by the agent') : verdictLine(decided)),
       ),
     ),
   );
@@ -271,37 +273,19 @@ export function intentPanel(log, context) {
     state: decided ? decidedState(decided, 'Agreed') : waitingState(log, block),
     decided,
     words: [rejectedFor(decided), h('h3', { class: 'document-name' }, block.version.body.title), opening],
-    whole: [rest, earlierVersions(block, 'intent')],
+    whole: [rest, earlierVersions(log, 'intent-agreed', 'intent')],
     bar: decided ? null : decisionBar(log, block, context),
   });
 }
 
 /**
- * The counts by kind of a spec diff, as a table of what it adds, changes and removes.
- * @param {{ kind: string, added: number, changed: number, removed: number }[]} counts
- */
-function countsTable(counts) {
-  if (!counts.length) return null;
-  return h(
-    'table',
-    { class: 'spec-counts' },
-    h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, 'Kind'), ['Added', 'Changed', 'Removed'].map((word) => h('th', { scope: 'col', class: 'number' }, word)))),
-    h(
-      'tbody',
-      {},
-      counts.map((row) =>
-        h('tr', {}, h('th', { scope: 'row' }, row.kind), [row.added, row.changed, row.removed].map((n) => h('td', { class: 'number' }, String(n)))),
-      ),
-    ),
-  );
-}
-
-/**
- * A node of the specification as a list item: its kind, its label and its name.
+ * A node of the specification as a list item: its kind, its label and its name, which `name` draws
+ * with the slot for a label it has not got yet.
  * @param {{ key: string, kind?: string, label?: string | null, name?: string }} node
+ * @param {typeof slotted} [name]
  */
-function nodeItem(node) {
-  return h('li', { dataset: { key: node.key } }, node.kind ? h('span', { class: 'kind' }, node.kind) : null, ' ', named(node));
+function nodeItem(node, name = slotted) {
+  return h('li', { dataset: { key: node.key } }, node.kind ? h('span', { class: 'kind' }, node.kind) : null, ' ', name(node));
 }
 
 /**
@@ -311,15 +295,15 @@ function nodeItem(node) {
  */
 function blastRadius(radius) {
   const groups = [
-    ['Changes', radius.changed.map(nodeItem)],
-    ['Removes', radius.removed.map(nodeItem)],
+    ['Changes', radius.changed.map((node) => nodeItem(node))],
+    ['Removes', radius.removed.map((node) => nodeItem(node, named))],
     [
       'Supersedes',
       radius.superseded.map((decision) =>
         h('li', { dataset: { key: decision.key } }, named(decision), ', superseded by ', decision.by.label ? tag(decision.by.label) : h('code', {}, decision.by.key), decision.by.name ? ` ${decision.by.name}` : null),
       ),
     ],
-    ['Retires', radius.retired.map(nodeItem)],
+    ['Retires', radius.retired.map((node) => nodeItem(node))],
   ].filter(([, items]) => items.length);
   if (!groups.length) return h('p', { class: 'blast-radius is-empty' }, 'It changes nothing the base revision holds.');
   return h(
@@ -343,7 +327,7 @@ function growth(assembly) {
     'ol',
     { class: 'spec-growth', start: '2' },
     later.map((diff) =>
-      h('li', {}, `Approved again at ${String(diff.stateRoot).slice(0, 10)}, holding ${count(diff.grew?.length ?? 0, 'node')} the first did not`, diff.grew?.length ? h('ul', {}, diff.grew.map(nodeItem)) : null),
+      h('li', {}, `Approved again at ${String(diff.stateRoot).slice(0, 10)}, holding ${count(diff.grew?.length ?? 0, 'node')} the first did not`, diff.grew?.length ? h('ul', {}, diff.grew.map((/** @type {any} */ node) => nodeItem(node))) : null),
     ),
   );
 }
@@ -374,27 +358,46 @@ function compared(body) {
   return h('p', { class: 'document-compared' }, `Compared with ${revision}`, base.commit ? [' at ', h('code', {}, String(base.commit).slice(0, 10))] : null, '.');
 }
 
+/** The kinds in the order a count names them, from the widest to a decision. */
+const KIND_ORDER = Object.keys(KIND_NAMES);
+
 /**
- * How many nodes the spec diff adds, changes and removes in all, each a mark of its own.
+ * How many nodes the spec diff adds, changes and removes, each a mark of its own: in all, then for
+ * each kind. The marks take the colors of the diagram beneath, whose legend they are.
  * @param {any} diff
  */
 function tally(diff) {
   if (diff.unchanged) return h('p', { class: 'clean' }, 'It adds, changes and removes nothing.');
-  /** @param {'added' | 'changed' | 'removed'} change */
-  const sum = (change) => (diff.counts ?? []).reduce((/** @type {number} */ all, /** @type {any} */ row) => all + (row[change] ?? 0), 0);
+  const rows = [...(diff.counts ?? [])].sort((a, b) => KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind));
   const marks = /** @type {const} */ ([
     ['added', 'new'],
     ['changed', 'changed'],
     ['removed', 'removed'],
-  ]).flatMap(([change, word]) => (sum(change) ? [h('span', { class: ['tally', `tally--${change}`] }, `${sum(change)} ${word}`)] : []));
+  ]).flatMap(([change, word]) => {
+    const held = rows.filter((row) => row[change]);
+    if (!held.length) return [];
+    const sum = held.reduce((/** @type {number} */ all, row) => all + row[change], 0);
+    const kinds = held.map((row) => count(row[change], kindName(row.kind, KIND_NAMES), kindName(row.kind, KIND_PLURALS))).join(', ');
+    return [h('span', { class: ['tally', `tally--${change}`] }, h('strong', {}, `${sum} ${word}`), `: ${kinds}`)];
+  });
   return h('p', { class: 'spec-tally' }, marks);
 }
 
 /**
+ * A kind's name within a sentence, as `names` gives it.
+ * @param {string} kind
+ * @param {Record<string, string>} names
+ */
+function kindName(kind, names) {
+  return (names[kind] ?? kind).toLowerCase();
+}
+
+/**
  * The spec diff of `assembly`, once the agent has sent it for the gate spec approved: opened to the
- * words the agent sent it with, what it is compared with, how many nodes it adds, changes and
- * removes and how many criteria are built; then the criteria with the tasks that build them, its
- * counts by kind, its blast radius, its view, how it grew and its earlier versions.
+ * words the agent sent it with, what it is compared with, the agent's note on its view, how many
+ * nodes it adds, changes and removes, in all and by kind, and how many criteria are built; then the
+ * criteria with the tasks that build them, its blast radius, its view, how it grew and its earlier
+ * versions.
  * @param {any} log
  * @param {any} assembly
  * @param {DocumentContext & { links: import('./build/criteria.js').Links }} context
@@ -417,16 +420,15 @@ export function specDiffPanel(log, assembly, context) {
     standing,
     state: decided ? decidedState(decided, 'Approved') : waitingState(log, approval),
     decided,
-    words: [rejectedFor(decided), sent?.opening, sent?.rest, compared(version?.body), standing === 'approved' && diff.pinned ? pinned(diff) : null, tally(diff), links.tally()],
+    words: [rejectedFor(decided), sent?.opening, sent?.rest, compared(version?.body), version ? markdown(version.body.noteHtml, version.body.note, 'document-note') : null, standing === 'approved' && diff.pinned ? pinned(diff) : null, tally(diff), links.tally()],
     whole: [
       // Once tasks build it, how far they are comes first; before the plan, the change itself.
       links.tasked ? links.list() : null,
-      diff.unchanged ? null : countsTable(diff.counts),
       blastRadius(diff.blastRadius),
-      version ? loftView(version.body, { branch: log.yardLog?.branch, key: diff.view, beside: (entry) => links.built(entry.key) }) : null,
+      version ? loftView(version.body, { branch: log.yardLog?.branch, key: diff.view, tallied: true, beside: (entry) => links.built(entry.key) }) : null,
       links.tasked ? null : links.list(),
       growth(assembly),
-      earlierVersions(approval, 'spec diff'),
+      earlierVersions(log, 'spec-approved', 'spec diff'),
     ],
     bar: decided ? null : decisionBar(log, approval, context),
   });

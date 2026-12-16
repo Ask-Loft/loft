@@ -20,7 +20,7 @@ const VIEWS = {
 
 /**
  * @param {any} body the `loft` block's body
- * @param {{ branch?: string, key?: string, beside?: (entry: any) => HTMLElement | null }} [context]
+ * @param {{ branch?: string, key?: string, tallied?: boolean, beside?: (entry: any) => HTMLElement | null }} [context]
  */
 export function loftView(body, context = {}) {
   const draw = VIEWS[body.view];
@@ -85,23 +85,32 @@ export function named(node) {
  * as a Section has none, gets its square alone.
  * @param {string} kind
  */
-export function slot(kind) {
-  const name = KIND_NAMES[/** @type {keyof typeof KIND_NAMES} */ (kind)] ?? kind;
+function slot(kind) {
+  const name = KIND_NAMES[/** @type {keyof typeof KIND_NAMES} */ (kind)];
   const prefix = KIND_PREFIXES[/** @type {keyof typeof KIND_PREFIXES} */ (kind)];
   if (!prefix) return h('span', { class: 'label' }, h('span', { class: 'sr-only' }, name));
   return h('span', { class: ['label', `label--${prefix.toLowerCase()}`] }, h('span', { class: 'label-slot', 'aria-hidden': 'true' }, prefix), h('span', { class: 'sr-only' }, `${name}, no label yet`));
+}
+
+/**
+ * A node by its label, or the slot for one, and its name.
+ * @param {{ kind?: string, label?: string | null, name?: string, nameHtml?: string }} node
+ */
+export function slotted(node) {
+  return node.label || !node.kind || !(node.kind in KIND_NAMES) ? named(node) : [slot(node.kind), named(node)];
 }
 
 /** The chip of each change a node can have gone through, as Loft Web draws them. @type {Record<string, string>} */
 export const CHANGE_TONES = { added: 'new', changed: 'changed', removed: 'removed' };
 
 /**
- * A node in a list of changes: how it changed, its kind and its name.
+ * A node in a list of changes: how it changed, its kind, its label or the slot for one, and its
+ * name. A removed node gets no label any more, so it has no slot.
  * @param {{ change: string, kind: string, label?: string | null, name?: string }} node
  */
 export function changeItem(node) {
   const kind = node.kind === 'document' ? 'other document' : node.kind;
-  return h('li', {}, chip(node.change, CHANGE_TONES[node.change]), ' ', h('span', { class: 'kind' }, kind), ' ', named(node));
+  return h('li', {}, chip(node.change, CHANGE_TONES[node.change]), ' ', h('span', { class: 'kind' }, kind), ' ', node.change === 'removed' ? named(node) : slotted(node));
 }
 
 

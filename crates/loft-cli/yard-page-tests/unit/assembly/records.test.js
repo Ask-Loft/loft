@@ -199,12 +199,10 @@ test('each pick folds both documents to their openings again, whichever of them 
 test('the spec diff shows the nodes it adds, changes and removes by kind and label, and the number of each kind', () => {
   const made = delivered();
   const diff = view(made).shown.querySelector('.document.spec-diff');
-  assert.match(diff.querySelector('.loft-view--spec-change .change-tree li').textContent, /added criterion\s+An import keeps empty shelves\./, 'the pinned version of the view');
-  const rows = [...diff.querySelectorAll('.spec-counts tbody tr')].map((row) => [...row.children].map((cell) => cell.textContent));
-  assert.deepEqual(rows, [
-    ['feature', '1', '0', '0'],
-    ['criterion', '2', '1', '1'],
-  ]);
+  assert.match(diff.querySelector('.loft-view--spec-change .change-tree li').textContent, /added criterion .*no label yet\s+An import keeps empty shelves\./, 'the pinned version of the view');
+  assert.deepEqual([...diff.querySelectorAll('.spec-tally > .tally')].map((mark) => mark.textContent), ['3 new: 1 feature, 2 criteria', '1 changed: 1 criterion', '1 removed: 1 criterion']);
+  assert.ok(!diff.querySelector('.spec-legend, .loft-view .base'), 'given once, and not again by the view');
+  assert.equal(diff.querySelector('.change-tree > summary').textContent, 'Every change, node by node');
 });
 
 test('the spec diff shows its blast radius apart: what of the base it changes or removes, each decision it supersedes with its successor, and each it retires', () => {
@@ -238,7 +236,7 @@ test('the spec diff opens to the words the agent sent it with, the base revision
   );
   assert.equal(opening[0].textContent, 'See the diff, with the import.');
   assert.equal(opening[1].textContent, 'Compared with develop at 0123456789.');
-  assert.deepEqual([...opening[3].children].map((mark) => mark.textContent), ['3 new', '1 changed', '1 removed']);
+  assert.deepEqual([...opening[3].children].map((mark) => mark.textContent), ['3 new: 1 feature, 2 criteria', '1 changed: 1 criterion', '1 removed: 1 criterion']);
   made.blocks.spec.version.body.html = '<h2>The diff</h2><p>See the diff.</p><p>It keeps the import apart.</p>';
   const longer = view(made).shown.querySelector('.document.spec-diff .document-body');
   assert.equal(longer.querySelector('.document-words').textContent, 'The diffSee the diff.', 'only the first part opens it');
@@ -247,6 +245,15 @@ test('the spec diff opens to the words the agent sent it with, the base revision
   assert.ok(more.hasAttribute('inert'), 'the rest follows once the whole is shown');
   made.assembly.specDiff.unchanged = true;
   assert.equal(view(made).shown.querySelector('.document.spec-diff .clean').textContent, 'It adds, changes and removes nothing.');
+});
+
+test('the spec diff gives the note the agent wrote on its view beneath what it is compared with', () => {
+  const made = delivered();
+  const note = () => view(made).shown.querySelector('.document.spec-diff .document-compared + .document-note');
+  assert.equal(note(), null);
+  for (const each of made.blocks.view.versions) each.body.noteHtml = '<p>The criteria are split.</p>';
+  assert.equal(note().textContent, 'The criteria are split.');
+  assert.ok(!note().closest('.document-whole'), 'in the opening');
 });
 
 test('an approved spec diff names the state root and the commit that pin it', () => {
@@ -263,7 +270,42 @@ test('each earlier version of the spec diff is offered with its outcome, and one
   assert.match(diff.querySelector('details.earlier-versions li').textContent, /^Version 1, sent .*: Approved by Ada Reader, /);
   const grew = diff.querySelector('.spec-growth > li');
   assert.match(grew.textContent, /^Approved again at f00dfeed01, holding 1 node the first did not/);
-  assert.match(grew.querySelector('ul').textContent, /criterion\s+An import keeps empty shelves\./);
+  assert.equal(grew.querySelector('li .label-slot').textContent, 'AC', 'with the slot for its label');
+  assert.match(grew.querySelector('ul').textContent, /An import keeps empty shelves\./);
+});
+
+test('a spec diff rejected and sent again as another block stays among the earlier versions, with the reason it was rejected for', () => {
+  const made = delivered();
+  const { spec } = made.blocks;
+  const stage = Object.values(made.stages).find((each) => each.blocks.includes(spec));
+  const again = { ...spec, id: 'spec-again', key: 'k-spec-again', outcome: undefined, responses: [] };
+  again.version = { ...spec.version, key: 'v-spec-again', number: 1, act: { ...spec.version.act, at: T('12:10'), revision: 40 } };
+  again.versions = [again.version];
+  const reason = 'The criteria hold more than one outcome.';
+  spec.outcome = { ...spec.responses.at(-1), verdict: 'rejected', reason };
+  spec.responses = [spec.responses[0], spec.outcome];
+  stage.blocks.push(again);
+  waitOn(made, again, T('12:10'));
+  const earlier = view(made).shown.querySelector('.document.spec-diff details.earlier-versions');
+  assert.equal(earlier.querySelector('summary').textContent, '2 earlier versions of the spec diff');
+  const [last, first] = earlier.querySelectorAll('li');
+  assert.match(last.textContent, /^Version 2, sent .*: Rejected by Ada Reader, /);
+  assert.equal(last.querySelector('q').textContent, reason);
+  assert.match(first.textContent, /^Version 1, sent .*: Approved by /);
+});
+
+test('an earlier version the agent withdrew before the person decided it says so, and one sent again after that does not', () => {
+  const made = delivered();
+  const { spec } = made.blocks;
+  spec.responses = [spec.responses[1]];
+  const sent = made.log.sent.find((each) => each.blocks.includes(spec.key));
+  const words = () => view(made).shown.querySelector('.document.spec-diff .earlier-versions li').textContent;
+  assert.match(words(), /^Version 1, sent .*: not decided$/);
+  const answered = sent.changes[1];
+  sent.changes[1] = { ...answered, what: 'withdrawn' };
+  assert.match(words(), /^Version 1, sent .*: withdrawn by the agent$/);
+  made.log.sent.splice(made.log.sent.indexOf(sent) + 1, 0, { ...sent, key: 'sent-again', changes: [{ what: 'sent', act: { ...sent.changes[0].act, revision: 12 } }] });
+  assert.match(words(), /: not decided$/);
 });
 
 test('a cycle that ended by a gate names the gate, who passed it and when', () => {

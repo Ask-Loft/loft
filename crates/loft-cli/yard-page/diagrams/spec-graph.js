@@ -33,6 +33,21 @@ export const KIND_NAMES = {
   decision: 'Decision',
 };
 
+/** Each kind's name for more than one of it, for a count. @type {Record<string, string>} */
+export const KIND_PLURALS = {
+  product: 'Products',
+  feature_group: 'Feature Groups',
+  feature: 'Features',
+  requirement: 'Requirements',
+  criterion: 'criteria',
+  component: 'Components',
+  constraint: 'constraints',
+  quality_attribute: 'quality attributes',
+  section: 'Sections',
+  interface: 'Interfaces',
+  decision: 'decisions',
+};
+
 /** Each kind's label prefix, for a box whose node has no label yet; a Section has none. */
 export const KIND_PREFIXES = {
   product: 'P',

@@ -5,21 +5,8 @@
 import { h } from '../dom.js';
 import { when } from '../format.js';
 import * as kept from '../drawing/kept.js';
+import { KIND_PLURALS } from '../diagrams/spec-graph.js';
 import { changeItem, chip } from './index.js';
-
-const KIND_NAMES = {
-  product: 'Products',
-  feature_group: 'Feature Groups',
-  feature: 'Features',
-  requirement: 'Requirements',
-  criterion: 'criteria',
-  component: 'Components',
-  constraint: 'constraints',
-  quality_attribute: 'quality attributes',
-  section: 'Sections',
-  interface: 'Interfaces',
-  decision: 'decisions',
-};
 
 /**
  * @param {any} report
@@ -64,7 +51,7 @@ export function publishView(report, body, context) {
           'p',
           { class: 'labels' },
           'Carrying a label: ',
-          labels.map(([kind, count], index) => [index ? ', ' : '', `${count} ${KIND_NAMES[kind] ?? kind}`]),
+          labels.map(([kind, count], index) => [index ? ', ' : '', `${count} ${KIND_PLURALS[kind] ?? kind}`]),
           '.',
         )
       : null,

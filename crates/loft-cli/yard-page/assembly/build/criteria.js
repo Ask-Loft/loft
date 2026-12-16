@@ -9,7 +9,7 @@ import { h } from '../../dom.js';
 import { count, ms } from '../../format.js';
 import * as kept from '../../drawing/kept.js';
 import { icon } from '../../drawing/icons.js';
-import { named, slot } from '../../loft/index.js';
+import { slotted } from '../../loft/index.js';
 import { specDiffShown, specDiffVersion } from '../records.js';
 import { segmentBar, segmentKey } from './bar.js';
 
@@ -41,8 +41,8 @@ const STANDINGS = [
   ['none', 'No task yet'],
 ];
 
-/** The icon of how far a criterion is. @type {Record<Standing, 'check' | 'spinner' | 'circle' | 'cross'>} */
-const STANDING_ICONS = { proven: 'check', built: 'check', work: 'spinner', planned: 'circle', none: 'circle' };
+/** The icon of how far a criterion is, each its own, as it stands without its word. @type {Record<Standing, import('../../drawing/icons.js').IconName>} */
+const STANDING_ICONS = { proven: 'shipped', built: 'check', work: 'spinner', planned: 'circle', none: 'untasked' };
 
 /** A label as the words of a plan or a task write it, with the handle of its document where it has one. */
 const LABEL = /\b(?:[a-z][\w-]*:)?[A-Z]{1,4}-\d+\b/g;
@@ -198,7 +198,7 @@ export function linksOf(log, assembly, { node: picked, onNode, onTask }) {
    * @param {Node} node
    */
   const node = (node) => {
-    const words = node.label || !node.kind ? named(node) : [slot(node.kind), named(node)];
+    const words = slotted(node);
     return rows && shown.has(node.key)
       ? h('button', { type: 'button', class: 'node-link', dataset: { node: node.key }, title: 'Show it in the spec diff', onclick: () => rows(node.key) }, words)
       : words;
@@ -221,9 +221,9 @@ export function linksOf(log, assembly, { node: picked, onNode, onTask }) {
    */
   const criterion = (node) => {
     const tasks = criteria.get(node.key)?.closest ?? [];
-    if (!tasks.length || !onTask) return named(node);
+    if (!tasks.length || !onTask) return slotted(node);
     const task = leading(tasks);
-    return h('button', { type: 'button', class: 'criterion-link', dataset: { task: task.key }, title: `Show the task that builds it: ${task.version.body.title}`, onclick: () => onTask(task.key) }, named(node));
+    return h('button', { type: 'button', class: 'criterion-link', dataset: { task: task.key }, title: `Show the task that builds it: ${task.version.body.title}`, onclick: () => onTask(task.key) }, slotted(node));
   };
 
   /** Marks the row of `key` where it is the one picked. @param {string} key */
@@ -239,8 +239,8 @@ export function linksOf(log, assembly, { node: picked, onNode, onTask }) {
     return h(
       'li',
       { class: ['criterion', `is-${standing}`, marked(node.key)], id: `node-${node.key}`, dataset: { key: node.key } },
-      h('span', { class: 'criterion-state' }, icon(STANDING_ICONS[standing]), word),
-      h('div', { class: 'criterion-words' }, criterion(node), taskLinks(own)),
+      h('span', { class: 'criterion-state', title: word }, icon(STANDING_ICONS[standing]), h('span', { class: 'sr-only' }, word)),
+      h('div', { class: 'criterion-words' }, h('span', {}, criterion(node)), taskLinks(own)),
     );
   };
 
@@ -248,7 +248,7 @@ export function linksOf(log, assembly, { node: picked, onNode, onTask }) {
   const partRow = ({ node, criteria }) => {
     const rows = criteria.length ? h('ul', { class: 'criteria', parts: true }, criteria.map(criterionRow)) : null;
     if (!node) return rows;
-    return h('section', { class: ['criteria-part', marked(node.key)], id: `node-${node.key}`, dataset: { key: node.key }, parts: true }, h('h4', {}, named(node)), taskLinks(serving.get(node.key) ?? []), rows);
+    return h('section', { class: ['criteria-part', marked(node.key)], id: `node-${node.key}`, dataset: { key: node.key }, parts: true }, h('h4', {}, slotted(node)), taskLinks(serving.get(node.key) ?? []), rows);
   };
 
   /** @param {[string, Group]} group */
@@ -258,14 +258,14 @@ export function linksOf(log, assembly, { node: picked, onNode, onTask }) {
     return kept.details(
       { path: foldOf(at), open: groups.size === 1 },
       { class: ['fold', 'criteria-group', node ? marked(node.key) : null], id: node ? `node-${node.key}` : null, parts: true },
-      h('summary', {}, h('span', { class: 'criteria-group-name' }, node ? named(node) : 'Other nodes'), its.length ? h('span', { class: 'criteria-count' }, words) : null, segmentBar(counts, words)),
+      h('summary', {}, h('span', { class: 'criteria-group-name' }, node ? slotted(node) : 'Other nodes'), its.length ? h('span', { class: 'criteria-count' }, words) : null, segmentBar(counts, words)),
       h(
         'div',
         { class: 'criteria-group-body', parts: true },
         node ? taskLinks(serving.get(node.key) ?? []) : null,
         [...parts.values()].map(partRow),
         others.length
-          ? h('ul', { class: 'criteria', parts: true }, others.map((each) => h('li', { class: ['criterion', marked(each.key)], id: `node-${each.key}`, dataset: { key: each.key } }, h('span', { class: 'criterion-state' }, each.kind ?? ''), h('div', { class: 'criterion-words' }, named(each), taskLinks(serving.get(each.key) ?? [])))))
+          ? h('ul', { class: 'criteria', parts: true }, others.map((each) => h('li', { class: ['criterion', 'is-other', marked(each.key)], id: `node-${each.key}`, dataset: { key: each.key } }, h('span', { class: 'criterion-state' }, each.kind ?? ''), h('div', { class: 'criterion-words' }, h('span', {}, slotted(each)), taskLinks(serving.get(each.key) ?? [])))))
           : null,
       ),
     );

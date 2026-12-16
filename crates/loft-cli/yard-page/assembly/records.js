@@ -24,6 +24,46 @@ export function gatedBlock(log, gate) {
 }
 
 /**
+ * Each version of the blocks written to reach `gate`, the latest first, numbered through them all
+ * in the order they were written, with the verdict on it, or that the agent withdrew it. An agent
+ * that is rejected may revise its block or write another, so a round may stand in either.
+ * @param {any} log
+ * @param {string} gate
+ * @returns {{ number: number, version: any, decided?: any, withdrawn: boolean }[]}
+ */
+export function versionsFor(log, gate) {
+  return [...blocksByKey(log).values()]
+    .filter((block) => block.version?.body?.gate === gate)
+    .flatMap((block) => {
+      const versions = decidedVersions(block).reverse();
+      return versions.map((each, index) => ({ ...each, withdrawn: !each.decided && withdrawnIn(log, block, each.version, versions[index + 1]?.version) }));
+    })
+    .map((each, index) => ({ ...each, number: index + 1 }))
+    .reverse();
+}
+
+/**
+ * Whether the agent withdrew what it sent last while `block` stood at `version`, before it wrote
+ * the version `next`.
+ * @param {any} log
+ * @param {Block} block
+ * @param {any} version
+ * @param {any} [next]
+ */
+function withdrawnIn(log, block, version, next) {
+  const from = version.act?.revision ?? 0;
+  const to = next?.act?.revision ?? Infinity;
+  const last = (log.sent ?? [])
+    .filter((/** @type {any} */ submission) => submission.blocks.includes(block.key))
+    .filter((/** @type {any} */ submission) => {
+      const sent = submission.changes?.find((/** @type {any} */ change) => change.what === 'sent')?.act.revision ?? -1;
+      return sent >= from && sent < to;
+    })
+    .at(-1);
+  return Boolean(last?.changes.some((/** @type {any} */ change) => change.what === 'withdrawn'));
+}
+
+/**
  * Each version of a block sent to reach `gate`, in the order they were sent, with the verdict on
  * it: the version its block stood at when the submission was sent, which may follow drafts the
  * agent never sent.
