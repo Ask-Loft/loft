@@ -284,8 +284,10 @@ impl Batches {
         if let Some(code) = named(&self.put_off) {
             return outcome(&key, "later", Some(&code));
         }
-        if !is_version(&record) {
-            return outcome(&key, "refused", Some("invalid_record"));
+        match kind_of(&record) {
+            Kind::Taken => {}
+            Kind::Lacking => return outcome(&key, "refused", Some("invalid_record")),
+            Kind::Unknown => return outcome(&key, "later", Some("unknown_record")),
         }
         let mut stored = self.stored.lock().unwrap_or_else(PoisonError::into_inner);
         match stored.iter().find(|held| version_key(held) == Some(&key)) {
@@ -345,11 +347,29 @@ fn records(body: &[u8]) -> Option<Vec<Value>> {
     readable.then(|| records.clone())
 }
 
-/// Whether `record` is a record of a batch of versions: a version, of a Yard Log, as an object.
-fn is_version(record: &Value) -> bool {
-    record.get("record").and_then(Value::as_str) == Some("version")
-        && record.get("yardLog").and_then(Value::as_str).is_some()
-        && record.get("version").is_some_and(Value::is_object)
+/// What a record is by its `record`: a version of a block or of a session file that holds the
+/// fields of its kind, one that lacks a field of its kind, or a kind the simulator does not know.
+enum Kind {
+    Taken,
+    Lacking,
+    Unknown,
+}
+
+fn kind_of(record: &Value) -> Kind {
+    let text = |name: &str| record.get(name).is_some_and(Value::is_string);
+    let version = record.get("version").filter(|version| version.is_object());
+    let taken = match record.get("record").and_then(Value::as_str) {
+        Some("version") => text("yardLog") && version.is_some(),
+        Some("session") => {
+            text("yardLog")
+                && text("session")
+                && text("kind")
+                && version.is_some_and(|version| version.get("contents").is_some())
+        }
+        Some(_) => return Kind::Unknown,
+        None => false,
+    };
+    if taken { Kind::Taken } else { Kind::Lacking }
 }
 
 /// The key of a record's version.
