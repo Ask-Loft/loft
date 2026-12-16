@@ -4,7 +4,7 @@ name: "Keep the branch's position in git"
 body: |
   Beside its stages and its session files, each branch's Yard Log keeps where the branch stood in git when Yard Log was last written: the commit its head named, the base branch Yard Log is merged into, and the commit where the two parted. It lies in `.yard/<branch>/git.yaml`, so that the folder, git and, in connected mode, Yard Server hold the same file, and a reader of Yard Log can tell which code each stage was written beside.
 
-  The file describes the moment of the last write, not the commit that holds it: a commit of `.yard/` moves the head, and the next write records the new one. Yard Log is written dozens of times between two commits, so the file is saved again only when the position it holds has changed, and a write that finds git where the file says it was leaves the file alone.
+  The file describes the moment of the last write, not the commit that holds it: a commit of `.yard/` moves the head, and the next write records the new one. Yard Log is written dozens of times between two commits, so the file is saved again only when the position it holds has changed, and a write that finds git where the file says it was leaves the file alone. A branch with no commit yet has no position, and its Yard Log keeps no file until the first write after its first commit.
 
   Only a write of the Yard Log of the branch the worktree is on knows that branch's position. Another branch's Yard Log in the worktree, which a merge brought in or which a publish is recorded into after its merge, keeps the file it came with.
 tags:
@@ -22,7 +22,9 @@ requirements:
       shall: "save `.yard/<branch>/git.yaml` holding that position, in the same journaled save as the rest of the write."
     criteria:
       - key: 01a27faa-6a6f-7318-bcf5-2eed6bd428d4
-        name: "The write that opens Yard Log saves its `git.yaml`."
+        name: "The write that opens Yard Log on a branch with a commit saves its `git.yaml`."
+      - key: 01a27fb7-886a-720a-9805-6e7f5be2f745
+        name: "A write on a branch with no commit yet saves no `git.yaml`."
       - key: 01a27faa-6a6f-7318-bcf5-2eee25725353
         name: "A write after a commit on the branch saves `git.yaml` with the new head."
       - key: 01a27faa-6a6f-7318-bcf5-2eef70fbf70a
@@ -45,8 +47,6 @@ requirements:
     criteria:
       - key: 01a27faa-6a6f-7318-bcf5-2ef6b756ea0f
         name: "`head` and `mergeBase` are full commit ids."
-      - key: 01a27faa-6a6f-7318-bcf5-2ef74d9a7db8
-        name: "On a branch with no commit yet, `head` and `mergeBase` are written `null`."
       - key: 01a27faa-6a6f-7318-bcf5-2ef8519fd554
         name: "Where `base` names nothing git resolves, or shares no history with `head`, `mergeBase` is written `null`."
       - key: 01a27faa-6a6f-7318-bcf5-2ef9f5f79f32
