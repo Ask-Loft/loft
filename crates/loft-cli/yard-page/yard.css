@@ -220,6 +220,7 @@ code.color { box-shadow: inset 0 0 0 1px var(--line); font-variant-numeric: tabu
 .label--adr { --kind: var(--rail); }
 .label--new { padding: 0 6px; border: 1px dashed var(--new); color: var(--new); }
 .label--new::before { content: none; }
+.label-slot { padding: 0 4px; border: 1px dashed var(--rail); line-height: calc(1.6em - 2px); }
 button { font: inherit; }
 :focus-visible { outline: 3px solid var(--signal); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) {
@@ -529,9 +530,9 @@ button { font: inherit; }
 .station-state { position: relative; display: block; color: var(--muted); font-weight: 600; letter-spacing: 0; }
 .station-state:has(> .icon) { display: inline-flex; align-items: center; align-self: center; gap: 6px; }
 .station-state .icon { width: 16px; height: 16px; }
-.station-state .icon--working { stroke-width: 1.75; transform-origin: center; }
-.station-state .icon--working path:first-child { opacity: 0.22; }
-.station-state.is-turning .icon--working { animation: spin 1.2s linear infinite; }
+:is(.station-state, .run-length) .icon--working { stroke-width: 1.75; transform-origin: center; }
+:is(.station-state, .run-length) .icon--working path:first-child { opacity: 0.22; }
+:is(.station-state, .run-length).is-turning .icon--working { animation: spin 1.2s linear infinite; }
 .station-state::first-letter { text-transform: uppercase; }
 .station-state.state--done { color: var(--body); }
 .station-state:is(.state--at-work, .state--waits-on-you) { color: var(--signal); }
@@ -706,10 +707,13 @@ body:has(.modal--docked[open]) :is(.main:not(:has(> .view--timeline)), .stage-li
 /* The blocks. */
 
 .block { border-top: 1px solid var(--line); padding: 14px 14px 14px 16px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; position: relative; }
-.block.is-new { box-shadow: inset 3px 0 0 var(--new); }
 .block.is-picked { background: var(--mist); box-shadow: inset 3px 0 0 var(--signal); }
 .block.is-waiting { background: var(--wait-soft); box-shadow: inset 3px 0 0 var(--wait); }
-.new-mark { font-size: 12px; font-weight: 700; color: var(--new); }
+/* What is new since the person's last visit: a star in the block's corner, its head clear of it. */
+.new-mark { position: absolute; top: 18px; right: 14px; display: grid; color: var(--new); }
+.new-mark .icon { fill: currentColor; }
+.block:has(> .new-mark) > :first-child:not(.question-card), .block:has(> .new-mark) > .question-card > .question-head { padding-right: 24px; }
+.block.is-answered-here > .new-mark { top: 20px; }
 .block-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
 .block-head h4 { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
 /* A kind of block, or of node, as the website marks the context of a section. */
@@ -882,8 +886,10 @@ textarea:focus { border-color: var(--signal); }
 .tally--added { border-left-color: var(--change-added); }
 .tally--changed { border-left-color: var(--change-changed); }
 .tally--removed { border-left-color: var(--change-removed); }
-.document-foot { padding: 10px 16px; border-top: 1px solid var(--line); }
-.document-toggle { font-size: 14px; font-weight: 600; text-decoration: none; }
+.document-toggle { display: grid; place-items: center; align-self: center; width: 28px; height: 28px; margin: -4px -6px -4px auto; padding: 0; border: 0; background: none; color: var(--muted); cursor: pointer; }
+.document-toggle:hover { background: var(--mist); color: var(--signal); }
+.document-toggle .icon { width: 16px; height: 16px; transition: transform 120ms; }
+.document-toggle[aria-expanded="true"] .icon { transform: rotate(180deg); }
 .document > .decision-bar { max-width: none; border-left: 0; padding: 14px 16px; }
 /* The bar that decides a block of an Assembly where its record shows it, in the band of what waits
    on the person; its rejection opens in its place. */
@@ -931,35 +937,33 @@ textarea:focus { border-color: var(--signal); }
 /* What a block of an Assembly shows beside its own: where it was asked, who took it, what it bears on. */
 .assembly-marks { margin: 6px 0 0; font-size: 13px; color: var(--muted); }
 .assembly-marks p { margin: 0; }
-.assembly-marks .became { color: var(--ink); font-weight: 600; }
 /* The study beneath a station's blocks: its name in small capitals and its reads, then a row for
    each subagent run with a magnifier and how long it ran at its right, and each note folded to its
-   title after a pencil, its title in action blue while open. */
+   title after a pencil. */
 .station-part h3 { margin: 0; font-size: 15px; }
 /* A station's record keeps one left edge for what its blocks and its study say, 34 pixels in; a
    decision's number and a study row's icon stand in the gutter before it. */
 .station-record { --record-edge: 34px; }
-.study { display: grid; gap: 6px; min-width: 0; padding: 12px 0 14px; border-bottom: 1px solid var(--line); font-size: 14px; }
-.study-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding-left: var(--record-edge, 52px); }
+.study { display: grid; gap: 6px; min-width: 0; padding: 14px 0 12px; border-bottom: 1px solid var(--line); }
+.study-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; padding-left: var(--record-edge); }
 .study-label { font-family: var(--mono); font-size: 11px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
-.study-reads { font-size: 13px; color: var(--muted); }
-.study > .empty { padding-left: var(--record-edge, 52px); font-size: 13px; color: var(--muted); }
-.study ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
-.study li { display: grid; grid-template-columns: var(--record-edge, 52px) minmax(0, 1fr); align-items: baseline; }
-.study-run { grid-template-columns: var(--record-edge, 52px) minmax(0, 1fr) auto; }
-.study li > .icon { justify-self: start; margin-left: 4px; color: var(--muted); align-self: center; }
-.study-runs .study-run { gap: 0 12px; }
+.study-reads { font-size: 13.5px; line-height: 20px; color: var(--muted); }
+.study-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.study-rows > li { display: grid; grid-template-columns: var(--record-edge) minmax(0, 1fr) auto; align-items: start; color: var(--body); font-size: 14.5px; line-height: 24px; }
+.study-rows > li > .icon { margin: 5px 0 0 4px; color: var(--muted); }
+.run-what { width: fit-content; }
 .run-what strong { color: var(--ink); font-weight: 600; }
-.run-what { color: var(--body); }
-.run-what code { font-family: var(--mono); font-size: 12px; }
-.run-length { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
-.study-notes li > .icon { align-self: start; margin-top: 4px; }
-.note-fold > summary { cursor: pointer; color: var(--ink); font-size: 14px; font-weight: 600; }
+.run-length { display: inline-flex; align-items: center; height: 24px; margin-left: 10px; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.run-length .icon { color: var(--signal); }
+.study .new-mark { position: static; height: 24px; margin-left: 10px; place-items: center; }
+.note-fold { min-width: 0; }
+.note-fold > summary { width: fit-content; cursor: pointer; color: var(--ink); font-weight: 600; }
+.note-fold > summary:hover { color: var(--signal); }
 .note-fold > summary .tone-word { margin-left: 8px; }
-.note-fold[open] > summary { color: var(--signal); }
-.note-body { display: grid; gap: 8px; padding: 6px 0 10px 16px; }
-.note-body .prose > :not(.table-wrap, pre) { max-width: 75ch; }
-.note-fold.is-new > summary { box-shadow: inset 3px 0 0 var(--new); padding-left: 6px; }
+.note-fold:not([open]) > summary .tone-word { display: none; }
+.note-body .prose > ul { list-style: disc; }
+.note-body { display: grid; gap: 8px; padding: 2px 0 8px; }
+.note-body .prose > :not(.table-wrap, pre) { max-width: 78ch; }
 /* A station's blocks in one column across its record, each stage after its head where the record
    holds more than one; a question answered there drawn as its form, unmarked by the band of what
    waits, which its station's state names already. */
@@ -971,8 +975,40 @@ textarea:focus { border-color: var(--signal); }
 .column-stage > .goal { color: var(--body); max-width: 75ch; }
 .station-column .block { padding-left: var(--record-edge); }
 .station-column .decision-line > .decision-number { left: calc(4px - var(--record-edge)); }
+/* An answered question of a record: a title, what follows from it, then one line and one fold. */
+.block.is-settled { gap: 0; padding: 14px 0 12px var(--record-edge); }
+.is-settled :is(.decision-title, .prompt) { font-size: 16px; font-weight: 600; line-height: 24px; letter-spacing: -0.015em; }
+.is-settled .decision-line { gap: 0; }
+.is-settled .decision-line > .decision-number { top: 0; font-size: 12px; line-height: 24px; letter-spacing: 0; }
+.is-settled .consequence { max-width: 78ch; }
+.is-settled .replaced { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; color: var(--muted); font-size: 13.5px; }
+.is-settled .replaced .decision-title { color: var(--muted); text-decoration: line-through; }
+.replaced-by { display: inline-flex; align-items: center; gap: 5px; padding: 0; border: 0; background: none; color: var(--signal); font: 600 12px/24px var(--mono); }
+button.replaced-by { cursor: pointer; }
+button.replaced-by:hover { text-decoration: underline; text-underline-offset: 3px; }
+.title-row { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 12px; }
+.settled-by { display: flex; flex: none; align-items: baseline; gap: 6px; color: var(--muted); font-size: 13.5px; white-space: nowrap; }
+.settled-by .dot { color: var(--rail); }
+.settled-by .byline { display: inline-flex; align-items: baseline; gap: 4px; }
+.settled-by .icon { align-self: center; }
+.is-settled .answer-prompt { margin-right: 4px; }
+.is-settled > .fold > summary .answer-text { display: inline; font-size: inherit; }
+.is-settled > .fold > summary .answer-text .icon { display: inline-block; margin-right: 5px; vertical-align: -2px; }
+.is-settled .byline { color: var(--body); font-size: inherit; }
+.is-settled .byline .icon { width: 14px; height: 14px; color: var(--muted); }
+.is-settled .bears-on { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+/* A name that wraps goes on under its label, with the square alone in the margin. */
+.is-settled .bears-on > li { padding-left: 12px; }
+.is-settled .bears-on .label::before { position: absolute; margin-left: -12px; }
+.is-settled > .versions { margin-top: 4px; color: var(--muted); font-size: 13.5px; }
+.is-settled .answer-notes { margin-top: 4px; }
+.is-settled > .fold { margin-top: 4px; font-size: 13.5px; }
+.is-settled > .fold > summary { width: fit-content; }
+.is-settled > .fold > summary:hover, .is-settled > .fold[open] > summary { color: var(--ink); }
+.is-settled > .fold[open] > summary { margin-bottom: 8px; }
+.is-settled > .fold .context { max-width: 78ch; margin-bottom: 12px; color: var(--body); }
+.is-settled > .fold > .block-meta { margin-top: 4px; }
 .block.is-answered-here { background: none; box-shadow: none; }
-.block.is-answered-here.is-new { box-shadow: inset 3px 0 0 var(--new); }
 .station-column .send-block { padding: 12px 14px 16px var(--record-edge); border-top: 1px solid var(--line); }
 /* Build's, QA's and Ship's own parts of their records. */
 .station-part { display: grid; gap: 14px; min-width: 0; }
@@ -1011,7 +1047,7 @@ textarea:focus { border-color: var(--signal); }
 .task-dropped { margin: 4px 0 0; color: var(--body); overflow-wrap: anywhere; }
 .icon--spinner { animation: spin 1.1s linear infinite; transform-origin: center; }
 @keyframes spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .icon--spinner, .station-state.is-turning .icon--working { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .icon--spinner, :is(.station-state, .run-length).is-turning .icon--working { animation: none; } }
 /* The plan while it waits on the person: a card in the band of what waits, ending in its bar. */
 .plan-card { display: grid; min-width: 0; border-left: 3px solid var(--signal); background: var(--surface-2); }
 .plan-card-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; padding: 12px 16px; background: var(--signal-soft); }
