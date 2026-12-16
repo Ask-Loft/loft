@@ -30,7 +30,7 @@ requirements:
       shall: "show below the intent the spec diff that serves the gate spec approved, once the agent has sent it."
     criteria:
       - key: 01a273c2-c8a8-77df-a664-cb8fe784d1e6
-        name: "The spec diff opens to the words the agent sent it with, the base revision and commit it is compared with, the note the agent wrote on its view, and the number of nodes it adds, changes and removes."
+        name: "The spec diff opens to the words the agent sent it with, the base revision and commit it is compared with, and the note the agent wrote on its view."
       - key: 01a2377e-15f0-72f6-894d-85c1939a0033
         name: "The spec diff lists as its Scope each node and each decision it adds, changes or removes once, by its label, or by the slot for a label where it is not removed and has none yet, and marked new, changed or removed, save a new node that lies under another new one."
       - key: 01a27ffb-3abe-711a-bd32-d7f4818e98d2
@@ -49,8 +49,8 @@ requirements:
         name: "The card that shows the spec diff is titled Specification."
       - key: 01a28015-a9f5-7433-8dbe-df6a4c7e4e55
         name: "The Functional Changes, the Scope, the diagram and the earlier versions of the spec diff are each a panel of its card, headed by its title."
-      - key: 01a2377e-15f0-72f6-894d-85c267fdd52d
-        name: "The numbers of nodes the spec diff adds, changes and removes are each given once, in all and then for each kind of node."
+      - key: 01a2804c-40ec-7097-b8db-b70921a1566c
+        name: "The card gives no count of the nodes the spec diff adds, changes and removes, and says so where it adds, changes and removes none."
       - key: 01a2377e-15f0-72f6-894d-85c3e9837a8c
         name: "A spec diff sent and not decided shows the controls to approve or reject it."
       - key: 01a23bef-c2ad-71e0-9353-cd467de1b5fe
