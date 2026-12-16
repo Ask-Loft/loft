@@ -6,11 +6,11 @@
 // recorded nothing: a pause for an optional reason, a return for the station and the prompt for
 // the stage there, which the return records as its reason and is not sent without.
 
-import * as api from '../answers/api.js';
-import { h } from '../dom.js';
-import * as modal from '../shell/modal.js';
-import { RESUMES_ON_SESSION, controlsOf, resumeCommand } from './assembly.js';
-import { messageLine, notSentWords } from '../answers/answering.js';
+import * as api from '../../answers/api.js';
+import { h } from '../../dom.js';
+import * as modal from '../../shell/modal.js';
+import { RESUMES_ON_SESSION, controlsOf, resumeCommand } from '../assembly.js';
+import { messageLine, notSentWords } from '../../answers/answering.js';
 
 /** The name of the modal a pause or a return asks in. */
 const NAME = 'assembly-hold';
@@ -22,7 +22,7 @@ const NAME = 'assembly-hold';
 /**
  * What the page says of the page server's reply: `done` where it recorded the request, else why
  * not.
- * @param {import('../answers/api.js').Reply} reply
+ * @param {import('../../answers/api.js').Reply} reply
  * @param {string} done
  */
 export function heldWords(reply, done) {
@@ -93,7 +93,7 @@ function pauseForm(where) {
  * unless the person picks another, and the person's prompt for the stage there, which the return
  * records as its reason and the agent works from.
  * @param {Where} where
- * @param {import('./assembly.js').LineStation[]} stations
+ * @param {import('../assembly.js').LineStation[]} stations
  */
 function backForm(where, stations) {
   const station = /** @type {HTMLSelectElement} */ (

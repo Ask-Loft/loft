@@ -13,7 +13,7 @@ import { held as sideHeld, edge as sideEdge } from './shell/side-width.js';
 import { assemblyOf } from './assembly/assembly.js';
 import { servesOtherFiles, wantedBy } from './shell/change.js';
 import { listedAssembly } from './shell/listing.js';
-import { assemblyHead } from './assembly/head.js';
+import { assemblyHead } from './assembly/head/head.js';
 import { assemblyView } from './assembly/record.js';
 import { settle } from './activity/gantt.js';
 import { failedLog, logHead, logView } from './activity/log.js';

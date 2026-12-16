@@ -16,7 +16,8 @@ import { submissionPanel } from '../../../yard-page/answers/answering.js';
 import { begin } from '../../../yard-page/answers/question-form.js';
 import { waitingModal } from '../../../yard-page/activity/waiting.js';
 import * as modal from '../../../yard-page/shell/modal.js';
-import { T, atQa, delivered, returnFold, view } from './delivered.js';
+import { assemblyHead } from '../../../yard-page/assembly/head/head.js';
+import { T, atQa, delivered, drawing, returnFold, view } from './delivered.js';
 import { EXPLORE, MAIN, open } from '../fixtures.js';
 
 const css = readFileSync(new URL('../../../yard-page/yard.css', import.meta.url), 'utf8');
@@ -258,20 +259,88 @@ test('each earlier version of the spec diff is offered with its outcome, and one
   assert.match(grew.querySelector('ul').textContent, /criterion\s+An import keeps empty shelves\./);
 });
 
-test('a cycle that ended by a gate names the gate, who passed it and when, beside its times, revisions and people', () => {
+test('a cycle that ended by a gate names the gate, who passed it and when', () => {
   const made = delivered();
   const head = view(made, 'specify', 'c2').shown.querySelector('.cycle-head');
   assert.match(head.querySelector('.cycle-facts').textContent, /Ended as spec-approved passed by Ada Reader, /);
   assert.equal(head.querySelector('.cycle-facts .gate-id').textContent, 'spec-approved');
-  assert.equal(head.querySelectorAll('.cycle-facts time')[1].getAttribute('datetime'), T('11:00'));
-  const figures = [...head.querySelectorAll('.cycle-figures .stat')].map((stat) => [stat.querySelector('dt').textContent, stat.querySelector('dd').textContent]);
-  assert.deepEqual(figures, [
-    ['At work', '25 min'],
-    ['Waiting on you', '5 min'],
-    ['Paused', '0 s'],
-    ['Revisions', '6'],
-    ['People', 'Ada Reader'],
+  assert.equal(head.querySelector('.cycle-facts time').getAttribute('datetime'), T('11:00'));
+});
+
+/**
+ * Each figure in `row`: its number, and what it gives while it is pointed at or has the focus, which
+ * a reader is given as its description.
+ * @param {HTMLElement} row
+ */
+function figuresIn(row) {
+  return [...row.querySelectorAll('.telling')].filter((each) => each.querySelector('.figure')).map((each) => {
+    const tip = each.querySelector('[role="tooltip"]');
+    assert.ok(each.querySelector(':scope > .icon'), 'a figure follows its icon');
+    assert.equal(each.getAttribute('aria-describedby'), tip.id);
+    assert.ok(each.tagName === 'BUTTON' || each.getAttribute('tabindex') === '0', 'a figure takes the focus');
+    assert.equal(each.querySelector('.sr-only').textContent.trim(), tip.firstElementChild.textContent, 'a reader is given its name');
+    return [each.querySelector('.figure').textContent, ...[...tip.children].map((line) => line.textContent)];
+  });
+}
+
+/** The head of the Assembly `made` holds. */
+function headOf(made, context = {}) {
+  return /** @type {HTMLElement} */ (assemblyHead(made.log, made.assembly, /** @type {any} */ ({ ...drawing().context, ...context }))[0]);
+}
+
+test('beside the title of a station stand the figures of the cycle shown, its people given with the time waiting on them', () => {
+  const made = delivered();
+  const row = view(made, 'specify', 'c2').shown.querySelector('.station-record-head .cycle-figures');
+  assert.deepEqual(figuresIn(row), [
+    ['25 min', 'At work'],
+    ['5 min', 'Waiting on you', 'People: Ada Reader'],
+    ['6', 'Revisions'],
+    ['5.8k', 'Tokens', '1.0k input', '4.0k cache read', '300 cache write', '500 output'],
   ]);
+  const start = row.querySelector('.cycle-start');
+  assert.equal(start.querySelector('[role="tooltip"]').textContent, 'Started by Ada Reader');
+  assert.equal(start.querySelector('time').getAttribute('datetime'), made.assembly.cycles[1].started.at);
+});
+
+test('the time paused and the revisions are shown only where they are more than zero', () => {
+  const made = delivered();
+  const cycle = made.assembly.cycles[1];
+  const names = () => figuresIn(view(made, 'specify', 'c2').shown.querySelector('.cycle-figures')).map(([, name]) => name);
+  Object.assign(cycle, { paused: 0, revisions: 0 });
+  assert.deepEqual(names(), ['At work', 'Waiting on you', 'Tokens']);
+  Object.assign(cycle, { paused: 60, revisions: 1 });
+  assert.deepEqual(names(), ['At work', 'Waiting on you', 'Paused', 'Revisions', 'Tokens']);
+});
+
+test("the record of an Assembly's only cycle shows no figures, which its head gives", () => {
+  const made = delivered();
+  const { assembly } = made;
+  assembly.cycles = [{ ...assembly.cycles[0], end: undefined }];
+  Object.assign(assembly, { state: 'at work', station: 'order', pauses: [] });
+  const { shown } = view(made, 'order', 'c1');
+  assert.ok(!shown.querySelector('.cycle-figures, .cycle-head'));
+  assert.equal(figuresIn(headOf(made))[0][1], 'At work');
+});
+
+test("the Assembly's head gives the sums of its cycles' times and revisions, and its tokens as one number", () => {
+  const made = delivered();
+  made.assembly.cycles = made.assembly.cycles.slice(0, 3);
+  for (const [index, cycle] of made.assembly.cycles.entries()) Object.assign(cycle, { atWork: 60 * (index + 1), waiting: 120, paused: 60 * index, revisions: index });
+  assert.deepEqual(figuresIn(headOf(made)), [
+    ['6 min', 'At work'],
+    ['6 min', 'Waiting on you'],
+    ['3 min', 'Paused'],
+    ['3', 'Revisions'],
+    ['57k', 'Tokens', '9.0k input', '40k cache read', '3.0k cache write', '4.5k output'],
+  ]);
+  made.log.tokenSums = { counted: false };
+  assert.ok(!headOf(made).querySelector('.assembly-tokens'), 'none counted, none shown');
+});
+
+test("picking the tokens in the Assembly's head opens its costs at no cycle", () => {
+  const opened = [];
+  headOf(delivered(), { onCosts: (...at) => opened.push(at) }).querySelector('.assembly-tokens').click();
+  assert.deepEqual(opened, [[]]);
 });
 
 test('a cycle that ended by a return names the station it went to, who sent it back and why', () => {
@@ -299,7 +368,7 @@ test("a cycle that a return started names the station it was sent back from and 
   assert.equal(returnFold(view(made, 'specify', 'c4').shown)?.querySelector('.return-reason').textContent, 'The spec misses the import.');
   const opened = view(made, 'specify', 'c2').shown;
   assert.equal(returnFold(opened), null, 'a cycle its gate started shows no return');
-  assert.match(opened.querySelector('.cycle-facts').textContent, /^Started by Ada Reader, /);
+  assert.match(opened.querySelector('.cycle-facts').textContent, /^Ended as /);
 });
 
 test('each pause of a cycle shows who or what paused it, when and why, and when it resumed, in which session, on which host and model', () => {
@@ -326,15 +395,13 @@ test('each commit of a cycle shows its hash, subject, author, time and the lines
   assert.equal(commit.querySelector('del').textContent, '−3');
 });
 
-test("a cycle's tokens give the four counts in all and lead to the Assembly's costs opened at that cycle", () => {
+test("picking a cycle's tokens opens the Assembly's costs at that cycle", () => {
   const made = delivered();
   const { shown, asked } = view(made, 'build', 'c5');
-  const tokens = shown.querySelector('.cycle-tokens');
-  assert.match(tokens.textContent, /^Tokens: 1\.0k input, 4\.0k cache read, 300 cache write, 500 output · See the costs$/);
-  tokens.querySelector('.costs-link').click();
+  shown.querySelector('.cycle-tokens').click();
   assert.deepEqual(asked.costs, ['c5']);
   made.log.tokenSums.cycles = [];
-  assert.match(view(made, 'build', 'c5').shown.querySelector('.cycle-tokens').textContent, /^Tokens: no tokens counted yet/);
+  assert.ok(!view(made, 'build', 'c5').shown.querySelector('.cycle-tokens'), 'none counted, none shown');
 });
 
 test('the study counts the reads of code and of the specification, and lists each subagent run and each note', () => {
@@ -456,7 +523,7 @@ test('an open question is answered where it is asked, with one control that send
   const at = root();
   at.append(view(made, 'build', 'c5').shown);
   const card = at.querySelector(`article[data-key="${asked.key}"]`);
-  assert.match(card.querySelector(':scope > .assembly-marks').textContent, /not answered yet/);
+  assert.ok(!card.querySelector('.assembly-marks, .block-meta'), 'it asks, and says neither where it was asked nor who wrote it');
   assert.ok(card.querySelector(':scope > .question-card fieldset.question-form[data-here]'), 'answered where it is asked');
   const send = /** @type {HTMLButtonElement} */ (at.querySelector(`article[data-key="${asked.key}"] + .send-block .send-row > button.primary`));
   assert.equal(send.disabled, true);
@@ -495,7 +562,7 @@ test('each open question that waits on the person is answered in the station’s
   const forms = [...column.querySelectorAll('article.block--question.is-answered-here')];
   assert.deepEqual(forms.map((each) => each.dataset.key), [asked.key, other.key]);
   const panel = submissionPanel(made.log.submissions[0].open[0], [asked, other], { tree: '', branch: '', refresh() {}, notify() {} });
-  const shape = (/** @type {Element} */ form) => [...form.querySelectorAll('.question-head > *, .option-card, .own-words > *')].map((each) => each.className);
+  const shape = (/** @type {Element} */ form) => [...form.querySelectorAll('.question-head > *, .option-card, .own-words')].map((each) => each.className);
   assert.deepEqual(shape(forms[0].querySelector('.question-card')), shape(panel.querySelector('.question-card')), 'the form the panel gives it');
   const rows = [...column.querySelectorAll('.send-block')];
   assert.equal(rows.length, 1, 'one control for the submission');
@@ -543,12 +610,11 @@ test('what the person chooses or types in the station’s record or in the panel
   assert.equal(/** @type {HTMLInputElement} */ (panel.querySelector(`#answer-${asked.id}-0`)).checked, true, 'chosen in the record, shown in the panel');
   assert.equal(panel.querySelector('.question-state').textContent, 'Chosen');
   assert.equal(panel.querySelector('.send-count').textContent, '1 of 1 answered · You can also answer in the chat.');
-  /** @type {HTMLElement} */ (panel.querySelector('.own-words-open')).click();
   const words = /** @type {HTMLTextAreaElement} */ (panel.querySelector(`#words-${asked.id}`));
   words.value = 'Only for imports';
   words.dispatchEvent(new Event('input', { bubbles: true }));
   assert.equal(/** @type {HTMLTextAreaElement} */ (record.querySelector(`#here-words-${asked.id}`)).value, 'Only for imports', 'typed in the panel, shown in the record');
-  assert.equal(/** @type {HTMLElement} */ (record.querySelector('.own-words-field')).hidden, false);
+  assert.ok(record.querySelector(`#here-words-${asked.id}`).classList.contains('is-chosen'));
   assert.equal(/** @type {HTMLInputElement} */ (record.querySelector(`#here-answer-${asked.id}-0`)).checked, false, 'own words take the place of the option chosen');
 });
 

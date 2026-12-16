@@ -5,12 +5,13 @@
 // A block drawn in an Assembly's view also shows the marks that view draws for it, and a question
 // that waits there is drawn as the form that answers it.
 
-import { h, html, markdown, svg } from '../dom.js';
+import { h, html, markdown } from '../dom.js';
 import { assignee, count, when, who } from '../format.js';
 import { actor } from '../agents.js';
 import * as kept from '../drawing/kept.js';
 import { PLAN_APPROVAL } from '../answers/answers.js';
 import { loftView } from '../loft/index.js';
+import { icon } from '../drawing/icons.js';
 import { optionCard, optionGrid, questionHead } from '../answers/question-card.js';
 import { decidedVersions } from './yard-log.js';
 
@@ -26,34 +27,6 @@ import { decidedVersions } from './yard-log.js';
  *   answers a block that waits where the view answers it, the form of a question or the bar that
  *   decides an approval or a plan, and none where it does not.
  */
-
-/**
- * Small icons drawn in light strokes on a square of 16: a check, a person, a pencil, a magnifier,
- * a document, an Assembly as a box on a line, a hollow circle, two bars of a pause, a start in a
- * circle, a ship as a check in a circle, the arc of a spinner and a cross.
- */
-const ICONS = {
-  check: ['M3.5 8.5l3 3 6-7'],
-  person: ['M8 2.75a2.75 2.75 0 1 0 0 5.5a2.75 2.75 0 1 0 0-5.5z', 'M2.75 13.75c.6-2.5 2.75-3.75 5.25-3.75s4.65 1.25 5.25 3.75'],
-  pencil: ['M10.5 2.75l2.75 2.75-7.5 7.5H3v-2.75z', 'M9 4.25l2.75 2.75'],
-  search: ['M7 2.75a4.25 4.25 0 1 0 0 8.5a4.25 4.25 0 1 0 0-8.5z', 'M10.25 10.25l3 3'],
-  document: ['M4 1.75h5.25L12 4.5v9.75H4z', 'M9.25 1.75V4.5H12', 'M6 8h4M6 10.5h4'],
-  assembly: ['M4 3h8v6.5H4z', 'M6.75 3v2.5h2.5V3', 'M1.5 12.25h13', 'M4.5 12.25v1.5M11.5 12.25v1.5'],
-  circle: ['M8 4.75a3.25 3.25 0 1 0 0 6.5a3.25 3.25 0 1 0 0-6.5z'],
-  pause: ['M6 4.5v7', 'M10 4.5v7'],
-  start: ['M8 1.75a6.25 6.25 0 1 0 0 12.5a6.25 6.25 0 0 0 0-12.5z', 'M6.75 5.6v4.8L10.6 8z'],
-  shipped: ['M8 1.75a6.25 6.25 0 1 0 0 12.5a6.25 6.25 0 0 0 0-12.5z', 'M5.1 8.2l2.05 2.05l3.75-4.2'],
-  spinner: ['M8 2.75a5.25 5.25 0 1 1-5.25 5.25'],
-  cross: ['M5 5l6 6', 'M11 5l-6 6'],
-};
-
-/**
- * A small icon that a reader skips, its words beside it saying what it marks.
- * @param {keyof typeof ICONS} name
- */
-export function icon(name) {
-  return svg('svg', { class: ['icon', `icon--${name}`].join(' '), viewBox: '0 0 16 16', width: 14, height: 14, 'aria-hidden': 'true' }, ICONS[name].map((d) => svg('path', { d })));
-}
 
 const KINDS = {
   note: 'Note',
@@ -95,6 +68,7 @@ export function card(block, context) {
   const marked = context.marked.has(block.key);
   const waiting = context.waiting.has(block.key);
   const here = waiting ? context.answerHere?.(block) ?? null : null;
+  const asking = block.kind === 'question' && here !== null;
   const classes = [
     'block',
     `block--${block.kind}`,
@@ -107,10 +81,11 @@ export function card(block, context) {
   return h(
     'article',
     { class: classes, id: `block-${block.id}`, dataset: { key: block.key, kind: block.kind } },
-    block.kind === 'question' && here ? here : content(block, context, here),
-    context.marks?.(block) ?? null,
+    asking ? here : content(block, context, here),
+    // A question answered here asks, and says no more: not where it was asked, nor who wrote it.
+    asking ? null : context.marks?.(block) ?? null,
     marked ? h('span', { class: 'new-mark' }, 'New since your last visit') : null,
-    meta(block),
+    asking ? null : meta(block),
   );
 }
 
@@ -255,8 +230,9 @@ function question(block, context) {
   const decisions = context.decisions.get(block.key) ?? [];
   const answer = block.answer;
   const chosen = new Set(answer?.labels ?? []);
-  const cards = body.options.map((/** @type {any} */ option) =>
+  const cards = body.options.map((/** @type {any} */ option, /** @type {number} */ index) =>
     optionCard('div', { class: 'option' }, {
+      index,
       chosen: chosen.has(option.label),
       recommended: option.recommended,
       label: h('span', { class: 'option-label' }, option.label),

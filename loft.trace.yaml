@@ -34426,104 +34426,110 @@ links:
         name: "a question that takes more than one option lets the person choose one or more"
         body: 1e7f2cfb69e58f8c6966f952cb363313a4b105694b480b0a4ecf717e4503c442
   - node: 01a1646f-546c-7521-9643-bbcb591fde24
-    reviewed: d062ed0ece3bcaf3066e0b1648d13101750083e5196eae9a9a6eb67b12687af4
+    reviewed: 82ecb8f496c090688bd5ad5cadb8a661c0657431f5f4008923e003c533d686d3
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/answers/answers.test.js"
-        name: "every question offers its own-words option with a text field after its named options"
-        body: f4090fcb8e125bd63eef12b6c7de7879b8e17e8e58165aced3fed67e56277c65
+        name: "every question offers a field for the person’s own words after its options"
+        body: 128e146fe584d30336efab9fb1c57d1689b2bcdcbeed4942cc8bccf652183333
       - file: "crates/loft-cli/yard-page-tests/unit/answers/question-card.test.js"
-        name: "the person’s own words lie beneath the options’ cards, behind a link that opens their field"
-        body: 890a413c82db1f64029c2aed55c838b3c3509e3faf7694f14ed886b995e4760b
+        name: "the field of the person’s own words lies beneath the options’ cards on a line of its own, always in view and as wide as they are"
+        body: 2a57578ee50ff5400d85fb74fea92da608f7004d256430f60ebfd993ee205160
+  - node: 01a27f5e-cb41-7668-8a63-21f1c4c93319
+    reviewed: 5adb643fb75b24c61852dfa688e60eebc636f183d6ff56c4efc1629e313dc28b
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/answers/question-card.test.js"
+        name: "the field of the person’s own words is faint until it is used, is drawn as a chosen card while its words are chosen, and grows with its text alone"
+        body: 82d973be227e99d46f572f17e937c2676f68652f04b952a93d896bfe11c10198
   - node: 01a26e6f-1579-77d5-8fd5-2807d43db9a7
-    reviewed: 55d8947fee07d1c40fcc758f890826f04eac4333a61ef9ff3f660bdc360d1f1b
+    reviewed: e6dc6df08cde4bf913c1632479b645b56e7a1fe146b24a6b96b0006575c87976
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/answers/question-card.test.js"
-        name: "the field of the person’s own words is open while they are selected or hold text, until the person opens or cancels them, and stays as left"
-        body: 6319dc2e2ccca62c315e21e99a354c3e75ca7cc6223baa2d500173d822a5d756
-  - node: 01a26e6f-1579-77d5-8fd5-2808a958d7ef
-    reviewed: c4a1487f0a1bb19784a0b57d46a0464bc99dfb956518c6699f5a2f52423a29d7
-    tests:
-      - file: "crates/loft-cli/yard-page-tests/unit/answers/question-card.test.js"
-        name: "a control beside the open field of the person’s own words cancels them, closes their field and keeps their text"
-        body: 8331bf8b699a9ccd6d1a244dff7a0ff2b31bfc5b5125440f5e2e8d2b0e34d023
-  - node: 01a17fef-700e-72d2-a706-77312594a4f4
-    reviewed: 8e8d2348d7f6247fea9df5f30ece6abd091a617bea9097f89375f11fa58a15b9
-    tests:
-      - file: "crates/loft-cli/yard-page-tests/unit/answers/own-words.test.js"
-        name: "typing selects the own words radio and clears named choices without replacing the text field"
-        body: 8d9df032024f83ab75f770c6eedd7644883f337341584c164141423c66fdd33c
+        name: "the field of the person’s own words is faint until it is used, is drawn as a chosen card while its words are chosen, and grows with its text alone"
+        body: 82d973be227e99d46f572f17e937c2676f68652f04b952a93d896bfe11c10198
   - node: 01a17fef-700e-72d2-a706-7732f76e866c
-    reviewed: 5cd0bd4805a136c639519d75a4e9398b466b693f6289a2d57a9a981531c6b05d
+    reviewed: 171ea73500af0c66864ce1becddd430ac6ea38ae98cc567ab162d07a587e74a3
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/answers/own-words.test.js"
-        name: "typing selects the own words radio and clears named choices without replacing the text field"
-        body: 8d9df032024f83ab75f770c6eedd7644883f337341584c164141423c66fdd33c
+        name: "typing chooses the own words in place of the option chosen, without replacing the field"
+        body: 896a4a9b219dcc423bd21417af62bc55049e1553ab29acde563a937dbbba7ae1
+      - file: "crates/loft-cli/yard-page-tests/unit/answers/own-words.test.js"
+        name: "an option chosen keeps the text typed and sends none of it, and a press on the text chooses it again"
+        body: 0b53dcc01aaae4d900e0548e32b058a11a324518ddb207bd8a28578317caaf25
   - node: 01a17fef-700e-72d2-a706-773322142336
-    reviewed: 1ae9d273dbab085e1ca0415a7d230444a7ee37c4e7c1fe770736734df34d0593
+    reviewed: e76a7d85949deb6f706a9f92059e9443789e85eed75266e1ccc681081102a13d
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/answers/own-words.test.js"
-        name: "a named radio deselects own words while preserving text that is excluded from sending"
-        body: 7a1d36d452e0da6f51999c104cd0020eafb7ae741ed89fee45f2daaa396e1c49
-  - node: 01a17fef-700e-72d2-a706-77347331ddf4
-    reviewed: 865de136e5b365e27bb2b55c93de827ed39a685e6bb2876bf04672db11dcfc75
-    tests:
-      - file: "crates/loft-cli/yard-page-tests/unit/answers/own-words.test.js"
-        name: "the own words checkbox combines with named choices and can be unchecked without losing text"
-        body: 00b4a42c32f96f5af98673b855dea6b7ed21540b86315d5c03e3797048249f18
+        name: "an option chosen keeps the text typed and sends none of it, and a press on the text chooses it again"
+        body: 0b53dcc01aaae4d900e0548e32b058a11a324518ddb207bd8a28578317caaf25
+      - file: "crates/loft-cli/yard-page-tests/browser/page.spec.js"
+        name: "typing chooses the free form text while a later named choice sends no retained text"
+        body: 97131a006ebf0b5a4ab721b1117162a0d499fee740dde5c0ccd8e5307a819045
   - node: 01a18557-79f6-71c4-8179-37bb8a61815d
     reviewed: 44929418233e9cc10c166134ea2dcd58427b883d8c6f47b1fa728b18d0fc9210
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/answers/own-words.test.js"
-        name: "the own words checkbox combines with named choices and can be unchecked without losing text"
-        body: 00b4a42c32f96f5af98673b855dea6b7ed21540b86315d5c03e3797048249f18
+        name: "the own words combine with the options of a question that takes more than one"
+        body: c0302f0c276df17fecc2ba21fde94ce1f78365ea611de47f5e2b934fc5fb43fc
+      - file: "crates/loft-cli/yard-page-tests/browser/page.spec.js"
+        name: "free form text combines with named choices and is chosen while it holds text"
+        body: 1e418b30112841822472034b45facc0d95aff0d4efefccc36b901bab3637d387
   - node: 01a17fef-700e-72d2-a706-77352f54f423
-    reviewed: 115f02beaf81dfd088c7952cff8f96a08045e7170f80749de7e0d90fb7f44ff1
+    reviewed: 9ff1c23a7ca82bc4326da54097f0af509f61dfbf863321034a3fc1471bc269c8
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/answers/own-words.test.js"
-        name: "typing selects the own words radio and clears named choices without replacing the text field"
-        body: 8d9df032024f83ab75f770c6eedd7644883f337341584c164141423c66fdd33c
+        name: "typing chooses the own words in place of the option chosen, without replacing the field"
+        body: 896a4a9b219dcc423bd21417af62bc55049e1553ab29acde563a937dbbba7ae1
       - file: "crates/loft-cli/yard-page-tests/unit/answers/own-words.test.js"
-        name: "the own words checkbox combines with named choices and can be unchecked without losing text"
-        body: 00b4a42c32f96f5af98673b855dea6b7ed21540b86315d5c03e3797048249f18
+        name: "editing restored text that is not chosen chooses it and sends only the fields of an answer"
+        body: 9abfc0dbdc4e0de9dddf3a4216b7ed8f5fcd26e576b39dc67a27c77793ce36b7
+  - node: 01a27f5e-cb41-7668-8a63-21f27c643139
+    reviewed: de6d8ad6d56394b605cb986352d080f6ae8ad8c7c4b49b0c9e38fc43dfa063e9
+    tests:
       - file: "crates/loft-cli/yard-page-tests/unit/answers/own-words.test.js"
-        name: "editing restored unselected text selects the option and sends only the existing answer wire fields"
-        body: 8bc2e649389bae71a7799a4971e427af95ec5448bd45ac7c37d1013b1233c3d5
+        name: "an option chosen keeps the text typed and sends none of it, and a press on the text chooses it again"
+        body: 0b53dcc01aaae4d900e0548e32b058a11a324518ddb207bd8a28578317caaf25
+  - node: 01a27f5e-cb41-7668-8a63-21f3835bb44f
+    reviewed: 1f4ea64170c77d1abfd3c4f78955199f2224c7741ec7dc80cb8307a77763c23d
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/answers/own-words.test.js"
+        name: "a press on the empty field, or the focus alone, leaves the option chosen"
+        body: b8e991702045085c74b864ec2908a17157fee000b0cae3ef133f119de6e3051f
   - node: 01a17ff3-c7f0-721f-a3ab-a9b0128f8739
-    reviewed: 638067e92ca89ee95bcc9c71b7ebfd1a5a4c7bf82b4e71b1e847e4f69af3c621
+    reviewed: a54647f0be60017e5de3ac505e691a17c7c48f42724ddaf57bed1032d7b5d172
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/answers/own-words.test.js"
-        name: "clearing text keeps the explicit choice selected and prevents sending even alongside named checkboxes"
-        body: 525faaf6931dac08e52339646ebec67b0b30fc4b0c1d8db822b7acf1929669d8
+        name: "clearing the text no longer chooses the own words and leaves the other options as they are"
+        body: 925fc49b2941ee10e64b4972473d4e4ef027be23370d24d2a846d5dd8821eb79
+      - file: "crates/loft-cli/yard-page-tests/browser/page.spec.js"
+        name: "free form text combines with named choices and is chosen while it holds text"
+        body: 1e418b30112841822472034b45facc0d95aff0d4efefccc36b901bab3637d387
   - node: 01a17fef-700e-72d2-a706-7736415b6f0f
     reviewed: 3c8c2d91652a7d87399f7e458b22e2490b0e69805908f024f5c98721a7566a9d
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/answers/own-words.test.js"
-        name: "a named radio deselects own words while preserving text that is excluded from sending"
-        body: 7a1d36d452e0da6f51999c104cd0020eafb7ae741ed89fee45f2daaa396e1c49
-      - file: "crates/loft-cli/yard-page-tests/unit/answers/own-words.test.js"
-        name: "the own words checkbox combines with named choices and can be unchecked without losing text"
-        body: 00b4a42c32f96f5af98673b855dea6b7ed21540b86315d5c03e3797048249f18
+        name: "an option chosen keeps the text typed and sends none of it, and a press on the text chooses it again"
+        body: 0b53dcc01aaae4d900e0548e32b058a11a324518ddb207bd8a28578317caaf25
+      - file: "crates/loft-cli/yard-page-tests/browser/page.spec.js"
+        name: "typing chooses the free form text while a later named choice sends no retained text"
+        body: 97131a006ebf0b5a4ab721b1117162a0d499fee740dde5c0ccd8e5307a819045
   - node: 01a17fef-700e-72d2-a706-7737c25c629c
-    reviewed: c5d8a28c7dfc40919e5388ba35cf1ecb200f0a76c5fae309d64d41ad1a77c7e0
+    reviewed: 5bf1af257379b3e0dd71fc2d8ebaaa53bc4faef8c2e8a49e09d6c4496d6961dc
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/answers/own-words.test.js"
-        name: "restoring a draft uses explicit selection independently of retained text including legacy drafts"
-        body: 1b2de906c33cf840e17a856dee6314b27ebcb4f13053c57cd2ee1de49c198528
+        name: "a draft restored shows its text, and as chosen only where it was, drafts of an earlier form included"
+        body: 623ddcf4501f9404a90c5b1e07884119fc40e9ed55a30eddcd351f3e021e80cc
       - file: "crates/loft-cli/yard-page-tests/browser/page.spec.js"
-        name: "legacy text stays unselected until editing and explicit free form selection survives reload"
-        body: 33ae0a7fc8f4e061e87897732ab510edd0b52068e8cec68573348efe94a1622a
-      - file: "crates/loft-cli/yard-page-tests/browser/page.spec.js"
-        name: "typing selects the free form radio while a later named choice sends no retained text"
-        body: e0ff3812e087fe45b6634d4d5b9ebc481ee998b29f060edc0a13fe43bf7dac42
+        name: "legacy text stays unchosen until editing, and free form text chosen survives a reload"
+        body: 8c773c41db84e230d23f5ee6f9ddaf3bf01e5a1c53faa68d56a6569f94e023fb
   - node: 01a17fef-700e-72d2-a706-7738ee244179
-    reviewed: 25aac29037a22bf927e9f0be47a2d255b3908d5de7bf696d93165f6d2159d7d9
+    reviewed: c6af4e2af562df297ceeba6407222712854ac1c3c6ff689d935a81c2ba82d94c
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/answers/own-words.test.js"
-        name: "restoring a draft uses explicit selection independently of retained text including legacy drafts"
-        body: 1b2de906c33cf840e17a856dee6314b27ebcb4f13053c57cd2ee1de49c198528
+        name: "a draft restored shows its text, and as chosen only where it was, drafts of an earlier form included"
+        body: 623ddcf4501f9404a90c5b1e07884119fc40e9ed55a30eddcd351f3e021e80cc
       - file: "crates/loft-cli/yard-page-tests/browser/page.spec.js"
-        name: "legacy text stays unselected until editing and explicit free form selection survives reload"
-        body: 33ae0a7fc8f4e061e87897732ab510edd0b52068e8cec68573348efe94a1622a
+        name: "legacy text stays unchosen until editing, and free form text chosen survives a reload"
+        body: 8c773c41db84e230d23f5ee6f9ddaf3bf01e5a1c53faa68d56a6569f94e023fb
   - node: 01a1646f-546c-7521-9643-bbcc094ac2d9
     reviewed: 8d2e557fbee5c594f2cc65de35e590ae4ff6b5d241a7dc259c909e3b07c7dfb9
     tests:
@@ -34540,7 +34546,7 @@ links:
         name: "the cards of a question’s options stand side by side, at most three to a row, with the person’s own words beneath, and one beneath another in a narrow window"
         body: afe5dd3474366f7b362238119bb3f9986e802e3088ad2f45bdc915965ad95ebe
   - node: 01a1a823-8646-7346-9e17-367cc6db12b2
-    reviewed: 6f2bfa8a9bc0c8531d14f40b140c0c547401f7976fcd817c3ec6ad0d0b3a0024
+    reviewed: 74803f487ced96a8070065bb21da46c80f329090853bc812dd241b2205116d2f
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/answers/question-card.test.js"
         name: "a control beside the question’s state clears its choice, disabled while nothing is chosen"
@@ -34548,6 +34554,9 @@ links:
       - file: "crates/loft-cli/yard-page-tests/browser/page.spec.js"
         name: "the cards of a question’s options stand side by side, at most three to a row, with the person’s own words beneath, and one beneath another in a narrow window"
         body: afe5dd3474366f7b362238119bb3f9986e802e3088ad2f45bdc915965ad95ebe
+      - file: "crates/loft-cli/yard-page-tests/unit/answers/question-card.test.js"
+        name: "a question’s state and the control that clears its choice are icons, their words their titles and kept for a reader"
+        body: 7f545f7c6ac6a79a45c7194dd1a5842a4068b14b405f7e6cb51ec3ec43c7b893
   - node: 01a1646f-546c-7521-9643-bbce40187173
     reviewed: 0bc801b7ff85ad473c2af44ef14802b74923ebef0a4e387a6cc199a78954ca8f
     tests:
@@ -34567,17 +34576,17 @@ links:
         name: "accepting the recommendations chooses the recommended options of each question with nothing chosen"
         body: 0f92659706888e56ebb9bee0ecb99070b193e1a07107427da8f0af1780a897d4
   - node: 01a17fef-700e-72d2-a706-7739303fc425
-    reviewed: 5c887f87652d7855d6e2edc2f707e623367cb4c8486ae8899c91c332c96f3f09
+    reviewed: 84b978e92283a1cd380388c5e0b1e2faaec8f4ffc8d837ecdd9562c6cc2a398b
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/answers/own-words.test.js"
-        name: "recommendations preserve a selected empty own words option but ignore unselected draft text"
-        body: 4f8a13e67124862ab46ff8681ff1e76ddd11c1bf6d5eaf423c0cc27030de3e16
+        name: "recommendations preserve the own words chosen but ignore text that is not"
+        body: 20d5ab9b03dd0a5c7cb54d6952a6ad991c70c432d35b17070adee0a910a452d6
   - node: 01a17fef-700e-72d2-a706-773a1b1b20fa
-    reviewed: 152f29a0c6d036706e58f1f48d7c9bfdac91016cff0cb335b6f8898e1f5d2e19
+    reviewed: ce85a05ff20718c848c66485356dc4df8843e37a63a3f9cccc1a0f26217036b5
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/answers/own-words.test.js"
-        name: "recommendations preserve a selected empty own words option but ignore unselected draft text"
-        body: 4f8a13e67124862ab46ff8681ff1e76ddd11c1bf6d5eaf423c0cc27030de3e16
+        name: "recommendations preserve the own words chosen but ignore text that is not"
+        body: 20d5ab9b03dd0a5c7cb54d6952a6ad991c70c432d35b17070adee0a910a452d6
   - node: 01a1646f-546c-7521-9643-bbd2658be8dc
     reviewed: e6f716082e83653be40d23c9cc0d83f77b1174241897e3ba09a232af54124852
     tests:
@@ -34618,26 +34627,23 @@ links:
         name: "a submission a Claude Code agent sent says beside its count that the person can also answer in the chat, and one sent from elsewhere says nothing of it"
         body: b6dcfaebabfccb405777c70f1d64e7a6e52790b83e8e8cef13b5c1a874d9c2a9
   - node: 01a17fef-700e-72d2-a706-773bf0bde7e5
-    reviewed: 5b370a348460635fad64bf639f1af68a57bfe55ba727a5c5752633a3a5c9bfdb
+    reviewed: e1af1e12f7c46be49f0584c328eb79f107353551ae61b71cf6141bb82e556e66
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/answers/own-words.test.js"
-        name: "a named radio deselects own words while preserving text that is excluded from sending"
-        body: 7a1d36d452e0da6f51999c104cd0020eafb7ae741ed89fee45f2daaa396e1c49
+        name: "an option chosen keeps the text typed and sends none of it, and a press on the text chooses it again"
+        body: 0b53dcc01aaae4d900e0548e32b058a11a324518ddb207bd8a28578317caaf25
       - file: "crates/loft-cli/yard-page-tests/unit/answers/own-words.test.js"
-        name: "the own words checkbox combines with named choices and can be unchecked without losing text"
-        body: 00b4a42c32f96f5af98673b855dea6b7ed21540b86315d5c03e3797048249f18
+        name: "the own words combine with the options of a question that takes more than one"
+        body: c0302f0c276df17fecc2ba21fde94ce1f78365ea611de47f5e2b934fc5fb43fc
       - file: "crates/loft-cli/yard-page-tests/browser/page.spec.js"
-        name: "typing selects the free form radio while a later named choice sends no retained text"
-        body: e0ff3812e087fe45b6634d4d5b9ebc481ee998b29f060edc0a13fe43bf7dac42
-      - file: "crates/loft-cli/yard-page-tests/browser/page.spec.js"
-        name: "free form checkboxes combine with named choices and keep selection independently of text"
-        body: 40af597b5e96a9e44840f15dc948c7fa6ff23a7190556a31df8733657942640c
+        name: "typing chooses the free form text while a later named choice sends no retained text"
+        body: 97131a006ebf0b5a4ab721b1117162a0d499fee740dde5c0ccd8e5307a819045
   - node: 01a17fef-700e-72d2-a706-773c0bf9ddcb
-    reviewed: efa06dd5eee9dbc9ca5e3f5b8995aa347d75145a24a2676ecc6989406cd0319d
+    reviewed: 207ebc5d42eaa9ce48c433d8951c76e31af4ec122c68efead6fdfb907463db0d
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/answers/own-words.test.js"
-        name: "clearing text keeps the explicit choice selected and prevents sending even alongside named checkboxes"
-        body: 525faaf6931dac08e52339646ebec67b0b30fc4b0c1d8db822b7acf1929669d8
+        name: "clearing the text no longer chooses the own words and leaves the other options as they are"
+        body: 925fc49b2941ee10e64b4972473d4e4ef027be23370d24d2a846d5dd8821eb79
   - node: 01a1646f-546c-7521-9643-bbd62c68dd85
     reviewed: 3fc05ad6fbe036a44dc564d8714bfc8af1ac25166fb92134e3536863f68df4ee
     tests:
@@ -38152,11 +38158,26 @@ links:
         name: "the page shows a block approved once the person approves it, and the count of what waits changes"
         body: 77e2a9ff7a82843a1b2d003f93adf0c2e41e62cee14781005ee2f2e2dc3eb761
   - node: 01a1a7e1-2b66-70b4-981e-7a921242b3f3
-    reviewed: 6ec463e30371e7a30ea7edf0d6de1ef2a1da1fef799b98feb8a725fb790b7389
+    reviewed: 399373a5374c7a4dac70425e1555313ae0b65e6725953e8b29393f50b159e413
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/answers/question-card.test.js"
         name: "at the right of a question’s prompt stand its header in small monospace capitals and its state"
         body: 363037b8ef80287f5464f21157533995824a6cb04cd59a7c92177f987fddd877
+      - file: "crates/loft-cli/yard-page-tests/unit/answers/question-card.test.js"
+        name: "a question’s state and the control that clears its choice are icons, their words their titles and kept for a reader"
+        body: 7f545f7c6ac6a79a45c7194dd1a5842a4068b14b405f7e6cb51ec3ec43c7b893
+  - node: 01a27f5e-cb41-7668-8a63-21f4c114fbd6
+    reviewed: 0b679c3b1d56d8eab9136046b16faca0d1c80ff9a817e541577def14bb1c58fa
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/answers/question-card.test.js"
+        name: "a question’s state and the control that clears its choice are icons, their words their titles and kept for a reader"
+        body: 7f545f7c6ac6a79a45c7194dd1a5842a4068b14b405f7e6cb51ec3ec43c7b893
+  - node: 01a27f5e-cb41-7668-8a63-21f5d40103da
+    reviewed: 947beba72fb0d1d67554e1cea558bd0eca9f9ab588bf44e02882ed28a52cf551
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/answers/question-card.test.js"
+        name: "a question’s state and the control that clears its choice are icons, their words their titles and kept for a reader"
+        body: 7f545f7c6ac6a79a45c7194dd1a5842a4068b14b405f7e6cb51ec3ec43c7b893
   - node: 01a26e6f-157b-732c-b566-1971e1998b18
     reviewed: ede837be2267ae6ef1239a910e770126f7bfa3ad063af30b944cfb989923c351
     tests:
@@ -38188,11 +38209,17 @@ links:
         name: "nothing in a question is bolder than semibold"
         body: 7e2c895984679d8094dfc9ffd9292c0c076ea72f22ab5d0bba0570dccf74c2ff
   - node: 01a1a7e1-2b66-70b4-981e-7a94b97d8ed1
-    reviewed: c774aa789e506ccd8c79665c0d0ae757ea7944f49154b2a027836c903e1cd558
+    reviewed: b5f99f020bdcd8f717f4c0e945a11dfcc306089f6d71586c14885a837e3918d7
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/answers/question-card.test.js"
-        name: "each option is a card of its own, its label first with its detail beneath, a recommended one marked in small monospace capitals beside its label"
-        body: 4865f627b7487d737316d423370553de3ef35d84afcb6a69938f890559a1c9d5
+        name: "each option is a card of its own, its letter before its label with its detail beneath, a recommended one marked in small monospace capitals beside its label"
+        body: 776a54ebfcf29b0054286f27eed896e9de4ac6af00a5fa593bb0ddbc60aef8c6
+  - node: 01a27f5e-cb41-7668-8a63-21f6210126d3
+    reviewed: 13ce7abc44851182d487b40f3de6571d84325e08e8966ba52a62770561e17fae
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/answers/question-card.test.js"
+        name: "the options are lettered in their order, AA after Z, each letter in a circle filled in action blue on a chosen option"
+        body: a2c81c8f15a74c42259b95d1c1ceffa914eae1e435280c83b7d3dbbf0d4b6f5b
   - node: 01a1a7e1-2b66-70b4-981e-7a95a684080d
     reviewed: 7a11c6be1f70e3baa523abea1f44fe52265d6bcf55953fad3f6f8ba17469e2fa
     tests:
@@ -39242,7 +39269,7 @@ links:
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/activity/waiting.test.js"
         name: "what was chosen or typed and not sent is shown again when the panel opens again"
-        body: 18812e43efe4428e7e54cb43a590ed22c1ec16671e144920053bfb2ee1937d58
+        body: 48862779344eb68bde10d323ef076fa0c89b6a89f47a7314aa4e286fd514636e
   - node: 01a1693f-7b72-7290-8335-f17c0c51f112
     reviewed: 7d67045055463590d0e7cb9e3518d41d9ef99c5e95f8004e64c6714148ddf465
     tests:
@@ -40480,8 +40507,8 @@ links:
     reviewed: a443c05c2b2e1c8db02343caa2fb743557666f966445da499382a4d0192991a7
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
-        name: "a cycle that ended by a gate names the gate, who passed it and when, beside its times, revisions and people"
-        body: 32b799a294911cc530f6e1378edd47d3d631c23248a887c9ba0f03d108c40e52
+        name: "a cycle that ended by a gate names the gate, who passed it and when"
+        body: 53884faaae879af9775923cfe5eed5461de0d68d89d105ee2b9649e9c765bc9c
   - node: 01a23bef-c2ad-71e0-9353-cd4a5ccfc2b0
     reviewed: 7aa0aa0996c87146af8af127958f373d9e0a965a9dd365840581fa1dd3f16381
     tests:
@@ -40493,7 +40520,7 @@ links:
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "a cycle that a return started names the station it was sent back from and who sent it back, and shows the return's reason in a fold that is open until the person closes it"
-        body: 02c0234af7a3e1e1fba5c68bd4078947bf760a82ecc9245c148f8101f135bec9
+        body: 17e3ede77f3b8b907a410946b303734a1c9c7c15310049811930739d7d5e9553
   - node: 01a255c7-2475-778d-8ebf-bb7dffb1f3bf
     reviewed: e7764938afc0ab7bb040cf2a060ffc54072cdf7aeb4853f7ed52934bbb764e9a
     tests:
@@ -40515,12 +40542,39 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "each commit of a cycle shows its hash, subject, author, time and the lines it added and removed"
         body: 58091c97f23c72c15fbc9c0d0d89c7aef9577756eb605c3f895946ae36fe20dc
-  - node: 01a23bef-c2ad-71e0-9353-cd4dca91c8ab
-    reviewed: 1c7e601b3d5a8d685117f94598641989b284d319b088c89b4410f0514130ee91
+  - node: 01a27f37-c9f8-7676-a85d-f754b2557bdb
+    reviewed: 6bf687ffb83893d26481b2e234d8538ae79a7b27503360faabdfcb201e47168a
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
-        name: "a cycle's tokens give the four counts in all and lead to the Assembly's costs opened at that cycle"
-        body: 9c046b20348255256ae0ed318ba7c10447422adf1841dac5c82e1c3ed5e85a69
+        name: "beside the title of a station stand the figures of the cycle shown, its people given with the time waiting on them"
+        body: b2bb5cf2efd9a8bf288d0c1b31f4f5ed070032d4926c2676c09ad527335017b2
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "the time paused and the revisions are shown only where they are more than zero"
+        body: e347c3f35e6f2348525918fb13106bf68e9a97ab0814340479f25420e0f1d12a
+  - node: 01a27f37-c9f8-7676-a85d-f7556931d4d0
+    reviewed: 5d39ffa0800b8b06f3b7ab3418c1fc454f98f533ba47e5a7244bd8d6286d92a8
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "beside the title of a station stand the figures of the cycle shown, its people given with the time waiting on them"
+        body: b2bb5cf2efd9a8bf288d0c1b31f4f5ed070032d4926c2676c09ad527335017b2
+  - node: 01a27f37-c9f8-7676-a85d-f756101a2e45
+    reviewed: d4daeb5d9cfb5545163c738b91d5bff451e565af06487b5cd4d7047faf177cea
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "beside the title of a station stand the figures of the cycle shown, its people given with the time waiting on them"
+        body: b2bb5cf2efd9a8bf288d0c1b31f4f5ed070032d4926c2676c09ad527335017b2
+  - node: 01a23bef-c2ad-71e0-9353-cd4dca91c8ab
+    reviewed: fb274da68551e5dfd37c0326366befbae8fb5122098eb3504e9c23ac38f23e2a
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "picking a cycle's tokens opens the Assembly's costs at that cycle"
+        body: 16a1d51d27554d6b1185df373de3fc222929f5059cd6c4afe0bc8b08a8d0a357
+  - node: 01a27f37-c9f8-7676-a85d-f757ae42d0e2
+    reviewed: 7e8296ff3da7cdc8ac0bf74f335996ee923f4ec7b41248f12e8738db17c49235
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "the record of an Assembly's only cycle shows no figures, which its head gives"
+        body: 19b2b86a472d885c3557508cbe4c4846bbb44f0b8ef784ddd6be5d04acc898df
   - node: 01a2377e-15f0-72f6-894d-85c5cbe70a49
     reviewed: 360a09283f3a470eb898ecc7c83bc5ad9419a0c5bc03c7f515eba4322f0736c1
     tests:
@@ -40561,7 +40615,7 @@ links:
         name: "a note drawn in the study is not drawn again among the station’s blocks"
         body: 2d88b3bd6d767c289f1f2fd3ee6d34501aa65fba5b51f8d5a988ec430689ca90
   - node: 01a2377e-15f0-72f6-894d-85c619ae5354
-    reviewed: a2955a8063269b40d51acf9b2a51a5f406576e107425ac40bc0f68bda8e51083
+    reviewed: 29001d80a0aa302498639684e5e099f60c0893d8097c5e9606130f526e293542
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "each question shows where it was asked, the roles it lists, who answered it and when, and the decision it became"
@@ -40571,7 +40625,7 @@ links:
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "an open question is answered where it is asked, with one control that sends every answer of its submission"
-        body: 6dcd27eff4af3812131ca4ece88f81debc206e4e199cb5530063612deaa4e81f
+        body: 224dc3fdb60b007c51aa49856967426b69126286be264200a7ad6a16117a090a
       - file: "crates/loft-cli/yard-page-tests/unit/answers/answers.test.js"
         name: "sending sends every answer of the submission at once"
         body: 5130ba6ddbe28bd4c8fd44c062c734e2ddf6e1e42044ad06c1aeb599f8873f4a
@@ -40580,13 +40634,19 @@ links:
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "each open question that waits on the person is answered in the station’s record in the form the panel gives it, its submission’s questions followed by the control that sends them"
-        body: 97ea83d6e6ecea23410741736b6335e2240a8eeb9bcde5a655a321eee32bf26a
+        body: 68651169c896997c38f5c359fdec0b3c43bd31c485cbf9a2b143e30b71b40606
+  - node: 01a27f5e-cb41-7668-8a63-21f70196d45f
+    reviewed: 8911edab724cf8ca02c841a659d902ec57c4beaf850ba80d6af752b0d9a53174
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "an open question is answered where it is asked, with one control that sends every answer of its submission"
+        body: 224dc3fdb60b007c51aa49856967426b69126286be264200a7ad6a16117a090a
   - node: 01a26e6f-157b-732c-b566-1977c13f0718
     reviewed: 94b9ecf643be3803474b774a6f378c1b9fa8bd74a6b159c474757411b2ec7fef
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "what the person chooses or types in the station’s record or in the panel is shown in the other at once"
-        body: 3f4dd54faa95c5c982acf19c3287a2b975c7568cb017e146cffb82a42a24ba61
+        body: 5e26c3050af04f11dee70b32b5017cd998d20b129b4e7b24c4aecba7837f152c
   - node: 01a23bef-c2ad-71e0-9353-cd4eca8950af
     reviewed: 68da75b23e199f9eac5f75930b1e3a121751ea85669934188f0a96ee6261a15a
     tests:
@@ -40980,6 +41040,39 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/assembly.test.js"
         name: "a paused Assembly's head says who or what paused it, since when and why"
         body: f3be14a61ab04ae9efa1e080cf27bc46d6f82fd5a263f2f0a9f5304994350bcc
+  - node: 01a27f37-c9f8-7676-a85d-f7598f4f1130
+    reviewed: d3933f91eac4dbde7d1cd7768693378b987db37133eb10af4c5a4f6616268de5
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "the Assembly's head gives the sums of its cycles' times and revisions, and its tokens as one number"
+        body: 231f678e8b4d279c4a274fff69dce1d7e488f40ba5f9001cc50e51e0e082fdac
+  - node: 01a27f37-c9f8-7676-a85d-f75a5b42bc68
+    reviewed: 399e9f17f7d473636d2cd915a8715f437ee59f497358b2f7207e60eba5371ca9
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "the Assembly's head gives the sums of its cycles' times and revisions, and its tokens as one number"
+        body: 231f678e8b4d279c4a274fff69dce1d7e488f40ba5f9001cc50e51e0e082fdac
+  - node: 01a27f37-c9f8-7676-a85d-f75b44fa2367
+    reviewed: 6e534dea889f1c0252f8b3be1a4b4bb2875e35c0c2b1855fa1f90c091002c61b
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "the time paused and the revisions are shown only where they are more than zero"
+        body: e347c3f35e6f2348525918fb13106bf68e9a97ab0814340479f25420e0f1d12a
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "the Assembly's head gives the sums of its cycles' times and revisions, and its tokens as one number"
+        body: 231f678e8b4d279c4a274fff69dce1d7e488f40ba5f9001cc50e51e0e082fdac
+  - node: 01a27f37-c9f8-7676-a85d-f75ce6748a5c
+    reviewed: 6525c040d78fd77d611b0646dcdd89dbad5d8b66ce7ad72cad11f75318cd15f8
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "the Assembly's head gives the sums of its cycles' times and revisions, and its tokens as one number"
+        body: 231f678e8b4d279c4a274fff69dce1d7e488f40ba5f9001cc50e51e0e082fdac
+  - node: 01a27f37-c9f8-7676-a85d-f75d933ab552
+    reviewed: b6c9375f98d94ab2b93e81a779128cd81505b5ca3d40217b4314aa2306a5b0d4
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "picking the tokens in the Assembly's head opens its costs at no cycle"
+        body: d6457080304e628341bcf5ca5c7ebc67658537e21b67f553359cb3324b052656
   - node: 01a2377e-15f0-72f6-894d-85e389a021f2
     reviewed: bede69d14aa676ef9df6675bdf40aaeb91971479dd10caea83545aa86fa979f4
     tests:
@@ -40989,6 +41082,24 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/assembly.test.js"
         name: "the Assembly's own station reads as waiting on the person or paused, and a gate that waits reads so"
         body: 07ff4541ecb3654acdb998ab4ef4f09c688146ee46a0a84baaf29e5609523dca
+  - node: 01a27f5e-cb41-7668-8a63-21f88cd64384
+    reviewed: 7e53186ada476445411d503535b132463d03fab6a30f86b64d1ee7d11cf41741
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/assembly.test.js"
+        name: "a station at work is a spinner that turns only while an agent works, and one that waits on the person an icon of a person"
+        body: f6b2d573d6f3fc5173de7b00644f4b2e5ef4e394b7c091db5f4d5c78e62d43f4
+  - node: 01a27f5e-cb41-7668-8a63-21f9980207b6
+    reviewed: e396dd6537016c037804e3ebfdf7b6f0c45cb715bc7d4a2d3bd90586a1420b9f
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/assembly.test.js"
+        name: "a station at work is a spinner that turns only while an agent works, and one that waits on the person an icon of a person"
+        body: f6b2d573d6f3fc5173de7b00644f4b2e5ef4e394b7c091db5f4d5c78e62d43f4
+  - node: 01a27f5e-cb41-7668-8a63-21fa2aca0e7d
+    reviewed: ade8f87f00bdca87dccf8152b31045e56af2689834194f17b15ccaf2c5e60591
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/assembly.test.js"
+        name: "a station at work is a spinner that turns only while an agent works, and one that waits on the person an icon of a person"
+        body: f6b2d573d6f3fc5173de7b00644f4b2e5ef4e394b7c091db5f4d5c78e62d43f4
   - node: 01a2377e-15f0-72f6-894d-85e4fde47bdd
     reviewed: 0c43ee59d87d3a7eadab83ec598244bba1ed15b5a50b3f54b27da327806283d2
     tests:
@@ -41021,7 +41132,7 @@ links:
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/assembly.test.js"
         name: "the view opens on the Assembly's station, offering each of its cycles and showing its latest with its stages"
-        body: d9767055fbc58b94b95cf0365ed776231dff980345e251150d11882e9776f4f2
+        body: 8ffcbc372155c4e0a70fa2a99284334713f7e67de9be68109decd3f10c46f377
   - node: 01a2377e-15f0-72f6-894d-85e9039efe01
     reviewed: 950d6a889a8d96f9f2ff6b6de2aae58397f6ff8b8b626421afe05923bfa872c1
     tests:
@@ -41033,7 +41144,7 @@ links:
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/assembly.test.js"
         name: "the view opens on the Assembly's station, offering each of its cycles and showing its latest with its stages"
-        body: d9767055fbc58b94b95cf0365ed776231dff980345e251150d11882e9776f4f2
+        body: 8ffcbc372155c4e0a70fa2a99284334713f7e67de9be68109decd3f10c46f377
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/assembly.test.js"
         name: "a cycle picked is shown with how it ended, and a station not reached says so"
         body: 27fe35d3efd80f47decda66cbd2c7d5b8aa3d95d76e7ac93242c584300d9bd3c

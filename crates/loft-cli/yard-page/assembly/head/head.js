@@ -1,39 +1,25 @@
 // The head of an Assembly's view: the path of its repository and its label, or the short form of
-// its key until it has one; its name; and when it started and shipped, each after an icon of its
-// own. Pointing at the path, or giving it the focus, shows the tree, the branch and the branch it
+// its key until it has one; its name; and when it started and shipped with the figures of the whole
+// Assembly, each after an icon of its own. Pointing at the path, or giving it the focus, shows the tree, the branch and the branch it
 // was cut from, and the start who started it. Beneath them stand, once dropped or paused, when and
 // why, and the controls that pause, resume or send it back. The controls and the tabs of the views
 // follow it, as on a plain Yard Log.
 
-import { h } from '../dom.js';
-import { base, dated, when } from '../format.js';
-import { actor } from '../agents.js';
-import { icon } from '../activity/blocks.js';
-import { headTools } from '../activity/log.js';
+import { h } from '../../dom.js';
+import { base, dated, when } from '../../format.js';
+import { actor } from '../../agents.js';
+import { icon } from '../../drawing/icons.js';
+import { headTools } from '../../activity/log.js';
 import { assemblyControls } from './controls.js';
+import { figuresOf, startFigure, telling, totals } from './figures.js';
 
-/**
- * A part of the head that gives `lines` beneath it while the person points at it or it has the
- * focus, and gives them to a reader as its description.
- * @param {string} name
- * @param {any[]} lines
- * @param {...any} children
- */
-function telling(name, lines, ...children) {
-  const id = `${name}-tip`;
-  return h(
-    'span',
-    { class: ['telling', name], tabindex: 0, 'aria-describedby': id },
-    children,
-    h('span', { class: 'head-tip', role: 'tooltip', id }, lines.filter(Boolean).map((line) => h('span', {}, line))),
-  );
-}
+/** @typedef {import('../../activity/log.js').LogContext & { onCosts?: (cycle?: string) => void }} HeadContext */
 
 /**
  * The path that leads to the Assembly's name: its repository, then its label or short key.
  * @param {any} log
  * @param {any} assembly
- * @param {import('../activity/log.js').LogContext} context
+ * @param {import('../../activity/log.js').LogContext} context
  */
 function path(log, assembly, context) {
   const step = () => h('span', { class: 'path-step', 'aria-hidden': 'true' }, '/');
@@ -41,34 +27,30 @@ function path(log, assembly, context) {
   return telling(
     'assembly-path',
     [`Tree ${base(context.tree)}`, `Branch ${log.yardLog?.branch ?? context.branch}`, from ? `Cut from ${from}` : null],
-    h('span', { class: 'path-part' }, icon('document'), h('span', {}, base(context.place?.repository ?? context.tree))),
-    step(),
-    h('span', { class: 'path-part path-code' }, icon('assembly'), h('span', {}, assembly.label ?? assembly.short)),
-    step(),
+    [
+      h('span', { class: 'path-part' }, icon('document'), h('span', {}, base(context.place?.repository ?? context.tree))),
+      step(),
+      h('span', { class: 'path-part path-code' }, icon('assembly'), h('span', {}, assembly.label ?? assembly.short)),
+      step(),
+    ],
   );
 }
 
 /**
  * When the Assembly started, its first cycle's start or else the opening of its Yard Log, and
- * beside it when it shipped, once it has.
+ * beside it when it shipped, once it has, and the figures of the whole Assembly, whose tokens open
+ * its costs.
  * @param {any} log
  * @param {any} assembly
+ * @param {HeadContext} context
  */
-function times(log, assembly) {
+function times(log, assembly, context) {
   const started = assembly.cycles?.[0]?.started ?? log.yardLog?.opened;
   const shipped = assembly.merged?.mergedAt ?? assembly.merged?.act?.at;
   return h(
     'p',
-    { class: 'assembly-times' },
-    started
-      ? telling(
-          'assembly-start',
-          [['Started by ', actor(started.by)]],
-          icon('start'),
-          h('span', { class: 'sr-only' }, 'Started '),
-          h('time', { datetime: started.at }, dated(started.at)),
-        )
-      : null,
+    { class: 'assembly-times figures', parts: true },
+    started ? startFigure('assembly', started, dated(started.at)) : null,
     assembly.state === 'shipped'
       ? h(
           'span',
@@ -78,6 +60,7 @@ function times(log, assembly) {
           shipped ? h('time', { datetime: shipped }, dated(shipped, started?.at)) : null,
         )
       : null,
+    figuresOf('assembly', totals(assembly.cycles ?? []), log.tokenSums?.counted ? log.tokenSums.all : undefined, () => context.onCosts?.()),
   );
 }
 
@@ -133,7 +116,7 @@ function endings(assembly) {
  * The head of the Assembly `assembly`, whose Yard Log is `log`.
  * @param {any} log
  * @param {any} assembly
- * @param {import('../activity/log.js').LogContext} context
+ * @param {HeadContext} context
  */
 export function assemblyHead(log, assembly, context) {
   return [
@@ -142,7 +125,7 @@ export function assemblyHead(log, assembly, context) {
       { class: 'head-text assembly-head', parts: true },
       h('p', { class: 'assembly-kicker' }, path(log, assembly, context)),
       h('h1', { id: 'log-title' }, assembly.name),
-      times(log, assembly),
+      times(log, assembly, context),
       endings(assembly),
       assemblyControls(log, assembly, context),
     ),

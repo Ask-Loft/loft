@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import { beforeEach, test } from 'node:test';
 
 import * as prefs from '../../../yard-page/prefs.js';
-import { assemblyHead } from '../../../yard-page/assembly/head.js';
+import { assemblyHead } from '../../../yard-page/assembly/head/head.js';
 import { LEFT_OUT } from '../../../yard-page/assembly/costs.js';
 import { assemblyView } from '../../../yard-page/assembly/record.js';
 import { NODES, counts, delivered, drawing } from './delivered.js';
