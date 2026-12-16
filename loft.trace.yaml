@@ -26364,6 +26364,9 @@ links:
       - file: "crates/plant-quality-gate/tests/ci.rs"
         name: "each_command_that_ci_runs_on_every_branch_is_a_step_of_the_quality_gate"
         body: 568c1af6c7998f7c5f739c8692cc1935f68cbbc2d9c0cdd39b95449af0299a9b
+      - file: "crates/plant-quality-gate/tests/ci.rs"
+        name: "an_install_that_runs_another_command_after_it_keeps_that_command_for_the_gate"
+        body: 24966f21c38beb518ea2e5d15041566bd189c18401731c7c62528b0a82bf2544
   - node: 01a255f9-8e83-77b7-a700-00818f5078a6
     reviewed: f0721da8e0ce5af716f329190ceaff1cc90ef2b3800b4ed5841c214d42e61cd1
     tests:
@@ -26376,12 +26379,15 @@ links:
       - file: "crates/plant-quality-gate/tests/ci.rs"
         name: "a_command_that_ci_runs_only_on_main_is_not_a_step_of_the_quality_gate"
         body: cc9f9cad854c5cac33859613eaaad88e61d55db25f54761a2c8b04c92a3fa696
+      - file: "crates/plant-quality-gate/tests/ci.rs"
+        name: "a_condition_the_guard_does_not_know_fails_it_naming_the_condition"
+        body: 105e3f97e05501eef97c931383596f0bbc205aa685a722b2e78a2dc6f73c09ed
   - node: 01a25769-5c33-70f3-947d-628d478342f9
     reviewed: 88b68719455f0f76e941abe49ce7f4b05050101faadc0e8670381440a6e3b42b
     tests:
       - file: "crates/plant-quality-gate/tests/ci.rs"
         name: "a_command_that_ci_runs_only_for_a_pull_request_is_a_step_of_the_quality_gate"
-        body: 761e992f6748661b69e5ef1242b5950045a08bf882e305c5e886484a7d4f68fa
+        body: be7e785d9c628eafba8f6ff0a67a3a6c26f5b77c03a318c569716ee0453810e3
   - node: 01a255f9-8e83-77b7-a700-0083b5329e2f
     reviewed: 1f70819864b87a1d88146c5773dabba6ab2c4095507b94372b9fcb6c627b66a3
     tests:

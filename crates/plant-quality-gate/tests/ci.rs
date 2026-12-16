@@ -13,7 +13,8 @@ use crate::workspace::root;
 /// `fresh_home` does.
 const FRESH_HOME: &str = "export HOME=\"$(mktemp -d)\"";
 
-/// The starts of the commands that install a tool, which the gate leaves to the developer.
+/// The starts of the commands that install a tool, which the gate leaves to the developer; a line
+/// is left out only where each command it joins is one of them.
 const INSTALLS: &[&str] = &[
     "rustup toolchain install",
     "sudo apt-get",
@@ -31,11 +32,35 @@ fn workflow() -> String {
     fs::read_to_string(root().join(".github/workflows/ci.yml")).unwrap()
 }
 
-/// Whether a step runs on `main` only.
+/// The condition of a step that runs on `main` only.
+const MAIN_ONLY: &str = "github.ref == 'refs/heads/main'";
+
+/// The condition of a step that runs for a pull request only.
+const PULL_REQUEST: &str = "github.event_name == 'pull_request'";
+
+/// Whether a step runs on `main` only; any condition but the two the guard knows fails it, so
+/// that a step it cannot place never leaves both comparisons unseen.
 fn on_main_only(step: &CiStep) -> bool {
-    step.condition
-        .as_deref()
-        .is_some_and(|condition| condition.contains("refs/heads/main"))
+    match step.condition.as_deref() {
+        None | Some(PULL_REQUEST) => false,
+        Some(MAIN_ONLY) => true,
+        Some(condition) => panic!(
+            "the guard does not know on which branches a step with `if: {condition}` runs: \
+             teach it, as it knows `{MAIN_ONLY}` and `{PULL_REQUEST}`"
+        ),
+    }
+}
+
+/// Whether `line` only installs tools: each command that `&&` or `;` joins in it starts as an
+/// install does.
+fn installs(line: &str) -> bool {
+    line.split("&&")
+        .flat_map(|part| part.split(';'))
+        .all(|command| {
+            INSTALLS
+                .iter()
+                .any(|install| command.trim().starts_with(install))
+        })
 }
 
 /// The commands `job` runs on every branch or for every pull request, apart from those that
@@ -50,7 +75,7 @@ fn ci_commands(workflow: &str, job: &str) -> Vec<Command> {
         let fresh_home = step.run.iter().any(|line| line == FRESH_HOME);
         let dir = step.working_directory.clone().unwrap_or_default();
         for line in &step.run {
-            if line == FRESH_HOME || INSTALLS.iter().any(|install| line.starts_with(install)) {
+            if line == FRESH_HOME || installs(line) {
                 continue;
             }
             commands.push((
@@ -143,7 +168,7 @@ fn a_command_that_ci_runs_only_for_a_pull_request_is_a_step_of_the_quality_gate(
         .filter(|step| {
             step.condition
                 .as_deref()
-                .is_some_and(|condition| condition.contains("pull_request"))
+                .is_some_and(|condition| condition == PULL_REQUEST)
         })
         .flat_map(|step| step.run.clone())
         .collect();
@@ -169,4 +194,27 @@ fn the_steps_of_one_job_keep_that_job_s_order() {
             "the job `{job}`"
         );
     }
+}
+
+/// A workflow whose job `rust` runs `steps`, each written as its lines.
+fn rust_job(steps: &str) -> String {
+    format!("jobs:\n  rust:\n    runs-on: ubuntu-latest\n    steps:\n{steps}")
+}
+
+#[test]
+#[should_panic(expected = "github.ref != 'refs/heads/main'")]
+fn a_condition_the_guard_does_not_know_fails_it_naming_the_condition() {
+    let workflow =
+        rust_job("      - if: github.ref != 'refs/heads/main'\n        run: cargo deny check\n");
+    ci_commands(&workflow, "rust");
+}
+
+#[test]
+fn an_install_that_runs_another_command_after_it_keeps_that_command_for_the_gate() {
+    let workflow = rust_job("      - run: npm ci && npm run lint\n");
+    let commands: Vec<String> = ci_commands(&workflow, "rust")
+        .into_iter()
+        .map(|(.., command)| command)
+        .collect();
+    assert_eq!(commands, ["npm ci && npm run lint"]);
 }
