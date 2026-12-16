@@ -9787,20 +9787,32 @@ links:
     reviewed: 9fe8d471def574b0329e624531c0142651def95624cf40599b284f98f4ebf26d
     tests:
       - file: "crates/loftspec/tests/change/merge/lists.rs"
-        name: "a_value_both_sides_add_on_opposite_sides_of_a_shared_value_gives_one_conflict_holding_each_side_s_whole_list"
-        body: ed0ddebbe63b7c6e90fbfba38934f48a4cc5cb1c0385fe6ac9f36ceda108e633
+        name: "a_value_both_sides_add_right_after_different_values_gives_one_conflict_holding_each_side_s_whole_list"
+        body: a513a39e071a54623716e1b1e5372ac33f1776a8dd83eb640eea18b9def1837b
   - node: 01a27ce2-9044-7793-8c1e-43d47bb61c41
     reviewed: 2c829d5711084788a7d2c15b4b67332257ca2965bcc60109b8af5b57b71b1a4a
     tests:
       - file: "crates/loftspec/tests/change/merge/lists.rs"
-        name: "a_value_both_sides_add_on_opposite_sides_of_a_shared_value_stands_where_ours_put_it"
-        body: 4ee8047a813919a8c0405a3223e7104ea4a2a9ddee49334bb589f28bfc0a8c8a
+        name: "a_value_both_sides_add_right_after_different_values_stands_where_ours_put_it"
+        body: 3b15ef7166051b0b8f59e52d6cc052fb55315dadf6716b71de72cc9a09ad52e4
   - node: 01a27ce2-9044-7793-8c1e-43d538d81810
-    reviewed: 4d47ff253ef65784c42a181a89e4313b6e98af583f9aa627038a74958a39f4c4
+    reviewed: 7d69cc4a81e336dafb44c018d0379cc0da1d68d03809976d56cdd67cd8a25541
     tests:
       - file: "crates/loftspec/tests/change/merge/lists.rs"
-        name: "a_value_both_sides_add_on_the_same_side_of_every_shared_value_is_kept_once_without_a_conflict"
-        body: d12d46f4a99adb3a95d78268c95222533b6cdc44948f0be4fac5a42b2698ca40
+        name: "a_value_both_sides_add_right_after_the_same_value_is_kept_once_without_a_conflict"
+        body: f4efb1806a1b63d069c740b066e8c652e28c35650be8ae0d5d6258b969e0dd3f
+  - node: 01a27d24-7090-7112-8225-f55369f5ee53
+    reviewed: 3a9eab9b1857dafb7be6464d96f8137cdc4786cc478be7f9bf03843ad076556e
+    tests:
+      - file: "crates/loftspec/tests/change/merge/lists.rs"
+        name: "two_values_both_sides_add_in_opposite_orders_give_one_conflict_over_the_list"
+        body: 6a32d40771c9ca687bacaedb13c1a0b72950a016ba8a0cdf131c6b9c6ef2e827
+  - node: 01a27d24-7090-7112-8225-f5547baf1064
+    reviewed: 28487ca2190115f3414ddb8f3a33d9d0a6503e8fffb0ab8e7e9eef55a1d012cf
+    tests:
+      - file: "crates/loftspec/tests/change/merge/lists.rs"
+        name: "a_value_both_sides_add_right_after_different_values_conflicts_even_where_the_orders_agree"
+        body: e211400b37e32485e935127e6bfda19fd6298f7b595720d9c0dd60aae3cd03ec
   - node: f4453890-d813-41f5-85f8-35a40dd56b37
     reviewed: b89ed352fc984bc4ef7cd88e74186227ef4e0f43571b9cd60915ad62350c7441
     tests:

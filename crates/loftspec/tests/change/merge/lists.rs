@@ -127,14 +127,14 @@ fn a_list_of_values_both_sides_reorder_apart_keeps_its_base_order() {
     assert!(text.contains(&tags_kept(&BASE_TAGS)), "{text}");
 }
 
-/// The tags each side gives where both add `gamma` to a two-tag list, ours before `alpha` and
-/// theirs after `beta`: on opposite sides of a value both hold.
+/// The tags each side gives where both add `gamma` to a two-tag list, ours first and theirs
+/// right after `beta`: right after a different value on each side.
 const SHARED_TAGS: [&str; 2] = ["alpha", "beta"];
 const OURS_GAMMA_FIRST: [&str; 3] = ["gamma", "alpha", "beta"];
 const THEIRS_GAMMA_LAST: [&str; 3] = ["alpha", "beta", "gamma"];
 
 #[test]
-fn a_value_both_sides_add_on_opposite_sides_of_a_shared_value_gives_one_conflict_holding_each_side_s_whole_list()
+fn a_value_both_sides_add_right_after_different_values_gives_one_conflict_holding_each_side_s_whole_list()
  {
     let (text, conflicts) = merged(
         &tagged(&SHARED_TAGS),
@@ -147,18 +147,19 @@ fn a_value_both_sides_add_on_opposite_sides_of_a_shared_value_gives_one_conflict
 }
 
 #[test]
-fn a_value_both_sides_add_on_opposite_sides_of_a_shared_value_stands_where_ours_put_it() {
-    let (text, _) = merged(
+fn a_value_both_sides_add_right_after_different_values_stands_where_ours_put_it() {
+    let (text, conflicts) = merged(
         &tagged(&SHARED_TAGS),
         &tagged(&OURS_GAMMA_FIRST),
         &tagged(&THEIRS_GAMMA_LAST),
     );
+    assert_eq!(conflicts, 1, "{text}");
     assert!(text.contains(&tags_kept(&OURS_GAMMA_FIRST)), "{text}");
 }
 
 #[test]
-fn a_value_both_sides_add_on_the_same_side_of_every_shared_value_is_kept_once_without_a_conflict() {
-    let ours = ["alpha", "delta", "gamma", "beta"];
+fn a_value_both_sides_add_right_after_the_same_value_is_kept_once_without_a_conflict() {
+    let ours = ["beta", "alpha", "gamma"];
     let (text, conflicts) = merged(
         &tagged(&SHARED_TAGS),
         &tagged(&ours),
@@ -166,4 +167,27 @@ fn a_value_both_sides_add_on_the_same_side_of_every_shared_value_is_kept_once_wi
     );
     assert_eq!(conflicts, 0, "{text}");
     assert!(text.contains(&tags_kept(&ours)), "{text}");
+}
+
+#[test]
+fn two_values_both_sides_add_in_opposite_orders_give_one_conflict_over_the_list() {
+    let (ours, theirs) = (["zeta", "gamma", "delta"], ["zeta", "delta", "gamma"]);
+    let (text, conflicts) = merged(&tagged(&["zeta"]), &tagged(&ours), &tagged(&theirs));
+    assert_eq!(conflicts, 1, "{text}");
+    assert!(
+        text.ends_with(&tags_conflict(&["zeta"], &ours, &theirs)),
+        "{text}"
+    );
+}
+
+#[test]
+fn a_value_both_sides_add_right_after_different_values_conflicts_even_where_the_orders_agree() {
+    let ours = ["alpha", "delta", "gamma", "beta"];
+    let theirs = ["alpha", "gamma", "beta"];
+    let (text, conflicts) = merged(&tagged(&SHARED_TAGS), &tagged(&ours), &tagged(&theirs));
+    assert_eq!(conflicts, 1, "{text}");
+    assert!(
+        text.ends_with(&tags_conflict(&SHARED_TAGS, &ours, &theirs)),
+        "{text}"
+    );
 }

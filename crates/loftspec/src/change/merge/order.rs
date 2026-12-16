@@ -175,28 +175,13 @@ fn anchor<Id: Ord + Clone>(list: &[Id], element: &Id) -> Option<Anchor<Id>> {
     })
 }
 
-/// Whether both sides added an element, which base lacks, on opposite sides of an element both
-/// sides hold: one side has that element before it, the other after it.
-pub(super) fn adds_apart<Id: Ord>(base: &[Id], ours: &[Id], theirs: &[Id]) -> bool {
-    let in_base: BTreeSet<&Id> = base.iter().collect();
-    let in_theirs: BTreeMap<&Id, usize> = theirs
-        .iter()
-        .enumerate()
-        .map(|(at, each)| (each, at))
-        .collect();
-    let shared: Vec<(&Id, usize, usize)> = ours
-        .iter()
-        .enumerate()
-        .filter_map(|(at, each)| Some((each, at, *in_theirs.get(each)?)))
-        .collect();
-    shared
-        .iter()
-        .filter(|(each, ..)| !in_base.contains(each))
-        .any(|(_, ours, theirs)| {
-            shared.iter().any(|(_, before_ours, before_theirs)| {
-                (before_ours < ours) != (before_theirs < theirs)
-            })
-        })
+/// Whether both sides added an element, which base lacks, right after a different element on
+/// each side: the merge places an addition after the element before it, ours first, so such an
+/// element would stand apart from where theirs put it.
+pub(super) fn adds_apart<Id: Ord + Clone>(base: &[Id], ours: &[Id], theirs: &[Id]) -> bool {
+    ours.iter()
+        .filter(|each| !base.contains(each) && theirs.contains(each))
+        .any(|each| anchor(ours, each) != anchor(theirs, each))
 }
 
 /// The base elements a side holds somewhere other than where base has them.
