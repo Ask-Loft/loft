@@ -8,6 +8,7 @@
 import { h } from '../dom.js';
 import { icon, noteFold } from '../activity/blocks.js';
 import { count, hostName, length, ms, when, who } from '../format.js';
+import { subagentName } from '../agents.js';
 import { stationTitles } from './assembly.js';
 import { nodesOf } from './records.js';
 
@@ -48,8 +49,8 @@ export function marksOf(log, assembly, links) {
  */
 function takenWords(taken) {
   if (taken.name) return `Taken by ${taken.name}`;
-  const agent = taken.agentType ? `the ${taken.agentType} subagent` : 'the main agent';
-  return `Taken by ${agent}${taken.host ? ` in ${hostName(taken.host)}` : ''}${taken.model ? ` on ${taken.model}` : ''}`;
+  const agent = taken.agentType ? ['the ', subagentName(`${taken.agentType} subagent`)] : 'the main agent';
+  return ['Taken by ', agent, taken.host ? ` in ${hostName(taken.host)}` : '', taken.model ? ` on ${taken.model}` : ''];
 }
 
 /**
@@ -98,9 +99,7 @@ function runRow(run) {
     h(
       'span',
       { class: 'run-what' },
-      h('strong', {}, run.type ?? 'A'),
-      ' subagent ',
-      h('code', {}, run.agent),
+      subagentName(h('strong', {}, run.type ?? 'A'), ' subagent ', h('code', {}, run.agent)),
       ` in ${hostName(run.host)}, `,
       h('time', { datetime: run.started }, when(run.started)),
     ),

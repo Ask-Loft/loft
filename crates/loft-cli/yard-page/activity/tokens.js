@@ -6,8 +6,15 @@
 // counts may leave out. Nothing folds.
 
 import { add, h } from '../dom.js';
-import { tokens as amount, count as counted, hostName, when } from '../format.js';
+import { tokens as amount, count as counted, when } from '../format.js';
+import { agentRows, subagentName } from '../agents.js';
 import { COUNTERS as KEYS, any, summary as keyed } from './token-counts.js';
+
+/**
+ * A row of a breakdown: its name, its counts, none where it spans them all, and its kind, as the
+ * classes it is drawn with.
+ * @typedef {[any, import('./token-counts.js').Counts | null, string?]} Row
+ */
 
 /** @type {Record<string, string>} */
 const WORDS = { input: 'Input', cacheRead: 'Cache read', cacheWrite: 'Cache write', output: 'Output' };
@@ -40,7 +47,7 @@ function cell(count, all, word, partial = false) {
  * Every breakdown in one table, whose columns are the four counts: a group of rows for each, a row
  * with no counts across them all. With `marked`, each count a request with that count unreported
  * counts toward is marked partial.
- * @param {{ by: string, title: any, rows: [any, import('./token-counts.js').Counts | null, string?][] }[]} groups
+ * @param {{ by: string, title: any, rows: Row[] }[]} groups
  * @param {import('./token-counts.js').Counts} all
  * @param {{ marked?: boolean }} [options]
  */
@@ -85,25 +92,6 @@ export function sessionName(session) {
 }
 
 /**
- * A subagent, by its type and its id.
- * @param {string} type
- * @param {string} id
- */
-function subagentName(type, id) {
-  return [`${type} `, h('code', {}, id)];
-}
-
-/**
- * An agent apart, by who it is, its host, the provider where it is known, and its model.
- * @param {import('./token-counts.js').AgentApart} agent
- */
-export function agentName(agent) {
-  const who = agent.agent === 'main' ? 'Main agent' : subagentName(agent.type ?? 'Subagent', agent.agent);
-  const provider = agent.provider && agent.provider !== 'unknown' ? ` · ${agent.provider}` : '';
-  return [who, h('span', { class: 'model' }, ` ${hostName(agent.host)}${provider} · ${agent.model}`)];
-}
-
-/**
  * The four counts in all, each a figure under its name, and beside them the number of requests
  * not counted, where there are any.
  * @param {import('./token-counts.js').Counts} all
@@ -141,8 +129,7 @@ export function totals(all, notCounted = 0) {
  */
 export function spentBefore(before, heading) {
   if (!before.length) return null;
-  const rows = before.map((agent) => /** @type {[any, import('./token-counts.js').Counts]} */ ([agentName(agent), agent.tokens]));
-  return h('div', { class: 'tokens-before' }, breakdowns([{ by: 'before', title: heading, rows }], {}));
+  return h('div', { class: 'tokens-before' }, breakdowns([{ by: 'before', title: heading, rows: agentRows(before) }], {}));
 }
 
 /**
@@ -169,7 +156,7 @@ export function tokensView(log) {
     return [
       [stage.version.body.title, sums?.tokens ?? zeroFor(summary.sessions, stage.owner)],
       // Each subagent that worked for the stage, its counts within the stage's.
-      ...(sums?.agents ?? []).map(({ type, agent, tokens }) => [subagentName(type, agent), tokens, 'within']),
+      ...(sums?.agents ?? []).map(({ type, agent, tokens }) => [subagentName(`${type} `, h('code', {}, agent)), tokens, 'within is-subagent']),
     ];
   });
   if (any(summary.noStage)) stages.push([h('span', { class: 'no-stage' }, 'Under no stage'), summary.noStage]);
@@ -182,7 +169,7 @@ export function tokensView(log) {
   const groups = [
     { by: 'stage', title: 'By stage', rows: stages },
     { by: 'session', title: 'By session', rows: summary.sessions.map((session) => [sessionName(session), session.tokens]) },
-    { by: 'agent', title: 'By agent and model', rows: summary.agentsApart.map((agent) => [agentName(agent), agent.tokens]) },
+    { by: 'agent', title: 'By agent and model', rows: agentRows(summary.agentsApart) },
     { by: 'submission', title: 'While a submission was open', rows: submissions },
   ].filter((group) => group.rows.length);
   add(

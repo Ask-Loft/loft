@@ -12,6 +12,7 @@ import { separator } from '../shell/separator.js';
 import * as kept from '../kept.js';
 import * as prefs from '../prefs.js';
 import { count, length, ms, when, who } from '../format.js';
+import { actor } from '../agents.js';
 import { agentLabel, drawnInQuestion, grouped, guardDid, ordered, withGuards } from './yard-log.js';
 import { card } from './blocks.js';
 import { consultLine } from './consult-line.js';
@@ -299,7 +300,7 @@ function stageRow(stage, chosen, context) {
         onclick: () => context.onChoose?.(stage.id),
         facts: [
           h('span', { class: ['status', `status--${body.status}`] }, STATUS[body.status] ?? body.status),
-          owner ? h('span', { class: 'owner' }, owner.agent ? `${who(owner)} subagent` : 'main agent') : null,
+          ownerName(owner),
           waits ? h('span', { class: 'waiting-count', title: `${waits} wait on you` }, `${waits} waiting`) : null,
           marked ? h('span', { class: 'changed-mark', title: `${marked} changed since your last visit` }, `${marked} new`) : null,
           consultLine(context.consulted?.get(stage.key)),
@@ -337,6 +338,14 @@ function firstLine(text) {
 }
 
 /**
+ * The agent that owns a stage, where one does.
+ * @param {import('../format.js').Actor | undefined} owner
+ */
+function ownerName(owner) {
+  return owner ? h('span', { class: 'owner' }, actor(owner, owner.agent ? `${who(owner)} subagent` : 'main agent')) : null;
+}
+
+/**
  * What the head of a stage says above its title: its status, the agent that owns it, its count of
  * blocks and what it consulted.
  * @param {any} stage
@@ -344,12 +353,11 @@ function firstLine(text) {
  */
 export function stageKicker(stage, context) {
   const body = stage.version.body;
-  const owner = stage.owner;
   return h(
     'p',
     { class: 'pane-kicker' },
     h('span', { class: ['status', `status--${body.status}`] }, STATUS[body.status] ?? body.status),
-    owner ? h('span', { class: 'owner' }, owner.agent ? `${who(owner)} subagent` : 'main agent') : null,
+    ownerName(stage.owner),
     h('span', { class: 'count' }, count(shownBlocks(stage, context).length, 'block')),
     consultLine(context.consulted?.get(stage.key)),
   );
@@ -434,7 +442,7 @@ function stretchBand(item, context, draw) {
       'p',
       { class: 'mode-head' },
       h('strong', {}, mode),
-      item.label ? [' · ', h('span', { class: 'mode-agent' }, item.label)] : null,
+      item.label ? [' · ', h('span', { class: 'mode-agent' }, actor({ agent: stretch.subagent }, item.label))] : null,
       item.continued ? ', continued' : [` from ${when(stretch.started)} `, lasted],
     ),
     item.guards?.length ? h('p', { class: 'guard-marks' }, item.guards.map(guardChip)) : null,
@@ -462,5 +470,5 @@ function guardChip(mark) {
  * @param {{ guard: import('./yard-log.js').GuardMark }} item
  */
 function guardLine(item) {
-  return h('p', { class: 'guard-line' }, guardChip(item.guard), h('span', { class: 'mode-agent' }, agentLabel(item.guard)));
+  return h('p', { class: 'guard-line' }, guardChip(item.guard), h('span', { class: 'mode-agent' }, actor({ agent: item.guard.subagent }, agentLabel(item.guard))));
 }

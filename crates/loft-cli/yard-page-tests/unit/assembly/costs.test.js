@@ -4,6 +4,7 @@
 import { forget } from '../dom.js';
 
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { beforeEach, test } from 'node:test';
 
 import * as prefs from '../../../yard-page/prefs.js';
@@ -11,6 +12,8 @@ import { assemblyHead } from '../../../yard-page/assembly/head.js';
 import { LEFT_OUT } from '../../../yard-page/assembly/costs.js';
 import { assemblyView } from '../../../yard-page/assembly/record.js';
 import { NODES, counts, delivered, drawing } from './delivered.js';
+
+const css = readFileSync(new URL('../../../yard-page/yard.css', import.meta.url), 'utf8');
 
 beforeEach(() => {
   forget();
@@ -39,9 +42,48 @@ test('the costs break the four counts down by station, gate, stage, task, spec n
   assert.deepEqual([...view.querySelectorAll('.token-totals dd')].map((count) => count.textContent), ['9.0k', '40k', '3.0k', '4.5k']);
   assert.deepEqual(rows(view, 'model'), [
     ['main agent · claude-opus-5-5 · anthropic', '8.0k', ''],
-    ['Explore · claude-haiku-5-5 · anthropic', '1.0k', ''],
+    ['Explore · claude-haiku-5-5 · anthropic', '1.0k', 'within is-subagent'],
   ]);
   assert.match(rows(view, 'waiting')[0][0], /^Sent /);
+});
+
+/** An Assembly on two hosts, a subagent of each counted before its main agent. */
+function onTwoHosts() {
+  const made = delivered();
+  const each = (host, agent, type, model, input) => ({ host, agent, ...(type ? { type } : {}), model, provider: 'anthropic', tokens: counts(input, 0, 0, 0) });
+  made.log.tokenSums.agentsApart = [each('claude-code', 'a1', 'Explore', 'haiku', 10), each('codex', 'c1', 'Review', 'fixture', 20), each('codex', 'main', null, 'fixture', 30), each('claude-code', 'main', null, 'opus', 40)];
+  made.log.tokenSums.agents = [
+    { who: 'Explore', model: 'haiku', provider: 'anthropic', tokens: counts(10, 0, 0, 0) },
+    { who: 'main agent', model: 'opus', provider: 'anthropic', tokens: counts(40, 0, 0, 0) },
+  ];
+  return made;
+}
+
+/** Whether each row of the breakdown `by` names a subagent after its mark. */
+function marked(view, by) {
+  return [...view.querySelectorAll(`tbody[data-by="${by}"] tr:not(.group)`)].map((row) => row.cells[0].querySelector('.subagent > .subagent-mark') !== null);
+}
+
+test('by agent, the subagents of each host stand indented beneath its main agent, each with its mark and its shares in the subagents’ color', () => {
+  const view = costs(onTwoHosts());
+  assert.deepEqual(rows(view, 'agent'), [
+    ['Main agent Claude Code · anthropic · opus', '40', ''],
+    ['Explore a1 Claude Code · anthropic · haiku', '10', 'within is-subagent'],
+    ['Main agent Codex · anthropic · fixture', '30', ''],
+    ['Review c1 Codex · anthropic · fixture', '20', 'within is-subagent'],
+  ]);
+  assert.deepEqual(marked(view, 'agent'), [false, true, false, true]);
+  assert.match(css, /\.tokens-table \.within th \{ padding-left: 28px;/);
+  assert.match(css, /\.tokens-table \.is-subagent \.share-fill \{ background: var\(--series-subagent\); \}/);
+});
+
+test('by model and provider, each type of subagent stands indented beneath the main agent with its mark', () => {
+  const view = costs(onTwoHosts());
+  assert.deepEqual(rows(view, 'model'), [
+    ['main agent · opus · anthropic', '40', ''],
+    ['Explore · haiku · anthropic', '10', 'within is-subagent'],
+  ]);
+  assert.deepEqual(marked(view, 'model'), [false, true]);
 });
 
 test("the breakdown by station gives each cycle of a station apart, beneath the station's sum", () => {

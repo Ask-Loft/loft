@@ -79,6 +79,20 @@ test('the view charts the same counts for the main agent and each type of subage
   ]);
 });
 
+test('the main agent’s bar comes first, and each type of subagent stands indented beneath it with the mark of a subagent', () => {
+  const measured = shown();
+  measured.consultationSums.agents.reverse();
+  const drawn = consultationView(measured);
+  const chart = [...drawn.querySelectorAll('.consult-chart')].find((each) => each.querySelector('h4')?.textContent === 'By agent');
+  const named = (/** @type {string} */ selector) => [...(chart?.querySelectorAll(selector) ?? [])].map((each) => [each.textContent, each.querySelector('.subagent > .subagent-mark') !== null]);
+  assert.deepEqual(named('.consult-name'), [['main agent', false], ['Explore subagent', true]]);
+  assert.deepEqual(named('.consult-table tbody th'), [['main agent', false], ['Explore subagent', true]]);
+  assert.deepEqual([...(chart?.querySelectorAll('.consult-row') ?? [])].map((row) => row.classList.contains('is-subagent')), [false, true]);
+  assert.deepEqual([...(chart?.querySelectorAll('.consult-table tbody tr') ?? [])].map((row) => row.className), ['', 'within']);
+  const css = readFileSync(new URL('../../../yard-page/yard.css', import.meta.url), 'utf8');
+  assert.match(css, /\.consult-row\.is-subagent \.consult-name \{ padding-left: 16px; \}/);
+});
+
 test('the view charts the share of the estimated tokens each class brought in, and names it an estimate', () => {
   const drawn = consultationView(shown());
   const estimate = drawn.querySelector('.consult-estimate');

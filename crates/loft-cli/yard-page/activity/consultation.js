@@ -9,12 +9,13 @@
 
 import { h, svg } from '../dom.js';
 import { count, tokens as amount } from '../format.js';
+import { subagentName } from '../agents.js';
 import * as kept from '../kept.js';
 import { CLASSES, READS, order, reads, summary } from './consulted.js';
 
 /** @typedef {import('./consulted.js').Counts} Counts */
 /** @typedef {{ key: string, words: string, value: number, said: string }} Part */
-/** @typedef {{ name: string, counts: Counts, order?: any }} Row */
+/** @typedef {{ name: string, counts: Counts, order?: any, subagent?: boolean }} Row */
 
 /**
  * The consultation view of `log`.
@@ -34,7 +35,11 @@ export function consultationView(log) {
   /** @type {Row[]} */
   const stages = sums.stages.map((stage) => ({ name: stage.title || stage.stage, counts: stage.counts, order: stage }));
   if (sums.noStage) stages.push({ name: 'No stage', counts: sums.noStage.counts, order: sums.noStage });
-  const agents = sums.agents.map((agent) => ({ name: agent.type === 'main' ? 'main agent' : `${agent.type} subagent`, counts: agent.counts }));
+  const [main, subagents] = [true, false].map((isMain) => sums.agents.filter((agent) => (agent.type === 'main') === isMain));
+  const agents = [
+    ...main.map((agent) => ({ name: 'main agent', counts: agent.counts })),
+    ...subagents.map((agent) => ({ name: `${agent.type} subagent`, counts: agent.counts, subagent: true })),
+  ];
   const show = (/** @type {Event} */ event) => point(tip, /** @type {Element} */ (event.target));
   section.addEventListener('pointerover', show);
   section.addEventListener('focusin', show);
@@ -116,6 +121,11 @@ function orderMark(scope) {
   return first ? h('span', { class: `consult-line--${first.kind}` }, `${first.glyph} ${first.words}`) : null;
 }
 
+/** The name of `row`, a subagent's after its mark. @param {Row} row */
+function nameOf(row) {
+  return row.subagent ? subagentName(row.name) : row.name;
+}
+
 /**
  * A chart of stacked bars, a row to each of `rows`, all on one scale, with its table beneath,
  * whose fold is kept at `path`.
@@ -141,8 +151,8 @@ function chart(title, rows, path) {
         const parts = READS.map(([key, words]) => ({ key, words, value: row.counts[key], said: `${words}: ${row.counts[key]} of ${sum} (${percent(row.counts[key], sum)})` }));
         return h(
           'div',
-          { class: 'consult-row' },
-          h('span', { class: 'consult-name', title: row.name }, row.name),
+          { class: ['consult-row', row.subagent ? 'is-subagent' : null] },
+          h('span', { class: 'consult-name', title: row.name }, nameOf(row)),
           bar(parts, scale),
           h('span', { class: 'consult-total' }, String(sum), row.order ? orderMark(row.order) : null),
         );
@@ -153,7 +163,7 @@ function chart(title, rows, path) {
       ordered ? [...columns, 'Order'] : columns,
       rows.map((row) => {
         const counts = [...READS.map(([key]) => row.counts[key]), row.counts.specEdits, row.counts.codeEdits].map(String);
-        return [row.name, ...counts, ...(ordered ? [order(row.order)?.words ?? ''] : [])];
+        return { name: nameOf(row), cells: [...counts, ...(ordered ? [order(row.order)?.words ?? ''] : [])], within: row.subagent };
       }),
       path,
     ),
@@ -165,7 +175,7 @@ function chart(title, rows, path) {
  * whose fold is kept at `path`.
  * @param {string} caption
  * @param {string[]} columns
- * @param {string[][]} rows each a row's name, then its cells
+ * @param {{ name: any, cells: string[], within?: boolean }[]} rows those `within` indented
  * @param {string | null} path
  */
 function table(caption, columns, rows, path) {
@@ -180,7 +190,7 @@ function table(caption, columns, rows, path) {
         'table',
         { class: 'tokens-table' },
         h('thead', {}, h('tr', {}, h('td', {}), columns.map((column) => h('th', { scope: 'col', class: 'number' }, column)))),
-        h('tbody', {}, rows.map(([name, ...cells]) => h('tr', {}, h('th', { scope: 'row' }, name), cells.map((cell) => h('td', { class: 'number' }, cell))))),
+        h('tbody', {}, rows.map(({ name, cells, within }) => h('tr', { class: within ? 'within' : null }, h('th', { scope: 'row' }, name), cells.map((cell) => h('td', { class: 'number' }, cell))))),
       ),
     ),
   );
@@ -224,7 +234,7 @@ function estimate(tokens, partial, path) {
     table(
       'The estimate, as a table',
       ['Tokens', 'Share'],
-      parts.map((part) => [part.words, part.value.toLocaleString(), percent(part.value, sum)]),
+      parts.map((part) => ({ name: part.words, cells: [part.value.toLocaleString(), percent(part.value, sum)] })),
       path,
     ),
   );

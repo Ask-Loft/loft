@@ -7,6 +7,7 @@
 
 import { h, html, markdown, svg } from '../dom.js';
 import { assignee, count, when, who } from '../format.js';
+import { actor } from '../agents.js';
 import * as kept from '../kept.js';
 import { PLAN_APPROVAL } from '../answers/answers.js';
 import { loftView } from '../loft/index.js';
@@ -65,15 +66,17 @@ const KINDS = {
 const CHANNELS = { page: 'on the page', terminal: 'in the terminal' };
 
 /**
- * Who acted, when and where.
+ * Who acted, when and where, after `sign` where one is given.
  * @param {any} response
+ * @param {Node | null} [sign]
  */
-export function byline(response) {
+export function byline(response, sign = null) {
   const channel = CHANNELS[response.channel] ?? response.channel ?? '';
   return h(
     'span',
     { class: 'byline' },
-    h('span', { class: 'who' }, who(response.act?.by)),
+    sign,
+    h('span', { class: 'who' }, actor(response.act?.by)),
     ' ',
     h('time', { datetime: response.act?.at }, when(response.act?.at)),
     channel ? ` ${channel}` : null,
@@ -227,22 +230,13 @@ function decisionRow(decision, context, attributes = {}) {
  */
 function answerLine(body, answer, decided) {
   const dot = () => h('span', { class: 'dot', 'aria-hidden': 'true' }, '·');
-  const channel = CHANNELS[answer.channel] ?? answer.channel ?? '';
   return h(
     'p',
     { class: 'answer' },
     decided ? [h('span', { class: 'answer-prompt' }, body.prompt), dot()] : null,
     h('span', { class: 'answer-text' }, icon('check'), answerText(answer)),
     dot(),
-    h(
-      'span',
-      { class: 'byline' },
-      icon('person'),
-      h('span', { class: 'who' }, who(answer.act?.by)),
-      ' ',
-      h('time', { datetime: answer.act?.at }, when(answer.act?.at)),
-      channel ? ` ${channel}` : null,
-    ),
+    byline(answer, icon('person')),
   );
 }
 
@@ -403,7 +397,7 @@ function task(block, context) {
       body.type === 'fix' ? h('span', { class: ['task-type', 'task-type--fix'], title: 'A fix the person asked for' }, 'Fix') : null,
       h('h4', {}, body.title),
     ),
-    body.assignee ? h('p', { class: 'task-assignee' }, `Assigned to ${assignee(body.assignee)}`) : null,
+    body.assignee ? h('p', { class: 'task-assignee' }, 'Assigned to ', actor(body.assignee, assignee(body.assignee))) : null,
     dropReason(body),
     foldedRest(block, context, 'What it does', markdown(body.detailHtml, body.detail, 'detail')),
   ];
@@ -445,7 +439,7 @@ function meta(block) {
   return h(
     'footer',
     { class: 'block-meta' },
-    h('span', { class: 'who' }, who(version.act.by)),
+    h('span', { class: 'who' }, actor(version.act.by)),
     h('span', {}, `version ${version.number}`),
     h('span', {}, 'Created ', first ? h('time', { datetime: first.act.at }, when(first.act.at)) : 'unavailable'),
     version.number > 1
@@ -463,7 +457,7 @@ function meta(block) {
               h(
                 'li',
                 {},
-                h('span', { class: 'version-head' }, `Version ${each.number}, by ${who(each.act.by)}, ${when(each.act.at)}`),
+                h('span', { class: 'version-head' }, `Version ${each.number}, by `, actor(each.act.by), `, ${when(each.act.at)}`),
                 verdicts.has(each.key) ? versionVerdict(verdicts.get(each.key)) : null,
                 earlierBody(each.body),
               ),

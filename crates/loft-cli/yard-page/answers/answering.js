@@ -7,7 +7,8 @@
 
 import * as api from './api.js';
 import { h, html } from '../dom.js';
-import { when, who } from '../format.js';
+import { when } from '../format.js';
+import { actor } from '../agents.js';
 import { getJson, setJson } from '../prefs.js';
 import { change, draftOf, follow, keep, prefixOf, questionForm } from './question-form.js';
 import { PLAN_APPROVAL, acceptRecommendations, answeredCount, readyToSend, toSend, verdictToSend } from './answers.js';
@@ -34,7 +35,7 @@ export function submissionPanel(submission, waiting, where, stations = new Map()
     h(
       'header',
       { class: 'submission-head' },
-      h('p', { class: 'sent' }, 'Sent by ', h('span', { class: 'who' }, who(submission.agent ?? submission.sent?.by)), ' at ', h('time', { datetime: submission.sent?.at }, when(submission.sent?.at))),
+      h('p', { class: 'sent' }, 'Sent by ', h('span', { class: 'who' }, actor(submission.agent ?? submission.sent?.by)), ' at ', h('time', { datetime: submission.sent?.at }, when(submission.sent?.at))),
     ),
     waiting.map((block) => block.kind === 'question'
       ? questionForm(block, submission.key, 'panel')

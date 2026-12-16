@@ -6,6 +6,7 @@
 
 import { h } from '../../dom.js';
 import { count, length, tokens as amount, when } from '../../format.js';
+import { subagentName } from '../../agents.js';
 import * as kept from '../../kept.js';
 import { COUNTERS } from '../../activity/token-counts.js';
 import { segmentBar, segmentKey } from './bar.js';
@@ -26,6 +27,16 @@ const HEADS = { input: 'Input', cacheRead: 'Cache read', cacheWrite: 'Cache writ
 
 /** What a task says whose steps another machine keeps. */
 const ELSEWHERE = 'The steps of a task are kept only on the machine its agent worked on';
+
+/**
+ * The tokens the task `key` took, as the page server summed them; none where none were counted.
+ * @param {any} log
+ * @param {string} key
+ * @returns {Counts | undefined}
+ */
+export function tokensOf(log, key) {
+  return (log.tokenSums?.tasks ?? []).find((/** @type {any} */ each) => each.task === key)?.tokens;
+}
 
 /**
  * The steps the page server gives of the task `key`, none where its machine keeps none.
@@ -82,7 +93,7 @@ function did(step) {
  * @param {boolean} several
  */
 function stepRow(step, all, several) {
-  const who = step.agent ? [`${step.agent.type || 'Subagent'} `, h('code', {}, step.agent.id)] : 'Main agent';
+  const who = step.agent ? subagentName(`${step.agent.type || 'Subagent'} `, h('code', {}, step.agent.id)) : 'Main agent';
   return h(
     'tr',
     { class: 'step', dataset: { kind: step.kind } },
@@ -140,8 +151,7 @@ function summed(taken) {
  * @param {{ name: string, open: boolean }} fold
  */
 export function taskSteps(log, key, { name, open }) {
-  /** @type {Counts | undefined} */
-  const counted = (log.tokenSums?.tasks ?? []).find((/** @type {any} */ each) => each.task === key)?.tokens;
+  const counted = tokensOf(log, key);
   if (!counted) return null;
   const taken = stepsOf(log, key);
   if (!taken) return h('p', { class: 'steps-elsewhere' }, `${ELSEWHERE}.`);

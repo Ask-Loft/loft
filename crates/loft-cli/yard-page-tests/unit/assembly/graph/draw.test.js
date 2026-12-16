@@ -113,6 +113,19 @@ test('a card of two lines gives both to its title where it is too narrow to say 
   assert.deepEqual(words(76), ['Store the', 'shelf']);
 });
 
+test('a task’s card draws the name of a subagent in the subagents’ color, and that of the main agent muted', () => {
+  const made = busy();
+  const model = graphOf(made);
+  const layout = lay(model, ROOM);
+  const scene = emptyScene();
+  const tasks = layout.items.filter((item) => item.station.id === 'build' && item.type === 'task');
+  place(scene, { ...layout, items: tasks.map((item) => ({ ...item, w: 200, lines: 2 })) }, 0, true);
+  const words = drawnOn(drawn(scene)).filter((call) => call.name === 'fillText');
+  const color = (/** @type {RegExp} */ name) => words.find((call) => name.test(call.args[0]))?.fillStyle;
+  assert.equal(color(/^↳ Explore a1/), 'subagent');
+  assert.equal(color(/^main agent/), 'muted');
+});
+
 test('a stage of the graph is drawn with its title, how long it ran and a bar of each part of its time, as wide as its share', () => {
   const scene = sceneOf(busy());
   const ctx = drawn(scene);
