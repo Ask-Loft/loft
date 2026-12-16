@@ -2,9 +2,9 @@ key: 01a27844-0bbd-71d0-ac13-349c48ca7192
 slug: follow-a-criterion-to-its-task
 name: "Follow a criterion to the task that builds it"
 body: |
-  The tasks of Build's plan name the spec nodes they serve, so the person can go from the plan to what it answers to, and from a criterion to the work that builds it. The spec diff's card lists the criteria the Assembly works toward, under their Features and Requirements, each with its tasks and how far they are. A node a task, a decision or the plan's words name leads to its row there, and a criterion leads back to its task in Build's record.
+  The tasks of Build's plan name the spec nodes they serve, so the person can go from the plan to what it answers to, and from a criterion to the work that builds it. The spec diff's card lists what the Assembly changes and works toward, the criteria under their Features and Requirements, each with its tasks and how far they are. A node a task, a decision or the plan's words name leads to its row there, and a criterion leads back to its task in Build's record.
 
-  The list holds what the spec diff adds and changes and what the tasks serve, because an Assembly often builds on a specification written before it, whose spec diff then changes nothing.
+  The list holds what the spec diff adds, changes and removes and what the tasks serve, because an Assembly often builds on a specification written before it, whose spec diff then changes nothing.
 realizes:
   - 01a16469-559e-73c4-85f2-71a8fdbbeaf7
   - 01a16469-559e-73c4-85f2-71a94f0aa021
@@ -13,8 +13,16 @@ requirements:
     statement:
       form: ubiquitous
       system: "The page"
-      shall: "list in the spec diff's card, under its Feature and its Requirement, each criterion the spec diff adds or changes and each spec node a task of the Assembly serves, with the tasks that build it."
+      shall: "list in the spec diff's card, under its Feature and its Requirement where it has them, each node the spec diff adds, changes or removes and each spec node a task of the Assembly serves, with the tasks that build it."
     criteria:
+      - key: 01a27ffb-3abe-711a-bd32-d7f03ea30900
+        name: "The list holds the nodes under each Feature in a fold, then the Components and the Interfaces in one, the decisions in one, and what lies under none of these in a last one."
+      - key: 01a27ffb-3abe-711a-bd32-d7f14aa485ba
+        name: "A node the spec diff changes, and one it adds whose words say more than its name, opens to its words, with each word removed and each word added marked."
+      - key: 01a27ffb-3abe-711a-bd32-d7f2d91cc12f
+        name: "A decision gives beneath its title each subject it gained or lost, under the subject's role, each leading to its row where the list holds it."
+      - key: 01a27ffb-3abe-711a-bd32-d7f381e3473a
+        name: "A node the spec diff removes is struck through, with no state and no task, and is left out of the number of criteria."
       - key: 01a27844-0bbd-71d0-ac13-349e191313ee
         name: "A task that serves a Requirement or a Feature builds each criterion under it that the list holds."
       - key: 01a27844-0bbd-71d0-ac13-349faefb52e9
@@ -58,4 +66,4 @@ requirements:
       - key: 01a2785e-cbad-7738-8b15-c6c81c1c074e
         name: "Each task the list shows is picked by itself, and leads to its own row of Build's record."
       - key: 01a27844-0bbd-71d0-ac13-34ac56a668d8
-        name: "A criterion's entry among the spec diff's changes and each criterion of QA's proof lead to the same tasks, those that serve it itself before those of its Requirement and of its Feature."
+        name: "Each criterion of the list and each criterion of QA's proof lead to the same tasks, those that serve it itself before those of its Requirement and of its Feature."
