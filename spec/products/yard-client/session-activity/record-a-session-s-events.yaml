@@ -132,7 +132,7 @@ requirements:
       - key: 01a26574-dc02-7532-b4d2-b9a8261f3ed4
         name: "An event made on a branch with no Yard Log, or on a detached HEAD, after its agent's last event was kept in a Yard Log that is still open, is kept in that Yard Log."
       - key: 01a26574-dc02-7532-b4d2-b9a9630fb36c
-        name: "An event of a subagent none of whose events a Yard Log kept, made where its working tree has no open Yard Log, is kept in the Yard Log that kept its main agent's last event."
+        name: "An event of a subagent, made where its working tree has no open Yard Log, is kept in the Yard Log that kept its main agent's last event, where no Yard Log kept an event of the subagent yet or the one that did is closed."
       - key: 01a26574-dc02-7532-b4d2-b9aac04bbb29
         name: "An event kept in the Yard Log that kept its agent's last event counts toward the stage that its agent works in there."
       - key: 01a26574-dc02-7532-b4d2-b9ab55ebc6bf
