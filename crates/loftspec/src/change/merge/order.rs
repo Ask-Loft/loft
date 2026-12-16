@@ -2,7 +2,7 @@
 //! after the element they follow on that side, ours before theirs; the elements neither side
 //! moved keep their base order; an element both sides moved apart stays at its base position,
 //! with a conflict over its place (RQ-123, RQ-124). Which elements survive is the caller's to
-//! say; this module decides only the order.
+//! say; this module decides only the order, and tells whether both sides added an element apart.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -173,6 +173,15 @@ fn anchor<Id: Ord + Clone>(list: &[Id], element: &Id) -> Option<Anchor<Id>> {
         0 => Anchor::First,
         _ => Anchor::After(list[at - 1].clone()),
     })
+}
+
+/// Whether both sides added an element, which base lacks, right after a different element on
+/// each side: the merge places an addition after the element before it, ours first, so such an
+/// element would stand apart from where theirs put it.
+pub(super) fn adds_apart<Id: Ord + Clone>(base: &[Id], ours: &[Id], theirs: &[Id]) -> bool {
+    ours.iter()
+        .filter(|each| !base.contains(each) && theirs.contains(each))
+        .any(|each| anchor(ours, each) != anchor(theirs, each))
 }
 
 /// The base elements a side holds somewhere other than where base has them.

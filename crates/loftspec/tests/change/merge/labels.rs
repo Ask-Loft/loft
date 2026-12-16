@@ -226,6 +226,20 @@ fn a_bindings_conflict_both_inputs_hold_is_written_once() {
     assert_eq!(merged.conflicts, 1);
 }
 
+#[test]
+fn a_bindings_conflict_the_merge_writes_again_is_written_once_beside_the_one_ours_carries() {
+    let base = counter(&labels_file(), "RQ", 52);
+    let ours = with(&base, &[binding(1, "RQ-50", &[], &[])]);
+    let theirs = with(&base, &[binding(1, "RQ-51", &[], &[])]);
+    let (first, merged) = merge(&base, &ours, &theirs);
+    assert_eq!(merged.conflicts, 1, "{first}");
+    let conflicts = &first[bindings_part(&first).len()..];
+    let carrying = format!("{ours}{conflicts}");
+    let (again, merged) = merge(&base, &carrying, &theirs);
+    assert_eq!(again.matches("field: bindings").count(), 1, "{again}");
+    assert_eq!(merged.conflicts, 1);
+}
+
 /// The binding of key `0…0a<n>` with `label`, marked departed where `departed` is, and
 /// recording the decision state `state` with a history hash of the digit `history`.
 fn recorded(n: u32, label: &str, departed: bool, state: Option<(&str, char)>) -> String {

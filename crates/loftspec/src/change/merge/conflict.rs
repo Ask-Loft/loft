@@ -2,7 +2,7 @@
 //! from that record (F-34), and each written once (`hold`).
 
 use super::order::{Anchor, PositionConflict};
-use super::same::holds;
+use super::same::same_conflict;
 use crate::codec::schema::field;
 use crate::codec::{ConflictRec, Rec, Val};
 use crate::identity::Key;
@@ -36,10 +36,11 @@ impl<'a> Host<'a> {
         }
     }
 
-    /// Records a conflict over field `name` with each side's value: base, ours, theirs.
+    /// Records a conflict over field `name` with each side's value: base, ours, theirs; once,
+    /// beside the same conflict an input holds.
     pub(super) fn conflict(&mut self, name: &str, sides: [Option<&Val>; 3]) {
         let path = self.path(name);
-        self.conflicts.push(conflict(&path, sides));
+        add_once(self.conflicts, conflict(&path, sides));
     }
 }
 
@@ -101,7 +102,13 @@ pub(super) fn position_conflict(position: &PositionConflict<Key>) -> ConflictRec
 
 /// Gives a record a conflict, unless it holds that conflict already.
 pub(super) fn hold(record: &mut Rec, conflict: ConflictRec) {
-    if !holds(record, &conflict) {
-        record.conflicts.push(conflict);
+    add_once(&mut record.conflicts, conflict);
+}
+
+/// Adds `conflict` to `conflicts` unless the same conflict is there already: the merge writes
+/// each conflict record once.
+pub(super) fn add_once(conflicts: &mut Vec<ConflictRec>, conflict: ConflictRec) {
+    if !conflicts.iter().any(|held| same_conflict(held, &conflict)) {
+        conflicts.push(conflict);
     }
 }
