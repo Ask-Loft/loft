@@ -276,6 +276,11 @@ impl YardStore {
     /// taken.
     pub fn read_root(&self) -> Result<Option<Result<Root, Format>>, YardStoreError> {
         let _locked = self.locked()?;
+        self.root_unlocked()
+    }
+
+    /// [`Self::read_root`], for a caller that holds the lock.
+    fn root_unlocked(&self) -> Result<Option<Result<Root, Format>>, YardStoreError> {
         let Some(bytes) = self.folder.root()? else {
             return Ok(None);
         };

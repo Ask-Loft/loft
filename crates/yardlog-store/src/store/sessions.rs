@@ -10,8 +10,8 @@ use loft_ports::path::RelPath;
 use loft_ports::sync::{read_if_present, replace_synced};
 
 use super::YardStore;
+use crate::YardStoreError;
 use crate::session::{SavedFile, SessionFile, checked, listed, live_dir, saves_over};
-use crate::{Held, YardStoreError};
 
 /// The session files a write saves into Yard Log's folder, and whether it saved every live copy
 /// that differs.
@@ -79,16 +79,21 @@ impl YardStore {
             self.write_session(file, session, bytes)?;
         }
         let _locked = self.locked()?;
+        // Changed by no write of Yard Log, the file is sent from here, as a write sends its own:
+        // to the Yard Log whose root is read before the rewrite is saved.
+        let sending = match &self.outbox {
+            Some(outbox) => self
+                .root_unlocked()?
+                .and_then(Result::ok)
+                .map(|root| (outbox, root.key)),
+            None => None,
+        };
         let mut changes = Changes::default();
         changes
             .write
             .insert(self.folder_file(file, session), bytes.to_vec());
         self.journal().save(&changes)?;
-        // Changed by no write of Yard Log, the file is sent from here, as a write sends its own.
-        let Some(outbox) = &self.outbox else {
-            return Ok(None);
-        };
-        let Held::Log(log) = self.load()?.0 else {
+        let Some((outbox, yard_log)) = sending else {
             return Ok(None);
         };
         let saved = SavedFile {
@@ -96,7 +101,7 @@ impl YardStore {
             session: session.to_owned(),
             bytes: bytes.to_vec(),
         };
-        let (_, left_out) = outbox.put_sessions(log.root.key, &[saved]);
+        let (_, left_out) = outbox.put_sessions(yard_log, &[saved]);
         Ok(outbox.warning(&left_out))
     }
 

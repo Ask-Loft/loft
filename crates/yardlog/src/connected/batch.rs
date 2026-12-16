@@ -110,6 +110,12 @@ fn read_json(value: &Value, text: &mut String) {
     }
 }
 
+/// Whether a batch that holds `record` alone carries no more than [`MOST_BYTES`].
+#[must_use]
+pub fn fits_alone(record: &str) -> bool {
+    batch(&[record]).len() as u64 <= MOST_BYTES
+}
+
 /// A batch of versions holding `records`, each the JSON text of a record, in order.
 #[must_use]
 pub fn batch<S: AsRef<str>>(records: &[S]) -> String {

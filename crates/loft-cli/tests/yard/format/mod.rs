@@ -5,5 +5,5 @@ mod merge_driver;
 mod newer;
 mod upgrade;
 mod upgrade_events;
-mod upgrade_totals;
+pub mod upgrade_totals;
 mod versions;

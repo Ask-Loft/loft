@@ -15,7 +15,7 @@ use std::path::{Path, PathBuf};
 use loft_ports::io_error;
 use loft_ports::sync::{read_if_present, remove_if_present, replace_synced};
 use yardlog::YardLog;
-use yardlog::connected::batch::{MOST_BYTES, batch, session_record};
+use yardlog::connected::batch::{fits_alone, session_record};
 use yardlog::connected::entry::{self, Read};
 use yardlog::record::keys::{VersionKey, YardLogKey};
 
@@ -147,8 +147,8 @@ impl Outbox {
                 left_out.push(format!("of {name} (it does not read)"));
                 continue;
             };
-            if batch(&[&record]).len() as u64 > MOST_BYTES {
-                left_out.push(format!("of {name} (larger than a batch of 1 MiB carries)"));
+            if !fits_alone(&record) {
+                left_out.push(format!("of {name} (larger than a batch carries)"));
                 continue;
             }
             match self.put(key, &record) {
