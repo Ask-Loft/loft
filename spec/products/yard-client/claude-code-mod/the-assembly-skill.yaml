@@ -33,12 +33,24 @@ requirements:
     statement:
       form: ubiquitous
       system: "The `assembly` skill"
-      shall: "tell the agent to interview the person at Order and to write the intent from the discussion, changing nothing under `spec/`."
+      shall: "tell the agent to settle with the person at Order why the work is done, and then to write the intent from the discussion, changing nothing under `spec/`."
     criteria:
       - key: 01a23bef-c2ac-7592-a205-ee8de97c1e95
         name: "The skill says to study the code and the specification before asking, and to ask each question of Order as a question of its stage."
+      - key: 01a280cd-0240-77bd-b875-4b25e0085a3b
+        name: "The skill says to record the person's request first, as a note in their own words."
+      - key: 01a280cd-0240-77bd-b875-4b26f169f05b
+        name: "The skill says to ask why the work is wanted before how it is done, where the person named no problem or not what the problem costs the product's users, with the likely reasons as the question's options."
+      - key: 01a280cd-0240-77bd-b875-4b278cc48f44
+        name: "The skill says that a reason only the agent has given is a guess until the person confirms it, and to confirm all such reasons in one question that gives each aim beside its proposed reason."
       - key: 01a23bef-c2ac-7592-a205-ee8e09265a8a
-        name: "The skill says to write the intent as what the work is and why, with a diagram of each state, flow and structure it describes, and to send it as the `approval` that serves the gate intent agreed."
+        name: "The skill says to open the intent with why the work is done, in at most 60 words and in the present tense, and to send the intent as the `approval` that serves the gate intent agreed."
+      - key: 01a280cd-0240-77bd-b875-4b2800fb6ee7
+        name: "The skill says to write each aim so that looking at the finished work tells whether it is met, with every choice the person made and no detail they did not choose."
+      - key: 01a280cd-0240-77bd-b875-4b2946b036a2
+        name: "The skill says to give each aim its reason in at most 20 words, one that ties the aim to the problem, or The person's choice where the person gave none but their preference."
+      - key: 01a280cd-0240-77bd-b875-4b2a09c9f721
+        name: "The skill says to write the intent and the answer to it for a reader who knows nothing of how they were written: of the product and its users, with no history of the work, no word to the reader and no next step."
       - key: 01a23bef-c2ac-7592-a205-ee8fe6df7918
         name: "The skill says that an agreed intent changes only once the person sends the Assembly back to Order."
   - key: 01a27844-0bbc-74b9-a480-18bae8804212
@@ -50,9 +62,9 @@ requirements:
       - key: 01a27844-0bbc-74b9-a480-18bbd8ddcfc7
         name: "The skill names the diagram for each shape: `stateDiagram-v2` for states, `flowchart` for the steps of a flow and for what depends on what, `sequenceDiagram` for who calls whom, and a table for what is compared."
       - key: 01a27844-0bbc-74b9-a480-18bc0d319723
-        name: "The skill asks for a diagram in the intent, the approval of the spec diff, the plan and the ship request wherever each has such a shape, and in a question's context where its choice turns on one."
+        name: "The skill asks for a diagram in the intent, the plan and the ship request wherever each has such a shape, and in a question's context where its choice turns on one."
       - key: 01a27844-0bbc-74b9-a480-18bdde218ca3
-        name: "The skill says to open with one or two sentences and then the diagram, and to write nothing the diagram already says."
+        name: "The skill says to put the diagram right after the opening words, and to write nothing the diagram already says."
       - key: 01a27844-0bbc-74b9-a480-18bea43ed2a5
         name: "The skill says that work with none of these shapes needs no diagram."
   - key: 01a23bef-c2ac-7592-a205-ee9087ccc708
@@ -68,7 +80,25 @@ requirements:
       - key: 01a23bef-c2ac-7592-a205-ee9312763028
         name: "The skill says to record the `spec-change` view at the tree's state root, and then to send the spec diff as the `approval` that serves the gate spec approved."
       - key: 01a24f6a-e304-77fa-bc91-9b56868fdc69
-        name: "The skill says that where the specification already holds what the intent asks for, the agent changes nothing under `spec/` and still sends the `approval` that serves the gate spec approved, saying so and naming the nodes that hold it."
+        name: "The skill says that where the specification already holds what the intent asks for, the agent changes nothing under `spec/` and still sends the `approval` that serves the gate spec approved, its answer naming the nodes that hold each point."
+  - key: 01a280cd-0240-77bd-b875-4b2bb043dcee
+    statement:
+      form: ubiquitous
+      system: "The `assembly` skill"
+      shall: "tell the agent to send the spec diff with its answer to the intent, in place of prose."
+    criteria:
+      - key: 01a280cd-0240-77bd-b875-4b2c02980dca
+        name: "The skill says to hold the change against each point of the intent, its words and an aim's reason, before it is sent, and to close each gap in `spec/` or ask the person about it."
+      - key: 01a280cd-0240-77bd-b875-4b2d6ae18444
+        name: "The skill says to name under a point a Requirement where all its criteria serve the point and the criteria otherwise, and a node the change leaves as it is only where the point would not be met without it."
+      - key: 01a280cd-0240-77bd-b875-4b2e9aa89cc7
+        name: "The skill says to record the decision behind each node that no point of the intent asks for, and no decision that only repeats a criterion."
+      - key: 01a280cd-0240-77bd-b875-4b2f6c6cb53d
+        name: "The skill says to leave open at most three things, each one the person could reject the finished work over, and none that the intent leaves out."
+      - key: 01a280cd-0240-77bd-b875-4b30b7c4ebf5
+        name: "The skill says to write each reason of the answer in at most 20 words that do not restate the nodes' own."
+      - key: 01a280cd-0240-77bd-b875-4b313ce85a66
+        name: "The skill says to record the `spec-change` view of an Assembly with no note."
   - key: 01a23bef-c2ac-7592-a205-ee9403425868
     statement:
       form: ubiquitous
@@ -138,7 +168,7 @@ requirements:
       shall: "tell the agent what each record of an Assembly is refused without."
     criteria:
       - key: 01a278f2-4c35-7293-b39e-09c271e41dfe
-        name: "The skill lists, for each block that serves a gate, the gate and the text it holds and what stands before it is sent: the plan's tasks, and QA's checks and its proof."
+        name: "The skill lists, for each block that serves a gate, the gate, the text and the other fields it holds and what stands before it is sent: the plan's tasks, and QA's checks and its proof."
       - key: 01a278f2-4c35-7293-b39e-09c3058dc09c
         name: "The skill names the fields that a task, a decision and a pull request of an Assembly must hold, and where each may be left out."
       - key: 01a278f2-4c35-7293-b39e-09c48132b1a7
