@@ -9705,6 +9705,21 @@ links:
       - file: "crates/loftspec/tests/change/merge/labels.rs"
         name: "a_bindings_conflict_both_inputs_hold_is_written_once"
         body: 8aa2f95138133fe34a4d40b629da4a020ddcc195eacf17ff19826b4d31698dca
+  - node: 01a27d2a-8972-73ab-9e49-7e22792d646e
+    reviewed: 0098bb5640d3e2aa5125cce7910403a6237f309e25857e37a18b439d99c9c5fe
+    tests:
+      - file: "crates/loftspec/tests/change/merge/file.rs"
+        name: "identical_conflicts_one_input_holds_are_written_once"
+        body: c8e5f0fa0797e34cc8655e1c046d2464a667fed7a6d888ce55335241c7e97c49
+  - node: 01a27d2a-8972-73ab-9e49-7e23132e29b7
+    reviewed: 0e46f05bc55ab79cda03bdf1731d9f3fb13d7b3f790949b67d4b01bdd668ffef
+    tests:
+      - file: "crates/loftspec/tests/change/merge/labels.rs"
+        name: "a_bindings_conflict_the_merge_writes_again_is_written_once_beside_the_one_ours_carries"
+        body: 8eaf9a1f7172e4e2e866ac447170c1628216490601532ef72fbd9c02b8b1452f
+      - file: "crates/loftspec/tests/change/merge/lists.rs"
+        name: "a_list_conflict_the_merge_writes_again_is_written_once_beside_the_one_ours_carries"
+        body: b6d37dfa6e445fb7daa84562d06beea9b5e6003aa70c318388756c1edcd451a8
   - node: 01a13070-322f-7493-9495-4079070331fc
     reviewed: 78a3ec305ab84dba2689cc9fc5934bd1dfc14e8bed5cc5dbb05e7a10e24402b2
     tests:

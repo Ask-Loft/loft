@@ -191,3 +191,13 @@ fn a_value_both_sides_add_right_after_different_values_conflicts_even_where_the_
         "{text}"
     );
 }
+
+#[test]
+fn a_list_conflict_the_merge_writes_again_is_written_once_beside_the_one_ours_carries() {
+    let (base, theirs) = (tagged(&SHARED_TAGS), tagged(&THEIRS_GAMMA_LAST));
+    let (first, _) = merged(&base, &tagged(&OURS_GAMMA_FIRST), &theirs);
+    let (again, conflicts) = merged(&base, &first, &theirs);
+    assert_eq!(conflicts, 1, "{again}");
+    let conflict = tags_conflict(&SHARED_TAGS, &OURS_GAMMA_FIRST, &THEIRS_GAMMA_LAST);
+    assert!(again.ends_with(&conflict), "{again}");
+}
