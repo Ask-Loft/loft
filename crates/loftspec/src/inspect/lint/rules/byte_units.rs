@@ -113,9 +113,7 @@ impl Use {
         }
     }
 
-    /// A Quality Attribute's unit field: each byte unit that stands as a word of its own there,
-    /// as `units` finds one in a text, is a quantity in it, so that `MB/s` uses `MB` as `MB`
-    /// does.
+    /// A Quality Attribute's unit field: each byte unit in it, as in `MB/s`, is a quantity.
     fn unit(&mut self, unit: &str) {
         for (_, unit) in units(unit) {
             self.note(unit);
