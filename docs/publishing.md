@@ -93,12 +93,43 @@ again. `loft pull --sequence <n>` writes an earlier published state, and
 `loft pull --branch <name>` a branch's draft from the server, over a tree still at its lock.
 
 `loft remote remove` disconnects the document and forgets your sign-in to the server; commit
-`spec/loftspec.yaml` again. In CI, `LOFT_REMOTE_ENDPOINT` and `LOFT_REMOTE_TOKEN` point a command
-at the server with a token of its own, without a sign-in. Set both: a token from the environment
-goes only to an address from the environment, never to the one `spec/loftspec.yaml` names, and a
-command refuses `LOFT_REMOTE_TOKEN` alone. `LOFT_REMOTE_TIMEOUT` sets how long a call may take
-(30 seconds by default), and `LOFT_REMOTE_WAIT` how long a command may wait, once, when the server
-asks it to try again later.
+`spec/loftspec.yaml` again. `LOFT_REMOTE_TIMEOUT` sets how long a call may take (30 seconds by
+default), and `LOFT_REMOTE_WAIT` how long a command may wait, once, when the server asks it to try
+again later.
+
+## Publishing from CI
+
+A CI job has no person at it to sign in, so it publishes with a token of its own. An
+administrator of your organization registers a system client for the document on your Loft
+server, with the scope `loft:write` (`loft:read` alone reads the document and cannot publish),
+and the server shows the client's identifier and its secret once: keep both as the job's secrets.
+The job asks the server's token endpoint for a token with the client credentials grant, naming
+the resource of your organization's API, and gives `loft` the token in `LOFT_REMOTE_TOKEN` and
+the document's address in `LOFT_REMOTE_ENDPOINT`:
+
+```sh
+address="https://<host>/loft/t/<organization-slug>/api/v2/documents/<documentKey>/remote"
+token="$(curl -sS https://<host>/loft/oauth/token \
+  --data-urlencode grant_type=client_credentials \
+  --data-urlencode "client_id=$LOFT_CLIENT_ID" \
+  --data-urlencode "client_secret=$LOFT_CLIENT_SECRET" \
+  --data-urlencode "resource=https://<host>/loft/t/<organization-slug>/api" \
+  | jq -r .access_token)"
+LOFT_REMOTE_ENDPOINT="$address" LOFT_REMOTE_TOKEN="$token" loft publish
+```
+
+The token endpoint answers with `access_token` and `expires_in`: the token lasts an hour at most
+and comes with no refresh token, so each run asks for its own. Set both variables: a token from
+the environment goes only to an address from the environment, never to the one
+`spec/loftspec.yaml` names, and a command refuses `LOFT_REMOTE_TOKEN` alone. With them set,
+`loft` reads no sign-in and refreshes nothing; `loft remote set` and `loft remote login` use
+neither, so connect the document as yourself, not in CI. The token reaches that document's remote
+alone: it publishes and pulls the document, and the server refuses it at any other document. The
+published state names the client as its publisher. A publish writes `spec/labels.yaml` and
+`loft.lock.json`, so the job commits both back to the branch, as you would at your desk; a tree
+whose lock is behind the server's head is refused and needs `loft pull` first. Withdrawing the
+client or its secret refuses the job's next run at once; a rotated secret keeps working through
+its overlap, so replace the job's secret within it.
 
 ## The merge driver
 
