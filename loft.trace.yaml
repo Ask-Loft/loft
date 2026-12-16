@@ -26280,18 +26280,27 @@ links:
       - file: "crates/plant-quality-gate/tests/focus.rs"
         name: "outside_a_repository_the_quality_gate_exits_1_and_says_that_it_needs_a_repository"
         body: 0eeba01c51cea1fd30a75729baed6c8da553b311b44756c42bc338d3c04f80e3
+      - file: "crates/plant-quality-gate/tests/git_contract.rs"
+        name: "real_git_and_the_simulator_refuse_a_directory_outside_any_repository_alike"
+        body: 52072e5dd2d5c18b879972a2827e09401d39a020e93372162b598ad491019643
   - node: 01a255f9-8e83-77b7-a700-006bb42a5402
     reviewed: ac5a6641e0f8e11a8f9bde3fcf20f708404f6e249a361b321c071b316c192be2
     tests:
       - file: "crates/plant-quality-gate/tests/focus.rs"
         name: "a_base_that_names_no_commit_exits_1_and_names_the_base"
         body: 10e537e86f7dbb42bdf85b892ab3c04c08260acecc796ef8a8038ae173c936b9
+      - file: "crates/plant-quality-gate/tests/git_contract.rs"
+        name: "real_git_and_the_simulator_refuse_an_unknown_base_and_a_base_with_no_common_ancestor_alike"
+        body: a8f7783bd8c3347be0ad241f0d6893a1e3e2efd78a540230943f1d1e0229cf97
   - node: 01a255f9-8e83-77b7-a700-006c060e0240
     reviewed: 96f0c71c480b04f4bbef3c22e038ec895265a8733a90bbbfc29765cfc5117b83
     tests:
       - file: "crates/plant-quality-gate/tests/focus.rs"
         name: "a_base_with_no_common_ancestor_exits_1_and_names_the_base"
         body: 7cf03316d9bc0a1ce00ead9166a59fdbf179148a2431aa8b952f1d890a6d5793
+      - file: "crates/plant-quality-gate/tests/git_contract.rs"
+        name: "real_git_and_the_simulator_refuse_an_unknown_base_and_a_base_with_no_common_ancestor_alike"
+        body: a8f7783bd8c3347be0ad241f0d6893a1e3e2efd78a540230943f1d1e0229cf97
   - node: 01a255f9-8e83-77b7-a700-006e9d83c9c2
     reviewed: daf1eb0ad66b984acbe4423af3ad465ee23bd8fc7b872a81338d7ca6b39b5949
     tests:
@@ -43899,6 +43908,12 @@ links:
       - file: "crates/loft-ports/tests/boundary.rs"
         name: "no_source_of_the_ports_names_an_item_of_the_format_or_a_store"
         body: 9c4ee1f044e6843620c4c7e0ca5f4f42d8682d10d5fab2da6e559277aa6f8bba
+  - node: 01a27c63-a5d1-7358-aa03-ca0188676f7b
+    reviewed: a048d51740b6161246fd088ad6b96952363ddcdccc3822986d7645ccd497271f
+    tests:
+      - file: "crates/loft-ports/tests/git.rs"
+        name: "a_call_runs_in_the_c_locale_whatever_locale_its_caller_has"
+        body: 73c257f09cedad4095b517da0202cf2c83c85fbac00c1f2db5c104b16f16e54c
   - node: 01a13653-3ec0-76e7-bf76-fc75dd4de6c2
     reviewed: 70a99dbf0ea4710f444c9260b91542d3c9cd24a974b92cfdc4d02dbfe1944394
     tests:
