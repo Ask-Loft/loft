@@ -13,4 +13,5 @@ mod mode_safety;
 mod server_contract;
 mod server_e2e;
 mod server_scenarios;
+mod sessions;
 mod status;
