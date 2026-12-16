@@ -126,14 +126,29 @@ fn a_publish_for_yard_log_the_base_branch_does_not_hold_is_refused() {
 }
 
 #[test]
-fn a_branch_whose_upstream_is_the_recorded_base_branch_takes_the_publish_whatever_its_name() {
-    for local in ["develop", "dev"] {
-        let yard = merged_into(
-            "origin/develop",
-            on(local).tracking(local, "origin/develop"),
+fn a_branch_whose_upstream_is_the_recorded_base_branch_of_its_name_takes_the_publish() {
+    let git = on("develop").tracking("develop", "origin/develop");
+    let yard = merged_into("origin/develop", git);
+    let (code, recorded) = published(&yard, BRANCH);
+    taken(code, &recorded);
+}
+
+#[test]
+fn a_branch_of_another_name_is_refused_though_it_tracks_the_recorded_base_branch() {
+    // git sets a branch created from `origin/develop` to track it, as each feature branch is.
+    for local in ["feat/other", "dev"] {
+        let git = on(local)
+            .tracking(local, "origin/develop")
+            .with_config("remote.origin.url", ORIGIN);
+        let yard = merged_into("origin/develop", git);
+        let before = snapshot(&yard.scratch.0);
+        let (code, refused) = published(&yard, BRANCH);
+        let message = not_base(code, &refused);
+        assert!(message.contains(local), "{message}");
+        assert!(
+            snapshot(&yard.scratch.0) == before,
+            "{local}: a file changed"
         );
-        let (code, recorded) = published(&yard, BRANCH);
-        taken(code, &recorded);
     }
 }
 
@@ -200,7 +215,7 @@ fn a_branch_cut_from_a_feature_branch_takes_its_publish_where_both_were_merged()
 
 #[test]
 fn a_base_branch_along_the_stack_is_taken_through_the_branch_that_tracks_it() {
-    let git = on("dev").tracking("dev", "origin/develop");
+    let git = on("develop").tracking("develop", "origin/develop");
     let yard = stacked(&["--base", "origin/develop"], git);
     let (code, recorded) = published(&yard, BRANCH);
     taken(code, &recorded);
@@ -230,6 +245,34 @@ fn base_branches_that_lead_back_to_a_followed_yard_log_end_the_search_and_are_re
         assert_eq!(message.matches(name).count(), 1, "{name}: {message}");
     }
     assert!(snapshot(&yard.scratch.0) == before, "a file changed");
+}
+
+#[test]
+fn a_stack_base_recorded_on_a_remote_git_names_leads_to_the_tree_s_yard_log_of_that_branch() {
+    let mut yard = Yard::with_spec();
+    closed(&mut yard, on(PARENT), "s1", &[]);
+    let child = ["--base", "origin/feat/parent"];
+    closed(&mut yard, on(BRANCH), "s3", &child);
+    // Where git's configuration names no remote `origin`, the base branch leads nowhere.
+    yard.git = on("develop");
+    let (code, refused) = published(&yard, BRANCH);
+    not_base(code, &refused);
+    yard.git = on("develop").with_config("remote.origin.url", ORIGIN);
+    let (code, recorded) = published(&yard, BRANCH);
+    taken(code, &recorded);
+}
+
+#[test]
+fn base_branches_that_lead_back_to_a_base_branch_followed_end_the_search_and_are_refused() {
+    let mut yard = Yard::with_spec();
+    closed(&mut yard, on(BRANCH), "s1", &["--base", PARENT]);
+    closed(&mut yard, on(PARENT), "s3", &["--base", "feat/b"]);
+    closed(&mut yard, on("feat/b"), "s4", &["--base", "feat/c"]);
+    closed(&mut yard, on("feat/c"), "s5", &["--base", "feat/b"]);
+    yard.git = on("develop");
+    let (code, refused) = published(&yard, BRANCH);
+    let message = not_base(code, &refused);
+    assert_eq!(message.matches("feat/b").count(), 1, "{message}");
 }
 
 #[test]

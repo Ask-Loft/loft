@@ -5,9 +5,10 @@
 //! already; a refusal changes no file.
 //!
 //! The base branch is the one Yard Log's root records, or the local branch that stands for it:
-//! the one that tracks it, or, where the branch run on tracks none, the one it names on a remote,
-//! as `origin/develop` names `develop`. Where the tree holds the base branch's own Yard Log too,
-//! the base branch that one records is taken as well, along the stack of branches.
+//! the one it names on a remote, as `origin/develop` names `develop`, where that branch tracks it
+//! or, tracking none, git knows the remote. Where the tree holds the base branch's own Yard Log
+//! too, or that of the branch it names on a remote, the base branch that one records is taken as
+//! well, along the stack of branches.
 
 use std::path::Path;
 
@@ -123,6 +124,14 @@ fn root_base(store: &YardStore) -> Result<Option<String>, Failure> {
     })
 }
 
+/// The remote on which `base` names `branch`, as `origin/develop` names `develop` on `origin`;
+/// none where `base` is not `branch` on some remote.
+fn remote_of<'a>(base: &'a str, branch: &str) -> Option<&'a str> {
+    base.strip_suffix(branch)
+        .and_then(|rest| rest.strip_suffix('/'))
+        .filter(|remote| !remote.is_empty())
+}
+
 /// The branch a publish runs on, and the branch it tracks as its upstream.
 struct RunOn<'a> {
     git: &'a YardGit,
@@ -133,22 +142,37 @@ struct RunOn<'a> {
 
 impl RunOn<'_> {
     /// Whether the branch stands for `base`, a base branch a Yard Log records: it is `base`, or
-    /// it tracks `base`; or, tracking none, `base` names it on a remote that git's configuration
-    /// names, as `origin/develop` names `develop`.
+    /// `base` names it on a remote, as `origin/develop` names `develop`, and either the branch
+    /// tracks `base` or, tracking none, git's configuration names that remote. A branch of
+    /// another name never stands for `base`, though it tracks it, as git sets a branch created
+    /// from `origin/develop` to.
     fn stands_for(&self, base: &str) -> Result<bool, Failure> {
         if base == self.branch {
             return Ok(true);
         }
-        if let Some(upstream) = &self.upstream {
-            return Ok(base == upstream);
+        let Some(remote) = remote_of(base, self.branch) else {
+            return Ok(false);
+        };
+        match &self.upstream {
+            Some(upstream) => Ok(base == upstream),
+            None => Ok(self.git.is_remote(self.dir, remote)?),
         }
-        let remote = base
-            .strip_suffix(self.branch)
-            .and_then(|rest| rest.strip_suffix('/'));
-        match remote {
-            Some(remote) if !remote.is_empty() => Ok(self.git.is_remote(self.dir, remote)?),
-            _ => Ok(false),
+    }
+
+    /// The branch, of the `logs` whose Yard Log the tree holds, that the base branch `base`
+    /// leads to: `base` itself, or the branch `base` names on a remote that git's configuration
+    /// names, as `origin/feat/parent` names `feat/parent`.
+    fn log_of<'a>(&self, logs: &'a [String], base: &str) -> Result<Option<&'a str>, Failure> {
+        if let Some(log) = logs.iter().find(|log| *log == base) {
+            return Ok(Some(log));
         }
+        for log in logs {
+            match remote_of(base, log) {
+                Some(remote) if self.git.is_remote(self.dir, remote)? => return Ok(Some(log)),
+                _ => {}
+            }
+        }
+        Ok(None)
     }
 
     /// The error of a publish refused since the branch stands for none of the base branches
@@ -164,10 +188,9 @@ impl RunOn<'_> {
             if self.stands_for(last)? {
                 return Ok(None);
             }
-            let next = if logs.iter().any(|log| log == last) {
-                root_base(&YardStore::new(place.on(last))?)?
-            } else {
-                None
+            let next = match self.log_of(&logs, last)? {
+                Some(log) => root_base(&YardStore::new(place.on(log))?)?,
+                None => None,
             };
             match next {
                 Some(next) if next != named && next != base && !along.contains(&next) => {
