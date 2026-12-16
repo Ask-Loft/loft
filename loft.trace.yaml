@@ -24204,6 +24204,9 @@ links:
       - file: "crates/yardlog-store/tests/git_contract/mod.rs"
         name: "the_simulator_answers_each_of_yard_client_s_calls_as_real_git_does"
         body: 24e8d53cc9287cc9cec4a16e10d31625c8c9b8d5c09d295c75050bbc42857127
+      - file: "crates/yardlog-store/tests/git_contract/mod.rs"
+        name: "a_branch_tracks_the_upstream_git_s_configuration_names_and_none_otherwise"
+        body: a3b3ead1d483fa265a54c55204880da6d19297e6347bd3512cd8c630488a7c41
   - node: 01a164cf-8fd5-7533-a02e-c054dfca0a97
     reviewed: 1d4ae9bd14566f60d682d8e65ea2a2103014cfbc1652933ed01c5c86eadd5c7f
     tests:
@@ -30669,6 +30672,9 @@ links:
       - file: "crates/loft-cli/tests/yard/commands/published.rs"
         name: "a_branch_that_tracks_nothing_takes_the_publish_for_its_name_on_a_remote_git_names"
         body: 4f2cc4f1b46eb00b22c9b2e8de00f59427db71ff68281fda3c6a21f29c1d683f
+      - file: "crates/yardlog-store/tests/git_contract/mod.rs"
+        name: "a_branch_tracks_the_upstream_git_s_configuration_names_and_none_otherwise"
+        body: a3b3ead1d483fa265a54c55204880da6d19297e6347bd3512cd8c630488a7c41
   - node: 01a27ee1-3167-7444-87cd-4c0de61b5eba
     reviewed: 300b3a0dac1eba7453b7b63ca8ee7b66b198464ec8cf564b69f7af8c8269b8e5
     tests:

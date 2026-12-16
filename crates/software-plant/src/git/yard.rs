@@ -104,11 +104,17 @@ impl GitScenario {
 
     /// The same repository, in which the local branch `branch` tracks `upstream`, named short as
     /// git names it, such as `origin/develop` for a remote's branch or `main` for a local one.
+    /// A `branch` other than the one checked out is held beside it.
     #[must_use]
     pub fn tracking(mut self, branch: &str, upstream: &str) -> Self {
-        self.repository_mut()
-            .yard
-            .upstreams
+        let repository = self.repository_mut();
+        let yard = &mut repository.yard;
+        let held = repository.branch.as_deref() == Some(branch)
+            || yard.branches.iter().any(|each| each == branch);
+        if !held {
+            yard.branches.push(branch.to_owned());
+        }
+        yard.upstreams
             .insert(branch.to_owned(), upstream.to_owned());
         self
     }

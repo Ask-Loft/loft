@@ -63,7 +63,7 @@ pub type Case = (
     fn(&Path) -> GitScenario,
 );
 
-pub const CASES: [Case; 16] = [
+pub const CASES: [Case; 17] = [
     ("clean on main", committed, clean),
     (
         "below the top level",
@@ -239,6 +239,31 @@ pub const CASES: [Case; 16] = [
         },
         |_| topic(&["branch: Created from main"]).tracking("topic", "main"),
     ),
+    (
+        "a branch beside the one checked out tracking a remote branch",
+        |dir| {
+            let repo = committed(dir);
+            git(&repo, &["remote", "add", "origin", ORIGIN]);
+            git(&repo, &["update-ref", "refs/remotes/origin/main", "HEAD"]);
+            git(&repo, &["branch", "--quiet", "side"]);
+            git(
+                &repo,
+                &[
+                    "branch",
+                    "--quiet",
+                    "--set-upstream-to",
+                    "origin/main",
+                    "side",
+                ],
+            );
+            repo
+        },
+        |dir| {
+            clean(dir)
+                .tracking("side", "origin/main")
+                .with_config("remote.origin.url", ORIGIN)
+        },
+    ),
 ];
 
 /// Each call Yard Client makes of git, exactly as the store makes it.
@@ -262,8 +287,10 @@ pub fn calls() -> Vec<Vec<&'static str>> {
         with(&SHOW_REF, "refs/heads/feat"),
         with(&SHOW_REF, "refs/heads/topic"),
         with(&SHOW_REF, "refs/heads/HEAD"),
+        with(&SHOW_REF, "refs/heads/side"),
         with(&UPSTREAM, "refs/heads/main"),
         with(&UPSTREAM, "refs/heads/topic"),
+        with(&UPSTREAM, "refs/heads/side"),
         with(&UPSTREAM, "refs/heads/nope"),
         with(&CONFIG_GET, "remote.origin.url"),
         TOP_LEVEL.to_vec(),
