@@ -46300,13 +46300,13 @@ links:
         name: "a_record_carries_no_answer_person_submission_root_or_branch_outside_its_version"
         body: 87e92121322940d9d030a7100ce4aa76e4728867b2155251e543403de3d5b4fc
   - node: 01a20dc8-c593-7357-875c-819f28a37c85
-    reviewed: 8eab466a7ab84f3a7a2d451b9c373c1c884013680f3fee131cc864266bec5d1d
+    reviewed: 92d76a52193e70839ed066d066e3c27bee43b7282a210ccd95fbec28c2b10428
     tests:
       - file: "crates/yardlog/tests/batch.rs"
         name: "a_record_carries_no_answer_person_submission_root_or_branch_outside_its_version"
         body: 87e92121322940d9d030a7100ce4aa76e4728867b2155251e543403de3d5b4fc
   - node: 01a20dc8-c593-7357-875c-81a247c61fa1
-    reviewed: 71ddf02d7651b169797daeba0e3206cb63ebf08591cf8fa814cfd991de2da6ca
+    reviewed: 80e22fc8b083e5bb6903113ac0d18d619b388d06b2d720b62152a4dbf3f322ec
     tests:
       - file: "crates/loft-cli/tests/yard/connected/mode.rs"
         name: "a_write_puts_its_versions_and_makes_no_request_and_a_flush_sends_them"
@@ -46342,7 +46342,7 @@ links:
         name: "a_refused_write_and_a_write_that_adds_no_version_put_no_entry"
         body: db8b8084a2e7c337ec98a97341936004e190e3f24d5ad779c2e896b720c77922
   - node: 01a20dc8-c593-7357-875c-81a726262890
-    reviewed: 4dea2e2c5686b222195a7b1556844af9adcf89c0825a2757154fbeacc2fa8e49
+    reviewed: 7b8137790ca861c123b22e60b4b90fd647da5b359b1f25198c16a5dddf9ad870
     tests:
       - file: "crates/yardlog-store/tests/outbox.rs"
         name: "a_refused_write_and_a_write_that_adds_no_version_put_no_entry"
@@ -46351,16 +46351,16 @@ links:
         name: "a_later_write_puts_no_entry_again_for_a_version_already_sent"
         body: e09cfb0a78c2b8b22b415f04c50ff4348dde95e001cb627f6f5b655ec3c83885
   - node: 01a20dc8-c593-7357-875c-81a8ebaaa6b5
-    reviewed: 526e060ad7d03a9bc361092017e887efce6c57dd10cb3ab63191187be75919c8
+    reviewed: 41625c289bbbe0347acb9822a06780d4827bb5aa966b3d757cd07d5ad292fc99
     tests:
       - file: "crates/yardlog-store/tests/outbox.rs"
         name: "the_person_s_answer_puts_no_entry"
         body: 14c7c70645a7c2b111a1341e7e644fbd8c41670b9fad2171d87953267501b7e8
   - node: 01a20dc8-c593-7357-875c-81a9cf2d6bc2
-    reviewed: 5e1e3be84e50555ea98e92e82ccbf54a13ac4843a19097e00dc7647159417e9b
+    reviewed: acfacda0f7e4a4d20d5ca5b9ce75157a415177687528391900eef7e15ed46d2e
     unverified: "No Yard Log can be upgraded yet: yardlog/1 is the only format. Read from the code: an upgrade changes the format and records an Act, adding no version, and the outbox takes only new versions."
   - node: 01a20dc8-c593-7357-875c-81aafbe7e696
-    reviewed: ed96cb6e77d32b37b32d29cede166d65392d42027ea2d14ef57aa7baeb24f756
+    reviewed: d28046197e2b803d0d21672f4975f0bf4160c16a6799854d0f7c8b81f8b919a2
     tests:
       - file: "crates/loft-cli/tests/yard/commands/settle.rs"
         name: "settling_yard_log_after_a_merge_puts_no_entry_in_the_outbox"
@@ -46396,7 +46396,7 @@ links:
         name: "a_note_written_by_loft_arrives_in_yard_server_as_yard_log_holds_it"
         body: 083b98b2937c19d896749ec60a244d83cf50c4db63c346891369fa1d7ebef1b5
   - node: 01a20dc8-c593-7357-875c-81af8c1c1fd0
-    reviewed: 41c6f5ba66aafa25b555568d589bf1ccec5af6e24bc2c13ec737ff9f0148f431
+    reviewed: 651943881d3edc610aff6d8a28d8baaca15bf236e9efeec106f93d23e2ebc5cd
     tests:
       - file: "crates/yardlog-store/tests/outbox.rs"
         name: "an_entry_holds_its_format_its_address_and_the_record_of_a_batch_and_nothing_else"

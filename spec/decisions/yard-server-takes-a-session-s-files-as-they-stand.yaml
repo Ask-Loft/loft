@@ -1,0 +1,86 @@
+key: 01a27e7b-9a75-77e2-9f52-b43de5e1bfe5
+slug: yard-server-takes-a-session-s-files-as-they-stand
+title: "Yard Server takes a session's files as they stand"
+context: "In connected mode Yard Server is to show each agent's mode and the tokens each session took. On the machine, the Loft mod and the Codex Yard worker post a session's events to the page server, which keeps them in `~/.yard/events/` and counts from them, through the mode machine and the count of tokens by stage, agent and model, the session's activity file and totals file. A write of Yard Log saves those files into Yard Log's folder, which git commits with the work. Yard Server is built in another repository."
+state:
+  kind: accepted
+  selectedOption: 01a27e7b-9a75-77e2-9f52-b441e9b1bc04
+  outcome: "Yard Server takes the activity files and totals files that writes of Yard Log save, as the Feature 'Send the session files' states, and the events stay on the machine."
+drivers:
+  - key: 01a27e7b-9a75-77e2-9f52-b43e82051ea9
+    kind: local
+    label: "Counted once"
+    statement: "Each agent's mode and each session's tokens are counted in one place only."
+  - key: 01a27e7b-9a75-77e2-9f52-b43f16c80188
+    kind: local
+    label: "One record everywhere"
+    statement: "Yard Log's folder, git and Yard Server hold the same record of a session."
+  - key: 01a27e7b-9a75-77e2-9f52-b44066a029eb
+    kind: local
+    label: "Detail for later views"
+    statement: "A view Yard Server adds later can read what a session did in more detail than today's files keep."
+options:
+  - key: 01a27e7b-9a75-77e2-9f52-b441e9b1bc04
+    title: "The session files"
+    description: "A version of the activity file and the totals file goes as the file stands, when a write saves it."
+  - key: 01a27e7b-9a75-77e2-9f52-b442da9a6e5a
+    title: "The session's events"
+    description: "Each event goes as the mod or the worker posted it, and Yard Server counts the mode and the tokens from them."
+  - key: 01a27e7b-9a75-77e2-9f52-b443a9d9e2cb
+    title: "Both"
+    description: "The files go for what Yard Server shows, and the events beside them for views to come."
+assessments:
+  - option: 01a27e7b-9a75-77e2-9f52-b441e9b1bc04
+    driver: 01a27e7b-9a75-77e2-9f52-b43e82051ea9
+    rating: supports
+    rationale: "Yard Server reads what the page server counted"
+  - option: 01a27e7b-9a75-77e2-9f52-b441e9b1bc04
+    driver: 01a27e7b-9a75-77e2-9f52-b43f16c80188
+    rating: supports
+    rationale: "the version sent is the file the write saves and git commits"
+  - option: 01a27e7b-9a75-77e2-9f52-b441e9b1bc04
+    driver: 01a27e7b-9a75-77e2-9f52-b44066a029eb
+    rating: conflicts
+    rationale: "a detail the files do not keep has to be added to them first"
+  - option: 01a27e7b-9a75-77e2-9f52-b442da9a6e5a
+    driver: 01a27e7b-9a75-77e2-9f52-b43e82051ea9
+    rating: conflicts
+    rationale: "Yard Server repeats the mode machine and the count of tokens in another repository"
+  - option: 01a27e7b-9a75-77e2-9f52-b442da9a6e5a
+    driver: 01a27e7b-9a75-77e2-9f52-b43f16c80188
+    rating: conflicts
+    rationale: "git keeps no event, and two counts may come apart"
+  - option: 01a27e7b-9a75-77e2-9f52-b442da9a6e5a
+    driver: 01a27e7b-9a75-77e2-9f52-b44066a029eb
+    rating: supports
+    rationale: "every event is on Yard Server"
+  - option: 01a27e7b-9a75-77e2-9f52-b443a9d9e2cb
+    driver: 01a27e7b-9a75-77e2-9f52-b43e82051ea9
+    rating: supports
+    rationale: "Yard Server shows the files and counts nothing"
+  - option: 01a27e7b-9a75-77e2-9f52-b443a9d9e2cb
+    driver: 01a27e7b-9a75-77e2-9f52-b43f16c80188
+    rating: neutral
+    rationale: "the files agree with git, and the events go beyond it"
+  - option: 01a27e7b-9a75-77e2-9f52-b443a9d9e2cb
+    driver: 01a27e7b-9a75-77e2-9f52-b44066a029eb
+    rating: supports
+    rationale: "every event is on Yard Server"
+consequences:
+  - key: 01a27e7b-9a75-77e2-9f52-b4440c4022a5
+    kind: benefit
+    statement: "Yard Server keeps a session's files as it keeps a block's versions, with no new outcome in its answer."
+  - key: 01a27e7b-9a75-77e2-9f52-b44586e5afc4
+    kind: cost
+    statement: "What a session did after the last write of Yard Log reaches Yard Server only with the next write or the close."
+  - key: 01a27e80-bc14-7086-ae43-266098afcfa5
+    kind: risk
+    statement: "Yard Server takes the newest version of a session file by its key, whose order rests on the machine's clock."
+  - key: 01a27e7b-9a75-77e2-9f52-b446fb2a0acc
+    kind: risk
+    statement: "A view that needs the events themselves, such as a timeline of each tool call, waits for a record of its own."
+subjects:
+  - role: affected
+    node: 01a20dc8-c58a-758b-b099-8a0a2a0b43e3
+  - role: outcome
+    node: 01a27e7b-9a7d-7220-99b6-b5535a6eefa2
