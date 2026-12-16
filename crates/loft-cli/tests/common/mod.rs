@@ -85,6 +85,21 @@ pub fn sources(dir: &Path) -> Vec<PathBuf> {
     found
 }
 
+/// Every Rust source file under each crate's `parts`, such as `src` and `tests`, in order.
+pub fn crate_sources(parts: &[&str]) -> Vec<PathBuf> {
+    let mut found = Vec::new();
+    for entry in fs::read_dir(workspace().join("crates")).unwrap() {
+        let krate = entry.unwrap().path();
+        for part in parts {
+            if krate.join(part).is_dir() {
+                found.extend(sources(&krate.join(part)));
+            }
+        }
+    }
+    found.sort();
+    found
+}
+
 /// The files `git ls-files` lists with `args` in the repository, each as a path from its root.
 pub fn listed(args: &[&str]) -> Vec<String> {
     let listed = real_git::real_git()

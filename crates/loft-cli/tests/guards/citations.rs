@@ -4,7 +4,7 @@
 
 use std::fs;
 
-use crate::common::{shown, sources, workspace};
+use crate::common::{crate_sources, shown};
 
 /// The label prefixes, as they would appear in a name.
 const PREFIXES: [&str; 9] = ["p", "fg", "f", "rq", "ac", "cmp", "con", "qa", "adr"];
@@ -48,16 +48,7 @@ fn citations(names: &[(String, String)]) -> Vec<String> {
 
 #[test]
 fn no_test_name_cites_a_label() {
-    // Every Rust source file under each crate's `src/` and `tests/`.
-    let mut files = Vec::new();
-    for entry in fs::read_dir(workspace().join("crates")).unwrap() {
-        let krate = entry.unwrap().path();
-        for part in ["src", "tests"] {
-            if krate.join(part).is_dir() {
-                files.extend(sources(&krate.join(part)));
-            }
-        }
-    }
+    let files = crate_sources(&["src", "tests"]);
     let names: Vec<(String, String)> = files
         .iter()
         .flat_map(|file| {
