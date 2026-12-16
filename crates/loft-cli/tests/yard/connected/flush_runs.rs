@@ -8,9 +8,9 @@ use std::process::Command;
 use std::thread;
 use std::time::Duration;
 
+use loft_ports::lock;
 use serde_json::{Value, json};
 use software_plant::YardServer;
-use yardlog_store::lock;
 
 use crate::common::yard::{Yard, document};
 use crate::yard::connected::mode::{

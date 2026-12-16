@@ -266,6 +266,19 @@ fn conflicts_the_inputs_hold_merge_as_a_set() {
 }
 
 #[test]
+fn identical_conflicts_one_input_holds_are_written_once() {
+    let base = feature();
+    let after = CRITERION_BLOCK;
+    let conflict = "      - field: body\n        ours: \"Old.\"\n";
+    let held = |times: usize| {
+        let conflicts = format!("    conflicts:\n{}", conflict.repeat(times));
+        with(&base, &[(after, &format!("{after}{conflicts}"))])
+    };
+    let (kept, conflicts) = merged(&base, &held(2), &held(1));
+    assert_eq!(conflicts, 1, "{kept}");
+}
+
+#[test]
 fn two_conflicts_over_one_field_with_different_sides_are_both_kept() {
     let base = feature();
     let after = CRITERION_BLOCK;

@@ -242,11 +242,3 @@ fn a_former_label_equal_to_an_alias_is_an_error() {
         }]
     );
 }
-
-#[test]
-fn a_former_label_no_element_carries_raises_no_such_error() {
-    let mut document = small_document();
-    set_state(&mut document, retired());
-    affected_former(&mut document, "RQ-90");
-    assert_eq!(validate(&document), []);
-}

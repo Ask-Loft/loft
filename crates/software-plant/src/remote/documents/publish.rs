@@ -13,7 +13,7 @@ use super::files::{read_tree, spec_files, texts, wire_files};
 use super::head::misstated;
 use crate::http::Response;
 use crate::remote::problem::{self, conflict, invalid, refusal};
-use crate::remote::{Held, Misstating, State, StoredState, head_mark};
+use crate::remote::{Held, Misstating, PUBLISHED_FROM, State, StoredState, head_mark};
 
 pub(super) fn publish(state: &mut State, body: &Value) -> Response {
     let Some(held) = &state.held else {
@@ -46,7 +46,7 @@ pub(super) fn publish(state: &mut State, body: &Value) -> Response {
     if let Some(paths) = &state.scenario.invalid_publish {
         return invalid(paths, None);
     }
-    let at = state.scenario.publish_from + held.states.len() as u64;
+    let at = PUBLISHED_FROM + held.states.len() as u64;
     match published_from(held, body, at) {
         Ok((mut reply, stored)) => {
             if state.scenario.misstating.contains(&Misstating::Lock) {

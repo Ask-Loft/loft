@@ -18,10 +18,10 @@ mod tests;
 use std::time::Duration;
 
 use loft_ports::clock::{Clock as _, SystemClock};
+use loft_ports::lock;
 use serde_json::{Value, json};
 use yardlog::Time;
 use yardlog_store::home::{Home, HomeFile};
-use yardlog_store::lock;
 use yardlog_store::outbox::{self, Outbox};
 
 use crate::finish::Finished;

@@ -98,3 +98,7 @@ constraints:
     name: "The Loft CLI's specification, code, tests and documentation in this repository shall be written in American English."
     body: "This covers the command line's help, messages and JSON prose as well as its sources and tests. Text this repository keeps as history or does not own keeps its spelling: decisions published as resolved, which change only through a decision that supersedes them; the v1 fixtures and golden vectors under `testdata/`; vendored files; and the released entries of `CHANGELOG.md`. So does a name that a standard, a persisted file, a published interface or a golden vector fixes in British spelling."
     verificationFate: proved
+  - key: 01a27c84-d061-779e-8eaa-e3ff5864236b
+    name: "The help of `loft` and of each of its commands shall cite no label of this repository's specification."
+    body: "A person reads the help in a repository of their own, where a label of Loft's specification names one of their own nodes rather than the Requirement that a command meets. A label that a help shows as an example, written as code, is no citation."
+    verificationFate: proved

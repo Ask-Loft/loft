@@ -11,11 +11,11 @@ use std::fs::{self, OpenOptions};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 
-use loft_ports::io_error;
 use loft_ports::sync::{read_if_present, remove_if_present, replace_synced};
+use loft_ports::{io_error, lock};
 
+use crate::YardStoreError;
 use crate::outbox::Outbox;
-use crate::{YardStoreError, lock};
 
 /// The directory under the person's home directory.
 pub const HOME_DIR: &str = ".yard";

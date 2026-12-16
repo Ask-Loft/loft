@@ -2,7 +2,7 @@
 //! the files of a `spec/` tree and of Yard Log under `.yard/`. It merges the three versions git
 //! hands it, with the merge engine or as yardlog files, and writes the result to `<ours>`; every
 //! message names `<path>`, never git's temporary files.
-//! With `--install` it registers itself in the repository instead (RQ-152, RQ-153).
+//! With `--install` it registers itself in the repository instead (RQ-152, F-82).
 
 use std::path::{Component, Path, PathBuf};
 use std::{fs, io};

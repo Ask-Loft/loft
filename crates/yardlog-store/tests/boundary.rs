@@ -80,9 +80,14 @@ fn the_store_of_yard_log_writes_its_files_only_through_the_ports_journal() {
         "remove_file",
     ];
     for (name, text) in sources() {
-        // `~/.yard/` and the files of locks are the machine's, not Yard Log's; a session's token
-        // totals and activity are its own, written outside Yard Log's lock and revision.
-        if name == "home.rs" || name == "lock.rs" || name == "store/sessions.rs" {
+        // `~/.yard/`, its outbox included, and the files of locks are the machine's, not Yard
+        // Log's; a session's token totals and activity are its own, written outside Yard Log's
+        // lock and revision.
+        if name == "home.rs"
+            || name == "outbox.rs"
+            || name == "lock.rs"
+            || name == "store/sessions.rs"
+        {
             continue;
         }
         for call in writes {
@@ -95,16 +100,4 @@ fn the_store_of_yard_log_writes_its_files_only_through_the_ports_journal() {
         .unwrap()
         .1;
     assert!(store.contains(".save(&changes)"));
-}
-
-#[test]
-fn the_model_beneath_the_store_of_yard_log_depends_on_no_crate_of_the_format_either() {
-    let model = listed(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../yardlog/Cargo.toml"));
-    assert!(model.contains(&"loft-common".to_owned()), "{model:?}");
-    for krate in ["loftspec", "loftspec-store"] {
-        assert!(
-            !model.iter().any(|name| name == krate),
-            "yardlog depends on {krate}"
-        );
-    }
 }

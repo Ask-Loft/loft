@@ -18,13 +18,15 @@ mod install;
 pub mod real_git;
 pub mod releases;
 pub mod remote;
+pub mod toolchain;
 pub mod yard_server;
 
 pub use browser::{BrowserScenario, InstalledBrowser};
 pub use clock::Clock;
 pub use collector::Collector;
 pub use git::GitScenario;
-pub use install::{Installed, browser_executable, git_executable};
+pub use install::{Installed, browser_executable, git_executable, toolchain_executable};
 pub use releases::ReleaseFeed;
 pub use remote::{Remote, RemoteScenario};
+pub use toolchain::{InstalledToolchain, ToolchainScenario};
 pub use yard_server::YardServer;

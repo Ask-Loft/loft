@@ -15,3 +15,8 @@ LOFT_YARD_HOME = { value = "", force = true }
 # simulator of the Software Plant.
 LOFT_YARD_SERVER_ENDPOINT = { value = "", force = true }
 LOFT_YARD_SERVER_TOKEN = { value = "", force = true }
+
+# `cargo gate` runs the quality gate of the Software Plant: the checks CI runs on every branch, in
+# full or focused on a branch's changes.
+[alias]
+gate = ["run", "--quiet", "--package", "plant-quality-gate", "--"]

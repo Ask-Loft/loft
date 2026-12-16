@@ -1,0 +1,44 @@
+key: 01a255f9-8e83-77b7-a700-006f868940ac
+slug: run-one-group-of-tests
+name: "Run one group of tests"
+body: "The workspace's tests fall into two groups by what they start. The in-process group calls the libraries, starts no process and finishes in seconds. The process group starts `loft`, page servers and other programs, and takes most of the suite's time. Each group is a nextest profile, so that it runs with or without the quality gate."
+realizes:
+  - 01a255f9-8e7c-71ff-b743-e562dc820ffd
+requirements:
+  - key: 01a255f9-8e83-77b7-a700-00703ae6a5ef
+    statement:
+      form: ubiquitous
+      system: "The quality gate"
+      shall: "place each test of the workspace in exactly one of the groups `in-process` and `process`."
+    criteria:
+      - key: 01a255f9-8e83-77b7-a700-0071b87d1bb7
+        name: "The in-process group holds the tests of `loftspec`, `yardlog` and `loft-common`, those in their sources included."
+      - key: 01a255f9-8e83-77b7-a700-00725190f9fc
+        name: "The process group holds each test that the in-process group does not hold."
+      - key: 01a255f9-8e83-77b7-a700-0073784c8dd0
+        name: "`cargo nextest run --profile <group>` runs the tests of the group without the quality gate."
+  - key: 01a255f9-8e83-77b7-a700-0074e9c7aad6
+    statement:
+      form: event_driven
+      when: "the quality gate is run with `--group <group>`"
+      system: "the quality gate"
+      shall: "run only the tests of that group."
+    criteria:
+      - key: 01a255f9-8e83-77b7-a700-0075f4d8b2d1
+        name: "`--group in-process` runs only the tests of the in-process group."
+      - key: 01a255f9-8e83-77b7-a700-0076e5a82338
+        name: "`--group process` runs only the tests of the process group."
+      - key: 01a255f9-8e83-77b7-a700-00771257a0e6
+        name: "With `--focused`, `--group` runs only the tests that both select."
+      - key: 01a27c63-a5d9-7030-a5f4-9dbd7d5469db
+        name: "With `--focused`, a group that holds none of the tests the focus selects passes its test step."
+      - key: 01a255f9-8e83-77b7-a700-007809d7ec3c
+        name: "A group other than `in-process` and `process` is a usage error that names the group."
+  - key: 01a255f9-8e83-77b7-a700-007993931640
+    statement:
+      form: ubiquitous
+      system: "A test of the in-process group"
+      shall: "start no process."
+    criteria:
+      - key: 01a255f9-8e83-77b7-a700-007ac6571f64
+        name: "A guard fails for a test source of the in-process group that starts a child process or installs a simulator."

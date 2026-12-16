@@ -13,7 +13,7 @@ use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
 use loft_ports::io_error;
-use loft_ports::sync::{move_into_place, read_if_present, remove_if_present, replace_synced};
+use loft_ports::sync::{read_if_present, remove_if_present, replace_synced};
 use yardlog::YardLog;
 use yardlog::connected::entry::{self, Read};
 use yardlog::record::keys::VersionKey;
@@ -26,7 +26,7 @@ pub use yardlog::connected::entry::FORMAT;
 pub const DEAD: &str = "dead";
 
 /// The extension of the file beside each file of `dead/` that holds why it was moved there.
-pub const REASON: &str = "reason";
+const REASON: &str = "reason";
 
 /// The reason of a file moved into `dead/` because it is not an entry.
 pub const NOT_AN_ENTRY: &str = "not-an-entry";
@@ -266,7 +266,8 @@ impl Outbox {
         }
         let reason_file = dead.join(format!("{name}.{REASON}"));
         replace_synced(&reason_file, format!("{reason}\n").as_bytes(), false)?;
-        match move_into_place(&from, &dead.join(name)) {
+        // `dead/` lies inside the outbox, on the same file system, so a rename moves the file.
+        match fs::rename(&from, dead.join(name)).map_err(io_error(&from)) {
             Ok(()) => Ok(true),
             // Gone since it was read, moved or removed by another run: its reason goes with it.
             Err(_) if !from.exists() => {

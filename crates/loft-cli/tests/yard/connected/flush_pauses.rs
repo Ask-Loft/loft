@@ -5,10 +5,10 @@
 use std::fs;
 use std::time::{Duration, Instant};
 
+use loft_ports::lock;
 use serde_json::{Value, json};
 use software_plant::YardServer;
 use software_plant::yard_server::TOKEN;
-use yardlog_store::lock;
 
 use crate::common::remote::signed_in::real_now;
 use crate::common::yard::{Yard, document};

@@ -3,12 +3,10 @@
 //! command to a rule read it; the first argument is the subcommand, which names its schema.
 
 use std::fs;
-use std::path::Path;
 use std::process::Command;
 use std::sync::OnceLock;
 
 use loftspec::model::node::Node;
-use loftspec_store::{DocumentStore, FileStore};
 use software_plant::remote::{Remote, RemoteScenario, TOKEN};
 use software_plant::{Clock, GitScenario};
 
@@ -111,7 +109,7 @@ pub fn prepare(scratch: &Scratch, fixture: Fixture) {
         "formats": ["yardlog/1"],
     });
     fs::write(dir.join("server.json"), server.to_string()).unwrap();
-    let held = yardlog_store::lock::lock(&dir.join("server.lock")).unwrap();
+    let held = loft_ports::lock::lock(&dir.join("server.lock")).unwrap();
     // The lock stands for a page server that runs for as long as the test does.
     std::mem::forget(held);
 }
@@ -435,8 +433,7 @@ pub const COMMANDS: [Entry; 42] = [
 
 /// The slugs of the Features in this repository's `spec/` that list `tag`.
 pub fn tagged(tag: &str) -> Vec<String> {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let document = FileStore::open(&root).unwrap().load().unwrap();
+    let document = super::document_at(&super::workspace());
     let mut slugs = Vec::new();
     document.walk(&mut |node| {
         if let Node::Feature(feature) = node

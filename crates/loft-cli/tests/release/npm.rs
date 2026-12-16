@@ -20,7 +20,7 @@ use crate::common::{PLATFORMS, Scratch, config_under, isolate, stderr, stdout, w
 #[test]
 fn every_package_carries_the_version_of_loft() {
     let scratch = Scratch::empty();
-    let out = assembled(&scratch);
+    let out = assembled();
     let main = manifest(&unpacked(&scratch, &out, "loft"));
     assert_eq!(main["version"], env!("CARGO_PKG_VERSION"));
     let mut optional = json!({});
@@ -35,7 +35,7 @@ fn every_package_carries_the_version_of_loft() {
 #[test]
 fn each_platform_package_declares_its_platform_and_holds_its_binary() {
     let scratch = Scratch::empty();
-    let out = assembled(&scratch);
+    let out = assembled();
     for platform in PLATFORMS {
         let dir = unpacked(&scratch, &out, &format!("loft-{platform}"));
         let package = manifest(&dir);
@@ -101,8 +101,7 @@ fn a_missing_platform_package_is_named_with_the_optional_dependencies() {
 
 #[test]
 fn the_smoke_check_runs_loft_from_the_tarballs_and_reports_its_version() {
-    let scratch = Scratch::empty();
-    let output = smoke(&assembled(&scratch));
+    let output = smoke(&assembled());
     assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
     assert!(
         stdout(&output).contains(env!("CARGO_PKG_VERSION")),
@@ -114,11 +113,28 @@ fn the_smoke_check_runs_loft_from_the_tarballs_and_reports_its_version() {
 #[test]
 fn the_smoke_check_fails_where_the_packed_binary_cannot_run() {
     let scratch = Scratch::empty();
-    let out = assembled(&scratch);
+    // The fixture cache is never written: the other platforms' tarballs are linked from it, or
+    // copied where the scratch directory lies on another file system, and this machine's is
+    // packed anew beside them.
     let name = format!("loft-{}", host());
+    let out = scratch.0.join("out");
+    fs::create_dir_all(&out).unwrap();
+    for entry in fs::read_dir(assembled()).unwrap() {
+        let path = entry.unwrap().path();
+        if path.file_name().unwrap() != format!("{name}.tgz").as_str() {
+            let to = out.join(path.file_name().unwrap());
+            fs::hard_link(&path, &to)
+                .or_else(|_| fs::copy(&path, &to).map(drop))
+                .unwrap();
+        }
+    }
     let staged = scratch.0.join("repack");
     fs::create_dir_all(&staged).unwrap();
-    fs::rename(unpacked(&scratch, &out, &name), staged.join("package")).unwrap();
+    fs::rename(
+        unpacked(&scratch, &assembled(), &name),
+        staged.join("package"),
+    )
+    .unwrap();
     let binary = staged.join("package/bin/loft");
     fs::set_permissions(&binary, fs::Permissions::from_mode(0o644)).unwrap();
     let packed = Command::new("tar")
@@ -141,7 +157,7 @@ fn the_binary_reads_the_standard_input_given_to_the_launcher() {
     let copies = scratch.0.join("copies");
     let script = "#!/bin/sh\ninput=$(cat)\nprintf '%s' \"$input\"\nprintf '%s' \"$input\" >&2\n";
     fs::write(&copies, script).unwrap();
-    let project = project_from(&scratch, &assembled_with(&scratch, &copies), true);
+    let project = project_from(&scratch, &assembled_with(&copies), true);
     let mut child = launcher(&project, &scratch.home(), None)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -160,7 +176,7 @@ fn the_binary_reads_the_standard_input_given_to_the_launcher() {
 #[test]
 fn npm_installs_the_platform_binary_executable() {
     let scratch = Scratch::empty();
-    let out = assembled_with(&scratch, Path::new(env!("CARGO_BIN_EXE_loft")));
+    let out = assembled();
     let project = scratch.0.join("installed");
     fs::create_dir_all(&project).unwrap();
     fs::write(
@@ -297,7 +313,7 @@ fn scripts(dir: &Path, found: &mut Vec<PathBuf>) {
 #[test]
 fn the_launcher_depends_on_no_package_outside_the_ask_loft_scope() {
     let scratch = Scratch::empty();
-    let root = unpacked(&scratch, &assembled(&scratch), "loft");
+    let root = unpacked(&scratch, &assembled(), "loft");
     let package = manifest(&root);
     let names = dependencies(&package);
     assert!(

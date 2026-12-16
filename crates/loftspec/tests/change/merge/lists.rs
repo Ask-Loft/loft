@@ -1,6 +1,6 @@
 //! The merge of one file across records and lists (F-32, F-33): a record moved to another
-//! parent matched by its key, a list of values both sides reordered apart, and a merged file
-//! read back.
+//! parent matched by its key, a list of values both sides reordered or added to apart, and a
+//! merged file read back.
 
 use crate::common::merge::{CRITERIA, feature, merged, read_back, shall, three_requirements, with};
 use crate::common::text::FEATURE;
@@ -28,6 +28,24 @@ fn listed(indent: &str, tags: &[&str]) -> String {
     tags.iter()
         .flat_map(|tag| [indent, "- ", tag, "\n"])
         .collect()
+}
+
+/// The conflict over the tags a merge writes last in the file, with each side's list.
+fn tags_conflict(base: &[&str], ours: &[&str], theirs: &[&str]) -> String {
+    format!(
+        "conflicts:\n  - field: tags\n    base:\n{}    ours:\n{}    theirs:\n{}",
+        listed("      ", base),
+        listed("      ", ours),
+        listed("      ", theirs),
+    )
+}
+
+/// The Feature's tags, `tags` in that order, as the merged file writes them.
+fn tags_kept(tags: &[&str]) -> String {
+    format!(
+        "body: \"Keys address nodes.\"\ntags:\n{}realizes:\n",
+        listed("  ", tags)
+    )
 }
 
 #[test]
@@ -95,12 +113,7 @@ fn a_value_both_sides_move_apart_gives_one_conflict_holding_each_side_s_whole_li
         &tagged(&THEIR_TAGS),
     );
     assert_eq!(conflicts, 1, "{text}");
-    let conflict = format!(
-        "conflicts:\n  - field: tags\n    base:\n{}    ours:\n{}    theirs:\n{}",
-        listed("      ", &BASE_TAGS),
-        listed("      ", &OUR_TAGS),
-        listed("      ", &THEIR_TAGS),
-    );
+    let conflict = tags_conflict(&BASE_TAGS, &OUR_TAGS, &THEIR_TAGS);
     assert!(text.ends_with(&conflict), "{text}");
 }
 
@@ -111,9 +124,80 @@ fn a_list_of_values_both_sides_reorder_apart_keeps_its_base_order() {
         &tagged(&OUR_TAGS),
         &tagged(&THEIR_TAGS),
     );
-    let tags = format!(
-        "body: \"Keys address nodes.\"\ntags:\n{}realizes:\n",
-        listed("  ", &BASE_TAGS)
+    assert!(text.contains(&tags_kept(&BASE_TAGS)), "{text}");
+}
+
+/// The tags each side gives where both add `gamma` to a two-tag list, ours first and theirs
+/// right after `beta`: right after a different value on each side.
+const SHARED_TAGS: [&str; 2] = ["alpha", "beta"];
+const OURS_GAMMA_FIRST: [&str; 3] = ["gamma", "alpha", "beta"];
+const THEIRS_GAMMA_LAST: [&str; 3] = ["alpha", "beta", "gamma"];
+
+#[test]
+fn a_value_both_sides_add_right_after_different_values_gives_one_conflict_holding_each_side_s_whole_list()
+ {
+    let (text, conflicts) = merged(
+        &tagged(&SHARED_TAGS),
+        &tagged(&OURS_GAMMA_FIRST),
+        &tagged(&THEIRS_GAMMA_LAST),
     );
-    assert!(text.contains(&tags), "{text}");
+    assert_eq!(conflicts, 1, "{text}");
+    let conflict = tags_conflict(&SHARED_TAGS, &OURS_GAMMA_FIRST, &THEIRS_GAMMA_LAST);
+    assert!(text.ends_with(&conflict), "{text}");
+}
+
+#[test]
+fn a_value_both_sides_add_right_after_different_values_stands_where_ours_put_it() {
+    let (text, conflicts) = merged(
+        &tagged(&SHARED_TAGS),
+        &tagged(&OURS_GAMMA_FIRST),
+        &tagged(&THEIRS_GAMMA_LAST),
+    );
+    assert_eq!(conflicts, 1, "{text}");
+    assert!(text.contains(&tags_kept(&OURS_GAMMA_FIRST)), "{text}");
+}
+
+#[test]
+fn a_value_both_sides_add_right_after_the_same_value_is_kept_once_without_a_conflict() {
+    let ours = ["beta", "alpha", "gamma"];
+    let (text, conflicts) = merged(
+        &tagged(&SHARED_TAGS),
+        &tagged(&ours),
+        &tagged(&["alpha", "gamma", "beta"]),
+    );
+    assert_eq!(conflicts, 0, "{text}");
+    assert!(text.contains(&tags_kept(&ours)), "{text}");
+}
+
+#[test]
+fn two_values_both_sides_add_in_opposite_orders_give_one_conflict_over_the_list() {
+    let (ours, theirs) = (["zeta", "gamma", "delta"], ["zeta", "delta", "gamma"]);
+    let (text, conflicts) = merged(&tagged(&["zeta"]), &tagged(&ours), &tagged(&theirs));
+    assert_eq!(conflicts, 1, "{text}");
+    assert!(
+        text.ends_with(&tags_conflict(&["zeta"], &ours, &theirs)),
+        "{text}"
+    );
+}
+
+#[test]
+fn a_value_both_sides_add_right_after_different_values_conflicts_even_where_the_orders_agree() {
+    let ours = ["alpha", "delta", "gamma", "beta"];
+    let theirs = ["alpha", "gamma", "beta"];
+    let (text, conflicts) = merged(&tagged(&SHARED_TAGS), &tagged(&ours), &tagged(&theirs));
+    assert_eq!(conflicts, 1, "{text}");
+    assert!(
+        text.ends_with(&tags_conflict(&SHARED_TAGS, &ours, &theirs)),
+        "{text}"
+    );
+}
+
+#[test]
+fn a_list_conflict_the_merge_writes_again_is_written_once_beside_the_one_ours_carries() {
+    let (base, theirs) = (tagged(&SHARED_TAGS), tagged(&THEIRS_GAMMA_LAST));
+    let (first, _) = merged(&base, &tagged(&OURS_GAMMA_FIRST), &theirs);
+    let (again, conflicts) = merged(&base, &first, &theirs);
+    assert_eq!(conflicts, 1, "{again}");
+    let conflict = tags_conflict(&SHARED_TAGS, &OURS_GAMMA_FIRST, &THEIRS_GAMMA_LAST);
+    assert!(again.ends_with(&conflict), "{again}");
 }

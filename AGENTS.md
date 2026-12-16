@@ -14,8 +14,8 @@ The normative state is the one `loft.lock.json` pins: the state root of `spec/` 
 publish on `main`, which `loft verify` recomputes and CI checks there. Edits to `spec/` on
 `develop` and on feature branches are candidates that the next publish makes normative.
 
-- Change the specification in `spec/` in the same pull request as the code, and before the code
-  in the history: a commit of the specification, then the code that meets it.
+- Change `spec/` in the same pull request as the code, in a commit of its own before the code that
+  meets it; the branch check (`plant-branch-rules`) holds both.
 - Write new nodes without keys and run `loft fmt`, which mints them. Labels (`RQ-12`, `AC-40`)
   are allocated only by `loft publish` on `main`; a node added since the last publish has a key
   and no label.
@@ -33,10 +33,11 @@ rules, and this repository leads them (the accepted decision ADR-19). Change sha
 through `spec/`. An intended difference from v1 is an entry of `testdata/v1/divergences.json` in
 the same pull request, naming its rule, condition, direction and the criteria or decisions in
 `decidedBy`. `crates/loftspec/tests/interop/v1/parity.rs` compares loftspec with `v1-lint.json`
-and `v1-ears.json` beside each public v1 export under `testdata/v1/`. Those files
-are written only by a v1 implementation; never edit or regenerate them to make a failure
-disappear. When v1's output changes, the files are rewritten from v1 after `spec/` adopts the
-change, or v1 reverts it.
+and `v1-ears.json` beside each public v1 export under `testdata/v1/`. Only a v1 implementation
+writes those files, and `outputs.rs` beside `parity.rs` holds each to its SHA-256 in
+`testdata/v1/outputs.sha256`. When v1's output changes, the files are rewritten from v1 after
+`spec/` adopts the change, or v1 reverts it, and committed with their sums; the branch check fails
+a commit that changes them beside other files.
 
 ## Repository layout
 
@@ -54,7 +55,7 @@ change, or v1 reverts it.
   depends on no store.
 - `crates/loft-ports` owns the machinery both stores share and that knows no document: the
   journaled save over plain paths into a journal directory its caller names, the runner through
-  which Loft reaches git, and the clock. It depends on no model and no store.
+  which Loft reaches git, the clock and file locks. It depends on no model and no store.
 - `crates/loftspec-store` owns the `DocumentStore` trait, its memory and file implementations and
   the port to git. Every write of the tree, or of a file beside it, goes through one journaled
   save (`journal::save`), whose journal lives in `.loft/save/` beside `spec/` while it runs; a
@@ -71,6 +72,19 @@ change, or v1 reverts it.
 - `crates/loft-cli` is the `loft` binary and owns nothing the library could own.
 - `crates/software-plant` is the Software Plant: simulators of the external systems Loft depends
   on, for tests only. It is never published and never a dependency of a published crate.
+- `crates/plant-quality-gate` is the quality gate, `cargo gate` ([Workflow](#workflow)), a part
+  of the Software Plant. It reaches git through `loft-ports`. It is never published and never a
+  dependency of a published crate.
+- `crates/plant-fixture-cache` builds a costly test fixture once and shares it between test
+  processes, on disk under the build's target directory; nextest runs each test in a process of
+  its own, so a fixture kept in a `OnceLock` is built again by every test. Share such a fixture
+  through `plant_fixture_cache::cached`, never a `OnceLock`. It is never published.
+- `crates/plant-unused-exports` is the unused-exports check: it reports each item that
+  `loft-common`, `loft-ports`, `yardlog`, `yardlog-store` or a Plant crate exports and no code,
+  tests included, refers to. Use such an item or remove it. It is never published.
+- `crates/plant-branch-rules` is the branch check: it reports each commit a branch adds to its
+  base that breaks a rule of the history, reading each branch the history merges on its own. It
+  is never published.
 - None of these ever depends on a crate of the private Loft server. That boundary is the license
   boundary.
 - Identifiers are typed domain IDs — `ProductId`, `FeatureGroupId`, `FeatureId`,
@@ -219,50 +233,8 @@ named environment variables (`SOURCE_DATE_EPOCH`, `LOFT_CLOCK`, `LOFT_TELEMETRY_
 `LOFT_UPDATE_ENDPOINT`, `LOFT_REMOTE_ENDPOINT` with `LOFT_REMOTE_TOKEN`,
 `LOFT_YARD_SERVER_ENDPOINT` with `LOFT_YARD_SERVER_TOKEN` and `LOFT_YARD_SERVER_TIMEOUT`, and
 `BROWSER`), and each changes only where its port takes its answers. Tests put a
-simulator from the Software Plant in front of the unchanged binary under test:
-
-- **git**: `software_plant::GitScenario` scripts a repository: its prefix, its branch or a
-  detached HEAD, its porcelain status, its local configuration (a `config` call sets it for the
-  calls after it), a merge or rebase stopped on a conflict with the commit it merges or replays,
-  the lock each revision holds and the unmerged index entries, and the version each launcher
-  command prints when git runs it through the shell. It also scripts the failures Loft
-  anticipates: outside a repository, and a scripted git error. `install` writes the scenario into
-  the scratch directory, and `Installed::apply` gives a `Command` a search path whose only `git`
-  is the simulator. Any call the simulator does not answer exits 2 naming the call, so Loft
-  cannot come to depend on git behavior nobody modeled.
-- **the clock**: the clock port tells the time and waits. `software_plant::Clock` sets
-  `SOURCE_DATE_EPOCH`, which `loft publish` reads as its publish time and the command event as
-  its hour, fixed or stepping between runs. `Clock::…().passing()` also sets `LOFT_CLOCK=passing`,
-  under which a wait returns at once and moves the run's time on by its length, so a run that
-  waits minutes ends in milliseconds; every other scenario clears it.
-- **the telemetry collector**: `software_plant::Collector` serves the collector's wire contract
-  on a loopback port (accepting, failing with a status, silent, or a refused port) and records
-  the requests and the events it accepted.
-- **GitHub's releases**: `software_plant::ReleaseFeed` answers the latest-release request on a
-  loopback port with a release, a draft, a prerelease, an error, a rate limit or silence, and
-  counts the requests.
-- **the remote**: `software_plant::remote::Remote` serves a connected document's wire contract
-  on a loopback port from a `RemoteScenario`: the states and drafts it holds, how it answers a
-  create, an import or a publish, its problem documents and `Retry-After`, and silence or a
-  refused port. The same server is the authorization server: its metadata, registration, an
-  authorization endpoint that consents or refuses, and a token endpoint that exchanges a code
-  under PKCE and rotates, refuses or lapses a refresh. It records every request. A test reaches
-  it with `LOFT_REMOTE_ENDPOINT` and `LOFT_REMOTE_TOKEN`, which bypass the sign-in, or signs in
-  to it as a person would; `tests/common/remote/signed_in.rs` and
-  `tests/common/remote/connected.rs` hold the harness.
-- **the web browser**: `software_plant::BrowserScenario` installs a program that a test names
-  in `BROWSER`. Visiting, it requests the address it is given and follows each redirect, as a
-  person who consents does; absent, it fails as a browser that cannot be opened. It records
-  each address it was given.
-- **Yard Server**: `software_plant::YardServer` takes batches of versions at
-  `POST <address>/batches` on a loopback port under one bearer token and answers each version
-  with its outcome (`yardlog-answer/1`); it can also fail, ask to come back later, refuse or put
-  off the versions a test names, answer as a proxy would, limit a body's size, stay silent, refuse
-  the connection or hang up, and it records every request and record. A test turns connected mode
-  on with `LOFT_YARD_SERVER_ENDPOINT` and `LOFT_YARD_SERVER_TOKEN`; `tests/yard/connected/`
-  holds the harness, the scenarios a real server cannot be scripted with and the contract suite,
-  whose real half runs on demand against `LOFT_YARD_SERVER_CONTRACT_ADDRESS` and
-  `LOFT_YARD_SERVER_CONTRACT_TOKEN`.
+simulator from the Software Plant in front of the unchanged binary under test. Each simulator,
+what it scripts and the harness that drives it are in `docs/contributing/software-plant.md`.
 
 The command event, the update check, every request to a remote and every batch of versions sent
 to Yard Server reach the network only through the network client
@@ -331,8 +303,9 @@ The thinking behind the Software Plant is at <https://askloft.ai/vision>.
   renamed.
 - Describe each change its readers will notice in a change file, `changes/<branch>.md` (one for
   each unrelated change), as `changes/README.md` describes: a kind, a lead of one sentence and at
-  most a short paragraph, with a migration note closing a breaking change. Never edit
-  `CHANGELOG.md` on a branch: a release gathers the change files into it. A guard
+  most a short paragraph, with a migration note closing a breaking change. Only a release writes
+  `CHANGELOG.md`, from the change files; the branch check fails a commit that adds a heading for
+  a version other than `loft`'s at it. A guard
   (`crates/loft-cli/tests/guards/change_files.rs`) holds each file to its rules.
 - Link each test to the criterion it verifies in `loft.trace.yaml`, by the criterion's key
   (`loft find <label>` prints it), and run `loft reconcile --accept <label>` once the test is
@@ -367,35 +340,25 @@ The thinking behind the Software Plant is at <https://askloft.ai/vision>.
   the cycle, deepen or merge the module, narrow the interface, group the directory. Never list a
   finding in an allow file. The version is pinned in the script alone, which
   `scripts/deslop.sh install` installs from crates.io; raise it in a change of its own that fixes
-  whatever the new release reports. A guard (`crates/loft-cli/tests/guards/deslop.rs`) fails on a
-  version named anywhere else.
+  whatever the new release reports. A guard (`crates/loft-cli/tests/guards/pinned_tools.rs`) fails
+  on a version named anywhere else.
+- Keep no dependency that nothing uses: `scripts/shear.sh`, pinned as deslop-please is, reports
+  each one a crate declares and never names. Remove it; never list it as ignored.
 - Keep every commit green. Do not update golden vectors merely to make a failure disappear.
 - Commit each completed step separately; do not combine unrelated steps in one commit.
 - Open pull requests against `develop`. `main` carries released, published states only.
 - Publish on `main` only, as part of a release (see Releasing).
 - Preserve unrelated worktree changes.
-- Before every commit of code, run what CI runs, and fix any failure before committing:
-
-  ```sh
-  cargo fmt --all -- --check
-  cargo clippy --workspace --all-targets -- -D warnings
-  scripts/deslop.sh
-  cargo nextest run --workspace
-  cargo run -q -p loft-cli -- fmt --check
-  cargo run -q -p loft-cli -- check --fail-on warning
-  cargo run -q -p loft-cli -- reconcile --fail-on warning
-  python3 -m unittest discover -s scripts/agent-review
-  ```
-
-  Install the runner with `cargo install cargo-nextest --locked`, and the architecture check with
-  `scripts/deslop.sh install`. nextest runs no doctests, and
-  the crates have none; one added later brings `cargo test --workspace --doc` into this list and
-  CI with it.
+- Before every commit of code, run `cargo gate` and fix any failure before committing. It runs
+  what CI's `rust`, `architecture`, `page` and `plugin` jobs run on every branch or pull request,
+  in CI's order, and names each step that failed. Its steps, what to install, its options and a
+  macOS setting that speeds the suite are in `docs/contributing/quality-gate.md`.
 - For docs-only work, run only the checks relevant to the changed documents.
-- For a focused loop, use `cargo nextest run -p <crate> <test-name>`.
-- Run the workspace suite at most once per commit, and never in a loop: a branch's commits are
-  not re-tested one by one, and no two workspace runs share a machine at once, however many agents
-  are working. A reviewer builds and tests nothing ([Review](#review)).
+- For a focused loop, `cargo gate --focused` runs only what the branch's changes reach, and
+  `cargo nextest run -p <crate> <test-name>` runs one test.
+- Run the workspace suite at most once per commit, never in a loop, and through `cargo gate`,
+  whose test step waits while another gate's runs on the machine: a branch's commits are not
+  re-tested one by one. A reviewer builds and tests nothing ([Review](#review)).
 
 ## Review
 

@@ -1,55 +1,96 @@
 //! Putting a simulator in front of the binary under test.
 
-use std::collections::hash_map::DefaultHasher;
+use std::env;
 use std::fs;
-use std::hash::Hasher;
-use std::io;
 use std::path::{Path, PathBuf};
-use std::process::{self, Command};
+use std::process::Command;
 use std::sync::OnceLock;
+
+use plant_fixture_cache::{Inputs, cached};
 
 use crate::git::{GitScenario, LOCKS_FILE, SCENARIO_ENV};
 
 /// How often a build is retried when another test process is re-linking its output.
 const ATTEMPTS: usize = 5;
 
-/// The simulator's `git` executable, built on first use by the Cargo that builds the tests and
-/// copied, named by its content, to a directory of its own beside Cargo's output. Cargo re-links
-/// its own output on every build, even one with nothing to do, so test processes building at
-/// once would otherwise run a file that is briefly missing.
+/// The simulator's `git` executable, built on first use by the Cargo that builds the tests into
+/// the fixture cache, in a directory of its own: a search path that names the directory finds no
+/// other simulator there.
 ///
 /// # Panics
 ///
 /// The executable cannot be built or copied.
 #[must_use]
 pub fn git_executable() -> &'static Path {
-    &executables().0
+    &executables()[0]
 }
 
-/// The browser simulator's executable, built and copied as [`git_executable`] is.
+/// The browser simulator's executable, built and kept as [`git_executable`] is.
 ///
 /// # Panics
 ///
 /// The executable cannot be built or copied.
 #[must_use]
 pub fn browser_executable() -> &'static Path {
-    &executables().1
+    &executables()[1]
 }
 
-/// The simulators' executables, `git` and `browser`, built in one run of Cargo on first use.
-fn executables() -> &'static (PathBuf, PathBuf) {
-    static BUILT: OnceLock<(PathBuf, PathBuf)> = OnceLock::new();
+/// The toolchain simulator's executable, built and kept as [`git_executable`] is.
+///
+/// # Panics
+///
+/// The executable cannot be built or copied.
+#[must_use]
+pub fn toolchain_executable() -> &'static Path {
+    &executables()[2]
+}
+
+/// The simulators, by the names of their binaries.
+const NAMES: [&str; 3] = ["git", "browser", "toolchain"];
+
+/// The simulators' executables, `git`, `browser` and `toolchain`, each at `<name>/<name>` in the
+/// fixture cache's entry for the running test binary. The first process of that binary fills it
+/// by building them in one run of Cargo: every process running Cargo would queue on its build
+/// lock. The entry's inputs are what can change the executables without relinking the test
+/// binary, the simulators' `src/bin` files, and the test binary itself, which relinks whenever
+/// the simulators' library or anything beneath it changes.
+fn executables() -> &'static [PathBuf; 3] {
+    static BUILT: OnceLock<[PathBuf; 3]> = OnceLock::new();
     BUILT.get_or_init(|| {
-        let mut last = None;
-        for _ in 0..ATTEMPTS {
-            let [git, browser] = build(["git", "browser"]);
-            match (stable_copy(&git, "git"), stable_copy(&browser, "browser")) {
-                (Ok(git), Ok(browser)) => return (git, browser),
-                (Err(error), _) | (_, Err(error)) => last = Some(error),
-            }
-        }
-        panic!("the simulators cannot be copied: {last:?}")
+        let exe = env::current_exe().expect("the running test names its executable");
+        let name = exe
+            .file_name()
+            .map_or_else(String::new, |n| n.to_string_lossy().into_owned());
+        let meta = fs::metadata(&exe).expect("the running test's executable is read");
+        let stamp = format!("{} {:?}", meta.len(), meta.modified().ok());
+        let inputs = Inputs::default()
+            .bytes("test binary", stamp.as_bytes())
+            .tree(&Path::new(env!("CARGO_MANIFEST_DIR")).join("src/bin"));
+        let entry = cached(&format!("software-plant-{name}"), &inputs, copied);
+        NAMES.map(|name| entry.join(name).join(name))
     })
+}
+
+/// Builds the simulators in one run of Cargo and copies each to `<name>/<name>` in `dir`, retried
+/// while another test binary's Cargo re-links their output: Cargo re-links on every build, even
+/// one with nothing to do, so the file can be briefly missing.
+fn copied(dir: &Path) {
+    let mut last = None;
+    for _ in 0..ATTEMPTS {
+        let copies = build(NAMES)
+            .iter()
+            .zip(NAMES)
+            .try_for_each(|(built, name)| {
+                let own = dir.join(name);
+                fs::create_dir_all(&own)?;
+                fs::copy(built, own.join(name)).map(drop)
+            });
+        match copies {
+            Ok(()) => return,
+            Err(error) => last = Some(error),
+        }
+    }
+    panic!("the simulators cannot be copied: {last:?}")
 }
 
 /// Builds the simulators `names` in one run of Cargo, and names each one's executable.
@@ -85,27 +126,6 @@ fn build<const N: usize>(names: [&str; N]) -> [PathBuf; N] {
             .and_then(|message| message["executable"].as_str().map(PathBuf::from))
             .expect("cargo names the simulator's executable")
     })
-}
-
-/// Copies the executable to `software-plant/<content>/<name>` beside it, unless a copy of the same
-/// content is there already, and names the copy.
-fn stable_copy(built: &Path, name: &str) -> io::Result<PathBuf> {
-    let bytes = fs::read(built)?;
-    let mut hasher = DefaultHasher::new();
-    hasher.write(&bytes);
-    let dir = built
-        .parent()
-        .expect("the executable lies in a directory")
-        .join("software-plant")
-        .join(format!("{:016x}", hasher.finish()));
-    let path = dir.join(name);
-    if !path.is_file() {
-        fs::create_dir_all(&dir)?;
-        let partial = dir.join(format!("{name}.{}.partial", process::id()));
-        fs::copy(built, &partial)?;
-        fs::rename(&partial, &path)?;
-    }
-    Ok(path)
 }
 
 /// A scenario written into a directory, with the simulator first on the search path.
@@ -173,5 +193,13 @@ impl Installed {
         command
             .env("PATH", &self.search_path)
             .env(SCENARIO_ENV, &self.scenario)
+    }
+
+    /// A `git` command that reaches the simulator alone, scripted with this scenario.
+    #[must_use]
+    pub fn git(&self) -> Command {
+        let mut command = Command::new("git");
+        self.apply(&mut command);
+        command
     }
 }

@@ -15,9 +15,9 @@ use yardlog::{Format, Lineage, SubmissionKey, YardLog};
 
 use crate::files::{Folder, Read, YARD, file_name};
 use crate::home::{Home, HomeFile};
-use crate::lock::{self, Locked};
 use crate::outbox::Outbox;
 use crate::{Place, YardStoreError};
+use loft_ports::lock::{self, Locked};
 
 /// Yard Log as a read finds it.
 #[derive(Debug, Clone, PartialEq, Eq)]

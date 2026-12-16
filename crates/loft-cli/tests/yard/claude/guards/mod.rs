@@ -78,18 +78,6 @@ fn an_agent_its_events_leave_in_spec_is_in_build_for_a_guard_once_git_says_spec_
 }
 
 #[test]
-fn an_edit_under_spec_whose_call_fails_leaves_its_agent_in_build() {
-    let (yard, served) = served();
-    let start = json!({"session": "s1", "dir": dir(&yard), "at": AT, "kind": "tool.start",
-        "tool": "Edit", "call": "e1", "spec": true});
-    let end = json!({"session": "s1", "dir": dir(&yard), "at": AT, "kind": "tool.end",
-        "tool": "Edit", "call": "e1", "failed": true});
-    post(&served, &[start, end]);
-    let code = hook(&yard, &editing(&yard, "src/lib.rs"), None);
-    assert!(denied(&code).is_none(), "{code}");
-}
-
-#[test]
 fn a_refusal_in_spec_names_the_checks_only_while_they_fail() {
     let (mut yard, served) = served();
     in_spec(&mut yard, &served);

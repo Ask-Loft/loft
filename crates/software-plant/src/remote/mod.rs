@@ -31,6 +31,7 @@ use crate::http::{Answer, Request, Responder, Response, Server, refusing_url};
 
 pub use documents::misstated_root;
 pub use oauth::Grant;
+use scenario::PUBLISHED_FROM;
 use scenario::{Call, Held, Misstating, Mode};
 pub use scenario::{Companion, CompanionFault, Consent, Metadata, RemoteScenario, Visibility};
 use wire::well_known;

@@ -8,54 +8,69 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
+use plant_fixture_cache::{Inputs, cached};
+
 use super::{PLATFORMS, Scratch, isolate, stderr, stdout, workspace};
 use serde_json::Value;
 
-/// The tarballs packed in `scratch/out` from the binary under test, each copied in without its
-/// execute bits, as a download of the build's artifacts leaves it.
-pub fn assembled(scratch: &Scratch) -> PathBuf {
-    pack(scratch, |_| {
-        Path::new(env!("CARGO_BIN_EXE_loft")).to_owned()
-    })
+/// The tarballs packed from the binary under test, each copied in without its execute bits, as a
+/// download of the build's artifacts leaves it. They are packed once for each build of `loft`, in
+/// the fixture cache; a test reads them and never writes there.
+pub fn assembled() -> PathBuf {
+    let binary = Path::new(env!("CARGO_BIN_EXE_loft"));
+    packed("npm-every-platform", binary, |_| binary.to_owned())
 }
 
 /// [`assembled`], with `binary` for this machine's platform and a stand-in that never runs for
-/// every other one, so that a test that runs only this machine's packs a single real binary.
-pub fn assembled_with(scratch: &Scratch, binary: &Path) -> PathBuf {
-    let stand_in = scratch.0.join("stand-in");
-    fs::write(&stand_in, "a binary for another platform\n").unwrap();
+/// every other one, for a test that puts its own program in place of `loft`.
+pub fn assembled_with(binary: &Path) -> PathBuf {
+    let name = binary.file_name().unwrap().to_string_lossy();
     let host = host();
-    pack(scratch, |platform| {
-        if platform == host {
+    packed(&format!("npm-host-{name}"), binary, |stage| {
+        if stage.ends_with(&host) {
             binary.to_owned()
         } else {
-            stand_in.clone()
+            let stand_in = stage.with_file_name("stand-in");
+            fs::write(&stand_in, "a binary for another platform\n").unwrap();
+            stand_in
         }
     })
 }
 
-/// The tarballs packed in `scratch/out` from the file `binary` gives for each platform, each
-/// copied in without its execute bits.
-pub fn pack(scratch: &Scratch, binary: impl Fn(&str) -> PathBuf) -> PathBuf {
-    for platform in PLATFORMS {
-        let dir = scratch.0.join("binaries").join(platform);
-        fs::create_dir_all(&dir).unwrap();
-        let name = if platform.starts_with("win32") {
-            "loft.exe"
-        } else {
-            "loft"
-        };
-        let copy = dir.join(name);
-        fs::copy(binary(platform), &copy).unwrap();
-        fs::set_permissions(&copy, fs::Permissions::from_mode(0o644)).unwrap();
-    }
-    let output = Command::new(workspace().join("scripts/npm-packages.sh"))
-        .arg(scratch.0.join("binaries"))
-        .arg(scratch.0.join("out"))
-        .output()
-        .unwrap();
-    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
-    scratch.0.join("out")
+/// The tarballs that `scripts/npm-packages.sh` packs, in the fixture cache's entry `name`, from
+/// the file `binary` gives for each platform's staging directory; `main` is the binary whose
+/// content, with the script, the launcher's sources and the notices, keys the entry.
+fn packed(name: &str, main: &Path, binary: impl Fn(&Path) -> PathBuf) -> PathBuf {
+    let root = workspace();
+    let inputs = Inputs::default()
+        .bytes("version", env!("CARGO_PKG_VERSION").as_bytes())
+        .file(main)
+        .file(&root.join("scripts/npm-packages.sh"))
+        .file(&root.join("LICENSE"))
+        .file(&root.join("NOTICE"))
+        .tree(&root.join("npm/loft"));
+    cached(name, &inputs, |out| {
+        let binaries = out.join("binaries");
+        for platform in PLATFORMS {
+            let dir = binaries.join(platform);
+            fs::create_dir_all(&dir).unwrap();
+            let name = if platform.starts_with("win32") {
+                "loft.exe"
+            } else {
+                "loft"
+            };
+            let copy = dir.join(name);
+            fs::copy(binary(&dir), &copy).unwrap();
+            fs::set_permissions(&copy, fs::Permissions::from_mode(0o644)).unwrap();
+        }
+        let output = Command::new(workspace().join("scripts/npm-packages.sh"))
+            .arg(&binaries)
+            .arg(out)
+            .output()
+            .unwrap();
+        assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
+        fs::remove_dir_all(&binaries).unwrap();
+    })
 }
 
 /// The package packed as `<out>/<name>.tgz`, extracted into `into` as npm installs it.
@@ -93,7 +108,7 @@ pub fn host() -> String {
 /// A project whose `node_modules` holds `@ask-loft/loft` and, with `platform`, this machine's
 /// platform package, extracted from their tarballs as npm installs them.
 pub fn project(scratch: &Scratch, platform: bool) -> PathBuf {
-    project_from(scratch, &assembled(scratch), platform)
+    project_from(scratch, &assembled(), platform)
 }
 
 /// [`project`], from the tarballs in `out`.

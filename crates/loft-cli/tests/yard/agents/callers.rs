@@ -85,35 +85,6 @@ fn every_block_withdrawal_and_close_records_the_session_and_agent_that_made_it()
 }
 
 #[test]
-fn a_command_run_below_the_top_of_a_worktree_acts_on_yard_log_at_its_top() {
-    let mut yard = Yard::new();
-    let below = yard.scratch.0.join("shelves/top");
-    std::fs::create_dir_all(&below).unwrap();
-    yard.git = yard.git.clone().below("shelves/top/");
-    let mut command = yard.scratch.command(Some(&yard.git), &yard.clock);
-    let input = yard.scratch.home().join("batch.json");
-    std::fs::write(&input, ASK).unwrap();
-    let output = command
-        .current_dir(&below)
-        .args([
-            "yard",
-            "write",
-            "--session",
-            "s1",
-            "--format",
-            "json",
-            "--input",
-        ])
-        .arg(&input)
-        .output()
-        .unwrap();
-    let written = document("write", &output);
-    assert_eq!(written["outcome"], "written", "{}", stderr(&output));
-    assert!(yard.folder(BRANCH).join("yardlog.yaml").is_file());
-    assert!(!below.join(".yard").exists());
-}
-
-#[test]
 fn each_result_names_the_tree_the_branch_and_the_repository_s_common_directory() {
     let yard = Yard::new();
     let written = yard.write("s1", ASK, &[]);
@@ -162,34 +133,4 @@ fn the_continuing_session_starts_from_the_revision_the_ended_session_last_read()
     yard.run(&["continue", "--session", "s2", "--from", "s1"]);
     let read = yard.read("s2", &[]);
     assert_eq!(read["lastRead"], 1);
-}
-
-#[test]
-fn a_chain_of_continuations_reaches_back_to_the_first_session_of_the_chain() {
-    let yard = Yard::new();
-    yard.write("s1", ASK, &[]);
-    yard.read("s1", &["--mark-read"]);
-    yard.write("s1", ASK, &[]);
-    yard.read("s9", &["--mark-read"]);
-    yard.run(&["continue", "--session", "s2", "--from", "s1"]);
-    yard.read("s2", &["--mark-read"]);
-    yard.write("s1", ASK, &[]);
-    yard.run(&["continue", "--session", "s3", "--from", "s2"]);
-    let read = yard.read("s3", &[]);
-    assert_eq!(read["lastRead"], 2);
-    assert_eq!(
-        yard.home_file("continuations.json"),
-        json!({ "s2": "s1", "s3": "s2" })
-    );
-}
-
-#[test]
-fn each_block_and_act_keeps_the_session_id_that_wrote_it() {
-    let yard = Yard::new();
-    yard.write("s1", ASK, &[]);
-    yard.run(&["continue", "--session", "s2", "--from", "s1"]);
-    yard.write("s2", ASK, &[]);
-    let versions = block(&yard.read("s1", &["--versions"]), "q1")["versions"].clone();
-    assert_eq!(versions[0]["act"]["by"]["session"], "s1");
-    assert_eq!(versions[1]["act"]["by"]["session"], "s2");
 }

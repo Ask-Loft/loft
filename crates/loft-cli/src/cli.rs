@@ -30,10 +30,12 @@ pub use remote::RemoteAction;
 )]
 #[command(arg_required_else_help = true, disable_version_flag = true)]
 pub struct Cli {
-    /// Print the tool version, the format and the hashing algorithm (RQ-157).
+    // Specified by RQ-157.
+    /// Print the tool version, the format and the hashing algorithm.
     #[arg(long)]
     pub version: bool,
-    /// With `--version`, print one JSON document on standard output (AC-682).
+    // Specified by AC-682.
+    /// With `--version`, print one JSON document on standard output.
     #[arg(long, value_name = "FORMAT", requires = "version")]
     pub format: Option<Format>,
     #[command(subcommand)]
@@ -42,8 +44,8 @@ pub struct Cli {
 
 #[derive(Subcommand)]
 pub enum Command {
-    /// Create an empty document in the current directory, and the `loft-spec` skill beside it
-    /// (RQ-128).
+    // Specified by RQ-128.
+    /// Create an empty document in the current directory, and the `loft-spec` skill beside it.
     Init {
         /// Write only `spec/`, without the skill for coding agents.
         #[arg(long)]
@@ -54,18 +56,21 @@ pub enum Command {
         #[command(flatten)]
         output: Output,
     },
-    /// Rewrite `spec/` in canonical layout, minting missing keys (RQ-140).
+    // Specified by RQ-140.
+    /// Rewrite `spec/` in canonical layout, minting missing keys.
     Fmt {
-        /// Report the files that would change, without writing (RQ-142).
+        // Specified by RQ-142.
+        /// Report the files that would change, without writing.
         #[arg(long)]
         check: bool,
         #[command(flatten)]
         output: Output,
     },
-    /// Read, validate and lint `spec/` (RQ-136).
+    // Specified by RQ-136.
+    /// Read, validate and lint `spec/`.
     Check {
-        /// Exit 1 on a finding at or above this severity (RQ-139); with `--baseline`, on an
-        /// introduced one.
+        // Specified by RQ-139.
+        /// Exit 1 on a finding at or above this severity; with `--baseline`, on an introduced one.
         #[arg(long, value_name = "SEVERITY")]
         fail_on: Option<FailOn>,
         /// Mark each finding introduced or preexisting against the tree where HEAD left this
@@ -75,12 +80,14 @@ pub enum Command {
         #[command(flatten)]
         output: Output,
     },
-    /// Convert a Loft v1 export (RQ-130) or the main specs of an `OpenSpec` project into `spec/`.
+    // Specified by RQ-130.
+    /// Convert a Loft v1 export or the main specs of an `OpenSpec` project into `spec/`.
     Import {
         #[command(subcommand)]
         source: ImportSource,
     },
-    /// Allocate labels and write the lock that pins the tree, on the publish branch (RQ-145).
+    // Specified by RQ-145.
+    /// Allocate labels and write the lock that pins the tree, on the publish branch.
     Publish {
         #[command(flatten)]
         output: Output,
@@ -118,7 +125,8 @@ pub enum Command {
         #[command(flatten)]
         output: Output,
     },
-    /// Recompute the roots of `spec/` and compare them with the lock (RQ-148).
+    // Specified by RQ-148.
+    /// Recompute the roots of `spec/` and compare them with the lock.
     Verify {
         #[command(flatten)]
         output: Output,
@@ -135,7 +143,8 @@ pub enum Command {
     /// Gather the context each assertion under review is read against, as a paged JSON packet,
     /// and judge nothing.
     Review(ReviewArgs),
-    /// Merge one file of `spec/` as git's merge driver, writing the result to `<ours>` (RQ-150).
+    // Specified by RQ-150.
+    /// Merge one file of `spec/` as git's merge driver, writing the result to `<ours>`.
     MergeDriver(MergeDriverArgs),
     /// Manage the `loft-spec` skill that teaches coding agents to write a specification.
     Skill {
@@ -178,8 +187,8 @@ pub enum Command {
         #[command(subcommand)]
         action: YardAction,
     },
-    /// Write the Markdown projection, the canonical JSON export, or the `OpenSpec` projection
-    /// (RQ-143).
+    // Specified by RQ-143.
+    /// Write the Markdown projection, the canonical JSON export, or the `OpenSpec` projection.
     Render {
         /// Where to write the Markdown projection.
         #[arg(long, value_name = "PATH")]
@@ -235,7 +244,8 @@ impl ReviewArgs {
 /// The arguments of `loft merge-driver`: `--install`, or the four paths git passes a driver.
 #[derive(Args)]
 pub struct MergeDriverArgs {
-    /// Register the driver in the repository instead of merging (RQ-152).
+    // Specified by RQ-152.
+    /// Register the driver in the repository instead of merging.
     #[arg(long, conflicts_with_all = ["base", "ours", "theirs", "path"])]
     pub install: bool,
     /// With `--install`, the shell command that starts `loft` where git runs the driver, such
@@ -328,7 +338,8 @@ pub enum ImportSource {
     V1 {
         /// The export file.
         export: PathBuf,
-        /// A YAML mapping of label prefix to next value (RQ-131).
+        // Specified by RQ-131.
+        /// A YAML mapping of label prefix to next value.
         #[arg(long, value_name = "FILE")]
         counters: Option<PathBuf>,
         #[command(flatten)]

@@ -5,9 +5,9 @@
 //! differ: a Feature's `realizes`, a Component's `scopedTo` and any node's `mentions`. A node
 //! moved when its own content view is the base's and its parent is not (the `loft review`
 //! Feature); a move alone is no change, so [`NodeChanges::is_empty`] ignores it. The comparer,
-//! [`compare`], tells the same changes by each node's record in place of its content view, and
-//! [`decision_changes`] tells the decisions added, changed and removed, with the subjects each
-//! gained and lost.
+//! [`compare`](fn@compare), tells the same changes by each node's record in place of its content
+//! view, and [`decision_changes`] tells the decisions added, changed and removed, with the
+//! subjects each gained and lost.
 
 mod compare;
 mod decisions;

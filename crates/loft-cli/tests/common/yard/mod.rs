@@ -6,17 +6,16 @@
 pub mod claude;
 pub mod events;
 
+use std::fs;
 use std::path::PathBuf;
 use std::process::{Child, Output, Stdio};
-use std::time::{Duration, Instant};
-use std::{fs, thread};
 
 use serde_json::{Value, json};
 use software_plant::{Clock, GitScenario};
 
 use crate::common::base::based_on_now;
 use crate::common::yard::on_head as on;
-use crate::common::{EPOCH, Scratch, schema, workspace};
+use crate::common::{EPOCH, Scratch, eventually, schema, workspace};
 
 /// The directory of the live copies of the session files of `branch`'s Yard Log in the worktree
 /// whose top is `tree`, in its git directory, `.git`.
@@ -273,14 +272,10 @@ pub fn wait(yard: &Yard, session: &str, submission: &str, extra: &[&str]) -> (Op
 
 /// Waits until a running wait has taken the submission's lease.
 pub fn until_leased(yard: &Yard, submission: &str) {
-    let started = Instant::now();
-    while !holder(yard, submission).exists() {
-        assert!(
-            started.elapsed() < Duration::from_secs(10),
-            "no wait took the lease"
-        );
-        thread::sleep(Duration::from_millis(20));
-    }
+    assert!(
+        eventually(|| holder(yard, submission).exists()),
+        "no wait took the lease"
+    );
 }
 
 /// The Reading List's tree with the closed Yard Log of [`BRANCH`], now on `develop`.
