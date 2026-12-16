@@ -53,6 +53,8 @@ export type YardState = {
   listed: Set<string>
   /** Whether a person is at the session's prompt, as its start said; false where a program drives it. */
   isInteractive: boolean
+  /** The cycle whose station the conversation is being moved to, until its brief is submitted or given up. */
+  movingTo: string | undefined
   isOn: boolean
   /** Whether Yard Client waits until the session asks for it, where `loft.yard` is `request`. */
   waits: boolean
@@ -77,6 +79,7 @@ function fresh(options: PluginOptions): YardState {
     noticed: new Set(),
     listed: new Set(),
     isInteractive: true,
+    movingTo: undefined,
     isOn: false,
     waits: false,
     enabling: undefined,

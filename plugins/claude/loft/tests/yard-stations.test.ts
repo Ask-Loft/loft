@@ -196,6 +196,40 @@ test('a vetoed compaction submits no brief, and the next turn end tries again', 
   expect(w.state.prompts).toEqual([briefed('c2').text])
 })
 
+test("a turn that ends while the mod waits to compact for a cycle starts no second compaction for it, so the station's brief is submitted once", async ($, on) => {
+  const w = await atOrder($, on)
+  const turnEnds = () => $.turn.complete({ turnId: 't1', answer: '', durationMs: 1, reason: 'answer', isAborted: false } as never)
+  // Two turns end before the clock moves on: the first compaction is still to come.
+  w.state.compactRefusals = 3
+  standsIn(w, 'c2')
+  await turnEnds()
+  await turnEnds()
+  await w.clock.advance(RETRY_MS * 40)
+  expect(w.state.compactions).toHaveLength(1)
+  expect(w.state.prompts).toEqual([briefed('c2').text])
+  // A cycle begun meanwhile takes the place of the one waited for, whose brief is never submitted.
+  w.state.compactRefusals = 3
+  standsIn(w, 'c3', 'Build')
+  await turnEnds()
+  standsIn(w, 'c4', 'QA')
+  await turnEnds()
+  await w.clock.advance(RETRY_MS * 40)
+  expect(w.state.compactions).toHaveLength(2)
+  expect(w.state.prompts).toEqual([briefed('c2').text, briefed('c4', 'QA').text])
+})
+
+test('after a compaction refused every time, the next turn end tries again', async ($, on) => {
+  const w = await atOrder($, on)
+  w.state.compactRefusals = Infinity
+  standsIn(w, 'c2')
+  await endTurn($, w)
+  expect(w.state.prompts).toEqual([])
+  w.state.compactRefusals = 0
+  await endTurn($, w)
+  expect(w.state.compactions).toHaveLength(1)
+  expect(w.state.prompts).toEqual([briefed('c2').text])
+})
+
 test('a branch with no Assembly to brief leaves the conversation as it is', async ($, on) => {
   const w = world(on, { protocol: 6 })
   await start($)

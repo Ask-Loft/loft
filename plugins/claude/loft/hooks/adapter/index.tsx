@@ -108,7 +108,7 @@ async function enable($: EngineInterface, cwd: string, session: string): Promise
   if (isHeldBack(checked.doc)) {
     const own = await checkSession($, cwd, session)
     if (!isServed(own)) {
-      state.waits = treeOf(succeeded(own) ? own.doc : checked.doc).onRequest === true
+      state.waits = waitsToBeAsked(succeeded(own) ? own.doc : checked.doc)
       return false
     }
   }
@@ -127,7 +127,6 @@ export async function turnOnIfAsked($: EngineInterface): Promise<void> {
   const protocol = own.doc?.protocol
   // Two skills loaded at once check at once; the first that hears the asking turns it on for both.
   if (state.waits && isServed(own) && typeof protocol === 'number') {
-    state.waits = false
     state.enabling = turnOn($, cwd, own.doc, protocol).finally(() => {
       if (!state.isOn) state.enabling = undefined
     })
@@ -137,6 +136,7 @@ export async function turnOnIfAsked($: EngineInterface): Promise<void> {
 
 /** Turns Yard Client on, in step with the `loft` whose `loft yard protocol` reported `doc`. */
 async function turnOn($: EngineInterface, cwd: string, doc: Doc, protocol: number): Promise<true> {
+  state.waits = false
   state.settings.protocol = protocol
   state.adapter = protocol >= 2 ? descriptor(PLUGIN_VERSION, protocol) : undefined
   await registerTools($, toolsOf(protocol))
@@ -208,8 +208,12 @@ function treeOf(doc: Doc | undefined): Doc {
  * Yard Client to the protocol alone.
  */
 function isHeldBack(doc: Doc): boolean {
-  const { usesLoft, onRequest } = treeOf(doc)
-  return usesLoft === false || onRequest === true
+  return treeOf(doc).usesLoft === false || waitsToBeAsked(doc)
+}
+
+/** Whether `loft yard protocol` reports that Yard Client waits until the session asks for it. */
+function waitsToBeAsked(doc: Doc): boolean {
+  return treeOf(doc).onRequest === true
 }
 
 /**
@@ -223,7 +227,7 @@ async function checkSession($: EngineInterface, cwd: string, session: string): P
 
 /** Whether the check of the session, as {@link checkSession} ran it, shows that Yard Client acts for it. */
 function isServed(checked: Ran): checked is Ran & { doc: Doc } {
-  return succeeded(checked) && treeOf(checked.doc).usesLoft === true && !isHeldBack(checked.doc)
+  return succeeded(checked) && treeOf(checked.doc).usesLoft === true && !waitsToBeAsked(checked.doc)
 }
 
 /**

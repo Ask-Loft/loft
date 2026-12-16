@@ -65,7 +65,7 @@ export function instructionsOf(brief: Brief): string {
  * Starts the next station from its brief, where the turn that ended, `e`, is the main agent's, ended
  * with its answer, and left the Assembly in a cycle the conversation has not worked in. A
  * conversation that keeps no cycle of the Assembly takes the current one as its own, unless its
- * session worked before that cycle began.
+ * session worked before that cycle began. One already being moved to the cycle is left to that.
  */
 export async function startFromBrief($: EngineInterface, e: TurnCompleteEvent): Promise<void> {
   if (e.agentId !== undefined || e.reason !== 'answer') return
@@ -77,7 +77,9 @@ export async function startFromBrief($: EngineInterface, e: TurnCompleteEvent): 
     await keep($, brief)
     return
   }
-  $.clock.after(0, () => void switchTo($, brief, TRIES))
+  if (state.movingTo === brief.cycle) return
+  state.movingTo = brief.cycle
+  $.clock.after(0, () => void moveTo($, brief, TRIES))
 }
 
 /** The brief `loft yard assembly brief` gives the session's main agent, where it gives one. */
@@ -95,19 +97,28 @@ function keep($: EngineInterface, brief: Brief) {
 
 /**
  * Compacts the conversation for `brief`'s station, then submits the brief; `tries` bounds the waits
- * for the turn to end. A session a program drives, which cannot compact, takes the brief alone.
+ * for the turn to end. A session a program drives, which cannot compact, takes the brief alone. It
+ * stops where a later cycle has taken the place of `brief`'s.
  */
-async function switchTo($: EngineInterface, brief: Brief, tries: number): Promise<void> {
-  let compacted: Awaited<ReturnType<EngineInterface['session']['compact']>>
+async function moveTo($: EngineInterface, brief: Brief, tries: number): Promise<void> {
+  const isCurrent = () => state.movingTo === brief.cycle
+  if (!isCurrent()) return
+  let isGivenUp = false
   try {
-    compacted = await $.session.compact({ instructions: instructionsOf(brief) })
+    const compacted = await $.session.compact({ instructions: instructionsOf(brief) })
+    isGivenUp = typeof compacted.skip === 'string'
   } catch {
-    if (!state.isInteractive) await submit($, brief)
-    else if (tries > 1) $.clock.after(RETRY_MS, () => void switchTo($, brief, tries - 1))
-    return
+    if (state.isInteractive && tries > 1) {
+      $.clock.after(RETRY_MS, () => void moveTo($, brief, tries - 1))
+      return
+    }
+    isGivenUp = state.isInteractive
   }
-  if (typeof compacted.skip === 'string') return
-  await submit($, brief)
+  try {
+    if (!isGivenUp && isCurrent()) await submit($, brief)
+  } finally {
+    if (isCurrent()) state.movingTo = undefined
+  }
 }
 
 /** Keeps `brief`'s cycle as the conversation's and submits the brief as the next turn's prompt. */

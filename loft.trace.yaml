@@ -32680,6 +32680,9 @@ links:
     reviewed: 82d0992c57e4a76e558ddd83e626af5b0af5d0b8ffad4a70edc9cd37fab6e18d
     tests:
       - file: "plugins/claude/loft/tests/yard-stations.test.ts"
+        name: "after a compaction refused every time, the next turn end tries again"
+        body: bc99864be869f310d964c1ac407e7c03a8462a27665eaeb4112d49bdd05219ba
+      - file: "plugins/claude/loft/tests/yard-stations.test.ts"
         name: "a compaction refused while the turn still runs is tried again, and the brief follows it"
         body: 3dc96815b1b748c7e5466c4aa95c24f64c5f566a694b7a625e146ee955c352fb
       - file: "plugins/claude/loft/tests/yard-stations.test.ts"
@@ -32694,6 +32697,12 @@ links:
       - file: "plugins/claude/loft/tests/yard-stations.test.ts"
         name: "in a session a program drives, a compaction a hook vetoes still submits no brief"
         body: 64e2148c19a53570b50d6d12eca450fd9d76df123591e46024b6a176e4978991
+  - node: 01a27d4d-a8b0-754c-a82e-f11bcf81a293
+    reviewed: 19d19a3fb1ae1f0ad1643834f396821d9963ac4e2bf3d5d26fddb4b323335aa3
+    tests:
+      - file: "plugins/claude/loft/tests/yard-stations.test.ts"
+        name: "a turn that ends while the mod waits to compact for a cycle starts no second compaction for it, so the station's brief is submitted once"
+        body: 22bb8eb0caa5431cf04e1e0f33111ce456aac845e560766543f78760afb75d43
   - node: 01a24f83-3d54-768b-889a-c15cf8e610dc
     reviewed: 3422325f71c99efb8a203e4f24c4bea70835c153add1a1dddeae1defe3b5baf5
     tests:
