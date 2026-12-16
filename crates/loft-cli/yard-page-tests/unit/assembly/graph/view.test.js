@@ -7,7 +7,7 @@ import { forget, root } from '../../dom.js';
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, test } from 'node:test';
 
-import * as kept from '../../../../yard-page/kept.js';
+import * as kept from '../../../../yard-page/drawing/kept.js';
 import * as prefs from '../../../../yard-page/prefs.js';
 import { logHead, logView } from '../../../../yard-page/activity/log.js';
 import { assemblyView } from '../../../../yard-page/assembly/record.js';

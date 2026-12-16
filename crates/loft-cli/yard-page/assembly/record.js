@@ -8,7 +8,7 @@
 // station not reached says so, and shows what is already written for it.
 
 import { h } from '../dom.js';
-import * as kept from '../kept.js';
+import * as kept from '../drawing/kept.js';
 import * as prefs from '../prefs.js';
 import { shownCycle, shownStation, stagesAt, stationsOf } from './assembly.js';
 import { blocksByKey, openSubmissions, waitingBlocks } from '../activity/yard-log.js';

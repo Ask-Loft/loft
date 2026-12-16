@@ -12,7 +12,7 @@ import { blocksByKey } from '../activity/yard-log.js';
 import { h } from '../dom.js';
 import { count, hostName, length, tokens as amount, when, who } from '../format.js';
 import { actor } from '../agents.js';
-import * as kept from '../kept.js';
+import * as kept from '../drawing/kept.js';
 import { stationTitles } from './assembly.js';
 import { pausesIn } from './records.js';
 

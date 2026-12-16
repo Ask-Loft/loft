@@ -7,7 +7,7 @@ import { forget, root } from '../dom.js';
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 
-import * as kept from '../../../yard-page/kept.js';
+import * as kept from '../../../yard-page/drawing/kept.js';
 import * as prefs from '../../../yard-page/prefs.js';
 import { delivered, returnFold, view } from './delivered.js';
 

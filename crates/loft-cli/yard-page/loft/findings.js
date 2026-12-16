@@ -6,7 +6,7 @@
 // the agent's reason beside a finding left in place; and the findings the branch resolved.
 
 import { h, svg } from '../dom.js';
-import * as kept from '../kept.js';
+import * as kept from '../drawing/kept.js';
 import { base, count, place } from '../format.js';
 import { chip, nameOf, tag } from './index.js';
 

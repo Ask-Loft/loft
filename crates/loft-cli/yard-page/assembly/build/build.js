@@ -11,7 +11,7 @@
 import { h, markdown } from '../../dom.js';
 import { assignee, length, ms, when, who, worker } from '../../format.js';
 import { actor } from '../../agents.js';
-import * as kept from '../../kept.js';
+import * as kept from '../../drawing/kept.js';
 import { gatedBlock, nodesOf, runsAtBuild, sentOf, standingOf, tasksOf, waitedOn } from '../records.js';
 import { dropReason, icon } from '../../activity/blocks.js';
 import { countWords } from '../cycle.js';

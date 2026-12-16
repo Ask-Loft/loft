@@ -10,8 +10,8 @@
 // again, whatever its default has become, and is kept so as though the person had opened it. A
 // fold that yields is the exception: one the person never opened folds with its default.
 
-import { h } from './dom.js';
-import { getJson, setJson } from './prefs.js';
+import { h } from '../dom.js';
+import { getJson, setJson } from '../prefs.js';
 
 const NAME = 'kept';
 /** How many Yard Logs the browser keeps. */

@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { beforeEach, test } from 'node:test';
 
-import * as kept from '../../../yard-page/kept.js';
+import * as kept from '../../../yard-page/drawing/kept.js';
 import { consultationView } from '../../../yard-page/activity/consultation.js';
 import { log, stage } from '../fixtures.js';
 

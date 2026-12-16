@@ -8,7 +8,7 @@
 import { h, html, markdown, svg } from '../dom.js';
 import { assignee, count, when, who } from '../format.js';
 import { actor } from '../agents.js';
-import * as kept from '../kept.js';
+import * as kept from '../drawing/kept.js';
 import { PLAN_APPROVAL } from '../answers/answers.js';
 import { loftView } from '../loft/index.js';
 import { optionCard, optionGrid, questionHead } from '../answers/question-card.js';

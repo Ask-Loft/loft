@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { beforeEach, test } from 'node:test';
 
-import * as kept from '../../../yard-page/kept.js';
+import * as kept from '../../../yard-page/drawing/kept.js';
 import * as prefs from '../../../yard-page/prefs.js';
 import { submissionPanel } from '../../../yard-page/answers/answering.js';
 import { timeline } from '../../../yard-page/activity/timeline.js';

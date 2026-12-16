@@ -5,7 +5,7 @@ import { forget, root } from './dom.js';
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 
-import * as kept from '../../yard-page/kept.js';
+import * as kept from '../../yard-page/drawing/kept.js';
 import * as prefs from '../../yard-page/prefs.js';
 import { add, h } from '../../yard-page/dom.js';
 import { blocksByKey, decisionsByQuestion } from '../../yard-page/activity/yard-log.js';

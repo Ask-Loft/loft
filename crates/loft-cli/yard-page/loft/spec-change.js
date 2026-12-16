@@ -12,7 +12,7 @@
 
 import { draw } from '../diagrams/diagrams.js';
 import { h } from '../dom.js';
-import * as kept from '../kept.js';
+import * as kept from '../drawing/kept.js';
 import { digest, drawSpecChange } from '../diagrams/spec-diagram.js';
 import { CHANGE_WORDS, boxes, isFolded, labelOf } from '../diagrams/spec-graph.js';
 import { compareWords } from './words.js';

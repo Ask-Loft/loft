@@ -9,7 +9,7 @@
 
 import { h, html } from '../dom.js';
 import { count, when, who } from '../format.js';
-import * as kept from '../kept.js';
+import * as kept from '../drawing/kept.js';
 import { decidedVersions } from '../activity/yard-log.js';
 import { decisionBar } from '../activity/decision-bar.js';
 import { icon } from '../activity/blocks.js';

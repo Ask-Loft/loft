@@ -10,7 +10,7 @@
 import { h } from '../dom.js';
 import { assignee, hostName, length, ms, when } from '../format.js';
 import { actor, subagentName } from '../agents.js';
-import * as kept from '../kept.js';
+import * as kept from '../drawing/kept.js';
 import * as prefs from '../prefs.js';
 import { separator } from '../shell/separator.js';
 import { FOLD, chart, folds, minimumWidth, place, scale, ticks } from './lanes.js';

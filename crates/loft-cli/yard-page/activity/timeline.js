@@ -9,7 +9,7 @@
 
 import { h, markdown, svg } from '../dom.js';
 import { separator } from '../shell/separator.js';
-import * as kept from '../kept.js';
+import * as kept from '../drawing/kept.js';
 import * as prefs from '../prefs.js';
 import { count, length, ms, when, who } from '../format.js';
 import { actor } from '../agents.js';

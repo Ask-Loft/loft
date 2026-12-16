@@ -9,7 +9,7 @@ import { beforeEach, test } from 'node:test';
 
 import { readFileSync } from 'node:fs';
 
-import * as kept from '../../../yard-page/kept.js';
+import * as kept from '../../../yard-page/drawing/kept.js';
 import * as prefs from '../../../yard-page/prefs.js';
 import { foldDocuments } from '../../../yard-page/assembly/documents.js';
 import { submissionPanel } from '../../../yard-page/answers/answering.js';

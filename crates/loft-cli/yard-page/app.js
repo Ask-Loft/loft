@@ -7,7 +7,7 @@ import { drawAll } from './diagrams/diagrams.js';
 import { latest } from './shell/latest.js';
 import { leadsOf } from './leads.js';
 import * as prefs from './prefs.js';
-import { repaint } from './repaint.js';
+import { repaint } from './drawing/repaint.js';
 import { parse } from './route.js';
 import { held as sideHeld, edge as sideEdge } from './shell/side-width.js';
 import { assemblyOf } from './assembly/assembly.js';

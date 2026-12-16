@@ -7,7 +7,7 @@
 import { h } from '../../dom.js';
 import { count, length, tokens as amount, when } from '../../format.js';
 import { subagentName } from '../../agents.js';
-import * as kept from '../../kept.js';
+import * as kept from '../../drawing/kept.js';
 import { COUNTERS } from '../../activity/token-counts.js';
 import { segmentBar, segmentKey } from './bar.js';
 
