@@ -128,16 +128,6 @@ export function stagesAt(log, station) {
   return (log?.stages ?? []).filter((stage) => stage.version?.body?.station === station);
 }
 
-/**
- * Every model the Assembly's agents ran on, as the tokens counted name them.
- * @param {any} log
- * @returns {string[]}
- */
-export function modelsOf(log) {
-  const models = (log?.tokenSums?.agents ?? []).map((/** @type {{ model: string }} */ agent) => agent.model).filter(Boolean);
-  return [...new Set(models)].sort();
-}
-
 /** What the head says of the pause the person made, which they resume. */
 export const RESUMES_ON_PROMPT = 'Once resumed, an agent carries on when a session prompts it.';
 

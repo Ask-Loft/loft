@@ -40939,17 +40939,35 @@ links:
         name: "the list leads an Assembly's key to the tree and the branch that hold it"
         body: 4469551b99be0be9a9d304b74d136613ab81333460d4e89d5893f67167914795
   - node: 01a2377e-15f0-72f6-894d-85e0cf288116
-    reviewed: 20cfbebdf858ec7d429a33670ad6f507c7b67c7a896f08ad6d6202b819fabfed
+    reviewed: ecb92475219951e305a7962974b98b12e91574a4ec62f9c59e239e2e6f8d7ecf
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/assembly.test.js"
-        name: "the head names the Assembly, its tree, its base branch, its short key, who started it and every model"
-        body: 7a139ac54d6b60e0dc5db4aec01ffd0287f99fcf83e4b8e1225e1f8b5da49137
-  - node: 01a23bef-c2ad-71e0-9353-cd6521f76a7b
-    reviewed: 941bd99305cc47e7cda35d39a6d0d1a553a3ed12db9511e81d296fb9db073d1c
+        name: "the path of the head gives the tree, the branch and the base branch when pointed at or focused"
+        body: 81dd7ea2067e0d6b15499b9b596bb52a0c919ccb36f1a46bce18f9cd626f9902
+      - file: "crates/loft-cli/yard-page-tests/browser/assembly.spec.js"
+        name: "the head gives its tree and branches under its path, and who started it under its start, one at a time, on hover and on focus"
+        body: 3b401db23d4d9c90f4d7d7742ddc8f9bb9682f5a588a1b4c8b3df2888b35d519
+  - node: 01a27f25-1391-7707-89da-0359156cbb77
+    reviewed: 2fded2266b8051a5cd070493a84efc3d59ef59cb56f4b5ad9c8ab4c94582aad1
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/assembly.test.js"
-        name: "the head names the Assembly, its tree, its base branch, its short key, who started it and every model"
-        body: 7a139ac54d6b60e0dc5db4aec01ffd0287f99fcf83e4b8e1225e1f8b5da49137
+        name: "the start in the head gives who started the Assembly when pointed at or focused"
+        body: 15840eaf6999926b78762927717c26df362e64499d8659977aa8185d0f39c140
+      - file: "crates/loft-cli/yard-page-tests/browser/assembly.spec.js"
+        name: "the head gives its tree and branches under its path, and who started it under its start, one at a time, on hover and on focus"
+        body: 3b401db23d4d9c90f4d7d7742ddc8f9bb9682f5a588a1b4c8b3df2888b35d519
+  - node: 01a27f25-1391-7707-89da-035a5f55e544
+    reviewed: a85d13818edf0f3daf36eaa9a923dc5452c2554316539d9b68bad364951a9e16
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/assembly.test.js"
+        name: "the start in the head is shown with its day, month, year and time of day, even on the day itself"
+        body: 25ece72bb3f70c29c4f4d040077be8d3d76632bdb2c2b9304cac23c65e2d3a56
+  - node: 01a27f25-1391-7707-89da-035b26d475a9
+    reviewed: 248076f764f8b0f65a2acf93c50dad8a30cd542f379407c4873e6c80895da4be
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/assembly.test.js"
+        name: "the repository, the key, the start and the ship in the head each follow an icon of their own"
+        body: efcea4bc09061980d640dcabf05ea6ed89418a4b5ba57e9964f18e985816cd18
   - node: 01a2377e-15f0-72f6-894d-85e1f9e1b7f6
     reviewed: d4a89f52b5cc7439277eacea14d9f44047e9eb90bae1fe0df73005df757d853a
     tests:

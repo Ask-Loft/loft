@@ -30,6 +30,25 @@ function scrollsSideways(page) {
   return page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
 }
 
+test('the head gives its tree and branches under its path, and who started it under its start, one at a time, on hover and on focus', async ({ page }) => {
+  await page.goto(at());
+  const path = page.locator('.assembly-path');
+  const start = page.locator('.assembly-start');
+  await expect(path.locator('.head-tip')).toBeHidden();
+  await path.hover();
+  await expect(path.locator('.head-tip')).toBeVisible();
+  await expect(path.locator('.head-tip')).toContainText('Branch ');
+  await page.locator('#log-title').hover();
+  await page.keyboard.press('Tab');
+  await path.focus();
+  await page.keyboard.press('Tab');
+  await expect(start).toBeFocused();
+  await expect(start.locator('.head-tip')).toContainText('Started by ');
+  await expect(start.locator('.head-tip')).toBeVisible();
+  await path.hover();
+  await expect(start.locator('.head-tip')).toBeHidden();
+});
+
 test('the intent stands agreed above the record with its rejected version, and the spec diff waits whole with the bar that approves it in place, in no panel', async ({ page }) => {
   await page.goto(at());
   const intent = page.locator('.document.intent');

@@ -14,6 +14,25 @@ export function ms(at) {
   return at ? Date.parse(at) : NaN;
 }
 
+/** The time of day of `date`. @param {Date} date */
+function clock(date) {
+  return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+}
+
+/**
+ * A time with its whole date, whatever day it is read on, or the time of day alone where it falls
+ * on the same day as `beside`, a time shown whole beside it.
+ * @param {string | undefined} at
+ * @param {string} [beside]
+ */
+export function dated(at, beside) {
+  const time = ms(at);
+  if (Number.isNaN(time)) return '';
+  const date = new Date(time);
+  if (beside && date.toDateString() === new Date(ms(beside)).toDateString()) return clock(date);
+  return `${date.toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' })}, ${clock(date)}`;
+}
+
 /**
  * A time as the page shows it: the time of day for today, else the date and the time.
  * @param {string | undefined} at
@@ -23,9 +42,8 @@ export function when(at, now = new Date()) {
   const time = ms(at);
   if (Number.isNaN(time)) return '';
   const date = new Date(time);
-  const clock = date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-  if (date.toDateString() === now.toDateString()) return clock;
-  return `${date.toLocaleDateString([], { day: 'numeric', month: 'short' })}, ${clock}`;
+  if (date.toDateString() === now.toDateString()) return clock(date);
+  return `${date.toLocaleDateString([], { day: 'numeric', month: 'short' })}, ${clock(date)}`;
 }
 
 /**
