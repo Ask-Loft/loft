@@ -164,5 +164,9 @@ requirements:
     criteria:
       - key: 01a13070-322f-7493-9495-4078bf5d780f
         name: "A conflict record present on both sides is written once."
+      - key: 01a27d2a-8972-73ab-9e49-7e22792d646e
+        name: "Identical conflict records that one input holds are written once."
+      - key: 01a27d2a-8972-73ab-9e49-7e23132e29b7
+        name: "A conflict record the merge writes again beside the same conflict record an input holds is written once."
       - key: 01a13070-322f-7493-9495-4079070331fc
         name: "A conflict record that one side removed and the other left unchanged is removed."
