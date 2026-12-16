@@ -109,10 +109,10 @@ export function assemblyLine(stations, shown, onPick) {
   const titles = new Map(stations.map((station) => [station.id, station.title]));
   return h(
     'nav',
-    { class: 'assembly-line', 'aria-label': 'The line' },
+    { class: 'assembly-line', 'aria-label': 'The line', parts: true },
     h(
       'ol',
-      {},
+      { parts: true },
       stations.flatMap((station) => [
         gateMark(station.opens, 'opens'),
         stationMark(station, station.id === shown, titles, onPick),

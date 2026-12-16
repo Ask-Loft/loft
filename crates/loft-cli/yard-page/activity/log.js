@@ -101,7 +101,7 @@ export function logView(log, context) {
   // What the browser keeps of this Yard Log's folds and scroll is taken up before it is drawn.
   if (!context.begun) kept.begin(log);
   const view = prefs.view();
-  const section = h('section', { class: ['yard-log', `view--${view}`], 'aria-labelledby': 'log-title' });
+  const section = h('section', { class: ['yard-log', `view--${view}`], 'aria-labelledby': 'log-title', parts: true });
   add(
     section,
     context.bannered ? null : banners(log),
@@ -174,7 +174,7 @@ export function logHead(log, context) {
   return [
     h(
       'div',
-      { class: 'head-text' },
+      { class: 'head-text', parts: true },
       h(
         'p',
         { class: 'kicker' },
@@ -202,7 +202,7 @@ export function logHead(log, context) {
  * @param {LogContext} context
  */
 export function headTools(log, context) {
-  return [h('div', { class: 'head-controls' }, orderControl(context), waitControl(log, context)), viewTabs(context)];
+  return [h('div', { class: 'head-controls', parts: true }, orderControl(context), waitControl(log, context)), viewTabs(context)];
 }
 
 /** @typedef {'timeline' | 'graph' | 'gantt' | 'tokens' | 'consultation'} View */

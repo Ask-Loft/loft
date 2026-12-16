@@ -33,11 +33,11 @@ function proof(assembly, links) {
   const passing = criteria.filter((/** @type {any} */ criterion) => criterion.passes).length;
   return h(
     'section',
-    { class: 'qa-proof' },
+    { class: 'qa-proof', parts: true },
     h('h3', {}, `Proof: ${passing} of ${criteria.length} criteria have a passing test`),
     h(
       'ul',
-      { class: 'proof-criteria' },
+      { class: 'proof-criteria', parts: true },
       criteria.map((/** @type {any} */ criterion) =>
         h(
           'li',
@@ -65,11 +65,11 @@ function checks(log, assembly) {
   if (!declared.length) return h('section', { class: 'qa-checks' }, h('h3', {}, 'Checks'), h('p', { class: 'empty' }, 'No check is declared at QA.'));
   return h(
     'section',
-    { class: 'qa-checks' },
+    { class: 'qa-checks', parts: true },
     h('h3', {}, 'Checks'),
     h(
       'ul',
-      { class: 'checks' },
+      { class: 'checks', parts: true },
       declared.map(({ check, state, last, earlier }) =>
         h(
           'li',
@@ -140,12 +140,12 @@ function issues(log, assembly) {
   const runs = runsByKey(log);
   return h(
     'section',
-    { class: 'qa-issues' },
+    { class: 'qa-issues', parts: true },
     h('h3', {}, `Issues: ${closed} of ${raised.length} closed`),
     raised.length
       ? h(
           'ul',
-          { class: 'issues' },
+          { class: 'issues', parts: true },
           raised.map((issue) => {
             const sent = sentTo(issue, assembly);
             return h(
@@ -170,10 +170,10 @@ export function qaRecord(log, assembly, links) {
   const findings = lastFindings(log);
   return h(
     'section',
-    { class: 'station-part qa-record' },
+    { class: 'station-part qa-record', parts: true },
     proof(assembly, links),
     checks(log, assembly),
-    h('section', { class: 'qa-findings' }, h('h3', {}, 'Findings'), findings ? loftView(findings.version.body, { branch: log.yardLog?.branch, key: findings.key }) : h('p', { class: 'empty' }, 'No findings view is recorded at QA.')),
+    h('section', { class: 'qa-findings', parts: true }, h('h3', {}, 'Findings'), findings ? loftView(findings.version.body, { branch: log.yardLog?.branch, key: findings.key }) : h('p', { class: 'empty' }, 'No findings view is recorded at QA.')),
     issues(log, assembly),
   );
 }

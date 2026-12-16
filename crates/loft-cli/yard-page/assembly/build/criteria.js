@@ -220,7 +220,7 @@ export function linksOf(log, assembly, { node: picked, onNode, onTask }) {
     const tasks = criteria.get(node.key)?.closest ?? [];
     if (!tasks.length || !onTask) return named(node);
     const task = leading(tasks);
-    return h('button', { type: 'button', class: 'criterion-link', title: `Show the task that builds it: ${task.version.body.title}`, onclick: () => onTask(task.key) }, named(node));
+    return h('button', { type: 'button', class: 'criterion-link', dataset: { task: task.key }, title: `Show the task that builds it: ${task.version.body.title}`, onclick: () => onTask(task.key) }, named(node));
   };
 
   /** Marks the row of `key` where it is the one picked. @param {string} key */
@@ -243,9 +243,9 @@ export function linksOf(log, assembly, { node: picked, onNode, onTask }) {
 
   /** @param {Part} part */
   const partRow = ({ node, criteria }) => {
-    const rows = criteria.length ? h('ul', { class: 'criteria' }, criteria.map(criterionRow)) : null;
+    const rows = criteria.length ? h('ul', { class: 'criteria', parts: true }, criteria.map(criterionRow)) : null;
     if (!node) return rows;
-    return h('section', { class: ['criteria-part', marked(node.key)], id: `node-${node.key}`, dataset: { key: node.key } }, h('h4', {}, named(node)), taskLinks(serving.get(node.key) ?? []), rows);
+    return h('section', { class: ['criteria-part', marked(node.key)], id: `node-${node.key}`, dataset: { key: node.key }, parts: true }, h('h4', {}, named(node)), taskLinks(serving.get(node.key) ?? []), rows);
   };
 
   /** @param {[string, Group]} group */
@@ -254,15 +254,15 @@ export function linksOf(log, assembly, { node: picked, onNode, onTask }) {
     const { counts, words } = progress(its);
     return kept.details(
       { path: foldOf(at), open: groups.size === 1 },
-      { class: ['fold', 'criteria-group', node ? marked(node.key) : null], id: node ? `node-${node.key}` : null },
+      { class: ['fold', 'criteria-group', node ? marked(node.key) : null], id: node ? `node-${node.key}` : null, parts: true },
       h('summary', {}, h('span', { class: 'criteria-group-name' }, node ? named(node) : 'Other nodes'), its.length ? h('span', { class: 'criteria-count' }, words) : null, segmentBar(counts, words)),
       h(
         'div',
-        { class: 'criteria-group-body' },
+        { class: 'criteria-group-body', parts: true },
         node ? taskLinks(serving.get(node.key) ?? []) : null,
         [...parts.values()].map(partRow),
         others.length
-          ? h('ul', { class: 'criteria' }, others.map((each) => h('li', { class: ['criterion', marked(each.key)], id: `node-${each.key}`, dataset: { key: each.key } }, h('span', { class: 'criterion-state' }, each.kind ?? ''), h('div', { class: 'criterion-words' }, named(each), taskLinks(serving.get(each.key) ?? [])))))
+          ? h('ul', { class: 'criteria', parts: true }, others.map((each) => h('li', { class: ['criterion', marked(each.key)], id: `node-${each.key}`, dataset: { key: each.key } }, h('span', { class: 'criterion-state' }, each.kind ?? ''), h('div', { class: 'criterion-words' }, named(each), taskLinks(serving.get(each.key) ?? [])))))
           : null,
       ),
     );
@@ -306,7 +306,7 @@ export function linksOf(log, assembly, { node: picked, onNode, onTask }) {
       const { counts, words } = progress(held);
       return h(
         'section',
-        { class: 'criteria-list' },
+        { class: 'criteria-list', parts: true },
         h('header', {}, h('h3', {}, 'Criteria and the tasks that build them'), held.length ? h('span', { class: 'criteria-count' }, words) : null),
         segmentBar(counts, words),
         counts.length ? segmentKey(counts.map(({ kind, word, amount }) => ({ kind, words: `${amount} ${word.toLowerCase()}` }))) : null,

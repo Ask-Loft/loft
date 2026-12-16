@@ -26,7 +26,7 @@ export function loftView(body, context = {}) {
   const recorded = body.recorded ?? {};
   return h(
     'div',
-    { class: ['loft-view', `loft-view--${body.view}`] },
+    { class: ['loft-view', `loft-view--${body.view}`], parts: true },
     draw ? draw(body.report ?? {}, body, context) : h('p', {}, `A ${body.view} view, which this page does not draw.`),
     h(
       'p',

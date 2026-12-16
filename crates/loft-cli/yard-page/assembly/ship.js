@@ -23,7 +23,7 @@ function request(log, context) {
   const waiting = standingOf(log, block) === 'waiting';
   return h(
     'section',
-    { class: 'ship-request' },
+    { class: 'ship-request', parts: true },
     h('h3', {}, 'Ship request: ', block.version.body.title),
     h('p', { class: 'ship-does' }, `Approving it lets the agent push the branch and open a pull request into ${base}, with the commits it holds. Yard Client pushes and merges nothing.`),
     waiting ? [h('p', {}, 'Waits on your approval.'), decisionBar(log, block, context)] : h('p', {}, verdictLine(block.outcome)),
@@ -90,10 +90,10 @@ export function shipRecord(log, assembly, context) {
   const dropped = assembly.dropped;
   return h(
     'section',
-    { class: 'station-part ship-record' },
+    { class: 'station-part ship-record', parts: true },
     request(log, context),
     dropped
       ? h('p', { class: 'dropped-pull' }, !pull ? 'Dropped with no pull request.' : dropped.pullClosed ? 'Dropped, and its pull request was closed.' : 'Dropped, and its pull request is still open.')
-      : h('section', { class: 'shipping' }, h('h3', {}, 'Shipping'), pull ? pullLine(pull) : h('p', { class: 'empty' }, 'No pull request is recorded yet.'), mergeLine(assembly), publishLine(assembly)),
+      : h('section', { class: 'shipping', parts: true }, h('h3', {}, 'Shipping'), pull ? pullLine(pull) : h('p', { class: 'empty' }, 'No pull request is recorded yet.'), mergeLine(assembly), publishLine(assembly)),
   );
 }

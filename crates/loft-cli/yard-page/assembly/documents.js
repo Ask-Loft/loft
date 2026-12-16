@@ -97,14 +97,16 @@ function documentCard(log, { name, what, standing, state, decided, words, whole 
     h('span', { class: 'document-state' }, state),
     decided ? h('span', { class: 'document-who' }, icon('person'), who(decided.act.by)) : null,
   );
-  const body = h('div', { class: 'document-body', id: `document-${name}` }, words, h('div', { class: 'document-whole' }, whole));
-  const section = h('section', { class: ['document', name, `is-${standing}`] }, head, body);
+  const body = h('div', { class: 'document-body', id: `document-${name}`, parts: true }, words, h('div', { class: 'document-whole', parts: true }, whole));
+  const section = h('section', { class: ['document', name, `is-${standing}`], id: name, parts: true }, head, body);
   if (standing === 'waiting') {
     showWhole(section, true);
     if (bar) section.append(bar);
     return section;
   }
-  section.append(h('footer', { class: 'document-foot' }, wholeToggle(documentFold(log, name), what, section)));
+  const toggle = wholeToggle(documentFold(log, name), what, body.id);
+  section.append(h('footer', { class: 'document-foot' }, toggle));
+  showWhole(section, isWhole(toggle));
   return section;
 }
 
@@ -118,32 +120,39 @@ function showWhole(card, shown) {
   for (const part of card.querySelectorAll('.document-whole, .document-more')) part.toggleAttribute('inert', !shown);
 }
 
+/** Whether the control `toggle` says its document is shown whole. @param {HTMLElement} toggle */
+function isWhole(toggle) {
+  return toggle.getAttribute('aria-expanded') === 'true';
+}
+
 /**
- * The control that shows the whole of the document `card`, or only its opening, kept at `fold`.
+ * The control that shows the whole of the document it lies in, or only its opening, kept at
+ * `fold`. Left in place by a change, it folds the document that holds it then, and is kept where
+ * the last draw keeps it.
  * @param {{ path: string | null, open: boolean, basis?: string }} fold
  * @param {string} what
- * @param {HTMLElement} card
+ * @param {string} body the id of what it opens
  */
-function wholeToggle({ path, open, basis = '' }, what, card) {
+function wholeToggle({ path, open, basis = '' }, what, body) {
   const wordsFor = (/** @type {boolean} */ shown) => (shown ? 'Show only its opening' : `Show the whole ${what}`);
-  let shown = path ? kept.opened(path, open, basis) : open;
-  showWhole(card, shown);
+  const whole = path ? kept.opened(path, open, basis) : open;
   const button = h(
     'button',
     {
       type: 'button',
       class: ['link', 'document-toggle'],
-      'aria-expanded': String(shown),
-      'aria-controls': card.querySelector('.document-body')?.id ?? null,
+      'aria-expanded': String(whole),
+      'aria-controls': body,
       onclick: () => {
-        shown = !shown;
+        const shown = !isWhole(button);
         button.setAttribute('aria-expanded', String(shown));
         button.textContent = wordsFor(shown);
-        showWhole(card, shown);
-        if (path) kept.set(path, shown, open, basis);
+        const card = /** @type {HTMLElement | null} */ (button.closest('.document'));
+        if (card) showWhole(card, shown);
+        kept.keep(button);
       },
     },
-    wordsFor(shown),
+    wordsFor(whole),
   );
   if (path) kept.track(button, { path, open, basis });
   return button;

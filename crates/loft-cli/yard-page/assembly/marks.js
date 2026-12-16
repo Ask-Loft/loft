@@ -125,7 +125,7 @@ export function study(log, stages, notes, context) {
   );
   return h(
     'section',
-    { class: 'study', 'aria-label': 'Study' },
+    { class: 'study', 'aria-label': 'Study', parts: true },
     h(
       'p',
       { class: 'study-head' },
@@ -133,7 +133,7 @@ export function study(log, stages, notes, context) {
       // The specification is read through its files and through `loft`, as the consultation view counts it.
       h('span', { class: 'study-reads' }, `${count(reads('codeReads'), 'read')} of code · ${count(reads('specReads') + reads('loftReads'), 'read')} of the spec`),
     ),
-    runs.length ? h('ul', { class: 'study-runs' }, runs.map(runRow)) : h('p', { class: 'empty' }, 'No subagent ran for it.'),
-    notes.length ? h('ul', { class: 'study-notes' }, notes.map((note) => h('li', {}, icon('pencil'), noteFold(note, context)))) : null,
+    runs.length ? h('ul', { class: 'study-runs', parts: true }, runs.map(runRow)) : h('p', { class: 'empty' }, 'No subagent ran for it.'),
+    notes.length ? h('ul', { class: 'study-notes', parts: true }, notes.map((note) => h('li', {}, icon('pencil'), noteFold(note, context)))) : null,
   );
 }

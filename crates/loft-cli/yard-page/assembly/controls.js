@@ -167,13 +167,23 @@ export function assemblyControls(log, assembly, where) {
     ? h('button', { type: 'button', class: 'primary', id: 'assembly-resume', onclick: () => send(where, 'resume', {}, 'Resumed.') }, 'Resume')
     : null;
   const back = offered.back.length
-    ? h('button', { type: 'button', class: 'secondary', id: 'assembly-back', onclick: () => ask('Send the Assembly back', backForm(where, offered.back)) }, 'Send back')
+    ? h(
+        'button',
+        {
+          type: 'button',
+          class: 'secondary',
+          id: 'assembly-back',
+          dataset: { stations: offered.back.map(({ id }) => id).join(' ') },
+          onclick: () => ask('Send the Assembly back', backForm(where, offered.back)),
+        },
+        'Send back',
+      )
     : null;
   if (!pause && !resume && !back && !offered.note) return null;
   const carryOn = offered.note === RESUMES_ON_SESSION ? continueControl(log, where) : null;
   return h(
     'div',
-    { class: 'assembly-controls' },
+    { class: 'assembly-controls', parts: true },
     pause,
     resume,
     back,

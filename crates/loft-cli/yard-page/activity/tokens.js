@@ -54,15 +54,15 @@ function cell(count, all, word, partial = false) {
 export function breakdowns(groups, all, { marked = false } = {}) {
   return h(
     'div',
-    { class: 'table-wrap' },
+    { class: 'table-wrap', parts: true },
     h(
       'table',
-      { class: 'tokens-table' },
+      { class: 'tokens-table', parts: true },
       h('thead', {}, h('tr', {}, h('td', {}), COUNTS.map(([, word]) => h('th', { scope: 'col', class: 'number' }, word)))),
       groups.map(({ by, title, rows }) =>
         h(
           'tbody',
-          { dataset: { by } },
+          { id: `by-${by}`, dataset: { by }, parts: true },
           h('tr', { class: 'group' }, h('th', { scope: 'rowgroup', colspan: String(COUNTS.length + 1) }, title)),
           rows.map(([name, counts, kind]) =>
             h(
@@ -139,7 +139,7 @@ export function spentBefore(before, heading) {
 export function tokensView(log) {
   const summary = keyed(log.tokenSums);
   // The view's tab names it; the view repeats no heading of its own, and is named for a reader.
-  const section = h('section', { class: 'tokens', id: 'tokens', 'aria-label': 'Tokens' });
+  const section = h('section', { class: 'tokens', id: 'tokens', 'aria-label': 'Tokens', parts: true });
   const note = h(
     'p',
     { class: 'tokens-note' },

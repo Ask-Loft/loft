@@ -9,10 +9,39 @@ import { parse } from './route.js';
  * @typedef {Record<string, any>} Attributes
  */
 
+// What the page knows of an element beside its markup, for a change drawn into it (`repaint.js`).
+
+/** The elements whose children are parts, each drawn again only where a change alters it. */
+const PARTED = new WeakSet();
+
+/** What each element that the page alters once it is drawn was drawn from. @type {WeakMap<Node, string>} */
+const FROM = new WeakMap();
+
+/** Whether the children of `node` are parts, each drawn again on its own. @param {Node} node */
+export function isParted(node) {
+  return PARTED.has(node);
+}
+
+/** What `node` was drawn from, where the page alters it once it is drawn. @param {Node} node */
+export function drawnFrom(node) {
+  return FROM.get(node);
+}
+
+/**
+ * Says that the page alters `node` itself once it is drawn, as it draws a diagram into it: it is
+ * the same while what it was drawn from, `source`, is, whatever it has come to hold.
+ * @param {Node} node
+ * @param {string} source
+ */
+export function drawFrom(node, source) {
+  FROM.set(node, source);
+}
+
 /**
  * An element: `tag` with `attributes` and `children`. A `class` may be a list, an `on…`
  * attribute a listener, and `dataset` an object; `null`, `undefined` and `false` children are
- * left out.
+ * left out. Two attributes are the page's own and not written: `parts` says that its children are
+ * parts, as `isParted` tells, and `from` what it was drawn from, as `drawFrom` says.
  * @param {string} tag
  * @param {Attributes} [attributes]
  * @param {...(Child | Child[])} children
@@ -26,6 +55,10 @@ export function h(tag, attributes = {}, ...children) {
       element.className = Array.isArray(value) ? value.filter(Boolean).join(' ') : String(value);
     } else if (name === 'dataset') {
       for (const [key, data] of Object.entries(value)) element.dataset[key] = String(data);
+    } else if (name === 'parts') {
+      PARTED.add(element);
+    } else if (name === 'from') {
+      drawFrom(element, String(value));
     } else if (name.startsWith('on') && typeof value === 'function') {
       element.addEventListener(name.slice(2), value);
     } else if (value === true) {
@@ -211,6 +244,8 @@ function stayOnPage(element) {
     const href = link.getAttribute('href') ?? '';
     if (parse(href)) continue;
     const place = placeOf(element, href.slice(1));
+    // Its address changes as it is used, which is no change of its block.
+    drawFrom(link, `${href}\n${link.innerHTML}`);
     // A pointer is down before any menu opens, and the focus is in before the keyboard's menu key.
     const shown = () => link.setAttribute('href', location.hash || '#');
     for (const type of ['pointerdown', 'focus']) link.addEventListener(type, shown);

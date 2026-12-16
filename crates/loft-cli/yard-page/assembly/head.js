@@ -85,7 +85,7 @@ export function assemblyHead(log, assembly, context) {
   return [
     h(
       'div',
-      { class: 'head-text assembly-head' },
+      { class: 'head-text assembly-head', parts: true },
       h(
         'p',
         { class: 'kicker' },

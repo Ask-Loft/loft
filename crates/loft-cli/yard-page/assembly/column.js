@@ -101,7 +101,7 @@ export function stationColumn(log, stages, context) {
   const several = list.length > 1;
   const column = h(
     'section',
-    { class: ['yard-log', 'view--timeline', 'station-column'] },
+    { class: ['yard-log', 'view--timeline', 'station-column'], parts: true },
     rest.map((stage) => {
       const blocks = stageBlocks(stage, context, draw);
       // A stage whose blocks are all drawn elsewhere, in the study, a list or a document, or
@@ -110,13 +110,15 @@ export function stationColumn(log, stages, context) {
       const drawn = elsewhere && blocks.classList.contains('empty') ? null : blocks;
       return h(
         'section',
-        { class: ['column-stage', `status--${stage.version.body.status}`], id: `block-${stage.id}`, dataset: { key: stage.key } },
+        { class: ['column-stage', `status--${stage.version.body.status}`], id: `block-${stage.id}`, dataset: { key: stage.key }, parts: true },
         several ? h('header', { class: 'column-stage-head' }, h('h3', { class: 'column-stage-title' }, stage.version.body.title), stageKicker(stage, context)) : null,
         markdown(stage.version.body.goalHtml, stage.version.body.goal, 'goal'),
         drawn,
       );
     }),
   );
-  const asks = asked.length ? h('section', { class: ['yard-log', 'view--timeline', 'station-column', 'station-asks'] }, h('div', { class: 'blocks' }, asked.map(draw))) : null;
+  const asks = asked.length
+    ? h('section', { class: ['yard-log', 'view--timeline', 'station-column', 'station-asks'], id: 'asks', parts: true }, h('div', { class: 'blocks', parts: true }, asked.map(draw)))
+    : null;
   return { asks, column };
 }
