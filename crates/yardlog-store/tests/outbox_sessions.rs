@@ -15,11 +15,21 @@ const ACTIVITY: &[u8] = b"session: s1\nturns:\n  - started: 2026-01-01T00:00:00Z
 /// A store of `feat/x`'s Yard Log, in connected mode, opened with a stage.
 fn opened(tree: &Tree) -> YardStore {
     let store = connected_store(tree);
+    stage(&store);
+    store
+}
+
+/// A write that opens Yard Log with the stage `s`.
+fn stage(store: &YardStore) {
     write(
-        &store,
+        store,
         &json!([{ "id": "s", "kind": "stage", "title": "S" }]),
     );
-    store
+}
+
+/// The live copy of session `session`'s file of `kind`, holding `bytes`.
+fn live(store: &YardStore, kind: SessionFile, session: &str, bytes: &[u8]) {
+    store.write_session(kind, session, bytes).unwrap();
 }
 
 /// A write that adds a note `id`, so that the write saves whatever live copy differs.
@@ -43,12 +53,8 @@ fn session_records(tree: &Tree) -> Vec<Value> {
 fn a_write_that_saves_a_session_s_activity_and_totals_files_puts_one_entry_for_each() {
     let tree = Tree::new();
     let store = opened(&tree);
-    store
-        .write_session(SessionFile::Activity, "s1", ACTIVITY)
-        .unwrap();
-    store
-        .write_session(SessionFile::Tokens, "s1", TOTALS)
-        .unwrap();
+    live(&store, SessionFile::Activity, "s1", ACTIVITY);
+    live(&store, SessionFile::Tokens, "s1", TOTALS);
     note(&store, "n1");
     let records = session_records(&tree);
     let mut kinds: Vec<&str> = records
@@ -74,9 +80,7 @@ fn a_write_that_saves_the_files_of_two_sessions_puts_one_entry_for_each_file() {
     let tree = Tree::new();
     let store = opened(&tree);
     for session in ["s1", "s2"] {
-        store
-            .write_session(SessionFile::Tokens, session, TOTALS)
-            .unwrap();
+        live(&store, SessionFile::Tokens, session, TOTALS);
     }
     note(&store, "n1");
     let sessions: Vec<Value> = session_records(&tree)
@@ -91,17 +95,14 @@ fn a_write_that_saves_the_files_of_two_sessions_puts_one_entry_for_each_file() {
 fn a_later_write_s_version_of_a_session_file_has_the_greater_key() {
     let tree = Tree::new();
     let store = opened(&tree);
-    store
-        .write_session(SessionFile::Tokens, "s1", TOTALS)
-        .unwrap();
+    live(&store, SessionFile::Tokens, "s1", TOTALS);
     note(&store, "n1");
-    store
-        .write_session(
-            SessionFile::Tokens,
-            "s1",
-            b"format: yardtokens/2\nsession: s1\ntokens:\n  input: 2\n",
-        )
-        .unwrap();
+    live(
+        &store,
+        SessionFile::Tokens,
+        "s1",
+        b"format: yardtokens/2\nsession: s1\ntokens:\n  input: 2\n",
+    );
     note(&store, "n2");
     let records = session_records(&tree);
     assert_eq!(records.len(), 2);
@@ -126,9 +127,7 @@ fn a_write_that_saves_no_session_file_puts_no_entry_for_one() {
 fn a_live_copy_that_holds_what_the_folder_holds_puts_no_entry_again() {
     let tree = Tree::new();
     let store = opened(&tree);
-    store
-        .write_session(SessionFile::Tokens, "s1", TOTALS)
-        .unwrap();
+    live(&store, SessionFile::Tokens, "s1", TOTALS);
     note(&store, "n1");
     note(&store, "n2");
     assert_eq!(session_records(&tree).len(), 1);
@@ -138,12 +137,8 @@ fn a_live_copy_that_holds_what_the_folder_holds_puts_no_entry_again() {
 fn closing_yard_log_puts_an_entry_for_each_activity_and_totals_file_it_saves() {
     let tree = Tree::new();
     let store = opened(&tree);
-    store
-        .write_session(SessionFile::Activity, "s1", ACTIVITY)
-        .unwrap();
-    store
-        .write_session(SessionFile::Tokens, "s1", TOTALS)
-        .unwrap();
+    live(&store, SessionFile::Activity, "s1", ACTIVITY);
+    live(&store, SessionFile::Tokens, "s1", TOTALS);
     store
         .update(|log| {
             let mut log = log.unwrap();
@@ -158,9 +153,7 @@ fn closing_yard_log_puts_an_entry_for_each_activity_and_totals_file_it_saves() {
 fn a_consultation_file_that_a_write_saves_puts_no_entry() {
     let tree = Tree::new();
     let store = opened(&tree);
-    store
-        .write_session(SessionFile::Consultation, "s1", b"session: s1\n")
-        .unwrap();
+    live(&store, SessionFile::Consultation, "s1", b"session: s1\n");
     note(&store, "n1");
     assert!(
         store
@@ -178,9 +171,7 @@ fn a_session_file_of_a_newer_format_that_a_write_leaves_as_it_is_puts_no_entry()
         "tree/.yard/feat/x/tokens/s1.yaml",
         "format: yardtokens/99\nsession: s1\n",
     );
-    store
-        .write_session(SessionFile::Tokens, "s1", TOTALS)
-        .unwrap();
+    live(&store, SessionFile::Tokens, "s1", TOTALS);
     note(&store, "n1");
     assert_eq!(session_records(&tree), Vec::<Value>::new());
 }
@@ -189,17 +180,9 @@ fn a_session_file_of_a_newer_format_that_a_write_leaves_as_it_is_puts_no_entry()
 fn a_write_that_saves_session_files_while_connected_mode_is_off_puts_no_entry() {
     let tree = Tree::new();
     let store = tree.store("feat/x");
-    write(
-        &store,
-        &json!([{ "id": "s", "kind": "stage", "title": "S" }]),
-    );
-    store
-        .write_session(SessionFile::Tokens, "s1", TOTALS)
-        .unwrap();
-    write(
-        &store,
-        &json!([{ "id": "n1", "kind": "note", "stage": "s", "markdown": "N" }]),
-    );
+    stage(&store);
+    live(&store, SessionFile::Tokens, "s1", TOTALS);
+    note(&store, "n1");
     assert!(store.session_path(SessionFile::Tokens, "s1").is_file());
     assert!(!tree.scratch.0.join(".yard/outbox").exists());
 }

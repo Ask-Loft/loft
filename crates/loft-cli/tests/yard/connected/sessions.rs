@@ -7,10 +7,10 @@ use serde_json::{Value, json};
 use software_plant::YardServer;
 use yardlog::record::keys::{VersionKey, YardLogKey};
 
-use crate::common::yard::events::{event, open, post, session_file};
+use crate::common::yard::events::{event, open, post, session_file, tokens};
 use crate::common::yard::{BRANCH, Yard, document};
 use crate::yard::connected::mode::{
-    connected, flush, flush_record, keys, outbox, readdress, records_sent, run, write,
+    connected, entries, flush, flush_record, keys, readdress, records_sent, run, write,
 };
 
 /// A note of the stage `shape`, which [`open`] writes.
@@ -37,17 +37,6 @@ fn sessions_of(records: &[Value]) -> Vec<&Value> {
     records
         .iter()
         .filter(|record| record["record"] == "session")
-        .collect()
-}
-
-/// The entries of the outbox, by key, read as JSON.
-fn entries(yard: &Yard) -> Vec<Value> {
-    keys(yard)
-        .iter()
-        .map(|key| {
-            let text = fs::read(outbox(yard).join(format!("{key}.json"))).unwrap();
-            serde_json::from_slice(&text).unwrap()
-        })
         .collect()
 }
 
@@ -87,7 +76,6 @@ fn a_stretch_of_plan_mode_reaches_yard_server_with_the_next_write_as_the_folder_
         activity["version"]["contents"]["plan"][0]["started"],
         "2026-01-01T10:00:01Z"
     );
-    drop(page);
 }
 
 #[test]
@@ -119,7 +107,6 @@ fn a_session_s_entries_and_a_block_s_go_together_in_the_order_of_their_keys_and_
         [json!("version"), json!("session")]
     );
     assert_eq!(keys(&yard), Vec::<String>::new());
-    drop(page);
 }
 
 #[test]
@@ -142,7 +129,6 @@ fn a_session_s_entry_yard_server_will_take_later_stays_and_is_marked() {
     assert_eq!(keys(&yard), std::slice::from_ref(&key));
     let later = flush_record(&yard, &server.url())["later"].to_string();
     assert!(later.contains(&key), "{later}");
-    drop(page);
 }
 
 #[test]
@@ -154,7 +140,6 @@ fn loft_yard_status_counts_the_entries_of_session_files_with_the_others() {
     write(&yard, NOTE, &variables);
     let status = document("status", &run(&yard, &["status"], &variables));
     assert_eq!(status["waiting"]["forAddress"], 2, "{status}");
-    drop(page);
 }
 
 #[test]
@@ -171,7 +156,7 @@ fn the_tokens_loft_yard_usage_records_reach_yard_server_with_the_next_write() {
     let run_file = yard.scratch.home().join("usage.json");
     let usage = json!({ "host": "codex", "session": "t1", "task": "r1", "requests": [{
         "eventId": "e1", "model": "gpt-astra", "at": "2026-01-01T10:00:05Z",
-        "tokens": { "input": 7, "cacheRead": 0, "cacheWrite": 0, "output": 1 },
+        "tokens": tokens(7, 0, 0, 1),
     }]});
     fs::write(&run_file, usage.to_string()).unwrap();
     let recorded = run(

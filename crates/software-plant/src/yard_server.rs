@@ -359,17 +359,18 @@ fn kind_of(record: &Value) -> Kind {
     let text = |name: &str| record.get(name).is_some_and(Value::is_string);
     let version = record.get("version").filter(|version| version.is_object());
     let taken = match record.get("record").and_then(Value::as_str) {
-        Some("version") => text("yardLog") && version.is_some(),
+        Some("version") => version.is_some(),
         Some("session") => {
-            text("yardLog")
-                && text("session")
-                && text("kind")
-                && version.is_some_and(|version| version.get("contents").is_some())
+            text("session") && text("kind") && version.is_some_and(|v| v.get("contents").is_some())
         }
         Some(_) => return Kind::Unknown,
         None => false,
     };
-    if taken { Kind::Taken } else { Kind::Lacking }
+    if taken && text("yardLog") {
+        Kind::Taken
+    } else {
+        Kind::Lacking
+    }
 }
 
 /// The key of a record's version.

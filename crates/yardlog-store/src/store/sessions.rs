@@ -11,12 +11,12 @@ use loft_ports::sync::{read_if_present, replace_synced};
 
 use super::YardStore;
 use crate::YardStoreError;
-use crate::session::{SessionFile, checked, listed, live_dir, saves_over};
+use crate::session::{SavedFile, SessionFile, checked, listed, live_dir, saves_over};
 
-/// The session files a write saves into Yard Log's folder, each by its kind, its session and its
-/// bytes, and whether it saved every live copy that differs.
+/// The session files a write saves into Yard Log's folder, and whether it saved every live copy
+/// that differs.
 pub(crate) struct Saved {
-    pub(crate) files: Vec<(SessionFile, String, Vec<u8>)>,
+    pub(crate) files: Vec<SavedFile>,
     pub(crate) all: bool,
 }
 
@@ -129,7 +129,11 @@ impl YardStore {
                 changes
                     .write
                     .insert(self.folder_file(kind, &session), bytes.clone());
-                saved.files.push((kind, session, bytes));
+                saved.files.push(SavedFile {
+                    kind,
+                    session,
+                    bytes,
+                });
             }
         }
         saved

@@ -20,7 +20,7 @@ use yardlog::connected::entry::{self, Read};
 use yardlog::record::keys::VersionKey;
 
 use crate::YardStoreError;
-use crate::session::SessionFile;
+use crate::session::SavedFile;
 
 pub use yardlog::connected::entry::FORMAT;
 
@@ -110,7 +110,7 @@ impl Outbox {
         &self,
         before: &BTreeSet<VersionKey>,
         log: &YardLog,
-        sessions: &[(SessionFile, String, Vec<u8>)],
+        sessions: &[SavedFile],
     ) -> (usize, Option<String>) {
         let mut put = 0;
         let mut left_out = Vec::new();
@@ -124,19 +124,17 @@ impl Outbox {
                 Err(error) => left_out.push(format!("{} ({error})", version.key)),
             }
         }
-        let sent = sessions
-            .iter()
-            .filter(|(kind, ..)| matches!(kind, SessionFile::Activity | SessionFile::Tokens));
-        for (kind, session, bytes) in sent {
-            let key = VersionKey::mint();
-            let record = session_record(log.root.key, session, kind.folder(), key, bytes);
-            let put_it = record.map_or_else(
-                || Err(format!("{} does not read", kind.name(session))),
-                |record| self.put(key, &record).map_err(|error| error.to_string()),
-            );
-            match put_it {
+        for file in sessions.iter().filter(|file| file.kind.is_sent()) {
+            let (key, name) = (VersionKey::mint(), file.kind.name(&file.session));
+            let kind = file.kind.folder();
+            let Some(record) = session_record(log.root.key, &file.session, kind, key, &file.bytes)
+            else {
+                left_out.push(format!("of {name} (it does not read)"));
+                continue;
+            };
+            match self.put(key, &record) {
                 Ok(()) => put += 1,
-                Err(error) => left_out.push(format!("{key} ({error})")),
+                Err(error) => left_out.push(format!("of {name} ({error})")),
             }
         }
         let warning = (!left_out.is_empty()).then(|| {
