@@ -15,6 +15,7 @@ judgment that lint cannot make.
 - Name the system
 - Name each concept by one term
 - Write criteria that are atomic and complete
+- Put a criterion under the Requirement that asks for it
 - Give each rule of a catalog its own Requirement
 - Promote an oversized Requirement to a Feature
 - Keep obligations out of bodies
@@ -93,6 +94,12 @@ Each criterion states one verifiable outcome, in one sentence (`V2-005` reports 
 second sentence). Split a criterion joined by "and" or ", then" when its parts can fail apart;
 one enumerated shape, such as the list of fields a document holds, may stay one criterion.
 
+Read each criterion you add or reword once more before you show the change, and ask of it: can one
+part fail while another holds? "The warning is red, and no button is" is two criteria; so is "The
+outline is white, at least 2 pixels wide". Split each one that `LQ-005` reports, unless its parts
+cannot fail apart: the finding is only `info`, so no check fails on it, and filtering it out hides
+it. `LQ-005` counts words and misses many, so read the criteria it does not report as well.
+
 Together, the criteria cover the whole Requirement. To check:
 
 1. List the Requirement's conditions: its trigger or state, each actor, each numeric limit, each
@@ -107,6 +114,17 @@ leave an old criterion incomplete.
 A criterion that only repeats its Requirement covers nothing. "The book is added" under "When
 the reader adds a book, the shelf shall hold it" is an echo; "The book appears on the shelf" and
 "A book already on the shelf is not added twice" are outcomes.
+
+## Put a criterion under the Requirement that asks for it
+
+Before you add a criterion to a Requirement, read the Requirement's statement: does it ask for this
+outcome? "Each outline has a muted color" is no outcome of "The map shall draw each region by its
+shape", however near the two lie in the product. An obligation that no statement holds is a new
+Requirement, with criteria of its own. Signs that you have written a Requirement as a criterion:
+
+- it could be true or false whatever becomes of the statement above it;
+- it has its own condition, such as "where two names overlap", which a statement form would hold;
+- you can name two or more outcomes that would prove it.
 
 ## Give each rule of a catalog its own Requirement
 
@@ -129,8 +147,8 @@ obligation belongs in a statement, a criterion, a Constraint or a decision, wher
 checked; `V2-007` reports "shall" and "must" in a body. Prose that needs a heading goes in a
 Section.
 
-When a criterion has no Requirement that states its obligation, widen the Requirement's
-statement or move the criterion; never complete the body instead.
+When a criterion has no Requirement that states its obligation, write that Requirement, or move the
+criterion to the one that asks for it; never complete the body instead.
 
 ## Make a Quality Attribute measurable
 
@@ -209,7 +227,8 @@ the node's name in prose that does not need the label.
 ## Follow the document's conventions
 
 A change follows the conventions the document already keeps: its terms, its statement forms, how
-it names its systems and how it breaks its Products down. Reword a published Requirement only
-when the user asks; an improvement you notice goes in the final report. A departure from these
-rules that runs through the whole document is reported once, with a few examples, not once for
-each node.
+it names its systems and how it breaks its Products down. A criterion that states more than one
+outcome is no convention, nor is one under a Requirement that does not ask for it: write yours by
+these rules even where the document's own break them. Reword a published Requirement only when the
+user asks; an improvement you notice goes in the final report. A departure from these rules that
+runs through the whole document is reported once, with a few examples, not once for each node.

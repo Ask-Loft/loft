@@ -56,6 +56,22 @@ fn the_assembly_skill_says_to_write_the_intent_and_its_answer_for_a_reader_who_w
 }
 
 #[test]
+fn the_assembly_skill_says_to_check_before_the_spec_diff_is_sent_that_each_criterion_states_one_outcome()
+ {
+    says(&[
+        "Before you send it, read each criterion the change adds or rewords by the `loft-spec` skill's\n  `references/writing-rules.md`: it states one outcome",
+    ]);
+}
+
+#[test]
+fn the_assembly_skill_says_to_check_before_the_spec_diff_is_sent_that_a_requirement_asks_for_each_criterion()
+ {
+    says(&[
+        "it stands under a Requirement that asks\n  for it. An obligation of its own is a new Requirement.",
+    ]);
+}
+
+#[test]
 fn the_assembly_skill_tells_the_agent_to_hold_the_change_against_each_point_before_it_is_sent() {
     says(&[
         "Hold the change against the intent before you send it, point by point",
