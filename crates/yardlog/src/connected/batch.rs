@@ -2,19 +2,21 @@
 //! goes as the JSON form of its record in its stage's file, written from the same tree of fields
 //! as the YAML and in the same order, so the file and the batch cannot drift apart; beside it,
 //! not inside it, go the keys that place it and its block's kind and id. A `loft` block's report,
-//! which the file holds as JSON text, goes as the JSON it holds.
+//! which the file holds as JSON text, goes as the JSON it holds. A version of a session's
+//! activity file or totals file goes as the JSON form of the file as it stands, beside the keys of
+//! its Yard Log, its session and the file's kind.
 //!
 //! The records are written as JSON text rather than as `serde_json` values, whose objects keep
 //! no order of their members.
 
 use std::fmt::Write as _;
 
-use loft_common::yaml::Out;
+use loft_common::yaml::{Out, Scalar, Style, Value};
 
 use crate::codec::write_version;
 use crate::log::{Block, Version};
 use crate::record::body::Body;
-use crate::record::keys::{StageKey, YardLogKey};
+use crate::record::keys::{StageKey, VersionKey, YardLogKey};
 
 /// The format a batch of versions names.
 pub const FORMAT: &str = "yardlog-batch/1";
@@ -58,6 +60,56 @@ pub fn record(yard_log: YardLogKey, stage: StageKey, block: &Block, version: &Ve
     text
 }
 
+/// The record of the version `key` of a session's file of the kind `kind`, `activity` or
+/// `tokens`, in the Yard Log `yard_log`, whose bytes are `file`, as JSON text: `None` where the
+/// file does not read.
+#[must_use]
+pub fn session_record(
+    yard_log: YardLogKey,
+    session: &str,
+    kind: &str,
+    key: VersionKey,
+    file: &[u8],
+) -> Option<String> {
+    let contents = loft_common::yaml::read(file).ok()??;
+    let mut text = String::from("{\"record\":\"session\"");
+    for (name, value) in [
+        ("yardLog", yard_log.to_string()),
+        ("session", session.to_owned()),
+        ("kind", kind.to_owned()),
+    ] {
+        let _ = write!(text, ",{}:{}", string(name), string(&value));
+    }
+    let _ = write!(
+        text,
+        ",\"version\":{{\"key\":{},\"contents\":",
+        string(&key.to_string())
+    );
+    read_json(&contents.value, &mut text);
+    text.push_str("}}");
+    Some(text)
+}
+
+/// A value read from YAML as JSON, as [`json`] writes one: a plain scalar as the JSON scalar it
+/// reads as, or a string where it reads as none, and a quoted or literal scalar as a string.
+fn read_json(value: &Value, text: &mut String) {
+    match value {
+        Value::Mapping(entries) => separated(text, ('{', '}'), entries.iter(), |text, entry| {
+            member(text, &entry.key);
+            read_json(&entry.value.value, text);
+        }),
+        Value::Sequence(items) => separated(text, ('[', ']'), items.iter(), |text, item| {
+            read_json(&item.value, text);
+        }),
+        Value::Scalar(Scalar {
+            style: Style::Plain,
+            text: value,
+        }) => plain(value, text),
+        Value::Scalar(scalar) => text.push_str(&string(&scalar.text)),
+        Value::Empty => text.push_str("null"),
+    }
+}
+
 /// A batch of versions holding `records`, each the JSON text of a record, in order.
 #[must_use]
 pub fn batch<S: AsRef<str>>(records: &[S]) -> String {
@@ -86,13 +138,19 @@ fn json(value: &Out, text: &mut String) {
         Out::Integer(value) => {
             let _ = write!(text, "{value}");
         }
-        Out::Plain(value) => match serde_json::from_str::<serde_json::Value>(value) {
-            Ok(scalar @ (serde_json::Value::Bool(_) | serde_json::Value::Number(_))) => {
-                text.push_str(&scalar.to_string());
-            }
-            _ => text.push_str(&string(value)),
-        },
+        Out::Plain(value) => plain(value, text),
         Out::Null => text.push_str("null"),
+    }
+}
+
+/// A plain scalar as the JSON scalar it reads as, a boolean or a number, or a string where it
+/// reads as neither.
+fn plain(value: &str, text: &mut String) {
+    match serde_json::from_str::<serde_json::Value>(value) {
+        Ok(scalar @ (serde_json::Value::Bool(_) | serde_json::Value::Number(_))) => {
+            text.push_str(&scalar.to_string());
+        }
+        _ => text.push_str(&string(value)),
     }
 }
 
