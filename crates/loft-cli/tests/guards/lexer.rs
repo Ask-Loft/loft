@@ -8,10 +8,11 @@ pub(super) fn skipped(rest: &[char]) -> usize {
         ['/', '*', ..] => block_comment(rest),
         ['"', ..] => quoted(rest),
         ['r', '#' | '"', ..] => raw(rest),
-        ['\'', '\\', ..] => rest[2..]
+        // The escaped character, which may itself be a quote, then the closing quote.
+        ['\'', '\\', _, ..] => rest[3..]
             .iter()
             .position(|&c| c == '\'')
-            .map_or(1, |end| end + 3),
+            .map_or(1, |end| end + 4),
         ['\'', _, '\'', ..] => 3,
         _ => 0,
     }
@@ -60,4 +61,18 @@ fn raw(rest: &[char]) -> usize {
         .windows(close.len())
         .position(|window| window == close.as_slice())
         .map_or(rest.len(), |end| 2 + hashes + end + close.len())
+}
+
+#[test]
+fn an_escaped_character_literal_is_skipped_whole() {
+    for (literal, length) in [
+        ("'\\''", 4),
+        ("'\\\\'", 4),
+        ("'\\n'", 4),
+        ("'\\u{1F}'", 8),
+        ("'a'", 3),
+    ] {
+        let chars: Vec<char> = format!("{literal},'\"'").chars().collect();
+        assert_eq!(skipped(&chars), length, "{literal}");
+    }
 }
