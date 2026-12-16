@@ -91,7 +91,7 @@ test('a node changed opens to its words with what was removed and added marked, 
   const card = cardOf(made);
   const words = (key) => rowOf(card, key).querySelector(':scope > .node-words, :scope > .criterion-words > .node-words');
   const changed = words(REQUIREMENT.key);
-  const toggle = rowOf(card, REQUIREMENT.key).querySelector(':scope > h4 > .words-toggle');
+  const toggle = rowOf(card, REQUIREMENT.key).querySelector(':scope > h4 > .opener');
   assert.equal(toggle.title, 'What changed');
   const state = () => [toggle.getAttribute('aria-expanded'), changed.hasAttribute('hidden')];
   assert.deepEqual([toggle.getAttribute('aria-controls'), ...state()], [changed.id, 'false', true]);
@@ -112,14 +112,14 @@ test('the words of a new decision stand beneath its title, with nothing to open'
   assert.equal(decided.querySelector('.node-text').textContent, 'No server is needed.', 'its name is not said again');
 });
 
-test('a node changed is given among the functional changes with what changed in its words and no mark, and one removed with its mark', () => {
+test('a node changed is given in the impact with what changed in its words and no mark, and one removed with its mark', () => {
   const made = changing();
   const named = ({ key, kind, label, name }) => ({ key, kind, label, name });
   made.assembly.specDiff.blastRadius = { changed: [named(REQUIREMENT)], removed: [named(REMOVED)], superseded: [], retired: [] };
   const touched = cardOf(made).querySelector('.touched');
   const [changed, removed] = [REQUIREMENT, REMOVED].map(({ key }) => touched.querySelector(`[data-key="${key}"]`));
   assert.ok(!changed.querySelector('.chip'));
-  assert.ok(changed.querySelector('.is-touched > .words-toggle'), 'after its name');
+  assert.ok(changed.querySelector('.is-touched > .opener'), 'after its name');
   assert.ok(changed.querySelector('.node-words del'));
   assert.equal(removed.querySelector('del .chip').textContent, 'removed');
 });
@@ -186,9 +186,9 @@ test("the icon that opens a Feature's words stands within its fold and shows its
   const feature = node('f-new', 'feature', null, 'Share a shelf', 'added');
   const card = cardOf(changing([...ENTRIES, { ...feature, words: { after: 'Share a shelf\n\nBy a link.' } }]));
   const titleOf = (toggle) => [toggle.title, toggle.querySelector('span').textContent, toggle.querySelector('span').className];
-  const within = rowOf(card, feature.key).querySelector('.criteria-group-body > .words-toggle');
-  assert.deepEqual(titleOf(within), ['Description', 'Description', '']);
-  const after = rowOf(card, REQUIREMENT.key).querySelector(':scope > h4 > .words-toggle');
+  const within = rowOf(card, feature.key).querySelector('.criteria-group-body > .opener');
+  assert.deepEqual(titleOf(within), ['', 'Description', '']);
+  const after = rowOf(card, REQUIREMENT.key).querySelector(':scope > h4 > .opener');
   assert.deepEqual(titleOf(after), ['What changed', 'What changed', 'sr-only']);
   assert.notEqual(within.querySelector('.icon').innerHTML, after.querySelector('.icon').innerHTML, 'each has its own icon');
 });
@@ -198,7 +198,7 @@ test('a Product or a Feature Group that changes stands before the Features', () 
   const card = cardOf(changing([...ENTRIES, { ...group, words: { after: 'Shelves\n\nWhat a reader\nkeeps.' } }]));
   assert.equal(card.querySelector('.criteria-group-name').textContent, 'Products and Feature Groups');
   const row = rowOf(card, group.key);
-  const [toggle, words] = [row.querySelector('.criterion-words > span > .words-toggle'), row.querySelector('.node-words')];
+  const [toggle, words] = [row.querySelector('.criterion-words > span > .opener'), row.querySelector('.node-words')];
   assert.deepEqual([toggle.title, words.hasAttribute('hidden'), words.textContent], ['Description', true, 'What a reader keeps.']);
   toggle.click();
   assert.ok(!words.hasAttribute('hidden'));

@@ -3,7 +3,8 @@
 //! holds the document the matching command prints, as it prints it, under the command's name:
 //! `status` for a `spec-change` or a `publish` view, `check` for `findings`, `reconcile` for
 //! `trace`; a `decision` view holds the decision as the tree holds it. A report is recorded
-//! whole, with the number of items of each of its lists (`counts`).
+//! whole, with the number of items of each of its lists (`counts`). A `spec-change` view holds
+//! beside them the change's diagram and diff, `graph`, and what it reaches, `impact`.
 
 mod counts;
 mod decision;
@@ -98,9 +99,11 @@ impl Views<'_> {
                 let based = base::read_tree(&git, self.tree, base)?;
                 let mut status = status::Report::of(&opened.store, &tree, || Ok(state))?;
                 status.compare(&based, &tree);
+                let linked = loftspec::inspect::trace::read(opened.store.trace()?.as_deref())?;
                 json!({
                     "status": status.document(),
                     "graph": graph::report(&based.document, tree.document()),
+                    "impact": graph::impact(&based.document, tree.document(), &linked),
                 })
             }
             View::Publish => self.publish(&git, &opened, state)?,

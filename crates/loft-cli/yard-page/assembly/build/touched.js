@@ -1,6 +1,6 @@
-// The functional changes of a spec diff: what is approved already and the diff changes, removes,
-// supersedes or retires, each under the nodes above it, so that the person sees which part of the
-// system it touches. A changed one carries no mark, as what changed in it is told beneath its name.
+// What a spec diff touches of what is approved already: each node it changes, removes, supersedes or
+// retires, under the nodes above it, and each Feature it only adds to. A changed one carries no mark,
+// as what changed in it is told beneath its name.
 
 import { h } from '../../dom.js';
 import { icon } from '../../drawing/icons.js';
@@ -11,13 +11,15 @@ import { GROUPS, grouped, upward } from './groups.js';
 /** @typedef {import('./groups.js').Node} Node */
 
 /**
- * The list of what `radius` touches. `nodes` places each; `name` names a node with its mark,
+ * The list of what `radius` touches, beginning with the Features `features` in their order, each with
+ * what stands beside its name. `nodes` places each; `name` names a node with its mark,
  * leading to its row of the scope; `detail` gives what changed in its words, and `toggle` the
  * control that opens it.
  * @param {{ changed: any[], removed: any[], superseded: any[], retired: any[] }} radius
+ * @param {{ node: Node, beside: any }[]} features
  * @param {{ nodes: Map<string, Node>, name: (node: any, mark?: HTMLElement | null) => any, detail: (node: Node) => any, toggle: (node: Node) => any }} context
  */
-export function touchedList(radius, { nodes, name, detail, toggle }) {
+export function touchedList(radius, features, { nodes, name, detail, toggle }) {
   /** Each node touched with its mark, and what supersedes it, by its key. @type {Map<string, { node: Node, mark: HTMLElement | null, by?: any }>} */
   const touched = new Map();
   const place = (/** @type {any} */ given, /** @type {string} */ change, /** @type {{ mark?: HTMLElement, by?: any }} */ more = {}) => {
@@ -28,10 +30,9 @@ export function touchedList(radius, { nodes, name, detail, toggle }) {
   for (const node of radius.removed) place(node, 'removed');
   for (const decision of radius.superseded) place({ kind: 'decision', ...decision }, 'changed', { mark: chip('superseded', 'plain'), by: decision.by });
   for (const decision of radius.retired) place({ kind: 'decision', ...decision }, 'changed', { mark: chip('retired', 'plain') });
-  const head = h('header', {}, h('h3', {}, 'Functional Changes'));
-  if (!touched.size) return h('section', { class: 'card-panel touched' }, head, h('p', { class: 'clean' }, 'It changes nothing that is already approved.'));
+  if (!touched.size && !features.length) return h('p', { class: 'clean' }, 'It changes nothing that is already approved.');
 
-  const around = new Map([...nodes, ...[...touched].map(([key, { node }]) => /** @type {[string, Node]} */ ([key, node]))]);
+  const around = new Map([...features.map(({ node }) => /** @type {[string, Node]} */ ([node.key, node])), ...nodes, ...[...touched].map(([key, { node }]) => /** @type {[string, Node]} */ ([key, node]))]);
   /** A node by its name: marked where it is touched, and muted where it only holds one that is. @param {Node} node */
   const words = (node) => {
     const held = touched.get(node.key);
@@ -48,20 +49,17 @@ export function touchedList(radius, { nodes, name, detail, toggle }) {
   /** The Product and the Feature Group a Feature lies in. @param {Node} feature */
   const within = (feature) => upward(feature, around).slice(1).reverse().map((each) => each.name).join(' / ');
 
-  const groups = grouped([...touched.values()].map(({ node }) => node), around);
-  return h(
-    'section',
-    { class: 'card-panel touched' },
-    head,
-    [...groups].map(([at, { node: feature, parts, others }]) =>
-      h(
-        'section',
-        { class: 'touched-group' },
-        h('h4', {}, feature ? [words(feature), h('span', { class: 'node-path' }, within(feature))] : GROUPS[at]),
-        feature ? beneath(feature) : null,
-        [...parts.values()].map(({ node, criteria }) => h('div', { class: 'touched-part' }, node ? h('div', { class: 'touched-head', dataset: { key: node.key } }, words(node), beneath(node)) : null, list(criteria))),
-        list(others),
-      ),
+  const aside = new Map(features.map(({ node, beside }) => [node.key, beside]));
+  const first = features.flatMap(({ node }) => around.get(node.key) ?? []);
+  const groups = grouped([...new Set([...first, ...[...touched].flatMap(([key]) => around.get(key) ?? [])])], around);
+  return [...groups].map(([at, { node: feature, parts, others }]) =>
+    h(
+      'section',
+      { class: 'touched-group' },
+      h('h4', {}, feature ? [h('span', {}, touched.has(feature.key) ? words(feature) : name({ ...feature, change: null }), h('span', { class: 'node-path' }, within(feature))), aside.get(feature.key)] : GROUPS[at]),
+      feature ? beneath(feature) : null,
+      [...parts.values()].map(({ node, criteria }) => h('div', { class: 'touched-part' }, node ? h('div', { class: 'touched-head', dataset: { key: node.key } }, words(node), beneath(node)) : null, list(criteria))),
+      list(others),
     ),
   );
 }

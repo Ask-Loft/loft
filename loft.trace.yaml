@@ -40504,26 +40504,80 @@ links:
         name: "the diagram stands in a closed fold beneath the list only where a Component or an Interface changes, and choosing a box of it leads to its row"
         body: 0870b587d6d6962f88cc04aef6399c054a7f7f8b4dfdd8682c7301baa8ad496a
   - node: 01a23bef-c2ad-71e0-9353-cd4561867ed8
-    reviewed: 22ddfff589bc85f4c2d7a9397504eacbe7abb9def37e0dc446034a703bb080c3
+    reviewed: 75ae5043691fa17f408ca515a8647306145a360946cfb7dec7ac1e08e5acef3d
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
-        name: "the functional changes stand apart: each approved node the spec diff changes or removes, each decision it supersedes with its successor, and each it retires"
-        body: 57dd0bb649ad43acaabfdaf387c3a5d989b10c7fef00d4431e98480e61b534ee
+        name: "the impact stands apart: each approved node the spec diff changes or removes, each decision it supersedes with its successor, and each it retires"
+        body: 2653ac57961e17c52558ad5ba4054a5972b7bdd6336ceb432860e5ebcbcabb4c
   - node: 01a28015-a9f5-7433-8dbe-df67b6948b11
-    reviewed: 5c427570d3365cb68ccbd1ca45269aa9c7acfe3632d6cf4187059da1e326fe35
+    reviewed: f0202f6ef8c57a6915286ffd71ef9927a908890b28959cc7a24a19bd6bd24df8
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
-        name: "a node the functional changes hold stands under its Feature and its Requirement, which carry no mark"
-        body: d3ad8bf8f829abf79bbab6dbd4a5d34ffc899859b178ef8cf546c468b91eb3f1
+        name: "a node the impact holds stands under its Feature and its Requirement, which carry no mark"
+        body: 525c0dc8cd7bba9bf9ee3e18215af62c6bdc9f30635ac616b9777d3456052fea
   - node: 01a28015-a9f5-7433-8dbe-df684c5abf78
-    reviewed: a7b3b9c195d2043efb61ce988e9ebbe1466e42250a4fbd0485d983fd632b8acf
+    reviewed: 6fad195e6dfe2d218b104a64bac54d3d6e3972932cc9f7e95fb5caa5458e29a5
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/changes.test.js"
-        name: "a node changed is given among the functional changes with what changed in its words and no mark, and one removed with its mark"
-        body: ae61be1d0f93483e056721c7796a76eaab40dce7f76cecad4f23c891d4ce0acf
+        name: "a node changed is given in the impact with what changed in its words and no mark, and one removed with its mark"
+        body: 20a4e4cac8d7fdd131bfca627dadaf92518d3626fe7e023135b9b29b0932f207
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
-        name: "the functional changes stand apart: each approved node the spec diff changes or removes, each decision it supersedes with its successor, and each it retires"
-        body: 57dd0bb649ad43acaabfdaf387c3a5d989b10c7fef00d4431e98480e61b534ee
+        name: "the impact stands apart: each approved node the spec diff changes or removes, each decision it supersedes with its successor, and each it retires"
+        body: 2653ac57961e17c52558ad5ba4054a5972b7bdd6336ceb432860e5ebcbcabb4c
+  - node: 01a2807a-79a3-7166-8d66-848181f661d3
+    reviewed: d051f1fda8f92790ec38bce082876ad97bfaddb32d11664425b9d04bd4fb90d6
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/impact.test.js"
+        name: "the impact gives how many approved Features the change touches, how many approved criteria it alters and how many it adds, each beside what it is of"
+        body: 325a8b55d1969f6a05217af83025775468b257825c90e36a3bda1804c4bb7129
+  - node: 01a2807a-79a3-7166-8d66-84826e212da5
+    reviewed: 34734a84aa5c6a4c2012220e46bdbe967923aa47b8143be080c7f53b8187c18a
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/impact.test.js"
+        name: "each Product touched is a strip of its Features, as wide as their criteria and told apart by what the change does to them, and the others are named"
+        body: 02a7b82320276b22e8f24dbbe021ea5225a254e2f5191f64dc2bf72aec6c9b5e
+  - node: 01a2807a-79a3-7166-8d66-8483d27c7aea
+    reviewed: 4c844a245b35543c32239d4383d7a46fa324b4ec17d38dc561a5d8eb0081fa48
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/impact.test.js"
+        name: "each Product touched is a strip of its Features, as wide as their criteria and told apart by what the change does to them, and the others are named"
+        body: 02a7b82320276b22e8f24dbbe021ea5225a254e2f5191f64dc2bf72aec6c9b5e
+  - node: 01a2807a-79a3-7166-8d66-84846a538b62
+    reviewed: 52d96811096e99194d987d6de7e531178156b4ae05b0739c64734699296e29a7
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/impact.test.js"
+        name: "each approved Feature touched gives the numbers of its criteria and a bar of them, one that only gains criteria included and a new one left to the scope"
+        body: 7ed3baeb15135c402fddb358aa6c1d715e5309f3f8289e4bff26051dc9f8e92c
+  - node: 01a2807a-79a3-7166-8d66-8485042a5098
+    reviewed: faf8992da94a2ce83cb25596c954348d686d174fe0e788de80c15b1269b846d1
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/impact.test.js"
+        name: "a Component of a touched Feature is given where other Features share it, with them behind a control that the page keeps open"
+        body: cd4d1f1258312c787af8b85937162f7075bcd0c09cc164703873abe3f778934f
+  - node: 01a2807a-79a3-7166-8d66-8486f47b2207
+    reviewed: 179c9fd36d32afb7e6bd4ac884cc507a8aaae4721c3b2dd6ab54d23035770198
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/impact.test.js"
+        name: "each accepted decision on what the change touches is given with what it decided on"
+        body: 73a612b68c2ab7a9fcf5702c6c6ea438f60bea35e748f12d0f24f89a120956b2
+  - node: 01a2807a-79a3-7166-8d66-8487db938022
+    reviewed: 99ee4a51532f4a98167ad30d974e021cb70c1d8e10ad383b6d546bcd7e3b4903
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/impact.test.js"
+        name: "the tests linked to each criterion the change alters are given with their files, and a criterion with none says so"
+        body: 696aa597911463dd6c57a7c1f08777a880b25ce27d2805b435d56c26db388039
+  - node: 01a2807a-79a3-7166-8d66-84883459c108
+    reviewed: b2ab785a5391c7c6d7a8b50d16a051c5feb52521159aad61dff5970611a4e55d
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/impact.test.js"
+        name: "the tests linked to each criterion the change alters are given with their files, and a criterion with none says so"
+        body: 696aa597911463dd6c57a7c1f08777a880b25ce27d2805b435d56c26db388039
+  - node: 01a2807a-79a3-7166-8d66-8489d31dabf4
+    reviewed: 6531d8305a43a71eb042f1c794010ee111f3633fe7a6804efaa6f86dbd49efd5
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/impact.test.js"
+        name: "a spec diff recorded before its impact was shows what it touches and no figures, and one that reaches nothing says so alone"
+        body: ed7e221e703d752b7ff403402f5647a9164af90e2c7138cc9b695d0db46767dd
   - node: 01a28015-a9f5-7433-8dbe-df692505e3bd
     reviewed: 89851140515b4dc77bf884736a53534dc24eb3f956f952a75efb9e53a3599016
     tests:
@@ -40531,11 +40585,11 @@ links:
         name: "a decided intent or spec diff shows a header line of its title, its state, when and who decided it, then the control that shows the whole of it, above its opening alone, fading out"
         body: 6b44149713db33c8dad6505b5de5ccd95ec9351c96a235c7e52131505ac2b6f5
   - node: 01a28015-a9f5-7433-8dbe-df6a4c7e4e55
-    reviewed: 89f9b13cd877c5edc5cc9f7b9da164d6a48fb0dbb85a87a7b997942fb0b50691
+    reviewed: aa2caa64ec66799c4f794ae6291ce0f2eed4174018a1333e37bcac8f2b3baeec
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "the parts of the specification are panels, each headed by its title"
-        body: d727d7e2f0793dbe226d325f70bf9bfab69260a03c6f44ddf7249287b8e10cbd
+        body: 24be63e787391cf2f4cf44602a76a742ea96725aca17a51bc712a56f6a1b0f69
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/changes.test.js"
         name: "the diagram stands in a closed fold beneath the list only where a Component or an Interface changes, and choosing a box of it leads to its row"
         body: 0870b587d6d6962f88cc04aef6399c054a7f7f8b4dfdd8682c7301baa8ad496a
@@ -41483,28 +41537,28 @@ links:
         body: 0a3e5ec1900f93d55c30270cd1d1e2c9eec96be7cf81869d50ff979f64f4ad1a
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/changes.test.js"
         name: "a Product or a Feature Group that changes stands before the Features"
-        body: 9ee0be728a7a016d061354788aee075ca7da7e4f7ada4ffea7feba36a2aae738
+        body: 942d122ea404b050a141f7a622aa1fe662f059d20f7cafb7d0106878f090c58d
   - node: 01a27ffb-3abe-711a-bd32-d7f14aa485ba
     reviewed: dd605e97d879b39f11782cd7b893fe462ed46aba02e3df83ef56ad1220039f2b
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/changes.test.js"
         name: "a node changed opens to its words with what was removed and added marked, and one added only where its words say more than its name"
-        body: 8be6bbdc8ca8a9d28fb1c6bf326a40473f03d51f64191ae8fb24fb13f36913ba
+        body: 60dcfcb98069882a0e18fb8c585382b50fd4b1b5f61dfd55645e0b3eaea4cbd4
   - node: 01a2804c-40ec-7097-b8db-b706ab78bcbd
     reviewed: e466bc7ab8b9a32983d5ba2d4f32fea30996f89833a6530c120a9ba449603352
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/changes.test.js"
         name: "a node changed opens to its words with what was removed and added marked, and one added only where its words say more than its name"
-        body: 8be6bbdc8ca8a9d28fb1c6bf326a40473f03d51f64191ae8fb24fb13f36913ba
+        body: 60dcfcb98069882a0e18fb8c585382b50fd4b1b5f61dfd55645e0b3eaea4cbd4
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/changes.test.js"
         name: "the icon that opens a Feature's words stands within its fold and shows its title, and one after a name gives its title on hover and to a reader"
-        body: 63fe65a1b9014c5beefcb2e4331cd706903675ad677049e7602e09cfbb67310d
+        body: eccd9751d457ad9e73fa3297eb102c1e239f5e1d46f2f96b0010dc0ac30f4fbb
   - node: 01a2804c-40ec-7097-b8db-b707281c33cb
     reviewed: f85e3337d08c5fe3865ae907a9b67159ae8f2119abea3b8bd9df9bc890c66576
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/changes.test.js"
         name: "the icon that opens a Feature's words stands within its fold and shows its title, and one after a name gives its title on hover and to a reader"
-        body: 63fe65a1b9014c5beefcb2e4331cd706903675ad677049e7602e09cfbb67310d
+        body: eccd9751d457ad9e73fa3297eb102c1e239f5e1d46f2f96b0010dc0ac30f4fbb
   - node: 01a27ffb-3abe-711a-bd32-d7f2d91cc12f
     reviewed: 58e2fa4339cb37580e0da1521215e6da70dd1e16eb26a6f4b828ad8f1bae03e2
     tests:
@@ -42168,6 +42222,36 @@ links:
       - file: "crates/loft-cli/tests/yard/views/reports.rs"
         name: "a_spec_change_view_s_diff_gives_the_same_words_before_and_after_where_only_tags_changed"
         body: cfec5f19350240842808f362b38b342249c155529bf66cd3dbc7ac768adfb7ce
+  - node: 01a2807a-79a2-7584-be86-14a5df529597
+    reviewed: 905ed20e2f1761ad0327cf3f9fb68033c34bf5513ba193405ec53c05c43a584d
+    tests:
+      - file: "crates/loft-cli/tests/yard/views/impact.rs"
+        name: "a_spec_change_view_records_each_feature_it_touches_with_the_criteria_it_held_and_those_changed"
+        body: 9590e99c077c4933e8bf9d753fb44466c0cbec0b397ecc0e185a374e5e674e61
+      - file: "crates/loft-cli/tests/yard/views/impact.rs"
+        name: "a_spec_change_view_of_no_change_records_no_feature_component_decision_or_test"
+        body: 9b353df4d0c74fe8e42bb3eeca8affc58d367aa77c18cd6602778aa670367e47
+  - node: 01a2807a-79a2-7584-be86-14a67fdfc443
+    reviewed: 8f01ac83399c4a913fb587b08472a6d90728c478327e86c0935bc89dc5317f48
+    tests:
+      - file: "crates/loft-cli/tests/yard/views/impact.rs"
+        name: "a_spec_change_view_records_the_components_of_a_touched_feature_with_the_others_that_realize_them"
+        body: 7128a94b21521aea0c4c029b9cd688eb5287dd04d3171b282796738d0b04d2f9
+      - file: "crates/loft-cli/tests/yard/views/impact.rs"
+        name: "a_spec_change_view_records_a_changed_component_with_the_features_that_realize_it"
+        body: 255a3fc01b443337faea6ae535d2b38734dab46b6bca78c2974ed67e4d1a141a
+  - node: 01a2807a-79a2-7584-be86-14a725a9b38f
+    reviewed: fe3c1acd03873e0adbe31b520b1afe8e9610b0913c016a94f2247b96545eb27e
+    tests:
+      - file: "crates/loft-cli/tests/yard/views/impact.rs"
+        name: "a_spec_change_view_records_the_accepted_decisions_on_what_it_touches_and_no_other"
+        body: d236291acbcdb720f65e4d3f665c744ab36b6d3b6f06ba5bd0a9fde8d50bcb5c
+  - node: 01a2807a-79a2-7584-be86-14a8df1e92b0
+    reviewed: efe32f4a8225f45d5c350ca39c83c24472c34d17021a0cd1c885bb175d1edf1b
+    tests:
+      - file: "crates/loft-cli/tests/yard/views/impact.rs"
+        name: "a_spec_change_view_records_the_tests_linked_to_each_node_it_changes"
+        body: 145e34b20e07b87d6ed5ad1979abe6bab38dfce2e21c3c2323ab5bb8d95e63d1
   - node: 01a16571-d769-7590-94aa-9785944c7484
     reviewed: 03cf7688a67b5550592c6d3d0eb70d2a9d2bc5139cf2d1d3a077fe2b6c0c1f25
     tests:
