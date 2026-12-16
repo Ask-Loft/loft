@@ -81,6 +81,16 @@ requirements:
         name: "The skill says to record the `spec-change` view at the tree's state root, and then to send the spec diff as the `approval` that serves the gate spec approved."
       - key: 01a24f6a-e304-77fa-bc91-9b56868fdc69
         name: "The skill says that where the specification already holds what the intent asks for, the agent changes nothing under `spec/` and still sends the `approval` that serves the gate spec approved, its answer naming the nodes that hold each point."
+  - key: 01a28145-b92c-77db-9fa2-de9a4d46363d
+    statement:
+      form: ubiquitous
+      system: "The `assembly` skill"
+      shall: "tell the agent to hold the criteria of the spec diff to the `loft-spec` skill's writing rules."
+    criteria:
+      - key: 01a28145-b92c-77db-9fa2-de9b32d00671
+        name: "The skill says to check, before the spec diff is sent, that each criterion it adds or rewords states one outcome."
+      - key: 01a28145-b92c-77db-9fa2-de9c77abd24c
+        name: "The skill says to check, before the spec diff is sent, that each criterion it adds stands under a Requirement that asks for it."
   - key: 01a280cd-0240-77bd-b875-4b2bb043dcee
     statement:
       form: ubiquitous
