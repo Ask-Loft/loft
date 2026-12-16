@@ -23667,6 +23667,12 @@ links:
       - file: "crates/loft-cli/tests/guards/american_english.rs"
         name: "the_repository_is_written_in_american_english"
         body: f434643c23edb2b0cc22bfbd4c0f79e0f49c41a866e0fea416527eae2edb01d5
+  - node: 01a27c84-d061-779e-8eaa-e3ff5864236b
+    reviewed: eea477c3a940d7d8592f2dc602aef5f66cc37e8b30eaa19ceb480cb6eeb8e1e4
+    tests:
+      - file: "crates/loft-cli/tests/guards/spec_citations.rs"
+        name: "no_help_cites_a_label_of_the_specification"
+        body: a63104dba0e0b305f1e0d94b3d17ebdc7e1138b563171adf8f2cfa41fe0cb886
   - node: 01a12ff0-f5e5-7095-8fa8-24edcc9b44db
     reviewed: c9ede49992a2253856d8f616d48fe2158f53e2cde7efc752806243cecfbc79e6
     tests:

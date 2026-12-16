@@ -11,5 +11,6 @@ mod network_client;
 mod pinned_tools;
 mod shipped_binary;
 mod source_limits;
+mod spec_citations;
 mod test_locator;
 mod test_modules;
