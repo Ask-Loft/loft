@@ -384,7 +384,39 @@ test('the blocks written during one stretch of plan mode are drawn together unde
   assert.equal(band.querySelectorAll('article.block').length, 2);
 });
 
-test('a band of spec mode is told apart from a band of plan mode by its class, its hatching and its label', () => {
+const STYLES = readFileSync(new URL('../../../yard-page/yard.css', import.meta.url), 'utf8');
+
+/** The value of `property` in the stylesheet's rule whose selector is exactly `selector`. */
+function declared(selector, property) {
+  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const body = STYLES.match(new RegExp(`(?:^|\\n)${escaped}\\s*\\{([^}]*)\\}`))?.[1];
+  assert.ok(body !== undefined, `the stylesheet holds ${selector}`);
+  return body.match(new RegExp(`(?:^|[;\\s])${property}:\\s*([^;]*);`))?.[1].trim();
+}
+
+/** The layers of a `background`, topmost first, split at each comma outside parentheses. */
+function layers(background) {
+  const found = [''];
+  let depth = 0;
+  for (const char of background) {
+    depth += char === '(' ? 1 : char === ')' ? -1 : 0;
+    if (char === ',' && depth === 0) found.push('');
+    else found[found.length - 1] += char;
+  }
+  return found.map((layer) => layer.trim());
+}
+
+/** The hatched layers of the band of `mode`, each with where it is placed and its height in pixels. */
+function hatching(mode) {
+  return layers(declared(`.mode-band--${mode}`, 'background') ?? '')
+    .filter((layer) => layer.startsWith('repeating-linear-gradient('))
+    .map((layer) => {
+      const placed = layer.slice(layer.lastIndexOf(')') + 1);
+      return { placed, height: Number(placed.match(/\/\s*100%\s+(\d+(?:\.\d+)?)px/)?.[1] ?? Number.NaN) };
+    });
+}
+
+test('a band of spec mode is told apart from a band of plan mode by its class, its label and a hatched strip above its head', () => {
   const inside = block('note', 'in', { markdown: 'x', html: '', folded: false }, { at: '2026-01-01T10:01:00Z' });
   const modes = [{ mode: 'spec', started: '2026-01-01T10:00:30Z', agent: 's1' }];
   const shown = log([stage('s', 'S', 'active', [inside])]);
@@ -392,6 +424,22 @@ test('a band of spec mode is told apart from a band of plan mode by its class, i
   const band = drawn.querySelector('.mode-band--spec');
   assert.ok(band);
   assert.match(band.querySelector('.mode-head').textContent, /Spec mode from .* and goes on/);
+  assert.equal(declared('.mode-band--spec', 'border-color'), 'var(--spec)');
+  assert.equal(declared('.mode-band--plan', 'border-color'), 'var(--plan)');
+  const [strip, ...more] = hatching('spec');
+  assert.ok(strip && more.length === 0, 'one hatching marks a band of spec mode');
+  assert.match(strip.placed, /\btop\b/, 'the hatching lies along the top of the band');
+  assert.match(strip.placed, /\bno-repeat\b/, 'the hatching is one strip, not repeated down the band');
+  assert.ok(strip.height > 0, 'the strip spans the band and is some pixels high');
+  assert.equal(hatching('plan').length, 0, 'a band of plan mode is not hatched');
+});
+
+test('a band of spec mode draws its head and its blocks on a plain ground, with no hatching behind their text', () => {
+  assert.equal(layers(declared('.mode-band--spec', 'background') ?? '').at(-1), 'var(--spec-soft)', 'beneath the strip lies the plain ground of spec mode');
+  const above = Number(declared('.mode-band--spec', 'padding-top')?.match(/^(\d+(?:\.\d+)?)px$/)?.[1] ?? Number.NaN);
+  const strips = hatching('spec');
+  assert.ok(strips.length > 0, 'the band has its strip');
+  for (const { height } of strips) assert.ok(height < above, `the strip, ${height}px high, ends within the ${above}px above the head`);
 });
 
 test('opening a Yard Log for the first time marks nothing', () => {

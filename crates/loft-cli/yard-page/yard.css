@@ -539,9 +539,14 @@ body:has(.modal--docked[open]) :is(.main:not(:has(> .view--timeline)), .stage-li
 
 .mode-band { border-left: 3px solid; padding: 8px 10px 10px; display: grid; gap: 10px; }
 .mode-band--plan { border-color: var(--plan); background: var(--plan-soft); }
+/* Spec mode hatches only a strip above the band's head, as the Gantt chart's track of modes hatches
+   it, and lays the head and the blocks on its plain ground, where long text reads. */
 .mode-band--spec {
   border-color: var(--spec);
-  background: repeating-linear-gradient(135deg, var(--spec-soft) 0 6px, transparent 6px 12px);
+  padding-top: 14px;
+  background:
+    repeating-linear-gradient(45deg, color-mix(in srgb, var(--spec) 35%, transparent) 0 2px, transparent 2px 6px) top / 100% 6px no-repeat,
+    var(--spec-soft);
 }
 .mode-head { font-size: 13px; color: var(--muted); }
 .mode-head strong { font-family: var(--mono); font-size: 11.5px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; margin-right: 4px; }
