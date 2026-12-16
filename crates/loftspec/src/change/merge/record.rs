@@ -3,7 +3,7 @@
 //! base value and gains a conflict on the record that holds it (RQ-120..RQ-122). An unkeyed
 //! record inside it merges field by field under a dotted path.
 
-use super::conflict::Host;
+use super::conflict::{Host, add_once};
 use super::list::merge_list;
 use super::same::{holds, same};
 use super::three_way;
@@ -29,8 +29,8 @@ pub(super) fn merge_own(base: Option<&Rec>, ours: &Rec, theirs: &Rec) -> Rec {
     record
 }
 
-/// The conflicts the inputs already hold: one on both sides is written once, one that a side
-/// removed is removed, and one that a side added is added.
+/// The conflicts the inputs already hold: one on both sides, or twice on one, is written once,
+/// one that a side removed is removed, and one that a side added is added.
 fn carried(base: Option<&Rec>, ours: &Rec, theirs: &Rec) -> Vec<ConflictRec> {
     let kept = |conflict: &ConflictRec| match base {
         Some(base) if holds(base, conflict) => holds(ours, conflict) && holds(theirs, conflict),
@@ -41,7 +41,11 @@ fn carried(base: Option<&Rec>, ours: &Rec, theirs: &Rec) -> Vec<ConflictRec> {
         .conflicts
         .iter()
         .filter(|conflict| !holds(ours, conflict) && kept(conflict));
-    ours_kept.chain(theirs_added).cloned().collect()
+    let mut carried = Vec::new();
+    for conflict in ours_kept.chain(theirs_added) {
+        add_once(&mut carried, conflict.clone());
+    }
+    carried
 }
 
 /// Merges the fields of one record; its conflicts go to `host`. A record whose merged fields

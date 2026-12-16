@@ -7,7 +7,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use super::conflict::conflict;
+use super::conflict::{conflict, hold};
 use super::record::merge_own;
 use super::same::{same, same_record};
 use super::three_way;
@@ -48,7 +48,7 @@ pub(super) fn merge(base: Option<&Rec>, ours: &Rec, theirs: &Rec) -> (Rec, Vec<L
             records(wholes.map(|binding| binding.whole.clone()))
         });
         let over_bindings = conflict(field::BINDINGS, lists.each_ref().map(Some));
-        record.conflicts.push(over_bindings);
+        hold(&mut record, over_bindings);
     }
     (record, labels_in_dispute(&sides, &disputed))
 }
