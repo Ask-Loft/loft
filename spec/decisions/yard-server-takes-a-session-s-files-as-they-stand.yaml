@@ -67,6 +67,9 @@ assessments:
     rating: supports
     rationale: "every event is on Yard Server"
 consequences:
+  - key: 01a27ee2-e301-70dc-864e-e5f68e6c8092
+    kind: cost
+    statement: "A session file too large for a batch of its own reaches Yard Server no more, and Yard Server keeps the last version that fit."
   - key: 01a27e7b-9a75-77e2-9f52-b4440c4022a5
     kind: benefit
     statement: "Yard Server keeps a session's files as it keeps a block's versions, with no new outcome in its answer."
