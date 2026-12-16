@@ -1,7 +1,7 @@
 key: 01a1646f-546c-7521-9643-bc5a6be5a9e6
 slug: start-with-the-session
 name: "Start with the session"
-body: "When a session starts, the agent knows where the work stands without being asked to look. At the same time the Loft mod checks its `loft`, as \"Keep the mod and loft in step\" states, registers Yard's tools and makes sure that a page server runs, as \"Share one page server\" states. The context comes from the plugin's command hooks, which run `loft yard claude hook`, so that it reaches the agent where Claude Code's built-in guard passes over the mod's own hooks. In a working tree that does not use Loft, none of this happens, as \"Stay out of a repository that does not use Loft\" states."
+body: "When a session starts, the agent knows where the work stands without being asked to look. At the same time the Loft mod checks its `loft`, as \"Keep the mod and loft in step\" states, registers Yard's tools and makes sure that a page server runs, as \"Share one page server\" states. Where the session's start does not reach the mod, the main agent's first turn does this instead. The context comes from the plugin's command hooks, which run `loft yard claude hook`, so that it reaches the agent where Claude Code's built-in guard passes over the mod's own hooks. In a working tree that does not use Loft, none of this happens, as \"Stay out of a repository that does not use Loft\" states."
 realizes:
   - 01a16469-559e-73c4-85f2-71a609a6b01d
   - 01a16469-559e-73c4-85f2-71afd78c6e3e
@@ -38,3 +38,23 @@ requirements:
         name: "The context after `/clear` lists the open submissions that the session before it sent."
       - key: 01a1647c-e680-7753-bf17-f1789d014daa
         name: "The context after `/clear` counts what was answered or decided since the session before it last read Yard Log."
+  - key: 01a27ecd-f515-7330-a733-6d575403a79b
+    statement:
+      form: event_driven
+      when: "the main agent's turn starts while Yard Client is off and the mod has not checked its `loft` for the turn's session in the session's directory"
+      system: "the Loft mod"
+      shall: "turn Yard Client on as at a session's start, where the check of its `loft` and the working tree passes, before the turn goes on."
+    body: "Claude Code Desktop may start Claude Code before it attaches a session to it. The mod's `session.start` then never reaches the mod, or reaches it before the session is attached, in another directory. The plugin's command hooks still brief the agent and send it to Yard's tools, so without a check at the turn the agent would be told to use tools it does not have."
+    criteria:
+      - key: 01a27ecd-f515-7330-a733-6d5816c572e2
+        name: "A session whose start never reached the mod has Yard's tools from the main agent's first turn."
+      - key: 01a27ecd-f515-7330-a733-6d5955ab814e
+        name: "A session whose start the mod checked in a directory that does not use Loft has Yard's tools from the main agent's first turn in a directory that uses Loft."
+      - key: 01a27ecd-f515-7330-a733-6d5ab21f95bc
+        name: "A turn in a session and directory that the mod has checked runs no `loft` command to check them again."
+      - key: 01a27ecd-f515-7330-a733-6d5b1ac9ef87
+        name: "A subagent's turn checks nothing."
+      - key: 01a27ed2-ed75-71c9-94b8-1f74d9423843
+        name: "A turn while Yard Client is on checks nothing."
+      - key: 01a27ecd-f515-7330-a733-6d5c52fe02c2
+        name: "The first turn after `/clear` checks again, since `/clear` starts another session."
