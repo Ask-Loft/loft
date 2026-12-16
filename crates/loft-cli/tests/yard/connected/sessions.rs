@@ -12,6 +12,7 @@ use crate::common::yard::{BRANCH, Yard, document};
 use crate::yard::connected::mode::{
     connected, entries, flush, flush_record, keys, readdress, records_sent, run, write,
 };
+use crate::yard::format::upgrade_totals::{CLAUDE, with_totals};
 
 /// A note of the stage `shape`, which [`open`] writes.
 const NOTE: &str = r#"[{"id": "n1", "kind": "note", "stage": "shape", "markdown": "N"}]"#;
@@ -180,28 +181,11 @@ fn the_tokens_loft_yard_usage_records_reach_yard_server_with_the_next_write() {
     assert_eq!(tokens["version"]["contents"]["tokens"]["input"], 7);
 }
 
-/// Claude Code totals of session `s2` as a page server wrote them before totals files named
-/// their format.
-const OLDER_TOTALS: &str = "session: s2
-host: claude-code
-firstEnded: 2026-01-01T10:00:01Z
-lastEnded: 2026-01-01T10:00:02Z
-tokens:
-  input: 5
-  cacheRead: 0
-  cacheWrite: 0
-  output: 1
-";
-
 #[test]
 fn a_totals_file_loft_yard_upgrade_rewrites_reaches_yard_server_and_a_second_run_puts_nothing() {
     let server = YardServer::accepting();
     let variables = connected(&server.url());
-    let yard = Yard::new();
-    yard.write("s1", crate::common::yard::ASK, &[]);
-    let folder = yard.folder(BRANCH).join("tokens");
-    fs::create_dir_all(&folder).unwrap();
-    fs::write(folder.join("s2.yaml"), OLDER_TOTALS).unwrap();
+    let yard = with_totals(&[("s2", CLAUDE)]);
     let upgraded = run(&yard, &["upgrade"], &variables);
     assert_eq!(upgraded.status.code(), Some(0));
     assert_eq!(keys(&yard).len(), 1, "the rewritten totals file");

@@ -46193,7 +46193,7 @@ links:
         body: b98b7202e616fa5fbff6c40545de7d9af54f8172763dbc419c0dfcbbb7a34e19
       - file: "crates/loft-cli/tests/yard/connected/sessions.rs"
         name: "a_totals_file_loft_yard_upgrade_rewrites_reaches_yard_server_and_a_second_run_puts_nothing"
-        body: 84d9e0311a38c2fb27b18bc646f7cbfcdf0fbbc8009ad1e9e9dcf4ff9fce2d4c
+        body: 160de7ac4e201366dd9f2d70fd30b21dcb133c925ca17cbe9c6179c1c50d34b9
   - node: 01a27ee2-e30a-76ff-9674-d26b49dcca33
     reviewed: 347497c30f639e049b76ac14be78e0f9080dec97e74237f6d7d675a6ca0bc300
     tests:
@@ -46211,7 +46211,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/connected/sessions.rs"
         name: "a_totals_file_loft_yard_upgrade_rewrites_reaches_yard_server_and_a_second_run_puts_nothing"
-        body: 84d9e0311a38c2fb27b18bc646f7cbfcdf0fbbc8009ad1e9e9dcf4ff9fce2d4c
+        body: 160de7ac4e201366dd9f2d70fd30b21dcb133c925ca17cbe9c6179c1c50d34b9
   - node: 01a27ee2-e30a-76ff-9674-d26e83dba693
     reviewed: aae4c97867858557bd0fef0c11ee51b8a02ace3683d909198e999bc69868289d
     tests:
