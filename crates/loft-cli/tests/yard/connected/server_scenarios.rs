@@ -9,7 +9,7 @@ use software_plant::yard_server::{FORMAT, TOKEN};
 use yardlog::Key;
 
 use crate::common::remote::calls::agent;
-use crate::yard::connected::server_contract::{Target, fresh, one, outcomes, record};
+use crate::yard::connected::server_contract::{Target, fresh, one, outcomes, record, session};
 
 /// The keys of the versions of `batch`, in its order.
 fn keys(batch: &Value) -> Vec<String> {
@@ -184,20 +184,12 @@ fn a_record_of_a_kind_the_simulator_does_not_know_is_put_off_and_not_stored() {
 #[test]
 fn a_version_of_a_session_file_is_stored_by_its_key_and_one_without_contents_is_refused() {
     let server = YardServer::accepting();
-    let session = |contents: Option<Value>| {
-        let mut version = json!({ "key": Key::mint().to_string() });
-        if let Some(contents) = contents {
-            version["contents"] = contents;
-        }
-        json!({
-            "record": "session",
-            "yardLog": Key::mint().to_string(),
-            "session": "s1",
-            "kind": "activity",
-            "version": version,
-        })
-    };
-    let (whole, lacking) = (session(Some(json!({ "turns": [] }))), session(None));
+    let whole = session("activity", &json!({ "turns": [] }));
+    let mut lacking = session("activity", &json!({}));
+    lacking["version"]
+        .as_object_mut()
+        .unwrap()
+        .remove("contents");
     let answer = Target::simulated(&server).post(&json!({
         "format": FORMAT,
         "records": [whole.clone(), lacking],
@@ -217,14 +209,8 @@ fn a_record_that_lacks_a_field_of_its_kind_is_refused_and_one_that_holds_them_al
         lacking.as_object_mut().unwrap().remove(field);
         records.push(lacking);
     }
-    let session = |kind: &str, contents: Value| {
-        json!({
-            "record": "session", "yardLog": key(), "session": "s1", "kind": kind,
-            "version": { "key": key(), "contents": contents },
-        })
-    };
-    records.push(session("consultation", json!({ "turns": [] })));
-    records.push(session("tokens", Value::Null));
+    records.push(session("consultation", &json!({ "turns": [] })));
+    records.push(session("tokens", &Value::Null));
     let answer = Target::simulated(&server).post(&json!({ "format": FORMAT, "records": records }));
     let mut expected = vec!["stored"];
     expected.extend(["refused invalid_record"; 6]);
