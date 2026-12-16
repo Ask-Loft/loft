@@ -5,9 +5,12 @@
 use serde_json::{Value, json};
 
 use super::{SHARE, STORE_A_SHELF_KEY};
+use crate::common::served::{Served, log_of};
 use crate::common::snapshot::snapshot;
-use crate::common::yard::{Yard, document};
-use crate::yard::assembly::{READING_LIST, SERVED, answering, approve, specifying};
+use crate::common::yard::{Yard, block, document};
+use crate::yard::assembly::{
+    READING_LIST, SERVED, aims, answering, approve, assembly, moving, specifying, started_with,
+};
 
 /// The Requirement of the Reading List that holds [`SERVED`], which [`removed`] takes out.
 const REFUSE: &str = "00000000-0000-4000-8000-000000000035";
@@ -127,4 +130,81 @@ fn a_read_gives_each_node_the_answer_names_with_its_kind_its_label_and_its_name(
         node(SERVED)["name"],
         "An edit made through the link is refused."
     );
+}
+
+#[test]
+fn a_read_gives_each_point_of_the_intent_by_its_number_and_what_it_leaves_out() {
+    let yard = started_with(Yard::new());
+    let intent = json!([{"id": "intent", "kind": "approval", "stage": "order", "title": "Intent",
+                         "markdown": "Books lie on the floor.", "gate": "intent-agreed",
+                         "aims": aims(), "keeps": ["The `floor` stays."],
+                         "leavesOut": [{"what": "A lamp.", "because": "It is light."}]}]);
+    yard.write("s1", &intent.to_string(), &["--send"]);
+    let read = yard.read("s1", &[]);
+    let body = &block(&read, "intent")["version"]["body"];
+    assert_eq!(
+        body["aims"],
+        json!([{"number": 1, "aim": "A reader keeps a shelf.",
+                "because": "Readers lose what they mean to read."}])
+    );
+    assert_eq!(
+        body["keeps"],
+        json!([{"number": 2, "what": "The `floor` stays."}])
+    );
+    assert_eq!(
+        body["leavesOut"],
+        json!([{"what": "A lamp.", "because": "It is light."}])
+    );
+}
+
+#[test]
+fn a_read_gives_the_answer_the_intent_it_answers_and_the_nodes_beyond_the_intent() {
+    let yard = specifying(Yard::with_spec());
+    removed(&yard);
+    let answers = json!([{"to": 1, "metBy": [STORE_A_SHELF_KEY], "because": "One file holds it."}]);
+    let sent = batch(&[decision(REFUSE)], &answers);
+    let sent = yard.write("s1", &sent.to_string(), &["--send"]);
+    assert_eq!(sent["outcome"], "written", "{sent}");
+    let read = yard.read("s1", &[]);
+    let body = &block(&read, "spec")["version"]["body"];
+    assert_eq!(body["answers"], answers, "{body}");
+    assert!(body.get("markdown").is_none(), "{body}");
+    let given = &read["yardLog"]["assembly"];
+    let answered = &given["specDiff"]["answered"];
+    assert_eq!(answered["intent"]["block"], given["intent"]["block"]);
+    assert_eq!(answered["intent"]["version"], given["intent"]["version"]);
+    let beyond = answered["beyond"].as_array().unwrap();
+    assert_eq!(beyond.len(), 1, "{answered}");
+    assert_eq!(beyond[0]["node"]["key"], REFUSE);
+    assert_eq!(beyond[0]["node"]["kind"], "requirement");
+    assert_eq!(beyond[0]["decisions"], json!([block(&read, "gone")["key"]]));
+
+    let served = Served::start(&yard, &["--tree", &yard.scratch.0.display().to_string()]);
+    let page = log_of(&yard, &served, read["branch"].as_str().unwrap());
+    let body = &block(&page, "spec")["version"]["body"];
+    assert_eq!(
+        body["answers"][0]["becauseHtml"],
+        "<p>One file holds it.</p>\n"
+    );
+}
+
+#[test]
+fn a_spec_diff_answers_the_intent_that_was_agreed_when_it_was_sent() {
+    let yard = specifying(Yard::with_spec());
+    let answers = json!([{"to": 1, "metBy": [SERVED]}]);
+    yard.write("s1", &batch(&[], &answers).to_string(), &["--send"]);
+    approve(&yard, "spec");
+    let first = assembly(&yard)["intent"]["version"].clone();
+    let back = ["assembly", "back", "--session", "s1", "--to", "order"];
+    let returned = yard.run(&[&back[..], &["--reason", "Say more."]].concat());
+    assert!(returned.status.success(), "{returned:?}");
+    let again = json!([{"id": "intent", "kind": "approval", "stage": "order", "title": "Intent",
+                        "markdown": "Books lie on the wet floor.", "gate": "intent-agreed"}]);
+    yard.write("s1", &again.to_string(), &["--send"]);
+    approve(&yard, "intent");
+    yard.write("s1", &moving("order", "specify"), &[]);
+    let later = assembly(&yard);
+    assert_ne!(later["intent"]["version"], first);
+    let answered = &later["specDiff"]["answered"];
+    assert_eq!(answered["intent"]["version"], first, "{later}");
 }

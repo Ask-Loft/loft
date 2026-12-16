@@ -158,9 +158,23 @@ fn at_order_the_brief_names_the_assembly_its_station_and_cycle_and_sends_the_age
 
 #[test]
 fn at_specify_the_brief_gives_the_intent_as_the_person_agreed_it() {
-    let yard = agreed(Yard::new());
+    let yard = started_with(Yard::new());
+    yard.write("s1", &intent("A first draft nobody agreed."), &[]);
+    let mut whole: Value = serde_json::from_str(&intent(INTENT)).unwrap();
+    whole[0]["keeps"] = json!(["A shelf has one owner."]);
+    whole[0]["leavesOut"] = json!([{"what": "Comments.", "because": "Nobody asked for them."}]);
+    yard.write("s1", &whole.to_string(), &["--send"]);
+    approve(&yard, "intent");
+    yard.write("s1", &moving("order", "specify"), &[]);
     let text = text_at(&yard, "specify");
     assert!(text.contains(INTENT), "{text}");
+    for point in [
+        "1. A reader keeps a shelf.\n   Because: Readers lose what they mean to read.",
+        "What stays:\n\n2. A shelf has one owner.",
+        "Left out:\n\n- Comments.\n  Because: Nobody asked for them.",
+    ] {
+        assert!(text.contains(point), "{point}: {text}");
+    }
     assert!(!text.contains("A first draft"), "{text}");
 }
 

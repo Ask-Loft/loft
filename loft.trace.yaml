@@ -31398,6 +31398,12 @@ links:
       - file: "crates/yardlog/tests/assembly/documents/intent.rs"
         name: "the_points_of_an_intent_are_its_aims_and_then_what_it_keeps_numbered_from_one"
         body: 73a45c1bbf848c0ef49463a38b7101ad489d9bf8cf33169b9ecb03a2586066b3
+  - node: 01a280cd-0240-77bd-b875-4b04aa24527e
+    reviewed: 293db22542bc7547d429a32e3c4fcaaf58e01e2e3a7c94d167c9a904d1f85d1b
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/answer.rs"
+        name: "a_read_gives_each_point_of_the_intent_by_its_number_and_what_it_leaves_out"
+        body: c7c047a9a5d68658909875a9fe5820c811f0b54633013c4450d32bf4762829ac
   - node: 01a280cd-0240-77bd-b875-4b05e690eff5
     reviewed: 4d81d98b03e4435eaee9d000f011fe3360e6370544dd7f1b3d1428562b51ba74
     tests:
@@ -31605,6 +31611,9 @@ links:
       - file: "crates/yardlog/tests/assembly/documents/beyond.rs"
         name: "the_nodes_beyond_the_intent_are_given_with_the_decisions_that_bear_on_them"
         body: f28bb6f02403d0e39ed8c4c6232e2269a009c3b0d56ce81b0bb5e6c3106a33ed
+      - file: "crates/loft-cli/tests/yard/assembly/specify/answer.rs"
+        name: "a_read_gives_the_answer_the_intent_it_answers_and_the_nodes_beyond_the_intent"
+        body: caa957d96f66c1c6541c889e00c790a5530f3295c13b9e082fa4f98423ae463d
   - node: 01a280cd-0240-77bd-b875-4b2218fb5ac5
     reviewed: 24a3e65eba8579e6131bea3228621238ba4ddcf4a61c78f1a286deeec24c956e
     tests:
@@ -32152,11 +32161,11 @@ links:
         name: "at_order_the_brief_names_the_assembly_its_station_and_cycle_and_sends_the_agent_to_yard_log"
         body: f25c2228c28d53a72ec070d1aa7926340e932b765cfe6f90862ddc1c77a8d32a
   - node: 01a24043-6b89-71c6-bc34-9e4b60274fb7
-    reviewed: 730119e0b867ebfc5682869e1297457f6062f1eb0fe8aa8e56c1c9bd57617733
+    reviewed: c7a6644bfabc9c10d7579fe2016523422f03ce1f6418a7cfcfe671b74bb450cf
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/station_briefs.rs"
         name: "at_specify_the_brief_gives_the_intent_as_the_person_agreed_it"
-        body: 9edb0d787c26de56256a707f0ac1aac73f8fe55fa6e694f55664ca61d65f56b3
+        body: 5f5c6c17a84d3da5f96d82e8217ea60f2614c1f6e9274fb7d234251bdd935966
   - node: 01a24043-6b89-71c6-bc34-9e4cc3b79034
     reviewed: 0369a2d22b2cba7ddd717508a02e19100a1340707afa8fcb8286fb7fcc7b03b7
     tests:
@@ -48192,6 +48201,15 @@ links:
       - file: "plugins/claude/loft/tests/pane/yard-pane.test.tsx"
         name: "what waits on the person shows its questions with their options, and its approvals with their Markdown"
         body: 2ff769f29f2e921162ec26bea64d155d7eb639842edb7b7388ce71ffc9494101
+  - node: 01a280cd-0240-77bd-b875-4b2422bd7d27
+    reviewed: ac81ec8dade36ac61eff26406a451518f363a6a827742416bad547d99a5be59e
+    tests:
+      - file: "plugins/claude/loft/tests/pane/yard-pane-page.test.tsx"
+        name: "an intent shows after its Markdown its points by their numbers, each aim with its reason, and what it leaves out"
+        body: e8e60caa6b083d0c550b50d5e30781e965090a71e2ed3bd3258a34d8600a3582
+      - file: "plugins/claude/loft/tests/pane/yard-pane-page.test.tsx"
+        name: "the approval of a spec diff shows each point of the intent with the names of the nodes that meet it"
+        body: 11e71c7467ad2ac1cb2efe83829a526bf0aee29dc758c1ae4c4b6e5150a18bff
   - node: 01a1d06f-b09f-73ae-a356-c4c150ee429d
     reviewed: 7bd51936a8f27fda987e87516bb9cd0ff1ae9f24630109643ba5016738080e60
     tests:
