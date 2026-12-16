@@ -43,6 +43,20 @@ requirements:
         name: "The rules tell the agent that a criterion which only repeats its Requirement covers nothing."
       - key: 01a154c3-02c1-74da-a483-d4badaf0dc62
         name: "The rules tell the agent to check the criteria a change keeps for uncovered conditions, as well as the ones it adds."
+      - key: 01a28145-b928-701a-a21c-4380bcbcecf0
+        name: "The rules tell the agent to split each criterion it adds or rewords that `LQ-005` reports, unless its parts cannot fail apart."
+      - key: 01a28145-b928-701a-a21c-4381c3b898e4
+        name: "The rules tell the agent to read each criterion it adds or rewords for parts that can fail apart, whether `LQ-005` reports it or not."
+  - key: 01a28145-b928-701a-a21c-43827bcec11d
+    statement:
+      form: ubiquitous
+      system: "The skill"
+      shall: "teach that a criterion stands under a Requirement that asks for it."
+    criteria:
+      - key: 01a28145-b928-701a-a21c-43833db9f509
+        name: "The rules tell the agent to check that a Requirement's statement asks for a criterion before adding the criterion to it."
+      - key: 01a28145-b928-701a-a21c-4384bf324677
+        name: "The rules tell the agent to write a new Requirement for an obligation that no statement holds."
   - key: 01a13654-6e12-74a1-ad7f-e86b92745177
     statement:
       form: ubiquitous
@@ -197,6 +211,10 @@ requirements:
     criteria:
       - key: 01a154c3-02c1-74da-a483-d4c7ea980d18
         name: "The rules tell the agent to follow the conventions the document already keeps."
+      - key: 01a28145-b928-701a-a21c-4385082d77e5
+        name: "The rules tell the agent that a criterion of more than one outcome is no convention to follow."
+      - key: 01a28145-b928-701a-a21c-438651125df0
+        name: "The rules tell the agent that a criterion under a Requirement that does not ask for it is no convention to follow."
       - key: 01a154c3-02c1-74da-a483-d4c81f3a6527
         name: "The rules tell the agent not to reword a published Requirement the user did not ask about."
       - key: 01a154c3-02c1-74da-a483-d4c97ab27ab8
