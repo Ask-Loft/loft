@@ -17,10 +17,9 @@ use loftspec::ids::ElementId;
 use loftspec::model::decision::{DecisionState, StateKind};
 use loftspec::model::document::Document;
 use loftspec::model::index::Index;
-use loftspec_store::{DocumentStore, FileStore};
 
 use crate::common::help::every_help;
-use crate::common::{crate_sources, reading_list, shown, workspace};
+use crate::common::{Scratch, crate_sources, document_at, reading_list, shown, workspace};
 
 /// The labels of this document that `lines` cite outside code spans, in order, as the number of
 /// the line each stands on, that line and the label. Code spans are read as the Format reads them,
@@ -140,7 +139,7 @@ fn refused(file: &str, text: &str, document: &Document, index: &Index) -> Vec<St
 
 #[test]
 fn every_label_a_source_comment_cites_names_what_spec_holds() {
-    let document = FileStore::open(&workspace()).unwrap().load().unwrap();
+    let document = document_at(&workspace());
     let index = Index::build(&document).0;
     let files = crate_sources(&["src"]);
     assert!(files.len() > 300, "the scan found {} files", files.len());
@@ -186,4 +185,14 @@ fn a_comment_citing_what_the_tree_no_longer_holds_is_refused() {
             "a.rs:5: RQ-999 names nothing spec/ binds",
         ]
     );
+}
+
+#[test]
+fn reading_the_document_leaves_an_interrupted_save_as_it_is() {
+    let scratch = Scratch::with_reading_list();
+    let save = scratch.0.join(".loft/save");
+    fs::create_dir_all(&save).unwrap();
+    let document = document_at(&scratch.0);
+    assert_ne!(document.decisions, []);
+    assert!(save.is_dir());
 }

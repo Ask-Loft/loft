@@ -29,6 +29,7 @@ use std::{env, fs, process};
 use loftspec::codec;
 use loftspec::interop::convert::v1::convert;
 use loftspec::interop::convert::v1::export::Export;
+use loftspec::paths::SpecPath;
 use software_plant::{Clock, GitScenario, Installed, real_git};
 
 /// The time every run reads unless a test gives another: 2026-01-01T00:00:00Z.
@@ -98,6 +99,26 @@ pub fn crate_sources(parts: &[&str]) -> Vec<PathBuf> {
     }
     found.sort();
     found
+}
+
+/// The document under `root`, read from its files alone: unlike opening the tree as a command
+/// does, it finishes or discards no interrupted save, so a test never touches another's.
+pub fn document_at(root: &Path) -> loftspec::model::document::Document {
+    fn read(dir: &Path, prefix: &str, files: &mut codec::Files) {
+        for entry in fs::read_dir(dir).unwrap() {
+            let path = entry.unwrap().path();
+            let name = path.file_name().unwrap().to_str().unwrap();
+            let relative = format!("{prefix}{name}");
+            if path.is_dir() && !name.starts_with('.') {
+                read(&path, &format!("{relative}/"), files);
+            } else if !name.starts_with('.') {
+                files.insert(SpecPath::new(&relative), fs::read(&path).unwrap());
+            }
+        }
+    }
+    let mut files = codec::Files::new();
+    read(&root.join("spec"), "", &mut files);
+    codec::read(&files).unwrap()
 }
 
 /// The files `git ls-files` lists with `args` in the repository, each as a path from its root.
