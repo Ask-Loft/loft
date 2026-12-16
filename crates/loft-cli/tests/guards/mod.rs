@@ -7,6 +7,7 @@ mod american_english;
 mod change_files;
 mod citations;
 mod clock_port;
+mod lexer;
 mod network_client;
 mod pinned_tools;
 mod shipped_binary;

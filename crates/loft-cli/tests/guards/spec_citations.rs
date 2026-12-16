@@ -14,10 +14,11 @@ use loftspec::base::text::code_spans;
 use loftspec::codec;
 use loftspec::identity::Label;
 use loftspec::ids::ElementId;
-use loftspec::model::decision::{DecisionState, StateKind};
+use loftspec::model::decision::StateKind;
 use loftspec::model::document::Document;
 use loftspec::model::index::Index;
 
+use super::lexer::skipped;
 use crate::common::help::every_help;
 use crate::common::{Scratch, crate_sources, document_at, reading_list, shown, workspace};
 
@@ -135,12 +136,33 @@ fn refusal(label: Label, document: &Document, index: &Index) -> Option<&'static 
         .then_some("names a decision that no longer holds")
 }
 
+/// The text of the line comment each line of `text` holds, after its `//`, `///` or `//!`, or
+/// `None` for a line that holds none: a comment that follows code counts, one within a string or
+/// a block comment does not.
+fn line_comments(text: &str) -> Vec<Option<&str>> {
+    let starts: Vec<usize> = text.char_indices().map(|(at, _)| at).collect();
+    let chars: Vec<char> = text.chars().collect();
+    let mut comments = vec![None; text.split('\n').count()];
+    let (mut at, mut line) = (0, 0);
+    while at < chars.len() {
+        let length = skipped(&chars[at..]).max(1);
+        if chars[at..].starts_with(&['/', '/']) {
+            let comment = &text[starts[at]..starts.get(at + length).copied().unwrap_or(text.len())];
+            let marker = comment.trim_start_matches('/');
+            comments[line] = Some(marker.strip_prefix('!').unwrap_or(marker));
+        }
+        line += chars[at..at + length]
+            .iter()
+            .filter(|&&c| c == '\n')
+            .count();
+        at += length;
+    }
+    comments
+}
+
 /// Each citation of `text`'s comments that `document` refuses, as `file:line: label why`.
 fn refused(file: &str, text: &str, document: &Document, index: &Index) -> Vec<String> {
-    let comments = text
-        .lines()
-        .map(|line| line.trim_start().starts_with("//").then_some(line));
-    cited(comments)
+    cited(line_comments(text))
         .into_iter()
         .filter_map(|(number, _, label)| {
             let why = refusal(label, document, index)?;
@@ -179,22 +201,22 @@ fn decision_at(document: &Document, label: &str) -> usize {
 
 #[test]
 fn a_comment_citing_what_the_tree_no_longer_holds_is_refused() {
+    // The Reading List holds ADR-1 accepted, ADR-2 superseded, ADR-4 rejected and ADR-5 retired.
     let mut document = codec::read(&reading_list()).unwrap();
-    let rejected = decision_at(&document, "ADR-2");
-    document.decisions[rejected].state = DecisionState::Rejected {
-        rationale: "Dropped.".to_owned(),
-    };
     let removed = decision_at(&document, "ADR-3");
     document.decisions.remove(removed);
-    let text = "/// Meets ADR-1.\n// See ADR-2.\nlet adr = \"RQ-999\";\n    // ADR-3 went.\n\
-                // RQ-999 never was.\n";
+    let text = "/// Meets ADR-1.\n// See ADR-2.\nlet adr = \"RQ-999\"; // ADR-3 went.\n\
+                //RQ-998 never was.\n// ADR-4 was rejected.\n//! ADR-5 was retired.\n\
+                let raw = r\"\n// RQ-997 in a string\n\";\n";
     let index = Index::build(&document).0;
     assert_eq!(
         refused("a.rs", text, &document, &index),
         [
             "a.rs:2: ADR-2 names a decision that no longer holds",
-            "a.rs:4: ADR-3 names what spec/ no longer holds",
-            "a.rs:5: RQ-999 names nothing spec/ binds",
+            "a.rs:3: ADR-3 names what spec/ no longer holds",
+            "a.rs:4: RQ-998 names nothing spec/ binds",
+            "a.rs:5: ADR-4 names a decision that no longer holds",
+            "a.rs:6: ADR-5 names a decision that no longer holds",
         ]
     );
 }
