@@ -30,6 +30,8 @@ requirements:
         name: "`--group process` runs only the tests of the process group."
       - key: 01a255f9-8e83-77b7-a700-00771257a0e6
         name: "With `--focused`, `--group` runs only the tests that both select."
+      - key: 01a27c63-a5d9-7030-a5f4-9dbd7d5469db
+        name: "With `--focused`, a group that holds none of the tests the focus selects passes its test step."
       - key: 01a255f9-8e83-77b7-a700-007809d7ec3c
         name: "A group other than `in-process` and `process` is a usage error that names the group."
   - key: 01a255f9-8e83-77b7-a700-007993931640
