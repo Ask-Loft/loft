@@ -72,6 +72,9 @@
   --plan-soft: #f1ebf8;
   --spec: #7a5600;
   --spec-soft: #fbf0d6;
+  /* Spec mode's hatching, one for the band of a stretch and the Gantt chart's track of modes. It
+     takes --spec where it is defined, so the dark scheme's --spec reaches it too. */
+  --spec-hatch: repeating-linear-gradient(45deg, color-mix(in srgb, var(--spec) 35%, transparent) 0 2px, transparent 2px 6px);
   /* What the agents consulted: one hue for each class in every chart, validated as the dataviz
      method's categorical slots 1, 3 and 2; the other reads and the unclassified in neutrals. */
   --consult-spec: #2a78d6;
@@ -539,14 +542,12 @@ body:has(.modal--docked[open]) :is(.main:not(:has(> .view--timeline)), .stage-li
 
 .mode-band { border-left: 3px solid; padding: 8px 10px 10px; display: grid; gap: 10px; }
 .mode-band--plan { border-color: var(--plan); background: var(--plan-soft); }
-/* Spec mode hatches only a strip above the band's head, as the Gantt chart's track of modes hatches
-   it, and lays the head and the blocks on its plain ground, where long text reads. */
+/* Spec mode hatches only a strip above the band's head, with the hatching of the Gantt chart's
+   track of modes, and lays the head and the blocks on its plain ground, where long text reads. */
 .mode-band--spec {
   border-color: var(--spec);
   padding-top: 14px;
-  background:
-    repeating-linear-gradient(45deg, color-mix(in srgb, var(--spec) 35%, transparent) 0 2px, transparent 2px 6px) top / 100% 6px no-repeat,
-    var(--spec-soft);
+  background: var(--spec-hatch) top / 100% 6px no-repeat, var(--spec-soft);
 }
 .mode-head { font-size: 13px; color: var(--muted); }
 .mode-head strong { font-family: var(--mono); font-size: 11.5px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; margin-right: 4px; }
@@ -1009,7 +1010,7 @@ svg[id^="diagram-"] .label { display: revert; gap: normal; color: inherit; font-
 .mode-track { position: absolute; left: 0; right: 0; bottom: 4px; height: 14px; }
 .mode { position: absolute; top: 0; bottom: 0; min-width: 2px; overflow: hidden; white-space: nowrap; }
 .mode--plan { background: var(--plan-soft); box-shadow: inset 0 0 0 1px var(--plan); }
-.mode--spec { background: repeating-linear-gradient(45deg, color-mix(in srgb, var(--spec) 35%, transparent) 0 2px, transparent 2px 6px), var(--spec-soft); box-shadow: inset 0 0 0 1px var(--spec); }
+.mode--spec { background: var(--spec-hatch), var(--spec-soft); box-shadow: inset 0 0 0 1px var(--spec); }
 .band-label { display: block; padding: 0 4px; font-size: 10px; font-weight: 600; line-height: 14px; }
 .mode--plan .band-label { color: var(--plan); }
 .mode--spec .band-label { color: var(--spec); }

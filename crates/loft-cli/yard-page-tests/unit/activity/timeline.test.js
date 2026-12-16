@@ -406,14 +406,19 @@ function layers(background) {
   return found.map((layer) => layer.trim());
 }
 
-/** The hatched layers of the band of `mode`, each with where it is placed and its height in pixels. */
-function hatching(mode) {
-  return layers(declared(`.mode-band--${mode}`, 'background') ?? '')
-    .filter((layer) => layer.startsWith('repeating-linear-gradient('))
-    .map((layer) => {
-      const placed = layer.slice(layer.lastIndexOf(')') + 1);
-      return { placed, height: Number(placed.match(/\/\s*100%\s+(\d+(?:\.\d+)?)px/)?.[1] ?? Number.NaN) };
-    });
+/** The band of spec mode as the stylesheet paints it: its topmost layer, where that layer is
+ * placed, the layers beneath it, the strip's height and the padding above the head, in pixels. */
+function specBand() {
+  const [strip = '', ...below] = layers(declared('.mode-band--spec', 'background') ?? '');
+  const placed = strip.replace(/^var\(--spec-hatch\)/, '');
+  const pixels = (text) => Number(text?.match(/^(\d+(?:\.\d+)?)px$/)?.[1] ?? Number.NaN);
+  return {
+    strip,
+    placed,
+    below,
+    height: pixels(placed.match(/\/\s*100%\s+(\S+)/)?.[1]),
+    above: pixels(declared('.mode-band--spec', 'padding-top')),
+  };
 }
 
 test('a band of spec mode is told apart from a band of plan mode by its class, its label and a hatched strip above its head', () => {
@@ -426,20 +431,25 @@ test('a band of spec mode is told apart from a band of plan mode by its class, i
   assert.match(band.querySelector('.mode-head').textContent, /Spec mode from .* and goes on/);
   assert.equal(declared('.mode-band--spec', 'border-color'), 'var(--spec)');
   assert.equal(declared('.mode-band--plan', 'border-color'), 'var(--plan)');
-  const [strip, ...more] = hatching('spec');
-  assert.ok(strip && more.length === 0, 'one hatching marks a band of spec mode');
-  assert.match(strip.placed, /\btop\b/, 'the hatching lies along the top of the band');
-  assert.match(strip.placed, /\bno-repeat\b/, 'the hatching is one strip, not repeated down the band');
-  assert.ok(strip.height > 0, 'the strip spans the band and is some pixels high');
-  assert.equal(hatching('plan').length, 0, 'a band of plan mode is not hatched');
+  assert.match(declared(':root', '--spec-hatch') ?? '', /^repeating-linear-gradient\(/, 'the page holds spec mode’s hatching once, as a token');
+  const painted = specBand();
+  assert.ok(painted.strip.startsWith('var(--spec-hatch) '), 'the band’s topmost layer is spec mode’s hatching');
+  assert.match(painted.placed, /\btop\b/, 'the hatching lies along the top of the band');
+  assert.match(painted.placed, /\bno-repeat\b/, 'the hatching is one strip, not repeated down the band');
+  assert.ok(painted.height > 0, 'the strip spans the band and is some pixels high');
+  assert.ok((declared('.mode--spec', 'background') ?? '').startsWith('var(--spec-hatch),'), 'the track of modes hatches spec mode alike');
+  assert.ok(!/gradient|hatch/.test(declared('.mode-band--plan', 'background') ?? ''), 'a band of plan mode is not hatched');
 });
 
 test('a band of spec mode draws its head and its blocks on a plain ground, with no hatching behind their text', () => {
-  assert.equal(layers(declared('.mode-band--spec', 'background') ?? '').at(-1), 'var(--spec-soft)', 'beneath the strip lies the plain ground of spec mode');
-  const above = Number(declared('.mode-band--spec', 'padding-top')?.match(/^(\d+(?:\.\d+)?)px$/)?.[1] ?? Number.NaN);
-  const strips = hatching('spec');
-  assert.ok(strips.length > 0, 'the band has its strip');
-  for (const { height } of strips) assert.ok(height < above, `the strip, ${height}px high, ends within the ${above}px above the head`);
+  const painted = specBand();
+  assert.deepEqual(painted.below, ['var(--spec-soft)'], 'beneath the strip lies the plain ground of spec mode, and nothing else');
+  assert.ok(painted.height < painted.above, `the strip, ${painted.height}px high, ends within the ${painted.above}px above the head`);
+  const rules = [...STYLES.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/(?:^|\n)([^{}\n@][^{}]*)\{([^}]*)\}/g)];
+  const painting = rules
+    .filter(([, selector, body]) => /\.mode-band--spec(?![\w-])/.test(selector) && /(?:^|[;\s])background[\w-]*\s*:/.test(body))
+    .map(([, selector]) => selector.trim());
+  assert.deepEqual(painting, ['.mode-band--spec'], 'only the band’s own rule paints it or anything it holds');
 });
 
 test('opening a Yard Log for the first time marks nothing', () => {
