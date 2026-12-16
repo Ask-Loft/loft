@@ -205,3 +205,29 @@ fn a_version_of_a_session_file_is_stored_by_its_key_and_one_without_contents_is_
     assert_eq!(outcomes(&answer), ["stored", "refused invalid_record"]);
     assert_eq!(server.records(), [whole]);
 }
+
+#[test]
+fn a_record_that_lacks_a_field_of_its_kind_is_refused_and_one_that_holds_them_all_is_stored() {
+    let server = YardServer::accepting();
+    let key = || Key::mint().to_string();
+    let whole = record(&key(), &key(), "a");
+    let mut records = vec![whole.clone()];
+    for field in ["stage", "block", "kind", "id"] {
+        let mut lacking = record(&key(), &key(), "a");
+        lacking.as_object_mut().unwrap().remove(field);
+        records.push(lacking);
+    }
+    let session = |kind: &str, contents: Value| {
+        json!({
+            "record": "session", "yardLog": key(), "session": "s1", "kind": kind,
+            "version": { "key": key(), "contents": contents },
+        })
+    };
+    records.push(session("consultation", json!({ "turns": [] })));
+    records.push(session("tokens", Value::Null));
+    let answer = Target::simulated(&server).post(&json!({ "format": FORMAT, "records": records }));
+    let mut expected = vec!["stored"];
+    expected.extend(["refused invalid_record"; 6]);
+    assert_eq!(outcomes(&answer), expected);
+    assert_eq!(server.records(), [whole]);
+}

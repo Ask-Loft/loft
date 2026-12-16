@@ -26316,6 +26316,9 @@ links:
       - file: "crates/loft-cli/tests/yard/connected/server_scenarios.rs"
         name: "a_version_of_a_session_file_is_stored_by_its_key_and_one_without_contents_is_refused"
         body: 991c0d0afcb32239f25025a39591abe16fcfe2e1e2b56171f285181da33e4108
+      - file: "crates/loft-cli/tests/yard/connected/server_scenarios.rs"
+        name: "a_record_that_lacks_a_field_of_its_kind_is_refused_and_one_that_holds_them_all_is_stored"
+        body: f1374989aa877ec927e4180aa50c386d83959be4f3a6390d0f50dc06e5ee5441
   - node: 01a27e7b-9a7c-70f9-a001-0ad496802ed8
     reviewed: 5d9130cb3714441fb375d2bb21e6787d7e0127ceccd78d766377b6ae797ef57f
     tests:
@@ -46218,6 +46221,12 @@ links:
       - file: "crates/yardlog-store/tests/outbox_sessions.rs"
         name: "a_rewrite_while_connected_mode_is_off_puts_no_entry"
         body: aebc66f2eddf6f9519b6df8d41c97baae0e99d71618edb47e32d7bdd168cfd18
+  - node: 01a27f26-ba4e-710f-8ff8-0ec07716afd9
+    reviewed: 62a032cd3f547c4b467a7ad4535f243cdd741a0de9f09827a89c4520b74ccbd7
+    tests:
+      - file: "crates/loft-cli/tests/yard/connected/sessions.rs"
+        name: "loft_yard_upgrade_sends_only_the_totals_files_of_the_branch_the_worktree_is_on"
+        body: 00dc2333d7fad060a262a49eee555dd8bfff0c7fba7eaa14667288636cb2519b
   - node: 01a27f0c-120e-74c3-a42e-55811d88e8e2
     reviewed: 064a6fac2662f7ecae1079918ca35f21e45d7795b467663ac19af0e8b91fe6c0
     tests:
@@ -46599,9 +46608,3 @@ links:
       - file: "crates/yardlog/tests/boundaries.rs"
         name: "yardlog_does_not_depend_on_the_format_s_crate"
         body: 26a9a7316580af9f689a05df68f6d2fd0a292280e03e504ef4d478d535eee9fb
-  - node: 01a27f26-ba4e-710f-8ff8-0ec07716afd9
-    reviewed: 62a032cd3f547c4b467a7ad4535f243cdd741a0de9f09827a89c4520b74ccbd7
-    tests:
-      - file: "crates/loft-cli/tests/yard/connected/sessions.rs"
-        name: "loft_yard_upgrade_sends_only_the_totals_files_of_the_branch_the_worktree_is_on"
-        body: 00dc2333d7fad060a262a49eee555dd8bfff0c7fba7eaa14667288636cb2519b
