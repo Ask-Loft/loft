@@ -32,7 +32,7 @@ requirements:
       - key: 01a273c2-c8a8-77df-a664-cb8fe784d1e6
         name: "The spec diff opens to the words the agent sent it with, the base revision and commit it is compared with, the note the agent wrote on its view, and the number of nodes it adds, changes and removes."
       - key: 01a2377e-15f0-72f6-894d-85c1939a0033
-        name: "The spec diff lists each node and each decision it adds, changes or removes once, marked new, changed or removed and by its label, or by the slot for a label where it is not removed and has none yet."
+        name: "The spec diff lists as its Scope each node and each decision it adds, changes or removes once, by its label, or by the slot for a label where it is not removed and has none yet, and marked new, changed or removed, save a new node that lies under another new one."
       - key: 01a27ffb-3abe-711a-bd32-d7f4818e98d2
         name: "The spec diff shows its list in place of the diagram and the diff that its `spec-change` view is drawn with in a plain Yard Log."
       - key: 01a27ffb-3abe-711a-bd32-d7f52b1f9f6f
@@ -40,7 +40,15 @@ requirements:
       - key: 01a27ffb-3abe-711a-bd32-d7f6e9196462
         name: "Choosing a box of the spec diff's diagram leads to its node's row in the list."
       - key: 01a23bef-c2ad-71e0-9353-cd4561867ed8
-        name: "The spec diff shows its blast radius apart: the nodes of the base revision it changes or removes, each decision it supersedes with the decision that supersedes it, and each decision it retires."
+        name: "The spec diff shows apart, as its Functional Changes, the nodes of the base revision it changes or removes, each decision it supersedes with the decision that supersedes it, and each decision it retires."
+      - key: 01a28015-a9f5-7433-8dbe-df67b6948b11
+        name: "Each node of the Functional Changes stands under its Feature and its Requirement, where it has them, and beside the Feature stand the names of its Product and its Feature Group."
+      - key: 01a28015-a9f5-7433-8dbe-df684c5abf78
+        name: "In the Functional Changes a node removed, a decision superseded and a decision retired are each marked so, and a node changed gives what changed in its words and no mark."
+      - key: 01a28015-a9f5-7433-8dbe-df692505e3bd
+        name: "The card that shows the spec diff is titled Specification."
+      - key: 01a28015-a9f5-7433-8dbe-df6a4c7e4e55
+        name: "The Functional Changes, the Scope, the diagram and the earlier versions of the spec diff are each a panel of its card, headed by its title."
       - key: 01a2377e-15f0-72f6-894d-85c267fdd52d
         name: "The numbers of nodes the spec diff adds, changes and removes are each given once, in all and then for each kind of node."
       - key: 01a2377e-15f0-72f6-894d-85c3e9837a8c
@@ -246,7 +254,7 @@ requirements:
       - key: 01a23fe0-e125-71dd-b745-a67cdb12ee54
         name: "A decided intent or spec diff shows a header line of its title, its state, when and who decided it and the control that shows the whole of it, then only the opening of its words, fading out."
       - key: 01a23fe0-e125-71dd-b745-a67d81702475
-        name: "The control is a chevron at the right end of the header line, which turns over once the whole is shown and gives Show the whole intent, Show the whole spec diff or Show only its opening while the person points at it, and to a screen reader."
+        name: "The control is a chevron at the right end of the header line, which turns over once the whole is shown and gives Show the whole intent, Show the whole specification or Show only its opening while the person points at it, and to a screen reader."
       - key: 01a23fe0-e125-71dd-b745-a67e3fd73421
         name: "A document the person shows whole stays whole while the page draws again, until the next station picked."
       - key: 01a23fe0-e125-71dd-b745-a67f8f755db7

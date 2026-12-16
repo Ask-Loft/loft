@@ -2,7 +2,7 @@ key: 01a27844-0bbd-71d0-ac13-349c48ca7192
 slug: follow-a-criterion-to-its-task
 name: "Follow a criterion to the task that builds it"
 body: |
-  The tasks of Build's plan name the spec nodes they serve, so the person can go from the plan to what it answers to, and from a criterion to the work that builds it. The spec diff's card lists what the Assembly changes and works toward, the criteria under their Features and Requirements, each with its tasks and how far they are. A node a task, a decision or the plan's words name leads to its row there, and a criterion leads back to its task in Build's record.
+  The tasks of Build's plan name the spec nodes they serve, so the person can go from the plan to what it answers to, and from a criterion to the work that builds it. The Scope, a list in the spec diff's card, holds what the Assembly changes and works toward, the criteria under their Features and Requirements, each with its tasks and how far they are. A node a task, a decision or the plan's words name leads to its row there, and a criterion leads back to its task in Build's record.
 
   The list holds what the spec diff adds, changes and removes and what the tasks serve, because an Assembly often builds on a specification written before it, whose spec diff then changes nothing.
 realizes:
@@ -16,11 +16,15 @@ requirements:
       shall: "list in the spec diff's card, under its Feature and its Requirement where it has them, each node the spec diff adds, changes or removes and each spec node a task of the Assembly serves, with the tasks that build it."
     criteria:
       - key: 01a27ffb-3abe-711a-bd32-d7f03ea30900
-        name: "The list holds the nodes under each Feature in a fold, then the Components and the Interfaces in one, the decisions in one, and what lies under none of these in a last one."
+        name: "The list holds the Products and the Feature Groups in a fold, then the nodes under each Feature in one, then the Components and the Interfaces in one, the decisions in one, and what lies under none of these in a last one."
       - key: 01a27ffb-3abe-711a-bd32-d7f14aa485ba
         name: "A node the spec diff changes, and one it adds whose words say more than its name, opens to its words, with each word removed and each word added marked."
       - key: 01a27ffb-3abe-711a-bd32-d7f2d91cc12f
-        name: "A decision gives beneath its title each subject it gained or lost, under the subject's role, each leading to its row where the list holds it."
+        name: "A decision gives beneath its title each subject it gained or lost, each leading to its row where the list holds it."
+      - key: 01a28015-a9f5-7433-8dbe-df6593953e21
+        name: "The role of a decision's subject stands before it as an icon, which gives the role in words while the person points at it, and to a screen reader."
+      - key: 01a28015-a9f5-7433-8dbe-df666db929a4
+        name: "The words of a new decision stand beneath its title, with nothing to open."
       - key: 01a27ffb-3abe-711a-bd32-d7f381e3473a
         name: "A node the spec diff removes is struck through, with no state and no task, and is left out of the number of criteria."
       - key: 01a27844-0bbd-71d0-ac13-349e191313ee
