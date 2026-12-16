@@ -105,7 +105,15 @@ fn attempt(dir: &Path, args: &UpgradeArgs) -> Result<Ran, Failure> {
         let branch = Branch::at(YardGit::default(), place.on(&name), args.beyond.clone())?;
         let fate = fate(&branch)?;
         if matches!(fate, Fate::Upgraded { .. } | Fate::Current { .. }) {
-            open.push((name.clone(), branch.store));
+            // Another branch's Yard Log came with a merge or a branch cut from it: its files wait
+            // for the history sync, and only the worktree's own branch sends what is rewritten.
+            let own = place.branch.as_deref() == Some(name.as_str());
+            let store = if own {
+                branch.store
+            } else {
+                branch.store.with_outbox(None)
+            };
+            open.push((name.clone(), store));
         }
         fates.push((name, fate));
     }

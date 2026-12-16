@@ -48444,3 +48444,9 @@ links:
       - file: "crates/yardlog/tests/boundaries.rs"
         name: "yardlog_does_not_depend_on_the_format_s_crate"
         body: 26a9a7316580af9f689a05df68f6d2fd0a292280e03e504ef4d478d535eee9fb
+  - node: 01a27f26-ba4e-710f-8ff8-0ec07716afd9
+    reviewed: 62a032cd3f547c4b467a7ad4535f243cdd741a0de9f09827a89c4520b74ccbd7
+    tests:
+      - file: "crates/loft-cli/tests/yard/connected/sessions.rs"
+        name: "loft_yard_upgrade_sends_only_the_totals_files_of_the_branch_the_worktree_is_on"
+        body: 00dc2333d7fad060a262a49eee555dd8bfff0c7fba7eaa14667288636cb2519b
