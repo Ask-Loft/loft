@@ -26,12 +26,14 @@ requirements:
       form: ubiquitous
       system: "`loft yard published`"
       shall: "count as the base branch both the branch that Yard Log's root records and the local branch that stands for it."
-    body: "Yard Log records its base branch by the name it was given, which may be a remote-tracking branch such as `origin/develop`, while `loft publish` is committed on a local branch. The local branch that stands for a recorded branch is the one whose name the recorded branch gives on a remote, as `develop` is for `origin/develop`: where that branch tracks a branch, as git's configuration records its upstream, the upstream is the recorded branch; where it tracks none, git's configuration names the remote. A branch of another name never stands for the recorded branch, even where it tracks it: git sets a branch created from `origin/develop` to track it, as it does each feature branch created so."
+    body: "Yard Log records its base branch by the name it was given, which may be a remote-tracking branch such as `origin/develop`, while `loft publish` is committed on a local branch. The local branch that stands for a recorded branch is the one whose name the recorded branch gives on a remote that git's configuration names, as `develop` is for `origin/develop`; where that branch tracks a branch, as git's configuration records its upstream, the upstream is also the recorded branch. A branch of another name never stands for the recorded branch, even where it tracks it: git sets a branch created from `origin/develop` to track it, as it does each feature branch created so."
     criteria:
       - key: 01a27ee1-3167-7444-87cd-4c0a4b32e554
         name: "A branch whose upstream is the recorded base branch, which gives the branch's name on a remote, takes the publish."
       - key: 01a27f29-d37f-7690-86a9-cf8b46239a28
         name: "A branch whose upstream is the recorded base branch does not take the publish where the recorded branch gives another name, as for a feature branch created from it."
+      - key: 01a27f43-7ae9-7638-bd7a-8df517c4ee37
+        name: "A branch whose upstream is the recorded base branch does not take the publish where the part of the recorded branch before the branch's name names no remote that git's configuration names, as for a local upstream."
       - key: 01a27ee1-3167-7444-87cd-4c0b8b02356c
         name: "A branch whose upstream is another branch does not take the publish for the recorded base branch, even where the recorded branch has its name."
       - key: 01a27ee1-3167-7444-87cd-4c0c59104e70
