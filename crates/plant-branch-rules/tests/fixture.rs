@@ -3,12 +3,12 @@
 use std::env;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::{self, Command};
+use std::process;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use loft_ports::git::Git;
 use plant_branch_rules::{Changelog, Commit};
-use software_plant::{GitScenario, git_executable};
+use software_plant::GitScenario;
 
 /// A changelog whose newest entry is that of `loft` 2.4.4.
 pub const CHANGELOG: &str = "# Changelog\n\n## 2.4.4 (2026-12-01)\n";
@@ -101,9 +101,5 @@ impl Drop for Scratch {
 /// The git simulator scripted with `scenario`, its files kept in `dir`.
 pub fn simulated(scenario: &GitScenario, dir: &Path) -> Git {
     let installed = scenario.install(dir);
-    Git::from_command(move || {
-        let mut command = Command::new(git_executable());
-        installed.apply(&mut command);
-        command
-    })
+    Git::from_command(move || installed.git())
 }

@@ -194,4 +194,12 @@ impl Installed {
             .env("PATH", &self.search_path)
             .env(SCENARIO_ENV, &self.scenario)
     }
+
+    /// A `git` command that reaches the simulator alone, scripted with this scenario.
+    #[must_use]
+    pub fn git(&self) -> Command {
+        let mut command = Command::new("git");
+        self.apply(&mut command);
+        command
+    }
 }

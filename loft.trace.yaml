@@ -26231,7 +26231,7 @@ links:
         body: 2c21420f71ae0e00aa7e8392b7b1a5f55e9c721043cdfaf4010047eac5546c92
       - file: "crates/plant-quality-gate/tests/selection.rs"
         name: "a_changed_path_in_a_crate_that_the_workspace_does_not_list_selects_every_test"
-        body: 756722698d22f3851d56e088247cb8cb9e4365e5c86ce5028cf54be21516e269
+        body: afffe446674127990eb165cb920ad9126391dd2565a3796ee1c2b1045789cea5
   - node: 01a25607-87bc-70b7-b3df-a7e2d257a767
     reviewed: dfc42f432e82b30dbca63f7ef2f4d67ca293ddea3362f45019d7bde9b21ea3bb
     tests:
@@ -43332,10 +43332,10 @@ links:
       - file: "crates/loft-cli/tests/yard/page/mod.rs"
         name: "where_the_page_server_already_serves_the_tree_a_run_that_may_not_write_the_home_gives_the_address"
         body: 97615650428bf5c4222f93a2216df760402804e345391d958e58ac140a0bf7be
-      - file: "crates/yardlog-store/tests/lock_probe.rs"
+      - file: "crates/loft-ports/tests/lock_probe.rs"
         name: "a_lock_file_the_prober_may_not_write_still_reads_as_held_while_held_and_free_once_let_go"
         body: 0da7455361ad8e78f13fe84f56e0379f72f1140ff34618266dca2cc253a3ee4b
-      - file: "crates/yardlog-store/tests/lock_probe.rs"
+      - file: "crates/loft-ports/tests/lock_probe.rs"
         name: "a_missing_lock_file_is_held_by_no_one_and_probing_it_creates_nothing"
         body: 9a87db0323ad97d44d906cc88ec8018195384947e49d71662fd6c70b4ff28440
   - node: 01a1d123-dd40-7261-9ea6-0936f8c5acc8

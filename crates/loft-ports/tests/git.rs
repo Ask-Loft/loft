@@ -12,11 +12,7 @@ use software_plant::GitScenario;
 fn simulated(scenario: &GitScenario, plant: &Scratch) -> (Git, software_plant::Installed) {
     let installed = scenario.install(&plant.0);
     let applied = installed.clone();
-    let git = Git::from_command(move || {
-        let mut command = Command::new("git");
-        applied.apply(&mut command);
-        command
-    });
+    let git = Git::from_command(move || applied.git());
     (git, installed)
 }
 

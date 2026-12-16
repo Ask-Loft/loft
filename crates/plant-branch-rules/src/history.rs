@@ -96,8 +96,8 @@ fn since(git: &Git, dir: &Path, bases: &[String]) -> Result<String, BaseRefusal>
     let mut first = None;
     for base in bases {
         match base_commit(git, dir, base) {
-            Err(BaseRefusal::UnknownBase(_)) => {
-                first.get_or_insert(BaseRefusal::UnknownBase(base.clone()));
+            Err(refusal @ BaseRefusal::UnknownBase(_)) => {
+                first.get_or_insert(refusal);
             }
             found => return found,
         }

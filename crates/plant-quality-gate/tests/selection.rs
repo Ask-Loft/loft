@@ -15,7 +15,7 @@ const CRATES: &[&str] = &[
 
 /// The commands the gate plans for a focused run after `paths` changed, and its notes.
 fn focused(name: &str, paths: &[&str]) -> (Vec<String>, String) {
-    Workspace::new(name, CRATES).focused(paths, None)
+    Workspace::new(name, CRATES).focused(paths)
 }
 
 /// The test step's command among `commands`, if the run makes it.
@@ -101,7 +101,7 @@ fn a_changed_path_in_a_crate_that_the_workspace_does_not_list_selects_every_test
         "[package]\nname = \"outside\"\n",
     )
     .unwrap();
-    let (commands, _) = workspace.focused(&["crates/outside/src/lib.rs"], None);
+    let (commands, _) = workspace.focused(&["crates/outside/src/lib.rs"]);
     assert_eq!(tests(&commands), Some("cargo nextest run --workspace"));
 }
 

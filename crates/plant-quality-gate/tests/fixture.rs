@@ -10,11 +10,10 @@ use std::process::{self, Command, Output};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use loft_ports::git::Git;
-use plant_quality_gate::Group;
 use plant_quality_gate::plan::plan;
 use plant_quality_gate::steps::{Need, STEPS};
 use software_plant::toolchain::{InstalledToolchain, ToolReply};
-use software_plant::{GitScenario, Installed, ToolchainScenario, git_executable};
+use software_plant::{GitScenario, Installed, ToolchainScenario};
 
 /// The directory of the page's tests, whose installed packages its steps need.
 pub const PAGE_TESTS: &str = "crates/loft-cli/yard-page-tests";
@@ -107,11 +106,7 @@ impl Drop for Scratch {
 /// The git simulator scripted with `scenario`, its files kept in `dir`.
 pub fn simulated(scenario: &GitScenario, dir: &Path) -> Git {
     let installed = scenario.install(dir);
-    Git::from_command(move || {
-        let mut command = Command::new(git_executable());
-        installed.apply(&mut command);
-        command
-    })
+    Git::from_command(move || installed.git())
 }
 
 /// Writes at `root` a workspace manifest whose members are `names`, and a crate directory with
@@ -152,11 +147,10 @@ impl Workspace {
         self.0.path()
     }
 
-    /// The commands of a focused run after `paths` changed, running the tests of `group`, and
-    /// its notes, one per line.
-    pub fn focused(&self, paths: &[&str], group: Option<Group>) -> (Vec<String>, String) {
+    /// The commands of a focused run after `paths` changed, and its notes, one per line.
+    pub fn focused(&self, paths: &[&str]) -> (Vec<String>, String) {
         let changed: BTreeSet<String> = paths.iter().map(|path| (*path).to_owned()).collect();
-        let plan = plan(self.root(), Some(&changed), group);
+        let plan = plan(self.root(), Some(&changed), None);
         (plan.commands(), plan.notes().join("\n"))
     }
 }
