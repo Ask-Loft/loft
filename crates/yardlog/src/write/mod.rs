@@ -277,6 +277,7 @@ impl Plan {
                 markdown: approval.markdown.clone(),
                 gate: approval.gate.clone(),
                 intent: approval.intent.over(None),
+                answer: approval.answer.over(None),
             }),
             Request::Task { task, .. } => Body::Task(task.clone()),
             Request::Plan(plan) => Body::Plan(plan.clone()),

@@ -2,6 +2,7 @@
 //! kind's fields. Reading a batch checks each block against its kind alone; the rules that
 //! need Yard Log are applied when the batch is written.
 
+mod answer;
 mod assembly;
 mod fields;
 mod intent;
@@ -16,6 +17,7 @@ use crate::record::body::{
 use crate::record::keys::{Handle, Key};
 use crate::record::line::GateId;
 
+pub use answer::AnswerInput;
 pub use assembly::{IssueInput, Taker};
 pub use fields::Fault;
 use fields::Fields;
@@ -42,6 +44,8 @@ pub struct ApprovalInput {
     pub gate: Option<GateId>,
     /// What an Assembly's intent holds beside its words.
     pub intent: IntentInput,
+    /// How a spec diff answers the intent, in place of Markdown.
+    pub answer: AnswerInput,
 }
 
 /// What a block of a batch asks to be written.
@@ -216,9 +220,10 @@ fn request(kind: Kind, fields: &mut Fields<'_>) -> Request {
         }
         Kind::Approval => Request::Approval(ApprovalInput {
             title: fields.text("title"),
-            markdown: fields.markdown("markdown"),
+            markdown: fields.markdown_unless_answered(),
             gate: fields.gate(),
             intent: fields.intent(),
+            answer: fields.answer(),
         }),
         Kind::Decision => Request::Decision {
             title: fields.text("title"),

@@ -1,6 +1,7 @@
 //! What one version of a block holds, for each of the eight kinds.
 
 use crate::actor::act::Time;
+use crate::record::answer::Answer;
 use crate::record::datum::Datum;
 use crate::record::intent::Intent;
 use crate::record::keys::{BlockKey, Key, RunKey};
@@ -219,6 +220,8 @@ pub struct Approval {
     pub gate: Option<GateId>,
     /// What an Assembly's intent holds beside its words.
     pub intent: Intent,
+    /// How an Assembly's spec diff answers the intent, in place of Markdown.
+    pub answer: Answer,
 }
 
 /// A decision's fields; its number belongs to the block, which keeps it through every version.

@@ -7,8 +7,8 @@ use serde_json::{Value, json};
 
 use super::specify::{SHARE, STORE_A_SHELF, STORE_A_SHELF_KEY};
 use super::{
-    ASK_AT_ORDER, approve, assembly, building, commit, gated, planned, specified, specifying,
-    started, started_with, work,
+    ASK_AT_ORDER, answering, approve, assembly, building, commit, gated, planned, specified,
+    specifying, started, started_with, work,
 };
 use crate::common::served::Served;
 use crate::common::snapshot::snapshot;
@@ -409,8 +409,7 @@ fn the_figures_give_each_return_and_each_approved_spec_diff_with_what_it_grew_by
     let again = json!([
         {"id": "view-again", "kind": "loft", "stage": "specify", "view": "spec-change",
          "after": "view"},
-        {"id": "spec", "kind": "approval", "stage": "specify", "title": "spec",
-         "markdown": "Agreed, with the shelf file retired.", "gate": "spec-approved"}
+        answering("spec")
     ]);
     let sent = yard.write("s1", &again.to_string(), &["--send"]);
     assert_eq!(sent["outcome"], "written", "{sent}");

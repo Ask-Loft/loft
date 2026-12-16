@@ -66,7 +66,11 @@ fn a_block_that_serves_a_gate_with_blank_text_is_refused() {
         ("ship", "ship-approved"),
     ] {
         for blank in ["", " \n\t"] {
-            let found = refused(&started(), &json!([gated("a", stage, gate, blank)]));
+            let mut block = gated("a", stage, gate, blank);
+            // A spec diff holds words until an intent whose aims it answers is agreed.
+            block["markdown"] = json!(blank);
+            block.as_object_mut().unwrap().remove("answers");
+            let found = refused(&started(), &json!([block]));
             assert!(says(&found, "markdown", "is blank"), "{gate}: {found:?}");
             assert!(says(&found, "markdown", gate), "{gate}: {found:?}");
         }

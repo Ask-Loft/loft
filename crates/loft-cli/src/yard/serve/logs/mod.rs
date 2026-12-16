@@ -22,7 +22,7 @@ use super::events::Sessions;
 use super::http::Response;
 use crate::json;
 use crate::yard::args::{Beyond, Runner};
-use crate::yard::branch::Branch;
+use crate::yard::branch::{Branch, log_of};
 use crate::yard::caller::{Caller, Continuations};
 use crate::yard::commands::answer::{OUTCOME, PARTLY, Recorded, answer_input, record};
 use crate::yard::commands::consultation;
@@ -32,7 +32,7 @@ use crate::yard::commands::read::{
 use crate::yard::failure::Failure;
 use crate::yard::page::render_log::Selection;
 use crate::yard::page::served::is_served;
-use crate::yard::page::{sessions, views};
+use crate::yard::page::{render_spec_diff, sessions};
 use crate::yard::session::session_files;
 
 const ANSWER_SCHEMA: &str = "loft-yard-answer/1";
@@ -162,9 +162,11 @@ fn shown_with_versions(branch: &Branch, held: Held, inherited: bool) -> Result<V
         Held::Log(log) => token_sums::placing::Layout::of(log),
         Held::Newer(_) | Held::Absent => token_sums::placing::Layout::default(),
     };
-    let named = named_nodes(&held);
+    // The nodes are read from what is held, which the read then takes.
+    let nodes = named_nodes(&held)
+        .and_then(|keys| render_spec_diff::around(log_of(&held)?, branch.tree(), &keys));
     let mut fields = shown(branch, held, &selection, &continuations)?.0;
-    if let Some(nodes) = named.and_then(|keys| views::around(branch.tree(), &keys)) {
+    if let Some(nodes) = nodes {
         fields["yardLog"]["assembly"]["nodes"] = nodes;
     }
     markdown::render_document(&mut fields);

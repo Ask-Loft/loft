@@ -22,7 +22,7 @@ pub(super) fn read(fields: &mut Fields<'_>) -> Read<Intent> {
 }
 
 /// The list `name`, where it holds any: each item's words as `what`, and its reason.
-fn write_reasoned(
+pub(super) fn write_reasoned(
     fields: &mut Vec<Field>,
     name: &'static str,
     what: &'static str,
@@ -41,7 +41,7 @@ fn write_reasoned(
     fields.push((name, Out::Sequence(items)));
 }
 
-fn read_reasoned(
+pub(super) fn read_reasoned(
     fields: &mut Fields<'_>,
     name: &'static str,
     what: &'static str,
