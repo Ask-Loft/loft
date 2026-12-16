@@ -48063,6 +48063,12 @@ links:
       - file: "crates/yardlog-store/tests/outbox_sessions.rs"
         name: "a_rewrite_while_connected_mode_is_off_puts_no_entry"
         body: aebc66f2eddf6f9519b6df8d41c97baae0e99d71618edb47e32d7bdd168cfd18
+  - node: 01a27f0c-120e-74c3-a42e-55811d88e8e2
+    reviewed: 064a6fac2662f7ecae1079918ca35f21e45d7795b467663ac19af0e8b91fe6c0
+    tests:
+      - file: "crates/yardlog-store/tests/outbox_sessions.rs"
+        name: "a_rewrite_whose_yard_log_s_root_does_not_read_is_saved_and_warns_and_puts_no_entry"
+        body: 112dadd340998ead0d84caf919a2cd0c03c313330e878eff2fd7dceba8d56837
   - node: 01a27ee2-e30a-76ff-9674-d270a0ad0a8e
     reviewed: 687f6ce2af6350d843e76d86590280a71d562524e7e510b5b72c06444aee1fa2
     tests:

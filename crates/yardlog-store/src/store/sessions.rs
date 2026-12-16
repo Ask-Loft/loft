@@ -79,29 +79,28 @@ impl YardStore {
             self.write_session(file, session, bytes)?;
         }
         let _locked = self.locked()?;
-        // Changed by no write of Yard Log, the file is sent from here, as a write sends its own:
-        // to the Yard Log whose root is read before the rewrite is saved.
-        let sending = match &self.outbox {
-            Some(outbox) => self
-                .root_unlocked()?
-                .and_then(Result::ok)
-                .map(|root| (outbox, root.key)),
-            None => None,
-        };
+        // Changed by no write of Yard Log, the file is sent from here, as a write sends its own,
+        // to the Yard Log whose root is read before the rewrite is saved. A root that does not
+        // read leaves the rewrite as it is without connected mode, and the file unsent.
+        let root = self.outbox.as_ref().map(|_| self.root_unlocked());
         let mut changes = Changes::default();
         changes
             .write
             .insert(self.folder_file(file, session), bytes.to_vec());
         self.journal().save(&changes)?;
-        let Some((outbox, yard_log)) = sending else {
+        let (Some(outbox), Some(root)) = (&self.outbox, root) else {
             return Ok(None);
+        };
+        let Ok(Some(Ok(root))) = root else {
+            let unread = format!("of {} (Yard Log's root does not read)", file.name(session));
+            return Ok(outbox.warning(&[unread]));
         };
         let saved = SavedFile {
             kind: file,
             session: session.to_owned(),
             bytes: bytes.to_vec(),
         };
-        let (_, left_out) = outbox.put_sessions(yard_log, &[saved]);
+        let (_, left_out) = outbox.put_sessions(root.key, &[saved]);
         Ok(outbox.warning(&left_out))
     }
 
