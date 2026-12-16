@@ -8,7 +8,7 @@ body: |
 
   Each version gets a key of its own when the write is saved, and keys grow with time, so the newest version of a file is the one with the greatest key. Yard Server keeps each version by its key, as it keeps a block's, and reads a session file as its newest version. The order rests on the machine's clock, as the order of the versions of blocks does.
 
-  A session file that a merge brings into Yard Log's folder is not saved by a write and waits, with the versions a merge brings in, for the history sync of a later wave. A totals file that `loft yard upgrade` rewrites, in a new format and with the counts it corrects, is changed by no write of Yard Log, so the rewrite puts its new version itself; on Yard Server it takes the place of the one before, as a later write's version does.
+  A session file that a merge brings into Yard Log's folder is not saved by a write and waits, with the versions a merge brings in, for the history sync of a later wave. A totals file that `loft yard upgrade` rewrites, in a new format and with the counts it corrects, is changed by no write of Yard Log, so the rewrite puts its new version itself; on Yard Server it takes the place of the one before, as a later write's version does. Only the Yard Log of the branch the worktree is on sends so: another branch's Yard Log in the worktree came with a merge or a branch cut from it, its files may be older than its own worktree's, and they wait for the history sync.
 
   A batch of versions carries at most 1 MiB, and Yard Server refuses a larger one for good. A version of a session file that would not fit a batch of its own is left out of the outbox with a warning, rather than refused and moved aside at each write while the file only grows; Yard Server keeps the last version that fit.
 
@@ -103,6 +103,8 @@ requirements:
         name: "A totals file whose text the upgrade would not change is not rewritten and puts no entry."
       - key: 01a27ee2-e30a-76ff-9674-d26e83dba693
         name: "A rewrite while connected mode is off puts no entry."
+      - key: 01a27f26-ba4e-710f-8ff8-0ec07716afd9
+        name: "A totals file the upgrade rewrites in the Yard Log of a branch other than the one the worktree is on puts no entry."
       - key: 01a27f0c-120e-74c3-a42e-55811d88e8e2
         name: "A rewrite whose Yard Log's root does not read is saved as it is without connected mode, puts no entry and names the file in a warning."
   - key: 01a27ee2-e30a-76ff-9674-d26f01dc7e63
