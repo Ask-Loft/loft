@@ -8,7 +8,7 @@
 import { h } from '../../dom.js';
 import { count, ms } from '../../format.js';
 import * as kept from '../../drawing/kept.js';
-import { icon } from '../../activity/blocks.js';
+import { icon } from '../../drawing/icons.js';
 import { named } from '../../loft/index.js';
 import { specDiffShown, specDiffVersion } from '../records.js';
 import { segmentBar, segmentKey } from './bar.js';

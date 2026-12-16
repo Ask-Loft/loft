@@ -12,7 +12,7 @@ import * as kept from '../../../yard-page/drawing/kept.js';
 import * as prefs from '../../../yard-page/prefs.js';
 import { drawAll } from '../../../yard-page/diagrams/diagrams.js';
 import { h } from '../../../yard-page/dom.js';
-import { assemblyHead } from '../../../yard-page/assembly/head.js';
+import { assemblyHead } from '../../../yard-page/assembly/head/head.js';
 import { change } from '../../../yard-page/answers/question-form.js';
 import { logView } from '../../../yard-page/activity/log.js';
 import { repaint } from '../../../yard-page/drawing/repaint.js';

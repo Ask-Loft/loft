@@ -74,12 +74,14 @@ test('the intent stands agreed above the record with its rejected version, and t
   await expect(waitingModal(page)).toBeHidden();
 });
 
-test("a cycle's head says how it ended, and its tokens open the costs at that cycle, marked in view through a reload", async ({ page }) => {
+test("a station's record says how its cycle ended, and the cycle's tokens open the costs at that cycle, marked in view through a reload", async ({ page }) => {
   await page.goto(at('order'));
-  const head = page.locator('.cycle-head');
-  await expect(head.locator('.cycle-facts')).toContainText('Ended as intent-agreed passed by ');
-  await expect(head.locator('.cycle-tokens')).toContainText('Tokens: 1 input, 1 cache read, 1 cache write, 1 output');
-  await head.getByRole('button', { name: 'See the costs' }).click();
+  await expect(page.locator('.cycle-head .cycle-facts')).toContainText('Ended as intent-agreed passed by ');
+  const tokens = page.locator('.cycle-tokens');
+  await expect(tokens.locator('.figure')).toHaveText('4');
+  await tokens.hover();
+  await expect(tokens.locator('.head-tip')).toHaveText('Tokens1 input1 cache read1 cache write1 output');
+  await tokens.click();
   const costs = page.locator('#costs');
   await expect(costs).toBeVisible();
   const picked = costs.locator('tr.is-picked');
@@ -200,7 +202,7 @@ test('at the width of a phone, the record and the costs fit the window and the p
   await page.getByRole('button', { name: 'Fold the sidebar' }).click();
   await expect(page.locator('.cycle-head')).toBeVisible();
   expect(await scrollsSideways(page)).toBe(false);
-  await page.locator('.cycle-head').getByRole('button', { name: 'See the costs' }).click();
+  await page.locator('.cycle-tokens').click();
   await expect(page.locator('#costs')).toBeVisible();
   expect(await scrollsSideways(page)).toBe(false);
 });

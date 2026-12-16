@@ -12,7 +12,7 @@ import { count, when, who } from '../format.js';
 import * as kept from '../drawing/kept.js';
 import { decidedVersions } from '../activity/yard-log.js';
 import { decisionBar } from '../activity/decision-bar.js';
-import { icon } from '../activity/blocks.js';
+import { icon } from '../drawing/icons.js';
 import { gatedBlock, sentOf, specDiffShown, specDiffVersion, standingOf } from './records.js';
 import { loftView, named, tag } from '../loft/index.js';
 

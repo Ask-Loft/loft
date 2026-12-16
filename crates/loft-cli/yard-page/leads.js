@@ -91,7 +91,10 @@ export function leadsOf({ log, shown, draw, again }) {
     },
     /** @param {string} cycle */
     onCycle: (cycle) => void go({ cycle }),
-    /** A cycle's tokens lead to the Assembly's costs, opened at that cycle. @param {string} cycle */
+    /**
+     * Tokens lead to the Assembly's costs: a cycle's opened at that cycle, the Assembly's at none.
+     * @param {string} [cycle]
+     */
     onCosts: (cycle) => {
       prefs.set('view', 'tokens');
       go({ cycle });

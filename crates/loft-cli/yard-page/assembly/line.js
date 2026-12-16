@@ -5,11 +5,13 @@
 // marked as the current one; picking a station shows its record below the line.
 
 import { h } from '../dom.js';
+import { icon } from '../drawing/icons.js';
 import { count, length, when, who } from '../format.js';
 
 /**
  * @typedef {import('./assembly.js').Station} Station
  * @typedef {import('./assembly.js').Gate} Gate
+ * @typedef {import('./assembly.js').Working} Working
  */
 
 /**
@@ -19,6 +21,33 @@ import { count, length, when, who } from '../format.js';
 export function stationWords(station) {
   if (station.state === 'done') return station.took === undefined ? 'done' : `done in ${length(station.took)}`;
   return station.state;
+}
+
+/** No agent at work, as where nothing is known of them. */
+const IDLE = { turn: false, subagent: false };
+
+/**
+ * Where a station stands, as its tile and the title of its record show it. At work it is a
+ * spinner, which turns while an agent works; waiting on the person it is an icon of a person,
+ * beside a turning spinner while a subagent works on. Each icon's words are its title, and what a
+ * reader is given.
+ * @param {Station} station
+ * @param {Working} [working]
+ */
+export function stationState(station, working = IDLE) {
+  const words = stationWords(station);
+  const waits = station.state === 'waits on you';
+  const draws = waits || station.state === 'at work';
+  // A turn is held open while it waits on the person, so only a subagent works on then.
+  const turns = draws && (working.subagent || (working.turn && !waits));
+  const told = waits ? (turns ? 'Waits on you, while a subagent works on' : 'Waits on you') : turns ? 'At work' : 'At work, with no agent running now';
+  return h(
+    'span',
+    { class: ['station-state', `state--${station.state.replaceAll(' ', '-')}`, turns ? 'is-turning' : null], title: draws ? told : null },
+    waits ? icon('person') : null,
+    draws && (turns || !waits) ? icon('working') : null,
+    draws ? h('span', { class: 'sr-only' }, words) : words,
+  );
 }
 
 /**
@@ -77,8 +106,9 @@ function returnsTo(station, titles) {
  * @param {boolean} shown
  * @param {Map<string, string>} titles
  * @param {(station: string) => void} onPick
+ * @param {Working} [working]
  */
-function stationMark(station, shown, titles, onPick) {
+function stationMark(station, shown, titles, onPick, working) {
   return h(
     'li',
     { class: ['line-station', `status--${station.state.replaceAll(' ', '-')}`, station.current ? 'is-current' : null] },
@@ -92,7 +122,7 @@ function stationMark(station, shown, titles, onPick) {
         onclick: () => onPick(station.id),
       },
       h('span', { class: 'station-title' }, station.title),
-      h('span', { class: 'station-state' }, stationWords(station)),
+      stationState(station, working),
       station.cycles.length > 1 ? h('span', { class: 'station-cycles' }, count(station.cycles.length, 'cycle')) : null,
       returnsTo(station, titles),
     ),
@@ -104,8 +134,9 @@ function stationMark(station, shown, titles, onPick) {
  * @param {Station[]} stations
  * @param {string} shown
  * @param {(station: string) => void} onPick
+ * @param {Working} [working] whether an agent works on the Assembly now
  */
-export function assemblyLine(stations, shown, onPick) {
+export function assemblyLine(stations, shown, onPick, working) {
   const titles = new Map(stations.map((station) => [station.id, station.title]));
   return h(
     'nav',
@@ -115,7 +146,7 @@ export function assemblyLine(stations, shown, onPick) {
       { parts: true },
       stations.flatMap((station) => [
         gateMark(station.opens, 'opens'),
-        stationMark(station, station.id === shown, titles, onPick),
+        stationMark(station, station.id === shown, titles, onPick, working),
         gateMark(station.ends, 'ends'),
       ]),
     ),

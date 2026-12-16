@@ -14,7 +14,7 @@ import {
   controlsOf,
   stationsOf,
 } from '../../../yard-page/assembly/assembly.js';
-import { assemblyHead } from '../../../yard-page/assembly/head.js';
+import { assemblyHead } from '../../../yard-page/assembly/head/head.js';
 import { assemblyLine } from '../../../yard-page/assembly/line.js';
 import { assemblyView } from '../../../yard-page/assembly/record.js';
 import { listedAssembly } from '../../../yard-page/shell/listing.js';
@@ -260,6 +260,28 @@ test("the Assembly's own station reads as waiting on the person or paused, and a
   assert.equal(paused.querySelector('.line-station.is-current .station-state').textContent, 'paused');
 });
 
+test('a station at work is a spinner that turns only while an agent works, and one that waits on the person an icon of a person', () => {
+  const session = { session: 's1', stopped: false, turns: [{ started: 'a' }], subagents: [{ started: 'a', ended: 'b' }] };
+  const idle = { ...session, turns: [{ started: 'a', ended: 'b' }] };
+  const subagent = { ...session, subagents: [{ started: 'a' }] };
+  const drawn = (state, activity) => {
+    const assembly = sentBack({ state });
+    const view = assemblyView({ ...logOf(assembly), activity }, assembly, context());
+    const [tile, title] = ['.line-station.is-current .station-state', '.station-record-title .station-state'].map((at) => {
+      const each = view.querySelector(at);
+      return [[...each.querySelectorAll('.icon')].map((icon) => icon.getAttribute('class').split('--')[1]), each.classList.contains('is-turning'), each.title, each.querySelector('.sr-only').textContent];
+    });
+    assert.deepEqual(tile, title, 'the tile and the title alike');
+    return tile;
+  };
+  assert.deepEqual(drawn('at work', [session]), [['working'], true, 'At work', 'at work']);
+  assert.deepEqual(drawn('at work', [idle]), [['working'], false, 'At work, with no agent running now', 'at work']);
+  assert.equal(drawn('at work', [{ ...session, stopped: true }])[1], false, 'a session that stopped in its turn works no more');
+  assert.equal(drawn('at work', [{ ...idle, subagents: [{ started: 'a' }] }])[1], true, 'a subagent works on after the turn');
+  assert.deepEqual(drawn('waits on you', [session]), [['person'], false, 'Waits on you', 'waits on you'], 'a turn held open to wait is no work');
+  assert.deepEqual(drawn('waits on you', [subagent]), [['person', 'working'], true, 'Waits on you, while a subagent works on', 'waits on you']);
+});
+
 test("picking a station calls back with its id, and the station shown is marked as pressed", () => {
   const picked = [];
   const rail = assemblyLine(stationsOf(sentBack()), 'order', (id) => picked.push(id));
@@ -279,7 +301,7 @@ test("the view opens on the Assembly's station, offering each of its cycles and 
     ['Cycle 1', 'false'],
     ['Cycle 2', 'true'],
   ]);
-  assert.doesNotMatch(record.querySelector('.cycle-facts').textContent, /ended/i);
+  assert.ok(!record.querySelector('.cycle-facts'), 'a cycle under way has no ending to tell');
   const stages = [...record.querySelectorAll('.station-column .column-stage')].map((each) => each.id);
   assert.deepEqual(stages, ['block-specify'], 'only the stages of the station shown');
 });

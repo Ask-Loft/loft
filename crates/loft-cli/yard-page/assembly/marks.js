@@ -6,7 +6,8 @@
 // and each note they hold, folded to its title.
 
 import { h } from '../dom.js';
-import { icon, noteFold } from '../activity/blocks.js';
+import { noteFold } from '../activity/blocks.js';
+import { icon } from '../drawing/icons.js';
 import { count, hostName, length, ms, when, who } from '../format.js';
 import { subagentName } from '../agents.js';
 import { stationTitles } from './assembly.js';

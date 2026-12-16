@@ -1,13 +1,15 @@
 // A question as the person answers it, in the panel of what waits and in an Assembly's station
 // record alike: its head, whose control beside the state clears the choice; its options as cards
-// to choose; and beneath them the person's own words, behind a link that opens their field, with
-// a control beside the field that cancels them. What the person chooses and types is kept in this
-// browser until it is sent, and every form drawn of the same submission shows it at once.
+// to choose; and beneath them, on a line of its own as wide as they are, the field of the person's
+// own words, faint until the person points at it, types in it or has chosen what it holds. What
+// the person chooses and types is kept in this browser until it is sent, and every form drawn of
+// the same submission shows it at once.
 
 import { h, html, markdown } from '../dom.js';
 import { getJson, setJson } from '../prefs.js';
-import { chosenState, optionCard, optionGrid, questionHead } from './question-card.js';
-import { answerOf, cancelOwnWords, choose, chooseOwnWords, clear, isAnswered, openOwnWords, ownWordsOpen, say } from './answers.js';
+import { icon } from '../drawing/icons.js';
+import { chosenState, optionCard, optionGrid, questionHead, stateMark } from './question-card.js';
+import { answerOf, choose, chooseOwnWords, clear, isAnswered, say } from './answers.js';
 
 /**
  * Where a form is drawn: in the panel of what waits, or in the record the page shows.
@@ -95,12 +97,18 @@ export function questionForm(block, key, scope) {
   const edit = (/** @type {(draft: any) => any} */ next) => change(key, next(draftOf(key)));
   const chosen = chosenCount(body, answer);
   const clearing = /** @type {HTMLButtonElement} */ (
-    h('button', { type: 'button', class: 'clear-choice', disabled: !chosen, onclick: () => edit((draft) => clear(draft, block)) }, 'Clear')
+    h(
+      'button',
+      { type: 'button', class: 'clear-choice', title: 'Clear the choice', disabled: !chosen, onclick: () => edit((draft) => clear(draft, block)) },
+      icon('cross'),
+      h('span', { class: 'sr-only' }, 'Clear'),
+    )
   );
   const head = questionHead(body, { id: `${prefix}prompt-${block.id}`, state: chosenState(chosen, body.multiple), tone: chosen ? 'chosen' : undefined, after: clearing });
   const state = /** @type {HTMLElement} */ (head.querySelector('.question-state'));
   const cards = body.options.map((/** @type {any} */ option, /** @type {number} */ index) =>
     optionCard('label', { class: 'choice', for: `${name}-${index}` }, {
+      index,
       recommended: option.recommended,
       before: h('input', {
         type,
@@ -115,7 +123,7 @@ export function questionForm(block, key, scope) {
       after: [markdown(option.detailHtml, option.detail, 'choice-detail')],
     }),
   );
-  const own = ownWords(block, prefix, name, type, edit);
+  const own = ownWords(block, prefix, edit);
   const fieldset = h(
     'fieldset',
     {
@@ -134,7 +142,9 @@ export function questionForm(block, key, scope) {
       /** @type {HTMLInputElement} */ (fieldset.querySelector(`#${name}-${index}`)).checked = now.labels.includes(option.label);
     });
     const count = chosenCount(body, now);
-    state.textContent = chosenState(count, body.multiple);
+    const words = chosenState(count, body.multiple);
+    state.title = words;
+    state.replaceChildren(...stateMark(words, count ? 'chosen' : undefined));
     state.classList.toggle('question-state--chosen', count > 0);
     clearing.disabled = !count;
     own.sync(now);
@@ -146,45 +156,31 @@ export function questionForm(block, key, scope) {
 }
 
 /**
- * The person's own words beneath a question's options: a link that opens their field, and the
- * field with its own selection control, labeled, its text and a control that cancels them. The
- * text is kept while they are not selected.
+ * The field of the person's own words beneath a question's options. Typing in it chooses them, and
+ * so does a press on the words it kept while an option was chosen; with no text it chooses nothing.
  * @param {import('../activity/yard-log.js').Block} block
  * @param {string} prefix
- * @param {string} name the name of the question's options' controls
- * @param {string} type `radio` or `checkbox`
  * @param {(next: (draft: any) => any) => void} edit
  */
-function ownWords(block, prefix, name, type, edit) {
-  const fieldId = `${prefix}own-${block.id}`;
-  const input = /** @type {HTMLInputElement} */ (
-    h('input', { id: `${name}-words`, name, class: 'option-input', type, onchange: () => edit((draft) => chooseOwnWords(draft, block)) })
-  );
+function ownWords(block, prefix, edit) {
   const words = /** @type {HTMLTextAreaElement} */ (
-    h('textarea', { id: `${prefix}words-${block.id}`, rows: 3, 'aria-label': 'Your answer', oninput: (/** @type {any} */ event) => edit((draft) => say(draft, block, event.target.value)) })
+    h('textarea', {
+      id: `${prefix}words-${block.id}`,
+      class: 'own-words',
+      rows: 1,
+      placeholder: 'Answer in your own words',
+      'aria-label': 'Answer in your own words',
+      oninput: (/** @type {any} */ event) => edit((draft) => say(draft, block, event.target.value)),
+      onclick: () => {
+        if (words.value.trim() && !words.classList.contains('is-chosen')) edit((draft) => chooseOwnWords(draft, block));
+      },
+    })
   );
-  const opener = /** @type {HTMLButtonElement} */ (
-    h('button', { type: 'button', class: 'link own-words-open', 'aria-controls': fieldId, 'aria-expanded': 'false', onclick: () => { edit((draft) => openOwnWords(draft, block)); words.focus(); } }, 'Answer in your own words')
-  );
-  const field = h(
-    'div',
-    { class: 'own-words-field', id: fieldId },
-    h('label', { class: 'choice own-words-choice', for: `${name}-words` }, input, h('span', { class: 'choice-label', id: `${name}-words-label` }, 'In your own words')),
-    words,
-    h('button', { type: 'button', class: 'link own-words-cancel', onclick: () => edit((draft) => cancelOwnWords(draft, block)) }, 'Cancel'),
-  );
-  const node = h('div', { class: 'own-words' }, opener, field);
   /** @param {import('./answers.js').Answer} answer */
   const sync = (answer) => {
-    const open = ownWordsOpen(answer);
-    input.checked = answer.ownWordsSelected === true;
     // The text the person is typing is theirs; only a change made elsewhere is written over it.
     if (words.value !== (answer.words ?? '')) words.value = answer.words ?? '';
-    field.hidden = !open;
-    opener.hidden = open;
-    opener.setAttribute('aria-expanded', open ? 'true' : 'false');
-    node.classList.toggle('is-open', open);
-    node.classList.toggle('is-chosen', answer.ownWordsSelected === true);
+    words.classList.toggle('is-chosen', answer.ownWordsSelected === true);
   };
-  return { node, sync };
+  return { node: words, sync };
 }
