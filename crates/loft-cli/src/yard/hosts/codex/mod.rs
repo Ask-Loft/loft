@@ -103,31 +103,29 @@ fn serve(
     socket: Option<&PathBuf>,
 ) -> Result<Value> {
     let agent = hook.named_agent();
-    let acts = uses_loft::of(std::path::Path::new(hook.dir()), Some(&agent));
-    let asks = matches!(acts, Acts::Waits(_)) && asks(hook);
-    if asks || matches!(acts, Acts::On(_)) {
-        if watching {
-            // Codex runs the watch and the hook of one prompt at once, and the hook alone records
-            // that the session asked, so that each of them hears the prompt as the one that asks.
-            return watch::run(hook, port, socket);
-        }
-        if asks {
+    let waits = match uses_loft::of(std::path::Path::new(hook.dir()), Some(&agent)) {
+        Acts::On(_) if watching => return watch::run(hook, port, socket),
+        Acts::On(_) => return handle(hook, port, false),
+        // Codex runs the watch and the hook of one prompt at once, and the hook alone records that
+        // the session asked, so that each of them hears the prompt as the one that asks.
+        Acts::Waits(_) if asks(hook) && watching => return watch::run(hook, port, socket),
+        Acts::Waits(_) if asks(hook) => {
             let home = Home::from_env().ok_or("no machine home for Yard")?;
             let at = crate::yard::now().map_err(message)?;
             request::record(&home, &agent, at).map_err(message)?;
+            return handle(hook, port, true);
         }
-        return handle(hook, port, asks);
-    }
+        Acts::Waits(_) => true,
+        Acts::Off => false,
+    };
     if watching {
         return Ok(json!({}));
     }
     end_served(hook)?;
-    let told = matches!(acts, Acts::Waits(_)) && hook.kind() == translate::HookKind::SessionStart;
-    Ok(if told {
-        context::waiting(hook, ASKED_BY)
-    } else {
-        json!({})
-    })
+    if waits && hook.kind() == translate::HookKind::SessionStart {
+        return Ok(context::waiting(hook, ASKED_BY));
+    }
+    Ok(json!({}))
 }
 
 /// Whether `hook` is the person's prompt that names the `yard` skill, by which a session in which
