@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "loft-yard-write-2.json",
-  "title": "The result of `loft yard write --format json`, version 2: the blocks a batch wrote, or why it was refused",
+  "$id": "loft-yard-write-3.json",
+  "title": "The result of `loft yard write --format json`, version 3: the blocks a batch wrote, or why it was refused",
   "oneOf": [
     {
       "type": "object",
@@ -60,7 +60,7 @@
           "type": "string"
         },
         "schema": {
-          "const": "loft-yard-write/2"
+          "const": "loft-yard-write/3"
         },
         "outcome": {
           "const": "written"
@@ -116,7 +116,7 @@
           }
         },
         "schema": {
-          "const": "loft-yard-write/2"
+          "const": "loft-yard-write/3"
         },
         "outcome": {
           "const": "refused"
@@ -139,7 +139,7 @@
       ],
       "properties": {
         "schema": {
-          "const": "loft-yard-write/2"
+          "const": "loft-yard-write/3"
         },
         "outcome": {
           "const": "error"
@@ -386,6 +386,51 @@
         }
       }
     },
+    "gate": {
+      "description": "The gate of an Assembly a block serves, by the id its line gives it",
+      "type": "string"
+    },
+    "nodeKeys": {
+      "description": "Spec nodes, by their keys",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "assignee": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "host",
+        "session"
+      ],
+      "properties": {
+        "host": {
+          "type": "string",
+          "minLength": 1
+        },
+        "session": {
+          "type": "string",
+          "minLength": 1
+        },
+        "agent": {
+          "type": "string",
+          "minLength": 1
+        },
+        "agentType": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "dependentRequired": {
+        "agent": [
+          "agentType"
+        ],
+        "agentType": [
+          "agent"
+        ]
+      }
+    },
     "body": {
       "oneOf": [
         {
@@ -410,6 +455,17 @@
                 "done",
                 "dropped"
               ]
+            },
+            "station": {
+              "description": "An Assembly's stage's station, by the id its line gives it",
+              "type": "string"
+            },
+            "checks": {
+              "description": "The check commands declared for a stage of Build or QA, each as its command line",
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
             }
           }
         },
@@ -472,6 +528,35 @@
             },
             "ownWords": {
               "type": "boolean"
+            },
+            "roles": {
+              "description": "The roles responsible for the question; everything goes to the person",
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "issue": {
+              "description": "What an issue of an Assembly's QA stands on: a run, a finding of a `findings` view, or a review's finding in its own words",
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "run": {
+                  "type": "string"
+                },
+                "view": {
+                  "type": "string"
+                },
+                "rule": {
+                  "type": "string"
+                },
+                "node": {
+                  "type": "string"
+                },
+                "review": {
+                  "type": "string"
+                }
+              }
             }
           }
         },
@@ -479,15 +564,148 @@
           "type": "object",
           "additionalProperties": false,
           "required": [
-            "title",
-            "markdown"
+            "title"
+          ],
+          "anyOf": [
+            {
+              "required": [
+                "markdown"
+              ]
+            },
+            {
+              "required": [
+                "answers"
+              ]
+            },
+            {
+              "required": [
+                "open"
+              ]
+            }
           ],
           "properties": {
             "title": {
               "type": "string"
             },
             "markdown": {
+              "description": "None where a spec diff's answer stands in its place",
               "type": "string"
+            },
+            "gate": {
+              "$ref": "#/$defs/gate"
+            },
+            "aims": {
+              "description": "An intent's aims, each with its reason",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "number",
+                  "aim"
+                ],
+                "properties": {
+                  "number": {
+                    "description": "The number of the point of the intent",
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "aim": {
+                    "type": "string"
+                  },
+                  "because": {
+                    "description": "Why; a draft may leave it out",
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "keeps": {
+              "description": "What the work keeps as it is",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "number",
+                  "what"
+                ],
+                "properties": {
+                  "number": {
+                    "description": "The number of the point of the intent",
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "what": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "leavesOut": {
+              "description": "What the work leaves out, each with its reason",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "what"
+                ],
+                "properties": {
+                  "what": {
+                    "type": "string"
+                  },
+                  "because": {
+                    "description": "Why; a draft may leave it out",
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "answers": {
+              "description": "For each point of the intent, by its number, the spec nodes that meet it",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "to",
+                  "metBy"
+                ],
+                "properties": {
+                  "to": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "metBy": {
+                    "$ref": "#/$defs/nodeKeys"
+                  },
+                  "because": {
+                    "description": "How the nodes meet the point, or why none does",
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "open": {
+              "description": "What a spec diff leaves open on purpose, each with its reason",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "what"
+                ],
+                "properties": {
+                  "what": {
+                    "type": "string"
+                  },
+                  "because": {
+                    "description": "Why; a draft may leave it out",
+                    "type": "string"
+                  }
+                }
+              }
             }
           }
         },
@@ -507,6 +725,37 @@
             },
             "question": {
               "type": "string"
+            },
+            "takenBy": {
+              "description": "Who took a decision of an Assembly: the person, or the agent with the model it ran on",
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "email": {
+                  "type": "string"
+                },
+                "host": {
+                  "type": "string"
+                },
+                "session": {
+                  "type": "string"
+                },
+                "agent": {
+                  "type": "string"
+                },
+                "agentType": {
+                  "type": "string"
+                },
+                "model": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false
+            },
+            "bearsOn": {
+              "$ref": "#/$defs/nodeKeys"
             }
           }
         },
@@ -533,6 +782,10 @@
                 "dropped"
               ]
             },
+            "reason": {
+              "description": "Why the task was dropped, where that was given",
+              "type": "string"
+            },
             "type": {
               "description": "The task's type: `regular` work, or a `fix` the person asked for",
               "type": "string",
@@ -540,6 +793,20 @@
                 "regular",
                 "fix"
               ]
+            },
+            "assignee": {
+              "$ref": "#/$defs/assignee"
+            },
+            "serves": {
+              "$ref": "#/$defs/nodeKeys"
+            },
+            "closes": {
+              "description": "The key of the issue the task closes",
+              "type": "string"
+            },
+            "commit": {
+              "description": "The branch's head commit when the task was made done",
+              "type": "string"
             }
           }
         },
@@ -566,6 +833,9 @@
             },
             "preapprovesSpecEdits": {
               "type": "boolean"
+            },
+            "gate": {
+              "$ref": "#/$defs/gate"
             }
           }
         },
@@ -690,6 +960,10 @@
         },
         "reason": {
           "type": "string"
+        },
+        "station": {
+          "description": "Where a rejection of an Assembly's block sends it: the block's station or an earlier one",
+          "type": "string"
         }
       }
     },
@@ -786,6 +1060,32 @@
           "type": "array",
           "items": {
             "$ref": "#/$defs/block"
+          }
+        },
+        "executions": {
+          "description": "Execution attempts derived from task versions, closed on pause, completion or reassignment.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "started"
+            ],
+            "properties": {
+              "started": {
+                "type": "string"
+              },
+              "ended": {
+                "type": "string"
+              },
+              "assignee": {
+                "$ref": "#/$defs/assignee"
+              },
+              "by": {
+                "description": "The agent that worked in the execution: its assignee, or where it had none, the agent that made the task active.",
+                "$ref": "#/$defs/assignee"
+              }
+            }
           }
         }
       }

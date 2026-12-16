@@ -21,7 +21,7 @@ use crate::yard::page::render;
 use crate::yard::page::views::Views;
 use crate::yard::working_tree::{Follows, target, wrote};
 
-const SCHEMA: &str = "loft-yard-write/2";
+const SCHEMA: &str = "loft-yard-write/3";
 const OUTCOME: &str = "written";
 
 pub fn run(root: &Path, args: WriteArgs) -> Finished {
