@@ -80,12 +80,18 @@ uuid = { version = "1", features = ["serde", "v4", "v7"] }
 unsafe_code = "forbid"
 
 # Every link of a doc comment resolves, and no public doc links a private item: each lint that
-# rustdoc warns on by default fails `cargo doc`, which CI and the quality gate run.
+# rustdoc warns on by default, named so that one a later rustdoc adds stays a warning, fails
+# `cargo doc`, which CI and the quality gate run.
 [workspace.lints.rustdoc]
-all = { level = "deny", priority = -1 }
-missing_crate_level_docs = "allow"
-private_doc_tests = "allow"
-unescaped_backticks = "allow"
+bare_urls = "deny"
+broken_footnote = "deny"
+broken_intra_doc_links = "deny"
+invalid_codeblock_attributes = "deny"
+invalid_html_tags = "deny"
+invalid_rust_codeblocks = "deny"
+private_intra_doc_links = "deny"
+redundant_explicit_links = "deny"
+unused_footnote_definition = "deny"
 
 [workspace.lints.clippy]
 all = { level = "warn", priority = -1 }

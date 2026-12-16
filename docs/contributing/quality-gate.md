@@ -28,8 +28,8 @@ It then runs the page's tests and type check and the plugin's validation and tes
 step, then names each one that failed. `crates/plant-quality-gate/tests/ci.rs` keeps its steps
 equal to `.github/workflows/ci.yml`, so a step added to CI joins the gate in the same change.
 The docs build fails on a doc link that does not resolve or that a public item makes to a private
-one: the workspace's lints in `Cargo.toml` deny every rustdoc warning. nextest runs no doctests,
-and the crates have none. A doctest added later brings
+one: the workspace's lints in `Cargo.toml` deny each lint rustdoc warns on by default. nextest
+runs no doctests, and the crates have none. A doctest added later brings
 `cargo test --workspace --doc` into CI and the gate with it.
 
 The branch check, `plant-branch-rules`, reads the commits the branch adds since its merge base
