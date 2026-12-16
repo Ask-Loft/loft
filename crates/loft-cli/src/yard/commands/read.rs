@@ -201,7 +201,8 @@ fn pauses(held: &Held) -> Vec<(u64, Option<String>)> {
 }
 
 /// The keys of the spec nodes the tasks of the Assembly Yard Log holds serve, its decisions bear
-/// on and its spec diff's answer names; none for a plain Yard Log, nor where none names a node.
+/// on and its spec diff's answer names, and those beyond the intent; none for a plain Yard Log,
+/// nor where there is none.
 pub fn named_nodes(held: &Held) -> Option<BTreeSet<Key>> {
     let log = log_of(held).filter(|log| log.assembly().is_some())?;
     let keys: BTreeSet<Key> = log
@@ -212,6 +213,7 @@ pub fn named_nodes(held: &Held) -> Option<BTreeSet<Key>> {
             Body::Approval(approval) => answered::named(&approval.answer).collect(),
             _ => Vec::new(),
         })
+        .chain(render_spec_diff::beyond_the_intent(log))
         .collect();
     (!keys.is_empty()).then_some(keys)
 }

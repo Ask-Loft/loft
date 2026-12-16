@@ -7,4 +7,4 @@ The `approval` of `intent-agreed` takes `aims` with their reasons, `keeps` and `
 of `spec-approved` takes `answers` (`to`, `metBy`, `because`) and `open` in place of Markdown.
 `loft yard write` refuses an answer that leaves out a point, and a changed node that meets no point
 and that no decision bears on. `loft yard read` gives the points by their numbers and the nodes
-beyond the intent, and Specify's brief and the pane show them.
+beyond the intent, and Specify's brief, the pane and the page show them.
