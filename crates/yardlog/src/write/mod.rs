@@ -19,7 +19,7 @@ use crate::actor::act::{Act, Actor, Agent, Time};
 pub use crate::assembly::Facts;
 use crate::input::{Fault, Input, Request};
 use crate::log::{Block, Change, Happened, StageEntry, StageFile, Submission, Version, YardLog};
-use crate::record::body::{Body, Decision, Kind, Loft, Recorded};
+use crate::record::body::{Approval, Body, Decision, Kind, Loft, Recorded};
 use crate::record::datum::Datum;
 use crate::record::format::Format;
 use crate::record::keys::{BlockKey, Handle, SubmissionKey, VersionKey};
@@ -272,7 +272,12 @@ impl Plan {
             Request::Stage(stage) => Body::Stage(stage.clone()),
             Request::Note(note) => Body::Note(note.clone()),
             Request::Question { question, .. } => Body::Question(question.clone()),
-            Request::Approval(approval) => Body::Approval(approval.clone()),
+            Request::Approval(approval) => Body::Approval(Approval {
+                title: approval.title.clone(),
+                markdown: approval.markdown.clone(),
+                gate: approval.gate.clone(),
+                intent: approval.intent.over(None),
+            }),
             Request::Task { task, .. } => Body::Task(task.clone()),
             Request::Plan(plan) => Body::Plan(plan.clone()),
             Request::Decision {

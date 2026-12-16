@@ -7,7 +7,7 @@ use yardlog::record::body::Verdict;
 use yardlog::write::back::{Back, back};
 use yardlog::write::{Context, Facts};
 
-use super::{
+use crate::assembly::{
     STATE_ROOT, decide, facts, faults, gated, move_to, pass, send, started, try_write, view,
 };
 use crate::common::{at, context, handle, main_agent};
@@ -77,7 +77,7 @@ fn the_spec_diff_is_the_view_its_approved_version_followed_pinned_when_the_gate_
 
 #[test]
 fn a_cycle_of_specify_sent_back_to_ends_with_a_new_spec_diff_approved_and_pinned_in_its_turn() {
-    let mut log = super::cycles::planned();
+    let mut log = crate::assembly::cycles::planned();
     let ret = Back {
         to: "specify".to_owned(),
         reason: "The spec misses the shelves' sizes.".to_owned(),

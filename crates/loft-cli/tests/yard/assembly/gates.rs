@@ -335,3 +335,20 @@ fn an_agent_writing_the_outcome_of_a_gated_block_is_refused_saying_only_the_pers
     );
     assert!(snapshot(&yard.scratch.0) == before, "a file changed");
 }
+
+#[test]
+fn an_intent_sent_with_no_aim_or_an_aim_with_no_reason_is_refused_and_no_file_changes() {
+    let yard = started();
+    let mut intent: Value =
+        serde_json::from_str(&gated("intent", "order", "intent-agreed")).unwrap();
+    intent[0]["aims"] = json!([]);
+    says(
+        &refused(&yard, &intent, &["--send"]),
+        &["block `intent`, field `aims`", "holds no aim"],
+    );
+    intent[0]["aims"] = json!([{"aim": "A shelf."}]);
+    says(
+        &refused(&yard, &intent, &["--send"]),
+        &["block `intent`, field `aims`", "no reason", "A shelf."],
+    );
+}

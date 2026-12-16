@@ -199,6 +199,11 @@ impl<'a> Fields<'a> {
         self.list(name)?.iter().map(key).collect()
     }
 
+    /// The texts of the list `name`; none where the field is left out.
+    pub(super) fn texts(&mut self, name: &'static str) -> Read<Vec<String>> {
+        self.list(name)?.iter().map(scalar).collect()
+    }
+
     /// Refuses a field this mapping does not read, but in a lenient read.
     pub(super) fn finish(self) -> Read<()> {
         if is_lenient() {

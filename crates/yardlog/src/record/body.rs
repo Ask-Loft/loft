@@ -2,6 +2,7 @@
 
 use crate::actor::act::Time;
 use crate::record::datum::Datum;
+use crate::record::intent::Intent;
 use crate::record::keys::{BlockKey, Key, RunKey};
 use crate::record::line::{GateId, StationId};
 
@@ -216,6 +217,8 @@ pub struct Approval {
     pub markdown: String,
     /// The gate of an Assembly it serves.
     pub gate: Option<GateId>,
+    /// What an Assembly's intent holds beside its words.
+    pub intent: Intent,
 }
 
 /// A decision's fields; its number belongs to the block, which keeps it through every version.

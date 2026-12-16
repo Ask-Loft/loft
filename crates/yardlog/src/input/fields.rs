@@ -82,6 +82,11 @@ impl<'a> Fields<'a> {
         self.map.get(name).filter(|value| !value.is_null())
     }
 
+    /// Whether the field `name` is given, though it be empty.
+    pub(super) fn given(&mut self, name: &'static str) -> bool {
+        self.take(name).is_some()
+    }
+
     /// A text that must be given and not be blank.
     pub(super) fn text(&mut self, name: &'static str) -> String {
         match self.take(name) {
