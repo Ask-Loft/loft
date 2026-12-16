@@ -1,8 +1,9 @@
 //! What Yard Client asks of git, through `loft-ports`' runner: where the worktree's top is, which
 //! branch it is on, where git keeps its own files for it and for the repository, whether it
 //! ignores `.yard/`, who the person is, whether its configuration sets a name to true, such as
-//! the `loft.yard` that turns Yard Client on, whether a revision holds a path, and which local branch
-//! a branch was cut from. Nothing else in this crate runs git.
+//! the `loft.yard` that turns Yard Client on, whether a revision holds a path, which local branch
+//! a branch was cut from, which branch it tracks, and whether its configuration names a remote.
+//! Nothing else in this crate runs git.
 
 use std::path::{Component, Path, PathBuf};
 use std::process::{Command, Output};
@@ -40,6 +41,9 @@ pub const VERIFY: [&str; 3] = ["rev-parse", "-q", "--verify"];
 pub const REFLOG: [&str; 3] = ["reflog", "show", "--format=%gs"];
 /// Whether a full reference name exists, completed by it; exit 1 when it does not.
 pub const SHOW_REF: [&str; 3] = ["show-ref", "--verify", "-q"];
+/// The upstream of each local branch the reference completing it matches, short, one per line:
+/// an empty line for a branch that tracks none, and nothing where no branch matches.
+pub const UPSTREAM: [&str; 2] = ["for-each-ref", "--format=%(upstream:short)"];
 
 /// The subject git gives the reflog entry that created a branch, before what it was created from.
 const CREATED_FROM: &str = "branch: Created from ";
@@ -231,6 +235,33 @@ impl YardGit {
         let local = format!("refs/heads/{from}");
         let call: Vec<&str> = SHOW_REF.into_iter().chain([local.as_str()]).collect();
         Ok(self.yes(dir, &call)?.then(|| from.to_owned()))
+    }
+
+    /// The branch that the local branch `branch` tracks as its upstream, short as git names it,
+    /// such as `origin/develop` for a remote's branch or `main` for a local one; none where it
+    /// tracks none or is no local branch. `for-each-ref` also matches the branches below
+    /// `branch`, which git lets exist only where `branch` itself does not.
+    ///
+    /// # Errors
+    ///
+    /// `dir` is in no repository, or git fails or cannot be run.
+    pub fn upstream(&self, dir: &Path, branch: &str) -> Result<Option<String>, YardStoreError> {
+        let reference = format!("refs/heads/{branch}");
+        let call: Vec<&str> = UPSTREAM.into_iter().chain([reference.as_str()]).collect();
+        let upstream = self.line(dir, &call)?;
+        Ok((!upstream.is_empty()).then_some(upstream))
+    }
+
+    /// Whether git's configuration names `name` as a remote, by the address it gives it.
+    ///
+    /// # Errors
+    ///
+    /// git fails or cannot be run.
+    pub fn is_remote(&self, dir: &Path, name: &str) -> Result<bool, YardStoreError> {
+        let address = format!("remote.{name}.url");
+        let call: Vec<&str> = CONFIG_GET.into_iter().chain([address.as_str()]).collect();
+        let output = self.git.run(dir, &call)?;
+        Ok(if_found(&call, output)?.is_some())
     }
 }
 

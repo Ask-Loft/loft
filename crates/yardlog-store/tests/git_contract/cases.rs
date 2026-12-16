@@ -1,25 +1,25 @@
-//! The git contract of Yard Client's calls: each scenario runs against real git in a scratch
-//! repository and against the Software Plant's git simulator, and the two must answer each call
-//! alike, byte for byte, and give the store the same place, person, branch cut from and answers.
+//! The scenarios of the git contract, each built twice, with real git in a scratch repository and
+//! as the simulator's scenario, and the calls each one is asked.
 
 use std::path::{Path, PathBuf};
-use std::process::{Command, Output};
 
-use crate::common::{Scratch, simulated};
+use crate::common::Scratch;
 use software_plant::GitScenario;
-use software_plant::real_git::{git, real_git};
+use software_plant::real_git::git;
 use yardlog_store::git::{
     COMMON_DIR, CONFIG_BOOL, CONFIG_GET, CURRENT_BRANCH, GIT_PATH, LOCATE, REFLOG, SHOW_REF,
-    TOP_LEVEL, VERIFY, YARD_PATHSPEC, YardGit,
+    TOP_LEVEL, UPSTREAM, VERIFY, YARD_PATHSPEC,
 };
-use yardlog_store::{Place, YardStoreError};
 
 /// The blob of a file that holds `root\n`.
 const ROOT_BLOB: &str = "d8649da39ddf7910d29982e2f19cd9c0ff5ffe96";
 
+/// The address of the remote `origin`, which no call reaches.
+const ORIGIN: &str = "https://example.com/shelf.git";
+
 /// A repository whose top level is `dir/repo`, holding `.yard/main/yardlog.yaml` committed on
 /// `main`, and the directory the calls run in.
-fn committed(dir: &Scratch) -> PathBuf {
+pub fn committed(dir: &Scratch) -> PathBuf {
     let repo = dir.0.join("repo");
     dir.put("repo/.yard/main/yardlog.yaml", "root\n");
     dir.put("repo/sub/deep/file", "x\n");
@@ -57,13 +57,13 @@ fn topic(subjects: &[&str]) -> GitScenario {
 
 /// One scenario: how to build it with real git, giving the directory the calls run in, and the
 /// same scenario for the simulator, given the scratch directory.
-type Case = (
+pub type Case = (
     &'static str,
     fn(&Scratch) -> PathBuf,
     fn(&Path) -> GitScenario,
 );
 
-const CASES: [Case; 14] = [
+pub const CASES: [Case; 16] = [
     ("clean on main", committed, clean),
     (
         "below the top level",
@@ -209,10 +209,40 @@ const CASES: [Case; 14] = [
         },
         |dir| clean(dir).with_config("loft.yard", "maybe"),
     ),
+    (
+        "tracking a remote branch",
+        |dir| {
+            let repo = committed(dir);
+            git(&repo, &["remote", "add", "origin", ORIGIN]);
+            git(&repo, &["update-ref", "refs/remotes/origin/main", "HEAD"]);
+            git(
+                &repo,
+                &["branch", "--quiet", "--set-upstream-to", "origin/main"],
+            );
+            repo
+        },
+        |dir| {
+            clean(dir)
+                .tracking("main", "origin/main")
+                .with_config("remote.origin.url", ORIGIN)
+        },
+    ),
+    (
+        "tracking a local branch",
+        |dir| {
+            let repo = committed(dir);
+            git(
+                &repo,
+                &["switch", "--quiet", "--track", "-c", "topic", "main"],
+            );
+            repo
+        },
+        |_| topic(&["branch: Created from main"]).tracking("topic", "main"),
+    ),
 ];
 
 /// Each call Yard Client makes of git, exactly as the store makes it.
-fn calls() -> Vec<Vec<&'static str>> {
+pub fn calls() -> Vec<Vec<&'static str>> {
     let with = |call: &[&'static str], operand: &'static str| {
         call.iter().copied().chain([operand]).collect::<Vec<_>>()
     };
@@ -232,6 +262,10 @@ fn calls() -> Vec<Vec<&'static str>> {
         with(&SHOW_REF, "refs/heads/feat"),
         with(&SHOW_REF, "refs/heads/topic"),
         with(&SHOW_REF, "refs/heads/HEAD"),
+        with(&UPSTREAM, "refs/heads/main"),
+        with(&UPSTREAM, "refs/heads/topic"),
+        with(&UPSTREAM, "refs/heads/nope"),
+        with(&CONFIG_GET, "remote.origin.url"),
         TOP_LEVEL.to_vec(),
         CURRENT_BRANCH.to_vec(),
         COMMON_DIR.to_vec(),
@@ -245,190 +279,4 @@ fn calls() -> Vec<Vec<&'static str>> {
         with(&VERIFY, "HEAD:.yard/main/yardlog.yaml"),
         with(&VERIFY, "HEAD:.yard/other/yardlog.yaml"),
     ]
-}
-
-/// What one call printed and how it exited; the error message only where git exits 128.
-fn reply(output: &Output) -> (Option<i32>, Vec<u8>, String) {
-    let code = output.status.code();
-    let stderr = if code == Some(128) {
-        String::from_utf8_lossy(&output.stderr).into_owned()
-    } else {
-        String::new()
-    };
-    (code, output.stdout.clone(), stderr)
-}
-
-#[test]
-fn the_simulator_answers_each_of_yard_client_s_calls_as_real_git_does() {
-    for (name, build, scenario) in CASES {
-        let repository = Scratch::new();
-        let dir = build(&repository);
-        let plant = Scratch::new();
-        let simulator = scenario(&repository.0).install(&plant.0);
-        for call in calls() {
-            let real = real_git().arg("-C").arg(&dir).args(&call).output().unwrap();
-            let simulated = simulator
-                .apply(&mut Command::new("git"))
-                .arg("-C")
-                .arg(&dir)
-                .args(&call)
-                .output()
-                .unwrap();
-            assert_eq!(reply(&simulated), reply(&real), "{name}: git {call:?}");
-        }
-    }
-}
-
-/// What the store learns of a worktree: where it is, whether `.yard/` is ignored, the person,
-/// whether HEAD holds each of two Yard Logs, and the local branch its branch was cut from.
-type Learned = (Place, bool, Vec<Option<String>>, [bool; 2], Option<String>);
-
-/// What the store learns of a scenario, with an error reduced to what a command acts on.
-fn learned(git: &YardGit, dir: &Path) -> Result<Learned, String> {
-    let reduce = |error: YardStoreError| match error {
-        YardStoreError::NotARepository(_) => "not a repository".to_owned(),
-        other => other.to_string(),
-    };
-    let place = Place::locate(git, dir).map_err(reduce)?;
-    let person = git.person(dir).map_err(reduce)?;
-    let holds = |path| git.holds(dir, "HEAD", path).map_err(reduce);
-    let cut_from = match &place.branch {
-        Some(branch) => git.cut_from(dir, branch).map_err(reduce)?,
-        None => None,
-    };
-    Ok((
-        place,
-        git.ignores_yard(dir).map_err(reduce)?,
-        vec![person.name, person.email],
-        [
-            holds(".yard/main/yardlog.yaml")?,
-            holds(".yard/other/yardlog.yaml")?,
-        ],
-        cut_from,
-    ))
-}
-
-#[test]
-fn the_store_learns_the_same_from_the_simulator_and_real_git() {
-    for (name, build, scenario) in CASES {
-        let repository = Scratch::new();
-        let dir = build(&repository);
-        let plant = Scratch::new();
-        let real = YardGit::from_command(real_git);
-        assert_eq!(
-            learned(&simulated(&scenario(&repository.0), &plant.0), &dir),
-            learned(&real, &dir),
-            "{name}"
-        );
-    }
-}
-
-#[test]
-fn a_linked_worktree_is_its_own_tree_with_its_own_git_directory_and_the_repository_s_common_one() {
-    let repository = Scratch::new();
-    let (_, build, _) = CASES[6];
-    let dir = build(&repository);
-    let place = Place::locate(&YardGit::from_command(real_git), &dir).unwrap();
-    assert_eq!(place.tree, repository.0.join("wt"));
-    assert_eq!(place.branch.as_deref(), Some("other"));
-    assert_eq!(place.common_dir, repository.0.join("repo/.git"));
-    assert_eq!(
-        place.git_yard,
-        repository.0.join("repo/.git/worktrees/wt/yard")
-    );
-}
-
-#[test]
-fn a_branch_is_cut_from_the_local_branch_its_reflog_names_and_from_none_otherwise() {
-    let real = YardGit::from_command(real_git);
-    let expected = [
-        ("clean on main", None),
-        ("a linked worktree", None),
-        ("cut from a local branch", Some("feat")),
-        ("cut from a revision that names no branch", None),
-        ("cut from a branch, its reflog emptied", None),
-    ];
-    for (name, cut_from) in expected {
-        let (_, build, _) = CASES.iter().find(|case| case.0 == name).unwrap();
-        let repository = Scratch::new();
-        let dir = build(&repository);
-        let place = Place::locate(&real, &dir).unwrap();
-        let branch = place.branch.unwrap();
-        assert_eq!(
-            real.cut_from(&dir, &branch).unwrap().as_deref(),
-            cut_from,
-            "{name}"
-        );
-    }
-    let repository = Scratch::new();
-    let (_, build, _) = CASES
-        .iter()
-        .find(|case| case.0 == "cut from a local branch")
-        .unwrap();
-    let dir = build(&repository);
-    git(&dir, &["commit", "--quiet", "--allow-empty", "-m", "later"]);
-    assert_eq!(
-        real.cut_from(&dir, "topic").unwrap().as_deref(),
-        Some("feat"),
-        "a branch with commits since it was cut"
-    );
-    let repository = Scratch::new();
-    let repo = repository.0.join("unborn");
-    std::fs::create_dir_all(&repo).unwrap();
-    git(&repo, &["init", "--quiet", "-b", "main"]);
-    assert_eq!(
-        real.cut_from(&repo, "main").unwrap(),
-        None,
-        "an unborn branch"
-    );
-}
-
-#[test]
-fn a_revision_that_names_nothing_holds_no_path() {
-    let repository = Scratch::new();
-    let dir = committed(&repository);
-    let real = YardGit::from_command(real_git);
-    for revision in ["no-such-branch", "-x", ""] {
-        assert!(
-            !real
-                .holds(&dir, revision, ".yard/main/yardlog.yaml")
-                .unwrap(),
-            "{revision:?}"
-        );
-    }
-}
-
-#[test]
-fn asking_git_changes_no_file_of_the_repository() {
-    for (name, build, scenario) in CASES {
-        let repository = Scratch::new();
-        let dir = build(&repository);
-        let before = repository.snapshot();
-        let _ = learned(&YardGit::from_command(real_git), &dir);
-        let plant = Scratch::new();
-        let _ = learned(&simulated(&scenario(&repository.0), &plant.0), &dir);
-        let after = repository.snapshot();
-        let changed: Vec<&String> = before
-            .keys()
-            .chain(after.keys())
-            .filter(|path| before.get(*path) != after.get(*path))
-            .collect();
-        assert!(changed.is_empty(), "{name}: changed {changed:?}");
-    }
-}
-
-#[test]
-fn a_scripted_git_error_is_reported_with_its_call_and_message() {
-    let plant = Scratch::new();
-    let scenario = GitScenario::clean_on("main").failing(
-        software_plant::git::Call::Yard(software_plant::git::YardCall::Locate),
-        128,
-        "fatal: something broke\n",
-    );
-    let error = Place::locate(&simulated(&scenario, &plant.0), &plant.0).unwrap_err();
-    assert!(
-        matches!(&error, YardStoreError::Port(loft_ports::PortError::Git { call, message })
-            if call == "rev-parse --show-toplevel --git-common-dir --git-path yard" && message == "fatal: something broke"),
-        "{error}"
-    );
 }

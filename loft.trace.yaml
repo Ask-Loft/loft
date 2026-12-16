@@ -24144,64 +24144,70 @@ links:
   - node: 01a164cf-8fd5-7533-a02e-c04e713e8be1
     reviewed: 0d184df92107330cc479bbda8f4ab32e5064034f4dcdf36789a9f693c258849b
     tests:
-      - file: "crates/yardlog-store/tests/git_contract.rs"
+      - file: "crates/yardlog-store/tests/git_contract/mod.rs"
         name: "the_simulator_answers_each_of_yard_client_s_calls_as_real_git_does"
         body: 24e8d53cc9287cc9cec4a16e10d31625c8c9b8d5c09d295c75050bbc42857127
   - node: 01a164cf-8fd5-7533-a02e-c04f57f25aa8
     reviewed: 985f8f1d3834315defd14094c73e00913a7c9ad39ccc6782d92c77e24afb9f30
     tests:
-      - file: "crates/yardlog-store/tests/git_contract.rs"
+      - file: "crates/yardlog-store/tests/git_contract/mod.rs"
         name: "the_simulator_answers_each_of_yard_client_s_calls_as_real_git_does"
         body: 24e8d53cc9287cc9cec4a16e10d31625c8c9b8d5c09d295c75050bbc42857127
   - node: 01a164cf-8fd5-7533-a02e-c0500b520607
     reviewed: 6c19f3a2451d1926a47ccedd97bb7742701e459b19b5fa9a00b1dd8efb1016fc
     tests:
-      - file: "crates/yardlog-store/tests/git_contract.rs"
+      - file: "crates/yardlog-store/tests/git_contract/mod.rs"
         name: "the_simulator_answers_each_of_yard_client_s_calls_as_real_git_does"
         body: 24e8d53cc9287cc9cec4a16e10d31625c8c9b8d5c09d295c75050bbc42857127
   - node: 01a16642-fc1b-745e-ae1d-4291a49f064f
     reviewed: d51c7cf989ca0da515ebd19239ccd0147d39c033d490a606111562ca02165ef4
     tests:
-      - file: "crates/yardlog-store/tests/git_contract.rs"
+      - file: "crates/yardlog-store/tests/git_contract/mod.rs"
         name: "the_simulator_answers_each_of_yard_client_s_calls_as_real_git_does"
         body: 24e8d53cc9287cc9cec4a16e10d31625c8c9b8d5c09d295c75050bbc42857127
   - node: 01a164cf-8fd5-7533-a02e-c051c6c67714
     reviewed: 10fcc32eaf94e24c7dfb872b54cc7687974c371fa148763ffa7216a410c16282
     tests:
-      - file: "crates/yardlog-store/tests/git_contract.rs"
+      - file: "crates/yardlog-store/tests/git_contract/mod.rs"
         name: "the_simulator_answers_each_of_yard_client_s_calls_as_real_git_does"
         body: 24e8d53cc9287cc9cec4a16e10d31625c8c9b8d5c09d295c75050bbc42857127
   - node: 01a164cf-8fd5-7533-a02e-c0521d4db6c6
     reviewed: fe6cdddfa20bd4bc2c868a1a0c68c514a9fc2bff6dbdd91f73c9d65f87a7f235
     tests:
-      - file: "crates/yardlog-store/tests/git_contract.rs"
+      - file: "crates/yardlog-store/tests/git_contract/mod.rs"
         name: "the_simulator_answers_each_of_yard_client_s_calls_as_real_git_does"
         body: 24e8d53cc9287cc9cec4a16e10d31625c8c9b8d5c09d295c75050bbc42857127
   - node: 01a164cf-8fd5-7533-a02e-c053f8d7d124
     reviewed: 9266829e50e59ff0a159f4c36fd96f1e57620eefe784f9500d8eb217b67fea19
     tests:
-      - file: "crates/yardlog-store/tests/git_contract.rs"
+      - file: "crates/yardlog-store/tests/git_contract/mod.rs"
         name: "the_simulator_answers_each_of_yard_client_s_calls_as_real_git_does"
         body: 24e8d53cc9287cc9cec4a16e10d31625c8c9b8d5c09d295c75050bbc42857127
-      - file: "crates/yardlog-store/tests/git_contract.rs"
+      - file: "crates/yardlog-store/tests/git_contract/mod.rs"
         name: "a_revision_that_names_nothing_holds_no_path"
         body: 34966e7fa20dbd32aa38d49d5ee0cb8241b83bff765586065c09aad30381b507
   - node: 01a169c2-313f-70fe-a064-ad6feaedaefb
     reviewed: 1ea6143ad2e5951dc03801a3ef1bde17d9532aab7871c260b97221ab1cb71d0e
     tests:
-      - file: "crates/yardlog-store/tests/git_contract.rs"
+      - file: "crates/yardlog-store/tests/git_contract/mod.rs"
         name: "the_simulator_answers_each_of_yard_client_s_calls_as_real_git_does"
         body: 24e8d53cc9287cc9cec4a16e10d31625c8c9b8d5c09d295c75050bbc42857127
   - node: 01a169c2-313f-70fe-a064-ad708e34e9fc
     reviewed: c10fce656549970bfc1e3ef13209d55834aab0a76ad2a676faea2dede7a441e5
     tests:
-      - file: "crates/yardlog-store/tests/git_contract.rs"
+      - file: "crates/yardlog-store/tests/git_contract/mod.rs"
+        name: "the_simulator_answers_each_of_yard_client_s_calls_as_real_git_does"
+        body: 24e8d53cc9287cc9cec4a16e10d31625c8c9b8d5c09d295c75050bbc42857127
+  - node: 01a27ee1-3165-75e3-a64d-246927ec889a
+    reviewed: 85dc06ffb2ab5be4443751adea6eb6a6a5b9702cd1ece2657edf6f83231f3aaf
+    tests:
+      - file: "crates/yardlog-store/tests/git_contract/mod.rs"
         name: "the_simulator_answers_each_of_yard_client_s_calls_as_real_git_does"
         body: 24e8d53cc9287cc9cec4a16e10d31625c8c9b8d5c09d295c75050bbc42857127
   - node: 01a164cf-8fd5-7533-a02e-c054dfca0a97
     reviewed: 1d4ae9bd14566f60d682d8e65ea2a2103014cfbc1652933ed01c5c86eadd5c7f
     tests:
-      - file: "crates/yardlog-store/tests/git_contract.rs"
+      - file: "crates/yardlog-store/tests/git_contract/mod.rs"
         name: "the_simulator_answers_each_of_yard_client_s_calls_as_real_git_does"
         body: 24e8d53cc9287cc9cec4a16e10d31625c8c9b8d5c09d295c75050bbc42857127
   - node: 01a25769-5c33-70f3-947d-6294617aa41d
@@ -30291,7 +30297,7 @@ links:
       - file: "crates/yardlog-store/tests/addressing.rs"
         name: "a_call_in_a_linked_worktree_reaches_that_worktree_s_own_yard_log"
         body: 599d8e0577e6efc791e1a1a8f83fbb21681d5f52fbb2aec5a55cecb643b2f1c0
-      - file: "crates/yardlog-store/tests/git_contract.rs"
+      - file: "crates/yardlog-store/tests/git_contract/mod.rs"
         name: "a_linked_worktree_is_its_own_tree_with_its_own_git_directory_and_the_repository_s_common_one"
         body: 1c98ee30362ffe42215ec9de93681341db634157d433f4130c5a4b0266ab5c4b
   - node: 01a1646f-546e-76cb-8b4f-f24183348aa3
@@ -43083,7 +43089,7 @@ links:
   - node: 01a169c2-313f-70fe-a064-ad72205c72c6
     reviewed: c36e6c90c0caacbc3f3279446bbd457a808499a2f8a796b56364ef8cc57b0eab
     tests:
-      - file: "crates/yardlog-store/tests/git_contract.rs"
+      - file: "crates/yardlog-store/tests/git_contract/mod.rs"
         name: "a_branch_is_cut_from_the_local_branch_its_reflog_names_and_from_none_otherwise"
         body: 1df738e20a483b0385d851b090ca94c29ce6e7cb818ceb4cce9d74915b72fa32
       - file: "crates/loft-cli/tests/yard/base.rs"

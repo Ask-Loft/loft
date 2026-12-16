@@ -1,7 +1,7 @@
 //! The calls with which Yard Client finds Yard Log of a worktree, as the git simulator scripts
 //! them: the top of the worktree, the repository's common directory, whether git ignores a
-//! path, a name of git's configuration, whether a revision holds a path, a branch's reflog and
-//! whether a branch is local.
+//! path, a name of git's configuration, whether a revision holds a path, a branch's reflog,
+//! whether a branch is local and the branch it tracks.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -32,6 +32,8 @@ pub enum YardCall {
     Reflog,
     /// `git show-ref --verify -q refs/heads/<branch>`
     ShowRef,
+    /// `git for-each-ref --format=%(upstream:short) refs/heads/<branch>`
+    Upstream,
 }
 
 /// What a repository holds for Yard Client's calls.
@@ -53,6 +55,9 @@ pub struct Yard {
     /// The local branches beside the one checked out.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub branches: Vec<String>,
+    /// The upstream of each local branch that tracks one, short as git names it, by the branch.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub upstreams: BTreeMap<String, String>,
 }
 
 impl Yard {
@@ -94,6 +99,17 @@ impl GitScenario {
     #[must_use]
     pub fn with_branch(mut self, branch: &str) -> Self {
         self.repository_mut().yard.branches.push(branch.to_owned());
+        self
+    }
+
+    /// The same repository, in which the local branch `branch` tracks `upstream`, named short as
+    /// git names it, such as `origin/develop` for a remote's branch or `main` for a local one.
+    #[must_use]
+    pub fn tracking(mut self, branch: &str, upstream: &str) -> Self {
+        self.repository_mut()
+            .yard
+            .upstreams
+            .insert(branch.to_owned(), upstream.to_owned());
         self
     }
 
@@ -140,6 +156,9 @@ pub(super) fn parse<'a>(rest: &[&'a str]) -> Option<(YardCall, Vec<&'a str>)> {
             Some((YardCall::Reflog, vec![*reference]))
         }
         ["show-ref", "--verify", "-q", reference] => Some((YardCall::ShowRef, vec![*reference])),
+        ["for-each-ref", "--format=%(upstream:short)", reference] => {
+            Some((YardCall::Upstream, vec![*reference]))
+        }
         _ => None,
     }
 }
@@ -222,19 +241,29 @@ pub(super) fn answer(
         },
         YardCall::Reflog => reflog(repository, operands[0]),
         YardCall::ShowRef => {
-            let local = operands[0]
-                .strip_prefix("refs/heads/")
-                .is_some_and(|branch| {
-                    repository.branch.as_deref() == Some(branch)
-                        || repository.yard.branches.iter().any(|each| each == branch)
-                });
-            if local {
+            if local(repository, operands[0]).is_some() {
                 Reply::ok("")
             } else {
                 Reply::fail(1, "")
             }
         }
+        YardCall::Upstream => match local(repository, operands[0]) {
+            Some(branch) => {
+                let upstream = repository.yard.upstreams.get(branch);
+                Reply::ok(format!("{}\n", upstream.map_or("", String::as_str)))
+            }
+            None => Reply::ok(""),
+        },
     }
+}
+
+/// The local branch `refs/heads/<branch>` names: the one checked out or one the scenario holds
+/// beside it.
+fn local<'a>(repository: &Repository, reference: &'a str) -> Option<&'a str> {
+    reference.strip_prefix("refs/heads/").filter(|branch| {
+        repository.branch.as_deref() == Some(*branch)
+            || repository.yard.branches.iter().any(|each| each == branch)
+    })
 }
 
 /// What `config --type=bool --get <name>` prints of `value`: `true` for `true`, `yes`, `on` in
