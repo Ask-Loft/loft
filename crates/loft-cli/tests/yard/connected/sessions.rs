@@ -207,9 +207,7 @@ fn loft_yard_upgrade_sends_only_the_totals_files_of_the_branch_the_worktree_is_o
     let variables = connected(&server.url());
     let mut yard = Yard::on("feat/parent");
     yard.write("s1", crate::common::yard::ASK, &[]);
-    yard.git = software_plant::GitScenario::clean_on("feat/child")
-        .with_config("user.name", "Ada Reader")
-        .with_config("user.email", "ada@example.com");
+    yard.git = Yard::on("feat/child").git;
     yard.write("s1", crate::common::yard::ASK, &[]);
     for branch in ["feat/parent", "feat/child"] {
         let folder = yard.folder(branch).join("tokens");
