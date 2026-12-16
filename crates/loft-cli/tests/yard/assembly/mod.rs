@@ -80,12 +80,21 @@ pub fn work(state: &str) -> Value {
            "serves": [SERVED]})
 }
 
+/// The one aim of an intent, with its reason.
+pub fn aims() -> Value {
+    json!([{"aim": "A reader keeps a shelf.", "because": "Readers lose what they mean to read."}])
+}
+
 /// The batch that writes the block serving `gate` at `stage` with the id `id`, and the plan's
-/// task, [`work`], where it is the plan.
+/// task, [`work`], where it is the plan; an intent holds [`aims`].
 pub fn gated(id: &str, stage: &str, gate: &str) -> String {
     let block = |kind: &str| {
-        json!({"id": id, "kind": kind, "stage": stage, "title": id, "markdown": "Agreed.",
-               "gate": gate})
+        let mut block = json!({"id": id, "kind": kind, "stage": stage, "title": id,
+                               "markdown": "Agreed.", "gate": gate});
+        if gate == "intent-agreed" {
+            block["aims"] = aims();
+        }
+        block
     };
     let batch = if gate == "plan-approved" {
         json!([block("plan"), work("open")])

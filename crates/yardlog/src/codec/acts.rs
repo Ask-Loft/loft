@@ -28,6 +28,14 @@ pub(super) fn keys<T: std::fmt::Display>(
     }
 }
 
+/// The list of texts `name`, where it holds any.
+pub(super) fn texts(fields: &mut Vec<Field>, name: &'static str, values: &[String]) {
+    if !values.is_empty() {
+        let items = values.iter().map(|value| text(value)).collect();
+        fields.push((name, Out::Sequence(items)));
+    }
+}
+
 /// The text field `name`, where it has a value.
 pub(super) fn optional(fields: &mut Vec<Field>, name: &'static str, value: Option<&String>) {
     if let Some(value) = value {

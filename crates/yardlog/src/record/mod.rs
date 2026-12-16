@@ -5,5 +5,6 @@ pub mod assembly;
 pub mod body;
 pub mod datum;
 pub mod format;
+pub mod intent;
 pub mod keys;
 pub mod line;

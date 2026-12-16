@@ -10,7 +10,7 @@ use std::process::Output;
 use serde_json::{Value, json};
 
 use super::{
-    CHECK, SERVED as CRITERION, approve, assembly, commit, gated, moving, proved, specified,
+    CHECK, SERVED as CRITERION, aims, approve, assembly, commit, gated, moving, proved, specified,
     started_with,
 };
 use crate::common::snapshot::snapshot;
@@ -55,7 +55,7 @@ pub(super) fn text_at(yard: &Yard, station: &str) -> String {
 /// The intent `markdown` at Order, serving intent agreed.
 fn intent(markdown: &str) -> String {
     json!([{"id": "intent", "kind": "approval", "stage": "order", "title": "Intent",
-            "markdown": markdown, "gate": "intent-agreed"}])
+            "markdown": markdown, "gate": "intent-agreed", "aims": aims()}])
     .to_string()
 }
 

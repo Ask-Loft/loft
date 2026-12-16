@@ -6,6 +6,7 @@
 mod acts;
 mod assembly;
 mod bodies;
+mod intent;
 pub mod labels;
 mod partial;
 mod reader;
