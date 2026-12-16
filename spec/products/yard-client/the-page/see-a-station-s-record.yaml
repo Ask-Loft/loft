@@ -32,7 +32,13 @@ requirements:
       - key: 01a273c2-c8a8-77df-a664-cb8fe784d1e6
         name: "The spec diff opens to the words the agent sent it with, the base revision and commit it is compared with, the note the agent wrote on its view, and the number of nodes it adds, changes and removes."
       - key: 01a2377e-15f0-72f6-894d-85c1939a0033
-        name: "The spec diff shows the nodes it adds, changes and removes, each marked by its kind and its label, or by the slot for a label where it is not removed and has none yet."
+        name: "The spec diff lists each node and each decision it adds, changes or removes once, marked new, changed or removed and by its label, or by the slot for a label where it is not removed and has none yet."
+      - key: 01a27ffb-3abe-711a-bd32-d7f4818e98d2
+        name: "The spec diff shows its list in place of the diagram and the diff that its `spec-change` view is drawn with in a plain Yard Log."
+      - key: 01a27ffb-3abe-711a-bd32-d7f52b1f9f6f
+        name: "The diagram of the spec diff stands beneath its list, in a fold titled How it connects that is closed until the person opens it, only where the spec diff adds, changes or removes a Component or an Interface."
+      - key: 01a27ffb-3abe-711a-bd32-d7f6e9196462
+        name: "Choosing a box of the spec diff's diagram leads to its node's row in the list."
       - key: 01a23bef-c2ad-71e0-9353-cd4561867ed8
         name: "The spec diff shows its blast radius apart: the nodes of the base revision it changes or removes, each decision it supersedes with the decision that supersedes it, and each decision it retires."
       - key: 01a2377e-15f0-72f6-894d-85c267fdd52d
