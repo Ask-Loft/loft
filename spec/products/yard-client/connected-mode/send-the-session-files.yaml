@@ -103,6 +103,8 @@ requirements:
         name: "A totals file whose text the upgrade would not change is not rewritten and puts no entry."
       - key: 01a27ee2-e30a-76ff-9674-d26e83dba693
         name: "A rewrite while connected mode is off puts no entry."
+      - key: 01a27f0c-120e-74c3-a42e-55811d88e8e2
+        name: "A rewrite whose Yard Log's root does not read is saved as it is without connected mode, puts no entry and names the file in a warning."
   - key: 01a27ee2-e30a-76ff-9674-d26f01dc7e63
     statement:
       form: unwanted
