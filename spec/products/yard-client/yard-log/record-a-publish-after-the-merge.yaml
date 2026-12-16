@@ -21,6 +21,35 @@ requirements:
         name: "The block is a `loft` block of the `publish` view, with the note the agent gave, holding the report as `loft` gave it then."
       - key: 01a1646f-546e-76cb-8b4f-f25d1c1c0e9a
         name: "Yard Log reads as closed as it did before, with the block after its close."
+  - key: 01a27ee1-3167-7444-87cd-4c09747c9671
+    statement:
+      form: ubiquitous
+      system: "`loft yard published`"
+      shall: "count as the base branch both the branch that Yard Log's root records and the local branch that stands for it."
+    body: "Yard Log records its base branch by the name it was given, which may be a remote-tracking branch such as `origin/develop`, while `loft publish` is committed on a local branch. The local branch that stands for a recorded branch is the one whose upstream it is, as git's configuration records the upstream; where the branch the command runs on tracks no branch, it is the branch of the same name on a remote that git's configuration names, as `develop` is for `origin/develop`."
+    criteria:
+      - key: 01a27ee1-3167-7444-87cd-4c0a4b32e554
+        name: "A branch whose upstream is the recorded base branch takes the publish, whatever its own name."
+      - key: 01a27ee1-3167-7444-87cd-4c0b8b02356c
+        name: "A branch whose upstream is another branch does not take the publish for the recorded base branch, even where the recorded branch has its name."
+      - key: 01a27ee1-3167-7444-87cd-4c0c59104e70
+        name: "A branch that tracks no branch takes the publish for a recorded base branch that names it on a remote that git's configuration names."
+      - key: 01a27ee1-3167-7444-87cd-4c0de61b5eba
+        name: "A branch that tracks no branch does not take the publish for a recorded base branch whose part before the branch's name names no remote that git's configuration names."
+  - key: 01a27ee1-3167-7444-87cd-4c0e00cb8c8a
+    statement:
+      form: state_driven
+      while: "the tree holds the Yard Log of the base branch that Yard Log's root records"
+      system: "`loft yard published`"
+      shall: "also count as the base branch the base branch that the other Yard Log records, and so on along the stack of branches."
+    body: "A branch cut from another feature branch records that branch as its base branch. Once both are merged into `develop`, the publish is committed on `develop`, which the stacked branch's Yard Log does not name; the Yard Log of the branch it was cut from, which the merge brought into the same tree, does."
+    criteria:
+      - key: 01a27ee1-3167-7444-87cd-4c0f149c4e53
+        name: "A branch cut from a feature branch, both merged into `develop`, takes its publish on `develop`."
+      - key: 01a27ee1-3167-7444-87cd-4c10d0d3f458
+        name: "A base branch further along the stack is also taken through the local branch that stands for it."
+      - key: 01a27ee1-3167-7444-87cd-4c11a57ef43c
+        name: "Base branches that lead back to a Yard Log already followed end the search, and the publish is refused."
   - key: 01a1646f-546e-76cb-8b4f-f25e43e7c55d
     statement:
       form: unwanted
@@ -32,3 +61,5 @@ requirements:
         name: "No file is changed."
       - key: 01a1646f-546e-76cb-8b4f-f260ba704112
         name: "The refusal names the branch it was run on, the base branch and the branch whose Yard Log it looked for."
+      - key: 01a27ee1-3167-7444-87cd-4c12fa0fe90d
+        name: "A refusal for a branch other than the base branch names the upstream of the branch it was run on, where that branch tracks one."
