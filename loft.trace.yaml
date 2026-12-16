@@ -30132,6 +30132,9 @@ links:
       - file: "plugins/claude/loft/tests/yard-elsewhere.test.ts"
         name: "while Yard Client is off for a working tree that does not use Loft, each session start, after /clear or a resume included, is checked again"
         body: 124a9d2253f97406cf3f66de7b94dbbc11c9bdbb0f89e10f42437f9f91476132
+      - file: "plugins/claude/loft/tests/yard-turn-start.test.ts"
+        name: "the first turn after /clear checks again, since /clear starts another session, and shows no notice"
+        body: fdaa31c4e73610229a1a256c3a25a8e258fd34c0abefa6dc72eaf19475e85f96
   - node: 01a21c37-045d-7584-a2b8-57a3258edb7b
     reviewed: bbf2f2d12997b9af3a9d90f9996dd5bf07c02cd9d14ecba60648d38e0235b30e
     tests:
@@ -30167,7 +30170,7 @@ links:
     tests:
       - file: "plugins/claude/loft/tests/yard-elsewhere.test.ts"
         name: "in a working tree that does not use Loft, the mod runs no loft command but loft yard protocol, whatever the session does"
-        body: 5c9d2035819ad953c2a3242afae90306a45fc2bb592136cc0eac16a7dc253849
+        body: 06289209e027a053c1ca80f17bdaba76d55c3f07be8f15b88b2c032c3c01ccaa
   - node: 01a21c37-045d-7584-a2b8-57a99bb37797
     reviewed: 55d7887505afa48c5a65a0d961fc0f0ac2624760f0e70081724495035a7eb1c0
     tests:
@@ -33771,6 +33774,12 @@ links:
       - file: "plugins/claude/loft/tests/yard-start.test.ts"
         name: "a loft with no yard commands leaves Yard Client off, registers no tool and says once which to update"
         body: 9e932312492be0b2aea07e18270b5c48e6c232303638429bb09c72135aa6654d
+      - file: "plugins/claude/loft/tests/yard-turn-start.test.ts"
+        name: "a session whose start never reached the mod is told at its first turn why Yard Client is off, where its loft has no yard commands"
+        body: 84b0484089c2c07ea93bec7aeaec77d213f92485d2cc13ef8628943b59861575
+      - file: "plugins/claude/loft/tests/yard-turn-start.test.ts"
+        name: "the notice that Yard Client is off is shown once in a session, though a turn in another directory checks again"
+        body: b7a30857e50a95ead9c67d4df3253ba2db9747e84388a07d8d13b6d778798eb7
   - node: 01a1646f-546e-76cb-8b4f-f1fde62cb279
     reviewed: bc1bfca105244ab915945501c1d149f7e84b784c53afba66d2612967917a7561
     tests:
@@ -41631,6 +41640,45 @@ links:
       - file: "crates/loft-cli/tests/yard/agents/callers.rs"
         name: "the_continuing_session_starts_from_the_revision_the_ended_session_last_read"
         body: ec02b5486218537651457db5cd2ee221c40616f65fcf5b52ce15a2bb71ecbee9
+  - node: 01a27ecd-f515-7330-a733-6d5816c572e2
+    reviewed: 4ed034c85a0623b765033c395cc30da9d6fc12da59f0c0e89d1c24431a198aee
+    tests:
+      - file: "plugins/claude/loft/tests/yard-turn-start.test.ts"
+        name: "a session whose start never reached the mod has Yard's tools from the main agent's first turn, registered before the turn goes on"
+        body: 255909e5fa75b1ef6598bea36d39b774b1b74c8fe6ffecc60c51d45e8f0f23ac
+      - file: "plugins/claude/loft/tests/yard-turn-start.test.ts"
+        name: "a session whose start never reached the mod keeps its page server running from its first turn"
+        body: d14ce0993cc4f3b6d662c3daf2b410e348897f1f5011e939fd355c4f701b579d
+  - node: 01a27ecd-f515-7330-a733-6d5955ab814e
+    reviewed: a53d299551ce68fb49e6e4f888fe965b479bef27561bb31a30a0e17dd3ee8327
+    tests:
+      - file: "plugins/claude/loft/tests/yard-turn-start.test.ts"
+        name: "a session whose start the mod checked in a directory that does not use Loft has Yard's tools from the main agent's first turn in a directory that uses Loft"
+        body: 116b38533a2ca8414afaf056460327196cd212702961ae14c366ba2e67938663
+  - node: 01a27ecd-f515-7330-a733-6d5ab21f95bc
+    reviewed: 0e7c6d6b4d348d911056c505837083c5a65e5bb51bec0ce56bfe2234bc937392
+    tests:
+      - file: "plugins/claude/loft/tests/yard-turn-start.test.ts"
+        name: "a turn in a session and directory that the mod has checked runs no loft command to check them again"
+        body: 593d0281bf0197cac2304fa3e69d5c3d745ca7d3af17a9f5b693a7749e8abe92
+  - node: 01a27ecd-f515-7330-a733-6d5b1ac9ef87
+    reviewed: ea5002982176aa0c3236f5c109fee820ce16b949b11f848bfc1fd23626c09fc5
+    tests:
+      - file: "plugins/claude/loft/tests/yard-turn-start.test.ts"
+        name: "a subagent's turn checks nothing"
+        body: f06f5979d471844a28a994463b43f0054b9d3cd9fa2a644063d7582bf0ec525d
+  - node: 01a27ed2-ed75-71c9-94b8-1f74d9423843
+    reviewed: 94f60724d32d61301fecbba2bf809402621691bc7cf1103a8c0fb43d5ee9c2f1
+    tests:
+      - file: "plugins/claude/loft/tests/yard-turn-start.test.ts"
+        name: "a turn once Yard Client is on runs no loft command to check again"
+        body: 45eee00b9ffec3121b2f2321360050acdbef41c7ae3a3038ac086b5c2184d9b4
+  - node: 01a27ecd-f515-7330-a733-6d5c52fe02c2
+    reviewed: 9874ac27be85ab591f4f5389112b3118789d46822a9fabcd2ec770cf917c8779
+    tests:
+      - file: "plugins/claude/loft/tests/yard-turn-start.test.ts"
+        name: "the first turn after /clear checks again, since /clear starts another session, and shows no notice"
+        body: fdaa31c4e73610229a1a256c3a25a8e258fd34c0abefa6dc72eaf19475e85f96
   - node: 01a1eeea-3ba5-7122-8e30-23eff22cdb05
     reviewed: 79c10c6c9e801dea6a1efc281e1d84b3e460530a9b7cf9da4e1688fcda5f3683
     tests:

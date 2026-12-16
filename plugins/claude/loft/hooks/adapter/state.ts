@@ -45,7 +45,12 @@ export type YardState = {
   described: Set<string>
   /** The session that ended with `/clear` or a resume, until `loft yard continue` records it. */
   continues: string | undefined
+  /** The sessions and directories the mod has checked its `loft` for, by `checkKey`. */
+  checked: Set<string>
+  /** The sessions told why Yard Client is off. */
+  noticed: Set<string>
   isOn: boolean
+  /** The check under way; none once a check leaves Yard Client off. */
   enabling: Promise<boolean> | undefined
 }
 
@@ -62,6 +67,8 @@ function fresh(options: PluginOptions): YardState {
     endedTasks: new Set(),
     described: new Set(),
     continues: undefined,
+    checked: new Set(),
+    noticed: new Set(),
     isOn: false,
     enabling: undefined,
   }
@@ -76,6 +83,9 @@ export function reset(options: PluginOptions) {
 
 /** One key for an exact actor, the session and its subagent: its capture lane and its end. */
 export const actorKey = (session: string | undefined, agentId?: string) => JSON.stringify([session ?? null, agentId ?? null])
+
+/** One key for a check of the mod's `loft`: the session and the directory it ran for. */
+export const checkKey = (session: string, cwd: string) => JSON.stringify([session, cwd])
 
 /** The calling agent, once the session it may continue is recorded. */
 export async function callerOf($: EngineInterface, agentId: string | undefined): Promise<Caller> {

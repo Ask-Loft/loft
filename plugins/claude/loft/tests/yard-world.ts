@@ -206,6 +206,8 @@ export function world(
     killed: 0,
     toasts: [] as string[],
     tools: [] as { name: string; inputSchema: unknown }[],
+    /** The tools registered when each turn reached Claude Code's own start, by the turn's id. */
+    toolsAtTurn: {} as Record<string, string[]>,
     /** The dialogs and tool calls that reached Claude Code's own tools, and how each is answered. */
     calls: [] as Doc[],
     terminal: {} as Record<string, (e: Doc) => Promise<Doc> | Doc>,
@@ -235,7 +237,10 @@ export function world(
   on('session.cwd', () => ({ value: state.cwd }))
   on('session.start', ($, e) => ({ cwd: e.cwd }))
   on('session.end', ($, e) => ({ sessionId: e.sessionId }))
-  on('turn.start', ($, e) => ({ turnId: e.turnId }))
+  on('turn.start', ($, e) => {
+    state.toolsAtTurn[e.turnId] = state.tools.map(tool => tool.name)
+    return { turnId: e.turnId }
+  })
   on('turn.complete', () => ({ text: '' }))
   // Beneath the mod, Claude Code starts the subagent the test names and runs it on its model.
   on('agent.spawn', () => ({ model: 'claude-test-1', agentId: state.spawning }))

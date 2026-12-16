@@ -169,7 +169,9 @@ test('in a working tree that does not use Loft, the mod runs no loft command but
   await w.clock.advance(30000)
   await $.session.end({ reason: 'other', sessionId: 'session-2' } as never)
   await w.clock.settle()
-  expect(w.state.runs.map(run => run.argv)).toEqual([PROTOCOL, SESSION_PROTOCOL])
+  // The first turn after `/clear` checks again, for the session it starts.
+  const secondProtocol = ['loft', 'yard', 'protocol', '--session', 'session-2', '--format', 'json']
+  expect(w.state.runs.map(run => run.argv)).toEqual([PROTOCOL, SESSION_PROTOCOL, PROTOCOL, secondProtocol])
   expect(w.state.toasts).toEqual([])
 })
 

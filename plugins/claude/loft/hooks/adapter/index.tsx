@@ -5,10 +5,11 @@
 // "Keep the mod and loft in step" and "Start with the session"). Where the protocol is one this
 // mod speaks and the check, run again for the session where its directory shows nothing, shows
 // that the session's working tree does not use Loft, they leave Claude Code as it is and say
-// nothing, run no other `loft` command, and check again at the next session start (the Feature
-// "Stay out of a repository that does not use Loft"). They hook no event that Claude Code's
-// built-in guard passes over for a user's mod: the plugin's command hooks serve those (the
-// Feature "The Loft plugin").
+// nothing, run no other `loft` command, and check again at the next session start, or at the main
+// agent's turn in another session or directory (the Feature "Stay out of a repository that does
+// not use Loft"). Where no session start reaches the mod, the main agent's turn checks (the
+// Feature "Start with the session"). They hook no event that Claude Code's built-in guard passes
+// over for a user's mod: the plugin's command hooks serve those (the Feature "The Loft plugin").
 
 import type { EngineInterface, On, PluginOptions } from 'claude-code'
 
@@ -24,7 +25,7 @@ import { registerDraw } from './pane/draw'
 import { registerCommand, registerPane } from './pane/follow'
 import { failureOf, succeeded, yard } from './run'
 import { beat, BEAT } from './server'
-import { callerOf, continued, pageNoted, PLUGIN, prepare, reset, run, state } from './state'
+import { callerOf, checkKey, continued, pageNoted, PLUGIN, prepare, reset, run, state } from './state'
 import { mirrorCreated, mirrorUpdated } from './tasks'
 import { endAssigned } from './events/task-writes'
 import { argumentsOf, commandOf, specOf, TOOL_NAMES, type ToolName } from './tools'
@@ -38,24 +39,41 @@ function protocolRange({ oldest, newest }: { oldest: number; newest: number }): 
   return `${oldest}${newest === oldest ? '' : `–${newest}`}`
 }
 
-/** Turns Yard Client on for the session, once, where the protocol check passes. */
+/**
+ * Turns Yard Client on for the session, once, where the protocol check passes. A check that leaves
+ * it off lets the next one run.
+ */
 export function ensureYard($: EngineInterface, cwd: string): Promise<boolean> {
-  state.enabling ??= enable($, cwd)
+  state.enabling ??= enable($, cwd).finally(() => {
+    if (!state.isOn) state.enabling = undefined
+  })
   return state.enabling
 }
 
+/**
+ * Turns Yard Client on at the main agent's turn, where it is off and the mod has not checked yet
+ * for the turn's session and directory: Claude Code Desktop may attach a session to a Claude Code
+ * it started earlier, and the session's start then never reaches the mod, or reaches it before the
+ * session is attached, in another directory (the Feature "Start with the session"). A check under
+ * way is waited for.
+ */
+export async function ensureYardAtTurn($: EngineInterface): Promise<void> {
+  if (state.isOn) return
+  const cwd = await $.session.cwd()
+  if (state.enabling === undefined && state.checked.has(checkKey(await $.session.id(), cwd))) return
+  await ensureYard($, cwd)
+}
+
 async function enable($: EngineInterface, cwd: string): Promise<boolean> {
+  state.checked.add(checkKey(await $.session.id(), cwd))
   const { checked, tried } = await findLoft($, cwd)
   const protocol = checked.doc?.protocol
   if (!succeeded(checked) || typeof protocol !== 'number') return off($, checked, cwd, undefined, tried.slice(1))
   if (protocol < PROTOCOLS.oldest || protocol > PROTOCOLS.newest) return off($, checked, cwd, protocol)
   // A working tree that does not use Loft is left as it would be without the plugin, silently,
   // unless the session's working stage lies in another worktree that does; the next session start,
-  // after `/clear` or a resume, checks again.
-  if (isWithoutLoft(checked.doc) && !(await isSessionUsingLoft($, cwd))) {
-    state.enabling = undefined
-    return false
-  }
+  // or the main agent's turn in another session or directory, checks again.
+  if (isWithoutLoft(checked.doc) && !(await isSessionUsingLoft($, cwd))) return false
   state.settings.protocol = protocol
   state.adapter = protocol >= 2 ? descriptor(PLUGIN_VERSION, protocol) : undefined
   await Promise.all(TOOL_NAMES.map(name => $.tool.register(specOf(name))))
@@ -139,10 +157,13 @@ async function tokenPathOf($: EngineInterface, reported: unknown): Promise<strin
 }
 
 /**
- * Tells the person once why Yard Client is off, naming `also`, the commands tried after
- * `loftCommand`; Claude Code's own dialogs then ask alone.
+ * Tells the person once in a session why Yard Client is off, naming `also`, the commands tried
+ * after `loftCommand`; Claude Code's own dialogs then ask alone.
  */
 async function off($: EngineInterface, checked: Ran, cwd: string, protocol?: number, also: string[] = []): Promise<false> {
+  const session = await $.session.id()
+  if (state.noticed.has(session)) return false
+  state.noticed.add(session)
   const command = `\`${state.settings.words.join(' ')}\``
   const speaks = `the yard protocol ${protocolRange(PROTOCOLS)}`
   let text: string
