@@ -23676,6 +23676,9 @@ links:
       - file: "crates/loft-cli/tests/guards/spec_citations.rs"
         name: "the_walk_reads_the_help_of_a_hidden_command"
         body: b16748e93ecb3a8fe0dae1292730dc181e35832862f21defcd0e0454100ea23b
+      - file: "crates/loft-cli/tests/guards/spec_citations.rs"
+        name: "a_label_is_cited_only_in_prose_outside_code_spans"
+        body: ddb9ee7ce151a5e16be4442e2cea5532d91a81aa4935125d77a4590a9f447d6b
   - node: 01a12ff0-f5e5-7095-8fa8-24edcc9b44db
     reviewed: c9ede49992a2253856d8f616d48fe2158f53e2cde7efc752806243cecfbc79e6
     tests:
