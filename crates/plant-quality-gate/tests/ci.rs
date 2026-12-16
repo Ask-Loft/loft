@@ -13,8 +13,8 @@ use crate::workspace::root;
 /// `fresh_home` does.
 const FRESH_HOME: &str = "export HOME=\"$(mktemp -d)\"";
 
-/// The starts of the commands that install a tool, which the gate leaves to the developer; a line
-/// is left out only where each command it joins is one of them.
+/// The commands that install a tool, each with or without its arguments, which the gate leaves
+/// to the developer.
 const INSTALLS: &[&str] = &[
     "rustup toolchain install",
     "sudo apt-get",
@@ -51,21 +51,51 @@ fn on_main_only(step: &CiStep) -> bool {
     }
 }
 
-/// Whether `line` only installs tools: each command that `&&` or `;` joins in it starts as an
-/// install does.
-fn installs(line: &str) -> bool {
+/// Whether `command` installs a tool: it is one of [`INSTALLS`], or one followed by its
+/// arguments.
+fn installs(command: &str) -> bool {
+    INSTALLS.iter().any(|install| {
+        command
+            .strip_prefix(install)
+            .is_some_and(|rest| rest.is_empty() || rest.starts_with(' '))
+    })
+}
+
+/// The commands of a `run:` line that the gate runs, those that install a tool left out: each
+/// command that `&&` or `;` joins in it; a line joined by any other operator of the shell is kept
+/// whole, which no step of the gate runs, so that the guard fails on it.
+fn commands_of(line: &str) -> Vec<String> {
+    if line.replace("&&", "").contains(['&', '|']) {
+        return vec![line.to_owned()];
+    }
     line.split("&&")
         .flat_map(|part| part.split(';'))
-        .all(|command| {
-            INSTALLS
-                .iter()
-                .any(|install| command.trim().starts_with(install))
-        })
+        .map(str::trim)
+        .filter(|command| !command.is_empty() && !installs(command))
+        .map(str::to_owned)
+        .collect()
+}
+
+/// The condition of `job` itself in `workflow`, if it has one: an `if:` among its keys.
+fn job_condition(workflow: &str, job: &str) -> Option<String> {
+    workflow
+        .lines()
+        .skip_while(|line| *line != format!("  {job}:"))
+        .skip(1)
+        .take_while(|line| line.is_empty() || line.starts_with("    "))
+        .find_map(|line| line.strip_prefix("    if:"))
+        .map(|condition| condition.trim().to_owned())
 }
 
 /// The commands `job` runs on every branch or for every pull request, apart from those that
 /// install a tool, in order.
 fn ci_commands(workflow: &str, job: &str) -> Vec<Command> {
+    if let Some(condition) = job_condition(workflow, job) {
+        panic!(
+            "the job `{job}` runs only `if: {condition}`, which the guard does not read: the gate \
+             mirrors jobs that run on every branch"
+        );
+    }
     let mut commands = Vec::new();
     let variables = env(workflow, job);
     for step in steps(workflow, job) {
@@ -74,17 +104,16 @@ fn ci_commands(workflow: &str, job: &str) -> Vec<Command> {
         }
         let fresh_home = step.run.iter().any(|line| line == FRESH_HOME);
         let dir = step.working_directory.clone().unwrap_or_default();
-        for line in &step.run {
-            if line == FRESH_HOME || installs(line) {
-                continue;
+        for line in step.run.iter().filter(|line| *line != FRESH_HOME) {
+            for command in commands_of(line) {
+                commands.push((
+                    job.to_owned(),
+                    dir.clone(),
+                    fresh_home,
+                    variables.clone(),
+                    command,
+                ));
             }
-            commands.push((
-                job.to_owned(),
-                dir.clone(),
-                fresh_home,
-                variables.clone(),
-                line.clone(),
-            ));
         }
     }
     commands
@@ -209,12 +238,41 @@ fn a_condition_the_guard_does_not_know_fails_it_naming_the_condition() {
     ci_commands(&workflow, "rust");
 }
 
-#[test]
-fn an_install_that_runs_another_command_after_it_keeps_that_command_for_the_gate() {
-    let workflow = rust_job("      - run: npm ci && npm run lint\n");
-    let commands: Vec<String> = ci_commands(&workflow, "rust")
+/// The commands the guard takes from the job `rust` of a workflow whose steps are `steps`.
+fn rust_commands(steps: &str) -> Vec<String> {
+    ci_commands(&rust_job(steps), "rust")
         .into_iter()
         .map(|(.., command)| command)
-        .collect();
-    assert_eq!(commands, ["npm ci && npm run lint"]);
+        .collect()
+}
+
+#[test]
+fn an_install_that_runs_another_command_after_it_keeps_that_command_for_the_gate() {
+    assert_eq!(
+        rust_commands("      - run: npm ci && npm run lint; cargo deny check\n"),
+        ["npm run lint", "cargo deny check"]
+    );
+}
+
+#[test]
+fn a_line_that_joins_an_install_otherwise_than_by_and_or_a_semicolon_is_kept_whole() {
+    for line in [
+        "npm ci || npm run lint",
+        "npm ci | tee install.log",
+        "npm ci & npm run lint",
+    ] {
+        assert_eq!(rust_commands(&format!("      - run: {line}\n")), [line]);
+    }
+}
+
+#[test]
+fn a_command_that_only_begins_with_an_install_s_words_is_not_an_install() {
+    assert_eq!(rust_commands("      - run: npm cit\n"), ["npm cit"]);
+}
+
+#[test]
+#[should_panic(expected = "the job `rust` runs only `if: github.ref == 'refs/heads/main'`")]
+fn a_condition_on_a_mirrored_job_fails_the_guard_naming_it() {
+    let workflow = "jobs:\n  rust:\n    if: github.ref == 'refs/heads/main'\n    runs-on: ubuntu-latest\n    steps:\n      - run: cargo test\n";
+    ci_commands(workflow, "rust");
 }

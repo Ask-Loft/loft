@@ -26387,7 +26387,13 @@ links:
         body: 568c1af6c7998f7c5f739c8692cc1935f68cbbc2d9c0cdd39b95449af0299a9b
       - file: "crates/plant-quality-gate/tests/ci.rs"
         name: "an_install_that_runs_another_command_after_it_keeps_that_command_for_the_gate"
-        body: 24966f21c38beb518ea2e5d15041566bd189c18401731c7c62528b0a82bf2544
+        body: 99e6124e90059c7ede486c3df285acef979f73e7b9ea8409b0f446028f9d9ec7
+      - file: "crates/plant-quality-gate/tests/ci.rs"
+        name: "a_line_that_joins_an_install_otherwise_than_by_and_or_a_semicolon_is_kept_whole"
+        body: 325a80170724cf6871d3441a9e46cf3b310c7491dc32a4b67cd43c4508fe63ed
+      - file: "crates/plant-quality-gate/tests/ci.rs"
+        name: "a_command_that_only_begins_with_an_install_s_words_is_not_an_install"
+        body: 77087221f21b1e17241c0da3de505b4e6dcf31059d5fe1054098b269b6ac4dfc
   - node: 01a255f9-8e83-77b7-a700-00818f5078a6
     reviewed: f0721da8e0ce5af716f329190ceaff1cc90ef2b3800b4ed5841c214d42e61cd1
     tests:
@@ -26403,6 +26409,9 @@ links:
       - file: "crates/plant-quality-gate/tests/ci.rs"
         name: "a_condition_the_guard_does_not_know_fails_it_naming_the_condition"
         body: 105e3f97e05501eef97c931383596f0bbc205aa685a722b2e78a2dc6f73c09ed
+      - file: "crates/plant-quality-gate/tests/ci.rs"
+        name: "a_condition_on_a_mirrored_job_fails_the_guard_naming_it"
+        body: c4bbf438f7572a7cc210e1da75ae9f1fadcca6fa65cc6cbe5631f695b8aca878
   - node: 01a25769-5c33-70f3-947d-628d478342f9
     reviewed: 88b68719455f0f76e941abe49ce7f4b05050101faadc0e8670381440a6e3b42b
     tests:
