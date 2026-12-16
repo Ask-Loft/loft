@@ -72,15 +72,7 @@ pub fn passing<'a>(log: &'a YardLog, gate: &GateId) -> Option<(&'a Block, &'a Re
     log.blocks()
         .filter(|block| served(block) == Some(gate))
         .filter_map(|block| query::counted(log, block).map(|response| (block, response)))
-        .filter(|(_, response)| {
-            matches!(
-                response.given,
-                Given::Outcome {
-                    verdict: Verdict::Approved,
-                    ..
-                }
-            )
-        })
+        .filter(|(_, response)| approves(response))
         .filter(|(_, response)| {
             since.is_none_or(|at| order(&response.act, response.key.key()) > at)
         })
@@ -111,13 +103,25 @@ pub fn state(log: &YardLog, gate: &GateId) -> GateState {
 #[must_use]
 pub fn approved<'a>(log: &'a YardLog, gate: &GateId) -> Option<(&'a Block, &'a Version)> {
     let (block, response) = passing(log, gate)?;
-    let approved = order(&response.act, response.key.key());
-    block
-        .ordered()
-        .into_iter()
-        .rev()
-        .find(|version| order(&version.act, version.key.key()) < approved)
-        .map(|version| (block, version))
+    version_decided(block, response).map(|version| (block, version))
+}
+
+/// Whether `response` is the person's approval.
+const fn approves(response: &Response) -> bool {
+    matches!(
+        response.given,
+        Given::Outcome {
+            verdict: Verdict::Approved,
+            ..
+        }
+    )
+}
+
+/// The version of `block` that `response` decided: the one written last before it.
+fn version_decided<'a>(block: &'a Block, response: &Response) -> Option<&'a Version> {
+    let decided = order(&response.act, response.key.key());
+    (block.ordered().into_iter().rev())
+        .find(|version| order(&version.act, version.key.key()) < decided)
 }
 
 /// The Assembly's intent: the block serving the gate intent agreed, which ends the line's first
@@ -129,6 +133,27 @@ pub fn intent(log: &YardLog) -> Option<(&Block, &Version)> {
         .ending_gate(0)
         .filter(|gate| gate.as_str() == INTENT_AGREED)?;
     approved(log, gate)
+}
+
+/// The intent the spec diff's approval written as `version` answers: the block serving the gate
+/// intent agreed and the version of it the person had approved last by then, though a return has
+/// unpassed the gate since.
+#[must_use]
+pub fn intent_at<'a>(log: &'a YardLog, version: &Version) -> Option<(&'a Block, &'a Version)> {
+    let by = order(&version.act, version.key.key());
+    let approvals = (log.blocks())
+        .filter(|block| served(block).is_some_and(|gate| gate.as_str() == INTENT_AGREED))
+        .flat_map(|block| {
+            block
+                .responses
+                .iter()
+                .map(move |response| (block, response))
+        });
+    let (block, response) = approvals
+        .filter(|(_, response)| approves(response))
+        .filter(|(_, response)| order(&response.act, response.key.key()) < by)
+        .max_by_key(|(_, response)| order(&response.act, response.key.key()))?;
+    version_decided(block, response).map(|version| (block, version))
 }
 
 /// The spec diff's approval: the block serving the gate spec approved and the version of it the
