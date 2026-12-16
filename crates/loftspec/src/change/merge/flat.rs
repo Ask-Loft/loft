@@ -1,7 +1,7 @@
 //! One version of a file as its keyed records (F-32): each record's own fields, with every
 //! list of keyed records taken out of it, and the lists, each as its keys in order; and the
 //! reverse, which builds the record tree back from merged records and merged lists. A record is
-//! matched across the versions by its key alone, wherever it sits (RQ-117).
+//! matched across the versions by its key alone, wherever it sits (RQ-119).
 
 use std::collections::BTreeMap;
 

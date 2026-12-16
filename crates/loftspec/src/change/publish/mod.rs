@@ -216,7 +216,7 @@ impl Base {
 /// that holds it where there is one. With a repository state, outside a stopped merge or rebase
 /// it refuses on an uncommitted change under `spec/` or, for a publish whose labels it
 /// allocates, a branch other than the publish branch; in one it refuses as
-/// [`settle::preconditions`] says and settles the labels two publishes gave apart. Then it
+/// `settle::preconditions` says and settles the labels two publishes gave apart. Then it
 /// refuses on a validation error, and on a label it would give back that a decision names under
 /// `formerLabel`; otherwise gives back departed labels, allocates labels, marks
 /// departed the bindings of keys that left, rewrites citations of withdrawn labels, records each

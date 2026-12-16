@@ -192,7 +192,7 @@ export function welcome(listing) {
         {},
         'Yard Log is kept by an agent through its Yard adapter. Start a session in a git repository, on the branch of the work, and ask it to plan or build a change: its first write opens the branch’s Yard Log, which is listed here as soon as it is written.',
       ),
-      h('p', {}, h('a', { href: 'https://github.com/Ask-Loft/loft#yard-client', target: '_blank', rel: 'noopener noreferrer' }, 'Install a Yard adapter for your agent host.')),
+      h('p', {}, h('a', { href: 'https://github.com/Ask-Loft/loft#get-started', target: '_blank', rel: 'noopener noreferrer' }, 'Install a Yard adapter for your agent host.')),
     );
   }
   return h(

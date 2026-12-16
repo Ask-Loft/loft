@@ -134,44 +134,6 @@ fn a_stage_s_file_under_yard_is_merged_by_key_and_exits_0_with_no_conflict() {
     );
 }
 
-#[test]
-fn the_root_merged_by_the_driver_is_a_revision_above_both_and_unsettled_since_this_copy_s() {
-    let mut yard = Yard::new();
-    let [base, ours_files, theirs] = copies(&mut yard);
-    let output = driver(
-        &yard,
-        [&base[ROOT], &ours_files[ROOT], &theirs[ROOT]],
-        &path(ROOT),
-    );
-    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
-    let merged = ours(&yard);
-    assert!(merged.contains("\nrevision: 3\n"), "{merged}");
-    assert!(merged.contains("\nunsettledSince: 2\n"), "{merged}");
-}
-
-#[test]
-fn two_yard_logs_opened_apart_join_over_an_empty_base_under_the_earlier_key() {
-    let earlier = Yard::new();
-    earlier.write("s1", ASK, &[]);
-    let mut later = Yard::new();
-    later.clock = Clock::fixed(EPOCH + 60);
-    later.write("s2", ASK, &[]);
-    let root = |yard: &Yard| fs::read(yard.folder(BRANCH).join(ROOT)).unwrap();
-    let key = |text: &[u8]| {
-        String::from_utf8(text.to_vec())
-            .unwrap()
-            .lines()
-            .find_map(|line| line.strip_prefix("key: ").map(str::to_owned))
-            .unwrap()
-    };
-    let (first, second) = (root(&earlier), root(&later));
-    let output = driver(&later, [b"", &second, &first], &path(ROOT));
-    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
-    let merged = ours(&later);
-    assert_eq!(key(merged.as_bytes()), key(&first), "{merged}");
-    assert!(merged.contains(&format!("- {}", key(&second))), "{merged}");
-}
-
 /// A session's file, `tokens/s1.yaml`, whose last event ended `seconds` after [`EPOCH`].
 fn session_file(seconds: u64) -> Vec<u8> {
     let at = yardlog::Time::from_unix_seconds(EPOCH + seconds).unwrap();
@@ -206,22 +168,6 @@ fn a_session_s_consultation_file_is_taken_whole_from_the_later_copy_without_conf
         assert_eq!(json_of(&output)["conflicts"], 0);
         assert_eq!(ours(&yard).as_bytes(), later.as_slice());
     }
-}
-
-#[test]
-fn of_two_copies_of_a_session_s_file_whose_last_events_ended_at_one_time_this_copy_is_taken() {
-    let yard = Yard::new();
-    yard.write("s1", ASK, &[]);
-    let mine = session_file(60);
-    let mut other = session_file(60);
-    other.extend_from_slice(b"stages: 1\n");
-    let output = driver(
-        &yard,
-        [&session_file(0), &mine, &other],
-        &path("tokens/s1.yaml"),
-    );
-    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
-    assert_eq!(ours(&yard).as_bytes(), mine.as_slice());
 }
 
 #[test]

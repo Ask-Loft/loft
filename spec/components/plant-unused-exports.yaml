@@ -1,0 +1,10 @@
+key: 01a25715-3d65-715f-863a-1c2025a274c0
+slug: plant-unused-exports
+name: "plant-unused-exports"
+body: "The unused-exports check: a program that reads rust-analyzer's index of the workspace and reports each item that an internal crate exports and no code of the workspace uses."
+scopedTo:
+  - 01a12ff0-f5e5-7095-8fa8-24ba9ff252f2
+constraints:
+  - key: 01a25715-3d65-715f-863a-1c21cd8f8e38
+    name: "`plant-unused-exports` shall be a dependency of no published crate."
+    verificationFate: proved

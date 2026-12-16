@@ -26,9 +26,9 @@ use super::home_json::strings;
 use serde_json::{Value, json};
 
 use crate::percent::encode;
+use loft_ports::lock::{self, Locked};
 use yardlog_store::YardStoreError;
 use yardlog_store::home::{Home, HomeFile};
-use yardlog_store::lock::{self, Locked};
 
 /// The lock a running page server holds, in `~/.yard/`.
 pub const SERVER_LOCK: &str = "server.lock";

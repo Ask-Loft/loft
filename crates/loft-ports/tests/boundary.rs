@@ -17,7 +17,7 @@ const ABOVE: [&str; 5] = [
 
 #[test]
 fn the_ports_depend_on_no_crate_of_the_format_and_on_no_store() {
-    let listed = dependencies(&manifest("loft-ports"));
+    let listed = dependencies(&manifest());
     assert!(listed.contains(&"thiserror".to_owned()), "{listed:?}");
     for krate in ABOVE {
         assert!(

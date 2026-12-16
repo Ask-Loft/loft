@@ -1,0 +1,95 @@
+key: 01a25715-3d65-715f-863a-1c22ce61b66f
+slug: unused-exports-are-found-in-rust-analyzer-s-index
+title: "Unused exports are found in rust-analyzer's index"
+context: "rustc's `dead_code` lint reports an unused item that its crate does not export, so with Clippy's `-D warnings` no such item survives. An item a library exports counts as used, though, whether or not any code uses it, and the internal crates `yardlog`, `yardlog-store`, `loft-ports` and `loft-common` export items that nothing calls. Such an item is a pattern an agent may copy. The `unreachable_pub` lint marks `pub` items that are not exported, which rustc already checks; `cargo-public-api` needs a nightly compiler; no tool on the stable toolchain lists the exports of a workspace that nothing uses."
+state:
+  kind: accepted
+  selectedOption: 01a25715-3d66-7481-9907-2bd88dfe9e84
+  outcome: "The crate `plant-unused-exports` runs `rust-analyzer scip` and reports each exported item of an internal crate that no code refers to. CI's `rust` job runs it, and so does the quality gate."
+drivers:
+  - key: 01a25715-3d65-715f-863a-1c23e9a1b161
+    kind: local
+    label: "Finds exported items"
+    statement: "The check reports an item that a crate exports and that no code of the workspace uses."
+  - key: 01a25715-3d65-715f-863a-1c2460bafac5
+    kind: local
+    label: "Stable toolchain"
+    statement: "The check runs on the toolchain that `rust-toolchain.toml` pins, with no nightly compiler."
+  - key: 01a25715-3d65-715f-863a-1c2538018061
+    kind: local
+    label: "Holds the code over time"
+    statement: "An unused export added later fails CI, as other findings do."
+options:
+  - key: 01a25715-3d66-7481-9907-2bd88dfe9e84
+    title: "A check over rust-analyzer's index"
+    description: "A Plant crate runs `rust-analyzer scip` over the workspace and reports each exported item of an internal crate that no other occurrence in the index refers to."
+  - key: 01a25715-3d66-7481-9907-2bd95e63c8a9
+    title: "The `unreachable_pub` lint"
+    description: "The workspace's lints include `unreachable_pub`, so that each `pub` item its crate does not export becomes `pub(crate)`."
+  - key: 01a25715-3d66-7481-9907-2bda8003cf99
+    title: "`cargo-public-api`"
+    description: "The public API of each crate is listed from rustdoc's JSON output and compared with the items the workspace uses."
+  - key: 01a25715-3d66-7481-9907-2bdba8c8abc8
+    title: "A cleanup with no check"
+    description: "The unused exports found today are removed once, and nothing checks for new ones."
+assessments:
+  - option: 01a25715-3d66-7481-9907-2bd88dfe9e84
+    driver: 01a25715-3d65-715f-863a-1c23e9a1b161
+    rating: supports
+    rationale: "the index holds every reference in the workspace, so an export with none is found"
+  - option: 01a25715-3d66-7481-9907-2bd88dfe9e84
+    driver: 01a25715-3d65-715f-863a-1c2460bafac5
+    rating: supports
+    rationale: "rust-analyzer is a component of the stable toolchain that `rust-toolchain.toml` pins"
+  - option: 01a25715-3d66-7481-9907-2bd88dfe9e84
+    driver: 01a25715-3d65-715f-863a-1c2538018061
+    rating: supports
+    rationale: "CI runs the check on every branch"
+  - option: 01a25715-3d66-7481-9907-2bd95e63c8a9
+    driver: 01a25715-3d65-715f-863a-1c23e9a1b161
+    rating: conflicts
+    rationale: "the lint marks only items that are not exported, which `dead_code` already reports when unused"
+  - option: 01a25715-3d66-7481-9907-2bd95e63c8a9
+    driver: 01a25715-3d65-715f-863a-1c2460bafac5
+    rating: supports
+    rationale: "the lint is part of the stable compiler"
+  - option: 01a25715-3d66-7481-9907-2bd95e63c8a9
+    driver: 01a25715-3d65-715f-863a-1c2538018061
+    rating: neutral
+    rationale: "it holds visibility, not use"
+  - option: 01a25715-3d66-7481-9907-2bda8003cf99
+    driver: 01a25715-3d65-715f-863a-1c23e9a1b161
+    rating: supports
+    rationale: "the listed API compared with the uses finds the unused exports"
+  - option: 01a25715-3d66-7481-9907-2bda8003cf99
+    driver: 01a25715-3d65-715f-863a-1c2460bafac5
+    rating: conflicts
+    rationale: "rustdoc writes its JSON only on a nightly compiler"
+  - option: 01a25715-3d66-7481-9907-2bda8003cf99
+    driver: 01a25715-3d65-715f-863a-1c2538018061
+    rating: supports
+    rationale: "it could run in CI on a nightly toolchain"
+  - option: 01a25715-3d66-7481-9907-2bdba8c8abc8
+    driver: 01a25715-3d65-715f-863a-1c23e9a1b161
+    rating: supports
+    rationale: "the items found today are removed"
+  - option: 01a25715-3d66-7481-9907-2bdba8c8abc8
+    driver: 01a25715-3d65-715f-863a-1c2460bafac5
+    rating: supports
+    rationale: "it needs no tool in CI"
+  - option: 01a25715-3d66-7481-9907-2bdba8c8abc8
+    driver: 01a25715-3d65-715f-863a-1c2538018061
+    rating: conflicts
+    rationale: "an unused export added later goes unnoticed"
+consequences:
+  - key: 01a25715-3d66-7481-9907-2bdc70b5637d
+    kind: cost
+    statement: "rust-analyzer joins the pinned toolchain's components, and indexing the workspace adds about twenty seconds to CI's `rust` job and to the quality gate."
+  - key: 01a25715-3d66-7481-9907-2bdde44650b2
+    kind: obligation
+    statement: "An item an internal crate exports is used by some code of the workspace, its tests included, or it is removed."
+subjects:
+  - role: affected
+    node: 01a12ff0-f5e5-7095-8fa8-24b9ff6a761e
+  - role: outcome
+    node: 01a25715-3d65-715f-863a-1c2025a274c0

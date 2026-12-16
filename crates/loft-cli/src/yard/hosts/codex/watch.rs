@@ -4,9 +4,9 @@ use std::path::PathBuf;
 use std::process::{Child, Stdio};
 use std::time::Duration;
 
+use loft_ports::lock;
 use serde_json::{Value, json};
 use yardlog_store::home::Home;
-use yardlog_store::lock;
 
 use super::state::Files;
 use super::translate::{Hook, HookKind};

@@ -1,0 +1,80 @@
+key: 01a25685-0f68-731f-8ee0-affd61f15426
+slug: fixtures-are-shared-through-a-disk-cache-of-the-software-plant
+title: "Fixtures are shared through a disk cache of the Software Plant"
+context: "nextest runs each test in a process of its own, so a fixture kept in memory, in a `OnceLock` or a `LazyLock`, is built again by every test that uses it. Some fixtures cost seconds: the npm tarballs that sixteen tests pack again, each about thirty seconds; the converted v1 export that more than two hundred tests read; the remote histories and the git repositories of the contract suites. Three crates build such fixtures, and each test process may ask for one while another builds it."
+state:
+  kind: accepted
+  selectedOption: 01a25685-0f68-731f-8ee0-b001ded348b5
+  outcome: "The crate `plant-fixture-cache` keeps each fixture on disk under the build's target directory, keyed by its name and inputs, and builds it once under a lock. Each crate keeps its fixtures in its own tests and stores them through the cache."
+drivers:
+  - key: 01a25685-0f68-731f-8ee0-affedaa37a6b
+    kind: local
+    label: "Shared across processes"
+    statement: "A fixture is built once for all the test processes of a run that use it, whichever runner starts them."
+  - key: 01a25685-0f68-731f-8ee0-afffcf74ad2b
+    kind: local
+    label: "One implementation"
+    statement: "The locking, the keys and the recovery from an interrupted build are written and tested once."
+  - key: 01a25685-0f68-731f-8ee0-b000027a92c3
+    kind: local
+    label: "Fixtures stay with their tests"
+    statement: "Each crate keeps its fixtures in its own tests, as the Software Plant holds simulators and tooling only."
+options:
+  - key: 01a25685-0f68-731f-8ee0-b001ded348b5
+    title: "A crate of the Software Plant"
+    description: "A crate `plant-fixture-cache`, a dependency of the tests alone, keeps the entries on disk and builds each under a lock."
+  - key: 01a25685-0f68-731f-8ee0-b0028ebd886b
+    title: "A helper copied into each crate"
+    description: "Each crate's shared test module holds its own cache of about sixty lines."
+  - key: 01a25685-0f68-731f-8ee0-b003a71dc410
+    title: "nextest setup scripts"
+    description: "A setup script of the nextest configuration builds each fixture once per run and passes its path to the tests in an environment variable."
+assessments:
+  - option: 01a25685-0f68-731f-8ee0-b001ded348b5
+    driver: 01a25685-0f68-731f-8ee0-affedaa37a6b
+    rating: supports
+    rationale: "an entry on disk is shared by every process of the run, under nextest or `cargo test`"
+  - option: 01a25685-0f68-731f-8ee0-b001ded348b5
+    driver: 01a25685-0f68-731f-8ee0-afffcf74ad2b
+    rating: supports
+    rationale: "one crate holds the locking, the keys and the recovery, with tests of its own"
+  - option: 01a25685-0f68-731f-8ee0-b001ded348b5
+    driver: 01a25685-0f68-731f-8ee0-b000027a92c3
+    rating: supports
+    rationale: "the crate stores what each crate builds and holds no fixture itself"
+  - option: 01a25685-0f68-731f-8ee0-b0028ebd886b
+    driver: 01a25685-0f68-731f-8ee0-affedaa37a6b
+    rating: supports
+    rationale: "an entry on disk is shared by every process of the run"
+  - option: 01a25685-0f68-731f-8ee0-b0028ebd886b
+    driver: 01a25685-0f68-731f-8ee0-afffcf74ad2b
+    rating: conflicts
+    rationale: "three copies of the locking and the keys must be kept alike"
+  - option: 01a25685-0f68-731f-8ee0-b0028ebd886b
+    driver: 01a25685-0f68-731f-8ee0-b000027a92c3
+    rating: supports
+    rationale: "each copy lives with the tests that use it"
+  - option: 01a25685-0f68-731f-8ee0-b003a71dc410
+    driver: 01a25685-0f68-731f-8ee0-affedaa37a6b
+    rating: conflicts
+    rationale: "only a run of nextest runs the setup scripts"
+  - option: 01a25685-0f68-731f-8ee0-b003a71dc410
+    driver: 01a25685-0f68-731f-8ee0-afffcf74ad2b
+    rating: neutral
+    rationale: "the scripts share no code with one another, and a fixture built in Rust needs a binary of its own to run as a script"
+  - option: 01a25685-0f68-731f-8ee0-b003a71dc410
+    driver: 01a25685-0f68-731f-8ee0-b000027a92c3
+    rating: conflicts
+    rationale: "the fixtures move out of the tests into the nextest configuration"
+consequences:
+  - key: 01a25685-0f68-731f-8ee0-b004026c8bc9
+    kind: obligation
+    statement: "Each costly fixture names every input it is built from, so that a change of any input builds it again."
+  - key: 01a25685-0f68-731f-8ee0-b0055dae2f92
+    kind: cost
+    statement: "The cache keeps the newest entry of each fixture under the target directory until `cargo clean` removes it."
+subjects:
+  - role: affected
+    node: 01a12ff0-f5e5-7095-8fa8-24b9ff6a761e
+  - role: outcome
+    node: 01a25685-0f67-7052-83a2-36693aa8b00e

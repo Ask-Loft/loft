@@ -1,3 +1,6 @@
 # A shell script is read by sh, which takes a carriage return for part of a command: keep line
 # feeds alone on every checkout, on Windows too.
 *.sh text eol=lf
+# v1's reference outputs are kept byte for byte as a v1 implementation wrote them, and a guard holds
+# each to its SHA-256: no checkout converts their line endings.
+testdata/v1/**/v1-*.json -text

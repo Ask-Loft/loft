@@ -4,13 +4,12 @@
 //! `cargo nextest run -p loft-cli --run-ignored only -E 'test(/browser_contract/)'`.
 
 use std::process::Command;
-use std::time::Duration;
 
 use software_plant::http::{Answer, Request, Responder, Response, Server};
 use software_plant::{BrowserScenario, InstalledBrowser, browser_executable};
 
 use crate::common::Scratch;
-use crate::common::served::within;
+use crate::common::eventually;
 
 /// Redirects `/start` to `/landing`, and answers every other path with a page.
 struct Redirecting;
@@ -89,7 +88,7 @@ fn the_system_s_opener_requests_the_address_as_the_simulator_does() {
         Command::new("xdg-open").arg(&address).status()
     };
     assert!(opener.unwrap().success());
-    within(Duration::from_secs(30), || server.requests().len() >= 2);
+    eventually(|| server.requests().len() >= 2);
     let paths: Vec<String> = server.requests().into_iter().map(|r| r.path).collect();
     assert_eq!(&paths[..2], ["/start", "/landing"]);
 }

@@ -70,11 +70,6 @@ impl StageKey {
         Self(key)
     }
 
-    #[must_use]
-    pub const fn key(self) -> Key {
-        self.0
-    }
-
     /// The stage as the block it is.
     #[must_use]
     pub const fn block(self) -> BlockKey {

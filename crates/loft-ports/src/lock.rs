@@ -1,6 +1,6 @@
-//! Locks on files under git's own directory for the worktree: the lock under which one write at a
-//! time is applied to a branch's Yard Log, and the lease a running wait holds on its submission.
-//! Each is the operating system's lock on an open file, so it is free the moment the process
+//! Locks on files, such as the lock under which one write at a time is applied to a branch's Yard
+//! Log, the lease a running wait holds on its submission, and the turn of the quality gate's test
+//! step. Each is the operating system's lock on an open file, so it is free the moment the process
 //! that holds it ends, however it ends, and a lock left by a process that ended needs no
 //! clearing. The files stay where they are, empty; removing one could part two processes that
 //! each think they hold it. The file beside a lease that names its holder is removed when the
@@ -10,10 +10,8 @@ use std::fs::{self, File, OpenOptions, TryLockError};
 use std::io;
 use std::path::{Path, PathBuf};
 
-use loft_ports::io_error;
-use loft_ports::sync::{read_if_present, replace_synced};
-
-use crate::YardStoreError;
+use crate::sync::{read_if_present, replace_synced};
+use crate::{PortError, io_error};
 
 /// A lock this process holds, until it is dropped.
 #[derive(Debug)]
@@ -42,17 +40,17 @@ impl Drop for Locked {
     }
 }
 
-fn open(path: &Path) -> Result<File, YardStoreError> {
+fn open(path: &Path) -> Result<File, PortError> {
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent).map_err(io_error(parent))?;
     }
-    Ok(OpenOptions::new()
+    OpenOptions::new()
         .create(true)
         .truncate(false)
         .read(true)
         .write(true)
         .open(path)
-        .map_err(io_error(path))?)
+        .map_err(io_error(path))
 }
 
 /// Takes the lock on `path`, waiting while another process or another handle holds it.
@@ -60,7 +58,7 @@ fn open(path: &Path) -> Result<File, YardStoreError> {
 /// # Errors
 ///
 /// The file cannot be created, opened or locked.
-pub fn lock(path: &Path) -> Result<Locked, YardStoreError> {
+pub fn lock(path: &Path) -> Result<Locked, PortError> {
     let file = open(path)?;
     file.lock().map_err(io_error(path))?;
     Ok(Locked {
@@ -75,7 +73,7 @@ pub fn lock(path: &Path) -> Result<Locked, YardStoreError> {
 /// # Errors
 ///
 /// The file cannot be created, opened or locked.
-pub fn try_lock(path: &Path) -> Result<Option<Locked>, YardStoreError> {
+pub fn try_lock(path: &Path) -> Result<Option<Locked>, PortError> {
     let file = open(path)?;
     Ok(taken(file.try_lock(), path)?.then(|| Locked {
         file,
@@ -85,11 +83,11 @@ pub fn try_lock(path: &Path) -> Result<Option<Locked>, YardStoreError> {
 }
 
 /// Whether an `attempt` on the lock at `path` found it free and took it.
-fn taken(attempt: Result<(), TryLockError>, path: &Path) -> Result<bool, YardStoreError> {
+fn taken(attempt: Result<(), TryLockError>, path: &Path) -> Result<bool, PortError> {
     match attempt {
         Ok(()) => Ok(true),
         Err(TryLockError::WouldBlock) => Ok(false),
-        Err(TryLockError::Error(error)) => Err(io_error(path)(error).into()),
+        Err(TryLockError::Error(error)) => Err(io_error(path)(error)),
     }
 }
 
@@ -103,11 +101,11 @@ fn taken(attempt: Result<(), TryLockError>, path: &Path) -> Result<bool, YardSto
 /// # Errors
 ///
 /// The file cannot be opened or locked.
-pub fn is_held(path: &Path) -> Result<bool, YardStoreError> {
+pub fn is_held(path: &Path) -> Result<bool, PortError> {
     let file = match File::open(path) {
         Ok(file) => file,
         Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(false),
-        Err(error) => return Err(io_error(path)(error).into()),
+        Err(error) => return Err(io_error(path)(error)),
     };
     Ok(!taken(file.try_lock_shared(), path)?)
 }
@@ -124,7 +122,7 @@ fn holder_path(path: &Path) -> PathBuf {
 /// # Errors
 ///
 /// The file cannot be locked, or its holder's file cannot be written.
-pub fn try_lock_as(path: &Path, holder: &[u8]) -> Result<Option<Locked>, YardStoreError> {
+pub fn try_lock_as(path: &Path, holder: &[u8]) -> Result<Option<Locked>, PortError> {
     let Some(mut locked) = try_lock(path)? else {
         return Ok(None);
     };
@@ -144,6 +142,6 @@ pub fn try_lock_as(path: &Path, holder: &[u8]) -> Result<Option<Locked>, YardSto
 /// # Errors
 ///
 /// The holder's file cannot be read.
-pub fn holder(path: &Path) -> Result<Option<Vec<u8>>, YardStoreError> {
-    Ok(read_if_present(&holder_path(path))?)
+pub fn holder(path: &Path) -> Result<Option<Vec<u8>>, PortError> {
+    read_if_present(&holder_path(path))
 }

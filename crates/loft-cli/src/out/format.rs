@@ -12,7 +12,8 @@ pub enum Format {
 /// The output a command prints, which every command takes.
 #[derive(Args)]
 pub struct Output {
-    /// Print one JSON document on standard output (RQ-155).
+    // Specified by RQ-155.
+    /// Print one JSON document on standard output.
     #[arg(long, value_name = "FORMAT")]
     pub format: Option<Format>,
 }

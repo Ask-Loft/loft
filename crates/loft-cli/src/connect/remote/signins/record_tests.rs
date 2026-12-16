@@ -6,9 +6,9 @@
 use std::thread;
 use std::time::{Duration, Instant};
 
+use loft_ports::lock::try_lock;
 use serde_json::{Value, json};
 use software_plant::remote::RemoteScenario;
-use yardlog_store::lock::try_lock;
 
 use super::access_token;
 use super::fixture::{Scratch, TIMEOUT, listing_notes, over, refresh_token, sent};

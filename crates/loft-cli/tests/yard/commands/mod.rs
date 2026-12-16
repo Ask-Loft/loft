@@ -20,9 +20,9 @@ mod write_mode_events;
 use std::fs;
 use std::net::TcpListener;
 
+use loft_ports::lock;
 use serde_json::{Value, json};
 use software_plant::Clock;
-use yardlog_store::lock;
 
 use crate::common::commands::{COMMANDS, fixture, tagged};
 use crate::common::snapshot::snapshot;

@@ -58,3 +58,11 @@ requirements:
         name: "The files are written by a v1 implementation, never by loftspec."
       - key: 01a12dad-fb7a-7333-9129-a6ba2ff2fa9e
         name: "A difference between the files and the v1 implementation's current output fails a test."
+      - key: 01a25769-5c31-730a-8936-e64743a6fea3
+        name: "Each `v1-lint.json` and `v1-ears.json` under `testdata/v1/` has the SHA-256 that `testdata/v1/outputs.sha256` records for it."
+      - key: 01a25769-5c31-730a-8936-e648d62f931a
+        name: "A v1 output whose SHA-256 differs from its record fails a test that names its path."
+      - key: 01a25769-5c31-730a-8936-e649bf54333b
+        name: "A v1 output that `testdata/v1/outputs.sha256` does not list fails a test that names its path."
+      - key: 01a25769-5c31-730a-8936-e64a68f3984f
+        name: "A file that `testdata/v1/outputs.sha256` lists and the tree lacks fails a test that names its path."

@@ -1,0 +1,48 @@
+key: 01a255f9-8e7c-71ff-b743-e56d5e6247ae
+slug: the-quality-gate-repeats-ci-s-commands-under-a-guard
+title: "The quality gate repeats CI's commands under a guard"
+context: "CI runs its checks in parallel jobs, one step for each command, and the release workflow repeats them. The quality gate runs the same commands on a developer's machine, so the same list of commands has to exist for both."
+state:
+  kind: accepted
+  selectedOption: 01a255f9-8e7c-71ff-b743-e570594ae7cb
+  outcome: "CI keeps its jobs and steps, and a guard holds the quality gate's steps equal to the commands that CI's jobs run on every branch."
+drivers:
+  - key: 01a255f9-8e7c-71ff-b743-e56e7ff7e891
+    kind: local
+    label: "Granular CI"
+    statement: "CI shows each check as a step of its own and runs its jobs in parallel."
+  - key: 01a255f9-8e7c-71ff-b743-e56f6287aab5
+    kind: local
+    label: "No drift"
+    statement: "The commands that a developer runs before a commit are the commands that CI runs."
+options:
+  - key: 01a255f9-8e7c-71ff-b743-e570594ae7cb
+    title: "A guard keeps the two lists equal"
+    description: "CI keeps its jobs and steps, and a guard compares the quality gate's steps with the commands of CI's jobs."
+  - key: 01a255f9-8e7c-71ff-b743-e571bf537734
+    title: "CI runs the quality gate"
+    description: "CI's `rust` job runs `cargo gate` as one step, so that the list exists only in the quality gate."
+assessments:
+  - option: 01a255f9-8e7c-71ff-b743-e570594ae7cb
+    driver: 01a255f9-8e7c-71ff-b743-e56e7ff7e891
+    rating: supports
+    rationale: "CI does not change"
+  - option: 01a255f9-8e7c-71ff-b743-e570594ae7cb
+    driver: 01a255f9-8e7c-71ff-b743-e56f6287aab5
+    rating: supports
+    rationale: "the guard fails when the two lists differ"
+  - option: 01a255f9-8e7c-71ff-b743-e571bf537734
+    driver: 01a255f9-8e7c-71ff-b743-e56e7ff7e891
+    rating: conflicts
+    rationale: "one step hides which check failed, and the architecture check no longer runs in a job of its own"
+  - option: 01a255f9-8e7c-71ff-b743-e571bf537734
+    driver: 01a255f9-8e7c-71ff-b743-e56f6287aab5
+    rating: supports
+    rationale: "one list serves both"
+consequences:
+  - key: 01a255f9-8e7c-71ff-b743-e5720df1b5d2
+    kind: cost
+    statement: "A new check is added in two places, and the guard names the place that lacks it."
+subjects:
+  - role: outcome
+    node: 01a255f9-8e83-77b7-a700-007f2eee8bff

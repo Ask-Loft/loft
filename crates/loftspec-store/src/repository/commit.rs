@@ -34,17 +34,7 @@ pub const IGNORED: [&str; 7] = [
 
 /// The commit checked out; exit 1, printing nothing, before the first commit.
 pub const HEAD: [&str; 4] = ["rev-parse", "-q", "--verify", "HEAD"];
-/// The paths a commit changes against its first parent, or holds where it has none, from the
-/// top level, each ended by a NUL; completed by the commit.
-pub const COMMIT_FILES: [&str; 7] = [
-    "diff-tree",
-    "--root",
-    "--no-commit-id",
-    "--name-only",
-    "--no-renames",
-    "-r",
-    "-z",
-];
+pub use loft_ports::git::COMMIT_FILES;
 /// The newest entries of the reflog of `HEAD`, each its commit, `HEAD@{<seconds>}` and its
 /// subject, separated by tabs and ended by a NUL; `-n` is completed by the count.
 pub const REFLOG: [&str; 5] = ["log", "-g", "-z", "--date=unix", "-n"];
@@ -288,8 +278,5 @@ pub(super) fn records(status: &[u8]) -> Vec<Record> {
 
 /// The NUL-ended paths of a `--name-only -z` listing.
 fn names(out: &[u8]) -> Vec<String> {
-    out.split(|byte| *byte == 0)
-        .filter(|name| !name.is_empty())
-        .map(|name| String::from_utf8_lossy(name).into_owned())
-        .collect()
+    git::records(out).collect()
 }

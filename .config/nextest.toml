@@ -11,3 +11,13 @@ slow-timeout = { period = "60s", terminate-after = 10 }
 [[profile.default.overrides]]
 filter = 'test(/(^|::)[a-z_]*contract[a-z_]*::/)'
 priority = 10
+
+# The tests of the crates whose tests start no process: they finish in seconds, and the quality
+# gate runs them alone with `cargo gate --group in-process`. A guard keeps these crates' tests
+# free of processes.
+[profile.in-process]
+default-filter = 'package(loftspec) | package(yardlog) | package(loft-common)'
+
+# Every other test: those that start `loft`, git, page servers and other programs.
+[profile.process]
+default-filter = 'not (package(loftspec) | package(yardlog) | package(loft-common))'

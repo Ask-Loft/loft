@@ -1,6 +1,6 @@
-//! The git runner: each call runs `git -C <directory>` with git's optional locks off, a git that
-//! cannot be run is reported as unavailable, and a failed call by its call and message. The
-//! Software Plant's simulator stands in for git.
+//! The git runner: each call runs `git -C <directory>` with git's optional locks off and in the C
+//! locale, a git that cannot be run is reported as unavailable, and a failed call by its call and
+//! message. The Software Plant's simulator stands in for git.
 
 use std::process::Command;
 
@@ -12,11 +12,7 @@ use software_plant::GitScenario;
 fn simulated(scenario: &GitScenario, plant: &Scratch) -> (Git, software_plant::Installed) {
     let installed = scenario.install(&plant.0);
     let applied = installed.clone();
-    let git = Git::from_command(move || {
-        let mut command = Command::new("git");
-        applied.apply(&mut command);
-        command
-    });
+    let git = Git::from_command(move || applied.git());
     (git, installed)
 }
 
@@ -43,6 +39,21 @@ fn a_call_takes_none_of_git_s_optional_locks() {
     ];
     git.run(&plant.0, &call).unwrap();
     assert_eq!(installed.locks(), Vec::<String>::new());
+}
+
+#[cfg(unix)]
+#[test]
+fn a_call_runs_in_the_c_locale_whatever_locale_its_caller_has() {
+    let plant = Scratch::new();
+    let git = Git::from_command(|| {
+        let mut command = Command::new("sh");
+        command
+            .args(["-c", "printf %s \"$LC_ALL\""])
+            .env("LC_ALL", "de_DE.UTF-8");
+        command
+    });
+    let output = git.run(&plant.0, &["status"]).unwrap();
+    assert_eq!(String::from_utf8_lossy(&output.stdout), "C");
 }
 
 #[test]

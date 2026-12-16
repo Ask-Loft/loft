@@ -9,7 +9,7 @@ use yardlog::SubmissionKey;
 
 use crate::YardStoreError;
 use crate::git::YardGit;
-use crate::lock::{self, Locked};
+use loft_ports::lock::{self, Locked};
 
 /// The worktree a call runs in, and what git says of it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -78,7 +78,7 @@ impl Place {
     ///
     /// The lease's file cannot be created, opened or locked.
     pub fn lease(&self, submission: SubmissionKey) -> Result<Option<Locked>, YardStoreError> {
-        lock::try_lock(&self.lease_path(submission))
+        Ok(lock::try_lock(&self.lease_path(submission))?)
     }
 
     /// Whether a wait holds the lease on a submission now.
@@ -87,7 +87,7 @@ impl Place {
     ///
     /// The lease's file cannot be opened or locked.
     pub fn is_leased(&self, submission: SubmissionKey) -> Result<bool, YardStoreError> {
-        lock::is_held(&self.lease_path(submission))
+        Ok(lock::is_held(&self.lease_path(submission))?)
     }
 
     /// Takes the lease on a submission, as [`Self::lease`] does, and records `holder`, who the
@@ -101,7 +101,7 @@ impl Place {
         submission: SubmissionKey,
         holder: &[u8],
     ) -> Result<Option<Locked>, YardStoreError> {
-        lock::try_lock_as(&self.lease_path(submission), holder)
+        Ok(lock::try_lock_as(&self.lease_path(submission), holder)?)
     }
 
     /// Who holds the lease on a submission, as its holder recorded it, read without taking the
@@ -114,6 +114,6 @@ impl Place {
         &self,
         submission: SubmissionKey,
     ) -> Result<Option<Vec<u8>>, YardStoreError> {
-        lock::holder(&self.lease_path(submission))
+        Ok(lock::holder(&self.lease_path(submission))?)
     }
 }

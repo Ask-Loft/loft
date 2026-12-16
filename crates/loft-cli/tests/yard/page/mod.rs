@@ -11,8 +11,8 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 use std::process::Output;
 
+use loft_ports::lock;
 use serde_json::json;
-use yardlog_store::lock;
 
 use crate::common::snapshot::snapshot;
 use crate::common::yard::{Yard, document, name_server};

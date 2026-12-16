@@ -7,7 +7,7 @@ agents alike; this page is the short version.
 
 The contract is this repository's own specification in `spec/`, written in the Loft
 Specification Format. A change of behavior changes `spec/` in the same pull request as the
-code: write the new Requirements and criteria without keys, run `loft fmt` to mint them, and keep
+code, in a commit of its own before the code that meets it: write the new Requirements and criteria without keys, run `loft fmt` to mint them, and keep
 `loft check --fail-on warning` clean. A decision is added in the state that is true, `proposed` or
 `accepted`. When code and `spec/` disagree, `spec/` wins unless the change is to the contract.
 
@@ -23,6 +23,14 @@ add have keys and no labels until then.
 - `scripts/deslop.sh` holds the architecture of the Rust, TypeScript, JavaScript and Python: no
   module cycle, no field leak, no shallow module, no directory of more than 15 entries. A finding
   is fixed at its cause, never allowed.
+- `scripts/shear.sh` holds each crate to the dependencies it uses. An unused one is removed, never
+  ignored.
+- `cargo run -p plant-unused-exports` reports each item an internal crate exports and no code
+  uses; it needs the rust-analyzer that `rust-toolchain.toml` installs.
+- `cargo run -p plant-branch-rules` holds a branch's commits to the rules of the history: a
+  commit of `spec/` changes nothing else and comes before the branch's code, a rewrite of v1's
+  reference outputs is committed alone, and only a release adds an entry to `CHANGELOG.md`. Each
+  branch the history merges is read on its own.
 - Tests never reach git or the clock directly. They put a simulator from the Software Plant
   (`crates/software-plant`) in front of the unchanged `loft` binary; only a contract suite runs the
   real system.
@@ -105,18 +113,16 @@ running, and a restart failure stops the launch with an error. Detached server o
 ## Before you open a pull request
 
 ```sh
-cargo fmt --all -- --check
-cargo clippy --workspace --all-targets -- -D warnings
-scripts/deslop.sh
-cargo nextest run --workspace
-cargo run -q -p loft-cli -- fmt --check
-cargo run -q -p loft-cli -- check --fail-on warning
-cargo run -q -p loft-cli -- reconcile --fail-on warning
-python3 -m unittest discover -s scripts/agent-review
+cargo gate
 ```
 
-Building needs Rust 1.97 or newer, `cargo install cargo-nextest --locked` provides the test
-runner, and `scripts/deslop.sh install` the architecture check, at the version the script pins.
+It runs what CI's `rust`, `architecture`, `page` and `plugin` jobs run on every branch and pull
+request, in CI's order, and names each step that failed; `cargo gate --focused` runs only what the
+branch's changes reach. CI's `windows` and `rust-version` jobs, Clippy for Windows and the build
+at the oldest supported Rust, run in CI alone. Building needs Rust 1.97
+or newer; what else each step needs, and how to install it, is in
+[`docs/contributing/quality-gate.md`](docs/contributing/quality-gate.md), and the gate names
+whatever is missing.
 On `main`, which carries only published states, CI also runs `loft verify`.
 
 Every commit stays green. Open pull requests against `develop`; `main` carries released, published

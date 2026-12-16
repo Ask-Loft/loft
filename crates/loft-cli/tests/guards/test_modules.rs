@@ -6,6 +6,7 @@
 use std::collections::BTreeMap;
 use std::fs;
 
+use super::lexer::skipped;
 use crate::common::{shown, sources, workspace};
 
 /// Whether `text`, a module file, declares the module `name`: a `mod name;` the compiler reads
@@ -51,67 +52,6 @@ fn top_level(text: &str) -> String {
         at += 1;
     }
     top
-}
-
-/// The length of the comment, string or character literal `rest` starts with; none for code.
-fn skipped(rest: &[char]) -> usize {
-    match rest {
-        ['/', '/', ..] => rest.iter().position(|&c| c == '\n').unwrap_or(rest.len()),
-        ['/', '*', ..] => block_comment(rest),
-        ['"', ..] => quoted(rest),
-        ['r', '#' | '"', ..] => raw(rest),
-        ['\'', '\\', ..] => rest[2..]
-            .iter()
-            .position(|&c| c == '\'')
-            .map_or(1, |end| end + 3),
-        ['\'', _, '\'', ..] => 3,
-        _ => 0,
-    }
-}
-
-/// The length of the block comment, nested ones within it, that `rest` starts with.
-fn block_comment(rest: &[char]) -> usize {
-    let (mut at, mut depth) = (0, 0_usize);
-    while at + 1 < rest.len() {
-        match (rest[at], rest[at + 1]) {
-            ('/', '*') => depth += 1,
-            ('*', '/') => depth -= 1,
-            _ => {
-                at += 1;
-                continue;
-            }
-        }
-        at += 2;
-        if depth == 0 {
-            return at;
-        }
-    }
-    rest.len()
-}
-
-/// The length of the string literal `rest` starts with, escapes within it.
-fn quoted(rest: &[char]) -> usize {
-    let mut at = 1;
-    while at < rest.len() && rest[at] != '"' {
-        at += if rest[at] == '\\' { 2 } else { 1 };
-    }
-    (at + 1).min(rest.len())
-}
-
-/// The length of the raw string literal `rest` starts with; none where `r` begins no raw string,
-/// as in a raw identifier.
-fn raw(rest: &[char]) -> usize {
-    let hashes = rest[1..].iter().take_while(|&&c| c == '#').count();
-    if rest.get(1 + hashes) != Some(&'"') {
-        return 0;
-    }
-    let close: Vec<char> = std::iter::once('"')
-        .chain(std::iter::repeat_n('#', hashes))
-        .collect();
-    rest[2 + hashes..]
-        .windows(close.len())
-        .position(|window| window == close.as_slice())
-        .map_or(rest.len(), |end| 2 + hashes + end + close.len())
 }
 
 /// Whether the module file of the directory above `file` declares it: `main.rs` for a file
@@ -165,7 +105,7 @@ fn every_test_file_is_declared_in_its_crate_s_test_binary() {
                 .map(|file| format!("{shown}/{file}")),
         );
     }
-    assert_eq!(crates, 8, "the scan found {crates} crates with tests");
+    assert_eq!(crates, 12, "the scan found {crates} crates with tests");
     assert_eq!(
         missing,
         Vec::<String>::new(),

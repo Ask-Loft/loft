@@ -61,13 +61,9 @@ pub fn snapshot(root: &Path) -> BTreeMap<String, Vec<u8>> {
     entries
 }
 
-/// The text of a crate's manifest in this workspace.
-pub fn manifest(krate: &str) -> String {
-    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("..")
-        .join(krate)
-        .join("Cargo.toml");
-    fs::read_to_string(path).unwrap()
+/// The text of this crate's manifest.
+pub fn manifest() -> String {
+    fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("Cargo.toml")).unwrap()
 }
 
 /// The names of the dependencies a manifest's `[dependencies]` table lists.

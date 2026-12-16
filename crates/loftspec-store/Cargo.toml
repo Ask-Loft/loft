@@ -21,7 +21,6 @@ autotests = false
 loft-ports.workspace = true
 loftspec.workspace = true
 serde.workspace = true
-serde_json.workspace = true
 thiserror.workspace = true
 
 [dev-dependencies]

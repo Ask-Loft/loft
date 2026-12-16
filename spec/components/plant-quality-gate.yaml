@@ -1,0 +1,12 @@
+key: 01a255f9-8e7c-71ff-b743-e562dc820ffd
+slug: plant-quality-gate
+name: "plant-quality-gate"
+body: "The quality gate: a binary, run as `cargo gate`, that runs this repository's checks as CI runs them, in full or focused on a branch's changes. It reaches git through `loft-ports` and the programs of the developer toolchain as child processes."
+tags:
+  - git
+scopedTo:
+  - 01a12ff0-f5e5-7095-8fa8-24ba9ff252f2
+constraints:
+  - key: 01a255f9-8e7c-71ff-b743-e56369fb5cd7
+    name: "`plant-quality-gate` shall be a dependency of no published crate."
+    verificationFate: proved
