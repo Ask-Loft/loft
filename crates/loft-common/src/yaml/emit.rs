@@ -41,9 +41,9 @@ pub fn write(value: &Out) -> String {
     emit(value, &mut None)
 }
 
-/// The file text for `value`, as [`write`] gives it, with the text and the position of the value
-/// of every field named `key` of a mapping of fields, in the order written: where a reader of the
-/// text finds each key.
+/// The file text for `value`, as [`write`](fn@write) gives it, with the text and the position of
+/// the value of every field named `key` of a mapping of fields, in the order written: where a
+/// reader of the text finds each key.
 #[must_use]
 pub fn write_keyed(value: &Out) -> (String, Vec<(String, Position)>) {
     let mut keys = Some(Keys::default());

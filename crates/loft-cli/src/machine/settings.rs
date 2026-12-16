@@ -84,9 +84,9 @@ pub fn write(name: &str, value: &Value) -> Result<(), SettingsError> {
     write_at(&path, value)
 }
 
-/// Writes `value` to the JSON file at `path` as [`write`] writes a settings file, creating its
-/// directory. The temporary file is named for this process, so two runs at once never write
-/// into the same one.
+/// Writes `value` to the JSON file at `path` as [`write`](fn@write) writes a settings file,
+/// creating its directory. The temporary file is named for this process, so two runs at once never
+/// write into the same one.
 ///
 /// # Errors
 ///

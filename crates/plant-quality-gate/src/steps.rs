@@ -135,6 +135,14 @@ pub const STEPS: &[Step] = &[
         ..plain("tests", "rust", "cargo nextest run --workspace")
     },
     Step {
+        triggers: RUST,
+        ..plain(
+            "docs",
+            "rust",
+            "cargo doc --workspace --no-deps --document-private-items",
+        )
+    },
+    Step {
         needs: Need::Program {
             name: "python3",
             instruction: "install Python 3, which provides the `python3` program",

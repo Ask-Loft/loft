@@ -1,4 +1,4 @@
-//! Registering `loft merge-driver` in the repository that holds the tree (RQ-152, RQ-153): the
+//! Registering `loft merge-driver` in the repository that holds the tree (RQ-152, F-82): the
 //! attribute that routes `spec/` files to the driver, beside `spec/`, and the driver's command
 //! and name in the repository's local configuration, each written only when it differs. The
 //! command that starts `loft` is the project's to give, such as `npx --no-install loft` for a

@@ -23667,6 +23667,18 @@ links:
       - file: "crates/loft-cli/tests/guards/american_english.rs"
         name: "the_repository_is_written_in_american_english"
         body: f434643c23edb2b0cc22bfbd4c0f79e0f49c41a866e0fea416527eae2edb01d5
+  - node: 01a27c84-d061-779e-8eaa-e3ff5864236b
+    reviewed: eea477c3a940d7d8592f2dc602aef5f66cc37e8b30eaa19ceb480cb6eeb8e1e4
+    tests:
+      - file: "crates/loft-cli/tests/guards/spec_citations.rs"
+        name: "no_help_cites_a_label_of_the_specification"
+        body: f9ab892bb73fef8f4a306cc10ade3089b33494534f3bf761b41eef83bddcfb7a
+      - file: "crates/loft-cli/tests/guards/spec_citations.rs"
+        name: "the_walk_reads_the_help_of_a_hidden_command"
+        body: b16748e93ecb3a8fe0dae1292730dc181e35832862f21defcd0e0454100ea23b
+      - file: "crates/loft-cli/tests/guards/spec_citations.rs"
+        name: "a_label_is_cited_only_in_prose_outside_code_spans"
+        body: 80cea186275b3f3453c50fd1bf480b8bc88380abb2ac2b3924fef8089994d93f
   - node: 01a12ff0-f5e5-7095-8fa8-24edcc9b44db
     reviewed: c9ede49992a2253856d8f616d48fe2158f53e2cde7efc752806243cecfbc79e6
     tests:
@@ -26269,14 +26281,20 @@ links:
     reviewed: b58361eea175f923cf336c1cf53cf18d961191991ffd37e2ec1032977bb2059c
     tests:
       - file: "crates/plant-quality-gate/tests/selection.rs"
-        name: "the_unused_exports_step_runs_in_a_focused_run_only_when_the_rust_code_changed"
-        body: 8f129724534fc768bbbfa6c4979501db34e79caa3d5ca735e4f569eb519974fd
+        name: "the_unused_exports_and_docs_steps_run_in_a_focused_run_only_when_the_rust_code_changed"
+        body: 7c9df381026294500cb139ecd5975009060faebe51f53d988ab26ea610aeed5e
+  - node: 01a27c84-d063-76ff-8c15-eebe8a2b7b98
+    reviewed: 9e59c8541bad6c7c717bb62851d0321b4b06d8a8c7e174b3a37f1902edc1a88b
+    tests:
+      - file: "crates/plant-quality-gate/tests/selection.rs"
+        name: "the_unused_exports_and_docs_steps_run_in_a_focused_run_only_when_the_rust_code_changed"
+        body: 7c9df381026294500cb139ecd5975009060faebe51f53d988ab26ea610aeed5e
   - node: 01a255f9-8e83-77b7-a700-00683c513ec3
     reviewed: 733786868256fe8bf390bfccc77df1743d73954490e84b9ba56e723320a8fafa
     tests:
       - file: "crates/plant-quality-gate/tests/dry_run_and_usage.rs"
         name: "a_dry_run_prints_each_command_on_standard_output_one_for_each_line_in_order"
-        body: d2e3d8751089f48dc18536a2da1b12d2af691d8a42205a21d87300ed51b0bde7
+        body: 4cd6a5b8af7e0afae3b9a35c342127912a6c923675a3b7b954e6803eef56d8d8
   - node: 01a255f9-8e83-77b7-a700-006a376657be
     reviewed: 109743bf94345260d25b751ffeeae34e1ab71febae910483440965be36e92cd2
     tests:
@@ -26525,7 +26543,7 @@ links:
     tests:
       - file: "crates/plant-quality-gate/tests/dry_run_and_usage.rs"
         name: "a_dry_run_prints_each_command_on_standard_output_one_for_each_line_in_order"
-        body: d2e3d8751089f48dc18536a2da1b12d2af691d8a42205a21d87300ed51b0bde7
+        body: 4cd6a5b8af7e0afae3b9a35c342127912a6c923675a3b7b954e6803eef56d8d8
   - node: 01a255f9-8e83-77b7-a700-009140664064
     reviewed: 2b6d8f8306a03e87e4a2e2927441780b0fc0507ebde4084ca4b8bc5eac28a5b9
     tests:
