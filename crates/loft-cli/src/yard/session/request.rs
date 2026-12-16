@@ -41,8 +41,8 @@ pub fn record(home: &Home, agent: &Agent, at: Time) -> Result<(), Failure> {
 /// Whether a session that asked at `since` is still kept at `now`; one whose time does not read
 /// is not.
 fn is_kept(since: &Value, now: Time) -> bool {
-    let since = since.as_str().and_then(|since| since.parse::<Time>().ok());
-    since.is_some_and(|since| now.unix_seconds().saturating_sub(since.unix_seconds()) <= KEPT)
+    home_json::time(since)
+        .is_some_and(|since| now.unix_seconds().saturating_sub(since.unix_seconds()) <= KEPT)
 }
 
 /// Whether the session of `agent`, or one it continues, asked for Yard or wrote Yard Log; read

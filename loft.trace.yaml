@@ -31446,6 +31446,12 @@ links:
       - file: "crates/yardlog/tests/assembly/specify.rs"
         name: "a_cycle_of_specify_sent_back_to_ends_with_a_new_spec_diff_approved_and_pinned_in_its_turn"
         body: 1ecc14da3cd880df061adab680d04e73d9dbb0a7556fbc1262644eebb4badf11
+  - node: 01a27d4d-a8b0-754c-a82e-f11aeb992003
+    reviewed: c497c486ef2ad1db7294760077427c73f9e73e430b404e09e12bd45bd9cc2db8
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/endings/back.rs"
+        name: "after_a_return_to_specify_the_spec_diff_is_the_latest_view_there_until_the_spec_is_approved_again"
+        body: a5f7713acfbcae5379b02c5a3fb18aa5a245041af1bb719bff6f5354bb7c8c15
   - node: 01a23be9-04b6-7011-83c3-f76729645d6e
     reviewed: 7cceed8458015aa03e41ff2a25c571b4715ca78770fade13a54aa6143cf941ba
     tests:
@@ -31839,6 +31845,12 @@ links:
       - file: "crates/yardlog/tests/assembly/pause.rs"
         name: "an_assembly_that_waits_on_the_person_or_that_the_person_paused_is_not_read_as_interrupted"
         body: b9452cbfff76d7bdb4f08f72cb2252f4b91d40e5c5e46f5a4bd084dd81e47a24
+  - node: 01a27d4d-a8b0-754c-a82e-f11c7ffa4cc4
+    reviewed: 265b7b5d949c871513c709fad8776faa6309b9f8992aa28b0b592eea4234d606
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/stopping/interrupted.rs"
+        name: "a_session_heard_later_on_an_assembly_its_base_branch_holds_records_no_interruption"
+        body: 0f3ba0136fda314925ea1877c098d09b28333d1f0c7129ad7a9ecae11d038e34
   - node: 01a23da4-e4df-70ac-ab2e-02722498a02a
     reviewed: 4b7c2a45d0298e8b60952187545a198321e0437772ade384f09c217d32f21cf7
     tests:
@@ -37499,7 +37511,7 @@ links:
     tests:
       - file: "crates/loft-cli/src/yard/serve/trees/tests.rs"
         name: "the_page_server_forgets_what_it_read_of_a_yard_log_no_tree_holds_any_more"
-        body: db0a7ab91df2e1a67d7d9396341dec8d83ff4cd1c18e5a26662f5556d4e5b3f1
+        body: 871fa85b06b89ac6a9af98d06bd6114353730800eb0277eae09ee9349d81f446
   - node: 01a1646f-546d-7042-befd-eb2917150250
     reviewed: f3e644a2dbf7b72aecc7a6f2ff18978289e92aba080dc4ceb275a2bc3210b160
     tests:
@@ -40704,6 +40716,12 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/assembly.test.js"
         name: "the Assemblies a repository holds are listed with its plain Yard Logs, each by its name, its state and its station"
         body: 8c62ad5b1628974856c30c4fa5cd31eb4822bec5635d48a968c6b40502008884
+  - node: 01a27d4d-a8b1-761d-bf3f-c368c4a00fc4
+    reviewed: fe84dfd6b302e39204277f23e7d99077ec0306d4177909f131fb2579c8abfd43
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/listed.rs"
+        name: "an_assembly_its_base_branch_holds_is_listed_as_shipped_waiting_for_nothing_and_not_at_work"
+        body: 892759faa588ac59294c57968daecba6fd5a57b84d9bce843d40092ac3775b40
   - node: 01a23bef-c2ad-71e0-9353-cd540fb2d0b0
     reviewed: eec5359bd144f478bb7b7a0620dd5ccdb13ac3df15c9d765c3094039290ef12e
     tests:
@@ -43294,11 +43312,14 @@ links:
         name: "an_event_of_another_session_is_not_kept_where_this_session_s_last_event_was"
         body: a59f5e274df9237c0a4320fc72ace6bc04ecc06edb50ce05097cfe385b4392b2
   - node: 01a26574-dc02-7532-b4d2-b9a9630fb36c
-    reviewed: a3782e34342f6434db189e5e13825523a08fe17c26134e1d4b3c2113feac43b2
+    reviewed: 899d9dd64734797baafe03782f096b7bcae66c96e0e8c59b486934aae01c6b37
     tests:
       - file: "crates/loft-cli/tests/yard/serve/trees/working_tree.rs"
         name: "a_subagent_in_a_worktree_with_no_yard_log_is_kept_where_its_main_agent_s_last_event_was"
         body: ca1575ef6b626e9e2cab34ced67124574b8d5f064c1a8e825c3feed6f7c2ff8e
+      - file: "crates/loft-cli/src/yard/serve/events/tests.rs"
+        name: "a_subagent_whose_last_yard_log_is_closed_is_kept_where_its_main_agent_s_last_event_was"
+        body: 757c51120fdac06e62a53b519fafccee116975f57ef559a2bd606e9ec5eec226
       - file: "crates/loft-cli/src/yard/serve/events/tests.rs"
         name: "a_subagent_none_of_whose_events_was_kept_is_kept_where_its_main_agent_s_last_event_was"
         body: be48f6667aca4721f928ce44cecc31323b23676ead2cc20ae994c443ca454f53

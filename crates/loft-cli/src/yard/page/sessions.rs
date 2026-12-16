@@ -61,9 +61,7 @@ impl Heard {
 
     /// When the session whose key is `session` was last heard, where it ever was.
     pub fn of(&self, session: &str) -> Option<Time> {
-        (self.0.get(session))
-            .and_then(Value::as_str)
-            .and_then(|text| text.parse().ok())
+        self.0.get(session).and_then(home_json::time)
     }
 
     /// The key of each session that has not stopped by `now`, in their order.
