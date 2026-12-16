@@ -49,7 +49,7 @@ requirements:
   - key: 01a27ce2-9044-7793-8c1e-43d2ce16eb6a
     statement:
       form: unwanted
-      if: "both sides add one value to a list of values on opposite sides of a value both of them hold"
+      if: "both sides add one value to a list of values, right after a different value on each side"
       system: "the merge driver"
       shall: "write one conflict record for the whole list on the record that holds it."
     criteria:
@@ -58,4 +58,8 @@ requirements:
       - key: 01a27ce2-9044-7793-8c1e-43d47bb61c41
         name: "The added value stands where ours put it."
       - key: 01a27ce2-9044-7793-8c1e-43d538d81810
-        name: "A value both sides add on the same side of every value both of them hold is kept once with no conflict."
+        name: "A value both sides add right after the same value is kept once with no conflict."
+      - key: 01a27d24-7090-7112-8225-f55369f5ee53
+        name: "Two values both sides add in opposite orders give the conflict."
+      - key: 01a27d24-7090-7112-8225-f5547baf1064
+        name: "A value both sides add right after different values gives the conflict even where the two orders agree."
