@@ -196,11 +196,11 @@ test('each pick folds both documents to their openings again, whichever of them 
   assert.deepEqual(whole(documentsOf(drawn(made, 'build'))), [false, false]);
 });
 
-test('the functional changes stand apart: each approved node the spec diff changes or removes, each decision it supersedes with its successor, and each it retires', () => {
+test('the impact stands apart: each approved node the spec diff changes or removes, each decision it supersedes with its successor, and each it retires', () => {
   const made = delivered();
   const touched = () => view(made).shown.querySelector('.document.spec-diff .touched');
   const said = (node) => touched().querySelector(`[data-key="${node}"]`).textContent;
-  assert.equal(touched().querySelector('h3').textContent, 'Functional Changes');
+  assert.equal(touched().querySelector('h3').textContent, 'Impact');
   assert.deepEqual([...touched().querySelectorAll('h4')].map((title) => title.textContent), ['Decisions', 'Other nodes']);
   assert.match(said('n-old'), /^AC-7\s*Books list by title\.$/);
   assert.match(said('n-gone'), /^AC-8\s*removed\s*Books list by author\.$/);
@@ -210,7 +210,7 @@ test('the functional changes stand apart: each approved node the spec diff chang
   assert.equal(touched().querySelector('p').textContent, 'It changes nothing that is already approved.');
 });
 
-test('a node the functional changes hold stands under its Feature and its Requirement, which carry no mark', () => {
+test('a node the impact holds stands under its Feature and its Requirement, which carry no mark', () => {
   const made = delivered();
   const { feature, requirement } = NODES;
   made.assembly.nodes = [...made.assembly.nodes, { key: 'fg', kind: 'feature_group', label: 'FG-2', name: 'Shelves', parent: null }, { key: 'n-old', kind: 'criterion', label: 'AC-7', name: 'Books list by title.', parent: requirement.key }];
@@ -220,13 +220,14 @@ test('a node the functional changes hold stands under its Feature and its Requir
   const heads = [group.querySelector('h4'), group.querySelector('.touched-head')];
   assert.match(heads[0].textContent, /^F-9\s*Keep a shelf\s*Shelves$/, 'the Feature, with what it lies in');
   assert.match(heads[1].textContent, /^RQ-30\s*The shelf keeps what is imported\.$/);
-  assert.ok(heads.every((head) => head.querySelector('.is-context') && !head.querySelector('.chip')));
+  assert.ok(heads[1].querySelector('.is-context'));
+  assert.ok(heads.every((head) => !head.querySelector('.chip')));
   assert.equal(group.querySelector('.touched-part > .node-list > li').dataset.key, 'n-old');
 });
 
 test('the parts of the specification are panels, each headed by its title', () => {
   const panels = [...view(delivered()).shown.querySelectorAll('.document.spec-diff .document-whole > .card-panel')];
-  assert.deepEqual(panels.map((panel) => panel.querySelector('header > h3, :scope > summary').textContent), ['Scope', 'Functional Changes', '1 earlier version of the specification']);
+  assert.deepEqual(panels.map((panel) => panel.querySelector('header > h3, :scope > summary').textContent), ['Scope', 'Impact', '1 earlier version of the specification']);
 });
 
 test('a spec diff sent and not decided offers the control to approve or reject it', () => {

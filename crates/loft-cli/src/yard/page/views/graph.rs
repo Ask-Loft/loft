@@ -9,6 +9,7 @@
 
 mod around;
 mod edges;
+mod impact;
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -29,6 +30,7 @@ use super::graph_copies::{Copies, gained_interfaces, other_documents};
 use super::words;
 pub use around::around;
 use edges::edges;
+pub use impact::impact;
 
 /// One keyed node of a document: what a box or a tree line shows of it, and the node above it.
 #[derive(Debug, Clone)]

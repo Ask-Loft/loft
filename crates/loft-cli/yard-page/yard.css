@@ -920,7 +920,8 @@ textarea:focus { border-color: var(--signal); }
 .touched > .clean { margin: 0; font-size: 13px; color: var(--muted); }
 .touched-group { display: grid; gap: 6px; min-width: 0; }
 .touched-group + .touched-group { border-top: 1px solid var(--line); padding-top: 10px; }
-.touched-group > h4 { margin: 0; font-size: 14px; font-weight: 600; }
+.touched-group > h4 { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(60px, 140px); align-items: center; gap: 10px; margin: 0; font-size: 14px; font-weight: 600; }
+.touched-group > h4 > .criteria-count { font-weight: 400; }
 .touched-group > h4 .chip { font-weight: 400; }
 .node-path { margin-left: 10px; color: var(--muted); font-size: 12px; font-weight: 400; }
 .touched-part { display: grid; gap: 6px; min-width: 0; padding-left: 18px; }
@@ -933,6 +934,18 @@ textarea:focus { border-color: var(--signal); }
 .superseded-by .icon { flex: none; width: 14px; height: 14px; color: var(--muted); }
 .superseded-by .label { margin-left: 0; }
 .spec-growth { margin: 0; padding-left: 20px; display: grid; gap: 4px; font-size: 13px; }
+.impact-figures { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 20px; margin: 0; padding: 0; color: var(--body); font-size: 13px; }
+.impact-figures strong { display: block; color: var(--ink); font-size: 21px; line-height: 1.25; }
+.impact-against { display: block; color: var(--muted); font-size: 12px; }
+.impact-strip { display: grid; gap: 6px; min-width: 0; }
+.impact-strip > h4 { margin: 0; font-size: 14px; }
+.impact-strip > .segments { height: 18px; gap: 2px; }
+.impact-strip > .segments > .segment { min-width: 5px; }
+.impact-bar { display: block; min-width: 0; }
+.impact-opened { margin: 2px 0 4px; }
+.impact-opened > .node-list { gap: 2px; color: var(--muted); }
+.impact-tests { display: grid; gap: 2px; margin: 0; padding-left: 14px; font-size: 12.5px; color: var(--body); overflow-wrap: anywhere; }
+.impact-tests code { color: var(--muted); }
 /* The head of a cycle: how it started and ended, its figures, pauses, commits and tokens. */
 .cycle-head { display: grid; gap: 8px; min-width: 0; }
 .cycle-head p { margin: 0; }
@@ -1083,8 +1096,13 @@ button.replaced-by:hover { text-decoration: underline; text-underline-offset: 3p
 .segment--built { --segment: var(--series-loft); }
 .segment--work { --segment: var(--bar); }
 .segment--planned { --segment: var(--series-task-pale); }
-.segment--none { --segment: var(--line); }
-.segment-dot.segment--none { box-shadow: inset 0 0 0 1px var(--rail); }
+.segment--none, .segment--left { --segment: var(--line); }
+.segment--changed { --segment: var(--change-changed); }
+.segment--removed { --segment: var(--change-removed); }
+.segment--added { --segment: var(--change-added); }
+/* A Feature that only gains criteria is told from one whose approved text changes by its outline. */
+.segment--grown { background: var(--signal-soft); box-shadow: inset 0 0 0 1.5px var(--change-changed); }
+.segment-dot:is(.segment--none, .segment--left) { box-shadow: inset 0 0 0 1px var(--rail); }
 .segment-key { list-style: none; display: flex; flex-wrap: wrap; gap: 2px 16px; margin: 0; padding: 0; color: var(--body); font-size: 12px; font-variant-numeric: tabular-nums; }
 /* What leads somewhere, drawn as the words it stands in: a spec node to its row of the spec diff,
    a criterion to the task that builds it, and a task to its row of Build's record. */
@@ -1123,13 +1141,14 @@ button.replaced-by:hover { text-decoration: underline; text-underline-offset: 3p
 :is(.criteria-list, .touched) .chip { margin-right: 3px; font-size: 11px; font-weight: 400; line-height: 15px; padding: 0 5px; }
 :is(.criteria-list, .touched) del { color: var(--muted); text-decoration: line-through; }
 .node-words .diff-words { max-width: 90ch; font-size: 13px; white-space: pre-line; }
-/* What opens a node's words, after the last of its name: filled while they are open. */
-.words-toggle { display: inline-flex; align-items: center; gap: 1px; margin: -2px 0 -2px 6px; padding: 2px 4px; border: 0; border-radius: 3px; background: none; color: var(--muted); font: inherit; font-size: 12.5px; vertical-align: -2px; cursor: pointer; }
-.words-toggle:is(:hover, [aria-expanded="true"]) { background: var(--signal-soft); color: var(--signal); }
-.words-toggle .icon { width: 13px; height: 13px; }
-.words-toggle .icon--chevron { width: 9px; height: 9px; transition: transform 120ms; }
-.words-toggle[aria-expanded="true"] .icon--chevron { transform: rotate(180deg); }
-.criteria-group-body > .words-toggle { justify-self: start; gap: 4px; margin: 0; }
+/* What opens more of a node, after the last of its name: filled while they are open. */
+.opener { display: inline-flex; align-items: center; gap: 1px; margin: -2px 0 -2px 6px; padding: 2px 4px; border: 0; border-radius: 3px; background: none; color: var(--muted); font: inherit; font-size: 12.5px; vertical-align: -2px; cursor: pointer; }
+.opener:is(:hover, [aria-expanded="true"]) { background: var(--signal-soft); color: var(--signal); }
+.opener .icon { width: 13px; height: 13px; }
+.opener .icon--chevron { width: 9px; height: 9px; transition: transform 120ms; }
+.opener[aria-expanded="true"] .icon--chevron { transform: rotate(180deg); }
+.opener.is-worded { gap: 4px; vertical-align: baseline; }
+.criteria-group-body > .opener { justify-self: start; gap: 4px; margin: 0; }
 .change-note { margin: 0; color: var(--muted); font-size: 12.5px; }
 /* A decision reads as it does in a station's record: its title, what was decided, and then its
    subjects, the icons of their roles in one column and the nodes in the next. */

@@ -1,6 +1,6 @@
 // The two documents above every station's record, which the rest of the work answers to: the
 // Assembly's intent, in the state it has reached, and once the agent has sent it, the spec diff
-// that serves the gate spec approved, with its functional changes and its scope, the state
+// that serves the gate spec approved, with its impact and its scope, the state
 // root and the commit that pin it, and each earlier version with its outcome. Each is a card headed
 // by a line of its title, its state, and when and who decided it. A document waiting on the person
 // is shown whole, the bar that approves or rejects it in place at its foot; the page starts no work.
@@ -343,7 +343,7 @@ function connections(graph, view, show) {
 /**
  * The spec diff of `assembly`, once the agent has sent it for the gate spec approved: opened to the
  * words the agent sent it with, what it is compared with and the agent's note on its view; then the
- * functional changes and the scope, which lists every change with the tasks that build it, how it
+ * impact and the scope, which lists every change with the tasks that build it, how it
  * connects, how it grew and its earlier versions.
  * @param {any} log
  * @param {any} assembly
@@ -374,7 +374,7 @@ export function specDiffPanel(log, assembly, context) {
     whole: [
       // Once tasks build it, how far they are comes first; before the plan, the change itself.
       links.tasked ? links.list() : null,
-      links.touched(diff.blastRadius),
+      links.impact(diff.blastRadius),
       links.tasked ? null : links.list(),
       version ? connections(version.body.report?.graph, diff.view, links.show) : null,
       growth(assembly),

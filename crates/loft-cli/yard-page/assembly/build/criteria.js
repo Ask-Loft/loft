@@ -15,7 +15,7 @@ import { specDiffShown, specDiffVersion } from '../records.js';
 import { segmentBar, segmentKey } from './bar.js';
 import { changeMark, wordsToggle, subjectsOf, wordsOf } from './change.js';
 import { GROUPS, grouped, nodesAround, upward } from './groups.js';
-import { touchedList } from './touched.js';
+import { impactPanel } from './impact.js';
 import { KIND_PREFIXES } from '../../diagrams/spec-graph.js';
 
 /**
@@ -291,8 +291,9 @@ export function linksOf(log, assembly, { onNode, onTask }) {
   return {
     node,
     criterion,
-    /** What is approved already and the spec diff touches, each node under those above it. @param {any} radius */
-    touched: (radius) => touchedList(radius, { nodes, name: node, detail: (node) => detail(node, 'touched'), toggle: (node) => toggle(node, 'touched') }),
+    /** The impact of the spec diff that touches `radius`. @param {any} radius */
+    impact: (radius) =>
+      impactPanel(radius, specDiffVersion(log, assembly)?.body?.report?.impact, { path: log.yardLog?.key ? `${log.yardLog.key}/impact` : null, nodes, name: node, detail: (node) => detail(node, 'touched'), toggle: (node) => toggle(node, 'touched') }),
     /** Shows the row of the node `key`, where the list holds one. @param {string} key */
     show: (key) => {
       if (shown.has(key)) rows?.(key);
