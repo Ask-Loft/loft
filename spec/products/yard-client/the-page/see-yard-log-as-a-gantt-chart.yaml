@@ -65,6 +65,8 @@ requirements:
         name: "A session's rule gives the session's id on hover."
       - key: 01a1646f-546d-7042-befd-eb6f76ba9323
         name: "A subagent's lane names its type."
+      - key: 01a27d77-3d82-7709-b302-5d4334d50ce1
+        name: "The name of a subagent's lane stands indented from the main agent's, with the mark of a subagent."
       - key: 01a1646f-546d-7042-befd-eb7012fbe6ee
         name: "Lanes that overlap in time are drawn one above the other, so that work done side by side shows as such."
   - key: 01a168a8-bdad-700b-811b-683bde3f3ceb

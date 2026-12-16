@@ -28,6 +28,10 @@ requirements:
         name: "The breakdown by agent gives the main agent and each subagent apart, each subagent by its id and type, each with its host, its provider and its model."
       - key: 01a23bef-c2ad-71e0-9353-cd5b978d411f
         name: "A subagent that ran on another model than its main agent's shows that model, and its tokens are never in its main agent's row."
+      - key: 01a27d77-3d82-7709-b302-5d40246350b7
+        name: "In the breakdown by agent, the rows of the subagents of a host stand indented beneath the rows of its main agent, each with the mark of a subagent and its shares drawn in the subagents' color."
+      - key: 01a27d77-3d82-7709-b302-5d415f14a1af
+        name: "In the breakdown by model and provider, the rows of each type of subagent stand beneath the main agent's in the same way."
       - key: 01a23bef-c2ad-71e0-9353-cd5ccc595499
         name: "The requests that count toward no gate or no task are shown apart in their breakdown, as under no gate or under no task."
   - key: 01a23bef-c2ad-71e0-9353-cd5d28f69c60
