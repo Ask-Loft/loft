@@ -200,3 +200,33 @@ fn a_totals_file_loft_yard_upgrade_rewrites_reaches_yard_server_and_a_second_run
     );
     assert_eq!(tokens["version"]["contents"]["format"], "yardtokens/2");
 }
+
+#[test]
+fn loft_yard_upgrade_sends_only_the_totals_files_of_the_branch_the_worktree_is_on() {
+    let server = YardServer::accepting();
+    let variables = connected(&server.url());
+    let mut yard = Yard::on("feat/parent");
+    yard.write("s1", crate::common::yard::ASK, &[]);
+    yard.git = software_plant::GitScenario::clean_on("feat/child")
+        .with_config("user.name", "Ada Reader")
+        .with_config("user.email", "ada@example.com");
+    yard.write("s1", crate::common::yard::ASK, &[]);
+    for branch in ["feat/parent", "feat/child"] {
+        let folder = yard.folder(branch).join("tokens");
+        fs::create_dir_all(&folder).unwrap();
+        fs::write(folder.join("s2.yaml"), CLAUDE).unwrap();
+    }
+    let upgraded = run(&yard, &["upgrade"], &variables);
+    assert_eq!(upgraded.status.code(), Some(0));
+    for branch in ["feat/parent", "feat/child"] {
+        let text = fs::read_to_string(yard.folder(branch).join("tokens/s2.yaml")).unwrap();
+        assert!(
+            text.starts_with("format: yardtokens/2\n"),
+            "{branch}: {text}"
+        );
+    }
+    let sent = entries(&yard);
+    assert_eq!(sent.len(), 1, "{sent:?}");
+    let child = yard.read("s1", &[])["yardLog"]["key"].clone();
+    assert_eq!(sent[0]["record"]["yardLog"], child);
+}
