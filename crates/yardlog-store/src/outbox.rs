@@ -15,9 +15,9 @@ use std::path::{Path, PathBuf};
 use loft_ports::io_error;
 use loft_ports::sync::{read_if_present, remove_if_present, replace_synced};
 use yardlog::YardLog;
-use yardlog::connected::batch::session_record;
+use yardlog::connected::batch::{MOST_BYTES, batch, session_record};
 use yardlog::connected::entry::{self, Read};
-use yardlog::record::keys::VersionKey;
+use yardlog::record::keys::{VersionKey, YardLogKey};
 
 use crate::YardStoreError;
 use crate::session::SavedFile;
@@ -124,27 +124,50 @@ impl Outbox {
                 Err(error) => left_out.push(format!("{} ({error})", version.key)),
             }
         }
-        for file in sessions.iter().filter(|file| file.kind.is_sent()) {
+        let (sessions_put, sessions_left_out) = self.put_sessions(log.root.key, sessions);
+        left_out.extend(sessions_left_out);
+        (put + sessions_put, self.warning(&left_out))
+    }
+
+    /// Puts an entry for a new version of each activity file and totals file of `files`, of the
+    /// Yard Log `yard_log`, unless its batch of one would be larger than a batch carries: how
+    /// many it put, and each file it left out, with why.
+    pub(crate) fn put_sessions(
+        &self,
+        yard_log: YardLogKey,
+        files: &[SavedFile],
+    ) -> (usize, Vec<String>) {
+        let mut put = 0;
+        let mut left_out = Vec::new();
+        for file in files.iter().filter(|file| file.kind.is_sent()) {
             let (key, name) = (VersionKey::mint(), file.kind.name(&file.session));
             let kind = file.kind.folder();
-            let Some(record) = session_record(log.root.key, &file.session, kind, key, &file.bytes)
+            let Some(record) = session_record(yard_log, &file.session, kind, key, &file.bytes)
             else {
                 left_out.push(format!("of {name} (it does not read)"));
                 continue;
             };
+            if batch(&[&record]).len() as u64 > MOST_BYTES {
+                left_out.push(format!("of {name} (larger than a batch of 1 MiB carries)"));
+                continue;
+            }
             match self.put(key, &record) {
                 Ok(()) => put += 1,
                 Err(error) => left_out.push(format!("of {name} ({error})")),
             }
         }
-        let warning = (!left_out.is_empty()).then(|| {
+        (put, left_out)
+    }
+
+    /// The warning that names the outbox and each version `left_out` of it, where any was.
+    pub(crate) fn warning(&self, left_out: &[String]) -> Option<String> {
+        (!left_out.is_empty()).then(|| {
             format!(
                 "the outbox {} could not take version {}; it is saved in Yard Log and will not be sent to Yard Server",
                 self.dir.display(),
                 left_out.join(", ")
             )
-        });
-        (put, warning)
+        })
     }
 
     /// The oldest entries for this outbox's address, in the order of their version keys, at
