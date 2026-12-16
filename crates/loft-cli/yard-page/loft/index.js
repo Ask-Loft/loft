@@ -20,25 +20,32 @@ const VIEWS = {
 
 /**
  * @param {any} body the `loft` block's body
- * @param {{ branch?: string, key?: string, tallied?: boolean, beside?: (entry: any) => HTMLElement | null }} [context]
+ * @param {{ branch?: string, key?: string }} [context]
  */
 export function loftView(body, context = {}) {
   const draw = VIEWS[body.view];
-  const recorded = body.recorded ?? {};
   return h(
     'div',
     { class: ['loft-view', `loft-view--${body.view}`], parts: true },
     draw ? draw(body.report ?? {}, body, context) : h('p', {}, `A ${body.view} view, which this page does not draw.`),
-    h(
-      'p',
-      { class: 'recorded' },
-      'Recorded ',
-      recorded.commit ? h('code', {}, String(recorded.commit).slice(0, 10)) : 'before the first commit',
-      recorded.branch ? ` on ${recorded.branch}` : null,
-      recorded.dirty ? ', with changes not committed,' : null,
-      ` by loft ${recorded.loft ?? ''}, `,
-      h('time', { datetime: recorded.at }, when(recorded.at)),
-    ),
+    recordedLine(body.recorded ?? {}),
+  );
+}
+
+/**
+ * Where and when `loft` recorded a report.
+ * @param {any} recorded
+ */
+export function recordedLine(recorded) {
+  return h(
+    'p',
+    { class: 'recorded' },
+    'Recorded ',
+    recorded.commit ? h('code', {}, String(recorded.commit).slice(0, 10)) : 'before the first commit',
+    recorded.branch ? ` on ${recorded.branch}` : null,
+    recorded.dirty ? ', with changes not committed,' : null,
+    ` by loft ${recorded.loft ?? ''}, `,
+    h('time', { datetime: recorded.at }, when(recorded.at)),
   );
 }
 
@@ -72,11 +79,12 @@ export function nameOf(node) {
 }
 
 /**
- * A node by its label, where it has one, and its name.
+ * A node by its label, where it has one, and its name, with `mark` between them where one is given.
  * @param {{ label?: string | null, name?: string, nameHtml?: string }} node
+ * @param {HTMLElement | null} [mark]
  */
-export function named(node) {
-  return [node.label ? tag(node.label) : null, ' ', nameOf(node)];
+export function named(node, mark = null) {
+  return [node.label ? tag(node.label) : null, ' ', ...(mark ? [mark, ' '] : []), nameOf(node)];
 }
 
 /**
@@ -93,11 +101,13 @@ function slot(kind) {
 }
 
 /**
- * A node by its label, or the slot for one, and its name.
+ * A node by its label, or the slot for one, and its name, with `mark` between them where one is
+ * given.
  * @param {{ kind?: string, label?: string | null, name?: string, nameHtml?: string }} node
+ * @param {HTMLElement | null} [mark]
  */
-export function slotted(node) {
-  return node.label || !node.kind || !(node.kind in KIND_NAMES) ? named(node) : [slot(node.kind), named(node)];
+export function slotted(node, mark = null) {
+  return node.label || !node.kind || !(node.kind in KIND_NAMES) ? named(node, mark) : [slot(node.kind), named(node, mark)];
 }
 
 /** The chip of each change a node can have gone through, as Loft Web draws them. @type {Record<string, string>} */

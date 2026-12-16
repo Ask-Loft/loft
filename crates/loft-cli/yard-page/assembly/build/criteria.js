@@ -1,6 +1,7 @@
-// What an Assembly works toward, tied to the tasks that build it: the criteria its spec diff adds
-// or changes and the spec nodes its tasks serve, each under its Feature and its Requirement, with
-// each task that builds it, how far the task is and the commit that completed it. A node a task, a
+// What an Assembly changes and works toward, tied to the tasks that build it: each node its spec
+// diff adds, changes or removes and the spec nodes its tasks serve, each under its Feature and its
+// Requirement where it has them, marked with its change and opening to its words, with each task
+// that builds it, how far the task is and the commit that completed it. A node a task, a
 // decision or the words of the plan name leads to its row of the list, in the spec diff's card; a
 // criterion leads back to its task in Build's record. A task that serves a Requirement or a
 // Feature builds each criterion under it, and is listed once, at the node it serves.
@@ -9,19 +10,20 @@ import { h } from '../../dom.js';
 import { count, ms } from '../../format.js';
 import * as kept from '../../drawing/kept.js';
 import { icon } from '../../drawing/icons.js';
-import { slotted } from '../../loft/index.js';
+import { named, slotted } from '../../loft/index.js';
 import { specDiffShown, specDiffVersion } from '../records.js';
 import { segmentBar, segmentKey } from './bar.js';
+import { changeMark, subjectsOf, wordsOf } from './change.js';
+import { GROUPS, grouped, nodesAround, upward } from './groups.js';
+import { touchedList } from './touched.js';
+import { KIND_PREFIXES } from '../../diagrams/spec-graph.js';
 
 /**
- * @typedef {{ key: string, kind?: string, label?: string | null, name?: string, nameHtml?: string,
- *   parent?: string | null, change?: string | null }} Node
+ * @typedef {import('./groups.js').Node} Node
  * @typedef {'proven' | 'built' | 'work' | 'planned' | 'none'} Standing
  * @typedef {{ node: Node, tasks: any[], own: any[], closest: any[], standing: Standing }} Criterion
  *   with every task that builds it, those that serve it itself, and those that name it most
  *   closely: its own, else its Requirement's, else its Feature's
- * @typedef {{ node: Node | null, criteria: Criterion[] }} Part
- * @typedef {{ node: Node | null, parts: Map<string, Part>, others: Node[] }} Group
  * @typedef {{ node?: string, onNode?: (key: string) => void, onTask?: (key: string) => void }} Follow
  * @typedef {ReturnType<typeof linksOf>} Links
  */
@@ -83,35 +85,6 @@ function standingOf(tasks, passing) {
 }
 
 /**
- * The nodes an Assembly names, by their keys: those the page server gives, and those its spec
- * diff draws and does not remove, with how it changes each.
- * @param {any} log
- * @param {any} assembly
- * @returns {Map<string, Node>}
- */
-function nodesAround(log, assembly) {
-  /** @type {Map<string, Node>} */
-  const nodes = new Map((assembly.nodes ?? []).map((/** @type {Node} */ node) => [node.key, node]));
-  const graph = specDiffVersion(log, assembly)?.body?.report?.graph;
-  for (const node of graph?.nodes ?? []) {
-    if (node.change !== 'removed') nodes.set(node.key, { ...node, ...nodes.get(node.key), change: node.change });
-  }
-  return nodes;
-}
-
-/**
- * `node` and each node above it.
- * @param {Node} node
- * @param {Map<string, Node>} nodes
- */
-function upward(node, nodes) {
-  /** @type {Node[]} */
-  const line = [];
-  for (let at = /** @type {Node | undefined} */ (node); at && !line.includes(at); at = nodes.get(at.parent ?? '')) line.push(at);
-  return line;
-}
-
-/**
  * What the list holds, worked out once for a draw.
  * @param {any} log
  * @param {any} assembly
@@ -129,39 +102,25 @@ function gather(log, assembly) {
     }
   }
   const passing = new Set((assembly.qa?.proof?.criteria ?? []).filter((/** @type {any} */ each) => each.passes).map((/** @type {any} */ each) => each.key));
-  /** @type {Map<string, Group>} */
-  const groups = new Map();
-  /** @type {Map<string, Criterion>} */
+  const wanted = [...nodes.values()].filter((node) => node.change || serving.has(node.key) || (node.kind === 'criterion' && upward(node, nodes).some((each) => each.kind === 'requirement' && serving.has(each.key))));
+  const groups = grouped(wanted, nodes);
+  /** The criteria the spec diff does not remove, as no task builds one it does. @type {Map<string, Criterion>} */
   const criteria = new Map();
-  /** The nodes the list shows, with the group each lies in. @type {Map<string, string>} */
-  const shown = new Map();
-  for (const node of nodes.values()) {
+  for (const node of wanted) {
+    if (node.kind !== 'criterion' || node.change === 'removed') continue;
     const line = upward(node, nodes);
-    const above = (/** @type {string} */ kind) => line.find((each) => each.kind === kind) ?? null;
-    const [requirement, feature] = [above('requirement'), above('feature')];
-    const changed = node.kind === 'criterion' && (node.change === 'added' || node.change === 'changed');
-    if (!changed && !serving.has(node.key) && !(node.kind === 'criterion' && requirement && serving.has(requirement.key))) continue;
-    const at = feature?.key ?? '';
-    const group = groups.get(at) ?? { node: feature, parts: new Map(), others: [] };
-    groups.set(at, group);
-    for (const each of [node, requirement, feature]) if (each) shown.set(each.key, at);
-    if (node === feature) continue;
-    if (node.kind !== 'criterion' && node !== requirement) {
-      group.others.push(node);
-      continue;
-    }
-    const part = group.parts.get(requirement?.key ?? '') ?? { node: requirement, criteria: [] };
-    group.parts.set(requirement?.key ?? '', part);
-    if (node === requirement) continue;
     // Its own tasks, and those of the Requirement and the Feature above it, the closest first.
-    const levels = [node, requirement, feature].map((each) => (each && serving.get(each.key)) || []);
+    const levels = [node, ...['requirement', 'feature'].map((kind) => line.find((each) => each.kind === kind))].map((each) => (each && serving.get(each.key)) || []);
     const builders = [...new Set(levels.flat())];
     const closest = levels.find((level) => level.length) ?? [];
-    const criterion = { node, tasks: builders, own: levels[0], closest, standing: standingOf(builders, passing.has(node.key)) };
-    part.criteria.push(criterion);
-    criteria.set(node.key, criterion);
+    criteria.set(node.key, { node, tasks: builders, own: levels[0], closest, standing: standingOf(builders, passing.has(node.key)) });
   }
-  return { groups, criteria, serving, shown };
+  /** The nodes the list shows, with the group each lies in. @type {Map<string, string>} */
+  const shown = new Map();
+  for (const [at, { node, parts, others }] of groups) {
+    for (const each of [node, ...[...parts.values()].flatMap((part) => [part.node, ...part.criteria]), ...others]) if (each) shown.set(each.key, at);
+  }
+  return { nodes, groups, criteria, serving, shown };
 }
 
 /**
@@ -182,25 +141,28 @@ function progress(criteria) {
  * @param {Follow} follow
  */
 export function linksOf(log, assembly, { node: picked, onNode, onTask }) {
-  const { groups, criteria, serving, shown } = gather(log, assembly);
+  const { nodes, groups, criteria, serving, shown } = gather(log, assembly);
   const held = [...criteria.values()];
   // The rows lie in the spec diff's card, so before it is shown a node leads nowhere.
   const rows = specDiffShown(log, assembly) && onNode ? onNode : null;
-  const labels = new Map([...nodesAround(log, assembly).values()].filter((node) => node.label && shown.has(node.key)).map((node) => [node.label, node]));
-  const changed = held.filter(({ node }) => node.change === 'added' || node.change === 'changed');
+  const labels = new Map([...nodes.values()].filter((node) => node.label && shown.has(node.key)).map((node) => [node.label, node]));
+  const changed = held.filter(({ node }) => node.change);
+  /** What the spec diff says of each node it changes, by its key. @type {Map<string, any>} */
+  const entries = new Map((specDiffVersion(log, assembly)?.body?.report?.graph?.diff ?? []).map((/** @type {any} */ entry) => [entry.key, entry]));
 
   /** Where the fold of the group `at` is kept. @param {string} at */
-  const foldOf = (at) => (log.yardLog?.key ? `${log.yardLog.key}/criteria/${at || 'others'}` : null);
+  const foldOf = (at) => (log.yardLog?.key ? `${log.yardLog.key}/criteria/${at}` : null);
 
   /**
    * A spec node by its label, or the slot for one, and its name, leading to its row where the list
-   * holds it.
+   * holds it, with `mark` between them where one is given; one removed struck through.
    * @param {Node} node
+   * @param {HTMLElement | null} [mark]
    */
-  const node = (node) => {
-    const words = slotted(node);
+  const node = (node, mark = null) => {
+    const words = node.change === 'removed' ? h('del', {}, named(node, mark)) : slotted(node, mark);
     return rows && shown.has(node.key)
-      ? h('button', { type: 'button', class: 'node-link', dataset: { node: node.key }, title: 'Show it in the spec diff', onclick: () => rows(node.key) }, words)
+      ? h('button', { type: 'button', class: 'node-link', dataset: { node: node.key }, title: 'Show it in the specification', onclick: () => rows(node.key) }, words)
       : words;
   };
 
@@ -216,56 +178,103 @@ export function linksOf(log, assembly, { node: picked, onNode, onTask }) {
   const taskLinks = (tasks) => (tasks.length ? h('ul', { class: 'built-by', 'aria-label': 'Built by' }, tasks.map((task) => h('li', {}, taskLink(task)))) : null);
 
   /**
-   * A criterion by its label and its name, leading to its task where one builds it.
+   * A criterion by its label and its name, leading to its task where one builds it, with `mark`
+   * between them where one is given.
    * @param {Node} node
+   * @param {HTMLElement | null} [mark]
    */
-  const criterion = (node) => {
+  const criterion = (node, mark = null) => {
     const tasks = criteria.get(node.key)?.closest ?? [];
-    if (!tasks.length || !onTask) return slotted(node);
+    if (!tasks.length || !onTask) return slotted(node, mark);
     const task = leading(tasks);
-    return h('button', { type: 'button', class: 'criterion-link', dataset: { task: task.key }, title: `Show the task that builds it: ${task.version.body.title}`, onclick: () => onTask(task.key) }, slotted(node));
+    return h('button', { type: 'button', class: 'criterion-link', dataset: { task: task.key }, title: `Show the task that builds it: ${task.version.body.title}`, onclick: () => onTask(task.key) }, slotted(node, mark));
   };
 
   /** Marks the row of `key` where it is the one picked. @param {string} key */
   const marked = (key) => (key === picked ? 'is-marked' : null);
 
   /**
+   * The mark of how the spec diff changes `node`; none on a new node beneath another new one, whose
+   * mark says it for all it holds.
+   * @param {Node} node
+   */
+  const markOf = (node) => (node.change === 'added' && upward(node, nodes).slice(1).some((each) => each.change === 'added') ? null : changeMark(node));
+
+  /**
+   * A node of the list by its label, or the slot for one, how the spec diff changes it and its
+   * name, struck through where it is removed.
+   * @param {Node} node
+   */
+  const title = (node) => (node.change === 'removed' ? h('del', {}, named(node, markOf(node))) : slotted(node, markOf(node)));
+
+  /**
+   * What the spec diff says of `node` beyond its name, folded apart in each list, `place`.
+   * @param {Node} node
+   * @param {string} [place]
+   */
+  const detail = (node, place = 'words') => wordsOf(entries.get(node.key), log.yardLog?.key ? `${log.yardLog.key}/${place}/${node.key}` : null);
+
+  /**
+   * A row of the list that counts as no criterion: a node of another kind, or one removed.
+   * @param {Node} each
+   */
+  const plainRow = (each) =>
+    h(
+      'li',
+      { class: ['criterion', 'is-plain', each.change === 'removed' ? 'is-removed' : null, marked(each.key)], id: `node-${each.key}`, dataset: { key: each.key } },
+      h(
+        'div',
+        { class: 'criterion-words' },
+        h('span', { class: each.kind === 'decision' ? 'is-decision' : null }, each.label || KIND_PREFIXES[/** @type {keyof typeof KIND_PREFIXES} */ (each.kind)] ? null : [h('span', { class: 'kind' }, each.kind === 'document' ? 'other document' : each.kind ?? ''), ' '], title(each)),
+        detail(each),
+        subjectsOf(entries.get(each.key), node),
+        taskLinks(serving.get(each.key) ?? []),
+      ),
+    );
+
+  /**
    * A criterion with the tasks that serve it itself; those that serve its Requirement or its
    * Feature stand once, at that node's head.
-   * @param {Criterion} each
+   * @param {Node} node
    */
-  const criterionRow = ({ node, own, standing }) => {
+  const criterionRow = (node) => {
+    const held = criteria.get(node.key);
+    if (!held) return plainRow(node);
+    const { own, standing } = held;
     const word = STANDINGS.find(([kind]) => kind === standing)?.[1];
     return h(
       'li',
       { class: ['criterion', `is-${standing}`, marked(node.key)], id: `node-${node.key}`, dataset: { key: node.key } },
       h('span', { class: 'criterion-state', title: word }, icon(STANDING_ICONS[standing]), h('span', { class: 'sr-only' }, word)),
-      h('div', { class: 'criterion-words' }, h('span', {}, criterion(node)), taskLinks(own)),
+      h('div', { class: 'criterion-words' }, h('span', {}, criterion(node, markOf(node))), detail(node), taskLinks(own)),
     );
   };
 
-  /** @param {Part} part */
+  /** @param {import('./groups.js').Part} part */
   const partRow = ({ node, criteria }) => {
     const rows = criteria.length ? h('ul', { class: 'criteria', parts: true }, criteria.map(criterionRow)) : null;
     if (!node) return rows;
-    return h('section', { class: ['criteria-part', marked(node.key)], id: `node-${node.key}`, dataset: { key: node.key }, parts: true }, h('h4', {}, slotted(node)), taskLinks(serving.get(node.key) ?? []), rows);
+    return h('section', { class: ['criteria-part', marked(node.key)], id: `node-${node.key}`, dataset: { key: node.key }, parts: true }, h('h4', {}, title(node)), detail(node), taskLinks(serving.get(node.key) ?? []), rows);
   };
 
-  /** @param {[string, Group]} group */
+  /** The criteria of a part that a task can build. @param {import('./groups.js').Part} part @returns {Criterion[]} */
+  const countedOf = (part) => part.criteria.flatMap((node) => criteria.get(node.key) ?? []);
+
+  /** @param {[string, import('./groups.js').Group]} group */
   const groupFold = ([at, { node, parts, others }]) => {
-    const its = [...parts.values()].flatMap((part) => part.criteria);
+    const its = [...parts.values()].flatMap((part) => countedOf(part));
     const { counts, words } = progress(its);
     return kept.details(
       { path: foldOf(at), open: groups.size === 1 },
       { class: ['fold', 'criteria-group', node ? marked(node.key) : null], id: node ? `node-${node.key}` : null, parts: true },
-      h('summary', {}, h('span', { class: 'criteria-group-name' }, node ? slotted(node) : 'Other nodes'), its.length ? h('span', { class: 'criteria-count' }, words) : null, segmentBar(counts, words)),
+      h('summary', {}, h('span', { class: 'criteria-group-name' }, node ? title(node) : GROUPS[at]), its.length ? h('span', { class: 'criteria-count' }, words) : null, segmentBar(counts, words)),
       h(
         'div',
         { class: 'criteria-group-body', parts: true },
-        node ? taskLinks(serving.get(node.key) ?? []) : null,
+        node ? [detail(node), taskLinks(serving.get(node.key) ?? [])] : null,
         [...parts.values()].map(partRow),
         others.length
-          ? h('ul', { class: 'criteria', parts: true }, others.map((each) => h('li', { class: ['criterion', 'is-other', marked(each.key)], id: `node-${each.key}`, dataset: { key: each.key } }, h('span', { class: 'criterion-state' }, each.kind ?? ''), h('div', { class: 'criterion-words' }, h('span', {}, slotted(each)), taskLinks(serving.get(each.key) ?? [])))))
+          ? h('ul', { class: 'criteria', parts: true }, others.map(plainRow))
           : null,
       ),
     );
@@ -274,6 +283,12 @@ export function linksOf(log, assembly, { node: picked, onNode, onTask }) {
   return {
     node,
     criterion,
+    /** What is approved already and the spec diff touches, each node under those above it. @param {any} radius */
+    touched: (radius) => touchedList(radius, { nodes, name: node, detail: (node) => detail(node, 'touched') }),
+    /** Shows the row of the node `key`, where the list holds one. @param {string} key */
+    show: (key) => {
+      if (shown.has(key)) rows?.(key);
+    },
     /**
      * The tasks that name the criterion `key` most closely of those that build it, each leading to
      * its row.
@@ -289,7 +304,7 @@ export function linksOf(log, assembly, { node: picked, onNode, onTask }) {
     under: (key, path) => {
       const group = groups.get(shown.get(key) ?? '');
       const parts = group?.node?.key === key ? [...group.parts.values()] : [group?.parts.get(key)];
-      const its = parts.flatMap((part) => part?.criteria ?? []);
+      const its = parts.flatMap((part) => (part ? countedOf(part) : []));
       if (!its.length) return null;
       return kept.details({ path, open: false }, { class: 'fold served-criteria' }, h('summary', {}, count(its.length, 'criterion', 'criteria')), h('ul', {}, its.map((each) => h('li', {}, node(each.node)))));
     },
@@ -301,16 +316,16 @@ export function linksOf(log, assembly, { node: picked, onNode, onTask }) {
     covered: () => {
       if (!changed.length) return null;
       const covered = changed.filter(({ tasks }) => tasks.length).length;
-      return `Its tasks build ${covered} of the ${count(changed.length, 'criterion', 'criteria')} the spec diff adds or changes`;
+      return `Its tasks build ${covered} of the ${count(changed.length, 'criterion', 'criteria')} the specification adds or changes`;
     },
-    /** The list: each criterion and each node served, with its tasks. */
+    /** The list: each node changed and each served, with its tasks. */
     list: () => {
       if (!groups.size) return null;
       const { counts, words } = progress(held);
       return h(
         'section',
-        { class: 'criteria-list', parts: true },
-        h('header', {}, h('h3', {}, 'Criteria and the tasks that build them'), held.length ? h('span', { class: 'criteria-count' }, words) : null),
+        { class: 'spec-panel criteria-list', parts: true },
+        h('header', {}, h('h3', {}, 'Scope'), held.length ? h('span', { class: 'criteria-count' }, words) : null),
         segmentBar(counts, words),
         counts.length ? segmentKey(counts.map(({ kind, word, amount }) => ({ kind, words: `${amount} ${word.toLowerCase()}` }))) : null,
         [...groups].map(groupFold),

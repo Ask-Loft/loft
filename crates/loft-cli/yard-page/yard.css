@@ -867,9 +867,18 @@ textarea:focus { border-color: var(--signal); }
 .document-body { display: grid; gap: 8px; min-width: 0; padding: 14px 16px; }
 .document.is-unwritten > .document-body { margin: 0; padding-top: 0; color: var(--muted); font-size: 14px; }
 .document-name { margin: 0; font-size: 19px; }
-.document-whole { display: grid; gap: 10px; min-width: 0; }
+.document-whole { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; min-width: 0; }
 .document:not(.is-whole) .document-whole { max-height: 2.2em; overflow: hidden; -webkit-mask-image: linear-gradient(to bottom, #000, transparent); mask-image: linear-gradient(to bottom, #000, transparent); }
 .document.spec-diff:not(.is-whole) :is(.document-whole, .document-more) { display: none; }
+/* The parts of the specification's card, each a panel headed by a strip of its title. */
+.spec-diff .document-whole { gap: 16px; padding-top: 6px; }
+.spec-panel { min-width: 0; padding: 12px 14px; border: 1px solid var(--line); }
+.spec-panel > :is(header, summary) { margin: -12px -14px 0; padding: 8px 14px; background: var(--surface-2); border-bottom: 1px solid var(--line); }
+.spec-panel > header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.spec-panel > header h3, .spec-diff .spec-panel > summary { margin-bottom: 0; color: var(--ink); font-size: 15px; font-weight: 600; }
+.spec-panel > header h3 { margin: 0; }
+.spec-diff .spec-panel:not([open]) > summary { margin-bottom: -12px; border-bottom: 0; }
+.spec-diff .spec-panel[open] > summary { margin-bottom: 12px; }
 .document-compared, .document-pin { margin: 0; font-size: 12px; color: var(--muted); }
 .document-note { margin: 0; max-width: 78ch; font-size: 14px; color: var(--body); }
 .document-reason { margin: 0; font-size: 14px; color: var(--danger); }
@@ -904,11 +913,24 @@ textarea:focus { border-color: var(--signal); }
 .verdict--rejected { color: var(--danger); }
 .verdict.is-none, .version-verdict.is-none { color: var(--muted); }
 .version-verdict { margin: 2px 0 6px; font-size: 13px; }
-.blast-radius { display: grid; gap: 6px; }
-.blast-radius h3 { margin: 0; font-size: 14px; }
-.blast-radius.is-empty { margin: 0; font-size: 13px; color: var(--muted); }
-.radius-group h4 { margin: 0 0 2px; font-size: 13px; color: var(--muted); font-weight: 600; }
-.radius-group ul, .spec-growth ul { margin: 0; padding-left: 18px; font-size: 13px; }
+/* What is approved already and the spec diff touches: each node under those above it, which are muted
+   where the diff leaves them as they are. */
+.touched { display: grid; gap: 10px; }
+.touched > .clean { margin: 0; font-size: 13px; color: var(--muted); }
+.touched-group { display: grid; gap: 6px; min-width: 0; }
+.touched-group + .touched-group { border-top: 1px solid var(--line); padding-top: 10px; }
+.touched-group > h4 { margin: 0; font-size: 14px; font-weight: 600; }
+.touched-group > h4 .chip { font-weight: 400; }
+.node-path { margin-left: 10px; color: var(--muted); font-size: 12px; font-weight: 400; }
+.touched-part { display: grid; gap: 6px; min-width: 0; padding-left: 18px; }
+.touched-head { font-size: 13px; }
+.touched-part > .node-list { padding-left: 18px; }
+.touched-group > :is(.node-list, .node-words, .change-note) { margin-left: 18px; }
+.touched-group :is(.touched-head, .node-list) .is-context { color: var(--muted); }
+.node-list { list-style: none; display: grid; gap: 6px; margin: 0; padding: 0; font-size: 13px; }
+.superseded-by { display: flex; align-items: center; gap: 6px; margin: 2px 0 0; }
+.superseded-by .icon { flex: none; width: 14px; height: 14px; color: var(--muted); }
+.superseded-by .label { margin-left: 0; }
 .spec-growth { margin: 0; padding-left: 20px; display: grid; gap: 4px; font-size: 13px; }
 /* The head of a cycle: how it started and ended, its figures, pauses, commits and tokens. */
 .cycle-head { display: grid; gap: 8px; min-width: 0; }
@@ -989,8 +1011,8 @@ button.replaced-by:hover { text-decoration: underline; text-underline-offset: 3p
 .is-settled .byline .icon { width: 14px; height: 14px; color: var(--muted); }
 .is-settled .bears-on { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
 /* A name that wraps goes on under its label, with the square alone in the margin. */
-:is(.bears-on > li, .criteria-part > h4, .criteria-list .criterion-words) { padding-left: 12px; }
-:is(.bears-on > li, .criteria-part > h4, .criteria-list .criterion-words) .label { margin-left: -12px; }
+:is(.bears-on > li, .node-list > li, .touched-head, .criteria-part > h4, .criteria-list .criterion-words) { padding-left: 12px; }
+:is(.bears-on > li, .node-list > li, .touched-head, .criteria-part > h4, .criteria-list .criterion-words) .label { margin-left: -12px; }
 .is-settled > .versions { margin-top: 4px; color: var(--muted); font-size: 13.5px; }
 .is-settled .answer-notes { margin-top: 4px; }
 .is-settled > .fold { margin-top: 4px; font-size: 13.5px; }
@@ -1077,8 +1099,6 @@ button:is(.node-link, .criterion-link, .task-link):focus-visible { outline: 2px 
 .built-by { list-style: none; display: grid; gap: 2px; margin: 0; padding: 0; font-size: 13px; }
 /* The criteria and the tasks that build them, a fold for each Feature. */
 .criteria-list { display: grid; gap: 8px; min-width: 0; }
-.criteria-list > header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
-.criteria-list h3 { margin: 0; font-size: 15px; }
 .criteria-count { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
 .criteria-group { min-width: 0; border-top: 1px solid var(--line); padding-top: 8px; }
 .criteria-group > summary { display: grid; grid-template-columns: auto minmax(0, 1fr) auto minmax(60px, 140px); align-items: center; gap: 10px; list-style: none; font-size: 14px; }
@@ -1090,13 +1110,34 @@ button:is(.node-link, .criterion-link, .task-link):focus-visible { outline: 2px 
 .criteria-part { display: grid; gap: 6px; min-width: 0; }
 .criteria-part h4 { font-size: 13px; font-weight: 500; line-height: 1.5; color: var(--body); }
 .criteria-list .criterion { display: grid; grid-template-columns: 14px minmax(0, 1fr); gap: 4px 10px; align-items: baseline; font-size: 13px; }
-.criteria-list .criterion.is-other { grid-template-columns: 96px minmax(0, 1fr); }
+.criteria-list .criterion.is-plain { grid-template-columns: minmax(0, 1fr); }
 .criteria-list .criterion-state { display: inline-flex; align-items: baseline; gap: 6px; width: auto; color: var(--muted); }
 .criteria-list .criterion-state .icon { flex: none; width: 14px; height: 14px; transform: translateY(2px); }
 .icon--untasked { stroke-dasharray: 2.75; }
 .criteria-list :is(.is-proven, .is-built) > .criterion-state { color: var(--done); }
 .criteria-list .is-work > .criterion-state { color: var(--signal); }
 .criterion-words { display: grid; gap: 2px; min-width: 0; }
+/* What the spec diff does to a node, in its row: its mark, and beneath its name its subjects and the
+   words it opens to. */
+:is(.criteria-list, .touched) .chip { margin-right: 3px; font-size: 11px; font-weight: 400; line-height: 15px; padding: 0 5px; }
+:is(.criteria-list, .touched) del { color: var(--muted); text-decoration: line-through; }
+.node-words > summary { width: fit-content; color: var(--muted); font-size: 12.5px; cursor: pointer; }
+.node-words > summary:hover, .node-words[open] > summary { color: var(--ink); }
+.node-words .diff-words { max-width: 90ch; font-size: 13px; white-space: pre-line; }
+.change-note { margin: 0; color: var(--muted); font-size: 12.5px; }
+/* A decision reads as it does in a station's record: its title, what was decided, and then its
+   subjects, the icons of their roles in one column and the nodes in the next. */
+.criteria-list .is-decision { font-weight: 600; }
+.node-text { display: grid; gap: 6px; max-width: 78ch; color: var(--body); white-space: pre-line; }
+.node-text p, .node-words .diff-words p { margin: 0; }
+.node-words .diff-words p + p { margin-top: 8px; }
+.node-subjects { list-style: none; display: grid; grid-template-columns: 14px minmax(0, 1fr); gap: 2px 8px; margin: 4px 0 0; padding: 0; }
+.node-subjects > li { display: contents; }
+.node-role { grid-column: 1; align-self: center; display: grid; color: var(--muted); }
+.node-role .icon { width: 14px; height: 14px; }
+.node-named { grid-column: 2; padding-left: 12px; }
+.criteria-part > :is(.node-words, .change-note) { margin-left: 12px; }
+.connects { min-width: 0; }
 .criteria-list .is-marked { outline: 2px solid var(--signal); outline-offset: 4px; }
 .criteria-tally, .plan-covers { margin: 0; color: var(--muted); font-size: 13px; }
 .served-criteria { margin: 2px 0 4px 12px; }
@@ -1617,7 +1658,6 @@ svg[id^="diagram-"] .label { display: revert; gap: normal; color: inherit; font-
   .criteria-group > summary { grid-template-columns: auto minmax(0, 1fr); }
   .criteria-group > summary > :is(.criteria-count, .segments) { grid-column: 2; }
   .criteria-group-body { padding-left: 0; }
-  .criteria-list .criterion.is-other { grid-template-columns: minmax(0, 1fr); gap: 2px; }
   .token-totals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .share { display: none; }
   .tokens-table .span, .tokens-table .model { display: block; margin-left: 0; }

@@ -112,7 +112,7 @@ test('picking a station folds the intent and the spec diff to their openings, an
   const diff = page.locator('.document.spec-diff');
   await expect(intent).not.toHaveClass(/is-whole/);
   await expect(diff).not.toHaveClass(/is-whole/);
-  await diff.getByRole('button', { name: 'Show the whole spec diff' }).click();
+  await diff.getByRole('button', { name: 'Show the whole specification' }).click();
   await expect(diff).toHaveClass(/is-whole/);
   await expect(diff.getByRole('button', { name: 'Show only its opening' })).toBeVisible();
   const order = page.locator('.station-pick', { hasText: 'Order' });

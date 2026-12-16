@@ -72,7 +72,7 @@ function publishLine(assembly) {
   return h(
     'section',
     { class: 'publish' },
-    h('p', {}, 'Published, labeled ', tag(assembly.label), `, binding ${nodes.length} ${nodes.length === 1 ? 'node' : 'nodes'} of its spec diff.`),
+    h('p', {}, 'Published, labeled ', tag(assembly.label), `, binding ${nodes.length} ${nodes.length === 1 ? 'node' : 'nodes'} of its specification.`),
     nodes.length
       ? h('ul', { class: 'labeled-nodes' }, nodes.map((/** @type {any} */ node) => h('li', {}, node.label ? tag(node.label) : 'no label', ' ', h('code', {}, node.node))))
       : null,
