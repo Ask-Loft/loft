@@ -69,3 +69,5 @@ requirements:
         name: "Build and QA read the pinned spec diff."
       - key: 01a23be7-429e-70cb-86c3-8b1f108b4e2f
         name: "A cycle of Specify that the Assembly is sent back to ends with a new spec diff, which the person approves again and which is pinned in its turn."
+      - key: 01a27d4d-a8b0-754c-a82e-f11aeb992003
+        name: "From a return to Specify or to Order until the gate passes again, the spec diff is the latest `spec-change` view recorded at Specify, and not the one pinned before, so that the person decides the diff they are shown."

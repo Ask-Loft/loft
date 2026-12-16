@@ -33,7 +33,19 @@ requirements:
       shall: "record the run in that stage, with the command, the agent, when it started and ended, its exit code and how long it ran."
     criteria:
       - key: 01a23be9-04b6-7011-83c3-f7d41e40e114
-        name: "A shell command runs a declared check when the check's command line appears in it whole."
+        name: "A shell command runs a declared check where it holds the check's command line as commands of its own, with no further arguments, and ends with the check's exit code: the check runs last in it, or only commands after `&&` follow it."
+      - key: 01a27d4d-a8b0-754c-a82e-f11d8c12cacb
+        name: "The environment variables set before a check, and the files its output is redirected to, are no further arguments."
+      - key: 01a27d4d-a8b0-754c-a82e-f11e382a8d19
+        name: "A check followed by `;`, `||` or a new command line, run in the background, or run only where another command fails, is not run by that shell command."
+      - key: 01a27d4d-a8b0-754c-a82e-f11f9dc118c7
+        name: "A check whose output goes to another command through a pipe is run by that shell command only where it sets `pipefail` first."
+      - key: 01a27d4d-a8b0-754c-a82e-f120499edf92
+        name: "A shell command that only writes a check's command line out, as the text of a commit message, runs none."
+      - key: 01a27d4d-a8b0-754c-a82e-f1218b622986
+        name: "A shell command that runs more than one check declared in the stage records a run of each, with the one exit code."
+      - key: 01a27d4d-a8b0-754c-a82e-f1225c067e08
+        name: "A shell command that Claude Code goes on running in the background records no end of its run, since the host tells no exit code of it."
       - key: 01a23be9-04b6-7011-83c3-f7d57abc5218
         name: "The adapter records a run's start before the shell command runs and its end after it, on Claude Code through command hooks and on Codex through its native hooks."
       - key: 01a23be9-04b6-7011-83c3-f7d64aa8d7c4
