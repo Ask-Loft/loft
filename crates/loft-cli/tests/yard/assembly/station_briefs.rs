@@ -10,8 +10,8 @@ use std::process::Output;
 use serde_json::{Value, json};
 
 use super::{
-    CHECK, SERVED as CRITERION, aims, approve, assembly, commit, gated, moving, proved, specified,
-    started_with,
+    CHECK, SERVED as CRITERION, aims, answering, approve, assembly, commit, gated, moving, proved,
+    specified, started_with,
 };
 use crate::common::snapshot::snapshot;
 use crate::common::yard::{Yard, document};
@@ -186,16 +186,19 @@ fn at_build_the_brief_gives_the_approved_spec_diff_as_pinned_in_place_of_the_int
 fn at_build_and_qa_a_spec_diff_that_changes_nothing_gives_the_approval_naming_what_the_work_builds_on()
  {
     let yard = agreed(Yard::with_spec());
-    let held = "The specification already holds the intent: RQ-2, sharing a list.";
-    let approval = json!([
+    let answer = |because: &str| {
+        let mut answer = answering("spec");
+        answer["title"] = json!("Spec held already");
+        answer["answers"] = json!([{"to": 1, "metBy": [CRITERION], "because": because}]);
+        answer
+    };
+    let drafted = json!([
         {"id": "view", "kind": "loft", "stage": "specify", "view": "spec-change"},
-        {"id": "spec", "kind": "approval", "stage": "specify", "title": "Spec held already",
-         "markdown": "A first draft nobody approved.", "gate": "spec-approved"}
+        answer("A first draft nobody approved.")
     ]);
-    yard.write("s1", &approval.to_string(), &[]);
-    let approved = json!([{"id": "spec", "kind": "approval", "stage": "specify",
-                           "title": "Spec held already", "markdown": held,
-                           "gate": "spec-approved"}]);
+    yard.write("s1", &drafted.to_string(), &[]);
+    let held = "The specification holds the intent already.";
+    let approved = json!([answer(held)]);
     let sent = yard.write("s1", &approved.to_string(), &["--send"]);
     assert_eq!(sent["outcome"], "written", "{sent}");
     approve(&yard, "spec");
@@ -207,6 +210,12 @@ fn at_build_and_qa_a_spec_diff_that_changes_nothing_gives_the_approval_naming_wh
     for text in [at_build, text_at(&yard, "qa")] {
         assert!(text.contains("It changes nothing"), "{text}");
         assert!(text.contains("### Spec held already"), "{text}");
+        assert!(text.contains("1. A reader keeps a shelf."), "{text}");
+        let met = (text.lines()).find(|line| line.contains(CRITERION));
+        assert!(
+            met.is_some_and(|line| line.contains("criterion AC-")),
+            "{text}"
+        );
         assert!(text.contains(held), "{text}");
         assert!(!text.contains("A first draft nobody approved."), "{text}");
     }
@@ -363,8 +372,7 @@ fn specified_again(yard: &Yard) {
     let again = json!([
         {"id": "view-again", "kind": "loft", "stage": "specify", "view": "spec-change",
          "after": "view"},
-        {"id": "spec", "kind": "approval", "stage": "specify", "title": "spec",
-         "markdown": "Agreed, with the link named right.", "gate": "spec-approved"}
+        answering("spec")
     ]);
     let sent = yard.write("s1", &again.to_string(), &["--send"]);
     assert_eq!(sent["outcome"], "written", "{sent}");

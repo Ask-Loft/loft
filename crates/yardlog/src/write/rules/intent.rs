@@ -90,7 +90,7 @@ pub(super) fn lacking(next: &YardLog, input: &Input) -> Vec<Fault> {
 }
 
 /// A fault for each thing of the list `field` that gives no reason.
-fn unreasoned(input: &Input, field: &str, list: &[Reasoned]) -> Vec<Fault> {
+pub(super) fn unreasoned(input: &Input, field: &str, list: &[Reasoned]) -> Vec<Fault> {
     (list.iter())
         .filter(|item| item.because.is_none())
         .map(|item| {

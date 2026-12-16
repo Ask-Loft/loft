@@ -1,8 +1,9 @@
 ---
 kind: added
 ---
-An Assembly's intent holds numbered aims, each with its reason, beside what the work keeps and what it leaves out.
+An Assembly's spec diff answers its intent point by point: the intent holds numbered aims, and the approval names what meets each.
 
-The `approval` of `intent-agreed` takes `aims` (`aim`, `because`), `keeps` and `leavesOut`
-(`what`, `because`). `loft yard write` refuses an intent sent with no aim, or with an aim or a
-thing left out that gives no reason, and refuses a rewrite of any of them past Order.
+The `approval` of `intent-agreed` takes `aims` with their reasons, `keeps` and `leavesOut`. The one
+of `spec-approved` takes `answers` (`to`, `metBy`, `because`) and `open` in place of Markdown.
+`loft yard write` refuses an answer that leaves out a point, and a changed node that meets no point
+and that no decision bears on.

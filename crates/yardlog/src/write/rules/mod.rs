@@ -1,8 +1,9 @@
 //! The rules a batch is held to that need Yard Log: what an id may become, where a new block
 //! goes, what a decision may name, and which blocks may change at all. Each other subject has its
 //! own module: the fields of an Assembly, what its blocks are refused without, what its intent
-//! holds, what its line lets move, who may work a task, and what Yard Log may be left as.
+//! and its spec diff's answer hold, what its line lets move, who may work a task, and what Yard Log may be left as.
 
+mod answer;
 mod assignment;
 mod gated;
 mod intent;
@@ -57,7 +58,11 @@ fn faults(log: &YardLog, inputs: &[Input], input: &Input, facts: &Facts) -> Vec<
 /// The faults of an approval in the fields of the document it sends the person.
 fn approved(log: &YardLog, input: &Input) -> Vec<Fault> {
     match &input.request {
-        Request::Approval(approval) => intent::faults(log, input, approval),
+        Request::Approval(approval) => {
+            let mut faults = intent::faults(log, input, approval);
+            faults.extend(answer::faults(log, input, approval));
+            faults
+        }
         _ => Vec::new(),
     }
 }

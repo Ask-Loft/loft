@@ -76,7 +76,7 @@ fn attempt(dir: &Path, args: WriteArgs) -> Result<Value, Failure> {
         }
     };
     branch.refuse_if_merged(&held)?;
-    let unknown = nodes::unknown(dir, &inputs);
+    let unknown = nodes::unknown(dir, &held, &inputs);
     if !unknown.is_empty() {
         return Err(branch.refused(&held, unknown.iter().map(fault).collect()));
     }

@@ -80,6 +80,9 @@ pub fn work(state: &str) -> Value {
            "serves": [SERVED]})
 }
 
+/// The Product of the specification of [`Yard::with_spec`].
+pub const READING_LIST: &str = "00000000-0000-4000-8000-00000000000a";
+
 /// The one aim of an intent, with its reason.
 pub fn aims() -> Value {
     json!([{"aim": "A reader keeps a shelf.", "because": "Readers lose what they mean to read."}])
@@ -104,13 +107,19 @@ pub fn gated(id: &str, stage: &str, gate: &str) -> String {
     batch.to_string()
 }
 
+/// The approval `id` that serves spec approved, its answer naming the Reading List and its
+/// decision as what meets the one aim of the intent.
+pub fn answering(id: &str) -> Value {
+    json!({"id": id, "kind": "approval", "stage": "specify", "title": id, "gate": "spec-approved",
+           "answers": [{"to": 1, "metBy": [READING_LIST, specify::STORE_A_SHELF_KEY]}]})
+}
+
 /// The batch that records the `spec-change` view `view` at Specify and then writes the approval
 /// `id` serving spec approved after it.
 pub fn specified(view: &str, id: &str) -> String {
     json!([
         {"id": view, "kind": "loft", "stage": "specify", "view": "spec-change"},
-        {"id": id, "kind": "approval", "stage": "specify", "title": id, "markdown": "Agreed.",
-         "gate": "spec-approved"}
+        answering(id)
     ])
     .to_string()
 }

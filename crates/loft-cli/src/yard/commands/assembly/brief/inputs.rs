@@ -3,23 +3,32 @@
 //! approved, QA that spec diff with the tasks Build did and the checks declared, and Ship QA's
 //! proof with the last run of each of its checks and the delivery steps left to take.
 
+use std::path::Path;
+
 use serde_json::Value;
 use yardlog::YardLog;
 use yardlog::assembly::{gates, qa};
 use yardlog::log::{Block, Version};
 use yardlog::record::assembly::Assembly;
-use yardlog::record::body::{Body, TaskState};
+use yardlog::record::body::{Approval, Body, TaskState};
 use yardlog::record::line::{BUILD, ORDER, QA, SHIP, SPECIFY, Station};
 
+use super::points;
 use crate::yard::page::{render_qa, render_spec_diff};
 
-/// The sections of the inputs `station` takes from the stations before it.
-pub(super) fn of(log: &YardLog, assembly: &Assembly, station: &Station) -> Vec<String> {
+/// The sections of the inputs `station` takes from the stations before it, for the Assembly in
+/// the directory `tree`.
+pub(super) fn of(
+    log: &YardLog,
+    assembly: &Assembly,
+    station: &Station,
+    tree: &Path,
+) -> Vec<String> {
     match station.id.as_str() {
         ORDER => vec![format!("## The request\n\n{}", assembly.name)],
         SPECIFY => vec![intent(log)],
-        BUILD => vec![spec_diff(log)],
-        QA => vec![spec_diff(log), done_tasks(log), declared(log)],
+        BUILD => vec![spec_diff(log, tree)],
+        QA => vec![spec_diff(log, tree), done_tasks(log), declared(log)],
         SHIP => {
             let proved = vec![proof(log), last_runs(log)];
             proved.into_iter().chain(delivery(log)).collect()
@@ -28,19 +37,17 @@ pub(super) fn of(log: &YardLog, assembly: &Assembly, station: &Station) -> Vec<S
     }
 }
 
-/// The title and Markdown of the version of an approval the person approved.
-fn approved_text(approved: Option<(&Block, &Version)>) -> Option<String> {
+/// The version of an approval the person approved.
+fn approval<'a>(approved: Option<(&'a Block, &'a Version)>) -> Option<&'a Approval> {
     approved.and_then(|(_, version)| match &version.body {
-        Body::Approval(approval) => {
-            Some(format!("### {}\n\n{}", approval.title, approval.markdown))
-        }
+        Body::Approval(approval) => Some(approval),
         _ => None,
     })
 }
 
 /// The intent as the person agreed it.
 fn intent(log: &YardLog) -> String {
-    let agreed = approved_text(gates::intent(log));
+    let agreed = approval(gates::intent(log)).map(points::intent);
     format!(
         "## The intent the person agreed\n\n{}",
         agreed
@@ -49,8 +56,8 @@ fn intent(log: &YardLog) -> String {
 }
 
 /// The spec diff the person approved, as it was pinned, with each node and decision it adds,
-/// changes or removes.
-fn spec_diff(log: &YardLog) -> String {
+/// changes or removes, or with its answer to the intent where it changes nothing.
+fn spec_diff(log: &YardLog, tree: &Path) -> String {
     let (Some(diff), Some(nodes)) = (render_spec_diff::of(log), render_spec_diff::nodes(log))
     else {
         return "## The spec diff the person approved\n\nNo `spec-change` view was recorded at \
@@ -78,7 +85,8 @@ fn spec_diff(log: &YardLog) -> String {
         }
     }
     if entries.is_empty() {
-        entries.push(match approved_text(gates::spec_approval(log)) {
+        let approved = approval(gates::spec_approval(log));
+        entries.push(match approved.map(|held| points::answer(log, tree, held)) {
             Some(text) => format!(
                 "It changes nothing: the work builds on the specification as it stands, as the \
                  approval the person approved says.\n\n{text}"

@@ -1213,13 +1213,14 @@
           }
         },
         "nodes": {
-          "description": "Each spec node a task serves or a decision bears on that the tree's specification holds, in the order of their keys: its key, its label, or null where it has none yet, and its name. The page server's hold each node above one of them and each criterion of a Requirement among them as well, in the order of the specification, each with its kind and its parent",
+          "description": "Each spec node a task serves, a decision bears on or the spec diff's answer names that the tree's specification holds, in the order of their keys, and then each the spec diff removed: its key, its kind, its label, or null where it has none yet, and its name. The page server's hold each node above one of them and each criterion of a Requirement among them as well, in the order of the specification, each with its parent",
           "type": "array",
           "items": {
             "type": "object",
             "additionalProperties": false,
             "required": [
               "key",
+              "kind",
               "label",
               "name"
             ],
@@ -1228,7 +1229,7 @@
                 "type": "string"
               },
               "kind": {
-                "description": "The page server's only: the node's kind, or `decision`",
+                "description": "The node's kind, or `decision`",
                 "type": "string"
               },
               "label": {

@@ -3,9 +3,11 @@
 //! tree's state root; and the read gives the spec diff it pins, with its counts and its blast
 //! radius.
 
+mod answer;
+
 use serde_json::{Value, json};
 
-use super::{approve, assembly, moving, specified, specifying, started_with};
+use super::{answering, approve, assembly, moving, specified, specifying, started_with};
 use crate::common::served::Served;
 use crate::common::snapshot::snapshot;
 use crate::common::yard::claude::{PRODUCT, denied, guards, hook, input};
@@ -62,8 +64,7 @@ fn an_edit_under_spec_at_specify_is_let_through_and_one_at_build_is_denied() {
 fn an_approval_serving_spec_approved_with_no_view_of_the_state_root_is_refused_naming_the_view() {
     let yard = specifying(Yard::with_spec());
     let before = snapshot(&yard.scratch.0);
-    let alone = json!([{"id": "spec", "kind": "approval", "stage": "specify", "title": "Spec",
-        "markdown": "Agreed.", "gate": "spec-approved"}]);
+    let alone = json!([answering("spec")]);
     let refused = yard.write("s1", &alone.to_string(), &["--send"]);
     assert_eq!(refused["outcome"], "refused", "{refused}");
     let message = refused["errors"][0]["message"].as_str().unwrap();

@@ -3,6 +3,7 @@
 
 use serde_json::{Value, json};
 use yardlog::YardLog;
+use yardlog::assembly::answered::points;
 use yardlog::record::body::{Body, Verdict};
 use yardlog::record::intent::{Intent, Reasoned};
 
@@ -69,8 +70,7 @@ fn the_points_of_an_intent_are_its_aims_and_then_what_it_keeps_numbered_from_one
     let mut log = started();
     send(&mut log, &json!([whole()]), 1);
     let intent = held(&log);
-    let points: Vec<(u32, &str, bool)> = intent
-        .points()
+    let points: Vec<(u32, &str, bool)> = points(&intent)
         .map(|point| (point.number, point.words, point.because.is_some()))
         .collect();
     assert_eq!(
