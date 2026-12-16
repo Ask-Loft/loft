@@ -23672,7 +23672,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/guards/spec_citations.rs"
         name: "no_help_cites_a_label_of_the_specification"
-        body: a63104dba0e0b305f1e0d94b3d17ebdc7e1138b563171adf8f2cfa41fe0cb886
+        body: 6a336ff0744da8606aa092ceaac986f8e3e38d9601a8cf2875609b8c5c0309b9
       - file: "crates/loft-cli/tests/guards/spec_citations.rs"
         name: "the_walk_reads_the_help_of_a_hidden_command"
         body: b16748e93ecb3a8fe0dae1292730dc181e35832862f21defcd0e0454100ea23b

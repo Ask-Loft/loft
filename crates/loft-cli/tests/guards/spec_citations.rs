@@ -73,7 +73,17 @@ fn cited_in<'a>(paragraph: &[(usize, &'a str)]) -> Vec<(usize, &'a str, Label)> 
 #[test]
 fn no_help_cites_a_label_of_the_specification() {
     let helps = every_help();
-    assert!(helps.len() > 40, "the walk found {} helps", helps.len());
+    // Commands the help lists and the shared registry runs none of, so only the walk reaches them.
+    for nested in [
+        "loft remote login",
+        "loft interface login",
+        "loft yard read",
+    ] {
+        assert!(
+            helps.iter().any(|(command, _)| command == nested),
+            "the walk did not reach {nested}"
+        );
+    }
     let mut citations = Vec::new();
     for (command, text) in &helps {
         for (_, line, label) in cited(text.lines().map(Some)) {
