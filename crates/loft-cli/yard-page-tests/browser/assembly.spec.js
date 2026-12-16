@@ -158,7 +158,7 @@ test("pausing and sending back ask in a dialog centered over the page, from 40 t
   expect(Math.abs(box.x + box.width - (390 - box.x))).toBeLessThanOrEqual(1);
 });
 
-test("a label in the plan leads to the node's row of the spec diff and a criterion there to its task in Build's record, each in view and marked, and the browser's back control returns", async ({ page }) => {
+test("a label in the plan leads to the node's row of the spec diff and a criterion there to its task in Build's record, each in view, and the browser's back control returns", async ({ page }) => {
   const plan = { id: 'plan', kind: 'plan', stage: 'build', title: 'Build the shelf', gate: 'plan-approved', markdown: 'First RQ-2.' };
   const task = { id: 'store', kind: 'task', stage: 'build', title: 'Store the shelf', state: 'open', detail: 'One table.', serves: [REQUIREMENT] };
   write([plan, task]);
@@ -166,21 +166,19 @@ test("a label in the plan leads to the node's row of the spec diff and a criteri
   const row = page.locator('.task-item', { hasText: 'Store the shelf' });
   await page.locator('.plan-item > details > summary').click();
   await page.locator('.plan-words .node-link').click();
-  const marked = page.locator('.criteria-list .is-marked');
-  await expect(marked.locator('h4')).toBeInViewport();
-  await expect(marked).toHaveAttribute('id', `node-${REQUIREMENT}`);
+  const led = page.locator(`#node-${REQUIREMENT}`);
+  await expect(led.locator('h4')).toBeInViewport();
   await expect(page).toHaveURL(new RegExp(`node=${REQUIREMENT}`));
-  await marked.locator('.criterion-link').first().click();
-  await expect(page.locator('.task-item.is-picked')).toHaveCount(1);
-  await expect(row).toHaveClass(/is-picked/);
+  await led.locator('.criterion-link').first().click();
+  await expect.poll(() => row.evaluate((task) => task.getAnimations().length)).toBe(1);
   await expect(row.locator('summary').first()).toBeInViewport();
   await page.goBack();
-  await expect(marked.locator('h4')).toBeInViewport();
+  await expect(led.locator('h4')).toBeInViewport();
   await page.reload();
-  await expect(marked.locator('h4')).toBeInViewport();
+  await expect(led.locator('h4')).toBeInViewport();
 });
 
-test("a spec node of the costs leads to its row of the spec diff, shown whole with the row in view and marked", async ({ page }) => {
+test("a spec node of the costs leads to its row of the spec diff, shown whole with the row in view", async ({ page }) => {
   write([{ id: 'plan', kind: 'plan', stage: 'build', title: 'Build the shelf', gate: 'plan-approved', markdown: 'First RQ-2.' }], ['--send']);
   answerInTerminal([{ block: 'plan', verdict: 'approved' }]);
   write([{ id: 'store', kind: 'task', stage: 'build', title: 'Store the shelf', state: 'active', detail: 'One table.', serves: [REQUIREMENT] }]);
@@ -190,9 +188,21 @@ test("a spec node of the costs leads to its row of the spec diff, shown whole wi
   await page.locator('.view-tab[data-view="tokens"]').click();
   await page.locator('#costs tbody[data-by="node"] .node-link').click();
   await expect(page.locator('.document.spec-diff')).toHaveClass(/is-whole/);
-  const marked = page.locator('.criteria-list .is-marked');
-  await expect(marked).toHaveAttribute('id', `node-${REQUIREMENT}`);
-  await expect(marked.locator('h4')).toBeInViewport();
+  const led = page.locator(`#node-${REQUIREMENT}`);
+  await expect(led.locator('h4')).toBeInViewport();
+});
+
+test('the row a node leads to is lit and fades away, and is lit again as the person is led to it once more', async ({ page }) => {
+  write([{ id: 'plan', kind: 'plan', stage: 'build', title: 'Build the shelf', gate: 'plan-approved', markdown: 'First RQ-2.' }]);
+  await page.goto(at('build'));
+  await page.locator('.plan-item > details > summary').click();
+  const link = page.locator('.plan-words .node-link');
+  const lit = () => page.locator(`#node-${REQUIREMENT}`).evaluate((row) => row.getAnimations().length);
+  for (let time = 0; time < 2; time += 1) {
+    await link.click();
+    await expect.poll(lit).toBe(1);
+    await expect.poll(lit, { timeout: 4000 }).toBe(0);
+  }
 });
 
 test('at the width of a phone, the record and the costs fit the window and the page never scrolls sideways', async ({ page }) => {
@@ -255,9 +265,7 @@ test('resting the pointer on a task in the graph says its title in full beside i
   expect(box.y + box.height).toBeLessThanOrEqual(height);
   await page.mouse.click(task.x + 3, task.y + 3);
   await expect(page.locator('.view-tab[data-view="timeline"]')).toHaveAttribute('aria-current', 'page');
-  const row = page.locator('.task-item.is-picked');
-  await expect(row).toHaveCount(1);
-  await expect(row).toContainText('Store the shelf');
+  const row = page.locator('#block-store');
   await expect(row.locator('summary').first()).toBeInViewport();
 });
 

@@ -41704,11 +41704,11 @@ links:
         name: "each earlier version of the intent is offered after it, with its outcome, who decided it and when"
         body: 64828d4c6808162e87ceab11e9b78ec5f6dc796d233409396a29fdda08739e87
   - node: 01a273c2-c8a8-77df-a664-cb8fe784d1e6
-    reviewed: 6a0e8a4aef34247fdabe4d206f2f10107834370e90066bd20d9019dfa10a1275
+    reviewed: 9f39618b1e3083b1817f9291c07d7e0d648a4d9887d706c8759ff40d4c1f21fb
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
-        name: "the spec diff opens to the words the agent sent it with, the base revision and commit it is compared with, and the number of nodes it adds, changes and removes in all"
-        body: 12ab18bdb78dc635857e00289aeba6ae875f3c492125bea7cf9f418cbcf16fc5
+        name: "the spec diff opens to the words the agent sent it with, the base revision and commit it is compared with, and no count of its changes"
+        body: 50c4a06f48b58daa39f5df6b76da3068aafa0e544590894c34ac57c54c7a9085
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "the spec diff gives the note the agent wrote on its view beneath what it is compared with"
         body: 6b402d2880922dc2e83a8d8948ebe188b283e6e29ca2f9bab35ec3d1f12a828a
@@ -41756,7 +41756,7 @@ links:
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/changes.test.js"
         name: "a node changed is given among the functional changes with what changed in its words and no mark, and one removed with its mark"
-        body: d1be884d55af0ade7fc8c12f4fa8f3a540591c33a86295ccbb83156a8189e1ad
+        body: ae61be1d0f93483e056721c7796a76eaab40dce7f76cecad4f23c891d4ce0acf
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "the functional changes stand apart: each approved node the spec diff changes or removes, each decision it supersedes with its successor, and each it retires"
         body: 57dd0bb649ad43acaabfdaf387c3a5d989b10c7fef00d4431e98480e61b534ee
@@ -41771,16 +41771,16 @@ links:
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "the parts of the specification are panels, each headed by its title"
-        body: 680262fa16316d62e1ca89ec805aa1b59a726c36aec24e1e9399f81c60198b06
+        body: d727d7e2f0793dbe226d325f70bf9bfab69260a03c6f44ddf7249287b8e10cbd
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/changes.test.js"
         name: "the diagram stands in a closed fold beneath the list only where a Component or an Interface changes, and choosing a box of it leads to its row"
         body: 0870b587d6d6962f88cc04aef6399c054a7f7f8b4dfdd8682c7301baa8ad496a
-  - node: 01a2377e-15f0-72f6-894d-85c267fdd52d
-    reviewed: f6a29431cb27f0c6e9c739ad56ca23b0ef972c041c6da2f28ad297ce50a5c469
+  - node: 01a2804c-40ec-7097-b8db-b70921a1566c
+    reviewed: 3e537991aafc66230dfe5e5b70b73ad1d735d69f7f13098cd92eb5c43f27be66
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
-        name: "the spec diff gives the numbers of nodes it adds, changes and removes once, in all and for each kind"
-        body: db27370f37c4f578de9d40096f56be73f2a6c4ab63486b9a0dd959c7cc41afc8
+        name: "the spec diff opens to the words the agent sent it with, the base revision and commit it is compared with, and no count of its changes"
+        body: 50c4a06f48b58daa39f5df6b76da3068aafa0e544590894c34ac57c54c7a9085
   - node: 01a2377e-15f0-72f6-894d-85c3e9837a8c
     reviewed: e306cf13186ed396a062fe6ff85d9a23611882afa2a268729fc7762da1d064ea
     tests:
@@ -42622,14 +42622,14 @@ links:
         name: "the breakdown by spec node gives each node a task serves by its label or the slot for one, and says the nodes' sums are not added up"
         body: 23590f488c101adf680d9859980ccb49dd953dc23ed59fd333f346045687e5ce
   - node: 01a279d6-a630-754b-bfcc-f55d77538afa
-    reviewed: 6c290b1e98cfcba1e7d66311954facd20635ff2347ec6c2d9713f1aa91eac4fe
+    reviewed: 597cbe888519d04c37382df7e9778a2ab34693ad78fe02b726dfba97320999c3
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/costs.test.js"
         name: "a node of the breakdown by spec node leads to its row of the spec diff, and stays plain words while no spec diff is shown"
         body: 220ddcba2afa20a48e9faead71f56de57f6ddbabf4876de006c002f566b8a8de
       - file: "crates/loft-cli/yard-page-tests/browser/assembly.spec.js"
-        name: "a spec node of the costs leads to its row of the spec diff, shown whole with the row in view and marked"
-        body: a7bf0772d2e7fa193164d87a97060060bf47b663870e3808de4560230c000105
+        name: "a spec node of the costs leads to its row of the spec diff, shown whole with the row in view"
+        body: edd4a580c70a1451b3b4a914f164f47b48fe244572cf262ed23a215be515cf5f
   - node: 01a23bef-c2ad-71e0-9353-cd5a400b3514
     reviewed: ffa75e679c649d660ff7b37e3eb38c8b973a9c0e666fd59720d0851d5d4f0d39
     tests:
@@ -42719,19 +42719,34 @@ links:
         body: 0a3e5ec1900f93d55c30270cd1d1e2c9eec96be7cf81869d50ff979f64f4ad1a
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/changes.test.js"
         name: "a Product or a Feature Group that changes stands before the Features"
-        body: be440f7842836062cf1abdf0ff2eba5e8e570bab1a295d8f3d23bdc4bb88dc7e
+        body: 9ee0be728a7a016d061354788aee075ca7da7e4f7ada4ffea7feba36a2aae738
   - node: 01a27ffb-3abe-711a-bd32-d7f14aa485ba
     reviewed: dd605e97d879b39f11782cd7b893fe462ed46aba02e3df83ef56ad1220039f2b
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/changes.test.js"
         name: "a node changed opens to its words with what was removed and added marked, and one added only where its words say more than its name"
-        body: 7a8ad1b3a98fe7d36ea4acc0aedcbe05e472f8dcbc2983886b0d29bb1ee2ce81
+        body: 8be6bbdc8ca8a9d28fb1c6bf326a40473f03d51f64191ae8fb24fb13f36913ba
+  - node: 01a2804c-40ec-7097-b8db-b706ab78bcbd
+    reviewed: e466bc7ab8b9a32983d5ba2d4f32fea30996f89833a6530c120a9ba449603352
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/changes.test.js"
+        name: "a node changed opens to its words with what was removed and added marked, and one added only where its words say more than its name"
+        body: 8be6bbdc8ca8a9d28fb1c6bf326a40473f03d51f64191ae8fb24fb13f36913ba
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/changes.test.js"
+        name: "the icon that opens a Feature's words stands within its fold and shows its title, and one after a name gives its title on hover and to a reader"
+        body: 63fe65a1b9014c5beefcb2e4331cd706903675ad677049e7602e09cfbb67310d
+  - node: 01a2804c-40ec-7097-b8db-b707281c33cb
+    reviewed: f85e3337d08c5fe3865ae907a9b67159ae8f2119abea3b8bd9df9bc890c66576
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/changes.test.js"
+        name: "the icon that opens a Feature's words stands within its fold and shows its title, and one after a name gives its title on hover and to a reader"
+        body: 63fe65a1b9014c5beefcb2e4331cd706903675ad677049e7602e09cfbb67310d
   - node: 01a27ffb-3abe-711a-bd32-d7f2d91cc12f
     reviewed: 58e2fa4339cb37580e0da1521215e6da70dd1e16eb26a6f4b828ad8f1bae03e2
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/changes.test.js"
         name: "a decision gives each subject it gained or lost, leading to its row where the list holds it"
-        body: 6275779e21653b47c7abbe0cf54f44aff28736b1e9911aeeef0b4a40fb311aea
+        body: 264ead7baa5045faebcf46912b064317fa69e471931866225b107a3c919a5c99
   - node: 01a28015-a9f5-7433-8dbe-df6593953e21
     reviewed: 0a11a74a08398498b29955b4019af44c12ccbc41406f3d6d2462cacf7b7b0e62
     tests:
@@ -42793,11 +42808,11 @@ links:
         name: "a criterion QA's proof shows with a passing test reads as proven"
         body: 3adfb133c56e48061a3bd1332c9864966a06b1d760087f4f1be51f8db16f7a0e
   - node: 01a27844-0bbd-71d0-ac13-34a3210ec9db
-    reviewed: a30be942cbdac809c7e3b50acffc0b7cb0e38af57a62a74d230abc38d8b54b4a
+    reviewed: 085316c0305c5a609d41f5d5d8c968b23298f11fe6bbe16ea1397edd02ace102
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/criteria.test.js"
-        name: "the spec diff's opening and the list's head give how many of the criteria listed are built"
-        body: 6527b3ab1a0211018293858d69e6d1b403f6f121bf01424f54f427ecf893bb24
+        name: "the list's head gives how many of the criteria listed are built"
+        body: ef0e3c020291a0df006ccaa15f4721864d09ff4ab79ad116232030d6554cddee
   - node: 01a27844-0bbd-71d0-ac13-34a4925f6ae8
     reviewed: 5d61dacd0fca47c85038b3e6c76c95460be5797816c60d6d6d024125d890a223
     tests:
@@ -42819,6 +42834,15 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/criteria.test.js"
         name: "a label written in the plan or in a task leads to its node's row, and one the list does not hold stays as it is written"
         body: d13e7fbed9f41c3a7d14e5f87f001d73908e6bae37e5bbdb621bdf591e656225
+  - node: 01a2804c-40ec-7097-b8db-b70812ed79b2
+    reviewed: 98aab880ea982adbd906e73b44087252060322b62640289daaf54bb473f95053
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/browser/assembly.spec.js"
+        name: "the row a node leads to is lit and fades away, and is lit again as the person is led to it once more"
+        body: f9539984acd8a6a343dbf2a1e9728820e188e6b82c1ae29e08def1d525ddc34b
+      - file: "crates/loft-cli/yard-page-tests/browser/assembly.spec.js"
+        name: "a label in the plan leads to the node's row of the spec diff and a criterion there to its task in Build's record, each in view, and the browser's back control returns"
+        body: f0ce6944bdb456d1dc30bacdea79217a930c9f974c486929025081807ac87ddf
   - node: 01a27844-0bbd-71d0-ac13-34a893e79dd8
     reviewed: 9385942422775dff936309fd9293153376043c690f477ebe84e8eafd46734392
     tests:
@@ -42829,11 +42853,11 @@ links:
     reviewed: 01f7c8ca89db7deff6b643c06c9e7863522082f26cb6e717b897266689eea987
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/criteria.test.js"
-        name: "a spec node a task or a decision names leads to its row of the spec diff, shown whole with the row marked and its Feature unfolded"
-        body: 75c731f4aa382076fcc1f82919f78e50721e470002c75b8f102ff7e395d89034
+        name: "a spec node a task or a decision names leads to its row of the spec diff, shown whole with its Feature unfolded"
+        body: b13f2ccd9291a2db5755053096f1608dbeac8ceccbb124d87fa164dac6fca4a8
       - file: "crates/loft-cli/yard-page-tests/browser/assembly.spec.js"
-        name: "a label in the plan leads to the node's row of the spec diff and a criterion there to its task in Build's record, each in view and marked, and the browser's back control returns"
-        body: 3631b8cbeac7cabcc794571ec199a7c18247ef07de1b0de653ec028ba47f0721
+        name: "a label in the plan leads to the node's row of the spec diff and a criterion there to its task in Build's record, each in view, and the browser's back control returns"
+        body: f0ce6944bdb456d1dc30bacdea79217a930c9f974c486929025081807ac87ddf
   - node: 01a27844-0bbd-71d0-ac13-34ab4e44e12b
     reviewed: 1c5b49bc40c7f4d94b0c8a44d96d7298d00da40980727f38654019e839a188da
     tests:
@@ -43118,7 +43142,7 @@ links:
         body: 0ce525e1267af2a78d09b5b2e385865c52109390770e8cb2e1097393cb7a17ff
       - file: "crates/loft-cli/yard-page-tests/browser/assembly.spec.js"
         name: "resting the pointer on a task in the graph says its title in full beside it, within the window, and picking it opens the timeline at the task"
-        body: 1c15b6e1768ef06fb1839885efc1ec3b95401d746a7a49b130cfe3286d90817a
+        body: 6dffc68a16613f2b3900a04be3d3cdf56f0146ef331756e819e9d1bb494f61a8
   - node: 01a2791c-ce6c-7742-8101-89d10b210bde
     reviewed: a795e2bf0c908324b0c9d42f6374a92464db194a7233f8c946b17a856d006c7a
     tests:
@@ -43172,7 +43196,7 @@ links:
         body: afcc4444fe3bfad7982aeb6e30c030f51a5906882022470365f783bbe8467921
       - file: "crates/loft-cli/yard-page-tests/browser/assembly.spec.js"
         name: "resting the pointer on a task in the graph says its title in full beside it, within the window, and picking it opens the timeline at the task"
-        body: 1c15b6e1768ef06fb1839885efc1ec3b95401d746a7a49b130cfe3286d90817a
+        body: 6dffc68a16613f2b3900a04be3d3cdf56f0146ef331756e819e9d1bb494f61a8
   - node: 01a2791c-ce6c-7742-8101-89dafa7768db
     reviewed: b5fb8a7aa18d4bbf39d877cddd5452e725e4a9060f91e0ae6f2c612899c8c2ae
     tests:

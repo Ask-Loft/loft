@@ -1,6 +1,6 @@
 // The two documents above every station's record, which the rest of the work answers to: the
 // Assembly's intent, in the state it has reached, and once the agent has sent it, the spec diff
-// that serves the gate spec approved, with its counts in all and by kind, its functional changes apart, the state
+// that serves the gate spec approved, with its functional changes and its scope, the state
 // root and the commit that pin it, and each earlier version with its outcome. Each is a card headed
 // by a line of its title, its state, and when and who decided it. A document waiting on the person
 // is shown whole, the bar that approves or rejects it in place at its foot; the page starts no work.
@@ -13,7 +13,6 @@ import * as kept from '../drawing/kept.js';
 import { decisionBar } from '../activity/decision-bar.js';
 import { icon } from '../drawing/icons.js';
 import { gatedBlock, sentOf, specDiffShown, specDiffVersion, standingOf, versionsFor } from './records.js';
-import { KIND_NAMES, KIND_PLURALS } from '../diagrams/spec-graph.js';
 import { recordedLine, slotted } from '../loft/index.js';
 import { specDrawing } from '../loft/spec-change.js';
 
@@ -325,40 +324,6 @@ function compared(body) {
   return h('p', { class: 'document-compared' }, `Compared with ${revision}`, base.commit ? [' at ', h('code', {}, String(base.commit).slice(0, 10))] : null, '.');
 }
 
-/** The kinds in the order a count names them, from the widest to a decision. */
-const KIND_ORDER = Object.keys(KIND_NAMES);
-
-/**
- * How many nodes the spec diff adds, changes and removes, each a mark of its own: in all, then for
- * each kind. The marks take the colors of the diagram beneath, whose legend they are.
- * @param {any} diff
- */
-function tally(diff) {
-  if (diff.unchanged) return h('p', { class: 'clean' }, 'It adds, changes and removes nothing.');
-  const rows = [...(diff.counts ?? [])].sort((a, b) => KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind));
-  const marks = /** @type {const} */ ([
-    ['added', 'new'],
-    ['changed', 'changed'],
-    ['removed', 'removed'],
-  ]).flatMap(([change, word]) => {
-    const held = rows.filter((row) => row[change]);
-    if (!held.length) return [];
-    const sum = held.reduce((/** @type {number} */ all, row) => all + row[change], 0);
-    const kinds = held.map((row) => count(row[change], kindName(row.kind, KIND_NAMES), kindName(row.kind, KIND_PLURALS))).join(', ');
-    return [h('span', { class: ['tally', `tally--${change}`] }, h('strong', {}, `${sum} ${word}`), `: ${kinds}`)];
-  });
-  return h('p', { class: 'spec-tally' }, marks);
-}
-
-/**
- * A kind's name within a sentence, as `names` gives it.
- * @param {string} kind
- * @param {Record<string, string>} names
- */
-function kindName(kind, names) {
-  return (names[kind] ?? kind).toLowerCase();
-}
-
 /** The kinds whose changes the diagram shows better than the list: what connects to what. */
 const CONNECTED = new Set(['component', 'interface']);
 
@@ -372,13 +337,12 @@ const CONNECTED = new Set(['component', 'interface']);
  */
 function connections(graph, view, show) {
   if (!(graph?.nodes ?? []).some((/** @type {any} */ node) => node.change && CONNECTED.has(node.kind))) return null;
-  return kept.details({ path: `${view}/connects`, open: false }, { class: 'fold spec-panel connects', parts: true }, h('summary', {}, 'How it connects'), specDrawing(graph, { key: view, show }));
+  return kept.details({ path: `${view}/connects`, open: false }, { class: 'fold card-panel connects', parts: true }, h('summary', {}, 'How it connects'), specDrawing(graph, { key: view, show }));
 }
 
 /**
  * The spec diff of `assembly`, once the agent has sent it for the gate spec approved: opened to the
- * words the agent sent it with, what it is compared with, the agent's note on its view, how many
- * nodes it adds, changes and removes, in all and by kind, and how many criteria are built; then the
+ * words the agent sent it with, what it is compared with and the agent's note on its view; then the
  * functional changes and the scope, which lists every change with the tasks that build it, how it
  * connects, how it grew and its earlier versions.
  * @param {any} log
@@ -398,7 +362,7 @@ export function specDiffPanel(log, assembly, context) {
   const sent = approval.version.body.html ? splitAtFirstPart(approval, 'document-words') : null;
   if (sent?.rest) sent.rest.classList.add('document-more');
   const earlier = earlierVersions(log, 'spec-approved', 'specification');
-  earlier?.classList.add('spec-panel');
+  earlier?.classList.add('card-panel');
   return documentCard(log, {
     name: 'spec-diff',
     title: 'Specification',
@@ -406,7 +370,7 @@ export function specDiffPanel(log, assembly, context) {
     standing,
     state: decided ? decidedState(decided, 'Approved') : waitingState(log, approval),
     decided,
-    words: [rejectedFor(decided), sent?.opening, sent?.rest, compared(version?.body), version ? markdown(version.body.noteHtml, version.body.note, 'document-note') : null, standing === 'approved' && diff.pinned ? pinned(diff) : null, tally(diff), links.tally()],
+    words: [rejectedFor(decided), sent?.opening, sent?.rest, compared(version?.body), version ? markdown(version.body.noteHtml, version.body.note, 'document-note') : null, standing === 'approved' && diff.pinned ? pinned(diff) : null, diff.unchanged ? h('p', { class: 'clean' }, 'It adds, changes and removes nothing.') : null],
     whole: [
       // Once tasks build it, how far they are comes first; before the plan, the change itself.
       links.tasked ? links.list() : null,
