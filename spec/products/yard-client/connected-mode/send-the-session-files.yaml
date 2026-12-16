@@ -8,7 +8,9 @@ body: |
 
   Each version gets a key of its own when the write is saved, and keys grow with time, so the newest version of a file is the one with the greatest key. Yard Server keeps each version by its key, as it keeps a block's, and reads a session file as its newest version. The order rests on the machine's clock, as the order of the versions of blocks does.
 
-  A session file that a merge brings into Yard Log's folder, and a totals file that `loft yard upgrade` rewrites in the folder where no live copy is kept, are not saved by a write and wait, with the versions a merge brings in, for the history sync of a later wave.
+  A session file that a merge brings into Yard Log's folder is not saved by a write and waits, with the versions a merge brings in, for the history sync of a later wave. A totals file that `loft yard upgrade` rewrites, in a new format and with the counts it corrects, is changed by no write of Yard Log, so the rewrite puts its new version itself; on Yard Server it takes the place of the one before, as a later write's version does.
+
+  A batch of versions carries at most 1 MiB, and Yard Server refuses a larger one for good. A version of a session file that would not fit a batch of its own is left out of the outbox with a warning, rather than refused and moved aside at each write while the file only grows; Yard Server keeps the last version that fit.
 
   What a session's agents consulted, its consultation file, is not sent, nor are the events of `~/.yard/events/`. The contents go as Yard Log keeps them, unredacted, as the versions of blocks do.
 realizes:
@@ -84,3 +86,37 @@ requirements:
         name: "An entry of a session file whose version Yard Server will take `later` stays in the outbox and is marked in `~/.yard/flush.json`."
       - key: 01a27e7b-9a7d-7220-99b6-b569f2f85fad
         name: "`loft yard status` counts the entries of session files with the others."
+  - key: 01a27ee2-e30a-76ff-9674-d269d0ae7bde
+    statement:
+      form: event_driven
+      when: "`loft yard upgrade` rewrites a session's totals file in Yard Log's folder while connected mode is on"
+      system: "`loft yard upgrade`"
+      shall: "put an entry holding a new version of that file into the outbox, after the rewrite is saved."
+    criteria:
+      - key: 01a27ee2-e30a-76ff-9674-d26a325b251c
+        name: "A totals file the upgrade rewrites puts one entry, whose `contents` are the rewritten file."
+      - key: 01a27ee2-e30a-76ff-9674-d26b49dcca33
+        name: "A session that keeps a live copy of its totals file gets one entry for the rewrite, and the next write of Yard Log puts none for that file."
+      - key: 01a27ee2-e30a-76ff-9674-d26cd7db341f
+        name: "A session that keeps no live copy of its totals file gets one entry for the rewrite."
+      - key: 01a27ee2-e30a-76ff-9674-d26d8d665f2c
+        name: "A totals file whose text the upgrade would not change is not rewritten and puts no entry."
+      - key: 01a27ee2-e30a-76ff-9674-d26e83dba693
+        name: "A rewrite while connected mode is off puts no entry."
+  - key: 01a27ee2-e30a-76ff-9674-d26f01dc7e63
+    statement:
+      form: unwanted
+      if: "a new version of a session file would make a batch of versions larger than 1 MiB on its own"
+      system: "`yardlog-store`"
+      shall: "put no entry for it and give a warning that names the session file, which the writing command prints on standard error."
+    criteria:
+      - key: 01a27ee2-e30a-76ff-9674-d270a0ad0a8e
+        name: "A write that saves an activity file too large for a batch of its own puts no entry for that file."
+      - key: 01a27ee2-e30a-76ff-9674-d2717aaf372d
+        name: "The same write puts the entries of its other new versions."
+      - key: 01a27ee2-e30a-76ff-9674-d27253bee03e
+        name: "The warning names the outbox and the session file."
+      - key: 01a27ee2-e30a-76ff-9674-d273171646b2
+        name: "A version whose batch of one is exactly 1 MiB is put."
+      - key: 01a27ee2-e30a-76ff-9674-d2744d9c89c3
+        name: "The write is kept, and the command's outcome and exit status are those it gives without connected mode."
