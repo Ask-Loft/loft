@@ -63,13 +63,29 @@ fn each_repository_path_that_a_crate_s_test_sources_read_selects_the_tests_of_th
         "the scan finds the gate's own read of CI: {:?}",
         reads["plant-quality-gate"]
     );
+    let crate_files: Vec<String> = manifests()
+        .into_keys()
+        .map(|name| format!("crates/{name}/Cargo.toml"))
+        .collect();
     for (name, paths) in reads {
-        for (path, source) in paths {
-            let crates = selected(&select(&root, &one(&path)), &dependents);
-            assert!(
-                crates.contains(&name),
-                "{source} reads `{path}`, which selects {crates:?} and not {name}"
-            );
+        for (read, source) in paths {
+            // A directory is read through each crate's manifest beneath it.
+            let changed: Vec<&str> = if read.ends_with('/') {
+                crate_files
+                    .iter()
+                    .map(String::as_str)
+                    .filter(|file| file.starts_with(&read))
+                    .collect()
+            } else {
+                vec![read.as_str()]
+            };
+            for path in changed {
+                let crates = selected(&select(&root, &one(path)), &dependents);
+                assert!(
+                    crates.contains(&name),
+                    "{source} reads `{read}`; `{path}` selects {crates:?} and not {name}"
+                );
+            }
         }
     }
 }

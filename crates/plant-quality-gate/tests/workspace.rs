@@ -162,17 +162,43 @@ pub fn test_sources(dir: &Path) -> Vec<(PathBuf, String)> {
 }
 
 /// The repository paths that `text` names, outside the crate whose directory is `own`: literals
-/// whose first part is an entry of the top directory in `entries`, a file or a path within one.
-fn named_paths<'a>(text: &'a str, entries: &BTreeSet<String>, own: &str) -> Vec<&'a str> {
+/// whose first part is an entry of the top directory in `entries`, a file or a path within one;
+/// and literals that climb from the crate's manifest, `/..` and on, a directory ending in `/`.
+fn named_paths(text: &str, entries: &BTreeSet<String>, own: &str) -> Vec<String> {
+    let climbs = text.contains("CARGO_MANIFEST_DIR");
     literals(text)
         .into_iter()
-        .filter(|literal| {
+        .filter_map(|literal| {
+            if climbs && literal.starts_with("/..") {
+                return climbed(own, literal).filter(|path| !path.starts_with(own));
+            }
             let (first, rest) = literal.split_once('/').unwrap_or((literal, ""));
-            entries.contains(first)
+            (entries.contains(first)
                 && (!rest.is_empty() || first.contains('.'))
-                && !literal.starts_with(own)
+                && !literal.starts_with(own))
+            .then(|| literal.to_owned())
         })
         .collect()
+}
+
+/// The repository path that `literal`, joined to the directory `own` of a crate, names: a
+/// directory with a trailing `/`; none where it climbs above the top directory.
+fn climbed(own: &str, literal: &str) -> Option<String> {
+    let mut parts: Vec<&str> = own.split('/').filter(|part| !part.is_empty()).collect();
+    for part in literal.split('/').filter(|part| !part.is_empty()) {
+        if part == ".." {
+            parts.pop()?;
+        } else {
+            parts.push(part);
+        }
+    }
+    let path = parts.join("/");
+    let last = parts.last().copied().unwrap_or_default();
+    Some(if last.contains('.') {
+        path
+    } else {
+        format!("{path}/")
+    })
 }
 
 /// Each crate, with the repository paths outside it that its test sources name, each with the
@@ -195,8 +221,8 @@ pub fn reads() -> BTreeMap<String, BTreeSet<(String, String)>> {
             .filter(|(_, text)| reads_the_repository(text))
         {
             let source = path.strip_prefix(&root).unwrap().display().to_string();
-            for literal in named_paths(&text, &entries, &own) {
-                found.insert((literal.to_owned(), source.clone()));
+            for path in named_paths(&text, &entries, &own) {
+                found.insert((path, source.clone()));
             }
         }
         reads.insert(name, found);

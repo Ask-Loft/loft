@@ -27,10 +27,11 @@ const LOFT_CLI_PATHS: &[&str] = &[
 ];
 
 /// The crates whose test sources read paths outside their own crate, by the prefix they read.
-/// The gate's guards read every crate's manifest and test sources.
+/// The gate's guards read every crate's manifest and test sources, and the Software Plant's
+/// guard every manifest, for a published crate that depends on one of its crates.
 const READERS: &[(&str, &[&str])] = &[
     (".github/", &["loftspec", "plant-quality-gate"]),
-    ("crates/", &["plant-quality-gate"]),
+    ("crates/", &["plant-quality-gate", "software-plant"]),
     ("crates/loft-cli/", &["loftspec-store"]),
 ];
 

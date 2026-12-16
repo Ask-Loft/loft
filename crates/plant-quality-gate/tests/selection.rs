@@ -32,7 +32,7 @@ fn a_changed_path_under_a_crate_selects_the_crate_and_each_crate_that_depends_on
     assert_eq!(
         tests(&commands),
         Some(
-            "cargo nextest run --workspace -E 'rdeps(yardlog) | package(loft-cli) | package(plant-quality-gate)'"
+            "cargo nextest run --workspace -E 'rdeps(yardlog) | package(loft-cli) | package(plant-quality-gate) | package(software-plant)'"
         )
     );
 }
@@ -69,7 +69,7 @@ fn a_changed_path_that_a_test_source_of_another_crate_reads_also_selects_that_cr
     assert_eq!(
         tests(&contract),
         Some(
-            "cargo nextest run --workspace -E 'rdeps(loft-cli) | package(loftspec-store) | package(plant-quality-gate)'"
+            "cargo nextest run --workspace -E 'rdeps(loft-cli) | package(loftspec-store) | package(plant-quality-gate) | package(software-plant)'"
         )
     );
 }

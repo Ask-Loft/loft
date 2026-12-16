@@ -107,7 +107,7 @@ fn with_focused_group_runs_only_the_tests_that_both_select() {
             "group-focused",
             &["--focused", "--group", "in-process"]
         )),
-        "cargo nextest run --workspace --profile in-process -E 'rdeps(yardlog) | package(loft-cli) | package(plant-quality-gate)'"
+        "cargo nextest run --workspace --profile in-process -E 'rdeps(yardlog) | package(loft-cli) | package(plant-quality-gate) | package(software-plant)'"
     );
 }
 
