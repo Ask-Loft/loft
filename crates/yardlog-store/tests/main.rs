@@ -14,4 +14,5 @@ mod home;
 mod leases;
 mod outbox;
 mod outbox_batches;
+mod outbox_sessions;
 mod session_files;

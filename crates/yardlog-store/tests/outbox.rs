@@ -18,13 +18,13 @@ pub(crate) fn outbox(scratch: &Scratch, endpoint: &str) -> Outbox {
 }
 
 /// The store of `feat/x`'s Yard Log, copying new versions into the outbox for [`ENDPOINT`].
-fn connected_store(tree: &Tree) -> yardlog_store::YardStore {
+pub(crate) fn connected_store(tree: &Tree) -> yardlog_store::YardStore {
     tree.store("feat/x")
         .with_outbox(Some(outbox(&tree.scratch, ENDPOINT)))
 }
 
 /// The entries in the outbox's directory, by file name, read as JSON.
-fn entries(scratch: &Scratch) -> Vec<(String, Value)> {
+pub(crate) fn entries(scratch: &Scratch) -> Vec<(String, Value)> {
     let dir = scratch.0.join(".yard/outbox");
     let Ok(listing) = fs::read_dir(&dir) else {
         return Vec::new();

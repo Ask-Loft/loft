@@ -13,6 +13,13 @@ use super::YardStore;
 use crate::YardStoreError;
 use crate::session::{SessionFile, checked, listed, live_dir, saves_over};
 
+/// The session files a write saves into Yard Log's folder, each by its kind, its session and its
+/// bytes, and whether it saved every live copy that differs.
+pub(crate) struct Saved {
+    pub(crate) files: Vec<(SessionFile, String, Vec<u8>)>,
+    pub(crate) all: bool,
+}
+
 impl YardStore {
     /// The path of a session's file in Yard Log's folder.
     #[must_use]
@@ -98,10 +105,13 @@ impl YardStore {
     }
 
     /// Adds to `changes` each live copy whose bytes differ from its copy in Yard Log's folder,
-    /// leaving a copy of a format this `loft` does not write as it is; whether no live copy was
-    /// left unsaved because its folder copy could not be read.
-    pub(crate) fn save_live(&self, changes: &mut Changes) -> bool {
-        let mut saved_all = true;
+    /// leaving a copy of a format this `loft` does not write as it is: each file it adds, and
+    /// whether no live copy was left unsaved because its folder copy could not be read.
+    pub(crate) fn save_live(&self, changes: &mut Changes) -> Saved {
+        let mut saved = Saved {
+            files: Vec::new(),
+            all: true,
+        };
         let live = SessionFile::ALL.into_iter().flat_map(|kind| {
             let files = listed(&self.live_dir().join(kind.folder()));
             files
@@ -112,16 +122,17 @@ impl YardStore {
             // A folder copy that cannot be read is left, as every reader leaves it, rather than
             // refuse the write it does not belong to.
             let Ok(folder) = read_if_present(&self.session_path(kind, &session)) else {
-                saved_all = false;
+                saved.all = false;
                 continue;
             };
             if saves_over(kind, folder.as_deref(), &bytes) {
                 changes
                     .write
-                    .insert(self.folder_file(kind, &session), bytes);
+                    .insert(self.folder_file(kind, &session), bytes.clone());
+                saved.files.push((kind, session, bytes));
             }
         }
-        saved_all
+        saved
     }
 
     /// Removes the live copies kept under this branch's name, where they can be removed.
