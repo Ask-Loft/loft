@@ -23672,13 +23672,13 @@ links:
     tests:
       - file: "crates/loft-cli/tests/guards/spec_citations.rs"
         name: "no_help_cites_a_label_of_the_specification"
-        body: 6a336ff0744da8606aa092ceaac986f8e3e38d9601a8cf2875609b8c5c0309b9
+        body: f9ab892bb73fef8f4a306cc10ade3089b33494534f3bf761b41eef83bddcfb7a
       - file: "crates/loft-cli/tests/guards/spec_citations.rs"
         name: "the_walk_reads_the_help_of_a_hidden_command"
         body: b16748e93ecb3a8fe0dae1292730dc181e35832862f21defcd0e0454100ea23b
       - file: "crates/loft-cli/tests/guards/spec_citations.rs"
         name: "a_label_is_cited_only_in_prose_outside_code_spans"
-        body: ddb9ee7ce151a5e16be4442e2cea5532d91a81aa4935125d77a4590a9f447d6b
+        body: 80cea186275b3f3453c50fd1bf480b8bc88380abb2ac2b3924fef8089994d93f
   - node: 01a12ff0-f5e5-7095-8fa8-24edcc9b44db
     reviewed: c9ede49992a2253856d8f616d48fe2158f53e2cde7efc752806243cecfbc79e6
     tests:
