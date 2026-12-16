@@ -13,7 +13,7 @@ use crate::common::snapshot::snapshot;
 use crate::common::yard::claude::{PRODUCT, denied, hook, kinds, running};
 use crate::common::yard::{Yard, block, document};
 use crate::yard::assembly::{
-    approve, assembly, checked, gate_states, gated, moving, proved, started, work,
+    approve, assembly, checked, gate_states, gated, moving, proved, specified, started, work,
 };
 
 /// Runs `loft yard assembly back` as session `s1`'s main agent with `args`.
@@ -62,6 +62,27 @@ fn the_agent_s_next_read_gives_the_station_it_was_sent_back_to_and_the_reason() 
         unpassed.iter().all(|state| state != "passed"),
         "{unpassed:?}"
     );
+}
+
+#[test]
+fn after_a_return_to_specify_the_spec_diff_is_the_latest_view_there_until_the_spec_is_approved_again()
+ {
+    let yard = building();
+    assert_eq!(assembly(&yard)["specDiff"]["pinned"], true);
+    back(
+        &yard,
+        &["--to", "specify", "--reason", "Sizes are missing."],
+    );
+    assert_eq!(assembly(&yard)["specDiff"]["pinned"], false);
+    let sent = yard.write("s1", &specified("second-view", "second-spec"), &["--send"]);
+    assert_eq!(sent["outcome"], "written", "{sent}");
+    let shown = assembly(&yard)["specDiff"].clone();
+    assert_eq!(shown["id"], "second-view", "{shown}");
+    assert_eq!(shown["pinned"], false, "{shown}");
+    approve(&yard, "second-spec");
+    let pinned = assembly(&yard)["specDiff"].clone();
+    assert_eq!(pinned["id"], "second-view", "{pinned}");
+    assert_eq!(pinned["pinned"], true, "{pinned}");
 }
 
 #[test]

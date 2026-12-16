@@ -21,11 +21,14 @@ pub fn model_of(agent: &Agent) -> Option<String> {
 
 /// Records, where `agent` is heard on an Assembly at `at` and finds it paused by an interruption,
 /// that the interruption ended as `agent` carried on, and gives Yard Log as it then is; else gives
-/// `held` as it is.
+/// `held` as it is. One whose base branch holds it is shipped, so nothing interrupted it.
 pub fn carry_on(branch: &Branch, held: Held, agent: &Agent, at: Time) -> Result<Held, Failure> {
     let Some(since) = log_of(&held).and_then(|log| gap(log, agent, at)) else {
         return Ok(held);
     };
+    if branch.merged(&held)? {
+        return Ok(held);
+    }
     let facts = branch.facts(log_of(&held), model_of(agent))?;
     let gap = Gap {
         since,

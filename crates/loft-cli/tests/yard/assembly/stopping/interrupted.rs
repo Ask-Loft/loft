@@ -8,7 +8,9 @@ use software_plant::Clock;
 
 use crate::common::EPOCH;
 use crate::common::served::Served;
+use crate::common::snapshot::snapshot;
 use crate::common::yard::{EPOCH_TEXT, Yard, document};
+use crate::yard::assembly::endings::merged_into_base;
 use crate::yard::assembly::{assembly, started};
 
 /// The Assembly as a read gives it to the person, whom no agent calls for.
@@ -77,6 +79,19 @@ fn the_next_command_an_agent_runs_records_the_interruption_once_with_its_start_i
     let again = assembly(&yard);
     assert_eq!(again["state"], "at work", "{again}");
     assert_eq!(again["pauses"].as_array().map(Vec::len), Some(1), "{again}");
+}
+
+#[test]
+fn a_session_heard_later_on_an_assembly_its_base_branch_holds_records_no_interruption() {
+    let mut yard = started();
+    merged_into_base(&mut yard);
+    yard.heard(&[("s1", EPOCH_TEXT)]);
+    yard.clock = Clock::fixed(EPOCH + 300);
+    let before = snapshot(&yard.scratch.0);
+    let shipped = assembly(&yard);
+    assert_eq!(shipped["state"], "shipped", "{shipped}");
+    assert_eq!(shipped["pauses"], json!([]), "{shipped}");
+    assert!(snapshot(&yard.scratch.0) == before, "a file changed");
 }
 
 #[test]

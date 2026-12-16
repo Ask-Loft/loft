@@ -132,9 +132,9 @@ pub(super) fn open_on((tree, branch): &LogAt) -> Option<(YardStore, YardLog)> {
 }
 
 /// The Yard Log each of `events` is kept in, in their order: the one `own` finds open in its
-/// agent's working tree; else, where `opens` finds it open, the one that kept its agent's last
-/// event, else its session's main agent's, as `lasts` holds them when the batch arrives and the
-/// batch's earlier events leave them. None where no open Yard Log keeps it.
+/// agent's working tree; else the first `opens` finds open of the one that kept its agent's last
+/// event and the one that kept its session's main agent's, as `lasts` holds them when the batch
+/// arrives and the batch's earlier events leave them. None where no open Yard Log keeps it.
 pub(super) fn kept_at(
     events: &[Event],
     mut own: impl FnMut(usize) -> Option<LogAt>,
@@ -145,10 +145,11 @@ pub(super) fn kept_at(
     for (index, event) in events.iter().enumerate() {
         let key = event.session_key();
         let at = own(index).or_else(|| {
-            let last = lasts
-                .get(&(key.clone(), event.who.clone()))
-                .or_else(|| lasts.get(&(key.clone(), Who::Main)))?;
-            opens(last).then(|| last.clone())
+            [event.who.clone(), Who::Main]
+                .into_iter()
+                .filter_map(|who| lasts.get(&(key.clone(), who)))
+                .find(|last| opens(last))
+                .cloned()
         });
         if let Some(at) = &at {
             lasts.insert((key, event.who.clone()), at.clone());

@@ -3,7 +3,7 @@ use std::path::PathBuf;
 
 use serde_json::json;
 
-use super::{Entries, Entry};
+use super::{Entries, Entry, Summary};
 
 #[test]
 fn same_second_waiting_submissions_follow_local_arrival_within_each_log() {
@@ -36,8 +36,7 @@ fn the_page_server_forgets_what_it_read_of_a_yard_log_no_tree_holds_any_more() {
         let entry = Entry {
             stamp: ((1, None), None),
             inherited: false,
-            summary: json!({}),
-            waits: Vec::new(),
+            summary: Summary::default(),
         };
         entries.0.lock().unwrap().insert(key(tree, branch), entry);
     }

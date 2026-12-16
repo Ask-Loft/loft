@@ -106,6 +106,16 @@ fn a_subagent_none_of_whose_events_was_kept_is_kept_where_its_main_agent_s_last_
 }
 
 #[test]
+fn a_subagent_whose_last_yard_log_is_closed_is_kept_where_its_main_agent_s_last_event_was() {
+    let closed: LogAt = ("/its-own".to_owned(), "closed".to_owned());
+    let event = of("/its-own", Some("a1"));
+    let mut lasts = last_of(Who::Main);
+    lasts.insert((event.session_key(), event.who.clone()), closed.clone());
+    let found = kept_at(&[event], |_| None, |at| *at != closed, lasts);
+    assert_eq!(found, [Some(work())]);
+}
+
+#[test]
 fn an_event_is_kept_where_an_earlier_event_of_its_batch_left_its_agent() {
     let events = [
         of("/elsewhere", None),

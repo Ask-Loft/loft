@@ -4,10 +4,11 @@
 use serde_json::Value;
 use software_plant::{Clock, GitScenario};
 
+use super::endings::merged_into_base;
 use super::{ASK_AT_ORDER, start, started};
 use crate::common::EPOCH;
 use crate::common::served::Served;
-use crate::common::yard::{ASK, BRANCH, Yard};
+use crate::common::yard::{ASK, BRANCH, EPOCH_TEXT, Yard};
 
 /// What the page server lists of `yard`'s only tree.
 fn listed(yard: &Yard) -> Value {
@@ -58,6 +59,33 @@ fn an_assembly_that_waits_on_the_person_lists_how_many_answers_it_waits_for() {
         listing["count"], 1,
         "what it waits for is listed above the trees"
     );
+}
+
+#[test]
+fn an_assembly_its_base_branch_holds_is_listed_as_shipped_waiting_for_nothing_and_not_at_work() {
+    let mut yard = started();
+    yard.write("s1", ASK_AT_ORDER, &["--send"]);
+    yard.heard(&[("s1", EPOCH_TEXT)]);
+    let served = Served::start(&yard, &["--tree", &yard.scratch.0.display().to_string()]);
+    let entry = |listing: &Value| listing["repositories"][0]["trees"][0]["assemblies"][0].clone();
+    let before = served.get("/api/trees").json();
+    assert_eq!(
+        entry(&before)["assembly"]["state"],
+        "waits on you",
+        "{before}"
+    );
+    assert_eq!(entry(&before)["running"], true, "{before}");
+    drop(served);
+    // The merge changes no file of the Yard Log: only git knows of it.
+    merged_into_base(&mut yard);
+    let listing = listed(&yard);
+    let shipped = entry(&listing);
+    assert_eq!(shipped["assembly"]["state"], "shipped", "{listing}");
+    assert_eq!(shipped["assembly"]["waiting"], 0);
+    assert_eq!(shipped["assembly"].get("station"), None, "{shipped}");
+    assert_eq!(shipped["waiting"], 0);
+    assert_eq!(shipped["running"], false);
+    assert_eq!(listing["count"], 0, "{listing}");
 }
 
 #[test]
