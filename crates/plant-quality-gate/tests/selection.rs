@@ -174,6 +174,28 @@ fn the_unused_exports_step_runs_in_a_focused_run_only_when_the_rust_code_changed
 }
 
 #[test]
+fn the_docs_step_runs_in_a_focused_run_only_when_the_rust_code_changed() {
+    let runs = |name: &str, paths: &[&str]| {
+        focused(name, paths)
+            .0
+            .iter()
+            .any(|command| command.starts_with("cargo doc"))
+    };
+    assert!(!runs(
+        "docs-docs",
+        &["docs/commands.md", "spec/loftspec.yaml"]
+    ));
+    for (name, path) in [
+        ("docs-crates", "crates/loftspec/src/lib.rs"),
+        ("docs-manifest", "Cargo.toml"),
+        ("docs-lock", "Cargo.lock"),
+        ("docs-toolchain", "rust-toolchain.toml"),
+    ] {
+        assert!(runs(name, &[path]), "{path}");
+    }
+}
+
+#[test]
 fn a_changed_manifest_selects_the_plant_s_publication_guard_and_a_changed_source_does_not() {
     let (manifest, _) = focused("reader-manifest", &["crates/yardlog/Cargo.toml"]);
     assert!(

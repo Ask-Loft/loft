@@ -94,8 +94,8 @@ pub(crate) fn canonical_tree(document: &Document) -> Tree {
     tree
 }
 
-/// Writes a document as [`write`] does, with the site of every key its files carry, as reading
-/// those files back gives it, without reading them.
+/// Writes a document as [`write`](fn@write) does, with the site of every key its files carry, as
+/// reading those files back gives it, without reading them.
 #[must_use]
 pub fn write_sited(document: &Document) -> (Files, Sites) {
     let (_, files, sites) = written(document);
@@ -118,7 +118,7 @@ pub fn sites(document: &Document) -> Sites {
     write_sited(document).1
 }
 
-/// One file's content in canonical layout, exactly as [`write`] writes that file.
+/// One file's content in canonical layout, exactly as [`write`](fn@write) writes that file.
 pub(crate) fn write_content(path: &SpecPath, role: Role, content: Content) -> Vec<u8> {
     let mut tree = Tree::default();
     tree.files.insert(path.clone(), (role, content));
@@ -133,8 +133,8 @@ pub(crate) fn copies_of(tree: &Tree) -> Vec<crate::model::copy::Copy> {
     resolve::copies::copies(tree).0
 }
 
-/// The bytes of `spec/labels.yaml` alone, exactly as [`write`] writes them, without writing the
-/// rest of the tree.
+/// The bytes of `spec/labels.yaml` alone, exactly as [`write`](fn@write) writes them, without
+/// writing the rest of the tree.
 #[must_use]
 pub fn write_labels(document: &Document) -> Vec<u8> {
     let mut tree = unresolve::unresolve_labels(document);

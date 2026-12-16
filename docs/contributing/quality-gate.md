@@ -17,6 +17,7 @@ cargo run -q -p plant-unused-exports
 scripts/deslop.sh
 scripts/shear.sh
 cargo nextest run --workspace
+cargo doc --workspace --no-deps --document-private-items
 python3 -m unittest discover -s scripts/agent-review
 cargo run -q -p loft-cli -- fmt --check
 cargo run -q -p loft-cli -- check --fail-on warning
@@ -26,7 +27,9 @@ cargo run -q -p loft-cli -- reconcile --fail-on warning
 It then runs the page's tests and type check and the plugin's validation and tests. It runs every
 step, then names each one that failed. `crates/plant-quality-gate/tests/ci.rs` keeps its steps
 equal to `.github/workflows/ci.yml`, so a step added to CI joins the gate in the same change.
-nextest runs no doctests, and the crates have none. A doctest added later brings
+The docs build fails on a doc link that does not resolve or that a public item makes to a private
+one: the workspace's lints in `Cargo.toml` deny every rustdoc warning. nextest runs no doctests,
+and the crates have none. A doctest added later brings
 `cargo test --workspace --doc` into CI and the gate with it.
 
 The branch check, `plant-branch-rules`, reads the commits the branch adds since its merge base

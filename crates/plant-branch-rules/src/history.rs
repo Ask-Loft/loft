@@ -20,7 +20,7 @@ const CHANGELOG: &str = "CHANGELOG.md";
 const LOFT_MANIFEST: &str = "crates/loft-cli/Cargo.toml";
 
 /// The bases a run tries, in order: the one `named`, else the branch a pull request merges into
-/// as its remote names it, else [`DEFAULT_BASES`].
+/// as its remote names it, else `DEFAULT_BASES`.
 #[must_use]
 pub fn bases_of(named: Option<String>, pull_request: Option<String>) -> Vec<String> {
     named
