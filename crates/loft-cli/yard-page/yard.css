@@ -629,6 +629,9 @@ body:has(.modal--docked[open]) :is(.main:not(:has(> .view--timeline)), .stage-li
 .pane-kicker { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; font-size: 14px; color: var(--body); }
 .stage > .stage-head .stage-title { font-size: 20px; line-height: 26px; font-weight: 700; letter-spacing: -0.015em; }
 .owner, .count { color: var(--muted); font-size: 13px; }
+/* A subagent's name, wherever the page gives one: in the subagents' color, after its mark. */
+.subagent { color: var(--series-subagent); }
+.subagent-mark { margin-right: 4px; vertical-align: -1px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .goal, .goal.prose { color: var(--body); max-width: 75ch; }
 .stage-times { color: var(--muted); font-size: 13px; }
 .blocks { display: grid; grid-template-columns: minmax(0, 1fr); border-bottom: 1px solid var(--line); }
@@ -1469,6 +1472,7 @@ svg[id^="diagram-"] .label { display: revert; gap: normal; color: inherit; font-
 .stage-row { border-top: 1px solid color-mix(in srgb, var(--rail) 60%, transparent); }
 .name-cell { position: sticky; left: 0; z-index: 6; display: flex; align-items: center; min-width: 0; background: var(--lane-bg); border-right: 1px solid var(--line); }
 .lane-label { padding: 0 8px; font-weight: 700; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lane--sub .lane-label { padding-left: 20px; }
 .stage-name, .task-name { display: block; width: 100%; padding: 0 8px 0 12px; border: 0; background: none; font: inherit; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
 .stage-name { color: var(--ink); font-weight: 600; }
 .task-name { padding-left: 26px; color: var(--body); font-size: 11px; }
@@ -1534,8 +1538,10 @@ svg[id^="diagram-"] .label { display: revert; gap: normal; color: inherit; font-
 /* Among rows that lead nowhere, a spec node shows before it is pointed at that it can be picked. */
 .tokens-table button.node-link:not(:hover) { text-decoration: underline; text-decoration-color: var(--rail); text-underline-offset: 3px; }
 .tokens-table .group th { padding-top: 24px; padding-bottom: 6px; color: var(--muted); font-family: var(--mono); font-size: 11px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; }
-/* A subagent's share of a stage, beneath the stage it worked for. */
+/* A subagent, beneath the main agent that started it or the stage it worked for. */
 .tokens-table .within th { padding-left: 28px; color: var(--body); font-weight: 400; }
+.tokens-table .is-subagent .share { background: color-mix(in srgb, var(--series-subagent) 22%, transparent); }
+.tokens-table .is-subagent .share-fill { background: var(--series-subagent); }
 /* A task's steps, beneath the task's counts. */
 .tokens-table .steps-row > td { padding: 0 12px 12px 28px; }
 .tokens-table .number { width: 112px; min-width: 112px; white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; color: var(--ink); }
@@ -1585,6 +1591,7 @@ svg[id^="diagram-"] .label { display: revert; gap: normal; color: inherit; font-
 .consult-rows { display: grid; gap: 8px; }
 .consult-row { display: grid; grid-template-columns: minmax(8em, 14em) minmax(0, 1fr) minmax(7em, auto); align-items: center; gap: 12px; font-size: 13px; }
 .consult-name { overflow: hidden; color: var(--ink); white-space: nowrap; text-overflow: ellipsis; }
+.consult-row.is-subagent .consult-name { padding-left: 16px; }
 .consult-total { display: flex; gap: 8px; align-items: baseline; color: var(--body); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .consult-bar { display: block; overflow: visible; }
 .consult-mark { stroke: var(--canvas); stroke-width: 1px; cursor: default; }

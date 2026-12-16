@@ -10,13 +10,14 @@
 
 import { h, markdown } from '../../dom.js';
 import { assignee, length, ms, when, who, worker } from '../../format.js';
+import { actor } from '../../agents.js';
 import * as kept from '../../kept.js';
 import { gatedBlock, nodesOf, runsAtBuild, sentOf, standingOf, tasksOf, waitedOn } from '../records.js';
 import { dropReason, icon } from '../../activity/blocks.js';
 import { countWords } from '../cycle.js';
 import { decisionBar } from '../../activity/decision-bar.js';
 import { TASK_ICONS } from './criteria.js';
-import { taskSteps } from './steps.js';
+import { taskSteps, tokensOf } from './steps.js';
 
 /** @typedef {import('./criteria.js').Links} Links */
 
@@ -65,7 +66,7 @@ const ended = (task) => ['done', 'dropped'].includes(task.version.body.state);
  * @param {any} task
  */
 function taskTokens(log, task) {
-  const sums = (log.tokenSums?.tasks ?? []).find((/** @type {any} */ each) => each.task === task.key)?.tokens;
+  const sums = tokensOf(log, task.key);
   return !sums && ended(task) ? h('span', { class: 'task-tokens', title: UNCOUNTED }, 'no tokens counted') : h('span', { class: 'task-tokens' }, countWords(sums));
 }
 
@@ -77,7 +78,7 @@ function taskTokens(log, task) {
 function taskAgent(task) {
   const { body, act } = task.version;
   const by = body.assignee ?? task.executions?.at(-1)?.by ?? (body.state === 'done' ? act.by : undefined);
-  return by ? h('span', { class: 'task-agent', title: assignee(by) }, worker(by)) : h('span', { class: 'task-agent' }, 'no agent yet');
+  return by ? h('span', { class: 'task-agent', title: assignee(by) }, actor(by, worker(by))) : h('span', { class: 'task-agent' }, 'no agent yet');
 }
 
 /**

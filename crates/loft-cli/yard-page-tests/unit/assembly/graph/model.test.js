@@ -8,6 +8,8 @@ import { test } from 'node:test';
 
 import { chart } from '../../../../yard-page/activity/lanes.js';
 import { spanOf } from '../../../../yard-page/assembly/graph/model.js';
+import { EXPLORE, MAIN } from '../../fixtures.js';
+import { T } from '../delivered.js';
 import { at, busy, cardsOf, graphOf, setGate, stageOf } from './busy.js';
 
 /** The station `id` of the graph `model`. */
@@ -23,6 +25,25 @@ test('a stage of the graph holds a card for each of its tasks, with where the ta
       ['Sync shelves', 'dropped', false],
     ],
   );
+});
+
+test('a task’s card names its assignee, or else the agent that last made the task active, and says where that is a subagent', () => {
+  const made = busy();
+  const { importing } = made.blocks;
+  delete importing.version.body.assignee;
+  importing.executions = [
+    { started: T('12:21'), ended: T('12:23'), by: MAIN },
+    { started: T('12:24'), ended: T('12:26'), by: { ...EXPLORE, agent: 'a1234567890' } },
+  ];
+  const named = (time) => cardsOf(graphOf(made, time), 'build', 'task').map((card) => [card.title, card.sub, card.subagent]);
+  assert.deepEqual(named(), [
+    ['Store the shelf', 'main agent · 15 min', false],
+    ['Import a shelf', '↳ Explore a1234567 · 4 min', true],
+    ['Sync shelves', '', false],
+  ]);
+  assert.deepEqual(named(at('12:23'))[1], ['Import a shelf', 'main agent · 2 min', false], 'before the subagent took it over');
+  const [task] = cardsOf(graphOf(made), 'build', 'task').filter((card) => card.title === 'Import a shelf');
+  assert.equal(task.agents.size, 1, 'the card ties to the subagent that worked on it');
 });
 
 test('a stage of the graph holds one card for each type of subagent that worked for it, which names the one it stands for or gives the number of them', () => {

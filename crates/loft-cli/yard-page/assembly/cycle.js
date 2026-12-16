@@ -11,6 +11,7 @@
 import { blocksByKey } from '../activity/yard-log.js';
 import { h } from '../dom.js';
 import { count, hostName, length, tokens as amount, when, who } from '../format.js';
+import { actor } from '../agents.js';
 import * as kept from '../kept.js';
 import { stationTitles } from './assembly.js';
 import { pausesIn } from './records.js';
@@ -51,8 +52,8 @@ function returnStarting(assembly, cycle) {
  */
 function start(cycle, back, titles) {
   const at = h('time', { datetime: cycle.started.at }, when(cycle.started.at));
-  if (!back) return [`Started by ${who(cycle.started.by)}, `, at];
-  return ['Sent back from ', h('strong', {}, titles.get(back.from) ?? back.from), ` by ${who(back.returned?.act.by ?? cycle.started.by)}, `, at];
+  if (!back) return ['Started by ', actor(cycle.started.by), ', ', at];
+  return ['Sent back from ', h('strong', {}, titles.get(back.from) ?? back.from), ' by ', actor(back.returned?.act.by ?? cycle.started.by), ', ', at];
 }
 
 /**
@@ -126,7 +127,7 @@ function ending(cycle, assembly, titles) {
     case 'returned': {
       const back = (assembly.returns ?? []).find((/** @type {any} */ each) => each.key === end.return);
       const to = titles.get(back?.to) ?? back?.to ?? 'an earlier station';
-      return ['Sent back to ', h('strong', {}, to), ` by ${who(back?.returned.act.by ?? end.act.by)}, `, at, back?.reason ? [': ', h('q', {}, back.reason)] : null];
+      return ['Sent back to ', h('strong', {}, to), ' by ', actor(back?.returned.act.by ?? end.act.by), ', ', at, back?.reason ? [': ', h('q', {}, back.reason)] : null];
     }
     case 'stage':
       return ['Ended as the next station began, ', at];
@@ -177,11 +178,12 @@ function pauses(assembly, cycle) {
     { class: 'cycle-pauses' },
     held.map((/** @type {any} */ pause) => {
       const since = pause.since ?? pause.paused.act.at;
-      const by = pause.cause === 'interruption' ? 'an interruption' : who(pause.paused.act.by);
       return h(
         'li',
         {},
-        `Paused by ${by}, `,
+        'Paused by ',
+        pause.cause === 'interruption' ? 'an interruption' : actor(pause.paused.act.by),
+        ', ',
         h('time', { datetime: since }, when(since)),
         pause.reason ? [': ', h('q', {}, pause.reason)] : null,
         pause.resumed

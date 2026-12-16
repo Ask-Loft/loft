@@ -9,6 +9,7 @@
 
 import { h } from '../dom.js';
 import { assignee, hostName, length, ms, when } from '../format.js';
+import { actor, subagentName } from '../agents.js';
 import * as kept from '../kept.js';
 import * as prefs from '../prefs.js';
 import { separator } from '../shell/separator.js';
@@ -271,7 +272,7 @@ function laneBlock(model, lane, index, marks, draw) {
     h(
       'div',
       { class: 'gantt-row lane-head' },
-      h('div', { class: 'name-cell' }, h('span', { class: 'lane-label', title: lane.label }, lane.label)),
+      h('div', { class: 'name-cell' }, h('span', { class: 'lane-label', title: lane.label }, lane.main ? lane.label : subagentName(lane.label))),
       h(
         'div',
         { class: 'track-cell' },
@@ -368,7 +369,7 @@ function stageRows(row, draw) {
         { class: ['gantt-row', 'task-row', task.fix ? 'task-row--fix' : null, task.assignee ? 'task-row--assigned' : null] },
         h('div', { class: 'name-cell' },
           h('button', { type: 'button', class: 'task-name', title: task.title, ...draw.pick(task.id) }, task.title),
-          task.assignee ? h('small', { class: 'task-assignee', title: `Assigned to ${assignee(task.assignee)}` }, `Assigned to ${assignee(task.assignee)}`) : null,
+          task.assignee ? h('small', { class: 'task-assignee', title: `Assigned to ${assignee(task.assignee)}` }, 'Assigned to ', actor(task.assignee, assignee(task.assignee))) : null,
         ),
         h(
           'div',
@@ -376,7 +377,7 @@ function stageRows(row, draw) {
           h('span', { class: 'task-listed', style: draw.span(task.from, listedTo) }),
           task.active.map((execution) => h('span', {
             class: 'task-active', style: draw.span(execution.from, execution.to),
-            title: `Execution${execution.assignee ? ` by ${assignee(execution.assignee)}` : ''}: ${length(execution.to - execution.from)}`,
+            title: `Execution${execution.by ? ` by ${assignee(execution.by)}` : ''}: ${length(execution.to - execution.from)}`,
           })),
           task.done ? h('span', { class: 'task-done', style: draw.left(task.to) }) : null,
           h('button', {

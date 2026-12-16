@@ -43,7 +43,7 @@ function taskTip({ title, state, fix, detail }) {
   return [
     title,
     `task${fix ? ', a fix' : ''} · ${state}`,
-    detail.assignee ? `Assigned to ${assignee(detail.assignee)}` : 'Assigned to no one',
+    detail.assignee ? `Assigned to ${assignee(detail.assignee)}` : detail.by ? `Worked on by ${assignee(detail.by)}` : 'Assigned to no one',
     `Listed ${at(detail.from)}; ${worked}${state === 'done' ? `; done ${at(detail.to)}` : ''}`,
     ...(state === 'dropped' ? [detail.reason ? `Dropped: ${detail.reason}` : 'Dropped with no reason'] : []),
   ];

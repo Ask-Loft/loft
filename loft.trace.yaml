@@ -38721,6 +38721,18 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/activity/order.test.js"
         name: "updating a block preserves its position through mode grouping and reversing stages"
         body: 62fc9f0100788f88db38a17fec2c7646ed1beb38dc48d52e40879a02ad9d917b
+  - node: 01a27d77-3d82-7709-b302-5d3d9382d4ec
+    reviewed: 452230e5eec94036f3d218dd43fbd3a7e3fff65f912149cf21838894e5dbdbc9
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/activity/agents.test.js"
+        name: "a subagent’s name stands in the subagents’ color after a mark that says the main agent started it, as a stage’s owner, a block’s writer, a task’s or a step’s agent, and the sender of what waits"
+        body: 3b99a5a9118bfa80d12749eb0044f992beb55b644fa84f5eb271d9b65dfdf367
+  - node: 01a27d77-3d82-7709-b302-5d3ecbb4d322
+    reviewed: b181030eff2520824d71c0476ff092ad1e071249ea735f4b48cbb7bad9f70373
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/activity/agents.test.js"
+        name: "the names of a main agent and of a person carry no mark of a subagent"
+        body: bcd4cae39446a9e5b14f4462fa9ebd2e144ca0a12b1a133d01ff427ac734557a
   - node: 01a1a7cf-9eae-75c1-bbfd-bbd5036bc56f
     reviewed: 2fd9e8c4cfd0bfac6503ca2ad83ee0ac95a08c667e02780aafec847ed9e7454f
     tests:
@@ -40443,6 +40455,12 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/activity/gantt.test.js"
         name: "the main agent’s lane comes first, and a subagent’s lane names its type"
         body: 6a954ff09f5fd099c2f353854a0efa1c84ccab4e886e07a1be220ff459d32fe0
+  - node: 01a27d77-3d82-7709-b302-5d4334d50ce1
+    reviewed: b48e22ef6a696567c4b56c80b0f1ebe12581d8975b3cdb1032c2018908f70106
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/activity/gantt.test.js"
+        name: "the name of a subagent’s lane stands indented from the main agent’s, after the mark of a subagent"
+        body: d15ea3565a3786b5372a68d5c55338ad3b76659d84bc8ab09d94f3c62a587035
   - node: 01a1646f-546d-7042-befd-eb7012fbe6ee
     reviewed: 399d79c772f91b9f23a30f77837b7884edf209e3d4e6700b68e3d61666219c45
     tests:
@@ -41505,6 +41523,12 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/activity/consultation-view.test.js"
         name: "the view charts the same counts for the main agent and each type of subagent"
         body: ce46a273c5f68dcb7d9f84e5de20e82caf0b04cb1fdb045dc166337f2c243b08
+  - node: 01a27d77-3d82-7709-b302-5d42fbea6aeb
+    reviewed: 7fca765a11e9c7c3a354831cc18a47e7eb9fb8234a6912a8c5c6c127c1fb5c31
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/activity/consultation-view.test.js"
+        name: "the main agent’s bar comes first, and each type of subagent stands indented beneath it with the mark of a subagent"
+        body: 68078b55527020dac2f3c814e82f62822a08d1038a6a95ce5ceb4f9bfdf58995
   - node: 01a1c32b-8dbe-7792-8bde-87f97619b8aa
     reviewed: 5f9be033138f764e8578900902c704d206c0b15334bee6f6275c95bec5f977fb
     tests:
@@ -42270,6 +42294,18 @@ links:
       - file: "crates/loft-cli/tests/yard/serve/costs/sums.rs"
         name: "each_agent_is_summed_apart_and_a_subagent_by_its_session_id_and_type_for_each_model"
         body: 63a40e17bddb9dc97214e68d5de1c66b8209f8acda8505d8c576f4084404d53b
+  - node: 01a27d77-3d82-7709-b302-5d40246350b7
+    reviewed: 62418dd6be9c4f3217f7cee84ea91bf59e14b7f1b3e2b1789dabbad327b85ad2
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/costs.test.js"
+        name: "by agent, the subagents of each host stand indented beneath its main agent, each with its mark and its shares in the subagents’ color"
+        body: fd8a90437f08c2de513e5317f835b39964610cb9cd8af2a3f2ada778491063f8
+  - node: 01a27d77-3d82-7709-b302-5d415f14a1af
+    reviewed: 55a8752b1b3e96ff7ddacb4343602820a4c3d8c3376012158b24b005fb5141dc
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/costs.test.js"
+        name: "by model and provider, each type of subagent stands indented beneath the main agent with its mark"
+        body: 8b57296717795062b8246b34b3315d30b067ce2bd62ee6fe65948fc3360f7c03
   - node: 01a23bef-c2ad-71e0-9353-cd5ccc595499
     reviewed: b5c5051d1974ccccd3cc9222f0f4c8c8da7aad8d286c268192e1af048b300089
     tests:
@@ -42323,7 +42359,7 @@ links:
         body: 65e137297f1ceede2d537efe31682244a280b48c059fb350b52cdffe65137ba5
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/costs.test.js"
         name: "the costs break the four counts down by station, gate, stage, task, spec node, agent, model and provider, session and the waits on the person"
-        body: 4b5322423aea151fd56e655caaea980f5f622a80e76f121593c7e6d271c23b2a
+        body: 8a9b3b81acfbbcf9dc0f138b4e33c9f100ffb4b3e390df6877e57dd8e9268d75
   - node: 01a27844-0bbd-71d0-ac13-349e191313ee
     reviewed: 1cfac1fdf5e02450d0a063c6f989a4678d6c5adc0f2d3e58f2d544c7a8b91cc3
     tests:
@@ -42600,6 +42636,15 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/graph/model.test.js"
         name: "a stage of the graph holds a card for each of its tasks, with where the task stands and whether it is a fix"
         body: a37d56f0adec285eadb70c4e05d4f04da2cbfc00317a082a4c2bae0a1dbc58fe
+  - node: 01a27d77-3d82-7709-b302-5d3f1fc7633b
+    reviewed: 841a30a0d26e7c62dff7c66d115e7d83a1b8d3e19dd7df45f50e94be7b128d58
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/graph/model.test.js"
+        name: "a task’s card names its assignee, or else the agent that last made the task active, and says where that is a subagent"
+        body: 5824a040b207e8832eba55e9067d056458b20969acc8ec13aca2700e0fa582da
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/graph/draw.test.js"
+        name: "a task’s card draws the name of a subagent in the subagents’ color, and that of the main agent muted"
+        body: 2d68114b5c1ebc71a30cd004ce9d34101943402e57fb476acd0e4a2d16e9c355
   - node: 01a2791c-ce6c-7742-8101-89c44c9258a4
     reviewed: 41c1b24fa98b1cdd0a2dbfb3ef45bc230b653770ebdd00ee7192c40b28f1657c
     tests:
@@ -42670,11 +42715,11 @@ links:
         name: "the graph fits the width of the page and the height the window leaves, is laid out again as the window is resized, and never scrolls sideways"
         body: 088065143c4b6907e21370c93f3e700d3587f9e51283ce93ed697d792208ddd9
   - node: 01a2791c-ce6c-7742-8101-89d042462885
-    reviewed: a1ddcc3164ff829cf06be208a7e090b5bf67a9380ff10f1a4c01a43ff95c43c2
+    reviewed: 60f809016ec407e53a983376e68ef711a604b2c6aea8a1aed013be8d1c093b58
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/graph/tips.test.js"
-        name: "resting on a task’s card gives its whole title, where it stands, who it is assigned to, how long it was worked on and its stage"
-        body: 9b893a289a10e5af866b8166e8f421d51c55defd6169522e62ef931ece4195b5
+        name: "resting on a task’s card gives its whole title, where it stands, who it is assigned to or else who worked on it, how long it was worked on and its stage"
+        body: 0ce525e1267af2a78d09b5b2e385865c52109390770e8cb2e1097393cb7a17ff
       - file: "crates/loft-cli/yard-page-tests/browser/assembly.spec.js"
         name: "resting the pointer on a task in the graph says its title in full beside it, within the window, and picking it opens the timeline at the task"
         body: 1c15b6e1768ef06fb1839885efc1ec3b95401d746a7a49b130cfe3286d90817a
@@ -44739,6 +44784,12 @@ links:
       - file: "crates/loft-cli/tests/yard/serve/costs/sums.rs"
         name: "each_agent_is_summed_apart_and_a_subagent_by_its_session_id_and_type_for_each_model"
         body: 63a40e17bddb9dc97214e68d5de1c66b8209f8acda8505d8c576f4084404d53b
+  - node: 01a27d77-3d82-7709-b302-5d3b5e0da5a3
+    reviewed: e8dc5db4d848869dff8db938e9109c471f8a24697697aa41962c0448db2300c1
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/activity/tokens.test.js"
+        name: "a host’s subagents stand indented beneath its main agent, each with its mark and its shares in the subagents’ color, spent before Yard Log was opened too"
+        body: ed5952eb71114271f8415494b205aeb8cfe297a95892b375846fb1f875e2ce1f
   - node: 01a1646f-546d-7042-befd-eb1c9a6d4d36
     reviewed: d4c89d4b6e29286a2657c41829f157f6dadfae4df8ddc07283bc17c000ae7d21
     tests:

@@ -16,8 +16,9 @@ import { CREW_STATES, crewOf, foremost, runsAt } from './subagents.js';
  * @typedef {import('./subagents.js').CrewState} CrewState
  * @typedef {'task' | 'crew' | 'wait' | 'loft'} CardType
  * @typedef {{ type: CardType, key: string, id: string | null, title: string, state: string, sub: string,
- *   fix?: boolean, agents: Set<string>, detail: any }} Card
- * `id` names the block or the stage a pick of the card opens, and `agents` the subagents it stands for.
+ *   subagent?: boolean, fix?: boolean, agents: Set<string>, detail: any }} Card
+ * `id` names the block or the stage a pick of the card opens, `subagent` says that `sub` names one,
+ * and `agents` are the subagents the card stands for.
  * @typedef {'task' | 'subagent' | 'loft' | 'wait' | 'work'} Part
  * @typedef {{ key: string, id: string, title: string, station: string, status: string, from: number, to: number,
  *   split: Record<Part, number>, cards: Card[] }} GraphStage
@@ -87,16 +88,18 @@ function taskCard(task, block, at) {
   const body = block?.version.body ?? {};
   const active = before(task.active, at);
   const worked = active.reduce((all, run) => all + run.to - run.from, 0);
+  const by = task.assignee ?? /** @type {any} */ (active.at(-1))?.by;
   return {
     type: 'task',
     key: task.key,
     id: task.id,
     title: task.title,
     state: taskState(task, body.state ?? 'open', at),
-    sub: [task.assignee ? worker(task.assignee) : '', worked ? length(worked) : ''].filter(Boolean).join(' · '),
+    sub: [by ? `${by.agent ? '↳ ' : ''}${worker(by)}` : '', worked ? length(worked) : ''].filter(Boolean).join(' · '),
+    subagent: Boolean(by?.agent),
     fix: task.fix,
-    agents: new Set([task.assignee, ...active.map((run) => /** @type {any} */ (run).assignee)].flatMap(subagent)),
-    detail: { from: task.from, to: task.to, assignee: task.assignee, reason: body.reason, worked, executions: active.length },
+    agents: new Set([task.assignee, ...active.map((run) => /** @type {any} */ (run).by)].flatMap(subagent)),
+    detail: { from: task.from, to: task.to, assignee: task.assignee, by, reason: body.reason, worked, executions: active.length },
   };
 }
 

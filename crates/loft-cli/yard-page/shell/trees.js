@@ -5,7 +5,8 @@
 // no Yard Log is chosen, and the page's title.
 
 import { h, svg } from '../dom.js';
-import { base, when, who } from '../format.js';
+import { base, when } from '../format.js';
+import { actor } from '../agents.js';
 import { format } from '../route.js';
 import { loading, repositoriesOf, repositoryList } from './repositories.js';
 
@@ -47,7 +48,7 @@ export function waitingList(listing) {
               );
             }),
           ),
-          h('p', { class: 'sent' }, `Sent by ${who(wait.agent)} at `, h('time', { datetime: wait.sent?.at }, when(wait.sent?.at))),
+          h('p', { class: 'sent' }, 'Sent by ', actor(wait.agent), ' at ', h('time', { datetime: wait.sent?.at }, when(wait.sent?.at))),
         ),
       ),
     ),

@@ -5,7 +5,8 @@
 // as on a plain Yard Log.
 
 import { h } from '../dom.js';
-import { base, when, who } from '../format.js';
+import { base, when } from '../format.js';
+import { actor } from '../agents.js';
 import { modelsOf } from './assembly.js';
 import { headTools } from '../activity/log.js';
 import { assemblyControls } from './controls.js';
@@ -18,7 +19,7 @@ import { assemblyControls } from './controls.js';
 function startedLine(log, assembly) {
   const started = assembly.cycles?.[0]?.started ?? log.yardLog?.opened;
   if (!started) return null;
-  return h('span', { class: 'started' }, `Started by ${who(started.by)}, `, h('time', { datetime: started.at }, when(started.at)));
+  return h('span', { class: 'started' }, 'Started by ', actor(started.by), ', ', h('time', { datetime: started.at }, when(started.at)));
 }
 
 /**
@@ -41,7 +42,9 @@ function endings(assembly) {
     return h(
       'p',
       { class: 'assembly-ending is-dropped' },
-      `Dropped by ${who(act.by)}, `,
+      'Dropped by ',
+      actor(act.by),
+      ', ',
       h('time', { datetime: act.at }, when(act.at)),
       ': ',
       h('q', {}, reason),
@@ -57,12 +60,14 @@ function endings(assembly) {
     return h('p', { class: 'assembly-ending is-paused' }, 'Paused by an interruption since ', h('time', { datetime: assembly.interrupted }, when(assembly.interrupted)));
   }
   if (!pause) return null;
-  const by = pause.cause === 'interruption' ? 'an interruption' : who(pause.paused.act.by);
+  const by = pause.cause === 'interruption' ? 'an interruption' : actor(pause.paused.act.by);
   const since = pause.since ?? pause.paused.act.at;
   return h(
     'p',
     { class: 'assembly-ending is-paused' },
-    `Paused by ${by} since `,
+    'Paused by ',
+    by,
+    ' since ',
     h('time', { datetime: since }, when(since)),
     pause.reason ? [': ', h('q', {}, pause.reason)] : null,
   );

@@ -87,6 +87,29 @@ test('the main agent and each subagent, by its type and id, have their counts fo
   ]);
 });
 
+/** Each row of the breakdown `by`: the agent it names, its kind of row and whether it bears a subagent's mark. */
+function nested(by, view) {
+  return body(by, view).map((row) => [row.cells[0].textContent.split(' ')[0], row.className, row.cells[0].querySelector('.subagent > .subagent-mark') !== null]);
+}
+
+test('a host’s subagents stand indented beneath its main agent, each with its mark and its shares in the subagents’ color, spent before Yard Log was opened too', () => {
+  const each = (host, agent, type) => ({ host, agent, type, model: 'opus', provider: 'unknown', tokens: counts(10, 0, 0, 0) });
+  const agents = [each('claude-code', 'a1', 'Explore'), each('codex', 'main'), each('claude-code', 'main'), each('codex', 'c1', 'Review')];
+  const view = tokensView(shown({ agentsApart: agents, before: agents }));
+  for (const by of ['agent', 'before']) {
+    assert.deepEqual(nested(by, view), [
+      ['Main', '', false],
+      ['Explore', 'within is-subagent', true],
+      ['Main', '', false],
+      ['Review', 'within is-subagent', true],
+    ], by);
+  }
+  assert.match(css, /\.tokens-table \.within th \{ padding-left: 28px;/);
+  assert.match(css, /\.tokens-table \.is-subagent \.share-fill \{ background: var\(--series-subagent\); \}/);
+  // Where the main agent has no counted request, its subagent has no row to stand beneath.
+  assert.deepEqual(nested('agent', tokensView(shown({ agentsApart: [agents[0]] }))), [['Explore', 'is-subagent', true]]);
+});
+
 test('an agent whose provider is unknown is shown with its host and model alone', () => {
   const agentsApart = [{ host: 'codex', agent: 'main', model: 'fixture', provider: 'unknown', tokens: counts(1, 0, 0, 0) }];
   const [row] = body('agent', tokensView(shown({ agentsApart })));

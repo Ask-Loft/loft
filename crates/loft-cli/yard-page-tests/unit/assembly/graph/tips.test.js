@@ -8,6 +8,7 @@ import { test } from 'node:test';
 import { when } from '../../../../yard-page/format.js';
 import { lay } from '../../../../yard-page/assembly/graph/layout.js';
 import { tipOf } from '../../../../yard-page/assembly/graph/tips.js';
+import { EXPLORE } from '../../fixtures.js';
 import { T } from '../delivered.js';
 import { ROOM, busy, graphOf, setGate } from './busy.js';
 
@@ -29,7 +30,7 @@ function tip(made, is, narrowed) {
 
 const titled = (/** @type {string} */ title) => (/** @type {any} */ thing) => thing.kind === 'card' && thing.title === title;
 
-test('resting on a task’s card gives its whole title, where it stands, who it is assigned to, how long it was worked on and its stage', () => {
+test('resting on a task’s card gives its whole title, where it stands, who it is assigned to or else who worked on it, how long it was worked on and its stage', () => {
   const made = busy();
   assert.deepEqual(tip(made, titled('Store the shelf')), [
     'Store the shelf',
@@ -42,6 +43,12 @@ test('resting on a task’s card gives its whole title, where it stands, who it 
   assert.equal(fix[1], 'task, a fix · active');
   assert.match(fix[2], /^Assigned to .*Explore/);
   assert.match(fix[3], /at work 4 min over 1 execution$/);
+  const { importing } = made.blocks;
+  delete importing.version.body.assignee;
+  importing.executions = [{ started: T('12:21'), ended: T('12:25'), by: EXPLORE }];
+  assert.equal(tip(made, titled('Import a shelf'))[2], 'Worked on by claude-code / s1 / a1 (Explore)');
+  delete importing.executions;
+  assert.equal(tip(made, titled('Import a shelf'))[2], 'Assigned to no one');
 });
 
 test('resting on a dropped task’s card gives the reason the task was dropped', () => {

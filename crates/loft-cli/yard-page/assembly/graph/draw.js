@@ -341,8 +341,9 @@ function drawWords(ctx, thing, at, look, color) {
   const first = at.y + (at.h - (words.length - 1) * LINE) / 2;
   ctx.fillStyle = color;
   shape(ctx, thing, at.x + 10, words.length ? first : at.y + at.h / 2, 3.5);
+  const beneath = thing.subagent ? look.colors.subagent : look.colors.muted;
   words.forEach((line, index) => {
-    ctx.fillStyle = sub && index === words.length - 1 ? look.colors.muted : thing.state === 'open' || thing.state === 'dropped' ? look.colors.body : look.colors.ink;
+    ctx.fillStyle = sub && index === words.length - 1 ? beneath : thing.state === 'open' || thing.state === 'dropped' ? look.colors.body : look.colors.ink;
     ctx.fillText(line, at.x + 18, first + index * LINE + 0.5);
   });
 }

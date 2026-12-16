@@ -14,7 +14,8 @@ import { stationTitles } from './assembly.js';
 import { blocksByKey } from '../activity/yard-log.js';
 import { gatedBlock, nodesOf, versionsSent } from './records.js';
 import { COUNTERS, any } from '../activity/token-counts.js';
-import { agentName, breakdowns, sessionName, spentBefore, totals } from '../activity/tokens.js';
+import { agentRows, subagentName } from '../agents.js';
+import { breakdowns, sessionName, spentBefore, totals } from '../activity/tokens.js';
 import { elsewhere, taskSteps } from './build/steps.js';
 
 /** The counters a host may report beside the four counts, with their words. */
@@ -108,6 +109,16 @@ function byTask(log, sums) {
 }
 
 /**
+ * By model and provider, the main agents' rows with those of each type of subagent beneath them.
+ * @param {any} sums
+ */
+function byModel(sums) {
+  /** @type {any[]} */
+  const agents = (sums.agents ?? []).map((/** @type {any} */ each) => ({ ...each, agent: each.who === 'main agent' ? 'main' : each.who }));
+  return agentRows(agents, ({ agent, who, model, provider }) => [agent === 'main' ? who : subagentName(who), ` · ${model} · ${provider}`]);
+}
+
+/**
  * Every other count the hosts reported, each one none reported as not reported.
  * @param {any} others
  */
@@ -183,8 +194,8 @@ export function costsView(log, assembly, { picked, links }) {
       title: "By spec node: a node's tokens are shared with the other nodes its tasks serve, so the nodes' sums are not added up",
       rows: (sums.nodes ?? []).map((/** @type {any} */ node) => [links.node(nodes.get(node.node) ?? { key: node.node, label: null, name: node.node }), node.tokens]),
     },
-    { by: 'agent', title: 'By agent', rows: (sums.agentsApart ?? []).map((/** @type {any} */ agent) => [agentName(agent), agent.tokens]) },
-    { by: 'model', title: 'By model and provider', rows: (sums.agents ?? []).map((/** @type {any} */ agent) => [`${agent.who} · ${agent.model} · ${agent.provider}`, agent.tokens]) },
+    { by: 'agent', title: 'By agent', rows: agentRows(sums.agentsApart ?? []) },
+    { by: 'model', title: 'By model and provider', rows: byModel(sums) },
     { by: 'session', title: 'By session', rows: (sums.sessions ?? []).map((/** @type {any} */ session) => [sessionName(session), session.tokens]) },
     { by: 'waiting', title: 'While waiting on you', rows: submissions },
   ].filter((group) => group.rows.length);
