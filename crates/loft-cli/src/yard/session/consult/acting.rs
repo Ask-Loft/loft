@@ -144,7 +144,8 @@ fn read(words: &[Told]) -> Option<ActsFor> {
     let value = |option| given(words, option).ok();
     Some(ActsFor {
         command: command.to_owned(),
-        host: value("--host")?.map(ToOwned::to_owned),
+        // A host the words do not tell leaves the session and the agent they name as they are.
+        host: value("--host").flatten().map(ToOwned::to_owned),
         session: value("--session")??.to_owned(),
         agent: value("--agent")?.map(ToOwned::to_owned),
     })

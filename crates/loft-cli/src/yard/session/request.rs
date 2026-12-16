@@ -10,9 +10,7 @@ use serde_json::{Value, json};
 use yardlog::{Agent, Time};
 use yardlog_store::home::{Home, HomeFile};
 
-use super::guard::holds_yard;
-use crate::yard::args::{Beyond, DEFAULT_PORT};
-use crate::yard::branch::Branch;
+use super::guard::root_at;
 use crate::yard::caller::Continuations;
 use crate::yard::failure::Failure;
 use crate::yard::home_json;
@@ -63,26 +61,23 @@ pub fn chose(agent: &Agent) -> bool {
         })
 }
 
+/// What an agent is told as its session starts while Yard Client waits: that it does, until the
+/// person asks with `asked_by`, in the words of the agent's host.
+pub fn waiting(asked_by: &str) -> String {
+    format!(
+        "Yard Client waits in this repository until the person asks for it with {asked_by}. Until then, work as you would without it: keep no Yard Log, and do not load the `yard` skill."
+    )
+}
+
 /// Whether the branch checked out at `dir` holds an Assembly that has neither shipped nor been
-/// dropped, read from its root alone. Git is asked only where the worktree holds `.yard/`, and
-/// Yard Log is read only where the branch has one, so that its lock is made nowhere else.
+/// dropped.
 pub fn assembly_under_way(dir: &Path) -> bool {
-    if !holds_yard(dir) {
-        return false;
-    }
-    let Ok(branch) = Branch::locate(dir, Beyond { port: DEFAULT_PORT }) else {
-        return false;
-    };
-    if !branch.store.folder().is_dir() {
-        return false;
-    }
-    let Ok(Some(Ok(root))) = branch.store.read_root() else {
-        return false;
-    };
     // An Assembly that was dropped, or whose merge was recorded, closed its Yard Log.
-    root.assembly.is_some()
-        && root.closed.is_none()
-        && !branch.base_holds(&root.base).unwrap_or(false)
+    root_at(dir).is_some_and(|(branch, root)| {
+        root.assembly.is_some()
+            && root.closed.is_none()
+            && !branch.base_holds(&root.base).unwrap_or(false)
+    })
 }
 
 /// Whether `text` opens with the command or skill `name`, and not with a longer one.

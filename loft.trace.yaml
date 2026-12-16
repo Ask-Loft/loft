@@ -30335,7 +30335,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/claude/guards/acting.rs"
         name: "a_subagents_command_under_another_id_is_denied_with_the_arguments_that_name_it"
-        body: 668cef597fac1cd6f4b373c2c2bdb7d2a387a2a504cdc25ae024c25cfc5a8e86
+        body: 3d01a060c7fa3cd42aa002da175395298513c04e865cc25346fa71b7dccc5947
   - node: 01a279d0-cceb-7324-8c2d-bdb27a9abbc5
     reviewed: e08b549c0bb1498642075ff6cac220276ba989da9035a398f0a5d64b2c2dc026
     tests:

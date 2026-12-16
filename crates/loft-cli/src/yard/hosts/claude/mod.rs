@@ -277,8 +277,5 @@ fn context(hook: &Hook, port: u16) -> Value {
     let Some(text) = read["context"]["text"].as_str() else {
         return json!({});
     };
-    json!({"hookSpecificOutput": {
-        "hookEventName": hook.event(),
-        "additionalContext": format!("{text}\n{FOOTER}"),
-    }})
+    crate::yard::session::guard::context(hook.event(), &format!("{text}\n{FOOTER}"))
 }

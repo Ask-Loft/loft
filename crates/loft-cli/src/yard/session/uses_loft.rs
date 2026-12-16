@@ -10,6 +10,7 @@
 //! that holds `.git`, a directory in a repository and a file in a linked worktree or a submodule:
 //! what lies above the top of the worktree belongs to another repository, or to none.
 
+use std::cell::LazyCell;
 use std::path::{Path, PathBuf};
 
 use serde_json::{Value, json};
@@ -88,16 +89,17 @@ impl Acts {
 /// agent's working stage lies in, then the setting.
 pub fn of(dir: &Path, agent: Option<&Agent>) -> Acts {
     let dir = real(dir);
-    let chose = agent.is_some_and(request::chose);
-    let read = (!chose).then(|| setting(&dir));
-    if matches!(&read, Some(Some(value)) if value == ON_REQUEST)
+    // Git is asked once, and only where the answer decides something.
+    let set = LazyCell::new(|| setting(&dir));
+    if !agent.is_some_and(request::chose)
+        && set.as_deref() == Some(ON_REQUEST)
         && !request::assembly_under_way(&dir)
     {
         return Acts::Waits(held(&dir).unwrap_or(Shown::Config));
     }
     held(&dir)
         .or_else(|| agent.and_then(|agent| followed(&dir, agent)))
-        .or_else(|| configured(&dir, read.unwrap_or_else(|| setting(&dir))))
+        .or_else(|| configured(&dir, set.as_deref()))
         .map_or(Acts::Off, Acts::On)
 }
 
@@ -168,7 +170,7 @@ fn setting(dir: &Path) -> Option<String> {
 /// Whether `value`, which git's configuration gives `loft.yard` from `dir`, turns Yard Client on:
 /// `request`, or a value git reads as true. A value git reads as no boolean turns nothing on, and
 /// git is asked how it reads one only where there is one.
-fn configured(dir: &Path, value: Option<String>) -> Option<Shown> {
+fn configured(dir: &Path, value: Option<&str>) -> Option<Shown> {
     let value = value?;
     let is_on =
         value == ON_REQUEST || matches!(YardGit::default().flag(dir, SETTING), Ok(Some(true)));

@@ -7,8 +7,8 @@ use serde_json::{Value, json};
 
 use super::BRIEFED;
 use super::hook::Hook;
-use crate::yard::session::guard::denial;
-use crate::yard::session::request::opens_with;
+use crate::yard::session::guard::{context, denial};
+use crate::yard::session::request::{self, opens_with};
 
 /// The commands by which the person asks for Yard.
 const COMMANDS: [&str; 2] = ["/loft:assembly", "/loft:yard"];
@@ -17,8 +17,8 @@ const COMMANDS: [&str; 2] = ["/loft:assembly", "/loft:yard"];
 const ASSEMBLY: &str = "loft:assembly";
 const YARD: &str = "loft:yard";
 
-/// What the main agent is told as its session starts.
-const WAITS: &str = "Yard Client waits in this repository until the person asks for it with `/loft:assembly` or `/loft:yard`. Until then, work as you would without it: keep no Yard Log, and do not load the `yard` skill.";
+/// What the person asks with, as the main agent is told as its session starts.
+const ASKED_BY: &str = "`/loft:assembly` or `/loft:yard`";
 
 /// Why the agent's own load of the `yard` skill is refused.
 const REFUSED: &str = "Yard Client waits in this repository until the person asks for it, so the `yard` skill is not loaded. Work on without Yard Log; if the work would gain from it, tell the person that `/loft:yard` turns it on for this session, and `/loft:assembly` starts an Assembly.";
@@ -39,10 +39,7 @@ pub fn asks(hook: &Hook) -> bool {
 pub fn answer(hook: &Hook) -> Value {
     match hook.event() {
         "SessionStart" if BRIEFED.contains(&hook.field("source").unwrap_or_default()) => {
-            json!({"hookSpecificOutput": {
-                "hookEventName": "SessionStart",
-                "additionalContext": WAITS,
-            }})
+            context(hook.event(), &request::waiting(ASKED_BY))
         }
         "PreToolUse" if loaded(hook) == Some(YARD) => denial(REFUSED),
         _ => json!({}),

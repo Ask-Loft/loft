@@ -66,10 +66,7 @@ pub fn before_stop(hook: &Hook, at: Time) -> Value {
         return json!({});
     };
     match judged.response() {
-        Response::Tell => json!({"hookSpecificOutput": {
-            "hookEventName": "Stop",
-            "additionalContext": judged.breach.message(),
-        }}),
+        Response::Tell => guard::context("Stop", &judged.breach.message()),
         _ => judged.before_stop().unwrap_or_else(|| json!({})),
     }
 }

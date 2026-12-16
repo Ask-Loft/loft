@@ -111,24 +111,26 @@ fn serve(
     .then(crate::yard::serve::Startup::observe)
     .flatten();
     let agent = hook.named_agent();
-    let acts = uses_loft::of(std::path::Path::new(hook.dir()), Some(&agent));
-    let asks = matches!(acts, Acts::Waits(_)) && asks(hook);
-    if asks || matches!(acts, Acts::On(_)) {
-        if let Some(startup) = startup {
-            let _ = startup.admit("codex", hook.session());
+    let waits = match uses_loft::of(std::path::Path::new(hook.dir()), Some(&agent)) {
+        Acts::Waits(_) if !asks(hook) => true,
+        Acts::Off => false,
+        // Served, or the session asks for Yard with this hook.
+        acts => {
+            if let Some(startup) = startup {
+                let _ = startup.admit("codex", hook.session());
+            }
+            let asked = matches!(acts, Acts::Waits(_));
+            return served(hook, &agent, asked, watching, port, socket);
         }
-        return served(hook, &agent, asks, watching, port, socket);
-    }
+    };
     if watching {
         return Ok(json!({}));
     }
     end_served(hook)?;
-    let told = matches!(acts, Acts::Waits(_)) && hook.kind() == translate::HookKind::SessionStart;
-    Ok(if told {
-        context::waiting(hook, ASKED_BY)
-    } else {
-        json!({})
-    })
+    if waits && hook.kind() == translate::HookKind::SessionStart {
+        return Ok(context::waiting(hook, ASKED_BY));
+    }
+    Ok(json!({}))
 }
 
 /// Serves `hook` of `agent`, whose session Yard Client serves or which `asks` for it: as the

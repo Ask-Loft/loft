@@ -26,6 +26,7 @@ fn a_subagents_command_under_another_id_is_denied_with_the_arguments_that_name_i
         "loft yard task t-1 --state done --session s1 --agent web-work --agent-type builder",
         "cd /tmp && /opt/bin/loft yard write --session=s1 --agent=web-work --agent-type=builder --input -",
         "for t in t-1 t-2; do loft yard task $t --state done --session s1 --agent web-work --agent-type builder; done",
+        "loft yard task t-1 --state \"$STATE\" --session s1 --agent web-work --agent-type builder",
     ] {
         let reason = refusal(&yard, &as_worker(&yard, command)).expect(command);
         assert!(reason.contains("`web-work`"), "{reason}");

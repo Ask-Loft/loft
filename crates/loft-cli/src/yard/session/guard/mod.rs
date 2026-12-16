@@ -16,6 +16,7 @@ use std::path::{Path, PathBuf};
 use loftspec_store::repository::GitCommand;
 use serde_json::{Value, json};
 use yardlog::guards::{self, Action, Breach, Facts, File, Place};
+use yardlog::log::Root;
 use yardlog::modes::Mode;
 use yardlog::strictness::{Level, Response};
 use yardlog::{Agent, Time, YardLog};
@@ -71,10 +72,7 @@ impl Judged {
         let message = self.breach.message();
         match self.response() {
             Response::Refuse => Some(denial(&message)),
-            Response::Tell => Some(json!({"hookSpecificOutput": {
-                "hookEventName": "PreToolUse",
-                "additionalContext": message,
-            }})),
+            Response::Tell => Some(context("PreToolUse", &message)),
             Response::Record => None,
         }
     }
@@ -96,6 +94,12 @@ pub fn denial(reason: &str) -> Value {
         "permissionDecision": "deny",
         "permissionDecisionReason": reason,
     }})
+}
+
+/// The output of a hook of `event` that gives the agent `text` as context, which Claude Code and
+/// Codex read alike.
+pub fn context(event: &str, text: &str) -> Value {
+    json!({"hookSpecificOutput": {"hookEventName": event, "additionalContext": text}})
 }
 
 /// What a hook sees an agent start, before any fact is read: an edit of files by their paths, a
@@ -141,7 +145,7 @@ pub fn reads_or_resumes(commands: &[Vec<Word>]) -> bool {
 
 /// Whether the worktree at or above `dir` holds a `.yard/` directory, read on disk with no
 /// process: a tool call no other rule holds is judged only where Yard Log may be an Assembly's.
-pub fn holds_yard(dir: &Path) -> bool {
+fn holds_yard(dir: &Path) -> bool {
     for each in dir.ancestors() {
         if each.join(".yard").is_dir() {
             return true;
@@ -164,11 +168,11 @@ pub fn judge_call(agent: &Agent, dir: &Path, call: Call) -> Option<Judged> {
         Call::Tool => {
             let tree =
                 working_tree::resolve(home.as_ref(), agent, dir).unwrap_or_else(|_| dir.to_owned());
-            if !holds_yard(&tree) || !paused(&tree) {
-                return None;
-            }
+            // Only a pause holds a tool call, so only a paused Assembly's Yard Log reads further
+            // than its root.
+            let (_, root) = root_at(&tree)?;
+            root.assembly.as_ref()?.open_pause()?;
             let (log, root) = open_log(None, agent, &tree)?;
-            // Only a pause holds a tool call, so only a paused Assembly's Yard Log reads further.
             log.assembly()?.open_pause()?;
             (log, root, Action::ToolCall)
         }
@@ -317,14 +321,22 @@ fn open_log(home: Option<&Home>, agent: &Agent, dir: &Path) -> Option<(YardLog, 
     Some((log, branch.tree().to_owned()))
 }
 
-/// Whether the Yard Log of the worktree `tree` is a paused Assembly's, read from its root alone,
-/// so that a tool call reads no stage file where no pause can hold it.
-fn paused(tree: &Path) -> bool {
-    let Ok(branch) = Branch::locate(tree, Beyond { port: DEFAULT_PORT }) else {
-        return false;
-    };
-    matches!(branch.store.read_root(), Ok(Some(Ok(root)))
-        if root.assembly.as_ref().is_some_and(|assembly| assembly.open_pause().is_some()))
+/// The branch checked out at `dir` with its Yard Log's root, read alone, so that a hook that asks
+/// only what the root holds reads no stage file. Git is asked only where the worktree holds
+/// `.yard/`, and Yard Log is read only where the branch has one, so that its lock is made nowhere
+/// else.
+pub fn root_at(dir: &Path) -> Option<(Branch, Root)> {
+    if !holds_yard(dir) {
+        return None;
+    }
+    let branch = Branch::locate(dir, Beyond { port: DEFAULT_PORT }).ok()?;
+    if !branch.store.folder().is_dir() {
+        return None;
+    }
+    match branch.store.read_root() {
+        Ok(Some(Ok(root))) => Some((branch, root)),
+        _ => None,
+    }
 }
 
 /// The line that tells an agent, as its session starts in the worktree whose top is `root`,

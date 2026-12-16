@@ -5,12 +5,13 @@
 
 use std::fmt::Write as _;
 
-use serde_json::{Value, json};
+use serde_json::Value;
 
 use super::Result;
 use super::commands::Caller;
 use super::translate::Hook;
 use crate::yard::page::briefing::clipped;
+use crate::yard::session::{guard, request};
 
 /// The context as the caller starts, from the read of its `briefing`.
 pub fn start(hook: &Hook, caller: &Caller, briefing: &Result<Value>) -> Value {
@@ -49,14 +50,11 @@ pub fn prompt(hook: &Hook, caller: &Caller, told: &[String]) -> Value {
 /// The context as a session starts in which Yard Client waits until a prompt names the skill
 /// `asked_by`.
 pub fn waiting(hook: &Hook, asked_by: &str) -> Value {
-    let text = format!(
-        "Yard Client waits in this repository until the person asks for it with `{asked_by}`. Until then, work as you would without it: keep no Yard Log, and do not use the `yard` skill."
-    );
-    output(hook, &text)
+    output(hook, &request::waiting(&format!("`{asked_by}`")))
 }
 
 fn output(hook: &Hook, text: &str) -> Value {
-    json!({"hookSpecificOutput":{"hookEventName":hook.name(),"additionalContext":text}})
+    guard::context(hook.name(), text)
 }
 
 fn notifications(hook: &Hook, caller: &Caller) -> &'static str {
