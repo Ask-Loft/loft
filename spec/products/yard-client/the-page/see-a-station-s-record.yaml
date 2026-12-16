@@ -40,15 +40,33 @@ requirements:
       - key: 01a27ffb-3abe-711a-bd32-d7f6e9196462
         name: "Choosing a box of the spec diff's diagram leads to its node's row in the list."
       - key: 01a23bef-c2ad-71e0-9353-cd4561867ed8
-        name: "The spec diff shows apart, as its Functional Changes, the nodes of the base revision it changes or removes, each decision it supersedes with the decision that supersedes it, and each decision it retires."
+        name: "The spec diff shows apart, as its Impact, the nodes of the base revision it changes or removes, each decision it supersedes with the decision that supersedes it, and each decision it retires."
       - key: 01a28015-a9f5-7433-8dbe-df67b6948b11
-        name: "Each node of the Functional Changes stands under its Feature and its Requirement, where it has them, and beside the Feature stand the names of its Product and its Feature Group."
+        name: "Each node of the Impact stands under its Feature and its Requirement, where it has them, and beside the Feature stand the names of its Product and its Feature Group."
       - key: 01a28015-a9f5-7433-8dbe-df684c5abf78
-        name: "In the Functional Changes a node removed, a decision superseded and a decision retired are each marked so, and a node changed gives what changed in its words and no mark."
+        name: "In the Impact a node removed, a decision superseded and a decision retired are each marked so, and a node changed gives what changed in its words and no mark."
+      - key: 01a2807a-79a3-7166-8d66-848181f661d3
+        name: "The Impact gives the number of approved Features the change touches, the number of approved criteria it changes or removes and the number of criteria it adds, the first two out of those the base revision holds and the last as a share of them."
+      - key: 01a2807a-79a3-7166-8d66-84826e212da5
+        name: "Each Product the change touches is drawn as a strip of its Features, each as wide as the number of its criteria and drawn apart by whether the change alters it, only adds criteria to it, adds it, removes it or leaves it, with a key in words."
+      - key: 01a2807a-79a3-7166-8d66-8483d27c7aea
+        name: "Each Product the change does not touch is named beneath the strips."
+      - key: 01a2807a-79a3-7166-8d66-84846a538b62
+        name: "Each approved Feature the change touches gives in the Impact the number of criteria it held and the numbers changed, removed and new, in words and as a bar."
+      - key: 01a2807a-79a3-7166-8d66-8485042a5098
+        name: "The Impact lists each Component that the touched Features share with others, and opens to those other Features."
+      - key: 01a2807a-79a3-7166-8d66-8486f47b2207
+        name: "The Impact lists each accepted decision on what the change touches, and opens to the nodes it decided on."
+      - key: 01a2807a-79a3-7166-8d66-8487db938022
+        name: "The Impact lists each criterion the change alters that tests are linked to, and opens to those tests with their files."
+      - key: 01a2807a-79a3-7166-8d66-84883459c108
+        name: "A criterion the change rewords that no test is linked to says so in the Impact."
+      - key: 01a2807a-79a3-7166-8d66-8489d31dabf4
+        name: "The Impact of a view recorded without what the change reaches shows the nodes it touches, and no number, strip, Component, decision or test beside them."
       - key: 01a28015-a9f5-7433-8dbe-df692505e3bd
         name: "The card that shows the spec diff is titled Specification."
       - key: 01a28015-a9f5-7433-8dbe-df6a4c7e4e55
-        name: "The Functional Changes, the Scope, the diagram and the earlier versions of the spec diff are each a panel of its card, headed by its title."
+        name: "The Impact, the Scope, the diagram and the earlier versions of the spec diff are each a panel of its card, headed by its title."
       - key: 01a2804c-40ec-7097-b8db-b70921a1566c
         name: "The card gives no count of the nodes the spec diff adds, changes and removes, and says so where it adds, changes and removes none."
       - key: 01a2377e-15f0-72f6-894d-85c3e9837a8c
