@@ -359,9 +359,14 @@ fn kind_of(record: &Value) -> Kind {
     let text = |name: &str| record.get(name).is_some_and(Value::is_string);
     let version = record.get("version").filter(|version| version.is_object());
     let taken = match record.get("record").and_then(Value::as_str) {
-        Some("version") => version.is_some(),
+        Some("version") => {
+            ["stage", "block", "kind", "id"].into_iter().all(text) && version.is_some()
+        }
         Some("session") => {
-            text("session") && text("kind") && version.is_some_and(|v| v.get("contents").is_some())
+            let kind = record.get("kind").and_then(Value::as_str);
+            text("session")
+                && matches!(kind, Some("activity" | "tokens"))
+                && version.is_some_and(|v| v.get("contents").is_some_and(Value::is_object))
         }
         Some(_) => return Kind::Unknown,
         None => false,
