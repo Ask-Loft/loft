@@ -15,10 +15,12 @@ use std::path::{Path, PathBuf};
 use loft_ports::io_error;
 use loft_ports::sync::{read_if_present, remove_if_present, replace_synced};
 use yardlog::YardLog;
+use yardlog::connected::batch::session_record;
 use yardlog::connected::entry::{self, Read};
 use yardlog::record::keys::VersionKey;
 
 use crate::YardStoreError;
+use crate::session::SessionFile;
 
 pub use yardlog::connected::entry::FORMAT;
 
@@ -101,12 +103,14 @@ impl Outbox {
     }
 
     /// Puts an entry for each version of `log` whose key `before` does not hold and that no
-    /// merge brought in: how many it put, and a warning that names the outbox and each version
-    /// left out of it, where any was.
+    /// merge brought in, and one for a new version of each activity file and totals file of
+    /// `sessions`, the session files the write saved: how many it put, and a warning that names
+    /// the outbox and each version left out of it, where any was.
     pub(crate) fn put_new(
         &self,
         before: &BTreeSet<VersionKey>,
         log: &YardLog,
+        sessions: &[(SessionFile, String, Vec<u8>)],
     ) -> (usize, Option<String>) {
         let mut put = 0;
         let mut left_out = Vec::new();
@@ -118,6 +122,21 @@ impl Outbox {
             match self.put(version.key, &record) {
                 Ok(()) => put += 1,
                 Err(error) => left_out.push(format!("{} ({error})", version.key)),
+            }
+        }
+        let sent = sessions
+            .iter()
+            .filter(|(kind, ..)| matches!(kind, SessionFile::Activity | SessionFile::Tokens));
+        for (kind, session, bytes) in sent {
+            let key = VersionKey::mint();
+            let record = session_record(log.root.key, session, kind.folder(), key, bytes);
+            let put_it = record.map_or_else(
+                || Err(format!("{} does not read", kind.name(session))),
+                |record| self.put(key, &record).map_err(|error| error.to_string()),
+            );
+            match put_it {
+                Ok(()) => put += 1,
+                Err(error) => left_out.push(format!("{key} ({error})")),
             }
         }
         let warning = (!left_out.is_empty()).then(|| {

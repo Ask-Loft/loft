@@ -46032,6 +46032,66 @@ links:
       - file: "crates/loft-cli/tests/yard/connected/codex_flush.rs"
         name: "the_worker_flushes_at_its_first_beat_with_the_address_and_the_token_codex_gives_it"
         body: 06da9a749f5f6c6285bd492854fd4118dd88d0953daea97bdf0c613ef1b4d55c
+  - node: 01a27e7b-9a7d-7220-99b6-b5557b78eea0
+    reviewed: 1ba256b2a10b0916203a2ad2a416108b1bdaddfe7cc806d826717d2064cd5d8c
+    tests:
+      - file: "crates/yardlog-store/tests/outbox_sessions.rs"
+        name: "a_write_that_saves_a_session_s_activity_and_totals_files_puts_one_entry_for_each"
+        body: c71f338fd95944832c41a3847c62b67dbb752601fe4941827b5aa00171e66683
+  - node: 01a27e7b-9a7d-7220-99b6-b5569361c876
+    reviewed: 6d4e0b32df6c9a338c25603bac37a9b542823e5df2699f406e3eb2fbbb72f20f
+    tests:
+      - file: "crates/yardlog-store/tests/outbox_sessions.rs"
+        name: "a_write_that_saves_the_files_of_two_sessions_puts_one_entry_for_each_file"
+        body: 71c800481e0579bcce01e1914420fe420fccecf5ae40a47185eef32fc24368fa
+  - node: 01a27e7b-9a7d-7220-99b6-b55769cc7771
+    reviewed: f8ccc93a0990f5a056997c405fb0d3e19e8c4277ff0c452d9c799a5fba59c17b
+    tests:
+      - file: "crates/yardlog-store/tests/outbox_sessions.rs"
+        name: "a_later_write_s_version_of_a_session_file_has_the_greater_key"
+        body: 72b48e2bcd5c1ac6b625b1723c14da86595f2117aeaa89ccd812d9f966fe10e3
+  - node: 01a27e7b-9a7d-7220-99b6-b5588beeced1
+    reviewed: 73f0aae437ca54cf15dc27ac675c6cb8992c439fa1abf44af49e1b8ea8f0cbad
+    tests:
+      - file: "crates/yardlog-store/tests/outbox_sessions.rs"
+        name: "a_write_that_saves_no_session_file_puts_no_entry_for_one"
+        body: 27958a0ea3ca289e72973502719bc510dec92e02749beb616cb5936436961b69
+  - node: 01a27e7b-9a7d-7220-99b6-b55926c4783b
+    reviewed: 8b7f9350349077c839d3aa36af553daaec27855a6cd51044bdb16e965ecb598a
+    tests:
+      - file: "crates/yardlog-store/tests/outbox_sessions.rs"
+        name: "a_live_copy_that_holds_what_the_folder_holds_puts_no_entry_again"
+        body: 755166a360a32feeead40e2373660364f60fd89ac464e2d2cd2900df0e03d1a9
+  - node: 01a27e7b-9a7d-7220-99b6-b55a8c881601
+    reviewed: df3ebce94283a98c93a30f07b60ec6ef0c296434695fb096d0fffdff8e52f399
+    tests:
+      - file: "crates/yardlog-store/tests/outbox_sessions.rs"
+        name: "closing_yard_log_puts_an_entry_for_each_activity_and_totals_file_it_saves"
+        body: cdb60a76c8fe667d37d565acc016ac2cfb481540bb1132544ce6a00b2e0fae86
+  - node: 01a27e7b-9a7d-7220-99b6-b55b6e5dec2f
+    reviewed: 8966fb647de761f8153e44c07f73e807a3b2628ed7fe275b6ffcdfb1ea388178
+    tests:
+      - file: "crates/yardlog-store/tests/outbox_sessions.rs"
+        name: "a_consultation_file_that_a_write_saves_puts_no_entry"
+        body: f72d8cd0442c7cd4f9d35c54307af2ea6c974403404c5cd99c56b8ddb174c9fb
+  - node: 01a27e7b-9a7d-7220-99b6-b55c98e12172
+    reviewed: eaba2fc8c51f12345438d2af4e350feccde7e33ba9a19d63a8294048d4f1f389
+    tests:
+      - file: "crates/yardlog-store/tests/outbox_sessions.rs"
+        name: "a_session_file_of_a_newer_format_that_a_write_leaves_as_it_is_puts_no_entry"
+        body: a58cc1c50d1620b2173e0dc1ebac4dbf06253924eb8b370b7be1f6da7fe5cd19
+  - node: 01a27e7b-9a7d-7220-99b6-b55d3522ddeb
+    reviewed: 8e11d82c8a60d97ae2495e0f7ca9f044e6e9fa14b64c26483bcee32330aa2d24
+    tests:
+      - file: "crates/yardlog-store/tests/outbox_sessions.rs"
+        name: "a_write_that_saves_session_files_while_connected_mode_is_off_puts_no_entry"
+        body: c1113fbfaeeac0e9107de8d7820248cd1bc2ed5fc49fc95267af09e1640769eb
+  - node: 01a27e7b-9a7d-7220-99b6-b55ee6c308f7
+    reviewed: 0303b6b24d3d2a26b974a6200008c8e092a13e3e4eceab77d3cd17e0b4c28f19
+    tests:
+      - file: "crates/yardlog-store/tests/outbox_sessions.rs"
+        name: "a_session_file_that_a_merge_brings_into_the_folder_puts_no_entry"
+        body: 6a6a64d7a68378c7cf5bf85f349b3e142d7d449f7b8e7af03d4af7753ab7982b
   - node: 01a27e7b-9a7d-7220-99b6-b56090737e0a
     reviewed: a77ff6f6274893eac48bcc4568d9397fc12d7dee0a8868c209c401f8d10b69ae
     tests:
@@ -46050,6 +46110,12 @@ links:
       - file: "crates/yardlog/tests/session_records.rs"
         name: "a_session_record_names_its_kind_yard_log_session_and_file_s_kind_and_holds_its_version"
         body: becb3389d0d80f0a8250ef427de2af0f69c4c309a1713b63ba3307b99a5969bf
+  - node: 01a27e80-bc1b-746a-9463-2a15b82e18e9
+    reviewed: 0cf8a754d530b097c07859813c3d0d03d38f638e8b0fa036046e19db4048210f
+    tests:
+      - file: "crates/yardlog-store/tests/outbox_sessions.rs"
+        name: "a_write_that_saves_a_session_s_activity_and_totals_files_puts_one_entry_for_each"
+        body: c71f338fd95944832c41a3847c62b67dbb752601fe4941827b5aa00171e66683
   - node: 01a27e80-bc1b-746a-9463-2a168df5d6b2
     reviewed: 7753af1a3236b9360bdb1a7451de5fd010437923fdae74a256eb2677a3c32615
     tests:
@@ -46074,6 +46140,9 @@ links:
       - file: "crates/yardlog/tests/session_records.rs"
         name: "the_session_of_a_record_is_the_id_it_is_given"
         body: 1ef2db1cab4d93b769c8c42c0baa368738e76ca3138ecf9269cfd3530a2c846f
+      - file: "crates/yardlog-store/tests/outbox_sessions.rs"
+        name: "a_write_that_saves_a_session_s_activity_and_totals_files_puts_one_entry_for_each"
+        body: c71f338fd95944832c41a3847c62b67dbb752601fe4941827b5aa00171e66683
   - node: 01a27e7b-9a7d-7220-99b6-b5639eaa88b0
     reviewed: 6883c98536c31afbab14eeb7c2d9d4a381e187b26bfb6e9acf2a00399449cf27
     tests:
