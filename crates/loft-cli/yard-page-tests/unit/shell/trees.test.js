@@ -14,6 +14,7 @@ import { sidebar, title, waitingList, welcome } from '../../../yard-page/shell/t
 beforeEach(() => {
   forget();
   prefs.set('inherited', null);
+  prefs.set('repositories', null);
   inherited.forget();
 });
 
@@ -289,8 +290,11 @@ function serving() {
 /** Lets the stubbed fetches and the draws after them run. */
 const settled = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
 
-/** The fold of the inherited Yard Logs in `list`. */
+/** The fold of the inherited Yard Logs in `list`, whose repository the person opens for it. */
 function foldOf(list) {
+  const repository = /** @type {HTMLDetailsElement} */ (list.querySelector('details.repository'));
+  repository.open = true;
+  repository.dispatchEvent(new Event('toggle'));
   return /** @type {HTMLDetailsElement} */ (list.querySelector('details.inherited'));
 }
 
@@ -327,6 +331,11 @@ test('opened, the fold lists the inherited Yard Logs 50 at a time, and the brows
   assert.equal(again.open, true);
   await settled();
   assert.equal(again.querySelectorAll('.inherited-logs .log-item').length, 51, 'a sidebar drawn again keeps those shown');
+  prefs.set('repositories', null);
+  const before = asked.length;
+  repositoryList(listing(), null);
+  await settled();
+  assert.equal(asked.length, before, 'a fold out of view in a folded repository fetches nothing');
 });
 
 test('the filter lists only the inherited Yard Logs whose branch or title holds its text, whatever its case', async () => {

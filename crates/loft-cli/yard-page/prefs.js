@@ -98,6 +98,7 @@ export function isOpen(name, key) {
  * @param {boolean} open
  */
 export function keepOpen(name, key, open) {
+  if (isOpen(name, key) === open) return;
   const kept = { ...getJson(name, {}) };
   if (open) kept[key] = true;
   else delete kept[key];

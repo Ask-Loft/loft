@@ -64,7 +64,9 @@ function listedIn(repository) {
 
 /** The repositories of `listing` whose trees hold a Yard Log. @param {any} listing @returns {any[]} */
 export function repositoriesOf(listing) {
-  return (listing?.repositories ?? []).filter((/** @type {any} */ repository) => repository.inherited || listedIn(repository).length);
+  return (listing?.repositories ?? []).filter(
+    (/** @type {any} */ repository) => repository.inherited || (repository.trees ?? []).some((/** @type {any} */ { logs, assemblies }) => logs?.length || assemblies?.length),
+  );
 }
 
 /**
@@ -113,7 +115,7 @@ function item({ tree, entry }, current, now) {
   const isUnderWay = assembly && assembly.state !== 'shipped' && assembly.state !== 'dropped';
   const state = assembly ? stateWords(assembly) : entry.running ? 'running' : null;
   const standing = assembly && entry.inherited ? `${state} on ${branch}` : state;
-  const marks = [here ? 'is-current' : null, entry.running ? 'is-running' : null, entry.closed ? 'is-closed' : null, entry.inherited ? 'is-inherited' : null];
+  const marks = [here ? 'is-current' : null, entry.running ? 'is-running' : null, entry.inherited ? 'is-inherited' : null];
   return h(
     'li',
     { class: [assembly ? 'assembly-item' : 'log-item', assembly ? `state--${assembly.state.replaceAll(' ', '-')}` : null, ...marks] },
@@ -122,7 +124,7 @@ function item({ tree, entry }, current, now) {
       {
         href: assembly ? format({ assembly: entry.key }) : format({ tree, branch }),
         'aria-current': here ? 'page' : null,
-        title: [name, branch, tree].filter((line, index, lines) => lines.indexOf(line) === index).join('\n'),
+        title: [...new Set([name, branch, tree])].join('\n'),
       },
       h(
         'span',
@@ -167,12 +169,19 @@ function repositoryFold(repository, index, current, now) {
   const running = listed.filter(({ entry }) => entry.running).length;
   const waiting = listed.reduce((sum, { entry }) => sum + waitingOf(entry), 0);
   const here = (repository.trees ?? []).some((/** @type {any} */ { tree }) => tree === current?.tree);
+  const isOpen = prefs.isOpen(OPEN, path);
+  // The inherited Yard Logs are fetched each time their fold is drawn, so only where it is in view.
+  const inherited = () => (repository.inherited ? inheritedFold(repository, index, (entry) => item({ tree: entry.tree, entry }, current, Date.now())) : null);
   return h(
     'details',
     {
       class: ['repository', here ? 'is-current' : null],
-      open: prefs.isOpen(OPEN, path),
-      ontoggle: (/** @type {Event} */ event) => prefs.keepOpen(OPEN, path, /** @type {HTMLDetailsElement} */ (event.currentTarget).open),
+      open: isOpen,
+      ontoggle: (/** @type {Event} */ event) => {
+        const fold = /** @type {HTMLDetailsElement} */ (event.currentTarget);
+        prefs.keepOpen(OPEN, path, fold.open);
+        if (fold.open && !fold.querySelector('.inherited')) fold.append(inherited() ?? '');
+      },
     },
     h(
       'summary',
@@ -187,7 +196,7 @@ function repositoryFold(repository, index, current, now) {
       h('span', { class: 'repository-place' }, path.slice(0, path.lastIndexOf('/')) || '/'),
     ),
     h('ul', { class: 'logs' }, listed.map((each) => item(each, current, now))),
-    repository.inherited ? inheritedFold(repository, index, (entry) => item({ tree: entry.tree, entry }, current, Date.now())) : null,
+    isOpen ? inherited() : null,
   );
 }
 
