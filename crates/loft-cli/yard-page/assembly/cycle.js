@@ -254,7 +254,7 @@ function cycleTokens(log, cycle, context) {
     { class: 'cycle-tokens' },
     'Tokens: ',
     countWords(sums),
-    context.onCosts ? [' · ', h('button', { type: 'button', class: 'link costs-link', onclick: () => context.onCosts?.(cycle.key) }, 'See the costs')] : null,
+    context.onCosts ? [' · ', h('button', { type: 'button', class: 'link costs-link', dataset: { cycle: cycle.key }, onclick: () => context.onCosts?.(cycle.key) }, 'See the costs')] : null,
   );
 }
 
@@ -270,7 +270,7 @@ export function cycleHead(log, assembly, cycle, context) {
   const back = returnStarting(assembly, cycle);
   return h(
     'header',
-    { class: 'cycle-head' },
+    { class: 'cycle-head', parts: true },
     h('p', { class: 'cycle-facts' }, start(cycle, back, titles), '. ', ending(cycle, assembly, titles), '.'),
     returnReason(log, cycle, back),
     figures(cycle),

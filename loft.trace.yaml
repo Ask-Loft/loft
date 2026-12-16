@@ -38892,6 +38892,75 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/folds.test.js"
         name: "a task of Build's record that the person folded while it was active and then opened again stays open once it is done"
         body: 2e4e39315f04b9711e4321ffad645d7b1a49e1d251a904eea9b8e7a7f77353f3
+  - node: 01a27d9e-cdc2-7008-a801-babe8e70d549
+    reviewed: b4849b78898722df750b7e027ef29156d549edd7fed0bda1f01a4a28ce3520ab
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/shell/repaint.test.js"
+        name: "a block a change leaves as it was stays in place with its diagram drawn, while the block revised beside it is drawn anew"
+        body: 947e3ef7e90c52704875f2b0440dfe44bb966ac1913a7b758b141f8f31f334bb
+      - file: "crates/loft-cli/yard-page-tests/unit/shell/repaint.test.js"
+        name: "a fold of a block that stayed in place is kept as the person folds it afterwards"
+        body: 6c84bc2fb963d789f18491f2a15782d8f8de8dec6066c0ea70d0b7f402debda1
+      - file: "crates/loft-cli/yard-page-tests/unit/shell/repaint.test.js"
+        name: "what the page itself placed beside the pointer is no change: the row under it stays"
+        body: 804db2c0d6907763508134dbc16232f2bc4fa588b8c92ad24f7f8b758c392962
+      - file: "crates/loft-cli/yard-page-tests/browser/repaint.spec.js"
+        name: "a block revised is drawn anew and nothing else on the page: a diagram beside it, the text selected and the focus stay"
+        body: 5faba0e5702ca6a195a1de5ad49afdfa84ff09c7b14c383a7aaf070c2395d5d9
+  - node: 01a27d9e-cdc2-7008-a801-babf54aa303e
+    reviewed: a90e7dfac8df03676bf0bb2f83c12f374d203fbb67cb761bd73eefaf0cf59850
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/shell/repaint.test.js"
+        name: "a block a change leaves as it was stays in place with its diagram drawn, while the block revised beside it is drawn anew"
+        body: 947e3ef7e90c52704875f2b0440dfe44bb966ac1913a7b758b141f8f31f334bb
+      - file: "crates/loft-cli/yard-page-tests/unit/shell/repaint.test.js"
+        name: "a block added takes its place among those that stay, and one that Yard Log no longer holds leaves the page"
+        body: 03af17f5fbac6d3c22ed1c7c1630d147cfa4b9a55cb1a3ff9c9da97d19b6d2d6
+  - node: 01a27d9e-cdc2-7008-a801-bac011c6fe24
+    reviewed: 059500b8a451f80c7ad6165f9bc130693d99d8e1525f88eb41607352ba7fe8a6
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/shell/repaint.test.js"
+        name: "in the list of stages, only the row of the stage that changed is drawn anew, and another order moves the rows as they are"
+        body: ab318510f29b55e6f51b0c9ecec6022946f166d062d39656b0ef6b834f765c16
+      - file: "crates/loft-cli/yard-page-tests/unit/shell/repaint.test.js"
+        name: "a change to a task of Build's record redraws its row and the criterion it builds, and leaves the other tasks and the documents in place"
+        body: 282b622ec77a2fe85085dd09fc56fde45df493ce713e9b63e2aa5f1b18f8061f
+      - file: "crates/loft-cli/yard-page-tests/unit/shell/repaint.test.js"
+        name: "in the costs, only the rows whose tokens changed are drawn anew"
+        body: 3c77ef5b828d9f487b3ae79f60f5de2e8fd178447e803ee0f17b28ab0249ae28
+      - file: "crates/loft-cli/yard-page-tests/unit/shell/repaint.test.js"
+        name: "in the sidebar, only the Yard Log that changed is drawn anew, and the carried ones read since show in the fold that stayed"
+        body: 2f101b5653fcd253bbe426a15bb3e1b79f6addddeb9bb12cfb6801a99427c9c1
+  - node: 01a27d9e-cdc2-7008-a801-bac1bdda787d
+    reviewed: e9fdad34c7b873c9e3852eaaf740d6cf0168cb9e75942eabb7cfaf6054ed4137
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/shell/repaint.test.js"
+        name: "the bar that decides a plan keeps the station picked, the reason typed and why the answer was not sent through a change elsewhere"
+        body: 9cd0c19bad4b339543641ffc646edd0e13aed40547b241738b86822f706f1ffa
+      - file: "crates/loft-cli/yard-page-tests/unit/shell/repaint.test.js"
+        name: "a question that stayed in place shows a choice made elsewhere since, as in the panel of what waits"
+        body: ceee289aa1c5ddbbe0e6d45a54cae5d02580ac458ffdee7953de11700f112362
+  - node: 01a27d9e-cdc2-7008-a801-bac21430ebd3
+    reviewed: 8a60d30020c083142ea38419aaa3d1842a9d3b9acfd5e44fef0ede371a02f32a
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/shell/leads.test.js"
+        name: "a block chosen by a control drawn at another station opens at the station and the cycle the page shows now"
+        body: 79b0ca487b0e35dd1e8b55edfc79a77106ae58f7b96af68f751984ab047f145c
+      - file: "crates/loft-cli/yard-page-tests/unit/shell/leads.test.js"
+        name: "a task leads to where the Yard Log holds it now, in the last cycle that worked on it"
+        body: 8b92fba28532a9279648e89cd1fc5f09f27be023404f245be8a85ff3be5708b6
+      - file: "crates/loft-cli/yard-page-tests/unit/shell/repaint.test.js"
+        name: "a document shown whole stays in place, and its control folds it once the change is drawn"
+        body: 0175b69db06d2fbcc695cf699ba6c770471eb5af39e76230bd181e4130c56330
+      - file: "crates/loft-cli/yard-page-tests/unit/shell/repaint.test.js"
+        name: "the head's control that sends an Assembly back offers the stations before the one a change moved it to"
+        body: 8f54aab44dd04af186fff75b2b8401a61ecbe26ea1545e5646f07ff148761624
+  - node: 01a27d9e-cdc2-7008-a801-bac34b6879f5
+    reviewed: 3aa34209d46c4c291f9bb050bc71e84755a32ad4ab04f4ed141c51b61d590ae4
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/browser/repaint.spec.js"
+        name: "another Yard Log opened is drawn whole, and nothing of the one left stays on the page"
+        body: cc9cd8bbd974bdf3ee8b415e79294b82aa2b1822bd0088e5e06f9f3367b2d2b8
   - node: 01a1646f-546d-7042-befd-eb2f03e5bd8d
     reviewed: 265ae00336a5baf3733982a7b3b0ad22e2adff3dad924ea1e3102a848c4b7548
     tests:

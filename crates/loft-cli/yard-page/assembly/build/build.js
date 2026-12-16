@@ -145,15 +145,15 @@ function taskItem(log, task, { nodes, links }, waitsOn) {
   const body = task.version.body;
   return h(
     'li',
-    { class: ['task-item', `state--${body.state}`, waitsOn ? 'is-waiting' : null], id: `block-${task.id}`, dataset: { key: task.key, kind: 'task' } },
+    { class: ['task-item', `state--${body.state}`, waitsOn ? 'is-waiting' : null], id: `block-${task.id}`, dataset: { key: task.key, kind: 'task' }, parts: true },
     h('span', { class: 'row-icon' }, icon(waitsOn ? 'pause' : TASK_ICONS[body.state] ?? 'circle')),
     kept.details(
       { path: `${task.key}/row`, open: body.state === 'active', yields: true },
-      { class: 'row-fold' },
+      { class: 'row-fold', parts: true },
       h('summary', {}, h('span', { class: 'row-title' }, body.title), taskMeta(task, waitsOn)),
       h(
         'div',
-        { class: 'row-body' },
+        { class: 'row-body', parts: true },
         dropReason(body),
         links.words(markdown(body.detailHtml, body.detail, 'task-detail')),
         waitsOn ? h('p', { class: 'task-waits' }, 'Waits on the question ', h('strong', {}, waitsOn.version.body.header ?? waitsOn.version.body.prompt)) : null,
@@ -226,7 +226,7 @@ function planCard(log, plan, planned, links, where) {
   const sent = sentOf(log, plan);
   return h(
     'section',
-    { class: ['plan-card', 'build-plan', 'is-waiting'], id: `block-${plan.id}`, dataset: { key: plan.key, kind: 'plan' } },
+    { class: ['plan-card', 'build-plan', 'is-waiting'], id: `block-${plan.id}`, dataset: { key: plan.key, kind: 'plan' }, parts: true },
     h(
       'header',
       { class: 'plan-card-head' },
@@ -235,7 +235,7 @@ function planCard(log, plan, planned, links, where) {
       sent ? h('span', { class: 'plan-card-fact' }, 'Sent at ', h('time', { datetime: sent.at }, when(sent.at))) : null,
       planned ? h('span', { class: 'plan-card-fact' }, `${planned} ${planned === 1 ? 'task' : 'tasks'}`) : null,
     ),
-    h('div', { class: 'plan-card-body' }, planWords(plan, links)),
+    h('div', { class: 'plan-card-body', parts: true }, planWords(plan, links)),
     decisionBar(log, plan, where),
   );
 }
@@ -256,11 +256,11 @@ function tasksList(log, assembly, waiting, links, plan) {
   const stageOf = new Map((log.stages ?? []).flatMap((/** @type {any} */ stage) => (stage.blocks ?? []).map((/** @type {any} */ block) => [block.key, stage])));
   return h(
     'section',
-    { class: 'build-tasks strip' },
+    { class: 'build-tasks strip', parts: true },
     stripHead('Tasks', `${done} of ${planned} done`),
     h(
       'ul',
-      { class: 'task-list' },
+      { class: 'task-list', parts: true },
       plan ? planItem(plan, links) : null,
       tasks.map((/** @type {any} */ task) => taskItem(log, task, spec, waitedOn(task, stageOf.get(task.key), waiting))),
     ),
@@ -283,7 +283,7 @@ export function buildRecord(log, assembly, waiting, links, where) {
   const card = plan && standingOf(log, plan) === 'waiting';
   return h(
     'section',
-    { class: 'station-part build-record' },
+    { class: 'station-part build-record', parts: true },
     h(
       'p',
       { class: 'works-from' },
@@ -294,6 +294,8 @@ export function buildRecord(log, assembly, waiting, links, where) {
     plan ? null : h('p', { class: 'empty' }, 'No plan is written yet.'),
     card ? planCard(log, plan, tasksOf(log).planned, links, where) : null,
     tasksList(log, assembly, waiting, links, card ? null : plan),
-    runs.length ? h('section', { class: 'build-runs strip' }, stripHead('Checks', `${runs.length} ${runs.length === 1 ? 'run' : 'runs'}`), h('ul', { class: 'runs' }, runs.map(runItem))) : null,
+    runs.length
+      ? h('section', { class: 'build-runs strip', parts: true }, stripHead('Checks', `${runs.length} ${runs.length === 1 ? 'run' : 'runs'}`), h('ul', { class: 'runs', parts: true }, runs.map(runItem)))
+      : null,
   );
 }

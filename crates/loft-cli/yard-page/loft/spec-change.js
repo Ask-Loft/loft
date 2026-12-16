@@ -72,16 +72,18 @@ export function specChangeView(report, body, context = {}) {
   const key = digest(JSON.stringify([graph.nodes, graph.decisions, graph.edges]));
   /** Brings the diff's entry of the node `chosen` into view, unfolding the diff, and marks it. @param {string} chosen */
   const show = (chosen) => {
-    const entry = /** @type {HTMLElement | null} */ ([...holder.querySelectorAll('.change-tree li[data-key]')].find((each) => /** @type {HTMLElement} */ (each).dataset.key === chosen) ?? null);
-    const fold = /** @type {HTMLDetailsElement | null} */ (holder.querySelector('details.change-tree'));
-    if (fold) fold.open = true;
-    for (const each of holder.querySelectorAll('.change-tree li.is-marked')) each.classList.remove('is-marked');
-    if (!entry) return;
-    entry.classList.add('is-marked');
-    entry.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+    // The diff beneath the diagram may have been drawn again since.
+    const fold = /** @type {HTMLDetailsElement | null} */ (drawing.parentElement?.querySelector(':scope > details.change-tree') ?? null);
+    if (!fold) return;
+    fold.open = true;
+    for (const each of fold.querySelectorAll('li.is-marked')) each.classList.remove('is-marked');
+    const entry = /** @type {HTMLElement[]} */ ([...fold.querySelectorAll('li[data-key]')]).find((each) => each.dataset.key === chosen);
+    entry?.classList.add('is-marked');
+    entry?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
   };
   const legendAt = h('div', { class: 'spec-legend-at' });
-  const holder = h('div', { class: 'spec-change' }, compared, legendAt, target);
+  const picker = h('div', { class: 'group-picker' });
+  const drawing = h('div', { class: 'spec-drawing' }, compared, legendAt, target, picker);
   const redraw = () => {
     const open = opened();
     const { shown, groups, folded } = boxes(graph, open);
@@ -120,27 +122,24 @@ export function specChangeView(report, body, context = {}) {
         : []),
     );
   };
-  const picker = h('div', { class: 'group-picker' });
-  holder.append(picker);
   redraw();
   const fold = { path: context.key ? `${context.key}/changes` : null, open: false };
   const diff = graph.diff;
-  holder.append(
-    diff
-      ? kept.details(
-          fold,
-          { class: 'fold change-tree diff' },
-          h('summary', {}, `${diff.length} nodes and decisions changed`),
-          h('ul', {}, diff.map((/** @type {any} */ entry) => diffItem(entry, context.beside?.(entry)))),
-        )
-      : kept.details(
-          fold,
-          { class: 'fold change-tree' },
-          h('summary', {}, `${changes.length + decisions.length} nodes and decisions changed`),
-          h('ul', {}, [...changes, ...decisions].map(changeItem)),
-        ),
-  );
-  return holder;
+  // The diff is a part of its own: what lies beside its entries changes while the diagram stays.
+  const tree = diff
+    ? kept.details(
+        fold,
+        { class: 'fold change-tree diff', parts: true },
+        h('summary', {}, `${diff.length} nodes and decisions changed`),
+        h('ul', { parts: true }, diff.map((/** @type {any} */ entry) => diffItem(entry, context.beside?.(entry)))),
+      )
+    : kept.details(
+        fold,
+        { class: 'fold change-tree' },
+        h('summary', {}, `${changes.length + decisions.length} nodes and decisions changed`),
+        h('ul', {}, [...changes, ...decisions].map(changeItem)),
+      );
+  return h('div', { class: 'spec-change', parts: true }, drawing, tree);
 }
 
 /**

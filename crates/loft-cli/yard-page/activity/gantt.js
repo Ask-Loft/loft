@@ -110,7 +110,8 @@ export function gantt(log, options) {
       model.lanes.map((lane, index) => laneBlock(model, lane, index, marks.map((mark) => mark.time), draw)),
     ),
   );
-  const view = h('div', { class: 'gantt' }, summaryBar(model.summary), frame);
+  // The edge of its names draws it again in the width it was given.
+  const view = h('div', { class: 'gantt', dataset: { width: Math.round(width) } }, summaryBar(model.summary), frame);
   const corner = frame.querySelector('.gantt-corner');
   corner?.append(edge(frame, names, () => {
     const again = gantt(log, options);

@@ -90,11 +90,13 @@ export function timeline(log, given) {
     }
     items.push(stageRow(stage, stage === chosen, context));
   });
-  const split = h('div', { class: 'timeline', style: `--list: ${listWidth()}px` });
-  const pane = h('div', { class: 'stage-pane', id: 'stage-pane' }, stagePane(chosen, context));
-  const nav = h('nav', { class: 'stage-list', 'aria-label': 'Stages' }, h('ol', { class: 'stages' }, items));
-  split.append(nav, splitter(split), pane);
-  return split;
+  return h(
+    'div',
+    { class: 'timeline', style: `--list: ${listWidth()}px`, parts: true },
+    h('nav', { class: 'stage-list', 'aria-label': 'Stages', parts: true }, h('ol', { class: 'stages', parts: true }, items)),
+    splitter(),
+    h('div', { class: 'stage-pane', id: 'stage-pane', parts: true }, stagePane(chosen, context)),
+  );
 }
 
 /** The list's width this browser keeps, within its bounds. */
@@ -111,9 +113,8 @@ function bounded(width) {
 /**
  * The splitter between the list and the pane: dragged, or moved by the arrow keys left and right,
  * it narrows and widens the list, and the browser keeps the width.
- * @param {HTMLElement} split
  */
-function splitter(split) {
+function splitter() {
   let width = listWidth();
   const handle = separator({
     axis: 'x',
@@ -129,7 +130,7 @@ function splitter(split) {
     read: () => width,
     show: (size) => {
       width = bounded(size);
-      split.style.setProperty('--list', `${width}px`);
+      handle.parentElement?.style.setProperty('--list', `${width}px`);
       handle.setAttribute('aria-valuenow', String(width));
     },
     keep: () => prefs.set('split', String(width)),
@@ -376,7 +377,7 @@ export function stageBlocks(stage, context, draw = (block) => card(block, contex
   if (!items.length) return h('p', { class: 'empty' }, 'No block has been written in this stage yet.');
   return h(
     'div',
-    { class: 'blocks' },
+    { class: 'blocks', parts: true },
     items.map((item) => {
       if ('stretch' in item) return stretchBand(item, context, draw);
       if ('guard' in item) return guardLine(item);
@@ -401,6 +402,7 @@ function stagePane(stage, context) {
       id: `block-${stage.id}`,
       dataset: { key: stage.key },
       'aria-labelledby': 'stage-title',
+      parts: true,
     },
     h(
       'header',
@@ -437,7 +439,7 @@ function stretchBand(item, context, draw) {
     : `and goes on, ${length(context.now - ms(stretch.started))} so far`;
   return h(
     'div',
-    { class: ['mode-band', `mode-band--${stretch.mode}`] },
+    { class: ['mode-band', `mode-band--${stretch.mode}`], parts: true },
     h(
       'p',
       { class: 'mode-head' },

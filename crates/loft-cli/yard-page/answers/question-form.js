@@ -37,25 +37,27 @@ export function keep(key, draft) {
   setJson(`draft.${key}`, Object.keys(draft).length ? draft : null);
 }
 
-/** What each form drawn in a scope shows of its submission's draft, since that scope was last drawn. */
-const followers = /** @type {Record<Scope, { key: string, sync: () => void }[]>} */ ({ panel: [], here: [] });
+/** What each form drawn in a scope shows of its submission's draft, while the form is on the page. */
+const followers = /** @type {Record<Scope, { form: Node, key: string, sync: () => void }[]>} */ ({ panel: [], here: [] });
 
 /**
- * Forgets what the forms drawn in `scope` before showed, as it is drawn again.
+ * Forgets the forms drawn in `scope` before that left the page, as it is drawn again; one that
+ * stays in place goes on showing the draft.
  * @param {Scope} scope
  */
 export function begin(scope) {
-  followers[scope] = [];
+  followers[scope] = followers[scope].filter(({ form }) => form.isConnected);
 }
 
 /**
- * Has `sync` show the draft of the submission `key` whenever it changes.
+ * Has `sync` show the draft of the submission `key` in `form` whenever it changes.
  * @param {Scope} scope
+ * @param {Node} form
  * @param {string} key
  * @param {() => void} sync
  */
-export function follow(scope, key, sync) {
-  followers[scope].push({ key, sync });
+export function follow(scope, form, key, sync) {
+  followers[scope].push({ form, key, sync });
 }
 
 /**
@@ -118,7 +120,7 @@ export function questionForm(block, key, scope) {
     'fieldset',
     {
       class: ['question-form', isAnswered(draftOf(key), block) ? 'is-answered' : null],
-      dataset: scope === 'here' ? { key: block.key, here: 'true' } : { key: block.key },
+      dataset: { key: block.key, submission: key, ...(scope === 'here' ? { here: 'true' } : {}) },
       'aria-labelledby': `${prefix}prompt-${block.id}`,
     },
     body.contextHtml ? html(body.contextHtml, 'prose context') : null,
@@ -139,7 +141,7 @@ export function questionForm(block, key, scope) {
     fieldset.classList.toggle('is-answered', isAnswered(draft, block));
   };
   own.sync(answer);
-  follow(scope, key, sync);
+  follow(scope, fieldset, key, sync);
   return h('div', { class: 'question-card' }, head, fieldset);
 }
 

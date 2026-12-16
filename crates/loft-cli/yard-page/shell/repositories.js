@@ -22,6 +22,13 @@ import { assembliesOf } from './listing.js';
 const OPEN = 'repositories';
 
 /**
+ * What draws the fold of each repository's inherited Yard Logs as the list was drawn last, by the
+ * repository's path, so that a repository a change left in place opens them as they are now.
+ * @type {Map<string, () => HTMLElement | null>}
+ */
+const carried = new Map();
+
+/**
  * How an Assembly is named: by its label before its name once it has one, else by its name and
  * the short form of its key.
  * @param {{ name: string, short: string, label?: string }} assembly
@@ -171,16 +178,18 @@ function repositoryFold(repository, index, current, now) {
   const here = (repository.trees ?? []).some((/** @type {any} */ { tree }) => tree === current?.tree);
   const isOpen = prefs.isOpen(OPEN, path);
   // The inherited Yard Logs are fetched each time their fold is drawn, so only where it is in view.
-  const inherited = () => (repository.inherited ? inheritedFold(repository, index, (entry) => item({ tree: entry.tree, entry }, current, Date.now())) : null);
+  carried.set(path, () => (repository.inherited ? inheritedFold(repository, index, (entry) => item({ tree: entry.tree, entry }, current, Date.now())) : null));
   return h(
     'details',
     {
       class: ['repository', here ? 'is-current' : null],
+      dataset: { key: path },
       open: isOpen,
+      parts: true,
       ontoggle: (/** @type {Event} */ event) => {
         const fold = /** @type {HTMLDetailsElement} */ (event.currentTarget);
         prefs.keepOpen(OPEN, path, fold.open);
-        if (fold.open && !fold.querySelector('.inherited')) fold.append(inherited() ?? '');
+        if (fold.open && !fold.querySelector('.inherited')) fold.append(carried.get(path)?.() ?? '');
       },
     },
     h(
@@ -195,8 +204,8 @@ function repositoryFold(repository, index, current, now) {
       ),
       h('span', { class: 'repository-place' }, path.slice(0, path.lastIndexOf('/')) || '/'),
     ),
-    h('ul', { class: 'logs' }, listed.map((each) => item(each, current, now))),
-    isOpen ? inherited() : null,
+    h('ul', { class: 'logs', parts: true }, listed.map((each) => item(each, current, now))),
+    isOpen ? carried.get(path)?.() : null,
   );
 }
 
@@ -219,7 +228,7 @@ export function repositoryList(listing, current, now = Date.now()) {
   }
   return h(
     'nav',
-    { class: 'trees', 'aria-label': 'Yard Logs' },
+    { class: 'trees', 'aria-label': 'Yard Logs', parts: true },
     repositories.map((repository, index) => repositoryFold(repository, index, current, now)),
   );
 }

@@ -124,12 +124,12 @@ function stepsTable(taken) {
   const several = new Set(taken.steps.map(agentOf)).size > 1;
   return h(
     'div',
-    { class: 'table-wrap' },
+    { class: 'table-wrap', parts: true },
     h(
       'table',
-      { class: 'steps-table' },
+      { class: 'steps-table', parts: true },
       h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, 'Step'), h('th', { scope: 'col' }, 'Began'), ['At work', 'Requests', ...COUNTERS.map((key) => HEADS[key])].map((word) => h('th', { scope: 'col', class: 'number' }, word)))),
-      h('tbody', {}, taken.steps.map((step) => stepRow(step, taken.total, several))),
+      h('tbody', { parts: true }, taken.steps.map((step) => stepRow(step, taken.total, several))),
     ),
   );
 }
@@ -163,10 +163,10 @@ export function taskSteps(log, key, { name, open }) {
   const segments = taken.steps.map((step) => ({ kind: step.kind, amount: step.total, title: `${KINDS[step.kind] ?? step.kind}, ${share(step.total, taken.total)} of its tokens, ${atWork(step.seconds)}` }));
   return h(
     'section',
-    { class: 'task-steps', 'aria-label': 'Steps' },
+    { class: 'task-steps', 'aria-label': 'Steps', parts: true },
     segmentBar(segments, `Its steps by their share of its tokens: ${shares.map(({ words }) => words).join('; ')}`),
     segmentKey(shares),
-    kept.details({ path: `${key}/${name}`, open }, { class: 'fold steps-fold' }, h('summary', {}, summed(taken)), stepsTable(taken)),
+    kept.details({ path: `${key}/${name}`, open }, { class: 'fold steps-fold', parts: true }, h('summary', {}, summed(taken)), stepsTable(taken)),
     missing ? h('p', { class: 'steps-elsewhere' }, `${ELSEWHERE}, and some of its tokens were counted on another.`) : null,
   );
 }

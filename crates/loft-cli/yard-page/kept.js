@@ -84,7 +84,7 @@ function save() {
  * default is open too, since that default folds later.
  * @param {HTMLElement} node
  */
-function keep(node) {
+export function keep(node) {
   const fold = drawn.get(node);
   const open = isOpen(node);
   if (!fold || get(fold.path, fold.open, fold.basis) === open) return;
@@ -220,6 +220,24 @@ export function opened(path, open, basis = '') {
  */
 export function track(node, fold) {
   drawn.set(node, fold);
+}
+
+/** Whether `node` is among the folds of this draw. @param {Node} node */
+export function isFold(node) {
+  return drawn.has(/** @type {HTMLElement} */ (node));
+}
+
+/**
+ * Has `live`, which stays on the page, stand for the fold drawn again as `fresh`, which does not
+ * come to it.
+ * @param {HTMLElement} live
+ * @param {HTMLElement} fresh
+ */
+export function adopt(live, fresh) {
+  const fold = drawn.get(fresh);
+  if (!fold) return;
+  drawn.delete(fresh);
+  drawn.set(live, fold);
 }
 
 /**

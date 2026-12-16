@@ -52,7 +52,7 @@ function cyclePicker(station, shown, onCycle) {
     station.cycles.map((cycle, index) =>
       h(
         'button',
-        { type: 'button', class: 'cycle-pick', 'aria-pressed': cycle === shown ? 'true' : 'false', onclick: () => onCycle(cycle.key) },
+        { type: 'button', class: 'cycle-pick', dataset: { cycle: cycle.key }, 'aria-pressed': cycle === shown ? 'true' : 'false', onclick: () => onCycle(cycle.key) },
         `Cycle ${index + 1}`,
       ),
     ),
@@ -105,7 +105,7 @@ function stationRecord(log, assembly, station, cycle, context) {
   const stages = stagesAt(log, station.id).map((/** @type {any} */ stage) => ({ ...stage, blocks: blocksInCycle(stage, station, cycle) }));
   const unreached = cycle ? null : h('p', { class: 'unreached' }, 'Not reached yet.');
   if (unreached && !stages.some((/** @type {any} */ stage) => stage.blocks.length)) {
-    return h('section', { class: 'station-record is-unreached' }, head, unreached);
+    return h('section', { class: 'station-record is-unreached', parts: true }, head, unreached);
   }
   const notes = stages.flatMap((/** @type {any} */ stage) => stage.blocks.filter((/** @type {any} */ block) => block.kind === 'note'));
   const held = { ...log, stages };
@@ -116,7 +116,7 @@ function stationRecord(log, assembly, station, cycle, context) {
   const { asks, column } = prefs.view() === 'timeline' ? stationColumn(log, stages, { ...blockContext, ...where(context) }) : { asks: null, column: logView(held, drawing) };
   return h(
     'section',
-    { class: ['station-record', cycle ? null : 'is-unreached'] },
+    { class: ['station-record', cycle ? null : 'is-unreached'], parts: true },
     head,
     cycle ? [cyclePicker(station, cycle, context.onCycle), cycleHead(log, assembly, cycle, context)] : unreached,
     asks,
@@ -187,18 +187,18 @@ export function assemblyView(log, assembly, context) {
   // The graph and the chart draw every station in every cycle; a pick in either opens the record
   // it lies in.
   const onPick = (/** @type {string} */ id) => context.onPick(id, placeOf(log, stations, id));
-  if (prefs.view(true) === 'graph') return h('div', { class: 'assembly-view' }, above, graphView({ log, assembly, onPick }));
+  /** @param {...import('../dom.js').Child} parts */
+  const viewOf = (...parts) => h('div', { class: 'assembly-view', parts: true }, above, ...parts);
+  if (prefs.view(true) === 'graph') return viewOf(graphView({ log, assembly, onPick }));
   const line = assemblyLine(stations, station.id, context.onStation);
-  if (prefs.view() === 'gantt') {
-    return h('div', { class: 'assembly-view' }, above, line, logView(log, { ...context, bannered: true, begun: true, onPick }));
-  }
+  if (prefs.view() === 'gantt') return viewOf(line, logView(log, { ...context, bannered: true, begun: true, onPick }));
   const links = linksOf(log, assembly, context);
-  if (prefs.view() === 'tokens') return h('div', { class: 'assembly-view' }, above, line, costsView(log, assembly, { picked: context.cycle, links }));
+  if (prefs.view() === 'tokens') return viewOf(line, costsView(log, assembly, { picked: context.cycle, links }));
   if (context.node && context.arriving) {
     showSpecDiff(log);
     links.open(context.node);
   }
   const drawing = { ...context, links };
   const record = stationRecord(log, assembly, station, shownCycle(station, context.cycle), drawing);
-  return h('div', { class: 'assembly-view' }, above, line, intentPanel(log, context), specDiffPanel(log, assembly, drawing), record);
+  return viewOf(line, intentPanel(log, context), specDiffPanel(log, assembly, drawing), record);
 }

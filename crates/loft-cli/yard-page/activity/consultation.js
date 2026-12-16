@@ -7,7 +7,7 @@
 // pointed at or focused, and each chart has a table of its counts beneath it. The page sums
 // nothing: it draws the sums the page server gives.
 
-import { h, svg } from '../dom.js';
+import { add, h, svg } from '../dom.js';
 import { count, tokens as amount } from '../format.js';
 import { subagentName } from '../agents.js';
 import * as kept from '../kept.js';
@@ -23,13 +23,13 @@ import { CLASSES, READS, order, reads, summary } from './consulted.js';
  */
 export function consultationView(log) {
   const sums = summary(log.consultationSums);
-  const section = h('section', { class: 'consultation', 'aria-label': 'What the agents consulted' });
+  const label = { 'aria-label': 'What the agents consulted' };
   if (!sums.measured) {
-    section.append(h('p', { class: 'empty' }, 'Nothing has been measured yet: no session’s adapter counted what its agents consulted.'));
-    const unmeasured = unmeasuredNote(sums.unmeasured);
-    if (unmeasured) section.append(unmeasured);
-    return section;
+    const empty = h('p', { class: 'empty' }, 'Nothing has been measured yet: no session’s adapter counted what its agents consulted.');
+    return h('section', { class: 'consultation', ...label }, empty, unmeasuredNote(sums.unmeasured));
   }
+  // The empty view above has none of the listeners below, so it never stays in place as this one.
+  const section = h('section', { class: 'consultation', ...label, parts: true });
   // Each mark is named for a reader by its own label; the tip shows the same words to the eye.
   const tip = h('div', { class: 'consult-tip', 'aria-hidden': 'true', hidden: true });
   /** @type {Row[]} */
@@ -40,23 +40,23 @@ export function consultationView(log) {
     ...main.map((agent) => ({ name: 'main agent', counts: agent.counts })),
     ...subagents.map((agent) => ({ name: `${agent.type} subagent`, counts: agent.counts, subagent: true })),
   ];
-  const show = (/** @type {Event} */ event) => point(tip, /** @type {Element} */ (event.target));
+  const show = (/** @type {Event} */ event) => point(section, /** @type {Element} */ (event.target));
   section.addEventListener('pointerover', show);
   section.addEventListener('focusin', show);
-  section.addEventListener('pointerout', () => point(tip, null));
-  section.addEventListener('focusout', () => point(tip, null));
+  section.addEventListener('pointerout', () => point(section, null));
+  section.addEventListener('focusout', () => point(section, null));
   // Each table's fold is kept by the Yard Log and the chart it lies beneath.
   const key = log.yardLog?.key;
   const at = (/** @type {string} */ name) => (key ? `${key}/consult/${name}` : null);
-  const parts = [
+  add(
+    section,
     legend(READS),
     chart('By stage', stages, at('stages')),
     chart('By agent', agents, at('agents')),
     estimate(sums.all?.estimate, sums.partial, at('estimate')),
     unmeasuredNote(sums.unmeasured),
     tip,
-  ];
-  for (const part of parts) if (part) section.append(part);
+  );
   return section;
 }
 
@@ -73,19 +73,22 @@ function legend(classes) {
 }
 
 /**
- * Shows the label of `mark` in the tip beside it, or hides the tip where `mark` is no mark.
- * @param {HTMLElement} tip
+ * Shows the label of `mark` in the tip that `view` holds now, beside the mark, or hides the tip
+ * where `mark` is no mark.
+ * @param {HTMLElement} view
  * @param {Element | null} mark
  */
-function point(tip, mark) {
+function point(view, mark) {
+  const tip = /** @type {HTMLElement | null} */ (view.querySelector('.consult-tip'));
+  if (!tip) return;
   const said = mark?.classList.contains('consult-mark') ? mark.getAttribute('aria-label') : null;
   tip.hidden = !said;
   tip.textContent = said ?? '';
   if (!said || !mark) return;
-  const view = tip.parentElement?.getBoundingClientRect();
+  const room = view.getBoundingClientRect();
   const at = mark.getBoundingClientRect();
-  tip.style.left = `${Math.max(0, at.left - (view?.left ?? 0))}px`;
-  tip.style.top = `${at.bottom - (view?.top ?? 0) + 4}px`;
+  tip.style.left = `${Math.max(0, at.left - room.left)}px`;
+  tip.style.top = `${at.bottom - room.top + 4}px`;
 }
 
 /**

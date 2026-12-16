@@ -88,7 +88,8 @@ fn the_page_meets_its_criteria_in_a_headless_browser() {
         "other": driver(&other),
         "unserved": unserved_driver,
     });
-    run_suite(&yard, &["page.spec.js", "repositories.spec.js"], &setup);
+    let specs = ["page.spec.js", "repaint.spec.js", "repositories.spec.js"];
+    run_suite(&yard, &specs, &setup);
 }
 
 /// Runs the Playwright files `specs` against the page server `setup` names, kept in `yard`'s home.

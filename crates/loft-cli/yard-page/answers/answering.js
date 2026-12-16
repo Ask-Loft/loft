@@ -94,9 +94,11 @@ export function sendRow(submission, questions, where, scope) {
         'Accept the recommendations',
       )
     : null;
-  follow(scope, submission.key, update);
   update();
-  return h('div', { class: 'send-block' }, h('div', { class: 'send-row' }, send, accept, tally), message);
+  const asked = questions.map((block) => `${block.key}@${block.version.number}`).join(' ');
+  const row = h('div', { class: 'send-block', dataset: { questions: asked } }, h('div', { class: 'send-row' }, send, accept, tally), message);
+  follow(scope, row, submission.key, update);
+  return row;
 }
 
 /**
@@ -131,10 +133,10 @@ export function notSentWords(reply) {
 }
 
 /**
- * A line of a form that says what came of its request.
+ * A line of a form that says what came of its request, for as long as the form stays on the page.
  */
 export function messageLine() {
-  return h('p', { class: 'send-message', role: 'status', 'aria-live': 'polite' });
+  return h('p', { class: 'send-message', role: 'status', 'aria-live': 'polite', from: 'the form' });
 }
 
 /**

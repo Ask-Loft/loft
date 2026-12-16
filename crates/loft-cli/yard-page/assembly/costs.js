@@ -172,7 +172,7 @@ function partialNote(log, sums) {
  */
 export function costsView(log, assembly, { picked, links }) {
   const sums = log.tokenSums ?? {};
-  const section = h('section', { class: 'tokens costs', id: 'costs', 'aria-label': 'Costs' });
+  const section = h('section', { class: 'tokens costs', id: 'costs', 'aria-label': 'Costs', parts: true });
   const leftOut = h('p', { class: 'tokens-note' }, LEFT_OUT, ' The page prices nothing.');
   if (!sums.counted) {
     section.append(h('p', { class: 'empty' }, 'No tokens have been counted yet.'), leftOut);

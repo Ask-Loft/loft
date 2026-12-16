@@ -19,11 +19,11 @@ export function waitingList(listing) {
   if (!waits.length) return null;
   return h(
     'section',
-    { class: 'everywhere', 'aria-labelledby': 'everywhere-title' },
+    { class: 'everywhere', 'aria-labelledby': 'everywhere-title', parts: true },
     h('h2', { id: 'everywhere-title' }, waits.length === 1 ? 'Waits on you' : `${waits.length} wait on you`),
     h(
       'ol',
-      { class: 'wait-list' },
+      { class: 'wait-list', parts: true },
       waits.map((wait) =>
         h(
           'li',
@@ -97,7 +97,7 @@ export function sidebar(listing, current, folded, { onToggle }) {
   );
   return [
     h('div', { class: 'side-head' }, button, folded ? null : mark),
-    h('div', { id: 'side-lists', class: 'side-lists', hidden: folded }, waitingList(listing), repositoryList(listing, current)),
+    h('div', { id: 'side-lists', class: 'side-lists', hidden: folded, parts: true }, waitingList(listing), repositoryList(listing, current)),
   ];
 }
 

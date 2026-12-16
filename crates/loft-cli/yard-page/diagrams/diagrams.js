@@ -11,7 +11,7 @@
 // wider than its block, and brings a node's neighbors forward under the pointer. Each diagram
 // drawn has a button that expands it into the page's modal, where it zooms and pans.
 
-import { h } from '../dom.js';
+import { drawFrom, h } from '../dom.js';
 import { emphasis } from './emphasis.js';
 import { FLOWCHART, drawFlowchart } from './flowchart.js';
 import * as modal from '../shell/modal.js';
@@ -179,6 +179,7 @@ export async function draw(target, source) {
   if (drawing?.choose) chooser(target, drawing);
   /** @type {string} */
   const text = typeof source === 'object' ? '' : typeof source === 'function' ? source(colors()) : source;
+  drawFrom(target, drawing ? drawing.key : text);
   const flow = typeof source === 'string' && FLOWCHART.test(text);
   const expanded = EXPANDED.has(target);
   const key = drawing ? `drawing\n${expanded ? 'expanded' : 'block'}\n${drawing.key}` : flow ? `flow\n${text}` : `${scheme()}\n${text}`;
