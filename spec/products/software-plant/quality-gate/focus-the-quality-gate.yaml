@@ -67,6 +67,8 @@ requirements:
         name: "The plugin steps run in a focused run when a changed path lies under `plugins/claude/`."
       - key: 01a2572a-7a13-7457-9810-0e36ba4ef6d8
         name: "The unused-exports step runs in a focused run when a changed path lies under `crates/` or is `Cargo.toml`, `Cargo.lock` or `rust-toolchain.toml`."
+      - key: 01a27c84-d063-76ff-8c15-eebe8a2b7b98
+        name: "The docs step runs in a focused run when a changed path lies under `crates/` or is `Cargo.toml`, `Cargo.lock` or `rust-toolchain.toml`."
       - key: 01a255f9-8e83-77b7-a700-00683c513ec3
         name: "A run that is not focused runs each step, whatever its trigger paths."
   - key: 01a255f9-8e83-77b7-a700-0069a4f650cf
