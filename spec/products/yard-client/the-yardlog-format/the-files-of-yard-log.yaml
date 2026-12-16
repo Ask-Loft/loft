@@ -2,11 +2,12 @@ key: 01a1646f-546d-7042-befd-ebc727a05b50
 slug: the-files-of-yard-log
 name: "The files of Yard Log"
 body: |
-  Yard Log's folder is laid out as `spec/` is: a root, then one file for each stage, which holds its blocks as a Feature's file holds its Requirements. A stage's file is named by the stage's key, not its id, so that two copies of Yard Log can never put two different stages at one path; the root maps each key to its id. Beside them, one file for each session holds the tokens that session took, and one its activity, so that no two writers ever share a file.
+  Yard Log's folder is laid out as `spec/` is: a root, then one file for each stage, which holds its blocks as a Feature's file holds its Requirements, and one for where the branch stood in git. A stage's file is named by the stage's key, not its id, so that two copies of Yard Log can never put two different stages at one path; the root maps each key to its id. Beside them, one file for each session holds the tokens that session took, and one its activity, so that no two writers ever share a file.
 
   ```text
   .yard/<branch>/yardlog.yaml
   .yard/<branch>/<stage key>.yaml
+  .yard/<branch>/git.yaml
   .yard/<branch>/tokens/<session id>.yaml
   .yard/<branch>/activity/<session id>.yaml
   ```
@@ -27,7 +28,7 @@ requirements:
     statement:
       form: ubiquitous
       system: "`yardlog-store`"
-      shall: "keep each branch's Yard Log as YAML files under `.yard/<branch>/`: a root, one file for each stage, and one file of tokens and one of activity for each session that worked on it."
+      shall: "keep each branch's Yard Log as YAML files under `.yard/<branch>/`: a root, one file for each stage, the branch's position in git, and one file of tokens and one of activity for each session that worked on it."
     criteria:
       - key: 01a1646f-546d-7042-befd-ebc9da3f340f
         name: "The root `yardlog.yaml` holds `format: yardlog/2`, Yard Log's key, its branch, the base branch it is merged into, its title, its revision, the Act that opened it, the Act of each change it holds, the stages in order by key with each one's id, the submissions, the keys of Yard Logs merged into it, and whether it is closed."
@@ -46,7 +47,7 @@ requirements:
       - key: 01a1646f-546d-7042-befd-ebcda23e7abb
         name: "Writing Yard Log that has not changed leaves its files' bytes unchanged."
       - key: 01a1646f-546d-7042-befd-ebce62c22acb
-        name: "A change to one block rewrites only its stage's file, `yardlog.yaml` and the session files whose live copy differs from the folder's."
+        name: "A change to one block rewrites only its stage's file, `yardlog.yaml`, the session files whose live copy differs from the folder's, and `git.yaml` where the branch's position in git has changed."
       - key: 01a1646f-546d-7042-befd-ebcf584141d9
         name: "The files hold no comments, anchors, aliases, tags or flow collections."
   - key: 01a1eb56-fda5-7019-b6e0-85024b1436cc

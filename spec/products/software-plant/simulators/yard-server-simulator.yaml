@@ -76,11 +76,13 @@ requirements:
       - key: 01a213ce-418d-753d-a2da-ac753d3ff088
         name: "A version the simulator did not hold before is answered `stored`."
       - key: 01a21406-1006-7412-b332-118c4411a2ca
-        name: "A record whose `record` is `version` or `session` and that holds a version's key but lacks a field its `record` calls for, or holds one of another type, is answered `refused` with the code `invalid_record`, and the other records of the batch are stored."
+        name: "A record whose `record` is `version`, `session` or `git` and that holds a version's key but lacks a field its `record` calls for, or holds one of another type, is answered `refused` with the code `invalid_record`, and the other records of the batch are stored."
       - key: 01a27e7b-9a7c-70f9-a001-0ad496802ed8
         name: "A record of a version of a session file is stored by its version's key, as a record of a version of a block is."
+      - key: 01a27faa-6a6d-77ca-8132-426d4b4f6486
+        name: "A record of a version of `git.yaml` is stored by its version's key, as a record of a version of a block is."
       - key: 01a27e7b-9a7c-70f9-a001-0ad5d6389f88
-        name: "A record that holds a version's key and names in `record` a kind other than `version` and `session` is answered `later` with the code `unknown_record` and is not stored."
+        name: "A record that holds a version's key and names in `record` a kind other than `version`, `session` and `git` is answered `later` with the code `unknown_record` and is not stored."
       - key: 01a2881a-cd93-73d3-94ff-06d5ef916264
         name: "A record of `record: session` that holds every field its `record` calls for and names in `kind` a file other than `activity` and `tokens` is answered `later` with the code `unknown_record` and is not stored."
       - key: 01a20de0-8348-72dc-8ab4-3dbd9fac17e4

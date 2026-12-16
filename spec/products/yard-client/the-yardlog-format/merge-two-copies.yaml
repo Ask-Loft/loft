@@ -138,6 +138,22 @@ requirements:
         name: "A file of a `tokens`, `activity` or `consultation` folder that holds no `yardlog.yaml` is taken whole from one copy, and never merged by key."
       - key: 01a1652c-8a87-75c3-a415-c00db620b03c
         name: "Of two copies whose last events ended at one time, this copy is taken."
+  - key: 01a27faa-6a6f-7318-bcf5-2efee7b983c3
+    statement:
+      form: event_driven
+      when: "the two copies differ in a branch's `git.yaml`"
+      system: "`loft merge-driver`"
+      shall: "take the copy whose `at` is the later."
+    body: "The file holds where the branch stood at the last write of one copy, so the copy written later knows the newer position."
+    criteria:
+      - key: 01a27faa-6a6f-7318-bcf5-2eff632e78a2
+        name: "A `git.yaml` never gives a conflict."
+      - key: 01a27faa-6a6f-7318-bcf5-2f00556e672c
+        name: "The file taken is the one whose `at` is later."
+      - key: 01a27faa-6a6f-7318-bcf5-2f01ebf3513a
+        name: "Of two copies whose `at` is the same time, this copy is taken."
+      - key: 01a27faa-6a6f-7318-bcf5-2f02bd9ad610
+        name: "A `git.yaml` is taken whole from one copy, and never merged by key."
   - key: 01a1646f-546d-7042-befd-ebae13e04266
     statement:
       form: unwanted
