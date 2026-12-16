@@ -97,11 +97,13 @@ requirements:
       - key: 01a26e6f-6d8f-73d7-a558-d4a4de1ee46a
         name: "A note drawn in the study is not drawn again among the station's blocks."
       - key: 01a2377e-15f0-72f6-894d-85c619ae5354
-        name: "Each question the station asked shows where it was asked, the roles it lists, who answered it and when, and the decision it became."
+        name: "Each question the station asked, once answered, shows where it was asked, the roles it lists, who answered it and when, and the decision it became."
       - key: 01a2377e-15f0-72f6-894d-85c7e915dadf
         name: "Open questions are answered where they are asked, with one control that sends every answer."
       - key: 01a26e6f-157b-732c-b566-19763da9262b
         name: "Each open question that waits on the person is answered in the station's record in the form the panel of what waits gives it, each submission's questions followed by the control that sends their answers."
+      - key: 01a27f5e-cb41-7668-8a63-21f70196d45f
+        name: "A question answered in the station's record shows neither where it was asked nor who wrote it while it waits."
       - key: 01a26e6f-157b-732c-b566-1977c13f0718
         name: "What the person chooses or types for a question in the station's record or in the panel of what waits is shown in the other at once."
       - key: 01a23bef-c2ad-71e0-9353-cd4eca8950af

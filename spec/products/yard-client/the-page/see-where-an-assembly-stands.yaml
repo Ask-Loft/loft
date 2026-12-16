@@ -52,6 +52,12 @@ requirements:
     criteria:
       - key: 01a2377e-15f0-72f6-894d-85e389a021f2
         name: "A station reads as `at work`, `waits on you`, `paused`, done with the time it took, or not reached."
+      - key: 01a27f5e-cb41-7668-8a63-21f88cd64384
+        name: "In its tile and beside the title of its record, a station at work is drawn as a spinner, and one that waits on the person as an icon of a person, each giving its words while the person points at it, and to a screen reader."
+      - key: 01a27f5e-cb41-7668-8a63-21f9980207b6
+        name: "The spinner turns while a session that has not stopped is in a turn or has a subagent running, and stands still otherwise."
+      - key: 01a27f5e-cb41-7668-8a63-21fa2aca0e7d
+        name: "A station that waits on the person shows a turning spinner beside its icon while a subagent runs, and none for the turn that waits."
       - key: 01a2377e-15f0-72f6-894d-85e4fde47bdd
         name: "A gate reads as not reached, waiting on the person, or passed with who passed it and when."
       - key: 01a2377e-15f0-72f6-894d-85e5bcabd477

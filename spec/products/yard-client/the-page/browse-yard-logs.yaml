@@ -489,7 +489,11 @@ requirements:
       shall: "draw a question, in the timeline and in the panel of what waits alike, as a card titled by its prompt, with its header and its state at the prompt's right, its context beneath and its options as cards side by side."
     criteria:
       - key: 01a1a7e1-2b66-70b4-981e-7a921242b3f3
-        name: "At the right of a question's prompt stand its header in small monospace capitals and its state: not chosen yet, chosen, or waiting on the person."
+        name: "At the right of a question's prompt stand its header in small monospace capitals and its state as an icon: a hollow circle while nothing is chosen, a check once something is, or a person while it waits on the person."
+      - key: 01a27f5e-cb41-7668-8a63-21f4c114fbd6
+        name: "A question that takes more than one option shows beside the check the number of its choices that are chosen."
+      - key: 01a27f5e-cb41-7668-8a63-21f5d40103da
+        name: "The icon of a question's state and the control that clears its choice each give their words while the person points at them, and to a screen reader."
       - key: 01a26e6f-157b-732c-b566-1971e1998b18
         name: "A question that takes more than one option says beside its prompt, in small monospace capitals, to pick any that apply."
       - key: 01a1a7e1-2b66-70b4-981e-7a9328745df3
@@ -501,7 +505,9 @@ requirements:
       - key: 01a1a823-d964-77b1-8ed3-9bad6d86d0bd
         name: "Nothing in a question is bolder than semibold."
       - key: 01a1a7e1-2b66-70b4-981e-7a94b97d8ed1
-        name: "Each option is a card of its own, its label first with its detail beneath, and a recommended option is marked as recommended in small monospace capitals beside its label."
+        name: "Each option is a card of its own, its letter and its label first with its detail beneath, and a recommended option is marked as recommended in small monospace capitals beside its label."
+      - key: 01a27f5e-cb41-7668-8a63-21f6210126d3
+        name: "The options are lettered in their order, A to Z and then AA, AB and on, each letter in a circle that is filled in action blue on a chosen option."
       - key: 01a1a7e1-2b66-70b4-981e-7a95a684080d
         name: "The cards of the options stand side by side, at most three to a row, and one beneath another in a narrow window."
       - key: 01a1a7e1-2b66-70b4-981e-7a96621ff53a
