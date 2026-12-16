@@ -10,8 +10,8 @@ use loft_ports::path::RelPath;
 use loft_ports::sync::{read_if_present, replace_synced};
 
 use super::YardStore;
-use crate::YardStoreError;
 use crate::session::{SavedFile, SessionFile, checked, listed, live_dir, saves_over};
+use crate::{Held, YardStoreError};
 
 /// The session files a write saves into Yard Log's folder, and whether it saved every live copy
 /// that differs.
@@ -61,17 +61,19 @@ impl YardStore {
     /// Rewrites a session's file, as a command that upgrades the files does outside the session's
     /// events: its live copy where there is one, as [`Self::write_session`] does, and its copy in
     /// Yard Log's folder, saved through the journal under Yard Log's lock, so that the next
-    /// commit carries the rewrite.
+    /// commit carries the rewrite. In connected mode it puts a new version of an activity file or
+    /// totals file into the outbox: the warning that names it, where the outbox could not take it.
     ///
     /// # Errors
     ///
-    /// `session` cannot name a file, the lock cannot be taken, or the file cannot be written.
+    /// `session` cannot name a file, the lock cannot be taken, Yard Log cannot be read, or the file
+    /// cannot be written.
     pub fn rewrite_session(
         &self,
         file: SessionFile,
         session: &str,
         bytes: &[u8],
-    ) -> Result<(), YardStoreError> {
+    ) -> Result<Option<String>, YardStoreError> {
         checked(session)?;
         if self.live_session_path(file, session).is_file() {
             self.write_session(file, session, bytes)?;
@@ -81,7 +83,21 @@ impl YardStore {
         changes
             .write
             .insert(self.folder_file(file, session), bytes.to_vec());
-        Ok(self.journal().save(&changes)?)
+        self.journal().save(&changes)?;
+        // Changed by no write of Yard Log, the file is sent from here, as a write sends its own.
+        let Some(outbox) = &self.outbox else {
+            return Ok(None);
+        };
+        let Held::Log(log) = self.load()?.0 else {
+            return Ok(None);
+        };
+        let saved = SavedFile {
+            kind: file,
+            session: session.to_owned(),
+            bytes: bytes.to_vec(),
+        };
+        let (_, left_out) = outbox.put_sessions(log.root.key, &[saved]);
+        Ok(outbox.warning(&left_out))
     }
 
     /// Session `session`'s file of `kind`: its live copy where there is one, else the copy in

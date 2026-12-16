@@ -179,3 +179,40 @@ fn the_tokens_loft_yard_usage_records_reach_yard_server_with_the_next_write() {
     assert_eq!(tokens["session"], "codex~t1");
     assert_eq!(tokens["version"]["contents"]["tokens"]["input"], 7);
 }
+
+/// Claude Code totals of session `s2` as a page server wrote them before totals files named
+/// their format.
+const OLDER_TOTALS: &str = "session: s2
+host: claude-code
+firstEnded: 2026-01-01T10:00:01Z
+lastEnded: 2026-01-01T10:00:02Z
+tokens:
+  input: 5
+  cacheRead: 0
+  cacheWrite: 0
+  output: 1
+";
+
+#[test]
+fn a_totals_file_loft_yard_upgrade_rewrites_reaches_yard_server_and_a_second_run_puts_nothing() {
+    let server = YardServer::accepting();
+    let variables = connected(&server.url());
+    let yard = Yard::new();
+    yard.write("s1", crate::common::yard::ASK, &[]);
+    let folder = yard.folder(BRANCH).join("tokens");
+    fs::create_dir_all(&folder).unwrap();
+    fs::write(folder.join("s2.yaml"), OLDER_TOTALS).unwrap();
+    let upgraded = run(&yard, &["upgrade"], &variables);
+    assert_eq!(upgraded.status.code(), Some(0));
+    assert_eq!(keys(&yard).len(), 1, "the rewritten totals file");
+    assert_eq!(run(&yard, &["upgrade"], &variables).status.code(), Some(0));
+    assert_eq!(keys(&yard).len(), 1, "a second run rewrites nothing");
+    flush(&yard, &variables);
+    let stored = server.records();
+    let tokens = sessions_of(&stored)[0];
+    assert_eq!(
+        (&tokens["kind"], &tokens["session"]),
+        (&json!("tokens"), &json!("s2"))
+    );
+    assert_eq!(tokens["version"]["contents"]["format"], "yardtokens/2");
+}
