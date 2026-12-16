@@ -3,6 +3,11 @@
 //! branch the merge brought in, in its last stage, after its close. It is refused on another
 //! branch, for Yard Log the base branch does not hold, and for Yard Log that holds such a publish
 //! already; a refusal changes no file.
+//!
+//! The base branch is the one Yard Log's root records, or the local branch that stands for it:
+//! the one that tracks it, or, where the branch run on tracks none, the one it names on a remote,
+//! as `origin/develop` names `develop`. Where the tree holds the base branch's own Yard Log too,
+//! the base branch that one records is taken as well, along the stack of branches.
 
 use std::path::Path;
 
@@ -11,7 +16,7 @@ use yardlog::input::LoftRequest;
 use yardlog::record::body::{Loft, View};
 use yardlog::write::published::Unpublished;
 use yardlog_store::git::YardGit;
-use yardlog_store::{Held, Place};
+use yardlog_store::{Held, Place, YardStore, YardStoreError};
 
 use crate::finish::Finished;
 use crate::yard::args::PublishedArgs;
@@ -53,31 +58,29 @@ fn attempt(dir: &Path, args: PublishedArgs) -> Result<Value, Failure> {
     let named = args.branch;
     let branch = Branch::at(git, place.on(&named), args.beyond)?;
     let held = branch.store.read()?;
-    // The base branch is the one the named Yard Log records; a tree that holds none of it has
-    // none to name.
-    let base = match &held {
-        Held::Log(log) => Some(log.root.base.clone()),
-        Held::Newer(_) => branch
-            .store
-            .read_partial()?
-            .map(|partial| partial.log.root.base),
-        Held::Absent => None,
-    };
-    let looked_for = match &base {
-        Some(base) => format!("run on {on}, the base branch {base}, for the Yard Log of {named}"),
-        None => format!("run on {on}, for the Yard Log of {named}"),
-    };
     let absent = || {
-        let message = format!("the base branch holds no such Yard Log: {looked_for}");
+        let message = format!(
+            "the base branch holds no such Yard Log: this ran on {on}, whose tree holds no Yard Log of {named}"
+        );
         failure::error("absent", &message)
     };
-    let Some(base) = base else {
+    // The base branch is the one the named Yard Log records; a tree that holds none of it has
+    // none to name.
+    let Some(base) = recorded_base(&branch.store, &held)? else {
         return Err(refused(&branch, &held, absent()));
     };
     if on != base {
-        let message = format!("a publish is recorded on the base branch only: {looked_for}");
-        let error = failure::error("not-base", &message);
-        return Err(refused(&branch, &Held::Absent, error));
+        let run_on = RunOn {
+            git: &branch.git,
+            dir: &dir,
+            upstream: branch.git.upstream(&dir, &on)?,
+            branch: &on,
+        };
+        let (reached, followed) = run_on.along_the_stack(&place, &named, base.clone())?;
+        if !reached {
+            let error = run_on.not_base(&named, &followed);
+            return Err(refused(&branch, &Held::Absent, error));
+        }
     }
     let views = Views {
         tree: &dir,
@@ -99,6 +102,95 @@ fn attempt(dir: &Path, args: PublishedArgs) -> Result<Value, Failure> {
             Ok(fields)
         }
         Err(error) => Err(refused(&branch, &branch.store.read()?, error)),
+    }
+}
+
+/// The base branch that the Yard Log `store` holds records, as it is `held`; none where the tree
+/// holds none of it.
+fn recorded_base(store: &YardStore, held: &Held) -> Result<Option<String>, Failure> {
+    Ok(match held {
+        Held::Log(log) => Some(log.root.base.clone()),
+        Held::Newer(_) => store.read_partial()?.map(|partial| partial.log.root.base),
+        Held::Absent => None,
+    })
+}
+
+/// The branch a publish runs on, and the branch it tracks as its upstream.
+struct RunOn<'a> {
+    git: &'a YardGit,
+    dir: &'a Path,
+    branch: &'a str,
+    upstream: Option<String>,
+}
+
+impl RunOn<'_> {
+    /// Whether the branch stands for `base`, a base branch a Yard Log records: it is `base`, or
+    /// it tracks `base`; or, tracking none, `base` names it on a remote that git's configuration
+    /// names, as `origin/develop` names `develop`.
+    fn stands_for(&self, base: &str) -> Result<bool, Failure> {
+        if base == self.branch {
+            return Ok(true);
+        }
+        if let Some(upstream) = &self.upstream {
+            return Ok(base == upstream);
+        }
+        let remote = base
+            .strip_suffix(self.branch)
+            .and_then(|rest| rest.strip_suffix('/'));
+        match remote {
+            Some(remote) if !remote.is_empty() => Ok(self.git.is_remote(self.dir, remote)?),
+            _ => Ok(false),
+        }
+    }
+
+    /// The base branches followed from `base`, the one the Yard Log of `named` records, along
+    /// the stack, and whether the branch stands for the last of them: each next one is the base
+    /// branch that the tree's Yard Log of the one before records. The stack ends where the tree
+    /// holds no Yard Log of a base branch, and where one leads back to a Yard Log followed.
+    fn along_the_stack(
+        &self,
+        place: &Place,
+        named: &str,
+        base: String,
+    ) -> Result<(bool, Vec<String>), Failure> {
+        let mut followed = vec![base];
+        loop {
+            let last = followed.last().map_or("", String::as_str);
+            if self.stands_for(last)? {
+                return Ok((true, followed));
+            }
+            let next = match YardStore::new(place.on(last)) {
+                Ok(store) => recorded_base(&store, &store.read()?)?,
+                // A base branch that names no folder of Yard Log has no Yard Log in the tree.
+                Err(YardStoreError::Branch(_)) => None,
+                Err(error) => return Err(error.into()),
+            };
+            match next {
+                Some(next) if next != named && !followed.contains(&next) => followed.push(next),
+                _ => return Ok((false, followed)),
+            }
+        }
+    }
+
+    /// The error of a publish refused since the branch stands for none of the base branches
+    /// `followed` from the one the Yard Log of `named` records.
+    fn not_base(&self, named: &str, followed: &[String]) -> Value {
+        let on = self.branch;
+        let tracks = (self.upstream.as_ref())
+            .map(|upstream| format!(", which tracks {upstream}"))
+            .unwrap_or_default();
+        let (recorded, along) = followed
+            .split_first()
+            .map_or(("", &[][..]), |(first, rest)| (first.as_str(), rest));
+        let along = if along.is_empty() {
+            String::new()
+        } else {
+            format!(", followed along the stack to {}", along.join(", then "))
+        };
+        let message = format!(
+            "a publish is recorded on the base branch only: this ran on {on}{tracks}, while the Yard Log of {named} records the base branch {recorded}{along}; run it on a base branch or on a branch that tracks one"
+        );
+        failure::error("not-base", &message)
     }
 }
 

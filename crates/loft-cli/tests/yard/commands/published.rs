@@ -1,9 +1,54 @@
 //! `loft yard published` as a process: on the base branch, the `publish` view recorded in the
 //! Yard Log the merge brought in, in its last stage, after its close; refused on another branch,
-//! for Yard Log the base branch does not hold, and a second time, changing no file.
+//! for Yard Log the base branch does not hold, and a second time, changing no file. The base
+//! branch is also taken through the local branch that stands for it, and along a stack of
+//! branches whose Yard Logs the tree holds.
+
+use software_plant::GitScenario;
 
 use crate::common::snapshot::snapshot;
-use crate::common::yard::{BRANCH, Yard, block, document, merged, on_head as on};
+use crate::common::yard::{ASK, BRANCH, Yard, block, document, merged, on_head as on};
+
+/// The address of the remote `origin`, which no call reaches.
+const ORIGIN: &str = "https://example.com/shelf.git";
+
+/// The feature branch [`BRANCH`] is cut from where the two are stacked.
+const PARENT: &str = "feat/parent";
+
+/// Opens the Yard Log of the branch `git` is on as session `session`, with `extra` arguments to
+/// its first write, and closes it.
+fn closed(yard: &mut Yard, git: GitScenario, session: &str, extra: &[&str]) {
+    yard.git = git;
+    yard.write(session, ASK, extra);
+    yard.run(&["close", "--session", session]);
+}
+
+/// The Reading List's tree with the closed Yard Log of [`BRANCH`], opened with the base branch
+/// `base`, now on the branch `git` gives.
+fn merged_into(base: &str, git: GitScenario) -> Yard {
+    let mut yard = Yard::with_spec();
+    closed(&mut yard, on(BRANCH), "s1", &["--base", base]);
+    yard.git = git;
+    yard
+}
+
+/// The Reading List's tree with the closed Yard Logs of [`PARENT`], opened with `parent` as its
+/// first write's extra arguments, and of [`BRANCH`], cut from it, now on the branch `git` gives.
+fn stacked(parent: &[&str], git: GitScenario) -> Yard {
+    let mut yard = Yard::with_spec();
+    closed(&mut yard, on(PARENT), "s1", parent);
+    closed(&mut yard, on(BRANCH).cut_from(PARENT), "s3", &[]);
+    yard.git = git;
+    yard
+}
+
+/// The message of a refusal, after asserting that it is the refusal of a branch other than the
+/// base branch.
+fn not_base(code: Option<i32>, refused: &serde_json::Value) -> String {
+    assert_eq!(code, Some(1), "{refused}");
+    assert_eq!(refused["errors"][0]["kind"], "not-base", "{refused}");
+    refused["errors"][0]["message"].as_str().unwrap().to_owned()
+}
 
 fn published(yard: &Yard, branch: &str) -> (Option<i32>, serde_json::Value) {
     let output = yard.run(&[
@@ -81,6 +126,116 @@ fn a_publish_for_yard_log_the_base_branch_does_not_hold_is_refused() {
     assert_eq!(refused["errors"][0]["kind"], "absent");
     let message = refused["errors"][0]["message"].as_str().unwrap();
     assert!(message.contains("feat/none"), "{message}");
+    assert!(snapshot(&yard.scratch.0) == before, "a file changed");
+}
+
+#[test]
+fn a_branch_whose_upstream_is_the_recorded_base_branch_takes_the_publish_whatever_its_name() {
+    for local in ["develop", "dev"] {
+        let yard = merged_into(
+            "origin/develop",
+            on(local).tracking(local, "origin/develop"),
+        );
+        let (code, recorded) = published(&yard, BRANCH);
+        assert_eq!(code, Some(0), "{local}: {recorded}");
+        assert_eq!(recorded["block"]["id"], "published", "{local}");
+    }
+}
+
+#[test]
+fn a_branch_whose_upstream_is_another_branch_is_refused_naming_that_upstream() {
+    let git = on("develop")
+        .tracking("develop", "upstream/develop")
+        .with_config("remote.origin.url", ORIGIN);
+    let yard = merged_into("origin/develop", git);
+    let before = snapshot(&yard.scratch.0);
+    let (code, refused) = published(&yard, BRANCH);
+    let message = not_base(code, &refused);
+    for name in ["develop", "upstream/develop", "origin/develop", BRANCH] {
+        assert!(message.contains(name), "{name}: {message}");
+    }
+    assert!(snapshot(&yard.scratch.0) == before, "a file changed");
+}
+
+#[test]
+fn a_branch_that_tracks_nothing_takes_the_publish_for_its_name_on_a_remote_git_names() {
+    let git = on("develop").with_config("remote.origin.url", ORIGIN);
+    let yard = merged_into("origin/develop", git);
+    let (code, recorded) = published(&yard, BRANCH);
+    assert_eq!(code, Some(0), "{recorded}");
+    assert_eq!(recorded["block"]["id"], "published");
+}
+
+#[test]
+fn a_branch_that_tracks_nothing_is_refused_where_no_remote_git_names_has_the_base_branch() {
+    let cases = [
+        // `team` is no remote, though the base branch ends in the branch's name.
+        (
+            "team/develop",
+            on("develop").with_config("remote.origin.url", ORIGIN),
+        ),
+        // git's configuration names no remote at all.
+        ("origin/develop", on("develop")),
+    ];
+    for (base, git) in cases {
+        let yard = merged_into(base, git);
+        let before = snapshot(&yard.scratch.0);
+        let (code, refused) = published(&yard, BRANCH);
+        let message = not_base(code, &refused);
+        assert!(message.contains(base), "{message}");
+        assert!(
+            snapshot(&yard.scratch.0) == before,
+            "{base}: a file changed"
+        );
+    }
+}
+
+#[test]
+fn a_branch_cut_from_a_feature_branch_takes_its_publish_where_both_were_merged() {
+    let mut yard = stacked(&[], on("develop"));
+    let (code, recorded) = published(&yard, BRANCH);
+    assert_eq!(code, Some(0), "{recorded}");
+    assert_eq!(recorded["branch"], BRANCH);
+    yard.git = on(BRANCH);
+    let read = yard.read("s3", &[]);
+    assert_eq!(read["yardLog"]["base"], PARENT);
+    let body = &block(&read, "published")["version"]["body"];
+    assert_eq!(body["view"], "publish");
+    assert_eq!(body["recorded"]["branch"], "develop");
+}
+
+#[test]
+fn a_base_branch_along_the_stack_is_taken_through_the_branch_that_tracks_it() {
+    let git = on("dev").tracking("dev", "origin/develop");
+    let yard = stacked(&["--base", "origin/develop"], git);
+    let (code, recorded) = published(&yard, BRANCH);
+    assert_eq!(code, Some(0), "{recorded}");
+    assert_eq!(recorded["block"]["id"], "published");
+}
+
+#[test]
+fn a_branch_the_stack_does_not_reach_is_refused_naming_the_branches_followed() {
+    let yard = stacked(&[], on("feat/other"));
+    let (code, refused) = published(&yard, BRANCH);
+    let message = not_base(code, &refused);
+    for name in ["feat/other", PARENT, "develop", BRANCH] {
+        assert!(message.contains(name), "{name}: {message}");
+    }
+}
+
+#[test]
+fn base_branches_that_lead_back_to_a_followed_yard_log_end_the_search_and_are_refused() {
+    let mut yard = Yard::with_spec();
+    closed(&mut yard, on(PARENT), "s1", &["--base", BRANCH]);
+    closed(&mut yard, on(BRANCH), "s3", &["--base", PARENT]);
+    yard.git = on("develop");
+    let before = snapshot(&yard.scratch.0);
+    let (code, refused) = published(&yard, BRANCH);
+    let message = not_base(code, &refused);
+    // The search ends at the first Yard Log it would follow again: each branch is named once.
+    for name in [PARENT, BRANCH] {
+        assert_eq!(message.matches(name).count(), 1, "{name}: {message}");
+    }
     assert!(snapshot(&yard.scratch.0) == before, "a file changed");
 }
 

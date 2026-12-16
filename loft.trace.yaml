@@ -30645,6 +30645,48 @@ links:
       - file: "crates/loft-cli/tests/yard/commands/published.rs"
         name: "yard_log_reads_as_closed_as_before_with_the_publish_after_its_close"
         body: 9c4ac5a3bf8678c5765b804a4967f8347327206359fd6fcc32a752f4ba628a21
+  - node: 01a27ee1-3167-7444-87cd-4c0a4b32e554
+    reviewed: e48ed100490f9e9add9314fe9bc11f20dff601b7e8fc419a1a68ae5989be7c7c
+    tests:
+      - file: "crates/loft-cli/tests/yard/commands/published.rs"
+        name: "a_branch_whose_upstream_is_the_recorded_base_branch_takes_the_publish_whatever_its_name"
+        body: 8e8b08a4c7d86e0284f6fd20898152e6bd10c05ed5ffb080f7ab00d32c937130
+  - node: 01a27ee1-3167-7444-87cd-4c0b8b02356c
+    reviewed: 2d035f14b3e9ab11bc7c9ff2b36c9707ca385b2537b716f019a733a7a8083e96
+    tests:
+      - file: "crates/loft-cli/tests/yard/commands/published.rs"
+        name: "a_branch_whose_upstream_is_another_branch_is_refused_naming_that_upstream"
+        body: 2ce3b68961431e655014214080bfc2c9579190b86c458d5bd4f740edf33a4169
+  - node: 01a27ee1-3167-7444-87cd-4c0c59104e70
+    reviewed: a98137297e9971cebd125a29aa774e09f50d4716dcbf2d679ab6725b1ddd6361
+    tests:
+      - file: "crates/loft-cli/tests/yard/commands/published.rs"
+        name: "a_branch_that_tracks_nothing_takes_the_publish_for_its_name_on_a_remote_git_names"
+        body: 037f157119a2882adf65448e130432a50bec17a237c2c272dde64256a549230c
+  - node: 01a27ee1-3167-7444-87cd-4c0de61b5eba
+    reviewed: 300b3a0dac1eba7453b7b63ca8ee7b66b198464ec8cf564b69f7af8c8269b8e5
+    tests:
+      - file: "crates/loft-cli/tests/yard/commands/published.rs"
+        name: "a_branch_that_tracks_nothing_is_refused_where_no_remote_git_names_has_the_base_branch"
+        body: 2751ea801e1e76cbbce243c1b1b4745c8c7e88049fe1630ccbb47be286ba9817
+  - node: 01a27ee1-3167-7444-87cd-4c0f149c4e53
+    reviewed: 04765cb805d721bc2e0e19c4949c139641598fc82256899834f011a39f2622f1
+    tests:
+      - file: "crates/loft-cli/tests/yard/commands/published.rs"
+        name: "a_branch_cut_from_a_feature_branch_takes_its_publish_where_both_were_merged"
+        body: e735d24f513208339d5daf84972d0548c65d04d6646f74bf32fc2bdd2e4aa0b3
+  - node: 01a27ee1-3167-7444-87cd-4c10d0d3f458
+    reviewed: 27c109877185c5fa6829aa33f0ee666b90aca6e5a59e10822937a63b42e65ea6
+    tests:
+      - file: "crates/loft-cli/tests/yard/commands/published.rs"
+        name: "a_base_branch_along_the_stack_is_taken_through_the_branch_that_tracks_it"
+        body: 57102932e87b070e4ed48fe057e84777f67a202149b0b6af2eb8e65598ecd874
+  - node: 01a27ee1-3167-7444-87cd-4c11a57ef43c
+    reviewed: 2f660c6741122565dad42f5bd55f110591f63e962808baa208c0fdc6b61154cb
+    tests:
+      - file: "crates/loft-cli/tests/yard/commands/published.rs"
+        name: "base_branches_that_lead_back_to_a_followed_yard_log_end_the_search_and_are_refused"
+        body: 59f5170154a850e247cfb1ddbe958941b2b4a752f6e45b013ccb77d9fe7c6380
   - node: 01a1646f-546e-76cb-8b4f-f25fcf790ee1
     reviewed: 95dab0dbfac115a9f7e0acfa39011bc8e5b1b2c685cebbeb58b3a6cfeb92b188
     tests:
@@ -30666,6 +30708,15 @@ links:
       - file: "crates/loft-cli/tests/yard/commands/published.rs"
         name: "a_publish_for_yard_log_the_base_branch_does_not_hold_is_refused"
         body: 17c00d065b5b7bd3731bfc3f3c96a040cc9d55fda04dfbb9b1e266cb407b49f4
+      - file: "crates/loft-cli/tests/yard/commands/published.rs"
+        name: "a_branch_the_stack_does_not_reach_is_refused_naming_the_branches_followed"
+        body: aff73009655559a390c38cafd28a5e6de0f39c3ed4b37109ca05006ef1fb5a7d
+  - node: 01a27ee1-3167-7444-87cd-4c12fa0fe90d
+    reviewed: a27910c51fcf3866c08cb97629fa7f502191dd8c89577dfade8841dc553e0354
+    tests:
+      - file: "crates/loft-cli/tests/yard/commands/published.rs"
+        name: "a_branch_whose_upstream_is_another_branch_is_refused_naming_that_upstream"
+        body: 2ce3b68961431e655014214080bfc2c9579190b86c458d5bd4f740edf33a4169
   - node: 01a1646f-546e-76cb-8b4f-f26345298538
     reviewed: 6a5285d0744b53a6d070c49d2262aa4141bd8adb964bd26d9f4e3035321d26ad
     tests:
