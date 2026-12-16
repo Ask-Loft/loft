@@ -152,46 +152,29 @@ fn the_plugin_steps_run_in_a_focused_run_only_when_a_changed_path_lies_under_the
 }
 
 #[test]
-fn the_unused_exports_step_runs_in_a_focused_run_only_when_the_rust_code_changed() {
-    let runs = |name: &str, paths: &[&str]| {
-        focused(name, paths)
-            .0
-            .iter()
-            .any(|command| command.contains("plant-unused-exports"))
-    };
-    assert!(!runs(
-        "exports-docs",
-        &["docs/commands.md", "spec/loftspec.yaml"]
-    ));
-    for (name, path) in [
-        ("exports-crates", "crates/yardlog/src/lib.rs"),
-        ("exports-manifest", "Cargo.toml"),
-        ("exports-lock", "Cargo.lock"),
-        ("exports-toolchain", "rust-toolchain.toml"),
+fn the_unused_exports_and_docs_steps_run_in_a_focused_run_only_when_the_rust_code_changed() {
+    for (step, command) in [
+        ("exports", "cargo run -q -p plant-unused-exports"),
+        ("docs", "cargo doc"),
     ] {
-        assert!(runs(name, &[path]), "{path}");
-    }
-}
-
-#[test]
-fn the_docs_step_runs_in_a_focused_run_only_when_the_rust_code_changed() {
-    let runs = |name: &str, paths: &[&str]| {
-        focused(name, paths)
-            .0
-            .iter()
-            .any(|command| command.starts_with("cargo doc"))
-    };
-    assert!(!runs(
-        "docs-docs",
-        &["docs/commands.md", "spec/loftspec.yaml"]
-    ));
-    for (name, path) in [
-        ("docs-crates", "crates/loftspec/src/lib.rs"),
-        ("docs-manifest", "Cargo.toml"),
-        ("docs-lock", "Cargo.lock"),
-        ("docs-toolchain", "rust-toolchain.toml"),
-    ] {
-        assert!(runs(name, &[path]), "{path}");
+        let runs = |name: &str, paths: &[&str]| {
+            focused(&format!("{step}-{name}"), paths)
+                .0
+                .iter()
+                .any(|run| run.starts_with(command))
+        };
+        assert!(
+            !runs("docs", &["docs/commands.md", "spec/loftspec.yaml"]),
+            "{step}"
+        );
+        for (name, path) in [
+            ("crates", "crates/yardlog/src/lib.rs"),
+            ("manifest", "Cargo.toml"),
+            ("lock", "Cargo.lock"),
+            ("toolchain", "rust-toolchain.toml"),
+        ] {
+            assert!(runs(name, &[path]), "{step}: {path}");
+        }
     }
 }
 

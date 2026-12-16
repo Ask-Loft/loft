@@ -10,6 +10,7 @@
 use std::fs;
 
 use loftspec::base::content::prose::label_spans;
+use loftspec::base::text::code_spans;
 use loftspec::codec;
 use loftspec::identity::Label;
 use loftspec::ids::ElementId;
@@ -18,48 +19,45 @@ use loftspec::model::document::Document;
 use loftspec::model::index::Index;
 use loftspec_store::{DocumentStore, FileStore};
 
-use crate::common::help::{commands_in, help};
+use crate::common::help::every_help;
 use crate::common::{crate_sources, reading_list, shown, workspace};
 
-/// The labels of this document that each line cites outside code spans, in order, as its
-/// number, the line and the label. A code span may run on from one line into the next; a line
-/// that is `None`, as code is between comments, or that holds nothing but its comment marker, as
-/// between paragraphs, ends any span still open.
+/// The labels of this document that `lines` cite outside code spans, in order, as the number of
+/// the line each stands on, that line and the label. Code spans are read as the Format reads them,
+/// over a paragraph: the lines up to a line that is `None`, as code is between comments, or that
+/// holds nothing but its comment marker, so that a span may run on from one line into the next.
 fn cited<'a>(lines: impl IntoIterator<Item = Option<&'a str>>) -> Vec<(usize, &'a str, Label)> {
-    let mut inside = false;
     let mut found = Vec::new();
-    for (number, line) in (1..).zip(lines) {
-        let Some(line) = line.filter(|line| !line.trim().trim_matches(['/', '!']).is_empty())
-        else {
-            inside = false;
-            continue;
-        };
-        let segments: Vec<&str> = line.split('`').collect();
-        let prose = segments.iter().skip(usize::from(inside)).step_by(2);
-        found.extend(
-            prose
-                .flat_map(|segment| label_spans(segment))
-                .filter(|span| !span.qualified && span.handle.is_none())
-                .map(|span| (number, line, span.label)),
-        );
-        inside ^= segments.len().is_multiple_of(2);
+    let mut paragraph: Vec<(usize, &str)> = Vec::new();
+    for (number, line) in (1..).zip(lines.into_iter().chain([None])) {
+        match line.filter(|line| !line.trim().trim_matches(['/', '!']).is_empty()) {
+            Some(line) => paragraph.push((number, line)),
+            None => found.extend(cited_in(&std::mem::take(&mut paragraph))),
+        }
     }
     found
 }
 
-/// The help text of `loft` and of every command beneath it that a help lists, by its command.
-fn every_help() -> Vec<(String, String)> {
-    let mut pending = vec![Vec::<String>::new()];
-    let mut helps = Vec::new();
-    while let Some(command) = pending.pop() {
-        let text = help(&command);
-        for name in commands_in(&text) {
-            pending.push(command.iter().cloned().chain([name]).collect());
-        }
-        let shown = std::iter::once("loft").chain(command.iter().map(String::as_str));
-        helps.push((shown.collect::<Vec<_>>().join(" "), text));
+/// The labels one paragraph of numbered lines cites outside its code spans.
+fn cited_in<'a>(paragraph: &[(usize, &'a str)]) -> Vec<(usize, &'a str, Label)> {
+    let text = paragraph
+        .iter()
+        .map(|(_, line)| *line)
+        .collect::<Vec<_>>()
+        .join("\n");
+    let mut prose = text.clone().into_bytes();
+    for span in code_spans(&text) {
+        prose[span].fill(b' ');
     }
-    helps
+    let prose = String::from_utf8_lossy(&prose);
+    label_spans(&prose)
+        .into_iter()
+        .filter(|span| !span.qualified && span.handle.is_none())
+        .map(|span| {
+            let (number, line) = paragraph[text[..span.range.start].matches('\n').count()];
+            (number, line, span.label)
+        })
+        .collect()
 }
 
 #[test]
@@ -86,13 +84,22 @@ fn a_label_is_cited_only_in_prose_outside_code_spans() {
         Some("RQ-993 `opens"),
         None,
         Some("RQ-992 after code."),
+        Some("It's `x, RQ-991 after a backtick nothing closes."),
+        None,
+        Some("``a`b RQ-990`` in a double span."),
     ];
     let found: Vec<(usize, String)> = cited(lines)
         .into_iter()
         .map(|(number, _, label)| (number, label.to_string()))
         .collect();
-    let expected = [(1, "RQ-136"), (4, "RQ-994"), (6, "RQ-993"), (8, "RQ-992")]
-        .map(|(number, label)| (number, label.to_owned()));
+    let expected = [
+        (1, "RQ-136"),
+        (4, "RQ-994"),
+        (6, "RQ-993"),
+        (8, "RQ-992"),
+        (9, "RQ-991"),
+    ]
+    .map(|(number, label)| (number, label.to_owned()));
     assert_eq!(found, expected);
 }
 
@@ -112,11 +119,9 @@ fn refusal(label: Label, document: &Document, index: &Index) -> Option<&'static 
         .decisions
         .iter()
         .find(|decision| decision.id == id)?;
-    matches!(
-        decision.state.kind(),
-        StateKind::Rejected | StateKind::Superseded | StateKind::Retired
-    )
-    .then_some("names a decision that no longer holds")
+    let kind = decision.state.kind();
+    (kind.is_settled() || kind == StateKind::Rejected)
+        .then_some("names a decision that no longer holds")
 }
 
 /// Each citation of `text`'s comments that `document` refuses, as `file:line: label why`.
@@ -171,9 +176,7 @@ fn a_comment_citing_what_the_tree_no_longer_holds_is_refused() {
     let removed = decision_at(&document, "ADR-3");
     document.decisions.remove(removed);
     let text = "/// Meets ADR-1.\n// See ADR-2.\nlet adr = \"RQ-999\";\n    // ADR-3 went.\n\
-                // RQ-999 never was.\n//! `RQ-998`, D-9/RQ-997 and other:RQ-996\n\
-                /// A `wrapped\n/// RQ-995` span, then RQ-994.\n///\n/// RQ-993 `opens\n\
-                let a = 1;\n// RQ-992 ends it.\n";
+                // RQ-999 never was.\n";
     let index = Index::build(&document).0;
     assert_eq!(
         refused("a.rs", text, &document, &index),
@@ -181,9 +184,6 @@ fn a_comment_citing_what_the_tree_no_longer_holds_is_refused() {
             "a.rs:2: ADR-2 names a decision that no longer holds",
             "a.rs:4: ADR-3 names what spec/ no longer holds",
             "a.rs:5: RQ-999 names nothing spec/ binds",
-            "a.rs:8: RQ-994 names nothing spec/ binds",
-            "a.rs:10: RQ-993 names nothing spec/ binds",
-            "a.rs:12: RQ-992 names nothing spec/ binds",
         ]
     );
 }

@@ -1,5 +1,5 @@
-//! The subcommands `loft --help`, `loft import --help` and `loft yard --help` list, which the
-//! tests that hold every command to a rule read.
+//! The subcommands `loft --help`, `loft import --help` and `loft yard --help` list, and the help
+//! of every command, which the tests that hold every command to a rule read.
 
 use std::ffi::OsStr;
 use std::process::Command;
@@ -33,8 +33,23 @@ fn listed(command: &[&str]) -> Vec<String> {
     commands_in(&help(command))
 }
 
+/// The help text of `loft` and of every command beneath it that a help lists, by its command.
+pub fn every_help() -> Vec<(String, String)> {
+    let mut pending = vec![Vec::<String>::new()];
+    let mut helps = Vec::new();
+    while let Some(command) = pending.pop() {
+        let text = help(&command);
+        for name in commands_in(&text) {
+            pending.push(command.iter().cloned().chain([name]).collect());
+        }
+        let shown = std::iter::once("loft").chain(command.iter().map(String::as_str));
+        helps.push((shown.collect::<Vec<_>>().join(" "), text));
+    }
+    helps
+}
+
 /// What `loft <command> --help` prints.
-pub fn help<S: AsRef<OsStr>>(command: &[S]) -> String {
+fn help<S: AsRef<OsStr>>(command: &[S]) -> String {
     let output = Command::new(env!("CARGO_BIN_EXE_loft"))
         .args(command)
         .arg("--help")
@@ -44,7 +59,7 @@ pub fn help<S: AsRef<OsStr>>(command: &[S]) -> String {
 }
 
 /// The commands a help lists under `Commands:`, without `help`.
-pub fn commands_in(help: &str) -> Vec<String> {
+fn commands_in(help: &str) -> Vec<String> {
     help.lines()
         .skip_while(|line| !line.starts_with("Commands:"))
         .skip(1)

@@ -45,7 +45,8 @@ fn is_token_character(character: char) -> bool {
 /// The byte range of each code span in `text`, its backticks included, as a Markdown reader reads
 /// it: a run of backticks opens a span that the next run of the same length closes, and a run
 /// nothing closes is literal.
-pub(crate) fn code_spans(text: &str) -> Vec<Range<usize>> {
+#[must_use]
+pub fn code_spans(text: &str) -> Vec<Range<usize>> {
     let run = |from: usize| {
         text[from..]
             .bytes()
