@@ -27,13 +27,13 @@ requirements:
       - key: 01a24043-6b89-71c6-bc34-9e4a5ed23a2b
         name: "At Order, the brief gives the Assembly's name as the request the work starts from."
       - key: 01a24043-6b89-71c6-bc34-9e4b60274fb7
-        name: "At Specify, the brief gives the intent as the person agreed it: the version of the intent that passed the gate intent agreed."
+        name: "At Specify, the brief gives the intent as the person agreed it, with the number and the reason of each point and what the work leaves out: the version of the intent that passed the gate intent agreed."
       - key: 01a24043-6b89-71c6-bc34-9e4cc3b79034
         name: "At Build, the brief gives the spec diff the person approved, as it was pinned, in place of the intent's text: its state root, its commit, and each node and decision it adds, changes or removes, with its kind, label and name."
       - key: 01a24043-6b89-71c6-bc34-9e4d842ba14b
         name: "At QA, the brief gives the spec diff the person approved, each task done at Build with the commit that completed it, and each check declared at Build or QA."
       - key: 01a24f6a-e303-72f9-9f43-a87b659a7a20
-        name: "Where the spec diff the person approved changes nothing, the brief at Build and at QA says so and gives the version of the `approval` the person approved, which names what of the specification the work builds on."
+        name: "Where the spec diff the person approved changes nothing, the brief at Build and at QA says so and gives the answer the person approved, which names what of the specification the work builds on, or the words of an `approval` with no answer."
       - key: 01a24043-6b89-71c6-bc34-9e4e91cc9323
         name: "At Ship, the brief gives QA's proof, each criterion of it and whether it passes, and, for each check declared at QA, its last run in the last cycle of QA with its exit code."
       - key: 01a27844-0bbb-7733-8ca3-a17646dc6c09
