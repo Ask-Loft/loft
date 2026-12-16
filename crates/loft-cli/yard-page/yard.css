@@ -476,14 +476,25 @@ button { font: inherit; }
 
 /* An Assembly: its head's facts, its line drawn as a rail of stations and gates, and the record
    of the station picked below the line. */
-.assembly-head .label { margin-right: 10px; font-family: var(--mono); color: var(--muted); font-weight: 500; }
-.assembly-head .summary { display: flex; flex-wrap: wrap; gap: 2px 12px; }
-.assembly-head .short-key { font-family: var(--mono); font-size: 13px; color: var(--muted); }
-.kicker .base { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+.assembly-head { gap: 4px; }
+.assembly-head .telling { position: relative; }
+.assembly-head .icon { width: 16px; height: 16px; stroke-width: 1.25; color: var(--muted); }
+.assembly-kicker { display: flex; font-size: 14px; line-height: 20px; color: var(--ink); }
+.assembly-path { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.path-part { display: inline-flex; align-items: center; gap: 6px; }
+.path-code { font-family: var(--mono); font-size: 13px; font-weight: 500; }
+.path-step { color: var(--rail); }
+.assembly-times { display: flex; flex-wrap: wrap; gap: 2px 18px; margin-top: 2px; font-size: 14px; line-height: 20px; color: var(--body); font-variant-numeric: tabular-nums; }
+.assembly-start, .assembly-ship { display: inline-flex; align-items: center; gap: 6px; }
+.assembly-ship .icon { color: var(--ink); }
+/* What a part of the head gives floats beneath it while the pointer rests on it or it has the focus. */
+.head-tip { display: none; position: absolute; top: calc(100% + 6px); left: 0; z-index: 30; gap: 2px; width: max-content; max-width: min(420px, calc(100vw - 32px)); padding: 6px 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); box-shadow: var(--float); font-size: 12px; line-height: 18px; overflow-wrap: anywhere; }
+.telling:is(:hover, :focus-visible) > .head-tip { display: grid; }
+/* One part tells at a time: the one pointed at before the one with the focus. */
+.assembly-head:has(.telling:hover) .telling:not(:hover) > .head-tip { display: none; }
 .assembly-ending { max-width: 75ch; margin-top: 6px; padding: 8px 12px; border-left: 3px solid var(--rail); background: var(--surface-2); font-size: 14px; }
 .assembly-ending.is-paused { border-color: var(--wait); }
 .assembly-ending.is-dropped { border-color: var(--drop); }
-.assembly-ending.is-shipped { border-color: var(--done); }
 .assembly-controls { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin-top: 8px; }
 .assembly-controls .hold-note { flex-basis: 100%; margin: 0; font-size: 13px; color: var(--muted); }
 .assembly-controls .continue-row { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-width: 0; }
