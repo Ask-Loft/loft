@@ -14,8 +14,12 @@ requirements:
     criteria:
       - key: 01a23bef-c2ad-71e0-9353-cd5773075287
         name: "The breakdown by station gives each cycle of a station apart, beneath the station's sum."
+      - key: 01a27d4d-a8b1-761d-bf3f-c369702cfcfb
+        name: "A cycle has in the costs the number it has in its station's record, though an earlier cycle of the station has no counted request."
       - key: 01a23bef-c2ad-71e0-9353-cd586c696d84
         name: "The breakdown by gate gives each version of a block sent for approval with what it took, beneath the sum of what reaching the gate took, rejected versions included."
+      - key: 01a27d4d-a8b1-761d-bf3f-c36abd70efbc
+        name: "A version the agent rewrote before it sent the block counts toward the version sent: an intent rewritten once and then sent reads in the costs as version 2, with the verdict on it."
       - key: 01a23bef-c2ad-71e0-9353-cd5956f5c74a
         name: "The breakdown by spec node gives each node of the spec diff that a task serves, by its label where it has one, and says that a node's tokens are shared with the other nodes its tasks serve, so the nodes' sums are not added up."
       - key: 01a279d6-a630-754b-bfcc-f55d77538afa

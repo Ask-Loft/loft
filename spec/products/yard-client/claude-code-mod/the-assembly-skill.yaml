@@ -87,6 +87,8 @@ requirements:
         name: "The skill says to record each decision the agent takes alone as the agent's, with the spec nodes it bears on."
       - key: 01a23bef-c2ac-7592-a205-ee98bf2d7f58
         name: "The skill says to declare each command that checks the work as a check of the stage before running it."
+      - key: 01a27d57-d8c9-7727-bbfa-ac48920dc3d9
+        name: "The skill says how to run a declared check so that its run is recorded: as declared, in the foreground and last in its call, and through a pipe only after `set -o pipefail`."
       - key: 01a240b6-ef91-72c5-9f86-d8890c9c9d5d
         name: "The skill says that once every task of the plan is done and the findings of Build's review are fixed, the agent marks the Build stage done and makes the QA stage active without asking the person, since no gate stands between Build and QA."
   - key: 01a27439-f153-762e-8648-55469b422449

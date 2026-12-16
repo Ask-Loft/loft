@@ -35,8 +35,10 @@ requirements:
     statement:
       form: ubiquitous
       system: "Yard Client"
-      shall: "say of an Assembly that it is paused while a pause of it is open, that it waits on the person while a submission of a stage of its station is open, and that it is at work otherwise."
+      shall: "say of an Assembly that it is paused while a pause of it is open, that it waits on the person while a submission of any of its stages is open, and that it is at work otherwise."
     criteria:
+      - key: 01a27d4d-a8af-76ae-a05d-b35030da9cd0
+        name: "An Assembly at QA whose ship request, a block of a stage of Ship, waits on the person reads as waiting on the person."
       - key: 01a23be7-429d-77c1-ae82-146394380a22
         name: "An Assembly whose open submission asks two questions and one approval waits on the person for three answers."
       - key: 01a23be7-429d-77c1-ae82-1464fa955cb7
@@ -96,6 +98,8 @@ requirements:
         name: "Making a stage of Build, QA or Ship active before the gate spec approved passes is refused."
       - key: 01a23be7-429d-77c1-ae82-146c653c5c7a
         name: "Making a stage of QA or Ship active before the gate plan approved passes is refused."
+      - key: 01a27d4d-a8b0-754c-a82e-f11917c4b043
+        name: "A stage of a later station that a return left active is refused as one made active is, when the agent writes it again as active: the stage of QA of an Assembly sent back to Build moves it nowhere before the gate plan approved passes again."
       - key: 01a23be7-429d-77c1-ae82-146db7a9e5c6
         name: "No file is changed."
   - key: 01a278f2-4c35-7293-b39e-098d18a9a542

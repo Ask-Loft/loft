@@ -85,3 +85,5 @@ requirements:
         name: "A task made done by `loft yard task`, or by an adapter that mirrors the agent's own list, records that commit as one made done by `loft yard write` does."
       - key: 01a23be9-04b6-7011-83c3-f8305efd67eb
         name: "A task's tokens are those of the requests its agent made while the task was active."
+      - key: 01a27d4d-a8b0-754c-a82e-f1238a61077a
+        name: "An active task with no assignee is worked by the agent that made it active, whichever agent writes it again while it is active: that agent's requests count toward it, and that agent alone is held to it as its one active task."

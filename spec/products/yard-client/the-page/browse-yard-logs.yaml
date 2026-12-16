@@ -346,7 +346,7 @@ requirements:
       - key: 01a1690b-2c9b-7594-809f-4a8ed8751bc7
         name: "A stage the person folded takes its default again once its status changes: open while active, folded otherwise."
       - key: 01a1690b-2c9b-7594-809f-4a8fd5152b89
-        name: "The browser keeps a fold only while it differs from its default, and only while its block is in its Yard Log."
+        name: "The browser keeps a fold only while it differs from its default or is a task of Build's record, and only while its block is in its Yard Log."
       - key: 01a25566-9f8b-7584-9812-a5fb1034c123
         name: "The folds of the stations and cycles of an Assembly that the person left are kept while another is shown, and drawn so again once the person comes back to it."
       - key: 01a1690b-2c9b-7594-809f-4a9086940336
@@ -370,6 +370,8 @@ requirements:
         name: "A task of Build's record that the page opened because it was active folds once it is done, dropped or open again."
       - key: 01a279d0-cced-70e8-9b95-cf4185a0708f
         name: "A task of Build's record that the person opened before it was active stays open once it is done."
+      - key: 01a27d4d-a8b1-761d-bf3f-c36382a275ce
+        name: "A task of Build's record that the person folded while it was active and then opened again stays open once it is done."
   - key: 01a1646f-546d-7042-befd-eb2eef98b18f
     statement:
       form: ubiquitous

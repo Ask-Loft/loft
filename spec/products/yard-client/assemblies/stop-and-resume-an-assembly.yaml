@@ -66,6 +66,8 @@ requirements:
         name: "Once an agent is heard on the Assembly again, Yard Log records the pause by an interruption with its start, its end and the session that resumed it."
       - key: 01a23be9-04b6-7011-83c3-f81c15ce0bc9
         name: "An Assembly that waits on the person is not read as interrupted."
+      - key: 01a27d4d-a8b0-754c-a82e-f11c7ffa4cc4
+        name: "An Assembly whose base branch holds its Yard Log is shipped, so a session heard on it later records no interruption."
       - key: 01a23da4-e4df-70ac-ab2e-02722498a02a
         name: "The agents of an Assembly are the sessions whose Acts its Yard Log holds, each heard when its session was last heard, a subagent through its session."
   - key: 01a23be9-04b6-7011-83c3-f81df31e6de1

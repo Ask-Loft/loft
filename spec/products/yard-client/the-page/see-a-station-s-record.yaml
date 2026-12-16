@@ -93,6 +93,10 @@ requirements:
         name: "Each decision shows who took it, the person or the agent with its model, and the spec nodes it bears on, by their labels where they have them."
       - key: 01a23bef-c2ad-71e0-9353-cd4f4231e213
         name: "Each version of a block sent for approval shows who approved or rejected it, when, and a rejection's reason."
+      - key: 01a27d4d-a8b1-761d-bf3f-c364e9bff4d1
+        name: "The record of a station the Assembly has not reached says so, and shows the blocks already written in the station's stages, such as the ship request and the delivery steps that QA writes for Ship."
+      - key: 01a27d4d-a8b1-761d-bf3f-c365d8ea35d6
+        name: "A station's first cycle shows the blocks written in the station's stages before it began, so that a delivery step written at QA stands in Ship's record before and after it is started."
   - key: 01a2377e-15f0-72f6-894d-85c8f6e9c14d
     statement:
       form: ubiquitous
@@ -160,6 +164,8 @@ requirements:
         name: "Rejecting a block in the Assembly's record puts in place of its bar the field for the reason, the station the rejection sends the Assembly to, the control that sends the rejection and the control that cancels it, which puts the bar back."
       - key: 01a273af-d52f-7445-9c91-f42504ea1906
         name: "The reason typed and not sent is kept in this browser and shown again when the rejection is opened again."
+      - key: 01a27d4d-a8b1-761d-bf3f-c366d45a2827
+        name: "An approval given from the bar after a rejection was canceled sends no reason, though one was typed."
   - key: 01a273af-d52f-7445-9c91-f4265017a476
     statement:
       form: state_driven
@@ -169,6 +175,8 @@ requirements:
     criteria:
       - key: 01a273af-d52f-7445-9c91-f427c434614c
         name: "The intent and the spec diff above the record, the plan in Build's record and the ship request in Ship's record each end, while it waits on the person, in a bar with the control that approves it and the control that opens its rejection."
+      - key: 01a27d4d-a8b1-761d-bf3f-c3678cf3132e
+        name: "A ship request sent while the Assembly is at QA is decided in Ship's record, before Ship is reached."
       - key: 01a273af-d52f-7445-9c91-f4281229218e
         name: "A block sent for approval among a station's blocks, other than those, ends in the same bar where the station's record shows it."
       - key: 01a273af-d52f-7445-9c91-f42980ad7fc0
