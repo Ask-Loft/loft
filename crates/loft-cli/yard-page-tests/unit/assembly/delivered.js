@@ -308,9 +308,23 @@ export function delivered() {
       },
     },
   };
-  const sent = { key: key(), agent: MAIN, state: 'answered', blocks: [made.intent.key], changes: [{ what: 'sent', act: act('10:20', 4) }, { what: 'answered', act: act('10:30', 5, PERSON) }] };
+  const submission = (block, hhmm, revision, answered) => ({
+    key: key(),
+    agent: MAIN,
+    state: 'answered',
+    blocks: [block.key],
+    changes: [{ what: 'sent', act: act(hhmm, revision) }, { what: 'answered', act: act(...answered, PERSON) }],
+  });
+  const sent = submission(made.intent, '10:20', 4, ['10:30', 5]);
   const shown = log([order, specify, build, check, shipping], {
-    sent: [sent],
+    sent: [
+      submission(made.intent, '10:05', 2, ['10:10', 3]),
+      sent,
+      submission(made.spec, '10:55', 10, ['11:00', 11]),
+      submission(made.spec, '11:50', 30, ['11:55', 31]),
+      submission(made.plan, '11:58', 32, ['12:00', 33]),
+      submission(ship, '13:58', 55, ['14:00', 56]),
+    ],
     tokenSums: tokenSums({ ...made, order }, sent),
     consultationSums: {
       stages: [{ stage: specify.key, counts: { specReads: 3, codeReads: 5, otherReads: 0, loftReads: 2, specEdits: 1, codeEdits: 0 }, estimate: {}, codeEditsBeforeSpec: 0 }],
@@ -319,6 +333,24 @@ export function delivered() {
   });
   shown.yardLog = { ...shown.yardLog, format: 'yardlog/3', base: 'develop', branch: 'feat/shelf', assembly };
   return { log: shown, assembly, blocks: { ...made, ...qa, ship }, stages: { order, specify, build, check, shipping } };
+}
+
+/**
+ * The same Assembly before Ship is reached, at work at QA's second cycle, with a delivery step
+ * that QA wrote in Ship's stage, the block `pushing`.
+ */
+export function atQa() {
+  const made = delivered();
+  const { assembly, stages } = made;
+  const pushing = versioned('task', 'pushing', [['13:55', 54, { title: 'Open the pull request', state: 'open', serves: [] }]]);
+  stages.shipping.blocks.push(pushing);
+  stages.shipping.version.body.status = 'planned';
+  assembly.cycles = assembly.cycles.slice(0, -1);
+  delete assembly.cycles.at(-1).end;
+  Object.assign(assembly, { station: 'qa', cycle: 'c8', state: 'at work', pulls: [], published: false });
+  delete assembly.merged;
+  delete assembly.label;
+  return { ...made, blocks: { ...made.blocks, pushing } };
 }
 
 /** The context an Assembly's view is drawn in, recording what its controls ask for. */

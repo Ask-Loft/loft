@@ -11,8 +11,8 @@
 import { h } from '../dom.js';
 import { count, hostName, when } from '../format.js';
 import { stationTitles } from './assembly.js';
-import { blocksByKey, decidedVersions } from '../activity/yard-log.js';
-import { gatedBlock, nodesOf } from './records.js';
+import { blocksByKey } from '../activity/yard-log.js';
+import { gatedBlock, nodesOf, versionsSent } from './records.js';
 import { COUNTERS, any } from '../activity/token-counts.js';
 import { agentName, breakdowns, sessionName, spentBefore, totals } from '../activity/tokens.js';
 import { elsewhere, taskSteps } from './build/steps.js';
@@ -42,37 +42,50 @@ function byStation(sums, assembly, picked) {
     const its = (assembly.cycles ?? []).filter((/** @type {any} */ cycle) => cycle.station === station.station);
     return [
       [titles.get(station.station) ?? station.station, station.tokens],
-      ...its
-        .filter((/** @type {any} */ cycle) => cycles.has(cycle.key))
-        .map((/** @type {any} */ cycle, /** @type {number} */ index) => [
-          h('span', { id: `costs-cycle-${cycle.key}` }, `Cycle ${index + 1}, from ${when(cycle.started.at)}`),
-          cycles.get(cycle.key),
-          cycle.key === picked ? 'within is-picked' : 'within',
-        ]),
+      // Each keeps its number in the station's record, though one before it has no counted request.
+      ...its.flatMap((/** @type {any} */ cycle, /** @type {number} */ index) =>
+        cycles.has(cycle.key)
+          ? [[
+              h('span', { id: `costs-cycle-${cycle.key}` }, `Cycle ${index + 1}, from ${when(cycle.started.at)}`),
+              cycles.get(cycle.key),
+              cycle.key === picked ? 'within is-picked' : 'within',
+            ]]
+          : [],
+      ),
     ];
   });
 }
 
 /**
- * By gate, each gate's sum with each round beneath it, as the version of its block the round
- * closed as and that version's verdict; then the requests under no gate.
+ * What a round of `gate` came to, the first numbered 1: the version of its block sent, with the
+ * verdict on it, or the version that is not sent yet.
+ * @param {any} log
+ * @param {string} gate
+ * @param {number} round
+ */
+function roundWords(log, gate, round) {
+  const sent = versionsSent(log, gate);
+  const closed = sent[round - 1];
+  if (closed) {
+    const verdict = closed.decided?.verdict;
+    return `Version ${closed.number}, ${verdict ?? 'not decided'}`;
+  }
+  const next = Math.max(gatedBlock(log, gate)?.version.number ?? 1, (sent.at(-1)?.number ?? 0) + 1);
+  return `Version ${next}, not sent yet`;
+}
+
+/**
+ * By gate, each gate's sum with each round beneath it, then the requests under no gate.
  * @param {any} log
  * @param {any} sums
  */
 function byGate(log, sums) {
-  const rows = (sums.gates ?? []).flatMap((/** @type {any} */ gate) => {
-    const block = gatedBlock(log, gate.gate);
-    const verdicts = new Map(block ? decidedVersions(block).map(({ version, decided }) => [version.number, decided]) : []);
-    const rounds = (sums.rounds ?? []).filter((/** @type {any} */ round) => round.gate === gate.gate);
-    return [
-      [h('span', { class: 'gate-id' }, gate.gate), gate.tokens],
-      ...rounds.map((/** @type {any} */ round) => {
-        const decided = verdicts.get(round.round);
-        const word = decided ? (decided.verdict === 'approved' ? ', approved' : ', rejected') : verdicts.has(round.round) ? ', not decided' : ', not sent yet';
-        return [`Version ${round.round}${word}`, round.tokens, 'within'];
-      }),
-    ];
-  });
+  const rows = (sums.gates ?? []).flatMap((/** @type {any} */ gate) => [
+    [h('span', { class: 'gate-id' }, gate.gate), gate.tokens],
+    ...(sums.rounds ?? [])
+      .filter((/** @type {any} */ round) => round.gate === gate.gate)
+      .map((/** @type {any} */ round) => [roundWords(log, gate.gate, round.round), round.tokens, 'within']),
+  ]);
   if (sums.noGate && any(sums.noGate)) rows.push([h('span', { class: 'no-stage' }, 'Under no gate'), sums.noGate]);
   return rows;
 }

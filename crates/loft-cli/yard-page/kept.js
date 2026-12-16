@@ -22,6 +22,7 @@ const WAIT = 150;
 /**
  * @typedef {{ value: any, basis?: string }} Entry
  * @typedef {{ at: number, folds: Record<string, Entry>, gantt?: { left: number, top: number } }} Kept
+ * @typedef {{ path: string | null, open: boolean, basis?: string, yields?: boolean }} Fold
  */
 
 /** @type {Record<string, Kept> | null} */
@@ -37,7 +38,7 @@ let pending = null;
 /**
  * The folds of the current draw: each `<details>`, and each button that opens and folds what it
  * controls, as its `aria-expanded` says.
- * @type {Map<HTMLElement, { path: string, open: boolean, basis: string }>}
+ * @type {Map<HTMLElement, Fold & { path: string }>}
  */
 const drawn = new Map();
 /** The paths of the folds the last draw of the Yard Log drawn left open on the screen. */
@@ -77,13 +78,22 @@ function save() {
   if (!pending) pending = setTimeout(flush, WAIT);
 }
 
+/**
+ * Keeps how `node` stands where it is not as it was drawn, which is the person's act: a browser
+ * also tells of each fold drawn open. One that yields, opened by the person, is kept though its
+ * default is open too, since that default folds later.
+ * @param {HTMLElement} node
+ */
+function keep(node) {
+  const fold = drawn.get(node);
+  const open = isOpen(node);
+  if (!fold || get(fold.path, fold.open, fold.basis) === open) return;
+  set(fold.path, open, fold.yields && open ? false : fold.open, fold.basis);
+}
+
 // Native toggle events are deferred: navigation or another draw can arrive before them.
 function captureFolds() {
-  for (const [node, fold] of drawn) {
-    if (node.isConnected && get(fold.path, fold.open, fold.basis) !== isOpen(node)) {
-      set(fold.path, isOpen(node), fold.open, fold.basis);
-    }
-  }
+  for (const node of drawn.keys()) if (node.isConnected) keep(node);
 }
 
 /** Writes what changed now, over what another tab wrote of the other Yard Logs. */
@@ -206,10 +216,10 @@ export function opened(path, open, basis = '') {
  * Takes `node`, drawn for the fold at `path`, among the folds of this draw, whose state the next
  * draw reads.
  * @param {HTMLElement} node
- * @param {{ path: string, open: boolean, basis?: string }} fold
+ * @param {Fold & { path: string }} fold
  */
-export function track(node, { path, open, basis = '' }) {
-  drawn.set(node, { path, open, basis });
+export function track(node, fold) {
+  drawn.set(node, fold);
 }
 
 /**
@@ -226,31 +236,23 @@ export function close(...paths) {
  * A `<details>` open as the person left it at `path`, or as `open` says, keeping each toggle.
  * Without a path it is kept nowhere. One that `yields` folds once `open` no longer holds, though
  * the last draw left it open, unless the person opened it.
- * @param {{ path: string | null, open: boolean, basis?: string, yields?: boolean }} fold
+ * @param {Fold} fold
  * @param {Record<string, any>} attributes
  * @param {...any} children
  */
 export function details(fold, attributes, ...children) {
-  const { path, open, basis = '', yields = false } = fold;
-  const draw = yields ? get : opened;
+  const { path, open, basis } = fold;
+  const draw = fold.yields ? get : opened;
   const node = /** @type {HTMLDetailsElement} */ (h(
     'details',
     {
       ...attributes,
       open: path ? draw(path, open, basis) : open,
-      ontoggle: path
-        ? (/** @type {Event} */ event) => {
-            const node = /** @type {HTMLDetailsElement} */ (event.currentTarget);
-            // A browser also tells of a fold drawn open, which is no act of the person's: it must
-            // not make a fold that yields forget that they had opened it.
-            if (yields && get(path, open, basis) === node.open) return;
-            if (drawn.has(node)) set(path, node.open, open, basis);
-          }
-        : null,
+      ontoggle: path ? (/** @type {Event} */ event) => keep(/** @type {HTMLElement} */ (event.currentTarget)) : null,
     },
     ...children,
   ));
-  if (path) track(node, { path, open, basis });
+  if (path) track(node, { ...fold, path });
   return node;
 }
 

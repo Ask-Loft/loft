@@ -10,7 +10,7 @@ import { afterEach, beforeEach, test } from 'node:test';
 import * as kept from '../../../yard-page/kept.js';
 import * as prefs from '../../../yard-page/prefs.js';
 import { openWaiting, waitingModal } from '../../../yard-page/activity/waiting.js';
-import { T, delivered, view } from './delivered.js';
+import { T, atQa, delivered, view } from './delivered.js';
 import { open } from '../fixtures.js';
 
 /** @type {any[]} */
@@ -120,6 +120,33 @@ test('a rejection is not sent without its reason, and is sent with the station p
   /** @type {HTMLElement} */ (drawn(made, 'build').querySelector(`#here-approve-${plan.id}`)).click();
   await settled();
   assert.deepEqual(posted.map((each) => each.body.answers), [[{ block: plan.key, verdict: 'approved' }]]);
+});
+
+test('an approval given from the bar after a rejection was canceled sends no reason, though one was typed', async () => {
+  const made = delivered();
+  const plan = made.blocks.plan;
+  waitOn(made, plan, T('11:58'));
+  const shown = drawn(made, 'build');
+  /** @type {HTMLElement} */ (shown.querySelector(`#here-reject-${plan.id}`)).click();
+  const reason = /** @type {HTMLTextAreaElement} */ (shown.querySelector(`#here-reason-${plan.id}`));
+  reason.value = 'Split the import';
+  reason.dispatchEvent(new Event('input'));
+  /** @type {HTMLElement} */ (shown.querySelector(`#here-cancel-${plan.id}`)).click();
+  /** @type {HTMLElement} */ (shown.querySelector(`#here-approve-${plan.id}`)).click();
+  await settled();
+  assert.deepEqual(posted.map((each) => each.body.answers), [[{ block: plan.key, verdict: 'approved' }]]);
+});
+
+test("a ship request sent while the Assembly is at QA is decided in Ship's record, before Ship is reached", async () => {
+  const made = atQa();
+  const ship = made.blocks.ship;
+  waitOn(made, ship, T('13:58'));
+  const record = drawn(made, 'ship').querySelector('.station-record');
+  assert.equal(record.querySelector('.unreached').textContent, 'Not reached yet.');
+  assert.match(record.querySelector('.ship-request h3').textContent, /Ship the shelf$/);
+  /** @type {HTMLElement} */ (record.querySelector(`#here-approve-${ship.id}`)).click();
+  await settled();
+  assert.deepEqual(posted.map((each) => each.body.answers), [[{ block: ship.key, verdict: 'approved' }]]);
 });
 
 test("an approval sent among a station's blocks that serves no gate ends its card in the same bar", () => {
