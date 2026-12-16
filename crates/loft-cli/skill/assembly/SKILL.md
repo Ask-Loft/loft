@@ -67,8 +67,8 @@ nothing. Write each with what it needs the first time:
 
 | What you write | What it is refused without |
 | --- | --- |
-| The intent: an `approval` of `order` | The `gate` `intent-agreed`, and its `markdown`. |
-| The spec diff: an `approval` of `specify` | The `gate` `spec-approved`, its `markdown`, and before it in its stage a `spec-change` view of the tree's state root. |
+| The intent: an `approval` of `order` | The `gate` `intent-agreed`, its `markdown`, and `aims` with at least one `aim`. Each aim and each thing in `leavesOut` gives its `because`. |
+| The spec diff: an `approval` of `specify` | The `gate` `spec-approved`, `answers` with one entry for each point of the intent, a decision behind each node that meets no point, and before it in its stage a `spec-change` view of the tree's state root. Its `markdown` is refused. |
 | The plan: the `plan` of `build` | The `gate` `plan-approved`, its `markdown`, and a task of `build` that is open and names what it `serves`, in the same batch or before it. |
 | The ship request: an `approval` of `ship` | The `gate` `ship-approved`, its `markdown`, a check declared at QA, every check passing at its last run in this visit to QA, a `trace` view recorded in this visit, and no open issue. |
 | A `task` of `build` | `serves`, the keys of the spec nodes it serves. A task of another station may leave it out. |
@@ -102,26 +102,59 @@ the prose it replaces. Draw whatever has one of these shapes in a `mermaid` bloc
 | Who calls whom, in what order | `sequenceDiagram` |
 | Cases, options, or before and after, compared | a Markdown table |
 
-- Draw in the intent, the approval of the spec diff, the plan and the ship request wherever they
-  describe such a shape, and in a question's `context` where the choice turns on one. In the plan,
+- Draw in the intent, the plan and the ship request wherever they describe such a shape, and in a question's `context` where the choice turns on one. In the plan,
   draw the order of the tasks and which of them run in parallel.
-- Open with one or two sentences that say what the person decides, then the diagram. Write nothing
-  the diagram already says: keep the words to the reasons, the limits and what is left out.
+- Put the diagram right after the opening words. Write nothing the diagram already says: keep the
+  words to the reasons, the limits and what is left out.
 - Give one diagram one subject and at most about twelve boxes, named in the words of the
   specification. Mark in it what is new or changed.
 - Work with none of these shapes, such as a reworded message, needs no diagram.
 
 ## Order
 
-At Order you learn what the work is and why. Change nothing under `spec/`.
+At Order you learn what the work is and why, and write the intent. Change nothing under `spec/`.
 
+- Record the person's request first, as a `note` of the `order` stage titled "The request", in
+  their own words and nothing else.
 - Study the code and the specification before you ask, so that you ask only what they leave
   open.
 - Ask each question of Order as a `question` of the `order` stage.
-- Write the intent from the discussion: what the work is and why, with a diagram of each state, flow
-  and structure it describes. Send it as the `approval` of the `order` stage that serves the gate
+- Settle why the work is wanted before how it is done. Where the person named no problem, or not
+  what the problem costs the product's users, ask them, with the reasons you think likely as the
+  options: each a whole reason they could take as it stands.
+- A reason only you have given, in a note, a mock-up or an option, is a guess until the person
+  confirms it: to pick an option confirms the choice, not your reason for it. Confirm all such
+  reasons in one `question`, its `context` a table of each aim, and each thing left out, beside the
+  reason you propose, so that the person takes them all or corrects any.
+- Once nothing is open, send the intent as the `approval` of the `order` stage that serves the gate
   `intent-agreed`.
 - An agreed intent changes only once the person sends the Assembly back to Order.
+
+### The intent
+
+The specification, the build and the checks are later held to the intent, so it says what the work
+must achieve and not how the product achieves it:
+
+- Its `markdown` says why the work is done: the problem, who has it, and what they can do or see
+  once it is solved. Open with it, in at most 60 words, in the present tense, as things stand before
+  the work. A sentence that says only what is built does not belong there.
+- `aims` holds what the work achieves, each `aim` with its `because`. Write each aim so that looking
+  at the finished work tells whether it is met: "no longer looks like X" and "half as bright as
+  now" do not. Name every choice the person made, in the words they chose it by, and no detail they
+  did not choose.
+- A `because` says in at most 20 words why the problem is not solved without the aim. Where the
+  person, asked for the reason, gave none but that they prefer it, write "The person's choice." An
+  aim whose reason nobody can give does not belong in the intent.
+- `keeps` holds what a reader could fear the work changes and it must not, a list with one sentence
+  for each.
+- `leavesOut` holds what a reader could expect of the work and it does not do: each `what` with its
+  `because`.
+
+`loft` numbers the aims and then what the work keeps, and Specify answers each by its number.
+
+Write the intent, and Specify's answer to it, for a reader who comes to the work a year from now and
+knows nothing of how they were written. Write about the product and its users: tell no history of the
+work, such as what was rejected or reworded, say no word to the reader and name no next step.
 
 ## Specify
 
@@ -131,19 +164,52 @@ the `yard` skill's spec gate, with what the line adds:
 - Find the blast radius before you write the change: name the existing nodes the work changes or
   removes, and each decision it supersedes or retires.
 - Ask each corner case as a `question` of the `specify` stage, and record each decision with the
-  spec nodes it bears on, in its `bearsOn`.
-- Once the change passes the checks, record the `spec-change` view at the tree's state root, and
-  then send the spec diff as the `approval` of the `specify` stage that serves the gate
+  spec nodes it bears on, in its `bearsOn`. A case in which a point of the intent would not hold,
+  such as a link shared before the change, is never yours to decide.
+- Hold the change against the intent before you send it, point by point: against its words, against
+  an aim's reason, and against what must stay. Where `spec/` would let the finished work meet the
+  words and miss the reason, or does not state something the intent asks for, it has a gap: close
+  it in `spec/`, or ask the person. Never only mention it.
+- Once the change passes the checks, record the `spec-change` view at the tree's state root, with no
+  `note`, and then send the spec diff as the `approval` of the `specify` stage that serves the gate
   `spec-approved`, right after the view. An approval of `spec-approved` with no `spec-change` view
   of the tree's state root before it in its stage is refused.
 - Where the specification already holds what the agreed intent asks for, change nothing under
   `spec/`, and still record the `spec-change` view and send the `approval` that serves
-  `spec-approved`. Say in its `markdown` that the specification already holds the intent, naming
-  each node that holds it by its label and name, so that the person approves what the work builds
-  on. Build and QA read that approval as the spec diff.
+  `spec-approved`. Name in its answer the nodes that hold each point, so that the person approves
+  what the work builds on. Build and QA read that approval as the spec diff.
 - Change `spec/` only at Specify. Once the Assembly is past it, an edit or a commit that touches
   `spec/` is refused, however strict the repository's guards are; a change the specification
   still needs takes the person sending the Assembly back to Specify.
+
+### The answer to the intent
+
+Send the spec diff with its answer to the intent, and no `markdown`. The page already shows every
+node the change touches with its words, what the change reaches, the decisions and the earlier
+versions. Only the answer says which node meets which point:
+
+```json
+{"id": "spec", "kind": "approval", "stage": "specify", "gate": "spec-approved",
+ "title": "Share a shelf by a link",
+ "answers": [{"to": 1, "metBy": ["<key>", "<key>"]},
+             {"to": 2, "metBy": ["<key>"], "because": "The link opens it read-only."},
+             {"to": 3, "because": "The specification states no page it leaves alone."}],
+ "open": [{"what": "The length of a link.", "because": "It is chosen against real links."}]}
+```
+
+- Give each point of the intent one entry, by its number in `to`, and name in `metBy` the keys of the
+  nodes that meet it. Name a Requirement where all its criteria serve the point, and the criteria
+  otherwise. A node you name stands for all beneath it, and one node may meet several points.
+- Name a node the change leaves as it is only where the point would not be met without it, as for
+  what the work keeps. Where no node states a point, leave `metBy` out and say in `because` why.
+- Give a `because` beside nodes only where their words do not show how they meet the point.
+- Record the decision behind each node that no point asks for, with the node in its `bearsOn`:
+  `loft` finds those nodes, refuses the spec diff while one has no decision, and the page shows each
+  beside its decision. The decision's `consequence` opens with what the choice does for the users.
+  Record none that only repeats what a criterion says.
+- Name in `open` at most three things the change leaves open on purpose: each one the person could
+  reject the finished work over, and none that the intent leaves out.
+- Write each `because` in at most 20 words that do not restate the nodes' own.
 
 ## Build
 

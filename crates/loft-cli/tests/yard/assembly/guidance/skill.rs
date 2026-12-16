@@ -8,8 +8,8 @@ use super::super::skill::says;
 fn the_assembly_skill_lists_for_each_gate_s_block_its_gate_its_text_and_what_stands_before_it_is_sent()
  {
     says(&[
-        "| The intent: an `approval` of `order` | The `gate` `intent-agreed`, and its `markdown`. |",
-        "| The spec diff: an `approval` of `specify` | The `gate` `spec-approved`, its `markdown`, and before it in its stage a `spec-change` view of the tree's state root. |",
+        "| The intent: an `approval` of `order` | The `gate` `intent-agreed`, its `markdown`, and `aims` with at least one `aim`. Each aim and each thing in `leavesOut` gives its `because`. |",
+        "| The spec diff: an `approval` of `specify` | The `gate` `spec-approved`, `answers` with one entry for each point of the intent, a decision behind each node that meets no point, and before it in its stage a `spec-change` view of the tree's state root. Its `markdown` is refused. |",
         "| The plan: the `plan` of `build` | The `gate` `plan-approved`, its `markdown`, and a task of `build` that is open and names what it `serves`, in the same batch or before it. |",
         "| The ship request: an `approval` of `ship` | The `gate` `ship-approved`, its `markdown`, a check declared at QA, every check passing at its last run in this visit to QA, a `trace` view recorded in this visit, and no open issue. |",
     ]);
@@ -63,17 +63,17 @@ fn the_assembly_skill_names_the_diagram_for_each_shape_and_a_table_for_what_is_c
 #[test]
 fn the_assembly_skill_asks_for_diagrams_in_all_that_it_sends_the_person() {
     says(&[
-        "Draw in the intent, the approval of the spec diff, the plan and the ship request wherever they",
+        "Draw in the intent, the plan and the ship request wherever they describe such a shape",
         "in a question's `context` where the choice turns on one",
     ]);
 }
 
 #[test]
-fn the_assembly_skill_tells_the_agent_to_open_with_the_decision_then_the_diagram_and_repeat_nothing()
+fn the_assembly_skill_tells_the_agent_to_put_the_diagram_after_the_opening_words_and_repeat_nothing()
  {
     says(&[
-        "Open with one or two sentences that say what the person decides, then the diagram.",
-        "Write nothing\n  the diagram already says",
+        "Put the diagram right after the opening words.",
+        "Write nothing the diagram already says",
     ]);
 }
 
