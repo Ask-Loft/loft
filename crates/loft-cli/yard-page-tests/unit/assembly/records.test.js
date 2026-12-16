@@ -17,7 +17,7 @@ import { begin } from '../../../yard-page/answers/question-form.js';
 import { waitingModal } from '../../../yard-page/activity/waiting.js';
 import * as modal from '../../../yard-page/shell/modal.js';
 import { assemblyHead } from '../../../yard-page/assembly/head/head.js';
-import { T, atQa, delivered, drawing, returnFold, view } from './delivered.js';
+import { NODES, T, atQa, delivered, drawing, returnFold, view } from './delivered.js';
 import { EXPLORE, MAIN, open } from '../fixtures.js';
 
 const css = readFileSync(new URL('../../../yard-page/yard.css', import.meta.url), 'utf8');
@@ -148,10 +148,10 @@ test('a decided intent or spec diff shows a header line of its title, its state,
     assert.ok(card.querySelector('.document-whole').hasAttribute('inert'));
   }
   assert.match(intent.querySelector('.document-head').textContent, /^The intentAgreed .*Ada Reader/);
-  assert.match(diff.querySelector('.document-head').textContent, /^The spec diffApproved .*Ada Reader/);
+  assert.match(diff.querySelector('.document-head').textContent, /^SpecificationApproved .*Ada Reader/);
 });
 
-test('the control is a chevron that turns over, its words, Show the whole intent or Show the whole spec diff, and then Show only its opening, given on hover and to a reader', () => {
+test('the control is a chevron that turns over, its words, Show the whole intent or Show the whole specification, and then Show only its opening, given on hover and to a reader', () => {
   const made = delivered();
   const says = (card) => {
     const toggle = card.querySelector('.document-toggle');
@@ -160,7 +160,7 @@ test('the control is a chevron that turns over, its words, Show the whole intent
     return toggle.title;
   };
   const [intent, diff] = documentsOf(drawn(made, 'build'));
-  assert.deepEqual([intent, diff].map(says), ['Show the whole intent', 'Show the whole spec diff']);
+  assert.deepEqual([intent, diff].map(says), ['Show the whole intent', 'Show the whole specification']);
   showWhole(intent);
   assert.equal(says(intent), 'Show only its opening');
   assert.match(css, /\.document-toggle\[aria-expanded="true"\] \.icon \{ transform: rotate\(180deg\); \}/);
@@ -196,26 +196,43 @@ test('each pick folds both documents to their openings again, whichever of them 
   assert.deepEqual(whole(documentsOf(drawn(made, 'build'))), [false, false]);
 });
 
-test('the spec diff shows the nodes it adds, changes and removes by kind and label, and the number of each kind', () => {
-  const made = delivered();
-  const diff = view(made).shown.querySelector('.document.spec-diff');
-  assert.match(diff.querySelector('.loft-view--spec-change .change-tree li').textContent, /added criterion .*no label yet\s+An import keeps empty shelves\./, 'the pinned version of the view');
+test('the spec diff gives the numbers of nodes it adds, changes and removes once, in all and for each kind', () => {
+  const diff = view(delivered()).shown.querySelector('.document.spec-diff');
   assert.deepEqual([...diff.querySelectorAll('.spec-tally > .tally')].map((mark) => mark.textContent), ['3 new: 1 feature, 2 criteria', '1 changed: 1 criterion', '1 removed: 1 criterion']);
-  assert.ok(!diff.querySelector('.spec-legend, .loft-view .base'), 'given once, and not again by the view');
-  assert.equal(diff.querySelector('.change-tree > summary').textContent, 'Every change, node by node');
+  assert.ok(!diff.querySelector('.spec-legend, .base'), 'and not again');
 });
 
-test('the spec diff shows its blast radius apart: what of the base it changes or removes, each decision it supersedes with its successor, and each it retires', () => {
+test('the functional changes stand apart: each approved node the spec diff changes or removes, each decision it supersedes with its successor, and each it retires', () => {
   const made = delivered();
-  const radius = view(made).shown.querySelector('.document.spec-diff .blast-radius');
-  assert.deepEqual([...radius.querySelectorAll('h4')].map((title) => title.textContent), ['Changes', 'Removes', 'Supersedes', 'Retires']);
-  const [changes, removes, supersedes, retires] = radius.querySelectorAll('.radius-group');
-  assert.match(changes.textContent, /criterion AC-7 Books list by title\./);
-  assert.match(removes.textContent, /criterion AC-8 Books list by author\./);
-  assert.match(supersedes.textContent, /ADR-2 Keep shelves on a server, superseded by .*Keep the shelf locally/);
-  assert.match(retires.textContent, /decision ADR-3 Sync nightly/);
+  const touched = () => view(made).shown.querySelector('.document.spec-diff .touched');
+  const said = (node) => touched().querySelector(`[data-key="${node}"]`).textContent;
+  assert.equal(touched().querySelector('h3').textContent, 'Functional Changes');
+  assert.deepEqual([...touched().querySelectorAll('h4')].map((title) => title.textContent), ['Decisions', 'Other nodes']);
+  assert.match(said('n-old'), /^AC-7\s*Books list by title\.$/);
+  assert.match(said('n-gone'), /^AC-8\s*removed\s*Books list by author\.$/);
+  assert.match(said('d-old'), /^ADR-2\s*superseded\s*Keep shelves on a server\s*Superseded by .*Keep the shelf locally$/);
+  assert.match(said('d-ret'), /^ADR-3\s*retired\s*Sync nightly$/);
   made.assembly.specDiff.blastRadius = { changed: [], removed: [], superseded: [], retired: [] };
-  assert.equal(view(made).shown.querySelector('.blast-radius').textContent, 'It changes nothing the base revision holds.');
+  assert.equal(touched().querySelector('p').textContent, 'It changes nothing that is already approved.');
+});
+
+test('a node the functional changes hold stands under its Feature and its Requirement, which carry no mark', () => {
+  const made = delivered();
+  const { feature, requirement } = NODES;
+  made.assembly.nodes = [...made.assembly.nodes, { key: 'fg', kind: 'feature_group', label: 'FG-2', name: 'Shelves', parent: null }, { key: 'n-old', kind: 'criterion', label: 'AC-7', name: 'Books list by title.', parent: requirement.key }];
+  made.assembly.nodes = made.assembly.nodes.map((node) => (node.key === feature.key ? { ...node, parent: 'fg' } : node));
+  made.assembly.specDiff.blastRadius = { changed: [{ key: 'n-old', kind: 'criterion', label: 'AC-7', name: 'Books list by title.' }], removed: [], superseded: [], retired: [] };
+  const group = view(made).shown.querySelector('.document.spec-diff .touched-group');
+  const heads = [group.querySelector('h4'), group.querySelector('.touched-head')];
+  assert.match(heads[0].textContent, /^F-9\s*Keep a shelf\s*Shelves$/, 'the Feature, with what it lies in');
+  assert.match(heads[1].textContent, /^RQ-30\s*The shelf keeps what is imported\.$/);
+  assert.ok(heads.every((head) => head.querySelector('.is-context') && !head.querySelector('.chip')));
+  assert.equal(group.querySelector('.touched-part > .node-list > li').dataset.key, 'n-old');
+});
+
+test('the parts of the specification are panels, each headed by its title', () => {
+  const panels = [...view(delivered()).shown.querySelectorAll('.document.spec-diff .document-whole > .spec-panel')];
+  assert.deepEqual(panels.map((panel) => panel.querySelector('header > h3, :scope > summary').textContent), ['Scope', 'Functional Changes', '1 earlier version of the specification']);
 });
 
 test('a spec diff sent and not decided offers the control to approve or reject it', () => {
@@ -287,7 +304,7 @@ test('a spec diff rejected and sent again as another block stays among the earli
   stage.blocks.push(again);
   waitOn(made, again, T('12:10'));
   const earlier = view(made).shown.querySelector('.document.spec-diff details.earlier-versions');
-  assert.equal(earlier.querySelector('summary').textContent, '2 earlier versions of the spec diff');
+  assert.equal(earlier.querySelector('summary').textContent, '2 earlier versions of the specification');
   const [last, first] = earlier.querySelectorAll('li');
   assert.match(last.textContent, /^Version 2, sent .*: Rejected by Ada Reader, /);
   assert.equal(last.querySelector('q').textContent, reason);
@@ -807,7 +824,7 @@ test('each version of a block sent for approval shows who approved or rejected i
 test("Build's record works from the pinned spec diff and shows its plan, and its tasks how many are done of the plan's", () => {
   const made = delivered();
   const build = view(made, 'build', 'c5').shown.querySelector('.build-record');
-  assert.equal(build.querySelector('.works-from').textContent, 'Works from the spec diff pinned at the state root f00dfeed0123 and the commit c0ffee0123.');
+  assert.equal(build.querySelector('.works-from').textContent, 'Works from the specification pinned at the state root f00dfeed0123 and the commit c0ffee0123.');
   const plan = build.querySelector('.task-list > .build-plan');
   assert.equal(plan, build.querySelector('.task-list').firstElementChild, 'the plan heads the list');
   assert.match(plan.querySelector('summary').textContent, /^The planAda ReaderApproved/);
@@ -1029,7 +1046,7 @@ test('the shipping shows the commit pushed, the pull request, the merge with its
   assert.match(pull.textContent, /^Pull request #12 merged, the commit pushed 3333333333, recorded /);
   assert.equal(pull.querySelector('a').getAttribute('href'), 'https://forge.example/shelf/pull/12');
   assert.match(shipping.querySelector('.merge').textContent, /^Merged as 4444444444, .*; the agent learned of it from the forge\.$/);
-  assert.equal(shipping.querySelector('.publish p').textContent, 'Published, labeled A-1, binding 2 nodes of its spec diff.');
+  assert.equal(shipping.querySelector('.publish p').textContent, 'Published, labeled A-1, binding 2 nodes of its specification.');
   assert.deepEqual([...shipping.querySelectorAll('.labeled-nodes .label')].map((label) => label.textContent), ['F-9', 'AC-40']);
 });
 

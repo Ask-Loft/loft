@@ -136,7 +136,7 @@ test("a change to a task of Build's record redraws its row and the criterion it 
       line: '.assembly-line',
       intent: '.document.intent',
       spec: '.document.spec-diff',
-      view: '.document.spec-diff .loft-view',
+      radius: '.document.spec-diff .touched',
       head: '.cycle-head',
       criterion: `#node-${NODES.criterion.key}`,
     }),
@@ -145,7 +145,7 @@ test("a change to a task of Build's record redraws its row and the criterion it 
       drawAt(made, 'build', 'c5');
     },
   );
-  assert.deepEqual(same, { store: false, other: true, line: true, intent: true, spec: true, view: true, head: true, criterion: false });
+  assert.deepEqual(same, { store: false, other: true, line: true, intent: true, spec: true, radius: true, head: true, criterion: false });
   assert.match(part(`#block-${store.id} .row-title`).textContent, /renamed/);
 });
 

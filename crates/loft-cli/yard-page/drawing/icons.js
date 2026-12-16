@@ -8,7 +8,7 @@ import { svg } from '../dom.js';
  * dashed circle of what no task builds yet, two bars of a pause, a start in a circle, a ship as a
  * check in a circle, a clock, the hash of the tokens, the arc of a spinner, the arc on its ring of
  * work under way, a star of what is new, two arrows of what was replaced, a chevron of what opens
- * beneath it and a cross.
+ * beneath it, the flag of a decision's outcome, the waves of what it affects and a cross.
  */
 const ICONS = {
   check: ['M3.5 8.5l3 3 6-7'],
@@ -30,6 +30,8 @@ const ICONS = {
   new: ['M8 2l1.65 4.35L14 8l-4.35 1.65L8 14l-1.65-4.35L2 8l4.35-1.65z'],
   replaced: ['M3 5.5h9.5M10 3l2.5 2.5L10 8', 'M13 10.5H3.5M6 8l-2.5 2.5L6 13'],
   chevron: ['M3.5 6l4.5 4.5L12.5 6'],
+  outcome: ['M4 14V2.75h8.5l-2.25 3.1 2.25 3.1H4'],
+  affects: ['M8 7a1 1 0 1 0 0 2a1 1 0 1 0 0-2z', 'M5.2 5.2a4 4 0 0 0 0 5.6M10.8 5.2a4 4 0 0 1 0 5.6', 'M3.1 3.1a6.9 6.9 0 0 0 0 9.8M12.9 3.1a6.9 6.9 0 0 1 0 9.8'],
   cross: ['M5 5l6 6', 'M11 5l-6 6'],
 };
 

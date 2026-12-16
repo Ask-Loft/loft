@@ -1,6 +1,6 @@
 // The two documents above every station's record, which the rest of the work answers to: the
 // Assembly's intent, in the state it has reached, and once the agent has sent it, the spec diff
-// that serves the gate spec approved, with its counts in all and by kind, its blast radius apart, the state
+// that serves the gate spec approved, with its counts in all and by kind, its functional changes apart, the state
 // root and the commit that pin it, and each earlier version with its outcome. Each is a card headed
 // by a line of its title, its state, and when and who decided it. A document waiting on the person
 // is shown whole, the bar that approves or rejects it in place at its foot; the page starts no work.
@@ -14,7 +14,8 @@ import { decisionBar } from '../activity/decision-bar.js';
 import { icon } from '../drawing/icons.js';
 import { gatedBlock, sentOf, specDiffShown, specDiffVersion, standingOf, versionsFor } from './records.js';
 import { KIND_NAMES, KIND_PLURALS } from '../diagrams/spec-graph.js';
-import { loftView, named, slotted, tag } from '../loft/index.js';
+import { recordedLine, slotted } from '../loft/index.js';
+import { specDrawing } from '../loft/spec-change.js';
 
 /**
  * @typedef {import('../activity/log.js').LogContext & { station?: string }} DocumentContext
@@ -72,6 +73,7 @@ function documentFold(log, name) {
 /**
  * @typedef {{
  *   name: string,
+ *   title: string,
  *   what: string,
  *   standing: string,
  *   state: any[],
@@ -89,11 +91,11 @@ function documentFold(log, name) {
  * @param {any} log
  * @param {Card} card
  */
-function documentCard(log, { name, what, standing, state, decided, words, whole = [], bar = null }) {
+function documentCard(log, { name, title, what, standing, state, decided, words, whole = [], bar = null }) {
   const head = h(
     'header',
     { class: 'document-head' },
-    h('h2', { class: 'document-title' }, `The ${what}`),
+    h('h2', { class: 'document-title' }, title),
     h('span', { class: 'document-state' }, state),
     decided ? h('span', { class: 'document-who' }, icon('person'), who(decided.act.by)) : null,
   );
@@ -268,6 +270,7 @@ export function intentPanel(log, context) {
   const { opening, rest } = splitAtFirstPart(block);
   return documentCard(log, {
     name: 'intent',
+    title: 'The intent',
     what: 'intent',
     standing,
     state: decided ? decidedState(decided, 'Agreed') : waitingState(log, block),
@@ -276,42 +279,6 @@ export function intentPanel(log, context) {
     whole: [rest, earlierVersions(log, 'intent-agreed', 'intent')],
     bar: decided ? null : decisionBar(log, block, context),
   });
-}
-
-/**
- * A node of the specification as a list item: its kind, its label and its name, which `name` draws
- * with the slot for a label it has not got yet.
- * @param {{ key: string, kind?: string, label?: string | null, name?: string }} node
- * @param {typeof slotted} [name]
- */
-function nodeItem(node, name = slotted) {
-  return h('li', { dataset: { key: node.key } }, node.kind ? h('span', { class: 'kind' }, node.kind) : null, ' ', name(node));
-}
-
-/**
- * The blast radius of a spec diff: what of the base revision it changes, removes, supersedes and
- * retires, each apart.
- * @param {{ changed: any[], removed: any[], superseded: any[], retired: any[] }} radius
- */
-function blastRadius(radius) {
-  const groups = [
-    ['Changes', radius.changed.map((node) => nodeItem(node))],
-    ['Removes', radius.removed.map((node) => nodeItem(node, named))],
-    [
-      'Supersedes',
-      radius.superseded.map((decision) =>
-        h('li', { dataset: { key: decision.key } }, named(decision), ', superseded by ', decision.by.label ? tag(decision.by.label) : h('code', {}, decision.by.key), decision.by.name ? ` ${decision.by.name}` : null),
-      ),
-    ],
-    ['Retires', radius.retired.map((node) => nodeItem(node))],
-  ].filter(([, items]) => items.length);
-  if (!groups.length) return h('p', { class: 'blast-radius is-empty' }, 'It changes nothing the base revision holds.');
-  return h(
-    'div',
-    { class: 'blast-radius' },
-    h('h3', {}, 'Blast radius'),
-    groups.map(([title, items]) => h('section', { class: 'radius-group' }, h('h4', {}, title), h('ul', {}, items))),
-  );
 }
 
 /**
@@ -327,7 +294,7 @@ function growth(assembly) {
     'ol',
     { class: 'spec-growth', start: '2' },
     later.map((diff) =>
-      h('li', {}, `Approved again at ${String(diff.stateRoot).slice(0, 10)}, holding ${count(diff.grew?.length ?? 0, 'node')} the first did not`, diff.grew?.length ? h('ul', {}, diff.grew.map((/** @type {any} */ node) => nodeItem(node))) : null),
+      h('li', {}, `Approved again at ${String(diff.stateRoot).slice(0, 10)}, holding ${count(diff.grew?.length ?? 0, 'node')} the first did not`, diff.grew?.length ? h('ul', { class: 'node-list' }, diff.grew.map((/** @type {any} */ node) => h('li', { dataset: { key: node.key } }, slotted(node)))) : null),
     ),
   );
 }
@@ -392,12 +359,28 @@ function kindName(kind, names) {
   return (names[kind] ?? kind).toLowerCase();
 }
 
+/** The kinds whose changes the diagram shows better than the list: what connects to what. */
+const CONNECTED = new Set(['component', 'interface']);
+
+/**
+ * The diagram of a spec diff, in a fold, where it adds, changes or removes a Component or an
+ * Interface; none where it changes neither, as the list says as much. Choosing a box gives its
+ * node's key to `show`.
+ * @param {any} graph
+ * @param {string} view the key of the view it was recorded in
+ * @param {(key: string) => void} show
+ */
+function connections(graph, view, show) {
+  if (!(graph?.nodes ?? []).some((/** @type {any} */ node) => node.change && CONNECTED.has(node.kind))) return null;
+  return kept.details({ path: `${view}/connects`, open: false }, { class: 'fold spec-panel connects', parts: true }, h('summary', {}, 'How it connects'), specDrawing(graph, { key: view, show }));
+}
+
 /**
  * The spec diff of `assembly`, once the agent has sent it for the gate spec approved: opened to the
  * words the agent sent it with, what it is compared with, the agent's note on its view, how many
  * nodes it adds, changes and removes, in all and by kind, and how many criteria are built; then the
- * criteria with the tasks that build them, its blast radius, its view, how it grew and its earlier
- * versions.
+ * functional changes and the scope, which lists every change with the tasks that build it, how it
+ * connects, how it grew and its earlier versions.
  * @param {any} log
  * @param {any} assembly
  * @param {DocumentContext & { links: import('./build/criteria.js').Links }} context
@@ -414,9 +397,12 @@ export function specDiffPanel(log, assembly, context) {
   // the whole is shown.
   const sent = approval.version.body.html ? splitAtFirstPart(approval, 'document-words') : null;
   if (sent?.rest) sent.rest.classList.add('document-more');
+  const earlier = earlierVersions(log, 'spec-approved', 'specification');
+  earlier?.classList.add('spec-panel');
   return documentCard(log, {
     name: 'spec-diff',
-    what: 'spec diff',
+    title: 'Specification',
+    what: 'specification',
     standing,
     state: decided ? decidedState(decided, 'Approved') : waitingState(log, approval),
     decided,
@@ -424,11 +410,12 @@ export function specDiffPanel(log, assembly, context) {
     whole: [
       // Once tasks build it, how far they are comes first; before the plan, the change itself.
       links.tasked ? links.list() : null,
-      blastRadius(diff.blastRadius),
-      version ? loftView(version.body, { branch: log.yardLog?.branch, key: diff.view, tallied: true, beside: (entry) => links.built(entry.key) }) : null,
+      links.touched(diff.blastRadius),
       links.tasked ? null : links.list(),
+      version ? connections(version.body.report?.graph, diff.view, links.show) : null,
       growth(assembly),
-      earlierVersions(log, 'spec-approved', 'spec diff'),
+      earlier,
+      version ? recordedLine(version.body.recorded ?? {}) : null,
     ],
     bar: decided ? null : decisionBar(log, approval, context),
   });

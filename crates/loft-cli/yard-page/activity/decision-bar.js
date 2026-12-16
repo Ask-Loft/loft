@@ -24,7 +24,7 @@ function wordsOf(block) {
     case 'intent-agreed':
       return { name: 'intent', after: 'The agent takes your reason back to the discussion and sends the intent again.' };
     case 'spec-approved':
-      return { name: 'spec diff', after: 'The agent revises the spec with your reason and sends the diff again.' };
+      return { name: 'specification', after: 'The agent revises the specification with your reason and sends it again.' };
     case 'ship-approved':
       return { name: 'request', after: 'The agent takes your reason, goes back to the station it concerns and asks again.' };
     default:
