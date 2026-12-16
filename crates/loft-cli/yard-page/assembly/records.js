@@ -6,7 +6,7 @@
 
 import { ms } from '../format.js';
 import { stagesAt } from './assembly.js';
-import { blocksByKey, openSubmissions } from '../activity/yard-log.js';
+import { blocksByKey, decidedVersions, openSubmissions } from '../activity/yard-log.js';
 
 /**
  * @typedef {import('../activity/yard-log.js').Block} Block
@@ -21,6 +21,28 @@ import { blocksByKey, openSubmissions } from '../activity/yard-log.js';
  */
 export function gatedBlock(log, gate) {
   return [...blocksByKey(log).values()].filter((block) => block.version?.body?.gate === gate).at(-1);
+}
+
+/**
+ * Each version of a block sent to reach `gate`, in the order they were sent, with the verdict on
+ * it: the version its block stood at when the submission was sent, which may follow drafts the
+ * agent never sent.
+ * @param {any} log
+ * @param {string} gate
+ * @returns {{ number: number, decided?: any }[]}
+ */
+export function versionsSent(log, gate) {
+  const blocks = blocksByKey(log);
+  return (log.sent ?? []).flatMap((/** @type {any} */ submission) => {
+    const keys = /** @type {string[]} */ (submission.blocks);
+    const block = keys.map((key) => blocks.get(key)).find((each) => each?.version?.body?.gate === gate);
+    if (!block) return [];
+    const sent = submission.changes?.find((/** @type {any} */ change) => change.what === 'sent')?.act.revision ?? Infinity;
+    // The latest version comes first.
+    const versions = decidedVersions(block);
+    const { version, decided } = versions.find((each) => (each.version.act?.revision ?? 0) <= sent) ?? versions[versions.length - 1];
+    return [{ number: version.number, decided }];
+  });
 }
 
 /**
@@ -70,13 +92,17 @@ export function specDiffVersion(log, assembly) {
 }
 
 /**
- * The blocks of `stage` written, revised or answered during `cycle`: from its start to its end,
- * or to now for the cycle under way.
+ * The blocks of `stage` written, revised or answered during the cycle `cycle` of its station:
+ * from its start to its end, or to now for the cycle under way. The station's first cycle holds
+ * what was written before it began too, and a station with no cycle every block of the stage.
  * @param {any} stage
- * @param {{ started: { at: string }, end?: { act: { at: string } } }} cycle
+ * @param {import('./assembly.js').Station} station
+ * @param {import('./assembly.js').Cycle | undefined} cycle
+ * @returns {Block[]}
  */
-export function blocksInCycle(stage, cycle) {
-  const from = ms(cycle.started.at);
+export function blocksInCycle(stage, station, cycle) {
+  if (!cycle) return stage.blocks ?? [];
+  const from = cycle === station.cycles[0] ? -Infinity : ms(cycle.started.at);
   const to = cycle.end ? ms(cycle.end.act.at) : Infinity;
   const within = (/** @type {string | undefined} */ at) => ms(at) >= from && ms(at) <= to;
   return (stage.blocks ?? []).filter((/** @type {Block} */ block) => {

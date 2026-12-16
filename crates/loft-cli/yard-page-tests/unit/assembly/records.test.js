@@ -16,7 +16,7 @@ import { submissionPanel } from '../../../yard-page/answers/answering.js';
 import { begin } from '../../../yard-page/answers/question-form.js';
 import { waitingModal } from '../../../yard-page/activity/waiting.js';
 import * as modal from '../../../yard-page/shell/modal.js';
-import { T, delivered, returnFold, view } from './delivered.js';
+import { T, atQa, delivered, returnFold, view } from './delivered.js';
 import { EXPLORE, MAIN, open } from '../fixtures.js';
 
 const css = readFileSync(new URL('../../../yard-page/yard.css', import.meta.url), 'utf8');
@@ -415,6 +415,30 @@ test('the record shows only the blocks of its station written or decided in the 
   assert.ok(!second.includes(made.blocks.storage.key), 'the question of the first cycle');
   const first = keys(view(made, 'specify', 'c2').shown);
   assert.ok(first.includes(made.blocks.storage.key));
+});
+
+test("the record of a station not reached says so, and shows the blocks already written in the station's stages", () => {
+  const made = atQa();
+  const record = view(made, 'ship').shown.querySelector('.station-record');
+  assert.equal(record.querySelector('.unreached').textContent, 'Not reached yet.');
+  assert.ok(record.querySelector(`.station-column [data-key="${made.blocks.pushing.key}"]`), 'the delivery step QA wrote');
+  assert.ok(record.querySelector('.ship-request'), 'and the ship request');
+  assert.ok(!record.querySelector('.cycle-head, .cycle-picker'), 'no cycle of a station that had none');
+  made.stages.shipping.blocks = [];
+  const empty = view(made, 'ship').shown.querySelector('.station-record');
+  assert.ok(empty.querySelector('.unreached'));
+  assert.ok(!empty.querySelector('.ship-request, .station-column, .study'), 'nothing more where nothing is written');
+});
+
+test("a station's first cycle shows the blocks written in the station's stages before it began, and a later one does not", () => {
+  const made = delivered();
+  const held = (shown, block) => Boolean(shown.querySelector(`.station-column [data-key="${block.key}"]`));
+  const { pushing } = atQa().blocks;
+  made.stages.shipping.blocks.push(pushing);
+  assert.ok(held(view(made, 'ship', 'c9').shown, pushing), 'a delivery step written at QA');
+  made.assembly.cycles.push({ ...made.assembly.cycles.at(-1), key: 'c10', started: { ...made.assembly.cycles.at(-1).started, at: T('14:40') } });
+  assert.ok(held(view(made, 'ship', 'c9').shown, pushing));
+  assert.ok(!held(view(made, 'ship', 'c10').shown, pushing));
 });
 
 test('each question shows where it was asked, the roles it lists, who answered it and when, and the decision it became', () => {

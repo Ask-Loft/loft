@@ -179,21 +179,21 @@ export function reasonField(block, id, rows) {
 }
 
 /**
- * Sends the person's verdict on `block`, a rejection only with its reason and to the station
- * chosen, and says in `message` what came of it. The reason kept for the block is forgotten once
- * the page server records the verdict.
+ * Sends the person's verdict on `block` with the fields given, a rejection only with its reason
+ * and to the station chosen, and says in `message` what came of it. The reason kept for the block
+ * is forgotten once the page server records the verdict.
  * @param {import('../activity/yard-log.js').Block} block
  * @param {'approved' | 'rejected'} verdict
- * @param {{ reason: HTMLTextAreaElement, station: HTMLSelectElement | null }} fields
+ * @param {{ reason?: HTMLTextAreaElement, station?: HTMLSelectElement | null }} fields
  * @param {Where} where
  * @param {HTMLElement} message
  * @returns {Promise<boolean>} whether the page server recorded it
  */
 export async function sendVerdict(block, verdict, fields, where, message) {
-  const sent = verdictToSend(block, verdict, fields.reason.value, fields.station?.value);
+  const sent = verdictToSend(block, verdict, fields.reason?.value, fields.station?.value);
   if (!sent) {
     message.textContent = 'Give the reason for the rejection; it is not sent without one.';
-    fields.reason.focus();
+    fields.reason?.focus();
     return false;
   }
   message.textContent = 'Sending…';

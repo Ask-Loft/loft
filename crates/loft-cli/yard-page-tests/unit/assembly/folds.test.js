@@ -82,6 +82,27 @@ test("a task of Build's record that the person opened before it was active stays
   assert.equal(taskFold(made, 'done').open, true);
 });
 
+test("a task of Build's record that the person folded while it was active and then opened again stays open once it is done", () => {
+  const made = delivered();
+  const atWork = taskFold(made, 'active');
+  atWork.open = false;
+  atWork.dispatchEvent(new Event('toggle'));
+  assert.equal(taskFold(made, 'active').open, false, 'folded by the person');
+  opened(taskFold(made, 'active'));
+  assert.equal(taskFold(made, 'active').open, true, 'opened again');
+  assert.equal(taskFold(made, 'done').open, true);
+});
+
+test("a task of Build's record that the person opened and folded before it was active opens once it is", () => {
+  const made = delivered();
+  opened(taskFold(made, 'open'));
+  const looked = taskFold(made, 'open');
+  looked.open = false;
+  looked.dispatchEvent(new Event('toggle'));
+  assert.equal(taskFold(made, 'open').open, false);
+  assert.equal(taskFold(made, 'active').open, true);
+});
+
 test('the folds of the stations and cycles of an Assembly that the person left are kept while another is shown, and drawn so again once the person comes back to it', () => {
   const made = delivered();
   const options = (shown) => shown.querySelector(`#block-${made.blocks.review.id} details.fold`);

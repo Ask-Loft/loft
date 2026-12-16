@@ -64,7 +64,7 @@ export function decisionBar(log, block, where) {
   const bar = h(
     'div',
     { class: 'decision-row' },
-    h('button', { type: 'button', class: 'primary', id: id('approve'), onclick: () => sendVerdict(block, 'approved', { reason, station }, where, message) }, 'Approve'),
+    h('button', { type: 'button', class: 'primary', id: id('approve'), onclick: () => sendVerdict(block, 'approved', {}, where, message) }, 'Approve'),
     opener,
     submission.agent?.host === 'claude-code' ? h('span', { class: 'decision-chat' }, 'You can also answer in the chat.') : null,
   );

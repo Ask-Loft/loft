@@ -28,6 +28,11 @@ function rows(view, by) {
   return [...view.querySelectorAll(`tbody[data-by="${by}"] tr:not(.group)`)].map((row) => [row.cells[0].textContent, row.cells[1].textContent, row.className]);
 }
 
+/** The revision `submission` was sent at. */
+function sentAt(submission) {
+  return submission.changes.find((change) => change.what === 'sent').act.revision;
+}
+
 test('the costs break the four counts down by station, gate, stage, task, spec node, agent, model and provider, session and the waits on the person', () => {
   const view = costs(delivered());
   assert.deepEqual([...view.querySelectorAll('tbody[data-by]')].map((group) => group.dataset.by), ['station', 'gate', 'stage', 'task', 'node', 'agent', 'model', 'session', 'waiting']);
@@ -43,6 +48,29 @@ test("the breakdown by station gives each cycle of a station apart, beneath the 
   const view = costs(delivered());
   const names = rows(view, 'station').map(([name, , kind]) => (kind ? `  ${name.replace(/, from .*/, '')}` : name));
   assert.deepEqual(names, ['Order', '  Cycle 1', 'Specify', '  Cycle 1', '  Cycle 2', 'Build', '  Cycle 1', '  Cycle 2', '  Cycle 3', 'QA', '  Cycle 1', '  Cycle 2', 'Ship', '  Cycle 1']);
+});
+
+test("a cycle has in the costs the number it has in its station's record, though an earlier cycle of the station has no counted request", () => {
+  const made = delivered();
+  made.log.tokenSums.cycles = made.log.tokenSums.cycles.filter((each) => each.cycle !== 'c3');
+  const build = rows(costs(made), 'station').map(([name]) => name.replace(/, from .*/, '')).slice(4, 8);
+  assert.deepEqual(build, ['Cycle 2', 'Build', 'Cycle 2', 'Cycle 3']);
+});
+
+test('a version the agent rewrote before it sent the block counts toward the version sent', () => {
+  const made = delivered();
+  const { intent } = made.blocks;
+  // The intent is sent at its second version alone, and its first is the agent's own draft.
+  intent.responses = intent.responses.slice(1);
+  made.log.sent = made.log.sent.filter((each) => !(each.blocks.includes(intent.key) && sentAt(each) < 4));
+  made.log.tokenSums.rounds = [{ gate: 'intent-agreed', round: 1, tokens: counts(700, 3000, 200, 300) }];
+  assert.deepEqual(rows(costs(made), 'gate').slice(0, 2), [
+    ['intent-agreed', '700', ''],
+    ['Version 2, approved', '700', 'within'],
+  ]);
+  // A round still open is the version not sent yet.
+  made.log.tokenSums.rounds.push({ gate: 'intent-agreed', round: 2, tokens: counts(50, 0, 0, 10) });
+  assert.deepEqual(rows(costs(made), 'gate')[2], ['Version 3, not sent yet', '50', 'within']);
 });
 
 test('the breakdown by gate gives each version sent for approval with what it took, beneath the sum of reaching the gate, rejected versions included', () => {

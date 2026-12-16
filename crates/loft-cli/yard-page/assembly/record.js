@@ -5,7 +5,7 @@
 // picked, its latest unless another is: the cycle's head, what the person is asked there, Build's,
 // QA's or Ship's own part, the blocks of the station's stages in that cycle, in one column with
 // the timeline chosen in the tabs and else in the view chosen, and beneath them the study; a
-// station not reached says so.
+// station not reached says so, and shows what is already written for it.
 
 import { h } from '../dom.js';
 import * as kept from '../kept.js';
@@ -91,8 +91,9 @@ function stationPart(log, assembly, station, context) {
 
 /**
  * The record of `station` for its cycle `cycle`: the cycle's head, what it asks of the person, the
- * station's own part, the blocks of its stages in that cycle and its study; or that it is not
- * reached.
+ * station's own part, the blocks of its stages in that cycle and its study. The record of a
+ * station not reached says so in place of the cycle, and holds no more where nothing is written
+ * for it yet.
  * @param {any} log
  * @param {any} assembly
  * @param {Station} station
@@ -101,10 +102,11 @@ function stationPart(log, assembly, station, context) {
  */
 function stationRecord(log, assembly, station, cycle, context) {
   const head = h('h2', { class: 'station-record-title' }, station.title, h('span', { class: 'station-state' }, stationWords(station)));
-  if (!cycle) {
-    return h('section', { class: 'station-record is-unreached' }, head, h('p', { class: 'unreached' }, 'Not reached yet.'));
+  const stages = stagesAt(log, station.id).map((/** @type {any} */ stage) => ({ ...stage, blocks: blocksInCycle(stage, station, cycle) }));
+  const unreached = cycle ? null : h('p', { class: 'unreached' }, 'Not reached yet.');
+  if (unreached && !stages.some((/** @type {any} */ stage) => stage.blocks.length)) {
+    return h('section', { class: 'station-record is-unreached' }, head, unreached);
   }
-  const stages = stagesAt(log, station.id).map((/** @type {any} */ stage) => ({ ...stage, blocks: blocksInCycle(stage, cycle) }));
   const notes = stages.flatMap((/** @type {any} */ stage) => stage.blocks.filter((/** @type {any} */ block) => block.kind === 'note'));
   const held = { ...log, stages };
   const drawing = { ...context, marks: marksOf(log, assembly, context.links), bannered: true, begun: true };
@@ -114,10 +116,9 @@ function stationRecord(log, assembly, station, cycle, context) {
   const { asks, column } = prefs.view() === 'timeline' ? stationColumn(log, stages, { ...blockContext, ...where(context) }) : { asks: null, column: logView(held, drawing) };
   return h(
     'section',
-    { class: 'station-record' },
+    { class: ['station-record', cycle ? null : 'is-unreached'] },
     head,
-    cyclePicker(station, cycle, context.onCycle),
-    cycleHead(log, assembly, cycle, context),
+    cycle ? [cyclePicker(station, cycle, context.onCycle), cycleHead(log, assembly, cycle, context)] : unreached,
     asks,
     stationPart(log, assembly, station, context),
     column,
@@ -149,7 +150,7 @@ function placeOf(log, stations, id) {
     const station = stations.find((each) => each.id === stage.version?.body?.station);
     if (!station) return {};
     if (!block) return { station: station.id };
-    const cycle = station.cycles.findLast((each) => blocksInCycle(stage, each).includes(block));
+    const cycle = station.cycles.findLast((each) => blocksInCycle(stage, station, each).includes(block));
     return cycle ? { station: station.id, cycle: cycle.key } : { station: station.id };
   }
   return {};

@@ -37738,7 +37738,7 @@ links:
         name: "a stage the person folded takes its default again once its status changes"
         body: d56d4509a11b1353c9b1431cb2df5d0bd79e3f62d1fc4784716601ff4491d543
   - node: 01a1690b-2c9b-7594-809f-4a8fd5152b89
-    reviewed: f667dc45fe9ab7cb9b08c0090013aa6f2e7906dbbf42cfb900be4d27fb57333f
+    reviewed: cd8f5121c526d726476581772fd1b6bea7e82234dbbcd7679cbc6a8c826d8791
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/kept.test.js"
         name: "a fold is kept only while it differs from its default"
@@ -37746,6 +37746,9 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/kept.test.js"
         name: "the browser forgets the folds of blocks a Yard Log no longer holds"
         body: 92d338afa27ae8357c4b35127539d198031fe511023d8be057f630e2f33c5420
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/folds.test.js"
+        name: "a task of Build's record that the person folded while it was active and then opened again stays open once it is done"
+        body: 2e4e39315f04b9711e4321ffad645d7b1a49e1d251a904eea9b8e7a7f77353f3
   - node: 01a25566-9f8b-7584-9812-a5fb1034c123
     reviewed: e1c8f7fa8aba2ac994c39c4b14a58eeff2d297b51cbd787f84a2284a9a9710dc
     tests:
@@ -37806,6 +37809,12 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/folds.test.js"
         name: "a task of Build's record that the person opened before it was active stays open once it is done"
         body: 9892bc94a686e0f614af8f43358806bd025c7693b105c0ce9bbb2a40453df1e9
+  - node: 01a27d4d-a8b1-761d-bf3f-c36382a275ce
+    reviewed: ef1da91e889b3d3037acf64ee0febe8267b23de41c21e0b8b87f938ff0a54cd7
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/folds.test.js"
+        name: "a task of Build's record that the person folded while it was active and then opened again stays open once it is done"
+        body: 2e4e39315f04b9711e4321ffad645d7b1a49e1d251a904eea9b8e7a7f77353f3
   - node: 01a1646f-546d-7042-befd-eb2f03e5bd8d
     reviewed: 265ae00336a5baf3733982a7b3b0ad22e2adff3dad924ea1e3102a848c4b7548
     tests:
@@ -40443,6 +40452,18 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "each version of a block sent for approval shows who approved or rejected it, when, and a rejection’s reason"
         body: e6d2c5ac93913b4750038afbfed3b43b7f5b4164f11f4255b13e34247a8c7541
+  - node: 01a27d4d-a8b1-761d-bf3f-c364e9bff4d1
+    reviewed: d8f64fb178bef17e7d63b067294d4938d833f00f9968219a5c06190cbdd62830
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "the record of a station not reached says so, and shows the blocks already written in the station's stages"
+        body: 0c59912f2cb5ce1266f7ab9474a2a0a44244d73d009d1c75154f28590773300d
+  - node: 01a27d4d-a8b1-761d-bf3f-c365d8ea35d6
+    reviewed: d8a7493bad8258eacb492f4aa0943fb3679adec08d1ea350d77c0d64cb49b9d5
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
+        name: "a station's first cycle shows the blocks written in the station's stages before it began, and a later one does not"
+        body: 8f1fd27a61b6d145eb944a895716c5c1fb4fb0923b367abd8e0a6a00cf67a292
   - node: 01a2377e-15f0-72f6-894d-85c928491fda
     reviewed: 2054286d95cc1ca39a5b23c5df9d9ffdd1c3b604450a413ad504f6e7195304f5
     tests:
@@ -40587,6 +40608,12 @@ links:
       - file: "crates/loft-cli/yard-page-tests/browser/assembly.spec.js"
         name: "the intent stands agreed above the record with its rejected version, and the spec diff waits whole with the bar that approves it in place, in no panel"
         body: a25391918dc08a5f933a81e250e20df38d5b442876a7af288575576e9329ce86
+  - node: 01a27d4d-a8b1-761d-bf3f-c366d45a2827
+    reviewed: 993f8b65d3c97d41873b9a48c66e81a0591dc3f1624edbec3022f85e88784c36
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/deciding.test.js"
+        name: "an approval given from the bar after a rejection was canceled sends no reason, though one was typed"
+        body: 1ff904f050d68f8588b8d7bc7bb475aac3cdc4ddca2252e99b4dbd8d107f91ee
   - node: 01a273af-d52f-7445-9c91-f427c434614c
     reviewed: c32dfbaf5c9711d6eb94d88806015b2bb607f9aa112dbb466208f1be58fcd816
     tests:
@@ -40602,6 +40629,12 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "the ship request shows what approving it does, with the control to approve or reject it"
         body: 51fe5ac6b7b2f0d4172c6d92c8fb1938b0c0e65ece0547b697bae14e2a0607d3
+  - node: 01a27d4d-a8b1-761d-bf3f-c3678cf3132e
+    reviewed: cce3a73e78cb2fcc5ba0ef70a2ff74a1f8c907b788cc3af920196109000c2d3d
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/deciding.test.js"
+        name: "a ship request sent while the Assembly is at QA is decided in Ship's record, before Ship is reached"
+        body: dae6e0ffbe1dbae0705e7cbf6c3d7b96108e487c0c989e0dcae2eaa3aba13802
   - node: 01a273af-d52f-7445-9c91-f4281229218e
     reviewed: a6c2dd3c738a1c935813328a0ca3d8f87960de09e70a23ca7cd6ba6e7006a9f6
     tests:
@@ -40908,12 +40941,24 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/costs.test.js"
         name: "the breakdown by station gives each cycle of a station apart, beneath the station's sum"
         body: 63041e63028053d9faa1d069090900a7ff01adf6852059e483beed4ab4c04a5d
+  - node: 01a27d4d-a8b1-761d-bf3f-c369702cfcfb
+    reviewed: c8bea1aec04b7675b683f9d608cc5ea31d22b3bf9a923005507f357c18604fe1
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/costs.test.js"
+        name: "a cycle has in the costs the number it has in its station's record, though an earlier cycle of the station has no counted request"
+        body: c6e227cc9b0ae99c9c906efc4dc0bfd43c0816d6ed62e8893e5a47f056d91311
   - node: 01a23bef-c2ad-71e0-9353-cd586c696d84
     reviewed: d4fa90c1dcf955d26f4dc2fcc9da1469ad4fadc07105dcd1c9e036c7f765aeb0
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/costs.test.js"
         name: "the breakdown by gate gives each version sent for approval with what it took, beneath the sum of reaching the gate, rejected versions included"
         body: 54b580ea59e914a8386269598338d8e3a1adc7dc23d1f5d6a405ead224371bd2
+  - node: 01a27d4d-a8b1-761d-bf3f-c36abd70efbc
+    reviewed: f0a0df8dc77da454db38343f8fc0b836be6cdda75e224795fea9446375599c0f
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/costs.test.js"
+        name: "a version the agent rewrote before it sent the block counts toward the version sent"
+        body: f0ae2d5b62a4accf1abe257cf339f47edd059df280b24a1501099d140bbabae4
   - node: 01a23bef-c2ad-71e0-9353-cd5956f5c74a
     reviewed: 5f53227343bdb492828c1eec1aadabe898a6e443fff94fc3291d065e22713647
     tests:
