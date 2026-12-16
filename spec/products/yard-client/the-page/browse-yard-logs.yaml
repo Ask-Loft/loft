@@ -316,6 +316,17 @@ requirements:
         name: "The blocks within each stage retain Yard Log's stored order through mode grouping."
       - key: 01a17f75-05dc-7361-a0cd-c025788f6f99
         name: "Changing a block's current version leaves its timeline position unchanged."
+  - key: 01a27d77-3d82-7709-b302-5d3c4b1d2a2b
+    statement:
+      form: ubiquitous
+      system: "The page"
+      shall: "tell a subagent apart from the main agent that started it wherever it names the agent that acted."
+    body: "A type such as `Explore` says what a subagent is for and not that it is one, so the page marks it: the person sees at a glance what the main agent did itself and what it handed on."
+    criteria:
+      - key: 01a27d77-3d82-7709-b302-5d3d9382d4ec
+        name: "Where the page names a subagent, such as the owner of a stage, the writer of a block, the agent of a task or of a step, or the agent that sent what waits, its name stands in the subagents' color after a mark that says it is a subagent the main agent started, to a reader and while the pointer rests on it."
+      - key: 01a27d77-3d82-7709-b302-5d3ecbb4d322
+        name: "The name of a main agent and the name of a person carry no such mark."
   - key: 01a1a7cf-9eae-75c1-bbfd-bbd40af8fbc3
     statement:
       form: state_driven

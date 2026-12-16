@@ -21,6 +21,8 @@ requirements:
         name: "The page lists each session that worked on Yard Log, with when its first and last counted requests ended and its four counts."
       - key: 01a1646f-546d-7042-befd-eb1b42b4a475
         name: "The page shows the four counts of the main agent and of each subagent, by its id and type, for each model they ran on."
+      - key: 01a27d77-3d82-7709-b302-5d3b5e0da5a3
+        name: "The rows of a host's subagents stand indented beneath the rows of its main agent, each with the mark of a subagent and its shares drawn in the subagents' color, in the breakdown by agent and model and among the tokens spent before Yard Log was opened."
       - key: 01a1646f-546d-7042-befd-eb1c9a6d4d36
         name: "The page shows with each submission the four counts of the requests that ended while it was open."
       - key: 01a1682e-2675-75b2-871c-e260967a6cf8

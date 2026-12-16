@@ -49,6 +49,8 @@ requirements:
         name: "A stage's bar divides its time into active tasks, subagent runs, Loft runs, waits on the person and agent work, as the Gantt chart divides it."
       - key: 01a2791c-ce6c-7742-8101-89c3c75c9538
         name: "A stage holds a card for each of its tasks."
+      - key: 01a27d77-3d82-7709-b302-5d3f1fc7633b
+        name: "The card of a task names the agent that worked on it, its assignee or else the agent that last made it active, and a subagent in the subagents' color after an arrow."
       - key: 01a2791c-ce6c-7742-8101-89c44c9258a4
         name: "A stage holds one card for each type of subagent that worked for it, which names the subagent where it stands for one and gives their number where it stands for more."
       - key: 01a2791c-ce6c-7742-8101-89c55f70f13e
@@ -83,7 +85,7 @@ requirements:
       shall: "say beside the pointer, in full, what it rests on."
     criteria:
       - key: 01a2791c-ce6c-7742-8101-89d042462885
-        name: "A task's card gives the task's whole title, where it stands, who it is assigned to, how long it was worked on and its stage."
+        name: "A task's card gives the task's whole title, where it stands, who it is assigned to or, where no one is, who worked on it, how long it was worked on and its stage."
       - key: 01a2791c-ce6c-7742-8101-89d10b210bde
         name: "A dropped task's card gives the reason the task was dropped."
       - key: 01a2791c-ce6c-7742-8101-89d2372f5a93
