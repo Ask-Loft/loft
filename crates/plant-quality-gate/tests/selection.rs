@@ -1,7 +1,11 @@
 //! A focused run selects the tests of each crate that a changed path reaches, and runs a step
 //! that names trigger paths only when a changed path lies under one of them.
 
+use std::collections::BTreeSet;
 use std::fs;
+
+use plant_quality_gate::Group;
+use plant_quality_gate::plan::plan;
 
 use crate::fixture::Workspace;
 
@@ -180,5 +184,25 @@ fn a_changed_manifest_selects_the_plant_s_publication_guard_and_a_changed_source
     assert!(
         tests(&source).is_some_and(|step| !step.contains("software-plant")),
         "{source:?}"
+    );
+}
+
+#[test]
+fn with_focused_a_group_that_holds_none_of_the_tests_the_focus_selects_passes_its_test_step() {
+    let workspace = Workspace::new("group-focused-none", CRATES);
+    // `--focused --group in-process` after a change to the README, which only loft-cli's tests
+    // read: the in-process group holds none of them.
+    let changed = BTreeSet::from(["README.md".to_owned()]);
+    let focused = plan(workspace.root(), Some(&changed), Some(Group::InProcess)).commands();
+    assert_eq!(
+        tests(&focused),
+        Some(
+            "cargo nextest run --workspace --profile in-process --no-tests=pass -E 'package(loft-cli)'"
+        )
+    );
+    let full = plan(workspace.root(), None, Some(Group::InProcess)).commands();
+    assert_eq!(
+        tests(&full),
+        Some("cargo nextest run --workspace --profile in-process")
     );
 }

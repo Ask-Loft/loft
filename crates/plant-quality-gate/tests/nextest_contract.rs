@@ -72,9 +72,11 @@ fn a_run_whose_profile_and_filter_select_no_test_passes_with_no_tests_pass() {
             .output()
             .unwrap()
     };
+    let failing = run(&[]);
+    assert_eq!(failing.status.code(), Some(4), "{failing:?}");
     assert!(
-        !run(&[]).status.success(),
-        "without it, no test fails the run"
+        String::from_utf8_lossy(&failing.stderr).contains("no tests to run"),
+        "{failing:?}"
     );
     let passing = run(&["--no-tests=pass"]);
     assert!(passing.status.success(), "{passing:?}");

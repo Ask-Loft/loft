@@ -9,7 +9,7 @@ use plant_quality_gate::Group;
 use plant_quality_gate::plan::plan;
 
 use crate::fixture::{BASE, Fixture, Workspace, passing};
-use crate::workspace::{root, test_sources};
+use crate::workspace::{manifests, root, test_sources};
 
 /// The crates whose tests make up the in-process group.
 const IN_PROCESS: &[&str] = &["loftspec", "yardlog", "loft-common"];
@@ -74,6 +74,13 @@ fn the_in_process_group_holds_the_tests_of_loftspec_yardlog_and_loft_common() {
         .map(|name| format!("package({name})"))
         .collect();
     assert_eq!(default_filter("in-process"), terms.join(" | "));
+    let crates = manifests();
+    for name in IN_PROCESS {
+        assert!(
+            crates.contains_key(*name),
+            "{name} is a crate of the workspace"
+        );
+    }
 }
 
 #[test]
@@ -109,17 +116,6 @@ fn with_focused_group_runs_only_the_tests_that_both_select() {
         )),
         "cargo nextest run --workspace --profile in-process --no-tests=pass -E 'rdeps(yardlog) | package(loft-cli) | package(plant-quality-gate)'"
     );
-}
-
-#[test]
-fn with_focused_a_group_that_holds_none_of_the_tests_the_focus_selects_passes_its_test_step() {
-    let step = test_step(dry_run(
-        "group-focused-none",
-        &["--focused", "--group", "in-process"],
-    ));
-    assert!(step.contains(" --no-tests=pass "), "{step}");
-    let full = full("group-full-none", Group::InProcess);
-    assert!(!full.contains("--no-tests"), "{full}");
 }
 
 #[test]

@@ -26315,7 +26315,7 @@ links:
     tests:
       - file: "crates/plant-quality-gate/tests/groups.rs"
         name: "the_in_process_group_holds_the_tests_of_loftspec_yardlog_and_loft_common"
-        body: b8dfe92e8c21b560ecfd5a1e26e9fa709302a536468b934c3fe38f0ad65b4cc5
+        body: 71fb187844f8400d4884f465527ac75b370177d52c3ac8cc9768cfa11e36c77d
   - node: 01a255f9-8e83-77b7-a700-00725190f9fc
     reviewed: ce4269a3d2ed0c41aee7e2395fb2f9a2dce0aa101512d621529306ae9b0a1b79
     tests:
@@ -26349,12 +26349,12 @@ links:
   - node: 01a27c63-a5d9-7030-a5f4-9dbd7d5469db
     reviewed: 1f4a6f5d914e5145f1678523a2c5278cd7407d346e7cde6a658e4c4e1ab43685
     tests:
-      - file: "crates/plant-quality-gate/tests/groups.rs"
+      - file: "crates/plant-quality-gate/tests/selection.rs"
         name: "with_focused_a_group_that_holds_none_of_the_tests_the_focus_selects_passes_its_test_step"
-        body: ef37a04f60dfe611da3b66a7cd8739dfb37543b03fae96cd87a788339216584b
+        body: a94e98d55b55b4cf9e7470bf7f7c5f3cc9cdd799b8b582740808b8393a75c437
       - file: "crates/plant-quality-gate/tests/nextest_contract.rs"
         name: "a_run_whose_profile_and_filter_select_no_test_passes_with_no_tests_pass"
-        body: cb53c39b6adaa8c27f6efa3808a798f51492544620df0f3dae21dcc55b933b55
+        body: 37c73f34ef28136e41b89f37a273d752e21f7869133c3765ae5402783fed42bd
   - node: 01a255f9-8e83-77b7-a700-007809d7ec3c
     reviewed: 0bf0499d73f11b361fe4e7454e658380168fc3894e03aaba0d857376ce8ba613
     tests:
