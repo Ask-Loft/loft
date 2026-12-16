@@ -107,8 +107,19 @@ fn with_focused_group_runs_only_the_tests_that_both_select() {
             "group-focused",
             &["--focused", "--group", "in-process"]
         )),
-        "cargo nextest run --workspace --profile in-process -E 'rdeps(yardlog) | package(loft-cli) | package(plant-quality-gate) | package(software-plant)'"
+        "cargo nextest run --workspace --profile in-process --no-tests=pass -E 'rdeps(yardlog) | package(loft-cli) | package(plant-quality-gate) | package(software-plant)'"
     );
+}
+
+#[test]
+fn with_focused_a_group_that_holds_none_of_the_tests_the_focus_selects_passes_its_test_step() {
+    let step = test_step(dry_run(
+        "group-focused-none",
+        &["--focused", "--group", "in-process"],
+    ));
+    assert!(step.contains(" --no-tests=pass "), "{step}");
+    let full = full("group-full-none", Group::InProcess);
+    assert!(!full.contains("--no-tests"), "{full}");
 }
 
 #[test]

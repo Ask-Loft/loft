@@ -59,3 +59,23 @@ fn cargo_nextest_run_with_a_group_s_profile_runs_its_tests_without_the_gate() {
         );
     }
 }
+
+#[test]
+#[ignore = "builds every test of the workspace; run on demand"]
+fn a_run_whose_profile_and_filter_select_no_test_passes_with_no_tests_pass() {
+    let run = |extra: &[&str]| {
+        Command::new(env!("CARGO"))
+            .args(["nextest", "run", "--workspace", "--profile", "in-process"])
+            .args(["-E", "package(loft-cli)"])
+            .args(extra)
+            .current_dir(root())
+            .output()
+            .unwrap()
+    };
+    assert!(
+        !run(&[]).status.success(),
+        "without it, no test fails the run"
+    );
+    let passing = run(&["--no-tests=pass"]);
+    assert!(passing.status.success(), "{passing:?}");
+}

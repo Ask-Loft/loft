@@ -26333,7 +26333,16 @@ links:
     tests:
       - file: "crates/plant-quality-gate/tests/groups.rs"
         name: "with_focused_group_runs_only_the_tests_that_both_select"
-        body: 85d6be3cf7356983b62c2c73b5a511103f5fe00845b6c5a0aea5bd4030d88084
+        body: 71d62801cff91f0c0903aa34722ae7de9aaf0f5e14c835dc480e7e09d79b5636
+  - node: 01a27c63-a5d9-7030-a5f4-9dbd7d5469db
+    reviewed: 1f4a6f5d914e5145f1678523a2c5278cd7407d346e7cde6a658e4c4e1ab43685
+    tests:
+      - file: "crates/plant-quality-gate/tests/groups.rs"
+        name: "with_focused_a_group_that_holds_none_of_the_tests_the_focus_selects_passes_its_test_step"
+        body: ef37a04f60dfe611da3b66a7cd8739dfb37543b03fae96cd87a788339216584b
+      - file: "crates/plant-quality-gate/tests/nextest_contract.rs"
+        name: "a_run_whose_profile_and_filter_select_no_test_passes_with_no_tests_pass"
+        body: cb53c39b6adaa8c27f6efa3808a798f51492544620df0f3dae21dcc55b933b55
   - node: 01a255f9-8e83-77b7-a700-007809d7ec3c
     reviewed: 0bf0499d73f11b361fe4e7454e658380168fc3894e03aaba0d857376ce8ba613
     tests:

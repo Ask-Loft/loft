@@ -113,9 +113,20 @@ impl Group {
     }
 }
 
+/// The arguments that run only the tests of `group`; on a `focused` run, where the group and the
+/// focus may hold no test in common, which nextest would fail, the step passes.
+fn grouped(group: Group, focused: bool) -> Vec<String> {
+    let mut args = vec!["--profile".to_owned(), group.name().to_owned()];
+    if focused {
+        args.push("--no-tests=pass".to_owned());
+    }
+    args
+}
+
 /// The plan of a run from the top directory `root`: every step, or, where `changed` gives the
 /// paths a focused run reads, the steps and tests those paths reach; where `group` names a group,
-/// the test step runs only its tests.
+/// the test step runs only its tests, and passes on a focused run where they hold none of the
+/// tests the focus selects.
 #[must_use]
 pub fn plan(root: &Path, changed: Option<&BTreeSet<String>>, group: Option<Group>) -> Plan {
     let mut plan = Plan::default();
@@ -128,7 +139,7 @@ pub fn plan(root: &Path, changed: Option<&BTreeSet<String>>, group: Option<Group
         match extra {
             Ok(mut extra) => {
                 if let Some(group) = group.filter(|_| step.tests) {
-                    extra.splice(0..0, ["--profile".to_owned(), group.name().to_owned()]);
+                    extra.splice(0..0, grouped(group, selection.is_some()));
                 }
                 plan.steps.push(Planned { step, extra });
             }
