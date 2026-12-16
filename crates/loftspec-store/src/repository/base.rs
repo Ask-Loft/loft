@@ -9,12 +9,13 @@ use loftspec::change::publish::LOCK;
 use loftspec::codec::Files;
 use loftspec::paths::SpecPath;
 
+use loft_ports::git;
+pub use loft_ports::git::{MERGE_BASE, MergeBase};
+
 use super::{GitCommand, succeeded, text};
 use crate::StoreError;
 use crate::fs::{SPEC, hidden};
 
-/// The commit where HEAD left a revision, completed by the revision.
-pub const MERGE_BASE: [&str; 2] = ["merge-base", "HEAD"];
 /// The `-z` records of a commit's files, completed by the commit, `--` and `spec`.
 pub const LIST_TREE: [&str; 3] = ["ls-tree", "-r", "-z"];
 /// Each object whose id is a line of standard input, after a header of its id, type and size.
@@ -24,15 +25,6 @@ pub const LOCK_WRITTEN: [&str; 4] = ["log", "-1", "--format=%H", "--"];
 /// Every commit that wrote a path, oldest first, completed by the path.
 pub const LOCK_HISTORY: [&str; 4] = ["log", "--reverse", "--format=%H", "--"];
 
-/// What `git merge-base HEAD <revision>` says of a revision that names a commit.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum MergeBase {
-    /// The commit where HEAD left the revision.
-    Commit(String),
-    /// HEAD and the revision share no history.
-    Unrelated,
-}
-
 impl GitCommand {
     /// The commit where HEAD left `revision`.
     ///
@@ -40,21 +32,8 @@ impl GitCommand {
     ///
     /// `revision` names no commit, or git fails or cannot be run.
     pub fn merge_base(&self, root: &Path, revision: &str) -> Result<MergeBase, StoreError> {
-        if revision.is_empty() || revision.starts_with('-') {
-            return Err(StoreError::UnknownRevision(revision.to_owned()));
-        }
-        let call: Vec<&str> = MERGE_BASE.into_iter().chain([revision]).collect();
-        let output = self.run(root, &call)?;
-        match output.status.code() {
-            Some(1) => return Ok(MergeBase::Unrelated),
-            Some(128)
-                if String::from_utf8_lossy(&output.stderr).contains("Not a valid object name") =>
-            {
-                return Err(StoreError::UnknownRevision(revision.to_owned()));
-            }
-            _ => {}
-        }
-        Ok(MergeBase::Commit(text(&succeeded(&call, output)?)))
+        git::merge_base(&self.git, root, revision)?
+            .ok_or_else(|| StoreError::UnknownRevision(revision.to_owned()))
     }
 
     /// The files under `spec/` that `commit` holds, by their paths under `spec/`, leaving out a

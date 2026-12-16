@@ -3,8 +3,8 @@
 
 use std::fs;
 
+use loft_ports::lock;
 use serde_json::{Value, json};
-use yardlog_store::lock;
 
 use crate::common::snapshot::snapshot;
 use crate::common::stderr;

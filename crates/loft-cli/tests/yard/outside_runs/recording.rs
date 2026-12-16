@@ -83,7 +83,7 @@ fn a_page_server_started_afterwards_counts_no_request_of_the_run_again() {
 #[test]
 fn a_second_recorder_records_once_the_one_holding_the_lock_frees_it() {
     let yard = reviewing();
-    let held = yardlog_store::lock::lock(&lock_of(&yard)).unwrap();
+    let held = loft_ports::lock::lock(&lock_of(&yard)).unwrap();
     let run = run_of("r1", &[request("e1", "m", &counts(3, 0, 0, 1))]);
     let path = input(&yard, &run);
     let child = yard.spawn_with(&["usage", "--input", &path], &[]);
@@ -102,7 +102,7 @@ fn a_second_recorder_records_once_the_one_holding_the_lock_frees_it() {
 #[test]
 fn a_recorder_that_cannot_take_the_lock_within_ten_seconds_says_it_is_held() {
     let yard = reviewing();
-    let held = yardlog_store::lock::lock(&lock_of(&yard)).unwrap();
+    let held = loft_ports::lock::lock(&lock_of(&yard)).unwrap();
     let run = run_of("r1", &[request("e1", "m", &counts(3, 0, 0, 1))]);
     let (output, result) = usage_under(&yard, &run, &[("LOFT_CLOCK", "passing")]);
     drop(held);
@@ -164,7 +164,7 @@ fn a_recorder_waits_too_where_server_json_names_a_page_server_that_no_longer_run
         home.join("server.json").is_file(),
         "a stopped server leaves its file"
     );
-    let held = yardlog_store::lock::lock(&home.join("server.lock")).unwrap();
+    let held = loft_ports::lock::lock(&home.join("server.lock")).unwrap();
     let run = run_of("r1", &[request("e1", "m", &counts(3, 0, 0, 1))]);
     let path = input(&yard, &run);
     let child = yard.spawn_with(&["usage", "--input", &path], &[]);
@@ -188,7 +188,7 @@ fn a_recorder_waits_where_server_json_names_a_stopped_page_server_of_an_older_lo
     named["version"] = json!("0.0.1");
     std::fs::write(&file, named.to_string()).unwrap();
     // Another recorder holds the lock, and `server.json` still names the stopped page server.
-    let held = yardlog_store::lock::lock(&file.with_file_name("server.lock")).unwrap();
+    let held = loft_ports::lock::lock(&file.with_file_name("server.lock")).unwrap();
     let run = run_of("r1", &[request("e1", "m", &counts(3, 0, 0, 1))]);
     let path = input(&yard, &run);
     let child = yard.spawn_with(&["usage", "--input", &path], &[]);

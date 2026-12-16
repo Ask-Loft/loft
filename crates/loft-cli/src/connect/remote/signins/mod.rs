@@ -18,9 +18,9 @@ mod tests;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
+use loft_ports::lock::{self, Locked};
 use loft_ports::sync::replace_synced;
 use serde_json::{Map, Value, json};
-use yardlog_store::lock::{self, Locked};
 
 use super::{RemoteError, oauth};
 use crate::machine::settings;

@@ -111,7 +111,7 @@ pub fn prepare(scratch: &Scratch, fixture: Fixture) {
         "formats": ["yardlog/1"],
     });
     fs::write(dir.join("server.json"), server.to_string()).unwrap();
-    let held = yardlog_store::lock::lock(&dir.join("server.lock")).unwrap();
+    let held = loft_ports::lock::lock(&dir.join("server.lock")).unwrap();
     // The lock stands for a page server that runs for as long as the test does.
     std::mem::forget(held);
 }

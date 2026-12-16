@@ -9,3 +9,5 @@ mod clock;
 mod git;
 mod journal;
 mod journal_checks;
+#[cfg(unix)]
+mod lock_probe;

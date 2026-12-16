@@ -2,8 +2,8 @@
 
 use std::process::Command;
 
+use loft_ports::lock;
 use software_plant::real_git;
-use yardlog_store::lock;
 
 use crate::common::repo::Repo;
 use crate::common::{isolate, stderr, stdout, workspace};
@@ -31,8 +31,7 @@ fn real_codex_hooks_record_native_tool_activity_without_a_remote_model() {
     );
     let server = repo.0.home().join(".yard/server.lock");
     assert!(
-        crate::common::served::within(std::time::Duration::from_secs(3), || !server.exists()
-            || !lock::is_held(&server).unwrap()),
+        crate::common::eventually(|| !server.exists() || !lock::is_held(&server).unwrap()),
         "Codex left its page-server child running"
     );
 }

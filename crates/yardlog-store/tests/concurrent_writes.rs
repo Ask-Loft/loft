@@ -10,9 +10,9 @@ use std::{env, fs, thread};
 
 use crate::common::{Failed, HELPER_ENV, HELPER_TEST, Tree, holding, read, wait_for, write};
 use loft_ports::journal::Changes;
+use loft_ports::lock::{self, is_held};
 use loft_ports::path::RelPath;
 use serde_json::json;
-use yardlog_store::lock::{self, is_held};
 use yardlog_store::{Place, YardStore};
 
 fn note(id: &str) -> serde_json::Value {

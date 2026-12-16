@@ -61,7 +61,8 @@ made is a finding, not something to go and run.
    behind it.
 7. **Docs and names.** Guidance in `AGENTS.md`, `docs/` or a skill reference left stale by the
    change; a British spelling; a change its readers will notice without a change file under
-   `changes/`, or `CHANGELOG.md` edited on a branch ([Workflow](../../AGENTS.md#workflow)); a
+   `changes/`, or `CHANGELOG.md` edited outside a release, which the branch check catches only as
+   a new version heading ([Workflow](../../AGENTS.md#workflow)); a
    package under `plugins/` edited by hand, or a manifest version that disagrees with `loft`'s
    ([The agent skill](../../AGENTS.md#the-agent-skill)); a typed ID replaced by a plain string.
 8. **Rules learned from review**, below.

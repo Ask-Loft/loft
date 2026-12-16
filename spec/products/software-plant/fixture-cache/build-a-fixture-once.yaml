@@ -1,0 +1,39 @@
+key: 01a25685-e526-7457-aa06-e7642ca0ffdc
+slug: build-a-fixture-once
+name: "Build a fixture once"
+body: "A test that needs a costly fixture asks the fixture cache for it by a name and the inputs it is built from. The cache builds the fixture into an entry on disk the first time, and every later request with the same name and inputs, from any test process of the build, gets that entry without building it again."
+realizes:
+  - 01a25685-0f67-7052-83a2-36693aa8b00e
+requirements:
+  - key: 01a25685-e526-7457-aa06-e765f804daaa
+    statement:
+      form: ubiquitous
+      system: "The fixture cache"
+      shall: "keep each fixture under the build's target directory, in an entry named by the fixture's name and a digest of its inputs."
+    criteria:
+      - key: 01a25685-e526-7457-aa06-e766838019ec
+        name: "Two requests for one name with the same inputs build the fixture once and give the same entry."
+      - key: 01a25685-e526-7457-aa06-e767b60269d9
+        name: "A request whose inputs differ in any byte gets an entry of its own, built again."
+      - key: 01a25685-e526-7457-aa06-e768f23b6481
+        name: "Building an entry removes the entries of the same name that other inputs gave."
+  - key: 01a25685-e526-7457-aa06-e769b97f3f17
+    statement:
+      form: event_driven
+      when: "test processes ask at once for an entry that does not exist"
+      system: "the fixture cache"
+      shall: "build the entry once and give each of them the built entry."
+    criteria:
+      - key: 01a25685-e526-7457-aa06-e76a418489ff
+        name: "Of processes that ask at once for one missing entry, exactly one runs the build, and each gets the entry."
+  - key: 01a25685-e526-7457-aa06-e76b2512ebd8
+    statement:
+      form: unwanted
+      if: "a build fails"
+      system: "the fixture cache"
+      shall: "leave no entry for its inputs and release its lock."
+    criteria:
+      - key: 01a25685-e526-7457-aa06-e76cdf507f4e
+        name: "After a build that panics, no entry exists, and the next request builds the entry."
+      - key: 01a25685-e526-7457-aa06-e76d44466d4a
+        name: "A directory that an interrupted build left behind is never given as an entry."

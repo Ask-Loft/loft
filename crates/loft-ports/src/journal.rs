@@ -66,11 +66,6 @@ impl Journal {
     }
 
     #[must_use]
-    pub fn root(&self) -> &Path {
-        self.scope.root()
-    }
-
-    #[must_use]
     pub fn dir(&self) -> &Path {
         self.scope.dir()
     }

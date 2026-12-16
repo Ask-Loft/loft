@@ -8,7 +8,8 @@ use std::time::{Duration, Instant};
 use serde_json::{Value, json};
 use software_plant::codex::{CodexAppServer, Scenario};
 
-use crate::common::served::{Served, within};
+use crate::common::eventually;
+use crate::common::served::Served;
 use crate::common::yard::Yard;
 use crate::yard::codex::{event, hook, state, worker};
 
@@ -27,8 +28,7 @@ fn setup() -> (Yard, CodexAppServer) {
 }
 
 fn ready(yard: &Yard) {
-    assert!(within(
-        Duration::from_secs(3),
+    assert!(eventually(
         || state(yard)["usage"]["active"]["codex-session"]["source"] == "available"
     ));
 }
@@ -73,11 +73,11 @@ fn native_turn_usage_is_normalized_once_and_the_subscription_is_released_on_comp
     foreign["params"]["turnId"] = json!("foreign-turn");
     server.emit(&foreign);
     server.emit(&json!({"method":"turn/completed","params":{"threadId":"codex-session","turn":{"id":"turn-one"}}}));
-    assert!(within(Duration::from_secs(3), || server
+    assert!(eventually(|| server
         .requests()
         .iter()
         .any(|r| r["method"] == "thread/unsubscribe")));
-    assert!(within(Duration::from_secs(3), || recorded(&yard)
+    assert!(eventually(|| recorded(&yard)
         .iter()
         .any(|e| e["kind"] == "request")));
     let recorded = recorded(&yard);
@@ -99,7 +99,7 @@ fn native_turn_usage_is_normalized_once_and_the_subscription_is_released_on_comp
             .unwrap()
             .contains("PRIVATE")
     );
-    assert!(within(Duration::from_secs(3), || {
+    assert!(eventually(|| {
         crate::common::yard::events::session_file(&yard, "tokens", "codex~codex-session")
             .is_some_and(|totals| totals.contains("input: 70"))
     }));
@@ -130,7 +130,7 @@ fn observer_readiness_does_not_hold_the_hook_lock_or_wait_for_delivery() {
     assert!(began.elapsed() < Duration::from_millis(700));
     ready(&yard);
     hook(&yard, &event(&yard, "Interrupt"));
-    assert!(within(Duration::from_secs(3), || server
+    assert!(eventually(|| server
         .requests()
         .iter()
         .any(|r| r["method"] == "thread/unsubscribe")));
@@ -146,7 +146,7 @@ fn an_unreachable_source_keeps_activity_heartbeats_and_unavailable_usage() {
         page.port,
         Path::new("/tmp/no-loft-codex-source.sock"),
     );
-    assert!(within(Duration::from_secs(3), || recorded(&yard).len() >= 2));
+    assert!(eventually(|| recorded(&yard).len() >= 2));
     let requests: Vec<_> = recorded(&yard)
         .into_iter()
         .filter(|e| e["kind"] == "request")
@@ -167,7 +167,7 @@ fn source_disconnect_and_worker_restart_preserve_the_checkpoint_and_exact_charge
     let mut first = worker(&yard, page.port, server.path());
     ready(&yard);
     server.emit(&usage(1));
-    assert!(within(Duration::from_secs(3), || recorded(&yard)
+    assert!(eventually(|| recorded(&yard)
         .iter()
         .any(|e| e.get("tokens").is_some())));
     first.0.kill().unwrap();
@@ -178,7 +178,7 @@ fn source_disconnect_and_worker_restart_preserve_the_checkpoint_and_exact_charge
         .filter(|r| r["method"] == "thread/resume")
         .count();
     let mut second = worker(&yard, page.port, server.path());
-    assert!(within(Duration::from_secs(3), || server
+    assert!(eventually(|| server
         .requests()
         .iter()
         .filter(|r| r["method"] == "thread/resume")
@@ -186,7 +186,7 @@ fn source_disconnect_and_worker_restart_preserve_the_checkpoint_and_exact_charge
         > before));
     server.emit(&usage(1));
     server.emit(&usage(2));
-    assert!(within(Duration::from_secs(3), || recorded(&yard)
+    assert!(eventually(|| recorded(&yard)
         .iter()
         .filter(|e| e.get("tokens").is_some())
         .count()
@@ -205,16 +205,11 @@ fn source_disconnect_and_worker_restart_preserve_the_checkpoint_and_exact_charge
     );
     // Keep the endpoint down: a passing clock can reconnect before a real-time poll sees the gap.
     drop(server);
-    assert!(within(
-        Duration::from_secs(3),
+    assert!(eventually(
         || state(&yard)["usage"]["active"]["codex-session"]["source"] == "unavailable"
     ));
     hook(&yard, &event(&yard, "SessionEnd"));
-    assert!(within(Duration::from_secs(3), || second
-        .0
-        .try_wait()
-        .unwrap()
-        .is_some()));
+    assert!(eventually(|| second.0.try_wait().unwrap().is_some()));
 }
 
 #[test]
@@ -240,14 +235,13 @@ fn explicit_native_agents_keep_their_model_stage_and_open_submission_attribution
     input["agent_type"] = json!("reviewer");
     hook(&yard, &input);
     let _worker = worker(&yard, page.port, peer.path());
-    assert!(within(
-        Duration::from_secs(3),
+    assert!(eventually(
         || state(&yard)["usage"]["active"]["child"]["source"] == "available"
     ));
     let mut observed = usage(1);
     observed["params"]["threadId"] = json!("child");
     peer.emit(&observed);
-    assert!(within(Duration::from_secs(3), || recorded(&yard)
+    assert!(eventually(|| recorded(&yard)
         .iter()
         .any(|e| e.get("tokens").is_some())));
     let requests = recorded(&yard);

@@ -24,7 +24,7 @@ fn postinstall(project: &Path, home: &Path) -> Output {
 #[test]
 fn only_the_launcher_package_has_an_install_script_and_each_names_the_repository() {
     let scratch = Scratch::empty();
-    let out = assembled(&scratch);
+    let out = assembled();
     for platform in PLATFORMS {
         let name = format!("loft-{platform}");
         let package = manifest(&unpacked(&scratch, &out, &name));

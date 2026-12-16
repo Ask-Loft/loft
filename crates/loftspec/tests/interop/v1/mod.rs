@@ -5,6 +5,7 @@ mod d11;
 mod export;
 mod keyed;
 mod links;
+mod outputs;
 mod parity;
 mod reading_list;
 mod sidecar;

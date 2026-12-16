@@ -77,11 +77,7 @@ pub fn snapshot(root: &Path) -> BTreeMap<String, Vec<u8>> {
 /// Git as the simulator answers it from `scenario`, installed in `plant`.
 pub fn simulated(scenario: &GitScenario, plant: &Path) -> YardGit {
     let installed = scenario.install(plant);
-    YardGit::from_command(move || {
-        let mut command = Command::new("git");
-        installed.apply(&mut command);
-        command
-    })
+    YardGit::from_command(move || installed.git())
 }
 
 /// A worktree whose top is `tree/`, with its git directory at `tree/.git`, scripted by the

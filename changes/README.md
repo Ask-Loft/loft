@@ -1,9 +1,11 @@
 # Change files
 
 Each change its readers will notice gets a change file here, written on the branch that makes it.
-Never edit `CHANGELOG.md` on a branch: a release gathers the files of this directory into its
-entry there with `scripts/changelog.sh X.Y.Z`, and removes them. What this directory holds is
-what no release has carried yet.
+Only a release writes `CHANGELOG.md`: it gathers the files of this directory into its entry there
+with `scripts/changelog.sh X.Y.Z`, and removes them. The branch check fails a commit that adds a
+version heading other than the version `loft` has at it; any other edit of `CHANGELOG.md` outside
+a release is for the review to catch. What this directory holds is what no release has carried
+yet.
 
 Name the file after the branch, such as `changes/fix-pull-token.md`, and write one file for each
 unrelated change the branch makes.

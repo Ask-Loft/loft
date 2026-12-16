@@ -16,17 +16,6 @@ pub enum Datum {
     Map(Vec<(String, Self)>),
 }
 
-impl Datum {
-    /// The field `name` of a map.
-    #[must_use]
-    pub fn field(&self, name: &str) -> Option<&Self> {
-        match self {
-            Self::Map(fields) => fields.iter().find(|(key, _)| key == name).map(|(_, v)| v),
-            _ => None,
-        }
-    }
-}
-
 impl From<&Value> for Datum {
     fn from(value: &Value) -> Self {
         match value {

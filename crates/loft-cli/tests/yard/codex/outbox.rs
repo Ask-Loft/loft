@@ -3,11 +3,11 @@
 //! posted, and one the page server already holds is not counted twice.
 
 use std::fs;
-use std::time::Duration;
 
 use serde_json::{Value, json};
 
-use crate::common::served::{Served, within};
+use crate::common::eventually;
+use crate::common::served::Served;
 use crate::common::yard::events::{event, post};
 use crate::common::yard::{ASK, BRANCH, Yard};
 use crate::yard::codex::{hook, queue, state, watch};
@@ -47,7 +47,7 @@ fn deliver(yard: &Yard, served: &Served) {
         &yard.clock,
         &["--port", &served.port.to_string()],
     );
-    let emptied = within(Duration::from_secs(5), || {
+    let emptied = eventually(|| {
         let kept = state(yard);
         kept["events"] == json!([]) && kept["in_flight"] == json!([])
     });

@@ -1,0 +1,10 @@
+key: 01a25685-0f67-7052-83a2-36693aa8b00e
+slug: plant-fixture-cache
+name: "plant-fixture-cache"
+body: "The fixture cache: a library that the workspace's tests use to build a costly fixture once and share it between test processes, kept on disk under the build's target directory and keyed by the fixture's name and inputs."
+scopedTo:
+  - 01a12ff0-f5e5-7095-8fa8-24ba9ff252f2
+constraints:
+  - key: 01a25685-0f68-731f-8ee0-affc115348b2
+    name: "`plant-fixture-cache` shall be a dependency of no published crate."
+    verificationFate: proved

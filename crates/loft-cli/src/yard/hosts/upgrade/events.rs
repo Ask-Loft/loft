@@ -6,10 +6,10 @@
 //! identity and the digest of its original payload among them, is kept, so a retry of the
 //! original event is still recognized; every other line keeps its bytes.
 
+use loft_ports::lock::Locked;
 use serde_json::Value;
 use yardlog_store::YardStoreError;
 use yardlog_store::home::Home;
-use yardlog_store::lock::Locked;
 
 use crate::yard::hosts::codex::classify_event;
 

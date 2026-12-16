@@ -8,24 +8,6 @@ use crate::common::yard::Yard;
 use crate::common::yard::claude::{PRODUCT, approved, denied, hook, running, served, viewed};
 
 #[test]
-fn a_commit_of_spec_and_other_files_is_denied_naming_the_spec_files_to_commit_alone() {
-    let (mut yard, _served) = served();
-    yard.git = yard
-        .git
-        .clone()
-        .with("M ", "spec/products/reading-list/product.yaml")
-        .with("M ", "src/lib.rs");
-    let reason = denied(&hook(&yard, &running(&yard, "git commit -m x"), None))
-        .expect("the commit is denied")
-        .to_owned();
-    assert!(reason.contains("spec-and-code-in-one-commit"), "{reason}");
-    assert!(
-        reason.contains("spec/products/reading-list/product.yaml alone"),
-        "{reason}"
-    );
-}
-
-#[test]
 fn a_commit_with_all_counts_the_tracked_changes_it_would_stage() {
     let (mut yard, _served) = served();
     yard.git = yard

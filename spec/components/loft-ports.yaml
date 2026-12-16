@@ -11,3 +11,6 @@ constraints:
   - key: 01a1649f-62ea-7225-80e1-a3d5bf4de21c
     name: "`loft-ports` shall depend on no crate of the Format and on no store."
     verificationFate: proved
+  - key: 01a27c63-a5d1-7358-aa03-ca0188676f7b
+    name: "Each git call that `loft-ports` runs shall run in the C locale, so that the messages it reads are git's own words whatever the caller's locale."
+    verificationFate: proved

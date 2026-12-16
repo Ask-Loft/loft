@@ -2,7 +2,7 @@
 //! suites compare of it and the simulator.
 
 use std::path::Path;
-use std::process::{Command, Output};
+use std::process::Output;
 
 use loftspec::change::publish::RepoState;
 use loftspec_store::StoreError;
@@ -33,9 +33,5 @@ pub fn state(git: &GitCommand, root: &Path) -> Result<RepoState, String> {
 
 pub fn simulated(scenario: &GitScenario, plant: &Path) -> GitCommand {
     let simulator = scenario.install(plant);
-    GitCommand::from_command(move || {
-        let mut command = Command::new("git");
-        simulator.apply(&mut command);
-        command
-    })
+    GitCommand::from_command(move || simulator.git())
 }

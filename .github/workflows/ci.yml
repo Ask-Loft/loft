@@ -8,7 +8,12 @@ jobs:
   rust:
     runs-on: ubuntu-latest
     steps:
+      # For a pull request, the whole history, which the branch check reads back to its base; a
+      # push fetches its commit alone, as the step does not run there. The depth that is 0 comes
+      # last: `a && 0 || 1` gives 1 whatever `a` is, since 0 is false.
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: ${{ github.event_name != 'pull_request' && 1 || 0 }}
       - name: Install dogfood launcher contract tools
         run: sudo apt-get update -qq && sudo apt-get install -y -qq python3 zsh
       # Installs the toolchain rust-toolchain.toml pins.
@@ -18,7 +23,15 @@ jobs:
         with:
           tool: cargo-nextest@0.9.146
       - run: cargo fmt --all -- --check
+      # A pull request's commits keep the rules of the history: the specification is committed
+      # alone and before the code that meets it, and only a release adds a changelog entry.
+      - if: github.event_name == 'pull_request'
+        run: cargo run -q -p plant-branch-rules
       - run: cargo clippy --workspace --all-targets -- -D warnings
+      # No item that an internal crate exports goes unused: rust-analyzer, a component of the
+      # pinned toolchain, indexes the workspace and every reference in it, once each for Linux,
+      # Windows and macOS.
+      - run: cargo run -q -p plant-unused-exports
       - run: cargo nextest run --workspace
       # The agent review's runner, on fixture output: no reviewer is reached.
       - run: python3 -m unittest discover -s scripts/agent-review
@@ -46,20 +59,23 @@ jobs:
         run: cargo publish --workspace --dry-run
   # The repository's architecture: deslop-please reports no module cycle or tangle, field leak,
   # shallow module, wide directory or long file, in any language, on each platform's
-  # configuration. It builds nothing of the workspace, so this job answers before the others.
+  # configuration, and cargo-shear no dependency that a crate declares and never uses. Neither
+  # builds anything of the workspace, so this job answers before the others.
   architecture:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       # Installs the toolchain rust-toolchain.toml pins, whose cargo reads the workspace.
       - run: rustup toolchain install
-      # Keeps the deslop-please that crates.io built in ~/.cargo/bin until the pin in the script
-      # changes, so only the first run after a change compiles it.
+      # Keeps the tools that crates.io built in ~/.cargo/bin until a pin in their scripts changes,
+      # so only the first run after a change compiles them.
       - uses: Swatinem/rust-cache@v2
         with:
-          key: deslop-please-${{ hashFiles('scripts/deslop.sh') }}
+          key: architecture-tools-${{ hashFiles('scripts/deslop.sh', 'scripts/shear.sh') }}
       - run: scripts/deslop.sh install
       - run: scripts/deslop.sh
+      - run: scripts/shear.sh install
+      - run: scripts/shear.sh
   # Windows is a supported platform, and the Linux job never compiles code that only Windows
   # compiles: a test that needs Unix (symbolic links, file modes) is gated with `cfg(unix)`, and so
   # is every helper only such tests use. Clippy over every target holds that; the suite itself is
