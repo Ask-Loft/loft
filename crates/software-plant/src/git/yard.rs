@@ -95,10 +95,14 @@ impl GitScenario {
         self
     }
 
-    /// The same repository, holding the local branch `branch` beside the one checked out.
+    /// The same repository, holding the local branch `branch` beside the one checked out, where
+    /// it is neither that one nor held already.
     #[must_use]
     pub fn with_branch(mut self, branch: &str) -> Self {
-        self.repository_mut().yard.branches.push(branch.to_owned());
+        let repository = self.repository_mut();
+        if !held(repository, branch) {
+            repository.yard.branches.push(branch.to_owned());
+        }
         self
     }
 
@@ -106,17 +110,14 @@ impl GitScenario {
     /// git names it, such as `origin/develop` for a remote's branch or `main` for a local one.
     /// A `branch` other than the one checked out is held beside it.
     #[must_use]
-    pub fn tracking(mut self, branch: &str, upstream: &str) -> Self {
-        let repository = self.repository_mut();
-        let yard = &mut repository.yard;
-        let held = repository.branch.as_deref() == Some(branch)
-            || yard.branches.iter().any(|each| each == branch);
-        if !held {
-            yard.branches.push(branch.to_owned());
-        }
-        yard.upstreams
+    pub fn tracking(self, branch: &str, upstream: &str) -> Self {
+        let mut tracked = self.with_branch(branch);
+        tracked
+            .repository_mut()
+            .yard
+            .upstreams
             .insert(branch.to_owned(), upstream.to_owned());
-        self
+        tracked
     }
 
     /// The same repository, whose checked-out branch was created from `from` with
@@ -266,10 +267,16 @@ pub(super) fn answer(
 /// The local branch `refs/heads/<branch>` names: the one checked out or one the scenario holds
 /// beside it.
 fn local<'a>(repository: &Repository, reference: &'a str) -> Option<&'a str> {
-    reference.strip_prefix("refs/heads/").filter(|branch| {
-        repository.branch.as_deref() == Some(*branch)
-            || repository.yard.branches.iter().any(|each| each == branch)
-    })
+    reference
+        .strip_prefix("refs/heads/")
+        .filter(|branch| held(repository, branch))
+}
+
+/// Whether `branch` is a local branch of the repository: the one checked out or one the scenario
+/// holds beside it.
+fn held(repository: &Repository, branch: &str) -> bool {
+    repository.branch.as_deref() == Some(branch)
+        || repository.yard.branches.iter().any(|each| each == branch)
 }
 
 /// What `config --type=bool --get <name>` prints of `value`: `true` for `true`, `yes`, `on` in
