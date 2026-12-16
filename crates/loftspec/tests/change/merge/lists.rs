@@ -1,6 +1,6 @@
 //! The merge of one file across records and lists (F-32, F-33): a record moved to another
-//! parent matched by its key, a list of values both sides reordered apart, and a merged file
-//! read back.
+//! parent matched by its key, a list of values both sides reordered or added to apart, and a
+//! merged file read back.
 
 use crate::common::merge::{CRITERIA, feature, merged, read_back, shall, three_requirements, with};
 use crate::common::text::FEATURE;
@@ -114,6 +114,60 @@ fn a_list_of_values_both_sides_reorder_apart_keeps_its_base_order() {
     let tags = format!(
         "body: \"Keys address nodes.\"\ntags:\n{}realizes:\n",
         listed("  ", &BASE_TAGS)
+    );
+    assert!(text.contains(&tags), "{text}");
+}
+
+/// The tags each side gives where both add `gamma` to a two-tag list, ours before `alpha` and
+/// theirs after `beta`: on opposite sides of a value both hold.
+const SHARED_TAGS: [&str; 2] = ["alpha", "beta"];
+const OURS_GAMMA_FIRST: [&str; 3] = ["gamma", "alpha", "beta"];
+const THEIRS_GAMMA_LAST: [&str; 3] = ["alpha", "beta", "gamma"];
+
+#[test]
+fn a_value_both_sides_add_on_opposite_sides_of_a_shared_value_gives_one_conflict_holding_each_side_s_whole_list()
+ {
+    let (text, conflicts) = merged(
+        &tagged(&SHARED_TAGS),
+        &tagged(&OURS_GAMMA_FIRST),
+        &tagged(&THEIRS_GAMMA_LAST),
+    );
+    assert_eq!(conflicts, 1, "{text}");
+    let conflict = format!(
+        "conflicts:\n  - field: tags\n    base:\n{}    ours:\n{}    theirs:\n{}",
+        listed("      ", &SHARED_TAGS),
+        listed("      ", &OURS_GAMMA_FIRST),
+        listed("      ", &THEIRS_GAMMA_LAST),
+    );
+    assert!(text.ends_with(&conflict), "{text}");
+}
+
+#[test]
+fn a_value_both_sides_add_on_opposite_sides_of_a_shared_value_stands_where_ours_put_it() {
+    let (text, _) = merged(
+        &tagged(&SHARED_TAGS),
+        &tagged(&OURS_GAMMA_FIRST),
+        &tagged(&THEIRS_GAMMA_LAST),
+    );
+    let tags = format!(
+        "body: \"Keys address nodes.\"\ntags:\n{}realizes:\n",
+        listed("  ", &OURS_GAMMA_FIRST)
+    );
+    assert!(text.contains(&tags), "{text}");
+}
+
+#[test]
+fn a_value_both_sides_add_on_the_same_side_of_every_shared_value_is_kept_once_without_a_conflict() {
+    let ours = ["alpha", "delta", "gamma", "beta"];
+    let (text, conflicts) = merged(
+        &tagged(&SHARED_TAGS),
+        &tagged(&ours),
+        &tagged(&["alpha", "gamma", "beta"]),
+    );
+    assert_eq!(conflicts, 0, "{text}");
+    let tags = format!(
+        "body: \"Keys address nodes.\"\ntags:\n{}realizes:\n",
+        listed("  ", &ours)
     );
     assert!(text.contains(&tags), "{text}");
 }

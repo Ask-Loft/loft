@@ -7,7 +7,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use super::conflict::Host;
-use super::order::merge_order;
+use super::order::{added_apart, merge_order};
 use super::same::{same_value, text};
 use crate::codec::Val;
 use crate::codec::schema::{Field, Item, Kind, Order, Shape, field};
@@ -84,7 +84,8 @@ fn side(matched: Matched, values: &[Val]) -> Listed<'_> {
 }
 
 /// Merges a list field whose sides differ; a disagreement over a whole value, or over the place
-/// of a value, is one conflict over the list on the record that holds it.
+/// of a value both sides moved or added, is one conflict over the list on the record that holds
+/// it.
 pub(super) fn merge_list(
     each: &Field,
     [base, ours, theirs]: [&[Val]; 3],
@@ -106,8 +107,10 @@ pub(super) fn merge_list(
     let mut elements = merger.elements(&sides);
     let order = if each.order == Order::Authored {
         let survives = |id: &Id| elements.contains_key(id);
-        let result = merge_order(&sides[0].ids, &sides[1].ids, &sides[2].ids, &survives);
-        merger.disagree |= !result.conflicts.is_empty();
+        let ids = [&sides[0].ids, &sides[1].ids, &sides[2].ids];
+        let result = merge_order(ids[0], ids[1], ids[2], &survives);
+        merger.disagree |=
+            !result.conflicts.is_empty() || !added_apart(ids[0], ids[1], ids[2]).is_empty();
         result.order
     } else {
         sides[1].ids.iter().chain(&sides[2].ids).cloned().collect()

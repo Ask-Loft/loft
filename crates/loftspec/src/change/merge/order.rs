@@ -175,6 +175,36 @@ fn anchor<Id: Ord + Clone>(list: &[Id], element: &Id) -> Option<Anchor<Id>> {
     })
 }
 
+/// The elements both sides added, which base lacks, that an element both sides hold has before
+/// them on one side and after them on the other: both sides placed them apart.
+pub(super) fn added_apart<Id: Ord + Clone>(
+    base: &[Id],
+    ours: &[Id],
+    theirs: &[Id],
+) -> BTreeSet<Id> {
+    let positions = |list: &[Id]| -> BTreeMap<Id, usize> {
+        list.iter()
+            .enumerate()
+            .map(|(at, element)| (element.clone(), at))
+            .collect()
+    };
+    let in_theirs = positions(theirs);
+    let shared: Vec<(Id, usize, usize)> = positions(ours)
+        .into_iter()
+        .filter_map(|(element, at)| Some((element.clone(), at, *in_theirs.get(&element)?)))
+        .collect();
+    shared
+        .iter()
+        .filter(|(element, ..)| !base.contains(element))
+        .filter(|(element, ours, theirs)| {
+            shared.iter().any(|(other, before_ours, before_theirs)| {
+                other != element && (before_ours < ours) != (before_theirs < theirs)
+            })
+        })
+        .map(|(element, ..)| element.clone())
+        .collect()
+}
+
 /// The base elements a side holds somewhere other than where base has them.
 pub fn moved<Id: Ord + Clone>(base: &[Id], side: &[Id]) -> BTreeSet<Id> {
     let still = stationary(base, side);
