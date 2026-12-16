@@ -1,5 +1,5 @@
-//! The repository's equipment, `software-plant`, `plant-quality-gate`, `plant-fixture-cache` and
-//! `plant-unused-exports`, is a dependency of no published crate.
+//! The repository's equipment, `software-plant`, `plant-quality-gate`, `plant-fixture-cache`,
+//! `plant-unused-exports` and `plant-branch-rules`, is a dependency of no published crate.
 
 use std::fs;
 use std::path::Path;

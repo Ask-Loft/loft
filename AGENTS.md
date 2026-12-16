@@ -36,8 +36,8 @@ the same pull request, naming its rule, condition, direction and the criteria or
 and `v1-ears.json` beside each public v1 export under `testdata/v1/`. Only a v1 implementation
 writes those files, and `outputs.rs` beside `parity.rs` holds each to its SHA-256 in
 `testdata/v1/outputs.sha256`. When v1's output changes, the files are rewritten from v1 after
-`spec/` adopts the change, or v1 reverts it, and their sums are recorded with them in a commit of
-their own, which the branch check holds.
+`spec/` adopts the change, or v1 reverts it, and committed with their sums; the branch check fails
+a commit that changes them beside other files.
 
 ## Repository layout
 
@@ -55,7 +55,7 @@ their own, which the branch check holds.
   depends on no store.
 - `crates/loft-ports` owns the machinery both stores share and that knows no document: the
   journaled save over plain paths into a journal directory its caller names, the runner through
-  which Loft reaches git, and the clock. It depends on no model and no store.
+  which Loft reaches git, the clock and file locks. It depends on no model and no store.
 - `crates/loftspec-store` owns the `DocumentStore` trait, its memory and file implementations and
   the port to git. Every write of the tree, or of a file beside it, goes through one journaled
   save (`journal::save`), whose journal lives in `.loft/save/` beside `spec/` while it runs; a
@@ -332,9 +332,9 @@ The thinking behind the Software Plant is at <https://askloft.ai/vision>.
   renamed.
 - Describe each change its readers will notice in a change file, `changes/<branch>.md` (one for
   each unrelated change), as `changes/README.md` describes: a kind, a lead of one sentence and at
-  most a short paragraph, with a migration note closing a breaking change. Only a release adds
-  an entry to `CHANGELOG.md`, gathered from the change files; the branch check fails a commit
-  that adds one for a version other than the one `loft` has at it. A guard
+  most a short paragraph, with a migration note closing a breaking change. Only a release writes
+  `CHANGELOG.md`, from the change files; the branch check fails a commit that adds a heading for
+  a version other than `loft`'s at it. A guard
   (`crates/loft-cli/tests/guards/change_files.rs`) holds each file to its rules.
 - Link each test to the criterion it verifies in `loft.trace.yaml`, by the criterion's key
   (`loft find <label>` prints it), and run `loft reconcile --accept <label>` once the test is

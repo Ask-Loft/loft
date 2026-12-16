@@ -113,22 +113,14 @@ running, and a restart failure stops the launch with an error. Detached server o
 ## Before you open a pull request
 
 ```sh
-cargo fmt --all -- --check
-cargo run -q -p plant-branch-rules
-cargo clippy --workspace --all-targets -- -D warnings
-cargo run -q -p plant-unused-exports
-scripts/deslop.sh
-scripts/shear.sh
-cargo nextest run --workspace
-python3 -m unittest discover -s scripts/agent-review
-cargo run -q -p loft-cli -- fmt --check
-cargo run -q -p loft-cli -- check --fail-on warning
-cargo run -q -p loft-cli -- reconcile --fail-on warning
+cargo gate
 ```
 
-Building needs Rust 1.97 or newer, `cargo install cargo-nextest --locked` provides the test
-runner, and `scripts/deslop.sh install` and `scripts/shear.sh install` the architecture checks, at
-the versions their scripts pin.
+It runs what CI runs on every branch and pull request, in CI's order, and names each step that
+failed; `cargo gate --focused` runs only what the branch's changes reach. Building needs Rust 1.97
+or newer; what else each step needs, and how to install it, is in
+[`docs/contributing/quality-gate.md`](docs/contributing/quality-gate.md), and the gate names
+whatever is missing.
 On `main`, which carries only published states, CI also runs `loft verify`.
 
 Every commit stays green. Open pull requests against `develop`; `main` carries released, published
