@@ -9776,31 +9776,31 @@ links:
     tests:
       - file: "crates/loftspec/tests/change/merge/lists.rs"
         name: "a_value_both_sides_move_apart_gives_one_conflict_holding_each_side_s_whole_list"
-        body: aa016e4325efe231ab57f561246b64442d09420d6bcbd50b69aa0b20f0e80420
+        body: a1607d4becebf4c74ffa1e64f25fed978312f79eafebaf45db7f6d0e97a15dbd
   - node: 01a13070-322f-7493-9495-407ce16da4fd
     reviewed: b0c3add2908243bb7fd0471c4724f1c40c01d4ee95a97e4b847d85eabf7bdb69
     tests:
       - file: "crates/loftspec/tests/change/merge/lists.rs"
         name: "a_list_of_values_both_sides_reorder_apart_keeps_its_base_order"
-        body: 32c1e9d2cfc4b3110cf82b023de3a8e1b233627688f674b127091b7befb27834
+        body: 322e43f25cd2dad3b8576ecd9782c3a3915aa836e18a174c0a646124646bdae4
   - node: 01a27ce2-9044-7793-8c1e-43d3eebca3ca
     reviewed: 9fe8d471def574b0329e624531c0142651def95624cf40599b284f98f4ebf26d
     tests:
       - file: "crates/loftspec/tests/change/merge/lists.rs"
         name: "a_value_both_sides_add_on_opposite_sides_of_a_shared_value_gives_one_conflict_holding_each_side_s_whole_list"
-        body: 733a977f3d17b504cfa42e8f4bb6418148185e3434ec6af9b67fa5eb4035aa76
+        body: ed0ddebbe63b7c6e90fbfba38934f48a4cc5cb1c0385fe6ac9f36ceda108e633
   - node: 01a27ce2-9044-7793-8c1e-43d47bb61c41
     reviewed: 2c829d5711084788a7d2c15b4b67332257ca2965bcc60109b8af5b57b71b1a4a
     tests:
       - file: "crates/loftspec/tests/change/merge/lists.rs"
         name: "a_value_both_sides_add_on_opposite_sides_of_a_shared_value_stands_where_ours_put_it"
-        body: 49ccf47736f6df003ebe8cce749f79c24979d9afbfccfc9120f2a383b000bd75
+        body: 4ee8047a813919a8c0405a3223e7104ea4a2a9ddee49334bb589f28bfc0a8c8a
   - node: 01a27ce2-9044-7793-8c1e-43d538d81810
     reviewed: 4d47ff253ef65784c42a181a89e4313b6e98af583f9aa627038a74958a39f4c4
     tests:
       - file: "crates/loftspec/tests/change/merge/lists.rs"
         name: "a_value_both_sides_add_on_the_same_side_of_every_shared_value_is_kept_once_without_a_conflict"
-        body: 1eed39f353ae7c24b0ebeeb235c9079d1f3550703841d379acc2536e079f4cd7
+        body: d12d46f4a99adb3a95d78268c95222533b6cdc44948f0be4fac5a42b2698ca40
   - node: f4453890-d813-41f5-85f8-35a40dd56b37
     reviewed: b89ed352fc984bc4ef7cd88e74186227ef4e0f43571b9cd60915ad62350c7441
     tests:

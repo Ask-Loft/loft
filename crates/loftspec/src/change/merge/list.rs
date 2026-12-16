@@ -7,7 +7,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use super::conflict::Host;
-use super::order::{added_apart, merge_order};
+use super::order::{adds_apart, merge_order};
 use super::same::{same_value, text};
 use crate::codec::Val;
 use crate::codec::schema::{Field, Item, Kind, Order, Shape, field};
@@ -107,10 +107,9 @@ pub(super) fn merge_list(
     let mut elements = merger.elements(&sides);
     let order = if each.order == Order::Authored {
         let survives = |id: &Id| elements.contains_key(id);
-        let ids = [&sides[0].ids, &sides[1].ids, &sides[2].ids];
-        let result = merge_order(ids[0], ids[1], ids[2], &survives);
-        merger.disagree |=
-            !result.conflicts.is_empty() || !added_apart(ids[0], ids[1], ids[2]).is_empty();
+        let [base_ids, our_ids, their_ids] = sides.each_ref().map(|side| &side.ids);
+        let result = merge_order(base_ids, our_ids, their_ids, &survives);
+        merger.disagree |= !result.conflicts.is_empty() || adds_apart(base_ids, our_ids, their_ids);
         result.order
     } else {
         sides[1].ids.iter().chain(&sides[2].ids).cloned().collect()

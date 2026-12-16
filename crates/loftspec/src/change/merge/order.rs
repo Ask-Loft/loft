@@ -2,7 +2,7 @@
 //! after the element they follow on that side, ours before theirs; the elements neither side
 //! moved keep their base order; an element both sides moved apart stays at its base position,
 //! with a conflict over its place (RQ-123, RQ-124). Which elements survive is the caller's to
-//! say; this module decides only the order.
+//! say; this module decides only the order, and tells whether both sides added an element apart.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -175,34 +175,28 @@ fn anchor<Id: Ord + Clone>(list: &[Id], element: &Id) -> Option<Anchor<Id>> {
     })
 }
 
-/// The elements both sides added, which base lacks, that an element both sides hold has before
-/// them on one side and after them on the other: both sides placed them apart.
-pub(super) fn added_apart<Id: Ord + Clone>(
-    base: &[Id],
-    ours: &[Id],
-    theirs: &[Id],
-) -> BTreeSet<Id> {
-    let positions = |list: &[Id]| -> BTreeMap<Id, usize> {
-        list.iter()
-            .enumerate()
-            .map(|(at, element)| (element.clone(), at))
-            .collect()
-    };
-    let in_theirs = positions(theirs);
-    let shared: Vec<(Id, usize, usize)> = positions(ours)
-        .into_iter()
-        .filter_map(|(element, at)| Some((element.clone(), at, *in_theirs.get(&element)?)))
+/// Whether both sides added an element, which base lacks, on opposite sides of an element both
+/// sides hold: one side has that element before it, the other after it.
+pub(super) fn adds_apart<Id: Ord>(base: &[Id], ours: &[Id], theirs: &[Id]) -> bool {
+    let in_base: BTreeSet<&Id> = base.iter().collect();
+    let in_theirs: BTreeMap<&Id, usize> = theirs
+        .iter()
+        .enumerate()
+        .map(|(at, each)| (each, at))
+        .collect();
+    let shared: Vec<(&Id, usize, usize)> = ours
+        .iter()
+        .enumerate()
+        .filter_map(|(at, each)| Some((each, at, *in_theirs.get(each)?)))
         .collect();
     shared
         .iter()
-        .filter(|(element, ..)| !base.contains(element))
-        .filter(|(element, ours, theirs)| {
-            shared.iter().any(|(other, before_ours, before_theirs)| {
-                other != element && (before_ours < ours) != (before_theirs < theirs)
+        .filter(|(each, ..)| !in_base.contains(each))
+        .any(|(_, ours, theirs)| {
+            shared.iter().any(|(_, before_ours, before_theirs)| {
+                (before_ours < ours) != (before_theirs < theirs)
             })
         })
-        .map(|(element, ..)| element.clone())
-        .collect()
 }
 
 /// The base elements a side holds somewhere other than where base has them.
