@@ -1,10 +1,11 @@
-//! `loft yard assembly run` (the Feature "Record an Assembly's checks"): the adapter records a
-//! run of a check declared in the agent's working stage from the shell command it sees, measured
-//! rather than reported. Before the command runs, `--command` records the run's start where the
-//! command runs such a check, and nothing where it runs none; after it, `--end` with `--exit`
-//! records the run's end with the exit code. The shell command's line is never kept, nor echoed:
-//! a run records the check as declared. The adapters call [`started`] and [`ended`] in process,
-//! and post the programs of an Assembly's shell command that runs no declared check.
+//! `loft yard assembly run` (the Feature "Record an Assembly's checks"): the adapter records the
+//! runs of the checks declared in the agent's working stage from the shell command it sees,
+//! measured rather than reported. Before the command runs, `--command` records the start of a run
+//! of each such check the command runs, and nothing where it runs none; after it, `--end` with
+//! `--exit` records the runs' end with the command's exit code. The shell command's line is never
+//! kept, nor echoed: a run records the check as declared. The adapters call [`started`] and
+//! [`ended`] in process, and post the programs of an Assembly's shell command that runs no
+//! declared check.
 
 use std::path::Path;
 
@@ -21,14 +22,15 @@ use crate::yard::args::{Beyond, DEFAULT_PORT, Writer};
 use crate::yard::branch::{self, Branch, Unapplied, log_of};
 use crate::yard::caller::Caller;
 use crate::yard::failure::{self, Failure};
+use crate::yard::session::consult::runs_check;
 use crate::yard::working_tree::{Follows, target, wrote};
 
 pub const SCHEMA: &str = "loft-yard-assembly-run/1";
 
 #[derive(Args)]
 pub struct RunArgs {
-    /// The shell command the agent is about to run: its run's start is recorded where it runs a
-    /// check declared in the agent's working stage. The command's line is never kept.
+    /// The shell command the agent is about to run: the start of a run is recorded of each check
+    /// declared in the agent's working stage that it runs. The command's line is never kept.
     #[arg(
         long,
         value_name = "TEXT",
@@ -36,10 +38,11 @@ pub struct RunArgs {
         conflicts_with = "end"
     )]
     pub command: Option<String>,
-    /// The key of the run whose shell command ended, to record its end.
+    /// The key of a run whose shell command ended, to record its end; given again for each run
+    /// the command made.
     #[arg(long, value_name = "RUN", requires = "exit")]
-    pub end: Option<String>,
-    /// The exit code the run's shell command ended with.
+    pub end: Vec<String>,
+    /// The exit code the runs' shell command ended with.
     #[arg(
         long,
         value_name = "CODE",
@@ -59,23 +62,29 @@ pub fn run(root: &Path, args: RunArgs) -> Finished {
     let as_json = args.output.json();
     let done = attempt(root, args);
     failure::end(SCHEMA, as_json, done, |outcome, fields| {
-        let run = &fields["run"];
-        let check = run["check"].as_str().unwrap_or_default();
-        match outcome {
-            "started" => format!(
-                "Recorded the start of run {} of `{check}` in {}",
-                run["key"].as_str().unwrap_or_default(),
-                run["stage"].as_str().unwrap_or_default()
-            ),
-            "ended" => format!(
-                "Recorded the end of run {} with the exit code {}",
-                run["key"].as_str().unwrap_or_default(),
-                run["exit"]
-            ),
-            _ => "The command runs no check declared in the agent's working stage; nothing was \
-                  recorded"
-                .to_owned(),
-        }
+        let runs = fields["runs"].as_array().into_iter().flatten();
+        let text = |run: &Value, field: &str| run[field].as_str().unwrap_or_default().to_owned();
+        let lines: Vec<String> = match outcome {
+            "started" => runs
+                .map(|run| {
+                    let (key, check) = (text(run, "key"), text(run, "check"));
+                    let stage = text(run, "stage");
+                    format!("Recorded the start of run {key} of `{check}` in {stage}")
+                })
+                .collect(),
+            "ended" => runs
+                .map(|run| {
+                    let (key, exit) = (text(run, "key"), &run["exit"]);
+                    format!("Recorded the end of run {key} with the exit code {exit}")
+                })
+                .collect(),
+            _ => vec![
+                "The command runs no check declared in the agent's working stage, or does not end \
+                 with its exit code; nothing was recorded"
+                    .to_owned(),
+            ],
+        };
+        lines.join("\n")
     })
 }
 
@@ -90,25 +99,32 @@ fn attempt(dir: &Path, args: RunArgs) -> Result<(&'static str, Value), Failure> 
     let branch = Branch::locate(dir, args.beyond)?;
     let agent = caller.agent().clone();
     let at = crate::yard::now()?;
-    let done = match (args.command, args.end, args.exit) {
-        (Some(command), _, _) => match record_start(&branch, &agent, &command)? {
-            Shell::Run(started) => {
+    let done = match (args.command, args.exit) {
+        (Some(command), _) => match record_start(&branch, &agent, &command)? {
+            Shell::Runs(started) => {
                 let mut fields = branch.fields(started.revision);
-                fields["run"] = json!({
-                    "key": started.key.to_string(),
-                    "check": started.check,
-                    "stage": started.stage.as_str(),
-                });
+                let stage = started.stage.as_str();
+                fields["runs"] = (started.runs.iter())
+                    .map(|(key, check)| {
+                        json!({"key": key.to_string(), "check": check, "stage": stage})
+                    })
+                    .collect();
                 ("started", fields)
             }
             Shell::Unchecked | Shell::Outside => ("unmatched", branch.located()),
         },
-        (None, Some(run), Some(exit)) => {
-            let key = run_key(&run)
-                .ok_or_else(|| Failure::Usage(format!("`{run}` is not the key of a run")))?;
-            let revision = record_end(&branch, &agent, key, exit)?;
+        (None, Some(exit)) => {
+            let keys = (args.end.iter())
+                .map(|run| {
+                    run_key(run)
+                        .ok_or_else(|| Failure::Usage(format!("`{run}` is not the key of a run")))
+                })
+                .collect::<Result<Vec<_>, _>>()?;
+            let revision = record_end(&branch, &agent, &keys, exit)?;
             let mut fields = branch.fields(revision);
-            fields["run"] = json!({"key": key.to_string(), "exit": exit});
+            fields["runs"] = (keys.iter())
+                .map(|key| json!({"key": key.to_string(), "exit": exit}))
+                .collect();
             ("ended", fields)
         }
         _ => unreachable!("clap requires `--command`, or `--end` with `--exit`"),
@@ -126,9 +142,8 @@ pub fn run_key(text: &str) -> Option<RunKey> {
 
 /// What the start of a shell command records in its agent's Yard Log.
 pub enum Shell {
-    /// The start of the run of a check the agent's working stage declares, with Yard Log's
-    /// revision.
-    Run(Started),
+    /// The start of a run of each check of the agent's working stage that the command runs.
+    Runs(Started),
     /// Nothing, in an Assembly: the command runs no declared check, and is counted by its
     /// programs.
     Unchecked,
@@ -136,9 +151,9 @@ pub enum Shell {
     Outside,
 }
 
-/// Records the start of the run of the check `command` runs, by `agent`, where it runs one its
-/// working stage declares. Yard Log is only read where the command runs no such check, so that a
-/// command that runs none waits on no lock.
+/// Records the start of a run, by `agent`, of each check of its working stage that `command`
+/// runs. Yard Log is only read where the command runs no such check, so that a command that runs
+/// none waits on no lock.
 fn record_start(branch: &Branch, agent: &Agent, command: &str) -> Result<Shell, Failure> {
     // The root alone says whether Yard Log is an Assembly's; only an Assembly's reads further.
     if !matches!(branch.store.read_root()?, Some(Ok(root)) if root.assembly.is_some()) {
@@ -148,26 +163,27 @@ fn record_start(branch: &Branch, agent: &Agent, command: &str) -> Result<Shell, 
     let Some(log) = log_of(&held).filter(|log| log.assembly().is_some()) else {
         return Ok(Shell::Outside);
     };
-    if declared(log, agent, command).is_none() {
+    let runs = |check: &str| runs_check(command, check);
+    if declared(log, agent, runs).is_none() {
         return Ok(Shell::Unchecked);
     }
     let at = crate::yard::now()?;
     let applied = branch.update(|current| {
         let mut log = current.ok_or(Unapplied::Refused(()))?;
-        let started = start(&mut log, agent, command, at).ok_or(Unapplied::Refused(()))?;
+        let started = start(&mut log, agent, runs, at).ok_or(Unapplied::Refused(()))?;
         Ok((log, started))
     })?;
     // A stage that stopped declaring the check between the read and the update runs none.
-    Ok(applied.map_or(Shell::Unchecked, Shell::Run))
+    Ok(applied.map_or(Shell::Unchecked, Shell::Runs))
 }
 
-/// Records the end of the run `key` by `agent` with the exit code `exit`; gives Yard Log's
+/// Records the end of the runs `keys` by `agent` with the exit code `exit`; gives Yard Log's
 /// revision.
-fn record_end(branch: &Branch, agent: &Agent, key: RunKey, exit: i64) -> Result<u64, Failure> {
+fn record_end(branch: &Branch, agent: &Agent, keys: &[RunKey], exit: i64) -> Result<u64, Failure> {
     let at = crate::yard::now()?;
     let applied = branch.update(|current| {
         let mut log = current.ok_or(Unapplied::Refused(branch::absent()))?;
-        let revision = end(&mut log, key, (agent, at), exit)
+        let revision = end(&mut log, keys, (agent, at), exit)
             .map_err(|unrun| Unapplied::Refused(refusal(&unrun)))?;
         Ok((log, revision))
     })?;
@@ -192,25 +208,24 @@ fn branch_of(dir: &Path, agent: &Agent) -> Option<Branch> {
     Branch::locate(&dir, Beyond { port: DEFAULT_PORT }).ok()
 }
 
-/// Records, for an adapter's hook, the start of the run of the declared check the shell command
-/// `command` of `agent` in `dir` runs, where it runs one; says what it recorded. A run that
-/// could not be recorded is outside Yard Log.
+/// Records, for an adapter's hook, the start of a run of each declared check the shell command
+/// `command` of `agent` in `dir` runs; says what it recorded. A run that could not be recorded is
+/// outside Yard Log.
 pub fn started(dir: &Path, agent: &Agent, command: &str) -> Shell {
     let Some(branch) = branch_of(dir, agent) else {
         return Shell::Outside;
     };
     let shell = record_start(&branch, agent, command).unwrap_or(Shell::Outside);
-    if let Shell::Run(..) = shell {
+    if let Shell::Runs(..) = shell {
         let _ = crate::yard::now().map(|at| wrote(agent, branch.tree(), at));
     }
     shell
 }
 
-/// Records, for an adapter's hook, the end of the run `key` of `agent` in `dir` with the exit
-/// code `exit`; says whether it was recorded.
-pub fn ended(dir: &Path, agent: &Agent, key: RunKey, exit: i64) -> bool {
-    let Some(branch) = branch_of(dir, agent) else {
-        return false;
-    };
-    record_end(&branch, agent, key, exit).is_ok()
+/// Records, for an adapter's hook, the end of the runs `keys` of `agent` in `dir` with the exit
+/// code `exit` of the shell command that made them.
+pub fn ended(dir: &Path, agent: &Agent, keys: &[RunKey], exit: i64) {
+    if let Some(branch) = branch_of(dir, agent).filter(|_| !keys.is_empty()) {
+        let _ = record_end(&branch, agent, keys, exit);
+    }
 }

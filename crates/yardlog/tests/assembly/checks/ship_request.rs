@@ -9,7 +9,7 @@ use yardlog::write::runs::start;
 
 use super::qa::{at_qa, block, pick, raise, record, run};
 use crate::assembly::{
-    CHECK, NODE, faults, gated, move_to, moving, pass, started, try_write, work, write,
+    CHECK, NODE, begun, faults, gated, move_to, moving, pass, started, try_write, work, write,
 };
 use crate::common::{at, context, main_agent};
 
@@ -65,7 +65,7 @@ fn a_check_whose_last_run_was_interrupted_holds_the_ship_request_back_as_a_faile
     let mut log = at_qa();
     prove(&mut log, "proof", 9);
     run(&mut log, 0, 10);
-    start(&mut log, &main_agent(), CHECK, at(12)).unwrap();
+    begun(&mut log, &main_agent(), 12);
     waits_only_for(&mut log, CHECK, 13);
 }
 
@@ -142,7 +142,7 @@ fn a_check_that_a_new_stage_of_qa_does_not_list_is_named_with_where_to_list_and_
     write(&mut log, &again, &context(&main_agent(), 19));
     prove(&mut log, "proof-2", 20);
     // The stage worked in does not list the check, so a run of it is not recorded.
-    assert_eq!(start(&mut log, &main_agent(), CHECK, at(21)), None);
+    assert_eq!(start(&mut log, &main_agent(), |_| true, at(21)), None);
     waits_only_for(&mut log, "in this visit to it", 22);
     waits_only_for(&mut log, "whose `checks` list it", 22);
     let listed = json!([{"id": "qa-2", "kind": "stage", "title": "QA again", "station": "qa",

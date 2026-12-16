@@ -28,10 +28,7 @@ fn at_qa() -> Yard {
 
 /// A run of [`CHECK`] that ends with `exit`.
 fn check(yard: &Yard, exit: &str) -> String {
-    let started = ran(yard, &["--command", CHECK]);
-    let key = started["run"]["key"].as_str().unwrap().to_owned();
-    ran(yard, &["--end", &key, "--exit", exit]);
-    key
+    super::checks::check(yard, CHECK, exit)
 }
 
 /// Sends the issue `sag` of a review's finding.

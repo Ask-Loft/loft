@@ -168,6 +168,10 @@ adds:
   stage before running it: list it in the stage's `checks` as you will type it. Each run of it is
   recorded with its exit code; after one, write a `summary` that names the `run` by its key and
   says in its `markdown` what the run found.
+- Run a declared check exactly as you declared it, in the foreground, as the last command of the
+  call, so that the call's exit code is the check's. With further arguments, in the background,
+  followed by `;` or `||`, or sent through a pipe, no run of it is recorded: redirect its output
+  to a file to read it, or open the call with `set -o pipefail` where you pipe it.
 - Record each decision you take alone, such as between two designs or two libraries, or how a test
   is shaped, as the agent's, with `takenBy` `agent` and the spec nodes it bears on in its
   `bearsOn`. A decision that records what the person answered is the person's, with `takenBy`
@@ -191,6 +195,7 @@ the commands it says to run before a change is done, and declare each as a check
 stage, in its `checks`, before running it.
 
 - Run each check of QA. After each run, write a `summary` of it that names the tests that failed.
+  As at Build, a run is recorded only of a check run as declared, in the foreground and last.
 - Run each check again every time the Assembly comes back to QA: a run in an earlier visit does not
   count, since the work changed after it. Where you work in a new stage of QA, declare the checks in
   its `checks` again first: a run is recorded only for a check your working stage declares.

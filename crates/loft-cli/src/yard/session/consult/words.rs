@@ -109,69 +109,164 @@ pub fn variable_name(word: &str) -> Option<&str> {
     is_name(name).then_some(name)
 }
 
-/// The simple commands of a shell command, each as its words, with every heredoc's body left out.
-/// A subshell's `(` and `)` are each a command of their own word, so that a reader can tell where
-/// a subshell's `cd` ends; an `&` within a redirection, as in `2>&1` or `&>`, stays in its word.
-pub fn commands_of(command: &str) -> Vec<Vec<Word>> {
+/// What joins a simple command to the one after it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Joint {
+    /// Nothing: the command's end, or a subshell's `(` or `)`.
+    None,
+    /// `&&`
+    And,
+    /// `||`
+    Or,
+    /// `|` or `|&`
+    Pipe,
+    /// `;` or a new line
+    Next,
+    /// `&`
+    Background,
+}
+
+impl Joint {
+    /// The operator that opens `source`, with its length.
+    fn opening(source: &[char]) -> (Self, usize) {
+        match source {
+            ['&', '&', ..] => (Self::And, 2),
+            ['|', '|', ..] => (Self::Or, 2),
+            ['|', '&', ..] => (Self::Pipe, 2),
+            ['|', ..] => (Self::Pipe, 1),
+            ['&', ..] => (Self::Background, 1),
+            _ => (Self::Next, 1),
+        }
+    }
+}
+
+/// A simple command of a shell command, with what joins it to the next.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Piece {
+    pub words: Vec<Word>,
+    pub joint: Joint,
+}
+
+impl Piece {
+    /// Whether it is the subshell's parenthesis `text`.
+    pub fn is(&self, text: &str) -> bool {
+        matches!(&self.words[..], [word] if !word.quoted && word.text == text)
+    }
+}
+
+/// The pieces read so far, the words of the one being read, and its word being read.
+#[derive(Default)]
+struct Reading {
+    pieces: Vec<Piece>,
+    words: Vec<Word>,
+    word: Option<Word>,
+}
+
+impl Reading {
+    /// The word being read, begun where none is.
+    fn word(&mut self) -> &mut Word {
+        self.word.get_or_insert_with(|| Word {
+            text: String::new(),
+            quoted: false,
+        })
+    }
+
+    fn end_word(&mut self) {
+        self.words.extend(self.word.take());
+    }
+
+    /// Ends the piece being read at `joint`; with none being read, joins the last piece, as a
+    /// subshell's `)`, where nothing joined it yet.
+    fn end_piece(&mut self, joint: Joint) {
+        self.end_word();
+        if !self.words.is_empty() {
+            let words = std::mem::take(&mut self.words);
+            self.pieces.push(Piece { words, joint });
+        } else if let Some(last) = self.pieces.last_mut()
+            && last.joint == Joint::None
+        {
+            last.joint = joint;
+        }
+    }
+}
+
+/// The simple commands of a shell command, each with what joins it to the next. Every heredoc's
+/// body and every comment is left out, and a line that ends in `\` goes on in the next. A
+/// subshell's `(` and `)` are each a piece of their own word, so that a reader can tell where a
+/// subshell's `cd` ends; an `&` within a redirection, as in `2>&1` or `&>`, stays in its word.
+pub fn pieces_of(command: &str) -> Vec<Piece> {
     let source: Vec<char> = without_heredocs(command).chars().collect();
-    let mut commands: Vec<Vec<Word>> = vec![Vec::new()];
-    let mut word: Option<Word> = None;
+    let mut reading = Reading::default();
     let mut i = 0;
     while i < source.len() {
         let c = source[i];
-        if c == '\'' || c == '"' {
-            let close = source[i + 1..]
-                .iter()
-                .position(|&d| d == c)
-                .map_or(source.len(), |at| i + 1 + at);
-            let inner: String = source[i + 1..close].iter().collect();
-            let building = word.get_or_insert_with(|| Word {
-                text: String::new(),
-                quoted: false,
-            });
-            building.quoted |= !(c == '"' && variable_name(&inner).is_some());
-            building.text.push_str(&inner);
-            i = close;
-        } else if c == ' ' || c == '\t' {
-            commands.last_mut().unwrap().extend(word.take());
-        } else if c == '&'
-            && (word.as_ref().is_some_and(|w| w.text.ends_with(['<', '>']))
-                || source.get(i + 1) == Some(&'>'))
-        {
-            word.get_or_insert_with(|| Word {
-                text: String::new(),
-                quoted: false,
-            })
-            .text
-            .push(c);
-        } else if c == '(' || c == ')' {
-            commands.last_mut().unwrap().extend(word.take());
-            if !commands.last().unwrap().is_empty() {
-                commands.push(Vec::new());
+        let next = source.get(i + 1).copied();
+        let mut read = 1;
+        match c {
+            '\'' | '"' => {
+                let close = closing_quote(&source, i);
+                let inner: String = source[i + 1..close].iter().collect();
+                let word = reading.word();
+                word.quoted |= !(c == '"' && variable_name(&inner).is_some());
+                word.text.push_str(&inner);
+                read = close + 1 - i;
             }
-            commands.last_mut().unwrap().push(Word {
-                text: c.to_string(),
-                quoted: false,
-            });
-            commands.push(Vec::new());
-        } else if matches!(c, ';' | '&' | '|' | '\n') {
-            commands.last_mut().unwrap().extend(word.take());
-            if !commands.last().unwrap().is_empty() {
-                commands.push(Vec::new());
+            '\\' if next == Some('\n') => read = 2,
+            '\\' if next.is_some_and(|next| ESCAPED.contains(next)) => {
+                reading.word().text.extend(next);
+                read = 2;
             }
-        } else {
-            word.get_or_insert_with(|| Word {
-                text: String::new(),
-                quoted: false,
-            })
-            .text
-            .push(c);
+            '#' if reading.word.is_none() => {
+                let line = source[i..].iter().position(|&c| c == '\n');
+                read = line.unwrap_or(source.len() - i);
+            }
+            ' ' | '\t' => reading.end_word(),
+            '&' if next == Some('>')
+                || (reading.word.as_ref()).is_some_and(|w| w.text.ends_with(['<', '>'])) =>
+            {
+                reading.word().text.push(c);
+            }
+            '(' | ')' => {
+                reading.end_piece(Joint::None);
+                reading.word().text.push(c);
+                reading.end_piece(Joint::None);
+            }
+            ';' | '&' | '|' | '\n' => {
+                let (joint, length) = Joint::opening(&source[i..]);
+                reading.end_piece(joint);
+                read = length;
+            }
+            _ => reading.word().text.push(c),
         }
-        i += 1;
+        i += read;
     }
-    commands.last_mut().unwrap().extend(word.take());
-    commands.retain(|words| !words.is_empty());
-    commands
+    reading.end_piece(Joint::None);
+    reading.pieces
+}
+
+/// The marks that a `\` before them makes part of a word; before any other it stands for itself,
+/// as in a Windows path.
+const ESCAPED: &str = "'\" ;&|()#";
+
+/// Where the quote that opens at `open` of `source` closes: at its end where nothing closes it.
+/// Within double quotes, a `\` keeps the mark after it from closing them.
+fn closing_quote(source: &[char], open: usize) -> usize {
+    let quote = source[open];
+    let mut at = open + 1;
+    while at < source.len() && source[at] != quote {
+        at += if quote == '"' && source[at] == '\\' {
+            2
+        } else {
+            1
+        };
+    }
+    at.min(source.len())
+}
+
+/// The simple commands of a shell command, as [`pieces_of`] splits it, each as its words.
+pub fn commands_of(command: &str) -> Vec<Vec<Word>> {
+    let pieces = pieces_of(command).into_iter();
+    pieces.map(|piece| piece.words).collect()
 }
 
 /// The name and value of `word` where it assigns a shell variable: `NAME=value`.

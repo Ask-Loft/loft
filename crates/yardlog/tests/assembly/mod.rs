@@ -19,17 +19,17 @@ mod tasks;
 use std::collections::BTreeMap;
 
 use serde_json::{Value, json};
-use yardlog::YardLog;
 use yardlog::actor::act::Channel;
 use yardlog::codec::ROOT;
 use yardlog::log::Given;
 use yardlog::record::body::Verdict;
-use yardlog::record::keys::BlockKey;
+use yardlog::record::keys::{BlockKey, RunKey};
 use yardlog::record::line::StationId;
 use yardlog::write::respond::{self, Reply};
 use yardlog::write::runs;
 use yardlog::write::start::{Start, start};
 use yardlog::write::{Context, Facts, Refusal, Written};
+use yardlog::{Agent, YardLog};
 
 use crate::common::{at, context, handle, inputs, main_agent, person, recorded};
 
@@ -182,6 +182,13 @@ pub fn moving(from: &str, to: &str) -> Value {
 /// The check QA declares.
 pub const CHECK: &str = "cargo nextest run";
 
+/// The run of [`CHECK`] that `agent` starts at `seconds`.
+pub fn begun(log: &mut YardLog, agent: &Agent, seconds: u64) -> RunKey {
+    let started = runs::start(log, agent, |check| check == CHECK, at(seconds)).unwrap();
+    assert_eq!(started.runs.len(), 1);
+    started.runs[0].0
+}
+
 /// Shows at QA from `seconds` that the work is ready to ship: its check declared and passed, and
 /// the proof of its criteria recorded.
 pub fn prove(log: &mut YardLog, seconds: u64) {
@@ -189,10 +196,8 @@ pub fn prove(log: &mut YardLog, seconds: u64) {
     let declared = json!([{"id": "qa", "kind": "stage", "title": "qa", "status": "active",
                            "checks": [CHECK]}]);
     write(log, &declared, &context);
-    let run = runs::start(log, &main_agent(), CHECK, at(seconds))
-        .unwrap()
-        .key;
-    runs::end(log, run, (&main_agent(), at(seconds)), 0).unwrap();
+    let run = begun(log, &main_agent(), seconds);
+    runs::end(log, &[run], (&main_agent(), at(seconds)), 0).unwrap();
     let proof = json!([{"id": "proof", "kind": "loft", "stage": "qa", "view": "trace"}]);
     write(log, &proof, &context);
 }

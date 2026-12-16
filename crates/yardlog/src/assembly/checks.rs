@@ -1,7 +1,9 @@
 //! The checks of an Assembly's stages and their runs, apart from any I/O (the Feature "Record an
-//! Assembly's checks"): which declared check a shell command runs, in which stage, and how a run
+//! Assembly's checks"): which declared checks a shell command runs, in which stage, and how a run
 //! stands. A run is measured, not reported: it passed or failed by its exit code, and one that
 //! has no end once its agent's session stopped, or once the Assembly was paused, was interrupted.
+
+use std::collections::BTreeSet;
 
 use crate::actor::act::{Agent, Time};
 use crate::log::{Run, YardLog};
@@ -34,28 +36,17 @@ impl RunState {
     }
 }
 
-/// Whether the shell command `command` runs the check `check`: the check's command line appears
-/// in it whole, bounded on each side by the command's start or end, white space or a shell
-/// operator. A check of nothing but white space is run by no command.
-#[must_use]
-pub fn runs(command: &str, check: &str) -> bool {
-    let check = check.trim();
-    if check.is_empty() {
-        return false;
-    }
-    let bound = |c: Option<char>| c.is_none_or(|c| c.is_whitespace() || ";&|()".contains(c));
-    command.match_indices(check).any(|(at, _)| {
-        bound(command[..at].chars().next_back())
-            && bound(command[at + check.len()..].chars().next())
-    })
-}
-
 /// The stage of the Assembly whose Yard Log is `log` that is `agent`'s working stage and declares
-/// a check that `command` runs, by its key, with the check as declared: the agent's active stage,
-/// or, for a subagent with none, its main agent's. None for a plain Yard Log, and where the
-/// command runs no check its working stage declares.
+/// a check that a command runs, as `runs` says of each check, by its key, with each check the
+/// command runs as declared: the agent's active stage, or, for a subagent with none, its main
+/// agent's. None for a plain Yard Log, and where the command runs no check its working stage
+/// declares.
 #[must_use]
-pub fn declared<'a>(log: &'a YardLog, agent: &Agent, command: &str) -> Option<(StageKey, &'a str)> {
+pub fn declared<'a>(
+    log: &'a YardLog,
+    agent: &Agent,
+    runs: impl Fn(&str) -> bool,
+) -> Option<(StageKey, Vec<&'a str>)> {
     log.assembly()?;
     let main = Agent {
         subagent: None,
@@ -79,8 +70,10 @@ pub fn declared<'a>(log: &'a YardLog, agent: &Agent, command: &str) -> Option<(S
             let Body::Stage(body) = &stage.current().body else {
                 return None;
             };
-            let check = body.checks.iter().find(|check| runs(command, check))?;
-            Some((stage.key.stage(), check.as_str()))
+            let run: BTreeSet<&str> = (body.checks.iter().map(String::as_str))
+                .filter(|check| runs(check))
+                .collect();
+            (!run.is_empty()).then(|| (stage.key.stage(), run.into_iter().collect()))
         })
 }
 

@@ -123,20 +123,7 @@ pub(super) fn at_qa() -> Yard {
 
 /// A run of [`CHECK`] at QA that ends with `exit`.
 pub(super) fn check(yard: &Yard, exit: &str) {
-    let start = ["assembly", "run", "--command", CHECK, "--session", "s1"];
-    let started = document("assembly-run", &yard.run(&start));
-    let key = started["run"]["key"].as_str().unwrap().to_owned();
-    let end = [
-        "assembly",
-        "run",
-        "--end",
-        &key,
-        "--exit",
-        exit,
-        "--session",
-        "s1",
-    ];
-    document("assembly-run", &yard.run(&end));
+    super::checks::check(yard, CHECK, exit);
 }
 
 /// Links [`CRITERION`] to a test and accepts the link, as QA's proof reads it.

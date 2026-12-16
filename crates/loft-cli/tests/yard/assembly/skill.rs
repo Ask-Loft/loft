@@ -302,6 +302,16 @@ fn the_assembly_skill_tells_the_agent_to_declare_each_command_that_checks_the_wo
 }
 
 #[test]
+fn the_assembly_skill_tells_the_agent_how_to_run_a_declared_check_so_that_its_run_is_recorded() {
+    says(&[
+        "Run a declared check exactly as you declared it, in the foreground, as the last command of the\n  \
+         call, so that the call's exit code is the check's",
+        "no run of it is recorded: redirect its output\n  to a file to read it",
+        "open the call with `set -o pipefail` where you pipe it",
+    ]);
+}
+
+#[test]
 fn the_assembly_skill_tells_the_agent_to_go_on_to_qa_without_asking_once_every_task_is_done_and_the_review_s_findings_are_fixed()
  {
     says(&[
