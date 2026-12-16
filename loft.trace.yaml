@@ -26401,7 +26401,7 @@ links:
         name: "the_simulator_answers_each_scenario_as_the_contract_requires"
         body: 666c2c7cff34fc55989bdf1871db5991cfec46cf2c4e6a94980a8aa404a50485
   - node: 01a21406-1006-7412-b332-118c4411a2ca
-    reviewed: 6d414fd0214b0c8fae8ffd30626b85031a9155ed718814fd5ee04039e04ad822
+    reviewed: a0b9da9d4b19368fec86669c8f08af9d0f337db53d487c866a5577b90a36971c
     tests:
       - file: "crates/loft-cli/tests/yard/connected/server_contract.rs"
         name: "the_simulator_answers_each_scenario_as_the_contract_requires"
@@ -26409,6 +26409,27 @@ links:
       - file: "crates/loft-cli/tests/yard/connected/server_scenarios.rs"
         name: "a_record_that_does_not_read_is_refused_and_the_others_are_stored"
         body: 88015e0b67908a800e8196d09a9fce33b074220c5285c006e99e83931f528ef4
+      - file: "crates/loft-cli/tests/yard/connected/server_scenarios.rs"
+        name: "a_version_of_a_session_file_is_stored_by_its_key_and_one_without_contents_is_refused"
+        body: 991c0d0afcb32239f25025a39591abe16fcfe2e1e2b56171f285181da33e4108
+  - node: 01a27e7b-9a7c-70f9-a001-0ad496802ed8
+    reviewed: 5d9130cb3714441fb375d2bb21e6787d7e0127ceccd78d766377b6ae797ef57f
+    tests:
+      - file: "crates/loft-cli/tests/yard/connected/server_scenarios.rs"
+        name: "a_version_of_a_session_file_is_stored_by_its_key_and_one_without_contents_is_refused"
+        body: 991c0d0afcb32239f25025a39591abe16fcfe2e1e2b56171f285181da33e4108
+      - file: "crates/loft-cli/tests/yard/connected/server_contract.rs"
+        name: "the_simulator_answers_each_scenario_as_the_contract_requires"
+        body: 666c2c7cff34fc55989bdf1871db5991cfec46cf2c4e6a94980a8aa404a50485
+  - node: 01a27e7b-9a7c-70f9-a001-0ad5d6389f88
+    reviewed: d3be39f57aa0d6d4185279706d1243ae80de45ec2e4c5793b81a5dc8134f4611
+    tests:
+      - file: "crates/loft-cli/tests/yard/connected/server_scenarios.rs"
+        name: "a_record_of_a_kind_the_simulator_does_not_know_is_put_off_and_not_stored"
+        body: 9b2044a6f975b921d013826ad3133f07665540db5b84601600daf943590fb0ee
+      - file: "crates/loft-cli/tests/yard/connected/server_contract.rs"
+        name: "the_simulator_answers_each_scenario_as_the_contract_requires"
+        body: 666c2c7cff34fc55989bdf1871db5991cfec46cf2c4e6a94980a8aa404a50485
   - node: 01a20de0-8348-72dc-8ab4-3dbd9fac17e4
     reviewed: 554908e52d0c68883cbdb55e71bcf0a9ef14958070d66e17ee5619963c3e44ca
     tests:
