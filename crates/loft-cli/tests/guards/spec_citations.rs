@@ -25,12 +25,22 @@ use crate::common::{Scratch, crate_sources, document_at, reading_list, shown, wo
 /// The labels of this document that `lines` cite outside code spans, in order, as the number of
 /// the line each stands on, that line and the label. Code spans are read as the Format reads them,
 /// over a paragraph: the lines up to a line that is `None`, as code is between comments, or that
-/// holds nothing but its comment marker, so that a span may run on from one line into the next.
+/// holds nothing but its comment marker, so that a span may run on from one line into the next. A
+/// fenced block is code to its closing fence, blank lines and all, or to the next `None`.
 fn cited<'a>(lines: impl IntoIterator<Item = Option<&'a str>>) -> Vec<(usize, &'a str, Label)> {
     let mut found = Vec::new();
     let mut paragraph: Vec<(usize, &str)> = Vec::new();
+    let mut fenced = false;
     for (number, line) in (1..).zip(lines.into_iter().chain([None])) {
-        match line.filter(|line| !line.trim().trim_matches(['/', '!']).is_empty()) {
+        let fence = line.is_some_and(|line| {
+            ["```", "~~~"]
+                .iter()
+                .any(|fence| line.trim_start().starts_with(fence))
+        });
+        fenced = line.is_some() && (fenced != fence);
+        match line
+            .filter(|line| !fence && !fenced && !line.trim().trim_matches(['/', '!']).is_empty())
+        {
             Some(line) => paragraph.push((number, line)),
             None => found.extend(cited_in(&std::mem::take(&mut paragraph))),
         }
@@ -99,6 +109,13 @@ fn a_label_is_cited_only_in_prose_outside_code_spans() {
         Some("It's `x, RQ-991 after a backtick nothing closes."),
         None,
         Some("``a`b RQ-990`` in a double span."),
+        None,
+        Some("```text"),
+        Some("spec: RQ-989"),
+        Some(""),
+        Some("RQ-988 still in the fence"),
+        Some("```"),
+        Some("RQ-987 after the fence."),
     ];
     let found: Vec<(usize, String)> = cited(lines)
         .into_iter()
@@ -110,6 +127,7 @@ fn a_label_is_cited_only_in_prose_outside_code_spans() {
         (6, "RQ-993"),
         (8, "RQ-992"),
         (9, "RQ-991"),
+        (18, "RQ-987"),
     ]
     .map(|(number, label)| (number, label.to_owned()));
     assert_eq!(found, expected);
