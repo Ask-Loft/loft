@@ -3,14 +3,14 @@
 //! and what `loft` derives of an answer, which is the nodes beyond the intent.
 
 use serde_json::{Map, Value, json};
-use yardlog::YardLog;
 use yardlog::assembly::{answered, gates};
 use yardlog::log::{Block, Version};
-use yardlog::query;
-use yardlog::record::answer::Met;
+use yardlog::record::answer::{Answer, Met};
 use yardlog::record::body::{Approval, Body};
+use yardlog::record::datum::Datum;
 use yardlog::record::intent::Reasoned;
 use yardlog::record::line::SPEC_APPROVED;
+use yardlog::{Key, YardLog, query};
 
 use super::{lists, loft};
 
@@ -64,18 +64,24 @@ fn reasoned(things: &[Reasoned]) -> Vec<Value> {
 /// answer.
 pub(super) fn of(log: &YardLog) -> Option<Value> {
     let (block, version) = sent(log)?;
-    let answer = match &version.body {
-        Body::Approval(approval) => {
-            Some(&approval.answer).filter(|answer| !answer.answers.is_empty())?
-        }
-        _ => return None,
-    };
+    let answer = answer(version)?;
     let mut fields = json!({ "beyond": beyond(log, block, answer) });
     if let Some((intent, agreed)) = gates::intent_at(log, version) {
         fields["intent"] =
             json!({ "block": intent.key.to_string(), "version": agreed.key.to_string() });
     }
     Some(fields)
+}
+
+/// The keys of the nodes beyond the intent of the spec diff of `log`.
+pub fn beyond_the_intent(log: &YardLog) -> Vec<Key> {
+    let found = sent(log).and_then(|(block, version)| {
+        let report = report(log, block)?;
+        Some(answered::beyond(log, answer(version)?, report))
+    });
+    (found.into_iter().flatten())
+        .map(|beyond| beyond.node)
+        .collect()
 }
 
 /// The `approval` that serves spec approved and its version: the one the person approved, while
@@ -90,16 +96,28 @@ fn sent(log: &YardLog) -> Option<(&Block, &Version)> {
     gates::spec_approval(log).or_else(latest)
 }
 
-fn beyond(log: &YardLog, approval: &Block, answer: &yardlog::record::answer::Answer) -> Value {
-    let Some(report) = query::spec_view(log, approval.key)
-        .and_then(|(view, _)| loft(view.current()))
-        .map(|loft| &loft.report)
-    else {
+/// The answer an `approval`'s `version` holds, where it answers any point.
+fn answer(version: &Version) -> Option<&Answer> {
+    match &version.body {
+        Body::Approval(approval) => {
+            Some(&approval.answer).filter(|answer| !answer.answers.is_empty())
+        }
+        _ => None,
+    }
+}
+
+/// The report of the `spec-change` view the block `approval` follows.
+fn report<'a>(log: &'a YardLog, approval: &Block) -> Option<&'a Datum> {
+    let (view, _) = query::spec_view(log, approval.key)?;
+    loft(view.current()).map(|loft| &loft.report)
+}
+
+fn beyond(log: &YardLog, approval: &Block, answer: &Answer) -> Value {
+    let Some(report) = report(log, approval) else {
         return json!([]);
     };
     let entries: Vec<Value> = lists(&Value::from(report)).into_iter().flatten().collect();
-    let nodes = answered::beyond(log, answer, report).into_iter();
-    nodes
+    (answered::beyond(log, answer, report).into_iter())
         .map(|beyond| {
             let key = beyond.node.to_string();
             let node = entries.iter().find(|entry| entry["key"] == key);

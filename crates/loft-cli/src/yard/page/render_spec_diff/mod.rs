@@ -18,7 +18,7 @@ use yardlog::record::assembly::Pin;
 use yardlog::record::body::{Body, Loft, View};
 use yardlog::record::line::{GateId, SPEC_APPROVED};
 
-pub use answered::document_fields;
+pub use answered::{beyond_the_intent, document_fields};
 pub use named::{around, named};
 
 /// The spec diff of the Assembly whose Yard Log is `log`, where a view gives one.

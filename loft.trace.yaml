@@ -40654,7 +40654,7 @@ links:
         name: "an intent sent and not decided waits on the person's approval, with when it was sent and the control to approve or reject it"
         body: a115fae06c2ec4d89c4edb40ad4ea73be2da819908945dd869aae9aae2d5114d
   - node: 01a2377e-15f0-72f6-894d-85be514dfb2b
-    reviewed: fd0e9c98aeebb3ad416cfe5b5e324ee83e4cc3999e4f8e1cea7f89adb7c831a2
+    reviewed: 068445ab25769dae69e0a65a15b43914d61a7f8f1cde231e10c4648122d6e749
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "an agreed intent reads as agreed, with when and who agreed it, and opens to its title and its first part, the part after it fading out"
@@ -40662,6 +40662,21 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "the intent and the spec diff stand above every station's record"
         body: 6e4782606773443595ddcb832d641d55f1ea39263927215127a14b9e93bda2df
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/answered.test.js"
+        name: "an agreed intent opens to its words and its aims, then gives what stays and what is left out"
+        body: 1dac0040076560750e080069ad3357682a2169035da314d883d4eefcc7bf1be1
+  - node: 01a280cd-0241-713d-a3ae-cdbd15300c06
+    reviewed: b6aff7e5003b07fd7f6d7873f13421c3a698894ea95b01e19dfeb96e869dba54
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/answered.test.js"
+        name: "an agreed intent opens to its words and its aims, then gives what stays and what is left out"
+        body: 1dac0040076560750e080069ad3357682a2169035da314d883d4eefcc7bf1be1
+  - node: 01a280cd-0241-713d-a3ae-cdbe56b1b90c
+    reviewed: 1a94eadb43949032cb2c56821fef50d1d89e3ae0584f0d09d986b953af6757d4
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/answered.test.js"
+        name: "an agreed intent opens to its words and its aims, then gives what stays and what is left out"
+        body: 1dac0040076560750e080069ad3357682a2169035da314d883d4eefcc7bf1be1
   - node: 01a2377e-15f0-72f6-894d-85bfbcd6141e
     reviewed: 38f001378b9782f4bb01591a275151c3a90256becf4df0c5688f4f3347f0091a
     tests:
@@ -40669,7 +40684,7 @@ links:
         name: "each earlier version of the intent is offered after it, with its outcome, who decided it and when"
         body: 64828d4c6808162e87ceab11e9b78ec5f6dc796d233409396a29fdda08739e87
   - node: 01a273c2-c8a8-77df-a664-cb8fe784d1e6
-    reviewed: 9f39618b1e3083b1817f9291c07d7e0d648a4d9887d706c8759ff40d4c1f21fb
+    reviewed: baff2b7a9e9ae2fac8420cba0d586d31587a6450946faccafa200b2147bada9d
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "the spec diff opens to the words the agent sent it with, the base revision and commit it is compared with, and no count of its changes"
@@ -40677,6 +40692,9 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "the spec diff gives the note the agent wrote on its view beneath what it is compared with"
         body: 6b402d2880922dc2e83a8d8948ebe188b283e6e29ca2f9bab35ec3d1f12a828a
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/answered.test.js"
+        name: "a spec diff with an answer opens to its title and what it is compared with, and one with words has no such panel"
+        body: 92a19c98a7f5f7eba21edb8c5377f4fdc31d5cc4b277bd4eb93c53520a2be63e
   - node: 01a2377e-15f0-72f6-894d-85c1939a0033
     reviewed: 704d534d4bcf38bce6c222af403b273b6b239bcf6454e75104056a2c6bd1de88
     tests:
@@ -40786,7 +40804,7 @@ links:
         name: "a decided intent or spec diff shows a header line of its title, its state, when and who decided it, then the control that shows the whole of it, above its opening alone, fading out"
         body: 6b44149713db33c8dad6505b5de5ccd95ec9351c96a235c7e52131505ac2b6f5
   - node: 01a28015-a9f5-7433-8dbe-df6a4c7e4e55
-    reviewed: aa2caa64ec66799c4f794ae6291ce0f2eed4174018a1333e37bcac8f2b3baeec
+    reviewed: 88bbba14bfdfc79e099935cdfe17768248a984169ed77b9eb4938b2e7b743f9a
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "the parts of the specification are panels, each headed by its title"
@@ -40827,6 +40845,99 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "an earlier version the agent withdrew before the person decided it says so, and one sent again after that does not"
         body: b1f27df3f22925610d605dadb7aa50bf4df50bb60b742e484e3a40c036f76d51
+  - node: 01a280cd-0241-713d-a3ae-cdc085ffa2a4
+    reviewed: be77864ae16888b20a794f86479f910970ff5e86b61da43af3f628e6a21bee66
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/answered.test.js"
+        name: "the answer is the first panel of the spec diff, and gives each aim by its number with its reason beside the nodes that meet it"
+        body: b8f8be0de2522fedb8a0e8889920b42003ee2dba4bb6ba48c2e95ddf170a0ead
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/answered.test.js"
+        name: "what the intent keeps stands under What stays with its numbers"
+        body: a21771e0319aabb9ae8bbcb0457d1020c1060238bdda98f63601a6baa710b2f4
+  - node: 01a280cd-0241-713d-a3ae-cdc1385e8be6
+    reviewed: 4670834a768b39f00f942bc0150c6758ce7b79335b0e5a33083c1c9633b33041
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/answered.test.js"
+        name: "the points are those of the intent agreed when the spec diff was sent, though another version came since"
+        body: c760f477d79873205664615f4ca88c84a321468ad3f35bdc23dc08603d414f73
+      - file: "crates/loft-cli/tests/yard/assembly/specify/answer.rs"
+        name: "a_spec_diff_answers_the_intent_that_was_agreed_when_it_was_sent"
+        body: 8e9c52a6da8d0ad4456590aba833e1daae6627ee23465e9cfbbdea907cd6d0a4
+  - node: 01a280cd-0241-713d-a3ae-cdc234754ede
+    reviewed: fb08cf0cffe5ed7a542495ea0b0643cfa00ebc1ecd984a660a6f509cd7dc2346
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/answered.test.js"
+        name: "a node the change removes is marked and struck through, one it changes is marked, and a new one carries no mark"
+        body: 8ece4dab0b3bde6c089f35eb224491bac33b6c6117ed42814310bb8f647570db
+  - node: 01a280cd-0241-713d-a3ae-cdc3dd16eae2
+    reviewed: 51b3ef1b4c2618690b6aa6e165c30bf1a0eae4cec148bd4c98ecdfb7fe23a0a4
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/answered.test.js"
+        name: "a Requirement gives the number of its criteria, and one that is not new how the change alters them"
+        body: 8fe0772d1a2d8e6309bfdd367b1decaec70c46d3f3e8540f963807b5ba04cb98
+  - node: 01a280cd-0241-713d-a3ae-cdc4a87575a2
+    reviewed: 18533371f6a04eec091052b91408726298cce9255dc78c3a82e9db32279aa076
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/answered.test.js"
+        name: "the nodes the change leaves as they are fold behind their number until the person opens them"
+        body: 19c00d56dc5d0b78140b981c21c6b9278e388c1480e212d3251dfca88eb0ceea
+  - node: 01a280cd-0241-713d-a3ae-cdc50129e4fe
+    reviewed: 3765f66f0c32f75422f8863f55c91e69f418f95767e5b34d6a62c1fdebcaff80
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/answered.test.js"
+        name: "how the nodes meet a point stands beneath them, and alone where none meets it"
+        body: df4bed5ab3a580a2063dafd147c9154fb12cc22686d7e0c5e8ff2fc6099362b0
+  - node: 01a280cd-0241-713d-a3ae-cdc69d3a5dc5
+    reviewed: f5647fee422d86156b5b2412735acbf2a79b521ee92956d4aabf2b2f3fa4a1cb
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/answered.test.js"
+        name: "a node beyond the intent stands beside the first sentence of its decision, its number and who took it"
+        body: 148dd4259cadf433c32707713f7f866640d7933eee31d7111e66f8be361f0968
+  - node: 01a280cd-0241-713d-a3ae-cdc766f462bb
+    reviewed: f66841d70add0ee73a84007db8a2b7883e3197438b84589ed6fb6d359642358a
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/answered.test.js"
+        name: "a node beyond the intent stands beside the first sentence of its decision, its number and who took it"
+        body: 148dd4259cadf433c32707713f7f866640d7933eee31d7111e66f8be361f0968
+  - node: 01a280cd-0241-713d-a3ae-cdc8da84be1f
+    reviewed: 140cac56917d524da5fc299710a53bc05db9947099032ab163964e047ff7426a
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/answered.test.js"
+        name: "each thing left open stands beside its reason, and the header counts each part that holds anything"
+        body: 722cf91c6f126f0a90c0d4c8469c10d2a335a084b6d4aa1dc94551333ce0a89e
+  - node: 01a280cd-0241-713d-a3ae-cdc9253874ab
+    reviewed: d37bc458c2bb639af7affc25bc18874b86cd33bff40aeb346ec62cc2dcf03613
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/answered.test.js"
+        name: "each thing left open stands beside its reason, and the header counts each part that holds anything"
+        body: 722cf91c6f126f0a90c0d4c8469c10d2a335a084b6d4aa1dc94551333ce0a89e
+  - node: 01a280cd-0241-713d-a3ae-cdcaa6df92a7
+    reviewed: 97e603b2286737d7a0f9489467e32de7cf796cf0e31cc9b840fdac3d5b79a273
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/answered.test.js"
+        name: "choosing a node of the answer leads to its row in the Scope"
+        body: 769bf1049a52cbd213cef5a84e173d98fba76a4aeffafc5e01e9e690c1b3959e
+  - node: 01a280cd-0241-713d-a3ae-cdcb374c0175
+    reviewed: 4437fd895467fc30e1226af231c4b39ce2bfc99d6e020c8758e484b89be2acb9
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/answered.test.js"
+        name: "the answer is the first panel of the spec diff, and gives each aim by its number with its reason beside the nodes that meet it"
+        body: b8f8be0de2522fedb8a0e8889920b42003ee2dba4bb6ba48c2e95ddf170a0ead
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/answered.test.js"
+        name: "each thing left open stands beside its reason, and the header counts each part that holds anything"
+        body: 722cf91c6f126f0a90c0d4c8469c10d2a335a084b6d4aa1dc94551333ce0a89e
+  - node: 01a280cd-0241-713d-a3ae-cdcc12cc5f7c
+    reviewed: 146b8f1ee76c8e0f185ee5b999f23bf50a8590732722de7d8ba50624cd44914a
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/browser/assembly.spec.js"
+        name: "each point of the answer stands beside the nodes that meet it, and above them across the width of a phone"
+        body: 4a523b537d30fab029cc1c8906f29224cc8bbd3b41a5d56b8608ca2cf52f8ce6
+  - node: 01a280cd-0241-713d-a3ae-cdcdae3e62aa
+    reviewed: ccab6809e56fab43503053382fd33b80b5c014c440bb1120e1417cdbb1353f0a
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/answered.test.js"
+        name: "a spec diff with an answer opens to its title and what it is compared with, and one with words has no such panel"
+        body: 92a19c98a7f5f7eba21edb8c5377f4fdc31d5cc4b277bd4eb93c53520a2be63e
   - node: 01a23bef-c2ad-71e0-9353-cd49b07b1475
     reviewed: a443c05c2b2e1c8db02343caa2fb743557666f966445da499382a4d0192991a7
     tests:
@@ -41272,7 +41383,7 @@ links:
         name: "the intent stands agreed above the record with its rejected version, and the spec diff waits whole with the bar that approves it in place, in no panel"
         body: a25391918dc08a5f933a81e250e20df38d5b442876a7af288575576e9329ce86
   - node: 01a23fe0-e125-71dd-b745-a67cdb12ee54
-    reviewed: 31cbb29fa0a51a0e97776b27d6b1c48f4f185b6ed09af1a6bca5e0aac60aa2ca
+    reviewed: e1220f04ec155739c0326d2085aa9b5ffe4e5863f348ccbe8f2aa9ca040004a6
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "a decided intent or spec diff shows a header line of its title, its state, when and who decided it, then the control that shows the whole of it, above its opening alone, fading out"
