@@ -87,11 +87,19 @@ test('the list stands in place of the diagram and the diff of the view the spec 
 });
 
 test('a node changed opens to its words with what was removed and added marked, and one added only where its words say more than its name', () => {
-  const card = cardOf(changing());
+  const made = changing();
+  const card = cardOf(made);
   const words = (key) => rowOf(card, key).querySelector(':scope > .node-words, :scope > .criterion-words > .node-words');
   const changed = words(REQUIREMENT.key);
-  assert.equal(changed.open, false);
-  assert.equal(changed.querySelector('summary').textContent, 'What changed');
+  const toggle = rowOf(card, REQUIREMENT.key).querySelector(':scope > h4 > .words-toggle');
+  assert.equal(toggle.title, 'What changed');
+  const state = () => [toggle.getAttribute('aria-expanded'), changed.hasAttribute('hidden')];
+  assert.deepEqual([toggle.getAttribute('aria-controls'), ...state()], [changed.id, 'false', true]);
+  toggle.click();
+  assert.deepEqual(state(), ['true', false]);
+  assert.ok(!cardOf(made).querySelector(`[id="${changed.id}"]`).hasAttribute('hidden'), 'it stays open as the page draws again');
+  toggle.click();
+  assert.deepEqual(state(), ['false', true]);
   assert.deepEqual([changed.querySelector('del').textContent.trim(), changed.querySelector('ins').textContent.trim()], ['typed.', 'imported.']);
   assert.ok(!words(ADDED.key));
   assert.equal(rowOf(card, COMPONENT.key).querySelector('.change-note').textContent, 'Only its other fields changed.');
@@ -111,7 +119,8 @@ test('a node changed is given among the functional changes with what changed in 
   const touched = cardOf(made).querySelector('.touched');
   const [changed, removed] = [REQUIREMENT, REMOVED].map(({ key }) => touched.querySelector(`[data-key="${key}"]`));
   assert.ok(!changed.querySelector('.chip'));
-  assert.equal(changed.querySelector('.node-words > summary').textContent, 'What changed');
+  assert.ok(changed.querySelector('.is-touched > .words-toggle'), 'after its name');
+  assert.ok(changed.querySelector('.node-words del'));
   assert.equal(removed.querySelector('del .chip').textContent, 'removed');
 });
 
@@ -121,7 +130,7 @@ test('a decision gives each subject it gained or lost, leading to its row where 
   const subjects = [...shown.querySelectorAll('.document.spec-diff .node-subjects > li')];
   assert.deepEqual(subjects.map((each) => each.querySelector('.node-role').textContent), ['Outcome', 'No longer affects']);
   assert.match(subjects[1].textContent, /F-2 Sync/);
-  assert.ok(!subjects[1].querySelector('button'), 'the list holds no row for it');
+  assert.ok(!subjects[1].querySelector('.node-link'), 'the list holds no row for it');
   subjects[0].querySelector('.node-link').click();
   assert.deepEqual(asked.nodes, [NODES.feature.key]);
 });
@@ -173,10 +182,24 @@ test('each subject of a decision is marked by the icon of its role, whose words 
   assert.notEqual(drawn[0], drawn[1], 'each role has its own icon');
 });
 
+test("the icon that opens a Feature's words stands within its fold and shows its title, and one after a name gives its title on hover and to a reader", () => {
+  const feature = node('f-new', 'feature', null, 'Share a shelf', 'added');
+  const card = cardOf(changing([...ENTRIES, { ...feature, words: { after: 'Share a shelf\n\nBy a link.' } }]));
+  const titleOf = (toggle) => [toggle.title, toggle.querySelector('span').textContent, toggle.querySelector('span').className];
+  const within = rowOf(card, feature.key).querySelector('.criteria-group-body > .words-toggle');
+  assert.deepEqual(titleOf(within), ['Description', 'Description', '']);
+  const after = rowOf(card, REQUIREMENT.key).querySelector(':scope > h4 > .words-toggle');
+  assert.deepEqual(titleOf(after), ['What changed', 'What changed', 'sr-only']);
+  assert.notEqual(within.querySelector('.icon').innerHTML, after.querySelector('.icon').innerHTML, 'each has its own icon');
+});
+
 test('a Product or a Feature Group that changes stands before the Features', () => {
   const group = node('fg', 'feature_group', null, 'Shelves', 'added');
   const card = cardOf(changing([...ENTRIES, { ...group, words: { after: 'Shelves\n\nWhat a reader\nkeeps.' } }]));
   assert.equal(card.querySelector('.criteria-group-name').textContent, 'Products and Feature Groups');
-  const fold = rowOf(card, group.key).querySelector('.node-words');
-  assert.deepEqual([fold.querySelector('summary').textContent, fold.querySelector('.diff-words').textContent], ['Description', 'What a reader keeps.']);
+  const row = rowOf(card, group.key);
+  const [toggle, words] = [row.querySelector('.criterion-words > span > .words-toggle'), row.querySelector('.node-words')];
+  assert.deepEqual([toggle.title, words.hasAttribute('hidden'), words.textContent], ['Description', true, 'What a reader keeps.']);
+  toggle.click();
+  assert.ok(!words.hasAttribute('hidden'));
 });

@@ -196,12 +196,6 @@ test('each pick folds both documents to their openings again, whichever of them 
   assert.deepEqual(whole(documentsOf(drawn(made, 'build'))), [false, false]);
 });
 
-test('the spec diff gives the numbers of nodes it adds, changes and removes once, in all and for each kind', () => {
-  const diff = view(delivered()).shown.querySelector('.document.spec-diff');
-  assert.deepEqual([...diff.querySelectorAll('.spec-tally > .tally')].map((mark) => mark.textContent), ['3 new: 1 feature, 2 criteria', '1 changed: 1 criterion', '1 removed: 1 criterion']);
-  assert.ok(!diff.querySelector('.spec-legend, .base'), 'and not again');
-});
-
 test('the functional changes stand apart: each approved node the spec diff changes or removes, each decision it supersedes with its successor, and each it retires', () => {
   const made = delivered();
   const touched = () => view(made).shown.querySelector('.document.spec-diff .touched');
@@ -231,7 +225,7 @@ test('a node the functional changes hold stands under its Feature and its Requir
 });
 
 test('the parts of the specification are panels, each headed by its title', () => {
-  const panels = [...view(delivered()).shown.querySelectorAll('.document.spec-diff .document-whole > .spec-panel')];
+  const panels = [...view(delivered()).shown.querySelectorAll('.document.spec-diff .document-whole > .card-panel')];
   assert.deepEqual(panels.map((panel) => panel.querySelector('header > h3, :scope > summary').textContent), ['Scope', 'Functional Changes', '1 earlier version of the specification']);
 });
 
@@ -243,17 +237,16 @@ test('a spec diff sent and not decided offers the control to approve or reject i
   assert.deepEqual(decidedAtFoot(diff, made.blocks.spec), ['Approve', 'Reject…']);
 });
 
-test('the spec diff opens to the words the agent sent it with, the base revision and commit it is compared with, and the number of nodes it adds, changes and removes in all', () => {
+test('the spec diff opens to the words the agent sent it with, the base revision and commit it is compared with, and no count of its changes', () => {
   const made = delivered();
   const body = view(made).shown.querySelector('.document.spec-diff .document-body');
   const opening = [...body.children].filter((part) => !part.matches('.document-whole'));
   assert.deepEqual(
     opening.map((part) => part.className),
-    ['prose document-words', 'document-compared', 'document-pin', 'spec-tally', 'criteria-tally'],
+    ['prose document-words', 'document-compared', 'document-pin'],
   );
   assert.equal(opening[0].textContent, 'See the diff, with the import.');
   assert.equal(opening[1].textContent, 'Compared with develop at 0123456789.');
-  assert.deepEqual([...opening[3].children].map((mark) => mark.textContent), ['3 new: 1 feature, 2 criteria', '1 changed: 1 criterion', '1 removed: 1 criterion']);
   made.blocks.spec.version.body.html = '<h2>The diff</h2><p>See the diff.</p><p>It keeps the import apart.</p>';
   const longer = view(made).shown.querySelector('.document.spec-diff .document-body');
   assert.equal(longer.querySelector('.document-words').textContent, 'The diffSee the diff.', 'only the first part opens it');

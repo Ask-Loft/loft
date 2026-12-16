@@ -232,11 +232,15 @@ function drawLog(route, shown, head, main) {
   waitingModal(state.log, { tree: shown.tree, branch: shown.branch, refresh, notify, show: assembly ? leads.toAnswer : undefined });
   drawAll(main);
   settle(main);
-  picked = route.block && isTimeline ? pick(route.block, arriving) : null;
+  const target = route.block && isTimeline ? pick(route.block, arriving) : null;
+  // In a plain Yard Log the block chosen stands out in its list; an Assembly lights it on arrival.
+  picked = assembly ? null : target;
+  picked?.classList.add('is-picked');
   if (arriving) main.querySelector('.stage-pane')?.scrollTo(0, 0);
   if (arriving && isTimeline) {
-    if (route.node) reveal(`node-${route.node}`);
+    if (route.node) flash(reveal(`node-${route.node}`));
     if (route.block) reveal(`block-${route.block}`);
+    if (assembly) flash(target);
   }
   // The costs opened at a cycle bring its row into view.
   if (assembly && route.cycle && prefs.view() === 'tokens') document.getElementById(`costs-cycle-${route.cycle}`)?.scrollIntoView({ block: 'center' });
@@ -274,9 +278,9 @@ let drawnLog = '';
 let picked = null;
 
 /**
- * Marks the block `id` in the pane of its stage as the block chosen, and opens what folds it there;
- * as the page comes to it, where `arriving`, a block that is a row of a list is opened too, and
- * then left as the person folds it. Gives the block, where the page holds it.
+ * Opens what folds the block `id`, the one chosen, in the pane of its stage; as the page comes to
+ * it, where `arriving`, a block that is a row of a list is opened too, and then left as the person
+ * folds it. Gives the block, where the page holds it.
  * @param {string} id
  * @param {boolean} arriving
  */
@@ -288,18 +292,29 @@ function pick(id, arriving) {
   }
   const row = arriving ? target.querySelector(':scope > details.row-fold') : null;
   if (row instanceof HTMLDetailsElement) row.open = true;
-  target.classList.add('is-picked');
   return target;
 }
 
 /**
  * Brings the element `id` into view where it lies, a row or a group by its head, since what it
- * holds may be taller than the window.
+ * holds may be taller than the window. Gives the element, where the page holds it.
  * @param {string} id
  */
 function reveal(id) {
   const target = document.getElementById(id);
   (target?.querySelector(':scope > summary, :scope > h4, :scope > details.row-fold > summary') ?? target)?.scrollIntoView({ block: 'center' });
+  return target;
+}
+
+/**
+ * Draws the eye to `element`, which the person was led to, by a ground that fades away. It is
+ * an animation's, so it leaves nothing in what the page drew, and comes again each time the person
+ * is led there.
+ * @param {HTMLElement | null} element
+ */
+function flash(element) {
+  const lit = { backgroundColor: 'var(--signal-soft)', boxShadow: '0 0 0 6px var(--signal-soft)' };
+  element?.animate([lit, { ...lit, offset: 0.3 }, { backgroundColor: 'transparent', boxShadow: '0 0 0 6px transparent' }], { duration: 2000, easing: 'ease-out' });
 }
 
 /**

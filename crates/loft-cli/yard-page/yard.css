@@ -872,23 +872,17 @@ textarea:focus { border-color: var(--signal); }
 .document.spec-diff:not(.is-whole) :is(.document-whole, .document-more) { display: none; }
 /* The parts of the specification's card, each a panel headed by a strip of its title. */
 .spec-diff .document-whole { gap: 16px; padding-top: 6px; }
-.spec-panel { min-width: 0; padding: 12px 14px; border: 1px solid var(--line); }
-.spec-panel > :is(header, summary) { margin: -12px -14px 0; padding: 8px 14px; background: var(--surface-2); border-bottom: 1px solid var(--line); }
-.spec-panel > header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
-.spec-panel > header h3, .spec-diff .spec-panel > summary { margin-bottom: 0; color: var(--ink); font-size: 15px; font-weight: 600; }
-.spec-panel > header h3 { margin: 0; }
-.spec-diff .spec-panel:not([open]) > summary { margin-bottom: -12px; border-bottom: 0; }
-.spec-diff .spec-panel[open] > summary { margin-bottom: 12px; }
+.card-panel { min-width: 0; padding: 12px 14px; border: 1px solid var(--line); }
+.card-panel > :is(header, summary) { margin: -12px -14px 0; padding: 8px 14px; background: var(--surface-2); border-bottom: 1px solid var(--line); }
+.card-panel > header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.card-panel > header h3, .spec-diff .card-panel > summary { margin-bottom: 0; color: var(--ink); font-size: 15px; font-weight: 600; }
+.card-panel > header h3 { margin: 0; }
+.spec-diff .card-panel:not([open]) > summary { margin-bottom: -12px; border-bottom: 0; }
+.spec-diff .card-panel[open] > summary { margin-bottom: 12px; }
 .document-compared, .document-pin { margin: 0; font-size: 12px; color: var(--muted); }
 .document-note { margin: 0; max-width: 78ch; font-size: 14px; color: var(--body); }
 .document-reason { margin: 0; font-size: 14px; color: var(--danger); }
 .document-body > .clean { margin: 0; font-size: 13px; color: var(--muted); }
-.spec-tally { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; font-size: 13px; color: var(--muted); }
-.tally strong { color: var(--ink); font-weight: 600; }
-.tally { padding-left: 7px; border-left: 3px solid currentColor; }
-.tally--added { border-left-color: var(--change-added); }
-.tally--changed { border-left-color: var(--change-changed); }
-.tally--removed { border-left-color: var(--change-removed); }
 .document-toggle { display: grid; place-items: center; align-self: center; width: 28px; height: 28px; margin: -4px -6px -4px auto; padding: 0; border: 0; background: none; color: var(--muted); cursor: pointer; }
 .document-toggle:hover { background: var(--mist); color: var(--signal); }
 .document-toggle .icon { width: 16px; height: 16px; transition: transform 120ms; }
@@ -1088,9 +1082,9 @@ button.replaced-by:hover { text-decoration: underline; text-underline-offset: 3p
 /* What leads somewhere, drawn as the words it stands in: a spec node to its row of the spec diff,
    a criterion to the task that builds it, and a task to its row of Build's record. */
 .node-link, .criterion-link, .task-link { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
-button:is(.node-link, .criterion-link, .task-link) { cursor: pointer; }
-button:is(.node-link, .criterion-link):hover, button.task-link:hover .task-link-title { text-decoration: underline; text-decoration-color: var(--signal); text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
-button:is(.node-link, .criterion-link, .task-link):focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
+:is(.node-link, .criterion-link, button.task-link) { cursor: pointer; }
+:is(.node-link, .criterion-link):hover, button.task-link:hover .task-link-title { text-decoration: underline; text-decoration-color: var(--signal); text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
+:is(.node-link, .criterion-link, button.task-link):focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
 .node-link--label { color: var(--signal); font-family: var(--mono); font-size: 0.86em; }
 .task-link { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; color: var(--signal); }
 .task-link .icon { flex: none; align-self: center; width: 13px; height: 13px; }
@@ -1121,9 +1115,14 @@ button:is(.node-link, .criterion-link, .task-link):focus-visible { outline: 2px 
    words it opens to. */
 :is(.criteria-list, .touched) .chip { margin-right: 3px; font-size: 11px; font-weight: 400; line-height: 15px; padding: 0 5px; }
 :is(.criteria-list, .touched) del { color: var(--muted); text-decoration: line-through; }
-.node-words > summary { width: fit-content; color: var(--muted); font-size: 12.5px; cursor: pointer; }
-.node-words > summary:hover, .node-words[open] > summary { color: var(--ink); }
 .node-words .diff-words { max-width: 90ch; font-size: 13px; white-space: pre-line; }
+/* What opens a node's words, after the last of its name: filled while they are open. */
+.words-toggle { display: inline-flex; align-items: center; gap: 1px; margin: -2px 0 -2px 6px; padding: 2px 4px; border: 0; border-radius: 3px; background: none; color: var(--muted); font: inherit; font-size: 12.5px; vertical-align: -2px; cursor: pointer; }
+.words-toggle:is(:hover, [aria-expanded="true"]) { background: var(--signal-soft); color: var(--signal); }
+.words-toggle .icon { width: 13px; height: 13px; }
+.words-toggle .icon--chevron { width: 9px; height: 9px; transition: transform 120ms; }
+.words-toggle[aria-expanded="true"] .icon--chevron { transform: rotate(180deg); }
+.criteria-group-body > .words-toggle { justify-self: start; gap: 4px; margin: 0; }
 .change-note { margin: 0; color: var(--muted); font-size: 12.5px; }
 /* A decision reads as it does in a station's record: its title, what was decided, and then its
    subjects, the icons of their roles in one column and the nodes in the next. */
@@ -1138,14 +1137,12 @@ button:is(.node-link, .criterion-link, .task-link):focus-visible { outline: 2px 
 .node-named { grid-column: 2; padding-left: 12px; }
 .criteria-part > :is(.node-words, .change-note) { margin-left: 12px; }
 .connects { min-width: 0; }
-.criteria-list .is-marked { outline: 2px solid var(--signal); outline-offset: 4px; }
-.criteria-tally, .plan-covers { margin: 0; color: var(--muted); font-size: 13px; }
+.plan-covers { margin: 0; color: var(--muted); font-size: 13px; }
 .served-criteria { margin: 2px 0 4px 12px; }
 .served-criteria > ul { display: grid; gap: 2px; margin: 0; padding-left: 18px; }
 /* A task's steps: the bar, what each kind of work took, and the table of them, wider than prose. */
 .row-body:has(> .task-steps) { max-width: 110ch; }
 .row-body:has(> .task-steps) > :not(.task-steps) { max-width: 75ch; }
-.task-item.is-picked { background: var(--mist); box-shadow: inset 3px 0 0 var(--signal); }
 .task-steps { display: grid; gap: 6px; min-width: 0; padding-top: 4px; }
 .steps-fold > summary { font-size: 13px; font-variant-numeric: tabular-nums; }
 .steps-table { width: 100%; border-collapse: collapse; font-size: 13px; }
@@ -1628,7 +1625,7 @@ svg[id^="diagram-"] .label { display: revert; gap: normal; color: inherit; font-
 .tokens-table tbody th { color: var(--ink); font-weight: 500; overflow-wrap: anywhere; }
 .tokens-table th[scope="row"] { min-width: 12em; }
 /* Among rows that lead nowhere, a spec node shows before it is pointed at that it can be picked. */
-.tokens-table button.node-link:not(:hover) { text-decoration: underline; text-decoration-color: var(--rail); text-underline-offset: 3px; }
+.tokens-table .node-link:not(:hover) { text-decoration: underline; text-decoration-color: var(--rail); text-underline-offset: 3px; }
 .tokens-table .group th { padding-top: 24px; padding-bottom: 6px; color: var(--muted); font-family: var(--mono); font-size: 11px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; }
 /* A subagent, beneath the main agent that started it or the stage it worked for. */
 .tokens-table .within th { padding-left: 28px; color: var(--body); font-weight: 400; }

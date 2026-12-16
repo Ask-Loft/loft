@@ -72,6 +72,20 @@ export function h(tag, attributes = {}, ...children) {
 }
 
 /**
+ * Words that lead to a place on the page: a link that runs on within its line as text does, which a
+ * button does not. Enter follows it, as it follows any link.
+ * @param {Attributes} attributes
+ * @param {() => void} onFollow
+ * @param {...(Child | Child[])} children
+ */
+export function lead(attributes, onFollow, ...children) {
+  const onkeydown = (/** @type {KeyboardEvent} */ event) => {
+    if (event.key === 'Enter') onFollow();
+  };
+  return h('span', { role: 'link', tabindex: '0', ...attributes, onclick: onFollow, onkeydown }, ...children);
+}
+
+/**
  * An SVG element.
  * @param {string} tag
  * @param {Attributes} [attributes]

@@ -135,10 +135,9 @@ test("a criterion QA's proof shows with a passing test reads as proven", () => {
   assert.deepEqual([standing(list, NODES.criterion), standing(list, SECOND)], ['Proven', 'Built']);
 });
 
-test("the spec diff's opening and the list's head give how many of the criteria listed are built", () => {
+test("the list's head gives how many of the criteria listed are built", () => {
   const made = building({ store: ['done', [NODES.criterion]], importing: ['open', [SECOND]] });
   const card = view(made, 'build', 'c5').shown.querySelector('.document.spec-diff');
-  assert.equal(card.querySelector('.document-body > .criteria-tally').textContent, '1 of 2 criteria built');
   assert.equal(card.querySelector('.criteria-list > header .criteria-count').textContent, '1 of 2 criteria built');
   const bar = card.querySelector('.criteria-list > .segments');
   assert.deepEqual([...bar.children].map((segment) => segment.className), ['segment segment--built', 'segment segment--planned']);
@@ -164,7 +163,7 @@ test("the plan shows how many of the spec diff's criteria its tasks build", () =
   assert.equal(plan(building({ store: ['open', [NODES.criterion]] })), undefined, 'a spec diff that changes no criterion has none to count');
 });
 
-test('a spec node a task or a decision names leads to its row of the spec diff, shown whole with the row marked and its Feature unfolded', () => {
+test('a spec node a task or a decision names leads to its row of the spec diff, shown whole with its Feature unfolded', () => {
   const made = building({ store: ['active', [NODES.criterion]], importing: ['active', [ELSEWHERE]] });
   const first = view(made, 'build', 'c5');
   const row = first.shown.querySelector(`#block-${made.blocks.store.id}`);
@@ -175,7 +174,7 @@ test('a spec node a task or a decision names leads to its row of the spec diff, 
   const picked = { node: NODES.criterion.key, arriving: true };
   const card = view(made, 'build', 'c5', picked).shown.querySelector('.document.spec-diff');
   assert.ok(card.classList.contains('is-whole'));
-  assert.deepEqual([...card.querySelectorAll('.is-marked')].map((each) => each.id), [`node-${NODES.criterion.key}`]);
+  assert.ok(card.querySelector(`.criteria-group[open] [id="node-${NODES.criterion.key}"]`));
   assert.deepEqual([...card.querySelectorAll('.criteria-group')].map((fold) => [fold.querySelector('.criteria-group-name').textContent.trim(), fold.open]), [['F-9 Keep a shelf', true], ['F-10 Share a list', false]]);
 
   const specify = view(made, 'specify', 'c2');

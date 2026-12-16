@@ -6,14 +6,14 @@
 // criterion leads back to its task in Build's record. A task that serves a Requirement or a
 // Feature builds each criterion under it, and is listed once, at the node it serves.
 
-import { h } from '../../dom.js';
+import { h, lead } from '../../dom.js';
 import { count, ms } from '../../format.js';
 import * as kept from '../../drawing/kept.js';
 import { icon } from '../../drawing/icons.js';
 import { named, slotted } from '../../loft/index.js';
 import { specDiffShown, specDiffVersion } from '../records.js';
 import { segmentBar, segmentKey } from './bar.js';
-import { changeMark, subjectsOf, wordsOf } from './change.js';
+import { changeMark, wordsToggle, subjectsOf, wordsOf } from './change.js';
 import { GROUPS, grouped, nodesAround, upward } from './groups.js';
 import { touchedList } from './touched.js';
 import { KIND_PREFIXES } from '../../diagrams/spec-graph.js';
@@ -24,7 +24,7 @@ import { KIND_PREFIXES } from '../../diagrams/spec-graph.js';
  * @typedef {{ node: Node, tasks: any[], own: any[], closest: any[], standing: Standing }} Criterion
  *   with every task that builds it, those that serve it itself, and those that name it most
  *   closely: its own, else its Requirement's, else its Feature's
- * @typedef {{ node?: string, onNode?: (key: string) => void, onTask?: (key: string) => void }} Follow
+ * @typedef {{ onNode?: (key: string) => void, onTask?: (key: string) => void }} Follow
  * @typedef {ReturnType<typeof linksOf>} Links
  */
 
@@ -140,7 +140,7 @@ function progress(criteria) {
  * @param {any} assembly
  * @param {Follow} follow
  */
-export function linksOf(log, assembly, { node: picked, onNode, onTask }) {
+export function linksOf(log, assembly, { onNode, onTask }) {
   const { nodes, groups, criteria, serving, shown } = gather(log, assembly);
   const held = [...criteria.values()];
   // The rows lie in the spec diff's card, so before it is shown a node leads nowhere.
@@ -162,7 +162,7 @@ export function linksOf(log, assembly, { node: picked, onNode, onTask }) {
   const node = (node, mark = null) => {
     const words = node.change === 'removed' ? h('del', {}, named(node, mark)) : slotted(node, mark);
     return rows && shown.has(node.key)
-      ? h('button', { type: 'button', class: 'node-link', dataset: { node: node.key }, title: 'Show it in the specification', onclick: () => rows(node.key) }, words)
+      ? lead({ class: 'node-link', dataset: { node: node.key }, title: 'Show it in the specification' }, () => rows(node.key), words)
       : words;
   };
 
@@ -187,11 +187,8 @@ export function linksOf(log, assembly, { node: picked, onNode, onTask }) {
     const tasks = criteria.get(node.key)?.closest ?? [];
     if (!tasks.length || !onTask) return slotted(node, mark);
     const task = leading(tasks);
-    return h('button', { type: 'button', class: 'criterion-link', dataset: { task: task.key }, title: `Show the task that builds it: ${task.version.body.title}`, onclick: () => onTask(task.key) }, slotted(node, mark));
+    return lead({ class: 'criterion-link', dataset: { task: task.key }, title: `Show the task that builds it: ${task.version.body.title}` }, () => onTask(task.key), slotted(node, mark));
   };
-
-  /** Marks the row of `key` where it is the one picked. @param {string} key */
-  const marked = (key) => (key === picked ? 'is-marked' : null);
 
   /**
    * The mark of how the spec diff changes `node`; none on a new node beneath another new one, whose
@@ -207,12 +204,23 @@ export function linksOf(log, assembly, { node: picked, onNode, onTask }) {
    */
   const title = (node) => (node.change === 'removed' ? h('del', {}, named(node, markOf(node))) : slotted(node, markOf(node)));
 
+  /** Where the words of `node` open in the list `place`. @param {Node} node @param {string} place */
+  const placeOf = (node, place) => ({ id: `${place}-${node.key}`, path: log.yardLog?.key ? `${log.yardLog.key}/${place}/${node.key}` : null });
+
   /**
    * What the spec diff says of `node` beyond its name, folded apart in each list, `place`.
    * @param {Node} node
    * @param {string} [place]
    */
-  const detail = (node, place = 'words') => wordsOf(entries.get(node.key), log.yardLog?.key ? `${log.yardLog.key}/${place}/${node.key}` : null);
+  const detail = (node, place = 'words') => wordsOf(entries.get(node.key), placeOf(node, place));
+
+  /**
+   * The control that opens what the spec diff says of `node`, after its name.
+   * @param {Node} node
+   * @param {string} [place]
+   * @param {boolean} [worded] whether its words are shown, where no name stands before it
+   */
+  const toggle = (node, place = 'words', worded = false) => wordsToggle(entries.get(node.key), placeOf(node, place), worded);
 
   /**
    * A row of the list that counts as no criterion: a node of another kind, or one removed.
@@ -221,11 +229,11 @@ export function linksOf(log, assembly, { node: picked, onNode, onTask }) {
   const plainRow = (each) =>
     h(
       'li',
-      { class: ['criterion', 'is-plain', each.change === 'removed' ? 'is-removed' : null, marked(each.key)], id: `node-${each.key}`, dataset: { key: each.key } },
+      { class: ['criterion', 'is-plain', each.change === 'removed' ? 'is-removed' : null], id: `node-${each.key}`, dataset: { key: each.key } },
       h(
         'div',
         { class: 'criterion-words' },
-        h('span', { class: each.kind === 'decision' ? 'is-decision' : null }, each.label || KIND_PREFIXES[/** @type {keyof typeof KIND_PREFIXES} */ (each.kind)] ? null : [h('span', { class: 'kind' }, each.kind === 'document' ? 'other document' : each.kind ?? ''), ' '], title(each)),
+        h('span', { class: each.kind === 'decision' ? 'is-decision' : null }, each.label || KIND_PREFIXES[/** @type {keyof typeof KIND_PREFIXES} */ (each.kind)] ? null : [h('span', { class: 'kind' }, each.kind === 'document' ? 'other document' : each.kind ?? ''), ' '], title(each), toggle(each)),
         detail(each),
         subjectsOf(entries.get(each.key), node),
         taskLinks(serving.get(each.key) ?? []),
@@ -244,9 +252,9 @@ export function linksOf(log, assembly, { node: picked, onNode, onTask }) {
     const word = STANDINGS.find(([kind]) => kind === standing)?.[1];
     return h(
       'li',
-      { class: ['criterion', `is-${standing}`, marked(node.key)], id: `node-${node.key}`, dataset: { key: node.key } },
+      { class: ['criterion', `is-${standing}`], id: `node-${node.key}`, dataset: { key: node.key } },
       h('span', { class: 'criterion-state', title: word }, icon(STANDING_ICONS[standing]), h('span', { class: 'sr-only' }, word)),
-      h('div', { class: 'criterion-words' }, h('span', {}, criterion(node, markOf(node))), detail(node), taskLinks(own)),
+      h('div', { class: 'criterion-words' }, h('span', {}, criterion(node, markOf(node)), toggle(node)), detail(node), taskLinks(own)),
     );
   };
 
@@ -254,7 +262,7 @@ export function linksOf(log, assembly, { node: picked, onNode, onTask }) {
   const partRow = ({ node, criteria }) => {
     const rows = criteria.length ? h('ul', { class: 'criteria', parts: true }, criteria.map(criterionRow)) : null;
     if (!node) return rows;
-    return h('section', { class: ['criteria-part', marked(node.key)], id: `node-${node.key}`, dataset: { key: node.key }, parts: true }, h('h4', {}, title(node)), detail(node), taskLinks(serving.get(node.key) ?? []), rows);
+    return h('section', { class: 'criteria-part', id: `node-${node.key}`, dataset: { key: node.key }, parts: true }, h('h4', {}, title(node), toggle(node)), detail(node), taskLinks(serving.get(node.key) ?? []), rows);
   };
 
   /** The criteria of a part that a task can build. @param {import('./groups.js').Part} part @returns {Criterion[]} */
@@ -266,12 +274,12 @@ export function linksOf(log, assembly, { node: picked, onNode, onTask }) {
     const { counts, words } = progress(its);
     return kept.details(
       { path: foldOf(at), open: groups.size === 1 },
-      { class: ['fold', 'criteria-group', node ? marked(node.key) : null], id: node ? `node-${node.key}` : null, parts: true },
+      { class: 'fold criteria-group', id: node ? `node-${node.key}` : null, parts: true },
       h('summary', {}, h('span', { class: 'criteria-group-name' }, node ? title(node) : GROUPS[at]), its.length ? h('span', { class: 'criteria-count' }, words) : null, segmentBar(counts, words)),
       h(
         'div',
         { class: 'criteria-group-body', parts: true },
-        node ? [detail(node), taskLinks(serving.get(node.key) ?? [])] : null,
+        node ? [toggle(node, 'words', true), detail(node), taskLinks(serving.get(node.key) ?? [])] : null,
         [...parts.values()].map(partRow),
         others.length
           ? h('ul', { class: 'criteria', parts: true }, others.map(plainRow))
@@ -284,7 +292,7 @@ export function linksOf(log, assembly, { node: picked, onNode, onTask }) {
     node,
     criterion,
     /** What is approved already and the spec diff touches, each node under those above it. @param {any} radius */
-    touched: (radius) => touchedList(radius, { nodes, name: node, detail: (node) => detail(node, 'touched') }),
+    touched: (radius) => touchedList(radius, { nodes, name: node, detail: (node) => detail(node, 'touched'), toggle: (node) => toggle(node, 'touched') }),
     /** Shows the row of the node `key`, where the list holds one. @param {string} key */
     show: (key) => {
       if (shown.has(key)) rows?.(key);
@@ -310,8 +318,6 @@ export function linksOf(log, assembly, { node: picked, onNode, onTask }) {
     },
     /** Whether a task of the Assembly serves a node. */
     tasked: serving.size > 0,
-    /** How many of the criteria the list holds are built, in words; none where it holds none. */
-    tally: () => (held.length ? h('p', { class: 'criteria-tally' }, progress(held).words) : null),
     /** How many of the criteria the spec diff adds or changes a task builds, in words; none where it changes none. */
     covered: () => {
       if (!changed.length) return null;
@@ -324,7 +330,7 @@ export function linksOf(log, assembly, { node: picked, onNode, onTask }) {
       const { counts, words } = progress(held);
       return h(
         'section',
-        { class: 'spec-panel criteria-list', parts: true },
+        { class: 'card-panel criteria-list', parts: true },
         h('header', {}, h('h3', {}, 'Scope'), held.length ? h('span', { class: 'criteria-count' }, words) : null),
         segmentBar(counts, words),
         counts.length ? segmentKey(counts.map(({ kind, word, amount }) => ({ kind, words: `${amount} ${word.toLowerCase()}` }))) : null,

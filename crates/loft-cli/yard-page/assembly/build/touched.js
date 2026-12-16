@@ -12,11 +12,12 @@ import { GROUPS, grouped, upward } from './groups.js';
 
 /**
  * The list of what `radius` touches. `nodes` places each; `name` names a node with its mark,
- * leading to its row of the scope; and `detail` gives what changed in its words.
+ * leading to its row of the scope; `detail` gives what changed in its words, and `toggle` the
+ * control that opens it.
  * @param {{ changed: any[], removed: any[], superseded: any[], retired: any[] }} radius
- * @param {{ nodes: Map<string, Node>, name: (node: any, mark?: HTMLElement | null) => any, detail: (node: Node) => any }} context
+ * @param {{ nodes: Map<string, Node>, name: (node: any, mark?: HTMLElement | null) => any, detail: (node: Node) => any, toggle: (node: Node) => any }} context
  */
-export function touchedList(radius, { nodes, name, detail }) {
+export function touchedList(radius, { nodes, name, detail, toggle }) {
   /** Each node touched with its mark, and what supersedes it, by its key. @type {Map<string, { node: Node, mark: HTMLElement | null, by?: any }>} */
   const touched = new Map();
   const place = (/** @type {any} */ given, /** @type {string} */ change, /** @type {{ mark?: HTMLElement, by?: any }} */ more = {}) => {
@@ -28,13 +29,13 @@ export function touchedList(radius, { nodes, name, detail }) {
   for (const decision of radius.superseded) place({ kind: 'decision', ...decision }, 'changed', { mark: chip('superseded', 'plain'), by: decision.by });
   for (const decision of radius.retired) place({ kind: 'decision', ...decision }, 'changed', { mark: chip('retired', 'plain') });
   const head = h('header', {}, h('h3', {}, 'Functional Changes'));
-  if (!touched.size) return h('section', { class: 'spec-panel touched' }, head, h('p', { class: 'clean' }, 'It changes nothing that is already approved.'));
+  if (!touched.size) return h('section', { class: 'card-panel touched' }, head, h('p', { class: 'clean' }, 'It changes nothing that is already approved.'));
 
   const around = new Map([...nodes, ...[...touched].map(([key, { node }]) => /** @type {[string, Node]} */ ([key, node]))]);
   /** A node by its name: marked where it is touched, and muted where it only holds one that is. @param {Node} node */
   const words = (node) => {
     const held = touched.get(node.key);
-    return held ? h('span', { class: 'is-touched' }, name(held.node, held.mark)) : h('span', { class: 'is-context' }, slotted(node));
+    return held ? h('span', { class: 'is-touched' }, name(held.node, held.mark), toggle(held.node)) : h('span', { class: 'is-context' }, slotted(node));
   };
   /** What is said beneath a node's name: what supersedes it, or what changed in its words. @param {Node} node */
   const beneath = (node) => {
@@ -50,7 +51,7 @@ export function touchedList(radius, { nodes, name, detail }) {
   const groups = grouped([...touched.values()].map(({ node }) => node), around);
   return h(
     'section',
-    { class: 'spec-panel touched' },
+    { class: 'card-panel touched' },
     head,
     [...groups].map(([at, { node: feature, parts, others }]) =>
       h(
