@@ -26694,6 +26694,9 @@ links:
       - file: "crates/plant-branch-rules/tests/rules.rs"
         name: "a_branch_cut_from_one_that_merged_before_it_begins_where_that_one_ends"
         body: a90eaf18d980a249c5129198fa637a1da257edcd0c8fb6c2a6c9650cfed88019
+      - file: "crates/plant-branch-rules/tests/rules.rs"
+        name: "a_branch_cut_from_one_that_an_earlier_merge_brought_through_another_begins_where_that_one_ends"
+        body: e7cd761be4759d4ab36f4e1451a4652c5d7479bfba10e2362e4a44054da443b0
       - file: "crates/plant-branch-rules/tests/git_contract.rs"
         name: "real_git_and_the_simulator_give_the_branch_check_the_same_history"
         body: 3cf0c8eb69073c380cd50a4d03a631dc80f4536172dbfb9372ee2cd221fbcb0b

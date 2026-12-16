@@ -217,3 +217,19 @@ fn a_branch_cut_from_one_that_merged_before_it_begins_where_that_one_ends() {
     ];
     assert_eq!(found(&history), ["aaaa0004 commit aaaa0004"]);
 }
+
+#[test]
+fn a_branch_cut_from_one_that_an_earlier_merge_brought_through_another_begins_where_that_one_ends()
+{
+    let history = vec![
+        with_parents(commit("aaaa0001", &["spec/a.yaml"]), &["b0"]),
+        with_parents(commit("aaaa0002", &["crates/x/src/lib.rs"]), &["aaaa0001"]),
+        with_parents(commit("aaaa0003", &["docs/i.md"]), &["b0"]),
+        merge("aaaa0004", &["aaaa0003", "aaaa0002"]),
+        merge("aaaa0005", &["b0", "aaaa0004"]),
+        with_parents(commit("aaaa0006", &["crates/y/src/lib.rs"]), &["aaaa0002"]),
+        with_parents(commit("aaaa0007", &["spec/b.yaml"]), &["aaaa0006"]),
+        merge("aaaa0008", &["aaaa0005", "aaaa0007"]),
+    ];
+    assert_eq!(found(&history), ["aaaa0006 commit aaaa0006"]);
+}
