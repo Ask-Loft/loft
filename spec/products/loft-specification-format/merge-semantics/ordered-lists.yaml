@@ -46,3 +46,16 @@ requirements:
         name: "The conflict's sides hold each side's whole list."
       - key: 01a13070-322f-7493-9495-407ce16da4fd
         name: "The list keeps its base order."
+  - key: 01a27ce2-9044-7793-8c1e-43d2ce16eb6a
+    statement:
+      form: unwanted
+      if: "both sides add one value to a list of values on opposite sides of a value both of them hold"
+      system: "the merge driver"
+      shall: "write one conflict record for the whole list on the record that holds it."
+    criteria:
+      - key: 01a27ce2-9044-7793-8c1e-43d3eebca3ca
+        name: "The conflict's sides hold each side's whole list."
+      - key: 01a27ce2-9044-7793-8c1e-43d47bb61c41
+        name: "The added value stands where ours put it."
+      - key: 01a27ce2-9044-7793-8c1e-43d538d81810
+        name: "A value both sides add on the same side of every value both of them hold is kept once with no conflict."
