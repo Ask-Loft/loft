@@ -5,7 +5,7 @@ context: "Yard Log records its base branch by name, once, as the write that open
 state:
   kind: accepted
   selectedOption: 01a27ee1-93b5-74d3-9e9a-986683764124
-  outcome: "`loft yard published` takes the branch it runs on where that branch is the recorded base branch, or is the branch whose name the recorded one gives on a remote, provided the branch tracks the recorded one or, tracking none, git knows the remote; and, where the tree holds the base branch's own Yard Log, or the Yard Log of the branch it names on a remote, it does the same with the base branch that one records, along the stack."
+  outcome: "`loft yard published` takes the branch it runs on where that branch is the recorded base branch, or is the branch whose name the recorded one gives on a remote that git's configuration names, provided the branch tracks the recorded one or none; and, where the tree holds the base branch's own Yard Log, or the Yard Log of the branch it names on a remote, it does the same with the base branch that one records, along the stack."
 drivers:
   - key: 01a27ee1-93b5-74d3-9e9a-986335b5b61a
     kind: local
@@ -22,7 +22,7 @@ drivers:
 options:
   - key: 01a27ee1-93b5-74d3-9e9a-986683764124
     title: "Match the name on a remote, held to the upstream, and follow the stack"
-    description: "A recorded base branch such as `origin/develop` is taken for the local branch whose name it gives, `develop`, where that branch tracks it, or tracks none and `origin` is a remote that git knows; and the base branch's own Yard Log in the tree, or that of the branch it names on a remote, is followed along the stack."
+    description: "A recorded base branch such as `origin/develop` is taken for the local branch whose name it gives, `develop`, where `origin` is a remote that git knows and that branch tracks it or none; and the base branch's own Yard Log in the tree, or that of the branch it names on a remote, is followed along the stack."
   - key: 01a27f29-d334-73a3-94b4-2add5c72f7ab
     title: "Take the branch whose upstream is the recorded base branch"
     description: "The upstream git records for the branch decides, whatever the branch's name, and the same name on a remote that git knows only where the branch tracks none; the stack is followed as well."
