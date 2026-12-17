@@ -268,8 +268,7 @@ export function intentPanel(log, context) {
   }
   const decided = standing === 'waiting' ? null : block.outcome;
   const { body } = block.version;
-  // Its aims open the card after its words; an intent with none opens to the first part of its words.
-  const { opening, rest } = body.aims ? { opening: html(body.html ?? '', 'prose'), rest: null } : splitAtFirstPart(body.html);
+  const { opening, rest } = splitAtFirstPart(body.html);
   return documentCard(log, {
     name: 'intent',
     title: 'The intent',
@@ -277,8 +276,8 @@ export function intentPanel(log, context) {
     standing,
     state: decided ? decidedState(decided, 'Agreed') : waitingState(log, block),
     decided,
-    words: [rejectedFor(decided), h('h3', { class: 'document-name' }, body.title), opening, aims(body)],
-    whole: [rest, keepsAndLeaves(body), earlierVersions(log, 'intent-agreed', 'intent')],
+    words: [rejectedFor(decided), h('h3', { class: 'document-name' }, body.title), opening],
+    whole: [rest, aims(body), keepsAndLeaves(body), earlierVersions(log, 'intent-agreed', 'intent')],
     bar: decided ? null : decisionBar(log, block, context),
   });
 }

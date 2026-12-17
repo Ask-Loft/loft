@@ -40687,7 +40687,7 @@ links:
         name: "an intent sent and not decided waits on the person's approval, with when it was sent and the control to approve or reject it"
         body: a115fae06c2ec4d89c4edb40ad4ea73be2da819908945dd869aae9aae2d5114d
   - node: 01a2377e-15f0-72f6-894d-85be514dfb2b
-    reviewed: 068445ab25769dae69e0a65a15b43914d61a7f8f1cde231e10c4648122d6e749
+    reviewed: 89035b787d82a9b73782ca457734a21091ec01d3526c8ccbe9ba4958da5361c8
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "an agreed intent reads as agreed, with when and who agreed it, and opens to its title and its first part, the part after it fading out"
@@ -40696,20 +40696,20 @@ links:
         name: "the intent and the spec diff stand above every station's record"
         body: 6e4782606773443595ddcb832d641d55f1ea39263927215127a14b9e93bda2df
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/answered.test.js"
-        name: "an agreed intent opens to its words and its aims, then gives what stays and what is left out"
-        body: 1dac0040076560750e080069ad3357682a2169035da314d883d4eefcc7bf1be1
+        name: "an agreed intent opens to its title and the first part of its words, and folds away its aims, what stays and what is left out"
+        body: 9ab67a3261c3c916d1a1adceb22fa1a2f54eb47fdd9ef7c9d79284a3866f077a
   - node: 01a280cd-0241-713d-a3ae-cdbd15300c06
     reviewed: b6aff7e5003b07fd7f6d7873f13421c3a698894ea95b01e19dfeb96e869dba54
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/answered.test.js"
-        name: "an agreed intent opens to its words and its aims, then gives what stays and what is left out"
-        body: 1dac0040076560750e080069ad3357682a2169035da314d883d4eefcc7bf1be1
+        name: "an agreed intent opens to its title and the first part of its words, and folds away its aims, what stays and what is left out"
+        body: 9ab67a3261c3c916d1a1adceb22fa1a2f54eb47fdd9ef7c9d79284a3866f077a
   - node: 01a280cd-0241-713d-a3ae-cdbe56b1b90c
     reviewed: 1a94eadb43949032cb2c56821fef50d1d89e3ae0584f0d09d986b953af6757d4
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/answered.test.js"
-        name: "an agreed intent opens to its words and its aims, then gives what stays and what is left out"
-        body: 1dac0040076560750e080069ad3357682a2169035da314d883d4eefcc7bf1be1
+        name: "an agreed intent opens to its title and the first part of its words, and folds away its aims, what stays and what is left out"
+        body: 9ab67a3261c3c916d1a1adceb22fa1a2f54eb47fdd9ef7c9d79284a3866f077a
   - node: 01a2377e-15f0-72f6-894d-85bfbcd6141e
     reviewed: 38f001378b9782f4bb01591a275151c3a90256becf4df0c5688f4f3347f0091a
     tests:

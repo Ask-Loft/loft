@@ -165,15 +165,15 @@ test('a spec diff with an answer opens to its title and what it is compared with
   assert.equal(shownOf(delivered()).querySelectorAll('.answered').length, 0);
 });
 
-test('an agreed intent opens to its words and its aims, then gives what stays and what is left out', () => {
+test('an agreed intent opens to its title and the first part of its words, and folds away its aims, what stays and what is left out', () => {
   const made = answering();
   made.blocks.intent.version = made.blocks.intent.versions[1];
   const card = shownOf(made).querySelector('.document.intent');
-  const opening = card.querySelector('.document-body');
+  const opening = card.querySelector('.document-body > .prose');
   const titles = (held) => [...held].map((each) => words(each.querySelector('h4')));
-  assert.match(words(opening), /Readers keep a shelf of books\.They share it by a link\./);
-  assert.deepEqual(titles(opening.querySelectorAll(':scope > .intent-points')), ['What it takes']);
-  assert.deepEqual(titles(card.querySelectorAll('.document-whole > .intent-points')), ['What stays', 'Left out']);
+  assert.equal(words(opening), 'Readers keep a shelf of books.');
+  assert.ok(!card.classList.contains('is-whole'));
+  assert.deepEqual(titles(card.querySelectorAll('.document-whole > .intent-points')), ['What it takes', 'What stays', 'Left out']);
   const [aims, stays] = card.querySelectorAll('.intent-points ol');
   assert.equal(aims.children[0].querySelector('.point-reason em').textContent, 'lost');
   assert.equal(stays.getAttribute('start'), '3');
