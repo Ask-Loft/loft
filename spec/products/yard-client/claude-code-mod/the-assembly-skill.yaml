@@ -145,6 +145,24 @@ requirements:
         name: "The skill says how to run a declared check so that its run is recorded: as declared, in the foreground and last in its call, and through a pipe only after `set -o pipefail`."
       - key: 01a240b6-ef91-72c5-9f86-d8890c9c9d5d
         name: "The skill says that once every task of the plan is done and the findings of Build's review are fixed, the agent marks the Build stage done and makes the QA stage active without asking the person, since no gate stands between Build and QA."
+  - key: 01a281d8-f58c-7710-aa99-a22820ca002d
+    statement:
+      form: ubiquitous
+      system: "The `assembly` skill"
+      shall: "tell the agent to show in Build's plan what it builds."
+    criteria:
+      - key: 01a281d8-f58c-7710-aa99-a22997807c8b
+        name: "The skill says to open the plan with a diagram of the parts that are built and how they connect."
+      - key: 01a281d8-f58c-7710-aa99-a22aa15ef79d
+        name: "The skill says to mark each part of the diagram as new, changed, replaced or left as it is."
+      - key: 01a281d8-f58c-7710-aa99-a22b76e3134f
+        name: "The skill says to check what the plan says of today's code against the code."
+      - key: 01a281d8-f58c-7710-aa99-a22c9e60c6ff
+        name: "The skill says to name the existing parts that the plan builds on or replaces."
+      - key: 01a281d8-f58c-7710-aa99-a22d02ce43e4
+        name: "The skill says to give the order of the tasks in a sentence, and not in a diagram."
+      - key: 01a281d8-f58c-7710-aa99-a22ec0553058
+        name: "The skill says to build a part that two agents need before their work splits."
   - key: 01a27439-f153-762e-8648-55469b422449
     statement:
       form: ubiquitous
