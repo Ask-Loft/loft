@@ -20,7 +20,7 @@ requirements:
       - key: 01a2377e-15f0-72f6-894d-85bdec4fa450
         name: "An intent sent and not decided reads as waiting on the person's approval, with the time it was sent and the controls to approve or reject it."
       - key: 01a2377e-15f0-72f6-894d-85be514dfb2b
-        name: "An agreed intent reads as agreed, with when and who agreed it, and opens to its title, its words and its aims, or to its title and the first part of its words where it holds no aims, the part after them fading out."
+        name: "An agreed intent reads as agreed, with when and who agreed it, and opens to its title and the first part of its words, the part after them fading out."
       - key: 01a280cd-0241-713d-a3ae-cdbd15300c06
         name: "Beneath its words the intent gives its points by their numbers, its aims under What it takes, each with its reason beneath it, and what it keeps under What stays."
       - key: 01a280cd-0241-713d-a3ae-cdbe56b1b90c
