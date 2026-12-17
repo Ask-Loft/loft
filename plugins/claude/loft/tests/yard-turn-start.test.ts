@@ -4,18 +4,14 @@
 
 import { expect, test } from 'claude-code/testing'
 
-import { SESSION, start, TREE, world, yardRuns } from './yard-world'
+import { OUTSIDE, PLAIN, SESSION, start, subOf, TOOLS, TREE, world, yardRuns, type World } from './yard-world'
 
-const TOOLS = ['yard_read', 'yard_write', 'yard_wait', 'yard_withdraw', 'yard_close', 'yard_published']
-/** What `loft yard protocol` reports of a working tree that does not use Loft. */
-const OUTSIDE = { usesLoft: false }
-/** A directory of a repository that does not use Loft. */
-const PLAIN = '/work/plain'
+/** The directories `loft yard protocol` ran in, in order. */
+const checkedIn = (w: World) => w.state.runs.filter(run => subOf(run.argv) === 'protocol').map(run => run.cwd)
 
 test("a session whose start never reached the mod has Yard's tools from the main agent's first turn, registered before the turn goes on", async ($, on) => {
   const w = world(on)
   await $.turn.start({ text: 'go', turnId: 't1' })
-  expect(w.state.tools.map(tool => tool.name)).toEqual(TOOLS)
   expect(w.state.toolsAtTurn.t1).toEqual(TOOLS)
   expect(w.state.commands.map(command => command.name)).toEqual(['yard-pane'])
   expect(yardRuns(w)[0]).toBe('protocol --format json')
@@ -43,7 +39,7 @@ test("a session whose start the mod checked in a directory that does not use Lof
   w.state.workingTree = { usesLoft: true, by: 'spec' }
   await $.turn.start({ text: 'go', turnId: 't1' })
   expect(w.state.toolsAtTurn.t1).toEqual(TOOLS)
-  expect(w.state.runs.filter(run => run.argv.includes('protocol')).map(run => run.cwd)).toEqual([PLAIN, PLAIN, TREE])
+  expect(checkedIn(w)).toEqual([PLAIN, PLAIN, TREE])
   expect(w.state.toasts).toEqual([])
 })
 
@@ -110,7 +106,7 @@ test('the notice that Yard Client is off is shown once in a session, though a tu
   w.state.cwd = '/work/other'
   await $.turn.start({ text: 'go', turnId: 't1' })
   await $.turn.start({ text: 'again', turnId: 't2' })
-  expect(w.state.runs.filter(run => run.argv.includes('protocol')).map(run => run.cwd)).toEqual([TREE, '/work/other'])
+  expect(checkedIn(w)).toEqual([TREE, '/work/other'])
   expect(w.state.toasts).toHaveLength(1)
   expect(w.state.tools).toEqual([])
 })

@@ -10,14 +10,13 @@ import { ensureYard, ensureYardAtTurn, registerYard } from './adapter/index'
 export const register: Register = (on, options) => {
   on('session.start', async ($, e, next) => {
     // Yard's tools are registered here, before the session's first turn.
-    await ensureYard($, e.cwd)
+    await ensureYard($, e.cwd, await $.session.id())
     return next(e)
   })
 
-  // Where no session start turned Yard Client on, the main agent's turn checks before it goes on:
-  // Claude Code Desktop may attach a session to a Claude Code it started earlier, and the session's
-  // start then never reaches the mod. One hook serves both parts: Claude Code takes one hook for
-  // each event without a matcher from a module.
+  // The main agent's turn turns Yard Client on where no session start did, and the turn's events
+  // are recorded: one hook for both, since Claude Code takes one hook for each event without a
+  // matcher from a module.
   on('turn.start', async ($, e, next) => {
     if (!e.agentId) await ensureYardAtTurn($).catch(() => {})
     return eventsOfTurnStart($, e, next)

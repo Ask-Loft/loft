@@ -30170,7 +30170,7 @@ links:
     tests:
       - file: "plugins/claude/loft/tests/yard-elsewhere.test.ts"
         name: "in a working tree that does not use Loft, the mod runs no loft command but loft yard protocol, whatever the session does"
-        body: 06289209e027a053c1ca80f17bdaba76d55c3f07be8f15b88b2c032c3c01ccaa
+        body: ce5ed31dc49514576d07b47bee409d3ed86a83182044ae4acd5afc362c76b9f4
   - node: 01a21c37-045d-7584-a2b8-57a99bb37797
     reviewed: 55d7887505afa48c5a65a0d961fc0f0ac2624760f0e70081724495035a7eb1c0
     tests:
@@ -33779,7 +33779,7 @@ links:
         body: 84b0484089c2c07ea93bec7aeaec77d213f92485d2cc13ef8628943b59861575
       - file: "plugins/claude/loft/tests/yard-turn-start.test.ts"
         name: "the notice that Yard Client is off is shown once in a session, though a turn in another directory checks again"
-        body: b7a30857e50a95ead9c67d4df3253ba2db9747e84388a07d8d13b6d778798eb7
+        body: c9b34bfe2f34f5037eadd80e4bc5d36551730581e909b8e0b8952464f1f761fd
   - node: 01a1646f-546e-76cb-8b4f-f1fde62cb279
     reviewed: bc1bfca105244ab915945501c1d149f7e84b784c53afba66d2612967917a7561
     tests:
@@ -41645,7 +41645,7 @@ links:
     tests:
       - file: "plugins/claude/loft/tests/yard-turn-start.test.ts"
         name: "a session whose start never reached the mod has Yard's tools from the main agent's first turn, registered before the turn goes on"
-        body: 255909e5fa75b1ef6598bea36d39b774b1b74c8fe6ffecc60c51d45e8f0f23ac
+        body: 89732d99567b27a7660c22e5b44101b5b550ad0b8b36b6aa19cd70ddfe048686
       - file: "plugins/claude/loft/tests/yard-turn-start.test.ts"
         name: "a session whose start never reached the mod keeps its page server running from its first turn"
         body: d14ce0993cc4f3b6d662c3daf2b410e348897f1f5011e939fd355c4f701b579d
@@ -41654,7 +41654,7 @@ links:
     tests:
       - file: "plugins/claude/loft/tests/yard-turn-start.test.ts"
         name: "a session whose start the mod checked in a directory that does not use Loft has Yard's tools from the main agent's first turn in a directory that uses Loft"
-        body: 116b38533a2ca8414afaf056460327196cd212702961ae14c366ba2e67938663
+        body: ddc472ce7e31a5b523f1f0c9b7fc339cf131ce5eebe91d155b029cbb8397df1c
   - node: 01a27ecd-f515-7330-a733-6d5ab21f95bc
     reviewed: 0e7c6d6b4d348d911056c505837083c5a65e5bb51bec0ce56bfe2234bc937392
     tests:

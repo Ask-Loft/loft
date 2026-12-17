@@ -43,8 +43,8 @@ function protocolRange({ oldest, newest }: { oldest: number; newest: number }): 
  * Turns Yard Client on for the session, once, where the protocol check passes. A check that leaves
  * it off lets the next one run.
  */
-export function ensureYard($: EngineInterface, cwd: string): Promise<boolean> {
-  state.enabling ??= enable($, cwd).finally(() => {
+export function ensureYard($: EngineInterface, cwd: string, session: string): Promise<boolean> {
+  state.enabling ??= enable($, cwd, session).finally(() => {
     if (!state.isOn) state.enabling = undefined
   })
   return state.enabling
@@ -59,21 +59,21 @@ export function ensureYard($: EngineInterface, cwd: string): Promise<boolean> {
  */
 export async function ensureYardAtTurn($: EngineInterface): Promise<void> {
   if (state.isOn) return
-  const cwd = await $.session.cwd()
-  if (state.enabling === undefined && state.checked.has(checkKey(await $.session.id(), cwd))) return
-  await ensureYard($, cwd)
+  const [cwd, session] = await Promise.all([$.session.cwd(), $.session.id()])
+  if (state.enabling === undefined && state.checked.has(checkKey(session, cwd))) return
+  await ensureYard($, cwd, session)
 }
 
-async function enable($: EngineInterface, cwd: string): Promise<boolean> {
-  state.checked.add(checkKey(await $.session.id(), cwd))
+async function enable($: EngineInterface, cwd: string, session: string): Promise<boolean> {
+  state.checked.add(checkKey(session, cwd))
   const { checked, tried } = await findLoft($, cwd)
   const protocol = checked.doc?.protocol
-  if (!succeeded(checked) || typeof protocol !== 'number') return off($, checked, cwd, undefined, tried.slice(1))
-  if (protocol < PROTOCOLS.oldest || protocol > PROTOCOLS.newest) return off($, checked, cwd, protocol)
+  if (!succeeded(checked) || typeof protocol !== 'number') return off($, session, checked, cwd, undefined, tried.slice(1))
+  if (protocol < PROTOCOLS.oldest || protocol > PROTOCOLS.newest) return off($, session, checked, cwd, protocol)
   // A working tree that does not use Loft is left as it would be without the plugin, silently,
   // unless the session's working stage lies in another worktree that does; the next session start,
   // or the main agent's turn in another session or directory, checks again.
-  if (isWithoutLoft(checked.doc) && !(await isSessionUsingLoft($, cwd))) return false
+  if (isWithoutLoft(checked.doc) && !(await isSessionUsingLoft($, cwd, session))) return false
   state.settings.protocol = protocol
   state.adapter = protocol >= 2 ? descriptor(PLUGIN_VERSION, protocol) : undefined
   await Promise.all(TOOL_NAMES.map(name => $.tool.register(specOf(name))))
@@ -139,8 +139,7 @@ function isWithoutLoft(doc: Doc): boolean {
  * tree uses Loft, as the command hooks decide it: its working stage may lie in another worktree. A
  * `loft` that reports the working tree takes `--session`; a run that fails counts as no.
  */
-async function isSessionUsingLoft($: EngineInterface, cwd: string): Promise<boolean> {
-  const session = await $.session.id()
+async function isSessionUsingLoft($: EngineInterface, cwd: string, session: string): Promise<boolean> {
   const checked = await yard($, state.settings, cwd, ['protocol', '--session', session], { beyond: false })
   const tree = checked.doc?.workingTree
   return succeeded(checked) && isObject(tree) && tree.usesLoft === true
@@ -157,11 +156,10 @@ async function tokenPathOf($: EngineInterface, reported: unknown): Promise<strin
 }
 
 /**
- * Tells the person once in a session why Yard Client is off, naming `also`, the commands tried
+ * Tells the person once in `session` why Yard Client is off, naming `also`, the commands tried
  * after `loftCommand`; Claude Code's own dialogs then ask alone.
  */
-async function off($: EngineInterface, checked: Ran, cwd: string, protocol?: number, also: string[] = []): Promise<false> {
-  const session = await $.session.id()
+async function off($: EngineInterface, session: string, checked: Ran, cwd: string, protocol?: number, also: string[] = []): Promise<false> {
   if (state.noticed.has(session)) return false
   state.noticed.add(session)
   const command = `\`${state.settings.words.join(' ')}\``

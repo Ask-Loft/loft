@@ -1,16 +1,11 @@
 import { expect, test } from 'claude-code/testing'
 
-import { SESSION, spawn, start, TREE, world, yardRuns, type Engine } from './yard-world'
-
-/** What `loft yard protocol` reports of a working tree that does not use Loft. */
-const OUTSIDE = { usesLoft: false }
-/** A directory of a repository that does not use Loft. */
-const PLAIN = '/work/plain'
+import { OUTSIDE, PLAIN, SESSION, spawn, start, TOOLS, TREE, world, yardRuns, type Engine } from './yard-world'
 
 const PROTOCOL = ['loft', 'yard', 'protocol', '--format', 'json']
-/** The check run again for the session, where its directory shows nothing. */
-const SESSION_PROTOCOL = ['loft', 'yard', 'protocol', '--session', SESSION, '--format', 'json']
-const TOOLS = ['yard_read', 'yard_write', 'yard_wait', 'yard_withdraw', 'yard_close', 'yard_published']
+/** The check run again for `session`, where its directory shows nothing. */
+const sessionProtocol = (session: string) => ['loft', 'yard', 'protocol', '--session', session, '--format', 'json']
+const SESSION_PROTOCOL = sessionProtocol(SESSION)
 const QUESTIONS = [{ question: 'Which?', header: 'Pick', multiSelect: false, options: [{ label: 'A', description: '' }, { label: 'B', description: '' }] }]
 
 /** Claude Code's own drawing of the question dialog, as a handle the test can tell apart. */
@@ -170,8 +165,7 @@ test('in a working tree that does not use Loft, the mod runs no loft command but
   await $.session.end({ reason: 'other', sessionId: 'session-2' } as never)
   await w.clock.settle()
   // The first turn after `/clear` checks again, for the session it starts.
-  const secondProtocol = ['loft', 'yard', 'protocol', '--session', 'session-2', '--format', 'json']
-  expect(w.state.runs.map(run => run.argv)).toEqual([PROTOCOL, SESSION_PROTOCOL, PROTOCOL, secondProtocol])
+  expect(w.state.runs.map(run => run.argv)).toEqual([PROTOCOL, SESSION_PROTOCOL, PROTOCOL, sessionProtocol('session-2')])
   expect(w.state.toasts).toEqual([])
 })
 

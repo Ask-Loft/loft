@@ -14,6 +14,12 @@ export const TREE = '/work/shelf'
 export const HOME = '/home/reader'
 export const SESSION = 'session-1'
 export const PAGE = 'http://127.0.0.1:7411/#tree=%2Fwork%2Fshelf&branch=feat%2Fshelf'
+/** Yard's tools, as Yard Client registers them. */
+export const TOOLS = ['yard_read', 'yard_write', 'yard_wait', 'yard_withdraw', 'yard_close', 'yard_published']
+/** What `loft yard protocol` reports of a working tree that does not use Loft. */
+export const OUTSIDE = { usesLoft: false }
+/** A directory of a repository that does not use Loft. */
+export const PLAIN = '/work/plain'
 
 type Doc = Record<string, unknown>
 
