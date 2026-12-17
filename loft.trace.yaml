@@ -27786,6 +27786,12 @@ links:
   - node: 01a13654-6e12-74a1-ad7f-e8652bf343c9
     reviewed: fea21de0adb6f3479d862416b0e9bb60f5f66704097f33230b9fd8a5d8a6e09d
     unverified: "Guidance an agent reads and acts on; the skill text states it in references/writing-rules.md, read it there."
+  - node: 01a281a0-dfb5-7119-bab9-c0a93e43ef0d
+    reviewed: e8ee1059bb936ceea8714441af43595b41b0af18b827be0e8816766bcbf353ce
+    unverified: "Guidance an agent reads and acts on; the skill text states it in references/writing-rules.md, read it there."
+  - node: 01a281a0-dfb5-7119-bab9-c0aa79eceb64
+    reviewed: d11483d121701aa42725b49602032c9d407f793f43184b564cafebeff690a891
+    unverified: "Guidance an agent reads and acts on; the skill text states it in references/writing-rules.md, read it there."
   - node: 01a13654-6e12-74a1-ad7f-e867c643a800
     reviewed: b85534bb4574f0047940f6ed191817b74b0f04e3b43840ab7bbd17be5c6e2eb3
     unverified: "Guidance an agent reads and acts on; the skill text states it in references/writing-rules.md, read it there."
@@ -49856,13 +49862,37 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/guidance/intent.rs"
         name: "the_assembly_skill_names_the_loft_spec_skill_s_review_workflow_for_the_spec_diff"
-        body: 564535cf44c6146e2147c5609ad6854c927f4081d487d1cc4d865244c59402dc
+        body: 98ecabb6133f9ede599392c3928d2d3ca4bef7766e544e7db703fa606d6f0fc7
   - node: 01a28145-b92c-77db-9fa2-de9c77abd24c
     reviewed: d8b993b4811086bf3071b6b0784e90ff27676c2e519254ff8f307800166251e4
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/guidance/intent.rs"
         name: "the_assembly_skill_says_to_fix_what_the_review_finds_before_the_spec_diff_is_sent"
         body: 2f1393c780538ebd4a748f0171c775286d6f8024333e8e1ca7634a9ac54c1d11
+  - node: 01a281a0-dfb9-77fd-861c-cdec7113b740
+    reviewed: fddcb59c575f946ec8ad3ece49452a406213d1a9f5fcf09fe717ac028a3f8ad7
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/intent.rs"
+        name: "the_assembly_skill_says_to_have_a_subagent_that_did_not_write_the_change_review_it"
+        body: 0805ad5917199bd81dbf87ffb994dc0b799b227a80bd61139d9c7ad0a0048d5d
+  - node: 01a281a0-dfb9-77fd-861c-cded6217fa92
+    reviewed: 720778ad3ec23ae31c7e0b44979548d4e543d95e95457f3663fdf0b97f793935
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/intent.rs"
+        name: "the_assembly_skill_says_to_give_the_reviewer_the_base_and_the_intent_and_no_judgment"
+        body: 2741b64e4969f2934a33f3e7aefd7d0528c1de3a23f40342a56afdf80cc580ab
+  - node: 01a281a0-dfb9-77fd-861c-cdef1f42c1c7
+    reviewed: 9fd089ecd43a6cae5c9120989dffa73c489c44cc4791a7704e8c3b2fb044fd20
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/intent.rs"
+        name: "the_assembly_skill_says_to_write_one_requirement_for_each_obligation_of_an_aim"
+        body: e6e26d65074c0214162e5d38c7d54947a771bf3fc518734f1872b0829ef1b5b4
+  - node: 01a281a0-dfb9-77fd-861c-cdf033749453
+    reviewed: 14483b4dccd1c702ae57b7f78d8c542c9972ae03efa490970380b5efd39f8ea5
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/intent.rs"
+        name: "the_assembly_skill_says_an_aim_s_words_are_not_a_requirement_s_statement"
+        body: 78173a4d3f86e9d6e31e9e9ae0a55f00b5b24bfd5886c4c47ef5455e0781eec4
   - node: 01a280cd-0240-77bd-b875-4b2c02980dca
     reviewed: 80c617c4dc351dfdd5eeadce396c12dceb7d2f7cb04db925bc32983c018bf58c
     tests:

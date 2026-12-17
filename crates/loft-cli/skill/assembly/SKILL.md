@@ -166,13 +166,17 @@ the `yard` skill's spec gate, with what the line adds:
 - Ask each corner case as a `question` of the `specify` stage, and record each decision with the
   spec nodes it bears on, in its `bearsOn`. A case in which a point of the intent would not hold,
   such as a link shared before the change, is never yours to decide.
+- Turn each aim into the obligations it holds, and write one Requirement for each. An aim's words
+  are not a Requirement's statement: "outlines are solid, in muted colors" is one aim and two
+  Requirements.
 - Hold the change against the intent before you send it, point by point: against its words, against
   an aim's reason, and against what must stay. Where `spec/` would let the finished work meet the
   words and miss the reason, or does not state something the intent asks for, it has a gap: close
   it in `spec/`, or ask the person. Never only mention it.
-- Before you send it, review the change by the `loft-spec` skill's `references/reviewing.md`, against
-  the branch the Assembly is merged into, and fix what the review finds. That you read the skill's
-  `references/writing-rules.md` before you wrote does not replace the review: it reads what you wrote.
+- Before you send it, have a subagent that did not write the change review it by the `loft-spec`
+  skill's `references/reviewing.md` and `references/writing-rules.md`, and fix what the review finds.
+  Give it the branch the Assembly is merged into, as the base, and the agreed intent, and no judgment
+  of your own on the change: you read past the faults of what you wrote. The review is read-only.
 - Once the change passes the checks, record the `spec-change` view at the tree's state root, with no
   `note`, and then send the spec diff as the `approval` of the `specify` stage that serves the gate
   `spec-approved`, right after the view. An approval of `spec-approved` with no `spec-change` view
