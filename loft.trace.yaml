@@ -27150,6 +27150,15 @@ links:
   - node: 01a13654-6e12-74a1-ad7f-e8090e077a51
     reviewed: 45fe2afca29a67a8374dae1ab2f32e30eadd3c80063a30e16f958720196074d3
     unverified: "Guidance an agent reads and acts on; the skill text states it in references/reviewing.md, read it there."
+  - node: 01a28183-5013-7231-a246-f77148459549
+    reviewed: f9a8bef45340dac2a3972cd94a53508f6f0ff2aa1ceabe3c4074759e422a53fe
+    unverified: "Guidance an agent reads and acts on; the skill text states it in references/reviewing.md, read it there."
+  - node: 01a28183-5013-7231-a246-f772c7d78d83
+    reviewed: c6d2a690f68be709845abd4f3197d8513d1dfd6fc7b4ee4a7f21cb6deb8373e7
+    unverified: "Guidance an agent reads and acts on; the skill text states it in references/reviewing.md, read it there."
+  - node: 01a28183-5013-7231-a246-f77381938717
+    reviewed: 5697af9767907b51aea8e13a2d874695cab44c810c89c904e51c575ca1428f6c
+    unverified: "Guidance an agent reads and acts on; the skill text states it in references/reviewing.md, read it there."
   - node: 01a13654-6e12-74a1-ad7f-e80a59b52d15
     reviewed: cd5c788d445b5ca72d380f6ebe1a20cc7c9b06ac710db5ec416c1508061a5c17
     unverified: "Guidance an agent reads and acts on; the skill text states it in references/reviewing.md, read it there."
@@ -48502,17 +48511,17 @@ links:
         name: "the_assembly_skill_tells_the_agent_to_ask_for_approval_naming_the_nodes_where_the_spec_already_holds_the_intent"
         body: 04bf5980a8e0854e5ec385d1c880d5a10366d2bb9f71b4f82d5a0b53b84db262
   - node: 01a28145-b92c-77db-9fa2-de9b32d00671
-    reviewed: d280647300210a2dc3c68fc2e4c13133541030df0f047f1fb9a0aa551e96aed0
+    reviewed: 95e45706a1cec345f7f1fe8d19825020decafac58a35878fb530eeb8d47a73ca
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/guidance/intent.rs"
-        name: "the_assembly_skill_says_to_check_before_the_spec_diff_is_sent_that_each_criterion_states_one_outcome"
-        body: fdd719a41cad7d30cc09a75042594896fb93d79b0f7012802fbad6b4463a3fce
+        name: "the_assembly_skill_names_the_loft_spec_skill_s_review_workflow_for_the_spec_diff"
+        body: 564535cf44c6146e2147c5609ad6854c927f4081d487d1cc4d865244c59402dc
   - node: 01a28145-b92c-77db-9fa2-de9c77abd24c
-    reviewed: f34a64e704fa2c53cccd143112cf2967a82e1e96a4b036ea604af6686e3d008b
+    reviewed: d8b993b4811086bf3071b6b0784e90ff27676c2e519254ff8f307800166251e4
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/guidance/intent.rs"
-        name: "the_assembly_skill_says_to_check_before_the_spec_diff_is_sent_that_a_requirement_asks_for_each_criterion"
-        body: d6de734bda3481fb01f7844690d1782f7f46749a969d2a0e42bb668bfc659d9f
+        name: "the_assembly_skill_says_to_fix_what_the_review_finds_before_the_spec_diff_is_sent"
+        body: 2f1393c780538ebd4a748f0171c775286d6f8024333e8e1ca7634a9ac54c1d11
   - node: 01a280cd-0240-77bd-b875-4b2c02980dca
     reviewed: 80c617c4dc351dfdd5eeadce396c12dceb7d2f7cb04db925bc32983c018bf58c
     tests:

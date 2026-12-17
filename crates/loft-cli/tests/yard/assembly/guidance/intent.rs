@@ -56,19 +56,15 @@ fn the_assembly_skill_says_to_write_the_intent_and_its_answer_for_a_reader_who_w
 }
 
 #[test]
-fn the_assembly_skill_says_to_check_before_the_spec_diff_is_sent_that_each_criterion_states_one_outcome()
- {
+fn the_assembly_skill_names_the_loft_spec_skill_s_review_workflow_for_the_spec_diff() {
     says(&[
-        "Before you send it, read each criterion the change adds or rewords by the `loft-spec` skill's\n  `references/writing-rules.md`: it states one outcome",
+        "Before you send it, review the change by the `loft-spec` skill's `references/reviewing.md`",
     ]);
 }
 
 #[test]
-fn the_assembly_skill_says_to_check_before_the_spec_diff_is_sent_that_a_requirement_asks_for_each_criterion()
- {
-    says(&[
-        "it stands under a Requirement that asks\n  for it. An obligation of its own is a new Requirement.",
-    ]);
+fn the_assembly_skill_says_to_fix_what_the_review_finds_before_the_spec_diff_is_sent() {
+    says(&["and fix what the review finds"]);
 }
 
 #[test]

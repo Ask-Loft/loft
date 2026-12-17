@@ -170,9 +170,9 @@ the `yard` skill's spec gate, with what the line adds:
   an aim's reason, and against what must stay. Where `spec/` would let the finished work meet the
   words and miss the reason, or does not state something the intent asks for, it has a gap: close
   it in `spec/`, or ask the person. Never only mention it.
-- Before you send it, read each criterion the change adds or rewords by the `loft-spec` skill's
-  `references/writing-rules.md`: it states one outcome, and it stands under a Requirement that asks
-  for it. An obligation of its own is a new Requirement.
+- Before you send it, review the change by the `loft-spec` skill's `references/reviewing.md`, against
+  the branch the Assembly is merged into, and fix what the review finds. That you read the skill's
+  `references/writing-rules.md` before you wrote does not replace the review: it reads what you wrote.
 - Once the change passes the checks, record the `spec-change` view at the tree's state root, with no
   `note`, and then send the spec diff as the `approval` of the `specify` stage that serves the gate
   `spec-approved`, right after the view. An approval of `spec-approved` with no `spec-change` view
