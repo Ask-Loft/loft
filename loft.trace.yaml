@@ -41722,7 +41722,7 @@ links:
         name: "a session whose tools Claude Code lists at the main agent's first turn has none registered again"
         body: 2198d01e600a0457ab326d72edab89c690e3096df602c6ecf85dd15b295c34c3
   - node: 01a2829e-b354-74b1-9fcb-a33aa937752b
-    reviewed: 48bf56d09e80ee9a98f1e82c9fd2b16c1f3dbbeb086f4eca10e3c5cd9c98af68
+    reviewed: 6b841ce51fdea09928cda9506f6c6001b5fb87d038017915e89b8d0d1ce67587
     tests:
       - file: "plugins/claude/loft/tests/yard-turn-start.test.ts"
         name: "a later turn in the session reads no list of Claude Code's tools"
@@ -42541,7 +42541,7 @@ links:
         name: "output cut short is never read as a document, even where the bytes kept would read as one"
         body: 8c5509be9a614d07cb3e5ad721a6d7173519c12355c2bb91d8b811d8c599942d
   - node: 01a1cfe2-478e-75d1-b104-04da77492dde
-    reviewed: c37747d9710ef601711cafc2b1e8462ccd159ef5ef7417e8a7e0d4682079d209
+    reviewed: 153e33f5accefac0823e32b00a03ba968d989d68b9452e7df5eea1f649f678bf
     tests:
       - file: "plugins/claude/loft/tests/pane/yard-pane.test.tsx"
         name: "the command /yard-pane is offered once Yard Client is on, and runs while a turn runs"

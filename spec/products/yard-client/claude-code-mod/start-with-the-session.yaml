@@ -70,16 +70,18 @@ requirements:
   - key: 01a2829e-b354-74b1-9fcb-a3378060823e
     statement:
       form: event_driven
-      when: "the main agent's first turn in a session starts while Yard Client is on"
+      when: "the main agent's turn starts while Yard Client is on, and no turn of the session has left each of Yard's tools listed by Claude Code"
       system: "the Loft mod"
       shall: "register again each of Yard's tools that Claude Code does not list, before the turn goes on."
-    body: "Claude Code Desktop may attach a session to a Claude Code whose mod turned Yard Client on before the attach. Were the attach to drop the tools the mod registered, the agent would be sent to tools it does not have."
+    body: "Claude Code Desktop may attach a session to a Claude Code whose mod turned Yard Client on before the attach. Were the attach to drop the tools the mod registered, the agent would be sent to tools it does not have. It is the session's first turn that looks, and a later one only where a registration failed; a turn that itself turns Yard Client on registers the tools and has no need to look."
     criteria:
       - key: 01a2829e-b354-74b1-9fcb-a33814919bbd
         name: "A session whose tools Claude Code no longer lists at the main agent's first turn has them registered again."
       - key: 01a2829e-b354-74b1-9fcb-a3397c9fe661
         name: "A session whose tools Claude Code lists at the main agent's first turn has none registered again."
       - key: 01a2829e-b354-74b1-9fcb-a33aa937752b
-        name: "A later turn in the session reads no list of Claude Code's tools."
+        name: "Once a turn has left each of Yard's tools listed, no later turn in the session reads the list of Claude Code's tools."
       - key: 01a282aa-06b3-7335-b851-99e3008e9a79
         name: "A registration that fails is tried again at the main agent's next turn."
+      - key: 01a282cb-6598-72d3-874c-fb99bf81c359
+        name: "A turn that waits for another check which turns Yard Client on registers again the tools that Claude Code then does not list."
