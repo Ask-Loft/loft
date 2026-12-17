@@ -27,6 +27,16 @@ requirements:
         name: "The rules tell the agent that a common-noun system takes \"the\" and a proper name stands bare."
       - key: 01a13654-6e12-74a1-ad7f-e8652bf343c9
         name: "The rules tell the agent that one statement states one obligation."
+  - key: 01a281a0-dfb5-7119-bab9-c0a836b958b9
+    statement:
+      form: ubiquitous
+      system: "The skill"
+      shall: "teach the agent to split a Requirement that holds two obligations."
+    criteria:
+      - key: 01a281a0-dfb5-7119-bab9-c0a93e43ef0d
+        name: "The rules tell the agent to split each Requirement it adds or rewords that `LQ-005` reports, unless its statement holds one obligation."
+      - key: 01a281a0-dfb5-7119-bab9-c0aa79eceb64
+        name: "The rules tell the agent to read each Requirement it adds or rewords for a second obligation, whether `LQ-005` reports it or not."
   - key: 01a13654-6e12-74a1-ad7f-e8666f3df2f6
     statement:
       form: ubiquitous

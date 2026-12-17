@@ -91,6 +91,20 @@ requirements:
         name: "The skill names `references/reviewing.md` of the `loft-spec` skill as the workflow of the review."
       - key: 01a28145-b92c-77db-9fa2-de9c77abd24c
         name: "The skill says to fix what the review finds before the spec diff is sent."
+      - key: 01a281a0-dfb9-77fd-861c-cdec7113b740
+        name: "The skill says to have a subagent that did not write the change make the review."
+      - key: 01a281a0-dfb9-77fd-861c-cded6217fa92
+        name: "The skill says to give the reviewer the base of the change and the agreed intent, and no judgment of the change."
+  - key: 01a281a0-dfb9-77fd-861c-cdeefad263c2
+    statement:
+      form: ubiquitous
+      system: "The `assembly` skill"
+      shall: "tell the agent to turn each aim of the intent into the obligations it holds."
+    criteria:
+      - key: 01a281a0-dfb9-77fd-861c-cdef1f42c1c7
+        name: "The skill says to write one Requirement for each obligation of an aim."
+      - key: 01a281a0-dfb9-77fd-861c-cdf033749453
+        name: "The skill says that an aim's words are not a Requirement's statement."
   - key: 01a280cd-0240-77bd-b875-4b2bb043dcee
     statement:
       form: ubiquitous
