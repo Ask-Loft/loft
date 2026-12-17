@@ -46,12 +46,14 @@ requirements:
       while: "the tree holds the Yard Log of the base branch that Yard Log's root records, or of the branch that base branch names on a remote"
       system: "`loft yard published`"
       shall: "also count as the base branch the base branch that the other Yard Log records, and so on along the stack of branches."
-    body: "A branch cut from another feature branch records that branch as its base branch. Once both are merged into `develop`, the publish is committed on `develop`, which the stacked branch's Yard Log does not name; the Yard Log of the branch it was cut from, which the merge brought into the same tree, does. A base branch recorded on a remote, such as `origin/feat/parent`, leads to the tree's Yard Log of the branch it names there, where git's configuration names the remote."
+    body: "A branch cut from another feature branch records that branch as its base branch. Once both are merged into `develop`, the publish is committed on `develop`, which the stacked branch's Yard Log does not name; the Yard Log of the branch it was cut from, which the merge brought into the same tree, does. A base branch recorded on a remote, such as `origin/feat/parent`, leads to the tree's Yard Log of the branch it names there, where git's configuration names the remote. After a rename, a branch's Yard Log is the one moved to its new name, whose root records the former name: as the name it was opened with, or as its branch until a write records the new one. A Yard Log whose root does not read is passed over in the search for it."
     criteria:
       - key: 01a27ee1-3167-7444-87cd-4c0f149c4e53
         name: "A branch cut from a feature branch, both merged into `develop`, takes its publish on `develop`."
       - key: 01a27f29-d37f-7690-86a9-cf8cf32119a1
         name: "A base branch recorded on a remote that git's configuration names leads to the tree's Yard Log of the branch it names there."
+      - key: 01a2829a-40b4-7460-903a-c07e952d1ad9
+        name: "A base branch that gives the name of a branch since renamed leads to the tree's Yard Log moved to the branch's new name."
       - key: 01a27ee1-3167-7444-87cd-4c10d0d3f458
         name: "A base branch further along the stack is also taken through the local branch that stands for it."
       - key: 01a27ee1-3167-7444-87cd-4c11a57ef43c
