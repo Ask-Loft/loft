@@ -5,10 +5,10 @@
 //! already; a refusal changes no file.
 //!
 //! The base branch is the one Yard Log's root records, or the local branch that stands for it:
-//! the one it names on a remote, as `origin/develop` names `develop`, where that branch tracks it
-//! or, tracking none, git knows the remote. Where the tree holds the base branch's own Yard Log
-//! too, or that of the branch it names on a remote, the base branch that one records is taken as
-//! well, along the stack of branches.
+//! the one it names on a remote that git's configuration names, as `origin/develop` names
+//! `develop`, where that branch tracks it or none. Where the tree holds the base branch's own Yard
+//! Log too, or that of the branch it names on a remote, the base branch that one records is taken
+//! as well, along the stack of branches.
 
 use std::path::Path;
 
@@ -218,7 +218,7 @@ impl RunOn<'_> {
             format!(", followed along the stack to {}", along.join(", then "))
         };
         let message = format!(
-            "a publish is recorded on the base branch only: this ran on {on}{tracks}, while the Yard Log of {named} records the base branch {recorded}{along}; run it on one of those base branches, or on the local branch whose name one of them gives on a remote that git knows"
+            "a publish is recorded on the base branch only: this ran on {on}{tracks}, while the Yard Log of {named} records the base branch {recorded}{along}; run it on one of those base branches, or on the local branch whose name one of them gives on a remote that git knows and that tracks it or no branch"
         );
         failure::error("not-base", &message)
     }

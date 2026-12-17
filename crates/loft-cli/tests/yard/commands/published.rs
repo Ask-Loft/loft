@@ -165,6 +165,10 @@ fn a_branch_of_another_name_is_refused_though_it_tracks_the_recorded_base_branch
 fn a_branch_whose_upstream_is_another_branch_is_refused_naming_that_upstream() {
     let yard = merged_into("origin/develop", tracking("develop", "upstream/develop"));
     let message = not_base(&yard);
+    // The branch of the name the recorded branch gives is refused too, so the hint names the
+    // upstream it would need.
+    let hint = "on a remote that git knows and that tracks it or no branch";
+    assert!(message.contains(hint), "{message}");
     for name in ["develop", "upstream/develop", "origin/develop", BRANCH] {
         assert!(message.contains(name), "{name}: {message}");
     }

@@ -30671,7 +30671,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/commands/published.rs"
         name: "a_branch_whose_upstream_is_another_branch_is_refused_naming_that_upstream"
-        body: ab67d00b3573b2240cad53100b15bd9044194000899fa7e5ecefb1432a9e136f
+        body: 9b7022cdcf698e23a78e6f51b6d2d796a1a065aa03859d13860bfbff560c476d
   - node: 01a27ee1-3167-7444-87cd-4c0c59104e70
     reviewed: a98137297e9971cebd125a29aa774e09f50d4716dcbf2d679ab6725b1ddd6361
     tests:
@@ -30743,7 +30743,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/commands/published.rs"
         name: "a_branch_whose_upstream_is_another_branch_is_refused_naming_that_upstream"
-        body: ab67d00b3573b2240cad53100b15bd9044194000899fa7e5ecefb1432a9e136f
+        body: 9b7022cdcf698e23a78e6f51b6d2d796a1a065aa03859d13860bfbff560c476d
   - node: 01a1646f-546e-76cb-8b4f-f26345298538
     reviewed: 6a5285d0744b53a6d070c49d2262aa4141bd8adb964bd26d9f4e3035321d26ad
     tests:
