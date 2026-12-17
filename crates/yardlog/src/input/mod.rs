@@ -2,21 +2,26 @@
 //! kind's fields. Reading a batch checks each block against its kind alone; the rules that
 //! need Yard Log are applied when the batch is written.
 
+mod answer;
 mod assembly;
 mod fields;
+mod intent;
 mod summary;
 
 use serde_json::Value;
 
 use crate::record::body::{
-    Approval, Choice, Kind, Note, Plan, Question, Reason, Stage, Status, Task, TaskState, TaskType,
-    Tone, View,
+    Choice, Kind, Note, Plan, Question, Reason, Stage, Status, Task, TaskState, TaskType, Tone,
+    View,
 };
 use crate::record::keys::{Handle, Key};
+use crate::record::line::GateId;
 
+pub use answer::AnswerInput;
 pub use assembly::{IssueInput, Taker};
 pub use fields::Fault;
 use fields::Fields;
+pub use intent::IntentInput;
 pub use summary::{SummaryInput, split as split_summaries};
 
 /// One block of a batch.
@@ -30,6 +35,19 @@ pub struct Input {
     pub request: Request,
 }
 
+/// An approval as a batch gives it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ApprovalInput {
+    pub title: String,
+    pub markdown: String,
+    /// The gate of an Assembly it serves.
+    pub gate: Option<GateId>,
+    /// What an Assembly's intent holds beside its words.
+    pub intent: IntentInput,
+    /// How a spec diff answers the intent, in place of Markdown.
+    pub answer: AnswerInput,
+}
+
 /// What a block of a batch asks to be written.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Request {
@@ -40,7 +58,7 @@ pub enum Request {
         /// What an issue of QA stands on, as the agent named it.
         issue: Option<IssueInput>,
     },
-    Approval(Approval),
+    Approval(ApprovalInput),
     Decision {
         title: String,
         consequence: String,
@@ -200,10 +218,12 @@ fn request(kind: Kind, fields: &mut Fields<'_>) -> Request {
             };
             Request::Question { question, issue }
         }
-        Kind::Approval => Request::Approval(Approval {
+        Kind::Approval => Request::Approval(ApprovalInput {
             title: fields.text("title"),
-            markdown: fields.markdown("markdown"),
+            markdown: fields.markdown_unless_answered(),
             gate: fields.gate(),
+            intent: fields.intent(),
+            answer: fields.answer(),
         }),
         Kind::Decision => Request::Decision {
             title: fields.text("title"),

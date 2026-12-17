@@ -86,7 +86,7 @@ requirements:
     statement:
       form: ubiquitous
       system: "An `approval` block"
-      shall: "hold a title and, in Markdown, what the person is asked to approve."
+      shall: "hold a title and what the person is asked to approve: in Markdown, or for an Assembly's spec diff as its answer to the intent."
     criteria:
       - key: 01a1646f-546e-76cb-8b4f-f2780c5a73b7
         name: "An approval's outcome, once decided, is `approved`, or `rejected` with the person's reason, which only a rejection in the terminal may leave out."

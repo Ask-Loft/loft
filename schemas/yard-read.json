@@ -681,14 +681,31 @@
           "type": "object",
           "additionalProperties": false,
           "required": [
-            "title",
-            "markdown"
+            "title"
+          ],
+          "anyOf": [
+            {
+              "required": [
+                "markdown"
+              ]
+            },
+            {
+              "required": [
+                "answers"
+              ]
+            },
+            {
+              "required": [
+                "open"
+              ]
+            }
           ],
           "properties": {
             "title": {
               "type": "string"
             },
             "markdown": {
+              "description": "None where a spec diff's answer stands in its place",
               "type": "string"
             },
             "html": {
@@ -697,6 +714,151 @@
             },
             "gate": {
               "$ref": "#/$defs/gate"
+            },
+            "aims": {
+              "description": "An intent's aims, each with its reason",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "number",
+                  "aim"
+                ],
+                "properties": {
+                  "number": {
+                    "description": "The number of the point of the intent",
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "aim": {
+                    "type": "string"
+                  },
+                  "aimHtml": {
+                    "description": "The page server's only: `aim` as HTML",
+                    "type": "string"
+                  },
+                  "because": {
+                    "description": "Why; a draft may leave it out",
+                    "type": "string"
+                  },
+                  "becauseHtml": {
+                    "description": "The page server's only: `because` as HTML",
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "keeps": {
+              "description": "What the work keeps as it is",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "number",
+                  "what"
+                ],
+                "properties": {
+                  "number": {
+                    "description": "The number of the point of the intent",
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "what": {
+                    "type": "string"
+                  },
+                  "whatHtml": {
+                    "description": "The page server's only: `what` as HTML",
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "leavesOut": {
+              "description": "What the work leaves out, each with its reason",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "what"
+                ],
+                "properties": {
+                  "what": {
+                    "type": "string"
+                  },
+                  "whatHtml": {
+                    "description": "The page server's only: `what` as HTML",
+                    "type": "string"
+                  },
+                  "because": {
+                    "description": "Why; a draft may leave it out",
+                    "type": "string"
+                  },
+                  "becauseHtml": {
+                    "description": "The page server's only: `because` as HTML",
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "answers": {
+              "description": "For each point of the intent, by its number, the spec nodes that meet it",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "to",
+                  "metBy"
+                ],
+                "properties": {
+                  "to": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "metBy": {
+                    "$ref": "#/$defs/nodeKeys"
+                  },
+                  "because": {
+                    "description": "How the nodes meet the point, or why none does",
+                    "type": "string"
+                  },
+                  "becauseHtml": {
+                    "description": "The page server's only: `because` as HTML",
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "open": {
+              "description": "What a spec diff leaves open on purpose, each with its reason",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "what"
+                ],
+                "properties": {
+                  "what": {
+                    "type": "string"
+                  },
+                  "whatHtml": {
+                    "description": "The page server's only: `what` as HTML",
+                    "type": "string"
+                  },
+                  "because": {
+                    "description": "Why; a draft may leave it out",
+                    "type": "string"
+                  },
+                  "becauseHtml": {
+                    "description": "The page server's only: `because` as HTML",
+                    "type": "string"
+                  }
+                }
+              }
             }
           }
         },
@@ -1213,13 +1375,14 @@
           }
         },
         "nodes": {
-          "description": "Each spec node a task serves or a decision bears on that the tree's specification holds, in the order of their keys: its key, its label, or null where it has none yet, and its name. The page server's hold each node above one of them and each criterion of a Requirement among them as well, in the order of the specification, each with its kind and its parent",
+          "description": "Each spec node a task serves, a decision bears on or the spec diff's answer names, and each beyond the intent, that the tree's specification holds, in the order of their keys, and then each the spec diff removed: its key, its kind, its label, or null where it has none yet, and its name. The page server's hold each node above one of them and each criterion of a Requirement among them as well, in the order of the specification, each with its parent",
           "type": "array",
           "items": {
             "type": "object",
             "additionalProperties": false,
             "required": [
               "key",
+              "kind",
               "label",
               "name"
             ],
@@ -1228,7 +1391,7 @@
                 "type": "string"
               },
               "kind": {
-                "description": "The page server's only: the node's kind, or `decision`",
+                "description": "The node's kind, or `decision`",
                 "type": "string"
               },
               "label": {
@@ -1465,6 +1628,56 @@
                   "type": "array",
                   "items": {
                     "$ref": "#/$defs/specNode"
+                  }
+                }
+              }
+            },
+            "answered": {
+              "description": "How the spec diff's `approval` answers the intent; none where it holds no answer",
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "beyond"
+              ],
+              "properties": {
+                "intent": {
+                  "description": "The version of the intent that was agreed when the `approval` was written, which it answers",
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "block",
+                    "version"
+                  ],
+                  "properties": {
+                    "block": {
+                      "type": "string"
+                    },
+                    "version": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "beyond": {
+                  "description": "The nodes beyond the intent: each node the spec diff adds, changes or removes that meets no point, with the keys of the decisions that bear on it",
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "node",
+                      "decisions"
+                    ],
+                    "properties": {
+                      "node": {
+                        "$ref": "#/$defs/specNode"
+                      },
+                      "decisions": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      }
+                    }
                   }
                 }
               }

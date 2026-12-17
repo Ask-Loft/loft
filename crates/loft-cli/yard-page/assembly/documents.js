@@ -1,16 +1,17 @@
 // The two documents above every station's record, which the rest of the work answers to: the
 // Assembly's intent, in the state it has reached, and once the agent has sent it, the spec diff
-// that serves the gate spec approved, with its impact and its scope, the state
-// root and the commit that pin it, and each earlier version with its outcome. Each is a card headed
-// by a line of its title, its state, and when and who decided it. A document waiting on the person
-// is shown whole, the bar that approves or rejects it in place at its foot; the page starts no work.
-// A decided one shows its opening until the person shows the whole of it by the chevron at the end
-// of its header, which the page keeps until the next station picked.
+// that serves the gate spec approved, with its answer to the intent, its impact and its scope, the
+// state root and the commit that pin it, and each earlier version with its outcome. Each is a card
+// headed by a line of its title, its state, and when and who decided it. A document waiting on the
+// person is shown whole, the bar that approves or rejects it in place at its foot; the page starts
+// no work. A decided one shows its opening until the person shows the whole of it by the chevron at
+// the end of its header, which the page keeps until the next station picked.
 
 import { h, html, markdown } from '../dom.js';
 import { count, when, who } from '../format.js';
 import * as kept from '../drawing/kept.js';
 import { decisionBar } from '../activity/decision-bar.js';
+import { aims, keepsAndLeaves } from './build/points.js';
 import { icon } from '../drawing/icons.js';
 import { gatedBlock, sentOf, specDiffShown, specDiffVersion, standingOf, versionsFor } from './records.js';
 import { recordedLine, slotted } from '../loft/index.js';
@@ -221,14 +222,14 @@ function earlierVersions(log, gate, what) {
 }
 
 /**
- * The words of `block` split at the end of their first part, the opening a card shows: what comes
+ * The words `rendered` split at the end of their first part, the opening a card shows: what comes
  * up to and with the first part that is not a heading, and the rest, `null` where nothing follows.
- * @param {any} block
+ * @param {string | undefined} rendered
  * @param {string} [className] the opening's class beside `prose`
  * @returns {{ opening: HTMLElement, rest: HTMLElement | null }}
  */
-function splitAtFirstPart(block, className = '') {
-  const opening = html(block.version.body.html ?? '', ['prose', className].filter(Boolean).join(' '));
+function splitAtFirstPart(rendered, className = '') {
+  const opening = html(rendered ?? '', ['prose', className].filter(Boolean).join(' '));
   const parts = [...opening.children];
   const first = parts.findIndex((part) => !/^H[1-6]$/.test(part.tagName));
   const after = first < 0 ? [] : parts.slice(first + 1);
@@ -266,7 +267,8 @@ export function intentPanel(log, context) {
     );
   }
   const decided = standing === 'waiting' ? null : block.outcome;
-  const { opening, rest } = splitAtFirstPart(block);
+  const { body } = block.version;
+  const { opening, rest } = splitAtFirstPart(body.html);
   return documentCard(log, {
     name: 'intent',
     title: 'The intent',
@@ -274,8 +276,8 @@ export function intentPanel(log, context) {
     standing,
     state: decided ? decidedState(decided, 'Agreed') : waitingState(log, block),
     decided,
-    words: [rejectedFor(decided), h('h3', { class: 'document-name' }, block.version.body.title), opening],
-    whole: [rest, earlierVersions(log, 'intent-agreed', 'intent')],
+    words: [rejectedFor(decided), h('h3', { class: 'document-name' }, body.title), opening],
+    whole: [rest, aims(body), keepsAndLeaves(body), earlierVersions(log, 'intent-agreed', 'intent')],
     bar: decided ? null : decisionBar(log, block, context),
   });
 }
@@ -324,6 +326,20 @@ function compared(body) {
   return h('p', { class: 'document-compared' }, `Compared with ${revision}`, base.commit ? [' at ', h('code', {}, String(base.commit).slice(0, 10))] : null, '.');
 }
 
+/**
+ * What opens the spec diff's card: its title and what it is compared with where `approval` answers
+ * the intent; else the words the agent sent it with, whose first part opens the card and whose rest
+ * follows once the whole is shown, then what it is compared with and the agent's note on its view.
+ * @param {any} approval the approval's body
+ * @param {any} view the view's body
+ */
+function sentWith(approval, view) {
+  if (approval.answers) return [h('h3', { class: 'document-name' }, approval.title), compared(view)];
+  const sent = approval.html ? splitAtFirstPart(approval.html, 'document-words') : null;
+  sent?.rest?.classList.add('document-more');
+  return [sent?.opening, sent?.rest, compared(view), view ? markdown(view.noteHtml, view.note, 'document-note') : null];
+}
+
 /** The kinds whose changes the diagram shows better than the list: what connects to what. */
 const CONNECTED = new Set(['component', 'interface']);
 
@@ -341,9 +357,8 @@ function connections(graph, view, show) {
 }
 
 /**
- * The spec diff of `assembly`, once the agent has sent it for the gate spec approved: opened to the
- * words the agent sent it with, what it is compared with and the agent's note on its view; then the
- * impact and the scope, which lists every change with the tasks that build it, how it
+ * The spec diff of `assembly`, once the agent has sent it for the gate spec approved: opened to its
+ * title and what it is compared with; then how it answers the intent, its impact and its scope, which lists every change with the tasks that build it, how it
  * connects, how it grew and its earlier versions.
  * @param {any} log
  * @param {any} assembly
@@ -357,10 +372,6 @@ export function specDiffPanel(log, assembly, context) {
   const diff = assembly.specDiff;
   const version = specDiffVersion(log, assembly);
   const decided = standing === 'waiting' ? null : approval.outcome;
-  // The words the agent sent it with: their first part opens the card, the rest follows them once
-  // the whole is shown.
-  const sent = approval.version.body.html ? splitAtFirstPart(approval, 'document-words') : null;
-  if (sent?.rest) sent.rest.classList.add('document-more');
   const earlier = earlierVersions(log, 'spec-approved', 'specification');
   earlier?.classList.add('card-panel');
   return documentCard(log, {
@@ -370,8 +381,9 @@ export function specDiffPanel(log, assembly, context) {
     standing,
     state: decided ? decidedState(decided, 'Approved') : waitingState(log, approval),
     decided,
-    words: [rejectedFor(decided), sent?.opening, sent?.rest, compared(version?.body), version ? markdown(version.body.noteHtml, version.body.note, 'document-note') : null, standing === 'approved' && diff.pinned ? pinned(diff) : null, diff.unchanged ? h('p', { class: 'clean' }, 'It adds, changes and removes nothing.') : null],
+    words: [rejectedFor(decided), ...sentWith(approval.version.body, version?.body), standing === 'approved' && diff.pinned ? pinned(diff) : null, diff.unchanged ? h('p', { class: 'clean' }, 'It adds, changes and removes nothing.') : null],
     whole: [
+      links.answered(),
       // Once tasks build it, how far they are comes first; before the plan, the change itself.
       links.tasked ? links.list() : null,
       links.impact(diff.blastRadius),

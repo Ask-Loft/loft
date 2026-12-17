@@ -1,10 +1,12 @@
 //! The rules a batch is held to that need Yard Log: what an id may become, where a new block
 //! goes, what a decision may name, and which blocks may change at all. Each other subject has its
-//! own module: the fields of an Assembly, what its blocks are refused without, what its line lets
-//! move, who may work a task, and what Yard Log may be left as.
+//! own module: the fields of an Assembly, what its blocks are refused without, what its intent
+//! and its spec diff's answer hold, what its line lets move, who may work a task, and what Yard Log may be left as.
 
+mod answer;
 mod assignment;
 mod gated;
+mod intent;
 mod required;
 mod resulting;
 mod stations;
@@ -49,7 +51,20 @@ fn faults(log: &YardLog, inputs: &[Input], input: &Input, facts: &Facts) -> Vec<
     .chain(stations::faults(log, inputs, input))
     .chain(required::faults(log, inputs, input, facts))
     .chain(gated::faults(log, inputs, input))
+    .chain(approved(log, input))
     .collect()
+}
+
+/// The faults of an approval in the fields of the document it sends the person.
+fn approved(log: &YardLog, input: &Input) -> Vec<Fault> {
+    match &input.request {
+        Request::Approval(approval) => {
+            let mut faults = intent::faults(log, input, approval);
+            faults.extend(answer::faults(log, input, approval));
+            faults
+        }
+        _ => Vec::new(),
+    }
 }
 
 /// A block written again keeps its kind and its stage, and a `loft` block is never written

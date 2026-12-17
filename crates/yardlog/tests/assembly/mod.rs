@@ -3,6 +3,7 @@
 
 mod checks;
 mod cycles;
+mod documents;
 mod endings;
 mod figures;
 mod files;
@@ -12,7 +13,6 @@ mod line;
 mod merge;
 mod pause;
 mod refusals;
-mod specify;
 mod start;
 mod tasks;
 
@@ -128,15 +128,25 @@ pub fn rejection(block: BlockKey, to: Option<&str>, reason: Option<&str>) -> Rep
     }
 }
 
-/// The approval `id` of the stage `stage`, serving `gate`, its Markdown `markdown`.
+/// The approval `id` of the stage `stage`, serving `gate`, its Markdown `markdown`; an intent has
+/// one aim, and a spec diff answers it with [`NODE`] in place of the Markdown.
 pub fn gated(id: &str, stage: &str, gate: &str, markdown: &str) -> Value {
     let kind = if gate == "plan-approved" {
         "plan"
     } else {
         "approval"
     };
-    json!({"id": id, "kind": kind, "stage": stage, "title": id, "markdown": markdown,
-           "gate": gate})
+    let mut block = json!({"id": id, "kind": kind, "stage": stage, "title": id,
+                           "markdown": markdown, "gate": gate});
+    if gate == "intent-agreed" {
+        block["aims"] = json!([{"aim": "A shelf holds the books.",
+                                "because": "Books on the floor get wet."}]);
+    }
+    if gate == "spec-approved" {
+        block["markdown"] = Value::Null;
+        block["answers"] = json!([{"to": 1, "metBy": [NODE]}]);
+    }
+    block
 }
 
 /// The `spec-change` view `id` at the stage `stage`.

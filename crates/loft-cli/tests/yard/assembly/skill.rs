@@ -130,8 +130,9 @@ fn the_assembly_skill_tells_the_agent_to_study_first_and_ask_each_order_question
 #[test]
 fn the_assembly_skill_tells_the_agent_to_send_the_intent_as_the_approval_of_intent_agreed() {
     says(&[
-        "what the work is and why, with a diagram of each state, flow\n  and structure it describes",
-        "Send it as the `approval` of the `order` stage that serves the gate\n  `intent-agreed`",
+        "Its `markdown` says why the work is done: the problem, who has it",
+        "Open with it, in at most 60 words, in the present tense",
+        "send the intent as the `approval` of the `order` stage that serves the gate\n  `intent-agreed`",
     ]);
 }
 
@@ -209,13 +210,14 @@ fn the_assembly_skill_tells_the_agent_to_ask_corner_cases_at_specify_and_record_
     says(&[
         "Ask each corner case as a `question` of the `specify` stage",
         "record each decision with the\n  spec nodes it bears on, in its `bearsOn`",
+        "A case in which a point of the intent would not hold,\n  such as a link shared before the change, is never yours to decide.",
     ]);
 }
 
 #[test]
 fn the_assembly_skill_tells_the_agent_to_record_the_spec_change_view_then_send_the_spec_diff() {
     says(&[
-        "record the `spec-change` view at the tree's state root",
+        "record the `spec-change` view at the tree's state root, with no\n  `note`",
         "send the spec diff as the `approval` of the `specify` stage that serves the gate\n  `spec-approved`",
         "Change `spec/` only at Specify",
     ]);
@@ -227,7 +229,7 @@ fn the_assembly_skill_tells_the_agent_to_ask_for_approval_naming_the_nodes_where
     says(&[
         "Where the specification already holds what the agreed intent asks for, change nothing",
         "and still record the `spec-change` view and send the `approval` that serves",
-        "each node that holds it by its label and name",
+        "Name in its answer the nodes that hold each point",
         "Build and QA read that approval as the spec diff",
     ]);
 }
