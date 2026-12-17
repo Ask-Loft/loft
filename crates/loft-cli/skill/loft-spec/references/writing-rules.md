@@ -58,6 +58,12 @@ One statement states one obligation. A second condition, such as a refusal, is i
 Requirement in its own form, not a clause of the first. Write the statement as slots, never as
 `text` (`V2-002`).
 
+Read each Requirement you add or reword once more for a second obligation: could the product meet
+one part of the statement and break the other? "The shelf shall set titles in a serif, and notes in
+a sans" is two Requirements; so is "The shelf shall draw its tabs thin, in muted colors". Split each
+one that `LQ-005` reports, unless its statement holds one obligation, and read those it does not
+report as well. Stop where the only criterion left would repeat its Requirement.
+
 ## Name the system
 
 The `system` slot names who holds the obligation.

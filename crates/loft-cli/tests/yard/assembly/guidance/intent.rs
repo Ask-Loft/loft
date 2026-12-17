@@ -57,9 +57,29 @@ fn the_assembly_skill_says_to_write_the_intent_and_its_answer_for_a_reader_who_w
 
 #[test]
 fn the_assembly_skill_names_the_loft_spec_skill_s_review_workflow_for_the_spec_diff() {
+    says(&["review it by the `loft-spec`\n  skill's `references/reviewing.md`"]);
+}
+
+#[test]
+fn the_assembly_skill_says_to_have_a_subagent_that_did_not_write_the_change_review_it() {
+    says(&["Before you send it, have a subagent that did not write the change review it"]);
+}
+
+#[test]
+fn the_assembly_skill_says_to_give_the_reviewer_the_base_and_the_intent_and_no_judgment() {
     says(&[
-        "Before you send it, review the change by the `loft-spec` skill's `references/reviewing.md`",
+        "Give it the branch the Assembly is merged into, as the base, and the agreed intent, and no judgment\n  of your own on the change",
     ]);
+}
+
+#[test]
+fn the_assembly_skill_says_to_write_one_requirement_for_each_obligation_of_an_aim() {
+    says(&["Turn each aim into the obligations it holds, and write one Requirement for each."]);
+}
+
+#[test]
+fn the_assembly_skill_says_an_aim_s_words_are_not_a_requirement_s_statement() {
+    says(&["An aim's words\n  are not a Requirement's statement"]);
 }
 
 #[test]
