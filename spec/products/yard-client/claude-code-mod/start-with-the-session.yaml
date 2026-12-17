@@ -41,20 +41,43 @@ requirements:
   - key: 01a27ecd-f515-7330-a733-6d575403a79b
     statement:
       form: event_driven
-      when: "the main agent's turn starts while Yard Client is off and the mod has not checked its `loft` for the turn's session in the session's directory"
+      when: "the main agent's turn starts while Yard Client is off and the mod has not checked its `loft` for the turn's session in the session's project directory"
       system: "the Loft mod"
       shall: "turn Yard Client on as at a session's start, where the check of its `loft` and the working tree passes, before the turn goes on."
-    body: "Claude Code Desktop may start Claude Code before it attaches a session to it. The mod's `session.start` then never reaches the mod, or reaches it before the session is attached, in another directory. The plugin's command hooks still brief the agent and send it to Yard's tools, so without a check at the turn the agent would be told to use tools it does not have."
+    body: |
+      Claude Code Desktop may start Claude Code before it attaches a session to it. The mod's `session.start` then never reaches the mod, or reaches it before the session is attached, in another directory. The plugin's command hooks still brief the agent and send it to Yard's tools, so without a check at the turn the agent would be told to use tools it does not have.
+
+      The session's project directory is where it started, or where `/cd`, its host or a worktree move took it; a shell `cd` does not move it. Claude Code offers a tool registered as a turn starts from the turn's second model request on, so the first request of such a session goes without Yard's tools, and the agent has them once it has made a tool call.
     criteria:
       - key: 01a27ecd-f515-7330-a733-6d5816c572e2
-        name: "A session whose start never reached the mod has Yard's tools from the main agent's first turn."
+        name: "A session whose start never reached the mod has Yard's tools registered before the main agent's first turn goes on."
       - key: 01a27ecd-f515-7330-a733-6d5955ab814e
-        name: "A session whose start the mod checked in a directory that does not use Loft has Yard's tools from the main agent's first turn in a directory that uses Loft."
+        name: "A session whose start the mod checked in a project directory that does not use Loft has Yard's tools registered at the main agent's first turn in a project directory that uses Loft."
       - key: 01a27ecd-f515-7330-a733-6d5ab21f95bc
-        name: "A turn in a session and directory that the mod has checked runs no `loft` command to check them again."
+        name: "A turn in a session and project directory that the mod has checked runs no `loft` command to check them again."
+      - key: 01a2829e-b354-74b1-9fcb-a33441ec80c5
+        name: "A turn after a shell `cd` into another directory runs no `loft` command to check it."
+      - key: 01a2829e-b354-74b1-9fcb-a335d3ee0394
+        name: "A turn that starts while a check of another session or project directory is under way checks its own once that check leaves Yard Client off."
+      - key: 01a2829e-b354-74b1-9fcb-a33654dd7baf
+        name: "A check that fails before it answers runs again at the main agent's next turn."
       - key: 01a27ecd-f515-7330-a733-6d5b1ac9ef87
         name: "A subagent's turn checks nothing."
       - key: 01a27ed2-ed75-71c9-94b8-1f74d9423843
         name: "A turn while Yard Client is on checks nothing."
       - key: 01a27ecd-f515-7330-a733-6d5c52fe02c2
         name: "The first turn after `/clear` checks again, since `/clear` starts another session."
+  - key: 01a2829e-b354-74b1-9fcb-a3378060823e
+    statement:
+      form: event_driven
+      when: "the main agent's first turn in a session starts while Yard Client is on"
+      system: "the Loft mod"
+      shall: "register again each of Yard's tools that Claude Code does not list, before the turn goes on."
+    body: "Claude Code Desktop may attach a session to a Claude Code whose mod turned Yard Client on before the attach. Were the attach to drop the tools the mod registered, the agent would be sent to tools it does not have."
+    criteria:
+      - key: 01a2829e-b354-74b1-9fcb-a33814919bbd
+        name: "A session whose tools Claude Code no longer lists at the main agent's first turn has them registered again."
+      - key: 01a2829e-b354-74b1-9fcb-a3397c9fe661
+        name: "A session whose tools Claude Code lists at the main agent's first turn has none registered again."
+      - key: 01a2829e-b354-74b1-9fcb-a33aa937752b
+        name: "A later turn in the session reads no list of Claude Code's tools."

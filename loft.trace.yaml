@@ -41641,7 +41641,7 @@ links:
         name: "the_continuing_session_starts_from_the_revision_the_ended_session_last_read"
         body: ec02b5486218537651457db5cd2ee221c40616f65fcf5b52ce15a2bb71ecbee9
   - node: 01a27ecd-f515-7330-a733-6d5816c572e2
-    reviewed: 4ed034c85a0623b765033c395cc30da9d6fc12da59f0c0e89d1c24431a198aee
+    reviewed: 6c739409690c9e0f669d21df1fda61f958fb0be7c6687621886303c3fb694a27
     tests:
       - file: "plugins/claude/loft/tests/yard-turn-start.test.ts"
         name: "a session whose start never reached the mod has Yard's tools from the main agent's first turn, registered before the turn goes on"
@@ -41650,13 +41650,13 @@ links:
         name: "a session whose start never reached the mod keeps its page server running from its first turn"
         body: d14ce0993cc4f3b6d662c3daf2b410e348897f1f5011e939fd355c4f701b579d
   - node: 01a27ecd-f515-7330-a733-6d5955ab814e
-    reviewed: a53d299551ce68fb49e6e4f888fe965b479bef27561bb31a30a0e17dd3ee8327
+    reviewed: 51a4290ccb2870b9d7b2ffbabcb4fe5636d8139d6827887d13992d6ae5251959
     tests:
       - file: "plugins/claude/loft/tests/yard-turn-start.test.ts"
         name: "a session whose start the mod checked in a directory that does not use Loft has Yard's tools from the main agent's first turn in a directory that uses Loft"
         body: ddc472ce7e31a5b523f1f0c9b7fc339cf131ce5eebe91d155b029cbb8397df1c
   - node: 01a27ecd-f515-7330-a733-6d5ab21f95bc
-    reviewed: 0e7c6d6b4d348d911056c505837083c5a65e5bb51bec0ce56bfe2234bc937392
+    reviewed: c6f895011553f71f10d8898ffbc8618185f3cd6674284f996545f57f471bf573
     tests:
       - file: "plugins/claude/loft/tests/yard-turn-start.test.ts"
         name: "a turn in a session and directory that the mod has checked runs no loft command to check them again"

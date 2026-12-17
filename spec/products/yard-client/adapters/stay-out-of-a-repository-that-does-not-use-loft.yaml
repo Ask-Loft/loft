@@ -34,6 +34,8 @@ requirements:
         name: "An agent whose working stage lies in another worktree works in a tree that uses Loft, whatever its own directory holds."
       - key: 01a21c5b-c155-757a-af09-34a047bc7dd3
         name: "A session that continues, after `/clear` or a resume, a session Yard Client served is served from its start, whatever its directory holds."
+      - key: 01a2829e-b354-74b1-9fcb-a333f7ab3f45
+        name: "A session Yard Client serves is served until it ends, wherever a shell `cd` or `/cd` takes it."
       - key: 01a21c37-045d-7584-a2b8-5794348b1183
         name: "Where the agent's directory shows that it uses Loft, the check runs no git command."
   - key: 01a21c37-045d-7584-a2b8-57955f08bc4f
