@@ -384,41 +384,25 @@ test('the blocks written during one stretch of plan mode are drawn together unde
   assert.equal(band.querySelectorAll('article.block').length, 2);
 });
 
-const STYLES = readFileSync(new URL('../../../yard-page/yard.css', import.meta.url), 'utf8');
+/** Each rule of the stylesheet, its comments left out, as its selector and its declarations. */
+const RULES = [...readFileSync(new URL('../../../yard-page/yard.css', import.meta.url), 'utf8')
+  .replace(/\/\*[\s\S]*?\*\//g, '')
+  .matchAll(/(?:^|\n)([^{}\n@][^{}]*)\{([^}]*)\}/g)].map(([, selector, body]) => [selector.trim(), body]);
 
-/** The value of `property` in the stylesheet's rule whose selector is exactly `selector`. */
+/** The value of `property` in the first rule whose selector is exactly `selector`, or '' if it sets none. */
 function declared(selector, property) {
-  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const body = STYLES.match(new RegExp(`(?:^|\\n)${escaped}\\s*\\{([^}]*)\\}`))?.[1];
+  const body = RULES.find(([found]) => found === selector)?.[1];
   assert.ok(body !== undefined, `the stylesheet holds ${selector}`);
-  return body.match(new RegExp(`(?:^|[;\\s])${property}:\\s*([^;]*);`))?.[1].trim();
+  return body.match(new RegExp(`(?:^|[;\\s])${property}:\\s*([^;]*);`))?.[1].trim() ?? '';
 }
 
-/** The layers of a `background`, topmost first, split at each comma outside parentheses. */
-function layers(background) {
-  const found = [''];
-  let depth = 0;
-  for (const char of background) {
-    depth += char === '(' ? 1 : char === ')' ? -1 : 0;
-    if (char === ',' && depth === 0) found.push('');
-    else found[found.length - 1] += char;
-  }
-  return found.map((layer) => layer.trim());
-}
-
-/** The band of spec mode as the stylesheet paints it: its topmost layer, where that layer is
- * placed, the layers beneath it, the strip's height and the padding above the head, in pixels. */
+/** The band of spec mode as the stylesheet paints it: its topmost layer, the layers beneath it,
+ * the strip's height and the padding above the head, in pixels. A comma inside a layer splits
+ * it too, which the checks on the layers then refuse. */
 function specBand() {
-  const [strip = '', ...below] = layers(declared('.mode-band--spec', 'background') ?? '');
-  const placed = strip.replace(/^var\(--spec-hatch\)/, '');
-  const pixels = (text) => Number(text?.match(/^(\d+(?:\.\d+)?)px$/)?.[1] ?? Number.NaN);
-  return {
-    strip,
-    placed,
-    below,
-    height: pixels(placed.match(/\/\s*100%\s+(\S+)/)?.[1]),
-    above: pixels(declared('.mode-band--spec', 'padding-top')),
-  };
+  const [strip, ...below] = declared('.mode-band--spec', 'background').split(',').map((layer) => layer.trim());
+  const pixels = (text) => Number(text?.match(/^(\d+(?:\.\d+)?)px$/)?.[1]);
+  return { strip, below, height: pixels(strip.match(/\/\s*100%\s+(\S+)/)?.[1]), above: pixels(declared('.mode-band--spec', 'padding-top')) };
 }
 
 test('a band of spec mode is told apart from a band of plan mode by its class, its label and a hatched strip above its head', () => {
@@ -431,24 +415,25 @@ test('a band of spec mode is told apart from a band of plan mode by its class, i
   assert.match(band.querySelector('.mode-head').textContent, /Spec mode from .* and goes on/);
   assert.equal(declared('.mode-band--spec', 'border-color'), 'var(--spec)');
   assert.equal(declared('.mode-band--plan', 'border-color'), 'var(--plan)');
-  assert.match(declared(':root', '--spec-hatch') ?? '', /^repeating-linear-gradient\(/, 'the page holds spec mode’s hatching once, as a token');
+  assert.match(declared(':root', '--spec-hatch'), /^repeating-linear-gradient\(/, 'the page holds spec mode’s hatching as a token');
+  const written = RULES.filter(([, body]) => /repeating-linear-gradient\([^;]*var\(--spec\)/.test(body)).map(([selector]) => selector);
+  assert.deepEqual(written, [':root'], 'and writes it out nowhere else');
   const painted = specBand();
   assert.ok(painted.strip.startsWith('var(--spec-hatch) '), 'the band’s topmost layer is spec mode’s hatching');
-  assert.match(painted.placed, /\btop\b/, 'the hatching lies along the top of the band');
-  assert.match(painted.placed, /\bno-repeat\b/, 'the hatching is one strip, not repeated down the band');
+  assert.match(painted.strip, /\btop\b/, 'the hatching lies along the top of the band');
+  assert.match(painted.strip, /\bno-repeat\b/, 'the hatching is one strip, not repeated down the band');
   assert.ok(painted.height > 0, 'the strip spans the band and is some pixels high');
-  assert.ok((declared('.mode--spec', 'background') ?? '').startsWith('var(--spec-hatch),'), 'the track of modes hatches spec mode alike');
-  assert.ok(!/gradient|hatch/.test(declared('.mode-band--plan', 'background') ?? ''), 'a band of plan mode is not hatched');
+  assert.ok(declared('.mode--spec', 'background').startsWith('var(--spec-hatch),'), 'the track of modes hatches spec mode alike');
+  assert.ok(!/gradient|hatch/.test(declared('.mode-band--plan', 'background')), 'a band of plan mode is not hatched');
 });
 
 test('a band of spec mode draws its head and its blocks on a plain ground, with no hatching behind their text', () => {
   const painted = specBand();
   assert.deepEqual(painted.below, ['var(--spec-soft)'], 'beneath the strip lies the plain ground of spec mode, and nothing else');
   assert.ok(painted.height < painted.above, `the strip, ${painted.height}px high, ends within the ${painted.above}px above the head`);
-  const rules = [...STYLES.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/(?:^|\n)([^{}\n@][^{}]*)\{([^}]*)\}/g)];
-  const painting = rules
-    .filter(([, selector, body]) => /\.mode-band--spec(?![\w-])/.test(selector) && /(?:^|[;\s])background[\w-]*\s*:/.test(body))
-    .map(([, selector]) => selector.trim());
+  const painting = RULES
+    .filter(([selector, body]) => /\.mode-band--spec(?![\w-])/.test(selector) && /(?:^|[;\s])background[\w-]*\s*:/.test(body))
+    .map(([selector]) => selector);
   assert.deepEqual(painting, ['.mode-band--spec'], 'only the band’s own rule paints it or anything it holds');
 });
 

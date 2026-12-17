@@ -34937,7 +34937,7 @@ links:
         body: 7c5ac2b7eff7e8b4f5801b13025ecc4a6c2376c0d7cb791f1df488342fb1cf00
       - file: "crates/loft-cli/yard-page-tests/unit/activity/timeline.test.js"
         name: "a band of spec mode is told apart from a band of plan mode by its class, its label and a hatched strip above its head"
-        body: 9f385aa60a0c9faa854de3f3ca887625568ac4fadd7e233aaf3ed01ad4874eab
+        body: cfe0cad6f694c700074df749b77d1dc230c1709a913191d26fa2d81927361c2a
   - node: 01a1646f-546d-7042-befd-eb32c1f70c7e
     reviewed: 97148d77b7d85116a8d2f074e535def9e01c59367e3bf824c531208a16042693
     tests:
@@ -34994,13 +34994,13 @@ links:
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/activity/timeline.test.js"
         name: "a band of spec mode is told apart from a band of plan mode by its class, its label and a hatched strip above its head"
-        body: 9f385aa60a0c9faa854de3f3ca887625568ac4fadd7e233aaf3ed01ad4874eab
+        body: cfe0cad6f694c700074df749b77d1dc230c1709a913191d26fa2d81927361c2a
   - node: 01a27ecb-1943-7698-bd1b-456db2a97144
     reviewed: b22d08f6748f7e9b07c9fb97c3d9e95e4b81cddfbbbd7dba4884ec7a0292e5eb
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/activity/timeline.test.js"
         name: "a band of spec mode draws its head and its blocks on a plain ground, with no hatching behind their text"
-        body: e5d4fa504e664e8ea26b6f241f260d62ad2f668f5738567e80ce937ac616d827
+        body: d89bf41ab9ae171f796de97366efa9610526060cace0cbfda8de7aeb2e667109
   - node: 01a17b28-3826-7755-a564-ddfae0c6fd36
     reviewed: db97d0adbd0e8583c8c19c755e550b93655d871f2947d48c64f24f59c0092957
     tests:
