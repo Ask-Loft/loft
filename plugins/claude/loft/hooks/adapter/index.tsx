@@ -69,13 +69,11 @@ export function ensureYard($: EngineInterface, cwd: string, session: string): Pr
 export async function ensureYardAtTurn($: EngineInterface): Promise<void> {
   const session = await $.session.id()
   if (state.listed.has(session)) return
+  const root = await $.session.root()
+  // A check under way may be of another session or directory: the turn's own runs once it ends.
+  while (state.enabling !== undefined && !state.isOn) await state.enabling.catch(() => false)
   if (state.isOn) await relist($)
-  else {
-    const root = await $.session.root()
-    // A check under way may be of another session or directory: the turn's own runs once it ends.
-    while (state.enabling !== undefined && !state.isOn) await state.enabling.catch(() => false)
-    if (!state.isOn && !state.checked.has(checkKey(session, root))) await ensureYard($, root, session)
-  }
+  else if (!state.checked.has(checkKey(session, root))) await ensureYard($, root, session)
   if (state.isOn) state.listed.add(session)
 }
 
@@ -108,7 +106,9 @@ async function enable($: EngineInterface, cwd: string, session: string): Promise
   state.adapter = protocol >= 2 ? descriptor(PLUGIN_VERSION, protocol) : undefined
   await registerTools($, TOOL_NAMES)
   state.box.tokenPath = await tokenPathOf($, checked.doc?.home)
-  await registerCommand($)
+  // Claude Code refuses the command where the person has one of that name; Yard's tools serve
+  // without it.
+  await registerCommand($).catch(() => {})
   const notIp = state.settings.notIp ?? []
   if (notIp.length > 0) {
     const named = notIp.map(entry => `\`${entry}\``).join(', ')

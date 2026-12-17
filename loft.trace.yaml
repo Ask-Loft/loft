@@ -41690,7 +41690,7 @@ links:
     tests:
       - file: "plugins/claude/loft/tests/yard-turn-start.test.ts"
         name: "a check that fails partway runs again whole at the main agent's next turn"
-        body: 1e8caf736fae33fab03a70cae31102a62784c56732823ded8f080d2f6f49ac9b
+        body: 9ebcba62179b9a668d27cad72570f1c6532f784f9325737695b1e08a44297d58
   - node: 01a27ecd-f515-7330-a733-6d5b1ac9ef87
     reviewed: ea5002982176aa0c3236f5c109fee820ce16b949b11f848bfc1fd23626c09fc5
     tests:
@@ -41736,6 +41736,12 @@ links:
       - file: "plugins/claude/loft/tests/yard-turn-start.test.ts"
         name: "a registration that fails is tried again at the main agent's next turn"
         body: d36245b190b475809f416453447eea0eaeb834c51cf7a28f62d6795b203e99a1
+  - node: 01a282cb-6598-72d3-874c-fb99bf81c359
+    reviewed: a8b20281d8393d4948e2a0852d817f4311782e00e03abde396bba499891b6c70
+    tests:
+      - file: "plugins/claude/loft/tests/yard-turn-start.test.ts"
+        name: "a turn that waits for another check which turns Yard Client on registers again the tools Claude Code then does not list"
+        body: 8ad891b9cbfabb120c8390c2ecd181dbec35ce0cd36daba36fd81ef1f44a1f34
   - node: 01a1eeea-3ba5-7122-8e30-23eff22cdb05
     reviewed: 79c10c6c9e801dea6a1efc281e1d84b3e460530a9b7cf9da4e1688fcda5f3683
     tests:
@@ -42546,6 +42552,12 @@ links:
       - file: "plugins/claude/loft/tests/pane/yard-pane.test.tsx"
         name: "the command /yard-pane is offered once Yard Client is on, and runs while a turn runs"
         body: 7d2f00fb32bba60a513eca53da68c6c731f9c7097a79047f3e2390fd87a7d3b0
+  - node: 01a282cb-6597-7244-b77c-04a1758d1b32
+    reviewed: 6a2a5da0e7af2a2086ac97e292cb8724b76b62724ad2de14b5a7c11fce74940e
+    tests:
+      - file: "plugins/claude/loft/tests/pane/yard-pane.test.tsx"
+        name: "where Claude Code refuses the command /yard-pane, Yard Client is on without it"
+        body: 4aa5e16e6c2bc6da7ab2aec410eb3d99063c8b2dcbb3d3050defe04ac47e1a21
   - node: 01a1cfe2-478e-75d1-b104-04db8a13b084
     reviewed: 49bb0a04f6871afbf434191271d86646f10096fbfc1a9e2d69b894e4f1a167ab
     tests:

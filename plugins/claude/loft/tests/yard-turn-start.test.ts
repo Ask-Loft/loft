@@ -81,18 +81,16 @@ test('a turn that starts while a check of another session or project directory i
 
 test("a check that fails partway runs again whole at the main agent's next turn", async ($, on) => {
   const w = world(on)
-  // The start's check fails at a tool, and the first turn's at the command, with the tools registered.
-  w.state.refused = new Set(['yard_read', 'yard-pane'])
+  w.state.refused.add('yard_read')
   await start($)
+  expect(w.state.commands).toEqual([])
   await $.turn.start({ text: 'go', turnId: 't1' })
   expect([...w.state.toolsAtTurn.t1!].sort()).toEqual([...TOOLS].sort())
-  expect(w.state.commands).toEqual([])
-  await $.turn.start({ text: 'again', turnId: 't2' })
   expect(w.state.commands.map(command => command.name)).toEqual(['yard-pane'])
   const beats = w.state.beats.length
   await w.clock.advance(15000)
   expect(w.state.beats.length).toBeGreaterThan(beats)
-  expect(checkedIn(w)).toEqual([TREE, TREE, TREE])
+  expect(checkedIn(w)).toEqual([TREE, TREE])
 })
 
 test('a turn once Yard Client is on runs no loft command to check again', async ($, on) => {
@@ -124,6 +122,20 @@ test("a session whose tools Claude Code lists at the main agent's first turn has
   await $.turn.start({ text: 'go', turnId: 't1' })
   expect(w.state.lists).toBe(1)
   expect(w.state.registrations).toHaveLength(registered)
+})
+
+test("a turn that waits for another check which turns Yard Client on registers again the tools Claude Code then does not list", async ($, on) => {
+  const w = world(on)
+  // The session is attached, and one of the tools dropped, while the start's check is under way.
+  w.state.onCommand = () => {
+    w.state.tools = w.state.tools.filter(tool => tool.name !== 'yard_wait')
+  }
+  const started = start($)
+  const turned = $.turn.start({ text: 'go', turnId: 't1' })
+  await started
+  await turned
+  expect([...w.state.toolsAtTurn.t1!].sort()).toEqual([...TOOLS].sort())
+  expect(checkedIn(w)).toEqual([TREE])
 })
 
 test("a later turn in the session reads no list of Claude Code's tools", async ($, on) => {

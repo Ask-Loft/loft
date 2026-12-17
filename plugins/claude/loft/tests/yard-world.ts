@@ -246,6 +246,8 @@ export function world(
     opened: [] as Doc[],
     /** What a test has happen once `loft yard answer` records, as a wait then ending. */
     onAnswer: undefined as (() => void) | undefined,
+    /** What a test has happen once the mod's slash command is registered, as an attach then. */
+    onCommand: undefined as (() => void) | undefined,
   }
 
   on('session.id', () => ({ value: state.session }))
@@ -281,6 +283,7 @@ export function world(
   on('command.register', ($, e) => {
     if (state.refused.delete(e.name)) throw new Error(`/${e.name} could not be registered`)
     state.commands.push(e as Doc)
+    state.onCommand?.()
     return { value: { command: e.name } }
   })
   on('ui.open', ($, e) => {
