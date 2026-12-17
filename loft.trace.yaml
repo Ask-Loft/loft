@@ -48479,7 +48479,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/guidance/skill.rs"
         name: "the_assembly_skill_asks_for_diagrams_in_all_that_it_sends_the_person"
-        body: 7c83c911df25dbbfed43e630a62ccf12d0d3ccf63cfc3fee8e53ea4d7626712f
+        body: f9be20aaae21fc13792826592dbc657073595b6b4a9ab235c6e7cd5525467aa9
   - node: 01a27844-0bbc-74b9-a480-18bdde218ca3
     reviewed: 9ff60943093f7699ac703ec5ee6c038081e5e22d3333a710bf1dbc6246bc5f1d
     tests:
@@ -48636,6 +48636,42 @@ links:
       - file: "crates/loft-cli/tests/yard/assembly/skill.rs"
         name: "the_assembly_skill_tells_the_agent_to_go_on_to_qa_without_asking_once_every_task_is_done_and_the_review_s_findings_are_fixed"
         body: 6d5875578a95165e6c34c1a8e14866aa25a39e7f290a75f801d225c1eae714f1
+  - node: 01a281d8-f58c-7710-aa99-a22997807c8b
+    reviewed: 9a62c85d6022ed0a38f4dddcea8bd5b6f970501d9edd1824fbd04974a2c732cf
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/skill.rs"
+        name: "the_assembly_skill_says_to_open_the_plan_with_a_diagram_of_the_parts_that_are_built"
+        body: 26dd23910b2fc7db4eb81579f4b5a4e324f5b98c1b168be9e422470f1bc521d5
+  - node: 01a281d8-f58c-7710-aa99-a22aa15ef79d
+    reviewed: 6ab6f8fb9fdd8ffb9ed20b97645d1f9d43be30286b16ee4eb8a31a9be5130199
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/skill.rs"
+        name: "the_assembly_skill_says_to_mark_each_part_of_the_plan_s_diagram_by_what_becomes_of_it"
+        body: 942f274ceff99178b4cb139fe0676339bbe6459faf1151cb1c6165a4bfeca509
+  - node: 01a281d8-f58c-7710-aa99-a22b76e3134f
+    reviewed: 0d32247454b7eae98bc28d342bf373408b95504398a554a01c0293224b6bd36f
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/skill.rs"
+        name: "the_assembly_skill_says_to_check_what_the_plan_says_of_today_s_code_against_the_code"
+        body: dd59acf07491a98ffeddfbd01179e820f694f532ca90c86637bfb455ae31f075
+  - node: 01a281d8-f58c-7710-aa99-a22c9e60c6ff
+    reviewed: ce9c3eeeb80b293584ffdc9bb907e0382d62558ee912deb57d81cc9bb2acfc20
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/skill.rs"
+        name: "the_assembly_skill_says_to_name_the_existing_parts_the_plan_builds_on_or_replaces"
+        body: dac3c16ed6efdb5fac1aed2be7ead251311fe0acadc33b0a2cf111057ee2e8e6
+  - node: 01a281d8-f58c-7710-aa99-a22d02ce43e4
+    reviewed: 697c6ef14339e67f7a13f28e5faa35655fac1cac8e4088b7dc152c0e3deb8689
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/skill.rs"
+        name: "the_assembly_skill_says_to_give_the_order_of_the_tasks_in_a_sentence"
+        body: fb432d0b1682b1496cb04aca5e7a00bc0087a50194d5b5109c0bbd608e14caec
+  - node: 01a281d8-f58c-7710-aa99-a22ec0553058
+    reviewed: e47b4795e256c6c212f3bef863dfd048b6b66b0aacf280bbad8b7217f87552f0
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/skill.rs"
+        name: "the_assembly_skill_says_to_build_a_part_two_agents_need_before_their_work_splits"
+        body: 6cb519e58da49517c2cef2d542c6a3d2f5c45874a3a56103edca9decc06d05b0
   - node: 01a27439-f153-762e-8648-554753b7a611
     reviewed: f96235e3f2ed7dc616ecd3ea8e44ffa8d67851712692683027cb3a304b84472f
     tests:
