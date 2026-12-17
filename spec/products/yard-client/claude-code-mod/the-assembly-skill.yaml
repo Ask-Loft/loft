@@ -85,12 +85,12 @@ requirements:
     statement:
       form: ubiquitous
       system: "The `assembly` skill"
-      shall: "tell the agent to hold the criteria of the spec diff to the `loft-spec` skill's writing rules."
+      shall: "tell the agent to review the spec diff by the `loft-spec` skill before it is sent."
     criteria:
       - key: 01a28145-b92c-77db-9fa2-de9b32d00671
-        name: "The skill says to check, before the spec diff is sent, that each criterion it adds or rewords states one outcome."
+        name: "The skill names `references/reviewing.md` of the `loft-spec` skill as the workflow of the review."
       - key: 01a28145-b92c-77db-9fa2-de9c77abd24c
-        name: "The skill says to check, before the spec diff is sent, that each criterion it adds stands under a Requirement that asks for it."
+        name: "The skill says to fix what the review finds before the spec diff is sent."
   - key: 01a280cd-0240-77bd-b875-4b2bb043dcee
     statement:
       form: ubiquitous
