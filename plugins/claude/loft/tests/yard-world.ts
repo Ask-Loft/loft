@@ -217,10 +217,8 @@ export function world(
     toolsAtTurn: {} as Record<string, string[]>,
     /** Each tool the mod registered, by its name, in order. */
     registrations: [] as string[],
-    /** How many of the next tool registrations Claude Code refuses. */
-    refusedRegistrations: 0,
-    /** How many of the next slash command registrations Claude Code refuses. */
-    refusedCommands: 0,
+    /** The tools and slash commands whose next registration Claude Code refuses, by name. */
+    refused: new Set<string>(),
     /** How many times the mod read Claude Code's list of tools. */
     lists: 0,
     /** The session's project directory, as `$.session.root()` gives it; its directory where a test names none. */
@@ -267,10 +265,7 @@ export function world(
     return { value: undefined }
   })
   on('tool.register', ($, e) => {
-    if (state.refusedRegistrations > 0) {
-      state.refusedRegistrations -= 1
-      throw new Error(`mcp__loft__${e.name} could not be registered`)
-    }
+    if (state.refused.delete(e.name)) throw new Error(`mcp__loft__${e.name} could not be registered`)
     state.registrations.push(e.name)
     // A name registered again is replaced.
     const tool = { name: e.name, inputSchema: e.inputSchema }
@@ -284,10 +279,7 @@ export function world(
     return { value: state.tools.map(tool => ({ name: `mcp__loft__${tool.name}`, description: '', mcp: true })) }
   })
   on('command.register', ($, e) => {
-    if (state.refusedCommands > 0) {
-      state.refusedCommands -= 1
-      throw new Error(`/${e.name} could not be registered`)
-    }
+    if (state.refused.delete(e.name)) throw new Error(`/${e.name} could not be registered`)
     state.commands.push(e as Doc)
     return { value: { command: e.name } }
   })

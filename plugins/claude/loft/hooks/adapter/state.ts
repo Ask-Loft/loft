@@ -49,7 +49,7 @@ export type YardState = {
   checked: Set<string>
   /** The sessions told why Yard Client is off. */
   noticed: Set<string>
-  /** The sessions whose main agent's first turn, while Yard Client was on, read Claude Code's list of tools. */
+  /** The sessions in which a turn of the main agent has seen to it that Claude Code lists Yard's tools. */
   listed: Set<string>
   isOn: boolean
   /** The check under way; none once a check leaves Yard Client off. */

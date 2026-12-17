@@ -49,7 +49,6 @@ function protocolRange({ oldest, newest }: { oldest: number; newest: number }): 
 export function ensureYard($: EngineInterface, cwd: string, session: string): Promise<boolean> {
   state.enabling ??= enable($, cwd, session)
     .catch((error: unknown) => {
-      state.isOn = false
       state.checked.delete(checkKey(session, cwd))
       throw error
     })
@@ -68,28 +67,28 @@ export function ensureYard($: EngineInterface, cwd: string, session: string): Pr
  * lists (the Feature "Start with the session").
  */
 export async function ensureYardAtTurn($: EngineInterface): Promise<void> {
-  if (state.isOn) return relist($, await $.session.id())
-  const [root, session] = await Promise.all([$.session.root(), $.session.id()])
-  // A check under way may be of another session or directory: the turn's own runs once it ends.
-  while (state.enabling !== undefined && !state.isOn) await state.enabling.catch(() => false)
-  if (!state.isOn && !state.checked.has(checkKey(session, root))) await ensureYard($, root, session)
-  // Yard's tools were registered during this turn, so the session's later turns need not list them.
+  const session = await $.session.id()
+  if (state.listed.has(session)) return
+  if (state.isOn) await relist($)
+  else {
+    const root = await $.session.root()
+    // A check under way may be of another session or directory: the turn's own runs once it ends.
+    while (state.enabling !== undefined && !state.isOn) await state.enabling.catch(() => false)
+    if (!state.isOn && !state.checked.has(checkKey(session, root))) await ensureYard($, root, session)
+  }
   if (state.isOn) state.listed.add(session)
 }
 
 /**
- * Registers again, at the main agent's first turn in `session`, each of Yard's tools that Claude
- * Code does not list: an attach of the session by Claude Code Desktop may drop the tools the mod
- * registered before it. A registration that fails is tried again at the next turn.
+ * Registers again each of Yard's tools that Claude Code does not list: an attach of the session by
+ * Claude Code Desktop may drop the tools the mod registered before it. A registration that fails is
+ * tried again at the next turn.
  */
-async function relist($: EngineInterface, session: string): Promise<void> {
-  if (state.listed.has(session)) return
+async function relist($: EngineInterface): Promise<void> {
   const listed = new Set((await $.tool.list()).map(tool => tool.name))
   await registerTools($, TOOL_NAMES.filter(name => !listed.has(`mcp__${PLUGIN}__${name}`)))
-  state.listed.add(session)
 }
 
-/** Registers the tools `names` of Yard's. */
 async function registerTools($: EngineInterface, names: readonly ToolName[]): Promise<void> {
   await Promise.all(names.map(name => $.tool.register(specOf(name))))
 }
@@ -109,7 +108,6 @@ async function enable($: EngineInterface, cwd: string, session: string): Promise
   state.adapter = protocol >= 2 ? descriptor(PLUGIN_VERSION, protocol) : undefined
   await registerTools($, TOOL_NAMES)
   state.box.tokenPath = await tokenPathOf($, checked.doc?.home)
-  state.isOn = true
   await registerCommand($)
   const notIp = state.settings.notIp ?? []
   if (notIp.length > 0) {
@@ -125,6 +123,8 @@ async function enable($: EngineInterface, cwd: string, session: string): Promise
     void beat($, state.settings, state.server, state.box, await continued($), await $.session.cwd())
     void flush($, state.box)
   })
+  // On once nothing is left that may fail: Yard Client is never turned off again.
+  state.isOn = true
   return true
 }
 

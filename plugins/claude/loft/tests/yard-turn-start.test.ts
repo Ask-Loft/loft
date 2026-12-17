@@ -79,29 +79,20 @@ test('a turn that starts while a check of another session or project directory i
   expect(checkedIn(w)).toEqual([PLAIN, PLAIN, TREE, TREE])
 })
 
-test('a check that fails partway, after Yard\'s tools are registered, runs again whole at the main agent\'s next turn', async ($, on) => {
+test("a check that fails partway runs again whole at the main agent's next turn", async ($, on) => {
   const w = world(on)
-  w.state.refusedCommands = 1
+  // The start's check fails at a tool, and the first turn's at the command, with the tools registered.
+  w.state.refused = new Set(['yard_read', 'yard-pane'])
   await start($)
-  expect(w.state.tools.map(tool => tool.name)).toEqual(TOOLS)
-  expect(w.state.commands).toEqual([])
   await $.turn.start({ text: 'go', turnId: 't1' })
+  expect([...w.state.toolsAtTurn.t1!].sort()).toEqual([...TOOLS].sort())
+  expect(w.state.commands).toEqual([])
+  await $.turn.start({ text: 'again', turnId: 't2' })
   expect(w.state.commands.map(command => command.name)).toEqual(['yard-pane'])
   const beats = w.state.beats.length
   await w.clock.advance(15000)
   expect(w.state.beats.length).toBeGreaterThan(beats)
-  expect(checkedIn(w)).toEqual([TREE, TREE])
-})
-
-test('a check that fails before it answers runs again at the main agent\'s next turn', async ($, on) => {
-  const w = world(on)
-  w.state.refusedRegistrations = 1
-  await start($)
-  expect(w.state.commands).toEqual([])
-  await $.turn.start({ text: 'go', turnId: 't1' })
-  expect([...w.state.toolsAtTurn.t1!].sort()).toEqual([...TOOLS].sort())
-  expect(w.state.commands.map(command => command.name)).toEqual(['yard-pane'])
-  expect(checkedIn(w)).toEqual([TREE, TREE])
+  expect(checkedIn(w)).toEqual([TREE, TREE, TREE])
 })
 
 test('a turn once Yard Client is on runs no loft command to check again', async ($, on) => {
@@ -148,7 +139,6 @@ test("a later turn in a session whose first turn turned Yard Client on reads no 
   const w = world(on)
   await $.turn.start({ text: 'go', turnId: 't1' })
   await $.turn.start({ text: 'again', turnId: 't2' })
-  await $.turn.start({ text: 'more', turnId: 't3' })
   expect(w.state.lists).toBe(0)
 })
 
@@ -157,7 +147,7 @@ test('a registration that fails is tried again at the main agent\'s next turn', 
   await start($)
   // An attach that dropped one of the tools, whose first registration again Claude Code refuses.
   w.state.tools = w.state.tools.filter(tool => tool.name !== 'yard_wait')
-  w.state.refusedRegistrations = 1
+  w.state.refused.add('yard_wait')
   await $.turn.start({ text: 'go', turnId: 't1' })
   expect(w.state.toolsAtTurn.t1).not.toContain('yard_wait')
   await $.turn.start({ text: 'again', turnId: 't2' })
