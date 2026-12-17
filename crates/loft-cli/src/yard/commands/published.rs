@@ -67,7 +67,12 @@ fn attempt(dir: &Path, args: PublishedArgs) -> Result<Value, Failure> {
     };
     // The base branch is the one the named Yard Log records; a tree that holds none of it has
     // none to name.
-    let Some(base) = recorded_base(&branch.store, &held)? else {
+    let base = match &held {
+        Held::Log(log) => Some(log.root.base.clone()),
+        Held::Newer(_) => root_base(&branch.store)?,
+        Held::Absent => None,
+    };
+    let Some(base) = base else {
         return Err(refused(&branch, &held, absent()));
     };
     if on != base {
@@ -104,16 +109,6 @@ fn attempt(dir: &Path, args: PublishedArgs) -> Result<Value, Failure> {
     }
 }
 
-/// The base branch that the Yard Log `store` holds records, as it is `held`; none where the tree
-/// holds none of it.
-fn recorded_base(store: &YardStore, held: &Held) -> Result<Option<String>, Failure> {
-    Ok(match held {
-        Held::Log(log) => Some(log.root.base.clone()),
-        Held::Newer(_) => store.read_partial()?.map(|partial| partial.log.root.base),
-        Held::Absent => None,
-    })
-}
-
 /// The base branch that the root of the Yard Log `store` holds records, read without its stages
 /// where this `loft` reads the root's format; none where the tree holds none of it.
 fn root_base(store: &YardStore) -> Result<Option<String>, Failure> {
@@ -146,17 +141,20 @@ impl RunOn<'_> {
     /// `develop`, and the branch tracks `base` or none. A branch of another name never stands for
     /// `base`, though it tracks it, as git sets a branch created from `origin/develop` to.
     fn stands_for(&self, base: &str) -> Result<bool, Failure> {
-        if base == self.branch {
-            return Ok(true);
-        }
-        let Some(remote) = remote_of(base, self.branch) else {
-            return Ok(false);
-        };
         let tracked = self
             .upstream
-            .as_ref()
-            .is_none_or(|upstream| base == upstream);
-        Ok(tracked && self.git.is_remote(self.dir, remote)?)
+            .as_deref()
+            .is_none_or(|upstream| upstream == base);
+        Ok(base == self.branch || (tracked && self.on_remote(base, self.branch)?))
+    }
+
+    /// Whether `base` names `branch` on a remote that git's configuration names, as
+    /// `origin/develop` names `develop`.
+    fn on_remote(&self, base: &str, branch: &str) -> Result<bool, Failure> {
+        Ok(match remote_of(base, branch) {
+            Some(remote) => self.git.is_remote(self.dir, remote)?,
+            None => false,
+        })
     }
 
     /// The branch, of the `logs` whose Yard Log the tree holds, that the base branch `base`
@@ -167,9 +165,8 @@ impl RunOn<'_> {
             return Ok(Some(log));
         }
         for log in logs {
-            match remote_of(base, log) {
-                Some(remote) if self.git.is_remote(self.dir, remote)? => return Ok(Some(log)),
-                _ => {}
+            if self.on_remote(base, log)? {
+                return Ok(Some(log));
             }
         }
         Ok(None)
@@ -181,27 +178,25 @@ impl RunOn<'_> {
     /// the one before records. The stack ends where the tree holds no Yard Log of a base branch,
     /// and where one leads back to a Yard Log followed, by whichever name.
     fn refusal(&self, place: &Place, named: &str, base: &str) -> Result<Option<Value>, Failure> {
+        if self.stands_for(base)? {
+            return Ok(None);
+        }
         let logs = session::branches(&place.tree)?;
         // The Yard Logs whose base branch the search has read, that of `named` first.
         let mut read = vec![named];
-        let mut along: Vec<String> = Vec::new();
-        let mut log = self.log_of(&logs, base)?;
-        loop {
-            let last = along.last().map_or(base, String::as_str);
-            if self.stands_for(last)? {
-                return Ok(None);
-            }
-            let next = match log {
-                Some(unread) if !read.contains(&unread) => {
-                    read.push(unread);
-                    root_base(&YardStore::new(place.on(unread))?)?
-                }
-                _ => None,
+        let mut along = Vec::new();
+        let mut log = self.log_of(&logs, base)?.filter(|log| *log != named);
+        while let Some(unread) = log {
+            read.push(unread);
+            let Some(next) = root_base(&YardStore::new(place.on(unread))?)? else {
+                break;
             };
-            let Some(next) = next else { break };
             log = self.log_of(&logs, &next)?;
             if log.is_some_and(|log| read.contains(&log)) {
                 break;
+            }
+            if self.stands_for(&next)? {
+                return Ok(None);
             }
             along.push(next);
         }

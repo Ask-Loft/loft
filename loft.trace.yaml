@@ -30653,31 +30653,31 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/commands/published.rs"
         name: "a_branch_whose_upstream_is_the_recorded_base_branch_of_its_name_takes_the_publish"
-        body: 438d5301b3ee6797ce000dd8ab6fc878fd4f19fb1c749218c75f24f9b8d5aabf
+        body: 27d04ec51d8079fda61b6cda5511c4129a81fb728914395a623676c75e0d1da3
   - node: 01a27f29-d37f-7690-86a9-cf8b46239a28
     reviewed: eabcd36552b2a6721585975c59d44a468d20bf223d737be4c567f31a7326305e
     tests:
       - file: "crates/loft-cli/tests/yard/commands/published.rs"
         name: "a_branch_of_another_name_is_refused_though_it_tracks_the_recorded_base_branch"
-        body: 2206f65c4e724650e2b1c372d8ff8d09fdaba2e2d13305c54f1f7fb2e60c4adf
+        body: b19047138e4139af9e2d8204d92b40a0731998beb457173cd92927593057f432
   - node: 01a27f43-7ae9-7638-bd7a-8df517c4ee37
     reviewed: 721fa17435335f24d2d852359623ced04a656b0fb914336ed58a1b45caa8b85c
     tests:
       - file: "crates/loft-cli/tests/yard/commands/published.rs"
         name: "a_branch_whose_upstream_is_a_local_branch_of_another_name_is_refused"
-        body: 7cd0fb17c1c208736194d73c5a6b2fc135b1976ab8fd1ede871e8c8f3b371491
+        body: 230e4c1195f6c6cec7c25cd68674f1a14fe8bd1604967ebf2ecfc28310912a31
   - node: 01a27ee1-3167-7444-87cd-4c0b8b02356c
     reviewed: 2d035f14b3e9ab11bc7c9ff2b36c9707ca385b2537b716f019a733a7a8083e96
     tests:
       - file: "crates/loft-cli/tests/yard/commands/published.rs"
         name: "a_branch_whose_upstream_is_another_branch_is_refused_naming_that_upstream"
-        body: 2ce3b68961431e655014214080bfc2c9579190b86c458d5bd4f740edf33a4169
+        body: ab67d00b3573b2240cad53100b15bd9044194000899fa7e5ecefb1432a9e136f
   - node: 01a27ee1-3167-7444-87cd-4c0c59104e70
     reviewed: a98137297e9971cebd125a29aa774e09f50d4716dcbf2d679ab6725b1ddd6361
     tests:
       - file: "crates/loft-cli/tests/yard/commands/published.rs"
         name: "a_branch_that_tracks_nothing_takes_the_publish_for_its_name_on_a_remote_git_names"
-        body: 4f2cc4f1b46eb00b22c9b2e8de00f59427db71ff68281fda3c6a21f29c1d683f
+        body: 0ad1bbc6511b8e9f13d2dacbec3daca3e6c448524d91775697c38a8ee3b24293
       - file: "crates/yardlog-store/tests/git_contract/mod.rs"
         name: "a_branch_tracks_the_upstream_git_s_configuration_names_and_none_otherwise"
         body: a3b3ead1d483fa265a54c55204880da6d19297e6347bd3512cd8c630488a7c41
@@ -30686,40 +30686,40 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/commands/published.rs"
         name: "a_branch_that_tracks_nothing_is_refused_where_no_remote_git_names_has_the_base_branch"
-        body: 2751ea801e1e76cbbce243c1b1b4745c8c7e88049fe1630ccbb47be286ba9817
+        body: 7f8e88e27f5a766cb70298c33df1f276ccb756091dec2e20c9d916fdbe7c8bc4
   - node: 01a27ee1-3167-7444-87cd-4c0f149c4e53
     reviewed: 04765cb805d721bc2e0e19c4949c139641598fc82256899834f011a39f2622f1
     tests:
       - file: "crates/loft-cli/tests/yard/commands/published.rs"
         name: "a_branch_cut_from_a_feature_branch_takes_its_publish_where_both_were_merged"
-        body: 94d6d8827449803884dda23bc959f50a1db2075e8bc0152eac8a86316461c402
+        body: 38ae943fdcbcafd5e7690f8897ebc3306a504ebe70ac1ef19bc7157256d1513e
   - node: 01a27f29-d37f-7690-86a9-cf8cf32119a1
     reviewed: 30d787d79af2968cdcac50bbc6e593ac32760bcf6469f690c396a5a89352d86f
     tests:
       - file: "crates/loft-cli/tests/yard/commands/published.rs"
         name: "a_stack_base_recorded_on_a_remote_git_names_leads_to_the_tree_s_yard_log_of_that_branch"
-        body: 967cc54ed49308ef2142d95849b4cf32c75d7faf520c45b96f09f6552473803c
+        body: af5079cd02bc2f097b55091f65299f17ac54cd6ff8558697584e98fa7c813877
   - node: 01a27ee1-3167-7444-87cd-4c10d0d3f458
     reviewed: 27c109877185c5fa6829aa33f0ee666b90aca6e5a59e10822937a63b42e65ea6
     tests:
       - file: "crates/loft-cli/tests/yard/commands/published.rs"
         name: "a_base_branch_along_the_stack_is_taken_through_the_branch_that_tracks_it"
-        body: 633bb2f8c75bc32082cdc2f50940d41714ed8f1ce61cc3e51c85f768275deb24
+        body: e9e36f88def90d29d5208a4242d823bbe329d40337d70ac9c698fa01e2f5708c
   - node: 01a27ee1-3167-7444-87cd-4c11a57ef43c
     reviewed: 2f660c6741122565dad42f5bd55f110591f63e962808baa208c0fdc6b61154cb
     tests:
       - file: "crates/loft-cli/tests/yard/commands/published.rs"
         name: "base_branches_that_lead_back_to_a_followed_yard_log_end_the_search_and_are_refused"
-        body: 59f5170154a850e247cfb1ddbe958941b2b4a752f6e45b013ccb77d9fe7c6380
+        body: 475c63429647d7c72c30bb90f235a1aea42543a0734dd3a498aae3c290716033
       - file: "crates/loft-cli/tests/yard/commands/published.rs"
         name: "base_branches_that_lead_back_to_a_yard_log_followed_by_either_name_end_the_search"
-        body: 3357d8873af79f46722a03726e24bdd2895b4cb0e246ea8b71b6928a21e40221
+        body: b7d76ac5352d116bd783d5cb3c90a65c2a1db66b1a3231428190cdba8ee0837b
   - node: 01a1646f-546e-76cb-8b4f-f25fcf790ee1
     reviewed: 95dab0dbfac115a9f7e0acfa39011bc8e5b1b2c685cebbeb58b3a6cfeb92b188
     tests:
       - file: "crates/loft-cli/tests/yard/commands/published.rs"
         name: "a_publish_on_a_branch_other_than_the_base_branch_is_refused_naming_the_three_branches"
-        body: 7051a9c77cd58755da2b87b2ef430a1fe0fdcd80848dbcfc62525ff40d380fdd
+        body: a84db0208511ea4246db895caf96830066744dede56611d5c1df65506f587906
       - file: "crates/loft-cli/tests/yard/commands/published.rs"
         name: "a_publish_for_yard_log_the_base_branch_does_not_hold_is_refused"
         body: 17c00d065b5b7bd3731bfc3f3c96a040cc9d55fda04dfbb9b1e266cb407b49f4
@@ -30731,19 +30731,19 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/commands/published.rs"
         name: "a_publish_on_a_branch_other_than_the_base_branch_is_refused_naming_the_three_branches"
-        body: 7051a9c77cd58755da2b87b2ef430a1fe0fdcd80848dbcfc62525ff40d380fdd
+        body: a84db0208511ea4246db895caf96830066744dede56611d5c1df65506f587906
       - file: "crates/loft-cli/tests/yard/commands/published.rs"
         name: "a_publish_for_yard_log_the_base_branch_does_not_hold_is_refused"
         body: 17c00d065b5b7bd3731bfc3f3c96a040cc9d55fda04dfbb9b1e266cb407b49f4
       - file: "crates/loft-cli/tests/yard/commands/published.rs"
         name: "a_branch_the_stack_does_not_reach_is_refused_naming_the_branches_followed"
-        body: aff73009655559a390c38cafd28a5e6de0f39c3ed4b37109ca05006ef1fb5a7d
+        body: c154cdf1b05af10d4e2b06280e803c532fdc4fa42d70486e17a932997f2c17c3
   - node: 01a27ee1-3167-7444-87cd-4c12fa0fe90d
     reviewed: a27910c51fcf3866c08cb97629fa7f502191dd8c89577dfade8841dc553e0354
     tests:
       - file: "crates/loft-cli/tests/yard/commands/published.rs"
         name: "a_branch_whose_upstream_is_another_branch_is_refused_naming_that_upstream"
-        body: 2ce3b68961431e655014214080bfc2c9579190b86c458d5bd4f740edf33a4169
+        body: ab67d00b3573b2240cad53100b15bd9044194000899fa7e5ecefb1432a9e136f
   - node: 01a1646f-546e-76cb-8b4f-f26345298538
     reviewed: 6a5285d0744b53a6d070c49d2262aa4141bd8adb964bd26d9f4e3035321d26ad
     tests:

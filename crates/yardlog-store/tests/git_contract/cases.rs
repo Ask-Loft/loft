@@ -38,6 +38,21 @@ fn clean(_: &Path) -> GitScenario {
         .with_reflog("main", &STARTED)
 }
 
+/// `committed`, with the remote `origin` at [`ORIGIN`], whose `main` is at `main`.
+fn with_origin(dir: &Scratch) -> PathBuf {
+    let repo = committed(dir);
+    git(&repo, &["remote", "add", "origin", ORIGIN]);
+    git(&repo, &["update-ref", "refs/remotes/origin/main", "HEAD"]);
+    repo
+}
+
+/// The simulator's [`with_origin`], where `branch` tracks `origin/main`.
+fn origin_tracked_by(dir: &Path, branch: &str) -> GitScenario {
+    clean(dir)
+        .tracking(branch, "origin/main")
+        .with_config("remote.origin.url", ORIGIN)
+}
+
 /// `committed`, then `topic` created from `from` by `git switch -c` and checked out.
 fn switched(dir: &Scratch, from: &str) -> PathBuf {
     let repo = committed(dir);
@@ -212,20 +227,14 @@ pub const CASES: [Case; 17] = [
     (
         "tracking a remote branch",
         |dir| {
-            let repo = committed(dir);
-            git(&repo, &["remote", "add", "origin", ORIGIN]);
-            git(&repo, &["update-ref", "refs/remotes/origin/main", "HEAD"]);
+            let repo = with_origin(dir);
             git(
                 &repo,
                 &["branch", "--quiet", "--set-upstream-to", "origin/main"],
             );
             repo
         },
-        |dir| {
-            clean(dir)
-                .tracking("main", "origin/main")
-                .with_config("remote.origin.url", ORIGIN)
-        },
+        |dir| origin_tracked_by(dir, "main"),
     ),
     (
         "tracking a local branch",
@@ -242,27 +251,14 @@ pub const CASES: [Case; 17] = [
     (
         "a branch beside the one checked out tracking a remote branch",
         |dir| {
-            let repo = committed(dir);
-            git(&repo, &["remote", "add", "origin", ORIGIN]);
-            git(&repo, &["update-ref", "refs/remotes/origin/main", "HEAD"]);
-            git(&repo, &["branch", "--quiet", "side"]);
+            let repo = with_origin(dir);
             git(
                 &repo,
-                &[
-                    "branch",
-                    "--quiet",
-                    "--set-upstream-to",
-                    "origin/main",
-                    "side",
-                ],
+                &["branch", "--quiet", "--track", "side", "origin/main"],
             );
             repo
         },
-        |dir| {
-            clean(dir)
-                .tracking("side", "origin/main")
-                .with_config("remote.origin.url", ORIGIN)
-        },
+        |dir| origin_tracked_by(dir, "side"),
     ),
 ];
 
