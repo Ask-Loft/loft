@@ -30024,12 +30024,6 @@ links:
       - file: "crates/loft-cli/tests/yard/agents/stay_out.rs"
         name: "a_session_that_continues_one_served_through_another_worktree_is_briefed_after_clear"
         body: 9a031e50878af149d07241e38bad567db001f5cfac2a58c9904eac6b4dda47b7
-  - node: 01a2829e-b354-74b1-9fcb-a333f7ab3f45
-    reviewed: c7f032010049e439c4bdc4440d9c32bc27d71ee92bb0c7931779b5dffc5bc462
-    tests:
-      - file: "plugins/claude/loft/tests/yard-elsewhere.test.ts"
-        name: "a session Yard Client serves is served until it ends, wherever a shell cd or /cd takes it"
-        body: 7387c97f2d0302c47d670d7e22010ecc11f7f944e59329935e28fd41db89caa0
   - node: 01a21c37-045d-7584-a2b8-5794348b1183
     reviewed: eec26de5d5195f1f56c7b5153b5e26fa44ba70270c0382d410e02e7d2c433d3b
     tests:
@@ -30183,6 +30177,12 @@ links:
       - file: "plugins/claude/loft/tests/yard-elsewhere.test.ts"
         name: "a loft that does not report whether the working tree uses Loft leaves Yard Client on, as before"
         body: 1cacb5c467162f0746ff2269d880de9332fa3c56b1c73b7b15547cd44d68e7ec
+  - node: 01a2829e-b354-74b1-9fcb-a333f7ab3f45
+    reviewed: a83cbd10cbe9eb7d28dc3670181c23a57f42890b855db8dcf6b0f055f0a42fd3
+    tests:
+      - file: "plugins/claude/loft/tests/yard-elsewhere.test.ts"
+        name: "a session Yard Client serves is served until it ends, wherever a shell cd or /cd takes it"
+        body: 7387c97f2d0302c47d670d7e22010ecc11f7f944e59329935e28fd41db89caa0
   - node: 01a21c5b-c155-757a-af09-34a38706d33b
     reviewed: 8375464cc47ad01ed1aa6bdca746f2d090e738c3f7c15c0ec2fc7fbbb027c5d9
     tests:
@@ -41686,7 +41686,7 @@ links:
         name: "a turn that starts while a check of another session or project directory is under way checks its own once that check leaves Yard Client off"
         body: 31ee3489b89c2ab45ec2110d1ae24e379a3cba21360d2fafb8e395942b44f680
   - node: 01a2829e-b354-74b1-9fcb-a33654dd7baf
-    reviewed: 2a1649f6a312e66238fb101aeb3e295a6bf490c9b398bdf60367e9b886445585
+    reviewed: 78eb7213d50cb7b32deb77ae2ec1c7001d32cd8992832ee21b1770b5e83fc8dc
     tests:
       - file: "plugins/claude/loft/tests/yard-turn-start.test.ts"
         name: "a check that fails before it answers runs again at the main agent's next turn"

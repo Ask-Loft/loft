@@ -60,7 +60,7 @@ requirements:
       - key: 01a2829e-b354-74b1-9fcb-a335d3ee0394
         name: "A turn that starts while a check of another session or project directory is under way checks its own once that check leaves Yard Client off."
       - key: 01a2829e-b354-74b1-9fcb-a33654dd7baf
-        name: "A check that fails before it answers runs again at the main agent's next turn."
+        name: "A check that fails partway runs again at the main agent's next turn."
       - key: 01a27ecd-f515-7330-a733-6d5b1ac9ef87
         name: "A subagent's turn checks nothing."
       - key: 01a27ed2-ed75-71c9-94b8-1f74d9423843
@@ -81,3 +81,5 @@ requirements:
         name: "A session whose tools Claude Code lists at the main agent's first turn has none registered again."
       - key: 01a2829e-b354-74b1-9fcb-a33aa937752b
         name: "A later turn in the session reads no list of Claude Code's tools."
+      - key: 01a282aa-06b3-7335-b851-99e3008e9a79
+        name: "A registration that fails is tried again at the main agent's next turn."
