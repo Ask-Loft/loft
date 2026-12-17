@@ -102,8 +102,8 @@ the prose it replaces. Draw whatever has one of these shapes in a `mermaid` bloc
 | Who calls whom, in what order | `sequenceDiagram` |
 | Cases, options, or before and after, compared | a Markdown table |
 
-- Draw in the intent, the plan and the ship request wherever they describe such a shape, and in a question's `context` where the choice turns on one. In the plan,
-  draw the order of the tasks and which of them run in parallel.
+- Draw in the intent, the plan and the ship request wherever they describe such a shape, and in a
+  question's `context` where the choice turns on one.
 - Put the diagram right after the opening words. Write nothing the diagram already says: keep the
   words to the reasons, the limits and what is left out.
 - Give one diagram one subject and at most about twelve boxes, named in the words of the
@@ -226,6 +226,12 @@ adds:
 - Send the plan as the `plan` of the `build` stage that serves the gate `plan-approved`, and with
   it the tasks that carry it out, each naming the spec nodes it serves, by their keys, in its
   `serves`. No task of Build is made active before the plan is approved.
+- Open the plan with what you build: a diagram of the parts that are built and how they connect. Mark
+  each part as new, changed, replaced or left as it is. The person decides on the design by it.
+- Check what the plan says of today's code against the code. Name the existing parts that the plan
+  builds on or replaces, so that no second set of them is left beside the first.
+- Give the order of the tasks in a sentence, and not in a diagram: the page lists the tasks. Build a
+  part that two agents need before their work splits.
 - Name in a task's `serves` the criteria it builds, rather than only their Requirement, and leave no
   criterion the spec diff adds or changes without a task of the plan: the page leads from each
   criterion to the tasks that name it, and back. Name each by its label in the plan's words as well.

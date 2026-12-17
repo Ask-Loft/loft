@@ -64,7 +64,7 @@ fn the_assembly_skill_names_the_diagram_for_each_shape_and_a_table_for_what_is_c
 fn the_assembly_skill_asks_for_diagrams_in_all_that_it_sends_the_person() {
     says(&[
         "Draw in the intent, the plan and the ship request wherever they describe such a shape",
-        "in a question's `context` where the choice turns on one",
+        "in a\n  question's `context` where the choice turns on one",
     ]);
 }
 
@@ -148,4 +148,36 @@ fn the_assembly_skill_tells_the_agent_to_have_the_person_send_back_a_change_the_
 #[test]
 fn the_assembly_skill_tells_the_agent_to_ship_by_pull_request_alone_where_it_finds_no_guidance() {
     says(&["Where you find no guidance, write no task:\n  ship by pull request alone."]);
+}
+
+#[test]
+fn the_assembly_skill_says_to_open_the_plan_with_a_diagram_of_the_parts_that_are_built() {
+    says(&[
+        "Open the plan with what you build: a diagram of the parts that are built and how they connect.",
+    ]);
+}
+
+#[test]
+fn the_assembly_skill_says_to_mark_each_part_of_the_plan_s_diagram_by_what_becomes_of_it() {
+    says(&["Mark\n  each part as new, changed, replaced or left as it is."]);
+}
+
+#[test]
+fn the_assembly_skill_says_to_check_what_the_plan_says_of_today_s_code_against_the_code() {
+    says(&["Check what the plan says of today's code against the code."]);
+}
+
+#[test]
+fn the_assembly_skill_says_to_name_the_existing_parts_the_plan_builds_on_or_replaces() {
+    says(&["Name the existing parts that the plan\n  builds on or replaces"]);
+}
+
+#[test]
+fn the_assembly_skill_says_to_give_the_order_of_the_tasks_in_a_sentence() {
+    says(&["Give the order of the tasks in a sentence, and not in a diagram"]);
+}
+
+#[test]
+fn the_assembly_skill_says_to_build_a_part_two_agents_need_before_their_work_splits() {
+    says(&["Build a\n  part that two agents need before their work splits."]);
 }
