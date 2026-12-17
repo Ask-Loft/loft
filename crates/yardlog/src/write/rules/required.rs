@@ -30,11 +30,13 @@ pub(super) fn faults(log: &YardLog, inputs: &[Input], input: &Input, facts: &Fac
     let found = match &input.request {
         Request::Approval(approval) => {
             let gate = approval.gate.as_ref();
-            decided(log, inputs, input, line, gate, &approval.markdown)
+            let words = (!super::answer::stands_for_words(log, input, approval))
+                .then_some(approval.markdown.as_str());
+            decided(log, inputs, input, line, gate, words)
         }
         Request::Plan(plan) => {
             let gate = plan.gate.as_ref();
-            decided(log, inputs, input, line, gate, &plan.markdown)
+            decided(log, inputs, input, line, gate, Some(&plan.markdown))
         }
         Request::Decision {
             taken_by, bears_on, ..
@@ -45,14 +47,14 @@ pub(super) fn faults(log: &YardLog, inputs: &[Input], input: &Input, facts: &Fac
 }
 
 /// A block the person decides for its station's gate: it names the gate, or keeps the one it
-/// held, and its text is not blank.
+/// held, and its text `markdown` is not blank, save where it needs none.
 fn decided(
     log: &YardLog,
     inputs: &[Input],
     input: &Input,
     line: &Line,
     given: Option<&GateId>,
-    markdown: &str,
+    markdown: Option<&str>,
 ) -> Option<Fault> {
     let held = log.find(&input.id).and_then(served);
     let Some(gate) = given.or(held) else {
@@ -70,7 +72,7 @@ fn decided(
             ),
         ));
     };
-    markdown.trim().is_empty().then(|| {
+    markdown?.trim().is_empty().then(|| {
         Fault::at(
             input,
             "markdown",

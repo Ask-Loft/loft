@@ -2,8 +2,9 @@
 
 use loft_common::yaml::Out;
 
-use super::acts::{Field, keys, optional, text, token};
+use super::acts::{Field, keys, optional, text, texts, token};
 use super::reader::{Fields, Read, at};
+use crate::record::answer::Answer;
 use crate::record::body::{
     Approval, Body, Choice, Decision, Issue, Kind, Loft, Note, Plan, Question, Reason, Recorded,
     Stage, Status, TakenBy, Task, TaskState, TaskType, Tone, View,
@@ -41,8 +42,13 @@ pub(super) fn write_body(body: &Body) -> Vec<Field> {
         Body::Question(question) => write_question(&mut fields, question),
         Body::Approval(approval) => {
             fields.push(("title", text(&approval.title)));
-            fields.push(("markdown", text(&approval.markdown)));
+            // Where the answer stands for the words, the file holds none.
+            if !approval.markdown.is_empty() || approval.answer == Answer::default() {
+                fields.push(("markdown", text(&approval.markdown)));
+            }
             gate(&mut fields, approval.gate.as_ref());
+            super::intent::write(&mut fields, &approval.intent);
+            super::answer::write(&mut fields, &approval.answer);
         }
         Body::Decision(decision) => {
             fields.push(("title", text(&decision.title)));
@@ -126,13 +132,6 @@ fn write_question(fields: &mut Vec<Field>, question: &Question) {
     }
 }
 
-fn texts(fields: &mut Vec<Field>, name: &'static str, values: &[String]) {
-    if !values.is_empty() {
-        let items = values.iter().map(|value| text(value)).collect();
-        fields.push((name, Out::Sequence(items)));
-    }
-}
-
 fn gate(fields: &mut Vec<Field>, gate: Option<&GateId>) {
     if let Some(gate) = gate {
         fields.push(("gate", token(gate)));
@@ -187,16 +186,24 @@ fn read_taken_by(node: &loft_common::yaml::Node) -> Read<TakenBy> {
     Ok(taken)
 }
 
-fn read_texts(fields: &mut Fields<'_>, name: &'static str) -> Read<Vec<String>> {
-    fields
-        .list(name)?
-        .iter()
-        .map(super::reader::scalar)
-        .collect()
-}
-
 fn read_gate(fields: &mut Fields<'_>) -> Read<Option<GateId>> {
     fields.optional_id("gate", GateId::parse)
+}
+
+fn read_approval(fields: &mut Fields<'_>) -> Read<Approval> {
+    let answer = super::answer::read(fields)?;
+    let markdown = if answer == Answer::default() {
+        fields.text("markdown")?
+    } else {
+        fields.optional_text("markdown")?.unwrap_or_default()
+    };
+    Ok(Approval {
+        title: fields.text("title")?,
+        markdown,
+        gate: read_gate(fields)?,
+        intent: super::intent::read(fields)?,
+        answer,
+    })
 }
 
 fn read_issue(node: &loft_common::yaml::Node) -> Read<Issue> {
@@ -256,7 +263,7 @@ pub(super) fn read_body(kind: Kind, fields: &mut Fields<'_>) -> Read<Body> {
             goal: fields.optional_text("goal")?,
             status: fields.word("status", Status::parse)?,
             station: fields.optional_id("station", StationId::parse)?,
-            checks: read_texts(fields, "checks")?,
+            checks: fields.texts("checks")?,
         }),
         Kind::Note => Body::Note(Note {
             title: fields.optional_text("title")?,
@@ -265,11 +272,7 @@ pub(super) fn read_body(kind: Kind, fields: &mut Fields<'_>) -> Read<Body> {
             folded: fields.flag("folded")?,
         }),
         Kind::Question => Body::Question(read_question(fields)?),
-        Kind::Approval => Body::Approval(Approval {
-            title: fields.text("title")?,
-            markdown: fields.text("markdown")?,
-            gate: read_gate(fields)?,
-        }),
+        Kind::Approval => Body::Approval(read_approval(fields)?),
         Kind::Decision => Body::Decision(Decision {
             title: fields.text("title")?,
             consequence: fields.text("consequence")?,
@@ -347,7 +350,7 @@ fn read_question(fields: &mut Fields<'_>) -> Read<Question> {
         options,
         multiple: fields.flag("multiple")?,
         own_words: fields.flag("ownWords")?,
-        roles: read_texts(fields, "roles")?,
+        roles: fields.texts("roles")?,
         issue: fields.get("issue").map(read_issue).transpose()?,
     })
 }

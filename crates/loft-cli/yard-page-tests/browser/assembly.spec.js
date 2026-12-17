@@ -124,6 +124,20 @@ test('picking a station folds the intent and the spec diff to their openings, an
   await expect(intent).not.toHaveClass(/is-whole/);
 });
 
+test('each point of the answer stands beside the nodes that meet it, and above them across the width of a phone', async ({ page }) => {
+  await page.goto(at('order'));
+  await page.locator('.document.spec-diff').getByRole('button', { name: 'Show the whole specification' }).click();
+  const row = page.locator('.answered .answer-row').first();
+  const boxes = async () => [await row.locator('.answer-point').boundingBox(), await row.locator('.answer-met').boundingBox()];
+  const [point, met] = await boxes();
+  expect(met.x).toBeGreaterThanOrEqual(point.x + point.width);
+  expect(Math.abs(met.y - point.y)).toBeLessThanOrEqual(2);
+  await page.setViewportSize({ width: 400, height: 800 });
+  const [above, beneath] = await boxes();
+  expect(beneath.y).toBeGreaterThanOrEqual(above.y + above.height);
+  expect(Math.abs(beneath.x - above.x)).toBeLessThanOrEqual(2);
+});
+
 /** The box of the dialog that `control` opens to pause or to send back, once canceled again. */
 async function holdBox(page, control) {
   await page.locator(control).click();

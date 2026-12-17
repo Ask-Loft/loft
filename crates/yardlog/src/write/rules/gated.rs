@@ -1,18 +1,17 @@
 //! The rules an Assembly's line holds a batch to: a stage whose station lies past a gate that has
 //! not passed, or past a station the Assembly has not been at, is not made active, nor one of a
 //! station after the Assembly's while a block waits on the person, nor a task of a station whose
-//! opening gate has not passed; an agreed intent is not rewritten while the Assembly is past
-//! Order; and a new stage goes among the stages of its own station. A plain Yard Log takes none
-//! of them.
+//! opening gate has not passed; and a new stage goes among the stages of its own station. A plain
+//! Yard Log takes none of them.
 
 use super::stations::{station_of_stage as station_of, words};
-use crate::assembly::gates::{passing, served};
+use crate::assembly::gates::passing;
 use crate::input::{Fault, Input, Request};
 use crate::log::YardLog;
 use crate::query;
 use crate::record::assembly::Assembly;
 use crate::record::body::{Body, Status, TaskState};
-use crate::record::line::{INTENT_AGREED, Line, StationId};
+use crate::record::line::{Line, StationId};
 
 /// The faults of one block of a batch for the line.
 pub(super) fn faults(log: &YardLog, inputs: &[Input], input: &Input) -> Vec<Fault> {
@@ -55,9 +54,6 @@ pub(super) fn faults(log: &YardLog, inputs: &[Input], input: &Input) -> Vec<Faul
                 .into_iter()
                 .collect()
         }
-        Request::Approval(approval) => intent_rewrite(log, input, &approval.markdown)
-            .into_iter()
-            .collect(),
         _ => Vec::new(),
     }
 }
@@ -161,29 +157,6 @@ fn after(log: &YardLog, inputs: &[Input], input: &Input, station: &StationId) ->
                 "names the stage `{after}` of the station `{theirs}`, and a stage of `{station}` \
                  goes among the stages of `{station}`"
             ),
-        )
-    })
-}
-
-/// The Markdown of an agreed intent rewritten while the Assembly is past Order.
-fn intent_rewrite(log: &YardLog, input: &Input, markdown: &str) -> Option<Fault> {
-    let block = log.find(&input.id)?;
-    if served(block).is_none_or(|gate| gate.as_str() != INTENT_AGREED) {
-        return None;
-    }
-    let Body::Approval(held) = &block.current().body else {
-        return None;
-    };
-    let assembly = log.assembly()?;
-    let past_order = assembly
-        .current()
-        .and_then(|cycle| assembly.line.station(&cycle.station))
-        .is_some_and(|(at, _)| at > 0);
-    (past_order && held.markdown != markdown).then(|| {
-        Fault::at(
-            input,
-            "markdown",
-            "an agreed intent changes only once the Assembly is sent back to Order",
         )
     })
 }

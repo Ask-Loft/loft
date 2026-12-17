@@ -1,8 +1,8 @@
 //! The rules a batch is held to by Yard Log as the batch leaves it: an agent has one stage active;
 //! QA starts once no task of Build is left; and a block that serves a gate is sent only where the
-//! Assembly comes to that gate and what the gate judges is there, which is the `spec-change` view
-//! for spec approved, the tasks for plan approved, and the passing checks, the proof and no open
-//! issue for ship approved.
+//! Assembly comes to that gate and what the gate judges is there, which is the aims with their
+//! reasons for intent agreed, the `spec-change` view and the answer for spec approved, the tasks
+//! for plan approved, and the passing checks, the proof and no open issue for ship approved.
 
 use crate::actor::act::Agent;
 use crate::assembly::gates::served;
@@ -13,7 +13,7 @@ use crate::query::{self, spec_view};
 use crate::record::body::{Body, Status};
 use crate::record::keys::Handle;
 use crate::record::line::{
-    BUILD, GateId, Line, PLAN_APPROVED, QA, SHIP_APPROVED, SPEC_APPROVED, StationId,
+    BUILD, GateId, INTENT_AGREED, Line, PLAN_APPROVED, QA, SHIP_APPROVED, SPEC_APPROVED, StationId,
 };
 use crate::write::Context;
 
@@ -125,7 +125,10 @@ fn sent(next: &YardLog, input: &Input, gate: &GateId, facts: &Facts) -> Vec<Faul
         return vec![fault];
     }
     match gate.as_str() {
-        SPEC_APPROVED => unviewed(next, input, facts).into_iter().collect(),
+        INTENT_AGREED => super::intent::lacking(next, input),
+        SPEC_APPROVED => (unviewed(next, input, facts).into_iter())
+            .chain(super::answer::lacking(next, input))
+            .collect(),
         PLAN_APPROVED => untasked(next, input).into_iter().collect(),
         SHIP_APPROVED => held_back(next, input),
         _ => Vec::new(),

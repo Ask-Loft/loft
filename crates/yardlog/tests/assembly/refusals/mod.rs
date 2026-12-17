@@ -12,20 +12,34 @@ use yardlog::input::read_batch;
 use yardlog::log::Given;
 use yardlog::record::body::Verdict;
 use yardlog::record::line::StationId;
+use yardlog::write::Context;
 use yardlog::write::respond::{self, Refused, Reply};
 
 use super::{faults, started, try_write};
 use crate::common::{context, handle, main_agent, person, planned};
 
 /// The faults of `batch` written to `log`, which is left as it was.
-fn refused(log: &YardLog, batch: &Value) -> Vec<(String, String)> {
+pub fn refused(log: &YardLog, batch: &Value) -> Vec<(String, String)> {
+    refused_with(log, batch, &context(&main_agent(), 5))
+}
+
+/// The faults of `batch` written to `log` and sent to the person, which is left as it was.
+pub fn refused_sent(log: &YardLog, batch: &Value) -> Vec<(String, String)> {
+    let sending = Context {
+        send: true,
+        ..context(&main_agent(), 5)
+    };
+    refused_with(log, batch, &sending)
+}
+
+fn refused_with(log: &YardLog, batch: &Value, context: &Context) -> Vec<(String, String)> {
     let mut written = log.clone();
-    let refusal = try_write(&mut written, batch, &context(&main_agent(), 5)).unwrap_err();
+    let refusal = try_write(&mut written, batch, context).unwrap_err();
     assert_eq!(&written, log, "a refused batch changed Yard Log");
     faults(&refusal)
 }
 
-fn says(found: &[(String, String)], field: &str, words: &str) -> bool {
+pub fn says(found: &[(String, String)], field: &str, words: &str) -> bool {
     found
         .iter()
         .any(|(at, message)| at == field && message.contains(words))

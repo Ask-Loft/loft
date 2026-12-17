@@ -34,6 +34,8 @@ export type PaneView = {
   stages: PaneStage[]
   /** The blocks of the open submissions, by key, the oldest submission first, each in its own order. */
   sent: string[]
+  /** The name of each spec node an Assembly names, by its key. */
+  names: Record<string, string>
 }
 
 /**

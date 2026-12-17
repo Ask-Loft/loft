@@ -45,6 +45,18 @@ pub fn named(tree: &Path, keys: &BTreeSet<Key>) -> Option<Value> {
     Some(Value::Array(nodes.collect()))
 }
 
+/// The keys of `keys` that name a node or a decision of the specification the branch under `tree`
+/// left at `base`; none where that revision holds no specification that reads.
+pub fn held_at(tree: &Path, base: &str, keys: &BTreeSet<Key>) -> BTreeSet<Key> {
+    let Ok(based) = base::read_tree(&GitCommand::default(), tree, base) else {
+        return BTreeSet::new();
+    };
+    let named = graph::named(&based.document, keys);
+    (keys.iter().copied())
+        .filter(|key| named.get(key.to_string()).is_some())
+        .collect()
+}
+
 /// Each node and decision whose key is one of `keys` that the specification under `tree` holds,
 /// with each node above one of them and the criteria of each Requirement among them, as the page
 /// places them; none where the tree holds no specification that reads.

@@ -11,6 +11,7 @@
 //! brief, with the outcome `none`. It reads Yard Log and writes nothing.
 
 mod inputs;
+mod points;
 mod reminders;
 mod returned;
 
@@ -100,7 +101,7 @@ fn attempt(dir: &Path, args: BriefArgs) -> Result<(&'static str, Value), Failure
             "The Assembly stands at no station of its line",
         ));
     };
-    briefed(&log, assembly, (cycle, station), &mut fields);
+    briefed(&log, &dir, assembly, (cycle, station), &mut fields);
     fields["workedEarlier"] = json!(worked_earlier(&log, cycle, caller.agent.as_ref()));
     Ok((BRIEFED, fields))
 }
@@ -123,10 +124,11 @@ fn none(mut fields: Value, note: &str) -> (&'static str, Value) {
     (NONE, fields)
 }
 
-/// Puts into `fields` the brief of `station`, where the Assembly whose Yard Log is `log` is in
-/// `cycle`.
+/// Puts into `fields` the brief of `station`, where the Assembly in the directory `tree` whose
+/// Yard Log is `log` is in `cycle`.
 fn briefed(
     log: &YardLog,
+    tree: &Path,
     assembly: &Assembly,
     (cycle, station): (&Cycle, &Station),
     fields: &mut Value,
@@ -154,7 +156,7 @@ fn briefed(
         ),
     ];
     text.extend(returned::sections(log, assembly, (cycle, station), fields));
-    text.extend(inputs::of(log, assembly, station));
+    text.extend(inputs::of(log, assembly, station, tree));
     text.push(reminders::of(station));
     fields["text"] = json!(text.join("\n\n"));
 }

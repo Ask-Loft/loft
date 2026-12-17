@@ -1764,3 +1764,42 @@ svg[id^="diagram-"] .label { display: revert; gap: normal; color: inherit; font-
 .graph-part.is-subagent { background: var(--series-subagent); }
 .graph-part.is-loft { background: var(--series-loft); }
 .graph-part.is-wait { background: var(--series-wait); }
+
+/* The points of an Assembly's intent, in its card and in the spec diff's: each beside its reason. */
+.point-words > * { margin: 0; }
+.point-reason { color: var(--muted); font-size: 13px; }
+.point-words .point-reason { margin-top: 2px; }
+:is(.point-said, .point-reason).prose > :first-child { margin-top: 0; }
+:is(.point-said, .point-reason).prose > :last-child { margin-bottom: 0; }
+.intent-points > h4 { margin: 4px 0 6px; font-size: 14px; }
+.intent-points > :is(ol, ul) { display: grid; gap: 8px; max-width: 90ch; margin: 0; padding-left: 20px; font-size: 14px; }
+.intent-points li::marker { color: var(--muted); }
+
+/* The intent, answered: each point beside the nodes that meet it. */
+.answered { display: grid; gap: 14px; }
+.answered > header { margin-bottom: -2px; }
+.answers { list-style: none; display: grid; margin: 0; padding: 0; }
+.answer-row { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 6px 28px; padding: 10px 0; font-size: 13.5px; }
+.answer-row + .answer-row { border-top: 1px solid var(--line); }
+.answer-row:first-child { padding-top: 0; }
+.answer-row:last-child { padding-bottom: 0; }
+.answer-row .point-said { color: var(--ink); font-size: inherit; }
+.answer-point { display: grid; grid-template-columns: 20px minmax(0, 1fr); align-content: start; }
+.answer-number { color: var(--muted); font-variant-numeric: tabular-nums; }
+.answer-met { display: grid; gap: 6px; align-content: start; min-width: 0; }
+.answer-met > .point-reason { padding-left: 12px; color: var(--body); }
+.answer-still { padding-left: 12px; font-size: 12.5px; color: var(--muted); }
+.answer-still > .opener { margin-left: -4px; }
+.answer-opened { margin: 4px 0 0 -12px; }
+.answered .node-path { white-space: nowrap; }
+.answered .chip { margin-right: 3px; padding: 0 5px; font-size: 11px; font-weight: 400; line-height: 15px; }
+.answer-part { display: grid; gap: 10px; padding-top: 12px; border-top: 1px solid var(--rail); }
+.answer-part > h4 { margin: 0; color: var(--ink); font-size: 14px; font-weight: 600; }
+.answer-node { padding-left: 12px; font-size: 13px; }
+.answer-node .label { margin-left: -12px; }
+.answer-why { display: grid; gap: 4px; align-content: start; color: var(--body); font-size: 13px; }
+.answer-why > p { margin: 0; }
+.answer-row > .point-reason { color: var(--body); }
+.answer-taken { display: inline-flex; align-items: center; gap: 4px; margin-left: 4px; color: var(--muted); font: 600 12px/18px var(--mono); white-space: nowrap; vertical-align: bottom; }
+.answer-taken .icon { width: 13px; height: 13px; }
+@media (max-width: 760px) { .answer-row { grid-template-columns: minmax(0, 1fr); } }

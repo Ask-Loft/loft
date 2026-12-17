@@ -79,6 +79,8 @@ mention, not coverage, and two texts that use the same words do not, by that, co
 - Each Feature holds one capability; a Feature that holds two is two Features.
 - Each Requirement states one obligation; one with many criteria or a long body is a Feature in
   disguise.
+- Each criterion states one outcome: no part of it can fail while another holds.
+- Each criterion stands under a Requirement whose statement asks for it.
 - Each obligation sits in a statement, a criterion, a Constraint or a decision, not in a body.
 - Each accepted decision is complete: its options, drivers, assessments, selected option,
   outcome, consequences and outcome subject.

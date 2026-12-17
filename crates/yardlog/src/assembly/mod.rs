@@ -3,6 +3,7 @@
 //! only git and the machine know, such as the branch's head, and passes it in as [`Facts`].
 
 pub(crate) mod advance;
+pub mod answered;
 pub mod checks;
 pub mod figures;
 pub mod gates;

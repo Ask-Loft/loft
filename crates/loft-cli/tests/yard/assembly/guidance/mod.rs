@@ -2,4 +2,5 @@
 //! ships: by the `assembly` skill, and again by the brief of the station where it counts.
 
 mod brief;
+mod intent;
 mod skill;

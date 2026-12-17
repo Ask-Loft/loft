@@ -20,7 +20,11 @@ requirements:
       - key: 01a2377e-15f0-72f6-894d-85bdec4fa450
         name: "An intent sent and not decided reads as waiting on the person's approval, with the time it was sent and the controls to approve or reject it."
       - key: 01a2377e-15f0-72f6-894d-85be514dfb2b
-        name: "An agreed intent reads as agreed, with when and who agreed it, and opens to its title and its first part, the part after it fading out."
+        name: "An agreed intent reads as agreed, with when and who agreed it, and opens to its title and the first part of its words, the part after them fading out."
+      - key: 01a280cd-0241-713d-a3ae-cdbd15300c06
+        name: "Beneath its words the intent gives its points by their numbers, its aims under What it takes, each with its reason beneath it, and what it keeps under What stays."
+      - key: 01a280cd-0241-713d-a3ae-cdbe56b1b90c
+        name: "Under Left out the intent gives each thing the work leaves out, with its reason beneath it."
       - key: 01a2377e-15f0-72f6-894d-85bfbcd6141e
         name: "Each earlier version of the intent is offered after it, with its outcome, who decided it and when."
   - key: 01a2377e-15f0-72f6-894d-85c03493ae78
@@ -30,7 +34,7 @@ requirements:
       shall: "show below the intent the spec diff that serves the gate spec approved, once the agent has sent it."
     criteria:
       - key: 01a273c2-c8a8-77df-a664-cb8fe784d1e6
-        name: "The spec diff opens to the words the agent sent it with, the base revision and commit it is compared with, and the note the agent wrote on its view."
+        name: "The spec diff opens to its title and the base revision and commit it is compared with, and where it holds words in place of an answer, to those words and the note the agent wrote on its view."
       - key: 01a2377e-15f0-72f6-894d-85c1939a0033
         name: "The spec diff lists as its Scope each node and each decision it adds, changes or removes once, by its label, or by the slot for a label where it is not removed and has none yet, and marked new, changed or removed, save a new node that lies under another new one."
       - key: 01a27ffb-3abe-711a-bd32-d7f4818e98d2
@@ -54,11 +58,11 @@ requirements:
       - key: 01a2807a-79a3-7166-8d66-84846a538b62
         name: "Each approved Feature the change touches gives in the Impact the number of criteria it held and the numbers changed, removed and new, in words and as a bar."
       - key: 01a2807a-79a3-7166-8d66-8485042a5098
-        name: "The Impact lists each Component that the touched Features share with others, and opens to those other Features."
+        name: "The Impact lists each Component that a touched Feature realizes or that the change alters, where other Features realize it too, and opens to those other Features."
       - key: 01a2807a-79a3-7166-8d66-8486f47b2207
         name: "The Impact lists each accepted decision on what the change touches, and opens to the nodes it decided on."
       - key: 01a2807a-79a3-7166-8d66-8487db938022
-        name: "The Impact lists each criterion the change alters that tests are linked to, and opens to those tests with their files."
+        name: "The Impact lists each criterion the change alters or removes that tests are linked to, and opens to those tests with their files."
       - key: 01a2807a-79a3-7166-8d66-84883459c108
         name: "A criterion the change rewords that no test is linked to says so in the Impact."
       - key: 01a2807a-79a3-7166-8d66-8489d31dabf4
@@ -66,9 +70,9 @@ requirements:
       - key: 01a28015-a9f5-7433-8dbe-df692505e3bd
         name: "The card that shows the spec diff is titled Specification."
       - key: 01a28015-a9f5-7433-8dbe-df6a4c7e4e55
-        name: "The Impact, the Scope, the diagram and the earlier versions of the spec diff are each a panel of its card, headed by its title."
+        name: "The answer to the intent, the Impact, the Scope, the diagram and the earlier versions of the spec diff are each a panel of its card, headed by its title."
       - key: 01a2804c-40ec-7097-b8db-b70921a1566c
-        name: "The card gives no count of the nodes the spec diff adds, changes and removes, and says so where it adds, changes and removes none."
+        name: "Outside its Impact, the card gives no total of the nodes the spec diff adds, changes or removes, and it says so where it adds, changes and removes none."
       - key: 01a2377e-15f0-72f6-894d-85c3e9837a8c
         name: "A spec diff sent and not decided shows the controls to approve or reject it."
       - key: 01a23bef-c2ad-71e0-9353-cd467de1b5fe
@@ -77,6 +81,41 @@ requirements:
         name: "Each earlier version of the spec diff is offered after it, whichever block the agent sent it as, with its outcome and the reason of a rejection, and an approved spec diff after the first shows the nodes it holds that the first did not."
       - key: 01a27ff4-b3bf-7250-a1d6-8b23272d3a80
         name: "An earlier version of the intent or of the spec diff that the agent withdrew before the person decided it says that the agent withdrew it."
+  - key: 01a280cd-0241-713d-a3ae-cdbfd993cb67
+    statement:
+      form: ubiquitous
+      system: "The page"
+      shall: "show as the first panel of the spec diff's card, titled The intent, answered, how the spec diff answers each point of the intent."
+    body: "The person decides here whether they get what they asked for, and what they get that they did not ask for. Each aim stands with its reason, so that the nodes beside it are judged against both."
+    criteria:
+      - key: 01a280cd-0241-713d-a3ae-cdc085ffa2a4
+        name: "Each point stands by its number and its words beside the nodes that meet it, an aim with its reason beneath it, the aims first and then, under What stays, what the intent keeps."
+      - key: 01a280cd-0241-713d-a3ae-cdc1385e8be6
+        name: "The points are those of the version of the intent that was agreed when the spec diff was sent."
+      - key: 01a280cd-0241-713d-a3ae-cdc234754ede
+        name: "A node is marked changed or removed where the change does so, a removed one struck through, and a new one carries no mark."
+      - key: 01a280cd-0241-713d-a3ae-cdc3dd16eae2
+        name: "A Requirement gives the number of its criteria, and one that is not new also the numbers of criteria the change adds, changes and removes in it."
+      - key: 01a280cd-0241-713d-a3ae-cdc4a87575a2
+        name: "The nodes of a point that the change leaves as they are, with all beneath them, fold behind their number, closed until the person opens them."
+      - key: 01a280cd-0241-713d-a3ae-cdc50129e4fe
+        name: "What the answer says of how the nodes meet a point stands beneath them, and alone where no node meets it."
+      - key: 01a280cd-0241-713d-a3ae-cdc69d3a5dc5
+        name: "Under Beyond the intent each node beyond the intent stands beside the first sentence of the consequence of the decision that bears on it, the decision's number, and an icon of who took it, a person or the agent."
+      - key: 01a280cd-0241-713d-a3ae-cdc766f462bb
+        name: "The decision's number gives who took the decision and its title while the person points at it, and to a screen reader."
+      - key: 01a280cd-0241-713d-a3ae-cdc8da84be1f
+        name: "Under Left open each thing the change leaves open stands beside its reason."
+      - key: 01a280cd-0241-713d-a3ae-cdc9253874ab
+        name: "The panel's header gives the numbers of aims, of things to keep, of nodes beyond the intent and of things left open, leaving out each that is zero."
+      - key: 01a280cd-0241-713d-a3ae-cdcaa6df92a7
+        name: "Choosing a node leads to its row in the Scope, where the Scope holds it."
+      - key: 01a280cd-0241-713d-a3ae-cdcb374c0175
+        name: "The words of a point, of a reason and of a thing left open are drawn as Markdown rendered by `loft`."
+      - key: 01a280cd-0241-713d-a3ae-cdcc12cc5f7c
+        name: "On a page too narrow for both, each point stands above the nodes that meet it."
+      - key: 01a280cd-0241-713d-a3ae-cdcdae3e62aa
+        name: "A spec diff with no answer shows no such panel."
   - key: 01a23bef-c2ad-71e0-9353-cd48ce3c5cbb
     statement:
       form: ubiquitous
@@ -270,7 +309,7 @@ requirements:
       shall: "fold each decided document above the station's record, the intent and the spec diff, to its opening."
     criteria:
       - key: 01a23fe0-e125-71dd-b745-a67cdb12ee54
-        name: "A decided intent or spec diff shows a header line of its title, its state, when and who decided it and the control that shows the whole of it, then only the opening of its words, fading out."
+        name: "A decided intent or spec diff shows a header line of its title, its state, when and who decided it and the control that shows the whole of it, then only its opening, fading out."
       - key: 01a23fe0-e125-71dd-b745-a67d81702475
         name: "The control is a chevron at the right end of the header line, which turns over once the whole is shown and gives Show the whole intent, Show the whole specification or Show only its opening while the person points at it, and to a screen reader."
       - key: 01a23fe0-e125-71dd-b745-a67e3fd73421

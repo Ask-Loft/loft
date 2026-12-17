@@ -37,7 +37,7 @@ requirements:
   - key: 01a278f2-4c35-7293-b39e-0998afaeeb29
     statement:
       form: unwanted
-      if: "an agent writes a block that serves a gate with no text"
+      if: "an agent writes a block that serves a gate with no text, and the block is not the `approval` of a spec diff that answers an intent"
       system: "`loft yard write`"
       shall: "refuse the batch and name the block."
     criteria:

@@ -27315,6 +27315,15 @@ links:
   - node: 01a13654-6e12-74a1-ad7f-e8090e077a51
     reviewed: 45fe2afca29a67a8374dae1ab2f32e30eadd3c80063a30e16f958720196074d3
     unverified: "Guidance an agent reads and acts on; the skill text states it in references/reviewing.md, read it there."
+  - node: 01a28183-5013-7231-a246-f77148459549
+    reviewed: f9a8bef45340dac2a3972cd94a53508f6f0ff2aa1ceabe3c4074759e422a53fe
+    unverified: "Guidance an agent reads and acts on; the skill text states it in references/reviewing.md, read it there."
+  - node: 01a28183-5013-7231-a246-f772c7d78d83
+    reviewed: c6d2a690f68be709845abd4f3197d8513d1dfd6fc7b4ee4a7f21cb6deb8373e7
+    unverified: "Guidance an agent reads and acts on; the skill text states it in references/reviewing.md, read it there."
+  - node: 01a28183-5013-7231-a246-f77381938717
+    reviewed: 5697af9767907b51aea8e13a2d874695cab44c810c89c904e51c575ca1428f6c
+    unverified: "Guidance an agent reads and acts on; the skill text states it in references/reviewing.md, read it there."
   - node: 01a13654-6e12-74a1-ad7f-e80a59b52d15
     reviewed: cd5c788d445b5ca72d380f6ebe1a20cc7c9b06ac710db5ec416c1508061a5c17
     unverified: "Guidance an agent reads and acts on; the skill text states it in references/reviewing.md, read it there."
@@ -27777,6 +27786,12 @@ links:
   - node: 01a13654-6e12-74a1-ad7f-e8652bf343c9
     reviewed: fea21de0adb6f3479d862416b0e9bb60f5f66704097f33230b9fd8a5d8a6e09d
     unverified: "Guidance an agent reads and acts on; the skill text states it in references/writing-rules.md, read it there."
+  - node: 01a281a0-dfb5-7119-bab9-c0a93e43ef0d
+    reviewed: e8ee1059bb936ceea8714441af43595b41b0af18b827be0e8816766bcbf353ce
+    unverified: "Guidance an agent reads and acts on; the skill text states it in references/writing-rules.md, read it there."
+  - node: 01a281a0-dfb5-7119-bab9-c0aa79eceb64
+    reviewed: d11483d121701aa42725b49602032c9d407f793f43184b564cafebeff690a891
+    unverified: "Guidance an agent reads and acts on; the skill text states it in references/writing-rules.md, read it there."
   - node: 01a13654-6e12-74a1-ad7f-e867c643a800
     reviewed: b85534bb4574f0047940f6ed191817b74b0f04e3b43840ab7bbd17be5c6e2eb3
     unverified: "Guidance an agent reads and acts on; the skill text states it in references/writing-rules.md, read it there."
@@ -27791,6 +27806,18 @@ links:
     unverified: "Guidance an agent reads and acts on; the skill text states it in references/writing-rules.md, read it there."
   - node: 01a154c3-02c1-74da-a483-d4badaf0dc62
     reviewed: 5b43cebb1fad3e53bc17ce7b891e2e2f6dde2025453f3c0ae957b2180ce85bf1
+    unverified: "Guidance an agent reads and acts on; the skill text states it in references/writing-rules.md, read it there."
+  - node: 01a28145-b928-701a-a21c-4380bcbcecf0
+    reviewed: 0bfbc7d9a5b8e2046737d36e9c6ab68d73bcc46a57ed90306d036d6984ed9470
+    unverified: "Guidance an agent reads and acts on; the skill text states it in references/writing-rules.md, read it there."
+  - node: 01a28145-b928-701a-a21c-4381c3b898e4
+    reviewed: 820b0fa5fbf41727b23221fd32bb7ecb64acbd49ed402537e589548f70605a09
+    unverified: "Guidance an agent reads and acts on; the skill text states it in references/writing-rules.md, read it there."
+  - node: 01a28145-b928-701a-a21c-43833db9f509
+    reviewed: 06c87565e65e1a38417e911e81ffbf16696ff445446f2999f8888cf2e5c531f0
+    unverified: "Guidance an agent reads and acts on; the skill text states it in references/writing-rules.md, read it there."
+  - node: 01a28145-b928-701a-a21c-4384bf324677
+    reviewed: 7ab980d2544684bf8e92d500b743c93bd2d01e1ef2e216a8e390006f20bfdb6d
     unverified: "Guidance an agent reads and acts on; the skill text states it in references/writing-rules.md, read it there."
   - node: 01a13654-6e12-74a1-ad7f-e86c305d4cd8
     reviewed: 3c23b14d2778b87b57908169ab210c5a0c18b5b86f46b847d7cb09f36152586e
@@ -27905,6 +27932,12 @@ links:
     unverified: "Guidance an agent reads and acts on; the skill text states it in references/writing-rules.md, read it there."
   - node: 01a154c3-02c1-74da-a483-d4c7ea980d18
     reviewed: cac5c9d84eeccc49fa2ff0d758a5cbbf92814a1163b48e2bafa7646afec15f0e
+    unverified: "Guidance an agent reads and acts on; the skill text states it in references/writing-rules.md, read it there."
+  - node: 01a28145-b928-701a-a21c-4385082d77e5
+    reviewed: cb571577fca8d1a0d9e79bade830b1056f5d3590e0f347edc4cc128b9bc765f3
+    unverified: "Guidance an agent reads and acts on; the skill text states it in references/writing-rules.md, read it there."
+  - node: 01a28145-b928-701a-a21c-438651125df0
+    reviewed: 62a4431719fb75159ec9996b1a66d6b10b54261779933d1335fb7c8579e955ad
     unverified: "Guidance an agent reads and acts on; the skill text states it in references/writing-rules.md, read it there."
   - node: 01a154c3-02c1-74da-a483-d4c81f3a6527
     reviewed: b4eb44105956b3adcb561759b251d0ff1d188394c8a4f38dd4eedbecc49ed3c6
@@ -29321,7 +29354,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/commands/mod.rs"
         name: "each_yard_command_prints_one_document_its_own_schema_holds"
-        body: 379c2d80ca03d40f4a9e961107ad9264dae59229a60d5c7866949cd810082248
+        body: 87e716f8abb13a0229c4056d8f7edb0aec0d73fd9e316f241e8c3361b4ace322
   - node: 01a17989-a8b9-74b1-9049-07443fdd010e
     reviewed: cb64361c8ed7d4ba1bd954c0cc5d7aab4b7c55d5609cb4e989cf4d1bc260b592
     tests:
@@ -31397,7 +31430,7 @@ links:
     tests:
       - file: "crates/yardlog/tests/assembly/refusals/required.rs"
         name: "a_block_that_serves_a_gate_with_blank_text_is_refused"
-        body: b79a824a9e92556a34a43fe1b041b55b9e47f6df7b92976e136dabc93fcb412e
+        body: 5b3ea1a3a9ff57cc9efad286ae16b09cbfcc5658433f7731ae71911374931af2
   - node: 01a278f2-4c35-7293-b39e-099a56eae9fd
     reviewed: 95dab0dbfac115a9f7e0acfa39011bc8e5b1b2c685cebbeb58b3a6cfeb92b188
     tests:
@@ -31920,73 +31953,271 @@ links:
       - file: "crates/yardlog/tests/assembly/gates.rs"
         name: "every_version_of_the_intent_is_kept_the_rejected_ones_included"
         body: 2f1896e54853dc914b6a64f0047bafd72f7e8bda82042c7c1522ec908f8d1f09
+  - node: 01a280cd-0240-77bd-b875-4b001401d4ed
+    reviewed: 808965adcc44f1c100eb571a2f0fe7537809a53459b003272938542949b7c82b
+    tests:
+      - file: "crates/yardlog/tests/assembly/documents/intent.rs"
+        name: "an_intent_holds_its_aims_with_their_reasons_what_it_keeps_and_what_it_leaves_out"
+        body: b6d474d5f9f671d7b2a66e2235a1c1ce7da8590a89295690e0c1c6f9fd177ed1
+  - node: 01a280cd-0240-77bd-b875-4b01ddc93a39
+    reviewed: 84fc76eea60cf76955f5cea6a6d3da3fa942925d6815bb3f2be37d4b79ecfa0c
+    tests:
+      - file: "crates/yardlog/tests/assembly/documents/intent.rs"
+        name: "an_intent_holds_its_aims_with_their_reasons_what_it_keeps_and_what_it_leaves_out"
+        body: b6d474d5f9f671d7b2a66e2235a1c1ce7da8590a89295690e0c1c6f9fd177ed1
+      - file: "crates/yardlog/tests/assembly/documents/intent.rs"
+        name: "an_intent_may_keep_nothing_and_leave_nothing_out"
+        body: ee7c49dfba9e9bbd041c4e938676be50db2d34ff4920095c3293d57f732ced2b
+  - node: 01a280cd-0240-77bd-b875-4b02ea272daa
+    reviewed: 304114d7db2b1e52c4bc647833756fbd4e1f06743a11fbc9301aaa92442e1d4a
+    tests:
+      - file: "crates/yardlog/tests/assembly/documents/intent.rs"
+        name: "an_intent_holds_its_aims_with_their_reasons_what_it_keeps_and_what_it_leaves_out"
+        body: b6d474d5f9f671d7b2a66e2235a1c1ce7da8590a89295690e0c1c6f9fd177ed1
+      - file: "crates/yardlog/tests/assembly/documents/intent.rs"
+        name: "an_intent_may_keep_nothing_and_leave_nothing_out"
+        body: ee7c49dfba9e9bbd041c4e938676be50db2d34ff4920095c3293d57f732ced2b
+  - node: 01a280cd-0240-77bd-b875-4b036873c967
+    reviewed: e61098e0c42674b781f46cba7e1aedd06c5f7b2f456d83e59527d2cc2fb1427c
+    tests:
+      - file: "crates/yardlog/tests/assembly/documents/intent.rs"
+        name: "the_points_of_an_intent_are_its_aims_and_then_what_it_keeps_numbered_from_one"
+        body: 73a45c1bbf848c0ef49463a38b7101ad489d9bf8cf33169b9ecb03a2586066b3
+  - node: 01a280cd-0240-77bd-b875-4b04aa24527e
+    reviewed: 293db22542bc7547d429a32e3c4fcaaf58e01e2e3a7c94d167c9a904d1f85d1b
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/answer.rs"
+        name: "a_read_gives_each_point_of_the_intent_by_its_number_and_what_it_leaves_out"
+        body: c7c047a9a5d68658909875a9fe5820c811f0b54633013c4450d32bf4762829ac
+  - node: 01a280cd-0240-77bd-b875-4b05e690eff5
+    reviewed: 4d81d98b03e4435eaee9d000f011fe3360e6370544dd7f1b3d1428562b51ba74
+    tests:
+      - file: "crates/yardlog/tests/assembly/documents/intent.rs"
+        name: "an_intent_written_again_keeps_each_field_it_leaves_out_and_clears_one_given_empty"
+        body: d193a78fd10472add86995556f8f1dc9a2fe604549ef76d3558553756c0305e7
+  - node: 01a280cd-0240-77bd-b875-4b067f4b5c29
+    reviewed: 4b3f48efadfa71c6540d4ed3e6ab698392a88c082f7de248021a1ae8f224c6d5
+    tests:
+      - file: "crates/yardlog/tests/assembly/documents/intent.rs"
+        name: "a_block_other_than_an_intent_written_with_an_intents_field_is_refused_naming_the_field"
+        body: 9b4f0dfb5d5bab1c2b0c8b0e3aae6f851244fa97bdc2ad754a3374d3a3fe8917
+  - node: 01a280cd-0240-77bd-b875-4b0811287a29
+    reviewed: a79607681ff77cf2d6547c219df9df74f2efdda1c437c79e0e0d581f05ec146c
+    tests:
+      - file: "crates/yardlog/tests/assembly/documents/intent.rs"
+        name: "an_intent_sent_with_an_aim_or_a_thing_left_out_without_its_reason_is_refused_naming_it"
+        body: 1cd9883ea01c6f8151c029925f75557141ca35fed9a172ac55360ac8631f6908
+  - node: 01a280cd-0240-77bd-b875-4b09434d87f3
+    reviewed: e53193e9d3f7373d8f0128dcb3f9563154163dc2b129e6c2b5aacbbf17021d82
+    tests:
+      - file: "crates/yardlog/tests/assembly/documents/intent.rs"
+        name: "an_intent_sent_with_no_aim_is_refused_and_its_draft_is_written"
+        body: 03e41af90d23f12bdcf21573cfbf8ae8a41d264da380d46f0322b93550102464
+  - node: 01a280cd-0240-77bd-b875-4b0a0135eaaf
+    reviewed: 95dab0dbfac115a9f7e0acfa39011bc8e5b1b2c685cebbeb58b3a6cfeb92b188
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/gates.rs"
+        name: "an_intent_sent_with_no_aim_or_an_aim_with_no_reason_is_refused_and_no_file_changes"
+        body: 8fca36e2f3bb29206d3a08acb477f9406d5458ccc857e8638f545b2de827c6c2
   - node: 01a23be7-429d-77c1-ae82-145a651e0ff4
     reviewed: 95dab0dbfac115a9f7e0acfa39011bc8e5b1b2c685cebbeb58b3a6cfeb92b188
     tests:
       - file: "crates/yardlog/tests/assembly/gates.rs"
         name: "rewriting_an_agreed_intent_while_the_assembly_is_past_order_is_refused_and_changes_nothing"
         body: d26df704aec9e1b47b2cb5e64d6b8435d039099d4b34e95f97bc9d66e3bc36b8
+  - node: 01a280cd-0240-77bd-b875-4b0b57a95589
+    reviewed: 3c1deb6a103d4902b4575f84f4712fc5db217a6e2af9776cfebe8b0f7c4be459
+    tests:
+      - file: "crates/yardlog/tests/assembly/documents/intent.rs"
+        name: "an_agreed_intent_is_rewritten_past_order_in_none_of_its_parts"
+        body: bf4b715e09a71af54b1b1df7434862b5a0f45c78286fbcd88d4fbe7c06c7b12b
   - node: 01a23be7-429d-77c1-ae82-148b4af12931
     reviewed: 053bb272d691aafad6d4e0a24daf45508b656cfecaf519aec564f8a7b4fcaff9
     tests:
-      - file: "crates/yardlog/tests/assembly/specify.rs"
+      - file: "crates/yardlog/tests/assembly/documents/specify.rs"
         name: "an_approval_serving_spec_approved_sent_with_no_view_of_the_state_root_is_refused_naming_it"
         body: a46b1d3e96c8e9f49c9fe28eafb2f4c9fd7e3a68f2fc02f96f122034e6c4cee1
-      - file: "crates/yardlog/tests/assembly/specify.rs"
+      - file: "crates/yardlog/tests/assembly/documents/specify.rs"
         name: "a_view_of_another_state_root_does_not_serve_and_an_approval_not_sent_is_written"
         body: 06f360e2c639b7f0cee11491e8c5d87ca8157cc1756d532d07ac04d0859c918d
-      - file: "crates/loft-cli/tests/yard/assembly/specify.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/specify/mod.rs"
         name: "an_approval_serving_spec_approved_with_no_view_of_the_state_root_is_refused_naming_the_view"
-        body: 95159c6cd8693a0faf322974ed3cf534421505934b18c34393939917d2c20f87
+        body: 961960245c9abaa05b8501b405714b49b00b92cbc51dfccf86c10f9215851846
   - node: 01a23be7-429d-77c1-ae82-148c50b58739
     reviewed: b62f0029fcf4421ecc11b0cdf5109baa00143a321657f87e7385533d97e9c10f
     tests:
-      - file: "crates/yardlog/tests/assembly/specify.rs"
+      - file: "crates/yardlog/tests/assembly/documents/specify.rs"
         name: "the_spec_diff_is_the_view_its_approved_version_followed_pinned_when_the_gate_passes"
         body: 42963671675802642242d9059648cca6b1ea0db28c2f71689779b574fd4267db
-      - file: "crates/loft-cli/tests/yard/assembly/specify.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/specify/mod.rs"
         name: "the_approved_view_is_pinned_and_build_reads_it_as_the_spec_diff_a_change_of_nothing_included"
         body: 86a08c8c7393e1348742fa51ef223bd4ad7596936816ca5e9e0f6e7221963528
   - node: 01a23be7-429d-77c1-ae82-148dc11b62e1
     reviewed: 5965d7d4c95279231fac86ccfb7da37c2e674e852dbf76366aa0cdb5082c5df4
     tests:
-      - file: "crates/loft-cli/tests/yard/assembly/specify.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/specify/mod.rs"
         name: "the_approved_view_is_pinned_and_build_reads_it_as_the_spec_diff_a_change_of_nothing_included"
         body: 86a08c8c7393e1348742fa51ef223bd4ad7596936816ca5e9e0f6e7221963528
+  - node: 01a280cd-0240-77bd-b875-4b0dd2dcf3fd
+    reviewed: bfd1178d2c946df2f912860d8979d4067341d78e8b00985e82bf07fa37d0d694
+    tests:
+      - file: "crates/yardlog/tests/assembly/documents/answer.rs"
+        name: "an_answer_names_the_nodes_that_meet_each_point_and_what_is_left_open_in_place_of_words"
+        body: f6bb94719dc58ff341ea60176185e2853043f01ac8cfdf1b50aa8941ec351f9a
+  - node: 01a280cd-0240-77bd-b875-4b0e0f058c18
+    reviewed: 1b304e0f59fe5bb42876bc1d816680be7a911cc6ebd2bbf092ad215053488c6b
+    tests:
+      - file: "crates/yardlog/tests/assembly/documents/beyond.rs"
+        name: "a_node_the_change_leaves_as_it_is_or_removes_meets_a_point_as_one_it_adds_does"
+        body: d3356963fab8553f0e9b6b2b7742d054503599fec8cd5eb5bf3df97fda0fa3fc
+  - node: 01a280cd-0240-77bd-b875-4b0fcee37980
+    reviewed: 5c711fca16214f520ca6cbf0f3fab282b7edecec378706053a089c5fa6231db9
+    tests:
+      - file: "crates/yardlog/tests/assembly/documents/answer.rs"
+        name: "an_answer_names_the_nodes_that_meet_each_point_and_what_is_left_open_in_place_of_words"
+        body: f6bb94719dc58ff341ea60176185e2853043f01ac8cfdf1b50aa8941ec351f9a
+  - node: 01a280cd-0240-77bd-b875-4b10d57027f0
+    reviewed: 99450725757e3ad9e0f70d1cc9d47aa9fc8a36ec4a01077351e93eed6185bcf5
+    tests:
+      - file: "crates/yardlog/tests/assembly/documents/answer.rs"
+        name: "an_answer_names_the_nodes_that_meet_each_point_and_what_is_left_open_in_place_of_words"
+        body: f6bb94719dc58ff341ea60176185e2853043f01ac8cfdf1b50aa8941ec351f9a
+      - file: "crates/yardlog/tests/assembly/documents/answer.rs"
+        name: "a_thing_left_open_without_its_reason_is_refused_naming_it"
+        body: 165702ca713aa652fc317eb83e5fb1820bdaa8c2491265a648f451b0010e007d
+  - node: 01a280cd-0240-77bd-b875-4b1131dead83
+    reviewed: e8ad5d432b11dc8afce41992c6154df490676bbdfe81580f811022ab44166f44
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/answer.rs"
+        name: "a_read_gives_each_node_the_answer_names_with_its_kind_its_label_and_its_name"
+        body: d0e88b491819a205dbbf6ae90a38c6363f8b5e07736e349185c9beca31e5a33c
+  - node: 01a280cd-0240-77bd-b875-4b12fa79ad79
+    reviewed: a5421fee784ed24b2b2f423011da7f99e7c3ae82483265fe97aba5fa4eb7f363
+    tests:
+      - file: "crates/yardlog/tests/assembly/documents/answer.rs"
+        name: "a_spec_diff_written_with_markdown_is_refused_where_the_agreed_intent_holds_aims"
+        body: cc2d447c989eb9762f1bd4ad98ebf7920698e94a904e16b469dfb9a29f15344d
+  - node: 01a280cd-0240-77bd-b875-4b1324a62d84
+    reviewed: 27f81f05f68c3ea62e123e4943b8700daaec63a22b6dc86cdbc55f169945db9b
+    tests:
+      - file: "crates/yardlog/tests/assembly/documents/answer.rs"
+        name: "a_spec_diff_holds_markdown_and_no_answer_where_the_agreed_intent_holds_no_aims"
+        body: d2d2e0eaac5df6c9d119a21548ce82fa1b3934ced05c2d7cf2d85d3bdf4bbafe
+  - node: 01a280cd-0240-77bd-b875-4b148ae6413a
+    reviewed: bd0e61c4e6b472924e90f13e15972ee7a66800913dae07fbf6d48018e86b16db
+    tests:
+      - file: "crates/yardlog/tests/assembly/documents/answer.rs"
+        name: "a_block_other_than_a_spec_diff_written_with_an_answer_is_refused_naming_the_field"
+        body: 582b02c3cc9387bfd4180cd321cc2ec357654d798eba64b89f66aad9f62be68f
+  - node: 01a280cd-0240-77bd-b875-4b160f861fc2
+    reviewed: 78b707b1aee3ed87a4150a47f1e1553eac88582ab3202d9a91f2148036147c9c
+    tests:
+      - file: "crates/yardlog/tests/assembly/documents/answer.rs"
+        name: "an_entry_whose_number_is_no_point_of_the_intent_is_refused_naming_the_number"
+        body: 8b691d84d8785674a424c6768a24cd23398dbfe7aea09b3a8603edcafd6d57be
+  - node: 01a280cd-0240-77bd-b875-4b17a8b7e771
+    reviewed: 7a23d05109b99a1752141e13aa2a3e82768aeb903d8e57a8569995d57ef4eea0
+    tests:
+      - file: "crates/yardlog/tests/assembly/documents/answer.rs"
+        name: "an_entry_that_names_no_node_is_refused_where_it_does_not_say_why"
+        body: 691d0c75ea89e2285a79909686833967a6ca547e479893386581a0db466ddd91
+  - node: 01a280cd-0240-77bd-b875-4b180fca450d
+    reviewed: 9343edf07c56f361040074360a1aa5377f11a81d0885dbebd11cfd97dcd38035
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/answer.rs"
+        name: "an_answer_naming_a_node_that_neither_the_tree_nor_the_base_holds_is_refused_naming_its_key"
+        body: 8c63ddf8967cba59abe29ff21fc223f2b85e459b82caac6ed81f0bf229db6cc7
+  - node: 01a280cd-0240-77bd-b875-4b19cc6632bb
+    reviewed: b3b9dc09399f8c20e94450f73cf61cdffc67b3d28ba2752fe5be45d599c6abe8
+    tests:
+      - file: "crates/yardlog/tests/assembly/documents/answer.rs"
+        name: "a_point_left_out_or_answered_twice_is_refused_naming_it_and_its_draft_is_written"
+        body: 849576bc15fb4b0e52115b48824d4f7d015d14c23887a48c7c5165b671d2c6f6
+  - node: 01a280cd-0240-77bd-b875-4b1af1f142cf
+    reviewed: 95dab0dbfac115a9f7e0acfa39011bc8e5b1b2c685cebbeb58b3a6cfeb92b188
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/answer.rs"
+        name: "an_answer_that_leaves_out_a_point_is_refused_and_no_file_changes"
+        body: d43c0d322e0d47684171330d22d85076b27294dd3c2de6c410621f9d27f5c530
+  - node: 01a280cd-0240-77bd-b875-4b1c8689879f
+    reviewed: f6f515507665ce47d485bbf4b626650e81dda9918fced2ddbe23a1aa5af16a14
+    tests:
+      - file: "crates/yardlog/tests/assembly/documents/beyond.rs"
+        name: "a_node_beneath_one_that_meets_a_point_or_that_a_decision_bears_on_counts_with_it"
+        body: 51a675fa152542c00f4ab11fa78e4abde641a4bc9d37461f204b00cc6c71e2bc
+  - node: 01a280cd-0240-77bd-b875-4b1d05476cc9
+    reviewed: 73d56b173fae66e326507ccdbe04234981c6457dfd121bd71b4c756b83c26cf6
+    tests:
+      - file: "crates/yardlog/tests/assembly/documents/beyond.rs"
+        name: "a_node_whose_changed_nodes_beneath_it_each_count_needs_no_entry_of_its_own"
+        body: a6d4a9e866e54ed2287df4de0154be2bd7a8a94f7b477bdd065181b769701df0
+  - node: 01a280cd-0240-77bd-b875-4b1e9a32ef7d
+    reviewed: c97c6152122d5197553cc43c072f66e75d67590b919f1b7c9158757535d85499
+    tests:
+      - file: "crates/yardlog/tests/assembly/documents/beyond.rs"
+        name: "a_node_beneath_one_that_meets_a_point_or_that_a_decision_bears_on_counts_with_it"
+        body: 51a675fa152542c00f4ab11fa78e4abde641a4bc9d37461f204b00cc6c71e2bc
+  - node: 01a280cd-0240-77bd-b875-4b1f5eba466c
+    reviewed: 95dab0dbfac115a9f7e0acfa39011bc8e5b1b2c685cebbeb58b3a6cfeb92b188
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/answer.rs"
+        name: "a_node_the_change_removes_is_refused_until_the_answer_or_a_decision_names_it"
+        body: 53d0b48ae6f6a1177940ffe06a66803d46df3bf6ab9879f1e95d59078ecbc2ed
   - node: 01a23be7-429d-77c1-ae82-148f5be5d2f2
     reviewed: d0a7e3c652a401ef829656ce6f61ae6d0800af76fe4ce0b7423d199af52726d6
     tests:
-      - file: "crates/loft-cli/tests/yard/assembly/specify.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/specify/mod.rs"
         name: "the_spec_diff_gives_its_counts_and_its_blast_radius_apart_from_what_it_adds"
         body: 021ea5c72e3c85e08a6f73b50d5dd886876e80e370c7dab6c0ce159a804503b3
   - node: 01a23be7-429d-77c1-ae82-1490265806e8
     reviewed: 071d92bc7f0cffdbe70a94c073d9725478e74f87001be5872c873a1431dda658
     tests:
-      - file: "crates/loft-cli/src/yard/page/render_spec_diff.rs"
+      - file: "crates/loft-cli/src/yard/page/render_spec_diff/mod.rs"
         name: "a_decision_the_spec_diff_supersedes_is_listed_with_the_decision_that_supersedes_it"
         body: 5c9edfdd60e483bfbed4ad081b9b8bd3deba0865005d5e0557df96b2d540b2fe
   - node: 01a23be7-429d-77c1-ae82-1491bc86ff01
     reviewed: eb50eca1a520ad0607dc9b6a9b00c1e7100b8e09a6f6c8ef40bb762d40a7d451
     tests:
-      - file: "crates/loft-cli/src/yard/page/render_spec_diff.rs"
+      - file: "crates/loft-cli/src/yard/page/render_spec_diff/mod.rs"
         name: "a_decision_the_spec_diff_retires_is_listed_as_retired_and_one_retired_before_is_not"
         body: 24e21fec780a7fa93ee5e1304b06a1c977fc2e0a2bab960a3a371eba6084b039
-      - file: "crates/loft-cli/tests/yard/assembly/specify.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/specify/mod.rs"
         name: "the_spec_diff_gives_its_counts_and_its_blast_radius_apart_from_what_it_adds"
         body: 021ea5c72e3c85e08a6f73b50d5dd886876e80e370c7dab6c0ce159a804503b3
   - node: 01a23be7-429d-77c1-ae82-14928be5ed9d
     reviewed: eb9f49baebd4f034187d07da7480b89b6ef774d052e66eaca0d691f123d4182b
     tests:
-      - file: "crates/loft-cli/tests/yard/assembly/specify.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/specify/mod.rs"
         name: "the_spec_diff_gives_its_counts_and_its_blast_radius_apart_from_what_it_adds"
         body: 021ea5c72e3c85e08a6f73b50d5dd886876e80e370c7dab6c0ce159a804503b3
+  - node: 01a280cd-0240-77bd-b875-4b21469ad0bc
+    reviewed: 54fca001a09739b0e2a678124656ec1da7d7e82a714cfe492b18fd7c6f9e50d0
+    tests:
+      - file: "crates/yardlog/tests/assembly/documents/beyond.rs"
+        name: "the_nodes_beyond_the_intent_are_given_with_the_decisions_that_bear_on_them"
+        body: f28bb6f02403d0e39ed8c4c6232e2269a009c3b0d56ce81b0bb5e6c3106a33ed
+      - file: "crates/loft-cli/tests/yard/assembly/specify/answer.rs"
+        name: "a_read_gives_the_answer_the_intent_it_answers_and_the_nodes_beyond_the_intent"
+        body: caa957d96f66c1c6541c889e00c790a5530f3295c13b9e082fa4f98423ae463d
+  - node: 01a280cd-0240-77bd-b875-4b2218fb5ac5
+    reviewed: 24a3e65eba8579e6131bea3228621238ba4ddcf4a61c78f1a286deeec24c956e
+    tests:
+      - file: "crates/yardlog/tests/assembly/documents/beyond.rs"
+        name: "a_node_above_one_that_meets_a_point_is_not_beyond_the_intent"
+        body: c88ebd9db0b8400a7d1e3bcfc1df0d44b4cb9373483a94ae8cac71b848637ef0
+  - node: 01a280cd-0240-77bd-b875-4b238e8413fe
+    reviewed: 336787168ec7a695be6b923e4d8c5971a8d465ddfe5c406476421da6cd1538f9
+    tests:
+      - file: "crates/yardlog/tests/assembly/documents/beyond.rs"
+        name: "a_spec_diff_with_no_answer_gives_no_nodes_beyond_the_intent"
+        body: 9260597d4f398066e4f37768c162a2c2030b5fa3042675a54e025d91aab2b18f
   - node: 01a23be7-429d-77c1-ae82-1494dc3fea5f
     reviewed: d6e69fbe84aa7162cdb9d58aa2ab3ab2408a6aaff92248c8c36b9f7bf8853511
     tests:
       - file: "crates/yardlog/tests/assembly/guards.rs"
         name: "an_edit_under_spec_at_order_is_refused_naming_the_station_and_the_way_back_to_specify"
         body: d7b20e7faeade21f59eebcd10d357f05edfc55eba3c59fbb3be8305cd5a8387c
-      - file: "crates/loft-cli/tests/yard/assembly/specify.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/specify/mod.rs"
         name: "an_edit_under_spec_at_order_is_denied_naming_the_station_even_where_the_guards_only_record"
         body: 0003fa6feba29d23c4035ffb82814792c0830d58768e7f1cdbefe8b416f72215
   - node: 01a23be7-429d-77c1-ae82-1495b038d5f9
@@ -31995,7 +32226,7 @@ links:
       - file: "crates/yardlog/tests/assembly/guards.rs"
         name: "an_edit_under_spec_at_build_qa_or_ship_is_refused_in_every_mode"
         body: a2c9a6c7f56c470c27628f0077ab285f2ddb3938f592b6f4c77ffb27b6be103c
-      - file: "crates/loft-cli/tests/yard/assembly/specify.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/specify/mod.rs"
         name: "an_edit_under_spec_at_specify_is_let_through_and_one_at_build_is_denied"
         body: dc69515a7c2e0c6ab49905e0b81d41f9dd7a03aa42cc678e97a2f0740be3e164
   - node: 01a23be7-429d-77c1-ae82-14962319b419
@@ -32010,7 +32241,7 @@ links:
       - file: "crates/yardlog/tests/assembly/guards.rs"
         name: "an_edit_under_spec_at_specify_is_held_only_to_the_rules_of_the_agent_s_mode"
         body: ffff2ce586a3d25e5e06806c86f82b53dee1346482e415e6b2c96ef2aa2d8ec7
-      - file: "crates/loft-cli/tests/yard/assembly/specify.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/specify/mod.rs"
         name: "an_edit_under_spec_at_specify_is_let_through_and_one_at_build_is_denied"
         body: dc69515a7c2e0c6ab49905e0b81d41f9dd7a03aa42cc678e97a2f0740be3e164
   - node: 01a23be7-429e-70cb-86c3-8b1bed97787b
@@ -32025,24 +32256,24 @@ links:
       - file: "crates/yardlog/tests/assembly/guards.rs"
         name: "the_rule_refuses_whatever_level_the_repository_chose_where_a_soft_rule_does_not"
         body: 996de97eaede99f6492455e1481a4695246cc82a82285893b196817f3a73f909
-      - file: "crates/loft-cli/tests/yard/assembly/specify.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/specify/mod.rs"
         name: "an_edit_under_spec_at_order_is_denied_naming_the_station_even_where_the_guards_only_record"
         body: 0003fa6feba29d23c4035ffb82814792c0830d58768e7f1cdbefe8b416f72215
   - node: 01a23be7-429e-70cb-86c3-8b1ea820db0a
     reviewed: 0799b8ea849b99efc1cafea6aaf950180e0b1f47f97438a0c486a834b04aa1d4
     tests:
-      - file: "crates/yardlog/tests/assembly/specify.rs"
+      - file: "crates/yardlog/tests/assembly/documents/specify.rs"
         name: "the_spec_diff_is_the_view_its_approved_version_followed_pinned_when_the_gate_passes"
         body: 42963671675802642242d9059648cca6b1ea0db28c2f71689779b574fd4267db
-      - file: "crates/loft-cli/tests/yard/assembly/specify.rs"
+      - file: "crates/loft-cli/tests/yard/assembly/specify/mod.rs"
         name: "the_approved_view_is_pinned_and_build_reads_it_as_the_spec_diff_a_change_of_nothing_included"
         body: 86a08c8c7393e1348742fa51ef223bd4ad7596936816ca5e9e0f6e7221963528
   - node: 01a23be7-429e-70cb-86c3-8b1f108b4e2f
     reviewed: 02c516069da64d58520ed4deff2c257f286a3eac5fb722def1e08a716784f2a9
     tests:
-      - file: "crates/yardlog/tests/assembly/specify.rs"
+      - file: "crates/yardlog/tests/assembly/documents/specify.rs"
         name: "a_cycle_of_specify_sent_back_to_ends_with_a_new_spec_diff_approved_and_pinned_in_its_turn"
-        body: 1ecc14da3cd880df061adab680d04e73d9dbb0a7556fbc1262644eebb4badf11
+        body: 54a2804d98e944d895903890b2928aa7dcc33224e86a1cc8ac28899d5ee460c4
   - node: 01a27d4d-a8b0-754c-a82e-f11aeb992003
     reviewed: c497c486ef2ad1db7294760077427c73f9e73e430b404e09e12bd45bd9cc2db8
     tests:
@@ -32515,11 +32746,11 @@ links:
         name: "at_order_the_brief_names_the_assembly_its_station_and_cycle_and_sends_the_agent_to_yard_log"
         body: f25c2228c28d53a72ec070d1aa7926340e932b765cfe6f90862ddc1c77a8d32a
   - node: 01a24043-6b89-71c6-bc34-9e4b60274fb7
-    reviewed: 730119e0b867ebfc5682869e1297457f6062f1eb0fe8aa8e56c1c9bd57617733
+    reviewed: c7a6644bfabc9c10d7579fe2016523422f03ce1f6418a7cfcfe671b74bb450cf
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/station_briefs.rs"
         name: "at_specify_the_brief_gives_the_intent_as_the_person_agreed_it"
-        body: 9edb0d787c26de56256a707f0ac1aac73f8fe55fa6e694f55664ca61d65f56b3
+        body: 5f5c6c17a84d3da5f96d82e8217ea60f2614c1f6e9274fb7d234251bdd935966
   - node: 01a24043-6b89-71c6-bc34-9e4cc3b79034
     reviewed: 0369a2d22b2cba7ddd717508a02e19100a1340707afa8fcb8286fb7fcc7b03b7
     tests:
@@ -32533,11 +32764,11 @@ links:
         name: "at_qa_the_brief_gives_the_spec_diff_build_s_done_tasks_with_their_commits_and_the_checks"
         body: ede877d5f72c189904acbac306c2066cf7c23bf5b2f49e2ae1318b214b390846
   - node: 01a24f6a-e303-72f9-9f43-a87b659a7a20
-    reviewed: 2eb537f4e8409f1027552eb99c6706725614310b46de2a9da561a0344b56b61c
+    reviewed: 33220328206a6b20f2bd3089d2161f043e515d8dea6cc45a7fb1dfcbc3bcc6f8
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/station_briefs.rs"
         name: "at_build_and_qa_a_spec_diff_that_changes_nothing_gives_the_approval_naming_what_the_work_builds_on"
-        body: 4ddbe14d3d8015efadad6353c333027fce8c9f6c5385156de2449f155696c93f
+        body: 4659ba37693a63e322c7d179ee27c110ff88da5936426379c48564f92093f41e
       - file: "crates/loft-cli/tests/yard/assembly/station_briefs.rs"
         name: "a_spec_diff_that_changes_something_gives_no_approval_text_in_the_brief"
         body: 38ac2a9107ee1d77bf5b2e50fdd484d907f829d9cddf9217ca47ee3a32254996
@@ -32914,11 +33145,14 @@ links:
         name: "a_decision_written_again_may_leave_out_the_nodes_it_bears_on_which_it_keeps"
         body: 5069081f7b211915fccceeb96c083729ddd9b20e0443f06097663d6b6724096c
   - node: 01a23be9-04b6-7011-83c3-f7e5e52b3b1d
-    reviewed: 8109f3b4a2a0cf247b1e7efd66d96a4094abfb003c788fa9d4ecf17d2c87dd9f
+    reviewed: d9f745a38ae327e6364be67302d7a18385a460a873a7d5c83b0d49ecd5de5514
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/records.rs"
         name: "a_decision_naming_a_node_the_tree_does_not_hold_is_refused_naming_the_key"
         body: 7e29385c4ec044367851dd3675bd5717a791b5ba4f0a8aca99ef39a859626469
+      - file: "crates/loft-cli/tests/yard/assembly/specify/answer.rs"
+        name: "a_decision_naming_a_node_that_neither_the_tree_nor_the_base_holds_is_refused_naming_its_key"
+        body: 23a195b1832994b804c9bf0b4c6a7c76f79386ef21536804b48652d24d4ebb01
   - node: 01a23be9-04b6-7011-83c3-f7e79e394c52
     reviewed: 9fed48e28a7e850baec8a1dbf12b34dcbb0be3dbb800085e9d3e7297956a12e6
     tests:
@@ -33041,19 +33275,19 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/records.rs"
         name: "the_figures_give_each_return_and_each_approved_spec_diff_with_what_it_grew_by"
-        body: c73997ef79c4742dfdbabdb11a52fbf692f9c0bc1fdffa3462622ef874cc5ec5
+        body: 83dc2eacb496898dd2fffbd4b6e0bf3628aca3a08cb635a00a14d87f04f1cfd5
   - node: 01a23be9-04b6-7011-83c3-f7862b73a268
     reviewed: 9bd700448bfd177e1fd5b85a049b8e20568cd9b9744982023596a8f840109a2c
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/records.rs"
         name: "the_figures_give_each_return_and_each_approved_spec_diff_with_what_it_grew_by"
-        body: c73997ef79c4742dfdbabdb11a52fbf692f9c0bc1fdffa3462622ef874cc5ec5
+        body: 83dc2eacb496898dd2fffbd4b6e0bf3628aca3a08cb635a00a14d87f04f1cfd5
   - node: 01a23be9-04b6-7011-83c3-f7872d610bba
     reviewed: 2735acfe03d389b7d050e1736608ddbfc7e92bbabe85943a627277921fbf017e
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/records.rs"
         name: "the_figures_give_each_return_and_each_approved_spec_diff_with_what_it_grew_by"
-        body: c73997ef79c4742dfdbabdb11a52fbf692f9c0bc1fdffa3462622ef874cc5ec5
+        body: 83dc2eacb496898dd2fffbd4b6e0bf3628aca3a08cb635a00a14d87f04f1cfd5
   - node: 01a23be9-04b6-7011-83c3-f7d2ce0ebc2d
     reviewed: bbbc09daa83e857c3abcdb1aa0dcfabf19aa6db659522e4f82c3d2d41a1ea528
     tests:
@@ -41689,7 +41923,7 @@ links:
         name: "an intent sent and not decided waits on the person's approval, with when it was sent and the control to approve or reject it"
         body: a115fae06c2ec4d89c4edb40ad4ea73be2da819908945dd869aae9aae2d5114d
   - node: 01a2377e-15f0-72f6-894d-85be514dfb2b
-    reviewed: fd0e9c98aeebb3ad416cfe5b5e324ee83e4cc3999e4f8e1cea7f89adb7c831a2
+    reviewed: 89035b787d82a9b73782ca457734a21091ec01d3526c8ccbe9ba4958da5361c8
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "an agreed intent reads as agreed, with when and who agreed it, and opens to its title and its first part, the part after it fading out"
@@ -41697,6 +41931,21 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "the intent and the spec diff stand above every station's record"
         body: 6e4782606773443595ddcb832d641d55f1ea39263927215127a14b9e93bda2df
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/answered.test.js"
+        name: "an agreed intent opens to its title and the first part of its words, and folds away its aims, what stays and what is left out"
+        body: 9ab67a3261c3c916d1a1adceb22fa1a2f54eb47fdd9ef7c9d79284a3866f077a
+  - node: 01a280cd-0241-713d-a3ae-cdbd15300c06
+    reviewed: b6aff7e5003b07fd7f6d7873f13421c3a698894ea95b01e19dfeb96e869dba54
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/answered.test.js"
+        name: "an agreed intent opens to its title and the first part of its words, and folds away its aims, what stays and what is left out"
+        body: 9ab67a3261c3c916d1a1adceb22fa1a2f54eb47fdd9ef7c9d79284a3866f077a
+  - node: 01a280cd-0241-713d-a3ae-cdbe56b1b90c
+    reviewed: 1a94eadb43949032cb2c56821fef50d1d89e3ae0584f0d09d986b953af6757d4
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/answered.test.js"
+        name: "an agreed intent opens to its title and the first part of its words, and folds away its aims, what stays and what is left out"
+        body: 9ab67a3261c3c916d1a1adceb22fa1a2f54eb47fdd9ef7c9d79284a3866f077a
   - node: 01a2377e-15f0-72f6-894d-85bfbcd6141e
     reviewed: 38f001378b9782f4bb01591a275151c3a90256becf4df0c5688f4f3347f0091a
     tests:
@@ -41704,7 +41953,7 @@ links:
         name: "each earlier version of the intent is offered after it, with its outcome, who decided it and when"
         body: 64828d4c6808162e87ceab11e9b78ec5f6dc796d233409396a29fdda08739e87
   - node: 01a273c2-c8a8-77df-a664-cb8fe784d1e6
-    reviewed: 9f39618b1e3083b1817f9291c07d7e0d648a4d9887d706c8759ff40d4c1f21fb
+    reviewed: baff2b7a9e9ae2fac8420cba0d586d31587a6450946faccafa200b2147bada9d
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "the spec diff opens to the words the agent sent it with, the base revision and commit it is compared with, and no count of its changes"
@@ -41712,6 +41961,9 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "the spec diff gives the note the agent wrote on its view beneath what it is compared with"
         body: 6b402d2880922dc2e83a8d8948ebe188b283e6e29ca2f9bab35ec3d1f12a828a
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/answered.test.js"
+        name: "a spec diff with an answer opens to its title and what it is compared with, and one with words has no such panel"
+        body: 92a19c98a7f5f7eba21edb8c5377f4fdc31d5cc4b277bd4eb93c53520a2be63e
   - node: 01a2377e-15f0-72f6-894d-85c1939a0033
     reviewed: 704d534d4bcf38bce6c222af403b273b6b239bcf6454e75104056a2c6bd1de88
     tests:
@@ -41785,7 +42037,7 @@ links:
         name: "each approved Feature touched gives the numbers of its criteria and a bar of them, one that only gains criteria included and a new one left to the scope"
         body: 7ed3baeb15135c402fddb358aa6c1d715e5309f3f8289e4bff26051dc9f8e92c
   - node: 01a2807a-79a3-7166-8d66-8485042a5098
-    reviewed: faf8992da94a2ce83cb25596c954348d686d174fe0e788de80c15b1269b846d1
+    reviewed: d9921e72aefb3d47fd5aee161534061c670a1eb6232880a9965c793e676830aa
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/impact.test.js"
         name: "a Component of a touched Feature is given where other Features share it, with them behind a control that the page keeps open"
@@ -41797,7 +42049,7 @@ links:
         name: "each accepted decision on what the change touches is given with what it decided on"
         body: 73a612b68c2ab7a9fcf5702c6c6ea438f60bea35e748f12d0f24f89a120956b2
   - node: 01a2807a-79a3-7166-8d66-8487db938022
-    reviewed: 99ee4a51532f4a98167ad30d974e021cb70c1d8e10ad383b6d546bcd7e3b4903
+    reviewed: d1a6015c1473b8109b45ba1d034cb2296593041d3fa3b871c6a193161322233f
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/impact.test.js"
         name: "the tests linked to each criterion the change alters are given with their files, and a criterion with none says so"
@@ -41821,7 +42073,7 @@ links:
         name: "a decided intent or spec diff shows a header line of its title, its state, when and who decided it, then the control that shows the whole of it, above its opening alone, fading out"
         body: 6b44149713db33c8dad6505b5de5ccd95ec9351c96a235c7e52131505ac2b6f5
   - node: 01a28015-a9f5-7433-8dbe-df6a4c7e4e55
-    reviewed: aa2caa64ec66799c4f794ae6291ce0f2eed4174018a1333e37bcac8f2b3baeec
+    reviewed: 88bbba14bfdfc79e099935cdfe17768248a984169ed77b9eb4938b2e7b743f9a
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "the parts of the specification are panels, each headed by its title"
@@ -41830,7 +42082,7 @@ links:
         name: "the diagram stands in a closed fold beneath the list only where a Component or an Interface changes, and choosing a box of it leads to its row"
         body: 0870b587d6d6962f88cc04aef6399c054a7f7f8b4dfdd8682c7301baa8ad496a
   - node: 01a2804c-40ec-7097-b8db-b70921a1566c
-    reviewed: 3e537991aafc66230dfe5e5b70b73ad1d735d69f7f13098cd92eb5c43f27be66
+    reviewed: 8181882fefa9039f1fec9f51fe8b4dc35e011e890aa1c1d1f48d58b8281b70b5
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "the spec diff opens to the words the agent sent it with, the base revision and commit it is compared with, and no count of its changes"
@@ -41862,6 +42114,99 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "an earlier version the agent withdrew before the person decided it says so, and one sent again after that does not"
         body: b1f27df3f22925610d605dadb7aa50bf4df50bb60b742e484e3a40c036f76d51
+  - node: 01a280cd-0241-713d-a3ae-cdc085ffa2a4
+    reviewed: be77864ae16888b20a794f86479f910970ff5e86b61da43af3f628e6a21bee66
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/answered.test.js"
+        name: "the answer is the first panel of the spec diff, and gives each aim by its number with its reason beside the nodes that meet it"
+        body: b8f8be0de2522fedb8a0e8889920b42003ee2dba4bb6ba48c2e95ddf170a0ead
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/answered.test.js"
+        name: "what the intent keeps stands under What stays with its numbers"
+        body: a21771e0319aabb9ae8bbcb0457d1020c1060238bdda98f63601a6baa710b2f4
+  - node: 01a280cd-0241-713d-a3ae-cdc1385e8be6
+    reviewed: 4670834a768b39f00f942bc0150c6758ce7b79335b0e5a33083c1c9633b33041
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/answered.test.js"
+        name: "the points are those of the intent agreed when the spec diff was sent, though another version came since"
+        body: c760f477d79873205664615f4ca88c84a321468ad3f35bdc23dc08603d414f73
+      - file: "crates/loft-cli/tests/yard/assembly/specify/answer.rs"
+        name: "a_spec_diff_answers_the_intent_that_was_agreed_when_it_was_sent"
+        body: 8e9c52a6da8d0ad4456590aba833e1daae6627ee23465e9cfbbdea907cd6d0a4
+  - node: 01a280cd-0241-713d-a3ae-cdc234754ede
+    reviewed: fb08cf0cffe5ed7a542495ea0b0643cfa00ebc1ecd984a660a6f509cd7dc2346
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/answered.test.js"
+        name: "a node the change removes is marked and struck through, one it changes is marked, and a new one carries no mark"
+        body: 8ece4dab0b3bde6c089f35eb224491bac33b6c6117ed42814310bb8f647570db
+  - node: 01a280cd-0241-713d-a3ae-cdc3dd16eae2
+    reviewed: 51b3ef1b4c2618690b6aa6e165c30bf1a0eae4cec148bd4c98ecdfb7fe23a0a4
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/answered.test.js"
+        name: "a Requirement gives the number of its criteria, and one that is not new how the change alters them"
+        body: 8fe0772d1a2d8e6309bfdd367b1decaec70c46d3f3e8540f963807b5ba04cb98
+  - node: 01a280cd-0241-713d-a3ae-cdc4a87575a2
+    reviewed: 18533371f6a04eec091052b91408726298cce9255dc78c3a82e9db32279aa076
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/answered.test.js"
+        name: "the nodes the change leaves as they are fold behind their number until the person opens them"
+        body: 19c00d56dc5d0b78140b981c21c6b9278e388c1480e212d3251dfca88eb0ceea
+  - node: 01a280cd-0241-713d-a3ae-cdc50129e4fe
+    reviewed: 3765f66f0c32f75422f8863f55c91e69f418f95767e5b34d6a62c1fdebcaff80
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/answered.test.js"
+        name: "how the nodes meet a point stands beneath them, and alone where none meets it"
+        body: df4bed5ab3a580a2063dafd147c9154fb12cc22686d7e0c5e8ff2fc6099362b0
+  - node: 01a280cd-0241-713d-a3ae-cdc69d3a5dc5
+    reviewed: f5647fee422d86156b5b2412735acbf2a79b521ee92956d4aabf2b2f3fa4a1cb
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/answered.test.js"
+        name: "a node beyond the intent stands beside the first sentence of its decision, its number and who took it"
+        body: 148dd4259cadf433c32707713f7f866640d7933eee31d7111e66f8be361f0968
+  - node: 01a280cd-0241-713d-a3ae-cdc766f462bb
+    reviewed: f66841d70add0ee73a84007db8a2b7883e3197438b84589ed6fb6d359642358a
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/answered.test.js"
+        name: "a node beyond the intent stands beside the first sentence of its decision, its number and who took it"
+        body: 148dd4259cadf433c32707713f7f866640d7933eee31d7111e66f8be361f0968
+  - node: 01a280cd-0241-713d-a3ae-cdc8da84be1f
+    reviewed: 140cac56917d524da5fc299710a53bc05db9947099032ab163964e047ff7426a
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/answered.test.js"
+        name: "each thing left open stands beside its reason, and the header counts each part that holds anything"
+        body: 722cf91c6f126f0a90c0d4c8469c10d2a335a084b6d4aa1dc94551333ce0a89e
+  - node: 01a280cd-0241-713d-a3ae-cdc9253874ab
+    reviewed: d37bc458c2bb639af7affc25bc18874b86cd33bff40aeb346ec62cc2dcf03613
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/answered.test.js"
+        name: "each thing left open stands beside its reason, and the header counts each part that holds anything"
+        body: 722cf91c6f126f0a90c0d4c8469c10d2a335a084b6d4aa1dc94551333ce0a89e
+  - node: 01a280cd-0241-713d-a3ae-cdcaa6df92a7
+    reviewed: 97e603b2286737d7a0f9489467e32de7cf796cf0e31cc9b840fdac3d5b79a273
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/answered.test.js"
+        name: "choosing a node of the answer leads to its row in the Scope"
+        body: 769bf1049a52cbd213cef5a84e173d98fba76a4aeffafc5e01e9e690c1b3959e
+  - node: 01a280cd-0241-713d-a3ae-cdcb374c0175
+    reviewed: 4437fd895467fc30e1226af231c4b39ce2bfc99d6e020c8758e484b89be2acb9
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/answered.test.js"
+        name: "the answer is the first panel of the spec diff, and gives each aim by its number with its reason beside the nodes that meet it"
+        body: b8f8be0de2522fedb8a0e8889920b42003ee2dba4bb6ba48c2e95ddf170a0ead
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/answered.test.js"
+        name: "each thing left open stands beside its reason, and the header counts each part that holds anything"
+        body: 722cf91c6f126f0a90c0d4c8469c10d2a335a084b6d4aa1dc94551333ce0a89e
+  - node: 01a280cd-0241-713d-a3ae-cdcc12cc5f7c
+    reviewed: 146b8f1ee76c8e0f185ee5b999f23bf50a8590732722de7d8ba50624cd44914a
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/browser/assembly.spec.js"
+        name: "each point of the answer stands beside the nodes that meet it, and above them across the width of a phone"
+        body: 4a523b537d30fab029cc1c8906f29224cc8bbd3b41a5d56b8608ca2cf52f8ce6
+  - node: 01a280cd-0241-713d-a3ae-cdcdae3e62aa
+    reviewed: ccab6809e56fab43503053382fd33b80b5c014c440bb1120e1417cdbb1353f0a
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/assembly/answered.test.js"
+        name: "a spec diff with an answer opens to its title and what it is compared with, and one with words has no such panel"
+        body: 92a19c98a7f5f7eba21edb8c5377f4fdc31d5cc4b277bd4eb93c53520a2be63e
   - node: 01a23bef-c2ad-71e0-9353-cd49b07b1475
     reviewed: a443c05c2b2e1c8db02343caa2fb743557666f966445da499382a4d0192991a7
     tests:
@@ -42307,7 +42652,7 @@ links:
         name: "the intent stands agreed above the record with its rejected version, and the spec diff waits whole with the bar that approves it in place, in no panel"
         body: a25391918dc08a5f933a81e250e20df38d5b442876a7af288575576e9329ce86
   - node: 01a23fe0-e125-71dd-b745-a67cdb12ee54
-    reviewed: 31cbb29fa0a51a0e97776b27d6b1c48f4f185b6ed09af1a6bca5e0aac60aa2ca
+    reviewed: e1220f04ec155739c0326d2085aa9b5ffe4e5863f348ccbe8f2aa9ca040004a6
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/assembly/records.test.js"
         name: "a decided intent or spec diff shows a header line of its title, its state, when and who decided it, then the control that shows the whole of it, above its opening alone, fading out"
@@ -43459,7 +43804,7 @@ links:
         name: "a_spec_change_view_s_diff_gives_the_same_words_before_and_after_where_only_tags_changed"
         body: cfec5f19350240842808f362b38b342249c155529bf66cd3dbc7ac768adfb7ce
   - node: 01a2807a-79a2-7584-be86-14a5df529597
-    reviewed: 905ed20e2f1761ad0327cf3f9fb68033c34bf5513ba193405ec53c05c43a584d
+    reviewed: cce928dc9772a951fb070fd90fee78f4cf3d7db221ad5c9477b1e959dd48c57f
     tests:
       - file: "crates/loft-cli/tests/yard/views/impact.rs"
         name: "a_spec_change_view_records_each_feature_it_touches_with_the_criteria_it_held_and_those_changed"
@@ -43477,7 +43822,7 @@ links:
         name: "a_spec_change_view_records_a_changed_component_with_the_features_that_realize_it"
         body: 255a3fc01b443337faea6ae535d2b38734dab46b6bca78c2974ed67e4d1a141a
   - node: 01a2807a-79a2-7584-be86-14a725a9b38f
-    reviewed: fe3c1acd03873e0adbe31b520b1afe8e9610b0913c016a94f2247b96545eb27e
+    reviewed: 91cced5914f8160e412a9a08164c23606e9d1b54c038f62c55655acec07d447f
     tests:
       - file: "crates/loft-cli/tests/yard/views/impact.rs"
         name: "a_spec_change_view_records_the_accepted_decisions_on_what_it_touches_and_no_other"
@@ -49341,6 +49686,15 @@ links:
       - file: "plugins/claude/loft/tests/pane/yard-pane.test.tsx"
         name: "what waits on the person shows its questions with their options, and its approvals with their Markdown"
         body: 2ff769f29f2e921162ec26bea64d155d7eb639842edb7b7388ce71ffc9494101
+  - node: 01a280cd-0240-77bd-b875-4b2422bd7d27
+    reviewed: ac81ec8dade36ac61eff26406a451518f363a6a827742416bad547d99a5be59e
+    tests:
+      - file: "plugins/claude/loft/tests/pane/yard-pane-page.test.tsx"
+        name: "an intent shows after its Markdown its points by their numbers, each aim with its reason, and what it leaves out"
+        body: e8e60caa6b083d0c550b50d5e30781e965090a71e2ed3bd3258a34d8600a3582
+      - file: "plugins/claude/loft/tests/pane/yard-pane-page.test.tsx"
+        name: "the approval of a spec diff shows each point of the intent with the names of the nodes that meet it"
+        body: 11e71c7467ad2ac1cb2efe83829a526bf0aee29dc758c1ae4c4b6e5150a18bff
   - node: 01a1d06f-b09f-73ae-a356-c4c150ee429d
     reviewed: 7bd51936a8f27fda987e87516bb9cd0ff1ae9f24630109643ba5016738080e60
     tests:
@@ -49407,12 +49761,48 @@ links:
       - file: "crates/loft-cli/tests/yard/assembly/skill.rs"
         name: "the_assembly_skill_tells_the_agent_to_study_first_and_ask_each_order_question_in_its_stage"
         body: 5cc2a9864c98d99f0658ba2bb2ee9e6797a7f7eddac5561c8377175af9aefb34
+  - node: 01a280cd-0240-77bd-b875-4b25e0085a3b
+    reviewed: d2f9c3e2795fd68e7243a1a8d0d71ce5306cf27475822eb7e359274c8235fe62
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/intent.rs"
+        name: "the_assembly_skill_tells_the_agent_to_record_the_request_first_in_the_person_s_own_words"
+        body: 9b624b2da9771d544f601eda1ff0029127a0f7238487faf778f0b18dae04af23
+  - node: 01a280cd-0240-77bd-b875-4b26f169f05b
+    reviewed: 831765dff69e0ee7397698fe1bb6819032e362e402ff0a5a8619bfde562bde62
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/intent.rs"
+        name: "the_assembly_skill_tells_the_agent_to_settle_why_before_how_with_the_likely_reasons_as_options"
+        body: 7e2f302f206e369fef2c0df74171e5f887958eaff6f0c8f95f723261944c9c52
+  - node: 01a280cd-0240-77bd-b875-4b278cc48f44
+    reviewed: 52e0fda01bb079bd496bb2c621ee8507449cb059657878086f9e1bf899b1a9c2
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/intent.rs"
+        name: "the_assembly_skill_says_an_unconfirmed_reason_is_a_guess_to_confirm_in_one_question"
+        body: 1649f422912538313a3068f5fedfa993e461f3d5057b32aa2b5be9805c3f386d
   - node: 01a23bef-c2ac-7592-a205-ee8e09265a8a
-    reviewed: 37fce4f4dfad1c80bffb9a749407797f4383023503529a256fbce4234e047e40
+    reviewed: 61b9f52a05544565ce1ae08b2e951a22e596ddba3c6fc5cec629a77cc7bb8b3c
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/skill.rs"
         name: "the_assembly_skill_tells_the_agent_to_send_the_intent_as_the_approval_of_intent_agreed"
-        body: bc4d1e568c9bfc0911abcd236d1937d6083e935c88bc91c0eebdc3f1bacc30df
+        body: 2ec664770b63dbaf85ace7c2b560838f7a05acbda634240d1dd48239b6d36b2a
+  - node: 01a280cd-0240-77bd-b875-4b2800fb6ee7
+    reviewed: 7d4c8897cab276c73c05d67ef902f9f13cf09780cace67aab86cd8babf7d43e8
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/intent.rs"
+        name: "the_assembly_skill_says_an_aim_is_told_met_from_the_finished_work_and_names_each_choice_made"
+        body: 0fe857e886e488d0a5cbcb5c2651d96d430543870bcbaea8b4614c346bbbe890
+  - node: 01a280cd-0240-77bd-b875-4b2946b036a2
+    reviewed: 0a97b21fd3b2df5dc2662bd9a527d1d5f636125effaacc54c2f89fade959c97c
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/intent.rs"
+        name: "the_assembly_skill_says_a_reason_ties_the_aim_to_the_problem_in_at_most_20_words"
+        body: e940fd73e51666b3512cb412922f4cf058b3a1f33df8225d57c3fb696c54a0aa
+  - node: 01a280cd-0240-77bd-b875-4b2a09c9f721
+    reviewed: eb93242e8bab1863adb0c02e9c87f6fb62ff08cb2e6238810291f922e66b7b09
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/intent.rs"
+        name: "the_assembly_skill_says_to_write_the_intent_and_its_answer_for_a_reader_who_was_not_there"
+        body: e2ca38a6c5a609f33f89aaf954739c76c5e531cb13346f8035374faa956f8120
   - node: 01a23bef-c2ac-7592-a205-ee8fe6df7918
     reviewed: a74c19018b08d7db4acba3b5858ca214a4bdfdc7a4752c8cb81d650ab76cf225
     tests:
@@ -49426,17 +49816,17 @@ links:
         name: "the_assembly_skill_names_the_diagram_for_each_shape_and_a_table_for_what_is_compared"
         body: 6c52b90a3f84e816c36838510d0d122daf56a6d65733a88bee37c86123cbd86b
   - node: 01a27844-0bbc-74b9-a480-18bc0d319723
-    reviewed: 272146829dd2f75ea25558839c10be6018b478ee2e58cb7f2b13461f4d4ce826
+    reviewed: 9a27599f3d07b33ee73761c81737719473d50e565f1817c45792000941cb9e57
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/guidance/skill.rs"
         name: "the_assembly_skill_asks_for_diagrams_in_all_that_it_sends_the_person"
-        body: 048a060c903a6f83eb7aa2f44fe65d9ab3f007d049ec0be873931ccb26254cb7
+        body: f9be20aaae21fc13792826592dbc657073595b6b4a9ab235c6e7cd5525467aa9
   - node: 01a27844-0bbc-74b9-a480-18bdde218ca3
-    reviewed: 1c6a7f3d237e87dc303b1de335ecbb0dcfa9106104b4779aa4867708bce9c335
+    reviewed: 9ff60943093f7699ac703ec5ee6c038081e5e22d3333a710bf1dbc6246bc5f1d
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/guidance/skill.rs"
-        name: "the_assembly_skill_tells_the_agent_to_open_with_the_decision_then_the_diagram_and_repeat_nothing"
-        body: 42e3ef53c9095c108c319c6aeb56d37e654504fabe2a84847e760eb9b25a2df7
+        name: "the_assembly_skill_tells_the_agent_to_put_the_diagram_after_the_opening_words_and_repeat_nothing"
+        body: 7147919d641ba71688ce65f3676bda84d7ccbcf773f58cfd3a1022232b6b8101
   - node: 01a27844-0bbc-74b9-a480-18bea43ed2a5
     reviewed: 0491bebd41c7c200be9cd069291cee1d7cda828964d322656300132f8899d699
     tests:
@@ -49454,19 +49844,91 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/skill.rs"
         name: "the_assembly_skill_tells_the_agent_to_ask_corner_cases_at_specify_and_record_what_decisions_bear_on"
-        body: c31bd41c9af23fc4507b2e5a8f28ee4d8e97b62974a3eecb858589b91e221bf0
+        body: 194855639726f21f64e55e85e71d5afdd6642be60636058bf53970bf74318844
   - node: 01a23bef-c2ac-7592-a205-ee9312763028
     reviewed: 05d1b95b962c8d18097bc6a30aa4dafbcea850cf4e8ea468a58e1a9f56eff925
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/skill.rs"
         name: "the_assembly_skill_tells_the_agent_to_record_the_spec_change_view_then_send_the_spec_diff"
-        body: c3e25f16ac5c7a1900be76fbacf9eb9cabe722667c82df263ab0a592af733153
+        body: 0f0674d07607c82f620f6dfe14ce52320adf98d31781c9db71b723fedf4182eb
   - node: 01a24f6a-e304-77fa-bc91-9b56868fdc69
-    reviewed: 86d2a65ba66584cd1b05b584edb0cd5dba5f42ba39512e691ed45c218e4550fa
+    reviewed: 5c4c65877b3c4cd939dfc58a0af2befe22d02b7a1fc9e5222a3ea9cf3c69222a
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/skill.rs"
         name: "the_assembly_skill_tells_the_agent_to_ask_for_approval_naming_the_nodes_where_the_spec_already_holds_the_intent"
-        body: 2750ce77de3c9da951a5bf2c6ac973f44e43f56a0b79eeb087680e6a34574adc
+        body: 04bf5980a8e0854e5ec385d1c880d5a10366d2bb9f71b4f82d5a0b53b84db262
+  - node: 01a28145-b92c-77db-9fa2-de9b32d00671
+    reviewed: 95e45706a1cec345f7f1fe8d19825020decafac58a35878fb530eeb8d47a73ca
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/intent.rs"
+        name: "the_assembly_skill_names_the_loft_spec_skill_s_review_workflow_for_the_spec_diff"
+        body: 98ecabb6133f9ede599392c3928d2d3ca4bef7766e544e7db703fa606d6f0fc7
+  - node: 01a28145-b92c-77db-9fa2-de9c77abd24c
+    reviewed: d8b993b4811086bf3071b6b0784e90ff27676c2e519254ff8f307800166251e4
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/intent.rs"
+        name: "the_assembly_skill_says_to_fix_what_the_review_finds_before_the_spec_diff_is_sent"
+        body: 2f1393c780538ebd4a748f0171c775286d6f8024333e8e1ca7634a9ac54c1d11
+  - node: 01a281a0-dfb9-77fd-861c-cdec7113b740
+    reviewed: fddcb59c575f946ec8ad3ece49452a406213d1a9f5fcf09fe717ac028a3f8ad7
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/intent.rs"
+        name: "the_assembly_skill_says_to_have_a_subagent_that_did_not_write_the_change_review_it"
+        body: 0805ad5917199bd81dbf87ffb994dc0b799b227a80bd61139d9c7ad0a0048d5d
+  - node: 01a281a0-dfb9-77fd-861c-cded6217fa92
+    reviewed: 720778ad3ec23ae31c7e0b44979548d4e543d95e95457f3663fdf0b97f793935
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/intent.rs"
+        name: "the_assembly_skill_says_to_give_the_reviewer_the_base_and_the_intent_and_no_judgment"
+        body: 2741b64e4969f2934a33f3e7aefd7d0528c1de3a23f40342a56afdf80cc580ab
+  - node: 01a281a0-dfb9-77fd-861c-cdef1f42c1c7
+    reviewed: 9fd089ecd43a6cae5c9120989dffa73c489c44cc4791a7704e8c3b2fb044fd20
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/intent.rs"
+        name: "the_assembly_skill_says_to_write_one_requirement_for_each_obligation_of_an_aim"
+        body: e6e26d65074c0214162e5d38c7d54947a771bf3fc518734f1872b0829ef1b5b4
+  - node: 01a281a0-dfb9-77fd-861c-cdf033749453
+    reviewed: 14483b4dccd1c702ae57b7f78d8c542c9972ae03efa490970380b5efd39f8ea5
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/intent.rs"
+        name: "the_assembly_skill_says_an_aim_s_words_are_not_a_requirement_s_statement"
+        body: 78173a4d3f86e9d6e31e9e9ae0a55f00b5b24bfd5886c4c47ef5455e0781eec4
+  - node: 01a280cd-0240-77bd-b875-4b2c02980dca
+    reviewed: 80c617c4dc351dfdd5eeadce396c12dceb7d2f7cb04db925bc32983c018bf58c
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/intent.rs"
+        name: "the_assembly_skill_tells_the_agent_to_hold_the_change_against_each_point_before_it_is_sent"
+        body: 54280ee5604ed64132eb8cefb971a868788ad14884e8d530d3e659431a6a0a10
+  - node: 01a280cd-0240-77bd-b875-4b2d6ae18444
+    reviewed: dfbc90b54cc13916408483e1c1d85d467917b5c13492a2cfd6afe755994d8279
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/intent.rs"
+        name: "the_assembly_skill_says_which_nodes_to_name_under_a_point_and_to_send_no_markdown"
+        body: f975b096784b7518a7d17a734cd05d9244f471eb90c68ec89b830c018e46a134
+  - node: 01a280cd-0240-77bd-b875-4b2e9aa89cc7
+    reviewed: d442a7604478a32ce7ac94ac604cf6cb3c89ebcaf2c396be67b07d885a982453
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/intent.rs"
+        name: "the_assembly_skill_tells_the_agent_to_record_the_decision_behind_each_node_no_point_asks_for"
+        body: a0adafea7505ec3ab912d8df4465cd9c7e0aa053d242160c9ceaa9c71d47ba6d
+  - node: 01a280cd-0240-77bd-b875-4b2f6c6cb53d
+    reviewed: ea713bdecc658ba6516aae9e84f788bea9cc8635a5f7705d7034fa107fa3bafe
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/intent.rs"
+        name: "the_assembly_skill_says_to_leave_open_at_most_three_things_the_person_could_reject_over"
+        body: 4e29886d0de6aa0fc4d73b11ed794e91afb7a80f1dfecd78a984cd53890b0319
+  - node: 01a280cd-0240-77bd-b875-4b30b7c4ebf5
+    reviewed: cfc9d1fedd0317f97e18fa635889abf88ece6140b461087e3f4fe77849a62da0
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/intent.rs"
+        name: "the_assembly_skill_says_to_write_each_reason_of_the_answer_in_at_most_20_words"
+        body: dee1e3e47f8f8665b4e1512792b2e7e8e9b782cdb4ab019ccbfbdf51bbc76ebc
+  - node: 01a280cd-0240-77bd-b875-4b313ce85a66
+    reviewed: 139108ff325f124f36ef8b509a9053bd590929d904af2a5252bd5d0140240045
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/skill.rs"
+        name: "the_assembly_skill_tells_the_agent_to_record_the_spec_change_view_then_send_the_spec_diff"
+        body: 0f0674d07607c82f620f6dfe14ce52320adf98d31781c9db71b723fedf4182eb
   - node: 01a23bef-c2ac-7592-a205-ee955830ca27
     reviewed: ffd3dad65cf853ecb39549b126d68a761398218da5a95b25cb8882ddd0e8933e
     tests:
@@ -49515,6 +49977,42 @@ links:
       - file: "crates/loft-cli/tests/yard/assembly/skill.rs"
         name: "the_assembly_skill_tells_the_agent_to_go_on_to_qa_without_asking_once_every_task_is_done_and_the_review_s_findings_are_fixed"
         body: 6d5875578a95165e6c34c1a8e14866aa25a39e7f290a75f801d225c1eae714f1
+  - node: 01a281d8-f58c-7710-aa99-a22997807c8b
+    reviewed: 9a62c85d6022ed0a38f4dddcea8bd5b6f970501d9edd1824fbd04974a2c732cf
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/skill.rs"
+        name: "the_assembly_skill_says_to_open_the_plan_with_a_diagram_of_the_parts_that_are_built"
+        body: 26dd23910b2fc7db4eb81579f4b5a4e324f5b98c1b168be9e422470f1bc521d5
+  - node: 01a281d8-f58c-7710-aa99-a22aa15ef79d
+    reviewed: 6ab6f8fb9fdd8ffb9ed20b97645d1f9d43be30286b16ee4eb8a31a9be5130199
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/skill.rs"
+        name: "the_assembly_skill_says_to_mark_each_part_of_the_plan_s_diagram_by_what_becomes_of_it"
+        body: 942f274ceff99178b4cb139fe0676339bbe6459faf1151cb1c6165a4bfeca509
+  - node: 01a281d8-f58c-7710-aa99-a22b76e3134f
+    reviewed: 0d32247454b7eae98bc28d342bf373408b95504398a554a01c0293224b6bd36f
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/skill.rs"
+        name: "the_assembly_skill_says_to_check_what_the_plan_says_of_today_s_code_against_the_code"
+        body: dd59acf07491a98ffeddfbd01179e820f694f532ca90c86637bfb455ae31f075
+  - node: 01a281d8-f58c-7710-aa99-a22c9e60c6ff
+    reviewed: ce9c3eeeb80b293584ffdc9bb907e0382d62558ee912deb57d81cc9bb2acfc20
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/skill.rs"
+        name: "the_assembly_skill_says_to_name_the_existing_parts_the_plan_builds_on_or_replaces"
+        body: dac3c16ed6efdb5fac1aed2be7ead251311fe0acadc33b0a2cf111057ee2e8e6
+  - node: 01a281d8-f58c-7710-aa99-a22d02ce43e4
+    reviewed: 697c6ef14339e67f7a13f28e5faa35655fac1cac8e4088b7dc152c0e3deb8689
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/skill.rs"
+        name: "the_assembly_skill_says_to_give_the_order_of_the_tasks_in_a_sentence"
+        body: fb432d0b1682b1496cb04aca5e7a00bc0087a50194d5b5109c0bbd608e14caec
+  - node: 01a281d8-f58c-7710-aa99-a22ec0553058
+    reviewed: e47b4795e256c6c212f3bef863dfd048b6b66b0aacf280bbad8b7217f87552f0
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/guidance/skill.rs"
+        name: "the_assembly_skill_says_to_build_a_part_two_agents_need_before_their_work_splits"
+        body: 6cb519e58da49517c2cef2d542c6a3d2f5c45874a3a56103edca9decc06d05b0
   - node: 01a27439-f153-762e-8648-554753b7a611
     reviewed: f96235e3f2ed7dc616ecd3ea8e44ffa8d67851712692683027cb3a304b84472f
     tests:
@@ -49585,11 +50083,11 @@ links:
         name: "the_assembly_skill_tells_the_agent_to_wait_only_at_a_gate_and_go_on_where_none_stands"
         body: 49eb09bfa3f294cc2aea94c1f6b10db37ac88861d63ec9b6fda4b386a25603b7
   - node: 01a278f2-4c35-7293-b39e-09c271e41dfe
-    reviewed: 162b6fb25505abc0eaef3cb4031615c85af64e6248e103e8049172abc8cbb976
+    reviewed: 7227c982aae22ecf0978e903208afd4ca1b2111340a20a79385c6013b611a4a1
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/guidance/skill.rs"
         name: "the_assembly_skill_lists_for_each_gate_s_block_its_gate_its_text_and_what_stands_before_it_is_sent"
-        body: d6d0d078f0eca5b9b55b3f4083c05d5ae52fbed65a491b6283308f8b7c070d0c
+        body: f8b47a2bb094367ae905168e2589aafb0aa4eee2c2a74bf9077477f63fe5e58b
   - node: 01a278f2-4c35-7293-b39e-09c3058dc09c
     reviewed: 66faac45111adc2f73e0caf4bf3e7b952d497626fce204d9c97a6a618ac3290f
     tests:
@@ -49994,13 +50492,19 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/commands/mod.rs"
         name: "each_yard_command_prints_one_document_its_own_schema_holds"
-        body: 379c2d80ca03d40f4a9e961107ad9264dae59229a60d5c7866949cd810082248
+        body: 87e716f8abb13a0229c4056d8f7edb0aec0d73fd9e316f241e8c3361b4ace322
+      - file: "crates/loft-cli/tests/yard/assembly/gates.rs"
+        name: "a_write_refused_as_stale_gives_each_block_of_an_assembly_with_the_fields_its_line_added"
+        body: babbd524a7a0560085bec099b342053fef6fe09d62a1831417b87b48254098be
+      - file: "crates/loft-cli/tests/yard/assembly/records.rs"
+        name: "a_wait_gives_each_block_of_an_assembly_with_the_fields_its_line_added"
+        body: 78702204e85543df50cab269bb24613cff4522ed10d93c7ee4025a3b4e3e900c
   - node: 01a1646f-546d-7042-befd-ea4d859a6f03
     reviewed: e3639f6455b24eed94333fa4a304d289dad64e278b5fe2a3600e553338402675
     tests:
       - file: "crates/loft-cli/tests/yard/commands/mod.rs"
         name: "each_yard_command_prints_one_document_its_own_schema_holds"
-        body: 379c2d80ca03d40f4a9e961107ad9264dae59229a60d5c7866949cd810082248
+        body: 87e716f8abb13a0229c4056d8f7edb0aec0d73fd9e316f241e8c3361b4ace322
   - node: 01a1646f-546d-7042-befd-ea4ee183f9f9
     reviewed: 4f39839ca98658c67ed14e7fda627fafe4db01d0e8edd9c689870b33d4b509f4
     tests:
