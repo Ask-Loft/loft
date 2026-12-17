@@ -36,6 +36,23 @@ test('a session whose working stage lies in another worktree that uses Loft gets
   expect(w.state.toasts).toEqual([])
 })
 
+test('a session Yard Client serves is served until it ends, wherever a shell cd or /cd takes it', async ($, on) => {
+  const w = world(on)
+  await start($)
+  // A shell `cd`, then `/cd`, into a repository that does not use Loft.
+  w.state.workingTree = OUTSIDE
+  w.state.cwd = PLAIN
+  w.state.root = TREE
+  await $.turn.start({ text: 'go', turnId: 't1' })
+  w.state.root = PLAIN
+  await $.turn.start({ text: 'again', turnId: 't2' })
+  const beats = w.state.beats.length
+  await w.clock.advance(15000)
+  expect(w.state.tools.map(tool => tool.name)).toEqual(TOOLS)
+  expect(w.state.beats.length).toBeGreaterThan(beats)
+  expect(yardRuns(w).filter(run => run.startsWith('protocol'))).toEqual(['protocol --format json'])
+})
+
 test('while Yard Client is off for a working tree that does not use Loft, each session start, after /clear or a resume included, is checked again', async ($, on) => {
   const w = world(on, { workingTree: OUTSIDE })
   await start($)

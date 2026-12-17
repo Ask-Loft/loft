@@ -211,9 +211,18 @@ export function world(
     /** How many `loft yard wait` runs were killed before they printed. */
     killed: 0,
     toasts: [] as string[],
+    /** The tools Claude Code lists; a test takes one out as an attach that dropped it would. */
     tools: [] as { name: string; inputSchema: unknown }[],
     /** The tools registered when each turn reached Claude Code's own start, by the turn's id. */
     toolsAtTurn: {} as Record<string, string[]>,
+    /** Each tool the mod registered, by its name, in order. */
+    registrations: [] as string[],
+    /** How many of the next tool registrations Claude Code refuses. */
+    refusedRegistrations: 0,
+    /** How many times the mod read Claude Code's list of tools. */
+    lists: 0,
+    /** The session's project directory, as `$.session.root()` gives it; its directory where a test names none. */
+    root: undefined as string | undefined,
     /** The dialogs and tool calls that reached Claude Code's own tools, and how each is answered. */
     calls: [] as Doc[],
     terminal: {} as Record<string, (e: Doc) => Promise<Doc> | Doc>,
@@ -241,6 +250,7 @@ export function world(
 
   on('session.id', () => ({ value: state.session }))
   on('session.cwd', () => ({ value: state.cwd }))
+  on('session.root', () => ({ value: state.root ?? state.cwd }))
   on('session.start', ($, e) => ({ cwd: e.cwd }))
   on('session.end', ($, e) => ({ sessionId: e.sessionId }))
   on('turn.start', ($, e) => {
@@ -255,8 +265,21 @@ export function world(
     return { value: undefined }
   })
   on('tool.register', ($, e) => {
-    state.tools.push({ name: e.name, inputSchema: e.inputSchema })
+    if (state.refusedRegistrations > 0) {
+      state.refusedRegistrations -= 1
+      throw new Error(`mcp__loft__${e.name} could not be registered`)
+    }
+    state.registrations.push(e.name)
+    // A name registered again is replaced.
+    const tool = { name: e.name, inputSchema: e.inputSchema }
+    const at = state.tools.findIndex(each => each.name === e.name)
+    if (at === -1) state.tools.push(tool)
+    else state.tools[at] = tool
     return { value: { tool: `mcp__loft__${e.name}` } }
+  })
+  on('tool.list', () => {
+    state.lists += 1
+    return { value: state.tools.map(tool => ({ name: `mcp__loft__${tool.name}`, description: '', mcp: true })) }
   })
   on('command.register', ($, e) => {
     state.commands.push(e as Doc)

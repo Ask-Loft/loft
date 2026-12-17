@@ -1,10 +1,10 @@
 ---
 kind: fixed
 ---
-Claude Code Desktop sessions get Yard's tools again: the mod turns Yard Client on at the main agent's first turn where the session's start missed it (#48).
+Claude Code Desktop sessions get Yard's tools again: where the session's start missed the mod, the main agent's first turn turns Yard Client on (#48).
 
-Claude Code Desktop may start Claude Code before it attaches a session, and the mod's session
-start then never reaches it, so the agent was briefed to use Yard's tools it did not have. While
-Yard Client is off, the main agent's turn now checks `loft` where the mod has not yet checked for
-that session and directory, the first turn after `/clear` included. The notice that Yard Client is
-off still shows once in a session.
+Claude Code offers tools registered as a turn starts from that turn's second request on, so such a
+session's first request still goes without them. While Yard Client is off, the main agent's turn
+checks `loft` once for each session and project directory, which `/cd` moves and a shell `cd` does
+not. The session that `/clear` starts checks again, and with a `loft` the mod cannot use, tells the
+person again why Yard Client is off.

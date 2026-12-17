@@ -4,12 +4,14 @@
 // Otherwise they leave Claude Code as it is and tell the person once (the Features "Yard's tools",
 // "Keep the mod and loft in step" and "Start with the session"). Where the protocol is one this
 // mod speaks and the check, run again for the session where its directory shows nothing, shows
-// that the session's working tree does not use Loft, they leave Claude Code as it is and say
-// nothing, run no other `loft` command, and check again at the next session start, or at the main
-// agent's turn in another session or directory (the Feature "Stay out of a repository that does
-// not use Loft"). Where no session start reaches the mod, the main agent's turn checks (the
-// Feature "Start with the session"). They hook no event that Claude Code's built-in guard passes
-// over for a user's mod: the plugin's command hooks serve those (the Feature "The Loft plugin").
+// that the session's working tree does not use Loft, they leave Claude Code as it is, say nothing
+// and run no other `loft` command (the Feature "Stay out of a repository that does not use Loft").
+// They check again at the next session start, or at the main agent's turn in another session or
+// project directory, which is also where they check when no session start reaches the mod; and the
+// main agent's first turn in each session registers again those of Yard's tools that Claude Code
+// no longer lists (the Feature "Start with the session"). They hook no event that Claude Code's
+// built-in guard passes over for a user's mod: the plugin's command hooks serve those (the Feature
+// "The Loft plugin").
 
 import type { EngineInterface, On, PluginOptions } from 'claude-code'
 
@@ -40,28 +42,50 @@ function protocolRange({ oldest, newest }: { oldest: number; newest: number }): 
 }
 
 /**
- * Turns Yard Client on for the session, once, where the protocol check passes. A check that leaves
- * it off lets the next one run.
+ * Turns Yard Client on for `session`, once, where the protocol check in its project directory `cwd`
+ * passes. A check that leaves it off lets the next one run, and one that fails before it answers is
+ * forgotten, so that the next turn in that session and directory runs it again.
  */
 export function ensureYard($: EngineInterface, cwd: string, session: string): Promise<boolean> {
-  state.enabling ??= enable($, cwd, session).finally(() => {
-    if (!state.isOn) state.enabling = undefined
-  })
+  state.enabling ??= enable($, cwd, session)
+    .catch((error: unknown) => {
+      state.checked.delete(checkKey(session, cwd))
+      throw error
+    })
+    .finally(() => {
+      if (!state.isOn) state.enabling = undefined
+    })
   return state.enabling
 }
 
 /**
- * Turns Yard Client on at the main agent's turn, where it is off and the mod has not checked yet
- * for the turn's session and directory: Claude Code Desktop may attach a session to a Claude Code
- * it started earlier, and the session's start then never reaches the mod, or reaches it before the
- * session is attached, in another directory (the Feature "Start with the session"). A check under
- * way is waited for.
+ * Turns Yard Client on at the main agent's turn, where it is off and the mod has not checked yet for
+ * the turn's session and project directory, once a check under way has ended: Claude Code Desktop
+ * may attach a session to a Claude Code it started earlier, and the session's start then never
+ * reaches the mod, or reaches it before the session is attached, in another directory. Where it is
+ * on, the session's first turn registers again those of Yard's tools that Claude Code no longer
+ * lists (the Feature "Start with the session").
  */
 export async function ensureYardAtTurn($: EngineInterface): Promise<void> {
-  if (state.isOn) return
-  const [cwd, session] = await Promise.all([$.session.cwd(), $.session.id()])
-  if (state.enabling === undefined && state.checked.has(checkKey(session, cwd))) return
-  await ensureYard($, cwd, session)
+  if (state.isOn) return relist($, await $.session.id())
+  const [root, session] = await Promise.all([$.session.root(), $.session.id()])
+  // A check under way may be of another session or directory: the turn's own runs once it ends.
+  while (state.enabling !== undefined && !state.isOn) await state.enabling.catch(() => false)
+  if (state.isOn || state.checked.has(checkKey(session, root))) return
+  await ensureYard($, root, session)
+}
+
+/**
+ * Registers again, at the main agent's first turn in `session`, each of Yard's tools that Claude
+ * Code does not list: an attach of the session by Claude Code Desktop may drop the tools the mod
+ * registered before it.
+ */
+async function relist($: EngineInterface, session: string): Promise<void> {
+  if (state.listed.has(session)) return
+  state.listed.add(session)
+  const listed = new Set((await $.tool.list()).map(tool => tool.name))
+  const missing = TOOL_NAMES.filter(name => !listed.has(`mcp__${PLUGIN}__${name}`))
+  await Promise.all(missing.map(name => $.tool.register(specOf(name))))
 }
 
 async function enable($: EngineInterface, cwd: string, session: string): Promise<boolean> {
@@ -71,8 +95,9 @@ async function enable($: EngineInterface, cwd: string, session: string): Promise
   if (!succeeded(checked) || typeof protocol !== 'number') return off($, session, checked, cwd, undefined, tried.slice(1))
   if (protocol < PROTOCOLS.oldest || protocol > PROTOCOLS.newest) return off($, session, checked, cwd, protocol)
   // A working tree that does not use Loft is left as it would be without the plugin, silently,
-  // unless the session's working stage lies in another worktree that does; the next session start,
-  // or the main agent's turn in another session or directory, checks again.
+  // unless the session's working stage lies in another worktree that does (the Feature "Stay out of
+  // a repository that does not use Loft"); the next session start, or the main agent's turn in
+  // another session or project directory, checks again (the Feature "Start with the session").
   if (isWithoutLoft(checked.doc) && !(await isSessionUsingLoft($, cwd, session))) return false
   state.settings.protocol = protocol
   state.adapter = protocol >= 2 ? descriptor(PLUGIN_VERSION, protocol) : undefined
