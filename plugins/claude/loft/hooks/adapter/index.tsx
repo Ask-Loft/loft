@@ -43,12 +43,13 @@ function protocolRange({ oldest, newest }: { oldest: number; newest: number }): 
 
 /**
  * Turns Yard Client on for `session`, once, where the protocol check in its project directory `cwd`
- * passes. A check that leaves it off lets the next one run, and one that fails before it answers is
- * forgotten, so that the next turn in that session and directory runs it again.
+ * passes. A check that leaves it off lets the next one run, and one that fails partway leaves it off
+ * and is forgotten, so that the next turn in that session and directory runs it again whole.
  */
 export function ensureYard($: EngineInterface, cwd: string, session: string): Promise<boolean> {
   state.enabling ??= enable($, cwd, session)
     .catch((error: unknown) => {
+      state.isOn = false
       state.checked.delete(checkKey(session, cwd))
       throw error
     })
@@ -71,21 +72,26 @@ export async function ensureYardAtTurn($: EngineInterface): Promise<void> {
   const [root, session] = await Promise.all([$.session.root(), $.session.id()])
   // A check under way may be of another session or directory: the turn's own runs once it ends.
   while (state.enabling !== undefined && !state.isOn) await state.enabling.catch(() => false)
-  if (state.isOn || state.checked.has(checkKey(session, root))) return
-  await ensureYard($, root, session)
+  if (!state.isOn && !state.checked.has(checkKey(session, root))) await ensureYard($, root, session)
+  // Yard's tools were registered during this turn, so the session's later turns need not list them.
+  if (state.isOn) state.listed.add(session)
 }
 
 /**
  * Registers again, at the main agent's first turn in `session`, each of Yard's tools that Claude
  * Code does not list: an attach of the session by Claude Code Desktop may drop the tools the mod
- * registered before it.
+ * registered before it. A registration that fails is tried again at the next turn.
  */
 async function relist($: EngineInterface, session: string): Promise<void> {
   if (state.listed.has(session)) return
-  state.listed.add(session)
   const listed = new Set((await $.tool.list()).map(tool => tool.name))
-  const missing = TOOL_NAMES.filter(name => !listed.has(`mcp__${PLUGIN}__${name}`))
-  await Promise.all(missing.map(name => $.tool.register(specOf(name))))
+  await registerTools($, TOOL_NAMES.filter(name => !listed.has(`mcp__${PLUGIN}__${name}`)))
+  state.listed.add(session)
+}
+
+/** Registers the tools `names` of Yard's. */
+async function registerTools($: EngineInterface, names: readonly ToolName[]): Promise<void> {
+  await Promise.all(names.map(name => $.tool.register(specOf(name))))
 }
 
 async function enable($: EngineInterface, cwd: string, session: string): Promise<boolean> {
@@ -101,7 +107,7 @@ async function enable($: EngineInterface, cwd: string, session: string): Promise
   if (isWithoutLoft(checked.doc) && !(await isSessionUsingLoft($, cwd, session))) return false
   state.settings.protocol = protocol
   state.adapter = protocol >= 2 ? descriptor(PLUGIN_VERSION, protocol) : undefined
-  await Promise.all(TOOL_NAMES.map(name => $.tool.register(specOf(name))))
+  await registerTools($, TOOL_NAMES)
   state.box.tokenPath = await tokenPathOf($, checked.doc?.home)
   state.isOn = true
   await registerCommand($)

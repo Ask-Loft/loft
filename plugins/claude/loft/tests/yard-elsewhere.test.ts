@@ -36,7 +36,7 @@ test('a session whose working stage lies in another worktree that uses Loft gets
   expect(w.state.toasts).toEqual([])
 })
 
-test('a session Yard Client serves is served until it ends, wherever a shell cd or /cd takes it', async ($, on) => {
+test("Yard's tools stay registered, and the page server keeps hearing of the session, after a shell cd or /cd into a working tree that does not use Loft", async ($, on) => {
   const w = world(on)
   await start($)
   // A shell `cd`, then `/cd`, into a repository that does not use Loft.

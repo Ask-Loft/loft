@@ -30181,8 +30181,8 @@ links:
     reviewed: a83cbd10cbe9eb7d28dc3670181c23a57f42890b855db8dcf6b0f055f0a42fd3
     tests:
       - file: "plugins/claude/loft/tests/yard-elsewhere.test.ts"
-        name: "a session Yard Client serves is served until it ends, wherever a shell cd or /cd takes it"
-        body: 7387c97f2d0302c47d670d7e22010ecc11f7f944e59329935e28fd41db89caa0
+        name: "Yard's tools stay registered, and the page server keeps hearing of the session, after a shell cd or /cd into a working tree that does not use Loft"
+        body: 7e69b6f0e6242e02cce61a9cd6cf6aa4ff474e21bb64e548ad6b11c0e29ad1cb
   - node: 01a21c5b-c155-757a-af09-34a38706d33b
     reviewed: 8375464cc47ad01ed1aa6bdca746f2d090e738c3f7c15c0ec2fc7fbbb027c5d9
     tests:
@@ -41691,6 +41691,9 @@ links:
       - file: "plugins/claude/loft/tests/yard-turn-start.test.ts"
         name: "a check that fails before it answers runs again at the main agent's next turn"
         body: 6c06fa2741abf91e415128cf9f439170d2ef0a08b714551a6ce5ef39bc681a72
+      - file: "plugins/claude/loft/tests/yard-turn-start.test.ts"
+        name: "a check that fails partway, after Yard's tools are registered, runs again whole at the main agent's next turn"
+        body: 33781b8d54697ea40004648ebc02fda80b0a12392b43cf2720b1a218957e5727
   - node: 01a27ecd-f515-7330-a733-6d5b1ac9ef87
     reviewed: ea5002982176aa0c3236f5c109fee820ce16b949b11f848bfc1fd23626c09fc5
     tests:
@@ -41727,6 +41730,15 @@ links:
       - file: "plugins/claude/loft/tests/yard-turn-start.test.ts"
         name: "a later turn in the session reads no list of Claude Code's tools"
         body: 22c8399c6ad14081b858379cdbb1da3ecb81319a147647c9b5ecc6379d8a21d3
+      - file: "plugins/claude/loft/tests/yard-turn-start.test.ts"
+        name: "a later turn in a session whose first turn turned Yard Client on reads no list of Claude Code's tools"
+        body: 499cc9458004a20671dfb2bbac715bd0a40fbb0ff9102a5d47bcd97eaf4a0080
+  - node: 01a282aa-06b3-7335-b851-99e3008e9a79
+    reviewed: f6cc43a6bec8076adb0a362d517303844e218c683704b45fb56b538b248a069d
+    tests:
+      - file: "plugins/claude/loft/tests/yard-turn-start.test.ts"
+        name: "a registration that fails is tried again at the main agent's next turn"
+        body: 63104f0a3b7fa1740b8e8bba618c4ee3a110bad3531c76658c0d8deed11f13f3
   - node: 01a1eeea-3ba5-7122-8e30-23eff22cdb05
     reviewed: 79c10c6c9e801dea6a1efc281e1d84b3e460530a9b7cf9da4e1688fcda5f3683
     tests:
