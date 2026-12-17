@@ -7,7 +7,7 @@
 use software_plant::GitScenario;
 
 use crate::common::snapshot::snapshot;
-use crate::common::yard::{BRANCH, Yard, block, closed, document, merged, on_head as on};
+use crate::common::yard::{ASK, BRANCH, Yard, block, closed, document, merged, on_head as on};
 
 /// The address of the remote `origin`, which no call reaches.
 const ORIGIN: &str = "https://example.com/shelf.git";
@@ -258,6 +258,30 @@ fn base_branches_that_lead_back_to_a_yard_log_followed_by_either_name_end_the_se
         yard.git = with_origin("develop");
         let message = not_base(&yard);
         assert_eq!(message.matches("feat/b").count(), 1, "{back}: {message}");
+    }
+}
+
+#[test]
+fn a_base_branch_naming_a_branch_since_renamed_leads_to_its_yard_log_under_the_new_name() {
+    // `git branch -m feat/parent feat/renamed` after `BRANCH` was cut, with its Yard Log moved
+    // along: the root records the former name as its branch until a write records the new one,
+    // and as the name it was opened with after.
+    const RENAMED: &str = "feat/renamed";
+    for written in [false, true] {
+        let mut yard = Yard::with_spec();
+        yard.git = on(PARENT);
+        yard.write("s1", ASK, &[]);
+        closed(&mut yard, on(BRANCH).cut_from(PARENT), "s3", &[]);
+        let folders = yard.scratch.0.join(".yard");
+        std::fs::rename(folders.join(PARENT), folders.join(RENAMED)).unwrap();
+        if written {
+            yard.git = on(RENAMED);
+            yard.write("s1", ASK, &[]);
+            let read = yard.read("s1", &[]);
+            assert_eq!(read["yardLog"]["openedAs"], PARENT, "{read}");
+        }
+        yard.git = on("develop");
+        taken(&yard);
     }
 }
 

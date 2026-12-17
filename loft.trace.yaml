@@ -30699,6 +30699,12 @@ links:
       - file: "crates/loft-cli/tests/yard/commands/published.rs"
         name: "a_stack_base_recorded_on_a_remote_git_names_leads_to_the_tree_s_yard_log_of_that_branch"
         body: af5079cd02bc2f097b55091f65299f17ac54cd6ff8558697584e98fa7c813877
+  - node: 01a2829a-40b4-7460-903a-c07e952d1ad9
+    reviewed: e3bb0b2f5a397aa9d93be0704ddd73a6d8aa70b3d89eec28908dbe67cce37afa
+    tests:
+      - file: "crates/loft-cli/tests/yard/commands/published.rs"
+        name: "a_base_branch_naming_a_branch_since_renamed_leads_to_its_yard_log_under_the_new_name"
+        body: 5608b3791a682e37a5f819dc6b736a60fd8fbb9d8aa764d4a443e371cde420e4
   - node: 01a27ee1-3167-7444-87cd-4c10d0d3f458
     reviewed: 27c109877185c5fa6829aa33f0ee666b90aca6e5a59e10822937a63b42e65ea6
     tests:

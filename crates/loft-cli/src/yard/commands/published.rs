@@ -7,8 +7,9 @@
 //! The base branch is the one Yard Log's root records, or the local branch that stands for it:
 //! the one it names on a remote that git's configuration names, as `origin/develop` names
 //! `develop`, where that branch tracks it or none. Where the tree holds the base branch's own Yard
-//! Log too, or that of the branch it names on a remote, the base branch that one records is taken
-//! as well, along the stack of branches.
+//! Log too, or that of the branch it names on a remote, under that branch's name or moved to its
+//! new name since a rename, the base branch that one records is taken as well, along the stack of
+//! branches.
 
 use std::path::Path;
 
@@ -172,6 +173,38 @@ impl RunOn<'_> {
         Ok(None)
     }
 
+    /// The branch, of the `logs` whose Yard Log the tree holds, whose Yard Log was moved there
+    /// when the branch that the base branch `base` leads to was renamed.
+    fn renamed<'a>(
+        &self,
+        place: &Place,
+        logs: &'a [String],
+        base: &str,
+    ) -> Result<Option<&'a str>, Failure> {
+        for log in logs {
+            if self.moved_from(place, log, base)? {
+                return Ok(Some(log));
+            }
+        }
+        Ok(None)
+    }
+
+    /// Whether the Yard Log of `log` was moved there from the branch that the base branch `base`
+    /// leads to: its root records that branch's name as the name it was opened with, or as its
+    /// branch until a write records the new one. A Yard Log whose root does not read was not.
+    fn moved_from(&self, place: &Place, log: &str, base: &str) -> Result<bool, Failure> {
+        let read = YardStore::new(place.on(log)).and_then(|store| store.read_root());
+        let Ok(Some(Ok(root))) = read else {
+            return Ok(false);
+        };
+        for name in root.opened_as.iter().chain([&root.branch]) {
+            if name != log && (name == base || self.on_remote(base, name)?) {
+                return Ok(true);
+            }
+        }
+        Ok(false)
+    }
+
     /// The error of a publish refused since the branch stands for none of the base branches
     /// followed along the stack from `base`, the one the Yard Log of `named` records; none where
     /// it stands for one of them. Each next one is the base branch that the tree's Yard Log of
@@ -185,7 +218,11 @@ impl RunOn<'_> {
         // The Yard Logs whose base branch the search has read, that of `named` first.
         let mut read = vec![named];
         let mut along = Vec::new();
-        let mut log = self.log_of(&logs, base)?.filter(|log| *log != named);
+        let mut log = match self.log_of(&logs, base)? {
+            None => self.renamed(place, &logs, base)?,
+            found => found,
+        }
+        .filter(|log| *log != named);
         while let Some(unread) = log {
             read.push(unread);
             let Some(next) = root_base(&YardStore::new(place.on(unread))?)? else {
@@ -197,6 +234,12 @@ impl RunOn<'_> {
             }
             if self.stands_for(&next)? {
                 return Ok(None);
+            }
+            // Asked only where the walk would end otherwise: the search reads every root.
+            if log.is_none() {
+                log = self
+                    .renamed(place, &logs, &next)?
+                    .filter(|log| !read.contains(log));
             }
             along.push(next);
         }
