@@ -14,6 +14,7 @@ import { KIND_ICONS, LIST, blockState, chosenStage, timeline } from '../../../ya
 import { format, parse } from '../../../yard-page/route.js';
 import { readFileSync } from 'node:fs';
 import { EXPLORE, PERSON, act, answer, block, log, open, question, stage } from '../fixtures.js';
+import { RULES, declared } from '../stylesheet.js';
 
 beforeEach(forget);
 
@@ -384,18 +385,6 @@ test('the blocks written during one stretch of plan mode are drawn together unde
   assert.equal(band.querySelectorAll('article.block').length, 2);
 });
 
-/** Each rule of the stylesheet, its comments left out, as its selector and its declarations. */
-const RULES = [...readFileSync(new URL('../../../yard-page/yard.css', import.meta.url), 'utf8')
-  .replace(/\/\*[\s\S]*?\*\//g, '')
-  .matchAll(/(?:^|\n)([^{}\n@][^{}]*)\{([^}]*)\}/g)].map(([, selector, body]) => [selector.trim(), body]);
-
-/** The value of `property` in the first rule whose selector is exactly `selector`, or '' if it sets none. */
-function declared(selector, property) {
-  const body = RULES.find(([found]) => found === selector)?.[1];
-  assert.ok(body !== undefined, `the stylesheet holds ${selector}`);
-  return body.match(new RegExp(`(?:^|[;\\s])${property}:\\s*([^;]*);`))?.[1].trim() ?? '';
-}
-
 /** The band of spec mode as the stylesheet paints it: its topmost layer, the layers beneath it,
  * the strip's height and the padding above the head, in pixels. A comma inside a layer splits
  * it too, which the checks on the layers then refuse. */
@@ -416,12 +405,10 @@ test('a band of spec mode is told apart from a band of plan mode by its class, i
   assert.equal(declared('.mode-band--spec', 'border-color'), 'var(--spec)');
   assert.equal(declared('.mode-band--plan', 'border-color'), 'var(--plan)');
   assert.match(declared(':root', '--spec-hatch'), /^repeating-linear-gradient\(/, 'the page holds spec mode’s hatching as a token');
-  const written = RULES.filter(([, body]) => /repeating-linear-gradient\([^;]*var\(--spec\)/.test(body)).map(([selector]) => selector);
-  assert.deepEqual(written, [':root'], 'and writes it out nowhere else');
+  const written = RULES.filter(([, body]) => /gradient\([^;]*var\(--spec(?:-soft)?\)/.test(body)).map(([selector]) => selector);
+  assert.deepEqual(written, [':root'], 'and writes no gradient of spec mode’s colors anywhere else');
   const painted = specBand();
-  assert.ok(painted.strip.startsWith('var(--spec-hatch) '), 'the band’s topmost layer is spec mode’s hatching');
-  assert.match(painted.strip, /\btop\b/, 'the hatching lies along the top of the band');
-  assert.match(painted.strip, /\bno-repeat\b/, 'the hatching is one strip, not repeated down the band');
+  assert.match(painted.strip, /^var\(--spec-hatch\) top \/ 100% \d+(?:\.\d+)?px no-repeat$/, 'the band’s topmost layer is spec mode’s hatching, one strip along its very top');
   assert.ok(painted.height > 0, 'the strip spans the band and is some pixels high');
   assert.ok(declared('.mode--spec', 'background').startsWith('var(--spec-hatch),'), 'the track of modes hatches spec mode alike');
   assert.ok(!/gradient|hatch/.test(declared('.mode-band--plan', 'background')), 'a band of plan mode is not hatched');
@@ -432,9 +419,9 @@ test('a band of spec mode draws its head and its blocks on a plain ground, with 
   assert.deepEqual(painted.below, ['var(--spec-soft)'], 'beneath the strip lies the plain ground of spec mode, and nothing else');
   assert.ok(painted.height < painted.above, `the strip, ${painted.height}px high, ends within the ${painted.above}px above the head`);
   const painting = RULES
-    .filter(([selector, body]) => /\.mode-band--spec(?![\w-])/.test(selector) && /(?:^|[;\s])background[\w-]*\s*:/.test(body))
-    .map(([selector]) => selector);
-  assert.deepEqual(painting, ['.mode-band--spec'], 'only the band’s own rule paints it or anything it holds');
+    .filter(([selector]) => /\.mode-band--spec(?![\w-])/.test(selector))
+    .flatMap(([selector, body]) => [...body.matchAll(/(?:^|[;\s])(background[\w-]*)\s*:/g)].map(([, property]) => `${selector} ${property}`));
+  assert.deepEqual(painting, ['.mode-band--spec background'], 'only the band’s own background paints it or anything it holds');
 });
 
 test('opening a Yard Log for the first time marks nothing', () => {
