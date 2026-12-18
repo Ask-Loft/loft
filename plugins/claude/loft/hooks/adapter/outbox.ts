@@ -64,7 +64,8 @@ export async function tokenOf($: EngineInterface, box: Outbox): Promise<string |
 export async function answerOf($: EngineInterface, box: Outbox, path: string, body: unknown): Promise<Record<string, unknown> | undefined> {
   if (box.relay) {
     const argv = loftArgv(box.relay, ['yard', 'claude', 'hook', '--post', path, '--port', String(box.port)])
-    const { doc } = await runLoft($, await $.session.cwd(), argv, { stdin: JSON.stringify(body), timeoutMs: 2000 })
+    const timeoutMs = path === '/api/events' ? 32000 : 2000
+    const { doc } = await runLoft($, await $.session.cwd(), argv, { stdin: JSON.stringify(body), timeoutMs })
     return doc?.outcome === 'posted' && isObject(doc.answer) ? doc.answer : undefined
   }
   const token = await tokenOf($, box)
@@ -98,6 +99,22 @@ export async function postToServer($: EngineInterface, box: Outbox, path: string
   return (await answerOf($, box, path, body)) !== undefined
 }
 
+// A reply can be lost after the server records the batch. Give each new event an
+// identity once and keep its entire payload unchanged on retries, including dropped.
+let sequence = 0
+const generation = Math.random().toString(36).slice(2)
+
+function identify(box: Outbox, sent: Event[]) {
+  for (const event of sent) {
+    if (event.eventId !== undefined) continue
+    event.eventId = `claude-${generation}-${++sequence}`
+    if (box.dropped > 0) {
+      event.dropped = box.dropped
+      box.dropped = 0
+    }
+  }
+}
+
 /**
  * Posts every kept event in order; those the page server does not take stay kept. A post takes its
  * events out of the queue while it is under way, so an event kept meanwhile waits behind them.
@@ -109,7 +126,8 @@ export async function flush($: EngineInterface, box: Outbox): Promise<void> {
     while (box.queue.length > 0) {
       if (!box.relay && (await tokenOf($, box)) === undefined) return
       const sent = box.queue.splice(0)
-      const dropped = box.dropped
+      if (box.relay) identify(box, sent)
+      const dropped = box.relay ? 0 : box.dropped
       // The first event posted after a drop says how many were dropped.
       const body = sent.map((event, n) => (n === 0 && dropped > 0 ? { ...event, dropped } : event))
       if (!(await postToServer($, box, '/api/events', body))) {

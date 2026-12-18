@@ -4,6 +4,8 @@ mod history;
 mod launch;
 pub mod page_command;
 mod transition;
+#[cfg(windows)]
+pub(super) mod windows;
 
 pub(super) use launch::launch;
 pub(super) use transition::select;
@@ -32,10 +34,10 @@ pub struct StartArgs {
     output: Output,
 }
 
-struct Budget(Duration);
+pub(super) struct Budget(Duration);
 
 impl Budget {
-    fn new() -> Self {
+    pub(super) fn new() -> Self {
         Self(clock().elapsed() + WAITING)
     }
 
@@ -53,11 +55,18 @@ impl Budget {
     }
 
     fn acquire(&self, home: &Home) -> Result<Locked, Failure> {
+        self.acquire_named(home, "lifecycle.lock")
+    }
+
+    fn acquire_named(&self, home: &Home, name: &str) -> Result<Locked, Failure> {
+        let path = home.dir().join(name);
         loop {
-            if let Some(lock) = lock::try_lock(&home.dir().join("lifecycle.lock"))? {
+            if let Some(lock) = lock::try_lock(&path)? {
                 return Ok(lock);
             }
-            self.wait(None)?;
+            self.wait(None).map_err(|_|Failure::one("stop",
+                format!("Yard timed out waiting for {name}. Check the process manually and run `loft yard doctor`.")
+            ))?;
         }
     }
 }
@@ -68,13 +77,13 @@ fn running(server: &page::Running) -> Started {
     )
 }
 
-fn ensure(port: u16, explicit: bool) -> Result<Option<Value>, Failure> {
+fn ensure(port: u16, explicit: bool, budget: &Budget) -> Result<Option<Value>, Failure> {
     if port == 0 {
         return Err(Failure::Usage("--port must be between 1 and 65535".into()));
     }
     let home = Home::from_env().ok_or_else(Failure::no_home)?;
     if explicit {
-        let _guard = Budget::new().acquire(&home)?;
+        let _guard = budget.acquire(&home)?;
         home.remove(HomeFile::Paused)?;
     }
     let args = ServeArgs {
@@ -87,9 +96,12 @@ fn ensure(port: u16, explicit: bool) -> Result<Option<Value>, Failure> {
         listen: Vec::new(),
         background: true,
         independent: None,
+        remaining_ms: None,
+        #[cfg(windows)]
+        receipt: None,
         output: Output { format: None },
     };
-    match launch(&home, &args)? {
+    match launch(&home, &args, budget)? {
         Started::Running(fields) => Ok(Some(fields)),
         Started::Stopped => Ok(None),
         Started::Serving(..) => unreachable!("only a successor serves"),
@@ -100,7 +112,7 @@ pub fn start_command(args: &StartArgs) -> Finished {
     end(
         "loft-yard-start/1",
         args.output.json(),
-        ensure(args.port, true).and_then(|fields| {
+        ensure(args.port, true, &Budget::new()).and_then(|fields| {
             fields.map(|fields| ("running", fields)).ok_or_else(|| {
                 Failure::one(
                     "stop",
@@ -132,26 +144,27 @@ fn stop() -> Result<(), Failure> {
     let budget = Budget::new();
     let home = Home::from_env().ok_or_else(Failure::no_home)?;
     let _guard = budget.acquire(&home)?;
+    let admission = budget.acquire_named(&home, "startup.lock")?;
     home.write(
         HomeFile::Paused,
         json!({"stop":uuid::Uuid::new_v4().to_string()})
             .to_string()
             .as_bytes(),
     )?;
+    drop(admission);
     let mut asked = None;
-    let mut request = None;
+    let mut request: Option<Vec<u8>> = None;
     loop {
         match page::quiet(&home)? {
             Ok(_lock) => {
-                if request.is_some() && home.read(HomeFile::Stop)? == request {
-                    home.remove(HomeFile::Stop)?;
+                if let Some(ours) = request {
+                    home.remove_stop_request(&ours)?;
                 }
                 return Ok(());
             }
             Err(Some(server)) if asked.is_none() => {
                 check_target(&server)?;
-                discovery::request_stop(&home, true, &server)?;
-                request = home.read(HomeFile::Stop)?;
+                request = Some(discovery::request_stop(&home, true, &server)?);
                 asked = Some(server);
             }
             Err(_) => {}
@@ -175,7 +188,9 @@ impl Startup {
     }
 
     pub fn admit(self, host: &str, session: &str) -> Result<(), Failure> {
-        let _guard = Budget::new().acquire(&self.home)?;
+        // Do not queue a fresh session behind network probes or server shutdown.
+        let _guard = Budget(clock().elapsed() + Duration::from_millis(300))
+            .acquire_named(&self.home, "startup.lock")?;
         let key = yardlog::actor::identity::session_key(host, session);
         let mut seen: std::collections::BTreeSet<String> =
             match self.home.read(HomeFile::Startups)? {

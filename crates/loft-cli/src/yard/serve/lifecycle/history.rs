@@ -1,7 +1,7 @@
 //! Only fixed categories and numeric metadata enter the shared failure history.
-use super::{Failure, Started, clock};
+use super::{Failure, Started};
 use crate::machine::version::VERSION;
-use loft_ports::clock::Clock as _;
+use loft_ports::clock::{Clock as _, SystemClock};
 use serde::{Deserialize, Serialize};
 use yardlog_store::home::{Home, HomeFile};
 
@@ -64,13 +64,30 @@ impl History {
             .take_while(|item| item.outcome == Outcome::Error)
             .fold(0_u64, |sum, item| sum.saturating_add(item.count));
         count > 0
-            && clock()
+            // Retry windows span processes and must advance even in reproducible builds.
+            && SystemClock::default()
                 .now()
-                .is_ok_and(|now| now < last.last.saturating_add(delay(count)))
+                .is_ok_and(|now| now >= last.last && now < last.last.saturating_add(delay(count)))
+    }
+
+    pub(super) fn allow(&self, port: u16, automatic: bool) -> Result<(), Failure> {
+        if automatic && self.delayed() {
+            return Err(Failure::one(
+                "port",
+                format!(
+                    "Yard startup on port {port} is waiting to retry. Run `loft yard doctor` or `loft yard start` to retry now."
+                ),
+            ));
+        }
+        Ok(())
+    }
+
+    pub(super) fn launch_failed(self, home: &Home, port: u16, automatic: bool) {
+        self.append(home, port, automatic, Some(Category::Launch));
     }
 
     pub(super) fn record(
-        mut self,
+        self,
         home: &Home,
         port: u16,
         automatic: bool,
@@ -89,7 +106,11 @@ impl History {
             }),
             Err(_) => Some(Category::Launch),
         };
-        let Ok(now) = clock().now() else {
+        self.append(home, port, automatic, category);
+    }
+
+    fn append(mut self, home: &Home, port: u16, automatic: bool, category: Option<Category>) {
+        let Ok(now) = SystemClock::default().now() else {
             return;
         };
         let operation = if automatic {

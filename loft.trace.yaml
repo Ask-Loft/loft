@@ -32853,6 +32853,9 @@ links:
       - file: "plugins/claude/loft/tests/yard-start.test.ts"
         name: "where no page server answers, the mod runs loft yard serve for the session and its tree, and one that serves is not run again"
         body: 93ccddf9935ba11e85b597f52ce48e4aef8fe664bb74af8a29e7fe887871bbaa
+      - file: "crates/loft-cli/tests/yard/page/lifecycle.rs"
+        name: "a_session_start_does_not_wait_for_a_server_handoff"
+        body: c896e9e8771bf8393bd010abe12a92fe1d641cb94f2b5ef1636357ebaaba032b
   - node: 01a1646f-546d-7042-befd-ea91076e0f8d
     reviewed: 6d9a8cbbdb32d648ebae9f998f7a185dd521a56436102231ba5a70ae8edc02a0
     tests:
@@ -33108,6 +33111,12 @@ links:
       - file: "crates/loft-cli/src/yard/serve/lifecycle/history.rs"
         name: "consecutive_failures_double_the_delay_up_to_one_minute"
         body: c31e9e11f70c01aa8603f808cbcb162be75d8e553504e996e3ae072ce7231e23
+      - file: "crates/loft-cli/tests/yard/page/lifecycle.rs"
+        name: "automatic_retry_expires_even_when_the_build_timestamp_is_fixed"
+        body: a1196047ad09cba340373ce8b03f8a6ced8b76c18ac9768354157b1e0f59a16f
+      - file: "crates/loft-cli/src/yard/serve/lifecycle/launch.rs"
+        name: "a_denied_launch_names_the_port_and_the_external_start_command_without_process_output"
+        body: dd3f73fdbd1cbcc2c17d08717e9f92ecdaa631c136dc28c68a4d814d3f3dbf23
   - node: 01a286f5-dddc-7592-a3bb-7e1a892ad815
     reviewed: 98d7517770378cc490897b669b29d7bc45f649ab5768c8e961bb420f2aa16c41
     tests:
@@ -33153,6 +33162,9 @@ links:
       - file: "crates/loft-cli/tests/yard/serve/networks.rs"
         name: "serve_join_replacing_a_page_server_of_an_older_version_listens_on_the_recorded_addresses"
         body: 43e91eaee06911389d301c60f040e98481341451e51fb7a06de87e2c2601949b
+      - file: "crates/loft-cli/tests/yard/page/lifecycle.rs"
+        name: "an_upgrade_joins_the_final_registration_after_a_pending_start"
+        body: b3a7fb1ab2c6fba62ee9529dc14cbe67401fdbf4ca0e07e576b97b144ac81445
   - node: 01a286de-a1e3-7298-b17a-ce2506e94655
     reviewed: 83b8f8a12114882fad482901f8e9050c08b4fd75f7c1f043a7deab31565ed118
     tests:
@@ -34407,6 +34419,9 @@ links:
       - file: "crates/loft-cli/tests/yard/serve/recovery.rs"
         name: "a_late_bind_failure_reports_restored_loopback_service"
         body: f6ff853c2fb03be9069d55618c59e6c489b0404a900bbb304e5631f7b267a26c
+      - file: "crates/loft-cli/tests/yard/page/lifecycle.rs"
+        name: "a_restored_foreground_server_preserves_the_failed_replacement_exit_code"
+        body: 610f2e0cd12b46a90f35de07701c82da10c59ba4739e42cbafc174920e07e9aa
   - node: 01a2870a-8e00-701d-89ee-98f3d68cf841
     reviewed: 4bc4ec3ae6aacb8ff8fae1dc580c4e8c98b010cb87ca1da066ee361e1c0e2e45
     tests:
@@ -37215,6 +37230,9 @@ links:
       - file: "crates/loft-cli/tests/yard/serve/networks.rs"
         name: "serve_without_listen_replaces_a_page_server_listening_beyond_loopback"
         body: e9c8144a755a6130d7e033d578860738fb4c4dda36144f66b5f21bb1ef15bfc3
+      - file: "crates/loft-cli/tests/yard/page/lifecycle.rs"
+        name: "explicit_loopback_recovery_never_reopens_a_saved_listener"
+        body: 18b1c7bbe95268bfaa9143adb52da28847e8bd326146c377afb99aabd89ab292
   - node: 01a1f03b-b433-747a-bd8e-3d441b505aff
     reviewed: fb13bdc8445c3b230d1fc723a9877679d53bb0cec507997b6bc87e1ab62b26d4
     tests:
@@ -37440,12 +37458,15 @@ links:
       - file: "crates/loft-cli/tests/yard/codex/contract.rs"
         name: "real_codex_hooks_record_native_tool_activity_without_a_remote_model"
         body: a8dc03ab56a6bfe0c98d407f3164df689cece2914d2b65483125d79245ef0579
+      - file: "crates/loft-cli/tests/yard/page/lifecycle.rs"
+        name: "a_background_launch_releases_its_callers_output_pipes_while_serving"
+        body: 9ed1df3e94b0f0466f6125da68ca2d0d68f570bd1569d2042baeeae1df751ea4
   - node: 01a286f5-dddc-7592-a3bb-7e1e05a02edb
     reviewed: c41e2dd8aaa8a7b5db66a3b4800c5b53dc66516010cb40f6d0735897d30ee744
     tests:
       - file: "crates/loft-cli/src/yard/serve/lifecycle/launch.rs"
         name: "a_denied_launch_names_the_port_and_the_external_start_command_without_process_output"
-        body: 37c51fe57d483a98e75d3c6cf8bb04f6135ddaa18d93183b36caa9019ed3363f
+        body: dd3f73fdbd1cbcc2c17d08717e9f92ecdaa631c136dc28c68a4d814d3f3dbf23
   - node: 01a286f5-dddc-7592-a3bb-7e1fcbe389b6
     reviewed: 8f12f8ed10298c89981a1a0b0d054daab8d6bf21bbcbf7c8c521aea3d8684077
     tests:
@@ -37499,13 +37520,13 @@ links:
     tests:
       - file: "plugins/claude/loft/tests/yard-start.test.ts"
         name: "a wildcard in yardListen blocks the whole start and explains the risk once"
-        body: b0bc728f11102039457e27c82d408d25cce0400a09c89bc446a860e6b8fb4bff
+        body: 245c4c23bc4da74698bcd4f925426b046624ab2c556fd3af1431b372c663f436
   - node: 01a286f5-dddc-7592-a3bb-7e22ff82b505
     reviewed: 38d2d8c1caaa80702e5cf846c3ccbfd39b4fe5767006ff777441691615611f7e
     tests:
       - file: "plugins/claude/loft/tests/yard-start.test.ts"
         name: "a wildcard in yardListen blocks the whole start and explains the risk once"
-        body: b0bc728f11102039457e27c82d408d25cce0400a09c89bc446a860e6b8fb4bff
+        body: 245c4c23bc4da74698bcd4f925426b046624ab2c556fd3af1431b372c663f436
   - node: 01a286f5-dddc-7592-a3bb-7e237640f4d4
     reviewed: c2899a7b7e269569b248f79300b27afbaab8196d28ca0a6a7aef17b064ebf8ab
     tests:
@@ -39261,6 +39282,12 @@ links:
       - file: "crates/loft-cli/tests/yard/event_ids.rs"
         name: "concurrent_identified_retries_append_and_count_only_once"
         body: bb49af92485e39095e6e7195d179eb8bf53bab6e48aac1a0c7d4c47977d60eb5
+      - file: "crates/loft-cli/tests/yard/page/lifecycle.rs"
+        name: "a_slow_event_acknowledgment_does_not_time_out_with_the_health_probe"
+        body: 57fd44cc8ee0415e4d396b67ac64e19e7835e1c93887b9be472d6aec5477b93e
+      - file: "plugins/claude/loft/tests/events/yard-events.test.ts"
+        name: "a retry after a lost reply preserves the identity and payload of each event"
+        body: 54cd164e2569640b2e435c5399b76af08bcdb16762d12e148ccf7e3e715dcc11
   - node: 01a1798c-4746-7044-bb90-3e4fc9a74e63
     reviewed: 088904b7d67edbb61607b173d28c29b2a7556a85b9ca7eb4ccf634338390568a
     tests:
@@ -44124,6 +44151,9 @@ links:
       - file: "crates/loft-cli/tests/yard/page/mod.rs"
         name: "where_a_running_page_server_does_not_serve_the_tree_the_command_names_its_port_and_says_so"
         body: 04e7ccc50a37722c05efbfc7c51fdb819d66eed075ce0870b51e0f6bfe56c229
+      - file: "crates/loft-cli/tests/yard/page/lifecycle.rs"
+        name: "the_server_must_be_able_to_register_the_tree_before_page_prints_a_link"
+        body: 3220b3fe458acd059bef6e87a227436a68b037e7beacd5876870772c1831971c
   - node: 01a23c06-5aae-7458-92c1-3bf5a5f48d7f
     reviewed: 85704db59be6176b52f6eac64c5c68e84dbd1725f032bc79b39e0ed1f3d65797
     tests:
@@ -44574,6 +44604,9 @@ links:
       - file: "crates/loft-cli/tests/yard/serve/recovery.rs"
         name: "a_pending_start_cannot_be_replaced_and_a_stuck_lock_times_out"
         body: 0a3e6e204e9d97b9895edf15c50d4425ed94fffc98f3d96688cdc6d5adcae20e
+      - file: "crates/loft-cli/tests/yard/page/lifecycle.rs"
+        name: "an_explicit_start_has_one_deadline_for_both_locks"
+        body: 6d22f2b73aa49077097ab7edab0f5fa791fbf74c54799b52982d087bb099b313
   - node: 01a286de-a1e3-7298-b17a-ce051165f9fe
     reviewed: 0b215e9fda4da1acf24d4a438bd20998fc3b2b872cf70a65884331d053d08c40
     tests:
@@ -44628,6 +44661,9 @@ links:
       - file: "crates/loft-cli/tests/yard/serve/recovery.rs"
         name: "legacy_stop_names_only_the_old_process_and_cleans_up_its_own_request"
         body: 2ed46e47c216d38e7661dd294dec422289077baedb941ab35d4a79c207a8223c
+      - file: "crates/loft-cli/tests/yard/page/lifecycle.rs"
+        name: "legacy_stop_cleanup_leaves_a_later_replacement_request_intact"
+        body: 400664c07d2416a9729220be1482b829f152a1d356377f7540406edb504cc3d9
   - node: 01a286f5-dddc-7592-a3bb-7e0e91074bf7
     reviewed: d746d623809cfd967512501b0f003b4a9e59e99727f0cf131c0d6aacfb4a2351
     tests:
@@ -44646,6 +44682,9 @@ links:
       - file: "crates/loft-cli/tests/yard/serve/recovery.rs"
         name: "an_open_stream_announces_a_deliberate_stop_before_closing"
         body: 96a9e9add66a81442e051ac9afb6ef08c9316f4bbd9f332580d79b34f83a92c3
+      - file: "crates/loft-cli/yard-page-tests/browser/connection.spec.js"
+        name: "a deliberate stop stays visible across disconnection until the server returns"
+        body: 72d7fc3ba33d7256aa57a9a76633528e46dfbf521cae634344d2a2f7848bd0ec
   - node: 01a286de-a1e3-7298-b17a-ce0e92428b24
     reviewed: 0ad58af9f9aa83e750de784c5fdaa18ca40497b394869c2ec9afc79f10e85f57
     tests:
@@ -44661,6 +44700,9 @@ links:
       - file: "crates/loft-cli/tests/yard/serve/recovery.rs"
         name: "a_pending_start_cannot_be_replaced_and_a_stuck_lock_times_out"
         body: 0a3e6e204e9d97b9895edf15c50d4425ed94fffc98f3d96688cdc6d5adcae20e
+      - file: "crates/loft-cli/tests/yard/page/lifecycle.rs"
+        name: "a_stalled_session_admission_cannot_block_a_deliberate_stop_indefinitely"
+        body: 5079193f74bfe04c7c8ee9c434dacae6d2c9646b945e57561c49ab6635c3bb0e
   - node: 01a286de-a1e3-7298-b17a-ce1068f47ba0
     reviewed: d4641c22d1c0894ee21450defe98a08643c1a7c92d08b55edf31e58093dcec5a
     tests:

@@ -53,6 +53,9 @@ tungstenite.workspace = true
 [target.'cfg(unix)'.dependencies]
 socket2.workspace = true
 
+[target.'cfg(windows)'.dependencies]
+winsafe.workspace = true
+
 [dev-dependencies]
 plant-fixture-cache = { path = "../plant-fixture-cache" }
 software-plant = { path = "../software-plant" }

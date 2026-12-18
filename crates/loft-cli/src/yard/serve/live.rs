@@ -29,7 +29,7 @@ const SWEEP: u64 = 20;
 const FINISHING: Duration = Duration::from_millis(600);
 
 /// Follows the stop requests and the files until the page server exits.
-pub fn follow(server: &Server) -> ! {
+pub fn follow(server: &Server, failed: bool) -> ! {
     let clock = clock();
     let mut last: Option<Digests> = None;
     let mut watch = Watch::default();
@@ -37,7 +37,7 @@ pub fn follow(server: &Server) -> ! {
     loop {
         clock.wait(TICK);
         if discovery::asked_to_stop(&server.home, &server.instance) {
-            stop(server);
+            stop(server, failed);
         }
         tick += 1;
         if tick.is_multiple_of(QUICK) {
@@ -75,7 +75,7 @@ fn changed(last: &Digests, now: &Digests) -> Vec<Area> {
 }
 
 /// Finishes the responses being sent, then exits; the operating system frees the lock.
-fn stop(server: &Server) -> ! {
+fn stop(server: &Server, failed: bool) -> ! {
     server.stopping.store(true, Ordering::SeqCst);
     let clock = clock();
     let began = clock.elapsed();
@@ -84,5 +84,5 @@ fn stop(server: &Server) -> ! {
     {
         clock.wait(Duration::from_millis(10));
     }
-    std::process::exit(0)
+    std::process::exit(i32::from(failed))
 }

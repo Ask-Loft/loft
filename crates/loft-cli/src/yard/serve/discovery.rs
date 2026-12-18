@@ -27,7 +27,7 @@ fn against(theirs: &str, ours: &str) -> Ordering {
 /// Asks the running page server to stop, naming this `loft`'s version, whether it is to stop
 /// whatever its own version, to be replaced, and its process as `~/.yard/server.json` gives it,
 /// so that a page server that started since leaves the request.
-pub fn request_stop(home: &Home, replace: bool, server: &Running) -> Result<(), Failure> {
+pub fn request_stop(home: &Home, replace: bool, server: &Running) -> Result<Vec<u8>, Failure> {
     let mut request = json!({ "version": VERSION, "pid": std::process::id() });
     if replace {
         request["replace"] = json!(true);
@@ -38,8 +38,9 @@ pub fn request_stop(home: &Home, replace: bool, server: &Running) -> Result<(), 
     if let Some(target) = server.pid {
         request["target"] = json!(target);
     }
-    home.write(HomeFile::Stop, request.to_string().as_bytes())?;
-    Ok(())
+    let bytes = request.to_string().into_bytes();
+    home.write(HomeFile::Stop, &bytes)?;
+    Ok(bytes)
 }
 
 /// Whether `~/.yard/stop.json` holds a request that replaces this page server, or one made by a

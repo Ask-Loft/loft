@@ -25,7 +25,7 @@ use crate::finish::Finished;
 use crate::json;
 use crate::out::format::Output;
 use crate::stop::Stop;
-use crate::yard::page::post::to_running;
+use crate::yard::page::post::{Delivery, deliver, to_running};
 use hook::Hook;
 
 const SCHEMA: &str = "loft-yard-claude-hook/3";
@@ -93,7 +93,14 @@ fn relay(input: &Input, path: &str) -> Finished {
         .ok()
         .and_then(|body| {
             let home = yardlog_store::home::Home::from_env()?;
-            let bytes = crate::yard::page::post::reply(&home, input.port, path, &body)?;
+            // Event recording can wait on git and the log. Verification stays bounded
+            // to one second even if the answer has longer to arrive.
+            let seconds = if path == "/api/events" { 30 } else { 1 };
+            let limit = std::time::Duration::from_secs(seconds);
+            let Delivery::Answered(200, bytes) = deliver(&home, input.port, path, &body, limit)
+            else {
+                return None;
+            };
             serde_json::from_slice::<Value>(&bytes).ok()
         });
     let Some(answer) = output else {

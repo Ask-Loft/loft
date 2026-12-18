@@ -167,6 +167,11 @@ pub struct ServeArgs {
     /// Internal successor launched in its own process group.
     #[arg(long, hide = true, conflicts_with = "background")]
     independent: Option<Origin>,
+    #[arg(long, hide = true, requires = "independent")]
+    remaining_ms: Option<u64>,
+    #[cfg(windows)]
+    #[arg(long, hide = true, requires = "independent")]
+    receipt: Option<uuid::Uuid>,
     #[command(flatten)]
     pub output: Output,
 }
@@ -182,7 +187,12 @@ fn record_held(home: &Home, events: &[Value]) -> Value {
 
 pub fn run(args: &ServeArgs) -> Finished {
     let as_json = args.output.json();
-    match start(args) {
+    let result = start(args);
+    #[cfg(windows)]
+    if let Some(id) = args.receipt {
+        lifecycle::windows::report(id, &result);
+    }
+    match result {
         Ok(Started::Stopped) => {
             if as_json {
                 json::print(&json::result(SCHEMA, "stopped", json!({}), Vec::new()));
@@ -194,7 +204,8 @@ pub fn run(args: &ServeArgs) -> Finished {
             Finished::success("running")
         }
         Ok(Started::Serving(listener, server, fields)) => {
-            if fields["restored"] == true {
+            let restored = fields["restored"] == true;
+            if restored {
                 let message = format!(
                     "replacement failed. Service was restored on port {}. Run `loft yard doctor`.",
                     server.port
@@ -204,7 +215,7 @@ pub fn run(args: &ServeArgs) -> Finished {
                 report("serving", fields, as_json);
             }
             let following = Arc::clone(&server);
-            thread::spawn(move || live::follow(&following));
+            thread::spawn(move || live::follow(&following, restored));
             listener.serve(clock(), move |connection| {
                 routes::handle(&server, connection);
             });
@@ -256,7 +267,7 @@ fn start(args: &ServeArgs) -> Result<Started, Failure> {
         served::register(&home, tree)?;
     }
     if args.background {
-        return lifecycle::launch(&home, args);
+        return lifecycle::launch(&home, args, &lifecycle::Budget::new());
     }
     lifecycle::select(&home, args)
 }

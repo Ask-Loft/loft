@@ -147,6 +147,33 @@ impl Home {
         Ok(remove_if_present(&self.path(file))?)
     }
 
+    /// Discard this caller's stop request while it holds the server lock. A legacy
+    /// writer can still race the comparison. Move the file before checking it again
+    /// and restore a competing request only if no newer one has taken its place.
+    ///
+    /// # Errors
+    ///
+    /// A request cannot be read, moved, restored or removed.
+    pub fn remove_stop_request(&self, ours: &[u8]) -> Result<(), YardStoreError> {
+        let path = self.path(HomeFile::Stop);
+        if read_if_present(&path)?.as_deref() != Some(ours) {
+            return Ok(());
+        }
+        let claimed = self.dir.join(format!("stop-{}.tmp", std::process::id()));
+        match fs::rename(&path, &claimed) {
+            Ok(()) => {}
+            Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(()),
+            Err(error) => return Err(io_error(&path)(error).into()),
+        }
+        if read_if_present(&claimed)?.as_deref() != Some(ours)
+            && let Err(error) = fs::hard_link(&claimed, &path)
+            && error.kind() != io::ErrorKind::AlreadyExists
+        {
+            return Err(io_error(&path)(error).into());
+        }
+        Ok(remove_if_present(&claimed)?)
+    }
+
     /// The sessions whose event logs `events/` holds, by their ids, in order.
     ///
     /// # Errors

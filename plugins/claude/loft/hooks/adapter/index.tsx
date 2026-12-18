@@ -66,7 +66,7 @@ async function enable($: EngineInterface, cwd: string): Promise<boolean> {
   const wildcards = state.settings.wildcards ?? []
   if (wildcards.length > 0) {
     $.ui.toast(`Yard cannot use yardListen addresses ${wildcards.join(', ')} for security reasons. Name specific IP addresses or clear the setting for loopback only.`, { timeoutMs: 15000 })
-    return true
+    // Keep contacting an existing server. serve() refuses every wildcard launch.
   }
   const notIp = state.settings.notIp ?? []
   if (notIp.length > 0) {

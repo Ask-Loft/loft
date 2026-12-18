@@ -1,6 +1,6 @@
 //! A check of a JSON value against the subset of JSON Schema 2020-12 that `schemas/` uses:
 //! `type`, `const`, `enum`, `minimum`, `required`, `properties`, `additionalProperties: false`,
-//! `items`, `oneOf` and local `$ref`s into `$defs`.
+//! `items`, `maxItems`, `oneOf` and local `$ref`s into `$defs`.
 
 use serde_json::Value;
 
@@ -61,6 +61,11 @@ fn check(value: &Value, schema: &Value, root: &Value, at: &str, found: &mut Vec<
         && number < minimum
     {
         found.push(format!("{at}: {number} is below {minimum}"));
+    }
+    if let (Some(items), Some(max)) = (value.as_array(), schema["maxItems"].as_u64())
+        && items.len() as u64 > max
+    {
+        found.push(format!("{at}: more than {max} items"));
     }
     if let Some(object) = value.as_object() {
         object_rules(object, schema, root, at, found);

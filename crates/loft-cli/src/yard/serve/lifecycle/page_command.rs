@@ -59,10 +59,30 @@ fn document(root: &Path, args: &PageArgs) -> Result<Value, Failure> {
     let dir = target(root, args.tree.as_deref(), None, Follows::Directory)?;
     let branch = Branch::locate(&dir, args.beyond.clone())?;
     let mut fields = branch.located();
-    let reason = match super::ensure(args.beyond.port, false) {
-        Ok(Some(_)) => {
-            fields["page"] = branch.page();
-            return Ok(fields);
+    let budget = super::Budget::new();
+    let reason = match super::ensure(args.beyond.port, false, &budget) {
+        Ok(Some(server)) => {
+            let home = Home::from_env().ok_or_else(Failure::no_home)?;
+            let port = server["port"]
+                .as_u64()
+                .and_then(|n| u16::try_from(n).ok())
+                .unwrap_or(args.beyond.port);
+            let request = json!({"tree":fields["tree"]});
+            match page::post::deliver(&home, port, "/api/register", &request, budget.left()) {
+                page::post::Delivery::Answered(status, bytes) => {
+                    let registered: Value = serde_json::from_slice(&bytes).unwrap_or_default();
+                    fields["page"] = if status == 200
+                        && (registered["tree"] == fields["tree"]
+                            || registered["spelled"] == fields["tree"])
+                    {
+                        branch.page()
+                    } else {
+                        json!({"available":false,"port":port})
+                    };
+                    return Ok(fields);
+                }
+                _ => "The page server stopped responding. Run `loft yard doctor`.".to_owned(),
+            }
         }
         Ok(None) => "Yard was deliberately stopped. Run `loft yard start` to resume.".to_owned(),
         Err(error @ Failure::Usage(_)) => return Err(error),

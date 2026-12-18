@@ -73,7 +73,10 @@
         },
         "errors": {
           "type": "array",
-          "maxItems": 0
+          "maxItems": 1,
+          "items": {
+            "$ref": "#/$defs/error"
+          }
         }
       }
     },

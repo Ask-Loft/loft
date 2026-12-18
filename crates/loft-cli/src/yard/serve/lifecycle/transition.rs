@@ -1,13 +1,19 @@
 //! An incomplete registration is a start in progress. Never count it as a failed probe.
 use super::super::{Address, Listener, held, listener, serve, token};
 use super::{Budget, Failure, ServeArgs, Started, discovery, page, running};
+use loft_ports::clock::Clock as _;
 use loft_ports::lock::Locked;
 use page::Running;
 use std::time::Duration;
 use yardlog_store::home::{Home, HomeFile};
 
 pub(in crate::yard::serve) fn select(home: &Home, args: &ServeArgs) -> Result<Started, Failure> {
-    let budget = Budget::new();
+    let mut budget = Budget::new();
+    if let Some(ms) = args.remaining_ms {
+        budget.0 = budget
+            .0
+            .min(super::clock().elapsed() + Duration::from_millis(ms).min(super::WAITING));
+    }
     let _guard = budget.acquire(home)?;
     if args.independent.is_none() && args.session.is_none() {
         home.remove(HomeFile::Paused)?;
@@ -17,15 +23,7 @@ pub(in crate::yard::serve) fn select(home: &Home, args: &ServeArgs) -> Result<St
     let history = super::history::History::read(home);
     let automatic =
         args.independent == Some(super::super::Origin::Automatic) || args.session.is_some();
-    if automatic && history.delayed() {
-        return Err(Failure::one(
-            "port",
-            format!(
-                "Yard startup on port {} is waiting to retry. Run `loft yard doctor` or `loft yard start` to retry now.",
-                args.port
-            ),
-        ));
-    }
+    history.allow(args.port, automatic)?;
     let result = transition(home, args, &budget);
     history.record(home, args.port, automatic, &result);
     result
@@ -41,13 +39,18 @@ fn transition(home: &Home, args: &ServeArgs, budget: &Budget) -> Result<Started,
     let mut bound = None;
     loop {
         match page::quiet(home)? {
-            Ok(lock) => return bind(home, lock, args.port, &addresses, bound, previous.as_ref()),
+            Ok(lock) => {
+                if args.join && previous.is_none() {
+                    addresses = saved(&page::last_listen(home)?)?;
+                }
+                return bind(home, lock, args.port, &addresses, bound, previous.as_ref());
+            }
             Err(Some(server)) if previous.is_none() => {
                 let action = decide(home, args, &server, budget)?;
                 match action {
                     Action::Join => return Ok(running(&server)),
                     Action::Retry => continue,
-                    Action::Recover => addresses = saved(&server.listen)?,
+                    Action::Replace if args.join => addresses = saved(&server.listen)?,
                     Action::Replace => {}
                 }
                 if server.port == args.port {
@@ -83,7 +86,6 @@ fn transition(home: &Home, args: &ServeArgs, budget: &Budget) -> Result<Started,
 enum Action {
     Join,
     Retry,
-    Recover,
     Replace,
 }
 
@@ -128,7 +130,7 @@ fn decide(
             ));
         }
     }
-    Ok(Action::Recover)
+    Ok(Action::Replace)
 }
 
 pub(super) fn saved(last: &[String]) -> Result<Vec<Address>, Failure> {

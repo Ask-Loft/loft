@@ -198,6 +198,7 @@ test('a wildcard in yardListen blocks the whole start and explains the risk once
   expect(w.state.toasts).toHaveLength(1)
   expect(w.state.toasts[0]).toMatch(/yardListen.*0.0.0.0.*::.*for security reasons/)
   expect(w.state.runs.filter(run => run.argv.includes('serve'))).toHaveLength(0)
+  expect(w.state.runs.filter(run => run.argv.includes('/api/heard'))).toHaveLength(3)
 })
 
 test('protocol five starts independently and routes private posts through loft', async ($, on) => {

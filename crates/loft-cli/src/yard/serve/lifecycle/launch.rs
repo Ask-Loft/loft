@@ -1,17 +1,19 @@
 //! A single readiness line travels over a private pipe. The child never needs a reply,
 //! including when the caller disappears in the middle of a replacement.
+use super::history::History;
 use super::{Budget, Failure, ServeArgs, Started, discovery, page, running};
 use crate::yard::serve::listener;
+#[cfg(any(test, unix))]
 use serde_json::Value;
-use std::io::{BufRead, BufReader};
 use std::process::{Command, Stdio};
-use std::sync::mpsc;
-use std::thread;
 use std::time::Duration;
 use yardlog_store::home::{Home, HomeFile};
 
-pub(in crate::yard::serve) fn launch(home: &Home, args: &ServeArgs) -> Result<Started, Failure> {
-    let budget = Budget::new();
+pub(in crate::yard::serve) fn launch(
+    home: &Home,
+    args: &ServeArgs,
+    budget: &Budget,
+) -> Result<Started, Failure> {
     if home.read(HomeFile::Paused)?.is_some() {
         return Ok(Started::Stopped);
     }
@@ -24,24 +26,21 @@ pub(in crate::yard::serve) fn launch(home: &Home, args: &ServeArgs) -> Result<St
         let order = discovery::against_ours(&server.version);
         if (order.is_gt()
             || order.is_eq() && (args.join || server.listen == listener::recorded(&args.listen)))
-            && page::post::healthy(home, &server, Duration::from_secs(1))
+            && page::post::healthy(home, &server, budget.left().min(Duration::from_secs(1)))
         {
             return Ok(running(&server));
         }
     }
     let failure = || launch_failure(args.port);
     let mut command = successor(args).map_err(|_| failure())?;
-    let mut child = spawn(&mut command, args.port)?;
-    let stdout = child.stdout.take().ok_or_else(failure)?;
-    let (tx, rx) = mpsc::channel();
-    thread::spawn(move || {
-        let mut line = String::new();
-        let _ = BufReader::new(stdout).read_line(&mut line);
-        let _ = tx.send(line);
-        let _ = child.wait();
-    });
-    let line = rx.recv_timeout(budget.left()).map_err(|_| failure())?;
-    let report: Value = serde_json::from_str(&line).map_err(|_| failure())?;
+    let pending = begin(
+        home,
+        args.port,
+        args.session.is_some(),
+        budget,
+        &mut command,
+    )?;
+    let report = pending.wait(budget).ok_or_else(failure)?;
     match report["outcome"].as_str() {
         Some("stopped") => Ok(Started::Stopped),
         Some("serving" | "running") => {
@@ -66,17 +65,53 @@ pub(in crate::yard::serve) fn launch(home: &Home, args: &ServeArgs) -> Result<St
     }
 }
 
-#[cfg(unix)]
-fn detach(command: &mut Command) {
-    use std::os::unix::process::CommandExt as _;
-    command.process_group(0);
+/// Serialize the spawn itself, but release the lock before the successor takes it.
+fn begin(
+    home: &Home,
+    port: u16,
+    automatic: bool,
+    budget: &Budget,
+    command: &mut Command,
+) -> Result<Pending, Failure> {
+    let _guard = budget.acquire(home)?;
+    let history = History::read(home);
+    history.allow(port, automatic)?;
+    command
+        .arg("--remaining-ms")
+        .arg(budget.left().as_millis().to_string());
+    Pending::spawn(command).map_err(|_| {
+        history.launch_failed(home, port, automatic);
+        launch_failure(port)
+    })
 }
 
 #[cfg(windows)]
-fn detach(command: &mut Command) {
-    use std::os::windows::process::CommandExt as _;
-    // DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP | CREATE_BREAKAWAY_FROM_JOB.
-    command.creation_flags(0x0000_0008 | 0x0000_0200 | 0x0100_0000);
+use super::windows::Pending;
+
+#[cfg(unix)]
+struct Pending(std::process::Child);
+
+#[cfg(unix)]
+impl Pending {
+    fn spawn(command: &mut Command) -> std::io::Result<Self> {
+        use std::os::unix::process::CommandExt as _;
+        command.process_group(0).spawn().map(Self)
+    }
+
+    fn wait(self, budget: &Budget) -> Option<Value> {
+        use std::io::{BufRead as _, BufReader};
+        let mut child = self.0;
+        let stdout = child.stdout.take()?;
+        let (tx, rx) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            let mut line = String::new();
+            let _ = BufReader::new(stdout).read_line(&mut line);
+            let _ = tx.send(line);
+            let _ = child.wait();
+        });
+        let line = rx.recv_timeout(budget.left()).ok()?;
+        serde_json::from_str(&line).ok()
+    }
 }
 
 fn successor(args: &ServeArgs) -> std::io::Result<Command> {
@@ -108,7 +143,6 @@ fn successor(args: &ServeArgs) -> std::io::Result<Command> {
     for ip in listener::recorded(&args.listen) {
         command.arg("--listen").arg(ip);
     }
-    detach(&mut command);
     Ok(command)
 }
 
@@ -121,10 +155,6 @@ fn launch_failure(port: u16) -> Failure {
     )
 }
 
-fn spawn(command: &mut Command, port: u16) -> Result<std::process::Child, Failure> {
-    command.spawn().map_err(|_| launch_failure(port))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -135,7 +165,9 @@ mod tests {
                 .join("missing-private-directory")
                 .join("loft"),
         );
-        let Err(Failure::Stopped(error)) = spawn(&mut command, 7511) else {
+        let home = Home::at(std::env::temp_dir().join(uuid::Uuid::new_v4().to_string()));
+        let Err(Failure::Stopped(error)) = begin(&home, 7511, true, &Budget::new(), &mut command)
+        else {
             panic!("a missing launcher succeeded");
         };
         let text = error.lines.join(" ");
@@ -143,5 +175,11 @@ mod tests {
             text.contains("7511") && text.contains("loft yard start") && text.contains("outside")
         );
         assert!(!text.contains("private-directory"));
+        let history = home.read(HomeFile::History).unwrap().unwrap();
+        let log: Value = serde_json::from_slice(&history).unwrap();
+        assert_eq!(log[0]["category"], "launch");
+        assert!(begin(&home, 7511, true, &Budget::new(), &mut command).is_err());
+        assert_eq!(home.read(HomeFile::History).unwrap().unwrap(), history);
+        std::fs::remove_dir_all(home.dir()).unwrap();
     }
 }
