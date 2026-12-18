@@ -9,7 +9,7 @@ use pulldown_cmark::{Event, Options, Parser, Tag, TagEnd};
 
 use super::super::config::defaults::FUNCTION_WORDS;
 use super::super::context::Item;
-use super::super::rules::terms::singular;
+use super::super::text::tokens;
 use crate::base::text::{code_spans, lowercase, token_ranges};
 use crate::identity::Key;
 
@@ -18,6 +18,36 @@ const LONGEST: usize = 3;
 
 /// A phrase as compared: its words in lower case, the last one singular.
 pub(super) type PhraseKey = Vec<String>;
+
+/// The key of a whole text read as one phrase.
+pub(super) fn phrase_key(text: &str) -> PhraseKey {
+    let mut words = tokens(text);
+    if let Some(last) = words.last_mut() {
+        *last = singular(last);
+    }
+    words
+}
+
+/// A word without a final plural, guessed from the word alone, since each phrase needs one key:
+/// `-ies` as `-y`, `-sses`, `-ches`, `-shes` and `-xes` without `-es`, and `-s` without it unless
+/// the word ends in `-ss`, `-us` or `-is`.
+fn singular(word: &str) -> String {
+    let long = |n: usize| word.chars().count() > n;
+    if long(4) && word.ends_with("ies") {
+        return format!("{}y", &word[..word.len() - 3]);
+    }
+    if long(4)
+        && ["sses", "ches", "shes", "xes"]
+            .iter()
+            .any(|end| word.ends_with(end))
+    {
+        return word[..word.len() - 2].to_owned();
+    }
+    if long(3) && word.ends_with('s') && !["ss", "us", "is"].iter().any(|end| word.ends_with(end)) {
+        return word[..word.len() - 1].to_owned();
+    }
+    word.to_owned()
+}
 
 /// One phrase's uses.
 #[derive(Default)]

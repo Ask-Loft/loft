@@ -182,7 +182,7 @@ requirements:
       - key: 01a14b3f-6fb8-7393-a618-9fb813450688
         name: "`LQ-010` reads the name and the body of every node and the slots of every statement."
       - key: 01a14b3f-6fb8-7393-a618-9fb9e19f76b5
-        name: "An alias is matched as whole words, in any letter case and with or without a final plural."
+        name: "An alias is matched as whole words, in any letter case, with its last word in the singular or the plural."
       - key: 01a14b3f-6fb8-7393-a618-9fba50cea61c
         name: "An alias of two or more words matches the same words with any run of spaces between them."
       - key: 01a14b3f-6fb8-7393-a618-9fbb97eb8bc4
@@ -193,3 +193,23 @@ requirements:
         name: "An empty term list yields no `LQ-010` finding."
       - key: 01a14b3f-6fb8-7393-a618-9fbe31ec166b
         name: "The default severity of `LQ-010` is warning."
+  - key: 01a289a5-1fdc-74be-9ea0-972e563b92f4
+    statement:
+      form: ubiquitous
+      system: "The linter"
+      shall: "tell for `LQ-010` and `SH-011` whether one word is the plural of another."
+    criteria:
+      - key: 01a289a5-1fdc-74be-9ea0-972f63c7ca76
+        name: "A word is the plural of another where it adds `s` to a word that does not end in `s`, adds `es` to a word that ends in `s`, `x`, `z`, `ch`, `sh` or `o`, or puts `ies` in place of a final `y`, such as `records`, `buses`, `heroes` and `policies`."
+      - key: 01a289a5-1fdc-74be-9ea0-973040bbc51f
+        name: "A word of fewer than four characters is no plural, and a word of four characters is one only by an added `s`, so that `goes` is no plural of `go`."
+      - key: 01a289a5-1fdc-74be-9ea0-9731f7e7bc33
+        name: "A word of the list of words in `s` that the Format publishes with its golden vectors, such as `news` and `axis`, is no plural in any letter case."
+      - key: 01a289a5-1fdc-74be-9ea0-9732bb0c8089
+        name: "A name or alias of one word that holds a capital letter is no plural of a word of the text, nor of another term's name or alias that holds none, such as `Windows` of `window`, unless it is an acronym in capitals and digits with a lowercase `s`, such as `APIs` and `MP3s`."
+      - key: 01a289ea-76e2-7438-9867-ad5ccdc4c262
+        name: "A name or alias of one word that holds a capital letter can be the plural of another term's name or alias that holds one too, such as `Invoices` of `Invoice`, unless it is in capitals throughout, such as `CIFS` of `CIF`."
+      - key: 01a289a5-1fdc-74be-9ea0-97339b70dead
+        name: "An alias is compared with its own term's name whatever the capitals of either, so that the alias `Records` is the name of the term `record`."
+      - key: 01a289b2-101b-7166-b78e-acd2d28519b7
+        name: "A name or alias of one word in capitals that ends in `S` has no plural in a text or in another term's name or alias, so that `cases` is none of `CAS`."

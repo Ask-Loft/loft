@@ -19,7 +19,9 @@ pub use config::defaults::{FUNCTION_WORDS, defaults_text};
 pub use config::groups::Groups;
 pub use config::{LintConfig, Similarity};
 pub use report::{TermReport, term_report};
-pub(crate) use rules::terms::{Prose, phrase};
+pub(crate) use rules::names::Name;
+pub use rules::names::WORDS_IN_S;
+pub(crate) use rules::terms::Prose;
 
 use crate::base::wire::wire_names;
 use crate::codec::{Site, Sites, write_sites};
