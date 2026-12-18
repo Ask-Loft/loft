@@ -4,7 +4,9 @@ name: "Codex Yard hook"
 body: |
   The Codex plugin uses native command hooks, with loft on the search path and no other runtime. `loft yard codex hook` reads one native hook object from standard input, or from `--input`, and returns a native hook response by default. `--format json` wraps that response as `hookOutput` in the standard Loft result. Codex controls hook trust, permissions and session cancellation.
 
-  The adapter uses Yard protocol 2 and host codex. Questions and plan approvals use the Yard page through the write, withdraw, close, read and published commands. The worker delivers decision notifications to the matching native thread, with explicit wait available as the fallback. A page approval does not change Codex's mode or permission controls. Native hooks do not report model usage themselves: the worker observes live request counters from an available local app server. Transcript parsing remains outside this adapter's coverage.
+  The adapter uses Yard protocol 2 and host codex. Questions and plan approvals use the Yard page through the write, withdraw, close, read and published commands. The worker delivers decision notifications to the matching native thread, with explicit wait available as the fallback. A page approval does not change Codex's mode or permission controls.
+
+  The plugin registers PostModelRequest for live usage when the worker cannot observe the turn through the local app server. The hook runs under Codex's hook approval settings. It needs no change to the host's launch command and reads no transcript.
 
   In a working tree that does not use Loft, the hook and the watch answer every hook with nothing, as "Stay out of a repository that does not use Loft" states.
 tags:
@@ -33,6 +35,8 @@ requirements:
         name: "A guard judges a tool call or a turn's end as the agent the adapter's state names for it: a tool hook that names no agent while subagents run is judged by no guard, and a subagent's hook that names no type takes the type the adapter keeps for it."
       - key: 01a1787c-f803-70b1-b946-b6f5954db924
         name: "UserPromptSubmit starts a turn while Stop or Interrupt ends the observed turn."
+      - key: 01a2898c-2e26-7707-905d-abc8b3dba6dc
+        name: "The Codex plugin sends PostModelRequest to `loft yard codex hook` and the hook returns an empty native response without waiting for the worker or the page server."
       - key: 01a1787c-f803-70b1-b946-b6f644f3357a
         name: "PreToolUse and PostToolUse retain the tool name and call identifier."
       - key: 01a1c32e-6d96-73c5-93e3-8c2199ddd58c
