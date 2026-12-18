@@ -12,7 +12,8 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 use loft_ports::journal::Journal;
-use yardlog::codec::{FileError, Partial, ROOT, read_partial};
+use yardlog::codec::{FileError, Partial, ROOT, read_partial, read_root};
+use yardlog::connected::batch;
 use yardlog::log::Root;
 use yardlog::record::keys::VersionKey;
 use yardlog::{Format, Lineage, SubmissionKey, YardLog};
@@ -253,6 +254,13 @@ impl YardStore {
         // Minted before the change, so that it is smaller than the key of each version it adds;
         // only where a version of `git.yaml` can reach the outbox.
         let position_key = (git.is_some() && self.outbox.is_some()).then(VersionKey::mint);
+        // Yard Log's passport as the write read it from the folder, before a rename or a settling,
+        // with the key of its next version, minted before the change as the position's is; only
+        // where a version of it can reach the outbox.
+        let passport = self
+            .outbox
+            .as_ref()
+            .map(|_| (VersionKey::mint(), read_passport(&read)));
         let (next, value) = change(current)?;
         let mut changes = self.folder.changes(&read, &next);
         let mut saved = self.save_live(&mut changes);
@@ -260,14 +268,21 @@ impl YardStore {
         saved.position = position_key
             .zip(position)
             .map(|(key, bytes)| outgoing::SavedPosition { key, bytes });
+        saved.root = passport.and_then(|(key, before)| {
+            let after = batch::passport(&next.root);
+            (before.as_deref() != Some(after.as_str())).then_some(outgoing::SavedRoot {
+                key,
+                passport: after,
+            })
+        });
         self.journal()
             .save(&changes)
             .map_err(YardStoreError::from)?;
         // Copied once the write is saved and before the lock is released: the outbox never holds
         // a version Yard Log does not.
         let (outboxed, unsent) = self.outbox.as_ref().map_or((0, None), |outbox| {
-            let position = saved.position.as_ref();
-            outgoing::put_new(outbox, &before, &next, &saved.files, position)
+            let saved_versions = (saved.position.as_ref(), saved.root.as_ref());
+            outgoing::put_new(outbox, &before, &next, &saved.files, saved_versions)
         });
         if next.is_closed() && saved.all {
             // Saved above, the live copies take no more events once Yard Log is closed; one left
@@ -396,4 +411,11 @@ impl YardStore {
 /// The key of every version `log` holds.
 fn version_keys(log: &YardLog) -> BTreeSet<yardlog::record::keys::VersionKey> {
     log.versions().map(|(_, _, version)| version.key).collect()
+}
+
+/// Yard Log's passport as `read` holds its root: none where it holds none, or one that does not
+/// read.
+fn read_passport(read: &Read) -> Option<String> {
+    let root = read_root(read.get(ROOT)?).ok()?;
+    Some(batch::passport(&root))
 }

@@ -11,6 +11,7 @@ mod block_kinds;
 mod boundaries;
 mod files;
 mod merge;
+mod passport;
 mod position;
 mod session_records;
 mod task_change;

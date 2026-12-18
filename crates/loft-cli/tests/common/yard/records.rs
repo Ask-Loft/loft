@@ -41,6 +41,14 @@ pub fn git(contents: &Value) -> Value {
     })
 }
 
+/// A record of a version of Yard Log's passport whose contents are `contents`, in a fresh Yard Log.
+pub fn root(contents: &Value) -> Value {
+    json!({
+        "record": "root", "yardLog": Key::mint().to_string(),
+        "version": { "key": Key::mint().to_string(), "contents": contents },
+    })
+}
+
 /// A batch of the one record `record`.
 pub fn one(record: &Value) -> Value {
     json!({ "format": FORMAT, "records": [record] })

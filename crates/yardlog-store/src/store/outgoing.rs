@@ -1,12 +1,12 @@
 //! What a write of Yard Log puts into the outbox in connected mode: an entry for each version of a
 //! block it adds, for a new version of each activity file and totals file it saves, and for the
-//! version of `git.yaml` it saves, through the outbox's own `put`; and the warning that names
-//! each version the outbox could not take.
+//! version of `git.yaml` it saves, and for the version of Yard Log's passport it changes, through
+//! the outbox's own `put`; and the warning that names each version the outbox could not take.
 
 use std::collections::BTreeSet;
 
 use yardlog::YardLog;
-use yardlog::connected::batch::{fits_alone, git_record, record, session_record};
+use yardlog::connected::batch::{fits_alone, git_record, record, root_record, session_record};
 use yardlog::record::keys::{VersionKey, YardLogKey};
 
 use crate::outbox::Outbox;
@@ -18,17 +18,25 @@ pub(crate) struct SavedPosition {
     pub(crate) bytes: Vec<u8>,
 }
 
+/// A version of Yard Log's passport a write changed, to put into the outbox: its key and the
+/// passport as JSON text.
+pub(crate) struct SavedRoot {
+    pub(crate) key: VersionKey,
+    pub(crate) passport: String,
+}
+
 /// Puts into `outbox` an entry for each version of `log` whose key `before` does not hold and
 /// that no merge brought in, one for a new version of each activity file and totals file of
-/// `sessions`, the session files the write saved, and one for `position`, the version of
-/// `git.yaml` it saved, where it saved one: how many it put, and a warning that names the outbox
-/// and each version left out of it, where any was.
+/// `sessions`, the session files the write saved, one for `position`, the version of `git.yaml`
+/// it saved, and one for `root`, the version of Yard Log's passport it changed, where there is
+/// one: how many it put, and a warning that names the outbox and each version left out of it,
+/// where any was.
 pub(crate) fn put_new(
     outbox: &Outbox,
     before: &BTreeSet<VersionKey>,
     log: &YardLog,
     sessions: &[SavedFile],
-    position: Option<&SavedPosition>,
+    (position, root): (Option<&SavedPosition>, Option<&SavedRoot>),
 ) -> (usize, Option<String>) {
     let mut put = 0;
     let mut left_out = Vec::new();
@@ -48,6 +56,13 @@ pub(crate) fn put_new(
         match put_position(outbox, log.root.key, position) {
             Ok(()) => put += 1,
             Err(why) => left_out.push(format!("{} of git.yaml ({why})", position.key)),
+        }
+    }
+    if let Some(root) = root {
+        let record = root_record(log.root.key, root.key, &root.passport);
+        match outbox.put(root.key, &record) {
+            Ok(()) => put += 1,
+            Err(error) => left_out.push(format!("{} of the passport ({error})", root.key)),
         }
     }
     (put + sessions_put, warning(outbox, &left_out))

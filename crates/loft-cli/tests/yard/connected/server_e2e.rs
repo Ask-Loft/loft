@@ -1,6 +1,7 @@
 //! A version an agent writes reaches Yard Server end to end: the real `loft` binary writes Yard
 //! Log in connected mode and flushes the outbox, and the version Yard Server holds is the one
-//! Yard Log holds, field for field, and so does where the branch stands in git. Where Yard Server
+//! Yard Log holds, field for field, and so do where the branch stands in git and Yard Log's
+//! passport. Where Yard Server
 //! stores a batch and its answer is lost, the next flush sends it again and Yard Server still holds
 //! one copy.
 
@@ -20,6 +21,12 @@ fn committed() -> Yard {
     let mut yard = Yard::new();
     yard.git = on_head(BRANCH).committed(HEAD, &[]);
     yard
+}
+
+/// `loft yard write` of `batch` as session `s1` under `variables`, the write that opens Yard Log
+/// in connected mode, which saves `git.yaml` first.
+fn open_connected(yard: &Yard, batch: &str, variables: &[(&'static str, String)]) {
+    yard.run_with_under(&["write", "--session", "s1"], batch, &pairs(variables));
 }
 
 /// The key of the outbox's one entry of `git.yaml`.
@@ -100,7 +107,7 @@ fn where_the_branch_stands_reaches_yard_server_once_and_first_of_the_versions_of
     let yard = committed();
     let server = YardServer::accepting();
     let variables = connected(&server.url());
-    write(&yard, STAGE_BATCH, &variables);
+    open_connected(&yard, STAGE_BATCH, &variables);
     write(&yard, &notes(1), &variables);
     git_entry(&yard);
     let status = yard.run_under(&["status"], &pairs(&variables));
@@ -133,13 +140,83 @@ fn where_the_branch_stands_reaches_yard_server_once_and_first_of_the_versions_of
 #[test]
 fn a_version_of_git_yaml_put_off_until_later_stays_in_the_outbox_and_is_marked() {
     let yard = committed();
-    write(&yard, STAGE_BATCH, &connected("http://127.0.0.1:1"));
+    open_connected(&yard, STAGE_BATCH, &connected("http://127.0.0.1:1"));
     let key = git_entry(&yard);
     let server = YardServer::putting_off(&[(&key, "unknown_record")]);
     readdress(&yard, &server.url());
     let (_, flushed) = flush(&yard, &connected(&server.url()));
     assert_eq!(flushed["later"], 1);
     assert_eq!(git_entry(&yard), key);
+    let later = &flush_record(&yard, &server.url())["later"];
+    assert_eq!(later[&key], "unknown_record", "{later}");
+}
+
+/// The key of the outbox's one entry of Yard Log's passport.
+fn passport_entry(yard: &Yard) -> String {
+    let passports: Vec<String> = entries(yard)
+        .iter()
+        .filter(|entry| entry["record"]["record"] == "root")
+        .map(|entry| {
+            entry["record"]["version"]["key"]
+                .as_str()
+                .unwrap()
+                .to_owned()
+        })
+        .collect();
+    assert_eq!(passports.len(), 1, "one entry of the passport");
+    passports[0].clone()
+}
+
+#[test]
+fn yard_log_s_passport_reaches_yard_server_once_first_of_its_write_and_leaves_the_outbox() {
+    let yard = Yard::new();
+    let server = YardServer::accepting();
+    let variables = connected(&server.url());
+    open_connected(&yard, STAGE_BATCH, &variables);
+    write(&yard, &notes(1), &variables);
+    passport_entry(&yard);
+    let status = yard.run_under(&["status"], &pairs(&variables));
+    let waiting = &document("status", &status)["waiting"]["forAddress"];
+    assert_eq!(
+        waiting,
+        &json!(entries(&yard).len()),
+        "the entry of the passport counts"
+    );
+    flush(&yard, &variables);
+    let records = server.records();
+    assert_eq!(server.requests().len(), 1, "one batch takes them all");
+    assert_eq!(
+        records[0]["record"], "root",
+        "its key comes before its write's blocks"
+    );
+    assert_eq!(records.iter().filter(|r| r["record"] == "root").count(), 1);
+    let contents = &records[0]["version"]["contents"];
+    assert_eq!(
+        (
+            &contents["branch"],
+            &contents["closed"],
+            &contents["parent"]
+        ),
+        (&json!(BRANCH), &Value::Null, &Value::Null)
+    );
+    assert_eq!(contents["merged"], json!([]));
+    assert_eq!(
+        entries(&yard),
+        Vec::<Value>::new(),
+        "stored, it leaves the outbox"
+    );
+}
+
+#[test]
+fn a_version_of_the_passport_put_off_until_later_stays_in_the_outbox_and_is_marked() {
+    let yard = Yard::new();
+    open_connected(&yard, STAGE_BATCH, &connected("http://127.0.0.1:1"));
+    let key = passport_entry(&yard);
+    let server = YardServer::putting_off(&[(&key, "unknown_record")]);
+    readdress(&yard, &server.url());
+    let (_, flushed) = flush(&yard, &connected(&server.url()));
+    assert_eq!(flushed["later"], 1);
+    assert_eq!(passport_entry(&yard), key);
     let later = &flush_record(&yard, &server.url())["later"];
     assert_eq!(later[&key], "unknown_record", "{later}");
 }

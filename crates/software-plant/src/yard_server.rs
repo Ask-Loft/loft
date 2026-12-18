@@ -366,7 +366,7 @@ fn kind_of(record: &Value) -> Kind {
             ["stage", "block", "kind", "id"].into_iter().all(text) && version.is_some()
         }
         Some("session") => ["session", "kind"].into_iter().all(text) && contents,
-        Some("git") => contents,
+        Some("git" | "root") => contents,
         Some(_) => return Kind::Unknown,
         None => false,
     };

@@ -5,7 +5,7 @@
 //! Server simulator.
 
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::Output;
 
 use serde_json::{Value, json};
@@ -34,9 +34,26 @@ pub fn pairs<'a>(variables: &'a [(&'static str, String)]) -> Vec<(&'static str, 
         .collect()
 }
 
-/// `loft yard write` of `batch` as session `s1`, under `variables`.
+/// `loft yard write` of `batch` as session `s1`, under `variables`. Where the tree holds no Yard
+/// Log yet, one is opened first without connected mode, so that the write puts the versions of
+/// its batch alone: the passport the write that opens Yard Log puts is the subject of "Send Yard
+/// Log's passport".
 pub fn write(yard: &Yard, batch: &str, variables: &[(&'static str, String)]) -> Output {
+    if !holds_yard_log(&yard.scratch.0.join(".yard")) {
+        yard.run_with_under(&["write", "--session", "s1"], "[]", &[]);
+    }
     yard.run_with_under(&["write", "--session", "s1"], batch, &pairs(variables))
+}
+
+/// Whether `dir`, or a folder under it, holds a Yard Log's root.
+fn holds_yard_log(dir: &Path) -> bool {
+    fs::read_dir(dir).is_ok_and(|listing| {
+        listing.flatten().any(|entry| {
+            let path = entry.path();
+            path.file_name().is_some_and(|name| name == "yardlog.yaml")
+                || (path.is_dir() && holds_yard_log(&path))
+        })
+    })
 }
 
 /// `loft yard <args>`, under `variables`.

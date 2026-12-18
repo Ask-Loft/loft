@@ -10,7 +10,7 @@ use loft_ports::path::RelPath;
 use loft_ports::sync::{read_if_present, replace_synced};
 
 use super::YardStore;
-use super::outgoing::{self, SavedPosition};
+use super::outgoing::{self, SavedPosition, SavedRoot};
 use crate::YardStoreError;
 use crate::session::{SavedFile, SessionFile, checked, listed, live_dir, saves_over};
 
@@ -21,6 +21,8 @@ pub(crate) struct Saved {
     pub(crate) all: bool,
     /// The version of `git.yaml` the write saved, in connected mode, where it saved one.
     pub(crate) position: Option<SavedPosition>,
+    /// The version of Yard Log's passport the write changed, in connected mode, where it changed it.
+    pub(crate) root: Option<SavedRoot>,
 }
 
 impl YardStore {
@@ -138,6 +140,7 @@ impl YardStore {
             files: Vec::new(),
             all: true,
             position: None,
+            root: None,
         };
         let live = SessionFile::ALL.into_iter().flat_map(|kind| {
             let files = listed(&self.live_dir().join(kind.folder()));

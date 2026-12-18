@@ -26436,8 +26436,20 @@ links:
       - file: "crates/loft-cli/tests/yard/connected/server_contract.rs"
         name: "the_simulator_answers_each_scenario_as_the_contract_requires"
         body: 666c2c7cff34fc55989bdf1871db5991cfec46cf2c4e6a94980a8aa404a50485
+  - node: 01a28a33-bcf0-7732-8188-8665d39e096e
+    reviewed: 1504293c0dd1d78a52db26938198e87592ba2e41d893b1f41671b1bd42ded7ca
+    tests:
+      - file: "crates/loft-cli/tests/yard/connected/server_contract.rs"
+        name: "the_simulator_answers_each_scenario_as_the_contract_requires"
+        body: 666c2c7cff34fc55989bdf1871db5991cfec46cf2c4e6a94980a8aa404a50485
+  - node: 01a28a4f-e6ed-7132-ae7f-ce991c491277
+    reviewed: ee231bbcd688a7cabaa363ed311be8cb1b37d980470516e21c6ff8c6fcd28251
+    tests:
+      - file: "crates/loft-cli/tests/yard/connected/server_contract.rs"
+        name: "the_simulator_answers_each_scenario_as_the_contract_requires"
+        body: 666c2c7cff34fc55989bdf1871db5991cfec46cf2c4e6a94980a8aa404a50485
   - node: 01a27e7b-9a7c-70f9-a001-0ad5d6389f88
-    reviewed: 4237a7de04a63f82e6e2075727c1fd3a599a28503dff66ab6636f1bd41947844
+    reviewed: 6e97075504778d521fb0e93ad6b299d7fca8381fd89b3508dfcdf2f87fc75bc8
     tests:
       - file: "crates/loft-cli/tests/yard/connected/server_scenarios.rs"
         name: "a_record_of_a_kind_the_simulator_does_not_know_is_put_off_and_not_stored"
@@ -35195,6 +35207,7 @@ links:
         body: 0b29ec07acc613b1a7cf32d1ff1befa9fa60f1376097916439243321816307eb
       - file: "crates/loft-cli/src/yard/commands/write/parent.rs"
         name: "a_parent_write_is_settled_by_the_yard_log_the_lock_finds"
+        body: 1ac71cfbfc8b5919c1b9fc495cfd958ae5583d5dae825405f6c199b39d914644
   - node: 01a288ff-9939-705b-aa7c-fa5fc95f7a86
     reviewed: 76a92b540d91d695318f5b1b40d458b29d311f660e4be38884f14e9570c264c9
     tests:
@@ -35233,6 +35246,7 @@ links:
         body: 0f818c5a5fcf4a6a54f66193966a99224a152984d2c54b372a08f52bded3ca2b
       - file: "crates/loft-cli/src/yard/commands/write/parent.rs"
         name: "the_lock_checks_again_a_wave_s_yard_log_another_write_opened_after_the_screen_looked"
+        body: 1b8dd19d6bd5a20b1ac2cc92804bd95057cb4f1197eb523cc53d29a7ac2f44c4
   - node: 01a28946-8d6c-7209-8e65-cea5631255e3
     reviewed: c9958ad359bfd4075d60f202385d9c1cd812468a022ccb2415405f1a236622aa
     tests:
@@ -46712,13 +46726,16 @@ links:
         name: "a_record_carries_no_answer_person_submission_root_or_branch_outside_its_version"
         body: 87e92121322940d9d030a7100ce4aa76e4728867b2155251e543403de3d5b4fc
   - node: 01a20dc8-c593-7357-875c-819e3fbb66fc
-    reviewed: 67dfe440266dfcebf95010d998ef377aeafe415c5850bb60d98cdb3fbd48eb7d
+    reviewed: 38686fc4c0b43bae1b6d02c6677225306ef96a8e703c90c6e3f96759c503320d
     tests:
       - file: "crates/yardlog/tests/batch.rs"
         name: "a_record_carries_no_answer_person_submission_root_or_branch_outside_its_version"
         body: 87e92121322940d9d030a7100ce4aa76e4728867b2155251e543403de3d5b4fc
+      - file: "crates/yardlog/tests/passport.rs"
+        name: "the_record_holds_no_act_no_person_no_path_and_no_branch_outside_contents"
+        body: 6b782f58e6f75254f293825b806cb03755069352ebaa434cf6ef75defbcbdd70
   - node: 01a20dc8-c593-7357-875c-819f28a37c85
-    reviewed: e3e6fe490f3b3ceb49afd58313b12a974f9bc6b8395828434186a8f072d68f80
+    reviewed: 18be59b774eb5476cd74e8198d15d738e1cff3402cd21859ccfc053b5ad99436
     tests:
       - file: "crates/yardlog/tests/batch.rs"
         name: "a_record_carries_no_answer_person_submission_root_or_branch_outside_its_version"
@@ -46815,12 +46832,12 @@ links:
         body: f8ac6455fa77de29a4027d29c8be9279824561666b3a85a5ffd0c73b3551045a
       - file: "crates/yardlog-store/tests/outbox.rs"
         name: "a_record_is_taken_with_its_fields_in_the_order_written"
-        body: e26054a19424989ae39f7d0f78a423f9a452110328b85a2ed1cc17ea196c8498
+        body: 0aedaa3ab7debdd01975dccb3976cca3e15238071c6d25db498044db705e3026
       - file: "crates/loft-cli/tests/yard/connected/server_e2e.rs"
         name: "a_note_written_by_loft_arrives_in_yard_server_as_yard_log_holds_it"
         body: 083b98b2937c19d896749ec60a244d83cf50c4db63c346891369fa1d7ebef1b5
   - node: 01a20dc8-c593-7357-875c-81af8c1c1fd0
-    reviewed: 651943881d3edc610aff6d8a28d8baaca15bf236e9efeec106f93d23e2ebc5cd
+    reviewed: c27debfc91fbe3900152eda4c99fe3c868b898cc0f58eacf196f9fcb2b584652
     tests:
       - file: "crates/yardlog-store/tests/outbox.rs"
         name: "an_entry_holds_its_format_its_address_and_the_record_of_a_batch_and_nothing_else"
@@ -46854,13 +46871,13 @@ links:
     tests:
       - file: "crates/yardlog-store/tests/outbox.rs"
         name: "entries_are_taken_oldest_first_for_their_own_address_alone"
-        body: c30a0c5baf4735c0f1b003809e08f3b60de9d0ef0a19e2f86a5a1d80fea300fd
+        body: 909a93e68a2f357e923497f55e2fcc763dee0433ceb4dd754785c3cb9461a591
   - node: 01a20dc8-c593-7357-875c-81b700c9f2c8
     reviewed: 7b39fc279ff05450e7f472a5a17c3d1d997ddbeb778f4f5d9214ca6e75e0927c
     tests:
       - file: "crates/yardlog-store/tests/outbox.rs"
         name: "entries_are_taken_oldest_first_for_their_own_address_alone"
-        body: c30a0c5baf4735c0f1b003809e08f3b60de9d0ef0a19e2f86a5a1d80fea300fd
+        body: 909a93e68a2f357e923497f55e2fcc763dee0433ceb4dd754785c3cb9461a591
   - node: 01a20dc8-c593-7357-875c-81b85c39f0a4
     reviewed: dbd43421a06cb15d3cef917fa1a84ded9725590defc5da86f6d7ea8446621375
     tests:
@@ -46923,7 +46940,7 @@ links:
         body: 553b2da06cd05b205587338ccb23c9371976cd6b3104a8a046640f6544c3f901
       - file: "crates/yardlog-store/tests/outbox.rs"
         name: "removed_entries_leave_the_outbox_and_one_already_gone_is_no_error"
-        body: 2104f9c2e50e257ccbce25e0ed791e46be7d17610986e2e1b78273e665da0226
+        body: f9399132f323b6c6ef2ac85bb236abe3454792d10a5f257fb17ea7d6d21cb17d
   - node: 01a213cb-9c28-769e-b7c8-43d3bf1b66b5
     reviewed: f3e456e54b4082ce42408ff4e8b912a79c312639d6114e1ebcabe9524637d137
     tests:
@@ -48594,25 +48611,166 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/connected/server_e2e.rs"
         name: "where_the_branch_stands_reaches_yard_server_once_and_first_of_the_versions_of_its_write"
-        body: 62d49925e19890aeb98bb350ad1b810b80cfa1e33fd2124086f2128cc3edeee2
+        body: 89a264e5e10d5c8c99eb096dd49a5d7046e86d179da385b96ef0f9e16016060d
   - node: 01a27faa-6a6e-7389-ae81-dcc86e039f18
     reviewed: f1de40dbe188bf4051d7a58330373a2360ab2da73cd2f67e27da2983a354ffdc
     tests:
       - file: "crates/loft-cli/tests/yard/connected/server_e2e.rs"
         name: "where_the_branch_stands_reaches_yard_server_once_and_first_of_the_versions_of_its_write"
-        body: 62d49925e19890aeb98bb350ad1b810b80cfa1e33fd2124086f2128cc3edeee2
+        body: 89a264e5e10d5c8c99eb096dd49a5d7046e86d179da385b96ef0f9e16016060d
   - node: 01a27faa-6a6e-7389-ae81-dcc9023ad14a
     reviewed: caa30e1632bfadc9151d5155b80915ff788305ffd7a3812011ed6b57c0c7cc75
     tests:
       - file: "crates/loft-cli/tests/yard/connected/server_e2e.rs"
         name: "a_version_of_git_yaml_put_off_until_later_stays_in_the_outbox_and_is_marked"
-        body: 8a78501fa0d717d3c2542a1f43ba5cc776e77355218db861e3d6b2166f4060cd
+        body: cd2110d1332d529f50544b5b5c7b375638dcaa0da3331dbd5c9481cc9d56c3de
   - node: 01a27faa-6a6e-7389-ae81-dcca2b95cfca
     reviewed: b0614bce94cc7133a557dd2a5bcb6c3c99079179e6092290a3c7cb5310e91ea6
     tests:
       - file: "crates/loft-cli/tests/yard/connected/server_e2e.rs"
         name: "where_the_branch_stands_reaches_yard_server_once_and_first_of_the_versions_of_its_write"
-        body: 62d49925e19890aeb98bb350ad1b810b80cfa1e33fd2124086f2128cc3edeee2
+        body: 89a264e5e10d5c8c99eb096dd49a5d7046e86d179da385b96ef0f9e16016060d
+  - node: 01a28a33-bcf1-757d-aad9-e0701e298248
+    reviewed: 0b0b0c87015536ab43982580957f1132602d6434a4580a6d7a203246b52eecde
+    tests:
+      - file: "crates/yardlog-store/tests/position/passport.rs"
+        name: "the_write_that_opens_yard_log_puts_one_entry_for_its_passport"
+        body: 9523795eb18b1441c68e35423cfd77aeb84f605268f181816bd6501a43c10037
+      - file: "crates/loft-cli/tests/yard/connected/server_e2e.rs"
+        name: "yard_log_s_passport_reaches_yard_server_once_first_of_its_write_and_leaves_the_outbox"
+        body: f86848d2d122bf53406b06e4fd0bf3bcff7a8e8b32a1d01ba636ea7cac6b7372
+  - node: 01a28a33-bcf1-757d-aad9-e07188101719
+    reviewed: 3426ec2cf0caea5f07473a6267201ef0f85762786fc894a9fe3154e095c85ca2
+    tests:
+      - file: "crates/yardlog-store/tests/position/passport.rs"
+        name: "the_write_that_closes_yard_log_puts_one_entry_for_its_passport"
+        body: 4466b471f906995abd881dcc511ba30000b82e7842566134c1f5d1560ddb1fb3
+  - node: 01a28a4f-4848-7027-850e-7bfb75e7c246
+    reviewed: 6ded8797bdaffa1db79f4fb13fce1779824131054c1c5ca8d43da175075b8c3c
+    tests:
+      - file: "crates/yardlog-store/tests/position/passport.rs"
+        name: "the_first_write_after_the_folder_moved_to_a_renamed_branch_puts_one_entry_with_the_new_name"
+        body: a7e79dbb39822ea243bc07e6d265a0dec776b38515efcd99533c236a73d7b354
+  - node: 01a28a33-bcf1-757d-aad9-e0724913e466
+    reviewed: 3a2c1d571ffcc9bbe1871d4c65449ff5e93016cf889d8fae553d80f85e7baf33
+    tests:
+      - file: "crates/yardlog-store/tests/position/passport.rs"
+        name: "a_write_that_changes_no_field_of_the_passport_puts_no_entry_for_it"
+        body: 2a3db434fee90ed349b16064fa85e687e64614bd5ad815dfb3f5baf0fcda2b1a
+  - node: 01a28a4f-4848-7027-850e-7bfd76bdd99f
+    reviewed: fea28500756fa01c4fa44bf847ba5b9657b7b4f5726f180ba4b1b3fbca4da047
+    tests:
+      - file: "crates/yardlog-store/tests/position/passport.rs"
+        name: "a_passport_that_a_merge_brings_into_the_root_s_file_puts_no_entry"
+        body: 759563446ee74d52ca5b367d0f5a949c43bd7be4e5fd6770df2e8db70ab6447a
+  - node: 01a28a4f-4848-7027-850e-7bfec4e59882
+    reviewed: 8a9bd8c9ef744da1ba1232263dc0562f11c627f9b768244f52bb444d79fa33ab
+    tests:
+      - file: "crates/yardlog-store/tests/position/passport.rs"
+        name: "a_later_write_s_version_of_the_passport_has_a_greater_key"
+        body: a55723a9716a834eb4def7ac7492e986e00b9f29155768d7aba33685917f4f7e
+  - node: 01a28a33-bcf1-757d-aad9-e07365e74199
+    reviewed: b73fe89d7e1d35206ee1e8b650befd6132618a798b682de36848ad7fa21cb949
+    tests:
+      - file: "crates/yardlog-store/tests/position/passport.rs"
+        name: "a_write_s_version_of_the_passport_has_a_smaller_key_than_each_block_version_it_saves"
+        body: fd463b09b08b6ddad0b635c3efa1b877a0e8eab745a8cce5880c5b3e370079b3
+  - node: 01a28a33-bcf1-757d-aad9-e074368fdf0c
+    reviewed: 83da8bac52fca74a61b7cb1587d8fc8d5123a1be1a90a2025d7c90dcc565d38b
+    tests:
+      - file: "crates/yardlog-store/tests/position/passport.rs"
+        name: "a_write_that_changes_the_passport_while_connected_mode_is_off_puts_no_entry"
+        body: acf05906312571a61b2e6c152f69e754421d7aa20c8c221f021456bc0881aec1
+  - node: 01a28a4f-4848-7027-850e-7bffa38629a9
+    reviewed: 21bd65884b9e34cf0838cf8d4ed437b8ced28bd46b12e0c5852ced04b22aee02
+    tests:
+      - file: "crates/yardlog-store/tests/position/passport.rs"
+        name: "putting_the_entry_changes_no_byte_of_yard_log_s_files"
+        body: 5df920731ddfb8c784d8535c9f180d7cbdd42c728e71a9b2ead5c32b942026a4
+  - node: 01a28a33-bcf1-757d-aad9-e076f3c66e34
+    reviewed: 8ef53a370e8fdc14b57afaf191584d6ba3e5e047c2fc7f76290bcf89a786a080
+    tests:
+      - file: "crates/yardlog/tests/passport.rs"
+        name: "a_record_of_the_passport_holds_record_root_its_yard_log_s_key_and_a_version_of_key_and_contents"
+        body: 03ae7bf82dc805010fa0b912306634686ddbaa1ade1f6079850e1285f935124b
+  - node: 01a28a33-bcf1-757d-aad9-e077d264e185
+    reviewed: 979a092d659ac67f9898f4fef752da4a857f5bb0f75d0423d70d8daa94045b81
+    tests:
+      - file: "crates/yardlog/tests/passport.rs"
+        name: "the_passport_holds_its_seven_fields_in_order"
+        body: dfd230431c976462ace75d86dd3f7f4d1b0ef2fbadcf1db28bdbf205e4fdedfa
+  - node: 01a28a4f-4848-7027-850e-7c0059c24603
+    reviewed: 1349ac20b694ac54c7dec424d063efed5c660ad2f78355c2dcd51a9d6e4a57d4
+    tests:
+      - file: "crates/yardlog/tests/passport.rs"
+        name: "branch_base_and_title_are_strings_as_the_root_holds_them"
+        body: 554a169f37f4905a81d35f31bdcf34c6515543ecd8e8572cd3c458183a29d186
+  - node: 01a28a33-bcf1-757d-aad9-e07845f1b3ad
+    reviewed: 88926b172e011a7d7977e76dfad51a50854489f983c187932a6ad69c5492117f
+    tests:
+      - file: "crates/yardlog/tests/passport.rs"
+        name: "opened_and_closed_are_the_times_of_their_acts_as_the_root_writes_them"
+        body: 08b2a8d755e358abe10e1c15ddc306193fb63459965ccf8d46c04d14eb07432f
+  - node: 01a28a33-bcf1-757d-aad9-e079ad057551
+    reviewed: 96ff1da4a8a3e2d84223255bb5c99d919bdf8076402088a21a2796d0fcca4c95
+    tests:
+      - file: "crates/yardlog/tests/passport.rs"
+        name: "opened_and_closed_are_the_times_of_their_acts_as_the_root_writes_them"
+        body: 08b2a8d755e358abe10e1c15ddc306193fb63459965ccf8d46c04d14eb07432f
+  - node: 01a28a4f-4848-7027-850e-7c01fe0235fc
+    reviewed: f8ad293f0be9a52bfe26ee21daf25aff59c79688c4fe65200d4d8fbf2bc4304a
+    tests:
+      - file: "crates/yardlog/tests/passport.rs"
+        name: "closed_is_null_while_the_root_holds_no_close"
+        body: f83a8773599adbfd3972cbc4f95769fab42a17879041f636abc0b83f1eaab195
+  - node: 01a28a33-bcf1-757d-aad9-e07a5e88cce2
+    reviewed: 59c9dd4efc086afaed4172543eef6ef2b83ee4ebbef86253941b7b5142f1ad44
+    tests:
+      - file: "crates/yardlog/tests/passport.rs"
+        name: "parent_is_an_object_of_the_strings_key_and_opened_by_or_null_without_a_parent"
+        body: b3b56daa8087ff290aecd1908132b9a7d0303174adfc1b3439cafb736381b1a9
+  - node: 01a28a4f-4848-7027-850e-7c02b8c6d825
+    reviewed: cde85012453a6383a6eaa8150bdc3ca8cae5cf833e89cbfe14b1c0ab49c204c5
+    tests:
+      - file: "crates/yardlog/tests/passport.rs"
+        name: "parent_is_an_object_of_the_strings_key_and_opened_by_or_null_without_a_parent"
+        body: b3b56daa8087ff290aecd1908132b9a7d0303174adfc1b3439cafb736381b1a9
+  - node: 01a28a4f-4848-7027-850e-7c0390c1676f
+    reviewed: 20bb11781bfae333942d213dd3b8e7921bf57a4c2e1c21858fbe6857e21a802a
+    tests:
+      - file: "crates/yardlog/tests/passport.rs"
+        name: "merged_is_an_array_of_the_merged_keys_as_strings_and_empty_where_none_was"
+        body: cb0206dee4d509db8e0c95579e4975da5f08c1544b634057e9b91b8936f5988e
+  - node: 01a28a33-bcf1-757d-aad9-e07b3e35822a
+    reviewed: ddf962f6d48d8aefa94daef4085639749f9143887905ec51c021581a81d97cbf
+    tests:
+      - file: "crates/yardlog/tests/passport.rs"
+        name: "the_record_holds_no_act_no_person_no_path_and_no_branch_outside_contents"
+        body: 6b782f58e6f75254f293825b806cb03755069352ebaa434cf6ef75defbcbdd70
+  - node: 01a28a33-bcf1-757d-aad9-e07de5eb2c0d
+    reviewed: d827a4eb7bb3fd51d171cbbead84145d5d113054de3a97060ab461eb72544c73
+    tests:
+      - file: "crates/loft-cli/tests/yard/connected/server_e2e.rs"
+        name: "yard_log_s_passport_reaches_yard_server_once_first_of_its_write_and_leaves_the_outbox"
+        body: f86848d2d122bf53406b06e4fd0bf3bcff7a8e8b32a1d01ba636ea7cac6b7372
+  - node: 01a28a4f-4848-7027-850e-7c0467efc983
+    reviewed: ea7b3e3f0c27ff0c09e6f6600c2b276fffcdf51de31d52bbcd13bf42a292fdca
+    tests:
+      - file: "crates/loft-cli/tests/yard/connected/server_e2e.rs"
+        name: "yard_log_s_passport_reaches_yard_server_once_first_of_its_write_and_leaves_the_outbox"
+        body: f86848d2d122bf53406b06e4fd0bf3bcff7a8e8b32a1d01ba636ea7cac6b7372
+  - node: 01a28a33-bcf1-757d-aad9-e07e636b6585
+    reviewed: 52c854eaaa5f1b8a27a48c09c201f4e6e70bcbe1f564e01781b3b83f5278b581
+    tests:
+      - file: "crates/loft-cli/tests/yard/connected/server_e2e.rs"
+        name: "a_version_of_the_passport_put_off_until_later_stays_in_the_outbox_and_is_marked"
+        body: 391dbb820b00006aba64360bbc7f5a4dc8f16ac51bfee088d30faefffdb24f1e
+  - node: 01a28a4f-4848-7027-850e-7c05d245ab85
+    reviewed: f0ff74889482cb75bedea072763ee417ee854e9787aeb14204e11218874827b8
+    tests:
+      - file: "crates/loft-cli/tests/yard/connected/server_e2e.rs"
+        name: "yard_log_s_passport_reaches_yard_server_once_first_of_its_write_and_leaves_the_outbox"
+        body: f86848d2d122bf53406b06e4fd0bf3bcff7a8e8b32a1d01ba636ea7cac6b7372
   - node: 01a1d600-053c-73ed-b18e-e5a0c1114446
     reviewed: 9053d55a1c2bb4d36c39e44ae7192c5f2555f7b328a282a3c8fa0547644c5b8c
     tests:
