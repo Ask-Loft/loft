@@ -72,6 +72,9 @@ pub struct Active {
     pub ended: bool,
     pub source: Source,
     pub gap: bool,
+    /// An unusable completion matters only if hooks end up covering this turn.
+    #[serde(default)]
+    pub incomplete_hook: bool,
     /// Digests only. Keep them through delivery until the turn ends.
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     pub requests: BTreeSet<String>,
@@ -97,6 +100,10 @@ pub enum Source {
     Pending,
     /// The initial subscription failed. Either source may still cover the turn.
     Waiting,
+    /// Listening, but no request has selected either source yet.
+    Subscribed,
+    /// Listening again after missing part of an undecided turn.
+    Recovering,
     Hook,
     Available,
     /// A selected socket disconnected. Older workers also used this for an
@@ -110,7 +117,7 @@ impl Source {
     }
 
     pub fn unselected(self) -> bool {
-        matches!(self, Self::Pending | Self::Waiting)
+        self != Self::Hook && !self.socket()
     }
 }
 

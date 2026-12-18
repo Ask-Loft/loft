@@ -185,17 +185,7 @@ fn handle(hook: &translate::Hook, port: u16) -> Result<Value> {
     let files = state::Files::of_session(hook.session())?;
     let call = consulted::call(hook);
     let consulted = consulted::fields(call.as_ref());
-    // Asked of git before the session's lock is taken, as what a call consults is.
-    let spec = (hook.kind() == translate::HookKind::PostToolUse)
-        .then(|| {
-            let agent = hook.agent();
-            crate::yard::session::spec_state::changed(
-                agent.as_ref(),
-                std::path::Path::new(hook.dir()),
-            )
-        })
-        .flatten()
-        .map(|(_, changed)| changed);
+    let spec = edited_spec(hook);
     // Serializes hooks and task mirrors for this session; the worker never holds this lock
     // while posting, so an unavailable page cannot delay a native tool.
     let agent = guard::agent(hook, &files);
@@ -208,6 +198,17 @@ fn handle(hook: &translate::Hook, port: u16) -> Result<Value> {
             delivery::notification_hooks::record(hook, caller.as_ref(), &mut state.notifications);
         if disposition == Disposition::Canceled {
             return Ok((caller, disposition, false, None));
+        }
+        // A refused Stop continues this turn. Record the guard once without
+        // emitting turn.end or closing its request ledger.
+        let mut guarded = guarded;
+        if hook.kind() == translate::HookKind::Stop
+            && guarded
+                .as_ref()
+                .is_some_and(|j| j.response() == yardlog::guards::Response::Refuse)
+            && let Some(block) = guard::keep(guarded.take(), hook, agent.as_ref(), state)
+        {
+            return Ok((None, disposition, false, Some(block)));
         }
         let events = translate::events(hook, state, &consulted, spec)?;
         let key = caller.as_ref().map(tasks::task_writes::actor_key);
@@ -271,4 +272,18 @@ fn handle(hook: &translate::Hook, port: u16) -> Result<Value> {
 fn releases(hook: &translate::Hook, caller: Option<&commands::Caller>) -> bool {
     hook.kind()
         .releases(caller.is_some_and(|caller| caller.agent.is_some()))
+}
+
+fn edited_spec(hook: &translate::Hook) -> Option<bool> {
+    // Asked of git before the session's lock is taken, as what a call consults is.
+    (hook.kind() == translate::HookKind::PostToolUse)
+        .then(|| {
+            let agent = hook.agent();
+            crate::yard::session::spec_state::changed(
+                agent.as_ref(),
+                std::path::Path::new(hook.dir()),
+            )
+        })
+        .flatten()
+        .map(|(_, changed)| changed)
 }

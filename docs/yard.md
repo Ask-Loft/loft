@@ -201,11 +201,13 @@ The watch looks for an existing Codex app server at
 `$CODEX_HOME/app-server-control/app-server-control.sock` (under `~/.codex` by default).
 It starts no Codex process and changes no setting.
 
-- **Token usage.** Yard uses one source per turn. If the watch subscribes first, it counts
-  live requests over the socket. When the socket cannot see the conversation, as can happen
-  in T3, the first completed `PostModelRequest` with valid counters and a `request_id`
-  selects the hook for that turn. A repeated ID counts once. Older versions without IDs
-  need the socket for counts. Gaps leave usage partial. Yard never imports earlier totals.
+- **Token usage.** Yard uses the first source that reports valid request counts for each
+  caller and turn. In T3, the socket can subscribe to a conversation without seeing its
+  current turn. The `PostModelRequest` hook can still supply counts for that turn. Each
+  completed request needs a `request_id` and valid counters. A repeated ID counts once.
+  Older versions without IDs need the socket for counts. If the socket starts reporting
+  after a connection failure, Yard marks the missed interval as a gap. A guard that keeps
+  a turn open also keeps its source and request IDs. Yard never imports earlier totals.
   After a plugin update, inspect the changed commands in Codex `/hooks`, approve only the ones
   you trust and start a fresh session. The hook cannot wake a waiting agent.
 - **Decision notifications.** Once every question, approval and plan of a submission is

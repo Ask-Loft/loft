@@ -114,7 +114,9 @@ impl Observer {
         // A hook can win the session lock while connect or poll is in flight.
         let previous = current.source;
         let ended = current.ended;
-        if previous == Source::Hook || (ended && previous.unselected()) {
+        if previous == Source::Hook
+            || (ended && previous.unselected() && (current.gap || outcome.attempted.is_some()))
+        {
             self.connections.remove(thread);
             self.retry.remove(thread);
             if previous.unselected() {
@@ -127,17 +129,20 @@ impl Observer {
         }
         let before = state.usage.clone();
         if let Some(ready) = outcome.attempted {
-            source(state, thread, previous, ready, at);
+            source(state, thread, ready, at);
         }
         match outcome.polled {
             Some(Ok(notices)) => apply(state, thread, &turn.turn, notices, at),
             Some(Err(_)) => {
                 self.connections.remove(thread);
-                source(state, thread, Source::Available, false, at);
+                source(state, thread, false, at);
             }
             None => {}
         }
-        if state.usage.active.get(thread).is_some_and(|a| a.ended) {
+        if let Some(active) = state.usage.active.get(thread).filter(|a| a.ended) {
+            if active.source.unselected() {
+                usage::gap(state, thread, at);
+            }
             state.usage.active.remove(thread);
             self.connections.remove(thread);
             self.retry.remove(thread);
@@ -146,18 +151,21 @@ impl Observer {
     }
 }
 
-fn source(state: &mut State, thread: &str, previous: Source, ready: bool, at: &str) {
+fn source(state: &mut State, thread: &str, ready: bool, at: &str) {
+    let Some(active) = state.usage.active.get_mut(thread) else {
+        return;
+    };
+    let previous = active.source;
+    active.source = match (previous, ready) {
+        (Source::Hook, _) => return,
+        (Source::Available | Source::Unavailable, true) => Source::Available,
+        (Source::Available | Source::Unavailable, false) => Source::Unavailable,
+        (_, false) => Source::Waiting,
+        (Source::Pending, true) => Source::Subscribed,
+        (_, true) => Source::Recovering,
+    };
     if previous.socket() {
         usage::gap(state, thread, at);
-    }
-    if let Some(active) = state.usage.active.get_mut(thread) {
-        active.source = if ready {
-            Source::Available
-        } else if previous.unselected() {
-            Source::Waiting
-        } else {
-            Source::Unavailable
-        };
     }
 }
 
@@ -227,7 +235,7 @@ mod tests {
         for hook_first in [true, false] {
             let mut observer = Observer::default();
             let mut state = State::default();
-            let mut input = json!({"session_id":"main","turn_id":"turn","cwd":"/work","hook_event_name":"UserPromptSubmit"});
+            let mut input = json!({"session_id":"main","turn_id":"turn","cwd":std::env::temp_dir(),"hook_event_name":"UserPromptSubmit"});
             usage::native(&Hook::read(input.clone()).unwrap(), &mut state, "now");
             let before = state.usage.active["main"].clone();
             input["hook_event_name"] = json!("PostModelRequest");
@@ -268,7 +276,7 @@ mod tests {
     fn a_subscription_finishing_after_stop_cannot_hide_a_missed_turn() {
         let mut state = State::default();
         let before: Active = serde_json::from_value(json!({
-            "session":"main","agent":null,"turn":"turn","dir":"/work",
+            "session":"main","agent":null,"turn":"turn","dir":std::env::temp_dir(),
             "model":"fixture","ended":false,"source":"pending","gap":false
         }))
         .unwrap();
@@ -290,10 +298,43 @@ mod tests {
     }
 
     #[test]
+    fn a_late_socket_marks_the_unobserved_start_of_the_turn() {
+        let mut state = State::default();
+        let initial: Active = serde_json::from_value(json!({
+            "session":"main","agent":null,"turn":"turn","dir":std::env::temp_dir(),
+            "model":"fixture","ended":false,"source":"pending","gap":false
+        }))
+        .unwrap();
+        state.usage.active.insert("main".into(), initial);
+        source(&mut state, "main", false, "first");
+        assert!(!state.usage.active["main"].gap);
+        source(&mut state, "main", true, "retry");
+        assert!(!state.usage.active["main"].gap);
+        let mut hooks = state.clone();
+        let request = json!({"cwd":std::env::temp_dir(),"session_id":"main","turn_id":"turn",
+            "hook_event_name":"PostModelRequest","request_id":"one","status":"completed",
+            "token_usage":{"input_tokens":10,"cached_input_tokens":1,"output_tokens":2}});
+        let hook = crate::yard::hosts::codex::translate::Hook::read(request).unwrap();
+        usage::native(&hook, &mut hooks, "hook");
+        assert_eq!(hooks.events.len(), 1);
+        assert_eq!(hooks.events[0]["tokens"]["input"], 9);
+        let counts = json!({"inputTokens":22,"cachedInputTokens":1,"outputTokens":3});
+        usage::observe(
+            &mut state,
+            "main",
+            "turn",
+            &json!({"last":counts,"total":counts}),
+            "request",
+        );
+        assert!(state.usage.active["main"].gap);
+        assert_eq!(state.events.len(), 2);
+    }
+
+    #[test]
     fn accounting_reconnection_backoff_uses_the_passing_clock() {
         let clock = SystemClock::with_epoch(Some("1000")).passing_if(true);
         let active: Active = serde_json::from_value(json!({
-            "session":"session","agent":null,"turn":"turn","dir":"/work",
+            "session":"session","agent":null,"turn":"turn","dir":std::env::temp_dir(),
             "model":"fixture","ended":false,"source":"pending","gap":false
         }))
         .unwrap();

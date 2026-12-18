@@ -6,7 +6,7 @@ use crate::yard::hosts::codex::translate::Hook;
 
 fn state() -> State {
     let mut state = State::default();
-    native(&Hook::read(json!({"hook_event_name":"UserPromptSubmit","session_id":"thread","turn_id":"turn","cwd":"/tree","model":"model"})).unwrap(), &mut state,"now");
+    native(&Hook::read(json!({"hook_event_name":"UserPromptSubmit","session_id":"thread","turn_id":"turn","cwd":std::env::temp_dir(),"model":"model"})).unwrap(), &mut state,"now");
     state
 }
 fn usage(input: u64, cached: u64, output: u64) -> Value {
@@ -228,7 +228,7 @@ fn the_rule_keeps_a_positive_cache_write_of_an_event_and_leaves_other_kinds_alon
 }
 
 fn request() -> Value {
-    json!({"session_id":"thread","thread_id":"thread","turn_id":"turn","cwd":"/tree",
+    json!({"session_id":"thread","thread_id":"thread","turn_id":"turn","cwd":std::env::temp_dir(),
         "hook_event_name":"PostModelRequest","status":"completed","request_id":"one",
         "token_usage":{"input_tokens":100,"cached_input_tokens":30,"cache_write_input_tokens":0,"output_tokens":5}})
 }
@@ -257,10 +257,15 @@ fn a_completed_hook_without_identifiable_usage_records_a_single_gap() {
         input[field] = value;
         report(&mut state, &input);
         report(&mut state, &input);
-        assert_eq!(state.events.len(), 1);
-        assert!(state.events[0].get("tokens").is_none());
+        assert_eq!(state.events, [] as [Value; 0]);
+        let mut socket = state.clone();
+        observe(&mut socket, "thread", "turn", &usage(99, 2, 1), "now");
+        report(&mut socket, &request());
+        assert_eq!(socket.events.len(), 1);
+        assert_eq!(socket.events[0]["tokens"]["input"], 97);
         report(&mut state, &request());
         assert_eq!(state.events.len(), 2);
+        assert!(state.events[0].get("tokens").is_none());
     }
 }
 
@@ -300,6 +305,25 @@ fn only_the_matching_active_caller_and_successful_retry_can_supply_hook_usage() 
 }
 
 #[test]
+fn a_repeated_snapshot_and_context_fill_cannot_choose_the_socket() {
+    let mut state = state();
+    let first = usage(99, 2, 1);
+    observe(&mut state, "thread", "turn", &first, "now");
+    let mut next = request();
+    next["hook_event_name"] = json!("UserPromptSubmit");
+    next["turn_id"] = json!("two");
+    report(&mut state, &next);
+    observe(&mut state, "thread", "two", &first, "retry");
+    observe(&mut state, "thread", "two", &usage(0, 0, 0), "fill");
+    let mut hook = request();
+    hook["turn_id"] = json!("two");
+    report(&mut state, &hook);
+    observe(&mut state, "thread", "two", &usage(110, 3, 5), "late");
+    assert_eq!(state.events.len(), 2);
+    assert_eq!(state.events[1]["tokens"]["input"], 70);
+}
+
+#[test]
 fn the_socket_resumes_after_a_hook_turn_without_inventing_a_gap() {
     let mut state = state();
     state.usage.active.get_mut("thread").unwrap().source = super::Source::Available;
@@ -335,4 +359,64 @@ fn the_same_hook_request_keeps_its_identity_across_delivery_and_apart_from_socke
     let mut socket = state();
     observe(&mut socket, "thread", "turn", &usage(100, 30, 5), "now");
     assert_ne!(socket.events[0]["eventId"], id);
+}
+
+#[test]
+fn an_unidentified_subagent_end_does_not_close_the_parent_usage_source() {
+    let mut state = state();
+    report(&mut state, &request());
+    let mut end = request();
+    end["hook_event_name"] = json!("SubagentStop");
+    end.as_object_mut().unwrap().remove("turn_id");
+    end.as_object_mut().unwrap().remove("thread_id");
+    report(&mut state, &end);
+    let mut second = request();
+    second["request_id"] = json!("two");
+    report(&mut state, &second);
+    assert_eq!(state.events.len(), 2);
+}
+
+#[test]
+fn a_contradictory_prompt_thread_cannot_authorize_a_request() {
+    let mut state = State::default();
+    let mut prompt = request();
+    prompt["hook_event_name"] = json!("UserPromptSubmit");
+    prompt["thread_id"] = json!("different");
+    report(&mut state, &prompt);
+    report(&mut state, &request());
+    assert_eq!(state.events, [] as [Value; 0]);
+}
+
+#[test]
+fn a_subagent_end_closes_only_the_identified_turn() {
+    let mut state = state();
+    let mut prompt = request();
+    prompt["hook_event_name"] = json!("UserPromptSubmit");
+    prompt["agent_type"] = json!("reviewer");
+    for id in ["child", "sibling"] {
+        prompt["agent_id"] = json!(id);
+        prompt["thread_id"] = json!(id);
+        report(&mut state, &prompt);
+    }
+    prompt["hook_event_name"] = json!("SubagentStop");
+    report(&mut state, &prompt);
+    assert!(state.usage.active["sibling"].ended);
+    assert!(!state.usage.active["child"].ended);
+    assert!(!state.usage.active["thread"].ended);
+    prompt["hook_event_name"] = json!("SessionEnd");
+    prompt.as_object_mut().unwrap().remove("agent_id");
+    report(&mut state, &prompt);
+    assert_eq!(state.events.len(), 3);
+    assert!(state.usage.active.is_empty());
+}
+
+#[test]
+fn session_end_preserves_an_uncovered_turn_without_a_worker_tick() {
+    let mut state = state();
+    state.usage.active.get_mut("thread").unwrap().source = super::Source::Waiting;
+    let mut end = request();
+    end["hook_event_name"] = json!("SessionEnd");
+    report(&mut state, &end);
+    assert_eq!(state.events.len(), 1);
+    assert!(state.events[0].get("tokens").is_none());
 }

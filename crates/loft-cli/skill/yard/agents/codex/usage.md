@@ -8,10 +8,11 @@ under `~/.codex`. The person selects another local socket by giving
 hooks yourself to select one. It starts no Codex process and changes no configuration, collaboration mode or
 permissions. The prompt hook waits at most 500 milliseconds for readiness.
 
-Yard uses one source per turn. A successful subscription selects the socket. When it cannot
-see the thread, as can happen in T3, the first completed `PostModelRequest` with valid usage
-and a `request_id` selects the hook. Repeated IDs count once. On versions without IDs, only
-the socket supplies counts. Gaps leave usage unavailable or partial, and reconnecting imports no historical token totals.
+Yard uses one source per turn for each caller. The first valid request report selects
+the socket or the hook. A socket can subscribe without reporting usage, as can happen in T3.
+A completed `PostModelRequest` with valid usage and a `request_id` can still select the hook.
+Repeated IDs count once. On versions without IDs, only the socket supplies counts.
+Gaps leave usage unavailable or partial, and reconnecting imports no historical token totals.
 After a plugin update, direct the person to review changed hooks in Codex `/hooks`, approve
 only the ones they trust and start a fresh session. Leave disabled hooks alone. Hook usage
 does not enable decision notifications.

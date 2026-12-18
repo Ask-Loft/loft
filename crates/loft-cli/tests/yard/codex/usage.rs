@@ -29,7 +29,7 @@ fn setup() -> (Yard, CodexAppServer) {
 
 fn ready(yard: &Yard) {
     assert!(eventually(
-        || state(yard)["usage"]["active"]["codex-session"]["source"] == "available"
+        || state(yard)["usage"]["active"]["codex-session"]["source"] == "subscribed"
     ));
 }
 
@@ -252,7 +252,7 @@ fn explicit_native_agents_keep_their_model_stage_and_open_submission_attribution
     hook(&yard, &input);
     let _worker = worker(&yard, page.port, peer.path());
     assert!(eventually(
-        || state(&yard)["usage"]["active"]["child"]["source"] == "available"
+        || state(&yard)["usage"]["active"]["child"]["source"] == "subscribed"
     ));
     let mut observed = usage(1);
     observed["params"]["threadId"] = json!("child");
@@ -402,4 +402,27 @@ fn an_unserved_subagent_turn_counts_only_its_own_requests_in_the_open_submission
     assert_eq!(request["model"], "actual-model");
     assert!(request["stage"].is_string());
     assert_eq!(request["submissions"], json!([submission["submission"]]));
+}
+
+#[test]
+fn a_silent_subscribed_socket_cannot_hide_a_completed_hook_request() {
+    let (yard, server) = setup();
+    let page = Served::start(&yard, &[]);
+    hook(&yard, &event(&yard, "UserPromptSubmit"));
+    let _worker = worker(&yard, page.port, server.path());
+    ready(&yard);
+    hook(&yard, &completed(&yard, "first"));
+    hook(&yard, &event(&yard, "Stop"));
+    assert!(eventually(|| recorded(&yard)
+        .iter()
+        .any(|e| e["kind"] == "turn.end")
+        && state(&yard)["usage"]["active"]["codex-session"].is_null()
+        && state(&yard)["events"] == json!([])
+        && state(&yard)["in_flight"] == json!([])));
+    let requests: Vec<_> = recorded(&yard)
+        .into_iter()
+        .filter(|e| e["kind"] == "request")
+        .collect();
+    assert_eq!(requests.len(), 1);
+    assert_eq!(requests[0]["tokens"]["input"], 70);
 }

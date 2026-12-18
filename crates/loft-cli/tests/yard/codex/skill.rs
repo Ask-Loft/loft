@@ -92,6 +92,7 @@ fn codex_usage_guidance_distinguishes_app_server_observation_from_native_hook_co
         "request_id",
         "/hooks",
         "one source per turn",
+        "first valid request",
         "already running local Codex app server",
         "--app-server-socket ABSOLUTE_PATH",
         "500 milliseconds",

@@ -150,9 +150,19 @@ fn native(hook: &Hook, state: &mut State, at: &str) {
     }
     let thread = hook.thread();
     if hook.kind() == HookKind::SessionEnd {
-        for turn in state.usage.active.values_mut() {
-            turn.ended = true;
+        // SessionEnd may be the last writer. Save missing coverage before
+        // dropping the turns, even if the worker has already exited.
+        let uncovered: Vec<_> = state
+            .usage
+            .active
+            .iter()
+            .filter(|(_, turn)| turn.source.unselected())
+            .map(|(thread, _)| thread.clone())
+            .collect();
+        for thread in uncovered {
+            gap(state, &thread, at);
         }
+        state.usage.active.clear();
         return;
     }
     if matches!(
@@ -164,13 +174,15 @@ fn native(hook: &Hook, state: &mut State, at: &str) {
         {
             turn.ended = true;
             // Keep the gap ahead of turn.end even when the worker is offline.
-            if turn.source.unselected() {
+            if matches!(turn.source, Source::Pending | Source::Waiting) {
                 gap(state, thread, at);
             }
         }
         return;
     }
-    if hook.kind() != HookKind::UserPromptSubmit {
+    if hook.kind() != HookKind::UserPromptSubmit
+        || hook.0.get("thread_id").is_some_and(|id| id != thread)
+    {
         return;
     }
     let Some(caller) = hook.caller(state) else {
@@ -207,12 +219,13 @@ fn native(hook: &Hook, state: &mut State, at: &str) {
             ended: false,
             source: Source::Pending,
             gap: false,
+            incomplete_hook: false,
             requests: BTreeSet::new(),
         },
     );
 }
 
-/// Called under the same lock as the observer's subscription decision.
+/// Called under the same lock as the observer's first matching request.
 fn completed(hook: &Hook, state: &mut State, at: &str) {
     let raw = &hook.0;
     let thread = hook.thread();
@@ -240,7 +253,7 @@ fn completed(hook: &Hook, state: &mut State, at: &str) {
     }
     let id = raw["request_id"].as_str().filter(|s| !s.trim().is_empty());
     let Some(id) = id else {
-        gap(state, thread, at);
+        incomplete(state, thread, at);
         return;
     };
     let key = identity(&json!(["hook", turn.session, turn.agent, turn.turn, id]));
@@ -248,9 +261,10 @@ fn completed(hook: &Hook, state: &mut State, at: &str) {
         return;
     }
     let Some(counts) = counters(&raw["token_usage"], Fields::Hook) else {
-        gap(state, thread, at);
+        incomplete(state, thread, at);
         return;
     };
+    let missing = turn.incomplete_hook;
     turn.source = Source::Hook;
     turn.requests.insert(key.clone());
     // The next socket snapshot includes these requests, so it cannot be
@@ -261,7 +275,19 @@ fn completed(hook: &Hook, state: &mut State, at: &str) {
         request["model"] = json!(model);
     }
     (request["tokens"], request["usageSource"]) = tokens(&counts, Account::Unknown);
+    if missing {
+        gap(state, thread, at);
+    }
     state.keep(vec![request]);
+}
+
+fn incomplete(state: &mut State, thread: &str, at: &str) {
+    if let Some(turn) = state.usage.active.get_mut(thread) {
+        turn.incomplete_hook = true;
+        if turn.source == Source::Hook {
+            gap(state, thread, at);
+        }
+    }
 }
 
 fn event(turn: &Active, at: &str, id: &str) -> Value {
@@ -299,8 +325,8 @@ pub fn observe(state: &mut State, thread: &str, turn: &str, usage: &Value, at: &
     let Some(active) = state
         .usage
         .active
-        .get(thread)
-        .filter(|active| active.turn == turn)
+        .get_mut(thread)
+        .filter(|active| active.turn == turn && active.source != Source::Hook)
     else {
         return false;
     };
@@ -314,13 +340,18 @@ pub fn observe(state: &mut State, thread: &str, turn: &str, usage: &Value, at: &
     if previous.is_some_and(|p| p.snapshot == total) {
         return true;
     }
+    if active.source.unselected() && zero(&last) {
+        return true;
+    }
+    let late = matches!(active.source, Source::Recovering | Source::Waiting);
+    active.source = Source::Available;
     let reset = previous.is_some_and(|p| was_reset(&total, &p.snapshot));
     let generation = previous.map_or(0, |p| p.generation + u64::from(reset));
     let skipped = !reset && previous.is_some_and(|p| skips(&total, &p.snapshot, &last));
     let id = identity(&json!([thread, turn, generation, total]));
     let mut request = event(active, at, &id);
     (request["tokens"], request["usageSource"]) = tokens(&last, Account::source(&usage["account"]));
-    if skipped {
+    if late || skipped {
         gap(state, thread, at);
     }
     state.usage.cursors.insert(

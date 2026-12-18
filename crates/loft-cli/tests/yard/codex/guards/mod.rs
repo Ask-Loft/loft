@@ -224,3 +224,39 @@ fn at_warn_a_codex_turn_in_spec_ends_with_the_host_s_message_and_the_next_prompt
     let again = hook(&yard, &event(&yard, "UserPromptSubmit"));
     assert!(!context(&again).contains("turn-end-in-spec"), "{again}");
 }
+
+#[test]
+fn a_blocked_stop_keeps_counting_requests_until_the_actual_end() {
+    let (mut yard, served) = served();
+    in_spec(&mut yard, &served);
+    hook(&yard, &event(&yard, "UserPromptSubmit"));
+    let mut input = event(&yard, "PostModelRequest");
+    input["status"] = json!("completed");
+    input["request_id"] = json!("first");
+    input["token_usage"] = json!({"input_tokens":10,"cached_input_tokens":1,"output_tokens":2});
+    hook(&yard, &input);
+    let stop = event(&yard, "Stop");
+    assert_eq!(hook(&yard, &stop)["hookOutput"]["decision"], "block");
+    assert!(
+        !state(&yard)["events"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|e| e["kind"] == "turn.end")
+    );
+    input["request_id"] = json!("second");
+    hook(&yard, &input);
+    assert_eq!(hook(&yard, &stop)["hookOutput"], json!({}));
+    input["request_id"] = json!("late");
+    hook(&yard, &input);
+    let events = state(&yard)["events"].clone();
+    assert_eq!(
+        events
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|e| e.get("tokens").is_some())
+            .count(),
+        2
+    );
+}
