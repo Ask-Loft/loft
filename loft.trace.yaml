@@ -26483,7 +26483,7 @@ links:
         body: 105e3f97e05501eef97c931383596f0bbc205aa685a722b2e78a2dc6f73c09ed
       - file: "crates/plant-quality-gate/tests/ci.rs"
         name: "a_condition_on_a_mirrored_job_fails_the_guard_naming_it"
-        body: c4bbf438f7572a7cc210e1da75ae9f1fadcca6fa65cc6cbe5631f695b8aca878
+        body: ab0b3c65e9e55b7b745c76464db16f8cc133d00dda4a9d26e1e8c1635a2ff188
   - node: 01a25769-5c33-70f3-947d-628d478342f9
     reviewed: 88b68719455f0f76e941abe49ce7f4b05050101faadc0e8670381440a6e3b42b
     tests:
@@ -26623,11 +26623,14 @@ links:
     reviewed: 596d343147caad639988b48aab5e615669b6864a65d24657b0bcd7ea9077025a
     tests:
       - file: "crates/plant-quality-gate/tests/ci.rs"
+        name: "a_job_that_may_be_left_out_of_a_run_is_found_however_its_condition_is_written"
+        body: 6f3df18d10a72c61f65f22c8c47aa2a55ec581bedc4cf6904ed412f9dd18a644
+      - file: "crates/plant-quality-gate/tests/ci.rs"
         name: "a_pull_request_runs_ci_whatever_branch_it_merges_into"
         body: 600d8355d7ac55b83f89122ae16c316116941aa405ecd14f90877651f25c4f83
       - file: "crates/plant-quality-gate/tests/ci.rs"
         name: "no_job_of_ci_is_left_out_of_a_run_by_a_condition_of_its_own"
-        body: f7138088887e26ae3a173ca9ca029faf126b69a1867410dd12f87b337da93a03
+        body: c183dee6e815044bf6f8cb7dc0d896dd08e552cc9369ed43230554601fc3891b
   - node: 01a28992-a250-72db-9cf2-e1159adfa58f
     reviewed: 12cc816ea9bdd2b784e737c0cb1dc7b6cdc112b55b72d8fd8f5b88d8d3f85b00
     tests:
@@ -26649,6 +26652,12 @@ links:
   - node: 01a28992-a250-72db-9cf2-e11a4bcd09f1
     reviewed: 419f846eeff429ce5417bd91046a6061b2bed75b06c89501187897079784c4dd
     tests:
+      - file: "crates/plant-quality-gate/tests/ci.rs"
+        name: "ci_starts_for_the_events_and_filters_the_guard_holds_and_no_other"
+        body: 0efcf5a9177baa19379370516210a48221ecd435d5c43c76830624f33a017d48
+      - file: "crates/plant-quality-gate/tests/ci.rs"
+        name: "another_event_or_filter_of_ci_is_not_what_the_guard_holds"
+        body: 29e2aba6627d7e2b0079eac7bb65f15ea13371dc48100e77988fb4da7f71f941
       - file: "crates/plant-quality-gate/tests/ci.rs"
         name: "a_push_to_a_feature_branch_starts_no_run_of_ci"
         body: e25cdf346728346127d4a873a701dceddff4b1b1e19667a6b7bd922e9d33c575

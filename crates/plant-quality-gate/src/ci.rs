@@ -60,6 +60,23 @@ pub fn jobs(workflow: &str) -> Vec<&str> {
         .collect()
 }
 
+/// The settings of the job `name` of `workflow` itself, such as `runs-on: ubuntu-latest`, each as
+/// its first line, trimmed; none where the workflow has no such job.
+#[must_use]
+pub fn settings<'a>(workflow: &'a str, name: &str) -> Vec<&'a str> {
+    job_lines(workflow, name)
+        .into_iter()
+        .filter(|line| indent(line) <= 4)
+        .map(str::trim)
+        .collect()
+}
+
+/// The lines that say what starts `workflow`, each still indented: every event with its filters.
+#[must_use]
+pub fn triggers(workflow: &str) -> Vec<&str> {
+    section(workflow, "on:").collect()
+}
+
 /// The trimmed lines of the event `name` that starts `workflow`, which narrow it; nothing where
 /// no such event starts it.
 #[must_use]

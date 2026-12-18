@@ -4,7 +4,7 @@
 
 use std::fs;
 
-use plant_quality_gate::ci::{CiStep, env, event, jobs, steps};
+use plant_quality_gate::ci::{CiStep, env, event, jobs, settings, steps, triggers};
 use plant_quality_gate::steps::{JOBS, STEPS};
 
 use crate::workspace::root;
@@ -76,23 +76,32 @@ fn commands_of(line: &str) -> Vec<String> {
         .collect()
 }
 
-/// The condition of `job` itself in `workflow`, if it has one: an `if:` among its keys.
-fn job_condition(workflow: &str, job: &str) -> Option<String> {
-    workflow
-        .lines()
-        .skip_while(|line| *line != format!("  {job}:"))
-        .skip(1)
-        .take_while(|line| line.is_empty() || line.starts_with("    "))
-        .find_map(|line| line.strip_prefix("    if:"))
-        .map(|condition| condition.trim().to_owned())
+/// The settings a job may have of its own. None of them decides whether the job runs, as `if:`,
+/// `needs:` and a quoted key that means one of them do.
+const JOB_SETTINGS: [&str; 4] = ["runs-on", "env", "defaults", "steps"];
+
+/// What keeps the guard from knowing that `job` is in every run of `workflow`: its first setting
+/// that is none of [`JOB_SETTINGS`], or that the workflow has no such job.
+fn unknown_setting(workflow: &str, job: &str) -> Option<String> {
+    let settings = settings(workflow, job);
+    if settings.is_empty() {
+        return Some("no such job".to_owned());
+    }
+    settings
+        .into_iter()
+        .find(|line| {
+            line.split_once(':')
+                .is_none_or(|(key, _)| !JOB_SETTINGS.contains(&key))
+        })
+        .map(str::to_owned)
 }
 
 /// The commands `job` runs for a pull request, apart from those that install a tool, in order.
 fn ci_commands(workflow: &str, job: &str) -> Vec<Command> {
-    if let Some(condition) = job_condition(workflow, job) {
+    if let Some(setting) = unknown_setting(workflow, job) {
         panic!(
-            "the job `{job}` runs only `if: {condition}`, which the guard does not read: the gate \
-             mirrors jobs that run for every pull request"
+            "the job `{job}`: `{setting}`, which the guard does not know: the gate mirrors jobs \
+             that run for every pull request"
         );
     }
     let mut commands = Vec::new();
@@ -270,7 +279,7 @@ fn a_command_that_only_begins_with_an_install_s_words_is_not_an_install() {
 }
 
 #[test]
-#[should_panic(expected = "the job `rust` runs only `if: github.ref == 'refs/heads/main'`")]
+#[should_panic(expected = "the job `rust`: `if: github.ref == 'refs/heads/main'`")]
 fn a_condition_on_a_mirrored_job_fails_the_guard_naming_it() {
     let workflow = "jobs:\n  rust:\n    if: github.ref == 'refs/heads/main'\n    runs-on: ubuntu-latest\n    steps:\n      - run: cargo test\n";
     ci_commands(workflow, "rust");
@@ -333,7 +342,60 @@ fn no_job_of_ci_is_left_out_of_a_run_by_a_condition_of_its_own() {
     let jobs = jobs(&workflow);
     assert!(JOBS.iter().all(|job| jobs.contains(job)), "{jobs:?}");
     for job in jobs {
-        assert_eq!(job_condition(&workflow, job), None, "the job `{job}`");
+        assert_eq!(unknown_setting(&workflow, job), None, "the job `{job}`");
+    }
+}
+
+#[test]
+fn a_job_that_may_be_left_out_of_a_run_is_found_however_its_condition_is_written() {
+    for setting in [
+        "    if: github.event_name == 'push'",
+        "# A comment.\n    if: github.event_name == 'push'",
+        "  # A comment.\n    if: github.event_name == 'push'",
+        "    \"if\": github.event_name == 'push'",
+        "    needs: architecture",
+    ] {
+        let workflow = format!("jobs:\n  rust:\n{setting}\n    runs-on: ubuntu-latest\n");
+        let found = unknown_setting(&workflow, "rust");
+        assert_eq!(found.as_deref(), setting.lines().last().map(str::trim));
+    }
+    let commented = "jobs:\n  rust: # Linux\n    if: github.event_name == 'push'\n";
+    for job in jobs(commented) {
+        assert!(unknown_setting(commented, job).is_some(), "{job}");
+    }
+}
+
+/// All that starts CI. Any other event or filter could run CI twice for a change or leave one
+/// out, so it is added here with the criterion that asks for it.
+const TRIGGERS: [&str; 5] = [
+    "  push:",
+    "    branches: [main, develop, \"develop-[0-9]+.[0-9]+\"]",
+    "    tags: [\"**\"]",
+    "  pull_request:",
+    "  workflow_dispatch:",
+];
+
+#[test]
+fn ci_starts_for_the_events_and_filters_the_guard_holds_and_no_other() {
+    assert_eq!(triggers(&workflow()), TRIGGERS);
+}
+
+#[test]
+fn another_event_or_filter_of_ci_is_not_what_the_guard_holds() {
+    let workflow = workflow();
+    for (from, to) in [
+        ("+\"]", "+\", \"topic/**\"]"),
+        ("+\"]", "+\", \"hotfix/*\"]"),
+        ("[\"**\"]", "[\"**\", \"!nightly\"]"),
+        ("[\"**\"]", "[**]"),
+        (
+            "  workflow_dispatch:",
+            "  workflow_dispatch:\n  pull_request_target:",
+        ),
+        ("  pull_request:", "  pull_request:\n    paths: [crates/**]"),
+    ] {
+        assert_eq!(workflow.matches(from).count(), 1, "{from}");
+        assert_ne!(triggers(&workflow.replace(from, to)), TRIGGERS, "{to}");
     }
 }
 
