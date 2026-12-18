@@ -35187,6 +35187,12 @@ links:
       - file: "crates/loft-cli/tests/yard/agents/nested.rs"
         name: "a_parent_given_to_a_write_to_an_open_yard_log_is_refused_and_writes_nothing"
         body: 0b29ec07acc613b1a7cf32d1ff1befa9fa60f1376097916439243321816307eb
+  - node: 01a289dc-c3f5-7356-a7da-e4e04aa9b63f
+    reviewed: 1ed8a7c5737669340a3173306a88874d97864abb47fe5f87109227d15c987c26
+    tests:
+      - file: "crates/loft-cli/tests/yard/agents/nested.rs"
+        name: "a_parent_given_to_a_write_to_an_open_yard_log_is_refused_and_writes_nothing"
+        body: 0b29ec07acc613b1a7cf32d1ff1befa9fa60f1376097916439243321816307eb
   - node: 01a288ff-9939-705b-aa7c-fa5fc95f7a86
     reviewed: 76a92b540d91d695318f5b1b40d458b29d311f660e4be38884f14e9570c264c9
     tests:
@@ -35202,6 +35208,12 @@ links:
       - file: "crates/loft-cli/tests/yard/agents/nested.rs"
         name: "a_parent_whose_yard_log_is_closed_is_refused"
         body: a9986cbda3b54525c720a8a21230915273c5afeabb614310dd54c7728f3d4cbe
+  - node: 01a289dc-c3f5-7356-a7da-e4e175abba5b
+    reviewed: 8d2db9d96c3166ab3999acc5559059991e977a45726e5c45b5048782666311c2
+    tests:
+      - file: "crates/loft-cli/tests/yard/agents/nested.rs"
+        name: "a_parent_whose_yard_log_cannot_be_read_or_is_newer_is_refused_naming_it"
+        body: f12749f0ce58979b3063a851e35946c2a6e37d49e20d67b7abcbda95389ae7d7
   - node: 01a288ff-9939-705b-aa7c-fa61aa555ac8
     reviewed: 5fcdd4d9ffdc8504f0fb6295ac82278a2b938f17a61dd492ad32dc355a19cc94
     tests:
@@ -35236,11 +35248,14 @@ links:
         name: "a_write_in_a_wave_that_adds_the_parent_s_stage_is_refused_and_another_stage_is_written"
         body: 0f818c5a5fcf4a6a54f66193966a99224a152984d2c54b372a08f52bded3ca2b
   - node: 01a288ff-9939-705b-aa7c-fa66caeba465
-    reviewed: 95e0d4870d4517279c1ef655a29548fcebbb3790cb32b4e1720c86a9ae69573c
+    reviewed: 60410b34740275c0c759983e9a7890e96df41fb77e41381eba8feabdf7be2c0a
     tests:
       - file: "crates/loft-cli/tests/yard/agents/nested.rs"
         name: "where_the_parent_s_yard_log_is_not_found_a_wave_s_write_is_not_refused_for_it"
         body: 70131382aa722cab8b195e9a2cc9f57216f45d91b1ef8ac34aa2a271d519b806
+      - file: "crates/loft-cli/tests/yard/agents/nested.rs"
+        name: "a_wave_s_write_is_not_refused_for_a_parent_whose_yard_log_cannot_be_read"
+        body: 4e67037bbd48f3ccfdbc6c586a5cd7c521a2b66d6b791d6e879aea578291b5ec
   - node: 01a1646f-546c-7521-9643-bc5c90d3caac
     reviewed: 6cb1c02135c6a4f47b13bea80176a766dd5e457884c0a3273e191582ca4a4d66
     tests:
@@ -44174,34 +44189,40 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/agents/skill/waves.rs"
         name: "the_yard_skill_tells_the_agent_to_open_each_wave_under_its_parent_s_stage"
-        body: 8074d8bcd5118ec770fb98e66361b2a5ec6d4bd05842d903cf06f1d5069ab11d
+        body: 2e94fda76e9aa82e45a08229e805896c2b420a80e0f1ae1f90e77b9281e534fe
   - node: 01a288ff-9939-705b-aa7c-fa53d9a2c56e
-    reviewed: 9613880efdb22a0a3c1486087e6ddf1c44a73db90c5f9bd149b34e924f1d51d7
+    reviewed: ef604d13da27d1f01f451d3899d23edf90e650812b0f17243f269fe280b51023
     tests:
       - file: "crates/loft-cli/tests/yard/agents/skill/waves.rs"
         name: "the_yard_skill_tells_the_agent_to_open_each_wave_under_its_parent_s_stage"
-        body: 8074d8bcd5118ec770fb98e66361b2a5ec6d4bd05842d903cf06f1d5069ab11d
+        body: 2e94fda76e9aa82e45a08229e805896c2b420a80e0f1ae1f90e77b9281e534fe
       - file: "crates/loft-cli/tests/yard/codex/skill.rs"
         name: "the_codex_yard_adaptation_names_a_wave_s_parent_with_the_parent_option"
-        body: 6c7cb9520cc6e8ecea60c0bdfd4d1c4b3fccbc92a1df7587d9f1065b493de7b3
+        body: 310f001533bbff2ed3842cea7a5726c4314a86f884efa4351cc787fb146566c9
+  - node: 01a289dc-c3f4-725a-8dee-623adb4a56b9
+    reviewed: 3c7123d51ada9e7e23952a04f62b6e7681e1ec83312b563713b818055c19146d
+    tests:
+      - file: "crates/loft-cli/tests/yard/agents/skill/waves.rs"
+        name: "the_yard_skill_tells_the_agent_to_open_each_wave_under_its_parent_s_stage"
+        body: 2e94fda76e9aa82e45a08229e805896c2b420a80e0f1ae1f90e77b9281e534fe
   - node: 01a288ff-9939-705b-aa7c-fa54ea038467
     reviewed: 4c5e8b520f3d3eea4cfbd99cc7bab043beb43aeb59fad50b976f535f0c4d1c19
     tests:
       - file: "crates/loft-cli/tests/yard/agents/skill/waves.rs"
         name: "the_yard_skill_tells_the_agent_to_open_each_wave_under_its_parent_s_stage"
-        body: 8074d8bcd5118ec770fb98e66361b2a5ec6d4bd05842d903cf06f1d5069ab11d
+        body: 2e94fda76e9aa82e45a08229e805896c2b420a80e0f1ae1f90e77b9281e534fe
   - node: 01a288ff-9939-705b-aa7c-fa553b232bb7
     reviewed: 7685877cf1421a254e1074ff702ab6a98f576f22d9bc1a4633b31dccd1581dc8
     tests:
       - file: "crates/loft-cli/tests/yard/agents/skill/waves.rs"
         name: "the_yard_skill_tells_the_agent_to_open_each_wave_under_its_parent_s_stage"
-        body: 8074d8bcd5118ec770fb98e66361b2a5ec6d4bd05842d903cf06f1d5069ab11d
+        body: 2e94fda76e9aa82e45a08229e805896c2b420a80e0f1ae1f90e77b9281e534fe
   - node: 01a28946-8d6c-7209-8e65-cea2eaea6a92
     reviewed: f6330ae79b27aade729021b3751a2a050163c7da8d74d1bbb942a29d53c44e58
     tests:
       - file: "crates/loft-cli/tests/yard/agents/skill/waves.rs"
         name: "the_yard_skill_tells_the_agent_to_open_each_wave_under_its_parent_s_stage"
-        body: 8074d8bcd5118ec770fb98e66361b2a5ec6d4bd05842d903cf06f1d5069ab11d
+        body: 2e94fda76e9aa82e45a08229e805896c2b420a80e0f1ae1f90e77b9281e534fe
   - node: 01a1a75a-9d00-7185-8c68-c2a9cb945191
     reviewed: c8d29e936b4f7ae0250aa9b11f4b03e51f303c883eff6d858ec821987959bb98
     tests:

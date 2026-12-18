@@ -1,7 +1,7 @@
 ## A wave's parent on Codex
 
-Name a wave's parent with `--parent BRANCH:STAGE` on the write that opens the wave's Yard Log;
-reach the parent's Yard Log with `--tree` naming the parent's worktree.
+Open a wave's Yard Log with `loft yard write --parent BRANCH:STAGE --tree WAVE_WORKTREE`, its batch
+`[]` where it holds no block.
 
 ## The wave's review on Codex
 

@@ -19,12 +19,14 @@ fn the_yard_skill_tells_the_agent_to_open_each_wave_under_its_parent_s_stage() {
     says(&[
         "## Open each wave under its parent's stage",
         "The parent's Yard Log keeps one stage for each wave, written `planned` while the wave runs, and never `active`, since an active stage is the agent's own working stage",
-        "The write that opens a wave's Yard Log names its parent: the parent's branch and the parent's stage that opens the wave, from the parent's plan",
+        "A Yard Log takes its parent only as it opens, and a plan or a question recorded first opens it without one",
+        "the agent that cuts a wave's branch opens the wave's Yard Log at once, before any work on the wave, with a write in the wave's worktree that names the parent's branch and the parent's stage that opens the wave, from the parent's plan",
         "a write in the wave that adds the parent's stage is refused",
         "Where a branch is cut from a branch whose Yard Log is open and no plan names that stage, as for a branch cut by hand, ask the person which stage of the parent the branch is a wave of",
         "The agent that merges a wave into the parent's branch writes the parent's stage for it `done`",
         "Close the Yard Log of a wave given up, and write its stage in the parent's Yard Log `dropped`",
-        "Name a wave's parent in `yard_write`'s `parent`, as `BRANCH:STAGE`",
+        "Write the parent's stage for a wave `done` or `dropped` while working in the parent's worktree, rather than by naming that worktree from the wave's",
+        "Open a wave's Yard Log with `yard_write`, its `parent` as `BRANCH:STAGE` and its `tree` set to the wave's worktree",
     ]);
 }
 

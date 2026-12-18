@@ -225,3 +225,51 @@ fn where_the_parent_s_yard_log_is_not_found_a_wave_s_write_is_not_refused_for_it
     fs::remove_dir_all(parent.0.join(".yard")).unwrap();
     assert_eq!(write(&yard, W4, &[]).0, Some(0));
 }
+
+/// The root of the parent's Yard Log in `parent`, rewritten by `change`.
+fn spoil_parent(parent: &Scratch, change: impl FnOnce(String) -> String) {
+    let root = parent.0.join(".yard").join(PRODUCT).join("yardlog.yaml");
+    let held = fs::read_to_string(&root).unwrap();
+    fs::write(&root, change(held)).unwrap();
+}
+
+#[test]
+fn a_parent_whose_yard_log_cannot_be_read_or_is_newer_is_refused_naming_it() {
+    let (yard, parent) = nested();
+    let before = snapshot(&yard.scratch.0);
+    spoil_parent(&parent, |root| format!("<<<<<<< ours\n{root}"));
+    let (code, written) = write(&yard, BUILD, &["--parent", PARENT]);
+    assert_eq!(code, Some(1), "{written}");
+    let (kind, message) = refusal(&written);
+    assert_eq!(kind, "parent");
+    assert!(
+        message.contains("cannot be read") && message.contains(PRODUCT),
+        "{message}"
+    );
+    spoil_parent(&parent, |root| {
+        root.replacen("<<<<<<< ours\n", "", 1)
+            .replacen("yardlog/3", "yardlog/9", 1)
+    });
+    let (code, written) = write(&yard, BUILD, &["--parent", PARENT]);
+    assert_eq!(code, Some(1), "{written}");
+    let (kind, message) = refusal(&written);
+    assert_eq!(kind, "parent");
+    assert!(
+        message.contains("newer") && message.contains("yardlog/9"),
+        "{message}"
+    );
+    let (code, written) = write(&yard, BUILD, &["--parent", "../x:w4"]);
+    assert_eq!(code, Some(1), "{written}");
+    assert_eq!(refusal(&written).0, "parent");
+    assert!(snapshot(&yard.scratch.0) == before, "a file changed");
+}
+
+#[test]
+fn a_wave_s_write_is_not_refused_for_a_parent_whose_yard_log_cannot_be_read() {
+    let (yard, parent) = nested();
+    write(&yard, BUILD, &["--parent", PARENT]);
+    spoil_parent(&parent, |root| format!("<<<<<<< ours\n{root}"));
+    let review = r#"[{"id": "review", "kind": "stage", "title": "Review"}]"#;
+    assert_eq!(write(&yard, review, &[]).0, Some(0));
+    assert_eq!(write(&yard, W4, &[]).0, Some(0));
+}

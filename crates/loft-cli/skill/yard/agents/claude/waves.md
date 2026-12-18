@@ -1,7 +1,7 @@
 ## A wave's parent in Claude Code
 
-Name a wave's parent in `yard_write`'s `parent`, as `BRANCH:STAGE`, on the write that opens the
-wave's Yard Log; reach the parent's Yard Log with `tree` set to the parent's worktree.
+Open a wave's Yard Log with `yard_write`, its `parent` as `BRANCH:STAGE` and its `tree` set to
+the wave's worktree; its `batch` may be empty.
 
 ## The wave's review in Claude Code
 

@@ -3,6 +3,7 @@
 //! else under `.yard/<branch>/` of the store's own worktree, where a merge brings it in a
 //! repository that commits `.yard/`.
 
+use yardlog::Format;
 use yardlog::log::Root;
 
 use super::YardStore;
@@ -13,12 +14,17 @@ use crate::{Place, YardStoreError};
 impl YardStore {
     /// The root of the Yard Log of `branch`, a wave's parent's, as the worktree on that branch
     /// holds it, else as this store's worktree holds it under `.yard/<branch>/`: none where
-    /// neither holds one this `loft` reads.
+    /// neither holds one, and the format of a root newer than this `loft` reads.
     ///
     /// # Errors
     ///
-    /// git fails or cannot be run, or a root found cannot be read.
-    pub fn parent_root(&self, git: &YardGit, branch: &str) -> Result<Option<Root>, YardStoreError> {
+    /// git fails or cannot be run, `branch` names no folder of Yard Log, or a root found cannot be
+    /// read.
+    pub fn parent_root(
+        &self,
+        git: &YardGit,
+        branch: &str,
+    ) -> Result<Option<Result<Root, Format>>, YardStoreError> {
         let on_branch = git
             .worktrees(&self.place.tree)?
             .into_iter()
@@ -27,19 +33,19 @@ impl YardStore {
             && Folder::of(&worktree.tree, branch)?.path().is_dir()
         {
             let there = Place::locate(git, &worktree.tree)?.on(branch);
-            if let Some(root) = Self::new(there)?.readable_root()? {
+            if let Some(root) = Self::new(there)?.root_if_any()? {
                 return Ok(Some(root));
             }
         }
-        Self::new(self.place.on(branch))?.readable_root()
+        Self::new(self.place.on(branch))?.root_if_any()
     }
 
-    /// Yard Log's root as this store holds it, where it holds one of a format this `loft` reads;
-    /// a missing folder is not read, so that no lock is taken in it.
-    fn readable_root(&self) -> Result<Option<Root>, YardStoreError> {
+    /// Yard Log's root as this store holds it, as [`Self::read_root`] gives it; a missing folder
+    /// is not read, so that no lock is taken in it.
+    fn root_if_any(&self) -> Result<Option<Result<Root, Format>>, YardStoreError> {
         if !self.folder().is_dir() {
             return Ok(None);
         }
-        Ok(self.read_root()?.and_then(Result::ok))
+        self.read_root()
     }
 }
