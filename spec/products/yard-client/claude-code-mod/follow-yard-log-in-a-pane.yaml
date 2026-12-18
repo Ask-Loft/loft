@@ -17,7 +17,9 @@ requirements:
       shall: "open a pane that shows the Yard Log of the session's working tree."
     criteria:
       - key: 01a1cfe2-478e-75d1-b104-04da77492dde
-        name: "The command `/yard-pane` is offered once Yard Client is on in the session."
+        name: "The command `/yard-pane` is offered once Yard Client is on in the session, where the person has no command of that name."
+      - key: 01a282cb-6597-7244-b77c-04a1758d1b32
+        name: "Where Claude Code refuses the command, as it does where the person has a command `/yard-pane` of their own, Yard Client is on without it."
       - key: 01a1cfe2-478e-75d1-b104-04db8a13b084
         name: "The command `/yard-pane` is not offered while Yard Client is off in the session."
       - key: 01a1cfe2-478e-75d1-b104-04dc2834a13d

@@ -281,11 +281,17 @@ pub fn until_leased(yard: &Yard, submission: &str) {
 /// The Reading List's tree with the closed Yard Log of [`BRANCH`], now on `develop`.
 pub fn merged() -> Yard {
     let mut yard = Yard::with_spec();
-    yard.git = on(BRANCH);
-    yard.write("s1", ASK, &[]);
-    yard.run(&["close", "--session", "s1"]);
+    closed(&mut yard, on(BRANCH), "s1", &[]);
     yard.git = on("develop");
     yard
+}
+
+/// Opens the Yard Log of the branch `git` is on as session `session`, with `extra` arguments to
+/// its first write, and closes it.
+pub fn closed(yard: &mut Yard, git: GitScenario, session: &str, extra: &[&str]) {
+    yard.git = git;
+    yard.write(session, ASK, extra);
+    yard.run(&["close", "--session", session]);
 }
 
 /// The file in git's own directory that names the wait holding a submission's lease.

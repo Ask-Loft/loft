@@ -321,7 +321,9 @@ requirements:
       - key: 01a21e01-004a-74be-8e11-7711073fb33e
         name: "Where a stage holds blocks of more than one agent, each band names its agent's host and, for a subagent, its type."
       - key: 01a1646f-546d-7042-befd-eb3400bc25ff
-        name: "A band of spec mode is told apart from a band of plan mode by its color, its hatching and its label."
+        name: "A band of spec mode is told apart from a band of plan mode by its color, its label and a hatched strip above its head."
+      - key: 01a27ecb-1943-7698-bd1b-456db2a97144
+        name: "A band of spec mode draws its head and its blocks on a plain ground, with no hatching behind their text."
   - key: 01a17b28-85cd-71b5-8420-67ee22ffafa7
     statement:
       form: ubiquitous
