@@ -4,6 +4,7 @@
 //! the same lock for as long as it reads, so it never sees a write half done.
 
 mod outgoing;
+mod parent;
 mod position;
 mod sessions;
 

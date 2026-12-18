@@ -2,9 +2,9 @@
 //! branch it is on, where git keeps its own files for it and for the repository, whether it
 //! ignores `.yard/`, who the person is, whether its configuration sets a name to true, such as
 //! the `loft.yard` that turns Yard Client on, whether a revision holds a path, which local branch
-//! a branch was cut from, which branch it tracks, whether its configuration names a remote, and
-//! where the branch stands: the commit its head names and where it left its base. Nothing else in
-//! this crate runs git.
+//! a branch was cut from, which branch it tracks, whether its configuration names a remote, where
+//! the branch stands: the commit its head names and where it left its base, and the repository's
+//! worktrees with the branch each is on. Nothing else in this crate runs git.
 
 use std::path::{Component, Path, PathBuf};
 use std::process::{Command, Output};
@@ -49,6 +49,9 @@ pub const SHOW_REF: [&str; 3] = ["show-ref", "--verify", "-q"];
 pub const UPSTREAM: [&str; 2] = ["for-each-ref", "--format=%(upstream:short)"];
 /// The commit the worktree's head names; exit 1, with no message, before the first commit.
 pub const HEAD_COMMIT: [&str; 4] = ["rev-parse", "-q", "--verify", "HEAD"];
+/// The repository's worktrees, each as `worktree <path>`, `HEAD <commit>` and `branch <ref>` or
+/// `detached`, ended by a blank line.
+pub const WORKTREE_LIST: [&str; 3] = ["worktree", "list", "--porcelain"];
 
 /// The subject git gives the reflog entry that created a branch, before what it was created from.
 const CREATED_FROM: &str = "branch: Created from ";
@@ -63,6 +66,13 @@ pub const YARD_PATHSPEC: &str = ":/.yard/";
 pub struct Person {
     pub name: Option<String>,
     pub email: Option<String>,
+}
+
+/// A worktree of the repository: its top, and the branch it is on, none on a detached HEAD.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Worktree {
+    pub tree: PathBuf,
+    pub branch: Option<String>,
 }
 
 /// Git, asked Yard Client's questions.
@@ -266,6 +276,28 @@ impl YardGit {
     /// git fails or cannot be run.
     pub fn is_remote(&self, dir: &Path, name: &str) -> Result<bool, YardStoreError> {
         Ok(self.config(dir, &format!("remote.{name}.url"))?.is_some())
+    }
+
+    /// The repository's worktrees, the main one first.
+    ///
+    /// # Errors
+    ///
+    /// `dir` is in no repository, or git fails or cannot be run.
+    pub fn worktrees(&self, dir: &Path) -> Result<Vec<Worktree>, YardStoreError> {
+        let printed = succeeded(&WORKTREE_LIST, self.run(dir, &WORKTREE_LIST)?)?;
+        let text = String::from_utf8_lossy(&printed);
+        Ok(text
+            .split("\n\n")
+            .filter_map(|entry| {
+                let mut lines = entry.lines();
+                let path = lines.next()?.strip_prefix("worktree ")?;
+                let branch = lines.find_map(|line| line.strip_prefix("branch refs/heads/"));
+                Some(Worktree {
+                    tree: PathBuf::from(path),
+                    branch: branch.map(str::to_owned),
+                })
+            })
+            .collect())
     }
 
     /// The full id of the commit the worktree's head names: none before its first commit.

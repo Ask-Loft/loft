@@ -4,6 +4,7 @@
 //! tracked and answers.
 
 mod cases;
+mod worktrees;
 
 use std::path::Path;
 use std::process::{Command, Output};

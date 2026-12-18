@@ -9,6 +9,7 @@ mod continued_holds;
 mod delegation;
 mod hosts;
 mod live_sessions;
+mod nested;
 mod plan_approval;
 mod preapproval;
 mod skill;
