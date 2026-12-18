@@ -63,7 +63,7 @@ fn zero(counters: &Counters) -> bool {
 }
 
 /// Whether `total` counts less than `previous` did, as after a reset.
-fn was_reset(total: &Counters, previous: &Counters) -> bool {
+fn any_lower(total: &Counters, previous: &Counters) -> bool {
     total.input < previous.input
         || total.cached < previous.cached
         || total.output < previous.output
@@ -150,19 +150,7 @@ fn native(hook: &Hook, state: &mut State, at: &str) {
     }
     let thread = hook.thread();
     if hook.kind() == HookKind::SessionEnd {
-        // SessionEnd may be the last writer. Save missing coverage before
-        // dropping the turns, even if the worker has already exited.
-        let uncovered: Vec<_> = state
-            .usage
-            .active
-            .iter()
-            .filter(|(_, turn)| turn.source.unselected())
-            .map(|(thread, _)| thread.clone())
-            .collect();
-        for thread in uncovered {
-            gap(state, &thread, at);
-        }
-        state.usage.active.clear();
+        end_session(state, at);
         return;
     }
     if matches!(
@@ -223,6 +211,28 @@ fn native(hook: &Hook, state: &mut State, at: &str) {
             requests: BTreeSet::new(),
         },
     );
+}
+
+fn end_session(state: &mut State, at: &str) {
+    // SessionEnd may be the last writer. Save uncovered gaps now, but
+    // let the worker settle a final poll on any existing connection.
+    let uncovered: Vec<_> = state
+        .usage
+        .active
+        .iter()
+        .filter(|(_, turn)| turn.source.unselected())
+        .map(|(thread, _)| thread.clone())
+        .collect();
+    for thread in uncovered {
+        gap(state, &thread, at);
+    }
+    state.usage.active.retain(|_, turn| {
+        turn.ended = true;
+        matches!(
+            turn.source,
+            Source::Subscribed | Source::Recovering | Source::Available
+        )
+    });
 }
 
 /// Called under the same lock as the observer's first matching request.
@@ -336,34 +346,45 @@ pub fn observe(state: &mut State, thread: &str, turn: &str, usage: &Value, at: &
     ) else {
         return false;
     };
+    if any_lower(&total, &last)
+        || total.input - total.cached < last.input - last.cached
+        || ["totalTokens", "reasoningOutputTokens"].iter().any(|key| {
+            usage["total"][key]
+                .as_u64()
+                .zip(usage["last"][key].as_u64())
+                .is_some_and(|(sum, latest)| sum < latest)
+        })
+    {
+        return false;
+    }
     let previous = state.usage.cursors.get(thread);
     if previous.is_some_and(|p| p.snapshot == total) {
         return true;
     }
-    if active.source.unselected() && zero(&last) {
+    let reset = previous.is_some_and(|p| any_lower(&total, &p.snapshot));
+    let generation = previous.map_or(0, |p| p.generation + u64::from(reset));
+    let skipped = !reset && previous.is_some_and(|p| skips(&total, &p.snapshot, &last));
+    let checkpoint = Cursor {
+        generation,
+        snapshot: total,
+    };
+    if zero(&last) {
+        // A context fill can reset the totals without reporting a request.
+        if reset || active.source.socket() {
+            state.usage.cursors.insert(thread.into(), checkpoint);
+        }
         return true;
     }
     let late = matches!(active.source, Source::Recovering | Source::Waiting);
     active.source = Source::Available;
-    let reset = previous.is_some_and(|p| was_reset(&total, &p.snapshot));
-    let generation = previous.map_or(0, |p| p.generation + u64::from(reset));
-    let skipped = !reset && previous.is_some_and(|p| skips(&total, &p.snapshot, &last));
-    let id = identity(&json!([thread, turn, generation, total]));
+    let id = identity(&json!([thread, turn, generation, checkpoint.snapshot]));
     let mut request = event(active, at, &id);
     (request["tokens"], request["usageSource"]) = tokens(&last, Account::source(&usage["account"]));
     if late || skipped {
         gap(state, thread, at);
     }
-    state.usage.cursors.insert(
-        thread.into(),
-        Cursor {
-            generation,
-            snapshot: total,
-        },
-    );
-    if !zero(&last) {
-        state.keep(vec![request]);
-    }
+    state.usage.cursors.insert(thread.into(), checkpoint);
+    state.keep(vec![request]);
     true
 }
 

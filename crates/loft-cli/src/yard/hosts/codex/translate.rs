@@ -236,8 +236,9 @@ pub fn events(
     state: &mut State,
     consulted: &serde_json::Map<String, Value>,
     spec: Option<bool>,
+    continued: bool,
 ) -> Result<Vec<Value>> {
-    let mut events = translated(hook, state, consulted, spec)?;
+    let mut events = translated(hook, state, consulted, spec, continued)?;
     for event in &mut events {
         describe(event, state);
     }
@@ -249,6 +250,7 @@ fn translated(
     state: &mut State,
     consulted: &serde_json::Map<String, Value>,
     spec: Option<bool>,
+    continued: bool,
 ) -> Result<Vec<Value>> {
     track(hook, state);
     let Some(caller) = hook.caller(state) else {
@@ -277,6 +279,7 @@ fn translated(
     }
     let kind = match hook.kind() {
         HookKind::UserPromptSubmit => "turn.start",
+        HookKind::Stop if continued => return Ok(events),
         HookKind::Stop | HookKind::Interrupt => "turn.end",
         HookKind::SubagentStart if caller.agent.is_some() => "subagent.start",
         HookKind::SubagentStop if caller.agent.is_some() => "subagent.end",

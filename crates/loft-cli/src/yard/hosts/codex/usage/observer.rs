@@ -115,7 +115,7 @@ impl Observer {
         let previous = current.source;
         let ended = current.ended;
         if previous == Source::Hook
-            || (ended && previous.unselected() && (current.gap || outcome.attempted.is_some()))
+            || (ended && previous.unselected() && outcome.attempted.is_some())
         {
             self.connections.remove(thread);
             self.retry.remove(thread);
@@ -328,6 +328,62 @@ mod tests {
         );
         assert!(state.usage.active["main"].gap);
         assert_eq!(state.events.len(), 2);
+    }
+
+    #[test]
+    fn session_end_allows_the_final_socket_poll_to_settle() {
+        use crate::yard::hosts::codex::translate::Hook;
+        for selected in [true, false] {
+            let mut state = State::default();
+            let mut input = json!({"session_id":"main","turn_id":"turn","cwd":std::env::temp_dir(),"hook_event_name":"UserPromptSubmit"});
+            usage::native(&Hook::read(input.clone()).unwrap(), &mut state, "now");
+            source(&mut state, "main", true, "ready");
+            let last = json!({"inputTokens":20,"cachedInputTokens":1,"outputTokens":3});
+            if selected {
+                usage::observe(
+                    &mut state,
+                    "main",
+                    "turn",
+                    &json!({"last":last,"total":last}),
+                    "one",
+                );
+            }
+            let before = state.usage.active["main"].clone();
+            let total = if selected {
+                json!({"inputTokens":40,"cachedInputTokens":2,"outputTokens":6})
+            } else {
+                last.clone()
+            };
+            let notice = Notice::Usage {
+                thread: "main".into(),
+                turn: "turn".into(),
+                usage: json!({"last":last,"total":total}),
+            };
+            for kind in ["Stop", "SessionEnd"] {
+                input["hook_event_name"] = json!(kind);
+                usage::native(&Hook::read(input.clone()).unwrap(), &mut state, "end");
+            }
+            Observer::default().settle(
+                &mut state,
+                "main",
+                &before,
+                Outcome {
+                    attempted: None,
+                    polled: Some(Ok(vec![notice])),
+                },
+                "settle",
+            );
+            let charged = state
+                .events
+                .iter()
+                .filter(|e| e["tokens"]["input"] == 19)
+                .count();
+            assert_eq!(charged, 1 + usize::from(selected));
+            assert!(state.usage.active.is_empty());
+            if selected {
+                assert_eq!(state.events.len(), 2);
+            }
+        }
     }
 
     #[test]

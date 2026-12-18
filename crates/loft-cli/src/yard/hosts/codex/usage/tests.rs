@@ -420,3 +420,45 @@ fn session_end_preserves_an_uncovered_turn_without_a_worker_tick() {
     assert_eq!(state.events.len(), 1);
     assert!(state.events[0].get("tokens").is_none());
 }
+
+#[test]
+fn a_context_reset_between_turns_allows_the_same_request_counts_again() {
+    let mut state = state();
+    let first = usage(100, 30, 5);
+    observe(&mut state, "thread", "turn", &first, "one");
+    let mut next = request();
+    next["hook_event_name"] = json!("UserPromptSubmit");
+    next["turn_id"] = json!("two");
+    report(&mut state, &next);
+    observe(&mut state, "thread", "two", &usage(0, 0, 0), "reset");
+    assert!(state.usage.active["thread"].source.unselected());
+    observe(&mut state, "thread", "two", &first, "two");
+    assert_eq!(state.events.len(), 2);
+    assert_eq!(state.usage.cursors["thread"].generation, 1);
+}
+
+#[test]
+fn a_snapshot_smaller_than_its_request_leaves_the_hook_eligible() {
+    for (field, value) in [
+        ("inputTokens", 90),
+        ("cachedInputTokens", 20),
+        ("cachedInputTokens", 60),
+        ("outputTokens", 2),
+        ("cacheWriteInputTokens", 1),
+        ("reasoningOutputTokens", 1),
+        ("totalTokens", 90),
+    ] {
+        let mut state = state();
+        let mut impossible = usage(100, 30, 5);
+        impossible["last"]["cacheWriteInputTokens"] = json!(2);
+        impossible["total"][field] = json!(value);
+        assert!(
+            !observe(&mut state, "thread", "turn", &impossible, "bad"),
+            "{field}"
+        );
+        report(&mut state, &request());
+        assert_eq!(state.events.len(), 1);
+        assert_eq!(state.events[0]["tokens"]["input"], 70);
+        assert!(!state.usage.cursors.contains_key("thread"));
+    }
+}

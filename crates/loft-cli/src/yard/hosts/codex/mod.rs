@@ -199,18 +199,13 @@ fn handle(hook: &translate::Hook, port: u16) -> Result<Value> {
         if disposition == Disposition::Canceled {
             return Ok((caller, disposition, false, None));
         }
-        // A refused Stop continues this turn. Record the guard once without
-        // emitting turn.end or closing its request ledger.
         let mut guarded = guarded;
-        if hook.kind() == translate::HookKind::Stop
-            && guarded
-                .as_ref()
-                .is_some_and(|j| j.response() == yardlog::guards::Response::Refuse)
-            && let Some(block) = guard::keep(guarded.take(), hook, agent.as_ref(), state)
-        {
-            return Ok((None, disposition, false, Some(block)));
+        let block = guard::blocked_stop(&mut guarded, hook, agent.as_ref(), state);
+        let events = translate::events(hook, state, &consulted, spec, block.is_some())?;
+        if block.is_some() {
+            state.keep(events);
+            return Ok((None, disposition, false, block));
         }
-        let events = translate::events(hook, state, &consulted, spec)?;
         let key = caller.as_ref().map(tasks::task_writes::actor_key);
         if let Some(key) = &key {
             if hook.kind().starts() {

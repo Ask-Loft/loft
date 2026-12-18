@@ -244,6 +244,16 @@ fn a_blocked_stop_keeps_counting_requests_until_the_actual_end() {
             .iter()
             .any(|e| e["kind"] == "turn.end")
     );
+    hook(&yard, &input);
+    assert_eq!(
+        state(&yard)["events"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|e| e.get("tokens").is_some())
+            .count(),
+        1
+    );
     input["request_id"] = json!("second");
     hook(&yard, &input);
     assert_eq!(hook(&yard, &stop)["hookOutput"], json!({}));
@@ -259,4 +269,24 @@ fn a_blocked_stop_keeps_counting_requests_until_the_actual_end() {
             .count(),
         2
     );
+}
+
+#[test]
+fn a_blocked_stop_preserves_observed_plan_mode_transitions() {
+    let (mut yard, served) = served();
+    in_spec(&mut yard, &served);
+    hook(&yard, &event(&yard, "UserPromptSubmit"));
+    let mut stop = event(&yard, "Stop");
+    stop["permission_mode"] = json!("plan");
+    assert_eq!(hook(&yard, &stop)["hookOutput"]["decision"], "block");
+    hook(&yard, &event(&yard, "Stop"));
+    let events = state(&yard)["events"].clone();
+    let plans: Vec<_> = events
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|e| e["kind"].as_str())
+        .filter(|k| k.starts_with("plan."))
+        .collect();
+    assert_eq!(plans, ["plan.start", "plan.end"]);
 }
