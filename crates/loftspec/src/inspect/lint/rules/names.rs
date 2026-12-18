@@ -132,21 +132,20 @@ fn is_plural_phrase(plural: &[String], singular: &[String]) -> bool {
 /// Whether `plural` is the regular plural of `singular`, both in lower case. Three letters hold no
 /// plural, so that `its` is none of `it`, and four only one by `s`, so that `does` is none of `do`.
 fn is_plural(plural: &str, singular: &str) -> bool {
-    let letters = plural.chars().count();
-    if letters < 4 || WORDS_IN_S.binary_search(&plural).is_ok() {
-        return false;
-    }
-    match plural.strip_prefix(singular) {
-        Some("s") => !singular.ends_with('s'),
-        Some("es") => {
-            letters > 4
-                && ["s", "x", "z", "ch", "sh", "o"]
-                    .iter()
-                    .any(|end| singular.ends_with(end))
-        }
-        _ => {
-            let stem = singular.strip_suffix('y');
-            letters > 4 && stem.is_some() && plural.strip_suffix("ies") == stem
-        }
-    }
+    let takes_es = |word: &str| {
+        ["s", "x", "z", "ch", "sh", "o"]
+            .iter()
+            .any(|end| word.ends_with(end))
+    };
+    let ends_in_ies = || {
+        let stem = singular.strip_suffix('y');
+        stem.is_some() && plural.strip_suffix("ies") == stem
+    };
+    let fewest_letters = match plural.strip_prefix(singular) {
+        Some("s") if !singular.ends_with('s') => 4,
+        Some("es") if takes_es(singular) => 5,
+        None if ends_in_ies() => 5,
+        _ => return false,
+    };
+    plural.chars().count() >= fewest_letters && WORDS_IN_S.binary_search(&plural).is_err()
 }
