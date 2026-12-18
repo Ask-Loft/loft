@@ -26,7 +26,8 @@ const OUTCOME: &str = "reported";
 /// earlier page server would refuse: protocol 3 lets an adapter declare `consults` and give its
 /// tool calls the classes of what they consult, and protocol 4 gives `loft yard serve`
 /// `--listen` and `--join`, which an earlier `loft` refuses.
-pub const PROTOCOL: u32 = 4;
+/// Protocol 5 adds independent page service and authenticated health checks.
+pub const PROTOCOL: u32 = 5;
 
 /// Every format this `loft` reads, oldest first: each up to the one it writes.
 fn reads() -> Vec<String> {

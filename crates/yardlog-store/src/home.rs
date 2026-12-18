@@ -42,6 +42,12 @@ pub enum HomeFile {
     Token,
     /// A newer page server's request that the running one stop.
     Stop,
+    /// Deliberate stop, independent of requests to replace a running instance.
+    Paused,
+    /// Main sessions whose startup hooks have already run.
+    Startups,
+    /// Bounded history of page server attempts.
+    History,
 }
 
 impl HomeFile {
@@ -57,6 +63,9 @@ impl HomeFile {
             Self::SessionDirs => "session-dirs.json",
             Self::Token => "token",
             Self::Stop => "stop.json",
+            Self::Paused => "paused.json",
+            Self::Startups => "startups.json",
+            Self::History => "server-history.json",
         }
     }
 

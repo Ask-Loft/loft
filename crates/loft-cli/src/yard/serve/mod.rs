@@ -15,7 +15,9 @@ mod discovery;
 mod events;
 mod guard;
 mod http;
+mod lifecycle;
 mod listener;
+pub use lifecycle::{StartArgs, Startup, page_command, start_command, stop_command};
 mod live;
 mod logs;
 mod routes;
@@ -24,7 +26,6 @@ pub(super) mod trees;
 pub(super) mod usage;
 mod watch;
 
-use std::cmp::Ordering as Compared;
 use std::collections::VecDeque;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
@@ -33,8 +34,8 @@ use std::time::Duration;
 use std::{io, thread};
 
 use clap::Args;
-use loft_ports::clock::Clock as _;
-use loft_ports::lock::{self, Locked};
+
+use loft_ports::lock::Locked;
 use serde_json::{Value, json};
 use yardlog::actor::identity::is_session_id;
 use yardlog_store::home::{Home, HomeFile};
@@ -42,7 +43,7 @@ use yardlog_store::home::{Home, HomeFile};
 use super::args::{DEFAULT_PORT, host};
 use super::commands::protocol;
 use super::failure::Failure;
-use super::page::{SERVER_LOCK, served, sessions};
+use super::page::{served, sessions};
 use crate::finish::Finished;
 use crate::json;
 use crate::machine::version::VERSION;
@@ -52,7 +53,7 @@ use crate::yard::{clock, now};
 use events::Sessions;
 use listener::{Address, Listener, parse_address};
 
-const SCHEMA: &str = "loft-yard-serve/1";
+const SCHEMA: &str = "loft-yard-serve/2";
 
 /// The longest a run waits for another page server to stop, or to finish starting.
 const WAITING: Duration = Duration::from_secs(10);
@@ -64,6 +65,7 @@ const AGAIN: Duration = Duration::from_millis(100);
 pub struct Server {
     port: u16,
     token: String,
+    instance: String,
     home: Home,
     /// How many changes the page server has seen to the files of the Yard Logs it serves.
     changes: AtomicU64,
@@ -120,8 +122,15 @@ impl Server {
 
 /// What a run comes to: another page server runs, or this one serves.
 enum Started {
+    Stopped,
     Running(Value),
     Serving(Listener, Arc<Server>, Value),
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, clap::ValueEnum)]
+enum Origin {
+    Automatic,
+    Command,
 }
 
 /// The arguments of `loft yard serve`.
@@ -134,7 +143,7 @@ pub struct ServeArgs {
     #[arg(long, value_name = "PORT", default_value_t = DEFAULT_PORT)]
     pub port: u16,
     /// An IP address of the machine to serve the page on as well as the loopback interface,
-    /// `0.0.0.0` for every address; given once for each address.
+    /// given once for each specific address.
     #[arg(long, value_name = "ADDRESS", value_parser = parse_address)]
     pub listen: Vec<Address>,
     /// The session whose mod runs the command, recorded as heard.
@@ -152,6 +161,12 @@ pub struct ServeArgs {
     /// starts a page server, it listens on the addresses the last one served on, not on `--listen`.
     #[arg(long, conflicts_with = "replace")]
     pub join: bool,
+    /// Start independently and return after verifying the server.
+    #[arg(long)]
+    pub background: bool,
+    /// Internal successor launched in its own process group.
+    #[arg(long, hide = true, conflicts_with = "background")]
+    independent: Option<Origin>,
     #[command(flatten)]
     pub output: Output,
 }
@@ -168,12 +183,26 @@ fn record_held(home: &Home, events: &[Value]) -> Value {
 pub fn run(args: &ServeArgs) -> Finished {
     let as_json = args.output.json();
     match start(args) {
+        Ok(Started::Stopped) => {
+            if as_json {
+                json::print(&json::result(SCHEMA, "stopped", json!({}), Vec::new()));
+            }
+            Finished::success("stopped")
+        }
         Ok(Started::Running(fields)) => {
             report("running", fields, as_json);
             Finished::success("running")
         }
         Ok(Started::Serving(listener, server, fields)) => {
-            report("serving", fields, as_json);
+            if fields["restored"] == true {
+                let message = format!(
+                    "replacement failed. Service was restored on port {}. Run `loft yard doctor`.",
+                    server.port
+                );
+                let _ = Failure::one("port", message).finish(SCHEMA, as_json);
+            } else {
+                report("serving", fields, as_json);
+            }
             let following = Arc::clone(&server);
             thread::spawn(move || live::follow(&following));
             listener.serve(clock(), move |connection| {
@@ -208,6 +237,9 @@ fn address(port: u16) -> String {
 
 fn start(args: &ServeArgs) -> Result<Started, Failure> {
     let home = Home::from_env().ok_or_else(Failure::no_home)?;
+    if args.port == 0 {
+        return Err(Failure::Usage("--port must be between 1 and 65535".into()));
+    }
     if let Some(session) = &args.session {
         if !is_session_id(session) {
             return Err(Failure::Usage(format!(
@@ -223,49 +255,43 @@ fn start(args: &ServeArgs) -> Result<Started, Failure> {
     if let Some(tree) = &args.tree {
         served::register(&home, tree)?;
     }
-    let listen = listener::recorded(&args.listen);
-    let lock = match take_over(&home, args, &listen)? {
-        Ok(lock) => lock,
-        Err(running) => {
-            return Ok(Started::Running(json!({
-                "port": running.port,
-                "url": address(running.port),
-                "version": running.version,
-            })));
-        }
-    };
-    let last = super::page::last_listen(&home)?;
-    let mut recorded = json!({
+    if args.background {
+        return lifecycle::launch(&home, args);
+    }
+    lifecycle::select(&home, args)
+}
+
+fn serve(
+    home: Home,
+    lock: Locked,
+    port: u16,
+    addresses: &[Address],
+    listener: Listener,
+    restored: bool,
+) -> Result<Started, Failure> {
+    let instance = uuid::Uuid::new_v4().to_string();
+    let token = token(&home)?;
+    let recorded = json!({
+        "instance": instance,
         "pid": std::process::id(),
         "version": VERSION,
         "formats": protocol::report()["formats"]["reads"].clone(),
-        "listen": last,
+        "listen": listener::recorded(addresses),
+        "port":port,
     });
+    home.remove(HomeFile::Stop)?;
     home.write(HomeFile::Server, format!("{recorded:#}\n").as_bytes())?;
-    let addresses = if args.join {
-        last.iter()
-            .filter_map(|text| parse_address(text).ok())
-            .collect()
-    } else {
-        args.listen.clone()
-    };
-    let listener =
-        listener::listen(args.port, &addresses).map_err(|error| held(args.port, &error))?;
-    super::page::serving(args.port);
-    let token = token(&home)?;
-    recorded["port"] = json!(args.port);
-    recorded["listen"] = json!(listener::recorded(&addresses));
-    home.write(HomeFile::Server, format!("{recorded:#}\n").as_bytes())?;
+    super::page::serving(port);
     let named = json!({
-        "port": args.port,
+        "port": port,
         "pid": std::process::id(),
         "version": VERSION,
         "formats": recorded["formats"],
     });
-    home.remove(HomeFile::Stop)?;
     let server = Arc::new(Server {
-        port: args.port,
+        port,
         token,
+        instance,
         home,
         changes: AtomicU64::new(0),
         recent: Mutex::new(VecDeque::new()),
@@ -276,59 +302,23 @@ fn start(args: &ServeArgs) -> Result<Started, Failure> {
         _lock: lock,
     });
     let mut fields = named;
-    fields["url"] = json!(address(args.port));
+    fields["url"] = json!(address(port));
+    if restored {
+        fields["restored"] = json!(true);
+    }
     Ok(Started::Serving(listener, server, fields))
 }
 
 /// The error a port that cannot be listened on gives.
 fn held(port: u16, error: &io::Error) -> Failure {
     let message = if error.kind() == io::ErrorKind::AddrInUse {
-        format!("port {port} is held by another program, not a page server")
+        format!(
+            "port {port} is held by another program, not a page server. Choose a free port with --port or run `loft yard doctor`."
+        )
     } else {
         format!("port {port} cannot be listened on: {error}")
     };
     Failure::one("port", message)
-}
-
-/// The lock on `~/.yard/server.lock`, once no page server holds it: an older one, one of this
-/// version that listens on other addresses than `listen` unless `args` joins it, or any one
-/// where `args` replaces it, asked to stop and waited for, or none; or the page server of a
-/// newer version, or of this version on `listen` or joined, that runs.
-fn take_over(
-    home: &Home,
-    args: &ServeArgs,
-    listen: &[String],
-) -> Result<Result<Locked, discovery::Running>, Failure> {
-    let replace = args.replace;
-    let clock = clock();
-    let began = clock.elapsed();
-    let mut asked = None;
-    loop {
-        if let Some(running) = discovery::running(home)? {
-            let ordered = discovery::against_ours(&running.version);
-            let elsewhere = !args.join && ordered == Compared::Equal && running.listen != listen;
-            if !replace && !elsewhere && ordered != Compared::Less {
-                return Ok(Err(running));
-            }
-            // Another `loft yard serve` may take the lock between the one asked stopping and this
-            // one taking it, and removes the request once it serves; that page server is asked
-            // in turn, unless it is one to leave serving.
-            let unasked = asked
-                .as_ref()
-                .is_none_or(|before: &discovery::Running| before.pid != running.pid)
-                || home.read(HomeFile::Stop)?.is_none();
-            if unasked {
-                discovery::request_stop(home, replace || elsewhere, running.pid)?;
-            }
-            asked = Some(running);
-        } else if let Some(locked) = lock::try_lock(&home.dir().join(SERVER_LOCK))? {
-            return Ok(Ok(locked));
-        }
-        if clock.elapsed().saturating_sub(began) >= WAITING {
-            return Err(did_not_stop(asked.as_ref()));
-        }
-        clock.wait(AGAIN);
-    }
 }
 
 /// The error of a page server that did not give up its lock when asked: one built before
@@ -337,7 +327,7 @@ fn did_not_stop(running: Option<&discovery::Running>) -> Failure {
     let Some(running) = running else {
         return Failure::one(
             "stop",
-            "another page server holds `~/.yard/server.lock` and did not give it up",
+            "another page server holds `~/.yard/server.lock` and did not give it up. Check the process manually and run `loft yard doctor`",
         );
     };
     let process = running

@@ -17,7 +17,7 @@ use crate::yard::failure::Failure;
 use crate::yard::page;
 use crate::yard::working_tree::{Follows, target};
 
-const SCHEMA: &str = "loft-yard-page/1";
+const SCHEMA: &str = "loft-yard-page/2";
 
 pub fn run(root: &Path, args: &PageArgs) -> Finished {
     let as_json = args.output.json();
@@ -59,8 +59,29 @@ fn document(root: &Path, args: &PageArgs) -> Result<Value, Failure> {
     let dir = target(root, args.tree.as_deref(), None, Follows::Directory)?;
     let branch = Branch::locate(&dir, args.beyond.clone())?;
     let mut fields = branch.located();
-    fields["page"] = branch.page();
-    Ok(fields)
+    let reason = match super::ensure(args.beyond.port, false) {
+        Ok(Some(_)) => {
+            fields["page"] = branch.page();
+            return Ok(fields);
+        }
+        Ok(None) => "Yard was deliberately stopped. Run `loft yard start` to resume.".to_owned(),
+        Err(error @ Failure::Usage(_)) => return Err(error),
+        Err(Failure::Stopped(stop)) => {
+            let message = stop.lines.join(" ");
+            if message.contains("loft yard doctor") {
+                message
+            } else {
+                format!("{message} Run `loft yard doctor`.")
+            }
+        }
+        Err(_) => "Yard could not start. Run `loft yard doctor`.".to_owned(),
+    };
+    fields["page"] = json!({"available":false,"port":args.beyond.port});
+    Err(Failure::Partial {
+        outcome: "unavailable",
+        fields,
+        errors: vec![crate::yard::failure::error("port", &reason)],
+    })
 }
 
 /// The words for a person: the address and what the page shows; or that the page server on the
@@ -76,10 +97,7 @@ fn words(branch: &str, url: Option<&str>, running: Option<u16>) -> Vec<String> {
              page has no address for it."
         )],
         (None, None) => {
-            vec![
-                "No page server serves the Yard page; `loft yard serve --join` starts one."
-                    .to_owned(),
-            ]
+            vec!["The page server stopped responding. Run `loft yard doctor`.".to_owned()]
         }
     }
 }

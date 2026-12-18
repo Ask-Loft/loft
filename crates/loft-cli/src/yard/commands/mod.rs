@@ -7,7 +7,6 @@ pub mod change;
 pub mod close;
 pub mod consultation;
 pub mod continuation;
-pub mod page_command;
 pub mod protocol;
 pub mod published;
 pub mod read;

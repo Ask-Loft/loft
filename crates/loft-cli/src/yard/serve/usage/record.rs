@@ -102,13 +102,13 @@ pub fn record(
     }
 }
 
-/// Whether a page server listens on the port `running` names: an empty list of events, which
-/// records nothing, reaches it.
+/// An old server can be recognized without sending a control token.
 fn answers(home: &Home, running: &Running) -> bool {
-    !matches!(
-        post::deliver(home, running.port, "/api/events", &json!([]), ANSWER),
-        Delivery::Unreached
-    )
+    if super::super::discovery::against_ours(&running.version).is_lt() {
+        crate::machine::yard_connection::LocalServer::answers_version(running.port)
+    } else {
+        post::healthy(home, running, Duration::from_secs(1))
+    }
 }
 
 /// The answer of the page server that runs to `events`; none where the post never reached it.

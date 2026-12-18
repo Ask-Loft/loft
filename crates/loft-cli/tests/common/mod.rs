@@ -365,6 +365,13 @@ impl Scratch {
 
 impl Drop for Scratch {
     fn drop(&mut self) {
+        let home = self.beside(".home").join(".yard");
+        if home.join("lifecycle.lock").exists()
+            && loft_ports::lock::is_held(&home.join("server.lock")).unwrap_or(false)
+            && self.0.exists()
+        {
+            let _ = self.loft(&["yard", "stop"]);
+        }
         let _ = fs::remove_dir_all(&self.0);
         let _ = fs::remove_dir_all(self.plant());
         let _ = fs::remove_dir_all(self.beside(".home"));

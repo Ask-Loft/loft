@@ -218,8 +218,16 @@ const fn reason(status: u16) -> &'static str {
 ///
 /// The connection does not take the response.
 pub fn write(stream: &mut impl Write, response: &Response) -> io::Result<()> {
+    write_response(stream, response, "close")
+}
+
+pub fn write_response(
+    stream: &mut impl Write,
+    response: &Response,
+    connection: &str,
+) -> io::Result<()> {
     let mut head = format!(
-        "HTTP/1.1 {} {}\r\ncontent-type: {}\r\ncontent-length: {}\r\nconnection: close\r\nx-content-type-options: nosniff\r\n",
+        "HTTP/1.1 {} {}\r\ncontent-type: {}\r\ncontent-length: {}\r\nconnection: {connection}\r\nx-content-type-options: nosniff\r\n",
         response.status,
         reason(response.status),
         response.kind,

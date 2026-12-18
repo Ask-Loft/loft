@@ -28,7 +28,7 @@ use crate::stop::Stop;
 use crate::yard::page::post::to_running;
 use hook::Hook;
 
-const SCHEMA: &str = "loft-yard-claude-hook/2";
+const SCHEMA: &str = "loft-yard-claude-hook/3";
 
 /// What the context adds to the briefing for Claude Code: the tool the agent reads with.
 const FOOTER: &str = "Read Yard Log with `yard_read` before writing.";
@@ -47,6 +47,9 @@ pub struct Input {
     /// The hook object, or - for standard input.
     #[arg(long = "input", default_value = "-", value_name = "FILE")]
     source: PathBuf,
+    /// Relay an adapter request over a verified local connection.
+    #[arg(long,hide=true,value_parser=["/api/events","/api/register","/api/heard"])]
+    post: Option<String>,
     /// The id of the Claude Code process that runs the hook, by which a session's end hands it on
     /// to the session start that continues it.
     #[arg(long, value_name = "PID")]
@@ -60,6 +63,9 @@ pub struct Input {
 
 pub fn run(action: Action) -> Finished {
     let Action::Hook(input) = action;
+    if let Some(path) = &input.post {
+        return relay(&input, path);
+    }
     let answered = crate::yard::input::json(&input.source)
         .map_err(super::codex::message)
         .and_then(Hook::read)
@@ -82,12 +88,48 @@ pub fn run(action: Action) -> Finished {
     }
 }
 
+fn relay(input: &Input, path: &str) -> Finished {
+    let output = crate::yard::input::json(&input.source)
+        .ok()
+        .and_then(|body| {
+            let home = yardlog_store::home::Home::from_env()?;
+            let bytes = crate::yard::page::post::reply(&home, input.port, path, &body)?;
+            serde_json::from_slice::<Value>(&bytes).ok()
+        });
+    let Some(answer) = output else {
+        return Stop::one(
+            "claude-hook",
+            "The verified Yard server did not accept the post.".into(),
+        )
+        .exit(SCHEMA, input.output.json());
+    };
+    let answer = if path == "/api/events" {
+        json!({})
+    } else {
+        answer
+    };
+    if input.output.json() {
+        json::print(&json::result(
+            SCHEMA,
+            "posted",
+            json!({"answer":answer}),
+            Vec::new(),
+        ));
+    }
+    Finished::success("posted")
+}
+
 /// Claude Code's output for `hook`: empty where the hook asks for none or cannot be served, and
 /// where its working tree does not use Loft, before anything is read or written for it.
 fn answer(hook: &Hook, input: &Input) -> Value {
     let Ok(at) = crate::yard::now() else {
         return json!({});
     };
+    let startup = (hook.event() == "SessionStart"
+        && hook.field("source") == Some("startup")
+        && hook.field("agent_id").is_none())
+    .then(crate::yard::serve::Startup::observe)
+    .flatten();
     if !served(hook, input, at) {
         return json!({});
     }
@@ -97,6 +139,11 @@ fn answer(hook: &Hook, input: &Input) -> Value {
             if !BRIEFED.contains(&source) {
                 return json!({});
             }
+            if let Some(startup) = startup
+                && crate::yard::session::uses_loft::of_agent(hook.dir(), &hook.agent()).is_some()
+            {
+                let _ = startup.admit(yardlog::actor::act::CLAUDE_CODE, hook.session());
+            }
             if let Some(pid) = input.host_pid {
                 let _ = handoff::take(hook, pid, at);
             }
@@ -104,7 +151,7 @@ fn answer(hook: &Hook, input: &Input) -> Value {
         }
         "SubagentStart" => context(hook, input.port),
         "PreToolUse" => guard::before_tool(hook, at),
-        "SessionEnd" => {
+        "SessionEnd" if hook.field("agent_id").is_none() => {
             if let Some(pid) = input.host_pid {
                 let _ = handoff::leave(hook, pid, at);
             }

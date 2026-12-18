@@ -54,7 +54,7 @@ pub struct Input {
 
 pub fn run(action: Action) -> Finished {
     let (input, watching, schema) = match action {
-        Action::Hook(input) => (input, false, "loft-yard-codex-hook/1"),
+        Action::Hook(input) => (input, false, "loft-yard-codex-hook/2"),
         Action::Watch(input) => (input, true, "loft-yard-codex-watch/1"),
     };
     let result = delivery::app_server::endpoint(
@@ -94,6 +94,11 @@ fn serve(
     port: u16,
     socket: Option<&PathBuf>,
 ) -> Result<Value> {
+    let startup = (hook.kind() == translate::HookKind::SessionStart
+        && hook.0["source"] == "startup"
+        && hook.0.get("agent_id").is_none())
+    .then(crate::yard::serve::Startup::observe)
+    .flatten();
     if crate::yard::session::uses_loft::of_agent(
         std::path::Path::new(hook.dir()),
         &hook.named_agent(),
@@ -105,10 +110,21 @@ fn serve(
         }
         return Ok(json!({}));
     }
+    if let Some(startup) = startup {
+        let _ = startup.admit("codex", hook.session());
+    }
     if watching {
         watch::run(hook, port, socket)
     } else {
-        handle(hook, port)
+        let mut output = handle(hook, port)?;
+        if hook.supported()
+            && output.get("systemMessage").is_none()
+            && let Ok(files) = state::Files::of_session(hook.session())
+            && let Ok(Some(message)) = files.update(|state| Ok(state.page_warning.take()))
+        {
+            output["systemMessage"] = json!(message);
+        }
+        Ok(output)
     }
 }
 
@@ -116,7 +132,12 @@ fn serve(
 /// uses Loft, so that the worker it started where it did stops; nothing for any other hook, or a
 /// session that has no state.
 fn end_served(hook: &translate::Hook) -> Result<()> {
-    if hook.kind() != translate::HookKind::SessionEnd {
+    if !matches!(
+        hook.kind(),
+        translate::HookKind::SessionEnd
+            | translate::HookKind::SubagentStop
+            | translate::HookKind::Interrupt
+    ) {
         return Ok(());
     }
     let Ok(files) = state::Files::of_session(hook.session()) else {
@@ -126,8 +147,15 @@ fn end_served(hook: &translate::Hook) -> Result<()> {
         return Ok(());
     }
     files.update(|state| {
-        state.stopped = true;
-        state.subagents.clear();
+        let caller = hook.caller(state);
+        delivery::notification_hooks::record(hook, caller.as_ref(), &mut state.notifications);
+        usage::native(hook, state);
+        if hook.kind() == translate::HookKind::SessionEnd {
+            state.stopped = true;
+            state.subagents.clear();
+        } else if hook.kind() == translate::HookKind::SubagentStop {
+            state.subagents.remove(hook.thread());
+        }
         Ok(())
     })
 }

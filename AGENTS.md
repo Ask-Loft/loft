@@ -138,16 +138,13 @@ a commit that changes them beside other files.
   demand only, after `npx playwright install chromium`:
   `cargo nextest run -p loft-cli --run-ignored only -E 'test(/yard::page::browser::/)'`. Run it
   after a change to the page or the page server, and before a release.
-- Yard Log is kept under `.yard/<branch>/` in a tree, committed with the work unless the
-  repository ignores `.yard/`, as this one does. What belongs to the machine, not the branch,
-  lies in `~/.yard/`: the page server's `server.json`, its lock and stop request, the trees it
-  serves, each session's events, when each session was last heard, the revision each agent last
-  read, the sessions that continue others, the worktrees each session wrote Yard Log in and its
-  main agent's directory, by which an agent's work follows its working stage into another
-  worktree, the control token, and in `claude/` the Claude hook's hand-offs, each session's
-  last permission mode and each agent's last answer to whether `spec/` holds a change.
-  `LOFT_YARD_HOME`, an absolute directory, takes the place of `~/.yard/`;
-  a relative or empty value is ignored.
+- Commit `.yard/<branch>/` with the work unless ignored, as here. The selected Yard home
+  (`~/.yard/` unless `LOFT_YARD_HOME` names an absolute directory) holds the shared server's
+  `server.json`, server and lifecycle locks, stop requests, pause, startup records, diagnostic
+  history, served trees and control token. It also keeps events, heartbeats, read revisions,
+  continuations, each session's worktrees and main agent directory so work follows a stage to
+  another worktree. Under `claude/` it stores handoffs, permission modes and each agent's last
+  answer to whether `spec/` holds a change.
 - `scripts/yard-dogfood.sh` runs this worktree's `loft` and plugins beside the installed ones:
   `claude` and `codex` start a session on them, and `desktop <project>` (`--undo` to reverse)
   switches one project's Claude Code sessions, Claude Desktop's included, through

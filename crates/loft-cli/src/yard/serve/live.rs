@@ -36,7 +36,7 @@ pub fn follow(server: &Server) -> ! {
     let mut tick: u64 = 0;
     loop {
         clock.wait(TICK);
-        if discovery::asked_to_stop(&server.home) {
+        if discovery::asked_to_stop(&server.home, &server.instance) {
             stop(server);
         }
         tick += 1;

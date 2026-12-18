@@ -133,7 +133,7 @@ test('in a working tree that does not use Loft, the mod shows no notice, not eve
 })
 
 test('in a working tree that does not use Loft, a loft of a protocol the plugin does not speak still tells the person once why Yard Client is off', async ($, on) => {
-  const w = world(on, { workingTree: OUTSIDE, protocol: 5 })
+  const w = world(on, { workingTree: OUTSIDE, protocol: 6 })
   await start($)
   expect(w.state.tools).toEqual([])
   expect(w.state.toasts).toHaveLength(1)

@@ -29,8 +29,8 @@ use yardlog::Time;
 
 use crate::finish::Finished;
 use commands::{
-    answer, close, consultation, continuation, page_command, protocol, published, read, task, wait,
-    withdraw, write,
+    answer, close, consultation, continuation, protocol, published, read, task, wait, withdraw,
+    write,
 };
 use failure::Failure;
 use hosts::{claude, codex, upgrade};
@@ -85,6 +85,10 @@ pub enum YardAction {
     /// Give the address of the branch's Yard Log on the Yard page, with a line on what the page
     /// shows, or say that no page server serves it.
     Page(args::PageArgs),
+    /// Start or join the shared page server and resume automatic starts.
+    Start(serve::StartArgs),
+    /// Stop the shared page server and pause automatic starts.
+    Stop(crate::out::format::Output),
     /// Run the page server on the loopback interface and the addresses `--listen` names, unless one
     /// of a newer `loft`, or of this version on those addresses or, with `--join`, on any, already
     /// serves the port; record the session as heard and its tree as served.
@@ -109,7 +113,9 @@ pub fn run(root: &Path, action: YardAction) -> Finished {
         YardAction::Protocol(args) => protocol::run(root, &args),
         YardAction::Upgrade(args) => upgrade::run(root, &args),
         YardAction::Consultation(args) => consultation::run(root, &args),
-        YardAction::Page(args) => page_command::run(root, &args),
+        YardAction::Page(args) => serve::page_command::run(root, &args),
+        YardAction::Start(args) => serve::start_command(&args),
+        YardAction::Stop(output) => serve::stop_command(&output),
         YardAction::Serve(args) => serve::run(&args),
     }
 }

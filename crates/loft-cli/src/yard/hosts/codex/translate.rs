@@ -95,6 +95,13 @@ impl Hook {
             return Err("a hook names an invalid agent_id".to_owned());
         }
         let kind = HookKind::of(value["hook_event_name"].as_str().unwrap_or_default());
+        // An agent-scoped end can share its parent's session id. Normalize once
+        // so task releases, usage, notifications and the worker agree on its scope.
+        let kind = if kind == HookKind::SessionEnd && value.get("agent_id").is_some() {
+            HookKind::SubagentStop
+        } else {
+            kind
+        };
         Ok(Self(value, kind))
     }
 

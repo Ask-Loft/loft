@@ -21,6 +21,8 @@ pub struct State {
     pub in_flight_dropped: u64,
     pub planning: Option<bool>,
     pub stopped: bool,
+    pub page_warning: Option<String>,
+    pub warned_port: Option<u16>,
     pub subagents: BTreeMap<String, String>,
     /// Each agent's last answer, by its agent id or `main`: whether `spec/` held a change.
     pub spec: BTreeMap<String, bool>,

@@ -3,6 +3,7 @@
 
 import type { EngineInterface } from 'claude-code'
 
+import { loftArgv, runLoft, type Settings } from '../loft'
 import { isObject } from '../model'
 
 /** The most events kept while the page server does not answer; past it the oldest is dropped. */
@@ -16,6 +17,7 @@ export type Outbox = {
   queue: Event[]
   dropped: number
   isPosting: boolean
+  relay?: Settings
   token?: string
   /** Where `~/.yard/token` is, once the home directory is known. */
   tokenPath?: string
@@ -60,6 +62,11 @@ export async function tokenOf($: EngineInterface, box: Outbox): Promise<string |
  * refuses is forgotten, so that the next post reads the one a newer page server made.
  */
 export async function answerOf($: EngineInterface, box: Outbox, path: string, body: unknown): Promise<Record<string, unknown> | undefined> {
+  if (box.relay) {
+    const argv = loftArgv(box.relay, ['yard', 'claude', 'hook', '--post', path, '--port', String(box.port)])
+    const { doc } = await runLoft($, await $.session.cwd(), argv, { stdin: JSON.stringify(body), timeoutMs: 2000 })
+    return doc?.outcome === 'posted' && isObject(doc.answer) ? doc.answer : undefined
+  }
   const token = await tokenOf($, box)
   if (token === undefined) return undefined
   try {
@@ -100,7 +107,7 @@ export async function flush($: EngineInterface, box: Outbox): Promise<void> {
   box.isPosting = true
   try {
     while (box.queue.length > 0) {
-      if ((await tokenOf($, box)) === undefined) return
+      if (!box.relay && (await tokenOf($, box)) === undefined) return
       const sent = box.queue.splice(0)
       const dropped = box.dropped
       // The first event posted after a drop says how many were dropped.

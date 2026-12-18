@@ -12,3 +12,4 @@ pub mod switches;
 pub mod telemetry;
 pub mod update_check;
 pub mod version;
+pub mod yard_connection;

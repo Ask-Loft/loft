@@ -1,7 +1,7 @@
-//! A native background hook owns liveness, delivery and its page-server child.
+//! A native background hook owns liveness, delivery and recovery of the shared server.
 
 use std::path::PathBuf;
-use std::process::{Child, Stdio};
+use std::process::Stdio;
 use std::time::Duration;
 
 use loft_ports::lock;
@@ -17,17 +17,6 @@ use crate::yard::page::post::post;
 const BEAT: Duration = Duration::from_secs(5);
 const LIFETIME: Duration = Duration::from_hours(24);
 
-struct ServerChild(Option<Child>);
-
-impl Drop for ServerChild {
-    fn drop(&mut self) {
-        if let Some(child) = &mut self.0 {
-            let _ = child.kill();
-            let _ = child.wait();
-        }
-    }
-}
-
 pub fn run(hook: &Hook, port: u16, socket: Option<&PathBuf>) -> Result<Value> {
     let files = Files::of_session(hook.session())?;
     let Some(_worker) = lock::try_lock(&files.0.join("worker.lock")).map_err(|e| e.to_string())?
@@ -37,7 +26,6 @@ pub fn run(hook: &Hook, port: u16, socket: Option<&PathBuf>) -> Result<Value> {
     resume(&files, hook)?;
     let home = Home::from_env().ok_or("no machine home for Yard")?;
     let clock = crate::yard::clock();
-    let mut server = ServerChild(None);
     let mut observer = super::usage::observer::Observer::default();
     let mut notifications = super::delivery::notification_worker::Monitor::default();
     // Learned on each beat; looked up between beats only while no page server is known or
@@ -63,25 +51,25 @@ pub fn run(hook: &Hook, port: u16, socket: Option<&PathBuf>) -> Result<Value> {
         if beat && !state.stopped {
             let running = crate::yard::page::running(&home).map_err(|e| e.to_string())?;
             page_port = running.as_ref().map(|running| running.port);
-            let current_port = page_port.unwrap_or(port);
-            let live = running
-                .as_ref()
-                .is_some_and(|running| Version::parse(&running.version) >= Version::parse(VERSION));
+            let heard = json!({"host":"codex","session":hook.session()});
+            let live = running.as_ref().is_some_and(|server| {
+                Version::parse(&server.version) >= Version::parse(VERSION)
+                    && post(&home, server.port, "/api/heard", &heard)
+            });
             if !live {
-                start_server(hook, port, &mut server)?;
+                let outcome = start_server(hook, port);
+                page_port = outcome
+                    .as_ref()
+                    .and_then(|result| u16::try_from(result["port"].as_u64()?).ok());
+                let failed =
+                    page_port.is_none() && outcome.is_none_or(|doc| doc["outcome"] != "stopped");
+                warning(&files, failed.then_some(port))?;
+            } else if state.warned_port.is_some() {
+                warning(&files, None)?;
             }
-            let _ = post(
-                &home,
-                current_port,
-                "/api/heard",
-                &json!({"host":"codex","session":hook.session()}),
-            );
-            let _ = post(
-                &home,
-                current_port,
-                "/api/register",
-                &json!({"tree":hook.dir()}),
-            );
+            if let Some(current) = page_port {
+                let _ = post(&home, current, "/api/register", &json!({"tree":hook.dir()}));
+            }
         }
         let queued = !state.events.is_empty() || !state.in_flight.is_empty();
         if queued || accounted || state.stopped {
@@ -136,7 +124,7 @@ mod tests;
 
 /// The worker starts the page server only to recover one, so it joins whatever page server of
 /// its version runs by then, as one a Claude Code session started on the addresses it names.
-fn serve_args(session: &str, dir: &str) -> [String; 8] {
+fn serve_args(session: &str, dir: &str) -> [String; 9] {
     [
         "serve",
         "--host",
@@ -146,25 +134,29 @@ fn serve_args(session: &str, dir: &str) -> [String; 8] {
         "--tree",
         dir,
         "--join",
+        "--background",
     ]
     .map(str::to_owned)
 }
 
-fn start_server(hook: &Hook, port: u16, child: &mut ServerChild) -> Result<()> {
-    if let Some(running) = &mut child.0
-        && running.try_wait().map_err(|e| e.to_string())?.is_none()
-    {
-        return Ok(());
-    }
+fn warning(files: &Files, port: Option<u16>) -> Result<()> {
+    files.update(|state|{
+        if state.warned_port!=port{
+            state.warned_port=port;
+            state.page_warning=port.map(|p|format!("Yard could not start or verify the page server on port {p}. Run `loft yard doctor`."));
+        }
+        Ok(())
+    })
+}
+
+fn start_server(hook: &Hook, port: u16) -> Option<Value> {
     let args = serve_args(hook.session(), hook.dir());
-    child.0 = Some(
-        commands::command(hook.dir(), &args, port)?
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .spawn()
-            .map_err(|e| e.to_string())?,
-    );
-    Ok(())
+    let output = commands::command(hook.dir(), &args, port)
+        .ok()?
+        .stdin(Stdio::null())
+        .output()
+        .ok()?;
+    serde_json::from_slice(&output.stdout).ok()
 }
 
 /// Flushes the outbox to the known page server, looking it up first where none is known.

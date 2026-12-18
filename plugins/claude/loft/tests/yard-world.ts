@@ -331,6 +331,8 @@ export function world(
     const given = sub ? state.answers[sub] : undefined
     if (given) return out(given.doc, given.exitCode ?? 0)
     switch (sub) {
+      case 'serve':
+        return out({ outcome: state.serve, port: state.reportedPort, errors: [] })
       case 'protocol': {
         const reported = e.argv.includes('--session') ? (state.sessionTree ?? state.workingTree) : state.workingTree
         const tree = reported === 'unreported' ? {} : { workingTree: reported }

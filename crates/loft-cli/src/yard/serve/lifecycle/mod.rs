@@ -1,0 +1,210 @@
+//! Serialize decisions about the server, separately from the lock held while serving.
+//! Only the process prepared to serve can request a handoff.
+mod history;
+mod launch;
+pub mod page_command;
+mod transition;
+
+pub(super) use launch::launch;
+pub(super) use transition::select;
+
+use super::{AGAIN, DEFAULT_PORT, ServeArgs, Started, WAITING, address, did_not_stop, discovery};
+use crate::finish::Finished;
+use crate::out::{errln, format::Output};
+use crate::yard::{
+    clock,
+    failure::{Failure, end},
+    page,
+};
+use clap::Args;
+use loft_ports::clock::Clock as _;
+use loft_ports::lock::{self, Locked};
+use serde_json::{Value, json};
+use std::time::Duration;
+use yardlog_store::home::{Home, HomeFile};
+
+#[derive(Args)]
+pub struct StartArgs {
+    /// Port to use when no server is running.
+    #[arg(long, default_value_t = DEFAULT_PORT)]
+    port: u16,
+    #[command(flatten)]
+    output: Output,
+}
+
+struct Budget(Duration);
+
+impl Budget {
+    fn new() -> Self {
+        Self(clock().elapsed() + WAITING)
+    }
+
+    fn left(&self) -> Duration {
+        self.0.saturating_sub(clock().elapsed())
+    }
+
+    fn wait(&self, running: Option<&page::Running>) -> Result<(), Failure> {
+        let left = self.left();
+        if left.is_zero() {
+            return Err(did_not_stop(running));
+        }
+        clock().wait(AGAIN.min(left));
+        Ok(())
+    }
+
+    fn acquire(&self, home: &Home) -> Result<Locked, Failure> {
+        loop {
+            if let Some(lock) = lock::try_lock(&home.dir().join("lifecycle.lock"))? {
+                return Ok(lock);
+            }
+            self.wait(None)?;
+        }
+    }
+}
+
+fn running(server: &page::Running) -> Started {
+    Started::Running(
+        json!({"port":server.port,"version":server.version,"url":address(server.port)}),
+    )
+}
+
+fn ensure(port: u16, explicit: bool) -> Result<Option<Value>, Failure> {
+    if port == 0 {
+        return Err(Failure::Usage("--port must be between 1 and 65535".into()));
+    }
+    let home = Home::from_env().ok_or_else(Failure::no_home)?;
+    if explicit {
+        let _guard = Budget::new().acquire(&home)?;
+        home.remove(HomeFile::Paused)?;
+    }
+    let args = ServeArgs {
+        host: String::new(),
+        session: None,
+        tree: None,
+        join: true,
+        replace: false,
+        port,
+        listen: Vec::new(),
+        background: true,
+        independent: None,
+        output: Output { format: None },
+    };
+    match launch(&home, &args)? {
+        Started::Running(fields) => Ok(Some(fields)),
+        Started::Stopped => Ok(None),
+        Started::Serving(..) => unreachable!("only a successor serves"),
+    }
+}
+
+pub fn start_command(args: &StartArgs) -> Finished {
+    end(
+        "loft-yard-start/1",
+        args.output.json(),
+        ensure(args.port, true).and_then(|fields| {
+            fields.map(|fields| ("running", fields)).ok_or_else(|| {
+                Failure::one(
+                    "stop",
+                    "Yard was stopped during startup. Run `loft yard start` to resume.",
+                )
+            })
+        }),
+        |_, fields| {
+            format!(
+                "Yard of loft {} serves port {} at {}",
+                fields["version"].as_str().unwrap_or_default(),
+                fields["port"],
+                fields["url"].as_str().unwrap_or_default()
+            )
+        },
+    )
+}
+
+pub fn stop_command(output: &Output) -> Finished {
+    end(
+        "loft-yard-stop/1",
+        output.json(),
+        stop().map(|()| ("stopped", json!({}))),
+        |_, _| "Yard stopped. Live streams closed. Run `loft yard start` to resume.".into(),
+    )
+}
+
+fn stop() -> Result<(), Failure> {
+    let budget = Budget::new();
+    let home = Home::from_env().ok_or_else(Failure::no_home)?;
+    let _guard = budget.acquire(&home)?;
+    home.write(
+        HomeFile::Paused,
+        json!({"stop":uuid::Uuid::new_v4().to_string()})
+            .to_string()
+            .as_bytes(),
+    )?;
+    let mut asked = None;
+    let mut request = None;
+    loop {
+        match page::quiet(&home)? {
+            Ok(_lock) => {
+                if request.is_some() && home.read(HomeFile::Stop)? == request {
+                    home.remove(HomeFile::Stop)?;
+                }
+                return Ok(());
+            }
+            Err(Some(server)) if asked.is_none() => {
+                check_target(&server)?;
+                discovery::request_stop(&home, true, &server)?;
+                request = home.read(HomeFile::Stop)?;
+                asked = Some(server);
+            }
+            Err(_) => {}
+        }
+        budget.wait(asked.as_ref())?;
+    }
+}
+
+/// Capture the stop generation before checking the tree. A later stop always wins,
+/// including when the same startup arrives through both native Codex hooks.
+pub struct Startup {
+    home: Home,
+    observed: Option<Vec<u8>>,
+}
+
+impl Startup {
+    pub fn observe() -> Option<Self> {
+        let home = Home::from_env()?;
+        let observed = home.read(HomeFile::Paused).ok()?;
+        Some(Self { home, observed })
+    }
+
+    pub fn admit(self, host: &str, session: &str) -> Result<(), Failure> {
+        let _guard = Budget::new().acquire(&self.home)?;
+        let key = yardlog::actor::identity::session_key(host, session);
+        let mut seen: std::collections::BTreeSet<String> =
+            match self.home.read(HomeFile::Startups)? {
+                None => std::collections::BTreeSet::default(),
+                Some(bytes) => serde_json::from_slice(&bytes)
+                    .map_err(|_| Failure::one("home", "Cannot read Yard startup history."))?,
+            };
+        if seen.insert(key) {
+            self.home
+                .write(HomeFile::Startups, json!(seen).to_string().as_bytes())?;
+            if self.observed.is_some() && self.observed == self.home.read(HomeFile::Paused)? {
+                self.home.remove(HomeFile::Paused)?;
+            }
+        }
+        Ok(())
+    }
+}
+
+fn check_target(server: &page::Running) -> Result<(), Failure> {
+    if server.instance.is_none() {
+        errln!(
+            "An older Loft binary can restart Yard despite this stop. Update it before resuming."
+        );
+        if server.pid.is_none() {
+            return Err(Failure::one(
+                "stop",
+                "The older server has no process ID. Stop it manually and run `loft yard doctor`.",
+            ));
+        }
+    }
+    Ok(())
+}

@@ -94,24 +94,13 @@ pub fn fixture(fixture: Fixture) -> Scratch {
 }
 
 /// Readies the machine `scratch` stands for as `fixture` needs it, beyond its files: for
-/// [`Fixture::Served`], a page server of this `loft`'s version named in `~/.yard/server.json`,
-/// whose lock this test process takes and keeps until it ends.
+/// Keep a real server in this scratch home for commands that must verify a live listener.
 pub fn prepare(scratch: &Scratch, fixture: Fixture) {
-    if fixture != Fixture::Served {
-        return;
+    if fixture == Fixture::Served {
+        let port = super::served::free_port().to_string();
+        let started = scratch.loft(&["yard", "start", "--port", &port]);
+        assert!(started.status.success(), "{started:?}");
     }
-    let dir = scratch.home().join(".yard");
-    fs::create_dir_all(&dir).unwrap();
-    let server = serde_json::json!({
-        "port": 7411,
-        "pid": 1,
-        "version": env!("CARGO_PKG_VERSION"),
-        "formats": ["yardlog/1"],
-    });
-    fs::write(dir.join("server.json"), server.to_string()).unwrap();
-    let held = loft_ports::lock::lock(&dir.join("server.lock")).unwrap();
-    // The lock stands for a page server that runs for as long as the test does.
-    std::mem::forget(held);
 }
 
 /// The `loft` command over `fixture` at [`EPOCH`]: in a clean repository on `main` for the
@@ -161,7 +150,7 @@ pub type Entry = (&'static str, &'static [&'static str], Fixture, &'static str);
 
 /// Each command by the slug of its Feature, with the arguments that run it, its fixture and its
 /// schema. `import v1` keeps the schema `import`, released before a second import source existed.
-pub const COMMANDS: [Entry; 40] = [
+pub const COMMANDS: [Entry; 42] = [
     (
         "claude-yard-hook",
         &["yard", "claude", "hook"],
@@ -400,6 +389,18 @@ pub const COMMANDS: [Entry; 40] = [
         &["yard", "upgrade"],
         Fixture::Clean,
         "yard-upgrade",
+    ),
+    (
+        "loft-yard-start",
+        &["yard", "start"],
+        Fixture::Served,
+        "yard-start",
+    ),
+    (
+        "loft-yard-stop",
+        &["yard", "stop"],
+        Fixture::Empty,
+        "yard-stop",
     ),
     // Where a page server runs, `page` gives the address of the branch's Yard Log on it.
     (

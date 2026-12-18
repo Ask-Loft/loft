@@ -11,7 +11,7 @@ use yardlog_store::home::{Home, HomeFile};
 
 use crate::machine::version::{VERSION, Version};
 use crate::yard::failure::Failure;
-pub use crate::yard::page::{Running, running};
+pub use crate::yard::page::Running;
 
 /// How `version` compares with this `loft`'s: a version that does not read counts as older.
 pub fn against_ours(version: &str) -> Ordering {
@@ -27,12 +27,15 @@ fn against(theirs: &str, ours: &str) -> Ordering {
 /// Asks the running page server to stop, naming this `loft`'s version, whether it is to stop
 /// whatever its own version, to be replaced, and its process as `~/.yard/server.json` gives it,
 /// so that a page server that started since leaves the request.
-pub fn request_stop(home: &Home, replace: bool, target: Option<u64>) -> Result<(), Failure> {
+pub fn request_stop(home: &Home, replace: bool, server: &Running) -> Result<(), Failure> {
     let mut request = json!({ "version": VERSION, "pid": std::process::id() });
     if replace {
         request["replace"] = json!(true);
     }
-    if let Some(target) = target {
+    if let Some(instance) = &server.instance {
+        request["instance"] = json!(instance);
+    }
+    if let Some(target) = server.pid {
         request["target"] = json!(target);
     }
     home.write(HomeFile::Stop, request.to_string().as_bytes())?;
@@ -41,7 +44,7 @@ pub fn request_stop(home: &Home, replace: bool, target: Option<u64>) -> Result<(
 
 /// Whether `~/.yard/stop.json` holds a request that replaces this page server, or one made by a
 /// `loft` newer than this one, unless it names another page server's process.
-pub fn asked_to_stop(home: &Home) -> bool {
+pub fn asked_to_stop(home: &Home, instance: &str) -> bool {
     let Ok(Some(bytes)) = home.read(HomeFile::Stop) else {
         return false;
     };
@@ -52,6 +55,7 @@ pub fn asked_to_stop(home: &Home) -> bool {
         .as_u64()
         .is_none_or(|target| target == u64::from(std::process::id()));
     aimed
+        && request.get("instance").is_none_or(|id| id == instance)
         && (request["replace"] == true
             || request["version"].as_str().map(against_ours) == Some(Ordering::Greater))
 }
