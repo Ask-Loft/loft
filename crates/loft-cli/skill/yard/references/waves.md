@@ -22,6 +22,8 @@ branch cut by hand, ask the person which stage of the parent the branch is a wav
 The agent that merges a wave into the parent's branch writes the parent's stage for it `done`.
 Close the Yard Log of a wave given up, and write its stage in the parent's Yard Log `dropped`.
 
+## End each wave with a review
+
 End each wave with a review of the wave's changes as its last task, run as the host adaptation
 says. Fix the review's confirmed findings as `regular` tasks and list them in the stage's issue
 note. Ask the person, as one decision point, about the findings you dispute or that would change
