@@ -2,7 +2,7 @@ key: 01a17989-a8b9-74b1-9049-07424c7b1496
 slug: observe-codex-token-usage
 name: "Observe Codex token usage"
 body: |
-  The Codex Yard worker tries to observe live usage from an already running local Codex app server over its Unix-domain WebSocket. Some hosts, including T3, run their own Codex app server over standard input and output. A reachable daemon can therefore serve other threads and have no access to the active turn. Where the worker cannot subscribe, Codex can supply the request's usage directly through PostModelRequest. Native hooks identify the caller and turn in both cases.
+  The Codex Yard worker tries to observe live usage from an already running local Codex app server over its Unix-domain WebSocket. Some hosts, including T3, run their own Codex app server over standard input and output. A local daemon may accept a subscription to a copy of the thread without seeing its current turn. Codex can also supply usage directly through PostModelRequest. Native hooks identify the caller and turn in both cases.
 
   The observer uses the daemon socket under CODEX_HOME, or ~/.codex when CODEX_HOME is absent. An explicit --app-server-socket path selects another local socket for the watch command. It initializes a client, checks loaded threads, reads the account type without requesting a token refresh, subscribes with thread/resume and excludeTurns, and unsubscribes when observation ends. It supplies no configuration or collaboration-mode overrides and sends no model input. Native mode, permissions and hook trust stay authoritative.
 
@@ -46,12 +46,14 @@ requirements:
       form: state_driven
       while: "an identified native Codex turn is active"
       system: "the Codex Yard adapter"
-      shall: "count requests from at most one usage source for that caller and turn."
+      shall: "count requests only from the first source to report valid usage for that caller and turn."
     criteria:
       - key: 01a2898c-2e26-7707-905d-abcaff9b1d09
-        name: "A successful subscription selects the socket if the turn has no source yet."
+        name: "The socket wins an undecided turn on its first matching notification with valid latest-request counters and a new valid cumulative snapshot."
+      - key: 01a289a8-d3fa-7725-9c6f-cccb91f07414
+        name: "A subscription, a repeated snapshot and a context-fill notification without request usage each leave the source undecided."
       - key: 01a2898c-2e26-7707-905d-abcb3f7f34be
-        name: "The first valid completed request from PostModelRequest selects the hook if the turn has no source yet, including when the daemon does not serve the thread."
+        name: "The first valid completed request from PostModelRequest selects the hook if the turn has no source yet, even if the socket is subscribed."
       - key: 01a2898c-2e26-7707-905d-abcc69799321
         name: "Concurrent hook and socket observations settle the choice under the session lock before either queues a request."
       - key: 01a2898c-2e26-7707-905d-abcd6f79f4dd
@@ -61,9 +63,17 @@ requirements:
       - key: 01a2898c-860f-749a-b1bd-4fe215afbaeb
         name: "When a later turn returns to the socket, cumulative growth across a turn covered by the hook neither adds tokens nor marks a gap by itself."
       - key: 01a2898c-2e26-7707-905d-abcf31394de3
-        name: "An unsuccessful subscription alone leaves accounting complete when the hook covers the turn."
+        name: "An unavailable, disconnected or silent socket alone leaves accounting complete when the hook covers the turn."
+      - key: 01a289a8-d3fa-7725-9c6f-ccccf8568e2c
+        name: "When the socket wins after an earlier subscription failure or disconnect in the same turn, Yard marks the unobserved interval as a gap."
       - key: 01a2898c-2e26-7707-905d-abd07726f839
         name: "A turn that ends without either source records a coverage gap, as does a loss of the selected socket during a turn."
+      - key: 01a289a8-d3fa-7725-9c6f-cccdb047bef8
+        name: "SessionEnd saves a gap for each uncovered turn under the session lock even if the worker never runs again."
+      - key: 01a289a8-d3fa-7725-9c6f-ccce612d3e61
+        name: "SubagentStop ends accounting only for the subagent it identifies."
+      - key: 01a289a8-fda8-7548-94d4-069a3abee10c
+        name: "A SubagentStop without an agent identifier leaves every turn active."
   - key: 01a2898c-2e26-7707-905d-abd1dcafa9d2
     statement:
       form: event_driven
@@ -72,13 +82,17 @@ requirements:
       shall: "count a completed request once by its native request identifier."
     criteria:
       - key: 01a2898c-2e26-7707-905d-abd204c8426b
-        name: "The session, turn and caller must match an active turn started by UserPromptSubmit, including the thread identifier where supplied."
+        name: "The session, turn and caller must match an active turn started by UserPromptSubmit."
+      - key: 01a289a8-d3fa-7725-9c6f-cccf6f0c7e79
+        name: "A thread identifier supplied by either the prompt or the completion must match the caller's native thread before the adapter accepts that event for accounting."
       - key: 01a2898c-2e26-7707-905d-abd33db92616
         name: "An ambiguous caller, a mismatched subagent or a hook after the turn ends adds no tokens."
       - key: 01a2898c-2e26-7707-905d-abd4d17bf539
         name: "Only status completed with a nonblank request_id and valid token_usage supplies counters."
       - key: 01a2898c-2e26-7707-905d-abd5481455d7
-        name: "A completed request missing its identifier or valid usage leaves a coverage gap and adds no tokens."
+        name: "A completed hook request missing its identifier or valid usage adds no tokens and cannot select a source."
+      - key: 01a289a8-d3fa-7725-9c6f-ccd046a97d16
+        name: "An unusable completed hook report marks a gap if the hook wins the turn, but leaves socket accounting unaffected if the socket wins."
       - key: 01a2898c-2e26-7707-905d-abd6567e1d65
         name: "A failed or canceled attempt adds no tokens and leaves the identifier available for a successful retry."
       - key: 01a2898c-2e26-7707-905d-abd71446e380
