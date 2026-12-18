@@ -1,15 +1,42 @@
 //! A version an agent writes reaches Yard Server end to end: the real `loft` binary writes Yard
 //! Log in connected mode and flushes the outbox, and the version Yard Server holds is the one
-//! Yard Log holds, field for field. Where Yard Server stores a batch and its answer is lost, the
-//! next flush sends it again and Yard Server still holds one copy.
+//! Yard Log holds, field for field, and so does where the branch stands in git. Where Yard Server
+//! stores a batch and its answer is lost, the next flush sends it again and Yard Server still holds
+//! one copy.
 
-use serde_json::Value;
+use serde_json::{Value, json};
 use software_plant::YardServer;
 
-use crate::common::yard::{Yard, block, document};
+use crate::common::yard::{BRANCH, Yard, block, document, on_head};
 use crate::yard::connected::mode::{
-    STAGE_BATCH, come_back_after, connected, entries, flush, held, write,
+    STAGE_BATCH, come_back_after, connected, entries, flush, flush_record, held, notes, pairs,
+    readdress, write,
 };
+
+const HEAD: &str = "c0ffee00c0ffee00c0ffee00c0ffee00c0ffee00";
+
+/// A repository on [`BRANCH`] whose head is [`HEAD`], so that a write saves `git.yaml`.
+fn committed() -> Yard {
+    let mut yard = Yard::new();
+    yard.git = on_head(BRANCH).committed(HEAD, &[]);
+    yard
+}
+
+/// The key of the outbox's one entry of `git.yaml`.
+fn git_entry(yard: &Yard) -> String {
+    let git: Vec<String> = entries(yard)
+        .iter()
+        .filter(|entry| entry["record"]["record"] == "git")
+        .map(|entry| {
+            entry["record"]["version"]["key"]
+                .as_str()
+                .unwrap()
+                .to_owned()
+        })
+        .collect();
+    assert_eq!(git.len(), 1, "{git:?}");
+    git[0].clone()
+}
 
 #[test]
 fn a_note_written_by_loft_arrives_in_yard_server_as_yard_log_holds_it() {
@@ -66,4 +93,53 @@ fn a_batch_stored_and_unanswered_is_sent_again_by_the_next_flush_and_held_once()
     assert_eq!(server.requests().len(), 2);
     assert_eq!(held(&server), ["build"]);
     assert_eq!(server.records().len(), 1);
+}
+
+#[test]
+fn where_the_branch_stands_reaches_yard_server_once_and_first_of_the_versions_of_its_write() {
+    let yard = committed();
+    let server = YardServer::accepting();
+    let variables = connected(&server.url());
+    write(&yard, STAGE_BATCH, &variables);
+    write(&yard, &notes(1), &variables);
+    git_entry(&yard);
+    let status = yard.run_under(&["status"], &pairs(&variables));
+    let waiting = &document("status", &status)["waiting"]["forAddress"];
+    assert_eq!(
+        waiting,
+        &json!(entries(&yard).len()),
+        "the entry of git.yaml counts"
+    );
+    flush(&yard, &variables);
+    let records = server.records();
+    assert_eq!(server.requests().len(), 1, "one batch takes them all");
+    assert_eq!(
+        records[0]["record"], "git",
+        "its key comes before its write's blocks"
+    );
+    assert_eq!(records.iter().filter(|r| r["record"] == "git").count(), 1);
+    let contents = &records[0]["version"]["contents"];
+    assert_eq!(
+        (&contents["branch"], &contents["head"]),
+        (&json!(BRANCH), &json!(HEAD))
+    );
+    assert_eq!(
+        records[0]["yardLog"],
+        yard.read("s1", &[])["yardLog"]["key"]
+    );
+    assert_eq!(entries(&yard), Vec::<Value>::new());
+}
+
+#[test]
+fn a_version_of_git_yaml_put_off_until_later_stays_in_the_outbox_and_is_marked() {
+    let yard = committed();
+    write(&yard, STAGE_BATCH, &connected("http://127.0.0.1:1"));
+    let key = git_entry(&yard);
+    let server = YardServer::putting_off(&[(&key, "unknown_record")]);
+    readdress(&yard, &server.url());
+    let (_, flushed) = flush(&yard, &connected(&server.url()));
+    assert_eq!(flushed["later"], 1);
+    assert_eq!(git_entry(&yard), key);
+    let later = &flush_record(&yard, &server.url())["later"];
+    assert_eq!(later[&key], "unknown_record", "{later}");
 }

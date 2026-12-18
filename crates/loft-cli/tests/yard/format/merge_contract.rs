@@ -11,6 +11,7 @@ use loftspec_store::merge_driver::{ATTRIBUTE, ATTRIBUTES};
 use serde_json::Value;
 use software_plant::Clock;
 use software_plant::real_git::setup_git;
+use yardlog::codec::position;
 
 use crate::common::repo::Repo;
 use crate::common::yard::{ASK, block};
@@ -167,7 +168,30 @@ fn stages_added_on_each_clone_are_each_in_a_file_of_its_own_and_kept_base_first(
     let settled = read(&clones.ours, 180, &[]);
     assert_eq!(ids(&settled["stages"]), ["shape", "build", "review"]);
     let folder = clones.ours.0.0.join(".yard").join(BRANCH);
-    assert_eq!(fs::read_dir(folder).unwrap().count(), 4);
+    let files = fs::read_dir(folder)
+        .unwrap()
+        .filter(|entry| entry.as_ref().unwrap().file_name() != position::FILE)
+        .count();
+    assert_eq!(files, 4, "the root and a file for each stage");
+}
+
+#[test]
+fn the_branch_s_position_saved_later_is_taken_whole_and_gives_no_conflict() {
+    let clones = Clones::new();
+    write(&clones.ours, 0, "s1", ASK);
+    clones.share();
+    write(&clones.ours, 60, "s1", &note("ours", "O"));
+    write(&clones.theirs, 120, "s2", &note("theirs", "T"));
+    let file = |repo: &Repo| fs::read(repo.0.0.join(".yard").join(BRANCH).join(position::FILE));
+    let later = file(&clones.theirs).unwrap();
+    assert_ne!(
+        file(&clones.ours).unwrap(),
+        later,
+        "each clone saved its own"
+    );
+    let merged = clones.merge();
+    merged_cleanly(&clones, &merged);
+    assert_eq!(file(&clones.ours).unwrap(), later);
 }
 
 #[test]

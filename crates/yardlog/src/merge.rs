@@ -270,17 +270,27 @@ fn later<T: Ord>(ours: &T, theirs: &T) -> Taken {
 }
 
 /// Merges two copies of one file of Yard Log, named as in its folder, over their base, and
-/// gives the text of the result.
+/// gives the text of the result: the root and a stage's file joined by key, and `git.yaml` taken
+/// whole from the copy saved later.
 ///
 /// # Errors
 ///
-/// A copy does not read as `yardlog`.
+/// A copy does not read as `yardlog`, or a `git.yaml` names a format other than the one this
+/// `loft` writes.
 pub fn merge_file(
     name: &str,
     base: Option<&[u8]>,
     ours: &[u8],
     theirs: &[u8],
 ) -> Result<String, (&'static str, FileError)> {
+    if name == position::FILE {
+        let taken = match take_position_file(ours, theirs)? {
+            Taken::Ours => ours,
+            Taken::Theirs => theirs,
+        };
+        // A copy that reads is text.
+        return Ok(String::from_utf8_lossy(taken).into_owned());
+    }
     if name == ROOT {
         let read = |which, bytes: &[u8]| crate::codec::read_root(bytes).map_err(|e| (which, e));
         let base = base.map(|bytes| read("base", bytes)).transpose()?;

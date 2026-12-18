@@ -143,7 +143,7 @@ impl Branch {
             }
             Ok((next, value))
         };
-        match self.store.update(upgraded) {
+        match self.store.update_with_git(Some(&self.git), upgraded) {
             Ok(updated) => {
                 if let Some(unsent) = &updated.unsent {
                     errln!("{unsent}");
