@@ -165,6 +165,8 @@ def run():
                 owner.call("turn/start", {"threadId": thread, "input": [{"type": "text", "text": "Seed local fixture history."}]})
                 while owner.receive().get("method") != "turn/completed":
                     pass
+                # Exercise a partial hook inventory without changing the installed fixture.
+                (codex_home / "hooks.json").write_text("invalid")
                 print(json.dumps({"socket": str(endpoint), "thread": thread, "cwd": str(work)}), flush=True)
                 for _line in sys.stdin:
                     owner.call("turn/start", {"threadId": thread, "input": [{"type": "text", "text": "Complete the local fixture."}]})

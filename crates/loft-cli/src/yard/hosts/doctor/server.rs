@@ -129,9 +129,17 @@ fn server(report: &mut Report, home: &Home, port: u16, paused: bool) -> Option<S
             return Some(State::Other);
         }
         Err(error) if error.kind() == std::io::ErrorKind::ConnectionRefused => {}
-        Err(_) => {
-            unknown_health(report, port);
-            return Some(State::Other);
+        Err(error) => {
+            let reason = match error.kind() {
+                std::io::ErrorKind::PermissionDenied => "Access denied. Retry outside the sandbox.",
+                std::io::ErrorKind::TimedOut => {
+                    "No answer within one second. Retry before choosing a port."
+                }
+                _ => "Connection unavailable. Check local network access.",
+            };
+            report.note("server", "unknown", format!("Port {port}. {reason}"));
+            // The lock is free even though port availability is unknown.
+            return Some(State::Offline);
         }
     }
     if paused {
@@ -158,7 +166,7 @@ fn server(report: &mut Report, home: &Home, port: u16, paused: bool) -> Option<S
 
 fn unknown_health(report: &mut Report, port: u16) {
     let message = format!(
-        "Cannot verify port {port} with the available access and registration. Retry in a terminal outside the sandbox."
+        "Cannot verify port {port}. Retry after any shutdown or registration change, or outside the sandbox if access is blocked."
     );
     report.note("server", "unknown", message);
 }

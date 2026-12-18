@@ -58,6 +58,11 @@ impl LocalServer {
         );
         self.send(request.as_bytes())?;
         let (status, bytes) = self.receive(4096)?;
+        // During shutdown and registration changes Yard itself can decline a probe.
+        // This is neither proof of identity nor evidence that a different service answered.
+        if status == 503 {
+            return Err(ProbeFailure::Unknown);
+        }
         if status != 200 {
             return Err(ProbeFailure::Mismatch);
         }

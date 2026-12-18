@@ -122,6 +122,8 @@ fn for_directory<'a>(value: &'a Value, root: &Path) -> Option<(&'a [Value], bool
             .as_str()
             .is_some_and(|cwd| Path::new(cwd) == root)
     })?;
-    let complete = row["errors"].as_array().is_some_and(Vec::is_empty);
+    let complete = ["warnings", "errors"]
+        .iter()
+        .all(|key| row[*key].as_array().is_some_and(Vec::is_empty));
     Some((row["hooks"].as_array()?, complete))
 }

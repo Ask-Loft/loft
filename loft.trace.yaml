@@ -25988,7 +25988,7 @@ links:
     tests:
       - file: "crates/loft-cli/src/yard/hosts/codex/delivery/app_server/contract.rs"
         name: "simulated_codex_subscription_and_usage_obey_the_supported_contract"
-        body: 3d31a19798c0e7c0965b604fd882390bccba737ab47d7af5019299ef75a0ee60
+        body: 6b19411dfc4bfbfc3e1945ae907fed47dad33b269a4f7131be632fe4256011e3
   - node: 01a17989-a8b9-74b1-9049-073e8bf3acdd
     reviewed: bea3577c28050511fb42a5219658296143677c53c124b346076fd99bc388f26b
     tests:
@@ -26021,7 +26021,7 @@ links:
         body: f5be22c2f7e86c1c768f4f961d3a2f492898665d73d7f64893fd3a72ac7b4c07
       - file: "crates/loft-cli/src/yard/hosts/codex/delivery/app_server/contract.rs"
         name: "simulated_codex_subscription_and_usage_obey_the_supported_contract"
-        body: 3d31a19798c0e7c0965b604fd882390bccba737ab47d7af5019299ef75a0ee60
+        body: 6b19411dfc4bfbfc3e1945ae907fed47dad33b269a4f7131be632fe4256011e3
   - node: 01a17989-a8b9-74b1-9049-0741c5c9ac70
     reviewed: 8ca53b5684860c7a6d7532a6bb39aebe2644b17e899dedf623edcee18a02417c
     tests:
@@ -26123,7 +26123,7 @@ links:
     tests:
       - file: "crates/loft-cli/src/yard/hosts/codex/delivery/app_server/contract.rs"
         name: "simulated_codex_subscription_and_usage_obey_the_supported_contract"
-        body: 3d31a19798c0e7c0965b604fd882390bccba737ab47d7af5019299ef75a0ee60
+        body: 6b19411dfc4bfbfc3e1945ae907fed47dad33b269a4f7131be632fe4256011e3
       - file: "crates/loft-cli/src/yard/hosts/codex/delivery/app_server/contract.rs"
         name: "real_codex_subscription_and_usage_obey_the_supported_contract_without_an_account"
         body: f5be22c2f7e86c1c768f4f961d3a2f492898665d73d7f64893fd3a72ac7b4c07
@@ -26144,7 +26144,7 @@ links:
     tests:
       - file: "crates/loft-cli/src/yard/hosts/codex/delivery/app_server/contract.rs"
         name: "simulated_codex_subscription_and_usage_obey_the_supported_contract"
-        body: 3d31a19798c0e7c0965b604fd882390bccba737ab47d7af5019299ef75a0ee60
+        body: 6b19411dfc4bfbfc3e1945ae907fed47dad33b269a4f7131be632fe4256011e3
       - file: "crates/loft-cli/src/yard/hosts/codex/delivery/app_server/contract.rs"
         name: "real_codex_subscription_and_usage_obey_the_supported_contract_without_an_account"
         body: f5be22c2f7e86c1c768f4f961d3a2f492898665d73d7f64893fd3a72ac7b4c07
@@ -29339,7 +29339,7 @@ links:
         body: f5be22c2f7e86c1c768f4f961d3a2f492898665d73d7f64893fd3a72ac7b4c07
       - file: "crates/loft-cli/src/yard/hosts/codex/delivery/app_server/contract.rs"
         name: "simulated_codex_subscription_and_usage_obey_the_supported_contract"
-        body: 3d31a19798c0e7c0965b604fd882390bccba737ab47d7af5019299ef75a0ee60
+        body: 6b19411dfc4bfbfc3e1945ae907fed47dad33b269a4f7131be632fe4256011e3
   - node: 01a17989-a8b9-74b1-9049-07609d096d5e
     reviewed: 82295549731c42a4aeb7ec2bba7e5e6e3a60c569b383388af2ace230b6e634f4
     tests:
@@ -44712,6 +44712,12 @@ links:
       - file: "crates/loft-cli/tests/yard/page/doctor/evidence.rs"
         name: "a_custom_claude_command_needs_no_loft_on_the_search_path"
         body: 6b9e0d9e913035f72e1ff4b0d67ad17be420e5f93277ff99eb09268909148675
+      - file: "crates/loft-cli/tests/yard/page/doctor/activation.rs"
+        name: "a_broken_path_launcher_does_not_allow_the_cargo_fallback"
+        body: 1ce77cfde4ebbc3ec1130aade7c23293d99b98d8c0f05c556f8829b6036bf8fb
+      - file: "crates/loft-cli/tests/yard/page/doctor/activation.rs"
+        name: "a_saved_claude_launcher_is_detected_without_disclosing_or_running_it"
+        body: e362c871cf0866af63a61f8bcb8947b1c228618d746fff7e2d83b2895da245b1
   - node: 01a286de-a1e3-7298-b17a-cde69daa2723
     reviewed: 8384aeb6edb1897b6e3d495568d59b7b5392dffd918e699beb45e1e4b822d737
     tests:
@@ -44730,6 +44736,15 @@ links:
       - file: "crates/loft-cli/tests/yard/page/doctor/evidence.rs"
         name: "a_subdirectory_sees_claude_settings_at_the_matching_project"
         body: 5ea6986d45bf3a73de57a676adf7473cbdb100eb401d401bda230679d04191e3
+      - file: "crates/loft-cli/tests/yard/page/doctor/activation.rs"
+        name: "codex_needs_a_supported_manifest_and_a_known_hook_event"
+        body: c528fe432274c97d83b043cf5863356561173b2a03e8a38a903eb6c7523a8822
+      - file: "crates/loft-cli/tests/yard/page/doctor/activation.rs"
+        name: "disabling_plugins_overrides_a_retained_enabled_entry"
+        body: 7e51d9355ba242a25f38013449fa0c86639d27a79689937ff7ae534d151c8f7f
+      - file: "crates/loft-cli/tests/yard/page/doctor/activation.rs"
+        name: "the_nested_project_supplies_its_own_hook_restrictions"
+        body: bc8fb88e50d6074afa1035d6c64a6bb2a0fffb3687817fe7058e3652e1535d45
   - node: 01a286de-a1e3-7298-b17a-cde7b7ffa6c3
     reviewed: 89958e72d25b6b1f390b08a41f271ba511931c778150adadbd8f2aba7a54fd34
     tests:
@@ -44742,6 +44757,9 @@ links:
       - file: "crates/loft-cli/tests/yard/page/doctor/evidence.rs"
         name: "a_worker_outside_the_fallback_directory_cannot_be_ruled_out"
         body: 2d780fc678b6d0222d68ebd23bd0275f15adff62aaf3f85c9c96a2f2018a2fd3
+      - file: "crates/loft-cli/tests/yard/page/doctor/activation.rs"
+        name: "an_unreadable_worker_lock_does_not_hide_its_active_sibling"
+        body: 327fe5d346a037e431aef2ef2866cb5159a3d558d3e1d7e521bf80f241565fe5
   - node: 01a286f5-dddc-7592-a3bb-7dfd547a7619
     reviewed: 97217cd4e2b936b10ec6aa917ed73841509b4d8946b228405ae109c44e513afb
     tests:
@@ -44756,13 +44774,16 @@ links:
         body: 20e940188b3475cca66c21feb96b7e6c4caa6a1ed1df71923dbdd567e5b7ab5c
       - file: "crates/loft-cli/tests/yard/page/doctor/evidence.rs"
         name: "a_user_setting_cannot_impose_a_managed_only_policy"
-        body: 59d813732caaa8b6d660fb4d7673091a2fc1e1ce1929275b129eac95db47eb40
+        body: d39a27f5a321d610faa18bb18d818968e51a71faac4f3b89a3fae4188f7822a8
       - file: "crates/loft-cli/tests/yard/page/doctor/evidence.rs"
         name: "a_subdirectory_sees_claude_settings_at_the_matching_project"
         body: 5ea6986d45bf3a73de57a676adf7473cbdb100eb401d401bda230679d04191e3
-      - file: "crates/loft-cli/src/yard/hosts/doctor/hosts.rs"
+      - file: "crates/loft-cli/src/yard/hosts/doctor/hosts/claude.rs"
         name: "managed_hook_policy_includes_visible_drop_ins_in_order"
         body: a43f3e454c77f3512a4a12f8541994fa9fa07b885107fea57a09169f5d8d1e57
+      - file: "crates/loft-cli/tests/yard/page/doctor/activation.rs"
+        name: "the_nested_project_supplies_its_own_hook_restrictions"
+        body: bc8fb88e50d6074afa1035d6c64a6bb2a0fffb3687817fe7058e3652e1535d45
   - node: 01a286f5-dddc-7592-a3bb-7dff78db3d0f
     reviewed: 8841f608709df115c0f1118eaf645984046e02421c18a6b1593150acb6b46a7e
     tests:
@@ -44838,6 +44859,12 @@ links:
       - file: "crates/loft-cli/tests/yard/page/doctor/evidence.rs"
         name: "a_not_found_response_identifies_an_unrelated_http_server"
         body: 4bb427679566aefee33ab62cb326d13a781977985b9ca7544865b96feba7da9e
+      - file: "crates/loft-cli/tests/yard/page/doctor/activation.rs"
+        name: "a_stopping_server_is_not_an_unrelated_service"
+        body: 4f5967e487e971221efc3720e6f2ddae20677853b3f79cdbc8e0cb1d62032bca
+      - file: "crates/loft-cli/tests/yard/page/doctor/activation.rs"
+        name: "an_unreadable_receipt_does_not_confirm_a_pause"
+        body: 552de761cf9ca7de45832ee61a083f5de52b871297bfe74f413cfd2935793844
   - node: 01a286de-a1e3-7298-b17a-cdeb8b220639
     reviewed: 57190c14d5939d3276ac10fb6b2ff3054d94be5ece8332fa1ee787f13f0c7ba3
     tests:
@@ -44867,13 +44894,25 @@ links:
         body: 41074e601a549f2512d04b78cc26552d989b121e998a4155b9035027d42b7a76
       - file: "crates/loft-cli/tests/yard/page/doctor/evidence.rs"
         name: "a_hook_error_does_not_hide_modified_loft_hooks"
-        body: 21876d602be16d35bfaa0570a31e2c8add74568bb4818ffbead773fd938d51ae
+        body: 08e559d3730eaca1b9ebffe3d7ee784f307f87a808a36d36d298a7fce1cbb3b2
       - file: "crates/loft-cli/src/yard/hosts/codex/delivery/app_server/tests.rs"
         name: "the_hook_inventory_refuses_a_directory_that_cannot_be_encoded_in_json"
         body: 1f809776e2b2c59335f718e557b26c22ee86580c9b645bcfb3d8cb6c09f8cdd9
       - file: "crates/loft-cli/src/machine/yard_connection.rs"
         name: "permission_denied_is_not_evidence_of_a_stalled_server"
         body: 5d03de4dc2d39a90868c49867577c665a616c3184c1c3734c2a60ce7d91188e9
+      - file: "crates/loft-cli/tests/yard/page/doctor/activation.rs"
+        name: "an_unreadable_worker_lock_does_not_hide_its_active_sibling"
+        body: 327fe5d346a037e431aef2ef2866cb5159a3d558d3e1d7e521bf80f241565fe5
+      - file: "crates/loft-cli/tests/yard/page/doctor/activation.rs"
+        name: "an_unreadable_receipt_does_not_confirm_a_pause"
+        body: 552de761cf9ca7de45832ee61a083f5de52b871297bfe74f413cfd2935793844
+      - file: "crates/loft-cli/src/yard/hosts/codex/delivery/app_server/contract.rs"
+        name: "simulated_codex_subscription_and_usage_obey_the_supported_contract"
+        body: 6b19411dfc4bfbfc3e1945ae907fed47dad33b269a4f7131be632fe4256011e3
+      - file: "crates/loft-cli/src/yard/hosts/codex/delivery/app_server/contract.rs"
+        name: "real_codex_subscription_and_usage_obey_the_supported_contract_without_an_account"
+        body: f5be22c2f7e86c1c768f4f961d3a2f492898665d73d7f64893fd3a72ac7b4c07
   - node: 01a286de-a1e3-7298-b17a-cded11212f35
     reviewed: c711f64cdb12a90854419df1797fa9e0120cec607b19c9f401721c441a16d2ac
     tests:
@@ -44988,6 +45027,12 @@ links:
       - file: "crates/loft-cli/tests/yard/page/doctor/evidence.rs"
         name: "the_enabled_codex_adapter_requires_a_launcher_with_codex_support"
         body: 95965e26b2f3a507bda2c002a854693cc39508027af359019760763f9e0160ca
+      - file: "crates/loft-cli/tests/yard/page/doctor/activation.rs"
+        name: "an_enabled_default_claude_install_needs_a_yard_launcher"
+        body: 8982b413412a335ec9140c0571617f1ecddb7dff92b271dc3112fde582466d2e
+      - file: "crates/loft-cli/tests/yard/page/doctor/activation.rs"
+        name: "disabling_plugins_overrides_a_retained_enabled_entry"
+        body: 7e51d9355ba242a25f38013449fa0c86639d27a79689937ff7ae534d151c8f7f
   - node: 01a286de-a1e3-7298-b17a-cdf1e6aacfed
     reviewed: f7cc7cb5e7f4acbe509b07062a123644191b483bb1ac3c1dcd4006e3dae84bee
     tests:
@@ -44996,7 +45041,7 @@ links:
         body: 67d8080c9d3ff0b839c21580e304de3440f7fd097c1f9b742220b5706730f410
       - file: "crates/loft-cli/src/yard/hosts/codex/delivery/app_server/contract.rs"
         name: "simulated_codex_subscription_and_usage_obey_the_supported_contract"
-        body: 3d31a19798c0e7c0965b604fd882390bccba737ab47d7af5019299ef75a0ee60
+        body: 6b19411dfc4bfbfc3e1945ae907fed47dad33b269a4f7131be632fe4256011e3
       - file: "crates/loft-cli/src/yard/hosts/codex/delivery/app_server/contract.rs"
         name: "real_codex_subscription_and_usage_obey_the_supported_contract_without_an_account"
         body: f5be22c2f7e86c1c768f4f961d3a2f492898665d73d7f64893fd3a72ac7b4c07
@@ -45023,7 +45068,7 @@ links:
         body: 67d8080c9d3ff0b839c21580e304de3440f7fd097c1f9b742220b5706730f410
       - file: "crates/loft-cli/tests/yard/page/doctor/evidence.rs"
         name: "a_hook_error_does_not_hide_modified_loft_hooks"
-        body: 21876d602be16d35bfaa0570a31e2c8add74568bb4818ffbead773fd938d51ae
+        body: 08e559d3730eaca1b9ebffe3d7ee784f307f87a808a36d36d298a7fce1cbb3b2
   - node: 01a286de-a1e3-7298-b17a-cdf49df7d774
     reviewed: ea5d33bebfe67a40ec16de5f365277a50bbe8c080d186c23565dee5ff2472af4
     tests:

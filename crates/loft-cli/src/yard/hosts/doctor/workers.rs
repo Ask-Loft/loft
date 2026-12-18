@@ -16,11 +16,9 @@ pub(super) fn inspect(report: &mut Report, home: &Home, mut roots: BTreeSet<Path
     roots.extend(selected);
     let mut held = 0;
     for root in roots {
-        if let Some(count) = count(&root) {
-            held += count;
-        } else {
-            incomplete = true;
-        }
+        let (count, partial) = count(&root);
+        held += count;
+        incomplete |= partial;
     }
     if incomplete {
         report.unknown("worker-locations");
@@ -84,20 +82,25 @@ pub(super) fn inspect(report: &mut Report, home: &Home, mut roots: BTreeSet<Path
     }
 }
 
-fn count(root: &Path) -> Option<usize> {
+fn count(root: &Path) -> (usize, bool) {
     let entries = match fs::read_dir(root) {
         Ok(entries) => entries,
-        Err(e) if e.kind() == ErrorKind::NotFound => return Some(0),
-        Err(_) => return None,
+        Err(e) => return (0, e.kind() != ErrorKind::NotFound),
     };
     let mut held = 0;
+    let mut partial = false;
     for entry in entries {
-        let entry = entry.ok()?;
-        if entry.file_type().ok()?.is_dir()
-            && lock::is_held(&entry.path().join("worker.lock")).ok()?
-        {
-            held += 1;
+        let result = entry.ok().and_then(|entry| {
+            if !entry.file_type().ok()?.is_dir() {
+                return Some(false);
+            }
+            lock::is_held(&entry.path().join("worker.lock")).ok()
+        });
+        match result {
+            Some(true) => held += 1,
+            Some(false) => {}
+            None => partial = true,
         }
     }
-    Some(held)
+    (held, partial)
 }

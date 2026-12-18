@@ -84,13 +84,14 @@ fn a_hook_error_does_not_hide_modified_loft_hooks() {
         hooks: vec![
             json!({"pluginId":"loft@test","source":"plugin","eventName":"sessionStart","enabled":true,"trustStatus":"modified","handlerType":"command"}),
         ],
-        hook_errors: vec![json!({"message":"PRIVATE","path":"another"})],
+        hook_warnings: vec!["PRIVATE".into()],
         ..Scenario::default()
     });
     let mut command = doctor(&scratch, free_port());
     command.arg("--app-server-socket").arg(server.path());
     let doc = report(command, true);
     assert!(doc.to_string().contains("modified"));
+    assert_eq!(check(&doc, "codex-inventory")["state"], "unknown");
     assert!(!doc.to_string().contains("PRIVATE"));
 }
 
@@ -234,7 +235,14 @@ fn a_user_setting_cannot_impose_a_managed_only_policy() {
     )
     .unwrap();
     let doc = report(doctor(&scratch, free_port()), false);
-    assert!(!doc.to_string().contains("restricted"), "{doc}");
+    assert!(
+        !doc["checks"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|row| row["check"] == "claude-hooks" && row["state"] == "restricted"),
+        "{doc}"
+    );
 }
 
 #[test]

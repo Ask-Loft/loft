@@ -127,9 +127,18 @@ impl Home {
     }
 
     /// Whether a session or stop generation was already recorded.
-    #[must_use]
-    pub fn startup_recorded(&self, digest: &[u8; 32]) -> bool {
-        self.startup_path(digest).is_file()
+    ///
+    /// # Errors
+    ///
+    /// The receipt cannot be inspected or is not a regular file.
+    pub fn startup_recorded(&self, digest: &[u8; 32]) -> Result<bool, YardStoreError> {
+        let path = self.startup_path(digest);
+        match fs::symlink_metadata(&path) {
+            Ok(meta) if meta.is_file() => Ok(true),
+            Ok(_) => Err(io_error(&path)(io::ErrorKind::InvalidData.into()).into()),
+            Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(false),
+            Err(e) => Err(io_error(&path)(e).into()),
+        }
     }
 
     fn startup_path(&self, digest: &[u8; 32]) -> PathBuf {

@@ -225,9 +225,10 @@ fn resume_key(observed: &[u8]) -> [u8; 32] {
 /// A startup can leave a receipt while another process holds the lifecycle lock.
 /// Observers must not consume the receipt or remove the matching stop.
 pub(in crate::yard) fn automatic_starts_paused(home: &Home) -> Result<bool, Failure> {
-    Ok(home
-        .read(HomeFile::Paused)?
-        .is_some_and(|bytes| !home.startup_recorded(&resume_key(&bytes))))
+    let Some(observed) = home.read(HomeFile::Paused)? else {
+        return Ok(false);
+    };
+    Ok(!home.startup_recorded(&resume_key(&observed))?)
 }
 
 // Only remove the pause under the lifecycle lock, which excludes another stop.
@@ -235,7 +236,7 @@ fn paused(home: &Home, budget: Option<&Budget>) -> Result<bool, Failure> {
     let Some(observed) = home.read(HomeFile::Paused)? else {
         return Ok(false);
     };
-    if !home.startup_recorded(&resume_key(&observed)) {
+    if !home.startup_recorded(&resume_key(&observed))? {
         return Ok(true);
     }
     let _guard = budget.map(|b| b.acquire(home)).transpose()?;
