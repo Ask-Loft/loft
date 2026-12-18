@@ -48,6 +48,8 @@ pub enum YardAction {
         #[command(subcommand)]
         action: codex::Action,
     },
+    /// Check the local installation, hooks, workers and page server without changing them.
+    Doctor(hosts::doctor::DoctorArgs),
     /// Read the branch's Yard Log: all of it, or what changed since a revision.
     Read(args::ReadArgs),
     /// Write a batch of blocks, read as JSON from `--input`, and send its questions, approvals
@@ -114,6 +116,7 @@ pub fn run(root: &Path, action: YardAction) -> Finished {
         YardAction::Upgrade(args) => upgrade::run(root, &args),
         YardAction::Consultation(args) => consultation::run(root, &args),
         YardAction::Page(args) => serve::page_command::run(root, &args),
+        YardAction::Doctor(args) => hosts::doctor::run(root, &args),
         YardAction::Start(args) => serve::start_command(&args),
         YardAction::Stop(output) => serve::stop_command(&output),
         YardAction::Serve(args) => serve::run(&args),

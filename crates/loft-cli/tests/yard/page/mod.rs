@@ -2,6 +2,7 @@
 //! Log on the page, with a line on what the page shows, or that no page server serves it.
 
 mod browser;
+mod doctor;
 mod lifecycle;
 
 #[cfg(unix)]

@@ -153,6 +153,39 @@ fn delay(count: u64) -> u64 {
     (5_u64 << count.saturating_sub(1).min(4)).min(60)
 }
 
+/// Render only the bounded, typed fields. Never replay a log or an arbitrary version string.
+pub(in crate::yard) fn recent_history(home: &Home) -> Option<(bool, String)> {
+    let Some(bytes) = home.read(HomeFile::History).ok()? else {
+        return Some((false, String::new()));
+    };
+    let entries: Vec<Entry> = serde_json::from_slice(&bytes).ok()?;
+    let failed = entries.last().is_some_and(|e| e.outcome == Outcome::Error);
+    let summary = entries
+        .iter()
+        .rev()
+        .take(5)
+        .map(|e| {
+            let operation = match e.operation {
+                Operation::Start => "start",
+                Operation::Recover => "recovery",
+            };
+            let result = match e.category {
+                Some(Category::Launch) => "launch failed",
+                Some(Category::Bind) => "bind failed",
+                Some(Category::Stop) => "stop failed",
+                Some(Category::Storage) => "storage failed",
+                None => "running",
+            };
+            format!(
+                "{operation} on port {} at {} (Unix seconds), {result} ({} attempts).",
+                e.port, e.last, e.count
+            )
+        })
+        .collect::<Vec<_>>()
+        .join(" ");
+    Some((failed, summary))
+}
+
 #[cfg(test)]
 mod tests {
     #[test]

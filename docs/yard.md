@@ -68,6 +68,35 @@ VPN connects, becomes available within seconds.
   working in one stage at once.
 - **Tokens** each stage took, by agent and by model, where the host reports them.
 
+## Diagnose a missing page
+
+Run `loft yard doctor` from the directory where you use Yard. It also works outside a
+repository. Use `--format json` for the same checks in scripts. The command reads the
+selected Yard home, checks the launcher and plugins, probes the server and looks for
+worker locks and recent heartbeats. It starts no service and changes no trust settings.
+Exit 1 indicates a confirmed fault. An idle worker, an intentional stop, unavailable
+evidence or a disabled hook alone is normal.
+
+- **Stopped** means someone paused automatic starts. Run `loft yard start` to resume.
+  A blocked launch may need that command in a terminal outside the agent host.
+- **Occupied** means another listener is using the requested port. Pick a free port
+  with `loft yard start --port PORT`. For a stuck server, check the selected home and
+  recorded version before retrying. Never terminate a process based on its port alone.
+- **Review** means Codex listed an enabled Loft hook that needs attention. In Codex,
+  inspect the source and changes in `/hooks`, trust only the changes you intend and
+  start a new session. Check each plugin source separately after updates. Leave any
+  hook you deliberately disabled as it is.
+
+A skipped hook cannot report its own absence. Doctor asks an existing local Codex app
+server for the hook inventory without opening a thread. You can point it at that server
+with `--app-server-socket /absolute/path`. If it cannot get an answer within two seconds,
+approval is unknown. Check `/hooks` directly. A missing worker alone cannot explain why a
+hook did not run. Managed settings may restrict Claude Code hooks independently.
+
+After recovery, run `loft yard page` again in the original worktree and use the address
+it prints. A pending question keeps its original submission. Reconnect to it instead of
+sending a duplicate. The page can work even while automatic notifications are unavailable.
+
 ## Answering
 
 Answer in whichever place is in front of you. In Claude Code, the questions the agent asks with

@@ -4,6 +4,7 @@
 pub mod endpoints;
 pub mod environment;
 pub mod install;
+pub mod launcher;
 pub mod network;
 pub mod record_install;
 pub mod settings;

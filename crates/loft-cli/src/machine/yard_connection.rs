@@ -16,6 +16,12 @@ pub fn yard_proof(token: &str, instance: &str, challenge: &str) -> String {
     format!("{:x}", mac.finalize().into_bytes())
 }
 
+pub enum ProbeFailure {
+    Unknown,
+    Unresponsive,
+    Mismatch,
+}
+
 pub struct LocalServer {
     stream: LocalStream,
     port: u16,
@@ -62,19 +68,22 @@ impl LocalServer {
         instance: &str,
         token: &str,
         left: Duration,
-    ) -> Option<Self> {
+    ) -> Result<Self, ProbeFailure> {
         if token.is_empty() || token.contains(['\n', '\r']) || instance.is_empty() {
-            return None;
+            return Err(ProbeFailure::Unknown);
         }
         let budget = left.min(Duration::from_secs(1));
-        let mut server = Self::connect(port, token, budget)?;
+        let mut server = Self::connect(port, token, budget).ok_or(ProbeFailure::Unresponsive)?;
         let challenge = uuid::Uuid::new_v4().simple().to_string();
-        let value = server.fetch("/api/health", &format!("Yard-Challenge: {challenge}"))?;
+        let value = server
+            .fetch("/api/health", &format!("Yard-Challenge: {challenge}"))
+            .ok_or(ProbeFailure::Unresponsive)?;
         server.until += left.saturating_sub(budget);
         (value["instance"] == instance
             && value["version"] == version
             && value["proof"] == yard_proof(token, instance, &challenge))
         .then_some(server)
+        .ok_or(ProbeFailure::Mismatch)
     }
 
     pub fn post(mut self, path: &str, body: &[u8]) -> Delivery {

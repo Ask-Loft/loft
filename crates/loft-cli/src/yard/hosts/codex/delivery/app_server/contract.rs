@@ -11,6 +11,25 @@ use software_plant::codex::{CodexAppServer, Scenario};
 
 use super::{Connection, Notice};
 
+fn inventory(path: &Path, cwd: &Path) {
+    let timer = SystemClock::default();
+    let data = Connection::hooks(path, cwd).unwrap();
+    assert!(timer.elapsed() < Duration::from_secs(2));
+    let row = &data["data"][0];
+    assert_eq!(row["cwd"], json!(cwd));
+    assert_eq!(row["errors"], json!([]));
+    let hooks = row["hooks"].as_array().unwrap();
+    assert_eq!(hooks.len(), 18);
+    assert!(
+        hooks
+            .iter()
+            .all(|hook| hook["pluginId"] == "loft@yard-contract"
+                && hook["source"] == "plugin"
+                && hook["enabled"] == true
+                && hook["trustStatus"] == "untrusted")
+    );
+}
+
 fn contract(path: &Path, thread: &str, mut start: impl FnMut(u64)) {
     for count in 2..=3 {
         let mut connection = Connection::connect(path, thread).unwrap();
@@ -67,8 +86,13 @@ fn verify_notice(notice: &Notice, thread: &str, count: u64) -> (bool, bool) {
 fn simulated_codex_subscription_and_usage_obey_the_supported_contract() {
     let peer = CodexAppServer::start(Scenario {
         loaded: vec!["thread".into()],
+        hooks: vec![
+            json!({"pluginId":"loft@yard-contract","enabled":true,"trustStatus":"untrusted","source":"plugin"});
+            18
+        ],
         ..Scenario::default()
     });
+    inventory(peer.path(), Path::new("/work"));
     contract(peer.path(), "thread", |count| {
         let last = json!({"inputTokens":100,"cachedInputTokens":30,"cacheWriteInputTokens":7,"outputTokens":5,"reasoningOutputTokens":2,"totalTokens":105});
         let mut total = last.clone();
@@ -116,6 +140,10 @@ fn real_codex_subscription_and_usage_obey_the_supported_contract_without_an_acco
         .read_line(&mut ready)
         .unwrap();
     let ready: Value = serde_json::from_str(&ready).unwrap();
+    inventory(
+        Path::new(ready["socket"].as_str().unwrap()),
+        Path::new(ready["cwd"].as_str().unwrap()),
+    );
     contract(
         Path::new(ready["socket"].as_str().unwrap()),
         ready["thread"].as_str().unwrap(),

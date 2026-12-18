@@ -229,6 +229,22 @@ fn take_missing(
     }
 }
 
+pub(in crate::yard) enum Exposure {
+    Local,
+    Specific(String),
+    Wildcard,
+    Unknown,
+}
+
+pub(in crate::yard) fn exposure(text: &str) -> Exposure {
+    match text.parse::<IpAddr>().map(|ip| ip.to_canonical()) {
+        Ok(ip) if ip.is_unspecified() => Exposure::Wildcard,
+        Ok(ip) if ip.is_loopback() => Exposure::Local,
+        Ok(ip) => Exposure::Specific(ip.to_string()),
+        Err(_) => Exposure::Unknown,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use loft_ports::clock::SystemClock;

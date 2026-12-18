@@ -19,8 +19,7 @@ const LIFETIME: Duration = Duration::from_hours(24);
 
 pub fn run(hook: &Hook, port: u16, socket: Option<&PathBuf>) -> Result<Value> {
     let files = Files::of_session(hook.session())?;
-    let Some(_worker) = lock::try_lock(&files.0.join("worker.lock")).map_err(|e| e.to_string())?
-    else {
+    let Some(_worker) = ownership(&files.0.join("worker.lock"))? else {
         return Ok(json!({}));
     };
     resume(&files, hook)?;
@@ -231,4 +230,23 @@ fn flush(files: &Files, post: impl FnOnce(&Value) -> bool) -> Result<()> {
         state.in_flight_dropped = 0;
         Ok(())
     })
+}
+
+fn ownership(path: &std::path::Path) -> Result<Option<lock::Locked>> {
+    use loft_ports::clock::Clock as _;
+    let clock = loft_ports::clock::SystemClock::default();
+    loop {
+        if let Some(worker) = lock::try_lock(path).map_err(|e| e.to_string())? {
+            return Ok(Some(worker));
+        }
+        // A read-only probe briefly shares the lock. Only an exclusive holder
+        // proves that another worker already owns this session.
+        if lock::is_held(path).map_err(|e| e.to_string())? {
+            return Ok(None);
+        }
+        if clock.elapsed() >= Duration::from_secs(1) {
+            return Err("The worker lock is unavailable. Run `loft yard doctor`.".into());
+        }
+        clock.wait(Duration::from_millis(5));
+    }
 }

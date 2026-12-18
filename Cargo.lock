@@ -613,6 +613,7 @@ dependencies = [
  "socket2",
  "software-plant",
  "tar",
+ "toml_edit",
  "tree-sitter",
  "tree-sitter-go",
  "tree-sitter-java",

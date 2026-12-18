@@ -52,6 +52,7 @@ scip = "0.10"
 syn = { version = "2", features = ["full", "visit"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+toml_edit = { version = "0.25", default-features = false, features = ["parse"] }
 serde_json_canonicalizer = "0.3"
 sha2 = "0.10"
 socket2 = "0.6"

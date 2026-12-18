@@ -330,3 +330,49 @@ fn the_claude_code_plugin_carries_no_yard_page_skill() {
             .exists()
     );
 }
+
+#[test]
+fn both_yard_skills_verify_the_branch_link_and_resume_the_same_wait_after_recovery() {
+    for host in ["claude", "codex"] {
+        let package = read(&format!("plugins/{host}/loft/skills/yard/SKILL.md"));
+        let text = package.split_whitespace().collect::<Vec<_>>().join(" ");
+        for phrase in [
+            "On first use of Yard",
+            "before sending the person to the page for a decision",
+            "loft yard page",
+            "intended worktree",
+            "selected Yard home",
+            "verified address for this branch",
+            "recover a crashed one",
+            "After a deliberate stop",
+            "loft yard start",
+            "only when the person asks to restore",
+            "After recovery run `loft yard page` again",
+            "loft yard doctor",
+            "without sensitive output",
+            "blocked launch",
+            "busy port",
+            "stuck server",
+            "rejected wildcard",
+            "Do not kill processes",
+            "keep the same submission open",
+            "Read the same submission",
+            "Never duplicate",
+            "decision notifications are available",
+        ] {
+            assert!(text.contains(phrase), "{host} {phrase}");
+        }
+        if host == "codex" {
+            for phrase in [
+                "After a plugin update",
+                "modified or untrusted",
+                "/hooks",
+                "trust only intended changes",
+                "Never change or bypass trust",
+                "Leave disabled hooks alone",
+            ] {
+                assert!(text.contains(phrase), "{phrase}");
+            }
+        }
+    }
+}

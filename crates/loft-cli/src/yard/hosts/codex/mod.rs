@@ -12,6 +12,7 @@ mod translate;
 mod usage;
 mod watch;
 
+pub(in crate::yard) use delivery::app_server;
 pub use usage::classify_event;
 
 use std::path::PathBuf;

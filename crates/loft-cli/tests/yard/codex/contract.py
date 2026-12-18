@@ -71,6 +71,23 @@ class Provider(BaseHTTPRequestHandler):
             self.wfile.write(("data: " + json.dumps(row) + "\n\n").encode())
 
 
+def install_plugin(home, work, env, plugin, hook_file=None, hooks=None):
+    marketplace = home / "codex-marketplace"
+    shutil.copytree(plugin, marketplace / "plugin")
+    if hooks is not None:
+        (marketplace / "plugin" / hook_file).write_text(json.dumps(hooks))
+    registry = marketplace / ".agents/plugins/marketplace.json"
+    registry.parent.mkdir(parents=True)
+    registry.write_text(json.dumps({"name": "yard-contract", "plugins": [{
+        "name": "loft", "source": {"source": "local", "path": "./plugin"},
+        "policy": {"installation": "AVAILABLE", "authentication": "ON_INSTALL"},
+        "category": "Developer Tools",
+    }]}))
+    for args in (["marketplace", "add", str(marketplace)], ["add", "loft@yard-contract"]):
+        subprocess.run(["codex", "plugin", *args, "--json"], cwd=work, env=env,
+                       check=True, capture_output=True, timeout=20)
+
+
 def run(loft, work, home):
     version = subprocess.check_output(["codex", "--version"], text=True)
     assert version.strip() == "codex-cli 0.164.0", f"Review the Codex contract pin: {version}"
@@ -94,19 +111,7 @@ def run(loft, work, home):
                LOFT_TELEMETRY="off", LOFT_UPDATE_CHECK="off")
     for name in ("OPENAI_API_KEY", "PLUGIN_DATA", "CLAUDE_PLUGIN_DATA", "CODEX_THREAD_ID"):
         env.pop(name, None)
-    marketplace = home / "codex-marketplace"
-    shutil.copytree(plugin, marketplace / "plugin")
-    (marketplace / "plugin" / hook_file).write_text(json.dumps(hooks))
-    registry = marketplace / ".agents/plugins/marketplace.json"
-    registry.parent.mkdir(parents=True)
-    registry.write_text(json.dumps({"name": "yard-contract", "plugins": [{
-        "name": "loft", "source": {"source": "local", "path": "./plugin"},
-        "policy": {"installation": "AVAILABLE", "authentication": "ON_INSTALL"},
-        "category": "Developer Tools",
-    }]}))
-    for args in (["marketplace", "add", str(marketplace)], ["add", "loft@yard-contract"]):
-        subprocess.run(["codex", "plugin", *args, "--json"], cwd=work, env=env,
-                       check=True, capture_output=True, timeout=20)
+    install_plugin(home, work, env, plugin, hook_file, hooks)
     provider = ThreadingHTTPServer(("127.0.0.1", 0), Provider)
     Provider.home = home
     threading.Thread(target=provider.serve_forever, daemon=True).start()

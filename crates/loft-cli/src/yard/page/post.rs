@@ -23,29 +23,43 @@ pub fn deliver(home: &Home, port: u16, path: &str, body: &Value, left: Duration)
     server.post(path, body.to_string().as_bytes())
 }
 
-fn verified(
-    home: &Home,
-    port: u16,
-    left: Duration,
-) -> Option<crate::machine::yard_connection::LocalServer> {
+use crate::machine::yard_connection::LocalServer;
+pub use crate::machine::yard_connection::ProbeFailure;
+
+fn verified(home: &Home, port: u16, left: Duration) -> Option<LocalServer> {
     let running = super::running(home).ok()??;
     if running.port != port {
         return None;
     }
-    let token = home.read(HomeFile::Token).ok()??;
-    let connection = crate::machine::yard_connection::LocalServer::verify(
-        port,
+    probe(home, &running, left).ok()
+}
+
+pub fn probe(
+    home: &Home,
+    running: &super::Running,
+    left: Duration,
+) -> Result<LocalServer, ProbeFailure> {
+    let token = home
+        .read(HomeFile::Token)
+        .ok()
+        .flatten()
+        .ok_or(ProbeFailure::Unknown)?;
+    let connection = LocalServer::verify(
+        running.port,
         &running.version,
-        running.instance.as_deref()?,
-        std::str::from_utf8(&token).ok()?.trim(),
+        running.instance.as_deref().ok_or(ProbeFailure::Unknown)?,
+        std::str::from_utf8(&token)
+            .map_err(|_| ProbeFailure::Unknown)?
+            .trim(),
         left,
     )?;
-    (super::running(home).ok()?? == running).then_some(connection)
+    (super::running(home).ok().flatten().as_ref() == Some(running))
+        .then_some(connection)
+        .ok_or(ProbeFailure::Unknown)
 }
 
 pub fn healthy(home: &Home, server: &super::Running, left: Duration) -> bool {
-    verified(home, server.port, left)
-        .is_some_and(|_| super::running(home).ok().flatten().as_ref() == Some(server))
+    probe(home, server, left).is_ok()
 }
 
 pub fn reply(home: &Home, port: u16, path: &str, body: &Value) -> Option<Vec<u8>> {

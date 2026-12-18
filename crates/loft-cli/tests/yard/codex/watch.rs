@@ -252,3 +252,29 @@ fn a_worker_start_failure_is_reported_once_and_keeps_activity_queued() {
             .any(|e| e["kind"] == "turn.start")
     );
 }
+
+#[test]
+fn a_concurrent_doctor_probe_cannot_cancel_the_only_worker() {
+    let yard = Yard::opted_in();
+    let served = Served::start(&yard, &[]);
+    let input = event(&yard, "UserPromptSubmit");
+    hook(&yard, &input);
+    let path = yard
+        .scratch
+        .home()
+        .join(".yard/codex/codex-session/worker.lock");
+    let probe = fs::OpenOptions::new()
+        .read(true)
+        .write(true)
+        .create(true)
+        .truncate(false)
+        .open(&path)
+        .unwrap();
+    probe.lock_shared().unwrap();
+    let mut running = worker(&yard, &input, served.port);
+    std::thread::sleep(Duration::from_millis(250));
+    drop(probe);
+    assert!(eventually(|| lock::is_held(&path).unwrap()));
+    hook(&yard, &event(&yard, "SessionEnd"));
+    assert!(eventually(|| running.0.try_wait().unwrap().is_some()));
+}

@@ -135,6 +135,7 @@ def run():
         config = '\n'.join([
             'model="gpt-5.4"', 'model_provider="fixture"', 'check_for_update_on_startup=false',
             'approval_policy="never"', '[analytics]', 'enabled=false',
+            '[features]', 'hooks=true', 'plugins=true',
             '[model_providers.fixture]', 'name="Fixture"',
             f'base_url="http://127.0.0.1:{provider.server_port}/v1"',
             'wire_api="responses"', 'requires_openai_auth=false',
@@ -145,6 +146,9 @@ def run():
                if not key.startswith("CODEX_") and not key.endswith("API_KEY")}
         env.update(HOME=str(home), USERPROFILE=str(home), CODEX_HOME=str(codex_home),
                    LOFT_TELEMETRY="off", LOFT_UPDATE_CHECK="off")
+        from contract import install_plugin
+        plugin = Path(__file__).resolve().parents[5] / "plugins/codex/loft"
+        install_plugin(home, work, env, plugin)
         with (root / "errors.log").open("w+") as errors:
             server = subprocess.Popen([shutil.which("codex"), "app-server", "--listen", "unix://" + str(endpoint)],
                                       cwd=work, env=env, stdout=subprocess.DEVNULL, stderr=errors)
@@ -161,7 +165,7 @@ def run():
                 owner.call("turn/start", {"threadId": thread, "input": [{"type": "text", "text": "Seed local fixture history."}]})
                 while owner.receive().get("method") != "turn/completed":
                     pass
-                print(json.dumps({"socket": str(endpoint), "thread": thread}), flush=True)
+                print(json.dumps({"socket": str(endpoint), "thread": thread, "cwd": str(work)}), flush=True)
                 for _line in sys.stdin:
                     owner.call("turn/start", {"threadId": thread, "input": [{"type": "text", "text": "Complete the local fixture."}]})
                     while owner.receive().get("method") != "turn/completed":

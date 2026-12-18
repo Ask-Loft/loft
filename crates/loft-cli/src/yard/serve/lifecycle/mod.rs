@@ -1,6 +1,7 @@
 //! Serialize decisions about the server, separately from the lock held while serving.
 //! Only the process prepared to serve can request a handoff.
 mod history;
+pub(in crate::yard) use history::recent_history;
 mod launch;
 pub mod page_command;
 mod transition;
