@@ -59,6 +59,7 @@ pub fn merge_root(base: Option<&Root>, ours: &Root, theirs: &Root) -> Root {
         branch: ours.branch.clone(),
         base: first.base.clone(),
         opened_as: ours.opened_as.clone(),
+        parent: first.parent,
         title: ours.title.clone(),
         revision: ours.revision.max(theirs.revision) + 1,
         opened: first.opened.clone(),

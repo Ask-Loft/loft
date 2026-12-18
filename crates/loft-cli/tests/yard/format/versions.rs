@@ -1,6 +1,6 @@
 //! Yard Log across format versions, as a process: one in `yardlog/1`, as a released `loft`
-//! wrote it, read as it is, upgraded whole to `yardlog/2` by a write while it is open, left in
-//! `yardlog/1` once closed, and the fields `yardlog/2` adds written only in `yardlog/2`.
+//! wrote it, read as it is, upgraded whole to the current format by a write while it is open, left in
+//! `yardlog/1` once closed, and the fields `yardlog/2` adds written only in `yardlog/2` or later.
 
 use std::fs;
 use std::path::Path;
@@ -65,9 +65,9 @@ fn a_write_to_open_yard_log_in_the_first_format_upgrades_it_whole_and_names_the_
     let note = r#"[{"id": "n1", "kind": "note", "stage": "shape", "markdown": "Kept."}]"#;
     let written = yard.write("s1", note, &[]);
     assert_eq!(written["upgradedFrom"], "yardlog/1");
-    assert!(root(&yard.folder(BRANCH)).starts_with("format: yardlog/2\n"));
+    assert!(root(&yard.folder(BRANCH)).starts_with("format: yardlog/3\n"));
     let after = yard.read("s1", &[]);
-    assert_eq!(after["yardLog"]["format"], "yardlog/2");
+    assert_eq!(after["yardLog"]["format"], "yardlog/3");
     assert_eq!(after["yardLog"]["key"], before["yardLog"]["key"]);
     let mut kept = keys(&after);
     kept.retain(|(id, _)| id != "n1");
@@ -93,7 +93,7 @@ fn a_plan_s_pre_approval_and_a_view_s_state_root_are_written_in_the_second_forma
     let written = yard.write("s1", batch, &[]);
     assert_eq!(written["upgradedFrom"], "yardlog/1", "{written}");
     let folder = yard.folder("feature");
-    assert!(root(&folder).starts_with("format: yardlog/2\n"));
+    assert!(root(&folder).starts_with("format: yardlog/3\n"));
     let stages: String = fs::read_dir(&folder)
         .unwrap()
         .map(|entry| fs::read_to_string(entry.unwrap().path()).unwrap())
@@ -149,7 +149,7 @@ fn an_answer_to_open_yard_log_in_the_first_format_writes_it_in_the_second() {
     yard.write("s1", ASK, &["--send"]);
     yard.reformat(BRANCH, "yardlog/1");
     yard.answer("s1", r#"[{"block": "q1", "labels": ["Top"]}]"#);
-    assert!(root(&yard.folder(BRANCH)).starts_with("format: yardlog/2\n"));
+    assert!(root(&yard.folder(BRANCH)).starts_with("format: yardlog/3\n"));
     assert_eq!(
         block(&yard.read("s1", &[]), "q1")["answer"]["labels"],
         serde_json::json!(["Top"])

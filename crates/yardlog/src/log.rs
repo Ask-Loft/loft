@@ -35,6 +35,8 @@ pub struct Root {
     pub base: String,
     /// The branch's name when Yard Log was opened, where the branch has been renamed since.
     pub opened_as: Option<String>,
+    /// Where Yard Log is a wave's: the parent's Yard Log and the parent's stage that opened it.
+    pub parent: Option<Parent>,
     pub title: String,
     pub revision: u64,
     /// The Act of the write that opened it.
@@ -54,6 +56,14 @@ pub struct Root {
     /// The Acts of the changes a merge brought in that this copy did not hold, until settled.
     pub arriving: Vec<Act>,
     pub settlings: Vec<Settling>,
+}
+
+/// The parent of a wave's Yard Log (the Feature "Nest a branch under a stage"): the parent's Yard
+/// Log, on the wave's base branch, and the parent's stage that opened the wave.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Parent {
+    pub key: YardLogKey,
+    pub opened_by: StageKey,
 }
 
 /// A stage as the root lists it.
@@ -197,6 +207,7 @@ impl YardLog {
                 branch: branch.to_owned(),
                 base: base.to_owned(),
                 opened_as: None,
+                parent: None,
                 title: branch.to_owned(),
                 revision: 0,
                 opened: Act {
