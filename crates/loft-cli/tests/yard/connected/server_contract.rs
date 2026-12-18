@@ -14,7 +14,7 @@ use software_plant::yard_server::{ANSWER_FORMAT, BATCHES, FORMAT, MOST_BYTES, TO
 use yardlog::Key;
 
 use crate::common::remote::calls::{Answer, agent, call, read};
-use crate::common::yard::records::{fresh, git, one, record, root, session};
+use crate::common::yard::records::{fresh, git, one, record, root, session, without_contents};
 
 /// A Yard Server to ask: its base address and the token it admits.
 pub(crate) struct Target {
@@ -202,21 +202,11 @@ fn answers_a_record_by_its_kind(target: &Target) -> (u16, Vec<String>) {
     records.push(malformed);
     records.push(session("consultation", &json!({})));
     records.push(git(&json!({ "format": "yardgit/1", "branch": "feat/x" })));
-    let mut contentless = git(&json!({}));
-    contentless["version"]
-        .as_object_mut()
-        .unwrap()
-        .remove("contents");
-    records.push(contentless);
+    records.push(without_contents(git(&json!({}))));
     records.push(root(
         &json!({ "branch": "feat/x", "base": "develop", "unknown": "a field Yard Server does not know yet" }),
     ));
-    let mut passportless = root(&json!({}));
-    passportless["version"]
-        .as_object_mut()
-        .unwrap()
-        .remove("contents");
-    records.push(passportless);
+    records.push(without_contents(root(&json!({}))));
     records
         .push(json!({ "record": "something-else", "version": { "key": Key::mint().to_string() } }));
     let answer = target.post(&json!({ "format": FORMAT, "records": records }));

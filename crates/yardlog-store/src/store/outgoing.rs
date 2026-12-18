@@ -36,7 +36,8 @@ pub(crate) fn put_new(
     before: &BTreeSet<VersionKey>,
     log: &YardLog,
     sessions: &[SavedFile],
-    (position, root): (Option<&SavedPosition>, Option<&SavedRoot>),
+    position: Option<&SavedPosition>,
+    root: Option<&SavedRoot>,
 ) -> (usize, Option<String>) {
     let mut put = 0;
     let mut left_out = Vec::new();

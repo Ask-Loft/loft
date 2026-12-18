@@ -5,12 +5,12 @@
 use std::fs;
 
 use serde_json::{Value, json};
-use yardlog::codec::ROOT;
+use yardlog::codec::{ROOT, write_root};
 use yardlog::write::respond::close;
-use yardlog::{Agent, YardLog, YardLogKey};
+use yardlog::{YardLog, YardLogKey};
 use yardlog_store::YardStore;
 
-use crate::common::{Tree, read, write};
+use crate::common::{Tree, agent, at, read, write};
 use crate::outbox::{ENDPOINT, entries, outbox, records};
 
 /// The store of `branch`'s Yard Log in connected mode, opening it with its first write.
@@ -35,8 +35,7 @@ fn close_yard_log(store: &YardStore) {
     store
         .update(|current: Option<YardLog>| {
             let mut log = current.expect("an open Yard Log");
-            let at = log.root.opened.at;
-            close(&mut log, Agent::main("s1"), at).unwrap();
+            close(&mut log, agent(), at(60)).unwrap();
             Ok::<_, yardlog_store::YardStoreError>((log, ()))
         })
         .unwrap();
@@ -96,16 +95,11 @@ fn a_write_that_changes_no_field_of_the_passport_puts_no_entry_for_it() {
 fn a_passport_that_a_merge_brings_into_the_root_s_file_puts_no_entry() {
     let tree = Tree::new();
     // Opened without connected mode, as the copy a merge then changes.
-    write(&tree.store("feat/x"), &stage("s1"));
-    let mut log = read(&tree.store("feat/x"));
+    let store = tree.store("feat/x");
+    write(&store, &stage("s1"));
+    let mut log = read(&store);
     log.root.merged.push(YardLogKey::mint());
-    let root = log
-        .files()
-        .into_iter()
-        .find(|(name, _)| name == ROOT)
-        .unwrap()
-        .1;
-    fs::write(tree.top().join(".yard/feat/x").join(ROOT), root).unwrap();
+    fs::write(store.folder().join(ROOT), write_root(&log.root)).unwrap();
     write(&connected(&tree, "feat/x"), &stage("s2"));
     assert_eq!(passports(&tree), Vec::<Value>::new());
 }

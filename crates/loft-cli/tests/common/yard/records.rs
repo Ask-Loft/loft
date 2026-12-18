@@ -35,18 +35,29 @@ pub fn session(kind: &str, contents: &Value) -> Value {
 
 /// A record of a version of the branch's position, `git.yaml`, holding `contents`.
 pub fn git(contents: &Value) -> Value {
+    of_yard_log("git", contents)
+}
+
+/// A record of a version of Yard Log's passport whose contents are `contents`.
+pub fn root(contents: &Value) -> Value {
+    of_yard_log("root", contents)
+}
+
+/// A record of the kind `record`, of a version whose contents are `contents`, in a fresh Yard Log.
+fn of_yard_log(record: &str, contents: &Value) -> Value {
     json!({
-        "record": "git", "yardLog": Key::mint().to_string(),
+        "record": record, "yardLog": Key::mint().to_string(),
         "version": { "key": Key::mint().to_string(), "contents": contents },
     })
 }
 
-/// A record of a version of Yard Log's passport whose contents are `contents`, in a fresh Yard Log.
-pub fn root(contents: &Value) -> Value {
-    json!({
-        "record": "root", "yardLog": Key::mint().to_string(),
-        "version": { "key": Key::mint().to_string(), "contents": contents },
-    })
+/// `record` without its version's contents.
+pub fn without_contents(mut record: Value) -> Value {
+    record["version"]
+        .as_object_mut()
+        .unwrap()
+        .remove("contents");
+    record
 }
 
 /// A batch of the one record `record`.

@@ -70,7 +70,6 @@ fn attempt(dir: &Path, args: WriteArgs) -> Result<Value, Failure> {
         Err(faults) => return Err(branch.refused(&held, faults.iter().map(fault).collect())),
     };
     branch.refuse_if_merged(&held)?;
-    let screened = parent::screen(&branch, &held, args.parent.as_ref(), &inputs)?;
     let judged = guard::screen(&branch, &held, &agent, (&inputs, args.send), at)?;
     let context = Context {
         at,
@@ -105,12 +104,12 @@ fn attempt(dir: &Path, args: WriteArgs) -> Result<Value, Failure> {
         })
         .collect();
     let applied = branch.update(|current| {
-        screened
-            .under_lock(&branch, &inputs, current.as_ref())
+        let parent = parent::settle(&branch, args.parent.as_ref(), &inputs, current.as_ref())
             .map_err(Unapplied::Failed)?;
+        let base = parent::base_opened(parent, args.parent.as_ref(), &base);
         apply(
             current,
-            (&branch_name, &base, screened.parent()),
+            (&branch_name, base, parent),
             &inputs,
             context,
             &reports,

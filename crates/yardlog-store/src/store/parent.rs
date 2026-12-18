@@ -14,7 +14,9 @@ use crate::{Place, YardStoreError};
 impl YardStore {
     /// The root of the Yard Log of `branch`, a wave's parent's, as the worktree on that branch
     /// holds it, else as this store's worktree holds it under `.yard/<branch>/`: none where
-    /// neither holds one, and the format of a root newer than this `loft` reads.
+    /// neither holds one, or `branch` is this store's own, and the format of a root newer than
+    /// this `loft` reads. A branch is never its own parent, and reading its root would wait on
+    /// the lock a write of it holds.
     ///
     /// # Errors
     ///
@@ -25,6 +27,9 @@ impl YardStore {
         git: &YardGit,
         branch: &str,
     ) -> Result<Option<Result<Root, Format>>, YardStoreError> {
+        if branch == self.branch {
+            return Ok(None);
+        }
         let on_branch = git
             .worktrees(&self.place.tree)?
             .into_iter()

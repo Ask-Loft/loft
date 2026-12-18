@@ -5,16 +5,17 @@
 //! Server simulator.
 
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::process::Output;
 
 use serde_json::{Value, json};
 use software_plant::YardServer;
 use software_plant::yard_server::{BATCHES, TOKEN};
 use yardlog::Time;
+use yardlog::codec::ROOT;
 
 use crate::common::stderr;
-use crate::common::yard::{Yard, document};
+use crate::common::yard::{BRANCH, Yard, document};
 
 pub const STAGE_BATCH: &str =
     r#"[{"id":"build","kind":"stage","title":"Build","status":"active"}]"#;
@@ -39,21 +40,16 @@ pub fn pairs<'a>(variables: &'a [(&'static str, String)]) -> Vec<(&'static str, 
 /// its batch alone: the passport the write that opens Yard Log puts is the subject of "Send Yard
 /// Log's passport".
 pub fn write(yard: &Yard, batch: &str, variables: &[(&'static str, String)]) -> Output {
-    if !holds_yard_log(&yard.scratch.0.join(".yard")) {
-        yard.run_with_under(&["write", "--session", "s1"], "[]", &[]);
+    if !yard.folder(BRANCH).join(ROOT).is_file() {
+        write_directly(yard, "[]", &[]);
     }
-    yard.run_with_under(&["write", "--session", "s1"], batch, &pairs(variables))
+    write_directly(yard, batch, variables)
 }
 
-/// Whether `dir`, or a folder under it, holds a Yard Log's root.
-fn holds_yard_log(dir: &Path) -> bool {
-    fs::read_dir(dir).is_ok_and(|listing| {
-        listing.flatten().any(|entry| {
-            let path = entry.path();
-            path.file_name().is_some_and(|name| name == "yardlog.yaml")
-                || (path.is_dir() && holds_yard_log(&path))
-        })
-    })
+/// `loft yard write` of `batch` as session `s1`, under `variables`, as it is: where no Yard Log is
+/// open, this write opens it.
+pub fn write_directly(yard: &Yard, batch: &str, variables: &[(&'static str, String)]) -> Output {
+    yard.run_with_under(&["write", "--session", "s1"], batch, &pairs(variables))
 }
 
 /// `loft yard <args>`, under `variables`.
@@ -420,7 +416,7 @@ fn no_file_of_the_outbox_or_of_yard_log_holds_the_token() {
     let server = YardServer::failing(503);
     write(&yard, STAGE_BATCH, &connected(&server.url()));
     flush(&yard, &connected(&server.url()));
-    for dir in [outbox(&yard), yard.folder(crate::common::yard::BRANCH)] {
+    for dir in [outbox(&yard), yard.folder(BRANCH)] {
         for entry in fs::read_dir(&dir).unwrap() {
             let path = entry.unwrap().path();
             if path.is_file() {

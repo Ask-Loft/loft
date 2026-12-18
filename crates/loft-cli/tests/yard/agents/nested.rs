@@ -7,6 +7,7 @@ use std::fs;
 
 use serde_json::Value;
 use software_plant::GitScenario;
+use yardlog::Format;
 
 use crate::common::Scratch;
 use crate::common::snapshot::snapshot;
@@ -247,8 +248,11 @@ fn a_parent_whose_yard_log_cannot_be_read_or_is_newer_is_refused_naming_it() {
         "{message}"
     );
     spoil_parent(&parent, |root| {
-        root.replacen("<<<<<<< ours\n", "", 1)
-            .replacen("yardlog/3", "yardlog/9", 1)
+        root.replacen("<<<<<<< ours\n", "", 1).replacen(
+            &Format::CURRENT.to_string(),
+            "yardlog/9",
+            1,
+        )
     });
     let (code, written) = write(&yard, BUILD, &["--parent", PARENT]);
     assert_eq!(code, Some(1), "{written}");
@@ -272,4 +276,17 @@ fn a_wave_s_write_is_not_refused_for_a_parent_whose_yard_log_cannot_be_read() {
     let review = r#"[{"id": "review", "kind": "stage", "title": "Review"}]"#;
     assert_eq!(write(&yard, review, &[]).0, Some(0));
     assert_eq!(write(&yard, W4, &[]).0, Some(0));
+}
+
+#[test]
+fn a_parent_naming_the_write_s_own_branch_is_refused_without_waiting_on_its_own_lock() {
+    let (yard, _parent) = nested();
+    // A folder left under the branch's name, holding no Yard Log.
+    fs::create_dir_all(yard.folder(WAVE)).unwrap();
+    let own = format!("{WAVE}:w4");
+    let (code, written) = write(&yard, BUILD, &["--parent", &own]);
+    assert_eq!(code, Some(1), "{written}");
+    let (kind, message) = refusal(&written);
+    assert_eq!(kind, "parent");
+    assert!(message.contains(WAVE), "{message}");
 }

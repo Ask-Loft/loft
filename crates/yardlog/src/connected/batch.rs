@@ -121,11 +121,7 @@ pub fn passport(root: &Root) -> String {
 /// [`passport`] writes it, as JSON text.
 #[must_use]
 pub fn root_record(yard_log: YardLogKey, key: VersionKey, passport: &str) -> String {
-    format!(
-        "{{\"record\":\"root\",\"yardLog\":{},\"version\":{{\"key\":{},\"contents\":{passport}}}}}",
-        string(&yard_log.to_string()),
-        string(&key.to_string())
-    )
+    envelope("root", &[("yardLog", yard_log.to_string())], key, passport)
 }
 
 /// The record of the kind `record` of the version `key` of a file whose bytes are `file`, beside
@@ -136,19 +132,25 @@ fn file_record(
     key: VersionKey,
     file: &[u8],
 ) -> Option<String> {
-    let contents = loft_common::yaml::read(file).ok()??;
+    let file = loft_common::yaml::read(file).ok()??;
+    let mut contents = String::new();
+    read_json(&file.value, &mut contents);
+    Some(envelope(record, fields, key, &contents))
+}
+
+/// A record of the kind `record`, `fields` beside it, and its version of the key `key` whose
+/// `contents` are the JSON text `contents`.
+fn envelope(record: &str, fields: &[(&str, String)], key: VersionKey, contents: &str) -> String {
     let mut text = format!("{{\"record\":{}", string(record));
     for (name, value) in fields {
         let _ = write!(text, ",{}:{}", string(name), string(value));
     }
     let _ = write!(
         text,
-        ",\"version\":{{\"key\":{},\"contents\":",
+        ",\"version\":{{\"key\":{},\"contents\":{contents}}}}}",
         string(&key.to_string())
     );
-    read_json(&contents.value, &mut text);
-    text.push_str("}}");
-    Some(text)
+    text
 }
 
 /// A value read from YAML as JSON, as [`json`] writes one: a plain scalar as the JSON scalar it

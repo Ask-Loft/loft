@@ -1,16 +1,14 @@
 //! Yard Log's passport, seven fields of its root, and the record of a version of it that goes to
 //! Yard Server in connected mode.
 
-use std::collections::BTreeMap;
-
 use serde_json::{Value, json};
-use yardlog::codec::ROOT;
+use yardlog::codec::write_root;
 use yardlog::connected::batch::{passport, root_record};
 use yardlog::log::Parent;
 use yardlog::record::keys::VersionKey;
 use yardlog::{Act, Actor, Key, StageKey, YardLog, YardLogKey};
 
-use crate::common::{at, in_order, main_agent};
+use crate::common::{at, in_order, main_agent, members};
 
 const FIELDS: [&str; 7] = [
     "branch", "base", "title", "opened", "closed", "parent", "merged",
@@ -27,22 +25,6 @@ fn record_of(log: &YardLog) -> (String, Value) {
     (text, value)
 }
 
-fn names(value: &Value) -> Vec<&str> {
-    let mut names: Vec<&str> = value
-        .as_object()
-        .unwrap()
-        .keys()
-        .map(String::as_str)
-        .collect();
-    names.sort_unstable();
-    names
-}
-
-fn root_file(log: &YardLog) -> String {
-    let files: BTreeMap<String, String> = log.files().into_iter().collect();
-    files[ROOT].clone()
-}
-
 fn closed_by(log: &mut YardLog, actor: Actor) {
     log.root.closed = Some(Act {
         at: at(60),
@@ -57,10 +39,10 @@ fn a_record_of_the_passport_holds_record_root_its_yard_log_s_key_and_a_version_o
     let log = opened();
     let (text, record) = record_of(&log);
     assert!(in_order(&text, &["record", "yardLog", "version"]), "{text}");
-    assert_eq!(names(&record), ["record", "version", "yardLog"]);
+    assert_eq!(members(&record), ["record", "version", "yardLog"]);
     assert_eq!(record["record"], "root");
     assert_eq!(record["yardLog"], log.root.key.to_string());
-    assert_eq!(names(&record["version"]), ["contents", "key"]);
+    assert_eq!(members(&record["version"]), ["contents", "key"]);
     assert!(in_order(&text, &["key", "contents"]), "{text}");
 }
 
@@ -91,7 +73,7 @@ fn opened_and_closed_are_the_times_of_their_acts_as_the_root_writes_them() {
     let (opened, closed) = (at(0).to_string(), at(60).to_string());
     assert_eq!(contents["opened"], json!(opened));
     assert_eq!(contents["closed"], json!(closed));
-    let root = root_file(&log);
+    let root = write_root(&log.root);
     assert!(root.contains(&format!("at: {opened}\n")), "{root}");
     assert!(root.contains(&format!("at: {closed}\n")), "{root}");
 }
