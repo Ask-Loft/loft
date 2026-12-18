@@ -72,6 +72,10 @@
   --plan-soft: #f1ebf8;
   --spec: #7a5600;
   --spec-soft: #fbf0d6;
+  /* Spec mode's hatching, one for the band of a stretch and the Gantt chart's track of modes and
+     wash across its lanes. It takes --spec where it is defined, so the dark scheme's --spec
+     reaches it too. */
+  --spec-hatch: repeating-linear-gradient(45deg, color-mix(in srgb, var(--spec) 35%, transparent) 0 2px, transparent 2px 6px);
   /* What the agents consulted: one hue for each class in every chart, validated as the dataviz
      method's categorical slots 1, 3 and 2; the other reads and the unclassified in neutrals. */
   --consult-spec: #2a78d6;
@@ -539,9 +543,12 @@ body:has(.modal--docked[open]) :is(.main:not(:has(> .view--timeline)), .stage-li
 
 .mode-band { border-left: 3px solid; padding: 8px 10px 10px; display: grid; gap: 10px; }
 .mode-band--plan { border-color: var(--plan); background: var(--plan-soft); }
+/* Spec mode hatches only a strip above the band's head, with the hatching of the Gantt chart's
+   track of modes, and lays the head and the blocks on its plain ground, where long text reads. */
 .mode-band--spec {
   border-color: var(--spec);
-  background: repeating-linear-gradient(135deg, var(--spec-soft) 0 6px, transparent 6px 12px);
+  padding-top: 14px;
+  background: var(--spec-hatch) top / 100% 6px no-repeat, var(--spec-soft);
 }
 .mode-head { font-size: 13px; color: var(--muted); }
 .mode-head strong { font-family: var(--mono); font-size: 11.5px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; margin-right: 4px; }
@@ -1004,7 +1011,7 @@ svg[id^="diagram-"] .label { display: revert; gap: normal; color: inherit; font-
 .mode-track { position: absolute; left: 0; right: 0; bottom: 4px; height: 14px; }
 .mode { position: absolute; top: 0; bottom: 0; min-width: 2px; overflow: hidden; white-space: nowrap; }
 .mode--plan { background: var(--plan-soft); box-shadow: inset 0 0 0 1px var(--plan); }
-.mode--spec { background: repeating-linear-gradient(45deg, color-mix(in srgb, var(--spec) 35%, transparent) 0 2px, transparent 2px 6px), var(--spec-soft); box-shadow: inset 0 0 0 1px var(--spec); }
+.mode--spec { background: var(--spec-hatch), var(--spec-soft); box-shadow: inset 0 0 0 1px var(--spec); }
 .band-label { display: block; padding: 0 4px; font-size: 10px; font-weight: 600; line-height: 14px; }
 .mode--plan .band-label { color: var(--plan); }
 .mode--spec .band-label { color: var(--spec); }
@@ -1016,7 +1023,8 @@ svg[id^="diagram-"] .label { display: revert; gap: normal; color: inherit; font-
 .lane-overlay { position: absolute; top: 0; bottom: 0; left: var(--names); right: 0; z-index: 1; pointer-events: none; }
 .band-fill, .idle-gap, .grid-line, .session-rule { position: absolute; top: 0; bottom: 0; }
 .band-fill--plan { background: var(--plan-soft); opacity: 0.6; }
-.band-fill--spec { background: repeating-linear-gradient(45deg, color-mix(in srgb, var(--spec) 30%, transparent) 0 2px, transparent 2px 6px); opacity: 0.6; }
+/* At 0.51, the token's 35% stripes wash the lanes at about 18%, fainter than the track. */
+.band-fill--spec { background: var(--spec-hatch); opacity: 0.51; }
 .grid-line { width: 0; border-left: 1px solid var(--line); opacity: 0.7; }
 .idle-gap { background: color-mix(in srgb, var(--rail) 10%, transparent); box-shadow: inset 1px 0 0 var(--line), inset -1px 0 0 var(--line); }
 .session-rule { width: 0; border-left: 1px dashed var(--muted); pointer-events: auto; padding-left: 3px; }
@@ -1048,6 +1056,8 @@ svg[id^="diagram-"] .label { display: revert; gap: normal; color: inherit; font-
 /* A subagent's mode over its run, marked in full where the lane's faint wash would vanish. */
 .track-cell > .run-band { top: 5px; height: 14px; z-index: 4; pointer-events: none; }
 .run-band--plan { background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--surface) 70%, transparent) 0 1px, transparent 1px 5px); }
+/* Spec mode's run band draws --spec-hatch's stripes in the bar's surface color, so it writes them
+   out: a token resolved on :root cannot take another color. */
 .run-band--spec { background: repeating-linear-gradient(45deg, color-mix(in srgb, var(--surface) 70%, transparent) 0 2px, transparent 2px 6px); }
 .stage-bar { z-index: 3; padding: 0; border: 1.25px solid var(--signal); border-radius: 2px; background: none; cursor: pointer; }
 .stage-bar.status--done { border-color: var(--done); }

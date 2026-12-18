@@ -8,6 +8,7 @@ import { beforeEach, test } from 'node:test';
 import { FOLD_AFTER, chart, minimumWidth, place, scale, ticks } from '../../../yard-page/activity/lanes.js';
 import { NAMES, columnWidth, gantt } from '../../../yard-page/activity/gantt.js';
 import { EXPLORE, MAIN, act, answer, block, log, stage } from '../fixtures.js';
+import { declared } from '../stylesheet.js';
 
 beforeEach(forget);
 
@@ -322,6 +323,11 @@ test('each stretch of plan or spec mode is drawn in the track of modes and shade
   assert.deepEqual(track.map((mode) => mode.getAttribute('title')), ['Plan mode, 1 min', 'Spec mode, 1 min so far']);
   assert.deepEqual(track.map((mode) => mode.className), ['mode mode--plan', 'mode mode--spec']);
   assert.deepEqual([...drawn.querySelectorAll('.band-label')].map((label) => label.textContent), ['Plan mode', 'Spec mode']);
+});
+
+test('the wash of a stretch of spec mode across each lane is spec mode’s hatching alone, faint, over the lane’s own background', () => {
+  assert.equal(declared('.band-fill--spec', 'background'), 'var(--spec-hatch)', 'the wash is spec mode’s hatching, clear between its stripes');
+  assert.ok(Number(declared('.band-fill--spec', 'opacity')) < 1, 'and faint');
 });
 
 test('a subagent\'s stretch of plan mode is shaded across its own lane and in no other, and stays out of the track of modes', () => {

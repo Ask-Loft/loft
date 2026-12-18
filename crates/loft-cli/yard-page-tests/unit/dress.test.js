@@ -2,18 +2,9 @@
 // until it loads, and the panel of what waits drawn as what floats over the page.
 
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
-const css = readFileSync(new URL('../../yard-page/yard.css', import.meta.url), 'utf8');
-
-/** The declarations of the first rule whose selector is exactly `selector`. */
-function rule(selector) {
-  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const found = css.match(new RegExp(`(?:^|\\n)${escaped}\\s*\\{([^}]*)\\}`));
-  assert.ok(found, `the stylesheet holds ${selector}`);
-  return found[1];
-}
+import { css, rule } from './stylesheet.js';
 
 test('the face that stands in for Inter is the system’s own, and the page loads nothing for it', () => {
   const faces = [...css.matchAll(/@font-face\s*\{([^}]*)\}/g)].map((m) => m[1]).filter((face) => /font-family:\s*"Inter Fallback"/.test(face));

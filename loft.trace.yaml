@@ -35047,8 +35047,8 @@ links:
         name: "the blocks written during one stretch of plan mode are drawn together under a band that names it"
         body: 7c5ac2b7eff7e8b4f5801b13025ecc4a6c2376c0d7cb791f1df488342fb1cf00
       - file: "crates/loft-cli/yard-page-tests/unit/activity/timeline.test.js"
-        name: "a band of spec mode is told apart from a band of plan mode by its class, its hatching and its label"
-        body: ad16206e9d4994b5ad8a60e7994c42e9b80a36a82a57f51334fd574eb4905ce6
+        name: "a band of spec mode is told apart from a band of plan mode by its class, its label and a hatched strip above its head"
+        body: 401f6ca7d7586bbfc501357faff9f87c28e3581012482f9701eea00af0eafa65
   - node: 01a1646f-546d-7042-befd-eb32c1f70c7e
     reviewed: 97148d77b7d85116a8d2f074e535def9e01c59367e3bf824c531208a16042693
     tests:
@@ -35101,11 +35101,17 @@ links:
         name: "where a stage holds blocks of more than one agent each band names its agent's host and a subagent's type, and otherwise none"
         body: bc109cf836d7fb8d89c9a853b002cad5d3e16f96d4c0a1f9fa677c269cf7604b
   - node: 01a1646f-546d-7042-befd-eb3400bc25ff
-    reviewed: 99673fcb23eda96376fae1f7738162ea0ae8819d77fd94fa5b4360496b164243
+    reviewed: 9bd031699bffc50dcb34cce5f72a7c6a7f59f8d2dbc08bc3d5c795cc8011b7ba
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/activity/timeline.test.js"
-        name: "a band of spec mode is told apart from a band of plan mode by its class, its hatching and its label"
-        body: ad16206e9d4994b5ad8a60e7994c42e9b80a36a82a57f51334fd574eb4905ce6
+        name: "a band of spec mode is told apart from a band of plan mode by its class, its label and a hatched strip above its head"
+        body: 401f6ca7d7586bbfc501357faff9f87c28e3581012482f9701eea00af0eafa65
+  - node: 01a27ecb-1943-7698-bd1b-456db2a97144
+    reviewed: b22d08f6748f7e9b07c9fb97c3d9e95e4b81cddfbbbd7dba4884ec7a0292e5eb
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/activity/timeline.test.js"
+        name: "a band of spec mode draws its head and its blocks on a plain ground, with no hatching behind their text"
+        body: 0a232019937af359a65aee6f45472124e9db7bc3e4b5dd07df1b83097c31282e
   - node: 01a17b28-3826-7755-a564-ddfae0c6fd36
     reviewed: db97d0adbd0e8583c8c19c755e550b93655d871f2947d48c64f24f59c0092957
     tests:
@@ -36837,6 +36843,9 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/activity/gantt.test.js"
         name: "each stretch of plan or spec mode is drawn in the track of modes and shaded over every lane, labeled with its mode and its length on hover"
         body: 0ba47a08d2c589b23f10f57d7c6e29e32cd72b172a0adbcb2719e65b2dbae274
+      - file: "crates/loft-cli/yard-page-tests/unit/activity/gantt.test.js"
+        name: "the wash of a stretch of spec mode across each lane is spec mode’s hatching alone, faint, over the lane’s own background"
+        body: 4eb7b0367682051bec074584ad74da131c401341295d94db06a4f4790426da38
   - node: 01a1646f-546d-7042-befd-eb80ccffb25f
     reviewed: 29e10a5b6d54f8a08fe7f3a793f72088da28d661d38b678ceb9076bf51d7aca9
     tests:
