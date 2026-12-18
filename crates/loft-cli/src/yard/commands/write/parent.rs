@@ -18,8 +18,7 @@ const KIND: &str = "parent";
 /// The parent the write records as it opens Yard Log, where `--parent` names one; refuses the
 /// write where `--parent` names a branch whose Yard Log is not found, cannot be read, is newer,
 /// closed or holds no such stage, or where the batch adds the parent's stage that opened the
-/// wave. A `--parent` given to an open Yard Log is refused under the branch's lock, by
-/// [`already_open`], whether it was open as the write began or another write opened it since.
+/// wave. Whether Yard Log is open is settled under the branch's lock, by [`under_lock`].
 pub(super) fn screen(
     branch: &Branch,
     held: &Held,
@@ -94,16 +93,53 @@ pub(super) fn screen(
     }
 }
 
-/// The refusal of a write given `--parent` to Yard Log open at `revision` as the write is applied.
-pub(super) fn already_open(branch: &Branch, revision: u64) -> Failure {
-    let message = format!(
-        "Yard Log of `{}` is already open: `--parent` names a wave's parent only as the write opens its Yard Log",
-        branch.store.branch()
-    );
-    Failure::Refused {
+/// Where a write given `--parent` stands once the branch's lock is taken.
+#[derive(Debug, PartialEq, Eq)]
+enum Opening {
+    /// It opens Yard Log with the parent [`screen`] found.
+    Opens,
+    /// Yard Log is open, at this revision: as the write began, or another write opened it since.
+    Open(u64),
+    /// Yard Log was open as the write began, so no parent was looked for, and is gone since.
+    Gone,
+}
+
+fn opening(current: Option<&YardLog>, parent: Option<&Parent>) -> Opening {
+    match (current, parent) {
+        (Some(open), _) => Opening::Open(open.root.revision),
+        (None, None) => Opening::Gone,
+        (None, Some(_)) => Opening::Opens,
+    }
+}
+
+/// Refuses, under the branch's lock, a write given `--parent` where Yard Log is open as it is
+/// applied, or was open as it began and is gone since; `parent` is what [`screen`] found.
+pub(super) fn under_lock(
+    branch: &Branch,
+    named: Option<&ParentArg>,
+    current: Option<&YardLog>,
+    parent: Option<&Parent>,
+) -> Result<(), Failure> {
+    let name = branch.store.branch();
+    let (revision, message) = match (named, opening(current, parent)) {
+        (None, _) | (Some(_), Opening::Opens) => return Ok(()),
+        (Some(_), Opening::Open(revision)) => (
+            revision,
+            format!(
+                "Yard Log of `{name}` is already open: `--parent` names a wave's parent only as the write opens its Yard Log"
+            ),
+        ),
+        (Some(_), Opening::Gone) => (
+            0,
+            format!(
+                "Yard Log of `{name}` was open as this write began and is gone since: write again"
+            ),
+        ),
+    };
+    Err(Failure::Refused {
         fields: branch.fields(revision),
         errors: vec![failure::error(KIND, &message)],
-    }
+    })
 }
 
 /// The ids of the stages `inputs` add that `current` does not hold.
@@ -120,4 +156,30 @@ fn belongs(stage: &Handle, parent: &str) -> String {
     format!(
         "stage `{stage}` belongs to the Yard Log of `{parent}`, whose stage for this wave it is; write this wave's own stages here"
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use yardlog::log::Parent;
+    use yardlog::{Agent, Key, StageKey, Time, YardLog, YardLogKey};
+
+    use super::{Opening, opening};
+
+    fn parent() -> Parent {
+        Parent {
+            key: YardLogKey::mint(),
+            opened_by: StageKey::new(Key::mint()),
+        }
+    }
+
+    #[test]
+    fn a_parent_write_is_settled_by_the_yard_log_the_lock_finds() {
+        let at = Time::from_unix_seconds(0).unwrap();
+        let open = YardLog::open("feat/w4", "feat/product", at, Agent::main("s1"));
+        let found = parent();
+        assert_eq!(opening(None, Some(&found)), Opening::Opens);
+        assert_eq!(opening(Some(&open), Some(&found)), Opening::Open(0));
+        assert_eq!(opening(Some(&open), None), Opening::Open(0));
+        assert_eq!(opening(None, None), Opening::Gone);
+    }
 }

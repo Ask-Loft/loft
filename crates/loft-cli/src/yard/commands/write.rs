@@ -107,12 +107,13 @@ fn attempt(dir: &Path, args: WriteArgs) -> Result<Value, Failure> {
         })
         .collect();
     let applied = branch.update(|current| {
-        if let (Some(_), Some(open)) = (&args.parent, &current) {
-            return Err(Unapplied::Failed(parent::already_open(
-                &branch,
-                open.root.revision,
-            )));
-        }
+        parent::under_lock(
+            &branch,
+            args.parent.as_ref(),
+            current.as_ref(),
+            parent.as_ref(),
+        )
+        .map_err(Unapplied::Failed)?;
         apply(
             current,
             (&branch_name, &base, parent),
