@@ -5,7 +5,7 @@ context: "Large work runs in waves, each on a branch of its own cut from a paren
 state:
   kind: accepted
   selectedOption: 01a28900-020a-7100-a1fd-43296e47ec68
-  outcome: "A wave's Yard Log holds in its root the key of the parent's Yard Log and of the parent's stage that opened it, and Yard Client gives the status of that stage from the Yard Logs that name it, as the Feature 'Nest a branch under a stage' states."
+  outcome: "A wave's Yard Log holds in its root the key of the parent's Yard Log and of the parent's stage that opened it, and Yard Client gives the status of that stage from the Yard Logs that name it while the wave runs, and the agent that merges a wave writes its stage `done`, as the Feature 'Nest a branch under a stage' states."
 drivers:
   - key: 01a28900-020a-7100-a1fd-43262a5ca6e8
     kind: local
@@ -18,7 +18,7 @@ drivers:
   - key: 01a28900-020a-7100-a1fd-4328f5020fe3
     kind: local
     label: "The parent's stage stays true"
-    statement: "The parent's stage for a wave says whether the wave runs or is merged without an agent writing it."
+    statement: "The parent's stage for a wave says whether the wave runs or is merged without an agent writing it while the wave runs."
 options:
   - key: 01a28900-020a-7100-a1fd-43296e47ec68
     title: "The wave names its parent"
@@ -41,7 +41,7 @@ assessments:
   - option: 01a28900-020a-7100-a1fd-43296e47ec68
     driver: 01a28900-020a-7100-a1fd-4328f5020fe3
     rating: supports
-    rationale: "the status follows the wave's Yard Log and its merge"
+    rationale: "the status follows the wave's Yard Log while it lies on the machine, and the merge writes it `done`"
   - option: 01a28900-020a-7100-a1fd-432a6ba5a7f0
     driver: 01a28900-020a-7100-a1fd-43262a5ca6e8
     rating: supports
@@ -72,10 +72,13 @@ consequences:
     statement: "The parent finds its waves only where their Yard Logs lie on the machine: in the repository's worktrees, or merged into its own tree."
   - key: 01a28900-020a-7100-a1fd-432df99d5906
     kind: cost
-    statement: "Yard Server, which takes no root, shows the parent's stage for a wave as written."
+    statement: "Yard Server, which takes no root, shows the parent's stage for a wave as written: `planned` while the wave runs, and `done` once it is merged."
   - key: 01a28900-020a-7100-a1fd-432e0ef06005
     kind: obligation
     statement: "Yard Log's format is `yardlog/3`, and an older `loft` writes no Yard Log of it."
+  - key: 01a28946-8d6c-7209-8e65-cea1c07d8d2d
+    kind: obligation
+    statement: "The agent that merges a wave into the parent's branch writes the parent's stage for it `done`."
   - key: 01a28900-020a-7100-a1fd-432f15f927de
     kind: risk
     statement: "In a repository that keeps `.yard/` out of git, a wave whose worktree is removed before its merge leaves the parent's stage as written."
@@ -84,3 +87,5 @@ subjects:
     node: 01a16469-559e-73c4-85f2-71b98f3a0df7
   - role: outcome
     node: 01a288ff-9939-705b-aa7c-fa58ce7daf43
+  - role: outcome
+    node: 01a288ff-9939-705b-aa7c-fa673d792066

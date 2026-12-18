@@ -31,6 +31,14 @@ requirements:
         name: "A write after the branch is rebased onto a newer base saves `git.yaml` with the new head and the new merge base."
       - key: 01a27faa-6a6f-7318-bcf5-2ef0a0880b21
         name: "A write that finds the position `git.yaml` holds leaves its bytes unchanged."
+      - key: 01a27faa-6a6f-7318-bcf5-2ef9f5f79f32
+        name: "The position is compared by `branch`, `head`, `base` and `mergeBase`, and a change of `at` alone saves nothing."
+      - key: 01a28946-8d6c-7209-8e65-cea8590483b2
+        name: "The first write that records an Act after the branch's first commit saves `git.yaml` in a Yard Log that holds none."
+      - key: 01a28946-8d6c-7209-8e65-cea9aaa0193e
+        name: "A `git.yaml` that does not read is saved over with the position."
+      - key: 01a28946-8d6c-7209-8e65-ceaac5bad3a1
+        name: "A write that saves `git.yaml` lists it among the files it wrote."
       - key: 01a27faa-6a6f-7318-bcf5-2ef1dac89b79
         name: "Closing Yard Log saves `git.yaml` where the position has changed since the last write."
       - key: 01a27faa-6a6f-7318-bcf5-2ef28386864b
@@ -48,13 +56,13 @@ requirements:
       shall: "hold `format: yardgit/1`, the branch as `branch`, the commit the branch's head names as `head`, the base branch that Yard Log's root holds as `base`, the merge base of `head` and `base` as `mergeBase`, and the time of the Act of the write that saved it as `at`."
     criteria:
       - key: 01a27faa-6a6f-7318-bcf5-2ef6b756ea0f
-        name: "`head` and `mergeBase` are full commit ids."
+        name: "`head`, and `mergeBase` where it is not `null`, are full commit ids."
       - key: 01a27faa-6a6f-7318-bcf5-2ef8519fd554
-        name: "Where `base` names nothing git resolves, or shares no history with `head`, `mergeBase` is written `null`."
+        name: "Where no local branch is named `base`, or it shares no history with `head`, `mergeBase` is written `null`."
+      - key: 01a28946-8d6c-7209-8e65-ceab096900d3
+        name: "`git.yaml` holds `format`, `branch`, `head`, `base`, `mergeBase` and `at`, in that order, and no other field."
       - key: 01a288bf-b64b-7065-af48-82c251e4ede4
         name: "`mergeBase` is taken against the local branch that `base` names, never its remote-tracking branch."
-      - key: 01a27faa-6a6f-7318-bcf5-2ef9f5f79f32
-        name: "The position is compared by `branch`, `head`, `base` and `mergeBase`, and a change of `at` alone saves nothing."
       - key: 01a27faa-6a6f-7318-bcf5-2efaeaeba146
         name: "The file names no path of a worktree and no person."
   - key: 01a27faa-6a6f-7318-bcf5-2efbaa30e945
@@ -66,5 +74,7 @@ requirements:
     criteria:
       - key: 01a27faa-6a6f-7318-bcf5-2efcd2609dba
         name: "The write's blocks are saved."
+      - key: 01a28946-8d6c-7209-8e65-ceacb2a60cfe
+        name: "`git.yaml` keeps its bytes."
       - key: 01a27faa-6a6f-7318-bcf5-2efd2c89de27
         name: "The command's outcome and exit status are those it gives where git answers."

@@ -167,3 +167,5 @@ requirements:
         name: "The error names the copy that failed and where."
       - key: 01a1646f-546d-7042-befd-ebb0804ba272
         name: "`<ours>` is unchanged."
+      - key: 01a28946-8d6c-7209-8e65-ceadbc03dff6
+        name: "A copy of `git.yaml` that names a format other than `yardgit/1` is refused."

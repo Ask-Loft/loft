@@ -68,4 +68,6 @@ requirements:
       - key: 01a228d7-a360-70f7-9455-a05d7cf00675
         name: "A recorded view's `stateRoot` and a plan's `preapprovesSpecEdits` are written only in Yard Log of `yardlog/2` or later."
       - key: 01a288ff-9939-705b-aa7c-fa75615fc525
-        name: "A root's `parent` is written only in Yard Log of `yardlog/3`, and a root of an older format that holds one does not read."
+        name: "A root's `parent` is written only in Yard Log of `yardlog/3` or later."
+      - key: 01a28946-8d6c-7209-8e65-ceae72bd37c0
+        name: "A root of a format older than `yardlog/3` that holds `parent` is refused as a file that does not read."

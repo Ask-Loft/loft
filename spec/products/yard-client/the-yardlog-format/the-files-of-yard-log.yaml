@@ -28,10 +28,10 @@ requirements:
     statement:
       form: ubiquitous
       system: "`yardlog-store`"
-      shall: "keep each branch's Yard Log as YAML files under `.yard/<branch>/`: a root, one file for each stage, the branch's position in git, and one file of tokens and one of activity for each session that worked on it."
+      shall: "keep each branch's Yard Log as YAML files under `.yard/<branch>/`: a root, one file for each stage, the branch's position in git once it has a commit, and one file of tokens and one of activity for each session that worked on it."
     criteria:
       - key: 01a1646f-546d-7042-befd-ebc9da3f340f
-        name: "The root `yardlog.yaml` holds `format: yardlog/2`, Yard Log's key, its branch, the base branch it is merged into, its title, its revision, the Act that opened it, the Act of each change it holds, the stages in order by key with each one's id, the submissions, the keys of Yard Logs merged into it, and whether it is closed."
+        name: "The root `yardlog.yaml` holds `format: yardlog/3`, Yard Log's key, its branch, the base branch it is merged into, a wave's `parent`, its title, its revision, the Act that opened it, the Act of each change it holds, the stages in order by key with each one's id, the submissions, the keys of Yard Logs merged into it, and whether it is closed."
       - key: 01a1646f-546d-7042-befd-ebca09d739e6
         name: "Each stage's file is `<stage key>.yaml` beside `yardlog.yaml`, and holds the stage and its blocks in order."
       - key: 01a1649f-62f0-7320-902c-7d8bb078f994
@@ -124,7 +124,7 @@ requirements:
   - key: 01a1646f-546e-76cb-8b4f-f1ed1bb5b7d8
     statement:
       form: unwanted
-      if: "Yard Log's files do not read, as after a bad edit by hand or an unresolved merge conflict"
+      if: "Yard Log's root or a stage's file does not read, as after a bad edit by hand or an unresolved merge conflict"
       system: "`yardlog-store`"
       shall: "refuse every write to that Yard Log, naming the file and the line at fault."
     criteria:
