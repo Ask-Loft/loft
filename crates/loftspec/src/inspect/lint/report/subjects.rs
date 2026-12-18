@@ -5,7 +5,7 @@
 use std::collections::BTreeMap;
 
 use super::super::context::Context;
-use super::super::phrase;
+use super::phrases::phrase_key;
 use super::{Mark, ProductSubjects, Subject};
 use crate::base::content::statement::Statement;
 use crate::base::text::lowercase;
@@ -90,12 +90,12 @@ fn subjects(product: &Product, document: &Document, names: &[String]) -> Vec<Sub
 
 /// Whether a subject is a term's name, a term's alias, or the name of a node.
 fn mark(text: &str, key: &str, document: &Document, names: &[String]) -> Option<Mark> {
-    let words = phrase(text);
+    let words = phrase_key(text);
     for term in &document.terms {
-        if phrase(&term.name) == words {
+        if phrase_key(&term.name) == words {
             return Some(Mark::Term);
         }
-        if term.aliases.iter().any(|alias| phrase(alias) == words) {
+        if term.aliases.iter().any(|alias| phrase_key(alias) == words) {
             return Some(Mark::Alias(term.name.clone()));
         }
     }

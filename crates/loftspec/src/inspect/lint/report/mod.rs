@@ -11,11 +11,10 @@ mod subjects;
 use std::collections::{BTreeMap, BTreeSet};
 
 use super::context::Context;
-use super::rules::terms::phrase;
 use super::{Groups, LintConfig, RuleId, Severity};
 use crate::identity::Key;
 use crate::model::document::Document;
-use phrases::{Counted, PhraseKey};
+use phrases::{Counted, PhraseKey, phrase_key};
 
 /// What the term reporter yields for one document.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -97,7 +96,7 @@ pub fn term_report(document: &Document, config: &LintConfig) -> TermReport {
         .terms
         .iter()
         .flat_map(|term| std::iter::once(&term.name).chain(&term.aliases))
-        .map(|name| phrase(name))
+        .map(|name| phrase_key(name))
         .collect();
     let phrases = &phrases;
     let rules: [(RuleId, Rule); 3] = [

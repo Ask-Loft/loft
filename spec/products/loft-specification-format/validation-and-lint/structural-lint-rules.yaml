@@ -156,6 +156,6 @@ requirements:
       - key: 01a14b3f-6fb8-7393-a618-9fc5ae611681
         name: "An alias equal to its own term's name yields one `SH-011` finding naming the term."
       - key: 01a14b3f-6fb8-7393-a618-9fc6d59560f1
-        name: "Names and aliases are compared in any letter case and with or without a final plural."
+        name: "Names and aliases are compared in any letter case, with the last word in the singular or the plural."
       - key: 01a14b3f-6fb8-7393-a618-9fc7c52df4d6
         name: "The default severity of `SH-011` is warning."
