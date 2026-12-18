@@ -69,12 +69,12 @@ pub const WORDS_IN_S: &[&str] = &[
     "plus",
     "pneumatics",
     "politics",
+    "pop3s",
     "radius",
     "robotics",
     "rtmps",
     "rtsps",
     "semantics",
-    "sips",
     "smtps",
     "species",
     "statics",
@@ -166,8 +166,9 @@ fn is_proper(word: &str) -> bool {
     word.chars().any(char::is_uppercase) && !plural_acronym
 }
 
+/// Whether a word is written in capitals, digits among them, as `MP3` is.
 fn in_capitals(word: &str) -> bool {
-    word.chars().all(char::is_uppercase)
+    word.chars().all(|c| c.is_uppercase() || c.is_numeric())
 }
 
 /// Whether two phrases are the same, or one is the plural of the other.

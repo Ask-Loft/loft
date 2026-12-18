@@ -5888,7 +5888,7 @@ links:
         body: 5cdb7d23755d78be85b753106d802f3a29761b5f46c4441ac36a4ac6d6f39fd5
       - file: "crates/loftspec/tests/check/lint/terms.rs"
         name: "a_word_matches_its_regular_plural_whatever_letter_it_ends_in"
-        body: 095a807bf9a6ed00c7f55d12d44afb78dbfec60ee74907b5cfe7812f42269803
+        body: 68c741fa8b4ba8115e0ae99525701d72ce36235873ccd531f7db546aa389e724
   - node: 01a14b3f-6fb8-7393-a618-9fc7c52df4d6
     reviewed: 9a959c27021859ec4d3bde8c60da9ac24d1e104326d1d5851fd77d2a0d453cd2
     tests:
@@ -6260,7 +6260,7 @@ links:
         body: 4867b1c0ef1d0ed5f35419f78c043b26a86264bf6a3ca8841a8a277e86105c42
       - file: "crates/loftspec/tests/check/lint/terms.rs"
         name: "a_word_matches_its_regular_plural_whatever_letter_it_ends_in"
-        body: 095a807bf9a6ed00c7f55d12d44afb78dbfec60ee74907b5cfe7812f42269803
+        body: 68c741fa8b4ba8115e0ae99525701d72ce36235873ccd531f7db546aa389e724
       - file: "crates/loftspec/tests/check/lint/terms.rs"
         name: "an_alias_of_two_words_in_the_plural_matches_its_singular_in_any_case"
         body: 70b7883bac601700e59272035d5d8140b403f8ec5bd80bdf0899845e5678729b
@@ -6302,7 +6302,7 @@ links:
     tests:
       - file: "crates/loftspec/tests/check/lint/terms.rs"
         name: "a_word_matches_its_regular_plural_whatever_letter_it_ends_in"
-        body: 095a807bf9a6ed00c7f55d12d44afb78dbfec60ee74907b5cfe7812f42269803
+        body: 68c741fa8b4ba8115e0ae99525701d72ce36235873ccd531f7db546aa389e724
       - file: "crates/loftspec/tests/check/lint/terms.rs"
         name: "words_that_only_look_like_a_plural_are_apart"
         body: d67f3b8d43570654fad0428fdec0cb99952ebcb141552ea979755bca1c8406f5
@@ -6313,31 +6313,31 @@ links:
         name: "words_that_only_look_like_a_plural_are_apart"
         body: d67f3b8d43570654fad0428fdec0cb99952ebcb141552ea979755bca1c8406f5
   - node: 01a289a5-1fdc-74be-9ea0-9731f7e7bc33
-    reviewed: 338ed0f3e248c0217886c7db4dd9b84d5235d324d5af73bf308bcb5d6b7fb793
+    reviewed: 5e1abf4f1e99efcd6405ad901afd5a9a3b3e23e393848522a74e5b01d0d29f3d
     tests:
       - file: "crates/loftspec/tests/check/lint/terms.rs"
         name: "a_published_word_in_s_is_no_plural"
-        body: a7b845e6200bc80904be9f1173140517b2dba8a26ced8fccabe3cb130ae70dbe
+        body: 9adec4eb367465616d3eecefe1b5fcf6cef65b08c7591fde65a8275d1d475002
       - file: "crates/loftspec/tests/check/lint/terms.rs"
         name: "the_words_in_s_that_are_no_plural_are_the_published_list"
         body: 8354ab679f0bea8132f40e3b03680b1fcb443c1a5d586163ad666b333053125a
   - node: 01a289a5-1fdc-74be-9ea0-9732bb0c8089
-    reviewed: 049418e8df8b6ee3539b68b82f8f8657b3e5885883a4701210a256a71a94a218
+    reviewed: e5ce55c02323c2169f43f917e6947cdf94ce2c027cdb7020155b09a9c63ce520
     tests:
       - file: "crates/loftspec/tests/check/lint/terms.rs"
         name: "a_name_of_one_word_with_a_capital_is_no_plural_of_another_word"
         body: 3af2136898a7ae3b6f2655885402a466649b79a42a1a60d89ec143e2f68c381d
       - file: "crates/loftspec/tests/check/lint/terms.rs"
         name: "an_acronym_with_a_lowercase_s_is_a_plural"
-        body: bdb7e5fe62c0c4e6e846a9a985ca8c344329bddc462da12db532313f8bc18839
+        body: 1084f7af39640e96cc26820c3a02113ae8703e997be2d44b39e13f875054f701
   - node: 01a289a5-1fdc-74be-9ea0-97339b70dead
-    reviewed: 8ef766a8b5cef7dae177aa261f86d7b9a9106d084b0a9adc4caf5d0d1582d959
+    reviewed: b8b7f6fd1747adc40f960bbd0676b7e48eb3a4ebc554a6e5c188667d4512baa5
     tests:
       - file: "crates/loftspec/tests/check/lint/terms.rs"
         name: "an_alias_is_compared_with_its_own_terms_name_whatever_its_capitals"
-        body: e6d65d3c0efd13784e6be0b783ac6964dedc9c98ac9263c0459b7261d5b6e79b
+        body: 1b259a67b64cba6f7b12d16b32912d833331d9f8891c86f173949085f7257ee4
   - node: 01a289b2-101b-7166-b78e-acd2d28519b7
-    reviewed: 7ad23dd7bd79cd757c8c995f92cd4014a85fce66f549620a27269435cde1e181
+    reviewed: a5e581816bdabdf369aa22d1adcc4359e09b8a21b347cbe86730bdce525c4949
     tests:
       - file: "crates/loftspec/tests/check/lint/terms.rs"
         name: "an_acronym_in_capitals_that_ends_in_s_has_no_plural"
@@ -12386,7 +12386,7 @@ links:
     tests:
       - file: "crates/loftspec/tests/compare/review/terms.rs"
         name: "a_term_is_listed_in_the_singular_or_the_plural_whatever_its_capitals"
-        body: 992c30bb45ad855b48c7c0d0a33a7dac3653049f71da3a3e904689d02e35cf88
+        body: 65191393c4731d800806f16a15e265b90d06138fbd956e2afcd2f682cc8bca07
   - node: 01a154b0-f757-7647-acce-6bee91b57273
     reviewed: 983e5e18c611fa187d6d0471e8ddc3f8118dd950797029b905a30c7ee77cf948
     tests:

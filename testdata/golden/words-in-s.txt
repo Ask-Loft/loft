@@ -58,12 +58,12 @@ physics
 plus
 pneumatics
 politics
+pop3s
 radius
 robotics
 rtmps
 rtsps
 semantics
-sips
 smtps
 species
 statics

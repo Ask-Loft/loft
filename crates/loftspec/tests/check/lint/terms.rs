@@ -190,6 +190,7 @@ fn a_word_matches_its_regular_plural_whatever_letter_it_ends_in() {
         ("menu", "menus"),
         ("policy", "policies"),
         ("premise", "premises"),
+        ("sip", "sips"),
         ("v12", "v12s"),
     ] {
         for (alias, text) in [(singular, plural), (plural, singular), (plural, plural)] {
@@ -230,6 +231,7 @@ fn a_published_word_in_s_is_no_plural() {
         ("this", "THI"),
         ("does", "DOE"),
         ("coaps", "coap"),
+        ("POP3S", "POP3"),
     ] {
         for (alias, text) in [(word, other), (other, word)] {
             let body = format!("The {text} of it.");
@@ -274,6 +276,9 @@ fn an_acronym_with_a_lowercase_s_is_a_plural() {
     assert!(reports("APIs", "The API of it."));
     assert!(reports("API", "The APIs of it."));
     assert_eq!(one_name("API", "APIs"), ["api"]);
+    assert!(reports("MP3s", "The MP3 of it."));
+    assert!(!reports("PRs", "The PR of it."), "three characters");
+    assert_eq!(one_name("PR", "PRs"), Vec::<String>::new());
     assert!(
         !reports("Ages", "The age of it."),
         "one capital is no acronym"
@@ -318,5 +323,6 @@ fn an_alias_is_compared_with_its_own_terms_name_whatever_its_capitals() {
     assert_eq!(found("page", "Pages"), 1);
     assert_eq!(found("Pages", "page"), 1);
     assert_eq!(found("bus", "buses"), 1);
+    assert_eq!(found("cases", "CAS"), 1);
     assert_eq!(found("new", "News"), 0);
 }
