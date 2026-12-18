@@ -48081,6 +48081,12 @@ links:
       - file: "crates/loft-cli/tests/yard/connected/sessions.rs"
         name: "loft_yard_upgrade_sends_only_the_totals_files_of_the_branch_the_worktree_is_on"
         body: 5817f9595aa4898f6b40215d963aa40e3ae82d04d37384a8acf2eb0d2758756d
+  - node: 01a2885b-26e2-71db-abaa-eb4cf5a192e5
+    reviewed: d1778d8378b5e51e7ac14b949587fc35768d4df2825ddabdd3d90a84822ebbd9
+    tests:
+      - file: "crates/loft-cli/tests/yard/connected/sessions.rs"
+        name: "loft_yard_upgrade_of_another_branch_s_yard_log_puts_no_entry_for_its_session_files"
+        body: a780bd4dd7735c3548d5acac2a843aa3f84219a9b5e9678d5266e2679f348946
   - node: 01a27f0c-120e-74c3-a42e-55811d88e8e2
     reviewed: 064a6fac2662f7ecae1079918ca35f21e45d7795b467663ac19af0e8b91fe6c0
     tests:

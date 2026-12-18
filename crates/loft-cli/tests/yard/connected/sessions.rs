@@ -228,3 +228,28 @@ fn loft_yard_upgrade_sends_only_the_totals_files_of_the_branch_the_worktree_is_o
     let child = yard.read("s1", &[])["yardLog"]["key"].clone();
     assert_eq!(sent[0]["record"]["yardLog"], child);
 }
+
+#[test]
+fn loft_yard_upgrade_of_another_branch_s_yard_log_puts_no_entry_for_its_session_files() {
+    let server = YardServer::accepting();
+    let variables = connected(&server.url());
+    let mut yard = Yard::on("feat/parent");
+    yard.write("s1", crate::common::yard::ASK, &[]);
+    yard.reformat("feat/parent", "yardlog/1");
+    let live = yard.live("feat/parent").join("activity");
+    fs::create_dir_all(&live).unwrap();
+    fs::write(live.join("s9.yaml"), "session: s9\n").unwrap();
+    yard.git = Yard::on("feat/child").git;
+    yard.write("s1", crate::common::yard::ASK, &[]);
+    let upgraded = run(&yard, &["upgrade"], &variables);
+    assert_eq!(upgraded.status.code(), Some(0));
+    let root = fs::read_to_string(yard.folder("feat/parent").join("yardlog.yaml")).unwrap();
+    let current = format!("format: {}\n", yardlog::Format::CURRENT);
+    assert!(root.starts_with(&current), "{root}");
+    let sent = entries(&yard);
+    assert!(
+        sent.iter()
+            .all(|entry| entry["record"]["record"] != "session"),
+        "{sent:?}"
+    );
+}
