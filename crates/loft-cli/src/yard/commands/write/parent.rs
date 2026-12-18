@@ -15,22 +15,35 @@ use crate::yard::failure::{self, Failure};
 /// The kind of every refusal this module makes.
 const KIND: &str = "parent";
 
+/// What [`screen`] saw before the branch's lock is taken: whether `--parent` was given, whether
+/// Yard Log was open, and the parent it found.
+pub(super) struct Screened {
+    named: bool,
+    held_open: bool,
+    found: Option<Parent>,
+}
+
 /// The parent the write records as it opens Yard Log, where `--parent` names one; refuses the
 /// write where `--parent` names a branch whose Yard Log is not found, cannot be read, is newer,
 /// closed or holds no such stage, or where the batch adds the parent's stage that opened the
-/// wave. Whether Yard Log is open is settled under the branch's lock, by [`under_lock`].
+/// wave. What the lock finds is settled by [`Screened::under_lock`].
 pub(super) fn screen(
     branch: &Branch,
     held: &Held,
     named: Option<&ParentArg>,
     inputs: &[Input],
-) -> Result<Option<Parent>, Failure> {
+) -> Result<Screened, Failure> {
     let refuse = |message: String| branch.refused(held, vec![failure::error(KIND, &message)]);
     let log = log_of(held);
+    let screened = |found| Screened {
+        named: named.is_some(),
+        held_open: log.is_some(),
+        found,
+    };
     let added = added_stages(log, inputs);
     if let Some(named) = named {
         if log.is_some() {
-            return Ok(None);
+            return Ok(screened(None));
         }
         if added.contains(&&named.stage) {
             return Err(refuse(belongs(&named.stage, &named.branch)));
@@ -65,32 +78,39 @@ pub(super) fn screen(
                 named.branch, named.stage
             )));
         };
-        return Ok(Some(Parent {
+        return Ok(screened(Some(Parent {
             key: parent.key,
             opened_by: stage.key,
-        }));
+        })));
     }
-    // The parent is looked for only where the batch adds a stage to a wave's Yard Log.
-    let Some((log, link)) = log.and_then(|log| Some((log, log.root.parent?))) else {
-        return Ok(None);
-    };
+    match log.and_then(|log| parent_stage_added(branch, log, inputs)) {
+        Some(message) => Err(refuse(message)),
+        None => Ok(screened(None)),
+    }
+}
+
+/// Why `inputs` may not be written to `log`, where it is a wave's Yard Log and they add the
+/// parent's stage that opened it; none where they add no stage, or the parent's Yard Log is not
+/// found or cannot be read.
+fn parent_stage_added(branch: &Branch, log: &YardLog, inputs: &[Input]) -> Option<String> {
+    let link = log.root.parent?;
+    let added = added_stages(Some(log), inputs);
+    // The parent is looked for only where the batch adds a stage.
     if added.is_empty() {
-        return Ok(None);
+        return None;
     }
     let base = &log.root.base;
-    // A parent's Yard Log that cannot be read is taken as not found.
-    let opened_by = branch
+    let stage = branch
         .store
         .parent_root(&branch.git, base)
         .ok()
         .flatten()
         .and_then(Result::ok)
-        .filter(|parent| parent.key == link.key)
-        .and_then(|parent| parent.stages.into_iter().find(|e| e.key == link.opened_by));
-    match opened_by {
-        Some(stage) if added.contains(&&stage.id) => Err(refuse(belongs(&stage.id, base))),
-        _ => Ok(None),
-    }
+        .filter(|parent| parent.key == link.key)?
+        .stages
+        .into_iter()
+        .find(|e| e.key == link.opened_by)?;
+    added.contains(&&stage.id).then(|| belongs(&stage.id, base))
 }
 
 /// Where a write given `--parent` stands once the branch's lock is taken.
@@ -104,6 +124,12 @@ enum Opening {
     Gone,
 }
 
+/// The Yard Log the lock finds whose parent's stage [`screen`] could not check: one another write
+/// opened with a parent after this write found none.
+fn unchecked(held_open: bool, current: Option<&YardLog>) -> Option<&YardLog> {
+    current.filter(|log| !held_open && log.root.parent.is_some())
+}
+
 fn opening(current: Option<&YardLog>, parent: Option<&Parent>) -> Opening {
     match (current, parent) {
         (Some(open), _) => Opening::Open(open.root.revision),
@@ -112,34 +138,49 @@ fn opening(current: Option<&YardLog>, parent: Option<&Parent>) -> Opening {
     }
 }
 
-/// Refuses, under the branch's lock, a write given `--parent` where Yard Log is open as it is
-/// applied, or was open as it began and is gone since; `parent` is what [`screen`] found.
-pub(super) fn under_lock(
-    branch: &Branch,
-    named: Option<&ParentArg>,
-    current: Option<&YardLog>,
-    parent: Option<&Parent>,
-) -> Result<(), Failure> {
-    let name = branch.store.branch();
-    let (revision, message) = match (named, opening(current, parent)) {
-        (None, _) | (Some(_), Opening::Opens) => return Ok(()),
-        (Some(_), Opening::Open(revision)) => (
-            revision,
-            format!(
-                "Yard Log of `{name}` is already open: `--parent` names a wave's parent only as the write opens its Yard Log"
+impl Screened {
+    /// The parent the write records as it opens Yard Log.
+    pub(super) const fn parent(&self) -> Option<Parent> {
+        self.found
+    }
+
+    /// Refuses, under the branch's lock, a write given `--parent` where Yard Log is open as it
+    /// is applied, or was open as it began and is gone since, and a write that adds the parent's
+    /// stage to a wave's Yard Log another write opened after [`screen`] looked.
+    pub(super) fn under_lock(
+        &self,
+        branch: &Branch,
+        inputs: &[Input],
+        current: Option<&YardLog>,
+    ) -> Result<(), Failure> {
+        let name = branch.store.branch();
+        let (revision, message) = match (self.named, opening(current, self.found.as_ref())) {
+            (false, _) => match unchecked(self.held_open, current) {
+                Some(log) => match parent_stage_added(branch, log, inputs) {
+                    Some(message) => (log.root.revision, message),
+                    None => return Ok(()),
+                },
+                None => return Ok(()),
+            },
+            (true, Opening::Opens) => return Ok(()),
+            (true, Opening::Open(revision)) => (
+                revision,
+                format!(
+                    "Yard Log of `{name}` is already open: `--parent` names a wave's parent only as the write opens its Yard Log"
+                ),
             ),
-        ),
-        (Some(_), Opening::Gone) => (
-            0,
-            format!(
-                "Yard Log of `{name}` was open as this write began and is gone since: write again"
+            (true, Opening::Gone) => (
+                0,
+                format!(
+                    "Yard Log of `{name}` was open as this write began and is gone since: write again"
+                ),
             ),
-        ),
-    };
-    Err(Failure::Refused {
-        fields: branch.fields(revision),
-        errors: vec![failure::error(KIND, &message)],
-    })
+        };
+        Err(Failure::Refused {
+            fields: branch.fields(revision),
+            errors: vec![failure::error(KIND, &message)],
+        })
+    }
 }
 
 /// The ids of the stages `inputs` add that `current` does not hold.
@@ -163,7 +204,7 @@ mod tests {
     use yardlog::log::Parent;
     use yardlog::{Agent, Key, StageKey, Time, YardLog, YardLogKey};
 
-    use super::{Opening, opening};
+    use super::{Opening, opening, unchecked};
 
     fn parent() -> Parent {
         Parent {
@@ -181,5 +222,17 @@ mod tests {
         assert_eq!(opening(Some(&open), Some(&found)), Opening::Open(0));
         assert_eq!(opening(Some(&open), None), Opening::Open(0));
         assert_eq!(opening(None, None), Opening::Gone);
+    }
+
+    #[test]
+    fn the_lock_checks_again_a_wave_s_yard_log_another_write_opened_after_the_screen_looked() {
+        let at = Time::from_unix_seconds(0).unwrap();
+        let plain = YardLog::open("feat/w4", "feat/product", at, Agent::main("s1"));
+        let mut wave = plain.clone();
+        wave.root.parent = Some(parent());
+        assert_eq!(unchecked(false, Some(&wave)), Some(&wave));
+        assert_eq!(unchecked(true, Some(&wave)), None);
+        assert_eq!(unchecked(false, Some(&plain)), None);
+        assert_eq!(unchecked(false, None), None);
     }
 }

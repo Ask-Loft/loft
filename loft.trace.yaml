@@ -35231,6 +35231,8 @@ links:
       - file: "crates/loft-cli/tests/yard/agents/nested.rs"
         name: "a_write_in_a_wave_that_adds_the_parent_s_stage_is_refused_and_another_stage_is_written"
         body: 0f818c5a5fcf4a6a54f66193966a99224a152984d2c54b372a08f52bded3ca2b
+      - file: "crates/loft-cli/src/yard/commands/write/parent.rs"
+        name: "the_lock_checks_again_a_wave_s_yard_log_another_write_opened_after_the_screen_looked"
   - node: 01a28946-8d6c-7209-8e65-cea5631255e3
     reviewed: c9958ad359bfd4075d60f202385d9c1cd812468a022ccb2415405f1a236622aa
     tests:

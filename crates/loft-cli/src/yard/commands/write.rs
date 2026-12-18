@@ -14,7 +14,7 @@ use yardlog::{Agent, Format, Time, YardLog, query};
 use yardlog_store::Held;
 
 use crate::finish::Finished;
-use crate::yard::args::{DEFAULT_BASE, WriteArgs};
+use crate::yard::args::{DEFAULT_BASE, ParentArg, WriteArgs};
 use crate::yard::branch::{Branch, Unapplied, log_of, revision_of};
 use crate::yard::caller::Caller;
 use crate::yard::failure::{self, Failure};
@@ -70,7 +70,7 @@ fn attempt(dir: &Path, args: WriteArgs) -> Result<Value, Failure> {
         Err(faults) => return Err(branch.refused(&held, faults.iter().map(fault).collect())),
     };
     branch.refuse_if_merged(&held)?;
-    let parent = parent::screen(&branch, &held, args.parent.as_ref(), &inputs)?;
+    let screened = parent::screen(&branch, &held, args.parent.as_ref(), &inputs)?;
     let judged = guard::screen(&branch, &held, &agent, (&inputs, args.send), at)?;
     let context = Context {
         at,
@@ -82,13 +82,11 @@ fn attempt(dir: &Path, args: WriteArgs) -> Result<Value, Failure> {
     // The views compare with the base branch Yard Log records, or the one this write opens it on.
     let base = match log_of(&held) {
         Some(log) => log.root.base.clone(),
-        // A wave's base branch is its parent's, however its branch was cut.
         None => opening_base(
             &branch,
             dir,
-            args.base
-                .as_deref()
-                .or(args.parent.as_ref().map(|named| named.branch.as_str())),
+            args.base.as_deref(),
+            args.parent.as_ref(),
             args.default_base.as_deref(),
         )?,
     };
@@ -107,16 +105,12 @@ fn attempt(dir: &Path, args: WriteArgs) -> Result<Value, Failure> {
         })
         .collect();
     let applied = branch.update(|current| {
-        parent::under_lock(
-            &branch,
-            args.parent.as_ref(),
-            current.as_ref(),
-            parent.as_ref(),
-        )
-        .map_err(Unapplied::Failed)?;
+        screened
+            .under_lock(&branch, &inputs, current.as_ref())
+            .map_err(Unapplied::Failed)?;
         apply(
             current,
-            (&branch_name, &base, parent),
+            (&branch_name, &base, screened.parent()),
             &inputs,
             context,
             &reports,
@@ -211,14 +205,18 @@ fn activates(current: Option<&YardLog>, inputs: &[Input]) -> bool {
     })
 }
 
-/// The base branch a write records as it opens Yard Log: the one `--base` names; else the local
-/// branch git says this one was cut from; else the one `--default-base` names; else `develop`.
+/// The base branch a write records as it opens Yard Log: the one `--base` names, or the parent's
+/// that `--parent` names; else the local branch git says this one was cut from; else the one
+/// `--default-base` names; else `develop`.
 fn opening_base(
     branch: &Branch,
     dir: &Path,
-    named: Option<&str>,
+    base: Option<&str>,
+    parent: Option<&ParentArg>,
     default: Option<&str>,
 ) -> Result<String, Failure> {
+    // A wave's base branch is its parent's, however its branch was cut.
+    let named = base.or(parent.map(|named| named.branch.as_str()));
     if let Some(named) = named {
         return Ok(named.to_owned());
     }
