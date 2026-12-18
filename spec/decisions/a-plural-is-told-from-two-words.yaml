@@ -5,7 +5,7 @@ context: "`LQ-010` and `SH-011` compare the names and aliases of terms with or w
 state:
   kind: accepted
   selectedOption: 01a289a5-1fdb-75b4-a796-9cd33e156867
-  outcome: "The linter asks of two words whether one is the regular plural of the other. A word of a short published list is no plural, and neither is a one-word name or alias with a capital letter, unless it is an acronym with a lowercase `s`, such as `APIs`. An acronym in capitals that ends in `S` has no plural, so that `CAS` is not found in `cases`. An alias is compared with its own term's name whatever its capitals."
+  outcome: "The linter asks of two words whether one is the regular plural of the other. A word of a short published list is no plural, and neither is a one-word name or alias with a capital letter, unless it is an acronym with a lowercase `s`, such as `APIs`. The capital says nothing between two terms that both hold one, as in a term list in title case, so `Invoice` and `Invoices` are one name. An acronym in capitals that ends in `S` has no plural, so that `CAS` is not found in `cases`. An alias is compared with its own term's name whatever its capitals."
 drivers:
   - key: 01a289a5-1fdb-75b4-a796-9ccf6f0d0217
     kind: local
