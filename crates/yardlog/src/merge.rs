@@ -6,7 +6,7 @@
 use std::collections::HashSet;
 
 use crate::actor::act::Act;
-use crate::codec::{FileError, ROOT, session};
+use crate::codec::{FileError, ROOT, position, session};
 use crate::log::{Arrival, Block, Change, Root, StageFile, Submission};
 
 /// Joins `theirs` into `ours`, this copy, over their common `base` where there is one.
@@ -245,11 +245,28 @@ pub fn take_session_file(
 ) -> Result<Taken, (&'static str, FileError)> {
     let ours = session::last_ended(name, ours).map_err(|error| ("ours", error))?;
     let theirs = session::last_ended(name, theirs).map_err(|error| ("theirs", error))?;
-    Ok(if theirs > ours {
+    Ok(later(&ours, &theirs))
+}
+
+/// Takes one of two copies of the branch's position, `git.yaml`: `theirs` where it was saved
+/// later, else `ours`.
+///
+/// # Errors
+///
+/// A copy does not read, or names a format other than the one this `loft` writes.
+pub fn take_position_file(ours: &[u8], theirs: &[u8]) -> Result<Taken, (&'static str, FileError)> {
+    let ours = position::saved_at(ours).map_err(|error| ("ours", error))?;
+    let theirs = position::saved_at(theirs).map_err(|error| ("theirs", error))?;
+    Ok(later(&ours, &theirs))
+}
+
+/// `theirs` where it is the later, else `ours`: of two of one time, this copy.
+fn later<T: Ord>(ours: &T, theirs: &T) -> Taken {
+    if theirs > ours {
         Taken::Theirs
     } else {
         Taken::Ours
-    })
+    }
 }
 
 /// Merges two copies of one file of Yard Log, named as in its folder, over their base, and

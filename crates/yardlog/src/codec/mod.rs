@@ -6,6 +6,7 @@
 mod acts;
 mod bodies;
 mod partial;
+pub mod position;
 mod reader;
 mod root;
 pub mod session;

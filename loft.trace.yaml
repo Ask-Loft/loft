@@ -32235,6 +32235,27 @@ links:
       - file: "crates/yardlog/tests/merge/session_files.rs"
         name: "of_two_copies_whose_last_events_ended_at_one_time_this_copy_is_taken"
         body: ca23044083cc60d060a5ed98a209ad6d65ddb3df990e4b881f76ad6a3c2e0911
+  - node: 01a27faa-6a6f-7318-bcf5-2eff632e78a2
+    reviewed: d67c75ae40391c96f33828e69c862dbe3dba516914fc26fe6df6f52e81c9e0ab
+    tests:
+      - file: "crates/yardlog/tests/merge/position_files.rs"
+        name: "the_copy_saved_later_is_taken"
+        body: b3a10431663d9326b49dfc6b4e32b5fc2802cd726a3fa56c720a0491717de3bf
+      - file: "crates/yardlog/tests/merge/position_files.rs"
+        name: "of_two_copies_saved_at_one_time_this_copy_is_taken"
+        body: 546b59025224ef3b1bf144c9821ec87afc0ec76f0498e1951ae17fef216bc7c9
+  - node: 01a27faa-6a6f-7318-bcf5-2f00556e672c
+    reviewed: fec2ae73716eade2af2ed68dc672a135d0b8dab959cd20e56e3ba38c0f9473a6
+    tests:
+      - file: "crates/yardlog/tests/merge/position_files.rs"
+        name: "the_copy_saved_later_is_taken"
+        body: b3a10431663d9326b49dfc6b4e32b5fc2802cd726a3fa56c720a0491717de3bf
+  - node: 01a27faa-6a6f-7318-bcf5-2f01ebf3513a
+    reviewed: bd39c71d3ac24b63e4661cd9f7bafb86a55270d3f86c17a6a320e38b460c33fe
+    tests:
+      - file: "crates/yardlog/tests/merge/position_files.rs"
+        name: "of_two_copies_saved_at_one_time_this_copy_is_taken"
+        body: 546b59025224ef3b1bf144c9821ec87afc0ec76f0498e1951ae17fef216bc7c9
   - node: 01a1646f-546d-7042-befd-ebafc6010906
     reviewed: dbc04b872804e41e9fbba89275da1d265b485223c40b5d422c19a480cd146cdc
     tests:
@@ -32244,6 +32265,9 @@ links:
       - file: "crates/yardlog/tests/merge/mod.rs"
         name: "a_copy_that_does_not_read_as_yardlog_fails_the_merge_naming_it"
         body: 0abfa9a288aaca3801d827fdf00ed2aa87e137732322045d96f774d8b8c2207f
+      - file: "crates/yardlog/tests/merge/position_files.rs"
+        name: "a_copy_that_does_not_read_fails_the_merge_naming_it"
+        body: 373eb2e536b002792f682eb9ee09d1d4a52ff90f6d4b63afff11d0eb81812902
   - node: 01a1646f-546d-7042-befd-ebb0804ba272
     reviewed: ad65862899318e099892a6fc190a490402205d0066093bc1f8ebbefae7237ca9
     tests:
@@ -32613,6 +32637,12 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/activity/timeline.test.js"
         name: "Yard Log that does not read shows its errors, with their files and lines, in place of its stages"
         body: 0e459a00af8a884ee4827ed030a20c234ef356bde5c683a41dbf8f263c175b7c
+  - node: 01a27faa-6a6f-7318-bcf5-2efaeaeba146
+    reviewed: fbdc38dc8d45039c7dded6afb15b72f621e44bda4a9bff5b7422723763c3812d
+    tests:
+      - file: "crates/yardlog/tests/position.rs"
+        name: "the_file_holds_only_the_format_branch_head_base_merge_base_and_time_in_that_order"
+        body: 25104eb6890385840376d5aa6e3a5084653dd8a4bc9809573e9bf5b1ef77dbaa
   - node: 01a1646f-546c-7521-9643-bbc929ff388e
     reviewed: 1289e7644988b8aa477b4088e7606ef0e2abdce0ee3a6728c290e45bbf3707d7
     tests:
@@ -46333,11 +46363,17 @@ links:
         name: "a_record_carries_no_answer_person_submission_root_or_branch_outside_its_version"
         body: 87e92121322940d9d030a7100ce4aa76e4728867b2155251e543403de3d5b4fc
   - node: 01a20dc8-c593-7357-875c-819f28a37c85
-    reviewed: 92d76a52193e70839ed066d066e3c27bee43b7282a210ccd95fbec28c2b10428
+    reviewed: e3e6fe490f3b3ceb49afd58313b12a974f9bc6b8395828434186a8f072d68f80
     tests:
       - file: "crates/yardlog/tests/batch.rs"
         name: "a_record_carries_no_answer_person_submission_root_or_branch_outside_its_version"
         body: 87e92121322940d9d030a7100ce4aa76e4728867b2155251e543403de3d5b4fc
+      - file: "crates/yardlog/tests/session_records.rs"
+        name: "a_session_record_names_no_path_or_branch_outside_its_contents"
+        body: 669ef09fde32c19f0337732ba6216649558da17b34d7afff05d1c62d367b5807
+      - file: "crates/yardlog/tests/position.rs"
+        name: "a_git_record_names_no_path_or_branch_outside_its_contents"
+        body: 9869e64ff6f9b32ab67af56dd3f311d1841dccf9b3f25866771723cce2caed30
   - node: 01a20dc8-c593-7357-875c-81a247c61fa1
     reviewed: 80e22fc8b083e5bb6903113ac0d18d619b388d06b2d720b62152a4dbf3f322ec
     tests:
@@ -48123,6 +48159,36 @@ links:
       - file: "crates/yardlog-store/tests/outbox_sessions.rs"
         name: "a_write_that_leaves_a_session_file_out_for_its_size_puts_its_other_versions_and_is_kept"
         body: 14772fa42ce35d20b47217ef9813a9474f15903c325ba7d8b8cd078ddb2f993e
+  - node: 01a27faa-6a6e-7389-ae81-dcc150852a12
+    reviewed: 8ef53a370e8fdc14b57afaf191584d6ba3e5e047c2fc7f76290bcf89a786a080
+    tests:
+      - file: "crates/yardlog/tests/position.rs"
+        name: "a_record_of_git_yaml_holds_its_kind_its_yard_log_and_the_version_s_key_and_contents"
+        body: e2e1de7199844484b171e0a8910d3ca3d32c9c0ac1300f93230168817c3c70e4
+  - node: 01a27faa-6a6e-7389-ae81-dcc2c78b246c
+    reviewed: f57514d8ac55d59fb8c9b26139e259f61dae9c373e4010dc4ef2dd6b34355e3c
+    tests:
+      - file: "crates/yardlog/tests/position.rs"
+        name: "the_contents_are_the_file_field_for_field_in_the_same_order"
+        body: acd99f8a9878a325a8155c5ad10f1eca4b28b17d2f8469b9010b7b21bc94c2bf
+  - node: 01a27faa-6a6e-7389-ae81-dcc3a8ae68f8
+    reviewed: c338263960094679e3b5c8e99aa7ef6a2838f0146e590562e851c0ff1488eb6d
+    tests:
+      - file: "crates/yardlog/tests/position.rs"
+        name: "a_merge_base_written_null_is_the_json_null_in_the_contents"
+        body: 8772641359f64339b71d383a20f92d3be9026cb1d536341be22e2ef585d97750
+  - node: 01a27faa-6a6e-7389-ae81-dcc4598ee272
+    reviewed: 13eda50e2f2257869f00f8ce8075a32bfac36f6bd96f8f0c3360d21166aad79f
+    tests:
+      - file: "crates/yardlog/tests/position.rs"
+        name: "writing_a_git_record_changes_no_byte_of_the_file"
+        body: f22103cf790773b9e93f0bbd45e5e5201cd8078e85d543a4ec9214325230206a
+  - node: 01a27faa-6a6e-7389-ae81-dcc58f14ca3c
+    reviewed: 9f97b035f34485ca1289ba31fd83666d0495f4d3c659ea17142775b0ed5b765c
+    tests:
+      - file: "crates/yardlog/tests/position.rs"
+        name: "a_git_record_names_no_path_or_branch_outside_its_contents"
+        body: 9869e64ff6f9b32ab67af56dd3f311d1841dccf9b3f25866771723cce2caed30
   - node: 01a1d600-053c-73ed-b18e-e5a0c1114446
     reviewed: 9053d55a1c2bb4d36c39e44ae7192c5f2555f7b328a282a3c8fa0547644c5b8c
     tests:
