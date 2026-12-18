@@ -7,8 +7,11 @@ use page::Running;
 use std::time::Duration;
 use yardlog_store::home::{Home, HomeFile};
 
-pub(in crate::yard::serve) fn select(home: &Home, args: &ServeArgs) -> Result<Started, Failure> {
-    let mut budget = Budget::new();
+pub(in crate::yard::serve) fn select(
+    home: &Home,
+    args: &ServeArgs,
+    mut budget: Budget,
+) -> Result<Started, Failure> {
     if let Some(ms) = args.remaining_ms {
         budget.0 = budget
             .0
@@ -17,7 +20,7 @@ pub(in crate::yard::serve) fn select(home: &Home, args: &ServeArgs) -> Result<St
     let _guard = budget.acquire(home)?;
     if args.independent.is_none() && args.session.is_none() {
         home.remove(HomeFile::Paused)?;
-    } else if home.read(HomeFile::Paused)?.is_some() {
+    } else if super::paused(home, None)? {
         return Ok(Started::Stopped);
     }
     let history = super::history::History::read(home);
@@ -36,6 +39,7 @@ fn transition(home: &Home, args: &ServeArgs, budget: &Budget) -> Result<Started,
         args.listen.clone()
     };
     let mut previous = None;
+    let mut request = None;
     let mut bound = None;
     loop {
         match page::quiet(home)? {
@@ -67,7 +71,17 @@ fn transition(home: &Home, args: &ServeArgs, budget: &Budget) -> Result<Started,
                     continue;
                 }
                 let replace = args.replace || !discovery::against_ours(&server.version).is_lt();
-                discovery::request_stop(home, replace, &server)?;
+                // Allow a poll, a full graceful drain, and time to bind and verify.
+                if budget.left() < Duration::from_millis(1500) {
+                    return Err(Failure::one(
+                        "stop",
+                        format!(
+                            "Too little time to replace the server on port {} safely. Run `loft yard start` again.",
+                            server.port
+                        ),
+                    ));
+                }
+                request = Some(discovery::request_stop(home, replace, &server)?);
                 previous = Some(server);
             }
             Err(Some(server)) if Some(&server) != previous.as_ref() => {
@@ -79,7 +93,12 @@ fn transition(home: &Home, args: &ServeArgs, budget: &Budget) -> Result<Started,
             }
             Err(_) => {}
         }
-        budget.wait(previous.as_ref())?;
+        if let Err(timeout) = budget.wait(previous.as_ref()) {
+            if let Some(ours) = request {
+                home.remove_stop_request(&ours)?;
+            }
+            return Err(timeout);
+        }
     }
 }
 

@@ -36,7 +36,9 @@ in the worktree to start it and print that branch's address.
 - `loft yard stop` closes live streams and pauses automatic starts. Run `loft yard start` to
   resume. A fresh main session in a tree using Loft also resumes starts, including an
   automated top-level run. A resume, plugin reload, new prompt or subagent does not.
-  Older binaries can ignore the pause.
+  Older binaries can ignore the pause. They can also issue a competing stop while Loft
+  cleans up its own request. If cleanup is interrupted, the older request can be lost.
+  Update all launchers and retry the stop if the page stays up.
 - `loft yard serve` runs in the foreground when it starts a server. Use `--background` to
   detach, `--join` to preserve the listening addresses, or `--replace` for a deliberate
   replacement. An upgrade requests a graceful shutdown. Loft never kills a process holding

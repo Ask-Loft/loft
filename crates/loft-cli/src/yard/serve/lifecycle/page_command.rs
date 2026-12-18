@@ -21,23 +21,14 @@ const SCHEMA: &str = "loft-yard-page/2";
 
 pub fn run(root: &Path, args: &PageArgs) -> Finished {
     let as_json = args.output.json();
-    let mut fields = match document(root, args) {
+    let fields = match document(root, args) {
         Ok(fields) => fields,
         Err(failure) => return failure.finish(SCHEMA, as_json),
     };
     let url = fields["page"]["url"].as_str().map(ToOwned::to_owned);
-    // A page server that runs but does not serve the tree, as where a run may not write the home
-    // to add it, is named by its own port.
-    let running = if url.is_none() {
-        Home::from_env()
-            .and_then(|home| page::running(&home).ok().flatten())
-            .map(|server| server.port)
-    } else {
-        None
-    };
-    if let Some(port) = running {
-        fields["page"]["port"] = json!(port);
-    }
+    let running = fields["page"]["port"]
+        .as_u64()
+        .and_then(|v| u16::try_from(v).ok());
     let outcome = if url.is_some() { "page" } else { "unavailable" };
     if as_json {
         json::print(&json::result(SCHEMA, outcome, fields, Vec::new()));
@@ -60,6 +51,7 @@ fn document(root: &Path, args: &PageArgs) -> Result<Value, Failure> {
     let branch = Branch::locate(&dir, args.beyond.clone())?;
     let mut fields = branch.located();
     let budget = super::Budget::new();
+    let mut attempted = args.beyond.port;
     let reason = match super::ensure(args.beyond.port, false, &budget) {
         Ok(Some(server)) => {
             let home = Home::from_env().ok_or_else(Failure::no_home)?;
@@ -67,6 +59,7 @@ fn document(root: &Path, args: &PageArgs) -> Result<Value, Failure> {
                 .as_u64()
                 .and_then(|n| u16::try_from(n).ok())
                 .unwrap_or(args.beyond.port);
+            attempted = port;
             let request = json!({"tree":fields["tree"]});
             match page::post::deliver(&home, port, "/api/register", &request, budget.left()) {
                 page::post::Delivery::Answered(status, bytes) => {
@@ -75,13 +68,15 @@ fn document(root: &Path, args: &PageArgs) -> Result<Value, Failure> {
                         && (registered["tree"] == fields["tree"]
                             || registered["spelled"] == fields["tree"])
                     {
-                        branch.page()
+                        json!({"available":true,"port":port,"url":page::url(port,branch.tree(),branch.store.branch())})
                     } else {
                         json!({"available":false,"port":port})
                     };
                     return Ok(fields);
                 }
-                _ => "The page server stopped responding. Run `loft yard doctor`.".to_owned(),
+                _ => format!(
+                    "Yard could not register the tree on port {port} in time. Run `loft yard doctor`."
+                ),
             }
         }
         Ok(None) => "Yard was deliberately stopped. Run `loft yard start` to resume.".to_owned(),
@@ -96,7 +91,7 @@ fn document(root: &Path, args: &PageArgs) -> Result<Value, Failure> {
         }
         Err(_) => "Yard could not start. Run `loft yard doctor`.".to_owned(),
     };
-    fields["page"] = json!({"available":false,"port":args.beyond.port});
+    fields["page"] = json!({"available":false,"port":attempted});
     Err(Failure::Partial {
         outcome: "unavailable",
         fields,
@@ -117,7 +112,7 @@ fn words(branch: &str, url: Option<&str>, running: Option<u16>) -> Vec<String> {
              page has no address for it."
         )],
         (None, None) => {
-            vec!["The page server stopped responding. Run `loft yard doctor`.".to_owned()]
+            vec!["Yard could not register the tree in time. Run `loft yard doctor`.".to_owned()]
         }
     }
 }

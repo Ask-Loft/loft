@@ -16,8 +16,19 @@ use crate::yard::home_json;
 pub const STOPPED_AFTER: Duration = Duration::from_secs(60);
 
 /// Records that `session` was heard at `at`.
-pub fn heard(home: &Home, session: &str, at: Time) -> Result<(), Failure> {
-    home_json::set(home, HomeFile::Sessions, session, json!(at.to_string()))?;
+pub fn heard(
+    home: &Home,
+    session: &str,
+    at: Time,
+    deadline: Option<Duration>,
+) -> Result<(), Failure> {
+    home_json::set_before(
+        home,
+        HomeFile::Sessions,
+        session,
+        json!(at.to_string()),
+        deadline,
+    )?;
     Ok(())
 }
 

@@ -44,8 +44,6 @@ pub enum HomeFile {
     Stop,
     /// Deliberate stop, independent of requests to replace a running instance.
     Paused,
-    /// Main sessions whose startup hooks have already run.
-    Startups,
     /// Bounded history of page server attempts.
     History,
 }
@@ -64,7 +62,6 @@ impl HomeFile {
             Self::Token => "token",
             Self::Stop => "stop.json",
             Self::Paused => "paused.json",
-            Self::Startups => "startups.json",
             Self::History => "server-history.json",
         }
     }
@@ -111,6 +108,37 @@ impl Home {
     #[must_use]
     pub fn path(&self, file: HomeFile) -> PathBuf {
         self.dir.join(file.name())
+    }
+
+    /// Record the first observation of a session or the resumption of a particular
+    /// stop generation. Creation is atomic even when another startup is in progress.
+    ///
+    /// # Errors
+    ///
+    /// The record cannot be created.
+    pub fn mark_startup(&self, digest: &[u8; 32]) -> Result<bool, YardStoreError> {
+        let path = self.startup_path(digest);
+        fs::create_dir_all(self.dir.join("startups")).map_err(io_error(&self.dir))?;
+        match fs::File::create_new(&path) {
+            Ok(_) => Ok(true),
+            Err(error) if error.kind() == io::ErrorKind::AlreadyExists => Ok(false),
+            Err(error) => Err(io_error(&path)(error).into()),
+        }
+    }
+
+    /// Whether a session or stop generation was already recorded.
+    #[must_use]
+    pub fn startup_recorded(&self, digest: &[u8; 32]) -> bool {
+        self.startup_path(digest).is_file()
+    }
+
+    fn startup_path(&self, digest: &[u8; 32]) -> PathBuf {
+        use std::fmt::Write as _;
+        let mut name = String::with_capacity(64);
+        for byte in digest {
+            write!(name, "{byte:02x}").expect("string write");
+        }
+        self.dir.join("startups").join(name)
     }
 
     /// A session's event log, `events/<session id>.jsonl`.
@@ -259,7 +287,21 @@ impl Home {
         file: HomeFile,
         change: impl FnOnce(Option<Vec<u8>>) -> Option<Vec<u8>>,
     ) -> Result<(), YardStoreError> {
-        let _locked = lock::lock(&self.dir.join("lock"))?;
+        self.update_with(file, change, |path| Ok(lock::lock(path)?))
+    }
+
+    /// As in [`Self::update`], with the caller's lock wait policy.
+    ///
+    /// # Errors
+    ///
+    /// The caller could not acquire the lock or the file could not be read or written.
+    pub fn update_with<E: From<YardStoreError>>(
+        &self,
+        file: HomeFile,
+        change: impl FnOnce(Option<Vec<u8>>) -> Option<Vec<u8>>,
+        acquire: impl FnOnce(&Path) -> Result<lock::Locked, E>,
+    ) -> Result<(), E> {
+        let _locked = acquire(&self.dir.join("lock"))?;
         if let Some(bytes) = change(self.read(file)?) {
             self.write(file, &bytes)?;
         }

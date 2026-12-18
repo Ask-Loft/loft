@@ -41,8 +41,9 @@ export function keep(box: Outbox, event: Event) {
 function trim(box: Outbox) {
   const over = box.queue.length - MOST
   if (over <= 0) return
-  box.queue.splice(0, over)
-  box.dropped += over
+  for (const event of box.queue.splice(0, over)) {
+    box.dropped += 1 + (typeof event.dropped === 'number' ? event.dropped : 0)
+  }
 }
 
 export async function tokenOf($: EngineInterface, box: Outbox): Promise<string | undefined> {

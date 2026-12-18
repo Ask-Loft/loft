@@ -247,6 +247,7 @@ fn address(port: u16) -> String {
 }
 
 fn start(args: &ServeArgs) -> Result<Started, Failure> {
+    let budget = lifecycle::Budget::new();
     let home = Home::from_env().ok_or_else(Failure::no_home)?;
     if args.port == 0 {
         return Err(Failure::Usage("--port must be between 1 and 65535".into()));
@@ -261,15 +262,16 @@ fn start(args: &ServeArgs) -> Result<Started, Failure> {
             &home,
             &yardlog::actor::identity::session_key(&args.host, session),
             now()?,
+            Some(budget.0),
         )?;
     }
     if let Some(tree) = &args.tree {
-        served::register(&home, tree)?;
+        served::register(&home, tree, Some(budget.0))?;
     }
     if args.background {
-        return lifecycle::launch(&home, args, &lifecycle::Budget::new());
+        return lifecycle::launch(&home, args, &budget);
     }
-    lifecycle::select(&home, args)
+    lifecycle::select(&home, args, budget)
 }
 
 fn serve(

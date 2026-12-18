@@ -32901,6 +32901,9 @@ links:
       - file: "plugins/claude/loft/tests/yard-start.test.ts"
         name: "where loft yard serve reports a page server running on another port, the mod tells that page server the session is live"
         body: 1238d0982e1714debdd5a0a130b9c5b68b5e1443c565ecafade229e62e75421c
+      - file: "crates/loft-cli/tests/yard/page/lifecycle.rs"
+        name: "the_claude_relay_reaches_the_registered_port_even_with_a_stale_setting"
+        body: a715ca1ccb5625b3763b59d6b7a505fe918470616f57f1064f824a791629af34
   - node: 01a18a3a-4833-7539-a772-a6459a7809a7
     reviewed: e54347a1748dfd8d0bdec21c37e295508eaa5c98abdffedc912f2cffed8da5f0
     tests:
@@ -33117,6 +33120,9 @@ links:
       - file: "crates/loft-cli/src/yard/serve/lifecycle/launch.rs"
         name: "a_denied_launch_names_the_port_and_the_external_start_command_without_process_output"
         body: dd3f73fdbd1cbcc2c17d08717e9f92ecdaa631c136dc28c68a4d814d3f3dbf23
+      - file: "crates/loft-cli/src/yard/serve/lifecycle/launch.rs"
+        name: "an_early_exit_without_a_receipt_delays_automatic_retries"
+        body: 4099871c371f1d4278ed32c562179fb21eb456af389cc5d9c706f203e34f26bf
   - node: 01a286f5-dddc-7592-a3bb-7e1a892ad815
     reviewed: 98d7517770378cc490897b669b29d7bc45f649ab5768c8e961bb420f2aa16c41
     tests:
@@ -33177,6 +33183,12 @@ links:
       - file: "crates/loft-cli/tests/yard/serve/recovery.rs"
         name: "a_pending_start_cannot_be_replaced_and_a_stuck_lock_times_out"
         body: 0a3e6e204e9d97b9895edf15c50d4425ed94fffc98f3d96688cdc6d5adcae20e
+      - file: "crates/loft-cli/tests/yard/page/lifecycle.rs"
+        name: "adapter_registration_obeys_the_deadline_while_the_home_is_busy"
+        body: 203885778be017842cb9e7693849437bd890fdd8cfbc492fb8be7e6607c52f15
+      - file: "crates/loft-cli/src/yard/serve/lifecycle/launch.rs"
+        name: "a_late_launch_refuses_to_spawn_without_a_readiness_window"
+        body: d6a2866c8f51892d0adc9a02658ac53144a2eca64a6dcad1a4cc9e0504ea3108
   - node: 01a286de-a1e3-7298-b17a-ce272218465a
     reviewed: 1695689969faeffbdd40855455b3499e9a77ff173ac121f56b1effdfdc47f2af
     tests:
@@ -34401,6 +34413,9 @@ links:
       - file: "crates/loft-cli/tests/yard/serve/recovery.rs"
         name: "a_page_request_starts_the_server_and_a_failed_replacement_preserves_it"
         body: 926344067f409e6498f31f2188c2f1e554e1c4f0ab6b395102d30b07cf8cb374
+      - file: "crates/loft-cli/tests/yard/page/lifecycle.rs"
+        name: "a_late_successor_leaves_the_original_server_running"
+        body: 0be798be9f31f5941aed8b1052f505114b0616437041f67e4c8d7905149a7d75
   - node: 01a2870a-8e00-701d-89ee-98f0b4668e92
     reviewed: 9e909ee0606256025cb9019c7ccf26fea1db8411affe2a41887d793d1588e515
     tests:
@@ -39501,6 +39516,9 @@ links:
       - file: "plugins/claude/loft/tests/events/yard-events.test.ts"
         name: "past 1,000 events kept the oldest is dropped, and the next post says how many were"
         body: c9b03ad7a7f1c0fb9f3d01c3809cc66d6f440db8697ba801d6454087cff8c05f
+      - file: "plugins/claude/loft/tests/events/yard-events.test.ts"
+        name: "an overflow carries forward the count on an evicted retry"
+        body: c98e01082c4fd4c5afad8678968a2ba972874dc233481605a50664e8340b722d
   - node: 01a16a54-ced2-7361-9f2d-5f1bed8103e9
     reviewed: 689cce4d82c418f36b8d6ffec670e7045e86585cbef090c3b19cbdb696698476
     tests:
@@ -44103,6 +44121,9 @@ links:
       - file: "crates/loft-cli/tests/yard/page/mod.rs"
         name: "after_a_deliberate_stop_page_explains_how_to_resume_and_exits_one"
         body: 60b09f0e3d81f854571838488fa1fd5cab829867c4f015f1e447804bbb963291
+      - file: "crates/loft-cli/tests/yard/page/lifecycle.rs"
+        name: "an_unavailable_page_rejects_two_otherwise_valid_errors"
+        body: 88c59625a5a839287a4549fc5eeb6cef707dee53259d3dd1c1c53d9adea4c532
   - node: 01a1d144-b628-7658-b662-a69ef5586fb3
     reviewed: a5257fa667c25bf9eca508a4750d61725eda5367bd52ad6167a9c9c50e427ac7
     tests:
@@ -44121,6 +44142,9 @@ links:
       - file: "crates/loft-cli/tests/yard/page/mod.rs"
         name: "where_a_running_page_server_does_not_serve_the_tree_the_command_names_its_port_and_says_so"
         body: 04e7ccc50a37722c05efbfc7c51fdb819d66eed075ce0870b51e0f6bfe56c229
+      - file: "crates/loft-cli/tests/yard/page/lifecycle.rs"
+        name: "a_registration_timeout_reports_the_verified_port_and_the_step_that_timed_out"
+        body: 71f8c93ca107a3e8378a544e100d943972072d4cd70ec2df437b3c99e9e4a5d9
   - node: 01a286de-a1e3-7298-b17a-cdfb376127ec
     reviewed: 9350eeae72df5b623d9d970c05405925ce25a9e6c2d0e6375b5b9d334e8e14ee
     tests:
@@ -44154,6 +44178,9 @@ links:
       - file: "crates/loft-cli/tests/yard/page/lifecycle.rs"
         name: "the_server_must_be_able_to_register_the_tree_before_page_prints_a_link"
         body: 3220b3fe458acd059bef6e87a227436a68b037e7beacd5876870772c1831971c
+      - file: "crates/loft-cli/tests/yard/page/lifecycle.rs"
+        name: "a_registration_timeout_reports_the_verified_port_and_the_step_that_timed_out"
+        body: 71f8c93ca107a3e8378a544e100d943972072d4cd70ec2df437b3c99e9e4a5d9
   - node: 01a23c06-5aae-7458-92c1-3bf5a5f48d7f
     reviewed: 85704db59be6176b52f6eac64c5c68e84dbd1725f032bc79b39e0ed1f3d65797
     tests:
@@ -44727,6 +44754,9 @@ links:
       - file: "crates/loft-cli/tests/yard/codex/watch.rs"
         name: "only_fresh_main_startup_after_a_deliberate_stop_resumes_automatic_service"
         body: 5e8dc55871b5588adb18e8640b316856898f34f60bde284ab4b170274ccdb28b
+      - file: "crates/loft-cli/tests/yard/page/lifecycle.rs"
+        name: "a_replayed_startup_cannot_undo_a_stop_after_admission_contention"
+        body: e301a75d5de18cff183ec17d7b76ec46df951d77144cd3c080a5dc216d381d2c
   - node: 01a286f5-dddc-7592-a3bb-7e11143eb0b2
     reviewed: e119df61b104d90d4dc1f30fc4351af13f02753662c16aadbb3f0a8a4628fda2
     tests:
@@ -44757,6 +44787,9 @@ links:
       - file: "crates/loft-cli/tests/yard/codex/watch.rs"
         name: "only_fresh_main_startup_after_a_deliberate_stop_resumes_automatic_service"
         body: 5e8dc55871b5588adb18e8640b316856898f34f60bde284ab4b170274ccdb28b
+      - file: "crates/loft-cli/tests/yard/page/lifecycle.rs"
+        name: "the_next_automatic_start_honors_a_fresh_session_even_after_contention"
+        body: 6364b0054404a90b013694058a5ec12b1554c19caaf6ed7162e8ce6982518152
   - node: 01a286f5-dddc-7592-a3bb-7e13989b2755
     reviewed: b1e7d7870aeda1031f6a565bf800278a6d3a670a244d1bee5c8a29578ffc52f2
     tests:

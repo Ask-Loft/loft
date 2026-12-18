@@ -34,7 +34,7 @@ pub struct StartArgs {
     output: Output,
 }
 
-pub(super) struct Budget(Duration);
+pub(super) struct Budget(pub(super) Duration);
 
 impl Budget {
     pub(super) fn new() -> Self {
@@ -188,25 +188,53 @@ impl Startup {
     }
 
     pub fn admit(self, host: &str, session: &str) -> Result<(), Failure> {
-        // Do not queue a fresh session behind network probes or server shutdown.
-        let _guard = Budget(clock().elapsed() + Duration::from_millis(300))
-            .acquire_named(&self.home, "startup.lock")?;
+        use sha2::{Digest as _, Sha256};
         let key = yardlog::actor::identity::session_key(host, session);
-        let mut seen: std::collections::BTreeSet<String> =
-            match self.home.read(HomeFile::Startups)? {
-                None => std::collections::BTreeSet::default(),
-                Some(bytes) => serde_json::from_slice(&bytes)
-                    .map_err(|_| Failure::one("home", "Cannot read Yard startup history."))?,
-            };
-        if seen.insert(key) {
-            self.home
-                .write(HomeFile::Startups, json!(seen).to_string().as_bytes())?;
-            if self.observed.is_some() && self.observed == self.home.read(HomeFile::Paused)? {
+        if !self
+            .home
+            .mark_startup(&Sha256::digest(format!("session:{key}")).into())?
+        {
+            return Ok(());
+        }
+        let Some(observed) = self.observed else {
+            return Ok(());
+        };
+        // A contended startup lock must neither lose this start nor let its replay
+        // resume a later stop. Leave a receipt only for the generation we observed.
+        if let Some(_guard) = lock::try_lock(&self.home.dir().join("startup.lock"))? {
+            if self.home.read(HomeFile::Paused)?.as_deref() == Some(&observed) {
                 self.home.remove(HomeFile::Paused)?;
             }
+        } else {
+            self.home.mark_startup(&resume_key(&observed))?;
         }
         Ok(())
     }
+}
+
+fn resume_key(observed: &[u8]) -> [u8; 32] {
+    use sha2::{Digest as _, Sha256};
+    Sha256::new()
+        .chain_update(b"resume:")
+        .chain_update(observed)
+        .finalize()
+        .into()
+}
+
+// Only remove the pause under the lifecycle lock, which excludes another stop.
+fn paused(home: &Home, budget: Option<&Budget>) -> Result<bool, Failure> {
+    let Some(observed) = home.read(HomeFile::Paused)? else {
+        return Ok(false);
+    };
+    if !home.startup_recorded(&resume_key(&observed)) {
+        return Ok(true);
+    }
+    let _guard = budget.map(|b| b.acquire(home)).transpose()?;
+    if home.read(HomeFile::Paused)?.as_deref() == Some(&observed) {
+        home.remove(HomeFile::Paused)?;
+        return Ok(false);
+    }
+    Ok(home.read(HomeFile::Paused)?.is_some())
 }
 
 fn check_target(server: &page::Running) -> Result<(), Failure> {

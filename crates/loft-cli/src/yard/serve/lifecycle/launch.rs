@@ -3,7 +3,6 @@
 use super::history::History;
 use super::{Budget, Failure, ServeArgs, Started, discovery, page, running};
 use crate::yard::serve::listener;
-#[cfg(any(test, unix))]
 use serde_json::Value;
 use std::process::{Command, Stdio};
 use std::time::Duration;
@@ -14,7 +13,7 @@ pub(in crate::yard::serve) fn launch(
     args: &ServeArgs,
     budget: &Budget,
 ) -> Result<Started, Failure> {
-    if home.read(HomeFile::Paused)?.is_some() {
+    if super::paused(home, Some(budget))? {
         return Ok(Started::Stopped);
     }
     if args.join {
@@ -33,14 +32,14 @@ pub(in crate::yard::serve) fn launch(
     }
     let failure = || launch_failure(args.port);
     let mut command = successor(args).map_err(|_| failure())?;
-    let pending = begin(
+    let report = begin(
         home,
         args.port,
         args.session.is_some(),
         budget,
         &mut command,
     )?;
-    let report = pending.wait(budget).ok_or_else(failure)?;
+
     match report["outcome"].as_str() {
         Some("stopped") => Ok(Started::Stopped),
         Some("serving" | "running") => {
@@ -72,17 +71,39 @@ fn begin(
     automatic: bool,
     budget: &Budget,
     command: &mut Command,
-) -> Result<Pending, Failure> {
-    let _guard = budget.acquire(home)?;
+) -> Result<Value, Failure> {
+    let guard = budget.acquire(home)?;
     let history = History::read(home);
     history.allow(port, automatic)?;
+    if budget.left() < Duration::from_secs(1) {
+        return Err(Failure::one(
+            "port",
+            format!(
+                "Too little time to launch and verify Yard on port {port}. Run `loft yard start` again."
+            ),
+        ));
+    }
+    let before = home.read(HomeFile::History).ok();
     command
         .arg("--remaining-ms")
         .arg(budget.left().as_millis().to_string());
-    Pending::spawn(command).map_err(|_| {
+    let pending = Pending::spawn(command).map_err(|_| {
         history.launch_failed(home, port, automatic);
         launch_failure(port)
-    })
+    })?;
+    drop(guard);
+    if let Some(report) = pending.wait(budget) {
+        return Ok(report);
+    }
+    // A child can exit before it records a result. Do not overwrite another
+    // attempt or wait past the deadline for a successor still in transition.
+    if let Some(_guard) = loft_ports::lock::try_lock(&home.dir().join("lifecycle.lock"))?
+        && home.read(HomeFile::History).ok() == before
+        && home.read(HomeFile::Paused)?.is_none()
+    {
+        History::read(home).launch_failed(home, port, automatic);
+    }
+    Err(launch_failure(port))
 }
 
 #[cfg(windows)]
@@ -181,5 +202,38 @@ mod tests {
         assert!(begin(&home, 7511, true, &Budget::new(), &mut command).is_err());
         assert_eq!(home.read(HomeFile::History).unwrap().unwrap(), history);
         std::fs::remove_dir_all(home.dir()).unwrap();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn an_early_exit_without_a_receipt_delays_automatic_retries() {
+        let home = Home::at(std::env::temp_dir().join(uuid::Uuid::new_v4().to_string()));
+        let mut command = Command::new(std::env::current_exe().unwrap());
+        command
+            .arg("--invalid-option")
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null());
+        let budget = Budget::new();
+        assert!(begin(&home, 7511, true, &budget, &mut command).is_err());
+        let delayed = History::read(&home).delayed();
+        std::fs::remove_dir_all(home.dir()).unwrap();
+        assert!(delayed);
+    }
+
+    #[test]
+    fn a_late_launch_refuses_to_spawn_without_a_readiness_window() {
+        let home = Home::at(std::env::temp_dir().join(uuid::Uuid::new_v4().to_string()));
+        let mut command = Command::new(std::env::current_exe().unwrap());
+        command
+            .arg("--invalid-option")
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null());
+        let mut budget = Budget::new();
+        budget.0 = Duration::ZERO;
+        let result = begin(&home, 7511, true, &budget, &mut command);
+        std::fs::remove_dir_all(home.dir()).unwrap();
+        assert!(
+            matches!(result,Err(Failure::Stopped(stop)) if stop.lines.join(" ").contains("time"))
+        );
     }
 }

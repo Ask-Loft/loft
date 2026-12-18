@@ -97,8 +97,13 @@ fn relay(input: &Input, path: &str) -> Finished {
             // to one second even if the answer has longer to arrive.
             let seconds = if path == "/api/events" { 30 } else { 1 };
             let limit = std::time::Duration::from_secs(seconds);
-            let Delivery::Answered(200, bytes) = deliver(&home, input.port, path, &body, limit)
-            else {
+            let Delivery::Answered(200, bytes) = deliver(
+                &home,
+                crate::yard::page::running(&home).ok()??.port,
+                path,
+                &body,
+                limit,
+            ) else {
                 return None;
             };
             serde_json::from_slice::<Value>(&bytes).ok()

@@ -209,3 +209,166 @@ fn a_stalled_session_admission_cannot_block_a_deliberate_stop_indefinitely() {
     assert_eq!(output.status.code(), Some(1));
     assert!(String::from_utf8_lossy(&output.stdout).contains("startup.lock"));
 }
+
+#[test]
+fn a_late_successor_leaves_the_original_server_running() {
+    let yard = Yard::new();
+    let home = yard.scratch.home().join(".yard");
+    let held = lock::lock(&home.join("server.lock")).unwrap();
+    let port = free_port();
+    let old = json!({"pid":42,"version":VERSION,"instance":"original","port":port});
+    fs::write(home.join("server.json"), old.to_string()).unwrap();
+    let result = yard.run(&[
+        "serve",
+        "--independent",
+        "command",
+        "--remaining-ms",
+        "25",
+        "--replace",
+        "--port",
+        &port.to_string(),
+    ]);
+    assert_eq!(result.status.code(), Some(1));
+    assert!(!home.join("stop.json").exists());
+    assert_eq!(yard.home_file("server.json"), old);
+    drop(held);
+}
+
+#[test]
+fn adapter_registration_obeys_the_deadline_while_the_home_is_busy() {
+    for flag in ["--session", "--tree"] {
+        let mut yard = Yard::new();
+        yard.clock = yard.clock.passing();
+        let home = yard.scratch.home().join(".yard");
+        let held = lock::lock(&home.join("lock")).unwrap();
+        let value = if flag == "--session" {
+            "test"
+        } else {
+            yard.scratch.0.to_str().unwrap()
+        };
+        let mut child = yard.spawn(&[
+            "serve",
+            "--background",
+            flag,
+            value,
+            "--port",
+            &free_port().to_string(),
+        ]);
+        let bounded = within(Duration::from_secs(2), || {
+            child.try_wait().unwrap().is_some()
+        });
+        if !bounded {
+            let _ = child.kill();
+        }
+        drop(held);
+        let output = child.wait_with_output().unwrap();
+        assert!(bounded, "{flag}");
+        assert_eq!(output.status.code(), Some(1));
+        assert!(String::from_utf8_lossy(&output.stdout).contains("lock"));
+        assert!(!home.join("server.json").exists());
+    }
+}
+
+#[test]
+fn a_replayed_startup_cannot_undo_a_stop_after_admission_contention() {
+    let yard = Yard::opted_in();
+    let home = yard.scratch.home().join(".yard");
+    let path = home.join("event.json");
+    let held = lock::lock(&home.join("startup.lock")).unwrap();
+    let input = json!({"session_id":"fixture","cwd":yard.scratch.0,"source":"startup","hook_event_name":"SessionStart"});
+    fs::write(&path, input.to_string()).unwrap();
+    let args = ["claude", "hook", "--input", path.to_str().unwrap()];
+    assert!(yard.run(&args).status.success());
+    drop(held);
+    assert!(yard.run(&["stop"]).status.success());
+    assert!(yard.run(&args).status.success());
+    assert!(home.join("paused.json").exists());
+}
+
+#[test]
+fn the_next_automatic_start_honors_a_fresh_session_even_after_contention() {
+    let yard = Yard::opted_in();
+    let home = yard.scratch.home().join(".yard");
+    assert!(yard.run(&["stop"]).status.success());
+    let path = home.join("event.json");
+    let held = lock::lock(&home.join("startup.lock")).unwrap();
+    let input = json!({"session_id":"new","cwd":yard.scratch.0,"source":"startup","hook_event_name":"SessionStart"});
+    fs::write(&path, input.to_string()).unwrap();
+    assert!(
+        yard.run(&["claude", "hook", "--input", path.to_str().unwrap()])
+            .status
+            .success()
+    );
+    drop(held);
+    let output = yard.run(&[
+        "serve",
+        "--session",
+        "new",
+        "--background",
+        "--port",
+        &free_port().to_string(),
+    ]);
+    assert!(yard.run(&["stop"]).status.success());
+    assert_eq!(document("serve", &output)["outcome"], "running");
+}
+
+#[test]
+fn the_claude_relay_reaches_the_registered_port_even_with_a_stale_setting() {
+    let yard = Yard::new();
+    let server = Served::start(&yard, &[]);
+    let home = yard.scratch.home().join(".yard");
+    let path = home.join("heard.json");
+    fs::write(
+        &path,
+        json!({"session":"relay","host":"claude-code"}).to_string(),
+    )
+    .unwrap();
+    let result = yard.run(&[
+        "claude",
+        "hook",
+        "--post",
+        "/api/heard",
+        "--port",
+        &free_port().to_string(),
+        "--input",
+        path.to_str().unwrap(),
+    ]);
+    assert!(result.status.success());
+    assert!(yard.home_file("sessions.json")["relay"].is_string());
+    assert_eq!(server.get("/api/version").status, 200);
+}
+
+#[test]
+fn a_registration_timeout_reports_the_verified_port_and_the_step_that_timed_out() {
+    let yard = Yard::new();
+    let server = Served::start(&yard, &[]);
+    let held = lock::lock(&yard.scratch.home().join(".yard/lock")).unwrap();
+    let result = yard.run(&["page", "--port", &free_port().to_string()]);
+    drop(held);
+    let doc = document("page", &result);
+    assert_eq!(doc["outcome"], "unavailable");
+    assert_eq!(doc["page"]["port"], server.port);
+    assert!(
+        doc["errors"][0]["message"]
+            .as_str()
+            .unwrap()
+            .contains("register")
+    );
+    assert_eq!(server.get("/api/version").status, 200);
+}
+
+#[test]
+fn an_unavailable_page_rejects_two_otherwise_valid_errors() {
+    let yard = Yard::new();
+    assert!(yard.run(&["stop"]).status.success());
+    let mut doc = document("page", &yard.run(&["page"]));
+    let err = doc["errors"][0].clone();
+    assert!(err["message"].is_string());
+    doc["errors"] = json!([err, err]);
+    let schema = serde_json::from_str(crate::schema_json!("yard-page")).unwrap();
+    assert!(
+        crate::common::schema::violations(&doc, &schema)
+            .iter()
+            .any(|message| message.contains("/errors: more than 1 items"))
+    );
+}

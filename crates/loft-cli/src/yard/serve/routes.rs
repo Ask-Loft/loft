@@ -175,7 +175,7 @@ fn register(server: &Server, body: &[u8]) -> Response {
     let Some(tree) = sent["tree"].as_str() else {
         return Response::refused(400, "tree", "the request names no tree");
     };
-    match served::register(&server.home, std::path::Path::new(tree)) {
+    match served::register(&server.home, std::path::Path::new(tree), None) {
         Ok(registered) => {
             server.changes.fetch_add(1, Ordering::SeqCst);
             let mut answer = json!({ "tree": registered.tree.display().to_string() });
@@ -207,6 +207,7 @@ fn heard(server: &Server, body: &[u8]) -> Response {
             &server.home,
             &yardlog::actor::identity::session_key(host, session),
             at,
+            None,
         )?;
         Ok(at)
     });
