@@ -204,10 +204,10 @@ requirements:
       - key: 01a289a5-1fdc-74be-9ea0-973040bbc51f
         name: "A word of fewer than four characters is no plural, and a word of four characters is one only by an added `s`, so that `goes` is no plural of `go`."
       - key: 01a289a5-1fdc-74be-9ea0-9731f7e7bc33
-        name: "A word of the list of words in `s` that the Format publishes with its golden vectors, such as `news` and `axis`, is no plural."
+        name: "A word of the list of words in `s` that the Format publishes with its golden vectors, such as `news` and `axis`, is no plural in any letter case."
       - key: 01a289a5-1fdc-74be-9ea0-9732bb0c8089
-        name: "A name or alias of one word that holds a capital letter is no plural of a word of the text or of another term's name or alias, such as `Windows` of `window`, unless it is three or more capitals and a lowercase `s`, such as `APIs`."
+        name: "A name or alias of one word that holds a capital letter is no plural of a word of the text or of another term's name or alias, such as `Windows` of `window`, unless it is an acronym in capitals and digits with a lowercase `s`, such as `APIs` and `MP3s`."
       - key: 01a289a5-1fdc-74be-9ea0-97339b70dead
-        name: "An alias of one word that holds a capital letter is compared with its own term's name as one that holds none is, so that `Records` is the plural of `record`."
+        name: "An alias is compared with its own term's name whatever the capitals of either, so that the alias `Records` is the name of the term `record`."
       - key: 01a289b2-101b-7166-b78e-acd2d28519b7
-        name: "A name or alias of one word in capitals that ends in `S` has no plural, such as `CAS`, of which `cases` is none."
+        name: "A name or alias of one word in capitals that ends in `S` has no plural in a text or in another term's name or alias, so that `cases` is none of `CAS`."

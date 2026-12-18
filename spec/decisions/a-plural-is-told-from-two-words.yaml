@@ -5,7 +5,7 @@ context: "`LQ-010` and `SH-011` compare the names and aliases of terms with or w
 state:
   kind: accepted
   selectedOption: 01a289a5-1fdb-75b4-a796-9cd33e156867
-  outcome: "The linter asks of two words whether one is the regular plural of the other. A word of a short published list is no plural, and neither is a one-word name or alias with a capital letter, unless it is an acronym with a lowercase `s`, such as `APIs`. An alias is compared with its own term's name whatever its capitals."
+  outcome: "The linter asks of two words whether one is the regular plural of the other. A word of a short published list is no plural, and neither is a one-word name or alias with a capital letter, unless it is an acronym with a lowercase `s`, such as `APIs`. An acronym in capitals that ends in `S` has no plural, so that `CAS` is not found in `cases`. An alias is compared with its own term's name whatever its capitals."
 drivers:
   - key: 01a289a5-1fdb-75b4-a796-9ccf6f0d0217
     kind: local
@@ -102,6 +102,9 @@ assessments:
     rating: supports
     rationale: "the term list is unchanged"
 consequences:
+  - key: 01a289bc-a4ee-7353-abde-45960cebf012
+    kind: cost
+    statement: "The plural of an acronym in `S`, such as `CMSes`, and of an acronym that spells a listed word with its `s`, such as `PLUs`, is not found."
   - key: 01a289b2-101a-7579-b01f-0157b2d50c9d
     kind: cost
     statement: "The letter case of the text is not read, so the alias `window` is still found where the text names the product `Windows`, and the alias `PR` is not found in `PRs`."
