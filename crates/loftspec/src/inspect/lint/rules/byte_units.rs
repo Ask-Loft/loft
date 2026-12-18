@@ -113,10 +113,9 @@ impl Use {
         }
     }
 
-    /// A Quality Attribute's unit field: a byte unit there is a quantity in it.
+    /// A Quality Attribute's unit field: each byte unit in it, as in `MB/s`, is a quantity.
     fn unit(&mut self, unit: &str) {
-        let unit = unit.trim();
-        if let Some(unit) = DECIMAL.iter().chain(&BINARY).find(|each| **each == unit) {
+        for (_, unit) in units(unit) {
             self.note(unit);
         }
     }

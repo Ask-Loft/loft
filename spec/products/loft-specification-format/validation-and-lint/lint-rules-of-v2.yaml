@@ -309,6 +309,8 @@ requirements:
     criteria:
       - key: 01a21358-4147-72be-a72f-0d0fc0b9991c
         name: "A Quality Attribute whose target's unit is a byte unit states a quantity in that unit."
+      - key: 01a27fa8-0056-7711-adcc-941019e9c89d
+        name: "A Quality Attribute whose target's unit is a rate in a byte unit, such as `MB/s` or `MiB/s`, states a quantity in that byte unit."
   - key: 01a216c4-b982-74c9-aa2c-d6a2636fc1aa
     statement:
       form: ubiquitous

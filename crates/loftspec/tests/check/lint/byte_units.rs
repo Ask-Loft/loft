@@ -128,6 +128,43 @@ fn a_quality_attribute_whose_unit_is_a_byte_unit_states_a_quantity_in_it() {
     assert_eq!(named(&document), one(10, "MB"));
 }
 
+/// The small document with F-1's body `body`, F-1's Quality Attribute, keyed 10, measured in
+/// `feature` and the Component's, keyed 8, in `component`.
+fn with_units(body: &str, feature: &str, component: &str) -> Document {
+    let mut document = with_bodies(body, "Nothing measured.");
+    let features = &mut document.products[0].feature_groups[0].features;
+    feature.clone_into(&mut features[0].quality_attributes[0].target.unit);
+    let components = &mut document.components;
+    component.clone_into(&mut components[0].component.quality_attributes[0].target.unit);
+    document
+}
+
+#[test]
+fn a_quality_attribute_whose_unit_is_a_rate_in_a_byte_unit_states_a_quantity_in_it() {
+    let nothing = "Nothing measured.";
+    for (body, feature, component, element) in [
+        (nothing, "MB/s", "MiB", 10),
+        (nothing, "MB/s", "MiB/s", 10),
+        (nothing, "MiB/s", "MB", 8),
+        ("A page holds 5 MB.", "MiB/s", "s", FEATURE),
+    ] {
+        let document = with_units(body, feature, component);
+        let message = format!("{feature} beside {component} and {body:?}");
+        assert_eq!(named(&document), one(element, "MB"), "{message}");
+    }
+}
+
+#[test]
+fn a_rate_in_a_byte_unit_among_units_of_one_family_yields_no_finding() {
+    for (feature, component) in [("MB/s", "MB"), ("MiB/s", "MiB"), ("MB/s", "s")] {
+        let document = with_units("Nothing measured.", feature, component);
+        assert!(
+            byte_units(&document).is_empty(),
+            "{feature} beside {component}"
+        );
+    }
+}
+
 #[test]
 fn a_quality_attributes_target_and_a_constraints_required_value_are_read() {
     let mut document = beside_binary("Nothing measured.");
