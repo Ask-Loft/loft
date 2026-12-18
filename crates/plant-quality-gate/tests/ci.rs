@@ -1,6 +1,6 @@
 //! The quality gate holds as its steps the commands that CI's jobs `rust`, `architecture`, `page`
-//! and `plugin` run on every branch or for every pull request, apart from those that install a
-//! tool.
+//! and `plugin` run for a pull request, apart from those that install a tool; and CI runs once for
+//! each change, for the events its workflow names.
 
 use std::fs;
 
@@ -45,7 +45,7 @@ fn on_main_only(step: &CiStep) -> bool {
         None | Some(PULL_REQUEST) => false,
         Some(MAIN_ONLY) => true,
         Some(condition) => panic!(
-            "the guard does not know on which branches a step with `if: {condition}` runs: \
+            "the guard does not know for which runs a step with `if: {condition}` runs: \
              teach it, as it knows `{MAIN_ONLY}` and `{PULL_REQUEST}`"
         ),
     }
@@ -87,13 +87,12 @@ fn job_condition(workflow: &str, job: &str) -> Option<String> {
         .map(|condition| condition.trim().to_owned())
 }
 
-/// The commands `job` runs on every branch or for every pull request, apart from those that
-/// install a tool, in order.
+/// The commands `job` runs for a pull request, apart from those that install a tool, in order.
 fn ci_commands(workflow: &str, job: &str) -> Vec<Command> {
     if let Some(condition) = job_condition(workflow, job) {
         panic!(
             "the job `{job}` runs only `if: {condition}`, which the guard does not read: the gate \
-             mirrors jobs that run on every branch"
+             mirrors jobs that run for every pull request"
         );
     }
     let mut commands = Vec::new();
@@ -140,7 +139,7 @@ fn gate_commands(job: &str) -> Vec<Command> {
 }
 
 #[test]
-fn each_command_that_ci_runs_on_every_branch_is_a_step_of_the_quality_gate() {
+fn each_command_that_ci_runs_for_a_pull_request_is_a_step_of_the_quality_gate() {
     let workflow = workflow();
     for job in JOBS {
         let ci = ci_commands(&workflow, job);
@@ -153,7 +152,7 @@ fn each_command_that_ci_runs_on_every_branch_is_a_step_of_the_quality_gate() {
 }
 
 #[test]
-fn each_step_of_the_quality_gate_is_a_command_that_ci_runs_on_every_branch_or_pull_request() {
+fn each_step_of_the_quality_gate_is_a_command_that_ci_runs_for_a_pull_request() {
     let workflow = workflow();
     for step in STEPS {
         assert!(

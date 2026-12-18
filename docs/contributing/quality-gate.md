@@ -7,7 +7,7 @@ page lists its steps, what to install for them and its options.
 ## The steps
 
 From the top directory and in CI's order, the gate runs the commands of CI's `rust`,
-`architecture`, `page` and `plugin` jobs that run on every branch or for every pull request:
+`architecture`, `page` and `plugin` jobs that run for a pull request:
 
 ```sh
 cargo fmt --all -- --check
@@ -37,6 +37,29 @@ with `develop`. Where there is no local `develop` it reads against `origin/devel
 reads against the pull request's base, and `--base` names another. It checks each branch that
 the history merges on its own, so a pull request that brings in many branches is read as those
 branches.
+
+## When CI runs
+
+CI checks each change once, on its pull request. It runs:
+
+- for a pull request, whatever branch it merges into, when it is opened, reopened or pushed to;
+- for a push to `main`, to `develop` or to a [minor line](releasing.md#a-minor-line-beside-develop)
+  `develop-X.Y`;
+- for every tag;
+- when a person starts it by hand.
+
+A push to any other branch starts no run. GitHub starts none either for a pull request that
+conflicts with its base. To run CI on such a branch, or on one without a pull request, start it by
+hand:
+
+```sh
+gh workflow run ci.yml --ref <branch>
+```
+
+The branch must hold a `ci.yml` that can be started by hand, so first merge `develop` into one cut
+before that was added. A run started by hand leaves out the branch check, which needs a pull
+request's base. On `main` alone, CI also verifies the published specification and packages the
+crates. Those steps are not the gate's.
 
 ## What to install
 
