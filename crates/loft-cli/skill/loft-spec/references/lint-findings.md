@@ -246,7 +246,7 @@ nodes; text in code spans and code blocks is not prose. `LQ-001`..`LQ-004` take 
 | `LQ-007` | info, off | A statement stored as text that matches none of the five forms | Write it as slots |
 | `LQ-008` | info | Two names of one kind nearly alike (`minTokens`, `threshold`) | Name each for what distinguishes it |
 | `LQ-009` | hint | Prose that uses a tag's name where neither the node nor a node above it lists the tag; a one-word tag matches its word, a hyphenated one only its hyphenated form | List the tag, or reword |
-| `LQ-010` | warning | An alias of a term from `spec/terms.yaml` in the name, statement or body of any node, in any case and with or without a final plural | Write the term's name; if the alias names another concept, ask the user and make it a term of its own |
+| `LQ-010` | warning | An alias of a term from `spec/terms.yaml` in the name, statement or body of any node, in any case, in the singular or the plural. A one-word alias with a capital, such as `Windows`, is not found as `window`; in lower case, `records` is found as `record` | Write the term's name; if the alias names another concept, ask the user and make it a term of its own |
 
 ```yaml rule=LQ-001 path=spec/products/notes/writing/write-a-note.yaml
 name: "Write a note"

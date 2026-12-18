@@ -209,3 +209,9 @@ definition, aliases}` by name, its aliases sorted) only when the document has a 
 The words a phrase of the term report neither begins nor ends with, one a line, sorted by UTF-8
 bytes. The term report reads every run of one to three words between punctuation, code and
 possessives, and leaves out a run that begins or ends with one of them.
+
+## `words-in-s.txt`
+
+The words that end in `s` and are no plural, though the word without the `s` is a word or a name
+a text may use, such as `news`, one a line, sorted by UTF-8 bytes. `LQ-010` and `SH-011` take none
+of them for the plural of another word.
