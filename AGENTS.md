@@ -379,8 +379,8 @@ The thinking behind the Software Plant is at <https://askloft.ai/vision>.
 - Publish on `main` only, as part of a release (see Releasing).
 - Preserve unrelated worktree changes.
 - Before every commit of code, run `cargo gate` and fix any failure before committing. It runs
-  what CI's `rust`, `architecture`, `page` and `plugin` jobs run on every branch or pull request,
-  in CI's order, and names each step that failed. Its steps, what to install, its options and a
+  what CI's `rust`, `architecture`, `page` and `plugin` jobs run for a pull request, in CI's order,
+  and names each step that failed. Its steps, when CI runs, what to install, its options and a
   macOS setting that speeds the suite are in `docs/contributing/quality-gate.md`.
 - For docs-only work, run only the checks relevant to the changed documents.
 - For a focused loop, `cargo gate --focused` runs only what the branch's changes reach, and

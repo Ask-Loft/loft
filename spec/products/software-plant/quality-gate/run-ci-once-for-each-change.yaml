@@ -1,0 +1,58 @@
+key: 01a28992-a250-72db-9cf2-e11198383362
+slug: run-ci-once-for-each-change
+name: "Run CI once for each change"
+body: "CI checks a change on its pull request, and checks again what reaches a branch that releases come from. A push to a feature branch starts no run of its own, since the pull request's run already checks it. GitHub starts no run for a pull request that conflicts with its base, nor for a branch without one, so a person can start CI on a branch by hand."
+realizes:
+  - 01a28992-a250-72db-9cf2-e110ef5a5fd2
+mentions:
+  - 01a255f9-8e83-77b7-a700-007b6be3e988
+requirements:
+  - key: 01a28992-a250-72db-9cf2-e112df89e933
+    statement:
+      form: event_driven
+      when: "a pull request is opened, reopened or pushed to"
+      system: "the CI workflow"
+      shall: "run its jobs on the pull request."
+    criteria:
+      - key: 01a28992-a250-72db-9cf2-e11349007b02
+        name: "A pull request runs the jobs whatever branch it merges into."
+  - key: 01a28992-a250-72db-9cf2-e11413323f3a
+    statement:
+      form: event_driven
+      when: "a commit is pushed to `main`, to `develop` or to a minor line `develop-X.Y`"
+      system: "the CI workflow"
+      shall: "run its jobs on the commit."
+    criteria:
+      - key: 01a28992-a250-72db-9cf2-e1159adfa58f
+        name: "A push to `main` or to `develop` runs the jobs."
+      - key: 01a28992-a250-72db-9cf2-e116bdcafaa6
+        name: "A push to a line `develop-X.Y` runs the jobs, whatever the number of digits of `X` and `Y`."
+  - key: 01a28992-a250-72db-9cf2-e117aeabc4ca
+    statement:
+      form: event_driven
+      when: "a tag is pushed"
+      system: "the CI workflow"
+      shall: "run its jobs on the tag's commit."
+    criteria:
+      - key: 01a28992-a250-72db-9cf2-e1180f18dd1f
+        name: "A tag runs the jobs whatever its name, one that holds a slash included."
+  - key: 01a28992-a250-72db-9cf2-e11940839d2e
+    statement:
+      form: event_driven
+      when: "a commit is pushed to a branch other than `main`, `develop` and the minor lines"
+      system: "the CI workflow"
+      shall: "start no run for the push."
+    criteria:
+      - key: 01a28992-a250-72db-9cf2-e11a4bcd09f1
+        name: "A push to a feature branch starts no run, whether or not the branch's name holds a slash."
+      - key: 01a28992-a250-72db-9cf2-e11b8303f1b9
+        name: "A push to a branch whose name begins with `develop-` and names no minor line, such as `develop-notes`, starts no run."
+  - key: 01a28992-a250-72db-9cf2-e11c4d2b1d87
+    statement:
+      form: event_driven
+      when: "a person starts CI by hand on a branch"
+      system: "the CI workflow"
+      shall: "run its jobs on the branch's last commit."
+    criteria:
+      - key: 01a28992-a250-72db-9cf2-e11dec59e3ae
+        name: "The workflow can be started by hand, with no input to give."

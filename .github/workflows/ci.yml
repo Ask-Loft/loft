@@ -1,15 +1,21 @@
 name: CI
 
+# A change is checked once, by its pull request's run, so a push to a feature branch starts no run of
+# its own. GitHub starts none for a pull request that conflicts with its base: start that one by
+# hand, as "When CI runs" in docs/contributing/quality-gate.md says.
 on:
   push:
+    branches: [main, develop, "develop-[0-9]+.[0-9]+"]
+    tags: ["**"]
   pull_request:
+  workflow_dispatch:
 
 jobs:
   rust:
     runs-on: ubuntu-latest
     steps:
-      # For a pull request, the whole history, which the branch check reads back to its base; a
-      # push fetches its commit alone, as the step does not run there. The depth that is 0 comes
+      # For a pull request, the whole history, which the branch check reads back to its base; any
+      # other run fetches its commit alone, as the step does not run there. The depth that is 0 comes
       # last: `a && 0 || 1` gives 1 whatever `a` is, since 0 is false.
       - uses: actions/checkout@v7
         with:

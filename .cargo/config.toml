@@ -12,7 +12,7 @@ LOFT_UPDATE_ENDPOINT = "http://127.0.0.1:9"
 # home. An empty value is ignored, so `~/.yard/` of the home each test gives applies.
 LOFT_YARD_HOME = { value = "", force = true }
 
-# `cargo gate` runs the quality gate of the Software Plant: the checks CI runs on every branch, in
-# full or focused on a branch's changes.
+# `cargo gate` runs the quality gate of the Software Plant: the checks CI runs for a pull
+# request, in full or focused on a branch's changes.
 [alias]
 gate = ["run", "--quiet", "--package", "plant-quality-gate", "--"]

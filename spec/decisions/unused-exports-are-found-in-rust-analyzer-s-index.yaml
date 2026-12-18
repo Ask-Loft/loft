@@ -44,7 +44,7 @@ assessments:
   - option: 01a25715-3d66-7481-9907-2bd88dfe9e84
     driver: 01a25715-3d65-715f-863a-1c2538018061
     rating: supports
-    rationale: "CI runs the check on every branch"
+    rationale: "CI runs the check for every pull request"
   - option: 01a25715-3d66-7481-9907-2bd95e63c8a9
     driver: 01a25715-3d65-715f-863a-1c23e9a1b161
     rating: conflicts
