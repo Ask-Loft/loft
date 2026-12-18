@@ -11,3 +11,7 @@ export type ToolCallAnswer = Awaited<ReturnType<Parameters<Hook<'tool.call'>>[2]
 export type ToolCallNext = Parameters<Hook<'tool.call'>>[2]
 /** A `turn.complete` event's input. */
 export type TurnCompleteEvent = Parameters<Hook<'turn.complete'>>[1]
+/** A `turn.start` event's input. */
+export type TurnStartEvent = Parameters<Hook<'turn.start'>>[1]
+/** A `turn.start` hook's `next`. */
+export type TurnStartNext = Parameters<Hook<'turn.start'>>[2]

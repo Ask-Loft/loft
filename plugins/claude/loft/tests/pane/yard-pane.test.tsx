@@ -16,6 +16,21 @@ test('the command /yard-pane is offered once Yard Client is on, and runs while a
   expect(typeof command?.description).toBe('string')
 })
 
+test('where Claude Code refuses the command /yard-pane, Yard Client is on without it', async ($, on) => {
+  const w = world(on)
+  // Claude Code refuses it for as long as the person has a command of that name.
+  w.state.refused.add('yard-pane')
+  await start($)
+  await $.turn.start({ text: 'go', turnId: 't1' })
+  expect(w.state.commands).toEqual([])
+  await $.tool.call({ tool: 'mcp__loft__yard_read' })
+  expect(reads(w)).toHaveLength(1)
+  const beats = w.state.beats.length
+  await w.clock.advance(15000)
+  expect(w.state.beats.length).toBeGreaterThan(beats)
+  expect(yardRuns(w).filter(run => run.startsWith('protocol'))).toHaveLength(1)
+})
+
 test('the command /yard-pane is not offered while Yard Client is off', async ($, on) => {
   const w = world(on, { protocol: 'none' })
   await start($)
