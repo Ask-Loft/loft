@@ -65,6 +65,7 @@ featureGroups:
       - 01a16621-e7bc-7707-b123-216501e46cf7
       - 01a18053-9e08-72a7-ab94-f3ac99efc18e
       - 01a18a50-2ff6-715f-af9c-707de180a6b5
+      - 01a288ff-9939-705b-aa7c-fa57aa794139
   - key: 01a16469-55a3-716f-a42c-3a3a30aba3c5
     slug: upgrades
     name: "Upgrades"

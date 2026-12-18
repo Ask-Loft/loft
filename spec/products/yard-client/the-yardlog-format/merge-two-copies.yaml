@@ -87,6 +87,8 @@ requirements:
     criteria:
       - key: 01a1646f-546d-7042-befd-eba8b9a15607
         name: "The result keeps the earlier opened Yard Log's key."
+      - key: 01a288ff-9939-705b-aa7c-fa74588cd971
+        name: "The result keeps the base branch and the `parent` of the earlier opened Yard Log."
       - key: 01a1646f-546d-7042-befd-eba945a594e1
         name: "The other key is listed among the result's merged keys."
       - key: 01a1646f-546d-7042-befd-ebaac4e90b69

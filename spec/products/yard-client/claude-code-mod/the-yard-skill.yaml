@@ -292,7 +292,13 @@ requirements:
       - key: 01a1a75a-9d00-7185-8c68-c2a7791ae8c7
         name: "The skill says that each wave runs on a branch cut from the parent branch, with a Yard Log of its own."
       - key: 01a1a75a-9d00-7185-8c68-c2a81fc57514
-        name: "The skill says that the parent's Yard Log keeps one stage for each wave, active while the wave runs and done once it is merged."
+        name: "The skill says that the parent's Yard Log keeps one stage for each wave, written `planned`, whose status Yard Client gives from the wave's Yard Log: active while the wave runs and done once it is merged."
+      - key: 01a288ff-9939-705b-aa7c-fa53d9a2c56e
+        name: "The skill says that the write that opens a wave's Yard Log names the parent's stage for that wave, from the parent's plan."
+      - key: 01a288ff-9939-705b-aa7c-fa54ea038467
+        name: "The skill says to write no status of the parent's stage for a wave once the wave's Yard Log is open."
+      - key: 01a288ff-9939-705b-aa7c-fa553b232bb7
+        name: "The skill says to ask the person which stage of the parent a branch is a wave of only where no plan names it, as for a branch cut by hand."
       - key: 01a1a75a-9d00-7185-8c68-c2a9cb945191
         name: "The skill says that a wave closes its Yard Log and merges into the parent branch, and that the parent merges into its own base after the last wave."
   - key: 01a1a75a-9d00-7185-8c68-c2aa84ce8911
