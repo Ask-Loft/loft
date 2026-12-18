@@ -48,15 +48,16 @@ CI checks each change once, on its pull request. It runs:
 - for every tag;
 - when a person starts it by hand.
 
-A push to any other branch starts no run. GitHub starts none either for a pull request that
-conflicts with its base. To run CI on such a branch, or on one without a pull request, start it by
-hand:
+A push to any other branch starts no run of its own: with an open pull request, the pull request's
+run checks it, and without one nothing does. GitHub also starts no run for a pull request that
+conflicts with its base. To run CI on a branch that gets no run, start it by hand:
 
 ```sh
 gh workflow run ci.yml --ref <branch>
 ```
 
-A run started by hand leaves out the branch check, which needs a pull request's base. On `main`
+For a branch in your fork, start it there, with `-R <owner>/<fork>` added and Actions enabled in the
+fork. A run started by hand leaves out the branch check, which needs a pull request's base. On `main`
 alone, CI also verifies the published specification and packages the crates. Those steps are not
 the gate's.
 

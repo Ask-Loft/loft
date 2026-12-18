@@ -125,9 +125,9 @@ or newer; what else each step needs, and how to install it, is in
 whatever is missing.
 On `main`, which carries only published states, CI also runs `loft verify`.
 
-CI runs on your pull request, not on each push to your branch.
-[When CI runs](docs/contributing/quality-gate.md#when-ci-runs) says what else starts it, and how to
-start it by hand for a branch that has no pull request yet.
+CI runs when you open a pull request and on each push to it. A push to a branch without a pull
+request starts no run. [When CI runs](docs/contributing/quality-gate.md#when-ci-runs) says what else
+starts it, and how to start it by hand for such a branch.
 
 Every commit stays green. Open pull requests against `develop`; `main` carries released, published
 states only.
