@@ -39,6 +39,7 @@ pub struct Scenario {
     pub loaded: Vec<String>,
     /// Hook metadata returned for the requested working directory.
     pub hooks: Vec<Value>,
+    pub hook_errors: Vec<Value>,
     pub on_subscribe: Vec<Value>,
     /// Account metadata for the non-refreshing lookup; no real credentials are used.
     pub account: Option<Value>,
@@ -267,7 +268,7 @@ fn reply(scenario: &Scenario, method: &str, id: &Value, params: &Value, shared: 
     let result = match method {
         "thread/loaded/list" => json!({"data":scenario.loaded,"nextCursor":null}),
         "hooks/list" => {
-            json!({"data":[{"cwd":params["cwds"][0],"hooks":scenario.hooks,"errors":[],"warnings":[]}]})
+            json!({"data":[{"cwd":params["cwds"][0],"hooks":scenario.hooks,"errors":scenario.hook_errors,"warnings":[]}]})
         }
         "initialize" => json!({"userAgent":"software-plant"}),
         "account/read" => {

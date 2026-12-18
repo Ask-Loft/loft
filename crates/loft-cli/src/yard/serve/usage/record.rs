@@ -105,7 +105,7 @@ pub fn record(
 /// An old server can be recognized without sending a control token.
 fn answers(home: &Home, running: &Running) -> bool {
     if super::super::discovery::against_ours(&running.version).is_lt() {
-        crate::machine::yard_connection::LocalServer::answers_version(running.port)
+        crate::machine::yard_connection::LocalServer::answers_version(running.port).is_ok()
     } else {
         post::healthy(home, running, Duration::from_secs(1))
     }

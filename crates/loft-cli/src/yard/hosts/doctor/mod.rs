@@ -21,7 +21,7 @@ const SCHEMA: &str = "loft-yard-doctor/1";
 
 #[derive(Args)]
 pub struct DoctorArgs {
-    /// Port to check where no server registration supplies one.
+    /// Next start port to check when no server holds the lock.
     #[arg(long, default_value_t = DEFAULT_PORT)]
     port: u16,
     /// Existing Codex app server to ask for this directory's hook status.
@@ -119,11 +119,11 @@ pub fn run(root: &Path, args: &DoctorArgs) -> Finished {
     let mut report = Report::default();
     report.note("loft", "running", format!("Loft {VERSION}"));
     let cwd = std::path::absolute(root).unwrap_or_else(|_| root.to_owned());
-    hosts::inspect(&mut report, &cwd, codex.as_deref());
+    let data_dirs = hosts::inspect(&mut report, &cwd, codex.as_deref());
     hooks::inspect(&mut report, &cwd, socket.as_deref());
     if let Some(home) = Home::from_env() {
         report.note("home", "selected", home.dir().display().to_string());
-        workers::inspect(&mut report, &home);
+        workers::inspect(&mut report, &home, data_dirs);
         server::inspect(&mut report, &home, args.port);
     } else {
         for name in [

@@ -22,6 +22,16 @@ pub enum ProbeFailure {
     Mismatch,
 }
 
+impl From<io::Error> for ProbeFailure {
+    fn from(error: io::Error) -> Self {
+        match error.kind() {
+            io::ErrorKind::PermissionDenied => Self::Unknown,
+            io::ErrorKind::InvalidData => Self::Mismatch,
+            _ => Self::Unresponsive,
+        }
+    }
+}
+
 pub struct LocalServer {
     stream: LocalStream,
     port: u16,
@@ -30,10 +40,10 @@ pub struct LocalServer {
 }
 
 impl LocalServer {
-    fn connect(port: u16, token: &str, left: Duration) -> Option<Self> {
+    fn connect(port: u16, token: &str, left: Duration) -> Result<Self, ProbeFailure> {
         let until = Instant::now() + left;
-        let stream = local_stream(port, left).ok()?;
-        Some(Self {
+        let stream = local_stream(port, left)?;
+        Ok(Self {
             stream,
             port,
             until,
@@ -41,25 +51,27 @@ impl LocalServer {
         })
     }
 
-    fn fetch(&mut self, path: &str, headers: &str) -> Option<serde_json::Value> {
+    fn fetch(&mut self, path: &str, headers: &str) -> Result<serde_json::Value, ProbeFailure> {
         let request = format!(
             "GET {path} HTTP/1.1\r\nHost: 127.0.0.1:{}\r\n{headers}\r\n\r\n",
             self.port
         );
-        self.send(request.as_bytes()).ok()?;
-        let (status, bytes) = self.receive(4096).ok()?;
+        self.send(request.as_bytes())?;
+        let (status, bytes) = self.receive(4096)?;
         if status != 200 {
-            return None;
+            return Err(ProbeFailure::Mismatch);
         }
-        serde_json::from_slice(&bytes).ok()
+        serde_json::from_slice(&bytes).map_err(|_| ProbeFailure::Mismatch)
     }
 
     /// Legacy servers cannot authenticate. Their public version response is evidence
     /// only for refusing incompatible writes, never permission to post.
-    pub fn answers_version(port: u16) -> bool {
-        Self::connect(port, "", Duration::from_secs(1))
-            .and_then(|mut server| server.fetch("/api/version", "Connection: close"))
-            .is_some_and(|value| value["loft"].is_string() && value["protocol"].is_number())
+    pub fn answers_version(port: u16) -> Result<(), ProbeFailure> {
+        let value = Self::connect(port, "", Duration::from_secs(1))?
+            .fetch("/api/version", "Connection: close")?;
+        (value["loft"].is_string() && value["protocol"].is_number())
+            .then_some(())
+            .ok_or(ProbeFailure::Mismatch)
     }
 
     pub fn verify(
@@ -73,11 +85,9 @@ impl LocalServer {
             return Err(ProbeFailure::Unknown);
         }
         let budget = left.min(Duration::from_secs(1));
-        let mut server = Self::connect(port, token, budget).ok_or(ProbeFailure::Unresponsive)?;
+        let mut server = Self::connect(port, token, budget)?;
         let challenge = uuid::Uuid::new_v4().simple().to_string();
-        let value = server
-            .fetch("/api/health", &format!("Yard-Challenge: {challenge}"))
-            .ok_or(ProbeFailure::Unresponsive)?;
+        let value = server.fetch("/api/health", &format!("Yard-Challenge: {challenge}"))?;
         server.until += left.saturating_sub(budget);
         (value["instance"] == instance
             && value["version"] == version
@@ -179,4 +189,15 @@ fn content_length(headers: &[httparse::Header<'_>], limit: usize) -> io::Result<
         return Err(invalid.into());
     }
     Ok(length)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{ProbeFailure, io};
+
+    #[test]
+    fn permission_denied_is_not_evidence_of_a_stalled_server() {
+        let denied = io::Error::from(io::ErrorKind::PermissionDenied);
+        assert!(matches!(ProbeFailure::from(denied), ProbeFailure::Unknown));
+    }
 }

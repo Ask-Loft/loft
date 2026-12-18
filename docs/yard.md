@@ -79,6 +79,9 @@ evidence or a disabled hook alone is normal.
 
 - **Stopped** means someone paused automatic starts. Run `loft yard start` to resume.
   A blocked launch may need that command in a terminal outside the agent host.
+- **Unknown** means doctor lacks evidence. If the agent cannot reach loopback, retry
+  in a terminal outside its sandbox. Doctor lists the last registered port separately
+  from the port a new start would use. Pass `--port PORT` to check a different start port.
 - **Occupied** means another listener is using the requested port. Pick a free port
   with `loft yard start --port PORT`. For a stuck server, check the selected home and
   recorded version before retrying. Never terminate a process based on its port alone.
@@ -91,7 +94,12 @@ A skipped hook cannot report its own absence. Doctor asks an existing local Code
 server for the hook inventory without opening a thread. You can point it at that server
 with `--app-server-socket /absolute/path`. If it cannot get an answer within two seconds,
 approval is unknown. Check `/hooks` directly. A missing worker alone cannot explain why a
-hook did not run. Managed settings may restrict Claude Code hooks independently.
+hook did not run. Doctor checks the Yard home, known Loft plugin data directories and
+the current `PLUGIN_DATA` directory. A terminal may lack a worker’s custom location.
+
+Doctor checks Claude Code project settings and local [managed settings files](https://code.claude.com/docs/en/managed-settings).
+Check the effective policy in Claude Code if your organization also manages settings
+remotely. Verify a custom `loftCommand` separately. Doctor never runs that setting.
 
 After recovery, run `loft yard page` again in the original worktree and use the address
 it prints. A pending question keeps its original submission. Reconnect to it instead of

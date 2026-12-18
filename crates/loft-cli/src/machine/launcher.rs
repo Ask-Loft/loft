@@ -7,17 +7,47 @@ use std::path::{Path, PathBuf};
 /// The `loft` the hooks run: the first on the search path without the package runners'
 /// directories, asked through git as git asks a merge driver's launcher.
 pub fn inspect(root: &Path) -> (Option<PathBuf>, Result<Option<String>, StoreError>) {
+    // A Git alias runs from the repository root. Resolve relative entries once
+    // before either lookup, even when the caller is in a subdirectory.
     let path = hooks_path(&env::var_os("PATH").unwrap_or_default());
-    let executable = env::split_paths(&path)
-        .map(|p| {
-            root.join(p)
-                .join(format!("loft{}", env::consts::EXE_SUFFIX))
-        })
-        .find(|p| executable(p));
+    let cwd = std::path::absolute(root).unwrap_or_else(|_| root.to_owned());
+    let path = env::join_paths(env::split_paths(&path).map(|p| cwd.join(p))).unwrap_or(path);
+    let executable = locate(&path);
     (
         executable,
         GitCommand::on_search_path(path).launcher_version(root, "loft"),
     )
+}
+
+fn locate(path: &OsStr) -> Option<PathBuf> {
+    for dir in env::split_paths(path) {
+        // Git's shell and Windows can resolve different npm shims. Do not
+        // attribute a shim's answer to a later binary on the search path.
+        #[cfg(windows)]
+        if ["loft", "loft.cmd", "loft.bat", "loft.com"]
+            .iter()
+            .any(|name| dir.join(name).is_file())
+        {
+            return None;
+        }
+        let candidate = dir.join(format!("loft{}", env::consts::EXE_SUFFIX));
+        if executable(&candidate) {
+            return Some(candidate);
+        }
+    }
+    None
+}
+
+pub fn cargo_fallback() -> bool {
+    env::var_os("CARGO_HOME")
+        .filter(|s| !s.is_empty())
+        .map(PathBuf::from)
+        .or_else(|| env::home_dir().map(|p| p.join(".cargo")))
+        .is_some_and(|p| {
+            ["loft", "loft.exe"]
+                .iter()
+                .any(|name| executable(&p.join("bin").join(name)))
+        })
 }
 
 fn executable(path: &Path) -> bool {

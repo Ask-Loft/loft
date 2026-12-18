@@ -2,25 +2,41 @@
 use super::Report;
 use crate::yard::{now, page::sessions, session::codex_files};
 use loft_ports::lock;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::io::ErrorKind;
+use std::path::{Path, PathBuf};
 use yardlog::actor::identity::SessionKey;
 use yardlog_store::home::{Home, HomeFile};
 
-pub(super) fn inspect(report: &mut Report, home: &Home) {
-    match count() {
-        Some(0) => report.note(
+pub(super) fn inspect(report: &mut Report, home: &Home, mut roots: BTreeSet<PathBuf>) {
+    roots.insert(home.dir().join("codex"));
+    let selected = codex_files::session_dir("");
+    let mut incomplete = selected.is_err();
+    roots.extend(selected);
+    let mut held = 0;
+    for root in roots {
+        if let Some(count) = count(&root) {
+            held += count;
+        } else {
+            incomplete = true;
+        }
+    }
+    if incomplete {
+        report.unknown("worker-locations");
+    }
+    match held {
+        0 if incomplete => report.unknown("codex-workers"),
+        0 => report.note(
             "codex-workers",
             "idle",
-            "No held worker lock. This alone cannot tell whether a hook ran.",
+            "No held worker lock in the selected home or known plugin directories. Other PLUGIN_DATA locations may be unavailable.",
         ),
-        Some(n) => report.note(
+        n => report.note(
             "codex-workers",
             "running",
-            format!("{n} held worker locks."),
+            format!("{n} held worker locks across the selected home and known plugin directories."),
         ),
-        None => report.unknown("codex-workers"),
     }
     let bytes = home.read(HomeFile::Sessions);
     let records = match bytes {
@@ -68,8 +84,7 @@ pub(super) fn inspect(report: &mut Report, home: &Home) {
     }
 }
 
-fn count() -> Option<usize> {
-    let root = codex_files::session_dir("").ok()?;
+fn count(root: &Path) -> Option<usize> {
     let entries = match fs::read_dir(root) {
         Ok(entries) => entries,
         Err(e) if e.kind() == ErrorKind::NotFound => return Some(0),

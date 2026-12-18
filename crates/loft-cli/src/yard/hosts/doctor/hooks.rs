@@ -79,7 +79,7 @@ impl Counts {
 
 pub(super) fn inspect(report: &mut Report, root: &Path, path: Option<&Path>) {
     let inventory = path.and_then(|path| Connection::hooks(path, root).ok());
-    let Some(hooks) = inventory.as_ref().and_then(|v| for_directory(v, root)) else {
+    let Some((hooks, complete)) = inventory.as_ref().and_then(|v| for_directory(v, root)) else {
         report.note(
             "codex-hooks",
             "unknown",
@@ -95,7 +95,16 @@ pub(super) fn inspect(report: &mut Report, root: &Path, path: Option<&Path>) {
             groups.entry(source).or_default().observe(hook);
         }
     }
-    if groups.is_empty() {
+    if !complete {
+        report.note(
+            "codex-inventory",
+            "unknown",
+            "Codex returned a partial hook list. Inspect /hooks for missing entries.",
+        );
+    }
+    if groups.is_empty() && !complete {
+        report.unknown("codex-hooks");
+    } else if groups.is_empty() {
         report.note(
             "codex-hooks",
             "missing",
@@ -107,14 +116,12 @@ pub(super) fn inspect(report: &mut Report, root: &Path, path: Option<&Path>) {
     }
 }
 
-fn for_directory<'a>(value: &'a Value, root: &Path) -> Option<&'a [Value]> {
+fn for_directory<'a>(value: &'a Value, root: &Path) -> Option<(&'a [Value], bool)> {
     let row = value["data"].as_array()?.iter().find(|row| {
         row["cwd"]
             .as_str()
             .is_some_and(|cwd| Path::new(cwd) == root)
     })?;
-    if !row["errors"].as_array()?.is_empty() {
-        return None;
-    }
-    Some(row["hooks"].as_array()?)
+    let complete = row["errors"].as_array().is_some_and(Vec::is_empty);
+    Some((row["hooks"].as_array()?, complete))
 }

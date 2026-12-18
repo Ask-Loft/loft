@@ -73,6 +73,7 @@ impl Connection {
     /// Hook approval does not depend on a loaded thread or a working hook.
     pub fn hooks(path: &Path, cwd: &Path) -> Result<Value> {
         let deadline = after(Duration::from_secs(2));
+        let cwd = cwd.to_str().ok_or(FAILURE)?;
         Self::initialize(path, "", deadline)?.call("hooks/list", &json!({"cwds":[cwd]}), deadline)
     }
 
