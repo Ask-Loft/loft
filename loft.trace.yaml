@@ -26401,7 +26401,7 @@ links:
         name: "the_simulator_answers_each_scenario_as_the_contract_requires"
         body: 666c2c7cff34fc55989bdf1871db5991cfec46cf2c4e6a94980a8aa404a50485
   - node: 01a21406-1006-7412-b332-118c4411a2ca
-    reviewed: beadbc79c55ed720fffb10422f1d37cae41218cff434e97915ec71e6ea04d33e
+    reviewed: f64643e045f7d5cb31d069854f733bcf4a32df0a72b1a80a119618b56e74f4d9
     tests:
       - file: "crates/loft-cli/tests/yard/connected/server_contract.rs"
         name: "the_simulator_answers_each_scenario_as_the_contract_requires"
@@ -26434,7 +26434,7 @@ links:
         name: "the_simulator_answers_each_scenario_as_the_contract_requires"
         body: 666c2c7cff34fc55989bdf1871db5991cfec46cf2c4e6a94980a8aa404a50485
   - node: 01a2881a-cd93-73d3-94ff-06d5ef916264
-    reviewed: 15dbe377be663646aa66ca90c3d01bd67397ca1582d2161a4db635d49478e1e3
+    reviewed: 1a9a0af59bf7292b94399f18ff69f8d89074d78585e8e4ad2dd225bbdf9f5393
     tests:
       - file: "crates/loft-cli/tests/yard/connected/server_scenarios.rs"
         name: "a_version_of_a_session_file_the_simulator_does_not_know_is_put_off_and_not_stored"
