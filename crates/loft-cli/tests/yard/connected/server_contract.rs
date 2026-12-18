@@ -227,14 +227,17 @@ fn keeps_the_first_contents(target: &Target) -> (u16, Vec<String>, Vec<String>) 
 }
 
 /// The status and outcomes of a batch of a version, then one that lacks a field of its kind, a
-/// version of a session file of a kind it does not send, and a record of a kind Yard Server does
-/// not know.
+/// version of a session file whose `kind` is not text, one of a file Yard Server does not know,
+/// and a record of a kind Yard Server does not know.
 fn answers_a_record_by_its_kind(target: &Target) -> (u16, Vec<String>) {
     let batch = fresh(1);
     let mut records = batch["records"].as_array().unwrap().clone();
     let mut lacking = record(&Key::mint().to_string(), &Key::mint().to_string(), "a");
     lacking.as_object_mut().unwrap().remove("stage");
     records.push(lacking);
+    let mut malformed = session("activity", &json!({}));
+    malformed["kind"] = json!(7);
+    records.push(malformed);
     records.push(session("consultation", &json!({})));
     records
         .push(json!({ "record": "something-else", "version": { "key": Key::mint().to_string() } }));
@@ -334,6 +337,7 @@ fn required() -> Vec<(&'static str, Value)> {
                     "stored",
                     "refused invalid_record",
                     "refused invalid_record",
+                    "later unknown_record",
                     "later unknown_record"
                 ]
             ]),

@@ -347,8 +347,9 @@ fn records(body: &[u8]) -> Option<Vec<Value>> {
     readable.then(|| records.clone())
 }
 
-/// What a record is by its `record`: a version of a block or of a session file that holds the
-/// fields of its kind, one that lacks a field of its kind, or a kind the simulator does not know.
+/// What a record is: a version of a block or of a session file that holds the fields of its kind,
+/// one that lacks a field of its kind or holds one of another type, or one whose `record`, or a
+/// session file's `kind`, names a kind the simulator does not know.
 enum Kind {
     Taken,
     Lacking,
@@ -358,23 +359,23 @@ enum Kind {
 fn kind_of(record: &Value) -> Kind {
     let text = |name: &str| record.get(name).is_some_and(Value::is_string);
     let version = record.get("version").filter(|version| version.is_object());
-    let taken = match record.get("record").and_then(Value::as_str) {
-        Some("version") => {
-            ["stage", "block", "kind", "id"].into_iter().all(text) && version.is_some()
-        }
-        Some("session") => {
-            let kind = record.get("kind").and_then(Value::as_str);
-            text("session")
-                && matches!(kind, Some("activity" | "tokens"))
-                && version.is_some_and(|v| v.get("contents").is_some_and(Value::is_object))
-        }
+    let (whole, known) = match record.get("record").and_then(Value::as_str) {
+        Some("version") => (
+            ["stage", "block", "kind", "id"].into_iter().all(text) && version.is_some(),
+            true,
+        ),
+        Some("session") => (
+            ["session", "kind"].into_iter().all(text)
+                && version.is_some_and(|v| v.get("contents").is_some_and(Value::is_object)),
+            matches!(record["kind"].as_str(), Some("activity" | "tokens")),
+        ),
         Some(_) => return Kind::Unknown,
-        None => false,
+        None => (false, true),
     };
-    if taken && text("yardLog") {
-        Kind::Taken
-    } else {
-        Kind::Lacking
+    match (whole && text("yardLog"), known) {
+        (false, _) => Kind::Lacking,
+        (true, false) => Kind::Unknown,
+        (true, true) => Kind::Taken,
     }
 }
 
