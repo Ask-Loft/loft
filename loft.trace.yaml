@@ -26452,7 +26452,7 @@ links:
         name: "the_steps_run_from_the_top_directory_whatever_directory_the_gate_was_run_from"
         body: 05175b95eb95ae8d1301aa79666e9223d389887a5946d4cd2243454f1509fe16
   - node: 01a255f9-8e83-77b7-a700-0080cf4f2034
-    reviewed: 1b69113948cfe43bdd68c2c0b1897543431eb2cc2fe0b3d99e0af97ffffda010
+    reviewed: 78922e63d4d3c616aef14f9df3a4efa8b2f999b57c6b1bd4cf056ff811e0ca67
     tests:
       - file: "crates/plant-quality-gate/tests/ci.rs"
         name: "each_command_that_ci_runs_on_every_branch_is_a_step_of_the_quality_gate"
@@ -26467,7 +26467,7 @@ links:
         name: "a_command_that_only_begins_with_an_install_s_words_is_not_an_install"
         body: 77087221f21b1e17241c0da3de505b4e6dcf31059d5fe1054098b269b6ac4dfc
   - node: 01a255f9-8e83-77b7-a700-00818f5078a6
-    reviewed: f0721da8e0ce5af716f329190ceaff1cc90ef2b3800b4ed5841c214d42e61cd1
+    reviewed: 68c603e1578700110b5ab45e8e3824fa3e3eb97539b839b2af7d0eeffecf030b
     tests:
       - file: "crates/plant-quality-gate/tests/ci.rs"
         name: "each_step_of_the_quality_gate_is_a_command_that_ci_runs_on_every_branch_or_pull_request"

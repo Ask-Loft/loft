@@ -1,0 +1,6 @@
+key: 01a28992-a250-72db-9cf2-e110ef5a5fd2
+slug: ci-workflow
+name: "CI workflow"
+body: "The GitHub Actions workflow `.github/workflows/ci.yml`, whose jobs run this repository's checks on GitHub's runners."
+scopedTo:
+  - 01a12ff0-f5e5-7095-8fa8-24ba9ff252f2

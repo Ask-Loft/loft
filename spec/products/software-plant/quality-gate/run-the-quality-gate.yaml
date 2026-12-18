@@ -1,7 +1,7 @@
 key: 01a255f9-8e83-77b7-a700-007b6be3e988
 slug: run-the-quality-gate
 name: "Run the quality gate"
-body: "One command runs on a developer's machine the checks that CI runs on every branch and pull request, so that an agent or a person runs all of them before a commit without typing each one. CI keeps its own jobs and steps. The quality gate holds the same commands, and a guard keeps the two equal."
+body: "One command runs on a developer's machine the checks that CI runs for a pull request, so that an agent or a person runs all of them before a commit without typing each one. CI keeps its own jobs and steps. The quality gate holds the same commands, and a guard keeps the two equal."
 realizes:
   - 01a255f9-8e7c-71ff-b743-e562dc820ffd
 mentions:
@@ -21,12 +21,12 @@ requirements:
     statement:
       form: ubiquitous
       system: "The quality gate"
-      shall: "hold as its steps the commands that CI's jobs `rust`, `architecture`, `page` and `plugin` run on every branch or for every pull request."
+      shall: "hold as its steps the commands that CI's jobs `rust`, `architecture`, `page` and `plugin` run for a pull request."
     criteria:
       - key: 01a255f9-8e83-77b7-a700-0080cf4f2034
-        name: "Each command that one of these jobs runs on every branch, apart from one that installs a tool, is a step of the quality gate."
+        name: "Each command that one of these jobs runs for a pull request, apart from one that installs a tool, is a step of the quality gate."
       - key: 01a255f9-8e83-77b7-a700-00818f5078a6
-        name: "Each step of the quality gate is a command that one of these jobs runs on every branch or for every pull request."
+        name: "Each step of the quality gate is a command that one of these jobs runs for a pull request."
       - key: 01a255f9-8e83-77b7-a700-0082e7c4ae65
         name: "A command that CI runs only on `main` is not a step of the quality gate."
       - key: 01a25769-5c33-70f3-947d-628d478342f9
