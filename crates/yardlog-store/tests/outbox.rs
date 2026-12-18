@@ -23,6 +23,15 @@ pub(crate) fn connected_store(tree: &Tree) -> yardlog_store::YardStore {
         .with_outbox(Some(outbox(&tree.scratch, ENDPOINT)))
 }
 
+/// The records of the outbox's entries whose kind is `kind`, in the order of their keys.
+pub(crate) fn records(scratch: &Scratch, kind: &str) -> Vec<Value> {
+    entries(scratch)
+        .into_iter()
+        .map(|(_, entry)| entry["record"].clone())
+        .filter(|record| record["record"] == kind)
+        .collect()
+}
+
 /// The entries in the outbox's directory, by file name, read as JSON.
 pub(crate) fn entries(scratch: &Scratch) -> Vec<(String, Value)> {
     let dir = scratch.0.join(".yard/outbox");

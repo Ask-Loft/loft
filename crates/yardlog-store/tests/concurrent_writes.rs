@@ -246,6 +246,7 @@ fn helper() {
             let place = Place {
                 tree: PathBuf::from(tree),
                 branch: Some("main".to_owned()),
+                checked_out: Some("main".to_owned()),
                 common_dir: PathBuf::from(git_yard).join(".."),
                 git_yard: PathBuf::from(git_yard),
             };

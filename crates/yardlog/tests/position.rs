@@ -60,6 +60,23 @@ fn a_merge_base_of_none_is_written_null_and_reads_back_as_none() {
 }
 
 #[test]
+fn a_commit_id_of_digits_alone_stays_text_in_the_file_and_in_its_record() {
+    let digits = "1".repeat(40);
+    let written = Position {
+        head: digits.clone(),
+        ..position(Some(&digits))
+    };
+    let text = position::write(&written, at(0));
+    assert_eq!(
+        position::read(text.as_bytes()).unwrap(),
+        Kept::Position(written, at(0))
+    );
+    let (record, ..) = record_of(&text);
+    assert_eq!(record["version"]["contents"]["head"], json!(digits));
+    assert_eq!(record["version"]["contents"]["mergeBase"], json!(digits));
+}
+
+#[test]
 fn a_file_of_another_format_reads_as_that_format() {
     let other = "format: yardgit/2\nbranch: feat/x\nsomething: new\n";
     assert_eq!(

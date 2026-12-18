@@ -219,6 +219,7 @@ mod tests {
         let place = Place {
             tree: dir.clone(),
             branch: Some("feat/x".to_owned()),
+            checked_out: Some("feat/x".to_owned()),
             common_dir: dir.join(".git"),
             git_yard: dir.join(".git").join("yard"),
         };

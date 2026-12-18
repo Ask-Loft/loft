@@ -32195,7 +32195,7 @@ links:
     tests:
       - file: "crates/loft-cli/src/yard/branch.rs"
         name: "yard_log_removed_while_it_is_settled_is_found_absent"
-        body: 0b2a1530ace9cedf20f6431bcd317ac8c1a269bdc66befd14a4160ca221df748
+        body: e2866a9b2155297ce94179364216b3fd67acbadb158c6878597724b407fdbb5e
   - node: 01a1647b-208d-7169-85c8-9a56a7391c0f
     reviewed: 13785e31adc7520c6e52269ab3e2262a4a00d79353016b37e42e2a3ace113f59
     tests:
@@ -32425,7 +32425,7 @@ links:
         name: "writing_yard_log_that_has_not_changed_leaves_its_bytes_as_they_were"
         body: 06a9c43254f59c2f1ebd4bba2fc93c8498a7cb2976c4e0f2dcb0029e1ff49f12
   - node: 01a1646f-546d-7042-befd-ebce62c22acb
-    reviewed: a68ffe5841d89036ec86fcf4efd6647e03fdda5f62f44743dc45abcdbb5dc596
+    reviewed: db6f6b6a178081c31e6b379de5280eacf1de1d564e5a673a410d979089b03a21
     tests:
       - file: "crates/yardlog-store/tests/session_files.rs"
         name: "each_write_of_yard_log_saves_the_live_copies_that_differ_into_its_folder"
@@ -32436,6 +32436,9 @@ links:
       - file: "crates/yardlog-store/tests/files.rs"
         name: "a_change_to_one_block_rewrites_only_its_stage_s_file_and_the_root"
         body: 3a267f00746e1323255be9cd8bf16f23ae8976137a970cae3548032aba507f8e
+      - file: "crates/yardlog-store/tests/position/saved.rs"
+        name: "a_write_that_finds_the_position_git_yaml_holds_rewrites_only_the_files_of_its_change"
+        body: bad011bdc8cf228f1e1d03e2eef4f2041c8eb7ea1e0ef541da316ca5693038b9
   - node: 01a1646f-546d-7042-befd-ebcf584141d9
     reviewed: 44a2bcfcad6d89b716972003e70d827ac04381a208c935ffe9c3ac2c5880da2e
     tests:
@@ -32649,12 +32652,108 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/activity/timeline.test.js"
         name: "Yard Log that does not read shows its errors, with their files and lines, in place of its stages"
         body: 0e459a00af8a884ee4827ed030a20c234ef356bde5c683a41dbf8f263c175b7c
+  - node: 01a27faa-6a6f-7318-bcf5-2eed6bd428d4
+    reviewed: fec8ec76c816e52035ea57e4604f00ddf37f5726c870356d2e0fb3dc892b3878
+    tests:
+      - file: "crates/yardlog-store/tests/position/saved.rs"
+        name: "the_write_that_opens_yard_log_on_a_branch_with_a_commit_saves_its_git_yaml"
+        body: af8af658e16ae725153e4fef26d411962437a6c3ee3e64c8fc46a80c8460cf6e
+  - node: 01a27fb7-886a-720a-9805-6e7f5be2f745
+    reviewed: 647dee4cae05a393892d225a0153430f63310268a33c2561b472d9f0df380df7
+    tests:
+      - file: "crates/yardlog-store/tests/position/saved.rs"
+        name: "a_write_on_a_branch_with_no_commit_yet_saves_no_git_yaml"
+        body: 0002dec483478a17dd1597d198be7e456063db99e32c5f2da1293885e4f4851b
+  - node: 01a27faa-6a6f-7318-bcf5-2eee25725353
+    reviewed: 8aa046ad883c5668e88620f2c929283ca9d9e43179a7c2004cfec23762d7b5a3
+    tests:
+      - file: "crates/yardlog-store/tests/position/saved.rs"
+        name: "a_write_after_a_commit_on_the_branch_saves_git_yaml_with_the_new_head"
+        body: 27392ac7ac8b5c7f536ac6242b48af88e07b7125349c3b91f89e3bc4fd5bc983
+  - node: 01a27faa-6a6f-7318-bcf5-2eef70fbf70a
+    reviewed: 069d30951c8b30c6037c94c800e2cb07b7205ca2a504f4cd351eac4d95ee18d9
+    tests:
+      - file: "crates/yardlog-store/tests/position/saved.rs"
+        name: "a_write_after_a_rebase_onto_a_newer_base_saves_the_new_head_and_merge_base"
+        body: 0a2c2c1a2891289b53f698466168ff0194e1adfc73a821c19b78fab5fb380ca3
+  - node: 01a27faa-6a6f-7318-bcf5-2ef0a0880b21
+    reviewed: 762606ffbc9a5b36a351cdb136a5b1c3e8c9679f4868f898aaac82b1e67eb811
+    tests:
+      - file: "crates/yardlog-store/tests/position/saved.rs"
+        name: "a_write_that_finds_the_position_git_yaml_holds_rewrites_only_the_files_of_its_change"
+        body: bad011bdc8cf228f1e1d03e2eef4f2041c8eb7ea1e0ef541da316ca5693038b9
+  - node: 01a27faa-6a6f-7318-bcf5-2ef1dac89b79
+    reviewed: 1171e50153f5242697f5d3416bf1bc96f1889b70d8142c79e1a6d1b4171fba9b
+    tests:
+      - file: "crates/yardlog-store/tests/position/saved.rs"
+        name: "closing_yard_log_saves_git_yaml_where_the_position_has_changed"
+        body: fb2b172283cf4cbd3d23a168339838e58c39d2c0843958adc98a0c42e05fd1f9
+  - node: 01a27faa-6a6f-7318-bcf5-2ef28386864b
+    reviewed: 605385f36457ec364f3f557f2dcb4ef44e3df87d2246c5e73b842321fe5532c5
+    tests:
+      - file: "crates/yardlog-store/tests/position/sent.rs"
+        name: "a_write_while_connected_mode_is_off_saves_git_yaml_and_puts_no_entry"
+        body: 6ee15d20474019b34fa1f7ff158d4b07a7ac03d0df42fc96333cff0e488718de
+      - file: "crates/yardlog-store/tests/position/sent.rs"
+        name: "a_write_that_saves_git_yaml_puts_one_entry_holding_the_file"
+        body: 4d5872ea6383143d032cbc612c7721fd4a4e02f2a15a21bca43e1740863355be
+  - node: 01a27faa-6a6f-7318-bcf5-2ef359fd8f26
+    reviewed: 2dcf79506deb73180b35305b622ce8c71efaf41dc138c1ff38d51923c0746d76
+    tests:
+      - file: "crates/yardlog-store/tests/position/saved.rs"
+        name: "a_write_into_the_yard_log_of_a_branch_the_worktree_is_not_on_leaves_its_git_yaml"
+        body: 669b04f07d7cc5a323fddab8d26f4d78d36e0abcc06ea944db3aef5daf96b2c4
+  - node: 01a27faa-6a6f-7318-bcf5-2ef4d8dd24a6
+    reviewed: 8bd81ec71c5455faae8385b9a86f725d44154ee0d6294408f7e276b85bd31ca1
+    tests:
+      - file: "crates/yardlog-store/tests/position/saved.rs"
+        name: "a_git_yaml_of_a_format_this_loft_does_not_write_is_left_as_it_is"
+        body: c7c487964865d9c3a0ce1eb6e9f7d74a14e2e4c23dd4d9b7f634e60fb4765678
+  - node: 01a288bf-b64b-7065-af48-82c1d8abdb5a
+    reviewed: f1158e3a8f7661641dfd8fcc51da42232b63d52f9dc732b1739ce4a61e44d23f
+    tests:
+      - file: "crates/yardlog-store/tests/position/saved.rs"
+        name: "a_write_that_records_no_act_saves_no_git_yaml"
+        body: 155723526d17fed0bdcd03d527822db242202358452a81f2e661066c7effa16c
+  - node: 01a27faa-6a6f-7318-bcf5-2ef6b756ea0f
+    reviewed: c00df82bad023b753623e99f84d4f5eec3b0c94ea440ff51b19011ac7ea954e1
+    tests:
+      - file: "crates/yardlog-store/tests/position/saved.rs"
+        name: "the_write_that_opens_yard_log_on_a_branch_with_a_commit_saves_its_git_yaml"
+        body: af8af658e16ae725153e4fef26d411962437a6c3ee3e64c8fc46a80c8460cf6e
+      - file: "crates/yardlog-store/tests/position/git.rs"
+        name: "the_store_learns_the_same_head_and_merge_base_from_the_simulator_and_real_git"
+        body: 34a562ee80c6501aed6a86b744d0244ac7e78a13cffc6ebedd93ec20a32be3da
+  - node: 01a27faa-6a6f-7318-bcf5-2ef8519fd554
+    reviewed: 15fa7bcbcf8a5091dab7c4de75bbaf6cfa735f2cad4771a619cab30432e9b166
+    tests:
+      - file: "crates/yardlog-store/tests/position/saved.rs"
+        name: "a_base_that_names_nothing_or_shares_no_history_gives_a_null_merge_base"
+        body: 0585ef3d9c6fd698b7936958c0a6a7c2568fb974bff4e30df09dc9a233b8c3f0
+  - node: 01a288bf-b64b-7065-af48-82c251e4ede4
+    reviewed: 43c39daaf48559f282f7cac6e11d6aa071d53109a784f0569a469dd58de851ab
+    tests:
+      - file: "crates/yardlog-store/tests/position/git.rs"
+        name: "the_merge_base_is_taken_against_the_local_branch_never_a_remote_tracking_one"
+        body: 573828c14a236aaf6cd3b7b61c0445d44cd1db0373761d4ee9917b2c14f45722
+  - node: 01a27faa-6a6f-7318-bcf5-2ef9f5f79f32
+    reviewed: 922f88129c711965ac344c1794c1fc2268b14f0fb2b9d777f444f6a2a266d3a9
+    tests:
+      - file: "crates/yardlog-store/tests/position/saved.rs"
+        name: "a_write_that_finds_the_position_git_yaml_holds_rewrites_only_the_files_of_its_change"
+        body: bad011bdc8cf228f1e1d03e2eef4f2041c8eb7ea1e0ef541da316ca5693038b9
   - node: 01a27faa-6a6f-7318-bcf5-2efaeaeba146
     reviewed: fbdc38dc8d45039c7dded6afb15b72f621e44bda4a9bff5b7422723763c3812d
     tests:
       - file: "crates/yardlog/tests/position.rs"
         name: "the_file_holds_only_the_format_branch_head_base_merge_base_and_time_in_that_order"
         body: 25104eb6890385840376d5aa6e3a5084653dd8a4bc9809573e9bf5b1ef77dbaa
+  - node: 01a27faa-6a6f-7318-bcf5-2efcd2609dba
+    reviewed: 28ca6f6513de59e247191b754405e3315a34590acda5f308c6013b1d348ef95e
+    tests:
+      - file: "crates/yardlog-store/tests/position/saved.rs"
+        name: "where_git_fails_the_write_is_saved_and_git_yaml_left_as_it_is"
+        body: b3ce3e19887853d5c7addb5f116a88f9be75682427b1efbad7f8e65d8c810d7f
   - node: 01a1646f-546c-7521-9643-bbc929ff388e
     reviewed: 1289e7644988b8aa477b4088e7606ef0e2abdce0ee3a6728c290e45bbf3707d7
     tests:
@@ -48171,6 +48270,42 @@ links:
       - file: "crates/yardlog-store/tests/outbox_sessions.rs"
         name: "a_write_that_leaves_a_session_file_out_for_its_size_puts_its_other_versions_and_is_kept"
         body: 14772fa42ce35d20b47217ef9813a9474f15903c325ba7d8b8cd078ddb2f993e
+  - node: 01a27faa-6a6e-7389-ae81-dcbb4efddf4b
+    reviewed: d2be0c7b04e0a6812f23a3de240b72b843930ab574a3ba5ac4aa1ef5b71ed894
+    tests:
+      - file: "crates/yardlog-store/tests/position/sent.rs"
+        name: "a_write_that_saves_git_yaml_puts_one_entry_holding_the_file"
+        body: 4d5872ea6383143d032cbc612c7721fd4a4e02f2a15a21bca43e1740863355be
+  - node: 01a27faa-6a6e-7389-ae81-dcbc6fd72b39
+    reviewed: 53f044d6dfba7750ac36685e40e5672755ae61afcc4ae4454293b33465d0e75b
+    tests:
+      - file: "crates/yardlog-store/tests/position/sent.rs"
+        name: "a_write_that_leaves_git_yaml_as_it_is_puts_no_entry_for_it"
+        body: 7f41ac61a521abb98261c10fb0f0bc88b6aba40604bbe94d0d3155619d007d1d
+  - node: 01a27faa-6a6e-7389-ae81-dcbdb8dbae89
+    reviewed: 64217bdc3bfe7131ac9f877addbb5195f8dc1acc024cff21b203bb5f2fd0b697
+    tests:
+      - file: "crates/yardlog-store/tests/position/sent.rs"
+        name: "a_later_write_s_version_of_git_yaml_has_a_greater_key"
+        body: 68a6f4313ef44c4d94cfe6a83dbd2d886026c3d8c02ee7e268eae4b13b284852
+  - node: 01a288bf-b64b-7065-af48-82c02a038ffb
+    reviewed: 91236f0d115a9df49cfa2b13a19941734867f2f6d63c8a435c6a3b8fb431b379
+    tests:
+      - file: "crates/yardlog-store/tests/position/sent.rs"
+        name: "a_write_s_version_of_git_yaml_has_a_smaller_key_than_each_block_version_it_saves"
+        body: cdedfbd4d3956bccaa406f3811d6be9297034b9a4e16e443e6e3be99d1002bf2
+  - node: 01a27faa-6a6e-7389-ae81-dcbe4b6194d4
+    reviewed: c86c72134180caf16b9a454c6d66675b33dd22604271784bd32d4ee4e7d82875
+    tests:
+      - file: "crates/yardlog-store/tests/position/sent.rs"
+        name: "a_write_while_connected_mode_is_off_saves_git_yaml_and_puts_no_entry"
+        body: 6ee15d20474019b34fa1f7ff158d4b07a7ac03d0df42fc96333cff0e488718de
+  - node: 01a27faa-6a6e-7389-ae81-dcbf0491a6b1
+    reviewed: 837e005f2a1e8c877c23a4efd1c1fdcb50ea877f440e90e3fe51164271238103
+    tests:
+      - file: "crates/yardlog-store/tests/position/sent.rs"
+        name: "a_git_yaml_a_merge_brings_into_the_folder_puts_no_entry"
+        body: 3c562908bb2ba718615514e9fa5ef565ffcf17a7e799e5f2bb62420a175d2166
   - node: 01a27faa-6a6e-7389-ae81-dcc150852a12
     reviewed: 8ef53a370e8fdc14b57afaf191584d6ba3e5e047c2fc7f76290bcf89a786a080
     tests:
@@ -48183,6 +48318,9 @@ links:
       - file: "crates/yardlog/tests/position.rs"
         name: "the_contents_are_the_file_field_for_field_in_the_same_order"
         body: acd99f8a9878a325a8155c5ad10f1eca4b28b17d2f8469b9010b7b21bc94c2bf
+      - file: "crates/yardlog/tests/position.rs"
+        name: "a_commit_id_of_digits_alone_stays_text_in_the_file_and_in_its_record"
+        body: 1d7d63ed8cebed35d136e1b3e9758bb63d34fb92572ce56ecb7ae853a46b7678
   - node: 01a27faa-6a6e-7389-ae81-dcc3a8ae68f8
     reviewed: c338263960094679e3b5c8e99aa7ef6a2838f0146e590562e851c0ff1488eb6d
     tests:
