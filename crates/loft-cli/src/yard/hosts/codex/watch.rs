@@ -12,7 +12,9 @@ use super::state::Files;
 use super::translate::{Hook, HookKind};
 use super::{Result, classify_event, commands};
 use crate::machine::version::{VERSION, Version};
+use crate::yard::connected::flush;
 use crate::yard::page::post::post;
+use flushing::Flushing;
 
 const BEAT: Duration = Duration::from_secs(5);
 const LIFETIME: Duration = Duration::from_hours(24);
@@ -38,6 +40,7 @@ pub fn run(hook: &Hook, port: u16, socket: Option<&PathBuf>) -> Result<Value> {
     let home = Home::from_env().ok_or("no machine home for Yard")?;
     let clock = crate::yard::clock();
     let mut server = ServerChild(None);
+    let mut flushing = Flushing::default();
     let mut observer = super::usage::observer::Observer::default();
     let mut notifications = super::delivery::notification_worker::Monitor::default();
     // Learned on each beat; looked up between beats only while no page server is known or
@@ -81,6 +84,23 @@ pub fn run(hook: &Hook, port: u16, socket: Option<&PathBuf>) -> Result<Value> {
                 current_port,
                 "/api/register",
                 &json!({"tree":hook.dir()}),
+            );
+        }
+        if !state.stopped {
+            flushing.tick(
+                clock,
+                beat,
+                || {
+                    flush::due(
+                        &flush::mode(),
+                        crate::connect::remote::now().unwrap_or_default(),
+                    )
+                },
+                || {
+                    commands::flush(hook.dir())?
+                        .spawn()
+                        .map_err(|e| e.to_string())
+                },
             );
         }
         let queued = !state.events.is_empty() || !state.in_flight.is_empty();
@@ -131,6 +151,7 @@ fn drive(
     Ok(())
 }
 
+mod flushing;
 #[cfg(test)]
 mod tests;
 

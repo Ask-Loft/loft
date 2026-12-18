@@ -280,6 +280,18 @@ pub struct AnswerArgs {
 }
 
 #[derive(Args)]
+pub struct FlushArgs {
+    #[command(flatten)]
+    pub output: Output,
+}
+
+#[derive(Args)]
+pub struct StatusArgs {
+    #[command(flatten)]
+    pub output: Output,
+}
+
+#[derive(Args)]
 pub struct UpgradeArgs {
     #[command(flatten)]
     pub beyond: Beyond,

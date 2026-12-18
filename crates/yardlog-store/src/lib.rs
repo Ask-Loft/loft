@@ -8,6 +8,7 @@ mod error;
 mod files;
 pub mod git;
 pub mod home;
+pub mod outbox;
 pub mod place;
 pub mod session;
 pub mod store;

@@ -12,4 +12,6 @@ mod files;
 mod git_contract;
 mod home;
 mod leases;
+mod outbox;
+mod outbox_batches;
 mod session_files;

@@ -6,6 +6,7 @@ mod base;
 mod claude;
 mod codex;
 mod commands;
+mod connected;
 #[cfg(unix)]
 mod dogfood;
 mod event_ids;

@@ -144,9 +144,10 @@ a commit that changes them beside other files.
   serves, each session's events, when each session was last heard, the revision each agent last
   read, the sessions that continue others, the worktrees each session wrote Yard Log in and its
   main agent's directory, by which an agent's work follows its working stage into another
-  worktree, the control token, and in `claude/` the Claude hook's hand-offs, each session's
-  last permission mode and each agent's last answer to whether `spec/` holds a change.
-  `LOFT_YARD_HOME`, an absolute directory, takes the place of `~/.yard/`;
+  worktree, the control token, in `claude/` the Claude hook's hand-offs, each session's last
+  permission mode and each agent's last answer to whether `spec/` holds a change, and in
+  connected mode the outbox, `outbox/` with `outbox/dead/`, and the flush's `flush.json` and
+  `flush.lock`. `LOFT_YARD_HOME`, an absolute directory, takes the place of `~/.yard/`;
   a relative or empty value is ignored.
 - `scripts/yard-dogfood.sh` runs this worktree's `loft` and plugins beside the installed ones:
   `claude` and `codex` start a session on them, and `desktop <project>` (`--undo` to reverse)
@@ -223,55 +224,23 @@ text goes to standard error only.
 Loft depends on systems outside it: git, which tells the publisher the current branch, whether
 `spec/` has uncommitted changes and whether a merge or rebase is stopped; the clock, which
 dates a publish; a connected document's remote, with the authorization server that admits to it;
-and the person's web browser, which a sign-in opens. Each is a root Component with the boundary `external` in `spec/`, and Loft
+the person's web browser, which a sign-in opens; and Yard Server, which takes the versions agents
+write in connected mode. Each is a root Component with the boundary `external` in `spec/`, and Loft
 reaches it through one port with one real adapter; `loftspec-store` reaches git only through its
 repository port. Tests never reach an external system directly and never through a hook in a
 shipped binary. The only switches a shipped binary reads for a simulator are its standard and
 named environment variables (`SOURCE_DATE_EPOCH`, `LOFT_CLOCK`, `LOFT_TELEMETRY_ENDPOINT`,
-`LOFT_UPDATE_ENDPOINT`, `LOFT_REMOTE_ENDPOINT` with `LOFT_REMOTE_TOKEN`, and `BROWSER`), and each changes only where its port takes its answers. Tests put a
-simulator from the Software Plant in front of the unchanged binary under test:
+`LOFT_UPDATE_ENDPOINT`, `LOFT_REMOTE_ENDPOINT` with `LOFT_REMOTE_TOKEN`,
+`LOFT_YARD_SERVER_ENDPOINT` with `LOFT_YARD_SERVER_TOKEN` and `LOFT_YARD_SERVER_TIMEOUT`, and
+`BROWSER`), and each changes only where its port takes its answers. Tests put a
+simulator from the Software Plant in front of the unchanged binary under test. Each simulator,
+what it scripts and the harness that drives it are in `docs/contributing/software-plant.md`.
 
-- **git**: `software_plant::GitScenario` scripts a repository: its prefix, its branch or a
-  detached HEAD, its porcelain status, its local configuration (a `config` call sets it for the
-  calls after it), a merge or rebase stopped on a conflict with the commit it merges or replays,
-  the lock each revision holds and the unmerged index entries, and the version each launcher
-  command prints when git runs it through the shell. It also scripts the failures Loft
-  anticipates: outside a repository, and a scripted git error. `install` writes the scenario into
-  the scratch directory, and `Installed::apply` gives a `Command` a search path whose only `git`
-  is the simulator. Any call the simulator does not answer exits 2 naming the call, so Loft
-  cannot come to depend on git behavior nobody modeled.
-- **the clock**: the clock port tells the time and waits. `software_plant::Clock` sets
-  `SOURCE_DATE_EPOCH`, which `loft publish` reads as its publish time and the command event as
-  its hour, fixed or stepping between runs. `Clock::…().passing()` also sets `LOFT_CLOCK=passing`,
-  under which a wait returns at once and moves the run's time on by its length, so a run that
-  waits minutes ends in milliseconds; every other scenario clears it.
-- **the telemetry collector**: `software_plant::Collector` serves the collector's wire contract
-  on a loopback port (accepting, failing with a status, silent, or a refused port) and records
-  the requests and the events it accepted.
-- **GitHub's releases**: `software_plant::ReleaseFeed` answers the latest-release request on a
-  loopback port with a release, a draft, a prerelease, an error, a rate limit or silence, and
-  counts the requests.
-- **the remote**: `software_plant::remote::Remote` serves a connected document's wire contract
-  on a loopback port from a `RemoteScenario`: the states and drafts it holds, how it answers a
-  create, an import or a publish, its problem documents and `Retry-After`, and silence or a
-  refused port. The same server is the authorization server: its metadata, registration, an
-  authorization endpoint that consents or refuses, and a token endpoint that exchanges a code
-  under PKCE and rotates, refuses or lapses a refresh. It records every request. A test reaches
-  it with `LOFT_REMOTE_ENDPOINT` and `LOFT_REMOTE_TOKEN`, which bypass the sign-in, or signs in
-  to it as a person would; `tests/common/remote/signed_in.rs` and
-  `tests/common/remote/connected.rs` hold the harness.
-- **the web browser**: `software_plant::BrowserScenario` installs a program that a test names
-  in `BROWSER`. Visiting, it requests the address it is given and follows each redirect, as a
-  person who consents does; absent, it fails as a browser that cannot be opened. It records
-  each address it was given.
-- **the developer's toolchain**: `software_plant::ToolchainScenario` scripts the answer of each
-  program the quality gate runs by the longest matching start of its arguments, records each
-  call, and exits 2 on an unscripted one. The gate's tests run the unchanged gate in front of it.
-
-The command event, the update check and every request to a remote reach the network only
-through the network client (`crates/loft-cli/src/machine/network.rs`), which accepts plain
-`http` only on the loopback interface, so `LOFT_TELEMETRY_ENDPOINT`, `LOFT_UPDATE_ENDPOINT` and a remote's
-address can point a run at a simulator and at nothing else unencrypted. The only sockets opened
+The command event, the update check, every request to a remote and every batch of versions sent
+to Yard Server reach the network only through the network client
+(`crates/loft-cli/src/machine/network.rs`), which accepts plain `http` only on the loopback
+interface, so `LOFT_TELEMETRY_ENDPOINT`, `LOFT_UPDATE_ENDPOINT`, a remote's address and
+`LOFT_YARD_SERVER_ENDPOINT` can point a run at a simulator and at nothing else unencrypted. The only sockets opened
 elsewhere are the listen-only listeners of the Yard page server, on the loopback interface and on
 the addresses `--listen` names, and of a sign-in's loopback redirect, which
 `tests/guards/network_client.rs` admits by name. The remote's contract suites run their
@@ -279,7 +248,9 @@ real half on demand, against `LOFT_REMOTE_CONTRACT_ADDRESS` and `LOFT_REMOTE_CON
 both addresses at a closed loopback port; a test that exercises either switches it on through
 `tests/common/telemetry.rs` or `asking` in `tests/machine/update/mod.rs`. Run a gate's own `loft`
 through `cargo run`, never `target/debug/loft` directly, or set `LOFT_TELEMETRY=internal`.
-`.cargo/config.toml` also forces `LOFT_YARD_HOME` empty, so no test inherits a dogfood home; a
+`.cargo/config.toml` also forces `LOFT_YARD_SERVER_ENDPOINT` and `LOFT_YARD_SERVER_TOKEN` empty,
+so connected mode is off unless a test turns it on, and `LOFT_YARD_HOME` empty, so no test
+inherits a dogfood home; a
 `loft yard` command checked by hand against a dogfood home therefore runs `target/debug/loft`
 with `LOFT_TELEMETRY=internal`, not `cargo run`.
 

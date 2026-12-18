@@ -18,6 +18,7 @@ use loft_common::yaml::{self, Node, Position, Value};
 
 pub use partial::{Partial, read as read_partial};
 pub use reader::ReadError;
+pub(crate) use stage::write_version;
 
 use crate::actor::lineage::Lineage;
 use crate::log::{StageFile, YardLog};

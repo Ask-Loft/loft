@@ -1,21 +1,23 @@
 //! `loft yard` (the `loft yard` commands Feature): Yard Client's one way in. Each command acts
 //! on the Yard Log of the branch that the worktree holding its directory is on, or the agent's
 //! working tree or `--tree` names in its place (`working_tree`), but `protocol`,
-//! which needs no repository, `upgrade`, which acts on every branch's under the tree, and
-//! `serve`, the page server, which serves every tree registered with it. None sends a command
-//! event or asks for an update.
+//! which needs no repository, `upgrade`, which acts on every branch's under the tree, `flush`
+//! and `status`, which read the outbox alone, and `serve`, the page server, which serves every tree registered
+//! with it. None sends a command event or asks for an update; in connected mode, `write`, `task`
+//! and `published` only put the versions they wrote into the outbox, and `flush` alone sends them
+//! to Yard Server.
 
 pub mod args;
 mod branch;
 mod caller;
 mod commands;
+mod connected;
 mod failure;
 pub(crate) mod home_json;
 mod hosts;
 mod input;
 pub mod merge;
 mod page;
-mod plan_end;
 mod serve;
 mod session;
 mod working_tree;
@@ -32,6 +34,7 @@ use commands::{
     answer, close, consultation, continuation, page_command, protocol, published, read, task, wait,
     withdraw, write,
 };
+use connected::{flush, status};
 use failure::Failure;
 use hosts::{claude, codex, upgrade};
 
@@ -79,6 +82,12 @@ pub enum YardAction {
     Protocol(args::ProtocolArgs),
     /// Bring every open Yard Log under the tree's `.yard/` up to this `loft`'s format.
     Upgrade(args::UpgradeArgs),
+    /// In connected mode, send the outbox's versions to Yard Server, batch after batch, unless
+    /// another flush is sending or Yard Server asked to come back later.
+    Flush(args::FlushArgs),
+    /// Say whether the versions agents write leave the machine for Yard Server, and where they
+    /// do not, why: what waits in the outbox, the last flush and the files moved into `dead/`.
+    Status(args::StatusArgs),
     /// Report what the agents working on the branch consulted: the sums of its consultation
     /// files in all, by stage, by session and by agent type.
     Consultation(args::ConsultationArgs),
@@ -108,6 +117,8 @@ pub fn run(root: &Path, action: YardAction) -> Finished {
         YardAction::Continue(args) => continuation::run(&args),
         YardAction::Protocol(args) => protocol::run(root, &args),
         YardAction::Upgrade(args) => upgrade::run(root, &args),
+        YardAction::Flush(args) => flush::run(&args),
+        YardAction::Status(args) => status::run(&args),
         YardAction::Consultation(args) => consultation::run(root, &args),
         YardAction::Page(args) => page_command::run(root, &args),
         YardAction::Serve(args) => serve::run(&args),

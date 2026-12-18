@@ -5,6 +5,7 @@
 
 pub mod actor;
 pub mod codec;
+pub mod connected;
 pub mod guards;
 pub mod input;
 pub mod log;
