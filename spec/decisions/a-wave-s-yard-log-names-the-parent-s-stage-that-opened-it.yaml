@@ -5,7 +5,7 @@ context: "Large work runs in waves, each on a branch of its own cut from a paren
 state:
   kind: accepted
   selectedOption: 01a28900-020a-7100-a1fd-43296e47ec68
-  outcome: "A wave's Yard Log holds in its root the key of the parent's Yard Log and of the parent's stage that opened it, as the Feature 'Nest a branch under a stage' states. The parent's stage for a wave is written `planned`, and `done` by the agent that merges the wave, and never `active`; Yard Client derives no status for it, which is left to Yard Server once it takes Yard Log's root."
+  outcome: "A wave's Yard Log holds in its root the key of the parent's Yard Log and of the parent's stage that opened it, as the Feature 'Nest a branch under a stage' states. The parent's stage for a wave is written `planned`, and `done` by the agent that merges the wave, and never `active`; Yard Client derives no status for it; Yard Server, which takes the parent with Yard Log's passport, can derive it."
 drivers:
   - key: 01a28900-020a-7100-a1fd-43262a5ca6e8
     kind: local
@@ -72,7 +72,7 @@ consequences:
     statement: "The parent's Yard Log does not show whether a wave runs; the wave's own Yard Log does."
   - key: 01a28900-020a-7100-a1fd-432df99d5906
     kind: cost
-    statement: "Until Yard Server takes Yard Log's root, it shows the parent's stage for a wave as written: `planned` while the wave runs, and `done` once it is merged."
+    statement: "Until Yard Server derives a wave's status from the `parent` that Yard Log's passport carries, it shows the parent's stage for a wave as written: `planned` while the wave runs, and `done` once it is merged."
   - key: 01a28900-020a-7100-a1fd-432e0ef06005
     kind: obligation
     statement: "Yard Log's format is `yardlog/3`, and an older `loft` writes no Yard Log of it."
