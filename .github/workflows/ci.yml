@@ -1,9 +1,8 @@
 name: CI
 
-# A change is checked once, on its pull request, so a push to a feature branch starts no run. A push
-# runs CI on `main`, on `develop`, on a minor line `develop-X.Y` and for every tag. GitHub starts no
-# run for a pull request that conflicts with its base, nor for a branch without one: start those by
-# hand, with `gh workflow run ci.yml --ref <branch>`.
+# A change is checked once, on its pull request, so a push to a feature branch starts no run. GitHub
+# starts none for a pull request that conflicts with its base: start that one by hand, as "When CI
+# runs" in docs/contributing/quality-gate.md says.
 on:
   push:
     branches: [main, develop, "develop-[0-9]+.[0-9]+"]

@@ -1,5 +1,5 @@
-//! The steps of a CI workflow's jobs, as the guard that holds the quality gate equal to CI reads
-//! them. The reader takes the subset of YAML that the repository's workflows are written in: a
+//! The events and the jobs' steps of a CI workflow, as the guard that holds the quality gate equal
+//! to CI reads them. The reader takes the subset of YAML that the repository's workflows are written in: a
 //! job is a key indented by two spaces under `jobs:`, its steps are the items of its `steps:`
 //! list, and a step's `run:` is one line or a literal block (`|`) of several.
 
@@ -26,17 +26,46 @@ fn indent(line: &str) -> usize {
     line.len() - line.trim_start_matches(' ').len()
 }
 
-/// The lines of the job `name` of `workflow`, each still indented, with comments and blank lines
-/// left out: those under its key and indented deeper than it.
-fn job_lines<'a>(workflow: &'a str, name: &str) -> Vec<&'a str> {
-    let key = format!("  {name}:");
+/// The lines under the top-level key `key` of `workflow`, each still indented, with comments and
+/// blank lines left out.
+fn section<'a>(workflow: &'a str, key: &str) -> impl Iterator<Item = &'a str> {
     workflow
         .lines()
-        .skip_while(|line| line.trim_end() != key)
-        .skip(1)
         .filter(|line| !line.trim().is_empty() && !line.trim_start().starts_with('#'))
-        .take_while(|line| indent(line) > 2)
+        .skip_while(move |line| line.trim_end() != key)
+        .skip(1)
+        .take_while(|line| indent(line) > 0)
+}
+
+/// The lines under the key `name` of the section `key`, indented deeper than it; nothing where
+/// the section has no such key.
+fn entry<'a>(workflow: &'a str, key: &str, name: &str) -> Option<Vec<&'a str>> {
+    let name = format!("  {name}:");
+    let mut lines = section(workflow, key).skip_while(|line| line.trim_end() != name);
+    lines.next()?;
+    Some(lines.take_while(|line| indent(line) > 2).collect())
+}
+
+/// The lines of the job `name` of `workflow`; none where the workflow has no such job.
+fn job_lines<'a>(workflow: &'a str, name: &str) -> Vec<&'a str> {
+    entry(workflow, "jobs:", name).unwrap_or_default()
+}
+
+/// The names of `workflow`'s jobs, in order.
+#[must_use]
+pub fn jobs(workflow: &str) -> Vec<&str> {
+    section(workflow, "jobs:")
+        .filter(|line| indent(line) == 2)
+        .map(|line| line.trim().trim_end_matches(':'))
         .collect()
+}
+
+/// The trimmed lines of the event `name` that starts `workflow`, which narrow it; nothing where
+/// no such event starts it.
+#[must_use]
+pub fn event<'a>(workflow: &'a str, name: &str) -> Option<Vec<&'a str>> {
+    let lines = entry(workflow, "on:", name)?;
+    Some(lines.into_iter().map(str::trim).collect())
 }
 
 /// The default `working-directory` of the job's `run:` steps, under `defaults: run:`.

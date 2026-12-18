@@ -4,7 +4,7 @@
 
 use std::fs;
 
-use plant_quality_gate::ci::{CiStep, env, steps};
+use plant_quality_gate::ci::{CiStep, env, event, jobs, steps};
 use plant_quality_gate::steps::{JOBS, STEPS};
 
 use crate::workspace::root;
@@ -276,25 +276,6 @@ fn a_condition_on_a_mirrored_job_fails_the_guard_naming_it() {
     ci_commands(workflow, "rust");
 }
 
-/// The lines of the event `name` that starts `workflow`, trimmed, with comments and blank lines
-/// left out; nothing where no such event starts it.
-fn event<'a>(workflow: &'a str, name: &str) -> Option<Vec<&'a str>> {
-    let mut lines = workflow
-        .lines()
-        .skip_while(|line| *line != "on:")
-        .skip(1)
-        .filter(|line| !line.trim().is_empty() && !line.trim_start().starts_with('#'))
-        .take_while(|line| line.starts_with(' '))
-        .skip_while(|line| *line != format!("  {name}:"));
-    lines.next()?;
-    Some(
-        lines
-            .take_while(|line| line.starts_with("    "))
-            .map(str::trim)
-            .collect(),
-    )
-}
-
 /// The patterns of `workflow`'s push event, of its branches and of its tags. Any other filter of
 /// the event fails the guard, since it could leave out a push that the patterns take.
 fn push_patterns(workflow: &str) -> [Vec<&str>; 2] {
@@ -312,11 +293,12 @@ fn push_patterns(workflow: &str) -> [Vec<&str>; 2] {
     })
 }
 
-/// Whether GitHub's filter `pattern` takes the whole of `name`. It knows `**`, any characters,
-/// `[0-9]+`, one digit or more, and a character that stands for itself; any other fails it.
+/// Whether GitHub's filter `pattern` takes the whole of `name`. It knows a `**` that ends the
+/// pattern, any characters; `[0-9]+`, one digit or more; and a character that stands for itself.
+/// Any other fails it.
 fn takes(pattern: &str, name: &str) -> bool {
-    if let Some(rest) = pattern.strip_prefix("**") {
-        return name.char_indices().any(|(at, _)| takes(rest, &name[at..])) || takes(rest, "");
+    if pattern == "**" {
+        return true;
     }
     if let Some(rest) = pattern.strip_prefix("[0-9]+") {
         let digits = name.bytes().take_while(u8::is_ascii_digit).count();
@@ -348,12 +330,7 @@ fn a_pull_request_runs_ci_whatever_branch_it_merges_into() {
 #[test]
 fn no_job_of_ci_is_left_out_of_a_run_by_a_condition_of_its_own() {
     let workflow = workflow();
-    let jobs: Vec<&str> = workflow
-        .lines()
-        .skip_while(|line| *line != "jobs:")
-        .filter_map(|line| line.strip_prefix("  ")?.strip_suffix(':'))
-        .filter(|name| !name.starts_with([' ', '#']))
-        .collect();
+    let jobs = jobs(&workflow);
     assert!(JOBS.iter().all(|job| jobs.contains(job)), "{jobs:?}");
     for job in jobs {
         assert_eq!(job_condition(&workflow, job), None, "the job `{job}`");

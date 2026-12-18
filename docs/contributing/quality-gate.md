@@ -2,7 +2,7 @@
 
 `cargo gate` runs on a developer's machine what CI runs, so that a commit is checked before it
 is pushed. [Workflow](../../AGENTS.md#workflow) asks for it before every commit of code. This
-page lists its steps, what to install for them and its options.
+page lists its steps, when CI runs, what to install for the steps and the gate's options.
 
 ## The steps
 
@@ -56,10 +56,9 @@ hand:
 gh workflow run ci.yml --ref <branch>
 ```
 
-The branch must hold a `ci.yml` that can be started by hand, so first merge `develop` into one cut
-before that was added. A run started by hand leaves out the branch check, which needs a pull
-request's base. On `main` alone, CI also verifies the published specification and packages the
-crates. Those steps are not the gate's.
+A run started by hand leaves out the branch check, which needs a pull request's base. On `main`
+alone, CI also verifies the published specification and packages the crates. Those steps are not
+the gate's.
 
 ## What to install
 
