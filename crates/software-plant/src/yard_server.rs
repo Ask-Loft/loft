@@ -359,23 +359,25 @@ enum Kind {
 fn kind_of(record: &Value) -> Kind {
     let text = |name: &str| record.get(name).is_some_and(Value::is_string);
     let version = record.get("version").filter(|version| version.is_object());
-    let (whole, known) = match record.get("record").and_then(Value::as_str) {
-        Some("version") => (
-            ["stage", "block", "kind", "id"].into_iter().all(text) && version.is_some(),
-            true,
-        ),
-        Some("session") => (
+    let of = record.get("record").and_then(Value::as_str);
+    let whole = match of {
+        Some("version") => {
+            ["stage", "block", "kind", "id"].into_iter().all(text) && version.is_some()
+        }
+        Some("session") => {
             ["session", "kind"].into_iter().all(text)
-                && version.is_some_and(|v| v.get("contents").is_some_and(Value::is_object)),
-            matches!(record["kind"].as_str(), Some("activity" | "tokens")),
-        ),
+                && version.is_some_and(|v| v.get("contents").is_some_and(Value::is_object))
+        }
         Some(_) => return Kind::Unknown,
-        None => (false, true),
+        None => false,
     };
-    match (whole && text("yardLog"), known) {
-        (false, _) => Kind::Lacking,
-        (true, false) => Kind::Unknown,
-        (true, true) => Kind::Taken,
+    let file = record.get("kind").and_then(Value::as_str);
+    if !(whole && text("yardLog")) {
+        Kind::Lacking
+    } else if of == Some("session") && !matches!(file, Some("activity" | "tokens")) {
+        Kind::Unknown
+    } else {
+        Kind::Taken
     }
 }
 
