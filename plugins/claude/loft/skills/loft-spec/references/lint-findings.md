@@ -115,7 +115,7 @@ requirements:
 | `SH-008` | info | A root Component with no Constraint or Quality Attribute in its subtree | State the rules it keeps |
 | `SH-009` | warning | A node lists a tag that the registry does not define | Define it in `spec/tags.yaml` |
 | `SH-010` | hint | A Component named like a file path | Name the part, not the file |
-| `SH-011` | warning | A name or alias that two terms of `spec/terms.yaml` carry, or an alias equal to its own term's name; names are compared as `LQ-010` compares an alias, and an alias with its own term's name whatever its capitals | Keep the name on the one term it denotes |
+| `SH-011` | warning | A name or alias that two terms of `spec/terms.yaml` carry, or an alias equal to its own term's name; names are compared as `LQ-010` compares an alias, but a capital keeps `Windows` only from `window`, not `Invoices` from `Invoice`, and an alias is compared with its own term's name whatever its capitals | Keep the name on the one term it denotes |
 
 ```yaml rule=SH-001 path=spec/products/notes/writing/write-a-note.yaml
 name: "Write a note"

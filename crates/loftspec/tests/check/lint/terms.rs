@@ -272,6 +272,25 @@ fn a_name_of_one_word_with_a_capital_is_no_plural_of_another_word() {
 }
 
 #[test]
+fn two_terms_that_both_hold_a_capital_are_compared_as_a_word_and_its_plural() {
+    for (singular, plural, shared) in [
+        ("Invoice", "Invoices", "invoice"),
+        ("Policy", "Policies", "policy"),
+        ("Status", "Statuses", "status"),
+    ] {
+        assert_eq!(one_name(singular, plural), [shared]);
+        assert_eq!(one_name(plural, singular), [shared]);
+    }
+    let found = shared(vec![
+        term(50, "Order", &[]),
+        term(51, "Purchase", &["Orders"]),
+    ]);
+    assert_eq!(found, [(Some("order".to_owned()), vec![key(50), key(51)])]);
+    assert_eq!(one_name("CIF", "CIFS"), Vec::<String>::new());
+    assert_eq!(one_name("CAS", "Cases"), Vec::<String>::new());
+}
+
+#[test]
 fn an_acronym_with_a_lowercase_s_is_a_plural() {
     assert!(reports("APIs", "The API of it."));
     assert!(reports("API", "The APIs of it."));

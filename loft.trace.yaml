@@ -6322,7 +6322,7 @@ links:
         name: "the_words_in_s_that_are_no_plural_are_the_published_list"
         body: 8354ab679f0bea8132f40e3b03680b1fcb443c1a5d586163ad666b333053125a
   - node: 01a289a5-1fdc-74be-9ea0-9732bb0c8089
-    reviewed: e5ce55c02323c2169f43f917e6947cdf94ce2c027cdb7020155b09a9c63ce520
+    reviewed: 8691d0e4162e9db29a945dbb73503e2977226984af692d0744a0402a4c160211
     tests:
       - file: "crates/loftspec/tests/check/lint/terms.rs"
         name: "a_name_of_one_word_with_a_capital_is_no_plural_of_another_word"
@@ -6330,6 +6330,12 @@ links:
       - file: "crates/loftspec/tests/check/lint/terms.rs"
         name: "an_acronym_with_a_lowercase_s_is_a_plural"
         body: 1084f7af39640e96cc26820c3a02113ae8703e997be2d44b39e13f875054f701
+  - node: 01a289ea-76e2-7438-9867-ad5ccdc4c262
+    reviewed: a258af0dd36247ae842a1409db54c7fbfac9abbd4e052cad32447d89625cc90b
+    tests:
+      - file: "crates/loftspec/tests/check/lint/terms.rs"
+        name: "two_terms_that_both_hold_a_capital_are_compared_as_a_word_and_its_plural"
+        body: 6cb1adc9ccf893613a89ce9b218a71ec9c0cb6fa2a0c79a451e6589b49232054
   - node: 01a289a5-1fdc-74be-9ea0-97339b70dead
     reviewed: b8b7f6fd1747adc40f960bbd0676b7e48eb3a4ebc554a6e5c188667d4512baa5
     tests:

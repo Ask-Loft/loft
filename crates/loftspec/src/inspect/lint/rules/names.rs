@@ -119,11 +119,19 @@ impl Name {
 
     /// The words of this name and `other` in the singular, where the two are one name.
     pub fn shared<'a>(&'a self, other: &'a Self) -> Option<&'a [String]> {
-        if self.words == other.words || (!other.proper && self.has_plural(&other.words)) {
+        if self.words == other.words || other.is_plural_of(self) {
             Some(&self.words)
         } else {
-            (!self.proper && other.has_plural(&self.words)).then_some(&other.words)
+            self.is_plural_of(other).then_some(&other.words)
         }
+    }
+
+    /// Whether this name is the plural of another term's name, `singular`. A capital keeps
+    /// `Windows` from `window`, and says nothing where both hold one, as `Invoices` and `Invoice`
+    /// do in a list in title case.
+    fn is_plural_of(&self, singular: &Self) -> bool {
+        let apart = self.proper && (self.acronym_in_s || !singular.proper);
+        !apart && singular.has_plural(&self.words)
     }
 
     /// Whether this alias is the name of its own term, `name`. Both denote one concept, so the
