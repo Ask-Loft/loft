@@ -347,9 +347,9 @@ fn records(body: &[u8]) -> Option<Vec<Value>> {
     readable.then(|| records.clone())
 }
 
-/// What a record is: a version of a block or of a session file that holds the fields of its kind,
-/// one that lacks a field of its kind or holds one of another type, or one whose `record`, or a
-/// session file's `kind`, names a kind the simulator does not know.
+/// What a record is: a version of a block, of a session file or of `git.yaml` that holds the
+/// fields of its kind, one that lacks a field of its kind or holds one of another type, or one
+/// whose `record`, or a session file's `kind`, names a kind the simulator does not know.
 enum Kind {
     Taken,
     Lacking,
@@ -359,15 +359,14 @@ enum Kind {
 fn kind_of(record: &Value) -> Kind {
     let text = |name: &str| record.get(name).is_some_and(Value::is_string);
     let version = record.get("version").filter(|version| version.is_object());
+    let contents = version.is_some_and(|v| v.get("contents").is_some_and(Value::is_object));
     let of = record.get("record").and_then(Value::as_str);
     let whole = match of {
         Some("version") => {
             ["stage", "block", "kind", "id"].into_iter().all(text) && version.is_some()
         }
-        Some("session") => {
-            ["session", "kind"].into_iter().all(text)
-                && version.is_some_and(|v| v.get("contents").is_some_and(Value::is_object))
-        }
+        Some("session") => ["session", "kind"].into_iter().all(text) && contents,
+        Some("git") => contents,
         Some(_) => return Kind::Unknown,
         None => false,
     };

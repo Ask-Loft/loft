@@ -26415,6 +26415,9 @@ links:
       - file: "crates/loft-cli/tests/yard/connected/server_scenarios.rs"
         name: "a_record_that_lacks_a_field_of_its_kind_is_refused_and_one_that_holds_them_all_is_stored"
         body: 7dcca230fa3e93bbfa9f8a05533e6db7e1bcf90df4de8083a4b15274e1187518
+      - file: "crates/loft-cli/tests/yard/connected/server_scenarios.rs"
+        name: "a_version_of_git_yaml_is_stored_by_its_key_and_one_without_contents_is_refused"
+        body: a55976202e7cfb69e21d6bd03d6116e0da4f3251db3dd24f690c41d541cc6d96
   - node: 01a27e7b-9a7c-70f9-a001-0ad496802ed8
     reviewed: 5d9130cb3714441fb375d2bb21e6787d7e0127ceccd78d766377b6ae797ef57f
     tests:
@@ -26424,8 +26427,17 @@ links:
       - file: "crates/loft-cli/tests/yard/connected/server_contract.rs"
         name: "the_simulator_answers_each_scenario_as_the_contract_requires"
         body: 666c2c7cff34fc55989bdf1871db5991cfec46cf2c4e6a94980a8aa404a50485
+  - node: 01a27faa-6a6d-77ca-8132-426d4b4f6486
+    reviewed: ad2768504487db1514bb6296869a0b97b65c38b5d9dcd3b2e016243a4bbda661
+    tests:
+      - file: "crates/loft-cli/tests/yard/connected/server_scenarios.rs"
+        name: "a_version_of_git_yaml_is_stored_by_its_key_and_one_without_contents_is_refused"
+        body: a55976202e7cfb69e21d6bd03d6116e0da4f3251db3dd24f690c41d541cc6d96
+      - file: "crates/loft-cli/tests/yard/connected/server_contract.rs"
+        name: "the_simulator_answers_each_scenario_as_the_contract_requires"
+        body: 666c2c7cff34fc55989bdf1871db5991cfec46cf2c4e6a94980a8aa404a50485
   - node: 01a27e7b-9a7c-70f9-a001-0ad5d6389f88
-    reviewed: d3be39f57aa0d6d4185279706d1243ae80de45ec2e4c5793b81a5dc8134f4611
+    reviewed: 4237a7de04a63f82e6e2075727c1fd3a599a28503dff66ab6636f1bd41947844
     tests:
       - file: "crates/loft-cli/tests/yard/connected/server_scenarios.rs"
         name: "a_record_of_a_kind_the_simulator_does_not_know_is_put_off_and_not_stored"
