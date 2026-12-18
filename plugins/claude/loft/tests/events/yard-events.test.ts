@@ -547,3 +547,42 @@ test('under protocol 3 the top of a tree the mod\'s own loft yard serve register
   expect(consulted(w)).toMatchObject({ above: { reads: ['spec'] } })
   w.state.serverStops.resolve()
 })
+
+test('a retry after a lost reply preserves the identity and payload of each event', async () => {
+  const box = outboxOf(7411)
+  box.relay = { protocol: 5, words: ['loft'], port: 7411, listen: [], base: 'develop' }
+  const sent: { eventId: string }[][] = []
+  const $ = {
+    session: { cwd: async () => TREE },
+    process: { run: async (_: unknown, init: { stdin: string }) => {
+      sent.push(JSON.parse(init.stdin))
+      throw new Error('answer lost')
+    } },
+  } as unknown as Parameters<typeof flush>[0]
+  keep(box, { kind: 'turn.start', session: SESSION })
+  await flush($, box)
+  keep(box, { kind: 'turn.start', session: SESSION })
+  await flush($, box)
+  expect(sent).toHaveLength(2)
+  expect(sent[0]![0]!.eventId).toBeDefined()
+  expect(sent[1]![0]).toEqual(sent[0]![0])
+  expect(sent[1]![1]!.eventId).not.toEqual(sent[0]![0]!.eventId)
+})
+
+test('an overflow carries forward the count on an evicted retry', async () => {
+  const box = outboxOf(7411)
+  box.relay = { protocol: 5, words: ['loft'], port: 7411, listen: [], base: 'develop' }
+  const sent: { dropped?: number }[][] = []
+  const $ = {
+    session: { cwd: async () => TREE },
+    process: { run: async (_: unknown, init: { stdin: string }) => {
+      sent.push(JSON.parse(init.stdin))
+      throw new Error('answer lost')
+    } },
+  } as unknown as Parameters<typeof flush>[0]
+  for (let i = 0; i <= 1000; i++) keep(box, { kind: 'turn.start', session: SESSION })
+  await flush($, box)
+  keep(box, { kind: 'turn.start', session: SESSION })
+  await flush($, box)
+  expect(sent[1]!.reduce((sum, event) => sum + (event.dropped ?? 0), 0)).toEqual(2)
+})

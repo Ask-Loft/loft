@@ -229,12 +229,14 @@ fn codex_hooks_record_observed_modes_compaction_and_subagent_lifetimes() {
             "subagent.start",
             "subagent.end",
             "compaction",
+            "request",
             "plan.end",
             "turn.end"
         ]
     );
     assert_eq!(kept["events"][2]["agent"]["id"], "child-one");
     assert!(kept["events"][4].get("before").is_none());
+    assert!(kept["events"][5].get("tokens").is_none());
 }
 
 /// The context a hook gives, as text.
@@ -348,6 +350,7 @@ fn codex_sends_its_descriptor_with_a_session_s_first_event_and_each_turn_start_o
             ("tool.start", true),
             ("turn.start", true),
             ("tool.start", false),
+            ("request", false),
             ("turn.end", false),
             ("turn.start", true),
         ]

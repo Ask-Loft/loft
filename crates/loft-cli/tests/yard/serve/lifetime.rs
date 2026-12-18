@@ -241,19 +241,15 @@ fn a_port_another_program_holds_exits_1_naming_the_port() {
 }
 
 #[test]
-fn serve_finding_a_page_server_of_its_version_or_a_newer_one_exits_0_and_starts_none() {
-    for version in [VERSION, "99.0.0"] {
-        let yard = Yard::new();
-        let port = free_port();
-        let _held = pretend_server(&yard, port, version);
-        let output = yard.run(&["serve", "--port", &port.to_string()]);
-        assert_eq!(output.status.code(), Some(0), "{version}");
-        let running = document("serve", &output);
-        assert_eq!(running["outcome"], "running", "{version}");
-        assert_eq!(running["version"], version);
-        assert!(TcpListener::bind(("127.0.0.1", port)).is_ok(), "{version}");
-        assert!(!yard_home(&yard).join("stop.json").exists(), "{version}");
-    }
+fn an_unresponsive_newer_server_is_neither_joined_nor_replaced() {
+    let yard = Yard::new();
+    let port = free_port();
+    let _held = pretend_server(&yard, port, "99.0.0");
+    let output = yard.run(&["serve", "--port", &port.to_string()]);
+    assert_eq!(output.status.code(), Some(1));
+    assert_eq!(document("serve", &output)["outcome"], "error");
+    assert!(TcpListener::bind(("127.0.0.1", port)).is_ok());
+    assert!(!yard_home(&yard).join("stop.json").exists());
 }
 
 #[test]

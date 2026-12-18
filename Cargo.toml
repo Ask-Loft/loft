@@ -52,6 +52,7 @@ scip = "0.10"
 syn = { version = "2", features = ["full", "visit"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+toml_edit = { version = "0.25", default-features = false, features = ["parse"] }
 serde_json_canonicalizer = "0.3"
 sha2 = "0.10"
 socket2 = "0.6"
@@ -74,6 +75,7 @@ unicode-segmentation = "=1.13.3"
 # HTTPS through rustls with ring and the bundled root certificates, for the command event and the
 # update check; no compression, no native TLS.
 ureq = { version = "3.4", default-features = false, features = ["rustls"] }
+winsafe = { version = "0.0.29", features = ["kernel"] }
 uuid = { version = "1", features = ["serde", "v4", "v7"] }
 
 [workspace.lints.rust]

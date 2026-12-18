@@ -86,11 +86,17 @@ export function answer(tree, branch, answers) {
  * `onChange` with what changed each time a Yard Log it serves changes. Gives a function that
  * stops listening.
  * @param {{ onHello: (protocol: any) => void, onChange: (change: Change) => void,
- *   onState?: (open: boolean) => void }} handlers
+ *   onState?: (open: boolean, stopped?: boolean) => void }} handlers
  */
 export function follow({ onHello, onChange, onState }) {
   const source = new EventSource('/api/stream');
+  let stopped = false;
+  source.addEventListener('stopped', () => {
+    stopped = true;
+    onState?.(false, true);
+  });
   source.addEventListener('hello', (event) => {
+    stopped = false;
     onState?.(true);
     try {
       onHello(JSON.parse(/** @type {MessageEvent} */ (event).data));
@@ -105,6 +111,6 @@ export function follow({ onHello, onChange, onState }) {
       onChange({ all: true });
     }
   });
-  source.addEventListener('error', () => onState?.(false));
+  source.addEventListener('error', () => onState?.(false, stopped));
   return () => source.close();
 }

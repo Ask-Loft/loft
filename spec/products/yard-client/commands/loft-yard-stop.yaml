@@ -1,0 +1,65 @@
+key: 01a286de-a1e3-7298-b17a-ce0860149b44
+slug: loft-yard-stop
+name: "Stop the Yard page server"
+tags:
+  - yard-command
+realizes:
+  - 01a16469-559e-73c4-85f2-71a7729da1ec
+  - 01a16469-559e-73c4-85f2-71a8fdbbeaf7
+requirements:
+  - key: 01a286de-a1e3-7298-b17a-ce090c26f75a
+    statement:
+      form: event_driven
+      when: "a person runs `loft yard stop`"
+      system: "`loft yard stop`"
+      shall: "record a deliberate stop in the selected Yard home and request graceful shutdown of its page server."
+    criteria:
+      - key: 01a286de-a1e3-7298-b17a-ce0a44240983
+        name: "Stopping needs neither a session nor a repository."
+      - key: 01a286de-a1e3-7298-b17a-ce0b2bd8d332
+        name: "Stopping an absent server succeeds and leaves automatic recovery paused."
+      - key: 01a286de-a1e3-7298-b17a-ce0c5286bff4
+        name: "A request targets only the current instance."
+      - key: 01a286f5-dddc-7592-a3bb-7e0ce054b7a8
+        name: "For a legacy server without an instance identifier the request names its process and uses the existing replacement mechanism."
+      - key: 01a286f5-dddc-7592-a3bb-7e0dafb61703
+        name: "The command removes its own request after the lock is free without removing a later request."
+      - key: 01a286f5-dddc-7592-a3bb-7e0e91074bf7
+        name: "The command warns when a detected legacy binary can restart Yard despite the stop."
+      - key: 01a286de-a1e3-7298-b17a-ce0d9328f211
+        name: "The server closes live streams and releases its listeners and lock after a bounded drain of pending responses."
+      - key: 01a286f5-dddc-7592-a3bb-7e0f12375691
+        name: "An open page receiving a deliberate shutdown notice explains the stop while it waits for the server to return."
+      - key: 01a286de-a1e3-7298-b17a-ce0e92428b24
+        name: "The command reports success only once the server lock is free."
+      - key: 01a286de-a1e3-7298-b17a-ce0f82a731f0
+        name: "After at most 10 seconds a failed stop exits 1 with manual recovery guidance."
+      - key: 01a286de-a1e3-7298-b17a-ce1068f47ba0
+        name: "Stopping leaves registered trees, Yard Logs and queued events intact."
+  - key: 01a286de-a1e3-7298-b17a-ce114ac1f00f
+    statement:
+      form: state_driven
+      while: "a deliberate stop is in effect"
+      system: "Yard Client"
+      shall: "keep automatic starts paused until a new session using Yard begins or the person explicitly starts the server."
+    criteria:
+      - key: 01a286de-a1e3-7298-b17a-ce12e240699b
+        name: "A heartbeat, resume, plugin reload, handoff, subagent, later prompt or replacement worker leaves the server stopped."
+      - key: 01a286f5-dddc-7592-a3bb-7e10d845d77d
+        name: "A delayed first beat or replay of an earlier startup cannot clear a later stop."
+      - key: 01a286f5-dddc-7592-a3bb-7e11143eb0b2
+        name: "A session-bearing `serve` invocation respects the stop even without `--background`."
+      - key: 01a286f5-dddc-7592-a3bb-7e127086ce51
+        name: "A full event queue during a stop follows the adapter's existing overflow and drop reporting rules."
+      - key: 01a286de-a1e3-7298-b17a-ce1386f0c064
+        name: "A pending recovery cannot undo a later stop."
+      - key: 01a286de-a1e3-7298-b17a-ce14555bd713
+        name: "Only a fresh main session startup observed by the Claude Code or Codex hook in a tree using Loft after the stop resumes automatic starts on behalf of an agent."
+      - key: 01a286f5-dddc-7592-a3bb-7e13989b2755
+        name: "An automated run counts if the host identifies it as a fresh top-level startup."
+      - key: 01a286f5-dddc-7592-a3bb-7e1436d532f0
+        name: "A missing or ambiguous startup signal leaves the stop in effect."
+      - key: 01a286de-a1e3-7298-b17a-ce15e86c9023
+        name: "An explicit `loft yard start` or foreground `loft yard serve` without a session resumes automatic starts."
+      - key: 01a286de-a1e3-7298-b17a-ce1645daef79
+        name: "A crash or replacement for an upgrade leaves no deliberate stop in effect."

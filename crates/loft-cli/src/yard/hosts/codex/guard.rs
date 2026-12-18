@@ -108,6 +108,21 @@ pub fn watch(hook: &Hook, state: &mut State, before: Option<Before>) {
     }
 }
 
+/// Consume a stop refusal before translating the hook. A repeated refusal
+/// for the same turn falls through to the ordinary turn end.
+pub fn blocked_stop(
+    judged: &mut Option<Judged>,
+    hook: &Hook,
+    agent: Option<&Agent>,
+    state: &mut State,
+) -> Option<Judged> {
+    if hook.kind() == HookKind::Stop && judged.as_ref()?.response() == Response::Refuse {
+        keep(judged.take(), hook, agent, state)
+    } else {
+        None
+    }
+}
+
 /// Keeps `judged` under the session's lock: a turn kept going once already goes through, and
 /// one kept going now is remembered; gives the breach that stands, with its event queued, and
 /// for a tool call refused, the call's failed end.

@@ -2,9 +2,9 @@ key: 01a1646f-546d-7042-befd-ea8ce9a4adcc
 slug: share-one-page-server
 name: "Share one page server"
 body: |
-  One page server on the machine serves the page for every tree whose sessions use Yard Client, in every repository. The first mod that needs it starts it, every other mod registers its tree with it, and when the session that started it ends, a live mod starts another. A `loft yard` command that gives the page's address adds its tree to those served as well, so that a session that runs `loft` without the mod, such as one an agent host starts in a worktree of its own, is on the page too. The person keeps one address for every branch's Yard Log on the machine. A `loft` under development, run by the dogfood launcher with `LOFT_YARD_HOME`, keeps a page server of its own beside it, on the dogfood port.
+  One page server per Yard home serves the page for every tree whose sessions use Yard Client, in every repository. A person or either adapter can start it. Sessions register their trees with it and can end without interrupting a review. A `loft yard` command that gives the page's address adds its tree to those served as well, so that a session that runs `loft` without the mod, such as one an agent host starts in a worktree of its own, is on the page too. The person keeps one address for every branch's Yard Log on the machine. A `loft` under development, run by the dogfood launcher with `LOFT_YARD_HOME`, keeps a page server of its own beside it, on the dogfood port.
 
-  A mod starts the page server as a child that lives as long as the mod does, or until another `loft yard serve` replaces it, so the page is up while any session with the Loft plugin runs. Each mod tells the page server every 5 seconds that its session is live. It runs `loft yard serve`, which reads `~/.yard/server.json`, once when its session starts, so that a page server of its version that listens on other addresses than the `yardListen` setting names is replaced. A session whose setting is empty joins whatever page server of its version runs, even then, since the mod cannot tell a setting the person emptied from one the session never loaded, as in a print-mode reviewer started with the project's settings alone; the person narrows the page server to the loopback interface by running `loft yard serve` without `--listen`. After its first run, the mod runs `loft yard serve` only where no page server answers, and joins whatever page server of its version runs by then. Where none runs by then, the page server it starts listens where the last one listened, not on the session's `yardListen`, so that a session started before the setting changed never opens the page wider again.
+  The server runs independently of the mod. Each mod tells the page server every 5 seconds that its session is live. It runs `loft yard serve`, which reads `~/.yard/server.json`, once when its session starts, so that a page server of its version that listens on other addresses than the `yardListen` setting names is replaced. A session whose setting is empty joins whatever page server of its version runs, even then, since the mod cannot tell a setting the person emptied from one the session never loaded, as in a print-mode reviewer started with the project's settings alone; the person narrows the page server to the loopback interface by running `loft yard serve` without `--listen`. After its first run, the mod runs `loft yard serve` only where no page server answers, and joins whatever page server of its version runs by then. Where none runs by then, the page server it starts listens where the last one listened, not on the session's `yardListen`, so that a session started before the setting changed never opens the page wider again.
 realizes:
   - 01a16469-559e-73c4-85f2-71a8fdbbeaf7
   - 01a16469-559e-73c4-85f2-71afd78c6e3e
@@ -80,22 +80,22 @@ requirements:
   - key: 01a1646f-546d-7042-befd-ea8d95ec4aad
     statement:
       form: event_driven
-      when: "a session starts in a worktree and the mod's protocol check passes"
+      when: "a session starts in a worktree with a compatible protocol and no wildcard in its settings"
       system: "the Loft mod"
       shall: "run `loft yard serve`, so that a page server of its own `loft`'s version or a newer one serves the port, on the addresses of the plugin's `yardListen` setting where it is of the same version, whenever that setting is not empty."
     criteria:
       - key: 01a16475-f84e-74f3-8ba1-d6d4265f7b74
         name: "The mod registers the session's tree with the page server that serves the port."
       - key: 01a1646f-546c-7521-9643-bc5f9317855f
-        name: "A page server that the mod starts runs as long as the mod, or until a newer `loft yard serve` replaces it."
+        name: "With protocol 5, unloading the mod or ending its host process leaves the page server running."
       - key: 01a1646f-546d-7042-befd-ea8e5a514259
         name: "A page server that the mod starts serves the plugin's `yardPort` setting, 7411 by default."
       - key: 01a1eeea-3ba6-7330-8a73-2eb4edd533e6
-        name: "The mod passes each address of the plugin's `yardListen` setting to the `loft yard serve` it starts as a `--listen`."
+        name: "The mod passes each valid address of a wildcard-free `yardListen` setting to the `loft yard serve` it starts as a `--listen`."
       - key: 01a1eeea-3ba6-7330-8a73-2eb5ce1eb20c
         name: "Where the plugin's `yardListen` setting is empty, the mod passes no `--listen`."
       - key: 01a1646f-546d-7042-befd-ea8fc7b5b732
-        name: "A `loft yard serve` that finds in `~/.yard/server.json` a running page server of a newer version, or of the same version on the same addresses, exits 0 and starts none."
+        name: "A `loft yard serve` that finds in `~/.yard/server.json` a healthy page server of a newer version, or of the same version on the same addresses, exits 0 and starts none."
       - key: 01a1f03b-b432-7709-92e2-1d43e2d50c54
         name: "The mod runs `loft yard serve` at the session's first beat, even where a page server answers."
       - key: 01a1f46d-ccf3-74a1-826b-00138817d7b6
@@ -121,12 +121,12 @@ requirements:
   - key: 01a1f03b-b432-7709-92e2-1d456d0b72d5
     statement:
       form: unwanted
-      if: "the plugin's `yardListen` setting names something other than an IP address, or an IPv6 address that names every address, in any of its forms, such as `::` or `::ffff:0.0.0.0`"
+      if: "the plugin's `yardListen` setting contains invalid IP addresses but no wildcard"
       system: "the Loft mod"
       shall: "tell the person once, naming it, and pass the setting's other addresses to `loft yard serve`."
     criteria:
       - key: 01a1f03b-b432-7709-92e2-1d464c3a5404
-        name: "The notice names the `yardListen` setting and each entry that is not an IP address or is an IPv6 address that names every address."
+        name: "The notice names the `yardListen` setting and each entry that is not an IP address."
       - key: 01a1f03b-b432-7709-92e2-1d47c30f8dc0
         name: "The page server the mod starts listens on the setting's other addresses."
   - key: 01a1f074-174c-750c-b689-edaf78b8384b
@@ -186,7 +186,7 @@ requirements:
   - key: 01a1646f-546d-7042-befd-ea9692532c28
     statement:
       form: state_driven
-      while: "a session with the Loft plugin runs"
+      while: "a session with the Loft plugin runs and the person has not stopped the page server"
       system: "the Loft mod"
       shall: "tell the page server every 5 seconds that its session is live, and after the session's first beat run `loft yard serve` with its session only where no page server answers."
     criteria:
@@ -195,13 +195,15 @@ requirements:
       - key: 01a16621-e7bc-7707-b123-2169fad97012
         name: "After the session's first beat, while a page server answers, the mod starts no `loft yard serve`."
       - key: 01a16621-e7bc-7707-b123-216ad4648974
-        name: "The session whose mod's child is the page server is heard every 5 seconds too."
+        name: "The session that started the page server is heard every 5 seconds too."
       - key: 01a16621-e7bc-7707-b123-216ba39acdc8
         name: "Each event a session's mod posts counts as hearing the session."
       - key: 01a16621-e7bc-7707-b123-216cba11e13a
         name: "No `loft yard` command but `serve` records a session as heard."
       - key: 01a1646f-546d-7042-befd-ea97136fbdab
-        name: "When the session that started the page server ends while other sessions run, another session's mod starts a page server within 5 seconds."
+        name: "When the session that started a protocol 5 page server ends, the other sessions continue without reconnecting."
+      - key: 01a286f5-dddc-7592-a3bb-7e15d2127116
+        name: "On earlier protocols the server can end with its owner and another live mod attempts recovery within five seconds."
       - key: 01a1646f-546d-7042-befd-ea98315d97ca
         name: "Two mods that find the port free at once leave one page server serving it."
       - key: 01a1646f-546d-7042-befd-ea99779c6332
@@ -217,3 +219,101 @@ requirements:
         name: "The page tries again every second until a page server answers."
       - key: 01a1646f-546d-7042-befd-ea9cc78a7bec
         name: "The page shows the changes it missed once it is connected again."
+  - key: 01a286de-a1e3-7298-b17a-ce17371f5d37
+    statement:
+      form: event_driven
+      when: "a protocol 5 adapter, a background start, `loft yard page` or `loft yard doctor` checks the page server"
+      system: "Yard Client"
+      shall: "verify that the server registered in the selected home answers a bounded HTTP request on loopback."
+    criteria:
+      - key: 01a286de-a1e3-7298-b17a-ce180e07a8d9
+        name: "Each probe has a deadline of one second including connection and reading the response."
+      - key: 01a286de-a1e3-7298-b17a-ce19369d7235
+        name: "The probe accepts only a successful Yard response matching the registered instance and version while its lock is held."
+      - key: 01a286de-a1e3-7298-b17a-ce1aed8ac3e4
+        name: "The probe follows no redirect and sends no control token, session, event or tree data."
+      - key: 01a286de-a1e3-7298-b17a-ce1be8989393
+        name: "A protocol 5 adapter verifies the recipient on the connection carrying private data or uses a channel restricted to the verified instance."
+      - key: 01a286f5-dddc-7592-a3bb-7e16e62f3f23
+        name: "Replacing the listener between a probe and a post cannot expose the control token or queued activity to another program."
+      - key: 01a286de-a1e3-7298-b17a-ce1c943f8ef1
+        name: "A stale registration or non-Yard HTTP response fails verification."
+      - key: 01a286f5-dddc-7592-a3bb-7e170c2f309a
+        name: "A registration without a port under a held lock is pending and counts as no failed probe."
+      - key: 01a286f5-dddc-7592-a3bb-7e187527c708
+        name: "A healthy response confirms that the server can read its own registration and respond to requests without guaranteeing write access to every tree."
+      - key: 01a286de-a1e3-7298-b17a-ce1d3e042f63
+        name: "A previous release without instance identification can still be replaced through its existing upgrade protocol."
+  - key: 01a286de-a1e3-7298-b17a-ce1ea77de702
+    statement:
+      form: unwanted
+      if: "a page server fails a health check while automatic starts are permitted"
+      system: "the adapter or command responsible for starting it"
+      shall: "recover the page server within a bounded wait or report why recovery failed."
+    criteria:
+      - key: 01a286de-a1e3-7298-b17a-ce1f3d3bc623
+        name: "After a first crash a live adapter attempts recovery on its next five-second beat."
+      - key: 01a286f5-dddc-7592-a3bb-7e19b093128e
+        name: "Repeated failures delay automatic retries across all sessions in a home, doubling from 5 seconds up to 60 seconds."
+      - key: 01a286f5-dddc-7592-a3bb-7e1a892ad815
+        name: "A successful recovery resets the delay and an explicit start bypasses it."
+      - key: 01a286de-a1e3-7298-b17a-ce203c5b6670
+        name: "With no worker a later start or page request can recover the server."
+      - key: 01a286de-a1e3-7298-b17a-ce214a598275
+        name: "Recovery of an unresponsive server of the same version requires two further failed probes of the same locked instance."
+      - key: 01a286de-a1e3-7298-b17a-ce2295251c92
+        name: "A successful retry or a change of instance cancels replacement of the original server."
+      - key: 01a286de-a1e3-7298-b17a-ce23b10ca04c
+        name: "A contender rechecks the registration and lock before acting on an earlier failure."
+      - key: 01a286de-a1e3-7298-b17a-ce246db3ae8f
+        name: "The replacement waits for the old server's lock and preserves the last listening addresses and registered trees."
+      - key: 01a286de-a1e3-7298-b17a-ce2506e94655
+        name: "Automatic recovery never replaces a newer release with an older one."
+      - key: 01a286de-a1e3-7298-b17a-ce26813c0279
+        name: "A recovery attempt ends within 10 seconds even when another start stalls or the server ignores the request."
+      - key: 01a286de-a1e3-7298-b17a-ce272218465a
+        name: "A stuck server or unrelated port owner is left running with no forced termination."
+      - key: 01a286de-a1e3-7298-b17a-ce286ee593e8
+        name: "An unrelated port owner receives no Yard data and the failure names the occupied port."
+  - key: 01a286de-a1e3-7298-b17a-ce29732ca685
+    statement:
+      form: unwanted
+      if: "starting or recovering the page server fails"
+      system: "Yard Client"
+      shall: "show an actionable failure and keep a limited diagnostic history in the selected Yard home."
+    criteria:
+      - key: 01a286de-a1e3-7298-b17a-ce2aed3d6465
+        name: "The command identifies the failed step, port, cause and next action without claiming readiness."
+      - key: 01a286de-a1e3-7298-b17a-ce2bfd420fcb
+        name: "Claude Code shows a warning and Codex surfaces the worker's failure through the next available hook response."
+      - key: 01a286de-a1e3-7298-b17a-ce2ce730fda0
+        name: "An unchanged failure is reported once per session until recovery."
+      - key: 01a286de-a1e3-7298-b17a-ce2d2e2ba0d3
+        name: "A failed start leaves the agent free to work and keeps pending activity under the existing queue limits."
+      - key: 01a286de-a1e3-7298-b17a-ce2ed5819827
+        name: "The history is limited to 20 records containing only first and last times, count, version, port, operation, outcome and failure category."
+      - key: 01a286f5-dddc-7592-a3bb-7e1b05845f48
+        name: "Consecutive identical failures share one record with the first and last times and total count."
+      - key: 01a286de-a1e3-7298-b17a-ce2ff286a793
+        name: "Failure to write diagnostics leaves the original failure visible."
+      - key: 01a286de-a1e3-7298-b17a-ce30108f0ade
+        name: "The history and warnings omit raw process output, paths, prompts, event bodies, hook commands and credentials."
+  - key: 01a2870a-8e00-701d-89ee-98e7c5a1deb0
+    statement:
+      form: event_driven
+      when: "a subagent or a separately launched session uses the shared page server"
+      system: "Yard Client"
+      shall: "keep the page available independently of that run's lifetime."
+    criteria:
+      - key: 01a2870a-8e00-701d-89ee-98e8823681c0
+        name: "A duplicate worker leaves existing page connections intact."
+      - key: 01a2870a-e008-74d9-a36e-b5886b7d5af4
+        name: "A failed or canceled join leaves the healthy server's open streams intact."
+      - key: 01a2870a-8e00-701d-89ee-98e933a97a38
+        name: "An ordinary subagent start, interruption or end leaves the serving instance unchanged."
+      - key: 01a2870a-8e00-701d-89ee-98ea410d1a0d
+        name: "A server first started or recovered by a subagent's worker or tree registration survives cleanup of the initiating process group."
+      - key: 01a2870a-8e00-701d-89ee-98eb07c5dca4
+        name: "An independently launched child session can exit or fail after starting the server without an outage for another session."
+      - key: 01a2870a-8e00-701d-89ee-98ec88ec4e59
+        name: "A worker state read failure leaves the page server running."

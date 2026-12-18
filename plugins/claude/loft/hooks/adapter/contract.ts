@@ -10,6 +10,8 @@ export const CONSULTS = 3
 
 /** The yard protocol from which `loft yard serve` takes `--listen` and `--join`, which an earlier one refuses. */
 export const LISTENS = 4
+/** The first protocol with an independent server and verified adapter posts. */
+export const INDEPENDENT = 5
 
 export function descriptor(version: string, protocol: number) {
   return {

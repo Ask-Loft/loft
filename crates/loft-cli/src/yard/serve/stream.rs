@@ -52,6 +52,13 @@ pub fn stream(server: &Server, mut connection: Connection) {
             return;
         }
     }
+    if server
+        .home
+        .path(yardlog_store::home::HomeFile::Paused)
+        .exists()
+    {
+        let _ = send(&mut connection, "stopped", "{}");
+    }
 }
 
 /// What a `change` event says: the count it reached and what changed since the page last heard,

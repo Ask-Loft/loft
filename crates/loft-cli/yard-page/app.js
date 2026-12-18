@@ -325,10 +325,12 @@ function start() {
       refresh();
     },
     onChange: refresh,
-    onState: (open) => {
+    onState: (open, stopped) => {
       document.body.classList.toggle('is-offline', !open);
       const words = document.querySelector('.connection-words');
-      if (words) words.textContent = open ? 'Live' : 'Reconnecting to the page server…';
+      if (words) words.textContent = open ? 'Live' : stopped
+        ? 'Yard was stopped. Run loft yard start to resume. Waiting to reconnect…'
+        : 'Reconnecting to the page server…';
     },
   });
   void load();

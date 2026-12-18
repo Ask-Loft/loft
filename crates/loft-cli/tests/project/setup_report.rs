@@ -405,10 +405,34 @@ fn the_hooks_loft_is_found_on_the_search_path_without_node_modules_bin_under_rea
     let local = script("node_modules/.bin", VERSION);
     let global = script("global", "0.0.1");
     software_plant::real_git::git(&scratch.0, &["init", "-q"]);
-    let output = scratch
-        .loft_under_real_git_with_path_first(&["init", "--format", "json"], &[local, global]);
+    let output = scratch.loft_under_real_git_with_path_first(
+        &["init", "--format", "json"],
+        &[local, global.clone()],
+    );
     assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
     let json = schema::conforming(&output.stdout, COMMANDS[0].1);
     let step = step(json["setup"].as_array().unwrap(), "hooks-loft", "action");
     assert!(step.contains("starts loft 0.0.1"), "{step}");
+
+    let ignored = script("ignored", "0.0.0");
+    fs::set_permissions(ignored.join("loft"), fs::Permissions::from_mode(0o644)).unwrap();
+    let port = crate::common::served::free_port().to_string();
+    let output = scratch.loft_under_real_git_with_path_first(
+        &["yard", "doctor", "--port", &port, "--format", "json"],
+        &[ignored, global.clone()],
+    );
+    let doc = crate::common::yard::document("doctor", &output);
+    let path = doc["checks"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|c| c["check"] == "path")
+        .unwrap();
+    assert!(
+        path["detail"]
+            .as_str()
+            .unwrap()
+            .contains(&format!("{} 0.0.1", global.join("loft").display())),
+        "{path}"
+    );
 }

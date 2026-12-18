@@ -90,3 +90,33 @@ requirements:
         name: "The Claude Code plugin carries no `yard-page` skill, and `loft skill install` installs it nowhere."
       - key: 01a1d123-dd3f-7153-9249-3a3ee9543cc8
         name: "The Codex package equals the skill's source, and `loft skill package --check` names it while it differs."
+  - key: 01a2870a-8e00-701d-89ee-98dc7e062575
+    statement:
+      form: ubiquitous
+      system: "The Yard skill"
+      shall: "teach the agent to verify the page connection and guide the person through recovery."
+    criteria:
+      - key: 01a2870a-8e00-701d-89ee-98dd1b0da1d6
+        name: "The Claude Code and Codex adaptations teach the agent to validate the connection with `loft yard page` in the intended worktree using the selected Yard home."
+      - key: 01a2870a-e008-74d9-a36e-b586f08b3169
+        name: "The agent checks the connection on first use of Yard and before sending the person to the page for a decision."
+      - key: 01a2870a-e008-74d9-a36e-b587e4ad740b
+        name: "If a person reports that the page went down during a wait, the agent checks the connection again without duplicating the submission."
+      - key: 01a2870a-8e00-701d-89ee-98de0cbad70a
+        name: "The instructions use the verified address for that branch instead of a cached link, a guessed port or the presence of a worker."
+      - key: 01a2870a-8e00-701d-89ee-98dfacec99c3
+        name: "The instructions explain that `loft yard page` can start a missing server or recover a crashed one while automatic starts are permitted."
+      - key: 01a2870a-8e00-701d-89ee-98e0ef2561b0
+        name: "After a deliberate stop the agent explains `loft yard start` and runs it only when the person asks to restore the page."
+      - key: 01a2870a-8e00-701d-89ee-98e117cdce0a
+        name: "The agent checks the page again after recovery before claiming that it is available."
+      - key: 01a2870a-8e00-701d-89ee-98e2d3a901b0
+        name: "For an unresolved connection failure the instructions call for `loft yard doctor` and sharing the relevant cause and next action without sensitive output."
+      - key: 01a2870a-8e00-701d-89ee-98e35ac4f780
+        name: "The instructions cover a blocked launch, a busy port, a stuck server and a rejected wildcard without killing processes or changing the person's listening addresses."
+      - key: 01a2870a-8e00-701d-89ee-98e4c9d38bc1
+        name: "The Codex instructions explain how to review modified hooks in `/hooks` after an update without changing or bypassing trust."
+      - key: 01a2870a-8e00-701d-89ee-98e5239d29a9
+        name: "A failed connection during a wait leaves the submission open and the agent checks the same submission for an answer after recovery."
+      - key: 01a2870a-8e00-701d-89ee-98e6d73bd49a
+        name: "The instructions distinguish a working page from available decision notifications and preserve the host's supported waiting method."
