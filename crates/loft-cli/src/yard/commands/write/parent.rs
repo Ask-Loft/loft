@@ -27,6 +27,7 @@ pub(super) fn screen(
 ) -> Result<Option<Parent>, Failure> {
     let refuse = |message: String| branch.refused(held, vec![failure::error(KIND, &message)]);
     let log = log_of(held);
+    let added = added_stages(log, inputs);
     if let Some(named) = named {
         if log.is_some() {
             return Err(refuse(format!(
@@ -34,71 +35,56 @@ pub(super) fn screen(
                 branch.store.branch()
             )));
         }
-        let Some(parent) = found(branch, &named.branch)? else {
+        if added.contains(&&named.stage) {
+            return Err(refuse(belongs(&named.stage, &named.branch)));
+        }
+        let Some(parent) = branch.store.parent_root(&branch.git, &named.branch)? else {
             return Err(refuse(format!(
                 "no Yard Log of `{}` is found, in the worktree on that branch or under `.yard/{}/`",
                 named.branch, named.branch
             )));
         };
-        if parent.is_closed() {
+        if parent.closed.is_some() {
             return Err(refuse(format!("Yard Log of `{}` is closed", named.branch)));
         }
-        let Some(stage) = parent.root.stages.iter().find(|e| e.id == named.stage) else {
+        let Some(stage) = parent.stages.iter().find(|e| e.id == named.stage) else {
             return Err(refuse(format!(
                 "Yard Log of `{}` holds no stage `{}`",
                 named.branch, named.stage
             )));
         };
-        if adds_stage(None, inputs, &named.stage) {
-            return Err(refuse(belongs(&named.stage, &named.branch)));
-        }
         return Ok(Some(Parent {
-            key: parent.root.key,
+            key: parent.key,
             opened_by: stage.key,
         }));
     }
-    let Some(log) = log else {
+    // The parent is looked for only where the batch adds a stage to a wave's Yard Log.
+    let Some((log, link)) = log.and_then(|log| Some((log, log.root.parent?))) else {
         return Ok(None);
     };
-    let Some(link) = log.root.parent else {
-        return Ok(None);
-    };
-    // The parent is looked for only where the batch adds a stage at all.
-    if !inputs
-        .iter()
-        .any(|input| adds_stage(Some(log), std::slice::from_ref(input), &input.id))
-    {
+    if added.is_empty() {
         return Ok(None);
     }
-    let base = log.root.base.clone();
-    let opened_by = found(branch, &base)?
-        .filter(|parent| parent.root.key == link.key)
-        .and_then(|parent| {
-            let entry = parent
-                .root
-                .stages
-                .iter()
-                .find(|e| e.key == link.opened_by)?;
-            Some(entry.id.clone())
-        });
+    let base = &log.root.base;
+    let opened_by = branch
+        .store
+        .parent_root(&branch.git, base)?
+        .filter(|parent| parent.key == link.key)
+        .and_then(|parent| parent.stages.into_iter().find(|e| e.key == link.opened_by));
     match opened_by {
-        Some(id) if adds_stage(Some(log), inputs, &id) => Err(refuse(belongs(&id, &base))),
+        Some(stage) if added.contains(&&stage.id) => Err(refuse(belongs(&stage.id, base))),
         _ => Ok(None),
     }
 }
 
-/// The parent's Yard Log, of `branch`, where the machine holds one.
-fn found(branch: &Branch, parent: &str) -> Result<Option<YardLog>, Failure> {
-    Ok(branch.store.parent_log(&branch.git, parent)?)
-}
-
-/// Whether `inputs` add a stage of the id `id` that `current` does not hold.
-fn adds_stage(current: Option<&YardLog>, inputs: &[Input], id: &Handle) -> bool {
-    inputs.iter().any(|input| {
-        matches!(input.request, Request::Stage(_))
-            && input.id == *id
-            && current.is_none_or(|log| log.find(id).is_none())
-    })
+/// The ids of the stages `inputs` add that `current` does not hold.
+fn added_stages<'a>(current: Option<&YardLog>, inputs: &'a [Input]) -> Vec<&'a Handle> {
+    inputs
+        .iter()
+        .filter(|input| matches!(input.request, Request::Stage(_)))
+        .filter(|input| current.is_none_or(|log| log.find(&input.id).is_none()))
+        .map(|input| &input.id)
+        .collect()
 }
 
 fn belongs(stage: &Handle, parent: &str) -> String {

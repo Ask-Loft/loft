@@ -10,11 +10,12 @@ use software_plant::GitScenario;
 
 use crate::common::Scratch;
 use crate::common::snapshot::snapshot;
-use crate::common::yard::{Yard, document, on_head as on};
+use crate::common::yard::{HEAD, Yard, block, document, on_head as on};
 
 const PRODUCT: &str = "feat/product";
 const WAVE: &str = "feat/w4";
-const HEAD: &str = "c0ffee00c0ffee00c0ffee00c0ffee00c0ffee00";
+/// `--parent` naming the parent's stage `w4`.
+const PARENT: &str = "feat/product:w4";
 
 /// The parent's plan: a stage for the wave, `w4`, and one of its own.
 const PLAN: &str = r#"[
@@ -23,6 +24,9 @@ const PLAN: &str = r#"[
 ]"#;
 
 const BUILD: &str = r#"[{"id": "build", "kind": "stage", "title": "Build", "status": "active"}]"#;
+
+/// A batch that adds a stage of the parent's stage's id, `w4`.
+const W4: &str = r#"[{"id": "w4", "kind": "stage", "title": "Wave 4"}]"#;
 
 /// A Yard on the wave's branch whose parent's Yard Log, of `feat/product`, lies in the worktree
 /// `parent`, which git lists on that branch.
@@ -60,21 +64,19 @@ fn root(yard: &Yard, branch: &str) -> String {
     fs::read_to_string(yard.folder(branch).join("yardlog.yaml")).unwrap()
 }
 
+/// What `run` gives with git as the parent's worktree sees it, on `feat/product`.
+fn in_parent<T>(yard: &mut Yard, run: impl FnOnce(&Yard) -> T) -> T {
+    let wave = std::mem::replace(&mut yard.git, on(PRODUCT));
+    let given = run(yard);
+    yard.git = wave;
+    given
+}
+
 /// The parent's Yard Log key and its stage `w4`'s key, as a read in `parent` gives them.
 fn parent_keys(yard: &mut Yard, parent: &Scratch) -> (String, String) {
-    let wave = std::mem::replace(&mut yard.git, on(PRODUCT));
-    let read = yard.read("s1", &["--tree", &path(parent)]);
-    yard.git = wave;
-    let stage = read["stages"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .find(|stage| stage["id"] == "w4")
-        .unwrap();
-    (
-        read["yardLog"]["key"].as_str().unwrap().to_owned(),
-        stage["key"].as_str().unwrap().to_owned(),
-    )
+    let read = in_parent(yard, |yard| yard.read("s1", &["--tree", &path(parent)]));
+    let key = |value: &Value| value["key"].as_str().unwrap().to_owned();
+    (key(&read["yardLog"]), key(block(&read, "w4")))
 }
 
 /// The one error of a refused write: its kind and its message.
@@ -90,8 +92,7 @@ fn refusal(written: &Value) -> (&str, &str) {
 fn a_wave_opened_with_parent_records_the_parent_and_takes_the_parent_s_branch_as_its_base() {
     let (mut yard, parent) = nested();
     let before = snapshot(&parent.0);
-    let parent_arg = format!("{PRODUCT}:w4");
-    let (code, written) = write(&yard, BUILD, &["--parent", &parent_arg]);
+    let (code, written) = write(&yard, BUILD, &["--parent", PARENT]);
     assert_eq!(code, Some(0), "{written}");
     let (key, opened_by) = parent_keys(&mut yard, &parent);
     let root = root(&yard, WAVE);
@@ -111,8 +112,7 @@ fn the_parent_s_yard_log_is_found_under_the_wave_s_own_yard_folder_where_no_work
     yard.git = on(PRODUCT);
     yard.write("s1", PLAN, &[]);
     yard.git = on(WAVE);
-    let parent_arg = format!("{PRODUCT}:w4");
-    let (code, written) = write(&yard, BUILD, &["--parent", &parent_arg]);
+    let (code, written) = write(&yard, BUILD, &["--parent", PARENT]);
     assert_eq!(code, Some(0), "{written}");
     assert!(root(&yard, WAVE).contains("\nparent:\n"));
 }
@@ -132,8 +132,7 @@ fn a_parent_given_to_a_write_to_an_open_yard_log_is_refused_and_writes_nothing()
     let (yard, _parent) = nested();
     write(&yard, BUILD, &[]);
     let before = snapshot(&yard.scratch.0);
-    let parent_arg = format!("{PRODUCT}:w4");
-    let (code, written) = write(&yard, BUILD, &["--parent", &parent_arg]);
+    let (code, written) = write(&yard, BUILD, &["--parent", PARENT]);
     assert_eq!(code, Some(1));
     let (kind, message) = refusal(&written);
     assert_eq!(kind, "parent");
@@ -163,11 +162,10 @@ fn a_parent_whose_branch_has_no_yard_log_or_no_such_stage_is_refused_naming_it()
 #[test]
 fn a_parent_whose_yard_log_is_closed_is_refused() {
     let (mut yard, parent) = nested();
-    let wave = std::mem::replace(&mut yard.git, on(PRODUCT));
-    yard.run(&["close", "--session", "s1", "--tree", &path(&parent)]);
-    yard.git = wave;
-    let parent_arg = format!("{PRODUCT}:w4");
-    let (code, written) = write(&yard, BUILD, &["--parent", &parent_arg]);
+    in_parent(&mut yard, |yard| {
+        yard.run(&["close", "--session", "s1", "--tree", &path(&parent)])
+    });
+    let (code, written) = write(&yard, BUILD, &["--parent", PARENT]);
     assert_eq!(code, Some(1));
     let (kind, message) = refusal(&written);
     assert_eq!(kind, "parent");
@@ -183,7 +181,7 @@ fn parent_and_base_are_not_given_together() {
             "--session",
             "s1",
             "--parent",
-            "feat/product:w4",
+            PARENT,
             "--base",
             "develop",
         ],
@@ -195,11 +193,9 @@ fn parent_and_base_are_not_given_together() {
 #[test]
 fn a_write_in_a_wave_that_adds_the_parent_s_stage_is_refused_and_another_stage_is_written() {
     let (yard, _parent) = nested();
-    let parent_arg = format!("{PRODUCT}:w4");
-    write(&yard, BUILD, &["--parent", &parent_arg]);
+    write(&yard, BUILD, &["--parent", PARENT]);
     let before = snapshot(&yard.scratch.0);
-    let stage = r#"[{"id": "w4", "kind": "stage", "title": "Wave 4", "status": "active"}]"#;
-    let (code, written) = write(&yard, stage, &[]);
+    let (code, written) = write(&yard, W4, &[]);
     assert_eq!(code, Some(1));
     let (kind, message) = refusal(&written);
     assert_eq!(kind, "parent");
@@ -216,9 +212,7 @@ fn a_write_in_a_wave_that_adds_the_parent_s_stage_is_refused_and_another_stage_i
 #[test]
 fn the_write_that_opens_a_wave_and_adds_the_parent_s_stage_is_refused() {
     let (yard, _parent) = nested();
-    let parent_arg = format!("{PRODUCT}:w4");
-    let stage = r#"[{"id": "w4", "kind": "stage", "title": "Wave 4"}]"#;
-    let (code, written) = write(&yard, stage, &["--parent", &parent_arg]);
+    let (code, written) = write(&yard, W4, &["--parent", PARENT]);
     assert_eq!(code, Some(1));
     assert_eq!(refusal(&written).0, "parent");
     assert!(!yard.folder(WAVE).exists());
@@ -226,11 +220,8 @@ fn the_write_that_opens_a_wave_and_adds_the_parent_s_stage_is_refused() {
 
 #[test]
 fn where_the_parent_s_yard_log_is_not_found_a_wave_s_write_is_not_refused_for_it() {
-    let (mut yard, parent) = nested();
-    let parent_arg = format!("{PRODUCT}:w4");
-    write(&yard, BUILD, &["--parent", &parent_arg]);
+    let (yard, parent) = nested();
+    write(&yard, BUILD, &["--parent", PARENT]);
     fs::remove_dir_all(parent.0.join(".yard")).unwrap();
-    yard.git = wave_git(&yard, &parent);
-    let stage = r#"[{"id": "w4", "kind": "stage", "title": "Wave 4"}]"#;
-    assert_eq!(write(&yard, stage, &[]).0, Some(0));
+    assert_eq!(write(&yard, W4, &[]).0, Some(0));
 }

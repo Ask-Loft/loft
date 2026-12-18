@@ -333,7 +333,6 @@ pub struct ContinueArgs {
     pub output: Output,
 }
 
-/// Parses an open adapter identifier before a command can write anything.
 /// A wave's parent as `--parent` names it: the parent's branch and the id of its stage.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ParentArg {
@@ -354,6 +353,7 @@ fn parent(value: &str) -> Result<ParentArg, String> {
     })
 }
 
+/// Parses an open adapter identifier before a command can write anything.
 pub(super) fn host(value: &str) -> Result<String, String> {
     yardlog::actor::identity::is_host_id(value)
         .then(|| value.to_owned())

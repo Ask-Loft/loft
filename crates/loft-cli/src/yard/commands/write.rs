@@ -83,15 +83,14 @@ fn attempt(dir: &Path, args: WriteArgs) -> Result<Value, Failure> {
     let base = match log_of(&held) {
         Some(log) => log.root.base.clone(),
         // A wave's base branch is its parent's, however its branch was cut.
-        None => match &args.parent {
-            Some(named) => named.branch.clone(),
-            None => opening_base(
-                &branch,
-                dir,
-                args.base.as_deref(),
-                args.default_base.as_deref(),
-            )?,
-        },
+        None => opening_base(
+            &branch,
+            dir,
+            args.base
+                .as_deref()
+                .or(args.parent.as_ref().map(|named| named.branch.as_str())),
+            args.default_base.as_deref(),
+        )?,
     };
     let views = Views {
         tree: dir,

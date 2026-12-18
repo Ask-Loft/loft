@@ -1,6 +1,6 @@
 //! The git contract of the repository's worktrees, which Yard Client lists to find the Yard Log of a
 //! wave's parent: real git in a scratch repository and the simulator scripted alike must list
-//! them alike, byte for byte, and give the store the same worktrees and branches.
+//! them alike, byte for byte, and the store must read real git's list.
 
 use std::path::Path;
 use std::process::Command;
@@ -10,10 +10,10 @@ use software_plant::real_git::{git, git_output, real_git};
 use yardlog_store::git::{WORKTREE_LIST, YardGit};
 
 use super::{committed, reply};
-use crate::common::{Scratch, simulated};
+use crate::common::Scratch;
 
-/// The worktrees real git lists from `dir`, as the simulator scripted with `scenario` lists them:
-/// the reply to the call, and what the store learns of it.
+/// The worktrees real git lists from `dir`, as the simulator scripted with `scenario` lists them,
+/// byte for byte.
 fn listed_alike(dir: &Path, scenario: &GitScenario) {
     let plant = Scratch::new();
     let simulator = scenario.install(&plant.0);
@@ -31,10 +31,6 @@ fn listed_alike(dir: &Path, scenario: &GitScenario) {
         .output()
         .unwrap();
     assert_eq!(reply(&simulated_reply), reply(&real));
-    assert_eq!(
-        simulated(scenario, &plant.0).worktrees(dir).unwrap(),
-        YardGit::from_command(real_git).worktrees(dir).unwrap()
-    );
 }
 
 #[test]
