@@ -6138,6 +6138,9 @@ links:
       - file: "crates/loftspec/tests/check/lint/language.rs"
         name: "two_near_duplicate_names_are_one_lq_008_naming_both"
         body: d929e7932b5364d4592fd7525691f119b9eb9ececf20ebce55e360febf7f8899
+      - file: "crates/loftspec/tests/check/lint/similarity.rs"
+        name: "the_near_duplicates_are_those_a_comparison_of_every_two_names_gives"
+        body: a281da3b16232525806e86b9fdaa2a5c333b9048dc9128a911eb9c7508582725
   - node: e522f972-0b62-45be-890a-bc5194732fb4
     reviewed: b1139347b299d4cd787b86964ec10f5cd2a88f762e7d8edeba36e3a93c8a4cf7
     tests:
@@ -6165,6 +6168,9 @@ links:
       - file: "crates/loftspec/tests/check/lint/language.rs"
         name: "similarity_counts_repeated_tokens"
         body: 876dd311e19fd793f9173ba08ca9bc82fec05502ff10d08147545f6645e62bf2
+      - file: "crates/loftspec/tests/check/lint/similarity.rs"
+        name: "the_near_duplicates_are_those_a_comparison_of_every_two_names_gives"
+        body: a281da3b16232525806e86b9fdaa2a5c333b9048dc9128a911eb9c7508582725
   - node: 11cf6e9a-bf01-43d0-9e66-15cc4d07a3b8
     reviewed: e58599645e92f16bfe9224a59aeeb2e8a9f676344f869437e147c2b413f67cdf
     tests:
