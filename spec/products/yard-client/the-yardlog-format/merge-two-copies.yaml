@@ -144,10 +144,10 @@ requirements:
       when: "the two copies differ in a branch's `git.yaml`"
       system: "`loft merge-driver`"
       shall: "take the copy whose `at` is the later."
-    body: "The file holds where the branch stood at the last write of one copy, so the copy written later knows the newer position."
+    body: "The file holds where the branch stood at the last write of one copy, so the copy written later knows the newer position. A copy that does not read, or names a format this `loft` does not know, is refused as any file of Yard Log is."
     criteria:
       - key: 01a27faa-6a6f-7318-bcf5-2eff632e78a2
-        name: "A `git.yaml` never gives a conflict."
+        name: "Two copies of `git.yaml` that this `loft` reads never give a conflict."
       - key: 01a27faa-6a6f-7318-bcf5-2f00556e672c
         name: "The file taken is the one whose `at` is later."
       - key: 01a27faa-6a6f-7318-bcf5-2f01ebf3513a

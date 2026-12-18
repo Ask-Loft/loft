@@ -17,7 +17,7 @@ requirements:
   - key: 01a27faa-6a6f-7318-bcf5-2eec8757223d
     statement:
       form: event_driven
-      when: "a write of the Yard Log of the branch the worktree is on finds the branch's position in git other than the one its `git.yaml` holds"
+      when: "a write of the Yard Log of the branch the worktree is on records an Act and finds the branch's position in git other than the one its `git.yaml` holds"
       system: "`yardlog-store`"
       shall: "save `.yard/<branch>/git.yaml` holding that position, in the same journaled save as the rest of the write."
     criteria:
@@ -39,6 +39,8 @@ requirements:
         name: "Recording a publish into the Yard Log of a merged branch leaves that Yard Log's `git.yaml` as it is."
       - key: 01a27faa-6a6f-7318-bcf5-2ef4d8dd24a6
         name: "A `git.yaml` of a format this `loft` does not write is left as it is by a write."
+      - key: 01a288bf-b64b-7065-af48-82c1d8abdb5a
+        name: "A write that records no Act saves no `git.yaml`."
   - key: 01a27faa-6a6f-7318-bcf5-2ef5d2b34fc6
     statement:
       form: ubiquitous
@@ -49,6 +51,8 @@ requirements:
         name: "`head` and `mergeBase` are full commit ids."
       - key: 01a27faa-6a6f-7318-bcf5-2ef8519fd554
         name: "Where `base` names nothing git resolves, or shares no history with `head`, `mergeBase` is written `null`."
+      - key: 01a288bf-b64b-7065-af48-82c251e4ede4
+        name: "`mergeBase` is taken against the local branch that `base` names, never its remote-tracking branch."
       - key: 01a27faa-6a6f-7318-bcf5-2ef9f5f79f32
         name: "The position is compared by `branch`, `head`, `base` and `mergeBase`, and a change of `at` alone saves nothing."
       - key: 01a27faa-6a6f-7318-bcf5-2efaeaeba146

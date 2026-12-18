@@ -4,7 +4,7 @@ name: "Send the branch's position"
 body: |
   Beside the versions of blocks and the session files, Yard Server takes where the branch stood in git, the file `git.yaml` that "Keep the branch's position in git" describes. It goes as the file stands, a version of it, so that Yard Server reads the position as the folder and git hold it.
 
-  A version is taken when a write of Yard Log saves the file, which happens only when the position has changed, so a session that writes Yard Log many times between two commits sends one version for each commit it wrote after. A commit after the last write goes with the next write, or with the close of Yard Log.
+  A version is taken when a write of Yard Log saves the file, which happens only when the position has changed, so a session that writes Yard Log many times between two commits sends one version for each commit it wrote after. A commit after the last write goes with the next write, or with the close of Yard Log. Where connected mode is turned on after the branch last moved, Yard Server learns its position from the first write after its next move.
 
   Each version gets a key of its own when the write is saved, and keys grow with time, so the newest version of the file is the one with the greatest key, and Yard Server reads the position as of any version of a block by the newest version of `git.yaml` whose key is not greater. A `git.yaml` that a merge brings into another branch's Yard Log is saved by no write and waits for the history sync of a later wave.
 realizes:
@@ -26,6 +26,8 @@ requirements:
         name: "A write that leaves `git.yaml` as it is puts no entry for it."
       - key: 01a27faa-6a6e-7389-ae81-dcbdb8dbae89
         name: "A later write's version of `git.yaml` has a greater key than an earlier write's version."
+      - key: 01a288bf-b64b-7065-af48-82c02a038ffb
+        name: "A write's version of `git.yaml` has a smaller key than each version of a block that the same write saves."
       - key: 01a27faa-6a6e-7389-ae81-dcbe4b6194d4
         name: "A write that saves `git.yaml` while connected mode is off puts no entry."
       - key: 01a27faa-6a6e-7389-ae81-dcbf0491a6b1
