@@ -74,33 +74,24 @@ proptest! {
     }
 }
 
-/// The small document with `count` more Requirements, whose statements share their common words
-/// and draw the others from one vocabulary, as the statements of one specification do.
-fn with_requirements(count: u32) -> Document {
+/// The small document with `count` more Requirements of the statements that `statement` gives.
+fn with_requirements(count: u32, mut statement: impl FnMut(u32) -> String) -> Document {
     let mut document = small_document();
-    let mut state = 64_u32;
-    let mut word = || {
-        state = state.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
-        format!("word{}", (state >> 16) % 2_000)
-    };
-    let requirements = (0..count).map(|index| {
-        let words: Vec<String> = (0..10).map(|_| word()).collect();
-        let text = format!("The writer shall keep the {}.", words.join(" "));
-        requirement(key(1_000 + index), &text, Vec::new())
-    });
     document.products[0].feature_groups[0].features[0]
         .requirements
-        .extend(requirements);
+        .extend(
+            (0..count).map(|index| requirement(key(1_000 + index), &statement(index), Vec::new())),
+        );
     document
 }
 
-/// Comparing every two names takes sixteen times as long for four times the Requirements, and the
-/// rest of the linter's work four times as long; the bound lies between the two. Other work on the
-/// machine can only lengthen a run, so the shortest runs count, and a round that keeps the bound
-/// ends the test.
-#[test]
-fn four_times_the_requirements_lint_in_less_than_eight_times_the_time() {
-    let (small, large) = (with_requirements(2_000), with_requirements(8_000));
+/// Requires that the linter takes less than eight times as long for four times the Requirements.
+///
+/// Comparing every two names takes sixteen times as long, and the rest of the linter's work four
+/// times; the bound lies between the two. Other work on the machine can only lengthen a run, so
+/// the shortest runs count: of several over the small document, and of as many over the large one
+/// as it takes to keep the bound, up to five.
+fn assert_growth(document: impl Fn(u32) -> Document) {
     let timed = |document: &Document| {
         let start = Instant::now();
         assert_eq!(
@@ -109,9 +100,10 @@ fn four_times_the_requirements_lint_in_less_than_eight_times_the_time() {
         );
         start.elapsed()
     };
-    let (mut least, mut most) = (Duration::MAX, Duration::MAX);
+    let (small, large) = (document(2_000), document(8_000));
+    let least = (0..5).map(|_| timed(&small)).min().unwrap();
+    let mut most = Duration::MAX;
     let kept = (0..5).any(|_| {
-        least = least.min(timed(&small));
         most = most.min(timed(&large));
         most < least * 8
     });
@@ -119,4 +111,31 @@ fn four_times_the_requirements_lint_in_less_than_eight_times_the_time() {
         kept,
         "2,000 Requirements took {least:?} and 8,000 took {most:?}"
     );
+}
+
+/// The statements share their common words and draw the others from one vocabulary, as those of
+/// one specification do.
+#[test]
+fn four_times_the_statements_of_one_vocabulary_lint_in_less_than_eight_times_the_time() {
+    assert_growth(|count| {
+        let mut state = 64_u32;
+        let mut word = || {
+            state = state.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+            format!("word{}", (state >> 16) % 2_000)
+        };
+        with_requirements(count, |_| {
+            let words: Vec<String> = (0..10).map(|_| word()).collect();
+            format!("The writer shall keep the {}.", words.join(" "))
+        })
+    });
+}
+
+/// The statements differ in one word, too much of a short name to be near-duplicates.
+#[test]
+fn four_times_the_statements_of_one_template_lint_in_less_than_eight_times_the_time() {
+    assert_growth(|count| {
+        with_requirements(count, |index| {
+            format!("The writer shall keep the word{index}.")
+        })
+    });
 }

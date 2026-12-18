@@ -69,7 +69,6 @@ pub(super) fn check(context: &Context<'_>, config: &LintConfig, out: &mut Vec<Ra
         if !identical_only {
             pairs.extend(near_pairs(names, numbers.len(), similarity));
         }
-        pairs.sort_unstable();
         out.extend(pairs.into_iter().map(|(left, right)| {
             let message = "The names are near-duplicates within their kind.";
             Raw::new(
@@ -93,7 +92,7 @@ fn equal_pairs(names: &[Name]) -> Vec<(usize, usize)> {
     pairs
 }
 
-/// Every two names that are [`near`] and not equal, the earlier first, found without visiting
+/// Every two names of the minimum length that are [`near`] and not equal, the earlier first, found without visiting
 /// every pair.
 ///
 /// A name is the set of its [`Element`]s, so that the multiset intersection of two names is the
@@ -104,14 +103,17 @@ fn equal_pairs(names: &[Name]) -> Vec<(usize, usize)> {
 ///
 /// Two names that reach the threshold `t` share at least `t` of the elements of each. Of the
 /// shorter they share more, `2t / (1 + t)`: the intersection is at least `t / (1 + t)` of the two
-/// lengths together. So the names are taken from the shortest, and each is held under fewer of its
-/// elements than it later looks under.
+/// lengths together. So the names are taken from the shortest. Each first looks for the names
+/// before it under the elements that `t` asks, and is then held, for the names after it, under
+/// those that `2t / (1 + t)` asks, which are no more and often fewer.
 fn near_pairs(names: &[Name], words: usize, similarity: Similarity) -> Vec<(usize, usize)> {
     let mut uses = vec![0_u32; words];
     for token in names.iter().flat_map(|name| &name.sorted) {
         uses[*token as usize] += 1;
     }
-    let mut shortest_first: Vec<usize> = (0..names.len()).collect();
+    let mut shortest_first: Vec<usize> = (0..names.len())
+        .filter(|index| names[*index].sorted.len() >= similarity.min_tokens)
+        .collect();
     shortest_first.sort_by_key(|index| names[*index].sorted.len());
     let threshold = u64::from(similarity.threshold);
     let mut holders = HashMap::<Element, Vec<usize>>::new();
@@ -129,7 +131,7 @@ fn near_pairs(names: &[Name], words: usize, similarity: Similarity) -> Vec<(usiz
         met.sort_unstable();
         met.dedup();
         met.retain(|other| {
-            names[*other].tokens != name.tokens && near(&names[*other], name, similarity)
+            names[*other].tokens != name.tokens && near(&names[*other], name, similarity.threshold)
         });
         pairs.extend(
             met.into_iter()
@@ -142,8 +144,8 @@ fn near_pairs(names: &[Name], words: usize, similarity: Similarity) -> Vec<(usiz
     pairs
 }
 
-/// The first of a name's `elements`: as many as any name that shares `part / whole` of them holds
-/// one of.
+/// The first `len - ceil(len * part / whole) + 1` of a name's `len` elements, of which a name that
+/// shares `part / whole` of them shares at least one.
 fn leading(elements: &[Element], part: u64, whole: u64) -> &[Element] {
     let shared = (elements.len() as u64 * part).div_ceil(whole);
     let shared = usize::try_from(shared).expect("no more than the elements");
@@ -161,22 +163,22 @@ fn elements(sorted: &[u32]) -> Vec<Element> {
         .collect()
 }
 
-/// Whether two names are long enough and as similar as the threshold asks.
-fn near(left: &Name, right: &Name, similarity: Similarity) -> bool {
+/// Whether two names are as similar as `threshold` millionths.
+fn near(left: &Name, right: &Name, threshold: u32) -> bool {
     let (short, long) = if left.sorted.len() <= right.sorted.len() {
         (left.sorted.len(), right.sorted.len())
     } else {
         (right.sorted.len(), left.sorted.len())
     };
     // The intersection is at most the shorter name and the union at least the longer one.
-    if short < similarity.min_tokens || !reaches(short, long, similarity.threshold) {
+    if !reaches(short, long, threshold) {
         return false;
     }
     let both = intersection(&left.sorted, &right.sorted);
     reaches(
         both,
         left.sorted.len() + right.sorted.len() - both,
-        similarity.threshold,
+        threshold,
     )
 }
 
