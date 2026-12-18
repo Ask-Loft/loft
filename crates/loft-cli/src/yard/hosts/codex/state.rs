@@ -72,6 +72,9 @@ pub struct Active {
     pub ended: bool,
     pub source: Source,
     pub gap: bool,
+    /// Digests only. Keep them through delivery until the turn ends.
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub requests: BTreeSet<String>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -92,8 +95,23 @@ pub struct Counters {
 #[serde(rename_all = "lowercase")]
 pub enum Source {
     Pending,
+    /// The initial subscription failed. Either source may still cover the turn.
+    Waiting,
+    Hook,
     Available,
+    /// A selected socket disconnected. Older workers also used this for an
+    /// initial failure, so preserve socket ownership for those saved turns.
     Unavailable,
+}
+
+impl Source {
+    pub fn socket(self) -> bool {
+        matches!(self, Self::Available | Self::Unavailable)
+    }
+
+    pub fn unselected(self) -> bool {
+        matches!(self, Self::Pending | Self::Waiting)
+    }
 }
 
 pub struct Files(pub PathBuf);

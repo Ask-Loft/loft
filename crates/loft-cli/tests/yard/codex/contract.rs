@@ -11,6 +11,16 @@ use crate::common::{isolate, stderr, stdout, workspace};
 #[test]
 #[ignore = "requires Codex 0.164.0 and Python 3; uses a loopback model fixture"]
 fn real_codex_hooks_record_native_tool_activity_without_a_remote_model() {
+    run("0.164.0");
+}
+
+#[test]
+#[ignore = "requires Codex 0.177.4 and Python 3; uses a loopback model fixture"]
+fn current_codex_plugin_counts_each_request_without_a_daemon() {
+    run("0.177.4");
+}
+
+fn run(version: &str) {
     let repo = Repo::new();
     repo.git_ok(&["checkout", "--quiet", "-b", "feat/codex-contract"]);
     let mut command = Command::new("python3");
@@ -21,17 +31,21 @@ fn real_codex_hooks_record_native_tool_activity_without_a_remote_model() {
         .arg(env!("CARGO_BIN_EXE_loft"))
         .arg(&repo.0.0)
         .arg(repo.0.home())
+        .arg(version)
         .output()
         .unwrap();
+    let server = repo.0.home().join(".yard/server.lock");
+    let survived = server.exists() && lock::is_held(&server).unwrap();
+    let stopped = repo.0.loft_under_real_git(&["yard", "stop"]);
     assert!(
         output.status.success(),
         "{}{}",
         stdout(&output),
         stderr(&output)
     );
-    let server = repo.0.home().join(".yard/server.lock");
+    assert!(stopped.status.success(), "{}", stderr(&stopped));
     assert!(
-        crate::common::eventually(|| server.exists() && lock::is_held(&server).unwrap()),
+        survived,
         "The shared page server did not survive Codex exit"
     );
 }

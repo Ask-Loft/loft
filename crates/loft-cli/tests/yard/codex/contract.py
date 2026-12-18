@@ -88,9 +88,9 @@ def install_plugin(home, work, env, plugin, hook_file=None, hooks=None):
                        check=True, capture_output=True, timeout=20)
 
 
-def run(loft, work, home):
+def run(loft, work, home, expected):
     version = subprocess.check_output(["codex", "--version"], text=True)
-    assert version.strip() == "codex-cli 0.164.0", f"Review the Codex contract pin: {version}"
+    assert version.strip() == f"codex-cli {expected}", f"Review the Codex contract pin: {version}"
     codex_home = home / "codex-contract"
     codex_home.mkdir()
     (codex_home / "config.toml").write_text("[features]\nhooks = true\nplugins = true\n")
@@ -161,6 +161,12 @@ def run(loft, work, home):
             assert starts.get("call_reads", {}).get("reads") == ["spec"], starts
             assert starts.get("call_patch", {}).get("edits") == ["code"], starts
             assert Provider.requests == 4, Provider.requests
+            requests = {e["eventId"]: e.get("tokens") for e in events if e["kind"] == "request"}
+            if expected == "0.164.0":
+                assert list(requests.values()) == [None], requests
+            else:
+                assert len(requests) == 4, requests
+                assert all(t == {"input": 10, "cacheRead": 0, "output": 3} for t in requests.values()), requests
             print("Real Codex native tool hooks passed with loopback model fixtures.")
         finally:
             process.terminate()
@@ -177,4 +183,4 @@ def run(loft, work, home):
 
 
 if __name__ == "__main__":
-    run(str(Path(sys.argv[1]).resolve()), Path(sys.argv[2]).resolve(), Path(sys.argv[3]).resolve())
+    run(str(Path(sys.argv[1]).resolve()), Path(sys.argv[2]).resolve(), Path(sys.argv[3]).resolve(), sys.argv[4])

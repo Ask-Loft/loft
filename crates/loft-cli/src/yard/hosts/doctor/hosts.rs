@@ -127,7 +127,7 @@ fn has_handler(events: &serde_json::Map<String, Value>, codex: bool) -> bool {
         .filter(|(event, _)| match event.as_str() {
             "SessionStart" | "SessionEnd" | "UserPromptSubmit" | "PreToolUse" | "PostToolUse"
             | "Stop" | "SubagentStart" | "PostCompact" => true,
-            "Interrupt" | "SubagentStop" => codex,
+            "Interrupt" | "SubagentStop" | "PostModelRequest" => codex,
             "PermissionRequest" | "PostToolUseFailure" => !codex,
             _ => false,
         })

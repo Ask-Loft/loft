@@ -22,7 +22,14 @@ fn inventory(path: &Path, cwd: &Path) {
     assert_eq!(warnings.len(), 1);
     assert!(warnings[0].is_string());
     let hooks = row["hooks"].as_array().unwrap();
-    assert_eq!(hooks.len(), 18);
+    assert_eq!(hooks.len(), 19);
+    assert_eq!(
+        hooks
+            .iter()
+            .filter(|h| h["eventName"] == "postModelRequest")
+            .count(),
+        1
+    );
     assert!(
         hooks
             .iter()
@@ -87,13 +94,13 @@ fn verify_notice(notice: &Notice, thread: &str, count: u64) -> (bool, bool) {
 
 #[test]
 fn simulated_codex_subscription_and_usage_obey_the_supported_contract() {
+    let entry = json!({"pluginId":"loft@yard-contract","enabled":true,"trustStatus":"untrusted","source":"plugin"});
+    let mut hooks = vec![entry; 19];
+    hooks[18]["eventName"] = json!("postModelRequest");
     let peer = CodexAppServer::start(Scenario {
         loaded: vec!["thread".into()],
         hook_warnings: vec!["unreadable hooks file".to_owned()],
-        hooks: vec![
-            json!({"pluginId":"loft@yard-contract","enabled":true,"trustStatus":"untrusted","source":"plugin"});
-            18
-        ],
+        hooks,
         ..Scenario::default()
     });
     inventory(peer.path(), Path::new("/work"));

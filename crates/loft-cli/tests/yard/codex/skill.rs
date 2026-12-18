@@ -88,7 +88,10 @@ fn the_codex_yard_adaptation_teaches_cli_identity_revisions_tasks_and_page_submi
 fn codex_usage_guidance_distinguishes_app_server_observation_from_native_hook_coverage() {
     let text = adaptation();
     for phrase in [
-        "Native hooks carry no token counters",
+        "PostModelRequest",
+        "request_id",
+        "/hooks",
+        "one source per turn",
         "already running local Codex app server",
         "--app-server-socket ABSOLUTE_PATH",
         "500 milliseconds",
@@ -215,6 +218,7 @@ fn codex_plugin_hooks_use_the_native_adapter_with_bounded_commands_and_one_backg
         [
             "Interrupt",
             "PostCompact",
+            "PostModelRequest",
             "PostToolUse",
             "PreToolUse",
             "SessionEnd",
@@ -229,7 +233,10 @@ fn codex_plugin_hooks_use_the_native_adapter_with_bounded_commands_and_one_backg
         let handlers = groups[0]["hooks"].as_array().unwrap();
         assert_eq!(handlers[0]["type"], "command");
         assert_eq!(handlers[0]["command"], "loft yard codex hook");
-        let short = matches!(name.as_str(), "Interrupt" | "SessionEnd");
+        let short = matches!(
+            name.as_str(),
+            "Interrupt" | "SessionEnd" | "PostModelRequest"
+        );
         assert_eq!(handlers[0]["timeout"], if short { 3 } else { 10 });
         assert_eq!(handlers.len(), if short { 1 } else { 2 });
         if !short {

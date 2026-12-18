@@ -156,7 +156,11 @@ fn codex_needs_a_supported_manifest_and_a_known_hook_event() {
     let scratch = Scratch::empty();
     let install = scratch.home().join(".codex/plugins/cache/first/loft/local");
     fs::create_dir_all(install.join("hooks")).unwrap();
-    for (schema, event) in [(true, "SessionStart"), (false, "SessionStrat")] {
+    for (schema, event) in [
+        (true, "SessionStart"),
+        (false, "SessionStrat"),
+        (false, "PostModelRequest"),
+    ] {
         let mut manifest = json!({"name":"loft","version":VERSION,"hooks":"./hooks/hooks.json"});
         if schema {
             manifest["$schema"] = json!("https://example.com/schema");
@@ -164,7 +168,10 @@ fn codex_needs_a_supported_manifest_and_a_known_hook_event() {
         fs::write(install.join("plugin.json"), manifest.to_string()).unwrap();
         fs::write(install.join("hooks/hooks.json"),json!({"hooks":{(event):[{"hooks":[{"type":"command","command":"loft yard codex hook"}]}]}}).to_string()).unwrap();
         let doc = report(doctor(&scratch, free_port()), false);
-        assert_ne!(check(&doc, "codex-definitions")["state"], "configured");
+        assert_eq!(
+            check(&doc, "codex-definitions")["state"] == "configured",
+            event == "PostModelRequest"
+        );
     }
 }
 

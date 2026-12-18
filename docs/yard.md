@@ -197,13 +197,17 @@ Code session whose `yardListen` names other addresses starts; run `loft yard ser
 `--listen` to close it again. This works in local Codex sessions only, not with cloud
 orchestration.
 
-Two things need a Codex app server already running on the machine, which the watch reaches over
-its Unix-domain socket, `$CODEX_HOME/app-server-control/app-server-control.sock` (`~/.codex`
-where `CODEX_HOME` is not set); the watch starts no Codex process and changes no setting:
+The watch looks for an existing Codex app server at
+`$CODEX_HOME/app-server-control/app-server-control.sock` (under `~/.codex` by default).
+It starts no Codex process and changes no setting.
 
-- **Token usage.** The watch observes the tokens of each request of an identified turn: fresh
-  input, cached input and output. Without the app server, or across a gap in observing it,
-  usage stays unavailable or partial; reconnecting imports no earlier totals.
+- **Token usage.** Yard uses one source per turn. If the watch subscribes first, it counts
+  live requests over the socket. When the socket cannot see the conversation, as can happen
+  in T3, the first completed `PostModelRequest` with valid counters and a `request_id`
+  selects the hook for that turn. A repeated ID counts once. Older versions without IDs
+  need the socket for counts. Gaps leave usage partial. Yard never imports earlier totals.
+  After a plugin update, inspect the changed commands in Codex `/hooks`, approve only the ones
+  you trust and start a fresh session. The hook cannot wake a waiting agent.
 - **Decision notifications.** Once every question, approval and plan of a submission is
   answered on the page, the watch tells the session's loaded thread, so the agent may end its
   turn after asking and go on when you decide. The session's context tells the agent whether
@@ -222,8 +226,7 @@ The Codex adapter differs from Claude Code's:
 
 - Codex's own dialogs are not synchronized with the page.
 - A successful `update_plan` mirrors its steps as tasks of the agent's working stage.
-- Native hooks carry no token counters, so usage comes only from the app server, and tool
-  activity whose subagent is ambiguous is left out.
+- Yard leaves out activity whose agent is ambiguous.
 - No transcript is parsed.
 
 Each host's sessions are kept apart, so Claude Code and Codex can share a branch without sharing

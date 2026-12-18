@@ -114,6 +114,13 @@ fn serve(
     if let Some(startup) = startup {
         let _ = startup.admit("codex", hook.session());
     }
+    if hook.kind() == translate::HookKind::PostModelRequest {
+        // Diagnostic hooks must never consume the next user-facing warning.
+        return state::Files::of_session(hook.session())?.update(|state| {
+            usage::record(hook, state)?;
+            Ok(json!({}))
+        });
+    }
     if watching {
         watch::run(hook, port, socket)
     } else {
@@ -150,7 +157,7 @@ fn end_served(hook: &translate::Hook) -> Result<()> {
     files.update(|state| {
         let caller = hook.caller(state);
         delivery::notification_hooks::record(hook, caller.as_ref(), &mut state.notifications);
-        usage::native(hook, state);
+        usage::record(hook, state)?;
         if hook.kind() == translate::HookKind::SessionEnd {
             state.stopped = true;
             state.subagents.clear();
@@ -211,7 +218,7 @@ fn handle(hook: &translate::Hook, port: u16) -> Result<Value> {
                 state.ended_tasks.insert(key.clone());
             }
         }
-        usage::native(hook, state);
+        usage::record(hook, state)?;
         state.keep(events);
         guard::watch(hook, state, watched);
         guard::keep_made(&made, hook, agent.as_ref(), state);
