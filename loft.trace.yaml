@@ -26619,6 +26619,57 @@ links:
       - file: "crates/plant-quality-gate/tests/dry_run_and_usage.rs"
         name: "no_step_runs_after_a_usage_error"
         body: c93f7b63617515e6b465ff2c7d005d81f588e17cd3bfea1f4e8f16da1a03e712
+  - node: 01a28992-a250-72db-9cf2-e11349007b02
+    reviewed: 596d343147caad639988b48aab5e615669b6864a65d24657b0bcd7ea9077025a
+    tests:
+      - file: "crates/plant-quality-gate/tests/ci.rs"
+        name: "a_pull_request_runs_ci_whatever_branch_it_merges_into"
+        body: 600d8355d7ac55b83f89122ae16c316116941aa405ecd14f90877651f25c4f83
+      - file: "crates/plant-quality-gate/tests/ci.rs"
+        name: "no_job_of_ci_is_left_out_of_a_run_by_a_condition_of_its_own"
+        body: 10ddaf71e73634670c58a7f26da76b06b2ab7f49921e19ff2277b649aa01210c
+  - node: 01a28992-a250-72db-9cf2-e1159adfa58f
+    reviewed: 12cc816ea9bdd2b784e737c0cb1dc7b6cdc112b55b72d8fd8f5b88d8d3f85b00
+    tests:
+      - file: "crates/plant-quality-gate/tests/ci.rs"
+        name: "a_push_to_main_or_develop_runs_ci"
+        body: 149fca08117f6157bd72bd18a30a5edf881d8f1618a7d7ac1cf8dafb2ad303fa
+  - node: 01a28992-a250-72db-9cf2-e116bdcafaa6
+    reviewed: 5cafa55d48fa4ce791c135fa470cb50f60f7fef10dfb633c0f611a5c87095836
+    tests:
+      - file: "crates/plant-quality-gate/tests/ci.rs"
+        name: "a_push_to_a_minor_line_runs_ci_whatever_the_digits_of_its_numbers"
+        body: d20cce95277d77e91e23c5397c7e5523e372197982dc1a3f78a2e65164f4b862
+  - node: 01a28992-a250-72db-9cf2-e1180f18dd1f
+    reviewed: 7765153f140143743152265fdfb606ee4928fd2bdbf2de5c0591f0f2efbe7a60
+    tests:
+      - file: "crates/plant-quality-gate/tests/ci.rs"
+        name: "a_tag_runs_ci_whatever_its_name"
+        body: 170b2d75a5bb8d2848b96ea35d57f842d01fafce6872e4cce87cec5fefb96c93
+  - node: 01a28992-a250-72db-9cf2-e11a4bcd09f1
+    reviewed: 419f846eeff429ce5417bd91046a6061b2bed75b06c89501187897079784c4dd
+    tests:
+      - file: "crates/plant-quality-gate/tests/ci.rs"
+        name: "a_push_to_a_feature_branch_starts_no_run_of_ci"
+        body: e25cdf346728346127d4a873a701dceddff4b1b1e19667a6b7bd922e9d33c575
+      - file: "crates/plant-quality-gate/tests/ci.rs"
+        name: "a_filter_of_a_push_the_guard_does_not_know_fails_it"
+        body: c94f08b4e19ff4bab50fe68989e001c97c7e72e6026b26f5ab2e57062a589268
+  - node: 01a28992-a250-72db-9cf2-e11b8303f1b9
+    reviewed: 94af141d71f6fcb07923d7f93bd48e3b8f35b2a0370699a616da248b07e8a58b
+    tests:
+      - file: "crates/plant-quality-gate/tests/ci.rs"
+        name: "a_push_to_a_branch_that_only_begins_as_a_minor_line_starts_no_run_of_ci"
+        body: ed952fd1dbe7f1f239ccc4f0eec814989b5220c745df2e24bf1244cbca39f754
+      - file: "crates/plant-quality-gate/tests/ci.rs"
+        name: "a_pattern_the_guard_does_not_know_fails_it_naming_the_pattern"
+        body: b02654e8cf693ce7d336a842ed9793e8226bb451bc2aa8091b916718ff2ba1e3
+  - node: 01a28992-a250-72db-9cf2-e11dec59e3ae
+    reviewed: 9f4b877a8710fe325f5bbbd301457ba16fa0b6a0326d0db1d46e2b6d435c8a87
+    tests:
+      - file: "crates/plant-quality-gate/tests/ci.rs"
+        name: "a_person_can_start_ci_by_hand_with_no_input_to_give"
+        body: c611c62ca5168506b97b5518f2554dfa77d5ac39b3901689906cae7fb708195d
   - node: 01a25685-e526-7457-aa06-e766838019ec
     reviewed: 57f55636b7d9464e8066f63b7ec67e81143f3d713eecc46941516b79735506fa
     tests:

@@ -276,3 +276,158 @@ fn a_condition_on_a_mirrored_job_fails_the_guard_naming_it() {
     let workflow = "jobs:\n  rust:\n    if: github.ref == 'refs/heads/main'\n    runs-on: ubuntu-latest\n    steps:\n      - run: cargo test\n";
     ci_commands(workflow, "rust");
 }
+
+/// The lines of the event `name` that starts `workflow`, trimmed, with comments and blank lines
+/// left out; nothing where no such event starts it.
+fn event<'a>(workflow: &'a str, name: &str) -> Option<Vec<&'a str>> {
+    let mut lines = workflow
+        .lines()
+        .skip_while(|line| *line != "on:")
+        .skip(1)
+        .filter(|line| !line.trim().is_empty() && !line.trim_start().starts_with('#'))
+        .take_while(|line| line.starts_with(' '))
+        .skip_while(|line| *line != format!("  {name}:"));
+    lines.next()?;
+    Some(
+        lines
+            .take_while(|line| line.starts_with("    "))
+            .map(str::trim)
+            .collect(),
+    )
+}
+
+/// The patterns of `workflow`'s push event, of its branches and of its tags. Any other filter of
+/// the event fails the guard, since it could leave out a push that the patterns take.
+fn push_patterns(workflow: &str) -> [Vec<&str>; 2] {
+    let push = event(workflow, "push").expect("a push starts the workflow");
+    let [branches, tags] = push[..] else {
+        panic!("the guard knows a push's `branches` and `tags` alone: {push:?}");
+    };
+    [("branches", branches), ("tags", tags)].map(|(key, line)| {
+        line.strip_prefix(&format!("{key}: ["))
+            .and_then(|rest| rest.strip_suffix(']'))
+            .unwrap_or_else(|| panic!("the guard reads `{key}: [...]`, not `{line}`"))
+            .split(", ")
+            .map(|pattern| pattern.trim_matches('"'))
+            .collect()
+    })
+}
+
+/// Whether GitHub's filter `pattern` takes the whole of `name`. It knows `**`, any characters,
+/// `[0-9]+`, one digit or more, and a character that stands for itself; any other fails it.
+fn takes(pattern: &str, name: &str) -> bool {
+    if let Some(rest) = pattern.strip_prefix("**") {
+        return name.char_indices().any(|(at, _)| takes(rest, &name[at..])) || takes(rest, "");
+    }
+    if let Some(rest) = pattern.strip_prefix("[0-9]+") {
+        let digits = name.bytes().take_while(u8::is_ascii_digit).count();
+        return (1..=digits).any(|end| takes(rest, &name[end..]));
+    }
+    let Some(first) = pattern.chars().next() else {
+        return name.is_empty();
+    };
+    assert!(
+        first.is_ascii_alphanumeric() || "-_./".contains(first),
+        "the guard does not know `{first}` in the pattern `{pattern}`"
+    );
+    name.strip_prefix(first)
+        .is_some_and(|rest| takes(&pattern[1..], rest))
+}
+
+/// Whether a push to the branch `name` starts CI.
+fn push_to_branch_runs(name: &str) -> bool {
+    let workflow = workflow();
+    let [branches, _] = push_patterns(&workflow);
+    branches.iter().any(|pattern| takes(pattern, name))
+}
+
+#[test]
+fn a_pull_request_runs_ci_whatever_branch_it_merges_into() {
+    assert_eq!(event(&workflow(), "pull_request"), Some(vec![]));
+}
+
+#[test]
+fn no_job_of_ci_is_left_out_of_a_run_by_a_condition_of_its_own() {
+    let workflow = workflow();
+    let jobs: Vec<&str> = workflow
+        .lines()
+        .skip_while(|line| *line != "jobs:")
+        .filter_map(|line| line.strip_prefix("  ")?.strip_suffix(':'))
+        .filter(|name| !name.starts_with([' ', '#']))
+        .collect();
+    assert!(JOBS.iter().all(|job| jobs.contains(job)), "{jobs:?}");
+    for job in jobs {
+        assert_eq!(job_condition(&workflow, job), None, "the job `{job}`");
+    }
+}
+
+#[test]
+fn a_push_to_main_or_develop_runs_ci() {
+    for branch in ["main", "develop"] {
+        assert!(push_to_branch_runs(branch), "{branch}");
+    }
+}
+
+#[test]
+fn a_push_to_a_minor_line_runs_ci_whatever_the_digits_of_its_numbers() {
+    for branch in [
+        "develop-2.5",
+        "develop-2.10",
+        "develop-10.0",
+        "develop-10.12",
+    ] {
+        assert!(push_to_branch_runs(branch), "{branch}");
+    }
+}
+
+#[test]
+fn a_tag_runs_ci_whatever_its_name() {
+    let workflow = workflow();
+    let [_, tags] = push_patterns(&workflow);
+    for tag in ["v3.0.0", "v3.0.0-alpha.1", "nightly", "team/build/7"] {
+        assert!(tags.iter().any(|pattern| takes(pattern, tag)), "{tag}");
+    }
+}
+
+#[test]
+fn a_push_to_a_feature_branch_starts_no_run_of_ci() {
+    for branch in [
+        "ci-dedup-runs",
+        "feat/yard",
+        "feat/main",
+        "main-2",
+        "release/v3.0.0",
+    ] {
+        assert!(!push_to_branch_runs(branch), "{branch}");
+    }
+}
+
+#[test]
+fn a_push_to_a_branch_that_only_begins_as_a_minor_line_starts_no_run_of_ci() {
+    for branch in [
+        "develop-notes",
+        "develop-2",
+        "develop-2.",
+        "develop-2.5-fix",
+        "develop-2x5",
+    ] {
+        assert!(!push_to_branch_runs(branch), "{branch}");
+    }
+}
+
+#[test]
+fn a_person_can_start_ci_by_hand_with_no_input_to_give() {
+    assert_eq!(event(&workflow(), "workflow_dispatch"), Some(vec![]));
+}
+
+#[test]
+#[should_panic(expected = "the guard does not know `*` in the pattern `*`")]
+fn a_pattern_the_guard_does_not_know_fails_it_naming_the_pattern() {
+    takes("feat/*", "feat/yard");
+}
+
+#[test]
+#[should_panic(expected = "the guard knows a push's `branches` and `tags` alone")]
+fn a_filter_of_a_push_the_guard_does_not_know_fails_it() {
+    push_patterns("on:\n  push:\n    branches: [main]\n    tags: [\"**\"]\n    paths: [src]\n");
+}
