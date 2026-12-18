@@ -55,3 +55,14 @@ requirements:
         name: "Account inspection can be refused independently of usage subscription."
       - key: 01a17d58-a534-746d-9e9d-03f81335617c
         name: "The account-inspection contract runs against the simulator and a real isolated Codex app server."
+  - key: 01a286de-a1e3-7298-b17a-cddd2966a92a
+    statement:
+      form: event_driven
+      when: "a client requests `hooks/list` for a working directory"
+      system: "the Codex app server simulator"
+      shall: "return the scenario's hook inventory and approval states."
+    criteria:
+      - key: 01a286de-a1e3-7298-b17a-cddeeafaab88
+        name: "Scenarios cover multiple plugin sources, missing hooks, changed definitions, disabled hooks and unavailable status."
+      - key: 01a286de-a1e3-7298-b17a-cddf15df5fad
+        name: "The hook inspection contract checks the same supported responses against the simulator and a real Codex app server in an isolated home."

@@ -106,3 +106,20 @@ requirements:
         name: "A Stop, Interrupt, SubagentStop or SessionEnd hook outside a git repository exits 0."
       - key: 01a182b6-62b5-70ae-a9a2-26117bfcbc6b
         name: "A PostToolUse hook for `update_plan` whose task change Yard Log refuses exits 0 with the native response unchanged."
+  - key: 01a2870a-8e00-701d-89ee-98d6f6c8b843
+    statement:
+      form: event_driven
+      when: "a Codex hook names a subagent that stops or is interrupted"
+      system: "the Codex Yard adapter"
+      shall: "limit cleanup to that subagent."
+    criteria:
+      - key: 01a2870a-8e00-701d-89ee-98d78761d0db
+        name: "A `SubagentStop`, interruption or `SessionEnd` naming a subagent leaves the parent session's worker and heartbeat running."
+      - key: 01a2870a-8e00-701d-89ee-98d825aa2884
+        name: "The main agent and sibling agents keep their task assignments, usage observations and pending decision notifications."
+      - key: 01a2870a-8e00-701d-89ee-98d9cd9bc2a4
+        name: "An ambiguous agent identity cannot end the parent session."
+      - key: 01a2870a-8e00-701d-89ee-98da85dbd1d6
+        name: "A subagent end outside a tree that uses Loft cannot stop the worker of a session that uses Loft elsewhere."
+      - key: 01a2870a-8e00-701d-89ee-98db2a1ca4ad
+        name: "An end of the main session still stops its worker without stopping the independent page server."

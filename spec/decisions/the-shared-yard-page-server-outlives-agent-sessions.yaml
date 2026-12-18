@@ -1,0 +1,62 @@
+key: 01a286de-a1e3-7298-b17a-cdd5ff9a3eaf
+slug: the-shared-yard-page-server-outlives-agent-sessions
+title: "The shared Yard page server outlives agent sessions"
+context: "People review work after closing an agent. A host may unload a session or end a background worker while another session still needs the page. A file lock alone cannot tell a waiting person whether the server answers."
+state:
+  kind: accepted
+  selectedOption: 01a286de-a1e3-7298-b17a-cdd80c606b7e
+  outcome: "Loft starts one independent page server per Yard home on demand. A deliberate stop lasts until a fresh main session, `loft yard start` or a foreground `loft yard serve` without a session. A crash permits recovery. A bounded HTTP check distinguishes a healthy server from a stuck one, and replacement waits for a graceful shutdown."
+drivers:
+  - key: 01a286de-a1e3-7298-b17a-cdd608e13e1c
+    kind: local
+    label: "Uninterrupted review"
+    statement: "A human review can outlast all agent sessions."
+  - key: 01a286de-a1e3-7298-b17a-cdd7216185a7
+    kind: local
+    label: "Control"
+    statement: "A person can stop the page without a worker immediately restarting it."
+options:
+  - key: 01a286de-a1e3-7298-b17a-cdd80c606b7e
+    title: "Independent server"
+    description: "Sessions share a server with its own lifetime and remember a deliberate stop."
+  - key: 01a286de-a1e3-7298-b17a-cdd99bf7e14a
+    title: "Session child"
+    description: "The first session owns the server and other sessions replace it when it disappears."
+assessments:
+  - option: 01a286de-a1e3-7298-b17a-cdd80c606b7e
+    driver: 01a286de-a1e3-7298-b17a-cdd608e13e1c
+    rating: supports
+    rationale: "No session needs to remain open."
+  - option: 01a286de-a1e3-7298-b17a-cdd80c606b7e
+    driver: 01a286de-a1e3-7298-b17a-cdd7216185a7
+    rating: supports
+    rationale: "A deliberate stop is distinct from a crash."
+  - option: 01a286de-a1e3-7298-b17a-cdd99bf7e14a
+    driver: 01a286de-a1e3-7298-b17a-cdd608e13e1c
+    rating: conflicts
+    rationale: "Closing the owner interrupts every reader."
+  - option: 01a286de-a1e3-7298-b17a-cdd99bf7e14a
+    driver: 01a286de-a1e3-7298-b17a-cdd7216185a7
+    rating: conflicts
+    rationale: "A surviving session treats every exit as a failure."
+consequences:
+  - key: 01a286de-a1e3-7298-b17a-cddace1213e0
+    kind: cost
+    statement: "The server can keep listening with no active sessions or open pages."
+  - key: 01a286de-a1e3-7298-b17a-cddb7183eb19
+    kind: obligation
+    statement: "A person needs a way to diagnose a failed launch when no hook runs."
+  - key: 01a286de-a1e3-7298-b17a-cddc62f62c61
+    kind: risk
+    statement: "A server that cannot process its stop request needs manual intervention."
+subjects:
+  - role: affected
+    node: 01a16469-559e-73c4-85f2-71a8fdbbeaf7
+  - role: outcome
+    node: 01a1646f-546d-7042-befd-ea8ce9a4adcc
+  - role: outcome
+    node: 01a286de-a1e3-7298-b17a-cde2051acd84
+  - role: outcome
+    node: 01a286de-a1e3-7298-b17a-ce001b3aac4e
+  - role: outcome
+    node: 01a286de-a1e3-7298-b17a-ce0860149b44

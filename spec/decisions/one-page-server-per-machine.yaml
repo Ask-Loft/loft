@@ -3,9 +3,10 @@ slug: one-page-server-per-machine
 title: "One page server per machine, started by whichever mod needs it first and replaced by the newest loft"
 context: "The person reads every branch being worked on at one address. A mod listens on no port and its child processes end with it, so the page server is a `loft yard serve` that some session's mod starts; sessions end at any time, and different repositories may run different versions of `loft`."
 state:
-  kind: accepted
+  kind: superseded
   selectedOption: 01a1646f-5467-7025-8a88-4e68f97d272a
   outcome: "Each mod runs `loft yard serve` at the start of its session and every 5 seconds after, which records that the session was heard and starts a page server only where no page server holds the lock on `~/.yard/server.lock`; the mod then registers its tree. A page server lives as long as the mod that started it, or until a `loft yard serve` of a newer version asks it to stop through a request in `~/.yard/stop.json`, which it reads while it polls, and takes the port once its lock is free. Neither signals nor connections pass between the two, so it works alike on every platform `loft` is built for."
+  successor: 01a286de-a1e3-7298-b17a-cdd5ff9a3eaf
 drivers:
   - key: 01a1646f-5467-7025-8a88-4e6576a5059b
     kind: local

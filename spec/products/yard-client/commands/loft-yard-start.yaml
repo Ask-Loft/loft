@@ -1,0 +1,32 @@
+key: 01a286de-a1e3-7298-b17a-ce001b3aac4e
+slug: loft-yard-start
+name: "Start the Yard page server"
+tags:
+  - yard-command
+realizes:
+  - 01a16469-559e-73c4-85f2-71a7729da1ec
+  - 01a16469-559e-73c4-85f2-71a8fdbbeaf7
+requirements:
+  - key: 01a286de-a1e3-7298-b17a-ce015a8bdba2
+    statement:
+      form: event_driven
+      when: "a person runs `loft yard start`"
+      system: "`loft yard start`"
+      shall: "start or join the independent page server in the selected Yard home."
+    criteria:
+      - key: 01a286de-a1e3-7298-b17a-ce029460068e
+        name: "The command works outside a repository without a session."
+      - key: 01a286de-a1e3-7298-b17a-ce0350f97a4e
+        name: "The command resumes automatic starts after a deliberate stop."
+      - key: 01a286de-a1e3-7298-b17a-ce04414aa147
+        name: "The command follows the address and upgrade rules of `loft yard serve --join`."
+      - key: 01a286f5-dddc-7592-a3bb-7e0aaf5e9b4b
+        name: "A start joins the port already serving the home or starts on the requested port, 7411 by default."
+      - key: 01a286f5-dddc-7592-a3bb-7e0be3551fd1
+        name: "The command reports success or failure within 10 seconds."
+      - key: 01a286de-a1e3-7298-b17a-ce051165f9fe
+        name: "Success gives the verified server's version, port and loopback address."
+      - key: 01a286de-a1e3-7298-b17a-ce06145eb071
+        name: "A second start leaves the same healthy server of the current version running."
+      - key: 01a286de-a1e3-7298-b17a-ce074db6b19e
+        name: "Failure exits 1 with the reason and a suggested action."
