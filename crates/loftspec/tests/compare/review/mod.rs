@@ -6,6 +6,7 @@
 mod edges;
 mod interfaces;
 mod pages;
+mod terms;
 
 use loftspec::compare::review::{Change, Fact, Packet, Unit, Via, pack};
 use loftspec::identity::Key;
@@ -20,7 +21,7 @@ use loftspec::model::edge::Edge;
 use loftspec::model::tree::{Constraint, Details};
 
 use crate::common::interfaces::{INTERFACE, with_interface};
-use crate::common::{component, criterion, key, small_document, term};
+use crate::common::{component, criterion, key, small_document};
 
 fn keys(facts: impl IntoIterator<Item = NodeId>) -> Vec<Key> {
     facts.into_iter().map(NodeId::key).collect()
@@ -271,29 +272,6 @@ fn decisions_follow_their_labels_then_their_keys() {
         document.decisions[1].state,
         DecisionState::Proposed
     ));
-}
-
-#[test]
-fn a_term_whose_name_or_alias_occurs_in_an_assertion_is_listed_by_name() {
-    let mut document = small_document();
-    document.terms = vec![
-        term(60, "node", &[]),
-        term(61, "label", &["tag"]),
-        term(62, "entry", &["record"]),
-    ];
-    let packet = packed(&document, None, None);
-    let names: Vec<&str> = unit(&packet, 3)
-        .terms
-        .iter()
-        .map(|term| term.name.as_str())
-        .collect();
-    assert_eq!(names, ["entry", "node"]);
-    let names: Vec<&str> = unit(&packet, 6)
-        .terms
-        .iter()
-        .map(|t| t.name.as_str())
-        .collect();
-    assert_eq!(names, Vec::<&str>::new());
 }
 
 #[test]

@@ -189,6 +189,8 @@ fn a_word_matches_its_regular_plural_whatever_letter_it_ends_in() {
         ("cookie", "cookies"),
         ("menu", "menus"),
         ("policy", "policies"),
+        ("premise", "premises"),
+        ("v12", "v12s"),
     ] {
         for (alias, text) in [(singular, plural), (plural, singular), (plural, plural)] {
             let body = format!("The {text} of it.");
@@ -220,7 +222,15 @@ fn words_that_only_look_like_a_plural_are_apart() {
 
 #[test]
 fn a_published_word_in_s_is_no_plural() {
-    for (word, other) in [("news", "new"), ("analytics", "analytic")] {
+    for (word, other) in [
+        ("news", "new"),
+        ("analytics", "analytic"),
+        ("plus", "PLU"),
+        ("axis", "AXI"),
+        ("this", "THI"),
+        ("does", "DOE"),
+        ("coaps", "coap"),
+    ] {
         for (alias, text) in [(word, other), (other, word)] {
             let body = format!("The {text} of it.");
             assert!(!reports(alias, &body), "{alias} in {body}");
@@ -268,6 +278,20 @@ fn an_acronym_with_a_lowercase_s_is_a_plural() {
         !reports("Ages", "The age of it."),
         "one capital is no acronym"
     );
+}
+
+#[test]
+fn an_acronym_in_capitals_that_ends_in_s_has_no_plural() {
+    for (acronym, word) in [("CAS", "cases"), ("DOS", "doses"), ("CLOS", "closes")] {
+        assert!(
+            !reports(acronym, &format!("The {word} of it.")),
+            "{acronym}"
+        );
+        assert!(reports(acronym, &format!("The {acronym} of it.")));
+        assert_eq!(one_name(acronym, word), Vec::<String>::new());
+        assert_eq!(one_name(word, acronym), Vec::<String>::new());
+    }
+    assert!(reports("Status", "The statuses of it."));
 }
 
 #[test]

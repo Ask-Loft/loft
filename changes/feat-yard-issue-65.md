@@ -6,4 +6,4 @@ plural of an alias such as `alias`, `status` or `hero`.
 
 A one-word alias with a capital letter is read as a name, so `Windows` matches only itself. An
 alias such as `Entries` therefore no longer matches `entry`: write it in lower case or in the
-singular. `loft review` lists the terms an assertion uses by the same comparison.
+singular. `loft review` now lists a term for such plurals too.

@@ -28,8 +28,9 @@ pub(super) fn phrase_key(text: &str) -> PhraseKey {
     words
 }
 
-/// A word without a final plural, guessed from the word alone, since each phrase needs one key: `-ies` as `-y`, `-sses`, `-ches`, `-shes` and `-xes` without
-/// `-es`, and `-s` without it unless the word ends in `-ss`, `-us` or `-is`.
+/// A word without a final plural, guessed from the word alone, since each phrase needs one key:
+/// `-ies` as `-y`, `-sses`, `-ches`, `-shes` and `-xes` without `-es`, and `-s` without it unless
+/// the word ends in `-ss`, `-us` or `-is`.
 fn singular(word: &str) -> String {
     let long = |n: usize| word.chars().count() > n;
     if long(4) && word.ends_with("ies") {

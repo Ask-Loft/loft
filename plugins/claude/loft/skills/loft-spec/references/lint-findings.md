@@ -115,7 +115,7 @@ requirements:
 | `SH-008` | info | A root Component with no Constraint or Quality Attribute in its subtree | State the rules it keeps |
 | `SH-009` | warning | A node lists a tag that the registry does not define | Define it in `spec/tags.yaml` |
 | `SH-010` | hint | A Component named like a file path | Name the part, not the file |
-| `SH-011` | warning | A name or alias that two terms of `spec/terms.yaml` carry, or an alias equal to its own term's name | Keep the name on the one term it denotes |
+| `SH-011` | warning | A name or alias that two terms of `spec/terms.yaml` carry, or an alias equal to its own term's name; names are compared as `LQ-010` compares an alias, and an alias with its own term's name whatever its capitals | Keep the name on the one term it denotes |
 
 ```yaml rule=SH-001 path=spec/products/notes/writing/write-a-note.yaml
 name: "Write a note"
@@ -246,7 +246,7 @@ nodes; text in code spans and code blocks is not prose. `LQ-001`..`LQ-004` take 
 | `LQ-007` | info, off | A statement stored as text that matches none of the five forms | Write it as slots |
 | `LQ-008` | info | Two names of one kind nearly alike (`minTokens`, `threshold`) | Name each for what distinguishes it |
 | `LQ-009` | hint | Prose that uses a tag's name where neither the node nor a node above it lists the tag; a one-word tag matches its word, a hyphenated one only its hyphenated form | List the tag, or reword |
-| `LQ-010` | warning | An alias of a term from `spec/terms.yaml` in the name, statement or body of any node, in any case, in the singular or the plural. A one-word alias with a capital, such as `Windows`, is not found as `window`; in lower case, `records` is found as `record` | Write the term's name; if the alias names another concept, ask the user and make it a term of its own |
+| `LQ-010` | warning | An alias of a term from `spec/terms.yaml` in the name, statement or body of any node, in any case, in the singular or the plural. A one-word alias with a capital, such as `Windows`, is not found as `window`; in lower case, `records` is found as `record`, but a word that is no plural, such as `news`, is never found as `new` | Write the term's name; if the alias names another concept, ask the user and make it a term of its own |
 
 ```yaml rule=LQ-001 path=spec/products/notes/writing/write-a-note.yaml
 name: "Write a note"

@@ -107,8 +107,9 @@ impl Prose {
         }
     }
 
-    /// Whether `name` occurs in the name or the body, compared as `LQ-010` compares an alias.
+    /// Whether `name` occurs in the name or the body, in the singular or the plural and whatever its
+    /// capitals: a reader is better given one term too many than one too few.
     pub fn uses(&self, name: &Name) -> bool {
-        name.position(&self.name).is_some() || name.position(&self.body).is_some()
+        name.occurs(&self.name) || name.occurs(&self.body)
     }
 }
