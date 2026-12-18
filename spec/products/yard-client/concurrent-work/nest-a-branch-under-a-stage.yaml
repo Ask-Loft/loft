@@ -6,13 +6,12 @@ body: |
 
   A wave's Yard Log therefore names its parent, as a birth certificate names a child's parents and a parent's names no child: its root holds `parent`, the key of the parent's Yard Log as `key` and the key of the parent's stage that opened the wave as `openedBy`. It is written once, by the write that opens the wave's Yard Log, whoever cuts the wave: that write names the parent's branch and the stage, which the parent's plan already names, and records the parent's branch as the wave's base branch, however the wave's branch was cut, so that `parent` does not repeat it. The decision 'A wave's base branch is its parent's branch' says why.
 
-  The parent keeps no list of its waves. Its stage for a wave is written `planned` when the wave is planned, and a read of the parent's Yard Log then finds the Yard Logs that name the stage and says what follows from them: the stage is active while a wave of it is open, and done once a wave of it is closed and merged into the parent. While a wave runs nothing writes that status, so it cannot fall behind the wave; once the wave is merged, the agent that merged it writes the stage `done`, so that the stage stays true where the wave's Yard Log no longer lies on the machine, and on Yard Server, which takes no root. The waves are found where their Yard Logs lie on the machine: in the worktrees of the repository, and under `.yard/` of the parent's own worktree, where a merge brings them in a repository that commits `.yard/`.
+  The parent keeps no list of its waves, and Yard Client derives no status for them. The parent's stage for a wave is written `planned` when the wave is planned, and `done` by the agent that merges the wave into the parent's branch; it is never made `active`, since an active stage is the working stage of the agent that holds it, and the work of the wave lies in the wave's own Yard Log, where the person sees whether it runs. Once Yard Server takes Yard Log's root, it can tell from `parent` which waves a stage has.
 tags:
   - git
 realizes:
   - 01a12ff0-f5e5-7095-8fa8-24b80bc83d86
   - 01a16469-559e-73c4-85f2-71a7729da1ec
-  - 01a16469-559e-73c4-85f2-71a8fdbbeaf7
   - 01a16469-559e-73c4-85f2-71afd78c6e3e
   - 01a16469-559e-73c4-85f2-71b305365c69
   - 01a16469-559e-73c4-85f2-71b98f3a0df7
@@ -57,7 +56,7 @@ requirements:
       shall: "refuse the write, naming the stage and the parent's branch."
     criteria:
       - key: 01a288ff-9939-705b-aa7c-fa63ce7c5fd3
-        name: "The refusal names the stage and the parent's branch, and says that the stage's status there follows this Yard Log."
+        name: "The refusal names the stage and the parent's branch, and says that the stage belongs to the parent's Yard Log."
       - key: 01a28946-8d6c-7209-8e65-cea5631255e3
         name: "The write that opens Yard Log with `--parent` and adds a stage of the id that `--parent` names is refused."
       - key: 01a288ff-9939-705b-aa7c-fa64e81c54ce
@@ -66,39 +65,3 @@ requirements:
         name: "A stage of any other id is written as it would be."
       - key: 01a288ff-9939-705b-aa7c-fa66caeba465
         name: "Where the parent's Yard Log is not found, the write is not refused for it."
-  - key: 01a288ff-9939-705b-aa7c-fa673d792066
-    statement:
-      form: ubiquitous
-      system: "`loft yard read`"
-      shall: "give, beside each stage that the root of another branch's Yard Log names as `parent.openedBy`, `follows`: those Yard Logs, and the status that follows from them."
-    criteria:
-      - key: 01a288ff-9939-705b-aa7c-fa6837037498
-        name: "`follows` lists each such Yard Log with its branch, whether it is open, and whether it is merged into the branch read."
-      - key: 01a288ff-9939-705b-aa7c-fa69f1dcadbf
-        name: "A stage that an open Yard Log names follows as `active`."
-      - key: 01a288ff-9939-705b-aa7c-fa6a5d3dda4c
-        name: "A stage that only closed Yard Logs name, one of them merged into the branch read, follows as `done`."
-      - key: 01a288ff-9939-705b-aa7c-fa6b23530240
-        name: "A stage that only closed Yard Logs name, none of them merged, has a `follows` with no status, so that it reads as written."
-      - key: 01a288ff-9939-705b-aa7c-fa6cdfc00a31
-        name: "A closed Yard Log is merged where the branch read holds its branch's head, or holds its folder under `.yard/`."
-      - key: 01a288ff-9939-705b-aa7c-fa6d825612dd
-        name: "The Yard Logs are found in the worktrees of the repository and under `.yard/` of the worktree read."
-      - key: 01a288ff-9939-705b-aa7c-fa6e53bff653
-        name: "A stage that no Yard Log names has no `follows`."
-      - key: 01a288ff-9939-705b-aa7c-fa6f0d725c87
-        name: "The stage's versions stay as written, and no file is changed."
-  - key: 01a288ff-9939-705b-aa7c-fa70a56b1de8
-    statement:
-      form: ubiquitous
-      system: "The page"
-      shall: "show a stage that follows other branches' Yard Logs with the status `follows` gives, marked as following them."
-    criteria:
-      - key: 01a288ff-9939-705b-aa7c-fa71fa250399
-        name: "The stage takes the status `follows` gives wherever the page shows a stage's status."
-      - key: 01a28946-8d6c-7209-8e65-cea6a5e566be
-        name: "The Gantt chart draws the stage over the times its own versions give, in the status `follows` gives."
-      - key: 01a288ff-9939-705b-aa7c-fa7245d23ad5
-        name: "The page names the branches the stage follows."
-      - key: 01a288ff-9939-705b-aa7c-fa739822ac73
-        name: "A stage whose `follows` gives no status shows the status as written."

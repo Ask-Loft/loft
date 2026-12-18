@@ -1,11 +1,11 @@
 key: 01a28900-020a-7100-a1fd-4325fa487fe2
 slug: a-wave-s-yard-log-names-the-parent-s-stage-that-opened-it
 title: "A wave's Yard Log names the parent's stage that opened it"
-context: "Large work runs in waves, each on a branch of its own cut from a parent branch, with a Yard Log of its own, and the parent's Yard Log keeps one stage for each wave. Yard Client knew a worktree and the branch it is on, and nothing of a parent: an agent in a wave wrote the parent's stage into the wave's own Yard Log, and the parent's stage stayed active after the wave was merged unless an agent went back to write it. A Yard Log is kept in its branch's worktree, and a repository may keep `.yard/` out of git."
+context: "Large work runs in waves, each on a branch of its own cut from a parent branch, with a Yard Log of its own, and the parent's Yard Log keeps one stage for each wave. Yard Client knew a worktree and the branch it is on, and nothing of a parent: an agent in a wave wrote the parent's stage into the wave's own Yard Log, and an agent that made the parent's stage for a wave `active` took it as its own working stage, which no agent can do for two waves at once. A Yard Log is kept in its branch's worktree, and a repository may keep `.yard/` out of git."
 state:
   kind: accepted
   selectedOption: 01a28900-020a-7100-a1fd-43296e47ec68
-  outcome: "A wave's Yard Log holds in its root the key of the parent's Yard Log and of the parent's stage that opened it, and Yard Client gives the status of that stage from the Yard Logs that name it while the wave runs, and the agent that merges a wave writes its stage `done`, as the Feature 'Nest a branch under a stage' states."
+  outcome: "A wave's Yard Log holds in its root the key of the parent's Yard Log and of the parent's stage that opened it, as the Feature 'Nest a branch under a stage' states. The parent's stage for a wave is written `planned`, and `done` by the agent that merges the wave, and never `active`; Yard Client derives no status for it, which is left to Yard Server once it takes Yard Log's root."
 drivers:
   - key: 01a28900-020a-7100-a1fd-43262a5ca6e8
     kind: local
@@ -17,15 +17,15 @@ drivers:
     statement: "Opening a wave writes no other branch's Yard Log, which may lie in another worktree."
   - key: 01a28900-020a-7100-a1fd-4328f5020fe3
     kind: local
-    label: "The parent's stage stays true"
-    statement: "The parent's stage for a wave says whether the wave runs or is merged without an agent writing it while the wave runs."
+    label: "A wave knows its stage"
+    statement: "A wave's Yard Log says which stage of the parent it is the work of, so that a write in the wave can be checked against that stage."
 options:
   - key: 01a28900-020a-7100-a1fd-43296e47ec68
     title: "The wave names its parent"
-    description: "The wave's root holds the parent's Yard Log and the stage that opened it, and the parent's stage takes its status from the waves that name it."
+    description: "The wave's root holds the parent's Yard Log and the stage that opened it, and the parent's root lists no wave."
   - key: 01a28900-020a-7100-a1fd-432a6ba5a7f0
     title: "The parent lists its waves"
-    description: "The parent's root lists the Yard Log of each wave, and agents write the stage's status as the wave runs and merges."
+    description: "The parent's root lists the Yard Log of each wave and the stage it is the work of."
   - key: 01a28900-020a-7100-a1fd-432ba79ec27f
     title: "Each names the other"
     description: "The wave's root names the parent's stage, and the parent's root lists its waves."
@@ -41,7 +41,7 @@ assessments:
   - option: 01a28900-020a-7100-a1fd-43296e47ec68
     driver: 01a28900-020a-7100-a1fd-4328f5020fe3
     rating: supports
-    rationale: "the status follows the wave's Yard Log while it lies on the machine, and the merge writes it `done`"
+    rationale: "the wave's root names the stage"
   - option: 01a28900-020a-7100-a1fd-432a6ba5a7f0
     driver: 01a28900-020a-7100-a1fd-43262a5ca6e8
     rating: supports
@@ -53,7 +53,7 @@ assessments:
   - option: 01a28900-020a-7100-a1fd-432a6ba5a7f0
     driver: 01a28900-020a-7100-a1fd-4328f5020fe3
     rating: conflicts
-    rationale: "an agent writes the stage's status as the wave runs and merges"
+    rationale: "a write in the wave has to find the parent's list to learn its stage"
   - option: 01a28900-020a-7100-a1fd-432ba79ec27f
     driver: 01a28900-020a-7100-a1fd-43262a5ca6e8
     rating: conflicts
@@ -65,14 +65,14 @@ assessments:
   - option: 01a28900-020a-7100-a1fd-432ba79ec27f
     driver: 01a28900-020a-7100-a1fd-4328f5020fe3
     rating: supports
-    rationale: "either side finds the other"
+    rationale: "the wave's root names the stage"
 consequences:
   - key: 01a28900-020a-7100-a1fd-432cd305e461
     kind: cost
-    statement: "The parent finds its waves only where their Yard Logs lie on the machine: in the repository's worktrees, or merged into its own tree."
+    statement: "The parent's Yard Log does not show whether a wave runs; the wave's own Yard Log does."
   - key: 01a28900-020a-7100-a1fd-432df99d5906
     kind: cost
-    statement: "Yard Server, which takes no root, shows the parent's stage for a wave as written: `planned` while the wave runs, and `done` once it is merged."
+    statement: "Until Yard Server takes Yard Log's root, it shows the parent's stage for a wave as written: `planned` while the wave runs, and `done` once it is merged."
   - key: 01a28900-020a-7100-a1fd-432e0ef06005
     kind: obligation
     statement: "Yard Log's format is `yardlog/3`, and an older `loft` writes no Yard Log of it."
@@ -81,11 +81,9 @@ consequences:
     statement: "The agent that merges a wave into the parent's branch writes the parent's stage for it `done`."
   - key: 01a28900-020a-7100-a1fd-432f15f927de
     kind: risk
-    statement: "In a repository that keeps `.yard/` out of git, a wave whose worktree is removed before its merge leaves the parent's stage as written."
+    statement: "A wave merged by an agent that does not write its stage `done` leaves the parent's stage `planned`."
 subjects:
   - role: affected
     node: 01a16469-559e-73c4-85f2-71b98f3a0df7
   - role: outcome
     node: 01a288ff-9939-705b-aa7c-fa58ce7daf43
-  - role: outcome
-    node: 01a288ff-9939-705b-aa7c-fa673d792066
