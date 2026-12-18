@@ -59,6 +59,7 @@ requirements:
       while: "an agent's working tree does not use Loft"
       system: "a Yard adapter"
       shall: "answer each of the agent's hooks as it would without Yard: with no output, no file written, no event posted and no page server started."
+    body: "A Claude Code session that the Loft mod serves is the exception: the mod keeps serving it wherever a shell `cd` or `/cd` takes it, as the Requirement on such a move states."
     criteria:
       - key: 01a21c37-045d-7584-a2b8-579b3d103377
         name: "A Claude SessionStart or SubagentStart hook gives no context."
@@ -99,6 +100,16 @@ requirements:
         name: "The mod runs no `loft` command but `loft yard protocol`."
       - key: 01a21c37-045d-7584-a2b8-57a99bb37797
         name: "A `loft` whose report does not say whether the working tree uses Loft leaves Yard Client on."
+  - key: 01a282aa-06b3-7335-b851-99e2399e582e
+    statement:
+      form: event_driven
+      when: "a shell `cd` or `/cd` takes a Claude Code session that the Loft mod serves into a working tree that does not use Loft"
+      system: "the Loft mod"
+      shall: "keep serving the session until it ends."
+    body: "Yard Client, once on, stays on for as long as Claude Code keeps the mod loaded, so that the work the agent began where Loft is used goes on being recorded wherever the session moves."
+    criteria:
+      - key: 01a2829e-b354-74b1-9fcb-a333f7ab3f45
+        name: "Yard's tools stay registered, and the page server keeps hearing of the session, after a shell `cd` or `/cd` into a working tree that does not use Loft."
   - key: 01a21c5b-c155-757a-af09-34a22dd3e620
     statement:
       form: event_driven

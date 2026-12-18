@@ -34,5 +34,7 @@ requirements:
         name: "The notice says which of the two to bring up to date, and names the `loftCommand` setting."
       - key: 01a1646f-546e-76cb-8b4f-f1fc6ed5f2cc
         name: "The notice is shown once in a session."
+      - key: 01a2829e-b355-762c-8a09-cb7dbd836ac8
+        name: "The session that `/clear` starts is told again, at the main agent's first turn."
       - key: 01a1646f-546e-76cb-8b4f-f1fde62cb279
         name: "`AskUserQuestion` and `ExitPlanMode` show Claude Code's own dialogs alone."

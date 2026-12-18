@@ -14,6 +14,7 @@ import { KIND_ICONS, LIST, blockState, chosenStage, timeline } from '../../../ya
 import { format, parse } from '../../../yard-page/route.js';
 import { readFileSync } from 'node:fs';
 import { EXPLORE, PERSON, act, answer, block, log, open, question, stage } from '../fixtures.js';
+import { RULES, declared } from '../stylesheet.js';
 
 beforeEach(forget);
 
@@ -384,7 +385,16 @@ test('the blocks written during one stretch of plan mode are drawn together unde
   assert.equal(band.querySelectorAll('article.block').length, 2);
 });
 
-test('a band of spec mode is told apart from a band of plan mode by its class, its hatching and its label', () => {
+/** The band of spec mode as the stylesheet paints it: its topmost layer, the layers beneath it,
+ * the strip's height and the padding above the head, in pixels. A comma inside a layer splits
+ * it too, which the checks on the layers then refuse. */
+function specBand() {
+  const [strip, ...below] = declared('.mode-band--spec', 'background').split(',').map((layer) => layer.trim());
+  const pixels = (text) => Number(text?.match(/^(\d+(?:\.\d+)?)px$/)?.[1]);
+  return { strip, below, height: pixels(strip.match(/\/\s*100%\s+(\S+)/)?.[1]), above: pixels(declared('.mode-band--spec', 'padding-top')) };
+}
+
+test('a band of spec mode is told apart from a band of plan mode by its class, its label and a hatched strip above its head', () => {
   const inside = block('note', 'in', { markdown: 'x', html: '', folded: false }, { at: '2026-01-01T10:01:00Z' });
   const modes = [{ mode: 'spec', started: '2026-01-01T10:00:30Z', agent: 's1' }];
   const shown = log([stage('s', 'S', 'active', [inside])]);
@@ -392,6 +402,26 @@ test('a band of spec mode is told apart from a band of plan mode by its class, i
   const band = drawn.querySelector('.mode-band--spec');
   assert.ok(band);
   assert.match(band.querySelector('.mode-head').textContent, /Spec mode from .* and goes on/);
+  assert.equal(declared('.mode-band--spec', 'border-color'), 'var(--spec)');
+  assert.equal(declared('.mode-band--plan', 'border-color'), 'var(--plan)');
+  assert.match(declared(':root', '--spec-hatch'), /^repeating-linear-gradient\(/, 'the page holds spec mode’s hatching as a token');
+  const written = RULES.filter(([, body]) => /gradient\([^;]*var\(--spec(?:-soft)?\)/.test(body)).map(([selector]) => selector);
+  assert.deepEqual(written, [':root'], 'and writes no gradient of spec mode’s colors anywhere else');
+  const painted = specBand();
+  assert.match(painted.strip, /^var\(--spec-hatch\) top \/ 100% \d+(?:\.\d+)?px no-repeat$/, 'the band’s topmost layer is spec mode’s hatching, one strip along its very top');
+  assert.ok(painted.height > 0, 'the strip spans the band and is some pixels high');
+  assert.ok(declared('.mode--spec', 'background').startsWith('var(--spec-hatch),'), 'the track of modes hatches spec mode alike');
+  assert.ok(!/gradient|hatch/.test(declared('.mode-band--plan', 'background')), 'a band of plan mode is not hatched');
+});
+
+test('a band of spec mode draws its head and its blocks on a plain ground, with no hatching behind their text', () => {
+  const painted = specBand();
+  assert.deepEqual(painted.below, ['var(--spec-soft)'], 'beneath the strip lies the plain ground of spec mode, and nothing else');
+  assert.ok(painted.height < painted.above, `the strip, ${painted.height}px high, ends within the ${painted.above}px above the head`);
+  const painting = RULES
+    .filter(([selector]) => /\.mode-band--spec(?![\w-])/.test(selector))
+    .flatMap(([selector, body]) => [...body.matchAll(/(?:^|[;\s])(background[\w-]*)\s*:/g)].map(([, property]) => `${selector} ${property}`));
+  assert.deepEqual(painting, ['.mode-band--spec background'], 'only the band’s own background paints it or anything it holds');
 });
 
 test('opening a Yard Log for the first time marks nothing', () => {

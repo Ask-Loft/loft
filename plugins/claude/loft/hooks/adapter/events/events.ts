@@ -6,7 +6,7 @@
 
 import type { EngineInterface, ModelUsage, On } from 'claude-code'
 
-import type { ToolCallAnswer, ToolCallEvent, ToolCallNext, TurnCompleteEvent } from '../../shared'
+import type { ToolCallAnswer, ToolCallEvent, ToolCallNext, TurnCompleteEvent, TurnStartEvent, TurnStartNext } from '../../shared'
 import { classOf, nearest, resolve, shellReads, type Class } from './consult'
 import { HOST } from '../contract'
 import { flush, keep, timeOf, type Event } from '../outbox'
@@ -115,18 +115,19 @@ export function tell($: EngineInterface, agentId: string | undefined, fields: Ev
     .catch(() => {})
 }
 
+/** A turn's start, posted before Claude Code starts the turn. */
+export async function eventsOfTurnStart($: EngineInterface, e: TurnStartEvent, next: TurnStartNext): ReturnType<TurnStartNext> {
+  // The main loop's turn names the session now, so that after `/clear`, which no session start
+  // follows, the session's captures run in its own lane.
+  if (!e.agentId && state.isOn) await continued($).catch(() => {})
+  state.endedTasks.delete(actorKey(state.sessions[0] ?? await $.session.id(), e.agentId))
+  tell($, e.agentId, { kind: 'turn.start', turn: e.turnId })
+  return next(e)
+}
+
 /** Registers the hooks that record the session's events, but those the entry hooks for both parts. */
 export function registerEvents(on: On) {
   told = Promise.resolve()
-
-  on('turn.start', async ($, e, next) => {
-    // The main loop's turn names the session now, so that after `/clear`, which no session start
-    // follows, the session's captures run in its own lane.
-    if (!e.agentId && state.isOn) await continued($).catch(() => {})
-    state.endedTasks.delete(actorKey(state.sessions[0] ?? await $.session.id(), e.agentId))
-    tell($, e.agentId, { kind: 'turn.start', turn: e.turnId })
-    return next(e)
-  })
 
   on('turn.step', async function* ($, e, next) {
     const response = yield* next(e)

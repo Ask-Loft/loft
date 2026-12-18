@@ -24144,64 +24144,73 @@ links:
   - node: 01a164cf-8fd5-7533-a02e-c04e713e8be1
     reviewed: 0d184df92107330cc479bbda8f4ab32e5064034f4dcdf36789a9f693c258849b
     tests:
-      - file: "crates/yardlog-store/tests/git_contract.rs"
+      - file: "crates/yardlog-store/tests/git_contract/mod.rs"
         name: "the_simulator_answers_each_of_yard_client_s_calls_as_real_git_does"
         body: 24e8d53cc9287cc9cec4a16e10d31625c8c9b8d5c09d295c75050bbc42857127
   - node: 01a164cf-8fd5-7533-a02e-c04f57f25aa8
     reviewed: 985f8f1d3834315defd14094c73e00913a7c9ad39ccc6782d92c77e24afb9f30
     tests:
-      - file: "crates/yardlog-store/tests/git_contract.rs"
+      - file: "crates/yardlog-store/tests/git_contract/mod.rs"
         name: "the_simulator_answers_each_of_yard_client_s_calls_as_real_git_does"
         body: 24e8d53cc9287cc9cec4a16e10d31625c8c9b8d5c09d295c75050bbc42857127
   - node: 01a164cf-8fd5-7533-a02e-c0500b520607
     reviewed: 6c19f3a2451d1926a47ccedd97bb7742701e459b19b5fa9a00b1dd8efb1016fc
     tests:
-      - file: "crates/yardlog-store/tests/git_contract.rs"
+      - file: "crates/yardlog-store/tests/git_contract/mod.rs"
         name: "the_simulator_answers_each_of_yard_client_s_calls_as_real_git_does"
         body: 24e8d53cc9287cc9cec4a16e10d31625c8c9b8d5c09d295c75050bbc42857127
   - node: 01a16642-fc1b-745e-ae1d-4291a49f064f
     reviewed: d51c7cf989ca0da515ebd19239ccd0147d39c033d490a606111562ca02165ef4
     tests:
-      - file: "crates/yardlog-store/tests/git_contract.rs"
+      - file: "crates/yardlog-store/tests/git_contract/mod.rs"
         name: "the_simulator_answers_each_of_yard_client_s_calls_as_real_git_does"
         body: 24e8d53cc9287cc9cec4a16e10d31625c8c9b8d5c09d295c75050bbc42857127
   - node: 01a164cf-8fd5-7533-a02e-c051c6c67714
     reviewed: 10fcc32eaf94e24c7dfb872b54cc7687974c371fa148763ffa7216a410c16282
     tests:
-      - file: "crates/yardlog-store/tests/git_contract.rs"
+      - file: "crates/yardlog-store/tests/git_contract/mod.rs"
         name: "the_simulator_answers_each_of_yard_client_s_calls_as_real_git_does"
         body: 24e8d53cc9287cc9cec4a16e10d31625c8c9b8d5c09d295c75050bbc42857127
   - node: 01a164cf-8fd5-7533-a02e-c0521d4db6c6
     reviewed: fe6cdddfa20bd4bc2c868a1a0c68c514a9fc2bff6dbdd91f73c9d65f87a7f235
     tests:
-      - file: "crates/yardlog-store/tests/git_contract.rs"
+      - file: "crates/yardlog-store/tests/git_contract/mod.rs"
         name: "the_simulator_answers_each_of_yard_client_s_calls_as_real_git_does"
         body: 24e8d53cc9287cc9cec4a16e10d31625c8c9b8d5c09d295c75050bbc42857127
   - node: 01a164cf-8fd5-7533-a02e-c053f8d7d124
     reviewed: 9266829e50e59ff0a159f4c36fd96f1e57620eefe784f9500d8eb217b67fea19
     tests:
-      - file: "crates/yardlog-store/tests/git_contract.rs"
+      - file: "crates/yardlog-store/tests/git_contract/mod.rs"
         name: "the_simulator_answers_each_of_yard_client_s_calls_as_real_git_does"
         body: 24e8d53cc9287cc9cec4a16e10d31625c8c9b8d5c09d295c75050bbc42857127
-      - file: "crates/yardlog-store/tests/git_contract.rs"
+      - file: "crates/yardlog-store/tests/git_contract/mod.rs"
         name: "a_revision_that_names_nothing_holds_no_path"
         body: 34966e7fa20dbd32aa38d49d5ee0cb8241b83bff765586065c09aad30381b507
   - node: 01a169c2-313f-70fe-a064-ad6feaedaefb
     reviewed: 1ea6143ad2e5951dc03801a3ef1bde17d9532aab7871c260b97221ab1cb71d0e
     tests:
-      - file: "crates/yardlog-store/tests/git_contract.rs"
+      - file: "crates/yardlog-store/tests/git_contract/mod.rs"
         name: "the_simulator_answers_each_of_yard_client_s_calls_as_real_git_does"
         body: 24e8d53cc9287cc9cec4a16e10d31625c8c9b8d5c09d295c75050bbc42857127
   - node: 01a169c2-313f-70fe-a064-ad708e34e9fc
     reviewed: c10fce656549970bfc1e3ef13209d55834aab0a76ad2a676faea2dede7a441e5
     tests:
-      - file: "crates/yardlog-store/tests/git_contract.rs"
+      - file: "crates/yardlog-store/tests/git_contract/mod.rs"
         name: "the_simulator_answers_each_of_yard_client_s_calls_as_real_git_does"
         body: 24e8d53cc9287cc9cec4a16e10d31625c8c9b8d5c09d295c75050bbc42857127
+  - node: 01a27ee1-3165-75e3-a64d-246927ec889a
+    reviewed: 85dc06ffb2ab5be4443751adea6eb6a6a5b9702cd1ece2657edf6f83231f3aaf
+    tests:
+      - file: "crates/yardlog-store/tests/git_contract/mod.rs"
+        name: "the_simulator_answers_each_of_yard_client_s_calls_as_real_git_does"
+        body: 24e8d53cc9287cc9cec4a16e10d31625c8c9b8d5c09d295c75050bbc42857127
+      - file: "crates/yardlog-store/tests/git_contract/mod.rs"
+        name: "a_branch_tracks_the_upstream_git_s_configuration_names_and_none_otherwise"
+        body: a3b3ead1d483fa265a54c55204880da6d19297e6347bd3512cd8c630488a7c41
   - node: 01a164cf-8fd5-7533-a02e-c054dfca0a97
     reviewed: 1d4ae9bd14566f60d682d8e65ea2a2103014cfbc1652933ed01c5c86eadd5c7f
     tests:
-      - file: "crates/yardlog-store/tests/git_contract.rs"
+      - file: "crates/yardlog-store/tests/git_contract/mod.rs"
         name: "the_simulator_answers_each_of_yard_client_s_calls_as_real_git_does"
         body: 24e8d53cc9287cc9cec4a16e10d31625c8c9b8d5c09d295c75050bbc42857127
   - node: 01a25769-5c33-70f3-947d-6294617aa41d
@@ -30279,6 +30288,9 @@ links:
       - file: "plugins/claude/loft/tests/yard-elsewhere.test.ts"
         name: "while Yard Client is off for a working tree that does not use Loft, each session start, after /clear or a resume included, is checked again"
         body: 124a9d2253f97406cf3f66de7b94dbbc11c9bdbb0f89e10f42437f9f91476132
+      - file: "plugins/claude/loft/tests/yard-turn-start.test.ts"
+        name: "the first turn after /clear checks again, since /clear starts another session, and shows no notice"
+        body: fdaa31c4e73610229a1a256c3a25a8e258fd34c0abefa6dc72eaf19475e85f96
   - node: 01a21c37-045d-7584-a2b8-57a3258edb7b
     reviewed: bbf2f2d12997b9af3a9d90f9996dd5bf07c02cd9d14ecba60648d38e0235b30e
     tests:
@@ -30314,13 +30326,19 @@ links:
     tests:
       - file: "plugins/claude/loft/tests/yard-elsewhere.test.ts"
         name: "in a working tree that does not use Loft, the mod runs no loft command but loft yard protocol, whatever the session does"
-        body: 5c9d2035819ad953c2a3242afae90306a45fc2bb592136cc0eac16a7dc253849
+        body: ce5ed31dc49514576d07b47bee409d3ed86a83182044ae4acd5afc362c76b9f4
   - node: 01a21c37-045d-7584-a2b8-57a99bb37797
     reviewed: 55d7887505afa48c5a65a0d961fc0f0ac2624760f0e70081724495035a7eb1c0
     tests:
       - file: "plugins/claude/loft/tests/yard-elsewhere.test.ts"
         name: "a loft that does not report whether the working tree uses Loft leaves Yard Client on, as before"
         body: 1cacb5c467162f0746ff2269d880de9332fa3c56b1c73b7b15547cd44d68e7ec
+  - node: 01a2829e-b354-74b1-9fcb-a333f7ab3f45
+    reviewed: a83cbd10cbe9eb7d28dc3670181c23a57f42890b855db8dcf6b0f055f0a42fd3
+    tests:
+      - file: "plugins/claude/loft/tests/yard-elsewhere.test.ts"
+        name: "Yard's tools stay registered, and the page server keeps hearing of the session, after a shell cd or /cd into a working tree that does not use Loft"
+        body: 7e69b6f0e6242e02cce61a9cd6cf6aa4ff474e21bb64e548ad6b11c0e29ad1cb
   - node: 01a21c5b-c155-757a-af09-34a38706d33b
     reviewed: 8375464cc47ad01ed1aa6bdca746f2d090e738c3f7c15c0ec2fc7fbbb027c5d9
     tests:
@@ -30438,7 +30456,7 @@ links:
       - file: "crates/yardlog-store/tests/addressing.rs"
         name: "a_call_in_a_linked_worktree_reaches_that_worktree_s_own_yard_log"
         body: 599d8e0577e6efc791e1a1a8f83fbb21681d5f52fbb2aec5a55cecb643b2f1c0
-      - file: "crates/yardlog-store/tests/git_contract.rs"
+      - file: "crates/yardlog-store/tests/git_contract/mod.rs"
         name: "a_linked_worktree_is_its_own_tree_with_its_own_git_directory_and_the_repository_s_common_one"
         body: 1c98ee30362ffe42215ec9de93681341db634157d433f4130c5a4b0266ab5c4b
   - node: 01a1646f-546e-76cb-8b4f-f24183348aa3
@@ -30786,12 +30804,84 @@ links:
       - file: "crates/loft-cli/tests/yard/commands/published.rs"
         name: "yard_log_reads_as_closed_as_before_with_the_publish_after_its_close"
         body: 9c4ac5a3bf8678c5765b804a4967f8347327206359fd6fcc32a752f4ba628a21
+  - node: 01a27ee1-3167-7444-87cd-4c0a4b32e554
+    reviewed: 6ff34cb3983418c0ead4ad799aaa4914f55c9dc29059fc8b36bcdcf10172d9a8
+    tests:
+      - file: "crates/loft-cli/tests/yard/commands/published.rs"
+        name: "a_branch_whose_upstream_is_the_recorded_base_branch_of_its_name_takes_the_publish"
+        body: 27d04ec51d8079fda61b6cda5511c4129a81fb728914395a623676c75e0d1da3
+  - node: 01a27f29-d37f-7690-86a9-cf8b46239a28
+    reviewed: eabcd36552b2a6721585975c59d44a468d20bf223d737be4c567f31a7326305e
+    tests:
+      - file: "crates/loft-cli/tests/yard/commands/published.rs"
+        name: "a_branch_of_another_name_is_refused_though_it_tracks_the_recorded_base_branch"
+        body: b19047138e4139af9e2d8204d92b40a0731998beb457173cd92927593057f432
+  - node: 01a27f43-7ae9-7638-bd7a-8df517c4ee37
+    reviewed: 721fa17435335f24d2d852359623ced04a656b0fb914336ed58a1b45caa8b85c
+    tests:
+      - file: "crates/loft-cli/tests/yard/commands/published.rs"
+        name: "a_branch_whose_upstream_is_a_local_branch_of_another_name_is_refused"
+        body: 230e4c1195f6c6cec7c25cd68674f1a14fe8bd1604967ebf2ecfc28310912a31
+  - node: 01a27ee1-3167-7444-87cd-4c0b8b02356c
+    reviewed: 2d035f14b3e9ab11bc7c9ff2b36c9707ca385b2537b716f019a733a7a8083e96
+    tests:
+      - file: "crates/loft-cli/tests/yard/commands/published.rs"
+        name: "a_branch_whose_upstream_is_another_branch_is_refused_naming_that_upstream"
+        body: 9b7022cdcf698e23a78e6f51b6d2d796a1a065aa03859d13860bfbff560c476d
+  - node: 01a27ee1-3167-7444-87cd-4c0c59104e70
+    reviewed: a98137297e9971cebd125a29aa774e09f50d4716dcbf2d679ab6725b1ddd6361
+    tests:
+      - file: "crates/loft-cli/tests/yard/commands/published.rs"
+        name: "a_branch_that_tracks_nothing_takes_the_publish_for_its_name_on_a_remote_git_names"
+        body: 0ad1bbc6511b8e9f13d2dacbec3daca3e6c448524d91775697c38a8ee3b24293
+      - file: "crates/yardlog-store/tests/git_contract/mod.rs"
+        name: "a_branch_tracks_the_upstream_git_s_configuration_names_and_none_otherwise"
+        body: a3b3ead1d483fa265a54c55204880da6d19297e6347bd3512cd8c630488a7c41
+  - node: 01a27ee1-3167-7444-87cd-4c0de61b5eba
+    reviewed: 300b3a0dac1eba7453b7b63ca8ee7b66b198464ec8cf564b69f7af8c8269b8e5
+    tests:
+      - file: "crates/loft-cli/tests/yard/commands/published.rs"
+        name: "a_branch_that_tracks_nothing_is_refused_where_no_remote_git_names_has_the_base_branch"
+        body: 7f8e88e27f5a766cb70298c33df1f276ccb756091dec2e20c9d916fdbe7c8bc4
+  - node: 01a27ee1-3167-7444-87cd-4c0f149c4e53
+    reviewed: 04765cb805d721bc2e0e19c4949c139641598fc82256899834f011a39f2622f1
+    tests:
+      - file: "crates/loft-cli/tests/yard/commands/published.rs"
+        name: "a_branch_cut_from_a_feature_branch_takes_its_publish_where_both_were_merged"
+        body: 38ae943fdcbcafd5e7690f8897ebc3306a504ebe70ac1ef19bc7157256d1513e
+  - node: 01a27f29-d37f-7690-86a9-cf8cf32119a1
+    reviewed: 30d787d79af2968cdcac50bbc6e593ac32760bcf6469f690c396a5a89352d86f
+    tests:
+      - file: "crates/loft-cli/tests/yard/commands/published.rs"
+        name: "a_stack_base_recorded_on_a_remote_git_names_leads_to_the_tree_s_yard_log_of_that_branch"
+        body: af5079cd02bc2f097b55091f65299f17ac54cd6ff8558697584e98fa7c813877
+  - node: 01a2829a-40b4-7460-903a-c07e952d1ad9
+    reviewed: e3bb0b2f5a397aa9d93be0704ddd73a6d8aa70b3d89eec28908dbe67cce37afa
+    tests:
+      - file: "crates/loft-cli/tests/yard/commands/published.rs"
+        name: "a_base_branch_naming_a_branch_since_renamed_leads_to_its_yard_log_under_the_new_name"
+        body: 5608b3791a682e37a5f819dc6b736a60fd8fbb9d8aa764d4a443e371cde420e4
+  - node: 01a27ee1-3167-7444-87cd-4c10d0d3f458
+    reviewed: 27c109877185c5fa6829aa33f0ee666b90aca6e5a59e10822937a63b42e65ea6
+    tests:
+      - file: "crates/loft-cli/tests/yard/commands/published.rs"
+        name: "a_base_branch_along_the_stack_is_taken_through_the_branch_that_tracks_it"
+        body: e9e36f88def90d29d5208a4242d823bbe329d40337d70ac9c698fa01e2f5708c
+  - node: 01a27ee1-3167-7444-87cd-4c11a57ef43c
+    reviewed: 2f660c6741122565dad42f5bd55f110591f63e962808baa208c0fdc6b61154cb
+    tests:
+      - file: "crates/loft-cli/tests/yard/commands/published.rs"
+        name: "base_branches_that_lead_back_to_a_followed_yard_log_end_the_search_and_are_refused"
+        body: 475c63429647d7c72c30bb90f235a1aea42543a0734dd3a498aae3c290716033
+      - file: "crates/loft-cli/tests/yard/commands/published.rs"
+        name: "base_branches_that_lead_back_to_a_yard_log_followed_by_either_name_end_the_search"
+        body: b7d76ac5352d116bd783d5cb3c90a65c2a1db66b1a3231428190cdba8ee0837b
   - node: 01a1646f-546e-76cb-8b4f-f25fcf790ee1
     reviewed: 95dab0dbfac115a9f7e0acfa39011bc8e5b1b2c685cebbeb58b3a6cfeb92b188
     tests:
       - file: "crates/loft-cli/tests/yard/commands/published.rs"
         name: "a_publish_on_a_branch_other_than_the_base_branch_is_refused_naming_the_three_branches"
-        body: 80dc50ed17b16c382b68952e130956444d033a55e3c17aface275939cb6796ee
+        body: a84db0208511ea4246db895caf96830066744dede56611d5c1df65506f587906
       - file: "crates/loft-cli/tests/yard/commands/published.rs"
         name: "a_publish_for_yard_log_the_base_branch_does_not_hold_is_refused"
         body: 17c00d065b5b7bd3731bfc3f3c96a040cc9d55fda04dfbb9b1e266cb407b49f4
@@ -30803,10 +30893,19 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/commands/published.rs"
         name: "a_publish_on_a_branch_other_than_the_base_branch_is_refused_naming_the_three_branches"
-        body: 80dc50ed17b16c382b68952e130956444d033a55e3c17aface275939cb6796ee
+        body: a84db0208511ea4246db895caf96830066744dede56611d5c1df65506f587906
       - file: "crates/loft-cli/tests/yard/commands/published.rs"
         name: "a_publish_for_yard_log_the_base_branch_does_not_hold_is_refused"
         body: 17c00d065b5b7bd3731bfc3f3c96a040cc9d55fda04dfbb9b1e266cb407b49f4
+      - file: "crates/loft-cli/tests/yard/commands/published.rs"
+        name: "a_branch_the_stack_does_not_reach_is_refused_naming_the_branches_followed"
+        body: c154cdf1b05af10d4e2b06280e803c532fdc4fa42d70486e17a932997f2c17c3
+  - node: 01a27ee1-3167-7444-87cd-4c12fa0fe90d
+    reviewed: a27910c51fcf3866c08cb97629fa7f502191dd8c89577dfade8841dc553e0354
+    tests:
+      - file: "crates/loft-cli/tests/yard/commands/published.rs"
+        name: "a_branch_whose_upstream_is_another_branch_is_refused_naming_that_upstream"
+        body: 9b7022cdcf698e23a78e6f51b6d2d796a1a065aa03859d13860bfbff560c476d
   - node: 01a1646f-546e-76cb-8b4f-f26345298538
     reviewed: 6a5285d0744b53a6d070c49d2262aa4141bd8adb964bd26d9f4e3035321d26ad
     tests:
@@ -34218,6 +34317,18 @@ links:
       - file: "plugins/claude/loft/tests/yard-start.test.ts"
         name: "a loft with no yard commands leaves Yard Client off, registers no tool and says once which to update"
         body: 1c78cea8fb2081fd8837f287f1a45dfc7a3530d7bc6a3a11966decdedbe1d125
+      - file: "plugins/claude/loft/tests/yard-turn-start.test.ts"
+        name: "a session whose start never reached the mod is told at its first turn why Yard Client is off, where its loft has no yard commands"
+        body: 84b0484089c2c07ea93bec7aeaec77d213f92485d2cc13ef8628943b59861575
+      - file: "plugins/claude/loft/tests/yard-turn-start.test.ts"
+        name: "the notice that Yard Client is off is shown once in a session, though a turn in another project directory checks again"
+        body: 2adee50daee1abc78faf091d861544c68bfbd53c59ff3652763b978e3e581ba3
+  - node: 01a2829e-b355-762c-8a09-cb7dbd836ac8
+    reviewed: e7a4a1934185242323705213bdd01d438c70eb721da8887593b8c34d4f5e0e8f
+    tests:
+      - file: "plugins/claude/loft/tests/yard-turn-start.test.ts"
+        name: "the session that /clear starts is told again why Yard Client is off, at the main agent's first turn"
+        body: 0af3e8f45cac60547b4c511ffaf9359a8f3e9465910650913a95cc8cb552c446
   - node: 01a1646f-546e-76cb-8b4f-f1fde62cb279
     reviewed: bc1bfca105244ab915945501c1d149f7e84b784c53afba66d2612967917a7561
     tests:
@@ -35449,8 +35560,8 @@ links:
         name: "the blocks written during one stretch of plan mode are drawn together under a band that names it"
         body: 7c5ac2b7eff7e8b4f5801b13025ecc4a6c2376c0d7cb791f1df488342fb1cf00
       - file: "crates/loft-cli/yard-page-tests/unit/activity/timeline.test.js"
-        name: "a band of spec mode is told apart from a band of plan mode by its class, its hatching and its label"
-        body: ad16206e9d4994b5ad8a60e7994c42e9b80a36a82a57f51334fd574eb4905ce6
+        name: "a band of spec mode is told apart from a band of plan mode by its class, its label and a hatched strip above its head"
+        body: 401f6ca7d7586bbfc501357faff9f87c28e3581012482f9701eea00af0eafa65
   - node: 01a1646f-546d-7042-befd-eb32c1f70c7e
     reviewed: 97148d77b7d85116a8d2f074e535def9e01c59367e3bf824c531208a16042693
     tests:
@@ -35503,11 +35614,17 @@ links:
         name: "where a stage holds blocks of more than one agent each band names its agent's host and a subagent's type, and otherwise none"
         body: bc109cf836d7fb8d89c9a853b002cad5d3e16f96d4c0a1f9fa677c269cf7604b
   - node: 01a1646f-546d-7042-befd-eb3400bc25ff
-    reviewed: 99673fcb23eda96376fae1f7738162ea0ae8819d77fd94fa5b4360496b164243
+    reviewed: 9bd031699bffc50dcb34cce5f72a7c6a7f59f8d2dbc08bc3d5c795cc8011b7ba
     tests:
       - file: "crates/loft-cli/yard-page-tests/unit/activity/timeline.test.js"
-        name: "a band of spec mode is told apart from a band of plan mode by its class, its hatching and its label"
-        body: ad16206e9d4994b5ad8a60e7994c42e9b80a36a82a57f51334fd574eb4905ce6
+        name: "a band of spec mode is told apart from a band of plan mode by its class, its label and a hatched strip above its head"
+        body: 401f6ca7d7586bbfc501357faff9f87c28e3581012482f9701eea00af0eafa65
+  - node: 01a27ecb-1943-7698-bd1b-456db2a97144
+    reviewed: b22d08f6748f7e9b07c9fb97c3d9e95e4b81cddfbbbd7dba4884ec7a0292e5eb
+    tests:
+      - file: "crates/loft-cli/yard-page-tests/unit/activity/timeline.test.js"
+        name: "a band of spec mode draws its head and its blocks on a plain ground, with no hatching behind their text"
+        body: 0a232019937af359a65aee6f45472124e9db7bc3e4b5dd07df1b83097c31282e
   - node: 01a17b28-3826-7755-a564-ddfae0c6fd36
     reviewed: db97d0adbd0e8583c8c19c755e550b93655d871f2947d48c64f24f59c0092957
     tests:
@@ -37239,6 +37356,9 @@ links:
       - file: "crates/loft-cli/yard-page-tests/unit/activity/gantt.test.js"
         name: "each stretch of plan or spec mode is drawn in the track of modes and shaded over every lane, labeled with its mode and its length on hover"
         body: 0ba47a08d2c589b23f10f57d7c6e29e32cd72b172a0adbcb2719e65b2dbae274
+      - file: "crates/loft-cli/yard-page-tests/unit/activity/gantt.test.js"
+        name: "the wash of a stretch of spec mode across each lane is spec mode’s hatching alone, faint, over the lane’s own background"
+        body: 4eb7b0367682051bec074584ad74da131c401341295d94db06a4f4790426da38
   - node: 01a1646f-546d-7042-befd-eb80ccffb25f
     reviewed: 29e10a5b6d54f8a08fe7f3a793f72088da28d661d38b678ceb9076bf51d7aca9
     tests:
@@ -42369,6 +42489,96 @@ links:
       - file: "crates/loft-cli/tests/yard/agents/callers.rs"
         name: "the_continuing_session_starts_from_the_revision_the_ended_session_last_read"
         body: ec02b5486218537651457db5cd2ee221c40616f65fcf5b52ce15a2bb71ecbee9
+  - node: 01a27ecd-f515-7330-a733-6d5816c572e2
+    reviewed: 6c739409690c9e0f669d21df1fda61f958fb0be7c6687621886303c3fb694a27
+    tests:
+      - file: "plugins/claude/loft/tests/yard-turn-start.test.ts"
+        name: "a session whose start never reached the mod has Yard's tools registered before the main agent's first turn goes on"
+        body: 240dda31a00284955617a12de7cd55987a3c136c6d1c1db85cd3233dbd163ad7
+      - file: "plugins/claude/loft/tests/yard-turn-start.test.ts"
+        name: "a session whose start never reached the mod keeps its page server running from its first turn"
+        body: d14ce0993cc4f3b6d662c3daf2b410e348897f1f5011e939fd355c4f701b579d
+  - node: 01a27ecd-f515-7330-a733-6d5955ab814e
+    reviewed: 51a4290ccb2870b9d7b2ffbabcb4fe5636d8139d6827887d13992d6ae5251959
+    tests:
+      - file: "plugins/claude/loft/tests/yard-turn-start.test.ts"
+        name: "a session whose start the mod checked in a project directory that does not use Loft has Yard's tools registered at the main agent's first turn in a project directory that uses Loft"
+        body: f77a9424eda24f4d367965d70653f0cca08ec3a2f736894ea7d5a28d4324058d
+  - node: 01a27ecd-f515-7330-a733-6d5ab21f95bc
+    reviewed: c6f895011553f71f10d8898ffbc8618185f3cd6674284f996545f57f471bf573
+    tests:
+      - file: "plugins/claude/loft/tests/yard-turn-start.test.ts"
+        name: "a turn in a session and project directory that the mod has checked runs no loft command to check them again"
+        body: fa216280e2f8907615ed5222a7da8918f59166b7053da753bc7b0fc2e5832a39
+  - node: 01a2829e-b354-74b1-9fcb-a33441ec80c5
+    reviewed: 1a0e7dbae8018fe931b33bdb4c3fc9b8880f315a21d98138cc986511576cfdd0
+    tests:
+      - file: "plugins/claude/loft/tests/yard-turn-start.test.ts"
+        name: "a turn after a shell cd into another directory runs no loft command to check it"
+        body: 99fc3b2b42db2532a2b84ba9a324b811d8b781a10a7faf048070bd3596327a32
+  - node: 01a2829e-b354-74b1-9fcb-a335d3ee0394
+    reviewed: d98877985dd0bdc5e51153452666bc99854aa3e8111e0f9b9860084183464e85
+    tests:
+      - file: "plugins/claude/loft/tests/yard-turn-start.test.ts"
+        name: "a turn that starts while a check of another session or project directory is under way checks its own once that check leaves Yard Client off"
+        body: 31ee3489b89c2ab45ec2110d1ae24e379a3cba21360d2fafb8e395942b44f680
+  - node: 01a2829e-b354-74b1-9fcb-a33654dd7baf
+    reviewed: 78eb7213d50cb7b32deb77ae2ec1c7001d32cd8992832ee21b1770b5e83fc8dc
+    tests:
+      - file: "plugins/claude/loft/tests/yard-turn-start.test.ts"
+        name: "a check that fails partway runs again whole at the main agent's next turn"
+        body: 9ebcba62179b9a668d27cad72570f1c6532f784f9325737695b1e08a44297d58
+  - node: 01a27ecd-f515-7330-a733-6d5b1ac9ef87
+    reviewed: ea5002982176aa0c3236f5c109fee820ce16b949b11f848bfc1fd23626c09fc5
+    tests:
+      - file: "plugins/claude/loft/tests/yard-turn-start.test.ts"
+        name: "a subagent's turn checks nothing"
+        body: f06f5979d471844a28a994463b43f0054b9d3cd9fa2a644063d7582bf0ec525d
+  - node: 01a27ed2-ed75-71c9-94b8-1f74d9423843
+    reviewed: 94f60724d32d61301fecbba2bf809402621691bc7cf1103a8c0fb43d5ee9c2f1
+    tests:
+      - file: "plugins/claude/loft/tests/yard-turn-start.test.ts"
+        name: "a turn once Yard Client is on runs no loft command to check again"
+        body: 45eee00b9ffec3121b2f2321360050acdbef41c7ae3a3038ac086b5c2184d9b4
+  - node: 01a27ecd-f515-7330-a733-6d5c52fe02c2
+    reviewed: 9874ac27be85ab591f4f5389112b3118789d46822a9fabcd2ec770cf917c8779
+    tests:
+      - file: "plugins/claude/loft/tests/yard-turn-start.test.ts"
+        name: "the first turn after /clear checks again, since /clear starts another session, and shows no notice"
+        body: fdaa31c4e73610229a1a256c3a25a8e258fd34c0abefa6dc72eaf19475e85f96
+  - node: 01a2829e-b354-74b1-9fcb-a33814919bbd
+    reviewed: 54f062fa7a6077216160f6dc254f203e81b90e7089bb6ff6432606560973061a
+    tests:
+      - file: "plugins/claude/loft/tests/yard-turn-start.test.ts"
+        name: "a session whose tools Claude Code no longer lists at the main agent's first turn has them registered again"
+        body: 2b74ec3d066d26b6251c9592fd000bd83665d02fa9886478e8844c9fdeae63d8
+  - node: 01a2829e-b354-74b1-9fcb-a3397c9fe661
+    reviewed: 2328f2ebf051ec1ecd60fa4abb68e81adad0caf4ebfa1415354fe0cbbdc71900
+    tests:
+      - file: "plugins/claude/loft/tests/yard-turn-start.test.ts"
+        name: "a session whose tools Claude Code lists at the main agent's first turn has none registered again"
+        body: 2198d01e600a0457ab326d72edab89c690e3096df602c6ecf85dd15b295c34c3
+  - node: 01a2829e-b354-74b1-9fcb-a33aa937752b
+    reviewed: 6b841ce51fdea09928cda9506f6c6001b5fb87d038017915e89b8d0d1ce67587
+    tests:
+      - file: "plugins/claude/loft/tests/yard-turn-start.test.ts"
+        name: "a later turn in the session reads no list of Claude Code's tools"
+        body: 22c8399c6ad14081b858379cdbb1da3ecb81319a147647c9b5ecc6379d8a21d3
+      - file: "plugins/claude/loft/tests/yard-turn-start.test.ts"
+        name: "a later turn in a session whose first turn turned Yard Client on reads no list of Claude Code's tools"
+        body: f0b74758174d12acde2fe727222bd4bbe4b515f4e8382b1913bc48f6320b80a5
+  - node: 01a282aa-06b3-7335-b851-99e3008e9a79
+    reviewed: f6cc43a6bec8076adb0a362d517303844e218c683704b45fb56b538b248a069d
+    tests:
+      - file: "plugins/claude/loft/tests/yard-turn-start.test.ts"
+        name: "a registration that fails is tried again at the main agent's next turn"
+        body: d36245b190b475809f416453447eea0eaeb834c51cf7a28f62d6795b203e99a1
+  - node: 01a282cb-6598-72d3-874c-fb99bf81c359
+    reviewed: a8b20281d8393d4948e2a0852d817f4311782e00e03abde396bba499891b6c70
+    tests:
+      - file: "plugins/claude/loft/tests/yard-turn-start.test.ts"
+        name: "a turn that waits for another check which turns Yard Client on registers again the tools Claude Code then does not list"
+        body: 8ad891b9cbfabb120c8390c2ecd181dbec35ce0cd36daba36fd81ef1f44a1f34
   - node: 01a1eeea-3ba5-7122-8e30-23eff22cdb05
     reviewed: 79c10c6c9e801dea6a1efc281e1d84b3e460530a9b7cf9da4e1688fcda5f3683
     tests:
@@ -43174,11 +43384,17 @@ links:
         name: "output cut short is never read as a document, even where the bytes kept would read as one"
         body: 8c5509be9a614d07cb3e5ad721a6d7173519c12355c2bb91d8b811d8c599942d
   - node: 01a1cfe2-478e-75d1-b104-04da77492dde
-    reviewed: c37747d9710ef601711cafc2b1e8462ccd159ef5ef7417e8a7e0d4682079d209
+    reviewed: 153e33f5accefac0823e32b00a03ba968d989d68b9452e7df5eea1f649f678bf
     tests:
       - file: "plugins/claude/loft/tests/pane/yard-pane.test.tsx"
         name: "the command /yard-pane is offered once Yard Client is on, and runs while a turn runs"
         body: 7d2f00fb32bba60a513eca53da68c6c731f9c7097a79047f3e2390fd87a7d3b0
+  - node: 01a282cb-6597-7244-b77c-04a1758d1b32
+    reviewed: 6a2a5da0e7af2a2086ac97e292cb8724b76b62724ad2de14b5a7c11fce74940e
+    tests:
+      - file: "plugins/claude/loft/tests/pane/yard-pane.test.tsx"
+        name: "where Claude Code refuses the command /yard-pane, Yard Client is on without it"
+        body: 4aa5e16e6c2bc6da7ab2aec410eb3d99063c8b2dcbb3d3050defe04ac47e1a21
   - node: 01a1cfe2-478e-75d1-b104-04db8a13b084
     reviewed: 49bb0a04f6871afbf434191271d86646f10096fbfc1a9e2d69b894e4f1a167ab
     tests:
@@ -43839,7 +44055,7 @@ links:
   - node: 01a169c2-313f-70fe-a064-ad72205c72c6
     reviewed: c36e6c90c0caacbc3f3279446bbd457a808499a2f8a796b56364ef8cc57b0eab
     tests:
-      - file: "crates/yardlog-store/tests/git_contract.rs"
+      - file: "crates/yardlog-store/tests/git_contract/mod.rs"
         name: "a_branch_is_cut_from_the_local_branch_its_reflog_names_and_from_none_otherwise"
         body: 1df738e20a483b0385d851b090ca94c29ce6e7cb818ceb4cce9d74915b72fa32
       - file: "crates/loft-cli/tests/yard/base.rs"
