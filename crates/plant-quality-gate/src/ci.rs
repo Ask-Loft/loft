@@ -26,12 +26,16 @@ fn indent(line: &str) -> usize {
     line.len() - line.trim_start_matches(' ').len()
 }
 
-/// The lines under the top-level key `key` of `workflow`, each still indented, with comments and
-/// blank lines left out.
-fn section<'a>(workflow: &'a str, key: &str) -> impl Iterator<Item = &'a str> {
+/// The lines of `workflow`, each still indented, with comments and blank lines left out.
+fn lines(workflow: &str) -> impl Iterator<Item = &str> {
     workflow
         .lines()
         .filter(|line| !line.trim().is_empty() && !line.trim_start().starts_with('#'))
+}
+
+/// The lines under the top-level key `key` of `workflow`.
+fn section<'a>(workflow: &'a str, key: &str) -> impl Iterator<Item = &'a str> {
+    lines(workflow)
         .skip_while(move |line| line.trim_end() != key)
         .skip(1)
         .take_while(|line| indent(line) > 0)
@@ -71,10 +75,20 @@ pub fn settings<'a>(workflow: &'a str, name: &str) -> Vec<&'a str> {
         .collect()
 }
 
-/// The lines that say what starts `workflow`, each still indented: every event with its filters.
+/// All of `workflow` but what lies under its `jobs:`, each line still indented: what starts it, and
+/// any other key that could hold back or cancel a run.
 #[must_use]
-pub fn triggers(workflow: &str) -> Vec<&str> {
-    section(workflow, "on:").collect()
+pub fn outside_jobs(workflow: &str) -> Vec<&str> {
+    let mut in_jobs = false;
+    lines(workflow)
+        .filter(|line| {
+            let top = indent(line) == 0;
+            if top {
+                in_jobs = line.trim_end() == "jobs:";
+            }
+            top || !in_jobs
+        })
+        .collect()
 }
 
 /// The trimmed lines of the event `name` that starts `workflow`, which narrow it; nothing where

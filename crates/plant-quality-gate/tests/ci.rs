@@ -4,7 +4,7 @@
 
 use std::fs;
 
-use plant_quality_gate::ci::{CiStep, env, event, jobs, settings, steps, triggers};
+use plant_quality_gate::ci::{CiStep, env, event, jobs, outside_jobs, settings, steps};
 use plant_quality_gate::steps::{JOBS, STEPS};
 
 use crate::workspace::root;
@@ -360,24 +360,29 @@ fn a_job_that_may_be_left_out_of_a_run_is_found_however_its_condition_is_written
         assert_eq!(found.as_deref(), setting.lines().last().map(str::trim));
     }
     let commented = "jobs:\n  rust: # Linux\n    if: github.event_name == 'push'\n";
-    for job in jobs(commented) {
-        assert!(unknown_setting(commented, job).is_some(), "{job}");
-    }
+    let [job] = jobs(commented)[..] else {
+        panic!("the reader finds the one job: {:?}", jobs(commented));
+    };
+    assert!(unknown_setting(commented, job).is_some(), "{job}");
 }
 
-/// All that starts CI. Any other event or filter could run CI twice for a change or leave one
-/// out, so it is added here with the criterion that asks for it.
-const TRIGGERS: [&str; 5] = [
+/// All of CI's workflow but its jobs. Another event or filter could run CI twice for a change or
+/// leave one out, and another key, such as `concurrency:`, could cancel a run, so each is added
+/// here with the criterion that asks for it.
+const OUTSIDE_JOBS: [&str; 8] = [
+    "name: CI",
+    "on:",
     "  push:",
     "    branches: [main, develop, \"develop-[0-9]+.[0-9]+\"]",
     "    tags: [\"**\"]",
     "  pull_request:",
     "  workflow_dispatch:",
+    "jobs:",
 ];
 
 #[test]
 fn ci_starts_for_the_events_and_filters_the_guard_holds_and_no_other() {
-    assert_eq!(triggers(&workflow()), TRIGGERS);
+    assert_eq!(outside_jobs(&workflow()), OUTSIDE_JOBS);
 }
 
 #[test]
@@ -395,7 +400,12 @@ fn another_event_or_filter_of_ci_is_not_what_the_guard_holds() {
         ("  pull_request:", "  pull_request:\n    paths: [crates/**]"),
     ] {
         assert_eq!(workflow.matches(from).count(), 1, "{from}");
-        assert_ne!(triggers(&workflow.replace(from, to)), TRIGGERS, "{to}");
+        let changed = workflow.replace(from, to);
+        assert_ne!(outside_jobs(&changed), OUTSIDE_JOBS, "{to}");
+    }
+    for key in ["on: [push]", "concurrency:\n  group: ci"] {
+        let changed = format!("{workflow}{key}\n");
+        assert_ne!(outside_jobs(&changed), OUTSIDE_JOBS, "{key}");
     }
 }
 
