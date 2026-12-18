@@ -1,8 +1,8 @@
 name: CI
 
-# A change is checked once, on its pull request, so a push to a feature branch starts no run. GitHub
-# starts none for a pull request that conflicts with its base: start that one by hand, as "When CI
-# runs" in docs/contributing/quality-gate.md says.
+# A change is checked once, by its pull request's run, so a push to a feature branch starts no run of
+# its own. GitHub starts none for a pull request that conflicts with its base: start that one by
+# hand, as "When CI runs" in docs/contributing/quality-gate.md says.
 on:
   push:
     branches: [main, develop, "develop-[0-9]+.[0-9]+"]
