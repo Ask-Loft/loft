@@ -77,6 +77,25 @@ fn a_commit_id_of_digits_alone_stays_text_in_the_file_and_in_its_record() {
 }
 
 #[test]
+fn every_value_of_the_contents_but_a_null_is_a_string() {
+    let written = Position {
+        branch: "2024".to_owned(),
+        head: "1".repeat(40),
+        base: "1.0".to_owned(),
+        merge_base: None,
+    };
+    let (record, ..) = record_of(&position::write(&written, at(0)));
+    let contents = record["version"]["contents"].as_object().unwrap();
+    for (name, value) in contents {
+        if name == "mergeBase" {
+            assert_eq!(value, &Value::Null);
+        } else {
+            assert!(value.is_string(), "{name}: {value}");
+        }
+    }
+}
+
+#[test]
 fn a_file_of_another_format_reads_as_that_format() {
     let other = "format: yardgit/2\nbranch: feat/x\nsomething: new\n";
     assert_eq!(

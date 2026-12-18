@@ -217,6 +217,19 @@ fn a_git_yaml_of_a_format_this_loft_does_not_write_is_left_as_it_is() {
 }
 
 #[test]
+fn a_git_yaml_that_does_not_read_is_saved_over_with_the_position() {
+    let tree = Tree::new();
+    let standing = Standing::at_head(&tree, HEAD);
+    standing.note("n1");
+    fs::write(git_yaml(&tree, "feat/x"), "format: [\n").unwrap();
+    standing.note("n2");
+    assert_eq!(
+        kept(&tree),
+        Some((position_of(HEAD, Some(MERGE_BASE)), at(2)))
+    );
+}
+
+#[test]
 fn a_base_that_names_nothing_or_shares_no_history_gives_a_null_merge_base() {
     let tree = Tree::new();
     Standing::new(tree.store("feat/x"), &scenario(&tree, Some(HEAD), None)).note("n1");
