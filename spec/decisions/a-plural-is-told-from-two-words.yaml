@@ -1,0 +1,118 @@
+key: 01a289a5-1fdb-75b4-a796-9cce28f84cd3
+slug: a-plural-is-told-from-two-words
+title: "A plural is told from two words, and a name in capitals is no plural"
+context: "`LQ-010` and `SH-011` compare the names and aliases of terms with or without a plural ending. Each word used to be cut to a singular guessed from that word alone. The guess turned `Windows` into `window` and `news` into `new`, and it could not tell that `aliases` belongs to `alias` while `databases` belongs to `database`. The spelling of one word does not say whether its final `s` is a plural ending."
+state:
+  kind: accepted
+  selectedOption: 01a289a5-1fdb-75b4-a796-9cd33e156867
+  outcome: "The linter asks of two words whether one is the regular plural of the other. A one-word name or alias with a capital letter, and a word of a short published list, is no plural."
+drivers:
+  - key: 01a289a5-1fdb-75b4-a796-9ccf6f0d0217
+    kind: local
+    label: "No false finding"
+    statement: "An alias such as `Windows` is not reported where the text says `window`."
+  - key: 01a289a5-1fdb-75b4-a796-9cd067a2dcd2
+    kind: local
+    label: "No missed plural"
+    statement: "The plural of an alias is found whatever letter the alias ends in."
+  - key: 01a289a5-1fdb-75b4-a796-9cd12436babd
+    kind: local
+    label: "An alias in the plural"
+    statement: "The alias `audit rows` is still found where the text says `audit row`."
+  - key: 01a289a5-1fdb-75b4-a796-9cd22d963f08
+    kind: local
+    label: "Nothing more to write"
+    statement: "A term list keeps its fields, and its author marks nothing."
+options:
+  - key: 01a289a5-1fdb-75b4-a796-9cd33e156867
+    title: "Compare two words, and read capitals and a list"
+    description: "One word is the plural of the other where a regular ending makes it so. A capital letter in a name of one word, or an entry of a published list, says that a word is no plural."
+  - key: 01a289a5-1fdb-75b4-a796-9cd4b489d79b
+    title: "Let the text add a plural and never drop one"
+    description: "An alias matches itself and its own plural. An alias written in the plural does not match its singular."
+  - key: 01a289a5-1fdb-75b4-a796-9cd5aa09c9f7
+    title: "Mark a name in the term list"
+    description: "A new field of a term entry says that an alias has no singular."
+  - key: 01a289a5-1fdb-75b4-a796-9cd685fe9d03
+    title: "Guess the singular with more exceptions"
+    description: "Each word is still cut to a guessed singular, with a longer list of the words the guess gets wrong."
+assessments:
+  - option: 01a289a5-1fdb-75b4-a796-9cd33e156867
+    driver: 01a289a5-1fdb-75b4-a796-9ccf6f0d0217
+    rating: supports
+    rationale: "product names are written with a capital, and the list holds the common words"
+  - option: 01a289a5-1fdb-75b4-a796-9cd33e156867
+    driver: 01a289a5-1fdb-75b4-a796-9cd067a2dcd2
+    rating: supports
+    rationale: "the alias itself says which ending its plural takes"
+  - option: 01a289a5-1fdb-75b4-a796-9cd33e156867
+    driver: 01a289a5-1fdb-75b4-a796-9cd12436babd
+    rating: supports
+    rationale: "a plural alias matches its singular unless it is one word with a capital"
+  - option: 01a289a5-1fdb-75b4-a796-9cd33e156867
+    driver: 01a289a5-1fdb-75b4-a796-9cd22d963f08
+    rating: supports
+    rationale: "the letter case the author already writes is read"
+  - option: 01a289a5-1fdb-75b4-a796-9cd4b489d79b
+    driver: 01a289a5-1fdb-75b4-a796-9ccf6f0d0217
+    rating: supports
+    rationale: "no alias loses its final `s`"
+  - option: 01a289a5-1fdb-75b4-a796-9cd4b489d79b
+    driver: 01a289a5-1fdb-75b4-a796-9cd067a2dcd2
+    rating: supports
+    rationale: "the alias itself says which ending its plural takes"
+  - option: 01a289a5-1fdb-75b4-a796-9cd4b489d79b
+    driver: 01a289a5-1fdb-75b4-a796-9cd12436babd
+    rating: conflicts
+    rationale: "`audit rows` no longer matches `audit row`"
+  - option: 01a289a5-1fdb-75b4-a796-9cd4b489d79b
+    driver: 01a289a5-1fdb-75b4-a796-9cd22d963f08
+    rating: neutral
+    rationale: "each alias written in the plural is rewritten in the singular"
+  - option: 01a289a5-1fdb-75b4-a796-9cd5aa09c9f7
+    driver: 01a289a5-1fdb-75b4-a796-9ccf6f0d0217
+    rating: neutral
+    rationale: "only once the author has marked the alias"
+  - option: 01a289a5-1fdb-75b4-a796-9cd5aa09c9f7
+    driver: 01a289a5-1fdb-75b4-a796-9cd067a2dcd2
+    rating: supports
+    rationale: "two words can be compared here as well"
+  - option: 01a289a5-1fdb-75b4-a796-9cd5aa09c9f7
+    driver: 01a289a5-1fdb-75b4-a796-9cd12436babd
+    rating: supports
+    rationale: "an unmarked alias still matches its singular"
+  - option: 01a289a5-1fdb-75b4-a796-9cd5aa09c9f7
+    driver: 01a289a5-1fdb-75b4-a796-9cd22d963f08
+    rating: conflicts
+    rationale: "the file form, the roots and every reader gain a field"
+  - option: 01a289a5-1fdb-75b4-a796-9cd685fe9d03
+    driver: 01a289a5-1fdb-75b4-a796-9ccf6f0d0217
+    rating: neutral
+    rationale: "each product name needs an entry of its own"
+  - option: 01a289a5-1fdb-75b4-a796-9cd685fe9d03
+    driver: 01a289a5-1fdb-75b4-a796-9cd067a2dcd2
+    rating: conflicts
+    rationale: "`aliases` and `databases` end alike and have different singulars"
+  - option: 01a289a5-1fdb-75b4-a796-9cd685fe9d03
+    driver: 01a289a5-1fdb-75b4-a796-9cd12436babd
+    rating: supports
+    rationale: "`audit rows` and `audit row` still give one singular"
+  - option: 01a289a5-1fdb-75b4-a796-9cd685fe9d03
+    driver: 01a289a5-1fdb-75b4-a796-9cd22d963f08
+    rating: supports
+    rationale: "the term list is unchanged"
+consequences:
+  - key: 01a289a5-1fdb-75b4-a796-9cd701a1e76c
+    kind: benefit
+    statement: "An author settles how an alias of one word is compared by its letter case: `Records` is a name, and `records` is a plural."
+  - key: 01a289a5-1fdb-75b4-a796-9cd892ccb846
+    kind: cost
+    statement: "An alias of one word that is a plural and is written with a capital, such as `Entries`, is no longer found where the text says `entry`."
+  - key: 01a289a5-1fdb-75b4-a796-9cd9d145f299
+    kind: risk
+    statement: "Where one term is named `window` and another has the alias `Windows`, the text `two windows` is still reported for `Windows`, and `SH-011` no longer tells that the two terms are close."
+subjects:
+  - role: affected
+    node: 048729dd-e1d4-40aa-839f-ef9ec59515b0
+  - role: outcome
+    node: 85dd847b-3c5e-4c3c-bb45-a25f85080156
