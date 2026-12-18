@@ -20,6 +20,7 @@ use yardlog_store::YardStore;
 use yardlog_store::home::Home;
 use yardlog_store::session::SessionFile;
 
+use crate::out::errln;
 use crate::yard::failure::Failure;
 use crate::yard::page;
 use crate::yard::session::session_files;
@@ -176,7 +177,9 @@ fn settle(
             store.session_path(SessionFile::Tokens, key)
         };
         let written = store.rewrite_session(SessionFile::Tokens, key, text.as_bytes());
-        written.map_err(|error| Unsettled::at(path, &error))?;
+        if let Some(unsent) = written.map_err(|error| Unsettled::at(path, &error))? {
+            errln!("{unsent}");
+        }
         let (host, session) = (&totals["host"], &totals["session"]);
         classified.push(json!({ "branch": branch, "host": host, "session": session }));
     }

@@ -155,6 +155,7 @@ featureGroups:
       - 01a20dc8-c593-7357-875c-81f0ef6e3543
       - 01a213cb-9c28-769e-b7c8-43e545631796
       - 01a213ce-418e-700f-b0fe-78c2aceffeda
+      - 01a27e7b-9a7d-7220-99b6-b5535a6eefa2
 constraints:
   - key: 01a16469-55a3-716f-a42c-3a407e6d0d19
     name: "Yard Client shall change the working tree only under `.yard/`."

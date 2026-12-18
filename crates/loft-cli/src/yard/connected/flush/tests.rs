@@ -56,7 +56,7 @@ fn filled(endpoint: &str, count: usize) -> (Outbox, Fresh) {
     for n in 0..count {
         let key = format!("00000000-0000-7000-8000-{n:012}");
         let record = format!(
-            r#"{{"record":"version","yardLog":"y","kind":"note","id":"n{n}","version":{{"key":"{key}"}}}}"#
+            r#"{{"record":"version","yardLog":"y","stage":"s","block":"b","kind":"note","id":"n{n}","version":{{"key":"{key}"}}}}"#
         );
         fs::write(
             dir.join(format!("{key}.json")),

@@ -70,6 +70,14 @@ pub(crate) fn record(yard_log: &str, version: &str, markdown: &str) -> Value {
     })
 }
 
+/// A record of a version of session `s1`'s file of `kind`, holding `contents`.
+pub(crate) fn session(kind: &str, contents: &Value) -> Value {
+    json!({
+        "record": "session", "yardLog": Key::mint().to_string(), "session": "s1", "kind": kind,
+        "version": { "key": Key::mint().to_string(), "contents": contents },
+    })
+}
+
 /// A batch of the one record `record`.
 pub(crate) fn one(record: &Value) -> Value {
     json!({ "format": FORMAT, "records": [record] })
@@ -127,8 +135,12 @@ fn scenarios(target: &Target) -> Vec<(&'static str, Value)> {
             json!(keeps_the_first_contents(target)),
         ),
         (
-            "refuses a record that does not read",
-            json!(refuses_a_record_that_does_not_read(target)),
+            "answers a record by its kind",
+            json!(answers_a_record_by_its_kind(target)),
+        ),
+        (
+            "holds a version of a session file once",
+            json!(holds_a_session_file_s_version_once(target)),
         ),
         ("refuses", json!(refusals(target))),
     ]
@@ -214,17 +226,31 @@ fn keeps_the_first_contents(target: &Target) -> (u16, Vec<String>, Vec<String>) 
     (other.status, outcomes(&other), outcomes(&again))
 }
 
-/// The status and outcomes of a batch whose second record holds a version's key but is not a
-/// record of a batch of versions.
-fn refuses_a_record_that_does_not_read(target: &Target) -> (u16, Vec<String>) {
+/// The status and outcomes of a batch of a version, then one that lacks a field of its kind, a
+/// version of a session file whose `kind` is not text, one of a file Yard Server does not know,
+/// and a record of a kind Yard Server does not know.
+fn answers_a_record_by_its_kind(target: &Target) -> (u16, Vec<String>) {
     let batch = fresh(1);
     let mut records = batch["records"].as_array().unwrap().clone();
-    records.push(json!({
-        "record": "something-else",
-        "version": { "key": Key::mint().to_string() },
-    }));
+    let mut lacking = record(&Key::mint().to_string(), &Key::mint().to_string(), "a");
+    lacking.as_object_mut().unwrap().remove("stage");
+    records.push(lacking);
+    let mut malformed = session("activity", &json!({}));
+    malformed["kind"] = json!(7);
+    records.push(malformed);
+    records.push(session("consultation", &json!({})));
+    records
+        .push(json!({ "record": "something-else", "version": { "key": Key::mint().to_string() } }));
     let answer = target.post(&json!({ "format": FORMAT, "records": records }));
     (answer.status, outcomes(&answer))
+}
+
+/// The outcomes of a version of a session file sent twice.
+fn holds_a_session_file_s_version_once(target: &Target) -> (u16, Vec<String>, Vec<String>) {
+    let session = session("tokens", &json!({ "tokens": { "input": 1 } }));
+    let first = target.post(&one(&session));
+    let again = target.post(&one(&session));
+    (first.status, outcomes(&first), outcomes(&again))
 }
 
 /// The status and code of each request Yard Server refuses.
@@ -304,8 +330,21 @@ fn required() -> Vec<(&'static str, Value)> {
             json!([200, ["conflict"], ["held"]]),
         ),
         (
-            "refuses a record that does not read",
-            json!([200, ["stored", "refused invalid_record"]]),
+            "answers a record by its kind",
+            json!([
+                200,
+                [
+                    "stored",
+                    "refused invalid_record",
+                    "refused invalid_record",
+                    "later unknown_record",
+                    "later unknown_record"
+                ]
+            ]),
+        ),
+        (
+            "holds a version of a session file once",
+            json!([200, ["stored"], ["held"]]),
         ),
         (
             "refuses",

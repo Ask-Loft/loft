@@ -228,17 +228,16 @@ impl YardStore {
         };
         let (next, value) = change(current)?;
         let mut changes = self.folder.changes(&read, &next);
-        let saved_all = self.save_live(&mut changes);
+        let saved = self.save_live(&mut changes);
         self.journal()
             .save(&changes)
             .map_err(YardStoreError::from)?;
         // Copied once the write is saved and before the lock is released: the outbox never holds
         // a version Yard Log does not.
-        let (outboxed, unsent) = self
-            .outbox
-            .as_ref()
-            .map_or((0, None), |outbox| outbox.put_new(&before, &next));
-        if next.is_closed() && saved_all {
+        let (outboxed, unsent) = self.outbox.as_ref().map_or((0, None), |outbox| {
+            outbox.put_new(&before, &next, &saved.files)
+        });
+        if next.is_closed() && saved.all {
             // Saved above, the live copies take no more events once Yard Log is closed; one left
             // behind holds what the folder holds, so a failure to remove it loses nothing. A copy
             // that could not be saved is kept, with the rest.
@@ -277,6 +276,11 @@ impl YardStore {
     /// taken.
     pub fn read_root(&self) -> Result<Option<Result<Root, Format>>, YardStoreError> {
         let _locked = self.locked()?;
+        self.root_unlocked()
+    }
+
+    /// [`Self::read_root`], for a caller that holds the lock.
+    fn root_unlocked(&self) -> Result<Option<Result<Root, Format>>, YardStoreError> {
         let Some(bytes) = self.folder.root()? else {
             return Ok(None);
         };
