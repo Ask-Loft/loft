@@ -40,7 +40,13 @@ destination separate from the starting ref. Confirm the selected branch and that
 log can take writes before opening the stage. If blocked, resolve the choice with the
 user without writing to the starting branch's log.
 
-Open the stage branch's Yard Log. Inspect T3's providers, models and reasoning options.
+Establish the intended merge destination before opening the log. On the first
+`loft yard write` for the stage branch, pass `--base <destination-branch>`. For each
+wave's first write, pass `--base <stage-branch>`. Record the worktree, branch and log
+key. On reuse or resume, verify the recorded base. Later writes cannot change it.
+If it differs, resolve the mismatch with the user before relying on reports.
+
+Inspect T3's providers, models and reasoning options.
 Show supported choices and group remaining questions in one Yard submission.
 
 - Confirm any unclear goal or boundary.
@@ -76,10 +82,14 @@ Create the wave branch there in this checkout and open its log. Review from this
 so the diff includes the specification.
 
 For behavior changes, follow the Loft specification workflow on the wave branch.
-Check the most recent plan approval in **this wave's log**. It covers specification
-edits only while that approval still counts and its plan has `preapprovesSpecEdits`
-set. Never fall back to an older approval. Set that flag only when the user explicitly
-asks for the plan's build to edit the specification without separate approval.
+If the user explicitly preapproves specification edits, secure that approval in
+**this wave's log before the first spec edit**. Check the latest plan approval there.
+If it does not already cover this work, submit a plan for the wave's specification
+work with `preapprovesSpecEdits: true` and wait for approval. Once editing starts,
+Yard blocks new plans until the spec gate passes. Only the latest plan approval
+counts, while still valid and flagged. Never fall back to an older approval.
+Without an explicit grant, leave the flag unset and use the ordinary spec gate.
+
 Run formatting and lint checks and record Yard's findings and spec change against
 the wave base. Unless the wave's preapproval still applies, place an approval directly
 after the spec change in the same stage, submit it and wait for approval.
@@ -87,9 +97,11 @@ Commit the specification separately before code. If existing criteria cover the 
 identify them. For documentation alone, scope checks to the affected documents.
 
 Read back the contract and plan the implementation and verification against it.
-Specification approval alone does not authorize implementation. Secure the wave's
-build plan approval, then register bounded tasks before work starts. Assign one owner
-for each build, test run and commit. Keep a single issue note per build stage.
+Specification approval alone does not authorize implementation. When the grant also
+covers spec corrections during the build, set the flag on the wave's build plan too.
+Approving an unflagged plan ends the earlier preapproval. Obtain build plan approval,
+then register bounded tasks before work starts. Assign one owner for each build,
+test run and commit. Keep a single issue note per build stage.
 
 ### 2. Hand off and wait
 
@@ -174,14 +186,20 @@ review, record the author's verification of the fix and use the corrected commit
 the candidate. If local merge permission is missing, report readiness and leave the
 wave log open.
 
-Once authorized, confirm the worker is idle, the tree is clean, HEAD equals the
-verified candidate and the stage branch still points to the wave base. If either tip
-moved, reconcile and reverify the result, including any required review, before
-closing the log. Close the wave log, switch to the stage branch and recheck its tip.
-Merge the verified SHA with `git merge --no-ff <candidate>`. This keeps each wave on
-its own line for Loft's check that specification changes precede code.
-Compare the integrated tree with the tested result. Record the merge and any follow-up in the parent log. Mark the wave done only
-after integration. Then start the next authorized wave.
+Before **any** log close, read Yard again. Match the worktree path, checked-out
+branch name and log key to the recorded wave or stage. Stop on a mismatch even if
+HEAD is correct. Closing the wrong log also withdraws its open submissions.
+
+Once authorized, confirm the worker is idle, the wave tree is clean, HEAD equals
+the verified candidate and the stage branch still points to the wave base. If either
+tip moved, reconcile and reverify the result, including any required review, before
+closing the log. After the identity check, close the wave log, switch to the stage
+branch and recheck its name and tip. Merge the verified SHA with
+`git merge --no-ff <candidate>`. This keeps each wave on its own line for Loft's
+check that specification changes precede code.
+Compare the integrated tree with the tested result. Record the merge and any follow-up
+in the parent log. Mark the wave done only after integration. Then start the next
+authorized wave.
 
 ## Finish the stage
 
@@ -190,6 +208,7 @@ the branch review and outstanding checks without repeating a workspace run for t
 commit. Report the tested revision, findings, evidence, limitations and integration
 status. Before final integration, confirm authorization, destination and the complete
 diff including inherited changes. Target PRs at `develop` or the designated
-`develop-X.Y` for work on a minor line. Close the stage log before merging, skip a
-self-merge and verify the resulting revision. Leave publication to an explicitly
-approved release on `main`. Report only actions actually taken.
+`develop-X.Y` for work on a minor line. Verify the stage branch and log identity
+as above before closing the stage log for merge. Skip a self-merge and verify the
+resulting revision. Leave publication to an explicitly approved release on `main`.
+Report only actions actually taken.
