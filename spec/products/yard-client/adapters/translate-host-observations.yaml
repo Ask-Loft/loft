@@ -6,7 +6,9 @@ body: |
 
   The Yard translator uses the same repository, session and guard rules for those facts across providers. Host controls, the collection of usage and the delivery of events stay with the adapter. The provider's choice of transport has no bearing on the judgment of a call.
 realizes:
+  - 01a16469-559e-73c4-85f2-71afd78c6e3e
   - 01a1787c-f7fc-7749-a978-1a96e6c41c4a
+  - 01a183e9-dfcb-7796-a0a4-3ca11fc1a795
   - 01a294cf-2b71-7299-b697-36b75679758e
 requirements:
   - key: 01a294cf-2b72-747a-8dce-227b2f4f647d
@@ -52,3 +54,44 @@ requirements:
         name: "A guard that keeps the turn open suppresses the turn end without interrupting request accounting."
       - key: 01a294cf-2b72-747a-8dce-22898a7a43cc
         name: "A session end that names a subagent ends only that subagent's activity."
+  - key: 01a29597-9282-7275-90d0-99a9cc39fc12
+    statement:
+      form: ubiquitous
+      system: "The Claude command hooks"
+      shall: "use the Yard translator for briefings, activity and guard judgments."
+    criteria:
+      - key: 01a29597-9282-7275-90d0-99aa1f96f72a
+        name: "The session and subagent briefings name the same callers and mark the same revisions read as the corresponding Yard reads."
+      - key: 01a29597-9282-7275-90d0-99ab8dcd0823
+        name: "After `/clear` or a resume, the session continues the previous one before the translator reads the briefing."
+      - key: 01a29597-9282-7275-90d0-99acbb187706
+        name: "Equivalent edits and commits from Claude Code and Codex produce the same guard judgments at each guard level."
+      - key: 01a29597-9282-7275-90d0-99ad1ed64abc
+        name: "A guard that keeps a turn open gives Claude Code its native reply without recording a turn end."
+      - key: 01a29597-9282-7275-90d0-99ae6b3fca93
+        name: "With the mod running, each transition into or out of plan mode, compaction, change of `spec.state` and guard breach is recorded once."
+  - key: 01a29597-9282-7275-90d0-99af0941aa47
+    statement:
+      form: event_driven
+      when: "the Loft mod and `loft` support the same version of the Claude observation format"
+      system: "The Loft mod"
+      shall: "send observations of Claude Code activity to the Yard translator through `loft yard claude hook`."
+    criteria:
+      - key: 01a29597-9282-7275-90d0-99b021815b8d
+        name: "The translator derives the Yard events for turns, requests, calls and subagents from the mod's observations."
+      - key: 01a29597-9282-7275-90d0-99b1b2c58d5a
+        name: "Each translated event retains the observed time, caller, directory and turn where reported."
+      - key: 01a29597-9282-7275-90d0-99b2808fa136
+        name: "Equivalent tool calls from different providers yield the same classes of reads and edits."
+      - key: 01a29597-9282-7275-90d0-99b37cfbf8fe
+        name: "A tool observation records activity without judging the call a second time."
+      - key: 01a29597-9282-7275-90d0-99b416400ba8
+        name: "A request retains its model, tool names and reported counters, with no second count at the turn's end."
+      - key: 01a29597-9282-7275-90d0-99b55133f274
+        name: "An observation contains no prompt, assistant text, whole tool input or tool result."
+      - key: 01a29597-9282-7275-90d0-99b608fd08ec
+        name: "A tool argument used for classification reaches neither the page server nor a stored event."
+      - key: 01a29597-9282-7275-90d0-99b758ed7dda
+        name: "The mod waits for neither translation nor delivery before letting Claude Code continue."
+      - key: 01a29597-9282-7275-90d0-99b8ab036c82
+        name: "Retrying a batch after a lost reply preserves event order, identities, payloads and the count of dropped events."
