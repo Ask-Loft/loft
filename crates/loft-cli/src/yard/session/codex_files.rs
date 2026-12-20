@@ -9,7 +9,6 @@ use loft_ports::sync::read_if_present;
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
-use yardlog::Agent;
 use yardlog_store::home::Home;
 
 /// The host the Codex adapter records its agents under.
@@ -70,17 +69,14 @@ struct Held {
     events: Vec<Value>,
 }
 
-/// The events the state of `agent`'s Codex session still holds, each oldest first: the batch
-/// being posted, which the page server may already keep, and those waiting; none for an agent of
-/// another host, or where the state cannot be read.
-pub fn held(agent: &Agent) -> (Vec<Value>, Vec<Value>) {
-    if agent.host != HOST {
-        return (Vec::new(), Vec::new());
-    }
-    session_dir(&agent.session).map_or_else(|_| (Vec::new(), Vec::new()), |dir| held_in(&dir))
+/// The events the state of the Codex session `session` still holds, each oldest first: the batch
+/// being posted, which the page server may already keep, and those waiting; none where the state
+/// cannot be read.
+pub fn held_of(session: &str) -> (Vec<Value>, Vec<Value>) {
+    session_dir(session).map_or_else(|_| (Vec::new(), Vec::new()), |dir| held_in(&dir))
 }
 
-/// The events the session state in `dir` still holds, as [`held`] gives them; none where the
+/// The events the session state in `dir` still holds, as [`held_of`] gives them; none where the
 /// state cannot be read.
 pub fn held_in(dir: &Path) -> (Vec<Value>, Vec<Value>) {
     let locked_read = || -> Result<Held, String> {

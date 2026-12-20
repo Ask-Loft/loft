@@ -16,8 +16,9 @@ use yardlog::guards::Response;
 
 use super::hook::Hook;
 use super::store::{HEADS, Store};
+use crate::yard::hosts::hook_replies;
 use crate::yard::session::consult::{commands_of, git_commit};
-use crate::yard::session::guard::{self, Before, Call, Judged, Watched};
+use crate::yard::session::guard::{self, Before, Call, Judged, Subject, Watched};
 
 /// The most shell calls whose commit a session keeps at once.
 const WATCHED: usize = 64;
@@ -39,7 +40,7 @@ pub fn before_tool(hook: &Hook, at: Time) -> Value {
         let _ = keep_head(hook, &before);
     }
     judged
-        .and_then(|judged| judged.before_tool())
+        .and_then(|judged| hook_replies::before_tool(&judged))
         .unwrap_or_else(|| json!({}))
 }
 
@@ -58,7 +59,7 @@ pub fn before_stop(hook: &Hook, at: Time) -> Value {
             "hookEventName": "Stop",
             "additionalContext": judged.breach.message(),
         }}),
-        _ => judged.before_stop().unwrap_or_else(|| json!({})),
+        _ => hook_replies::before_stop(&judged).unwrap_or_else(|| json!({})),
     }
 }
 
@@ -74,7 +75,7 @@ pub fn after_tool(hook: &Hook, at: Time) -> Vec<Value> {
         return Vec::new();
     };
     let agent = hook.agent();
-    guard::after(&agent, &before)
+    guard::after(Subject::posted(&agent), &before)
         .iter()
         .map(|judged| judged.event(&agent, hook.dir(), at))
         .collect()
@@ -137,7 +138,7 @@ fn file_name(name: &str) -> String {
 /// The breach `call` of the hook's agent makes, posted as a `guard` event.
 fn judged(hook: &Hook, at: Time, call: Call) -> Option<Judged> {
     let agent = hook.agent();
-    let judged = guard::judge_call(&agent, hook.dir(), call)?;
+    let judged = guard::judge_call(Subject::posted(&agent), hook.dir(), call)?;
     crate::yard::page::post::to_running(&judged.event(&agent, hook.dir(), at));
     Some(judged)
 }

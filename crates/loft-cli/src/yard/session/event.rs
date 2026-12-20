@@ -3,6 +3,8 @@
 //! its id and type) and its kind, with what that kind carries: names, ids, times and counts, and
 //! never what was said.
 
+use std::fmt::Display;
+
 use serde_json::Value;
 use yardlog::Time;
 use yardlog::actor::identity::is_session_id;
@@ -27,7 +29,13 @@ fn who(value: &Value) -> Who {
 
 /// An event of `kind` of the main agent of `host`'s session `session` at `at`, in the directory
 /// `dir`, as the page server takes it: no agent, and nothing of the host's words.
-pub fn main_event(host: &str, session: &str, dir: &str, kind: &str, at: Time) -> Value {
+pub fn main_event(
+    host: &str,
+    session: &str,
+    dir: &str,
+    kind: &str,
+    at: impl Display + Copy,
+) -> Value {
     serde_json::json!({
         "session": session,
         "dir": dir,
@@ -47,7 +55,12 @@ pub fn agent_of(host: &str, session: &str, who: &Who) -> yardlog::Agent {
 
 /// An event of `kind` of `agent` at `at`: its session's main agent's, or one that names the
 /// subagent by its id and type.
-pub fn agent_event(agent: &yardlog::Agent, dir: &str, kind: &str, at: Time) -> Value {
+pub fn agent_event(
+    agent: &yardlog::Agent,
+    dir: &str,
+    kind: &str,
+    at: impl Display + Copy,
+) -> Value {
     let mut event = main_event(&agent.host, &agent.session, dir, kind, at);
     if let Some(sub) = &agent.subagent {
         event["agent"] = serde_json::json!({"id": sub.id, "type": sub.kind});

@@ -8,8 +8,8 @@ use loft_ports::lock;
 use serde_json::{Value, json};
 use yardlog_store::home::Home;
 
+use super::hook::{Hook, HookKind};
 use super::state::Files;
-use super::translate::{Hook, HookKind};
 use super::{Result, classify_event, commands};
 use crate::machine::version::{VERSION, Version};
 use crate::yard::page::post::post;

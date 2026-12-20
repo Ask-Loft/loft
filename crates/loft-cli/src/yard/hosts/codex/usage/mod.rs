@@ -6,9 +6,11 @@ use std::collections::BTreeSet;
 
 use serde_json::{Value, json};
 
+use super::commands::Caller;
 use super::delivery::account::Account;
+use super::hook::{Hook, HookKind, PROVIDER};
 use super::state::{Active, Counters, Cursor, Source, State};
-use super::translate::{Hook, HookKind, envelope};
+use crate::yard::hosts::translator;
 use crate::yard::session::digest::json_hex;
 
 /// Both sources have the same accounting rules but different field names.
@@ -78,13 +80,13 @@ fn skips(total: &Counters, previous: &Counters, last: &Counters) -> bool {
 
 /// The tokens and their source, classified by [`classify`].
 fn tokens(counters: &Counters, account: Account) -> (Value, Value) {
-    let input = counters.input - counters.cached;
-    let mut tokens =
-        json!({"input": input, "cacheRead": counters.cached, "output": counters.output});
+    let mut tokens = PROVIDER.tokens(&translator::Counters {
+        input: Some(counters.input - counters.cached),
+        cache_read: Some(counters.cached),
+        cache_write: counters.write,
+        output: Some(counters.output),
+    });
     let mut source = json!({"account":account});
-    if let Some(write) = counters.write {
-        tokens["cacheWrite"] = json!(write);
-    }
     classify(&mut tokens, &mut source, account);
     (tokens, source)
 }
@@ -130,7 +132,9 @@ pub fn classify_event(event: &mut Value) -> bool {
     true
 }
 
-pub fn record(hook: &Hook, state: &mut State) -> super::Result<()> {
+/// Accounts for `hook` in `state`. An end that names no agent closes the main agent's turn only
+/// where it is `owned`, known to be the main agent's.
+pub fn record(hook: &Hook, state: &mut State, owned: bool) -> super::Result<()> {
     if hook.kind().ends()
         || matches!(
             hook.kind(),
@@ -138,7 +142,9 @@ pub fn record(hook: &Hook, state: &mut State) -> super::Result<()> {
         )
     {
         let at = crate::yard::now().map_err(super::message)?;
-        native(hook, state, &at.to_string());
+        if owned || hook.is_subagent() || !hook.kind().ends() {
+            native(hook, state, &at.to_string());
+        }
     }
     Ok(())
 }
@@ -243,7 +249,7 @@ fn completed(hook: &Hook, state: &mut State, at: &str) {
         || raw.get("thread_id").is_some_and(|id| id != thread)
         || (raw.get("thread_id").is_none()
             && raw.get("agent_id").is_none()
-            && !state.subagents.is_empty())
+            && state.activity.runs_subagents())
     {
         return;
     }
@@ -301,13 +307,12 @@ fn incomplete(state: &mut State, thread: &str, at: &str) {
 }
 
 fn event(turn: &Active, at: &str, id: &str) -> Value {
-    let mut event = envelope(
-        "request",
-        (&turn.session, &turn.dir),
-        turn.agent.as_ref(),
-        Some(&turn.turn),
-        at,
-    );
+    let caller = Caller {
+        session: turn.session.clone(),
+        agent: turn.agent.clone(),
+    };
+    let agent = caller.agent();
+    let mut event = translator::event("request", &agent, &turn.dir, Some(&turn.turn), at);
     event["eventId"] = json!(id);
     event["model"] = json!(turn.model);
     event

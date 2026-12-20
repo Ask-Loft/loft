@@ -1,0 +1,54 @@
+key: 01a294cf-2b72-747a-8dce-227ab6ff2c0c
+slug: translate-host-observations
+name: "Translate host observations"
+body: |
+  A provider is the part of an adapter that knows the host's vocabulary. It reads a hook, supplies the facts the host reports and encodes the answer for the host. A tool call, for example, can describe an edit or a shell command even where two hosts give the tool different names.
+
+  The Yard translator uses the same repository, session and guard rules for those facts across providers. Host controls, the collection of usage and the delivery of events stay with the adapter. The provider's choice of transport has no bearing on the judgment of a call.
+realizes:
+  - 01a1787c-f7fc-7749-a978-1a96e6c41c4a
+  - 01a294cf-2b71-7299-b697-36b75679758e
+requirements:
+  - key: 01a294cf-2b72-747a-8dce-227b2f4f647d
+    statement:
+      form: ubiquitous
+      system: "The Yard translator"
+      shall: "take typed observations from a provider at the boundary with its host."
+    criteria:
+      - key: 01a294cf-2b72-747a-8dce-227c4c65ce97
+        name: "The provider supplies the host identity even if the native input names a different host."
+      - key: 01a294cf-2b72-747a-8dce-227d8d810e62
+        name: "An invalid caller or relative working directory reaches no session write."
+      - key: 01a294cf-2b72-747a-8dce-227e566aa58b
+        name: "An ambiguous tool call yields no activity or guard judgment for another agent."
+      - key: 01a294cf-2b72-747a-8dce-227f3869d2b3
+        name: "An event retains no raw native payload, prompt, tool arguments or tool result."
+  - key: 01a294cf-2b72-747a-8dce-22803b92780d
+    statement:
+      form: event_driven
+      when: "providers report equivalent observations under the same Yard rules"
+      system: "the Yard translator"
+      shall: "give the same result for the capabilities they share."
+    criteria:
+      - key: 01a294cf-2b72-747a-8dce-2281b28e5c94
+        name: "A new session outside a working tree that uses Loft gets no Yard context or activity."
+      - key: 01a294cf-2b72-747a-8dce-2282639b3252
+        name: "Two providers with the same session identifier receive briefings for their own callers."
+      - key: 01a294cf-2b72-747a-8dce-228327f5df5d
+        name: "Equivalent lifecycle and tool observations produce the same sequence of event kinds with each provider's own identity."
+      - key: 01a294cf-2b72-747a-8dce-228454037793
+        name: "The same edit or commit under the same guard level produces the same judgment before either provider encodes its reply."
+      - key: 01a294cf-2b72-747a-8dce-228519657586
+        name: "A provider that lacks a usage counter leaves that counter unreported."
+  - key: 01a294cf-2b72-747a-8dce-228659a97c67
+    statement:
+      form: ubiquitous
+      system: "The Codex Yard adapter"
+      shall: "use the Yard translator for its hook activity and guard judgments."
+    criteria:
+      - key: 01a294cf-2b72-747a-8dce-228765e244f0
+        name: "The Codex hook returns the native response to a translated call unchanged in the JSON result's `hookOutput`."
+      - key: 01a294cf-2b72-747a-8dce-22883b287b77
+        name: "A guard that keeps the turn open suppresses the turn end without interrupting request accounting."
+      - key: 01a294cf-2b72-747a-8dce-22898a7a43cc
+        name: "A session end that names a subagent ends only that subagent's activity."

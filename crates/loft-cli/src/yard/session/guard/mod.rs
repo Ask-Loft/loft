@@ -29,6 +29,7 @@ use replay::replay;
 
 pub use after::{Before, Watched, after, before, shell_call};
 pub use facts::{has_state_root, level};
+pub use replay::{Held, Pending, Subject};
 
 /// A breach of a rule, the level of the repository it was made in, and, where the guard judged
 /// a commit already made, that commit.
@@ -63,32 +64,6 @@ impl Judged {
         }
         event
     }
-
-    /// The output of a hook before a tool call, which Claude Code and Codex read alike: a
-    /// denial with the breach's words, or the words as context; none where it is only kept.
-    pub fn before_tool(&self) -> Option<Value> {
-        let message = self.breach.message();
-        match self.response() {
-            Response::Refuse => Some(json!({"hookSpecificOutput": {
-                "hookEventName": "PreToolUse",
-                "permissionDecision": "deny",
-                "permissionDecisionReason": message,
-            }})),
-            Response::Tell => Some(json!({"hookSpecificOutput": {
-                "hookEventName": "PreToolUse",
-                "additionalContext": message,
-            }})),
-            Response::Record => None,
-        }
-    }
-
-    /// The output of a hook as a turn would end, which Claude Code and Codex read alike: the
-    /// turn kept going with the breach's words where the guard refuses its end. Each adapter
-    /// gives its host's words for a breach it only tells of.
-    pub fn before_stop(&self) -> Option<Value> {
-        (self.response() == Response::Refuse)
-            .then(|| json!({"decision": "block", "reason": self.breach.message()}))
-    }
 }
 
 /// What a hook sees an agent start, before any fact is read: an edit of files by their paths, a
@@ -99,9 +74,10 @@ pub enum Call {
     TurnEnd { kept_going: bool },
 }
 
-/// The breach that `call` of `agent`, made in `dir`, makes, judged in the agent's working tree,
-/// or for a commit in the tree it commits in; none where Yard Log there is not open.
-pub fn judge_call(agent: &Agent, dir: &Path, call: Call) -> Option<Judged> {
+/// The breach that `call` of `subject`'s agent, made in `dir`, makes, judged in the agent's
+/// working tree, or for a commit in the tree it commits in; none where Yard Log there is not open.
+pub fn judge_call(subject: Subject, dir: &Path, call: Call) -> Option<Judged> {
+    let agent = subject.agent;
     if matches!(call, Call::TurnEnd { kept_going: true }) {
         return None;
     }
@@ -122,7 +98,7 @@ pub fn judge_call(agent: &Agent, dir: &Path, call: Call) -> Option<Judged> {
             (log, root, Action::TurnEnd { kept_going })
         }
     };
-    judge(agent, (&log, &root), &[action], false).pop()
+    judge(subject, (&log, &root), &[action], false).pop()
 }
 
 /// The commit `commit` makes in the worktree whose top is `root`: the files it would hold and,
@@ -152,23 +128,23 @@ fn commit_action(root: &Path, commit: &Commit) -> Option<Action> {
     })
 }
 
-/// The breaches of `actions` of `agent`, in the worktree whose top is `root` and whose open Yard
-/// Log is `log`, with what the repository's level makes of each; `viewed` where the write that
-/// holds them records a `spec-change` view of the tree as it now stands. Every fact is read
-/// once for all the actions, and none where no rule can break any of them.
+/// The breaches of `actions` of `subject`'s agent, in the worktree whose top is `root` and whose
+/// open Yard Log is `log`, with what the repository's level makes of each; `viewed` where the
+/// write that holds them records a `spec-change` view of the tree as it now stands. Every fact is
+/// read once for all the actions, and none where no rule can break any of them.
 pub fn judge(
-    agent: &Agent,
+    subject: Subject,
     (log, root): (&YardLog, &Path),
     actions: &[Action],
     viewed: bool,
 ) -> Vec<Judged> {
-    let judged = judge_each(agent, (log, root), actions, viewed);
+    let judged = judge_each(subject, (log, root), actions, viewed);
     judged.into_iter().map(|(_, judged)| judged).collect()
 }
 
 /// The breaches [`judge`] gives, each with the place of its action among `actions`.
 fn judge_each(
-    agent: &Agent,
+    subject: Subject,
     (log, root): (&YardLog, &Path),
     actions: &[Action],
     viewed: bool,
@@ -176,7 +152,7 @@ fn judge_each(
     if actions.iter().all(Action::inert) {
         return Vec::new();
     }
-    let replayed = replay(agent, log);
+    let replayed = replay(subject, log);
     // Only a commit of `spec/` and the rules of `spec` read where the gate stands.
     let commits_spec = actions
         .iter()
@@ -185,7 +161,7 @@ fn judge_each(
         root: !viewed && (replayed.mode == Mode::Spec || commits_spec),
         checks: commits_spec,
     };
-    let plans = facts::plans(log, agent, replayed.warned_in_stage);
+    let plans = facts::plans(log, subject.agent, replayed.warned_in_stage);
     let judged_with = |mode, read| {
         let mut gate = facts::gate(log, root, read);
         gate.view_at_root |= viewed;

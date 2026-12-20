@@ -103,7 +103,7 @@ pub fn run(root: &Path, action: YardAction) -> Finished {
         YardAction::Claude { action } => claude::run(action),
         YardAction::Codex { action } => codex::run(action),
         YardAction::Read(args) => read::run(root, args),
-        YardAction::Write(args) => write::run(root, args),
+        YardAction::Write(args) => write::run(root, args, hosts::pending),
         YardAction::Withdraw(args) => withdraw::run(root, args),
         YardAction::Task(args) => task::run(root, args),
         YardAction::Usage(args) => serve::usage::run(root, &args),
