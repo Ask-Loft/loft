@@ -11,6 +11,42 @@ use super::{BOTH, SESSION, at, judgments, kinds, replies};
 const SCRIPT: Happens = Happens::Runs("call-one", "./script.sh");
 
 #[test]
+fn an_allowed_spec_edit_with_a_blank_id_still_reports_the_change() {
+    let activated = HOSTS.map(|host| {
+        let mut world = World::new().working(host, SESSION, "build").specified();
+        let answers = replies(&world, host, &[Happens::Edits("", &BOTH[..1])]);
+        assert!(!host.stops(&answers[0]));
+        world.git = world.git.clone().with(" M", BOTH[0]);
+        replies(&world, host, &[Happens::Edited("")]);
+        let next = json!([
+            {"id":"build","kind":"stage","title":"build","goal":"build","status":"done"},
+            {"id":"next","kind":"stage","title":"next","goal":"next","status":"active"}
+        ]);
+        !world.write_stages(host, SESSION, &next)
+    });
+    assert_eq!(activated, [false, false]);
+}
+
+#[test]
+fn a_child_identified_during_translation_never_inherits_a_different_tree_s_answer() {
+    let host = Host::Parley;
+    let world = World::new().working(host, SESSION, "build");
+    let dir = world.tree().with_file_name("other");
+    std::fs::create_dir_all(dir.join("spec")).unwrap();
+    std::fs::write(dir.join("spec/loftspec.yaml"), "").unwrap();
+    let (main, child) = agents(&dir);
+    let untyped = At {
+        subagent: Some(("child", None)),
+        ..main
+    };
+    let first = host.hook(main, Happens::SessionStarts);
+    let end = host.hook(untyped, Happens::Edited("one"));
+    let start = host.hook(child, Happens::SubagentStarts);
+    let (_, events) = race(&world, &[first], (end, start));
+    assert!(!kinds(&events).contains(&"spec.state"), "{events:?}");
+}
+
+#[test]
 fn a_main_turn_interruption_also_disarms_a_session_after_its_tree_leaves_loft() {
     let host = Host::Codex;
     let mut world = World::new();

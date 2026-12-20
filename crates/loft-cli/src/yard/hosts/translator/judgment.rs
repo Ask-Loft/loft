@@ -28,7 +28,8 @@ pub struct Prepared<'a> {
     /// The agent as the session knew it before its lock was taken, whom the breaches name.
     agent: Option<Agent>,
     consulted: Map<String, Value>,
-    spec: Option<bool>,
+    /// Whether `spec/` holds a change, as read in the tree of the agent it was read for.
+    spec: Option<(Option<Agent>, bool)>,
     judged: Option<Judged>,
     before: Option<Before>,
     made: Vec<Judged>,
@@ -82,7 +83,8 @@ pub fn prepare<'a>(
             // The agent the session knows, whose working stage may lie in another tree, though
             // the hook leaves out its type.
             let known = agent.clone().or_else(|| scene.stated());
-            prepared.spec = spec_state::changed(known.as_ref(), dir).map(|(_, changed)| changed);
+            let changed = spec_state::changed(known.as_ref(), dir).map(|(_, changed)| changed);
+            prepared.spec = changed.map(|changed| (known, changed));
             // A commit kept for a call that ran no shell, as an earlier adapter kept one for an
             // edit that names no file, says nothing of what that call did.
             let before = tool.call().filter(|_| ended.shell);
@@ -125,6 +127,10 @@ impl Prepared<'_> {
             (self.judged, self.before) = (None, None);
             self.made.clear();
         }
+        // The answer was read in the tree of the agent known then, which is another's tree where
+        // the agent the hook turns out to be differs.
+        let spec = self.spec.take().filter(|(read_for, _)| *read_for == agent);
+        let spec = spec.map(|(_, changed)| changed);
         activity.track(observation.scene, &observation.moment);
         let judged = self
             .judged
@@ -135,14 +141,15 @@ impl Prepared<'_> {
             .is_some_and(|judged| judged.response() == Response::Refuse);
         let kept_going = refused && matches!(observation.moment, Moment::TurnEnd);
         let mut breaches = self.breaches(judged.as_ref(), at);
-        if let (true, Moment::ToolStart(tool, _), Some(agent)) =
-            (refused, &observation.moment, &agent)
-        {
-            breaches.extend(refused_end(observation, agent, *tool, at));
+        if let (Moment::ToolStart(tool, _), Some(agent)) = (&observation.moment, &agent) {
+            activity.starts_unnamed(agent, (*tool, &self.consulted), refused);
+            if refused {
+                breaches.extend(refused_end(observation, agent, *tool, at));
+            }
         }
         let happened = agent.as_ref().map_or_else(Vec::new, |agent| {
             let seen = (observation, agent, at);
-            activity.events(seen, &self.consulted, self.spec, kept_going)
+            activity.events(seen, &self.consulted, spec, kept_going)
         });
         activity.watch(&observation.moment, self.before);
         let told = match observation.moment {

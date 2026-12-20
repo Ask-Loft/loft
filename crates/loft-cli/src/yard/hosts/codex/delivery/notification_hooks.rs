@@ -25,11 +25,17 @@ pub fn record(hook: &Hook, caller: Option<&Caller>, ledger: &mut Ledger) -> Disp
         HookKind::SessionStart | HookKind::SubagentStart => Lifecycle::Start,
         HookKind::UserPromptSubmit => {
             let prompt = hook.0["prompt"].as_str().unwrap_or_default();
-            match ledger.receive_prompt(thread, prompt) {
-                Some(true) => return Disposition::Notification,
+            let disposition = match ledger.receive_prompt(thread, prompt) {
+                Some(true) => Disposition::Notification,
                 Some(false) => return Disposition::Canceled,
-                None => Lifecycle::UserPrompt,
-            }
+                None => {
+                    ledger.observe(route, Lifecycle::UserPrompt);
+                    Disposition::Ordinary
+                }
+            };
+            // Whether the person or a notification prompted it, the turn is the caller's now.
+            ledger.prompted(thread, hook.0["turn_id"].as_str());
+            return disposition;
         }
         HookKind::Interrupt | HookKind::SubagentStop => Lifecycle::Disarm,
         HookKind::SessionEnd => Lifecycle::EndSession,

@@ -71,17 +71,24 @@ impl World {
     }
 
     /// Writes the blocks `stages` as `host`'s `session`, whose guards hear the events `host`'s
-    /// own adapter holds, and gives whether the write was refused.
+    /// own adapter holds, and gives whether a guard refused the write. A write that fails for
+    /// any other reason fails the test.
     pub fn write_stages(&self, host: Host, session: &str, stages: &Value) -> bool {
+        guarded(&self.write_answer(host, session, stages)).unwrap_or_else(|why| panic!("{why}"))
+    }
+
+    /// What `loft yard write` finished with as it wrote `stages` as [`Self::write_stages`] does.
+    pub fn write_answer(&self, host: Host, session: &str, stages: &Value) -> Value {
         let written = self.write_arguments(host, session, stages);
-        self.run(&json!({"write": written, "host": host.name()})) == false
+        self.run(&json!({"write": written, "host": host.name()}))
     }
 
     /// Writes `stages` as [`Self::write_stages`] does, but as the shipped `loft` does, which
-    /// knows only its own adapters' queues, and gives whether the write was refused.
+    /// knows only its own adapters' queues, and gives whether a guard refused the write.
     pub fn write_as_shipped(&self, host: Host, session: &str, stages: &Value) -> bool {
         let written = self.write_arguments(host, session, stages);
-        self.run(&json!({ "write": written })) == false
+        let answer = self.run(&json!({ "write": written }));
+        guarded(&answer).unwrap_or_else(|why| panic!("{why}"))
     }
 
     fn write_arguments(&self, host: Host, session: &str, stages: &Value) -> Vec<String> {
@@ -201,8 +208,26 @@ fn plays_the_hooks_of_one_host() {
             let pending = script["host"]
                 .as_str()
                 .map_or(shipped as Pending, |name| Host::named(name).pending());
-            json!(write::run(Path::new("."), args, pending).code == ExitCode::SUCCESS)
+            let finished = write::run(Path::new("."), args, pending);
+            json!({
+                "written": finished.code == ExitCode::SUCCESS,
+                "outcome": finished.outcome,
+                "errors": finished.error_kinds,
+            })
         },
     );
     fs::write(path, answers.to_string()).unwrap();
+}
+
+/// Whether a guard refused the write `answer` tells of, which it did only where the write was
+/// refused with guard errors alone; and why not, where the write failed otherwise.
+pub fn guarded(answer: &Value) -> Result<bool, String> {
+    if answer["written"] == true {
+        return Ok(false);
+    }
+    let errors = answer["errors"].as_array().map_or(&[][..], Vec::as_slice);
+    let by_guards = !errors.is_empty() && errors.iter().all(|kind| kind == "guard");
+    (answer["outcome"] == "refused" && by_guards)
+        .then_some(true)
+        .ok_or_else(|| format!("the write failed, but no guard refused it: {answer}"))
 }
