@@ -15,13 +15,44 @@ use yardlog_store::home::Home;
 use crate::yard::session::event::Event;
 use crate::yard::session::{codex_files, totals};
 
+/// The events an adapter still holds of a session, as it gives them when asked: the batch being
+/// posted, which the page server may already keep, and those waiting, each oldest first.
+pub type Held<'a> = &'a dyn Fn() -> (Vec<Value>, Vec<Value>);
+
+/// An agent the guards judge, with the events its adapter still holds.
+#[derive(Clone, Copy)]
+pub struct Subject<'a> {
+    pub agent: &'a Agent,
+    held: Option<Held<'a>>,
+}
+
+impl<'a> Subject<'a> {
+    /// `agent` as a command names it, whose adapter's files, where it keeps events, are looked up.
+    pub const fn of(agent: &'a Agent) -> Self {
+        Self { agent, held: None }
+    }
+
+    /// `agent` as its own adapter names it, which gives the events it holds itself.
+    pub const fn holding(agent: &'a Agent, held: Held<'a>) -> Self {
+        Self {
+            agent,
+            held: Some(held),
+        }
+    }
+
+    fn held(&self) -> (Vec<Value>, Vec<Value>) {
+        self.held
+            .map_or_else(|| codex_files::held(self.agent), |held| held())
+    }
+}
+
 /// What a session's events tell a guard of an agent.
 pub struct Replayed {
     pub mode: Mode,
     pub warned_in_stage: bool,
 }
 
-/// The mode `agent` is in, as its session's event log in the machine's home and the events its
+/// The mode `subject`'s agent is in, as its session's event log in the machine's home and the events its
 /// adapter still holds give it, and whether it was warned of a build with no approved plan in
 /// its working stage of `log`, or while it has none.
 ///
@@ -30,11 +61,12 @@ pub struct Replayed {
 /// the stages and plans `loft yard write` posts. The batch being posted is heard where the log
 /// holds every event of it, as kept, and again from the adapter otherwise. A held warning was
 /// given in the working stage, since the page server has not yet placed it.
-pub fn replay(agent: &Agent, log: &YardLog) -> Replayed {
+pub fn replay(subject: Subject, log: &YardLog) -> Replayed {
+    let agent = subject.agent;
     let key = identity::session_key(&agent.host, &agent.session);
     let stage = stages::working_stage(log, agent, None).map(|stage| stage.to_string());
     let home = Home::from_env();
-    let (in_flight, waiting) = codex_files::held(agent);
+    let (in_flight, waiting) = subject.held();
     let delivered = !in_flight.is_empty()
         && home
             .as_ref()

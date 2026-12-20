@@ -28956,6 +28956,9 @@ links:
       - file: "crates/loft-cli/tests/yard/codex/mod.rs"
         name: "a_codex_session_end_discards_subagents_before_the_session_resumes"
         body: 7e48800531241203daa7b0061d064c3a5841c7be7a5e5e72c6d37facff28a693
+      - file: "crates/loft-cli/src/yard/hosts/codex/mod.rs"
+        name: "an_unnamed_interruption_read_while_a_subagent_ran_ends_no_work_of_the_main_agent"
+        body: 7dd16e1acd2a68fd9ada4165236fe4421019a522a69c349610b368a634d11a99
   - node: 01a22c2b-0e59-7556-81eb-eb317395201f
     reviewed: 18865f9afdff57f27f356c699fb092ce4573d0568ce398ce534ca5a350ba73fa
     tests:
@@ -29187,6 +29190,9 @@ links:
       - file: "crates/loft-cli/tests/yard/codex/watch.rs"
         name: "an_agent_tagged_session_end_leaves_the_parent_and_its_sibling_running"
         body: 4ddff905ccecc5b48ec2c5b795b5f7a066a78f4b54ea7629984a1eb688bbd568
+      - file: "crates/loft-cli/src/yard/hosts/codex/mod.rs"
+        name: "an_unnamed_interruption_read_while_a_subagent_ran_ends_no_work_of_the_main_agent"
+        body: 7dd16e1acd2a68fd9ada4165236fe4421019a522a69c349610b368a634d11a99
   - node: 01a2870a-8e00-701d-89ee-98d9cd9bc2a4
     reviewed: 6b40a9e1fdd3244a7f7e989628811787ce9501a8b5fde6244c84b1d46c81d1a8
     tests:
@@ -29408,7 +29414,7 @@ links:
         body: 4a0519055ced45977f8ac4874bd5e83b57b270b3a4ff6c93b412f1b4436c925a
       - file: "crates/loft-cli/src/yard/hosts/codex/usage/observer.rs"
         name: "a_subscription_racing_a_completed_request_keeps_the_first_source"
-        body: b0ab3974cb386fdcc9112238578d524ece6301f64866a4df088041b80cbf0360
+        body: e5b072d7bce1b9c43dac12dd4d78d546afc4b32ee7c40dab5da76b797186119b
   - node: 01a289a8-d3fa-7725-9c6f-cccb91f07414
     reviewed: 57473c53fd72107b78453f28b9eb11a497c81953d80af8f4e90a7f23f1f0df9f
     tests:
@@ -29435,7 +29441,7 @@ links:
     tests:
       - file: "crates/loft-cli/src/yard/hosts/codex/usage/observer.rs"
         name: "a_subscription_racing_a_completed_request_keeps_the_first_source"
-        body: b0ab3974cb386fdcc9112238578d524ece6301f64866a4df088041b80cbf0360
+        body: e5b072d7bce1b9c43dac12dd4d78d546afc4b32ee7c40dab5da76b797186119b
   - node: 01a2898c-2e26-7707-905d-abcd6f79f4dd
     reviewed: f6c96b2d6c524cdfed10951405294ebd5e52517f740ccaad24c1b5fc15e151f8
     tests:
@@ -29447,7 +29453,7 @@ links:
         body: 80f3901272a43511406a4cc24d11e12e649c3070b679caa26e44b64c61e88a1a
       - file: "crates/loft-cli/src/yard/hosts/codex/usage/observer.rs"
         name: "a_subscription_racing_a_completed_request_keeps_the_first_source"
-        body: b0ab3974cb386fdcc9112238578d524ece6301f64866a4df088041b80cbf0360
+        body: e5b072d7bce1b9c43dac12dd4d78d546afc4b32ee7c40dab5da76b797186119b
   - node: 01a2898c-2e26-7707-905d-abcec1aaf0f8
     reviewed: d17d17914228a26d6f8f8cd2f3699609e050be4cfd4cf182a1a425122efd3018
     tests:
@@ -29465,7 +29471,7 @@ links:
     tests:
       - file: "crates/loft-cli/src/yard/hosts/codex/usage/observer.rs"
         name: "a_late_socket_marks_the_unobserved_start_of_the_turn"
-        body: 48c15ce6d520d715fac19e8b50491e5a8c2f1535adf9ee2c5cca46d71bf74f33
+        body: b0a72a03679acbe2469b45c2d4103c77f67460ee1a2712d35077ef6eee815fe9
       - file: "crates/loft-cli/tests/yard/codex/usage.rs"
         name: "a_silent_subscribed_socket_cannot_hide_a_completed_hook_request"
         body: 6efce75ff3703c6485942f5217e1fdf726d2b77dfe39a8f053f46634ef566249
@@ -29477,7 +29483,7 @@ links:
     tests:
       - file: "crates/loft-cli/src/yard/hosts/codex/usage/observer.rs"
         name: "a_late_socket_marks_the_unobserved_start_of_the_turn"
-        body: 48c15ce6d520d715fac19e8b50491e5a8c2f1535adf9ee2c5cca46d71bf74f33
+        body: b0a72a03679acbe2469b45c2d4103c77f67460ee1a2712d35077ef6eee815fe9
   - node: 01a2898c-2e26-7707-905d-abd07726f839
     reviewed: 3b12b9340374c347127f9e32afa6ecee09aaffefa90dd3264ebedbf645af4212
     tests:
@@ -29495,7 +29501,7 @@ links:
     tests:
       - file: "crates/loft-cli/src/yard/hosts/codex/usage/observer.rs"
         name: "session_end_allows_the_final_socket_poll_to_settle"
-        body: c3f2830112a324c5502d1bb9da0d2cfae17a769b19712ac69833ceed2aa84ce4
+        body: d54fd3071879ef6f8ca46a19ef0d92af2bbcc340cf9174c6ff6c6c2b71c17702
       - file: "crates/loft-cli/src/yard/hosts/codex/usage/tests.rs"
         name: "session_end_preserves_an_uncovered_turn_without_a_worker_tick"
         body: 71ab2c3755095afd5345cabef796d2d5f34f1372a63ae43afd0aee032c621196
@@ -29519,7 +29525,7 @@ links:
     tests:
       - file: "crates/loft-cli/src/yard/hosts/codex/usage/tests.rs"
         name: "only_the_matching_active_caller_and_successful_retry_can_supply_hook_usage"
-        body: 7944f925d6693990d8cdbfa81e1939130a73a9a97dd028e66db3c06af0961bd7
+        body: 58638904a3de06890eaddf9f1e6e8e616f5cefc5720ca2103bee86ac8c699f72
       - file: "crates/loft-cli/tests/yard/codex/usage.rs"
         name: "an_unserved_subagent_turn_counts_only_its_own_requests_in_the_open_submission"
         body: 3d9a0ed43e486e2861c779dc1bcd673961249e89c3cd4d379d58fe60fbc7e0bf
@@ -29537,7 +29543,7 @@ links:
     tests:
       - file: "crates/loft-cli/src/yard/hosts/codex/usage/tests.rs"
         name: "only_the_matching_active_caller_and_successful_retry_can_supply_hook_usage"
-        body: 7944f925d6693990d8cdbfa81e1939130a73a9a97dd028e66db3c06af0961bd7
+        body: 58638904a3de06890eaddf9f1e6e8e616f5cefc5720ca2103bee86ac8c699f72
       - file: "crates/loft-cli/tests/yard/codex/usage.rs"
         name: "an_unserved_subagent_turn_counts_only_its_own_requests_in_the_open_submission"
         body: 3d9a0ed43e486e2861c779dc1bcd673961249e89c3cd4d379d58fe60fbc7e0bf
@@ -29549,7 +29555,7 @@ links:
         body: c15ddb3c674a44bf9cb23231f6900cc1658e4363de2051d6f246b0d093c9490c
       - file: "crates/loft-cli/src/yard/hosts/codex/usage/tests.rs"
         name: "only_the_matching_active_caller_and_successful_retry_can_supply_hook_usage"
-        body: 7944f925d6693990d8cdbfa81e1939130a73a9a97dd028e66db3c06af0961bd7
+        body: 58638904a3de06890eaddf9f1e6e8e616f5cefc5720ca2103bee86ac8c699f72
   - node: 01a2898c-2e26-7707-905d-abd5481455d7
     reviewed: e5cf4dcfc3e8965a17067469f0b37e9ab0857d833831201931078011db022880
     tests:
@@ -29570,7 +29576,7 @@ links:
     tests:
       - file: "crates/loft-cli/src/yard/hosts/codex/usage/tests.rs"
         name: "only_the_matching_active_caller_and_successful_retry_can_supply_hook_usage"
-        body: 7944f925d6693990d8cdbfa81e1939130a73a9a97dd028e66db3c06af0961bd7
+        body: 58638904a3de06890eaddf9f1e6e8e616f5cefc5720ca2103bee86ac8c699f72
   - node: 01a2898c-2e26-7707-905d-abd71446e380
     reviewed: 3fa6bb49d61023ebedabcfad9b39d5e7264d4f4a0ef4f8de2d87ccaf0d2012ff
     tests:
@@ -29585,7 +29591,7 @@ links:
     tests:
       - file: "crates/loft-cli/src/yard/hosts/codex/usage/tests.rs"
         name: "only_the_matching_active_caller_and_successful_retry_can_supply_hook_usage"
-        body: 7944f925d6693990d8cdbfa81e1939130a73a9a97dd028e66db3c06af0961bd7
+        body: 58638904a3de06890eaddf9f1e6e8e616f5cefc5720ca2103bee86ac8c699f72
   - node: 01a2898c-2e26-7707-905d-abd9dbefedbb
     reviewed: b7bca848be2b4ba95cc050303c1e2fbcc9e78955692d5b4cdefd8a9421c3fe7e
     tests:
@@ -30188,7 +30194,7 @@ links:
         body: 7d0be7363c1f1ab082cccc664f64713a64d017c5f16323c78d1490cc064cd6a1
       - file: "crates/loft-cli/src/yard/hosts/codex/watch/tests.rs"
         name: "a_background_handler_for_a_canceled_nudge_cannot_resume_an_ended_session"
-        body: 740828f477f922af64bdd11d8994ad4b29eab4dc1b8f307ac62ee3e3851fc5b3
+        body: 879e6914e7543742b65410d8e317a4902630d233b06ab17e9b6c14004ddfc361
       - file: "crates/loft-cli/src/yard/hosts/codex/notification_state/tests.rs"
         name: "a_late_native_prompt_does_not_revive_a_canceled_or_superseded_attempt"
         body: 93d9d3da7c998faabed6e85519dccce132d50bccd6b9a0911921998dc5510347
@@ -30738,6 +30744,93 @@ links:
       - file: "crates/loft-cli/tests/yard/agents/stay_out.rs"
         name: "a_codex_worker_stops_at_its_session_s_end_after_the_tree_stops_using_loft"
         body: 099c0abb5371068f5e9e5a3e992f47d3b60d1448f442702604a115d44d52908e
+  - node: 01a294cf-2b72-747a-8dce-227c4c65ce97
+    reviewed: eda5efebd2ec08fabdf1021ad5993bb44ab4bdb02df3335d27a5f26516dafbc6
+    tests:
+      - file: "crates/loft-cli/src/yard/hosts/translator/tests/mod.rs"
+        name: "each_provider_names_its_own_host_whatever_host_its_hook_names"
+        body: 5bce5fc6c4e22839beccda98afa53d8f432854330a71b38ffcba6b874b90cefe
+  - node: 01a294cf-2b72-747a-8dce-227d8d810e62
+    reviewed: 44c9595bc8cff60b0877eba41541ac8c2f3ec4422bcff69ae8db8c9941af9a2e
+    tests:
+      - file: "crates/loft-cli/src/yard/hosts/translator/tests/mod.rs"
+        name: "an_invalid_caller_or_a_relative_directory_writes_nothing_of_a_session"
+        body: 26c3718c537c5b177e4ea3875984e5c01e769817085e0b5f523c8747b0206910
+  - node: 01a294cf-2b72-747a-8dce-227e566aa58b
+    reviewed: ee6b891bfb864b2ad69bd07ea5e24aeb164280f93e8256ec6970dfbc941508ae
+    tests:
+      - file: "crates/loft-cli/src/yard/hosts/translator/tests/mod.rs"
+        name: "an_ambiguous_tool_call_is_neither_activity_nor_a_breach_of_any_agent"
+        body: 44d8e5109aac37c21ed65eb6c5a5b2e13e87c528e641c25cdc98f1ee87a1a8d4
+      - file: "crates/loft-cli/src/yard/hosts/translator/tests/snapshots.rs"
+        name: "a_call_that_names_no_agent_is_nobody_s_once_a_subagent_starts_before_it_is_kept"
+        body: 29f96460517aac284bce591393f3ff4984184ba403fa50990df19398d42e0612
+      - file: "crates/loft-cli/src/yard/hosts/translator/tests/snapshots.rs"
+        name: "a_hook_that_names_no_agent_stays_nobody_s_once_the_subagent_that_ran_ends"
+        body: 528ad23cee735b87d8d72887fac559ff898df9a707362e8817c46d01002e7a3d
+      - file: "crates/loft-cli/src/yard/hosts/translator/tests/snapshots.rs"
+        name: "a_call_whose_agent_is_certain_is_judged_whatever_starts_or_ends_meanwhile"
+        body: 0549d45821593d8c0264267092f361aa82b5ddc8b04c625628fab19cafbe07c8
+  - node: 01a294cf-2b72-747a-8dce-227f3869d2b3
+    reviewed: 506905b3a3642a940a61d8083ed3995e9bba5f801037bca8feb001ec0a00bb83
+    tests:
+      - file: "crates/loft-cli/src/yard/hosts/translator/tests/mod.rs"
+        name: "no_event_keeps_the_hook_its_prompt_or_a_tool_s_arguments_or_result"
+        body: 50e19297ea7b26430f6f568fbcba2cf72a8bce26e6fa1a8fe86fc5feb9091036
+  - node: 01a294cf-2b72-747a-8dce-2281b28e5c94
+    reviewed: 1251e4a4140aaf52092fd59444f5e0b47a4d1fa1bc103b3c68d35259f7b32e92
+    tests:
+      - file: "crates/loft-cli/src/yard/hosts/translator/tests/mod.rs"
+        name: "a_new_session_outside_a_tree_that_uses_loft_gets_no_context_and_no_activity"
+        body: 5c59d225057a06c788f0dd738a7e0f1b3c85330370a772e3025e6ad3592246b8
+  - node: 01a294cf-2b72-747a-8dce-2282639b3252
+    reviewed: a69974ddf469c2bdfa1d6d777ed9d391d7c5859799ba14cbe339e8f6b1d04e8d
+    tests:
+      - file: "crates/loft-cli/src/yard/hosts/translator/tests/mod.rs"
+        name: "hosts_that_share_a_session_id_are_each_briefed_as_their_own_caller"
+        body: a364bd0617e387f556fd1f4d5ea7d967b88192ef32684041cc81629d390b0282
+  - node: 01a294cf-2b72-747a-8dce-228327f5df5d
+    reviewed: a3e88ee6f29de2dbf5214ec3738dde73ce5ada70a705ce2ae25a933defaeb385
+    tests:
+      - file: "crates/loft-cli/src/yard/hosts/translator/tests/mod.rs"
+        name: "equivalent_hooks_make_one_sequence_of_events_under_each_host_s_own_name"
+        body: 5f9cb7bd9ed682f296ddca938e2a126bdbc95a367295c6d7d9148381e23fbb2b
+  - node: 01a294cf-2b72-747a-8dce-228454037793
+    reviewed: d44547e289764568b39f996e92af97178997c3759bd415551ef5d58224b4b41c
+    tests:
+      - file: "crates/loft-cli/src/yard/hosts/translator/tests/mod.rs"
+        name: "the_same_edit_commit_and_turn_s_end_are_judged_alike_at_each_level"
+        body: 18ff1a78ddacae38f07a61055301ee2bb8e7fb17861a0fd67d4c3b23aec0251c
+      - file: "crates/loft-cli/src/yard/hosts/translator/tests/snapshots.rs"
+        name: "only_a_shell_call_s_end_reports_the_commit_made_since_its_start"
+        body: 456a942918aea33712cd50bc91fcac362bf095290450de5c0001a096461d0b32
+  - node: 01a294cf-2b72-747a-8dce-228519657586
+    reviewed: 3dea4a3ea08f9cc8cd9b38def929ed59782908ea6cd5f514bfb9b1ef2763d9e0
+    tests:
+      - file: "crates/loft-cli/src/yard/hosts/translator/tests/mod.rs"
+        name: "a_counter_a_provider_lacks_is_left_out_of_its_requests_and_never_zero"
+        body: 46095cacd36d511982ba06b64f73a37b20ad569e98ce47e037eb4657362277b0
+  - node: 01a294cf-2b72-747a-8dce-228765e244f0
+    reviewed: 919c8a2a9eb494668dcc553626d3769d5bd95d979d6efaae105edfa03cae4191
+    tests:
+      - file: "crates/loft-cli/tests/yard/codex/guards/mod.rs"
+        name: "each_native_codex_answer_is_the_json_result_s_hook_output_unchanged"
+        body: e0d71cab6685197b9447a36000f0a7721a3f5274090045ec12ae10a90137be49
+  - node: 01a294cf-2b72-747a-8dce-22883b287b77
+    reviewed: 9887d7da0df7f8922ffb0dcf9cffc8e1a7f886e718ab38c93bc29db5ddd63d64
+    tests:
+      - file: "crates/loft-cli/tests/yard/codex/guards/mod.rs"
+        name: "a_blocked_stop_keeps_counting_requests_until_the_actual_end"
+        body: 21f8473d21c754ff6bb590c56b527909db14683d8fb6885d56d241a206134289
+  - node: 01a294cf-2b72-747a-8dce-22898a7a43cc
+    reviewed: 868433bc76812220d9a32b2a36c17d80821269222465e6601c349bc733db9c00
+    tests:
+      - file: "crates/loft-cli/tests/yard/codex/outbox.rs"
+        name: "a_session_end_that_names_a_subagent_ends_that_subagent_s_activity_alone"
+        body: 4871a7e972faea32cefdfe5b7ce0102251785a1605b94bda35bdcc8e0c34ebf2
+      - file: "crates/loft-cli/tests/yard/codex/watch.rs"
+        name: "an_agent_tagged_session_end_leaves_the_parent_and_its_sibling_running"
+        body: 4ddff905ccecc5b48ec2c5b795b5f7a066a78f4b54ea7629984a1eb688bbd568
   - node: 01a1646f-546e-76cb-8b4f-f2273651a416
     reviewed: 4851a48ce032bda3e7ebcb5725e47ec4ec29d88bef0962ca96578f8be563c5f9
     tests:
@@ -41472,9 +41565,9 @@ links:
       - file: "crates/loft-cli/tests/yard/claude/guards/after.rs"
         name: "a_call_told_of_a_breach_before_it_ran_still_has_its_later_commits_read"
         body: 9395343ef09b4b21db73d4e891b50ed46bab1341e33e071e81889042ec91e783
-      - file: "crates/loft-cli/src/yard/hosts/codex/guard.rs"
+      - file: "crates/loft-cli/src/yard/hosts/translator/activity.rs"
         name: "a_full_watch_list_forgets_its_oldest_call_whatever_the_calls_are_named"
-        body: f83d278f0ef979b60fc99d2e2b3c51cdaf3e61590e778b88286e340c91a79c62
+        body: 3a4d9770ac13e3eb483be3f5e40dd547af18dcf8953809c167dec574d5155aa2
       - file: "crates/loft-cli/tests/yard/claude/guards/after.rs"
         name: "each_commit_a_call_makes_is_read_and_a_failed_call_is_read_too"
         body: 251cfe19ce191524ac60d1909295a82fb97d6771bfcfb94b48cae3a108d9f58f

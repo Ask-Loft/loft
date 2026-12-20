@@ -10,6 +10,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use super::Result;
+use crate::yard::hosts::translator::Activity;
 use crate::yard::session::codex_files::{self, STATE};
 
 #[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -19,24 +20,14 @@ pub struct State {
     pub dropped: u64,
     pub in_flight: Vec<Value>,
     pub in_flight_dropped: u64,
-    pub planning: Option<bool>,
+    /// What the Yard translator keeps of the session, its fields beside the adapter's own.
+    #[serde(flatten)]
+    pub activity: Activity,
     pub stopped: bool,
     pub page_warning: Option<String>,
     pub warned_port: Option<u16>,
-    pub subagents: BTreeMap<String, String>,
-    /// Each agent's last answer, by its agent id or `main`: whether `spec/` held a change.
-    pub spec: BTreeMap<String, bool>,
     pub ended_tasks: BTreeSet<String>,
-    /// Whether an event of the session carried the adapter's descriptor yet.
-    pub described: bool,
     pub usage: Usage,
-    /// The turn the guards kept going once, so that its next end goes through.
-    pub kept_turn: Option<String>,
-    /// The breaches the guards told of as a turn ended, which Codex's `Stop` output cannot hand
-    /// to the model, kept for the context of the next prompt.
-    pub told: Vec<String>,
-    /// What was kept before each watched shell call, by the call, oldest first.
-    pub heads: Vec<(String, crate::yard::session::guard::Before)>,
     pub notifications: super::notification_state::Ledger,
 }
 

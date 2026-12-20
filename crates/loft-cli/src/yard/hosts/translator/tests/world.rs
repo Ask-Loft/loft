@@ -1,0 +1,175 @@
+//! The world the conformance scenarios run in: a scratch repository with a home of its own, in
+//! front of the git simulator. The translator reads its tree, its home and its clock from its
+//! process, so each run of hooks is a process of this test binary, which plays the host's hook
+//! command with the provider under test.
+
+use std::path::{Path, PathBuf};
+use std::process::Command;
+use std::{env, fs};
+
+use clap::Parser as _;
+use serde_json::{Value, json};
+use software_plant::{Clock, GitScenario};
+
+use super::hosts::Host;
+
+/// The time of every run, 2026-01-01T00:00:00Z.
+const EPOCH: u64 = 1_767_225_600;
+
+/// The variable that names the file of hooks a run plays, and that its answers are written to.
+const SCRIPT: &str = "YARD_CONFORMANCE_SCRIPT";
+
+/// A scratch repository on the branch `feat/shelf`, removed with its home as it is dropped.
+pub struct World {
+    root: PathBuf,
+    pub git: GitScenario,
+}
+
+impl Drop for World {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.root);
+    }
+}
+
+impl World {
+    /// A repository where nothing shows that it uses Loft.
+    pub fn outside_loft() -> Self {
+        let root = env::temp_dir().join(format!("yard-conformance-{}", uuid::Uuid::new_v4()));
+        for dir in ["tree", "home", "plant"] {
+            fs::create_dir_all(root.join(dir)).unwrap();
+        }
+        Self {
+            root: root.canonicalize().unwrap(),
+            git: GitScenario::clean_on("feat/shelf")
+                .with_config("user.name", "Ada Reader")
+                .with_config("user.email", "ada@example.com"),
+        }
+    }
+
+    /// A repository that uses Loft, as the person said in git's configuration, with no Yard Log.
+    pub fn new() -> Self {
+        let mut world = Self::outside_loft();
+        world.git = world.git.clone().with_config("loft.yard", "true");
+        world
+    }
+
+    /// The same repository, with Yard Log open by the stage `id` that `host`'s `session` works
+    /// in.
+    pub fn working(self, host: Host, session: &str, id: &str) -> Self {
+        let stage =
+            json!([{"id": id, "kind": "stage", "title": id, "goal": id, "status": "active"}]);
+        let input = self.root.join("stage.json");
+        fs::write(&input, stage.to_string()).unwrap();
+        let written = ["loft", "yard", "write", "--host", host.name(), "--session"]
+            .into_iter()
+            .chain([session, "--input", input.to_str().unwrap()])
+            .collect::<Vec<_>>();
+        self.run(&json!({ "loft": written }));
+        assert!(self.tree().join(".yard/feat/shelf").is_dir());
+        self
+    }
+
+    /// The same repository, which holds a specification, so that its shell calls are watched for
+    /// the commits they make.
+    pub fn specified(self) -> Self {
+        fs::create_dir_all(self.tree().join("spec")).unwrap();
+        fs::write(self.tree().join("spec/loftspec.yaml"), "").unwrap();
+        self
+    }
+
+    pub fn tree(&self) -> PathBuf {
+        self.root.join("tree")
+    }
+
+    /// The machine's files of Yard, `~/.yard/`.
+    pub fn machine(&self) -> PathBuf {
+        self.root.join("home/.yard")
+    }
+
+    /// Runs `hooks`, each in `host`'s own words, and gives what it answered each with: its
+    /// `reply`, or the `error` that refused it.
+    pub fn hooks(&self, host: Host, hooks: &[Value]) -> Vec<Value> {
+        let script = json!({"host": host.name(), "hooks": hooks});
+        self.run(&script).as_array().unwrap().clone()
+    }
+
+    /// The events `host` has queued for `session`.
+    pub fn events(&self, host: Host, session: &str) -> Vec<Value> {
+        self.kept(host, session)["events"]
+            .as_array()
+            .cloned()
+            .unwrap_or_default()
+    }
+
+    /// Everything `host` has stored of `session`; null where it stored nothing.
+    pub fn kept(&self, host: Host, session: &str) -> Value {
+        fs::read(host.state(&self.machine(), session))
+            .map_or(Value::Null, |bytes| serde_json::from_slice(&bytes).unwrap())
+    }
+
+    /// Plays `script` in a process of this test binary, and gives its answers.
+    fn run(&self, script: &Value) -> Value {
+        let path = self.root.join("script.json");
+        fs::write(&path, script.to_string()).unwrap();
+        let mut command = Command::new(env::current_exe().unwrap());
+        software_plant::real_git::forget_repository(&mut command);
+        for name in ["PLUGIN_DATA", "LOFT_YARD_HOME", "CODEX_HOME"] {
+            command.env_remove(name);
+        }
+        Clock::fixed(EPOCH).passing().apply(&mut command);
+        self.git
+            .install(&self.root.join("plant"))
+            .apply(&mut command);
+        let home = self.root.join("home");
+        let output = command
+            .current_dir(self.tree())
+            .env("HOME", &home)
+            .env("USERPROFILE", &home)
+            .env(SCRIPT, &path)
+            .args([&entry(), "--exact", "--ignored", "--nocapture"])
+            .output()
+            .unwrap();
+        let said = String::from_utf8_lossy(&output.stdout);
+        assert!(
+            output.status.success() && said.contains("1 passed"),
+            "{said}"
+        );
+        serde_json::from_slice(&fs::read(&path).unwrap()).unwrap()
+    }
+}
+
+/// The name libtest knows [`plays_the_hooks_of_one_host`] by.
+fn entry() -> String {
+    let module = module_path!();
+    let within = module.split_once("::").map_or(module, |(_, rest)| rest);
+    format!("{within}::plays_the_hooks_of_one_host")
+}
+
+/// The process of a hook command, not a test: it plays the script its world names and leaves the
+/// answers in the script's place.
+#[test]
+#[ignore = "the conformance scenarios run it as the process of a host's hook command"]
+fn plays_the_hooks_of_one_host() {
+    let Some(path) = env::var_os(SCRIPT) else {
+        return;
+    };
+    let path = Path::new(&path);
+    let script: Value = serde_json::from_slice(&fs::read(path).unwrap()).unwrap();
+    let answers = script["loft"].as_array().map_or_else(
+        || {
+            let host = Host::named(script["host"].as_str().unwrap());
+            let hooks = script["hooks"].as_array().unwrap();
+            let answered = |hook: &Value| match host.answer(hook.clone()) {
+                Ok(reply) => json!({"reply": reply}),
+                Err(error) => json!({"error": error}),
+            };
+            hooks.iter().map(answered).collect()
+        },
+        |arguments| {
+            let arguments = arguments.iter().map(|argument| argument.as_str().unwrap());
+            let _ = crate::run(crate::cli::Cli::parse_from(arguments));
+            Value::Null
+        },
+    );
+    fs::write(path, answers.to_string()).unwrap();
+}

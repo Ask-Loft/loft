@@ -11,7 +11,7 @@ use yardlog::input::{Input, Request};
 use yardlog::{Agent, Time, YardLog};
 
 use super::{Branch, Failure, Held, activates, failure, log_of, revision_of};
-use crate::yard::session::guard::{self, Judged};
+use crate::yard::session::guard::{self, Judged, Subject};
 
 /// The breaches of the batch `inputs`, sent or not, that `agent` writes in the tree whose top is
 /// `root` and whose Yard Log `log` is open.
@@ -41,7 +41,7 @@ fn judge(
     let viewed = inputs.iter().any(|input| {
         matches!(&input.request, Request::Loft(request) if request.view == yardlog::record::body::View::SpecChange)
     }) && guard::has_state_root(root);
-    guard::judge(agent, (log, root), &actions, viewed)
+    guard::judge(Subject::of(agent), (log, root), &actions, viewed)
 }
 
 /// Posts each of `judged`, breaches of `agent`'s write in the tree whose top is `root`, as a

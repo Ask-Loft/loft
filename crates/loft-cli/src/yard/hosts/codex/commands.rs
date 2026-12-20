@@ -26,6 +26,15 @@ pub struct Caller {
 }
 
 impl Caller {
+    /// The caller that names `agent` of a Codex session.
+    pub fn of(agent: &Agent) -> Self {
+        let sub = agent.subagent.as_ref();
+        Self {
+            session: agent.session.clone(),
+            agent: sub.map(|sub| (sub.id.clone(), sub.kind.clone())),
+        }
+    }
+
     /// The arguments that name the caller to a `loft yard` command.
     pub fn args(&self) -> Vec<String> {
         let mut args = vec![
@@ -109,13 +118,6 @@ fn document(
         }
         Err(failure) => Err(format!("Yard command failed: {}", message(failure))),
     }
-}
-
-/// The caller's briefing, as `loft yard read --context --mark-read` gives it: the read it shows
-/// is recorded as the caller's last.
-pub fn briefing(dir: &str, caller: &Caller, port: u16) -> Result<Value> {
-    let done = yard_read::briefing_of(Path::new(dir), caller.runner(), port);
-    document(yard_read::SCHEMA, "read", done)
 }
 
 /// Yard Log with every submission's lifecycle, as `loft yard read --submissions` gives it.

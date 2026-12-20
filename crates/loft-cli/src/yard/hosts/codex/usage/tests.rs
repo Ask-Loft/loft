@@ -1,8 +1,9 @@
 use serde_json::{Value, json};
 
 use super::{native, observe};
+use crate::yard::hosts::codex::hook::Hook;
+use crate::yard::hosts::codex::observed::observation;
 use crate::yard::hosts::codex::state::State;
-use crate::yard::hosts::codex::translate::Hook;
 
 fn state() -> State {
     let mut state = State::default();
@@ -233,6 +234,13 @@ fn request() -> Value {
         "token_usage":{"input_tokens":100,"cached_input_tokens":30,"cache_write_input_tokens":0,"output_tokens":5}})
 }
 
+/// Tells `state` of the hook `name` of a subagent `child`.
+fn subagent(state: &mut State, name: &str) {
+    let hook = Hook::read(json!({"hook_event_name":name,"session_id":"thread","cwd":std::env::temp_dir(),"agent_id":"child","agent_type":"reviewer"})).unwrap();
+    let observation = observation(&hook).unwrap();
+    state.activity.track(hook.scene(), &observation.moment);
+}
+
 fn report(state: &mut State, value: &Value) {
     native(&Hook::read(value.clone()).unwrap(), state, "now");
 }
@@ -284,12 +292,12 @@ fn only_the_matching_active_caller_and_successful_retry_can_supply_hook_usage() 
         input[field] = json!(value);
         report(&mut state, &input);
     }
-    state.subagents.insert("child".into(), "reviewer".into());
+    subagent(&mut state, "SubagentStart");
     let mut ambiguous = request();
     ambiguous.as_object_mut().unwrap().remove("thread_id");
     report(&mut state, &ambiguous);
     assert_eq!(state.events, [] as [Value; 0]);
-    state.subagents.clear();
+    subagent(&mut state, "SubagentStop");
     report(&mut state, &request());
     assert_eq!(state.events.len(), 1);
     assert_eq!(

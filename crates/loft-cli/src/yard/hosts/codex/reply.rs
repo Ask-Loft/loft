@@ -1,24 +1,25 @@
-//! The context the hook gives through native additionalContext: as a session or subagent
-//! starts, the caller's briefing, which its read records as the caller's last, followed only by
-//! the caller's arguments and whether decision notifications reach it; with each later prompt,
-//! only whether they do.
+//! What the hook answers in Codex's words. The context goes through native additionalContext: as a
+//! session or subagent starts, the caller's briefing, which its read records as the caller's
+//! last, followed only by the caller's arguments and whether decision notifications reach it;
+//! with each later prompt, only whether they do. A guard's breach is a denial with its reason at
+//! `enforce`, the hook's context at `warn`, and nothing at `record`.
 
 use std::fmt::Write as _;
 
 use serde_json::{Value, json};
 
+use yardlog::guards::Response;
+
 use super::Result;
 use super::commands::Caller;
-use super::translate::Hook;
+use super::hook::{Hook, HookKind};
 use crate::yard::page::briefing::clipped;
+use crate::yard::session::guard::Judged;
 
 /// The context as the caller starts, from the read of its `briefing`.
-pub fn start(hook: &Hook, caller: &Caller, briefing: &Result<Value>) -> Value {
+pub fn start(hook: &Hook, caller: &Caller, briefing: &Result<String>) -> Value {
     let mut text = match briefing {
-        Ok(doc) => doc["context"]["text"]
-            .as_str()
-            .unwrap_or_default()
-            .to_owned(),
+        Ok(text) => text.clone(),
         Err(error) => format!("Yard is unavailable: {}", clipped(error, 400)),
     };
     let arguments: Vec<String> = caller
@@ -37,13 +38,8 @@ pub fn start(hook: &Hook, caller: &Caller, briefing: &Result<Value>) -> Value {
 
 /// The context with a later prompt: whether decision notifications reach the caller, and each
 /// breach the guards told of as the last turn ended.
-pub fn prompt(hook: &Hook, caller: &Caller, told: &[String]) -> Value {
-    let mut text = notifications(hook, caller).to_owned();
-    for breach in told {
-        text.push('\n');
-        text.push_str(breach);
-    }
-    output(hook, &text)
+pub fn prompt(hook: &Hook, caller: &Caller, told: &str) -> Value {
+    output(hook, &format!("{}{told}", notifications(hook, caller)))
 }
 
 fn output(hook: &Hook, text: &str) -> Value {
@@ -65,5 +61,18 @@ fn notifications(hook: &Hook, caller: &Caller) -> &'static str {
         _ => {
             "Yard decision notifications are unavailable; use explicit Yard waiting while a decision is needed."
         }
+    }
+}
+
+/// Codex's output for a breach: a denial, context, a turn kept going, the host's message as a
+/// turn ends, which is the one field of Codex's `Stop` output that carries words without keeping
+/// the turn going and which Codex shows the person as a warning, or nothing. The model hears a
+/// breach told at a turn's end with the next prompt's context.
+pub fn guarded(hook: &Hook, judged: &Judged) -> Option<Value> {
+    match (hook.kind(), judged.response()) {
+        (HookKind::PreToolUse, _) => judged.before_tool(),
+        (HookKind::Stop, Response::Tell) => Some(json!({"systemMessage": judged.breach.message()})),
+        (HookKind::Stop, _) => judged.before_stop(),
+        _ => None,
     }
 }
