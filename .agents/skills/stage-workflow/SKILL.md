@@ -30,14 +30,20 @@ dependencies, acceptance criteria and checks. Defer staffing choices that do not
 the plan. Stop before creating branches, editing the specification, committing or
 launching workers unless separately requested.
 
-For a new stage, inspect T3's available providers, models and reasoning options. Group
-missing choices in one Yard submission. Show the current branch and supported options.
+For a new stage, settle the checkout in the T3 conversation **before writing to Yard**.
+Show the current branch and ask for any missing branch choice. Offer to use a current
+feature branch with an open or as yet unopened log, or create a stage branch from a
+chosen branch, tag or commit. Start a new branch for a detached HEAD, a closed log or
+an integration branch (`main`, `develop` or `develop-X.Y`). Get the new name and starting
+ref, resolve the ref to a commit and create the branch in this checkout. Keep the final
+destination separate from the starting ref. Confirm the selected branch and that its
+log can take writes before opening the stage. If blocked, resolve the choice with the
+user without writing to the starting branch's log.
 
-- Confirm the goal and boundaries. Ask whether to use the current branch or create
-  a stage branch. For a new branch, get its name and starting ref. Resolve any chosen
-  branch, tag or commit to a commit ID.
-  Offer a branch from a detached HEAD. Keep the starting ref separate from the final
-  destination. Reserve `main` for releases.
+Open the stage branch's Yard Log. Inspect T3's providers, models and reasoning options.
+Show supported choices and group remaining questions in one Yard submission.
+
+- Confirm any unclear goal or boundary.
 - Confirm permission for a new persistent T3 thread per wave and the worker's provider,
   model and reasoning effort. Offer provider defaults and check actual option names.
   Respect the repository's pinned review models and minimum effort. Offer supported
@@ -48,18 +54,15 @@ missing choices in one Yard submission. Show the current branch and supported op
   a wave or the stage. Ask explicitly about local wave merges. Track final integration,
   push, PR and release permissions separately.
 
-Use the current branch or create the selected branch from the resolved commit in
-this checkout. Open its Yard Log and record the baseline,
-choices, authorization and roadmap. Give each wave a parent-log stage. Propose the
-sequence for approval before execution. Maintain dependencies, outcomes and remaining
-work there. Each wave branch has its own Yard Log.
+Record the baseline, choices, authorization and roadmap. Give each wave a parent-log
+stage. Propose the sequence for approval before execution. Maintain dependencies,
+outcomes and remaining work there. Each wave branch has its own Yard Log.
 
-Record the exact scope of any preapproval. Use only the mechanisms supported by the
-active Yard adapter. Set `preapprovesSpecEdits` only when the user explicitly asks
-for a plan's build to edit `spec/` without separate specification approval.
-Keep required reports, checks and separate commits. Send any
-outstanding decisions through Yard and wait for the user's verdict. Never supply
-answers for the user. Revisit material deviations and work outside the grant.
+The user can preapprove a whole stage. Record the scope once and carry it into each
+handoff. Explain at setup which decisions Yard will still require. A plan approved
+in the parent log cannot satisfy a wave's guards. Use the active adapter's mechanisms
+and ask only for outstanding decisions or changes outside the grant. Send required
+decisions through Yard and wait for the user's verdict. Never supply answers for them.
 
 ## Run one wave at a time
 
@@ -73,13 +76,18 @@ Create the wave branch there in this checkout and open its log. Review from this
 so the diff includes the specification.
 
 For behavior changes, follow the Loft specification workflow on the wave branch.
-Check formatting and lint, record Yard's findings and spec change against the wave base,
-obtain the required specification approval and commit the specification separately
-before code. If existing criteria cover the work, identify them. For documentation
-alone, scope checks to the affected documents.
+Check the most recent plan approval in **this wave's log**. It covers specification
+edits only while that approval still counts and its plan has `preapprovesSpecEdits`
+set. Never fall back to an older approval. Set that flag only when the user explicitly
+asks for the plan's build to edit the specification without separate approval.
+Run formatting and lint checks and record Yard's findings and spec change against
+the wave base. Unless the wave's preapproval still applies, place an approval directly
+after the spec change in the same stage, submit it and wait for approval.
+Commit the specification separately before code. If existing criteria cover the work,
+identify them. For documentation alone, scope checks to the affected documents.
 
 Read back the contract and plan the implementation and verification against it.
-Specification approval alone does not authorize implementation. Secure the required
+Specification approval alone does not authorize implementation. Secure the wave's
 build plan approval, then register bounded tasks before work starts. Assign one owner
 for each build, test run and commit. Keep a single issue note per build stage.
 
@@ -160,13 +168,20 @@ review results and outstanding limitations as the guide requires.
 
 ### 5. Integrate and continue
 
-If local merge permission is missing, report readiness and leave the wave log open.
-Once authorized, confirm the worker is idle, the candidate still matches the reviewed
-commit and the parent is still at the wave base. If the parent moved, reconcile and
-reverify the changed result first. Close the wave log, switch to the stage branch and
-integrate locally preserving the specification and code commits. Compare the integrated
-tree with the tested result. Record the merge and any follow-up in the parent log.
-Mark the wave done only after integration. Then start the next authorized wave.
+Record the final verified candidate SHA after corrections and any required reviews.
+Keep the last reviewed SHA separately. For a mechanical fix that needs no further
+review, record the author's verification of the fix and use the corrected commit as
+the candidate. If local merge permission is missing, report readiness and leave the
+wave log open.
+
+Once authorized, confirm the worker is idle, the tree is clean, HEAD equals the
+verified candidate and the stage branch still points to the wave base. If either tip
+moved, reconcile and reverify the result, including any required review, before
+closing the log. Close the wave log, switch to the stage branch and recheck its tip.
+Merge the verified SHA with `git merge --no-ff <candidate>`. This keeps each wave on
+its own line for Loft's check that specification changes precede code.
+Compare the integrated tree with the tested result. Record the merge and any follow-up in the parent log. Mark the wave done only
+after integration. Then start the next authorized wave.
 
 ## Finish the stage
 
@@ -174,6 +189,7 @@ Verify the combined result against the stage baseline and earlier regressions. C
 the branch review and outstanding checks without repeating a workspace run for the same
 commit. Report the tested revision, findings, evidence, limitations and integration
 status. Before final integration, confirm authorization, destination and the complete
-diff including inherited changes. Target PRs at `develop`. Close the stage log before
-merging, skip a self-merge and verify the resulting revision. Leave publication to an
-explicitly approved release on `main`. Report only actions actually taken.
+diff including inherited changes. Target PRs at `develop` or the designated
+`develop-X.Y` for work on a minor line. Close the stage log before merging, skip a
+self-merge and verify the resulting revision. Leave publication to an explicitly
+approved release on `main`. Report only actions actually taken.
