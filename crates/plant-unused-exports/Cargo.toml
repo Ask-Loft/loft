@@ -1,6 +1,6 @@
 [package]
 name = "plant-unused-exports"
-version = "3.0.0-alpha.1"
+version = "3.0.0-alpha.2"
 description = "The unused-exports check of the Software Plant: reports each item an internal crate exports and no code of the workspace uses"
 edition.workspace = true
 rust-version.workspace = true
