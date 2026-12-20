@@ -156,8 +156,8 @@ fn host_aware_callers_and_adapter_descriptors_use_protocol_two_or_later() {
 }
 
 #[test]
-fn the_report_gives_protocol_four_for_listen_and_join() {
-    assert_eq!(protocol(&Scratch::empty(), None)["protocol"], 4);
+fn the_report_gives_protocol_five_for_independent_service() {
+    assert_eq!(protocol(&Scratch::empty(), None)["protocol"], 5);
 }
 
 /// A Yard whose session `s1` keeps its working stage in another worktree, which it returns.

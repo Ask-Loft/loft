@@ -19,7 +19,7 @@ struct Outcome {
 #[derive(Default)]
 pub struct Observer {
     connections: BTreeMap<String, (String, Connection)>,
-    retry: BTreeMap<String, Duration>,
+    retry: BTreeMap<String, (String, Duration)>,
 }
 
 impl Observer {
@@ -50,8 +50,12 @@ impl Observer {
         now: Duration,
     ) -> Option<bool> {
         if turn.ended
+            || turn.source == Source::Hook
             || self.connections.contains_key(thread)
-            || self.retry.get(thread).is_some_and(|next| now < *next)
+            || self
+                .retry
+                .get(thread)
+                .is_some_and(|(id, next)| id == &turn.turn && now < *next)
         {
             return None;
         }
@@ -61,8 +65,10 @@ impl Observer {
             self.connections
                 .insert(thread.into(), (turn.turn.clone(), connection));
         }
-        self.retry
-            .insert(thread.into(), now + Duration::from_secs(5));
+        self.retry.insert(
+            thread.into(),
+            (turn.turn.clone(), now + Duration::from_secs(5)),
+        );
         Some(ready)
     }
 
@@ -97,34 +103,44 @@ impl Observer {
         outcome: Outcome,
         at: &str,
     ) -> bool {
-        if state
+        let Some(current) = state
             .usage
             .active
             .get(thread)
-            .is_none_or(|a| a.turn != turn.turn)
-        {
+            .filter(|a| a.turn == turn.turn)
+        else {
             return false;
+        };
+        // A hook can win the session lock while connect or poll is in flight.
+        let previous = current.source;
+        let ended = current.ended;
+        if previous == Source::Hook
+            || (ended && previous.unselected() && outcome.attempted.is_some())
+        {
+            self.connections.remove(thread);
+            self.retry.remove(thread);
+            if previous.unselected() {
+                usage::gap(state, thread, at);
+            }
+            if ended {
+                state.usage.active.remove(thread);
+            }
+            return ended;
         }
         let before = state.usage.clone();
         if let Some(ready) = outcome.attempted {
-            source(state, thread, turn.source, ready, at);
+            source(state, thread, ready, at);
         }
         match outcome.polled {
             Some(Ok(notices)) => apply(state, thread, &turn.turn, notices, at),
             Some(Err(_)) => {
                 self.connections.remove(thread);
-                source(state, thread, turn.source, false, at);
+                source(state, thread, false, at);
             }
             None => {}
         }
-        if let Some(source) = state
-            .usage
-            .active
-            .get(thread)
-            .filter(|a| a.ended)
-            .map(|a| a.source)
-        {
-            if source == Source::Pending {
+        if let Some(active) = state.usage.active.get(thread).filter(|a| a.ended) {
+            if active.source.unselected() {
                 usage::gap(state, thread, at);
             }
             state.usage.active.remove(thread);
@@ -135,16 +151,21 @@ impl Observer {
     }
 }
 
-fn source(state: &mut State, thread: &str, previous: Source, ready: bool, at: &str) {
-    if previous != Source::Pending || !ready {
+fn source(state: &mut State, thread: &str, ready: bool, at: &str) {
+    let Some(active) = state.usage.active.get_mut(thread) else {
+        return;
+    };
+    let previous = active.source;
+    active.source = match (previous, ready) {
+        (Source::Hook, _) => return,
+        (Source::Available | Source::Unavailable, true) => Source::Available,
+        (Source::Available | Source::Unavailable, false) => Source::Unavailable,
+        (_, false) => Source::Waiting,
+        (Source::Pending, true) => Source::Subscribed,
+        (_, true) => Source::Recovering,
+    };
+    if previous.socket() {
         usage::gap(state, thread, at);
-    }
-    if let Some(active) = state.usage.active.get_mut(thread) {
-        active.source = if ready {
-            Source::Available
-        } else {
-            Source::Unavailable
-        };
     }
 }
 
@@ -209,10 +230,167 @@ mod tests {
     use super::*;
 
     #[test]
+    fn a_subscription_racing_a_completed_request_keeps_the_first_source() {
+        use crate::yard::hosts::codex::translate::Hook;
+        for hook_first in [true, false] {
+            let mut observer = Observer::default();
+            let mut state = State::default();
+            let mut input = json!({"session_id":"main","turn_id":"turn","cwd":std::env::temp_dir(),"hook_event_name":"UserPromptSubmit"});
+            usage::native(&Hook::read(input.clone()).unwrap(), &mut state, "now");
+            let before = state.usage.active["main"].clone();
+            input["hook_event_name"] = json!("PostModelRequest");
+            input["request_id"] = json!("id");
+            input["status"] = json!("completed");
+            input["token_usage"] =
+                json!({"input_tokens":11,"cached_input_tokens":1,"output_tokens":3});
+            let hook = Hook::read(input).unwrap();
+            if hook_first {
+                usage::native(&hook, &mut state, "now");
+            }
+            let counts = json!({"inputTokens":22,"cachedInputTokens":1,"outputTokens":3});
+            let notice = Notice::Usage {
+                thread: "main".into(),
+                turn: "turn".into(),
+                usage: json!({"last":counts,"total":counts}),
+            };
+            observer.settle(
+                &mut state,
+                "main",
+                &before,
+                Outcome {
+                    attempted: Some(true),
+                    polled: Some(Ok(vec![notice])),
+                },
+                "now",
+            );
+            usage::native(&hook, &mut state, "now");
+            assert_eq!(state.events.len(), 1);
+            assert_eq!(
+                state.events[0]["tokens"]["input"],
+                if hook_first { 10 } else { 21 }
+            );
+        }
+    }
+
+    #[test]
+    fn a_subscription_finishing_after_stop_cannot_hide_a_missed_turn() {
+        let mut state = State::default();
+        let before: Active = serde_json::from_value(json!({
+            "session":"main","agent":null,"turn":"turn","dir":std::env::temp_dir(),
+            "model":"fixture","ended":false,"source":"pending","gap":false
+        }))
+        .unwrap();
+        let mut ended = before.clone();
+        ended.ended = true;
+        state.usage.active.insert("main".into(), ended);
+        Observer::default().settle(
+            &mut state,
+            "main",
+            &before,
+            Outcome {
+                attempted: Some(true),
+                polled: Some(Ok(vec![])),
+            },
+            "now",
+        );
+        assert_eq!(state.events.len(), 1);
+        assert!(state.events[0].get("tokens").is_none());
+    }
+
+    #[test]
+    fn a_late_socket_marks_the_unobserved_start_of_the_turn() {
+        let mut state = State::default();
+        let initial: Active = serde_json::from_value(json!({
+            "session":"main","agent":null,"turn":"turn","dir":std::env::temp_dir(),
+            "model":"fixture","ended":false,"source":"pending","gap":false
+        }))
+        .unwrap();
+        state.usage.active.insert("main".into(), initial);
+        source(&mut state, "main", false, "first");
+        assert!(!state.usage.active["main"].gap);
+        source(&mut state, "main", true, "retry");
+        assert!(!state.usage.active["main"].gap);
+        let mut hooks = state.clone();
+        let request = json!({"cwd":std::env::temp_dir(),"session_id":"main","turn_id":"turn",
+            "hook_event_name":"PostModelRequest","request_id":"one","status":"completed",
+            "token_usage":{"input_tokens":10,"cached_input_tokens":1,"output_tokens":2}});
+        let hook = crate::yard::hosts::codex::translate::Hook::read(request).unwrap();
+        usage::native(&hook, &mut hooks, "hook");
+        assert_eq!(hooks.events.len(), 1);
+        assert_eq!(hooks.events[0]["tokens"]["input"], 9);
+        let counts = json!({"inputTokens":22,"cachedInputTokens":1,"outputTokens":3});
+        usage::observe(
+            &mut state,
+            "main",
+            "turn",
+            &json!({"last":counts,"total":counts}),
+            "request",
+        );
+        assert!(state.usage.active["main"].gap);
+        assert_eq!(state.events.len(), 2);
+    }
+
+    #[test]
+    fn session_end_allows_the_final_socket_poll_to_settle() {
+        use crate::yard::hosts::codex::translate::Hook;
+        for selected in [true, false] {
+            let mut state = State::default();
+            let mut input = json!({"session_id":"main","turn_id":"turn","cwd":std::env::temp_dir(),"hook_event_name":"UserPromptSubmit"});
+            usage::native(&Hook::read(input.clone()).unwrap(), &mut state, "now");
+            source(&mut state, "main", true, "ready");
+            let last = json!({"inputTokens":20,"cachedInputTokens":1,"outputTokens":3});
+            if selected {
+                usage::observe(
+                    &mut state,
+                    "main",
+                    "turn",
+                    &json!({"last":last,"total":last}),
+                    "one",
+                );
+            }
+            let before = state.usage.active["main"].clone();
+            let total = if selected {
+                json!({"inputTokens":40,"cachedInputTokens":2,"outputTokens":6})
+            } else {
+                last.clone()
+            };
+            let notice = Notice::Usage {
+                thread: "main".into(),
+                turn: "turn".into(),
+                usage: json!({"last":last,"total":total}),
+            };
+            for kind in ["Stop", "SessionEnd"] {
+                input["hook_event_name"] = json!(kind);
+                usage::native(&Hook::read(input.clone()).unwrap(), &mut state, "end");
+            }
+            Observer::default().settle(
+                &mut state,
+                "main",
+                &before,
+                Outcome {
+                    attempted: None,
+                    polled: Some(Ok(vec![notice])),
+                },
+                "settle",
+            );
+            let charged = state
+                .events
+                .iter()
+                .filter(|e| e["tokens"]["input"] == 19)
+                .count();
+            assert_eq!(charged, 1 + usize::from(selected));
+            assert!(state.usage.active.is_empty());
+            if selected {
+                assert_eq!(state.events.len(), 2);
+            }
+        }
+    }
+
+    #[test]
     fn accounting_reconnection_backoff_uses_the_passing_clock() {
         let clock = SystemClock::with_epoch(Some("1000")).passing_if(true);
         let active: Active = serde_json::from_value(json!({
-            "session":"session","agent":null,"turn":"turn","dir":"/work",
+            "session":"session","agent":null,"turn":"turn","dir":std::env::temp_dir(),
             "model":"fixture","ended":false,"source":"pending","gap":false
         }))
         .unwrap();

@@ -140,6 +140,27 @@ assumptions, review findings. Give each issue how it was found, its fix and its 
 table, and write the note again as each issue is found or fixed. The note stands apart from the
 plan's tasks and from the fixes the person asked for. A build plan includes keeping it.
 
+## Check the page and recover a connection
+
+On first use of Yard and before sending the person to the page for a decision, run
+`loft yard page` in the intended worktree with the selected Yard home. It verifies the
+connection and can start a missing server or recover a crashed one while automatic starts
+are allowed. Give the verified address for this branch. A cached link, a guessed port or a
+running worker cannot confirm that the page works.
+
+If the page goes down during a wait, keep the same submission open. Check the connection
+again with `loft yard page`. After a deliberate stop, explain `loft yard start` and run it
+only when the person asks to restore the page. After recovery run `loft yard page` again
+before saying the page is available. Read the same submission for an answer and continue
+the host's supported wait if needed. Never duplicate the submission. A working page alone
+does not establish that decision notifications are available.
+
+For an unresolved failure run `loft yard doctor`. Share just the cause and next action,
+without sensitive output. A blocked launch may need a terminal outside the host. For a busy
+port, suggest a free port. For a stuck server, identify the affected home and ask the person
+to inspect the process. For a rejected wildcard, suggest loopback or a specific address.
+Do not kill processes or change the person's listening addresses.
+
 ## Ask once per decision point, then wait
 
 Gather the questions of one decision point and send them together as one submission, rather than
@@ -214,6 +235,12 @@ open.
 Use the `loft` command line for Yard. Native hooks supply session context, record supported
 activity and keep the local page server running. The plugin and a `loft` with the Codex adapter
 must be installed, and the plugin's hooks enabled and trusted in Codex.
+
+After a plugin update, run `loft yard doctor` to check hook approval even when no hook ran.
+If a hook is modified or untrusted, have the person inspect its source in Codex `/hooks`,
+trust only intended changes and start a new session. Leave disabled hooks alone. If Codex
+cannot report approval, suggest checking `/hooks` directly. Never change or bypass trust.
+A missing worker alone cannot tell you whether Codex skipped a hook.
 
 ### Caller and operations
 

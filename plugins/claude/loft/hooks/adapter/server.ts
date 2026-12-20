@@ -2,7 +2,7 @@
 // beat, and after it only where no page server answers, it runs `loft yard serve`, which records
 // the session as heard, registers its tree and exits where a page server of a newer version, or of
 // its version on the addresses of `yardListen` or, given `--join`, on any, serves the port, and
-// otherwise becomes the page server and lives as long as the mod (the Feature "Share one page
+// otherwise starts an independent server from protocol 5 onward (the Feature "Share one page
 // server"). The first beat runs it even where a page server answers, so that one listening on
 // other addresses than the setting names is replaced, unless the setting is empty: the mod cannot
 // tell a setting the person emptied from one its session never loaded, so such a session joins
@@ -12,9 +12,9 @@
 
 import type { EngineInterface } from 'claude-code'
 
-import { QUIET, type Settings } from '../loft'
+import { QUIET, runLoft, type Settings } from '../loft'
 import { parseDocument } from '../model'
-import { HOST, LISTENS } from './contract'
+import { HOST, INDEPENDENT, LISTENS } from './contract'
 import { answerOf, type Outbox } from './outbox'
 import { argvOf } from './run'
 
@@ -32,7 +32,7 @@ export const FIRST_RUN = 30000
  * answered, the top of its worktree by its real path and as spelled; and the real path of each
  * tree served, as the last answer named them.
  */
-export type Server = { isServing: boolean; isBeating: boolean; hasServed: boolean; ticks: number; trees: Set<string>; tops: Map<string, string[]>; served: Set<string> }
+export type Server = { warned?: boolean; isServing: boolean; isBeating: boolean; hasServed: boolean; ticks: number; trees: Set<string>; tops: Map<string, string[]>; served: Set<string> }
 
 export function serverOf(): Server {
   return { isServing: false, isBeating: false, hasServed: false, ticks: 0, trees: new Set(), tops: new Map(), served: new Set() }
@@ -75,10 +75,27 @@ function portOf(doc: Record<string, unknown>): number | undefined {
  * that two sessions naming different addresses never replace each other in turn.
  */
 export function serve($: EngineInterface, settings: Settings, server: Server, box: Outbox, session: string, tree: string, join: boolean) {
+  if (settings.wildcards?.length) return Promise.resolve(undefined)
   const isListening = (settings.protocol ?? 1) >= LISTENS
   const listen = isListening ? settings.listen.flatMap(address => ['--listen', address]) : []
   const joins = isListening && join ? ['--join'] : []
   const argv = argvOf(settings, ['serve', '--session', session, '--tree', tree, ...listen, ...joins], true)
+  if ((settings.protocol ?? 1) >= INDEPENDENT) {
+    return runLoft($, tree, [...argv, '--background'], { timeoutMs: 11000 }).then(({ doc }) => {
+      const port = doc && portOf(doc)
+      if (port !== undefined || doc?.outcome === 'stopped') {
+        box.port = port ?? box.port
+        server.warned = false
+      } else if (!server.warned) {
+        server.warned = true
+        const errors = Array.isArray(doc?.errors) ? doc.errors : []
+        const unsafe = errors.some(error => String(error?.message).includes('for security reasons'))
+        const reason = unsafe ? ' Saved wildcard addresses are blocked for security reasons. Run loft yard serve for loopback only.' : ''
+        $.ui.toast(`Yard could not start or verify the server on port ${settings.port}.${reason} Run loft yard doctor.`, { timeoutMs: 15000 })
+      }
+      return doc && String(doc.outcome)
+    })
+  }
   const stream = $.process.spawn({ argv, cwd: tree, env: QUIET })
   return new Promise<string | undefined>(settled => {
     let stdout = ''
@@ -128,6 +145,7 @@ async function hear($: EngineInterface, box: Outbox, server: Server, session: st
 export async function beat($: EngineInterface, settings: Settings, server: Server, box: Outbox, session: string, tree: string) {
   const isHeard = await hear($, box, server, session, settings.protocol)
   const isBusy = server.isBeating || server.isServing
+  if (isHeard) server.warned = false
   if (isHeard && (server.hasServed || isBusy)) return learnTop($, server, box, tree)
   if (isBusy) return
   const isEmpty = settings.listen.length === 0 && (settings.notIp ?? []).length === 0

@@ -71,9 +71,26 @@ class Provider(BaseHTTPRequestHandler):
             self.wfile.write(("data: " + json.dumps(row) + "\n\n").encode())
 
 
-def run(loft, work, home):
+def install_plugin(home, work, env, plugin, hook_file=None, hooks=None):
+    marketplace = home / "codex-marketplace"
+    shutil.copytree(plugin, marketplace / "plugin")
+    if hooks is not None:
+        (marketplace / "plugin" / hook_file).write_text(json.dumps(hooks))
+    registry = marketplace / ".agents/plugins/marketplace.json"
+    registry.parent.mkdir(parents=True)
+    registry.write_text(json.dumps({"name": "yard-contract", "plugins": [{
+        "name": "loft", "source": {"source": "local", "path": "./plugin"},
+        "policy": {"installation": "AVAILABLE", "authentication": "ON_INSTALL"},
+        "category": "Developer Tools",
+    }]}))
+    for args in (["marketplace", "add", str(marketplace)], ["add", "loft@yard-contract"]):
+        subprocess.run(["codex", "plugin", *args, "--json"], cwd=work, env=env,
+                       check=True, capture_output=True, timeout=20)
+
+
+def run(loft, work, home, expected):
     version = subprocess.check_output(["codex", "--version"], text=True)
-    assert version.strip() == "codex-cli 0.164.0", f"Review the Codex contract pin: {version}"
+    assert version.strip() == f"codex-cli {expected}", f"Review the Codex contract pin: {version}"
     codex_home = home / "codex-contract"
     codex_home.mkdir()
     (codex_home / "config.toml").write_text("[features]\nhooks = true\nplugins = true\n")
@@ -94,19 +111,7 @@ def run(loft, work, home):
                LOFT_TELEMETRY="off", LOFT_UPDATE_CHECK="off")
     for name in ("OPENAI_API_KEY", "PLUGIN_DATA", "CLAUDE_PLUGIN_DATA", "CODEX_THREAD_ID"):
         env.pop(name, None)
-    marketplace = home / "codex-marketplace"
-    shutil.copytree(plugin, marketplace / "plugin")
-    (marketplace / "plugin" / hook_file).write_text(json.dumps(hooks))
-    registry = marketplace / ".agents/plugins/marketplace.json"
-    registry.parent.mkdir(parents=True)
-    registry.write_text(json.dumps({"name": "yard-contract", "plugins": [{
-        "name": "loft", "source": {"source": "local", "path": "./plugin"},
-        "policy": {"installation": "AVAILABLE", "authentication": "ON_INSTALL"},
-        "category": "Developer Tools",
-    }]}))
-    for args in (["marketplace", "add", str(marketplace)], ["add", "loft@yard-contract"]):
-        subprocess.run(["codex", "plugin", *args, "--json"], cwd=work, env=env,
-                       check=True, capture_output=True, timeout=20)
+    install_plugin(home, work, env, plugin, hook_file, hooks)
     provider = ThreadingHTTPServer(("127.0.0.1", 0), Provider)
     Provider.home = home
     threading.Thread(target=provider.serve_forever, daemon=True).start()
@@ -156,6 +161,12 @@ def run(loft, work, home):
             assert starts.get("call_reads", {}).get("reads") == ["spec"], starts
             assert starts.get("call_patch", {}).get("edits") == ["code"], starts
             assert Provider.requests == 4, Provider.requests
+            requests = {e["eventId"]: e.get("tokens") for e in events if e["kind"] == "request"}
+            if expected == "0.164.0":
+                assert list(requests.values()) == [None], requests
+            else:
+                assert len(requests) == 4, requests
+                assert all(t == {"input": 10, "cacheRead": 0, "output": 3} for t in requests.values()), requests
             print("Real Codex native tool hooks passed with loopback model fixtures.")
         finally:
             process.terminate()
@@ -172,4 +183,4 @@ def run(loft, work, home):
 
 
 if __name__ == "__main__":
-    run(str(Path(sys.argv[1]).resolve()), Path(sys.argv[2]).resolve(), Path(sys.argv[3]).resolve())
+    run(str(Path(sys.argv[1]).resolve()), Path(sys.argv[2]).resolve(), Path(sys.argv[3]).resolve(), sys.argv[4])

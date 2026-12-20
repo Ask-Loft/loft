@@ -2,6 +2,8 @@
 
 pub mod observer;
 
+use std::collections::BTreeSet;
+
 use serde_json::{Value, json};
 
 use super::delivery::account::Account;
@@ -9,26 +11,50 @@ use super::state::{Active, Counters, Cursor, Source, State};
 use super::translate::{Hook, HookKind, envelope};
 use crate::yard::session::digest::json_hex;
 
-/// The counters `value` gives, where every count reads and the cached count is within the input.
-fn counters(value: &Value) -> Option<Counters> {
+/// Both sources have the same accounting rules but different field names.
+fn counters(value: &Value, source: Fields) -> Option<Counters> {
+    let [input, cached, write, output, reasoning, total] = match source {
+        Fields::Socket => [
+            "inputTokens",
+            "cachedInputTokens",
+            "cacheWriteInputTokens",
+            "outputTokens",
+            "reasoningOutputTokens",
+            "totalTokens",
+        ],
+        Fields::Hook => [
+            "input_tokens",
+            "cached_input_tokens",
+            "cache_write_input_tokens",
+            "output_tokens",
+            "reasoning_output_tokens",
+            "total_tokens",
+        ],
+    };
     let read = Counters {
-        input: value["inputTokens"].as_u64()?,
-        cached: value["cachedInputTokens"].as_u64()?,
-        write: match value.get("cacheWriteInputTokens") {
+        input: value[input].as_u64()?,
+        cached: value[cached].as_u64()?,
+        write: match value.get(write) {
             Some(value) => Some(value.as_u64()?),
             None => None,
         },
-        output: value["outputTokens"].as_u64()?,
+        output: value[output].as_u64()?,
     };
     if read.cached > read.input {
         return None;
     }
-    for key in ["reasoningOutputTokens", "totalTokens"] {
+    for key in [reasoning, total] {
         if value.get(key).is_some_and(|v| v.as_u64().is_none()) {
             return None;
         }
     }
     Some(read)
+}
+
+#[derive(Clone, Copy)]
+enum Fields {
+    Socket,
+    Hook,
 }
 
 /// Whether `counters` count nothing.
@@ -37,7 +63,7 @@ fn zero(counters: &Counters) -> bool {
 }
 
 /// Whether `total` counts less than `previous` did, as after a reset.
-fn was_reset(total: &Counters, previous: &Counters) -> bool {
+fn any_lower(total: &Counters, previous: &Counters) -> bool {
     total.input < previous.input
         || total.cached < previous.cached
         || total.output < previous.output
@@ -104,12 +130,27 @@ pub fn classify_event(event: &mut Value) -> bool {
     true
 }
 
-pub fn native(hook: &Hook, state: &mut State) {
+pub fn record(hook: &Hook, state: &mut State) -> super::Result<()> {
+    if hook.kind().ends()
+        || matches!(
+            hook.kind(),
+            HookKind::PostModelRequest | HookKind::UserPromptSubmit
+        )
+    {
+        let at = crate::yard::now().map_err(super::message)?;
+        native(hook, state, &at.to_string());
+    }
+    Ok(())
+}
+
+fn native(hook: &Hook, state: &mut State, at: &str) {
+    if hook.kind() == HookKind::PostModelRequest {
+        completed(hook, state, at);
+        return;
+    }
     let thread = hook.thread();
     if hook.kind() == HookKind::SessionEnd {
-        for turn in state.usage.active.values_mut() {
-            turn.ended = true;
-        }
+        end_session(state, at);
         return;
     }
     if matches!(
@@ -120,10 +161,16 @@ pub fn native(hook: &Hook, state: &mut State) {
             && hook.0["turn_id"].as_str().is_none_or(|id| id == turn.turn)
         {
             turn.ended = true;
+            // Keep the gap ahead of turn.end even when the worker is offline.
+            if matches!(turn.source, Source::Pending | Source::Waiting) {
+                gap(state, thread, at);
+            }
         }
         return;
     }
-    if hook.kind() != HookKind::UserPromptSubmit {
+    if hook.kind() != HookKind::UserPromptSubmit
+        || hook.0.get("thread_id").is_some_and(|id| id != thread)
+    {
         return;
     }
     let Some(caller) = hook.caller(state) else {
@@ -140,6 +187,15 @@ pub fn native(hook: &Hook, state: &mut State) {
     {
         return;
     }
+    // A prompt can replace the last turn before the worker sees its end.
+    if state
+        .usage
+        .active
+        .get(thread)
+        .is_some_and(|a| a.source.unselected())
+    {
+        gap(state, thread, at);
+    }
     state.usage.active.insert(
         thread.into(),
         Active {
@@ -151,8 +207,97 @@ pub fn native(hook: &Hook, state: &mut State) {
             ended: false,
             source: Source::Pending,
             gap: false,
+            incomplete_hook: false,
+            requests: BTreeSet::new(),
         },
     );
+}
+
+fn end_session(state: &mut State, at: &str) {
+    // SessionEnd may be the last writer. Save uncovered gaps now, but
+    // let the worker settle a final poll on any existing connection.
+    let uncovered: Vec<_> = state
+        .usage
+        .active
+        .iter()
+        .filter(|(_, turn)| turn.source.unselected())
+        .map(|(thread, _)| thread.clone())
+        .collect();
+    for thread in uncovered {
+        gap(state, &thread, at);
+    }
+    state.usage.active.retain(|_, turn| {
+        turn.ended = true;
+        matches!(
+            turn.source,
+            Source::Subscribed | Source::Recovering | Source::Available
+        )
+    });
+}
+
+/// Called under the same lock as the observer's first matching request.
+fn completed(hook: &Hook, state: &mut State, at: &str) {
+    let raw = &hook.0;
+    let thread = hook.thread();
+    if raw["status"] != "completed"
+        || raw.get("thread_id").is_some_and(|id| id != thread)
+        || (raw.get("thread_id").is_none()
+            && raw.get("agent_id").is_none()
+            && !state.subagents.is_empty())
+    {
+        return;
+    }
+    let Some(caller) = hook.caller(state) else {
+        return;
+    };
+    let Some(turn) = state.usage.active.get_mut(thread) else {
+        return;
+    };
+    if turn.ended
+        || turn.source.socket()
+        || turn.session != caller.session
+        || turn.agent != caller.agent
+        || raw["turn_id"] != turn.turn
+    {
+        return;
+    }
+    let id = raw["request_id"].as_str().filter(|s| !s.trim().is_empty());
+    let Some(id) = id else {
+        incomplete(state, thread, at);
+        return;
+    };
+    let key = identity(&json!(["hook", turn.session, turn.agent, turn.turn, id]));
+    if turn.requests.contains(&key) {
+        return;
+    }
+    let Some(counts) = counters(&raw["token_usage"], Fields::Hook) else {
+        incomplete(state, thread, at);
+        return;
+    };
+    let missing = turn.incomplete_hook;
+    turn.source = Source::Hook;
+    turn.requests.insert(key.clone());
+    // The next socket snapshot includes these requests, so it cannot be
+    // compared with the last socket turn to infer missed observations.
+    state.usage.cursors.remove(thread);
+    let mut request = event(turn, at, &key);
+    if let Some(model) = raw["model"].as_str().filter(|s| !s.is_empty()) {
+        request["model"] = json!(model);
+    }
+    (request["tokens"], request["usageSource"]) = tokens(&counts, Account::Unknown);
+    if missing {
+        gap(state, thread, at);
+    }
+    state.keep(vec![request]);
+}
+
+fn incomplete(state: &mut State, thread: &str, at: &str) {
+    if let Some(turn) = state.usage.active.get_mut(thread) {
+        turn.incomplete_hook = true;
+        if turn.source == Source::Hook {
+            gap(state, thread, at);
+        }
+    }
 }
 
 fn event(turn: &Active, at: &str, id: &str) -> Value {
@@ -190,37 +335,56 @@ pub fn observe(state: &mut State, thread: &str, turn: &str, usage: &Value, at: &
     let Some(active) = state
         .usage
         .active
-        .get(thread)
-        .filter(|active| active.turn == turn)
+        .get_mut(thread)
+        .filter(|active| active.turn == turn && active.source != Source::Hook)
     else {
         return false;
     };
-    let (Some(last), Some(total)) = (counters(&usage["last"]), counters(&usage["total"])) else {
+    let (Some(last), Some(total)) = (
+        counters(&usage["last"], Fields::Socket),
+        counters(&usage["total"], Fields::Socket),
+    ) else {
         return false;
     };
+    if any_lower(&total, &last)
+        || total.input - total.cached < last.input - last.cached
+        || ["totalTokens", "reasoningOutputTokens"].iter().any(|key| {
+            usage["total"][key]
+                .as_u64()
+                .zip(usage["last"][key].as_u64())
+                .is_some_and(|(sum, latest)| sum < latest)
+        })
+    {
+        return false;
+    }
     let previous = state.usage.cursors.get(thread);
     if previous.is_some_and(|p| p.snapshot == total) {
         return true;
     }
-    let reset = previous.is_some_and(|p| was_reset(&total, &p.snapshot));
+    let reset = previous.is_some_and(|p| any_lower(&total, &p.snapshot));
     let generation = previous.map_or(0, |p| p.generation + u64::from(reset));
     let skipped = !reset && previous.is_some_and(|p| skips(&total, &p.snapshot, &last));
-    let id = identity(&json!([thread, turn, generation, total]));
+    let checkpoint = Cursor {
+        generation,
+        snapshot: total,
+    };
+    if zero(&last) {
+        // A context fill can reset the totals without reporting a request.
+        if reset || active.source.socket() {
+            state.usage.cursors.insert(thread.into(), checkpoint);
+        }
+        return true;
+    }
+    let late = matches!(active.source, Source::Recovering | Source::Waiting);
+    active.source = Source::Available;
+    let id = identity(&json!([thread, turn, generation, checkpoint.snapshot]));
     let mut request = event(active, at, &id);
     (request["tokens"], request["usageSource"]) = tokens(&last, Account::source(&usage["account"]));
-    if skipped {
+    if late || skipped {
         gap(state, thread, at);
     }
-    state.usage.cursors.insert(
-        thread.into(),
-        Cursor {
-            generation,
-            snapshot: total,
-        },
-    );
-    if !zero(&last) {
-        state.keep(vec![request]);
-    }
+    state.usage.cursors.insert(thread.into(), checkpoint);
+    state.keep(vec![request]);
     true
 }
 

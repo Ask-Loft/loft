@@ -17,13 +17,24 @@ export const DEFAULT_PORT = 7411
  * `notIp` holds each entry of `yardListen` that `loft yard serve --listen` refuses, which `listen`
  * leaves out, so that one typo does not keep the page server from starting.
  */
-export type Settings = { words: string[]; base: string; port: number; listen: string[]; notIp?: string[]; protocol?: number }
+export type Settings = { words: string[]; base: string; port: number; listen: string[]; notIp?: string[]; wildcards?: string[]; protocol?: number }
 
 function addressesOf(setting: unknown): string[] {
   return typeof setting === 'string' ? setting.split(/[\s,]+/).filter(address => address !== '') : []
 }
 
+function wildcard(text: string): boolean {
+  if (text === '0.0.0.0') return true
+  if (!text.includes(':') || !/^[0-9a-fA-F:.]+$/.test(text)) return false
+  try {
+    return ['[::]', '[::ffff:0:0]'].includes(new URL(`http://[${text}]/`).hostname)
+  } catch {
+    return false
+  }
+}
+
 export function isListenAddress(text: string): boolean {
+  if (wildcard(text)) return false
   if (/^\d{1,3}(\.\d{1,3}){3}$/.test(text)) {
     return text.split('.').every(part => Number(part) <= 255 && (part === '0' || !part.startsWith('0')))
   }
@@ -46,7 +57,8 @@ export function settingsOf(options: PluginOptions): Settings {
     base,
     port: Number.isInteger(port) && port > 0 && port < 65536 ? port : DEFAULT_PORT,
     listen: addresses.filter(isListenAddress),
-    notIp: addresses.filter(address => !isListenAddress(address)),
+    notIp: addresses.filter(address => !wildcard(address) && !isListenAddress(address)),
+    wildcards: addresses.filter(wildcard),
   }
 }
 

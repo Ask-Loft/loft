@@ -24,6 +24,7 @@ pub enum HookKind {
     PreToolUse,
     PostToolUse,
     PostCompact,
+    PostModelRequest,
     Stop,
     Interrupt,
     SubagentStop,
@@ -40,6 +41,7 @@ impl HookKind {
             "PreToolUse" => Self::PreToolUse,
             "PostToolUse" => Self::PostToolUse,
             "PostCompact" => Self::PostCompact,
+            "PostModelRequest" => Self::PostModelRequest,
             "Stop" => Self::Stop,
             "Interrupt" => Self::Interrupt,
             "SubagentStop" => Self::SubagentStop,
@@ -95,6 +97,13 @@ impl Hook {
             return Err("a hook names an invalid agent_id".to_owned());
         }
         let kind = HookKind::of(value["hook_event_name"].as_str().unwrap_or_default());
+        // An agent-scoped end can share its parent's session id. Normalize once
+        // so task releases, usage, notifications and the worker agree on its scope.
+        let kind = match (kind, value.get("agent_id")) {
+            (HookKind::SessionEnd, Some(_)) => HookKind::SubagentStop,
+            (HookKind::SubagentStop, None) => HookKind::Other,
+            _ => kind,
+        };
         Ok(Self(value, kind))
     }
 
@@ -227,8 +236,9 @@ pub fn events(
     state: &mut State,
     consulted: &serde_json::Map<String, Value>,
     spec: Option<bool>,
+    continued: bool,
 ) -> Result<Vec<Value>> {
-    let mut events = translated(hook, state, consulted, spec)?;
+    let mut events = translated(hook, state, consulted, spec, continued)?;
     for event in &mut events {
         describe(event, state);
     }
@@ -240,6 +250,7 @@ fn translated(
     state: &mut State,
     consulted: &serde_json::Map<String, Value>,
     spec: Option<bool>,
+    continued: bool,
 ) -> Result<Vec<Value>> {
     track(hook, state);
     let Some(caller) = hook.caller(state) else {
@@ -268,6 +279,7 @@ fn translated(
     }
     let kind = match hook.kind() {
         HookKind::UserPromptSubmit => "turn.start",
+        HookKind::Stop if continued => return Ok(events),
         HookKind::Stop | HookKind::Interrupt => "turn.end",
         HookKind::SubagentStart if caller.agent.is_some() => "subagent.start",
         HookKind::SubagentStop if caller.agent.is_some() => "subagent.end",

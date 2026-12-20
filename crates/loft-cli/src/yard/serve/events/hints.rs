@@ -27,7 +27,7 @@ pub(super) fn hear(home: &Home, events: &[Event]) {
     sessions.dedup();
     for session in sessions {
         // Liveness is a hint for take-up: a failed write of it loses no event.
-        let _ = crate::yard::page::sessions::heard(home, &session, at);
+        let _ = crate::yard::page::sessions::heard(home, &session, at, None);
     }
 }
 

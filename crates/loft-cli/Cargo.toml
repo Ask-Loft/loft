@@ -35,6 +35,7 @@ loftspec.workspace = true
 loftspec-store.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+toml_edit.workspace = true
 sha2.workspace = true
 tar.workspace = true
 tree-sitter.workspace = true
@@ -52,6 +53,9 @@ tungstenite.workspace = true
 
 [target.'cfg(unix)'.dependencies]
 socket2.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+winsafe.workspace = true
 
 [dev-dependencies]
 plant-fixture-cache = { path = "../plant-fixture-cache" }

@@ -185,3 +185,24 @@ fn scripted_snapshots_preserve_duplicates_resets_and_absent_optional_counters() 
         assert!(usage["last"].get("cacheWriteInputTokens").is_none());
     }
 }
+
+#[test]
+fn silent_hook_inspection_has_one_deadline_for_initialization_and_the_request() {
+    let peer = CodexAppServer::start(Scenario {
+        silent: true,
+        ..Scenario::default()
+    });
+    let timer = SystemClock::default();
+    assert!(Connection::hooks(peer.path(), Path::new("/work")).is_err());
+    // Allow time for scheduling on a loaded test host.
+    assert!(timer.elapsed() < Duration::from_millis(2300));
+}
+
+#[cfg(unix)]
+#[test]
+fn the_hook_inventory_refuses_a_directory_that_cannot_be_encoded_in_json() {
+    use std::{ffi::OsStr, os::unix::ffi::OsStrExt};
+    let server = server();
+    let dir = Path::new(OsStr::from_bytes(b"/bad-\xff"));
+    assert!(Connection::hooks(server.path(), dir).is_err());
+}

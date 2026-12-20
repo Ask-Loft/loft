@@ -26,34 +26,35 @@ what the agent does through the host's own tools.
 
 ## The page
 
-The plugin keeps one page server running for the machine, at <http://127.0.0.1:7411/>. Every
-session on the machine shares it, whatever its repository or worktree. A `loft yard` command run in a worktree adds that worktree to the page too, so a
-session that runs `loft` without the plugin's mod, such as one an agent host starts in a worktree
-of its own, is on the page. If the page says that it does not serve a worktree, run
-`loft yard serve --join --tree <worktree>` on the machine to add it.
+One independent page server serves each Yard home. It listens at <http://127.0.0.1:7411/>
+by default. It stays up during a long review, even after the last session exits. A worker
+checks it every five seconds and can recover a crash. With no worker, use `loft yard page`
+in the worktree to start it and print that branch's address.
 
-By default the page server listens on `127.0.0.1` alone, so only this machine opens the page. To
-open it from another device, such as a phone in your tailnet, name the addresses it listens on as
-well in the plugin's `yardListen` setting, such as your tailnet address, and open `http://<that
-address>:7411/` there; the setting takes effect when the next session starts. Anyone who reaches a
-named address can read every Yard Log the page serves and answer for you, an answer the agent takes
-as your word, so name a tailnet address rather than `0.0.0.0`, which opens the page on every
-network, a coffee shop's included. Run by hand, `loft yard serve --listen <address>` does the same,
-`--listen` given once for each address; it replaces a running page server of its version that
-listens on other addresses, and so does each Claude Code session whose `yardListen` is not empty
-when it starts, so keep `yardListen` and a page server you start by hand to the same addresses. A
-page server of a newer `loft` is never replaced, and a Claude Code session replaces one only within
-its first 30 seconds. A session whose `yardListen` is empty, such as a reviewer started with
-`claude -p --setting-sources project`, joins the running page server and never narrows it. Where no
-page server runs, the one the plugin or the Codex watch starts again listens where the last one
-listened, so a session started before you narrowed `yardListen` never opens the page wider again;
-those addresses hold across restarts until a session whose `yardListen` is not empty starts or you
-run `loft yard serve` with other ones, so emptying `yardListen` closes nothing by itself: run `loft
-yard serve` once without `--listen` to close the page to other devices. Name `0.0.0.0` for every
-address: `::` and `::ffff:0.0.0.0` are refused, since on Windows `::` would leave `127.0.0.1`
-unreached. `yardListen` needs a `loft` of the yard protocol 4 or later; with an older one the
-plugin says so once and the page opens on this machine alone. An address the machine does not have
-yet, such as a tailnet address before the VPN is up, is taken within seconds of appearing.
+- `loft yard start` starts or joins the server without a repository. Use `--port` to choose
+  a free port for a new server. The command checks the listener before returning.
+- `loft yard stop` closes live streams and pauses automatic starts. Run `loft yard start` to
+  resume. A fresh main session in a tree using Loft also resumes starts, including an
+  automated top-level run. A resume, plugin reload, new prompt or subagent does not.
+  Older binaries can ignore the pause. They can also issue a competing stop while Loft
+  cleans up its own request. If cleanup is interrupted, the older request can be lost.
+  Update all launchers and retry the stop if the page stays up.
+- `loft yard serve` runs in the foreground when it starts a server. Use `--background` to
+  detach, `--join` to preserve the listening addresses, or `--replace` for a deliberate
+  replacement. An upgrade requests a graceful shutdown. Loft never kills a process holding
+  a port. A failed health check alone cannot authorize a post to that port.
+
+Only loopback is enabled initially. To open the page from a phone, use a specific tailnet IP
+in Claude Code's `yardListen` setting or run `loft yard serve --listen <address>`. Anyone
+who can reach that address can read every served log and answer for you, even after all
+sessions end. Wildcards such as `0.0.0.0`, `::` and their mapped forms are refused for
+security reasons. Replace any saved wildcard by running `loft yard serve` without flags.
+
+Each specific address is remembered across restarts. An empty setting preserves the last
+selection. To return to loopback, clear the setting and run `loft yard serve` without flags.
+Only the first Claude Code beat within 30 seconds can change the addresses. Other sessions
+join the server already running. A specific address that appears later, for example when a
+VPN connects, becomes available within seconds.
 
 - **What waits on you** comes first, across every branch. Inside a branch's Yard Log it opens in
   a panel along the bottom, over a page that stays live, so you can read the log while you
@@ -66,6 +67,43 @@ yet, such as a tailnet address before the VPN is up, is taken within seconds of 
 - **A Gantt chart** of the sessions shows when each stage and task ran, including several agents
   working in one stage at once.
 - **Tokens** each stage took, by agent and by model, where the host reports them.
+
+## Diagnose a missing page
+
+Run `loft yard doctor` from the directory where you use Yard. It also works outside a
+repository. Use `--format json` for the same checks in scripts. The command reads the
+selected Yard home, checks the launcher and plugins, probes the server and looks for
+worker locks and recent heartbeats. It starts no service and changes no trust settings.
+Exit 1 indicates a confirmed fault. An idle worker, an intentional stop, unavailable
+evidence or a disabled hook alone is normal.
+
+- **Stopped** means someone paused automatic starts. Run `loft yard start` to resume.
+  A blocked launch may need that command in a terminal outside the agent host.
+- **Unknown** means doctor lacks evidence. If the agent cannot reach loopback, retry
+  in a terminal outside its sandbox. Doctor lists the last registered port separately
+  from the port a new start would use. Pass `--port PORT` to check a different start port.
+- **Occupied** means another listener is using the requested port. Pick a free port
+  with `loft yard start --port PORT`. For a stuck server, check the selected home and
+  recorded version before retrying. Never terminate a process based on its port alone.
+- **Review** means Codex listed an enabled Loft hook that needs attention. In Codex,
+  inspect the source and changes in `/hooks`, trust only the changes you intend and
+  start a new session. Check each plugin source separately after updates. Leave any
+  hook you deliberately disabled as it is.
+
+A skipped hook cannot report its own absence. Doctor asks an existing local Codex app
+server for the hook inventory without opening a thread. You can point it at that server
+with `--app-server-socket /absolute/path`. If it cannot get an answer within two seconds,
+approval is unknown. Check `/hooks` directly. A missing worker alone cannot explain why a
+hook did not run. Doctor checks the Yard home, known Loft plugin data directories and
+the current `PLUGIN_DATA` directory. A terminal may lack a worker’s custom location.
+
+Doctor checks Claude Code project settings and local [managed settings files](https://code.claude.com/docs/en/managed-settings).
+Check the effective policy in Claude Code if your organization also manages settings
+remotely. Verify a custom `loftCommand` separately. Doctor never runs that setting.
+
+After recovery, run `loft yard page` again in the original worktree and use the address
+it prints. A pending question keeps its original submission. Reconnect to it instead of
+sending a duplicate. The page can work even while automatic notifications are unavailable.
 
 ## Answering
 
@@ -150,7 +188,7 @@ The plugin and `loft` should be the same version: the setup report that `loft in
 `loft skill install` end with says whether the `loft` Codex's hooks find on the path is.
 
 The plugin's hooks run `loft yard codex hook`, and a background `loft yard codex watch` that
-Codex owns. It sends a heartbeat every five seconds, restarts the page server if it stops and
+Codex owns. It sends a heartbeat every five seconds, recovers a crashed server and
 keeps at most 1,000 queued events. A watch lasts at most 24 hours, and later activity starts
 another. Codex gives the plugin no setting, so a page server the watch starts listens where the
 last one listened, on `127.0.0.1` alone where none did; to open the page on another device, start
@@ -159,13 +197,19 @@ Code session whose `yardListen` names other addresses starts; run `loft yard ser
 `--listen` to close it again. This works in local Codex sessions only, not with cloud
 orchestration.
 
-Two things need a Codex app server already running on the machine, which the watch reaches over
-its Unix-domain socket, `$CODEX_HOME/app-server-control/app-server-control.sock` (`~/.codex`
-where `CODEX_HOME` is not set); the watch starts no Codex process and changes no setting:
+The watch looks for an existing Codex app server at
+`$CODEX_HOME/app-server-control/app-server-control.sock` (under `~/.codex` by default).
+It starts no Codex process and changes no setting.
 
-- **Token usage.** The watch observes the tokens of each request of an identified turn: fresh
-  input, cached input and output. Without the app server, or across a gap in observing it,
-  usage stays unavailable or partial; reconnecting imports no earlier totals.
+- **Token usage.** Yard uses the first source that reports valid request counts for each
+  caller and turn. In T3, the socket can subscribe to a conversation without seeing its
+  current turn. The `PostModelRequest` hook can still supply counts for that turn. Each
+  completed request needs a `request_id` and valid counters. A repeated ID counts once.
+  Older versions without IDs need the socket for counts. If the socket starts reporting
+  after a connection failure, Yard marks the missed interval as a gap. A guard that keeps
+  a turn open also keeps its source and request IDs. Yard never imports earlier totals.
+  After a plugin update, inspect the changed commands in Codex `/hooks`, approve only the ones
+  you trust and start a fresh session. The hook cannot wake a waiting agent.
 - **Decision notifications.** Once every question, approval and plan of a submission is
   answered on the page, the watch tells the session's loaded thread, so the agent may end its
   turn after asking and go on when you decide. The session's context tells the agent whether
@@ -174,8 +218,7 @@ where `CODEX_HOME` is not set); the watch starts no Codex process and changes no
 
 Codex offers a plugin no command of its own, so the skill `$loft:yard-page` stands in for
 `/yard-pane`: the agent runs `loft yard page` and gives you the Yard page's address at the
-session's branch. Where the page server is not running, or runs but does not serve the
-worktree yet, it says so instead, and the agent starts nothing.
+session's branch. A deliberate stop leaves the page unavailable until you resume it.
 
 `loft yard codex watch --app-server-socket ABSOLUTE_PATH` observes another local socket. The
 plugin's hooks use the default; to use another, change the `watch` commands in the installed
@@ -185,8 +228,7 @@ The Codex adapter differs from Claude Code's:
 
 - Codex's own dialogs are not synchronized with the page.
 - A successful `update_plan` mirrors its steps as tasks of the agent's working stage.
-- Native hooks carry no token counters, so usage comes only from the app server, and tool
-  activity whose subagent is ambiguous is left out.
+- Yard leaves out activity whose agent is ambiguous.
 - No transcript is parsed.
 
 Each host's sessions are kept apart, so Claude Code and Codex can share a branch without sharing

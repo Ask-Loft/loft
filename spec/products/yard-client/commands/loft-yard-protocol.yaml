@@ -21,9 +21,13 @@ requirements:
       - key: 01a1c338-7d63-7408-bf96-f0973952951f
         name: "Protocol 3 and every later protocol let an adapter descriptor declare `consults` and a tool call carry the classes of what it consults."
       - key: 01a1f074-174c-750c-b689-edae6ba14580
-        name: "The report gives protocol 4, under which `loft yard serve` takes `--listen` and `--join`."
+        name: "Under protocol 4 and later, `loft yard serve` takes `--listen` and `--join`."
       - key: 01a177f9-f61a-77e3-89ef-0d0bfe35cd61
-        name: "The Claude adapter accepts protocols 1, 2, 3 and 4."
+        name: "The Claude adapter accepts protocols 1 through 5."
+      - key: 01a286de-a1e3-7298-b17a-cdfefdc0cec5
+        name: "The report gives protocol 5, which supports `loft yard serve --background`."
+      - key: 01a286de-a1e3-7298-b17a-cdffcd01367f
+        name: "The mod uses `--background` with protocol 5 and retains the foreground invocation for older protocols."
       - key: 01a1646f-546d-7042-befd-ea43c0bb2e34
         name: "The report gives `loft`'s own version."
       - key: 01a1646f-546d-7042-befd-ea440b264795

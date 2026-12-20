@@ -4,7 +4,7 @@ name: "Serve the page"
 body: |
   `loft yard serve` runs the page server: it serves the page's files, which `loft` holds within itself, answers the page's reads, takes the person's answers and decisions and the mod's events, and tells open pages of each change.
 
-  By default the page server listens on the loopback interface alone, so that only programs on the machine reach it. A person who opens the page from another device, such as a phone in their tailnet, names the addresses it listens on as well, such as the machine's tailnet address, or `0.0.0.0` for every network the machine is on; in Claude Code that is the Loft plugin's `yardListen` setting. Anyone who reaches a named address can read the page and answer for the person, and a program on that network sets `Host` and `Origin` as it likes, so a public network, such as a coffee shop's, is better left unnamed. Codex gives the plugin no setting, so a page server that Codex starts listens where the last page server listened, on the loopback interface alone where none did. A `loft yard serve --join` that finds no page server running listens where the last page server listened, never on addresses of its own, so that a session started before the person narrowed the setting never opens the page wider again.
+  By default the page server listens on the loopback interface alone, so that only programs on the machine reach it. A person who opens the page from another device, such as a phone in their tailnet, names the addresses it listens on as well, such as the machine's tailnet address. In Claude Code that is the Loft plugin's `yardListen` setting. Anyone who reaches a named address can read the page and answer for the person, and a program on that network sets `Host` and `Origin` as it likes, so a public network, such as a coffee shop's, is better left unnamed. Codex gives the plugin no setting, so a page server that Codex starts listens where the last page server listened, on the loopback interface alone where none did. A `loft yard serve --join` that finds no page server running listens where the last page server listened, never on addresses of its own, so that a session started before the person narrowed the setting never opens the page wider again.
 
   The page server always listens on the loopback interface, where the mod reaches it. A request that would change Yard Log, register a tree or record an event is taken only from a page that the page server served, at whichever of its addresses the page was opened, so that another web page open in the same browser cannot answer for the person. The mod's requests carry the control token kept in `~/.yard/token` instead. A request that only reads, as the browser's own request for the page, needs neither.
 tags:
@@ -18,14 +18,14 @@ requirements:
     statement:
       form: ubiquitous
       system: "`loft yard serve`"
-      shall: "listen on the loopback interface, and on each address that `--listen` names, at the port that `--port` names, 7411 by default."
+      shall: "listen on the loopback interface, and on each specific IP address that `--listen` names, at the port that `--port` names, 7411 by default."
     criteria:
       - key: 01a1646f-546d-7042-befd-eb83315a9b4a
         name: "The page server serves its page at `http://127.0.0.1:<port>/`."
       - key: 01a1eeea-3ba6-7330-8a73-2eb6cf9d9691
         name: "Without `--listen`, a connection to an address of the machine other than `127.0.0.1` is not accepted."
       - key: 01a1eeea-3ba6-7330-8a73-2eb722598f6f
-        name: "With `--listen 0.0.0.0`, the page opens from another machine at any address of this machine."
+        name: "With a specific non-loopback `--listen` address, the page opens from another machine at that address."
       - key: 01a1eeea-3ba6-7330-8a73-2eb8f1f19fbb
         name: "`--listen` may be given more than once, and the page server listens on each address it names."
       - key: 01a1eeea-3ba6-7330-8a73-2eb932a7ea3c
@@ -42,13 +42,13 @@ requirements:
       shall: "replace that page server."
     criteria:
       - key: 01a1f03b-b433-747a-bd8e-3d435944acf4
-        name: "A `loft yard serve` without `--listen` replaces a page server started with `--listen 0.0.0.0`."
+        name: "A `loft yard serve` without `--listen` replaces a page server that listens on a specific non-loopback address."
       - key: 01a1f03b-b433-747a-bd8e-3d441b505aff
-        name: "A `loft yard serve` that names the running page server's addresses, in any order, exits 0 and starts none."
+        name: "A `loft yard serve` that names the healthy page server's addresses, in any order, exits 0 and starts none."
       - key: 01a1f03b-b433-747a-bd8e-3d4536d42ec3
         name: "A page server of a newer version is not replaced, whatever addresses it listens on."
       - key: 01a1f069-3ebd-70c3-9e39-9698940f41a3
-        name: "With `--join`, a `loft yard serve` that finds a running page server of its own version exits 0 and starts none, whatever addresses that page server listens on."
+        name: "With `--join`, a `loft yard serve` that finds a healthy page server of its own version exits 0 and starts none, whatever addresses that page server listens on."
       - key: 01a1f2ba-ae5b-7356-b8f4-04521641f082
         name: "Where another page server takes the lock while `loft yard serve` waits for the one it asked to stop, it asks that page server to stop as well, unless it is one to leave serving."
       - key: 01a1f2ba-ae5b-7356-b8f4-0453897e157d
@@ -58,18 +58,18 @@ requirements:
   - key: 01a1f41d-c030-764d-a122-1adee0f09a97
     statement:
       form: event_driven
-      when: "`loft yard serve --join` starts a page server, where none runs or in place of one of an older version"
+      when: "`loft yard serve --join` starts a page server with a valid saved address selection"
       system: "`loft yard serve`"
       shall: "listen on the loopback interface and on the addresses of the last page server that served, as `~/.yard/server.json` records them, in place of those that `--listen` names."
     criteria:
       - key: 01a1f41d-c030-764d-a122-1adf4c0b8ac3
-        name: "A `loft yard serve --join --listen 0.0.0.0`, after a page server that listened on the loopback interface alone has exited, listens on the loopback interface alone."
+        name: "A `loft yard serve --join --listen 192.0.2.1`, after a page server that listened on the loopback interface alone has exited, listens on the loopback interface alone."
       - key: 01a1f41d-c030-764d-a122-1ae0e3f6b3eb
-        name: "A `loft yard serve --join`, after a page server started with `--listen 0.0.0.0` has exited, listens on every address."
+        name: "A `loft yard serve --join` after a server with a specific non-loopback address restores that address."
       - key: 01a1f41d-c030-764d-a122-1ae168cbe365
         name: "Where `~/.yard/server.json` records no addresses, or there is no `~/.yard/server.json`, a `loft yard serve --join` that finds no page server running listens on the loopback interface alone."
       - key: 01a1f457-73e6-775d-a421-cefcaf691e13
-        name: "A `loft yard serve --join --listen 0.0.0.0` that replaces a page server of an older version listens on the addresses `~/.yard/server.json` last recorded, not on every address."
+        name: "A `loft yard serve --join --listen 192.0.2.1` replacing an older server uses only the last recorded specific addresses."
   - key: 01a1eeea-3ba6-7330-8a73-2eba945eb028
     statement:
       form: unwanted
@@ -86,13 +86,17 @@ requirements:
   - key: 01a1eeea-3ba6-7330-8a73-2ebe9edde96c
     statement:
       form: unwanted
-      if: "`--listen` names something other than an IP address, or an IPv6 address that names every address, in any of its forms, such as `::` or `::ffff:0.0.0.0`"
+      if: "`--listen` names an invalid IP address or a wildcard address"
       system: "`loft yard serve`"
       shall: "exit 2 and name it."
-    body: "A socket on every IPv6 address takes no IPv4 connection on Windows, so `::` would leave `127.0.0.1` unreached, and `::ffff:0.0.0.0` names every IPv4 address a second way; `0.0.0.0` names every address."
+    body: "A wildcard would expose every registered tree to networks the machine joins after the session ends."
     criteria:
       - key: 01a1f41d-c030-764d-a122-1ae25c45f654
-        name: "`::`, `::0`, `0:0:0:0:0:0:0:0` and `::ffff:0.0.0.0` are each refused, and the error names `0.0.0.0` as the address for every address."
+        name: "The error for `0.0.0.0`, `::`, expanded IPv6 unspecified addresses and IPv4-mapped wildcard forms includes the exact phrase `for security reasons`."
+      - key: 01a286f5-dddc-7592-a3bb-7e1c0ea9f966
+        name: "A wildcard invalidates the entire invocation even alongside a specific address or `--join`, `--replace` or `--background`."
+      - key: 01a286f5-dddc-7592-a3bb-7e1da60d1cce
+        name: "The refusal leaves a running server and its saved addresses unchanged."
       - key: 01a1eeea-3ba6-7330-8a73-2ebf11eba3c7
         name: "No page server is started."
   - key: 01a1646f-546d-7042-befd-eb860dc2fc11
@@ -157,3 +161,76 @@ requirements:
     criteria:
       - key: 01a1646f-546d-7042-befd-eb9374d7cd55
         name: "The error says that the port is held by another program."
+  - key: 01a286de-a1e3-7298-b17a-ce319511a089
+    statement:
+      form: optional
+      where: "`--background` is given"
+      system: "`loft yard serve`"
+      shall: "start or join a page server independent of the calling process and return once its health is confirmed."
+    criteria:
+      - key: 01a286de-a1e3-7298-b17a-ce32ab19549c
+        name: "On each supported platform the server survives closure of the caller's streams and termination of the caller's process group."
+      - key: 01a286f5-dddc-7592-a3bb-7e1e05a02edb
+        name: "A host restriction that prevents independent launch, including a Windows job that forbids detachment, produces a failure with instructions to start Yard outside the host."
+      - key: 01a286f5-dddc-7592-a3bb-7e1fcbe389b6
+        name: "A new server cannot report readiness until it holds the lock and successfully writes its registration in the selected home."
+      - key: 01a286de-a1e3-7298-b17a-ce338455a069
+        name: "Competing starts from Claude Code, Codex and the command line converge on one server holding the home's lock."
+      - key: 01a286de-a1e3-7298-b17a-ce34bd870709
+        name: "The server stays available with no workers, sessions or connected browsers until stopped, replaced or shut down by the operating system."
+      - key: 01a286de-a1e3-7298-b17a-ce3563d73382
+        name: "A server started by a person remains available when the last session using it ends."
+      - key: 01a286de-a1e3-7298-b17a-ce36754a4718
+        name: "The command respects a deliberate stop during automatic recovery."
+      - key: 01a286de-a1e3-7298-b17a-ce3783eab615
+        name: "Without `--background`, a command that acquires the server lock continues to serve in the foreground."
+  - key: 01a286f5-dddc-7592-a3bb-7e20cf713b66
+    statement:
+      form: unwanted
+      if: "a start would use a wildcard from the plugin's `yardListen` setting or from saved listening addresses"
+      system: "Yard Client"
+      shall: "refuse the start before binding a port or asking a running server to stop."
+    criteria:
+      - key: 01a286f5-dddc-7592-a3bb-7e217594e240
+        name: "A wildcard in `yardListen` blocks the whole start even alongside a specific address."
+      - key: 01a286f5-dddc-7592-a3bb-7e22ff82b505
+        name: "The mod names the setting and the wildcard once with the phrase `for security reasons`."
+      - key: 01a286f5-dddc-7592-a3bb-7e237640f4d4
+        name: "A wildcard saved by an earlier release blocks automatic recovery, `--join`, `start` and page startup with the phrase `for security reasons`."
+      - key: 01a286f5-dddc-7592-a3bb-7e2423d57599
+        name: "The refusal explains how to replace the wildcard with a specific address or select loopback alone."
+      - key: 01a286f5-dddc-7592-a3bb-7e25c6045f87
+        name: "An explicit foreground serve without `--join` can replace the saved wildcard with a valid selection."
+  - key: 01a286f5-dddd-7004-9c2f-6682adb4065b
+    statement:
+      form: event_driven
+      when: "a valid `loft yard serve` invocation selects the server to use"
+      system: "`loft yard serve`"
+      shall: "resolve the stop state, registration, version and listening addresses in that order within 10 seconds."
+    criteria:
+      - key: 01a286f5-dddd-7004-9c2f-66831f9782d3
+        name: "A paused automatic start exits 0 with outcome `stopped`, no address and no startup warning."
+      - key: 01a286f5-dddd-7004-9c2f-6684a3f44d96
+        name: "The result schema is `loft-yard-serve/2`."
+      - key: 01a286f5-dddd-7004-9c2f-66857d95c3fb
+        name: "A free server lock permits startup despite a stale registration."
+      - key: 01a286f5-dddd-7004-9c2f-66860cda4573
+        name: "A held lock without a published port means startup is pending until a port appears, the lock becomes free or the deadline expires."
+      - key: 01a286f5-dddd-7004-9c2f-66870e1768bc
+        name: "A pending start receives no replacement request on account of a missing port."
+      - key: 01a286f5-dddd-7004-9c2f-668801f3bf93
+        name: "An older server follows the existing graceful upgrade procedure even if it cannot answer a probe."
+      - key: 01a286f5-dddd-7004-9c2f-6689d71d850e
+        name: "A healthy server of the same version follows the existing address and join rules."
+      - key: 01a286f5-dddd-7004-9c2f-668a8cb8bc9a
+        name: "An unresponsive server of the same version follows the bounded recovery procedure."
+      - key: 01a286f5-dddd-7004-9c2f-668b73d14a42
+        name: "A newer server is joined if healthy or reported as unavailable if unhealthy, except on explicit replacement."
+      - key: 01a286f5-dddd-7004-9c2f-668c1080bc14
+        name: "Background mode honors the same `--listen`, `--join` and `--replace` rules as foreground mode."
+      - key: 01a286f5-dddd-7004-9c2f-668d3acaf190
+        name: "An explicit `--replace` requests graceful replacement regardless of version without bypassing a deliberate stop for an adapter."
+      - key: 01a286f5-dddd-7004-9c2f-668e142611eb
+        name: "A successful background start or join reports `running` and exits 0."
+      - key: 01a286f5-dddd-7004-9c2f-668f90063535
+        name: "Failure to start, join or replace exits 1 with outcome `error`."

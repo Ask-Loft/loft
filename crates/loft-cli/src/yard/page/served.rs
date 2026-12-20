@@ -41,10 +41,14 @@ pub struct Registered {
 
 /// Adds the worktree that holds `dir` to the trees served, once; drops the trees that no longer
 /// exist; gives its top, by its real path and as `dir` spells it.
-pub fn register(home: &Home, dir: &Path) -> Result<Registered, Failure> {
+pub fn register(
+    home: &Home,
+    dir: &Path,
+    deadline: Option<std::time::Duration>,
+) -> Result<Registered, Failure> {
     let real = dir.canonicalize().unwrap_or_else(|_| dir.to_owned());
     let tree = YardGit::default().top_level(&real)?;
-    add(home, &tree)?;
+    add_before(home, &tree, deadline)?;
     // A link within the worktree that bears the name of what it links to would end the spelling
     // with the same names, so the spelling counts only where it leads to the top itself.
     let spelled = spelled_top(dir, &real, &tree)
@@ -70,6 +74,14 @@ fn spelled_top(dir: &Path, real: &Path, tree: &Path) -> Option<PathBuf> {
 /// leaves out meanwhile. A tree already listed writes nothing and takes no lock, so a run that
 /// may not write the home, as in a sandbox, still finds it served.
 pub fn add(home: &Home, tree: &Path) -> Result<(), Failure> {
+    add_before(home, tree, None)
+}
+
+fn add_before(
+    home: &Home,
+    tree: &Path,
+    deadline: Option<std::time::Duration>,
+) -> Result<(), Failure> {
     let shown = tree.display().to_string();
     if Registry::read(home.read(HomeFile::Trees)?.as_deref())
         .trees
@@ -77,7 +89,7 @@ pub fn add(home: &Home, tree: &Path) -> Result<(), Failure> {
     {
         return Ok(());
     }
-    home.update(HomeFile::Trees, |bytes| {
+    home_json::update(home, HomeFile::Trees, deadline, |bytes| {
         let mut registry = Registry::read(bytes.as_deref());
         let before = registry.bytes();
         registry.trees.retain(|tree| Path::new(tree).is_dir());

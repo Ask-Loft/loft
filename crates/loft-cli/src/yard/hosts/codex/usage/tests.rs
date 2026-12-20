@@ -6,7 +6,7 @@ use crate::yard::hosts::codex::translate::Hook;
 
 fn state() -> State {
     let mut state = State::default();
-    native(&Hook::read(json!({"hook_event_name":"UserPromptSubmit","session_id":"thread","turn_id":"turn","cwd":"/tree","model":"model"})).unwrap(), &mut state);
+    native(&Hook::read(json!({"hook_event_name":"UserPromptSubmit","session_id":"thread","turn_id":"turn","cwd":std::env::temp_dir(),"model":"model"})).unwrap(), &mut state,"now");
     state
 }
 fn usage(input: u64, cached: u64, output: u64) -> Value {
@@ -225,4 +225,240 @@ fn the_rule_keeps_a_positive_cache_write_of_an_event_and_leaves_other_kinds_alon
     let mut compaction = queued(Some("chatgpt"), 0);
     compaction["kind"] = json!("compaction");
     assert!(super::classify_event(&mut compaction));
+}
+
+fn request() -> Value {
+    json!({"session_id":"thread","thread_id":"thread","turn_id":"turn","cwd":std::env::temp_dir(),
+        "hook_event_name":"PostModelRequest","status":"completed","request_id":"one",
+        "token_usage":{"input_tokens":100,"cached_input_tokens":30,"cache_write_input_tokens":0,"output_tokens":5}})
+}
+
+fn report(state: &mut State, value: &Value) {
+    native(&Hook::read(value.clone()).unwrap(), state, "now");
+}
+
+#[test]
+fn a_completed_hook_without_identifiable_usage_records_a_single_gap() {
+    for (field, value) in [
+        ("request_id", Value::Null),
+        ("request_id", json!("  ")),
+        ("token_usage", Value::Null),
+        (
+            "token_usage",
+            json!({"input_tokens":2,"cached_input_tokens":3,"output_tokens":1}),
+        ),
+        (
+            "token_usage",
+            json!({"input_tokens":2,"cached_input_tokens":0,"output_tokens":-1}),
+        ),
+    ] {
+        let mut state = state();
+        let mut input = request();
+        input[field] = value;
+        report(&mut state, &input);
+        report(&mut state, &input);
+        assert_eq!(state.events, [] as [Value; 0]);
+        let mut socket = state.clone();
+        observe(&mut socket, "thread", "turn", &usage(99, 2, 1), "now");
+        report(&mut socket, &request());
+        assert_eq!(socket.events.len(), 1);
+        assert_eq!(socket.events[0]["tokens"]["input"], 97);
+        report(&mut state, &request());
+        assert_eq!(state.events.len(), 2);
+        assert!(state.events[0].get("tokens").is_none());
+    }
+}
+
+#[test]
+fn only_the_matching_active_caller_and_successful_retry_can_supply_hook_usage() {
+    let mut state = state();
+    for (field, value) in [
+        ("session_id", "other"),
+        ("turn_id", "other"),
+        ("thread_id", "other"),
+        ("agent_id", "other"),
+        ("status", "failed"),
+        ("status", "cancelled"),
+    ] {
+        let mut input = request();
+        input[field] = json!(value);
+        report(&mut state, &input);
+    }
+    state.subagents.insert("child".into(), "reviewer".into());
+    let mut ambiguous = request();
+    ambiguous.as_object_mut().unwrap().remove("thread_id");
+    report(&mut state, &ambiguous);
+    assert_eq!(state.events, [] as [Value; 0]);
+    state.subagents.clear();
+    report(&mut state, &request());
+    assert_eq!(state.events.len(), 1);
+    assert_eq!(
+        state.events[0]["usageSource"],
+        json!({"account":"unknown","reported":{"cacheWrite":0}})
+    );
+    assert!(state.events[0]["tokens"].get("cacheWrite").is_none());
+    state.usage.active.get_mut("thread").unwrap().ended = true;
+    let mut late = request();
+    late["request_id"] = json!("late");
+    report(&mut state, &late);
+    assert_eq!(state.events.len(), 1);
+}
+
+#[test]
+fn a_repeated_snapshot_and_context_fill_cannot_choose_the_socket() {
+    let mut state = state();
+    let first = usage(99, 2, 1);
+    observe(&mut state, "thread", "turn", &first, "now");
+    let mut next = request();
+    next["hook_event_name"] = json!("UserPromptSubmit");
+    next["turn_id"] = json!("two");
+    report(&mut state, &next);
+    observe(&mut state, "thread", "two", &first, "retry");
+    observe(&mut state, "thread", "two", &usage(0, 0, 0), "fill");
+    let mut hook = request();
+    hook["turn_id"] = json!("two");
+    report(&mut state, &hook);
+    observe(&mut state, "thread", "two", &usage(110, 3, 5), "late");
+    assert_eq!(state.events.len(), 2);
+    assert_eq!(state.events[1]["tokens"]["input"], 70);
+}
+
+#[test]
+fn the_socket_resumes_after_a_hook_turn_without_inventing_a_gap() {
+    let mut state = state();
+    state.usage.active.get_mut("thread").unwrap().source = super::Source::Available;
+    observe(&mut state, "thread", "turn", &usage(100, 30, 5), "now");
+    let mut next = request();
+    next["hook_event_name"] = json!("UserPromptSubmit");
+    next["turn_id"] = json!("two");
+    report(&mut state, &next);
+    let mut native = request();
+    native["turn_id"] = json!("two");
+    report(&mut state, &native);
+    next["turn_id"] = json!("three");
+    report(&mut state, &next);
+    let mut last = usage(100, 30, 5);
+    last["total"] = usage(300, 90, 15)["total"].clone();
+    assert!(observe(&mut state, "thread", "three", &last, "now"));
+    assert_eq!(state.events.len(), 3);
+    assert!(state.events.iter().all(|e| e["tokens"]["input"] == 70));
+}
+
+#[test]
+fn the_same_hook_request_keeps_its_identity_across_delivery_and_apart_from_socket_events() {
+    let mut first = state();
+    report(&mut first, &request());
+    let id = first.events.pop().unwrap()["eventId"].clone();
+    assert!(id.is_string());
+    let mut restored: State = serde_json::from_slice(&serde_json::to_vec(&first).unwrap()).unwrap();
+    report(&mut restored, &request());
+    assert_eq!(restored.events, [] as [Value; 0]);
+    let mut independent = state();
+    report(&mut independent, &request());
+    assert_eq!(independent.events[0]["eventId"], id);
+    let mut socket = state();
+    observe(&mut socket, "thread", "turn", &usage(100, 30, 5), "now");
+    assert_ne!(socket.events[0]["eventId"], id);
+}
+
+#[test]
+fn an_unidentified_subagent_end_does_not_close_the_parent_usage_source() {
+    let mut state = state();
+    report(&mut state, &request());
+    let mut end = request();
+    end["hook_event_name"] = json!("SubagentStop");
+    end.as_object_mut().unwrap().remove("turn_id");
+    end.as_object_mut().unwrap().remove("thread_id");
+    report(&mut state, &end);
+    let mut second = request();
+    second["request_id"] = json!("two");
+    report(&mut state, &second);
+    assert_eq!(state.events.len(), 2);
+}
+
+#[test]
+fn a_contradictory_prompt_thread_cannot_authorize_a_request() {
+    let mut state = State::default();
+    let mut prompt = request();
+    prompt["hook_event_name"] = json!("UserPromptSubmit");
+    prompt["thread_id"] = json!("different");
+    report(&mut state, &prompt);
+    report(&mut state, &request());
+    assert_eq!(state.events, [] as [Value; 0]);
+}
+
+#[test]
+fn a_subagent_end_closes_only_the_identified_turn() {
+    let mut state = state();
+    let mut prompt = request();
+    prompt["hook_event_name"] = json!("UserPromptSubmit");
+    prompt["agent_type"] = json!("reviewer");
+    for id in ["child", "sibling"] {
+        prompt["agent_id"] = json!(id);
+        prompt["thread_id"] = json!(id);
+        report(&mut state, &prompt);
+    }
+    prompt["hook_event_name"] = json!("SubagentStop");
+    report(&mut state, &prompt);
+    assert!(state.usage.active["sibling"].ended);
+    assert!(!state.usage.active["child"].ended);
+    assert!(!state.usage.active["thread"].ended);
+    prompt["hook_event_name"] = json!("SessionEnd");
+    prompt.as_object_mut().unwrap().remove("agent_id");
+    report(&mut state, &prompt);
+    assert_eq!(state.events.len(), 3);
+    assert!(state.usage.active.is_empty());
+}
+
+#[test]
+fn session_end_preserves_an_uncovered_turn_without_a_worker_tick() {
+    let mut state = state();
+    state.usage.active.get_mut("thread").unwrap().source = super::Source::Waiting;
+    let mut end = request();
+    end["hook_event_name"] = json!("SessionEnd");
+    report(&mut state, &end);
+    assert_eq!(state.events.len(), 1);
+    assert!(state.events[0].get("tokens").is_none());
+}
+
+#[test]
+fn a_context_reset_between_turns_allows_the_same_request_counts_again() {
+    let mut state = state();
+    let first = usage(100, 30, 5);
+    observe(&mut state, "thread", "turn", &first, "one");
+    let mut next = request();
+    next["hook_event_name"] = json!("UserPromptSubmit");
+    next["turn_id"] = json!("two");
+    report(&mut state, &next);
+    observe(&mut state, "thread", "two", &usage(0, 0, 0), "reset");
+    assert!(state.usage.active["thread"].source.unselected());
+    observe(&mut state, "thread", "two", &first, "two");
+    assert_eq!(state.events.len(), 2);
+    assert_eq!(state.usage.cursors["thread"].generation, 1);
+}
+
+#[test]
+fn a_snapshot_smaller_than_its_request_leaves_the_hook_eligible() {
+    for (field, value) in [
+        ("inputTokens", 90),
+        ("cachedInputTokens", 20),
+        ("cachedInputTokens", 60),
+        ("outputTokens", 2),
+        ("cacheWriteInputTokens", 1),
+        ("reasoningOutputTokens", 1),
+        ("totalTokens", 90),
+    ] {
+        let mut state = state();
+        let mut impossible = usage(100, 30, 5);
+        impossible["last"]["cacheWriteInputTokens"] = json!(2);
+        impossible["total"][field] = json!(value);
+        assert!(
+            !observe(&mut state, "thread", "turn", &impossible, "bad"),
+            "{field}"
+        );
+        report(&mut state, &request());
+        assert_eq!(state.events.len(), 1);
+        assert_eq!(state.events[0]["tokens"]["input"], 70);
+        assert!(!state.usage.cursors.contains_key("thread"));
+    }
 }

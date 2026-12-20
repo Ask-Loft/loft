@@ -1,4 +1,4 @@
-//! Accounting-only port to an already running local Codex app server.
+//! Local port for hook inspection, accounting and delivery to an already running local Codex app server.
 
 use std::path::{Path, PathBuf};
 

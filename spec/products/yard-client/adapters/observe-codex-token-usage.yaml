@@ -2,11 +2,11 @@ key: 01a17989-a8b9-74b1-9049-07424c7b1496
 slug: observe-codex-token-usage
 name: "Observe Codex token usage"
 body: |
-  The existing Codex Yard worker observes live usage from an already running local Codex app server over its Unix-domain WebSocket. Native hooks remain the source of caller identifiers, turn identifiers and activity. This observation is available on platforms with Unix-domain sockets; ordinary hook activity continues without it on other platforms or when no reachable server serves the thread.
+  The Codex Yard worker tries to observe live usage from an already running local Codex app server over its Unix-domain WebSocket. Some hosts, including T3, run their own Codex app server over standard input and output. A local daemon may accept a subscription to a copy of the thread without seeing its current turn. Codex can also supply usage directly through PostModelRequest. Native hooks identify the caller and turn in both cases.
 
   The observer uses the daemon socket under CODEX_HOME, or ~/.codex when CODEX_HOME is absent. An explicit --app-server-socket path selects another local socket for the watch command. It initializes a client, checks loaded threads, reads the account type without requesting a token refresh, subscribes with thread/resume and excludeTurns, and unsubscribes when observation ends. It supplies no configuration or collaboration-mode overrides and sends no model input. Native mode, permissions and hook trust stay authoritative.
 
-  A thread/tokenUsage/updated notification supplies the latest request's last counters and cumulative total counters. Only the latest request is charged. Cumulative counters identify repeated observations and resets; neither cumulative totals nor modelContextWindow are treated as new requests. A reconnect has no historical usage import. Observation gaps remain partial coverage rather than guessed token amounts or attribution.
+  A thread/tokenUsage/updated notification supplies the latest request's last counters and cumulative total counters. Only the latest request is charged. Cumulative counters identify repeated observations and resets. PostModelRequest supplies token_usage for one attempt and, on supported versions, a request_id. Neither source imports past usage. Live usage through a hook gives the worker no channel for decision notifications.
 realizes:
   - 01a1787c-f7fc-7749-a978-1a96e6c41c4a
 mentions:
@@ -15,7 +15,7 @@ requirements:
   - key: 01a17989-a8b9-74b1-9049-07439ecff09a
     statement:
       form: state_driven
-      while: "an identified native Codex turn is active"
+      while: "an identified native Codex turn is active without a chosen hook source"
       system: "the Codex Yard adapter"
       shall: "observe its already running local app server through a bounded session-scoped connection."
     criteria:
@@ -41,6 +41,74 @@ requirements:
         name: "Observation disconnects after its turn completes, is interrupted or ends, rather than retaining an idle thread subscription."
       - key: 01a17989-a8b9-74b1-9049-074d13614c42
         name: "Worker termination releases its app-server connection."
+  - key: 01a2898c-2e26-7707-905d-abc918de25a0
+    statement:
+      form: state_driven
+      while: "an identified native Codex turn is active"
+      system: "the Codex Yard adapter"
+      shall: "count requests only from the first source to report valid usage for that caller and turn."
+    criteria:
+      - key: 01a2898c-2e26-7707-905d-abcaff9b1d09
+        name: "The socket wins an undecided turn on its first matching notification with valid latest-request counters and a new valid cumulative snapshot."
+      - key: 01a289a8-d3fa-7725-9c6f-cccb91f07414
+        name: "A subscription, a repeated snapshot and a context-fill notification without request usage each leave the source undecided."
+      - key: 01a2898c-2e26-7707-905d-abcb3f7f34be
+        name: "The first valid completed request from PostModelRequest selects the hook if the turn has no source yet, even if the socket is subscribed."
+      - key: 01a2898c-2e26-7707-905d-abcc69799321
+        name: "Concurrent hook and socket observations settle the choice under the session lock before either queues a request."
+      - key: 01a2898c-2e26-7707-905d-abcd6f79f4dd
+        name: "The choice survives a worker restart, a lost connection and a late subscription until the turn ends."
+      - key: 01a2898c-2e26-7707-905d-abcec1aaf0f8
+        name: "A new turn chooses its source independently."
+      - key: 01a2898c-860f-749a-b1bd-4fe215afbaeb
+        name: "When a later turn returns to the socket, cumulative growth across a turn covered by the hook neither adds tokens nor marks a gap by itself."
+      - key: 01a2898c-2e26-7707-905d-abcf31394de3
+        name: "An unavailable, disconnected or silent socket alone leaves accounting complete when the hook covers the turn."
+      - key: 01a289a8-d3fa-7725-9c6f-ccccf8568e2c
+        name: "When the socket wins after an earlier subscription failure or disconnect in the same turn, Yard marks the unobserved interval as a gap."
+      - key: 01a2898c-2e26-7707-905d-abd07726f839
+        name: "A turn that ends without either source records a coverage gap, as does a loss of the selected socket during a turn."
+      - key: 01a289a8-d3fa-7725-9c6f-cccdb047bef8
+        name: "SessionEnd saves a gap for each uncovered turn under the session lock even if the worker never runs again."
+      - key: 01a289a8-d3fa-7725-9c6f-ccce612d3e61
+        name: "SubagentStop ends accounting only for the subagent it identifies."
+      - key: 01a289a8-fda8-7548-94d4-069a3abee10c
+        name: "A SubagentStop without an agent identifier leaves every turn active."
+  - key: 01a2898c-2e26-7707-905d-abd1dcafa9d2
+    statement:
+      form: event_driven
+      when: "PostModelRequest reports a request for a turn without a selected socket"
+      system: "the Codex Yard adapter"
+      shall: "count a completed request once by its native request identifier."
+    criteria:
+      - key: 01a2898c-2e26-7707-905d-abd204c8426b
+        name: "The session, turn and caller must match an active turn started by UserPromptSubmit."
+      - key: 01a289a8-d3fa-7725-9c6f-cccf6f0c7e79
+        name: "A thread identifier supplied by either the prompt or the completion must match the caller's native thread before the adapter accepts that event for accounting."
+      - key: 01a2898c-2e26-7707-905d-abd33db92616
+        name: "An ambiguous caller, a mismatched subagent or a hook after the turn ends adds no tokens."
+      - key: 01a2898c-2e26-7707-905d-abd4d17bf539
+        name: "Only status completed with a nonblank request_id and valid token_usage supplies counters."
+      - key: 01a2898c-2e26-7707-905d-abd5481455d7
+        name: "A completed hook request missing its identifier or valid usage adds no tokens and cannot select a source."
+      - key: 01a289a8-d3fa-7725-9c6f-ccd046a97d16
+        name: "An unusable completed hook report marks a gap if the hook wins the turn, but leaves socket accounting unaffected if the socket wins."
+      - key: 01a2898c-2e26-7707-905d-abd6567e1d65
+        name: "A failed or canceled attempt adds no tokens and leaves the identifier available for a successful retry."
+      - key: 01a2898c-2e26-7707-905d-abd71446e380
+        name: "The hook maps input_tokens, cached_input_tokens, cache_write_input_tokens and output_tokens to the same counters as a socket observation and uses the reported model."
+      - key: 01a2898c-2e26-7707-905d-abd88bd5719b
+        name: "The hook classifies the account as unknown, so a reported zero cache write remains unavailable."
+      - key: 01a2898c-2e26-7707-905d-abd9dbefedbb
+        name: "A request's native caller, turn and request_id determine a stable hook eventId distinct from socket event identifiers."
+      - key: 01a2898c-2e26-7707-905d-abdaf1c453c1
+        name: "A repeated request_id for the same caller and turn adds no second request, even after other requests or a worker restart."
+      - key: 01a2898c-2e26-7707-905d-abdbeea59ddd
+        name: "Two distinct request identifiers with identical counters in one turn count as two requests."
+      - key: 01a2898c-2e26-7707-905d-abdcd47822b2
+        name: "The hook reads no transcript or conversation database."
+      - key: 01a2898c-860f-749a-b1bd-4fe3c3ec01b5
+        name: "Accounting state, diagnostics and events contain no raw hook input, transcript path or provider error."
   - key: 01a17989-a8b9-74b1-9049-074e6787058b
     statement:
       form: event_driven
@@ -78,7 +146,7 @@ requirements:
       shall: "preserve an event identifier and checkpoint that prevent charging the same observation again."
     criteria:
       - key: 01a17989-a8b9-74b1-9049-075b1290558c
-        name: "The native thread, turn, counter generation and cumulative snapshot determine a stable eventId."
+        name: "For socket observations the native thread, turn, counter generation and cumulative snapshot determine a stable eventId."
       - key: 01a17989-a8b9-74b1-9049-075c0bd50b64
         name: "The normalized pending event and its checkpoint are saved together under the session's adapter lock."
       - key: 01a17989-a8b9-74b1-9049-075d9c0e4e02
@@ -104,7 +172,7 @@ requirements:
       - key: 01a17989-a8b9-74b1-9049-0765cae065cb
         name: "Usage connection failure does not stop queued native activity from being delivered."
       - key: 01a17989-a8b9-74b1-9049-0766236c5ab6
-        name: "The Yard skill describes app-server usage availability separately from native-hook coverage."
+        name: "The Yard skill explains both usage sources, the request identifier needed for hook accounting and how to review the hook in Codex after a plugin update."
   - key: 01a17d58-a534-746d-9e9d-03f9e8d5a838
     statement:
       form: ubiquitous
