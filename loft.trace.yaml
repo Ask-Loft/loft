@@ -28958,7 +28958,10 @@ links:
         body: 7e48800531241203daa7b0061d064c3a5841c7be7a5e5e72c6d37facff28a693
       - file: "crates/loft-cli/src/yard/hosts/codex/mod.rs"
         name: "an_unnamed_interruption_read_while_a_subagent_ran_ends_no_work_of_the_main_agent"
-        body: 7dd16e1acd2a68fd9ada4165236fe4421019a522a69c349610b368a634d11a99
+        body: 6955caf78a4c15ac7ea7625bba7442da128bd6a98d7a2f50a2db2a746dd3d1fb
+      - file: "crates/loft-cli/src/yard/hosts/translator/tests/snapshots.rs"
+        name: "a_child_start_without_a_type_keeps_unnamed_calls_ambiguous"
+        body: cfc6c19df2ba8a2466cf59895a5c0eccc8f319a1d5b4f55c668517cc1b4c4b02
   - node: 01a22c2b-0e59-7556-81eb-eb317395201f
     reviewed: 18865f9afdff57f27f356c699fb092ce4573d0568ce398ce534ca5a350ba73fa
     tests:
@@ -29049,6 +29052,9 @@ links:
       - file: "crates/loft-cli/tests/yard/codex/guards/spec_state.rs"
         name: "a_codex_tree_with_no_specification_queues_no_answer"
         body: c5c50f3c417a258cf2699ab3aada2260e9fae421deb7318adab2b20a9964f998
+      - file: "crates/loft-cli/src/yard/hosts/translator/tests/snapshots.rs"
+        name: "a_known_child_uses_the_same_stage_tree_with_and_without_its_type"
+        body: 7456e6374e0a9b4ca698a396ac0440532744cf6c8411de7fb231f64e59354bb4
   - node: 01a1787c-f803-70b1-b946-b6f9d60295bd
     reviewed: 4520d23f1151bebc08e84d81842dcf28eb4215f8a5216cb248d27cb18525fa8b
     tests:
@@ -29192,13 +29198,25 @@ links:
         body: 4ddff905ccecc5b48ec2c5b795b5f7a066a78f4b54ea7629984a1eb688bbd568
       - file: "crates/loft-cli/src/yard/hosts/codex/mod.rs"
         name: "an_unnamed_interruption_read_while_a_subagent_ran_ends_no_work_of_the_main_agent"
-        body: 7dd16e1acd2a68fd9ada4165236fe4421019a522a69c349610b368a634d11a99
+        body: 6955caf78a4c15ac7ea7625bba7442da128bd6a98d7a2f50a2db2a746dd3d1fb
+      - file: "crates/loft-cli/src/yard/hosts/codex/mod.rs"
+        name: "interrupt_of_the_active_main_turn_disarms_continuation_as_the_last_child_ends"
+        body: 64d7a16738fcdfe1aa02dc6433a6f8e43e249157e9ded378d7ea684f9e843e46
+      - file: "crates/loft-cli/src/yard/hosts/translator/tests/snapshots.rs"
+        name: "an_ambiguous_interruption_without_a_turn_keeps_accounting_for_the_parent"
+        body: 230b08de1f00d9eb7645758ebf97f77a21981b0e141dcbfdaf38030ca87a9af2
   - node: 01a2870a-8e00-701d-89ee-98d9cd9bc2a4
     reviewed: 6b40a9e1fdd3244a7f7e989628811787ce9501a8b5fde6244c84b1d46c81d1a8
     tests:
       - file: "crates/loft-cli/tests/yard/codex/watch.rs"
         name: "an_agent_tagged_session_end_leaves_the_parent_and_its_sibling_running"
         body: 4ddff905ccecc5b48ec2c5b795b5f7a066a78f4b54ea7629984a1eb688bbd568
+      - file: "crates/loft-cli/src/yard/hosts/codex/mod.rs"
+        name: "an_interruption_no_turn_ties_to_the_main_agent_leaves_its_continuation_armed"
+        body: fe29a87814af9da5348355ba5723227f2472f8b5941163421c10f24625be6c6b
+      - file: "crates/loft-cli/src/yard/hosts/translator/tests/snapshots.rs"
+        name: "an_ambiguous_interruption_without_a_turn_keeps_accounting_for_the_parent"
+        body: 230b08de1f00d9eb7645758ebf97f77a21981b0e141dcbfdaf38030ca87a9af2
   - node: 01a2870a-8e00-701d-89ee-98da85dbd1d6
     reviewed: 5f0439b2083970da2917fcbe269bfbda4af1a121d2de7e8775ecbcf63e966d3b
     tests:
@@ -29514,6 +29532,9 @@ links:
       - file: "crates/loft-cli/src/yard/hosts/codex/usage/tests.rs"
         name: "a_subagent_end_closes_only_the_identified_turn"
         body: fe551c888ab44aab2b1e23afcd42e2911dbdd079b7dce02a4ff5d6583e4f2b0d
+      - file: "crates/loft-cli/src/yard/hosts/codex/mod.rs"
+        name: "an_interruption_no_turn_ties_to_the_main_agent_leaves_its_continuation_armed"
+        body: fe29a87814af9da5348355ba5723227f2472f8b5941163421c10f24625be6c6b
   - node: 01a289a8-fda8-7548-94d4-069a3abee10c
     reviewed: 04b49f3d7e85afb1af75b9c7f126de8c1f9eb047d5a402ff15b9cdf03757fe55
     tests:
@@ -30165,6 +30186,12 @@ links:
       - file: "crates/loft-cli/tests/yard/codex/notifications.rs"
         name: "context_reports_delivery_status_and_late_canceled_prompts_cannot_rearm_the_worker"
         body: 7d0be7363c1f1ab082cccc664f64713a64d017c5f16323c78d1490cc064cd6a1
+      - file: "crates/loft-cli/src/yard/hosts/codex/mod.rs"
+        name: "interrupt_of_the_active_main_turn_disarms_continuation_as_the_last_child_ends"
+        body: 64d7a16738fcdfe1aa02dc6433a6f8e43e249157e9ded378d7ea684f9e843e46
+      - file: "crates/loft-cli/src/yard/hosts/translator/tests/snapshots.rs"
+        name: "a_main_turn_interruption_also_disarms_a_session_after_its_tree_leaves_loft"
+        body: e70536ddabfaa91a8184a0a1a7050cc466ae0d6d2e0c86f3526cb946926f1e24
   - node: 01a17afd-c25e-744a-84c1-087f2aacfd32
     reviewed: a02a2d7fbd2e641ca297a77ff1d2ccb84137600ea9e311e43a8d6ff7e203166d
     tests:
@@ -30180,6 +30207,9 @@ links:
       - file: "crates/loft-cli/tests/yard/codex/notifications.rs"
         name: "context_reports_delivery_status_and_late_canceled_prompts_cannot_rearm_the_worker"
         body: 7d0be7363c1f1ab082cccc664f64713a64d017c5f16323c78d1490cc064cd6a1
+      - file: "crates/loft-cli/src/yard/hosts/codex/mod.rs"
+        name: "interrupt_of_the_active_main_turn_disarms_continuation_as_the_last_child_ends"
+        body: 64d7a16738fcdfe1aa02dc6433a6f8e43e249157e9ded378d7ea684f9e843e46
   - node: 01a17afd-c25e-744a-84c1-088191a5914c
     reviewed: 25e455c5224305e28aed9b1e88fc0c883955eb3ab731ad0e211b6c96c1597fe3
     tests:
@@ -30771,6 +30801,12 @@ links:
       - file: "crates/loft-cli/src/yard/hosts/translator/tests/snapshots.rs"
         name: "a_call_whose_agent_is_certain_is_judged_whatever_starts_or_ends_meanwhile"
         body: 0549d45821593d8c0264267092f361aa82b5ddc8b04c625628fab19cafbe07c8
+      - file: "crates/loft-cli/src/yard/hosts/translator/tests/snapshots.rs"
+        name: "a_child_start_without_a_type_keeps_unnamed_calls_ambiguous"
+        body: cfc6c19df2ba8a2466cf59895a5c0eccc8f319a1d5b4f55c668517cc1b4c4b02
+      - file: "crates/loft-cli/src/yard/hosts/translator/tests/identities.rs"
+        name: "a_subagent_named_without_its_type_runs_until_it_ends_and_then_unnamed_calls_are_the_main_agent_s"
+        body: 5d3b0ce7fab23c6d4d2aca6977e0796f279e5ceca3a020a3421b7e16dfb0ea56
   - node: 01a294cf-2b72-747a-8dce-227f3869d2b3
     reviewed: 506905b3a3642a940a61d8083ed3995e9bba5f801037bca8feb001ec0a00bb83
     tests:
@@ -30804,6 +30840,18 @@ links:
       - file: "crates/loft-cli/src/yard/hosts/translator/tests/snapshots.rs"
         name: "only_a_shell_call_s_end_reports_the_commit_made_since_its_start"
         body: 456a942918aea33712cd50bc91fcac362bf095290450de5c0001a096461d0b32
+      - file: "crates/loft-cli/src/yard/hosts/translator/tests/snapshots.rs"
+        name: "a_refused_edit_with_an_empty_call_id_leaves_the_agent_out_of_spec"
+        body: 7f1c59e543c382f64f80bea2a6205680b6332b977f6e50505b8aadf5aa357531
+      - file: "crates/loft-cli/src/yard/hosts/translator/tests/identities.rs"
+        name: "a_call_that_no_id_tells_apart_is_still_refused_but_makes_no_activity_of_its_own"
+        body: 66d6286fdf70fbcefa4dbcbe9b72df55b1aa2aa7a49778962622f1758bbd3dc1
+      - file: "crates/loft-cli/src/yard/hosts/translator/tests/snapshots.rs"
+        name: "a_stage_activation_sees_the_same_queued_spec_edit_as_the_hook"
+        body: c2d1d284c47e00359fb54f546d571f16fcee2b5b228e821fe10a4ee1e4ec91bd
+      - file: "crates/loft-cli/src/yard/hosts/translator/tests/identities.rs"
+        name: "a_command_s_guards_hear_only_the_events_its_own_host_s_adapter_holds"
+        body: 82462312d7f129bf0cd64c83e6e6641bac843319c244f1906d36339ef32eab00
   - node: 01a294cf-2b72-747a-8dce-228519657586
     reviewed: 3dea4a3ea08f9cc8cd9b38def929ed59782908ea6cd5f514bfb9b1ef2763d9e0
     tests:
@@ -41718,6 +41766,12 @@ links:
       - file: "crates/loft-cli/tests/yard/commands/write_guards.rs"
         name: "a_stage_made_active_or_a_plan_sent_in_spec_is_refused_and_writes_nothing"
         body: edd3f42e42970fd7670faab4219fa912faedc615bdc754738886426e558d65a9
+      - file: "crates/loft-cli/src/yard/hosts/translator/tests/snapshots.rs"
+        name: "a_stage_activation_sees_the_same_queued_spec_edit_as_the_hook"
+        body: c2d1d284c47e00359fb54f546d571f16fcee2b5b228e821fe10a4ee1e4ec91bd
+      - file: "crates/loft-cli/src/yard/hosts/translator/tests/identities.rs"
+        name: "a_command_s_guards_hear_only_the_events_its_own_host_s_adapter_holds"
+        body: 82462312d7f129bf0cd64c83e6e6641bac843319c244f1906d36339ef32eab00
   - node: 01a21e01-0049-7466-8c54-e54fec7afe06
     reviewed: 58f0d89cb1bbd84749cee7073ac782a9d4c79364f189557af97b617ffa39f2ef
     tests:

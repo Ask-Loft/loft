@@ -17,10 +17,7 @@ const PATCH: &str = "apply_patch";
 /// What `hook` reports, where the adapter translates it: usage is accounted for apart.
 pub fn observation(hook: &Hook) -> Option<Observation<'_>> {
     let raw = &hook.0;
-    let tool = Tool {
-        name: raw["tool_name"].as_str(),
-        call: raw["tool_use_id"].as_str(),
-    };
+    let tool = Tool::new(raw["tool_name"].as_str(), raw["tool_use_id"].as_str());
     let moment = match hook.kind() {
         HookKind::SessionStart => Moment::SessionStart,
         HookKind::SessionEnd => Moment::SessionEnd,
@@ -34,7 +31,7 @@ pub fn observation(hook: &Hook) -> Option<Observation<'_>> {
         HookKind::PostToolUse => {
             let ended = Ended {
                 failed: failed(&raw["tool_response"]),
-                shell: tool.name == Some(SHELL),
+                shell: tool.name() == Some(SHELL),
             };
             Moment::ToolEnd(tool, ended)
         }

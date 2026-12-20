@@ -79,11 +79,13 @@ pub fn prepare<'a>(
             }
         }
         Moment::ToolEnd(tool, ended) => {
-            prepared.spec =
-                spec_state::changed(scene.stated().as_ref(), dir).map(|(_, changed)| changed);
+            // The agent the session knows, whose working stage may lie in another tree, though
+            // the hook leaves out its type.
+            let known = agent.clone().or_else(|| scene.stated());
+            prepared.spec = spec_state::changed(known.as_ref(), dir).map(|(_, changed)| changed);
             // A commit kept for a call that ran no shell, as an earlier adapter kept one for an
             // edit that names no file, says nothing of what that call did.
-            let before = tool.call.filter(|_| ended.shell);
+            let before = tool.call().filter(|_| ended.shell);
             let before = before.and_then(|call| seen.head(call));
             if let (Some(subject), Some(before)) = (subject, before) {
                 prepared.made = guard::after(subject, before);

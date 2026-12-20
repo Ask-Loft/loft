@@ -122,7 +122,7 @@ fn serve(hook: &Hook, watching: bool, port: u16, socket: Option<&PathBuf>) -> Re
     if hook.kind() == HookKind::PostModelRequest {
         // Diagnostic hooks must never consume the next user-facing warning.
         return state::Files::of_session(hook.session())?.update(|state| {
-            usage::record(hook, state)?;
+            usage::record(hook, state, true)?;
             Ok(json!({}))
         });
     }
@@ -159,8 +159,9 @@ fn end_served(hook: &Hook) -> Result<()> {
     }
     files.update(|state| {
         let caller = hook.caller(state);
-        delivery::notification_hooks::record(hook, caller.as_ref(), &mut state.notifications);
-        usage::record(hook, state)?;
+        let (notified, main_turn) = reached(hook, caller.as_ref(), state);
+        delivery::notification_hooks::record(hook, notified.as_ref(), &mut state.notifications);
+        usage::record(hook, state, caller.is_some() || main_turn)?;
         if hook.kind() == HookKind::SessionEnd {
             state.stopped = true;
         }
@@ -228,8 +229,9 @@ fn handle(hook: &Hook, port: u16) -> Result<Value> {
 /// notifications, usage and the life of the worker.
 fn record(hook: &Hook, prepared: Prepared, state: &mut State) -> Result<Recorded> {
     let caller = prepared.agent(&state.activity).as_ref().map(Caller::of);
+    let (notified, main_turn) = reached(hook, caller.as_ref(), state);
     let disposition =
-        delivery::notification_hooks::record(hook, caller.as_ref(), &mut state.notifications);
+        delivery::notification_hooks::record(hook, notified.as_ref(), &mut state.notifications);
     let mut recorded = Recorded {
         caller,
         disposition,
@@ -262,7 +264,7 @@ fn record(hook: &Hook, prepared: Prepared, state: &mut State) -> Result<Recorded
         }
         recorded.ended = state.ended_tasks.contains(&key);
     }
-    usage::record(hook, state)?;
+    usage::record(hook, state, recorded.caller.is_some() || main_turn)?;
     state.keep(translated.events);
     Ok(recorded)
 }
@@ -287,6 +289,38 @@ fn reply_to(hook: &Hook, recorded: &Recorded, port: u16) -> Value {
     }
 }
 
+/// Whom `hook`, recorded for `caller`, reaches in notifications, and whether it ends the main
+/// agent's turn although its agent is uncertain, as it does where it names that turn.
+fn reached(hook: &Hook, caller: Option<&Caller>, state: &State) -> (Option<Caller>, bool) {
+    let main_turn = caller.is_none() && ends_main_turn(hook, state);
+    let notified = caller.cloned().or_else(|| main_turn.then(|| main_of(hook)));
+    (notified, main_turn)
+}
+
+/// Whether `hook`, which names no agent, ends the turn the main agent's thread runs, as the
+/// session's accounting knows it: the turn it names is that turn, and no thread it names is
+/// another. A subagent's turn runs in a thread of its own, with an id of its own.
+fn ends_main_turn(hook: &Hook, state: &State) -> bool {
+    let session = hook.session();
+    let turn = hook.0["turn_id"].as_str();
+    let active = state.usage.active.get(session);
+    !hook.is_subagent()
+        && hook.kind().ends()
+        && hook
+            .0
+            .get("thread_id")
+            .is_none_or(|thread| thread == session)
+        && turn.is_some_and(|turn| active.is_some_and(|a| a.agent.is_none() && a.turn == turn))
+}
+
+/// The main agent of `hook`'s session.
+fn main_of(hook: &Hook) -> Caller {
+    Caller {
+        session: hook.session().to_owned(),
+        agent: None,
+    }
+}
+
 /// Whether `hook` ends the work of `caller`, a subagent where it names one.
 fn releases(hook: &Hook, caller: Option<&Caller>) -> bool {
     hook.kind()
@@ -298,33 +332,123 @@ mod tests {
     use serde_json::{Value, json};
 
     use super::{Hook, observed, record, translator};
+    use crate::yard::hosts::codex::notification_state::{Progress, Resolution};
     use crate::yard::hosts::codex::state::State;
+
+    /// The Codex hook `name` of session `s` in turn `turn`, by the subagent `child` where it is
+    /// named.
+    fn native(name: &str, turn: Option<&str>, child: bool) -> Hook {
+        let mut input = json!({"session_id":"s","cwd":std::env::temp_dir(),"hook_event_name":name});
+        if let Some(turn) = turn {
+            input["turn_id"] = json!(turn);
+        }
+        if child {
+            input["agent_id"] = json!("child");
+            input["agent_type"] = json!("reviewer");
+        }
+        Hook::read(input).unwrap()
+    }
+
+    /// Records `hook` in `state`, with `meanwhile` heard between its two steps.
+    fn handled(hook: &Hook, state: &mut State, meanwhile: Option<&Hook>) -> super::Recorded {
+        let observation = observed::observation(hook).unwrap();
+        let held = || (Vec::new(), Vec::new());
+        let prepared = translator::prepare(&observation, &state.activity, &held);
+        if let Some(other) = meanwhile {
+            let moment = observed::observation(other).unwrap().moment;
+            state.activity.track(other.scene(), &moment);
+        }
+        record(hook, prepared, state).unwrap()
+    }
+
+    /// A session whose main agent's turn `t` waits on a decision while its subagent runs.
+    fn waiting() -> State {
+        let mut state = State::default();
+        handled(
+            &native("UserPromptSubmit", Some("t"), false),
+            &mut state,
+            None,
+        );
+        handled(&native("SubagentStart", Some("c"), true), &mut state, None);
+        let resolution = Resolution {
+            log: "log".into(),
+            submission: "submission".into(),
+            revision: 2,
+            tree: "/work".into(),
+            branch: "feat/shelf".into(),
+            thread: "s".into(),
+        };
+        assert!(state.notifications.offer(resolution, None).is_some());
+        state
+    }
+
+    #[test]
+    fn interrupt_of_the_active_main_turn_disarms_continuation_as_the_last_child_ends() {
+        let mut state = waiting();
+        assert!(state.notifications.callers["s"].armed);
+        assert_eq!(state.usage.active["s"].turn, "t");
+        let before = state.events.len();
+        let end = native("SubagentStop", Some("c"), true);
+        let recorded = handled(
+            &native("Interrupt", Some("t"), false),
+            &mut state,
+            Some(&end),
+        );
+        assert!(!state.notifications.callers["s"].armed);
+        let tickets = state.notifications.deliveries.values();
+        assert!(
+            tickets
+                .into_iter()
+                .all(|ticket| ticket.progress == Progress::Canceled)
+        );
+        assert!(
+            state.usage.active["s"].ended,
+            "its turn's accounting closes"
+        );
+        // Whose the interruption was is still uncertain to everything but the turn's own state.
+        assert!(recorded.caller.is_none(), "its tasks stay active");
+        assert!(state.ended_tasks.is_empty());
+        let after: Vec<&Value> = state.events[before..].iter().map(|e| &e["kind"]).collect();
+        assert_eq!(
+            after,
+            [&json!("request")],
+            "a gap in its accounting, and no turn's end"
+        );
+        handled(
+            &native("UserPromptSubmit", Some("t2"), false),
+            &mut state,
+            None,
+        );
+        assert!(
+            state.notifications.callers["s"].armed,
+            "a fresh turn rearms"
+        );
+    }
+
+    #[test]
+    fn an_interruption_no_turn_ties_to_the_main_agent_leaves_its_continuation_armed() {
+        for turn in [None, Some("another")] {
+            let mut state = waiting();
+            let end = native("SubagentStop", Some("c"), true);
+            handled(&native("Interrupt", turn, false), &mut state, Some(&end));
+            assert!(state.notifications.callers["s"].armed, "{turn:?}");
+            assert!(!state.usage.active["s"].ended, "{turn:?}");
+        }
+        // A subagent's own end disarms the subagent alone.
+        let mut state = waiting();
+        handled(&native("SubagentStop", Some("c"), true), &mut state, None);
+        assert!(!state.notifications.callers["child"].armed);
+        assert!(state.notifications.callers["s"].armed);
+        assert!(!state.usage.active["s"].ended);
+    }
 
     #[test]
     fn an_unnamed_interruption_read_while_a_subagent_ran_ends_no_work_of_the_main_agent() {
-        let hook = |name: &str, agent: Value| {
-            let mut input = json!({"session_id":"s","cwd":std::env::temp_dir(),"hook_event_name":name,"turn_id":"t"});
-            if agent.is_string() {
-                input["agent_id"] = agent;
-                input["agent_type"] = json!("reviewer");
-            }
-            Hook::read(input).unwrap()
-        };
-        let handled = |hook: &Hook, state: &mut State, meanwhile: Option<&Hook>| {
-            let observation = observed::observation(hook).unwrap();
-            let held = || (Vec::new(), Vec::new());
-            let prepared = translator::prepare(&observation, &state.activity, &held);
-            if let Some(other) = meanwhile {
-                let moment = observed::observation(other).unwrap().moment;
-                state.activity.track(other.scene(), &moment);
-            }
-            record(hook, prepared, state).unwrap()
-        };
         let mut state = State::default();
-        let child = |name| hook(name, json!("child"));
+        let child = |name| native(name, Some("t"), true);
         handled(&child("SubagentStart"), &mut state, None);
         let before = state.events.len();
-        let unnamed = hook("Interrupt", Value::Null);
+        let unnamed = native("Interrupt", Some("t"), false);
         let recorded = handled(&unnamed, &mut state, Some(&child("SubagentStop")));
         assert!(recorded.caller.is_none(), "its tasks stay active");
         assert!(state.ended_tasks.is_empty());

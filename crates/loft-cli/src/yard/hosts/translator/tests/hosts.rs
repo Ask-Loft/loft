@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
+use yardlog::Agent;
 use yardlog::guards::Response;
 use yardlog_store::home::Home;
 
@@ -16,6 +17,7 @@ use crate::yard::hosts::translator::{
 };
 use crate::yard::session::codex_files;
 use crate::yard::session::consult::commands_of;
+use crate::yard::session::guard::Pending;
 
 /// A host whose adapter is under test.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -69,6 +71,14 @@ impl Host {
         match self {
             Self::Codex => codex_files::HOST,
             Self::Parley => PARLEY.host,
+        }
+    }
+
+    /// How the host's adapter gives the events it has yet to post, to a command's guards.
+    pub fn pending(self) -> Pending {
+        match self {
+            Self::Codex => crate::yard::hosts::pending,
+            Self::Parley => parley_pending,
         }
     }
 
@@ -264,6 +274,12 @@ impl Kept {
     }
 }
 
+/// The events Parley's adapter keeps of `agent`'s session, all of them waiting.
+fn parley_pending(agent: &Agent) -> (Vec<Value>, Vec<Value>) {
+    let path = Host::Parley.state(Home::from_env().unwrap().dir(), &agent.session);
+    (Vec::new(), Kept::read(&path).events)
+}
+
 /// `hook` as Parley's adapter meets it where another process answers `other` after its facts are
 /// read and before what it comes to is kept.
 pub fn raced(mut hook: Value, other: Value) -> Value {
@@ -348,10 +364,7 @@ fn scene(hook: &Value, verb: &str) -> Result<Scene, String> {
 }
 
 fn moment<'a>(hook: &'a Value, verb: &str, scene: &Scene) -> Moment<'a> {
-    let tool = Tool {
-        name: hook["act"].as_str(),
-        call: hook["ref"].as_str(),
-    };
+    let tool = Tool::new(hook["act"].as_str(), hook["ref"].as_str());
     match verb {
         "hello" => Moment::SessionStart,
         "goodbye" => Moment::SessionEnd,

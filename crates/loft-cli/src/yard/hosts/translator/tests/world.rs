@@ -7,11 +7,18 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::{env, fs};
 
+use std::process::ExitCode;
+
 use clap::Parser as _;
 use serde_json::{Value, json};
 use software_plant::{Clock, GitScenario};
 
 use super::hosts::Host;
+use crate::cli::{Cli, Command as Run};
+use crate::yard::YardAction;
+use crate::yard::commands::write;
+use crate::yard::hosts::pending as shipped;
+use crate::yard::session::guard::Pending;
 
 /// The time of every run, 2026-01-01T00:00:00Z.
 const EPOCH: u64 = 1_767_225_600;
@@ -58,15 +65,33 @@ impl World {
     pub fn working(self, host: Host, session: &str, id: &str) -> Self {
         let stage =
             json!([{"id": id, "kind": "stage", "title": id, "goal": id, "status": "active"}]);
-        let input = self.root.join("stage.json");
-        fs::write(&input, stage.to_string()).unwrap();
-        let written = ["loft", "yard", "write", "--host", host.name(), "--session"]
-            .into_iter()
-            .chain([session, "--input", input.to_str().unwrap()])
-            .collect::<Vec<_>>();
-        self.run(&json!({ "loft": written }));
+        assert!(!self.write_stages(host, session, &stage));
         assert!(self.tree().join(".yard/feat/shelf").is_dir());
         self
+    }
+
+    /// Writes the blocks `stages` as `host`'s `session`, whose guards hear the events `host`'s
+    /// own adapter holds, and gives whether the write was refused.
+    pub fn write_stages(&self, host: Host, session: &str, stages: &Value) -> bool {
+        let written = self.write_arguments(host, session, stages);
+        self.run(&json!({"write": written, "host": host.name()})) == false
+    }
+
+    /// Writes `stages` as [`Self::write_stages`] does, but as the shipped `loft` does, which
+    /// knows only its own adapters' queues, and gives whether the write was refused.
+    pub fn write_as_shipped(&self, host: Host, session: &str, stages: &Value) -> bool {
+        let written = self.write_arguments(host, session, stages);
+        self.run(&json!({ "write": written })) == false
+    }
+
+    fn write_arguments(&self, host: Host, session: &str, stages: &Value) -> Vec<String> {
+        let input = self.root.join("stage.json");
+        fs::write(&input, stages.to_string()).unwrap();
+        ["loft", "yard", "write", "--host", host.name(), "--session"]
+            .into_iter()
+            .chain([session, "--input", input.to_str().unwrap()])
+            .map(str::to_owned)
+            .collect()
     }
 
     /// The same repository, which holds a specification, so that its shell calls are watched for
@@ -155,7 +180,7 @@ fn plays_the_hooks_of_one_host() {
     };
     let path = Path::new(&path);
     let script: Value = serde_json::from_slice(&fs::read(path).unwrap()).unwrap();
-    let answers = script["loft"].as_array().map_or_else(
+    let answers = script["write"].as_array().map_or_else(
         || {
             let host = Host::named(script["host"].as_str().unwrap());
             let hooks = script["hooks"].as_array().unwrap();
@@ -167,8 +192,16 @@ fn plays_the_hooks_of_one_host() {
         },
         |arguments| {
             let arguments = arguments.iter().map(|argument| argument.as_str().unwrap());
-            let _ = crate::run(crate::cli::Cli::parse_from(arguments));
-            Value::Null
+            let Some(Run::Yard {
+                action: YardAction::Write(args),
+            }) = Cli::parse_from(arguments).command
+            else {
+                panic!("a script writes with `loft yard write`");
+            };
+            let pending = script["host"]
+                .as_str()
+                .map_or(shipped as Pending, |name| Host::named(name).pending());
+            json!(write::run(Path::new("."), args, pending).code == ExitCode::SUCCESS)
         },
     );
     fs::write(path, answers.to_string()).unwrap();

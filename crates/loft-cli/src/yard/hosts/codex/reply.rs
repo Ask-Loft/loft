@@ -13,6 +13,7 @@ use yardlog::guards::Response;
 use super::Result;
 use super::commands::Caller;
 use super::hook::{Hook, HookKind};
+use crate::yard::hosts::hook_replies;
 use crate::yard::page::briefing::clipped;
 use crate::yard::session::guard::Judged;
 
@@ -70,9 +71,9 @@ fn notifications(hook: &Hook, caller: &Caller) -> &'static str {
 /// breach told at a turn's end with the next prompt's context.
 pub fn guarded(hook: &Hook, judged: &Judged) -> Option<Value> {
     match (hook.kind(), judged.response()) {
-        (HookKind::PreToolUse, _) => judged.before_tool(),
+        (HookKind::PreToolUse, _) => hook_replies::before_tool(judged),
         (HookKind::Stop, Response::Tell) => Some(json!({"systemMessage": judged.breach.message()})),
-        (HookKind::Stop, _) => judged.before_stop(),
+        (HookKind::Stop, _) => hook_replies::before_stop(judged),
         _ => None,
     }
 }

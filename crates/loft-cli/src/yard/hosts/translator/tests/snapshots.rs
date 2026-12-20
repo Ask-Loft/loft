@@ -10,6 +10,156 @@ use super::{BOTH, SESSION, at, judgments, kinds, replies};
 /// A call that is watched, since the guard cannot read what its script commits.
 const SCRIPT: Happens = Happens::Runs("call-one", "./script.sh");
 
+#[test]
+fn a_main_turn_interruption_also_disarms_a_session_after_its_tree_leaves_loft() {
+    let host = Host::Codex;
+    let mut world = World::new();
+    let tree = world.tree();
+    let (main, child) = agents(&tree);
+    world.hooks(
+        host,
+        &[
+            host.hook(main, Happens::Prompt("Go")),
+            host.hook(
+                At {
+                    turn: "child-turn",
+                    ..child
+                },
+                Happens::SubagentStarts,
+            ),
+        ],
+    );
+    let state = world.kept(host, SESSION);
+    assert_eq!(state["notifications"]["callers"][SESSION]["armed"], true);
+    assert_eq!(state["subagents"]["child"], "reviewer");
+    world.git = software_plant::GitScenario::clean_on("feat/shelf");
+    let answers = world.hooks(host, &[host.hook(main, Happens::Interrupted)]);
+    assert!(answers[0]["error"].is_null(), "{answers:?}");
+    let state = world.kept(host, SESSION);
+    assert_eq!(state["usage"]["active"][SESSION]["ended"], true);
+    assert_eq!(state["notifications"]["callers"][SESSION]["armed"], false);
+}
+
+#[test]
+fn an_ambiguous_interruption_without_a_turn_keeps_accounting_for_the_parent() {
+    let host = Host::Codex;
+    let world = World::new().working(host, SESSION, "build");
+    let tree = world.tree();
+    let (main, child) = agents(&tree);
+    let mut interrupt = host.hook(main, Happens::Interrupted);
+    interrupt.as_object_mut().unwrap().remove("turn_id");
+    let hooks = [
+        host.hook(main, Happens::Prompt("Go")),
+        host.hook(main, Happens::Requested("one", 4, 2)),
+        host.hook(child, Happens::SubagentStarts),
+        interrupt,
+        host.hook(child, Happens::SubagentEnds),
+        host.hook(main, Happens::Requested("two", 4, 2)),
+    ];
+    let answers = world.hooks(host, &hooks);
+    assert!(answers.iter().all(|a| a["error"].is_null()), "{answers:?}");
+    let events = world.events(host, SESSION);
+    assert_eq!(
+        kinds(&events)
+            .iter()
+            .filter(|kind| **kind == "request")
+            .count(),
+        2,
+        "{:?}",
+        kinds(&events)
+    );
+}
+
+#[test]
+fn a_child_start_without_a_type_keeps_unnamed_calls_ambiguous() {
+    let stopped = HOSTS.map(|host| {
+        let world = World::new().working(host, SESSION, "build");
+        let tree = world.tree();
+        let main = at(&tree);
+        let child = At {
+            subagent: Some(("child", None)),
+            ..main
+        };
+        let hooks = [
+            host.hook(child, Happens::SubagentStarts),
+            host.hook(main, Happens::Edits("mixed", &BOTH)),
+        ];
+        let answers = world.hooks(host, &hooks);
+        assert!(answers.iter().all(|a| a["error"].is_null()), "{answers:?}");
+        host.stops(&answers[1]["reply"])
+    });
+    assert_eq!(stopped, [false, false]);
+}
+
+#[test]
+fn a_refused_edit_with_an_empty_call_id_leaves_the_agent_out_of_spec() {
+    let stopped = HOSTS.map(|host| {
+        let world = World::new().working(host, SESSION, "build");
+        let answers = replies(
+            &world,
+            host,
+            &[Happens::Edits("", &BOTH), Happens::TurnEnds],
+        );
+        assert!(host.stops(&answers[0]));
+        host.stops(&answers[1])
+    });
+    assert_eq!(stopped, [false, false]);
+}
+
+#[test]
+fn a_stage_activation_sees_the_same_queued_spec_edit_as_the_hook() {
+    let activated = HOSTS.map(|host| {
+        let world = World::new().working(host, SESSION, "build");
+        let answers = replies(
+            &world,
+            host,
+            &[Happens::Edits("one", &BOTH[..1]), Happens::TurnEnds],
+        );
+        assert!(host.stops(&answers[1]));
+        world.write_stages(
+            host,
+            SESSION,
+            &json!([
+                {"id":"build","kind":"stage","title":"build","goal":"build","status":"done"},
+                {"id":"next","kind":"stage","title":"next","goal":"next","status":"active"}
+            ]),
+        );
+        let log =
+            std::fs::read_to_string(world.tree().join(".yard/feat/shelf/yardlog.yaml")).unwrap();
+        log.contains("id: next")
+    });
+    assert_eq!(activated, [false, false]);
+}
+
+#[test]
+fn a_known_child_uses_the_same_stage_tree_with_and_without_its_type() {
+    let answer = |host: Host, typed: bool| {
+        let world = World::new().working(host, SESSION, "build");
+        let dir = world.tree().with_file_name("other");
+        std::fs::create_dir_all(dir.join("spec")).unwrap();
+        std::fs::write(dir.join("spec/loftspec.yaml"), "").unwrap();
+        let (main, child) = agents(&dir);
+        let actor = At {
+            subagent: Some(("child", typed.then_some("reviewer"))),
+            ..main
+        };
+        let hooks = [
+            host.hook(main, Happens::SessionStarts),
+            host.hook(child, Happens::SubagentStarts),
+            host.hook(actor, Happens::Edited("one")),
+        ];
+        let answers = world.hooks(host, &hooks);
+        assert!(answers.iter().all(|a| a["error"].is_null()), "{answers:?}");
+        let events = world.events(host, SESSION);
+        assert!(kinds(&events).contains(&"tool.end"));
+        kinds(&events).contains(&"spec.state")
+    };
+    assert_eq!(
+        HOSTS.map(|host| answer(host, false)),
+        HOSTS.map(|host| answer(host, true))
+    );
+}
+
 /// The same repository once a commit of `spec/` and other files was made in it.
 fn committed(mut world: World) -> World {
     world.git = world.git.clone().committed("c0ffee", &BOTH);

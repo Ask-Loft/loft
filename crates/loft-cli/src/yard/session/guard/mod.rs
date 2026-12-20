@@ -29,7 +29,7 @@ use replay::replay;
 
 pub use after::{Before, Watched, after, before, shell_call};
 pub use facts::{has_state_root, level};
-pub use replay::{Held, Subject};
+pub use replay::{Held, Pending, Subject};
 
 /// A breach of a rule, the level of the repository it was made in, and, where the guard judged
 /// a commit already made, that commit.
@@ -63,32 +63,6 @@ impl Judged {
             event["commit"] = json!(commit);
         }
         event
-    }
-
-    /// The output of a hook before a tool call, which Claude Code and Codex read alike: a
-    /// denial with the breach's words, or the words as context; none where it is only kept.
-    pub fn before_tool(&self) -> Option<Value> {
-        let message = self.breach.message();
-        match self.response() {
-            Response::Refuse => Some(json!({"hookSpecificOutput": {
-                "hookEventName": "PreToolUse",
-                "permissionDecision": "deny",
-                "permissionDecisionReason": message,
-            }})),
-            Response::Tell => Some(json!({"hookSpecificOutput": {
-                "hookEventName": "PreToolUse",
-                "additionalContext": message,
-            }})),
-            Response::Record => None,
-        }
-    }
-
-    /// The output of a hook as a turn would end, which Claude Code and Codex read alike: the
-    /// turn kept going with the breach's words where the guard refuses its end. Each adapter
-    /// gives its host's words for a breach it only tells of.
-    pub fn before_stop(&self) -> Option<Value> {
-        (self.response() == Response::Refuse)
-            .then(|| json!({"decision": "block", "reason": self.breach.message()}))
     }
 }
 

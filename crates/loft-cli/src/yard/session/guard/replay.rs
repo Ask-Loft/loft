@@ -13,37 +13,41 @@ use yardlog::{Agent, YardLog, actor::identity, stages};
 use yardlog_store::home::Home;
 
 use crate::yard::session::event::Event;
-use crate::yard::session::{codex_files, totals};
+use crate::yard::session::totals;
 
 /// The events an adapter still holds of a session, as it gives them when asked: the batch being
 /// posted, which the page server may already keep, and those waiting, each oldest first.
 pub type Held<'a> = &'a dyn Fn() -> (Vec<Value>, Vec<Value>);
 
+/// How the adapter of an agent's host gives the events it still holds of the agent's session.
+pub type Pending = fn(&Agent) -> (Vec<Value>, Vec<Value>);
+
 /// An agent the guards judge, with the events its adapter still holds.
 #[derive(Clone, Copy)]
 pub struct Subject<'a> {
     pub agent: &'a Agent,
-    held: Option<Held<'a>>,
+    held: Held<'a>,
 }
 
 impl<'a> Subject<'a> {
-    /// `agent` as a command names it, whose adapter's files, where it keeps events, are looked up.
-    pub const fn of(agent: &'a Agent) -> Self {
-        Self { agent, held: None }
+    /// `agent`, whose adapter gives the events it holds as `held` does.
+    pub const fn holding(agent: &'a Agent, held: Held<'a>) -> Self {
+        Self { agent, held }
     }
 
-    /// `agent` as its own adapter names it, which gives the events it holds itself.
-    pub const fn holding(agent: &'a Agent, held: Held<'a>) -> Self {
-        Self {
-            agent,
-            held: Some(held),
-        }
+    /// `agent`, whose adapter holds none of its events: it posts each as it happens.
+    pub const fn posted(agent: &'a Agent) -> Self {
+        Self::holding(agent, &none)
     }
 
     fn held(&self) -> (Vec<Value>, Vec<Value>) {
-        self.held
-            .map_or_else(|| codex_files::held(self.agent), |held| held())
+        (self.held)()
     }
+}
+
+/// No events.
+const fn none() -> (Vec<Value>, Vec<Value>) {
+    (Vec::new(), Vec::new())
 }
 
 /// What a session's events tell a guard of an agent.

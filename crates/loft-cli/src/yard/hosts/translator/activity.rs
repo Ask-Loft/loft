@@ -1,7 +1,7 @@
 //! What a session's activity comes to across its hooks, kept by its adapter between them, and the
 //! sequence of events each observation adds to it.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
@@ -28,6 +28,9 @@ pub struct Activity {
     planning: Option<bool>,
     /// The type of each subagent that runs, by its id.
     subagents: BTreeMap<String, String>,
+    /// The subagents that run whose start gave no type, by their ids.
+    #[serde(skip_serializing_if = "BTreeSet::is_empty")]
+    untyped: BTreeSet<String>,
     /// Each agent's last answer, by its agent id or `main`: whether `spec/` held a change.
     spec: BTreeMap<String, bool>,
     /// Whether an event of the session carried the adapter's descriptor yet.
@@ -58,26 +61,31 @@ impl Activity {
 
     /// Whether any subagent runs, so that a hook that names no agent may be its.
     pub fn runs_subagents(&self) -> bool {
-        !self.subagents.is_empty()
+        !self.subagents.is_empty() || !self.untyped.is_empty()
     }
 
-    /// Keeps which subagents run after `moment`: one that starts, or fewer once one or the whole
-    /// session ends.
+    /// Keeps which subagents run after `moment`: one that starts, with its type where its start
+    /// gives one, or fewer once one or the whole session ends.
     pub fn track(&mut self, scene: &Scene, moment: &Moment) {
         match (moment, scene.actor()) {
-            (
-                Moment::SubagentStart,
-                Actor::Sub {
-                    id,
-                    kind: Some(kind),
-                },
-            ) => {
-                self.subagents.insert(id.clone(), kind.clone());
-            }
+            (Moment::SubagentStart, Actor::Sub { id, kind }) => match kind {
+                Some(kind) => {
+                    self.untyped.remove(id);
+                    self.subagents.insert(id.clone(), kind.clone());
+                }
+                None if !self.subagents.contains_key(id) => {
+                    self.untyped.insert(id.clone());
+                }
+                None => {}
+            },
             (Moment::SubagentEnd, Actor::Sub { id, .. }) => {
                 self.subagents.remove(id);
+                self.untyped.remove(id);
             }
-            (Moment::SessionEnd, _) => self.subagents.clear(),
+            (Moment::SessionEnd, _) => {
+                self.subagents.clear();
+                self.untyped.clear();
+            }
             _ => {}
         }
     }
@@ -157,8 +165,8 @@ impl Activity {
     /// Keeps the commit checked out before a watched shell call, and forgets it as the call ends.
     pub(super) fn watch(&mut self, moment: &Moment, before: Option<Before>) {
         match (moment, before) {
-            (Moment::ToolStart(Tool { call, .. }, _), Some(before)) => {
-                let Some(call) = call else { return };
+            (Moment::ToolStart(tool, _), Some(before)) => {
+                let Some(call) = tool.call() else { return };
                 self.heads.retain(|(kept, _)| kept != call);
                 self.heads.push(((*call).to_owned(), before));
                 let over = self.heads.len().saturating_sub(WATCHED);
@@ -166,7 +174,7 @@ impl Activity {
             }
             (Moment::ToolEnd(tool, _), _) => {
                 self.heads
-                    .retain(|(kept, _)| Some(kept.as_str()) != tool.call);
+                    .retain(|(kept, _)| Some(kept.as_str()) != tool.call());
             }
             _ => {}
         }
@@ -243,8 +251,8 @@ fn detailed(mut event: Value, moment: &Moment, consulted: &Map<String, Value>) -
 
 /// Gives a tool call's `event` its tool and its id.
 pub(super) fn named(event: &mut Value, tool: Tool) -> Option<()> {
-    event["tool"] = json!(tool.name?);
-    event["call"] = json!(tool.call?);
+    event["tool"] = json!(tool.name()?);
+    event["call"] = json!(tool.call()?);
     Some(())
 }
 
@@ -270,10 +278,7 @@ mod tests {
             told_first: false,
             concludes: false,
         };
-        let tool = Tool {
-            name: Some("shell"),
-            call: Some(call),
-        };
+        let tool = Tool::new(Some("shell"), Some(call));
         activity.watch(&Moment::ToolStart(tool, Work::Other), Some(kept));
     }
 

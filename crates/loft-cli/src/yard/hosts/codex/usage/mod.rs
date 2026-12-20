@@ -132,7 +132,9 @@ pub fn classify_event(event: &mut Value) -> bool {
     true
 }
 
-pub fn record(hook: &Hook, state: &mut State) -> super::Result<()> {
+/// Accounts for `hook` in `state`. An end that names no agent closes the main agent's turn only
+/// where it is `owned`, known to be the main agent's.
+pub fn record(hook: &Hook, state: &mut State, owned: bool) -> super::Result<()> {
     if hook.kind().ends()
         || matches!(
             hook.kind(),
@@ -140,7 +142,9 @@ pub fn record(hook: &Hook, state: &mut State) -> super::Result<()> {
         )
     {
         let at = crate::yard::now().map_err(super::message)?;
-        native(hook, state, &at.to_string());
+        if owned || hook.is_subagent() || !hook.kind().ends() {
+            native(hook, state, &at.to_string());
+        }
     }
     Ok(())
 }

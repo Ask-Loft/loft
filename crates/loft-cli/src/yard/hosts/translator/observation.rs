@@ -160,8 +160,26 @@ pub struct Ended {
 /// is no activity.
 #[derive(Clone, Copy)]
 pub struct Tool<'a> {
-    pub name: Option<&'a str>,
-    pub call: Option<&'a str>,
+    name: Option<&'a str>,
+    call: Option<&'a str>,
+}
+
+impl<'a> Tool<'a> {
+    /// The call of the tool `name` by its id `call`. An id that cannot tell one call from another,
+    /// one that is empty or blank, counts as none, as a missing one does: no event names the call
+    /// by it, and nothing is kept by it.
+    pub fn new(name: Option<&'a str>, call: Option<&'a str>) -> Self {
+        let call = call.filter(|call| !call.trim().is_empty());
+        Self { name, call }
+    }
+
+    pub const fn name(&self) -> Option<&'a str> {
+        self.name
+    }
+
+    pub const fn call(&self) -> Option<&'a str> {
+        self.call
+    }
 }
 
 /// What a tool call sets out to do, as far as Yard judges and classifies it.
