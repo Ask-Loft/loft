@@ -26330,7 +26330,7 @@ links:
     tests:
       - file: "crates/software-plant/tests/analyzer.rs"
         name: "each_target_is_answered_as_the_scenario_scripts_that_target"
-        body: 4b2b250efddf6c65b11f49c745783aae740522b2db9a413d20f827cb9ff7fd21
+        body: 935dff2fb1eb96154542934cbc4958e36b24ac6d43afd444b9586b7bb3ba846c
   - node: 01a29742-baf8-7000-8c87-b33e86c5a11d
     reviewed: 760653e0a19a3ca117bfbea9cc0ee4390d3d855d3f8500f7b5a0ab81558428c8
     tests:
@@ -26342,13 +26342,13 @@ links:
     tests:
       - file: "crates/software-plant/tests/analyzer.rs"
         name: "a_scripted_failure_prints_its_error_exits_with_its_status_and_writes_no_index"
-        body: ba0051035ded3379ec7c6c1099169906856927147ab0b723891ceebc0472b14d
+        body: 203c1b0fad695d64571ea56211436fbafcab98f60ed789bd8494526a351d4716
   - node: 01a29742-baf8-7000-8c87-b3401e69d7a3
     reviewed: a4ecd4e7c8dff2c7b9d59daac92f7cfd619799e68c367e7c9ae57b4c72f000bd
     tests:
       - file: "crates/software-plant/tests/analyzer.rs"
         name: "each_call_is_recorded_with_its_arguments_in_order"
-        body: 4c43483dc1ccbe9afd7ef0ea7fb4582deda775a85d10589a8325f63db9f162cd
+        body: e9a29e7071d8a9a556856b539a7b47a3344b337aebe2cb98e339029eadd42e7a
   - node: 01a29742-baf8-7000-8c87-b341c1bbc06c
     reviewed: e189196c62929f77d98fddbfe47f0837af141224bf8b2b17974e4039b4056315
     tests:
@@ -26363,7 +26363,7 @@ links:
     tests:
       - file: "crates/software-plant/tests/analyzer.rs"
         name: "a_call_for_a_target_the_scenario_does_not_script_exits_2_and_names_its_arguments"
-        body: 8509558586cfb4dea445da518de57b77e53cda48ff03ac70834bdb74d4975374
+        body: f4515ff936b8e9876d1144c132b6d46c4952ad20135dbacfa56224db4459959c
   - node: 01a29742-baf8-7000-8c87-b344dc0f5712
     reviewed: 5dc24884a8d8c1353b6b3d0eae754c6942576d6497359aea459d7dd93ed34c61
     tests:
@@ -26375,19 +26375,19 @@ links:
     tests:
       - file: "crates/plant-unused-exports/tests/contract.rs"
         name: "the_simulator_indexes_a_workspace_as_rust_analyzer_does"
-        body: 7cac0686a10194afafe9ee66dae715a3474731c6225c2ac66e54a1bb0339ef04
+        body: e86cb8e1fb4b9489e9d493e3310087529caae18cc556016eda5281c32d3025f2
       - file: "crates/plant-unused-exports/tests/contract.rs"
         name: "rust_analyzer_indexes_a_workspace_with_a_document_for_each_source_file"
-        body: 2a362df3d5a28515bce979b8c2e9faf6e6dd586678c1efd6c5d65936befe1f18
+        body: f0c49a3fc04cb83b1036e8867c57fb4b9a6209c951f037aad4db6621a27684c7
   - node: 01a29742-baf8-7000-8c87-b347dce8491b
     reviewed: 415d3fa5ce377509d7987a25f33a4d00d6a435387e471419ae110e653de40025
     tests:
       - file: "crates/plant-unused-exports/tests/contract.rs"
         name: "the_simulator_fails_without_a_workspace_as_rust_analyzer_does"
-        body: 880326aaad2a69fef5d1dac4af7ddf8d69efd8896f2cd6c6886f66cecb9fc77a
+        body: fe73860efc3f67e8e3a8df5f6187b76077a759b9d325741f7d37ca773d2fa1d1
       - file: "crates/plant-unused-exports/tests/contract.rs"
         name: "rust_analyzer_fails_over_a_directory_that_holds_no_workspace"
-        body: 1242dc62a4dac6db9445c628f62c0b90d396d645afe7499b73261c919cf33d5d
+        body: 364937b496ca93f6f13703c8dc5d22803003ed3909c0246b510c6b3ffa26c1a0
   - node: 01a255f9-8e83-77b7-a700-005af6b3f080
     reviewed: 2f3d38e5590ed2835a8f95be13ce35af46e7a3d2808d1791cfd3e4e2e9aa496e
     tests:
@@ -27014,7 +27014,7 @@ links:
     tests:
       - file: "crates/plant-unused-exports/tests/check.rs"
         name: "two_runs_at_once_write_their_indexes_in_two_different_directories"
-        body: 4a760e91f3ad665afb6a72cb6a43e595eeaed6a03f25ae5d6921f4dfbd60c882
+        body: 7bc5650377e0878d74176b38cc8925030c57aed222adeefea83520c7f5979b44
   - node: 01a29742-baf8-7000-8c87-b32fd8816ab3
     reviewed: 1a7c8136c138d8888ab161176b9bd2b655b383f58ed97105f1e7259a6debbdd1
     tests:

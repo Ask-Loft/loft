@@ -10,14 +10,14 @@
 
 use std::collections::BTreeMap;
 use std::env::consts::EXE_SUFFIX;
-use std::fs::{self, OpenOptions};
+use std::fs;
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use serde::{Deserialize, Serialize};
 
-use crate::install::{analyzer_executable, place};
+use crate::install::{BIN, analyzer_executable, place, prepare, record, recorded};
 
 /// The variable that names the scenario's directory to the simulator.
 pub const SCENARIO_ENV: &str = "SOFTWARE_PLANT_RUST_ANALYZER";
@@ -26,8 +26,6 @@ const SCENARIO_FILE: &str = "rust-analyzer-scenario.json";
 /// The file of the scenario's directory that records the arguments of each call, one JSON array
 /// a line.
 const CALLS_FILE: &str = "rust-analyzer-calls";
-/// The directory, inside the scenario's, that holds the simulator under the program's name.
-const BIN: &str = "bin";
 
 /// What a call for one target answers.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -70,7 +68,7 @@ impl AnalyzerScenario {
     pub fn missing() -> Self {
         Self {
             installed: false,
-            answers: BTreeMap::new(),
+            ..Self::default()
         }
     }
 
@@ -100,12 +98,7 @@ impl AnalyzerScenario {
     /// The scenario or the simulator cannot be written.
     #[must_use]
     pub fn install(&self, dir: &Path) -> InstalledAnalyzer {
-        let bin = dir.join(BIN);
-        let _ = fs::remove_dir_all(&bin);
-        fs::create_dir_all(&bin).expect("the simulator's directory is created");
-        let text = serde_json::to_string(self).expect("the scenario serializes");
-        fs::write(dir.join(SCENARIO_FILE), text).expect("the scenario is written");
-        let _ = fs::remove_file(dir.join(CALLS_FILE));
+        let bin = prepare(dir, SCENARIO_FILE, self, CALLS_FILE);
         if self.installed {
             place(
                 analyzer_executable(),
@@ -148,13 +141,7 @@ impl InstalledAnalyzer {
     /// A recorded call is not one the simulator wrote.
     #[must_use]
     pub fn calls(&self) -> Vec<Vec<String>> {
-        fs::read_to_string(self.dir.join(CALLS_FILE))
-            .map(|text| {
-                text.lines()
-                    .map(|line| serde_json::from_str(line).expect("each call is a JSON array"))
-                    .collect()
-            })
-            .unwrap_or_default()
+        recorded(&self.dir.join(CALLS_FILE))
     }
 }
 
@@ -166,7 +153,7 @@ impl InstalledAnalyzer {
 /// The call cannot be recorded, the scenario cannot be read, the index cannot be written, or
 /// `err` cannot be written.
 pub fn run(dir: &Path, args: &[String], err: &mut impl Write) -> io::Result<i32> {
-    record(dir, args)?;
+    record(&dir.join(CALLS_FILE), &args)?;
     let text = fs::read_to_string(dir.join(SCENARIO_FILE))?;
     let scenario: AnalyzerScenario = serde_json::from_str(&text)?;
     match scenario.answer(args) {
@@ -189,36 +176,21 @@ pub fn run(dir: &Path, args: &[String], err: &mut impl Write) -> io::Result<i32>
     }
 }
 
-/// Appends the call's arguments to the record, as one line in one write, so that calls made
-/// at once by separate processes never mix.
-fn record(dir: &Path, args: &[String]) -> io::Result<()> {
-    let line = format!("{}\n", serde_json::to_string(args)?);
-    OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(dir.join(CALLS_FILE))?
-        .write_all(line.as_bytes())
-}
-
 /// The configuration's path and the index's of a call `scip <workspace> --config-path <file>
 /// --output <file>`, its options in either order; none for any other call.
 fn scip(args: &[String]) -> Option<(&Path, &Path)> {
-    let [scip, _workspace, options @ ..] = args else {
-        return None;
-    };
-    let [first, first_value, second, second_value] = options else {
+    let [scip, _workspace, first, first_value, second, second_value] = args else {
         return None;
     };
     if scip != "scip" {
         return None;
     }
-    let value = |name: &str| {
-        [(first, first_value), (second, second_value)]
-            .into_iter()
-            .find(|(option, _)| *option == name)
-            .map(|(_, value)| Path::new(value.as_str()))
+    let (config, output) = match (first.as_str(), second.as_str()) {
+        ("--config-path", "--output") => (first_value, second_value),
+        ("--output", "--config-path") => (second_value, first_value),
+        _ => return None,
     };
-    Some((value("--config-path")?, value("--output")?))
+    Some((Path::new(config), Path::new(output)))
 }
 
 /// The target that the configuration at `path` names, as `{"cargo":{"target":"…"}}`.

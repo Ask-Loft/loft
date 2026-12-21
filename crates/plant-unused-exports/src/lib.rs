@@ -14,5 +14,5 @@ mod analyzer;
 mod inert;
 mod rules;
 
-pub use analyzer::{PLATFORMS, indexes_of};
+pub use analyzer::{PLATFORMS, indexes_of, scip};
 pub use rules::{EXEMPT, Finding, findings, report};

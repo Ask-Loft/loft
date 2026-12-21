@@ -3,6 +3,7 @@
 //! names, or answers the scripted failure, and records each call's arguments. A call it has no
 //! answer for exits 2 and names itself, and a scenario without rust-analyzer installs nothing.
 
+use std::ffi::OsStr;
 use std::fs;
 use std::path::Path;
 use std::process::{Command, Output};
@@ -15,7 +16,7 @@ const LINUX: &str = "x86_64-unknown-linux-gnu";
 const WINDOWS: &str = "x86_64-pc-windows-msvc";
 
 /// Runs the installed simulator as `rust-analyzer` with `args`.
-fn call(installed: &InstalledAnalyzer, args: &[&str]) -> Output {
+fn call(installed: &InstalledAnalyzer, args: &[impl AsRef<OsStr>]) -> Output {
     let mut command = Command::new(installed.search_path().join("rust-analyzer"));
     installed.apply(&mut command);
     command.args(args).output().unwrap()
@@ -27,6 +28,34 @@ fn config(dir: &Path, target: &str) -> String {
     let path = dir.join(format!("{target}.json"));
     fs::write(&path, format!(r#"{{"cargo":{{"target":"{target}"}}}}"#)).unwrap();
     path.to_string_lossy().into_owned()
+}
+
+/// The arguments of `rust-analyzer scip` over `/workspace` for `target`, as the unused-exports
+/// check makes the call: a configuration written in `dir`, and the index `<target>.scip` there.
+fn scip_args(dir: &Path, target: &str) -> Vec<String> {
+    let output = dir.join(format!("{target}.scip"));
+    [
+        "scip",
+        "/workspace",
+        "--config-path",
+        &config(dir, target),
+        "--output",
+        &output.to_string_lossy(),
+    ]
+    .map(str::to_owned)
+    .to_vec()
+}
+
+/// Calls the simulator as [`scip_args`] says, and gives its exit status, the index it wrote, if
+/// any, and its standard error.
+fn scip(
+    installed: &InstalledAnalyzer,
+    dir: &Path,
+    target: &str,
+) -> (Option<i32>, Option<Vec<u8>>, Vec<u8>) {
+    let ran = call(installed, &scip_args(dir, target));
+    let index = fs::read(dir.join(format!("{target}.scip"))).ok();
+    (ran.status.code(), index, ran.stderr)
 }
 
 #[test]
@@ -58,21 +87,10 @@ fn a_scripted_failure_prints_its_error_exits_with_its_status_and_writes_no_index
     let installed = AnalyzerScenario::default()
         .failing(LINUX, 101, "Error: no projects\n")
         .install(&dir);
-    let output = dir.join("linux.scip");
-    let ran = call(
-        &installed,
-        &[
-            "scip",
-            "/workspace",
-            "--config-path",
-            &config(&dir, LINUX),
-            "--output",
-            output.to_str().unwrap(),
-        ],
+    assert_eq!(
+        scip(&installed, &dir, LINUX),
+        (Some(101), None, b"Error: no projects\n".to_vec())
     );
-    assert_eq!(ran.status.code(), Some(101));
-    assert_eq!(ran.stderr, b"Error: no projects\n");
-    assert!(!output.exists());
 }
 
 #[test]
@@ -82,23 +100,14 @@ fn each_target_is_answered_as_the_scenario_scripts_that_target() {
         .indexing(LINUX, b"linux")
         .failing(WINDOWS, 1, "windows\n")
         .install(&dir);
-    let scip = |target: &str| {
-        let output = dir.join(format!("{target}.scip"));
-        let ran = call(
-            &installed,
-            &[
-                "scip",
-                "/workspace",
-                "--config-path",
-                &config(&dir, target),
-                "--output",
-                output.to_str().unwrap(),
-            ],
-        );
-        (ran.status.code(), fs::read(output).ok(), ran.stderr)
-    };
-    assert_eq!(scip(LINUX), (Some(0), Some(b"linux".to_vec()), Vec::new()));
-    assert_eq!(scip(WINDOWS), (Some(1), None, b"windows\n".to_vec()));
+    assert_eq!(
+        scip(&installed, &dir, LINUX),
+        (Some(0), Some(b"linux".to_vec()), Vec::new())
+    );
+    assert_eq!(
+        scip(&installed, &dir, WINDOWS),
+        (Some(1), None, b"windows\n".to_vec())
+    );
 }
 
 #[test]
@@ -107,22 +116,10 @@ fn each_call_is_recorded_with_its_arguments_in_order() {
     let installed = AnalyzerScenario::default()
         .indexing(LINUX, b"")
         .install(&dir);
-    let config = config(&dir, LINUX);
-    let output = dir.join("linux.scip");
-    let output = output.to_str().unwrap();
-    let scip = [
-        "scip",
-        "/workspace",
-        "--config-path",
-        &config,
-        "--output",
-        output,
-    ];
+    let scip = scip_args(&dir, LINUX);
     call(&installed, &scip);
     call(&installed, &["--version"]);
-    let words =
-        |args: &[&str]| -> Vec<String> { args.iter().map(|arg| (*arg).to_owned()).collect() };
-    assert_eq!(installed.calls(), [words(&scip), words(&["--version"])]);
+    assert_eq!(installed.calls(), [scip, vec!["--version".to_owned()]]);
 }
 
 #[test]
@@ -143,29 +140,15 @@ fn a_call_for_a_target_the_scenario_does_not_script_exits_2_and_names_its_argume
     let installed = AnalyzerScenario::default()
         .indexing(LINUX, b"")
         .install(&dir);
-    let config = config(&dir, WINDOWS);
-    let output = dir.join("windows.scip");
-    let ran = call(
-        &installed,
-        &[
-            "scip",
-            "/workspace",
-            "--config-path",
-            &config,
-            "--output",
-            output.to_str().unwrap(),
-        ],
-    );
+    let args = scip_args(&dir, WINDOWS);
+    let ran = call(&installed, &args);
     assert_eq!(ran.status.code(), Some(2));
     let stderr = String::from_utf8_lossy(&ran.stderr);
     assert!(
-        stderr.contains(&format!(
-            "`rust-analyzer scip /workspace --config-path {config} --output {}`",
-            output.display()
-        )),
+        stderr.contains(&format!("`rust-analyzer {}`", args.join(" "))),
         "{stderr}"
     );
-    assert!(!output.exists());
+    assert!(!dir.join(format!("{WINDOWS}.scip")).exists());
 }
 
 #[test]

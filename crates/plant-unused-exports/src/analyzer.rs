@@ -49,20 +49,34 @@ pub fn indexes_of(root: &Path, out: &Path) -> Result<Vec<Index>, String> {
     })
 }
 
-/// The SCIP index rust-analyzer writes of the workspace at `root` for `target`, with its
-/// configuration and its index in `dir`.
-fn index_for(root: &Path, target: &str, dir: &Path) -> Result<Index, String> {
+/// The call of rust-analyzer that writes the SCIP index of the workspace at `root` for `target`:
+/// the command, `rust-analyzer scip` with a configuration that names `target` and that this
+/// writes in `dir`, and the path in `dir` of the index the command writes.
+///
+/// # Errors
+///
+/// The configuration cannot be written.
+pub fn scip(root: &Path, target: &str, dir: &Path) -> Result<(Command, PathBuf), String> {
     let config = dir.join(format!("{target}.json"));
     fs::write(&config, format!(r#"{{"cargo":{{"target":"{target}"}}}}"#))
         .map_err(|error| format!("{} cannot be written: {error}", config.display()))?;
     let file = dir.join(format!("{target}.scip"));
-    let ran = Command::new("rust-analyzer")
+    let mut command = Command::new("rust-analyzer");
+    command
         .arg("scip")
         .arg(root)
         .arg("--config-path")
         .arg(&config)
         .arg("--output")
-        .arg(&file)
+        .arg(&file);
+    Ok((command, file))
+}
+
+/// The SCIP index rust-analyzer writes of the workspace at `root` for `target`, with its
+/// configuration and its index in `dir`.
+fn index_for(root: &Path, target: &str, dir: &Path) -> Result<Index, String> {
+    let (mut command, file) = scip(root, target, dir)?;
+    let ran = command
         .output()
         .map_err(|error| format!("rust-analyzer cannot run ({error}); {INSTALL}"))?;
     if !ran.status.success() {

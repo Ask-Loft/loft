@@ -1,12 +1,15 @@
-//! Putting a simulator in front of the binary under test.
+//! Putting a simulator in front of the binary under test, and the record of the calls it answers.
 
 use std::env;
-use std::fs;
+use std::fs::{self, OpenOptions};
+use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::OnceLock;
 
 use plant_fixture_cache::{Inputs, cached};
+use serde::Serialize;
+use serde::de::DeserializeOwned;
 
 use crate::git::{GitScenario, LOCKS_FILE, SCENARIO_ENV};
 
@@ -69,6 +72,58 @@ pub(crate) fn place(executable: &Path, path: &Path) {
     if fs::hard_link(executable, path).is_err() {
         fs::copy(executable, path).expect("the simulator is copied");
     }
+}
+
+/// The directory, inside a scenario's, that holds the copies of a simulator that a search path
+/// finds.
+pub(crate) const BIN: &str = "bin";
+
+/// Readies `dir` for a scenario of a simulator that a search path finds: an empty [`BIN`]
+/// directory, which it gives, `scenario` as JSON in the file `scenario_file`, and no record of an
+/// earlier scenario's calls in the file `calls_file`.
+///
+/// # Panics
+///
+/// The directory or the scenario cannot be written.
+pub(crate) fn prepare(
+    dir: &Path,
+    scenario_file: &str,
+    scenario: &impl Serialize,
+    calls_file: &str,
+) -> PathBuf {
+    let bin = dir.join(BIN);
+    let _ = fs::remove_dir_all(&bin);
+    fs::create_dir_all(&bin).expect("the simulator's directory is created");
+    let text = serde_json::to_string(scenario).expect("the scenario serializes");
+    fs::write(dir.join(scenario_file), text).expect("the scenario is written");
+    let _ = fs::remove_file(dir.join(calls_file));
+    bin
+}
+
+/// Appends `value` to the record at `path` as one JSON line, in one write, so that the lines that
+/// separate processes append at once never mix.
+pub(crate) fn record(path: &Path, value: &impl Serialize) -> io::Result<()> {
+    let line = format!("{}\n", serde_json::to_string(value)?);
+    OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(path)?
+        .write_all(line.as_bytes())
+}
+
+/// Each value recorded at `path`, in order; none where nothing was recorded.
+///
+/// # Panics
+///
+/// A line is not a value that [`record`] wrote.
+pub(crate) fn recorded<T: DeserializeOwned>(path: &Path) -> Vec<T> {
+    fs::read_to_string(path)
+        .map(|text| {
+            text.lines()
+                .map(|line| serde_json::from_str(line).expect("each line is a recorded value"))
+                .collect()
+        })
+        .unwrap_or_default()
 }
 
 /// The simulators, by the names of their binaries.

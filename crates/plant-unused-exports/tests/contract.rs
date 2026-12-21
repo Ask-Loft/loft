@@ -1,6 +1,6 @@
-//! The rust-analyzer simulator's contract suite: each scenario makes the call the indexing port
-//! makes, `rust-analyzer scip` with a configuration and an index to write, of the simulator and,
-//! on demand, of real rust-analyzer, and requires the same answer of both. The real half needs
+//! The rust-analyzer simulator's contract suite: each scenario makes the indexing port's own call,
+//! `rust-analyzer scip` with a configuration and an index to write, of the simulator and, on
+//! demand, of real rust-analyzer, and requires the same answer of both. The real half needs
 //! the `rust-analyzer` component and indexes a workspace, so it is ignored by default; run it
 //! with `cargo nextest run -p plant-unused-exports --run-ignored only -E 'test(/^contract::/)'`.
 //! It also holds the check's reading of real indexes: the findings over a small workspace that
@@ -9,12 +9,11 @@
 use std::collections::BTreeSet;
 use std::fs;
 use std::path::Path;
-use std::process::Command;
 
 use plant_unused_exports::{findings, indexes_of};
 use protobuf::Message;
 use scip::types::Index;
-use software_plant::AnalyzerScenario;
+use software_plant::{AnalyzerScenario, InstalledAnalyzer};
 
 use crate::index::Written;
 use crate::scratch::Scratch;
@@ -108,21 +107,15 @@ impl Answer {
     }
 }
 
-/// Calls `rust_analyzer` as the indexing port does over the directory `over`, for Linux, with the
-/// configuration and the index in `dir`.
-fn scip(mut rust_analyzer: Command, over: &Path, dir: &Path) -> Answer {
-    let config = dir.join(format!("{LINUX}.json"));
-    fs::write(&config, format!(r#"{{"cargo":{{"target":"{LINUX}"}}}}"#)).unwrap();
-    let output = dir.join(format!("{LINUX}.scip"));
-    let ran = rust_analyzer
-        .arg("scip")
-        .arg(over)
-        .arg("--config-path")
-        .arg(&config)
-        .arg("--output")
-        .arg(&output)
-        .output()
-        .unwrap();
+/// Makes the indexing port's own call for Linux over the directory `over`, with its configuration
+/// and its index in `dir`, of the rust-analyzer that `simulator` installs, or of the real one on
+/// the search path where it is none.
+fn scip(simulator: Option<&InstalledAnalyzer>, over: &Path, dir: &Path) -> Answer {
+    let (mut command, output) = plant_unused_exports::scip(over, LINUX, dir).unwrap();
+    if let Some(installed) = simulator {
+        installed.apply(&mut command);
+    }
+    let ran = command.output().unwrap();
     Answer {
         code: ran.status.code(),
         stderr: String::from_utf8_lossy(&ran.stderr).into_owned(),
@@ -130,12 +123,12 @@ fn scip(mut rust_analyzer: Command, over: &Path, dir: &Path) -> Answer {
     }
 }
 
-/// The scenario over a workspace: `rust_analyzer` exits 0 and writes an index that holds a
-/// document for each source file of the workspace, by its path from the workspace's top.
-fn indexes_a_workspace(rust_analyzer: Command, scratch: &Scratch) {
+/// The scenario over a workspace: rust-analyzer exits 0 and writes an index that holds a document
+/// for each source file of the workspace, by its path from the workspace's top.
+fn indexes_a_workspace(simulator: Option<&InstalledAnalyzer>, scratch: &Scratch) {
     let root = scratch.join("workspace");
     workspace(&root);
-    let answer = scip(rust_analyzer, &root, scratch);
+    let answer = scip(simulator, &root, scratch);
     let sources = SOURCES.map(str::to_owned).into();
     assert_eq!(
         (answer.code, answer.documents()),
@@ -145,23 +138,15 @@ fn indexes_a_workspace(rust_analyzer: Command, scratch: &Scratch) {
     );
 }
 
-/// The scenario over a directory that holds no workspace: `rust_analyzer` exits 1, writes an error
+/// The scenario over a directory that holds no workspace: rust-analyzer exits 1, writes an error
 /// on standard error and writes no index.
-fn fails_without_a_workspace(rust_analyzer: Command, scratch: &Scratch) {
+fn fails_without_a_workspace(simulator: Option<&InstalledAnalyzer>, scratch: &Scratch) {
     let empty = scratch.join("empty");
     fs::create_dir_all(&empty).unwrap();
-    let answer = scip(rust_analyzer, &empty, scratch);
+    let answer = scip(simulator, &empty, scratch);
     assert_eq!(answer.code, Some(1), "{answer:?}");
     assert!(answer.stderr.contains("Error: "), "{answer:?}");
     assert_eq!(answer.index, None);
-}
-
-/// The simulator installed with `scenario` in `scratch`, as `rust-analyzer` on its search path.
-fn simulator(scenario: &AnalyzerScenario, scratch: &Scratch) -> Command {
-    let installed = scenario.install(&scratch.join("analyzer"));
-    let mut command = Command::new("rust-analyzer");
-    installed.apply(&mut command);
-    command
 }
 
 #[test]
@@ -173,29 +158,33 @@ fn the_simulator_indexes_a_workspace_as_rust_analyzer_does() {
             written.refer(path, "rust-analyzer cargo shapes 0.1.0 used().")
         })
         .bytes();
-    let scenario = AnalyzerScenario::default().indexing(LINUX, &index);
-    indexes_a_workspace(simulator(&scenario, &scratch), &scratch);
+    let installed = AnalyzerScenario::default()
+        .indexing(LINUX, &index)
+        .install(&scratch.join("analyzer"));
+    indexes_a_workspace(Some(&installed), &scratch);
 }
 
 #[test]
 #[ignore = "needs rust-analyzer; run the contract's real half on demand"]
 fn rust_analyzer_indexes_a_workspace_with_a_document_for_each_source_file() {
     let scratch = Scratch::new("contract-index-real");
-    indexes_a_workspace(Command::new("rust-analyzer"), &scratch);
+    indexes_a_workspace(None, &scratch);
 }
 
 #[test]
 fn the_simulator_fails_without_a_workspace_as_rust_analyzer_does() {
     let scratch = Scratch::new("contract-fails-simulated");
-    let scenario = AnalyzerScenario::default().failing(LINUX, 1, "Error: no projects\n");
-    fails_without_a_workspace(simulator(&scenario, &scratch), &scratch);
+    let installed = AnalyzerScenario::default()
+        .failing(LINUX, 1, "Error: no projects\n")
+        .install(&scratch.join("analyzer"));
+    fails_without_a_workspace(Some(&installed), &scratch);
 }
 
 #[test]
 #[ignore = "needs rust-analyzer; run the contract's real half on demand"]
 fn rust_analyzer_fails_over_a_directory_that_holds_no_workspace() {
     let scratch = Scratch::new("contract-fails-real");
-    fails_without_a_workspace(Command::new("rust-analyzer"), &scratch);
+    fails_without_a_workspace(None, &scratch);
 }
 
 #[test]

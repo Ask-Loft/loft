@@ -7,8 +7,9 @@
 use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Output, Stdio};
+use std::process::{Command, Stdio};
 
+use plant_unused_exports::PLATFORMS;
 use software_plant::{AnalyzerScenario, InstalledAnalyzer};
 
 use crate::index::{Written, function};
@@ -33,18 +34,15 @@ fn check(installed: &InstalledAnalyzer) -> Command {
 
 /// Runs the check once with `installed`, and gives its exit status and its standard error.
 fn run(installed: &InstalledAnalyzer) -> (Option<i32>, String) {
-    answer(&check(installed).output().unwrap())
-}
-
-fn answer(output: &Output) -> (Option<i32>, String) {
+    let output = check(installed).output().unwrap();
     let stderr = String::from_utf8_lossy(&output.stderr).into_owned();
     (output.status.code(), stderr)
 }
 
 /// A scenario in which rust-analyzer writes `index` for each platform.
 fn indexing_each(index: &[u8]) -> AnalyzerScenario {
-    [LINUX, WINDOWS, MACOS]
-        .into_iter()
+    PLATFORMS
+        .iter()
         .fold(AnalyzerScenario::default(), |scenario, target| {
             scenario.indexing(target, index)
         })
@@ -190,7 +188,7 @@ fn two_runs_at_once_write_their_indexes_in_two_different_directories() {
     let second = check(&installed).spawn().unwrap();
     for child in [first, second] {
         let output = child.wait_with_output().unwrap();
-        assert_eq!(answer(&output).0, Some(0), "{output:?}");
+        assert_eq!(output.status.code(), Some(0), "{output:?}");
     }
     let calls = installed.calls();
     assert_eq!(calls.len(), 6, "{calls:?}");

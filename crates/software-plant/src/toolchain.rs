@@ -14,7 +14,7 @@ use std::process::Command;
 
 use serde::{Deserialize, Serialize};
 
-use crate::install::{place, toolchain_executable};
+use crate::install::{BIN, place, prepare, record, recorded, toolchain_executable};
 
 /// The variable that names the scenario's directory to the simulator.
 pub const SCENARIO_ENV: &str = "SOFTWARE_PLANT_TOOLCHAIN";
@@ -22,8 +22,6 @@ pub const SCENARIO_ENV: &str = "SOFTWARE_PLANT_TOOLCHAIN";
 const SCENARIO_FILE: &str = "toolchain-scenario.json";
 /// The file of the scenario's directory that records each call, one JSON object a line.
 const CALLS_FILE: &str = "toolchain-calls";
-/// The directory, inside the scenario's, that holds a copy of the simulator for each program.
-const BIN: &str = "bin";
 
 /// What a call answers: its exit status and what it prints.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -115,12 +113,7 @@ impl ToolchainScenario {
     /// The scenario or a copy cannot be written.
     #[must_use]
     pub fn install(&self, dir: &Path) -> InstalledToolchain {
-        let bin = dir.join(BIN);
-        let _ = fs::remove_dir_all(&bin);
-        fs::create_dir_all(&bin).expect("the toolchain's directory is created");
-        let text = serde_json::to_string(self).expect("the scenario serializes");
-        fs::write(dir.join(SCENARIO_FILE), text).expect("the toolchain scenario is written");
-        let _ = fs::remove_file(dir.join(CALLS_FILE));
+        let bin = prepare(dir, SCENARIO_FILE, self, CALLS_FILE);
         let installed = InstalledToolchain {
             dir: dir.to_path_buf(),
         };
@@ -174,13 +167,7 @@ impl InstalledToolchain {
     /// A recorded call is not one the simulator wrote.
     #[must_use]
     pub fn calls(&self) -> Vec<ToolCall> {
-        fs::read_to_string(self.dir.join(CALLS_FILE))
-            .map(|text| {
-                text.lines()
-                    .map(|line| serde_json::from_str(line).expect("each call is a JSON object"))
-                    .collect()
-            })
-            .unwrap_or_default()
+        recorded(&self.dir.join(CALLS_FILE))
     }
 }
 
@@ -196,11 +183,7 @@ pub fn run(
     out: &mut impl Write,
     err: &mut impl Write,
 ) -> io::Result<i32> {
-    let mut calls = fs::OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(dir.join(CALLS_FILE))?;
-    writeln!(calls, "{}", serde_json::to_string(call)?)?;
+    record(&dir.join(CALLS_FILE), call)?;
     let text = fs::read_to_string(dir.join(SCENARIO_FILE))?;
     let scenario: ToolchainScenario = serde_json::from_str(&text)?;
     let Some(reply) = scenario.reply(&call.program, &call.args) else {
