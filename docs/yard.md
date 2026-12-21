@@ -253,8 +253,38 @@ The Codex adapter differs from Claude Code's:
 - Yard leaves out activity whose agent is ambiguous.
 - No transcript is parsed.
 
-Each host's sessions are kept apart, so Claude Code and Codex can share a branch without sharing
-an agent's state.
+### Grok Build
+
+`loft yard hook --provider grok-build` answers the session start hooks of Grok Build's two local
+clients. It reads one hook object from standard input, or from the file `--input` names, and
+prints the client's own reply; `--format json` gives the same reply as `hookOutput`. No plugin
+installs the hook yet. Cloud agents aren't supported.
+
+- **Agents Window.** `sessionStart` gives the agent of a new conversation its Yard context, with
+  the arguments that name it to `loft yard`: `--host grok-build` and the conversation's id. The
+  conversation needs exactly one workspace root. A background agent gets no context, and neither
+  does a hook that leaves out `is_background_agent`.
+- **Terminal UI.** It ignores what a session start hook prints, so the hook checks the session and
+  answers `{}`. The agent reads Yard Log itself, from its shell, as `--host grok-build-tui`:
+
+  ```sh
+  loft yard read --host grok-build-tui --session="${GROK_SESSION_ID:?}" \
+    --context --mark-read --format json
+  ```
+
+  The briefing is the result's `context.text`. Grok Build sets `GROK_SESSION_ID` in the shell of
+  each session, and the `:?` stops the command before `loft` runs where the variable is missing
+  or empty. Keep that check in every `loft yard` command the agent runs: without its own id an
+  agent has no Yard caller, and must not borrow one from another session, the directory or the
+  latest start.
+
+The hook records no activity and judges no tool call. A hook whose session, event or directory is
+invalid, that says two different things or that gives a field twice exits 1 and changes nothing.
+After `loft yard stop`, a Grok Build session leaves the page server stopped; run
+`loft yard start`.
+
+Each host's sessions are kept apart, so Claude Code, Codex and both Grok Build clients can share a
+branch without sharing an agent's state, even where two sessions have the same id.
 
 ## Several agents on one stage
 

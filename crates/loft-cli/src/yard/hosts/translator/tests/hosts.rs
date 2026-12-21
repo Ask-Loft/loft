@@ -3,7 +3,8 @@
 //! tools and fields its own way, reports no cache writes and no compaction, mirrors no tasks and
 //! keeps its state in files of its own. Claude Code, through its command hook and the Loft
 //! mod's observations, joins the scenarios of what every host's agents can do alike: it names
-//! every agent its hooks run for, so the scenarios of an agent left unnamed are not its.
+//! every agent its hooks run for, so the scenarios of an agent left unnamed are not its. Grok
+//! Build's Agents Window, whose hook serves a session's start alone, joins those of a start.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -27,6 +28,7 @@ pub enum Host {
     Codex,
     Parley,
     Claude,
+    GrokBuild,
 }
 
 /// Every host the scenarios hold to the same results.
@@ -68,9 +70,13 @@ pub struct At<'a> {
     pub subagent: Option<(&'a str, Option<&'a str>)>,
 }
 
+/// The hosts held to the same results as a session starts: every host.
+pub const STARTING: [Host; 4] = [Host::Codex, Host::Parley, Host::Claude, Host::GrokBuild];
+
 impl Host {
     pub fn named(name: &str) -> Self {
-        NAMING.into_iter().find(|host| host.name() == name).unwrap()
+        let mut hosts = STARTING.into_iter();
+        hosts.find(|host| host.name() == name).unwrap()
     }
 
     pub const fn name(self) -> &'static str {
@@ -78,13 +84,14 @@ impl Host {
             Self::Codex => codex_files::HOST,
             Self::Parley => PARLEY.host,
             Self::Claude => yardlog::actor::act::CLAUDE_CODE,
+            Self::GrokBuild => "grok-build",
         }
     }
 
     /// How the host's adapter gives the events it has yet to post, to a command's guards.
     pub fn pending(self) -> Pending {
         match self {
-            Self::Codex | Self::Claude => crate::yard::hosts::pending,
+            Self::Codex | Self::Claude | Self::GrokBuild => crate::yard::hosts::pending,
             Self::Parley => parley_pending,
         }
     }
@@ -100,6 +107,8 @@ impl Host {
             Self::Codex => machine.join("codex").join(session).join("state.json"),
             Self::Parley => machine.join("parley").join(format!("{session}.json")),
             Self::Claude => super::claude::state(machine, session),
+            // Its adapter keeps nothing of a session: this is where it would.
+            Self::GrokBuild => machine.join("grok-build").join(format!("{session}.json")),
         }
     }
 
@@ -109,6 +118,7 @@ impl Host {
             Self::Codex => codex(at, happens),
             Self::Parley => parley(at, happens),
             Self::Claude => super::claude::hook(at, happens),
+            Self::GrokBuild => super::startup::hook(at, happens),
         }
     }
 
@@ -118,6 +128,7 @@ impl Host {
             Self::Codex => crate::yard::hosts::codex::answered(hook, false, 7411, None),
             Self::Parley => answered(&hook),
             Self::Claude => super::claude::answered(&hook),
+            Self::GrokBuild => super::startup::answered(&hook),
         }
     }
 
@@ -126,6 +137,7 @@ impl Host {
         match self {
             Self::Codex | Self::Claude => &reply["hookSpecificOutput"]["additionalContext"],
             Self::Parley => &reply["tell"],
+            Self::GrokBuild => &reply["additional_context"],
         }
         .as_str()
     }
@@ -138,6 +150,7 @@ impl Host {
                     || reply["decision"] == "block"
             }
             Self::Parley => reply["go"] == false,
+            Self::GrokBuild => false,
         }
     }
 }

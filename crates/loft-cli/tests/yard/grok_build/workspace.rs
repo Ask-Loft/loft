@@ -1,0 +1,200 @@
+//! Where a session start happens: the one directory each client names, checked before anything of
+//! Yard is read, and nothing at all where its tree does not use Loft.
+
+use std::fs;
+
+use serde_json::{Value, json};
+use software_plant::GitScenario;
+
+use super::{context, kept, refused, reply, root, terminal, untouched, window, with};
+use crate::common::Scratch;
+use crate::common::served::Served;
+use crate::common::yard::events::log;
+use crate::common::yard::{ASK, Yard};
+
+fn rooted(yard: &Yard, roots: Value) -> Value {
+    with(window(yard, "s2"), &[("workspace_roots", Some(roots))])
+}
+
+fn placed(yard: &Yard, cwd: Value, root: Value) -> Value {
+    let fields = [("cwd", Some(cwd)), ("workspaceRoot", Some(root))];
+    with(terminal(yard, "s2"), &fields)
+}
+
+/// Makes the directory `path` of the scratch tree, and gives it by its real path.
+fn directory(yard: &Yard, path: &str) -> String {
+    let dir = yard.scratch.0.join(path);
+    fs::create_dir_all(&dir).unwrap();
+    dir.canonicalize().unwrap().display().to_string()
+}
+
+#[test]
+fn a_relative_directory_or_none_is_refused_before_anything_changes() {
+    untouched(|yard| {
+        let root = root(yard);
+        for path in ["", ".", "src", "./src", "~/src", "SECRET"] {
+            refused(yard, &rooted(yard, json!([path])));
+            refused(yard, &rooted(yard, json!([root, path])));
+            refused(yard, &placed(yard, json!(path), json!(root)));
+            refused(yard, &placed(yard, json!(root), json!(path)));
+        }
+        for value in [json!(null), json!(3), json!({"path": root})] {
+            refused(yard, &rooted(yard, value.clone()));
+            refused(yard, &rooted(yard, json!([value])));
+            refused(yard, &placed(yard, value.clone(), json!(root)));
+            refused(yard, &placed(yard, json!(root), value));
+        }
+        for field in ["cwd", "workspaceRoot"] {
+            refused(yard, &with(terminal(yard, "s2"), &[(field, None)]));
+        }
+        let absent = format!("{root}/no-such-directory");
+        refused(yard, &rooted(yard, json!([absent])));
+        refused(yard, &placed(yard, json!(absent), json!(root)));
+        refused(yard, &placed(yard, json!(root), json!(absent)));
+    });
+}
+
+#[test]
+fn the_agents_window_works_in_its_only_workspace_root() {
+    let mut yard = Yard::new();
+    yard.write("s1", ASK, &[]);
+    let below = directory(&yard, "src/deep");
+    yard.git = yard.git.clone().below("src/deep/");
+    let other = Scratch::empty();
+    let other = other.0.canonicalize().unwrap();
+    // A directory the client gives beside its roots is not where the conversation works.
+    for cwd in [None, Some(json!(other))] {
+        let hook = with(rooted(&yard, json!([below])), &[("cwd", cwd)]);
+        let text = context(&yard, &hook);
+        assert!(text.contains(&root(&yard)), "{text}");
+        assert!(text.contains("Yard Log is open, at revision 1"), "{text}");
+    }
+}
+
+#[test]
+fn with_no_workspace_root_or_several_the_agents_window_gets_an_empty_reply_and_no_read() {
+    untouched(|yard| {
+        let below = directory(yard, "src");
+        for roots in [
+            json!([]),
+            json!([root(yard), below]),
+            json!([root(yard), root(yard)]),
+        ] {
+            assert_eq!(
+                reply(yard, &rooted(yard, roots.clone())),
+                json!({}),
+                "{roots}"
+            );
+        }
+        let none = with(window(yard, "s2"), &[("workspace_roots", None)]);
+        assert_eq!(reply(yard, &none), json!({}));
+    });
+}
+
+#[test]
+fn the_terminal_ui_works_in_its_directory_at_or_below_its_workspace_root() {
+    untouched(|yard| {
+        let below = directory(yard, "src/deep");
+        let root = root(yard);
+        for cwd in [root.clone(), below.clone(), format!("{below}/../../src")] {
+            assert_eq!(
+                reply(yard, &placed(yard, json!(cwd), json!(root))),
+                json!({})
+            );
+        }
+        for outside in [
+            root.clone(),
+            format!("{below}/.."),
+            format!("{below}/../.."),
+        ] {
+            refused(yard, &placed(yard, json!(outside), json!(below)));
+        }
+        // A sibling whose name only starts like the root's lies outside it.
+        let sibling = directory(yard, "src-other");
+        let src = directory(yard, "src");
+        refused(yard, &placed(yard, json!(sibling), json!(src)));
+        // A file is no directory to work in.
+        let file = yard.scratch.0.join("src/file");
+        fs::write(&file, "").unwrap();
+        let file = file.canonicalize().unwrap();
+        refused(yard, &placed(yard, json!(file), json!(src)));
+        fs::remove_file(file).unwrap();
+    });
+}
+
+#[cfg(unix)]
+#[test]
+fn a_directory_that_a_link_takes_out_of_the_workspace_root_is_refused() {
+    use std::os::unix::fs::symlink;
+    let outside = Scratch::empty();
+    fs::create_dir_all(outside.0.join("deep")).unwrap();
+    let outside = outside.0.canonicalize().unwrap();
+    let yard = Yard::new();
+    yard.write("s1", ASK, &[]);
+    let inside = directory(&yard, "src");
+    let links = yard.scratch.0.canonicalize().unwrap();
+    symlink(&outside, links.join("out")).unwrap();
+    symlink(&inside, links.join("within")).unwrap();
+    symlink(&links, outside.join("in")).unwrap();
+    let kept_reads = yard.scratch.home().join(".yard/last-read.json");
+    for escaping in ["out", "out/deep", "src/../out"] {
+        refused(
+            &yard,
+            &placed(&yard, json!(links.join(escaping)), json!(links)),
+        );
+    }
+    // A link that stays within the root is within it, and so is a root reached through one.
+    let within = placed(&yard, json!(links.join("within")), json!(links));
+    assert_eq!(reply(&yard, &within), json!({}));
+    let linked = placed(&yard, json!(inside), json!(outside.join("in")));
+    assert_eq!(reply(&yard, &linked), json!({}));
+    assert!(!kept_reads.exists());
+}
+
+#[test]
+fn a_session_in_a_tree_that_does_not_use_loft_leaves_no_file_no_server_and_no_activity() {
+    let mut yard = Yard::new();
+    let nothing = [
+        std::collections::BTreeMap::new(),
+        std::collections::BTreeMap::new(),
+    ];
+    for git in [yard.git.clone(), GitScenario::outside_repository()] {
+        yard.git = git;
+        assert_eq!(reply(&yard, &window(&yard, "s2")), json!({}));
+        assert_eq!(reply(&yard, &terminal(&yard, "s2")), json!({}));
+        assert_eq!(kept(&yard), nothing, "a file was written");
+        assert!(!yard.scratch.home().join(".yard").exists(), "~/.yard/");
+        assert!(!yard.scratch.0.join(".git").exists(), "git's directory");
+    }
+    // Turned on there, the same start is served.
+    let yard = Yard::opted_in();
+    assert!(context(&yard, &window(&yard, "s2")).contains("no Yard Log yet"));
+}
+
+#[test]
+fn a_running_page_server_hears_nothing_of_a_session_in_a_tree_that_does_not_use_loft() {
+    let served_tree = Yard::new();
+    served_tree.write("s1", ASK, &[]);
+    let top = served_tree.scratch.0.display().to_string();
+    let _served = Served::start(&served_tree, &["--tree", &top]);
+    let elsewhere = Scratch::empty();
+    let elsewhere = elsewhere.0.canonicalize().unwrap();
+    let trees = served_tree.home_file("trees.json");
+    let hooks = [
+        rooted(&served_tree, json!([elsewhere])),
+        placed(&served_tree, json!(elsewhere), json!(elsewhere)),
+    ];
+    for hook in hooks {
+        assert_eq!(reply(&served_tree, &hook), json!({}), "{hook}");
+    }
+    assert_eq!(served_tree.home_file("trees.json"), trees);
+    for host in [super::WINDOW, super::TERMINAL] {
+        assert_eq!(
+            log(&served_tree, &format!("{host}~s2")),
+            Vec::<Value>::new()
+        );
+    }
+    let heard = served_tree.scratch.home().join(".yard/sessions.json");
+    let heard = fs::read_to_string(heard).unwrap_or_default();
+    assert!(!heard.contains("s2"), "{heard}");
+}

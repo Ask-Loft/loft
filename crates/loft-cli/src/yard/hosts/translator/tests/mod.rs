@@ -7,6 +7,7 @@ mod hosts;
 mod identities;
 mod parity;
 mod snapshots;
+mod startup;
 mod world;
 
 use std::fs;

@@ -1,11 +1,13 @@
-//! Each agent host's adapter, Claude Code's and Codex's, the translator of what a host's hook
-//! reports, the answers to a guard's breach their hooks share, and the upgrade of what earlier
-//! adapters wrote.
+//! Each agent host's adapter, Claude Code's, Codex's and Grok Build's; the hook command that takes
+//! its provider by name; the translator of what a host's hook reports; the answers to a guard's
+//! breach their hooks share; and the upgrade of what earlier adapters wrote.
 
 pub mod claude;
 pub mod codex;
 pub mod doctor;
+mod grok_build;
 mod hook_replies;
+pub mod provider_hook;
 mod translator;
 pub mod upgrade;
 

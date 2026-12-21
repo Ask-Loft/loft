@@ -48,6 +48,8 @@ pub enum YardAction {
         #[command(subcommand)]
         action: codex::Action,
     },
+    /// Answer one native hook of the agent host `--provider` names.
+    Hook(hosts::provider_hook::HookArgs),
     /// Check the local installation, hooks, workers and page server without changing them.
     Doctor(hosts::doctor::DoctorArgs),
     /// Read the branch's Yard Log: all of it, or what changed since a revision.
@@ -102,6 +104,7 @@ pub fn run(root: &Path, action: YardAction) -> Finished {
     match action {
         YardAction::Claude { action } => claude::run(action),
         YardAction::Codex { action } => codex::run(action),
+        YardAction::Hook(args) => hosts::provider_hook::run(&args),
         YardAction::Read(args) => read::run(root, args),
         YardAction::Write(args) => write::run(root, args, hosts::pending),
         YardAction::Withdraw(args) => withdraw::run(root, args),

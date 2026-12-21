@@ -53,7 +53,7 @@ fn identified(host: Host, mut hook: Value, id: Option<&str>) -> Value {
     let field = match host {
         Host::Codex => "tool_use_id",
         Host::Parley => "ref",
-        Host::Claude => unreachable!("Claude Code is in no scenario of an unnamed call"),
+        Host::Claude | Host::GrokBuild => unreachable!("{host:?} is in no scenario of such a call"),
     };
     match id {
         Some(id) => hook[field] = json!(id),
