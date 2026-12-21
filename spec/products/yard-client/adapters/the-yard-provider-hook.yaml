@@ -5,6 +5,8 @@ body: |
   `loft yard hook --provider grok-build` takes one native hook object on standard input or from the file named by `--input`. The provider knows the two local clients of Grok Build. The Agents Window can add context to a new conversation. The Terminal UI ignores the output of a session start hook, but its shell can tell the agent which session it belongs to.
 
   A session keeps its native identifier. Its Yard host is `grok-build` in the Agents Window and `grok-build-tui` in the Terminal UI. The host and the session together name the caller of every Yard command. An agent that lacks its own caller cannot borrow one from another session in the same directory.
+
+  A startup hook alone reports no heartbeat or activity. Until the page server hears the session, Yard considers it stopped for the purpose of taking up a submission. Between waits, another main agent can take up an open submission that has no continuation or lease.
 tags:
   - yard-command
 realizes:
@@ -54,7 +56,7 @@ requirements:
       - key: 01a29670-93a7-7183-b0e8-c71ce44e39f9
         name: "A relative workspace or working directory is refused before Yard state changes."
       - key: 01a29670-1e73-77dd-8509-2d6b0d483038
-        name: "The Agents Window uses the sole absolute directory in `workspace_roots`."
+        name: "The Agents Window uses the real path of the sole absolute directory in `workspace_roots` for both the Loft check and the briefing."
       - key: 01a29670-93a7-7183-b0e8-c71db92b235a
         name: "With zero or more than one workspace root the Agents Window receives an empty reply without a Yard read."
       - key: 01a29670-1e73-77dd-8509-2d6c7f1a4581
@@ -63,6 +65,8 @@ requirements:
         name: "A working directory outside the workspace root, including one reached through a link, is refused."
       - key: 01a29670-1e73-77dd-8509-2d6d1be65710
         name: "A background agent or a session start with an ambiguous actor receives no main agent's context and marks no revision read."
+      - key: 01a29690-7036-715e-b743-6f764162a67f
+        name: "The Terminal UI agent reads Yard Log at startup only if `loft yard protocol` reports `workingTree.usesLoft` as true for the same host and session."
       - key: 01a29670-1e73-77dd-8509-2d6e032ea315
         name: "A new session in a tree that does not use Loft gets an empty reply and leaves no file, server or activity behind."
   - key: 01a29670-1e73-77dd-8509-2d6f4566f76c
@@ -73,7 +77,9 @@ requirements:
       shall: "use the client's own way of identifying the caller for a Yard read."
     criteria:
       - key: 01a29670-1e73-77dd-8509-2d707651ef4c
-        name: "The Agents Window receives the Yard translator's briefing in `additional_context`, including the caller's host and session, with the same revision marked read as by `loft yard read --context --mark-read`."
+        name: "On a successful read the Agents Window receives the Yard translator's briefing in `additional_context`, including the caller's host and session, with the same revision marked read as by `loft yard read --context --mark-read`."
+      - key: 01a29690-7036-715e-b743-6f7765a6a51c
+        name: "If the briefing fails after the Loft check succeeds, the Agents Window receives the caller arguments with a fixed notice that Yard is unavailable and no details of the failure."
       - key: 01a29670-1e73-77dd-8509-2d71f3972251
         name: "The Terminal UI receives an empty startup reply with no revision marked read."
       - key: 01a29670-93a7-7183-b0e8-c71f7fec2141
