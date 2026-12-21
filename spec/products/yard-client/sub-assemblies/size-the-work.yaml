@@ -1,0 +1,99 @@
+key: 01a298c6-b80d-72be-b5a4-7a79d698404f
+slug: size-the-work
+name: "Size the work"
+body: |
+  A feature of a week or more merges late, into a base that moved under it. Its size, known before any work on a branch, tells whether to split it into sub-assemblies that merge one by one. Every Assembly is sized at Order, from S to XL, and its intent carries the size.
+
+  The size comes first from history: what earlier Assemblies of the same repository, of a like reach, took from their start to their merge. Where fewer than three of them are known, it comes from the work's reach alone: the Features and Requirements it would change, the parts of the code it would touch and the tasks it would take, as the agent estimates them from the specification and the code. Each size has bounds of reach and of days, set by hand for now and open to correction as Assemblies ship; XL is all that lies beyond L. A main Assembly's own figures would count its sub-assemblies twice, so history counts the sub-assemblies alone.
+
+  A part of the code is the first two segments of a changed file's path, such as `crates/loft-cli`, or the first segment of a file that lies at the top, with `spec/` and `.yard/` left out. A repository that ignores `.yard/` holds no shipped Assembly on its base branch, so Yard Client keeps in its home what each Assembly that ships on the machine took.
+tags:
+  - yard-command
+  - needs-repository
+  - git
+realizes:
+  - 01a16469-559e-73c4-85f2-71a7729da1ec
+  - 01a16469-559e-73c4-85f2-71b305365c69
+  - 01a16469-559e-73c4-85f2-71b98f3a0df7
+requirements:
+  - key: 01a298c6-b80d-72be-b5a4-7a7a9f250666
+    statement:
+      form: event_driven
+      when: "an agent asks for the size of a piece of work, giving the Features, Requirements, parts of the code and tasks it estimates the work reaches"
+      system: "`loft yard assembly size`"
+      shall: "give the work's size, S, M, L or XL, with whether it came from history or from the reach, and the figures it came from."
+    criteria:
+      - key: 01a298c6-b80d-72be-b5a4-7a7b368aee4a
+        name: "The bounds are, in Features, Requirements, parts, tasks and days from start to merge, at most 1, 4, 1, 4 and 1 for S, at most 3, 12, 2, 10 and 3 for M, and at most 6, 30, 4, 20 and 7 for L."
+      - key: 01a298c6-b80d-72be-b5a4-7a7cfc337c7a
+        name: "Where at least three shipped Assemblies of the repository have, by their reach, the same size as the work's reach gives, the size is the one their median days from start to merge fall in."
+      - key: 01a298c6-b80d-72be-b5a4-7a7db6dd4bdd
+        name: "Where fewer than three such Assemblies are known, the size is the smallest whose bounds hold each of the four figures."
+      - key: 01a298c6-b80d-72be-b5a4-7a7e0d153600
+        name: "The result names each shipped Assembly it compared, with its name, its reach and its days from start to merge."
+      - key: 01a298c6-b80d-72be-b5a4-7a7f36dede1c
+        name: "The result gives the size the reach alone gives, beside the size it gives."
+      - key: 01a298c6-b80d-72be-b5a4-7a80ac34bce7
+        name: "Days from start to merge are the calendar days from the start's Act to the merge, rounded up."
+      - key: 01a298c6-b80d-72be-b5a4-7a816f70a52c
+        name: "A figure that is not a whole number of 0 or more is refused as a usage error."
+      - key: 01a298c6-b80d-72be-b5a4-7a8278f6ec4c
+        name: "The command writes no file."
+  - key: 01a298c6-b80d-72be-b5a4-7a83b75294d6
+    statement:
+      form: ubiquitous
+      system: "`loft yard assembly size`"
+      shall: "count as the repository's shipped Assemblies those that Yard Client's home keeps a record of for the repository and those whose Yard Logs the tree's `.yard/` holds as shipped."
+    criteria:
+      - key: 01a298c6-b80d-72be-b5a4-7a8407c1c54d
+        name: "An Assembly found in both is counted once."
+      - key: 01a298c6-b80d-72be-b5a4-7a85f14bed4f
+        name: "A record kept for another repository is not counted."
+      - key: 01a298c6-b80d-72be-b5a4-7a86c0a59832
+        name: "A dropped Assembly is not counted."
+      - key: 01a298d5-86f0-75c5-89ca-82d1664a6b3a
+        name: "A main Assembly is not counted, and each of its sub-assemblies is."
+      - key: 01a298d5-86f0-75c5-89ca-82d2d114ec49
+        name: "An Assembly read as shipped with no recorded merge is not counted, since its days from start to merge are not known."
+  - key: 01a298c6-b80d-72be-b5a4-7a87f862188a
+    statement:
+      form: event_driven
+      when: "an agent records the merge of an Assembly's pull request, or ships a main Assembly with no pull request"
+      system: "Yard Client"
+      shall: "keep in its home a record of the Assembly's reach and of what it took, for the repository it shipped in."
+    criteria:
+      - key: 01a298c6-b80d-72be-b5a4-7a882da33fc2
+        name: "The record holds the Assembly's key, its name, its size, its reach, its days from start to merge, its time at work, its cycles and its tokens."
+      - key: 01a298c6-b80d-72be-b5a4-7a898fa5138d
+        name: "The Features and Requirements of the reach are those the Assembly's approved spec diff adds, changes or removes."
+      - key: 01a298c6-b80d-72be-b5a4-7a8a51f7127a
+        name: "The parts of the reach are those that the commits of its cycles changed."
+      - key: 01a298c6-b80d-72be-b5a4-7a8bf702be12
+        name: "The tasks of the reach are the tasks of Build that were done."
+      - key: 01a298c6-b80d-72be-b5a4-7a8ce80bbfe7
+        name: "The record lies under `shipped/` of the home, named by the Assembly's key, and names the repository by the path of its git common directory."
+      - key: 01a298c6-b80d-72be-b5a4-7a8d1931cef4
+        name: "A record already kept for the Assembly is left as it is."
+  - key: 01a298c6-b80d-72be-b5a4-7a8e4912a55c
+    statement:
+      form: ubiquitous
+      system: "The intent of an Assembly"
+      shall: "hold in `size` the work's size, S, M, L or XL, whether it came from history or from the reach, and the reach the agent estimated."
+    criteria:
+      - key: 01a298c6-b80d-72be-b5a4-7a8fa8ae8d27
+        name: "A read of the Assembly gives its size, where it came from and the reach estimated."
+      - key: 01a298c6-b80d-72be-b5a4-7a906730d20c
+        name: "An intent written again without a size keeps the size it held."
+  - key: 01a298c6-b80d-72be-b5a4-7a914ffd5c02
+    statement:
+      form: unwanted
+      if: "an agent sends an intent with no size, or with a size other than S, M, L or XL"
+      system: "`loft yard write`"
+      shall: "refuse the batch and say to size the work with `loft yard assembly size`."
+    criteria:
+      - key: 01a298c6-b80d-72be-b5a4-7a92694fa3ea
+        name: "A size other than the four is refused, naming the four."
+      - key: 01a298c6-b80d-72be-b5a4-7a93086b6113
+        name: "A draft of an intent may be written without its size."
+      - key: 01a298c6-b80d-72be-b5a4-7a94659e97cb
+        name: "No file is changed."

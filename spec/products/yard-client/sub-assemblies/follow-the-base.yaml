@@ -1,0 +1,214 @@
+key: 01a298c6-b80d-72be-b5a4-7a44370d91e4
+slug: follow-the-base
+name: "Follow the base"
+body: |
+  A long piece of work keeps close to its base, so that no large, breaking merge gathers at its end. An Assembly rebases onto its moved base at Order, and at Build between two tasks, never in the middle of one, while the work is young and a rebase is small. At Specify, QA and Ship a rebase would undo an approval or QA's proof, so the Assembly goes on where the move touches nothing it changed or agreed, and where it does, the person is told and offered a rebase and a return to any station they agree.
+
+  Yard Client reads the base as git last fetched it, from the remote-tracking branch that the local base branch tracks, and fetches nothing itself, since `loft` reaches no network for git: the agent fetches the base at each station's start and between tasks, the moments it would rebase. The branch's position that `git.yaml` keeps is taken against the local base branch, which a fetch leaves behind, so an Assembly keeps its own merge base with the base it follows. A sub-assembly's merge reaches its main and its siblings sooner, through the main's Yard Log, before any of them fetches it. The decision 'Yard Client reads the base as git last fetched it' says why.
+
+  A rebase is seen as a change of that merge base, and what it brought is the commits between the two merge bases. Where they change what the Assembly's intent or spec diff agreed, the Assembly holds at its station until the person goes on or sends it back. What a sibling's merge brings in, standing as the main's approved spec diff has it, is the feature's own work and touches nothing.
+tags:
+  - yard-command
+  - needs-repository
+  - git
+realizes:
+  - 01a12ff0-f5e5-7095-8fa8-24b80bc83d86
+  - 01a16469-559e-73c4-85f2-71a7729da1ec
+  - 01a16469-559e-73c4-85f2-71afd78c6e3e
+  - 01a16469-559e-73c4-85f2-71b305365c69
+requirements:
+  - key: 01a298c6-b80d-72be-b5a4-7a45a38259b9
+    statement:
+      form: event_driven
+      when: "an agent reads Yard Log of an Assembly"
+      system: "`loft yard read`"
+      shall: "give where the branch stands against its base: the commits the base holds that the branch lacks, as git last fetched the base, and whether that move touches the Assembly."
+    criteria:
+      - key: 01a298c6-b80d-72be-b5a4-7a468668ddcc
+        name: "The base is read from the remote-tracking branch that the local base branch tracks, else from the local base branch."
+      - key: 01a298c6-b80d-72be-b5a4-7a47332bea53
+        name: "The move is the commits from the branch's merge base with the base to the base's tip."
+      - key: 01a298c6-b80d-72be-b5a4-7a4848bed06b
+        name: "An Assembly whose base holds no commit the branch lacks reads as level with its base."
+      - key: 01a298c6-b80d-72be-b5a4-7a499dd866b2
+        name: "A read gives the files and the spec nodes the move touches."
+      - key: 01a298c6-b80d-72be-b5a4-7a4a67f566cb
+        name: "`loft yard read` fetches nothing."
+  - key: 01a298d5-86f0-75c5-89ca-82adc55d78e3
+    statement:
+      form: event_driven
+      when: "a write of an Assembly's Yard Log that records an Act finds the branch's merge base with its base other than the one the Assembly keeps"
+      system: "`yardlog-store`"
+      shall: "keep the new merge base in the Assembly's `assembly` section, beside the one it replaces."
+    criteria:
+      - key: 01a298d5-86f0-75c5-89ca-82aec4749baf
+        name: "The merge base is taken against the base as a read takes it."
+      - key: 01a298d5-86f0-75c5-89ca-82af7f99a4fc
+        name: "A write that finds the merge base kept leaves the section as it is."
+      - key: 01a298d5-86f0-75c5-89ca-82b047c7dd32
+        name: "The branch's `git.yaml` is left to its own rule, against the local base branch."
+  - key: 01a298c6-b80d-72be-b5a4-7a4b81125888
+    statement:
+      form: ubiquitous
+      system: "Yard Client"
+      shall: "count a move of an Assembly's base as touching the Assembly where it changes a file that the branch changes, or a spec node that the Assembly's spec diff adds, changes or removes, or that its answer to the intent names."
+    criteria:
+      - key: 01a298c6-b80d-72be-b5a4-7a4cb0e92c42
+        name: "A move with a commit that changes a file outside `spec/` that the branch's commits since the merge base change touches the Assembly."
+      - key: 01a298d5-86f0-75c5-89ca-82b170009c44
+        name: "A file under `spec/` counts only by the nodes it holds."
+      - key: 01a298d5-86f0-75c5-89ca-82b234a913ba
+        name: "A move that changes a node the spec diff adds, changes or removes touches the Assembly."
+      - key: 01a298c6-b80d-72be-b5a4-7a4da2a93e8b
+        name: "A move that changes a node beneath a node the answer names touches the Assembly."
+      - key: 01a298d5-86f0-75c5-89ca-82b359503d73
+        name: "A node a move brings in as the main's approved spec diff has it touches neither the main nor any sub-assembly of that main."
+      - key: 01a298c6-b80d-72be-b5a4-7a4e8bc17539
+        name: "A move that changes neither touches nothing."
+      - key: 01a298c6-b80d-72be-b5a4-7a4f05fbeae5
+        name: "Before the Assembly has a spec diff, only the files count."
+  - key: 01a298c6-b80d-72be-b5a4-7a5089b1d71e
+    statement:
+      form: event_driven
+      when: "an agent reads a main Assembly, or a sub-assembly of it at work, after the merge of a sub-assembly of that main was recorded"
+      system: "`loft yard read`"
+      shall: "give that the base moved, with the merged sub-assembly's name and merge commit, until the branch's merge base with its base holds that commit."
+    criteria:
+      - key: 01a298c6-b80d-72be-b5a4-7a51e32d4999
+        name: "A read of the merged sub-assembly itself gives no such notice."
+      - key: 01a298c6-b80d-72be-b5a4-7a52ca82d52b
+        name: "The notice is given whether or not git has fetched the merge."
+      - key: 01a298c6-b80d-72be-b5a4-7a53cdc2ccd6
+        name: "A sub-assembly reads its main's Yard Log in the worktree on the main's branch."
+      - key: 01a298c6-b80d-72be-b5a4-7a548f4102f1
+        name: "Where no worktree on the main's branch holds the main's Yard Log, a sub-assembly's read says so and gives no notice."
+  - key: 01a298c6-b80d-72be-b5a4-7a5552a3f109
+    statement:
+      form: state_driven
+      while: "a task of an Assembly at Build is active"
+      system: "the guards"
+      shall: "refuse an agent's `git rebase` or `git merge` that brings the base into the Assembly's branch, naming the task and saying to finish it first."
+    criteria:
+      - key: 01a298c6-b80d-72be-b5a4-7a562313743d
+        name: "A rebase or a merge of the base while no task of the Assembly is active goes through."
+      - key: 01a298c6-b80d-72be-b5a4-7a57d507bf98
+        name: "A git command that brings no base into the branch goes through."
+      - key: 01a298d5-86f0-75c5-89ca-82b4144ade9e
+        name: "A rebase onto the base at Order goes through."
+      - key: 01a298d5-86f0-75c5-89ca-82b51986be15
+        name: "The refusal names the active task."
+  - key: 01a298d5-86f0-75c5-89ca-82b685f27d5c
+    statement:
+      form: state_driven
+      while: "an Assembly is at Specify, QA or Ship"
+      system: "the guards"
+      shall: "refuse an agent's `git rebase` or `git merge` that brings the base into the Assembly's branch, unless the person answered a base-move question with a rebase, for that move or a later one."
+    criteria:
+      - key: 01a298d5-86f0-75c5-89ca-82b7524cbf73
+        name: "A rebase the person chose goes through."
+      - key: 01a298d5-86f0-75c5-89ca-82b8fea9f107
+        name: "The refusal says to ask the person with a base-move question."
+  - key: 01a298d5-86f0-75c5-89ca-82b9d669ee40
+    statement:
+      form: state_driven
+      while: "a rebase or a merge of the base into an Assembly's branch is in progress"
+      system: "the guards"
+      shall: "let an agent edit and stage a file under `spec/` that git holds as unmerged, and continue the rebase or the merge, at any station."
+    criteria:
+      - key: 01a298d5-86f0-75c5-89ca-82baad9ed895
+        name: "An edit of a file under `spec/` that git does not hold as unmerged is refused as before, outside Specify."
+      - key: 01a298d5-86f0-75c5-89ca-82bb0a5861ba
+        name: "Continuing the rebase or the merge is not refused as a commit that changes `spec/`."
+  - key: 01a298c6-b80d-72be-b5a4-7a58ade0bad5
+    statement:
+      form: ubiquitous
+      system: "A `question` of an Assembly that names in `baseMove` a move of its base that its branch does not hold"
+      shall: "hold the options that `loft` gives it: to go on, to rebase at the Assembly's station, and to rebase and go back to each station before it to which the Assembly may go back."
+    criteria:
+      - key: 01a298c6-b80d-72be-b5a4-7a59596f44ed
+        name: "Options the agent writes for such a question are refused."
+      - key: 01a298d5-86f0-75c5-89ca-82bc2fc74e73
+        name: "A sub-assembly is offered no station before Build, since its intent and its spec diff change in its main."
+  - key: 01a298d5-86f0-75c5-89ca-82bd8c937293
+    statement:
+      form: ubiquitous
+      system: "A `question` of an Assembly that names in `baseMove` a move its branch already holds"
+      shall: "hold the options that `loft` gives it: to go on, and to go back to each station before the Assembly's to which it may go back."
+    criteria:
+      - key: 01a298d5-86f0-75c5-89ca-82be758533ae
+        name: "Options the agent writes for such a question are refused."
+      - key: 01a298d5-86f0-75c5-89ca-82bfbace4b98
+        name: "A sub-assembly is offered no station before Build."
+  - key: 01a298d5-86f0-75c5-89ca-82c02c8f3926
+    statement:
+      form: event_driven
+      when: "the person answers a base-move question with a station"
+      system: "Yard Client"
+      shall: "send the Assembly back to that station, with the move as the return's reason."
+    criteria:
+      - key: 01a298c6-b80d-72be-b5a4-7a5bf43e3b9d
+        name: "Answered to go on, or to rebase, the Assembly stays at its station."
+      - key: 01a298c6-b80d-72be-b5a4-7a5cf40ab0ec
+        name: "The return names the move's commit and the files and spec nodes it touches."
+  - key: 01a298d5-86f0-75c5-89ca-82c123951895
+    statement:
+      form: event_driven
+      when: "an agent or the page reads a base-move question"
+      system: "Yard Client"
+      shall: "give with it the files and spec nodes its move touches."
+    criteria:
+      - key: 01a298c6-b80d-72be-b5a4-7a5acd660503
+        name: "They are the files and nodes the move touched when the question was sent."
+  - key: 01a298d5-86f0-75c5-89ca-82c27238c8ae
+    statement:
+      form: unwanted
+      if: "an agent writes a base-move question that names a commit its base does not hold"
+      system: "`loft yard write`"
+      shall: "refuse the batch and name the commit."
+    criteria:
+      - key: 01a298c6-b80d-72be-b5a4-7a5d19275ba8
+        name: "No file is changed."
+  - key: 01a298c6-b80d-72be-b5a4-7a5e5ae8fad9
+    statement:
+      form: unwanted
+      if: "an Assembly at Specify, QA or Ship has a move of its base that touches it, and no answer of the person to a base-move question names that move's commit or a later one"
+      system: "Yard Client"
+      shall: "pass no gate of the Assembly, and refuse to send a block that serves a gate or to record its pull request as open, naming the move and saying to ask the person with a base-move question."
+    criteria:
+      - key: 01a298c6-b80d-72be-b5a4-7a5f90fa7fd2
+        name: "A move that touches nothing of the Assembly holds back nothing."
+      - key: 01a298c6-b80d-72be-b5a4-7a60dcdeaeb8
+        name: "A move the person answered holds back nothing, whatever they chose."
+      - key: 01a298d5-86f0-75c5-89ca-82c3353d8788
+        name: "A sub-assembly's `spec-change` view passes no gate while such a move waits on the person."
+      - key: 01a298c6-b80d-72be-b5a4-7a615884a8c8
+        name: "No file is changed."
+  - key: 01a298c6-b80d-72be-b5a4-7a62dfc500f4
+    statement:
+      form: unwanted
+      if: "a rebase brought into an Assembly's branch a change to a spec node that its approved spec diff adds, changes or removes, or that its answer to the intent names, and no answer of the person to a base-move question settles it"
+      system: "`loft yard write`"
+      shall: "refuse to make a task active or to send a block that serves a gate, naming the nodes."
+    criteria:
+      - key: 01a298c6-b80d-72be-b5a4-7a6393fd6000
+        name: "A rebase is seen as a change of the merge base that the Assembly keeps."
+      - key: 01a298c6-b80d-72be-b5a4-7a6439f1a741
+        name: "What a rebase brought is the commits between the two merge bases."
+      - key: 01a298c6-b80d-72be-b5a4-7a652db5a545
+        name: "A rebase that brought no change to such a node holds back nothing."
+      - key: 01a298d5-86f0-75c5-89ca-82c4b7df835b
+        name: "A node a rebase brought as the main's approved spec diff has it holds back nothing."
+      - key: 01a298c6-b80d-72be-b5a4-7a66ace879c1
+        name: "An answer of the person to a base-move question that names a commit at or after the new merge base settles it."
+      - key: 01a298c6-b80d-72be-b5a4-7a676e605af7
+        name: "No file is changed."
+  - key: 01a298d5-86f0-75c5-89ca-82c54c268694
+    statement:
+      form: ubiquitous
+      system: "Yard Client"
+      shall: "count toward an Assembly's ship request no run of a check made before the latest change of the merge base the Assembly keeps."
+    criteria:
+      - key: 01a298d5-86f0-75c5-89ca-82c6f7218683
+        name: "A check whose last run came before a rebase reads as not run since it."
+      - key: 01a298d5-86f0-75c5-89ca-82c7922740fb
+        name: "A run made after the rebase counts as any run does."

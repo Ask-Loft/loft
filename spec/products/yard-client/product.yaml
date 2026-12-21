@@ -59,6 +59,17 @@ featureGroups:
       - 01a23be9-04b6-7011-83c3-f772bd0fce85
       - 01a23be9-04b6-7011-83c3-f7d016de9a68
       - 01a23be9-04b6-7011-83c3-f788d767539d
+  - key: 01a298c6-b80d-72be-b5a4-7a2f5153b644
+    slug: sub-assemblies
+    name: "Sub-assemblies"
+    body: "How a feature of a week or more is split into sub-assemblies that merge into the base one by one, each on a branch of its own: how the work is sized and split, how a sub-assembly starts and takes its part of the main Assembly's spec diff, how every Assembly keeps close to its moving base, and how a split feature ships."
+    features:
+      - 01a298c6-b80d-72be-b5a4-7a30df6eede4
+      - 01a298c6-b80d-72be-b5a4-7a44370d91e4
+      - 01a298c6-b80d-72be-b5a4-7a681684f97a
+      - 01a298c6-b80d-72be-b5a4-7a79d698404f
+      - 01a298c6-b80d-72be-b5a4-7a9595b2b85f
+      - 01a298c6-b80d-72be-b5a4-7ab18d331de7
   - key: 01a16469-55a3-716f-a42c-3a3615ec3427
     slug: yard-log
     name: "Yard Log"
@@ -130,6 +141,7 @@ featureGroups:
       - 01a27844-0bbd-71d0-ac13-349c48ca7192
       - 01a27844-0bbd-71d0-ac13-34ad728c8b4f
       - 01a2791c-ce6b-77d3-855a-60e5012d5966
+      - 01a298c6-b80e-71ca-aca9-dd547e749df1
   - key: 01a16469-55a3-716f-a42c-3a3c608676eb
     slug: loft-work
     name: "Loft work"

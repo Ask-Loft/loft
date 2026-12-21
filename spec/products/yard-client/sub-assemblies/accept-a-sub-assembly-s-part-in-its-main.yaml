@@ -1,0 +1,93 @@
+key: 01a298c6-b80d-72be-b5a4-7a30df6eede4
+slug: accept-a-sub-assembly-s-part-in-its-main
+name: "Accept a sub-assembly's part in its main"
+body: |
+  The person accepts the whole feature's spec diff in the main Assembly, so a sub-assembly asks nothing at Specify either. Its agent brings its part of the main's approved spec diff onto its own branch and records its `spec-change` view, and where the view holds that part and nothing else, the gate spec approved passes by the person's approval of the main's spec diff. A part shipped already by another sub-assembly, which the base now holds, is left out of what is compared.
+
+  A part that needs a change, as a sub-assembly's Build may find, changes in the main: the person sends the main back to Specify and accepts its revised spec diff there, and each sub-assembly whose part changed goes back to Specify to take its new part. The decision 'A sub-assembly's intent and spec diff are accepted in its main Assembly' says why.
+tags:
+  - yard-command
+  - needs-repository
+realizes:
+  - 01a16469-559e-73c4-85f2-71a7729da1ec
+  - 01a16469-559e-73c4-85f2-71b305365c69
+  - 01a16469-559e-73c4-85f2-71b98f3a0df7
+requirements:
+  - key: 01a298c6-b80d-72be-b5a4-7a31e6446502
+    statement:
+      form: event_driven
+      when: "an agent asks for the brief of a sub-assembly at Specify"
+      system: "`loft yard assembly brief`"
+      shall: "give the main's agreed intent with the sub-assembly's aims, and the nodes of the sub-assembly's part with the commit of the main's approved spec diff."
+    criteria:
+      - key: 01a298c6-b80d-72be-b5a4-7a32bad9f1c5
+        name: "The brief names each node of the part by its key and its name."
+      - key: 01a298c6-b80d-72be-b5a4-7a331cea3ed3
+        name: "The brief names the commit at which the main's approved spec diff was pinned."
+  - key: 01a298c6-b80d-72be-b5a4-7a34dac9a82e
+    statement:
+      form: event_driven
+      when: "an agent of a sub-assembly records a `spec-change` view at the tree's state root that holds the sub-assembly's part and no other change"
+      system: "Yard Client"
+      shall: "pass the sub-assembly's gate spec approved by the person's approval of the main's spec diff."
+    criteria:
+      - key: 01a298c6-b80d-72be-b5a4-7a35ae7bb1d7
+        name: "The view holds the part where each node of the part stands as the main's approved spec diff has it, present or removed, and no other node differs from the base."
+      - key: 01a298c6-b80d-72be-b5a4-7a36f4da7f76
+        name: "A Feature Group's list of its Features and a Product's list of its Feature Groups count only the Features and Feature Groups of the part."
+      - key: 01a298c6-b80d-72be-b5a4-7a37ba7b1edb
+        name: "A node of the part that the base already holds as the main's approved spec diff has it is left out of the comparison."
+      - key: 01a298c6-b80d-72be-b5a4-7a38bc09e47f
+        name: "The passed gate names the main's approval and the person who gave it."
+      - key: 01a298c6-b80d-72be-b5a4-7a39e90578c7
+        name: "The sub-assembly's spec diff is pinned by the state root and the commit of its view, as an approved spec diff is."
+  - key: 01a298c6-b80d-72be-b5a4-7a3a453775f5
+    statement:
+      form: unwanted
+      if: "an agent of a sub-assembly records a `spec-change` view that does not hold the sub-assembly's part, or holds more"
+      system: "Yard Client"
+      shall: "leave the gate spec approved unpassed, name each node that differs, and say that a change of the part goes through the main's Specify."
+    criteria:
+      - key: 01a298c6-b80d-72be-b5a4-7a3b5e25cf73
+        name: "A node of the part that the view lacks, or holds where the approved spec diff removes it, is named."
+      - key: 01a298c6-b80d-72be-b5a4-7a3c6652cb0a
+        name: "A node that stands otherwise than the main's approved spec diff has it is named."
+      - key: 01a298c6-b80d-72be-b5a4-7a3d8e9d0936
+        name: "A node outside the part that the view changes is named."
+  - key: 01a298c6-b80d-72be-b5a4-7a3e3f646bd8
+    statement:
+      form: unwanted
+      if: "an agent sends an `approval` that serves the gate spec approved for a sub-assembly"
+      system: "`loft yard write`"
+      shall: "refuse the batch and say that the main accepts the sub-assembly's part."
+    criteria:
+      - key: 01a298c6-b80d-72be-b5a4-7a3f655d3851
+        name: "No file is changed."
+  - key: 01a298c6-b80d-72be-b5a4-7a40e5943e65
+    statement:
+      form: event_driven
+      when: "the gate spec approved of a main Assembly passes again after the main was sent back to Specify"
+      system: "Yard Client"
+      shall: "send back to Specify each sub-assembly at work whose part the revised spec diff changed, naming the nodes that changed."
+    criteria:
+      - key: 01a298c6-b80d-72be-b5a4-7a4176049847
+        name: "A sub-assembly whose part is unchanged stays at its station."
+      - key: 01a298c6-b80d-72be-b5a4-7a429970a8b8
+        name: "A shipped sub-assembly is left as it is."
+      - key: 01a298c6-b80d-72be-b5a4-7a43c4a30522
+        name: "The return records the main's approval as its reason, with the person who gave it."
+  - key: 01a298d5-86f0-75c5-89ca-82a814c79398
+    statement:
+      form: event_driven
+      when: "the person sends a main Assembly back to Order or Specify while sub-assemblies of it are at work"
+      system: "Yard Client"
+      shall: "pause each of those sub-assemblies, with the return as its cause, until the main's gate spec approved passes again."
+    criteria:
+      - key: 01a298d5-86f0-75c5-89ca-82a9e1c188d2
+        name: "Once the main's spec diff is approved again, each paused sub-assembly whose part is unchanged resumes at its station."
+      - key: 01a298d5-86f0-75c5-89ca-82aa4f236e16
+        name: "A paused sub-assembly whose part changed resumes as it is sent back to Specify."
+      - key: 01a298d5-86f0-75c5-89ca-82abb9ecdf02
+        name: "A shipped or dropped sub-assembly is left as it is."
+      - key: 01a298d5-86f0-75c5-89ca-82acba638f63
+        name: "The pause names the main's return and its reason."

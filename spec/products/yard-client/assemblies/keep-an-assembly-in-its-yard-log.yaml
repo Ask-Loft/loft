@@ -6,7 +6,9 @@ body: |
 
   The line is data: its name and its stations in order, each with its gate and its default roles. The page and the commands read the stations from the line the Assembly carries, so a later workflow customizer, such as a YAML file that describes lines, can add others, such as one for brownfield work, without changing the format.
 
-  The format also leaves room for what later work brings. Each station, gate and question can name the roles responsible for it, such as an analyst, a system architect or QA, but no roles are set up yet, so everything goes to the person. An Assembly can name its parent and its children, but child Assemblies come only after the straight line has run in; they will be kept on their parent's branch under `.yard/<branch>/.assemblies/<child key>/`. In git, no part of a branch's name starts with a dot, so that folder never collides with a branch's.
+  The format also leaves room for what later work brings. Each station, gate and question can name the roles responsible for it, such as an analyst, a system architect or QA, but no roles are set up yet, so everything goes to the person.
+
+  An Assembly splits only into sub-assemblies, each on a branch of its own with a Yard Log of its own, whose root names its main Assembly as a wave's names its parent; no child Assembly is kept on its parent's branch. The decision 'A sub-assembly merges into its main Assembly's base branch' says why.
 tags:
   - git
 realizes:
@@ -44,18 +46,6 @@ requirements:
         name: "A question written with no roles has none."
       - key: 01a23be7-429d-77c1-ae82-147c57bc603c
         name: "Every gate and every question goes to the person, whatever roles it lists."
-  - key: 01a23be7-429d-77c1-ae82-147d42865841
-    statement:
-      form: ubiquitous
-      system: "Yard Log of an Assembly"
-      shall: "hold in its root an optional parent, with the stage or task that opened it, and an optional list of children, both empty until child Assemblies exist."
-    criteria:
-      - key: 01a23be7-429d-77c1-ae82-147e4a6abede
-        name: "A batch that sets a parent or children is refused, saying that child Assemblies come later."
-      - key: 01a23be7-429d-77c1-ae82-147f58481108
-        name: "Yard Client writes nothing under `.yard/<branch>/.assemblies/`."
-      - key: 01a23be7-429d-77c1-ae82-148019c103e0
-        name: "No branch's Yard Log is read from a folder whose name starts with a dot."
   - key: 01a23be7-429d-77c1-ae82-1481a8755806
     statement:
       form: event_driven
