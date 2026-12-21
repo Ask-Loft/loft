@@ -14,7 +14,7 @@ use std::process::Command;
 
 use serde::{Deserialize, Serialize};
 
-use crate::install::toolchain_executable;
+use crate::install::{place, toolchain_executable};
 
 /// The variable that names the scenario's directory to the simulator.
 pub const SCENARIO_ENV: &str = "SOFTWARE_PLANT_TOOLCHAIN";
@@ -157,13 +157,7 @@ impl InstalledToolchain {
     ///
     /// Neither a link nor a copy can be written.
     pub fn place(&self, path: &Path) {
-        if let Some(parent) = path.parent() {
-            fs::create_dir_all(parent).expect("the program's directory is created");
-        }
-        let _ = fs::remove_file(path);
-        if fs::hard_link(toolchain_executable(), path).is_err() {
-            fs::copy(toolchain_executable(), path).expect("the simulator is copied");
-        }
+        place(toolchain_executable(), path);
     }
 
     /// Gives `command` a search path whose only programs are the scenario's, and the scenario.

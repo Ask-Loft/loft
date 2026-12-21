@@ -24,7 +24,7 @@ const SIMULATORS: &str = "simulators";
 
 /// The contract suite of each simulator, by the slug of its Feature: a test file of the crate
 /// whose port reaches the real system, by its path in the repository.
-const SUITES: [(&str, &str); 8] = [
+const SUITES: [(&str, &str); 9] = [
     (
         "git-simulator",
         "crates/loftspec-store/tests/git_contract/mod.rs",
@@ -56,6 +56,10 @@ const SUITES: [(&str, &str); 8] = [
     (
         "toolchain-simulator",
         "crates/software-plant/tests/toolchain_contract.rs",
+    ),
+    (
+        "rust-analyzer-simulator",
+        "crates/plant-unused-exports/tests/contract.rs",
     ),
 ];
 

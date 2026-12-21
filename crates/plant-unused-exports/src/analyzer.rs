@@ -1,9 +1,12 @@
-//! rust-analyzer, run over a workspace once for each platform its code is compiled for to write
-//! its SCIP indexes, and the indexes read back.
+//! The indexing port, the only module of the check that runs a program: the `rust-analyzer` that
+//! the search path finds, run over a workspace once for each platform its code is compiled for to
+//! write its SCIP indexes in a directory of the run's own, and the indexes read back. The check's
+//! tests put the Software Plant's rust-analyzer simulator first on that search path.
 
 use std::fs;
-use std::path::Path;
-use std::process::Command;
+use std::io::ErrorKind;
+use std::path::{Path, PathBuf};
+use std::process::{self, Command};
 use std::thread;
 
 use protobuf::Message;
@@ -22,19 +25,20 @@ pub const PLATFORMS: &[&str] = &[
 const INSTALL: &str = "run `rustup component add rust-analyzer`";
 
 /// The SCIP indexes rust-analyzer writes of the workspace at `root`, one for each of
-/// [`PLATFORMS`], run in parallel with their files in the directory `out`.
+/// [`PLATFORMS`], run in parallel with their files in a directory of this run's own in `out`,
+/// which is removed before they are returned.
 ///
 /// # Errors
 ///
 /// `out` cannot be written, rust-analyzer is missing or fails, naming its install, or an index
 /// cannot be read.
 pub fn indexes_of(root: &Path, out: &Path) -> Result<Vec<Index>, String> {
-    fs::create_dir_all(out)
-        .map_err(|error| format!("{} cannot be made: {error}", out.display()))?;
+    let run = RunDirectory::claim(out)?;
+    let dir = run.0.as_path();
     thread::scope(|scope| {
         let runs: Vec<_> = PLATFORMS
             .iter()
-            .map(|target| scope.spawn(move || index_for(root, target, out)))
+            .map(|target| scope.spawn(move || index_for(root, target, dir)))
             .collect();
         runs.into_iter()
             .map(|run| {
@@ -46,12 +50,12 @@ pub fn indexes_of(root: &Path, out: &Path) -> Result<Vec<Index>, String> {
 }
 
 /// The SCIP index rust-analyzer writes of the workspace at `root` for `target`, with its
-/// configuration and its index in `out`.
-fn index_for(root: &Path, target: &str, out: &Path) -> Result<Index, String> {
-    let config = out.join(format!("{target}.json"));
+/// configuration and its index in `dir`.
+fn index_for(root: &Path, target: &str, dir: &Path) -> Result<Index, String> {
+    let config = dir.join(format!("{target}.json"));
     fs::write(&config, format!(r#"{{"cargo":{{"target":"{target}"}}}}"#))
         .map_err(|error| format!("{} cannot be written: {error}", config.display()))?;
-    let file = out.join(format!("{target}.scip"));
+    let file = dir.join(format!("{target}.scip"));
     let ran = Command::new("rust-analyzer")
         .arg("scip")
         .arg(root)
@@ -72,4 +76,32 @@ fn index_for(root: &Path, target: &str, out: &Path) -> Result<Index, String> {
         fs::read(&file).map_err(|error| format!("{} cannot be read: {error}", file.display()))?;
     Index::parse_from_bytes(&bytes)
         .map_err(|error| format!("the index for {target} cannot be read: {error}"))
+}
+
+/// A directory of one run's own, removed with what it holds when it is dropped.
+struct RunDirectory(PathBuf);
+
+impl RunDirectory {
+    /// A new directory in `out`, named after the process and the first number that names no
+    /// directory there yet. Making a directory fails where one exists, so no two runs, in one
+    /// process or in two, ever share one.
+    fn claim(out: &Path) -> Result<Self, String> {
+        fs::create_dir_all(out)
+            .map_err(|error| format!("{} cannot be made: {error}", out.display()))?;
+        let mut number = 0_u32;
+        loop {
+            let dir = out.join(format!("{}-{number}", process::id()));
+            match fs::create_dir(&dir) {
+                Ok(()) => return Ok(Self(dir)),
+                Err(error) if error.kind() == ErrorKind::AlreadyExists => number += 1,
+                Err(error) => return Err(format!("{} cannot be made: {error}", dir.display())),
+            }
+        }
+    }
+}
+
+impl Drop for RunDirectory {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.0);
+    }
 }

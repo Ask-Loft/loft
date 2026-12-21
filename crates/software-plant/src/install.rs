@@ -45,17 +45,43 @@ pub fn toolchain_executable() -> &'static Path {
     &executables()[2]
 }
 
-/// The simulators, by the names of their binaries.
-const NAMES: [&str; 3] = ["git", "browser", "toolchain"];
+/// The rust-analyzer simulator's executable, built and kept as [`git_executable`] is.
+///
+/// # Panics
+///
+/// The executable cannot be built or copied.
+#[must_use]
+pub fn analyzer_executable() -> &'static Path {
+    &executables()[3]
+}
 
-/// The simulators' executables, `git`, `browser` and `toolchain`, each at `<name>/<name>` in the
-/// fixture cache's entry for the running test binary. The first process of that binary fills it
-/// by building them in one run of Cargo: every process running Cargo would queue on its build
-/// lock. The entry's inputs are what can change the executables without relinking the test
-/// binary, the simulators' `src/bin` files, and the test binary itself, which relinks whenever
-/// the simulators' library or anything beneath it changes.
-fn executables() -> &'static [PathBuf; 3] {
-    static BUILT: OnceLock<[PathBuf; 3]> = OnceLock::new();
+/// Links `executable` to `path`, or copies it where no link can be made. A file already at
+/// `path` is replaced, never written through: it may be a link to the executable itself.
+///
+/// # Panics
+///
+/// Neither a link nor a copy can be written.
+pub(crate) fn place(executable: &Path, path: &Path) {
+    if let Some(parent) = path.parent() {
+        fs::create_dir_all(parent).expect("the program's directory is created");
+    }
+    let _ = fs::remove_file(path);
+    if fs::hard_link(executable, path).is_err() {
+        fs::copy(executable, path).expect("the simulator is copied");
+    }
+}
+
+/// The simulators, by the names of their binaries.
+const NAMES: [&str; 4] = ["git", "browser", "toolchain", "analyzer"];
+
+/// The simulators' executables, `git`, `browser`, `toolchain` and `analyzer`, each at
+/// `<name>/<name>` in the fixture cache's entry for the running test binary. The first process of
+/// that binary fills it by building them in one run of Cargo: every process running Cargo would
+/// queue on its build lock. The entry's inputs are what can change the executables without
+/// relinking the test binary, the simulators' `src/bin` files, and the test binary itself, which
+/// relinks whenever the simulators' library or anything beneath it changes.
+fn executables() -> &'static [PathBuf; 4] {
+    static BUILT: OnceLock<[PathBuf; 4]> = OnceLock::new();
     BUILT.get_or_init(|| {
         let exe = env::current_exe().expect("the running test names its executable");
         let name = exe

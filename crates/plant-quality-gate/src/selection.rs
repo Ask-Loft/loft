@@ -29,12 +29,18 @@ const LOFT_CLI_PATHS: &[&str] = &[
 /// The crates whose test sources read paths outside their own crate, by the start and the end of
 /// the paths they read. The gate's guards read every crate's manifest and test sources, and the
 /// Software Plant's guard every crate's manifest, for a published crate that depends on a crate
-/// of the Plant.
+/// of the Plant. The simulators' guard of `loftspec-store` reads each simulator's contract suite,
+/// where a crate it does not depend on holds one.
 const READERS: &[(&str, &str, &[&str])] = &[
     (".github/", "", &["loftspec", "plant-quality-gate"]),
     ("crates/", "", &["plant-quality-gate"]),
     ("crates/", "/Cargo.toml", &["software-plant"]),
     ("crates/loft-cli/", "", &["loftspec-store"]),
+    (
+        "crates/plant-unused-exports/tests/contract.rs",
+        "",
+        &["loftspec-store"],
+    ),
 ];
 
 /// The tests a run selects.
