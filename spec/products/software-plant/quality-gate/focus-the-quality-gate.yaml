@@ -68,7 +68,9 @@ requirements:
       - key: 01a2572a-7a13-7457-9810-0e36ba4ef6d8
         name: "The unused-exports step runs in a focused run when a changed path lies under `crates/` or is `Cargo.toml`, `Cargo.lock` or `rust-toolchain.toml`."
       - key: 01a29774-0cdf-761b-bccf-fcc81eb3eea6
-        name: "The unused-exports contract step runs in a focused run when a changed path lies under `crates/` or is `Cargo.toml`, `Cargo.lock` or `rust-toolchain.toml`."
+        name: "The unused-exports contract step runs in a focused run when a changed path lies under `crates/plant-unused-exports/` or `crates/software-plant/`, and not for a change of another crate alone."
+      - key: 01a297ce-b8c9-74e3-8370-2e1cf9e5c75b
+        name: "The unused-exports contract step runs in a focused run when a changed path is `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml` or `.config/nextest.toml`, whose profile selects the step's tests."
       - key: 01a27c84-d063-76ff-8c15-eebe8a2b7b98
         name: "The docs step runs in a focused run when a changed path lies under `crates/` or is `Cargo.toml`, `Cargo.lock` or `rust-toolchain.toml`."
       - key: 01a255f9-8e83-77b7-a700-00683c513ec3

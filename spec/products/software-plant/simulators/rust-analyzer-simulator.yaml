@@ -57,9 +57,9 @@ requirements:
       form: ubiquitous
       system: "The Software Plant"
       shall: "run the real half of the rust-analyzer simulator's contract suite in CI's `rust` job and in the quality gate, where rust-analyzer is installed."
-    body: "A test run leaves the real half out unless asked, so that no other test needs rust-analyzer. CI and the quality gate run the unused-exports check, which needs it anyway, so they also hold the rules' reading of a real index to the rust-analyzer that `rust-toolchain.toml` pins."
+    body: "A test run leaves the real half out unless asked, so that no other test needs rust-analyzer. CI and the quality gate run the unused-exports check, which needs it anyway, so they also hold the rules' reading of a real index to the rust-analyzer that `rust-toolchain.toml` pins. The nextest profile `unused-exports-contract` selects the suite's tests over the workspace's own build, so the run compiles nothing that the workspace's tests do not."
     criteria:
       - key: 01a29774-0ce0-74e9-96d6-46915583c9ac
-        name: "CI's `rust` job runs `cargo nextest run -p plant-unused-exports --run-ignored only contract::` after the unused-exports check."
+        name: "CI's `rust` job runs `cargo nextest run --workspace --profile unused-exports-contract --run-ignored only` after the workspace's tests."
       - key: 01a29774-0ce0-74e9-96d6-4692f80927f7
         name: "The quality gate runs the same command as its unused-exports contract step, which needs rust-analyzer as the unused-exports step does."
