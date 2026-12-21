@@ -21,6 +21,7 @@ fn a_dry_run_prints_each_command_on_standard_output_one_for_each_line_in_order()
             "scripts/deslop.sh",
             "scripts/shear.sh",
             "cargo nextest run --workspace",
+            "cargo nextest run --workspace --profile unused-exports-contract --run-ignored only",
             "cargo doc --workspace --no-deps --document-private-items",
             "python3 -m unittest discover -s scripts/agent-review",
             "cargo run -q -p loft-cli -- fmt --check",

@@ -21,3 +21,9 @@ default-filter = 'package(loftspec) | package(yardlog) | package(loft-common)'
 # Every other test: those that start `loft`, git, page servers and other programs.
 [profile.process]
 default-filter = 'not (package(loftspec) | package(yardlog) | package(loft-common))'
+
+# The rust-analyzer simulator's contract suite, whose real half CI and the quality gate run with
+# `--run-ignored only`. Selected over `--workspace`, it builds what the workspace's tests build:
+# `-p plant-unused-exports` resolves other features and compiles a second copy of its graph.
+[profile.unused-exports-contract]
+default-filter = 'package(plant-unused-exports) & test(/^contract::/)'
