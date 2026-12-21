@@ -8,7 +8,7 @@ body: |
 
   The local clients run short hooks. Joining the page server and posting events tell Yard when it last heard a session. Neither client supplies a continuous heartbeat. The agent sends questions and plans to the Yard page and runs `loft yard wait --heartbeat` on each submission, repeating the wait after a pending result. After 60 seconds without a sign of life the usual rule for taking up a submission applies.
 
-  A guard can refuse a call only when the client runs its permission hook and acts on the reply. The Agents Window blocks a malformed permission reply. The Terminal UI allows it by default. Both allow a crash or timeout by default and can be set to block on failure with `failClosed`.
+  A guard can refuse a call only when the client runs its permission hook and acts on the reply. The Agents Window blocks a malformed permission reply. The Terminal UI allows malformed JSON by default. Both allow a crash or timeout by default and can be set to block on failure with `failClosed`. The Terminal UI can treat plain text as a successful reply even then.
 tags:
   - yard-command
 realizes:
@@ -107,6 +107,10 @@ requirements:
         name: "The Terminal UI maps run_terminal_command, write, search_replace, Delete and read_file to the corresponding shell command, edit or read."
       - key: 01a2975c-ccae-7180-a631-42cbd10d1d45
         name: "A conflict between aliases for a tool, its call identifier or its input is refused before a Yard write."
+      - key: 01a2977f-d3df-7401-995a-ddec2849078c
+        name: "A repeated field in a tool input is refused before a guard judgment, even if the second spelling uses a JSON escape."
+      - key: 01a2977f-d3df-7401-995a-dded3faa092c
+        name: "A tool's relative paths are read from the directory in which it runs, even outside the workspace, while its activity belongs to the session's directory."
       - key: 01a2975c-ccae-7180-a631-42cc5b500e30
         name: "Missing or truncated input supplies no invented command or path."
       - key: 01a2975c-ccae-7180-a631-42cd1592e1f8
