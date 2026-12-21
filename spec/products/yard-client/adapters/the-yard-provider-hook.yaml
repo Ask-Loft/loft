@@ -1,0 +1,88 @@
+key: 01a29670-1e73-77dd-8509-2d5fca3bfcb4
+slug: the-yard-provider-hook
+name: "The Yard provider hook"
+body: |
+  `loft yard hook --provider grok-build` takes one native hook object on standard input or from the file named by `--input`. The provider knows the two local clients of Grok Build. The Agents Window can add context to a new conversation. The Terminal UI ignores the output of a session start hook, but its shell can tell the agent which session it belongs to.
+
+  A session keeps its native identifier. Its Yard host is `grok-build` in the Agents Window and `grok-build-tui` in the Terminal UI. The host and the session together name the caller of every Yard command. An agent that lacks its own caller cannot borrow one from another session in the same directory.
+tags:
+  - yard-command
+realizes:
+  - 01a294cf-2b71-7299-b697-36b75679758e
+  - 01a2966f-85f5-73a0-b093-3781102bf634
+  - 01a2966f-85f5-73a0-b093-37837f418f6d
+requirements:
+  - key: 01a29670-1e73-77dd-8509-2d604fe08480
+    statement:
+      form: ubiquitous
+      system: "The Yard provider hook"
+      shall: "encode the selected provider's reply in the output format the caller requested."
+    criteria:
+      - key: 01a29670-1e73-77dd-8509-2d61beba666b
+        name: "A missing or unknown provider exits 2 without changing Yard state."
+      - key: 01a29670-1e73-77dd-8509-2d62939f1f7f
+        name: "The default output is the native reply alone, an empty object where the client has nothing to do."
+      - key: 01a29670-1e73-77dd-8509-2d6300e96da7
+        name: "With `--format json`, a successful call returns the same object as `hookOutput` in a `loft-yard-hook/1` document with outcome `handled`."
+      - key: 01a29670-1e73-77dd-8509-2d641708478d
+        name: "Malformed input exits 1 with no native reply, and its JSON error document contains no hook payload."
+      - key: 01a29670-1e73-77dd-8509-2d655892f984
+        name: "An unsupported event with a valid name yields an empty reply without reading Yard Log or recording activity."
+  - key: 01a29670-1e73-77dd-8509-2d66e0ec05e1
+    statement:
+      form: event_driven
+      when: "a Grok Build session starts"
+      system: "the Grok Build Yard provider"
+      shall: "identify the local client, caller and working directory before asking the Yard translator for context."
+    criteria:
+      - key: 01a29670-1e73-77dd-8509-2d67e15837e8
+        name: "An Agents Window `sessionStart` uses `session_id` or `conversation_id` under host `grok-build`."
+      - key: 01a29670-93a7-7183-b0e8-c718048006e9
+        name: "A disagreement between `session_id` and `conversation_id` is refused before a Yard read."
+      - key: 01a29670-1e73-77dd-8509-2d684aa20cc9
+        name: "A Terminal UI `session_start` in `hookEventName` uses `sessionId` under host `grok-build-tui`."
+      - key: 01a29670-93a7-7183-b0e8-c7198b50fa51
+        name: "The optional Terminal UI aliases `hook_event_name` and `session_id` must agree with the reported event and session."
+      - key: 01a29670-1e73-77dd-8509-2d697450dd77
+        name: "A native host field cannot change the caller."
+      - key: 01a29670-93a7-7183-b0e8-c71a082382d0
+        name: "Equal session identifiers in both clients, Claude Code and Codex have separate read revisions."
+      - key: 01a29670-1e73-77dd-8509-2d6a53f012cc
+        name: "A missing or invalid session identifier is refused before Yard state changes."
+      - key: 01a29670-93a7-7183-b0e8-c71b666cfb7d
+        name: "Conflicting client or event fields are refused before Yard state changes."
+      - key: 01a29670-93a7-7183-b0e8-c71ce44e39f9
+        name: "A relative workspace or working directory is refused before Yard state changes."
+      - key: 01a29670-1e73-77dd-8509-2d6b0d483038
+        name: "The Agents Window uses the sole absolute directory in `workspace_roots`."
+      - key: 01a29670-93a7-7183-b0e8-c71db92b235a
+        name: "With zero or more than one workspace root the Agents Window receives an empty reply without a Yard read."
+      - key: 01a29670-1e73-77dd-8509-2d6c7f1a4581
+        name: "The Terminal UI uses its absolute `cwd` within its absolute `workspaceRoot`."
+      - key: 01a29670-93a7-7183-b0e8-c71e43603af3
+        name: "A working directory outside the workspace root, including one reached through a link, is refused."
+      - key: 01a29670-1e73-77dd-8509-2d6d1be65710
+        name: "A background agent or a session start with an ambiguous actor receives no main agent's context and marks no revision read."
+      - key: 01a29670-1e73-77dd-8509-2d6e032ea315
+        name: "A new session in a tree that does not use Loft gets an empty reply and leaves no file, server or activity behind."
+  - key: 01a29670-1e73-77dd-8509-2d6f4566f76c
+    statement:
+      form: event_driven
+      when: "a local Grok Build agent starts in a working tree that uses Loft"
+      system: "the Grok Build Yard provider"
+      shall: "use the client's own way of identifying the caller for a Yard read."
+    criteria:
+      - key: 01a29670-1e73-77dd-8509-2d707651ef4c
+        name: "The Agents Window receives the Yard translator's briefing in `additional_context`, including the caller's host and session, with the same revision marked read as by `loft yard read --context --mark-read`."
+      - key: 01a29670-1e73-77dd-8509-2d71f3972251
+        name: "The Terminal UI receives an empty startup reply with no revision marked read."
+      - key: 01a29670-93a7-7183-b0e8-c71f7fec2141
+        name: "The Terminal UI agent can read as `--host grok-build-tui` with the session from its shell's `GROK_SESSION_ID`."
+      - key: 01a29670-1e73-77dd-8509-2d726b470f56
+        name: "Two Terminal UI sessions in the same directory can each read as their own caller."
+      - key: 01a29670-93a7-7183-b0e8-c7201a68e86f
+        name: "The agent has no fallback caller when its session identifier is absent."
+      - key: 01a29670-1e73-77dd-8509-2d734b3642ab
+        name: "A startup hook reads no transcript."
+      - key: 01a29670-93a7-7183-b0e8-c7218a4693e3
+        name: "A reply, diagnostic or Yard record contains no prompt, tool input, tool result or user email from the hook."
