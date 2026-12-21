@@ -17,7 +17,7 @@ mod guard;
 mod http;
 mod lifecycle;
 mod listener;
-pub use lifecycle::{StartArgs, Startup, page_command, start_command, stop_command};
+pub use lifecycle::{StartArgs, Startup, join, page_command, start_command, stop_command};
 pub(in crate::yard) use lifecycle::{automatic_starts_paused, recent_history};
 pub(in crate::yard) use listener::{Exposure, exposure};
 mod live;
@@ -249,7 +249,10 @@ fn address(port: u16) -> String {
 }
 
 fn start(args: &ServeArgs) -> Result<Started, Failure> {
-    let budget = lifecycle::Budget::new();
+    start_by(args, lifecycle::Budget::new())
+}
+
+fn start_by(args: &ServeArgs, budget: lifecycle::Budget) -> Result<Started, Failure> {
     let home = Home::from_env().ok_or_else(Failure::no_home)?;
     if args.port == 0 {
         return Err(Failure::Usage("--port must be between 1 and 65535".into()));

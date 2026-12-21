@@ -3,9 +3,9 @@
 
 use serde_json::{Value, json};
 
-use super::{HOOK, SECRET, kept, piped, reply, terminal, untouched, window, with};
+use super::{HOOK, SECRET, kept, open, piped, reply, terminal, untouched, window, with};
 use crate::common::schema::violations;
-use crate::common::yard::{ASK, Yard, document};
+use crate::common::yard::{Yard, document};
 use crate::common::{stderr, stdout};
 
 #[test]
@@ -30,8 +30,7 @@ fn a_missing_or_unknown_provider_exits_2_and_changes_nothing() {
 
 #[test]
 fn the_default_output_is_the_native_reply_alone_and_json_wraps_the_same_object() {
-    let yard = Yard::new();
-    yard.write("s1", ASK, &[]);
+    let yard = open();
     for (hook, empty) in [(window(&yard, "s2"), false), (terminal(&yard, "s2"), true)] {
         // The first start marks the revision read, which the briefings after it all tell alike.
         reply(&yard, &hook);
@@ -56,19 +55,34 @@ fn the_default_output_is_the_native_reply_alone_and_json_wraps_the_same_object()
 }
 
 #[test]
-fn the_schema_names_no_field_but_the_context_and_no_error_that_carries_a_reply() {
+fn the_schema_holds_each_client_s_own_replies_alone_and_no_error_that_carries_a_reply() {
     let schema: Value = serde_json::from_str(crate::schema_json!("yard-hook")).unwrap();
     let handled = |output: Value| {
         json!({"schema": "loft-yard-hook/1", "outcome": "handled",
             "hookOutput": output, "errors": []})
     };
-    for output in [json!({}), json!({"additional_context": "Yard"})] {
+    for output in [
+        json!({}),
+        json!({"additional_context": "Yard"}),
+        json!({"continue": true}),
+        json!({"permission": "allow"}),
+        json!({"permission": "deny", "user_message": "Why", "agent_message": "Why"}),
+        json!({"decision": "deny", "reason": "Why"}),
+    ] {
         assert_eq!(violations(&handled(output), &schema), Vec::<String>::new());
     }
     for output in [
         json!({"additionalContext": "Yard"}),
         json!({"additional_context": 3}),
         json!({"additional_context": "Yard", "env": {}}),
+        json!({"continue": false}),
+        json!({"permission": "ask"}),
+        json!({"permission": "deny"}),
+        json!({"permission": "deny", "user_message": "Why"}),
+        json!({"permission": "allow", "agent_message": "Why"}),
+        json!({"permission": "allow", "decision": "deny", "reason": "Why"}),
+        json!({"decision": "allow"}),
+        json!({"decision": "deny"}),
         json!([]),
     ] {
         assert_ne!(violations(&handled(output), &schema), Vec::<String>::new());
@@ -154,7 +168,7 @@ fn a_field_given_twice_is_refused_before_a_read_whatever_its_values_and_however_
                 "is_background_agent": true, "is_background_agent": false}}"#
             ),
             // An event no client serves is no reason to pass over it.
-            r#"{"hook_event_name": "stop", "hook_event_name": "stop"}"#.to_owned(),
+            r#"{"hook_event_name": "preCompact", "hook_event_name": "preCompact"}"#.to_owned(),
         ];
         for hook in of_window.chain(of_terminal).chain(others) {
             let native = piped(yard, hook.as_bytes(), &[]);
@@ -175,19 +189,27 @@ fn a_field_given_twice_is_refused_before_a_read_whatever_its_values_and_however_
                 );
             }
         }
-        // A name repeated within a field's own object is not the hook's.
-        let nested = followed(
-            &terminal,
-            r#""detail": {"a": 1, "a": 2}, "other": {"a": 1}"#,
-        );
-        assert!(piped(yard, nested.as_bytes(), &[]).status.success());
+        // A name repeated within any object of the hook is refused alike, whatever its event, and
+        // one name in two objects is no repetition.
+        let other = [
+            ("hookEventName", Some(json!("notification"))),
+            ("hook_event_name", None),
+        ];
+        let other = with(terminal, &other);
+        for (more, code) in [
+            (r#""detail": {"a": 1, "a": 2}"#, 1),
+            (r#""detail": {"a": 1}, "other": {"a": 1}"#, 0),
+        ] {
+            let output = piped(yard, followed(&other, more).as_bytes(), &[]);
+            assert_eq!(output.status.code(), Some(code), "{more}");
+        }
     });
 }
 
 #[test]
 fn an_event_neither_client_serves_answers_an_empty_object_and_reads_and_records_nothing() {
     untouched(|yard| {
-        for name in ["beforeSubmitPrompt", "stop", "sessionEnd", "SessionStart"] {
+        for name in ["preCompact", "afterFileEdit", "SessionStart", "PreToolUse"] {
             let event = ("hook_event_name", Some(json!(name)));
             let whole = with(window(yard, "s2"), &[event]);
             assert_eq!(reply(yard, &whole), json!({}), "{name}");
@@ -195,13 +217,14 @@ fn an_event_neither_client_serves_answers_an_empty_object_and_reads_and_records_
             assert_eq!(reply(yard, &json!({"hook_event_name": name})), json!({}));
         }
         for (name, alias) in [
-            ("pre_tool_use", Some("PreToolUse")),
-            ("user_prompt_submit", Some("UserPromptSubmit")),
-            ("stop", None),
+            ("pre_compact", Some("PreCompact")),
+            ("subagent_start", Some("SubagentStart")),
+            ("notification", None),
             ("sessionStart", None),
+            ("preToolUse", None),
             ("SessionStart", Some("SessionStart")),
-            ("stop", Some("Stop")),
-            ("stop", Some("stop")),
+            ("notification", Some("Notification")),
+            ("notification", Some("notification")),
         ] {
             let fields = [
                 ("hookEventName", Some(json!(name))),
@@ -255,21 +278,34 @@ fn an_input_file_that_cannot_be_read_exits_1_since_a_hook_s_2_would_block_its_cl
 #[test]
 fn the_provider_reaches_a_tree_and_yard_log_only_through_the_yard_translator() {
     let sources = crate::common::workspace().join("crates/loft-cli/src/yard/hosts/grok_build");
+    let read = |name: &str| std::fs::read_to_string(sources.join(name)).unwrap();
     let mut reached = 0;
-    for name in ["mod.rs", "hook.rs"] {
-        let text = std::fs::read_to_string(sources.join(name)).unwrap();
+    // What a call names is read by the words every provider shares; only the session's own file
+    // and its way to the page server lie beyond the translator, in a module of their own.
+    for (name, admitted) in [
+        ("mod.rs", &["hosts::translator::"][..]),
+        ("hook.rs", &["hosts::translator::"]),
+        ("fields.rs", &[]),
+        (
+            "call.rs",
+            &[
+                "hosts::translator::",
+                "session::consult::",
+                "working_tree::real;",
+            ],
+        ),
+    ] {
+        let text = read(name);
         for part in text.split("crate::yard::").skip(1) {
-            assert!(part.starts_with("hosts::translator::"), "{name}: {part}");
-        }
-        for part in text.split("use super::").skip(1) {
-            let own = ["translator::", "{AGENTS_WINDOW, TERMINAL}"];
-            assert!(own.iter().any(|own| part.starts_with(own)), "{name}");
+            let admitted = admitted.iter().any(|path| part.starts_with(path));
+            assert!(admitted, "{name}: {part}");
         }
         for other in [
             "yardlog_store",
             "loftspec",
             "std::fs",
             "std::process",
+            "guard::",
             "super::super",
         ] {
             assert!(!text.contains(other), "{name}: {other}");
@@ -278,4 +314,14 @@ fn the_provider_reaches_a_tree_and_yard_log_only_through_the_yard_translator() {
         reached += text.matches(".uses_loft()").count();
     }
     assert_eq!(reached, 2, "one check of the tree and one briefing");
+    let session = read("session.rs");
+    for other in [
+        "yardlog::log",
+        "yardlog_store::git",
+        "loftspec",
+        "guard::",
+        "Command",
+    ] {
+        assert!(!session.contains(other), "{other}");
+    }
 }

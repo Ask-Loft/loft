@@ -25,7 +25,7 @@ use crate::json;
 use crate::out::format::Output;
 use crate::stop::Stop;
 use crate::yard::failure::Failure;
-use crate::yard::session::codex_files::{STATE, held_in};
+use crate::yard::session::adapter_state::{STATE, held_in};
 use crate::yard::session::guard::Judged;
 use commands::Caller;
 use delivery::notification_hooks::Disposition;

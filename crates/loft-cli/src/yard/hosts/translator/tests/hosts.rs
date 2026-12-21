@@ -4,7 +4,7 @@
 //! keeps its state in files of its own. Claude Code, through its command hook and the Loft
 //! mod's observations, joins the scenarios of what every host's agents can do alike: it names
 //! every agent its hooks run for, so the scenarios of an agent left unnamed are not its. Grok
-//! Build's Agents Window, whose hook serves a session's start alone, joins those of a start.
+//! Build's two clients, in `grok`, join the scenarios of a start and of a tool call.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -29,6 +29,7 @@ pub enum Host {
     Parley,
     Claude,
     GrokBuild,
+    GrokTerminal,
 }
 
 /// Every host the scenarios hold to the same results.
@@ -70,12 +71,13 @@ pub struct At<'a> {
     pub subagent: Option<(&'a str, Option<&'a str>)>,
 }
 
-/// The hosts held to the same results as a session starts: every host.
+/// The hosts held to the same results as a session starts: every one that gives its agent context
+/// then, which the Terminal UI cannot.
 pub const STARTING: [Host; 4] = [Host::Codex, Host::Parley, Host::Claude, Host::GrokBuild];
 
 impl Host {
     pub fn named(name: &str) -> Self {
-        let mut hosts = STARTING.into_iter();
+        let mut hosts = STARTING.into_iter().chain([Self::GrokTerminal]);
         hosts.find(|host| host.name() == name).unwrap()
     }
 
@@ -85,14 +87,15 @@ impl Host {
             Self::Parley => PARLEY.host,
             Self::Claude => yardlog::actor::act::CLAUDE_CODE,
             Self::GrokBuild => "grok-build",
+            Self::GrokTerminal => "grok-build-tui",
         }
     }
 
     /// How the host's adapter gives the events it has yet to post, to a command's guards.
     pub fn pending(self) -> Pending {
         match self {
-            Self::Codex | Self::Claude | Self::GrokBuild => crate::yard::hosts::pending,
             Self::Parley => parley_pending,
+            _ => crate::yard::hosts::pending,
         }
     }
 
@@ -104,11 +107,11 @@ impl Host {
     /// The file the host's adapter keeps `session` in, under the machine's `~/.yard/`.
     pub fn state(self, machine: &Path, session: &str) -> PathBuf {
         match self {
-            Self::Codex => machine.join("codex").join(session).join("state.json"),
             Self::Parley => machine.join("parley").join(format!("{session}.json")),
             Self::Claude => super::claude::state(machine, session),
-            // Its adapter keeps nothing of a session: this is where it would.
-            Self::GrokBuild => machine.join("grok-build").join(format!("{session}.json")),
+            Self::Codex | Self::GrokBuild | Self::GrokTerminal => {
+                machine.join(self.name()).join(session).join("state.json")
+            }
         }
     }
 
@@ -118,7 +121,8 @@ impl Host {
             Self::Codex => codex(at, happens),
             Self::Parley => parley(at, happens),
             Self::Claude => super::claude::hook(at, happens),
-            Self::GrokBuild => super::startup::hook(at, happens),
+            Self::GrokBuild => super::grok::window(at, happens),
+            Self::GrokTerminal => super::grok::terminal(at, happens),
         }
     }
 
@@ -128,7 +132,7 @@ impl Host {
             Self::Codex => crate::yard::hosts::codex::answered(hook, false, 7411, None),
             Self::Parley => answered(&hook),
             Self::Claude => super::claude::answered(&hook),
-            Self::GrokBuild => super::startup::answered(&hook),
+            Self::GrokBuild | Self::GrokTerminal => super::grok::answered(&hook),
         }
     }
 
@@ -137,7 +141,7 @@ impl Host {
         match self {
             Self::Codex | Self::Claude => &reply["hookSpecificOutput"]["additionalContext"],
             Self::Parley => &reply["tell"],
-            Self::GrokBuild => &reply["additional_context"],
+            Self::GrokBuild | Self::GrokTerminal => &reply["additional_context"],
         }
         .as_str()
     }
@@ -150,7 +154,8 @@ impl Host {
                     || reply["decision"] == "block"
             }
             Self::Parley => reply["go"] == false,
-            Self::GrokBuild => false,
+            Self::GrokBuild => reply["permission"] == "deny",
+            Self::GrokTerminal => reply["decision"] == "deny",
         }
     }
 }
@@ -255,7 +260,7 @@ fn parley(at: At, happens: Happens) -> Value {
     merged(hook, more)
 }
 
-fn merged(mut hook: Value, more: Value) -> Value {
+pub fn merged(mut hook: Value, more: Value) -> Value {
     if let (Some(fields), Value::Object(more)) = (hook.as_object_mut(), more) {
         fields.extend(more);
     }

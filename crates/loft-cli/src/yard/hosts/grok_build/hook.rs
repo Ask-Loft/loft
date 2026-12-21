@@ -2,29 +2,41 @@
 //! for it. The Terminal UI names its event in `hookEventName` and may repeat it, and its session,
 //! under aliases; the Agents Window names its own in `hook_event_name` alone, so that the alias of
 //! one client is never taken for the event of the other. A hook that says two things of its
-//! client, its event, its session or its directory is refused. Every refusal is in fixed words:
-//! what a hook held reaches no diagnostic.
+//! client, its event, its session, its directory or its tool call is refused. Every refusal is in
+//! fixed words: what a hook held reaches no diagnostic.
 
 use std::path::{Path, PathBuf};
 
-use serde_json::{Map, Value};
+use serde_json::Value;
 use yardlog::actor::identity::is_session_id;
 
+use super::call::{Call, Moved};
+use super::fields::{Fields, Result, id};
 use super::{AGENTS_WINDOW, TERMINAL};
-use crate::yard::hosts::translator::{Actor, Provider, Scene};
-
-type Fields = Map<String, Value>;
-type Result<T> = std::result::Result<T, &'static str>;
+use crate::yard::hosts::translator::Provider;
 
 /// The most characters an event's name holds.
 const NAME: usize = 64;
 
-/// The fields by which a hook names another agent than its conversation's main one.
-const OTHER_AGENTS: [&str; 4] = [
+/// The Terminal UI's name for the end of a turn the person interrupted.
+const INTERRUPTED: &str = "stop_cancelled";
+
+/// The fields by which a hook names another agent than its session's main one. The Terminal UI
+/// gives a subagent's session its type in each of its hooks, and the Agents Window gives a call a
+/// subagent makes the call that runs the subagent.
+const OTHER_AGENTS: [&str; 12] = [
     "agent_id",
+    "agent_type",
     "subagent_id",
+    "subagent_type",
+    "subagentId",
+    "subagentType",
     "parent_conversation_id",
     "parent_session_id",
+    "parentSessionId",
+    "parent_tool_call_id",
+    "parentToolCallId",
+    "child_conversation_id",
 ];
 
 /// A local client of Grok Build.
@@ -34,10 +46,77 @@ pub enum Client {
     Terminal,
 }
 
-/// A session's start, by its client, with its main agent in its working directory.
-pub struct Start {
+/// What a hook reports, of the events the provider serves.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Event {
+    SessionStart,
+    SessionEnd,
+    Prompt,
+    /// The turn ended, however it did.
+    Stop,
+    ToolStart,
+    ToolEnd,
+}
+
+/// Whom a hook's own fields name.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Named {
+    /// The main agent of a session a person has open.
+    Main,
+    /// A background agent or a subagent.
+    Another,
+    /// No one: the Agents Window says whether a conversation is a background agent's only as it
+    /// starts and ends.
+    NoOne,
+}
+
+/// Where a hook happened, by real paths, so that a link changed since leads nowhere else.
+pub struct Place {
+    /// The one root of the session's workspace.
+    pub root: PathBuf,
+    /// The directory the hook gives the session within it.
+    pub dir: PathBuf,
+}
+
+/// A hook of an event the provider serves, by its client.
+pub struct Hook<'a> {
     pub client: Client,
-    pub scene: Scene,
+    pub event: Event,
+    pub session: &'a str,
+    pub named: Named,
+    /// None where the Agents Window names no workspace root or several.
+    pub place: Option<Place>,
+    /// The turn's id, where the hook gives it.
+    pub turn: Option<&'a str>,
+    /// The tool call of a [`Event::ToolStart`] or a [`Event::ToolEnd`].
+    pub call: Option<Call<'a>>,
+}
+
+/// The hook `hook` holds: none where it reports an event the provider does not serve, of which
+/// nothing more is asked.
+pub fn read(hook: &Fields) -> Result<Option<Hook<'_>>> {
+    let (client, name) = Client::of(hook)?;
+    let Some(event) = client.event(name) else {
+        return Ok(None);
+    };
+    let session = client.session(hook)?;
+    let place = client.place(hook, event)?;
+    let calls = matches!(event, Event::ToolStart | Event::ToolEnd);
+    let from = place.as_ref().map(|place| (&*place.root, &*place.dir));
+    let call = calls.then(|| Call::read(hook, from, Moved::of(name)));
+    let turn = match client {
+        Client::AgentsWindow => "generation_id",
+        Client::Terminal => "promptId",
+    };
+    Ok(Some(Hook {
+        client,
+        event,
+        session,
+        named: client.named(hook, event)?,
+        place,
+        turn: hook.get(turn).and_then(id),
+        call: call.transpose()?,
+    }))
 }
 
 impl Client {
@@ -71,15 +150,29 @@ impl Client {
         Ok((client, event))
     }
 
-    /// The event by which the client reports that a session starts.
-    const fn session_start(self) -> &'static str {
-        match self {
-            Self::AgentsWindow => "sessionStart",
-            Self::Terminal => "session_start",
-        }
+    /// The event the client calls `name`, where the provider serves it.
+    fn event(self, name: &str) -> Option<Event> {
+        Some(match (self, name) {
+            (Self::AgentsWindow, "sessionStart") | (Self::Terminal, "session_start") => {
+                Event::SessionStart
+            }
+            (Self::AgentsWindow, "sessionEnd") | (Self::Terminal, "session_end") => {
+                Event::SessionEnd
+            }
+            (Self::AgentsWindow, "beforeSubmitPrompt") | (Self::Terminal, "user_prompt_submit") => {
+                Event::Prompt
+            }
+            (_, "stop") | (Self::Terminal, "stop_failure" | INTERRUPTED) => Event::Stop,
+            (Self::AgentsWindow, "preToolUse") | (Self::Terminal, "pre_tool_use") => {
+                Event::ToolStart
+            }
+            (Self::AgentsWindow, "postToolUse" | "postToolUseFailure")
+            | (Self::Terminal, "post_tool_use" | "post_tool_use_failure") => Event::ToolEnd,
+            _ => return None,
+        })
     }
 
-    const fn provider(self) -> &'static Provider {
+    pub const fn provider(self) -> &'static Provider {
         match self {
             Self::AgentsWindow => &AGENTS_WINDOW,
             Self::Terminal => &TERMINAL,
@@ -108,10 +201,11 @@ impl Client {
         }
     }
 
-    /// The directory the session works in: the Agents Window's only workspace root, and none
-    /// where it has no root or several; the Terminal UI's `cwd`, which lies in its workspace. It
-    /// is given by the real path that was checked, so that a link changed since leads nowhere else.
-    fn directory(self, hook: &Fields) -> Result<Option<PathBuf>> {
+    /// Where the session works: the Agents Window's only workspace root, and nowhere certain where
+    /// it has no root or several; the Terminal UI's `cwd`, which lies in its workspace. A tool
+    /// call's `cwd` is the directory the call runs in, which may lie outside the workspace or be
+    /// gone by the call's end: the session is still where its workspace is.
+    fn place(self, hook: &Fields, event: Event) -> Result<Option<Place>> {
         match self {
             Self::AgentsWindow => {
                 let Some(roots) = hook.get("workspace_roots") else {
@@ -122,55 +216,49 @@ impl Client {
                 let [root] = roots[..] else {
                     return Ok(None);
                 };
-                real(root).map(Some)
+                let root = real(root)?;
+                let dir = root.clone();
+                Ok(Some(Place { root, dir }))
             }
             Self::Terminal => {
                 let named = |field: &str| hook.get(field).ok_or(UNPLACED).and_then(absolute);
-                let (dir, root) = (real(named("cwd")?)?, real(named("workspaceRoot")?)?);
-                if !dir.starts_with(root) {
-                    return Err("the hook's working directory lies outside its workspace");
-                }
-                Ok(Some(dir))
+                let (cwd, root) = (named("cwd")?, real(named("workspaceRoot")?)?);
+                let dir = real(cwd).and_then(|dir| {
+                    let within = dir.starts_with(&root);
+                    within.then_some(dir).ok_or(OUTSIDE)
+                });
+                let dir = match event {
+                    Event::ToolStart | Event::ToolEnd => dir.unwrap_or_else(|_| root.clone()),
+                    _ => dir?,
+                };
+                Ok(Some(Place { root, dir }))
             }
         }
     }
 
-    /// Whether the session is beyond doubt the main agent's of a conversation a person has open.
-    /// The Terminal UI's start gives its agent nothing, whoever it is.
-    fn is_main(self, hook: &Fields) -> Result<bool> {
-        if self == Self::Terminal {
-            return Ok(true);
-        }
+    /// Whom `hook` of `event` names. What the client leaves unsaid is not taken for a no.
+    fn named(self, hook: &Fields, event: Event) -> Result<Named> {
         let background = match hook.get("is_background_agent") {
-            Some(said) => said.as_bool().ok_or("the hook names no valid agent")?,
-            // What the client leaves unsaid is not taken for a no.
-            None => return Ok(false),
+            Some(said) => Some(said.as_bool().ok_or("the hook names no valid agent")?),
+            None => None,
         };
         let another = OTHER_AGENTS.iter().any(|field| hook.contains_key(*field));
-        Ok(!background && !another)
+        Ok(match (self, background) {
+            _ if another => Named::Another,
+            (_, Some(true)) => Named::Another,
+            (Self::AgentsWindow, Some(false)) if event == Event::SessionStart => Named::Main,
+            (Self::AgentsWindow, _) => Named::NoOne,
+            // Every hook of a subagent's session names the subagent.
+            (Self::Terminal, _) => Named::Main,
+        })
     }
 }
+
+/// Why a Terminal UI hook that happened outside its workspace is refused.
+const OUTSIDE: &str = "the hook's working directory lies outside its workspace";
 
 /// Why a hook whose directory cannot be told is refused.
 const UNPLACED: &str = "the hook names no absolute working directory that exists";
-
-/// The session's start `hook` reports: none where it reports another event, or no session whose
-/// main agent and directory are certain, which asks nothing of Yard.
-pub fn start(hook: &Fields) -> Result<Option<Start>> {
-    let (client, event) = Client::of(hook)?;
-    if event != client.session_start() {
-        return Ok(None);
-    }
-    let session = client.session(hook)?;
-    let dir = client.directory(hook)?;
-    let (Some(dir), true) = (dir, client.is_main(hook)?) else {
-        return Ok(None);
-    };
-    let dir = dir.to_str().ok_or(UNPLACED)?;
-    let scene = Scene::new(client.provider(), session, dir, Actor::Main)
-        .map_err(|_| "the hook names no valid caller")?;
-    Ok(Some(Start { client, scene }))
-}
 
 /// Whether `name` can name an event: a letter, then letters, digits, hyphens and underscores.
 fn is_event_name(name: &str) -> bool {
@@ -202,5 +290,6 @@ fn absolute(path: &Value) -> Result<&str> {
 /// The directory `path` by its real path, every link and `..` in it resolved.
 fn real(path: &str) -> Result<PathBuf> {
     let real = Path::new(path).canonicalize().ok();
-    real.filter(|real| real.is_dir()).ok_or(UNPLACED)
+    real.filter(|real| real.is_dir() && real.to_str().is_some())
+        .ok_or(UNPLACED)
 }

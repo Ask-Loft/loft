@@ -6,7 +6,9 @@ use std::fs;
 use serde_json::{Value, json};
 use software_plant::GitScenario;
 
-use super::{context, kept, refused, reply, root, terminal, untouched, window, with};
+use super::{
+    context, kept, open, refused, reply, root, stopped, terminal, untouched, window, with,
+};
 use crate::common::Scratch;
 use crate::common::served::Served;
 use crate::common::yard::events::log;
@@ -56,8 +58,7 @@ fn a_relative_directory_or_none_is_refused_before_anything_changes() {
 
 #[test]
 fn the_agents_window_works_in_its_only_workspace_root() {
-    let mut yard = Yard::new();
-    yard.write("s1", ASK, &[]);
+    let mut yard = open();
     let below = directory(&yard, "src/deep");
     yard.git = yard.git.clone().below("src/deep/");
     let other = Scratch::empty();
@@ -93,15 +94,16 @@ fn with_no_workspace_root_or_several_the_agents_window_gets_an_empty_reply_and_n
 
 #[test]
 fn the_terminal_ui_works_in_its_directory_at_or_below_its_workspace_root() {
+    let yard = open();
+    let below = directory(&yard, "src/deep");
+    let top = root(&yard);
+    for cwd in [top.clone(), below.clone(), format!("{below}/../../src")] {
+        let hook = placed(&yard, json!(cwd), json!(top));
+        assert_eq!(reply(&yard, &hook), json!({}));
+    }
     untouched(|yard| {
         let below = directory(yard, "src/deep");
         let root = root(yard);
-        for cwd in [root.clone(), below.clone(), format!("{below}/../../src")] {
-            assert_eq!(
-                reply(yard, &placed(yard, json!(cwd), json!(root))),
-                json!({})
-            );
-        }
         for outside in [
             root.clone(),
             format!("{below}/.."),
@@ -129,8 +131,7 @@ fn a_directory_that_a_link_takes_out_of_the_workspace_root_is_refused() {
     let outside = Scratch::empty();
     fs::create_dir_all(outside.0.join("deep")).unwrap();
     let outside = outside.0.canonicalize().unwrap();
-    let yard = Yard::new();
-    yard.write("s1", ASK, &[]);
+    let yard = open();
     let inside = directory(&yard, "src");
     let links = yard.scratch.0.canonicalize().unwrap();
     symlink(&outside, links.join("out")).unwrap();
@@ -168,6 +169,7 @@ fn a_session_in_a_tree_that_does_not_use_loft_leaves_no_file_no_server_and_no_ac
     }
     // Turned on there, the same start is served.
     let yard = Yard::opted_in();
+    stopped(&yard);
     assert!(context(&yard, &window(&yard, "s2")).contains("no Yard Log yet"));
 }
 

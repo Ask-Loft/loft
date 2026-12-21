@@ -1,15 +1,14 @@
 //! What a session start gives each client's agent: the Agents Window its briefing, read as its
-//! own caller, and the Terminal UI nothing; and what it leaves unsaid, that the session is alive.
+//! own caller, and the Terminal UI nothing.
 
 use std::fs;
 
-use serde_json::{Value, json};
+use serde_json::json;
 use software_plant::GitScenario;
 
-use super::{TERMINAL, WINDOW, context, reply, run, terminal, window};
-use crate::common::snapshot::snapshot;
+use super::{TERMINAL, WINDOW, context, open, reply, run, stopped, terminal, window};
 use crate::common::stderr;
-use crate::common::yard::{ASK, BRANCH, Yard, block, document, until_leased, wait};
+use crate::common::yard::{ASK, BRANCH, Yard, block, document};
 
 #[test]
 fn the_agents_window_is_briefed_as_a_marked_read_would_brief_its_caller() {
@@ -19,6 +18,7 @@ fn the_agents_window_is_briefed_as_a_marked_read_would_brief_its_caller() {
     for yard in [&hooked, &by_hand] {
         yard.write("s2", ASK, &["--host", WINDOW, "--send"]);
         yard.answer("s1", r#"[{"block": "q1", "labels": ["Top"]}]"#);
+        stopped(yard);
     }
     let read = by_hand.read("s2", &["--host", WINDOW, "--context", "--mark-read"]);
     let briefing = read["context"]["text"].as_str().unwrap();
@@ -57,8 +57,7 @@ pub const DASHED: [&str; 6] = ["-demo", "--demo", "-h", "--", "-", "s2"];
 #[test]
 fn the_arguments_an_agent_is_given_name_it_though_its_id_begins_with_a_dash() {
     for session in DASHED {
-        let yard = Yard::new();
-        yard.write("s1", ASK, &[]);
+        let yard = open();
         let text = context(&yard, &window(&yard, session));
         let (_, caller) = text.split_once("Yard caller: ").unwrap();
         let (caller, _) = caller.split_once(". Use these").unwrap();
@@ -82,18 +81,16 @@ fn the_arguments_an_agent_is_given_name_it_though_its_id_begins_with_a_dash() {
 fn the_terminal_ui_gets_an_empty_reply_and_no_revision_marked_read() {
     let yard = Yard::new();
     yard.write("s2", ASK, &["--host", TERMINAL]);
-    let before = snapshot(&yard.scratch.home().join(".yard"));
+    stopped(&yard);
     assert_eq!(reply(&yard, &terminal(&yard, "s2")), json!({}));
-    assert_eq!(snapshot(&yard.scratch.home().join(".yard")), before);
     assert!(!yard.scratch.home().join(".yard/last-read.json").exists());
+    let read = yard.read("s2", &["--host", TERMINAL]);
+    assert_eq!(read["lastRead"], json!(null), "{read}");
 }
 
 #[test]
 fn a_session_start_leaves_a_deliberate_stop_of_the_page_server_in_effect() {
-    let yard = Yard::new();
-    yard.write("s1", ASK, &[]);
-    let stopped = yard.run(&["stop"]);
-    assert!(stopped.status.success(), "{}", stderr(&stopped));
+    let yard = open();
     let paused = yard.home_file("paused.json");
     context(&yard, &window(&yard, "s2"));
     reply(&yard, &terminal(&yard, "s2"));
@@ -111,6 +108,7 @@ fn where_the_briefing_fails_the_agent_keeps_its_caller_and_is_told_only_that_yar
     // Yard Log that no one can read, in a tree that uses Loft by it and in one with `spec/` too.
     for (yard, branch) in [(Yard::new(), BRANCH), (Yard::with_spec(), "feature")] {
         yard.write("s1", ASK, &[]);
+        stopped(&yard);
         let log = yard.folder(branch).join("yardlog.yaml");
         for broken in ["SECRET: [", "format: yardlog/2\nSECRET: 1\n", "\u{0}"] {
             fs::write(&log, broken).unwrap();
@@ -129,48 +127,10 @@ fn where_the_briefing_fails_the_agent_keeps_its_caller_and_is_told_only_that_yar
     // A specification outside any git repository has no Yard Log to read.
     let mut yard = Yard::with_spec();
     yard.git = GitScenario::outside_repository();
+    stopped(&yard);
     assert_eq!(reply(&yard, &window(&yard, "s2")), whole);
     // Where nothing shows Loft, nothing is said, whatever git answers.
     let mut yard = Yard::new();
     yard.git = GitScenario::outside_repository();
     assert_eq!(reply(&yard, &window(&yard, "s2")), json!({}));
-}
-
-#[test]
-fn a_start_is_no_sign_of_life_so_another_host_can_take_up_a_question_no_wait_holds() {
-    let another = ["--host", "another-host", "--timeout", "0"];
-    for (host, start) in [
-        (WINDOW, window as fn(&Yard, &str) -> Value),
-        (TERMINAL, terminal),
-    ] {
-        let yard = Yard::new();
-        yard.write("s1", ASK, &[]);
-        reply(&yard, &start(&yard, "s2"));
-        assert!(!yard.scratch.home().join(".yard/sessions.json").exists());
-        let ask = ASK.replace("shape", "own").replace("q1", "q2");
-        let sent = yard.write("s2", &ask, &["--host", host, "--send"]);
-        let key = sent["submission"].as_str().unwrap();
-        // While the sender waits, its lease keeps the question its own.
-        let mut waiting = yard.spawn(&[
-            "wait",
-            "--host",
-            host,
-            "--session",
-            "s2",
-            "--submission",
-            key,
-            "--timeout",
-            "60",
-        ]);
-        until_leased(&yard, key);
-        let (code, held) = wait(&yard, "s3", key, &another);
-        waiting.kill().unwrap();
-        waiting.wait().unwrap();
-        assert_eq!(code, Some(1), "{host}: {held}");
-        assert_eq!(held["errors"][0]["kind"], "leased", "{host}: {held}");
-        // Between waits nothing says that the sender is still there.
-        let (code, taken) = wait(&yard, "s3", key, &another);
-        assert_eq!(code, Some(0), "{host}: {taken}");
-        assert_eq!(taken["takenUp"], true, "{host}");
-    }
 }

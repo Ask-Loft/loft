@@ -1,0 +1,101 @@
+//! How long a post lasts and what it leaves, with no page server and no hook of a client.
+
+use super::*;
+
+/// How far past its deadline a post may end on a busy machine.
+const SLACK: Duration = Duration::from_millis(400);
+
+/// A session with one event that waits, in a directory removed with it.
+struct Scratch(Session);
+
+impl Scratch {
+    fn new() -> Self {
+        let dir = std::env::temp_dir().join(format!("grok-post-{}", uuid::Uuid::new_v4()));
+        let session = Session { dir: Some(dir) };
+        session.update(after(1000), |state| state.keep(vec![json!({"n": 1})]));
+        Self(session)
+    }
+
+    fn path(&self, name: &str) -> PathBuf {
+        self.0.dir.as_ref().unwrap().join(name)
+    }
+}
+
+impl Drop for Scratch {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(self.0.dir.as_ref().unwrap());
+    }
+}
+
+fn after(millis: u64) -> Duration {
+    within(Duration::from_millis(millis))
+}
+
+#[test]
+fn a_post_ends_by_its_one_deadline_whichever_lock_another_hook_holds() {
+    for busy in [LOCK, POSTING] {
+        let scratch = Scratch::new();
+        let _held = lock::lock(&scratch.path(busy)).unwrap();
+        let until = after(200);
+        scratch
+            .0
+            .post_by(until, |_, _| panic!("nothing can be posted"));
+        assert!(after(0) < until + SLACK, "{busy}");
+        // One already past waits for nothing.
+        let until = after(0);
+        scratch
+            .0
+            .post_by(until, |_, _| panic!("nothing can be posted"));
+        assert!(after(0) < until + Duration::from_millis(150), "{busy}");
+    }
+}
+
+#[test]
+fn the_time_spent_on_a_lock_is_taken_from_the_time_the_page_server_has() {
+    let scratch = Scratch::new();
+    let held = lock::lock(&scratch.path(LOCK)).unwrap();
+    let freed = std::thread::spawn(move || {
+        crate::yard::clock().wait(Duration::from_millis(300));
+        drop(held);
+    });
+    let until = after(2000);
+    let mut given = Vec::new();
+    scratch.0.post_by(until, |_, left| {
+        given.push(left);
+        true
+    });
+    freed.join().unwrap();
+    assert_eq!(given.len(), 1);
+    assert!(given[0] < Duration::from_millis(1750), "{given:?}");
+}
+
+#[test]
+fn a_batch_whose_acceptance_was_never_saved_is_posted_again_unchanged_and_then_let_go() {
+    let scratch = Scratch::new();
+    let mut posted = Vec::new();
+    let mut held = None;
+    let until = after(200);
+    scratch.0.post_by(until, |batch, _| {
+        posted.push(batch.clone());
+        held = Some(lock::lock(&scratch.path(LOCK)).unwrap());
+        true
+    });
+    assert!(after(0) < until + SLACK);
+    drop(held);
+    assert_eq!(
+        json!(scratch.0.held().0),
+        posted[0],
+        "it is still in flight"
+    );
+    scratch
+        .0
+        .update(after(1000), |state| state.keep(vec![json!({"n": 2})]));
+    scratch.0.post_by(after(2000), |batch, _| {
+        posted.push(batch.clone());
+        true
+    });
+    assert_eq!(posted.len(), 3);
+    assert_eq!(posted[1], posted[0]);
+    assert_eq!(posted[2][0]["n"], 2);
+    assert_eq!(scratch.0.held(), (Vec::new(), Vec::new()));
+}

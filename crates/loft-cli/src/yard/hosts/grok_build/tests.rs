@@ -1,18 +1,19 @@
-//! What a native object of each client is read as, which the Terminal UI's empty reply cannot
-//! show: the client, and the caller and directory its start names.
+//! What a native object of each client is read as, which the client's reply cannot show: the
+//! client, and the caller and directory its start names.
 
 use std::env;
 
 use serde_json::{Value, json};
 
-use super::hook::{Client, start};
+use super::hook::{self, Client};
+use crate::yard::session::uses_loft;
 
 /// The client, host, session and directory `hook` names, or none where it asks for nothing.
 fn read(hook: &Value) -> Option<(Client, &'static str, String, String)> {
-    let start = start(hook.as_object().unwrap()).unwrap()?;
-    let scene = start.scene;
-    let (session, dir) = (scene.session().to_owned(), scene.dir().to_owned());
-    Some((start.client, scene.provider.host, session, dir))
+    let hook = hook::read(hook.as_object().unwrap()).unwrap()?;
+    let dir = hook.place.unwrap().dir.display().to_string();
+    let host = hook.client.provider().host;
+    Some((hook.client, host, hook.session.to_owned(), dir))
 }
 
 fn terminal(root: &str, cwd: &str) -> Value {
@@ -88,12 +89,13 @@ fn a_start_through_a_link_keeps_the_directory_the_link_led_to_when_it_was_read()
         "workspace_roots": [link], "is_background_agent": false});
     for hook in [window, terminal(&shown(&link), &shown(&link))] {
         symlink(scratch.join("one"), &link).unwrap();
-        let start = start(hook.as_object().unwrap()).unwrap().unwrap();
+        let read = read(&hook).unwrap();
         fs::remove_file(&link).unwrap();
         symlink(scratch.join("other"), &link).unwrap();
         // What the briefing is read in and what is asked of Loft are the one directory.
-        assert_eq!(start.scene.dir(), shown(&scratch.join("one")));
-        assert!(start.scene.uses_loft());
+        assert_eq!(read.3, shown(&scratch.join("one")));
+        let agent = yardlog::Agent::main_in(read.1, &read.2);
+        assert!(uses_loft::of_agent(std::path::Path::new(&read.3), &agent).is_some());
         fs::remove_file(&link).unwrap();
     }
     fs::remove_dir_all(scratch).unwrap();

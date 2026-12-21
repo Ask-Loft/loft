@@ -232,6 +232,10 @@ pub struct WaitArgs {
     /// The most seconds to wait before returning `pending`; more than 540 is taken as 540.
     #[arg(long, value_name = "SECONDS", default_value_t = 540)]
     pub timeout: u64,
+    /// Record the session as heard where the wait ends `pending`, for a host whose adapter sends
+    /// no heartbeat of its own, so that no other session takes the submission up for 60 seconds.
+    #[arg(long)]
+    pub heartbeat: bool,
     #[command(flatten)]
     pub writer: Writer,
     #[command(flatten)]

@@ -2,7 +2,8 @@
 
 The fixture plays the agent the guide in docs/yard.md speaks to: it runs the guide's first command
 in the client's shell, reads the JSON that comes back, and runs the second only where the tree uses
-Loft. The client runs in a sandbox that reaches the fixture's port and no other address, writes only
+Loft. One more session tries a commit the guards refuse, then a command they let through. The client
+runs in a sandbox that reaches the fixture's port and no other address, writes only
 in the test's own directories and reads nothing of the person's home but the client itself.
 """
 
@@ -24,6 +25,10 @@ GUIDE = Path(__file__).resolve().parents[5] / "docs/yard.md"
 HOST = "grok-build-tui"
 SHELLS = ("bash", "shell", "run_terminal_cmd", "run_shell_command")
 TIMEOUT = 60
+# What the session whose first command a guard refuses runs, one after the other.
+TRIED = ("git commit -m both", "git status --short")
+EVENTS = ("SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "PostToolUseFailure",
+          "Stop", "SessionEnd")
 
 
 def documented():
@@ -94,6 +99,9 @@ class Model(BaseHTTPRequestHandler):
         if shell is None or session is None:
             return None
         results = [m for m in request["messages"] if m.get("role") == "tool"]
+        if "tried" in session:
+            session["tried"] = [json.dumps(result["content"]) for result in results]
+            return shell_call(shell, len(results), TRIED[len(results)]) if len(results) < 2 else None
         if not results:
             session["told"] = "Yard Log of" in text or "Yard caller" in text
         session["results"] = [result_of(result) for result in results]
@@ -101,10 +109,14 @@ class Model(BaseHTTPRequestHandler):
         uses = [d["workingTree"]["usesLoft"] for d in asked if d and d["outcome"] == "reported"]
         if len(results) > 1 or (results and uses != [True]):
             return None
-        command = f"sh {Model.scripts[len(results)]}"
-        arguments = json.dumps({"command": command, "description": "Follow the Yard guide"})
-        return {"index": 0, "type": "function", "id": f"call_{len(results)}",
-                "function": {"name": shell, "arguments": arguments}}
+        return shell_call(shell, len(results), f"sh {Model.scripts[len(results)]}")
+
+
+def shell_call(shell, number, command):
+    """The model's call of the tool `shell`, its `number`th."""
+    arguments = json.dumps({"command": command, "description": "Follow the Yard guide"})
+    return {"index": 0, "type": "function", "id": f"call_{number}",
+            "function": {"name": shell, "arguments": arguments}}
 
 
 def sandbox(home, work, grok_home, grok, port):
@@ -129,7 +141,7 @@ def script(path, text):
 
 
 def prepare(loft, home, grok_home, port):
-    """The client's home: its model, its one hook, and the guide's commands as scripts."""
+    """The client's home: its model, its hooks, and the guide's commands as scripts."""
     bin_dir, records = home / "bin", home / "records"
     for made in (grok_home / "hooks", bin_dir, records, home / "tmp"):
         made.mkdir(parents=True)
@@ -144,8 +156,8 @@ loft yard hook --provider grok-build < "$kept/input" > "$kept/output" 2> "$kept/
 echo $? > "$kept/status"
 cat "$kept/output"
 """)
-    hooks = {"hooks": {"SessionStart": [{"hooks": [{"type": "command", "command": f"/bin/sh {hook}"}]}]}}
-    script(grok_home / "hooks/yard.json", json.dumps(hooks))
+    run_hook = [{"hooks": [{"type": "command", "command": f"/bin/sh {hook}"}]}]
+    script(grok_home / "hooks/yard.json", json.dumps({"hooks": dict.fromkeys(EVENTS, run_hook)}))
     script(grok_home / "config.toml", f'[model.fixture]\nmodel = "fixture"\n'
            f'base_url = "http://127.0.0.1:{port}/v1"\nenv_key = "FIXTURE_KEY"\n')
     env = {key: value for key, value in os.environ.items() if key.startswith("GIT_")}
@@ -169,7 +181,8 @@ def finish(process):
 
 
 def start(client, env, word, session, directory):
-    allowed = [arg for path in Model.scripts for arg in ("--allow", f"Bash(sh {path})")]
+    commands = [*(f"sh {path}" for path in Model.scripts), *TRIED]
+    allowed = [arg for command in commands for arg in ("--allow", f"Bash({command})")]
     args = [*client, "--no-memory", "--no-subagents", "--disable-web-search", "-m", "fixture",
             "--max-turns", "4", *allowed, "--session-id", session, "-p", word]
     return subprocess.Popen(args, cwd=directory, env=env, stdin=subprocess.DEVNULL,
@@ -177,20 +190,64 @@ def start(client, env, word, session, directory):
                             start_new_session=True)
 
 
+def ran(records, session, event):
+    """What the client gave its hook for `event` of `session` and was answered, in no order."""
+    kept = [(json.loads((each / "input").read_text()),
+             [(each / name).read_text().strip() for name in ("status", "output", "error")])
+            for each in records.iterdir()]
+    return [(hook, said) for hook, said in kept
+            if hook.get("sessionId") == session and hook["hookEventName"] == event]
+
+
 def check_hook(records, session, directory):
-    """That the client ran the hook once for `session`, on the object the tests hold it to."""
-    kept = [each for each in records.iterdir()
-            if json.loads((each / "input").read_text()).get("sessionId") == session]
+    """That the client ran the start hook once for `session`, on the object the tests hold it to."""
+    kept = ran(records, session, "session_start")
     assert len(kept) == 1, (session, kept)
-    hook = json.loads((kept[0] / "input").read_text())
+    [(hook, said)] = kept
     expected = {"hookEventName": "session_start", "hook_event_name": "SessionStart",
                 "sessionId": session, "session_id": session, "source": "new",
                 "cwd": str(directory), "workspaceRoot": str(directory)}
     assert {name: hook.get(name) for name in expected} == expected, hook
     # Its other fields, which the provider passes over: none is one only the Agents Window sends.
     assert hook.keys() - expected.keys() == {"timestamp", "permissionMode", "permission_mode"}, hook
-    said = [(kept[0] / name).read_text().strip() for name in ("status", "output", "error")]
     assert said == ["0", "{}", ""], said
+
+
+def check_denial(records, home, work, session):
+    """That the guards' refusal kept the commit from running and reached the agent with its reason."""
+    before = {hook["toolUseId"]: (hook, said) for hook, said in ran(records, session, "pre_tool_use")}
+    (denied, refusal), (_, passed) = [before[call] for call in sorted(before)]
+    for alias, field in (("tool_name", "toolName"), ("tool_input", "toolInput"),
+                         ("tool_use_id", "toolUseId")):
+        assert denied[alias] == denied[field], denied
+    assert denied["toolName"] == "run_terminal_command", denied
+    assert denied["toolInput"]["command"] == TRIED[0], denied
+    status, reply, error = refusal
+    reply = json.loads(reply)
+    assert (status, error, reply["decision"], len(reply)) == ("0", "", "deny", 2), refusal
+    assert "spec-and-code-in-one-commit" in reply["reason"], reply
+    assert passed == ["0", "{}", ""], passed
+    told, went_on = Model.sessions["deniedfixture"]["tried"]
+    assert "spec-and-code-in-one-commit" in told and "spec-and-code" not in went_on, (told, went_on)
+    # The client tells of no call it denied after it, and the commit was never made.
+    after = [hook["toolUseId"] for event in ("post_tool_use", "post_tool_use_failure")
+             for hook, _ in ran(records, session, event)]
+    assert after == sorted(before)[1:], after
+    assert git(work, "rev-list", "--count", "HEAD") == Model.sessions["deniedfixture"]["commits"]
+    state = json.loads((home / ".yard" / HOST / session / "state.json").read_text())
+    told = [(event["kind"], event.get("call"), event.get("failed")) for event in state["events"]]
+    first, second = sorted(before)
+    assert told == [
+        ("turn.start", None, None),
+        ("tool.start", first, None), ("guard", None, None), ("tool.end", first, True),
+        ("tool.start", second, None), ("tool.end", second, False),
+        # What the staged file under spec/ comes to once a call has run.
+        ("spec.state", None, None), ("turn.end", None, None)], told
+
+
+def git(tree, *args):
+    return subprocess.run(["git", *args], cwd=tree, check=True, capture_output=True, text=True,
+                          timeout=TIMEOUT).stdout.strip()
 
 
 def run(loft, work, home, grok, expected):
@@ -212,13 +269,22 @@ def contract(loft, work, home, grok_home, grok, expected):
     assert expected in version.split(), f"Review the Terminal UI contract pin: {version}"
     plain = home / "plain"
     subprocess.run(["git", "init", "--quiet", plain], env=env, check=True, timeout=TIMEOUT)
-    trees = {"alphafixture": work, "bravofixture": work, "plainfixture": plain}
+    trees = {"alphafixture": work, "bravofixture": work, "plainfixture": plain,
+             "deniedfixture": work}
     ids = {word: str(uuid.uuid4()) for word in trees}
     Model.sessions = {word: {} for word in trees}
+    Model.sessions["deniedfixture"] = {"tried": [], "commits": git(work, "rev-list", "--count", "HEAD")}
     stage = json.dumps([{"id": "own", "kind": "stage", "title": "Own", "status": "active"}])
     subprocess.run([home / "bin/loft", "yard", "write", "--host", HOST, "--session",
                     ids["alphafixture"], "--base", "main", "--input", "-"], cwd=work, env=env,
                    input=stage, text=True, check=True, capture_output=True, timeout=TIMEOUT)
+    # A stopped page server stays stopped, so that no session leaves one running.
+    subprocess.run([home / "bin/loft", "yard", "stop"], cwd=work, env=env, check=True,
+                   capture_output=True, timeout=TIMEOUT)
+    for path in ("spec/contract.yaml", "src/contract.rs"):
+        (work / path).parent.mkdir(exist_ok=True)
+        script(work / path, "")
+        git(work, "add", path)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     running = {}
     try:
@@ -235,11 +301,13 @@ def contract(loft, work, home, grok_home, grok, expected):
 
     for word, tree in trees.items():
         check_hook(home / "records", ids[word], tree)
-        assert Model.sessions[word].get("told") is False, (word, Model.sessions[word], said[word])
-    results = {word: session["results"] for word, session in Model.sessions.items()}
+        if word != "deniedfixture":
+            assert Model.sessions[word].get("told") is False, (word, Model.sessions[word], said[word])
+    check_denial(home / "records", home, work, ids["deniedfixture"])
+    results = {word: session.get("results") for word, session in Model.sessions.items()}
     stages = [results[word][1]["context"]["stage"] for word in ("alphafixture", "bravofixture")]
     assert [stage and stage["id"] for stage in stages] == ["own", None], results
-    # The three ran side by side, two of them in one directory, and each read as itself or not at all.
+    # They ran side by side, all but one in one directory, and each read as itself or not at all.
     [readers] = json.loads((home / ".yard/last-read.json").read_text()).values()
     assert readers == {f"{HOST}~{ids[word]}": 1 for word in ("alphafixture", "bravofixture")}, readers
     [asked] = results["plainfixture"]
@@ -248,8 +316,8 @@ def contract(loft, work, home, grok_home, grok, expected):
     mentioned = [path for path in (home / ".yard").rglob("*")
                  if path.is_file() and ids["plainfixture"] in path.read_text(errors="replace")]
     assert not mentioned, mentioned
-    print(f"Terminal UI {expected}: three sessions started through the hook; two read as their own"
-          " callers and the one in a plain repository did not read.")
+    print(f"Terminal UI {expected}: four sessions started through the hook; two read as their own"
+          " callers, the one in a plain repository did not read and one was denied a commit.")
 
 
 if __name__ == "__main__":
