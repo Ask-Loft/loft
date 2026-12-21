@@ -14,6 +14,7 @@ cargo fmt --all -- --check
 cargo run -q -p plant-branch-rules
 cargo clippy --workspace --all-targets -- -D warnings
 cargo run -q -p plant-unused-exports
+cargo nextest run -p plant-unused-exports --run-ignored only contract::
 scripts/deslop.sh
 scripts/shear.sh
 cargo nextest run --workspace
