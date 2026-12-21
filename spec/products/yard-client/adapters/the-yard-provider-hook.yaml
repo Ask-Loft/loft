@@ -144,12 +144,16 @@ requirements:
         name: "Another session cannot take up a submission of a session heard within the last 60 seconds."
       - key: 01a2975c-ccae-7180-a631-42d7f92eb9da
         name: "A prompt starts a turn and a stop ends it without retaining the prompt or assistant text."
+      - key: 01a2982e-91d0-7570-8539-99371ead521e
+        name: "An interruption that names no turn leaves the current named turn open for its own stop or interruption."
       - key: 01a2975c-ccae-7180-a631-42d86c43055a
         name: "A tool start and its end share the client's call identifier, and a failed call ends as failed."
       - key: 01a2975c-ccae-7180-a631-42d9f07f8772
         name: "A denied call ends as failed even when the client sends no further hook for it."
       - key: 01a2975c-ccae-7180-a631-42da610d3bff
         name: "A session end leaves no turn or tool attributed to a later session with a different caller."
+      - key: 01a2982e-91d0-7570-8539-9938a6f07e71
+        name: "Waiting to release tasks at session end consumes none of the time allowed to post the final events."
       - key: 01a2975c-ccae-7180-a631-42db34638e08
         name: "A background agent or ambiguous subagent supplies no main agent activity or guard judgment."
       - key: 01a2975c-ccae-7180-a631-42dc49e1bc61
@@ -160,6 +164,8 @@ requirements:
         name: "A hook in a tree that does not use Loft starts no server and records no activity."
       - key: 01a2978f-4f0a-7631-85b9-3900172b38cd
         name: "A Terminal UI session outside a Loft tree gains no Yard activity by running a tool in a nested Loft tree."
+      - key: 01a2982e-91d0-7570-8539-9939282b125b
+        name: "A tool of a Terminal UI session in a separate repository that does not use Loft receives no Yard guard judgment or activity record from an enclosing Loft workspace."
       - key: 01a2978f-4f0a-7631-85b9-390195a3ac02
         name: "A session identifier that the hook would refuse selects no pending activity for a Yard command."
       - key: 01a2978f-4f0a-7631-85b9-39023a545e24

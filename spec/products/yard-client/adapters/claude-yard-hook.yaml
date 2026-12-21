@@ -160,6 +160,8 @@ requirements:
     criteria:
       - key: 01a29597-9282-7275-90d0-99a520e0fbe7
         name: "An unsupported version or invalid observation rejects the whole batch before any event is posted."
+      - key: 01a2982e-91cf-71a0-8b1e-8042cabe4e75
+        name: "A repeated field in any object of the observation batch, even under an equivalent JSON escape, invalidates the batch before any observation is saved."
       - key: 01a29597-9282-7275-90d0-99a685add1b2
         name: "Each observation uses the host `claude-code` and a valid caller and absolute working directory."
       - key: 01a29597-9282-7275-90d0-99a7ac52c26f

@@ -28,6 +28,10 @@ requirements:
         name: "Each adaptation sends questions and plans to the Yard page."
       - key: 01a297f7-adb1-7651-8822-7abb91f1c5a1
         name: "A pending result calls for another `loft yard wait --heartbeat`."
+      - key: 01a2982e-91d0-7570-8539-993557060c4e
+        name: "The agent checks the existing background wait to completion before starting another wait on the same submission."
+      - key: 01a2982e-91d0-7570-8539-99367411bea5
+        name: "The agent assigns each task it takes up to its own host and session so that interruption can release it."
       - key: 01a297f7-adb1-7651-8822-7abcdcc1ba24
         name: "Neither adaptation relies on automatic decision notifications, task mirroring or token reports."
   - key: 01a177f9-8294-77e4-aa6e-70601612ac46
