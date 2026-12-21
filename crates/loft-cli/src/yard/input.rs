@@ -14,7 +14,7 @@ use serde_json::{Map, Value};
 use super::failure::Failure;
 
 /// The text of `input`, as it was given.
-pub fn text(input: &Path) -> Result<String, Failure> {
+fn text(input: &Path) -> Result<String, Failure> {
     if input == Path::new("-") {
         let mut text = String::new();
         io::stdin()

@@ -11,10 +11,10 @@ use software_plant::Clock;
 use super::activity::log;
 use super::native::{BOTH, Client, Tool, merged};
 use super::{open, reply, root, stopped, told, turns};
-use crate::common::EPOCH;
 use crate::common::served::Served;
 use crate::common::snapshot::snapshot;
-use crate::common::yard::{ASK, BRANCH, Yard, block, document, name_server};
+use crate::common::yard::{self, ASK, BRANCH, Yard, block, name_server};
+use crate::common::{EPOCH, within};
 
 /// A question or a plan of the stage [`ASK`] opens, with the page's answer to it.
 const SENT: [(&str, &str, &str); 2] = [
@@ -35,19 +35,9 @@ const SENT: [(&str, &str, &str); 2] = [
 /// `loft yard wait --heartbeat` on `submission` by session `session` of `host` for at most
 /// `timeout` seconds, and whether it exited 0.
 fn wait(yard: &Yard, [host, session]: [&str; 2], submission: &str, timeout: &str) -> (bool, Value) {
-    let output = yard.run(&[
-        "wait",
-        "--host",
-        host,
-        "--session",
-        session,
-        "--submission",
-        submission,
-        "--timeout",
-        timeout,
-        "--heartbeat",
-    ]);
-    (output.status.success(), document("wait", &output))
+    let extra = ["--host", host, "--timeout", timeout, "--heartbeat"];
+    let (code, document) = yard::wait(yard, session, submission, &extra);
+    (code == Some(0), document)
 }
 
 /// A repository whose clock `passes` from `seconds` after [`EPOCH`].
@@ -240,10 +230,7 @@ fn ends_during_a_write(client: Client, at: usize) {
     assert!(waits, "the release waits for the write before it");
     // The page server reads Yard Log to take the events, so it has them once the write ends, with
     // no other hook to send them.
-    let began = Instant::now();
-    while log(&yard, client).len() < 2 && began.elapsed() < Duration::from_secs(4) {
-        std::thread::sleep(Duration::from_millis(20));
-    }
+    within(Duration::from_secs(4), || log(&yard, client).len() >= 2);
     assert_eq!(
         told(&log(&yard, client)),
         ["turn.start", "turn.end"],

@@ -5,7 +5,7 @@ use serde_json::{Value, json};
 
 use crate::common::served::Served;
 use crate::common::stderr;
-use crate::common::yard::events::log;
+use crate::common::yard::events::{breaches, log};
 use crate::common::yard::{BRANCH, Yard, document};
 
 /// A hook object of Claude Code's for `event`, in the scratch tree, for `session`.
@@ -65,16 +65,7 @@ pub fn denied(document: &Value) -> Option<&str> {
 
 /// The `guard` events of session `s1`'s event log: each one's rule and response.
 pub fn guards(yard: &Yard) -> Vec<(String, String)> {
-    log(yard, "s1")
-        .iter()
-        .filter(|event| event["kind"] == "guard")
-        .map(|event| {
-            (
-                event["rule"].as_str().unwrap().to_owned(),
-                event["response"].as_str().unwrap().to_owned(),
-            )
-        })
-        .collect()
+    breaches(&log(yard, "s1"))
 }
 
 /// Sends approval `id` in stage `stage`, which the person approves.

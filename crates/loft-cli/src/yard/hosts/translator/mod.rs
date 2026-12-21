@@ -28,6 +28,7 @@ use yardlog::Agent;
 use crate::yard::args::Runner;
 use crate::yard::commands::read::briefing_of;
 use crate::yard::failure::Failure;
+pub use crate::yard::working_tree::is_top;
 
 /// The briefing of `agent` as it starts in `dir`, which records the read it shows as the
 /// agent's last: the context every host gives its agent, before the host's own words.

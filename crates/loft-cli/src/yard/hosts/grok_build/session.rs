@@ -16,7 +16,7 @@ use yardlog_store::home::Home;
 
 use super::call::Moved;
 use super::deadline::{left, taken, within};
-use super::hook::{Event, Hook, Named};
+use super::hook::{Event, Hook};
 use crate::yard::commands::task;
 use crate::yard::failure::Failure;
 use crate::yard::hosts::outbox::Outbox;
@@ -166,32 +166,10 @@ impl State {
         });
     }
 
-    /// Whether `hook`, which the session has yet to take in, ends the main agent's work: as its
-    /// session ends, or where the person interrupted the very turn under way. A stop that names no
+    /// Takes in `hook` as `prepared`, and gives what it came to. The main agent's work ends as its
+    /// session does, or where the person interrupted the very turn under way: a stop that names no
     /// turn, or one that is over, may come late and says nothing of the work under way.
-    fn ends_work(&self, hook: &Hook) -> bool {
-        let turn = hook.turn.is_some() && self.turn.as_ref().is_none_or(|turn| turn.open);
-        match hook.event {
-            Event::SessionEnd => true,
-            Event::Interrupted => turn && self.under_way().is_none_or(|own| Some(own) == hook.turn),
-            _ => false,
-        }
-    }
-
-    /// Takes in `hook` as `prepared`, and gives what it came to.
     fn take(&mut self, hook: &Hook, scene: &Scene, prepared: Prepared) -> Result<Taken, Failure> {
-        let ended = self.ends_work(hook);
-        let refused = self.taken(hook, scene, prepared)?;
-        Ok(Taken { refused, ended })
-    }
-
-    /// Takes in `hook` as `prepared`, and gives the words of a guard's refusal of its call.
-    fn taken(
-        &mut self,
-        hook: &Hook,
-        scene: &Scene,
-        prepared: Prepared,
-    ) -> Result<Option<String>, Failure> {
         let call = hook.call.as_ref().and_then(|call| call.tool.call());
         let over = self.over.iter().find(|over| Some(&*over.call) == call);
         let over = over.map(|over| over.refused);
@@ -200,16 +178,22 @@ impl State {
                 // An interruption that names no turn may be one of a turn before: the turn under
                 // way, where it has a name, has an end of its own to come. A stop with none ends
                 // it, as a client gives one while its session ends.
-                let unsaid = hook.event == Event::Interrupted && hook.turn.is_none();
-                if !(unsaid && self.under_way().is_some()) && self.stops(hook.turn) {
+                let interrupted = hook.event == Event::Interrupted;
+                let unsaid = interrupted && hook.turn.is_none();
+                let stopped = !(unsaid && self.under_way().is_some()) && self.stops(hook.turn);
+                if stopped {
                     self.end_turn(scene)?;
                 }
-                return Ok(None);
+                let ended = stopped && interrupted && !unsaid;
+                return Ok(Taken {
+                    refused: None,
+                    ended,
+                });
             }
             Event::Prompt => {
                 let again = hook.turn.is_some() && self.under_way() == hook.turn;
                 if again {
-                    return Ok(None);
+                    return Ok(Taken::default());
                 }
                 // A prompt sent while a turn runs replaces the turn, which no hook then ends.
                 self.end_turn(scene)?;
@@ -217,7 +201,9 @@ impl State {
                 self.works_in(Some(scene.dir()));
             }
             Event::SessionEnd => self.end_turn(scene)?,
-            Event::Tool(Moved::Ran | Moved::Failed) if over.is_some() => return Ok(None),
+            Event::Tool(Moved::Ran | Moved::Failed) if over.is_some() => {
+                return Ok(Taken::default());
+            }
             _ => {}
         }
         let translated = prepared.translate(&mut self.activity)?;
@@ -237,11 +223,15 @@ impl State {
                 self.over.drain(..more);
             }
         }
-        Ok(refused.map(|judged| judged.breach.message()))
+        Ok(Taken {
+            refused: refused.map(|judged| judged.breach.message()),
+            ended: hook.event == Event::SessionEnd,
+        })
     }
 }
 
 /// What a hook of the main agent came to.
+#[derive(Default)]
 pub struct Taken {
     /// The words of a guard's refusal of its call.
     pub refused: Option<String>,
@@ -283,9 +273,8 @@ impl Session {
     /// state cannot be read, or the machine has no home for one. A session with no state is not
     /// lost: none was placed. Nor is one whose conversation left the tree it was in.
     pub fn is_lost(&self) -> bool {
-        let left = |dir: &PathBuf| dir.join(REVOKED).exists();
-        let kept = self.dir.is_some() && self.stored().is_ok();
-        !kept && !self.dir.as_ref().is_some_and(left)
+        let dir = self.dir.as_ref();
+        dir.is_none_or(|dir| self.stored().is_err() && !dir.join(REVOKED).exists())
     }
 
     /// The state as it is stored.
@@ -364,7 +353,9 @@ impl Session {
             return true;
         };
         let placed = self.stored().map_or(true, |state| state.dir().is_some());
-        !placed || replace_synced(&session.join(REVOKED), b"", true).is_ok() || self.displace()
+        let mark = session.join(REVOKED);
+        // Every later prompt outside Loft asks again, and a mark that is there says it already.
+        !placed || mark.exists() || replace_synced(&mark, b"", true).is_ok() || self.displace()
     }
 
     /// Records `hook` of the main agent in `scene` by `until`, and gives what it came to, by the
@@ -388,7 +379,7 @@ impl Session {
             state.take(&hook, scene, prepared)
         };
         // A prompt that names the main agent says where it works, and repairs the state, as a start.
-        let recorded = if hook.event == Event::Prompt && hook.named == Named::Main {
+        let recorded = if hook.places_main_agent() {
             let recorded = self.update_read(adapter_state::recovered, until, &mut take);
             self.restore(scene.dir());
             recorded.0
@@ -412,15 +403,13 @@ impl Session {
         let Some(home) = Home::from_env() else {
             return;
         };
-        let Ok(Some(server)) = page::running(&home) else {
+        // With no page server the events wait, none of them in flight.
+        if !matches!(page::running(&home), Ok(Some(_))) {
             return;
-        };
+        }
         self.post_by(until, |batch, left| {
-            let body = json!(batch);
-            match post::deliver(&home, server.port, "/api/events", &body, left) {
-                post::Delivery::Answered(200, answer) => receipt::untaken(&home, batch, &answer),
-                _ => None,
-            }
+            let answer = post::answer(&home, "/api/events", &json!(batch), left)?;
+            receipt::untaken(&home, batch, &answer)
         });
     }
 
@@ -455,8 +444,11 @@ impl Session {
             let Some(untaken) = deliver(&batch, left) else {
                 return;
             };
-            let (_, saved) = self.update(until, |state| state.outbox.settle_by(&untaken));
-            if !saved || !untaken.again.is_empty() {
+            let (more, saved) = self.update(until, |state| {
+                state.outbox.settle_by(&untaken);
+                !state.outbox.events.is_empty()
+            });
+            if !saved || more != Some(true) || !untaken.again.is_empty() {
                 return;
             }
         }

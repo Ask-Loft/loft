@@ -9,7 +9,7 @@ use yardlog::actor::identity::is_session_id;
 
 use super::provider::{self, PROVIDER, SHELL};
 use crate::yard::args::Runner;
-use crate::yard::hosts::translator::{Ended, Moment, Observation, Scene, Tool};
+use crate::yard::hosts::translator::{Ended, Invalid, Moment, Observation, Scene, Tool};
 
 /// The events whose permission mode tells the main agent's plan mode.
 const CARRY: [&str; 3] = ["UserPromptSubmit", "PostToolUse", "Stop"];
@@ -29,30 +29,29 @@ impl Hook {
         if raw["hook_event_name"].as_str().is_none_or(str::is_empty) {
             return Err("the hook names no `hook_event_name`".to_owned());
         }
-        let session = raw["session_id"].as_str().unwrap_or_default();
-        if !is_session_id(session) {
-            return Err(format!(
-                "`session_id` is no session id: {}",
-                raw["session_id"]
-            ));
-        }
-        let dir = raw["cwd"].as_str().unwrap_or_default();
-        if !Path::new(dir).is_absolute() {
-            return Err(format!("`cwd` is no absolute directory: {}", raw["cwd"]));
-        }
-        if raw.get("agent_id").is_some()
-            && raw["agent_id"].as_str().is_none_or(|id| !is_session_id(id))
-        {
-            return Err(format!("`agent_id` is no agent id: {}", raw["agent_id"]));
-        }
+        let text = |field: &str| raw[field].as_str().unwrap_or_default();
         // A compaction is of the session's conversation, the main agent's, whichever agent the
         // hook names.
         let agent = raw["agent_id"]
             .as_str()
             .filter(|_| raw["hook_event_name"] != "PostCompact");
         let actor = provider::actor(agent, raw["agent_type"].as_str());
-        let scene = Scene::new(&PROVIDER, session, dir, actor)
-            .map_err(|invalid| format!("the hook names no valid caller: {invalid:?}"))?;
+        let no_agent = || format!("`agent_id` is no agent id: {}", raw["agent_id"]);
+        let scene =
+            Scene::new(&PROVIDER, text("session_id"), text("cwd"), actor).map_err(|invalid| {
+                match invalid {
+                    Invalid::Session => {
+                        format!("`session_id` is no session id: {}", raw["session_id"])
+                    }
+                    Invalid::Directory => format!("`cwd` is no absolute directory: {}", raw["cwd"]),
+                    Invalid::Subagent => no_agent(),
+                }
+            })?;
+        // One that is no text, or that a compaction names, is no part of the scene.
+        let agent = raw.get("agent_id");
+        if agent.is_some_and(|id| !id.as_str().is_some_and(is_session_id)) {
+            return Err(no_agent());
+        }
         Ok(Self { raw, scene })
     }
 

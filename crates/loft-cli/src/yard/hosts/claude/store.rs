@@ -108,9 +108,14 @@ impl Store {
         let result = change(&mut value);
         let after = serde_json::to_value(&value).map_err(|error| error.to_string())?;
         if before.as_ref() != Some(&after) {
-            let bytes = crate::yard::home_json::bytes(&after);
-            replace_synced(path, &bytes, true).map_err(|error| error.to_string())?;
+            Self::save(path, &after)?;
         }
         Ok(result)
+    }
+
+    /// Replaces what `path` holds with `value`, under the lock the caller holds.
+    pub fn save(path: &Path, value: &impl Serialize) -> Result<(), String> {
+        let bytes = crate::yard::home_json::bytes(value);
+        replace_synced(path, &bytes, true).map_err(|error| error.to_string())
     }
 }

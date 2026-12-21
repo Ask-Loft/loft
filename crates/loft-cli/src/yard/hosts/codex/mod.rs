@@ -22,7 +22,6 @@ use clap::{Args, Subcommand};
 use serde_json::{Value, json};
 
 use crate::finish::Finished;
-use crate::json;
 use crate::out::format::Output;
 use crate::stop::Stop;
 use crate::yard::failure::Failure;
@@ -33,6 +32,7 @@ use delivery::notification_hooks::Disposition;
 use hook::{Hook, HookKind};
 use state::State;
 
+use super::hook_replies;
 use super::translator::{self, Prepared};
 
 type Result<T> = std::result::Result<T, String>;
@@ -79,19 +79,7 @@ pub fn run(action: Action) -> Finished {
             .and_then(|native| answered(native, watching, input.port, socket.as_ref()))
     });
     match result {
-        Ok(output) => {
-            if input.output.json() {
-                json::print(&json::result(
-                    schema,
-                    "handled",
-                    json!({"hookOutput": output}),
-                    vec![],
-                ));
-            } else {
-                json::print(&output);
-            }
-            Finished::success("handled")
-        }
+        Ok(output) => hook_replies::handled(schema, &output, input.output.json()),
         Err(message) => Stop::one("codex-hook", message).exit(schema, input.output.json()),
     }
 }
@@ -121,7 +109,7 @@ fn serve(hook: &Hook, watching: bool, port: u16, socket: Option<&PathBuf>) -> Re
         return Ok(json!({}));
     }
     if let Some(startup) = startup {
-        let _ = startup.admit("codex", hook.session());
+        let _ = startup.admit(HOST, hook.session());
     }
     if hook.kind() == HookKind::PostModelRequest {
         // Diagnostic hooks must never consume the next user-facing warning.
@@ -163,9 +151,9 @@ fn end_served(hook: &Hook) -> Result<()> {
     }
     files.update(|state| {
         let caller = hook.caller(state);
-        let (notified, main_turn) = reached(hook, caller.as_ref(), state);
+        let notified = reached(hook, caller.as_ref(), state);
         delivery::notification_hooks::record(hook, notified.as_ref(), &mut state.notifications);
-        usage::record(hook, state, caller.is_some() || main_turn)?;
+        usage::record(hook, state, notified.is_some())?;
         if hook.kind() == HookKind::SessionEnd {
             state.stopped = true;
         }
@@ -179,7 +167,8 @@ fn end_served(hook: &Hook) -> Result<()> {
 /// The events the state of `agent`'s session still holds, for a command's guards; none where the
 /// state cannot be read.
 pub fn pending(agent: &yardlog::Agent) -> (Vec<Value>, Vec<Value>) {
-    session_dir(&agent.session).map_or_else(|_| (Vec::new(), Vec::new()), |dir| held_in(&dir))
+    let dir = session_dir(&agent.session);
+    dir.map(|dir| held_in(&dir)).unwrap_or_default()
 }
 
 /// What a hook came to under the session's lock.
@@ -229,7 +218,7 @@ fn handle(hook: &Hook, port: u16) -> Result<Value> {
 /// notifications, usage and the life of the worker.
 fn record(hook: &Hook, prepared: Prepared, state: &mut State) -> Result<Recorded> {
     let caller = prepared.agent(&state.activity).as_ref().map(Caller::of);
-    let (notified, main_turn) = reached(hook, caller.as_ref(), state);
+    let notified = reached(hook, caller.as_ref(), state);
     let disposition =
         delivery::notification_hooks::record(hook, notified.as_ref(), &mut state.notifications);
     let mut recorded = Recorded {
@@ -266,7 +255,7 @@ fn record(hook: &Hook, prepared: Prepared, state: &mut State) -> Result<Recorded
         }
         recorded.ended = state.ended_tasks.contains(&key);
     }
-    usage::record(hook, state, recorded.caller.is_some() || main_turn)?;
+    usage::record(hook, state, notified.is_some())?;
     state.keep(translated.events);
     Ok(recorded)
 }
@@ -291,12 +280,12 @@ fn reply_to(hook: &Hook, recorded: &Recorded, port: u16) -> Value {
     }
 }
 
-/// Whom `hook`, recorded for `caller`, reaches in notifications, and whether it ends the main
-/// agent's turn although its agent is uncertain, as it does where it names that turn.
-fn reached(hook: &Hook, caller: Option<&Caller>, state: &State) -> (Option<Caller>, bool) {
-    let main_turn = caller.is_none() && ends_main_turn(hook, state);
-    let notified = caller.cloned().or_else(|| main_turn.then(|| main_of(hook)));
-    (notified, main_turn)
+/// Whom `hook`, recorded for `caller`, reaches in notifications and accounts for: the main agent
+/// too where its agent is uncertain but it names, and so ends, that agent's turn.
+fn reached(hook: &Hook, caller: Option<&Caller>, state: &State) -> Option<Caller> {
+    caller
+        .cloned()
+        .or_else(|| ends_main_turn(hook, state).then(|| main_of(hook)))
 }
 
 /// Whether `hook`, which names no agent, ends the turn the main agent's thread runs: the turn it

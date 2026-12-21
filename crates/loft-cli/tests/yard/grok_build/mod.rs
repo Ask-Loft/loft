@@ -32,6 +32,7 @@ use loft_ports::lock;
 use serde_json::{Value, json};
 
 use crate::common::snapshot::snapshot;
+use crate::common::yard::events::dir as root;
 use crate::common::yard::{ASK, Yard, document, name_server};
 use crate::common::{stderr, stdout};
 
@@ -50,12 +51,6 @@ const WINDOW_VERSION: &str = "3.35.11";
 
 /// What no reply, diagnostic or record may hold.
 const SECRET: &str = "SECRET";
-
-/// The scratch tree by its real path, as a client names it.
-fn root(yard: &Yard) -> String {
-    let root = yard.scratch.0.canonicalize().unwrap();
-    root.display().to_string()
-}
 
 /// The callers whose reads of the one Yard Log are recorded, each with its revision.
 fn readers(yard: &Yard) -> Value {

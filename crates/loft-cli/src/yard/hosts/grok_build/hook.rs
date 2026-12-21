@@ -13,7 +13,7 @@ use yardlog::actor::identity::is_session_id;
 use super::call::{Call, Moved};
 use super::fields::{Fields, Result, id};
 use super::{AGENTS_WINDOW, TERMINAL};
-use crate::yard::hosts::translator::Provider;
+use crate::yard::hosts::translator::{Provider, is_top};
 
 /// The most characters an event's name holds.
 const NAME: usize = 64;
@@ -87,9 +87,8 @@ pub struct Place {
 impl Place {
     /// Whether the directory lies in a repository, or a worktree of one, within the root.
     pub fn in_another_repository(&self) -> bool {
-        let below = self.dir.ancestors().take_while(|dir| *dir != self.root);
-        let mut below = below.map(|dir| dir.join(".git"));
-        below.any(|git| git.symlink_metadata().is_ok())
+        let mut below = self.dir.ancestors().take_while(|dir| *dir != self.root);
+        below.any(is_top)
     }
 }
 
@@ -105,6 +104,15 @@ pub struct Hook<'a> {
     pub turn: Option<&'a str>,
     /// The tool call of a [`Event::Tool`].
     pub call: Option<Call<'a>>,
+}
+
+impl Hook<'_> {
+    /// Whether the hook says where the session's main agent works from now on: a start or a
+    /// prompt that names it.
+    pub fn places_main_agent(&self) -> bool {
+        let moves = matches!(self.event, Event::SessionStart | Event::Prompt);
+        moves && self.named == Named::Main
+    }
 }
 
 /// The hook `hook` holds: none where it reports an event the provider does not serve, of which
@@ -274,8 +282,7 @@ impl Client {
         };
         let another = OTHER_AGENTS.iter().any(|field| hook.contains_key(*field));
         Ok(match (self, background) {
-            _ if another => Named::Another,
-            (_, Some(true)) => Named::Another,
+            _ if another || background == Some(true) => Named::Another,
             (Self::AgentsWindow, Some(false)) if event == Event::SessionStart => Named::Main,
             (Self::AgentsWindow, _) => Named::NoOne,
             // Every hook of a subagent's session names the subagent.

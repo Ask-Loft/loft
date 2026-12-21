@@ -70,12 +70,14 @@ pub fn prepare<'a>(
         made: Vec::new(),
     };
     match &observation.moment {
-        Moment::ToolStart(_, work) => {
+        Moment::ToolStart(tool, work) => {
             let at = scene.real_dir();
             prepared.consulted = consulted::fields(work, &at, observation.reads);
             if let Some(subject) = subject.filter(|_| observation.guarded) {
                 let (call, watched) = call(work, &at);
                 prepared.judged = call.and_then(|call| guard::judge_call(subject, dir, call));
+                // The commit is kept by the call, so a call without an id has none to keep.
+                let watched = watched.filter(|_| tool.call().is_some());
                 prepared.before =
                     watched.and_then(|watched| guard::before(prepared.judged.as_ref(), &watched));
             }

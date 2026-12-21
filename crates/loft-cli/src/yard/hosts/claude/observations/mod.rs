@@ -169,7 +169,6 @@ type Placed = (usize, Vec<Value>);
 /// session's file.
 fn translate(store: &Store, share: Share) -> Result<Vec<Placed>, String> {
     let Share { path, seen, items } = share;
-    let served = items.iter().any(|(_, item)| !seen.knows(item));
     let observations: Vec<Observation> = items.iter().map(|(_, item)| item.observation()).collect();
     let held = || (Vec::new(), Vec::new());
     let prepared: Vec<_> = items
@@ -180,6 +179,7 @@ fn translate(store: &Store, share: Share) -> Result<Vec<Placed>, String> {
             fresh.then(|| translator::prepare(observation, seen.activity(), &held))
         })
         .collect();
+    let served = prepared.iter().any(Option::is_some);
     let ids: HashSet<&str> = items.iter().map(|(_, item)| item.id()).collect();
     store.change(&path, |kept: &mut Kept| {
         if served {

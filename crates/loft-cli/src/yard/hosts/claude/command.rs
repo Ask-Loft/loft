@@ -94,7 +94,8 @@ pub fn answer(hook: &Hook, host_pid: Option<u32>, port: u16) -> Answered {
         "SessionStart" => {
             let source = hook.field("source").unwrap_or_default();
             if BRIEFED.contains(&source) {
-                if let Some(startup) = startup.filter(|_| hook.scene().uses_loft()) {
+                // A startup continues no session, so it is served only where Loft is used.
+                if let Some(startup) = startup {
                     let _ = startup.admit(yardlog::actor::act::CLAUDE_CODE, hook.session());
                 }
                 if let Some(pid) = host_pid {

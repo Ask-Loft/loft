@@ -66,8 +66,9 @@ pub fn healthy(home: &Home, server: &super::Running, left: Duration) -> bool {
 /// What the page server that runs answers to `body`, posted to `path` with up to `left` for the
 /// answer: none where none runs or it did not accept the post.
 pub fn answer(home: &Home, path: &str, body: &Value, left: Duration) -> Option<Vec<u8>> {
-    let port = super::running(home).ok()??.port;
-    match deliver(home, port, path, body, left) {
+    let running = super::running(home).ok()??;
+    let server = probe(home, &running, left).ok()?;
+    match server.post(path, body.to_string().as_bytes()) {
         Delivery::Answered(200, bytes) => Some(bytes),
         _ => None,
     }

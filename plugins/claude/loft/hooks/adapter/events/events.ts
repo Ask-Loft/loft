@@ -53,12 +53,11 @@ function own<T>(table: Record<string, T>, name: string): T | undefined {
  */
 function observedInput(e: Record<string, unknown>): Record<string, string> | undefined {
   const tool = String(e.tool)
-  const edited = own(EDITED, tool)
-  const reader = own(READ, tool)
-  const fields = edited ? [edited] : tool === 'Bash' ? ['command'] : reader ? [reader.field, ...(tool === 'Glob' ? ['pattern'] : [])] : []
+  const pattern = tool === 'Glob' ? 'pattern' : undefined
+  const command = tool === 'Bash' ? 'command' : undefined
   const kept = Object.fromEntries(
-    fields.flatMap(field => {
-      const value = own(e, field)
+    [own(EDITED, tool), own(READ, tool)?.field, pattern, command].flatMap(field => {
+      const value = field === undefined ? undefined : own(e, field)
       return typeof value === 'string' ? [[field, value]] : []
     }),
   )

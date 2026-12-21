@@ -122,7 +122,7 @@ pub fn session_dir(session: &str) -> Result<PathBuf> {
     let root = std::env::var_os("PLUGIN_DATA")
         .filter(|path| !path.is_empty())
         .map(PathBuf::from)
-        .or_else(|| Home::from_env().map(|home| home.dir().join("codex")))
+        .or_else(|| Home::from_env().map(|home| home.dir().join(super::HOST)))
         .ok_or("no machine home for the Codex adapter")?;
     if !root.is_absolute() {
         return Err("PLUGIN_DATA must be an absolute directory".to_owned());

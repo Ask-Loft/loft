@@ -9,7 +9,6 @@
 use std::fs;
 use std::path::Path;
 
-use loft_ports::sync::replace_synced;
 use serde_json::{Map, Value, json};
 
 use super::store::Store;
@@ -44,10 +43,9 @@ pub fn carry(store: &Store, session: &str, path: &Path) -> Result<(), String> {
         let Some(activity) = read(store, session) else {
             return Ok(());
         };
-        let bytes = crate::yard::home_json::bytes(&activity);
         let dir = path.parent().ok_or("the activity has no folder")?;
         fs::create_dir_all(dir).map_err(|error| error.to_string())?;
-        replace_synced(path, &bytes, true).map_err(|error| error.to_string())?;
+        Store::save(path, &activity)?;
         clear(store, session);
         Ok(())
     })?
@@ -112,7 +110,7 @@ fn remove(store: &Store, file: &str, mine: impl Fn(&str) -> bool) {
     if left.is_empty() {
         let _ = fs::remove_file(&path);
     } else {
-        let _ = replace_synced(&path, &crate::yard::home_json::bytes(&left), true);
+        let _ = Store::save(&path, &left);
     }
 }
 

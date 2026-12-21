@@ -9,7 +9,7 @@ use loft_ports::lock::{self, Locked};
 use loft_ports::sync::{read_if_present, replace_synced};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
-use serde_json::{Map, Value};
+use serde_json::{Map, Value, json};
 
 /// The file of a session's adapter state, in its directory.
 pub const STATE: &str = "state.json";
@@ -55,13 +55,9 @@ pub fn recovered<T: DeserializeOwned + Default>(dir: &Path) -> Result<(T, bool),
     if let Ok(state) = serde_json::from_slice(&bytes) {
         return Ok((state, true));
     }
-    let fields: Map<String, Value> = serde_json::from_slice(&bytes).unwrap_or_default();
-    let alone = |(name, value): (&String, &Value)| {
-        let field = Map::from_iter([(name.clone(), value.clone())]);
-        T::deserialize(Value::Object(field.clone())).map(|_| field)
-    };
-    let sound: Map<String, Value> = fields.iter().flat_map(alone).flatten().collect();
-    let state = T::deserialize(Value::Object(sound)).unwrap_or_default();
+    let mut fields: Map<String, Value> = serde_json::from_slice(&bytes).unwrap_or_default();
+    fields.retain(|name, value| T::deserialize(json!({ name.as_str(): value })).is_ok());
+    let state = T::deserialize(Value::Object(fields)).unwrap_or_default();
     Ok((state, false))
 }
 

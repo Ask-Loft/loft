@@ -15,7 +15,7 @@ use serde_json::{Value, json};
 use crate::common::served::Served;
 use crate::common::stderr;
 use crate::common::yard::claude::served as specified;
-use crate::common::yard::events::{dir, event, log, open, post, posted_log};
+use crate::common::yard::events::{dir, event, log, merged, open, post, posted_log};
 use crate::common::yard::{Yard, document};
 
 /// The time of every observation, as the mod observed it.
@@ -23,12 +23,9 @@ const AT: &str = "2026-01-01T10:00:07Z";
 
 /// An observation `id` of `kind` of session `s1`'s main agent in `yard`'s tree, with `more`.
 fn observed(yard: &Yard, id: &str, kind: &str, more: &Value) -> Value {
-    let mut observation = json!({"id": id, "kind": kind, "session": "s1", "dir": dir(yard),
+    let observation = json!({"id": id, "kind": kind, "session": "s1", "dir": dir(yard),
         "at": AT});
-    for (name, value) in more.as_object().unwrap() {
-        observation[name] = value.clone();
-    }
-    observation
+    merged(observation, more)
 }
 
 /// Relays `observations` as a batch of version `version`.

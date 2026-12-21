@@ -13,11 +13,10 @@
 use std::path::{Path, PathBuf};
 
 use clap::{Args, ValueEnum};
-use serde_json::{Map, Value, json};
+use serde_json::{Map, Value};
 
-use super::grok_build;
+use super::{grok_build, hook_replies};
 use crate::finish::Finished;
-use crate::json;
 use crate::out::format::Output;
 use crate::stop::Stop;
 use crate::yard::args::Beyond;
@@ -60,15 +59,7 @@ pub fn run(args: &HookArgs) -> Finished {
     let answered =
         object(&args.source).and_then(|native| args.provider.answer(&native, args.beyond.port));
     match answered {
-        Ok(reply) => {
-            if as_json {
-                let fields = json!({ "hookOutput": reply });
-                json::print(&json::result(SCHEMA, "handled", fields, Vec::new()));
-            } else {
-                json::print(&reply);
-            }
-            Finished::success("handled")
-        }
+        Ok(reply) => hook_replies::handled(SCHEMA, &reply, as_json),
         Err(message) => Stop::one("yard-hook", message.to_owned()).exit(SCHEMA, as_json),
     }
 }

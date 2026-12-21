@@ -84,8 +84,7 @@ pub fn answer(native: &Map<String, Value>, port: u16) -> Result<Value, &'static 
         .map_err(|_| "the hook names no valid caller")?;
     if !scene.uses_loft() {
         // The session works there from now on: a tool of it is no longer the tree's it was in.
-        let moves = matches!(hook.event, Event::SessionStart | Event::Prompt);
-        if moves && hook.named == Named::Main {
+        if hook.places_main_agent() {
             session.revoke();
         }
         return Ok(passed);
@@ -124,7 +123,7 @@ fn main_dir(hook: &Hook, seen: &State, session: &Session) -> Option<String> {
         // A start says whose the conversation is, or leaves it open.
         Named::NoOne if hook.event == Event::SessionStart => None,
         Named::NoOne => known.filter(|known| *known == dir),
-        Named::Main if calls && session.is_lost() => {
+        Named::Main if calls && known.is_none() && session.is_lost() => {
             let root = place.root.to_str()?;
             let scene = Scene::new(hook.client.provider(), hook.session, root, Actor::Main);
             let own = scene.is_ok_and(|scene| scene.wrote_yard_log());

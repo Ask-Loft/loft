@@ -27,7 +27,7 @@ impl Outbox {
         self.trim();
     }
 
-    pub fn trim(&mut self) {
+    fn trim(&mut self) {
         let over = self.events.len().saturating_sub(MOST);
         self.events.drain(..over);
         self.dropped += over as u64;

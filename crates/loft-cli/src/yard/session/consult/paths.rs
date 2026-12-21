@@ -24,19 +24,17 @@ pub fn resolve(path: &str, dir: &str) -> Option<String> {
     if let Some((volume, rest)) = named {
         return Some(format!("{volume}{}", settled(&rest)));
     }
-    let Some((volume, from)) = here else {
-        let absolute = path.starts_with('/');
-        let from = if absolute { "" } else { dir };
-        return Some(settled(&format!("{from}/{path}")));
+    let (volume, from, path) = match here {
+        Some((volume, from)) => (volume, from, path.replace('\\', "/")),
+        None => (String::new(), dir.to_owned(), path.to_owned()),
     };
-    let path = path.replace('\\', "/");
+    let from = if path.starts_with('/') { "" } else { &from };
+    let absolute = settled(&format!("{from}/{path}"));
     Some(if path.starts_with("//") {
         // The start of a share, and none of this volume's.
-        settled(&path)
-    } else if path.starts_with('/') {
-        format!("{volume}{}", settled(&path))
+        absolute
     } else {
-        format!("{volume}{}", settled(&format!("{from}/{path}")))
+        format!("{volume}{absolute}")
     })
 }
 

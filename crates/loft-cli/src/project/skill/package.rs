@@ -3,9 +3,9 @@
 //! with a Yard adapter, its `yard` package, and for Codex its `yard-page` package; or, with
 //! `--check`, writes nothing and names each package file that differs from its composition. A
 //! plugin is not a host `loft skill install` writes for: Grok Build's two are packaged and never
-//! installed. It runs at the root of the repository of
-//! `loft`, and refuses while the repository's Codex discovery entry is not the link to the
-//! canonical skill source, or while a source it embeds differs from the repository's.
+//! installed. It runs at the root of the repository of `loft`, and refuses while the repository's
+//! Codex discovery entry is not the link to the canonical skill source, or while a source it
+//! embeds differs from the repository's.
 
 use std::collections::BTreeMap;
 use std::path::Path;

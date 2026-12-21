@@ -6,6 +6,7 @@ use serde_json::{Value, json};
 
 use super::{SECRET, TERMINAL, WINDOW, root, terminal, window};
 use crate::common::yard::Yard;
+pub use crate::common::yard::events::merged;
 
 /// A local client of Grok Build.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -27,14 +28,6 @@ pub enum Tool<'a> {
     Replaces(&'a str),
     Deletes(&'a str),
     Reads(&'a str),
-}
-
-/// `hook` with each field of `more`.
-pub fn merged(mut hook: Value, more: &Value) -> Value {
-    for (name, value) in more.as_object().unwrap() {
-        hook[name] = value.clone();
-    }
-    hook
 }
 
 impl Client {

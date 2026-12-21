@@ -33,6 +33,7 @@ use crate::json;
 use crate::out::format::Output;
 use crate::stop::Stop;
 use crate::yard::failure::Failure;
+use crate::yard::hosts::hook_replies;
 use crate::yard::page::post::{self, to_running};
 use hook::Hook;
 
@@ -91,19 +92,9 @@ pub fn run(action: Action) -> Finished {
             answered.reply
         });
     match answered {
-        Ok(output) => {
-            if input.output.json() {
-                json::print(&json::result(
-                    SCHEMA,
-                    "handled",
-                    json!({"hookOutput": output}),
-                    vec![],
-                ));
-            } else if output != json!({}) {
-                json::print(&output);
-            }
-            Finished::success("handled")
-        }
+        // Claude Code reads no output at all as nothing to say.
+        Ok(output) if !input.output.json() && output == json!({}) => Finished::success("handled"),
+        Ok(output) => hook_replies::handled(SCHEMA, &output, input.output.json()),
         Err(message) => Stop::one("claude-hook", message).exit(SCHEMA, input.output.json()),
     }
 }

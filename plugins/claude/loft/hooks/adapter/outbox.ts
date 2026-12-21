@@ -67,6 +67,13 @@ export async function tokenOf($: EngineInterface, box: Outbox): Promise<string |
   return box.token
 }
 
+/** The document of one run of `loft yard claude hook` with `args`, given `body`; none where it gave none. */
+async function runHook($: EngineInterface, box: Outbox, relay: Settings, args: string[], body: unknown, timeoutMs: number) {
+  const argv = loftArgv(relay, ['yard', 'claude', 'hook', ...args, '--port', String(box.port)])
+  const { doc } = await runLoft($, await $.session.cwd(), argv, { stdin: JSON.stringify(body), timeoutMs })
+  return doc
+}
+
 /**
  * Posts `body` to the page server's `path` with the control token; its answer where it took it, an
  * empty one where the answer is no JSON object, and none where it did not take it. A token it
@@ -74,9 +81,7 @@ export async function tokenOf($: EngineInterface, box: Outbox): Promise<string |
  */
 export async function answerOf($: EngineInterface, box: Outbox, path: string, body: unknown): Promise<Record<string, unknown> | undefined> {
   if (box.relay) {
-    const argv = loftArgv(box.relay, ['yard', 'claude', 'hook', '--post', path, '--port', String(box.port)])
-    const timeoutMs = path === '/api/events' ? 32000 : 2000
-    const { doc } = await runLoft($, await $.session.cwd(), argv, { stdin: JSON.stringify(body), timeoutMs })
+    const doc = await runHook($, box, box.relay, ['--post', path], body, path === '/api/events' ? 32000 : 2000)
     return doc?.outcome === 'posted' && isObject(doc.answer) ? doc.answer : undefined
   }
   const token = await tokenOf($, box)
@@ -101,9 +106,8 @@ export async function answerOf($: EngineInterface, box: Outbox, path: string, bo
  * refused it for. A batch refused with no such place may be taken when it is sent again.
  */
 async function relayed($: EngineInterface, box: Outbox, relay: Settings, sent: Event[]): Promise<{ posted: boolean; invalid: Set<number> }> {
-  const argv = loftArgv(relay, ['yard', 'claude', 'hook', '--observations', '--port', String(box.port)])
   const batch = { version: box.observations, observations: sent }
-  const { doc } = await runLoft($, await $.session.cwd(), argv, { stdin: JSON.stringify(batch), timeoutMs: 32000 })
+  const doc = await runHook($, box, relay, ['--observations'], batch, 32000)
   const sites = records(doc?.errors).flatMap(error => records(error.sites))
   const places = sites.map(site => /^\/observations\/(\d+)$/.exec(String(site.path))?.[1])
   const invalid = places.filter(place => place !== undefined).map(Number)

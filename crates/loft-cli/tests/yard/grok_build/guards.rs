@@ -14,7 +14,7 @@ use super::native::{BOTH, Client, Tool, merged};
 use super::{queued, reply, root, state_path, stopped, told};
 use crate::common::Scratch;
 use crate::common::served::Served;
-use crate::common::yard::{ASK, Yard, document, name_server};
+use crate::common::yard::{ASK, Yard, document, events, name_server};
 
 const SPEC: &str = "spec/shelf.yaml";
 const CODE: &str = "src/lib.rs";
@@ -37,12 +37,7 @@ fn guarded(client: Client, level: &str) -> Yard {
 
 /// The rule and the response of each breach `client`'s session `s2` keeps.
 fn breaches(yard: &Yard, client: Client) -> Vec<(String, String)> {
-    let events = queued(yard, client.host(), "s2");
-    let breaches = events.iter().filter(|event| event["kind"] == "guard");
-    let text = |event: &Value, field: &str| event[field].as_str().unwrap().to_owned();
-    breaches
-        .map(|event| (text(event, "rule"), text(event, "response")))
-        .collect()
+    events::breaches(&queued(yard, client.host(), "s2"))
 }
 
 #[test]
