@@ -80,30 +80,30 @@ fn each_host_s_start_gives_the_one_briefing_of_its_own_caller_and_marks_it_read(
 }
 
 #[test]
-fn hosts_that_share_a_session_id_each_start_with_their_own_stage_and_revision() {
+fn hosts_that_share_a_session_id_are_each_briefed_as_their_own_caller_with_a_revision_of_their_own()
+{
     let stage = |host: Host| format!("work-in-{}", host.name());
     let world = STARTING.into_iter().fold(World::new(), |world, host| {
         world.working(host, SESSION, &stage(host))
     });
+    let mut readers = json!({});
     for host in STARTING {
         let reply = &replies(&world, host, &[Happens::SessionStarts])[0];
         let context = host.context(reply).unwrap();
         for other in STARTING {
             let named = format!("Your working stage: `{}`", stage(other));
-            assert_eq!(
-                context.contains(&named),
-                other == host,
-                "{host:?}: {context}"
-            );
+            let own = other == host;
+            assert_eq!(context.contains(&named), own, "{host:?}: {context}");
         }
+        // Each briefing is recorded as its own caller's last read, at the one Yard Log's revision,
+        // which each host's stage raised by one, and as no other caller's.
+        readers[session_key(host.name(), SESSION)] = json!(STARTING.len());
+        let read = fs::read(world.machine().join("last-read.json")).unwrap();
+        let read: Value = serde_json::from_slice(&read).unwrap();
+        let logs: Vec<&Value> = read.as_object().unwrap().values().collect();
+        assert_eq!(logs, [&readers], "{host:?}: {read}");
     }
-    let read = fs::read(world.machine().join("last-read.json")).unwrap();
-    let read: Value = serde_json::from_slice(&read).unwrap();
-    let readers = read.as_object().unwrap().values().next().unwrap();
-    assert_eq!(readers.as_object().unwrap().len(), STARTING.len(), "{read}");
-    for host in STARTING {
-        assert_eq!(readers[session_key(host.name(), SESSION)], 4, "{read}");
-    }
+    assert_eq!(readers.as_object().unwrap().len(), STARTING.len());
 }
 
 #[test]

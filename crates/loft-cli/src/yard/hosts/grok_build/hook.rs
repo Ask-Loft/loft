@@ -109,8 +109,9 @@ impl Client {
     }
 
     /// The directory the session works in: the Agents Window's only workspace root, and none
-    /// where it has no root or several; the Terminal UI's `cwd`, which lies in its workspace.
-    fn directory(self, hook: &Fields) -> Result<Option<&str>> {
+    /// where it has no root or several; the Terminal UI's `cwd`, which lies in its workspace. It
+    /// is given by the real path that was checked, so that a link changed since leads nowhere else.
+    fn directory(self, hook: &Fields) -> Result<Option<PathBuf>> {
         match self {
             Self::AgentsWindow => {
                 let Some(roots) = hook.get("workspace_roots") else {
@@ -121,13 +122,12 @@ impl Client {
                 let [root] = roots[..] else {
                     return Ok(None);
                 };
-                real(root)?;
-                Ok(Some(root))
+                real(root).map(Some)
             }
             Self::Terminal => {
                 let named = |field: &str| hook.get(field).ok_or(UNPLACED).and_then(absolute);
-                let (dir, root) = (named("cwd")?, named("workspaceRoot")?);
-                if !real(dir)?.starts_with(real(root)?) {
+                let (dir, root) = (real(named("cwd")?)?, real(named("workspaceRoot")?)?);
+                if !dir.starts_with(root) {
                     return Err("the hook's working directory lies outside its workspace");
                 }
                 Ok(Some(dir))
@@ -166,6 +166,7 @@ pub fn start(hook: &Fields) -> Result<Option<Start>> {
     let (Some(dir), true) = (dir, client.is_main(hook)?) else {
         return Ok(None);
     };
+    let dir = dir.to_str().ok_or(UNPLACED)?;
     let scene = Scene::new(client.provider(), session, dir, Actor::Main)
         .map_err(|_| "the hook names no valid caller")?;
     Ok(Some(Start { client, scene }))
@@ -181,13 +182,16 @@ fn is_event_name(name: &str) -> bool {
 }
 
 /// Whether `alias` names the Terminal UI's `event`: in the same words, or as it writes the alias,
-/// `SessionStart` for `session_start`.
+/// `SessionStart` for `session_start`. Only an event of whole lowercase words has an alias of the
+/// second form, so that no two events share one.
 fn repeats(alias: &str, event: &str) -> bool {
     let capitalized = event.split('_').map(|word| {
-        let (first, rest) = word.split_at(word.len().min(1));
-        first.to_ascii_uppercase() + rest
+        let (first, rest) = word.split_at_checked(1)?;
+        let lowercase = |letter: u8| letter.is_ascii_lowercase() || letter.is_ascii_digit();
+        let whole = first.as_bytes()[0].is_ascii_lowercase() && rest.bytes().all(lowercase);
+        whole.then(|| first.to_ascii_uppercase() + rest)
     });
-    alias == event || alias == capitalized.collect::<String>()
+    alias == event || capitalized.collect::<Option<String>>().as_deref() == Some(alias)
 }
 
 fn absolute(path: &Value) -> Result<&str> {

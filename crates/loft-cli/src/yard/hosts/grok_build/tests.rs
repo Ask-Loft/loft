@@ -18,7 +18,7 @@ fn read(hook: &Value) -> Option<(Client, &'static str, String, String)> {
 fn terminal(root: &str, cwd: &str) -> Value {
     json!({
         "hookEventName": "session_start", "sessionId": "abc", "cwd": cwd, "workspaceRoot": root,
-        "timestamp": 123, "permissionMode": "default", "source": "startup",
+        "timestamp": "2026-01-01T00:00:00.000000+00:00", "permissionMode": "default", "source": "new",
         "hook_event_name": "SessionStart", "session_id": "abc", "permission_mode": "default",
     })
 }
@@ -68,4 +68,33 @@ fn the_terminal_ui_s_alias_alone_is_an_event_the_agents_window_does_not_serve() 
     let hook = json!({"hook_event_name": "SessionStart", "session_id": "abc",
         "cwd": root, "source": "startup"});
     assert_eq!(read(&hook), None);
+}
+
+#[cfg(unix)]
+#[test]
+fn a_start_through_a_link_keeps_the_directory_the_link_led_to_when_it_was_read() {
+    use std::fs;
+    use std::os::unix::fs::symlink;
+    let scratch = env::temp_dir().join(format!("grok-build-{}", uuid::Uuid::new_v4()));
+    // The one uses Loft and the other does not.
+    for dir in ["one/.git", "other/.git"] {
+        fs::create_dir_all(scratch.join(dir)).unwrap();
+    }
+    fs::write(scratch.join("one/loft.lock.json"), "{}").unwrap();
+    let scratch = scratch.canonicalize().unwrap();
+    let link = scratch.join("link");
+    let shown = |path: &std::path::Path| path.display().to_string();
+    let window = json!({"hook_event_name": "sessionStart", "conversation_id": "abc",
+        "workspace_roots": [link], "is_background_agent": false});
+    for hook in [window, terminal(&shown(&link), &shown(&link))] {
+        symlink(scratch.join("one"), &link).unwrap();
+        let start = start(hook.as_object().unwrap()).unwrap().unwrap();
+        fs::remove_file(&link).unwrap();
+        symlink(scratch.join("other"), &link).unwrap();
+        // What the briefing is read in and what is asked of Loft are the one directory.
+        assert_eq!(start.scene.dir(), shown(&scratch.join("one")));
+        assert!(start.scene.uses_loft());
+        fs::remove_file(&link).unwrap();
+    }
+    fs::remove_dir_all(scratch).unwrap();
 }

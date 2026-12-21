@@ -45,16 +45,21 @@ pub fn answer(native: &Map<String, Value>, port: u16) -> Result<Value, &'static 
     Ok(context.map_or_else(|| json!({}), |text| json!({ "additional_context": text })))
 }
 
+/// What the Agents Window's agent is told in place of a briefing that cannot be had. Why it cannot
+/// is left out: an error may quote Yard Log or name a path.
+const UNAVAILABLE: &str = "Yard is unavailable.";
+
 /// The main agent's briefing in `scene`, followed by the arguments that name it to `loft yard`, the
-/// session joined to its option, since an id may begin with a dash as an option does:
-/// none where its working tree does not use Loft or Yard Log cannot be read, so that the
-/// conversation starts as it would without Yard.
+/// session joined to its option, since an id may begin with a dash as an option does: none where
+/// its working tree does not use Loft. An agent whose briefing cannot be had is given its
+/// arguments all the same, since nothing else tells it who it is.
 fn context(scene: &Scene, port: u16) -> Option<String> {
     if !scene.uses_loft() {
         return None;
     }
     let agent = Agent::main_in(scene.provider.host, scene.session());
-    let text = translator::briefing(&agent, scene.dir(), port).ok()?;
+    let briefing = translator::briefing(&agent, scene.dir(), port);
+    let text = briefing.unwrap_or_else(|_| UNAVAILABLE.to_owned());
     Some(format!(
         "{text}\nYard caller: --host {} --session={}. Use these arguments for Yard commands.",
         agent.host, agent.session

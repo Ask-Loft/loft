@@ -1,32 +1,12 @@
 //! What the command takes and prints: the provider it is given, its native and its versioned
 //! reply, and how it refuses what is no hook of a client it knows.
 
-use std::io::Write as _;
-use std::process::{Output, Stdio};
-
 use serde_json::{Value, json};
 
-use super::{HOOK, SECRET, kept, reply, terminal, untouched, window, with};
+use super::{HOOK, SECRET, kept, piped, reply, terminal, untouched, window, with};
 use crate::common::schema::violations;
 use crate::common::yard::{ASK, Yard, document};
 use crate::common::{stderr, stdout};
-
-/// Runs the hook on `input`, given on standard input, with `extra` arguments.
-fn piped(yard: &Yard, input: &[u8], extra: &[&str]) -> Output {
-    let mut child = yard
-        .scratch
-        .command(Some(&yard.git), &yard.clock)
-        .arg("yard")
-        .args(HOOK)
-        .args(extra)
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .unwrap();
-    child.stdin.take().unwrap().write_all(input).unwrap();
-    child.wait_with_output().unwrap()
-}
 
 #[test]
 fn a_missing_or_unknown_provider_exits_2_and_changes_nothing() {
@@ -220,6 +200,8 @@ fn an_event_neither_client_serves_answers_an_empty_object_and_reads_and_records_
             ("stop", None),
             ("sessionStart", None),
             ("SessionStart", Some("SessionStart")),
+            ("stop", Some("Stop")),
+            ("stop", Some("stop")),
         ] {
             let fields = [
                 ("hookEventName", Some(json!(name))),

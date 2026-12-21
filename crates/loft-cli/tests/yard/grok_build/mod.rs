@@ -2,13 +2,19 @@
 //! of Grok Build's two local clients: `sessionStart` as the Agents Window sends it, and
 //! `session_start` as the Terminal UI does, its aliases included.
 
+#[cfg(target_os = "macos")]
+mod contract;
+#[cfg(unix)]
+mod guide;
 mod identity;
+mod privacy;
 mod startup;
 mod wire;
 mod workspace;
 
 use std::collections::BTreeMap;
-use std::process::Output;
+use std::io::Write as _;
+use std::process::{Output, Stdio};
 
 use loft_ports::lock;
 use serde_json::{Value, json};
@@ -44,16 +50,17 @@ fn window(yard: &Yard, session: &str) -> Value {
     })
 }
 
-/// The Terminal UI's object for a new session in the scratch tree, with both aliases it sends.
+/// The Terminal UI's object for a new session in the scratch tree, with both aliases it sends, as
+/// the contract with the real client finds it.
 fn terminal(yard: &Yard, session: &str) -> Value {
     json!({
         "hookEventName": "session_start",
         "sessionId": session,
         "cwd": root(yard),
         "workspaceRoot": root(yard),
-        "timestamp": 123,
+        "timestamp": "2026-01-01T00:00:00.000000+00:00",
         "permissionMode": "default",
-        "source": "startup",
+        "source": "new",
         "hook_event_name": "SessionStart",
         "session_id": session,
         "permission_mode": "default",
@@ -74,6 +81,23 @@ fn with(mut hook: Value, fields: &[(&str, Option<Value>)]) -> Value {
 
 fn run(yard: &Yard, hook: &Value) -> Output {
     yard.run_with(&HOOK, &hook.to_string())
+}
+
+/// Runs the hook on `input`, given on standard input, with `extra` arguments.
+fn piped(yard: &Yard, input: &[u8], extra: &[&str]) -> Output {
+    let mut child = yard
+        .scratch
+        .command(Some(&yard.git), &yard.clock)
+        .arg("yard")
+        .args(HOOK)
+        .args(extra)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    child.stdin.take().unwrap().write_all(input).unwrap();
+    child.wait_with_output().unwrap()
 }
 
 /// The native reply to `hook`, from its document, held to its schema.

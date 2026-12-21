@@ -102,6 +102,30 @@ fn the_terminal_ui_s_aliases_may_be_absent_and_must_agree_where_they_are_given()
             let event = ("hookEventName", Some(json!(name)));
             refused(yard, &with(hook.clone(), &[event]));
         }
+        // Only words written as the client writes an event have an alias in capitals: any other
+        // name is not the event its alias names.
+        for name in [
+            "session__start",
+            "session_start_",
+            "session_Start",
+            "Session_start",
+            "sessionStart",
+            "session-start",
+            "session_start__",
+        ] {
+            let event = ("hookEventName", Some(json!(name)));
+            refused(yard, &with(hook.clone(), &[event]));
+        }
+        for (name, alias) in [
+            ("session_2start", "Session2start"),
+            ("pre__tool_use", "PreToolUse"),
+        ] {
+            let fields = [
+                ("hookEventName", Some(json!(name))),
+                ("hook_event_name", Some(json!(alias))),
+            ];
+            refused(yard, &with(hook.clone(), &fields));
+        }
     });
 }
 

@@ -7,7 +7,6 @@ use std::fs;
 use std::path::Path;
 
 use serde_json::{Value, json};
-use yardlog::actor::identity::session_key;
 
 use super::hosts::{At, Happens, Host, NAMING};
 use super::world::World;
@@ -127,34 +126,6 @@ fn equivalent_tool_calls_of_each_host_are_classed_as_the_same_reads_and_edits() 
     );
     assert_eq!(parley, codex);
     assert_eq!(claude, codex);
-}
-
-#[test]
-fn hosts_that_share_a_session_id_with_claude_code_are_each_briefed_as_their_own_caller() {
-    let stage = |host: Host| format!("work-in-{}", host.name());
-    let world = NAMING.into_iter().fold(World::new(), |world, host| {
-        world.working(host, SESSION, &stage(host))
-    });
-    for host in NAMING {
-        let reply = &replies(&world, host, &[Happens::SessionStarts])[0];
-        let context = host.context(reply).unwrap();
-        assert!(
-            context.contains(&format!("Your working stage: `{}`", stage(host))),
-            "{context}"
-        );
-        for other in NAMING.into_iter().filter(|other| *other != host) {
-            let theirs = format!("Your working stage: `{}`", stage(other));
-            assert!(!context.contains(&theirs), "{host:?}: {context}");
-        }
-    }
-    // Each briefing is recorded as its own caller's last read.
-    let read: Value =
-        serde_json::from_slice(&fs::read(world.machine().join("last-read.json")).unwrap()).unwrap();
-    let logs: Vec<&Value> = read.as_object().unwrap().values().collect();
-    assert_eq!(logs.len(), 1, "{read}");
-    for host in NAMING {
-        assert_eq!(logs[0][&session_key(host.name(), SESSION)], 3, "{read}");
-    }
 }
 
 /// Every file under `dir`, read as text where it is.
