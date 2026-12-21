@@ -147,3 +147,21 @@ fn an_edit_under_spec_that_leaves_it_clean_posts_a_clean_answer() {
     hook(&yard, &tool_end(&yard, None), None);
     assert_eq!(states(&yard), [(false, None)]);
 }
+
+#[test]
+fn an_edit_under_spec_that_leaves_it_as_clean_as_it_was_posts_a_clean_answer_once_more() {
+    let (yard, _served) = served();
+    hook(&yard, &tool_end(&yard, None), None);
+    hook(&yard, &tool_end(&yard, None), None);
+    assert_eq!(states(&yard), [(false, None)]);
+    let mut edit = tool_end(&yard, None);
+    edit["tool_name"] = json!("Edit");
+    edit["tool_use_id"] = json!("c1");
+    edit["tool_input"] = json!({"file_path": "spec/products/reading-list/product.yaml"});
+    for event in ["PreToolUse", "PostToolUse"] {
+        edit["hook_event_name"] = json!(event);
+        hook(&yard, &edit, None);
+    }
+    hook(&yard, &tool_end(&yard, None), None);
+    assert_eq!(states(&yard), [(false, None), (false, None)]);
+}

@@ -175,3 +175,74 @@ fn a_compaction_is_the_main_agent_s_even_where_the_hook_names_a_subagent() {
     assert_eq!(kinds(&yard), ["compaction"]);
     assert!(events[0].get("agent").is_none(), "{}", events[0]);
 }
+
+#[test]
+fn entering_plan_mode_during_a_failed_save_does_not_start_the_same_plan_twice() {
+    let (yard, _served) = open();
+    fs::create_dir_all(claude(&yard)).unwrap();
+    let obstruction = claude(&yard).join("activity");
+    fs::write(&obstruction, "blocked").unwrap();
+    let mut enter = moded(&yard, "PostToolUse", "default");
+    enter["tool_name"] = json!("EnterPlanMode");
+    hook(&yard, &enter, None);
+    fs::remove_file(obstruction).unwrap();
+    hook(&yard, &moded(&yard, "UserPromptSubmit", "plan"), None);
+    assert_eq!(kinds(&yard), ["plan.start"]);
+}
+
+#[test]
+fn a_watched_call_whose_file_name_was_escaped_survives_an_upgrade() {
+    let (mut yard, _served) = served();
+    yard.git = yard.git.clone().committed("c0", &["README.md"]);
+    let mut start = running(&yard, "sh scripts/save.sh");
+    start["tool_use_id"] = json!("toolu.01-t1");
+    hook(&yard, &start, None);
+    // The earlier `loft` kept the call's commit in a file of its own, and no activity.
+    let activity = claude(&yard).join("activity/s1.json");
+    let head = read(&yard, "activity/s1.json").unwrap()["heads"][0][1].clone();
+    fs::remove_file(&activity).unwrap();
+    kept_before(&yard, "heads/s1/toolu_01-t1", &head);
+    yard.git = yard.git.clone().committed("c1", &[PRODUCT, "src/lib.rs"]);
+    let mut ended = start;
+    ended["hook_event_name"] = json!("PostToolUse");
+    hook(&yard, &ended, None);
+    assert_eq!(
+        guards(&yard),
+        [(
+            "spec-and-code-in-one-commit".to_owned(),
+            "recorded".to_owned()
+        )]
+    );
+    assert!(!claude(&yard).join("heads/s1").exists());
+}
+
+#[test]
+fn a_call_started_after_the_upgrade_takes_no_commit_kept_for_an_earlier_one_named_alike() {
+    // The second commits where no specification lies, so the guards keep no commit before it.
+    for elsewhere in [false, true] {
+        let (mut yard, _served) = served();
+        let home = yard.scratch.home().display().to_string();
+        let command = if elsewhere {
+            format!("git -C {home} commit -m x")
+        } else {
+            "sh scripts/save.sh".to_owned()
+        };
+        yard.git = yard.git.clone().committed("c0", &["README.md"]);
+        let mut other = running(&yard, "sh scripts/save.sh");
+        other["tool_use_id"] = json!("other");
+        hook(&yard, &other, None);
+        let head = read(&yard, "activity/s1.json").unwrap()["heads"][0][1].clone();
+        fs::remove_file(claude(&yard).join("activity/s1.json")).unwrap();
+        kept_before(&yard, "heads/s1/toolu_01-t1", &head);
+        // The mixed commit was made before this call, whose id an earlier `loft` would have
+        // written as it wrote the other's.
+        yard.git = yard.git.clone().committed("c1", &[PRODUCT, "src/lib.rs"]);
+        let mut start = running(&yard, &command);
+        start["tool_use_id"] = json!("toolu.01-t1");
+        hook(&yard, &start, None);
+        let mut ended = start;
+        ended["hook_event_name"] = json!("PostToolUse");
+        hook(&yard, &ended, None);
+        assert_eq!(guards(&yard), [], "{command}");
+    }
+}

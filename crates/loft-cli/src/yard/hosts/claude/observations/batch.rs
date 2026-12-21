@@ -2,9 +2,10 @@
 //! or posted. An observation holds only what Claude Code reported of an event that the
 //! translator needs: its id, kind, session, directory and time, its subagent and turn, a tool's
 //! name, call and the few fields of its input that tell what it reads or edits, whether it
-//! failed, a request's model, tools and counters, and how many observations the mod dropped
+//! failed, a request's model, tools and counters, a turn's usage, and how many the mod dropped
 //! before it. Any other field, a prompt, an answer or a tool's whole input or result, refuses the
-//! batch, as does a field its kind does not carry.
+//! batch, as does a field its kind or its tool does not carry. A refusal names every observation at
+//! fault.
 
 use std::collections::HashSet;
 use std::path::Path;
@@ -14,9 +15,11 @@ use serde_json::Value;
 use yardlog::Time;
 use yardlog::actor::identity::is_session_id;
 
-use super::super::provider::{PROVIDER, SHELL, actor, work};
+use super::super::provider::{PROVIDER, SHELL, actor, telling, work};
+use super::refusal::Refused;
 use crate::yard::commands::protocol::OBSERVATIONS;
 use crate::yard::hosts::translator::{Counters, Ended, Invalid, Moment, Observation, Scene, Tool};
+use crate::yard::session::digest;
 
 /// The most observations one batch holds, as the mod keeps at most so many.
 const MOST: usize = 1000;
@@ -75,7 +78,7 @@ struct Input {
     pattern: Option<String>,
 }
 
-/// A request's counters, each where Claude Code reported it.
+/// The counters of a request or a turn, each where Claude Code reported it.
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Tokens {
@@ -112,7 +115,8 @@ impl Observed {
     /// The observation placed where and when it happened, or why it is refused: an id empty or
     /// too long, a field its kind does not carry, a subagent's start or end or a tool call that
     /// does not name its agent or tool, an invalid caller or directory, or a time that is none.
-    fn placed(self) -> Result<Item, String> {
+    /// `digest` tells the observation from another under its id.
+    fn placed(self, digest: String) -> Result<Item, String> {
         if self.id.is_empty() || self.id.len() > LONGEST_ID {
             return Err("the id is empty or too long".to_owned());
         }
@@ -121,6 +125,9 @@ impl Observed {
         }
         if let Some(why) = self.unnamed() {
             return Err(why.to_owned());
+        }
+        if let Some(field) = self.untelling() {
+            return Err(format!("`input.{field}` tells nothing of the tool's call"));
         }
         if !Path::new(&self.dir).is_absolute() || !is_session_id(&self.session) {
             return Err("the caller or the directory is invalid".to_owned());
@@ -145,13 +152,13 @@ impl Observed {
             observed: self,
             scene,
             at,
+            digest,
         })
     }
 
     /// The fields it holds that its kind does not carry, by name.
     fn misplaced(&self) -> Option<&'static str> {
         let tool = self.tool.is_some() || self.call.is_some();
-        let request = self.tools.is_some() || self.tokens.is_some();
         let carried = |name, present: bool, allowed: bool| (present && !allowed).then_some(name);
         let kind = self.kind;
         let calls = matches!(kind, Kind::ToolStart | Kind::ToolEnd);
@@ -160,7 +167,12 @@ impl Observed {
             carried("tool", tool, calls),
             carried("input", self.input.is_some(), kind == Kind::ToolStart),
             carried("failed", self.failed.is_some(), kind == Kind::ToolEnd),
-            carried("tokens", request, kind == Kind::Request),
+            carried("tools", self.tools.is_some(), kind == Kind::Request),
+            carried(
+                "tokens",
+                self.tokens.is_some(),
+                matches!(kind, Kind::Request | Kind::TurnEnd),
+            ),
             carried(
                 "model",
                 self.model.is_some(),
@@ -190,12 +202,22 @@ impl Observed {
         (calls && self.tool.is_none()).then_some("a tool call names its tool")
     }
 
+    /// A field of its input that does not tell what its tool reads, edits or runs, by name.
+    fn untelling(&self) -> Option<String> {
+        let telling = telling(self.tool.as_deref()?);
+        let input = self.input();
+        let mut fields = input.as_object()?.keys();
+        fields
+            .find(|field| !telling.contains(&field.as_str()))
+            .cloned()
+    }
+
     /// The fields of the tool's input it reports, as the provider reads an input.
     fn input(&self) -> Value {
         serde_json::to_value(&self.input).unwrap_or(Value::Null)
     }
 
-    /// The request's counters, each only where it was reported.
+    /// The request's or the turn's counters, each only where it was reported.
     fn counters(&self) -> Counters {
         let tokens = self.tokens.as_ref();
         Counters {
@@ -238,12 +260,20 @@ pub struct Item {
     observed: Observed,
     scene: Scene,
     at: Time,
+    digest: String,
 }
 
 impl Item {
     /// The observation's id, which the mod gave it.
     pub fn id(&self) -> &str {
         &self.observed.id
+    }
+
+    /// The digest of the observation as the mod sent it, by which one sent again under the same
+    /// id is told from another; it holds the observation's id, and so gives nothing of a tool's
+    /// arguments away.
+    pub fn digest(&self) -> &str {
+        &self.digest
     }
 
     /// The session it happened in.
@@ -281,41 +311,46 @@ impl Item {
             kept_going: None,
             guarded: false,
             model: observed.model.as_deref(),
+            usage: (observed.kind == Kind::TurnEnd && observed.tokens.is_some())
+                .then(|| observed.counters()),
             moment: observed.moment(&self.scene),
         }
     }
 }
 
 /// The observations `value` holds, each checked and placed, or why the whole batch is refused:
-/// a version other than this `loft`'s, more observations than [`MOST`], or an observation that
+/// a version other than this `loft`'s, more observations than [`MOST`], or each observation that
 /// is malformed, names an invalid caller or directory, a time that is none, an id used twice or a
-/// field its kind does not carry.
-pub fn read(value: Value) -> Result<Vec<Item>, String> {
+/// field its kind or its tool does not carry.
+pub fn read(value: Value) -> Result<Vec<Item>, Refused> {
     let batch: Batch = serde_json::from_value(value)
         .map_err(|error| format!("the batch is malformed: {error}"))?;
     if batch.version != u64::from(OBSERVATIONS) {
-        return Err(format!(
+        return Err(Refused::Whole(format!(
             "the batch's version {} is not the observation format {OBSERVATIONS}",
             batch.version
-        ));
+        )));
     }
     if batch.observations.len() > MOST {
-        return Err(format!("a batch holds at most {MOST} observations"));
+        return Err(Refused::Whole(format!(
+            "a batch holds at most {MOST} observations"
+        )));
     }
     let mut ids = HashSet::new();
-    let items = batch
-        .observations
-        .into_iter()
-        .enumerate()
-        .map(|(index, value)| {
-            let item = serde_json::from_value::<Observed>(value)
-                .map_err(|error| error.to_string())
-                .and_then(Observed::placed)
-                .map_err(|why| format!("observations[{index}]: {why}"))?;
-            if !ids.insert(item.id().to_owned()) {
-                return Err(format!("observations[{index}]: the id is used twice"));
-            }
-            Ok(item)
-        });
-    items.collect()
+    let mut items = Vec::new();
+    let mut invalid = Vec::new();
+    for (place, value) in batch.observations.into_iter().enumerate() {
+        let digest = digest::json_hex(&value);
+        let read = serde_json::from_value::<Observed>(value).map_err(|error| error.to_string());
+        match read.and_then(|observed| observed.placed(digest)) {
+            Ok(item) if ids.insert(item.id().to_owned()) => items.push(item),
+            Ok(_) => invalid.push((place, "the id is used twice".to_owned())),
+            Err(why) => invalid.push((place, why)),
+        }
+    }
+    if invalid.is_empty() {
+        Ok(items)
+    } else {
+        Err(Refused::Invalid(invalid))
+    }
 }

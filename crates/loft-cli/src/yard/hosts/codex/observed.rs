@@ -45,6 +45,7 @@ pub fn observation(hook: &Hook) -> Option<Observation<'_>> {
         kept_going: None,
         guarded: true,
         model: None,
+        usage: None,
         moment,
     })
 }

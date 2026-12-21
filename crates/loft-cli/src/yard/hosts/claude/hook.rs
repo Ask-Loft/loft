@@ -120,6 +120,13 @@ impl Hook {
         }
     }
 
+    /// Whether the session ends or starts, anew or again under its id, rather than goes on: a
+    /// compaction starts it only for Claude Code.
+    pub fn renews(&self) -> bool {
+        let starts = self.event() == "SessionStart" && self.field("source") != Some("compact");
+        (starts || self.event() == "SessionEnd") && !self.is_subagent()
+    }
+
     /// Whether the hook ends the main agent's `EnterPlanMode`, which starts plan mode.
     pub fn enters_plan(&self) -> bool {
         self.event() == "PostToolUse"
@@ -169,6 +176,7 @@ impl Hook {
             kept_going,
             guarded: true,
             model: None,
+            usage: None,
             moment,
         })
     }

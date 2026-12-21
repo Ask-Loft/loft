@@ -4,6 +4,8 @@
 //! reported posted only once the page server takes it, and sent again after a lost reply to the
 //! same events, with nothing of the tools' arguments kept.
 
+mod delivery;
+
 use std::fs;
 use std::process::Output;
 
@@ -155,7 +157,7 @@ fn a_batch_comes_to_the_events_of_its_turns_requests_calls_and_subagents_as_obse
     assert_eq!(events[5]["loft"], json!(["check"]));
     assert_eq!(events[5]["reads"], json!(["code"]));
     assert_eq!(events[5]["agent"]["id"], "a1");
-    // The turn's end counts nothing the requests counted.
+    // Claude Code reported no usage of the turn.
     assert!(events[7].get("tokens").is_none(), "{}", events[7]);
 }
 
@@ -263,7 +265,11 @@ fn a_batch_the_page_server_rejects_part_of_is_not_reported_posted_and_is_refused
         &json!({"eventId": "o1", "turn": "t0", "host": "claude-code"}),
     );
     assert_eq!(post(&served, &[earlier])["recorded"], 1);
-    let batch = turn(&yard);
+    // The first observation comes to no event: its session never worked where Loft is used.
+    let plain = crate::common::Scratch::empty();
+    let outside = json!({"session": "s9", "dir": plain.0.canonicalize().unwrap()});
+    let mut batch = turn(&yard);
+    batch.insert(0, observed(&yard, "o0", "turn.start", &outside));
     for attempt in ["first", "retry"] {
         let output = relay(&yard, &batch);
         assert_eq!(
@@ -281,10 +287,21 @@ fn a_batch_the_page_server_rejects_part_of_is_not_reported_posted_and_is_refused
                 .contains("did not accept"),
             "{attempt}: {refused}"
         );
+        // It is named by its place among the observations, not among the events posted.
+        assert_eq!(
+            refused["errors"][0]["sites"],
+            json!([{"path": "/observations/1"}]),
+            "{attempt}"
+        );
+        assert_eq!(refused["errors"].as_array().unwrap().len(), 1, "{attempt}");
     }
-    // The rest of the batch is kept once, however often it is sent.
+    // Without it the rest is taken, and is kept once, however often it is sent.
+    batch.remove(1);
+    let output = relay(&yard, &batch);
+    assert!(output.status.success(), "{}", stderr(&output));
     let events = posted(&yard);
-    assert_eq!(events.len(), batch.len(), "{events:?}");
+    let ids: Vec<&Value> = events.iter().map(|event| &event["eventId"]).collect();
+    assert_eq!(ids, ["o1", "o2", "o3", "o4", "o5", "o6", "o7", "o8"]);
     assert_eq!(events[0]["turn"], "t0", "the earlier event stays as it was");
 }
 
@@ -389,7 +406,7 @@ fn in_one_plain_directory_only_the_session_whose_stage_follows_loft_is_relayed_i
 }
 
 #[test]
-fn the_observations_kept_of_a_session_last_written_to_a_day_before_are_removed() {
+fn the_files_of_sessions_long_idle_that_hold_nothing_to_send_again_are_removed() {
     let (yard, _served) = specified();
     let observed_dir = yard.scratch.home().join(".yard/claude/observed");
     fs::create_dir_all(&observed_dir).unwrap();

@@ -2,8 +2,9 @@
 //! which events it posts, and Claude Code's native answer. The translator judges each edit, each
 //! `git commit` and each main agent's turn's end as it does every provider's, keeps the
 //! session's plan mode, each agent's answer to whether `spec/` holds a change and the commits
-//! checked out before its shell calls in `~/.yard/claude/activity/<session>.json`, and gives the
-//! briefing. The command hooks post only what the Loft mod cannot hear, under Claude Code's
+//! checked out before its shell calls in `~/.yard/claude/activity/<session>.json`
+//! ([`super::session`]), and gives the briefing. A judgment needs none of it kept. The command
+//! hooks post only what the Loft mod cannot hear, under Claude Code's
 //! built-in guard as anywhere: a breach, an answer for `spec/`, plan mode and a compaction. The
 //! mod tells the turns, the tool calls, the requests and the subagents.
 //!
@@ -18,10 +19,11 @@ use yardlog::Time;
 use yardlog::guards::Response;
 
 use super::hook::Hook;
+use super::session::Session;
 use super::store::{ACTIVITY, Store};
-use super::{handoff, legacy, plan};
+use super::{handoff, legacy, observations, plan};
 use crate::yard::hosts::hook_replies;
-use crate::yard::hosts::translator::{self, Activity};
+use crate::yard::hosts::translator;
 use crate::yard::session::guard::Judged;
 
 /// What the context adds to the briefing for Claude Code: the tool the agent reads with.
@@ -30,7 +32,7 @@ const FOOTER: &str = "Read Yard Log with `yard_read` before writing.";
 /// The session start sources that give the context: every one but a compaction's.
 const BRIEFED: [&str; 4] = ["startup", "resume", "clear", "fork"];
 
-/// The kinds of the events the command hooks post.
+/// The kinds of the events the command hooks post, whatever the mod posts.
 const POSTED: [&str; 5] = [
     "guard",
     "spec.state",
@@ -71,6 +73,9 @@ pub fn answer(hook: &Hook, host_pid: Option<u32>, port: u16) -> Answered {
         && !hook.is_subagent())
     .then(crate::yard::serve::Startup::observe)
     .flatten();
+    if hook.renews() {
+        observations::release(hook.session());
+    }
     if !served(hook, host_pid, at) {
         return Answered::nothing();
     }
@@ -81,8 +86,10 @@ pub fn answer(hook: &Hook, host_pid: Option<u32>, port: u16) -> Answered {
         forget(hook);
         return Answered::nothing();
     }
-    let translated = translate(hook);
-    let judged = translated.as_ref().and_then(|t| t.judged.as_ref());
+    let came = translate(hook);
+    let judged = came
+        .as_ref()
+        .and_then(|came| came.translated.judged.as_ref());
     let reply = match hook.event() {
         "SessionStart" => {
             let source = hook.field("source").unwrap_or_default();
@@ -106,13 +113,14 @@ pub fn answer(hook: &Hook, host_pid: Option<u32>, port: u16) -> Answered {
         "PermissionRequest" => plan::decide(hook, port),
         _ => json!({}),
     };
-    let mut events: Vec<Value> = translated
-        .map(|translated| translated.events)
+    let entered = hook.enters_plan() && came.as_ref().is_some_and(|came| came.kept);
+    let mut events: Vec<Value> = came
+        .map(|came| came.translated.events)
         .unwrap_or_default()
         .into_iter()
-        .filter(|event| POSTED.iter().any(|kind| event["kind"] == *kind))
+        .filter(posts)
         .collect();
-    if hook.enters_plan() && !events.iter().any(|event| event["kind"] == "plan.start") {
+    if entered && !events.iter().any(|event| event["kind"] == "plan.start") {
         let agent = hook.agent();
         let dir = hook.scene().dir();
         events.push(translator::event("plan.start", &agent, dir, None, at));
@@ -120,21 +128,56 @@ pub fn answer(hook: &Hook, host_pid: Option<u32>, port: u16) -> Answered {
     Answered { reply, events }
 }
 
+/// What a hook came to, and whether the session's activity keeps it.
+struct Came {
+    translated: translator::Translated,
+    kept: bool,
+}
+
 /// What `hook` comes to through the translator, under the lock of the session's activity: none
-/// where it reports nothing the translator hears, or no home keeps the activity.
-fn translate(hook: &Hook) -> Option<translator::Translated> {
+/// where it reports nothing the translator hears. Where the activity cannot be kept, what the
+/// guards made of the hook stands all the same, and so does a compaction, which nothing kept
+/// tells; a change of plan mode or of the answer for `spec/` is left to the next hook that keeps
+/// it, so that it is told once.
+fn translate(hook: &Hook) -> Option<Came> {
     let observation = hook.observation()?;
-    let store = Store::of_home()?;
-    let path = store.of_session(ACTIVITY, hook.session());
-    // Where what was kept before cannot be carried on, the hook is not translated from nothing.
-    legacy::carry(&store, hook.session(), &path).ok()?;
-    let seen: Activity = Store::peek_at(&path);
-    let held = || (Vec::new(), Vec::new());
-    let prepared = translator::prepare(&observation, &seen, &held);
-    let translated = store.change(&path, |activity: &mut Activity| {
-        prepared.translate(activity)
+    let agent = hook.agent();
+    let store = Store::of_home();
+    let place = store.as_ref().and_then(|store| {
+        let path = store.of_session(ACTIVITY, hook.session());
+        // What was kept before stays where it is until it can be carried on.
+        let carried = legacy::carry(store, hook.session(), &path);
+        carried.ok().map(|()| (store, path))
     });
-    translated.ok()?.ok()
+    let mut seen: Session = place
+        .as_ref()
+        .map(|(_, path)| Store::peek_at(path))
+        .unwrap_or_default();
+    let mut prepared = Some(seen.prepare(&observation));
+    let mut translate = |session: &mut Session| {
+        let prepared = prepared.take()?;
+        session
+            .translate(prepared, (&agent, &observation.moment))
+            .ok()
+    };
+    let mut came = None;
+    let kept = place.is_some_and(|(store, path)| {
+        let changed = store.change(&path, |session| came = translate(session));
+        changed.is_ok()
+    });
+    let mut translated = came.or_else(|| translate(&mut seen))?;
+    if !kept {
+        let stands = |event: &Value| event["kind"] == "guard" || event["kind"] == "compaction";
+        translated.events.retain(stands);
+    }
+    Some(Came { translated, kept })
+}
+
+/// Whether the command hooks post `event`: one of [`POSTED`], or the edit under `spec/` a call
+/// without an id made, which the mod, whose events each name their call, cannot tell.
+fn posts(event: &Value) -> bool {
+    let unnamed = event["kind"] == "tool.start" && event.get("call").is_none();
+    unnamed || POSTED.iter().any(|kind| event["kind"] == *kind)
 }
 
 /// Forgets what the translator kept of the session as it ends.

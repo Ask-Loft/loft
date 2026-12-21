@@ -24,6 +24,10 @@ const SPEC: &str = "spec.json";
 /// The folder of the commits before each session's watched shell calls.
 const HEADS: &str = "heads";
 
+/// The field of the session's activity that holds the commits taken from [`HEADS`], by the names of
+/// their files.
+const MIGRATED: &str = "migrated";
+
 /// The most shell calls whose commit a session keeps at once, as the translator keeps them.
 const WATCHED: usize = 64;
 
@@ -84,7 +88,7 @@ fn read(store: &Store, session: &str) -> Option<Value> {
     }
     let heads = heads(store, session);
     if !heads.is_empty() {
-        activity.insert("heads".to_owned(), json!(heads));
+        activity.insert(MIGRATED.to_owned(), json!(heads));
     }
     (!activity.is_empty()).then_some(Value::Object(activity))
 }
@@ -114,8 +118,8 @@ fn remove(store: &Store, file: &str, mine: impl Fn(&str) -> bool) {
     }
 }
 
-/// The commits checked out before the session's watched shell calls, by call, oldest first and
-/// at most [`WATCHED`]; a file that holds no commit is passed over.
+/// The commits checked out before the session's watched shell calls, by the names of their files,
+/// which are the calls' ids as [`file_name`] writes them, oldest first and at most [`WATCHED`]; a file that holds no commit is passed over.
 fn heads(store: &Store, session: &str) -> Vec<(String, Before)> {
     let dir = store.path(HEADS).join(file_name(session));
     let Ok(entries) = fs::read_dir(&dir) else {
@@ -134,13 +138,13 @@ fn heads(store: &Store, session: &str) -> Vec<(String, Before)> {
     let over = kept.len().saturating_sub(WATCHED);
     kept.into_iter()
         .skip(over)
-        .map(|(_, call, before)| (call, before))
+        .map(|(_, name, before)| (name, before))
         .collect()
 }
 
 /// `name` as the earlier `loft` named its file: every character but a letter, a digit and `-`
 /// replaced by `_`.
-fn file_name(name: &str) -> String {
+pub fn file_name(name: &str) -> String {
     name.chars()
         .map(|c| {
             if c.is_ascii_alphanumeric() || c == '-' {

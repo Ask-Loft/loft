@@ -51,6 +51,19 @@ pub fn actor(agent: Option<&str>, kind: Option<&str>) -> Actor {
     })
 }
 
+/// The fields of `tool`'s input that tell what a call of it reads, edits or runs: the only ones an
+/// observation of it may hold.
+pub fn telling(tool: &str) -> Vec<&'static str> {
+    if tool == SHELL {
+        return vec!["command"];
+    }
+    let edits = EDITS.iter().map(|(name, field)| (*name, *field));
+    let reads = READS.iter().map(|(name, field, _)| (*name, *field));
+    let named = edits.chain(reads).filter(|(name, _)| *name == tool);
+    let pattern = (tool == "Glob").then_some("pattern");
+    named.map(|(_, field)| field).chain(pattern).collect()
+}
+
 /// What a call of `tool` with `input` sets out to do, from the real directory `dir`: the file
 /// an edit names, the shell commands a `Bash` call runs, or the file or directory a reading tool
 /// reads.

@@ -274,6 +274,17 @@ pub fn holding(
     ))
 }
 
+/// `path` with its nearest part that exists resolved on disk, and the rest kept as written.
+pub fn real(path: &Path) -> PathBuf {
+    for base in path.ancestors() {
+        if let Ok(resolved) = base.canonicalize() {
+            let rest = path.strip_prefix(base).unwrap_or(Path::new(""));
+            return resolved.join(rest);
+        }
+    }
+    path.to_owned()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

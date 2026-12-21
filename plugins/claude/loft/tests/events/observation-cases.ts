@@ -21,7 +21,7 @@ export const TURN = /* observation-cases:start */ {
     { "kind": "subagent.start", "agent": { "id": "a9", "type": "Explore" }, "model": "claude-test-1" },
     { "kind": "turn.end", "turn": "a9-turn", "agent": { "id": "a9", "type": "Explore" } },
     { "kind": "subagent.end", "agent": { "id": "a9", "type": "Explore" } },
-    { "kind": "turn.end", "turn": "t1" }
+    { "kind": "turn.end", "turn": "t1", "tokens": { "input": 10, "cacheRead": 100, "cacheWrite": 20, "output": 5 } }
   ],
   "events": [
     { "kind": "turn.start", "turn": "t1" },
@@ -37,6 +37,6 @@ export const TURN = /* observation-cases:start */ {
     { "kind": "subagent.start", "agent": { "id": "a9", "type": "Explore" }, "model": "claude-test-1" },
     { "kind": "turn.end", "turn": "a9-turn", "agent": { "id": "a9", "type": "Explore" } },
     { "kind": "subagent.end", "agent": { "id": "a9", "type": "Explore" } },
-    { "kind": "turn.end", "turn": "t1" }
+    { "kind": "turn.end", "turn": "t1", "tokens": { "input": 10, "cacheRead": 100, "cacheWrite": 20, "output": 5 } }
   ]
 } /* observation-cases:end */

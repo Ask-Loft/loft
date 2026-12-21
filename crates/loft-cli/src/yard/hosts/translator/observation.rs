@@ -136,6 +136,8 @@ pub struct Observation<'a> {
     /// The model the agent runs on, where the hook says: kept by a subagent's start and a
     /// request.
     pub model: Option<&'a str>,
+    /// The usage the host reports of a turn as it ends, where it does.
+    pub usage: Option<Counters>,
     pub moment: Moment<'a>,
 }
 

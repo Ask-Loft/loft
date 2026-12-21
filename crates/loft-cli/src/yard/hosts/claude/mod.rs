@@ -20,6 +20,7 @@ mod legacy;
 mod observations;
 mod plan;
 mod provider;
+mod session;
 mod store;
 
 use std::path::PathBuf;
@@ -72,7 +73,7 @@ pub fn run(action: Action) -> Finished {
     if input.observations {
         return match observations::relay(&input.source) {
             Ok(()) => posted(&input, &json!({})),
-            Err(message) => Stop::one("claude-hook", message).exit(SCHEMA, input.output.json()),
+            Err(refused) => refused.stop().exit(SCHEMA, input.output.json()),
         };
     }
     let answered = crate::yard::input::json(&input.source)
@@ -152,6 +153,15 @@ fn posted(input: &Input, answer: &Value) -> Finished {
     Finished::success("posted")
 }
 
+/// The edits under `spec/` of `agent`'s session that the command hooks heard, for a command's
+/// guards: the mod's events of them may still be to come.
+pub fn pending(agent: &yardlog::Agent) -> Vec<Value> {
+    store::Store::of_home().map_or_else(Vec::new, |store| {
+        let path = store.of_session(store::ACTIVITY, &agent.session);
+        store::Store::peek_at::<session::Session>(&path).held()
+    })
+}
+
 /// Claude Code's answer to the hook object `raw` and the events it posts, for the conformance
 /// scenarios, which deliver the events themselves.
 #[cfg(test)]
@@ -165,5 +175,7 @@ pub(in crate::yard) fn answered(raw: Value, port: u16) -> Result<(Value, Vec<Val
 /// scenarios, which deliver the events themselves.
 #[cfg(test)]
 pub(in crate::yard) fn observed(value: Value) -> Result<Vec<Value>, String> {
-    observations::translated(value)
+    let translated = observations::translated(value);
+    let placed = translated.map_err(|refused| refused.stop().lines.join("; "))?;
+    Ok(placed.into_iter().map(|(_, event)| event).collect())
 }

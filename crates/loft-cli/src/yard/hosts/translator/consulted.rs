@@ -13,7 +13,8 @@ use yardlog_store::home::Home;
 
 use super::observation::Work;
 use crate::yard::page::served;
-use crate::yard::session::consult::{Class, class_of, loft_names, ordered, read_paths};
+use crate::yard::session::consult::{Class, class_in, class_of, loft_names, ordered, read_paths};
+use crate::yard::working_tree::real;
 
 /// The trees a path may lie in, as [`look_up`] finds them, asked once for each directory by a
 /// process: a hook's process lasts one hook, or one batch of observations, so what it serves does
@@ -42,6 +43,18 @@ fn look_up(dir: &str) -> Vec<String> {
     known
 }
 
+/// The class of `path`, named from the directory `dir`, among the known `trees`, which go by their
+/// real paths: that of the file it reaches through any link on its way, as a session whose
+/// directory is a link names its tree's files, else that of its own words, as of a link to a file
+/// that no known tree holds.
+fn class(path: &str, dir: &str, trees: &[String]) -> Class {
+    if path.starts_with('~') {
+        return class_of(path, dir, trees);
+    }
+    let reached = real(&Path::new(dir).join(path)).display().to_string();
+    class_in(&reached, "/", trees).unwrap_or_else(|| class_of(path, dir, trees))
+}
+
 fn names(classes: &[Class]) -> Value {
     json!(classes.iter().map(|class| class.name()).collect::<Vec<_>>())
 }
@@ -59,10 +72,10 @@ pub fn fields(work: &Work, dir: &str) -> Map<String, Value> {
     } else {
         known_trees(dir)
     };
-    let reads = ordered(read.iter().map(|(path, from)| class_of(path, from, &trees)));
+    let reads = ordered(read.iter().map(|(path, from)| class(path, from, &trees)));
     let edits = ordered(edit.into_iter().flat_map(|edit| {
         let classes = edit.paths.iter();
-        classes.map(|path| class_of(path, &edit.from, &trees))
+        classes.map(|path| class(path, &edit.from, &trees))
     }));
     let mut fields = Map::new();
     for (name, value, empty) in [

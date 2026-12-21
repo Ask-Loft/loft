@@ -1,7 +1,8 @@
 //! The mode a guard reads for an agent (the Feature "Guard each mode"): its session's event log,
 //! as the page server keeps it, merged in time with the events its adapter still holds, which
 //! the worker has not yet posted or has posted without being told that the page server kept
-//! them.
+//! them. An adapter whose own hooks hear an edit before another path posts it holds the edit with
+//! its place in the log ([`HEARD_AFTER`]), where it is heard whenever that post arrives.
 
 use std::collections::BTreeSet;
 use std::iter::Peekable;
@@ -14,6 +15,19 @@ use yardlog_store::home::Home;
 
 use crate::yard::session::event::Event;
 use crate::yard::session::totals;
+
+/// The field of a held event that gives its place in its session's event log, in bytes: what the
+/// log held as the adapter heard it ([`logged_so_far`]). It is heard right after that, and a
+/// logged start of the call it names, which came later by another path, tells nothing more.
+pub const HEARD_AFTER: &str = "heardAfter";
+
+/// How many bytes the event log of `agent`'s session holds, by which a held event is placed.
+pub fn logged_so_far(agent: &Agent) -> u64 {
+    let key = identity::session_key(&agent.host, &agent.session);
+    Home::from_env()
+        .and_then(|home| std::fs::metadata(home.events(&key)).ok())
+        .map_or(0, |log| log.len())
+}
 
 /// The events an adapter still holds of a session, as it gives them when asked: the batch being
 /// posted, which the page server may already keep, and those waiting, each oldest first.
@@ -54,7 +68,8 @@ pub struct Replayed {
 /// other events reach the log without passing through the adapter: the person's approval, and
 /// the stages and plans `loft yard write` posts. The batch being posted is heard where the log
 /// holds every event of it, as kept, and again from the adapter otherwise. A held warning was
-/// given in the working stage, since the page server has not yet placed it.
+/// given in the working stage, since the page server has not yet placed it. A held event with a
+/// place in the log is heard there, and the log's own start of the same call is passed over.
 pub fn replay(subject: Subject, log: &YardLog) -> Replayed {
     let agent = subject.agent;
     let key = identity::session_key(&agent.host, &agent.session);
@@ -65,11 +80,16 @@ pub fn replay(subject: Subject, log: &YardLog) -> Replayed {
         && home
             .as_ref()
             .is_some_and(|home| all_logged(home, &key, &in_flight));
-    let held = if delivered { Vec::new() } else { in_flight }
+    let (placed, held): (Vec<Event>, Vec<Event>) = if delivered { Vec::new() } else { in_flight }
         .iter()
         .chain(&waiting)
         .filter_map(|event| Event::read(event).ok())
-        .collect::<Vec<Event>>();
+        .partition(|event| place(event).is_some());
+    let calls: BTreeSet<String> = placed
+        .iter()
+        .filter_map(|event| event.call().map(str::to_owned))
+        .collect();
+    let mut placed = placed.into_iter().peekable();
     let mut held = held.into_iter().peekable();
     let mut heard = Heard {
         agent,
@@ -78,11 +98,17 @@ pub fn replay(subject: Subject, log: &YardLog) -> Replayed {
     };
     if let Some(home) = &home {
         totals::replay(home, &key, |kept| {
-            heard.held_before(&mut held, Some(&kept.event));
-            heard.hear(&kept.event, kept.stage == stage.as_deref());
+            heard.held_while(&mut placed, |event| place(event) <= Some(kept.offset));
+            heard.held_while(&mut held, |event| event.at < kept.event.at);
+            let retold = kept.event.kind == "tool.start"
+                && kept.event.call().is_some_and(|call| calls.contains(call));
+            if !retold {
+                heard.hear(&kept.event, kept.stage == stage.as_deref());
+            }
         });
     }
-    heard.held_before(&mut held, None);
+    heard.held_while(&mut placed, |_| true);
+    heard.held_while(&mut held, |_| true);
     Replayed {
         mode: heard.modes.mode(agent),
         warned_in_stage: heard.warned_in_stage,
@@ -107,18 +133,21 @@ impl Heard<'_> {
             && in_stage;
     }
 
-    /// Hears each held event made before `logged`, or every one left where none is given.
-    fn held_before(
+    /// Hears each of the `held` events, in order, up to the first that is not `due`.
+    fn held_while(
         &mut self,
         held: &mut Peekable<impl Iterator<Item = Event>>,
-        logged: Option<&Event>,
+        due: impl Fn(&Event) -> bool,
     ) {
-        while let Some(event) =
-            held.next_if(|event| logged.is_none_or(|logged| event.at < logged.at))
-        {
+        while let Some(event) = held.next_if(&due) {
             self.hear(&event, true);
         }
     }
+}
+
+/// The place in its session's event log a held `event` was given, where it was given one.
+fn place(event: &Event) -> Option<u64> {
+    event.posted[HEARD_AFTER].as_u64()
 }
 
 /// Whether session `key`'s event log holds every event of `batch`.

@@ -192,8 +192,8 @@ export function registerEvents(on: On) {
 
 /** A turn's end, posted once Claude Code has ended it. */
 export async function eventsOfTurnEnd($: EngineInterface, e: TurnCompleteEvent) {
-  // A turn's tokens are its requests': `loft` counts each request once.
-  const tokens = e.usage && !isObserving() ? { tokens: tokensOf(e.usage) } : {}
+  // The turn's own usage, which `loft` keeps with its end and counts by its requests alone.
+  const tokens = e.usage ? { tokens: tokensOf(e.usage) } : {}
   tell($, e.agentId, { kind: 'turn.end', turn: e.turnId, ...tokens })
   // Each run of a subagent's loop is one turn, so its turn's end is the subagent's. The main
   // agent goes on after its turn: only an interruption, or its session's end, ends its work.

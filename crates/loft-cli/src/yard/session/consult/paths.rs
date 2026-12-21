@@ -44,20 +44,21 @@ fn within<'a>(absolute: &'a str, root: &str) -> Option<&'a str> {
 
 /// The class of `path`, named by an agent in `dir`, among the known `trees`.
 pub fn class_of(path: &str, dir: &str, trees: &[String]) -> Class {
-    let Some(absolute) = resolve(path, dir) else {
-        return Class::Other;
-    };
+    class_in(path, dir, trees).unwrap_or(Class::Other)
+}
+
+/// The class of `path`, named by an agent in `dir`, in the nearest of the known `trees` that holds
+/// it; none where none does.
+pub fn class_in(path: &str, dir: &str, trees: &[String]) -> Option<Class> {
+    let absolute = resolve(path, dir)?;
     // The nearest tree is the one that leaves the shortest path within it.
-    let nearest = trees
+    let inside = trees
         .iter()
         .filter_map(|tree| within(&absolute, &resolve(tree, "/")?).map(str::to_owned))
-        .min_by_key(String::len);
-    let Some(inside) = nearest else {
-        return Class::Other;
-    };
-    match inside.split('/').next() {
+        .min_by_key(String::len)?;
+    Some(match inside.split('/').next() {
         Some("spec") => Class::Spec,
         Some(".git" | ".yard") => Class::Other,
         _ => Class::Code,
-    }
+    })
 }

@@ -331,6 +331,7 @@ fn answered(hook: &Value) -> Result<Value, String> {
             kept_going: None,
             guarded: true,
             model: None,
+            usage: None,
             moment: moment(hook, verb, &scene),
         };
         let waiting = kept.events.clone();
