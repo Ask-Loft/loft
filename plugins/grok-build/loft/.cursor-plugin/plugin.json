@@ -1,6 +1,6 @@
 {
   "name": "loft-grok-build",
-  "version": "3.0.0-alpha.1",
+  "version": "3.0.0-alpha.2",
   "description": "Author Loft specifications and keep a branch's Yard Log in Grok Build's Agents Window with the loft command line.",
   "author": {
     "name": "Locap Ventures FZCO",

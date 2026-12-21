@@ -595,7 +595,7 @@ checksum = "32a66949e030da00e8c7d4434b251670a91556f4144941d37452769c25d58a53"
 
 [[package]]
 name = "loft-cli"
-version = "3.0.0-alpha.1"
+version = "3.0.0-alpha.2"
 dependencies = [
  "clap",
  "comrak",
@@ -631,7 +631,7 @@ dependencies = [
 
 [[package]]
 name = "loft-common"
-version = "3.0.0-alpha.1"
+version = "3.0.0-alpha.2"
 dependencies = [
  "serde",
  "thiserror 2.0.21",
@@ -640,7 +640,7 @@ dependencies = [
 
 [[package]]
 name = "loft-ports"
-version = "3.0.0-alpha.1"
+version = "3.0.0-alpha.2"
 dependencies = [
  "serde",
  "serde_json",
@@ -650,7 +650,7 @@ dependencies = [
 
 [[package]]
 name = "loftspec"
-version = "3.0.0-alpha.1"
+version = "3.0.0-alpha.2"
 dependencies = [
  "loft-common",
  "proptest",
@@ -668,7 +668,7 @@ dependencies = [
 
 [[package]]
 name = "loftspec-store"
-version = "3.0.0-alpha.1"
+version = "3.0.0-alpha.2"
 dependencies = [
  "loft-ports",
  "loftspec",
@@ -783,7 +783,7 @@ checksum = "a89322df9ebe1c1578d689c92318e070967d1042b512afbe49518723f4e6d5cd"
 
 [[package]]
 name = "plant-branch-rules"
-version = "3.0.0-alpha.1"
+version = "3.0.0-alpha.2"
 dependencies = [
  "clap",
  "loft-ports",
@@ -792,11 +792,11 @@ dependencies = [
 
 [[package]]
 name = "plant-fixture-cache"
-version = "3.0.0-alpha.1"
+version = "3.0.0-alpha.2"
 
 [[package]]
 name = "plant-quality-gate"
-version = "3.0.0-alpha.1"
+version = "3.0.0-alpha.2"
 dependencies = [
  "clap",
  "loft-ports",
@@ -806,7 +806,7 @@ dependencies = [
 
 [[package]]
 name = "plant-unused-exports"
-version = "3.0.0-alpha.1"
+version = "3.0.0-alpha.2"
 dependencies = [
  "proc-macro2",
  "protobuf",
@@ -1190,7 +1190,7 @@ dependencies = [
 
 [[package]]
 name = "software-plant"
-version = "3.0.0-alpha.1"
+version = "3.0.0-alpha.2"
 dependencies = [
  "loftspec",
  "plant-fixture-cache",
@@ -1723,7 +1723,7 @@ checksum = "9ef0ffc427f045c0cc9ebffd6f4f91153dcd2a1547b5c3c29ee3f541e16e95c6"
 
 [[package]]
 name = "yardlog"
-version = "3.0.0-alpha.1"
+version = "3.0.0-alpha.2"
 dependencies = [
  "loft-common",
  "pulldown-cmark",
@@ -1733,7 +1733,7 @@ dependencies = [
 
 [[package]]
 name = "yardlog-store"
-version = "3.0.0-alpha.1"
+version = "3.0.0-alpha.2"
 dependencies = [
  "loft-ports",
  "serde_json",
