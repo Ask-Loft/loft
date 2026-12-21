@@ -50,6 +50,8 @@ requirements:
         name: "Over a directory that holds no workspace, real rust-analyzer and the simulator each exit 1, write an error on standard error and write no index."
       - key: 01a29774-0ce0-74e9-96d6-468f6b7fe09a
         name: "With no `rust-analyzer` on the search path, the call cannot start, as it cannot under a scenario without rust-analyzer."
+      - key: 01a297b7-0ff5-722e-9d01-50d0843546ef
+        name: "Through rustup's proxy for a toolchain that lacks the rust-analyzer component, real rust-analyzer exits 1, names `rust-analyzer` on standard error and writes no index, as the simulator does for a failure scripted so."
   - key: 01a29774-0ce0-74e9-96d6-469075f53a4f
     statement:
       form: ubiquitous

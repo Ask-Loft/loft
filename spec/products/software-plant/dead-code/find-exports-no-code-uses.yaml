@@ -68,6 +68,8 @@ requirements:
         name: "Two runs over one workspace at once write their indexes in two different directories."
       - key: 01a29742-baf8-7000-8c87-b32fd8816ab3
         name: "The directory of a run is removed when the run ends, whether the check passes or fails."
+      - key: 01a297b7-0ff4-7572-8483-1d5631375b70
+        name: "A run that finds the name it would give its directory taken, as by a directory that an earlier process of the same number left, writes its indexes in a directory of another name and leaves that one as it is."
   - key: 01a29774-0cdf-761b-bccf-fcc48023b71e
     statement:
       form: event_driven
@@ -80,6 +82,8 @@ requirements:
         name: "A directory there that is more than a day old is removed with what it holds."
       - key: 01a29774-0cdf-761b-bccf-fcc618e30cbb
         name: "A directory there that is less than a day old is left as it is."
+      - key: 01a297b7-0ff4-7572-8483-1d57777117eb
+        name: "A file there that is more than a day old, such as an index or a configuration that the check wrote before each run had a directory of its own, is removed."
   - key: 01a29742-baf8-7000-8c87-b33043dee18b
     statement:
       form: unwanted
@@ -109,10 +113,10 @@ requirements:
   - key: 01a29742-baf8-7000-8c87-b3387cc31cf8
     statement:
       form: unwanted
-      if: "an index that rust-analyzer wrote cannot be read or holds no document"
+      if: "rust-analyzer leaves no index of a platform that the check can use"
       system: "the unused-exports check"
       shall: "exit 1 and name the platform whose index it is."
-    body: "rust-analyzer writes an index of no document when it loads no project of the workspace, and an index that describes nothing would pass the check without checking anything."
+    body: "An index the check can use is one that rust-analyzer wrote, that reads, and that holds a document. rust-analyzer writes an index of no document when it loads no project of the workspace, and an index that describes nothing would pass the check without checking anything."
     criteria:
       - key: 01a29742-baf8-7000-8c87-b339ca1bf751
         name: "The check exits 1 and reports no finding."
@@ -120,3 +124,5 @@ requirements:
         name: "The message names the target of the platform whose index cannot be read."
       - key: 01a29774-0cdf-761b-bccf-fcc76f2c14fb
         name: "An index that holds no document fails the check, and the message names the target of its platform."
+      - key: 01a297b7-0ff4-7572-8483-1d58841cc8de
+        name: "Where rust-analyzer exits 0 and writes no index, the check fails, and the message says that it wrote no index for the target of its platform."
