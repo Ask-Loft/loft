@@ -7,8 +7,11 @@
 
 use serde_json::{Map, Value, json};
 use yardlog::log::{Arrival, Block, Given, Response, Version};
+use yardlog::record::answer::Answer;
 use yardlog::record::body::{Body, Choice, Issue, Loft, Reason, Recorded, TakenBy};
 use yardlog::{Act, Actor, BlockKey, YardLog, query};
+
+use super::render_spec_diff;
 
 /// An actor: an agent by its host and session and, for a subagent, its id and type; or the
 /// person by name and email.
@@ -92,7 +95,10 @@ pub fn body(body: &Body) -> Value {
         }
         Body::Approval(approval) => {
             fields.insert("title".to_owned(), json!(approval.title));
-            fields.insert("markdown".to_owned(), json!(approval.markdown));
+            // A spec diff's answer stands in place of its words.
+            if !approval.markdown.is_empty() || approval.answer == Answer::default() {
+                fields.insert("markdown".to_owned(), json!(approval.markdown));
+            }
         }
         Body::Decision(decision) => {
             fields.insert("title".to_owned(), json!(decision.title));
@@ -147,11 +153,14 @@ fn assembly_fields(body: &Body, fields: &mut Map<String, Value>) {
                 fields.insert("checks".to_owned(), json!(stage.checks));
             }
         }
-        Body::Approval(approval) => put(
-            fields,
-            "gate",
-            approval.gate.as_ref().map(|g| json!(g.as_str())),
-        ),
+        Body::Approval(approval) => {
+            put(
+                fields,
+                "gate",
+                approval.gate.as_ref().map(|g| json!(g.as_str())),
+            );
+            fields.extend(render_spec_diff::document_fields(approval));
+        }
         Body::Plan(plan) => put(
             fields,
             "gate",

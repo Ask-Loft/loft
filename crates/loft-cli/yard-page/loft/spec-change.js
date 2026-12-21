@@ -12,19 +12,19 @@
 
 import { draw } from '../diagrams/diagrams.js';
 import { h } from '../dom.js';
-import * as kept from '../kept.js';
+import * as kept from '../drawing/kept.js';
 import { digest, drawSpecChange } from '../diagrams/spec-diagram.js';
-import { CHANGE_WORDS, boxes, isFolded, labelOf } from '../diagrams/spec-graph.js';
+import { CHANGE_WORDS, KIND_PREFIXES, boxes, isFolded, labelOf } from '../diagrams/spec-graph.js';
 import { compareWords } from './words.js';
-import { changeItem, named, tag } from './index.js';
+import { changeItem, named, slotted, tag } from './index.js';
 
 /**
- * The legend above the diagram: each change its boxes and panels show, keyed by its bar, with
- * how many show it.
- * @param {any[]} shown
+ * The legend above the diagram: each change the diagram holds, keyed by its bar, with how many
+ * nodes and decisions went through it, those within a folded Feature Group included.
+ * @param {any[]} nodes
  */
-export function legend(shown) {
-  const counts = ['added', 'changed', 'removed'].map((change) => [change, shown.filter((node) => node.change === change).length]);
+function legend(nodes) {
+  const counts = ['added', 'changed', 'removed'].map((change) => [change, nodes.filter((node) => node.change === change).length]);
   const held = counts.filter(([, n]) => n);
   if (!held.length) return null;
   return h(
@@ -37,10 +37,9 @@ export function legend(shown) {
 }
 
 /**
- * What `beside` gives of an entry of the diff, such as the tasks that build it, is drawn after it.
  * @param {any} report
  * @param {any} body
- * @param {{ key?: string, beside?: (entry: any) => HTMLElement | null }} [context]
+ * @param {{ key?: string }} [context]
  */
 export function specChangeView(report, body, context = {}) {
   const status = report.status ?? {};
@@ -61,15 +60,6 @@ export function specChangeView(report, body, context = {}) {
   if (unchanged) {
     return [h('p', { class: 'clean' }, `The specification has not changed since ${base.revision ?? 'the base revision'}.`), compared];
   }
-  // The Feature Group the person opened, kept by the block, or by this drawing without one.
-  const place = context.key ? `${context.key}/group` : null;
-  /** @type {string | null} */
-  let chosen = null;
-  const opened = () => (place ? kept.get(place, null) : chosen);
-  /** @param {string | null} key */
-  const choose = (key) => (place ? kept.set(place, key, null) : (chosen = key));
-  const target = h('div', { class: 'diagram spec-diagram' });
-  const key = digest(JSON.stringify([graph.nodes, graph.decisions, graph.edges]));
   /** Brings the diff's entry of the node `chosen` into view, unfolding the diff, and marks it. @param {string} chosen */
   const show = (chosen) => {
     // The diff beneath the diagram may have been drawn again since.
@@ -81,13 +71,46 @@ export function specChangeView(report, body, context = {}) {
     entry?.classList.add('is-marked');
     entry?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
   };
-  const legendAt = h('div', { class: 'spec-legend-at' });
+  const drawing = specDrawing(graph, { key: context.key, show, head: [compared, legend([...(graph.nodes ?? []), ...decisions])] });
+  const fold = { path: context.key ? `${context.key}/changes` : null, open: false };
+  const diff = graph.diff;
+  // The diff is a part of its own: what it holds may change while the diagram stays.
+  const tree = diff
+    ? kept.details(
+        fold,
+        { class: 'fold change-tree diff', parts: true },
+        h('summary', {}, `${diff.length} nodes and decisions changed`),
+        h('ul', { parts: true }, diff.map(diffItem)),
+      )
+    : kept.details(
+        fold,
+        { class: 'fold change-tree' },
+        h('summary', {}, `${changes.length + decisions.length} nodes and decisions changed`),
+        h('ul', {}, [...changes, ...decisions].map(changeItem)),
+      );
+  return h('div', { class: 'spec-change', parts: true }, drawing, tree);
+}
+
+/**
+ * The diagram of a spec change beneath `head`, with the control that opens one Feature Group at a
+ * time where it has too many boxes: the group open kept by the block `key`, or by this drawing
+ * without one. Choosing a box gives its node's key to `show`.
+ * @param {any} graph
+ * @param {{ key?: string, show: (key: string) => void, head?: any }} context
+ */
+export function specDrawing(graph, { key: block, show, head = null }) {
+  const place = block ? `${block}/group` : null;
+  /** @type {string | null} */
+  let chosen = null;
+  const opened = () => (place ? kept.get(place, null) : chosen);
+  /** @param {string | null} key */
+  const choose = (key) => (place ? kept.set(place, key, null) : (chosen = key));
+  const target = h('div', { class: 'diagram spec-diagram' });
+  const key = digest(JSON.stringify([graph.nodes, graph.decisions, graph.edges]));
   const picker = h('div', { class: 'group-picker' });
-  const drawing = h('div', { class: 'spec-drawing' }, compared, legendAt, target, picker);
   const redraw = () => {
     const open = opened();
     const { shown, groups, folded } = boxes(graph, open);
-    legendAt.replaceChildren(...[legend(shown)].filter(Boolean));
     void draw(target, {
       key: `spec\n${key}\n${open ?? ''}`,
       draw: (id, expanded) => drawSpecChange(graph, open, id, expanded),
@@ -123,23 +146,7 @@ export function specChangeView(report, body, context = {}) {
     );
   };
   redraw();
-  const fold = { path: context.key ? `${context.key}/changes` : null, open: false };
-  const diff = graph.diff;
-  // The diff is a part of its own: what lies beside its entries changes while the diagram stays.
-  const tree = diff
-    ? kept.details(
-        fold,
-        { class: 'fold change-tree diff', parts: true },
-        h('summary', {}, `${diff.length} nodes and decisions changed`),
-        h('ul', { parts: true }, diff.map((/** @type {any} */ entry) => diffItem(entry, context.beside?.(entry)))),
-      )
-    : kept.details(
-        fold,
-        { class: 'fold change-tree' },
-        h('summary', {}, `${changes.length + decisions.length} nodes and decisions changed`),
-        h('ul', {}, [...changes, ...decisions].map(changeItem)),
-      );
-  return h('div', { class: 'spec-change', parts: true }, drawing, tree);
+  return h('div', { class: 'spec-drawing' }, head, target, picker);
 }
 
 /**
@@ -147,33 +154,35 @@ export function specChangeView(report, body, context = {}) {
  * node's once, with the words removed and the words added marked in place; an added node's as
  * they are, the word beside them saying they were added; a removed node's struck through. A
  * decision's lists beneath them each subject it gained or lost, marked added or removed, with its
- * role. What lies `beside` it comes last.
+ * role.
  * @param {{ key?: string, change: string, kind: string, label?: string | null, name?: string,
  *   words?: { before?: string, after?: string }, subjects?: Subject[],
  *   pin?: { before: number | null, after: number | null } }} entry
- * @param {HTMLElement | null} [beside]
  */
-export function diffItem(entry, beside) {
+function diffItem(entry) {
   const { before, after } = entry.words ?? {};
-  /** @type {import('./words.js').Run[]} */
-  const runs =
-    before === undefined
-      ? [{ text: after ?? '', mark: 'same' }]
-      : compareWords(before, after ?? '');
   const item = changeItem(entry);
   if (entry.key) item.dataset.key = entry.key;
-  item.append(
-    h(
-      'div',
-      { class: 'diff-words' },
-      runs.map(({ text, mark }) => (mark === 'added' ? h('ins', {}, text) : mark === 'removed' ? h('del', {}, text) : text)),
-    ),
-  );
-  if (entry.pin) item.append(h('p', { class: 'diff-pin' }, pinned(entry.pin)));
+  item.append(diffWords(entry.words ?? {}));
+  if (entry.pin) item.append(h('p', { class: 'diff-pin' }, pinWords(entry.pin)));
   else if (before !== undefined && before === after) item.append(h('p', { class: 'diff-same' }, 'Only its other fields changed.'));
   item.append(...(entry.subjects ?? []).map(subjectLine));
-  if (beside) item.append(beside);
   return item;
+}
+
+/**
+ * The words of a node before and after: once, with what was removed and what was added marked in
+ * place; an added node's as they are, and a removed node's as removed.
+ * @param {{ before?: string, after?: string }} words
+ */
+export function diffWords({ before, after }) {
+  /** @type {import('./words.js').Run[]} */
+  const runs = before === undefined ? [{ text: after ?? '', mark: 'same' }] : compareWords(before, after ?? '');
+  return h(
+    'div',
+    { class: 'diff-words' },
+    runs.map(({ text, mark }) => (mark === 'added' ? h('ins', {}, text) : mark === 'removed' ? h('del', {}, text) : text)),
+  );
 }
 
 /**
@@ -182,13 +191,14 @@ export function diffItem(entry, beside) {
  */
 
 /**
- * A subject a decision gained or lost: its change, its label (or what stands for it) and its
+ * A subject a decision gained or lost: its change, its label, or the slot for one, and its
  * name, as every node is named on the page, marked as added or removed, and its role.
  * @param {Subject} subject
  */
 function subjectLine(subject) {
   const label = labelOf(subject);
-  const shown = subject.name ? named({ ...subject, label }) : tag(label);
+  const slotless = subject.label || !(/** @type {string} */ (subject.kind) in KIND_PREFIXES);
+  const shown = !subject.name ? tag(label) : slotless ? named({ ...subject, label }) : slotted(subject);
   return h('p', { class: 'diff-subject' }, `Subject ${subject.change}: `, h(subject.change === 'added' ? 'ins' : 'del', {}, shown), ` as ${subject.role}`);
 }
 
@@ -196,7 +206,7 @@ function subjectLine(subject) {
  * The publish sequence of a copy's pin before and after, in words.
  * @param {{ before: number | null, after: number | null }} pin
  */
-function pinned({ before, after }) {
+export function pinWords({ before, after }) {
   if (before !== null && after !== null) return `Pinned at publish sequence ${before} → ${after}`;
   if (after !== null) return `Pinned at publish sequence ${after}`;
   return `Was pinned at publish sequence ${before}`;

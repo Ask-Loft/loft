@@ -4,7 +4,7 @@
 
 import type { PaneActor, PaneBlock, PaneStage, PaneView, YardPane } from '../../../types'
 import type { Doc } from '../../loft'
-import { isObject, textOf } from '../../model'
+import { isObject, records, textOf } from '../../model'
 import { openSubmissions, pageOf, stagesOf, waitingAmong, type Block, type Stage } from '../log'
 
 /** Of a block, only what the pane draws. */
@@ -46,6 +46,12 @@ function sentOf(doc: Doc): string[] {
   return openSubmissions(doc).flatMap(each => each.blocks)
 }
 
+/** The name of each spec node the Assembly names, by its key. */
+function namesOf(doc: Doc): Record<string, string> {
+  const assembly = isObject(doc.yardLog) && isObject(doc.yardLog.assembly) ? doc.yardLog.assembly : {}
+  return Object.fromEntries(records(assembly.nodes).map(node => [textOf(node.key), textOf(node.name)]))
+}
+
 /** The view of a whole read. */
 function whole(doc: Doc): PaneView {
   const identity = identityOf(doc)
@@ -58,6 +64,7 @@ function whole(doc: Doc): PaneView {
     page: pageOf(doc) ?? null,
     stages: stagesOf(doc).map(stage => keptStage(stage)),
     sent: sentOf(doc),
+    names: namesOf(doc),
   }
 }
 
@@ -101,7 +108,7 @@ export function followed(view: PaneView | undefined, doc: Doc): PaneView | undef
     const fresh = changed.get(stage.key)
     return fresh ? keptStage(fresh, stage) : stage
   })
-  return { ...view, revision, page, stages, sent }
+  return { ...view, revision, page, stages, sent, names: namesOf(doc) }
 }
 
 /** The blocks of the open submissions that wait on the person, in the submissions' order. */

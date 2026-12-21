@@ -355,7 +355,7 @@ export function atQa() {
 
 /** The context an Assembly's view is drawn in, recording what its controls ask for. */
 export function drawing(more = {}) {
-  const asked = { waiting: [], costs: [], cycles: [], stations: [], nodes: [], tasks: [] };
+  const asked = { waiting: [], costs: [], cycles: [], stations: [], nodes: [], tasks: [], blocks: [] };
   const context = {
     tree: '/work/shelf',
     branch: 'feat/shelf',
@@ -372,6 +372,7 @@ export function drawing(more = {}) {
     onCosts: (cycle) => asked.costs.push(cycle),
     onNode: (node) => asked.nodes.push(node),
     onTask: (task) => asked.tasks.push(task),
+    onBlock: (block) => asked.blocks.push(block),
     place: { repository: '/work/shelf', main: false },
     ...more,
   };

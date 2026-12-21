@@ -5,8 +5,10 @@
 // stands in the column or is one the record decides apart from it, and the last of its questions
 // is followed by the control that sends their answers. A block sent for approval that waits is
 // decided by the bar beneath it, unless it serves a gate: the intent, the spec diff, the plan and
-// the ship request are drawn and decided where the record shows them apart. What the column
-// answers in place is drawn apart, above the station's own part, as the person is asked it first.
+// the ship request are drawn and decided where the record shows them apart, as is the view the spec
+// diff was sent with. No band marks what was written in plan or spec mode: the station says as much.
+// What the column answers in place is drawn apart, above the station's own part, as the person is
+// asked it first.
 
 import { h, markdown } from '../dom.js';
 import { card } from '../activity/blocks.js';
@@ -15,6 +17,8 @@ import { stageBlocks, stageKicker } from '../activity/timeline.js';
 import { sendRow } from '../answers/answering.js';
 import { decisionBar } from '../activity/decision-bar.js';
 import { begin, questionForm } from '../answers/question-form.js';
+import { assemblyOf } from './assembly.js';
+import { specDiffShown } from './records.js';
 
 /**
  * @typedef {import('../activity/timeline.js').TimelineContext & import('../answers/answering.js').Where} ColumnContext
@@ -52,13 +56,16 @@ function answeredHere(log, held) {
 }
 
 /**
- * Whether the column draws `block` of `stage`: a note lies in the study, Build's tasks in its list
- * and a block that serves a gate where the record decides it.
+ * Whether the column draws `block` of `stage`: a note lies in the study, Build's tasks in its list,
+ * a block that serves a gate where the record decides it, and a view of the specification's change
+ * in the spec diff, once that is shown.
  * @param {any} stage
  * @param {any} block
+ * @param {boolean} diffShown
  */
-function inColumn(stage, block) {
+function inColumn(stage, block, diffShown) {
   if (block.kind === 'note' || decidedApart(block)) return false;
+  if (diffShown && block.kind === 'loft' && block.version.body.view === 'spec-change') return false;
   return !(block.kind === 'task' && stage.version?.body?.station === 'build');
 }
 
@@ -73,7 +80,9 @@ function inColumn(stage, block) {
  */
 export function stationColumn(log, stages, context) {
   begin('here');
-  const shown = stages.map((stage) => ({ ...stage, blocks: (stage.blocks ?? []).filter((/** @type {any} */ block) => inColumn(stage, block)) }));
+  const assembly = assemblyOf(log);
+  const diffShown = Boolean(assembly && specDiffShown(log, assembly));
+  const shown = stages.map((stage) => ({ ...stage, blocks: (stage.blocks ?? []).filter((/** @type {any} */ block) => inColumn(stage, block, diffShown)) }));
   const here = answeredHere(log, new Set(shown.flatMap((stage) => stage.blocks.map((/** @type {any} */ block) => block.key))));
   /** The questions of each submission still to be drawn, by the submission's key. @type {Map<string, number>} */
   const left = new Map();
@@ -103,7 +112,7 @@ export function stationColumn(log, stages, context) {
     'section',
     { class: ['yard-log', 'view--timeline', 'station-column'], parts: true },
     rest.map((stage) => {
-      const blocks = stageBlocks(stage, context, draw);
+      const blocks = stageBlocks(stage, { ...context, unbanded: true }, draw);
       // A stage whose blocks are all drawn elsewhere, in the study, a list or a document, or
       // asked above, is drawn there alone.
       const elsewhere = (stages.find((each) => each.key === stage.key)?.blocks ?? []).length > 0;

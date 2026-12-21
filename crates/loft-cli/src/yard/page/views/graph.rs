@@ -9,6 +9,7 @@
 
 mod around;
 mod edges;
+mod impact;
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -29,6 +30,7 @@ use super::graph_copies::{Copies, gained_interfaces, other_documents};
 use super::words;
 pub use around::around;
 use edges::edges;
+pub use impact::impact;
 
 /// One keyed node of a document: what a box or a tree line shows of it, and the node above it.
 #[derive(Debug, Clone)]
@@ -179,8 +181,8 @@ pub fn report(base: &Document, document: &Document) -> Value {
     })
 }
 
-/// The label and name of each node and decision of `document` whose key is one of `keys`, by its
-/// key, for a view to name them as the specification does.
+/// The kind, label and name of each node and decision of `document` whose key is one of `keys`, by
+/// its key, for a view to name them as the specification does.
 pub fn named(document: &Document, keys: &BTreeSet<Key>) -> Value {
     let walked = Walked::of(document);
     let mut named = serde_json::Map::new();
@@ -188,7 +190,7 @@ pub fn named(document: &Document, keys: &BTreeSet<Key>) -> Value {
         if keys.contains(key) {
             named.insert(
                 key.to_string(),
-                json!({ "label": entry.label, "name": entry.name }),
+                json!({ "kind": entry.kind.as_str(), "label": entry.label, "name": entry.name }),
             );
         }
     }
@@ -201,7 +203,7 @@ pub fn named(document: &Document, keys: &BTreeSet<Key>) -> Value {
                 .map(|l| l.to_string());
             named.insert(
                 key.to_string(),
-                json!({ "label": label, "name": decision.title }),
+                json!({ "kind": "decision", "label": label, "name": decision.title }),
             );
         }
     }

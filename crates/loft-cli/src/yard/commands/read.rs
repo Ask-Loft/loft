@@ -10,6 +10,7 @@ use std::collections::BTreeSet;
 use std::path::Path;
 
 use serde_json::{Value, json};
+use yardlog::assembly::answered;
 use yardlog::record::body::Body;
 use yardlog::{Actor, Format, Key, YardLog, YardLogKey};
 use yardlog_store::git::YardGit;
@@ -25,7 +26,7 @@ use crate::yard::caller::{Caller, Continuations, LastRead};
 use crate::yard::failure::{self, Failure};
 use crate::yard::page::briefing::{Where, briefing};
 use crate::yard::page::render_log::{Selection, closed_by, root, stages, submissions};
-use crate::yard::page::views;
+use crate::yard::page::render_spec_diff;
 use crate::yard::session::{session_files, totals};
 use crate::yard::working_tree::{Follows, target};
 
@@ -199,27 +200,30 @@ fn pauses(held: &Held) -> Vec<(u64, Option<String>)> {
         .collect()
 }
 
-/// The keys of the spec nodes the tasks of the Assembly Yard Log holds serve and its decisions
-/// bear on; none for a plain Yard Log, nor where no task or decision names a node.
+/// The keys of the spec nodes the tasks of the Assembly Yard Log holds serve, its decisions bear
+/// on and its spec diff's answer names, and those beyond the intent; none for a plain Yard Log,
+/// nor where there is none.
 pub fn named_nodes(held: &Held) -> Option<BTreeSet<Key>> {
     let log = log_of(held).filter(|log| log.assembly().is_some())?;
     let keys: BTreeSet<Key> = log
         .blocks()
         .flat_map(|block| match &block.current().body {
-            Body::Task(task) => task.serves.as_slice(),
-            Body::Decision(decision) => decision.bears_on.as_slice(),
-            _ => &[],
+            Body::Task(task) => task.serves.clone(),
+            Body::Decision(decision) => decision.bears_on.clone(),
+            Body::Approval(approval) => answered::named(&approval.answer).collect(),
+            _ => Vec::new(),
         })
-        .copied()
+        .chain(render_spec_diff::beyond_the_intent(log))
         .collect();
     (!keys.is_empty()).then_some(keys)
 }
 
-/// The spec nodes the Assembly Yard Log holds names, each with its label and name as the
-/// specification under `dir` holds it, by its key (the Features "Work through the tasks" and
-/// "Record who took each decision").
+/// The spec nodes the Assembly Yard Log holds names, each with its kind, label and name as the
+/// specification under `dir` holds it, or as its spec diff removed it, by its key (the Features
+/// "Work through the tasks", "Record who took each decision" and "Specify the intent").
 fn nodes(held: &Held, dir: &Path) -> Option<Value> {
-    views::named(dir, &named_nodes(held)?)
+    let keys = named_nodes(held)?;
+    render_spec_diff::named(log_of(held)?, dir, &keys)
 }
 
 /// Whether the branch moved since the latest of `pauses` made after the agent's last read

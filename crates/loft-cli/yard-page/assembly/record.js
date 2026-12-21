@@ -8,20 +8,20 @@
 // station not reached says so, and shows what is already written for it.
 
 import { h } from '../dom.js';
-import * as kept from '../kept.js';
+import * as kept from '../drawing/kept.js';
 import * as prefs from '../prefs.js';
-import { shownCycle, shownStation, stagesAt, stationsOf } from './assembly.js';
-import { blocksByKey, openSubmissions, waitingBlocks } from '../activity/yard-log.js';
+import { shownCycle, shownStation, stagesAt, stationsOf, workingOn } from './assembly.js';
+import { blocksByKey, openSubmissions, replacedDecisions, waitingBlocks } from '../activity/yard-log.js';
 import { blocksInCycle } from './records.js';
 import { banners, logView, timelineContext } from '../activity/log.js';
 import { buildRecord } from './build/build.js';
 import { linksOf } from './build/criteria.js';
 import { stationColumn } from './column.js';
 import { costsView } from './costs.js';
-import { cycleHead } from './cycle.js';
+import { cycleFigures, cycleHead } from './cycle.js';
 import { intentPanel, showSpecDiff, specDiffPanel } from './documents.js';
 import { graphView } from './graph/graph.js';
-import { assemblyLine, stationWords } from './line.js';
+import { assemblyLine, stationState } from './line.js';
 import { marksOf, study } from './marks.js';
 import { qaRecord } from './qa.js';
 import { shipRecord } from './ship.js';
@@ -32,8 +32,8 @@ import { shipRecord } from './ship.js';
  * @typedef {import('./build/criteria.js').Links} Links
  * @typedef {import('../activity/log.js').LogContext & { station?: string, cycle?: string,
  *   onStation: (station: string) => void, onCycle: (cycle: string) => void,
- *   onCosts?: (cycle: string) => void, node?: string, arriving?: boolean,
- *   onNode?: (key: string) => void, onTask?: (key: string) => void }} AssemblyContext
+ *   onCosts?: (cycle?: string) => void, node?: string, arriving?: boolean,
+ *   onNode?: (key: string) => void, onTask?: (key: string) => void, onBlock?: (key: string) => void }} AssemblyContext
  * `node` is the spec node picked, whose row of the spec diff is marked, and `arriving` says that
  * the page comes to it with this draw, which then shows it whatever was folded before.
  */
@@ -101,7 +101,12 @@ function stationPart(log, assembly, station, context) {
  * @param {AssemblyContext & { links: Links }} context
  */
 function stationRecord(log, assembly, station, cycle, context) {
-  const head = h('h2', { class: 'station-record-title' }, station.title, h('span', { class: 'station-state' }, stationWords(station)));
+  const head = h(
+    'div',
+    { class: 'station-record-head', parts: true },
+    h('h2', { class: 'station-record-title' }, station.title, stationState(station, workingOn(log))),
+    cycle ? cycleFigures(log, assembly, cycle, context) : null,
+  );
   const stages = stagesAt(log, station.id).map((/** @type {any} */ stage) => ({ ...stage, blocks: blocksInCycle(stage, station, cycle) }));
   const unreached = cycle ? null : h('p', { class: 'unreached' }, 'Not reached yet.');
   if (unreached && !stages.some((/** @type {any} */ stage) => stage.blocks.length)) {
@@ -109,7 +114,7 @@ function stationRecord(log, assembly, station, cycle, context) {
   }
   const notes = stages.flatMap((/** @type {any} */ stage) => stage.blocks.filter((/** @type {any} */ block) => block.kind === 'note'));
   const held = { ...log, stages };
-  const drawing = { ...context, marks: marksOf(log, assembly, context.links), bannered: true, begun: true };
+  const drawing = { ...context, marks: marksOf(log, assembly, context.links), replaced: replacedDecisions(log), bannered: true, begun: true };
   const blockContext = timelineContext(held, drawing);
   // The Assembly's view began the draw of the page's folds for its whole Yard Log, so that those
   // of the stations and cycles not shown are kept.
@@ -118,7 +123,7 @@ function stationRecord(log, assembly, station, cycle, context) {
     'section',
     { class: ['station-record', cycle ? null : 'is-unreached'], parts: true },
     head,
-    cycle ? [cyclePicker(station, cycle, context.onCycle), cycleHead(log, assembly, cycle, context)] : unreached,
+    cycle ? [cyclePicker(station, cycle, context.onCycle), cycleHead(log, assembly, cycle)] : unreached,
     asks,
     stationPart(log, assembly, station, context),
     column,
@@ -190,7 +195,7 @@ export function assemblyView(log, assembly, context) {
   /** @param {...import('../dom.js').Child} parts */
   const viewOf = (...parts) => h('div', { class: 'assembly-view', parts: true }, above, ...parts);
   if (prefs.view(true) === 'graph') return viewOf(graphView({ log, assembly, onPick }));
-  const line = assemblyLine(stations, station.id, context.onStation);
+  const line = assemblyLine(stations, station.id, context.onStation, workingOn(log));
   if (prefs.view() === 'gantt') return viewOf(line, logView(log, { ...context, bannered: true, begun: true, onPick }));
   const links = linksOf(log, assembly, context);
   if (prefs.view() === 'tokens') return viewOf(line, costsView(log, assembly, { picked: context.cycle, links }));

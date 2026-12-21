@@ -2,9 +2,9 @@ key: 01a27844-0bbd-71d0-ac13-349c48ca7192
 slug: follow-a-criterion-to-its-task
 name: "Follow a criterion to the task that builds it"
 body: |
-  The tasks of Build's plan name the spec nodes they serve, so the person can go from the plan to what it answers to, and from a criterion to the work that builds it. The spec diff's card lists the criteria the Assembly works toward, under their Features and Requirements, each with its tasks and how far they are. A node a task, a decision or the plan's words name leads to its row there, and a criterion leads back to its task in Build's record.
+  The tasks of Build's plan name the spec nodes they serve, so the person can go from the plan to what it answers to, and from a criterion to the work that builds it. The Scope, a list in the spec diff's card, holds what the Assembly changes and works toward, the criteria under their Features and Requirements, each with its tasks and how far they are. A node a task, a decision or the plan's words name leads to its row there, and a criterion leads back to its task in Build's record.
 
-  The list holds what the spec diff adds and changes and what the tasks serve, because an Assembly often builds on a specification written before it, whose spec diff then changes nothing.
+  The list holds what the spec diff adds, changes and removes and what the tasks serve, because an Assembly often builds on a specification written before it, whose spec diff then changes nothing.
 realizes:
   - 01a16469-559e-73c4-85f2-71a8fdbbeaf7
   - 01a16469-559e-73c4-85f2-71a94f0aa021
@@ -13,20 +13,38 @@ requirements:
     statement:
       form: ubiquitous
       system: "The page"
-      shall: "list in the spec diff's card, under its Feature and its Requirement, each criterion the spec diff adds or changes and each spec node a task of the Assembly serves, with the tasks that build it."
+      shall: "list in the spec diff's card, under its Feature and its Requirement where it has them, each node the spec diff adds, changes or removes and each spec node a task of the Assembly serves, with the tasks that build it."
     criteria:
+      - key: 01a27ffb-3abe-711a-bd32-d7f03ea30900
+        name: "The list holds the Products and the Feature Groups in a fold, then the nodes under each Feature in one, then the Components and the Interfaces in one, the decisions in one, and what lies under none of these in a last one."
+      - key: 01a27ffb-3abe-711a-bd32-d7f14aa485ba
+        name: "A node the spec diff changes, and one it adds whose words say more than its name, opens to its words, with each word removed and each word added marked."
+      - key: 01a2804c-40ec-7097-b8db-b706ab78bcbd
+        name: "An icon after a node's name opens its words and closes them, one icon for what changed and another for a description, with a chevron that turns over while they are open."
+      - key: 01a2804c-40ec-7097-b8db-b707281c33cb
+        name: "The icon that opens a node's words gives What changed or Description while the person points at it, and to a screen reader, and a Feature's icon, which stands within its fold, shows the words."
+      - key: 01a27ffb-3abe-711a-bd32-d7f2d91cc12f
+        name: "A decision gives beneath its title each subject it gained or lost, each leading to its row where the list holds it."
+      - key: 01a28015-a9f5-7433-8dbe-df6593953e21
+        name: "The role of a decision's subject stands before it as an icon, which gives the role in words while the person points at it, and to a screen reader."
+      - key: 01a28015-a9f5-7433-8dbe-df666db929a4
+        name: "The words of a new decision stand beneath its title, with nothing to open."
+      - key: 01a27ffb-3abe-711a-bd32-d7f381e3473a
+        name: "A node the spec diff removes is struck through, with no state and no task, and is left out of the number of criteria."
       - key: 01a27844-0bbd-71d0-ac13-349e191313ee
         name: "A task that serves a Requirement or a Feature builds each criterion under it that the list holds."
       - key: 01a27844-0bbd-71d0-ac13-349faefb52e9
         name: "Where a task serves a Requirement, the list holds each criterion of that Requirement, whether the spec diff changes it or not."
       - key: 01a27844-0bbd-71d0-ac13-34a002d15349
         name: "A criterion reads as built once every task that builds it is done, as in work while one of them is active or done and another is not, as planned while none of them has begun, and as with no task yet where none builds it."
+      - key: 01a27ff4-b3bf-7250-a1d6-8b22fde185af
+        name: "How far a criterion is stands before its label as an icon that no other state shares, which gives the state in words while the person points at it, and to a screen reader."
       - key: 01a27844-0bbd-71d0-ac13-34a1ce7b401b
         name: "A dropped task builds nothing."
       - key: 01a27844-0bbd-71d0-ac13-34a2dfe73351
         name: "A criterion that QA's proof shows with a passing test reads as proven."
       - key: 01a27844-0bbd-71d0-ac13-34a3210ec9db
-        name: "The card's opening and the list's head give the number of criteria built, out of those listed."
+        name: "The list's head gives the number of criteria built, out of those listed, which the card's opening leaves to it."
       - key: 01a27844-0bbd-71d0-ac13-34a4925f6ae8
         name: "Each task is listed once, at the node it serves, with its title and its state, and once done the commit that completed it."
       - key: 01a27844-0bbd-71d0-ac13-34a517cabc74
@@ -36,10 +54,12 @@ requirements:
       form: event_driven
       when: "the person picks a spec node that a task, a decision or the words of the plan or of a task name"
       system: "the page"
-      shall: "show the spec diff's card whole, with the node's row in view and marked."
+      shall: "show the spec diff's card whole, with the node's row in view and lit."
     criteria:
       - key: 01a27844-0bbd-71d0-ac13-34a784e1a9b4
         name: "A label written in the words of the plan or of a task leads to its node's row."
+      - key: 01a2804c-40ec-7097-b8db-b70812ed79b2
+        name: "The light on what the person is led to in an Assembly, a node's row or a block, fades away within two seconds, and comes again each time the person is led there."
       - key: 01a27844-0bbd-71d0-ac13-34a893e79dd8
         name: "A node the list does not hold is named with nothing to pick."
       - key: 01a27844-0bbd-71d0-ac13-34a973c7ceac
@@ -49,11 +69,11 @@ requirements:
       form: event_driven
       when: "the person picks a criterion that a task builds"
       system: "the page"
-      shall: "show Build's record with that task open, in view and marked."
+      shall: "show Build's record with that task open, in view and lit."
     criteria:
       - key: 01a27844-0bbd-71d0-ac13-34ab4e44e12b
         name: "A criterion that more than one task builds leads to one of those that serve it itself, else of those that serve its Requirement, else of those that serve its Feature: the last of them done, else the one active, else the first planned."
       - key: 01a2785e-cbad-7738-8b15-c6c81c1c074e
         name: "Each task the list shows is picked by itself, and leads to its own row of Build's record."
       - key: 01a27844-0bbd-71d0-ac13-34ac56a668d8
-        name: "A criterion's entry among the spec diff's changes and each criterion of QA's proof lead to the same tasks, those that serve it itself before those of its Requirement and of its Feature."
+        name: "Each criterion of the list and each criterion of QA's proof lead to the same tasks, those that serve it itself before those of its Requirement and of its Feature."

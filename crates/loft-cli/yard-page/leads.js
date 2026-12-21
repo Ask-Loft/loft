@@ -67,6 +67,11 @@ export function leadsOf({ log, shown, draw, again }) {
    * @param {string} id
    */
   const held = (id) => ({ stage: stageOf(log(), id), block: blockOf(log(), id) });
+  /** Leads to the block `key` at its station and cycle. @param {string} key */
+  const toBlock = (key) => {
+    const id = blocksByKey(log()).get(key)?.id;
+    if (id) follow({ cycle: undefined, ...placeOfBlock(log(), assemblyOf(log()), key), ...held(id) });
+  };
   return {
     /**
      * A pick in an Assembly's chart names the station and the cycle it lies in as well, the cycle
@@ -91,7 +96,10 @@ export function leadsOf({ log, shown, draw, again }) {
     },
     /** @param {string} cycle */
     onCycle: (cycle) => void go({ cycle }),
-    /** A cycle's tokens lead to the Assembly's costs, opened at that cycle. @param {string} cycle */
+    /**
+     * Tokens lead to the Assembly's costs: a cycle's opened at that cycle, the Assembly's at none.
+     * @param {string} [cycle]
+     */
     onCosts: (cycle) => {
       prefs.set('view', 'tokens');
       go({ cycle });
@@ -99,11 +107,10 @@ export function leadsOf({ log, shown, draw, again }) {
     },
     /** A spec node leads to its row of the spec diff. @param {string} node */
     onNode: (node) => follow({ node }),
-    /** A task leads to its row of Build's record. @param {string} key */
-    onTask: (key) => {
-      const id = blocksByKey(log()).get(key)?.id;
-      if (id) follow({ cycle: undefined, ...placeOfBlock(log(), assemblyOf(log()), key), ...held(id) });
-    },
+    /** A task leads to its row of Build's record. */
+    onTask: toBlock,
+    /** A decision replaced leads to the one that took its place. */
+    onBlock: toBlock,
     /** What waits leads to the station where the record answers the block `key`. @param {string} key */
     toAnswer: (key) => {
       prefs.set('view', 'timeline');

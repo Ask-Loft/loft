@@ -5,6 +5,7 @@ use pulldown_cmark::{Event, Parser, Tag};
 use serde_json::{Map, Value};
 
 use crate::record::keys::{Handle, Key};
+use crate::record::line::SPEC_APPROVED;
 
 /// A fault in a batch: the block, by its id or its place in the batch, the field, and what is
 /// wrong with it.
@@ -82,6 +83,11 @@ impl<'a> Fields<'a> {
         self.map.get(name).filter(|value| !value.is_null())
     }
 
+    /// Whether the field `name` is given, though it be empty.
+    pub(super) fn given(&mut self, name: &'static str) -> bool {
+        self.take(name).is_some()
+    }
+
     /// A text that must be given and not be blank.
     pub(super) fn text(&mut self, name: &'static str) -> String {
         match self.take(name) {
@@ -126,6 +132,29 @@ impl<'a> Fields<'a> {
                 String::new()
             }
         }
+    }
+
+    /// An approval's Markdown, which one that serves spec approved, or that answers an intent,
+    /// may leave out.
+    pub(super) fn markdown_unless_answered(&mut self) -> String {
+        let is_answer = self.given("answers")
+            || self.given("open")
+            || (self.map.get("gate").and_then(Value::as_str)) == Some(SPEC_APPROVED);
+        if is_answer && !self.given("markdown") {
+            return String::new();
+        }
+        self.markdown("markdown")
+    }
+
+    /// The number `name`, which must be given, from 1.
+    pub(super) fn number(&mut self, name: &'static str) -> u32 {
+        let given = self.take(name);
+        let number = (given.and_then(Value::as_u64)).and_then(|number| u32::try_from(number).ok());
+        number.filter(|number| *number > 0).unwrap_or_else(|| {
+            let message = given.map_or("is required", |_| "is not a whole number from 1");
+            self.fault(name, message);
+            0
+        })
     }
 
     /// Markdown that holds no raw HTML.

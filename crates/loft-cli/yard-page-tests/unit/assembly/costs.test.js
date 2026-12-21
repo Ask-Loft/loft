@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import { beforeEach, test } from 'node:test';
 
 import * as prefs from '../../../yard-page/prefs.js';
-import { assemblyHead } from '../../../yard-page/assembly/head.js';
+import { assemblyHead } from '../../../yard-page/assembly/head/head.js';
 import { LEFT_OUT } from '../../../yard-page/assembly/costs.js';
 import { assemblyView } from '../../../yard-page/assembly/record.js';
 import { NODES, counts, delivered, drawing } from './delivered.js';
@@ -128,24 +128,24 @@ test('the breakdown by gate gives each version sent for approval with what it to
   ]);
 });
 
-test("the breakdown by spec node gives each node a task serves by its label where it has one, and says the nodes' sums are not added up", () => {
+test("the breakdown by spec node gives each node a task serves by its label or the slot for one, and says the nodes' sums are not added up", () => {
   const view = costs(delivered());
   const group = view.querySelector('tbody[data-by="node"] tr.group');
   assert.match(group.textContent, /a node's tokens are shared with the other nodes its tasks serve, so the nodes' sums are not added up/);
-  assert.deepEqual(rows(view, 'node').map(([name]) => name), ['F-9 Keep a shelf', ' An import keeps empty shelves.']);
+  assert.deepEqual(rows(view, 'node').map(([name]) => name), ['F-9 Keep a shelf', 'ACCriterion, no label yet An import keeps empty shelves.']);
 });
 
 test("a node of the breakdown by spec node leads to its row of the spec diff, and stays plain words while no spec diff is shown", () => {
   const made = delivered();
   const { context, asked } = drawing();
   const links = [...assemblyView(made.log, made.assembly, context).querySelectorAll('tbody[data-by="node"] th .node-link')];
-  assert.deepEqual(links.map((link) => link.textContent.trim()), ['F-9 Keep a shelf', 'An import keeps empty shelves.']);
+  assert.deepEqual(links.map((link) => link.textContent.trim()), ['F-9 Keep a shelf', 'ACCriterion, no label yet An import keeps empty shelves.']);
   for (const link of links) link.click();
   assert.deepEqual(asked.nodes, [NODES.feature.key, NODES.criterion.key]);
   delete made.assembly.specDiff;
   const view = costs(made);
   assert.ok(!view.querySelector('.node-link'));
-  assert.deepEqual(rows(view, 'node').map(([name]) => name), ['F-9 Keep a shelf', ' An import keeps empty shelves.'], 'its name is still there to read');
+  assert.deepEqual(rows(view, 'node').map(([name]) => name), ['F-9 Keep a shelf', 'ACCriterion, no label yet An import keeps empty shelves.'], 'its name is still there to read');
 });
 
 test('the breakdown by agent gives the main agent and each subagent apart, a subagent by its id and type, each with its host, provider and model', () => {

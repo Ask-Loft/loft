@@ -1,20 +1,21 @@
 // The two documents above every station's record, which the rest of the work answers to: the
 // Assembly's intent, in the state it has reached, and once the agent has sent it, the spec diff
-// that serves the gate spec approved, with its counts by kind, its blast radius apart, the state
-// root and the commit that pin it, and each earlier version with its outcome. Each is a card headed
-// by a line of its title, its state, and when and who decided it. A document waiting on the person
-// is shown whole, the bar that approves or rejects it in place at its foot; the page starts no work.
-// A decided one shows its opening until the person shows the whole of it, which the page keeps
-// until the next station picked.
+// that serves the gate spec approved, with its answer to the intent, its impact and its scope, the
+// state root and the commit that pin it, and each earlier version with its outcome. Each is a card
+// headed by a line of its title, its state, and when and who decided it. A document waiting on the
+// person is shown whole, the bar that approves or rejects it in place at its foot; the page starts
+// no work. A decided one shows its opening until the person shows the whole of it by the chevron at
+// the end of its header, which the page keeps until the next station picked.
 
-import { h, html } from '../dom.js';
+import { h, html, markdown } from '../dom.js';
 import { count, when, who } from '../format.js';
-import * as kept from '../kept.js';
-import { decidedVersions } from '../activity/yard-log.js';
+import * as kept from '../drawing/kept.js';
 import { decisionBar } from '../activity/decision-bar.js';
-import { icon } from '../activity/blocks.js';
-import { gatedBlock, sentOf, specDiffShown, specDiffVersion, standingOf } from './records.js';
-import { loftView, named, tag } from '../loft/index.js';
+import { aims, keepsAndLeaves } from './build/points.js';
+import { icon } from '../drawing/icons.js';
+import { gatedBlock, sentOf, specDiffShown, specDiffVersion, standingOf, versionsFor } from './records.js';
+import { recordedLine, slotted } from '../loft/index.js';
+import { specDrawing } from '../loft/spec-change.js';
 
 /**
  * @typedef {import('../activity/log.js').LogContext & { station?: string }} DocumentContext
@@ -72,6 +73,7 @@ function documentFold(log, name) {
 /**
  * @typedef {{
  *   name: string,
+ *   title: string,
  *   what: string,
  *   standing: string,
  *   state: any[],
@@ -85,15 +87,15 @@ function documentFold(log, name) {
 /**
  * A document as a card: a header line of its title, its state, and when and who decided it; its
  * opening, `words`; and the rest of it, `whole`. While it waits it is whole with its bar at its
- * foot; once decided its foot holds the control that shows the whole of it or only its opening.
+ * foot; once decided its header ends in the control that shows the whole of it or only its opening.
  * @param {any} log
  * @param {Card} card
  */
-function documentCard(log, { name, what, standing, state, decided, words, whole = [], bar = null }) {
+function documentCard(log, { name, title, what, standing, state, decided, words, whole = [], bar = null }) {
   const head = h(
     'header',
     { class: 'document-head' },
-    h('h2', { class: 'document-title' }, `The ${what}`),
+    h('h2', { class: 'document-title' }, title),
     h('span', { class: 'document-state' }, state),
     decided ? h('span', { class: 'document-who' }, icon('person'), who(decided.act.by)) : null,
   );
@@ -105,7 +107,7 @@ function documentCard(log, { name, what, standing, state, decided, words, whole 
     return section;
   }
   const toggle = wholeToggle(documentFold(log, name), what, body.id);
-  section.append(h('footer', { class: 'document-foot' }, toggle));
+  head.append(toggle);
   showWhole(section, isWhole(toggle));
   return section;
 }
@@ -126,9 +128,9 @@ function isWhole(toggle) {
 }
 
 /**
- * The control that shows the whole of the document it lies in, or only its opening, kept at
- * `fold`. Left in place by a change, it folds the document that holds it then, and is kept where
- * the last draw keeps it.
+ * The control that shows the whole of the document it lies in, or only its opening: a chevron that
+ * turns over, its words given on hover and to a reader, kept at `fold`. Left in place by a change,
+ * it folds the document that holds it then, and is kept where the last draw keeps it.
  * @param {{ path: string | null, open: boolean, basis?: string }} fold
  * @param {string} what
  * @param {string} body the id of what it opens
@@ -136,23 +138,27 @@ function isWhole(toggle) {
 function wholeToggle({ path, open, basis = '' }, what, body) {
   const wordsFor = (/** @type {boolean} */ shown) => (shown ? 'Show only its opening' : `Show the whole ${what}`);
   const whole = path ? kept.opened(path, open, basis) : open;
+  const words = h('span', { class: 'sr-only' }, wordsFor(whole));
   const button = h(
     'button',
     {
       type: 'button',
-      class: ['link', 'document-toggle'],
+      class: 'document-toggle',
+      title: wordsFor(whole),
       'aria-expanded': String(whole),
       'aria-controls': body,
       onclick: () => {
         const shown = !isWhole(button);
         button.setAttribute('aria-expanded', String(shown));
-        button.textContent = wordsFor(shown);
+        button.title = wordsFor(shown);
+        words.textContent = button.title;
         const card = /** @type {HTMLElement | null} */ (button.closest('.document'));
         if (card) showWhole(card, shown);
         kept.keep(button);
       },
     },
-    wordsFor(whole),
+    icon('chevron'),
+    words,
   );
   if (path) kept.track(button, { path, open, basis });
   return button;
@@ -192,36 +198,38 @@ export function verdictLine(decided) {
 }
 
 /**
- * Each version of `block` before its current one, the latest first, with its outcome.
- * @param {any} block
+ * Each version sent to reach `gate` before the current one, the latest first, with its outcome,
+ * whichever block it stood in.
+ * @param {any} log
+ * @param {string} gate
  * @param {string} what
  */
-export function earlierVersions(block, what) {
-  const earlier = decidedVersions(block).slice(1);
+function earlierVersions(log, gate, what) {
+  const earlier = versionsFor(log, gate).slice(1);
   if (!earlier.length) return null;
   return kept.details(
-    { path: `${block.key}/earlier`, open: false },
+    { path: `${gatedBlock(log, gate)?.key}/earlier`, open: false },
     { class: 'fold earlier-versions' },
     h('summary', {}, `${count(earlier.length, `earlier version`)} of the ${what}`),
     h(
       'ol',
       {},
-      earlier.map(({ version, decided }) =>
-        h('li', {}, h('span', { class: 'version-head' }, `Version ${version.number}, sent ${when(version.act.at)}: `), verdictLine(decided)),
+      earlier.map(({ number, version, decided, withdrawn }) =>
+        h('li', {}, h('span', { class: 'version-head' }, `Version ${number}, sent ${when(version.act.at)}: `), withdrawn ? h('span', { class: 'verdict is-none' }, 'withdrawn by the agent') : verdictLine(decided)),
       ),
     ),
   );
 }
 
 /**
- * The words of `block` split at the end of their first part, the opening a card shows: what comes
+ * The words `rendered` split at the end of their first part, the opening a card shows: what comes
  * up to and with the first part that is not a heading, and the rest, `null` where nothing follows.
- * @param {any} block
+ * @param {string | undefined} rendered
  * @param {string} [className] the opening's class beside `prose`
  * @returns {{ opening: HTMLElement, rest: HTMLElement | null }}
  */
-function splitAtFirstPart(block, className = '') {
-  const opening = html(block.version.body.html ?? '', ['prose', className].filter(Boolean).join(' '));
+function splitAtFirstPart(rendered, className = '') {
+  const opening = html(rendered ?? '', ['prose', className].filter(Boolean).join(' '));
   const parts = [...opening.children];
   const first = parts.findIndex((part) => !/^H[1-6]$/.test(part.tagName));
   const after = first < 0 ? [] : parts.slice(first + 1);
@@ -259,71 +267,19 @@ export function intentPanel(log, context) {
     );
   }
   const decided = standing === 'waiting' ? null : block.outcome;
-  const { opening, rest } = splitAtFirstPart(block);
+  const { body } = block.version;
+  const { opening, rest } = splitAtFirstPart(body.html);
   return documentCard(log, {
     name: 'intent',
+    title: 'The intent',
     what: 'intent',
     standing,
     state: decided ? decidedState(decided, 'Agreed') : waitingState(log, block),
     decided,
-    words: [rejectedFor(decided), h('h3', { class: 'document-name' }, block.version.body.title), opening],
-    whole: [rest, earlierVersions(block, 'intent')],
+    words: [rejectedFor(decided), h('h3', { class: 'document-name' }, body.title), opening],
+    whole: [rest, aims(body), keepsAndLeaves(body), earlierVersions(log, 'intent-agreed', 'intent')],
     bar: decided ? null : decisionBar(log, block, context),
   });
-}
-
-/**
- * The counts by kind of a spec diff, as a table of what it adds, changes and removes.
- * @param {{ kind: string, added: number, changed: number, removed: number }[]} counts
- */
-function countsTable(counts) {
-  if (!counts.length) return null;
-  return h(
-    'table',
-    { class: 'spec-counts' },
-    h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, 'Kind'), ['Added', 'Changed', 'Removed'].map((word) => h('th', { scope: 'col', class: 'number' }, word)))),
-    h(
-      'tbody',
-      {},
-      counts.map((row) =>
-        h('tr', {}, h('th', { scope: 'row' }, row.kind), [row.added, row.changed, row.removed].map((n) => h('td', { class: 'number' }, String(n)))),
-      ),
-    ),
-  );
-}
-
-/**
- * A node of the specification as a list item: its kind, its label and its name.
- * @param {{ key: string, kind?: string, label?: string | null, name?: string }} node
- */
-function nodeItem(node) {
-  return h('li', { dataset: { key: node.key } }, node.kind ? h('span', { class: 'kind' }, node.kind) : null, ' ', named(node));
-}
-
-/**
- * The blast radius of a spec diff: what of the base revision it changes, removes, supersedes and
- * retires, each apart.
- * @param {{ changed: any[], removed: any[], superseded: any[], retired: any[] }} radius
- */
-function blastRadius(radius) {
-  const groups = [
-    ['Changes', radius.changed.map(nodeItem)],
-    ['Removes', radius.removed.map(nodeItem)],
-    [
-      'Supersedes',
-      radius.superseded.map((decision) =>
-        h('li', { dataset: { key: decision.key } }, named(decision), ', superseded by ', decision.by.label ? tag(decision.by.label) : h('code', {}, decision.by.key), decision.by.name ? ` ${decision.by.name}` : null),
-      ),
-    ],
-    ['Retires', radius.retired.map(nodeItem)],
-  ].filter(([, items]) => items.length);
-  if (!groups.length) return h('p', { class: 'blast-radius is-empty' }, 'It changes nothing the base revision holds.');
-  return h(
-    'div',
-    { class: 'blast-radius' },
-    h('h3', {}, 'Blast radius'),
-    groups.map(([title, items]) => h('section', { class: 'radius-group' }, h('h4', {}, title), h('ul', {}, items))),
-  );
 }
 
 /**
@@ -339,7 +295,7 @@ function growth(assembly) {
     'ol',
     { class: 'spec-growth', start: '2' },
     later.map((diff) =>
-      h('li', {}, `Approved again at ${String(diff.stateRoot).slice(0, 10)}, holding ${count(diff.grew?.length ?? 0, 'node')} the first did not`, diff.grew?.length ? h('ul', {}, diff.grew.map(nodeItem)) : null),
+      h('li', {}, `Approved again at ${String(diff.stateRoot).slice(0, 10)}, holding ${count(diff.grew?.length ?? 0, 'node')} the first did not`, diff.grew?.length ? h('ul', { class: 'node-list' }, diff.grew.map((/** @type {any} */ node) => h('li', { dataset: { key: node.key } }, slotted(node)))) : null),
     ),
   );
 }
@@ -371,26 +327,39 @@ function compared(body) {
 }
 
 /**
- * How many nodes the spec diff adds, changes and removes in all, each a mark of its own.
- * @param {any} diff
+ * What opens the spec diff's card: its title and what it is compared with where `approval` answers
+ * the intent; else the words the agent sent it with, whose first part opens the card and whose rest
+ * follows once the whole is shown, then what it is compared with and the agent's note on its view.
+ * @param {any} approval the approval's body
+ * @param {any} view the view's body
  */
-function tally(diff) {
-  if (diff.unchanged) return h('p', { class: 'clean' }, 'It adds, changes and removes nothing.');
-  /** @param {'added' | 'changed' | 'removed'} change */
-  const sum = (change) => (diff.counts ?? []).reduce((/** @type {number} */ all, /** @type {any} */ row) => all + (row[change] ?? 0), 0);
-  const marks = /** @type {const} */ ([
-    ['added', 'new'],
-    ['changed', 'changed'],
-    ['removed', 'removed'],
-  ]).flatMap(([change, word]) => (sum(change) ? [h('span', { class: ['tally', `tally--${change}`] }, `${sum(change)} ${word}`)] : []));
-  return h('p', { class: 'spec-tally' }, marks);
+function sentWith(approval, view) {
+  if (approval.answers) return [h('h3', { class: 'document-name' }, approval.title), compared(view)];
+  const sent = approval.html ? splitAtFirstPart(approval.html, 'document-words') : null;
+  sent?.rest?.classList.add('document-more');
+  return [sent?.opening, sent?.rest, compared(view), view ? markdown(view.noteHtml, view.note, 'document-note') : null];
+}
+
+/** The kinds whose changes the diagram shows better than the list: what connects to what. */
+const CONNECTED = new Set(['component', 'interface']);
+
+/**
+ * The diagram of a spec diff, in a fold, where it adds, changes or removes a Component or an
+ * Interface; none where it changes neither, as the list says as much. Choosing a box gives its
+ * node's key to `show`.
+ * @param {any} graph
+ * @param {string} view the key of the view it was recorded in
+ * @param {(key: string) => void} show
+ */
+function connections(graph, view, show) {
+  if (!(graph?.nodes ?? []).some((/** @type {any} */ node) => node.change && CONNECTED.has(node.kind))) return null;
+  return kept.details({ path: `${view}/connects`, open: false }, { class: 'fold card-panel connects', parts: true }, h('summary', {}, 'How it connects'), specDrawing(graph, { key: view, show }));
 }
 
 /**
- * The spec diff of `assembly`, once the agent has sent it for the gate spec approved: opened to the
- * words the agent sent it with, what it is compared with, how many nodes it adds, changes and
- * removes and how many criteria are built; then the criteria with the tasks that build them, its
- * counts by kind, its blast radius, its view, how it grew and its earlier versions.
+ * The spec diff of `assembly`, once the agent has sent it for the gate spec approved: opened to its
+ * title and what it is compared with; then how it answers the intent, its impact and its scope, which lists every change with the tasks that build it, how it
+ * connects, how it grew and its earlier versions.
  * @param {any} log
  * @param {any} assembly
  * @param {DocumentContext & { links: import('./build/criteria.js').Links }} context
@@ -403,26 +372,26 @@ export function specDiffPanel(log, assembly, context) {
   const diff = assembly.specDiff;
   const version = specDiffVersion(log, assembly);
   const decided = standing === 'waiting' ? null : approval.outcome;
-  // The words the agent sent it with: their first part opens the card, the rest follows them once
-  // the whole is shown.
-  const sent = approval.version.body.html ? splitAtFirstPart(approval, 'document-words') : null;
-  if (sent?.rest) sent.rest.classList.add('document-more');
+  const earlier = earlierVersions(log, 'spec-approved', 'specification');
+  earlier?.classList.add('card-panel');
   return documentCard(log, {
     name: 'spec-diff',
-    what: 'spec diff',
+    title: 'Specification',
+    what: 'specification',
     standing,
     state: decided ? decidedState(decided, 'Approved') : waitingState(log, approval),
     decided,
-    words: [rejectedFor(decided), sent?.opening, sent?.rest, compared(version?.body), standing === 'approved' && diff.pinned ? pinned(diff) : null, tally(diff), links.tally()],
+    words: [rejectedFor(decided), ...sentWith(approval.version.body, version?.body), standing === 'approved' && diff.pinned ? pinned(diff) : null, diff.unchanged ? h('p', { class: 'clean' }, 'It adds, changes and removes nothing.') : null],
     whole: [
+      links.answered(),
       // Once tasks build it, how far they are comes first; before the plan, the change itself.
       links.tasked ? links.list() : null,
-      diff.unchanged ? null : countsTable(diff.counts),
-      blastRadius(diff.blastRadius),
-      version ? loftView(version.body, { branch: log.yardLog?.branch, key: diff.view, beside: (entry) => links.built(entry.key) }) : null,
+      links.impact(diff.blastRadius),
       links.tasked ? null : links.list(),
+      version ? connections(version.body.report?.graph, diff.view, links.show) : null,
       growth(assembly),
-      earlierVersions(approval, 'spec diff'),
+      earlier,
+      version ? recordedLine(version.body.recorded ?? {}) : null,
     ],
     bar: decided ? null : decisionBar(log, approval, context),
   });

@@ -1,9 +1,9 @@
 //! Completing the body of a block of an Assembly from what Yard Log and the caller know: a block
 //! written again keeps what it leaves out, which is a stage's station and checks, the gate an
-//! approval or a plan serves, the spec nodes a task serves or a decision bears on, and why a task
-//! was dropped; an issue and the issue a task closes are named by key; an issue's options are QA
-//! and each station before it; a task made done records the branch's head; and a decision records
-//! which agent or person took it.
+//! approval or a plan serves, the parts of an intent and of an answer, the spec nodes a task serves or a decision
+//! bears on, and why a task was dropped; an issue and the issue a task closes are named by key; an
+//! issue's options are QA and each station before it; a task made done records the branch's head;
+//! and a decision records which agent or person took it.
 
 use std::collections::BTreeMap;
 
@@ -41,8 +41,12 @@ pub(super) fn body(
         }
         // A block written again without its gate still serves it, so that a revision cannot leave
         // the person an approval that passes nothing.
-        (Body::Approval(mut approval), _) => {
+        (Body::Approval(mut approval), Request::Approval(given)) => {
             approval.gate = approval.gate.or_else(|| held_gate(log, input));
+            if let Some(Body::Approval(held)) = before {
+                approval.intent = given.intent.over(Some(&held.intent));
+                approval.answer = given.answer.over(Some(&held.answer));
+            }
             Body::Approval(approval)
         }
         (Body::Plan(mut plan), _) => {

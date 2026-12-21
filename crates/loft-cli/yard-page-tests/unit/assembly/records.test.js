@@ -9,14 +9,15 @@ import { beforeEach, test } from 'node:test';
 
 import { readFileSync } from 'node:fs';
 
-import * as kept from '../../../yard-page/kept.js';
+import * as kept from '../../../yard-page/drawing/kept.js';
 import * as prefs from '../../../yard-page/prefs.js';
 import { foldDocuments } from '../../../yard-page/assembly/documents.js';
 import { submissionPanel } from '../../../yard-page/answers/answering.js';
 import { begin } from '../../../yard-page/answers/question-form.js';
 import { waitingModal } from '../../../yard-page/activity/waiting.js';
 import * as modal from '../../../yard-page/shell/modal.js';
-import { T, atQa, delivered, returnFold, view } from './delivered.js';
+import { assemblyHead } from '../../../yard-page/assembly/head/head.js';
+import { NODES, T, atQa, delivered, drawing, returnFold, view } from './delivered.js';
 import { EXPLORE, MAIN, open } from '../fixtures.js';
 
 const css = readFileSync(new URL('../../../yard-page/yard.css', import.meta.url), 'utf8');
@@ -137,29 +138,36 @@ test("the Assembly's view opened with no station picked shows each decided docum
   assert.deepEqual(whole(documentsOf(drawn(made, 'build'))), [false, false]);
 });
 
-test('a decided intent or spec diff shows a header line of its title, its state, when and who decided it, then only its opening, fading out, above the control that shows the whole of it', () => {
+test('a decided intent or spec diff shows a header line of its title, its state, when and who decided it, then the control that shows the whole of it, above its opening alone, fading out', () => {
   const made = delivered();
   const [intent, diff] = documentsOf(drawn(made, 'build'));
   for (const card of [intent, diff]) {
-    assert.deepEqual([...card.children].map((part) => part.className), ['document-head', 'document-body', 'document-foot']);
+    assert.deepEqual([...card.children].map((part) => part.className), ['document-head', 'document-body']);
     const head = card.querySelector('.document-head');
-    assert.deepEqual([...head.children].map((part) => part.className), ['document-title', 'document-state', 'document-who']);
+    assert.deepEqual([...head.children].map((part) => part.className), ['document-title', 'document-state', 'document-who', 'document-toggle']);
     assert.ok(card.querySelector('.document-whole').hasAttribute('inert'));
   }
-  assert.match(intent.querySelector('.document-head').textContent, /^The intentAgreed .*Ada Reader$/);
-  assert.match(diff.querySelector('.document-head').textContent, /^The spec diffApproved .*Ada Reader$/);
+  assert.match(intent.querySelector('.document-head').textContent, /^The intentAgreed .*Ada Reader/);
+  assert.match(diff.querySelector('.document-head').textContent, /^SpecificationApproved .*Ada Reader/);
 });
 
-test('the control reads Show the whole intent or Show the whole spec diff, and once the whole is shown, Show only its opening', () => {
+test('the control is a chevron that turns over, its words, Show the whole intent or Show the whole specification, and then Show only its opening, given on hover and to a reader', () => {
   const made = delivered();
+  const says = (card) => {
+    const toggle = card.querySelector('.document-toggle');
+    assert.ok(toggle.querySelector('.icon--chevron'));
+    assert.equal(toggle.title, toggle.querySelector('.sr-only').textContent);
+    return toggle.title;
+  };
   const [intent, diff] = documentsOf(drawn(made, 'build'));
-  assert.deepEqual([intent, diff].map((card) => card.querySelector('.document-toggle').textContent), ['Show the whole intent', 'Show the whole spec diff']);
+  assert.deepEqual([intent, diff].map(says), ['Show the whole intent', 'Show the whole specification']);
   showWhole(intent);
-  assert.equal(intent.querySelector('.document-toggle').textContent, 'Show only its opening');
+  assert.equal(says(intent), 'Show only its opening');
+  assert.match(css, /\.document-toggle\[aria-expanded="true"\] \.icon \{ transform: rotate\(180deg\); \}/);
   assert.deepEqual(whole([intent, diff]), [true, false]);
   assert.ok(!intent.querySelector('.document-whole').hasAttribute('inert'));
   intent.querySelector('.document-toggle').click();
-  assert.equal(intent.querySelector('.document-toggle').textContent, 'Show the whole intent');
+  assert.equal(says(intent), 'Show the whole intent');
   assert.deepEqual(whole([intent, diff]), [false, false]);
 });
 
@@ -188,28 +196,38 @@ test('each pick folds both documents to their openings again, whichever of them 
   assert.deepEqual(whole(documentsOf(drawn(made, 'build'))), [false, false]);
 });
 
-test('the spec diff shows the nodes it adds, changes and removes by kind and label, and the number of each kind', () => {
+test('the impact stands apart: each approved node the spec diff changes or removes, each decision it supersedes with its successor, and each it retires', () => {
   const made = delivered();
-  const diff = view(made).shown.querySelector('.document.spec-diff');
-  assert.match(diff.querySelector('.loft-view--spec-change .change-tree li').textContent, /added criterion\s+An import keeps empty shelves\./, 'the pinned version of the view');
-  const rows = [...diff.querySelectorAll('.spec-counts tbody tr')].map((row) => [...row.children].map((cell) => cell.textContent));
-  assert.deepEqual(rows, [
-    ['feature', '1', '0', '0'],
-    ['criterion', '2', '1', '1'],
-  ]);
+  const touched = () => view(made).shown.querySelector('.document.spec-diff .touched');
+  const said = (node) => touched().querySelector(`[data-key="${node}"]`).textContent;
+  assert.equal(touched().querySelector('h3').textContent, 'Impact');
+  assert.deepEqual([...touched().querySelectorAll('h4')].map((title) => title.textContent), ['Decisions', 'Other nodes']);
+  assert.match(said('n-old'), /^AC-7\s*Books list by title\.$/);
+  assert.match(said('n-gone'), /^AC-8\s*removed\s*Books list by author\.$/);
+  assert.match(said('d-old'), /^ADR-2\s*superseded\s*Keep shelves on a server\s*Superseded by .*Keep the shelf locally$/);
+  assert.match(said('d-ret'), /^ADR-3\s*retired\s*Sync nightly$/);
+  made.assembly.specDiff.blastRadius = { changed: [], removed: [], superseded: [], retired: [] };
+  assert.equal(touched().querySelector('p').textContent, 'It changes nothing that is already approved.');
 });
 
-test('the spec diff shows its blast radius apart: what of the base it changes or removes, each decision it supersedes with its successor, and each it retires', () => {
+test('a node the impact holds stands under its Feature and its Requirement, which carry no mark', () => {
   const made = delivered();
-  const radius = view(made).shown.querySelector('.document.spec-diff .blast-radius');
-  assert.deepEqual([...radius.querySelectorAll('h4')].map((title) => title.textContent), ['Changes', 'Removes', 'Supersedes', 'Retires']);
-  const [changes, removes, supersedes, retires] = radius.querySelectorAll('.radius-group');
-  assert.match(changes.textContent, /criterion AC-7 Books list by title\./);
-  assert.match(removes.textContent, /criterion AC-8 Books list by author\./);
-  assert.match(supersedes.textContent, /ADR-2 Keep shelves on a server, superseded by .*Keep the shelf locally/);
-  assert.match(retires.textContent, /decision ADR-3 Sync nightly/);
-  made.assembly.specDiff.blastRadius = { changed: [], removed: [], superseded: [], retired: [] };
-  assert.equal(view(made).shown.querySelector('.blast-radius').textContent, 'It changes nothing the base revision holds.');
+  const { feature, requirement } = NODES;
+  made.assembly.nodes = [...made.assembly.nodes, { key: 'fg', kind: 'feature_group', label: 'FG-2', name: 'Shelves', parent: null }, { key: 'n-old', kind: 'criterion', label: 'AC-7', name: 'Books list by title.', parent: requirement.key }];
+  made.assembly.nodes = made.assembly.nodes.map((node) => (node.key === feature.key ? { ...node, parent: 'fg' } : node));
+  made.assembly.specDiff.blastRadius = { changed: [{ key: 'n-old', kind: 'criterion', label: 'AC-7', name: 'Books list by title.' }], removed: [], superseded: [], retired: [] };
+  const group = view(made).shown.querySelector('.document.spec-diff .touched-group');
+  const heads = [group.querySelector('h4'), group.querySelector('.touched-head')];
+  assert.match(heads[0].textContent, /^F-9\s*Keep a shelf\s*Shelves$/, 'the Feature, with what it lies in');
+  assert.match(heads[1].textContent, /^RQ-30\s*The shelf keeps what is imported\.$/);
+  assert.ok(heads[1].querySelector('.is-context'));
+  assert.ok(heads.every((head) => !head.querySelector('.chip')));
+  assert.equal(group.querySelector('.touched-part > .node-list > li').dataset.key, 'n-old');
+});
+
+test('the parts of the specification are panels, each headed by its title', () => {
+  const panels = [...view(delivered()).shown.querySelectorAll('.document.spec-diff .document-whole > .card-panel')];
+  assert.deepEqual(panels.map((panel) => panel.querySelector('header > h3, :scope > summary').textContent), ['Scope', 'Impact', '1 earlier version of the specification']);
 });
 
 test('a spec diff sent and not decided offers the control to approve or reject it', () => {
@@ -220,17 +238,16 @@ test('a spec diff sent and not decided offers the control to approve or reject i
   assert.deepEqual(decidedAtFoot(diff, made.blocks.spec), ['Approve', 'Reject…']);
 });
 
-test('the spec diff opens to the words the agent sent it with, the base revision and commit it is compared with, and the number of nodes it adds, changes and removes in all', () => {
+test('the spec diff opens to the words the agent sent it with, the base revision and commit it is compared with, and no count of its changes', () => {
   const made = delivered();
   const body = view(made).shown.querySelector('.document.spec-diff .document-body');
   const opening = [...body.children].filter((part) => !part.matches('.document-whole'));
   assert.deepEqual(
     opening.map((part) => part.className),
-    ['prose document-words', 'document-compared', 'document-pin', 'spec-tally', 'criteria-tally'],
+    ['prose document-words', 'document-compared', 'document-pin'],
   );
   assert.equal(opening[0].textContent, 'See the diff, with the import.');
   assert.equal(opening[1].textContent, 'Compared with develop at 0123456789.');
-  assert.deepEqual([...opening[3].children].map((mark) => mark.textContent), ['3 new', '1 changed', '1 removed']);
   made.blocks.spec.version.body.html = '<h2>The diff</h2><p>See the diff.</p><p>It keeps the import apart.</p>';
   const longer = view(made).shown.querySelector('.document.spec-diff .document-body');
   assert.equal(longer.querySelector('.document-words').textContent, 'The diffSee the diff.', 'only the first part opens it');
@@ -239,6 +256,15 @@ test('the spec diff opens to the words the agent sent it with, the base revision
   assert.ok(more.hasAttribute('inert'), 'the rest follows once the whole is shown');
   made.assembly.specDiff.unchanged = true;
   assert.equal(view(made).shown.querySelector('.document.spec-diff .clean').textContent, 'It adds, changes and removes nothing.');
+});
+
+test('the spec diff gives the note the agent wrote on its view beneath what it is compared with', () => {
+  const made = delivered();
+  const note = () => view(made).shown.querySelector('.document.spec-diff .document-compared + .document-note');
+  assert.equal(note(), null);
+  for (const each of made.blocks.view.versions) each.body.noteHtml = '<p>The criteria are split.</p>';
+  assert.equal(note().textContent, 'The criteria are split.');
+  assert.ok(!note().closest('.document-whole'), 'in the opening');
 });
 
 test('an approved spec diff names the state root and the commit that pin it', () => {
@@ -255,23 +281,126 @@ test('each earlier version of the spec diff is offered with its outcome, and one
   assert.match(diff.querySelector('details.earlier-versions li').textContent, /^Version 1, sent .*: Approved by Ada Reader, /);
   const grew = diff.querySelector('.spec-growth > li');
   assert.match(grew.textContent, /^Approved again at f00dfeed01, holding 1 node the first did not/);
-  assert.match(grew.querySelector('ul').textContent, /criterion\s+An import keeps empty shelves\./);
+  assert.equal(grew.querySelector('li .label-slot').textContent, 'AC', 'with the slot for its label');
+  assert.match(grew.querySelector('ul').textContent, /An import keeps empty shelves\./);
 });
 
-test('a cycle that ended by a gate names the gate, who passed it and when, beside its times, revisions and people', () => {
+test('a spec diff rejected and sent again as another block stays among the earlier versions, with the reason it was rejected for', () => {
+  const made = delivered();
+  const { spec } = made.blocks;
+  const stage = Object.values(made.stages).find((each) => each.blocks.includes(spec));
+  const again = { ...spec, id: 'spec-again', key: 'k-spec-again', outcome: undefined, responses: [] };
+  again.version = { ...spec.version, key: 'v-spec-again', number: 1, act: { ...spec.version.act, at: T('12:10'), revision: 40 } };
+  again.versions = [again.version];
+  const reason = 'The criteria hold more than one outcome.';
+  spec.outcome = { ...spec.responses.at(-1), verdict: 'rejected', reason };
+  spec.responses = [spec.responses[0], spec.outcome];
+  stage.blocks.push(again);
+  waitOn(made, again, T('12:10'));
+  const earlier = view(made).shown.querySelector('.document.spec-diff details.earlier-versions');
+  assert.equal(earlier.querySelector('summary').textContent, '2 earlier versions of the specification');
+  const [last, first] = earlier.querySelectorAll('li');
+  assert.match(last.textContent, /^Version 2, sent .*: Rejected by Ada Reader, /);
+  assert.equal(last.querySelector('q').textContent, reason);
+  assert.match(first.textContent, /^Version 1, sent .*: Approved by /);
+});
+
+test('an earlier version the agent withdrew before the person decided it says so, and one sent again after that does not', () => {
+  const made = delivered();
+  const { spec } = made.blocks;
+  spec.responses = [spec.responses[1]];
+  const sent = made.log.sent.find((each) => each.blocks.includes(spec.key));
+  const words = () => view(made).shown.querySelector('.document.spec-diff .earlier-versions li').textContent;
+  assert.match(words(), /^Version 1, sent .*: not decided$/);
+  const answered = sent.changes[1];
+  sent.changes[1] = { ...answered, what: 'withdrawn' };
+  assert.match(words(), /^Version 1, sent .*: withdrawn by the agent$/);
+  made.log.sent.splice(made.log.sent.indexOf(sent) + 1, 0, { ...sent, key: 'sent-again', changes: [{ what: 'sent', act: { ...sent.changes[0].act, revision: 12 } }] });
+  assert.match(words(), /: not decided$/);
+});
+
+test('a cycle that ended by a gate names the gate, who passed it and when', () => {
   const made = delivered();
   const head = view(made, 'specify', 'c2').shown.querySelector('.cycle-head');
   assert.match(head.querySelector('.cycle-facts').textContent, /Ended as spec-approved passed by Ada Reader, /);
   assert.equal(head.querySelector('.cycle-facts .gate-id').textContent, 'spec-approved');
-  assert.equal(head.querySelectorAll('.cycle-facts time')[1].getAttribute('datetime'), T('11:00'));
-  const figures = [...head.querySelectorAll('.cycle-figures .stat')].map((stat) => [stat.querySelector('dt').textContent, stat.querySelector('dd').textContent]);
-  assert.deepEqual(figures, [
-    ['At work', '25 min'],
-    ['Waiting on you', '5 min'],
-    ['Paused', '0 s'],
-    ['Revisions', '6'],
-    ['People', 'Ada Reader'],
+  assert.equal(head.querySelector('.cycle-facts time').getAttribute('datetime'), T('11:00'));
+});
+
+/**
+ * Each figure in `row`: its number, and what it gives while it is pointed at or has the focus, which
+ * a reader is given as its description.
+ * @param {HTMLElement} row
+ */
+function figuresIn(row) {
+  return [...row.querySelectorAll('.telling')].filter((each) => each.querySelector('.figure')).map((each) => {
+    const tip = each.querySelector('[role="tooltip"]');
+    assert.ok(each.querySelector(':scope > .icon'), 'a figure follows its icon');
+    assert.equal(each.getAttribute('aria-describedby'), tip.id);
+    assert.ok(each.tagName === 'BUTTON' || each.getAttribute('tabindex') === '0', 'a figure takes the focus');
+    assert.equal(each.querySelector('.sr-only').textContent.trim(), tip.firstElementChild.textContent, 'a reader is given its name');
+    return [each.querySelector('.figure').textContent, ...[...tip.children].map((line) => line.textContent)];
+  });
+}
+
+/** The head of the Assembly `made` holds. */
+function headOf(made, context = {}) {
+  return /** @type {HTMLElement} */ (assemblyHead(made.log, made.assembly, /** @type {any} */ ({ ...drawing().context, ...context }))[0]);
+}
+
+test('beside the title of a station stand the figures of the cycle shown, its people given with the time waiting on them', () => {
+  const made = delivered();
+  const row = view(made, 'specify', 'c2').shown.querySelector('.station-record-head .cycle-figures');
+  assert.deepEqual(figuresIn(row), [
+    ['25 min', 'At work'],
+    ['5 min', 'Waiting on you', 'People: Ada Reader'],
+    ['6', 'Revisions'],
+    ['5.8k', 'Tokens', '1.0k input', '4.0k cache read', '300 cache write', '500 output'],
   ]);
+  const start = row.querySelector('.cycle-start');
+  assert.equal(start.querySelector('[role="tooltip"]').textContent, 'Started by Ada Reader');
+  assert.equal(start.querySelector('time').getAttribute('datetime'), made.assembly.cycles[1].started.at);
+});
+
+test('the time paused and the revisions are shown only where they are more than zero', () => {
+  const made = delivered();
+  const cycle = made.assembly.cycles[1];
+  const names = () => figuresIn(view(made, 'specify', 'c2').shown.querySelector('.cycle-figures')).map(([, name]) => name);
+  Object.assign(cycle, { paused: 0, revisions: 0 });
+  assert.deepEqual(names(), ['At work', 'Waiting on you', 'Tokens']);
+  Object.assign(cycle, { paused: 60, revisions: 1 });
+  assert.deepEqual(names(), ['At work', 'Waiting on you', 'Paused', 'Revisions', 'Tokens']);
+});
+
+test("the record of an Assembly's only cycle shows no figures, which its head gives", () => {
+  const made = delivered();
+  const { assembly } = made;
+  assembly.cycles = [{ ...assembly.cycles[0], end: undefined }];
+  Object.assign(assembly, { state: 'at work', station: 'order', pauses: [] });
+  const { shown } = view(made, 'order', 'c1');
+  assert.ok(!shown.querySelector('.cycle-figures, .cycle-head'));
+  assert.equal(figuresIn(headOf(made))[0][1], 'At work');
+});
+
+test("the Assembly's head gives the sums of its cycles' times and revisions, and its tokens as one number", () => {
+  const made = delivered();
+  made.assembly.cycles = made.assembly.cycles.slice(0, 3);
+  for (const [index, cycle] of made.assembly.cycles.entries()) Object.assign(cycle, { atWork: 60 * (index + 1), waiting: 120, paused: 60 * index, revisions: index });
+  assert.deepEqual(figuresIn(headOf(made)), [
+    ['6 min', 'At work'],
+    ['6 min', 'Waiting on you'],
+    ['3 min', 'Paused'],
+    ['3', 'Revisions'],
+    ['57k', 'Tokens', '9.0k input', '40k cache read', '3.0k cache write', '4.5k output'],
+  ]);
+  made.log.tokenSums = { counted: false };
+  assert.ok(!headOf(made).querySelector('.assembly-tokens'), 'none counted, none shown');
+});
+
+test("picking the tokens in the Assembly's head opens its costs at no cycle", () => {
+  const opened = [];
+  headOf(delivered(), { onCosts: (...at) => opened.push(at) }).querySelector('.assembly-tokens').click();
+  assert.deepEqual(opened, [[]]);
 });
 
 test('a cycle that ended by a return names the station it went to, who sent it back and why', () => {
@@ -299,7 +428,7 @@ test("a cycle that a return started names the station it was sent back from and 
   assert.equal(returnFold(view(made, 'specify', 'c4').shown)?.querySelector('.return-reason').textContent, 'The spec misses the import.');
   const opened = view(made, 'specify', 'c2').shown;
   assert.equal(returnFold(opened), null, 'a cycle its gate started shows no return');
-  assert.match(opened.querySelector('.cycle-facts').textContent, /^Started by Ada Reader, /);
+  assert.match(opened.querySelector('.cycle-facts').textContent, /^Ended as /);
 });
 
 test('each pause of a cycle shows who or what paused it, when and why, and when it resumed, in which session, on which host and model', () => {
@@ -326,23 +455,33 @@ test('each commit of a cycle shows its hash, subject, author, time and the lines
   assert.equal(commit.querySelector('del').textContent, '−3');
 });
 
-test("a cycle's tokens give the four counts in all and lead to the Assembly's costs opened at that cycle", () => {
+test("picking a cycle's tokens opens the Assembly's costs at that cycle", () => {
   const made = delivered();
   const { shown, asked } = view(made, 'build', 'c5');
-  const tokens = shown.querySelector('.cycle-tokens');
-  assert.match(tokens.textContent, /^Tokens: 1\.0k input, 4\.0k cache read, 300 cache write, 500 output · See the costs$/);
-  tokens.querySelector('.costs-link').click();
+  shown.querySelector('.cycle-tokens').click();
   assert.deepEqual(asked.costs, ['c5']);
   made.log.tokenSums.cycles = [];
-  assert.match(view(made, 'build', 'c5').shown.querySelector('.cycle-tokens').textContent, /^Tokens: no tokens counted yet/);
+  assert.ok(!view(made, 'build', 'c5').shown.querySelector('.cycle-tokens'), 'none counted, none shown');
 });
 
 test('the study counts the reads of code and of the specification, and lists each subagent run and each note', () => {
   const made = delivered();
   const study = view(made, 'specify', 'c2').shown.querySelector('.study');
   assert.equal(study.querySelector('.study-reads').textContent, '5 reads of code · 5 reads of the spec');
-  assert.match(study.querySelector('.study-runs li').textContent, /^Explore subagent a1 in Claude Code, /);
-  assert.deepEqual([...study.querySelectorAll('.study-notes li summary')].map((note) => note.textContent), ['The import format matters']);
+  const rows = () => [...view(made, 'specify', 'c2').shown.querySelectorAll('.study-rows > li')].map((row) => row.querySelector('strong, summary').textContent);
+  assert.deepEqual(rows(), ['Explore', 'The import format matters'], 'in the order they began');
+  made.blocks.why.version.act.at = T('10:35');
+  assert.deepEqual(rows(), ['The import format matters', 'Explore']);
+  for (const stage of made.log.consultationSums.stages) stage.counts.codeReads = 0;
+  assert.equal(view(made, 'specify', 'c2').shown.querySelector('.study-reads').textContent, '5 reads of the spec', 'no count of zero');
+});
+
+test('a study with no reads, no subagent run and no note is left out', () => {
+  const made = delivered();
+  made.log.activity = [];
+  made.log.consultationSums = { stages: [] };
+  for (const stage of Object.values(made.stages)) stage.blocks = stage.blocks.filter((block) => block.kind !== 'note');
+  assert.ok(!view(made, 'specify', 'c2').shown.querySelector('.study'));
 });
 
 test('the station’s blocks stand in one column across the record, with no list of stages, each stage after its title, status and owner where the record holds more than one', () => {
@@ -370,28 +509,32 @@ test('the study follows the station’s blocks, headed by its name in small mono
   assert.match(css, /\.study-label \{ font-family: var\(--mono\); font-size: 11px;[^}]*text-transform: uppercase;/);
 });
 
-test('each subagent run of the study gives its type, its agent, its host and when it started, and at its right how long it ran, or that it runs still', () => {
+test('each subagent run of the study gives its type and at its right how long it ran, or a spinner while it runs, with its agent, its host and when it started on hover', () => {
   const made = delivered();
-  const run = () => view(made, 'specify', 'c2').shown.querySelector('.study-runs .study-run');
+  const run = () => view(made, 'specify', 'c2').shown.querySelector('.study-rows > .study-run');
   const row = run();
   assert.ok(row.querySelector(':scope > .icon--search'), 'after a magnifier');
   assert.equal(row.querySelector('.run-what strong').textContent, 'Explore');
-  assert.equal(row.querySelector('.run-what code').textContent, 'a1');
-  assert.match(row.querySelector('.run-what').textContent, /^Explore subagent a1 in Claude Code, /);
-  assert.equal(row.querySelector('.run-what time').getAttribute('datetime'), T('10:36'));
+  assert.match(row.querySelector('.run-what').title, /^Subagent a1 in Claude Code, started .*\d/);
+  assert.ok(row.querySelector('.run-what .sr-only').textContent.includes(row.querySelector('.run-what').title), 'and to a reader');
   assert.equal(row.querySelector('.run-what + .run-length').textContent, '3 min');
   delete made.log.activity[0].subagents[0].ended;
-  assert.equal(run().querySelector('.run-length').textContent, 'Runs still');
+  const still = () => [run().querySelector('.run-length').title, run().querySelector('.run-length').classList.contains('is-turning'), Boolean(run().querySelector('.run-length > .icon--working'))];
+  assert.deepEqual(still(), ['Runs still', true, true]);
+  made.log.activity[0].stopped = true;
+  assert.deepEqual(still(), ['No end recorded', false, true], 'its session stopped');
+  assert.match(css, /\.study-rows > li \{[^}]*grid-template-columns: var\(--record-edge\) minmax\(0, 1fr\) auto;/, 'on one line');
 });
 
 test('each note of the study is folded to its title until the person opens it, and opened shows its Markdown, its tone and who wrote it, its version and when', () => {
   const made = delivered();
   made.blocks.why.version.body.tone = 'warning';
-  const note = view(made, 'specify', 'c2').shown.querySelector(`.study-notes li > .icon--pencil + details.note-fold#block-${made.blocks.why.id}`);
+  const note = view(made, 'specify', 'c2').shown.querySelector(`.study-rows > li > .icon--pencil + details.note-fold#block-${made.blocks.why.id}`);
   assert.ok(note, 'after a pencil');
   assert.equal(note.open, false);
   assert.equal(note.querySelector('summary .note-title').textContent, 'The import format matters');
   assert.equal(note.querySelector('summary .tone-word').textContent, 'warning');
+  assert.match(css, /\.note-fold:not\(\[open\]\) > summary \.tone-word \{ display: none; \}/, 'its tone only once opened');
   assert.equal(note.querySelector('.note-body .prose').textContent, 'Readers move shelves.');
   const meta = note.querySelector('.note-body .block-meta');
   assert.match(meta.textContent, /version 1/);
@@ -410,11 +553,30 @@ test('the record shows only the blocks of its station written or decided in the 
   const made = delivered();
   const keys = (shown) => [...shown.querySelectorAll('.station-record .yard-log [data-key]')].map((card) => card.dataset.key);
   const second = keys(view(made, 'specify', 'c4').shown);
-  assert.ok(second.includes(made.blocks.view.key));
+  assert.ok(!second.includes(made.blocks.view.key), 'the view the spec diff shows above');
   assert.ok(!second.includes(made.blocks.spec.key), 'the spec diff is decided above the record');
   assert.ok(!second.includes(made.blocks.storage.key), 'the question of the first cycle');
   const first = keys(view(made, 'specify', 'c2').shown);
   assert.ok(first.includes(made.blocks.storage.key));
+});
+
+test('a view of the specification’s change stands in the record only until the spec diff shows it', () => {
+  const made = delivered();
+  const held = () => Boolean(view(made, 'specify', 'c4').shown.querySelector(`.station-column [data-key="${made.blocks.view.key}"]`));
+  assert.equal(held(), false);
+  delete made.assembly.specDiff;
+  assert.equal(held(), true, 'not sent yet');
+});
+
+test('what was written in spec mode stands in the record as any other block, with no band', () => {
+  const made = delivered();
+  const { format } = made.blocks;
+  const by = format.version.act.by;
+  const spec = [{ started: T('10:30'), ended: T('11:00') }];
+  made.log.activity = [{ ...made.log.activity[0], session: by.session, host: by.host, spec }];
+  const { shown } = view(made, 'specify', 'c2');
+  assert.ok(shown.querySelector(`.station-column .blocks > [data-key="${format.key}"]`));
+  assert.ok(!shown.querySelector('.mode-band'));
 });
 
 test("the record of a station not reached says so, and shows the blocks already written in the station's stages", () => {
@@ -441,12 +603,60 @@ test("a station's first cycle shows the blocks written in the station's stages b
   assert.ok(!held(view(made, 'ship', 'c10').shown, pushing));
 });
 
-test('each question shows where it was asked, the roles it lists, who answered it and when, and the decision it became', () => {
+test('an answered question is the decision it became, after its title who decided it and when, and a fold headed by its prompt and its answer with the rest', () => {
   const made = delivered();
   const card = view(made, 'specify', 'c2').shown.querySelector(`article[data-key="${made.blocks.storage.key}"]`);
-  const marks = card.querySelector(':scope > .assembly-marks');
-  assert.match(marks.textContent, /^Asked at Specify, Specify; for architect; answered by Ada Reader, .*; became the decision Keep the shelf locally$/);
-  assert.equal(marks.querySelector('time').getAttribute('datetime'), T('10:40'));
+  assert.deepEqual([...card.children].map((part) => part.classList[0]), ['decision-line', 'fold'], 'and nothing more in view');
+  assert.deepEqual([...card.firstElementChild.children].map((part) => part.classList[0]).slice(0, 3), ['decision-number', 'title-row', 'consequence']);
+  assert.deepEqual([...card.querySelector('.title-row').children].map((part) => part.className), ['decision-title', 'settled-by']);
+  assert.equal(card.querySelector('.decision-title').textContent, 'Keep the shelf locally');
+  const line = card.querySelector('.settled-by');
+  const { prompt } = made.blocks.storage.version.body;
+  assert.equal(line.querySelector('.who').textContent, 'Ada Reader');
+  assert.equal(line.querySelector('.byline').title, 'Decided by Ada Reader');
+  assert.ok(line.querySelector('.byline > .icon--person'));
+  assert.equal(line.lastElementChild.getAttribute('datetime'), T('10:40'));
+  assert.match(line.lastElementChild.title, /^Answered by Ada Reader (on the page|in the terminal)$/, 'the channel is given on hover');
+  const fold = card.querySelector(':scope > .fold');
+  assert.equal(fold.querySelector('summary > .answer-prompt').textContent, prompt);
+  assert.ok(fold.querySelector('summary > .answer-text > .icon--check'));
+  assert.equal(fold.querySelector('summary > .answer-text').textContent, 'Answer: Locally');
+  assert.equal(fold.open, false);
+  assert.deepEqual([...fold.querySelectorAll('.option-label')].map((label) => label.textContent), made.blocks.storage.version.body.options.map((option) => option.label), 'its options');
+  assert.equal(fold.querySelector('.assembly-marks').textContent, 'Asked at Specify; for architect');
+  assert.ok(fold.querySelector('.block-meta'), 'who wrote it');
+});
+
+test('an answered question that became no decision is titled by its prompt, which its fold does not repeat', () => {
+  const made = delivered();
+  for (const stage of Object.values(made.stages)) stage.blocks = stage.blocks.filter((block) => block.version.body.question !== made.blocks.storage.key);
+  const card = view(made, 'specify', 'c2').shown.querySelector(`article[data-key="${made.blocks.storage.key}"]`);
+  assert.equal(card.querySelector('.title-row > .prompt').textContent, made.blocks.storage.version.body.prompt);
+  assert.ok(!card.querySelector('.answer-prompt, .replaced'));
+  assert.equal(card.querySelector('.settled-by > .byline').title, 'Answered by Ada Reader');
+  assert.equal(card.querySelector('.fold > summary').textContent, 'Answer: Locally');
+});
+
+test('an answered question whose decision was written again for another question is titled by the decision it had, and leads to the one that replaced it', () => {
+  const made = delivered();
+  const { local, storage, asked } = made.blocks;
+  const [first] = local.versions;
+  const next = { ...first, key: 'v-replaced', number: 2, body: { ...first.body, title: 'Keep the shelf on a server', question: asked.key } };
+  Object.assign(local, { version: next, versions: [first, next], number: 1 });
+  const drawn = view(made, 'specify', 'c2');
+  const card = drawn.shown.querySelector(`article[data-key="${storage.key}"]`);
+  const title = card.querySelector('.title-row > .replaced');
+  assert.equal(title.querySelector('.decision-title').textContent, 'Keep the shelf locally');
+  assert.equal(card.querySelector('.answer-prompt').textContent, storage.version.body.prompt);
+  const lead = title.querySelector('button');
+  assert.deepEqual([lead.textContent, lead.title], ['Replaced by D1', 'Replaced by D1: Keep the shelf on a server']);
+  assert.ok(lead.querySelector('.icon--replaced + .sr-only'), 'by an icon that keeps its words');
+  assert.match(css, /\.replaced \.decision-title \{[^}]*text-decoration: line-through;/, 'struck through');
+  lead.click();
+  assert.deepEqual(drawn.asked.blocks, [local.key]);
+  next.body.question = undefined;
+  const unnamed = view(made, 'specify', 'c2').shown.querySelector(`article[data-key="${storage.key}"]`);
+  assert.ok(!unnamed.querySelector('.replaced'), 'a decision that settles no other question replaced none');
 });
 
 test('an open question is answered where it is asked, with one control that sends every answer of its submission', async () => {
@@ -456,7 +666,7 @@ test('an open question is answered where it is asked, with one control that send
   const at = root();
   at.append(view(made, 'build', 'c5').shown);
   const card = at.querySelector(`article[data-key="${asked.key}"]`);
-  assert.match(card.querySelector(':scope > .assembly-marks').textContent, /not answered yet/);
+  assert.ok(!card.querySelector('.assembly-marks, .block-meta'), 'it asks, and says neither where it was asked nor who wrote it');
   assert.ok(card.querySelector(':scope > .question-card fieldset.question-form[data-here]'), 'answered where it is asked');
   const send = /** @type {HTMLButtonElement} */ (at.querySelector(`article[data-key="${asked.key}"] + .send-block .send-row > button.primary`));
   assert.equal(send.disabled, true);
@@ -495,7 +705,7 @@ test('each open question that waits on the person is answered in the station’s
   const forms = [...column.querySelectorAll('article.block--question.is-answered-here')];
   assert.deepEqual(forms.map((each) => each.dataset.key), [asked.key, other.key]);
   const panel = submissionPanel(made.log.submissions[0].open[0], [asked, other], { tree: '', branch: '', refresh() {}, notify() {} });
-  const shape = (/** @type {Element} */ form) => [...form.querySelectorAll('.question-head > *, .option-card, .own-words > *')].map((each) => each.className);
+  const shape = (/** @type {Element} */ form) => [...form.querySelectorAll('.question-head > *, .option-card, .own-words')].map((each) => each.className);
   assert.deepEqual(shape(forms[0].querySelector('.question-card')), shape(panel.querySelector('.question-card')), 'the form the panel gives it');
   const rows = [...column.querySelectorAll('.send-block')];
   assert.equal(rows.length, 1, 'one control for the submission');
@@ -543,27 +753,55 @@ test('what the person chooses or types in the station’s record or in the panel
   assert.equal(/** @type {HTMLInputElement} */ (panel.querySelector(`#answer-${asked.id}-0`)).checked, true, 'chosen in the record, shown in the panel');
   assert.equal(panel.querySelector('.question-state').textContent, 'Chosen');
   assert.equal(panel.querySelector('.send-count').textContent, '1 of 1 answered · You can also answer in the chat.');
-  /** @type {HTMLElement} */ (panel.querySelector('.own-words-open')).click();
   const words = /** @type {HTMLTextAreaElement} */ (panel.querySelector(`#words-${asked.id}`));
   words.value = 'Only for imports';
   words.dispatchEvent(new Event('input', { bubbles: true }));
   assert.equal(/** @type {HTMLTextAreaElement} */ (record.querySelector(`#here-words-${asked.id}`)).value, 'Only for imports', 'typed in the panel, shown in the record');
-  assert.equal(/** @type {HTMLElement} */ (record.querySelector('.own-words-field')).hidden, false);
+  assert.ok(record.querySelector(`#here-words-${asked.id}`).classList.contains('is-chosen'));
   assert.equal(/** @type {HTMLInputElement} */ (record.querySelector(`#here-answer-${asked.id}-0`)).checked, false, 'own words take the place of the option chosen');
 });
 
-test('each decision shows who took it, the person or the agent with its model, and the spec nodes it bears on by their labels', () => {
+test('a decision lists the spec nodes it bears on, a row for each after its label or a slot that holds its kind’s prefix, and names who took it where another gave the answer it is drawn with', () => {
   const made = delivered();
+  const { local, format } = made.blocks;
   const shown = view(made, 'specify', 'c2').shown;
   // A decision that settles a question is drawn in the question's card.
-  const local = shown.querySelector(`.decision-line[data-key="${made.blocks.local.key}"] .assembly-marks`);
-  assert.equal(local.querySelector('.taken-by').textContent, 'Taken by Ada Reader');
-  assert.equal(local.querySelector('.bears-on .label').textContent, 'F-9');
-  assert.match(local.querySelector('.bears-on').textContent, /^Bears on F-9 Keep a shelf$/);
-  const format = shown.querySelector(`article[data-key="${made.blocks.format.key}"] .assembly-marks`);
-  assert.equal(format.querySelector('.taken-by').textContent, 'Taken by the Plan subagent in Claude Code on claude-opus-5-5');
-  assert.match(format.querySelector('.bears-on').textContent, /An import keeps empty shelves\./);
-  assert.ok(!format.querySelector('.bears-on .label'), 'a node with no label yet');
+  const marks = shown.querySelector(`.decision-line[data-key="${local.key}"] .assembly-marks`);
+  const rows = (at) => [...at.querySelectorAll('ul.bears-on[aria-label="Bears on"] > li')].map((row) => [row.querySelector('.label').textContent, row.textContent.trim()]);
+  assert.deepEqual(rows(marks), [['F-9', 'F-9 Keep a shelf']]);
+  local.version.body.takenBy = { name: 'Grace Writer' };
+  const other = view(made, 'specify', 'c2').shown.querySelector(`.decision-line[data-key="${local.key}"] .settled-by`);
+  assert.equal(other.querySelector('.who').textContent, 'Grace Writer', 'another than who answered');
+  assert.match(other.querySelector('time').title, /^Answered by Ada Reader /);
+  const unlabeled = shown.querySelector(`article[data-key="${format.key}"] .bears-on > li .label`);
+  assert.ok(unlabeled.classList.contains('label--ac'), 'the square of its kind');
+  assert.equal(unlabeled.querySelector('.label-slot[aria-hidden="true"]').textContent, 'AC');
+  assert.equal(unlabeled.querySelector('.sr-only').textContent, 'Criterion, no label yet');
+  assert.equal(unlabeled.parentElement.textContent.replace(unlabeled.textContent, '').trim(), 'An import keeps empty shelves.');
+  assert.ok(!marks.querySelector('.label-slot'), 'a label takes the place of its slot');
+});
+
+test('a decision that settles no question is drawn as one that does, who decided it and when after its title, with the rest on hover', () => {
+  const made = delivered();
+  const { format } = made.blocks;
+  const card = () => view(made, 'specify', 'c2').shown.querySelector(`article[data-key="${format.key}"]`);
+  assert.deepEqual([...card().children].map((part) => part.classList[0]), ['decision-line']);
+  assert.ok(card().classList.contains('is-settled'));
+  const by = card().querySelector('.title-row > .settled-by > .byline');
+  assert.ok(by.querySelector(':scope > .icon--agent'));
+  assert.equal(by.querySelector('.who').textContent, 'Plan');
+  assert.equal(by.title, 'Decided by the Plan subagent in Claude Code on claude-opus-5-5');
+  assert.equal(by.querySelector('.sr-only').textContent, by.title, 'and to a reader');
+  const time = card().querySelector('.settled-by > time');
+  assert.equal(time.getAttribute('datetime'), format.version.act.at);
+  assert.match(time.title, /^Version 1, written by /);
+  format.version.body.takenBy = { host: 'claude-code', model: 'claude-opus-5-5' };
+  assert.deepEqual([card().querySelector('.who').textContent, card().querySelector('.byline').title], ['agent', 'Decided by the main agent in Claude Code on claude-opus-5-5']);
+  format.version.body.takenBy = { name: 'Grace Writer' };
+  assert.ok(card().querySelector('.byline > .icon--person'), 'a person, where one took it');
+  format.versions = [format.version, { ...format.version, key: 'v-again', number: 2 }];
+  format.version = format.versions[1];
+  assert.equal(card().querySelector(':scope > .versions > summary').textContent, '1 earlier version');
 });
 
 test('each version of a block sent for approval shows who approved or rejected it, when, and a rejection’s reason', () => {
@@ -580,7 +818,7 @@ test('each version of a block sent for approval shows who approved or rejected i
 test("Build's record works from the pinned spec diff and shows its plan, and its tasks how many are done of the plan's", () => {
   const made = delivered();
   const build = view(made, 'build', 'c5').shown.querySelector('.build-record');
-  assert.equal(build.querySelector('.works-from').textContent, 'Works from the spec diff pinned at the state root f00dfeed0123 and the commit c0ffee0123.');
+  assert.equal(build.querySelector('.works-from').textContent, 'Works from the specification pinned at the state root f00dfeed0123 and the commit c0ffee0123.');
   const plan = build.querySelector('.task-list > .build-plan');
   assert.equal(plan, build.querySelector('.task-list').firstElementChild, 'the plan heads the list');
   assert.match(plan.querySelector('summary').textContent, /^The planAda ReaderApproved/);
@@ -606,7 +844,7 @@ test('each task shows its state, the agent that worked on it, the spec nodes it 
   assert.equal(rows[0].querySelector('.row-meta').textContent, '15 min', 'how long it was worked on');
   assert.equal(rows[0].querySelector('.task-agent').textContent, 'main agent');
   assert.equal(rows[0].querySelector('.task-agent').title, 'claude-code / s1 / main', 'its whole identity on hover');
-  assert.deepEqual([...rows[0].querySelectorAll('.task-nodes > li > .node-link')].map((node) => node.textContent.trim()), ['F-9 Keep a shelf', 'An import keeps empty shelves.']);
+  assert.deepEqual([...rows[0].querySelectorAll('.task-nodes > li > .node-link')].map((node) => node.textContent.trim()), ['F-9 Keep a shelf', 'ACCriterion, no label yet An import keeps empty shelves.']);
   assert.equal(rows[0].querySelector('.task-commit').textContent, 'commit 1111111111');
   assert.equal(rows[0].querySelector('.task-tokens').textContent, '1.2k input, 5.0k cache read, 400 cache write, 600 output');
   assert.ok(!view(made, 'build', 'c5').shown.querySelector('.station-column article[data-kind="task"]'), 'each task is drawn once, in the list');
@@ -802,7 +1040,7 @@ test('the shipping shows the commit pushed, the pull request, the merge with its
   assert.match(pull.textContent, /^Pull request #12 merged, the commit pushed 3333333333, recorded /);
   assert.equal(pull.querySelector('a').getAttribute('href'), 'https://forge.example/shelf/pull/12');
   assert.match(shipping.querySelector('.merge').textContent, /^Merged as 4444444444, .*; the agent learned of it from the forge\.$/);
-  assert.equal(shipping.querySelector('.publish p').textContent, 'Published, labeled A-1, binding 2 nodes of its spec diff.');
+  assert.equal(shipping.querySelector('.publish p').textContent, 'Published, labeled A-1, binding 2 nodes of its specification.');
   assert.deepEqual([...shipping.querySelectorAll('.labeled-nodes .label')].map((label) => label.textContent), ['F-9', 'AC-40']);
 });
 

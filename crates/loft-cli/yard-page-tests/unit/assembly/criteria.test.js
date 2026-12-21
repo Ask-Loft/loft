@@ -6,7 +6,7 @@ import { forget } from '../dom.js';
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 
-import * as kept from '../../../yard-page/kept.js';
+import * as kept from '../../../yard-page/drawing/kept.js';
 import * as prefs from '../../../yard-page/prefs.js';
 import { NODES, T, delivered, view } from './delivered.js';
 import { open } from '../fixtures.js';
@@ -77,6 +77,16 @@ test('a task that serves a Feature builds each criterion under it that the list 
   assert.ok(!rowOf(list, SECOND), 'the criteria of a Feature served are listed where the spec diff changes them');
 });
 
+test('each node of the list with no label yet stands after the slot for one, its kind’s prefix: a Feature, a Requirement and a criterion', () => {
+  const made = building({ store: ['active', [NODES.feature]] });
+  made.assembly.nodes = [NODES.feature, NODES.requirement, NODES.criterion].map((node) => ({ ...node, label: null }));
+  const slots = [...listOf(adding(made, NODES.criterion)).querySelectorAll('.label-slot')];
+  assert.deepEqual(slots.map((slot) => slot.textContent), ['F', 'RQ', 'AC']);
+  const words = listOf(adding(building({ store: ['dropped', []] }), NODES.criterion)).querySelector('.criterion-words');
+  assert.deepEqual([...words.children].map((part) => part.textContent.trim()), ['ACCriterion, no label yet new An import keeps empty shelves.'], 'on the line of its name');
+  assert.ok(![...listOf(building({ store: ['active', [SECOND]] })).querySelectorAll('.criteria-group-name')].some((name) => name.querySelector('.label-slot')), 'a Feature with a label has none');
+});
+
 test('each task is listed once, at the node it serves', () => {
   const list = listOf(building({ store: ['done', [NODES.feature]], importing: ['done', [NODES.requirement]], sync: ['done', [NODES.criterion]] }));
   assert.deepEqual([NODES.feature, NODES.requirement, NODES.criterion, SECOND].map((node) => listedAt(list, node)), [['Store the shelf'], ['Import a shelf'], ['Sync shelves'], []]);
@@ -90,6 +100,24 @@ test('a criterion reads as built once each task that builds it is done, as in wo
     ['Built', 'In work', 'In work', 'Planned'],
   );
   assert.equal(standing(listOf(adding(building({ store: ['done', [NODES.criterion]] }), NODES.criterion, ELSEWHERE)), ELSEWHERE), 'No task yet');
+});
+
+test('how far a criterion is stands as an icon of its own, its word given on hover and to a reader', () => {
+  const state = (list, node) => rowOf(list, node).querySelector('.criterion-state');
+  const proven = building({ store: ['done', [NODES.criterion]] });
+  proven.assembly.qa.proof.criteria = [{ key: NODES.criterion.key, passes: true }];
+  const shown = [
+    state(listOf(proven), NODES.criterion),
+    state(listOf(building({ store: ['done', [NODES.criterion]] })), NODES.criterion),
+    state(listOf(building({ store: ['active', [NODES.criterion]] })), NODES.criterion),
+    state(listOf(building({ store: ['open', [NODES.criterion]] })), NODES.criterion),
+    state(listOf(adding(building({ store: ['done', [NODES.criterion]] }), NODES.criterion, ELSEWHERE)), ELSEWHERE),
+  ];
+  assert.deepEqual(shown.map((each) => each.title), ['Proven', 'Built', 'In work', 'Planned', 'No task yet']);
+  assert.ok(shown.every((each) => each.querySelector('.sr-only').textContent === each.title));
+  const icons = shown.map((each) => each.querySelector('.icon').getAttribute('class'));
+  assert.equal(new Set(icons).size, 5, 'none shares its icon with another');
+  assert.equal(icons[4], 'icon icon--untasked');
 });
 
 test('a dropped task builds nothing', () => {
@@ -107,10 +135,9 @@ test("a criterion QA's proof shows with a passing test reads as proven", () => {
   assert.deepEqual([standing(list, NODES.criterion), standing(list, SECOND)], ['Proven', 'Built']);
 });
 
-test("the spec diff's opening and the list's head give how many of the criteria listed are built", () => {
+test("the list's head gives how many of the criteria listed are built", () => {
   const made = building({ store: ['done', [NODES.criterion]], importing: ['open', [SECOND]] });
   const card = view(made, 'build', 'c5').shown.querySelector('.document.spec-diff');
-  assert.equal(card.querySelector('.document-body > .criteria-tally').textContent, '1 of 2 criteria built');
   assert.equal(card.querySelector('.criteria-list > header .criteria-count').textContent, '1 of 2 criteria built');
   const bar = card.querySelector('.criteria-list > .segments');
   assert.deepEqual([...bar.children].map((segment) => segment.className), ['segment segment--built', 'segment segment--planned']);
@@ -128,15 +155,15 @@ test('each task of the list shows its title and its state, and once done the com
 test("the plan shows how many of the spec diff's criteria its tasks build", () => {
   const made = adding(building({ store: ['open', [NODES.criterion]] }), NODES.criterion, ELSEWHERE);
   const plan = (made) => view(made, 'build', 'c5').shown.querySelector('.build-plan .plan-covers')?.textContent;
-  assert.equal(plan(made), 'Its tasks build 1 of the 2 criteria the spec diff adds or changes.');
+  assert.equal(plan(made), 'Its tasks build 1 of the 2 criteria the specification adds or changes.');
   delete made.blocks.plan.outcome;
   made.blocks.plan.responses = [];
   made.log.submissions = [open([made.blocks.plan], T('11:58'))];
-  assert.equal(plan(made), 'Its tasks build 1 of the 2 criteria the spec diff adds or changes.', 'while it waits as well');
+  assert.equal(plan(made), 'Its tasks build 1 of the 2 criteria the specification adds or changes.', 'while it waits as well');
   assert.equal(plan(building({ store: ['open', [NODES.criterion]] })), undefined, 'a spec diff that changes no criterion has none to count');
 });
 
-test('a spec node a task or a decision names leads to its row of the spec diff, shown whole with the row marked and its Feature unfolded', () => {
+test('a spec node a task or a decision names leads to its row of the spec diff, shown whole with its Feature unfolded', () => {
   const made = building({ store: ['active', [NODES.criterion]], importing: ['active', [ELSEWHERE]] });
   const first = view(made, 'build', 'c5');
   const row = first.shown.querySelector(`#block-${made.blocks.store.id}`);
@@ -147,7 +174,7 @@ test('a spec node a task or a decision names leads to its row of the spec diff, 
   const picked = { node: NODES.criterion.key, arriving: true };
   const card = view(made, 'build', 'c5', picked).shown.querySelector('.document.spec-diff');
   assert.ok(card.classList.contains('is-whole'));
-  assert.deepEqual([...card.querySelectorAll('.is-marked')].map((each) => each.id), [`node-${NODES.criterion.key}`]);
+  assert.ok(card.querySelector(`.criteria-group[open] [id="node-${NODES.criterion.key}"]`));
   assert.deepEqual([...card.querySelectorAll('.criteria-group')].map((fold) => [fold.querySelector('.criteria-group-name').textContent.trim(), fold.open]), [['F-9 Keep a shelf', true], ['F-10 Share a list', false]]);
 
   const specify = view(made, 'specify', 'c2');
@@ -180,7 +207,7 @@ test('a node the list does not hold is named with nothing to pick, as each is be
   const made = building({ store: ['active', [NODES.criterion]] });
   made.blocks.format.version.body.bearsOn = [ELSEWHERE.key];
   const bears = view(made, 'specify', 'c2').shown.querySelector(`#block-${made.blocks.format.id} .bears-on`);
-  assert.equal(bears.textContent, 'Bears on AC-50 A list is shared by a link.');
+  assert.equal(bears.textContent, 'AC-50 A list is shared by a link.');
   assert.ok(!bears.querySelector('.node-link'));
   delete made.blocks.spec.outcome;
   made.blocks.spec.responses = [];
@@ -220,12 +247,11 @@ test('each task of the list is picked by itself', () => {
   assert.deepEqual(leads(made, (list) => list.querySelectorAll('.task-link').forEach((task) => task.click())), ['store', 'importing', 'sync']);
 });
 
-test("a criterion among the spec diff's changes and in QA's proof leads to the tasks that build it", () => {
+test("a criterion of the list and one in QA's proof lead to the tasks that build it", () => {
   const made = adding(building({ store: ['done', [NODES.criterion]] }), NODES.criterion);
-  for (const version of made.blocks.view.versions) version.body.report.graph.diff =[{ key: NODES.criterion.key, kind: 'criterion', label: null, name: NODES.criterion.name, change: 'added', words: { after: NODES.criterion.name } }];
   made.assembly.qa.proof.criteria = [{ key: NODES.criterion.key, label: null, name: NODES.criterion.name, tests: [], passes: true }];
   const { shown, asked } = view(made, 'qa', 'c8');
-  shown.querySelector('.document.spec-diff .diff .task-link').click();
+  shown.querySelector('.document.spec-diff .criteria-list .task-link').click();
   shown.querySelector('.qa-proof .criterion-link').click();
   shown.querySelector('.qa-proof .task-link').click();
   assert.deepEqual(asked.tasks, Array(3).fill(made.blocks.store.key));
@@ -236,7 +262,7 @@ test('a task that serves a Requirement shows the criteria under it in a fold, ea
   const { shown, asked } = view(made, 'build', 'c5');
   const fold = shown.querySelector(`#block-${made.blocks.store.id} details.served-criteria`);
   assert.deepEqual([fold.open, fold.querySelector('summary').textContent], [false, '2 criteria']);
-  assert.deepEqual([...fold.querySelectorAll('li')].map((item) => item.textContent.trim()), ['An import keeps empty shelves.', 'AC-41 An import keeps the order of the books.']);
+  assert.deepEqual([...fold.querySelectorAll('li')].map((item) => item.textContent.trim()), ['ACCriterion, no label yet An import keeps empty shelves.', 'AC-41 An import keeps the order of the books.']);
   fold.querySelectorAll('.node-link')[1].click();
   assert.deepEqual(asked.nodes, [SECOND.key]);
   assert.ok(!shown.querySelector(`#block-${made.blocks.importing.id} details.served-criteria`), 'a criterion served has none under it');

@@ -10,7 +10,7 @@
 import { add, h, svg } from '../dom.js';
 import { count, tokens as amount } from '../format.js';
 import { subagentName } from '../agents.js';
-import * as kept from '../kept.js';
+import * as kept from '../drawing/kept.js';
 import { CLASSES, READS, order, reads, summary } from './consulted.js';
 
 /** @typedef {import('./consulted.js').Counts} Counts */

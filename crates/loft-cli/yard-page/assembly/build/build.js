@@ -11,10 +11,11 @@
 import { h, markdown } from '../../dom.js';
 import { assignee, length, ms, when, who, worker } from '../../format.js';
 import { actor } from '../../agents.js';
-import * as kept from '../../kept.js';
+import * as kept from '../../drawing/kept.js';
 import { gatedBlock, nodesOf, runsAtBuild, sentOf, standingOf, tasksOf, waitedOn } from '../records.js';
-import { dropReason, icon } from '../../activity/blocks.js';
-import { countWords } from '../cycle.js';
+import { dropReason } from '../../activity/blocks.js';
+import { icon } from '../../drawing/icons.js';
+import { countWords } from '../head/figures.js';
 import { decisionBar } from '../../activity/decision-bar.js';
 import { TASK_ICONS } from './criteria.js';
 import { taskSteps, tokensOf } from './steps.js';
@@ -288,8 +289,8 @@ export function buildRecord(log, assembly, waiting, links, where) {
       'p',
       { class: 'works-from' },
       diff?.pinned
-        ? ['Works from the spec diff pinned at the state root ', h('code', {}, String(diff.stateRoot).slice(0, 12)), diff.commit ? [' and the commit ', h('code', {}, String(diff.commit).slice(0, 10))] : null, '.']
-        : 'No spec diff is pinned yet.',
+        ? ['Works from the specification pinned at the state root ', h('code', {}, String(diff.stateRoot).slice(0, 12)), diff.commit ? [' and the commit ', h('code', {}, String(diff.commit).slice(0, 10))] : null, '.']
+        : 'No specification is pinned yet.',
     ),
     plan ? null : h('p', { class: 'empty' }, 'No plan is written yet.'),
     card ? planCard(log, plan, tasksOf(log).planned, links, where) : null,

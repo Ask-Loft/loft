@@ -1589,32 +1589,30 @@ test('same second submissions from different callers retain arrival order in the
   await expect(modal.locator(`#submission-${later}`)).toBeHidden({ timeout: LIVE });
 });
 
-test('typing selects the free form radio while a later named choice sends no retained text', async ({ page }) => {
+test('typing chooses the free form text while a later named choice sends no retained text', async ({ page }) => {
   const id = 'freeform-radio';
   const sent = write([{ id, kind: 'question', stage: 'shape', prompt: 'Which color?', header: 'Color', ownWords: true,
     options: [{ label: 'Red' }, { label: 'Blue' }] }], ['--send']);
   await page.goto(address());
   const panel = page.locator(`#submission-${sent.submission}`);
-  const own = panel.getByRole('radio', { name: 'In your own words', exact: true });
-  const text = panel.getByLabel('Your answer', { exact: true });
+  const text = panel.getByLabel('Answer in your own words', { exact: true });
   const send = panel.getByRole('button', { name: 'Send answers', exact: true });
   await panel.getByRole('radio', { name: 'Red', exact: true }).check();
-  await expect(text).toBeHidden();
-  await panel.getByRole('button', { name: 'Answer in your own words', exact: true }).click();
-  await expect(text).toBeFocused();
+  await text.click();
+  await expect(panel.getByRole('radio', { name: 'Red', exact: true })).toBeChecked();
   await text.fill('Teal');
-  await expect(own).toBeChecked();
+  await expect(text).toHaveClass(/is-chosen/);
   await expect(panel.getByRole('radio', { name: 'Red', exact: true })).not.toBeChecked();
   await text.fill('');
-  await expect(own).toBeChecked();
+  await expect(text).not.toHaveClass(/is-chosen/);
   await expect(send).toBeDisabled();
   await text.fill('Teal');
   await panel.getByRole('radio', { name: 'Blue', exact: true }).check();
-  await expect(own).not.toBeChecked();
+  await expect(text).not.toHaveClass(/is-chosen/);
   await expect(text).toHaveValue('Teal');
   await page.reload();
   await expect(panel.getByRole('radio', { name: 'Blue', exact: true })).toBeChecked();
-  await expect(own).not.toBeChecked();
+  await expect(text).not.toHaveClass(/is-chosen/);
   await expect(text).toHaveValue('Teal');
   const sending = page.waitForRequest(request => request.url().endsWith('/api/answer') && request.method() === 'POST');
   await send.click();
@@ -1625,7 +1623,7 @@ test('typing selects the free form radio while a later named choice sends no ret
   expect(recorded.words).toBeUndefined();
 });
 
-test('legacy text stays unselected until editing and explicit free form selection survives reload', async ({ page }) => {
+test('legacy text stays unchosen until editing, and free form text chosen survives a reload', async ({ page }) => {
   const id = 'freeform-legacy';
   const sent = write([{ id, kind: 'question', stage: 'shape', prompt: 'Which color?', header: 'Color', ownWords: true,
     options: [{ label: 'Red', recommended: true }, { label: 'Blue' }] }], ['--send']);
@@ -1636,48 +1634,48 @@ test('legacy text stays unselected until editing and explicit free form selectio
   }, { submission: sent.submission, block });
   await page.reload();
   const panel = page.locator(`#submission-${sent.submission}`);
-  const own = panel.getByRole('radio', { name: 'In your own words', exact: true });
-  const text = panel.getByLabel('Your answer', { exact: true });
+  const text = panel.getByLabel('Answer in your own words', { exact: true });
   const send = panel.getByRole('button', { name: 'Send answers', exact: true });
   await expect(text).toHaveValue('Legacy text');
-  await expect(own).not.toBeChecked();
+  await expect(text).not.toHaveClass(/is-chosen/);
   await expect(send).toBeDisabled();
   await text.fill('Green');
-  await expect(own).toBeChecked();
+  await expect(text).toHaveClass(/is-chosen/);
   await page.reload();
   await expect(text).toHaveValue('Green');
-  await expect(own).toBeChecked();
+  await expect(text).toHaveClass(/is-chosen/);
   const sending = page.waitForRequest(request => request.url().endsWith('/api/answer') && request.method() === 'POST');
   await send.click();
   expect((await sending).postDataJSON().answers).toEqual([{ block, labels: [], words: 'Green' }]);
   await expect(panel).toBeHidden({ timeout: LIVE });
 });
 
-test('free form checkboxes combine with named choices and keep selection independently of text', async ({ page }) => {
+test('free form text combines with named choices and is chosen while it holds text', async ({ page }) => {
   const id = 'freeform-multi';
   const sent = write([{ id, kind: 'question', stage: 'shape', prompt: 'Which colors?', header: 'Colors', ownWords: true, multiple: true,
     options: [{ label: 'Red' }, { label: 'Blue' }] }], ['--send']);
   const block = (await read()).stages.flatMap(s => s.blocks).find(b => b.id === id).key;
   await page.goto(address());
   const panel = page.locator(`#submission-${sent.submission}`);
-  const own = panel.getByRole('checkbox', { name: 'In your own words', exact: true });
-  const text = panel.getByLabel('Your answer', { exact: true });
+  const text = panel.getByLabel('Answer in your own words', { exact: true });
   const send = panel.getByRole('button', { name: 'Send answers', exact: true });
   await panel.getByRole('checkbox', { name: 'Red', exact: true }).check();
-  await panel.getByRole('button', { name: 'Answer in your own words', exact: true }).click();
   await text.fill('Teal');
-  await expect(own).toBeChecked();
+  await expect(text).toHaveClass(/is-chosen/);
   await panel.getByRole('checkbox', { name: 'Blue', exact: true }).check();
-  await own.uncheck();
+  await panel.locator('.clear-choice').click();
+  await panel.getByRole('checkbox', { name: 'Red', exact: true }).check();
+  await panel.getByRole('checkbox', { name: 'Blue', exact: true }).check();
   await page.reload();
-  await expect(own).not.toBeChecked();
+  await expect(text).not.toHaveClass(/is-chosen/);
   await expect(text).toHaveValue('Teal');
   await expect(panel.getByRole('checkbox', { name: 'Red', exact: true })).toBeChecked();
   await expect(panel.getByRole('checkbox', { name: 'Blue', exact: true })).toBeChecked();
-  await own.check();
+  await text.click();
+  await expect(text).toHaveClass(/is-chosen/);
   await text.fill('');
-  await expect(own).toBeChecked();
-  await expect(send).toBeDisabled();
+  await expect(text).not.toHaveClass(/is-chosen/);
+  await expect(send).toBeEnabled();
   await text.fill('Amber');
   const sending = page.waitForRequest(request => request.url().endsWith('/api/answer') && request.method() === 'POST');
   await send.click();

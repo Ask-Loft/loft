@@ -9,7 +9,7 @@
 
 import { h, markdown, svg } from '../dom.js';
 import { separator } from '../shell/separator.js';
-import * as kept from '../kept.js';
+import * as kept from '../drawing/kept.js';
 import * as prefs from '../prefs.js';
 import { count, length, ms, when, who } from '../format.js';
 import { actor } from '../agents.js';
@@ -55,8 +55,9 @@ export const LIST = { width: 360, least: 240, most: 640, step: 16 };
  *   order: 'newest' | 'oldest', modes: any[], guards?: import('./yard-log.js').GuardMark[], now: number,
  *   chosen?: { stage?: string, block?: string },
  *   onChoose?: (stage: string, block?: string) => void,
- *   consulted?: Map<string, import('./consulted.js').StageSums>,
+ *   consulted?: Map<string, import('./consulted.js').StageSums>, unbanded?: boolean,
  * }} TimelineContext
+ * `unbanded` draws no band around what was written in plan or spec mode, as in an Assembly's record.
  */
 
 /**
@@ -366,14 +367,16 @@ export function stageKicker(stage, context) {
 
 /**
  * The blocks of a stage, each drawn by `draw`, those written during one stretch of plan or spec
- * mode under a band, with the guards' marks; or that the stage holds none yet.
+ * mode under a band unless the context is `unbanded`, with the guards' marks; or that the stage
+ * holds none yet.
  * @param {any} stage
  * @param {TimelineContext} context
  * @param {(block: any) => any} [draw]
  */
 export function stageBlocks(stage, context, draw = (block) => card(block, context)) {
   // A stage whose only items are guard marks is drawn with them, not said to be empty.
-  const items = withGuards(grouped(shownBlocks(stage, context), context.modes, context.now), context.guards ?? [], stage.key, context.now);
+  const blocks = shownBlocks(stage, context);
+  const items = withGuards(context.unbanded ? blocks.map((block) => ({ block })) : grouped(blocks, context.modes, context.now), context.guards ?? [], stage.key, context.now);
   if (!items.length) return h('p', { class: 'empty' }, 'No block has been written in this stage yet.');
   return h(
     'div',

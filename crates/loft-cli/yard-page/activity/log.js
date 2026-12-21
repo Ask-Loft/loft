@@ -7,7 +7,7 @@
 
 import { add, h, svg } from '../dom.js';
 import { base, count, place, when } from '../format.js';
-import * as kept from '../kept.js';
+import * as kept from '../drawing/kept.js';
 import * as prefs from '../prefs.js';
 import {
   answerable,
@@ -33,7 +33,8 @@ import { waitingIn } from './waiting.js';
  *   place?: { repository: string, main: boolean },
  *   chosen?: { stage?: string, block?: string },
  *   onChoose?: (stage: string, block?: string) => void,
- *   marks?: import('./blocks.js').Marks, bannered?: boolean, begun?: boolean,
+ *   marks?: import('./blocks.js').Marks, replaced?: Map<string, import('./yard-log.js').Replaced>,
+ *   onBlock?: (key: string) => void, bannered?: boolean, begun?: boolean,
  *   isAssembly?: boolean }} LogContext
  * `bannered` says the Yard Log's banners stand above the view already, as above an Assembly's line.
  * `begun` says the draw of the page's folds is begun already, by a view that draws `log` as a part
@@ -119,8 +120,9 @@ export function logView(log, context) {
 /**
  * What the timeline of `log` draws its stages and blocks with: the blocks by their key, the
  * decisions of each question, those changed since the last visit and those that wait on the
- * person, how the person opens what waits, the marks of the view, the order of the stages, the
- * stretches of plan and spec mode and the guards' marks.
+ * person, how the person opens what waits, the marks of the view, the decisions it says were
+ * replaced and what leads to a block, the order of the stages, the stretches of plan and spec mode
+ * and the guards' marks.
  * @param {any} log
  * @param {LogContext} context
  * @returns {import('./timeline.js').TimelineContext}
@@ -140,6 +142,8 @@ export function timelineContext(log, context) {
     branch: log.yardLog?.branch,
     onAnswer: answering ? (block) => answering(block.key) : undefined,
     marks: context.marks,
+    replaced: context.replaced,
+    onBlock: context.onBlock,
     order: prefs.order(),
     modes: stretches(log),
     guards: guardMarks(log),

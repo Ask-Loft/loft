@@ -1,33 +1,25 @@
-// The head of a station's record: its cycle, when it started and ended and how, with the return
-// that started it, the station it came back from, who sent it back and the prompt for the stage,
-// the reason of each rejection the return records and each issue it names, or else its reason,
-// in a fold kept as the person leaves it; the
-// gate that ended it and who passed it, or the station a return sent it to, who sent it back and
-// why; its time at work, waiting on the person and paused; its revisions and its people; each
-// pause, who or what made it and why, and when it resumed, in which session, host and model; each
-// commit with the lines it added and removed; and its four counts of tokens, which lead to the
-// costs opened at the cycle.
+// The head of a station's record, of the cycle shown. Beside the station's title, once the Assembly
+// has had more than one cycle, stand when the cycle started and its figures, whose tokens lead to
+// the costs opened at it. Beneath it: the return that started it, the station it came back from,
+// who sent it back and the prompt for the stage, the reason of each rejection the return records
+// and each issue it names, or else its reason, in a fold kept as the person leaves it; the gate
+// that ended it and who passed it, or the station a return sent it to, who sent it back and why;
+// each pause, who or what made it and why, and when it resumed, in which session, host and model;
+// and each commit with the lines it added and removed.
 
 import { blocksByKey } from '../activity/yard-log.js';
 import { h } from '../dom.js';
-import { count, hostName, length, tokens as amount, when, who } from '../format.js';
+import { count, hostName, when, who } from '../format.js';
 import { actor } from '../agents.js';
-import * as kept from '../kept.js';
+import * as kept from '../drawing/kept.js';
 import { stationTitles } from './assembly.js';
+import { figuresOf, startFigure } from './head/figures.js';
 import { pausesIn } from './records.js';
 
 /**
  * @typedef {import('./assembly.js').Cycle} Cycle
  * @typedef {{ onCosts?: (cycle: string) => void }} CycleContext
  */
-
-/** The four counts, in order, with their words. */
-const COUNTS = [
-  ['input', 'input'],
-  ['cacheRead', 'cache read'],
-  ['cacheWrite', 'cache write'],
-  ['output', 'output'],
-];
 
 /**
  * The return that started `cycle`, where one did: the one that ended the cycle before it, sending
@@ -44,16 +36,21 @@ function returnStarting(assembly, cycle) {
 }
 
 /**
- * How the cycle started, in words: who started it and when, or the station a return sent it back
- * from, who sent it back and when.
+ * The station a return sent the cycle back from, who sent it back and when, in words.
  * @param {any} cycle
  * @param {any} back
  * @param {Map<string, string>} titles
  */
-function start(cycle, back, titles) {
-  const at = h('time', { datetime: cycle.started.at }, when(cycle.started.at));
-  if (!back) return ['Started by ', actor(cycle.started.by), ', ', at];
-  return ['Sent back from ', h('strong', {}, titles.get(back.from) ?? back.from), ' by ', actor(back.returned?.act.by ?? cycle.started.by), ', ', at];
+function sentBack(cycle, back, titles) {
+  return [
+    'Sent back from ',
+    h('strong', {}, titles.get(back.from) ?? back.from),
+    ' by ',
+    actor(back.returned?.act.by ?? cycle.started.by),
+    ', ',
+    h('time', { datetime: cycle.started.at }, when(cycle.started.at)),
+    '. ',
+  ];
 }
 
 /**
@@ -111,7 +108,7 @@ function returnReason(log, cycle, back) {
 }
 
 /**
- * How the cycle ended, in words: the gate that ended it and who passed it, the return that sent
+ * How the cycle, which has ended, ended, in words: the gate that ended it and who passed it, the return that sent
  * it back, the next station, the drop or the merge.
  * @param {any} cycle
  * @param {any} assembly
@@ -119,7 +116,6 @@ function returnReason(log, cycle, back) {
  */
 function ending(cycle, assembly, titles) {
   const end = cycle.end;
-  if (!end) return ['Under way'];
   const at = h('time', { datetime: end.act.at }, when(end.act.at));
   switch (end.how) {
     case 'gate':
@@ -136,23 +132,6 @@ function ending(cycle, assembly, titles) {
     default:
       return ['Ended with the merge, ', at];
   }
-}
-
-/**
- * The cycle's times, revisions and people, each where the read gives it.
- * @param {any} cycle
- */
-function figures(cycle) {
-  const seconds = (/** @type {number | undefined} */ value) => (value === undefined ? null : length(value * 1000));
-  const items = [
-    ['At work', seconds(cycle.atWork)],
-    ['Waiting on you', seconds(cycle.waiting)],
-    ['Paused', seconds(cycle.paused)],
-    ['Revisions', cycle.revisions === undefined ? null : String(cycle.revisions)],
-    ['People', cycle.people?.length ? cycle.people.map((/** @type {any} */ person) => person.name).join(', ') : null],
-  ].filter(([, value]) => value !== null);
-  if (!items.length) return null;
-  return h('dl', { class: 'cycle-figures' }, items.map(([name, value]) => h('div', { class: 'stat' }, h('dt', {}, name), h('dd', {}, value))));
 }
 
 /**
@@ -231,51 +210,42 @@ function commits(log, cycle) {
 }
 
 /**
- * The four counts of `sums` in words, each as the page server gave it and one it gave none of as
- * not reported; or that none were counted.
- * @param {any} sums
- */
-export function countWords(sums) {
-  if (!sums) return 'no tokens counted yet';
-  return COUNTS.map(([key, word]) => `${sums[key] === undefined ? 'not reported' : amount(sums[key])} ${word}`).join(', ');
-}
-
-/**
- * The cycle's four counts of tokens, as the page server summed them, and the way to the costs
- * opened at the cycle.
- * @param {any} log
- * @param {any} cycle
- * @param {CycleContext} context
- */
-function cycleTokens(log, cycle, context) {
-  const sums = (log.tokenSums?.cycles ?? []).find((/** @type {any} */ each) => each.cycle === cycle.key)?.tokens;
-  return h(
-    'p',
-    { class: 'cycle-tokens' },
-    'Tokens: ',
-    countWords(sums),
-    context.onCosts ? [' · ', h('button', { type: 'button', class: 'link costs-link', dataset: { cycle: cycle.key }, onclick: () => context.onCosts?.(cycle.key) }, 'See the costs')] : null,
-  );
-}
-
-/**
- * The head of the record of `cycle`, a cycle of the Assembly `assembly` whose Yard Log is `log`.
+ * When `cycle` started and its figures, beside the title of its station's record, its tokens
+ * leading to the costs opened at it. None for an Assembly's only cycle, whose figures its head
+ * gives.
  * @param {any} log
  * @param {any} assembly
  * @param {any} cycle
  * @param {CycleContext} context
  */
-export function cycleHead(log, assembly, cycle, context) {
+export function cycleFigures(log, assembly, cycle, context) {
+  if ((assembly.cycles ?? []).length < 2) return null;
+  const sums = (log.tokenSums?.cycles ?? []).find((/** @type {any} */ each) => each.cycle === cycle.key)?.tokens;
+  return h(
+    'div',
+    { class: 'cycle-figures figures', parts: true },
+    startFigure('cycle', cycle.started, when(cycle.started.at)),
+    figuresOf('cycle', cycle, sums, () => context.onCosts?.(cycle.key)),
+  );
+}
+
+/**
+ * The head of the record of `cycle`, a cycle of the Assembly `assembly` whose Yard Log is `log`:
+ * none where nothing sent it back, ended it, paused it or was committed in it.
+ * @param {any} log
+ * @param {any} assembly
+ * @param {any} cycle
+ */
+export function cycleHead(log, assembly, cycle) {
   const titles = stationTitles(assembly);
   const back = returnStarting(assembly, cycle);
-  return h(
-    'header',
-    { class: 'cycle-head', parts: true },
-    h('p', { class: 'cycle-facts' }, start(cycle, back, titles), '. ', ending(cycle, assembly, titles), '.'),
+  const parts = [
+    back || cycle.end
+      ? h('p', { class: 'cycle-facts' }, back ? sentBack(cycle, back, titles) : null, cycle.end ? ending(cycle, assembly, titles) : null, cycle.end ? '.' : null)
+      : null,
     returnReason(log, cycle, back),
-    figures(cycle),
     pauses(assembly, cycle),
     commits(log, cycle),
-    cycleTokens(log, cycle, context),
-  );
+  ].filter(Boolean);
+  return parts.length ? h('header', { class: 'cycle-head', parts: true }, parts) : null;
 }

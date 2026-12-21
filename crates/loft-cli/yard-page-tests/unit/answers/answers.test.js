@@ -49,14 +49,11 @@ test('a question that takes more than one option lets the person choose one or m
   assert.equal(panel.querySelectorAll('input[type=checkbox]:not([id$="-words"])').length, 3);
 });
 
-test('every question offers its own-words option with a text field after its named options', () => {
+test('every question offers a field for the person’s own words after its options', () => {
   const asked = question('shelf', ['Top', 'Bottom']);
   const panel = submissionPanel({ key: 's', state: 'open', blocks: [asked.key], sent: { at: '', revision: 1, by: {} } }, [asked], where);
-  assert.ok(panel.querySelector(`#words-${asked.id}`));
-  assert.equal(panel.querySelector(`#answer-${asked.id}-words`).type, 'radio');
-  const radios = [...panel.querySelectorAll('input[type=radio]')];
-  assert.equal(radios.length, 3);
-  assert.equal(radios.at(-1).id, `answer-${asked.id}-words`);
+  assert.ok(panel.querySelector(`.option-grid + #words-${asked.id}`));
+  assert.equal(panel.querySelectorAll('input[type=radio]').length, 2);
   const draft = say({}, asked, 'The window sill');
   assert.ok(readyToSend(draft, [asked]));
   assert.deepEqual(toSend(draft, [asked]), [{ block: asked.key, labels: [], words: 'The window sill' }]);

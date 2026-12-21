@@ -259,7 +259,7 @@ test('what was chosen or typed and not sent is shown again when the panel opens 
   modal.close('waiting');
   openWaiting();
   assert.equal(dialog().querySelector('input[value="Blue"]').checked, false);
-  assert.equal(dialog().querySelector(`#answer-${asked.id}-words`).checked, true);
+  assert.ok(dialog().querySelector(`#words-${asked.id}`).classList.contains('is-chosen'));
   assert.equal(dialog().querySelector(`#words-${asked.id}`).value, 'Or teal');
 });
 

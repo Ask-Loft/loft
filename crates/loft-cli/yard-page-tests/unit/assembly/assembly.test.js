@@ -14,7 +14,7 @@ import {
   controlsOf,
   stationsOf,
 } from '../../../yard-page/assembly/assembly.js';
-import { assemblyHead } from '../../../yard-page/assembly/head.js';
+import { assemblyHead } from '../../../yard-page/assembly/head/head.js';
 import { assemblyLine } from '../../../yard-page/assembly/line.js';
 import { assemblyView } from '../../../yard-page/assembly/record.js';
 import { listedAssembly } from '../../../yard-page/shell/listing.js';
@@ -260,6 +260,28 @@ test("the Assembly's own station reads as waiting on the person or paused, and a
   assert.equal(paused.querySelector('.line-station.is-current .station-state').textContent, 'paused');
 });
 
+test('a station at work is a spinner that turns only while an agent works, and one that waits on the person an icon of a person', () => {
+  const session = { session: 's1', stopped: false, turns: [{ started: 'a' }], subagents: [{ started: 'a', ended: 'b' }] };
+  const idle = { ...session, turns: [{ started: 'a', ended: 'b' }] };
+  const subagent = { ...session, subagents: [{ started: 'a' }] };
+  const drawn = (state, activity) => {
+    const assembly = sentBack({ state });
+    const view = assemblyView({ ...logOf(assembly), activity }, assembly, context());
+    const [tile, title] = ['.line-station.is-current .station-state', '.station-record-title .station-state'].map((at) => {
+      const each = view.querySelector(at);
+      return [[...each.querySelectorAll('.icon')].map((icon) => icon.getAttribute('class').split('--')[1]), each.classList.contains('is-turning'), each.title, each.querySelector('.sr-only').textContent];
+    });
+    assert.deepEqual(tile, title, 'the tile and the title alike');
+    return tile;
+  };
+  assert.deepEqual(drawn('at work', [session]), [['working'], true, 'At work', 'at work']);
+  assert.deepEqual(drawn('at work', [idle]), [['working'], false, 'At work, with no agent running now', 'at work']);
+  assert.equal(drawn('at work', [{ ...session, stopped: true }])[1], false, 'a session that stopped in its turn works no more');
+  assert.equal(drawn('at work', [{ ...idle, subagents: [{ started: 'a' }] }])[1], true, 'a subagent works on after the turn');
+  assert.deepEqual(drawn('waits on you', [session]), [['person'], false, 'Waits on you', 'waits on you'], 'a turn held open to wait is no work');
+  assert.deepEqual(drawn('waits on you', [subagent]), [['person', 'working'], true, 'Waits on you, while a subagent works on', 'waits on you']);
+});
+
 test("picking a station calls back with its id, and the station shown is marked as pressed", () => {
   const picked = [];
   const rail = assemblyLine(stationsOf(sentBack()), 'order', (id) => picked.push(id));
@@ -279,7 +301,7 @@ test("the view opens on the Assembly's station, offering each of its cycles and 
     ['Cycle 1', 'false'],
     ['Cycle 2', 'true'],
   ]);
-  assert.doesNotMatch(record.querySelector('.cycle-facts').textContent, /ended/i);
+  assert.ok(!record.querySelector('.cycle-facts'), 'a cycle under way has no ending to tell');
   const stages = [...record.querySelectorAll('.station-column .column-stage')].map((each) => each.id);
   assert.deepEqual(stages, ['block-specify'], 'only the stages of the station shown');
 });
@@ -296,19 +318,76 @@ test('a cycle picked is shown with how it ended, and a station not reached says 
   assert.equal(qa.querySelector('.unreached').textContent, 'Not reached yet.');
 });
 
-test("the head names the Assembly, its tree, its base branch, its short key, who started it and every model", () => {
+/**
+ * What the head of `assembly` shows, but for its controls.
+ * @param {any} assembly
+ */
+function headOf(assembly) {
+  return /** @type {HTMLElement} */ (assemblyHead(logOf(assembly), assembly, context())[0]);
+}
+
+/**
+ * The words a part of the head gives while the person points at it or it has the focus, which a
+ * reader is given as its description.
+ * @param {HTMLElement} head
+ * @param {string} part
+ */
+function given(head, part) {
+  const at = head.querySelector(part);
+  assert.equal(at.getAttribute('tabindex'), '0', `${part} takes the focus`);
+  const tip = at.querySelector('[role="tooltip"]');
+  assert.equal(at.getAttribute('aria-describedby'), tip.id);
+  return [...tip.children].map((line) => line.textContent);
+}
+
+/** The words `part` shows before it is pointed at. */
+function shownIn(head, part) {
+  const copy = head.querySelector(part).cloneNode(true);
+  copy.querySelector('[role="tooltip"]')?.remove();
+  return copy.textContent;
+}
+
+test('the head is a path of the repository and the short key, or the label once there is one, then the name alone', () => {
   const assembly = sentBack();
-  const [text] = assemblyHead(logOf(assembly), assembly, context());
-  assert.equal(text.querySelector('h1').textContent, 'Shelf');
-  assert.equal(text.querySelector('.kicker .tree').textContent, 'shelf-two');
-  assert.equal(text.querySelector('.kicker .base').textContent, 'from develop');
-  assert.equal(text.querySelector('.short-key').textContent, 'abcdef');
-  assert.match(text.querySelector('.started').textContent, /^Started by main agent, /);
-  assert.equal(text.querySelector('.models').textContent, 'Ran on haiku, opus');
-  const labeled = { ...assembly, label: 'A-3' };
-  const [named] = assemblyHead(logOf(labeled), labeled, context());
-  assert.equal(named.querySelector('h1').textContent, 'A-3Shelf');
-  assert.ok(!named.querySelector('.short-key'));
+  const head = headOf(assembly);
+  assert.equal(shownIn(head, '.assembly-path'), 'shelf/abcdef/');
+  assert.equal(head.querySelector('h1').textContent, 'Shelf');
+  assert.ok(head.querySelector('.assembly-path').compareDocumentPosition(head.querySelector('h1')) & Node.DOCUMENT_POSITION_FOLLOWING);
+  const labeled = headOf({ ...assembly, label: 'A-3' });
+  assert.equal(shownIn(labeled, '.assembly-path'), 'shelf/A-3/');
+  assert.equal(labeled.querySelector('h1').textContent, 'Shelf');
+});
+
+test('the path of the head gives the tree, the branch and the base branch when pointed at or focused', () => {
+  const head = headOf(sentBack());
+  assert.deepEqual(given(head, '.assembly-path'), ['Tree shelf-two', 'Branch feat/shelf', 'Cut from develop']);
+});
+
+test('the start in the head gives who started the Assembly when pointed at or focused', () => {
+  const head = headOf(sentBack());
+  assert.deepEqual(given(head, '.assembly-start'), ['Started by main agent']);
+});
+
+test('the start in the head is shown with its day, month, year and time of day, even on the day itself', () => {
+  const started = new Date();
+  const assembly = sentBack();
+  assembly.cycles[0] = { ...assembly.cycles[0], started: { ...by('10:00', MAIN), at: started.toISOString() } };
+  const time = headOf(assembly).querySelector('.assembly-start time');
+  assert.equal(time.getAttribute('datetime'), started.toISOString());
+  for (const part of [{ day: 'numeric' }, { month: 'short' }, { year: 'numeric' }]) {
+    assert.ok(time.textContent.includes(started.toLocaleDateString([], /** @type {any} */ (part))), time.textContent);
+  }
+  assert.ok(time.textContent.endsWith(started.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })), time.textContent);
+});
+
+test('the repository, the key, the start and the ship in the head each follow an icon of their own', () => {
+  const assembly = sentBack({ state: 'shipped', merged: { mergedAt: '2026-01-02T09:00:00Z' } });
+  const head = headOf(assembly);
+  const icons = [...head.querySelectorAll('.icon')];
+  assert.deepEqual(icons.map((icon) => icon.getAttribute('class')), ['icon icon--document', 'icon icon--assembly', 'icon icon--start', 'icon icon--shipped']);
+  assert.deepEqual(icons.map((icon) => icon.nextSibling.textContent), ['shelf', 'abcdef', 'Started ', 'Shipped ']);
+  assert.equal(head.querySelector('.assembly-ship time').getAttribute('datetime'), '2026-01-02T09:00:00Z');
+  assert.ok(!headOf(sentBack()).querySelector('.assembly-ship'), 'one at work shows no ship');
 });
 
 test("a dropped Assembly's head says who dropped it, when and why, and whether its pull request was closed", () => {

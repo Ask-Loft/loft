@@ -1,6 +1,6 @@
 // A question drawn as a card, in the panel of what waits and in the timeline alike: its prompt as
 // its title with its header and its state at its right, its context beneath, its options as
-// cards, and the person's own words behind a link beneath them.
+// cards, and the field of the person's own words beneath them.
 
 import { forget, root } from '../dom.js';
 
@@ -99,15 +99,15 @@ test('nothing in a question is bolder than semibold', () => {
   }
 });
 
-test('each option is a card of its own, its label first with its detail beneath, a recommended one marked in small monospace capitals beside its label', () => {
+test('each option is a card of its own, its letter before its label with its detail beneath, a recommended one marked in small monospace capitals beside its label', () => {
   const q = question('shelf', ['Top', 'Middle', 'Bottom']);
   q.version.body.options = q.version.body.options.map((option, index) => ({ ...option, recommended: index === 1, detail: `About ${option.label}`, detailHtml: `<p>About ${option.label}</p>` }));
   for (const drawn of [panelOf(q), inTimeline(q)]) {
     const cards = [...drawn.querySelectorAll('.option-grid > .option-card')];
     assert.equal(cards.length, 3);
-    assert.deepEqual(cards.map((each) => each.querySelector('.option-top')?.firstElementChild?.textContent), ['Top', 'Middle', 'Bottom'], 'the label first');
-    assert.deepEqual(cards.map((each) => each.querySelector('.option-top > :first-child + .badge--recommended')?.textContent ?? null), [null, 'Recommended', null], 'marked beside its label');
-    assert.ok(!drawn.querySelector('.option-letter'), 'no letter');
+    assert.deepEqual(cards.map((each) => [...(each.querySelector('.option-top')?.children ?? [])].slice(0, 2).map((part) => part.textContent)), [['A', 'Top'], ['B', 'Middle'], ['C', 'Bottom']], 'the letter, then the label');
+    assert.ok([...drawn.querySelectorAll('.option-letter')].every((letter) => letter.getAttribute('aria-hidden') === 'true'), 'no part of the name of what the card chooses');
+    assert.deepEqual(cards.map((each) => each.querySelector('.option-top > .option-letter + :is(.option-label, .choice-label) + .badge--recommended')?.textContent ?? null), [null, 'Recommended', null], 'marked beside its label');
     const middle = cards[1];
     assert.ok(middle.querySelector('.option-top')?.compareDocumentPosition(/** @type {Node} */ (middle.querySelector(':is(.option-detail, .choice-detail)'))) & Node.DOCUMENT_POSITION_FOLLOWING, 'its detail beneath');
     assert.equal(middle.querySelector(':is(.option-detail, .choice-detail)')?.textContent, 'About Middle');
@@ -116,55 +116,33 @@ test('each option is a card of its own, its label first with its detail beneath,
   assert.match(css, /\.badge--recommended \{[^}]*font-size: 10\.5px;[^}]*text-transform: uppercase;/);
 });
 
-test('the person’s own words lie beneath the options’ cards, behind a link that opens their field', () => {
+test('the field of the person’s own words lies beneath the options’ cards on a line of its own, always in view and as wide as they are', () => {
   const q = question('shelf', ['Top', 'Bottom']);
   const panel = panelOf(q);
-  assert.ok(!panel.querySelector('.option-grid .own-words'), 'not among the options’ cards');
-  const own = /** @type {HTMLElement} */ (panel.querySelector('.option-grid + .own-words'));
-  const opener = /** @type {HTMLButtonElement} */ (own.querySelector('.own-words-open'));
-  const field = /** @type {HTMLElement} */ (own.querySelector('.own-words-field'));
-  assert.equal(opener.textContent, 'Answer in your own words');
-  assert.equal(field.hidden, true, 'closed until the person opens it');
-  assert.ok(field.querySelector(`textarea#words-${q.id}`) && field.querySelector(`#answer-${q.id}-words`), 'their field holds their text and their control');
-  opener.click();
+  const field = /** @type {HTMLTextAreaElement} */ (panel.querySelector('.option-grid + textarea.own-words'));
+  assert.deepEqual([field.id, field.placeholder, field.getAttribute('aria-label')], [`words-${q.id}`, 'Answer in your own words', 'Answer in your own words']);
   assert.equal(field.hidden, false);
-  assert.equal(opener.hidden, true);
-  assert.equal(field.querySelector('.own-words-choice')?.textContent, 'In your own words');
-  click(panel, `#answer-${q.id}-words`);
-  assert.equal(panel.querySelector('.question-state')?.textContent, 'Chosen');
+  assert.ok(!panel.querySelector('.question-form button'), 'no control opens or cancels it');
+  assert.equal(panel.querySelectorAll('.option-input').length, 2, 'the options alone have a control');
+  assert.match(css, /\ntextarea \{[^}]*width: 100%;/);
 });
 
-test('the field of the person’s own words is open while they are selected or hold text, until the person opens or cancels them, and stays as left', () => {
-  const q = question('shelf', ['Top', 'Bottom']);
-  const field = () => /** @type {HTMLElement} */ (panelOf(q).querySelector('.own-words-field'));
-  assert.equal(field().hidden, true);
-  keep('cards', { [q.key]: { labels: ['Top'], words: 'Teal' } });
-  assert.equal(field().hidden, false, 'open while it holds text');
-  keep('cards', { [q.key]: { labels: [], ownWordsSelected: true } });
-  assert.equal(field().hidden, false, 'open while selected');
-  click(panelOf(q), '.own-words-cancel');
-  assert.equal(field().hidden, true, 'canceled, it stays closed when drawn again');
-  click(panelOf(q), '.own-words-open');
-  keep('cards', { ...draftOf('cards'), [q.key]: { ...answerOf(draftOf('cards'), q.key), words: '' } });
-  assert.equal(field().hidden, false, 'opened, it stays open when drawn again');
+test('the field of the person’s own words is faint until it is used, is drawn as a chosen card while its words are chosen, and grows with its text alone', () => {
+  const rule = (/** @type {string} */ state) => css.split('\n').find((line) => line.startsWith(`textarea.own-words${state} {`)) ?? '';
+  assert.match(rule(''), /border: 1px dashed var\(--line\); background: none; color: var\(--muted\);/);
+  assert.match(rule(':hover'), /border-color: var\(--rail\); border-style: solid;/);
+  assert.match(rule(':focus'), /border: 1px solid var\(--signal\); background: var\(--canvas\);/);
+  assert.match(rule('.is-chosen'), /border: 1px solid var\(--signal\); background: var\(--signal-soft\);/);
+  assert.match(rule(''), /field-sizing: content; resize: none;/);
+  for (const state of [':hover', ':focus', '.is-chosen']) assert.doesNotMatch(rule(state), /height|padding/, 'it keeps its size');
 });
 
-test('a control beside the open field of the person’s own words cancels them, closes their field and keeps their text', () => {
-  const q = question('shelf', ['Top', 'Bottom']);
-  const panel = panelOf(q);
-  click(panel, '.own-words-open');
-  const words = /** @type {HTMLTextAreaElement} */ (panel.querySelector(`#words-${q.id}`));
-  words.value = 'Teal';
-  words.dispatchEvent(new Event('input', { bubbles: true }));
-  assert.equal(/** @type {HTMLInputElement} */ (panel.querySelector(`#answer-${q.id}-words`)).checked, true, 'typing selects them');
-  const cancel = /** @type {HTMLButtonElement} */ (panel.querySelector('.own-words-field > textarea + .own-words-cancel'));
-  assert.equal(cancel.textContent, 'Cancel', 'beside the field');
-  cancel.click();
-  assert.equal(/** @type {HTMLInputElement} */ (panel.querySelector(`#answer-${q.id}-words`)).checked, false);
-  assert.equal(/** @type {HTMLElement} */ (panel.querySelector('.own-words-field')).hidden, true);
-  assert.equal(/** @type {HTMLElement} */ (panel.querySelector('.own-words-open')).hidden, false);
-  assert.equal(answerOf(draftOf('cards'), q.key).words, 'Teal', 'the text kept');
-  assert.equal(panel.querySelector('.question-state')?.textContent, 'Not chosen yet');
+test('the options are lettered in their order, AA after Z, each letter in a circle filled in action blue on a chosen option', () => {
+  const panel = panelOf(question('shelf', Array.from({ length: 28 }, (_, index) => `Shelf ${index}`)));
+  const letters = [...panel.querySelectorAll('.option-letter')].map((letter) => letter.textContent);
+  assert.deepEqual([letters.length, letters[0], letters[1], ...letters.slice(25)], [28, 'A', 'B', 'Z', 'AA', 'AB']);
+  assert.match(css, /\.option-letter \{[^}]*border-radius: 50%;/);
+  assert.match(css, /:is\(\.is-chosen, :has\(> \.option-input:checked\)\) > \.option-top > \.option-letter \{[^}]*background: var\(--signal\);/);
 });
 
 test('the cards of the options stand side by side, at most three to a row, and one beneath another when narrow', () => {
@@ -213,6 +191,23 @@ test('a control beside the question’s state clears its choice, disabled while 
   button.click();
   assert.equal(button.disabled, true);
   assert.equal(panel.querySelector('.question-state')?.textContent, 'Not chosen yet');
+});
+
+test('a question’s state and the control that clears its choice are icons, their words their titles and kept for a reader', () => {
+  const panel = panelOf(question('shelf', ['Top', 'Bottom']));
+  const state = () => /** @type {HTMLElement} */ (panel.querySelector('.question-state'));
+  const drawn = () => [state().querySelector('.icon')?.getAttribute('class'), state().title, state().querySelector('.sr-only')?.textContent];
+  assert.deepEqual(drawn(), ['icon icon--circle', 'Not chosen yet', 'Not chosen yet']);
+  click(panel, 'input[value="Top"]');
+  assert.deepEqual(drawn(), ['icon icon--check', 'Chosen', 'Chosen']);
+  const clearing = /** @type {HTMLElement} */ (panel.querySelector('.clear-choice'));
+  assert.deepEqual([clearing.querySelector('.icon')?.getAttribute('class'), clearing.title, clearing.querySelector('.sr-only')?.textContent], ['icon icon--cross', 'Clear the choice', 'Clear']);
+  const open = question('shelf', ['Top', 'Bottom']);
+  assert.ok(inTimeline(open, new Set([open.key])).querySelector('.question-state--waiting > .icon--person'), 'one that waits on the person');
+  const both = panelOf(question('shelves', ['Top', 'Bottom'], { multiple: true }));
+  click(both, 'input[value="Top"]');
+  click(both, 'input[value="Bottom"]');
+  assert.equal(both.querySelector('.question-state > .icon + span:not(.sr-only)')?.textContent, '2', 'the number chosen stays in view');
 });
 
 test('only the panel’s title says that blocks wait: a submission in it has no heading of its own', () => {

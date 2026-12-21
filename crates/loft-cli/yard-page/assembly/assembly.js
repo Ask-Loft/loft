@@ -14,6 +14,7 @@ import { ms } from '../format.js';
  * @typedef {{ id: string, title: string, ends?: string, opens?: string }} LineStation
  * @typedef {{ id: string, title: string, state: string, current: boolean, took?: number,
  *   cycles: Cycle[], returns: Return[], opens?: Gate, ends?: Gate }} Station
+ * @typedef {{ turn: boolean, subagent: boolean }} Working
  */
 
 /**
@@ -129,13 +130,16 @@ export function stagesAt(log, station) {
 }
 
 /**
- * Every model the Assembly's agents ran on, as the tokens counted name them.
+ * Whether an agent works on the Assembly now: `turn` while a session not stopped is in a turn, and
+ * `subagent` while a subagent of one runs.
  * @param {any} log
- * @returns {string[]}
+ * @returns {Working}
  */
-export function modelsOf(log) {
-  const models = (log?.tokenSums?.agents ?? []).map((/** @type {{ model: string }} */ agent) => agent.model).filter(Boolean);
-  return [...new Set(models)].sort();
+export function workingOn(log) {
+  const heard = (log?.activity ?? []).filter((/** @type {any} */ each) => !each.stopped);
+  const open = (/** @type {'turns' | 'subagents'} */ part) =>
+    heard.some((/** @type {any} */ each) => (each[part] ?? []).some((/** @type {{ ended?: string }} */ run) => !run.ended));
+  return { turn: open('turns'), subagent: open('subagents') };
 }
 
 /** What the head says of the pause the person made, which they resume. */

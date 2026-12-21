@@ -206,8 +206,8 @@ pre code, .label code { background: none; padding: 0; }
 code.color { box-shadow: inset 0 0 0 1px var(--line); font-variant-numeric: tabular-nums; }
 /* A label as Loft Web sets one: in monospace and muted, after a square in its node's kind's color,
    apart from the name beside it, which keeps the ink. */
-.label { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12px; font-weight: 400; line-height: 1.6; white-space: nowrap; }
-.label::before { content: ""; flex: none; width: 6px; height: 6px; background: var(--kind, var(--rail)); }
+.label { position: relative; display: inline-flex; align-items: baseline; gap: 6px; color: var(--muted); font-size: 12px; font-weight: 400; line-height: 1.6; white-space: nowrap; }
+.label::before { content: ""; flex: none; width: 6px; height: 6px; background: var(--kind, var(--rail)); transform: translateY(-1.5px); }
 .label--p { --kind: var(--kind-product); }
 .label--fg { --kind: var(--kind-group); }
 .label--f { --kind: var(--kind-feature); }
@@ -220,6 +220,7 @@ code.color { box-shadow: inset 0 0 0 1px var(--line); font-variant-numeric: tabu
 .label--adr { --kind: var(--rail); }
 .label--new { padding: 0 6px; border: 1px dashed var(--new); color: var(--new); }
 .label--new::before { content: none; }
+.label-slot { margin-right: 2px; padding: 0 4px; border: 1px dashed var(--rail); line-height: calc(1.6em - 2px); }
 button { font: inherit; }
 :focus-visible { outline: 3px solid var(--signal); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) {
@@ -476,14 +477,29 @@ button { font: inherit; }
 
 /* An Assembly: its head's facts, its line drawn as a rail of stations and gates, and the record
    of the station picked below the line. */
-.assembly-head .label { margin-right: 10px; font-family: var(--mono); color: var(--muted); font-weight: 500; }
-.assembly-head .summary { display: flex; flex-wrap: wrap; gap: 2px 12px; }
-.assembly-head .short-key { font-family: var(--mono); font-size: 13px; color: var(--muted); }
-.kicker .base { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+.assembly-head { gap: 4px; }
+.telling { position: relative; }
+:is(.assembly-head, .figures) .icon { width: 16px; height: 16px; stroke-width: 1.25; color: var(--muted); }
+.assembly-kicker { display: flex; font-size: 14px; line-height: 20px; color: var(--ink); }
+.assembly-path { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.path-part { display: inline-flex; align-items: center; gap: 6px; }
+.path-code { font-family: var(--mono); font-size: 13px; font-weight: 500; }
+.path-step { color: var(--rail); }
+/* Figures in a row, as in the Assembly's head and beside a station's title: an icon and its number. */
+.figures { display: flex; flex-wrap: wrap; gap: 2px 18px; font-size: 14px; line-height: 20px; color: var(--body); font-variant-numeric: tabular-nums; }
+.figures > * { display: inline-flex; align-items: center; gap: 6px; }
+.figures > button { padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.figures > button:hover { color: var(--signal); }
+.assembly-times { margin-top: 2px; }
+.assembly-ship .icon { color: var(--ink); }
+/* What a part of the head gives floats beneath it while the pointer rests on it or it has the focus. */
+.head-tip { display: none; position: absolute; top: calc(100% + 6px); left: 0; z-index: 30; gap: 2px; width: max-content; max-width: min(420px, calc(100vw - 32px)); padding: 6px 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); box-shadow: var(--float); font-size: 12px; line-height: 18px; text-align: left; overflow-wrap: anywhere; }
+.telling:is(:hover, :focus-visible) > .head-tip { display: grid; }
+/* One part tells at a time: the one pointed at before the one with the focus. */
+:is(.assembly-head, .figures):has(.telling:hover) .telling:not(:hover) > .head-tip { display: none; }
 .assembly-ending { max-width: 75ch; margin-top: 6px; padding: 8px 12px; border-left: 3px solid var(--rail); background: var(--surface-2); font-size: 14px; }
 .assembly-ending.is-paused { border-color: var(--wait); }
 .assembly-ending.is-dropped { border-color: var(--drop); }
-.assembly-ending.is-shipped { border-color: var(--done); }
 .assembly-controls { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin-top: 8px; }
 .assembly-controls .hold-note { flex-basis: 100%; margin: 0; font-size: 13px; color: var(--muted); }
 .assembly-controls .continue-row { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-width: 0; }
@@ -503,16 +519,27 @@ button { font: inherit; }
 .line-station { position: relative; flex: 1 1 0; min-width: 0; padding-top: 4px; }
 .line-station::before, .line-gate::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: var(--line); }
 .line-station.status--done::before { background: var(--ink); }
-.line-station.is-current::before { background: var(--bar); }
+.line-station.is-current::before { background: var(--signal); }
 .station-pick { display: grid; align-content: start; gap: 4px; width: 100%; height: 100%; min-height: 80px; padding: 14px 16px 16px; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
 .station-pick:hover { background: var(--surface-2); }
 .station-pick[aria-pressed="true"] { background: var(--surface-2); border-bottom-color: var(--ink); }
-.station-pick:focus-visible { outline: 2px solid var(--bar); outline-offset: -2px; }
+.station-pick:focus-visible { outline: 2px solid var(--signal); outline-offset: -2px; }
 .station-title { font-size: 20px; font-weight: 600; line-height: 1.2; }
-.station-pick .station-state { display: block; font-size: 14px; color: var(--muted); }
-.station-pick .station-state::first-letter { text-transform: uppercase; }
+/* Where a station stands, in its tile and beside the title of its record: in action blue while it
+   is at work or waits on the person. */
+.station-state { position: relative; display: block; color: var(--muted); font-weight: 600; letter-spacing: 0; }
+.station-state:has(> .icon) { display: inline-flex; align-items: center; align-self: center; gap: 6px; }
+.station-state .icon { width: 16px; height: 16px; }
+:is(.station-state, .run-length) .icon--working { stroke-width: 1.75; transform-origin: center; }
+:is(.station-state, .run-length) .icon--working path:first-child { opacity: 0.22; }
+:is(.station-state, .run-length).is-turning .icon--working { animation: spin 1.2s linear infinite; }
+.station-state::first-letter { text-transform: uppercase; }
+.station-state.state--done { color: var(--body); }
+.station-state:is(.state--at-work, .state--waits-on-you) { color: var(--signal); }
+.station-state.state--paused { color: var(--wait); }
+.station-pick .station-state { font-size: 12px; line-height: 16px; }
+.station-pick .station-state.state--done { font-weight: 500; }
 .station-cycles { font-size: 12px; color: var(--muted); }
-.line-station.status--waits-on-you .station-state, .line-station.status--paused .station-state { color: var(--wait); }
 .line-station.status--not-reached .station-title { color: var(--muted); font-weight: 500; }
 .line-station.status--not-reached .station-state { color: transparent; }
 /* The returns to a station lie within its tile, each cut to two lines; its title holds it whole. */
@@ -521,7 +548,7 @@ button { font: inherit; }
 /* A gate takes a sliver of the rail, so that two gates at one edge stand apart. */
 .line-gate { position: relative; flex: 0 0 24px; }
 .line-gate.gate--passed::before { background: var(--ink); }
-.line-gate.gate--waits-on-you::before { background: var(--bar); }
+.line-gate.gate--waits-on-you::before { background: var(--signal); }
 .line-gate::after { content: ""; position: absolute; z-index: 2; left: 50%; top: 2px; width: 13px; height: 13px; box-sizing: border-box; border: 2px solid var(--rail); background: var(--canvas); transform: translate(-50%, -50%) rotate(45deg); }
 .line-gate.gate--passed::after { border-color: var(--ink); background: var(--ink); }
 .line-gate.gate--waits-on-you::after { border-color: var(--wait); background: var(--wait); }
@@ -543,8 +570,9 @@ button { font: inherit; }
 .gate-id { font-family: var(--mono); color: var(--ink); }
 .gate-state { color: var(--muted); }
 .station-record { display: grid; gap: 12px; min-width: 0; }
-.station-record-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; padding-bottom: 8px; border-bottom: 1px solid var(--rail); }
-.station-record-title .station-state { font-size: 13px; font-weight: 400; }
+.station-record-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 24px; padding-bottom: 8px; border-bottom: 1px solid var(--rail); }
+.station-record-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.station-record-title .station-state { font-size: 13px; }
 .cycle-picker { display: flex; flex-wrap: wrap; gap: 4px; }
 .cycle-pick { padding: 4px 10px; border: 1px solid var(--rail); background: var(--canvas); color: var(--ink); font: inherit; font-size: 13px; cursor: pointer; }
 .cycle-pick:hover { background: var(--mist); }
@@ -679,10 +707,13 @@ body:has(.modal--docked[open]) :is(.main:not(:has(> .view--timeline)), .stage-li
 /* The blocks. */
 
 .block { border-top: 1px solid var(--line); padding: 14px 14px 14px 16px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; position: relative; }
-.block.is-new { box-shadow: inset 3px 0 0 var(--new); }
 .block.is-picked { background: var(--mist); box-shadow: inset 3px 0 0 var(--signal); }
 .block.is-waiting { background: var(--wait-soft); box-shadow: inset 3px 0 0 var(--wait); }
-.new-mark { font-size: 12px; font-weight: 700; color: var(--new); }
+/* What is new since the person's last visit: a star in the block's corner, its head clear of it. */
+.new-mark { position: absolute; top: 18px; right: 14px; display: grid; color: var(--new); }
+.new-mark .icon { fill: currentColor; }
+.block:has(> .new-mark) > :first-child:not(.question-card), .block:has(> .new-mark) > .question-card > .question-head { padding-right: 24px; }
+.block.is-answered-here > .new-mark { top: 20px; }
 .block-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
 .block-head h4 { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
 /* A kind of block, or of node, as the website marks the context of a section. */
@@ -732,16 +763,17 @@ body:has(.modal--docked[open]) :is(.main:not(:has(> .view--timeline)), .stage-li
    beside its label in small capitals, a chosen one bordered and tinted in action blue. */
 .question-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
 .pick-any { font-family: var(--mono); font-size: 10.5px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
-.question-aside { margin-left: auto; display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.question-aside { margin-left: auto; display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
 .question-head .question-chip { color: var(--muted); font-family: var(--mono); font-size: 11px; font-weight: 500; letter-spacing: 0.08em; line-height: 18px; text-transform: uppercase; }
-.question-state { color: var(--muted); font-size: 13px; font-weight: 500; }
+.question-state { position: relative; display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font-size: 13px; font-weight: 500; }
+:is(.question-state, .clear-choice) .icon { width: 16px; height: 16px; }
 .question-state--chosen { color: var(--signal); }
 .question-state--answered { color: var(--done); }
 .question-state--waiting { color: var(--wait); }
 /* Clearing a question's choice: a quiet control beside its state. */
-.clear-choice { border: 0; background: none; padding: 0; color: var(--signal); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; }
-.clear-choice:hover:not(:disabled) { text-decoration: underline; text-underline-offset: 3px; }
-.clear-choice:disabled { color: var(--muted); cursor: default; }
+.clear-choice { position: relative; display: inline-flex; padding: 4px; margin: -4px; border: 0; background: none; color: var(--signal); cursor: pointer; }
+.clear-choice:hover:not(:disabled) { background: var(--mist); }
+.clear-choice:disabled { color: var(--muted); opacity: 0.45; cursor: default; }
 /* A question's prompt is set as a block's title is. */
 .prompt { color: var(--ink); font-size: 15px; font-weight: 600; line-height: 22px; letter-spacing: -0.01em; max-width: 75ch; }
 /* At most three cards to a row: each at least a third of the row, less its gaps. */
@@ -754,26 +786,25 @@ label.option-card { cursor: pointer; }
 label.option-card:hover { border-color: var(--rail); }
 label.option-card.is-chosen:hover, label.option-card:has(.option-input:checked):hover { border-color: var(--signal); }
 .option-top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
+/* An option's letter, by which the person can name it in the chat, in a circle before its label:
+   filled in action blue on the one chosen. */
+.option-letter { flex: none; align-self: flex-start; display: grid; place-items: center; width: 20px; height: 20px; border: 1px solid var(--rail); border-radius: 50%; color: var(--body); font-family: var(--mono); font-size: 11px; font-weight: 500; line-height: 1; }
+:is(.is-chosen, :has(> .option-input:checked)) > .option-top > .option-letter { border-color: var(--signal); background: var(--signal); color: var(--canvas); }
 :is(.option-label, .choice-label) { color: var(--ink); font-size: 14px; font-weight: 600; line-height: 20px; overflow-wrap: anywhere; }
 :is(.option-detail, .choice-detail) { color: var(--body); font-size: 14px; max-width: none; }
 /* The radio button or checkbox of a card lies unseen over the whole of it, in reach of the
    keyboard and a reader: the card itself shows what is chosen, a click anywhere on it chooses,
    and a link in its detail stays above it. */
 .option-input { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-:is(.option-card, .own-words-choice) a { position: relative; z-index: 2; }
-/* The person's own words: a link beneath the options that opens their field, labeled, with a
-   control beside it that cancels them; the field bordered in action blue while they are chosen. */
-.own-words { display: grid; justify-items: start; gap: 6px; min-width: 0; }
-.own-words-field { display: grid; justify-items: start; gap: 6px; width: min(100%, 68ch); }
-.own-words-field[hidden] { display: none; }
-.own-words-field textarea { width: 100%; }
-.own-words.is-chosen textarea { border-color: var(--signal); }
-.own-words-choice { position: relative; display: inline-flex; align-items: baseline; gap: 6px; cursor: pointer; }
-.own-words-choice .choice-label { font-size: 13px; }
-.own-words.is-chosen .own-words-choice .choice-label { color: var(--signal); }
-.own-words-choice:has(.option-input:focus-visible) { outline: 3px solid var(--signal); outline-offset: 2px; }
-:is(.own-words-open, .own-words-cancel) { font-size: 13px; font-weight: 600; text-decoration: none; }
-:is(.own-words-open, .own-words-cancel):hover { text-decoration: underline; }
+.option-card a { position: relative; z-index: 2; }
+/* The person's own words: a field on its own line beneath the options and as wide as they are,
+   faint until it is pointed at or typed in, and drawn as a chosen card while they are chosen. It
+   grows with its text alone, so that a press in it moves nothing beneath. */
+textarea.own-words { display: block; min-height: 44px; padding: 10px 16px; border: 1px dashed var(--line); background: none; color: var(--muted); line-height: 22px; field-sizing: content; resize: none; transition: border-color 0.15s, background-color 0.15s; }
+textarea.own-words::placeholder { color: var(--muted); opacity: 1; }
+textarea.own-words:hover { border-color: var(--rail); border-style: solid; }
+textarea.own-words:focus { outline: none; border: 1px solid var(--signal); background: var(--canvas); box-shadow: inset 0 0 0 1px var(--signal); color: var(--ink); }
+textarea.own-words.is-chosen { border: 1px solid var(--signal); background: var(--signal-soft); color: var(--ink); }
 .question-card { display: grid; gap: 8px; min-width: 0; }
 .question-form { border: 0; padding: 0; margin: 0; display: grid; gap: 10px; min-width: 0; }
 .badge { font-family: var(--mono); font-size: 12px; font-weight: 400; padding: 0 6px; border: 1px solid currentColor; }
@@ -843,20 +874,26 @@ textarea:focus { border-color: var(--signal); }
 .document-body { display: grid; gap: 8px; min-width: 0; padding: 14px 16px; }
 .document.is-unwritten > .document-body { margin: 0; padding-top: 0; color: var(--muted); font-size: 14px; }
 .document-name { margin: 0; font-size: 19px; }
-.document-whole { display: grid; gap: 10px; min-width: 0; }
+.document-whole { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; min-width: 0; }
 .document:not(.is-whole) .document-whole { max-height: 2.2em; overflow: hidden; -webkit-mask-image: linear-gradient(to bottom, #000, transparent); mask-image: linear-gradient(to bottom, #000, transparent); }
 .document.spec-diff:not(.is-whole) :is(.document-whole, .document-more) { display: none; }
+/* The parts of the specification's card, each a panel headed by a strip of its title. */
+.spec-diff .document-whole { gap: 16px; padding-top: 6px; }
+.card-panel { min-width: 0; padding: 12px 14px; border: 1px solid var(--line); }
+.card-panel > :is(header, summary) { margin: -12px -14px 0; padding: 8px 14px; background: var(--surface-2); border-bottom: 1px solid var(--line); }
+.card-panel > header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.card-panel > header h3, .spec-diff .card-panel > summary { margin-bottom: 0; color: var(--ink); font-size: 15px; font-weight: 600; }
+.card-panel > header h3 { margin: 0; }
+.spec-diff .card-panel:not([open]) > summary { margin-bottom: -12px; border-bottom: 0; }
+.spec-diff .card-panel[open] > summary { margin-bottom: 12px; }
 .document-compared, .document-pin { margin: 0; font-size: 12px; color: var(--muted); }
+.document-note { margin: 0; max-width: 78ch; font-size: 14px; color: var(--body); }
 .document-reason { margin: 0; font-size: 14px; color: var(--danger); }
-.document.spec-diff .loft-view .base { display: none; }
 .document-body > .clean { margin: 0; font-size: 13px; color: var(--muted); }
-.spec-tally { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; font-size: 13px; color: var(--muted); }
-.tally { padding-left: 7px; border-left: 3px solid currentColor; }
-.tally--added { border-left-color: var(--change-added); }
-.tally--changed { border-left-color: var(--change-changed); }
-.tally--removed { border-left-color: var(--change-removed); }
-.document-foot { padding: 10px 16px; border-top: 1px solid var(--line); }
-.document-toggle { font-size: 14px; font-weight: 600; text-decoration: none; }
+.document-toggle { display: grid; place-items: center; align-self: center; width: 28px; height: 28px; margin: -4px -6px -4px auto; padding: 0; border: 0; background: none; color: var(--muted); cursor: pointer; }
+.document-toggle:hover { background: var(--mist); color: var(--signal); }
+.document-toggle .icon { width: 16px; height: 16px; transition: transform 120ms; }
+.document-toggle[aria-expanded="true"] .icon { transform: rotate(180deg); }
 .document > .decision-bar { max-width: none; border-left: 0; padding: 14px 16px; }
 /* The bar that decides a block of an Assembly where its record shows it, in the band of what waits
    on the person; its rejection opens in its place. */
@@ -872,27 +909,46 @@ textarea:focus { border-color: var(--signal); }
 .decision-bar .send-message:empty { display: none; }
 .block .decision-bar { margin-top: 6px; }
 .earlier-versions > summary, .earlier-runs > summary { color: var(--signal); cursor: pointer; font-size: 13px; }
-.earlier-versions ol { margin: 6px 0 0; padding-left: 20px; display: grid; gap: 4px; font-size: 13px; }
+.earlier-versions ol { list-style: none; margin: 6px 0 0; padding-left: 14px; display: grid; gap: 4px; font-size: 13px; }
 .verdict--approved { color: var(--done); }
 .verdict--rejected { color: var(--danger); }
 .verdict.is-none, .version-verdict.is-none { color: var(--muted); }
 .version-verdict { margin: 2px 0 6px; font-size: 13px; }
-.spec-counts { border-collapse: collapse; font-size: 13px; }
-.spec-counts th, .spec-counts td { padding: 4px 12px 4px 0; text-align: left; border-bottom: 1px solid var(--line); }
-.spec-counts .number { text-align: right; font-variant-numeric: tabular-nums; }
-.blast-radius { display: grid; gap: 6px; }
-.blast-radius h3 { margin: 0; font-size: 14px; }
-.blast-radius.is-empty { margin: 0; font-size: 13px; color: var(--muted); }
-.radius-group h4 { margin: 0 0 2px; font-size: 13px; color: var(--muted); font-weight: 600; }
-.radius-group ul, .spec-growth ul { margin: 0; padding-left: 18px; font-size: 13px; }
+/* What is approved already and the spec diff touches: each node under those above it, which are muted
+   where the diff leaves them as they are. */
+.touched { display: grid; gap: 10px; }
+.touched > .clean { margin: 0; font-size: 13px; color: var(--muted); }
+.touched-group { display: grid; gap: 6px; min-width: 0; }
+.touched-group + .touched-group { border-top: 1px solid var(--line); padding-top: 10px; }
+.touched-group > h4 { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(60px, 140px); align-items: center; gap: 10px; margin: 0; font-size: 14px; font-weight: 600; }
+.touched-group > h4 > .criteria-count { font-weight: 400; }
+.touched-group > h4 .chip { font-weight: 400; }
+.node-path { margin-left: 10px; color: var(--muted); font-size: 12px; font-weight: 400; }
+.touched-part { display: grid; gap: 6px; min-width: 0; padding-left: 18px; }
+.touched-head { font-size: 13px; }
+.touched-part > .node-list { padding-left: 18px; }
+.touched-group > :is(.node-list, .node-words, .change-note) { margin-left: 18px; }
+.touched-group :is(.touched-head, .node-list) .is-context { color: var(--muted); }
+.node-list { list-style: none; display: grid; gap: 6px; margin: 0; padding: 0; font-size: 13px; }
+.superseded-by { display: flex; align-items: center; gap: 6px; margin: 2px 0 0; }
+.superseded-by .icon { flex: none; width: 14px; height: 14px; color: var(--muted); }
+.superseded-by .label { margin-left: 0; }
 .spec-growth { margin: 0; padding-left: 20px; display: grid; gap: 4px; font-size: 13px; }
+.impact-figures { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 20px; margin: 0; padding: 0; color: var(--body); font-size: 13px; }
+.impact-figures strong { display: block; color: var(--ink); font-size: 21px; line-height: 1.25; }
+.impact-against { display: block; color: var(--muted); font-size: 12px; }
+.impact-strip { display: grid; gap: 6px; min-width: 0; }
+.impact-strip > h4 { margin: 0; font-size: 14px; }
+.impact-strip > .segments { height: 18px; gap: 2px; }
+.impact-strip > .segments > .segment { min-width: 5px; }
+.impact-bar { display: block; min-width: 0; }
+.impact-opened { margin: 2px 0 4px; }
+.impact-opened > .node-list { gap: 2px; color: var(--muted); }
+.impact-tests { display: grid; gap: 2px; margin: 0; padding-left: 14px; font-size: 12.5px; color: var(--body); overflow-wrap: anywhere; }
+.impact-tests code { color: var(--muted); }
 /* The head of a cycle: how it started and ended, its figures, pauses, commits and tokens. */
 .cycle-head { display: grid; gap: 8px; min-width: 0; }
 .cycle-head p { margin: 0; }
-.cycle-figures { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 0; }
-.cycle-figures .stat { display: grid; gap: 0; }
-.cycle-figures dt { font-size: 12px; color: var(--muted); }
-.cycle-figures dd { margin: 0; font-size: 14px; font-variant-numeric: tabular-nums; }
 .cycle-pauses { margin: 0; padding-left: 18px; font-size: 13px; color: var(--wait); }
 .cycle-commits > summary { cursor: pointer; font-size: 13px; color: var(--signal); }
 .cycle-return > summary { font-size: 13px; font-weight: 600; color: var(--ink); }
@@ -905,39 +961,36 @@ textarea:focus { border-color: var(--signal); }
 .cycle-commits ul { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 4px; font-size: 13px; }
 .commit .lines ins { color: var(--change-added); text-decoration: none; }
 .commit .lines del { color: var(--change-removed); text-decoration: none; }
-.cycle-tokens { font-size: 13px; color: var(--body); }
 /* What a block of an Assembly shows beside its own: where it was asked, who took it, what it bears on. */
 .assembly-marks { margin: 6px 0 0; font-size: 13px; color: var(--muted); }
 .assembly-marks p { margin: 0; }
-.assembly-marks .became { color: var(--ink); font-weight: 600; }
 /* The study beneath a station's blocks: its name in small capitals and its reads, then a row for
    each subagent run with a magnifier and how long it ran at its right, and each note folded to its
-   title after a pencil, its title in action blue while open. */
+   title after a pencil. */
 .station-part h3 { margin: 0; font-size: 15px; }
 /* A station's record keeps one left edge for what its blocks and its study say, 34 pixels in; a
    decision's number and a study row's icon stand in the gutter before it. */
 .station-record { --record-edge: 34px; }
-.study { display: grid; gap: 6px; min-width: 0; padding: 12px 0 14px; border-bottom: 1px solid var(--line); font-size: 14px; }
-.study-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding-left: var(--record-edge, 52px); }
+.study { display: grid; gap: 6px; min-width: 0; padding: 14px 0 12px; border-bottom: 1px solid var(--line); }
+.study-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; padding-left: var(--record-edge); }
 .study-label { font-family: var(--mono); font-size: 11px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
-.study-reads { font-size: 13px; color: var(--muted); }
-.study > .empty { padding-left: var(--record-edge, 52px); font-size: 13px; color: var(--muted); }
-.study ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
-.study li { display: grid; grid-template-columns: var(--record-edge, 52px) minmax(0, 1fr); align-items: baseline; }
-.study-run { grid-template-columns: var(--record-edge, 52px) minmax(0, 1fr) auto; }
-.study li > .icon { justify-self: start; margin-left: 4px; color: var(--muted); align-self: center; }
-.study-runs .study-run { gap: 0 12px; }
+.study-reads { font-size: 13.5px; line-height: 20px; color: var(--muted); }
+.study-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.study-rows > li { display: grid; grid-template-columns: var(--record-edge) minmax(0, 1fr) auto; align-items: start; color: var(--body); font-size: 14.5px; line-height: 24px; }
+.study-rows > li > .icon { margin: 5px 0 0 4px; color: var(--muted); }
+.run-what { width: fit-content; }
 .run-what strong { color: var(--ink); font-weight: 600; }
-.run-what { color: var(--body); }
-.run-what code { font-family: var(--mono); font-size: 12px; }
-.run-length { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
-.study-notes li > .icon { align-self: start; margin-top: 4px; }
-.note-fold > summary { cursor: pointer; color: var(--ink); font-size: 14px; font-weight: 600; }
+.run-length { display: inline-flex; align-items: center; height: 24px; margin-left: 10px; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.run-length .icon { color: var(--signal); }
+.study .new-mark { position: static; height: 24px; margin-left: 10px; place-items: center; }
+.note-fold { min-width: 0; }
+.note-fold > summary { width: fit-content; cursor: pointer; color: var(--ink); font-weight: 600; }
+.note-fold > summary:hover { color: var(--signal); }
 .note-fold > summary .tone-word { margin-left: 8px; }
-.note-fold[open] > summary { color: var(--signal); }
-.note-body { display: grid; gap: 8px; padding: 6px 0 10px 16px; }
-.note-body .prose > :not(.table-wrap, pre) { max-width: 75ch; }
-.note-fold.is-new > summary { box-shadow: inset 3px 0 0 var(--new); padding-left: 6px; }
+.note-fold:not([open]) > summary .tone-word { display: none; }
+.note-body .prose > ul { list-style: disc; }
+.note-body { display: grid; gap: 8px; padding: 2px 0 8px; }
+.note-body .prose > :not(.table-wrap, pre) { max-width: 78ch; }
 /* A station's blocks in one column across its record, each stage after its head where the record
    holds more than one; a question answered there drawn as its form, unmarked by the band of what
    waits, which its station's state names already. */
@@ -949,8 +1002,40 @@ textarea:focus { border-color: var(--signal); }
 .column-stage > .goal { color: var(--body); max-width: 75ch; }
 .station-column .block { padding-left: var(--record-edge); }
 .station-column .decision-line > .decision-number { left: calc(4px - var(--record-edge)); }
+/* An answered question of a record: a title, what follows from it, then one line and one fold. */
+.block.is-settled { gap: 0; padding: 14px 0 12px var(--record-edge); }
+.is-settled :is(.decision-title, .prompt) { font-size: 16px; font-weight: 600; line-height: 24px; letter-spacing: -0.015em; }
+.is-settled .decision-line { gap: 0; }
+.is-settled .decision-line > .decision-number { top: 0; font-size: 12px; line-height: 24px; letter-spacing: 0; }
+.is-settled .consequence { max-width: 78ch; }
+.is-settled .replaced { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; color: var(--muted); font-size: 13.5px; }
+.is-settled .replaced .decision-title { color: var(--muted); text-decoration: line-through; }
+.replaced-by { display: inline-flex; align-items: center; gap: 5px; padding: 0; border: 0; background: none; color: var(--signal); font: 600 12px/24px var(--mono); }
+button.replaced-by { cursor: pointer; }
+button.replaced-by:hover { text-decoration: underline; text-underline-offset: 3px; }
+.title-row { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 12px; }
+.settled-by { display: flex; flex: none; align-items: baseline; gap: 6px; color: var(--muted); font-size: 13.5px; white-space: nowrap; }
+.settled-by .dot { color: var(--rail); }
+.settled-by .byline { display: inline-flex; align-items: baseline; gap: 4px; }
+.settled-by .icon { align-self: center; }
+.is-settled .answer-prompt { margin-right: 4px; }
+.is-settled > .fold > summary .answer-text { display: inline; font-size: inherit; }
+.is-settled > .fold > summary .answer-text .icon { display: inline-block; margin-right: 5px; vertical-align: -2px; }
+.is-settled .byline { color: var(--body); font-size: inherit; }
+.is-settled .byline .icon { width: 14px; height: 14px; color: var(--muted); }
+.is-settled .bears-on { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+/* A name that wraps goes on under its label, with the square alone in the margin. */
+:is(.bears-on > li, .node-list > li, .touched-head, .criteria-part > h4, .criteria-list .criterion-words) { padding-left: 12px; }
+:is(.bears-on > li, .node-list > li, .touched-head, .criteria-part > h4, .criteria-list .criterion-words) .label { margin-left: -12px; }
+.is-settled > .versions { margin-top: 4px; color: var(--muted); font-size: 13.5px; }
+.is-settled .answer-notes { margin-top: 4px; }
+.is-settled > .fold { margin-top: 4px; font-size: 13.5px; }
+.is-settled > .fold > summary { width: fit-content; }
+.is-settled > .fold > summary:hover, .is-settled > .fold[open] > summary { color: var(--ink); }
+.is-settled > .fold[open] > summary { margin-bottom: 8px; }
+.is-settled > .fold .context { max-width: 78ch; margin-bottom: 12px; color: var(--body); }
+.is-settled > .fold > .block-meta { margin-top: 4px; }
 .block.is-answered-here { background: none; box-shadow: none; }
-.block.is-answered-here.is-new { box-shadow: inset 3px 0 0 var(--new); }
 .station-column .send-block { padding: 12px 14px 16px var(--record-edge); border-top: 1px solid var(--line); }
 /* Build's, QA's and Ship's own parts of their records. */
 .station-part { display: grid; gap: 14px; min-width: 0; }
@@ -989,7 +1074,7 @@ textarea:focus { border-color: var(--signal); }
 .task-dropped { margin: 4px 0 0; color: var(--body); overflow-wrap: anywhere; }
 .icon--spinner { animation: spin 1.1s linear infinite; transform-origin: center; }
 @keyframes spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .icon--spinner { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .icon--spinner, :is(.station-state, .run-length).is-turning .icon--working { animation: none; } }
 /* The plan while it waits on the person: a card in the band of what waits, ending in its bar. */
 .plan-card { display: grid; min-width: 0; border-left: 3px solid var(--signal); background: var(--surface-2); }
 .plan-card-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; padding: 12px 16px; background: var(--signal-soft); }
@@ -1011,15 +1096,20 @@ textarea:focus { border-color: var(--signal); }
 .segment--built { --segment: var(--series-loft); }
 .segment--work { --segment: var(--bar); }
 .segment--planned { --segment: var(--series-task-pale); }
-.segment--none { --segment: var(--line); }
-.segment-dot.segment--none { box-shadow: inset 0 0 0 1px var(--rail); }
+.segment--none, .segment--left { --segment: var(--line); }
+.segment--changed { --segment: var(--change-changed); }
+.segment--removed { --segment: var(--change-removed); }
+.segment--added { --segment: var(--change-added); }
+/* A Feature that only gains criteria is told from one whose approved text changes by its outline. */
+.segment--grown { background: var(--signal-soft); box-shadow: inset 0 0 0 1.5px var(--change-changed); }
+.segment-dot:is(.segment--none, .segment--left) { box-shadow: inset 0 0 0 1px var(--rail); }
 .segment-key { list-style: none; display: flex; flex-wrap: wrap; gap: 2px 16px; margin: 0; padding: 0; color: var(--body); font-size: 12px; font-variant-numeric: tabular-nums; }
 /* What leads somewhere, drawn as the words it stands in: a spec node to its row of the spec diff,
    a criterion to the task that builds it, and a task to its row of Build's record. */
 .node-link, .criterion-link, .task-link { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
-button:is(.node-link, .criterion-link, .task-link) { cursor: pointer; }
-button:is(.node-link, .criterion-link):hover, button.task-link:hover .task-link-title { text-decoration: underline; text-decoration-color: var(--signal); text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
-button:is(.node-link, .criterion-link, .task-link):focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
+:is(.node-link, .criterion-link, button.task-link) { cursor: pointer; }
+:is(.node-link, .criterion-link):hover, button.task-link:hover .task-link-title { text-decoration: underline; text-decoration-color: var(--signal); text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
+:is(.node-link, .criterion-link, button.task-link):focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
 .node-link--label { color: var(--signal); font-family: var(--mono); font-size: 0.86em; }
 .task-link { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; color: var(--signal); }
 .task-link .icon { flex: none; align-self: center; width: 13px; height: 13px; }
@@ -1028,8 +1118,6 @@ button:is(.node-link, .criterion-link, .task-link):focus-visible { outline: 2px 
 .built-by { list-style: none; display: grid; gap: 2px; margin: 0; padding: 0; font-size: 13px; }
 /* The criteria and the tasks that build them, a fold for each Feature. */
 .criteria-list { display: grid; gap: 8px; min-width: 0; }
-.criteria-list > header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
-.criteria-list h3 { margin: 0; font-size: 15px; }
 .criteria-count { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
 .criteria-group { min-width: 0; border-top: 1px solid var(--line); padding-top: 8px; }
 .criteria-group > summary { display: grid; grid-template-columns: auto minmax(0, 1fr) auto minmax(60px, 140px); align-items: center; gap: 10px; list-style: none; font-size: 14px; }
@@ -1040,20 +1128,47 @@ button:is(.node-link, .criterion-link, .task-link):focus-visible { outline: 2px 
 .criteria-group-body { display: grid; gap: 14px; min-width: 0; padding: 6px 0 8px 18px; }
 .criteria-part { display: grid; gap: 6px; min-width: 0; }
 .criteria-part h4 { font-size: 13px; font-weight: 500; line-height: 1.5; color: var(--body); }
-.criteria-list .criterion { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 4px 12px; align-items: baseline; font-size: 13px; }
-.criteria-list .criterion-state { display: inline-flex; align-items: center; gap: 6px; width: auto; color: var(--muted); }
-.criteria-list .criterion-state .icon { flex: none; width: 13px; height: 13px; }
+.criteria-list .criterion { display: grid; grid-template-columns: 14px minmax(0, 1fr); gap: 4px 10px; align-items: baseline; font-size: 13px; }
+.criteria-list .criterion.is-plain { grid-template-columns: minmax(0, 1fr); }
+.criteria-list .criterion-state { display: inline-flex; align-items: baseline; gap: 6px; width: auto; color: var(--muted); }
+.criteria-list .criterion-state .icon { flex: none; width: 14px; height: 14px; transform: translateY(2px); }
+.icon--untasked { stroke-dasharray: 2.75; }
 .criteria-list :is(.is-proven, .is-built) > .criterion-state { color: var(--done); }
 .criteria-list .is-work > .criterion-state { color: var(--signal); }
 .criterion-words { display: grid; gap: 2px; min-width: 0; }
-.criteria-list .is-marked { outline: 2px solid var(--signal); outline-offset: 4px; }
-.criteria-tally, .plan-covers { margin: 0; color: var(--muted); font-size: 13px; }
+/* What the spec diff does to a node, in its row: its mark, and beneath its name its subjects and the
+   words it opens to. */
+:is(.criteria-list, .touched) .chip { margin-right: 3px; font-size: 11px; font-weight: 400; line-height: 15px; padding: 0 5px; }
+:is(.criteria-list, .touched) del { color: var(--muted); text-decoration: line-through; }
+.node-words .diff-words { max-width: 90ch; font-size: 13px; white-space: pre-line; }
+/* What opens more of a node, after the last of its name: filled while they are open. */
+.opener { display: inline-flex; align-items: center; gap: 1px; margin: -2px 0 -2px 6px; padding: 2px 4px; border: 0; border-radius: 3px; background: none; color: var(--muted); font: inherit; font-size: 12.5px; vertical-align: -2px; cursor: pointer; }
+.opener:is(:hover, [aria-expanded="true"]) { background: var(--signal-soft); color: var(--signal); }
+.opener .icon { width: 13px; height: 13px; }
+.opener .icon--chevron { width: 9px; height: 9px; transition: transform 120ms; }
+.opener[aria-expanded="true"] .icon--chevron { transform: rotate(180deg); }
+.opener.is-worded { gap: 4px; vertical-align: baseline; }
+.criteria-group-body > .opener { justify-self: start; gap: 4px; margin: 0; }
+.change-note { margin: 0; color: var(--muted); font-size: 12.5px; }
+/* A decision reads as it does in a station's record: its title, what was decided, and then its
+   subjects, the icons of their roles in one column and the nodes in the next. */
+.criteria-list .is-decision { font-weight: 600; }
+.node-text { display: grid; gap: 6px; max-width: 78ch; color: var(--body); white-space: pre-line; }
+.node-text p, .node-words .diff-words p { margin: 0; }
+.node-words .diff-words p + p { margin-top: 8px; }
+.node-subjects { list-style: none; display: grid; grid-template-columns: 14px minmax(0, 1fr); gap: 2px 8px; margin: 4px 0 0; padding: 0; }
+.node-subjects > li { display: contents; }
+.node-role { grid-column: 1; align-self: center; display: grid; color: var(--muted); }
+.node-role .icon { width: 14px; height: 14px; }
+.node-named { grid-column: 2; padding-left: 12px; }
+.criteria-part > :is(.node-words, .change-note) { margin-left: 12px; }
+.connects { min-width: 0; }
+.plan-covers { margin: 0; color: var(--muted); font-size: 13px; }
 .served-criteria { margin: 2px 0 4px 12px; }
 .served-criteria > ul { display: grid; gap: 2px; margin: 0; padding-left: 18px; }
 /* A task's steps: the bar, what each kind of work took, and the table of them, wider than prose. */
 .row-body:has(> .task-steps) { max-width: 110ch; }
 .row-body:has(> .task-steps) > :not(.task-steps) { max-width: 75ch; }
-.task-item.is-picked { background: var(--mist); box-shadow: inset 3px 0 0 var(--signal); }
 .task-steps { display: grid; gap: 6px; min-width: 0; padding-top: 4px; }
 .steps-fold > summary { font-size: 13px; font-variant-numeric: tabular-nums; }
 .steps-table { width: 100%; border-collapse: collapse; font-size: 13px; }
@@ -1067,6 +1182,9 @@ button:is(.node-link, .criterion-link, .task-link):focus-visible { outline: 2px 
 .steps-elsewhere { margin: 0; color: var(--muted); font-size: 12px; }
 /* What a station asks of the person, above its own part. */
 .station-asks { border-bottom: 1px solid var(--line); }
+/* The rule beneath the title of the record stands for that of a block right below it. */
+.station-record-head + .station-column > .blocks:first-child > .block:first-child,
+.station-record-head + .station-column > .column-stage:first-child > .blocks:first-child > .block:first-child { border-top: 0; }
 /* What a block of a station's record holds beyond its head and its short words, folded. */
 .block-rest > summary { font-size: 13px; }
 .runs, .checks, .issues, .proof-criteria, .labeled-nodes, .return-issues { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 13px; }
@@ -1536,7 +1654,7 @@ svg[id^="diagram-"] .label { display: revert; gap: normal; color: inherit; font-
 .tokens-table tbody th { color: var(--ink); font-weight: 500; overflow-wrap: anywhere; }
 .tokens-table th[scope="row"] { min-width: 12em; }
 /* Among rows that lead nowhere, a spec node shows before it is pointed at that it can be picked. */
-.tokens-table button.node-link:not(:hover) { text-decoration: underline; text-decoration-color: var(--rail); text-underline-offset: 3px; }
+.tokens-table .node-link:not(:hover) { text-decoration: underline; text-decoration-color: var(--rail); text-underline-offset: 3px; }
 .tokens-table .group th { padding-top: 24px; padding-bottom: 6px; color: var(--muted); font-family: var(--mono); font-size: 11px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; }
 /* A subagent, beneath the main agent that started it or the stage it worked for. */
 .tokens-table .within th { padding-left: 28px; color: var(--body); font-weight: 400; }
@@ -1566,7 +1684,6 @@ svg[id^="diagram-"] .label { display: revert; gap: normal; color: inherit; font-
   .criteria-group > summary { grid-template-columns: auto minmax(0, 1fr); }
   .criteria-group > summary > :is(.criteria-count, .segments) { grid-column: 2; }
   .criteria-group-body { padding-left: 0; }
-  .criteria-list .criterion { grid-template-columns: minmax(0, 1fr); gap: 2px; }
   .token-totals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .share { display: none; }
   .tokens-table .span, .tokens-table .model { display: block; margin-left: 0; }
@@ -1647,3 +1764,42 @@ svg[id^="diagram-"] .label { display: revert; gap: normal; color: inherit; font-
 .graph-part.is-subagent { background: var(--series-subagent); }
 .graph-part.is-loft { background: var(--series-loft); }
 .graph-part.is-wait { background: var(--series-wait); }
+
+/* The points of an Assembly's intent, in its card and in the spec diff's: each beside its reason. */
+.point-words > * { margin: 0; }
+.point-reason { color: var(--muted); font-size: 13px; }
+.point-words .point-reason { margin-top: 2px; }
+:is(.point-said, .point-reason).prose > :first-child { margin-top: 0; }
+:is(.point-said, .point-reason).prose > :last-child { margin-bottom: 0; }
+.intent-points > h4 { margin: 4px 0 6px; font-size: 14px; }
+.intent-points > :is(ol, ul) { display: grid; gap: 8px; max-width: 90ch; margin: 0; padding-left: 20px; font-size: 14px; }
+.intent-points li::marker { color: var(--muted); }
+
+/* The intent, answered: each point beside the nodes that meet it. */
+.answered { display: grid; gap: 14px; }
+.answered > header { margin-bottom: -2px; }
+.answers { list-style: none; display: grid; margin: 0; padding: 0; }
+.answer-row { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 6px 28px; padding: 10px 0; font-size: 13.5px; }
+.answer-row + .answer-row { border-top: 1px solid var(--line); }
+.answer-row:first-child { padding-top: 0; }
+.answer-row:last-child { padding-bottom: 0; }
+.answer-row .point-said { color: var(--ink); font-size: inherit; }
+.answer-point { display: grid; grid-template-columns: 20px minmax(0, 1fr); align-content: start; }
+.answer-number { color: var(--muted); font-variant-numeric: tabular-nums; }
+.answer-met { display: grid; gap: 6px; align-content: start; min-width: 0; }
+.answer-met > .point-reason { padding-left: 12px; color: var(--body); }
+.answer-still { padding-left: 12px; font-size: 12.5px; color: var(--muted); }
+.answer-still > .opener { margin-left: -4px; }
+.answer-opened { margin: 4px 0 0 -12px; }
+.answered .node-path { white-space: nowrap; }
+.answered .chip { margin-right: 3px; padding: 0 5px; font-size: 11px; font-weight: 400; line-height: 15px; }
+.answer-part { display: grid; gap: 10px; padding-top: 12px; border-top: 1px solid var(--rail); }
+.answer-part > h4 { margin: 0; color: var(--ink); font-size: 14px; font-weight: 600; }
+.answer-node { padding-left: 12px; font-size: 13px; }
+.answer-node .label { margin-left: -12px; }
+.answer-why { display: grid; gap: 4px; align-content: start; color: var(--body); font-size: 13px; }
+.answer-why > p { margin: 0; }
+.answer-row > .point-reason { color: var(--body); }
+.answer-taken { display: inline-flex; align-items: center; gap: 4px; margin-left: 4px; color: var(--muted); font: 600 12px/18px var(--mono); white-space: nowrap; vertical-align: bottom; }
+.answer-taken .icon { width: 13px; height: 13px; }
+@media (max-width: 760px) { .answer-row { grid-template-columns: minmax(0, 1fr); } }

@@ -4,7 +4,7 @@
 export const PLAN_APPROVAL = "Approving authorizes the planned work, subject to the agent's mode and permissions.";
 
 /**
- * @typedef {{ labels: string[], words?: string, ownWordsSelected?: boolean, ownWordsOpen?: boolean }} Answer
+ * @typedef {{ labels: string[], words?: string, ownWordsSelected?: boolean }} Answer
  * @typedef {{ verdict: 'approved' | 'rejected', reason?: string }} Verdict
  * @typedef {Record<string, Answer>} Draft
  */
@@ -42,22 +42,19 @@ export function choose(draft, block, label) {
 }
 
 /**
- * Selects the own-words radio or toggles its checkbox, independently of retained text.
+ * The draft with the person's own words for the question `block` chosen, in place of the option of
+ * one that takes one, where they hold any text.
  * @param {Draft} draft
  * @param {any} block
  * @returns {Draft}
  */
 export function chooseOwnWords(draft, block) {
-  const answer = answerOf(draft, block.key);
-  const multiple = block.version.body.multiple;
-  return { ...draft, [block.key]: { ...answer,
-    labels: multiple ? answer.labels : [],
-    ownWordsSelected: multiple ? answer.ownWordsSelected !== true : true,
-  } };
+  return say(draft, block, answerOf(draft, block.key).words ?? '');
 }
 
 /**
- * Editing the person's own words selects their option, including when the edit clears text.
+ * The draft with `words` as the person's own for the question `block`: chosen while they hold
+ * text, in place of the option of a question that takes one, and not chosen once they hold none.
  * @param {Draft} draft
  * @param {any} block
  * @param {string} words
@@ -65,40 +62,9 @@ export function chooseOwnWords(draft, block) {
  */
 export function say(draft, block, words) {
   const answer = answerOf(draft, block.key);
-  const selected = { ownWordsSelected: true, labels: block.version.body.multiple ? answer.labels : [] };
-  return { ...draft, [block.key]: { ...answer, words, ...selected } };
-}
-
-/**
- * Whether the field of the person's own words for a question is open: as the person last left it,
- * else while they are selected or hold text.
- * @param {Answer} answer
- */
-export function ownWordsOpen(answer) {
-  return answer.ownWordsOpen ?? (answer.ownWordsSelected === true || Boolean(answer.words));
-}
-
-/**
- * The draft with the field of the person's own words for the question `block` opened.
- * @param {Draft} draft
- * @param {any} block
- * @returns {Draft}
- */
-export function openOwnWords(draft, block) {
-  const answer = answerOf(draft, block.key);
-  return { ...draft, [block.key]: { ...answer, ownWordsOpen: true } };
-}
-
-/**
- * The draft with the person's own words for the question `block` canceled: not chosen and their
- * field closed, the options chosen and the words the person typed kept.
- * @param {Draft} draft
- * @param {any} block
- * @returns {Draft}
- */
-export function cancelOwnWords(draft, block) {
-  const answer = answerOf(draft, block.key);
-  return { ...draft, [block.key]: { ...answer, ownWordsSelected: false, ownWordsOpen: false } };
+  const ownWordsSelected = words.trim() !== '';
+  const labels = ownWordsSelected && !block.version.body.multiple ? [] : answer.labels;
+  return { ...draft, [block.key]: { ...answer, words, ownWordsSelected, labels } };
 }
 
 /**

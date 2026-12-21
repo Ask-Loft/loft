@@ -30,6 +30,25 @@ function scrollsSideways(page) {
   return page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
 }
 
+test('the head gives its tree and branches under its path, and who started it under its start, one at a time, on hover and on focus', async ({ page }) => {
+  await page.goto(at());
+  const path = page.locator('.assembly-path');
+  const start = page.locator('.assembly-start');
+  await expect(path.locator('.head-tip')).toBeHidden();
+  await path.hover();
+  await expect(path.locator('.head-tip')).toBeVisible();
+  await expect(path.locator('.head-tip')).toContainText('Branch ');
+  await page.locator('#log-title').hover();
+  await page.keyboard.press('Tab');
+  await path.focus();
+  await page.keyboard.press('Tab');
+  await expect(start).toBeFocused();
+  await expect(start.locator('.head-tip')).toContainText('Started by ');
+  await expect(start.locator('.head-tip')).toBeVisible();
+  await path.hover();
+  await expect(start.locator('.head-tip')).toBeHidden();
+});
+
 test('the intent stands agreed above the record with its rejected version, and the spec diff waits whole with the bar that approves it in place, in no panel', async ({ page }) => {
   await page.goto(at());
   const intent = page.locator('.document.intent');
@@ -55,12 +74,14 @@ test('the intent stands agreed above the record with its rejected version, and t
   await expect(waitingModal(page)).toBeHidden();
 });
 
-test("a cycle's head says how it ended, and its tokens open the costs at that cycle, marked in view through a reload", async ({ page }) => {
+test("a station's record says how its cycle ended, and the cycle's tokens open the costs at that cycle, marked in view through a reload", async ({ page }) => {
   await page.goto(at('order'));
-  const head = page.locator('.cycle-head');
-  await expect(head.locator('.cycle-facts')).toContainText('Ended as intent-agreed passed by ');
-  await expect(head.locator('.cycle-tokens')).toContainText('Tokens: 1 input, 1 cache read, 1 cache write, 1 output');
-  await head.getByRole('button', { name: 'See the costs' }).click();
+  await expect(page.locator('.cycle-head .cycle-facts')).toContainText('Ended as intent-agreed passed by ');
+  const tokens = page.locator('.cycle-tokens');
+  await expect(tokens.locator('.figure')).toHaveText('4');
+  await tokens.hover();
+  await expect(tokens.locator('.head-tip')).toHaveText('Tokens1 input1 cache read1 cache write1 output');
+  await tokens.click();
   const costs = page.locator('#costs');
   await expect(costs).toBeVisible();
   const picked = costs.locator('tr.is-picked');
@@ -91,7 +112,7 @@ test('picking a station folds the intent and the spec diff to their openings, an
   const diff = page.locator('.document.spec-diff');
   await expect(intent).not.toHaveClass(/is-whole/);
   await expect(diff).not.toHaveClass(/is-whole/);
-  await diff.getByRole('button', { name: 'Show the whole spec diff' }).click();
+  await diff.getByRole('button', { name: 'Show the whole specification' }).click();
   await expect(diff).toHaveClass(/is-whole/);
   await expect(diff.getByRole('button', { name: 'Show only its opening' })).toBeVisible();
   const order = page.locator('.station-pick', { hasText: 'Order' });
@@ -101,6 +122,20 @@ test('picking a station folds the intent and the spec diff to their openings, an
   await expect(intent).toHaveClass(/is-whole/);
   await order.click();
   await expect(intent).not.toHaveClass(/is-whole/);
+});
+
+test('each point of the answer stands beside the nodes that meet it, and above them across the width of a phone', async ({ page }) => {
+  await page.goto(at('order'));
+  await page.locator('.document.spec-diff').getByRole('button', { name: 'Show the whole specification' }).click();
+  const row = page.locator('.answered .answer-row').first();
+  const boxes = async () => [await row.locator('.answer-point').boundingBox(), await row.locator('.answer-met').boundingBox()];
+  const [point, met] = await boxes();
+  expect(met.x).toBeGreaterThanOrEqual(point.x + point.width);
+  expect(Math.abs(met.y - point.y)).toBeLessThanOrEqual(2);
+  await page.setViewportSize({ width: 400, height: 800 });
+  const [above, beneath] = await boxes();
+  expect(beneath.y).toBeGreaterThanOrEqual(above.y + above.height);
+  expect(Math.abs(beneath.x - above.x)).toBeLessThanOrEqual(2);
 });
 
 /** The box of the dialog that `control` opens to pause or to send back, once canceled again. */
@@ -137,7 +172,7 @@ test("pausing and sending back ask in a dialog centered over the page, from 40 t
   expect(Math.abs(box.x + box.width - (390 - box.x))).toBeLessThanOrEqual(1);
 });
 
-test("a label in the plan leads to the node's row of the spec diff and a criterion there to its task in Build's record, each in view and marked, and the browser's back control returns", async ({ page }) => {
+test("a label in the plan leads to the node's row of the spec diff and a criterion there to its task in Build's record, each in view, and the browser's back control returns", async ({ page }) => {
   const plan = { id: 'plan', kind: 'plan', stage: 'build', title: 'Build the shelf', gate: 'plan-approved', markdown: 'First RQ-2.' };
   const task = { id: 'store', kind: 'task', stage: 'build', title: 'Store the shelf', state: 'open', detail: 'One table.', serves: [REQUIREMENT] };
   write([plan, task]);
@@ -145,21 +180,19 @@ test("a label in the plan leads to the node's row of the spec diff and a criteri
   const row = page.locator('.task-item', { hasText: 'Store the shelf' });
   await page.locator('.plan-item > details > summary').click();
   await page.locator('.plan-words .node-link').click();
-  const marked = page.locator('.criteria-list .is-marked');
-  await expect(marked.locator('h4')).toBeInViewport();
-  await expect(marked).toHaveAttribute('id', `node-${REQUIREMENT}`);
+  const led = page.locator(`#node-${REQUIREMENT}`);
+  await expect(led.locator('h4')).toBeInViewport();
   await expect(page).toHaveURL(new RegExp(`node=${REQUIREMENT}`));
-  await marked.locator('.criterion-link').first().click();
-  await expect(page.locator('.task-item.is-picked')).toHaveCount(1);
-  await expect(row).toHaveClass(/is-picked/);
+  await led.locator('.criterion-link').first().click();
+  await expect.poll(() => row.evaluate((task) => task.getAnimations().length)).toBe(1);
   await expect(row.locator('summary').first()).toBeInViewport();
   await page.goBack();
-  await expect(marked.locator('h4')).toBeInViewport();
+  await expect(led.locator('h4')).toBeInViewport();
   await page.reload();
-  await expect(marked.locator('h4')).toBeInViewport();
+  await expect(led.locator('h4')).toBeInViewport();
 });
 
-test("a spec node of the costs leads to its row of the spec diff, shown whole with the row in view and marked", async ({ page }) => {
+test("a spec node of the costs leads to its row of the spec diff, shown whole with the row in view", async ({ page }) => {
   write([{ id: 'plan', kind: 'plan', stage: 'build', title: 'Build the shelf', gate: 'plan-approved', markdown: 'First RQ-2.' }], ['--send']);
   answerInTerminal([{ block: 'plan', verdict: 'approved' }]);
   write([{ id: 'store', kind: 'task', stage: 'build', title: 'Store the shelf', state: 'active', detail: 'One table.', serves: [REQUIREMENT] }]);
@@ -169,9 +202,21 @@ test("a spec node of the costs leads to its row of the spec diff, shown whole wi
   await page.locator('.view-tab[data-view="tokens"]').click();
   await page.locator('#costs tbody[data-by="node"] .node-link').click();
   await expect(page.locator('.document.spec-diff')).toHaveClass(/is-whole/);
-  const marked = page.locator('.criteria-list .is-marked');
-  await expect(marked).toHaveAttribute('id', `node-${REQUIREMENT}`);
-  await expect(marked.locator('h4')).toBeInViewport();
+  const led = page.locator(`#node-${REQUIREMENT}`);
+  await expect(led.locator('h4')).toBeInViewport();
+});
+
+test('the row a node leads to is lit and fades away, and is lit again as the person is led to it once more', async ({ page }) => {
+  write([{ id: 'plan', kind: 'plan', stage: 'build', title: 'Build the shelf', gate: 'plan-approved', markdown: 'First RQ-2.' }]);
+  await page.goto(at('build'));
+  await page.locator('.plan-item > details > summary').click();
+  const link = page.locator('.plan-words .node-link');
+  const lit = () => page.locator(`#node-${REQUIREMENT}`).evaluate((row) => row.getAnimations().length);
+  for (let time = 0; time < 2; time += 1) {
+    await link.click();
+    await expect.poll(lit).toBe(1);
+    await expect.poll(lit, { timeout: 4000 }).toBe(0);
+  }
 });
 
 test('at the width of a phone, the record and the costs fit the window and the page never scrolls sideways', async ({ page }) => {
@@ -181,7 +226,7 @@ test('at the width of a phone, the record and the costs fit the window and the p
   await page.getByRole('button', { name: 'Fold the sidebar' }).click();
   await expect(page.locator('.cycle-head')).toBeVisible();
   expect(await scrollsSideways(page)).toBe(false);
-  await page.locator('.cycle-head').getByRole('button', { name: 'See the costs' }).click();
+  await page.locator('.cycle-tokens').click();
   await expect(page.locator('#costs')).toBeVisible();
   expect(await scrollsSideways(page)).toBe(false);
 });
@@ -234,9 +279,7 @@ test('resting the pointer on a task in the graph says its title in full beside i
   expect(box.y + box.height).toBeLessThanOrEqual(height);
   await page.mouse.click(task.x + 3, task.y + 3);
   await expect(page.locator('.view-tab[data-view="timeline"]')).toHaveAttribute('aria-current', 'page');
-  const row = page.locator('.task-item.is-picked');
-  await expect(row).toHaveCount(1);
-  await expect(row).toContainText('Store the shelf');
+  const row = page.locator('#block-store');
   await expect(row.locator('summary').first()).toBeInViewport();
 });
 

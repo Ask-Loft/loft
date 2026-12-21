@@ -3,7 +3,8 @@
 //! holds the document the matching command prints, as it prints it, under the command's name:
 //! `status` for a `spec-change` or a `publish` view, `check` for `findings`, `reconcile` for
 //! `trace`; a `decision` view holds the decision as the tree holds it. A report is recorded
-//! whole, with the number of items of each of its lists (`counts`).
+//! whole, with the number of items of each of its lists (`counts`). A `spec-change` view holds
+//! beside them the change's diagram and diff, `graph`, and what it reaches, `impact`.
 
 mod counts;
 mod decision;
@@ -42,6 +43,18 @@ pub fn named(tree: &Path, keys: &BTreeSet<Key>) -> Option<Value> {
         node
     });
     Some(Value::Array(nodes.collect()))
+}
+
+/// The keys of `keys` that name a node or a decision of the specification the branch under `tree`
+/// left at `base`; none where that revision holds no specification that reads.
+pub fn held_at(tree: &Path, base: &str, keys: &BTreeSet<Key>) -> BTreeSet<Key> {
+    let Ok(based) = base::read_tree(&GitCommand::default(), tree, base) else {
+        return BTreeSet::new();
+    };
+    let named = graph::named(&based.document, keys);
+    (keys.iter().copied())
+        .filter(|key| named.get(key.to_string()).is_some())
+        .collect()
 }
 
 /// Each node and decision whose key is one of `keys` that the specification under `tree` holds,
@@ -98,9 +111,11 @@ impl Views<'_> {
                 let based = base::read_tree(&git, self.tree, base)?;
                 let mut status = status::Report::of(&opened.store, &tree, || Ok(state))?;
                 status.compare(&based, &tree);
+                let linked = loftspec::inspect::trace::read(opened.store.trace()?.as_deref())?;
                 json!({
                     "status": status.document(),
                     "graph": graph::report(&based.document, tree.document()),
+                    "impact": graph::impact(&based.document, tree.document(), &linked),
                 })
             }
             View::Publish => self.publish(&git, &opened, state)?,
