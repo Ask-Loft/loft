@@ -49,7 +49,8 @@ pub struct Translated {
 }
 
 /// Reads the facts of `observation` and judges it, against the session's activity as `seen` and
-/// the events `held` gives, those its adapter has yet to post.
+/// the events `held` gives, those its adapter has yet to post. An observation the guards do not
+/// judge has only what its call consults read.
 pub fn prepare<'a>(
     observation: &'a Observation<'a>,
     seen: &Activity,
@@ -68,10 +69,15 @@ pub fn prepare<'a>(
         before: None,
         made: Vec::new(),
     };
+    if let Moment::ToolStart(_, work) = &observation.moment {
+        prepared.consulted = consulted::fields(work, &scene.real_dir());
+    }
+    if !observation.guarded {
+        return prepared;
+    }
     match &observation.moment {
         Moment::ToolStart(_, work) => {
             let at = scene.real_dir();
-            prepared.consulted = consulted::fields(work, &at);
             if let Some(subject) = subject {
                 let (call, watched) = call(work, &at);
                 prepared.judged = call.and_then(|call| guard::judge_call(subject, dir, call));
@@ -94,12 +100,10 @@ pub fn prepare<'a>(
             }
         }
         Moment::TurnEnd => {
-            prepared.judged =
-                subject
-                    .filter(|subject| subject.agent.is_main())
-                    .and_then(|subject| {
-                        guard::judge_call(subject, dir, Call::TurnEnd { kept_going: false })
-                    });
+            let kept_going = observation.kept_going == Some(true);
+            prepared.judged = subject
+                .filter(|subject| subject.agent.is_main())
+                .and_then(|subject| guard::judge_call(subject, dir, Call::TurnEnd { kept_going }));
         }
         _ => {}
     }
@@ -120,7 +124,10 @@ impl Prepared<'_> {
     /// Translates the observation into the session's `activity`, under the adapter's lock.
     pub fn translate(mut self, activity: &mut Activity) -> Result<Translated, Failure> {
         let observation = self.observation;
-        let at = now()?;
+        let at = match observation.at {
+            Some(at) => at,
+            None => now()?,
+        };
         let agent = self.agent(activity);
         if agent.is_none() && matches!(observation.scene.actor(), Actor::Unstated) {
             // The facts were read and judged as an agent the hook may not be.

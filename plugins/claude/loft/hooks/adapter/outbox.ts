@@ -1,5 +1,7 @@
 // The events not yet posted to the page server: kept in order, at most MOST, and posted with the
-// page server's control token once it answers (the Feature "Record a session's events").
+// page server's control token once it answers (the Feature "Record a session's events"); or, where
+// `loft` translates them, the observations Yard's events are made of, each batch relayed once it is
+// whole, and sent again whole, never as events, where the relay does not report it posted.
 
 import type { EngineInterface } from 'claude-code'
 
@@ -18,6 +20,11 @@ export type Outbox = {
   dropped: number
   isPosting: boolean
   relay?: Settings
+  /**
+   * The version of the observation format the relay translates, where it does: the queue then
+   * holds observations, which `loft yard claude hook --observations` makes Yard's events of.
+   */
+  observations?: number
   token?: string
   /** Where `~/.yard/token` is, once the home directory is known. */
   tokenPath?: string
@@ -63,6 +70,13 @@ export async function tokenOf($: EngineInterface, box: Outbox): Promise<string |
  * refuses is forgotten, so that the next post reads the one a newer page server made.
  */
 export async function answerOf($: EngineInterface, box: Outbox, path: string, body: unknown): Promise<Record<string, unknown> | undefined> {
+  if (box.relay && box.observations !== undefined && path === '/api/events') {
+    // One run of the relay for each batch, which reads it whole and posts the events it comes to.
+    const argv = loftArgv(box.relay, ['yard', 'claude', 'hook', '--observations', '--port', String(box.port)])
+    const batch = { version: box.observations, observations: body }
+    const { doc } = await runLoft($, await $.session.cwd(), argv, { stdin: JSON.stringify(batch), timeoutMs: 32000 })
+    return doc?.outcome === 'posted' ? {} : undefined
+  }
   if (box.relay) {
     const argv = loftArgv(box.relay, ['yard', 'claude', 'hook', '--post', path, '--port', String(box.port)])
     const timeoutMs = path === '/api/events' ? 32000 : 2000
@@ -100,15 +114,16 @@ export async function postToServer($: EngineInterface, box: Outbox, path: string
   return (await answerOf($, box, path, body)) !== undefined
 }
 
-// A reply can be lost after the server records the batch. Give each new event an
+// A reply can be lost after the server records the batch. Give each new event or observation an
 // identity once and keep its entire payload unchanged on retries, including dropped.
 let sequence = 0
 const generation = Math.random().toString(36).slice(2)
 
 function identify(box: Outbox, sent: Event[]) {
+  const field = box.observations === undefined ? 'eventId' : 'id'
   for (const event of sent) {
-    if (event.eventId !== undefined) continue
-    event.eventId = `claude-${generation}-${++sequence}`
+    if (event[field] !== undefined) continue
+    event[field] = `claude-${generation}-${++sequence}`
     if (box.dropped > 0) {
       event.dropped = box.dropped
       box.dropped = 0

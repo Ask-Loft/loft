@@ -3,7 +3,9 @@
 //! classes of the files it edits. Only the names and the classes leave here, never a command or
 //! a patch.
 
+use std::collections::BTreeMap;
 use std::path::Path;
+use std::sync::{Mutex, PoisonError};
 
 use serde_json::{Map, Value, json};
 use yardlog_store::git::YardGit;
@@ -13,9 +15,21 @@ use super::observation::Work;
 use crate::yard::page::served;
 use crate::yard::session::consult::{Class, class_of, loft_names, ordered, read_paths};
 
+/// The trees a path may lie in, as [`look_up`] finds them, asked once for each directory by a
+/// process: a hook's process lasts one hook, or one batch of observations, so what it serves does
+/// not change under it.
+fn known_trees(dir: &str) -> Vec<String> {
+    static KNOWN: Mutex<BTreeMap<String, Vec<String>>> = Mutex::new(BTreeMap::new());
+    let mut known = KNOWN.lock().unwrap_or_else(PoisonError::into_inner);
+    known
+        .entry(dir.to_owned())
+        .or_insert_with(|| look_up(dir))
+        .clone()
+}
+
 /// The trees a path may lie in: those the page server serves, and the worktree that holds the
 /// hook's directory, which may lie within one of them, as a linked worktree may.
-fn known_trees(dir: &str) -> Vec<String> {
+fn look_up(dir: &str) -> Vec<String> {
     let mut known: Vec<String> = Home::from_env()
         .and_then(|home| served::trees(&home).ok())
         .unwrap_or_default()
@@ -37,7 +51,8 @@ fn names(classes: &[Class]) -> Value {
 /// before the session's lock is taken, since it may ask git for the worktree.
 pub fn fields(work: &Work, dir: &str) -> Map<String, Value> {
     let loft = loft_names(work.commands());
-    let read = read_paths(work.commands(), dir);
+    let mut read = read_paths(work.commands(), dir);
+    read.extend(work.reads());
     let edit = work.edit();
     let trees = if read.is_empty() && edit.is_none() {
         Vec::new()

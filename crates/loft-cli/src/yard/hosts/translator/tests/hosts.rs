@@ -1,7 +1,9 @@
 //! The hosts the conformance scenarios run: Codex, through its production hook, and Parley, an
 //! invented host that shares nothing with it but the translator. Parley names its sessions,
 //! tools and fields its own way, reports no cache writes and no compaction, mirrors no tasks and
-//! keeps its state in files of its own.
+//! keeps its state in files of its own. Claude Code, through its command hook and the Loft
+//! mod's observations, joins the scenarios of what every host's agents can do alike: it names
+//! every agent its hooks run for, so the scenarios of an agent left unnamed are not its.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -24,10 +26,14 @@ use crate::yard::session::guard::Pending;
 pub enum Host {
     Codex,
     Parley,
+    Claude,
 }
 
 /// Every host the scenarios hold to the same results.
 pub const HOSTS: [Host; 2] = [Host::Codex, Host::Parley];
+
+/// The hosts held to the same results where every agent is named: every host.
+pub const NAMING: [Host; 3] = [Host::Codex, Host::Parley, Host::Claude];
 
 /// What happens in a scenario, in no host's words.
 #[derive(Clone, Copy)]
@@ -64,20 +70,21 @@ pub struct At<'a> {
 
 impl Host {
     pub fn named(name: &str) -> Self {
-        HOSTS.into_iter().find(|host| host.name() == name).unwrap()
+        NAMING.into_iter().find(|host| host.name() == name).unwrap()
     }
 
     pub const fn name(self) -> &'static str {
         match self {
             Self::Codex => codex_files::HOST,
             Self::Parley => PARLEY.host,
+            Self::Claude => yardlog::actor::act::CLAUDE_CODE,
         }
     }
 
     /// How the host's adapter gives the events it has yet to post, to a command's guards.
     pub fn pending(self) -> Pending {
         match self {
-            Self::Codex => crate::yard::hosts::pending,
+            Self::Codex | Self::Claude => crate::yard::hosts::pending,
             Self::Parley => parley_pending,
         }
     }
@@ -92,6 +99,7 @@ impl Host {
         match self {
             Self::Codex => machine.join("codex").join(session).join("state.json"),
             Self::Parley => machine.join("parley").join(format!("{session}.json")),
+            Self::Claude => super::claude::state(machine, session),
         }
     }
 
@@ -100,6 +108,7 @@ impl Host {
         match self {
             Self::Codex => codex(at, happens),
             Self::Parley => parley(at, happens),
+            Self::Claude => super::claude::hook(at, happens),
         }
     }
 
@@ -108,13 +117,14 @@ impl Host {
         match self {
             Self::Codex => crate::yard::hosts::codex::answered(hook, false, 7411, None),
             Self::Parley => answered(&hook),
+            Self::Claude => super::claude::answered(&hook),
         }
     }
 
     /// The context a reply gives the agent, where it gives one.
     pub fn context(self, reply: &Value) -> Option<&str> {
         match self {
-            Self::Codex => &reply["hookSpecificOutput"]["additionalContext"],
+            Self::Codex | Self::Claude => &reply["hookSpecificOutput"]["additionalContext"],
             Self::Parley => &reply["tell"],
         }
         .as_str()
@@ -123,7 +133,7 @@ impl Host {
     /// Whether a reply stops what the hook began.
     pub fn stops(self, reply: &Value) -> bool {
         match self {
-            Self::Codex => {
+            Self::Codex | Self::Claude => {
                 reply["hookSpecificOutput"]["permissionDecision"] == "deny"
                     || reply["decision"] == "block"
             }
@@ -317,6 +327,10 @@ fn answered(hook: &Value) -> Result<Value, String> {
             scene: &scene,
             turn,
             planning: hook["drafting"].as_bool(),
+            at: None,
+            kept_going: None,
+            guarded: true,
+            model: None,
             moment: moment(hook, verb, &scene),
         };
         let waiting = kept.events.clone();

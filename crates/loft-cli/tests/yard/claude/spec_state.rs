@@ -122,17 +122,15 @@ fn the_answers_are_kept_in_the_yard_home_and_forgotten_as_the_session_ends() {
     let (mut yard, _served) = served();
     changed(&mut yard);
     hook(&yard, &tool_end(&yard, None), None);
-    assert_eq!(yard.home_file("claude/spec.json"), json!({"s1/main": true}));
+    let kept = "claude/activity/s1.json";
+    assert_eq!(yard.home_file(kept)["spec"], json!({"main": true}));
     yard.rebased();
     hook(&yard, &tool_end(&yard, None), None);
-    assert_eq!(
-        yard.home_file("claude/spec.json"),
-        json!({"s1/main": false})
-    );
+    assert_eq!(yard.home_file(kept)["spec"], json!({"main": false}));
     let mut ended = input(&yard, "SessionEnd", "s1");
     ended["reason"] = json!("exit");
     hook(&yard, &ended, None);
-    assert_eq!(yard.home_file("claude/spec.json"), json!({}));
+    assert!(!yard.scratch.home().join(".yard").join(kept).exists());
 }
 
 #[test]

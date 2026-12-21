@@ -160,6 +160,13 @@ fn the_report_gives_protocol_five_for_independent_service() {
     assert_eq!(protocol(&Scratch::empty(), None)["protocol"], 5);
 }
 
+#[test]
+fn the_report_names_the_claude_observation_format_one_beside_protocol_five() {
+    let report = protocol(&Scratch::empty(), None);
+    assert_eq!(report["protocol"], 5);
+    assert_eq!(report["claudeObservations"], 1);
+}
+
 /// A Yard whose session `s1` keeps its working stage in another worktree, which it returns.
 fn working_elsewhere() -> (Yard, Scratch) {
     let yard = Yard::new();

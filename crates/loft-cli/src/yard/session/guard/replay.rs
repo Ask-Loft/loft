@@ -35,19 +35,9 @@ impl<'a> Subject<'a> {
         Self { agent, held }
     }
 
-    /// `agent`, whose adapter holds none of its events: it posts each as it happens.
-    pub const fn posted(agent: &'a Agent) -> Self {
-        Self::holding(agent, &none)
-    }
-
     fn held(&self) -> (Vec<Value>, Vec<Value>) {
         (self.held)()
     }
-}
-
-/// No events.
-const fn none() -> (Vec<Value>, Vec<Value>) {
-    (Vec::new(), Vec::new())
 }
 
 /// What a session's events tell a guard of an agent.

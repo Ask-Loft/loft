@@ -116,7 +116,7 @@ impl Activity {
             .collect();
         let happened = kind(&observation.moment, agent)
             .filter(|_| !kept_going)
-            .and_then(|kind| detailed(base(kind), &observation.moment, consulted));
+            .and_then(|kind| detailed(base(kind), observation, consulted));
         if let Some(happened) = happened {
             if edits_spec(consulted) {
                 // The edit moves the agent to `spec`, so the answer that `spec/` is clean at its
@@ -193,6 +193,8 @@ impl Activity {
             return true;
         }
         match judged.response() {
+            // The host says whether the turn went on once already, and the guards judged by it.
+            Response::Refuse if observation.kept_going.is_some() => true,
             Response::Refuse => {
                 let turn = observation.turn.unwrap_or_default();
                 let again = self.kept_turn.as_deref() == Some(turn);
@@ -277,13 +279,24 @@ fn kind(moment: &Moment, agent: &Agent) -> Option<&'static str> {
         Moment::Compaction => "compaction",
         Moment::ToolStart(..) => "tool.start",
         Moment::ToolEnd(..) => "tool.end",
+        Moment::Request { .. } => "request",
         _ => return None,
     })
 }
 
-/// `event` with what `moment` adds to it: a tool call's tool and id and, for a start, what it
-/// `consulted` or, for an end, whether it failed; none for a call the host does not name whole.
-fn detailed(mut event: Value, moment: &Moment, consulted: &Map<String, Value>) -> Option<Value> {
+/// `event` with what `observation` adds to it: a tool call's tool and id and, for a start, what
+/// it `consulted` or, for an end, whether it failed, none for a call the host does not name
+/// whole; a request's tools and tokens; and the model a subagent's start or a request names.
+fn detailed(
+    mut event: Value,
+    observation: &Observation,
+    consulted: &Map<String, Value>,
+) -> Option<Value> {
+    let moment = &observation.moment;
+    let modeled = matches!(moment, Moment::SubagentStart | Moment::Request { .. });
+    if let (true, Some(model)) = (modeled, observation.model) {
+        event["model"] = json!(model);
+    }
     match moment {
         Moment::ToolStart(tool, _) => {
             named(&mut event, *tool)?;
@@ -296,6 +309,10 @@ fn detailed(mut event: Value, moment: &Moment, consulted: &Map<String, Value>) -
             if let Some(failed) = ended.failed {
                 event["failed"] = json!(failed);
             }
+        }
+        Moment::Request { tools, counters } => {
+            event["tools"] = json!(tools);
+            event["tokens"] = observation.scene.provider.tokens(counters);
         }
         _ => {}
     }

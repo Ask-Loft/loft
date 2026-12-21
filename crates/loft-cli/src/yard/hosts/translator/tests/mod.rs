@@ -2,8 +2,10 @@
 //! same things happen to a session of each host, told in that host's own words, and come to the
 //! same activity and the same judgments. A provider joins by being one of `HOSTS`.
 
+mod claude;
 mod hosts;
 mod identities;
+mod parity;
 mod snapshots;
 mod world;
 
