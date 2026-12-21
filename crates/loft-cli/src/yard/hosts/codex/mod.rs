@@ -278,16 +278,8 @@ fn handle(hook: &translate::Hook, port: u16, asks: bool) -> Result<Value> {
             json!({"decision":"block","reason":"This Yard notification was canceled after native interruption or session end."}),
         );
     }
-    // Yard Log takes the task changes under its own lock. A change Yard cannot take leaves the
-    // hook answered as it would be without Yard: the native call already ran and its events are
-    // kept.
-    // Every end of an agent's work releases: an agent with no active assigned task writes nothing.
     if let Some(caller) = &caller {
-        if releases(hook, Some(caller)) {
-            let _ = tasks::task_writes::release(hook, caller, port);
-        } else if !ended {
-            let _ = tasks::mirror(hook, caller, port);
-        }
+        write_tasks(hook, caller, ended, port);
     }
     if disposition != Disposition::Notification {
         usage::observer::readiness(&files, hook);
@@ -310,6 +302,18 @@ fn handle(hook: &translate::Hook, port: u16, asks: bool) -> Result<Value> {
         translate::HookKind::UserPromptSubmit if asks => start(),
         translate::HookKind::UserPromptSubmit => Ok(context::prompt(hook, &caller, &told)),
         _ => Ok(json!({})),
+    }
+}
+
+/// Writes the task changes `hook` makes for `caller`, whose task has `ended` or not, to Yard Log,
+/// which takes them under its own lock. A change Yard cannot take leaves the hook answered as it
+/// would be without Yard: the native call already ran and its events are kept.
+fn write_tasks(hook: &translate::Hook, caller: &commands::Caller, ended: bool, port: u16) {
+    // Every end of an agent's work releases: an agent with no active assigned task writes nothing.
+    if releases(hook, Some(caller)) {
+        let _ = tasks::task_writes::release(hook, caller, port);
+    } else if !ended {
+        let _ = tasks::mirror(hook, caller, port);
     }
 }
 
