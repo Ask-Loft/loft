@@ -65,7 +65,7 @@ pub fn answer(native: &Map<String, Value>, port: u16) -> Result<Value, &'static 
     let passed = passed(&hook);
     let session = Session::of(hook.client.provider().host, hook.session);
     let seen = session.read();
-    let Some(dir) = main_dir(&hook, &seen) else {
+    let Some(dir) = main_dir(&hook, &seen, &session) else {
         // A conversation that starts again as another agent's is the main agent's no longer.
         if hook.event == Event::SessionStart {
             match hook.client {
@@ -83,6 +83,11 @@ pub fn answer(native: &Map<String, Value>, port: u16) -> Result<Value, &'static 
     let scene = Scene::new(hook.client.provider(), hook.session, &dir, Actor::Main)
         .map_err(|_| "the hook names no valid caller")?;
     if !scene.uses_loft() {
+        // The session works there from now on: a tool of it is no longer the tree's it was in.
+        let moves = matches!(hook.event, Event::SessionStart | Event::Prompt);
+        if moves && hook.named == Named::Main {
+            session.revoke();
+        }
         return Ok(passed);
     }
     if hook.event == Event::SessionStart {
@@ -91,19 +96,25 @@ pub fn answer(native: &Map<String, Value>, port: u16) -> Result<Value, &'static 
     let client = hook.client;
     let until = session::deadline();
     let taken = session.record(hook, &scene, seen, until);
+    // No hook may follow the one that ends the work, so its events go first: the release waits for
+    // as long as another write holds Yard Log.
+    session.post(until);
     if taken.as_ref().is_ok_and(|taken| taken.ended) {
         session::release(&scene.caller(), scene.dir(), port);
     }
-    session.post(until);
     let refused = taken.map_err(|_| "the clock cannot be read")?.refused;
     Ok(refused.map_or(passed, |words| refusal(client, &words)))
 }
 
 /// The directory the session's main agent works in, where `hook` is that agent's beyond doubt.
 /// The Agents Window's is by what the conversation's start said, of the same workspace; the
-/// Terminal UI's is where its start or last prompt was given, wherever a tool of it runs: where
-/// neither was heard, a tool tells of the session's workspace alone, never of the tree it runs in.
-fn main_dir(hook: &Hook, seen: &State) -> Option<String> {
+/// Terminal UI's is where its start or last prompt was given, wherever a tool of it runs. Where
+/// neither was heard, a tool tells of no tree: its workspace may use Loft around a repository
+/// where the session started, which does not. Where what was heard cannot be read, a refusal is
+/// not to fall with it: the tool is then judged by its workspace where the session wrote Yard Log
+/// in that worktree, which is known apart from its state, unless it runs in another repository
+/// within it.
+fn main_dir(hook: &Hook, seen: &State, session: &Session) -> Option<String> {
     let place = hook.place.as_ref()?;
     let calls = matches!(hook.event, Event::Tool(_));
     let known = seen.dir();
@@ -113,10 +124,13 @@ fn main_dir(hook: &Hook, seen: &State) -> Option<String> {
         // A start says whose the conversation is, or leaves it open.
         Named::NoOne if hook.event == Event::SessionStart => None,
         Named::NoOne => known.filter(|known| *known == dir),
-        Named::Main if calls => {
-            let within = |known: &&str| Path::new(known).starts_with(&place.root);
-            known.filter(within).or(place.root.to_str())
+        Named::Main if calls && session.is_lost() => {
+            let root = place.root.to_str()?;
+            let scene = Scene::new(hook.client.provider(), hook.session, root, Actor::Main);
+            let own = scene.is_ok_and(|scene| scene.wrote_yard_log());
+            (own && !place.in_another_repository()).then_some(root)
         }
+        Named::Main if calls => known.filter(|known| Path::new(known).starts_with(&place.root)),
         Named::Main => Some(dir),
     }
     .map(str::to_owned)

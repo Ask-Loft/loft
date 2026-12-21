@@ -8,8 +8,10 @@
 //!   -E 'test(/yard::grok_build::contract::/)'
 //! ```
 //!
-//! No test runs the Agents Window: that a live one delivers its hooks, shows its agent the context
-//! and keeps a refused call from running is unverified.
+//! [`window`] holds the Agents Window's plugin to the loader of the installed application, without
+//! running it.
+
+mod window;
 
 use std::path::PathBuf;
 use std::process::Command;
@@ -19,12 +21,9 @@ use software_plant::real_git;
 use crate::common::repo::Repo;
 use crate::common::{isolate, stderr, stdout, workspace};
 
-/// The version whose hook and shell the contract was last read against.
-const VERSION: &str = "2.0.25";
-
 #[test]
-#[ignore = "requires Grok Build's Terminal UI 2.0.25, named by LOFT_GROK_CONTRACT_BINARY or on the path as grok, and Python 3; uses a loopback model fixture"]
-fn real_terminal_ui_sessions_start_through_the_hook_read_only_where_loft_is_used_and_obey_a_refusal()
+#[ignore = "requires Grok Build's Terminal UI 2.0.25, named by LOFT_GROK_CONTRACT_BINARY or on the path as grok, and Python 3.11; uses a loopback model fixture"]
+fn real_terminal_ui_sessions_run_the_installed_plugin_s_hooks_once_read_only_where_loft_is_used_and_obey_a_refusal()
  {
     let binary = std::env::var_os("LOFT_GROK_CONTRACT_BINARY").map(PathBuf::from);
     let repo = Repo::new();
@@ -33,12 +32,12 @@ fn real_terminal_ui_sessions_start_through_the_hook_read_only_where_loft_is_used
     isolate(&mut command, &repo.0.home());
     real_git::isolate(&mut command);
     let output = command
-        .arg(workspace().join("crates/loft-cli/tests/yard/grok_build/contract.py"))
+        .arg(workspace().join("crates/loft-cli/tests/yard/grok_build/contract/terminal.py"))
         .arg(env!("CARGO_BIN_EXE_loft"))
         .arg(&repo.0.0)
         .arg(repo.0.home())
         .arg(binary.unwrap_or_else(|| "grok".into()))
-        .arg(VERSION)
+        .arg(super::TERMINAL_VERSION)
         .output()
         .unwrap();
     let said = format!("{}{}", stdout(&output), stderr(&output));

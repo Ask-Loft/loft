@@ -1,0 +1,45 @@
+key: 01a297f6-db68-7271-b125-347e9a87cec7
+slug: the-grok-build-plugins
+name: "The Grok Build plugins"
+body: |
+  The Agents Window and the Terminal UI are separate local clients. Each has its own plugin so that a person can install either or both without putting a hook in a settings file the other client also reads. A plugin runs the installed `loft`. It carries no agent runtime or credentials.
+realizes:
+  - 01a13653-3ec0-76e7-bf76-fc7478b3d9fd
+requirements:
+  - key: 01a297f6-db68-7271-b125-347f31412f60
+    statement:
+      form: ubiquitous
+      system: "Each Grok Build plugin"
+      shall: "carry the composed skills and register the Yard provider hook once for each event its client supports."
+    criteria:
+      - key: 01a297f6-db68-7271-b125-34804b917c3e
+        name: "The Agents Window manifest at `plugins/grok-build/loft/.cursor-plugin/plugin.json` gives the version of `loft`."
+      - key: 01a297f7-127f-76f3-bb84-e019b688365e
+        name: "The Terminal UI manifest under `plugins/grok-build-tui/loft/` gives the version of `loft`."
+      - key: 01a297f6-db68-7271-b125-3481264ea399
+        name: "Each plugin holds the shared `loft-spec` router and references unchanged, without another host's files, and the `yard` skill for its client."
+      - key: 01a297f6-db68-7271-b125-3482e41ce262
+        name: "Each plugin invokes `loft yard hook --provider grok-build` on standard input for exactly its client's session, turn and tool events in the Yard provider hook contract."
+      - key: 01a297f6-db68-7271-b125-3483da001a5b
+        name: "A local installation of both plugins gives each client a single registration for each of its events, without a shared project hook or a second registration through a compatibility path."
+  - key: 01a297f6-db68-7271-b125-34844cd92f5a
+    statement:
+      form: ubiquitous
+      system: "The Grok Build installation guide"
+      shall: "give the person control over enabling, trusting and removing each client's plugin."
+    criteria:
+      - key: 01a297f6-db68-7271-b125-3485e1a76cef
+        name: "The guide names the prerequisites, the local discovery path for each client, the trust it requires, how to check for duplicate hooks and how to verify activation."
+      - key: 01a297f6-db68-7271-b125-3486d044eafe
+        name: "The guide explains how to stop the hooks and remove one installation without changing another client's files, unrelated settings or Yard Log."
+      - key: 01a297f6-db68-7271-b125-3487151dc91a
+        name: "The guide distinguishes the clients and versions tried, the limits of their hooks and what remains unverified."
+  - key: 01a297f6-db68-7271-b125-34886aed0ba1
+    statement:
+      form: event_driven
+      when: "a person runs `loft init` or `loft skill install`"
+      system: "The command"
+      shall: "leave Grok Build plugin installation and trust to the person."
+    criteria:
+      - key: 01a297f6-db68-7271-b125-34895e9877ad
+        name: "Neither command installs a Grok Build plugin, registers a Grok Build hook or changes a Grok Build trust choice."

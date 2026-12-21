@@ -156,7 +156,7 @@ const SKIPPED: [&str; 4] = [
 /// the Codex ledger still reads what an older `loft` wrote, and the test that holds it to that;
 /// the deprecated former name of a public function of `loftspec`; and the text of the small
 /// document whose canonical bytes and hashes the golden vectors under `testdata/` record.
-const ALLOWED: [(&str, &str); 8] = [
+const ALLOWED: [(&str, &str); 9] = [
     // Codex fixes this status spelling on the PostModelRequest wire.
     (
         "crates/loft-cli/src/yard/hosts/codex/usage/tests.rs",
@@ -178,6 +178,10 @@ const ALLOWED: [(&str, &str); 8] = [
     (
         "crates/loft-cli/tests/yard/grok_build/native.rs",
         "pub const INTERRUPTED: &str = \"stop_cancelled\";",
+    ),
+    (
+        "plugins/grok-build-tui/loft/hooks/hooks.json",
+        "\"StopCancelled\": [",
     ),
     (
         "docs/yard.md",

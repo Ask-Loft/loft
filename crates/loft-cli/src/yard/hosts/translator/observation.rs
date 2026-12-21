@@ -10,6 +10,7 @@ use yardlog::{Agent, Time};
 use super::provider::{Counters, Provider};
 use crate::yard::session::consult::Word;
 use crate::yard::session::uses_loft;
+use crate::yard::working_tree;
 
 /// The type a subagent goes by where its host names none and its start was not heard.
 const SUBAGENT: &str = "subagent";
@@ -94,6 +95,12 @@ impl Scene {
     /// context, records nothing and judges nothing.
     pub fn uses_loft(&self) -> bool {
         uses_loft::of_agent(Path::new(&self.dir), &self.caller()).is_some()
+    }
+
+    /// Whether the actor wrote Yard Log in the worktree the scene lies in: that it works there is
+    /// then known apart from the hook and from what a provider keeps of its session.
+    pub fn wrote_yard_log(&self) -> bool {
+        working_tree::wrote_around(&self.caller(), Path::new(&self.dir))
     }
 
     /// The agent the hook's own words name, a subagent whose type they leave out under the

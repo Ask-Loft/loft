@@ -95,6 +95,26 @@ pub fn written(home: &Home, agent: &Agent) -> Result<Vec<Written>, Failure> {
         .collect())
 }
 
+/// Whether `agent` itself is recorded as having written Yard Log in the worktree that holds `dir`,
+/// a real path. Only its writes say so: the directory a command of it ran in proves nothing, and
+/// where the record cannot be read, nothing does.
+pub fn wrote_around(agent: &Agent, dir: &Path) -> bool {
+    let read = || -> Result<_, Failure> {
+        let home = Home::from_env().ok_or_else(Failure::no_home)?;
+        let identity = Continuations::read(Some(&home))?.identity(agent);
+        let all = home_json::object(home.read(HomeFile::SessionTrees)?.as_deref());
+        Ok((identity, all))
+    };
+    let Ok((identity, all)) = read() else {
+        return false;
+    };
+    let trees = &all.get(&identity.session_key()).unwrap_or(&Value::Null);
+    let wrote = |tree: &Path| !trees[tree.display().to_string()][identity.within()].is_null();
+    let top = |dir: &Path| dir.join(".git").symlink_metadata().is_ok();
+    let holds = dir.ancestors().find(|each| wrote(each) || top(each));
+    holds.is_some_and(wrote)
+}
+
 /// The worktree `tree`'s open Yard Log, as `writers` record the writes there.
 fn open(tree: &Path, writers: &Value, identity: &Identity) -> Option<Written> {
     if !tree.is_dir() {

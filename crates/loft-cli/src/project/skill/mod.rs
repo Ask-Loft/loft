@@ -73,6 +73,12 @@ const YARD_SOURCE: &[(&str, &str)] = source![
     "agents/codex/usage.md",
     "agents/codex/waves.md",
     "agents/codex/worktrees-and-delegation.md",
+    "agents/grok-build-tui.md",
+    "agents/grok-build.md",
+    "agents/grok.md",
+    "agents/grok/planning.md",
+    "agents/grok/waves.md",
+    "agents/grok/worktrees-and-delegation.md",
     "references/planning.md",
     "references/specification.md",
     "references/waves.md",
@@ -151,7 +157,7 @@ fn install_for(root: &Path, hosts: Hosts, plugin: Plugin) -> Result<Installed, S
             continue;
         }
         // The source is embedded, and its tests compose it for every host.
-        let files = compose::compose(host, SOURCE).expect("the embedded skill composes");
+        let files = compose::compose(Some(host), SOURCE).expect("the embedded skill composes");
         let directory = host.directory();
         write::replace(&root.join(directory), &files)
             .map_err(|error| SkillError { directory, error })?;

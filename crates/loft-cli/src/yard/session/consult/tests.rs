@@ -149,6 +149,72 @@ fn what_runs_on_a_windows_drive_is_classed_and_committed_where_it_lies() {
 }
 
 #[test]
+fn a_path_from_one_slash_or_backslash_starts_at_the_root_of_the_windows_volume_it_is_named_on() {
+    for (dir, root) in [
+        (r"C:\work\tree\src", "C:"),
+        ("d:/work", "D:"),
+        (r"\\?\C:\work", "C:"),
+        (r"\\host\share\work\tree", "//host/share"),
+        ("//host/share", "//host/share"),
+        (r"\\?\UNC\host\share\work", "//host/share"),
+    ] {
+        for (path, below) in [
+            (r"\second\a.rs", "/second/a.rs"),
+            ("/second/a.rs", "/second/a.rs"),
+            (r"\second/.\b\..\a.rs", "/second/a.rs"),
+            (r"/..\second", "/second"),
+            (r"\", "/"),
+            ("/", "/"),
+        ] {
+            let resolved = super::paths::resolve(path, dir).unwrap();
+            assert_eq!(resolved, format!("{root}{below}"), "{path} from {dir}");
+            let again = super::paths::resolve(&resolved, dir);
+            assert_eq!(again.as_deref(), Some(&*resolved), "{path} from {dir}");
+        }
+    }
+    // Two begin a share, or name nothing on this volume.
+    for (path, resolved) in [
+        (r"\\other\share\a", "//other/share/a"),
+        ("//other/share/a", "//other/share/a"),
+        (r"\\other", "/other"),
+        ("//other", "/other"),
+    ] {
+        let given = super::paths::resolve(path, r"C:\work");
+        assert_eq!(given.as_deref(), Some(resolved), "{path}");
+    }
+}
+
+#[test]
+fn what_a_command_names_from_the_root_of_its_windows_volume_is_classed_and_committed_there() {
+    for (volume, elsewhere) in [("C:", "D:"), ("//host/share", "//host/other")] {
+        let tree = format!("{volume}/work/tree");
+        let dir = format!("{tree}/src");
+        let trees = [tree.clone(), format!("{elsewhere}/work/second")];
+        for (command, class) in [
+            (r"cat \work\tree\spec\a.yaml", Class::Spec),
+            ("cat /work/tree/spec/a.yaml", Class::Spec),
+            (r"cat \work\tree\a.rs", Class::Code),
+            (r"cd \work\tree && cat spec/a.yaml", Class::Spec),
+            (r"cat \spec\a.yaml", Class::Other),
+            // The tree of that name lies on the other volume.
+            ("cat /work/second/spec/a.yaml", Class::Other),
+        ] {
+            let read = shell_reads(command, &dir, &trees);
+            assert_eq!(read, [class], "{command} from {dir}");
+        }
+        for (command, at) in [
+            (r"git -C \work\second commit -m x", "/work/second"),
+            ("git -C /work/second commit -m x", "/work/second"),
+            (r"cd \work && git -C second commit -m x", "/work/second"),
+            (r"git -C \work -C tree commit -m x", "/work/tree"),
+        ] {
+            let commit = super::git_commit(&commands_of(command), &dir).unwrap();
+            assert_eq!(commit.dir, format!("{volume}{at}"), "{command} from {dir}");
+        }
+    }
+}
+
+#[test]
 fn a_share_is_kept_however_often_a_path_on_it_is_resolved_again() {
     let mut dir = r"\\host\share\work\tree".to_owned();
     for (to, reached) in [
@@ -227,6 +293,8 @@ fn a_path_no_windows_volume_holds_keeps_its_plain_meaning() {
         ("../..", "/work", "/"),
         (r"/a\b/c", "/work", r"/a\b/c"),
         (r"c\d", r"/a\b", r"/a\b/c\d"),
+        (r"\a", "/work", r"/work/\a"),
+        (r"\\a", "/work", r"/work/\\a"),
         ("//", "/work", "/"),
     ] {
         let given = super::paths::resolve(path, dir);
