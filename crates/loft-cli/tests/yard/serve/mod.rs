@@ -15,4 +15,3 @@ mod recovery;
 mod spelling;
 mod subagents;
 mod trees;
-mod usage;

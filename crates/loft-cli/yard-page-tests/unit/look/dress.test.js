@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { css, rule } from './stylesheet.js';
+import { css, rule } from '../stylesheet.js';
 
 test('the face that stands in for Inter is the system’s own, and the page loads nothing for it', () => {
   const faces = [...css.matchAll(/@font-face\s*\{([^}]*)\}/g)].map((m) => m[1]).filter((face) => /font-family:\s*"Inter Fallback"/.test(face));

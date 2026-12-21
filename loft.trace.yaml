@@ -28836,7 +28836,7 @@ links:
       - file: "crates/loft-cli/src/yard/session/event/usage_tests.rs"
         name: "an_unusable_counter_is_unreported_and_its_event_is_still_read"
         body: fe485745f9cd0a1cc8dafbfddea4eacced994243d9a3f6bdc711e12422d8ccd5
-      - file: "crates/loft-cli/tests/yard/serve/usage.rs"
+      - file: "crates/loft-cli/tests/yard/serve/costs/usage.rs"
         name: "a_request_with_an_unusable_counter_is_recorded_and_that_counter_is_unreported"
         body: cdcdf6aa989707a8cf07adb0a1d4672fab7ec5947d144256e81cbdb2b5098030
   - node: 01a177f9-8294-77e4-aa6e-707e68eb827c
@@ -38472,7 +38472,7 @@ links:
   - node: 01a1a7a4-51ce-73b8-bd34-87b7c99107b7
     reviewed: 1ed5864fed60596335995e29c002d66452b878eb4c1a4dd6f15799dfd6007563
     tests:
-      - file: "crates/loft-cli/yard-page-tests/unit/dress.test.js"
+      - file: "crates/loft-cli/yard-page-tests/unit/look/dress.test.js"
         name: "hairlines, not borders, divide the head from the panes and the panes from each other"
         body: b58339f9cddae17ea840dcbe7e2ad4ee7c793dc7a5b185d4c41f31a6cae04223
   - node: 01a1a7a4-51ce-73b8-bd34-87b54aac01b7
@@ -40122,7 +40122,7 @@ links:
   - node: 01a16863-60a7-772b-980e-a07c5f19ca60
     reviewed: 92cce61b9b62ceffd4d25b424541dce80a64d954dd04396f858ff8df41de31a3
     tests:
-      - file: "crates/loft-cli/yard-page-tests/unit/scheme.test.js"
+      - file: "crates/loft-cli/yard-page-tests/unit/look/scheme.test.js"
         name: "each color the page gives text holds 4.5 to 1 against each ground, in either scheme"
         body: 4c1381eaa9c39c4ec0e7b7f56a71c1aeafa16cb9c6c0eed3a44a3c3439a94ac8
   - node: 01a16863-60a7-772b-980e-a07e6f0492af
@@ -40146,7 +40146,7 @@ links:
   - node: 01a1a7a4-51ce-73b8-bd34-87c2b61fe307
     reviewed: 6bd3c7bd95752f70ffb9847654e09c867594eff1d753fab48fe8d58619994ee0
     tests:
-      - file: "crates/loft-cli/yard-page-tests/unit/dress.test.js"
+      - file: "crates/loft-cli/yard-page-tests/unit/look/dress.test.js"
         name: "the face that stands in for Inter is the system’s own, and the page loads nothing for it"
         body: 18110ce331c1e409c10bcd8bf7bf2bed46e95360fcbd2cac3a74e2c605aa5279
   - node: 01a1646f-546d-7042-befd-eb4e1610e29f
@@ -40542,10 +40542,10 @@ links:
   - node: 01a1a7a4-51ce-73b8-bd34-87c31d6d0eaf
     reviewed: ba1f7ed10aaaa8f183770c5a956240274e6df41282ec9188ea4b4bad14796776
     tests:
-      - file: "crates/loft-cli/yard-page-tests/unit/dress.test.js"
+      - file: "crates/loft-cli/yard-page-tests/unit/look/dress.test.js"
         name: "the panel of what waits floats over the page: an ink border and a hard shadow down and to the right"
         body: 1cfc1b81427ffd613930d68c70651047a0bf4879da0c8a8ee6a545bc241bb30a
-      - file: "crates/loft-cli/yard-page-tests/unit/dress.test.js"
+      - file: "crates/loft-cli/yard-page-tests/unit/look/dress.test.js"
         name: "only what floats over the page carries a hard shadow"
         body: 435951f159df30b9336e33ee52504056cfa39831a8e2fdeb5e718feb9f223afb
   - node: 01a169df-0b4e-72cf-bc3c-472000361eef
@@ -44919,13 +44919,13 @@ links:
   - node: 01a182b6-3c58-7235-ad04-3928beff72b2
     reviewed: f4a913c40e5b46194cb94da23d6c86bda3f1fdab393dc35939d51ce6d87194e2
     tests:
-      - file: "crates/loft-cli/tests/yard/serve/usage.rs"
+      - file: "crates/loft-cli/tests/yard/serve/costs/usage.rs"
         name: "a_compaction_that_reports_no_tokens_adds_nothing_and_leaves_the_totals_complete"
         body: 399cea9818997cf7ba530f29a5f451811c7f4942ec6ce3da6ee1b6f76cc8adce
   - node: 01a182b6-3c58-7235-ad04-3929b884eac9
     reviewed: bc76e56dbbdc11051f2df1f20ba333090404ee435b0e44b6bb727d4eade882c7
     tests:
-      - file: "crates/loft-cli/tests/yard/serve/usage.rs"
+      - file: "crates/loft-cli/tests/yard/serve/costs/usage.rs"
         name: "a_request_that_reports_no_tokens_makes_the_totals_partial"
         body: 50ed704126ca25249f98acf386ab669d0dece2240b4c1aacb2f8acd98a816b89
   - node: 01a1646f-546d-7042-befd-eaec64de00c6
@@ -44973,7 +44973,7 @@ links:
   - node: 01a26574-dc02-7532-b4d2-b99b9c325f1a
     reviewed: d3fa15f3f5a5b4a85dd4d333603a4591d6b3424623e661fb7f49b6b777561697
     tests:
-      - file: "crates/loft-cli/tests/yard/serve/usage.rs"
+      - file: "crates/loft-cli/tests/yard/serve/costs/usage.rs"
         name: "requests_made_before_a_yard_log_keeps_the_session_s_first_event_are_counted_apart"
         body: 22c38a360477b1a8b5ebf32d929628f724cf51b3efe7130bede42fa70104fa33
       - file: "crates/yardlog/tests/files/totals.rs"
@@ -44985,7 +44985,7 @@ links:
   - node: 01a26574-dc02-7532-b4d2-b99cbd94c094
     reviewed: 8b541a0df22c6f3ead41b9d373c03b0292f292c09f48ae4c44bc712928fd7120
     tests:
-      - file: "crates/loft-cli/tests/yard/serve/usage.rs"
+      - file: "crates/loft-cli/tests/yard/serve/costs/usage.rs"
         name: "requests_made_before_a_yard_log_keeps_the_session_s_first_event_are_counted_apart"
         body: 22c38a360477b1a8b5ebf32d929628f724cf51b3efe7130bede42fa70104fa33
       - file: "crates/yardlog/tests/files/totals.rs"
@@ -44994,13 +44994,13 @@ links:
   - node: 01a26574-dc02-7532-b4d2-b99d549a65b4
     reviewed: 45c3f7961ebdadb8fc6541b5138ebbb22d222b3179335214ed6f2f754fd183fb
     tests:
-      - file: "crates/loft-cli/tests/yard/serve/usage.rs"
+      - file: "crates/loft-cli/tests/yard/serve/costs/usage.rs"
         name: "requests_made_before_a_yard_log_keeps_the_session_s_first_event_are_counted_apart"
         body: 22c38a360477b1a8b5ebf32d929628f724cf51b3efe7130bede42fa70104fa33
   - node: 01a26574-dc02-7532-b4d2-b99eebf4cc6c
     reviewed: 69960611439cef940ce3fcc429c3ff2dd4646edc6eaa157ecec822e51500c601
     tests:
-      - file: "crates/loft-cli/tests/yard/serve/usage.rs"
+      - file: "crates/loft-cli/tests/yard/serve/costs/usage.rs"
         name: "the_counts_before_are_rebuilt_from_the_event_log_after_the_page_server_is_replaced"
         body: 7973140f2ff50af2fafebf4d4d332ff1e4fbf56baf11457ff2659c29c3c42ec1
       - file: "crates/yardlog/tests/files/totals.rs"
@@ -45012,13 +45012,13 @@ links:
   - node: 01a26574-dc02-7532-b4d2-b99fc93bc65d
     reviewed: 400811b2754eec1d582e4f129d4ac6e0faf004c361fd71c8f183a2a86c71e38c
     tests:
-      - file: "crates/loft-cli/tests/yard/serve/usage.rs"
+      - file: "crates/loft-cli/tests/yard/serve/costs/usage.rs"
         name: "a_request_posted_again_with_its_event_id_before_any_yard_log_keeps_its_session_counts_once"
         body: 2b7b2b6fe82653b7a6855d19d3d2121d269e275d845eb24bb6bf12997d644d76
   - node: 01a26574-dc02-7532-b4d2-b9a1062f9666
     reviewed: d596b3f992e7ba1ac585b8b6b5091dd8cbbcc8926f5e3afbbc5bb20efbe16549
     tests:
-      - file: "crates/loft-cli/tests/yard/serve/usage.rs"
+      - file: "crates/loft-cli/tests/yard/serve/costs/usage.rs"
         name: "requests_the_mod_dropped_are_counted_by_their_number_and_add_nothing_to_the_four_counts"
         body: 99e5e1310512b278e4c4ae1532e1acc2cb72e781f1cb67ad48a0bcd96978789c
       - file: "crates/yardlog/tests/files/totals.rs"
@@ -45027,13 +45027,13 @@ links:
   - node: 01a26574-dc02-7532-b4d2-b9a26d2cc14f
     reviewed: aef4f35fdc94e968b8318b36fbdd9a897c3c5cd8c536d2d94cfb9ad932de303d
     tests:
-      - file: "crates/loft-cli/tests/yard/serve/usage.rs"
+      - file: "crates/loft-cli/tests/yard/serve/costs/usage.rs"
         name: "requests_dropped_before_the_session_s_first_kept_event_are_counted_in_the_yard_log_that_keeps_it"
         body: e732514ed60319ef184d17f4538be934e140b9f4951ac50ad739a6ed1eb697ea
   - node: 01a26574-dc02-7532-b4d2-b9a365122a9d
     reviewed: db52e1e2e59f29f3dc74a3585d107d9750a29de4d14988e2ec72fe379a3a7b94
     tests:
-      - file: "crates/loft-cli/tests/yard/serve/usage.rs"
+      - file: "crates/loft-cli/tests/yard/serve/costs/usage.rs"
         name: "requests_the_mod_dropped_are_counted_by_their_number_and_add_nothing_to_the_four_counts"
         body: 99e5e1310512b278e4c4ae1532e1acc2cb72e781f1cb67ad48a0bcd96978789c
       - file: "crates/yardlog/tests/files/totals.rs"

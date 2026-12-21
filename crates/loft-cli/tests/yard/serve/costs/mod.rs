@@ -1,12 +1,14 @@
 //! What an Assembly cost, as the page server counts its requests into the totals files and sums
 //! them: where each request lay on the line, the provider and the host's version, the host's
-//! other counts, and a totals file of an older format carried into the current one.
+//! other counts, a totals file of an older format carried into the current one, and the usage it
+//! cannot count or counts apart.
 
 mod formats;
 mod others;
 mod placed;
 mod steps;
 mod sums;
+mod usage;
 
 use std::fs;
 
