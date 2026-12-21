@@ -28583,7 +28583,7 @@ links:
         body: 63c2f095bd70b374ca8f8c1c5e32de3298f0c3968355c53b5fb81ceaf2c4e405
       - file: "crates/loft-cli/tests/project/plugins/mod.rs"
         name: "each_committed_package_equals_the_composition_for_its_host"
-        body: c6868b6dbd6776409d19a18e143dc7d3397fe59f504b94cc5a5b3cfc433da1ad
+        body: b210808e44f489addcacce8ef998285adaeca09c17080000aab6957f79253376
   - node: 01a2870a-8e00-701d-89ee-98dd1b0da1d6
     reviewed: 122fd0d5d0ac71d4245b726c889ae34d6044aab26a351a31e0253325a9defedc
     tests:
@@ -29354,7 +29354,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/commands/mod.rs"
         name: "each_yard_command_prints_one_document_its_own_schema_holds"
-        body: 87e716f8abb13a0229c4056d8f7edb0aec0d73fd9e316f241e8c3361b4ace322
+        body: 21da4b96ba91131a28b2a59da23276363293e6f2d5f1c28547ef1fe3eeaaa601
   - node: 01a17989-a8b9-74b1-9049-07443fdd010e
     reviewed: cb64361c8ed7d4ba1bd954c0cc5d7aab4b7c55d5609cb4e989cf4d1bc260b592
     tests:
@@ -31019,7 +31019,7 @@ links:
     tests:
       - file: "plugins/claude/loft/tests/yard-on-request.test.ts"
         name: "while Yard Client waits, a session is as it would be without Yard: no tool, no command, no page server, no event and no notice"
-        body: 53a126cab1bccdfbdaa90b96f1df6dd07a373465421468e550ec743248c890a6
+        body: f656d1c3f37a8f2df739d87dd3a5ea278a59923007116f7ad399be3b6bcd387f
   - node: 01a279ab-3c61-7497-ac11-4af9e81f5deb
     reviewed: 7eccb928206a277a233472ce541d219e9b0d568216b28e64bac19f07268d3299
     tests:
@@ -31031,7 +31031,7 @@ links:
     tests:
       - file: "plugins/claude/loft/tests/yard-on-request.test.ts"
         name: "after the Skill call that asked, Yard's tools are registered before the turn's next model request"
-        body: af7e749ac6b70e32e60506ed0a4b5462cf23f75736207c1c24f535863824bdea
+        body: f5477bffab67507f6b384e1f78abfce1f7d27381bbedc9b508bb009a6e55cce2
   - node: 01a279ab-3c61-7497-ac11-4afb74e6cd03
     reviewed: 67d1b7a0bac476aef3088016d9ba065df97c3b17af7542e68eb678f7fd5a26ad
     tests:
@@ -31898,16 +31898,16 @@ links:
     tests:
       - file: "plugins/claude/loft/tests/yard-start.test.ts"
         name: "yard_assembly's start runs loft yard assembly start, opening Yard Log on the default base, and shows the Assembly's page in Desktop's browser pane once"
-        body: 5cb1555d1dcccff91a8db0de902b62fb675d86e906842288ffde7aa7312e1e26
+        body: cc9f678222fd5382110e336b1e2bded45c6aade81bb6136beb24ba099f07bb85
       - file: "plugins/claude/loft/tests/yard-start.test.ts"
         name: "a refused start shows no page and returns the refusal as the tool error"
-        body: d1279c3b219b6f9e3211631287a967a8559739b1b19649d86764af2cc1926dac
+        body: f4fc9b083c86c739299fadd1cac33821e40c8e7c7f55878bbada6020c57e71d8
   - node: 01a23be7-429e-70cb-86c3-8b2c1e528ec4
     reviewed: ef117fa4a6dafb7de0ebf79a532652dc1ff9c7c9c30f596db13a29ddd655a27d
     tests:
       - file: "plugins/claude/loft/tests/yard-start.test.ts"
         name: "yard_assembly's start runs loft yard assembly start, opening Yard Log on the default base, and shows the Assembly's page in Desktop's browser pane once"
-        body: 5cb1555d1dcccff91a8db0de902b62fb675d86e906842288ffde7aa7312e1e26
+        body: cc9f678222fd5382110e336b1e2bded45c6aade81bb6136beb24ba099f07bb85
   - node: 01a23be7-429e-70cb-86c3-8b2e0e9af5e5
     reviewed: 95dab0dbfac115a9f7e0acfa39011bc8e5b1b2c685cebbeb58b3a6cfeb92b188
     tests:
@@ -32894,19 +32894,19 @@ links:
     tests:
       - file: "plugins/claude/loft/tests/yard-stations.test.ts"
         name: "a conversation that has worked in no cycle of the Assembly takes the one it stands in, and starts no compaction"
-        body: 6780eb5da0c710babedc18d29d03d4a0c276d153e1c94ea5c27e4bc051375693
+        body: 434b08fdb37fa1aae85346ee0a9feadf3ac105d59c3ee724c7896ce81cbc33c5
   - node: 01a24069-2eb7-7002-a4d1-b970679af390
     reviewed: 06257c8af4817ab1d8255ed7ef8e62380cc57400a18401d3c5ebffaddc408d25
     tests:
       - file: "plugins/claude/loft/tests/yard-stations.test.ts"
         name: "a conversation that keeps no cycle yet and whose session worked before the cycle began compacts and submits the brief"
-        body: bff72e515e13dbd96c92d7a980f7d9d9e4483f4d093802b589087dae808c9d83
+        body: ab67f679bd5a6e949bba95b0103f8930d703f8f3a1b3da135eeef1e13fe36857
   - node: 01a24043-6b89-71c6-bc34-9e59a72bf7ce
     reviewed: b1d6f6cab9c6ff1b3821f89b185976ede7101635ad684d0217607fb65f4401ca
     tests:
       - file: "plugins/claude/loft/tests/yard-stations.test.ts"
         name: "the cycle the conversation last worked in is written to come back with the conversation"
-        body: 84a87bd8537ba401c0b625506772b2597ff06c5000d9bfc5051e44292510cd23
+        body: f4718c9c5c1a261e60bcb59c8bb01283d6c0fab81554b956a0270f35e7a12b15
   - node: 01a24043-6b89-71c6-bc34-9e5aa354e25a
     reviewed: 82d0992c57e4a76e558ddd83e626af5b0af5d0b8ffad4a70edc9cd37fab6e18d
     tests:
@@ -32921,13 +32921,13 @@ links:
         body: a46dca854d46354e92aa6d087c92fb6e510dc5088b25f8518823d14f0abfa9cf
       - file: "plugins/claude/loft/tests/yard-stations.test.ts"
         name: "a branch with no Assembly to brief leaves the conversation as it is"
-        body: ae18ecab5bc84276c063d261e09d5b235184eab1d0b1f77fdf82d4876acdef12
+        body: 483e6d7297d11d7f29405ab303435912bc7bdf3a24accf878aedae6b1d444c05
       - file: "plugins/claude/loft/tests/yard-stations.test.ts"
         name: "in a session a person is at, a compaction refused every time submits no brief"
         body: 178b6578dcfb4191119dcb977ca9ef0ad79a3b3831eb29ef1e0d61fc668d8e56
       - file: "plugins/claude/loft/tests/yard-stations.test.ts"
         name: "in a session a program drives, a compaction a hook vetoes still submits no brief"
-        body: 64e2148c19a53570b50d6d12eca450fd9d76df123591e46024b6a176e4978991
+        body: 4de5a020aa8fe04cdc6935a1efcbc500cd674d2d17cd8e44d4063d6e58ed1837
   - node: 01a27d4d-a8b0-754c-a82e-f11bcf81a293
     reviewed: 19d19a3fb1ae1f0ad1643834f396821d9963ac4e2bf3d5d26fddb4b323335aa3
     tests:
@@ -32939,7 +32939,7 @@ links:
     tests:
       - file: "plugins/claude/loft/tests/yard-stations.test.ts"
         name: "in a session a program drives, which cannot compact, the brief is submitted without compacting"
-        body: 4d31276c4cc0e23e090a9d51632146b33b02d44a06d518fca03e702d606af334
+        body: 79bb5766ccdaa9e1cbb3101e7de63c803887e09c53334aa6e81789063946a9a8
   - node: 01a278f2-4c35-7293-b39e-09af29a506e0
     reviewed: 58ac2c2cf91d36c8217006961aa41036ac12f7257eca46d810423441fb348315
     tests:
@@ -37649,7 +37649,7 @@ links:
     tests:
       - file: "plugins/claude/loft/tests/yard-start.test.ts"
         name: "a loft of a newer protocol than the plugin speaks leaves Yard Client off and names the plugin to update"
-        body: 2bde9849cc0a4bf80331f137e27bd363beb901a87f653dc310ec1f68e21b0be1
+        body: 91e92c3efde6de8bbe768fc981b32399c5e7f24dcc9900b2b4b4e5f769afabc0
       - file: "plugins/claude/loft/tests/yard-start.test.ts"
         name: "a loft of an older protocol than the plugin speaks leaves Yard Client off and names loft to update"
         body: 6f58e3a29cd6ba98864dfbd9fa21fac7a0074072fc70ce853822919ca2bb6c44
@@ -37661,16 +37661,16 @@ links:
     tests:
       - file: "plugins/claude/loft/tests/yard-start.test.ts"
         name: "a loft with no yard commands leaves Yard Client off, registers no tool and says once which to update"
-        body: 1c78cea8fb2081fd8837f287f1a45dfc7a3530d7bc6a3a11966decdedbe1d125
+        body: 4d0aaca3f07b38d46bbc951814e5f1c492ec43ee6469d7ca39f0c1ffafd69cef
   - node: 01a1646f-546e-76cb-8b4f-f1fa55bd344c
     reviewed: b2e92b9d8b9c74a9d59cd5659f907052d70f12b94cce8d1d02e27351878b33f4
     tests:
       - file: "plugins/claude/loft/tests/yard-start.test.ts"
         name: "a loft with no yard commands leaves Yard Client off, registers no tool and says once which to update"
-        body: 1c78cea8fb2081fd8837f287f1a45dfc7a3530d7bc6a3a11966decdedbe1d125
+        body: 4d0aaca3f07b38d46bbc951814e5f1c492ec43ee6469d7ca39f0c1ffafd69cef
       - file: "plugins/claude/loft/tests/yard-start.test.ts"
         name: "a loft of a newer protocol than the plugin speaks leaves Yard Client off and names the plugin to update"
-        body: 2bde9849cc0a4bf80331f137e27bd363beb901a87f653dc310ec1f68e21b0be1
+        body: 91e92c3efde6de8bbe768fc981b32399c5e7f24dcc9900b2b4b4e5f769afabc0
       - file: "crates/loft-cli/tests/project/plugins/mod.rs"
         name: "the_mod_names_the_version_of_loft_as_its_own"
         body: 7ad10bfc924b0309c65bc3d6f8b7e88a14c37beb93e1caf74e0eb05a35feda9d
@@ -37679,10 +37679,10 @@ links:
     tests:
       - file: "plugins/claude/loft/tests/yard-start.test.ts"
         name: "a loft with no yard commands leaves Yard Client off, registers no tool and says once which to update"
-        body: 1c78cea8fb2081fd8837f287f1a45dfc7a3530d7bc6a3a11966decdedbe1d125
+        body: 4d0aaca3f07b38d46bbc951814e5f1c492ec43ee6469d7ca39f0c1ffafd69cef
       - file: "plugins/claude/loft/tests/yard-start.test.ts"
         name: "a loft of a newer protocol than the plugin speaks leaves Yard Client off and names the plugin to update"
-        body: 2bde9849cc0a4bf80331f137e27bd363beb901a87f653dc310ec1f68e21b0be1
+        body: 91e92c3efde6de8bbe768fc981b32399c5e7f24dcc9900b2b4b4e5f769afabc0
       - file: "plugins/claude/loft/tests/yard-start.test.ts"
         name: "a loft of an older protocol than the plugin speaks leaves Yard Client off and names loft to update"
         body: 6f58e3a29cd6ba98864dfbd9fa21fac7a0074072fc70ce853822919ca2bb6c44
@@ -37691,7 +37691,7 @@ links:
     tests:
       - file: "plugins/claude/loft/tests/yard-start.test.ts"
         name: "a loft with no yard commands leaves Yard Client off, registers no tool and says once which to update"
-        body: 1c78cea8fb2081fd8837f287f1a45dfc7a3530d7bc6a3a11966decdedbe1d125
+        body: 4d0aaca3f07b38d46bbc951814e5f1c492ec43ee6469d7ca39f0c1ffafd69cef
       - file: "plugins/claude/loft/tests/yard-turn-start.test.ts"
         name: "a session whose start never reached the mod is told at its first turn why Yard Client is off, where its loft has no yard commands"
         body: 84b0484089c2c07ea93bec7aeaec77d213f92485d2cc13ef8628943b59861575
@@ -41549,7 +41549,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/commands/mod.rs"
         name: "each_yard_command_prints_one_document_its_own_schema_holds"
-        body: c8c4b9bed0947e1fad478c438b65f0936d8ebfad6de670ebf6f4def507c1de56
+        body: 21da4b96ba91131a28b2a59da23276363293e6f2d5f1c28547ef1fe3eeaaa601
   - node: 01a286f5-dddd-7004-9c2f-66857d95c3fb
     reviewed: a6bb49c0193aff151af54bdeb2d127ac8f0e600c6a7e4939df91cea1bad8050c
     tests:
@@ -50323,23 +50323,23 @@ links:
         name: "listen_and_join_use_protocol_four_or_later"
         body: 6415ee37be4a0baaad26179f78f336a65ac82b8a7b844c97504805fa93caba91
   - node: 01a286de-a1e3-7298-b17a-cdfefdc0cec5
-    reviewed: a3b4a858bbefdc718135b70d1811d1244efe3c490827f9275665385b80dafbab
+    reviewed: d2240f35277ea9971421bdc6b9afb93da309f9bdc6ff260c4fa9f9d4615a4569
     tests:
       - file: "crates/loft-cli/tests/yard/commands/protocol.rs"
         name: "independent_service_uses_protocol_five_or_later"
-        body: f26919f81cd6aec2199551c08b539a71b8a8cab0b1da2615d055681945c862ee
+        body: 3ca71b2fbdc2899bce4fff589043271325ee35f1f2ebad9cb99c15d01a475a38
   - node: 01a23db4-ddae-71a1-80e2-38b66ebb8d55
-    reviewed: 28e0dfd5b228076448bd903b2348575ff65cafe14099d46c998e548cd9a70884
+    reviewed: db1681b63c40a024c50cc35ed4007d1f8f9fe7b31bbaa1fddfa5135a77ebba7c
     tests:
       - file: "crates/loft-cli/tests/yard/commands/protocol.rs"
         name: "the_report_gives_protocol_six_under_which_assembly_start_starts_an_assembly"
-        body: 90cf0b771288886d67c84a3e0fb05f414b0e22e0e964c0a1de50408086d84123
+        body: f35d5c406fca85cc3670eb58511d84a2c0b02da960d5df76534b5a7815271f69
   - node: 01a177f9-f61a-77e3-89ef-0d0bfe35cd61
-    reviewed: 9fd7246a6fec6fe956f74fe0a8af9007db59d78fe91ab1ae34f11a3e4ea32fd1
+    reviewed: 757d6f247d8d70315a9362ce267397d6021c6af690542ac2b7ecaebd6e02836d
     tests:
       - file: "plugins/claude/loft/tests/yard-start.test.ts"
         name: "a loft of protocol 6 adds yard_assembly to the six tools, and a loft of an earlier protocol leaves it out"
-        body: de7a48910e3fc8ac139d873a079d8b718c30b34d754c7fb06441811b3f310dfa
+        body: 264e9397c4f37f541156172fa0a861fc46f914a912a526dadaa6c8864ae78acd
       - file: "plugins/claude/loft/tests/yard-adapter.test.ts"
         name: "the Claude adapter names its host on protocol two commands, events and heartbeats"
         body: dfc949e64409e10150359c87524d6cd41ff0309da68bff9bc91278f086beb7e6
@@ -50356,7 +50356,7 @@ links:
         name: "protocol five starts independently and routes private posts through loft"
         body: 0f5f3317974c8a20b82fb8beceb990b5fe7a228a170117921ed52d34994b7c96
   - node: 01a286de-a1e3-7298-b17a-cdffcd01367f
-    reviewed: 1876d242b5fbff44e7ca38e9d814518482b689efb2dd854eb68066e65a562c75
+    reviewed: 59dada6497d5b165fec391c84ffa07b3c186b180f2bb04c9477ef12526edeeb0
     tests:
       - file: "plugins/claude/loft/tests/yard-start.test.ts"
         name: "where no page server answers the beat, the mod runs loft yard serve at every beat"
@@ -50365,14 +50365,14 @@ links:
         name: "protocol five starts independently and routes private posts through loft"
         body: 0f5f3317974c8a20b82fb8beceb990b5fe7a228a170117921ed52d34994b7c96
   - node: 01a23db4-ddae-71a1-80e2-38b75179a033
-    reviewed: d1f706747b5ee3568b6885a2189a1539ae3ebc86dba513e191f56ced32cb1f8b
+    reviewed: 60db9a64891c7570ce8b0f7739a49031fcf275013a8e4d8f6a28d0db2ee2e922
     tests:
       - file: "plugins/claude/loft/tests/yard-start.test.ts"
         name: "a loft of protocol 6 adds yard_assembly to the six tools, and a loft of an earlier protocol leaves it out"
-        body: de7a48910e3fc8ac139d873a079d8b718c30b34d754c7fb06441811b3f310dfa
+        body: 264e9397c4f37f541156172fa0a861fc46f914a912a526dadaa6c8864ae78acd
       - file: "plugins/claude/loft/tests/yard-start.test.ts"
         name: "a loft of protocol 5 is offered no yard_assembly"
-        body: e3793dac5e5fbc17f7c1f57da623ea099e35d7a12442b9870f30768406171503
+        body: 7a82eee93f61380bbba996e6945273ed9c3b4574f3aae25d7cfa473274ae5d33
   - node: 01a1646f-546d-7042-befd-ea43c0bb2e34
     reviewed: f9d7ec8d86cde32fd131534ed2250c2467037800d605df6ff6d1cc7923d2b0e4
     tests:
@@ -50492,7 +50492,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/commands/mod.rs"
         name: "each_yard_command_prints_one_document_its_own_schema_holds"
-        body: 87e716f8abb13a0229c4056d8f7edb0aec0d73fd9e316f241e8c3361b4ace322
+        body: 21da4b96ba91131a28b2a59da23276363293e6f2d5f1c28547ef1fe3eeaaa601
       - file: "crates/loft-cli/tests/yard/assembly/gates.rs"
         name: "a_write_refused_as_stale_gives_each_block_of_an_assembly_with_the_fields_its_line_added"
         body: babbd524a7a0560085bec099b342053fef6fe09d62a1831417b87b48254098be
@@ -50504,7 +50504,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/commands/mod.rs"
         name: "each_yard_command_prints_one_document_its_own_schema_holds"
-        body: 87e716f8abb13a0229c4056d8f7edb0aec0d73fd9e316f241e8c3361b4ace322
+        body: 21da4b96ba91131a28b2a59da23276363293e6f2d5f1c28547ef1fe3eeaaa601
   - node: 01a1646f-546d-7042-befd-ea4ee183f9f9
     reviewed: 4f39839ca98658c67ed14e7fda627fafe4db01d0e8edd9c689870b33d4b509f4
     tests:
@@ -51818,7 +51818,7 @@ links:
         body: 794d9ec10e158e1a8ec859abb8c126ccba6568f0fe21beac95b4f72e21788c46
       - file: "crates/loft-cli/tests/yard/commands/mod.rs"
         name: "each_yard_command_prints_one_document_its_own_schema_holds"
-        body: c8c4b9bed0947e1fad478c438b65f0936d8ebfad6de670ebf6f4def507c1de56
+        body: 21da4b96ba91131a28b2a59da23276363293e6f2d5f1c28547ef1fe3eeaaa601
   - node: 01a286de-a1e3-7298-b17a-ce0350f97a4e
     reviewed: ad8ca90f425f87b274aa596f2750b5a30d0a7404dcb090f0754f82d8de394342
     tests:
@@ -51875,7 +51875,7 @@ links:
         body: 794d9ec10e158e1a8ec859abb8c126ccba6568f0fe21beac95b4f72e21788c46
       - file: "crates/loft-cli/tests/yard/commands/mod.rs"
         name: "each_yard_command_prints_one_document_its_own_schema_holds"
-        body: c8c4b9bed0947e1fad478c438b65f0936d8ebfad6de670ebf6f4def507c1de56
+        body: 21da4b96ba91131a28b2a59da23276363293e6f2d5f1c28547ef1fe3eeaaa601
   - node: 01a286de-a1e3-7298-b17a-ce0b2bd8d332
     reviewed: b9f6da76fb00a5399f97ef9b05f190ea41ba603ef5db7f101174cc5683fbe86e
     tests:
