@@ -11,6 +11,8 @@ pub mod labels;
 pub mod placement;
 pub mod qa;
 pub mod returns;
+pub mod shipped;
+pub mod sizing;
 pub mod standing;
 
 use crate::record::assembly::Commit;

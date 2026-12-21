@@ -168,6 +168,13 @@ impl<'a> Change<'a> {
     }
 }
 
+/// Each node the spec diff whose view recorded `report` adds, changes or removes, in the order the
+/// report lists them.
+#[must_use]
+pub fn touched(report: &Datum) -> Vec<Touched<'_>> {
+    Change::of(report).touched
+}
+
 /// Each node `answer` names as meeting a point, once for each time it names it.
 pub fn named(answer: &Answer) -> impl Iterator<Item = Key> {
     (answer.answers.iter()).flat_map(|met| met.met_by.iter().copied())

@@ -3,8 +3,9 @@
 //! forge's own command line: its address, number and state, and the commit pushed. `loft` reaches
 //! no forge. Each record is kept, the latest standing for the pull request, and one that leaves
 //! out what its state needs is refused. A merged pull request, with its merge commit, records the
-//! merge and closes Yard Log as shipped; a dropped Assembly takes only the closing of its pull
-//! request. An Assembly whose base branch holds its Yard Log is shipped, and takes only the
+//! merge and closes Yard Log as shipped, and Yard Client keeps in its home the record of what the
+//! Assembly took (the Feature "Size the work"); a dropped Assembly takes only the closing of its
+//! pull request. An Assembly whose base branch holds its Yard Log is shipped, and takes only the
 //! record of its merge.
 
 use std::path::Path;
@@ -109,6 +110,9 @@ fn attempt(dir: &Path, args: PrArgs) -> Result<(&'static str, Value), Failure> {
     })?;
     let fields = branch.answer(applied)?;
     wrote(&agent, branch.tree(), at);
+    if state == PullState::Merged {
+        super::shipped::keep(&branch.store);
+    }
     let shipped = fields["assembly"]["state"] == "shipped";
     Ok((if shipped { "shipped" } else { "recorded" }, fields))
 }

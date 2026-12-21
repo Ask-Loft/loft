@@ -43,7 +43,7 @@ pub type Entry = (&'static str, &'static [&'static str], Fixture, &'static str);
 
 /// Each command by the slug of its Feature, with the arguments that run it, its fixture and its
 /// schema. `import v1` keeps the schema `import`, released before a second import source existed.
-pub const COMMANDS: [Entry; 54] = [
+pub const COMMANDS: [Entry; 55] = [
     (
         "the-yard-provider-hook",
         &["yard", "hook", "--provider", "grok-build"],
@@ -351,6 +351,27 @@ pub const COMMANDS: [Entry; 54] = [
         &["yard", "assembly", "check", "--base", "main"],
         Fixture::Clean,
         "yard-assembly-check",
+    ),
+    // Over the clean fixture no Assembly has shipped, so the work is sized from its reach.
+    (
+        "size-the-work",
+        &[
+            "yard",
+            "assembly",
+            "size",
+            "--features",
+            "1",
+            "--requirements",
+            "3",
+            "--parts",
+            "1",
+            "--tasks",
+            "2",
+            "--session",
+            "s1",
+        ],
+        Fixture::Clean,
+        "yard-assembly-size",
     ),
     // The protocol needs no repository.
     (

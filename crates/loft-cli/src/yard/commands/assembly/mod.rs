@@ -9,6 +9,8 @@ pub mod hold;
 pub mod labels;
 pub mod pr;
 pub mod run;
+pub mod shipped;
+pub mod size;
 pub mod start;
 
 use clap::Subcommand;
@@ -43,6 +45,10 @@ pub enum Action {
     /// Give the brief of the station the Assembly stands at: what it takes from the stations
     /// before it, for the cycle it is in, and nothing else of them. Writes nothing.
     Brief(brief::BriefArgs),
+    /// Give the size of a piece of work, S, M, L or XL, from the Features, Requirements, parts
+    /// of the code and tasks it reaches: from what the repository's shipped Assemblies of a like
+    /// reach took, where at least three are known, else from the reach. Writes nothing.
+    Size(size::SizeArgs),
 }
 
 impl Action {
@@ -60,6 +66,10 @@ impl Action {
                 let agent = (&*args.agent.host, args.agent.session.as_ref());
                 (agent, brief::SCHEMA, &args.output)
             }
+            Self::Size(args) => {
+                let agent = (&*args.agent.host, args.agent.session.as_ref());
+                (agent, size::SCHEMA, &args.output)
+            }
             Self::Check(_) => return None,
         })
     }
@@ -76,5 +86,6 @@ pub fn run(root: &std::path::Path, action: Action) -> Finished {
         Action::Pr(args) => pr::run(root, args),
         Action::Check(args) => check::run(root, &args),
         Action::Brief(args) => brief::run(root, args),
+        Action::Size(args) => size::run(root, &args),
     }
 }

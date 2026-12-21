@@ -6,6 +6,7 @@ mod drop;
 mod held;
 mod labels;
 mod ship;
+mod shipped;
 
 use serde_json::json;
 use yardlog::YardLog;
