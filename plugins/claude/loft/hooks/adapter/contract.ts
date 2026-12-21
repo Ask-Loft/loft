@@ -12,6 +12,12 @@ export const CONSULTS = 3
 export const LISTENS = 4
 /** The first protocol with an independent server and verified adapter posts. */
 export const INDEPENDENT = 5
+/**
+ * The version of the Claude observation format the mod writes, which `loft yard protocol` names as
+ * `claudeObservations` where `loft yard claude hook --observations` translates it: from then on the
+ * mod sends what it observes, and `loft` makes Yard's events of it.
+ */
+export const OBSERVATIONS = 1
 
 export function descriptor(version: string, protocol: number) {
   return {

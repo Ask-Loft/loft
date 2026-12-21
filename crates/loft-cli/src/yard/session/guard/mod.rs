@@ -24,12 +24,12 @@ use super::consult::Commit;
 use super::event;
 use crate::yard::args::{Beyond, DEFAULT_PORT};
 use crate::yard::branch::{Branch, log_of};
-use crate::yard::working_tree;
+use crate::yard::working_tree::{self, real};
 use replay::replay;
 
 pub use after::{Before, Watched, after, before, shell_call};
 pub use facts::{has_state_root, level};
-pub use replay::{Held, Pending, Subject};
+pub use replay::{HEARD_AFTER, Held, Pending, Subject, logged_so_far};
 
 /// A breach of a rule, the level of the repository it was made in, and, where the guard judged
 /// a commit already made, that commit.
@@ -241,15 +241,4 @@ fn spec_clean(root: &Path) -> bool {
 /// a file not yet written by the real path of its nearest directory that is.
 fn file_at(root: &Path, path: &Path) -> File {
     File::at(&real(root), &real(path))
-}
-
-/// `path` with its nearest part that exists resolved on disk, and the rest kept as written.
-fn real(path: &Path) -> PathBuf {
-    for base in path.ancestors() {
-        if let Ok(resolved) = base.canonicalize() {
-            let rest = path.strip_prefix(base).unwrap_or(Path::new(""));
-            return resolved.join(rest);
-        }
-    }
-    path.to_owned()
 }

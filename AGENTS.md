@@ -145,8 +145,8 @@ a commit that changes them beside other files.
   `server.json`, server and lifecycle locks, stop requests, pause, startup records, diagnostic
   history, served trees and control token. It also keeps events, heartbeats, read revisions,
   continuations, each session's worktrees and main agent directory so work follows a stage to
-  another worktree. Under `claude/` it stores handoffs, permission modes and each agent's last
-  answer to whether `spec/` holds a change.
+  another worktree. Under `claude/` it stores handoffs, each session's translator activity and the
+  events the mod's observations came to.
 - `scripts/yard-dogfood.sh` runs this worktree's `loft` and plugins beside the installed ones:
   `claude` and `codex` start a session on them, and `desktop <project>` (`--undo` to reverse)
   switches one project's Claude Code sessions, Claude Desktop's included, through

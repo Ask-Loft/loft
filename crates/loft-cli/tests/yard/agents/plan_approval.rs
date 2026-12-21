@@ -238,7 +238,7 @@ fn a_subagent_s_enter_plan_mode_posts_nothing_and_leaves_the_session_s_mode() {
     sub["agent_type"] = json!("Plan");
     hook(&yard, &sub, None);
     assert_eq!(kinds(&yard), Vec::<String>::new());
-    assert_eq!(yard.home_file("claude/modes.json"), json!({"s1": false}));
+    assert_eq!(yard.home_file("claude/activity/s1.json")["planning"], false);
 }
 
 /// The text of `~/.yard/<name>`, where it is there.

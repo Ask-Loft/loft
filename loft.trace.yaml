@@ -29360,7 +29360,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/commands/mod.rs"
         name: "each_yard_command_prints_one_document_its_own_schema_holds"
-        body: c8c4b9bed0947e1fad478c438b65f0936d8ebfad6de670ebf6f4def507c1de56
+        body: c775e7837bba3824f0371f36e7c6660f952372508bc5b732bad0d0e8cc1144d2
   - node: 01a17989-a8b9-74b1-9049-07443fdd010e
     reviewed: cb64361c8ed7d4ba1bd954c0cc5d7aab4b7c55d5609cb4e989cf4d1bc260b592
     tests:
@@ -30464,7 +30464,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/claude/events.rs"
         name: "each_session_s_last_mode_is_kept_in_the_yard_home_and_never_in_the_tree"
-        body: 71816d23e397342854ef3bebab45f537805462735b1e1a1936aa4746a72ac5b7
+        body: 5084b3a0bce5314012879c828400c7d294e758f6d97becfebb02816667ecdf40
   - node: 01a21ab4-1b3f-7102-9108-135e315572f4
     reviewed: 60032e2b85235a8f7628c094d126e902570d9c6fa2d67396ead2c8adc0a9756d
     tests:
@@ -30477,18 +30477,24 @@ links:
       - file: "crates/loft-cli/tests/yard/agents/plan_approval.rs"
         name: "enter_plan_mode_heard_as_the_mode_becomes_plan_posts_plan_start_once"
         body: b0b1f4c8d2cf99e7d0de120511be80fc7af1680a725f4c0c70f2aa6095d4c2ec
+      - file: "crates/loft-cli/tests/yard/claude/upgrade.rs"
+        name: "entering_plan_mode_during_a_failed_save_does_not_start_the_same_plan_twice"
+        body: 7cc4f25cd1393631f37ab5f883e07785c4a058e67793d736683f876cd827c402
   - node: 01a21ab4-1b3f-7102-9108-1360736b2c6b
     reviewed: c6d3b7bd9adda0a0fe36b25224a84ccc8aeec0586ad494bad5dce576e1b1c406
     tests:
       - file: "crates/loft-cli/tests/yard/agents/plan_approval.rs"
         name: "a_subagent_s_enter_plan_mode_posts_nothing_and_leaves_the_session_s_mode"
-        body: ff7461a960ceec0108d557d473bb5ccd8a80f63fed0f71dbbbbdfed2509587af
+        body: b76737976022c61f120278d18f682ae79ee1678b08832f141937d208dfb7ae20
   - node: 01a183ea-072a-770b-8855-636c42cc6f18
     reviewed: e0ea119997257ed96a00176e87d05d3ede1ba29cb3b16cb3e0763fc3ffdaaf85
     tests:
       - file: "crates/loft-cli/tests/yard/claude/events.rs"
         name: "a_manual_and_an_automatic_compaction_are_each_one_event_with_no_sizes_and_no_usage"
         body: 330ba53753363b7350664d5f75c59dfa0a9d53a13d8f42db9d3f9a262abb450a
+      - file: "crates/loft-cli/tests/yard/claude/upgrade.rs"
+        name: "a_compaction_is_the_main_agent_s_even_where_the_hook_names_a_subagent"
+        body: 2110fc5946087974e7114d9db73af79db51065e9365e5177af6a85e3b51d2d3a
   - node: 01a183ea-072a-770b-8855-636d2f7ec47e
     reviewed: 4e2c913676ea73cfd374f0a0a96f78aa93727f9ddfae929eb216835008469ace
     tests:
@@ -30570,6 +30576,84 @@ links:
       - file: "crates/loft-cli/tests/yard/claude/hook.rs"
         name: "a_hook_of_an_event_the_command_does_not_serve_answers_nothing"
         body: d7ddada811fd51d2de43f742efa2b66c681f05c288af8d4e622e160738fae1c9
+  - node: 01a29597-9282-7275-90d0-99a520e0fbe7
+    reviewed: 3553af11f82110b520d39cb8850ad8684a4b6a2200d0e4db9fd199e89cec0e1f
+    tests:
+      - file: "crates/loft-cli/tests/yard/claude/observations/mod.rs"
+        name: "an_unsupported_version_or_one_invalid_observation_refuses_the_whole_batch_before_any_post"
+        body: 3da2743024a237cdd3180acceb620140eb43d4310f9c1d5e4b4817dbb1bbabe3
+      - file: "crates/loft-cli/tests/yard/claude/observations/delivery.rs"
+        name: "an_observation_id_cannot_be_reused_with_different_counters"
+        body: 86757e5c2847ce94176e024d79bd01d486e6a1b88c27bd01fc4e08ec9a0c74c2
+      - file: "crates/loft-cli/tests/yard/claude/observations/delivery.rs"
+        name: "an_observation_id_cannot_be_reused_for_a_call_with_another_argument_of_the_same_class"
+        body: 0a2d9370a3a24e474f66e5027f4bceef74548881c46f752e6e932151fe814f0d
+      - file: "crates/loft-cli/tests/yard/claude/observations/delivery.rs"
+        name: "an_argument_for_another_tool_rejects_the_whole_observation_batch"
+        body: b68441a79eee217bcaa9fdd05a3df390210b6bf4c4de2ffa3a087ec6a9fccca0
+      - file: "crates/loft-cli/tests/yard/claude/observations/delivery.rs"
+        name: "each_tool_takes_the_arguments_that_tell_what_it_does_and_no_other"
+        body: 805d57c80bade382c7adc19c7001644e43fac98670199ec020238de444dcc5ef
+      - file: "crates/loft-cli/tests/yard/claude/observations/delivery.rs"
+        name: "a_turn_end_carries_no_tools_and_a_subagent_s_end_no_usage"
+        body: b9c2f757abadc9d39c060e3c2a5d973f50ae5bc833b828c59ffa4017c9f7f835
+  - node: 01a29597-9282-7275-90d0-99a685add1b2
+    reviewed: 7455313726c862ed821fa26d51f01783a627d05ed220c0ead64d23d21406f4a5
+    tests:
+      - file: "crates/loft-cli/tests/yard/claude/observations/mod.rs"
+        name: "an_unsupported_version_or_one_invalid_observation_refuses_the_whole_batch_before_any_post"
+        body: 3da2743024a237cdd3180acceb620140eb43d4310f9c1d5e4b4817dbb1bbabe3
+      - file: "crates/loft-cli/tests/yard/claude/observations/mod.rs"
+        name: "a_batch_comes_to_the_events_of_its_turns_requests_calls_and_subagents_as_observed"
+        body: 0fd6b464f7a7c10d9215ad6049356220bddb715662bd08c331330b69c4815f5d
+  - node: 01a29597-9282-7275-90d0-99a7ac52c26f
+    reviewed: eadbfaef27e21b891eef668f15dd0ea7ad1a45f3fcebdb2df42acea6631dfbbd
+    tests:
+      - file: "crates/loft-cli/tests/yard/claude/observations/mod.rs"
+        name: "a_batch_is_reported_posted_only_once_the_page_server_takes_it_and_goes_whole_on_a_retry"
+        body: 7a17c6df976fd58d79e1f4e912ba18549c02a8ef38bf531d49e58b6529ac404e
+      - file: "crates/loft-cli/tests/yard/claude/observations/mod.rs"
+        name: "a_batch_comes_to_the_events_of_its_turns_requests_calls_and_subagents_as_observed"
+        body: 0fd6b464f7a7c10d9215ad6049356220bddb715662bd08c331330b69c4815f5d
+      - file: "crates/loft-cli/tests/yard/claude/observations/mod.rs"
+        name: "a_batch_the_page_server_rejects_part_of_is_not_reported_posted_and_is_refused_again_on_a_retry"
+        body: 011f1aaacce272e8d448c457254fe6443d649ea5032a7d1a94a8ead142fd8fc1
+      - file: "crates/loft-cli/src/yard/hosts/claude/observations/receipt.rs"
+        name: "only_a_receipt_that_took_every_event_sent_accepts_the_batch"
+        body: 72eae95b94f238c01eb4826b96001db50bba8aa0891adb99f3b90e9cd896dd9e
+      - file: "crates/loft-cli/src/yard/hosts/claude/observations/receipt.rs"
+        name: "the_events_a_receipt_rejects_are_read_only_where_it_accounts_for_each_event_once"
+        body: ca2c2f246b82d9fc6dc46ac1e500482961b189ed08eae3cb7ccf88011a79b89a
+  - node: 01a29597-9282-7275-90d0-99a82456cbbf
+    reviewed: 60f194d5238daeb9c2a2b084f9d3928ab71e7ee81bb80224de1cb276663b5891
+    tests:
+      - file: "crates/loft-cli/tests/yard/claude/observations/mod.rs"
+        name: "a_batch_is_reported_posted_only_once_the_page_server_takes_it_and_goes_whole_on_a_retry"
+        body: 7a17c6df976fd58d79e1f4e912ba18549c02a8ef38bf531d49e58b6529ac404e
+      - file: "plugins/claude/loft/tests/events/yard-observations.test.ts"
+        name: "a batch the relay does not take is sent again whole, first, and never as the earlier events"
+        body: 8408d27c75f3e6fff95125e62993b1e99d358665a119de6cd05a72d7cd3e7d13
+      - file: "crates/loft-cli/tests/yard/claude/observations/mod.rs"
+        name: "a_batch_the_page_server_rejects_part_of_is_not_reported_posted_and_is_refused_again_on_a_retry"
+        body: 011f1aaacce272e8d448c457254fe6443d649ea5032a7d1a94a8ead142fd8fc1
+      - file: "crates/loft-cli/tests/yard/claude/observations/delivery.rs"
+        name: "an_unacknowledged_mid_turn_request_can_be_retried_after_an_idle_day"
+        body: 7cf3c3ffb4ad7f5b163654efd347c86eb5e8cf2a710a7a498c44323277b1d284
+      - file: "crates/loft-cli/tests/yard/claude/observations/delivery.rs"
+        name: "a_batch_that_could_not_be_delivered_names_no_observation"
+        body: 3b779eae5274f07bf5f14ac5a3d05c078b196899d714f9bf8acedb7bc88a252a
+      - file: "plugins/claude/loft/tests/events/yard-refusal.test.ts"
+        name: "one permanently invalid observation cannot prevent later turns from reaching the relay"
+        body: d9721e71ef23532bc9ec3bfa741971eaecabf49d3626e3dc872b96bd448e7515
+      - file: "plugins/claude/loft/tests/events/yard-refusal.test.ts"
+        name: "a batch the relay could not deliver, or whose reply is lost, is kept whole and sent again as it was"
+        body: c79879a998332ead325f5c8b0908551a228ea9c7b2b50cfd5b552f70c3e7c905
+      - file: "plugins/claude/loft/tests/events/yard-refusal.test.ts"
+        name: "a site that names no place in the batch drops nothing"
+        body: 9c2a4453f518067964ac148e4a238ff72e0e16b0edfc5135e97e74e88e9a90de
+      - file: "crates/loft-cli/tests/yard/claude/observations/delivery.rs"
+        name: "an_event_the_page_server_could_not_keep_names_no_observation_even_beside_a_reused_id"
+        body: 6f36e3b7cbbc6a1b5b98e17c89636f721a0cf3f4528ed62cbb7971021e7776ff
   - node: 01a21c37-045d-7584-a2b8-578da73fe338
     reviewed: 5cbceacdacf664c9742c4a6465eb09422f6c7c276c7cee14f749cdda1fb24a9f
     tests:
@@ -30720,6 +30804,12 @@ links:
       - file: "crates/loft-cli/tests/yard/agents/stay_out.rs"
         name: "a_running_page_server_hears_nothing_of_a_session_in_an_empty_repository"
         body: eeaf586d102af3d50fb396f4b8886fccedd7d5613845cad47f4f3088b4f507d9
+      - file: "crates/loft-cli/tests/yard/claude/observations/mod.rs"
+        name: "an_observation_of_a_session_whose_tree_does_not_use_loft_comes_to_nothing_and_writes_nothing"
+        body: d58e8185de755b6ef4eea3df0f605c34086114ce95f6f937886a752e065894f5
+      - file: "crates/loft-cli/tests/yard/claude/observations/delivery.rs"
+        name: "a_session_is_served_from_its_first_observation_where_loft_is_used_until_it_ends_or_starts_again"
+        body: 69bdb43816e8329468aef74101a6bed88a8f9ad23618cb55cdd902822791739d
   - node: 01a21c37-045d-7584-a2b8-57a2ddcdcc5e
     reviewed: 3851d4c89b59bd8a1b9471a6512235a627ce241cce8063089e2143e90f74de1f
     tests:
@@ -30789,6 +30879,12 @@ links:
       - file: "plugins/claude/loft/tests/yard-elsewhere.test.ts"
         name: "Yard's tools stay registered, and the page server keeps hearing of the session, after a shell cd or /cd into a working tree that does not use Loft"
         body: 7e69b6f0e6242e02cce61a9cd6cf6aa4ff474e21bb64e548ad6b11c0e29ad1cb
+      - file: "crates/loft-cli/tests/yard/claude/observations/delivery.rs"
+        name: "the_server_hears_an_admitted_session_after_it_moves_to_a_plain_directory"
+        body: e2bab888542d7944865f7ce533ff604fae658a24185a31a03227f3224f5188c2
+      - file: "crates/loft-cli/tests/yard/claude/observations/delivery.rs"
+        name: "a_session_is_served_from_its_first_observation_where_loft_is_used_until_it_ends_or_starts_again"
+        body: 69bdb43816e8329468aef74101a6bed88a8f9ad23618cb55cdd902822791739d
   - node: 01a21c5b-c155-757a-af09-34a38706d33b
     reviewed: 8375464cc47ad01ed1aa6bdca746f2d090e738c3f7c15c0ec2fc7fbbb027c5d9
     tests:
@@ -30909,6 +31005,204 @@ links:
       - file: "crates/loft-cli/tests/yard/codex/watch.rs"
         name: "an_agent_tagged_session_end_leaves_the_parent_and_its_sibling_running"
         body: 4ddff905ccecc5b48ec2c5b795b5f7a066a78f4b54ea7629984a1eb688bbd568
+  - node: 01a29597-9282-7275-90d0-99aa1f96f72a
+    reviewed: 3ce0ff3d8368e6b610dbd6d98615a0aa658d8f180b448753de4d792d4b59168b
+    tests:
+      - file: "crates/loft-cli/src/yard/hosts/translator/tests/parity.rs"
+        name: "hosts_that_share_a_session_id_with_claude_code_are_each_briefed_as_their_own_caller"
+        body: 56330cb68070a8d2f9cba78e58379462880d08f533dd72f960c6a7baa747ced2
+      - file: "crates/loft-cli/tests/yard/claude/hook.rs"
+        name: "the_briefing_s_read_is_recorded_as_the_main_agent_s_last"
+        body: ec5db1a298f6491c75c0c3b7d070e34e545f77867db0d4c9e945e3d5fffc9c04
+      - file: "crates/loft-cli/tests/yard/claude/hook.rs"
+        name: "a_subagent_s_briefing_names_its_assigned_tasks_and_is_read_in_its_own_name"
+        body: 2075286f1c4c520ce73b8670f6ff1e2a5d8f88980494292fe456778570ee6289
+  - node: 01a29597-9282-7275-90d0-99ab8dcd0823
+    reviewed: 7bae6553b95c6642d3d0aa0e15ebae41dbf8f9420cdbb6892393562f5d7f2856
+    tests:
+      - file: "crates/loft-cli/tests/yard/claude/hook.rs"
+        name: "the_session_after_clear_continues_the_ended_one_before_its_briefing_is_read"
+        body: 878148f3fe3684e5c997d3a7c3020bfe1ec079664c2f1ea8b7cc176e43316e81
+      - file: "crates/loft-cli/tests/yard/claude/hook.rs"
+        name: "the_session_after_clear_is_briefed_as_continuing_the_one_that_ended"
+        body: f6063fd08c744a4d2645601b6c65693c59ab9ab308c1fda48421773d0c51e2e2
+  - node: 01a29597-9282-7275-90d0-99acbb187706
+    reviewed: 23672c252654424b9553975f498f583bbc0f0d06c1569c90154f2212fb90343c
+    tests:
+      - file: "crates/loft-cli/src/yard/hosts/translator/tests/parity.rs"
+        name: "claude_code_s_edits_commits_and_turn_ends_are_judged_as_every_host_s_at_each_level"
+        body: dff21defa4ff93d7f1bd03ffeb4a1711c1d81720250b953d6ae77196a0c5668e
+      - file: "crates/loft-cli/tests/yard/claude/guards/delayed.rs"
+        name: "an_edit_is_denied_even_when_the_activity_folder_is_blocked"
+        body: 07768dc72966e9bb1c29b69e22cbcb7f3680455216ea7f090c01a95f7218698d
+  - node: 01a29597-9282-7275-90d0-99ad1ed64abc
+    reviewed: 22d1ddad3a967292d6c402de9ac0b5574015cdd832c86b01bcedcf24986c0225
+    tests:
+      - file: "crates/loft-cli/src/yard/hosts/translator/tests/parity.rs"
+        name: "claude_code_s_edits_commits_and_turn_ends_are_judged_as_every_host_s_at_each_level"
+        body: dff21defa4ff93d7f1bd03ffeb4a1711c1d81720250b953d6ae77196a0c5668e
+      - file: "crates/loft-cli/tests/yard/claude/guards/mod.rs"
+        name: "a_main_agent_s_turn_in_spec_is_kept_going_once_and_a_subagent_s_is_not"
+        body: a21dba2f5261ac981a5951d1e9287d574544c4b99b03b9dc4c8688457e9aef9c
+      - file: "crates/loft-cli/tests/yard/claude/guards/delayed.rs"
+        name: "a_turn_s_end_is_judged_and_a_compaction_told_where_no_activity_can_be_kept"
+        body: e429915212a391b644c2c45afeeca279fca4949b23d3323ddffa25b842ed13b4
+  - node: 01a29597-9282-7275-90d0-99ae6b3fca93
+    reviewed: b80407e8c46f30df9dead6a17c8b9f10d39cf808ad01f222c3fe3f5753d23d05
+    tests:
+      - file: "crates/loft-cli/src/yard/hosts/translator/tests/parity.rs"
+        name: "with_the_mod_running_each_plan_change_answer_and_breach_is_recorded_once"
+        body: 79e112b3e57af659f8a9b79bb887f5e013f8faefa6db83c0cd08e2e742bb46a9
+      - file: "crates/loft-cli/tests/yard/claude/upgrade.rs"
+        name: "a_session_in_plan_mode_before_the_upgrade_starts_it_never_again_and_still_ends_it"
+        body: e7919351c33543388e8756acd11daf84289e17d0874db60a915bc1aed2fc91f5
+      - file: "crates/loft-cli/tests/yard/claude/upgrade.rs"
+        name: "each_agent_s_answer_for_spec_before_the_upgrade_is_not_posted_again_until_it_changes"
+        body: 684922261b02593dce7ac3d63f13d417c0fd4a0fcce1a62a227b270e55b0a775
+      - file: "crates/loft-cli/tests/yard/claude/upgrade.rs"
+        name: "a_shell_call_watched_before_the_upgrade_still_records_the_mixed_commit_it_made"
+        body: 8d400760e6c68a42599e0ae760be6c44594d123f77e7f228cb7307749ee5eb44
+      - file: "crates/loft-cli/tests/yard/claude/upgrade.rs"
+        name: "a_session_that_ends_or_comes_back_after_the_upgrade_keeps_nothing_of_what_was_kept_before"
+        body: 26cfb15dd37d9090be84253607b2689d73d05e989fbdb7e4b606cdc6a01bb5e2
+      - file: "crates/loft-cli/tests/yard/claude/upgrade.rs"
+        name: "a_compaction_is_the_main_agent_s_even_where_the_hook_names_a_subagent"
+        body: 2110fc5946087974e7114d9db73af79db51065e9365e5177af6a85e3b51d2d3a
+      - file: "crates/loft-cli/tests/yard/claude/upgrade.rs"
+        name: "what_was_kept_before_stays_until_the_session_s_activity_is_saved_and_is_carried_on_once_it_can_be"
+        body: 5f6886a29ba3997a10f79d7347de0a8306b8a4657b0ee59e2e9f09764e91d47e
+      - file: "crates/loft-cli/tests/yard/claude/guards/delayed.rs"
+        name: "a_turn_s_end_is_judged_and_a_compaction_told_where_no_activity_can_be_kept"
+        body: e429915212a391b644c2c45afeeca279fca4949b23d3323ddffa25b842ed13b4
+      - file: "crates/loft-cli/tests/yard/claude/upgrade.rs"
+        name: "entering_plan_mode_during_a_failed_save_does_not_start_the_same_plan_twice"
+        body: 7cc4f25cd1393631f37ab5f883e07785c4a058e67793d736683f876cd827c402
+      - file: "crates/loft-cli/tests/yard/claude/upgrade.rs"
+        name: "a_watched_call_whose_file_name_was_escaped_survives_an_upgrade"
+        body: b7a128e9cb559bef0c510d94647da32763fa20b691685b9e82de7d6fe827cd06
+      - file: "crates/loft-cli/tests/yard/claude/upgrade.rs"
+        name: "a_call_started_after_the_upgrade_takes_no_commit_kept_for_an_earlier_one_named_alike"
+        body: 8bcf31829e8e2b9f158250bcbe820ecd10afd2d54349f84c65a87c71fe053e0c
+  - node: 01a29597-9282-7275-90d0-99b021815b8d
+    reviewed: 15bf7e78c6931ac1a386f9bbb781f2bfee064a0d7e558b988916a6ad47ee6246
+    tests:
+      - file: "crates/loft-cli/tests/yard/claude/observations/mod.rs"
+        name: "a_batch_comes_to_the_events_of_its_turns_requests_calls_and_subagents_as_observed"
+        body: 0fd6b464f7a7c10d9215ad6049356220bddb715662bd08c331330b69c4815f5d
+      - file: "crates/loft-cli/tests/yard/claude/observations/mod.rs"
+        name: "the_observations_the_mod_sends_of_a_turn_come_to_the_events_both_suites_name"
+        body: c0eab4218be535f694c4d39c4aec3b637bba244a7b48848dfe1b2759b4849120
+      - file: "plugins/claude/loft/tests/events/yard-observations.test.ts"
+        name: "a loft that reads Claude observations is sent what the mod observes, and no event of the mod’s own"
+        body: 2c38959ea2d2d9a131deb97be5fb728d41ec86bc7a523134e328829c61d5110f
+      - file: "crates/loft-cli/tests/yard/claude/observations/mod.rs"
+        name: "the_shared_turn_is_placed_whole_in_a_tree_whose_path_json_must_escape"
+        body: 0931bc5cc788760459ce88e71590186c0a6720a37fa84550ad77b92b8781de8e
+  - node: 01a29597-9282-7275-90d0-99b1b2c58d5a
+    reviewed: 0a15a0f4bb83d13b623422c95268de9a13dc6e8a3ea0d3301631f8292b4e6008
+    tests:
+      - file: "crates/loft-cli/tests/yard/claude/observations/mod.rs"
+        name: "a_batch_comes_to_the_events_of_its_turns_requests_calls_and_subagents_as_observed"
+        body: 0fd6b464f7a7c10d9215ad6049356220bddb715662bd08c331330b69c4815f5d
+      - file: "crates/loft-cli/tests/yard/claude/observations/mod.rs"
+        name: "in_one_plain_directory_only_the_session_whose_stage_follows_loft_is_relayed_in_either_order"
+        body: 0077b6cd7091885bac466a1166f5bf0eb22c9ba2e38dd73d4d43ddbc7687668d
+  - node: 01a29597-9282-7275-90d0-99b2808fa136
+    reviewed: dd8b78030ea602948ff1599a1d0446c4e0bd54ebc36b9aba62866854208e3b47
+    tests:
+      - file: "crates/loft-cli/src/yard/hosts/translator/tests/parity.rs"
+        name: "equivalent_tool_calls_of_each_host_are_classed_as_the_same_reads_and_edits"
+        body: 917382a1852d10df28a7bf5b0d0f5743aeaa8146890eac7a71b854461c05140e
+      - file: "crates/loft-cli/src/yard/hosts/claude/provider.rs"
+        name: "a_reading_tool_reads_the_file_it_names_or_searches_the_agent_s_directory"
+        body: 5a73ce1285fec4c489508c8e622757d03e65487e193864c22384c6f32bee692b
+      - file: "crates/loft-cli/src/yard/hosts/claude/provider.rs"
+        name: "a_glob_reads_the_directories_its_pattern_opens_with"
+        body: 0c05ecac6367700182995365e8d15b76cbaacc60ccc874d78c40088fac14de69
+      - file: "crates/loft-cli/src/yard/hosts/claude/provider.rs"
+        name: "an_edit_names_its_one_file_and_a_shell_call_its_commands"
+        body: b36ef286e67e90cc64c06f7ddc3e505b1ee1db769e39d328817d03faa7edf454
+      - file: "crates/loft-cli/tests/yard/claude/observations/delivery.rs"
+        name: "the_mod_classes_an_absolute_edit_through_its_sessions_linked_directory"
+        body: c01b21a218b4baf9f0c8c247772bcbe7e0fdc9b3fdf9b49587fa8cccfb672524
+  - node: 01a29597-9282-7275-90d0-99b37cfbf8fe
+    reviewed: 16613ec8b5098d2f21b1c5a6fe53f4e4c615e126128a52ebc51770aa3574f3ba
+    tests:
+      - file: "crates/loft-cli/src/yard/hosts/translator/tests/parity.rs"
+        name: "claude_code_s_edits_commits_and_turn_ends_are_judged_as_every_host_s_at_each_level"
+        body: dff21defa4ff93d7f1bd03ffeb4a1711c1d81720250b953d6ae77196a0c5668e
+      - file: "crates/loft-cli/src/yard/hosts/translator/tests/parity.rs"
+        name: "with_the_mod_running_each_plan_change_answer_and_breach_is_recorded_once"
+        body: 79e112b3e57af659f8a9b79bb887f5e013f8faefa6db83c0cd08e2e742bb46a9
+  - node: 01a29597-9282-7275-90d0-99b416400ba8
+    reviewed: 4b091f8c0904439e832ea1fd746031937dcadd614568270041fbc4f4eb611edd
+    tests:
+      - file: "crates/loft-cli/tests/yard/claude/observations/mod.rs"
+        name: "a_batch_comes_to_the_events_of_its_turns_requests_calls_and_subagents_as_observed"
+        body: 0fd6b464f7a7c10d9215ad6049356220bddb715662bd08c331330b69c4815f5d
+      - file: "plugins/claude/loft/tests/events/yard-observations.test.ts"
+        name: "a loft that reads Claude observations is sent what the mod observes, and no event of the mod’s own"
+        body: 2c38959ea2d2d9a131deb97be5fb728d41ec86bc7a523134e328829c61d5110f
+      - file: "crates/loft-cli/tests/yard/claude/observations/delivery.rs"
+        name: "a_turn_end_keeps_the_usage_reported_for_the_turn"
+        body: ddf8a55875fba85cf473b83a0ddb536f22d19955192efb1133173bc255d3b73d
+  - node: 01a29597-9282-7275-90d0-99b55133f274
+    reviewed: b1c386c55fbbd353a836e86c320968fd106723508a3dc9d951967f643fe4c47b
+    tests:
+      - file: "plugins/claude/loft/tests/events/yard-observations.test.ts"
+        name: "an observation holds no prompt, answer, whole tool input, result or descriptor"
+        body: 1abadd730b86cc7f542d4329333e33a3db170a09009bb63caf18ecabc44505e3
+      - file: "crates/loft-cli/tests/yard/claude/observations/mod.rs"
+        name: "an_unsupported_version_or_one_invalid_observation_refuses_the_whole_batch_before_any_post"
+        body: 3da2743024a237cdd3180acceb620140eb43d4310f9c1d5e4b4817dbb1bbabe3
+      - file: "plugins/claude/loft/tests/events/yard-observations.test.ts"
+        name: "each tool call keeps only the field of its input that tells what its tool reads, edits or runs"
+        body: ccce7343857431ff9c09690d4a0942bb3bc2be451c3e4af6683227277b103c45
+      - file: "crates/loft-cli/tests/yard/claude/observations/delivery.rs"
+        name: "each_tool_takes_the_arguments_that_tell_what_it_does_and_no_other"
+        body: 805d57c80bade382c7adc19c7001644e43fac98670199ec020238de444dcc5ef
+  - node: 01a29597-9282-7275-90d0-99b608fd08ec
+    reviewed: f6e0c907a46e9af2640f152dc2881ea2ff8676cf13289ac384b2b24c9b494207
+    tests:
+      - file: "crates/loft-cli/src/yard/hosts/translator/tests/parity.rs"
+        name: "nothing_claude_code_reports_of_a_prompt_or_a_tool_s_arguments_or_result_is_kept_or_posted"
+        body: 10df8de4c4e367158fa492dd92e09ede04f9f380d091ed24d1b264289176e283
+      - file: "crates/loft-cli/tests/yard/claude/observations/mod.rs"
+        name: "a_batch_sent_again_after_a_lost_reply_keeps_its_events_order_ids_payloads_and_drops"
+        body: bb3587bbc51a2da9bf19159dfd65c1a0dc141855aba80d449d2751e73684f2bd
+  - node: 01a29597-9282-7275-90d0-99b758ed7dda
+    reviewed: fe7427298fd30a9dff174a4720a3c2ad4bc755534d63de16284aa756a305ab84
+    tests:
+      - file: "plugins/claude/loft/tests/events/yard-observations.test.ts"
+        name: "each batch goes to one run of the relay, and the agent waits for neither translation nor delivery"
+        body: 933f102954c6323c53cfb5276e0264bd091af65807ddc6bc05791f03e3e4ac82
+  - node: 01a29597-9282-7275-90d0-99b8ab036c82
+    reviewed: 38fd07be1d44512f32f3f0c1c8ebf10af98347b01e3fb20f733c93a61dd05ef2
+    tests:
+      - file: "crates/loft-cli/tests/yard/claude/observations/mod.rs"
+        name: "a_batch_sent_again_after_a_lost_reply_keeps_its_events_order_ids_payloads_and_drops"
+        body: bb3587bbc51a2da9bf19159dfd65c1a0dc141855aba80d449d2751e73684f2bd
+      - file: "crates/loft-cli/src/yard/hosts/translator/tests/parity.rs"
+        name: "a_batch_the_mod_sends_again_comes_to_the_same_events_under_the_same_ids"
+        body: c1fcd83adb6c054017083a01ddf7de96078fa454dd6a72d6968eeefa52011ad4
+      - file: "plugins/claude/loft/tests/events/yard-observations.test.ts"
+        name: "a retry after a lost reply keeps the order, identity and payload of each observation and the count of those dropped"
+        body: 0420f7886e9f6ddfba46fc1af1b6deddd732db44d945584effc36e623f169d9d
+      - file: "crates/loft-cli/tests/yard/claude/observations/mod.rs"
+        name: "the_files_of_sessions_long_idle_that_hold_nothing_to_send_again_are_removed"
+        body: 92ee07e4aed32dbc7c3aa90d4adba05bc36f66b5c51498c6a0561b4c173b0f1b
+      - file: "crates/loft-cli/tests/yard/claude/observations/mod.rs"
+        name: "a_count_of_dropped_observations_at_its_most_stays_there_and_breaks_no_relay"
+        body: 31770647b3152ddc02a3b0423edf3949bec831baffd1894a4747c536f03306e6
+      - file: "crates/loft-cli/tests/yard/claude/observations/delivery.rs"
+        name: "an_unacknowledged_mid_turn_request_can_be_retried_after_an_idle_day"
+        body: 7cf3c3ffb4ad7f5b163654efd347c86eb5e8cf2a710a7a498c44323277b1d284
+      - file: "plugins/claude/loft/tests/events/yard-refusal.test.ts"
+        name: "the valid observations of a refused batch go at once in their order, unchanged, and the refused are counted on the next observed"
+        body: 990e4349c061af4fecce6222f11303a99addfc7d0242f970ceb347470ae0c032
+      - file: "plugins/claude/loft/tests/events/yard-refusal.test.ts"
+        name: "a batch the relay could not deliver, or whose reply is lost, is kept whole and sent again as it was"
+        body: c79879a998332ead325f5c8b0908551a228ea9c7b2b50cfd5b552f70c3e7c905
   - node: 01a1646f-546e-76cb-8b4f-f2273651a416
     reviewed: 4851a48ce032bda3e7ebcb5725e47ec4ec29d88bef0962ca96578f8be563c5f9
     tests:
@@ -38345,7 +38639,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/commands/mod.rs"
         name: "each_yard_command_prints_one_document_its_own_schema_holds"
-        body: c8c4b9bed0947e1fad478c438b65f0936d8ebfad6de670ebf6f4def507c1de56
+        body: c775e7837bba3824f0371f36e7c6660f952372508bc5b732bad0d0e8cc1144d2
   - node: 01a286f5-dddd-7004-9c2f-66857d95c3fb
     reviewed: a6bb49c0193aff151af54bdeb2d127ac8f0e600c6a7e4939df91cea1bad8050c
     tests:
@@ -40152,6 +40446,9 @@ links:
       - file: "plugins/claude/loft/tests/events/yard-events.test.ts"
         name: "a turn's end carries its tokens"
         body: 7811846e66421785b69be6bf5c58741d6451392b4b0277c1e62eb9cfd204bc44
+      - file: "crates/loft-cli/tests/yard/claude/observations/delivery.rs"
+        name: "a_turn_end_keeps_the_usage_reported_for_the_turn"
+        body: ddf8a55875fba85cf473b83a0ddb536f22d19955192efb1133173bc255d3b73d
   - node: 01a1646f-546d-7042-befd-eb01a1b7b060
     reviewed: 2b5b50ce985c026f50e6c375c953f6224f0b52140ffbb4ccc14d589a72078a90
     tests:
@@ -40290,6 +40587,12 @@ links:
       - file: "plugins/claude/loft/tests/events/yard-events.test.ts"
         name: "an overflow carries forward the count on an evicted retry"
         body: c98e01082c4fd4c5afad8678968a2ba972874dc233481605a50664e8340b722d
+      - file: "plugins/claude/loft/tests/events/yard-refusal.test.ts"
+        name: "the valid observations of a refused batch go at once in their order, unchanged, and the refused are counted on the next observed"
+        body: 990e4349c061af4fecce6222f11303a99addfc7d0242f970ceb347470ae0c032
+      - file: "plugins/claude/loft/tests/events/yard-refusal.test.ts"
+        name: "an invalid observation that says how many were dropped before it hands that count on"
+        body: 91890fd8194530512e64285895812b04656d95ae8bf59a1cc0cbd5ccdb4da62c
   - node: 01a16a54-ced2-7361-9f2d-5f1bed8103e9
     reviewed: 689cce4d82c418f36b8d6ffec670e7045e86585cbef090c3b19cbdb696698476
     tests:
@@ -40905,6 +41208,12 @@ links:
       - file: "plugins/claude/loft/tests/events/yard-events.test.ts"
         name: "under protocol 3 a path is classed against each tree the page server names, by its real path and by the session's spelling"
         body: b1611ff5787802b3a3f11cda5889037d745c9768e4285eff6506b8d730d323e6
+      - file: "crates/loft-cli/tests/yard/claude/observations/delivery.rs"
+        name: "the_mod_classes_an_absolute_edit_through_its_sessions_linked_directory"
+        body: c01b21a218b4baf9f0c8c247772bcbe7e0fdc9b3fdf9b49587fa8cccfb672524
+      - file: "crates/loft-cli/tests/yard/claude/observations/delivery.rs"
+        name: "a_path_through_a_link_is_classed_by_the_tree_it_reaches_and_one_beside_it_by_none"
+        body: fc46674d701985c11385c223b57db27410b4c5eec9d9f7fef91dfbe604646d08
   - node: 01a1c4f2-a000-7601-8eae-ec9b13a061e5
     reviewed: 42067f2ccdf9499985e5cd287e2a441a56319545615a150860265f4b433437c8
     tests:
@@ -41181,6 +41490,9 @@ links:
       - file: "crates/loft-cli/tests/yard/serve/consult.rs"
         name: "a_request_after_one_no_yard_log_kept_attributes_nothing"
         body: f65dd86bf7b0fc115b3dce122f648eff7701c2fa80bcf251bb95d4f1387606c7
+      - file: "crates/loft-cli/tests/yard/claude/observations/delivery.rs"
+        name: "a_request_outside_the_log_breaks_the_estimate_for_an_admitted_session"
+        body: df3bf1f39f9810d6ebfdd530d9a5ffd334575b0599390c8928150e8a03a6f8e0
   - node: 01a1c32b-8dbe-7792-8bde-87e52b1f0e19
     reviewed: b04493093a9597d1efdd256038b770019002354b269400f0e7f19d8c1f5238ef
     tests:
@@ -41367,6 +41679,9 @@ links:
       - file: "crates/loft-cli/tests/yard/claude/guards/mod.rs"
         name: "an_edit_outside_spec_is_denied_in_spec_naming_the_gate_and_kept_as_a_guard_event"
         body: b4d125c4713d5fe3d0161611e2cb73b8248a2bf9dcef062624b18e3da47a7a0b
+      - file: "crates/loft-cli/tests/yard/claude/guards/delayed.rs"
+        name: "an_edit_is_denied_even_when_the_activity_folder_is_blocked"
+        body: 07768dc72966e9bb1c29b69e22cbcb7f3680455216ea7f090c01a95f7218698d
   - node: 01a21e01-0049-7466-8c54-e53301fec366
     reviewed: b8cd44de93469f7449e0c04b0927700a992ed542dc3ca1f637d2d1e2a76caaaa
     tests:
@@ -41454,6 +41769,15 @@ links:
       - file: "crates/loft-cli/tests/yard/codex/guards/held.rs"
         name: "a_held_event_the_page_server_already_keeps_moves_the_agent_once"
         body: b0c1fa191c8df8c03d500b06e3fe86195f0acab17cd8aaa0cc338d4621073df0
+      - file: "crates/loft-cli/tests/yard/claude/guards/delayed.rs"
+        name: "a_delayed_mod_post_does_not_let_a_code_edit_follow_a_spec_edit"
+        body: 38a17232c225ade24c871bd6d737a0d2f2f88ae44ee6ed15f4499e897f8a34d8
+      - file: "crates/loft-cli/tests/yard/claude/guards/delayed.rs"
+        name: "a_spec_edit_told_of_after_spec_was_clean_again_does_not_return_its_agent_to_spec"
+        body: 50adfb3c99c985bea42cda30cc278af6e6dabfea32bf830517c69d0c7a026629
+      - file: "crates/loft-cli/tests/yard/claude/guards/delayed.rs"
+        name: "a_spec_edit_told_of_after_its_gate_was_passed_does_not_return_its_agent_to_spec"
+        body: 3cea69cc85a4ea75a451e27dbc2ae9ed08712a8640a69db46c175c99cfd8379b
   - node: 01a228d7-a35f-769f-911e-0f64a296993a
     reviewed: a02a322e2928c2f77122da962232ca5940fd02a065e848a3813b97aa8a9ebce8
     tests:
@@ -41481,6 +41805,12 @@ links:
       - file: "crates/yardlog/src/guards/tests.rs"
         name: "an_edit_outside_spec_is_refused_in_spec_and_an_edit_under_spec_trace_or_outside_is_let_through"
         body: 8686669a2028fb036d801c15857fc41f89cc867f36c0e3a274a360832ef0168b
+      - file: "crates/loft-cli/tests/yard/claude/guards/delayed.rs"
+        name: "a_delayed_mod_post_does_not_let_a_code_edit_follow_a_spec_edit"
+        body: 38a17232c225ade24c871bd6d737a0d2f2f88ae44ee6ed15f4499e897f8a34d8
+      - file: "crates/loft-cli/tests/yard/claude/guards/delayed.rs"
+        name: "a_spec_edit_without_a_call_id_still_protects_the_next_edit_after_delivery"
+        body: 18c322ed4e62da36ec383665e52b67461bec9d603838dc62f2fc931de2979e2c
   - node: 01a21e01-0049-7466-8c54-e53826331bb0
     reviewed: 54f755659719465727caf456493d9b8e7f6a26e1fef45980ab6f3283bfad5165
     tests:
@@ -41631,6 +41961,9 @@ links:
       - file: "crates/loftspec-store/tests/git_contract/head.rs"
         name: "the_port_reads_the_same_reflog_and_commits_from_the_simulator_and_real_git"
         body: 068ae6cce99528af3bcbda4163597aba1eda758f6a6735891e0a77e54683d211
+      - file: "crates/loft-cli/tests/yard/claude/upgrade.rs"
+        name: "a_call_started_after_the_upgrade_takes_no_commit_kept_for_an_earlier_one_named_alike"
+        body: 8bcf31829e8e2b9f158250bcbe820ecd10afd2d54349f84c65a87c71fe053e0c
   - node: 01a22c2b-0e59-7556-81eb-eb36b3c9452d
     reviewed: 8025233b3a8725103b6ae3c6aaab13a2e4759cf825bb88b70f8cadb352472f54
     tests:
@@ -41657,7 +41990,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/claude/guards/after.rs"
         name: "a_session_keeps_the_commit_of_at_most_64_shell_calls_and_drops_the_oldest"
-        body: c7b22c2500d127652d670222c076ccbca74603497aeec3e346692f481ef0e0e9
+        body: f6315f7792eff3504a295a738145f558241e214ce976b36e40790e54a2806b09
   - node: 01a21e01-0049-7466-8c54-e5447bddff00
     reviewed: 7454cf51942446ecc9453f48256b96cc43cade3b6ff0f69b01cda6b651dc2bd9
     tests:
@@ -41811,6 +42144,9 @@ links:
       - file: "crates/loft-cli/src/yard/hosts/translator/tests/identities.rs"
         name: "a_write_that_fails_for_another_reason_than_a_guard_is_no_guard_s_refusal"
         body: 464b80c237f634dce0d9ac2f31b8c6920d69761c71ea49b3c583bcb1fa31af29
+      - file: "crates/loft-cli/tests/yard/claude/guards/delayed.rs"
+        name: "a_write_that_makes_a_stage_active_is_refused_after_a_spec_edit_the_mod_has_yet_to_post"
+        body: a7d90e6f462e862d0f63bdec0e460d6df67d0586e48eb77e653166dfea32c873
   - node: 01a21e01-0049-7466-8c54-e54fec7afe06
     reviewed: 58f0d89cb1bbd84749cee7073ac782a9d4c79364f189557af97b617ffa39f2ef
     tests:
@@ -41934,6 +42270,9 @@ links:
       - file: "crates/yardlog/src/modes/tests.rs"
         name: "each_agent_is_told_apart_by_its_host_its_session_and_its_agent_id"
         body: 3d626f1a2f29310e42ef6af7840db5a96de00ae05da2a8f555e8b46dcceb1c73
+      - file: "crates/loft-cli/tests/yard/claude/guards/delayed.rs"
+        name: "a_spec_edit_the_mod_has_yet_to_post_holds_no_other_agent"
+        body: 69f2926c5e892a1000846c1c5a88296eb54122171f1baaf5f00cecd914a068a1
   - node: 01a21e01-0049-7466-8c54-e5664971fddf
     reviewed: 012d48a5389ff001ff2906fbda8c66cd77b9a66cfd039c2b078672268b42f701
     tests:
@@ -42144,6 +42483,12 @@ links:
       - file: "crates/loft-cli/tests/yard/serve/modes.rs"
         name: "spec_mode_ends_when_spec_holds_no_change_and_not_at_another_edit_or_the_end_of_a_turn"
         body: 7231588ad3d19970c42ea248bd8b40b257c67d7c8b95b04f526cbf1930888299
+      - file: "crates/loft-cli/tests/yard/claude/guards/delayed.rs"
+        name: "a_spec_edit_without_a_call_id_still_protects_the_next_edit_after_delivery"
+        body: 18c322ed4e62da36ec383665e52b67461bec9d603838dc62f2fc931de2979e2c
+      - file: "crates/loft-cli/tests/yard/claude/guards/delayed.rs"
+        name: "of_spec_edits_made_at_once_the_one_that_is_made_holds_its_agent_in_spec"
+        body: f4adc349630d42bce659368b15d8894c8611159958faad9b67736a99172e6c7a
   - node: 01a21e01-0049-7466-8c54-e57b534d1c39
     reviewed: 248d00cb564567cd48a197e54ee2292226c961b8b8213bf9bc3d8512f01b6e8a
     tests:
@@ -42183,6 +42528,15 @@ links:
       - file: "crates/yardlog/src/modes/tests.rs"
         name: "a_failure_takes_back_one_agent_s_stretch_and_keeps_those_started_after_it"
         body: 4ee3fa112712ebd1b1074f6878b161623260950be61285a1517c92973bd0aa64
+      - file: "crates/loft-cli/tests/yard/claude/guards/delayed.rs"
+        name: "a_failed_spec_edit_moves_its_agent_nowhere_whoever_changed_spec_and_however_it_is_named"
+        body: 04ceada243e26464f4b5171c2a2ad84516928cbfee99f2ce8d038a8e418c506f
+      - file: "crates/loft-cli/tests/yard/claude/guards/delayed.rs"
+        name: "a_spec_edit_the_person_denies_moves_its_agent_nowhere_once_the_mod_tells_of_it"
+        body: da02f190e89edd396739e05567783f2caa316cd077debbc72668776c55c3474e
+      - file: "crates/loft-cli/tests/yard/claude/guards/delayed.rs"
+        name: "of_spec_edits_made_at_once_the_one_that_is_made_holds_its_agent_in_spec"
+        body: f4adc349630d42bce659368b15d8894c8611159958faad9b67736a99172e6c7a
   - node: 01a21fc2-ab38-768d-8123-f34510759a6a
     reviewed: 55642f81a462d707475e3893629369464ca09c438adc58a6a700c83896d6e383
     tests:
@@ -42233,7 +42587,10 @@ links:
         body: a2375c812e84789cc6aeed551c3ae8555bf017f2e9f070780374b79cd7546207
       - file: "crates/loft-cli/tests/yard/claude/spec_state.rs"
         name: "the_answers_are_kept_in_the_yard_home_and_forgotten_as_the_session_ends"
-        body: d276fb4098536ff9b4bb79a07ddd6637bd3fc8368b1aee0dfa93803e2a5b9def
+        body: c84d45343938758e2b6ebf734f5895f73a9e95916420dd71982f0f6d946b0350
+      - file: "crates/loft-cli/tests/yard/claude/spec_state.rs"
+        name: "an_edit_under_spec_that_leaves_it_as_clean_as_it_was_posts_a_clean_answer_once_more"
+        body: 65637eea69b02c6ba7ffe84517facc309d52c199ceb496cee05863665f5cb5c4
   - node: 01a22c2b-0e5a-779e-a1df-4c4743ad3743
     reviewed: 236928e80979b6f846916e2094d6fda7753564695abfa23d53b5517df29da9f2
     tests:
@@ -42249,6 +42606,9 @@ links:
       - file: "crates/loft-cli/tests/yard/codex/guards/spec_state.rs"
         name: "a_codex_first_answer_and_each_change_of_spec_are_queued_once_and_nothing_while_it_holds"
         body: 2fd7d575586917de2f2ef3eac6f9c5761d5c5188d9510d4460d14759314412b0
+      - file: "crates/loft-cli/tests/yard/claude/guards/delayed.rs"
+        name: "a_named_edit_under_spec_still_posts_the_first_dirty_answer"
+        body: ac0bfd9e863acaf0ebd1cbc48cf62ff180ff029bd40798ef6ab8ed7c273de8e3
   - node: 01a21e01-0049-7466-8c54-e5824c621fdf
     reviewed: 6d7fb0bc7372a2df2114253a56aafb51c81d6a45482baccf38f5fc6a006cc8cf
     tests:
@@ -42282,6 +42642,9 @@ links:
       - file: "crates/loft-cli/tests/yard/serve/modes.rs"
         name: "a_plan_sent_starts_plan_mode_and_a_stage_made_active_ends_it"
         body: e0aaff7cd473ff050bdad29f8ee057935329bfde994484b4c7cb0b7b67ecae62
+      - file: "crates/loft-cli/tests/yard/claude/guards/delayed.rs"
+        name: "a_spec_edit_told_of_after_its_gate_was_passed_does_not_return_its_agent_to_spec"
+        body: 3cea69cc85a4ea75a451e27dbc2ae9ed08712a8640a69db46c175c99cfd8379b
   - node: 01a21e01-0049-7466-8c54-e5870a6675b0
     reviewed: 59828242359794ae4c06392ba83a0a61c4d63ba3fe0aab9d6f11a5a081d40f70
     tests:
@@ -44589,18 +44952,45 @@ links:
       - file: "crates/loft-cli/tests/yard/commands/protocol.rs"
         name: "a_field_added_to_a_yard_schema_leaves_the_protocol_s_version_as_it_was"
         body: d52b3800baa89624c17a792e6da7d7d9d719c9540c578d6070d6e0f635605c14
+  - node: 01a29597-9282-7275-90d0-99baf2423b07
+    reviewed: 4d507c415a8e875ace7b667ac188c37d389a36016abd5bc62fa291f524bc9851
+    tests:
+      - file: "crates/loft-cli/tests/yard/commands/protocol.rs"
+        name: "the_report_names_the_claude_observation_format_one_beside_protocol_five"
+        body: 93ccc3491919c7c5399afb567bd93acc1636fde5e424627872b9fa1696eb995a
+  - node: 01a29597-9282-7275-90d0-99bbd8ab2eb4
+    reviewed: e1d01eeff32e50fb4c44cd11fe20fb7c1788321d53ccaf2235a0ca862f838923
+    tests:
+      - file: "plugins/claude/loft/tests/events/yard-observations.test.ts"
+        name: "a loft whose report names no observation format gets the mod's events through the earlier relay"
+        body: 5891836d345b013ac57307cb60171f8c789057201fad90df52d15c3214227fb0
+      - file: "crates/loft-cli/tests/yard/page/lifecycle.rs"
+        name: "a_slow_event_acknowledgment_does_not_time_out_with_the_health_probe"
+        body: 57fd44cc8ee0415e4d396b67ac64e19e7835e1c93887b9be472d6aec5477b93e
+  - node: 01a29597-9282-7275-90d0-99bc994c038e
+    reviewed: 388e9395deb4bc8f17de47e4b18a3bd51a4219fcd41ccddd9322688db8f344b4
+    tests:
+      - file: "plugins/claude/loft/tests/events/yard-observations.test.ts"
+        name: "a loft whose report names an observation format the mod does not write gets the mod's events through the earlier relay"
+        body: 07d2290033b0473d307b79db0702d039601ec45423bbd3a47a325337db84b236
+      - file: "plugins/claude/loft/tests/events/yard-observations.test.ts"
+        name: "a loft whose report names the observation format in another type gets the mod's events through the earlier relay"
+        body: b485f6f948206ab79cb894b223320a3cdbeeb15e61fa33b0e0f8d3e5aa11590e
+      - file: "plugins/claude/loft/tests/events/yard-observations.test.ts"
+        name: "below protocol 5 a loft that names the observation format still gets the events as its protocol has them"
+        body: 60cb3541c25085194f3a1e25f437faa1baa2becfa092e53da3852ea5150b6e35
   - node: 01a1646f-546d-7042-befd-ea4ce182abcf
     reviewed: 46a8a7ee5a8b0d4b25ee6d13f240a4344a4a8d95ceadd5a0d7611a8adbcd5b9a
     tests:
       - file: "crates/loft-cli/tests/yard/commands/mod.rs"
         name: "each_yard_command_prints_one_document_its_own_schema_holds"
-        body: c8c4b9bed0947e1fad478c438b65f0936d8ebfad6de670ebf6f4def507c1de56
+        body: c775e7837bba3824f0371f36e7c6660f952372508bc5b732bad0d0e8cc1144d2
   - node: 01a1646f-546d-7042-befd-ea4d859a6f03
     reviewed: e3639f6455b24eed94333fa4a304d289dad64e278b5fe2a3600e553338402675
     tests:
       - file: "crates/loft-cli/tests/yard/commands/mod.rs"
         name: "each_yard_command_prints_one_document_its_own_schema_holds"
-        body: c8c4b9bed0947e1fad478c438b65f0936d8ebfad6de670ebf6f4def507c1de56
+        body: c775e7837bba3824f0371f36e7c6660f952372508bc5b732bad0d0e8cc1144d2
   - node: 01a1646f-546d-7042-befd-ea4ee183f9f9
     reviewed: 4f39839ca98658c67ed14e7fda627fafe4db01d0e8edd9c689870b33d4b509f4
     tests:
@@ -45914,7 +46304,7 @@ links:
         body: 794d9ec10e158e1a8ec859abb8c126ccba6568f0fe21beac95b4f72e21788c46
       - file: "crates/loft-cli/tests/yard/commands/mod.rs"
         name: "each_yard_command_prints_one_document_its_own_schema_holds"
-        body: c8c4b9bed0947e1fad478c438b65f0936d8ebfad6de670ebf6f4def507c1de56
+        body: c775e7837bba3824f0371f36e7c6660f952372508bc5b732bad0d0e8cc1144d2
   - node: 01a286de-a1e3-7298-b17a-ce0350f97a4e
     reviewed: ad8ca90f425f87b274aa596f2750b5a30d0a7404dcb090f0754f82d8de394342
     tests:
@@ -45971,7 +46361,7 @@ links:
         body: 794d9ec10e158e1a8ec859abb8c126ccba6568f0fe21beac95b4f72e21788c46
       - file: "crates/loft-cli/tests/yard/commands/mod.rs"
         name: "each_yard_command_prints_one_document_its_own_schema_holds"
-        body: c8c4b9bed0947e1fad478c438b65f0936d8ebfad6de670ebf6f4def507c1de56
+        body: c775e7837bba3824f0371f36e7c6660f952372508bc5b732bad0d0e8cc1144d2
   - node: 01a286de-a1e3-7298-b17a-ce0b2bd8d332
     reviewed: b9f6da76fb00a5399f97ef9b05f190ea41ba603ef5db7f101174cc5683fbe86e
     tests:

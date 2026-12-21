@@ -41,6 +41,11 @@ pub fn observation(hook: &Hook) -> Option<Observation<'_>> {
         scene: hook.scene(),
         turn: raw["turn_id"].as_str(),
         planning: raw["permission_mode"].as_str().map(|mode| mode == "plan"),
+        at: None,
+        kept_going: None,
+        guarded: true,
+        model: None,
+        usage: None,
         moment,
     })
 }

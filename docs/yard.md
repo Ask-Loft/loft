@@ -167,6 +167,28 @@ user's hooks on several events. So the plugin gives each session its Yard contex
 mode and compactions, and takes the page's decision of a plan through command hooks that run
 `loft yard claude hook`, which work under the guard.
 
+Those hooks judge edits, commits and turn ends through the same translator as Codex, by the same
+rules at each guard level. Where `loft yard protocol` reports protocol 5 or later and
+`claudeObservations: 1` (in `loft-yard-protocol/4`), the mod sends what it observes to
+`loft yard claude hook --observations` in the background, in batches of observation format 1.
+A tool call carries its tool's name, its call id and one field of its input: the `file_path` or
+`notebook_path` an edit or a read names, the `path` a `Grep` or `Glob` searches with a `Glob`'s
+`pattern`, or a `Bash` call's `command`. A request carries its model, the tools it asked for and
+its token counts, and a turn's end the turn's token counts, which its requests already count in
+the totals. No observation holds a prompt, an answer, a result, a `Grep` pattern or any other
+field of an input. `loft` makes the session's events of them, and reports a batch done only once
+the page server has recorded or skipped every event; the mod sends a batch it did not take again.
+`loft` refuses a batch whole where an observation of it is invalid, naming each such observation
+in its errors' sites as `/observations/<place>`: the mod drops those, counts them, and sends the
+rest. It names an observation the same way where the page server already holds another event under
+its id; any other event the server rejects names none, and is sent again. A `loft` that reports no observation format, or another one, gets the mod's own events, as
+before. Once a session has worked where Loft is used, `loft` goes on hearing of it wherever it
+moves, until it ends.
+
+The guards need none of the mod's events to have arrived: the hooks keep each edit under `spec/`
+they hear, so the next call is judged by it at once, and they judge a call even where they cannot
+save what they keep.
+
 After `/clear` or a resume, the new session continues the one that ended: it keeps that
 session's stages, tasks and open questions, and starts from what it last read.
 

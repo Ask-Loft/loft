@@ -151,3 +151,18 @@ requirements:
         name: "A PostCompact hook with no page server running exits 0, and its event is dropped."
       - key: 01a183e9-dfd2-74b1-a45a-14bdd3725970
         name: "A hook of an event that the command does not serve exits 0 with no output and posts nothing."
+  - key: 01a29597-9282-7275-90d0-99a4bf5413e9
+    statement:
+      form: event_driven
+      when: "the Loft mod submits a batch of observations to `loft yard claude hook`"
+      system: "the Claude Yard hook"
+      shall: "validate the version and the observations before relaying translated events to the verified Yard page server."
+    criteria:
+      - key: 01a29597-9282-7275-90d0-99a520e0fbe7
+        name: "An unsupported version or invalid observation rejects the whole batch before any event is posted."
+      - key: 01a29597-9282-7275-90d0-99a685add1b2
+        name: "Each observation uses the host `claude-code` and a valid caller and absolute working directory."
+      - key: 01a29597-9282-7275-90d0-99a7ac52c26f
+        name: "The relay sends only translated events and reports success only after the server accepts the batch."
+      - key: 01a29597-9282-7275-90d0-99a82456cbbf
+        name: "A failed post leaves the batch available for retry without a second attempt through a different protocol."

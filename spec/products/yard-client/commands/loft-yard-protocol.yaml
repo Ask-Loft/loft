@@ -78,3 +78,15 @@ requirements:
         name: "A change to a `loft yard` command's schema that removes or renames a field raises the protocol's version."
       - key: 01a1646f-546d-7042-befd-ea49f4d1102e
         name: "A change that only adds an optional field leaves the protocol's version as it was."
+  - key: 01a29597-9282-7275-90d0-99b97c40ab73
+    statement:
+      form: ubiquitous
+      system: "`loft yard protocol`"
+      shall: "identify the supported Claude observation format in its JSON report."
+    criteria:
+      - key: 01a29597-9282-7275-90d0-99baf2423b07
+        name: "The optional field `claudeObservations` gives the integer 1 with protocol 5."
+      - key: 01a29597-9282-7275-90d0-99bbd8ab2eb4
+        name: "A mod that does not read the field can still use the existing protocol 5 event relay."
+      - key: 01a29597-9282-7275-90d0-99bc994c038e
+        name: "With a supported protocol and no recognized observation version, the mod uses the event delivery path for that protocol."

@@ -4,10 +4,10 @@
 
 use std::path::Path;
 
-use yardlog::Agent;
 use yardlog::actor::identity::is_session_id;
+use yardlog::{Agent, Time};
 
-use super::provider::Provider;
+use super::provider::{Counters, Provider};
 use crate::yard::session::consult::Word;
 use crate::yard::session::uses_loft;
 
@@ -125,6 +125,19 @@ pub struct Observation<'a> {
     pub turn: Option<&'a str>,
     /// Whether the host is in its plan mode, where the hook says so.
     pub planning: Option<bool>,
+    /// When the host saw it happen, where it says; else it happened as it is translated.
+    pub at: Option<Time>,
+    /// Whether a guard already kept the turn going once, where the host says so as a turn would
+    /// end; a host that does not leaves it to what the session remembers of the turn.
+    pub kept_going: Option<bool>,
+    /// Whether the guards judge it. A host's report of activity whose calls its own guard hooks
+    /// judge is not judged a second time.
+    pub guarded: bool,
+    /// The model the agent runs on, where the hook says: kept by a subagent's start and a
+    /// request.
+    pub model: Option<&'a str>,
+    /// The usage the host reports of a turn as it ends, where it does.
+    pub usage: Option<Counters>,
     pub moment: Moment<'a>,
 }
 
@@ -145,6 +158,11 @@ pub enum Moment<'a> {
     Compaction,
     ToolStart(Tool<'a>, Work),
     ToolEnd(Tool<'a>, Ended),
+    /// A model request ended, asking for the tools it names, with the tokens the host reported.
+    Request {
+        tools: Vec<&'a str>,
+        counters: Counters,
+    },
 }
 
 /// How a tool call ended.
@@ -190,12 +208,21 @@ pub enum Work {
         patch: Option<Edit>,
     },
     Edit(Edit),
+    /// Files read or directories searched, which no guard judges.
+    Read(Read),
     /// Anything else: no guard judges it.
     Other,
 }
 
 /// Files edited, each by its path as the call names it, from the directory `from`.
 pub struct Edit {
+    pub paths: Vec<String>,
+    pub from: String,
+}
+
+/// Files read or directories searched, each by its path as the call names it, from the
+/// directory `from`.
+pub struct Read {
     pub paths: Vec<String>,
     pub from: String,
 }
@@ -214,8 +241,20 @@ impl Work {
         match self {
             Self::Shell { patch, .. } => patch.as_ref(),
             Self::Edit(edit) => Some(edit),
-            Self::Other => None,
+            Self::Read(_) | Self::Other => None,
         }
         .filter(|edit| !edit.paths.is_empty())
+    }
+
+    /// What a call that reads by no shell command reads, each path with the directory it is
+    /// named from.
+    pub(super) fn reads(&self) -> Vec<(String, String)> {
+        let Self::Read(read) = self else {
+            return Vec::new();
+        };
+        let named = read.paths.iter();
+        named
+            .map(|path| (path.clone(), read.from.clone()))
+            .collect()
     }
 }

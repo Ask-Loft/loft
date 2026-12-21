@@ -18,7 +18,7 @@ use crate::out::outln;
 use crate::yard::args::ProtocolArgs;
 use crate::yard::session::uses_loft::{self, Shown};
 
-const SCHEMA: &str = "loft-yard-protocol/3";
+const SCHEMA: &str = "loft-yard-protocol/4";
 const OUTCOME: &str = "reported";
 
 /// The protocol's version, raised with each release that changes the input or the output of a
@@ -28,6 +28,10 @@ const OUTCOME: &str = "reported";
 /// `--listen` and `--join`, which an earlier `loft` refuses.
 /// Protocol 5 adds independent page service and authenticated health checks.
 pub const PROTOCOL: u32 = 5;
+
+/// The version of the batch of observations the Loft mod sends `loft yard claude hook
+/// --observations`, which the command reports as `claudeObservations`.
+pub const OBSERVATIONS: u32 = 1;
 
 /// Every format this `loft` reads, oldest first: each up to the one it writes.
 fn reads() -> Vec<String> {
@@ -48,9 +52,11 @@ pub fn report() -> Value {
 }
 
 /// The command's own report: [`report`], which the page server sends to every page too, and what
-/// only the command reports: the directory that holds what belongs to the machine, and whether
-/// the working tree uses Loft.
+/// only the command reports: the directory that holds what belongs to the machine, whether the
+/// working tree uses Loft, and the version of the Claude observation format that
+/// `loft yard claude hook` takes, which a mod that does not know the field passes over.
 fn own(mut fields: Value, shown: Option<&Shown>) -> Value {
+    fields["claudeObservations"] = json!(OBSERVATIONS);
     if let Some(home) = Home::from_env() {
         fields["home"] = json!(home.dir().to_string_lossy());
     }

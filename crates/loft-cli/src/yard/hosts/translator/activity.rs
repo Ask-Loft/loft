@@ -31,8 +31,13 @@ pub struct Activity {
     /// The subagents that run whose start gave no type, by their ids.
     #[serde(skip_serializing_if = "BTreeSet::is_empty")]
     untyped: BTreeSet<String>,
-    /// Each agent's last answer, by its agent id or `main`: whether `spec/` held a change.
+    /// Each agent's last answer from git, by its agent id or `main`: whether `spec/` held a
+    /// change.
     spec: BTreeMap<String, bool>,
+    /// The agents, by the same keys, whose edit under `spec/` was told of since their last
+    /// answer: git's answer that `spec/` is clean is then news whatever it answered before.
+    #[serde(skip_serializing_if = "BTreeSet::is_empty")]
+    spec_edited: BTreeSet<String>,
     /// The agents, by the same keys, whose edit under `spec/` started unrefused in a call the
     /// host does not name whole, so that no event could tell of it as it started.
     #[serde(skip_serializing_if = "BTreeSet::is_empty")]
@@ -86,11 +91,13 @@ impl Activity {
                 self.subagents.remove(id);
                 self.untyped.remove(id);
                 self.unnamed_spec_edits.remove(id);
+                self.spec_edited.remove(id);
             }
             (Moment::SessionEnd, _) => {
                 self.subagents.clear();
                 self.untyped.clear();
                 self.unnamed_spec_edits.clear();
+                self.spec_edited.clear();
             }
             _ => {}
         }
@@ -116,15 +123,14 @@ impl Activity {
             .collect();
         let happened = kind(&observation.moment, agent)
             .filter(|_| !kept_going)
-            .and_then(|kind| detailed(base(kind), &observation.moment, consulted));
+            .and_then(|kind| detailed(base(kind), observation, consulted));
         if let Some(happened) = happened {
             if edits_spec(consulted) {
-                // The edit moves the agent to `spec`, so the answer that `spec/` is clean at its
-                // end is news even where `spec/` held no change before it.
-                self.spec.insert(within(agent), true);
+                self.spec_edited.insert(within(agent));
             }
             events.push(happened);
         } else if let Some(moved) = self.unnamed_spec_edit(observation, agent, spec) {
+            self.spec_edited.insert(within(agent));
             events.push(base("tool.start"));
             events
                 .last_mut()
@@ -161,20 +167,22 @@ impl Activity {
     }
 
     /// What tells of `agent`'s unnamed edit under `spec/` as a call `observation` ends that the
-    /// host does not name whole either: the tool and the edit, where git finds `spec/` changed as
-    /// it ends (`spec`), so that the agent is in `spec` mode only once its edit is known to have
-    /// been made. Which unnamed call ended no event can say, so none names a call.
+    /// host does not name whole either: the tool and the edit, where the call did not fail and git
+    /// finds `spec/` changed as it ends (`spec`), so that the agent is in `spec` mode only once its
+    /// edit is known to have been made. Which unnamed call ended no event can say, so none names a
+    /// call.
     fn unnamed_spec_edit(
         &mut self,
         observation: &Observation,
         agent: &Agent,
         spec: Option<bool>,
     ) -> Option<Map<String, Value>> {
-        let Moment::ToolEnd(tool, _) = observation.moment else {
+        let Moment::ToolEnd(tool, ended) = observation.moment else {
             return None;
         };
         let started = self.unnamed_spec_edits.remove(&within(agent));
-        if !started || tool.call().is_some() || spec != Some(true) {
+        let made = ended.failed != Some(true) && spec == Some(true);
+        if !started || tool.call().is_some() || !made {
             return None;
         }
         let mut moved = Map::new();
@@ -193,6 +201,8 @@ impl Activity {
             return true;
         }
         match judged.response() {
+            // The host says whether the turn went on once already, and the guards judged by it.
+            Response::Refuse if observation.kept_going.is_some() => true,
             Response::Refuse => {
                 let turn = observation.turn.unwrap_or_default();
                 let again = self.kept_turn.as_deref() == Some(turn);
@@ -206,6 +216,14 @@ impl Activity {
                 true
             }
             Response::Record => true,
+        }
+    }
+
+    /// Keeps `before` for the shell call `call`, which an earlier adapter watched, where the
+    /// session watches no such call itself.
+    pub fn adopt(&mut self, call: &str, before: Before) {
+        if self.head(call).is_none() {
+            self.heads.insert(0, (call.to_owned(), before));
         }
     }
 
@@ -251,11 +269,13 @@ impl Activity {
         })
     }
 
-    /// Whether `changed`, whether `spec/` holds a change, is `agent`'s first answer or differs
-    /// from its last, which it replaces.
+    /// Whether `changed`, git's answer whether `spec/` holds a change, is news of `agent`: its
+    /// first, one that differs from its last, which it replaces, or a clean one after an edit
+    /// under `spec/`, which moved the agent to `spec`.
     fn answered(&mut self, agent: &Agent, changed: bool) -> bool {
+        let edited = self.spec_edited.remove(&within(agent));
         let was = self.spec.insert(within(agent), changed);
-        spec_state::news(was, changed, false)
+        spec_state::news(was, changed, edited)
     }
 }
 
@@ -277,13 +297,25 @@ fn kind(moment: &Moment, agent: &Agent) -> Option<&'static str> {
         Moment::Compaction => "compaction",
         Moment::ToolStart(..) => "tool.start",
         Moment::ToolEnd(..) => "tool.end",
+        Moment::Request { .. } => "request",
         _ => return None,
     })
 }
 
-/// `event` with what `moment` adds to it: a tool call's tool and id and, for a start, what it
-/// `consulted` or, for an end, whether it failed; none for a call the host does not name whole.
-fn detailed(mut event: Value, moment: &Moment, consulted: &Map<String, Value>) -> Option<Value> {
+/// `event` with what `observation` adds to it: a tool call's tool and id and, for a start, what
+/// it `consulted` or, for an end, whether it failed, none for a call the host does not name
+/// whole; a request's tools and tokens; the usage reported of a turn as it ends, which its
+/// requests already count; and the model a subagent's start or a request names.
+fn detailed(
+    mut event: Value,
+    observation: &Observation,
+    consulted: &Map<String, Value>,
+) -> Option<Value> {
+    let moment = &observation.moment;
+    let modeled = matches!(moment, Moment::SubagentStart | Moment::Request { .. });
+    if let (true, Some(model)) = (modeled, observation.model) {
+        event["model"] = json!(model);
+    }
     match moment {
         Moment::ToolStart(tool, _) => {
             named(&mut event, *tool)?;
@@ -295,6 +327,15 @@ fn detailed(mut event: Value, moment: &Moment, consulted: &Map<String, Value>) -
             named(&mut event, *tool)?;
             if let Some(failed) = ended.failed {
                 event["failed"] = json!(failed);
+            }
+        }
+        Moment::Request { tools, counters } => {
+            event["tools"] = json!(tools);
+            event["tokens"] = observation.scene.provider.tokens(counters);
+        }
+        Moment::TurnEnd => {
+            if let Some(usage) = &observation.usage {
+                event["tokens"] = observation.scene.provider.tokens(usage);
             }
         }
         _ => {}

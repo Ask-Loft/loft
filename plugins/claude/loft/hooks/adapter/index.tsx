@@ -20,7 +20,7 @@ import { isObject } from '../model'
 import { isAskable } from './asking/answers'
 import { askQuestions, ownDialog, presentPlan, waitOn } from './asking/asking'
 import { capture, checkCapture } from './asking/capture'
-import { descriptor, INDEPENDENT, LISTENS } from './contract'
+import { descriptor, INDEPENDENT, LISTENS, OBSERVATIONS } from './contract'
 import { registerEvents } from './events/events'
 import { flush } from './outbox'
 import { registerDraw } from './pane/draw'
@@ -107,6 +107,9 @@ async function enable($: EngineInterface, cwd: string, session: string): Promise
   await registerTools($, TOOL_NAMES)
   if (protocol >= INDEPENDENT) state.box.relay = state.settings
   else state.box.tokenPath = await tokenPathOf($, checked.doc?.home)
+  // Where `loft` translates the observation format this mod writes, it is sent observations;
+  // any other `loft` gets the events its protocol has.
+  if (protocol >= INDEPENDENT && checked.doc?.claudeObservations === OBSERVATIONS) state.box.observations = OBSERVATIONS
   // Claude Code refuses the command where the person has one of that name; Yard's tools serve
   // without it.
   await registerCommand($).catch(() => {})
