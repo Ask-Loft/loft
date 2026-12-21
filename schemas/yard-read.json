@@ -1065,6 +1065,19 @@
             "commit": {
               "description": "The branch's head commit when the task was made done",
               "type": "string"
+            },
+            "subAssembly": {
+              "description": "The number of the sub-assembly of a main Assembly's split that works the task; absent where the task is the main's own work",
+              "type": "integer",
+              "minimum": 1
+            },
+            "subAssemblyKey": {
+              "description": "The key of the sub-assembly's Yard Log, once it has started",
+              "type": "string"
+            },
+            "subAssemblyBranch": {
+              "description": "The sub-assembly's branch, once it has started",
+              "type": "string"
             }
           }
         },
@@ -1281,6 +1294,30 @@
       "type": "array",
       "items": {
         "type": "string"
+      }
+    },
+    "partNodes": {
+      "description": "The nodes of a part of a main Assembly's spec diff, in the order the spec diff's report lists them: each by its key, with whether the spec diff adds, changes or removes it",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "key",
+          "change"
+        ],
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "change": {
+            "enum": [
+              "added",
+              "changed",
+              "removed"
+            ]
+          }
+        }
       }
     },
     "decided": {
@@ -1593,6 +1630,56 @@
                 }
               }
             }
+          }
+        },
+        "parts": {
+          "description": "A main Assembly's parts of the spec diff the gate spec approved last approved: each sub-assembly's, in the order of the split, then the main's own, each by the keys of its nodes with what the spec diff does to each. Absent for an Assembly that is not split and before a spec diff is approved",
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "subAssembly",
+                  "nodes"
+                ],
+                "properties": {
+                  "subAssembly": {
+                    "description": "The sub-assembly's number, counted from 1",
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "dropped": {
+                    "description": "Present, and true, where the main dropped the task that names the sub-assembly, which gives the main its part",
+                    "const": true
+                  },
+                  "nodes": {
+                    "$ref": "#/$defs/partNodes"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "main",
+                  "nodes"
+                ],
+                "properties": {
+                  "main": {
+                    "description": "The main's own part: each node in no sub-assembly's part, and the part of each dropped sub-assembly",
+                    "const": true
+                  },
+                  "nodes": {
+                    "$ref": "#/$defs/partNodes"
+                  }
+                }
+              }
+            ]
           }
         },
         "specDiff": {

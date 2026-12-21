@@ -108,13 +108,21 @@ pub(super) fn body(
 }
 
 /// Completes `task` from `held`, the same task as Yard Log holds it: it keeps the issue it closes,
-/// the spec nodes it serves and, while it stays dropped, why it was dropped. Made done, it records
-/// `commit`, the branch's head where the Yard Log is an Assembly's; done already, the one it has.
+/// the spec nodes it serves, the sub-assembly that works it, with where that runs while it names
+/// the same one, and, while it stays dropped, why it was dropped. Made done, it records `commit`,
+/// the branch's head where the Yard Log is an Assembly's; done already, the one it has.
 fn complete(task: &mut Task, held: Option<&Task>, commit: Option<&String>) {
     if let Some(held) = held {
         task.closes = task.closes.or(held.closes);
         if task.serves.is_empty() {
             task.serves.clone_from(&held.serves);
+        }
+        if task.sub_assembly.is_none() {
+            task.sub_assembly.clone_from(&held.sub_assembly);
+        } else if let (Some(given), Some(kept)) = (&mut task.sub_assembly, &held.sub_assembly)
+            && given.number == kept.number
+        {
+            given.started.clone_from(&kept.started);
         }
         if task.state == TaskState::Dropped && task.reason.is_none() {
             task.reason.clone_from(&held.reason);

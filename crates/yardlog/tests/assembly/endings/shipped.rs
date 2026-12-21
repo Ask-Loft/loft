@@ -114,7 +114,11 @@ fn to_ship(intent: &Value) -> YardLog {
     decide(&mut log, "spec-approved", Verdict::Approved, 5, &facts());
     move_to(&mut log, "specify", "build", 6);
     let plan = gated("plan-approved", "build", "plan-approved", "Agreed.");
-    let tasks = ["work", "rack", "spare"].map(|id| task(id, "build", "open"));
+    let mut tasks = ["work", "rack", "spare"].map(|id| task(id, "build", "open"));
+    if intent.get("split").is_some() {
+        // The plan of a main Assembly holds a task for each sub-assembly of its split.
+        tasks[0]["subAssembly"] = json!(1);
+    }
     send(&mut log, &json!([plan, tasks[0], tasks[1], tasks[2]]), 7);
     decide(&mut log, "plan-approved", Verdict::Approved, 8, &facts());
     let mut spare = task("spare", "build", "dropped");

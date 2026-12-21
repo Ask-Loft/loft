@@ -1,13 +1,16 @@
 //! The two documents the rest of an Assembly's work answers to: the intent, with the work's size
-//! and its split, and the spec diff with its answer to the intent.
+//! and its split, and the spec diff with its answer to the intent, which gives each sub-assembly
+//! of the split its part and the task of Build that works it.
 
 mod answer;
 mod beyond;
 mod intent;
+mod parts;
 mod size;
 mod sizing;
 mod specify;
 mod split;
+mod sub_assembly_tasks;
 
 use serde_json::{Value, json};
 use yardlog::YardLog;

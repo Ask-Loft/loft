@@ -1,7 +1,8 @@
 //! The rules a batch is held to that need Yard Log: what an id may become, where a new block
 //! goes, what a decision may name, and which blocks may change at all. Each other subject has its
 //! own module: the fields of an Assembly, what its blocks are refused without, what its intent
-//! and its spec diff's answer hold, what its line lets move, who may work a task, and what Yard Log may be left as.
+//! and its spec diff's answer hold, what its line lets move, who may work a task, what a main
+//! Assembly's split asks of its tasks, and what Yard Log may be left as.
 
 mod answer;
 mod assignment;
@@ -10,6 +11,7 @@ mod intent;
 mod required;
 mod resulting;
 mod stations;
+mod sub_assemblies;
 
 use std::collections::BTreeMap;
 
@@ -21,8 +23,21 @@ use crate::record::body::Kind;
 use crate::record::keys::{BlockKey, Handle};
 
 pub(super) use gated::place;
-pub(super) use resulting::left;
 pub(super) use stations::words;
+
+/// The faults of a batch in what it leaves Yard Log as, once it brings it from `before` to
+/// `next`: what Yard Log may be left as, and what a main Assembly's split asks of the tasks it
+/// writes.
+pub(super) fn left(
+    (before, next): (&YardLog, &YardLog),
+    inputs: &[Input],
+    context: &Context,
+    facts: &Facts,
+) -> Vec<Fault> {
+    let mut faults = resulting::left((before, next), inputs, context, facts);
+    faults.extend(sub_assemblies::tasks(before, next, inputs));
+    faults
+}
 
 /// The faults of a batch in what each of its blocks asks of Yard Log as it stands.
 pub(super) fn asked(log: &YardLog, inputs: &[Input], facts: &Facts) -> Vec<Fault> {

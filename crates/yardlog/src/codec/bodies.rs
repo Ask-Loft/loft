@@ -7,10 +7,10 @@ use super::reader::{Fields, Read, at};
 use crate::record::answer::Answer;
 use crate::record::body::{
     Approval, Body, Choice, Decision, Issue, Kind, Loft, Note, Plan, Question, Reason, Recorded,
-    Stage, Status, TakenBy, Task, TaskState, TaskType, Tone, View,
+    Stage, Status, SubAssembly, SubAssemblyLog, TakenBy, Task, TaskState, TaskType, Tone, View,
 };
 use crate::record::datum::Datum;
-use crate::record::keys::{BlockKey, RunKey};
+use crate::record::keys::{BlockKey, RunKey, YardLogKey};
 use crate::record::line::{GateId, StationId};
 
 fn flag(fields: &mut Vec<Field>, name: &'static str, value: bool) {
@@ -80,6 +80,9 @@ pub(super) fn write_body(body: &Body) -> Vec<Field> {
                 fields.push(("closes", token(&issue)));
             }
             optional(&mut fields, "commit", task.commit.as_ref());
+            if let Some(sub) = &task.sub_assembly {
+                write_sub_assembly(&mut fields, sub);
+            }
         }
         Body::Plan(plan) => {
             fields.push(("title", text(&plan.title)));
@@ -130,6 +133,47 @@ fn write_question(fields: &mut Vec<Field>, question: &Question) {
         };
         fields.push(("issue", Out::Mapping(on)));
     }
+}
+
+/// The sub-assembly that works a task: its number, and, once it has started, its Yard Log's key
+/// and its branch.
+fn write_sub_assembly(fields: &mut Vec<Field>, sub: &SubAssembly) {
+    fields.push(("subAssembly", Out::Integer(u64::from(sub.number))));
+    if let Some(started) = &sub.started {
+        fields.push(("subAssemblyKey", token(&started.key)));
+        fields.push(("subAssemblyBranch", text(&started.branch)));
+    }
+}
+
+fn read_sub_assembly(fields: &mut Fields<'_>) -> Read<Option<SubAssembly>> {
+    let position = fields.position;
+    let number = fields.optional_integer("subAssembly")?;
+    let key = fields.get("subAssemblyKey").map(super::reader::key);
+    let branch = fields.optional_text("subAssemblyBranch")?;
+    let started = match (key.transpose()?, branch) {
+        (Some(key), Some(branch)) => Some(SubAssemblyLog {
+            key: YardLogKey::new(key),
+            branch,
+        }),
+        (None, None) => None,
+        _ => {
+            return Err(at(
+                position,
+                "a started sub-assembly gives both `subAssemblyKey` and `subAssemblyBranch`",
+            ));
+        }
+    };
+    let Some(number) = number else {
+        return match started {
+            Some(_) => Err(at(position, "`subAssemblyKey` needs its `subAssembly`")),
+            None => Ok(None),
+        };
+    };
+    let number = u32::try_from(number)
+        .ok()
+        .filter(|number| *number > 0)
+        .ok_or_else(|| at(position, format!("`{number}` is no sub-assembly's number")))?;
+    Ok(Some(SubAssembly { number, started }))
 }
 
 fn gate(fields: &mut Vec<Field>, gate: Option<&GateId>) {
@@ -316,6 +360,7 @@ pub(super) fn read_body(kind: Kind, fields: &mut Fields<'_>) -> Read<Body> {
                 .map(|node| super::reader::key(node).map(BlockKey::new))
                 .transpose()?,
             commit: fields.optional_text("commit")?,
+            sub_assembly: read_sub_assembly(fields)?,
         }),
         Kind::Plan => Body::Plan(Plan {
             title: fields.text("title")?,

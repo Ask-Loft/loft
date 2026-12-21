@@ -19,7 +19,7 @@ use crate::write::Context;
 
 /// The faults of a batch in what it leaves Yard Log as, once it brings it from `before` to
 /// `next`.
-pub(in crate::write) fn left(
+pub(super) fn left(
     (before, next): (&YardLog, &YardLog),
     inputs: &[Input],
     context: &Context,
@@ -128,8 +128,11 @@ fn sent(next: &YardLog, input: &Input, gate: &GateId, facts: &Facts) -> Vec<Faul
         INTENT_AGREED => super::intent::lacking(next, input),
         SPEC_APPROVED => (unviewed(next, input, facts).into_iter())
             .chain(super::answer::lacking(next, input))
+            .chain(super::sub_assemblies::unmeasured(next, input))
             .collect(),
-        PLAN_APPROVED => untasked(next, input).into_iter().collect(),
+        PLAN_APPROVED => (untasked(next, input).into_iter())
+            .chain(super::sub_assemblies::unworked(next, input))
+            .collect(),
         SHIP_APPROVED => held_back(next, input),
         _ => Vec::new(),
     }

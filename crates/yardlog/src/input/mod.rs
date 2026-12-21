@@ -11,8 +11,8 @@ mod summary;
 use serde_json::Value;
 
 use crate::record::body::{
-    Choice, Kind, Note, Plan, Question, Reason, Stage, Status, Task, TaskState, TaskType, Tone,
-    View,
+    Choice, Kind, Note, Plan, Question, Reason, Stage, Status, SubAssembly, Task, TaskState,
+    TaskType, Tone, View,
 };
 use crate::record::keys::{Handle, Key};
 use crate::record::line::GateId;
@@ -247,6 +247,10 @@ fn request(kind: Kind, fields: &mut Fields<'_>) -> Request {
                 serves: fields.keys("serves"),
                 closes: None,
                 commit: None,
+                sub_assembly: (fields.optional_number("subAssembly")).map(|number| SubAssembly {
+                    number,
+                    started: None,
+                }),
             },
             closes: fields.handle("closes"),
         },

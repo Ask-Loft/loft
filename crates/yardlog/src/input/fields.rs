@@ -157,6 +157,17 @@ impl<'a> Fields<'a> {
         })
     }
 
+    /// The number `name`, from 1, where it is given.
+    pub(super) fn optional_number(&mut self, name: &'static str) -> Option<u32> {
+        let given = self.take(name)?;
+        let number = given.as_u64().and_then(|number| u32::try_from(number).ok());
+        let number = number.filter(|number| *number > 0);
+        if number.is_none() {
+            self.fault(name, "is not a whole number from 1");
+        }
+        number
+    }
+
     /// The count `name`, which must be given: a whole number of 0 or more.
     pub(super) fn count(&mut self, name: &'static str) -> u32 {
         let given = self.take(name);
@@ -296,6 +307,9 @@ fn refusal(name: &str) -> &'static str {
             "names a parent or children of an Assembly, and child Assemblies come later"
         }
         "commit" => "is recorded by `loft` as the branch's head when the task is made done",
+        "subAssemblyKey" | "subAssemblyBranch" => {
+            "is recorded by `loft` when it starts the sub-assembly the task names"
+        }
         _ => "is not a field of this kind",
     }
 }

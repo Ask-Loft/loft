@@ -905,6 +905,19 @@
             "commit": {
               "description": "The branch's head commit when the task was made done",
               "type": "string"
+            },
+            "subAssembly": {
+              "description": "The number of the sub-assembly of a main Assembly's split that works the task; absent where the task is the main's own work",
+              "type": "integer",
+              "minimum": 1
+            },
+            "subAssemblyKey": {
+              "description": "The key of the sub-assembly's Yard Log, once it has started",
+              "type": "string"
+            },
+            "subAssemblyBranch": {
+              "description": "The sub-assembly's branch, once it has started",
+              "type": "string"
             }
           }
         },

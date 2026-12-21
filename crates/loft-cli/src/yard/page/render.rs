@@ -188,6 +188,13 @@ fn assembly_fields(body: &Body, fields: &mut Map<String, Value>) {
                 task.closes.map(|key| json!(key.to_string())),
             );
             put(fields, "commit", text(task.commit.as_ref()));
+            if let Some(sub) = &task.sub_assembly {
+                fields.insert("subAssembly".to_owned(), json!(sub.number));
+                if let Some(started) = &sub.started {
+                    fields.insert("subAssemblyKey".to_owned(), json!(started.key.to_string()));
+                    fields.insert("subAssemblyBranch".to_owned(), json!(started.branch));
+                }
+            }
         }
         Body::Note(_) | Body::Loft(_) => {}
     }

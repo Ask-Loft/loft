@@ -4,7 +4,7 @@ use crate::actor::act::Time;
 use crate::record::answer::Answer;
 use crate::record::datum::Datum;
 use crate::record::intent::Intent;
-use crate::record::keys::{BlockKey, Key, RunKey};
+use crate::record::keys::{BlockKey, Key, RunKey, YardLogKey};
 use crate::record::line::{GateId, StationId};
 
 macro_rules! words {
@@ -254,6 +254,25 @@ pub struct Task {
     pub closes: Option<BlockKey>,
     /// The branch's head commit when the task was made done.
     pub commit: Option<String>,
+    /// The sub-assembly of a main Assembly's split that works a task of its Build; none where
+    /// the task is the main's own work.
+    pub sub_assembly: Option<SubAssembly>,
+}
+
+/// The sub-assembly of a main Assembly's split that works a task.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SubAssembly {
+    /// Its number in the split, from 1.
+    pub number: u32,
+    /// Where it runs once it has started, which Yard Client records and an agent never gives.
+    pub started: Option<SubAssemblyLog>,
+}
+
+/// Where a started sub-assembly runs: its Yard Log, by its key, and its branch.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SubAssemblyLog {
+    pub key: YardLogKey,
+    pub branch: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

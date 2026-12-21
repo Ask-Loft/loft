@@ -151,7 +151,7 @@ fn unsplit(intent: &Intent) -> Vec<String> {
 }
 
 /// The sub-assembly `planned` of a split, by its number and its name where it has one.
-fn named(number: u32, planned: &SubPlan) -> String {
+pub(super) fn named(number: u32, planned: &SubPlan) -> String {
     match &planned.name {
         Some(name) => format!("the sub-assembly {number} (\"{name}\")"),
         None => format!("the sub-assembly {number}"),

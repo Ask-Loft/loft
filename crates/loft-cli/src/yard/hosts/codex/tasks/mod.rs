@@ -159,6 +159,7 @@ fn created(
         serves: Vec::new(),
         closes: None,
         commit: None,
+        sub_assembly: None,
     };
     Some(input(&Handle::parse(id).ok()?, &file.stage.id, task))
 }

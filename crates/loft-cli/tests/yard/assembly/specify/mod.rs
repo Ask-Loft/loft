@@ -4,6 +4,7 @@
 //! radius.
 
 mod answer;
+mod parts;
 
 use serde_json::{Value, json};
 

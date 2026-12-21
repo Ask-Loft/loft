@@ -8,6 +8,7 @@ pub mod checks;
 pub mod figures;
 pub mod gates;
 pub mod labels;
+pub mod parts;
 pub mod placement;
 pub mod qa;
 pub mod returns;

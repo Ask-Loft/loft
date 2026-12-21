@@ -1,6 +1,9 @@
 //! An Assembly as a read gives it: where it stands, its line, and every record of its section.
 
+use std::collections::BTreeSet;
+
 use serde_json::{Map, Value, json};
+use yardlog::assembly::answered::Touched;
 use yardlog::assembly::gates;
 use yardlog::assembly::standing::State;
 use yardlog::record::assembly::{
@@ -47,6 +50,7 @@ pub fn section(log: &YardLog, on_base: bool) -> Option<Value> {
     }
     fields.insert("gates".to_owned(), gate_states(log, &assembly.line));
     put(&mut fields, "specDiff", super::render_spec_diff::of(log));
+    put(&mut fields, "parts", parts(log));
     let mut cycles: Vec<Value> = assembly.cycles.iter().map(cycle).collect();
     let figures = super::render_figures::onto(log, standing.interrupted, &mut cycles);
     fields.insert("cycles".to_owned(), Value::Array(cycles));
@@ -71,6 +75,33 @@ pub fn section(log: &YardLog, on_base: bool) -> Option<Value> {
     put(&mut fields, "qa", super::render_qa::of(log));
     endings(log, assembly, standing.state, &mut fields);
     Some(Value::Object(fields))
+}
+
+/// The parts of a main Assembly's approved spec diff (the Feature "Split the work into
+/// sub-assemblies"): each sub-assembly's, by its number, its name and whether its task is
+/// dropped, then the main's own, each by the keys of its nodes with what the spec diff does to
+/// each; none before a spec diff is approved, nor where the intent it answers holds no split. A
+/// read does not know what the base holds, so a dropped sub-assembly gives the main all its part.
+fn parts(log: &YardLog) -> Option<Value> {
+    let parts = yardlog::assembly::parts::approved(log, &BTreeSet::new())?;
+    let nodes = |nodes: &[Touched<'_>]| -> Value {
+        let nodes = nodes
+            .iter()
+            .map(|node| json!({ "key": node.key.to_string(), "change": node.touch.as_str() }));
+        Value::Array(nodes.collect())
+    };
+    let subs = parts.subs.iter().map(|part| {
+        let mut entry = json!({ "subAssembly": part.number, "nodes": nodes(&part.nodes) });
+        if let Some(name) = part.name {
+            entry["name"] = json!(name);
+        }
+        if part.dropped {
+            entry["dropped"] = json!(true);
+        }
+        entry
+    });
+    let main = json!({ "main": true, "nodes": nodes(&parts.main) });
+    Some(Value::Array(subs.chain([main]).collect()))
 }
 
 /// How `assembly`, whose Yard Log is `log` and which stands in `state`, ends: each record of its
