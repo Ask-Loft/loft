@@ -92,7 +92,8 @@ Codex contract needs Codex 0.164.0 and Python 3, and uses a loopback model fixtu
 account: `cargo nextest run -p loft-cli --run-ignored only -E 'test(real_codex_hooks)'`. A test
 run also leaves out the real half of the rust-analyzer simulator's contract, which needs the
 `rust-analyzer` component and indexes a small workspace for each platform; CI's `rust` job and
-the gate run it as `cargo nextest run -p plant-unused-exports --run-ignored only contract::`.
+the gate run it, over the workspace's build, as
+`cargo nextest run --workspace --profile unused-exports-contract --run-ignored only`.
 
 ## Working on Yard
 
