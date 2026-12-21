@@ -8,9 +8,10 @@
 //!   -E 'test(/yard::grok_build::contract::/)'
 //! ```
 //!
-//! [`window`] holds the Agents Window's plugin to the loader of the installed application, without
-//! running it.
+//! [`window`] holds the Agents Window's plugin to the loader of the installed application, and
+//! [`executor`] the person's hooks to what runs them there, neither of which starts it.
 
+mod executor;
 mod window;
 
 use std::path::PathBuf;
@@ -20,6 +21,12 @@ use software_plant::real_git;
 
 use crate::common::repo::Repo;
 use crate::common::{isolate, stderr, stdout, workspace};
+
+/// The installed Agents Window, whose files the contracts read.
+fn application() -> PathBuf {
+    let named = std::env::var_os("LOFT_GROK_CONTRACT_APP").map(PathBuf::from);
+    named.unwrap_or_else(|| "/Applications/Grok Build.app".into())
+}
 
 #[test]
 #[ignore = "requires Grok Build's Terminal UI 2.0.25, named by LOFT_GROK_CONTRACT_BINARY or on the path as grok, and Python 3.11; uses a loopback model fixture"]

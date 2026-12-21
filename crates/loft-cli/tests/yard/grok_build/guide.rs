@@ -246,12 +246,21 @@ fn the_guide_gives_each_client_s_install_path_its_trust_its_duplicates_and_its_c
         "cp -R loft/plugins/grok-build/loft ~/.cursor/plugins/local/loft-grok-build",
         "grok plugin install ./loft/plugins/grok-build-tui/loft --trust",
         "The client passes over a link to a folder elsewhere",
+        // The Agents Window's hooks, which its plugin does not bring.
+        "The Agents Window can list a plugin's hooks without running them",
+        "python3 loft/plugins/grok-build/user-hooks.py install",
+        "~/.cursor/hooks.json",
         // Trust.
         "asks whether you trust the folder, and runs none of your plugins' hooks until you do",
         "Loft neither installs them nor answers a trust question",
-        // The Claude Code plugin, which both clients load, and hooks set up by hand.
+        "running the command is your consent",
+        // The Claude Code plugin, which both clients load, the Agents Window's file, which the
+        // Terminal UI knows of, an earlier copy of the plugin and hooks set up by hand.
+        "As it runs no plugin's hooks",
+        "[compat.cursor] hooks = false",
+        "one in an earlier copy of the plugin",
         "**Include Third-Party Plugins, Skills, and Other Configs**",
-        "grep -rls 'loft yard'",
+        "grep -rls --include='*.json' --include='*.toml' 'loft yard' ~/.cursor/hooks.json",
         // Whether it works.
         "`grok inspect` lists",
         "Yard caller: --host grok-build",
@@ -318,6 +327,8 @@ fn the_guide_says_how_to_turn_off_and_remove_one_client_s_plugin_and_what_that_l
         "grok plugin disable loft-grok-build-tui",
         "grok plugin uninstall loft-grok-build-tui --confirm",
         "rm -r ~/.cursor/plugins/local/loft-grok-build",
+        "python3 loft/plugins/grok-build/user-hooks.py remove",
+        "everything else in the file stays",
         "Neither touches the other client's plugin, Claude Code's, your other settings or any Yard Log",
         "`grok plugin update` leaves the installed copy as it was",
     ]);
@@ -328,7 +339,8 @@ fn the_guide_names_the_versions_tried_the_hooks_limits_and_what_is_unverified() 
     says(&[TERMINAL_VERSION, WINDOW_VERSION]);
     says(&[
         "Not verified:",
-        "that a live Agents Window delivers the hooks",
+        "that a live Agents Window delivers its events to that executor",
+        "the hooks in the editor's sidebar",
         "`StopFailure` and `PostToolUseFailure`",
         "Windows and Linux",
         "Cloud agents aren't supported",

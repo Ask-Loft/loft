@@ -11,26 +11,14 @@ use serde_json::{Value, json};
 
 use super::activity::log;
 use super::native::{BOTH, Client, Tool, merged};
-use super::{queued, reply, root, state_path, stopped, told};
+use super::{CODE, COMMIT, SPEC, queued, reply, root, staged, state_path, told};
 use crate::common::Scratch;
 use crate::common::served::Served;
-use crate::common::yard::{ASK, Yard, document, events, name_server};
+use crate::common::yard::{Yard, document, events, name_server};
 
-const SPEC: &str = "spec/shelf.yaml";
-const CODE: &str = "src/lib.rs";
-const COMMIT: &str = "git commit -m both";
-
-/// A repository at the guards' `level` whose next commit holds `spec/` and code, with the working
-/// stage of `client`'s session `s2`, which has started.
+/// [`staged`], in which `client`'s session `s2` has started.
 fn guarded(client: Client, level: &str) -> Yard {
-    let mut yard = Yard::new();
-    yard.git = yard
-        .git
-        .with_config("loft.guards", level)
-        .with("M ", SPEC)
-        .with("M ", CODE);
-    yard.write("s2", ASK, &["--host", client.host()]);
-    stopped(&yard);
+    let yard = staged(client, level);
     reply(&yard, &client.start(&yard, "s2"));
     yard
 }

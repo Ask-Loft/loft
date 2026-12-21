@@ -176,6 +176,25 @@ fn open() -> Yard {
     yard
 }
 
+/// A file of the specification, one of the code, and the commit of both that the guards refuse.
+const SPEC: &str = "spec/shelf.yaml";
+const CODE: &str = "src/lib.rs";
+const COMMIT: &str = "git commit -m both";
+
+/// A repository at the guards' `level` whose next commit holds `spec/` and code, with the working
+/// stage of `client`'s session `s2`, whose person stopped the page server.
+fn staged(client: native::Client, level: &str) -> Yard {
+    let mut yard = Yard::new();
+    yard.git = yard
+        .git
+        .with_config("loft.guards", level)
+        .with("M ", SPEC)
+        .with("M ", CODE);
+    yard.write("s2", ASK, &["--host", client.host()]);
+    stopped(&yard);
+    yard
+}
+
 fn stopped(yard: &Yard) {
     let output = yard.run(&["stop"]);
     assert!(output.status.success(), "{}", stderr(&output));

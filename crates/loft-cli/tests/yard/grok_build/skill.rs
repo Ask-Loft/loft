@@ -13,6 +13,7 @@ use super::native::Client;
 use super::{TERMINAL, WINDOW, agent_shell, context, kept, open, readers, reply, shell, window};
 use crate::common::skill::disclosure::{disclosed, names, read, single_spaced};
 use crate::common::skill::markdown::{spans, table};
+use crate::common::yard::grok_build::{TERMINAL_PLUGIN, WINDOW_PLUGIN};
 use crate::common::yard::{Yard, block, document};
 use crate::common::{stderr, stdout};
 
@@ -26,8 +27,6 @@ const CLIENTS: [(Client, &str, &str); 2] = [
     (Client::Window, WINDOW_PLUGIN, "grok-build.md"),
     (Client::Terminal, TERMINAL_PLUGIN, "grok-build-tui.md"),
 ];
-const WINDOW_PLUGIN: &str = "plugins/grok-build/loft";
-const TERMINAL_PLUGIN: &str = "plugins/grok-build-tui/loft";
 
 /// The operations a caller runs on Yard Log.
 const OPERATIONS: [&str; 6] = ["read", "write", "wait", "withdraw", "close", "published"];

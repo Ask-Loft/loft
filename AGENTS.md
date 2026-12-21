@@ -127,7 +127,8 @@ a commit that changes them beside other files.
   `yard::codex` suites; the ignored `real_codex_hooks` contract uses Codex 0.164.0, Python 3 and
   a loopback model fixture, never a paid API. Its skill is composed beside `loft-spec` too.
 - `plugins/grok-build/loft/` and `plugins/grok-build-tui/loft/` are Grok Build's plugins, one for each
-  local client. Read `docs/contributing/plugins.md` before you change a Grok Build or Codex plugin.
+  local client; the first holds skills alone, and `plugins/grok-build/user-hooks.py` installs its
+  client's hooks. Read `docs/contributing/plugins.md` before you change a Grok Build or Codex plugin.
 - `crates/loft-cli/yard-page/` is the Yard page, browser-native modules and CSS with no build
   step, which `loft yard serve` embeds and serves; each file is also listed in `ASSETS` in
   `crates/loft-cli/src/yard/serve/assets.rs`. Mermaid is vendored there as

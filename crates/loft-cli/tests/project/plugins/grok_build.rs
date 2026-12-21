@@ -1,8 +1,10 @@
 //! The plugins of Grok Build's two local clients, each for one client alone: the Agents Window
-//! reads its manifest at `.cursor-plugin/plugin.json` and the Terminal UI at the plugin's root,
-//! and each registers `loft yard hook --provider grok-build` once for each event of its client
-//! that the hook serves, in that client's own format. Neither shares a name with the Claude Code
-//! plugin, which both clients can load too, and nothing else in the repository installs a hook.
+//! reads its manifest at `.cursor-plugin/plugin.json` and the Terminal UI at the plugin's root.
+//! The Terminal UI's plugin registers `loft yard hook --provider grok-build` once for each event
+//! its client serves. The Agents Window's registers none, since that client lists a plugin's hooks
+//! and runs none of them: its hooks are defined beside the plugin, for the person's own hooks file.
+//! Neither plugin shares a name with the Claude Code plugin, which both clients can load too, and
+//! nothing else in the repository installs a hook.
 
 use std::collections::BTreeSet;
 use std::fs;
@@ -13,41 +15,64 @@ use serde_json::{Map, Value, json};
 use super::{CLAUDE_ROOT, read};
 use crate::common::skill::markdown::{spans, table};
 use crate::common::snapshot::snapshot;
+use crate::common::yard::grok_build::{TERMINAL_PLUGIN, WINDOW_HOOKS, WINDOW_PLUGIN};
 use crate::common::{Scratch, stderr, workspace};
 
-const WINDOW: &str = "plugins/grok-build/loft";
-const TERMINAL: &str = "plugins/grok-build-tui/loft";
-
 /// The command every hook runs.
-const HOOK: &str = "loft yard hook --provider grok-build";
+pub(super) const HOOK: &str = "loft yard hook --provider grok-build";
 
-/// The events the guide says `client`'s hook serves, from its table of both clients' events.
-fn served(client: &str) -> BTreeSet<String> {
-    let guide = fs::read_to_string(workspace().join("docs/yard.md")).unwrap();
-    let table = table(&guide, "");
-    assert_eq!(table.header, ["", "Agents Window", "Terminal UI"]);
-    let column = if client == WINDOW { 1 } else { 2 };
-    let names = table.rows.iter().flat_map(|row| spans(&row[column]));
-    names.map(ToOwned::to_owned).collect()
+/// One of the two clients.
+struct Client {
+    plugin: &'static str,
+    /// The file that defines its hooks.
+    hooks: &'static str,
+    /// Its column in the guide's table of both clients' events.
+    column: usize,
+    /// An event it has and the provider's hook does not serve.
+    other: &'static str,
 }
 
-/// The events `root`'s hooks file registers, each with its entries.
-fn registered(root: &str) -> Map<String, Value> {
-    let hooks = read(&format!("{root}/hooks/hooks.json"));
-    hooks["hooks"].as_object().unwrap().clone()
-}
+const WINDOW: Client = Client {
+    plugin: WINDOW_PLUGIN,
+    hooks: WINDOW_HOOKS,
+    column: 1,
+    other: "preCompact",
+};
 
-fn events(root: &str) -> BTreeSet<String> {
-    registered(root).keys().cloned().collect()
+const TERMINAL: Client = Client {
+    plugin: TERMINAL_PLUGIN,
+    hooks: "plugins/grok-build-tui/loft/hooks/hooks.json",
+    column: 2,
+    other: "PreCompact",
+};
+
+impl Client {
+    /// The events the guide says its hook serves.
+    fn served(&self) -> BTreeSet<String> {
+        let guide = fs::read_to_string(workspace().join("docs/yard.md")).unwrap();
+        let table = table(&guide, "");
+        assert_eq!(table.header, ["", "Agents Window", "Terminal UI"]);
+        let names = table.rows.iter().flat_map(|row| spans(&row[self.column]));
+        names.map(ToOwned::to_owned).collect()
+    }
+
+    /// The events its hooks are registered for, each with its entries.
+    fn registered(&self) -> Map<String, Value> {
+        read(self.hooks)["hooks"].as_object().unwrap().clone()
+    }
+
+    fn events(&self) -> BTreeSet<String> {
+        self.registered().keys().cloned().collect()
+    }
 }
 
 #[test]
-fn the_agents_window_plugin_registers_the_hook_once_for_each_event_of_its_client() {
+fn the_agents_window_user_hooks_run_the_hook_once_for_each_event_of_their_client() {
     // The client drops the hooks of a file without a version.
-    assert_eq!(read(&format!("{WINDOW}/hooks/hooks.json"))["version"], 1);
-    assert_eq!(events(WINDOW), served(WINDOW));
-    assert_eq!(events(WINDOW).len(), 7);
-    for (event, entries) in registered(WINDOW) {
+    assert_eq!(read(WINDOW_HOOKS)["version"], 1);
+    assert_eq!(WINDOW.events(), WINDOW.served());
+    assert_eq!(WINDOW.events().len(), 7);
+    for (event, entries) in WINDOW.registered() {
         assert_eq!(
             entries,
             json!([{"type": "command", "command": HOOK, "timeout": 10}]),
@@ -58,9 +83,9 @@ fn the_agents_window_plugin_registers_the_hook_once_for_each_event_of_its_client
 
 #[test]
 fn the_terminal_ui_plugin_registers_the_hook_once_for_each_event_of_its_client() {
-    assert_eq!(events(TERMINAL), served(TERMINAL));
-    assert_eq!(events(TERMINAL).len(), 9);
-    for (event, groups) in registered(TERMINAL) {
+    assert_eq!(TERMINAL.events(), TERMINAL.served());
+    assert_eq!(TERMINAL.events().len(), 9);
+    for (event, groups) in TERMINAL.registered() {
         assert_eq!(
             groups,
             json!([{"hooks": [{"type": "command", "command": HOOK, "timeout": 10}]}]),
@@ -70,8 +95,8 @@ fn the_terminal_ui_plugin_registers_the_hook_once_for_each_event_of_its_client()
 }
 
 /// The name a session of `client` gives `event` in its hook objects.
-fn spoken(client: &str, event: &str) -> Value {
-    if client == WINDOW {
+fn spoken(client: &Client, event: &str) -> Value {
+    if client.plugin == WINDOW_PLUGIN {
         return json!({"hook_event_name": event});
     }
     let mut name = String::new();
@@ -85,7 +110,7 @@ fn spoken(client: &str, event: &str) -> Value {
 }
 
 #[test]
-fn the_provider_serves_each_registered_event_and_passes_over_an_event_no_plugin_registers() {
+fn the_provider_serves_each_registered_event_and_passes_over_an_event_none_registers() {
     let scratch = Scratch::empty();
     let run = |hook: &Value| {
         let input = scratch.0.join("hook.json");
@@ -96,22 +121,22 @@ fn the_provider_serves_each_registered_event_and_passes_over_an_event_no_plugin_
         scratch.loft(&args)
     };
     // A served event is refused without its session; any other is answered without a look at it.
-    for (client, other) in [(WINDOW, "preCompact"), (TERMINAL, "PreCompact")] {
-        for event in events(client) {
-            let output = run(&spoken(client, &event));
-            assert_eq!(output.status.code(), Some(1), "{client} {event}");
+    for client in [WINDOW, TERMINAL] {
+        for event in client.events() {
+            let output = run(&spoken(&client, &event));
+            assert_eq!(output.status.code(), Some(1), "{event}");
         }
-        let output = run(&spoken(client, other));
-        assert!(output.status.success(), "{client}: {}", stderr(&output));
-        assert_eq!(output.stdout, b"{}\n", "{client}");
+        let output = run(&spoken(&client, client.other));
+        assert!(output.status.success(), "{}", stderr(&output));
+        assert_eq!(output.stdout, b"{}\n", "{}", client.other);
     }
 }
 
 #[test]
 fn each_manifest_names_its_client_s_plugin_apart_from_every_other_and_describes_it() {
     let manifests = [
-        format!("{WINDOW}/.cursor-plugin/plugin.json"),
-        format!("{TERMINAL}/plugin.json"),
+        format!("{WINDOW_PLUGIN}/.cursor-plugin/plugin.json"),
+        format!("{TERMINAL_PLUGIN}/plugin.json"),
         format!("{CLAUDE_ROOT}/.claude-plugin/plugin.json"),
     ];
     let names = manifests
@@ -132,16 +157,15 @@ fn each_manifest_names_its_client_s_plugin_apart_from_every_other_and_describes_
 }
 
 #[test]
-fn each_plugin_holds_its_manifest_its_hooks_and_its_skills_and_nothing_of_another_client() {
-    for (root, manifest) in [
-        (WINDOW, ".cursor-plugin/plugin.json"),
-        (TERMINAL, "plugin.json"),
+fn the_agents_window_plugin_holds_skills_and_no_hook_and_neither_holds_another_client_s_files() {
+    for (root, expected) in [
+        (WINDOW_PLUGIN, &[".cursor-plugin/plugin.json"][..]),
+        (TERMINAL_PLUGIN, &["hooks/hooks.json", "plugin.json"]),
     ] {
         let files = snapshot(&workspace().join(root));
         let own = files.keys().filter(|path| !path.starts_with("skills"));
-        let own: BTreeSet<String> = own.map(|path| path.replace('\\', "/")).collect();
-        let expected = [manifest, "hooks/hooks.json"].map(ToOwned::to_owned);
-        assert_eq!(own, BTreeSet::from(expected), "{root}");
+        let own: Vec<String> = own.map(|path| path.replace('\\', "/")).collect();
+        assert_eq!(own, expected, "{root}");
         for path in files.keys() {
             assert!(!path.contains("agents"), "{root}/{path}");
         }
@@ -157,7 +181,7 @@ const SHARED: [&str; 4] = [
 ];
 
 #[test]
-fn the_repository_registers_no_grok_build_hook_outside_the_two_plugins() {
+fn the_repository_registers_no_grok_build_hook_but_the_terminal_ui_plugin_s() {
     for path in SHARED {
         assert!(!workspace().join(path).exists(), "{path}");
     }
