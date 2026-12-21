@@ -23,7 +23,7 @@ requirements:
       shall: "put an entry for each new version into `~/.yard/outbox/<version key>.json`, after the write is saved and before the lock of Yard Log is released."
     criteria:
       - key: 01a20dc8-c593-7357-875c-81a247c61fa1
-        name: "A `loft yard write`, a `loft yard task`, a `loft yard published` and a `loft yard codex hook` that add versions put one entry for each version they add."
+        name: "A `loft yard write`, a `loft yard task`, a `loft yard published` and a `loft yard codex hook` that add versions put one entry for each version of a block or stage they add."
       - key: 01a20dc8-c593-7357-875c-81a3c400ca2c
         name: "A new version of a stage gets an entry as a version of a block does."
       - key: 01a20dc8-c593-7357-875c-81a4f344ecf0
@@ -33,13 +33,13 @@ requirements:
       - key: 01a20dc8-c593-7357-875c-81a61535463f
         name: "A write the store refuses puts no entry."
       - key: 01a20dc8-c593-7357-875c-81a726262890
-        name: "A write that adds no version puts no entry."
+        name: "A write that adds no version of a block or stage puts no entry for one."
       - key: 01a20dc8-c593-7357-875c-81a8ebaaa6b5
-        name: "The person's answers and decisions put no entry."
+        name: "The person's answers and decisions put no entry for a version of a block or stage."
       - key: 01a20dc8-c593-7357-875c-81a9cf2d6bc2
-        name: "An upgrade of Yard Log puts no entry."
+        name: "An upgrade of Yard Log puts no entry for a version of a block or stage."
       - key: 01a20dc8-c593-7357-875c-81aafbe7e696
-        name: "Settling Yard Log after a merge puts no entry."
+        name: "Settling Yard Log after a merge puts no entry for a version of a block or stage."
   - key: 01a20dc8-c593-7357-875c-81ab4374dc35
     statement:
       form: ubiquitous
@@ -53,7 +53,7 @@ requirements:
       - key: 01a20dc8-c593-7357-875c-81ae19c1ae49
         name: "`record` is the record that a batch of versions carries for the version."
       - key: 01a20dc8-c593-7357-875c-81af8c1c1fd0
-        name: "An entry holds no token, no path of a worktree and no branch name outside the version's body."
+        name: "An entry holds no token, no path of a worktree and no branch name outside the version's body or the contents of a session file."
   - key: 01a20dc8-c593-7357-875c-81b0a261ad1f
     statement:
       form: unwanted

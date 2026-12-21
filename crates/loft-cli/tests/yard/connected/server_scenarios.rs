@@ -9,7 +9,7 @@ use software_plant::yard_server::{FORMAT, TOKEN};
 use yardlog::Key;
 
 use crate::common::remote::calls::agent;
-use crate::yard::connected::server_contract::{Target, fresh, one, outcomes, record};
+use crate::yard::connected::server_contract::{Target, fresh, one, outcomes, record, session};
 
 /// The keys of the versions of `batch`, in its order.
 fn keys(batch: &Value) -> Vec<String> {
@@ -161,4 +161,74 @@ fn a_record_that_does_not_read_is_refused_and_the_others_are_stored() {
         server.records(),
         batch["records"].as_array().unwrap().clone()
     );
+}
+
+#[test]
+fn a_record_of_a_kind_the_simulator_does_not_know_is_put_off_and_not_stored() {
+    let server = YardServer::accepting();
+    let batch = fresh(1);
+    let mut records = batch["records"].as_array().unwrap().clone();
+    records.push(json!({
+        "record": "answer",
+        "yardLog": Key::mint().to_string(),
+        "version": { "key": Key::mint().to_string() },
+    }));
+    let answer = Target::simulated(&server).post(&json!({ "format": FORMAT, "records": records }));
+    assert_eq!(outcomes(&answer), ["stored", "later unknown_record"]);
+    assert_eq!(
+        server.records(),
+        batch["records"].as_array().unwrap().clone()
+    );
+}
+
+#[test]
+fn a_version_of_a_session_file_the_simulator_does_not_know_is_put_off_and_not_stored() {
+    let server = YardServer::accepting();
+    let whole = session("activity", &json!({ "turns": [] }));
+    let unknown = session("consultation", &json!({ "turns": [] }));
+    let answer = Target::simulated(&server).post(&json!({
+        "format": FORMAT,
+        "records": [whole.clone(), unknown],
+    }));
+    assert_eq!(outcomes(&answer), ["stored", "later unknown_record"]);
+    assert_eq!(server.records(), [whole]);
+}
+
+#[test]
+fn a_version_of_a_session_file_is_stored_by_its_key_and_one_without_contents_is_refused() {
+    let server = YardServer::accepting();
+    let whole = session("activity", &json!({ "turns": [] }));
+    let mut lacking = session("activity", &json!({}));
+    lacking["version"]
+        .as_object_mut()
+        .unwrap()
+        .remove("contents");
+    let answer = Target::simulated(&server).post(&json!({
+        "format": FORMAT,
+        "records": [whole.clone(), lacking],
+    }));
+    assert_eq!(outcomes(&answer), ["stored", "refused invalid_record"]);
+    assert_eq!(server.records(), [whole]);
+}
+
+#[test]
+fn a_record_that_lacks_a_field_of_its_kind_is_refused_and_one_that_holds_them_all_is_stored() {
+    let server = YardServer::accepting();
+    let key = || Key::mint().to_string();
+    let whole = record(&key(), &key(), "a");
+    let mut records = vec![whole.clone()];
+    for field in ["stage", "block", "kind", "id"] {
+        let mut lacking = record(&key(), &key(), "a");
+        lacking.as_object_mut().unwrap().remove(field);
+        records.push(lacking);
+    }
+    let mut malformed = session("activity", &json!({ "turns": [] }));
+    malformed["kind"] = json!(7);
+    records.push(malformed);
+    records.push(session("tokens", &Value::Null));
+    let answer = Target::simulated(&server).post(&json!({ "format": FORMAT, "records": records }));
+    let mut expected = vec!["stored"];
+    expected.extend(["refused invalid_record"; 6]);
+    assert_eq!(outcomes(&answer), expected);
+    assert_eq!(server.records(), [whole]);
 }
