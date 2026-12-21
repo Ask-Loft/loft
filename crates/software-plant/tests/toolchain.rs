@@ -123,6 +123,26 @@ fn each_call_is_recorded_with_its_program_its_arguments_and_its_directory() {
     );
 }
 
+/// macOS assesses a new executable at its first launch by one of the paths that name it; a file
+/// with a path in another test's directory could be assessed by that path once it is removed.
+#[cfg(target_os = "macos")]
+#[test]
+fn on_macos_a_placed_simulator_is_a_file_that_no_other_path_names() {
+    use std::os::unix::fs::MetadataExt;
+
+    let dir = scratch("own-file");
+    let installed = ToolchainScenario::default()
+        .answering("cargo", &[], ToolReply::exits(0))
+        .install(&dir);
+    let placed = fs::metadata(installed.search_path().join("cargo")).unwrap();
+    let analyzer = software_plant::AnalyzerScenario::default().install(&dir.join("analyzer"));
+    let analyzer = fs::metadata(analyzer.search_path().join("rust-analyzer")).unwrap();
+    assert_eq!((placed.nlink(), analyzer.nlink()), (1, 1));
+    let cached = fs::metadata(toolchain_executable()).unwrap();
+    assert_eq!(cached.nlink(), 1);
+    assert_ne!(placed.ino(), cached.ino());
+}
+
 #[test]
 fn a_program_the_scenario_does_not_name_is_not_installed() {
     let dir = scratch("absent");

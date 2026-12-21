@@ -58,8 +58,15 @@ pub(crate) fn analyzer_executable() -> &'static Path {
     &executables()[3]
 }
 
-/// Links `executable` to `path`, or copies it where no link can be made. A file already at
-/// `path` is replaced, never written through: it may be a link to the executable itself.
+/// Links `executable` to `path`, or copies it where no link can be made, and on macOS always
+/// copies it. A file already at `path` is replaced, never written through: it may be a link to
+/// the executable itself.
+///
+/// macOS assesses a new executable at its first launch by one of the paths that name it, and
+/// kills the process when that path is gone by then. A file linked into each test's directory
+/// has a path in each, which a test removes as it ends, so a test's simulator could be assessed
+/// by another test's removed path and killed. There a copy, which APFS clones without copying
+/// its data, gives each test a file that only its own path names.
 ///
 /// # Panics
 ///
@@ -69,7 +76,8 @@ pub(crate) fn place(executable: &Path, path: &Path) {
         fs::create_dir_all(parent).expect("the program's directory is created");
     }
     let _ = fs::remove_file(path);
-    if fs::hard_link(executable, path).is_err() {
+    let linked = !cfg!(target_os = "macos") && fs::hard_link(executable, path).is_ok();
+    if !linked {
         fs::copy(executable, path).expect("the simulator is copied");
     }
 }

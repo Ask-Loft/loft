@@ -23859,6 +23859,12 @@ links:
       - file: "crates/loft-cli/tests/guards/shipped_binary.rs"
         name: "the_tests_run_the_loft_binary_as_it_ships"
         body: 0188a8e2fed6c6c1569c773908c628420105edf0a44fb89ae78b3c1924b206e4
+  - node: 01a297b0-2056-7174-9cf4-5ec9c77dd927
+    reviewed: b14428b787689a8c9d3bcdf2ba5891c2ce782810a9973825fb464ceb4dfd72cf
+    tests:
+      - file: "crates/software-plant/tests/toolchain.rs"
+        name: "on_macos_a_placed_simulator_is_a_file_that_no_other_path_names"
+        body: 752a594fa2e659e870959b19947821ac978d755c43416278dc1bb20c6660ca00
   - node: 01a12ff0-f5e5-7095-8fa8-24e11c8c2d76
     reviewed: 3760f5e29ad13b9cdec237f502e7b50c867c3ee10c026c6cd0c81d6d54f22922
     tests:
