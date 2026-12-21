@@ -31,14 +31,16 @@ pub enum Closure {
     },
 }
 
-/// The options of an issue raised on `line`: QA and each station before it, by their titles,
-/// QA first and the earliest last.
+/// The options of an issue raised on `line` in the Yard Log `log`: QA and each station before it
+/// that the Assembly may be sent back to, by their titles, QA first and the earliest last. A
+/// sub-assembly is sent back no further than Build.
 #[must_use]
-pub fn options(line: &Line) -> Vec<Choice> {
+pub fn options(log: &YardLog, line: &Line) -> Vec<Choice> {
     let at = line.stations.iter().position(|s| s.id.as_str() == QA);
-    let stations = line.stations[..=at.unwrap_or(0)].iter().rev();
+    let stations = line.stations[..=at.unwrap_or(0)].iter().enumerate().rev();
     stations
-        .map(|station| Choice {
+        .filter(|(at, _)| !super::returns::kept_from(log, *at, false))
+        .map(|(_, station)| Choice {
             label: station.title.clone(),
             detail: Some(if station.id.as_str() == QA {
                 "Keep the Assembly at QA.".to_owned()

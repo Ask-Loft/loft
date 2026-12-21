@@ -10,6 +10,7 @@ mod size;
 mod sizing;
 mod specify;
 mod split;
+pub(super) mod sub_assembly_start;
 mod sub_assembly_tasks;
 
 use serde_json::{Value, json};

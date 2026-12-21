@@ -2,13 +2,15 @@
 //! on its line. The caller learns what only git and the machine know, such as the branch's head,
 //! and passes it in.
 
-use crate::actor::act::{Agent, Time};
+use std::cmp::Ordering;
+
+use crate::actor::act::{Act, Actor, Agent, Time};
 use crate::input::{Input, Request};
 use crate::log::YardLog;
-use crate::record::assembly::{Assembly, Cycle};
+use crate::record::assembly::{Assembly, Cycle, CycleEnd, Ending};
 use crate::record::body::{Stage, Status};
 use crate::record::keys::{CycleKey, Handle};
-use crate::record::line::Line;
+use crate::record::line::{Line, StationId};
 
 use super::{Context, Refusal, Reports, Written, write};
 
@@ -33,33 +35,53 @@ pub struct Start {
 ///
 /// The stages of the line do not write, which a well-formed line never causes.
 pub fn start(start: &Start) -> Result<(YardLog, Written), Refusal> {
+    let first = Line::greenfield().stations[0].id.clone();
+    opened(start, &[first], None, Vec::new())
+}
+
+/// Opens Yard Log as [`start`] does, with a cycle at each of `stations` in turn, each but the last
+/// ended as `ending` says, and the blocks `more` written in the same first write: the stage of the
+/// last station is made active and those of the stations before it done. Every cycle and every
+/// ending takes the first write's Act, and the line's rules see the cycles as the write is
+/// checked.
+pub(super) fn opened(
+    start: &Start,
+    stations: &[StationId],
+    ending: Option<&Ending>,
+    more: Vec<Input>,
+) -> Result<(YardLog, Written), Refusal> {
     let mut log = YardLog::open(&start.branch, &start.base, start.at, start.agent.clone());
     let line = Line::greenfield();
     let name = (start.name.clone())
         .filter(|name| !name.trim().is_empty())
         .unwrap_or_else(|| start.branch.clone());
-    log.root.assembly = Some(Box::new(Assembly::new(name, line.clone())));
-    let inputs: Vec<Input> = line
-        .stations
-        .iter()
-        .enumerate()
-        .map(|(at, station)| Input {
-            id: Handle::parse(station.id.as_str()).expect("a station id is an id"),
-            stage: None,
-            after: None,
-            request: Request::Stage(Stage {
-                title: station.title.clone(),
-                goal: None,
-                status: if at == 0 {
-                    Status::Active
-                } else {
-                    Status::Planned
-                },
-                station: Some(station.id.clone()),
-                checks: Vec::new(),
-            }),
-        })
-        .collect();
+    let mut assembly = Assembly::new(name, line.clone());
+    // The Act the first write records, which the cycles take once it has.
+    let act = Act {
+        at: start.at,
+        revision: log.root.revision + 1,
+        actor: Actor::Agent(start.agent.clone()),
+    };
+    let last = stations.len().saturating_sub(1);
+    for (at, station) in stations.iter().enumerate() {
+        let end = ending.filter(|_| at < last).map(|how| CycleEnd {
+            act: act.clone(),
+            how: how.clone(),
+            head: start.head.clone(),
+            commits: Vec::new(),
+        });
+        assembly.cycles.push(Cycle {
+            key: CycleKey::mint(),
+            station: station.clone(),
+            act: act.clone(),
+            head: start.head.clone(),
+            end,
+        });
+    }
+    log.root.assembly = Some(Box::new(assembly));
+    let active = (stations.last()).and_then(|station| line.station(station));
+    let mut inputs = stages(&line, active.map_or(0, |(at, _)| at));
+    inputs.extend(more);
     let context = Context {
         at: start.at,
         agent: start.agent.clone(),
@@ -67,20 +89,38 @@ pub fn start(start: &Start) -> Result<(YardLog, Written), Refusal> {
         send: false,
     };
     let written = write(&mut log, &inputs, &context, &Reports::new())?;
-    let act = log
-        .root
-        .acts
-        .last()
+    let recorded = (log.root.acts.last())
         .cloned()
         .expect("the write recorded its Act");
-    let first = line.stations[0].id.clone();
     let assembly = log.root.assembly.as_mut().expect("set above");
-    assembly.cycles.push(Cycle {
-        key: CycleKey::mint(),
-        station: first,
-        act,
-        head: start.head.clone(),
-        end: None,
-    });
+    for cycle in &mut assembly.cycles {
+        cycle.act.clone_from(&recorded);
+        if let Some(end) = &mut cycle.end {
+            end.act.clone_from(&recorded);
+        }
+    }
     Ok((log, written))
+}
+
+/// One stage for each station of `line`: the one at `active` active, those before it done and
+/// those after it planned.
+fn stages(line: &Line, active: usize) -> Vec<Input> {
+    (line.stations.iter().enumerate())
+        .map(|(at, station)| Input {
+            id: Handle::parse(station.id.as_str()).expect("a station id is an id"),
+            stage: None,
+            after: None,
+            request: Request::Stage(Stage {
+                title: station.title.clone(),
+                goal: None,
+                status: match at.cmp(&active) {
+                    Ordering::Less => Status::Done,
+                    Ordering::Equal => Status::Active,
+                    Ordering::Greater => Status::Planned,
+                },
+                station: Some(station.id.clone()),
+                checks: Vec::new(),
+            }),
+        })
+        .collect()
 }

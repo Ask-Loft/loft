@@ -4,6 +4,7 @@
 use super::Facts;
 use super::rules::words;
 use crate::actor::act::{Act, Actor, Agent, Channel, Time};
+use crate::assembly::returns;
 use crate::log::{Change, Given, Happened, Response, YardLog};
 use crate::query::{self, State};
 use crate::record::body::{Body, Verdict};
@@ -226,8 +227,9 @@ fn check(log: &YardLog, reply: &Reply, channel: Channel) -> Result<(), Refused> 
 }
 
 /// Refuses a station named by an outcome that is not a rejection of an Assembly's block, or
-/// that is neither the block's station, one before it nor the Assembly's own, where it stays, and
-/// a rejection with no reason that sends the Assembly back.
+/// that is neither the block's station, one before it nor the Assembly's own, where it stays, a
+/// rejection that sends a sub-assembly back to Order or Specify, and a rejection with no reason
+/// that sends the Assembly back.
 fn rejection_station(
     log: &YardLog,
     block: BlockKey,
@@ -250,6 +252,9 @@ fn rejection_station(
         .and_then(|cycle| line.station(&cycle.station))
         .map(|(at, _)| at);
     let back = named.zip(current).is_some_and(|(named, at)| named < at);
+    if back && named.is_some_and(|named| returns::kept_from(log, named, false)) {
+        return Err(returns::kept_back(station));
+    }
     if back && reason.is_none_or(|reason| reason.trim().is_empty()) {
         return Err(
             "a rejection that sends the Assembly back gives the person's reason".to_owned(),

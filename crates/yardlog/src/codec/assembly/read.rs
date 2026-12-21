@@ -6,7 +6,7 @@ use crate::actor::act::{Actor, Channel};
 use crate::codec::acts::{read_act, read_actor};
 use crate::codec::reader::{Fields, Read, at, each, id, key, scalar, time};
 use crate::record::assembly::{
-    Assembly, Cause, Commit, Cycle, CycleEnd, Deed, Dropped, Ending, FileChange, Merged, Parent,
+    Accepted, Assembly, Cause, Commit, Cycle, CycleEnd, Deed, Dropped, Ending, FileChange, Merged,
     Pause, Pin, PullRequest, Resume, Return,
 };
 use crate::record::keys::{
@@ -18,22 +18,6 @@ pub(in crate::codec) fn read(node: &Node) -> Read<Assembly> {
     let mut fields = Fields::of(node)?;
     let name = fields.text("name")?;
     let line = read_line(fields.required("line")?)?;
-    let parent = match fields.get("parent") {
-        Some(node) => {
-            let mut entry = Fields::of(node)?;
-            let parent = Parent {
-                key: YardLogKey::new(entry.key("key")?),
-                opened_by: BlockKey::new(entry.key("openedBy")?),
-            };
-            entry.finish()?;
-            Some(parent)
-        }
-        None => None,
-    };
-    let mut children = Vec::new();
-    for node in fields.list("children")? {
-        children.push(YardLogKey::new(key(node)?));
-    }
     let cycles = each(fields.list("cycles")?, read_cycle)?;
     let pauses = each(fields.list("pauses")?, read_pause)?;
     let returns = each(fields.list("returns")?, read_return)?;
@@ -45,8 +29,6 @@ pub(in crate::codec) fn read(node: &Node) -> Read<Assembly> {
     Ok(Assembly {
         name,
         line,
-        parent,
-        children,
         cycles,
         pauses,
         returns,
@@ -172,6 +154,7 @@ fn read_cycle_end(node: &Node) -> Read<CycleEnd> {
         },
         "stage" => Ending::Stage(StageKey::new(fields.key("stage")?)),
         "returned" => Ending::Returned(ReturnKey::new(fields.key("return")?)),
+        "accepted" => Ending::Accepted(Box::new(read_accepted(&mut fields)?)),
         "dropped" => Ending::Dropped,
         "merged" => Ending::Merged,
         other => {
@@ -190,6 +173,25 @@ fn read_cycle_end(node: &Node) -> Read<CycleEnd> {
         how,
         head,
         commits,
+    })
+}
+
+/// A sub-assembly's cycle at Order, ended as accepted in its main: the main's Yard Log, its block
+/// that serves intent agreed, the person's approval of it, and that approval's Act and channel.
+fn read_accepted(fields: &mut Fields<'_>) -> Read<Accepted> {
+    let main = YardLogKey::new(fields.key("main")?);
+    let block = BlockKey::new(fields.key("block")?);
+    let approval = ResponseKey::new(fields.key("approval")?);
+    let mut approved = Fields::of(fields.required("approved")?)?;
+    let act = read_act(&mut approved)?;
+    let channel = approved.word("channel", Channel::parse)?;
+    approved.finish()?;
+    Ok(Accepted {
+        main,
+        block,
+        approval,
+        act,
+        channel,
     })
 }
 

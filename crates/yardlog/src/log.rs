@@ -37,7 +37,8 @@ pub struct Root {
     pub base: String,
     /// The branch's name when Yard Log was opened, where the branch has been renamed since.
     pub opened_as: Option<String>,
-    /// Where Yard Log is a wave's: the parent's Yard Log and the parent's stage that opened it.
+    /// Where Yard Log is a wave's or a sub-assembly's: the parent's Yard Log, the parent's stage
+    /// that opened it and, for a sub-assembly, the main's task for it.
     pub parent: Option<Parent>,
     pub title: String,
     pub revision: u64,
@@ -63,11 +64,15 @@ pub struct Root {
 }
 
 /// The parent of a wave's Yard Log (the Feature "Nest a branch under a stage"): the parent's Yard
-/// Log, on the wave's base branch, and the parent's stage that opened the wave.
+/// Log, on the wave's base branch, and the parent's stage that opened the wave. A sub-assembly's
+/// (the Feature "Start a sub-assembly") is its main Assembly's Yard Log, the main's stage that
+/// holds its task for the sub-assembly, and that task.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Parent {
     pub key: YardLogKey,
     pub opened_by: StageKey,
+    /// The main's task for a sub-assembly; none for a wave.
+    pub task: Option<BlockKey>,
 }
 
 /// A stage as the root lists it.
@@ -315,6 +320,13 @@ impl YardLog {
     #[must_use]
     pub fn assembly(&self) -> Option<&Assembly> {
         self.root.assembly.as_deref()
+    }
+
+    /// Whether Yard Log is a sub-assembly's (the Feature "Start a sub-assembly"): an Assembly's
+    /// whose parent names the main's task for it.
+    #[must_use]
+    pub fn is_sub_assembly(&self) -> bool {
+        self.assembly().is_some() && self.root.parent.is_some_and(|parent| parent.task.is_some())
     }
 
     /// The station of the stage that holds the block whose key is `key`, where Yard Log is an

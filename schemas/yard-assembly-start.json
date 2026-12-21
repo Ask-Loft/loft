@@ -37,8 +37,29 @@
           "$ref": "#/$defs/page"
         },
         "base": {
-          "description": "The base branch Yard Log records",
+          "description": "The base branch Yard Log records: a sub-assembly's is its main Assembly's",
           "type": "string"
+        },
+        "parent": {
+          "description": "A sub-assembly's main Assembly, which `--parent` named: the key of its Yard Log, its branch, and the key of its task for the sub-assembly",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "key",
+            "branch",
+            "task"
+          ],
+          "properties": {
+            "key": {
+              "type": "string"
+            },
+            "branch": {
+              "type": "string"
+            },
+            "task": {
+              "type": "string"
+            }
+          }
         },
         "assembly": {
           "$ref": "#/$defs/assembly"
@@ -181,7 +202,8 @@
             "person",
             "exists",
             "base",
-            "invalid"
+            "invalid",
+            "parent"
           ]
         },
         "message": {
@@ -231,7 +253,7 @@
       }
     },
     "assembly": {
-      "description": "The Assembly started: its key, which is Yard Log's, the short form of it, its name, its line and its station",
+      "description": "The Assembly started: its key, which is Yard Log's, the short form of it, its name, its line and its station, `order`, or `specify` for a sub-assembly",
       "type": "object",
       "additionalProperties": false,
       "required": [

@@ -32,12 +32,12 @@ fn an_intent_holds_its_size_where_it_came_from_and_the_reach_it_was_sized_by() {
     let expected = Sizing {
         size: Size::Large,
         source: SizeSource::Reach,
-        reach: Reach {
+        reach: Some(Reach {
             features: 6,
             requirements: 20,
             parts: 3,
             tasks: 12,
-        },
+        }),
     };
     assert_eq!(held(&log).size, Some(expected));
     assert_eq!(read_back(&log), log);
@@ -46,7 +46,7 @@ fn an_intent_holds_its_size_where_it_came_from_and_the_reach_it_was_sized_by() {
     send(&mut log, &json!([batch]), 2);
     let size = held(&log).size.unwrap();
     assert_eq!((size.size, size.source), (Size::Small, SizeSource::History));
-    assert_eq!(size.reach.requirements, 1);
+    assert_eq!(size.reach.map(|reach| reach.requirements), Some(1));
     assert_eq!(read_back(&log), log);
 }
 
@@ -106,6 +106,10 @@ fn a_size_is_given_whole_with_where_it_came_from_and_each_figure_of_its_reach() 
     let cases = [
         (json!({"size": "M", "reach": reach}), "size.source"),
         (json!({"size": "M", "source": "a guess"}), "size.source"),
+        (
+            json!({"size": "M", "source": "split", "reach": reach}),
+            "size.source",
+        ),
         (json!({"size": "M", "source": "reach"}), "size.reach"),
         (json!({"source": "reach", "reach": reach}), "size.size"),
         (

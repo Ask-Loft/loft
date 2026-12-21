@@ -135,7 +135,9 @@ fn refusal(unreturned: &Unreturned) -> Value {
         Unreturned::Closed => "closed",
         Unreturned::Plain => "plain",
         Unreturned::NoReason => "reason",
-        Unreturned::First { .. } | Unreturned::NotBefore { .. } => "station",
+        Unreturned::First { .. }
+        | Unreturned::NotBefore { .. }
+        | Unreturned::SubAssembly { .. } => "station",
         Unreturned::Waiting { .. } => "waiting",
     };
     failure::error(kind, &unreturned.to_string())

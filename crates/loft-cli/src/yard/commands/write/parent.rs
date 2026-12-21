@@ -2,7 +2,9 @@
 //! opens a wave's Yard Log with `--parent <branch>:<stage id>` records the parent's Yard Log and
 //! its stage, and every write to a wave's Yard Log is refused where it adds the stage of the
 //! parent that opened the wave. Both are settled under the branch's lock, by Yard Log as the lock
-//! finds it, so that no write opened meanwhile slips between a look and the write.
+//! finds it, so that no write opened meanwhile slips between a look and the write. An Assembly is
+//! never a wave's parent: it splits only into sub-assemblies (the Feature "Start a
+//! sub-assembly").
 
 use yardlog::input::{Input, Request};
 use yardlog::log::Parent;
@@ -17,9 +19,9 @@ const KIND: &str = "parent";
 
 /// The parent the write records as it opens Yard Log, where `--parent` names one, by `current`,
 /// Yard Log as the branch's lock finds it. Refuses a `--parent` given to an open Yard Log, or
-/// naming a branch whose Yard Log is not found, cannot be read, is newer, closed (by its agent or
-/// by the merge) or holds no such stage, and a write that adds the parent's stage that opened the
-/// wave.
+/// naming a branch whose Yard Log is not found, cannot be read, is newer, an Assembly's, closed
+/// (by its agent or by the merge) or holds no such stage, and a write that adds the parent's stage
+/// that opened the wave.
 pub(super) fn settle(
     branch: &Branch,
     named: Option<&ParentArg>,
@@ -84,6 +86,14 @@ fn parent_of(branch: &Branch, named: &ParentArg) -> Result<Parent, String> {
             ));
         }
     };
+    if parent.assembly.is_some() {
+        return Err(format!(
+            "Yard Log of `{}` is an Assembly's, and an Assembly splits only into sub-assemblies, \
+             which `loft yard assembly start --parent <branch>:<task id>` starts; no wave opens \
+             under it",
+            named.branch
+        ));
+    }
     if parent.closed.is_some() {
         return Err(format!("Yard Log of `{}` is closed", named.branch));
     }
@@ -115,6 +125,7 @@ fn parent_of(branch: &Branch, named: &ParentArg) -> Result<Parent, String> {
     Ok(Parent {
         key: parent.key,
         opened_by: stage.key,
+        task: None,
     })
 }
 
@@ -175,6 +186,7 @@ mod tests {
         let parent = Parent {
             key: YardLogKey::mint(),
             opened_by: StageKey::new(Key::mint()),
+            task: None,
         };
         assert_eq!(
             base_opened(Some(parent), Some(&named), "develop"),

@@ -16,10 +16,10 @@ use crate::yard::assembly::{SERVED, approve, assembly, moving, planned, sized, s
 
 /// The Features of the Reading List the answer names: Add a book under the first aim, and Share a
 /// list under the second.
-const ADD_A_BOOK: &str = "00000000-0000-4000-8000-00000000001e";
+pub(super) const ADD_A_BOOK: &str = "00000000-0000-4000-8000-00000000001e";
 const SHARE_A_LIST: &str = "00000000-0000-4000-8000-000000000020";
 /// The criterion of Add a book that the spec diff changes; [`SERVED`] is the one of Share a list.
-const ADDED: &str = "00000000-0000-4000-8000-000000000029";
+pub(super) const ADDED: &str = "00000000-0000-4000-8000-000000000029";
 const ADD_A_BOOK_FILE: &str = "products/reading-list/shelf/add-a-book.yaml";
 
 /// The intent of two aims, split into Keep a shelf, which meets the first, and Share it, which
@@ -38,7 +38,7 @@ fn intent() -> Value {
 
 /// A main Assembly started in a tree that holds the Reading List, whose intent, split in two, the
 /// person agreed, its agent at Specify.
-fn main_specifying() -> Yard {
+pub(super) fn main_specifying() -> Yard {
     let yard = started_with(Yard::with_spec());
     let sent = yard.write("s1", &json!([intent()]).to_string(), &["--send"]);
     assert_eq!(sent["outcome"], "written", "{sent}");
@@ -76,7 +76,7 @@ fn spec_diff() -> String {
 
 /// [`main_specifying`], whose spec diff, which changes a criterion of each part, the person
 /// approved, its agent at Build.
-fn main_building() -> Yard {
+pub(super) fn main_building() -> Yard {
     let yard = main_specifying();
     changed(&yard, true);
     let sent = yard.write("s1", &spec_diff(), &["--send"]);
@@ -89,7 +89,7 @@ fn main_building() -> Yard {
 
 /// The open task `id` of Build that serves `serves`, worked by the sub-assembly `number` where
 /// one is given.
-fn task(id: &str, number: Option<u32>, serves: &[&str]) -> Value {
+pub(super) fn task(id: &str, number: Option<u32>, serves: &[&str]) -> Value {
     let mut task = json!({"id": id, "kind": "task", "stage": "build", "title": id,
                           "state": "open", "serves": serves});
     if let Some(number) = number {
@@ -99,7 +99,7 @@ fn task(id: &str, number: Option<u32>, serves: &[&str]) -> Value {
 }
 
 /// The plan of Build, with `tasks`.
-fn plan(tasks: &[Value]) -> Value {
+pub(super) fn plan(tasks: &[Value]) -> Value {
     let mut batch = vec![
         json!({"id": "plan", "kind": "plan", "stage": "build", "title": "plan",
                                 "markdown": "Agreed.", "gate": "plan-approved"}),

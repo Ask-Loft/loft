@@ -2,10 +2,13 @@
 //! the chat through an agent that records it for them, sends the Assembly to a station before its
 //! own with a reason. It is a return, the same Assembly in a new cycle: nothing is deleted, and
 //! the gates from that station on read as unpassed until the person approves their blocks again.
+//! A sub-assembly goes back no further than Build (the Feature "Start a sub-assembly"), save where
+//! Yard Client sends it back to Specify itself.
 
 use super::Facts;
 use super::rules::words;
 use crate::actor::act::{Actor, Agent, Channel, Time};
+use crate::assembly::returns;
 use crate::log::YardLog;
 use crate::query;
 use crate::record::assembly::{Deed, Return};
@@ -44,6 +47,8 @@ pub enum Unreturned {
          {blocks} first"
     )]
     Waiting { blocks: String },
+    #[error("{}", returns::kept_back(.to))]
+    SubAssembly { to: StationId },
 }
 
 /// Sends the Assembly whose Yard Log is `log` back as `back` says, and gives the return's key and
@@ -52,8 +57,31 @@ pub enum Unreturned {
 /// # Errors
 ///
 /// Yard Log is closed or plain, the return gives no reason, the station it names is not before
-/// the Assembly's, or a block waits on the person.
+/// the Assembly's, or is Order or Specify of a sub-assembly, or a block waits on the person.
 pub fn back(log: &mut YardLog, back: &Back, facts: &Facts) -> Result<(ReturnKey, u64), Unreturned> {
+    send(log, back, facts, false)
+}
+
+/// Sends a sub-assembly back as [`back()`] does, where Yard Client makes the return itself because
+/// its main's revised spec diff changed the sub-assembly's part: it may send it back to Specify.
+///
+/// # Errors
+///
+/// As [`back()`], save that Specify is not refused.
+pub fn back_by_yard(
+    log: &mut YardLog,
+    back: &Back,
+    facts: &Facts,
+) -> Result<(ReturnKey, u64), Unreturned> {
+    send(log, back, facts, true)
+}
+
+fn send(
+    log: &mut YardLog,
+    back: &Back,
+    facts: &Facts,
+    by_yard: bool,
+) -> Result<(ReturnKey, u64), Unreturned> {
     if log.is_closed() {
         return Err(Unreturned::Closed);
     }
@@ -65,6 +93,11 @@ pub fn back(log: &mut YardLog, back: &Back, facts: &Facts) -> Result<(ReturnKey,
         .ok()
         .and_then(|to| line.station(&to))
         .filter(|(named, _)| *named < at);
+    if let Some((named, to)) = named
+        && returns::kept_from(log, named, by_yard)
+    {
+        return Err(Unreturned::SubAssembly { to: to.id.clone() });
+    }
     let Some((_, to)) = named else {
         let before = &line.stations[..at];
         let at = current.station.clone();

@@ -7,11 +7,13 @@ pub mod brief;
 pub mod check;
 pub mod hold;
 pub mod labels;
+mod opening;
 pub mod pr;
 pub mod run;
 pub mod shipped;
 pub mod size;
 pub mod start;
+mod sub_assembly;
 
 use clap::Subcommand;
 

@@ -1,5 +1,5 @@
-//! The root's `assembly` section: the Assembly's name and line, its cycles, pauses, returns,
-//! pins and pull requests, and its drop or its merge.
+//! The root's `assembly` section: the Assembly's name and line, its cycles, each with how it
+//! ended, its pauses, returns, pins and pull requests, and its drop or its merge.
 
 mod read;
 
@@ -18,21 +18,11 @@ pub(super) fn write(assembly: &Assembly) -> Out {
         ("name", text(&assembly.name)),
         ("line", line(&assembly.line)),
     ];
-    if let Some(parent) = &assembly.parent {
-        fields.push((
-            "parent",
-            Out::Mapping(vec![
-                ("key", token(&parent.key)),
-                ("openedBy", token(&parent.opened_by)),
-            ]),
-        ));
-    }
     let mut list = |name, items: Vec<Out>| {
         if !items.is_empty() {
             fields.push((name, Out::Sequence(items)));
         }
     };
-    list("children", assembly.children.iter().map(token).collect());
     list("cycles", assembly.cycles.iter().map(cycle).collect());
     list("pauses", assembly.pauses.iter().map(pause).collect());
     list(
@@ -115,6 +105,14 @@ fn cycle_end(end: &CycleEnd) -> Out {
         }
         Ending::Stage(stage) => fields.push(("stage", token(stage))),
         Ending::Returned(ret) => fields.push(("return", token(ret))),
+        Ending::Accepted(accepted) => {
+            fields.push(("main", token(&accepted.main)));
+            fields.push(("block", token(&accepted.block)));
+            fields.push(("approval", token(&accepted.approval)));
+            let mut approved = write_act(&accepted.act, None);
+            approved.push(("channel", token(&accepted.channel.as_str())));
+            fields.push(("approved", Out::Mapping(approved)));
+        }
         Ending::Dropped | Ending::Merged => {}
     }
     fields.extend(write_act(&end.act, None));

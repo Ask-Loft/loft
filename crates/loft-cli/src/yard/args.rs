@@ -369,17 +369,40 @@ pub struct ParentArg {
     pub stage: yardlog::Handle,
 }
 
-/// Reads `<branch>:<stage id>`; git allows no `:` in a branch's name.
+/// Reads `<branch>:<stage id>`.
 fn parent(value: &str) -> Result<ParentArg, String> {
-    let (branch, stage) = value
+    let (branch, stage) = branch_and(value, "stage id")?;
+    let stage = yardlog::Handle::parse(stage).map_err(|error| error.to_string())?;
+    Ok(ParentArg { branch, stage })
+}
+
+/// A sub-assembly's main as `loft yard assembly start --parent` names it: the main's branch and
+/// its task for the sub-assembly, by the task's id or its key.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MainArg {
+    pub branch: String,
+    pub task: String,
+}
+
+/// Reads `<branch>:<task id>`, or `<branch>:<task key>`.
+pub fn main_task(value: &str) -> Result<MainArg, String> {
+    let (branch, task) = branch_and(value, "task id")?;
+    if yardlog::Key::parse(task).is_err() && yardlog::Handle::parse(task).is_err() {
+        return Err(format!("`{task}` is neither a task's id nor its key"));
+    }
+    Ok(MainArg {
+        branch,
+        task: task.to_owned(),
+    })
+}
+
+/// The branch of `<branch>:<what>` and the rest; git allows no `:` in a branch's name.
+fn branch_and<'a>(value: &'a str, what: &str) -> Result<(String, &'a str), String> {
+    value
         .split_once(':')
         .filter(|(branch, _)| !branch.is_empty())
-        .ok_or_else(|| "a parent is `<branch>:<stage id>`".to_owned())?;
-    let stage = yardlog::Handle::parse(stage).map_err(|error| error.to_string())?;
-    Ok(ParentArg {
-        branch: branch.to_owned(),
-        stage,
-    })
+        .map(|(branch, rest)| (branch.to_owned(), rest))
+        .ok_or_else(|| format!("a parent is `<branch>:<{what}>`"))
 }
 
 /// Parses an open adapter identifier before a command can write anything.

@@ -164,7 +164,8 @@ fn line(line: &Line) -> Value {
 }
 
 /// Each gate of the line, in its order, with the station that holds it, where it stands, and
-/// the approval that passed it.
+/// the approval that passed it: for a sub-assembly's gate intent agreed, the person's approval of
+/// the main's intent, with the main's Yard Log.
 fn gate_states(log: &YardLog, line: &Line) -> Value {
     let given: Vec<Value> = line
         .stations
@@ -180,6 +181,14 @@ fn gate_states(log: &YardLog, line: &Line) -> Value {
                     "block": block.key.to_string(),
                     "act": act(&approval.act),
                     "channel": approval.channel.as_str(),
+                });
+                fields.insert("passed".to_owned(), passed);
+            } else if let Some(accepted) = gates::accepted(log, gate) {
+                let passed = json!({
+                    "block": accepted.block.to_string(),
+                    "act": act(&accepted.act),
+                    "channel": accepted.channel.as_str(),
+                    "main": accepted.main.to_string(),
                 });
                 fields.insert("passed".to_owned(), passed);
             }
@@ -230,6 +239,13 @@ fn cycle_end(end: &CycleEnd) -> Value {
         }
         Ending::Returned(ret) => {
             fields.insert("return".to_owned(), json!(ret.to_string()));
+        }
+        Ending::Accepted(accepted) => {
+            fields.insert("main".to_owned(), json!(accepted.main.to_string()));
+            fields.insert("block".to_owned(), json!(accepted.block.to_string()));
+            fields.insert("approval".to_owned(), json!(accepted.approval.to_string()));
+            fields.insert("approved".to_owned(), act(&accepted.act));
+            fields.insert("channel".to_owned(), json!(accepted.channel.as_str()));
         }
         Ending::Dropped | Ending::Merged => {}
     }

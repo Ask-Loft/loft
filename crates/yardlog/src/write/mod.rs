@@ -11,6 +11,7 @@ pub mod runs;
 pub mod settle;
 pub mod ship;
 pub mod start;
+pub mod sub_assembly;
 pub mod task_change;
 
 use std::collections::BTreeMap;

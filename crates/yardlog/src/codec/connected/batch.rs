@@ -91,8 +91,9 @@ pub fn git_record(yard_log: YardLogKey, key: VersionKey, file: &[u8]) -> Option<
 
 /// Yard Log's passport as JSON text: of `root`, its branch, base branch and title, the times of
 /// the Acts that opened and closed it, its parent and the keys of the Yard Logs merged into it,
-/// in that order, with `null` for a close or a parent it does not hold. Two roots whose passports
-/// are equal give the same text.
+/// in that order, with `null` for a close or a parent it does not hold. A sub-assembly's parent
+/// is sent by its `key` and `openedBy` alone, as a wave's is: the main's task stays in the root.
+/// Two roots whose passports are equal give the same text.
 #[must_use]
 pub fn passport(root: &Root) -> String {
     let time = |act: &Act| Out::Token(act.at.to_string());

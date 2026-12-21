@@ -5,7 +5,7 @@
 //! Yard Log takes none of them.
 
 use super::stations::{station_of_stage as station_of, words};
-use crate::assembly::gates::passing;
+use crate::assembly::gates::passed;
 use crate::input::{Fault, Input, Request};
 use crate::log::YardLog;
 use crate::query;
@@ -80,7 +80,7 @@ fn past_gate(log: &YardLog, line: &Line, input: &Input, station: &StationId) -> 
     let gate = line
         .gates_before(at)
         .into_iter()
-        .find(|gate| passing(log, gate).is_none())?;
+        .find(|gate| !passed(log, gate))?;
     Some(Fault::at(
         input,
         "status",
@@ -132,9 +132,7 @@ fn left_waiting(log: &YardLog, line: &Line, input: &Input, station: &StationId) 
 /// A task made active at a station whose opening gate has not passed.
 fn unopened(log: &YardLog, line: &Line, input: &Input, station: &StationId) -> Option<Fault> {
     let (at, _) = line.station(station)?;
-    let gate = line
-        .opening_gate(at)
-        .filter(|gate| passing(log, gate).is_none())?;
+    let gate = line.opening_gate(at).filter(|gate| !passed(log, gate))?;
     Some(Fault::at(
         input,
         "state",

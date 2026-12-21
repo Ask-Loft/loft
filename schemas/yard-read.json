@@ -165,6 +165,26 @@
               "description": "The base branch Yard Log records: the one it is merged into, whose tip decides whether the merge closed it",
               "type": "string"
             },
+            "parent": {
+              "description": "A wave's or a sub-assembly's parent: the key of the parent's Yard Log, the key of its stage that opened this one and, for a sub-assembly, the key of the main's task for it",
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "key",
+                "openedBy"
+              ],
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "openedBy": {
+                  "type": "string"
+                },
+                "task": {
+                  "type": "string"
+                }
+              }
+            },
             "openedAs": {
               "type": "string"
             },
@@ -804,13 +824,12 @@
               }
             },
             "size": {
-              "description": "An intent's size, where it came from and the reach it was sized by",
+              "description": "An intent's size, where it came from and the reach it was sized by; a size the main Assembly's split gave a sub-assembly has no reach",
               "type": "object",
               "additionalProperties": false,
               "required": [
                 "size",
-                "source",
-                "reach"
+                "source"
               ],
               "properties": {
                 "size": {
@@ -822,10 +841,11 @@
                   ]
                 },
                 "source": {
-                  "description": "Whether the size came from what earlier Assemblies of the repository took, or from the reach alone",
+                  "description": "Whether the size came from what earlier Assemblies of the repository took, from the reach alone, or, for a sub-assembly, from its main Assembly's split",
                   "enum": [
                     "history",
-                    "reach"
+                    "reach",
+                    "split"
                   ]
                 },
                 "reach": {
@@ -1605,7 +1625,7 @@
                 ]
               },
               "passed": {
-                "description": "The approval that passed the gate",
+                "description": "The approval that passed the gate: the block it decided, its Act, which names the person, and where it was given; for a sub-assembly's gate intent agreed, the person's approval of the main Assembly's intent, with the key of the main's Yard Log, which holds that block",
                 "type": "object",
                 "additionalProperties": false,
                 "required": [
@@ -1626,6 +1646,10 @@
                       "page",
                       "terminal"
                     ]
+                  },
+                  "main": {
+                    "description": "The key of the main Assembly's Yard Log, whose approval passed a sub-assembly's gate",
+                    "type": "string"
                   }
                 }
               }
@@ -1901,19 +1925,22 @@
                 ],
                 "properties": {
                   "how": {
+                    "description": "How the cycle ended; `accepted` ends a sub-assembly's cycle at Order as its start found it accepted in its main, by the person's approval of the main's intent",
                     "type": "string",
                     "enum": [
                       "gate",
                       "stage",
                       "returned",
                       "dropped",
-                      "merged"
+                      "merged",
+                      "accepted"
                     ]
                   },
                   "gate": {
                     "type": "string"
                   },
                   "approval": {
+                    "description": "The key of the approval that passed the gate; for `accepted`, of the person's approval of the main's intent",
                     "type": "string"
                   },
                   "stage": {
@@ -1921,6 +1948,26 @@
                   },
                   "return": {
                     "type": "string"
+                  },
+                  "main": {
+                    "description": "For `accepted`: the key of the main Assembly's Yard Log",
+                    "type": "string"
+                  },
+                  "block": {
+                    "description": "For `accepted`: the key of the main's block that serves intent agreed",
+                    "type": "string"
+                  },
+                  "approved": {
+                    "description": "For `accepted`: the Act of the person's approval of the main's intent, which names the person",
+                    "$ref": "#/$defs/act"
+                  },
+                  "channel": {
+                    "description": "For `accepted`: where the person gave that approval",
+                    "type": "string",
+                    "enum": [
+                      "page",
+                      "terminal"
+                    ]
                   },
                   "act": {
                     "$ref": "#/$defs/act"

@@ -64,7 +64,7 @@ pub(super) fn body(
                 IssueInput::Review(words) => Issue::Review(words.clone()),
             });
             if let (Some(_), Some(assembly)) = (&question.issue, log.assembly()) {
-                question.options = crate::assembly::qa::options(&assembly.line);
+                question.options = crate::assembly::qa::options(log, &assembly.line);
             }
             Body::Question(question)
         }

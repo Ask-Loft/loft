@@ -109,7 +109,7 @@ function returnReason(log, cycle, back) {
 
 /**
  * How the cycle, which has ended, ended, in words: the gate that ended it and who passed it, the return that sent
- * it back, the next station, the drop or the merge.
+ * it back, the next station, a sub-assembly's acceptance in its main, the drop or the merge.
  * @param {any} cycle
  * @param {any} assembly
  * @param {Map<string, string>} titles
@@ -127,6 +127,8 @@ function ending(cycle, assembly, titles) {
     }
     case 'stage':
       return ['Ended as the next station began, ', at];
+    case 'accepted':
+      return [`Ended as accepted in the main Assembly, whose intent ${who(end.approved?.by)} agreed, `, at];
     case 'dropped':
       return ['Ended with the drop, ', at];
     default:

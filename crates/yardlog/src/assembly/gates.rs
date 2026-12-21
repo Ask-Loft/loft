@@ -1,11 +1,14 @@
 //! An Assembly's gates, as a read derives them from its blocks: a gate passes when the person
 //! approves the block that serves it, waits on the person while that block is sent and not yet
 //! decided, and is not reached otherwise. A return to the station a gate ends or opens, or to a
-//! station before it, leaves the gate unpassed until it is approved again.
+//! station before it, leaves the gate unpassed until it is approved again. A sub-assembly's gate
+//! intent agreed passes by the person's approval of its main's intent, as its cycle at Order
+//! records it.
 
 use crate::actor::act::Time;
 use crate::log::{Block, Given, Response, Version, YardLog, order};
 use crate::query;
+use crate::record::assembly::{Accepted, Cycle, Ending};
 use crate::record::body::{Body, Verdict};
 use crate::record::keys::Key;
 use crate::record::line::{GateId, INTENT_AGREED, Line, SPEC_APPROVED, StationGate, StationId};
@@ -79,11 +82,47 @@ pub fn passing<'a>(log: &'a YardLog, gate: &GateId) -> Option<(&'a Block, &'a Re
         .max_by_key(|(_, response)| order(&response.act, response.key.key()))
 }
 
+/// The person's approval of the main Assembly's intent by which a sub-assembly's `gate` passed
+/// (the Feature "Start a sub-assembly"): the ending of the sub-assembly's cycle at the station
+/// `gate` ends, accepted in the main, where no return has unpassed the gate since.
+#[must_use]
+pub fn accepted<'a>(log: &'a YardLog, gate: &GateId) -> Option<&'a Accepted> {
+    let assembly = log.assembly()?;
+    let since = unpassed_since(log, gate);
+    let ends = |cycle: &Cycle| {
+        let (at, _) = assembly.line.station(&cycle.station)?;
+        Some(assembly.line.ending_gate(at)? == gate)
+    };
+    (assembly.cycles.iter())
+        .filter(|cycle| ends(cycle) == Some(true))
+        .filter_map(|cycle| Some((cycle, cycle.end.as_ref()?)))
+        .filter(|(cycle, end)| since.is_none_or(|at| order(&end.act, cycle.key.key()) > at))
+        .find_map(|(_, end)| match &end.how {
+            Ending::Accepted(accepted) => Some(&**accepted),
+            _ => None,
+        })
+}
+
+/// Whether `gate` has passed: by the person's approval of the block that serves it, or, for a
+/// sub-assembly's gate intent agreed, by their approval of its main's intent.
+#[must_use]
+pub fn passed(log: &YardLog, gate: &GateId) -> bool {
+    passing(log, gate).is_some() || accepted(log, gate).is_some()
+}
+
+/// The block of a sub-assembly that serves `gate`, which its main's approval passed, as its start
+/// wrote it.
+fn accepted_block<'a>(log: &'a YardLog, gate: &GateId) -> Option<(&'a Block, &'a Version)> {
+    accepted(log, gate)?;
+    let block = log.blocks().find(|block| served(block) == Some(gate))?;
+    block.ordered().first().map(|version| (block, *version))
+}
+
 /// Where `gate` stands: passed, waiting on the person while a block serving it is held by an
 /// open submission and not decided, and not reached otherwise.
 #[must_use]
 pub fn state(log: &YardLog, gate: &GateId) -> GateState {
-    if passing(log, gate).is_some() {
+    if passed(log, gate) {
         return GateState::Passed;
     }
     let waiting = log.blocks().any(|block| {
@@ -99,10 +138,12 @@ pub fn state(log: &YardLog, gate: &GateId) -> GateState {
 }
 
 /// The block that passed `gate` and the version of it the person approved, where the gate has
-/// passed.
+/// passed; for a sub-assembly's gate its main's approval passed, its own block serving the gate.
 #[must_use]
 pub fn approved<'a>(log: &'a YardLog, gate: &GateId) -> Option<(&'a Block, &'a Version)> {
-    let (block, response) = passing(log, gate)?;
+    let Some((block, response)) = passing(log, gate) else {
+        return accepted_block(log, gate);
+    };
     version_decided(block, response).map(|version| (block, version))
 }
 
@@ -147,7 +188,7 @@ pub fn intent(log: &YardLog) -> Option<(&Block, &Version)> {
 
 /// The intent the spec diff's approval written as `version` answers: the block serving the gate
 /// intent agreed and the version of it the person had approved last by then, though a return has
-/// unpassed the gate since.
+/// unpassed the gate since; for a sub-assembly, the intent its start took from its main.
 #[must_use]
 pub fn intent_at<'a>(log: &'a YardLog, version: &Version) -> Option<(&'a Block, &'a Version)> {
     let by = order(&version.act, version.key.key());
@@ -159,10 +200,13 @@ pub fn intent_at<'a>(log: &'a YardLog, version: &Version) -> Option<(&'a Block, 
                 .iter()
                 .map(move |response| (block, response))
         });
-    let (block, response) = approvals
+    let found = approvals
         .filter(|(_, response)| approves(response))
         .filter(|(_, response)| order(&response.act, response.key.key()) < by)
-        .max_by_key(|(_, response)| order(&response.act, response.key.key()))?;
+        .max_by_key(|(_, response)| order(&response.act, response.key.key()));
+    let Some((block, response)) = found else {
+        return intent(log).filter(|_| log.is_sub_assembly());
+    };
     version_decided(block, response).map(|version| (block, version))
 }
 

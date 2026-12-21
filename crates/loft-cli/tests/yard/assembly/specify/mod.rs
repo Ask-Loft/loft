@@ -5,6 +5,7 @@
 
 mod answer;
 mod parts;
+mod sub_assembly;
 
 use serde_json::{Value, json};
 

@@ -6,7 +6,7 @@ use yardlog::codec::connected::batch::{passport, root_record};
 use yardlog::codec::write_root;
 use yardlog::log::Parent;
 use yardlog::record::keys::VersionKey;
-use yardlog::{Act, Actor, Key, StageKey, YardLog, YardLogKey};
+use yardlog::{Act, Actor, BlockKey, Key, StageKey, YardLog, YardLogKey};
 
 use crate::common::{at, in_order, main_agent, members};
 
@@ -92,6 +92,7 @@ fn parent_is_an_object_of_the_strings_key_and_opened_by_or_null_without_a_parent
     let parent = Parent {
         key: YardLogKey::mint(),
         opened_by: StageKey::new(Key::mint()),
+        task: None,
     };
     log.root.parent = Some(parent);
     let (text, record) = record_of(&log);
@@ -101,6 +102,24 @@ fn parent_is_an_object_of_the_strings_key_and_opened_by_or_null_without_a_parent
         &json!({"key": parent.key.to_string(), "openedBy": parent.opened_by.to_string()})
     );
     assert!(in_order(&text, &["parent", "key", "openedBy"]), "{text}");
+}
+
+#[test]
+fn a_sub_assembly_s_parent_is_sent_by_its_key_and_opened_by_alone() {
+    let mut log = opened();
+    let task = BlockKey::new(Key::mint());
+    let parent = Parent {
+        key: YardLogKey::mint(),
+        opened_by: StageKey::new(Key::mint()),
+        task: Some(task),
+    };
+    log.root.parent = Some(parent);
+    let (text, record) = record_of(&log);
+    assert_eq!(
+        record["version"]["contents"]["parent"],
+        json!({"key": parent.key.to_string(), "openedBy": parent.opened_by.to_string()})
+    );
+    assert!(!text.contains(&task.to_string()), "{text}");
 }
 
 #[test]

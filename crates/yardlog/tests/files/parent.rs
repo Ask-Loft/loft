@@ -1,11 +1,11 @@
 //! A wave's `parent` in the root (the Feature "Nest a branch under a stage"): the parent's Yard
-//! Log and the parent's stage that opened the wave, written only in `yardlog/4` or later, and kept
-//! from the earlier opened of two Yard Logs a merge joins.
+//! Log and the parent's stage that opened the wave, with a sub-assembly's main's task, written
+//! only in `yardlog/4` or later, and kept from the earlier opened of two Yard Logs a merge joins.
 
 use yardlog::codec::ROOT;
 use yardlog::log::Parent;
 use yardlog::merge::merge_file;
-use yardlog::{Format, StageKey, YardLog, YardLogKey};
+use yardlog::{BlockKey, Format, StageKey, YardLog, YardLogKey};
 
 use super::files;
 use crate::common::{at, main_agent, other_session};
@@ -14,6 +14,7 @@ fn parent() -> Parent {
     Parent {
         key: YardLogKey::mint(),
         opened_by: StageKey::new(yardlog::Key::mint()),
+        task: None,
     }
 }
 
@@ -31,6 +32,24 @@ fn a_wave_s_parent_is_written_after_its_base_and_reads_back() {
     let parent = wave.root.parent.unwrap();
     let written = format!(
         "base: \"feat/product\"\nparent:\n  key: {}\n  openedBy: {}\n",
+        parent.key, parent.opened_by
+    );
+    assert!(root.contains(&written), "{root}");
+    let read = yardlog::codec::read_root(root.as_bytes()).unwrap();
+    assert_eq!(read.parent, Some(parent));
+}
+
+#[test]
+fn a_sub_assembly_s_parent_names_the_main_s_task_after_its_stage_and_reads_back() {
+    let task = BlockKey::new(yardlog::Key::mint());
+    let sub = wave(Some(Parent {
+        task: Some(task),
+        ..parent()
+    }));
+    let root = &files(&sub)[ROOT];
+    let parent = sub.root.parent.unwrap();
+    let written = format!(
+        "parent:\n  key: {}\n  openedBy: {}\n  task: {task}\n",
         parent.key, parent.opened_by
     );
     assert!(root.contains(&written), "{root}");

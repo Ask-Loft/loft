@@ -2,7 +2,7 @@
 //! aims, what it keeps, what it leaves out, its size and its split; sent, it holds an aim, a
 //! reason for each aim and each thing left out, and a size, and each sub-assembly of its split is
 //! whole and meets aims of its own that the intent holds; and agreed, it changes only once the
-//! Assembly is sent back to Order.
+//! Assembly is sent back to Order. A sub-assembly writes no intent: its main's is its own.
 
 use crate::assembly::gates::served;
 use crate::input::{ApprovalInput, Fault, Input};
@@ -18,11 +18,19 @@ pub(super) fn faults(log: &YardLog, input: &Input, approval: &ApprovalInput) -> 
     if !gate.is_some_and(is_intent) {
         return misplaced(input, approval);
     }
+    if log.is_sub_assembly() {
+        return vec![Fault::at(input, "gate", SUB_ASSEMBLY_INTENT)];
+    }
     match held.map(|block| &block.current().body) {
         Some(Body::Approval(held)) if is_past_order(log) => rewritten(input, held, approval),
         _ => Vec::new(),
     }
 }
+
+/// Why a sub-assembly's approval serving intent agreed is refused.
+const SUB_ASSEMBLY_INTENT: &str = "the main Assembly's intent is the sub-assembly's: the person \
+     agreed it when they agreed the main's, so a sub-assembly sends no intent of its own; an \
+     intent changes in the main";
 
 fn is_intent(gate: &GateId) -> bool {
     gate.as_str() == INTENT_AGREED

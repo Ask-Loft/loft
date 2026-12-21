@@ -50,6 +50,12 @@ impl IntentInput {
 /// Why an intent's size is refused: the four sizes, and the command that sizes the work.
 const SIZE_THE_WORK: &str = "size the work with `loft yard assembly size`";
 
+/// Where the size an agent gives came from: history or reach, never the split, which only a
+/// sub-assembly's start records.
+fn sized_by_agent(text: &str) -> Option<SizeSource> {
+    SizeSource::parse(text).filter(|source| *source != SizeSource::Split)
+}
+
 impl Fields<'_> {
     pub(super) fn intent(&mut self) -> IntentInput {
         IntentInput {
@@ -105,7 +111,7 @@ impl Fields<'_> {
         if size.is_none() && !fields.has_fault_at("size") {
             fields.fault("size", format!("is required: {SIZE_THE_WORK}"));
         }
-        let source = fields.word("source", SizeSource::parse, &SizeSource::words());
+        let source = fields.word("source", sized_by_agent, "`history`, `reach`");
         if source.is_none() && !fields.has_fault_at("source") {
             fields.fault("source", "is required");
         }
@@ -116,7 +122,7 @@ impl Fields<'_> {
         clean.then_some(Sizing {
             size: size?,
             source: source?,
-            reach: reach?,
+            reach: Some(reach?),
         })
     }
 

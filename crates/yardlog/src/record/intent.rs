@@ -31,9 +31,9 @@ words! {
 }
 
 words! {
-    /// Where a work's size came from: what earlier Assemblies of the repository took, or the
-    /// work's reach alone.
-    SizeSource { History = "history", Reach = "reach" }
+    /// Where a work's size came from: what earlier Assemblies of the repository took, the work's
+    /// reach alone, or, for a sub-assembly, the split of its main Assembly's intent.
+    SizeSource { History = "history", Reach = "reach", Split = "split" }
 }
 
 /// How far a piece of work reaches, as an agent estimates it or as shipped work's record holds
@@ -55,7 +55,9 @@ pub struct Reach {
 pub struct Sizing {
     pub size: Size,
     pub source: SizeSource,
-    pub reach: Reach,
+    /// The reach it was sized by; none for a size a main Assembly's split gave, which sized the
+    /// sub-assembly by no reach of its own.
+    pub reach: Option<Reach>,
 }
 
 /// One sub-assembly as the split plans it, its number its place in the split from 1. A draft may

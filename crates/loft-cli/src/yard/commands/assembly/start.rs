@@ -2,22 +2,22 @@
 //! Assembly's, on the line `greenfield`, with one stage for each station, `order` active, and the
 //! first cycle at Order, in one journaled save. An Assembly needs a branch of its own: the start
 //! refuses a branch that has a Yard Log, a detached HEAD and a base branch that is the branch
-//! itself.
+//! itself. With `--parent` it starts a sub-assembly of a main Assembly instead (the Feature
+//! "Start a sub-assembly", in [`super::sub_assembly`]).
 
 use std::path::Path;
 
 use clap::Args;
 use serde_json::{Value, json};
-use yardlog::YardLog;
-use yardlog::write::Written;
 use yardlog::write::start::Start;
 use yardlog_store::git::YardGit;
 use yardlog_store::{Held, Place};
 
+use super::opening::{self, has_log, own_base};
 use crate::finish::Finished;
 use crate::out::format::Output;
-use crate::yard::args::{Beyond, Writer};
-use crate::yard::branch::{Branch, Unapplied};
+use crate::yard::args::{Beyond, MainArg, Writer, main_task};
+use crate::yard::branch::Branch;
 use crate::yard::caller::Caller;
 use crate::yard::commands::read::page_line;
 use crate::yard::failure::{self, Failure};
@@ -36,9 +36,15 @@ pub struct StartArgs {
     #[arg(long, value_name = "BRANCH")]
     pub base: Option<String>,
     /// The branch recorded in Yard Log's root without `--base` where git names no local branch
-    /// this one was cut from; `develop` where this is not given.
+    /// this one was cut from; `develop` where this is not given. A sub-assembly takes its main's.
     #[arg(long, value_name = "BRANCH")]
     pub default_base: Option<String>,
+    /// Start a sub-assembly of the main Assembly on a branch, as `<branch>:<task id>`: the main's
+    /// open task that names the sub-assembly of its split. Its base branch is the main's, and its
+    /// name the split's.
+    #[arg(long, value_name = "BRANCH:TASK", value_parser = main_task,
+          conflicts_with_all = ["base", "name"])]
+    pub parent: Option<MainArg>,
     #[command(flatten)]
     pub writer: Writer,
     #[command(flatten)]
@@ -53,10 +59,11 @@ pub fn run(root: &Path, args: StartArgs) -> Finished {
     failure::end(SCHEMA, as_json, started, |_, fields| {
         let assembly = &fields["assembly"];
         format!(
-            "Started the Assembly \"{}\" ({}) on {}, at Order; {}",
+            "Started the Assembly \"{}\" ({}) on {}, at `{}`; {}",
             assembly["name"].as_str().unwrap_or_default(),
             assembly["short"].as_str().unwrap_or_default(),
             fields["branch"].as_str().unwrap_or_default(),
+            assembly["station"].as_str().unwrap_or_default(),
             page_line(&fields["page"])
         )
     })
@@ -88,76 +95,26 @@ fn attempt(dir: &Path, args: StartArgs) -> Result<Value, Failure> {
     if !matches!(held, Held::Absent) {
         return Err(branch.refused(&held, vec![has_log(&name)]));
     }
+    let at = crate::yard::now()?;
+    let agent = caller.agent().clone();
+    let commit = branch.git.head(branch.tree())?;
+    if let Some(main) = &args.parent {
+        return super::sub_assembly::start(&branch, main, (&agent, at), commit);
+    }
     let base = branch.opening_base(dir, args.base.as_deref(), args.default_base.as_deref())?;
     if base == name {
         return Err(branch.refused(&held, vec![own_base(&name)]));
     }
-    let at = crate::yard::now()?;
-    let agent = caller.agent().clone();
     let opening = Start {
         branch: name.clone(),
         base: base.clone(),
         name: args.name,
         at,
         agent,
-        head: branch.git.head(branch.tree())?,
+        head: commit,
     };
-    let applied = branch.update(|current| {
-        if current.is_some() {
-            return Err(Unapplied::Refused(has_log(&name)));
-        }
-        let (log, written) = start_log(&opening).map_err(Unapplied::Failed)?;
-        let fields = assembly(&log, &written);
-        Ok((log, (written.revision, fields)))
-    })?;
-    let mut fields = branch.answer(applied)?;
+    let (mut fields, _) = opening::first_write(&branch, || yardlog::write::start::start(&opening))?;
     wrote(caller.agent(), branch.tree(), at);
     fields["base"] = json!(base);
     Ok(fields)
-}
-
-fn start_log(opening: &Start) -> Result<(YardLog, Written), Failure> {
-    yardlog::write::start::start(opening)
-        .map_err(|refusal| Failure::one("invalid", refusal.to_string()))
-}
-
-/// The Assembly the start opened, and each stage it wrote, with its key.
-fn assembly(log: &YardLog, written: &Written) -> Value {
-    let key = log.root.key;
-    let section = log.assembly().expect("a start opens an Assembly");
-    let stages: Vec<Value> = written
-        .blocks
-        .iter()
-        .map(|(id, key)| json!({ "id": id.as_str(), "key": key.to_string() }))
-        .collect();
-    json!({
-        "assembly": {
-            "key": key.to_string(),
-            "short": key.short(),
-            "name": section.name,
-            "line": section.line.name,
-            "station": section.line.stations[0].id.as_str(),
-        },
-        "stages": stages,
-    })
-}
-
-fn has_log(branch: &str) -> Value {
-    failure::error(
-        "exists",
-        &format!(
-            "the branch `{branch}` already has a Yard Log; an Assembly opens its branch's Yard \
-             Log, so cut a branch for it first"
-        ),
-    )
-}
-
-fn own_base(branch: &str) -> Value {
-    failure::error(
-        "base",
-        &format!(
-            "the base branch would be `{branch}`, the branch itself; an Assembly needs a branch \
-             of its own, cut from its base branch"
-        ),
-    )
 }

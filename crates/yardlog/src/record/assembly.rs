@@ -16,10 +16,6 @@ use crate::record::line::{GateId, Line, StationId};
 pub struct Assembly {
     pub name: String,
     pub line: Line,
-    /// Room for the Assembly that opened this one; empty until child Assemblies exist.
-    pub parent: Option<Parent>,
-    /// Room for the Assemblies this one opened; empty until child Assemblies exist.
-    pub children: Vec<YardLogKey>,
     /// Each visit to a station, in the order of its Act.
     pub cycles: Vec<Cycle>,
     pub pauses: Vec<Pause>,
@@ -30,13 +26,6 @@ pub struct Assembly {
     pub pulls: Vec<PullRequest>,
     pub dropped: Option<Dropped>,
     pub merged: Option<Merged>,
-}
-
-/// The Assembly that opened this one, with the stage or task that opened it.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Parent {
-    pub key: YardLogKey,
-    pub opened_by: BlockKey,
 }
 
 /// What the person did, as Yard Log records it: the Act, where it was made, and the agent that
@@ -92,6 +81,9 @@ pub enum Ending {
     Returned(ReturnKey),
     Dropped,
     Merged,
+    /// A sub-assembly's cycle at Order, ended as its start found it accepted in its main: the
+    /// person's approval of the main's intent passed its gate, and nothing was put to them.
+    Accepted(Box<Accepted>),
 }
 
 impl Ending {
@@ -103,8 +95,23 @@ impl Ending {
             Self::Returned(_) => "returned",
             Self::Dropped => "dropped",
             Self::Merged => "merged",
+            Self::Accepted(_) => "accepted",
         }
     }
+}
+
+/// The person's approval of a main Assembly's intent, which a sub-assembly's gate intent agreed
+/// passes by (the Feature "Start a sub-assembly"): the main's Yard Log, its block that serves
+/// intent agreed, and the approval that passed it there, with its Act, which names the person,
+/// and where it was given.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Accepted {
+    pub main: YardLogKey,
+    pub block: BlockKey,
+    pub approval: ResponseKey,
+    /// The Act of the approval, by the person, at the main's revision.
+    pub act: Act,
+    pub channel: Channel,
 }
 
 /// A commit made in a cycle.
@@ -220,8 +227,6 @@ impl Assembly {
         Self {
             name,
             line,
-            parent: None,
-            children: Vec::new(),
             cycles: Vec::new(),
             pauses: Vec::new(),
             returns: Vec::new(),

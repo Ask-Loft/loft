@@ -1,7 +1,7 @@
 //! A wave's Yard Log nested under its parent's stage (the Feature "Nest a branch under a stage"):
 //! the write that opens it with `--parent <branch>:<stage id>` records the parent and takes the
-//! parent's branch as its base, a `--parent` that names nothing open is refused, and a write in
-//! the wave that adds the parent's stage is refused.
+//! parent's branch as its base, a `--parent` that names nothing open, or an Assembly's branch, is
+//! refused, and a write in the wave that adds the parent's stage is refused.
 
 use std::fs;
 
@@ -300,6 +300,37 @@ fn a_wave_s_write_is_not_refused_for_a_parent_whose_yard_log_cannot_be_read() {
     let review = r#"[{"id": "review", "kind": "stage", "title": "Review"}]"#;
     assert_eq!(write(&yard, review, &[]).0, Some(0));
     assert_eq!(write(&yard, W4, &[]).0, Some(0));
+}
+
+#[test]
+fn a_parent_naming_an_assembly_s_branch_is_refused_naming_the_start_of_a_sub_assembly() {
+    let mut yard = Yard::on(WAVE);
+    let parent = Scratch::empty();
+    yard.git = on(PRODUCT);
+    let tree = path(&parent);
+    let started = yard.run(&["assembly", "start", "--session", "s1", "--tree", &tree]);
+    assert!(started.status.success());
+    yard.git = wave_git(&yard, &parent);
+    let before = (snapshot(&yard.scratch.0), snapshot(&parent.0));
+    let (code, written) = write(&yard, BUILD, &["--parent", "feat/product:order"]);
+    assert_eq!(code, Some(1), "{written}");
+    let (kind, message) = refusal(&written);
+    assert_eq!(kind, "parent");
+    assert!(
+        message.contains("an Assembly splits only into sub-assemblies"),
+        "{message}"
+    );
+    assert!(
+        message.contains("`loft yard assembly start --parent"),
+        "{message}"
+    );
+    assert!(message.contains(PRODUCT), "{message}");
+    let after = (snapshot(&yard.scratch.0), snapshot(&parent.0));
+    assert!(after == before, "a file changed");
+    assert!(
+        !yard.folder(WAVE).exists(),
+        "the wave's Yard Log was opened"
+    );
 }
 
 #[test]

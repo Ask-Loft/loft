@@ -303,9 +303,6 @@ fn refusal(name: &str) -> &'static str {
         "report" | "recorded" => "is computed by `loft` from its own library, never given",
         "number" => "is given by `loft`",
         "assembly" => ASSEMBLY_SECTION,
-        "parent" | "children" => {
-            "names a parent or children of an Assembly, and child Assemblies come later"
-        }
         "commit" => "is recorded by `loft` as the branch's head when the task is made done",
         "subAssemblyKey" | "subAssemblyBranch" => {
             "is recorded by `loft` when it starts the sub-assembly the task names"

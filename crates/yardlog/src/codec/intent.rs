@@ -70,32 +70,45 @@ pub(super) fn read_reasoned(
 }
 
 fn write_sizing(sizing: &Sizing) -> Out {
-    let reach = &sizing.reach;
-    let figures = [
-        ("features", reach.features),
-        ("requirements", reach.requirements),
-        ("parts", reach.parts),
-        ("tasks", reach.tasks),
-    ];
-    Out::Mapping(vec![
+    let mut fields = vec![
         ("size", token(sizing.size.as_str())),
         ("source", token(sizing.source.as_str())),
-        (
-            "reach",
-            Out::Mapping(
-                (figures.into_iter())
-                    .map(|(name, figure)| (name, Out::Integer(u64::from(figure))))
-                    .collect(),
-            ),
-        ),
-    ])
+    ];
+    if let Some(reach) = &sizing.reach {
+        let figures = [
+            ("features", reach.features),
+            ("requirements", reach.requirements),
+            ("parts", reach.parts),
+            ("tasks", reach.tasks),
+        ];
+        let figures = (figures.into_iter())
+            .map(|(name, figure)| (name, Out::Integer(u64::from(figure))))
+            .collect();
+        fields.push(("reach", Out::Mapping(figures)));
+    }
+    Out::Mapping(fields)
 }
 
+/// A size, where it came from and its reach, which only a size the split gave leaves out.
 fn read_sizing(node: &Node) -> Read<Sizing> {
     let mut fields = Fields::of(node)?;
     let size = fields.word("size", Size::parse)?;
     let source = fields.word("source", SizeSource::parse)?;
-    let mut figures = Fields::of(fields.required("reach")?)?;
+    let reach = if source == SizeSource::Split {
+        fields.get("reach").map(read_reach).transpose()?
+    } else {
+        Some(read_reach(fields.required("reach")?)?)
+    };
+    fields.finish()?;
+    Ok(Sizing {
+        size,
+        source,
+        reach,
+    })
+}
+
+fn read_reach(node: &Node) -> Read<Reach> {
+    let mut figures = Fields::of(node)?;
     let reach = Reach {
         features: figure(&mut figures, "features")?,
         requirements: figure(&mut figures, "requirements")?,
@@ -103,12 +116,7 @@ fn read_sizing(node: &Node) -> Read<Sizing> {
         tasks: figure(&mut figures, "tasks")?,
     };
     figures.finish()?;
-    fields.finish()?;
-    Ok(Sizing {
-        size,
-        source,
-        reach,
-    })
+    Ok(reach)
 }
 
 /// The whole number `name` of a reach.

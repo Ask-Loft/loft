@@ -55,19 +55,22 @@ pub fn document_fields(approval: &Approval) -> Map<String, Value> {
     fields
 }
 
-/// An intent's size, where it came from and the reach it was sized by.
+/// An intent's size, where it came from and the reach it was sized by, which a size the main's
+/// split gave a sub-assembly has none of.
 fn size(sizing: &Sizing) -> Value {
-    let reach = &sizing.reach;
-    json!({
+    let mut given = json!({
         "size": sizing.size.as_str(),
         "source": sizing.source.as_str(),
-        "reach": {
+    });
+    if let Some(reach) = &sizing.reach {
+        given["reach"] = json!({
             "features": reach.features,
             "requirements": reach.requirements,
             "parts": reach.parts,
             "tasks": reach.tasks,
-        },
-    })
+        });
+    }
+    given
 }
 
 /// Each sub-assembly of a split with its number, from 1, and each of its parts it gives.

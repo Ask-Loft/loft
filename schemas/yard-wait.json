@@ -661,13 +661,12 @@
               }
             },
             "size": {
-              "description": "An intent's size, where it came from and the reach it was sized by",
+              "description": "An intent's size, where it came from and the reach it was sized by; a size the main Assembly's split gave a sub-assembly has no reach",
               "type": "object",
               "additionalProperties": false,
               "required": [
                 "size",
-                "source",
-                "reach"
+                "source"
               ],
               "properties": {
                 "size": {
@@ -679,10 +678,11 @@
                   ]
                 },
                 "source": {
-                  "description": "Whether the size came from what earlier Assemblies of the repository took, or from the reach alone",
+                  "description": "Whether the size came from what earlier Assemblies of the repository took, from the reach alone, or, for a sub-assembly, from its main Assembly's split",
                   "enum": [
                     "history",
-                    "reach"
+                    "reach",
+                    "split"
                   ]
                 },
                 "reach": {
