@@ -43,7 +43,7 @@ requirements:
       - key: 01a213ce-418e-700f-b0fe-78caebc522b9
         name: "The mod stops a flush it started that still runs 6 minutes later."
       - key: 01a21406-1007-7756-963c-230b88b94598
-        name: "The mod runs `loft yard flush` only where the `loft` it runs speaks protocol 5 or a later one."
+        name: "The mod runs `loft yard flush` only where the `loft` it runs speaks protocol 6 or a later one."
   - key: 01a213ce-418e-700f-b0fe-78cb515debf0
     statement:
       form: state_driven

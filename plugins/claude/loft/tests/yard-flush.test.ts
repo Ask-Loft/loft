@@ -8,9 +8,9 @@ const flushes = (w: World) => yardRuns(w).filter(run => run === FLUSH).length
 const questions = [{ question: 'Proceed?', header: 'Next', multiSelect: false, options: [{ label: 'Yes', description: '' }, { label: 'No', description: '' }] }]
 const note = { batch: [{ id: 'n1', kind: 'note', stage: 'shape', markdown: 'x' }] }
 
-/** A world whose `loft` speaks protocol 5, where Yard Log has the main agent's active stage. */
+/** A world whose `loft` speaks protocol 6, where Yard Log has the main agent's active stage. */
 function flushing(on: Parameters<typeof world>[0]) {
-  const w = world(on, { protocol: 5 })
+  const w = world(on, { protocol: 6 })
   w.state.read = readDoc({ stages: [stage('shape', 'active', { session: SESSION })] })
   return w
 }
@@ -39,6 +39,7 @@ test('after a write through Yard\'s tools the mod runs loft yard flush, and the 
   expect(yardRuns(w).at(-1)).toBe(FLUSH)
   expect(flushes(w)).toBe(2)
   held.resolve()
+  await w.clock.settle()
 })
 
 test('after a write mirrored from a task, a question or a plan the mod runs loft yard flush, and the native call does not wait for it', async ($, on) => {
@@ -139,8 +140,8 @@ test('the mod has Claude Code stop a flush it started that still runs 6 minutes 
   expect(run.timeoutMs).toBe(6 * 60_000)
 })
 
-test('the mod runs loft yard flush only where the loft it runs speaks protocol 5 or a later one', async ($, on) => {
-  const w = world(on, { protocol: 4 })
+test('the mod runs loft yard flush only where the loft it runs speaks protocol 6 or a later one', async ($, on) => {
+  const w = world(on, { protocol: 5 })
   w.state.read = readDoc({ stages: [stage('shape', 'active', { session: SESSION })] })
   await start($)
   await $.tool.call({ tool: 'mcp__loft__yard_write', ...note } as never)

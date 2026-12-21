@@ -29,7 +29,7 @@ fn setup() -> (Yard, CodexAppServer) {
 
 fn ready(yard: &Yard) {
     assert!(eventually(
-        || state(yard)["usage"]["active"]["codex-session"]["source"] == "available"
+        || state(yard)["usage"]["active"]["codex-session"]["source"] == "subscribed"
     ));
 }
 
@@ -146,7 +146,18 @@ fn an_unreachable_source_keeps_activity_heartbeats_and_unavailable_usage() {
         page.port,
         Path::new("/tmp/no-loft-codex-source.sock"),
     );
-    assert!(eventually(|| recorded(&yard).len() >= 2));
+    assert!(eventually(
+        || state(&yard)["usage"]["active"]["codex-session"]["source"] != "pending"
+    ));
+    assert_eq!(
+        state(&yard)["usage"]["active"]["codex-session"]["gap"],
+        false
+    );
+    assert!(!recorded(&yard).iter().any(|e| e["kind"] == "request"));
+    hook(&yard, &event(&yard, "Stop"));
+    assert!(eventually(|| recorded(&yard)
+        .iter()
+        .any(|e| e["kind"] == "request")));
     let requests: Vec<_> = recorded(&yard)
         .into_iter()
         .filter(|e| e["kind"] == "request")
@@ -208,6 +219,11 @@ fn source_disconnect_and_worker_restart_preserve_the_checkpoint_and_exact_charge
     assert!(eventually(
         || state(&yard)["usage"]["active"]["codex-session"]["source"] == "unavailable"
     ));
+    hook(&yard, &completed(&yard, "late"));
+    assert_eq!(
+        state(&yard)["usage"]["active"]["codex-session"]["source"],
+        "unavailable"
+    );
     hook(&yard, &event(&yard, "SessionEnd"));
     assert!(eventually(|| second.0.try_wait().unwrap().is_some()));
 }
@@ -236,7 +252,7 @@ fn explicit_native_agents_keep_their_model_stage_and_open_submission_attribution
     hook(&yard, &input);
     let _worker = worker(&yard, page.port, peer.path());
     assert!(eventually(
-        || state(&yard)["usage"]["active"]["child"]["source"] == "available"
+        || state(&yard)["usage"]["active"]["child"]["source"] == "subscribed"
     ));
     let mut observed = usage(1);
     observed["params"]["threadId"] = json!("child");
@@ -250,4 +266,163 @@ fn explicit_native_agents_keep_their_model_stage_and_open_submission_attribution
     assert_eq!(request["model"], "test-model");
     assert!(request["stage"].is_string());
     assert_eq!(request["submissions"], json!([submitted["submission"]]));
+}
+
+fn completed(yard: &Yard, id: &str) -> Value {
+    let mut input = event(yard, "PostModelRequest");
+    input["request_id"] = json!(id);
+    input["thread_id"] = input["session_id"].clone();
+    input["status"] = json!("completed");
+    input["model"] = json!("actual-model");
+    input["token_usage"] = json!({"input_tokens":100, "cached_input_tokens":30,
+        "cache_write_input_tokens":7,"output_tokens":5,"reasoning_output_tokens":2,"total_tokens":105});
+    input
+}
+
+#[test]
+fn hook_requests_keep_distinct_ids_and_ignore_replays_without_consuming_a_warning() {
+    let (yard, _) = setup();
+    hook(&yard, &event(&yard, "UserPromptSubmit"));
+    let mut before = state(&yard);
+    before["page_warning"] = json!("still waiting");
+    fs::write(super::state_path(&yard), before.to_string()).unwrap();
+    let mut input = completed(&yard, "PRIVATE-request");
+    input["error"] = json!("PRIVATE error");
+    input["transcript_path"] = json!("/PRIVATE/transcript");
+    input["prompt"] = json!("PRIVATE prompt");
+    assert_eq!(hook(&yard, &input)["hookOutput"], json!({}));
+    hook(&yard, &completed(&yard, "second"));
+    hook(&yard, &input);
+    let after = state(&yard);
+    assert_eq!(after["page_warning"], before["page_warning"]);
+    assert_eq!(after["notifications"], before["notifications"]);
+    assert!(!after.to_string().contains("PRIVATE"));
+    let requests: Vec<_> = after["events"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|e| e["kind"] == "request")
+        .collect();
+    assert_eq!(requests.len(), 2);
+    assert_ne!(requests[0]["eventId"], requests[1]["eventId"]);
+    for r in requests {
+        assert_eq!(r["model"], "actual-model");
+        assert_eq!(
+            r["tokens"],
+            json!({"input":70,"cacheRead":30,"cacheWrite":7,"output":5})
+        );
+        assert_eq!(r["usageSource"], json!({"account":"unknown"}));
+    }
+}
+
+#[test]
+fn a_missing_socket_waits_for_the_hook_and_a_restarted_worker_cannot_switch_sources() {
+    let (yard, server) = setup();
+    let page = Served::start(&yard, &[]);
+    hook(&yard, &event(&yard, "UserPromptSubmit"));
+    let mut first = worker(&yard, page.port, &yard.scratch.home().join("missing.sock"));
+    assert!(eventually(
+        || state(&yard)["usage"]["active"]["codex-session"]["source"] != "pending"
+    ));
+    let input = completed(&yard, "one");
+    hook(&yard, &input);
+    assert!(eventually(|| recorded(&yard)
+        .iter()
+        .any(|e| e.get("tokens").is_some())));
+    first.0.kill().unwrap();
+    first.0.wait().unwrap();
+    let _next = worker(&yard, page.port, server.path());
+    hook(&yard, &input);
+    hook(&yard, &completed(&yard, "two"));
+    assert!(eventually(|| recorded(&yard)
+        .iter()
+        .filter(|e| e.get("tokens").is_some())
+        .count()
+        == 2));
+    hook(&yard, &event(&yard, "Stop"));
+    assert!(eventually(|| {
+        state(&yard)["usage"]["active"]["codex-session"].is_null()
+    }));
+    assert_eq!(
+        recorded(&yard)
+            .iter()
+            .filter(|e| e["kind"] == "request")
+            .count(),
+        2
+    );
+    // The independent notification connection can resume the same thread.
+    // Only the usage observer reads the account.
+    assert!(
+        !server
+            .requests()
+            .iter()
+            .any(|r| r["method"] == "account/read")
+    );
+}
+
+#[test]
+fn an_unserved_subagent_turn_counts_only_its_own_requests_in_the_open_submission() {
+    let yard = Yard::new();
+    let submission=yard.write("codex-session",r#"[{"id":"review","kind":"stage","title":"Review","status":"active"},{"id":"plan","kind":"plan","stage":"review","title":"Review","markdown":"Inspect."}]"#,
+        &["--host","codex","--agent","child","--agent-type","reviewer","--send"]);
+    let server = CodexAppServer::start(Scenario {
+        loaded: vec!["other".into()],
+        ..Scenario::default()
+    });
+    let page = Served::start(&yard, &[]);
+    let mut prompt = event(&yard, "UserPromptSubmit");
+    prompt["agent_id"] = json!("child");
+    prompt["agent_type"] = json!("reviewer");
+    hook(&yard, &prompt);
+    let _worker = worker(&yard, page.port, server.path());
+    assert!(eventually(
+        || state(&yard)["usage"]["active"]["child"]["source"] == "waiting"
+    ));
+    let mut input = completed(&yard, "id");
+    input["agent_id"] = json!("child");
+    input["agent_type"] = json!("reviewer");
+    hook(&yard, &input);
+    input["thread_id"] = json!("child");
+    input["request_id"] = json!("child-request");
+    hook(&yard, &input);
+    hook(&yard, &input);
+    assert!(eventually(|| crate::common::yard::events::session_file(
+        &yard,
+        "tokens",
+        "codex~codex-session"
+    )
+    .is_some_and(|s| s.contains("input: 70"))));
+    let requests: Vec<_> = recorded(&yard)
+        .into_iter()
+        .filter(|e| e["kind"] == "request")
+        .collect();
+    assert_eq!(requests.len(), 1);
+    let request = &requests[0];
+    assert_eq!(request["agent"], json!({"id":"child","type":"reviewer"}));
+    assert_eq!(request["model"], "actual-model");
+    assert!(request["stage"].is_string());
+    assert_eq!(request["submissions"], json!([submission["submission"]]));
+}
+
+#[test]
+fn a_silent_subscribed_socket_cannot_hide_a_completed_hook_request() {
+    let (yard, server) = setup();
+    let page = Served::start(&yard, &[]);
+    hook(&yard, &event(&yard, "UserPromptSubmit"));
+    let _worker = worker(&yard, page.port, server.path());
+    ready(&yard);
+    hook(&yard, &completed(&yard, "first"));
+    hook(&yard, &event(&yard, "Stop"));
+    assert!(eventually(|| recorded(&yard)
+        .iter()
+        .any(|e| e["kind"] == "turn.end")
+        && state(&yard)["usage"]["active"]["codex-session"].is_null()
+        && state(&yard)["events"] == json!([])
+        && state(&yard)["in_flight"] == json!([])));
+    let requests: Vec<_> = recorded(&yard)
+        .into_iter()
+        .filter(|e| e["kind"] == "request")
+        .collect();
+    assert_eq!(requests.len(), 1);
+    assert_eq!(requests[0]["tokens"]["input"], 70);
 }

@@ -116,14 +116,18 @@ running, and a restart failure stops the launch with an error. Detached server o
 cargo gate
 ```
 
-It runs what CI's `rust`, `architecture`, `page` and `plugin` jobs run on every branch and pull
-request, in CI's order, and names each step that failed; `cargo gate --focused` runs only what the
+It runs what CI's `rust`, `architecture`, `page` and `plugin` jobs run for a pull request, in CI's
+order, and names each step that failed; `cargo gate --focused` runs only what the
 branch's changes reach. CI's `windows` and `rust-version` jobs, Clippy for Windows and the build
 at the oldest supported Rust, run in CI alone. Building needs Rust 1.97
 or newer; what else each step needs, and how to install it, is in
 [`docs/contributing/quality-gate.md`](docs/contributing/quality-gate.md), and the gate names
 whatever is missing.
 On `main`, which carries only published states, CI also runs `loft verify`.
+
+CI runs when you open a pull request and on each push to it. A push to a feature branch without one
+starts no run. [When CI runs](docs/contributing/quality-gate.md#when-ci-runs) says what else starts
+it, and how to start it by hand for such a branch.
 
 Every commit stays green. Open pull requests against `develop`; `main` carries released, published
 states only.

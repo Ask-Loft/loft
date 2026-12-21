@@ -7,6 +7,15 @@ Each release lists its changes under Breaking, Security, Added, Changed and Fixe
 with a lead in bold. What the next release will carry waits under [`changes/`](changes/), one file
 for each change, until a release gathers it here with `scripts/changelog.sh`.
 
+## 3.0.0-alpha.2 (2026-12-20)
+
+The second prerelease of 3.0.0, to try a Yard page server that outlives the agents using it
+(`loft yard start` and `loft yard stop`), `loft yard doctor` and a faster `loft check` on a large
+specification: `npm install @ask-loft/loft@alpha`, or
+`cargo install --locked loft-cli --version 3.0.0-alpha.2`. Update the command line and both
+plugins together, and replace a wildcard address in `yardListen` or `--listen` with specific IP
+addresses.
+
 ## 3.0.0-alpha.1 (2026-12-16)
 
 The first prerelease of 3.0.0, to try one sign-in over a remote's companion resources,

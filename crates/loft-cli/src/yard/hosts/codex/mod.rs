@@ -12,6 +12,7 @@ mod translate;
 mod usage;
 mod watch;
 
+pub(in crate::yard) use delivery::app_server;
 pub use usage::classify_event;
 
 use std::path::PathBuf;
@@ -54,7 +55,7 @@ pub struct Input {
 
 pub fn run(action: Action) -> Finished {
     let (input, watching, schema) = match action {
-        Action::Hook(input) => (input, false, "loft-yard-codex-hook/1"),
+        Action::Hook(input) => (input, false, "loft-yard-codex-hook/2"),
         Action::Watch(input) => (input, true, "loft-yard-codex-watch/1"),
     };
     let result = delivery::app_server::endpoint(
@@ -94,6 +95,11 @@ fn serve(
     port: u16,
     socket: Option<&PathBuf>,
 ) -> Result<Value> {
+    let startup = (hook.kind() == translate::HookKind::SessionStart
+        && hook.0["source"] == "startup"
+        && hook.0.get("agent_id").is_none())
+    .then(crate::yard::serve::Startup::observe)
+    .flatten();
     if crate::yard::session::uses_loft::of_agent(
         std::path::Path::new(hook.dir()),
         &hook.named_agent(),
@@ -105,10 +111,28 @@ fn serve(
         }
         return Ok(json!({}));
     }
+    if let Some(startup) = startup {
+        let _ = startup.admit("codex", hook.session());
+    }
+    if hook.kind() == translate::HookKind::PostModelRequest {
+        // Diagnostic hooks must never consume the next user-facing warning.
+        return state::Files::of_session(hook.session())?.update(|state| {
+            usage::record(hook, state)?;
+            Ok(json!({}))
+        });
+    }
     if watching {
         watch::run(hook, port, socket)
     } else {
-        handle(hook, port)
+        let mut output = handle(hook, port)?;
+        if hook.supported()
+            && output.get("systemMessage").is_none()
+            && let Ok(files) = state::Files::of_session(hook.session())
+            && let Ok(Some(message)) = files.update(|state| Ok(state.page_warning.take()))
+        {
+            output["systemMessage"] = json!(message);
+        }
+        Ok(output)
     }
 }
 
@@ -116,7 +140,12 @@ fn serve(
 /// uses Loft, so that the worker it started where it did stops; nothing for any other hook, or a
 /// session that has no state.
 fn end_served(hook: &translate::Hook) -> Result<()> {
-    if hook.kind() != translate::HookKind::SessionEnd {
+    if !matches!(
+        hook.kind(),
+        translate::HookKind::SessionEnd
+            | translate::HookKind::SubagentStop
+            | translate::HookKind::Interrupt
+    ) {
         return Ok(());
     }
     let Ok(files) = state::Files::of_session(hook.session()) else {
@@ -126,8 +155,15 @@ fn end_served(hook: &translate::Hook) -> Result<()> {
         return Ok(());
     }
     files.update(|state| {
-        state.stopped = true;
-        state.subagents.clear();
+        let caller = hook.caller(state);
+        delivery::notification_hooks::record(hook, caller.as_ref(), &mut state.notifications);
+        usage::record(hook, state)?;
+        if hook.kind() == translate::HookKind::SessionEnd {
+            state.stopped = true;
+            state.subagents.clear();
+        } else if hook.kind() == translate::HookKind::SubagentStop {
+            state.subagents.remove(hook.thread());
+        }
         Ok(())
     })
 }
@@ -149,17 +185,7 @@ fn handle(hook: &translate::Hook, port: u16) -> Result<Value> {
     let files = state::Files::of_session(hook.session())?;
     let call = consulted::call(hook);
     let consulted = consulted::fields(call.as_ref());
-    // Asked of git before the session's lock is taken, as what a call consults is.
-    let spec = (hook.kind() == translate::HookKind::PostToolUse)
-        .then(|| {
-            let agent = hook.agent();
-            crate::yard::session::spec_state::changed(
-                agent.as_ref(),
-                std::path::Path::new(hook.dir()),
-            )
-        })
-        .flatten()
-        .map(|(_, changed)| changed);
+    let spec = edited_spec(hook);
     // Serializes hooks and task mirrors for this session; the worker never holds this lock
     // while posting, so an unavailable page cannot delay a native tool.
     let agent = guard::agent(hook, &files);
@@ -173,7 +199,13 @@ fn handle(hook: &translate::Hook, port: u16) -> Result<Value> {
         if disposition == Disposition::Canceled {
             return Ok((caller, disposition, false, None));
         }
-        let events = translate::events(hook, state, &consulted, spec)?;
+        let mut guarded = guarded;
+        let block = guard::blocked_stop(&mut guarded, hook, agent.as_ref(), state);
+        let events = translate::events(hook, state, &consulted, spec, block.is_some())?;
+        if block.is_some() {
+            state.keep(events);
+            return Ok((None, disposition, false, block));
+        }
         let key = caller.as_ref().map(tasks::task_writes::actor_key);
         if let Some(key) = &key {
             if hook.kind().starts() {
@@ -182,7 +214,7 @@ fn handle(hook: &translate::Hook, port: u16) -> Result<Value> {
                 state.ended_tasks.insert(key.clone());
             }
         }
-        usage::native(hook, state);
+        usage::record(hook, state)?;
         state.keep(events);
         guard::watch(hook, state, watched);
         guard::keep_made(&made, hook, agent.as_ref(), state);
@@ -235,4 +267,18 @@ fn handle(hook: &translate::Hook, port: u16) -> Result<Value> {
 fn releases(hook: &translate::Hook, caller: Option<&commands::Caller>) -> bool {
     hook.kind()
         .releases(caller.is_some_and(|caller| caller.agent.is_some()))
+}
+
+fn edited_spec(hook: &translate::Hook) -> Option<bool> {
+    // Asked of git before the session's lock is taken, as what a call consults is.
+    (hook.kind() == translate::HookKind::PostToolUse)
+        .then(|| {
+            let agent = hook.agent();
+            crate::yard::session::spec_state::changed(
+                agent.as_ref(),
+                std::path::Path::new(hook.dir()),
+            )
+        })
+        .flatten()
+        .map(|(_, changed)| changed)
 }

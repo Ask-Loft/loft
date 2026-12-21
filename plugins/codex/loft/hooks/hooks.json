@@ -137,6 +137,17 @@
         ]
       }
     ],
+    "PostModelRequest": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "loft yard codex hook",
+            "timeout": 3
+          }
+        ]
+      }
+    ],
     "Interrupt": [
       {
         "hooks": [

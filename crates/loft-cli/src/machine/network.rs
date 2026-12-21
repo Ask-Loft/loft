@@ -57,15 +57,12 @@ pub fn post_json(url: &str, body: &[u8], left: Duration) -> Option<u16> {
     Some(response.status().as_u16())
 }
 
-/// An adapter's authenticated post to the local Yard page server, with no redirects or Origin:
-/// the body of its answer, read up to 1 MiB, or none where the post failed or its answer was no
-/// success.
-pub fn post_local_json(port: u16, path: &str, token: &str, body: &[u8]) -> Option<Vec<u8>> {
-    match deliver_local_json(port, path, token, body, LIMIT) {
-        Delivery::Answered(status, answer) if (200..300).contains(&status) => Some(answer),
-        _ => None,
-    }
+/// Connect to a candidate Yard listener on IPv4 loopback only.
+pub fn local_stream(port: u16, left: Duration) -> std::io::Result<std::net::TcpStream> {
+    std::net::TcpStream::connect_timeout(&([127, 0, 0, 1], port).into(), left)
 }
+
+pub type LocalStream = std::net::TcpStream;
 
 /// What became of a post to the local Yard page server.
 pub enum Delivery {
@@ -75,43 +72,6 @@ pub enum Delivery {
     Unreached,
     /// The post may have reached it, but no answer came within the time: why.
     Unanswered(String),
-}
-
-/// [`post_local_json`] within `left`, saying whether a post that brought no answer may have
-/// reached the page server, so that a caller posts again only what it never received.
-pub fn deliver_local_json(
-    port: u16,
-    path: &str,
-    token: &str,
-    body: &[u8],
-    left: Duration,
-) -> Delivery {
-    if token.is_empty() || !matches!(path, "/api/events" | "/api/heard" | "/api/register") {
-        return Delivery::Unreached;
-    }
-    let sent = agent(left, "loft-yard")
-        .post(format!("http://127.0.0.1:{port}{path}"))
-        .header("Content-Type", "application/json")
-        .header("Authorization", &format!("Bearer {token}"))
-        .send(body);
-    let mut response = match sent {
-        Ok(response) => response,
-        Err(ureq::Error::ConnectionFailed) => return Delivery::Unreached,
-        Err(ureq::Error::Io(error)) if error.kind() == std::io::ErrorKind::ConnectionRefused => {
-            return Delivery::Unreached;
-        }
-        Err(error) => return Delivery::Unanswered(error.to_string()),
-    };
-    let status = response.status().as_u16();
-    match response
-        .body_mut()
-        .with_config()
-        .limit(1 << 20)
-        .read_to_vec()
-    {
-        Ok(answer) => Delivery::Answered(status, answer),
-        Err(error) => Delivery::Unanswered(error.to_string()),
-    }
 }
 
 /// `GET`s `url` within `left`, asking for GitHub's JSON, following no redirect, and gives the

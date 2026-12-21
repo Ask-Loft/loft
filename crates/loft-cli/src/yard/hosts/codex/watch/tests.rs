@@ -10,6 +10,7 @@ use crate::yard::hosts::codex::state::{Files, State};
 fn a_page_server_the_codex_worker_starts_joins_one_of_its_version_and_names_no_address() {
     let args = serve_args("s1", "/work");
     assert!(args.iter().any(|arg| arg == "--join"), "{args:?}");
+    assert!(args.iter().any(|arg| arg == "--background"));
     assert!(!args.iter().any(|arg| arg == "--listen"), "{args:?}");
 }
 

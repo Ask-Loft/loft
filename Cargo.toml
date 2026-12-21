@@ -25,12 +25,12 @@ keywords = ["specification", "requirements", "ears", "traceability", "git"]
 
 [workspace.dependencies]
 # The published crates depend on one another at the release they ship in.
-loft-common = { path = "crates/loft-common", version = "3.0.0-alpha.1" }
-loft-ports = { path = "crates/loft-ports", version = "3.0.0-alpha.1" }
-loftspec = { path = "crates/loftspec", version = "3.0.0-alpha.1" }
-loftspec-store = { path = "crates/loftspec-store", version = "3.0.0-alpha.1" }
-yardlog = { path = "crates/yardlog", version = "3.0.0-alpha.1" }
-yardlog-store = { path = "crates/yardlog-store", version = "3.0.0-alpha.1" }
+loft-common = { path = "crates/loft-common", version = "3.0.0-alpha.2" }
+loft-ports = { path = "crates/loft-ports", version = "3.0.0-alpha.2" }
+loftspec = { path = "crates/loftspec", version = "3.0.0-alpha.2" }
+loftspec-store = { path = "crates/loftspec-store", version = "3.0.0-alpha.2" }
+yardlog = { path = "crates/yardlog", version = "3.0.0-alpha.2" }
+yardlog-store = { path = "crates/yardlog-store", version = "3.0.0-alpha.2" }
 clap = { version = "4", features = ["derive"] }
 # Pinned: the Yard page links a bare address as this version's port of cmark-gfm does, and the
 # criteria of bare addresses are checked against it before a new version is taken.
@@ -52,6 +52,7 @@ scip = "0.10"
 syn = { version = "2", features = ["full", "visit"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+toml_edit = { version = "0.25", default-features = false, features = ["parse"] }
 serde_json_canonicalizer = "0.3"
 sha2 = "0.10"
 socket2 = "0.6"
@@ -74,6 +75,7 @@ unicode-segmentation = "=1.13.3"
 # HTTPS through rustls with ring and the bundled root certificates, for the command event and the
 # update check; no compression, no native TLS.
 ureq = { version = "3.4", default-features = false, features = ["rustls"] }
+winsafe = { version = "0.0.29", features = ["kernel"] }
 uuid = { version = "1", features = ["serde", "v4", "v7"] }
 
 [workspace.lints.rust]

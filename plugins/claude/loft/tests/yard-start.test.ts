@@ -16,16 +16,16 @@ test('a loft with no yard commands leaves Yard Client off, registers no tool and
   await start($)
   expect(w.state.tools).toEqual([])
   expect(w.state.toasts).toHaveLength(1)
-  expect(w.state.toasts[0]).toMatch(new RegExp(`Yard Client is off: the loft plugin ${PLUGIN_VERSION.replaceAll('.', '\\.')} speaks the yard protocol 1–5, and \`loft\` runs loft .*, which has no yard commands\\. To use Yard Client, bring loft up to date, or set the loft plugin's loftCommand setting\\.`))
+  expect(w.state.toasts[0]).toMatch(new RegExp(`Yard Client is off: the loft plugin ${PLUGIN_VERSION.replaceAll('.', '\\.')} speaks the yard protocol 1–6, and \`loft\` runs loft .*, which has no yard commands\\. To use Yard Client, bring loft up to date, or set the loft plugin's loftCommand setting\\.`))
   const denied = await $.tool.call({ tool: 'mcp__loft__yard_read' })
   expect(denied.deny ?? denied.text).toMatch(/Yard Client is off/)
 })
 
 test('a loft of a newer protocol than the plugin speaks leaves Yard Client off and names the plugin to update', async ($, on) => {
-  const w = world(on, { protocol: 6 })
+  const w = world(on, { protocol: 7 })
   await start($)
   expect(w.state.tools).toEqual([])
-  expect(w.state.toasts[0]).toMatch(/runs loft 2\.2\.1, which speaks the yard protocol 6\. To use Yard Client, bring the loft plugin up to date/)
+  expect(w.state.toasts[0]).toMatch(/runs loft 2\.2\.1, which speaks the yard protocol 7\. To use Yard Client, bring the loft plugin up to date/)
 })
 
 test('a loftCommand that cannot be run leaves Yard Client off and names the setting', async ($, on) => {
@@ -191,15 +191,33 @@ test('the mod passes each address of the yardListen setting to the loft yard ser
   expect(w.state.runs.at(-1)!.argv).not.toContain('--listen')
 })
 
-test('the mod names once each entry of the yardListen setting that is not an IP address or is the unspecified IPv6 address, and passes the other addresses', { options: { yardListen: '100.64.0.1, machine.example.ts.net 999.1.1.1 ::' } }, async ($, on) => {
-  const w = world(on, { serve: 'running', protocol: 4 })
+test('a wildcard in yardListen blocks the whole start and explains the risk once', { options: { yardListen: '100.64.0.1, 0.0.0.0 :: ::ffff:0.0.0.0' } }, async ($, on) => {
+  const w = world(on, { protocol: 5 })
   await start($)
   await w.clock.advance(10000)
-  expect(w.state.toasts).toEqual([
-    "The loft plugin's yardListen setting names `machine.example.ts.net`, `999.1.1.1`, `::`, which the page server does not listen on: name IP addresses there, such as the machine's tailnet address, and `0.0.0.0`, not `::`, for every address.",
-  ])
-  const serve = w.state.runs.find(run => run.argv.includes('serve'))!
-  expect(serve.argv.filter((_, at) => serve.argv[at - 1] === '--listen')).toEqual(['100.64.0.1'])
+  expect(w.state.toasts).toHaveLength(1)
+  expect(w.state.toasts[0]).toMatch(/yardListen.*0.0.0.0.*::.*for security reasons/)
+  expect(w.state.runs.filter(run => run.argv.includes('serve'))).toHaveLength(0)
+  expect(w.state.runs.filter(run => run.argv.includes('/api/heard'))).toHaveLength(3)
+})
+
+test('protocol five starts independently and routes private posts through loft', async ($, on) => {
+  const w = world(on, { protocol: 5 })
+  await start($)
+  await w.clock.advance(5001)
+  expect(w.state.runs.find(run => run.argv.includes('serve'))?.argv).toContain('--background')
+  expect(w.state.runs.some(run => run.argv.includes('--post') && run.stdin?.includes(SESSION))).toBe(true)
+  expect(w.state.posts).toHaveLength(0)
+})
+
+test('a repeated startup error warns once without displaying private process output', async ($, on) => {
+  const w = world(on, { protocol: 5 })
+  w.state.answers.serve = { doc: { outcome: 'error', errors: [{message: 'PRIVATE'}] }, exitCode: 1 }
+  await start($)
+  await w.clock.advance(10001)
+  expect(w.state.toasts).toHaveLength(1)
+  expect(w.state.toasts[0]).toMatch(/7411.*loft yard doctor/)
+  expect(w.state.toasts[0]).not.toContain('PRIVATE')
 })
 
 test('where no page server answers the beat, the mod runs loft yard serve at every beat', async ($, on) => {
@@ -511,4 +529,14 @@ test('a registration whose answer names no top is posted again at the next beat'
   await start($)
   await w.clock.advance(5000)
   expect(registers(w)).toHaveLength(2)
+})
+
+test('the mod names each invalid yardListen entry once and passes the valid addresses', { options: { yardListen: '100.64.0.1, machine.example.ts.net 999.1.1.1' } }, async ($, on) => {
+  const w = world(on, { protocol: 5 })
+  await start($)
+  await w.clock.advance(5001)
+  expect(w.state.toasts).toHaveLength(1)
+  expect(w.state.toasts[0]).toMatch(/yardListen.*machine.example.ts.net.*999.1.1.1/)
+  const serve = w.state.runs.find(run => run.argv.includes('serve'))!
+  expect(serve.argv.filter((_, at) => serve.argv[at - 1] === '--listen')).toEqual(['100.64.0.1'])
 })

@@ -1,6 +1,6 @@
 [package]
 name = "plant-fixture-cache"
-version = "3.0.0-alpha.1"
+version = "3.0.0-alpha.2"
 description = "The fixture cache of the Software Plant: builds a costly test fixture once and shares it between test processes"
 edition.workspace = true
 rust-version.workspace = true

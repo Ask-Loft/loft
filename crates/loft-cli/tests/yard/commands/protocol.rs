@@ -170,8 +170,19 @@ fn protocol_4_and_every_later_one_let_serve_take_listen_and_join() {
 }
 
 #[test]
-fn the_report_gives_protocol_5_under_which_flush_and_status_exist() {
-    assert_eq!(protocol(&Scratch::empty(), None)["protocol"], 5);
+fn protocol_5_and_every_later_one_let_serve_take_background() {
+    let version = protocol(&Scratch::empty(), None)["protocol"]
+        .as_u64()
+        .unwrap();
+    assert!(version >= 5, "{version}");
+    let help = Scratch::empty().loft(&["yard", "serve", "--help"]);
+    let said = String::from_utf8_lossy(&help.stdout);
+    assert!(said.contains("--background"), "{said}");
+}
+
+#[test]
+fn the_report_gives_protocol_6_under_which_flush_and_status_exist() {
+    assert_eq!(protocol(&Scratch::empty(), None)["protocol"], 6);
     let help = Scratch::empty().loft(&["yard", "--help"]);
     let said = String::from_utf8_lossy(&help.stdout);
     for command in ["flush", "status"] {

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "loft-yard-claude-hook-2.json",
-  "title": "The result of loft yard claude hook --format json, version 2",
+  "$id": "loft-yard-claude-hook-3.json",
+  "title": "The result of loft yard claude hook --format json, version 3",
   "oneOf": [
     {
       "type": "object",
@@ -14,7 +14,7 @@
       ],
       "properties": {
         "schema": {
-          "const": "loft-yard-claude-hook/2"
+          "const": "loft-yard-claude-hook/3"
         },
         "outcome": {
           "const": "handled"
@@ -130,11 +130,59 @@
       "required": [
         "schema",
         "outcome",
+        "answer",
         "errors"
       ],
       "properties": {
         "schema": {
-          "const": "loft-yard-claude-hook/2"
+          "const": "loft-yard-claude-hook/3"
+        },
+        "outcome": {
+          "const": "posted"
+        },
+        "errors": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/error"
+          }
+        },
+        "answer": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "tree": {
+              "type": "string"
+            },
+            "spelled": {
+              "type": "string"
+            },
+            "session": {
+              "type": "string"
+            },
+            "heard": {
+              "type": "string"
+            },
+            "trees": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "outcome",
+        "errors"
+      ],
+      "properties": {
+        "schema": {
+          "const": "loft-yard-claude-hook/3"
         },
         "outcome": {
           "const": "error"

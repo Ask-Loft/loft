@@ -4,7 +4,7 @@ name: "Codex Yard watch"
 body: |
   `loft yard codex watch` is a native background command hook started with a session and on later hooked activity. It reads the native input in the same way as the hook command. Codex owns its lifetime, with a 24-hour timeout; later hooked activity restarts a worker that has ended. Local Codex workflows are supported, while cloud orchestration is outside this integration.
 
-  Adapter bookkeeping lives in the plugin's writable data directory, with a machine-local fallback under ~/.yard/codex. It holds normalized pending events, task identity, usage checkpoints and notification delivery progress, never a second Yard Log. All Yard reads and writes use the existing JSON command interfaces. The worker's bounded app-server observer supplies usage while a native turn is active and releases its subscription when the turn ends. A separate notification connection is available while the worker monitors a pending decision, including between native turns.
+  Adapter bookkeeping lives in the plugin's writable data directory, with a machine-local fallback under ~/.yard/codex. It holds normalized pending events, task identity, usage checkpoints and notification delivery progress, never a second Yard Log. All Yard reads and writes use the existing JSON command interfaces. The worker delivers usage from the turn's chosen source, either its bounded app-server subscription or the native PostModelRequest hook. It releases the subscription when the turn ends. A separate notification connection is available while the worker monitors a pending decision, including between native turns.
 tags:
   - yard-command
 realizes:
@@ -20,9 +20,13 @@ requirements:
       - key: 01a1787c-f803-70b1-b946-b70e2947594a
         name: "Only one worker holds a given session's worker lock."
       - key: 01a1787c-f803-70b1-b946-b70f92ba6a9c
-        name: "A worker sends a heartbeat every five seconds."
+        name: "A worker sends a heartbeat every five seconds while the page server is available."
       - key: 01a1787c-f803-70b1-b946-b71000ef7515
-        name: "A worker starts or recovers the page server through loft yard serve."
+        name: "A worker checks the page server on its first beat and every five seconds thereafter unless a deliberate server stop is in effect."
+      - key: 01a286de-a1e3-7298-b17a-cde070917019
+        name: "A worker starts or recovers the page server through `loft yard serve --background`."
+      - key: 01a286de-a1e3-7298-b17a-cde17b45f823
+        name: "The shared page server keeps running when the session ends, the host cancels the worker or the worker reaches its 24-hour limit."
       - key: 01a1eeea-3ba5-7122-8e30-23ee66ae5a35
         name: "A worker passes no `--listen` to the `loft yard serve` it starts, so that a page server it starts listens where the last page server listened, on the loopback interface alone where none did."
       - key: 01a1f069-3ebc-77f4-882f-910158a00444

@@ -32,8 +32,18 @@ pub fn ordered(map: &Map<String, Value>) -> Vec<u8> {
 /// Sets `name` to `value` in the object `file` holds, under `~/.yard/`'s lock, leaving the file
 /// as it was where it holds that already; whether it changed.
 pub fn set(home: &Home, file: HomeFile, name: &str, value: Value) -> Result<bool, Failure> {
+    set_before(home, file, name, value, None)
+}
+
+pub fn set_before(
+    home: &Home,
+    file: HomeFile,
+    name: &str,
+    value: Value,
+    deadline: Option<std::time::Duration>,
+) -> Result<bool, Failure> {
     let mut changed = false;
-    home.update(file, |held| {
+    update(home, file, deadline, |held| {
         let mut map = object(held.as_deref());
         if map.get(name) == Some(&value) {
             return None;
@@ -53,5 +63,34 @@ pub fn strings(value: &Value) -> Vec<String> {
             .filter_map(Value::as_str)
             .map(ToOwned::to_owned)
             .collect()
+    })
+}
+
+/// Session and tree registration share the caller's remaining startup time.
+pub fn update(
+    home: &Home,
+    file: HomeFile,
+    deadline: Option<std::time::Duration>,
+    change: impl FnOnce(Option<Vec<u8>>) -> Option<Vec<u8>>,
+) -> Result<(), Failure> {
+    use loft_ports::{clock::Clock as _, lock};
+    let Some(until) = deadline else {
+        return Ok(home.update(file, change)?);
+    };
+    home.update_with(file, change, |path| {
+        let clock = super::clock();
+        loop {
+            let left = until.saturating_sub(clock.elapsed());
+            if left.is_zero() {
+                return Err(Failure::one(
+                    "home",
+                    "Yard timed out waiting for the home lock. Run `loft yard doctor`.",
+                ));
+            }
+            if let Some(guard) = lock::try_lock(path)? {
+                return Ok(guard);
+            }
+            clock.wait(left.min(std::time::Duration::from_millis(50)));
+        }
     })
 }

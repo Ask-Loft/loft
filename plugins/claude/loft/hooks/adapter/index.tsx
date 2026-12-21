@@ -20,7 +20,7 @@ import { isObject } from '../model'
 import { isAskable } from './asking/answers'
 import { askQuestions, ownDialog, presentPlan, waitOn } from './asking/asking'
 import { capture, checkCapture } from './asking/capture'
-import { descriptor, LISTENS } from './contract'
+import { descriptor, INDEPENDENT, LISTENS } from './contract'
 import { registerEvents } from './events/events'
 import { flushAtBeat, startFlush } from './flushing'
 import { flush } from './outbox'
@@ -34,9 +34,9 @@ import { endAssigned } from './events/task-writes'
 import { argumentsOf, commandOf, specOf, TOOL_NAMES, type ToolName } from './tools'
 
 /** The plugin's version: the same as the `loft` it is released with (`tests/project/plugins/mod.rs`). */
-export const PLUGIN_VERSION = '3.0.0-alpha.1'
+export const PLUGIN_VERSION = '3.0.0-alpha.2'
 /** The oldest and the newest yard protocol this mod speaks. */
-export const PROTOCOLS = { oldest: 1, newest: 5 } as const
+export const PROTOCOLS = { oldest: 1, newest: 6 } as const
 
 function protocolRange({ oldest, newest }: { oldest: number; newest: number }): string {
   return `${oldest}${newest === oldest ? '' : `–${newest}`}`
@@ -106,14 +106,19 @@ async function enable($: EngineInterface, cwd: string, session: string): Promise
   state.settings.protocol = protocol
   state.adapter = protocol >= 2 ? descriptor(PLUGIN_VERSION, protocol) : undefined
   await registerTools($, TOOL_NAMES)
-  state.box.tokenPath = await tokenPathOf($, checked.doc?.home)
+  if (protocol >= INDEPENDENT) state.box.relay = state.settings
+  else state.box.tokenPath = await tokenPathOf($, checked.doc?.home)
   // Claude Code refuses the command where the person has one of that name; Yard's tools serve
   // without it.
   await registerCommand($).catch(() => {})
+  const wildcards = state.settings.wildcards ?? []
+  if (wildcards.length > 0) {
+    $.ui.toast(`Yard cannot use yardListen addresses ${wildcards.join(', ')} for security reasons. Name specific IP addresses or clear the setting for loopback only.`, { timeoutMs: 15000 })
+    // Keep contacting an existing server. serve() refuses every wildcard launch.
+  }
   const notIp = state.settings.notIp ?? []
   if (notIp.length > 0) {
-    const named = notIp.map(entry => `\`${entry}\``).join(', ')
-    $.ui.toast(`The loft plugin's yardListen setting names ${named}, which the page server does not listen on: name IP addresses there, such as the machine's tailnet address, and \`0.0.0.0\`, not \`::\`, for every address.`, { timeoutMs: 15000 })
+    $.ui.toast(`The loft plugin's yardListen setting contains invalid IP addresses: ${notIp.join(', ')}. Yard skipped them.`, { timeoutMs: 15000 })
   }
   if (protocol < LISTENS && state.settings.listen.length > 0) {
     $.ui.toast(`The loft plugin's yardListen setting waits for a newer loft: loft ${String(checked.doc?.loft ?? '')} speaks the yard protocol ${protocol}, so the page opens on this machine alone until loft is brought up to date.`, { timeoutMs: 15000 })

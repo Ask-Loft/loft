@@ -32,7 +32,33 @@ use crate::yard::page::{served, sessions};
 use crate::yard::session::event::host_in;
 use yardlog::actor::identity::is_session_id;
 
-/// Answers the one request `connection` carries.
+fn health(server: &Server, request: &Request, reached: Reached) -> Response {
+    if !reached.local() {
+        return Response::refused(403, "health", "health is local");
+    }
+    if crate::yard::page::running(&server.home)
+        .ok()
+        .flatten()
+        .is_none_or(|record| {
+            record.instance.as_ref() != Some(&server.instance)
+                || record.port != server.port
+                || record.version != crate::machine::version::VERSION
+        })
+    {
+        return Response::refused(503, "health", "the registration changed");
+    }
+    let mut value = json!({"instance":server.instance,"version":crate::machine::version::VERSION});
+    if let Some(challenge) = request.header("yard-challenge") {
+        value["proof"] = json!(crate::machine::yard_connection::yard_proof(
+            &server.token,
+            &server.instance,
+            challenge
+        ));
+    }
+    Response::json(200, &value)
+}
+
+/// A local adapter can verify the listener before posting on this same connection.
 pub fn handle(server: &Server, mut connection: Connection) {
     let reached = connection.reached();
     let request = match http::read(&mut connection) {
@@ -50,7 +76,9 @@ pub fn handle(server: &Server, mut connection: Connection) {
         match admit(&request, Access::Read, reached, &server.token) {
             Ok(()) => {
                 connection.wait_without_limit();
+                server.busy.fetch_add(1, Ordering::SeqCst);
                 stream(server, connection);
+                server.busy.fetch_sub(1, Ordering::SeqCst);
             }
             Err(refused) => {
                 let _ = http::write(&mut connection, &refused);
@@ -64,7 +92,21 @@ pub fn handle(server: &Server, mut connection: Connection) {
     } else {
         respond(server, &request, reached)
     };
-    let _ = http::write(&mut connection, &response);
+    if request.path == "/api/health"
+        && request.method == "GET"
+        && response.status == 200
+        && request.header("yard-challenge").is_some()
+    {
+        if http::write_response(&mut connection, &response, "keep-alive").is_ok()
+            && let Ok(Some(post)) = http::read(&mut connection)
+            && post.method == "POST"
+            && !server.stopping.load(Ordering::SeqCst)
+        {
+            let _ = http::write(&mut connection, &respond(server, &post, reached));
+        }
+    } else {
+        let _ = http::write(&mut connection, &response);
+    }
     server.busy.fetch_sub(1, Ordering::SeqCst);
 }
 
@@ -79,6 +121,7 @@ fn respond(server: &Server, request: &Request, reached: Reached) -> Response {
     }
     let home = &server.home;
     match (request.method.as_str(), request.path.as_str()) {
+        ("GET", "/api/health") => health(server, request, reached),
         ("GET", "/api/version") => Response::json(200, &protocol::report()),
         ("GET", "/api/trees") => match trees::listing(home, server.port, &server.entries) {
             Ok(listing) => Response::json(200, &listing),
@@ -132,7 +175,7 @@ fn register(server: &Server, body: &[u8]) -> Response {
     let Some(tree) = sent["tree"].as_str() else {
         return Response::refused(400, "tree", "the request names no tree");
     };
-    match served::register(&server.home, std::path::Path::new(tree)) {
+    match served::register(&server.home, std::path::Path::new(tree), None) {
         Ok(registered) => {
             server.changes.fetch_add(1, Ordering::SeqCst);
             let mut answer = json!({ "tree": registered.tree.display().to_string() });
@@ -164,6 +207,7 @@ fn heard(server: &Server, body: &[u8]) -> Response {
             &server.home,
             &yardlog::actor::identity::session_key(host, session),
             at,
+            None,
         )?;
         Ok(at)
     });

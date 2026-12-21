@@ -7,6 +7,7 @@ mod history;
 mod interfaces;
 mod language;
 mod markdown;
+pub(super) mod names;
 mod similarity;
 mod structural;
 pub(super) mod terms;

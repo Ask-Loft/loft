@@ -4,7 +4,9 @@ name: "Codex Yard hook"
 body: |
   The Codex plugin uses native command hooks, with loft on the search path and no other runtime. `loft yard codex hook` reads one native hook object from standard input, or from `--input`, and returns a native hook response by default. `--format json` wraps that response as `hookOutput` in the standard Loft result. Codex controls hook trust, permissions and session cancellation.
 
-  The adapter uses Yard protocol 2 and host codex. Questions and plan approvals use the Yard page through the write, withdraw, close, read and published commands. The worker delivers decision notifications to the matching native thread, with explicit wait available as the fallback. A page approval does not change Codex's mode or permission controls. Native hooks do not report model usage themselves: the worker observes live request counters from an available local app server. Transcript parsing remains outside this adapter's coverage.
+  The adapter uses Yard protocol 2 and host codex. Questions and plan approvals use the Yard page through the write, withdraw, close, read and published commands. The worker delivers decision notifications to the matching native thread, with explicit wait available as the fallback. A page approval does not change Codex's mode or permission controls.
+
+  The plugin registers PostModelRequest for live usage. The hook and the worker's socket can both report a request. Yard uses the first source to report valid usage for the caller and turn. The hook runs under Codex's hook approval settings. It needs no change to the host's launch command and reads no transcript.
 
   In a working tree that does not use Loft, the hook and the watch answer every hook with nothing, as "Stay out of a repository that does not use Loft" states.
 tags:
@@ -32,7 +34,11 @@ requirements:
       - key: 01a22c2b-0e59-7556-81eb-eb317395201f
         name: "A guard judges a tool call or a turn's end as the agent the adapter's state names for it: a tool hook that names no agent while subagents run is judged by no guard, and a subagent's hook that names no type takes the type the adapter keeps for it."
       - key: 01a1787c-f803-70b1-b946-b6f5954db924
-        name: "UserPromptSubmit starts a turn while Stop or Interrupt ends the observed turn."
+        name: "The observed turn runs from UserPromptSubmit until Interrupt or an accepted Stop."
+      - key: 01a289a8-d3fa-7725-9c6f-cccaef13d687
+        name: "When a guard blocks Stop, accounting continues for the same turn with its source and previously counted requests intact."
+      - key: 01a2898c-2e26-7707-905d-abc8b3dba6dc
+        name: "The Codex plugin sends PostModelRequest to `loft yard codex hook` and the hook returns an empty native response without waiting for the worker or the page server."
       - key: 01a1787c-f803-70b1-b946-b6f644f3357a
         name: "PreToolUse and PostToolUse retain the tool name and call identifier."
       - key: 01a1c32e-6d96-73c5-93e3-8c2199ddd58c
@@ -106,3 +112,20 @@ requirements:
         name: "A Stop, Interrupt, SubagentStop or SessionEnd hook outside a git repository exits 0."
       - key: 01a182b6-62b5-70ae-a9a2-26117bfcbc6b
         name: "A PostToolUse hook for `update_plan` whose task change Yard Log refuses exits 0 with the native response unchanged."
+  - key: 01a2870a-8e00-701d-89ee-98d6f6c8b843
+    statement:
+      form: event_driven
+      when: "a Codex hook names a subagent that stops or is interrupted"
+      system: "the Codex Yard adapter"
+      shall: "limit cleanup to that subagent."
+    criteria:
+      - key: 01a2870a-8e00-701d-89ee-98d78761d0db
+        name: "A `SubagentStop`, interruption or `SessionEnd` naming a subagent leaves the parent session's worker and heartbeat running."
+      - key: 01a2870a-8e00-701d-89ee-98d825aa2884
+        name: "The main agent and sibling agents keep their task assignments, usage observations and pending decision notifications."
+      - key: 01a2870a-8e00-701d-89ee-98d9cd9bc2a4
+        name: "An ambiguous agent identity cannot end the parent session."
+      - key: 01a2870a-8e00-701d-89ee-98da85dbd1d6
+        name: "A subagent end outside a tree that uses Loft cannot stop the worker of a session that uses Loft elsewhere."
+      - key: 01a2870a-8e00-701d-89ee-98db2a1ca4ad
+        name: "An end of the main session still stops its worker without stopping the independent page server."

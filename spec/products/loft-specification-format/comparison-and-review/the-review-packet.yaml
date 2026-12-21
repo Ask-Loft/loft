@@ -89,6 +89,8 @@ requirements:
         name: "Each decision carries its key, label, title, state and outcome."
       - key: 01a154b0-f757-7647-acce-6bed8aa38a56
         name: "A term is listed where its name or one of its aliases occurs in the name or the body of an assertion."
+      - key: 01a289b2-101b-7166-b78e-acd1bbb81bdc
+        name: "A term's name and aliases are found in the singular and the plural as `LQ-010` finds an alias, except that their capitals are not read, so that the term `Entries` is listed for the text `entry`."
       - key: 01a154b0-f757-7647-acce-6bee91b57273
         name: "Decisions follow their labels, then their keys, and terms follow their names."
   - key: 01a154b0-f757-7647-acce-6bf21149e35b

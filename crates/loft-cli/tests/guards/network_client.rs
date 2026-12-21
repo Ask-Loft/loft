@@ -8,8 +8,9 @@ use std::path::Path;
 
 use software_plant::{Clock, Collector, ReleaseFeed};
 
+use crate::common::telemetry::CLOSED;
 use crate::common::telemetry::{asking, seen, sending};
-use crate::common::{CLOSED, EPOCH, Scratch};
+use crate::common::{EPOCH, Scratch};
 
 fn sources(dir: &Path, found: &mut Vec<(String, String)>) {
     for entry in fs::read_dir(dir).unwrap() {

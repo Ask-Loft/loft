@@ -126,6 +126,8 @@ a commit that changes them beside other files.
   `--format json`. Codex owns the background worker's lifetime. Test it with the focused
   `yard::codex` suites; the ignored `real_codex_hooks` contract uses Codex 0.164.0, Python 3 and
   a loopback model fixture, never a paid API. Its skill is composed beside `loft-spec` too.
+  `loft yard doctor` checks `hooks/list` on an existing local app server independently of hook
+  execution. Keep diagnosis read-only and preserve the person's trust choices.
   Its root manifest uses Codex's native fields without `$schema`: Codex 0.164.0 ignores hooks
   in schema-declared Agent Plugins manifests. The installed-plugin contract verifies activation.
 - `crates/loft-cli/yard-page/` is the Yard page, browser-native modules and CSS with no build
@@ -138,17 +140,14 @@ a commit that changes them beside other files.
   demand only, after `npx playwright install chromium`:
   `cargo nextest run -p loft-cli --run-ignored only -E 'test(/yard::page::browser::/)'`. Run it
   after a change to the page or the page server, and before a release.
-- Yard Log is kept under `.yard/<branch>/` in a tree, committed with the work unless the
-  repository ignores `.yard/`, as this one does. What belongs to the machine, not the branch,
-  lies in `~/.yard/`: the page server's `server.json`, its lock and stop request, the trees it
-  serves, each session's events, when each session was last heard, the revision each agent last
-  read, the sessions that continue others, the worktrees each session wrote Yard Log in and its
-  main agent's directory, by which an agent's work follows its working stage into another
-  worktree, the control token, in `claude/` the Claude hook's hand-offs, each session's last
-  permission mode and each agent's last answer to whether `spec/` holds a change, and in
-  connected mode the outbox, `outbox/` with `outbox/dead/`, and the flush's `flush.json` and
-  `flush.lock`. `LOFT_YARD_HOME`, an absolute directory, takes the place of `~/.yard/`;
-  a relative or empty value is ignored.
+- Commit `.yard/<branch>/` with the work unless ignored, as here. The selected Yard home
+  (`~/.yard/` unless `LOFT_YARD_HOME` names an absolute directory) holds the shared server's
+  `server.json`, server and lifecycle locks, stop requests, pause, startup records, diagnostic
+  history, served trees and control token. It also keeps events, heartbeats, read revisions,
+  continuations, each session's worktrees and main agent directory so work follows a stage to
+  another worktree. Under `claude/` it stores handoffs, permission modes and each agent's last
+  answer to whether `spec/` holds a change. In connected mode it holds the outbox, `outbox/` with
+  `outbox/dead/`, and the flush's `flush.json` and `flush.lock`.
 - `scripts/yard-dogfood.sh` runs this worktree's `loft` and plugins beside the installed ones:
   `claude` and `codex` start a session on them, and `desktop <project>` (`--undo` to reverse)
   switches one project's Claude Code sessions, Claude Desktop's included, through
@@ -350,8 +349,8 @@ The thinking behind the Software Plant is at <https://askloft.ai/vision>.
 - Publish on `main` only, as part of a release (see Releasing).
 - Preserve unrelated worktree changes.
 - Before every commit of code, run `cargo gate` and fix any failure before committing. It runs
-  what CI's `rust`, `architecture`, `page` and `plugin` jobs run on every branch or pull request,
-  in CI's order, and names each step that failed. Its steps, what to install, its options and a
+  what CI's `rust`, `architecture`, `page` and `plugin` jobs run for a pull request, in CI's order,
+  and names each step that failed. Its steps, when CI runs, what to install, its options and a
   macOS setting that speeds the suite are in `docs/contributing/quality-gate.md`.
 - For docs-only work, run only the checks relevant to the changed documents.
 - For a focused loop, `cargo gate --focused` runs only what the branch's changes reach, and

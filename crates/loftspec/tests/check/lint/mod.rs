@@ -11,6 +11,7 @@ mod interfaces;
 mod language;
 mod live;
 mod markdown;
+mod similarity;
 mod terms;
 mod withdrawn;
 

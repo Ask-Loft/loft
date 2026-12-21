@@ -5,7 +5,7 @@ context: "CI runs its checks in parallel jobs, one step for each command, and th
 state:
   kind: accepted
   selectedOption: 01a255f9-8e7c-71ff-b743-e570594ae7cb
-  outcome: "CI keeps its jobs and steps, and a guard holds the quality gate's steps equal to the commands that CI's jobs run on every branch."
+  outcome: "CI keeps its jobs and steps, and a guard holds the quality gate's steps equal to the commands that CI's jobs run for a pull request."
 drivers:
   - key: 01a255f9-8e7c-71ff-b743-e56e7ff7e891
     kind: local

@@ -17,22 +17,56 @@ pub fn post(home: &Home, port: u16, path: &str, body: &Value) -> bool {
 /// Posts `body` as [`post`] does, waiting up to `left` for the answer, and says what became of
 /// the post; one made with no control token never reached the page server.
 pub fn deliver(home: &Home, port: u16, path: &str, body: &Value, left: Duration) -> Delivery {
-    let Ok(Some(token)) = home.read(HomeFile::Token) else {
+    let Some(server) = verified(home, port, left) else {
         return Delivery::Unreached;
     };
-    let token = String::from_utf8_lossy(&token);
-    let body = body.to_string();
-    crate::machine::network::deliver_local_json(port, path, token.trim(), body.as_bytes(), left)
+    server.post(path, body.to_string().as_bytes())
 }
 
-/// The body of the page server's answer to `body`, where it accepted it.
-fn reply(home: &Home, port: u16, path: &str, body: &Value) -> Option<Vec<u8>> {
-    let Ok(Some(token)) = home.read(HomeFile::Token) else {
+use crate::machine::yard_connection::LocalServer;
+pub use crate::machine::yard_connection::ProbeFailure;
+
+fn verified(home: &Home, port: u16, left: Duration) -> Option<LocalServer> {
+    let running = super::running(home).ok()??;
+    if running.port != port {
         return None;
-    };
-    let token = String::from_utf8_lossy(&token);
-    let body = body.to_string();
-    crate::machine::network::post_local_json(port, path, token.trim(), body.as_bytes())
+    }
+    probe(home, &running, left).ok()
+}
+
+pub fn probe(
+    home: &Home,
+    running: &super::Running,
+    left: Duration,
+) -> Result<LocalServer, ProbeFailure> {
+    let token = home
+        .read(HomeFile::Token)
+        .ok()
+        .flatten()
+        .ok_or(ProbeFailure::Unknown)?;
+    let connection = LocalServer::verify(
+        running.port,
+        &running.version,
+        running.instance.as_deref().ok_or(ProbeFailure::Unknown)?,
+        std::str::from_utf8(&token)
+            .map_err(|_| ProbeFailure::Unknown)?
+            .trim(),
+        left,
+    )?;
+    (super::running(home).ok().flatten().as_ref() == Some(running))
+        .then_some(connection)
+        .ok_or(ProbeFailure::Unknown)
+}
+
+pub fn healthy(home: &Home, server: &super::Running, left: Duration) -> bool {
+    probe(home, server, left).is_ok()
+}
+
+pub fn reply(home: &Home, port: u16, path: &str, body: &Value) -> Option<Vec<u8>> {
+    match deliver(home, port, path, body, Duration::from_secs(1)) {
+        Delivery::Answered(200, bytes) => Some(bytes),
+        _ => None,
+    }
 }
 
 /// Posts `body`, one event or a batch of them, to the page server `~/.yard/server.json` names

@@ -21,11 +21,12 @@ featureGroups:
   - key: 01a255f9-8e83-77b7-a700-00579a912db5
     slug: quality-gate
     name: "Quality gate"
-    body: "The command that runs, before a commit, the checks that CI runs on every branch: all of them, or only the tests that a branch's changes can affect."
+    body: "The command that runs, before a commit, the checks that CI runs for a pull request, all of them or only the tests that a branch's changes can affect, and the changes for which CI runs."
     features:
       - 01a255f9-8e83-77b7-a700-005827635379
       - 01a255f9-8e83-77b7-a700-006f868940ac
       - 01a255f9-8e83-77b7-a700-007b6be3e988
+      - 01a28992-a250-72db-9cf2-e11198383362
   - key: 01a25685-e526-7457-aa06-e76e25544610
     slug: fixture-cache
     name: "Fixture cache"

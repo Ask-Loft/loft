@@ -1,7 +1,8 @@
 // The Claude adapter's normalized identity and coverage. Protocol one receives its original
 // arguments and events; protocol two also receives this explicit report of native integration;
 // protocol three also hears that the adapter classifies what each tool call consults; protocol
-// four's `loft yard serve` takes `--listen` and `--join`; protocol five brings `loft yard flush`.
+// four's `loft yard serve` takes `--listen` and `--join`; protocol five starts the page server
+// independently; protocol six brings `loft yard flush`.
 
 export const HOST = 'claude-code'
 
@@ -10,9 +11,11 @@ export const CONSULTS = 3
 
 /** The yard protocol from which `loft yard serve` takes `--listen` and `--join`, which an earlier one refuses. */
 export const LISTENS = 4
+/** The first protocol with an independent server and verified adapter posts. */
+export const INDEPENDENT = 5
 
 /** The yard protocol from which `loft yard flush` exists, which the mod runs in the background. */
-export const FLUSHES = 5
+export const FLUSHES = 6
 
 export function descriptor(version: string, protocol: number) {
   return {

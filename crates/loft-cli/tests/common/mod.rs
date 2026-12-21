@@ -365,6 +365,13 @@ impl Scratch {
 
 impl Drop for Scratch {
     fn drop(&mut self) {
+        let home = self.beside(".home").join(".yard");
+        if home.join("lifecycle.lock").exists()
+            && loft_ports::lock::is_held(&home.join("server.lock")).unwrap_or(false)
+            && self.0.exists()
+        {
+            let _ = self.loft(&["yard", "stop"]);
+        }
         let _ = fs::remove_dir_all(&self.0);
         let _ = fs::remove_dir_all(self.plant());
         let _ = fs::remove_dir_all(self.beside(".home"));
@@ -373,12 +380,14 @@ impl Drop for Scratch {
 
 /// The variables that would let a test run reach the user's own settings, or tell `loft` that
 /// an agent or CI started it.
-const OUTSIDE: [&str; 33] = [
+const OUTSIDE: [&str; 35] = [
     "BROWSER",
     "LOFT_YARD_HOME",
     "LOFT_YARD_SERVER_ENDPOINT",
     "LOFT_YARD_SERVER_TOKEN",
     "LOFT_YARD_SERVER_TIMEOUT",
+    "CODEX_HOME",
+    "CLAUDE_CONFIG_DIR",
     "LOFT_REMOTE_ENDPOINT",
     "LOFT_REMOTE_TOKEN",
     "LOFT_REMOTE_TIMEOUT",
@@ -423,22 +432,8 @@ pub fn isolate(command: &mut Command, home: &Path) {
         .env("HOME", home)
         .env("USERPROFILE", home)
         .env("APPDATA", home.join("AppData/Roaming"));
-    offline(command);
+    telemetry::offline(command);
 }
-
-/// Switches telemetry and the update check off for `command` and points both services at a
-/// closed port on the loopback interface, as `.cargo/config.toml` does for every process Cargo
-/// starts. A test that clears the environment calls it again, since clearing removes them too.
-pub fn offline(command: &mut Command) -> &mut Command {
-    command
-        .env("LOFT_TELEMETRY", "off")
-        .env("LOFT_UPDATE_CHECK", "off")
-        .env("LOFT_TELEMETRY_ENDPOINT", CLOSED)
-        .env("LOFT_UPDATE_ENDPOINT", CLOSED)
-}
-
-/// An address on the loopback interface where nothing listens.
-pub const CLOSED: &str = "http://127.0.0.1:9";
 
 /// The directory where `loft` keeps its settings for a user whose home is `home`, on the
 /// platform the tests run on.

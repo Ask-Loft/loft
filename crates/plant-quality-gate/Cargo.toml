@@ -1,6 +1,6 @@
 [package]
 name = "plant-quality-gate"
-version = "3.0.0-alpha.1"
+version = "3.0.0-alpha.2"
 description = "The quality gate of the Software Plant: runs this repository's checks as CI runs them, in full or focused on a branch's changes"
 edition.workspace = true
 rust-version.workspace = true

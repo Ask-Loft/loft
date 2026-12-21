@@ -3,8 +3,6 @@
 //! remains: the git repository, Loft's merge driver, the `loft` the hosts' hooks run and the
 //! Claude Code plugin. It asks git and writes nothing.
 
-use std::env;
-use std::ffi::{OsStr, OsString};
 use std::path::Path;
 
 use loftspec_store::StoreError;
@@ -111,12 +109,9 @@ fn merge_driver_entry(git: &GitCommand, root: &Path) -> Entry {
     }
 }
 
-/// The `loft` the hooks run: the first on the search path without the package runners'
-/// directories, asked through git as git asks a merge driver's launcher.
 fn hooks_loft(root: &Path) -> Entry {
-    let path = hooks_path(&env::var_os("PATH").unwrap_or_default());
     let own = format!("loft {VERSION}");
-    let found = match GitCommand::on_search_path(path).launcher_version(root, "loft") {
+    let found = match crate::machine::launcher::inspect(root).1 {
         Ok(Some(version)) if version == own => return Entry::ok("hooks-loft"),
         Ok(Some(version)) => format!("starts {version}"),
         Ok(None) => "has no loft".to_owned(),
@@ -135,13 +130,6 @@ fn hooks_loft(root: &Path) -> Entry {
              {VERSION}`{runner}; Codex's hooks run `loft` from the search path alone"
         ),
     )
-}
-
-/// `path` without any `node_modules/.bin` directory, where a package runner puts the project's
-/// own `loft` and a host started outside the runner does not find it.
-fn hooks_path(path: &OsStr) -> OsString {
-    let kept = env::split_paths(path).filter(|dir| !dir.ends_with("node_modules/.bin"));
-    env::join_paths(kept).unwrap_or_default()
 }
 
 /// The command that runs the project's own `loft`, by the lockfile of its package manager.
@@ -186,27 +174,5 @@ pub fn json(entries: &[Entry]) -> Value {
 pub fn print(entries: &[Entry]) {
     for step in entries.iter().filter_map(|entry| entry.step.as_ref()) {
         outln!("next: {step}");
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn the_hooks_search_path_leaves_out_every_node_modules_bin() {
-        let path = env::join_paths([
-            "/project/node_modules/.bin",
-            "/usr/local/bin",
-            "/other/node_modules/.bin/",
-            "/opt/.bin",
-            "/usr/bin",
-        ])
-        .unwrap();
-        let kept: Vec<_> = env::split_paths(&hooks_path(&path)).collect();
-        assert_eq!(
-            kept,
-            ["/usr/local/bin", "/opt/.bin", "/usr/bin"].map(std::path::PathBuf::from)
-        );
     }
 }

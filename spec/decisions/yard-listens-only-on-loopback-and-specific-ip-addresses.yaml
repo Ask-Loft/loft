@@ -1,0 +1,43 @@
+key: 01a286f5-dddc-7592-a3bb-7df7b063f6e6
+slug: yard-listens-only-on-loopback-and-specific-ip-addresses
+title: "Yard listens only on loopback and specific IP addresses"
+context: "A person may open Yard from a phone on a trusted network. A wildcard also exposes it to other networks the machine joins while the independent server runs. Anyone who reaches the page can read the trees it serves and answer for the person."
+state:
+  kind: accepted
+  selectedOption: 01a286f5-dddc-7592-a3bb-7df99344e7c5
+  outcome: "The server always listens on loopback. A person can add specific IP addresses through `--listen` or the Claude Code plugin's `yardListen`. A session naming none joins the existing server. Recovery reuses the last specific addresses. A wildcard prevents startup even when supplied by an earlier release's saved settings. Running `loft yard serve` without `--join` or `--listen` selects loopback alone."
+drivers:
+  - key: 01a286f5-dddc-7592-a3bb-7df8a7afde5e
+    kind: local
+    label: "Network access"
+    statement: "The person chooses which addresses can serve the page after the last agent leaves."
+options:
+  - key: 01a286f5-dddc-7592-a3bb-7df99344e7c5
+    title: "Specific addresses"
+    description: "Reject wildcards and let the person name individual IP addresses."
+  - key: 01a286f5-dddc-7592-a3bb-7dfa8ad677dd
+    title: "Allow wildcard addresses"
+    description: "Allow one listener to serve all present and future addresses."
+assessments:
+  - option: 01a286f5-dddc-7592-a3bb-7df99344e7c5
+    driver: 01a286f5-dddc-7592-a3bb-7df8a7afde5e
+    rating: supports
+    rationale: "Joining another network does not automatically add a listener at its new address."
+  - option: 01a286f5-dddc-7592-a3bb-7dfa8ad677dd
+    driver: 01a286f5-dddc-7592-a3bb-7df8a7afde5e
+    rating: conflicts
+    rationale: "The machine can gain an address on a network the person did not intend to serve."
+consequences:
+  - key: 01a286f5-dddc-7592-a3bb-7dfbf78304ef
+    kind: cost
+    statement: "People who previously used a wildcard need to select specific addresses or return to loopback."
+  - key: 01a286f5-dddc-7592-a3bb-7dfc965f78b3
+    kind: risk
+    statement: "A named address can remain reachable after all sessions end, including when a machine reuses the same address on a different network."
+subjects:
+  - role: affected
+    node: 01a16469-559e-73c4-85f2-71a8fdbbeaf7
+  - role: outcome
+    node: 01a1646f-546d-7042-befd-ea8ce9a4adcc
+  - role: outcome
+    node: 01a1646f-546d-7042-befd-eb813857071e
