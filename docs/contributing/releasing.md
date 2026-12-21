@@ -10,7 +10,7 @@ A release happens only with the maintainer's approval, and in this order:
    builds only the host platform, so a change that breaks a cross-build, such as a dependency
    with C code, shows here first.
 1. On a branch from `develop`, set the new version in every crate's `Cargo.toml`, in the workspace
-   dependencies, in both plugin manifests and in `PLUGIN_VERSION` of the Claude Code plugin's
+   dependencies, in every plugin manifest under `plugins/` and in `PLUGIN_VERSION` of the Claude Code plugin's
    `hooks/adapter/index.tsx` (`tests/project/plugins/mod.rs` fails until they agree), and run
    `scripts/changelog.sh X.Y.Z`, which writes the version's dated entry in `CHANGELOG.md` from the
    change files under `changes/`, above the entries of that version's prereleases, which stay as

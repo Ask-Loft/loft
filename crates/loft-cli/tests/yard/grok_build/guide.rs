@@ -1,26 +1,38 @@
-//! The guide's way for a Terminal UI agent to read Yard Log at its start, run as the agent runs
+//! The guide's section on Grok Build: what it says of installing, trusting and removing each
+//! client's plugin, and its way for a Terminal UI agent to read Yard Log at its start, run as the agent runs
 //! it: the first command, whose JSON the agent reads, and the second only where the first says
 //! that the tree uses Loft. Each runs in a shell that names the session, or names none.
 
 use std::fs;
 use std::os::unix::fs::PermissionsExt as _;
 use std::path::PathBuf;
-use std::process::{Command, Output, Stdio};
+use std::process::{Output, Stdio};
 
 use serde_json::{Value, json};
 
-use super::{TERMINAL, kept, open, readers, reply, stopped, terminal};
+use super::{
+    TERMINAL, TERMINAL_VERSION, WINDOW_VERSION, agent_shell, kept, open, readers, reply, shell,
+    stopped, terminal,
+};
+use crate::common::skill::disclosure::single_spaced;
 use crate::common::yard::{ASK, Yard, document};
 use crate::common::{stderr, stdout, workspace};
 
 /// The `loft` under test.
 const LOFT: &str = env!("CARGO_BIN_EXE_loft");
 
+/// The shell blocks of `markdown`, in order.
+pub(super) fn shell_blocks(markdown: &str) -> Vec<&str> {
+    let blocks = markdown.split("```sh\n").skip(1);
+    blocks
+        .map(|block| block.split("```").next().unwrap())
+        .collect()
+}
+
 /// The guide's two commands, in their order: what asks whether the tree uses Loft, and the read.
-fn documented() -> [String; 2] {
+pub(super) fn documented() -> [String; 2] {
     let guide = fs::read_to_string(workspace().join("docs/yard.md")).unwrap();
-    let blocks = guide.split("```sh\n").skip(1);
-    let blocks = blocks.map(|block| block.split("```").next().unwrap());
+    let blocks = shell_blocks(&guide).into_iter();
     let found = blocks.filter(|block| block.contains("GROK_SESSION_ID"));
     let found: Vec<String> = found.map(str::to_owned).collect();
     let [asks, reads] = <[String; 2]>::try_from(found).expect("the guide's two commands");
@@ -29,38 +41,8 @@ fn documented() -> [String; 2] {
     [asks, reads]
 }
 
-/// A shell that runs `line`, whose `GROK_SESSION_ID` is `session`, or is unset, with the program
-/// `loft` for its `loft`.
-fn terminal_shell(yard: &Yard, loft: &str, line: &str, session: Option<&str>) -> Command {
-    let line = line.replace("loft yard", &format!("'{loft}' yard"));
-    // What the shell's `loft` inherits is what any other run is given, the simulated git first.
-    let usual = yard.scratch.command(Some(&yard.git), &yard.clock);
-    let mut command = Command::new("sh");
-    for (name, value) in usual.get_envs() {
-        match value {
-            Some(value) if name == "PATH" => {
-                let path = [PathBuf::from(value), "/usr/bin".into(), "/bin".into()];
-                command.env(name, std::env::join_paths(path).unwrap())
-            }
-            Some(value) => command.env(name, value),
-            None => command.env_remove(name),
-        };
-    }
-    command.env_remove("GROK_SESSION_ID");
-    if let Some(session) = session {
-        command.env("GROK_SESSION_ID", session);
-    }
-    command.current_dir(&yard.scratch.0).args(["-c", &line]);
-    command
-}
-
-/// Runs `line` in a [`terminal_shell`].
-fn shell(yard: &Yard, loft: &str, line: &str, session: Option<&str>) -> Output {
-    terminal_shell(yard, loft, line, session).output().unwrap()
-}
-
 /// Whether the agent that ran the guide's first command goes on to its second.
-fn goes_on(asked: &Output) -> bool {
+pub(super) fn goes_on(asked: &Output) -> bool {
     let report = serde_json::from_slice::<Value>(&asked.stdout).unwrap_or_default();
     asked.status.success() && report["workingTree"]["usesLoft"] == json!(true)
 }
@@ -111,7 +93,7 @@ fn two_terminal_ui_sessions_in_one_directory_each_read_as_the_session_their_shel
     // Each command of the one runs beside the same command of the other.
     let beside = |line: &str| {
         let both = ["first", "second"].map(|session| {
-            let mut shell = terminal_shell(&yard, LOFT, line, Some(session));
+            let mut shell = agent_shell(&yard, LOFT, line, Some(session));
             shell.stdout(Stdio::piped()).stderr(Stdio::piped());
             shell.spawn().unwrap()
         });
@@ -236,4 +218,67 @@ fn an_agent_whose_shell_names_no_session_reads_as_no_one() {
     assert_eq!(output.status.code(), Some(2));
     assert!(stderr(&output).contains("--session"), "{}", stderr(&output));
     assert_eq!(kept(&yard), before);
+}
+
+/// The guide's section on Grok Build, each run of white space one space.
+fn section() -> String {
+    let guide = fs::read_to_string(workspace().join("docs/yard.md")).unwrap();
+    let section = guide.split("### Grok Build\n").nth(1).unwrap();
+    let section = section.split("\n## ").next().unwrap();
+    single_spaced(section)
+}
+
+/// Asserts that the guide says each of `phrases`.
+fn says(phrases: &[&str]) {
+    let guide = section();
+    for phrase in phrases {
+        assert!(guide.contains(phrase), "the guide omits: {phrase}");
+    }
+}
+
+#[test]
+fn the_guide_gives_each_client_s_install_path_its_trust_its_duplicates_and_its_check() {
+    says(&[
+        // The prerequisites.
+        "Have `loft` on the search path the client gives its hooks",
+        "at the version `loft --version` prints",
+        // Where each client finds its plugin.
+        "cp -R loft/plugins/grok-build/loft ~/.cursor/plugins/local/loft-grok-build",
+        "grok plugin install ./loft/plugins/grok-build-tui/loft --trust",
+        "The client passes over a link to a folder elsewhere",
+        // Trust.
+        "asks whether you trust the folder, and runs none of your plugins' hooks until you do",
+        "Loft neither installs them nor answers a trust question",
+        // The Claude Code plugin, which both clients load, and hooks set up by hand.
+        "disabled = [\"loft\"]",
+        "**Include Third-Party Plugins, Skills, and Other Configs**",
+        "grep -rls 'loft yard'",
+        // Whether it works.
+        "`grok inspect` lists",
+        "Yard caller: --host grok-build",
+    ]);
+}
+
+#[test]
+fn the_guide_says_how_to_turn_off_and_remove_one_client_s_plugin_and_what_that_leaves_alone() {
+    says(&[
+        "grok plugin disable loft-grok-build-tui",
+        "grok plugin uninstall loft-grok-build-tui --confirm",
+        "rm -r ~/.cursor/plugins/local/loft-grok-build",
+        "Neither touches the other client's plugin, Claude Code's, your other settings or any Yard Log",
+        "`grok plugin update` leaves the installed copy as it was",
+    ]);
+}
+
+#[test]
+fn the_guide_names_the_versions_tried_the_hooks_limits_and_what_is_unverified() {
+    says(&[TERMINAL_VERSION, WINDOW_VERSION]);
+    says(&[
+        "Not verified:",
+        "that a live Agents Window delivers the hooks",
+        "`StopFailure` and `PostToolUseFailure`",
+        "Windows and Linux",
+        "Cloud agents aren't supported",
+        "both clients let the call go on by default",
+    ]);
 }

@@ -255,11 +255,104 @@ The Codex adapter differs from Claude Code's:
 
 ### Grok Build
 
-`loft yard hook --provider grok-build` answers the hooks of Grok Build's two local clients. It reads
-one hook object from standard input, or from the file `--input` names, and prints the client's own
-reply; `--format json` gives the same reply as `hookOutput`. No plugin installs the hook yet: run it
-for the events below and no others, since it answers any other event with `{}`. Cloud agents aren't
-supported.
+Grok Build has two local clients, the Agents Window and the Terminal UI, and each has a plugin of its
+own. Install either or both: neither needs the other, and neither puts a hook in a file the other
+client reads. Each brings the `loft-spec` and `yard` skills and runs the `loft` you have installed.
+`loft init` and `loft skill install` leave Grok Build alone: Loft neither installs them nor answers a
+trust question for you. Cloud agents aren't supported.
+
+#### Install
+
+Have `loft` on the search path the client gives its hooks. An application opened from the Dock can
+have a shorter one than your terminal. Then get the plugins from a checkout of this repository, beside
+you as `loft/`, at the version `loft --version` prints.
+
+- **Agents Window.** Copy the plugin into the client's folder for local plugins, then restart the
+  client or run **Developer: Reload Window**:
+
+  ```sh
+  mkdir -p ~/.cursor/plugins/local
+  cp -R loft/plugins/grok-build/loft ~/.cursor/plugins/local/loft-grok-build
+  ```
+
+  The client passes over a link to a folder elsewhere, so make it a copy. A local plugin is loaded
+  without a further question, so read its `hooks/hooks.json` first. On an Enterprise plan an
+  administrator must allow local plugin imports.
+- **Terminal UI.** Install the plugin; `--trust` is your consent to its hooks, and without it nothing
+  is installed:
+
+  ```sh
+  grok plugin install ./loft/plugins/grok-build-tui/loft --trust
+  ```
+
+  The client also asks whether you trust the folder, and runs none of your plugins' hooks until you
+  do. A headless run, `grok -p`, runs them without asking.
+
+#### Keep one set of hooks for each client
+
+Both clients also load the plugins you installed for Claude Code. If Loft's is among them, its hooks
+run beside these for the same session. Leave it out of each client you
+installed a plugin for; Claude Code keeps it:
+
+- **Agents Window.** In Settings → Agents → Third-Party Imports, turn off **Include Third-Party
+  Plugins, Skills, and Other Configs**. The switch covers every other tool's plugins, skills and hooks,
+  not Loft's alone.
+- **Terminal UI.** Add Claude Code's plugin, by its name `loft`, to the disabled ones in
+  `~/.grok/config.toml`. `grok plugin disable loft` can't, since Grok Build didn't install it:
+
+  ```toml
+  [plugins]
+  disabled = ["loft"]
+  ```
+
+If you set up the hook by hand before, remove it. This names the files that still run it, in your home
+and in the project you're in:
+
+```sh
+grep -rls 'loft yard' ~/.cursor/hooks.json ~/.grok/config.toml ~/.grok/hooks \
+  .cursor/hooks.json .grok/hooks
+```
+
+#### Check that it works
+
+- **Agents Window.** The plugin and its hooks are listed in Customize. Start a new conversation in a
+  project that uses Loft and ask the agent for its Yard caller: it answers from a line that starts
+  `Yard caller: --host grok-build`. A conversation that began before the plugin was installed has none.
+- **Terminal UI.** `grok inspect` lists `loft-grok-build-tui` as enabled and, under its hooks, no plugin
+  but that one for Loft. The session shows on the Yard page once you send a prompt.
+
+`loft yard doctor` doesn't check either plugin yet.
+
+#### Turn off, update and remove
+
+- **Agents Window.** Remove the plugin's folder and reload the window. To turn the hooks off for a while,
+  move the folder out of `local/` instead.
+
+  ```sh
+  rm -r ~/.cursor/plugins/local/loft-grok-build
+  ```
+
+- **Terminal UI.** Turn the plugin off, with `grok plugin enable` to turn it on again, or uninstall it:
+
+  ```sh
+  grok plugin disable loft-grok-build-tui
+  grok plugin uninstall loft-grok-build-tui --confirm
+  ```
+
+  Its name can stay in the `enabled` list of `~/.grok/config.toml`, where it does nothing. Take `loft`
+  off the `disabled` list if you want Claude Code's plugin there again.
+
+Neither touches the other client's plugin, Claude Code's, your other settings or any Yard Log. Start a
+new session afterwards: whether one already open lets go of its hooks wasn't tried.
+
+To update, remove the plugin and install it again from the new version: in the Terminal UI,
+`grok plugin update` leaves the installed copy as it was.
+
+#### What the hooks do
+
+Each plugin runs `loft yard hook --provider grok-build` for the events below and no others. It reads one
+hook object from standard input, or from the file `--input` names, and prints the client's own reply;
+`--format json` gives the same reply as `hookOutput`.
 
 | | Agents Window | Terminal UI |
 | --- | --- | --- |
@@ -278,7 +371,7 @@ supported.
   without saying whose it is, loses its guards until a start says it's the main agent's. If the hook
   can't record that, it exits 1, and later calls can still be judged as the main agent's. A damaged
   state file is repaired as the conversation starts, and the events in it that can still be read are
-  kept. Tests cover the documented hook format; delivery in a live Agents Window is unverified.
+  kept.
 - **Terminal UI.** It ignores what a session start hook prints, so the hook checks the session and
   answers `{}`. The agent reads Yard Log itself, from its shell, as `--host grok-build-tui`. It
   first asks whether the working tree uses Loft:
@@ -311,8 +404,9 @@ don't apply, nor do those of a plan mode, which neither client reports.
 A refusal holds only where the client runs the hook and acts on its reply:
 
 - If the hook crashes, runs out of time or exits 1, both clients let the call go on by default. The
-  Terminal UI gives a permission hook 5 seconds by default. Set `failClosed` on the tool call hook to
-  block the call instead.
+  Terminal UI gives a permission hook 5 seconds by default. Set `failClosed` on the tool call hook, in the
+  installed copy of the plugin, to block the call instead. Until `loft` runs again it then blocks every
+  tool call.
 - The Agents Window blocks a call whose reply is malformed. That's why the hook always answers its
   `preToolUse` with `allow` or `deny`. An `allow` skips none of the client's own approvals.
 - The Terminal UI lets a call go on when the reply is broken JSON, such as one cut short; `failClosed`
@@ -327,9 +421,17 @@ A refusal holds only where the client runs the hook and acts on its reply:
 - Saving or posting activity can fail without lifting a refusal: the hook waits at most two seconds
   for both. An event it can't save by then is lost, and one it can't post waits for the next hook.
 
-Tests run a real Terminal UI 2.0.25 that keeps a denied command from running. Its timeout, broken
-JSON and plain text were checked by hand with the same version. No test runs a live Agents Window:
-its part follows the hook documentation and the code of version 3.35.11.
+**What was tried.**
+
+| | Agents Window 3.35.11 | Terminal UI 2.0.25 |
+| --- | --- | --- |
+| Tests of the real client, on macOS | Its own loader takes the plugin's skills and hooks from a home of their own, passes over a link, and leaves Claude Code's plugin out once the setting is off; the application itself isn't started | The client installs, trusts, turns off and removes the plugin, runs each hook once and keeps a denied command from running |
+| Tried by hand | Nothing | A hook that times out, prints broken JSON or prints plain text |
+
+Not verified: that a live Agents Window delivers the hooks, shows its agent the context and keeps a
+refused call from running, which follows its documentation and the code of that version; delivery of
+`StopFailure` and `PostToolUseFailure` by a live Terminal UI; and either plugin on Windows and Linux. Other
+versions of either client may differ.
 
 **Activity.** The page shows the session's turns and tool calls. Grok Build reports no token usage to
 the hook, and its own question dialogs, plans and to-do lists aren't mirrored. Events that the page

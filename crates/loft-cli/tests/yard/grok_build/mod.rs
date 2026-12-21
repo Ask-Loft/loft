@@ -13,6 +13,8 @@ mod guide;
 mod identity;
 mod native;
 mod privacy;
+#[cfg(unix)]
+mod skill;
 mod startup;
 mod tools;
 mod wire;
@@ -22,6 +24,8 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::io::Write as _;
 use std::path::PathBuf;
+#[cfg(unix)]
+use std::process::Command;
 use std::process::{Output, Stdio};
 
 use loft_ports::lock;
@@ -37,6 +41,12 @@ const HOOK: [&str; 3] = ["hook", "--provider", "grok-build"];
 /// The Yard hosts of the Agents Window and of the Terminal UI.
 const WINDOW: &str = "grok-build";
 const TERMINAL: &str = "grok-build-tui";
+
+/// The versions of the Terminal UI and of the Agents Window the contracts were last read against.
+#[cfg(unix)]
+const TERMINAL_VERSION: &str = "2.0.25";
+#[cfg(unix)]
+const WINDOW_VERSION: &str = "3.35.11";
 
 /// What no reply, diagnostic or record may hold.
 const SECRET: &str = "SECRET";
@@ -114,6 +124,38 @@ fn piped(yard: &Yard, input: &[u8], extra: &[&str]) -> Output {
         .unwrap();
     child.stdin.take().unwrap().write_all(input).unwrap();
     child.wait_with_output().unwrap()
+}
+
+/// A client's shell that runs `line`, whose `GROK_SESSION_ID` is `session`, or is unset, with the
+/// program `loft` for its `loft`.
+#[cfg(unix)]
+fn agent_shell(yard: &Yard, loft: &str, line: &str, session: Option<&str>) -> Command {
+    let line = line.replace("loft yard", &format!("'{loft}' yard"));
+    // What the shell's `loft` inherits is what any other run is given, the simulated git first.
+    let usual = yard.scratch.command(Some(&yard.git), &yard.clock);
+    let mut command = Command::new("sh");
+    for (name, value) in usual.get_envs() {
+        match value {
+            Some(value) if name == "PATH" => {
+                let path = [PathBuf::from(value), "/usr/bin".into(), "/bin".into()];
+                command.env(name, std::env::join_paths(path).unwrap())
+            }
+            Some(value) => command.env(name, value),
+            None => command.env_remove(name),
+        };
+    }
+    command.env_remove("GROK_SESSION_ID");
+    if let Some(session) = session {
+        command.env("GROK_SESSION_ID", session);
+    }
+    command.current_dir(&yard.scratch.0).args(["-c", &line]);
+    command
+}
+
+/// Runs `line` in an [`agent_shell`].
+#[cfg(unix)]
+fn shell(yard: &Yard, loft: &str, line: &str, session: Option<&str>) -> Output {
+    agent_shell(yard, loft, line, session).output().unwrap()
 }
 
 /// The native reply to `hook`, from its document, held to its schema.

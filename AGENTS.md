@@ -126,10 +126,8 @@ a commit that changes them beside other files.
   `--format json`. Codex owns the background worker's lifetime. Test it with the focused
   `yard::codex` suites; the ignored `real_codex_hooks` contract uses Codex 0.164.0, Python 3 and
   a loopback model fixture, never a paid API. Its skill is composed beside `loft-spec` too.
-  `loft yard doctor` checks `hooks/list` on an existing local app server independently of hook
-  execution. Keep diagnosis read-only and preserve the person's trust choices.
-  Its root manifest uses Codex's native fields without `$schema`: Codex 0.164.0 ignores hooks
-  in schema-declared Agent Plugins manifests. The installed-plugin contract verifies activation.
+- `plugins/grok-build/loft/` and `plugins/grok-build-tui/loft/` are Grok Build's plugins, one for each
+  local client. Read `docs/contributing/plugins.md` before you change a Grok Build or Codex plugin.
 - `crates/loft-cli/yard-page/` is the Yard page, browser-native modules and CSS with no build
   step, which `loft yard serve` embeds and serves; each file is also listed in `ASSETS` in
   `crates/loft-cli/src/yard/serve/assets.rs`. Mermaid is vendored there as
