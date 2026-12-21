@@ -174,6 +174,30 @@ fn a_parent_whose_yard_log_is_closed_is_refused() {
 }
 
 #[test]
+fn a_parent_whose_yard_log_the_merge_closed_is_refused_and_opens_no_wave_yard_log() {
+    let (mut yard, parent) = nested();
+    let parent_root = format!(".yard/{PRODUCT}/yardlog.yaml");
+    let recorded = fs::read_to_string(parent.0.join(&parent_root)).unwrap();
+    assert!(recorded.contains("base: \"develop\"\n"), "{recorded}");
+    assert!(!recorded.contains("closed:"), "{recorded}");
+    yard.git = yard.git.clone().holding("develop", &parent_root, "2222222");
+    let before = snapshot(&yard.scratch.0);
+    let (code, written) = write(&yard, BUILD, &["--parent", PARENT]);
+    assert_eq!(code, Some(1), "{written}");
+    let (kind, message) = refusal(&written);
+    assert_eq!(kind, "parent");
+    assert!(
+        message.contains("closed by the merge") && message.contains(PRODUCT),
+        "{message}"
+    );
+    assert!(snapshot(&yard.scratch.0) == before, "a file changed");
+    assert!(
+        !yard.folder(WAVE).exists(),
+        "the wave's Yard Log was opened"
+    );
+}
+
+#[test]
 fn parent_and_base_are_not_given_together() {
     let (yard, _parent) = nested();
     let output = yard.run_with(

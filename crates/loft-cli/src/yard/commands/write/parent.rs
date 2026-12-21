@@ -17,8 +17,9 @@ const KIND: &str = "parent";
 
 /// The parent the write records as it opens Yard Log, where `--parent` names one, by `current`,
 /// Yard Log as the branch's lock finds it. Refuses a `--parent` given to an open Yard Log, or
-/// naming a branch whose Yard Log is not found, cannot be read, is newer, closed or holds no such
-/// stage, and a write that adds the parent's stage that opened the wave.
+/// naming a branch whose Yard Log is not found, cannot be read, is newer, closed (by its agent or
+/// by the merge) or holds no such stage, and a write that adds the parent's stage that opened the
+/// wave.
 pub(super) fn settle(
     branch: &Branch,
     named: Option<&ParentArg>,
@@ -85,6 +86,21 @@ fn parent_of(branch: &Branch, named: &ParentArg) -> Result<Parent, String> {
     };
     if parent.closed.is_some() {
         return Err(format!("Yard Log of `{}` is closed", named.branch));
+    }
+    match branch.merged_into(&named.branch, &parent.base) {
+        Ok(false) => {}
+        Ok(true) => {
+            return Err(format!(
+                "Yard Log of `{}` is closed by the merge: its base branch `{}` holds it",
+                named.branch, parent.base
+            ));
+        }
+        Err(error) => {
+            return Err(format!(
+                "Yard Log of `{}` cannot be read: {error}",
+                named.branch
+            ));
+        }
     }
     let stage = parent
         .stages

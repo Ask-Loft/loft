@@ -35226,6 +35226,12 @@ links:
       - file: "crates/loft-cli/tests/yard/agents/nested.rs"
         name: "a_parent_naming_the_write_s_own_branch_is_refused_without_waiting_on_its_own_lock"
         body: e8cc3d5b7de3708b113dde607300ba1b620fac0f3f466c79257135e2d846a588
+  - node: 01a2987b-137f-7492-8317-9455bf54edab
+    reviewed: be739238e7f6b341940790a448d2237cbf5c008c7c23150b62276904d04c2952
+    tests:
+      - file: "crates/loft-cli/tests/yard/agents/nested.rs"
+        name: "a_parent_whose_yard_log_the_merge_closed_is_refused_and_opens_no_wave_yard_log"
+        body: d2094dbb4729fdaab879eddc4d92473c6510e9d4826d54649e94f64c461023c1
   - node: 01a289dc-c3f5-7356-a7da-e4e175abba5b
     reviewed: 8d2db9d96c3166ab3999acc5559059991e977a45726e5c45b5048782666311c2
     tests:

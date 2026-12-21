@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 use yardlog::codec::ROOT;
 use yardlog::{Actor, Time, YardLog};
 use yardlog_store::git::YardGit;
-use yardlog_store::{Held, Place, YardStore, YardStoreError};
+use yardlog_store::{Held, Place, YARD, YardStore, YardStoreError};
 
 use super::args::Beyond;
 use super::failure::{self, Failure};
@@ -69,12 +69,17 @@ impl Branch {
     /// Whether the tip of the base branch `log`'s root records holds Yard Log's root, so that
     /// the merge closed it.
     pub fn closed_by_merge(&self, log: &YardLog) -> Result<bool, Failure> {
-        let base = &log.root.base;
-        if self.store.branch() == base {
+        Ok(self.merged_into(self.store.branch(), &log.root.base)?)
+    }
+
+    /// Whether the tip of `base` holds the root of `branch`'s Yard Log, so that the merge
+    /// closed it.
+    pub fn merged_into(&self, branch: &str, base: &str) -> Result<bool, YardStoreError> {
+        if branch == base {
             return Ok(false);
         }
-        let root = format!("{}/{ROOT}", self.store.folder_rel());
-        Ok(self.git.holds(self.tree(), base, &root)?)
+        let root = format!("{YARD}/{branch}/{ROOT}");
+        self.git.holds(self.tree(), base, &root)
     }
 
     /// Whether Yard Log as it is held is open, and closed by its merge all the same.
