@@ -7,7 +7,7 @@ use std::fs;
 use serde_json::{Value, json};
 
 use super::native::{BOTH, Client, INTERRUPTED, Tool, merged};
-use super::{SECRET, kept, open, queued, reply, root, state, told};
+use super::{SECRET, kept, open, queued, reply, root, state, told, turns};
 use crate::common::served::Served;
 use crate::common::yard::events::posted_log;
 use crate::common::yard::{ASK, Yard};
@@ -233,16 +233,8 @@ fn a_stop_that_comes_late_or_twice_leaves_the_turn_under_way_alone() {
                 client.stop(&yard, "s2", "turn-three"),
             ],
         );
-        let events = queued(&yard, client.host(), "s2");
-        let turns: Vec<String> = events
-            .iter()
-            .map(|event| {
-                let part = |field: &str| event[field].as_str().unwrap().to_owned();
-                format!("{} {}", part("kind"), part("turn"))
-            })
-            .collect();
         assert_eq!(
-            turns,
+            turns(&yard, client),
             [
                 "turn.start turn-one",
                 "turn.end turn-one",

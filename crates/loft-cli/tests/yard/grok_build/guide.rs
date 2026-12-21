@@ -250,12 +250,65 @@ fn the_guide_gives_each_client_s_install_path_its_trust_its_duplicates_and_its_c
         "asks whether you trust the folder, and runs none of your plugins' hooks until you do",
         "Loft neither installs them nor answers a trust question",
         // The Claude Code plugin, which both clients load, and hooks set up by hand.
-        "disabled = [\"loft\"]",
         "**Include Third-Party Plugins, Skills, and Other Configs**",
         "grep -rls 'loft yard'",
         // Whether it works.
         "`grok inspect` lists",
         "Yard caller: --host grok-build",
+    ]);
+}
+
+/// `config`, a client's `config.toml`, read as the client reads it.
+fn toml(config: &str) -> Result<toml_edit::Document<String>, toml_edit::TomlError> {
+    config.to_owned().parse()
+}
+
+/// The names in the list `list` of the `[plugins]` section of `config`.
+fn plugins(config: &str, list: &str) -> Vec<String> {
+    let config = toml(config).unwrap_or_else(|error| panic!("{config}: {error}"));
+    let names = config["plugins"][list].as_array().unwrap().iter();
+    names
+        .map(|name| name.as_str().unwrap().to_owned())
+        .collect()
+}
+
+#[test]
+fn the_guide_adds_claude_code_s_plugin_to_the_section_an_install_left_and_keeps_what_it_held() {
+    let guide = fs::read_to_string(workspace().join("docs/yard.md")).unwrap();
+    let blocks = guide.split("```toml\n").skip(1);
+    let blocks = blocks.map(|block| block.split("```").next().unwrap().trim());
+    let disabled: Vec<&str> = blocks.filter(|block| block.contains("disabled")).collect();
+    let [added, longer] = disabled[..] else {
+        panic!("the guide's two edits: {disabled:?}");
+    };
+    // As `grok plugin install` leaves it, with a setting of the person's own.
+    let installed =
+        "[model.own]\nmodel = \"m\"\n\n[plugins]\nenabled = [\"loft-grok-build-tui\"]\n";
+    let with = |line: &str| installed.replace("[plugins]\n", &format!("[plugins]\n{line}\n"));
+    for (line, names) in [
+        (added, vec!["loft"]),
+        (longer, vec!["another-plugin", "loft"]),
+    ] {
+        let config = with(line);
+        assert_eq!(plugins(&config, "disabled"), names);
+        assert_eq!(plugins(&config, "enabled"), ["loft-grok-build-tui"]);
+        assert_eq!(
+            toml(&config).unwrap()["model"]["own"]["model"].as_str(),
+            Some("m")
+        );
+    }
+    // What the guide warns of.
+    for config in [
+        format!("{installed}\n[plugins]\n{added}\n"),
+        with(&format!("{longer}\n{added}")),
+    ] {
+        assert!(toml(&config).is_err(), "{config}");
+    }
+    says(&[
+        "The installation left a `[plugins]` section in that file, so edit that section and keep what it holds",
+        "If it has no `disabled` list, add one line to it",
+        "add `\"loft\"` after the names already there",
+        "Don't add a second `[plugins]` section or a second `disabled` list",
     ]);
 }
 

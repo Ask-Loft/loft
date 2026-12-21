@@ -16,7 +16,7 @@ use yardlog_store::home::Home;
 
 use super::call::Moved;
 use super::deadline::{left, taken, within};
-use super::hook::{Event, Hook};
+use super::hook::{Event, Hook, Named};
 use crate::yard::commands::task;
 use crate::yard::failure::Failure;
 use crate::yard::hosts::outbox::Outbox;
@@ -43,8 +43,9 @@ const JOIN_WITHIN: Duration = Duration::from_secs(3);
 /// The lock under which one hook of the session at a time posts, in the session's directory.
 const POSTING: &str = "posting.lock";
 
-/// The file that says, in a session's directory, that its conversation is another agent's now,
-/// whatever its state names: a start that says so writes it with no wait for the state.
+/// The file that says, in a session's directory, that its main agent no longer works where the
+/// state names: its conversation is another agent's now, or it left for a tree that does not use
+/// Loft. It is written with no wait for the state, which may not read.
 const REVOKED: &str = "revoked";
 
 /// The most calls a session remembers as over.
@@ -196,7 +197,11 @@ impl State {
         let over = over.map(|over| over.refused);
         match hook.event {
             Event::Stop | Event::Interrupted => {
-                if self.stops(hook.turn) {
+                // An interruption that names no turn may be one of a turn before: the turn under
+                // way, where it has a name, has an end of its own to come. A stop with none ends
+                // it, as a client gives one while its session ends.
+                let unsaid = hook.event == Event::Interrupted && hook.turn.is_none();
+                if !(unsaid && self.under_way().is_some()) && self.stops(hook.turn) {
                     self.end_turn(scene)?;
                 }
                 return Ok(None);
@@ -263,11 +268,24 @@ impl Session {
     /// is another's now.
     pub fn read(&self) -> State {
         let mut state = self.stored().unwrap_or_default();
-        let revoked = |dir: &PathBuf| !matches!(dir.join(REVOKED).try_exists(), Ok(false));
-        if self.dir.as_ref().is_some_and(revoked) {
+        if self.is_revoked() {
             state.works_in(None);
         }
         state
+    }
+
+    fn is_revoked(&self) -> bool {
+        let revoked = |dir: &PathBuf| !matches!(dir.join(REVOKED).try_exists(), Ok(false));
+        self.dir.as_ref().is_some_and(revoked)
+    }
+
+    /// Whether nothing can tell where the session's main agent works, though it may have said: the
+    /// state cannot be read, or the machine has no home for one. A session with no state is not
+    /// lost: none was placed. Nor is one whose conversation left the tree it was in.
+    pub fn is_lost(&self) -> bool {
+        let left = |dir: &PathBuf| dir.join(REVOKED).exists();
+        let kept = self.dir.is_some() && self.stored().is_ok();
+        !kept && !self.dir.as_ref().is_some_and(left)
     }
 
     /// The state as it is stored.
@@ -317,12 +335,18 @@ impl Session {
     pub fn place(&self, dir: &str) -> bool {
         let works = |state: &mut State| state.works_in(Some(dir));
         self.update_read(adapter_state::recovered, within(STATE_WITHIN), works);
+        self.restore(dir);
+        self.read().dir() == Some(dir)
+    }
+
+    /// Takes the state at its word again once it names `dir`, where the main agent said anew that
+    /// it works: one that could not be saved names a tree the agent may have left.
+    fn restore(&self, dir: &str) {
         if self.stored().is_ok_and(|state| state.dir() == Some(dir))
             && let Some(session) = &self.dir
         {
             let _ = remove_if_present(&session.join(REVOKED));
         }
-        self.read().dir() == Some(dir)
     }
 
     /// Forgets where the main agent works, and gives whether it is forgotten.
@@ -331,9 +355,9 @@ impl Session {
             .1
     }
 
-    /// Takes no later hook that names no agent for the main agent's, until a start that
-    /// [`Self::place`]s it, and gives whether that will hold. Nothing else of the state changes, so
-    /// what waits to be posted does. A session no start placed, by a state that reads, has none to
+    /// Takes no later hook for one of the main agent where the state says it works, until that agent
+    /// says anew, and gives whether that will hold. Nothing else of the state changes, so
+    /// what waits to be posted does. A session no hook placed, by a state that reads, has none to
     /// revoke.
     pub fn revoke(&self) -> bool {
         let Some(session) = &self.dir else {
@@ -363,7 +387,14 @@ impl Session {
             let prepared = prepared.take().expect("a hook is recorded once");
             state.take(&hook, scene, prepared)
         };
-        let (recorded, _) = self.update(until, &mut take);
+        // A prompt that names the main agent says where it works, and repairs the state, as a start.
+        let recorded = if hook.event == Event::Prompt && hook.named == Named::Main {
+            let recorded = self.update_read(adapter_state::recovered, until, &mut take);
+            self.restore(scene.dir());
+            recorded.0
+        } else {
+            self.update(until, &mut take).0
+        };
         recorded.unwrap_or_else(|| take(&mut seen))
     }
 

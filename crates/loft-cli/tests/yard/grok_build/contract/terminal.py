@@ -22,9 +22,8 @@ import threading
 import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from plugin import HOOK, TIMEOUT, WORKSPACE, Plugin, files, recorder
+from plugin import GUIDE, HOOK, TIMEOUT, WORKSPACE, Plugin, files, recorder
 
-GUIDE = WORKSPACE / "docs/yard.md"
 HOST = "grok-build-tui"
 SHELLS = ("bash", "shell", "run_terminal_cmd", "run_shell_command")
 # What the session whose first command a guard refuses runs, one after the other.
@@ -271,10 +270,13 @@ def contract(loft, work, home, grok_home, grok, expected):
                              check=True, timeout=TIMEOUT).stdout
     assert expected in version.split(), f"Review the Terminal UI contract pin: {version}"
     plain = home / "plain"
-    subprocess.run(["git", "init", "--quiet", plain], env=env, check=True, timeout=TIMEOUT)
+    nested = work / "nested"
+    for tree in (plain, nested):
+        subprocess.run(["git", "init", "--quiet", tree], env=env, check=True, timeout=TIMEOUT)
     plugin = Plugin(client, env, home, grok_home, plain)
     plugin.install()
     trees = {"alphafixture": work, "bravofixture": work, "plainfixture": plain,
+             "nestedfixture": nested,
              "deniedfixture": work}
     ids = {word: str(uuid.uuid4()) for word in trees}
     Model.sessions = {word: {} for word in trees}
@@ -331,12 +333,15 @@ def contract(loft, work, home, grok_home, grok, expected):
     # They ran side by side, all but one in one directory, and each read as itself or not at all.
     [readers] = json.loads((home / ".yard/last-read.json").read_text()).values()
     assert readers == {f"{HOST}~{ids[word]}": 1 for word in ("alphafixture", "bravofixture")}, readers
-    [asked] = results["plainfixture"]
-    assert asked["workingTree"] == {"usesLoft": False}, asked
-    assert not (plain / ".yard").exists() and not (plain / ".git/yard").exists()
-    mentioned = [path for path in (home / ".yard").rglob("*")
-                 if path.is_file() and ids["plainfixture"] in path.read_text(errors="replace")]
-    assert not mentioned, mentioned
+    # A repository that does not use Loft is left alone, one nested in a tree that does too.
+    for word, tree in (("plainfixture", plain), ("nestedfixture", nested)):
+        [asked] = results[word]
+        assert asked["workingTree"] == {"usesLoft": False}, asked
+        assert not (tree / ".yard").exists() and not (tree / ".git/yard").exists()
+        mentioned = [path for path in (home / ".yard").rglob("*")
+                     if ids[word] in str(path)
+                     or path.is_file() and ids[word] in path.read_text(errors="replace")]
+        assert not mentioned, mentioned
 
     # A turn the client cuts short ends by an event of its own, beside the session's closing `stop`.
     Model.sessions["cutfixture"] = {}
@@ -358,8 +363,8 @@ def contract(loft, work, home, grok_home, grok, expected):
     assert files(work / ".yard") == log and log
     server.shutdown()
     print(f"Terminal UI {expected}: the plugin installed once trusted, ran each hook once, and once"
-          " off or removed ran none. Four sessions started through the hook; two read as their own"
-          " callers, the one in a plain repository did not read and one was denied a commit.")
+          " off or removed ran none. Five sessions started through the hook; two read as their own"
+          " callers, the two in plain repositories did not read and one was denied a commit.")
 
 
 if __name__ == "__main__":

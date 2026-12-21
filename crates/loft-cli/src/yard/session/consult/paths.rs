@@ -11,7 +11,8 @@ pub fn ordered(classes: impl IntoIterator<Item = Class>) -> Vec<Class> {
 }
 
 /// `path` made absolute against `dir`, with `.` and `..` resolved; none for a path from `~`. One on
-/// a Windows drive or share is written with `/`, as git writes it: `C:/work/a.rs`. What it gives
+/// a Windows drive or share is written with `/`, as git writes it: `C:/work/a.rs`, and one that
+/// begins with a single `/` or `\` there starts at the root of that volume. What it gives
 /// resolves to itself from any directory of that volume. A path that begins with `//` names a
 /// share only from such a directory: anywhere else it is a plain path with a `/` too many.
 pub fn resolve(path: &str, dir: &str) -> Option<String> {
@@ -23,15 +24,19 @@ pub fn resolve(path: &str, dir: &str) -> Option<String> {
     if let Some((volume, rest)) = named {
         return Some(format!("{volume}{}", settled(&rest)));
     }
-    if path.starts_with('/') {
-        return Some(settled(path));
-    }
-    Some(match here {
-        Some((volume, from)) => {
-            let path = path.replace('\\', "/");
-            format!("{volume}{}", settled(&format!("{from}/{path}")))
-        }
-        None => settled(&format!("{dir}/{path}")),
+    let Some((volume, from)) = here else {
+        let absolute = path.starts_with('/');
+        let from = if absolute { "" } else { dir };
+        return Some(settled(&format!("{from}/{path}")));
+    };
+    let path = path.replace('\\', "/");
+    Some(if path.starts_with("//") {
+        // The start of a share, and none of this volume's.
+        settled(&path)
+    } else if path.starts_with('/') {
+        format!("{volume}{}", settled(&path))
+    } else {
+        format!("{volume}{}", settled(&format!("{from}/{path}")))
     })
 }
 

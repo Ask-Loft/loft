@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import pty
+import re
 import select
 import shutil
 import signal
@@ -14,8 +15,10 @@ import struct
 import subprocess
 import termios
 import time
+import tomllib
 
 WORKSPACE = Path(__file__).resolve().parents[6]
+GUIDE = WORKSPACE / "docs/yard.md"
 NAME = "loft-grok-build-tui"
 HOOK = "yard hook --provider grok-build"
 TIMEOUT = 60
@@ -103,11 +106,27 @@ class Plugin:
         assert self.loaded() == {"loft", NAME}
 
     def leave_out_claude(self):
-        """The guide's line that keeps the client from the Claude Code plugin."""
-        text = self.config.read_text()
-        assert "[plugins]\n" in text, text
-        self.config.write_text(text.replace("[plugins]\n", '[plugins]\ndisabled = ["loft"]\n'))
-        assert self.loaded() == {NAME}
+        """The guide's two edits that keep the client from the Claude Code plugin, each made to the
+        section the installation left, with all it held kept."""
+        installed = self.config.read_text()
+        before = tomllib.loads(installed)
+        assert before["plugins"].keys() == {"enabled"} and "model" in before, installed
+        added, longer = re.findall(r"^  (disabled = .*)$", GUIDE.read_text(), re.MULTILINE)
+        held = tomllib.loads(longer)["disabled"][:-1]
+        # A section or a list beside the one there costs the person the whole file.
+        for text in (f"{installed}\n[plugins]\n{added}\n",
+                     installed.replace("[plugins]\n", f"[plugins]\n{longer}\n{added}\n")):
+            self.config.write_text(text)
+            said = subprocess.run([*self.client, "inspect"], cwd=self.directory, env=self.env,
+                                  capture_output=True, text=True, timeout=TIMEOUT, check=False)
+            assert "cannot be read or parsed" in said.stderr and "duplicate key" in said.stderr, said
+        # Where there is no list its line is added; one that is there takes one more name.
+        for listed, line in (([], added), (held, longer)):
+            now = dict(before["plugins"], disabled=[*listed, "loft"])
+            text = installed.replace("[plugins]\n", f"[plugins]\n{line}\n")
+            assert tomllib.loads(text) == dict(before, plugins=now), text
+            self.config.write_text(text)
+            assert self.loaded() == {NAME}, line
 
     def turn_off(self):
         self.grok("plugin", "disable", NAME)
@@ -125,7 +144,9 @@ class Plugin:
         assert not [name for name in left if not name.startswith("registry")], left
         assert self.loaded() == set()
         text = self.config.read_text()
-        assert '"loft"' in text and "[model.fixture]" in text, text
+        left = tomllib.loads(text)
+        assert left["plugins"]["disabled"][:2] == ["another-plugin", "loft"], text
+        assert left["model"].keys() == {"fixture"}, text
         changed = [path for before, after in zip(self.others, self.kept())
                    for path in before.keys() | after.keys() if before.get(path) != after.get(path)]
         assert not changed, changed

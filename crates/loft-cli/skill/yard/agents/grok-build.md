@@ -30,3 +30,21 @@ was installed stays without one.
 | Withdraw | `loft yard withdraw --host grok-build --session=SESSION --submission KEY --format json` |
 | Close | `loft yard close --host grok-build --session=SESSION --format json` |
 | Record a publish | `loft yard published --host grok-build --session=SESSION --branch BRANCH --format json` |
+
+The client gives a command it moved to the background a shell ID and an output file. The file
+starts with the command's `pid`, by which it can be stopped, and ends with its `exit_code` once
+it has exited.
+
+### Take up a task
+
+Write the whole task with yourself as its assignee, as your `Yard caller` line names you:
+
+```sh
+loft yard write --host grok-build --session=SESSION \
+  --input - --based-on REVISION --format json <<'JSON'
+[{"id": "TASK-ID", "kind": "task", "stage": "STAGE-ID", "title": "TITLE", "state": "active",
+  "assignee": {"host": "grok-build", "session": "SESSION"}}]
+JSON
+```
+
+The quotes around the first `JSON` keep the shell from reading anything in the batch.

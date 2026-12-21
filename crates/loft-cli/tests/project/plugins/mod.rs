@@ -16,6 +16,7 @@ use std::process::Command;
 use loftspec::base::yaml;
 use serde_json::{Value, json};
 
+use crate::common::skill::disclosure::single_spaced;
 use crate::common::workflow::job;
 use crate::common::{Scratch, isolate, schema, stderr, workspace};
 
@@ -164,6 +165,22 @@ fn each_manifest_carries_the_version_of_loft() {
             env!("CARGO_PKG_VERSION"),
             "{manifest}"
         );
+    }
+}
+
+#[test]
+fn the_router_in_its_source_and_in_each_package_expects_the_major_version_of_loft() {
+    let source = "crates/loft-cli/skill/loft-spec";
+    let packages = PACKAGES.into_iter().filter(|at| at.ends_with("/loft-spec"));
+    let routers: Vec<&str> = packages.chain([source]).collect();
+    assert_eq!(routers.len(), 5, "{routers:?}");
+    let major = env!("CARGO_PKG_VERSION_MAJOR");
+    let expects =
+        format!("Run `loft --version` before the first command and expect version {major}.");
+    for router in routers {
+        let path = workspace().join(router).join("SKILL.md");
+        let text = single_spaced(&fs::read_to_string(&path).unwrap());
+        assert!(text.contains(&expects), "{router} does not say: {expects}");
     }
 }
 

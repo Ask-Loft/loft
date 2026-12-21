@@ -3,13 +3,14 @@
 //! that what the skill teaches is what `loft` takes.
 
 use std::fs;
-use std::process::Output;
+use std::process::{Child, Output, Stdio};
+use std::time::{Duration, Instant};
 
-use serde_json::Value;
+use serde_json::{Value, json};
 
 use super::guide::{documented, goes_on, shell_blocks};
 use super::native::Client;
-use super::{TERMINAL, WINDOW, context, kept, open, readers, reply, shell, window};
+use super::{TERMINAL, WINDOW, agent_shell, context, kept, open, readers, reply, shell, window};
 use crate::common::skill::disclosure::{disclosed, names, read, single_spaced};
 use crate::common::skill::markdown::{spans, table};
 use crate::common::yard::{Yard, block, document};
@@ -194,6 +195,70 @@ fn the_commands_each_skill_gives_read_write_ask_wait_withdraw_and_close_as_the_c
     }
 }
 
+/// The command by which the skill at `root` takes up a task.
+fn takes_up(root: &str) -> String {
+    let skill = read(&format!("{root}/skills/yard/SKILL.md"));
+    let blocks = shell_blocks(&skill);
+    let given = blocks.into_iter().find(|block| block.contains("assignee"));
+    given
+        .unwrap_or_else(|| panic!("{root} shows no task taken up"))
+        .to_owned()
+}
+
+#[test]
+fn a_task_taken_up_as_each_skill_shows_is_the_caller_s_own_and_returns_to_open_when_interrupted() {
+    // What a shell would run or cut short, were it to read the title.
+    const TITLE: &str = "It's `touch ran` $(touch ran) & 100% $HOME";
+    for (client, root, _) in CLIENTS {
+        let host = client.host();
+        let yard = open();
+        reply(&yard, &client.start(&yard, "s2"));
+        reply(&yard, &client.prompt(&yard, "s2", "turn-one"));
+        let wrote = said(&yard, root, "write", &[("REVISION", "1")], ASKS);
+        let revision = wrote["revision"].to_string();
+        let given = takes_up(root);
+        let values = [
+            ("--session=SESSION", "--session=s2"),
+            (r#""session": "SESSION""#, r#""session": "s2""#),
+            ("REVISION", &revision),
+            ("TASK-ID", "step"),
+            ("STAGE-ID", "work"),
+            ("TITLE", TITLE),
+        ];
+        let line = values.iter().fold(given, |line, (name, value)| {
+            assert!(line.contains(name) || name.contains("SESSION"), "{name}");
+            line.replace(name, value)
+        });
+        let named = (client == Client::Terminal).then_some("s2");
+        if named.is_some() {
+            let before = kept(&yard);
+            assert!(!shell(&yard, LOFT, &line, None).status.success());
+            assert_eq!(kept(&yard), before, "a shell that names no session");
+        }
+        let output = shell(&yard, LOFT, &line, named);
+        assert!(output.status.success(), "{line}: {}", stderr(&output));
+        let step = || {
+            let read = yard.read("s2", &["--host", host]);
+            block(&read, "step")["version"]["body"].clone()
+        };
+        let own = json!({"host": host, "session": "s2"});
+        assert_eq!(step()["assignee"], own, "{host}");
+        assert_eq!(step()["title"], TITLE, "{host}");
+        assert_eq!(step()["state"], "active", "{host}");
+        assert!(!yard.scratch.0.join("ran").exists(), "{host}");
+        reply(&yard, &client.interrupted(&yard, "s2", "turn-one"));
+        assert_eq!(step()["state"], "open", "{host}: the interruption");
+        assert_eq!(step()["assignee"], own, "{host}");
+    }
+    both_say(
+        &[
+            "with your own host and session as its `assignee`",
+            "Neither `loft yard task` nor a write without an `assignee` assigns it",
+        ],
+        &[],
+    );
+}
+
 #[test]
 fn the_agents_window_skill_takes_its_caller_from_the_briefing_alone_and_stops_without_one() {
     let yard = open();
@@ -221,7 +286,9 @@ fn the_terminal_ui_skill_gives_the_guide_s_two_commands_and_reads_only_where_the
     let skill = read(&format!("{TERMINAL_PLUGIN}/skills/yard/SKILL.md"));
     let one_line = |line: &str| single_spaced(&line.replace('\\', ""));
     let given: Vec<String> = shell_blocks(&skill).into_iter().map(one_line).collect();
-    assert_eq!(given, guide.each_ref().map(|line| one_line(line)));
+    // The write of a task follows them.
+    assert_eq!(given[..2], guide.each_ref().map(|line| one_line(line)));
+    assert_eq!(given.len(), 3, "{given:?}");
     says(
         TERMINAL_PLUGIN,
         &[
@@ -277,6 +344,79 @@ fn each_grok_build_yard_skill_sends_questions_and_plans_to_the_page_and_waits_ag
         ],
         &[],
     );
+}
+
+#[test]
+fn each_grok_build_yard_skill_checks_the_wait_it_has_in_the_background_before_it_starts_another() {
+    both_say(
+        &[
+            "give the shell tool a `block_until_ms` above the wait's `--timeout`",
+            "A wait moved to the background still runs and still holds the submission",
+            "check it until it ends, and take its result",
+            "make sure that it has exited",
+            "Never run two waits on one submission",
+            "Where its result is lost, read Yard Log: its `submissions` are those still open",
+        ],
+        &[],
+    );
+    let terminal = [
+        "`get_command_or_subagent_output`",
+        "`kill_command_or_subagent`",
+    ];
+    says(TERMINAL_PLUGIN, &terminal);
+    for tool in terminal {
+        assert!(!package(WINDOW_PLUGIN).contains(tool), "{tool}");
+    }
+    says(
+        WINDOW_PLUGIN,
+        &["an output file", "`exit_code` once it has exited"],
+    );
+}
+
+/// Starts `wait`, a wait of session `s2` by a skill's command, and gives it once it holds its
+/// submission, as `again`, the same wait for no time, is refused beside it.
+fn in_the_background(yard: &Yard, wait: &str, again: &str) -> Child {
+    let line = wait.replace("--session=SESSION", "--session=s2");
+    let mut shell = agent_shell(yard, LOFT, &format!("exec {line}"), Some("s2"));
+    let mut running = shell.stdout(Stdio::null()).spawn().unwrap();
+    let began = Instant::now();
+    let refused = loop {
+        let second = follow(yard, again, "s2", "");
+        if !second.status.success() {
+            break document("wait", &second);
+        }
+        assert!(began.elapsed() < Duration::from_secs(20), "never held");
+    };
+    assert_eq!(refused["errors"][0]["kind"], "leased", "{refused}");
+    assert!(running.try_wait().unwrap().is_none(), "the first stopped");
+    running
+}
+
+#[test]
+fn a_second_wait_beside_one_in_the_background_is_refused_until_the_first_has_ended() {
+    for (client, root, _) in CLIENTS {
+        let yard = open();
+        reply(&yard, &client.start(&yard, "s2"));
+        let send = [("REVISION", "1 --send")];
+        let wrote = said(&yard, root, "write", &send, ASKS);
+        let key = wrote["submission"].as_str().unwrap();
+        let wait = command(root, "wait").replace("KEY", key);
+        let again = wait.replace("--timeout 540", "--timeout 0");
+        // Stopped and seen to exit, it lets another go on.
+        let mut first = in_the_background(&yard, &wait, &again);
+        first.kill().unwrap();
+        first.wait().unwrap();
+        let pending = follow(&yard, &again, "s2", "");
+        assert_eq!(document("wait", &pending)["outcome"], "pending");
+        // One whose result is lost is no longer among those open, and a wait gives it again.
+        let mut first = in_the_background(&yard, &wait, &again);
+        said(&yard, root, "withdraw", &[("KEY", key)], "");
+        assert!(first.wait().unwrap().success(), "{client:?}");
+        let read = said(&yard, root, "read", &[], "");
+        assert_eq!(read["submissions"], json!([]), "{client:?}");
+        let decided = follow(&yard, &wait, "s2", "");
+        assert_eq!(document("wait", &decided)["outcome"], "withdrawn");
+    }
 }
 
 // What the hook itself declares of its sessions is held in `activity.rs`.

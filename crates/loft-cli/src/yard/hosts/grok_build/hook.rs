@@ -84,6 +84,15 @@ pub struct Place {
     pub dir: PathBuf,
 }
 
+impl Place {
+    /// Whether the directory lies in a repository, or a worktree of one, within the root.
+    pub fn in_another_repository(&self) -> bool {
+        let below = self.dir.ancestors().take_while(|dir| *dir != self.root);
+        let mut below = below.map(|dir| dir.join(".git"));
+        below.any(|git| git.symlink_metadata().is_ok())
+    }
+}
+
 /// A hook of an event the provider serves, by its client.
 pub struct Hook<'a> {
     pub client: Client,

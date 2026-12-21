@@ -214,6 +214,17 @@ fn told(events: &[Value]) -> Vec<String> {
     told.collect()
 }
 
+/// The kind of each event of `client`'s session `s2` that waits, with the turn it is of; `-` where
+/// it names none.
+fn turns(yard: &Yard, client: native::Client) -> Vec<String> {
+    let events = queued(yard, client.host(), "s2");
+    let turns = events.iter().map(|event| {
+        let kind = event["kind"].as_str().unwrap();
+        format!("{kind} {}", event["turn"].as_str().unwrap_or("-"))
+    });
+    turns.collect()
+}
+
 /// Everything Yard keeps: the machine's files and the tree.
 fn kept(yard: &Yard) -> [BTreeMap<String, Vec<u8>>; 2] {
     let machine = yard.scratch.home().join(".yard");

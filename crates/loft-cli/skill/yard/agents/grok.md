@@ -31,17 +31,29 @@ the decision. After 60 seconds without one, another session may take the submiss
 moves a long shell command to the background: give the shell tool a `block_until_ms` above the
 wait's `--timeout`, such as 600000, or where it refuses that, `--timeout` fewer seconds.
 
+A wait moved to the background still runs and still holds the submission: check it until it ends,
+and take its result. Only where that is `pending` do you run the wait again. To give it up
+earlier, stop it and make sure that it has exited. Never run two waits on one submission: the
+second is refused as `leased`, and the refusal names who holds it. Where its result is lost, read
+Yard Log: its `submissions` are those still open, and a wait on one already decided gives the
+decision at once.
+
 Never take a `pending` result for an answer or an approval, and never write the person's answer
 yourself. Do not end your turn while a decision you need is pending: no later message wakes you.
 
 ### Tasks
 
 Your to-do list is not mirrored, so write each `task` block yourself: `active` before its work
-starts, `done` as its work ends. `loft yard task TASK-ID --state STATE`, with your caller's
-arguments and `--format json`, changes the state alone, and `--type fix` marks a fix.
+starts, `done` as its work ends. Take a task up as shown under "Take up a task": write it whole,
+every field it already has included, with your own host and session as its `assignee`. Neither
+`loft yard task` nor a write without an `assignee` assigns it. Once it is yours,
+`loft yard task TASK-ID --state STATE`, with your caller's arguments and `--format json`, changes
+the state alone, and `--type fix` marks a fix.
 
-The end of the session, or the person's interruption of your turn, returns your active tasks to
-open, still assigned to you. When you go on, read Yard Log and make active those you take up again.
+The end of the session, or the person's interruption of your turn, returns the active tasks
+assigned to you to open, still assigned to you. One that is active and assigned to no one stays
+active, though nobody works on it. When you go on, read Yard Log and make active those you take up
+again.
 
 ### Limits
 

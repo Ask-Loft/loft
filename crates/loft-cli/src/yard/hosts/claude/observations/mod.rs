@@ -2,8 +2,9 @@
 //! Yard hook Feature): a batch is read whole, each observation becomes the events the Yard
 //! translator makes of it, and those events alone are posted to the verified page server, which
 //! the relay reports as done only once the server accepts them. Nothing is posted of a batch any
-//! observation of which is refused, and the refusal names each ([`refusal`]). An observation whose
-//! event the server rejects for good ([`receipt`]) is named too, once the others are posted.
+//! observation of which is refused, and the refusal names each ([`refusal`]), nor of one that
+//! gives a field twice, itself or in any object within it. An observation whose event the server
+//! rejects for good ([`receipt`]) is named too, once the others are posted.
 //!
 //! The mod sends a batch the server did not take again, with what it observed since, and it comes
 //! to the same events ([`kept`]). Each event takes the observation's id, and the first the
@@ -38,13 +39,19 @@ pub use refusal::Refused;
 /// Why a batch is refused where no home is known.
 const UNKEPT: &str = "no home directory keeps Yard's files";
 
+/// Why a batch is refused in which any object gives a field twice, in words that hold none of it.
+const TWICE: &str = "the batch gives a field twice";
+
 /// How long the relay waits for the page server's answer: recording waits on git and Yard Log.
 const ANSWER: Duration = Duration::from_secs(30);
 
 /// Reads the batch from `source`, translates it and posts its events to the page server that
 /// runs; why it did not, where it did not.
 pub fn relay(source: &Path) -> Result<(), Refused> {
-    let value = crate::yard::input::json(source).map_err(Failure::message)?;
+    let (value, twice) = crate::yard::input::raw(source).map_err(Failure::message)?;
+    if twice {
+        return Err(TWICE.to_owned().into());
+    }
     let (places, events): (Vec<usize>, Vec<Value>) = translated(value)?.into_iter().unzip();
     let home = Home::from_env().ok_or_else(|| UNKEPT.to_owned())?;
     if events.is_empty() {

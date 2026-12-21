@@ -22,7 +22,7 @@ use crate::common::repo::Repo;
 use crate::common::{isolate, stderr, stdout, workspace};
 
 #[test]
-#[ignore = "requires Grok Build's Terminal UI 2.0.25, named by LOFT_GROK_CONTRACT_BINARY or on the path as grok, and Python 3; uses a loopback model fixture"]
+#[ignore = "requires Grok Build's Terminal UI 2.0.25, named by LOFT_GROK_CONTRACT_BINARY or on the path as grok, and Python 3.11; uses a loopback model fixture"]
 fn real_terminal_ui_sessions_run_the_installed_plugin_s_hooks_once_read_only_where_loft_is_used_and_obey_a_refusal()
  {
     let binary = std::env::var_os("LOFT_GROK_CONTRACT_BINARY").map(PathBuf::from);

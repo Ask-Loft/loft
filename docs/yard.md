@@ -298,12 +298,22 @@ installed a plugin for; Claude Code keeps it:
   Plugins, Skills, and Other Configs**. The switch covers every other tool's plugins, skills and hooks,
   not Loft's alone.
 - **Terminal UI.** Add Claude Code's plugin, by its name `loft`, to the disabled ones in
-  `~/.grok/config.toml`. `grok plugin disable loft` can't, since Grok Build didn't install it:
+  `~/.grok/config.toml`. `grok plugin disable loft` can't, since Grok Build didn't install it. The
+  installation left a `[plugins]` section in that file, so edit that section and keep what it holds.
+  If it has no `disabled` list, add one line to it:
 
   ```toml
-  [plugins]
   disabled = ["loft"]
   ```
+
+  If it has one, add `"loft"` after the names already there:
+
+  ```toml
+  disabled = ["another-plugin", "loft"]
+  ```
+
+  Don't add a second `[plugins]` section or a second `disabled` list. TOML allows neither, and Grok
+  Build then can't read any of the file.
 
 If you set up the hook by hand before, remove it. This names the files that still run it, in your home
 and in the project you're in:
@@ -443,13 +453,19 @@ Only the main agent's hooks count. The Agents Window says whether a conversation
 agent's only as it starts, so a conversation that started before the hook was installed, or before the
 tree used Loft, isn't guarded; start a new one. A subagent's calls are neither recorded nor judged. A
 tool that runs outside the workspace is still the session's activity, and its paths are read from the
-directory it runs in. A Terminal UI session outside a tree that uses Loft isn't recorded, even when
-one of its tools runs in a nested tree that does.
+directory it runs in.
+
+A Terminal UI session belongs to the tree where it last started or took a prompt. If that tree doesn't
+use Loft, the session is neither guarded nor recorded, whether one of its tools runs in a nested tree
+that does or the session is in a separate repository nested in one. A session that was open before the
+plugin was installed counts from its next prompt. If what the hook keeps of a session can't be read, its
+calls are judged only in a tree where that session has written Yard Log itself.
 
 **Tasks.** When a session ends or you interrupt its turn, the active tasks assigned to its main agent
 return to open and stay assigned to it. A turn that finishes or fails leaves them active. In the
 Agents Window an interrupted turn is a `stop` with the status `aborted`; the Terminal UI has an event
-of its own for it, the last in the table above.
+of its own for it, the last in the table above. An interruption that names no turn may be a late one
+of an earlier turn, so it leaves a turn that has a name, and its tasks, as they are.
 
 A hook whose session, event, directory or tool call is invalid, that says two different things or that
 gives a field twice, in its tool input too, exits 1 and changes nothing.

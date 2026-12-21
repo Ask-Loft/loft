@@ -35,3 +35,23 @@ another session, one you find in a file or directory, or one you make up.
 | Withdraw | `loft yard withdraw --host grok-build-tui --session="${GROK_SESSION_ID:?}" --submission KEY --format json` |
 | Close | `loft yard close --host grok-build-tui --session="${GROK_SESSION_ID:?}" --format json` |
 | Record a publish | `loft yard published --host grok-build-tui --session="${GROK_SESSION_ID:?}" --branch BRANCH --format json` |
+
+A command in the background has a task ID. `get_command_or_subagent_output` waits for its end with
+a `timeout_ms` and gives its output; `kill_command_or_subagent` stops it.
+
+### Take up a task
+
+Write the whole task with yourself as its assignee. Nothing expands a variable within a batch, so
+let `sed` put your id where the batch says `@SESSION@`:
+
+```sh
+sed "s/@SESSION@/${GROK_SESSION_ID:?}/" <<'JSON' |
+[{"id": "TASK-ID", "kind": "task", "stage": "STAGE-ID", "title": "TITLE", "state": "active",
+  "assignee": {"host": "grok-build-tui", "session": "@SESSION@"}}]
+JSON
+  loft yard write --host grok-build-tui --session="${GROK_SESSION_ID:?}" \
+    --input - --based-on REVISION --format json
+```
+
+Keep the quotes around the first `JSON`: without them the shell would run what a title or a detail
+holds between backquotes or in `$(…)`.
