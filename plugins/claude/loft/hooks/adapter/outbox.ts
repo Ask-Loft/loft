@@ -60,13 +60,13 @@ function trim(box: Outbox) {
 }
 
 /**
- * Gives the numbers dropped to the first of `sent` that holds none and has no event id yet, which
- * then holds them each time it is posted, so that every post of an event, and its event id, carries
- * the same fields.
+ * Gives the numbers dropped to the first of `sent` that holds none and that no post through `loft`
+ * has carried yet, which then holds them each time it is posted, so that every post of an event, and
+ * its event id, carries the same fields.
  */
 function carry(box: Outbox, sent: Event[]) {
   if (box.dropped === 0) return
-  const carrier = sent.find(event => !('dropped' in event) && event.eventId === undefined)
+  const carrier = sent.find(event => !('dropped' in event) && !relayed.has(event))
   if (carrier === undefined) return
   carrier.dropped = box.dropped
   carrier.droppedRequests = box.droppedRequests
@@ -94,8 +94,13 @@ export async function answerOf($: EngineInterface, box: Outbox, path: string, bo
   if (box.relay) {
     const argv = loftArgv(box.relay, ['yard', 'claude', 'hook', '--post', path, '--port', String(box.port)])
     const timeoutMs = path === '/api/events' ? 32000 : 2000
-    const { doc } = await runLoft($, await $.session.cwd(), argv, { stdin: JSON.stringify(body), timeoutMs })
-    return doc?.outcome === 'posted' && isObject(doc.answer) ? doc.answer : undefined
+    try {
+      const { doc } = await runLoft($, await $.session.cwd(), argv, { stdin: JSON.stringify(body), timeoutMs })
+      return doc?.outcome === 'posted' && isObject(doc.answer) ? doc.answer : undefined
+    } catch {
+      // A post that cannot be run, as once the session has ended, is one not taken.
+      return undefined
+    }
   }
   const token = await tokenOf($, box)
   if (token === undefined) return undefined
@@ -132,6 +137,8 @@ export async function postToServer($: EngineInterface, box: Outbox, path: string
 // identity once and keep its entire payload unchanged on retries, including dropped.
 let sequence = 0
 const generation = Math.random().toString(36).slice(2)
+/** The events a post through `loft` has carried: the page server may have recorded them unanswered. */
+const relayed = new WeakSet<Event>()
 
 function identify(sent: Event[]) {
   for (const event of sent) {
@@ -151,10 +158,13 @@ export async function flush($: EngineInterface, box: Outbox): Promise<void> {
     while (box.queue.length > 0) {
       if (!box.relay && (await tokenOf($, box)) === undefined) return
       const sent = box.queue.splice(0)
-      // The first new event posted after a drop says how many were dropped; it is given its numbers
-      // before its identity, and keeps both on every retry.
+      // The first event posted after a drop says how many were dropped, and keeps the numbers on every
+      // retry; one a post through `loft` carried already keeps the payload it had.
       carry(box, sent)
-      if (box.relay) identify(sent)
+      if (box.relay) {
+        identify(sent)
+        for (const event of sent) relayed.add(event)
+      }
       if (!(await postToServer($, box, '/api/events', sent))) {
         box.queue.unshift(...sent)
         trim(box)
