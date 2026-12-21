@@ -98,3 +98,141 @@ fn a_patch_edits_each_file_it_adds_updates_deletes_or_moves_to() {
         Vec::<String>::new()
     );
 }
+
+#[test]
+fn a_path_from_a_windows_drive_or_share_is_absolute_and_moves_within_it() {
+    let tree = r"C:\work\tree";
+    for (path, dir, resolved) in [
+        ("spec/a.yaml", tree, "C:/work/tree/spec/a.yaml"),
+        (r"..\other\a.rs", tree, "C:/work/other/a.rs"),
+        (r"D:\other\a.rs", tree, "D:/other/a.rs"),
+        ("d:/other/./a.rs", "/work", "D:/other/a.rs"),
+        (r"\\?\C:\work\tree\spec", "/", "C:/work/tree/spec"),
+        (r"C:\..\..\a", tree, "C:/a"),
+        (r"\\host\share\a\..\b", tree, "//host/share/b"),
+        (r"\\?\UNC\host\share\b", tree, "//host/share/b"),
+        ("..", r"\\host\share", "//host/share/"),
+        // A backslash is a separator in no other path, nor one letter and a colon a drive alone.
+        (r"a\b", "/work", r"/work/a\b"),
+        ("c:a", "/work", "/work/c:a"),
+    ] {
+        assert_eq!(
+            super::paths::resolve(path, dir).as_deref(),
+            Some(resolved),
+            "{path} from {dir}"
+        );
+    }
+}
+
+#[test]
+fn what_runs_on_a_windows_drive_is_classed_and_committed_where_it_lies() {
+    let trees = ["C:/work/tree".to_owned(), "D:/second".to_owned()];
+    let tree = r"\\?\C:\work\tree";
+    for (command, class) in [
+        ("cat spec/a.yaml", Class::Spec),
+        (r"cat src\a.rs", Class::Code),
+        (r"cat D:\second\spec\a.yaml", Class::Spec),
+        (r"cd D:\second && cat src/a.rs", Class::Code),
+        (r"cat D:\elsewhere\a.rs", Class::Other),
+    ] {
+        assert_eq!(shell_reads(command, tree, &trees), [class], "{command}");
+    }
+    for (command, dir) in [
+        ("git commit -m x", tree),
+        ("cd sub && git commit -m x", "C:/work/tree/sub"),
+        (r"cd D:\second && git commit -m x", "D:/second"),
+        (r"git -C ..\other commit -m x", "C:/work/other"),
+    ] {
+        let commit = super::git_commit(&commands_of(command), tree);
+        assert_eq!(commit.unwrap().dir, dir, "{command}");
+    }
+}
+
+#[test]
+fn a_share_is_kept_however_often_a_path_on_it_is_resolved_again() {
+    let mut dir = r"\\host\share\work\tree".to_owned();
+    for (to, reached) in [
+        ("sub", "//host/share/work/tree/sub"),
+        (r"..\.", "//host/share/work/tree"),
+        ("../../../../..", "//host/share/"),
+        ("..", "//host/share/"),
+        ("second/tree", "//host/share/second/tree"),
+        ("//other/share/a", "//other/share/a"),
+        ("D:/a", "D:/a"),
+        ("//?/UNC/host/share/a", "//host/share/a"),
+    ] {
+        dir = super::paths::resolve(to, &dir).unwrap();
+        assert_eq!(dir, reached, "{to}");
+        assert_eq!(super::paths::resolve(".", &dir).unwrap(), reached);
+        assert_eq!(super::paths::resolve(&dir, &dir).unwrap(), reached);
+    }
+    let tree = r"\\?\UNC\host\share\work\tree";
+    for (command, dir) in [
+        (
+            "cd sub && cd .. && git commit -m x",
+            "//host/share/work/tree",
+        ),
+        ("cd ../../.. && cd .. && git commit -m x", "//host/share/"),
+        (
+            "cd ../.. && git -C second -C sub commit -m x",
+            "//host/share/second/sub",
+        ),
+        (
+            "cd sub && git -C ../../other commit -m x",
+            "//host/share/work/other",
+        ),
+    ] {
+        let commit = super::git_commit(&commands_of(command), tree);
+        assert_eq!(commit.unwrap().dir, dir, "{command}");
+    }
+}
+
+#[test]
+fn a_file_on_a_share_is_classed_by_the_tree_that_holds_it_and_by_none_above_the_share() {
+    for tree in [
+        "//host/share",
+        "//host/share/",
+        r"\\host\share",
+        r"\\?\UNC\host\share",
+    ] {
+        let trees = [tree.to_owned(), "/host/share".to_owned()];
+        for (path, dir, class) in [
+            ("spec/a.yaml", "//host/share", Some(Class::Spec)),
+            ("../../spec/a.yaml", "//host/share/src", Some(Class::Spec)),
+            (
+                "//host/share/src/a.rs",
+                r"\\host\share\spec",
+                Some(Class::Code),
+            ),
+            ("//host/other/spec/a.yaml", "//host/share", None),
+            ("//HOST", "/", None),
+        ] {
+            let classed = super::class_in(path, dir, &trees);
+            assert_eq!(classed, class, "{path} from {dir} in {tree}");
+        }
+        let read = shell_reads(
+            "cd src && cd .. && cat spec/a.yaml",
+            "//host/share",
+            &trees[..1],
+        );
+        assert_eq!(read, [Class::Spec], "{tree}");
+    }
+}
+
+#[test]
+fn a_path_no_windows_volume_holds_keeps_its_plain_meaning() {
+    for (path, dir, resolved) in [
+        ("//work//tree/a.rs", "/other", "/work/tree/a.rs"),
+        ("///work/a.rs", "/other", "/work/a.rs"),
+        ("../..", "/work", "/"),
+        (r"/a\b/c", "/work", r"/a\b/c"),
+        (r"c\d", r"/a\b", r"/a\b/c\d"),
+        ("//", "/work", "/"),
+    ] {
+        let given = super::paths::resolve(path, dir);
+        assert_eq!(given.as_deref(), Some(resolved), "{path} from {dir}");
+    }
+    let trees = ["/work/tree".to_owned()];
+    let class = super::class_in("//work/tree/spec/a.yaml", "/", &trees);
+    assert_eq!(class, Some(Class::Spec));
+}

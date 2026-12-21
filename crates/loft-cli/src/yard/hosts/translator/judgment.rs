@@ -168,8 +168,10 @@ impl Prepared<'_> {
         } else {
             (happened, breaches)
         };
+        let mut events: Vec<Value> = first.into_iter().chain(then).collect();
+        activity.describe(&mut events, observation.scene);
         Ok(Translated {
-            events: first.into_iter().chain(then).collect(),
+            events,
             judged,
             kept_going,
             told,
@@ -201,9 +203,9 @@ fn refused_end(observation: &Observation, agent: &Agent, tool: Tool, at: Time) -
     Some(ended)
 }
 
-/// What a tool call's `work`, run from the real directory `dir`, starts, for the guards: an edit
-/// of the files it names, or a `git commit` it runs; and for a shell call that edits none, the
-/// directory to watch.
+/// What a tool call's `work` starts, in a session that works in the real directory `dir`, for the
+/// guards: an edit of the files it names, or a `git commit` it runs; and for a shell call that
+/// edits none, the directory to watch, that of its commit or the one it runs from.
 fn call(work: &Work, dir: &str) -> (Option<Call>, Option<Watched>) {
     if let Some(edit) = work.edit() {
         let from = Path::new(&edit.from);
@@ -213,6 +215,7 @@ fn call(work: &Work, dir: &str) -> (Option<Call>, Option<Watched>) {
     let Work::Shell { commands, .. } = work else {
         return (None, None);
     };
-    let (call, watched) = guard::shell_call(git_commit(commands, dir), Path::new(dir));
+    let from = work.runs_from(dir);
+    let (call, watched) = guard::shell_call(git_commit(commands, from), Path::new(from));
     (call, Some(watched))
 }

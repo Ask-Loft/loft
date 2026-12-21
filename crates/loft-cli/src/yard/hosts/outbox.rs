@@ -7,6 +7,8 @@
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
+use super::receipt::Untaken;
+
 /// The most events that wait: past it the oldest are dropped, and their number is reported.
 const MOST: usize = 1000;
 
@@ -69,5 +71,20 @@ impl Outbox {
         }
         self.in_flight.clear();
         self.in_flight_dropped = 0;
+    }
+
+    /// Lets go of the batch in flight but for what the page server has yet to take of it, by its
+    /// receipt: that is posted again first, in order and byte for byte. An event it never takes is
+    /// let go as well, and counted as dropped with those it told of.
+    pub fn settle_by(&mut self, untaken: &Untaken) {
+        let told = |event: &Value| event["dropped"].as_u64().unwrap_or(0);
+        for (place, event) in std::mem::take(&mut self.in_flight).into_iter().enumerate() {
+            if untaken.never.contains(&place) {
+                self.dropped += 1 + told(&event);
+            } else if untaken.again.contains(&place) {
+                self.in_flight.push(event);
+            }
+        }
+        self.in_flight_dropped = self.in_flight.iter().map(told).sum();
     }
 }

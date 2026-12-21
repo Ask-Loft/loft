@@ -9,8 +9,11 @@ use std::time::{Duration, Instant};
 use loft_ports::lock;
 use serde_json::{Value, json};
 
+use super::activity::log;
 use super::native::{BOTH, Client, Tool, merged};
-use super::{queued, reply, state_path, stopped, told};
+use super::{queued, reply, root, state_path, stopped, told};
+use crate::common::Scratch;
+use crate::common::served::Served;
 use crate::common::yard::{ASK, Yard, document, name_server};
 
 const SPEC: &str = "spec/shelf.yaml";
@@ -255,5 +258,122 @@ fn a_tool_that_works_outside_the_workspace_is_not_judged_as_the_session_s_own_fi
         );
         assert_eq!(told(&events)[1], "tool.start two");
         assert_eq!(events[1]["edits"], json!(["other"]), "{}", events[1]);
+    }
+}
+
+/// A worktree beside the session's own, with a specification and an open Yard Log.
+fn second_worktree(yard: &Yard) -> (Scratch, String) {
+    let there = Scratch::with_reading_list();
+    let tree = there.0.canonicalize().unwrap().display().to_string();
+    let stage = r#"[{"id": "there", "kind": "stage", "title": "There", "status": "active"}]"#;
+    yard.write("another", stage, &["--tree", &tree]);
+    (there, tree)
+}
+
+/// Runs `line` in `dir` as a call of `client` that `cut` may cut short, which commits `spec/` and
+/// code by the time it ends; gives the reply before it ran.
+fn committed(yard: &mut Yard, client: Client, (line, cut): (&str, bool), dir: &str) -> Value {
+    let there = json!({ "cwd": dir, "toolInputTruncated": cut });
+    let here = |mut hook: Value| {
+        for input in ["tool_input", "toolInput"] {
+            if client == Client::Window && hook[input].is_object() {
+                hook[input]["cwd"] = json!(dir);
+            }
+        }
+        merged(hook, &there)
+    };
+    yard.git = yard.git.clone().committed("c0", &["README.md"]);
+    let runs = Tool::Runs(line);
+    let before = reply(yard, &here(client.begins(yard, "s2", "script", runs)));
+    yard.git = yard.git.clone().committed("c1", &[SPEC, CODE]);
+    reply(yard, &here(client.ends(yard, "s2", "script", runs, false)));
+    before
+}
+
+/// A script, and a commit whose words the client cut short.
+const UNREAD: [(&str, bool); 2] = [
+    ("sh save.sh", false),
+    ("git commit -m 'both of them [truncated]", true),
+];
+
+#[test]
+fn a_mixed_commit_no_guard_could_read_is_recorded_in_the_worktree_the_call_ran_in() {
+    for client in BOTH {
+        for call in UNREAD {
+            // The session's own tree holds no specification, so nothing of it would be watched.
+            let mut yard = guarded(client, "enforce");
+            let (_there, tree) = second_worktree(&yard);
+            let before = committed(&mut yard, client, call, &tree);
+            assert_eq!(
+                before,
+                client.allowed(),
+                "{client:?} {call:?}: nothing is made up"
+            );
+            let recorded = ("spec-and-code-in-one-commit".into(), "recorded".into());
+            assert_eq!(breaches(&yard, client), [recorded], "{client:?} {call:?}");
+            let events = queued(&yard, client.host(), "s2");
+            let guard = events
+                .iter()
+                .find(|event| event["kind"] == "guard")
+                .unwrap();
+            assert_eq!(guard["commit"], "c1");
+            assert!(
+                events
+                    .iter()
+                    .all(|event| event["dir"] == json!(root(&yard)))
+            );
+        }
+    }
+}
+
+#[test]
+fn a_call_that_runs_outside_the_session_s_tree_is_not_watched_for_a_commit_there() {
+    let outside = Scratch::empty();
+    let outside = outside.0.canonicalize().unwrap().display().to_string();
+    for client in BOTH {
+        for call in UNREAD {
+            let mut yard = guarded(client, "enforce");
+            fs::create_dir(yard.scratch.0.join("spec")).unwrap();
+            fs::write(yard.scratch.0.join("spec/loftspec.yaml"), "").unwrap();
+            let own = root(&yard);
+            committed(&mut yard, client, call, &outside);
+            assert_eq!(breaches(&yard, client), [], "{client:?} {call:?}");
+            // The same call in the session's own tree is.
+            committed(&mut yard, client, call, &own);
+            assert_eq!(breaches(&yard, client).len(), 1, "{client:?} {call:?}");
+        }
+    }
+}
+
+#[test]
+fn a_first_event_that_is_a_guard_s_describes_the_adapter_as_it_waits_and_once_delivered() {
+    for client in BOTH {
+        let yard = guarded(client, "enforce");
+        let unnamed = |tool| {
+            let mut hook = client.begins(&yard, "s2", "call", tool);
+            for name in ["tool_use_id", "toolUseId"] {
+                hook.as_object_mut().unwrap().remove(name);
+            }
+            client.refusal(&reply(&yard, &hook));
+        };
+        unnamed(Tool::Runs(COMMIT));
+        unnamed(Tool::Runs(COMMIT));
+        reply(&yard, &client.prompt(&yard, "s2", "turn-one"));
+        let described =
+            |events: &[Value]| -> Vec<(String, bool)> {
+                let named = told(events).into_iter();
+                named
+                    .zip(events.iter().map(|event| {
+                        event["adapter"]["capabilities"]["nativePlans"] == json!(false)
+                    }))
+                    .collect()
+            };
+        let whole = [("guard", true), ("guard", false), ("turn.start", true)];
+        let whole = whole.map(|(kind, described)| (kind.to_owned(), described));
+        assert_eq!(described(&queued(&yard, client.host(), "s2")), whole);
+        fs::remove_file(yard.scratch.home().join(".yard/paused.json")).unwrap();
+        let _served = Served::start(&yard, &[]);
+        reply(&yard, &client.start(&yard, "s2"));
+        assert_eq!(described(&log(&yard, client)), whole, "{client:?}");
     }
 }

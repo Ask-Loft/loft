@@ -218,3 +218,47 @@ fn a_command_s_guards_hear_only_the_events_its_own_host_s_adapter_holds() {
     replies(&world, Host::Codex, &[Happens::Edits("one", &BOTH[..1])]);
     assert!(world.write_as_shipped(Host::Codex, SESSION, &next));
 }
+
+#[test]
+fn a_session_id_no_hook_takes_selects_no_pending_events_for_a_command() {
+    for host in [Host::GrokBuild, Host::GrokTerminal, Host::Codex] {
+        let world = World::new().working(host, SESSION, "build");
+        let happens = [Happens::SessionStarts, Happens::Edits("one", &BOTH[..1])];
+        replies(&world, host, &happens);
+        let held = world.pending(host, SESSION);
+        assert_ne!(held[1], json!([]), "{host:?}: the edit waits");
+        let machine = world.machine();
+        let before = files(&machine);
+        // Each leads to the state of that session as a path, and none is an id.
+        let whole = machine.join(host.name()).join(SESSION);
+        let up = format!("../{}/{SESSION}", host.name());
+        let ids = [
+            up.clone(),
+            format!("./{SESSION}"),
+            format!("{SESSION}/"),
+            format!("missing/../{SESSION}"),
+            whole.display().to_string(),
+        ];
+        for id in ids {
+            assert_eq!(world.pending(host, &id), json!([[], []]), "{host:?}: {id}");
+        }
+        assert_eq!(
+            files(&machine),
+            before,
+            "{host:?}: a command touched a state"
+        );
+    }
+}
+
+/// The paths of everything under `dir`.
+fn files(dir: &std::path::Path) -> Vec<std::path::PathBuf> {
+    let mut files: Vec<_> = std::fs::read_dir(dir)
+        .unwrap()
+        .map(|entry| entry.unwrap().path())
+        .collect();
+    let within = files.iter().filter(|path| path.is_dir());
+    let within: Vec<_> = within.flat_map(|path| self::files(path)).collect();
+    files.extend(within);
+    files.sort();
+    files
+}

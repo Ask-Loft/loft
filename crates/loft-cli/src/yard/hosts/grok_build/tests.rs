@@ -6,6 +6,7 @@ use std::env;
 use serde_json::{Value, json};
 
 use super::hook::{self, Client};
+#[cfg(unix)]
 use crate::yard::session::uses_loft;
 
 /// The client, host, session and directory `hook` names, or none where it asks for nothing.

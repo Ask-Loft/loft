@@ -176,8 +176,8 @@ const ALLOWED: [(&str, &str); 8] = [
         "const INTERRUPTED: &str = \"stop_cancelled\";",
     ),
     (
-        "crates/loft-cli/tests/yard/grok_build/activity.rs",
-        "const INTERRUPTED: &str = \"stop_cancelled\";",
+        "crates/loft-cli/tests/yard/grok_build/native.rs",
+        "pub const INTERRUPTED: &str = \"stop_cancelled\";",
     ),
     (
         "docs/yard.md",

@@ -5,10 +5,13 @@
 //! posts, as `~/.yard/sessions.json` records it, and, for a host whose adapter keeps no beat, by a
 //! `loft yard wait --heartbeat` that ends pending; no other command that names it records it.
 
+use std::collections::BTreeMap;
+
 use serde_json::{Value, json};
 use software_plant::Clock;
 
 use crate::common::EPOCH;
+use crate::common::snapshot::snapshot;
 use crate::common::yard::{BRANCH, Yard, document, holder, send, until_leased, wait};
 
 /// Records `session` as heard at `at`, as the page server records the beat of its mod.
@@ -255,4 +258,57 @@ fn a_session_that_found_the_sender_stopped_asks_again_once_it_holds_the_lease() 
     let refused = document("wait", &output);
     assert_eq!(output.status.code(), Some(1), "{refused}");
     assert_eq!(refused["errors"][0]["kind"], "heard", "{refused}");
+}
+
+/// A Yard Log whose submission session `s1` sent, the submission's key, and what the files of
+/// Yard Log hold once session `s2` has taken it up and let go of it.
+fn taken_up_since() -> (Yard, String, BTreeMap<String, Vec<u8>>) {
+    let (yard, submission) = sent_then(600);
+    let folder = yard.folder(BRANCH);
+    let before = snapshot(&folder);
+    let (_, taken) = wait(&yard, "s2", &submission, &["--timeout", "0"]);
+    assert_eq!(taken["takenUp"], true, "{taken}");
+    let after = snapshot(&folder);
+    restore(&folder, &before);
+    (yard, submission, after)
+}
+
+fn restore(folder: &std::path::Path, files: &BTreeMap<String, Vec<u8>>) {
+    for (name, bytes) in files {
+        std::fs::write(folder.join(name), bytes).unwrap();
+    }
+}
+
+/// What the sender's wait with a heartbeat comes to where session `s2` took the submission up,
+/// and was last heard `at`, after the sender found it its own and before it had the lease.
+fn overtaken(at: &str) -> (Yard, Option<i32>, Value) {
+    let (yard, submission, after) = taken_up_since();
+    let lease = holder(&yard, &submission).with_extension("lease");
+    let taking = loft_ports::lock::lock(&lease).unwrap();
+    let waiting = ["wait", "--session", "s1", "--submission", &submission];
+    let waiting = yard.spawn(&[&waiting[..], &BEAT].concat());
+    std::thread::sleep(std::time::Duration::from_millis(700));
+    restore(&yard.folder(BRANCH), &after);
+    heard(&yard, "s2", at);
+    drop(taking);
+    let output = waiting.wait_with_output().unwrap();
+    let waited = document("wait", &output);
+    (yard, output.status.code(), waited)
+}
+
+#[test]
+fn a_sender_overtaken_before_it_holds_the_lease_waits_no_more_and_is_not_heard() {
+    let (yard, code, refused) = overtaken("2026-01-01T00:10:00Z");
+    assert_eq!(code, Some(1), "{refused}");
+    assert_eq!(refused["errors"][0]["kind"], "heard", "{refused}");
+    assert_eq!(sessions(&yard), json!({"s2": "2026-01-01T00:10:00Z"}));
+}
+
+#[test]
+fn a_sender_overtaken_by_a_session_that_has_stopped_since_takes_its_submission_up_again() {
+    let (yard, code, waited) = overtaken("2026-01-01T00:01:00Z");
+    assert_eq!(code, Some(0), "{waited}");
+    assert_eq!(waited["takenUp"], true, "{waited}");
+    let read = yard.read("s1", &[]);
+    assert_eq!(read["submissions"][0]["agent"]["session"], "s1");
 }

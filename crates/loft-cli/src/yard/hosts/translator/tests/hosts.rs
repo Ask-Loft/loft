@@ -422,6 +422,7 @@ fn work(hook: &Value, scene: &Scene) -> Work {
     if let Some(line) = hook["line"].as_str() {
         return Work::Shell {
             commands: commands_of(line),
+            from: None,
             patch: None,
         };
     }

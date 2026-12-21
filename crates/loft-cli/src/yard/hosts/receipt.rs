@@ -10,6 +10,26 @@ use crate::yard::session::event::Event;
 use crate::yard::session::event_ids::Receipts;
 use crate::yard::session::totals;
 
+/// The events of a post the page server did not take, each by its place in the post.
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct Untaken {
+    /// Those it may take when they are posted again.
+    pub again: BTreeSet<usize>,
+    /// Those it would reject however often they are posted.
+    pub never: BTreeSet<usize>,
+}
+
+/// What of the `events` posted the page server's `receipt` says it did not take: none where the
+/// receipt says nothing, as one that is missing or cut short does.
+pub fn untaken(home: &Home, events: &[Value], receipt: &[u8]) -> Option<Untaken> {
+    let rejected = rejected(receipt, events.len())?;
+    let unreadable = |index: &usize| Event::read(&events[*index]).is_err();
+    let mut never: BTreeSet<usize> = rejected.iter().copied().filter(unreadable).collect();
+    never.extend(collisions(home, events, &rejected));
+    let again = rejected.difference(&never).copied().collect();
+    Some(Untaken { again, never })
+}
+
 /// The indices of the events `receipt`, the page server's answer to a post of `sent` events, says
 /// it rejected: empty where it took every one. None where it does not account for each event once,
 /// as recorded, an event it had recorded before included, as skipped or as rejected: such a

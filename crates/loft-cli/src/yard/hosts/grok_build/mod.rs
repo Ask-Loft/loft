@@ -7,11 +7,13 @@
 //! A session's start joins the page server, which leaves a deliberate stop of it in effect: only
 //! Claude Code's and Codex's starts lift one. Its turns and its tool calls are the main agent's
 //! activity, and each call about to run is judged by the guards, whose refusal is answered in
-//! the client's own words. A hook of an agent not known to be the main one records nothing and
+//! the client's own words. Its active tasks return to open as its session ends or the person
+//! interrupts its turn. A hook of an agent not known to be the main one records nothing and
 //! is never held back. Neither client's stop is held open, and a breach only told of or recorded
 //! is kept and not said.
 
 mod call;
+mod deadline;
 mod fields;
 mod hook;
 mod session;
@@ -62,8 +64,16 @@ pub fn answer(native: &Map<String, Value>, port: u16) -> Result<Value, &'static 
     let seen = session.read();
     let Some(dir) = main_dir(&hook, &seen) else {
         // A conversation that starts again as another agent's is the main agent's no longer.
-        if hook.event == Event::SessionStart && seen.dir().is_some() {
-            session.place(None);
+        if hook.event == Event::SessionStart {
+            match hook.client {
+                Client::AgentsWindow if !session.revoke() => {
+                    return Err("the hook cannot record that the conversation is another agent's");
+                }
+                // A subagent names itself in each of its hooks, so that none is taken for the main
+                // agent's by what the session keeps.
+                Client::Terminal if seen.dir().is_some() => drop(session.displace()),
+                _ => {}
+            }
         }
         return Ok(passed);
     };
@@ -76,16 +86,20 @@ pub fn answer(native: &Map<String, Value>, port: u16) -> Result<Value, &'static 
         return Ok(started(&hook, &scene, &session, port));
     }
     let client = hook.client;
-    let refused = session.record(hook, &scene, seen);
-    session.post();
-    Ok(refused
-        .map_err(|_| "the clock cannot be read")?
-        .map_or(passed, |words| refusal(client, &words)))
+    let until = session::deadline();
+    let taken = session.record(hook, &scene, seen, until);
+    if taken.as_ref().is_ok_and(|taken| taken.ended) {
+        session::release(&main(&scene), scene.dir(), port);
+    }
+    session.post(until);
+    let refused = taken.map_err(|_| "the clock cannot be read")?.refused;
+    Ok(refused.map_or(passed, |words| refusal(client, &words)))
 }
 
 /// The directory the session's main agent works in, where `hook` is that agent's beyond doubt.
 /// The Agents Window's is by what the conversation's start said, of the same workspace; the
-/// Terminal UI's is where its last prompt was given, wherever a shell call of it runs.
+/// Terminal UI's is where its start or last prompt was given, wherever a tool of it runs: where
+/// neither was heard, a tool tells of the session's workspace alone, never of the tree it runs in.
 fn main_dir(hook: &Hook, seen: &State) -> Option<String> {
     let place = hook.place.as_ref()?;
     let calls = matches!(hook.event, Event::ToolStart | Event::ToolEnd);
@@ -98,7 +112,7 @@ fn main_dir(hook: &Hook, seen: &State) -> Option<String> {
         Named::NoOne => known.filter(|known| *known == dir),
         Named::Main if calls => {
             let within = |known: &&str| std::path::Path::new(known).starts_with(&place.root);
-            known.filter(within).or(Some(dir))
+            known.filter(within).or(place.root.to_str())
         }
         Named::Main => Some(dir),
     }
@@ -129,27 +143,41 @@ fn refusal(client: Client, words: &str) -> Value {
 /// Joins the page server for the main agent that starts in `scene`, posts what an earlier run of
 /// the session left, and gives the client's reply: what the Agents Window's agent is told.
 fn started(hook: &Hook, scene: &Scene, session: &Session, port: u16) -> Value {
-    let agent = Agent::main_in(scene.provider.host, scene.session());
-    session.place(Some(scene.dir()));
+    let agent = main(scene);
+    let guarded = session.place(scene.dir());
     session::join(&agent, scene.dir(), port);
-    session.post();
+    session.post(session::deadline());
     match hook.client {
-        Client::AgentsWindow => json!({ "additional_context": context(&agent, scene, port) }),
+        Client::AgentsWindow => {
+            json!({ "additional_context": context(&agent, scene, guarded, port) })
+        }
         Client::Terminal => json!({}),
     }
+}
+
+fn main(scene: &Scene) -> Agent {
+    Agent::main_in(scene.provider.host, scene.session())
 }
 
 /// What the Agents Window's agent is told in place of a briefing that cannot be had. Why it cannot
 /// is left out: an error may quote Yard Log or name a path.
 const UNAVAILABLE: &str = "Yard is unavailable.";
 
-/// The briefing of `agent`, which starts in `scene`, followed by the arguments that name it to
+/// What the Agents Window's agent is told where nothing could be kept of where it works: only its
+/// conversation's start says that it is the main agent, so its later hooks are no one's.
+const UNGUARDED: &str = "Yard's guards are unavailable in this conversation.";
+
+/// The briefing of `agent`, which starts in `scene`, with a notice where its hooks will not be
+/// `guarded`, followed by the arguments that name it to
 /// `loft yard`, the session joined to its option, since an id may begin with a dash as an option
 /// does. An agent whose briefing cannot be had is given its arguments all the same, since nothing
 /// else tells it who it is.
-fn context(agent: &Agent, scene: &Scene, port: u16) -> String {
+fn context(agent: &Agent, scene: &Scene, guarded: bool, port: u16) -> String {
     let briefing = translator::briefing(agent, scene.dir(), port);
-    let text = briefing.unwrap_or_else(|_| UNAVAILABLE.to_owned());
+    let mut text = briefing.unwrap_or_else(|_| UNAVAILABLE.to_owned());
+    if !guarded {
+        text = format!("{text}\n{UNGUARDED}");
+    }
     format!(
         "{text}\nYard caller: --host {} --session={}. Use these arguments for Yard commands.",
         agent.host, agent.session

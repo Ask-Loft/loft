@@ -14,6 +14,9 @@ pub enum Client {
     Terminal,
 }
 
+/// The Terminal UI's name for the end of a turn the person interrupted.
+pub const INTERRUPTED: &str = "stop_cancelled";
+
 pub const BOTH: [Client; 2] = [Client::Window, Client::Terminal];
 
 /// A tool call, in no client's words: a shell command, or a file by its path.
@@ -105,6 +108,20 @@ impl Client {
             Self::Terminal => json!({"reason": "end_turn", "lastAssistantMessage": SECRET}),
         };
         merged(merged(hook, &more), &json!({ self.turn(): turn }))
+    }
+
+    /// The end of the turn `turn`, which the person interrupted.
+    pub fn interrupted(self, yard: &Yard, session: &str, turn: &str) -> Value {
+        match self {
+            Self::Window => merged(
+                self.stop(yard, session, turn),
+                &json!({"status": "aborted"}),
+            ),
+            Self::Terminal => {
+                let hook = self.event(yard, session, ["", INTERRUPTED]);
+                merged(hook, &json!({ self.turn(): turn }))
+            }
+        }
     }
 
     pub fn session_end(self, yard: &Yard, session: &str) -> Value {

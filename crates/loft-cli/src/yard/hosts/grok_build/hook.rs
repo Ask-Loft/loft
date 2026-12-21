@@ -21,6 +21,10 @@ const NAME: usize = 64;
 /// The Terminal UI's name for the end of a turn the person interrupted.
 const INTERRUPTED: &str = "stop_cancelled";
 
+/// The Agents Window's `status` of a turn the person interrupted, of the three it gives: the others
+/// are `completed` and `error`, which it gives for any it does not know.
+const ABORTED: &str = "aborted";
+
 /// The fields by which a hook names another agent than its session's main one. The Terminal UI
 /// gives a subagent's session its type in each of its hooks, and the Agents Window gives a call a
 /// subagent makes the call that runs the subagent.
@@ -52,8 +56,10 @@ pub enum Event {
     SessionStart,
     SessionEnd,
     Prompt,
-    /// The turn ended, however it did.
+    /// The turn ended by itself, by an error too.
     Stop,
+    /// The person interrupted the turn.
+    Interrupted,
     ToolStart,
     ToolEnd,
 }
@@ -96,8 +102,10 @@ pub struct Hook<'a> {
 /// nothing more is asked.
 pub fn read(hook: &Fields) -> Result<Option<Hook<'_>>> {
     let (client, name) = Client::of(hook)?;
-    let Some(event) = client.event(name) else {
-        return Ok(None);
+    let event = match client.event(name) {
+        Some(Event::Stop) if client.aborts(hook) => Event::Interrupted,
+        Some(event) => event,
+        None => return Ok(None),
     };
     let session = client.session(hook)?;
     let place = client.place(hook, event)?;
@@ -162,7 +170,8 @@ impl Client {
             (Self::AgentsWindow, "beforeSubmitPrompt") | (Self::Terminal, "user_prompt_submit") => {
                 Event::Prompt
             }
-            (_, "stop") | (Self::Terminal, "stop_failure" | INTERRUPTED) => Event::Stop,
+            (Self::Terminal, INTERRUPTED) => Event::Interrupted,
+            (_, "stop") | (Self::Terminal, "stop_failure") => Event::Stop,
             (Self::AgentsWindow, "preToolUse") | (Self::Terminal, "pre_tool_use") => {
                 Event::ToolStart
             }
@@ -170,6 +179,12 @@ impl Client {
             | (Self::Terminal, "post_tool_use" | "post_tool_use_failure") => Event::ToolEnd,
             _ => return None,
         })
+    }
+
+    /// Whether `hook`, a stop, says that the person interrupted the turn.
+    fn aborts(self, hook: &Fields) -> bool {
+        let status = hook.get("status").and_then(Value::as_str);
+        self == Self::AgentsWindow && status == Some(ABORTED)
     }
 
     pub const fn provider(self) -> &'static Provider {

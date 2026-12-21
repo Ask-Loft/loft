@@ -9,7 +9,7 @@ use loft_ports::lock::{self, Locked};
 use loft_ports::sync::{read_if_present, replace_synced};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
+use serde_json::{Map, Value};
 
 /// The file of a session's adapter state, in its directory.
 pub const STATE: &str = "state.json";
@@ -38,6 +38,31 @@ pub fn read<T: DeserializeOwned + Default>(dir: &Path) -> Result<T, String> {
             || Ok(T::default()),
             |bytes| serde_json::from_slice(&bytes).map_err(|e| e.to_string()),
         )
+}
+
+/// The session state in `dir` as [`read`] gives it, or, where it does not read as `T`, as much of
+/// it as does: each of its fields that `T` reads by itself, and none where it holds none. A state
+/// that cannot be read at all is not taken for one that is malformed. Gives with it whether it
+/// read whole, as what is stored.
+///
+/// # Errors
+///
+/// The state cannot be read.
+pub fn recovered<T: DeserializeOwned + Default>(dir: &Path) -> Result<(T, bool), String> {
+    let Some(bytes) = read_if_present(&dir.join(STATE)).map_err(|e| e.to_string())? else {
+        return Ok((T::default(), true));
+    };
+    if let Ok(state) = serde_json::from_slice(&bytes) {
+        return Ok((state, true));
+    }
+    let fields: Map<String, Value> = serde_json::from_slice(&bytes).unwrap_or_default();
+    let alone = |(name, value): (&String, &Value)| {
+        let field = Map::from_iter([(name.clone(), value.clone())]);
+        T::deserialize(Value::Object(field.clone())).map(|_| field)
+    };
+    let sound: Map<String, Value> = fields.iter().flat_map(alone).flatten().collect();
+    let state = T::deserialize(Value::Object(sound)).unwrap_or_default();
+    Ok((state, false))
 }
 
 /// Replaces the session state in `dir` with `state`.

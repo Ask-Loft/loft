@@ -9,7 +9,7 @@ use serde_json::Value;
 
 use super::fields::{Fields, Result, id, one, text};
 use crate::yard::hosts::translator::{Edit, Ended, Read, Tool, Work};
-use crate::yard::session::consult::{Word, commands_of};
+use crate::yard::session::consult::commands_of;
 use crate::yard::working_tree::real;
 
 /// The most characters of a tool's name.
@@ -159,15 +159,10 @@ fn work(kind: Kind, input: &Input, dir: &Path) -> Result<Work> {
     let from = dir.display().to_string();
     if kind == Kind::Shell {
         let command = input.get("command").and_then(|value| input.whole(value));
-        // The command as its shell runs it, whatever directory the session works in.
-        let moves = |text: &str, quoted| Word {
-            text: text.to_owned(),
-            quoted,
-        };
-        let mut commands = vec![vec![moves("cd", false), moves(&from, true)]];
-        commands.extend(command.map(commands_of).unwrap_or_default());
+        // One cut short names no command, and is watched where it runs all the same.
         return Ok(Work::Shell {
-            commands,
+            commands: command.map(commands_of).unwrap_or_default(),
+            from: Some(from),
             patch: None,
         });
     }

@@ -52,19 +52,19 @@ fn class(path: &str, dir: &str, trees: &[String]) -> Class {
         return class_of(path, dir, trees);
     }
     let reached = real(&Path::new(dir).join(path)).display().to_string();
-    class_in(&reached, "/", trees).unwrap_or_else(|| class_of(path, dir, trees))
+    class_in(&reached, dir, trees).unwrap_or_else(|| class_of(path, dir, trees))
 }
 
 fn names(classes: &[Class]) -> Value {
     json!(classes.iter().map(|class| class.name()).collect::<Vec<_>>())
 }
 
-/// The fields a tool call's `tool.start` gains for what its `work`, run from the real directory
-/// `dir`, consults, the known trees looked up only where there is a path to class. Worked out
+/// The fields a tool call's `tool.start` gains for what its `work` consults, in a session that
+/// works in the real directory `dir`, the known trees looked up only where there is a path to class. Worked out
 /// before the session's lock is taken, since it may ask git for the worktree.
 pub fn fields(work: &Work, dir: &str) -> Map<String, Value> {
     let loft = loft_names(work.commands());
-    let mut read = read_paths(work.commands(), dir);
+    let mut read = read_paths(work.commands(), work.runs_from(dir));
     read.extend(work.reads());
     let edit = work.edit();
     let trees = if read.is_empty() && edit.is_none() {

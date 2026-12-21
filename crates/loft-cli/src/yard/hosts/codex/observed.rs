@@ -72,7 +72,11 @@ fn work(hook: &Hook) -> Work {
         Some(SHELL) => {
             let commands = commands_of(text);
             let patch = runs_in(&commands, &dir, PATCH).map(edit);
-            Work::Shell { commands, patch }
+            Work::Shell {
+                commands,
+                from: None,
+                patch,
+            }
         }
         Some(PATCH) => Work::Edit(edit(dir)),
         _ => Work::Other,

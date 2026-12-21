@@ -2,13 +2,15 @@
 //! what waits, and what could not be posted reaches it later, in order and once.
 
 use std::fs;
+use std::process::Stdio;
 
 use serde_json::{Value, json};
 
 use super::activity::{all, key, log, served};
 use super::native::{BOTH, Client, Tool};
-use super::{open, queued, reply, root, state, state_path, stopped, told};
+use super::{HOOK, open, queued, reply, root, state, state_path, stopped, told};
 use crate::common::served::{Served, free_port};
+use crate::common::yard::events::posted_log;
 use crate::common::yard::{ASK, EPOCH_TEXT, Yard, document};
 use crate::common::{stderr, stdout};
 
@@ -116,12 +118,20 @@ fn hooks_that_run_at_once_keep_every_event_once() {
                 path
             })
             .collect();
-        let running: Vec<_> = files
+        // Each command installs the git simulator again, which the page server reads as it takes an
+        // event: every one is made ready before the first runs.
+        let ready: Vec<_> = files
             .iter()
             .map(|path| {
-                let path = path.to_str().unwrap();
-                yard.spawn(&["hook", "--provider", "grok-build", "--input", path])
+                let mut command = yard.scratch.command(Some(&yard.git), &yard.clock);
+                command.arg("yard").args(HOOK).arg("--input").arg(path);
+                command.args(["--format", "json"]).stdout(Stdio::piped());
+                command.stderr(Stdio::piped());
+                command
             })
+            .collect();
+        let running: Vec<_> = (ready.into_iter())
+            .map(|mut command| command.spawn().unwrap())
             .collect();
         for child in running {
             let output = child.wait_with_output().unwrap();
@@ -135,7 +145,112 @@ fn hooks_that_run_at_once_keep_every_event_once() {
             .collect();
         calls.sort();
         let expected: Vec<String> = (0..8).map(|at| format!("call-{at}")).collect();
-        assert_eq!(calls, expected, "{client:?}");
+        let waiting = told(&queued(&yard, client.host(), "s2"));
+        assert_eq!(calls, expected, "{client:?}: {waiting:?} still waits");
         assert_eq!(queued(&yard, client.host(), "s2"), Vec::<Value>::new());
+    }
+}
+
+/// A tool call's start of `session` of `client`, `call`, under the event id `id`.
+fn started(yard: &Yard, client: Client, session: &str, call: &str, id: &str) -> Value {
+    json!({"host": client.host(), "session": session, "dir": root(yard), "at": EPOCH_TEXT,
+        "kind": "tool.start", "tool": "Read", "call": call, "eventId": id})
+}
+
+/// Makes `batch` the one `client`'s session `s2` posted last, whose answer it never had.
+fn unanswered(yard: &Yard, client: Client, batch: &[Value]) {
+    let mut state = state(yard, client.host(), "s2");
+    state["in_flight"] = json!(batch);
+    fs::write(state_path(yard, client.host(), "s2"), state.to_string()).unwrap();
+}
+
+#[test]
+fn a_receipt_that_rejects_part_of_a_batch_leaves_the_rest_of_it_for_the_next_hook_in_order() {
+    for client in BOTH {
+        let (yard, _served) = served();
+        let read = Tool::Reads(CODE);
+        reply(&yard, &client.start(&yard, "s2"));
+        reply(&yard, &client.prompt(&yard, "s2", "turn-one"));
+        // The page server cannot write this log, and says so of the events that go to it.
+        let blocked = key(client, "blocked");
+        let log_path = yard.scratch.home().join(".yard/events");
+        let log_path = log_path.join(format!("{blocked}.jsonl"));
+        fs::create_dir(&log_path).unwrap();
+        let of = |session, call, id| started(&yard, client, session, call, id);
+        let rejected = [of("blocked", "two", "id-2"), of("blocked", "four", "id-4")];
+        let [two, four] = &rejected;
+        let batch = [
+            of("s2", "one", "id-1"),
+            two.clone(),
+            of("s2", "three", "id-3"),
+            four.clone(),
+        ];
+        unanswered(&yard, client, &batch);
+        reply(&yard, &client.begins(&yard, "s2", "five", read));
+        let taken = ["turn.start", "tool.start one", "tool.start three"];
+        assert_eq!(told(&log(&yard, client)), taken, "{client:?}");
+        let left = state(&yard, client.host(), "s2");
+        assert_eq!(left["in_flight"], json!(rejected), "{client:?}");
+        assert_eq!(
+            told(left["events"].as_array().unwrap()),
+            ["tool.start five"]
+        );
+        fs::remove_dir(&log_path).unwrap();
+        reply(&yard, &client.ends(&yard, "s2", "five", read, false));
+        let whole = [&taken[..], &["tool.start five", "tool.end five"]].concat();
+        assert_eq!(told(&log(&yard, client)), whole, "{client:?}");
+        let late = posted_log(&yard, &blocked);
+        let ids: Vec<&Value> = late.iter().map(|event| &event["eventId"]).collect();
+        assert_eq!(ids, ["id-2", "id-4"], "{client:?}");
+        assert_eq!(queued(&yard, client.host(), "s2"), Vec::<Value>::new());
+    }
+}
+
+#[test]
+fn an_event_the_page_server_can_never_take_is_let_go_and_counted_and_holds_no_other_back() {
+    for client in BOTH {
+        let (yard, _served) = served();
+        let read = Tool::Reads(CODE);
+        reply(&yard, &client.start(&yard, "s2"));
+        let of = |call, id| started(&yard, client, "s2", call, id);
+        unanswered(&yard, client, &[of("one", "id-1")]);
+        reply(&yard, &client.prompt(&yard, "s2", "turn-one"));
+        // The one id for another event, and an event that is none.
+        let batch = [of("another", "id-1"), json!({"n": 1}), of("two", "id-2")];
+        unanswered(&yard, client, &batch);
+        reply(&yard, &client.begins(&yard, "s2", "three", read));
+        let events = log(&yard, client);
+        let whole = [
+            "tool.start one",
+            "turn.start",
+            "tool.start two",
+            "tool.start three",
+        ];
+        assert_eq!(told(&events), whole, "{client:?}");
+        let dropped: Vec<&Value> = events.iter().map(|event| &event["dropped"]).collect();
+        assert_eq!(json!(dropped), json!([null, null, null, 2]), "{client:?}");
+        assert_eq!(queued(&yard, client.host(), "s2"), Vec::<Value>::new());
+    }
+}
+
+#[test]
+fn a_hook_kept_from_the_state_for_longer_than_a_post_may_take_still_keeps_its_event() {
+    for client in BOTH {
+        let yard = open();
+        reply(&yard, &client.start(&yard, "s2"));
+        // Other hooks of the session on a slow disk hold its state, one after another.
+        let lock = state_path(&yard, client.host(), "s2").with_extension("lock");
+        let held = loft_ports::lock::lock(&lock).unwrap();
+        let hook = client.begins(&yard, "s2", "one", Tool::Reads(CODE));
+        let path = yard.scratch.home().join("late.json");
+        fs::write(&path, hook.to_string()).unwrap();
+        let input = path.to_str().unwrap();
+        let running = yard.spawn(&["hook", "--provider", "grok-build", "--input", input]);
+        std::thread::sleep(std::time::Duration::from_millis(1400));
+        drop(held);
+        let output = running.wait_with_output().unwrap();
+        assert!(output.status.success(), "{}", stderr(&output));
+        let kept = queued(&yard, client.host(), "s2");
+        assert_eq!(told(&kept), ["tool.start one"], "{client:?}");
     }
 }

@@ -6,8 +6,10 @@ use std::fs;
 use serde_json::{Value, json};
 use software_plant::GitScenario;
 
+use super::native::{Client, Tool, merged};
 use super::{
-    context, kept, open, refused, reply, root, stopped, terminal, untouched, window, with,
+    context, kept, open, queued, refused, reply, root, stopped, terminal, told, untouched, window,
+    with,
 };
 use crate::common::Scratch;
 use crate::common::served::Served;
@@ -199,4 +201,54 @@ fn a_running_page_server_hears_nothing_of_a_session_in_a_tree_that_does_not_use_
     let heard = served_tree.scratch.home().join(".yard/sessions.json");
     let heard = fs::read_to_string(heard).unwrap_or_default();
     assert!(!heard.contains("s2"), "{heard}");
+}
+
+#[test]
+fn a_tool_in_a_nested_tree_that_uses_loft_enrolls_no_session_of_a_plain_parent() {
+    let client = Client::Terminal;
+    let mut yard = Yard::new();
+    yard.git = yard.git.with("M ", "spec/a.yaml").with("M ", "src/a.rs");
+    let nested = directory(&yard, "nested");
+    fs::create_dir(yard.scratch.0.join("nested/.git")).unwrap();
+    fs::write(yard.scratch.0.join("nested/loft.lock.json"), "{}").unwrap();
+    let there = json!({ "cwd": nested });
+    let commit = Tool::Runs("git commit -m both");
+    let calls = [
+        merged(client.begins(&yard, "s2", "one", commit), &there),
+        merged(client.ends(&yard, "s2", "one", commit, false), &there),
+        merged(
+            client.begins(&yard, "s2", "two", Tool::Writes("a.rs")),
+            &there,
+        ),
+    ];
+    let whole = [
+        vec![
+            client.start(&yard, "s2"),
+            client.prompt(&yard, "s2", "turn-one"),
+        ],
+        calls.to_vec(),
+        vec![
+            client.stop(&yard, "s2", "turn-one"),
+            client.session_end(&yard, "s2"),
+        ],
+    ];
+    let before = kept(&yard);
+    // The whole session, then its tools with nothing heard before them.
+    for hook in whole.concat().iter().chain(&calls) {
+        assert_eq!(reply(&yard, hook), json!({}), "{hook}");
+        assert_eq!(kept(&yard), before, "{hook}");
+    }
+    assert!(!yard.scratch.home().join(".yard").exists());
+    // A session that itself works in the nested tree is guarded there, and what it runs in the
+    // plain tree above is its activity all the same.
+    yard.write("s1", ASK, &["--tree", &nested]);
+    stopped(&yard);
+    reply(&yard, &merged(client.start(&yard, "s3"), &there));
+    let nested_commit = client.begins(&yard, "s3", "one", commit);
+    client.refusal(&reply(&yard, &merged(nested_commit, &there)));
+    let above = client.begins(&yard, "s3", "two", Tool::Runs("ls"));
+    assert_eq!(reply(&yard, &above), json!({}));
+    let events = queued(&yard, client.host(), "s3");
+    assert!(events.iter().all(|event| event["dir"] == json!(nested)));
+    assert_eq!(told(&events).last().unwrap(), "tool.start two");
 }

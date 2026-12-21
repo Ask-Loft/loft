@@ -6,7 +6,7 @@ use std::fs;
 
 use serde_json::{Value, json};
 
-use super::native::{BOTH, Client, Tool, merged};
+use super::native::{BOTH, Client, INTERRUPTED, Tool, merged};
 use super::{SECRET, kept, open, queued, reply, root, state, told};
 use crate::common::served::Served;
 use crate::common::yard::events::posted_log;
@@ -14,9 +14,6 @@ use crate::common::yard::{ASK, Yard};
 
 const CODE: &str = "src/lib.rs";
 const COMMIT: &str = "git commit -m both";
-
-/// The Terminal UI's name for the end of a turn the person interrupted.
-const INTERRUPTED: &str = "stop_cancelled";
 
 /// The key of `session` of `client` in the machine's files.
 pub fn key(client: Client, session: &str) -> String {

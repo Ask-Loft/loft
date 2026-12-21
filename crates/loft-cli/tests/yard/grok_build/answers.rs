@@ -1,14 +1,16 @@
-//! A question and a plan each client's agent sends, settled on the Yard page and collected by
-//! `loft yard wait --heartbeat`, whose pending result keeps the submission the agent's own.
+//! What Yard Log holds of each client's agent: a question and a plan it sends, settled on the Yard
+//! page and collected by `loft yard wait --heartbeat`, whose pending result keeps the submission
+//! the agent's own; and the tasks assigned to it, returned to open as it ends or is interrupted.
 
 use serde_json::{Value, json};
 use software_plant::Clock;
 
-use super::native::BOTH;
-use super::{reply, root};
+use super::native::{BOTH, Client, merged};
+use super::{reply, root, stopped};
 use crate::common::EPOCH;
 use crate::common::served::Served;
-use crate::common::yard::{ASK, BRANCH, Yard, block, document};
+use crate::common::snapshot::snapshot;
+use crate::common::yard::{ASK, BRANCH, Yard, block, document, name_server};
 
 /// A question or a plan of the stage [`ASK`] opens, with the page's answer to it.
 const SENT: [(&str, &str, &str); 2] = [
@@ -114,5 +116,162 @@ fn a_submission_stays_its_client_s_own_for_60_seconds_after_it_was_last_heard() 
         let (taken, answer) = wait(&yard, others[0], &submission, "0");
         assert!(taken, "{client:?}: {answer}");
         assert_eq!(answer["takenUp"], true, "{client:?}: {answer}");
+    }
+}
+
+/// A stage of `client`'s session `s2` with a task of its own that is active, one that is done, and
+/// active ones of another session, of its subagent and of the same id in the other client.
+fn assigned(client: Client) -> Yard {
+    let yard = super::open();
+    let other = BOTH.into_iter().find(|other| *other != client).unwrap();
+    let task = |id: &str, state: &str, assignee: Value| {
+        json!({"id": id, "kind": "task", "stage": "build", "title": id, "state": state,
+            "assignee": assignee})
+    };
+    let main = |client: Client, session: &str| json!({"host": client.host(), "session": session});
+    let child = json!({"host": client.host(), "session": "s2", "agent": "w1", "agentType": "w"});
+    let batch = json!([
+        {"id": "build", "kind": "stage", "title": "Build", "status": "active"},
+        task("own", "active", main(client, "s2")),
+        task("finished", "done", main(client, "s2")),
+        task("reassigned", "active", main(client, "s3")),
+        task("child", "active", child),
+        task("other", "active", main(other, "s2")),
+    ]);
+    let written = yard.write("s2", &batch.to_string(), &["--host", client.host()]);
+    assert_eq!(written["outcome"], "written", "{written}");
+    reply(&yard, &client.start(&yard, "s2"));
+    reply(&yard, &client.prompt(&yard, "s2", "turn-one"));
+    yard
+}
+
+/// The state of each task of [`assigned`], its own first.
+fn states(yard: &Yard) -> [String; 5] {
+    let read = yard.read("reader", &[]);
+    ["own", "finished", "reassigned", "child", "other"].map(|id| {
+        let body = &block(&read, id)["version"]["body"];
+        assert!(body["assignee"].is_object(), "{id}: {body}");
+        body["state"].as_str().unwrap().to_owned()
+    })
+}
+
+const LEFT: [&str; 5] = ["active", "done", "active", "active", "active"];
+const RELEASED: [&str; 5] = ["open", "done", "active", "active", "active"];
+
+#[test]
+fn a_session_s_end_and_an_interrupted_turn_return_the_agent_s_active_task_to_open() {
+    for client in BOTH {
+        type Ends = fn(Client, &Yard) -> Value;
+        let ends: [Ends; 2] = [
+            |client, yard| client.session_end(yard, "s2"),
+            |client, yard| client.interrupted(yard, "s2", "turn-one"),
+        ];
+        for end in ends {
+            let yard = assigned(client);
+            let end = end(client, &yard);
+            assert_eq!(states(&yard), LEFT);
+            assert_eq!(reply(&yard, &end), json!({}));
+            assert_eq!(states(&yard), RELEASED, "{end}");
+            let read = yard.read("reader", &[]);
+            let assignee = &block(&read, "own")["version"]["body"]["assignee"];
+            assert_eq!(assignee, &json!({"host": client.host(), "session": "s2"}));
+            let act = &block(&read, "own")["version"]["act"]["by"];
+            assert_eq!(act, &json!({"host": client.host(), "session": "s2"}));
+            // Told again, it writes nothing more.
+            let revision = read["revision"].clone();
+            reply(&yard, &end);
+            assert_eq!(yard.read("reader", &[])["revision"], revision, "{end}");
+        }
+    }
+}
+
+#[test]
+fn a_session_s_end_returns_its_task_though_its_own_state_cannot_be_saved() {
+    for client in BOTH {
+        let yard = assigned(client);
+        let lock = super::state_path(&yard, client.host(), "s2").with_extension("lock");
+        std::fs::remove_file(&lock).unwrap();
+        std::fs::create_dir(&lock).unwrap();
+        reply(&yard, &client.session_end(&yard, "s2"));
+        assert_eq!(states(&yard), RELEASED, "{client:?}");
+    }
+}
+
+#[test]
+fn no_other_end_of_a_turn_and_no_end_of_another_agent_s_returns_a_task() {
+    for client in BOTH {
+        let yard = assigned(client);
+        let ordinary = client.stop(&yard, "s2", "turn-one");
+        let status = |status: &str| merged(ordinary.clone(), &json!({ "status": status }));
+        let named = |name: &str, alias: &str| {
+            let event = json!({"hookEventName": name, "hook_event_name": alias});
+            merged(ordinary.clone(), &event)
+        };
+        let interrupted = client.interrupted(&yard, "s2", "turn-one");
+        let end = client.session_end(&yard, "s2");
+        let mut hooks = match client {
+            // The client gives a status it does not know as an error, and never these words.
+            Client::Window => vec![
+                status("completed"),
+                status("error"),
+                status("Aborted"),
+                status("canceled"),
+                merged(ordinary.clone(), &json!({"status": ["aborted"]})),
+            ],
+            Client::Terminal => vec![
+                named("stop_failure", "StopFailure"),
+                status("aborted"),
+                merged(ordinary.clone(), &json!({"reason": "canceled"})),
+            ],
+        };
+        for hook in [&interrupted, &end] {
+            for (field, value) in [("subagent_id", "w1"), ("agent_id", "w1")] {
+                hooks.push(merged(hook.clone(), &json!({ field: value })));
+            }
+        }
+        for hook in &hooks {
+            // Each ends a turn that runs.
+            reply(&yard, &client.prompt(&yard, "s2", "turn-one"));
+            reply(&yard, hook);
+            assert_eq!(states(&yard), LEFT, "{hook}");
+        }
+        // An interruption of a turn that is over, late or told twice, says nothing of the next.
+        reply(&yard, &client.prompt(&yard, "s2", "turn-one"));
+        reply(&yard, &client.prompt(&yard, "s2", "turn-two"));
+        reply(&yard, &interrupted);
+        assert_eq!(states(&yard), LEFT, "{client:?}: a turn that is over");
+        let unnamed = super::with(interrupted, &[(client.turn(), None)]);
+        reply(&yard, &unnamed);
+        assert_eq!(states(&yard), LEFT, "{client:?}: a turn no one names");
+        let prompt = client.prompt(&yard, "s2", "turn-three");
+        reply(&yard, &super::with(prompt, &[(client.turn(), None)]));
+        reply(&yard, &unnamed);
+        assert_eq!(states(&yard), LEFT, "{client:?}: two turns no one names");
+    }
+}
+
+#[test]
+fn an_end_leaves_a_merged_yard_log_one_that_is_absent_and_the_trees_served_as_they_were() {
+    for client in BOTH {
+        let mut merged = assigned(client);
+        let root = format!(".yard/{BRANCH}/yardlog.yaml");
+        merged.git = merged.git.holding("develop", &root, "a1");
+        let absent = Yard::with_spec();
+        stopped(&absent);
+        reply(&absent, &client.start(&absent, "s2"));
+        for yard in [merged, absent] {
+            // A page server that runs and serves another tree alone.
+            name_server(&yard, 7500);
+            let home = yard.scratch.home().join(".yard");
+            let _held = loft_ports::lock::lock(&home.join("server.lock")).unwrap();
+            let trees = json!({ "trees": [home] }).to_string();
+            std::fs::write(home.join("trees.json"), &trees).unwrap();
+            let before = snapshot(&yard.scratch.0);
+            reply(&yard, &client.session_end(&yard, "s2"));
+            let after = snapshot(&yard.scratch.0);
+            assert!(after == before, "{client:?}: a file changed");
+            let served = std::fs::read_to_string(home.join("trees.json")).unwrap();
+            assert_eq!(served, trees, "{client:?}: a tree is served again");
+        }
     }
 }

@@ -1,5 +1,8 @@
 //! How long a post lasts and what it leaves, with no page server and no hook of a client.
 
+use loft_ports::clock::Clock as _;
+use loft_ports::lock;
+
 use super::*;
 
 /// How far past its deadline a post may end on a busy machine.
@@ -62,7 +65,7 @@ fn the_time_spent_on_a_lock_is_taken_from_the_time_the_page_server_has() {
     let mut given = Vec::new();
     scratch.0.post_by(until, |_, left| {
         given.push(left);
-        true
+        Some(Untaken::default())
     });
     freed.join().unwrap();
     assert_eq!(given.len(), 1);
@@ -76,26 +79,72 @@ fn a_batch_whose_acceptance_was_never_saved_is_posted_again_unchanged_and_then_l
     let mut held = None;
     let until = after(200);
     scratch.0.post_by(until, |batch, _| {
-        posted.push(batch.clone());
+        posted.push(batch.to_vec());
         held = Some(lock::lock(&scratch.path(LOCK)).unwrap());
-        true
+        Some(Untaken::default())
     });
     assert!(after(0) < until + SLACK);
     drop(held);
-    assert_eq!(
-        json!(scratch.0.held().0),
-        posted[0],
-        "it is still in flight"
-    );
+    assert_eq!(scratch.0.held().0, posted[0], "it is still in flight");
     scratch
         .0
         .update(after(1000), |state| state.keep(vec![json!({"n": 2})]));
     scratch.0.post_by(after(2000), |batch, _| {
-        posted.push(batch.clone());
-        true
+        posted.push(batch.to_vec());
+        Some(Untaken::default())
     });
     assert_eq!(posted.len(), 3);
     assert_eq!(posted[1], posted[0]);
     assert_eq!(posted[2][0]["n"], 2);
     assert_eq!(scratch.0.held(), (Vec::new(), Vec::new()));
+}
+
+#[test]
+fn a_batch_with_no_whole_receipt_is_posted_again_unchanged_before_what_came_since() {
+    let home = Home::at(std::env::temp_dir().join("grok-post-no-home"));
+    for receipt in [
+        None,
+        Some(&b""[..]),
+        Some(b"{"),
+        Some(b"{}"),
+        Some(br#"{"recorded":0,"skipped":0,"rejected":[]}"#),
+        Some(br#"{"recorded":1,"skipped":0}"#),
+        Some(br#"{"recorded":0,"skipped":0,"rejected":[{"index":1}]}"#),
+    ] {
+        let scratch = Scratch::new();
+        let mut posted = Vec::new();
+        scratch.0.post_by(after(2000), |batch, _| {
+            posted.push(batch.to_vec());
+            receipt.and_then(|receipt| receipt::untaken(&home, batch, receipt))
+        });
+        let since = |state: &mut State| state.keep(vec![json!({"n": 2})]);
+        scratch.0.update(after(1000), since);
+        scratch.0.post_by(after(2000), |batch, _| {
+            posted.push(batch.to_vec());
+            Some(Untaken::default())
+        });
+        assert_eq!(posted.len(), 3, "{receipt:?}");
+        assert_eq!(posted[1], posted[0], "{receipt:?}");
+        assert_eq!(posted[2][0]["n"], 2, "{receipt:?}");
+        assert_eq!(scratch.0.held(), (Vec::new(), Vec::new()), "{receipt:?}");
+    }
+}
+
+#[test]
+fn what_the_page_server_may_yet_take_is_left_to_the_next_hook_ahead_of_what_came_since() {
+    let scratch = Scratch::new();
+    let more = |state: &mut State| state.keep(vec![json!({"n": 2}), json!({"n": 3})]);
+    scratch.0.update(after(1000), more);
+    let mut posted = Vec::new();
+    scratch.0.post_by(after(2000), |batch, _| {
+        posted.push(batch.to_vec());
+        Some(Untaken {
+            again: [0, 2].into(),
+            never: [1].into(),
+        })
+    });
+    assert_eq!(posted.len(), 1, "one hook posts it once");
+    let sent = &posted[0];
+    let left = vec![sent[0].clone(), sent[2].clone()];
+    assert_eq!(scratch.0.held(), (left, Vec::new()));
 }
