@@ -26400,6 +26400,15 @@ links:
       - file: "crates/plant-unused-exports/tests/contract.rs"
         name: "without_rust_analyzer_on_the_search_path_the_call_cannot_start_as_under_the_simulator"
         body: 485886139821743c6b62d201620d38d189312570d54caef19362b5ce540cc8ba
+  - node: 01a297b7-0ff5-722e-9d01-50d0843546ef
+    reviewed: 19d49847ff8d3a4ab6aa8bfd9e577ef0e00677a1e55abc136f46f2370c3dd1aa
+    tests:
+      - file: "crates/plant-unused-exports/tests/contract.rs"
+        name: "the_simulator_fails_without_the_component_as_rustup_s_proxy_does"
+        body: 2896fd0b800a346f6fd11c201388eeb718618a7739ed8d4736e5ffd1b7bef552
+      - file: "crates/plant-unused-exports/tests/contract.rs"
+        name: "rustup_s_proxy_fails_for_a_toolchain_without_the_rust_analyzer_component"
+        body: 85008f407d2b3c95e638716e4163d49a0c7684d1ca4a9b5118b86ce5ac759927
   - node: 01a29774-0ce0-74e9-96d6-46915583c9ac
     reviewed: ab4a950cf2e77cdd8b928184916a8c40d04e8d39bbd3db673379a165af223975
     tests:
@@ -27066,6 +27075,12 @@ links:
       - file: "crates/plant-unused-exports/tests/check.rs"
         name: "the_directory_of_a_run_is_removed_when_the_run_ends_whether_the_check_passes_or_fails"
         body: 895ff0995a3b2d46a094b2e3d3ba5b8d7c9e4af51b9d4ed0c23b341921e215de
+  - node: 01a297b7-0ff4-7572-8483-1d5631375b70
+    reviewed: 4cf4136793870f215ce9cecbd58a24293ff838f2844186b63dcd3e1e795736f2
+    tests:
+      - file: "crates/plant-unused-exports/tests/check.rs"
+        name: "a_run_whose_directory_name_is_taken_writes_its_indexes_in_another_and_leaves_that_one"
+        body: 956cc8940681fc23b9b17a6913264138e3eb82845fb23effe4f1cc3d63fcc92c
   - node: 01a29774-0cdf-761b-bccf-fcc5267f5a65
     reviewed: 1085cbc6e59745a50391274996b0d65aa495b7aff42fc391d5166a24be201c46
     tests:
@@ -27078,6 +27093,12 @@ links:
       - file: "crates/plant-unused-exports/tests/check.rs"
         name: "a_run_removes_a_directory_more_than_a_day_old_and_leaves_a_younger_one"
         body: 318e464ce7c9c7808b40612821f4dbcd4ad4295d29470621e3411ec513c4f370
+  - node: 01a297b7-0ff4-7572-8483-1d57777117eb
+    reviewed: de2e363b94d055b0f91ebc0a9f9fbfaf002e1257bfc25829be370b078900a405
+    tests:
+      - file: "crates/plant-unused-exports/tests/check.rs"
+        name: "a_run_removes_a_file_more_than_a_day_old_such_as_an_index_of_the_earlier_layout"
+        body: a6ca76fd7b1e79152ac9e7ba79dba12e46e579a5fa1a8001a3faf60a35a2cd26
   - node: 01a29742-baf8-7000-8c87-b331ee814987
     reviewed: 44665401cb6e1bad3e115bf41aa75b82773bd8cd2a47814bca174a5166dacee0
     tests:
@@ -27132,6 +27153,12 @@ links:
       - file: "crates/plant-unused-exports/tests/check.rs"
         name: "an_index_of_no_document_fails_the_check_and_names_its_platform"
         body: f61853a211231593a91a6cba72e075143675abdecbf2ff9d40f6131fbfd268a6
+  - node: 01a297b7-0ff4-7572-8483-1d58841cc8de
+    reviewed: 2cd4f15a0d173d0003676c60cbb8007a1be4ab1a508f29e15f17a08d801a1f7a
+    tests:
+      - file: "crates/plant-unused-exports/tests/check.rs"
+        name: "when_rust_analyzer_exits_0_and_writes_no_index_the_check_fails_and_names_its_platform"
+        body: f24411788696610764c60f27f5effed1db3068ec86ccc0c6f41a8eec17b6074b
   - node: 01a25768-26e4-76f4-b47b-608587359ce0
     reviewed: ce4eea054842eb3130d5a6056b1970b922d203e8695d1922653fd069018b2d55
     tests:

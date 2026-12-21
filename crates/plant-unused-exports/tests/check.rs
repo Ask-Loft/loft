@@ -208,6 +208,24 @@ fn an_index_that_cannot_be_read_fails_the_check_and_names_its_platform() {
 }
 
 #[test]
+fn when_rust_analyzer_exits_0_and_writes_no_index_the_check_fails_and_names_its_platform() {
+    let scratch = Scratch::new("check-no-index");
+    // A failure scripted with the status 0 and nothing on standard error writes no index.
+    let installed = AnalyzerScenario::default()
+        .indexing(LINUX, &nothing_exported())
+        .indexing(WINDOWS, &nothing_exported())
+        .failing(MACOS, 0, "")
+        .install(&scratch);
+    let (code, stderr) = run(&installed);
+    assert_eq!(code, Some(1), "{stderr}");
+    assert!(
+        stderr.contains(&format!("rust-analyzer wrote no index for {MACOS}")),
+        "{stderr}"
+    );
+    assert!(!reported(&stderr), "{stderr}");
+}
+
+#[test]
 fn two_runs_at_once_write_their_indexes_in_two_different_directories() {
     let scratch = Scratch::new("check-at-once");
     let installed = indexing_each(&nothing_exported()).install(&scratch);
@@ -261,6 +279,67 @@ fn a_run_removes_a_directory_more_than_a_day_old_and_leaves_a_younger_one() {
     let _ = fs::remove_dir_all(&young);
     assert_eq!(ran, Some(0));
     assert_eq!((old_left, young_left), (false, true));
+}
+
+#[test]
+fn a_run_removes_a_file_more_than_a_day_old_such_as_an_index_of_the_earlier_layout() {
+    let scratch = Scratch::new("check-sweep-files");
+    let installed = indexing_each(&nothing_exported()).install(&scratch);
+    fs::create_dir_all(out()).unwrap();
+    // Before each run had a directory of its own, each platform's index and configuration lay
+    // in `target/unused-exports/` itself.
+    let old = [format!("{LINUX}.scip"), format!("{LINUX}.json")].map(|name| out().join(name));
+    let young = out().join(format!("left-young-{}.json", process::id()));
+    let two_days_ago = SystemTime::now() - Duration::from_hours(48);
+    for file in &old {
+        fs::write(file, b"").unwrap();
+        File::open(file)
+            .unwrap()
+            .set_modified(two_days_ago)
+            .unwrap();
+    }
+    fs::write(&young, b"").unwrap();
+    let ran = run(&installed).0;
+    let files: Vec<&PathBuf> = old.iter().chain([&young]).collect();
+    let left: Vec<bool> = files.iter().map(|file| file.exists()).collect();
+    for file in files {
+        let _ = fs::remove_file(file);
+    }
+    assert_eq!(ran, Some(0));
+    assert_eq!(left, [false, false, true]);
+}
+
+/// The check, started through a shell that `exec`s it, keeps the shell's process number, so the
+/// name its run would give its directory is known before it starts and can be taken first.
+#[cfg(unix)]
+#[test]
+fn a_run_whose_directory_name_is_taken_writes_its_indexes_in_another_and_leaves_that_one() {
+    let scratch = Scratch::new("check-taken");
+    let installed = indexing_each(&nothing_exported()).install(&scratch);
+    fs::create_dir_all(out()).unwrap();
+    let mut shell = Command::new("/bin/sh");
+    installed.apply(&mut shell);
+    let child = shell
+        .arg("-c")
+        .arg(r#"/bin/mkdir "$1/$$-0" && /usr/bin/touch "$1/$$-0/kept" && exec "$2""#)
+        .args(["sh".as_ref(), out().as_os_str()])
+        .arg(env!("CARGO_BIN_EXE_plant-unused-exports"))
+        .stdout(Stdio::null())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let taken = out().join(format!("{}-0", child.id()));
+    let claimed = out().join(format!("{}-1", child.id()));
+    let output = child.wait_with_output().unwrap();
+    let kept = taken.join("kept").exists();
+    let _ = fs::remove_dir_all(&taken);
+    assert_eq!(output.status.code(), Some(0), "{output:?}");
+    assert!(kept, "the directory found is left as it is");
+    assert_eq!(
+        directories(&installed.calls()),
+        BTreeSet::from([claimed.clone()])
+    );
+    assert!(!claimed.exists(), "{} is left", claimed.display());
 }
 
 #[test]

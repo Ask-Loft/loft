@@ -10,6 +10,7 @@
 use std::collections::BTreeSet;
 use std::fs;
 use std::path::Path;
+use std::process::Command;
 
 use plant_unused_exports::{findings, indexes_of};
 use protobuf::Message;
@@ -185,6 +186,56 @@ fn the_simulator_fails_without_a_workspace_as_rust_analyzer_does() {
 fn rust_analyzer_fails_over_a_directory_that_holds_no_workspace() {
     let scratch = Scratch::new("contract-fails-real");
     fails_without_a_workspace(None, &scratch);
+}
+
+/// The scenario where rustup's proxy stands for a toolchain without the rust-analyzer component:
+/// the call over a workspace exits 1, names `'rust-analyzer'` on standard error and writes no
+/// index. `set_up` points the call at the simulator, or at such a toolchain.
+fn fails_without_the_component(set_up: impl FnOnce(&mut Command), scratch: &Scratch) {
+    let root = scratch.join("workspace");
+    workspace(&root);
+    let (mut command, output) = plant_unused_exports::scip(&root, LINUX, scratch).unwrap();
+    set_up(&mut command);
+    let ran = command.output().unwrap();
+    let stderr = String::from_utf8_lossy(&ran.stderr);
+    assert_eq!(ran.status.code(), Some(1), "{stderr}");
+    assert!(stderr.contains("'rust-analyzer'"), "{stderr}");
+    assert!(!output.exists(), "{}", output.display());
+}
+
+#[test]
+fn the_simulator_fails_without_the_component_as_rustup_s_proxy_does() {
+    let scratch = Scratch::new("contract-component-simulated");
+    let installed = AnalyzerScenario::default()
+        .failing(
+            LINUX,
+            1,
+            "error: 'rust-analyzer' is not installed for the custom toolchain 'no-rust-analyzer'.\n",
+        )
+        .install(&scratch.join("analyzer"));
+    fails_without_the_component(
+        |command| {
+            installed.apply(command);
+        },
+        &scratch,
+    );
+}
+
+/// rustup takes a toolchain by its path where `RUSTUP_TOOLCHAIN` names a directory: one whose
+/// `bin/` holds no rust-analyzer stands for a toolchain without the component, and leaves the
+/// installed toolchains as they are.
+#[test]
+#[ignore = "needs rustup's proxy on the search path; run the contract's real half on demand"]
+fn rustup_s_proxy_fails_for_a_toolchain_without_the_rust_analyzer_component() {
+    let scratch = Scratch::new("contract-component-real");
+    let toolchain = scratch.join("no-rust-analyzer");
+    fs::create_dir_all(toolchain.join("bin")).unwrap();
+    fails_without_the_component(
+        |command| {
+            command.env("RUSTUP_TOOLCHAIN", &toolchain);
+        },
+        &scratch,
+    );
 }
 
 /// Needing no rust-analyzer, both halves run on every test run. On Windows a program's lookup by
