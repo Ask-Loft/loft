@@ -7,13 +7,12 @@ mod hosts;
 mod identities;
 mod parity;
 mod snapshots;
+mod startup;
 mod world;
 
-use std::fs;
 use std::path::Path;
 
 use serde_json::{Value, json};
-use yardlog::actor::identity::session_key;
 
 use hosts::{At, HOSTS, Happens, Host};
 use world::World;
@@ -210,31 +209,6 @@ fn a_new_session_outside_a_tree_that_uses_loft_gets_no_context_and_no_activity()
         let started = &replies(&inside, host, &happens)[0];
         assert!(host.context(started).is_some(), "{host:?}: {started}");
         assert!(!inside.events(host, SESSION).is_empty(), "{host:?}");
-    }
-}
-
-#[test]
-fn hosts_that_share_a_session_id_are_each_briefed_as_their_own_caller() {
-    let stage = |host: Host| format!("work-in-{}", host.name());
-    let world = HOSTS.into_iter().fold(World::new(), |world, host| {
-        world.working(host, SESSION, &stage(host))
-    });
-    for host in HOSTS {
-        let reply = &replies(&world, host, &[Happens::SessionStarts])[0];
-        let context = host.context(reply).unwrap();
-        let own = format!("Your working stage: `{}`", stage(host));
-        let other = format!("Your working stage: `{}`", stage(host.other()));
-        assert!(context.contains(&own), "{host:?}: {context}");
-        assert!(!context.contains(&other), "{host:?}: {context}");
-    }
-    // Each briefing is recorded as its own caller's last read.
-    let read: Value =
-        serde_json::from_slice(&fs::read(world.machine().join("last-read.json")).unwrap()).unwrap();
-    let logs: Vec<&Value> = read.as_object().unwrap().values().collect();
-    assert_eq!(logs.len(), 1, "{read}");
-    let readers = HOSTS.map(|host| session_key(host.name(), SESSION));
-    for reader in readers {
-        assert_eq!(logs[0][&reader], 2, "{read}");
     }
 }
 

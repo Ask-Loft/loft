@@ -1,0 +1,117 @@
+//! `loft yard hook` (the Yard provider hook Feature): one native hook object of the provider that
+//! `--provider` names, answered in that provider's own words, which `--format json` gives as
+//! `hookOutput` in the command's document. What a provider's hook means, and what it is answered,
+//! is the provider's; the command only reads the object and prints the answer. An object that
+//! gives a field twice is refused before a provider sees it: readers of JSON differ on which of
+//! the two counts, so neither may name a caller.
+//!
+//! Every refusal is in fixed words, which hold nothing of the input or of the file that held it.
+//! Every hook that cannot be answered exits 1, an unreadable `--input` included: a client that
+//! follows the convention of command hooks takes an exit of 2 for a refusal of what it was about
+//! to do. Only a command that names no provider exits 2, as every usage error does.
+
+use std::fmt;
+use std::path::{Path, PathBuf};
+
+use clap::{Args, ValueEnum};
+use serde::de::{Deserialize, Deserializer, MapAccess, Visitor};
+use serde_json::{Map, Value, json};
+
+use super::grok_build;
+use crate::finish::Finished;
+use crate::json;
+use crate::out::format::Output;
+use crate::stop::Stop;
+use crate::yard::args::Beyond;
+
+const SCHEMA: &str = "loft-yard-hook/1";
+
+/// A host whose native hooks the command takes.
+#[derive(Clone, Copy, ValueEnum)]
+pub enum Named {
+    /// Grok Build's Agents Window and its Terminal UI.
+    GrokBuild,
+}
+
+impl Named {
+    /// The provider's native reply to its hook object `native`, or why it is refused, in words
+    /// that hold nothing of the object.
+    fn answer(self, native: &Map<String, Value>, port: u16) -> Result<Value, &'static str> {
+        match self {
+            Self::GrokBuild => grok_build::answer(native, port),
+        }
+    }
+}
+
+#[derive(Args)]
+pub struct HookArgs {
+    /// The host whose native hook the input holds.
+    #[arg(long, value_enum)]
+    provider: Named,
+    /// The hook object, or - for standard input.
+    #[arg(long = "input", default_value = "-", value_name = "FILE")]
+    source: PathBuf,
+    #[command(flatten)]
+    beyond: Beyond,
+    #[command(flatten)]
+    output: Output,
+}
+
+pub fn run(args: &HookArgs) -> Finished {
+    let as_json = args.output.json();
+    let answered =
+        object(&args.source).and_then(|native| args.provider.answer(&native, args.beyond.port));
+    match answered {
+        Ok(reply) => {
+            if as_json {
+                let fields = json!({ "hookOutput": reply });
+                json::print(&json::result(SCHEMA, "handled", fields, Vec::new()));
+            } else {
+                json::print(&reply);
+            }
+            Finished::success("handled")
+        }
+        Err(message) => Stop::one("yard-hook", message.to_owned()).exit(SCHEMA, as_json),
+    }
+}
+
+/// The one JSON object `source` holds, each of its fields given once.
+fn object(source: &Path) -> Result<Map<String, Value>, &'static str> {
+    const UNREADABLE: &str = "the hook is no JSON object that can be read";
+    let text = crate::yard::input::text(source).map_err(|_| UNREADABLE)?;
+    let given: Given = serde_json::from_str(&text).map_err(|_| UNREADABLE)?;
+    let mut fields = Map::new();
+    for (name, value) in given.0 {
+        if fields.insert(name, value).is_some() {
+            return Err("the hook gives a field twice");
+        }
+    }
+    Ok(fields)
+}
+
+/// Every field of a JSON object as it was given, in order, each name with its escapes read.
+struct Given(Vec<(String, Value)>);
+
+impl<'de> Deserialize<'de> for Given {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        deserializer.deserialize_map(GivenVisitor)
+    }
+}
+
+struct GivenVisitor;
+
+impl<'de> Visitor<'de> for GivenVisitor {
+    type Value = Given;
+
+    fn expecting(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str("a JSON object")
+    }
+
+    fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<Given, A::Error> {
+        let mut fields = Vec::new();
+        while let Some(field) = map.next_entry()? {
+            fields.push(field);
+        }
+        Ok(Given(fields))
+    }
+}

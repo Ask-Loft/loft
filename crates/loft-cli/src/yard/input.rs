@@ -9,17 +9,21 @@ use serde_json::Value;
 
 use super::failure::Failure;
 
-pub fn json(input: &Path) -> Result<Value, Failure> {
-    let text = if input == Path::new("-") {
+/// The text of `input`, as it was given.
+pub fn text(input: &Path) -> Result<String, Failure> {
+    if input == Path::new("-") {
         let mut text = String::new();
         io::stdin()
             .read_to_string(&mut text)
             .map_err(|error| Failure::Usage(format!("--input: standard input: {error}")))?;
-        text
+        Ok(text)
     } else {
         fs::read_to_string(input)
-            .map_err(|error| Failure::Usage(format!("--input: {}: {error}", input.display())))?
-    };
-    serde_json::from_str(&text)
+            .map_err(|error| Failure::Usage(format!("--input: {}: {error}", input.display())))
+    }
+}
+
+pub fn json(input: &Path) -> Result<Value, Failure> {
+    serde_json::from_str(&text(input)?)
         .map_err(|error| Failure::Usage(format!("--input: not JSON: {error}")))
 }
