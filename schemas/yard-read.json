@@ -803,6 +803,103 @@
                 }
               }
             },
+            "size": {
+              "description": "An intent's size, where it came from and the reach it was sized by",
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "size",
+                "source",
+                "reach"
+              ],
+              "properties": {
+                "size": {
+                  "enum": [
+                    "S",
+                    "M",
+                    "L",
+                    "XL"
+                  ]
+                },
+                "source": {
+                  "description": "Whether the size came from what earlier Assemblies of the repository took, or from the reach alone",
+                  "enum": [
+                    "history",
+                    "reach"
+                  ]
+                },
+                "reach": {
+                  "description": "The Features and Requirements the work changes, the parts of the code it touches and the tasks it takes, as the agent estimated them",
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "features",
+                    "requirements",
+                    "parts",
+                    "tasks"
+                  ],
+                  "properties": {
+                    "features": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "requirements": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "parts": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "tasks": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  }
+                }
+              }
+            },
+            "split": {
+              "description": "The sub-assemblies an intent's work splits into, in order; a draft may leave out any of their fields",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "number"
+                ],
+                "properties": {
+                  "number": {
+                    "description": "The sub-assembly's number, counted from 1",
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "aims": {
+                    "description": "The numbers of the intent's aims it meets",
+                    "type": "array",
+                    "items": {
+                      "type": "integer",
+                      "minimum": 1
+                    }
+                  },
+                  "size": {
+                    "enum": [
+                      "S",
+                      "M",
+                      "L",
+                      "XL"
+                    ]
+                  },
+                  "hiddenBy": {
+                    "description": "How its part is kept from the system's users until the main Assembly ships",
+                    "type": "string"
+                  }
+                }
+              }
+            },
             "answers": {
               "description": "For each point of the intent, by its number, the spec nodes that meet it",
               "type": "array",

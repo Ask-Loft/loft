@@ -6,7 +6,7 @@ use serde_json::{Value, json};
 
 use super::{
     SERVED, STARTED, answering, approve, assembly, commit, gate_states, gated, moving, planned,
-    specified, specifying, started, started_with, work,
+    sized, specified, specifying, started, started_with, work,
 };
 use crate::common::served::Served;
 use crate::common::snapshot::snapshot;
@@ -351,6 +351,49 @@ fn an_intent_sent_with_no_aim_or_an_aim_with_no_reason_is_refused_and_no_file_ch
         &refused(&yard, &intent, &["--send"]),
         &["block `intent`, field `aims`", "no reason", "A shelf."],
     );
+}
+
+#[test]
+fn an_intent_sent_with_no_size_or_a_faulty_split_is_refused_naming_each_fault_and_no_file_changes()
+{
+    let yard = started();
+    let mut intent: Value =
+        serde_json::from_str(&gated("intent", "order", "intent-agreed")).unwrap();
+    intent[0]["size"] = Value::Null;
+    let size_it = "size the work with `loft yard assembly size`";
+    says(
+        &refused(&yard, &intent, &["--send"]),
+        &["block `intent`, field `size`", "holds no size", size_it],
+    );
+    intent[0]["size"] = sized();
+    intent[0]["size"]["size"] = json!("XXL");
+    says(
+        &refused(&yard, &intent, &[]),
+        &["field `size.size`", "`S`, `M`, `L`, `XL`", size_it],
+    );
+    intent[0]["size"] = sized();
+    let part = |name: &str, aim: u32| json!({"name": name, "aims": [aim], "size": "M", "hiddenBy": "It is not listed."});
+    for (split, words) in [
+        (
+            json!([part("Keep a shelf", 2)]),
+            "the sub-assembly 1 (\"Keep a shelf\") names the aim 2",
+        ),
+        (
+            json!([part("Keep a shelf", 1), part("Share it", 1)]),
+            "the aim 1 is given to the sub-assembly 1 (\"Keep a shelf\") and the sub-assembly 2 \
+             (\"Share it\")",
+        ),
+        (
+            json!([{"aims": [1]}]),
+            "the sub-assembly 1 lacks `name`, `size`, `hiddenBy`",
+        ),
+    ] {
+        intent[0]["split"] = split;
+        says(
+            &refused(&yard, &intent, &["--send"]),
+            &["block `intent`, field `split`", words],
+        );
+    }
 }
 
 #[test]

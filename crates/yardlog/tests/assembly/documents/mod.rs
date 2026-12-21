@@ -1,10 +1,12 @@
-//! The two documents the rest of an Assembly's work answers to: the intent, and the spec diff
-//! with its answer to the intent.
+//! The two documents the rest of an Assembly's work answers to: the intent, with the work's size
+//! and its split, and the spec diff with its answer to the intent.
 
 mod answer;
 mod beyond;
 mod intent;
+mod size;
 mod specify;
+mod split;
 
 use serde_json::{Value, json};
 use yardlog::YardLog;

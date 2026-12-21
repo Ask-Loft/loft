@@ -8,15 +8,15 @@ use yardlog::log::{Block, Version};
 use yardlog::record::answer::{Answer, Met};
 use yardlog::record::body::{Approval, Body};
 use yardlog::record::datum::Datum;
-use yardlog::record::intent::Reasoned;
+use yardlog::record::intent::{Reasoned, Sizing, SubPlan};
 use yardlog::record::line::SPEC_APPROVED;
 use yardlog::{Key, YardLog, query};
 
 use super::{lists, loft};
 
 /// The fields of the document `approval` sends the person, beside its words: an intent's aims and
-/// what it keeps, each with its number, and what it leaves out; a spec diff's answer. A list that
-/// holds nothing is left out.
+/// what it keeps, each with its number, what it leaves out, its split and its size; a spec diff's
+/// answer. A list that holds nothing is left out.
 pub fn document_fields(approval: &Approval) -> Map<String, Value> {
     let (aims, keeps): (Vec<_>, Vec<_>) =
         answered::points(&approval.intent).partition(|point| point.is_aim);
@@ -37,17 +37,60 @@ pub fn document_fields(approval: &Approval) -> Map<String, Value> {
         }
         entry
     };
-    [
+    let mut fields: Map<String, Value> = [
         ("aims", aims.collect::<Vec<_>>()),
         ("keeps", keeps.collect()),
         ("leavesOut", reasoned(&approval.intent.leaves_out)),
+        ("split", split(&approval.intent.split)),
         ("answers", approval.answer.answers.iter().map(met).collect()),
         ("open", reasoned(&approval.answer.open)),
     ]
     .into_iter()
     .filter(|(_, list)| !list.is_empty())
     .map(|(name, list)| (name.to_owned(), Value::Array(list)))
-    .collect()
+    .collect();
+    if let Some(sizing) = &approval.intent.size {
+        fields.insert("size".to_owned(), size(sizing));
+    }
+    fields
+}
+
+/// An intent's size, where it came from and the reach it was sized by.
+fn size(sizing: &Sizing) -> Value {
+    let reach = &sizing.reach;
+    json!({
+        "size": sizing.size.as_str(),
+        "source": sizing.source.as_str(),
+        "reach": {
+            "features": reach.features,
+            "requirements": reach.requirements,
+            "parts": reach.parts,
+            "tasks": reach.tasks,
+        },
+    })
+}
+
+/// Each sub-assembly of a split with its number, from 1, and each of its parts it gives.
+fn split(split: &[SubPlan]) -> Vec<Value> {
+    (1..)
+        .zip(split)
+        .map(|(number, planned): (u32, _)| {
+            let mut entry = json!({ "number": number });
+            if let Some(name) = &planned.name {
+                entry["name"] = json!(name);
+            }
+            if !planned.aims.is_empty() {
+                entry["aims"] = json!(planned.aims);
+            }
+            if let Some(size) = planned.size {
+                entry["size"] = json!(size.as_str());
+            }
+            if let Some(hidden_by) = &planned.hidden_by {
+                entry["hiddenBy"] = json!(hidden_by);
+            }
+            entry
+        })
+        .collect()
 }
 
 fn reasoned(things: &[Reasoned]) -> Vec<Value> {

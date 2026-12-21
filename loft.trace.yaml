@@ -34502,7 +34502,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/assembly/specify/answer.rs"
         name: "a_read_gives_each_point_of_the_intent_by_its_number_and_what_it_leaves_out"
-        body: c7c047a9a5d68658909875a9fe5820c811f0b54633013c4450d32bf4762829ac
+        body: 77584a1de5a58267a8c028e3a23de98a30937486dfe860bff69551dc8d4baa85
   - node: 01a280cd-0240-77bd-b875-4b05e690eff5
     reviewed: 4d81d98b03e4435eaee9d000f011fe3360e6370544dd7f1b3d1428562b51ba74
     tests:
@@ -34514,7 +34514,7 @@ links:
     tests:
       - file: "crates/yardlog/tests/assembly/documents/intent.rs"
         name: "a_block_other_than_an_intent_written_with_an_intents_field_is_refused_naming_the_field"
-        body: 9b4f0dfb5d5bab1c2b0c8b0e3aae6f851244fa97bdc2ad754a3374d3a3fe8917
+        body: 5ea00090f9ae4038eb256498cd1967f7ac736f09882d290420f62628d8fc7cab
   - node: 01a280cd-0240-77bd-b875-4b0811287a29
     reviewed: a79607681ff77cf2d6547c219df9df74f2efdda1c437c79e0e0d581f05ec146c
     tests:
@@ -34540,11 +34540,11 @@ links:
         name: "rewriting_an_agreed_intent_while_the_assembly_is_past_order_is_refused_and_changes_nothing"
         body: d26df704aec9e1b47b2cb5e64d6b8435d039099d4b34e95f97bc9d66e3bc36b8
   - node: 01a280cd-0240-77bd-b875-4b0b57a95589
-    reviewed: 3c1deb6a103d4902b4575f84f4712fc5db217a6e2af9776cfebe8b0f7c4be459
+    reviewed: 52e61f30a86e16922f2716ca3449f3806df481fd475ee928864d140c11cf0322
     tests:
       - file: "crates/yardlog/tests/assembly/documents/intent.rs"
         name: "an_agreed_intent_is_rewritten_past_order_in_none_of_its_parts"
-        body: bf4b715e09a71af54b1b1df7434862b5a0f45c78286fbcd88d4fbe7c06c7b12b
+        body: 651294bb516ee8541491d166b0e4f94b3ec571f80020df952955aac8ae152f48
   - node: 01a23be7-429d-77c1-ae82-148b4af12931
     reviewed: 053bb272d691aafad6d4e0a24daf45508b656cfecaf519aec564f8a7b4fcaff9
     tests:
@@ -36126,6 +36126,105 @@ links:
       - file: "crates/loft-cli/tests/yard/serve/costs/sums.rs"
         name: "each_agent_is_summed_apart_and_a_subagent_by_its_session_id_and_type_for_each_model"
         body: 63a40e17bddb9dc97214e68d5de1c66b8209f8acda8505d8c576f4084404d53b
+  - node: 01a298c6-b80d-72be-b5a4-7a8fa8ae8d27
+    reviewed: bcf12ae506308cdbfd03ac71a6b20c4d5275de4b1b85daa66bb821534a945808
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/answer.rs"
+        name: "a_read_gives_the_size_of_the_work_and_each_sub_assembly_of_its_split_by_its_number"
+        body: 97e09cfc34207cb3e329da6dc224654983a4669f984fbb4cc10c0c13740cba79
+      - file: "crates/yardlog/tests/assembly/documents/size.rs"
+        name: "an_intent_holds_its_size_where_it_came_from_and_the_reach_it_was_sized_by"
+        body: 54cecee71811c14e9c8cf048d00bfd5a708a1655e10e347088b0d7907d18d254
+  - node: 01a298c6-b80d-72be-b5a4-7a906730d20c
+    reviewed: 05c9fd2d723e30c0e9fc21c07934ea7041417bbb15b9a4a56d4193ec04b40d69
+    tests:
+      - file: "crates/yardlog/tests/assembly/documents/size.rs"
+        name: "an_intent_written_again_without_a_size_keeps_the_size_it_held"
+        body: 9f16532314f58125b9381b74fea2d0adcab82303a44bfc92b0517b47d88fc6a7
+  - node: 01a298c6-b80d-72be-b5a4-7a92694fa3ea
+    reviewed: bac004c7d4727ea43ebee6722d24848e6cc21f4eb5817ffeb5d785fe64f3df62
+    tests:
+      - file: "crates/yardlog/tests/assembly/documents/size.rs"
+        name: "a_size_other_than_the_four_is_refused_naming_the_four_even_in_a_draft"
+        body: 2e0d3c8ec1085b6b2543f8abf4a40351d68f52b7f2ccb842228d78e1e3e788a8
+      - file: "crates/loft-cli/tests/yard/assembly/gates.rs"
+        name: "an_intent_sent_with_no_size_or_a_faulty_split_is_refused_naming_each_fault_and_no_file_changes"
+        body: 7dcff2a88be99ee3ffbf48a1c52ed3370eb4edfa6efbfb899da16da41c22c05d
+  - node: 01a298c6-b80d-72be-b5a4-7a93086b6113
+    reviewed: 38eff5b622edf1ae4ff1cc81009ac6c245e0d697c1324a498cba00aa44240da5
+    tests:
+      - file: "crates/yardlog/tests/assembly/documents/size.rs"
+        name: "an_intent_sent_without_a_size_is_refused_saying_to_size_the_work_and_its_draft_is_written"
+        body: 6a8f183cdc11d3c2905d844aff23893128c5ac7edc5f417245a8c353e397afb1
+  - node: 01a298c6-b80d-72be-b5a4-7a94659e97cb
+    reviewed: 95dab0dbfac115a9f7e0acfa39011bc8e5b1b2c685cebbeb58b3a6cfeb92b188
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/gates.rs"
+        name: "an_intent_sent_with_no_size_or_a_faulty_split_is_refused_naming_each_fault_and_no_file_changes"
+        body: 7dcff2a88be99ee3ffbf48a1c52ed3370eb4edfa6efbfb899da16da41c22c05d
+      - file: "crates/yardlog/tests/assembly/documents/size.rs"
+        name: "an_intent_sent_without_a_size_is_refused_saying_to_size_the_work_and_its_draft_is_written"
+        body: 6a8f183cdc11d3c2905d844aff23893128c5ac7edc5f417245a8c353e397afb1
+  - node: 01a298c6-b80d-72be-b5a4-7a97257af6dc
+    reviewed: f02b709b177b6370af7dacf5ee5547fab3186217be00a9cae2983829b83f7cf3
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/answer.rs"
+        name: "a_read_gives_the_size_of_the_work_and_each_sub_assembly_of_its_split_by_its_number"
+        body: 97e09cfc34207cb3e329da6dc224654983a4669f984fbb4cc10c0c13740cba79
+      - file: "crates/yardlog/tests/assembly/documents/split.rs"
+        name: "an_intent_holds_its_split_in_order_each_sub_assembly_with_its_aims_size_and_hidden_by"
+        body: 65f781fbbdb684a966a87cd93f127a78507c771177c773db1f59484daf065484
+  - node: 01a298c6-b80d-72be-b5a4-7a98bd56cb5b
+    reviewed: 23039806ba78d17306746bb01d0d7993e91a796ea7588925fddb2811e2ed4c26
+    tests:
+      - file: "crates/yardlog/tests/assembly/documents/split.rs"
+        name: "an_intent_with_no_split_holds_none_and_its_assembly_runs_its_line_as_before"
+        body: ee1fd5f6aa6fefe08bed49df8ce9a4642660feb7f855188b0eaf443c09e93f99
+  - node: 01a298c6-b80d-72be-b5a4-7a99594dfcbd
+    reviewed: 4c6e4f2d16902e87d28fb4f74cc221b42be3f959cf090816694069244cd41d9f
+    tests:
+      - file: "crates/yardlog/tests/assembly/documents/split.rs"
+        name: "an_intent_written_again_without_a_split_keeps_the_split_it_held_and_clears_one_given_empty"
+        body: 265efdcb3f46df4ff8d4050d5ecca75911f9665018b48229ce4c08cc3abab4a6
+  - node: 01a298c6-b80d-72be-b5a4-7a9bf6187628
+    reviewed: 0caddef0ebebb9bdda526c69e36f117235041804d73d99a911e30ee41fa7e617
+    tests:
+      - file: "crates/yardlog/tests/assembly/documents/split.rs"
+        name: "a_split_that_names_an_aim_the_intent_does_not_hold_is_refused_naming_the_aim"
+        body: c2ed27220b2f590808e70ab4efac5ce6fcc05ca6567c489b11ed9e37c1a5ffe5
+      - file: "crates/loft-cli/tests/yard/assembly/gates.rs"
+        name: "an_intent_sent_with_no_size_or_a_faulty_split_is_refused_naming_each_fault_and_no_file_changes"
+        body: 7dcff2a88be99ee3ffbf48a1c52ed3370eb4edfa6efbfb899da16da41c22c05d
+  - node: 01a298c6-b80d-72be-b5a4-7a9cd3884df7
+    reviewed: 1a2253733df19dc795fe567598317a158c4fc966691f9f156e4ad8f3353a4a7e
+    tests:
+      - file: "crates/yardlog/tests/assembly/documents/split.rs"
+        name: "a_split_that_gives_one_aim_to_two_sub_assemblies_is_refused_naming_the_aim_and_both"
+        body: a2c31a61d1a0bdc085388c057a843e324c08de98601a286b2aeba722acc874db
+      - file: "crates/loft-cli/tests/yard/assembly/gates.rs"
+        name: "an_intent_sent_with_no_size_or_a_faulty_split_is_refused_naming_each_fault_and_no_file_changes"
+        body: 7dcff2a88be99ee3ffbf48a1c52ed3370eb4edfa6efbfb899da16da41c22c05d
+  - node: 01a298c6-b80d-72be-b5a4-7a9dffb93f63
+    reviewed: 95c720c782d7cbc48e3c6fa997f6f47047f1b79e1fe6ac215499f76a11d72b40
+    tests:
+      - file: "crates/yardlog/tests/assembly/documents/split.rs"
+        name: "a_sub_assembly_sent_lacking_a_part_is_refused_naming_its_number_and_what_it_lacks"
+        body: 8e23358b1a2bd6fb6651f9e7b662c4d14d7e5e4ec5ead412ebb990dd96874561
+      - file: "crates/yardlog/tests/assembly/documents/split.rs"
+        name: "a_sub_assembly_that_gives_nothing_or_a_part_of_the_wrong_kind_is_refused_naming_its_number"
+        body: f1539adac42cddfe8fc20b24b5643d80296c634a6a2385dc426ff0bc7592ec86
+      - file: "crates/loft-cli/tests/yard/assembly/gates.rs"
+        name: "an_intent_sent_with_no_size_or_a_faulty_split_is_refused_naming_each_fault_and_no_file_changes"
+        body: 7dcff2a88be99ee3ffbf48a1c52ed3370eb4edfa6efbfb899da16da41c22c05d
+  - node: 01a298c6-b80d-72be-b5a4-7a9ebb01def4
+    reviewed: 95dab0dbfac115a9f7e0acfa39011bc8e5b1b2c685cebbeb58b3a6cfeb92b188
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/gates.rs"
+        name: "an_intent_sent_with_no_size_or_a_faulty_split_is_refused_naming_each_fault_and_no_file_changes"
+        body: 7dcff2a88be99ee3ffbf48a1c52ed3370eb4edfa6efbfb899da16da41c22c05d
+      - file: "crates/yardlog/tests/assembly/documents/split.rs"
+        name: "a_split_that_names_an_aim_the_intent_does_not_hold_is_refused_naming_the_aim"
+        body: c2ed27220b2f590808e70ab4efac5ce6fcc05ca6567c489b11ed9e37c1a5ffe5
   - node: 01a1646f-546e-76cb-8b4f-f2273651a416
     reviewed: 4851a48ce032bda3e7ebcb5725e47ec4ec29d88bef0962ca96578f8be563c5f9
     tests:

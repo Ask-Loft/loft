@@ -128,8 +128,14 @@ pub fn rejection(block: BlockKey, to: Option<&str>, reason: Option<&str>) -> Rep
     }
 }
 
+/// The size of an intent's work, `L`, as its reach gives it.
+pub fn sized() -> Value {
+    json!({"size": "L", "source": "reach",
+           "reach": {"features": 6, "requirements": 20, "parts": 3, "tasks": 12}})
+}
+
 /// The approval `id` of the stage `stage`, serving `gate`, its Markdown `markdown`; an intent has
-/// one aim, and a spec diff answers it with [`NODE`] in place of the Markdown.
+/// one aim and its size, and a spec diff answers it with [`NODE`] in place of the Markdown.
 pub fn gated(id: &str, stage: &str, gate: &str, markdown: &str) -> Value {
     let kind = if gate == "plan-approved" {
         "plan"
@@ -141,6 +147,7 @@ pub fn gated(id: &str, stage: &str, gate: &str, markdown: &str) -> Value {
     if gate == "intent-agreed" {
         block["aims"] = json!([{"aim": "A shelf holds the books.",
                                 "because": "Books on the floor get wet."}]);
+        block["size"] = sized();
     }
     if gate == "spec-approved" {
         block["markdown"] = Value::Null;

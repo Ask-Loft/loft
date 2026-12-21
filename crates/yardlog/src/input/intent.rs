@@ -4,7 +4,7 @@
 use serde_json::Value;
 
 use super::fields::Fields;
-use crate::record::intent::{Intent, Reasoned};
+use crate::record::intent::{Intent, Reach, Reasoned, Size, SizeSource, Sizing, SubPlan};
 
 /// The parts of an intent a batch gives; a part is `None` where the agent left its field out.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -12,6 +12,8 @@ pub struct IntentInput {
     pub aims: Option<Vec<Reasoned>>,
     pub keeps: Option<Vec<String>>,
     pub leaves_out: Option<Vec<Reasoned>>,
+    pub size: Option<Sizing>,
+    pub split: Option<Vec<SubPlan>>,
 }
 
 impl IntentInput {
@@ -24,6 +26,8 @@ impl IntentInput {
             aims: self.aims.clone().unwrap_or(held.aims),
             keeps: self.keeps.clone().unwrap_or(held.keeps),
             leaves_out: self.leaves_out.clone().unwrap_or(held.leaves_out),
+            size: self.size.or(held.size),
+            split: self.split.clone().unwrap_or(held.split),
         }
     }
 
@@ -34,6 +38,8 @@ impl IntentInput {
             ("aims", self.aims.is_some()),
             ("keeps", self.keeps.is_some()),
             ("leavesOut", self.leaves_out.is_some()),
+            ("size", self.size.is_some()),
+            ("split", self.split.is_some()),
         ]
         .into_iter()
         .filter_map(|(field, is_given)| is_given.then_some(field))
@@ -41,12 +47,17 @@ impl IntentInput {
     }
 }
 
+/// Why an intent's size is refused: the four sizes, and the command that sizes the work.
+const SIZE_THE_WORK: &str = "size the work with `loft yard assembly size`";
+
 impl Fields<'_> {
     pub(super) fn intent(&mut self) -> IntentInput {
         IntentInput {
             aims: self.reasoned("aims", "aim"),
             keeps: self.given("keeps").then(|| self.texts("keeps")),
             leaves_out: self.reasoned("leavesOut", "what"),
+            size: self.sizing(),
+            split: self.split(),
         }
     }
 
@@ -76,5 +87,125 @@ impl Fields<'_> {
             self.adopt(name, faults);
         }
         Some(list)
+    }
+
+    /// The work's size, given whole where it is given: the size, where it came from and the
+    /// reach.
+    fn sizing(&mut self) -> Option<Sizing> {
+        let given = self.raw("size")?;
+        let Value::Object(map) = given else {
+            self.fault(
+                "size",
+                format!("is not a mapping of `size`, `source` and `reach`: {SIZE_THE_WORK}"),
+            );
+            return None;
+        };
+        let mut fields = Fields::new(map, self.block.clone());
+        let size = fields.size_of("size");
+        if size.is_none() && !fields.has_fault_at("size") {
+            fields.fault("size", format!("is required: {SIZE_THE_WORK}"));
+        }
+        let source = fields.word("source", SizeSource::parse, &SizeSource::words());
+        if source.is_none() && !fields.has_fault_at("source") {
+            fields.fault("source", "is required");
+        }
+        let reach = fields.reach();
+        let faults = fields.finish();
+        let clean = faults.is_empty();
+        self.adopt("size", faults);
+        clean.then_some(Sizing {
+            size: size?,
+            source: source?,
+            reach: reach?,
+        })
+    }
+
+    /// A size of the four, which `name` may leave out; any other is refused, naming the four.
+    fn size_of(&mut self, name: &'static str) -> Option<Size> {
+        let words = Size::words();
+        let found = self.raw(name)?;
+        let parsed = found.as_str().and_then(Size::parse);
+        if parsed.is_none() {
+            self.fault(name, format!("is not one of {words}: {SIZE_THE_WORK}"));
+        }
+        parsed
+    }
+
+    /// The reach a size was given by: four whole numbers, each 0 or more.
+    fn reach(&mut self) -> Option<Reach> {
+        let Some(given) = self.raw("reach") else {
+            self.fault(
+                "reach",
+                "is required: the Features, Requirements, parts and tasks the work reaches",
+            );
+            return None;
+        };
+        let Value::Object(map) = given else {
+            self.fault(
+                "reach",
+                "is not a mapping of `features`, `requirements`, `parts` and `tasks`",
+            );
+            return None;
+        };
+        let mut fields = Fields::new(map, self.block.clone());
+        let reach = Reach {
+            features: fields.count("features"),
+            requirements: fields.count("requirements"),
+            parts: fields.count("parts"),
+            tasks: fields.count("tasks"),
+        };
+        let faults = fields.finish();
+        let clean = faults.is_empty();
+        self.adopt("reach", faults);
+        clean.then_some(reach)
+    }
+
+    /// The sub-assemblies of the split, in order; `None` where the field is left out. A draft
+    /// may leave out any part of one, but not all of them.
+    fn split(&mut self) -> Option<Vec<SubPlan>> {
+        let items = self.given("split").then(|| self.list("split"))??;
+        let mut list = Vec::new();
+        for (index, item) in items.iter().enumerate() {
+            let field = format!("split.{}", index + 1);
+            let Value::Object(map) = item else {
+                self.fault(
+                    &field,
+                    "is not a mapping of `name`, `aims`, `size` and `hiddenBy`",
+                );
+                continue;
+            };
+            let mut entry = Fields::new(map, self.block.clone());
+            let planned = SubPlan {
+                name: entry.optional_text("name"),
+                aims: entry.aim_numbers(),
+                size: entry.size_of("size"),
+                hidden_by: entry.optional_text("hiddenBy"),
+            };
+            let faults = entry.finish();
+            if faults.is_empty() && planned == SubPlan::default() {
+                self.fault(
+                    &field,
+                    "gives none of `name`, `aims`, `size` and `hiddenBy`: give each what is known",
+                );
+            }
+            self.adopt(&field, faults);
+            list.push(planned);
+        }
+        Some(list)
+    }
+
+    /// The numbers of the aims a sub-assembly meets, each a whole number from 1.
+    fn aim_numbers(&mut self) -> Vec<u32> {
+        let Some(items) = self.list("aims") else {
+            return Vec::new();
+        };
+        let mut numbers = Vec::new();
+        for item in items {
+            match (item.as_u64()).and_then(|number| u32::try_from(number).ok()) {
+                Some(number) if number > 0 => numbers.push(number),
+                _ => self.fault("aims", format!("holds {item}, which is no aim's number")),
+            }
+        }
+        numbers
     }
 }

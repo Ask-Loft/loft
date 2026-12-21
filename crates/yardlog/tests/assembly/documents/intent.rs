@@ -8,21 +8,21 @@ use yardlog::record::body::{Body, Verdict};
 use yardlog::record::intent::{Intent, Reasoned};
 
 use crate::assembly::refusals::{refused, refused_sent, says};
-use crate::assembly::{decide, facts, read_back, send, started, write};
+use crate::assembly::{decide, facts, read_back, send, sized, started, write};
 use crate::common::{context, handle, main_agent};
 
-/// The intent `fields` give, serving its gate.
-fn intent(fields: &Value) -> Value {
+/// The intent `fields` give, serving its gate, with its size unless they leave it out as null.
+pub(super) fn intent(fields: &Value) -> Value {
     let mut block = json!({"id": "intent", "kind": "approval", "stage": "order",
                            "title": "A shelf for books", "markdown": "Books lie on the floor.",
-                           "gate": "intent-agreed"});
+                           "gate": "intent-agreed", "size": sized()});
     for (name, value) in fields.as_object().unwrap() {
         block[name] = value.clone();
     }
     block
 }
 
-fn whole() -> Value {
+pub(super) fn whole() -> Value {
     intent(&json!({
         "aims": [{"aim": "A shelf holds the books.", "because": "Books on the floor get wet."},
                  {"aim": "It stands by the door.", "because": "The person's choice."}],
@@ -31,7 +31,7 @@ fn whole() -> Value {
     }))
 }
 
-fn held(log: &YardLog) -> Intent {
+pub(super) fn held(log: &YardLog) -> Intent {
     match &log.find(&handle("intent")).unwrap().current().body {
         Body::Approval(approval) => approval.intent.clone(),
         other => panic!("not an approval: {other:?}"),
@@ -157,6 +157,8 @@ fn a_block_other_than_an_intent_written_with_an_intents_field_is_refused_naming_
             "leavesOut",
             json!([{"what": "A lamp.", "because": "Later."}]),
         ),
+        ("size", sized()),
+        ("split", json!([{"name": "The shelf.", "aims": [1]}])),
     ] {
         let mut block = json!({"id": "a", "kind": "approval", "stage": "ship", "title": "Ship",
                                "markdown": "Push it.", "gate": "ship-approved"});
@@ -179,6 +181,16 @@ fn an_agreed_intent_is_rewritten_past_order_in_none_of_its_parts() {
         (
             "leavesOut",
             json!([{"what": "A lamp.", "because": "Later."}]),
+        ),
+        (
+            "size",
+            json!({"size": "XL", "source": "history",
+                   "reach": {"features": 6, "requirements": 20, "parts": 3, "tasks": 12}}),
+        ),
+        (
+            "split",
+            json!([{"name": "The shelf.", "aims": [1, 2], "size": "M",
+                    "hiddenBy": "Nobody is told of it."}]),
         ),
     ] {
         let mut batch = whole();

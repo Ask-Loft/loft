@@ -9,7 +9,8 @@ use crate::common::served::{Served, log_of};
 use crate::common::snapshot::snapshot;
 use crate::common::yard::{Yard, block, document};
 use crate::yard::assembly::{
-    READING_LIST, SERVED, aims, answering, approve, assembly, moving, specifying, started_with,
+    READING_LIST, SERVED, aims, answering, approve, assembly, moving, sized, specifying,
+    started_with,
 };
 
 /// The Requirement of the Reading List that holds [`SERVED`], which [`removed`] takes out.
@@ -137,7 +138,7 @@ fn a_read_gives_each_point_of_the_intent_by_its_number_and_what_it_leaves_out() 
     let yard = started_with(Yard::new());
     let intent = json!([{"id": "intent", "kind": "approval", "stage": "order", "title": "Intent",
                          "markdown": "Books lie on the floor.", "gate": "intent-agreed",
-                         "aims": aims(), "keeps": ["The `floor` stays."],
+                         "aims": aims(), "keeps": ["The `floor` stays."], "size": sized(),
                          "leavesOut": [{"what": "A lamp.", "because": "It is light."}]}]);
     yard.write("s1", &intent.to_string(), &["--send"]);
     let read = yard.read("s1", &[]);
@@ -155,6 +156,41 @@ fn a_read_gives_each_point_of_the_intent_by_its_number_and_what_it_leaves_out() 
         body["leavesOut"],
         json!([{"what": "A lamp.", "because": "It is light."}])
     );
+}
+
+#[test]
+fn a_read_gives_the_size_of_the_work_and_each_sub_assembly_of_its_split_by_its_number() {
+    let yard = started_with(Yard::new());
+    let aims = json!([{"aim": "A reader keeps a shelf.", "because": "Readers lose books."},
+                      {"aim": "A reader shares it.", "because": "Friends ask."}]);
+    let split = json!([{"name": "Keep a shelf", "aims": [1], "size": "M",
+                        "hiddenBy": "The command is not listed."},
+                       {"name": "Share it", "aims": [2], "size": "S",
+                        "hiddenBy": "The link is refused."}]);
+    let intent = json!([{"id": "intent", "kind": "approval", "stage": "order", "title": "Intent",
+                         "markdown": "Books lie on the floor.", "gate": "intent-agreed",
+                         "aims": aims, "size": sized(), "split": split}]);
+    let sent = yard.write("s1", &intent.to_string(), &["--send"]);
+    assert_eq!(sent["outcome"], "written", "{sent}");
+    let read = yard.read("s1", &[]);
+    let body = &block(&read, "intent")["version"]["body"];
+    assert_eq!(
+        body["size"],
+        json!({"size": "L", "source": "reach",
+               "reach": {"features": 6, "requirements": 20, "parts": 3, "tasks": 12}})
+    );
+    assert_eq!(
+        body["split"],
+        json!([{"number": 1, "name": "Keep a shelf", "aims": [1], "size": "M",
+                "hiddenBy": "The command is not listed."},
+               {"number": 2, "name": "Share it", "aims": [2], "size": "S",
+                "hiddenBy": "The link is refused."}])
+    );
+    let served = Served::start(&yard, &["--tree", &yard.scratch.0.display().to_string()]);
+    let page = log_of(&yard, &served, read["branch"].as_str().unwrap());
+    let body = &block(&page, "intent")["version"]["body"];
+    assert_eq!(body["split"][1]["name"], "Share it", "{body}");
+    assert_eq!(body["size"]["size"], "L", "{body}");
 }
 
 #[test]

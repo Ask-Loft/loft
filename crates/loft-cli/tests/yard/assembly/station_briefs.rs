@@ -11,7 +11,7 @@ use serde_json::{Value, json};
 
 use super::{
     CHECK, SERVED as CRITERION, aims, answering, approve, assembly, commit, gated, moving, proved,
-    specified, started_with,
+    sized, specified, started_with,
 };
 use crate::common::snapshot::snapshot;
 use crate::common::yard::{Yard, document};
@@ -55,7 +55,7 @@ pub(super) fn text_at(yard: &Yard, station: &str) -> String {
 /// The intent `markdown` at Order, serving intent agreed.
 fn intent(markdown: &str) -> String {
     json!([{"id": "intent", "kind": "approval", "stage": "order", "title": "Intent",
-            "markdown": markdown, "gate": "intent-agreed", "aims": aims()}])
+            "markdown": markdown, "gate": "intent-agreed", "aims": aims(), "size": sized()}])
     .to_string()
 }
 

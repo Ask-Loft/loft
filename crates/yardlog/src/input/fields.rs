@@ -157,6 +157,17 @@ impl<'a> Fields<'a> {
         })
     }
 
+    /// The count `name`, which must be given: a whole number of 0 or more.
+    pub(super) fn count(&mut self, name: &'static str) -> u32 {
+        let given = self.take(name);
+        let count = (given.and_then(Value::as_u64)).and_then(|count| u32::try_from(count).ok());
+        count.unwrap_or_else(|| {
+            let message = given.map_or("is required", |_| "is not a whole number of 0 or more");
+            self.fault(name, message);
+            0
+        })
+    }
+
     /// Markdown that holds no raw HTML.
     pub(super) fn plain_markdown(&mut self, name: &'static str) -> Option<String> {
         let Value::String(text) = self.take(name)? else {
