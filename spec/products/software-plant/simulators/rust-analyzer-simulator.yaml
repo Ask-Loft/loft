@@ -1,0 +1,50 @@
+key: 01a29742-baf8-7000-8c87-b33bdf3bab2d
+slug: rust-analyzer-simulator
+name: "rust-analyzer simulator"
+body: "A program that stands in for rust-analyzer when the unused-exports check's tests run the check. A test installs it as `rust-analyzer` first on the search path of the binary under test, scripts for each platform's target the index it writes or the failure it answers, and reads each call it received. A scenario without rust-analyzer installs no program, as on a machine where the component is missing. Its contract suite runs the same calls against real rust-analyzer and against the simulator; the real half runs only on demand, since it needs rust-analyzer installed and indexes a workspace for each platform."
+tags:
+  - plant-simulator
+realizes:
+  - 01a12ff0-f5e5-7095-8fa8-24b9ff6a761e
+mentions:
+  - 01a255f9-8e7c-71ff-b743-e56189b5eb2e
+requirements:
+  - key: 01a29742-baf8-7000-8c87-b33c3d353f08
+    statement:
+      form: event_driven
+      when: "the rust-analyzer simulator is run as `rust-analyzer scip`"
+      system: "the rust-analyzer simulator"
+      shall: "answer as its scenario scripts the target that the call's configuration names."
+    criteria:
+      - key: 01a29742-baf8-7000-8c87-b33d1eaa5860
+        name: "A scenario scripts each target's answer: an index, or a failure with an exit status and the text of its standard error."
+      - key: 01a29742-baf8-7000-8c87-b33e86c5a11d
+        name: "For a scripted index, the simulator writes the index's bytes unchanged at the path that `--output` names and exits 0."
+      - key: 01a29742-baf8-7000-8c87-b33f6f0f29d6
+        name: "For a scripted failure, the simulator prints the failure's standard error, exits with its status and writes no index."
+      - key: 01a29742-baf8-7000-8c87-b3401e69d7a3
+        name: "A test reads each call in order, with its arguments."
+      - key: 01a29742-baf8-7000-8c87-b341c1bbc06c
+        name: "A scenario without rust-analyzer installs no program, so that the binary under test finds no `rust-analyzer` on its search path."
+  - key: 01a29742-baf8-7000-8c87-b342d83ec5b2
+    statement:
+      form: unwanted
+      if: "the scenario scripts no answer for a call"
+      system: "the rust-analyzer simulator"
+      shall: "exit 2 and name the call on standard error."
+    criteria:
+      - key: 01a29742-baf8-7000-8c87-b34368a50548
+        name: "A call for a target that the scenario scripts no answer for exits 2 and names its arguments on standard error."
+      - key: 01a29742-baf8-7000-8c87-b344dc0f5712
+        name: "A call that is not `rust-analyzer scip` with `--config-path` and `--output` exits 2 and names its arguments on standard error."
+  - key: 01a29742-baf8-7000-8c87-b3453717e1c2
+    statement:
+      form: event_driven
+      when: "the rust-analyzer simulator's contract suite runs"
+      system: "the Software Plant"
+      shall: "run the same calls against real rust-analyzer and against the simulator and require the same answers."
+    criteria:
+      - key: 01a29742-baf8-7000-8c87-b346a5bc0c75
+        name: "Over a workspace, real rust-analyzer and the simulator each exit 0 and write at the path that `--output` names an index that holds a document for each source file of the workspace."
+      - key: 01a29742-baf8-7000-8c87-b347dce8491b
+        name: "Over a directory that holds no workspace, real rust-analyzer and the simulator each exit 1, write an error on standard error and write no index."
