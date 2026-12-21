@@ -36,7 +36,7 @@ requirements:
   - key: 01a288ff-9939-705b-aa7c-fa5d920f9baf
     statement:
       form: unwanted
-      if: "a `loft yard write` is given `--parent` and Yard Log is already open, or no Yard Log of the parent's branch is found, or the parent's Yard Log cannot be read, is of a newer format, is closed or holds no stage of that id"
+      if: "a `loft yard write` is given `--parent` and Yard Log is already open, or no Yard Log of the parent's branch is found, or the parent's Yard Log cannot be read, is of a newer format, is closed, by its agent or by the merge, or holds no stage of that id"
       system: "the command"
       shall: "refuse, naming which of them."
     criteria:
@@ -48,6 +48,8 @@ requirements:
         name: "A `--parent` that names no stage of the parent's Yard Log is refused, naming the stage and the parent's branch."
       - key: 01a288ff-9939-705b-aa7c-fa60f35a0762
         name: "A `--parent` whose branch has no Yard Log the command finds, or a closed one, is refused, naming the branch."
+      - key: 01a2987b-137f-7492-8317-9455bf54edab
+        name: "A `--parent` whose branch's Yard Log its agent never closed, and the tip of the base branch that Yard Log records holds, is refused as closed by the merge, naming the branch."
       - key: 01a289dc-c3f5-7356-a7da-e4e175abba5b
         name: "A `--parent` whose branch's Yard Log cannot be read, or is of a format newer than this `loft` reads, is refused, naming the branch and which of them."
       - key: 01a288ff-9939-705b-aa7c-fa61aa555ac8
