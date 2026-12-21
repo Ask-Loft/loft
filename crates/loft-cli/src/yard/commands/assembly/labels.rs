@@ -80,9 +80,10 @@ fn learn(root: &Path) -> Result<Option<Plan>, YardStoreError> {
         if assembly.dropped.is_some() || !git.holds(&place.tree, "HEAD", &path)? {
             continue;
         }
-        let reached = match &assembly.merged {
-            Some(merged) => Some(merged.at.unwrap_or(merged.act.at)),
-            None => git.reached(&place.tree, &path)?,
+        let reached = match (&assembly.merged, &assembly.shipped) {
+            (Some(merged), _) => Some(merged.at.unwrap_or(merged.act.at)),
+            (None, Some(shipped)) => Some(shipped.act.at),
+            (None, None) => git.reached(&place.tree, &path)?,
         };
         let key = log.root.key;
         unlabeled.push((Unlabeled { key, reached }, store, *log));

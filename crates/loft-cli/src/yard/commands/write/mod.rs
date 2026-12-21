@@ -6,6 +6,7 @@
 use std::path::Path;
 
 use serde_json::{Value, json};
+use yardlog::assembly::parts;
 use yardlog::input::{Fault, Input, Request, SummaryInput, Taker, read_batch, split_summaries};
 use yardlog::log::Parent;
 use yardlog::record::body::Status;
@@ -90,10 +91,13 @@ fn attempt(dir: &Path, args: WriteArgs, pending: Pending) -> Result<Value, Failu
         args.parent.as_ref(),
         args.default_base.as_deref(),
     )?;
+    // A main Assembly's `trace` view covers its whole approved spec diff's criteria.
+    let covered = log_of(&held).map(parts::criteria).unwrap_or_default();
     let views = Views {
         tree: dir,
         base: &base,
         at,
+        covered: &covered,
     };
     let learned = learned(&branch, &held, &views, (&inputs, args.send), &agent);
     let applied = branch.update(|current| {

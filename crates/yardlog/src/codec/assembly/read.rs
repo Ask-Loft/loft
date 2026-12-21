@@ -7,7 +7,8 @@ use crate::codec::acts::{read_act, read_actor};
 use crate::codec::reader::{Fields, Read, at, each, id, key, scalar, time};
 use crate::record::assembly::{
     Accepted, Assembly, Cause, Commit, Cycle, CycleEnd, Deed, Dropped, Ending, FileChange, Merged,
-    Pause, Pin, PullRequest, Resume, Return,
+    Move, Moved, NamedSub, Pause, Pin, PullRequest, Resume, Return, SplitShipped, SubEnded,
+    SubEnding,
 };
 use crate::record::keys::{
     BlockKey, CycleKey, PauseKey, PullKey, ResponseKey, ReturnKey, StageKey, YardLogKey,
@@ -23,8 +24,10 @@ pub(in crate::codec) fn read(node: &Node) -> Read<Assembly> {
     let returns = each(fields.list("returns")?, read_return)?;
     let pins = each(fields.list("pins")?, read_pin)?;
     let pulls = each(fields.list("pulls")?, read_pull)?;
+    let moves = each(fields.list("moves")?, read_move)?;
     let dropped = fields.get("dropped").map(read_dropped).transpose()?;
     let merged = fields.get("merged").map(read_merged).transpose()?;
+    let shipped = fields.get("shipped").map(read_shipped).transpose()?;
     fields.finish()?;
     Ok(Assembly {
         name,
@@ -34,9 +37,79 @@ pub(in crate::codec) fn read(node: &Node) -> Read<Assembly> {
         returns,
         pins,
         pulls,
+        moves,
         dropped,
         merged,
+        shipped,
     })
+}
+
+/// A sub-assembly by its number, its name and, once it has started, its Yard Log.
+fn read_named_sub(fields: &mut Fields<'_>) -> Read<NamedSub> {
+    let found = fields.required("number")?;
+    let number = u32::try_from(fields.integer("number")?)
+        .map_err(|_| at(found.position, "a sub-assembly's number is too large"))?;
+    Ok(NamedSub {
+        number,
+        name: fields.text("name")?,
+        key: (fields.get("key").map(key).transpose()?).map(YardLogKey::new),
+    })
+}
+
+fn read_move(node: &Node) -> Read<Move> {
+    let mut fields = Fields::of(node)?;
+    let found = fields.required("kind")?;
+    let kind = scalar(found)?;
+    let act = read_act(&mut fields)?;
+    let how = match kind.as_str() {
+        "merged" => {
+            let mut sub = Fields::of(fields.required("subAssembly")?)?;
+            let named = read_named_sub(&mut sub)?;
+            sub.finish()?;
+            Moved::Merged {
+                sub: named,
+                commit: fields.text("commit")?,
+            }
+        }
+        other => {
+            return Err(at(
+                found.position,
+                format!("`{other}` is not how a base moves"),
+            ));
+        }
+    };
+    fields.finish()?;
+    Ok(Move { act, how })
+}
+
+fn read_shipped(node: &Node) -> Read<SplitShipped> {
+    let mut fields = Fields::of(node)?;
+    let act = read_act(&mut fields)?;
+    let subs = each(fields.list("subAssemblies")?, read_sub_ended)?;
+    fields.finish()?;
+    Ok(SplitShipped { act, subs })
+}
+
+fn read_sub_ended(node: &Node) -> Read<SubEnded> {
+    let mut fields = Fields::of(node)?;
+    let sub = read_named_sub(&mut fields)?;
+    let found = fields.required("ended")?;
+    let how = match scalar(found)?.as_str() {
+        "merged" => SubEnding::Merged {
+            commit: fields.text("commit")?,
+        },
+        "dropped" => SubEnding::Dropped {
+            reason: fields.optional_text("reason")?,
+        },
+        other => {
+            return Err(at(
+                found.position,
+                format!("`{other}` is not how a sub-assembly ends"),
+            ));
+        }
+    };
+    fields.finish()?;
+    Ok(SubEnded { sub, how })
 }
 
 fn read_dropped(node: &Node) -> Read<Dropped> {

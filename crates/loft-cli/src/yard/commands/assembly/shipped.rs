@@ -65,7 +65,7 @@ fn in_tree(place: &Place, branch: &str) -> Option<Shipped> {
         return None;
     };
     let assembly = root.assembly.as_deref()?;
-    if assembly.merged.is_none() || assembly.dropped.is_some() {
+    if !assembly.merge_recorded() || assembly.dropped.is_some() {
         return None;
     }
     let Ok(Held::Log(log)) = store.read() else {

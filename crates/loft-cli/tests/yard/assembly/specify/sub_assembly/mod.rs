@@ -1,13 +1,14 @@
 //! A sub-assembly started with `loft yard assembly start --parent <branch>:<task id>` in a worktree
 //! of its own, beside the worktree of its main Assembly, which the git simulator lists on the
 //! main's branch: the start, the starts it refuses, which write no file in either worktree, what a
-//! sub-assembly is refused once started, and its part of the main's approved spec diff, which a
-//! `spec-change` view of its own tree holds or not.
+//! sub-assembly is refused once started, its part of the main's approved spec diff, which a
+//! `spec-change` view of its own tree holds or not, and the split feature shipped.
 
 mod accepted;
 mod differs;
 mod refused;
 mod returns;
+mod shipping;
 mod start;
 
 use std::fs;

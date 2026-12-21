@@ -71,7 +71,7 @@ pub(super) fn start(
 /// branch; or why there is none to start from.
 fn main_of(branch: &Branch, named: &MainArg) -> Result<(Branch, YardLog), String> {
     let main = &named.branch;
-    let found = match branch.store.main_log(&branch.git, main) {
+    let found = match branch.store.log_on(&branch.git, main) {
         Ok(Some((place, Held::Log(log)))) => (place, *log),
         Ok(Some((_, Held::Newer(format)))) => {
             return Err(format!(
@@ -95,7 +95,7 @@ fn main_of(branch: &Branch, named: &MainArg) -> Result<(Branch, YardLog), String
         ));
     }
     let at = Branch::at(YardGit::default(), place, branch.beyond.clone())
-        .map_err(|failure| format!("Yard Log of `{main}` cannot be read: {}", said(&failure)))?;
+        .map_err(|failure| format!("Yard Log of `{main}` cannot be read: {}", failure.said()))?;
     Ok((at, log))
 }
 
@@ -124,23 +124,10 @@ fn record(
         }
         Ok(Err(Some(why))) => Err(why.to_string()),
         Ok(Err(None)) => Err("it holds no Yard Log".to_owned()),
-        Err(failure) => Err(said(&failure)),
+        Err(failure) => Err(failure.said()),
     }
 }
 
 fn refusal(message: &str) -> Value {
     failure::error(KIND, message)
-}
-
-/// What `failure` says: its messages, joined.
-fn said(failure: &Failure) -> String {
-    let errors = match failure {
-        Failure::Usage(message) => return message.clone(),
-        Failure::Stopped(stop) => &stop.errors,
-        Failure::Refused { errors, .. } | Failure::Partial { errors, .. } => errors,
-    };
-    let messages: Vec<&str> = (errors.iter())
-        .filter_map(|error| error["message"].as_str())
-        .collect();
-    messages.join("; ")
 }

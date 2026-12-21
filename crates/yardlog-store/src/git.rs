@@ -3,9 +3,10 @@
 //! ignores `.yard/`, who the person is, what its configuration gives a name and whether it sets
 //! one to true, such as the `loft.yard` that turns Yard Client on, whether a revision holds a
 //! path, which local branch a branch was cut from, which branch it tracks, whether its
-//! configuration names a remote, the commit checked out, the commits made since another, when a
-//! path first reached the branch, where the branch left its base, and the repository's worktrees
-//! with the branch each is on. Nothing else in this crate runs git.
+//! configuration names a remote, the commit checked out, the commits made since another, the
+//! commits its base as git last fetched it lacks, when a path first reached the branch, where the
+//! branch left its base, and the repository's worktrees with the branch each is on. Nothing else
+//! in this crate runs git.
 
 use std::path::{Component, Path, PathBuf};
 use std::process::{Command, Output};
@@ -403,6 +404,42 @@ impl YardGit {
             Some(MergeBase::Commit(commit)) => Some(commit),
             Some(MergeBase::Unrelated) | None => None,
         })
+    }
+
+    /// The base branch `base` as git last fetched it, by its full reference name: the
+    /// remote-tracking branch that the local branch `base` tracks, where it tracks a branch of a
+    /// remote git's configuration names, else the local branch. Nothing is fetched.
+    ///
+    /// # Errors
+    ///
+    /// git fails or cannot be run.
+    pub fn fetched_base(&self, dir: &Path, base: &str) -> Result<String, YardStoreError> {
+        if let Some(upstream) = self.upstream(dir, base)?
+            && let Some((remote, _)) = upstream.split_once('/')
+            && self.is_remote(dir, remote)?
+        {
+            return Ok(format!("refs/remotes/{upstream}"));
+        }
+        Ok(format!("refs/heads/{base}"))
+    }
+
+    /// The commits the worktree's head reaches that the base branch `base`, as git last fetched
+    /// it ([`Self::fetched_base`]), lacks, oldest first: those made since the head left it. None
+    /// where that base names no commit git holds, or shares no history with the head.
+    ///
+    /// # Errors
+    ///
+    /// git fails, cannot be run or prints what is no log.
+    pub fn ahead_of(&self, dir: &Path, base: &str) -> Result<Option<Vec<Commit>>, YardStoreError> {
+        let fetched = self.fetched_base(dir, base)?;
+        let left = match merge_base(&self.git, dir, &fetched)? {
+            Some(MergeBase::Commit(commit)) => commit,
+            Some(MergeBase::Unrelated) | None => return Ok(None),
+        };
+        if self.head(dir)?.as_deref() == Some(left.as_str()) {
+            return Ok(Some(Vec::new()));
+        }
+        self.commits(dir, Some(&left))
     }
 }
 

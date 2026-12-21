@@ -120,12 +120,13 @@ pub fn acted(root: &Root) -> Option<Time> {
 }
 
 /// Where the Assembly whose Yard Log is `log` stands, or none for a plain Yard Log.
-/// `on_base` says whether its base branch holds its Yard Log.
+/// `on_base` says whether its base branch holds its Yard Log; an Assembly whose merge is recorded,
+/// or a main one shipped on its sub-assemblies' merges, is shipped whatever it says.
 #[must_use]
 pub fn standing(log: &YardLog, on_base: bool) -> Option<Standing<'_>> {
     let assembly = log.assembly()?;
     let cycle = assembly.current();
-    let shipped = assembly.dropped.is_none() && (assembly.merged.is_some() || on_base);
+    let shipped = assembly.dropped.is_none() && (assembly.merge_recorded() || on_base);
     let station = cycle.map(|cycle| &cycle.station).filter(|_| !shipped);
     // The ship request, a block of Ship, is sent while the Assembly is at QA: whichever station's
     // stage holds a block that waits, the Assembly waits.

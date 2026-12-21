@@ -1,11 +1,13 @@
 //! The `trace` view: the counts and outcome of the document `loft reconcile` prints, with the
 //! branch's criteria, those under each Feature whose file the branch added to or changed against
-//! the base revision, so that the view grows with the change and not with the specification.
-//! Each Feature gives its Requirements with their statements, and each criterion the key of its
-//! Requirement and its own tests and rules; reconcile's lists of tests and findings, which cover
-//! the whole repository, are not recorded.
+//! the base revision, so that the view grows with the change and not with the specification. A
+//! main Assembly's view covers too each Feature that holds a criterion of its whole approved spec
+//! diff, though the base now holds it as a sub-assembly merged it (the Feature "Ship a split
+//! feature"). Each Feature gives its Requirements with their statements, and each criterion the
+//! key of its Requirement and its own tests and rules; reconcile's lists of tests and findings,
+//! which cover the whole repository, are not recorded.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use loftspec::base::content::statement::Statement;
@@ -22,13 +24,14 @@ use crate::tree::opened::Opened;
 use crate::tree::{base, reconcile, status};
 
 /// What a `trace` view is computed over: the tree under `root`, opened, the repository's
-/// `state`, and the `base` revision.
+/// `state`, the `base` revision, and the criteria it covers beside the branch's, `covered`.
 pub struct Over<'a> {
     pub git: &'a GitCommand,
     pub root: &'a Path,
     pub opened: &'a Opened,
     pub state: RepoState,
     pub base: &'a str,
+    pub covered: &'a BTreeSet<Key>,
 }
 
 /// The report of a `trace` view: the tree is read once, for the reconciliation, the nodes
@@ -54,10 +57,13 @@ pub fn report(over: &Over<'_>) -> Result<Value, Stop> {
     let mut features = Vec::new();
     document.walk(&mut |node| {
         let Some(id) = node.id() else { return };
+        if node.kind() != NodeKind::Feature {
+            return;
+        }
         let in_branch = sites
             .get(id.key())
             .is_some_and(|site| changed.contains(&site.path.to_string()));
-        if node.kind() == NodeKind::Feature && in_branch {
+        if in_branch || holds_any(node, over.covered) {
             features.push(feature(document, node, &links));
         }
     });
@@ -67,6 +73,18 @@ pub fn report(over: &Over<'_>) -> Result<Value, Stop> {
         "commit": based.commit,
         "features": features,
     }))
+}
+
+/// Whether `node` holds beneath it a criterion whose key is one of `keys`.
+fn holds_any(node: Node<'_>, keys: &BTreeSet<Key>) -> bool {
+    let mut holds = false;
+    if !keys.is_empty() {
+        node.walk(&mut |below| {
+            holds |= below.kind() == NodeKind::Criterion
+                && below.id().is_some_and(|id| keys.contains(&id.key()));
+        });
+    }
+    holds
 }
 
 /// What each node's record carries of its links, by its key: the reason one linked `unverified`

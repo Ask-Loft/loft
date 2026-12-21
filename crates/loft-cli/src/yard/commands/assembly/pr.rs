@@ -6,7 +6,9 @@
 //! merge and closes Yard Log as shipped, and Yard Client keeps in its home the record of what the
 //! Assembly took (the Feature "Size the work"); a dropped Assembly takes only the closing of its
 //! pull request. An Assembly whose base branch holds its Yard Log is shipped, and takes only the
-//! record of its merge.
+//! record of its merge. A sub-assembly's merge then reaches its main Assembly, and a main's agent
+//! records the merge of the sub-assembly its task names with `--task` (the Feature "Ship a split
+//! feature").
 
 use std::path::Path;
 
@@ -15,6 +17,8 @@ use serde_json::{Value, json};
 use yardlog::write::ship::{Pull, PullState, Unshipped, pull};
 use yardlog::{Actor, Time, YardLog};
 
+use super::ship::from_main;
+use super::ship::told::{self, MainOf, Record};
 use crate::finish::Finished;
 use crate::out::format::Output;
 use crate::yard::args::{Beyond, Writer};
@@ -47,6 +51,11 @@ pub struct PrArgs {
     /// When the forge merged it, in RFC 3339.
     #[arg(long, value_name = "TIME")]
     pub merged_at: Option<Time>,
+    /// The task of the main Assembly, by its id or its key, that names the sub-assembly whose
+    /// pull request merged: run by the main's agent with `--state merged`, the merge is recorded
+    /// in the main and in the sub-assembly's Yard Log, where a worktree on its branch holds it.
+    #[arg(long, value_name = "ID")]
+    pub task: Option<String>,
     #[command(flatten)]
     pub writer: Writer,
     #[command(flatten)]
@@ -59,9 +68,20 @@ pub fn run(root: &Path, args: PrArgs) -> Finished {
     let as_json = args.output.json();
     let recorded = attempt(root, args);
     failure::end(SCHEMA, as_json, recorded, |outcome, fields| {
+        let page = page_line(&fields["page"]);
+        if let Some(task) = fields["task"]["id"].as_str() {
+            return format!(
+                "{} the merge of the sub-assembly the task `{task}` names; {page}",
+                if outcome == "unchanged" {
+                    "Held already"
+                } else {
+                    "Recorded"
+                }
+            );
+        }
         let pull = &fields["pull"];
         format!(
-            "{} pull request #{} as {}; {}",
+            "{} pull request #{} as {}; {page}",
             if outcome == "shipped" {
                 "Shipped the Assembly with its"
             } else {
@@ -69,12 +89,19 @@ pub fn run(root: &Path, args: PrArgs) -> Finished {
             },
             pull["number"],
             pull["state"].as_str().unwrap_or_default(),
-            page_line(&fields["page"])
         )
     })
 }
 
 fn attempt(dir: &Path, args: PrArgs) -> Result<(&'static str, Value), Failure> {
+    let state = PullState::given(&args.state).expect("clap checks it");
+    if args.task.is_some() && state != PullState::Merged {
+        return Err(Failure::Usage(
+            "--task records the merge of a sub-assembly's pull request: give it with `--state \
+             merged`"
+                .to_owned(),
+        ));
+    }
     let caller = Caller::new(&args.writer.clone().into());
     let dir = &target(
         dir,
@@ -87,7 +114,6 @@ fn attempt(dir: &Path, args: PrArgs) -> Result<(&'static str, Value), Failure> {
     let at = crate::yard::now()?;
     let settler = agent.clone();
     let held = branch.open(at, || Ok(Actor::Agent(settler)))?;
-    let state = PullState::given(&args.state).expect("clap checks it");
     if state != PullState::Merged && branch.merged(&held)? {
         return Err(branch.refused(&held, vec![failure::error("shipped", branch::SHIPPED)]));
     }
@@ -100,6 +126,12 @@ fn attempt(dir: &Path, args: PrArgs) -> Result<(&'static str, Value), Failure> {
         at,
         agent: agent.clone(),
     };
+    if let Some(task) = &args.task {
+        let merge = record.checked();
+        let merge = merge.map_err(|why| branch.refused(&held, vec![refusal(&why)]))?;
+        let (commit, _) = merge.expect("a merged pull request gives its merge");
+        return from_main::record(&branch, &held, task, (&record, &commit));
+    }
     let applied = branch.update(|current| {
         let mut log = current.ok_or(Unapplied::Refused(branch::absent()))?;
         let facts = branch.facts(Some(&log), None).map_err(Unapplied::Failed)?;
@@ -108,10 +140,15 @@ fn attempt(dir: &Path, args: PrArgs) -> Result<(&'static str, Value), Failure> {
         let fields = recorded(&log, key);
         Ok((log, (revision, fields)))
     })?;
-    let fields = branch.answer(applied)?;
+    let mut fields = branch.answer(applied)?;
     wrote(&agent, branch.tree(), at);
-    if state == PullState::Merged {
+    if let Some((commit, _)) = record.merge.as_ref().filter(|_| state == PullState::Merged) {
         super::shipped::keep(&branch.store);
+        // A sub-assembly's root names its main from its start on, so Yard Log as it was opened
+        // names the same main as the record leaves it.
+        if let Some(main) = branch::log_of(&held).and_then(MainOf::of) {
+            fields["main"] = told::tell(&branch, main, &Record::Merged(commit), (&agent, at));
+        }
     }
     let shipped = fields["assembly"]["state"] == "shipped";
     Ok((if shipped { "shipped" } else { "recorded" }, fields))
@@ -125,8 +162,6 @@ fn recorded(log: &YardLog, key: yardlog::record::keys::PullKey) -> Value {
     let pull = (assembly.pulls.iter())
         .find(|pull| pull.key == key)
         .expect("the pull request was recorded");
-    let state = yardlog::assembly::standing::standing(log, false)
-        .map_or("at work", |standing| standing.state.as_str());
     let mut given = json!({
         "key": key.to_string(),
         "request": pull.request.to_string(),
@@ -137,14 +172,7 @@ fn recorded(log: &YardLog, key: yardlog::record::keys::PullKey) -> Value {
     if let Some(commit) = &pull.commit {
         given["commit"] = json!(commit);
     }
-    json!({
-        "assembly": {
-            "key": log.root.key.to_string(),
-            "short": log.root.key.short(),
-            "state": state,
-        },
-        "pull": given,
-    })
+    json!({ "assembly": super::ship::left(log), "pull": given })
 }
 
 fn refusal(unshipped: &Unshipped) -> Value {

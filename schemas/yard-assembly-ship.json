@@ -1,0 +1,311 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "loft-yard-assembly-ship-1.json",
+  "title": "The result of `loft yard assembly ship --format json`, version 1: the main Assembly shipped on its sub-assemblies' merges, with no pull request of its own, or why it was refused",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "outcome",
+        "tree",
+        "branch",
+        "commonDir",
+        "revision",
+        "page",
+        "assembly",
+        "shipped",
+        "errors"
+      ],
+      "properties": {
+        "tree": {
+          "type": "string"
+        },
+        "branch": {
+          "type": "string"
+        },
+        "commonDir": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "page": {
+          "$ref": "#/$defs/page"
+        },
+        "assembly": {
+          "$ref": "#/$defs/assembly"
+        },
+        "shipped": {
+          "description": "How each sub-assembly of the main's split ended, in the order of the split",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "subAssemblies"
+          ],
+          "properties": {
+            "subAssemblies": {
+              "$ref": "#/$defs/subsEnded"
+            }
+          }
+        },
+        "schema": {
+          "const": "loft-yard-assembly-ship/1"
+        },
+        "outcome": {
+          "description": "`shipped`: the main Assembly shipped on its sub-assemblies' merges and its Yard Log closed",
+          "const": "shipped"
+        },
+        "errors": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/error"
+          }
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "outcome",
+        "tree",
+        "branch",
+        "commonDir",
+        "revision",
+        "page",
+        "errors"
+      ],
+      "properties": {
+        "tree": {
+          "type": "string"
+        },
+        "branch": {
+          "type": "string"
+        },
+        "commonDir": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "page": {
+          "$ref": "#/$defs/page"
+        },
+        "schema": {
+          "const": "loft-yard-assembly-ship/1"
+        },
+        "outcome": {
+          "const": "refused"
+        },
+        "errors": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/error"
+          }
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "outcome",
+        "errors"
+      ],
+      "properties": {
+        "schema": {
+          "const": "loft-yard-assembly-ship/1"
+        },
+        "outcome": {
+          "const": "error"
+        },
+        "errors": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/error"
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "site": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path"
+      ],
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "column": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "byte": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "error": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "message",
+        "sites"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "repository",
+            "detached",
+            "branch",
+            "unreadable",
+            "newer",
+            "git",
+            "store",
+            "home",
+            "clock",
+            "person",
+            "closed",
+            "absent",
+            "plain",
+            "shipped",
+            "dropped",
+            "split",
+            "gate",
+            "ahead",
+            "base",
+            "sub-assembly"
+          ]
+        },
+        "message": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "column": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "byte": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sites": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/site"
+          }
+        }
+      }
+    },
+    "page": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "available",
+        "port"
+      ],
+      "properties": {
+        "available": {
+          "type": "boolean"
+        },
+        "port": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "url": {
+          "type": "string"
+        }
+      }
+    },
+    "assembly": {
+      "description": "The Assembly as the ship leaves it: its key, which is Yard Log's, the short form of it, and its state",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key",
+        "short",
+        "state"
+      ],
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "short": {
+          "description": "The last six characters of the key",
+          "type": "string"
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "at work",
+            "waits on you",
+            "paused",
+            "shipped",
+            "dropped"
+          ]
+        }
+      }
+    },
+    "subsEnded": {
+      "description": "Each sub-assembly of a main Assembly's split, in its order, merged with its merge commit or dropped with the reason the main's task for it gives",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "number",
+          "name",
+          "ended"
+        ],
+        "properties": {
+          "number": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "name": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "ended": {
+            "enum": [
+              "merged",
+              "dropped"
+            ]
+          },
+          "commit": {
+            "description": "Where it merged, its merge commit",
+            "type": "string"
+          },
+          "reason": {
+            "description": "Where it was dropped, the reason the main's task for it gives",
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

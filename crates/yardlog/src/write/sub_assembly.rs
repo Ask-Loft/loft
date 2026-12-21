@@ -89,7 +89,7 @@ pub fn from_main(main: &YardLog, named: &str) -> Result<FromMain, Unsplit> {
     if main.is_sub_assembly() {
         return Err(Unsplit::SubAssembly { branch });
     }
-    if main.is_closed() || assembly.dropped.is_some() || assembly.merged.is_some() {
+    if main.is_closed() || assembly.dropped.is_some() || assembly.merge_recorded() {
         return Err(Unsplit::Closed { branch });
     }
     let station = assembly.current().map(|cycle| cycle.station.as_str());
@@ -138,7 +138,7 @@ fn gate(id: &str) -> GateId {
 }
 
 /// The task of `log` named by its id or its key.
-fn task_named<'a>(log: &'a YardLog, named: &str) -> Option<(&'a Block, &'a Task)> {
+pub(super) fn task_named<'a>(log: &'a YardLog, named: &str) -> Option<(&'a Block, &'a Task)> {
     let block = match Key::parse(named) {
         Ok(key) => log.block(BlockKey::new(key)).map(|(_, block)| block),
         Err(_) => Handle::parse(named).ok().and_then(|id| log.find(&id)),

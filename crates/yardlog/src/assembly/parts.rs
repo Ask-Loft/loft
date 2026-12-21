@@ -175,6 +175,21 @@ pub fn approved<'a>(log: &'a YardLog, settled: &BTreeSet<Key>) -> Option<Parts<'
     ))
 }
 
+/// The criteria the approved spec diff of the main Assembly whose Yard Log is `log` adds or
+/// changes, its sub-assemblies' parts included, which QA's proof of the main covers as its own
+/// whether the base now holds them or a dropped sub-assembly left them to the main (the Feature
+/// "Ship a split feature"); none where it is no main, or no spec diff is approved.
+#[must_use]
+pub fn criteria(log: &YardLog) -> BTreeSet<Key> {
+    let Some(approved) = Approved::of(log) else {
+        return BTreeSet::new();
+    };
+    (super::answered::touched(approved.report).into_iter())
+        .filter(|node| node.kind == "criterion" && node.touch != Touch::Removed)
+        .map(|node| node.key)
+        .collect()
+}
+
 /// A sub-assembly's part of its main Assembly's approved spec diff, as the main's Yard Log gives
 /// it (the Feature "Accept a sub-assembly's part in its main"): the part, the commit at which the
 /// main's view of that spec diff was pinned, and the person's approval of it, by which the

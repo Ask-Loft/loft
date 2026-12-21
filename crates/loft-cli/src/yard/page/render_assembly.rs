@@ -7,7 +7,8 @@ use yardlog::assembly::answered::Touched;
 use yardlog::assembly::gates;
 use yardlog::assembly::standing::State;
 use yardlog::record::assembly::{
-    Assembly, Commit, Cycle, CycleEnd, Deed, Ending, Pause, PullRequest, Return,
+    Assembly, Commit, Cycle, CycleEnd, Deed, Ending, Move, Moved, NamedSub, Pause, PullRequest,
+    Return, SplitShipped, SubEnding,
 };
 use yardlog::record::line::{Line, SPEC_APPROVED, StationGate};
 use yardlog::write::ship::PullState;
@@ -105,10 +106,18 @@ fn parts(log: &YardLog) -> Option<Value> {
 }
 
 /// How `assembly`, whose Yard Log is `log` and which stands in `state`, ends: each record of its
-/// pull request, its drop, its merge, and where it is shipped, whether a publish is recorded.
+/// pull request, each move of its base where it records any, its drop, its merge or its ship on
+/// its sub-assemblies' merges, and where it is shipped, whether a publish is recorded.
 fn endings(log: &YardLog, assembly: &Assembly, state: State, fields: &mut Map<String, Value>) {
     let pulls: Vec<Value> = assembly.pulls.iter().map(pull).collect();
     fields.insert("pulls".to_owned(), Value::Array(pulls));
+    let moves: Vec<Value> = assembly.moves.iter().map(give_move).collect();
+    put(fields, "moves", (!moves.is_empty()).then(|| json!(moves)));
+    put(
+        fields,
+        "shipped",
+        assembly.shipped.as_ref().map(split_shipped),
+    );
     if let Some(dropped) = &assembly.dropped {
         let mut drop = Map::new();
         drop.insert("act".to_owned(), act(&dropped.act));
@@ -320,6 +329,49 @@ fn give_return(ret: &Return) -> Value {
 /// Each of `keys` in words.
 fn strings<T: ToString>(keys: &[T]) -> Vec<String> {
     keys.iter().map(ToString::to_string).collect()
+}
+
+/// A sub-assembly by its number, its name and, once it has started, the key of its Yard Log.
+fn named_sub(sub: &NamedSub) -> Map<String, Value> {
+    let mut fields = Map::new();
+    fields.insert("number".to_owned(), json!(sub.number));
+    fields.insert("name".to_owned(), json!(sub.name));
+    put(
+        &mut fields,
+        "key",
+        sub.key.map(|key| json!(key.to_string())),
+    );
+    fields
+}
+
+fn give_move(moved: &Move) -> Value {
+    let Moved::Merged { sub, commit } = &moved.how;
+    json!({
+        "act": act(&moved.act),
+        "kind": "merged",
+        "subAssembly": Value::Object(named_sub(sub)),
+        "commit": commit,
+    })
+}
+
+/// A main Assembly's ship on its sub-assemblies' merges: its Act, and each sub-assembly, in the
+/// order of the split, merged with its merge commit or dropped with its reason.
+pub fn split_shipped(shipped: &SplitShipped) -> Value {
+    let subs = (shipped.subs.iter()).map(|ended| {
+        let mut fields = named_sub(&ended.sub);
+        match &ended.how {
+            SubEnding::Merged { commit } => {
+                fields.insert("ended".to_owned(), json!("merged"));
+                fields.insert("commit".to_owned(), json!(commit));
+            }
+            SubEnding::Dropped { reason } => {
+                fields.insert("ended".to_owned(), json!("dropped"));
+                put(&mut fields, "reason", reason.as_ref().map(|r| json!(r)));
+            }
+        }
+        Value::Object(fields)
+    });
+    json!({ "act": act(&shipped.act), "subAssemblies": subs.collect::<Vec<_>>() })
 }
 
 fn pull(pull: &PullRequest) -> Value {

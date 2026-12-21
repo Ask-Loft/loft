@@ -341,7 +341,7 @@ fn gate(facts: Gate, commit: bool) -> Vec<String> {
 /// spec approved ends: `spec/` changes at Specify alone. None for a plain Yard Log, a shipped
 /// Assembly and a line with no such gate.
 fn past_specify(assembly: Option<&Assembly>) -> Option<&StationId> {
-    let assembly = assembly.filter(|assembly| assembly.merged.is_none())?;
+    let assembly = assembly.filter(|assembly| !assembly.merge_recorded())?;
     let station = &assembly.current()?.station;
     let (_, specify) = assembly
         .line

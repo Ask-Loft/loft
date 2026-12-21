@@ -63,6 +63,38 @@
             }
           }
         },
+        "main": {
+          "description": "Where the dropped Assembly is a sub-assembly: whether its main Assembly was told of the drop, in the worktree on the main's branch, with the main's key, and its branch, the task dropped and its revision where it was, or why it was not",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "told",
+            "key"
+          ],
+          "properties": {
+            "told": {
+              "type": "boolean"
+            },
+            "key": {
+              "description": "The key of the main's Yard Log",
+              "type": "string"
+            },
+            "branch": {
+              "type": "string"
+            },
+            "task": {
+              "description": "The id of the main's task for the sub-assembly",
+              "type": "string"
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "why": {
+              "type": "string"
+            }
+          }
+        },
         "errors": {
           "type": "array",
           "items": {

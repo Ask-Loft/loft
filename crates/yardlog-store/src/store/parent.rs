@@ -3,7 +3,7 @@
 //! else under `.yard/<branch>/` of the store's own worktree, where a merge brings it in a
 //! repository that commits `.yard/`. A sub-assembly's main is read whole, and only from the
 //! worktree on its branch: by that branch as the sub-assembly starts, and by its key once the
-//! sub-assembly's root names it.
+//! sub-assembly's root names it; a main's sub-assembly is read the same way, by its branch.
 
 use std::path::Path;
 
@@ -49,17 +49,18 @@ impl YardStore {
         Self::new(self.place.on(branch))?.root_if_any()
     }
 
-    /// The Yard Log of `branch`, a sub-assembly's main's (the Feature "Start a sub-assembly"),
-    /// whole, as the worktree on that branch holds it, with that worktree taken as on it: none
-    /// where no worktree is on `branch`, the one on it holds no Yard Log of it, or `branch` is
-    /// this store's own. It is never looked for under this store's worktree, since the main's own
-    /// worktree is where its task records the sub-assembly.
+    /// The Yard Log of `branch`, whole, as the worktree on that branch holds it, with that
+    /// worktree taken as on it: a sub-assembly's main's as the sub-assembly starts (the Feature
+    /// "Start a sub-assembly"), or a main's sub-assembly's as the main records its merge (the
+    /// Feature "Ship a split feature"). None where no worktree is on `branch`, the one on it holds
+    /// no Yard Log of it, or `branch` is this store's own. It is never looked for under this
+    /// store's worktree, since the other's own worktree is where its Yard Log takes the record.
     ///
     /// # Errors
     ///
     /// git fails or cannot be run, `branch` names no folder of Yard Log, or a file of the Yard Log
     /// found does not read.
-    pub fn main_log(
+    pub fn log_on(
         &self,
         git: &YardGit,
         branch: &str,

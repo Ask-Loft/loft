@@ -1,8 +1,9 @@
 //! The `assembly` section of an Assembly's root: what its blocks cannot say. Its name and line,
 //! the cycles it went through, its pauses and returns, the pins of its spec diff, its pull
-//! requests, and its drop or its merge. Each record is kept by its key with the Act that made it,
-//! so two copies join as the rest of Yard Log does; everything else of an Assembly is read from
-//! its blocks.
+//! requests, the moves of its base, and its drop, its merge or, for a main Assembly, its ship on
+//! its sub-assemblies' merges. Each record is kept by its key, or whole, with the Act that made
+//! it, so two copies join as the rest of Yard Log does; everything else of an Assembly is read
+//! from its blocks.
 
 use crate::actor::act::{Act, Agent, Channel, Time};
 use crate::record::body::words;
@@ -24,8 +25,12 @@ pub struct Assembly {
     pub pins: Vec<Pin>,
     /// Each record of the pull request of the ship request, the latest last.
     pub pulls: Vec<PullRequest>,
+    /// Each move of its base it records, in the order of its Act.
+    pub moves: Vec<Move>,
     pub dropped: Option<Dropped>,
     pub merged: Option<Merged>,
+    /// A main Assembly's ship on its sub-assemblies' merges, with no pull request of its own.
+    pub shipped: Option<SplitShipped>,
 }
 
 /// What the person did, as Yard Log records it: the Act, where it was made, and the agent that
@@ -223,6 +228,53 @@ pub struct Merged {
     pub at: Option<Time>,
 }
 
+/// A move of an Assembly's base that its Yard Log records (the Feature "Ship a split feature").
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Move {
+    pub act: Act,
+    pub how: Moved,
+}
+
+/// How an Assembly's base moved, written `kind`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Moved {
+    /// A sub-assembly of the main Assembly merged into the base, by its merge commit: `merged`.
+    Merged { sub: NamedSub, commit: String },
+}
+
+/// A sub-assembly of a main Assembly as the main's records name it: its number in the split, from
+/// 1, its name, and its Yard Log, once it has started.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NamedSub {
+    pub number: u32,
+    pub name: String,
+    pub key: Option<YardLogKey>,
+}
+
+/// A main Assembly shipped on its sub-assemblies' merges, with no pull request of its own (the
+/// Feature "Ship a split feature"): the Act that shipped it, at whose time its days end, and how
+/// each sub-assembly of its split ended, in the order of the split.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SplitShipped {
+    pub act: Act,
+    pub subs: Vec<SubEnded>,
+}
+
+/// How a sub-assembly of a main Assembly shipped on their merges ended.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SubEnded {
+    pub sub: NamedSub,
+    pub how: SubEnding,
+}
+
+/// A sub-assembly's end, written `ended`: `merged` into the base, by its merge commit, or
+/// `dropped`, with the reason the main's task for it gives.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum SubEnding {
+    Merged { commit: String },
+    Dropped { reason: Option<String> },
+}
+
 impl Assembly {
     /// A new section on `line`, with no records yet.
     #[must_use]
@@ -235,9 +287,18 @@ impl Assembly {
             returns: Vec::new(),
             pins: Vec::new(),
             pulls: Vec::new(),
+            moves: Vec::new(),
             dropped: None,
             merged: None,
+            shipped: None,
         }
+    }
+
+    /// Whether its merge is recorded: its pull request's, or, for a main Assembly shipped on its
+    /// sub-assemblies' merges, theirs.
+    #[must_use]
+    pub const fn merge_recorded(&self) -> bool {
+        self.merged.is_some() || self.shipped.is_some()
     }
 
     /// The current cycle: the one whose Act is latest.

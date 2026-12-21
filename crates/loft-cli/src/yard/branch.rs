@@ -269,7 +269,7 @@ pub const SHIPPED: &str =
 pub fn closed(log: Option<&YardLog>, message: &str) -> Value {
     let shipped = log
         .and_then(YardLog::assembly)
-        .is_some_and(|assembly| assembly.merged.is_some() && assembly.dropped.is_none());
+        .is_some_and(|assembly| assembly.merge_recorded() && assembly.dropped.is_none());
     failure::error("closed", if shipped { SHIPPED } else { message })
 }
 

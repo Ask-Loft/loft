@@ -106,7 +106,7 @@ pub fn pull(log: &mut YardLog, pull: &Pull, facts: &Facts) -> Result<(PullKey, u
             return Err(Unshipped::Dropped);
         }
         request_of(log, pull.number).ok_or(Unshipped::Unapproved)?
-    } else if assembly.merged.is_some() {
+    } else if assembly.merge_recorded() {
         return Err(Unshipped::Shipped);
     } else if log.is_closed() {
         return Err(Unshipped::Closed);
@@ -115,7 +115,7 @@ pub fn pull(log: &mut YardLog, pull: &Pull, facts: &Facts) -> Result<(PullKey, u
         let (block, _) = passing(log, &gate).ok_or(Unshipped::Unapproved)?;
         block.key
     };
-    let merge = whole(pull)?;
+    let merge = pull.checked()?;
     let act = super::act(log, pull.at, Actor::Agent(pull.agent.clone()));
     let key = PullKey::mint();
     let record = PullRequest {
@@ -142,26 +142,32 @@ pub fn pull(log: &mut YardLog, pull: &Pull, facts: &Facts) -> Result<(PullKey, u
     Ok((key, log.root.revision))
 }
 
-/// Checks that `pull` holds what its state needs, and gives its merge where it is merged: every
-/// pull request its address and its number, an open one the commit pushed and a merged one the
-/// merge commit. A commit of blanks alone counts as none.
-fn whole(pull: &Pull) -> Result<Option<Merge>, Unshipped> {
-    if pull.url.trim().is_empty() {
-        return Err(Unshipped::NoAddress);
-    }
-    if pull.number == 0 {
-        return Err(Unshipped::NoNumber);
-    }
-    let is_given = |commit: &str| !commit.trim().is_empty();
-    match pull.state {
-        PullState::Open if !pull.commit.as_deref().is_some_and(is_given) => {
-            Err(Unshipped::NoCommit)
+impl Pull {
+    /// Checks that the record holds what its state needs, and gives its merge where it is merged:
+    /// every pull request its address and its number, an open one the commit pushed and a merged
+    /// one the merge commit. A commit of blanks alone counts as none.
+    ///
+    /// # Errors
+    ///
+    /// The record leaves out what its state needs.
+    pub fn checked(&self) -> Result<Option<Merge>, Unshipped> {
+        if self.url.trim().is_empty() {
+            return Err(Unshipped::NoAddress);
         }
-        PullState::Merged => (pull.merge.clone())
-            .filter(|(commit, _)| is_given(commit))
-            .map(Some)
-            .ok_or(Unshipped::NoMergeCommit),
-        PullState::Open | PullState::Closed => Ok(None),
+        if self.number == 0 {
+            return Err(Unshipped::NoNumber);
+        }
+        let is_given = |commit: &str| !commit.trim().is_empty();
+        match self.state {
+            PullState::Open if !self.commit.as_deref().is_some_and(is_given) => {
+                Err(Unshipped::NoCommit)
+            }
+            PullState::Merged => (self.merge.clone())
+                .filter(|(commit, _)| is_given(commit))
+                .map(Some)
+                .ok_or(Unshipped::NoMergeCommit),
+            PullState::Open | PullState::Closed => Ok(None),
+        }
     }
 }
 

@@ -1,5 +1,6 @@
 //! The root's `assembly` section: the Assembly's name and line, its cycles, each with how it
-//! ended, its pauses, returns, pins and pull requests, and its drop or its merge.
+//! ended, its pauses, returns, pins, pull requests and the moves of its base, and its drop, its
+//! merge or its ship on its sub-assemblies' merges.
 
 mod read;
 
@@ -9,7 +10,8 @@ pub(super) use self::read::read;
 use super::acts::{Field, keys, optional, text, token, write_act, write_actor};
 use crate::actor::act::Actor;
 use crate::record::assembly::{
-    Assembly, Commit, Cycle, CycleEnd, Deed, Ending, Pause, Pin, PullRequest, Return,
+    Assembly, Commit, Cycle, CycleEnd, Deed, Ending, Move, Moved, NamedSub, Pause, Pin,
+    PullRequest, Return, SplitShipped, SubEnding,
 };
 use crate::record::line::{Line, StationGate};
 
@@ -31,6 +33,7 @@ pub(super) fn write(assembly: &Assembly) -> Out {
     );
     list("pins", assembly.pins.iter().map(pin).collect());
     list("pulls", assembly.pulls.iter().map(pull).collect());
+    list("moves", assembly.moves.iter().map(write_move).collect());
     if let Some(dropped) = &assembly.dropped {
         let mut drop = write_act(&dropped.act, None);
         drop.push(("reason", text(&dropped.reason)));
@@ -45,6 +48,50 @@ pub(super) fn write(assembly: &Assembly) -> Out {
         }
         fields.push(("merged", Out::Mapping(merge)));
     }
+    if let Some(shipped) = &assembly.shipped {
+        fields.push(("shipped", split_shipped(shipped)));
+    }
+    Out::Mapping(fields)
+}
+
+/// A sub-assembly by its number, its name and, once it has started, its Yard Log.
+fn named_sub(sub: &NamedSub) -> Vec<Field> {
+    let mut fields = vec![
+        ("number", Out::Integer(u64::from(sub.number))),
+        ("name", text(&sub.name)),
+    ];
+    if let Some(key) = sub.key {
+        fields.push(("key", token(&key)));
+    }
+    fields
+}
+
+fn write_move(moved: &Move) -> Out {
+    let Moved::Merged { sub, commit } = &moved.how;
+    let mut fields = vec![("kind", token("merged"))];
+    fields.extend(write_act(&moved.act, None));
+    fields.push(("subAssembly", Out::Mapping(named_sub(sub))));
+    fields.push(("commit", text(commit)));
+    Out::Mapping(fields)
+}
+
+fn split_shipped(shipped: &SplitShipped) -> Out {
+    let mut fields = write_act(&shipped.act, None);
+    let subs = (shipped.subs.iter()).map(|ended| {
+        let mut sub = named_sub(&ended.sub);
+        match &ended.how {
+            SubEnding::Merged { commit } => {
+                sub.push(("ended", token("merged")));
+                sub.push(("commit", text(commit)));
+            }
+            SubEnding::Dropped { reason } => {
+                sub.push(("ended", token("dropped")));
+                optional(&mut sub, "reason", reason.as_ref());
+            }
+        }
+        Out::Mapping(sub)
+    });
+    fields.push(("subAssemblies", Out::Sequence(subs.collect())));
     Out::Mapping(fields)
 }
 

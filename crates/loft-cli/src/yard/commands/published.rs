@@ -11,6 +11,7 @@
 //! new name since a rename, the base branch that one records is taken as well, along the stack of
 //! branches.
 
+use std::collections::BTreeSet;
 use std::path::Path;
 
 use serde_json::{Value, json};
@@ -87,10 +88,12 @@ fn attempt(dir: &Path, args: PublishedArgs) -> Result<Value, Failure> {
             return Err(refused(&branch, &Held::Absent, error));
         }
     }
+    // A publish view is no `trace` view, so it covers no criterion of its own.
     let views = Views {
         tree: &dir,
         base: &base,
         at,
+        covered: &BTreeSet::new(),
     };
     let loft = publish_view(&views, args.note).map_err(|error| refused(&branch, &held, error))?;
     let agent = caller.agent().clone();

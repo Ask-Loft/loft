@@ -36201,6 +36201,126 @@ links:
       - file: "crates/yardlog/tests/assembly/documents/sub_assembly_part.rs"
         name: "a_spec_diff_a_sub_assembly_sends_of_its_own_is_refused_saying_the_main_accepts_its_part"
         body: fdfd6828cb6e14045e58411e1f7d232ede3d945140ef2fb05ce41f0b001899fd
+  - node: 01a298c6-b80d-72be-b5a4-7a6a4b86a587
+    reviewed: 6544f36ac1dfed6b75a1e38b19d4bb97b299a029843a9a176e93353777902749
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/shipping/merged.rs"
+        name: "a_sub_assembly_s_merge_makes_its_main_s_task_done_with_the_merge_commit_in_the_main_s_own_act"
+        body: c5f10e68134e6866b52087511d03f6a8d0995403be652cfde891546156a8a97d
+  - node: 01a298c6-b80d-72be-b5a4-7a6b9e5b581d
+    reviewed: e238317985c7e8216017b65926474dd11f3d8e8226ffb24532bf55ce9d917ef5
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/shipping/merged.rs"
+        name: "a_sub_assembly_s_merge_makes_its_main_s_task_done_with_the_merge_commit_in_the_main_s_own_act"
+        body: c5f10e68134e6866b52087511d03f6a8d0995403be652cfde891546156a8a97d
+  - node: 01a298c6-b80d-72be-b5a4-7a6c72cbae89
+    reviewed: 9dfeb8a9ffd85f57cea1048f12ca0bd2433bc4a424b025e3095d5960b5fdf5b5
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/shipping/merged.rs"
+        name: "where_no_worktree_holds_the_main_s_yard_log_the_merge_is_recorded_in_the_sub_assembly_alone"
+        body: c19140f42cfc5ca0d46f94c33fb3a457b80dce0dca927105baaae2d79639bf66
+  - node: 01a298c6-b80d-72be-b5a4-7a6eb664f2b6
+    reviewed: 2d94f2585216cf86c3fcd4aae3c65ca47bc07f8343fb5716a94a771b0c1f3920
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/shipping/merged.rs"
+        name: "a_read_of_the_main_gives_the_sub_assembly_s_merge_among_its_base_s_moves"
+        body: 5a4988a1afd8713f9f55e65b8be58b7832a93af0d8e9d6e76241dd628e0e82fe
+  - node: 01a298d5-86f0-75c5-89ca-82c904c52608
+    reviewed: a2864ed9ddad85075ec868ffca3bd75815ab24f5354f8b099fefff08acf34ca5
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/shipping/from_main.rs"
+        name: "the_main_s_agent_records_the_merge_of_the_sub_assembly_its_task_names_in_both_yard_logs"
+        body: d8cfc3e688bc03a1c9ec9e6ddccc6b1920f6f1fb2f15a75c144e244bef46f191
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/shipping/from_main.rs"
+        name: "where_no_worktree_holds_the_sub_assembly_s_yard_log_the_main_records_the_merge_alone"
+        body: 841f7b6a11666ba66efc68bf448d585ffca5250c5f9c948c792595f56565f1f7
+  - node: 01a298d5-86f0-75c5-89ca-82cabcb0255f
+    reviewed: 18df3a47d654cbad7f1b5bb26bdae95f41771ba0217d631d44d179916231cfd1
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/shipping/from_main.rs"
+        name: "a_merge_recorded_already_for_the_task_is_left_as_it_is_in_both_yard_logs"
+        body: 53ea736c198df81ff8527bfc9acdb0961e7985f2f1265057de2e4807452c6911
+  - node: 01a298d5-86f0-75c5-89ca-82cb3cfa3ed0
+    reviewed: 52d113ebcbb092993d9a36d78b085a249811f254bd5ccfeca91cb4a2d296c4ef
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/shipping/from_main.rs"
+        name: "a_task_naming_no_sub_assembly_or_one_not_started_is_refused_naming_it_and_changes_nothing"
+        body: f51f3d36a16a8e66ac1324a62ea0905900788c2d0b638629c597ee8c5f7deb30
+  - node: 01a298d5-86f0-75c5-89ca-82cd8aeffce4
+    reviewed: cc0ccb3082a6eb402fcb0263dce8fb0520fe0f78120172936894d82dbcf9372d
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/shipping/proof.rs"
+        name: "a_criterion_of_a_sub_assembly_s_part_the_base_now_holds_is_covered_as_the_main_s_own"
+        body: 0c55d0180ab5601647b69626500a3c615d975c07ba57512e97a0fe6d64186168
+  - node: 01a298d5-86f0-75c5-89ca-82ce2b6dd011
+    reviewed: 4f7613975e71a9aac24826f47575f5d0da4a2b634805a9417ae8c497c181a022
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/shipping/proof.rs"
+        name: "a_criterion_of_a_dropped_sub_assembly_s_part_is_covered_as_the_main_s_own_with_its_tests"
+        body: e3d08fc460cc0aa0383d895cfc5f708bfd9f65a84d64ff464bd4386179a574f8
+  - node: 01a298d5-86f0-75c5-89ca-82cf3db56c08
+    reviewed: e656f7b458be12069ff70fb5f5bcd8de29c782cc5a167df7a3529779079ae763
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/shipping/proof.rs"
+        name: "a_criterion_of_the_main_s_approved_spec_diff_with_no_linked_test_reads_as_not_verified"
+        body: 0e4e6aef167b942935f407736f91e3b9c9d175e4261863216e11f162129913c5
+  - node: 01a298c6-b80d-72be-b5a4-7a71cc3a9e30
+    reviewed: 2f8802a03e3baea8825b58e71afb1027805374aaa9113690b59ee903f38125b0
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/shipping/ship.rs"
+        name: "a_main_ships_on_its_sub_assemblies_merges_naming_each_merge_and_each_drop"
+        body: af53ec47f6126844683ac567afb2b4d1f63950e20527480cb8bcd3043ba1ed6c
+  - node: 01a298c6-b80d-72be-b5a4-7a7348e3fb39
+    reviewed: 260375ae0db0b185cddf30269b9c11ab87f84447d6bfbac07cc1668432281aa5
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/shipping/ship.rs"
+        name: "a_read_of_a_main_shipped_on_its_sub_assemblies_merges_gives_it_as_shipped_with_no_pull_request"
+        body: d94b542986e1b8e0d3257117e191bef46924c8cc9d0e4d76643b02ae0c451f0f
+  - node: 01a298c6-b80d-72be-b5a4-7a7584b75141
+    reviewed: 040c416f1fa63d71b6f89e55a2b99b75ecef0eae74d846b2e31f5308615b58de
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/shipping/ship.rs"
+        name: "an_assembly_with_no_split_is_refused_saying_to_ship_it_by_pull_request"
+        body: aa913e5c44f0c8b0e89137b26e5ed21dce67cc77cf567507d884577479f5e86f
+  - node: 01a298c6-b80d-72be-b5a4-7a7609f65849
+    reviewed: ac87c743a1370600857b9f0b4087b085e6a0e29dde9e0f8c1eba790bac30b2eb
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/shipping/ship.rs"
+        name: "a_main_is_refused_naming_its_gate_each_commit_its_base_lacks_and_each_unfinished_sub_assembly"
+        body: a32af9cdca0fc2e4aa7913d79a90d8c97587ba3d327ba0062891b67b1738b2da
+  - node: 01a298c6-b80d-72be-b5a4-7a775fa21c68
+    reviewed: ac1b605621dd91d7d3bacdb461efbf0d4c329082f05285d0117257351248ae6a
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/shipping/ship.rs"
+        name: "a_main_is_refused_naming_its_gate_each_commit_its_base_lacks_and_each_unfinished_sub_assembly"
+        body: a32af9cdca0fc2e4aa7913d79a90d8c97587ba3d327ba0062891b67b1738b2da
+  - node: 01a298d5-86f0-75c5-89ca-82d07fb75b8d
+    reviewed: d1677672b27baae88324be70ca24db595c1b191171849da8f75c81542d8c6df2
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/shipping/ship.rs"
+        name: "a_main_is_refused_naming_its_gate_each_commit_its_base_lacks_and_each_unfinished_sub_assembly"
+        body: a32af9cdca0fc2e4aa7913d79a90d8c97587ba3d327ba0062891b67b1738b2da
+  - node: 01a298c6-b80d-72be-b5a4-7a78694a98a9
+    reviewed: 95dab0dbfac115a9f7e0acfa39011bc8e5b1b2c685cebbeb58b3a6cfeb92b188
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/shipping/ship.rs"
+        name: "a_main_is_refused_naming_its_gate_each_commit_its_base_lacks_and_each_unfinished_sub_assembly"
+        body: a32af9cdca0fc2e4aa7913d79a90d8c97587ba3d327ba0062891b67b1738b2da
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/shipping/ship.rs"
+        name: "an_assembly_with_no_split_is_refused_saying_to_ship_it_by_pull_request"
+        body: aa913e5c44f0c8b0e89137b26e5ed21dce67cc77cf567507d884577479f5e86f
+  - node: 01a298c7-c249-765e-8074-743805085446
+    reviewed: e238317985c7e8216017b65926474dd11f3d8e8226ffb24532bf55ce9d917ef5
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/shipping/dropped.rs"
+        name: "a_sub_assembly_s_drop_drops_its_main_s_task_with_the_reason_in_the_main_s_own_act"
+        body: 6e877222abc62107ad1f2b026035154da84af0c4101ae9c34d2d59ad08f74f3a
+  - node: 01a298c7-c249-765e-8074-7439cee64f3b
+    reviewed: ecfe1e959e58cbfd99b42f8ccd0991f4eafd971fa2601c9523b44feee4235364
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/shipping/dropped.rs"
+        name: "where_no_worktree_holds_the_main_s_yard_log_the_drop_is_recorded_in_the_sub_assembly_alone"
+        body: d887a3e80958f2989573944be527edfaca5411d7ef487c7b179ef2c3aeeff70d
   - node: 01a298c6-b80d-72be-b5a4-7a7b368aee4a
     reviewed: c0afe0cd255a3224d764a5c47df0b6a7e52e0eeba949d4c56132bc917b25be21
     tests:

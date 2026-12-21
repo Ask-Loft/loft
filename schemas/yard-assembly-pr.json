@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "loft-yard-assembly-pr-1.json",
-  "title": "The result of `loft yard assembly pr --format json`, version 1: the pull request of the ship request recorded, the Assembly shipped by its merge, or why it was refused",
+  "title": "The result of `loft yard assembly pr --format json`, version 1: the pull request of the ship request recorded, the Assembly shipped by its merge, a sub-assembly's merge recorded by its main with `--task`, or why it was refused",
   "oneOf": [
     {
       "type": "object",
@@ -15,7 +15,6 @@
         "revision",
         "page",
         "assembly",
-        "pull",
         "errors"
       ],
       "properties": {
@@ -39,16 +38,95 @@
           "$ref": "#/$defs/assembly"
         },
         "pull": {
+          "description": "The record of the pull request, which every result but one of `--task` gives",
           "$ref": "#/$defs/pull"
+        },
+        "main": {
+          "description": "Where a sub-assembly's pull request recorded as merged shipped it: whether its main Assembly was told of the merge, in the worktree on the main's branch, with the main's key, and its branch, the task made done and its revision where it was, or why it was not",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "told",
+            "key"
+          ],
+          "properties": {
+            "told": {
+              "type": "boolean"
+            },
+            "key": {
+              "description": "The key of the main's Yard Log",
+              "type": "string"
+            },
+            "branch": {
+              "type": "string"
+            },
+            "task": {
+              "description": "The id of the main's task for the sub-assembly",
+              "type": "string"
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "why": {
+              "type": "string"
+            }
+          }
+        },
+        "task": {
+          "description": "With `--task`: the main's task for the sub-assembly, by its id, done with the merge commit as the commit that completed it",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "commit"
+          ],
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "commit": {
+              "type": "string"
+            }
+          }
+        },
+        "subAssembly": {
+          "description": "With `--task`: the sub-assembly the task names, by its key and its branch, and whether its Yard Log, as the worktree on its branch holds it, holds the merge, at its revision, or why not",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "key",
+            "branch",
+            "recorded"
+          ],
+          "properties": {
+            "key": {
+              "type": "string"
+            },
+            "branch": {
+              "type": "string"
+            },
+            "recorded": {
+              "type": "boolean"
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "why": {
+              "type": "string"
+            }
+          }
         },
         "schema": {
           "const": "loft-yard-assembly-pr/1"
         },
         "outcome": {
-          "description": "`recorded`, or `shipped` where the pull request recorded as merged shipped the Assembly",
+          "description": "`recorded`, or `shipped` where the pull request recorded as merged shipped the Assembly; with `--task`, `recorded` where the main or the sub-assembly took the record, and `unchanged` where both held it already",
           "enum": [
             "recorded",
-            "shipped"
+            "shipped",
+            "unchanged"
           ]
         },
         "errors": {
@@ -183,7 +261,8 @@
             "merge-commit",
             "commit",
             "url",
-            "number"
+            "number",
+            "task"
           ]
         },
         "message": {

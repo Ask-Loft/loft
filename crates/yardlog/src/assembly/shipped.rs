@@ -43,27 +43,32 @@ pub struct Shipped {
     /// The Act that started it: its first cycle's.
     pub started_at: Time,
     /// When it merged: when the forge merged it, where the record of its merge says, else when
-    /// the merge was recorded.
+    /// the merge was recorded; for a main Assembly shipped on its sub-assemblies' merges, when
+    /// that ship was recorded.
     pub merged_at: Time,
 }
 
 /// What the Assembly whose Yard Log is `log` took, its sessions' totals files counting `tokens`
 /// for it: none where it is no Assembly, is dropped, or has no recorded merge, as one does that
-/// reads as shipped only since its base branch holds its Yard Log, whose days are not known.
+/// reads as shipped only since its base branch holds its Yard Log, whose days are not known. A
+/// main Assembly shipped on its sub-assemblies' merges counts that ship as its merge.
 #[must_use]
 pub fn shipped(log: &YardLog, tokens: u64) -> Option<Shipped> {
     let assembly = log.assembly()?;
     if assembly.dropped.is_some() {
         return None;
     }
-    let merged = assembly.merged.as_ref()?;
+    let (recorded, merged_at) = match (&assembly.merged, &assembly.shipped) {
+        (Some(merged), _) => (&merged.act, merged.at.unwrap_or(merged.act.at)),
+        (None, Some(shipped)) => (&shipped.act, shipped.act.at),
+        (None, None) => return None,
+    };
     let started_at = assembly.cycles_in_order().first()?.act.at;
-    let merged_at = merged.at.unwrap_or(merged.act.at);
     let intent = gates::intent(log).and_then(|(_, version)| match &version.body {
         Body::Approval(approval) => Some(&approval.intent),
         _ => None,
     });
-    let at_work = (figures::figures(log, merged.act.at, None).iter())
+    let at_work = (figures::figures(log, recorded.at, None).iter())
         .fold(0_u64, |sum, cycle| sum.saturating_add(cycle.at_work));
     Some(Shipped {
         key: log.root.key,

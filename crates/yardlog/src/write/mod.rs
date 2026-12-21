@@ -10,6 +10,7 @@ mod rules;
 pub mod runs;
 pub mod settle;
 pub mod ship;
+pub mod split;
 pub mod start;
 pub mod sub_assembly;
 pub mod task_change;

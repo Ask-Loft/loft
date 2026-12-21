@@ -1410,6 +1410,66 @@
         }
       }
     },
+    "namedSub": {
+      "description": "A sub-assembly of a main Assembly as the main's records name it: its number in the split, from 1, its name, and the key of its Yard Log once it has started",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "number",
+        "name"
+      ],
+      "properties": {
+        "number": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "name": {
+          "type": "string"
+        },
+        "key": {
+          "type": "string"
+        }
+      }
+    },
+    "subsEnded": {
+      "description": "Each sub-assembly of a main Assembly's split, in its order, merged with its merge commit or dropped with the reason the main's task for it gives",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "number",
+          "name",
+          "ended"
+        ],
+        "properties": {
+          "number": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "name": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "ended": {
+            "enum": [
+              "merged",
+              "dropped"
+            ]
+          },
+          "commit": {
+            "description": "Where it merged, its merge commit",
+            "type": "string"
+          },
+          "reason": {
+            "description": "Where it was dropped, the reason the main's task for it gives",
+            "type": "string"
+          }
+        }
+      }
+    },
     "assembly": {
       "description": "Where an Assembly stands, its line, and every record of its section",
       "type": "object",
@@ -2553,6 +2613,55 @@
             "source": {
               "description": "Where the agent learned of the merge: from the forge, with its own command line",
               "const": "forge"
+            }
+          }
+        },
+        "moves": {
+          "description": "Each move of the Assembly's base it records, in the order of its Act, where it records any: for a main Assembly, the merge of each sub-assembly, by its merge commit",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "act",
+              "kind",
+              "subAssembly",
+              "commit"
+            ],
+            "properties": {
+              "act": {
+                "$ref": "#/$defs/act"
+              },
+              "kind": {
+                "description": "How the base moved: `merged` by a sub-assembly's merge",
+                "enum": [
+                  "merged"
+                ]
+              },
+              "subAssembly": {
+                "$ref": "#/$defs/namedSub"
+              },
+              "commit": {
+                "description": "The merge commit",
+                "type": "string"
+              }
+            }
+          }
+        },
+        "shipped": {
+          "description": "A main Assembly's ship on its sub-assemblies' merges, with no pull request of its own: its Act, and how each sub-assembly of its split ended, in the order of the split",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "act",
+            "subAssemblies"
+          ],
+          "properties": {
+            "act": {
+              "$ref": "#/$defs/act"
+            },
+            "subAssemblies": {
+              "$ref": "#/$defs/subsEnded"
             }
           }
         },

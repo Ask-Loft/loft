@@ -43,7 +43,7 @@ pub type Entry = (&'static str, &'static [&'static str], Fixture, &'static str);
 
 /// Each command by the slug of its Feature, with the arguments that run it, its fixture and its
 /// schema. `import v1` keeps the schema `import`, released before a second import source existed.
-pub const COMMANDS: [Entry; 55] = [
+pub const COMMANDS: [Entry; 56] = [
     (
         "the-yard-provider-hook",
         &["yard", "hook", "--provider", "grok-build"],
@@ -336,6 +336,13 @@ pub const COMMANDS: [Entry; 55] = [
         ],
         Fixture::Clean,
         "yard-assembly-pr",
+    ),
+    // Over the clean fixture the branch has no Yard Log, so the ship is refused for it.
+    (
+        "ship-a-split-feature",
+        &["yard", "assembly", "ship", "--session", "s1"],
+        Fixture::Clean,
+        "yard-assembly-ship",
     ),
     // Over the clean fixture the branch has no Yard Log, so the brief gives none.
     (
