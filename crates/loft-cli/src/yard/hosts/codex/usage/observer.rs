@@ -81,7 +81,7 @@ impl Observer {
         now: Duration,
     ) -> Result<bool> {
         let at = crate::yard::now()
-            .map_err(crate::yard::hosts::codex::message)?
+            .map_err(crate::yard::failure::Failure::message)?
             .to_string();
         let attempted = self.attempt(thread, turn, path, now);
         let polled = self.connections.get_mut(thread).map(|(_, c)| c.poll());

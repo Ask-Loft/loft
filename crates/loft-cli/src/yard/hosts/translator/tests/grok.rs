@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 
 use super::hosts::{At, Happens, Host};
 use super::world::World;
-use super::{SESSION, judgments, replies, shared};
+use super::{CODE, SESSION, SPEC, judgments, replies, shared};
 use crate::yard::hosts::grok_build;
 
 /// Every host whose tool calls the guards judge, Grok Build's clients last.
@@ -116,20 +116,13 @@ pub fn answered(hook: &Value) -> Result<Value, String> {
     grok_build::answer(hook.as_object().unwrap(), 7411).map_err(str::to_owned)
 }
 
-const SPEC: &str = "spec/shelf.yaml";
-const CODE: &str = "src/lib.rs";
-
 /// The breaches of a session with their responses, whether each of its hooks stopped what it
 /// began, and every event it came to.
 type Came = (Vec<(String, String)>, Vec<bool>, Vec<Value>);
 
 /// What a session that breaks the rules of an edit and of a commit comes to at `level`.
 fn calls(host: Host, level: &str) -> Came {
-    let mut world = World::new().working(host, SESSION, "build");
-    world.git = [SPEC, CODE].iter().fold(
-        world.git.clone().with_config("loft.guards", level),
-        |git, path| git.with("M ", path),
-    );
+    let world = World::new().working(host, SESSION, "build").staged(level);
     let happens = [
         Happens::SessionStarts,
         Happens::Prompt("Go on"),

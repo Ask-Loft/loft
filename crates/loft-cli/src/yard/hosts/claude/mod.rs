@@ -32,10 +32,14 @@ use crate::finish::Finished;
 use crate::json;
 use crate::out::format::Output;
 use crate::stop::Stop;
-use crate::yard::page::post::{Delivery, deliver, to_running};
+use crate::yard::failure::Failure;
+use crate::yard::page::post::{self, to_running};
 use hook::Hook;
 
 const SCHEMA: &str = "loft-yard-claude-hook/3";
+
+/// Why a relay did not post what it was given.
+const UNPOSTED: &str = "The verified Yard server did not accept the post.";
 
 #[derive(Subcommand)]
 pub enum Action {
@@ -77,7 +81,7 @@ pub fn run(action: Action) -> Finished {
         };
     }
     let answered = crate::yard::input::json(&input.source)
-        .map_err(super::codex::message)
+        .map_err(Failure::message)
         .and_then(Hook::read)
         .map(|hook| {
             let answered = command::answer(&hook, input.host_pid, input.port);
@@ -113,23 +117,11 @@ fn relay(input: &Input, path: &str) -> Finished {
             // to one second even if the answer has longer to arrive.
             let seconds = if path == "/api/events" { 30 } else { 1 };
             let limit = std::time::Duration::from_secs(seconds);
-            let Delivery::Answered(200, bytes) = deliver(
-                &home,
-                crate::yard::page::running(&home).ok()??.port,
-                path,
-                &body,
-                limit,
-            ) else {
-                return None;
-            };
+            let bytes = post::answer(&home, path, &body, limit)?;
             serde_json::from_slice::<Value>(&bytes).ok()
         });
     let Some(answer) = output else {
-        return Stop::one(
-            "claude-hook",
-            "The verified Yard server did not accept the post.".into(),
-        )
-        .exit(SCHEMA, input.output.json());
+        return Stop::one("claude-hook", UNPOSTED.to_owned()).exit(SCHEMA, input.output.json());
     };
     let answer = if path == "/api/events" {
         json!({})
@@ -155,11 +147,12 @@ fn posted(input: &Input, answer: &Value) -> Finished {
 
 /// The edits under `spec/` of `agent`'s session that the command hooks heard, for a command's
 /// guards: the mod's events of them may still be to come.
-pub fn pending(agent: &yardlog::Agent) -> Vec<Value> {
-    store::Store::of_home().map_or_else(Vec::new, |store| {
+pub fn pending(agent: &yardlog::Agent) -> (Vec<Value>, Vec<Value>) {
+    let edits = store::Store::of_home().map_or_else(Vec::new, |store| {
         let path = store.of_session(store::ACTIVITY, &agent.session);
         store::Store::peek_at::<session::Session>(&path).held()
-    })
+    });
+    (Vec::new(), edits)
 }
 
 /// Claude Code's answer to the hook object `raw` and the events it posts, for the conformance

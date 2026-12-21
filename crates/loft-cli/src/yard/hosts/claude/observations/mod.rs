@@ -25,10 +25,12 @@ use std::time::Duration;
 use serde_json::{Value, json};
 use yardlog_store::home::Home;
 
+use super::UNPOSTED;
 use super::store::{OBSERVED, Store};
+use crate::yard::failure::Failure;
 use crate::yard::hosts::receipt;
 use crate::yard::hosts::translator::{self, Observation};
-use crate::yard::page::post::{Delivery, deliver};
+use crate::yard::page::post;
 use batch::Item;
 use kept::Kept;
 pub use refusal::Refused;
@@ -42,23 +44,14 @@ const ANSWER: Duration = Duration::from_secs(30);
 /// Reads the batch from `source`, translates it and posts its events to the page server that
 /// runs; why it did not, where it did not.
 pub fn relay(source: &Path) -> Result<(), Refused> {
-    let value = crate::yard::input::json(source).map_err(super::super::codex::message)?;
+    let value = crate::yard::input::json(source).map_err(Failure::message)?;
     let (places, events): (Vec<usize>, Vec<Value>) = translated(value)?.into_iter().unzip();
     let home = Home::from_env().ok_or_else(|| UNKEPT.to_owned())?;
     if events.is_empty() {
         return Ok(());
     }
-    let refused = || "The verified Yard server did not accept the post.".to_owned();
-    let port = crate::yard::page::running(&home)
-        .ok()
-        .flatten()
-        .ok_or_else(refused)?
-        .port;
-    let Delivery::Answered(200, receipt) =
-        deliver(&home, port, "/api/events", &json!(events), ANSWER)
-    else {
-        return Err(refused().into());
-    };
+    let refused = || UNPOSTED.to_owned();
+    let receipt = post::answer(&home, "/api/events", &json!(events), ANSWER).ok_or_else(refused)?;
     let rejected = receipt::rejected(&receipt, events.len()).ok_or_else(refused)?;
     if rejected.is_empty() {
         return Ok(());

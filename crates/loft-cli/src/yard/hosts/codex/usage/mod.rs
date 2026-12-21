@@ -141,7 +141,7 @@ pub fn record(hook: &Hook, state: &mut State, owned: bool) -> super::Result<()> 
             HookKind::PostModelRequest | HookKind::UserPromptSubmit
         )
     {
-        let at = crate::yard::now().map_err(super::message)?;
+        let at = crate::yard::now().map_err(crate::yard::failure::Failure::message)?;
         if owned || hook.is_subagent() || !hook.kind().ends() {
             native(hook, state, &at.to_string());
         }

@@ -107,6 +107,19 @@ impl From<Writer> for Runner {
     }
 }
 
+impl From<&yardlog::Agent> for Runner {
+    fn from(agent: &yardlog::Agent) -> Self {
+        let sub = agent.subagent.as_ref();
+        Self {
+            host: agent.host.clone(),
+            session: Some(agent.session.clone()),
+            agent: sub.map(|sub| sub.id.clone()),
+            agent_type: sub.map(|sub| sub.kind.clone()),
+            tree: None,
+        }
+    }
+}
+
 /// Where a command finds the page server: its port, named in the result where none runs.
 #[derive(Args, Clone)]
 pub struct Beyond {

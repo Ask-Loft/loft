@@ -13,7 +13,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use yardlog_store::home::Home;
 
-use super::hosts::{At, Happens};
+use super::hosts::{At, Happens, merged};
 use crate::yard::hosts::claude;
 
 /// The time every observation was made at, 2026-01-01T00:00:00Z.
@@ -157,13 +157,6 @@ fn composite(at: At, event: Option<(&str, Value)>, within: &[Value], after: &[Va
         merged(hook, more)
     });
     json!({"session": at.session, "within": within, "command": command, "after": after})
-}
-
-fn merged(mut value: Value, more: Value) -> Value {
-    if let (Some(fields), Value::Object(more)) = (value.as_object_mut(), more) {
-        fields.extend(more);
-    }
-    value
 }
 
 /// Claude Code's answer to what `composite` tells, through both of its paths.

@@ -110,6 +110,12 @@ pub fn time(text: &str) -> Option<Time> {
     whole.parse().ok()
 }
 
+/// Whether `edits`, the classes of what a tool call edits, hold the specification.
+pub fn names_spec(edits: &Value) -> bool {
+    let classes = edits.as_array();
+    classes.is_some_and(|classes| classes.iter().any(|class| class == "spec"))
+}
+
 impl Event {
     /// Reads `posted` as an event.
     ///
@@ -196,10 +202,7 @@ impl Event {
     /// Whether a tool call's start edits a file under the tree's `spec/`: a Claude Code edit that
     /// says so, or a call whose edited classes hold `spec`, as a Codex patch's do.
     pub fn edits_spec(&self) -> bool {
-        self.spec() == Some(true)
-            || self.posted["edits"]
-                .as_array()
-                .is_some_and(|classes| classes.iter().any(|class| class == "spec"))
+        self.spec() == Some(true) || names_spec(&self.posted["edits"])
     }
 
     /// Whether the session's agent made the event where it works: neither the person, as an

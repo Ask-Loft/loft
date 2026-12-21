@@ -69,23 +69,18 @@ pub fn prepare<'a>(
         before: None,
         made: Vec::new(),
     };
-    if let Moment::ToolStart(_, work) = &observation.moment {
-        prepared.consulted = consulted::fields(work, &scene.real_dir());
-    }
-    if !observation.guarded {
-        return prepared;
-    }
     match &observation.moment {
         Moment::ToolStart(_, work) => {
             let at = scene.real_dir();
-            if let Some(subject) = subject {
+            prepared.consulted = consulted::fields(work, &at, observation.reads);
+            if let Some(subject) = subject.filter(|_| observation.guarded) {
                 let (call, watched) = call(work, &at);
                 prepared.judged = call.and_then(|call| guard::judge_call(subject, dir, call));
                 prepared.before =
                     watched.and_then(|watched| guard::before(prepared.judged.as_ref(), &watched));
             }
         }
-        Moment::ToolEnd(tool, ended) => {
+        Moment::ToolEnd(tool, ended) if observation.guarded => {
             // The agent the session knows, whose working stage may lie in another tree, though
             // the hook leaves out its type.
             let known = agent.clone().or_else(|| scene.stated());
@@ -99,7 +94,7 @@ pub fn prepare<'a>(
                 prepared.made = guard::after(subject, before);
             }
         }
-        Moment::TurnEnd => {
+        Moment::TurnEnd if observation.guarded => {
             let kept_going = observation.kept_going == Some(true);
             prepared.judged = subject
                 .filter(|subject| subject.agent.is_main())

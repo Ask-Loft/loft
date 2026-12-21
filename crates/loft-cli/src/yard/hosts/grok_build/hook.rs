@@ -60,8 +60,8 @@ pub enum Event {
     Stop,
     /// The person interrupted the turn.
     Interrupted,
-    ToolStart,
-    ToolEnd,
+    /// A tool call began or ended.
+    Tool(Moved),
 }
 
 /// Whom a hook's own fields name.
@@ -94,7 +94,7 @@ pub struct Hook<'a> {
     pub place: Option<Place>,
     /// The turn's id, where the hook gives it.
     pub turn: Option<&'a str>,
-    /// The tool call of a [`Event::ToolStart`] or a [`Event::ToolEnd`].
+    /// The tool call of a [`Event::Tool`].
     pub call: Option<Call<'a>>,
 }
 
@@ -109,9 +109,12 @@ pub fn read(hook: &Fields) -> Result<Option<Hook<'_>>> {
     };
     let session = client.session(hook)?;
     let place = client.place(hook, event)?;
-    let calls = matches!(event, Event::ToolStart | Event::ToolEnd);
+    let named = client.named(hook, event)?;
     let from = place.as_ref().map(|place| (&*place.root, &*place.dir));
-    let call = calls.then(|| Call::read(hook, from, Moved::of(name)));
+    let call = match event {
+        Event::Tool(moved) => Some(Call::read(hook, from, moved)?),
+        _ => None,
+    };
     let turn = match client {
         Client::AgentsWindow => "generation_id",
         Client::Terminal => "promptId",
@@ -120,10 +123,10 @@ pub fn read(hook: &Fields) -> Result<Option<Hook<'_>>> {
         client,
         event,
         session,
-        named: client.named(hook, event)?,
+        named,
         place,
         turn: hook.get(turn).and_then(id),
-        call: call.transpose()?,
+        call,
     }))
 }
 
@@ -173,10 +176,13 @@ impl Client {
             (Self::Terminal, INTERRUPTED) => Event::Interrupted,
             (_, "stop") | (Self::Terminal, "stop_failure") => Event::Stop,
             (Self::AgentsWindow, "preToolUse") | (Self::Terminal, "pre_tool_use") => {
-                Event::ToolStart
+                Event::Tool(Moved::Begins)
             }
-            (Self::AgentsWindow, "postToolUse" | "postToolUseFailure")
-            | (Self::Terminal, "post_tool_use" | "post_tool_use_failure") => Event::ToolEnd,
+            (Self::AgentsWindow, "postToolUse") | (Self::Terminal, "post_tool_use") => {
+                Event::Tool(Moved::Ran)
+            }
+            (Self::AgentsWindow, "postToolUseFailure")
+            | (Self::Terminal, "post_tool_use_failure") => Event::Tool(Moved::Failed),
             _ => return None,
         })
     }
@@ -243,7 +249,7 @@ impl Client {
                     within.then_some(dir).ok_or(OUTSIDE)
                 });
                 let dir = match event {
-                    Event::ToolStart | Event::ToolEnd => dir.unwrap_or_else(|_| root.clone()),
+                    Event::Tool(_) => dir.unwrap_or_else(|_| root.clone()),
                     _ => dir?,
                 };
                 Ok(Some(Place { root, dir }))

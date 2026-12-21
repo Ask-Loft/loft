@@ -201,6 +201,18 @@ export async function eventsOfTurnEnd($: EngineInterface, e: TurnCompleteEvent) 
   if (e.agentId || e.isAborted) await endAssigned($, e.agentId).catch(() => {})
 }
 
+/** Runs the tool call `e`, and tells its end by its id in `call`: failed where it was denied, erred or threw. */
+async function runToEnd($: EngineInterface, e: ToolCallEvent, next: ToolCallNext, call: { call?: string }): Promise<ToolCallAnswer> {
+  let failed = true
+  try {
+    const ran = await next(e)
+    failed = ran.deny !== undefined || ran.isError === true
+    return ran
+  } finally {
+    tell($, e.agentId, { kind: 'tool.end', tool: e.tool, ...call, failed })
+  }
+}
+
 /** A tool call's start and end; the mod's own dialogs are not the agent's calls. */
 export async function eventsOfToolCall($: EngineInterface, e: ToolCallEvent, next: ToolCallNext): Promise<ToolCallAnswer> {
   if (next.origin.plugin === PLUGIN) return next(e)
@@ -222,14 +234,7 @@ export async function eventsOfToolCall($: EngineInterface, e: ToolCallEvent, nex
   if (input !== undefined && state.adapter?.capabilities.consults === true) {
     tell($, e.agentId, dir => ({ ...specFrom(dir, trees), ...consultedBy(input, dir, trees) }) as Event)
   } else tell($, e.agentId, start)
-  let failed = true
-  try {
-    const ran = await next(e)
-    failed = ran.deny !== undefined || ran.isError === true
-    return ran
-  } finally {
-    tell($, e.agentId, { kind: 'tool.end', tool: e.tool, call, failed })
-  }
+  return runToEnd($, e, next, { call })
 }
 
 /**
@@ -241,12 +246,5 @@ async function observeToolCall($: EngineInterface, e: ToolCallEvent, next: ToolC
   const call = e.tool_use_id ? { call: e.tool_use_id } : {}
   const input = observedInput(e as Record<string, unknown>)
   tell($, e.agentId, { kind: 'tool.start', tool: e.tool, ...call, ...(input ? { input } : {}) })
-  let failed = true
-  try {
-    const ran = await next(e)
-    failed = ran.deny !== undefined || ran.isError === true
-    return ran
-  } finally {
-    tell($, e.agentId, { kind: 'tool.end', tool: e.tool, ...call, failed })
-  }
+  return runToEnd($, e, next, call)
 }

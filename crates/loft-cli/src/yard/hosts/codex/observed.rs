@@ -5,7 +5,7 @@
 use serde_json::Value;
 
 use super::hook::{Hook, HookKind};
-use crate::yard::hosts::translator::{Edit, Ended, Moment, Observation, Tool, Work};
+use crate::yard::hosts::translator::{Ended, Files, Moment, Observation, Tool, Work};
 use crate::yard::session::consult::{commands_of, patched, runs_in};
 
 /// The tool that runs shell commands.
@@ -38,15 +38,9 @@ pub fn observation(hook: &Hook) -> Option<Observation<'_>> {
         HookKind::PostModelRequest | HookKind::Other => return None,
     };
     Some(Observation {
-        scene: hook.scene(),
         turn: raw["turn_id"].as_str(),
         planning: raw["permission_mode"].as_str().map(|mode| mode == "plan"),
-        at: None,
-        kept_going: None,
-        guarded: true,
-        model: None,
-        usage: None,
-        moment,
+        ..Observation::new(hook.scene(), moment)
     })
 }
 
@@ -64,7 +58,7 @@ fn work(hook: &Hook) -> Work {
         return Work::Other;
     };
     let dir = hook.scene().real_dir();
-    let edit = |from| Edit {
+    let edit = |from| Files {
         paths: patched(text),
         from,
     };

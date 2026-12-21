@@ -5,7 +5,7 @@
 use serde_json::Value;
 use yardlog::actor::act::CLAUDE_CODE;
 
-use crate::yard::hosts::translator::{Actor, Edit, Provider, Read, Work};
+use crate::yard::hosts::translator::{Actor, Files, Provider, Work};
 use crate::yard::session::consult::commands_of;
 
 /// Claude Code as a provider: every normalized event and counter, its own question dialogs,
@@ -74,7 +74,7 @@ pub fn work(tool: Option<&str>, input: &Value, dir: &str) -> Work {
     let text = |field: &str| input[field].as_str();
     if let Some((_, field)) = EDITS.iter().find(|(name, _)| *name == tool) {
         let paths = text(field).map(str::to_owned).into_iter().collect();
-        return Work::Edit(Edit {
+        return Work::Edit(Files {
             paths,
             from: dir.to_owned(),
         });
@@ -105,7 +105,7 @@ pub fn work(tool: Option<&str>, input: &Value, dir: &str) -> Work {
             path = format!("{path}/{head}");
         }
     }
-    Work::Read(Read {
+    Work::Read(Files {
         paths: vec![path],
         from: dir.to_owned(),
     })

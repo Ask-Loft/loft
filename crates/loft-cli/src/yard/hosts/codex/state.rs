@@ -6,11 +6,12 @@ use std::path::PathBuf;
 
 use loft_ports::lock::Locked;
 use serde::{Deserialize, Serialize};
+use yardlog_store::home::Home;
 
 use super::Result;
 use crate::yard::hosts::outbox::Outbox;
 use crate::yard::hosts::translator::Activity;
-use crate::yard::session::{adapter_state, codex_files};
+use crate::yard::session::adapter_state;
 
 #[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -111,12 +112,30 @@ impl Source {
     }
 }
 
+/// The directory of the Codex session `session`: under `PLUGIN_DATA`, or else `codex/` in the
+/// machine's home.
+///
+/// # Errors
+///
+/// There is no machine home, or `PLUGIN_DATA` is not an absolute directory.
+pub fn session_dir(session: &str) -> Result<PathBuf> {
+    let root = std::env::var_os("PLUGIN_DATA")
+        .filter(|path| !path.is_empty())
+        .map(PathBuf::from)
+        .or_else(|| Home::from_env().map(|home| home.dir().join("codex")))
+        .ok_or("no machine home for the Codex adapter")?;
+    if !root.is_absolute() {
+        return Err("PLUGIN_DATA must be an absolute directory".to_owned());
+    }
+    Ok(root.join(session))
+}
+
 pub struct Files(pub PathBuf);
 
 impl Files {
     /// The state files of the Codex session `session`.
     pub fn of_session(session: &str) -> Result<Self> {
-        codex_files::session_dir(session).map(Self)
+        session_dir(session).map(Self)
     }
 
     pub fn lock(&self) -> Result<Locked> {

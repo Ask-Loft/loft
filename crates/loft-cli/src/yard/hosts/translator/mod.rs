@@ -16,9 +16,9 @@ mod provider;
 #[cfg(test)]
 mod tests;
 
-pub use activity::Activity;
+pub use activity::{Activity, WATCHED};
 pub use judgment::{Prepared, Translated, prepare};
-pub use observation::{Actor, Edit, Ended, Invalid, Moment, Observation, Read, Scene, Tool, Work};
+pub use observation::{Actor, Ended, Files, Invalid, Moment, Observation, Scene, Tool, Work};
 pub use provider::{Counters, Provider, event};
 
 use std::path::Path;
@@ -32,14 +32,7 @@ use crate::yard::failure::Failure;
 /// The briefing of `agent` as it starts in `dir`, which records the read it shows as the
 /// agent's last: the context every host gives its agent, before the host's own words.
 pub fn briefing(agent: &Agent, dir: &str, port: u16) -> Result<String, Failure> {
-    let runner = Runner {
-        host: agent.host.clone(),
-        session: Some(agent.session.clone()),
-        agent: agent.subagent.as_ref().map(|sub| sub.id.clone()),
-        agent_type: agent.subagent.as_ref().map(|sub| sub.kind.clone()),
-        tree: None,
-    };
-    let read = briefing_of(Path::new(dir), runner, port)?;
+    let read = briefing_of(Path::new(dir), Runner::from(agent), port)?;
     let text = read["context"]["text"].as_str().unwrap_or_default();
     Ok(text.to_owned())
 }

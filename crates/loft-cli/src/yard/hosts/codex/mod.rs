@@ -13,6 +13,7 @@ mod usage;
 mod watch;
 
 pub(in crate::yard) use delivery::app_server;
+pub use state::session_dir;
 pub use usage::classify_event;
 
 use std::path::PathBuf;
@@ -35,6 +36,9 @@ use state::State;
 use super::translator::{self, Prepared};
 
 type Result<T> = std::result::Result<T, String>;
+
+/// The host the adapter records its agents under.
+pub const HOST: &str = "codex";
 
 #[derive(Subcommand)]
 pub enum Action {
@@ -71,7 +75,7 @@ pub fn run(action: Action) -> Finished {
     )
     .and_then(|socket| {
         crate::yard::input::json(&input.source)
-            .map_err(message)
+            .map_err(Failure::message)
             .and_then(|native| answered(native, watching, input.port, socket.as_ref()))
     });
     match result {
@@ -172,14 +176,10 @@ fn end_served(hook: &Hook) -> Result<()> {
     })
 }
 
-pub(super) fn message(error: Failure) -> String {
-    match error {
-        Failure::Usage(message) => message,
-        Failure::Stopped(stop) => stop.lines.join("; "),
-        Failure::Refused { errors, .. } | Failure::Partial { errors, .. } => {
-            json!(errors).to_string()
-        }
-    }
+/// The events the state of `agent`'s session still holds, for a command's guards; none where the
+/// state cannot be read.
+pub fn pending(agent: &yardlog::Agent) -> (Vec<Value>, Vec<Value>) {
+    session_dir(&agent.session).map_or_else(|_| (Vec::new(), Vec::new()), |dir| held_in(&dir))
 }
 
 /// What a hook came to under the session's lock.
@@ -242,7 +242,9 @@ fn record(hook: &Hook, prepared: Prepared, state: &mut State) -> Result<Recorded
     if recorded.disposition == Disposition::Canceled {
         return Ok(recorded);
     }
-    let translated = prepared.translate(&mut state.activity).map_err(message)?;
+    let translated = prepared
+        .translate(&mut state.activity)
+        .map_err(Failure::message)?;
     recorded.judged = translated.judged;
     recorded.told = translated.told;
     if translated.kept_going {
@@ -281,7 +283,7 @@ fn reply_to(hook: &Hook, recorded: &Recorded, port: u16) -> Value {
     match hook.kind() {
         HookKind::SessionStart | HookKind::SubagentStart => {
             let briefing = translator::briefing(&caller.agent(), hook.dir(), port)
-                .map_err(|failure| format!("Yard command failed: {}", message(failure)));
+                .map_err(|failure| format!("Yard command failed: {}", failure.message()));
             reply::start(hook, caller, &briefing)
         }
         HookKind::UserPromptSubmit => reply::prompt(hook, caller, &recorded.told),

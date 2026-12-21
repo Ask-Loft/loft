@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 use serde_json::Value;
 
 use super::fields::{Fields, Result, id, one, text};
-use crate::yard::hosts::translator::{Edit, Ended, Read, Tool, Work};
+use crate::yard::hosts::translator::{Ended, Files, Tool, Work};
 use crate::yard::session::consult::commands_of;
 use crate::yard::working_tree::real;
 
@@ -19,22 +19,11 @@ const NAME: usize = 128;
 const CUT: &str = "[truncated]";
 
 /// How far an event has moved its call.
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Moved {
     Begins,
     Ran,
     Failed,
-}
-
-impl Moved {
-    /// What the event `name` of either client tells of its call.
-    pub fn of(name: &str) -> Self {
-        match name {
-            "postToolUse" | "post_tool_use" => Self::Ran,
-            "postToolUseFailure" | "post_tool_use_failure" => Self::Failed,
-            _ => Self::Begins,
-        }
-    }
 }
 
 /// What a tool of either client does, of those a guard judges or whose reads are classified.
@@ -167,9 +156,10 @@ fn work(kind: Kind, input: &Input, dir: &Path) -> Result<Work> {
         });
     }
     let paths = path(input, dir)?.map(str::to_owned).into_iter().collect();
+    let files = Files { paths, from };
     Ok(match kind {
-        Kind::Read => Work::Read(Read { paths, from }),
-        _ => Work::Edit(Edit { paths, from }),
+        Kind::Read => Work::Read(files),
+        _ => Work::Edit(files),
     })
 }
 

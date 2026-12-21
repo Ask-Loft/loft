@@ -4,19 +4,12 @@
 use serde_json::{Value, json};
 
 use super::{
-    TERMINAL, WINDOW, context, open, refused, reply, stopped, terminal, untouched, window, with,
+    TERMINAL, WINDOW, context, open, readers, refused, reply, stopped, terminal, untouched, window,
+    with,
 };
 use crate::common::yard::claude;
 use crate::common::yard::{ASK, Yard};
 use crate::yard::codex;
-
-/// The callers whose reads of the branch's Yard Log are recorded, each with its revision.
-fn readers(yard: &Yard) -> Value {
-    let read = yard.home_file("last-read.json");
-    let logs: Vec<&Value> = read.as_object().unwrap().values().collect();
-    assert_eq!(logs.len(), 1, "{read}");
-    logs[0].clone()
-}
 
 /// Session ids no caller can have, with none at all.
 fn invalid_sessions() -> Vec<Option<Value>> {

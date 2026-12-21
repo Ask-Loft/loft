@@ -90,34 +90,13 @@ impl Hook {
 
     /// The agent that runs the hook, as a `loft yard` command names it.
     pub fn runner(&self) -> Runner {
-        let agent = self.agent();
-        let sub = agent.subagent.as_ref();
-        Runner {
-            host: agent.host.clone(),
-            session: Some(agent.session.clone()),
-            agent: sub.map(|sub| sub.id.clone()),
-            agent_type: sub.map(|sub| sub.kind.clone()),
-            tree: None,
-        }
+        Runner::from(&self.agent())
     }
 
     /// The agent that runs the hook, as Yard Log names it: the subagent its `agent_id` names,
     /// else the session's main agent.
     pub fn agent(&self) -> yardlog::Agent {
-        let host = PROVIDER.host;
-        let session = self.session();
-        match self.field("agent_id") {
-            Some(id) => {
-                let kind = match self.scene.actor() {
-                    crate::yard::hosts::translator::Actor::Sub {
-                        kind: Some(kind), ..
-                    } => kind,
-                    _ => "subagent",
-                };
-                yardlog::Agent::sub_in(host, session, id, kind)
-            }
-            None => yardlog::Agent::main_in(host, session),
-        }
+        self.scene.caller()
     }
 
     /// Whether the session ends or starts, anew or again under its id, rather than goes on: a
@@ -169,15 +148,11 @@ impl Hook {
         };
         let kept_going = (self.event() == "Stop").then(|| self.raw["stop_hook_active"] == true);
         Some(Observation {
-            scene: &self.scene,
-            turn: None,
             planning,
-            at: None,
             kept_going,
-            guarded: true,
-            model: None,
-            usage: None,
-            moment,
+            // The mod tells what a call reads: nothing the command hooks post does.
+            reads: false,
+            ..Observation::new(&self.scene, moment)
         })
     }
 }

@@ -12,6 +12,7 @@ use yardlog::Agent;
 use super::legacy;
 use crate::yard::failure::Failure;
 use crate::yard::hosts::translator::{self, Activity, Moment, Observation, Prepared, Translated};
+use crate::yard::session::event::names_spec;
 use crate::yard::session::guard::{Before, HEARD_AFTER, logged_so_far};
 
 /// The most edits under `spec/` kept at once.
@@ -86,7 +87,7 @@ impl Session {
     /// moves one that ends there, since it is made by then, and forgets one that fails.
     fn keep_edits(&mut self, events: &[Value], place: u64) {
         for event in events {
-            let edit = if event["kind"] == "tool.start" && edits_spec(event) {
+            let edit = if event["kind"] == "tool.start" && names_spec(&event["edits"]) {
                 Some(event.clone())
             } else if event["kind"] == "tool.end" {
                 self.take_edit(event).filter(|_| event["failed"] != true)
@@ -111,10 +112,4 @@ impl Session {
             .position(|kept| kept["call"] == call)?;
         Some(self.spec_edits.remove(at))
     }
-}
-
-/// Whether the `tool.start` `event` edits a file under `spec/`.
-fn edits_spec(event: &Value) -> bool {
-    let classes = event["edits"].as_array().into_iter().flatten();
-    classes.into_iter().any(|class| class == "spec")
 }

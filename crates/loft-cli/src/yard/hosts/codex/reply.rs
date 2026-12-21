@@ -34,17 +34,14 @@ pub fn start(hook: &Hook, caller: &Caller, briefing: &Result<String>) -> Value {
         arguments.join(" ")
     );
     text.push_str(notifications(hook, caller));
-    output(hook, &text)
+    hook_replies::context(hook.name(), &text)
 }
 
 /// The context with a later prompt: whether decision notifications reach the caller, and each
 /// breach the guards told of as the last turn ended.
 pub fn prompt(hook: &Hook, caller: &Caller, told: &str) -> Value {
-    output(hook, &format!("{}{told}", notifications(hook, caller)))
-}
-
-fn output(hook: &Hook, text: &str) -> Value {
-    json!({"hookSpecificOutput":{"hookEventName":hook.name(),"additionalContext":text}})
+    let text = format!("{}{told}", notifications(hook, caller));
+    hook_replies::context(hook.name(), &text)
 }
 
 fn notifications(hook: &Hook, caller: &Caller) -> &'static str {

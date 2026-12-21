@@ -193,10 +193,7 @@ fn forget(hook: &Hook) {
 /// tells of it, and nothing where it only keeps it.
 fn before_stop(judged: &Judged) -> Value {
     match judged.response() {
-        Response::Tell => json!({"hookSpecificOutput": {
-            "hookEventName": "Stop",
-            "additionalContext": judged.breach.message(),
-        }}),
+        Response::Tell => hook_replies::context("Stop", &judged.breach.message()),
         _ => hook_replies::before_stop(judged).unwrap_or_else(|| json!({})),
     }
 }
@@ -215,8 +212,5 @@ fn context(hook: &Hook, port: u16) -> Value {
     let Ok(text) = translator::briefing(&hook.agent(), hook.scene().dir(), port) else {
         return json!({});
     };
-    json!({"hookSpecificOutput": {
-        "hookEventName": hook.event(),
-        "additionalContext": format!("{text}\n{FOOTER}"),
-    }})
+    hook_replies::context(hook.event(), &format!("{text}\n{FOOTER}"))
 }

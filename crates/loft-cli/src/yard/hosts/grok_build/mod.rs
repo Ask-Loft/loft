@@ -20,10 +20,13 @@ mod session;
 #[cfg(test)]
 mod tests;
 
+use std::path::Path;
+
 use serde_json::{Map, Value, json};
 use yardlog::Agent;
 
 use super::translator::{self, Actor, Provider, Scene};
+use call::Moved;
 use hook::{Client, Event, Hook, Named};
 use session::{Session, State};
 
@@ -89,7 +92,7 @@ pub fn answer(native: &Map<String, Value>, port: u16) -> Result<Value, &'static 
     let until = session::deadline();
     let taken = session.record(hook, &scene, seen, until);
     if taken.as_ref().is_ok_and(|taken| taken.ended) {
-        session::release(&main(&scene), scene.dir(), port);
+        session::release(&scene.caller(), scene.dir(), port);
     }
     session.post(until);
     let refused = taken.map_err(|_| "the clock cannot be read")?.refused;
@@ -102,7 +105,7 @@ pub fn answer(native: &Map<String, Value>, port: u16) -> Result<Value, &'static 
 /// neither was heard, a tool tells of the session's workspace alone, never of the tree it runs in.
 fn main_dir(hook: &Hook, seen: &State) -> Option<String> {
     let place = hook.place.as_ref()?;
-    let calls = matches!(hook.event, Event::ToolStart | Event::ToolEnd);
+    let calls = matches!(hook.event, Event::Tool(_));
     let known = seen.dir();
     let dir = place.dir.to_str()?;
     match hook.named {
@@ -111,7 +114,7 @@ fn main_dir(hook: &Hook, seen: &State) -> Option<String> {
         Named::NoOne if hook.event == Event::SessionStart => None,
         Named::NoOne => known.filter(|known| *known == dir),
         Named::Main if calls => {
-            let within = |known: &&str| std::path::Path::new(known).starts_with(&place.root);
+            let within = |known: &&str| Path::new(known).starts_with(&place.root);
             known.filter(within).or(place.root.to_str())
         }
         Named::Main => Some(dir),
@@ -123,7 +126,7 @@ fn main_dir(hook: &Hook, seen: &State) -> Option<String> {
 /// permission for a malformed one, and blocks the call.
 fn passed(hook: &Hook) -> Value {
     match (hook.client, hook.event) {
-        (Client::AgentsWindow, Event::ToolStart) => json!({"permission": "allow"}),
+        (Client::AgentsWindow, Event::Tool(Moved::Begins)) => json!({"permission": "allow"}),
         (Client::AgentsWindow, Event::Prompt) => json!({"continue": true}),
         _ => json!({}),
     }
@@ -143,7 +146,7 @@ fn refusal(client: Client, words: &str) -> Value {
 /// Joins the page server for the main agent that starts in `scene`, posts what an earlier run of
 /// the session left, and gives the client's reply: what the Agents Window's agent is told.
 fn started(hook: &Hook, scene: &Scene, session: &Session, port: u16) -> Value {
-    let agent = main(scene);
+    let agent = scene.caller();
     let guarded = session.place(scene.dir());
     session::join(&agent, scene.dir(), port);
     session.post(session::deadline());
@@ -153,10 +156,6 @@ fn started(hook: &Hook, scene: &Scene, session: &Session, port: u16) -> Value {
         }
         Client::Terminal => json!({}),
     }
-}
-
-fn main(scene: &Scene) -> Agent {
-    Agent::main_in(scene.provider.host, scene.session())
 }
 
 /// What the Agents Window's agent is told in place of a briefing that cannot be had. Why it cannot

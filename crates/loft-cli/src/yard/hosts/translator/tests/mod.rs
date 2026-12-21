@@ -19,7 +19,9 @@ use hosts::{At, HOSTS, Happens, Host};
 use world::World;
 
 /// A file under the specification, and one elsewhere in the tree.
-const BOTH: [&str; 2] = ["spec/shelf.yaml", "src/lib.rs"];
+const SPEC: &str = "spec/shelf.yaml";
+const CODE: &str = "src/lib.rs";
+const BOTH: [&str; 2] = [SPEC, CODE];
 
 const SESSION: &str = "a-session";
 
@@ -306,11 +308,7 @@ struct Verdicts {
 /// The verdicts at `level`, for which the hosts must agree on every event.
 fn judged_at(level: &str) -> Verdicts {
     let [first, second] = HOSTS.map(|host| {
-        let mut world = World::new().working(host, SESSION, "build");
-        world.git = BOTH.iter().fold(
-            world.git.clone().with_config("loft.guards", level),
-            |git, path| git.with("M ", path),
-        );
+        let world = World::new().working(host, SESSION, "build").staged(level);
         let replies = replies(
             &world,
             host,

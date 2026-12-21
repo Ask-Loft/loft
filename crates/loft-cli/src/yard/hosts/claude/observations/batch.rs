@@ -217,15 +217,14 @@ impl Observed {
         serde_json::to_value(&self.input).unwrap_or(Value::Null)
     }
 
-    /// The request's or the turn's counters, each only where it was reported.
-    fn counters(&self) -> Counters {
-        let tokens = self.tokens.as_ref();
-        Counters {
-            input: tokens.and_then(|tokens| tokens.input),
-            cache_read: tokens.and_then(|tokens| tokens.cache_read),
-            cache_write: tokens.and_then(|tokens| tokens.cache_write),
-            output: tokens.and_then(|tokens| tokens.output),
-        }
+    /// The request's or the turn's counters, where it reports any, each only where it does.
+    fn counters(&self) -> Option<Counters> {
+        self.tokens.as_ref().map(|tokens| Counters {
+            input: tokens.input,
+            cache_read: tokens.cache_read,
+            cache_write: tokens.cache_write,
+            output: tokens.output,
+        })
     }
 
     /// What happened, as the translator hears it of the tool call or request in `scene`.
@@ -249,7 +248,7 @@ impl Observed {
             ),
             Kind::Request => Moment::Request {
                 tools: self.tools.iter().flatten().map(String::as_str).collect(),
-                counters: self.counters(),
+                counters: self.counters().unwrap_or_default(),
             },
         }
     }
@@ -304,16 +303,14 @@ impl Item {
     pub fn observation(&self) -> Observation<'_> {
         let observed = &self.observed;
         Observation {
-            scene: &self.scene,
             turn: observed.turn.as_deref(),
-            planning: None,
             at: Some(self.at),
-            kept_going: None,
             guarded: false,
             model: observed.model.as_deref(),
-            usage: (observed.kind == Kind::TurnEnd && observed.tokens.is_some())
-                .then(|| observed.counters()),
-            moment: observed.moment(&self.scene),
+            usage: observed
+                .counters()
+                .filter(|_| observed.kind == Kind::TurnEnd),
+            ..Observation::new(&self.scene, observed.moment(&self.scene))
         }
     }
 }

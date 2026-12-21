@@ -10,21 +10,14 @@ use serde_json::{Value, json};
 
 use super::hosts::{At, Happens, Host, NAMING};
 use super::world::World;
-use super::{SESSION, at, judgments, kinds, replies, told};
-
-const SPEC: &str = "spec/shelf.yaml";
-const CODE: &str = "src/lib.rs";
+use super::{CODE, SESSION, SPEC, at, judgments, kinds, replies, told};
 
 /// The rules broken with their responses, whether each hook stopped what it began, and how many
 /// times the main agent's turn ended, as `host` comes to them at `level`.
 type Verdicts = (Vec<(String, String)>, Vec<bool>, usize);
 
 fn verdicts(host: Host, level: &str) -> Verdicts {
-    let mut world = World::new().working(host, SESSION, "build");
-    world.git = [SPEC, CODE].iter().fold(
-        world.git.clone().with_config("loft.guards", level),
-        |git, path| git.with("M ", path),
-    );
+    let world = World::new().working(host, SESSION, "build").staged(level);
     let replies = replies(
         &world,
         host,

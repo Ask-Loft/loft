@@ -14,6 +14,7 @@ use yardlog::Agent;
 use yardlog::guards::Response;
 use yardlog_store::home::Home;
 
+use super::call::Moved;
 use super::deadline::{left, taken, within};
 use super::hook::{Event, Hook};
 use crate::yard::commands::task;
@@ -85,16 +86,11 @@ struct Over {
 /// An observation of the session's main agent in `scene`, during `turn`. The guards judge its tool
 /// calls; neither client's hooks are asked to hold a turn open.
 fn observed<'a>(scene: &'a Scene, turn: Option<&'a str>, moment: Moment<'a>) -> Observation<'a> {
+    let guarded = matches!(moment, Moment::ToolStart(..) | Moment::ToolEnd(..));
     Observation {
-        scene,
         turn,
-        planning: None,
-        at: None,
-        kept_going: None,
-        guarded: matches!(moment, Moment::ToolStart(..) | Moment::ToolEnd(..)),
-        model: None,
-        usage: None,
-        moment,
+        guarded,
+        ..Observation::new(scene, moment)
     }
 }
 
@@ -216,7 +212,7 @@ impl State {
                 self.works_in(Some(scene.dir()));
             }
             Event::SessionEnd => self.end_turn(scene)?,
-            Event::ToolEnd if over.is_some() => return Ok(None),
+            Event::Tool(Moved::Ran | Moved::Failed) if over.is_some() => return Ok(None),
             _ => {}
         }
         let translated = prepared.translate(&mut self.activity)?;
@@ -228,7 +224,7 @@ impl State {
         }
         if let Some(call) = call {
             self.over.retain(|over| over.call != call);
-            if refused.is_some() || hook.event == Event::ToolEnd {
+            if refused.is_some() || hook.event != Event::Tool(Moved::Begins) {
                 let refused = refused.is_some();
                 let call = call.to_owned();
                 self.over.push(Over { call, refused });
@@ -443,11 +439,11 @@ fn moment<'a>(hook: &mut Hook<'a>) -> Moment<'a> {
         (Event::Prompt, _) => Moment::TurnStart,
         (Event::Stop, _) => Moment::TurnEnd,
         (Event::Interrupted, _) => Moment::TurnInterrupted,
-        (Event::ToolStart, Some(call)) => {
+        (Event::Tool(Moved::Begins), Some(call)) => {
             let work = std::mem::replace(&mut call.work, Work::Other);
             Moment::ToolStart(call.tool, work)
         }
-        (Event::ToolEnd, Some(call)) => Moment::ToolEnd(call.tool, call.ended),
+        (Event::Tool(_), Some(call)) => Moment::ToolEnd(call.tool, call.ended),
         _ => Moment::SessionStart,
     }
 }

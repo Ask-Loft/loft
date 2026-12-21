@@ -4,7 +4,6 @@
 //! yet to post.
 
 pub mod adapter_state;
-pub mod codex_files;
 pub mod consult;
 pub mod digest;
 pub mod event;

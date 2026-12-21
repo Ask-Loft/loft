@@ -13,7 +13,8 @@ use serde_json::{Value, json};
 
 use crate::common::served::Served;
 use crate::common::stderr;
-use crate::common::yard::events::{dir, event, log, open, post};
+use crate::common::yard::claude::served as specified;
+use crate::common::yard::events::{dir, event, log, open, post, posted_log};
 use crate::common::yard::{Yard, document};
 
 /// The time of every observation, as the mod observed it.
@@ -86,24 +87,9 @@ fn turn(yard: &Yard) -> Vec<Value> {
     ]
 }
 
-/// A repository holding the Reading List's `spec/`, with Yard Log open and a page server.
-fn specified() -> (Yard, Served) {
-    let yard = Yard::with_spec();
-    yard.write(
-        "s1",
-        r#"[{"id":"build","kind":"stage","title":"Build","status":"active"}]"#,
-        &[],
-    );
-    let served = Served::start(&yard, &["--tree", &yard.scratch.0.display().to_string()]);
-    (yard, served)
-}
-
 /// The events of session `s1` its agents posted, leaving out a write of Yard Log's.
 fn posted(yard: &Yard) -> Vec<Value> {
-    log(yard, "s1")
-        .into_iter()
-        .filter(|event| event["via"] != "write")
-        .collect()
+    posted_log(yard, "s1")
 }
 
 fn kinds(events: &[Value]) -> Vec<&str> {

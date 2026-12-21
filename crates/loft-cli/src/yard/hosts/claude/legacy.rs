@@ -13,6 +13,7 @@ use loft_ports::sync::replace_synced;
 use serde_json::{Map, Value, json};
 
 use super::store::Store;
+use crate::yard::hosts::translator::WATCHED;
 use crate::yard::session::guard::Before;
 
 /// Each session's plan mode, by its id.
@@ -27,9 +28,6 @@ const HEADS: &str = "heads";
 /// The field of the session's activity that holds the commits taken from [`HEADS`], by the names of
 /// their files.
 const MIGRATED: &str = "migrated";
-
-/// The most shell calls whose commit a session keeps at once, as the translator keeps them.
-const WATCHED: usize = 64;
 
 /// Carries what was kept of `session` before into its activity file `path`, where it has none
 /// yet: under one lock, read whole, then saved, and only once it is saved taken from the files

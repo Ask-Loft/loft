@@ -9,7 +9,7 @@ use std::process::{Command, Output, Stdio};
 
 use serde_json::{Value, json};
 
-use super::{TERMINAL, kept, open, reply, stopped, terminal};
+use super::{TERMINAL, kept, open, readers, reply, stopped, terminal};
 use crate::common::yard::{ASK, Yard, document};
 use crate::common::{stderr, stdout, workspace};
 
@@ -82,14 +82,6 @@ fn briefed(yard: &Yard, session: &str) -> String {
     assert!(read.status.success(), "{session}: {}", stderr(&read));
     let read = document("read", &read);
     read["context"]["text"].as_str().unwrap().to_owned()
-}
-
-/// The callers whose reads of the one Yard Log are recorded, each with its revision.
-fn readers(yard: &Yard) -> Value {
-    let read = yard.home_file("last-read.json");
-    let logs: Vec<&Value> = read.as_object().unwrap().values().collect();
-    assert_eq!(logs.len(), 1, "{read}");
-    logs[0].clone()
 }
 
 /// A program in place of `loft` that records its arguments, prints `says` and exits with `code`;

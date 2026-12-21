@@ -47,15 +47,7 @@ impl Store {
     /// The object of `file` as it is, read without the lock and written by nothing; empty where
     /// there is none.
     pub fn peek(&self, file: &str) -> Map<String, Value> {
-        match read_if_present(&self.0.join(file))
-            .ok()
-            .flatten()
-            .as_deref()
-            .map(serde_json::from_slice::<Value>)
-        {
-            Some(Ok(Value::Object(map))) => map,
-            _ => Map::new(),
-        }
+        Self::peek_at(&self.0.join(file))
     }
 
     /// Changes the object of `file` under the lock, and writes it only where the change left it
@@ -110,8 +102,8 @@ impl Store {
             .as_deref()
             .and_then(|bytes| serde_json::from_slice::<Value>(bytes).ok());
         let mut value: T = before
-            .clone()
-            .and_then(|value| serde_json::from_value(value).ok())
+            .as_ref()
+            .and_then(|value| T::deserialize(value).ok())
             .unwrap_or_default();
         let result = change(&mut value);
         let after = serde_json::to_value(&value).map_err(|error| error.to_string())?;

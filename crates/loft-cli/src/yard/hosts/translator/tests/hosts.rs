@@ -16,9 +16,8 @@ use yardlog::guards::Response;
 use yardlog_store::home::Home;
 
 use crate::yard::hosts::translator::{
-    self, Activity, Actor, Counters, Edit, Ended, Moment, Observation, Provider, Scene, Tool, Work,
+    self, Activity, Actor, Counters, Ended, Files, Moment, Observation, Provider, Scene, Tool, Work,
 };
-use crate::yard::session::codex_files;
 use crate::yard::session::consult::commands_of;
 use crate::yard::session::guard::Pending;
 
@@ -83,7 +82,7 @@ impl Host {
 
     pub const fn name(self) -> &'static str {
         match self {
-            Self::Codex => codex_files::HOST,
+            Self::Codex => crate::yard::hosts::codex::HOST,
             Self::Parley => PARLEY.host,
             Self::Claude => yardlog::actor::act::CLAUDE_CODE,
             Self::GrokBuild => "grok-build",
@@ -342,15 +341,9 @@ fn answered(hook: &Value) -> Result<Value, String> {
         kept.events.push(request);
     } else {
         let observation = Observation {
-            scene: &scene,
             turn,
             planning: hook["drafting"].as_bool(),
-            at: None,
-            kept_going: None,
-            guarded: true,
-            model: None,
-            usage: None,
-            moment: moment(hook, verb, &scene),
+            ..Observation::new(&scene, moment(hook, verb, &scene))
         };
         let waiting = kept.events.clone();
         let held = || (Vec::new(), waiting.clone());
@@ -427,7 +420,7 @@ fn work(hook: &Value, scene: &Scene) -> Work {
         };
     }
     let files = hook["files"].as_array().into_iter().flatten();
-    Work::Edit(Edit {
+    Work::Edit(Files {
         paths: files.filter_map(Value::as_str).map(str::to_owned).collect(),
         from: scene.real_dir(),
     })

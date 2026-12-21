@@ -100,7 +100,7 @@ impl Kept {
         let prepared = prepared.ok_or("what was kept of an observation is gone")?;
         let translated = prepared
             .translate(&mut self.activity)
-            .map_err(crate::yard::hosts::codex::message)?;
+            .map_err(crate::yard::failure::Failure::message)?;
         let mut events = translated.events;
         self.dropped = self.dropped.saturating_add(item.dropped());
         for (place, event) in events.iter_mut().enumerate() {

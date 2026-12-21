@@ -10,6 +10,7 @@ use yardlog::{Agent, Time};
 
 use super::observation::{Actor, Moment, Observation, Scene, Tool};
 use super::provider::event;
+use crate::yard::session::event::names_spec;
 use crate::yard::session::guard::{Before, Judged};
 use crate::yard::session::spec_state;
 
@@ -17,7 +18,7 @@ use crate::yard::session::spec_state;
 const TOLD: usize = 8;
 
 /// The most shell calls whose commit a session keeps at once.
-const WATCHED: usize = 64;
+pub const WATCHED: usize = 64;
 
 /// What the translator keeps of a session. The adapter stores it beside its own state, under its
 /// own lock, and reads no meaning into it beyond the agents that run.
@@ -131,13 +132,11 @@ impl Activity {
             events.push(happened);
         } else if let Some(moved) = self.unnamed_spec_edit(observation, agent, spec) {
             self.spec_edited.insert(within(agent));
-            events.push(base("tool.start"));
-            events
-                .last_mut()
-                .unwrap()
-                .as_object_mut()
-                .unwrap()
-                .extend(moved);
+            let mut edit = base("tool.start");
+            for (name, value) in moved {
+                edit[name] = value;
+            }
+            events.push(edit);
         }
         if let Some(changed) = spec.filter(|changed| self.answered(agent, *changed)) {
             let mut answer = base("spec.state");
@@ -357,10 +356,7 @@ pub(super) fn named(event: &mut Value, tool: Tool) -> Option<()> {
 
 /// Whether what a tool call's start `consulted` names an edit under `spec/`.
 fn edits_spec(consulted: &Map<String, Value>) -> bool {
-    consulted
-        .get("edits")
-        .and_then(Value::as_array)
-        .is_some_and(|classes| classes.iter().any(|class| class == "spec"))
+    consulted.get("edits").is_some_and(names_spec)
 }
 
 #[cfg(test)]

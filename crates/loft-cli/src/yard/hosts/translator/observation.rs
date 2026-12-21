@@ -93,11 +93,16 @@ impl Scene {
     /// Whether the actor's working tree uses Loft. Where it does not, an adapter gives no
     /// context, records nothing and judges nothing.
     pub fn uses_loft(&self) -> bool {
-        let agent = self.stated().unwrap_or_else(|| match &self.actor {
-            Actor::Sub { id, .. } => self.subagent(id, SUBAGENT),
+        uses_loft::of_agent(Path::new(&self.dir), &self.caller()).is_some()
+    }
+
+    /// The agent the hook's own words name, a subagent whose type they leave out under the
+    /// general one.
+    pub fn caller(&self) -> Agent {
+        match &self.actor {
+            Actor::Sub { id, kind } => self.subagent(id, kind.as_deref().unwrap_or(SUBAGENT)),
             _ => self.main(),
-        });
-        uses_loft::of_agent(Path::new(&self.dir), &agent).is_some()
+        }
     }
 
     /// The agent the hook's own words name, with nothing the session keeps: none for a subagent
@@ -133,12 +138,34 @@ pub struct Observation<'a> {
     /// Whether the guards judge it. A host's report of activity whose calls its own guard hooks
     /// judge is not judged a second time.
     pub guarded: bool,
+    /// Whether its events tell what a call reads. A host that posts its calls' starts by another
+    /// path leaves it to that one, and the hook the call waits for asks git nothing for it.
+    pub reads: bool,
     /// The model the agent runs on, where the hook says: kept by a subagent's start and a
     /// request.
     pub model: Option<&'a str>,
     /// The usage the host reports of a turn as it ends, where it does.
     pub usage: Option<Counters>,
     pub moment: Moment<'a>,
+}
+
+impl<'a> Observation<'a> {
+    /// `moment` in `scene`, which the guards judge, with nothing more said of it: a provider adds
+    /// what its host says.
+    pub const fn new(scene: &'a Scene, moment: Moment<'a>) -> Self {
+        Self {
+            scene,
+            turn: None,
+            planning: None,
+            at: None,
+            kept_going: None,
+            guarded: true,
+            reads: true,
+            model: None,
+            usage: None,
+            moment,
+        }
+    }
 }
 
 /// What happened.
@@ -207,24 +234,18 @@ pub enum Work {
     Shell {
         commands: Vec<Vec<Word>>,
         from: Option<String>,
-        patch: Option<Edit>,
+        patch: Option<Files>,
     },
-    Edit(Edit),
+    /// Files edited.
+    Edit(Files),
     /// Files read or directories searched, which no guard judges.
-    Read(Read),
+    Read(Files),
     /// Anything else: no guard judges it.
     Other,
 }
 
-/// Files edited, each by its path as the call names it, from the directory `from`.
-pub struct Edit {
-    pub paths: Vec<String>,
-    pub from: String,
-}
-
-/// Files read or directories searched, each by its path as the call names it, from the
-/// directory `from`.
-pub struct Read {
+/// Files or directories, each by its path as the call names it, from the directory `from`.
+pub struct Files {
     pub paths: Vec<String>,
     pub from: String,
 }
@@ -247,7 +268,7 @@ impl Work {
     }
 
     /// The edit the call makes, where it names a file.
-    pub(super) fn edit(&self) -> Option<&Edit> {
+    pub(super) fn edit(&self) -> Option<&Files> {
         match self {
             Self::Shell { patch, .. } => patch.as_ref(),
             Self::Edit(edit) => Some(edit),

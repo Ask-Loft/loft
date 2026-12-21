@@ -47,6 +47,14 @@ fn root(yard: &Yard) -> String {
     root.display().to_string()
 }
 
+/// The callers whose reads of the one Yard Log are recorded, each with its revision.
+fn readers(yard: &Yard) -> Value {
+    let read = yard.home_file("last-read.json");
+    let logs: Vec<&Value> = read.as_object().unwrap().values().collect();
+    assert_eq!(logs.len(), 1, "{read}");
+    logs[0].clone()
+}
+
 /// The Agents Window's object for a new conversation in the scratch tree.
 fn window(yard: &Yard, session: &str) -> Value {
     json!({

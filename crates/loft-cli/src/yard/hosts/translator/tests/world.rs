@@ -13,6 +13,7 @@ use clap::Parser as _;
 use serde_json::{Value, json};
 use software_plant::{Clock, GitScenario};
 
+use super::BOTH;
 use super::hosts::Host;
 use crate::cli::{Cli, Command as Run};
 use crate::yard::YardAction;
@@ -58,6 +59,13 @@ impl World {
         let mut world = Self::outside_loft();
         world.git = world.git.clone().with_config("loft.yard", "true");
         world
+    }
+
+    /// The same repository, with a change of each of [`BOTH`] staged and the guards at `level`.
+    pub fn staged(mut self, level: &str) -> Self {
+        let git = self.git.clone().with_config("loft.guards", level);
+        self.git = BOTH.iter().fold(git, |git, path| git.with("M ", path));
+        self
     }
 
     /// The same repository, with Yard Log open by the stage `id` that `host`'s `session` works
