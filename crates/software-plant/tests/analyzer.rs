@@ -71,10 +71,10 @@ fn a_scripted_index_is_written_unchanged_at_the_output_path_and_the_call_exits_0
         &[
             "scip",
             "/workspace",
-            "--output",
-            output,
             "--config-path",
             &config(&dir, LINUX),
+            "--output",
+            output,
         ],
     );
     assert_eq!(ran.status.code(), Some(0), "{ran:?}");
@@ -128,7 +128,8 @@ fn a_scenario_without_rust_analyzer_installs_no_program() {
     let installed = AnalyzerScenario::missing().install(&dir);
     assert!(installed.search_path().is_dir());
     assert_eq!(fs::read_dir(installed.search_path()).unwrap().count(), 0);
-    let mut command = Command::new("rust-analyzer");
+    // By its full path: on Windows a lookup by name falls back to the test's own search path.
+    let mut command = Command::new(installed.search_path().join("rust-analyzer"));
     installed.apply(&mut command);
     let error = command.arg("--version").output().unwrap_err();
     assert_eq!(error.kind(), std::io::ErrorKind::NotFound);
@@ -161,6 +162,14 @@ fn a_call_other_than_scip_with_a_configuration_and_an_output_exits_2_and_names_i
     for args in [
         vec!["--version"],
         vec!["scip", "/workspace", "--config-path", &config],
+        vec![
+            "scip",
+            "/workspace",
+            "--output",
+            "x",
+            "--config-path",
+            &config,
+        ],
         vec![
             "lsif",
             "/workspace",

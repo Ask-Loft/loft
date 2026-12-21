@@ -41,6 +41,7 @@ jobs:
       - run: cargo fmt --all -- --check
       - run: cargo clippy --workspace --all-targets -- -D warnings
       - run: cargo run -q -p plant-unused-exports
+      - run: cargo nextest run -p plant-unused-exports --run-ignored only contract::
       - run: scripts/deslop.sh install
       - run: scripts/deslop.sh
       - run: scripts/shear.sh install

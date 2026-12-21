@@ -54,7 +54,7 @@ pub fn toolchain_executable() -> &'static Path {
 ///
 /// The executable cannot be built or copied.
 #[must_use]
-pub fn analyzer_executable() -> &'static Path {
+pub(crate) fn analyzer_executable() -> &'static Path {
     &executables()[3]
 }
 

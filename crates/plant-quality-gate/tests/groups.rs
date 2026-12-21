@@ -42,7 +42,7 @@ fn default_filter(name: &str) -> String {
 fn test_step(commands: Vec<String>) -> String {
     commands
         .into_iter()
-        .find(|line| line.starts_with("cargo nextest"))
+        .find(|line| line.starts_with("cargo nextest run --workspace"))
         .expect("the test step runs")
 }
 

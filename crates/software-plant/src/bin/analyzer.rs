@@ -18,7 +18,7 @@ fn main() -> ExitCode {
         return ExitCode::from(2);
     };
     match run(Path::new(&dir), &args, &mut io::stderr()) {
-        Ok(code) => ExitCode::from(u8::try_from(code).unwrap_or(1)),
+        Ok(code) => ExitCode::from(code),
         Err(error) => {
             eprintln!("rust-analyzer simulator: {error}");
             ExitCode::from(2)

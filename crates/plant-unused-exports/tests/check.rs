@@ -2,12 +2,13 @@
 //! rust-analyzer simulator as its only search path: it runs rust-analyzer once for each platform
 //! through its indexing port, in a directory of the run's own that it removes, reports what the
 //! indexes give, and fails, saying what to do, when rust-analyzer is missing or fails or writes an
-//! index that cannot be read.
+//! index that cannot be read or describes nothing.
 
 use std::collections::BTreeSet;
-use std::fs;
+use std::fs::{self, File};
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::{self, Command, Stdio};
+use std::time::{Duration, SystemTime};
 
 use plant_unused_exports::PLATFORMS;
 use software_plant::{AnalyzerScenario, InstalledAnalyzer};
@@ -15,13 +16,18 @@ use software_plant::{AnalyzerScenario, InstalledAnalyzer};
 use crate::index::{Written, function};
 use crate::scratch::Scratch;
 
-const LINUX: &str = "x86_64-unknown-linux-gnu";
+pub const LINUX: &str = "x86_64-unknown-linux-gnu";
 const WINDOWS: &str = "x86_64-pc-windows-msvc";
 const MACOS: &str = "aarch64-apple-darwin";
 
 /// The workspace the check indexes: the one it belongs to, as it names it.
 fn workspace() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
+}
+
+/// The directory under which each run of the check claims one of its own.
+fn out() -> PathBuf {
+    workspace().join("target/unused-exports/")
 }
 
 /// The check as it ships, with the simulator of `installed` as its only search path.
@@ -48,15 +54,19 @@ fn indexing_each(index: &[u8]) -> AnalyzerScenario {
         })
 }
 
-/// An index of no document, over which the check reports nothing.
-fn empty() -> Vec<u8> {
-    Written::default().bytes()
+/// An index of one document that defines nothing, over which the check reports nothing.
+fn nothing_exported() -> Vec<u8> {
+    Written::default()
+        .refer(
+            "crates/scripted/src/lib.rs",
+            "rust-analyzer cargo scripted 1.0.0 elsewhere().",
+        )
+        .bytes()
 }
 
 /// Whether `stderr` holds the check's report, which closes on a line of its own.
 fn reported(stderr: &str) -> bool {
-    stderr.contains("unused-exports: no held crate exports an item that no code uses")
-        || stderr.contains("that no code uses; use or remove each")
+    stderr.contains("that no code uses")
 }
 
 /// The directory each call wrote its index in: the one that holds the path `--output` names.
@@ -101,7 +111,7 @@ fn the_check_runs_rust_analyzer_scip_on_its_search_path_once_for_each_platform_s
     assert_eq!(code, Some(1));
     let calls = installed.calls();
     assert_eq!(calls.len(), 3, "{calls:?}");
-    let out = workspace().join("target/unused-exports/");
+    let out = out();
     for args in &calls {
         let shape: Vec<&str> = [0, 2, 4].map(|at| args[at].as_str()).to_vec();
         assert_eq!(
@@ -118,13 +128,30 @@ fn the_check_runs_rust_analyzer_scip_on_its_search_path_once_for_each_platform_s
 #[test]
 fn the_check_exits_0_when_rust_analyzer_s_indexes_give_no_finding() {
     let scratch = Scratch::new("check-passes");
-    let installed = indexing_each(&empty()).install(&scratch);
+    let installed = indexing_each(&nothing_exported()).install(&scratch);
     let (code, stderr) = run(&installed);
     assert_eq!(
         stderr,
         "unused-exports: no held crate exports an item that no code uses\n"
     );
     assert_eq!(code, Some(0));
+}
+
+#[test]
+fn an_index_of_no_document_fails_the_check_and_names_its_platform() {
+    let scratch = Scratch::new("check-no-document");
+    let installed = AnalyzerScenario::default()
+        .indexing(LINUX, &nothing_exported())
+        .indexing(WINDOWS, &nothing_exported())
+        .indexing(MACOS, &Written::default().bytes())
+        .install(&scratch);
+    let (code, stderr) = run(&installed);
+    assert_eq!(code, Some(1), "{stderr}");
+    assert!(
+        stderr.contains(&format!("the index for {MACOS} holds no document")),
+        "{stderr}"
+    );
+    assert!(!reported(&stderr), "{stderr}");
 }
 
 #[test]
@@ -145,9 +172,9 @@ fn with_no_rust_analyzer_on_its_search_path_the_check_exits_1_and_names_its_inst
 fn when_rust_analyzer_fails_the_check_exits_1_naming_the_platform_its_error_and_its_install() {
     let scratch = Scratch::new("check-fails");
     let installed = AnalyzerScenario::default()
-        .indexing(LINUX, &empty())
+        .indexing(LINUX, &nothing_exported())
         .failing(WINDOWS, 1, "Error: no projects (simulated)\n")
-        .indexing(MACOS, &empty())
+        .indexing(MACOS, &nothing_exported())
         .install(&scratch);
     let (code, stderr) = run(&installed);
     assert_eq!(code, Some(1));
@@ -167,8 +194,8 @@ fn when_rust_analyzer_fails_the_check_exits_1_naming_the_platform_its_error_and_
 fn an_index_that_cannot_be_read_fails_the_check_and_names_its_platform() {
     let scratch = Scratch::new("check-unreadable");
     let installed = AnalyzerScenario::default()
-        .indexing(LINUX, &empty())
-        .indexing(WINDOWS, &empty())
+        .indexing(LINUX, &nothing_exported())
+        .indexing(WINDOWS, &nothing_exported())
         .indexing(MACOS, b"\x0a\xffcut short")
         .install(&scratch);
     let (code, stderr) = run(&installed);
@@ -183,7 +210,7 @@ fn an_index_that_cannot_be_read_fails_the_check_and_names_its_platform() {
 #[test]
 fn two_runs_at_once_write_their_indexes_in_two_different_directories() {
     let scratch = Scratch::new("check-at-once");
-    let installed = indexing_each(&empty()).install(&scratch);
+    let installed = indexing_each(&nothing_exported()).install(&scratch);
     let first = check(&installed).spawn().unwrap();
     let second = check(&installed).spawn().unwrap();
     for child in [first, second] {
@@ -198,7 +225,7 @@ fn two_runs_at_once_write_their_indexes_in_two_different_directories() {
 #[test]
 fn the_directory_of_a_run_is_removed_when_the_run_ends_whether_the_check_passes_or_fails() {
     let scratch = Scratch::new("check-removed");
-    let passing = indexing_each(&empty());
+    let passing = indexing_each(&nothing_exported());
     let failing = passing.clone().failing(LINUX, 1, "Error: no projects\n");
     for (scenario, expected) in [(passing, Some(0)), (failing, Some(1))] {
         let installed = scenario.install(&scratch);
@@ -206,10 +233,34 @@ fn the_directory_of_a_run_is_removed_when_the_run_ends_whether_the_check_passes_
         let directories = directories(&installed.calls());
         assert_eq!(directories.len(), 1, "{directories:?}");
         for directory in directories {
-            assert!(directory.starts_with(workspace().join("target/unused-exports/")));
+            assert!(directory.starts_with(out()));
             assert!(!directory.exists(), "{} is left", directory.display());
         }
     }
+}
+
+#[test]
+fn a_run_removes_a_directory_more_than_a_day_old_and_leaves_a_younger_one() {
+    let scratch = Scratch::new("check-sweep");
+    let installed = indexing_each(&nothing_exported()).install(&scratch);
+    let left = |age: &str| {
+        let dir = out().join(format!("left-{age}-{}", process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(dir.join(format!("{LINUX}.scip")), b"").unwrap();
+        dir
+    };
+    let (old, young) = (left("old"), left("young"));
+    let two_days_ago = SystemTime::now() - Duration::from_hours(48);
+    File::open(&old)
+        .unwrap()
+        .set_modified(two_days_ago)
+        .unwrap();
+    let ran = run(&installed).0;
+    let (old_left, young_left) = (old.exists(), young.exists());
+    let _ = fs::remove_dir_all(&old);
+    let _ = fs::remove_dir_all(&young);
+    assert_eq!(ran, Some(0));
+    assert_eq!((old_left, young_left), (false, true));
 }
 
 #[test]

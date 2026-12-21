@@ -109,7 +109,7 @@ fn without_options_the_test_step_runs_every_test_of_the_workspace() {
     let nextest: Vec<String> = fixture
         .calls_of("cargo")
         .into_iter()
-        .filter(|call| call.starts_with("nextest"))
+        .filter(|call| call.starts_with("nextest run --workspace"))
         .collect();
     assert_eq!(nextest, ["nextest run --workspace"]);
 }

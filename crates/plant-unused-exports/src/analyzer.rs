@@ -8,6 +8,7 @@ use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 use std::process::{self, Command};
 use std::thread;
+use std::time::Duration;
 
 use protobuf::Message;
 use scip::types::Index;
@@ -86,22 +87,34 @@ fn index_for(root: &Path, target: &str, dir: &Path) -> Result<Index, String> {
             String::from_utf8_lossy(&ran.stderr).trim_end()
         ));
     }
-    let bytes =
-        fs::read(&file).map_err(|error| format!("{} cannot be read: {error}", file.display()))?;
-    Index::parse_from_bytes(&bytes)
-        .map_err(|error| format!("the index for {target} cannot be read: {error}"))
+    let bytes = fs::read(&file)
+        .map_err(|error| format!("rust-analyzer wrote no index for {target} ({error})"))?;
+    let index = Index::parse_from_bytes(&bytes)
+        .map_err(|error| format!("the index for {target} cannot be read: {error}"))?;
+    if index.documents.is_empty() {
+        return Err(format!(
+            "the index for {target} holds no document: rust-analyzer loaded no project of the \
+             workspace"
+        ));
+    }
+    Ok(index)
 }
+
+/// How long ago an entry of the indexes' directory was last changed when no run uses it any
+/// more: no run lasts a day.
+const STALE: Duration = Duration::from_hours(24);
 
 /// A directory of one run's own, removed with what it holds when it is dropped.
 struct RunDirectory(PathBuf);
 
 impl RunDirectory {
     /// A new directory in `out`, named after the process and the first number that names no
-    /// directory there yet. Making a directory fails where one exists, so no two runs, in one
-    /// process or in two, ever share one.
+    /// directory there yet, once each entry of `out` older than [`STALE`] is removed. Making a
+    /// directory fails where one exists, so no two runs, in one process or in two, ever share one.
     fn claim(out: &Path) -> Result<Self, String> {
         fs::create_dir_all(out)
             .map_err(|error| format!("{} cannot be made: {error}", out.display()))?;
+        sweep(out);
         let mut number = 0_u32;
         loop {
             let dir = out.join(format!("{}-{number}", process::id()));
@@ -117,5 +130,31 @@ impl RunDirectory {
 impl Drop for RunDirectory {
     fn drop(&mut self) {
         let _ = fs::remove_dir_all(&self.0);
+    }
+}
+
+/// Removes each entry of `out` last changed more than [`STALE`] ago: the directory of a run
+/// stopped before it could remove it, and the files the check wrote there before each run had a
+/// directory of its own. An entry that cannot be read or removed is left.
+fn sweep(out: &Path) {
+    let Ok(entries) = fs::read_dir(out) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let stale = entry
+            .metadata()
+            .and_then(|metadata| metadata.modified())
+            .ok()
+            .and_then(|modified| modified.elapsed().ok())
+            .is_some_and(|age| age > STALE);
+        if !stale {
+            continue;
+        }
+        let path = entry.path();
+        let _ = if entry.file_type().is_ok_and(|kind| kind.is_dir()) {
+            fs::remove_dir_all(path)
+        } else {
+            fs::remove_file(path)
+        };
     }
 }

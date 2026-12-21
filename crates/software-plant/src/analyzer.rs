@@ -34,25 +34,16 @@ enum Answer {
     /// Writes these bytes at the path that `--output` names, and exits 0.
     Index(Vec<u8>),
     /// Prints `stderr` on standard error, exits with `code`, and writes no index.
-    Fails { code: i32, stderr: String },
+    Fails { code: u8, stderr: String },
 }
 
-/// Whether rust-analyzer is installed, and the answer of each target a test scripts.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+/// Whether rust-analyzer is missing, and the answer of each target a test scripts. By default it
+/// is installed, with no answer scripted yet.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct AnalyzerScenario {
-    installed: bool,
+    missing: bool,
     answers: BTreeMap<String, Answer>,
-}
-
-impl Default for AnalyzerScenario {
-    /// rust-analyzer installed, with no answer scripted yet.
-    fn default() -> Self {
-        Self {
-            installed: true,
-            answers: BTreeMap::new(),
-        }
-    }
 }
 
 /// A scenario written into a directory, with the simulator in it unless rust-analyzer is
@@ -67,7 +58,7 @@ impl AnalyzerScenario {
     #[must_use]
     pub fn missing() -> Self {
         Self {
-            installed: false,
+            missing: true,
             ..Self::default()
         }
     }
@@ -83,7 +74,7 @@ impl AnalyzerScenario {
     /// The same scenario, in which a call for `target` prints `stderr`, exits with `code` and
     /// writes no index.
     #[must_use]
-    pub fn failing(mut self, target: &str, code: i32, stderr: &str) -> Self {
+    pub fn failing(mut self, target: &str, code: u8, stderr: &str) -> Self {
         let stderr = stderr.to_owned();
         self.answers
             .insert(target.to_owned(), Answer::Fails { code, stderr });
@@ -99,7 +90,7 @@ impl AnalyzerScenario {
     #[must_use]
     pub fn install(&self, dir: &Path) -> InstalledAnalyzer {
         let bin = prepare(dir, SCENARIO_FILE, self, CALLS_FILE);
-        if self.installed {
+        if !self.missing {
             place(
                 analyzer_executable(),
                 &bin.join(format!("rust-analyzer{EXE_SUFFIX}")),
@@ -152,7 +143,7 @@ impl InstalledAnalyzer {
 ///
 /// The call cannot be recorded, the scenario cannot be read, the index cannot be written, or
 /// `err` cannot be written.
-pub fn run(dir: &Path, args: &[String], err: &mut impl Write) -> io::Result<i32> {
+pub fn run(dir: &Path, args: &[String], err: &mut impl Write) -> io::Result<u8> {
     record(&dir.join(CALLS_FILE), &args)?;
     let text = fs::read_to_string(dir.join(SCENARIO_FILE))?;
     let scenario: AnalyzerScenario = serde_json::from_str(&text)?;
@@ -177,20 +168,22 @@ pub fn run(dir: &Path, args: &[String], err: &mut impl Write) -> io::Result<i32>
 }
 
 /// The configuration's path and the index's of a call `scip <workspace> --config-path <file>
-/// --output <file>`, its options in either order; none for any other call.
+/// --output <file>`, the call the unused-exports check makes; none for any other call, so that
+/// nothing comes to rely on a call nobody compared with rust-analyzer.
 fn scip(args: &[String]) -> Option<(&Path, &Path)> {
-    let [scip, _workspace, first, first_value, second, second_value] = args else {
+    let [
+        scip,
+        _workspace,
+        config_option,
+        config,
+        output_option,
+        output,
+    ] = args
+    else {
         return None;
     };
-    if scip != "scip" {
-        return None;
-    }
-    let (config, output) = match (first.as_str(), second.as_str()) {
-        ("--config-path", "--output") => (first_value, second_value),
-        ("--output", "--config-path") => (second_value, first_value),
-        _ => return None,
-    };
-    Some((Path::new(config), Path::new(output)))
+    let shape = [scip, config_option, output_option].map(String::as_str);
+    (shape == ["scip", "--config-path", "--output"]).then(|| (Path::new(config), Path::new(output)))
 }
 
 /// The target that the configuration at `path` names, as `{"cargo":{"target":"…"}}`.

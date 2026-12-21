@@ -61,6 +61,21 @@ fn without_rust_analyzer_the_unused_exports_step_fails_and_names_its_install_com
 }
 
 #[test]
+fn without_rust_analyzer_the_unused_exports_contract_step_fails_and_names_its_install_command() {
+    let fixture = run_without(
+        "no-analyzer-contract",
+        "rust-analyzer",
+        "unused-exports-contract (`cargo nextest run -p plant-unused-exports --run-ignored only contract::`): missing what it needs; run `rustup component add rust-analyzer`",
+    );
+    let calls = fixture.calls_of("cargo");
+    assert!(
+        !calls.iter().any(|call| call.contains("--run-ignored")),
+        "{calls:?}"
+    );
+    assert!(calls.len() > 3, "the other steps ran");
+}
+
+#[test]
 fn without_the_page_tests_packages_each_page_step_fails_and_names_npm_ci() {
     let fixture = Fixture::new("no-packages", &GitScenario::clean_on("feature"), &passing())
         .without_page_packages();

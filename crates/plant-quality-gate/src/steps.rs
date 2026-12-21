@@ -66,6 +66,11 @@ const PAGE_PACKAGES: Need = Need::Directory {
 };
 /// The variables the plugin's job sets for its steps.
 const PLUGIN_ENV: &[(&str, &str)] = &[("CI", "true")];
+/// The program the unused-exports check and the real half of its simulator's contract need.
+const RUST_ANALYZER: Need = Need::Program {
+    name: "rust-analyzer",
+    instruction: "run `rustup component add rust-analyzer`",
+};
 /// The program the plugin's steps need.
 const CLAUDE: Need = Need::Program {
     name: "claude",
@@ -101,15 +106,21 @@ pub const STEPS: &[Step] = &[
         "cargo clippy --workspace --all-targets -- -D warnings",
     ),
     Step {
-        needs: Need::Program {
-            name: "rust-analyzer",
-            instruction: "run `rustup component add rust-analyzer`",
-        },
+        needs: RUST_ANALYZER,
         triggers: RUST,
         ..plain(
             "unused-exports",
             "rust",
             "cargo run -q -p plant-unused-exports",
+        )
+    },
+    Step {
+        needs: RUST_ANALYZER,
+        triggers: RUST,
+        ..plain(
+            "unused-exports-contract",
+            "rust",
+            "cargo nextest run -p plant-unused-exports --run-ignored only contract::",
         )
     },
     Step {

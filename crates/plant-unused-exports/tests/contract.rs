@@ -1,10 +1,11 @@
 //! The rust-analyzer simulator's contract suite: each scenario makes the indexing port's own call,
 //! `rust-analyzer scip` with a configuration and an index to write, of the simulator and, on
 //! demand, of real rust-analyzer, and requires the same answer of both. The real half needs
-//! the `rust-analyzer` component and indexes a workspace, so it is ignored by default; run it
-//! with `cargo nextest run -p plant-unused-exports --run-ignored only -E 'test(/^contract::/)'`.
-//! It also holds the check's reading of real indexes: the findings over a small workspace that
-//! rust-analyzer itself indexes for each platform.
+//! the `rust-analyzer` component and indexes a workspace, so a test run leaves it out unless
+//! asked; CI's `rust` job and the quality gate run it with
+//! `cargo nextest run -p plant-unused-exports --run-ignored only contract::`. It also holds the
+//! check's reading of real indexes: the findings over a small workspace that rust-analyzer itself
+//! indexes for each platform.
 
 use std::collections::BTreeSet;
 use std::fs;
@@ -15,10 +16,9 @@ use protobuf::Message;
 use scip::types::Index;
 use software_plant::{AnalyzerScenario, InstalledAnalyzer};
 
+use crate::check::LINUX;
 use crate::index::Written;
 use crate::scratch::Scratch;
-
-const LINUX: &str = "x86_64-unknown-linux-gnu";
 
 /// The source files of the workspace that [`workspace`] writes.
 const SOURCES: [&str; 3] = [
@@ -185,6 +185,29 @@ fn the_simulator_fails_without_a_workspace_as_rust_analyzer_does() {
 fn rust_analyzer_fails_over_a_directory_that_holds_no_workspace() {
     let scratch = Scratch::new("contract-fails-real");
     fails_without_a_workspace(None, &scratch);
+}
+
+/// Needing no rust-analyzer, both halves run on every test run. On Windows a program's lookup by
+/// name falls back to the test's own search path, which the call cannot replace there.
+#[cfg(unix)]
+#[test]
+fn without_rust_analyzer_on_the_search_path_the_call_cannot_start_as_under_the_simulator() {
+    let scratch = Scratch::new("contract-missing");
+    let start_on = |search: &Path| {
+        let (mut command, _) = plant_unused_exports::scip(&scratch, LINUX, &scratch).unwrap();
+        command.env("PATH", search);
+        command.output().err().map(|error| error.kind())
+    };
+    let real = scratch.join("no-rust-analyzer");
+    fs::create_dir_all(&real).unwrap();
+    let simulated = AnalyzerScenario::missing().install(&scratch.join("analyzer"));
+    assert_eq!(
+        (start_on(&real), start_on(&simulated.search_path())),
+        (
+            Some(std::io::ErrorKind::NotFound),
+            Some(std::io::ErrorKind::NotFound)
+        )
+    );
 }
 
 #[test]

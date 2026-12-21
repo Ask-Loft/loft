@@ -27,7 +27,7 @@ fn tests(commands: &[String]) -> Option<&str> {
     commands
         .iter()
         .map(String::as_str)
-        .find(|command| command.starts_with("cargo nextest"))
+        .find(|command| command.starts_with("cargo nextest run --workspace"))
 }
 
 #[test]
@@ -155,6 +155,7 @@ fn the_plugin_steps_run_in_a_focused_run_only_when_a_changed_path_lies_under_the
 fn the_unused_exports_and_docs_steps_run_in_a_focused_run_only_when_the_rust_code_changed() {
     for (step, command) in [
         ("exports", "cargo run -q -p plant-unused-exports"),
+        ("contract", "cargo nextest run -p plant-unused-exports"),
         ("docs", "cargo doc"),
     ] {
         let runs = |name: &str, paths: &[&str]| {
