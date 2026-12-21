@@ -68,6 +68,18 @@ requirements:
         name: "Two runs over one workspace at once write their indexes in two different directories."
       - key: 01a29742-baf8-7000-8c87-b32fd8816ab3
         name: "The directory of a run is removed when the run ends, whether the check passes or fails."
+  - key: 01a29774-0cdf-761b-bccf-fcc48023b71e
+    statement:
+      form: event_driven
+      when: "a run of the unused-exports check starts"
+      system: "the unused-exports check"
+      shall: "remove each entry of the workspace's `target/unused-exports/` that is more than a day old."
+    body: "A run that is stopped before it ends, as by an interrupt, leaves its directory behind. No run lasts a day, so an entry that old belongs to no run still going, and the files that the check wrote there before each run had a directory of its own go too."
+    criteria:
+      - key: 01a29774-0cdf-761b-bccf-fcc5267f5a65
+        name: "A directory there that is more than a day old is removed with what it holds."
+      - key: 01a29774-0cdf-761b-bccf-fcc618e30cbb
+        name: "A directory there that is less than a day old is left as it is."
   - key: 01a29742-baf8-7000-8c87-b33043dee18b
     statement:
       form: unwanted
@@ -97,11 +109,14 @@ requirements:
   - key: 01a29742-baf8-7000-8c87-b3387cc31cf8
     statement:
       form: unwanted
-      if: "an index that rust-analyzer wrote cannot be read"
+      if: "an index that rust-analyzer wrote cannot be read or holds no document"
       system: "the unused-exports check"
       shall: "exit 1 and name the platform whose index it is."
+    body: "rust-analyzer writes an index of no document when it loads no project of the workspace, and an index that describes nothing would pass the check without checking anything."
     criteria:
       - key: 01a29742-baf8-7000-8c87-b339ca1bf751
         name: "The check exits 1 and reports no finding."
       - key: 01a29742-baf8-7000-8c87-b33aaaa1aab2
         name: "The message names the target of the platform whose index cannot be read."
+      - key: 01a29774-0cdf-761b-bccf-fcc76f2c14fb
+        name: "An index that holds no document fails the check, and the message names the target of its platform."

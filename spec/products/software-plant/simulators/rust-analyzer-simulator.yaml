@@ -1,7 +1,7 @@
 key: 01a29742-baf8-7000-8c87-b33bdf3bab2d
 slug: rust-analyzer-simulator
 name: "rust-analyzer simulator"
-body: "A program that stands in for rust-analyzer when the unused-exports check's tests run the check. A test installs it as `rust-analyzer` first on the search path of the binary under test, scripts for each platform's target the index it writes or the failure it answers, and reads each call it received. A scenario without rust-analyzer installs no program, as on a machine where the component is missing. Its contract suite runs the same calls against real rust-analyzer and against the simulator; the real half runs only on demand, since it needs rust-analyzer installed and indexes a workspace for each platform."
+body: "A program that stands in for rust-analyzer when the unused-exports check's tests run the check. A test installs it as `rust-analyzer` first on the search path of the binary under test, scripts for each platform's target the index it writes or the failure it answers, and reads each call it received. A scenario without rust-analyzer installs no program, as on a machine with no rust-analyzer at all; where rustup's proxy stands for a component it has not installed, the call fails instead, as a scripted failure does. Its contract suite runs the same calls against real rust-analyzer and against the simulator. The real half needs rust-analyzer installed and indexes a workspace, so a test run leaves it out unless asked, and CI's `rust` job and the quality gate each run it."
 tags:
   - plant-simulator
 realizes:
@@ -36,7 +36,7 @@ requirements:
       - key: 01a29742-baf8-7000-8c87-b34368a50548
         name: "A call for a target that the scenario scripts no answer for exits 2 and names its arguments on standard error."
       - key: 01a29742-baf8-7000-8c87-b344dc0f5712
-        name: "A call that is not `rust-analyzer scip` with `--config-path` and `--output` exits 2 and names its arguments on standard error."
+        name: "A call other than `rust-analyzer scip <workspace> --config-path <file> --output <file>`, the call the unused-exports check makes, with its options in that order, exits 2 and names its arguments on standard error."
   - key: 01a29742-baf8-7000-8c87-b3453717e1c2
     statement:
       form: event_driven
@@ -48,3 +48,16 @@ requirements:
         name: "Over a workspace, real rust-analyzer and the simulator each exit 0 and write at the path that `--output` names an index that holds a document for each source file of the workspace."
       - key: 01a29742-baf8-7000-8c87-b347dce8491b
         name: "Over a directory that holds no workspace, real rust-analyzer and the simulator each exit 1, write an error on standard error and write no index."
+      - key: 01a29774-0ce0-74e9-96d6-468f6b7fe09a
+        name: "With no `rust-analyzer` on the search path, the call cannot start, as it cannot under a scenario without rust-analyzer."
+  - key: 01a29774-0ce0-74e9-96d6-469075f53a4f
+    statement:
+      form: ubiquitous
+      system: "The Software Plant"
+      shall: "run the real half of the rust-analyzer simulator's contract suite in CI's `rust` job and in the quality gate, where rust-analyzer is installed."
+    body: "A test run leaves the real half out unless asked, so that no other test needs rust-analyzer. CI and the quality gate run the unused-exports check, which needs it anyway, so they also hold the rules' reading of a real index to the rust-analyzer that `rust-toolchain.toml` pins."
+    criteria:
+      - key: 01a29774-0ce0-74e9-96d6-46915583c9ac
+        name: "CI's `rust` job runs `cargo nextest run -p plant-unused-exports --run-ignored only contract::` after the unused-exports check."
+      - key: 01a29774-0ce0-74e9-96d6-4692f80927f7
+        name: "The quality gate runs the same command as its unused-exports contract step, which needs rust-analyzer as the unused-exports step does."
