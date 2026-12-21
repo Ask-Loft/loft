@@ -2,15 +2,15 @@ key: 01a297f6-db68-7271-b125-347e9a87cec7
 slug: the-grok-build-plugins
 name: "The Grok Build plugins"
 body: |
-  The Agents Window and the Terminal UI are separate local clients. Each has its own plugin so that a person can install either or both without putting a hook in a settings file the other client also reads. A plugin runs the installed `loft`. It carries no agent runtime or credentials.
+  The Agents Window and the Terminal UI are separate local clients. Each has its own skills. The Agents Window can list a plugin's hooks without running them. Its agent host reads the user's native hooks file. The Terminal UI runs its plugin's hooks. Both use the installed `loft`.
 realizes:
   - 01a13653-3ec0-76e7-bf76-fc7478b3d9fd
 requirements:
   - key: 01a297f6-db68-7271-b125-347f31412f60
     statement:
       form: ubiquitous
-      system: "Each Grok Build plugin"
-      shall: "carry the composed skills and register the Yard provider hook once for each event its client supports."
+      system: "Each Grok Build installation"
+      shall: "provide the composed skills and one Yard provider hook for each event its client supports."
     criteria:
       - key: 01a297f6-db68-7271-b125-34804b917c3e
         name: "The Agents Window manifest at `plugins/grok-build/loft/.cursor-plugin/plugin.json` gives the version of `loft`."
@@ -19,14 +19,35 @@ requirements:
       - key: 01a297f6-db68-7271-b125-3481264ea399
         name: "Each plugin holds the shared `loft-spec` router and references unchanged, without another host's files, and the `yard` skill for its client."
       - key: 01a297f6-db68-7271-b125-3482e41ce262
-        name: "Each plugin invokes `loft yard hook --provider grok-build` on standard input for exactly its client's session, turn and tool events in the Yard provider hook contract."
+        name: "The Agents Window user hooks and the Terminal UI plugin each invoke `loft yard hook --provider grok-build` on standard input for exactly their client's session, turn and tool events in the Yard provider hook contract."
       - key: 01a297f6-db68-7271-b125-3483da001a5b
         name: "A local installation of both plugins gives each client a single registration for each of its events, without a shared project hook or a second registration through a compatibility path."
+      - key: 01a29ae5-0c0e-71d5-bc83-deddc9024118
+        name: "The Agents Window plugin carries skills without registering hooks."
+      - key: 01a29ae5-0c0e-71d5-bc83-dedead39f8b1
+        name: "The installed Agents Window hook executor returns the Yard caller, branch and revision for a foreground session in a single workspace with an open Yard Log."
+      - key: 01a29ae5-0c0e-71d5-bc83-dedf7aaef3fd
+        name: "In enforce mode the installed Agents Window hook executor allows a status check and denies a commit that combines specification and code changes."
+  - key: 01a29ae5-0c0e-71d5-bc83-dee0372e1d47
+    statement:
+      form: event_driven
+      when: "a person installs or removes the Agents Window hooks"
+      system: "the setup tool"
+      shall: "change only Loft's registrations in the user's `~/.cursor/hooks.json`."
+    criteria:
+      - key: 01a29ae5-0c0e-71d5-bc83-dee10e76eb80
+        name: "An explicit install registers each desktop event once, including on a second install."
+      - key: 01a29ae5-0c0e-71d5-bc83-dee23845c2dd
+        name: "Removal leaves unrelated settings and hooks intact and a second removal makes no change."
+      - key: 01a29ae5-0c0e-71d5-bc83-dee39af82108
+        name: "The tool preserves the original file if it cannot read, interpret or safely replace it."
+      - key: 01a29ae5-0c0e-71d5-bc83-dee4c95ab18c
+        name: "The tool reports conflicting Loft registrations without adding a second command or deleting the conflicting one."
   - key: 01a297f6-db68-7271-b125-34844cd92f5a
     statement:
       form: ubiquitous
       system: "The Grok Build installation guide"
-      shall: "give the person control over enabling, trusting and removing each client's plugin."
+      shall: "give the person control over enabling, trusting and removing each client's skills and hooks."
     criteria:
       - key: 01a297f6-db68-7271-b125-3485e1a76cef
         name: "The guide names the prerequisites, the local discovery path for each client, the trust it requires, how to check for duplicate hooks and how to verify activation."
