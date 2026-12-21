@@ -65,7 +65,7 @@ fn without_rust_analyzer_the_unused_exports_contract_step_fails_and_names_its_in
     let fixture = run_without(
         "no-analyzer-contract",
         "rust-analyzer",
-        "unused-exports-contract (`cargo nextest run -p plant-unused-exports --run-ignored only contract::`): missing what it needs; run `rustup component add rust-analyzer`",
+        "unused-exports-contract (`cargo nextest run --workspace --profile unused-exports-contract --run-ignored only`): missing what it needs; run `rustup component add rust-analyzer`",
     );
     let calls = fixture.calls_of("cargo");
     assert!(

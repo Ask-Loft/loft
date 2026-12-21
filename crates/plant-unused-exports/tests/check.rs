@@ -13,7 +13,7 @@ use std::time::{Duration, SystemTime};
 use plant_unused_exports::PLATFORMS;
 use software_plant::{AnalyzerScenario, InstalledAnalyzer};
 
-use crate::index::{Written, function};
+use crate::index::{Written, function, symbol};
 use crate::scratch::Scratch;
 
 pub const LINUX: &str = "x86_64-unknown-linux-gnu";
@@ -59,9 +59,38 @@ fn nothing_exported() -> Vec<u8> {
     Written::default()
         .refer(
             "crates/scripted/src/lib.rs",
-            "rust-analyzer cargo scripted 1.0.0 elsewhere().",
+            &symbol("scripted", "elsewhere()."),
         )
         .bytes()
+}
+
+/// Puts the time `path` was last changed two days back, more than a day as the sweep counts. A
+/// time is set through a handle, and Windows gives one that may set it only with the right to
+/// write attributes, and one to a directory only with backup semantics.
+fn age(path: &Path) {
+    let mut options = File::options();
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::OpenOptionsExt;
+        // FILE_READ_ATTRIBUTES | FILE_WRITE_ATTRIBUTES, and FILE_FLAG_BACKUP_SEMANTICS.
+        options.access_mode(0x0180).custom_flags(0x0200_0000);
+    }
+    #[cfg(not(windows))]
+    options.read(true);
+    let file = options.open(path).unwrap();
+    file.set_modified(SystemTime::now() - Duration::from_hours(48))
+        .unwrap();
+}
+
+/// Runs the check once with `installed`, and gives its exit status and whether each of `paths`
+/// is left after it, removing each.
+fn left_after_run(installed: &InstalledAnalyzer, paths: &[&Path]) -> (Option<i32>, Vec<bool>) {
+    let code = run(installed).0;
+    let left = paths.iter().map(|path| path.exists()).collect();
+    for path in paths {
+        let _ = fs::remove_dir_all(path).or_else(|_| fs::remove_file(path));
+    }
+    (code, left)
 }
 
 /// Whether `stderr` holds the check's report, which closes on a line of its own.
@@ -261,24 +290,18 @@ fn the_directory_of_a_run_is_removed_when_the_run_ends_whether_the_check_passes_
 fn a_run_removes_a_directory_more_than_a_day_old_and_leaves_a_younger_one() {
     let scratch = Scratch::new("check-sweep");
     let installed = indexing_each(&nothing_exported()).install(&scratch);
-    let left = |age: &str| {
-        let dir = out().join(format!("left-{age}-{}", process::id()));
+    let left = |which: &str| {
+        let dir = out().join(format!("left-{which}-{}", process::id()));
         fs::create_dir_all(&dir).unwrap();
         fs::write(dir.join(format!("{LINUX}.scip")), b"").unwrap();
         dir
     };
     let (old, young) = (left("old"), left("young"));
-    let two_days_ago = SystemTime::now() - Duration::from_hours(48);
-    File::open(&old)
-        .unwrap()
-        .set_modified(two_days_ago)
-        .unwrap();
-    let ran = run(&installed).0;
-    let (old_left, young_left) = (old.exists(), young.exists());
-    let _ = fs::remove_dir_all(&old);
-    let _ = fs::remove_dir_all(&young);
-    assert_eq!(ran, Some(0));
-    assert_eq!((old_left, young_left), (false, true));
+    age(&old);
+    assert_eq!(
+        left_after_run(&installed, &[&old, &young]),
+        (Some(0), vec![false, true])
+    );
 }
 
 #[test]
@@ -288,25 +311,18 @@ fn a_run_removes_a_file_more_than_a_day_old_such_as_an_index_of_the_earlier_layo
     fs::create_dir_all(out()).unwrap();
     // Before each run had a directory of its own, each platform's index and configuration lay
     // in `target/unused-exports/` itself.
-    let old = [format!("{LINUX}.scip"), format!("{LINUX}.json")].map(|name| out().join(name));
+    let [index, config] =
+        [format!("{LINUX}.scip"), format!("{LINUX}.json")].map(|name| out().join(name));
     let young = out().join(format!("left-young-{}.json", process::id()));
-    let two_days_ago = SystemTime::now() - Duration::from_hours(48);
-    for file in &old {
+    for file in [&index, &config, &young] {
         fs::write(file, b"").unwrap();
-        File::open(file)
-            .unwrap()
-            .set_modified(two_days_ago)
-            .unwrap();
     }
-    fs::write(&young, b"").unwrap();
-    let ran = run(&installed).0;
-    let files: Vec<&PathBuf> = old.iter().chain([&young]).collect();
-    let left: Vec<bool> = files.iter().map(|file| file.exists()).collect();
-    for file in files {
-        let _ = fs::remove_file(file);
-    }
-    assert_eq!(ran, Some(0));
-    assert_eq!(left, [false, false, true]);
+    age(&index);
+    age(&config);
+    assert_eq!(
+        left_after_run(&installed, &[&index, &config, &young]),
+        (Some(0), vec![false, false, true])
+    );
 }
 
 /// The check, started through a shell that `exec`s it, keeps the shell's process number, so the

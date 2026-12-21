@@ -55,6 +55,17 @@ const PAGE: &[&str] = &[
 ];
 /// What the Rust code is: the crates, the workspace's manifest and lock, and the toolchain.
 const RUST: &[&str] = &["crates/", "Cargo.toml", "Cargo.lock", "rust-toolchain.toml"];
+/// What the real half of the rust-analyzer simulator's contract holds to rust-analyzer: the check,
+/// the simulator, the dependencies and toolchain they are built with, and the nextest profile
+/// that selects the contract's tests.
+const UNUSED_EXPORTS_CONTRACT: &[&str] = &[
+    "crates/plant-unused-exports/",
+    "crates/software-plant/",
+    "Cargo.toml",
+    "Cargo.lock",
+    "rust-toolchain.toml",
+    ".config/nextest.toml",
+];
 /// What the plugin's steps check.
 const PLUGIN: &[&str] = &["plugins/claude/"];
 /// What the agent review's runner and its tests are.
@@ -115,15 +126,6 @@ pub const STEPS: &[Step] = &[
         )
     },
     Step {
-        needs: RUST_ANALYZER,
-        triggers: RUST,
-        ..plain(
-            "unused-exports-contract",
-            "rust",
-            "cargo nextest run -p plant-unused-exports --run-ignored only contract::",
-        )
-    },
-    Step {
         needs: Need::Program {
             name: "deslop-please",
             instruction: "run `scripts/deslop.sh install`",
@@ -144,6 +146,15 @@ pub const STEPS: &[Step] = &[
         },
         tests: true,
         ..plain("tests", "rust", "cargo nextest run --workspace")
+    },
+    Step {
+        needs: RUST_ANALYZER,
+        triggers: UNUSED_EXPORTS_CONTRACT,
+        ..plain(
+            "unused-exports-contract",
+            "rust",
+            "cargo nextest run --workspace --profile unused-exports-contract --run-ignored only",
+        )
     },
     Step {
         triggers: RUST,

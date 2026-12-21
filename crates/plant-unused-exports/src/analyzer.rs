@@ -141,9 +141,11 @@ fn sweep(out: &Path) {
         return;
     };
     for entry in entries.flatten() {
-        let stale = entry
-            .metadata()
-            .and_then(|metadata| metadata.modified())
+        let Ok(metadata) = entry.metadata() else {
+            continue;
+        };
+        let stale = metadata
+            .modified()
             .ok()
             .and_then(|modified| modified.elapsed().ok())
             .is_some_and(|age| age > STALE);
@@ -151,7 +153,7 @@ fn sweep(out: &Path) {
             continue;
         }
         let path = entry.path();
-        let _ = if entry.file_type().is_ok_and(|kind| kind.is_dir()) {
+        let _ = if metadata.is_dir() {
             fs::remove_dir_all(path)
         } else {
             fs::remove_file(path)

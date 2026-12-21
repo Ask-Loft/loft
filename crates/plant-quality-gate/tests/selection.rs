@@ -7,7 +7,7 @@ use std::fs;
 use plant_quality_gate::Group;
 use plant_quality_gate::plan::plan;
 
-use crate::fixture::Workspace;
+use crate::fixture::{Workspace, is_test_step};
 
 const CRATES: &[&str] = &[
     "loft-cli",
@@ -27,7 +27,7 @@ fn tests(commands: &[String]) -> Option<&str> {
     commands
         .iter()
         .map(String::as_str)
-        .find(|command| command.starts_with("cargo nextest run --workspace"))
+        .find(|command| is_test_step(command))
 }
 
 #[test]
@@ -155,7 +155,6 @@ fn the_plugin_steps_run_in_a_focused_run_only_when_a_changed_path_lies_under_the
 fn the_unused_exports_and_docs_steps_run_in_a_focused_run_only_when_the_rust_code_changed() {
     for (step, command) in [
         ("exports", "cargo run -q -p plant-unused-exports"),
-        ("contract", "cargo nextest run -p plant-unused-exports"),
         ("docs", "cargo doc"),
     ] {
         let runs = |name: &str, paths: &[&str]| {
@@ -176,6 +175,29 @@ fn the_unused_exports_and_docs_steps_run_in_a_focused_run_only_when_the_rust_cod
         ] {
             assert!(runs(name, &[path]), "{step}: {path}");
         }
+    }
+}
+
+#[test]
+fn the_unused_exports_contract_step_runs_in_a_focused_run_only_when_its_crates_or_the_build_changed()
+ {
+    let runs = |name: &str, paths: &[&str]| {
+        focused(&format!("contract-{name}"), paths)
+            .0
+            .iter()
+            .any(|run| run.contains("--profile unused-exports-contract"))
+    };
+    assert!(!runs("docs", &["docs/commands.md", "spec/loftspec.yaml"]));
+    assert!(!runs("other", &["crates/yardlog/src/lib.rs"]));
+    for (name, path) in [
+        ("check", "crates/plant-unused-exports/src/analyzer.rs"),
+        ("plant", "crates/software-plant/src/analyzer.rs"),
+        ("manifest", "Cargo.toml"),
+        ("lock", "Cargo.lock"),
+        ("toolchain", "rust-toolchain.toml"),
+        ("profile", ".config/nextest.toml"),
+    ] {
+        assert!(runs(name, &[path]), "{path}");
     }
 }
 

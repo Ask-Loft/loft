@@ -137,16 +137,17 @@ fn a_gate_stopped_during_its_test_step_holds_back_no_other_gate() {
         &GitScenario::clean_on("feature"),
         &passing(),
     );
-    // A `cargo` whose workspace tests run while the marker exists, which the fixture's scratch
-    // directory holds: the test removes it once the gate is stopped, and dropping the fixture
-    // removes it whatever the test's end, so the script never outlives the test.
+    // A `cargo` whose test step, the call `cargo nextest run --workspace` exactly, runs while the
+    // marker exists, which the fixture's scratch directory holds: the test removes it once the
+    // gate is stopped, and dropping the fixture removes it whatever the test's end, so the script
+    // never outlives the test.
     let blocking = fixture.tmp.join("blocking");
     fs::create_dir_all(&blocking).unwrap();
     let marker = blocking.join("running");
     fs::write(&marker, "").unwrap();
     let cargo = blocking.join("cargo");
     let script = format!(
-        "#!/bin/sh\nif [ \"$1\" = nextest ] && [ \"$3\" = --workspace ]; then \
+        "#!/bin/sh\nif [ \"$*\" = 'nextest run --workspace' ]; then \
          while [ -e '{}' ]; do sleep 0.05; done; fi\n",
         marker.display()
     );

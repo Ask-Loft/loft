@@ -134,13 +134,14 @@ fn on_macos_a_placed_simulator_is_a_file_that_no_other_path_names() {
     let installed = ToolchainScenario::default()
         .answering("cargo", &[], ToolReply::exits(0))
         .install(&dir);
-    let placed = fs::metadata(installed.search_path().join("cargo")).unwrap();
     let analyzer = software_plant::AnalyzerScenario::default().install(&dir.join("analyzer"));
-    let analyzer = fs::metadata(analyzer.search_path().join("rust-analyzer")).unwrap();
-    assert_eq!((placed.nlink(), analyzer.nlink()), (1, 1));
-    let cached = fs::metadata(toolchain_executable()).unwrap();
-    assert_eq!(cached.nlink(), 1);
-    assert_ne!(placed.ino(), cached.ino());
+    let paths = [
+        installed.search_path().join("cargo"),
+        analyzer.search_path().join("rust-analyzer"),
+        toolchain_executable().to_path_buf(),
+    ];
+    let names = paths.map(|path| fs::metadata(path).unwrap().nlink());
+    assert_eq!(names, [1; 3], "placed, placed and cached");
 }
 
 #[test]

@@ -171,19 +171,19 @@ pub fn run(dir: &Path, args: &[String], err: &mut impl Write) -> io::Result<u8> 
 /// --output <file>`, the call the unused-exports check makes; none for any other call, so that
 /// nothing comes to rely on a call nobody compared with rust-analyzer.
 fn scip(args: &[String]) -> Option<(&Path, &Path)> {
+    let args: Vec<&str> = args.iter().map(String::as_str).collect();
     let [
-        scip,
+        "scip",
         _workspace,
-        config_option,
+        "--config-path",
         config,
-        output_option,
+        "--output",
         output,
-    ] = args
+    ] = args[..]
     else {
         return None;
     };
-    let shape = [scip, config_option, output_option].map(String::as_str);
-    (shape == ["scip", "--config-path", "--output"]).then(|| (Path::new(config), Path::new(output)))
+    Some((Path::new(config), Path::new(output)))
 }
 
 /// The target that the configuration at `path` names, as `{"cargo":{"target":"…"}}`.

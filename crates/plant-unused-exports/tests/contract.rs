@@ -3,19 +3,20 @@
 //! demand, of real rust-analyzer, and requires the same answer of both. The real half needs
 //! the `rust-analyzer` component and indexes a workspace, so a test run leaves it out unless
 //! asked; CI's `rust` job and the quality gate run it with
-//! `cargo nextest run -p plant-unused-exports --run-ignored only contract::`. It also holds the
-//! check's reading of real indexes: the findings over a small workspace that rust-analyzer itself
-//! indexes for each platform.
+//! `cargo nextest run --workspace --profile unused-exports-contract --run-ignored only`. It also
+//! holds the check's reading of real indexes: the findings over a small workspace that
+//! rust-analyzer itself indexes for each platform.
 
 use std::collections::BTreeSet;
+use std::env::{self, consts::EXE_SUFFIX};
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use plant_unused_exports::{findings, indexes_of};
 use protobuf::Message;
 use scip::types::Index;
-use software_plant::{AnalyzerScenario, InstalledAnalyzer};
+use software_plant::AnalyzerScenario;
 
 use crate::check::LINUX;
 use crate::index::Written;
@@ -109,14 +110,11 @@ impl Answer {
 }
 
 /// Makes the indexing port's own call for Linux over the directory `over`, with its configuration
-/// and its index in `dir`, of the rust-analyzer that `simulator` installs, or of the real one on
-/// the search path where it is none.
-fn scip(simulator: Option<&InstalledAnalyzer>, over: &Path, dir: &Path) -> Answer {
+/// and its index in `dir`, once `set_up` points it at the rust-analyzer it reaches: the simulator,
+/// or the real one on the search path, through a toolchain of rustup's or as it is.
+fn scip(set_up: impl FnOnce(&mut Command) -> &mut Command, over: &Path, dir: &Path) -> Answer {
     let (mut command, output) = plant_unused_exports::scip(over, LINUX, dir).unwrap();
-    if let Some(installed) = simulator {
-        installed.apply(&mut command);
-    }
-    let ran = command.output().unwrap();
+    let ran = set_up(&mut command).output().unwrap();
     Answer {
         code: ran.status.code(),
         stderr: String::from_utf8_lossy(&ran.stderr).into_owned(),
@@ -126,10 +124,10 @@ fn scip(simulator: Option<&InstalledAnalyzer>, over: &Path, dir: &Path) -> Answe
 
 /// The scenario over a workspace: rust-analyzer exits 0 and writes an index that holds a document
 /// for each source file of the workspace, by its path from the workspace's top.
-fn indexes_a_workspace(simulator: Option<&InstalledAnalyzer>, scratch: &Scratch) {
+fn indexes_a_workspace(set_up: impl FnOnce(&mut Command) -> &mut Command, scratch: &Scratch) {
     let root = scratch.join("workspace");
     workspace(&root);
-    let answer = scip(simulator, &root, scratch);
+    let answer = scip(set_up, &root, scratch);
     let sources = SOURCES.map(str::to_owned).into();
     assert_eq!(
         (answer.code, answer.documents()),
@@ -141,10 +139,10 @@ fn indexes_a_workspace(simulator: Option<&InstalledAnalyzer>, scratch: &Scratch)
 
 /// The scenario over a directory that holds no workspace: rust-analyzer exits 1, writes an error
 /// on standard error and writes no index.
-fn fails_without_a_workspace(simulator: Option<&InstalledAnalyzer>, scratch: &Scratch) {
+fn fails_without_a_workspace(set_up: impl FnOnce(&mut Command) -> &mut Command, scratch: &Scratch) {
     let empty = scratch.join("empty");
     fs::create_dir_all(&empty).unwrap();
-    let answer = scip(simulator, &empty, scratch);
+    let answer = scip(set_up, &empty, scratch);
     assert_eq!(answer.code, Some(1), "{answer:?}");
     assert!(answer.stderr.contains("Error: "), "{answer:?}");
     assert_eq!(answer.index, None);
@@ -162,14 +160,14 @@ fn the_simulator_indexes_a_workspace_as_rust_analyzer_does() {
     let installed = AnalyzerScenario::default()
         .indexing(LINUX, &index)
         .install(&scratch.join("analyzer"));
-    indexes_a_workspace(Some(&installed), &scratch);
+    indexes_a_workspace(|command| installed.apply(command), &scratch);
 }
 
 #[test]
 #[ignore = "needs rust-analyzer; run the contract's real half on demand"]
 fn rust_analyzer_indexes_a_workspace_with_a_document_for_each_source_file() {
     let scratch = Scratch::new("contract-index-real");
-    indexes_a_workspace(None, &scratch);
+    indexes_a_workspace(|command| command, &scratch);
 }
 
 #[test]
@@ -178,29 +176,29 @@ fn the_simulator_fails_without_a_workspace_as_rust_analyzer_does() {
     let installed = AnalyzerScenario::default()
         .failing(LINUX, 1, "Error: no projects\n")
         .install(&scratch.join("analyzer"));
-    fails_without_a_workspace(Some(&installed), &scratch);
+    fails_without_a_workspace(|command| installed.apply(command), &scratch);
 }
 
 #[test]
 #[ignore = "needs rust-analyzer; run the contract's real half on demand"]
 fn rust_analyzer_fails_over_a_directory_that_holds_no_workspace() {
     let scratch = Scratch::new("contract-fails-real");
-    fails_without_a_workspace(None, &scratch);
+    fails_without_a_workspace(|command| command, &scratch);
 }
 
 /// The scenario where rustup's proxy stands for a toolchain without the rust-analyzer component:
 /// the call over a workspace exits 1, names `'rust-analyzer'` on standard error and writes no
-/// index. `set_up` points the call at the simulator, or at such a toolchain.
-fn fails_without_the_component(set_up: impl FnOnce(&mut Command), scratch: &Scratch) {
+/// index.
+fn fails_without_the_component(
+    set_up: impl FnOnce(&mut Command) -> &mut Command,
+    scratch: &Scratch,
+) {
     let root = scratch.join("workspace");
     workspace(&root);
-    let (mut command, output) = plant_unused_exports::scip(&root, LINUX, scratch).unwrap();
-    set_up(&mut command);
-    let ran = command.output().unwrap();
-    let stderr = String::from_utf8_lossy(&ran.stderr);
-    assert_eq!(ran.status.code(), Some(1), "{stderr}");
-    assert!(stderr.contains("'rust-analyzer'"), "{stderr}");
-    assert!(!output.exists(), "{}", output.display());
+    let answer = scip(set_up, &root, scratch);
+    assert_eq!(answer.code, Some(1), "{answer:?}");
+    assert!(answer.stderr.contains("'rust-analyzer'"), "{answer:?}");
+    assert_eq!(answer.index, None);
 }
 
 #[test]
@@ -213,26 +211,33 @@ fn the_simulator_fails_without_the_component_as_rustup_s_proxy_does() {
             "error: 'rust-analyzer' is not installed for the custom toolchain 'no-rust-analyzer'.\n",
         )
         .install(&scratch.join("analyzer"));
-    fails_without_the_component(
-        |command| {
-            installed.apply(command);
-        },
-        &scratch,
-    );
+    fails_without_the_component(|command| installed.apply(command), &scratch);
+}
+
+/// The directory of rustup's proxies: the one that holds the `rustup` that the search path finds.
+fn rustup_proxies() -> PathBuf {
+    let search = env::var_os("PATH").unwrap_or_default();
+    env::split_paths(&search)
+        .find(|dir| dir.join(format!("rustup{EXE_SUFFIX}")).is_file())
+        .expect("rustup is on the search path")
 }
 
 /// rustup takes a toolchain by its path where `RUSTUP_TOOLCHAIN` names a directory: one whose
 /// `bin/` holds no rust-analyzer stands for a toolchain without the component, and leaves the
-/// installed toolchains as they are.
+/// installed toolchains as they are. Only rustup's proxy reads `RUSTUP_TOOLCHAIN`, so the call's
+/// search path holds rustup's proxies alone: a rust-analyzer installed otherwise and found first
+/// would index the workspace without asking rustup.
 #[test]
-#[ignore = "needs rustup's proxy on the search path; run the contract's real half on demand"]
+#[ignore = "needs rustup; run the contract's real half on demand"]
 fn rustup_s_proxy_fails_for_a_toolchain_without_the_rust_analyzer_component() {
     let scratch = Scratch::new("contract-component-real");
     let toolchain = scratch.join("no-rust-analyzer");
     fs::create_dir_all(toolchain.join("bin")).unwrap();
     fails_without_the_component(
         |command| {
-            command.env("RUSTUP_TOOLCHAIN", &toolchain);
+            command
+                .env("PATH", rustup_proxies())
+                .env("RUSTUP_TOOLCHAIN", &toolchain)
         },
         &scratch,
     );
@@ -243,6 +248,8 @@ fn rustup_s_proxy_fails_for_a_toolchain_without_the_rust_analyzer_component() {
 #[cfg(unix)]
 #[test]
 fn without_rust_analyzer_on_the_search_path_the_call_cannot_start_as_under_the_simulator() {
+    use std::io::ErrorKind;
+
     let scratch = Scratch::new("contract-missing");
     let start_on = |search: &Path| {
         let (mut command, _) = plant_unused_exports::scip(&scratch, LINUX, &scratch).unwrap();
@@ -253,11 +260,8 @@ fn without_rust_analyzer_on_the_search_path_the_call_cannot_start_as_under_the_s
     fs::create_dir_all(&real).unwrap();
     let simulated = AnalyzerScenario::missing().install(&scratch.join("analyzer"));
     assert_eq!(
-        (start_on(&real), start_on(&simulated.search_path())),
-        (
-            Some(std::io::ErrorKind::NotFound),
-            Some(std::io::ErrorKind::NotFound)
-        )
+        [start_on(&real), start_on(&simulated.search_path())],
+        [Some(ErrorKind::NotFound); 2]
     );
 }
 

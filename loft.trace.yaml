@@ -23864,7 +23864,7 @@ links:
     tests:
       - file: "crates/software-plant/tests/toolchain.rs"
         name: "on_macos_a_placed_simulator_is_a_file_that_no_other_path_names"
-        body: 752a594fa2e659e870959b19947821ac978d755c43416278dc1bb20c6660ca00
+        body: d9236aaf75db47e6c4baa43b637b33550c3c15b1502c2f88fad30ecc0736f914
   - node: 01a12ff0-f5e5-7095-8fa8-24e11c8c2d76
     reviewed: 3760f5e29ad13b9cdec237f502e7b50c867c3ee10c026c6cd0c81d6d54f22922
     tests:
@@ -26381,36 +26381,36 @@ links:
     tests:
       - file: "crates/plant-unused-exports/tests/contract.rs"
         name: "the_simulator_indexes_a_workspace_as_rust_analyzer_does"
-        body: e86cb8e1fb4b9489e9d493e3310087529caae18cc556016eda5281c32d3025f2
+        body: 1c72aeff094bf8516f56a7a5fb41436b556ecf04740255b61fea9dad04abc482
       - file: "crates/plant-unused-exports/tests/contract.rs"
         name: "rust_analyzer_indexes_a_workspace_with_a_document_for_each_source_file"
-        body: f0c49a3fc04cb83b1036e8867c57fb4b9a6209c951f037aad4db6621a27684c7
+        body: b547ec29da01c56b5921341b4bf38dd8002e67566e82c6310c356873bd6dc163
   - node: 01a29742-baf8-7000-8c87-b347dce8491b
     reviewed: 415d3fa5ce377509d7987a25f33a4d00d6a435387e471419ae110e653de40025
     tests:
       - file: "crates/plant-unused-exports/tests/contract.rs"
         name: "the_simulator_fails_without_a_workspace_as_rust_analyzer_does"
-        body: fe73860efc3f67e8e3a8df5f6187b76077a759b9d325741f7d37ca773d2fa1d1
+        body: 8b6fd0a5df79b4abd714cc7ba7fc12db170dc8f629f6eb958ca0d080377ec7c5
       - file: "crates/plant-unused-exports/tests/contract.rs"
         name: "rust_analyzer_fails_over_a_directory_that_holds_no_workspace"
-        body: 364937b496ca93f6f13703c8dc5d22803003ed3909c0246b510c6b3ffa26c1a0
+        body: 1896092661610b73499542ae6bf4912b9da689cefb68dc2909ba4166a2664ce3
   - node: 01a29774-0ce0-74e9-96d6-468f6b7fe09a
     reviewed: 3824b962d0068534a529654729923011a9ec8b6f6aa3ef771d268289aaf914a2
     tests:
       - file: "crates/plant-unused-exports/tests/contract.rs"
         name: "without_rust_analyzer_on_the_search_path_the_call_cannot_start_as_under_the_simulator"
-        body: 485886139821743c6b62d201620d38d189312570d54caef19362b5ce540cc8ba
+        body: b766947e8c78566289cfa429fbc8db54b539fa862f89d358168bb46f886e2d99
   - node: 01a297b7-0ff5-722e-9d01-50d0843546ef
     reviewed: 19d49847ff8d3a4ab6aa8bfd9e577ef0e00677a1e55abc136f46f2370c3dd1aa
     tests:
       - file: "crates/plant-unused-exports/tests/contract.rs"
         name: "the_simulator_fails_without_the_component_as_rustup_s_proxy_does"
-        body: 2896fd0b800a346f6fd11c201388eeb718618a7739ed8d4736e5ffd1b7bef552
+        body: 360a78a62336611a1f31c345bf3657dd1e8376c5310c9a4e8505a11a672e78ff
       - file: "crates/plant-unused-exports/tests/contract.rs"
         name: "rustup_s_proxy_fails_for_a_toolchain_without_the_rust_analyzer_component"
-        body: 85008f407d2b3c95e638716e4163d49a0c7684d1ca4a9b5118b86ce5ac759927
+        body: a5bc3371e9bfe229963f4dc0de1746c473cef0810ba61b7de55f9ed5d841cc23
   - node: 01a29774-0ce0-74e9-96d6-46915583c9ac
-    reviewed: ab4a950cf2e77cdd8b928184916a8c40d04e8d39bbd3db673379a165af223975
+    reviewed: cf3ed8dbe50ff344242fc36cfbf590cd93d4bb5eeea3c328eeb6d9862b11089f
     tests:
       - file: "crates/plant-quality-gate/tests/ci.rs"
         name: "each_command_that_ci_runs_for_a_pull_request_is_a_step_of_the_quality_gate"
@@ -26420,16 +26420,16 @@ links:
         body: 2c2bc2b8d05d34bcfe5a2f9e72925d5799ffd1b90f3a3505709784d8decc4edc
       - file: "crates/plant-quality-gate/tests/dry_run_and_usage.rs"
         name: "a_dry_run_prints_each_command_on_standard_output_one_for_each_line_in_order"
-        body: 590d54d793a7318a8be7045580973f1dfa081ee4b017c05be7b689f2c74d0910
+        body: b0ae23924ae62728f108d70bb7dd3b72a31848cdf720c195bc82145b0ac759e4
   - node: 01a29774-0ce0-74e9-96d6-4692f80927f7
     reviewed: 285e4a6ec517b0a21796f94a81cf594d98c2ec6a1a96eddfd5ab8b16ffd9d9c3
     tests:
       - file: "crates/plant-quality-gate/tests/needs.rs"
         name: "without_rust_analyzer_the_unused_exports_contract_step_fails_and_names_its_install_command"
-        body: 9fb34ebd40a27eba544320cd366c19fd8f4bf909dc5024fe0df4b7fd9db72763
+        body: 35a6ff5478af7cead486ee6e1de697e013eb7dd8d296c0700af054d56918d783
       - file: "crates/plant-quality-gate/tests/dry_run_and_usage.rs"
         name: "a_dry_run_prints_each_command_on_standard_output_one_for_each_line_in_order"
-        body: 590d54d793a7318a8be7045580973f1dfa081ee4b017c05be7b689f2c74d0910
+        body: b0ae23924ae62728f108d70bb7dd3b72a31848cdf720c195bc82145b0ac759e4
   - node: 01a255f9-8e83-77b7-a700-005af6b3f080
     reviewed: 2f3d38e5590ed2835a8f95be13ce35af46e7a3d2808d1791cfd3e4e2e9aa496e
     tests:
@@ -26540,25 +26540,31 @@ links:
     tests:
       - file: "crates/plant-quality-gate/tests/selection.rs"
         name: "the_unused_exports_and_docs_steps_run_in_a_focused_run_only_when_the_rust_code_changed"
-        body: f50616f399d2c0dbda3b2cfaf257007437fcb810d4ed33a20ffaa97b01106768
+        body: 7c9df381026294500cb139ecd5975009060faebe51f53d988ab26ea610aeed5e
   - node: 01a29774-0cdf-761b-bccf-fcc81eb3eea6
-    reviewed: 4dc4f69f2b4f2f0f5609c698a1abe40dd214b405e61b98c9bd023a4b16fcc95c
+    reviewed: 9e35e65956c10634b506b6c01eb702bd6612e48c49af499e9dd7eb7e379ba014
     tests:
       - file: "crates/plant-quality-gate/tests/selection.rs"
-        name: "the_unused_exports_and_docs_steps_run_in_a_focused_run_only_when_the_rust_code_changed"
-        body: f50616f399d2c0dbda3b2cfaf257007437fcb810d4ed33a20ffaa97b01106768
+        name: "the_unused_exports_contract_step_runs_in_a_focused_run_only_when_its_crates_or_the_build_changed"
+        body: e52f4ac685267d2e55bd5d780b09b63bdcee925a27c663beb13089e98db69c46
+  - node: 01a297ce-b8c9-74e3-8370-2e1cf9e5c75b
+    reviewed: 5cba8db3983ac7422448d4b0cf4b3fcf39221c5d22333816ca1088cf5bbad444
+    tests:
+      - file: "crates/plant-quality-gate/tests/selection.rs"
+        name: "the_unused_exports_contract_step_runs_in_a_focused_run_only_when_its_crates_or_the_build_changed"
+        body: e52f4ac685267d2e55bd5d780b09b63bdcee925a27c663beb13089e98db69c46
   - node: 01a27c84-d063-76ff-8c15-eebe8a2b7b98
     reviewed: 9e59c8541bad6c7c717bb62851d0321b4b06d8a8c7e174b3a37f1902edc1a88b
     tests:
       - file: "crates/plant-quality-gate/tests/selection.rs"
         name: "the_unused_exports_and_docs_steps_run_in_a_focused_run_only_when_the_rust_code_changed"
-        body: f50616f399d2c0dbda3b2cfaf257007437fcb810d4ed33a20ffaa97b01106768
+        body: 7c9df381026294500cb139ecd5975009060faebe51f53d988ab26ea610aeed5e
   - node: 01a255f9-8e83-77b7-a700-00683c513ec3
     reviewed: 733786868256fe8bf390bfccc77df1743d73954490e84b9ba56e723320a8fafa
     tests:
       - file: "crates/plant-quality-gate/tests/dry_run_and_usage.rs"
         name: "a_dry_run_prints_each_command_on_standard_output_one_for_each_line_in_order"
-        body: 590d54d793a7318a8be7045580973f1dfa081ee4b017c05be7b689f2c74d0910
+        body: b0ae23924ae62728f108d70bb7dd3b72a31848cdf720c195bc82145b0ac759e4
   - node: 01a255f9-8e83-77b7-a700-006a376657be
     reviewed: 109743bf94345260d25b751ffeeae34e1ab71febae910483440965be36e92cd2
     tests:
@@ -26735,7 +26741,7 @@ links:
     tests:
       - file: "crates/plant-quality-gate/tests/run.rs"
         name: "without_options_the_test_step_runs_every_test_of_the_workspace"
-        body: 9bf5fbd899af1df947f0b4fd72e67ad68afcbc791d5076aafbb50613335e9433
+        body: 3bb502092219f6a6256f7586292ed73415beed556ae1e0dfae399f7c00b72eca
   - node: 01a25769-5c33-70f3-947d-628f7115f025
     reviewed: cedd3f6928aba5c04f49e88e1b3e50a42057dea8780a89375ac774fa6c5199ac
     tests:
@@ -26759,7 +26765,7 @@ links:
         body: 4453641b3e2b3680e389022d82ca8ff408411c1265bf48ce75846a319afe627c
       - file: "crates/plant-quality-gate/tests/turns.rs"
         name: "a_gate_stopped_during_its_test_step_holds_back_no_other_gate"
-        body: 791b82e796d90fca011346b38d3615ec5ce5d7ca79fa209355d81ed846998106
+        body: 0f6e220d9267af1ef9aa8d50c5fbc65582016dc8ffb555f5849ef115c07cde98
   - node: 01a25769-5c33-70f3-947d-62925cc092f4
     reviewed: 7c8b6d50864e25340a47ad4f212d42b1cbf76833d668b6c5946305649b0b8a85
     tests:
@@ -26801,7 +26807,7 @@ links:
     tests:
       - file: "crates/plant-quality-gate/tests/needs.rs"
         name: "without_rust_analyzer_the_unused_exports_contract_step_fails_and_names_its_install_command"
-        body: 9fb34ebd40a27eba544320cd366c19fd8f4bf909dc5024fe0df4b7fd9db72763
+        body: 35a6ff5478af7cead486ee6e1de697e013eb7dd8d296c0700af054d56918d783
   - node: 01a255f9-8e83-77b7-a700-008e4a471c6a
     reviewed: 149f49b8cccfc540c0fa5c633c12876ab29d9c58600c7f9cef9531808a3537a2
     tests:
@@ -26813,7 +26819,7 @@ links:
     tests:
       - file: "crates/plant-quality-gate/tests/dry_run_and_usage.rs"
         name: "a_dry_run_prints_each_command_on_standard_output_one_for_each_line_in_order"
-        body: 590d54d793a7318a8be7045580973f1dfa081ee4b017c05be7b689f2c74d0910
+        body: b0ae23924ae62728f108d70bb7dd3b72a31848cdf720c195bc82145b0ac759e4
   - node: 01a255f9-8e83-77b7-a700-009140664064
     reviewed: 2b6d8f8306a03e87e4a2e2927441780b0fc0507ebde4084ca4b8bc5eac28a5b9
     tests:
@@ -27086,19 +27092,19 @@ links:
     tests:
       - file: "crates/plant-unused-exports/tests/check.rs"
         name: "a_run_removes_a_directory_more_than_a_day_old_and_leaves_a_younger_one"
-        body: 318e464ce7c9c7808b40612821f4dbcd4ad4295d29470621e3411ec513c4f370
+        body: 143f6f4285d79f8787e1211f8943baeb2bd82bd9f1e60ee26468f6903f9b6a52
   - node: 01a29774-0cdf-761b-bccf-fcc618e30cbb
     reviewed: 6dc9820bece2d40fb4e5f46c8e1c2c4bc3c75ba835334dfa725134b663ef7c7d
     tests:
       - file: "crates/plant-unused-exports/tests/check.rs"
         name: "a_run_removes_a_directory_more_than_a_day_old_and_leaves_a_younger_one"
-        body: 318e464ce7c9c7808b40612821f4dbcd4ad4295d29470621e3411ec513c4f370
+        body: 143f6f4285d79f8787e1211f8943baeb2bd82bd9f1e60ee26468f6903f9b6a52
   - node: 01a297b7-0ff4-7572-8483-1d57777117eb
     reviewed: de2e363b94d055b0f91ebc0a9f9fbfaf002e1257bfc25829be370b078900a405
     tests:
       - file: "crates/plant-unused-exports/tests/check.rs"
         name: "a_run_removes_a_file_more_than_a_day_old_such_as_an_index_of_the_earlier_layout"
-        body: a6ca76fd7b1e79152ac9e7ba79dba12e46e579a5fa1a8001a3faf60a35a2cd26
+        body: 13f01f89e6f6b86d43403256911b2e6e24e682ff5b723211ebe2a5b731aceb56
   - node: 01a29742-baf8-7000-8c87-b331ee814987
     reviewed: 44665401cb6e1bad3e115bf41aa75b82773bd8cd2a47814bca174a5166dacee0
     tests:

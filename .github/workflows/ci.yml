@@ -38,10 +38,11 @@ jobs:
       # pinned toolchain, indexes the workspace and every reference in it, once each for Linux,
       # Windows and macOS.
       - run: cargo run -q -p plant-unused-exports
-      # The check reads real indexes as its rules expect: the real half of the rust-analyzer
-      # simulator's contract, which a test run leaves out unless asked.
-      - run: cargo nextest run -p plant-unused-exports --run-ignored only contract::
       - run: cargo nextest run --workspace
+      # The check reads real indexes as its rules expect: the real half of the rust-analyzer
+      # simulator's contract, which a test run leaves out unless asked. Its nextest profile
+      # selects the suite over the workspace's build, so this step compiles nothing new.
+      - run: cargo nextest run --workspace --profile unused-exports-contract --run-ignored only
       # Every link of a doc comment resolves, and no public doc links a private item: the
       # workspace's lints deny each lint rustdoc warns on by default. It runs after the tests, so
       # that a failing test is reported first.

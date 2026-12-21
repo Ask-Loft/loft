@@ -8,7 +8,7 @@ use software_plant::GitScenario;
 use plant_quality_gate::Group;
 use plant_quality_gate::plan::plan;
 
-use crate::fixture::{BASE, Fixture, Workspace, passing};
+use crate::fixture::{BASE, Fixture, Workspace, is_test_step, passing};
 use crate::workspace::{manifests, root, test_sources};
 
 /// The crates whose tests make up the in-process group.
@@ -42,7 +42,7 @@ fn default_filter(name: &str) -> String {
 fn test_step(commands: Vec<String>) -> String {
     commands
         .into_iter()
-        .find(|line| line.starts_with("cargo nextest run --workspace"))
+        .find(|line| is_test_step(line))
         .expect("the test step runs")
 }
 
