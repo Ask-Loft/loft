@@ -146,7 +146,7 @@ a commit that changes them beside other files.
   history, served trees and control token. It also keeps events, heartbeats, read revisions,
   continuations, each session's worktrees and main agent directory so work follows a stage to
   another worktree. Under `claude/` it stores handoffs, each session's translator activity and the
-  events the mod's observations came to.
+  events the mod's observations came to; under `grok-build*/`, each session's unposted events.
 - `scripts/yard-dogfood.sh` runs this worktree's `loft` and plugins beside the installed ones:
   `claude` and `codex` start a session on them, and `desktop <project>` (`--undo` to reverse)
   switches one project's Claude Code sessions, Claude Desktop's included, through

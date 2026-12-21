@@ -14,8 +14,9 @@ use std::{
 
 use serde_json::{Value, json};
 
-use super::{SECRET, context, kept, piped, terminal, window, with};
-use crate::common::yard::{ASK, Yard};
+use super::native::{BOTH, Tool, merged};
+use super::{SECRET, context, kept, open, piped, terminal, window, with};
+use crate::common::yard::Yard;
 use crate::common::{stderr, stdout};
 
 /// The arguments of the command's two output modes.
@@ -35,26 +36,46 @@ fn private(transcript: &Path) -> Vec<(&'static str, Option<Value>)> {
     ]
 }
 
-/// A start of each client, one of each that is refused and one of an event none serves, all
-/// holding `private` fields, with the exit code of each.
+/// A start of each client, one of each that is refused, one of an event none serves, and a turn
+/// of each with a tool call, all holding `private` fields, with the exit code of each.
 fn hooks(yard: &Yard, private: &[(&str, Option<Value>)]) -> Vec<(Value, i32)> {
     let window = with(window(yard, "s2"), private);
     let terminal = with(terminal(yard, "s2"), private);
     let but = |hook: &Value, field, value| with(hook.clone(), &[(field, Some(value))]);
-    vec![
+    let turns = BOTH.into_iter().flat_map(|client| {
+        let runs = Tool::Runs("echo SECRET > SECRET-file");
+        let edits = Tool::Writes("spec/SECRET.yaml");
+        [
+            client.prompt(yard, "s2", "turn-one"),
+            client.begins(yard, "s2", "one", runs),
+            client.ends(yard, "s2", "one", runs, true),
+            client.begins(yard, "s2", "two", edits),
+            client.ends(yard, "s2", "two", edits, true),
+            client.stop(yard, "s2", "turn-one"),
+        ]
+    });
+    // A client's own tool input stays what it is: the fields beside it are the private ones.
+    let beside: Vec<_> = private
+        .iter()
+        .filter(|(name, _)| !matches!(*name, "tool_input" | "toolInput" | "tool_output"))
+        .map(|(name, value)| ((*name).to_owned(), value.clone().unwrap()))
+        .collect();
+    let beside = Value::Object(beside.into_iter().collect());
+    let turns = turns.map(|hook| (merged(hook, &beside), 0));
+    let starts = [
         (but(&window, "workspace_roots", json!(["SECRET"])), 1),
         (but(&window, "session_id", json!("SECRET id")), 1),
         (but(&terminal, "cwd", json!("SECRET")), 1),
-        (but(&window, "hook_event_name", json!("stop")), 0),
+        (but(&window, "hook_event_name", json!("preCompact")), 0),
         (window, 0),
         (terminal, 0),
-    ]
+    ];
+    starts.into_iter().chain(turns).collect()
 }
 
 #[test]
 fn no_native_or_json_output_and_no_record_holds_the_hook_s_transcript_prompt_tool_or_email() {
-    let yard = Yard::new();
-    yard.write("s1", ASK, &[]);
+    let yard = open();
     let transcript = yard.scratch.home().join("transcript.jsonl");
     fs::write(&transcript, "SECRET transcript").unwrap();
     // The first start marks the revision read, which the briefings after it all tell alike.
@@ -137,8 +158,7 @@ impl Watched {
 #[cfg(unix)]
 #[test]
 fn a_hook_never_opens_the_transcript_it_names_not_even_to_throw_it_away() {
-    let yard = Yard::new();
-    yard.write("s1", ASK, &[]);
+    let yard = open();
     let pipe = yard.scratch.home().join("transcript.jsonl");
     // The watch does see a read whose text is thrown away.
     let control = Watched::at(pipe.with_extension("control"));

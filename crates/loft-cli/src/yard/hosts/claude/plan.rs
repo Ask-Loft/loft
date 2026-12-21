@@ -72,6 +72,7 @@ fn wait_args(hook: &Hook, submission: &str, port: u16) -> WaitArgs {
     WaitArgs {
         submission: submission.to_owned(),
         timeout: LONGEST,
+        heartbeat: false,
         writer: Writer {
             host: runner.host,
             session: hook.session().to_owned(),

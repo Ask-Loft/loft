@@ -6,7 +6,9 @@ body: |
 
   A session keeps its native identifier. Its Yard host is `grok-build` in the Agents Window and `grok-build-tui` in the Terminal UI. The host and the session together name the caller of every Yard command. An agent that lacks its own caller cannot borrow one from another session in the same directory.
 
-  A startup hook alone reports no heartbeat or activity. Until the page server hears the session, Yard considers it stopped for the purpose of taking up a submission. Between waits, another main agent can take up an open submission that has no continuation or lease.
+  The local clients run short hooks. Joining the page server and posting events tell Yard when it last heard a session. Neither client supplies a continuous heartbeat. The agent sends questions and plans to the Yard page and runs `loft yard wait --heartbeat` on each submission, repeating the wait after a pending result. After 60 seconds without a sign of life the usual rule for taking up a submission applies.
+
+  A guard can refuse a call only when the client runs its permission hook and acts on the reply. The Agents Window blocks a malformed permission reply. The Terminal UI allows malformed JSON by default. Both allow a crash or timeout by default and can be set to block on failure with `failClosed`. The Terminal UI can treat plain text as a successful reply even then.
 tags:
   - yard-command
 realizes:
@@ -80,6 +82,8 @@ requirements:
         name: "On a successful read the Agents Window receives the Yard translator's briefing in `additional_context`, including the caller's host and session, with the same revision marked read as by `loft yard read --context --mark-read`."
       - key: 01a29690-7036-715e-b743-6f7765a6a51c
         name: "If the briefing fails after the Loft check succeeds, the Agents Window receives the caller arguments with a fixed notice that Yard is unavailable and no details of the failure."
+      - key: 01a2978f-4f0a-7631-85b9-38fea2416977
+        name: "If a foreground start cannot preserve the caller's directory for later hooks, the Agents Window receives a fixed notice that guards are unavailable."
       - key: 01a29670-1e73-77dd-8509-2d71f3972251
         name: "The Terminal UI receives an empty startup reply with no revision marked read."
       - key: 01a29670-93a7-7183-b0e8-c71f7fec2141
@@ -92,3 +96,77 @@ requirements:
         name: "A startup hook reads no transcript."
       - key: 01a29670-93a7-7183-b0e8-c7218a4693e3
         name: "A reply, diagnostic or Yard record contains no prompt, tool input, tool result or user email from the hook."
+  - key: 01a2975c-ccae-7180-a631-42c8dead6edc
+    statement:
+      form: event_driven
+      when: "a local Grok Build client reports a tool call in a working tree that uses Loft"
+      system: "the Grok Build Yard provider"
+      shall: "submit the call to the Yard translator for the same guard judgment as an equivalent call from another provider."
+    criteria:
+      - key: 01a2975c-ccae-7180-a631-42c9f8df1f21
+        name: "The Agents Window maps Shell, Write, StrReplace, Delete and Read to the corresponding shell command, edit or read."
+      - key: 01a2975c-ccae-7180-a631-42ca7a1a0a7c
+        name: "The Terminal UI maps run_terminal_command, write, search_replace, Delete and read_file to the corresponding shell command, edit or read."
+      - key: 01a2975c-ccae-7180-a631-42cbd10d1d45
+        name: "A conflict between aliases for a tool, its call identifier or its input is refused before a Yard write."
+      - key: 01a2977f-d3df-7401-995a-ddec2849078c
+        name: "A repeated field in a tool input is refused before a guard judgment, even if the second spelling uses a JSON escape."
+      - key: 01a2977f-d3df-7401-995a-dded3faa092c
+        name: "A tool's relative paths are read from the directory in which it runs, even outside the workspace, while its activity belongs to the session's directory."
+      - key: 01a2975c-ccae-7180-a631-42cc5b500e30
+        name: "Missing or truncated input supplies no invented command or path."
+      - key: 01a2978f-4f0a-7631-85b9-38ff7140543d
+        name: "A shell call whose command was cut short is still watched for a mixed commit in the directory in which it runs."
+      - key: 01a2975c-ccae-7180-a631-42cd1592e1f8
+        name: "A missing call identifier does not exempt a known edit or commit from the guards."
+      - key: 01a2975c-ccae-7180-a631-42cef5ff8c13
+        name: "The same specification edits and commits give the same guard judgments at record, warn and enforce in both clients."
+      - key: 01a2975c-ccae-7180-a631-42cf4ff871b0
+        name: "A refusal of preToolUse returns permission deny with the reason to the Agents Window."
+      - key: 01a2975c-ccae-7180-a631-42d0a68d88e5
+        name: "A refusal of pre_tool_use returns decision deny with the reason to the Terminal UI."
+      - key: 01a2975c-ccae-7180-a631-42d1e5e1c96b
+        name: "A warning or recorded breach lets the call proceed and retains its rule in the session's activity."
+      - key: 01a2975c-ccae-7180-a631-42d2d76e0dd9
+        name: "Failure to save or deliver activity cannot turn a refusal into permission."
+      - key: 01a2975c-ccae-7180-a631-42d3e82afc38
+        name: "A guard sees an earlier edit under spec/ while its activity awaits delivery."
+  - key: 01a2975c-ccae-7180-a631-42d4428f5f3d
+    statement:
+      form: event_driven
+      when: "a local Grok Build client reports activity in a working tree that uses Loft"
+      system: "the Grok Build Yard provider"
+      shall: "report the session's presence and the observations the Yard translator can attribute to its agent."
+    criteria:
+      - key: 01a2975c-ccae-7180-a631-42d50deef411
+        name: "A session start joins the page server as the client's own caller unless the person stopped it."
+      - key: 01a2975c-ccae-7180-a631-42d68bda687b
+        name: "Another session cannot take up a submission of a session heard within the last 60 seconds."
+      - key: 01a2975c-ccae-7180-a631-42d7f92eb9da
+        name: "A prompt starts a turn and a stop ends it without retaining the prompt or assistant text."
+      - key: 01a2975c-ccae-7180-a631-42d86c43055a
+        name: "A tool start and its end share the client's call identifier, and a failed call ends as failed."
+      - key: 01a2975c-ccae-7180-a631-42d9f07f8772
+        name: "A denied call ends as failed even when the client sends no further hook for it."
+      - key: 01a2975c-ccae-7180-a631-42da610d3bff
+        name: "A session end leaves no turn or tool attributed to a later session with a different caller."
+      - key: 01a2975c-ccae-7180-a631-42db34638e08
+        name: "A background agent or ambiguous subagent supplies no main agent activity or guard judgment."
+      - key: 01a2975c-ccae-7180-a631-42dc49e1bc61
+        name: "The first event and each turn start describe only supported capabilities, with no usage counters, native questions, native plans or task mirroring."
+      - key: 01a2975c-ccae-7180-a631-42dd789bfa46
+        name: "No activity reads a transcript or retains a tool's arguments or result."
+      - key: 01a2975c-ccae-7180-a631-42de8be5daa8
+        name: "A hook in a tree that does not use Loft starts no server and records no activity."
+      - key: 01a2978f-4f0a-7631-85b9-3900172b38cd
+        name: "A Terminal UI session outside a Loft tree gains no Yard activity by running a tool in a nested Loft tree."
+      - key: 01a2978f-4f0a-7631-85b9-390195a3ac02
+        name: "A session identifier that the hook would refuse selects no pending activity for a Yard command."
+      - key: 01a2978f-4f0a-7631-85b9-39023a545e24
+        name: "Concurrent hooks leave each event once in the session's activity."
+      - key: 01a2978f-4f0a-7631-85b9-390391fcacc1
+        name: "After a lost or incomplete receipt the next hook retries the unacknowledged events in order with their original identifiers."
+      - key: 01a2978f-4f0a-7631-85b9-390454c9c65e
+        name: "A page server receipt that rejects part of a batch leaves each event that can be retried available for the next post."
+      - key: 01a2975c-ccae-7180-a631-42df927a52cf
+        name: "A question and a plan sent by either client can each be settled on the page and collected by an explicit wait."

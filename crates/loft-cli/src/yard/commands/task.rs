@@ -9,11 +9,12 @@ use serde_json::{Value, json};
 use yardlog::record::body::{TaskState, TaskType};
 use yardlog::write::task_change::{TaskChange, TaskPatch};
 use yardlog::write::{Context, Refusal};
-use yardlog::{Actor, Agent, Handle, YardLog};
+use yardlog::{Actor, Agent, Handle, YardLog, stages};
 use yardlog_store::Held;
+use yardlog_store::home::Home;
 
 use crate::finish::Finished;
-use crate::yard::args::TaskArgs;
+use crate::yard::args::{Beyond, TaskArgs};
 use crate::yard::branch::{self, Branch, Unapplied};
 use crate::yard::caller::Caller;
 use crate::yard::failure::{self, Failure};
@@ -84,6 +85,27 @@ pub(in crate::yard) fn under_lock<T>(
         wrote(agent, branch.tree(), now()?);
     }
     Ok((held, applied))
+}
+
+/// Returns the active tasks of `agent`, whose work in `dir` ended, to `open` in one write, as
+/// `loft yard task --release` does: in the Yard Log of its working tree, where that holds an open
+/// one with such a task, and with nothing read, locked or served of a tree that does not.
+pub(in crate::yard) fn release(agent: &Agent, dir: &Path, port: u16) -> Result<(), Failure> {
+    let tree = working_tree::resolve(Home::from_env().as_ref(), agent, dir)?;
+    let branch = Branch::locate(&tree, Beyond { port })?;
+    let held = branch.store.read()?;
+    let active = branch::log_of(&held).is_some_and(|log| {
+        let mut tasks = stages::assigned_to(log, agent);
+        tasks.any(|(_, _, task)| task.state == TaskState::Active)
+    });
+    if active && !branch.merged(&held)? {
+        // Reassigned or finished since it was read, a task is left as it is.
+        let (_, _done) = under_lock(&branch, agent, |log, context| {
+            let change = yardlog::write::task_change::release(log, agent, context)?;
+            Ok((matches!(change, TaskChange::Changed { .. }), ()))
+        })?;
+    }
+    Ok(())
 }
 
 pub fn run(root: &Path, args: TaskArgs) -> Finished {

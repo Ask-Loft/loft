@@ -11,42 +11,6 @@ use yardlog::actor::identity::session_key;
 use super::hosts::{At, Happens, Host, STARTING};
 use super::world::World;
 use super::{SESSION, at, replies};
-use crate::yard::hosts::grok_build;
-
-/// The Agents Window's own words for what `happens`, with the prompt or the arguments it would
-/// send: only a session's start is one its hook serves.
-pub fn hook(at: At, happens: Happens) -> Value {
-    let (event, more) = match happens {
-        Happens::SessionStarts => ("sessionStart", Value::Null),
-        Happens::SessionEnds => ("sessionEnd", Value::Null),
-        Happens::Prompt(words) => ("beforeSubmitPrompt", json!(words)),
-        Happens::TurnEnds | Happens::Interrupted => ("stop", Value::Null),
-        Happens::SubagentStarts => ("subagentStart", Value::Null),
-        Happens::SubagentEnds => ("subagentStop", Value::Null),
-        Happens::Runs(_, line) => ("beforeShellExecution", json!(line)),
-        Happens::Edits(_, paths) => ("preToolUse", json!(paths)),
-        Happens::Ends(_, _, gave) => ("afterShellExecution", json!(gave)),
-        Happens::Edited(_) => ("afterFileEdit", Value::Null),
-        Happens::Requested(..) => ("afterAgentResponse", Value::Null),
-    };
-    let mut hook = json!({
-        "hook_event_name": event,
-        "conversation_id": at.session,
-        "session_id": at.session,
-        "workspace_roots": [at.dir],
-        "is_background_agent": false,
-        "detail": more,
-    });
-    if let Some((id, _)) = at.subagent {
-        hook["subagent_id"] = json!(id);
-    }
-    hook
-}
-
-/// What the Agents Window's `hook` is answered with.
-pub fn answered(hook: &Value) -> Result<Value, String> {
-    grok_build::answer(hook.as_object().unwrap(), 7411).map_err(str::to_owned)
-}
 
 /// The lines every host's context of a start opens with: the briefing, up to what it says was
 /// answered since the caller last read, with nothing of the world's own directory.
@@ -137,24 +101,4 @@ fn a_start_by_no_valid_caller_or_in_a_relative_directory_is_refused_by_every_hos
         }
         assert!(!world.machine().exists(), "{host:?}");
     }
-}
-
-#[test]
-fn what_grok_build_reports_beside_a_start_comes_to_no_context_no_activity_and_no_judgment() {
-    let host = Host::GrokBuild;
-    let world = World::new().working(host, SESSION, "build");
-    let happens = [
-        Happens::Prompt("SECRET"),
-        Happens::Edits("call-one", &super::BOTH),
-        Happens::Runs("call-two", "git commit -m SECRET"),
-        Happens::Ends("call-two", Some(true), "SECRET"),
-        Happens::TurnEnds,
-        Happens::SessionEnds,
-    ];
-    for reply in replies(&world, host, &happens) {
-        assert_eq!(reply, json!({}));
-    }
-    assert!(world.kept(host, SESSION).is_null());
-    assert!(!world.machine().join("last-read.json").exists());
-    assert!(!world.machine().join("events").exists());
 }

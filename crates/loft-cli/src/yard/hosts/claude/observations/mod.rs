@@ -16,7 +16,6 @@
 
 mod batch;
 mod kept;
-mod receipt;
 mod refusal;
 
 use std::collections::{HashMap, HashSet};
@@ -27,6 +26,7 @@ use serde_json::{Value, json};
 use yardlog_store::home::Home;
 
 use super::store::{OBSERVED, Store};
+use crate::yard::hosts::receipt;
 use crate::yard::hosts::translator::{self, Observation};
 use crate::yard::page::post::{Delivery, deliver};
 use batch::Item;

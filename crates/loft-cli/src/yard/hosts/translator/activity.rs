@@ -107,7 +107,7 @@ impl Activity {
     /// happened, with what the call `consulted`, and the agent's answer `spec`, whether `spec/`
     /// holds a change, where it is news. A turn `kept_going` has not ended. The answer is given
     /// even after a call the host does not name whole, of which nothing else is told, since git
-    /// read it. The session's first event and each turn's start carry the adapter's descriptor.
+    /// read it.
     pub(super) fn events(
         &mut self,
         (observation, agent, at): (&Observation, &Agent, Time),
@@ -144,13 +144,18 @@ impl Activity {
             answer["changed"] = json!(changed);
             events.push(answer);
         }
-        for event in &mut events {
+        events
+    }
+
+    /// Gives the session's first event and each turn's start among `events`, which are every event
+    /// a hook comes to in the order they are posted, the descriptor of the adapter in `scene`.
+    pub(super) fn describe(&mut self, events: &mut [Value], scene: &Scene) {
+        for event in events {
             if event["kind"] == "turn.start" || !self.described {
-                event["adapter"] = observation.scene.provider.descriptor();
+                event["adapter"] = scene.provider.descriptor();
                 self.described = true;
             }
         }
-        events
     }
 
     /// Keeps that `agent`'s tool call `tool`, which the host does not name whole and starts what

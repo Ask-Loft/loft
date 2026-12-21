@@ -20,13 +20,77 @@
           "const": "handled"
         },
         "hookOutput": {
-          "type": "object",
-          "additionalProperties": false,
-          "properties": {
-            "additional_context": {
-              "type": "string"
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "additional_context": {
+                  "type": "string"
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "continue"
+              ],
+              "properties": {
+                "continue": {
+                  "const": true
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "permission"
+              ],
+              "properties": {
+                "permission": {
+                  "const": "allow"
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "permission",
+                "user_message",
+                "agent_message"
+              ],
+              "properties": {
+                "permission": {
+                  "const": "deny"
+                },
+                "user_message": {
+                  "type": "string"
+                },
+                "agent_message": {
+                  "type": "string"
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "decision",
+                "reason"
+              ],
+              "properties": {
+                "decision": {
+                  "const": "deny"
+                },
+                "reason": {
+                  "type": "string"
+                }
+              }
             }
-          }
+          ]
         },
         "errors": {
           "type": "array",

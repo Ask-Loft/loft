@@ -202,9 +202,11 @@ impl<'a> Tool<'a> {
 
 /// What a tool call sets out to do, as far as Yard judges and classifies it.
 pub enum Work {
-    /// Shell commands, and the files a patch among them edits.
+    /// Shell commands, the directory they run from, where the host gives them another than the
+    /// session's own, and the files a patch among them edits.
     Shell {
         commands: Vec<Vec<Word>>,
+        from: Option<String>,
         patch: Option<Edit>,
     },
     Edit(Edit),
@@ -233,6 +235,14 @@ impl Work {
         match self {
             Self::Shell { commands, .. } => commands,
             _ => &[],
+        }
+    }
+
+    /// The directory the call's commands run from, in a session that works in `dir`.
+    pub(super) fn runs_from<'a>(&'a self, dir: &'a str) -> &'a str {
+        match self {
+            Self::Shell { from, .. } => from.as_deref().unwrap_or(dir),
+            _ => dir,
         }
     }
 

@@ -139,6 +139,12 @@ impl World {
             .map_or(Value::Null, |bytes| serde_json::from_slice(&bytes).unwrap())
     }
 
+    /// The events the guards of a command are given as those `host`'s `session` still holds, the
+    /// batch being posted first, whatever `session` is.
+    pub fn pending(&self, host: Host, session: &str) -> Value {
+        self.run(&json!({"pending": {"host": host.name(), "session": session}}))
+    }
+
     /// Plays `script` in a process of this test binary, and gives its answers.
     fn run(&self, script: &Value) -> Value {
         let path = self.root.join("script.json");
@@ -187,6 +193,12 @@ fn plays_the_hooks_of_one_host() {
     };
     let path = Path::new(&path);
     let script: Value = serde_json::from_slice(&fs::read(path).unwrap()).unwrap();
+    if let Some(asked) = script["pending"].as_object() {
+        let [host, session] = ["host", "session"].map(|field| asked[field].as_str().unwrap());
+        let held = shipped(&yardlog::Agent::main_in(host, session));
+        fs::write(path, json!(held).to_string()).unwrap();
+        return;
+    }
     let answers = script["write"].as_array().map_or_else(
         || {
             let host = Host::named(script["host"].as_str().unwrap());

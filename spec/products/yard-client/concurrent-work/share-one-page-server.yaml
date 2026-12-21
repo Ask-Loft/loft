@@ -199,7 +199,7 @@ requirements:
       - key: 01a16621-e7bc-7707-b123-216ba39acdc8
         name: "Each event a session's mod posts counts as hearing the session."
       - key: 01a16621-e7bc-7707-b123-216cba11e13a
-        name: "No `loft yard` command but `serve` records a session as heard."
+        name: "Only `loft yard serve` and a leased `loft yard wait --heartbeat` record their caller as heard directly."
       - key: 01a1646f-546d-7042-befd-ea97136fbdab
         name: "When the session that started a protocol 5 page server ends, the other sessions continue without reconnecting."
       - key: 01a286f5-dddc-7592-a3bb-7e15d2127116

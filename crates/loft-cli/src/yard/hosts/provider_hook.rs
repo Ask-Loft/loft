@@ -2,8 +2,8 @@
 //! `--provider` names, answered in that provider's own words, which `--format json` gives as
 //! `hookOutput` in the command's document. What a provider's hook means, and what it is answered,
 //! is the provider's; the command only reads the object and prints the answer. An object that
-//! gives a field twice is refused before a provider sees it: readers of JSON differ on which of
-//! the two counts, so neither may name a caller.
+//! gives a field twice, itself or in any object within it, is refused before a provider sees it:
+//! readers of JSON differ on which of the two counts, so neither may name a caller or a file.
 //!
 //! Every refusal is in fixed words, which hold nothing of the input or of the file that held it.
 //! Every hook that cannot be answered exits 1, an unreadable `--input` included: a client that
@@ -14,7 +14,7 @@ use std::fmt;
 use std::path::{Path, PathBuf};
 
 use clap::{Args, ValueEnum};
-use serde::de::{Deserialize, Deserializer, MapAccess, Visitor};
+use serde::de::{Deserialize, Deserializer, MapAccess, SeqAccess, Visitor};
 use serde_json::{Map, Value, json};
 
 use super::grok_build;
@@ -75,26 +75,40 @@ pub fn run(args: &HookArgs) -> Finished {
     }
 }
 
-/// The one JSON object `source` holds, each of its fields given once.
+/// The one JSON object `source` holds, each of its fields given once at every depth.
 fn object(source: &Path) -> Result<Map<String, Value>, &'static str> {
     const UNREADABLE: &str = "the hook is no JSON object that can be read";
     let text = crate::yard::input::text(source).map_err(|_| UNREADABLE)?;
     let given: Given = serde_json::from_str(&text).map_err(|_| UNREADABLE)?;
-    let mut fields = Map::new();
-    for (name, value) in given.0 {
-        if fields.insert(name, value).is_some() {
-            return Err("the hook gives a field twice");
-        }
+    match given.value {
+        Value::Object(_) if given.twice => Err("the hook gives a field twice"),
+        Value::Object(fields) => Ok(fields),
+        _ => Err(UNREADABLE),
     }
-    Ok(fields)
 }
 
-/// Every field of a JSON object as it was given, in order, each name with its escapes read.
-struct Given(Vec<(String, Value)>);
+/// A JSON value, and whether any object of it gives a field twice, by its name with its escapes
+/// read. The whole text is read either way, so that one that is no JSON is told apart, and to no
+/// greater depth than `serde_json` reads any value.
+struct Given {
+    value: Value,
+    twice: bool,
+}
 
 impl<'de> Deserialize<'de> for Given {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        deserializer.deserialize_map(GivenVisitor)
+        deserializer.deserialize_any(GivenVisitor)
+    }
+}
+
+impl Given {
+    /// `value`, which holds no object.
+    fn plain(value: impl Into<Value>) -> Self {
+        let value = value.into();
+        Self {
+            value,
+            twice: false,
+        }
     }
 }
 
@@ -104,14 +118,56 @@ impl<'de> Visitor<'de> for GivenVisitor {
     type Value = Given;
 
     fn expecting(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        formatter.write_str("a JSON object")
+        formatter.write_str("a JSON value")
+    }
+
+    fn visit_unit<E>(self) -> Result<Given, E> {
+        Ok(Given::plain(Value::Null))
+    }
+
+    fn visit_bool<E>(self, value: bool) -> Result<Given, E> {
+        Ok(Given::plain(value))
+    }
+
+    fn visit_i64<E>(self, value: i64) -> Result<Given, E> {
+        Ok(Given::plain(value))
+    }
+
+    fn visit_u64<E>(self, value: u64) -> Result<Given, E> {
+        Ok(Given::plain(value))
+    }
+
+    fn visit_f64<E>(self, value: f64) -> Result<Given, E> {
+        Ok(Given::plain(value))
+    }
+
+    fn visit_str<E>(self, value: &str) -> Result<Given, E> {
+        Ok(Given::plain(value))
+    }
+
+    fn visit_seq<A: SeqAccess<'de>>(self, mut seq: A) -> Result<Given, A::Error> {
+        let mut twice = false;
+        let mut items = Vec::new();
+        while let Some(item) = seq.next_element::<Given>()? {
+            twice |= item.twice;
+            items.push(item.value);
+        }
+        Ok(Given {
+            value: Value::Array(items),
+            twice,
+        })
     }
 
     fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<Given, A::Error> {
-        let mut fields = Vec::new();
-        while let Some(field) = map.next_entry()? {
-            fields.push(field);
+        let mut twice = false;
+        let mut fields = Map::new();
+        while let Some((name, field)) = map.next_entry::<String, Given>()? {
+            twice |= field.twice;
+            twice |= fields.insert(name, field.value).is_some();
         }
-        Ok(Given(fields))
+        Ok(Given {
+            value: Value::Object(fields),
+            twice,
+        })
     }
 }

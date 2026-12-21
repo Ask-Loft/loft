@@ -1,7 +1,9 @@
 //! What Yard knows of each session: the events its mod posts and their receipts, its token totals
 //! and files, each agent's mode as the events give it, the guards that hold an agent to that mode,
-//! what a tool call consults, and the events the Codex adapter still holds.
+//! what a tool call consults, and the state an adapter keeps of a session, with the events it has
+//! yet to post.
 
+pub mod adapter_state;
 pub mod codex_files;
 pub mod consult;
 pub mod digest;

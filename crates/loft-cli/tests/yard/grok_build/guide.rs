@@ -9,7 +9,7 @@ use std::process::{Command, Output, Stdio};
 
 use serde_json::{Value, json};
 
-use super::{TERMINAL, kept, reply, terminal};
+use super::{TERMINAL, kept, open, reply, stopped, terminal};
 use crate::common::yard::{ASK, Yard, document};
 use crate::common::{stderr, stdout, workspace};
 
@@ -111,6 +111,7 @@ fn two_terminal_ui_sessions_in_one_directory_each_read_as_the_session_their_shel
     let yard = Yard::new();
     let stage = r#"[{"id": "own", "kind": "stage", "title": "Own", "status": "active"}]"#;
     yard.write("first", stage, &["--host", TERMINAL]);
+    stopped(&yard);
     // Both sessions run by now, so neither the directory nor the latest start tells them apart.
     for session in ["first", "second"] {
         assert_eq!(reply(&yard, &terminal(&yard, session)), json!({}));
@@ -143,8 +144,7 @@ fn two_terminal_ui_sessions_in_one_directory_each_read_as_the_session_their_shel
 #[test]
 fn the_guide_s_commands_name_a_session_whose_id_begins_with_a_dash() {
     for session in super::startup::DASHED {
-        let yard = Yard::new();
-        yard.write("s1", ASK, &[]);
+        let yard = open();
         assert_eq!(reply(&yard, &terminal(&yard, session)), json!({}));
         assert!(briefed(&yard, session).contains("Yard Log is open"));
         let mut own = json!({});
@@ -228,6 +228,7 @@ fn each_of_the_guide_s_commands_stops_before_loft_runs_where_the_shell_names_no_
 fn an_agent_whose_shell_names_no_session_reads_as_no_one() {
     let yard = Yard::new();
     yard.write("another", ASK, &["--host", TERMINAL]);
+    stopped(&yard);
     reply(&yard, &terminal(&yard, "another"));
     let before = kept(&yard);
     for absent in [None, Some("")] {

@@ -83,6 +83,7 @@ pub fn work(tool: Option<&str>, input: &Value, dir: &str) -> Work {
         let commands = text("command").map(commands_of).unwrap_or_default();
         return Work::Shell {
             commands,
+            from: None,
             patch: None,
         };
     }

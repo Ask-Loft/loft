@@ -255,17 +255,30 @@ The Codex adapter differs from Claude Code's:
 
 ### Grok Build
 
-`loft yard hook --provider grok-build` answers the session start hooks of Grok Build's two local
-clients. It reads one hook object from standard input, or from the file `--input` names, and
-prints the client's own reply; `--format json` gives the same reply as `hookOutput`. No plugin
-installs the hook yet. Cloud agents aren't supported.
+`loft yard hook --provider grok-build` answers the hooks of Grok Build's two local clients. It reads
+one hook object from standard input, or from the file `--input` names, and prints the client's own
+reply; `--format json` gives the same reply as `hookOutput`. No plugin installs the hook yet: run it
+for the events below and no others, since it answers any other event with `{}`. Cloud agents aren't
+supported.
+
+| | Agents Window | Terminal UI |
+| --- | --- | --- |
+| Session | `sessionStart`, `sessionEnd` | `SessionStart`, `SessionEnd` |
+| Turn | `beforeSubmitPrompt`, `stop` | `UserPromptSubmit`, `Stop`, `StopFailure`, `StopCancelled` |
+| Tool call | `preToolUse`, `postToolUse`, `postToolUseFailure` | `PreToolUse`, `PostToolUse`, `PostToolUseFailure` |
 
 - **Agents Window.** `sessionStart` gives the agent of a new conversation its Yard context, with
   the arguments that name it to `loft yard`: `--host grok-build` and the conversation's id. The
   conversation needs exactly one workspace root. A background agent gets no context, and neither
   does a hook that leaves out `is_background_agent`. Where Loft is used but Yard Log can't be read,
-  the agent is told that Yard is unavailable, with its arguments. Tests cover the documented hook
-  format; delivery in a live Agents Window is unverified.
+  the agent is told that Yard is unavailable, with its arguments. If the hook can't save where the
+  conversation works, the agent is told that Yard's guards are unavailable: nothing later says whose
+  the conversation is, so its calls are neither judged nor recorded. Once `~/.yard/` can be written
+  again, start a new conversation. A conversation that starts again as a background agent's, or
+  without saying whose it is, loses its guards until a start says it's the main agent's. If the hook
+  can't record that, it exits 1, and later calls can still be judged as the main agent's. A damaged
+  state file is repaired as the conversation starts, and the events in it that can still be read are
+  kept. Tests cover the documented hook format; delivery in a live Agents Window is unverified.
 - **Terminal UI.** It ignores what a session start hook prints, so the hook checks the session and
   answers `{}`. The agent reads Yard Log itself, from its shell, as `--host grok-build-tui`. It
   first asks whether the working tree uses Loft:
@@ -289,14 +302,65 @@ installs the hook yet. Cloud agents aren't supported.
   command the agent runs: without its own id an agent has no Yard caller, and must not borrow one
   from another session, the directory or the latest start.
 
-The hook records no activity and judges no tool call. A hook whose session, event or directory is
-invalid, that says two different things or that gives a field twice exits 1 and changes nothing.
-After `loft yard stop`, a Grok Build session leaves the page server stopped; run
-`loft yard start`.
+**Guards.** The guards judge each client's shell commands and edits as they judge any other agent's.
+A refused call is denied with the reason: `permission: deny` in the Agents Window, `decision: deny` in
+the Terminal UI. A breach that `loft.guards` only warns of or records lets the call go on and shows on
+the page; the agent isn't told. Neither client's stop is held open, so the rules on how a turn ends
+don't apply, nor do those of a plan mode, which neither client reports.
 
-The hook sends no heartbeat either, so Yard takes a Grok Build session that has only started for one
-that has stopped. While the agent waits on a question with `loft yard wait`, the question stays its
-own. Between waits, another main agent can take it up.
+A refusal holds only where the client runs the hook and acts on its reply:
+
+- If the hook crashes, runs out of time or exits 1, both clients let the call go on by default. The
+  Terminal UI gives a permission hook 5 seconds by default. Set `failClosed` on the tool call hook to
+  block the call instead.
+- The Agents Window blocks a call whose reply is malformed. That's why the hook always answers its
+  `preToolUse` with `allow` or `deny`. An `allow` skips none of the client's own approvals.
+- The Terminal UI lets a call go on when the reply is broken JSON, such as one cut short; `failClosed`
+  blocks it. It takes a reply that starts with plain text for a success, even with `failClosed` and
+  even if a denial follows the text. If you run the hook from a script of your own, make sure the
+  script prints nothing else to standard output.
+- A guard judges only what the client passes on whole. The Terminal UI cuts long tool inputs short
+  and says so. A shell command cut short, a `git commit` too, isn't judged before it runs, since
+  what's missing could change what it commits. If it then commits `spec/` together with other files,
+  the commit is recorded once made, in the worktree the command ran in. A commit made by a script is
+  treated the same way.
+- Saving or posting activity can fail without lifting a refusal: the hook waits at most two seconds
+  for both. An event it can't save by then is lost, and one it can't post waits for the next hook.
+
+Tests run a real Terminal UI 2.0.25 that keeps a denied command from running. Its timeout, broken
+JSON and plain text were checked by hand with the same version. No test runs a live Agents Window:
+its part follows the hook documentation and the code of version 3.35.11.
+
+**Activity.** The page shows the session's turns and tool calls. Grok Build reports no token usage to
+the hook, and its own question dialogs, plans and to-do lists aren't mirrored. Events that the page
+server hasn't confirmed wait for the session's next hook. One that it can never take is dropped, and
+the next event says how many were. The hook keeps no prompt, answer, tool input or result,
+and opens no transcript.
+
+Only the main agent's hooks count. The Agents Window says whether a conversation is a background
+agent's only as it starts, so a conversation that started before the hook was installed, or before the
+tree used Loft, isn't guarded; start a new one. A subagent's calls are neither recorded nor judged. A
+tool that runs outside the workspace is still the session's activity, and its paths are read from the
+directory it runs in. A Terminal UI session outside a tree that uses Loft isn't recorded, even when
+one of its tools runs in a nested tree that does.
+
+**Tasks.** When a session ends or you interrupt its turn, the active tasks assigned to its main agent
+return to open and stay assigned to it. A turn that finishes or fails leaves them active. In the
+Agents Window an interrupted turn is a `stop` with the status `aborted`; the Terminal UI has an event
+of its own for it, the last in the table above.
+
+A hook whose session, event, directory or tool call is invalid, that says two different things or that
+gives a field twice, in its tool input too, exits 1 and changes nothing.
+
+**Questions and plans.** The agent sends them to the page with `loft yard write --send` and collects the
+answer with `loft yard wait --heartbeat`, run again after each `pending` result. No process keeps
+running for a session between its hooks, so Yard hears of it only when it starts, when a hook posts
+activity and when such a wait ends `pending`. Another main agent can take up a question once its
+session hasn't been heard for 60 seconds and no wait holds it. Without `--heartbeat`, a wait doesn't
+count as a sign of life.
+
+A session start joins the page server or starts one. After `loft yard stop` it leaves the server
+stopped; run `loft yard start`.
 
 Each host's sessions are kept apart, so Claude Code, Codex and both Grok Build clients can share a
 branch without sharing an agent's state, even where two sessions have the same id.

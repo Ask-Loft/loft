@@ -1,24 +1,15 @@
-//! Where the Codex adapter keeps each session's files, and the events they still hold: the
-//! adapter reads and writes the whole state there, and the guards, which replay a session's
-//! modes, read only the events the adapter has yet to post.
+//! Where the Codex adapter keeps each session's state, for the adapter, which reads and writes the
+//! whole of it, and the guards of a command, which read the events it still holds.
 
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
-use loft_ports::lock::{self, Locked};
-use loft_ports::sync::read_if_present;
-use serde::Deserialize;
-use serde::de::DeserializeOwned;
 use serde_json::Value;
 use yardlog_store::home::Home;
 
+use super::adapter_state::held_in;
+
 /// The host the Codex adapter records its agents under.
 pub const HOST: &str = "codex";
-
-/// The file of a session's adapter state, in its directory.
-pub const STATE: &str = "state.json";
-
-/// The lock a session's adapter state is read and written under, in its directory.
-const LOCK: &str = "state.lock";
 
 /// The directory of the Codex session `session`: under `PLUGIN_DATA`, or else `codex/` in the
 /// machine's home.
@@ -38,51 +29,8 @@ pub fn session_dir(session: &str) -> Result<PathBuf, String> {
     Ok(root.join(session))
 }
 
-/// Takes the lock of the session state in `dir`.
-///
-/// # Errors
-///
-/// The lock cannot be taken.
-pub fn lock(dir: &Path) -> Result<Locked, String> {
-    lock::lock(&dir.join(LOCK)).map_err(|error| error.to_string())
-}
-
-/// The session state in `dir`, or as much of it as `T` reads: its default where there is none.
-///
-/// # Errors
-///
-/// The state cannot be read, or does not read as `T`.
-pub fn read<T: DeserializeOwned + Default>(dir: &Path) -> Result<T, String> {
-    read_if_present(&dir.join(STATE))
-        .map_err(|e| e.to_string())?
-        .map_or_else(
-            || Ok(T::default()),
-            |bytes| serde_json::from_slice(&bytes).map_err(|e| e.to_string()),
-        )
-}
-
-/// The events of a session's state that are still to be posted.
-#[derive(Default, Deserialize)]
-#[serde(default)]
-struct Held {
-    in_flight: Vec<Value>,
-    events: Vec<Value>,
-}
-
-/// The events the state of the Codex session `session` still holds, each oldest first: the batch
-/// being posted, which the page server may already keep, and those waiting; none where the state
-/// cannot be read.
+/// The events the state of the Codex session `session` still holds, as [`held_in`] gives them;
+/// none where the state cannot be read.
 pub fn held_of(session: &str) -> (Vec<Value>, Vec<Value>) {
     session_dir(session).map_or_else(|_| (Vec::new(), Vec::new()), |dir| held_in(&dir))
-}
-
-/// The events the session state in `dir` still holds, as [`held_of`] gives them; none where the
-/// state cannot be read.
-pub fn held_in(dir: &Path) -> (Vec<Value>, Vec<Value>) {
-    let locked_read = || -> Result<Held, String> {
-        let _locked = lock(dir)?;
-        read::<Held>(dir)
-    };
-    let held = locked_read().unwrap_or_default();
-    (held.in_flight, held.events)
 }

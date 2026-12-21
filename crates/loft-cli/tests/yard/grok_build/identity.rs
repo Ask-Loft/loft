@@ -3,7 +3,9 @@
 
 use serde_json::{Value, json};
 
-use super::{TERMINAL, WINDOW, context, refused, reply, terminal, untouched, window, with};
+use super::{
+    TERMINAL, WINDOW, context, open, refused, reply, stopped, terminal, untouched, window, with,
+};
 use crate::common::yard::claude;
 use crate::common::yard::{ASK, Yard};
 use crate::yard::codex;
@@ -44,8 +46,7 @@ fn invalid_sessions() -> Vec<Option<Value>> {
 #[test]
 fn the_agents_window_s_session_is_its_session_id_or_its_conversation_id() {
     for absent in [None, Some("session_id"), Some("conversation_id")] {
-        let yard = Yard::new();
-        yard.write("s1", ASK, &[]);
+        let yard = open();
         let mut hook = window(&yard, "a-conversation");
         if let Some(absent) = absent {
             hook = with(hook, &[(absent, None)]);
@@ -76,15 +77,15 @@ fn a_session_id_and_a_conversation_id_that_differ_are_refused_before_a_read() {
 
 #[test]
 fn the_terminal_ui_s_aliases_may_be_absent_and_must_agree_where_they_are_given() {
+    let yard = open();
+    let hook = terminal(&yard, "s2");
+    assert_eq!(reply(&yard, &hook), json!({}));
+    for absent in ["hook_event_name", "session_id"] {
+        let hook = with(hook.clone(), &[(absent, None)]);
+        assert_eq!(reply(&yard, &hook), json!({}));
+    }
     untouched(|yard| {
         let hook = terminal(yard, "s2");
-        assert_eq!(reply(yard, &hook), json!({}));
-        for absent in ["hook_event_name", "session_id"] {
-            assert_eq!(
-                reply(yard, &with(hook.clone(), &[(absent, None)])),
-                json!({})
-            );
-        }
         for (field, value) in [
             ("session_id", json!("another")),
             ("session_id", json!(null)),
@@ -131,8 +132,7 @@ fn the_terminal_ui_s_aliases_may_be_absent_and_must_agree_where_they_are_given()
 
 #[test]
 fn a_host_the_hook_names_does_not_change_the_caller() {
-    let yard = Yard::new();
-    yard.write("s1", ASK, &[]);
+    let yard = open();
     let names = ["host", "provider", "adapter", "agent_host", "client"];
     let fields = names.map(|name| (name, Some(json!("claude-code"))));
     let text = context(&yard, &with(window(&yard, "s2"), &fields));
@@ -149,6 +149,7 @@ fn one_session_id_in_both_clients_claude_code_and_codex_is_four_callers_with_rev
         yard.write("writer", &note.to_string(), &[]);
     };
     yard.write("writer", ASK, &[]);
+    stopped(&yard);
     context(&yard, &window(&yard, "same"));
     note("n1");
     assert_eq!(reply(&yard, &terminal(&yard, "same")), json!({}));

@@ -4,24 +4,34 @@
 //! session its shell names in `GROK_SESSION_ID`. Each client is a host of its own, so that one id
 //! in both is two callers. A cloud agent's hooks are no part of this.
 //!
-//! Only a session start is served. It records no activity and posts no event, and it leaves a
-//! deliberate stop of the page server in effect, which only Claude Code's and Codex's starts lift.
+//! A session's start joins the page server, which leaves a deliberate stop of it in effect: only
+//! Claude Code's and Codex's starts lift one. Its turns and its tool calls are the main agent's
+//! activity, and each call about to run is judged by the guards, whose refusal is answered in
+//! the client's own words. Its active tasks return to open as its session ends or the person
+//! interrupts its turn. A hook of an agent not known to be the main one records nothing and
+//! is never held back. Neither client's stop is held open, and a breach only told of or recorded
+//! is kept and not said.
 
+mod call;
+mod deadline;
+mod fields;
 mod hook;
+mod session;
 #[cfg(test)]
 mod tests;
 
 use serde_json::{Map, Value, json};
 use yardlog::Agent;
 
-use super::translator::{self, Provider, Scene};
-use hook::Client;
+use super::translator::{self, Actor, Provider, Scene};
+use hook::{Client, Event, Hook, Named};
+use session::{Session, State};
 
-/// A client as a provider whose hooks make no event yet.
+/// A client as a provider: its hooks tell of turns and tool calls, and of nothing else.
 const fn provider(host: &'static str) -> Provider {
     Provider {
         host,
-        events: &[],
+        events: &["turn.start", "turn.end", "tool.start", "tool.end"],
         usage: &[],
         native_questions: false,
         native_plans: false,
@@ -32,36 +42,144 @@ const fn provider(host: &'static str) -> Provider {
 static AGENTS_WINDOW: Provider = provider("grok-build");
 static TERMINAL: Provider = provider("grok-build-tui");
 
+/// The events the provider still holds of `agent`'s session, for a command's guards; none where
+/// its host is neither client.
+pub fn pending(agent: &Agent) -> (Vec<Value>, Vec<Value>) {
+    let hosts = [AGENTS_WINDOW.host, TERMINAL.host];
+    if hosts.contains(&agent.host.as_str()) {
+        Session::of(&agent.host, &agent.session).held()
+    } else {
+        (Vec::new(), Vec::new())
+    }
+}
+
 /// The native reply to the hook object `native`: an empty object where the client has nothing to
 /// do with one, or why the hook is refused.
 pub fn answer(native: &Map<String, Value>, port: u16) -> Result<Value, &'static str> {
-    let Some(start) = hook::start(native)? else {
+    let Some(hook) = hook::read(native)? else {
         return Ok(json!({}));
     };
-    let context = match start.client {
-        Client::AgentsWindow => context(&start.scene, port),
-        Client::Terminal => None,
+    let passed = passed(&hook);
+    let session = Session::of(hook.client.provider().host, hook.session);
+    let seen = session.read();
+    let Some(dir) = main_dir(&hook, &seen) else {
+        // A conversation that starts again as another agent's is the main agent's no longer.
+        if hook.event == Event::SessionStart {
+            match hook.client {
+                Client::AgentsWindow if !session.revoke() => {
+                    return Err("the hook cannot record that the conversation is another agent's");
+                }
+                // A subagent names itself in each of its hooks, so that none is taken for the main
+                // agent's by what the session keeps.
+                Client::Terminal if seen.dir().is_some() => drop(session.displace()),
+                _ => {}
+            }
+        }
+        return Ok(passed);
     };
-    Ok(context.map_or_else(|| json!({}), |text| json!({ "additional_context": text })))
+    let scene = Scene::new(hook.client.provider(), hook.session, &dir, Actor::Main)
+        .map_err(|_| "the hook names no valid caller")?;
+    if !scene.uses_loft() {
+        return Ok(passed);
+    }
+    if hook.event == Event::SessionStart {
+        return Ok(started(&hook, &scene, &session, port));
+    }
+    let client = hook.client;
+    let until = session::deadline();
+    let taken = session.record(hook, &scene, seen, until);
+    if taken.as_ref().is_ok_and(|taken| taken.ended) {
+        session::release(&main(&scene), scene.dir(), port);
+    }
+    session.post(until);
+    let refused = taken.map_err(|_| "the clock cannot be read")?.refused;
+    Ok(refused.map_or(passed, |words| refusal(client, &words)))
+}
+
+/// The directory the session's main agent works in, where `hook` is that agent's beyond doubt.
+/// The Agents Window's is by what the conversation's start said, of the same workspace; the
+/// Terminal UI's is where its start or last prompt was given, wherever a tool of it runs: where
+/// neither was heard, a tool tells of the session's workspace alone, never of the tree it runs in.
+fn main_dir(hook: &Hook, seen: &State) -> Option<String> {
+    let place = hook.place.as_ref()?;
+    let calls = matches!(hook.event, Event::ToolStart | Event::ToolEnd);
+    let known = seen.dir();
+    let dir = place.dir.to_str()?;
+    match hook.named {
+        Named::Another => None,
+        // A start says whose the conversation is, or leaves it open.
+        Named::NoOne if hook.event == Event::SessionStart => None,
+        Named::NoOne => known.filter(|known| *known == dir),
+        Named::Main if calls => {
+            let within = |known: &&str| std::path::Path::new(known).starts_with(&place.root);
+            known.filter(within).or(place.root.to_str())
+        }
+        Named::Main => Some(dir),
+    }
+    .map(str::to_owned)
+}
+
+/// The reply that lets go on what `hook` came before. The Agents Window takes an answer without a
+/// permission for a malformed one, and blocks the call.
+fn passed(hook: &Hook) -> Value {
+    match (hook.client, hook.event) {
+        (Client::AgentsWindow, Event::ToolStart) => json!({"permission": "allow"}),
+        (Client::AgentsWindow, Event::Prompt) => json!({"continue": true}),
+        _ => json!({}),
+    }
+}
+
+/// The reply that denies the call a guard refuses in `words`: the Agents Window shows the one
+/// message to the person or its agent by where the call was denied, so both say the same.
+fn refusal(client: Client, words: &str) -> Value {
+    match client {
+        Client::AgentsWindow => {
+            json!({"permission": "deny", "user_message": words, "agent_message": words})
+        }
+        Client::Terminal => json!({"decision": "deny", "reason": words}),
+    }
+}
+
+/// Joins the page server for the main agent that starts in `scene`, posts what an earlier run of
+/// the session left, and gives the client's reply: what the Agents Window's agent is told.
+fn started(hook: &Hook, scene: &Scene, session: &Session, port: u16) -> Value {
+    let agent = main(scene);
+    let guarded = session.place(scene.dir());
+    session::join(&agent, scene.dir(), port);
+    session.post(session::deadline());
+    match hook.client {
+        Client::AgentsWindow => {
+            json!({ "additional_context": context(&agent, scene, guarded, port) })
+        }
+        Client::Terminal => json!({}),
+    }
+}
+
+fn main(scene: &Scene) -> Agent {
+    Agent::main_in(scene.provider.host, scene.session())
 }
 
 /// What the Agents Window's agent is told in place of a briefing that cannot be had. Why it cannot
 /// is left out: an error may quote Yard Log or name a path.
 const UNAVAILABLE: &str = "Yard is unavailable.";
 
-/// The main agent's briefing in `scene`, followed by the arguments that name it to `loft yard`, the
-/// session joined to its option, since an id may begin with a dash as an option does: none where
-/// its working tree does not use Loft. An agent whose briefing cannot be had is given its
-/// arguments all the same, since nothing else tells it who it is.
-fn context(scene: &Scene, port: u16) -> Option<String> {
-    if !scene.uses_loft() {
-        return None;
+/// What the Agents Window's agent is told where nothing could be kept of where it works: only its
+/// conversation's start says that it is the main agent, so its later hooks are no one's.
+const UNGUARDED: &str = "Yard's guards are unavailable in this conversation.";
+
+/// The briefing of `agent`, which starts in `scene`, with a notice where its hooks will not be
+/// `guarded`, followed by the arguments that name it to
+/// `loft yard`, the session joined to its option, since an id may begin with a dash as an option
+/// does. An agent whose briefing cannot be had is given its arguments all the same, since nothing
+/// else tells it who it is.
+fn context(agent: &Agent, scene: &Scene, guarded: bool, port: u16) -> String {
+    let briefing = translator::briefing(agent, scene.dir(), port);
+    let mut text = briefing.unwrap_or_else(|_| UNAVAILABLE.to_owned());
+    if !guarded {
+        text = format!("{text}\n{UNGUARDED}");
     }
-    let agent = Agent::main_in(scene.provider.host, scene.session());
-    let briefing = translator::briefing(&agent, scene.dir(), port);
-    let text = briefing.unwrap_or_else(|_| UNAVAILABLE.to_owned());
-    Some(format!(
+    format!(
         "{text}\nYard caller: --host {} --session={}. Use these arguments for Yard commands.",
         agent.host, agent.session
-    ))
+    )
 }

@@ -1,19 +1,27 @@
 //! `loft yard hook --provider grok-build` through the shipped binary, on the native hook objects
-//! of Grok Build's two local clients: `sessionStart` as the Agents Window sends it, and
-//! `session_start` as the Terminal UI does, its aliases included.
+//! of Grok Build's two local clients: a session's start and end, its turns and its tool calls, as
+//! the Agents Window and the Terminal UI each send them, aliases included.
 
+mod activity;
+mod answers;
 #[cfg(target_os = "macos")]
 mod contract;
+mod delivery;
+mod guards;
 #[cfg(unix)]
 mod guide;
 mod identity;
+mod native;
 mod privacy;
 mod startup;
+mod tools;
 mod wire;
 mod workspace;
 
 use std::collections::BTreeMap;
+use std::fs;
 use std::io::Write as _;
+use std::path::PathBuf;
 use std::process::{Output, Stdio};
 
 use loft_ports::lock;
@@ -114,6 +122,48 @@ fn context(yard: &Yard, hook: &Value) -> String {
     context.unwrap_or_else(|| panic!("{reply}")).to_owned()
 }
 
+/// The branch's Yard Log, open by the stage of session `s1`, in a repository whose person stopped
+/// the page server: a session start would otherwise start one that outlives its test.
+fn open() -> Yard {
+    let yard = Yard::new();
+    yard.write("s1", ASK, &[]);
+    stopped(&yard);
+    yard
+}
+
+fn stopped(yard: &Yard) {
+    let output = yard.run(&["stop"]);
+    assert!(output.status.success(), "{}", stderr(&output));
+}
+
+/// What the adapter keeps of `session` of `host`; null where it keeps nothing.
+fn state(yard: &Yard, host: &str, session: &str) -> Value {
+    fs::read(state_path(yard, host, session))
+        .map_or(Value::Null, |bytes| serde_json::from_slice(&bytes).unwrap())
+}
+
+fn state_path(yard: &Yard, host: &str, session: &str) -> PathBuf {
+    let home = yard.scratch.home().join(".yard");
+    home.join(host).join(session).join("state.json")
+}
+
+/// The events of `session` of `host` that wait for a page server.
+fn queued(yard: &Yard, host: &str, session: &str) -> Vec<Value> {
+    let state = state(yard, host, session);
+    let of = |field: &str| state[field].as_array().cloned().unwrap_or_default();
+    [of("in_flight"), of("events")].concat()
+}
+
+/// The kind of each of `events`, with the call it names, where it names one.
+fn told(events: &[Value]) -> Vec<String> {
+    let told = events.iter().map(|event| {
+        let kind = event["kind"].as_str().unwrap();
+        let call = event["call"].as_str();
+        call.map_or_else(|| kind.to_owned(), |call| format!("{kind} {call}"))
+    });
+    told.collect()
+}
+
 /// Everything Yard keeps: the machine's files and the tree.
 fn kept(yard: &Yard) -> [BTreeMap<String, Vec<u8>>; 2] {
     let machine = yard.scratch.home().join(".yard");
@@ -126,11 +176,10 @@ fn kept(yard: &Yard) -> [BTreeMap<String, Vec<u8>>; 2] {
 }
 
 /// Runs `check` on a repository with Yard Log open and a page server named, where a read of Yard
-/// Log would add the tree to those served and a marked one would record its revision, and
-/// asserts that it did neither, nor anything else.
+/// Log would add the tree to those served, a marked one would record its revision, a session that
+/// joins would be heard and a tool call would be kept, and asserts that nothing of these came to be.
 fn untouched(check: impl FnOnce(&Yard)) {
-    let yard = Yard::new();
-    yard.write("s1", ASK, &[]);
+    let yard = open();
     name_server(&yard, 7500);
     let server = yard.scratch.home().join(".yard/server.lock");
     let held = lock::lock(&server).unwrap();
@@ -149,6 +198,7 @@ fn untouched(check: impl FnOnce(&Yard)) {
             .to_string()
             .contains(&root(&yard))
     );
+    assert!(yard.home_file("sessions.json")["grok-build~control"].is_string());
     drop(held);
 }
 
