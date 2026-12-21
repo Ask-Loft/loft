@@ -17,10 +17,10 @@ use crate::yard::assembly::{SERVED, approve, assembly, moving, planned, sized, s
 /// The Features of the Reading List the answer names: Add a book under the first aim, and Share a
 /// list under the second.
 pub(super) const ADD_A_BOOK: &str = "00000000-0000-4000-8000-00000000001e";
-const SHARE_A_LIST: &str = "00000000-0000-4000-8000-000000000020";
+pub(super) const SHARE_A_LIST: &str = "00000000-0000-4000-8000-000000000020";
 /// The criterion of Add a book that the spec diff changes; [`SERVED`] is the one of Share a list.
 pub(super) const ADDED: &str = "00000000-0000-4000-8000-000000000029";
-const ADD_A_BOOK_FILE: &str = "products/reading-list/shelf/add-a-book.yaml";
+pub(super) const ADD_A_BOOK_FILE: &str = "products/reading-list/shelf/add-a-book.yaml";
 
 /// The intent of two aims, split into Keep a shelf, which meets the first, and Share it, which
 /// meets the second.

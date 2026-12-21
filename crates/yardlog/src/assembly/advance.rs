@@ -5,9 +5,11 @@
 //! itself, or with the answers to issues and the rejections that name an earlier station, all
 //! given while blocks waited on them making one return, ends the cycle as a return and starts one
 //! there; the rejections that name the station it leaves go with that return too. The person's
-//! answers move the Assembly only once no block waits on them. The caller
-//! says what only git knows: the branch's head, and the commits made since the current cycle
-//! started.
+//! answers move the Assembly only once no block waits on them. A sub-assembly's batch that records
+//! a `spec-change` view holding its part of its main's approved spec diff moves it on from Specify
+//! by the person's approval of the main's spec diff. The caller says what only git and the trees
+//! know: the branch's head, the commits made since the current cycle started, and whether such a
+//! view holds the part.
 
 use std::collections::BTreeSet;
 
@@ -18,7 +20,7 @@ use crate::input::{Input, Request};
 use crate::log::{Block, Given, Response, StageFile, YardLog, order};
 use crate::query::{self, spec_view};
 use crate::record::assembly::{Assembly, Cycle, CycleEnd, Deed, Ending, Pin, Return};
-use crate::record::body::{Body, Status, Verdict};
+use crate::record::body::{Body, Status, Verdict, View};
 use crate::record::keys::{BlockKey, CycleKey, ReturnKey};
 use crate::record::line::{Line, SPEC_APPROVED, StationId};
 
@@ -212,8 +214,16 @@ pub(crate) fn name_every_issue(assembly: &mut Assembly, stages: &[StageFile]) {
 }
 
 /// After a batch: a stage of the next station made active, where no gate ends the current
-/// station, moves the Assembly there.
+/// station, moves the Assembly there; and a sub-assembly's `spec-change` view that holds its part
+/// moves it on from Specify (`accept_part`).
 pub(crate) fn after_write(log: &mut YardLog, inputs: &[Input], act: &Act, facts: &Facts) {
+    moved_by_stages(log, inputs, act, facts);
+    accept_part(log, act, facts);
+}
+
+/// A stage of the next station made active by a batch, where no gate ends the current station,
+/// moves the Assembly there.
+fn moved_by_stages(log: &mut YardLog, inputs: &[Input], act: &Act, facts: &Facts) {
     for input in inputs {
         let Request::Stage(stage) = &input.request else {
             continue;
@@ -239,6 +249,59 @@ pub(crate) fn after_write(log: &mut YardLog, inputs: &[Input], act: &Act, facts:
         if next == current + 1 && assembly.line.ending_gate(current).is_none() {
             move_on(assembly, station, Ending::Stage(key.stage()), act, facts);
         }
+    }
+}
+
+/// Passes a sub-assembly's gate spec approved by the person's approval of its main's spec diff
+/// (the Feature "Accept a sub-assembly's part in its main"), where the sub-assembly stands at the
+/// station that gate ends and the batch recorded the `spec-change` view `facts` gives as holding
+/// its part at the tree's state root: ends the cycle as accepted in the main, with `act`, pins
+/// the view by its state root and commit, as a passing spec approved pins the view it followed,
+/// and starts the next cycle at the next station.
+fn accept_part(log: &mut YardLog, act: &Act, facts: &Facts) {
+    let Some(held) = &facts.part else { return };
+    let Some(assembly) = log.assembly().filter(|_| log.is_sub_assembly()) else {
+        return;
+    };
+    let Some(current) = at(assembly) else { return };
+    let Some(gate) =
+        (assembly.line.ending_gate(current)).filter(|gate| gate.as_str() == SPEC_APPROVED)
+    else {
+        return;
+    };
+    let Some(next) = assembly
+        .line
+        .stations
+        .get(current + 1)
+        .map(|at| at.id.clone())
+    else {
+        return;
+    };
+    if super::gates::passed(log, gate) {
+        return;
+    }
+    let Some(view) = log.find(&held.view) else {
+        return;
+    };
+    let Body::Loft(loft) = &view.current().body else {
+        return;
+    };
+    let viewed = (loft.view == View::SpecChange)
+        .then_some(loft.recorded.state_root.as_ref())
+        .flatten();
+    let Some(state_root) = viewed.filter(|root| facts.state_root.as_ref() == Some(*root)) else {
+        return;
+    };
+    let pin = Pin {
+        act: act.clone(),
+        view: view.key,
+        state_root: state_root.clone(),
+        commit: loft.recorded.commit.clone(),
+    };
+    let how = Ending::Accepted(Box::new(held.accepted.clone()));
+    if let Some(assembly) = log.root.assembly.as_deref_mut() {
+        assembly.pins.push(pin);
+        move_on(assembly, next, how, act, facts);
     }
 }
 

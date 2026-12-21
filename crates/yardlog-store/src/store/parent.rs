@@ -2,10 +2,13 @@
 //! parent's branch, where the machine holds one, found in the worktree that is on that branch, or
 //! else under `.yard/<branch>/` of the store's own worktree, where a merge brings it in a
 //! repository that commits `.yard/`. A sub-assembly's main is read whole, and only from the
-//! worktree on its branch.
+//! worktree on its branch: by that branch as the sub-assembly starts, and by its key once the
+//! sub-assembly's root names it.
 
-use yardlog::Format;
+use std::path::Path;
+
 use yardlog::log::Root;
+use yardlog::{Format, YardLogKey};
 
 use super::{Held, YardStore};
 use crate::files::Folder;
@@ -79,6 +82,44 @@ impl YardStore {
             Held::Absent => Ok(None),
             held => Ok(Some((there, held))),
         }
+    }
+
+    /// The Yard Log whose key is `key`, a sub-assembly's main's (the Feature "Accept a
+    /// sub-assembly's part in its main"), whole, as the worktree on its branch holds it: the first
+    /// worktree on a branch other than this store's whose Yard Log of that branch has the key.
+    /// None where no worktree holds it; a worktree whose root does not read is passed over.
+    ///
+    /// # Errors
+    ///
+    /// git fails or cannot be run, or a file of the Yard Log found does not read.
+    pub fn main_by_key(
+        &self,
+        git: &YardGit,
+        key: YardLogKey,
+    ) -> Result<Option<(Place, Held)>, YardStoreError> {
+        let others = (git.worktrees(&self.place.tree)?.into_iter())
+            .filter_map(|worktree| Some((worktree.branch?, worktree.tree)))
+            .filter(|(branch, _)| *branch != self.branch);
+        for (branch, tree) in others {
+            let Some(there) = Self::held_on(git, &tree, &branch) else {
+                continue;
+            };
+            let store = Self::new(there.clone())?;
+            if let Ok(Some(Ok(root))) = store.root_if_any()
+                && root.key == key
+            {
+                return Ok(Some((there, store.read()?)));
+            }
+        }
+        Ok(None)
+    }
+
+    /// The place of the Yard Log of `branch` in the worktree at `tree`, where that worktree holds
+    /// its folder.
+    fn held_on(git: &YardGit, tree: &Path, branch: &str) -> Option<Place> {
+        let folder = Folder::of(tree, branch).ok()?;
+        folder.path().is_dir().then_some(())?;
+        Some(Place::locate(git, tree).ok()?.on(branch))
     }
 
     /// Yard Log's root as this store holds it, as [`Self::read_root`] gives it; a missing folder

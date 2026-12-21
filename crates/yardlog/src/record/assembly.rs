@@ -81,8 +81,10 @@ pub enum Ending {
     Returned(ReturnKey),
     Dropped,
     Merged,
-    /// A sub-assembly's cycle at Order, ended as its start found it accepted in its main: the
-    /// person's approval of the main's intent passed its gate, and nothing was put to them.
+    /// A sub-assembly's cycle at Order or Specify, ended as accepted in its main: the person's
+    /// approval of the main's intent passed its gate intent agreed as its start found it, or of
+    /// the main's spec diff passed its gate spec approved once its view held its part, and
+    /// nothing was put to them.
     Accepted(Box<Accepted>),
 }
 
@@ -100,10 +102,11 @@ impl Ending {
     }
 }
 
-/// The person's approval of a main Assembly's intent, which a sub-assembly's gate intent agreed
-/// passes by (the Feature "Start a sub-assembly"): the main's Yard Log, its block that serves
-/// intent agreed, and the approval that passed it there, with its Act, which names the person,
-/// and where it was given.
+/// The person's approval of a main Assembly's intent or spec diff, which a sub-assembly's gate
+/// intent agreed or spec approved passes by (the Features "Start a sub-assembly" and "Accept a
+/// sub-assembly's part in its main"): the main's Yard Log, its block that serves the gate, and
+/// the approval that passed it there, with its Act, which names the person, and where it was
+/// given.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Accepted {
     pub main: YardLogKey,

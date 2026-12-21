@@ -10,6 +10,7 @@ mod size;
 mod sizing;
 mod specify;
 mod split;
+mod sub_assembly_part;
 pub(super) mod sub_assembly_start;
 mod sub_assembly_tasks;
 

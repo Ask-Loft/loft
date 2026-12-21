@@ -5,7 +5,8 @@
 //! node the spec diff adds that a node of the part references or holds beneath it. A node named
 //! under the aims of two sub-assemblies is in the part of each. The main's own part holds each
 //! node of the spec diff in no sub-assembly's part, and the part of each sub-assembly whose task
-//! the main dropped, but for the nodes the base already holds.
+//! the main dropped, but for the nodes the base already holds. A sub-assembly takes its part,
+//! with the commit its main pinned and the person's approval, from its main (`taken`).
 
 use std::collections::BTreeSet;
 
@@ -14,11 +15,12 @@ use super::gates;
 use crate::log::{Block, Version, YardLog, order};
 use crate::query::spec_view;
 use crate::record::answer::Answer;
+use crate::record::assembly::Accepted;
 use crate::record::body::{Body, TaskState};
 use crate::record::datum::Datum;
 use crate::record::intent::SubPlan;
 use crate::record::keys::{BlockKey, Key};
-use crate::record::line::SPEC_APPROVED;
+use crate::record::line::{GateId, SPEC_APPROVED};
 
 /// One sub-assembly's part of a main Assembly's spec diff.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -171,6 +173,81 @@ pub fn approved<'a>(log: &'a YardLog, settled: &BTreeSet<Key>) -> Option<Parts<'
         &dropped,
         settled,
     ))
+}
+
+/// A sub-assembly's part of its main Assembly's approved spec diff, as the main's Yard Log gives
+/// it (the Feature "Accept a sub-assembly's part in its main"): the part, the commit at which the
+/// main's view of that spec diff was pinned, and the person's approval of it, by which the
+/// sub-assembly's gate spec approved passes once its own view holds the part.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Taken<'a> {
+    pub part: Part<'a>,
+    /// The commit of the pinned view, where it recorded one.
+    pub commit: Option<&'a str>,
+    pub accepted: Accepted,
+}
+
+/// Why a main Assembly's Yard Log gives a sub-assembly no part.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub enum Untaken {
+    #[error("the main Assembly on `{branch}` holds no task that names this sub-assembly")]
+    Untasked { branch: String },
+    #[error(
+        "the person has not approved the main Assembly's spec diff on `{branch}`, or sent the main \
+         back since: the sub-assembly takes its part once they approve it at the main's Specify"
+    )]
+    Unapproved { branch: String },
+    #[error(
+        "the main Assembly's approved spec diff on `{branch}` gives the sub-assembly {number} no \
+         part"
+    )]
+    Unparted { branch: String, number: u32 },
+}
+
+/// The part of the sub-assembly whose Yard Log is `sub` in the approved spec diff of its main
+/// Assembly, whose Yard Log is `main`: the part the main's task for it names by its number.
+///
+/// # Errors
+///
+/// `main` holds no task that names the sub-assembly, the gate spec approved of `main` does not
+/// stand passed, or its spec diff gives the sub-assembly no part.
+pub fn taken<'a>(main: &'a YardLog, sub: &YardLog) -> Result<Taken<'a>, Untaken> {
+    let branch = || main.root.branch.clone();
+    let task = (sub.root.parent.and_then(|parent| parent.task))
+        .and_then(|task| main.block(task))
+        .and_then(|(_, block)| match &block.current().body {
+            Body::Task(task) => task.sub_assembly.as_ref(),
+            _ => None,
+        });
+    let number = task
+        .ok_or_else(|| Untaken::Untasked { branch: branch() })?
+        .number;
+    let gate = GateId::parse(SPEC_APPROVED).expect("a gate's id");
+    let (block, response) =
+        gates::passing(main, &gate).ok_or_else(|| Untaken::Unapproved { branch: branch() })?;
+    let pin = (main
+        .assembly()
+        .into_iter()
+        .flat_map(|assembly| &assembly.pins))
+    .max_by_key(|pin| (pin.act.at, pin.act.revision));
+    let part = (approved(main, &BTreeSet::new()).into_iter())
+        .flat_map(|parts| parts.subs)
+        .find(|part| part.number == number)
+        .ok_or_else(|| Untaken::Unparted {
+            branch: branch(),
+            number,
+        })?;
+    Ok(Taken {
+        part,
+        commit: pin.and_then(|pin| pin.commit.as_deref()),
+        accepted: Accepted {
+            main: main.root.key,
+            block: block.key,
+            approval: response.key,
+            act: response.act.clone(),
+            channel: response.channel,
+        },
+    })
 }
 
 /// Each node of the part of the sub-assembly `number` of the main Assembly whose Yard Log is

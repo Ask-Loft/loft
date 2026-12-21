@@ -1,6 +1,7 @@
 //! An Assembly's spec diff as a read gives it (the Feature "Specify the intent"): the
-//! `spec-change` view the person's approval of spec approved followed, pinned when the gate
-//! passed, or while the gate is not passed the latest such view recorded at Specify; never the
+//! `spec-change` view the person's approval of spec approved followed, or a sub-assembly's view
+//! that held its part, pinned when the gate passed, or while the gate is not passed the latest
+//! such view recorded at Specify, with its comparison with the sub-assembly's part; never the
 //! agent's account of it. With it come its counts of nodes by kind, and its blast radius apart
 //! from what it adds: each node of the base revision it changes or removes, and each decision it
 //! supersedes or retires.
@@ -16,6 +17,7 @@ use yardlog::assembly::gates;
 use yardlog::log::{Block, Version};
 use yardlog::record::assembly::Pin;
 use yardlog::record::body::{Body, Loft, View};
+use yardlog::record::datum::Datum;
 use yardlog::record::line::{GateId, SPEC_APPROVED};
 
 pub use answered::{beyond_the_intent, document_fields};
@@ -59,11 +61,27 @@ pub fn nodes(log: &YardLog) -> Option<Value> {
     Some(json!({ "added": added, "changed": changed, "removed": removed }))
 }
 
+/// The comparison of a sub-assembly's latest `spec-change` view at Specify with its part of its
+/// main's approved spec diff, as the view recorded it (the Feature "Accept a sub-assembly's part
+/// in its main"); none for a view that recorded none.
+pub fn part(log: &YardLog) -> Option<Value> {
+    let (_, version) = latest_at_specify(log)?;
+    let Datum::Map(fields) = &loft(version)?.report else {
+        return None;
+    };
+    let (_, part) = fields.iter().find(|(name, _)| name == "part")?;
+    Some(Value::from(part))
+}
+
 /// The view of the spec diff and its version: the one pinned as spec approved passed, while the
-/// gate stands passed; else the latest at Specify, where a return has the person decide it again;
+/// gate stands passed, by the person's approval or, for a sub-assembly, by their approval of its
+/// main's spec diff; else the latest at Specify, where a return has the person decide it again;
 /// with whether it is pinned.
 fn chosen(log: &YardLog) -> Option<(&Block, &Version, bool)> {
-    let pin = gates::spec_approval(log).and_then(|_| log.assembly()?.pins.last());
+    let gate = GateId::parse(SPEC_APPROVED).ok()?;
+    let pin = (gates::passed(log, &gate))
+        .then(|| log.assembly()?.pins.last())
+        .flatten();
     if let Some(pin) = pin {
         let (block, version) = pinned_view(log, pin)?;
         Some((block, version, true))

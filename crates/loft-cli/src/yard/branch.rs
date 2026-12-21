@@ -138,8 +138,7 @@ impl Branch {
             model,
             head,
             commits,
-            state_root: None,
-            mirrored: false,
+            ..Facts::default()
         })
     }
 

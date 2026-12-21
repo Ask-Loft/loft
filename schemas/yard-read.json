@@ -1624,8 +1624,56 @@
                   "passed"
                 ]
               },
+              "part": {
+                "description": "For a sub-assembly's gate spec approved that has not passed, how its latest `spec-change` view at Specify compared with its part of the main Assembly's approved spec diff, as `loft yard write` gave it",
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "holds"
+                ],
+                "properties": {
+                  "holds": {
+                    "type": "boolean"
+                  },
+                  "differs": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "key",
+                        "kind",
+                        "name",
+                        "how"
+                      ],
+                      "properties": {
+                        "key": {
+                          "type": "string"
+                        },
+                        "kind": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "how": {
+                          "enum": [
+                            "lacking",
+                            "unremoved",
+                            "otherwise",
+                            "outside"
+                          ]
+                        }
+                      }
+                    }
+                  },
+                  "says": {
+                    "type": "string"
+                  }
+                }
+              },
               "passed": {
-                "description": "The approval that passed the gate: the block it decided, its Act, which names the person, and where it was given; for a sub-assembly's gate intent agreed, the person's approval of the main Assembly's intent, with the key of the main's Yard Log, which holds that block",
+                "description": "The approval that passed the gate: the block it decided, its Act, which names the person, and where it was given; for a sub-assembly's gate intent agreed or spec approved, the person's approval of the main Assembly's intent or spec diff, with the key of the main's Yard Log, which holds that block",
                 "type": "object",
                 "additionalProperties": false,
                 "required": [
@@ -1925,7 +1973,7 @@
                 ],
                 "properties": {
                   "how": {
-                    "description": "How the cycle ended; `accepted` ends a sub-assembly's cycle at Order as its start found it accepted in its main, by the person's approval of the main's intent",
+                    "description": "How the cycle ended; `accepted` ends a sub-assembly's cycle at Order as its start found it accepted in its main, by the person's approval of the main's intent, or its cycle at Specify once its view held its part, by their approval of the main's spec diff",
                     "type": "string",
                     "enum": [
                       "gate",
@@ -1940,7 +1988,7 @@
                     "type": "string"
                   },
                   "approval": {
-                    "description": "The key of the approval that passed the gate; for `accepted`, of the person's approval of the main's intent",
+                    "description": "The key of the approval that passed the gate; for `accepted`, of the person's approval of the main's intent or spec diff",
                     "type": "string"
                   },
                   "stage": {
@@ -1954,11 +2002,11 @@
                     "type": "string"
                   },
                   "block": {
-                    "description": "For `accepted`: the key of the main's block that serves intent agreed",
+                    "description": "For `accepted`: the key of the main's block that serves intent agreed or spec approved",
                     "type": "string"
                   },
                   "approved": {
-                    "description": "For `accepted`: the Act of the person's approval of the main's intent, which names the person",
+                    "description": "For `accepted`: the Act of the person's approval of the main's intent or spec diff, which names the person",
                     "$ref": "#/$defs/act"
                   },
                   "channel": {

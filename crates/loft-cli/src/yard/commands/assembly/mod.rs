@@ -8,6 +8,7 @@ pub mod check;
 pub mod hold;
 pub mod labels;
 mod opening;
+pub mod part;
 pub mod pr;
 pub mod run;
 pub mod shipped;

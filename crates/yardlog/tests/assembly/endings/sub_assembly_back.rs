@@ -7,15 +7,14 @@
 use serde_json::json;
 use yardlog::YardLog;
 use yardlog::actor::act::Channel;
-use yardlog::assembly::qa;
-use yardlog::record::body::Verdict;
+use yardlog::assembly::{Facts, HeldPart, parts, qa};
 use yardlog::record::line::{Line, StationId};
 use yardlog::write::back::{Back, Unreturned, back, back_by_yard};
 use yardlog::write::respond::{self, Refused};
 
 use crate::assembly::documents::sub_assembly_start::{main_planned, started_sub};
-use crate::assembly::{NODE, decide, facts, move_to, rejection, send, view};
-use crate::common::{at, handle, main_agent, person};
+use crate::assembly::{facts, gated, move_to, rejection, send, try_write_given, view, work};
+use crate::common::{at, context, handle, main_agent, person};
 
 /// The words every refusal of a sub-assembly's return says.
 const SEND_THE_MAIN: &str = "its intent and its spec diff change in its main Assembly, so it goes \
@@ -37,23 +36,30 @@ fn at_station(log: &YardLog) -> &str {
     log.assembly().unwrap().current().unwrap().station.as_str()
 }
 
-/// A sub-assembly at Specify whose spec diff, which answers its intent's aim and what it keeps,
-/// is sent to the person.
-fn specified() -> YardLog {
-    let mut sub = started_sub(&main_planned());
-    let spec = json!({"id": "spec", "kind": "approval", "stage": "specify", "title": "Spec",
-                      "gate": "spec-approved",
-                      "answers": [{"to": 1, "metBy": [NODE]},
-                                  {"to": 2, "because": "Nothing states the floor."}]});
-    send(&mut sub, &json!([view("view", "specify"), spec]), 30);
+/// A sub-assembly at Build: its view at Specify held its part of its main's approved spec diff,
+/// which passed its gate spec approved by the person's approval of the main's spec diff.
+fn building() -> YardLog {
+    let main = main_planned();
+    let mut sub = started_sub(&main);
+    let held = HeldPart {
+        view: handle("view"),
+        accepted: parts::taken(&main, &sub).unwrap().accepted,
+    };
+    let given = Facts {
+        part: Some(held),
+        ..facts()
+    };
+    let batch = json!([view("view", "specify")]);
+    try_write_given(&mut sub, &batch, &context(&main_agent(), 30), &given).unwrap();
+    move_to(&mut sub, "specify", "build", 32);
     sub
 }
 
-/// [`specified`], its spec diff approved, at Build.
-fn building() -> YardLog {
-    let mut sub = specified();
-    decide(&mut sub, "spec", Verdict::Approved, 31, &facts());
-    move_to(&mut sub, "specify", "build", 32);
+/// [`building`], its plan sent to the person.
+fn planned() -> YardLog {
+    let mut sub = building();
+    let plan = gated("plan", "build", "plan-approved", "Build it.");
+    send(&mut sub, &json!([plan, work("open")]), 33);
     sub
 }
 
@@ -89,14 +95,14 @@ fn a_sub_assembly_sent_back_to_order_or_specify_is_refused_saying_to_send_the_ma
 
 #[test]
 fn a_rejection_that_sends_a_sub_assembly_back_to_order_is_refused_and_records_nothing() {
-    let sub = specified();
+    let sub = planned();
     let mut answered = sub.clone();
     let reply = rejection(
-        sub.find(&handle("spec")).unwrap().key,
+        sub.find(&handle("plan")).unwrap().key,
         Some("order"),
         Some("Rethink it."),
     );
-    let who = person(Channel::Page, 31);
+    let who = person(Channel::Page, 34);
     let refusal = respond::answer_with(&mut answered, &[reply], &who, &facts()).unwrap_err();
     let Refused::Invalid { message, .. } = &refusal else {
         panic!("not refused as invalid: {refusal:?}");

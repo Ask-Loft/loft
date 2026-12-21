@@ -9,7 +9,7 @@ use yardlog::assembly::standing::State;
 use yardlog::record::assembly::{
     Assembly, Commit, Cycle, CycleEnd, Deed, Ending, Pause, PullRequest, Return,
 };
-use yardlog::record::line::{Line, StationGate};
+use yardlog::record::line::{Line, SPEC_APPROVED, StationGate};
 use yardlog::write::ship::PullState;
 use yardlog::{Actor, YardLog, query};
 
@@ -164,8 +164,10 @@ fn line(line: &Line) -> Value {
 }
 
 /// Each gate of the line, in its order, with the station that holds it, where it stands, and
-/// the approval that passed it: for a sub-assembly's gate intent agreed, the person's approval of
-/// the main's intent, with the main's Yard Log.
+/// the approval that passed it: for a sub-assembly's gates intent agreed and spec approved, the
+/// person's approval of the main's intent or spec diff, with the main's Yard Log. A sub-assembly's
+/// gate spec approved that has not passed gives how its latest view at Specify compared with its
+/// part.
 fn gate_states(log: &YardLog, line: &Line) -> Value {
     let given: Vec<Value> = line
         .stations
@@ -191,6 +193,8 @@ fn gate_states(log: &YardLog, line: &Line) -> Value {
                     "main": accepted.main.to_string(),
                 });
                 fields.insert("passed".to_owned(), passed);
+            } else if gate.as_str() == SPEC_APPROVED && log.is_sub_assembly() {
+                put(&mut fields, "part", super::render_spec_diff::part(log));
             }
             Value::Object(fields)
         })

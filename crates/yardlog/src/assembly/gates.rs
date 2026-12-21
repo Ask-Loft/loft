@@ -1,9 +1,9 @@
 //! An Assembly's gates, as a read derives them from its blocks: a gate passes when the person
 //! approves the block that serves it, waits on the person while that block is sent and not yet
 //! decided, and is not reached otherwise. A return to the station a gate ends or opens, or to a
-//! station before it, leaves the gate unpassed until it is approved again. A sub-assembly's gate
-//! intent agreed passes by the person's approval of its main's intent, as its cycle at Order
-//! records it.
+//! station before it, leaves the gate unpassed until it is approved again. A sub-assembly's gates
+//! intent agreed and spec approved pass by the person's approval of its main's intent and spec
+//! diff, as its cycles at Order and Specify record it.
 
 use crate::actor::act::Time;
 use crate::log::{Block, Given, Response, Version, YardLog, order};
@@ -82,9 +82,10 @@ pub fn passing<'a>(log: &'a YardLog, gate: &GateId) -> Option<(&'a Block, &'a Re
         .max_by_key(|(_, response)| order(&response.act, response.key.key()))
 }
 
-/// The person's approval of the main Assembly's intent by which a sub-assembly's `gate` passed
-/// (the Feature "Start a sub-assembly"): the ending of the sub-assembly's cycle at the station
-/// `gate` ends, accepted in the main, where no return has unpassed the gate since.
+/// The person's approval of the main Assembly's intent or spec diff by which a sub-assembly's
+/// `gate` passed (the Features "Start a sub-assembly" and "Accept a sub-assembly's part in its
+/// main"): the ending of the sub-assembly's cycle at the station `gate` ends, accepted in the
+/// main, where no return has unpassed the gate since.
 #[must_use]
 pub fn accepted<'a>(log: &'a YardLog, gate: &GateId) -> Option<&'a Accepted> {
     let assembly = log.assembly()?;
@@ -104,7 +105,8 @@ pub fn accepted<'a>(log: &'a YardLog, gate: &GateId) -> Option<&'a Accepted> {
 }
 
 /// Whether `gate` has passed: by the person's approval of the block that serves it, or, for a
-/// sub-assembly's gate intent agreed, by their approval of its main's intent.
+/// sub-assembly's gate intent agreed or spec approved, by their approval of its main's intent or
+/// spec diff.
 #[must_use]
 pub fn passed(log: &YardLog, gate: &GateId) -> bool {
     passing(log, gate).is_some() || accepted(log, gate).is_some()

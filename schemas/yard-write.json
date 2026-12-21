@@ -59,6 +59,9 @@
         "upgradedFrom": {
           "type": "string"
         },
+        "part": {
+          "$ref": "#/$defs/part"
+        },
         "schema": {
           "const": "loft-yard-write/4"
         },
@@ -154,6 +157,57 @@
     }
   ],
   "$defs": {
+    "part": {
+      "description": "A sub-assembly's `spec-change` view recorded at Specify, compared with its part of the main Assembly's approved spec diff: whether it holds the part and nothing else, which passes the gate spec approved by the person's approval of the main's spec diff; else each node that differs, and what the sub-assembly says of it, or why it was not compared",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "holds"
+      ],
+      "properties": {
+        "holds": {
+          "type": "boolean"
+        },
+        "differs": {
+          "description": "Each node and decision that differs, those of the part first",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "key",
+              "kind",
+              "name",
+              "how"
+            ],
+            "properties": {
+              "key": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "how": {
+                "description": "How it differs: the part adds or changes it and the view lacks it, the part removes it and the view holds it, the view holds it otherwise than the part has it, or it is outside the part and the view changes it",
+                "enum": [
+                  "lacking",
+                  "unremoved",
+                  "otherwise",
+                  "outside"
+                ]
+              }
+            }
+          }
+        },
+        "says": {
+          "description": "Where the view does not hold the part: that the gate stays unpassed and that a change of the part goes through the main's Specify, or why the view was not compared",
+          "type": "string"
+        }
+      }
+    },
     "site": {
       "type": "object",
       "additionalProperties": false,

@@ -69,16 +69,27 @@ pub fn facts() -> Facts {
         commits: Vec::new(),
         state_root: Some(STATE_ROOT.to_owned()),
         mirrored: false,
+        part: None,
     }
 }
 
 pub fn try_write(log: &mut YardLog, batch: &Value, context: &Context) -> Result<Written, Refusal> {
+    try_write_given(log, batch, context, &facts())
+}
+
+/// Writes `batch` as [`try_write`] does, given `facts`.
+pub fn try_write_given(
+    log: &mut YardLog,
+    batch: &Value,
+    context: &Context,
+    facts: &Facts,
+) -> Result<Written, Refusal> {
     let inputs = inputs(batch);
     let reports = inputs
         .iter()
         .map(|input| (input.id.clone(), Ok(recorded())))
         .collect();
-    yardlog::write::write_with(log, &inputs, context, &reports, &facts())
+    yardlog::write::write_with(log, &inputs, context, &reports, facts)
 }
 
 pub fn write(log: &mut YardLog, batch: &Value, context: &Context) -> Written {
