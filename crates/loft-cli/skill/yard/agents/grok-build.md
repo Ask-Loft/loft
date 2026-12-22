@@ -1,8 +1,9 @@
 ## Grok Build adaptation: the Agents Window
 
-Use the `loft` command line for Yard. The `loft-grok-build` plugin's hooks give the conversation its
-briefing, judge its tool calls by Yard's guards and record its turns. They run in local
-conversations only, not in cloud agents.
+Use the `loft` command line for Yard. The hooks that the person set up in `~/.cursor/hooks.json`
+give the conversation its briefing, judge its tool calls by Yard's guards and record its turns. The
+`loft-grok-build` plugin, which holds this skill, brings none itself. They run in local conversations
+only, not in cloud agents.
 
 ### Your caller
 
@@ -13,9 +14,9 @@ revision it states.
 
 Without that line, leave Yard alone: run no `loft yard` command, and never take a session id from
 another conversation, a file, the directory or the latest start. Where the person expected Yard,
-tell them that the plugin gave this conversation no caller, and that they can check its hooks in
-the client's settings and start a new conversation. A conversation that began before the plugin
-was installed stays without one.
+tell them that no hook gave this conversation a caller, and that they can check for Loft's hooks in
+`~/.cursor/hooks.json` and start a new conversation. A conversation that began before the hooks
+were installed stays without one. Leave installing them to the person.
 
 - "Yard is unavailable." above the line means that the briefing failed: read Yard Log with your
   caller, and run `loft yard doctor` where that fails too.

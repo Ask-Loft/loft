@@ -22,7 +22,7 @@ import threading
 import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from plugin import GUIDE, HOOK, TIMEOUT, WORKSPACE, Plugin, files, recorder
+from plugin import GUIDE, HOOK, TIMEOUT, WORKSPACE, Plugin, event_of, files, recorder
 
 HOST = "grok-build-tui"
 SHELLS = ("bash", "shell", "run_terminal_cmd", "run_shell_command")
@@ -300,7 +300,7 @@ def contract(loft, work, home, grok_home, grok, expected):
         process = start(client, env, word, session, directory, turns)
         said = finish(process)
         assert turns == "1" or not process.returncode, (word, said)
-        return session, sorted((command.split(" --host-pid")[0], hook["hookEventName"])
+        return session, sorted((command.split(" --host-pid")[0], event_of(hook))
                                for command, hook, _ in plugin.ran(session))
 
     # With the Claude Code plugin on, the client runs that one's hooks too: hence the guide's line.
@@ -308,6 +308,7 @@ def contract(loft, work, home, grok_home, grok, expected):
     starts = [command for command, event in both if event == "session_start"]
     assert starts == ["yard claude hook", HOOK], both
     plugin.leave_out_claude()
+    plugin.check_desktop_hooks(lambda: alone("desktopfixture", plain)[1])
     plugin.check_folder_trust()
     running = {}
     try:

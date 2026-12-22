@@ -13,6 +13,7 @@ import shutil
 import signal
 import struct
 import subprocess
+import sys
 import termios
 import time
 import tomllib
@@ -28,6 +29,16 @@ def files(root):
     """Each file under `root` with its bytes; a link counts as its target's path."""
     return {str(path.relative_to(root)): os.readlink(path) if path.is_symlink() else path.read_bytes()
             for path in sorted(root.rglob("*")) if path.is_symlink() or path.is_file()}
+
+
+def session_of(hook):
+    """The session `hook` names, in this client's words or in the Agents Window's."""
+    return hook.get("sessionId", hook.get("session_id"))
+
+
+def event_of(hook):
+    """The event `hook` names, in either client's words."""
+    return hook.get("hookEventName", hook.get("hook_event_name"))
 
 
 def recorder(path, loft, records):
@@ -66,11 +77,16 @@ class Plugin:
             json.dumps({"enabledPlugins": {"loft@ask-loft": True}}))
         shutil.copytree(WORKSPACE / "plugins/grok-build/loft",
                         home / ".cursor/plugins/local/loft-grok-build")
+        # Its hooks lie in a file this client knows of too.
+        subprocess.run([sys.executable, WORKSPACE / "plugins/grok-build/user-hooks.py", "install"],
+                       env=dict(env, HOME=str(home)), check=True, capture_output=True,
+                       timeout=TIMEOUT)
         self.others = self.kept()
 
     def kept(self):
         """What belongs to the other two clients; this one keeps a marker of its own in `.cursor`."""
-        return [files(self.home / name) for name in (".claude", ".cursor/plugins")]
+        hooks = {"hooks.json": (self.home / ".cursor/hooks.json").read_bytes()}
+        return [files(self.home / name) for name in (".claude", ".cursor/plugins")] + [hooks]
 
     def grok(self, *args, directory=None, fails=False):
         ran = subprocess.run([*self.client, *args], cwd=directory or self.home, env=self.env,
@@ -116,10 +132,7 @@ class Plugin:
         # A section or a list beside the one there costs the person the whole file.
         for text in (f"{installed}\n[plugins]\n{added}\n",
                      installed.replace("[plugins]\n", f"[plugins]\n{longer}\n{added}\n")):
-            self.config.write_text(text)
-            said = subprocess.run([*self.client, "inspect"], cwd=self.directory, env=self.env,
-                                  capture_output=True, text=True, timeout=TIMEOUT, check=False)
-            assert "cannot be read or parsed" in said.stderr and "duplicate key" in said.stderr, said
+            self.check_unreadable(text)
         # Where there is no list its line is added; one that is there takes one more name.
         for listed, line in (([], added), (held, longer)):
             now = dict(before["plugins"], disabled=[*listed, "loft"])
@@ -127,6 +140,35 @@ class Plugin:
             assert tomllib.loads(text) == dict(before, plugins=now), text
             self.config.write_text(text)
             assert self.loaded() == {NAME}, line
+
+    def check_unreadable(self, text):
+        """That `text` as the client's configuration, with a section or a key twice, costs the person
+        the whole file."""
+        self.config.write_text(text)
+        said = subprocess.run([*self.client, "inspect"], cwd=self.directory, env=self.env,
+                              capture_output=True, text=True, timeout=TIMEOUT, check=False)
+        assert "cannot be read or parsed" in said.stderr and "duplicate key" in said.stderr, said
+
+    def check_desktop_hooks(self, alone):
+        """That this client leaves the Agents Window's hooks alone, unless the person turned on the
+        entries of that file, and again once the guide's two lines leave the file out, as a section
+        of their own or in the one there. `alone` runs a session and gives what its hooks ran."""
+        text = self.config.read_text()
+        [left_out] = re.findall(r"^  (\[compat\.cursor\]\n  hooks = false)$", GUIDE.read_text(),
+                                re.MULTILINE)
+        turned_on = f"{text}\n[features]\ncursor_hook_entries = true\n"
+        once = alone()
+        assert once.count((HOOK, "session_start")) == 1 and (HOOK, "sessionStart") not in once, once
+        self.config.write_text(turned_on)
+        both = alone()
+        assert (HOOK, "sessionStart") in both and set(once) < set(both), both
+        section, line = left_out.split("\n  ")
+        held = f"{turned_on}\n{section}\nskills = true\nhooks = true\n"
+        self.check_unreadable(f"{held}\n{left_out}\n")
+        for text_of in (f"{turned_on}\n{left_out}\n", held.replace("hooks = true", line)):
+            self.config.write_text(text_of)
+            assert alone() == once, text_of
+        self.config.write_text(text)
 
     def turn_off(self):
         self.grok("plugin", "disable", NAME)
@@ -160,18 +202,18 @@ class Plugin:
                 continue
             hook = json.loads((each / "input").read_text())
             said = [(each / name).read_text().strip() for name in ("status", "output", "error")]
-            if session in (None, hook.get("sessionId")):
+            if session in (None, session_of(hook)):
                 kept.append(((each / "command").read_text().strip(), hook, said))
         return kept
 
     def check_folder_trust(self):
         """In a folder not yet trusted an interactive session runs no hook until the person says so."""
         trusted = self.grok_home / "trusted_folders.toml"
-        before = {hook["sessionId"] for _, hook, _ in self.ran()}
+        before = {session_of(hook) for _, hook, _ in self.ran()}
 
         def new():
             return [(command, hook["hookEventName"]) for command, hook, _ in self.ran()
-                    if hook["sessionId"] not in before]
+                    if session_of(hook) not in before]
 
         with Screen([*self.client, "-m", "fixture"], self.env, self.directory) as screen:
             screen.until(lambda: "Do you trust" in screen.text)

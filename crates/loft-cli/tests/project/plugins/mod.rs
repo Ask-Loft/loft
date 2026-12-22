@@ -9,6 +9,8 @@
 mod grok_build;
 mod hooks;
 mod settings;
+#[cfg(unix)]
+mod user_hooks;
 
 use std::fs;
 use std::process::Command;

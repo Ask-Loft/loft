@@ -4,7 +4,6 @@
 
 use std::fs;
 use std::process::{Child, Output, Stdio};
-use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
 
@@ -13,7 +12,8 @@ use super::native::Client;
 use super::{TERMINAL, WINDOW, agent_shell, context, kept, open, readers, reply, shell, window};
 use crate::common::skill::disclosure::{disclosed, names, read, single_spaced};
 use crate::common::skill::markdown::{spans, table};
-use crate::common::yard::{Yard, block, document};
+use crate::common::yard::grok_build::{TERMINAL_PLUGIN, WINDOW_PLUGIN};
+use crate::common::yard::{Yard, block, document, holder, until_leased};
 use crate::common::{stderr, stdout};
 
 const SOURCE: &str = "crates/loft-cli/skill/yard";
@@ -26,8 +26,6 @@ const CLIENTS: [(Client, &str, &str); 2] = [
     (Client::Window, WINDOW_PLUGIN, "grok-build.md"),
     (Client::Terminal, TERMINAL_PLUGIN, "grok-build-tui.md"),
 ];
-const WINDOW_PLUGIN: &str = "plugins/grok-build/loft";
-const TERMINAL_PLUGIN: &str = "plugins/grok-build-tui/loft";
 
 /// The operations a caller runs on Yard Log.
 const OPERATIONS: [&str; 6] = ["read", "write", "wait", "withdraw", "close", "published"];
@@ -373,20 +371,17 @@ fn each_grok_build_yard_skill_checks_the_wait_it_has_in_the_background_before_it
     );
 }
 
-/// Starts `wait`, a wait of session `s2` by a skill's command, and gives it once it holds its
-/// submission, as `again`, the same wait for no time, is refused beside it.
-fn in_the_background(yard: &Yard, wait: &str, again: &str) -> Child {
+/// Starts `wait`, a wait of session `s2` on the submission `key` by a skill's command, and gives it
+/// once it holds the submission and `again`, the same wait for no time, was refused beside it. The
+/// second runs only once the first has the lease: before, it could take the lease itself and have
+/// the first refused.
+fn in_the_background(yard: &Yard, key: &str, wait: &str, again: &str) -> Child {
+    assert!(!holder(yard, key).exists(), "an earlier wait left its mark");
     let line = wait.replace("--session=SESSION", "--session=s2");
     let mut shell = agent_shell(yard, LOFT, &format!("exec {line}"), Some("s2"));
     let mut running = shell.stdout(Stdio::null()).spawn().unwrap();
-    let began = Instant::now();
-    let refused = loop {
-        let second = follow(yard, again, "s2", "");
-        if !second.status.success() {
-            break document("wait", &second);
-        }
-        assert!(began.elapsed() < Duration::from_secs(20), "never held");
-    };
+    until_leased(yard, key);
+    let refused = document("wait", &follow(yard, again, "s2", ""));
     assert_eq!(refused["errors"][0]["kind"], "leased", "{refused}");
     assert!(running.try_wait().unwrap().is_none(), "the first stopped");
     running
@@ -403,13 +398,13 @@ fn a_second_wait_beside_one_in_the_background_is_refused_until_the_first_has_end
         let wait = command(root, "wait").replace("KEY", key);
         let again = wait.replace("--timeout 540", "--timeout 0");
         // Stopped and seen to exit, it lets another go on.
-        let mut first = in_the_background(&yard, &wait, &again);
+        let mut first = in_the_background(&yard, key, &wait, &again);
         first.kill().unwrap();
         first.wait().unwrap();
         let pending = follow(&yard, &again, "s2", "");
         assert_eq!(document("wait", &pending)["outcome"], "pending");
         // One whose result is lost is no longer among those open, and a wait gives it again.
-        let mut first = in_the_background(&yard, &wait, &again);
+        let mut first = in_the_background(&yard, key, &wait, &again);
         said(&yard, root, "withdraw", &[("KEY", key)], "");
         assert!(first.wait().unwrap().success(), "{client:?}");
         let read = said(&yard, root, "read", &[], "");
