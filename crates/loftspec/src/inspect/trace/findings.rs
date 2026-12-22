@@ -9,7 +9,7 @@
 use std::collections::{HashMap, HashSet};
 use std::fmt;
 
-use super::found::{Found, Seeker, TestFiles, Untracked, literals};
+use super::found::{Found, Seeker, TestFiles, Untracked, inside, literals};
 use super::{Evidence, Link, Place, Test, Trace, names, order, places};
 use crate::base::wire::wire_names;
 use crate::base::yaml::Position;
@@ -174,6 +174,18 @@ pub fn reconcile(
         in_scope,
         linked: linked.len(),
         found,
+    }
+}
+
+impl Trace {
+    /// Each path the reconciler asks [`TestFiles`] to read, once, in first-use order.
+    pub fn test_paths(&self) -> impl Iterator<Item = &str> {
+        let mut seen = HashSet::new();
+        self.links
+            .iter()
+            .flat_map(tests)
+            .map(|test| test.file.as_str())
+            .filter(move |&path| seen.insert(path) && inside(path))
     }
 }
 

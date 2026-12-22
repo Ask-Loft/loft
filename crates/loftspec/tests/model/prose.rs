@@ -70,6 +70,64 @@ fn text_that_only_resembles_a_heading_is_not_one() {
     assert_eq!(heading_lines(""), Vec::<usize>::new());
 }
 
+#[test]
+fn a_fence_hides_headings_until_a_valid_closer() {
+    for inside in ["```", "~~~~", "````text", "```` \u{a0}", "    ````"] {
+        let body = format!("   ````md\n{inside}\n# Hidden\n   `````  \n# Visible");
+        assert_eq!(heading_lines(&body), [5], "{inside:?}");
+    }
+}
+
+#[test]
+fn list_fences_of_different_lengths_leave_the_following_heading_visible() {
+    let body = "- ````md\n  a\n  ````\n- ```sh\n  b\n  ```\n\n# Real";
+    assert_eq!(heading_lines(body), [8]);
+}
+
+#[test]
+fn a_list_fence_hides_shell_comments_until_the_block_or_item_ends() {
+    for body in [
+        "- ```sh\r\n  # comment\r\n  ```\r\n# Real\r\n",
+        "- ```sh\n  # comment\n  echo hi\n# Real",
+        // A lone carriage return puts two fence delimiters on one body line.
+        "~~~\nx\n~~~\r- ~~~\n# Real",
+    ] {
+        assert_eq!(heading_lines(body), [4], "{body:?}");
+    }
+}
+
+#[test]
+fn a_quoted_fence_is_not_paragraph_text_for_a_setext_underline() {
+    assert_eq!(heading_lines("> ~~~\n> # comment\n> ~~~\n---\n# Real"), [5]);
+}
+
+#[test]
+fn headings_before_and_between_fenced_blocks_remain_visible() {
+    let body = "# Café\n```\n# Hidden\n```\n# Visible\n~~~\n# Hidden\n~~~";
+    assert_eq!(heading_lines(body), [1, 5]);
+}
+
+#[test]
+fn an_unclosed_tilde_fence_allows_backticks_in_its_info_string() {
+    assert_eq!(
+        heading_lines("~~~~ a `span`\n# Hidden\n~~~\nAlso hidden\n==="),
+        Vec::<usize>::new()
+    );
+}
+
+#[test]
+fn a_backtick_in_the_info_string_leaves_the_line_as_paragraph_text() {
+    assert_eq!(heading_lines("```code```\n---\n# Visible"), [1, 3]);
+}
+
+#[test]
+fn a_setext_underline_after_a_fence_cannot_turn_the_closer_into_a_heading() {
+    assert_eq!(
+        heading_lines("~~~\nHidden\n---\n~~~\n---\nVisible\n==="),
+        [6]
+    );
+}
+
 fn spans(text: &str) -> Vec<(&str, String, bool)> {
     loftspec::base::content::prose::label_spans(text)
         .into_iter()

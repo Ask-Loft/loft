@@ -1,7 +1,10 @@
 //! What the Format reads in prose: the label references a name or body makes (RQ-53,
 //! RQ-102) and the Markdown heading lines in a body (RQ-54, RQ-100).
 
+use std::borrow::Cow;
 use std::ops::Range;
+
+use pulldown_cmark::{CodeBlockKind, Event, Options, Parser, Tag};
 
 use crate::identity::Label;
 use crate::slug::Slug;
@@ -127,28 +130,20 @@ fn label_at(text: &str, start: usize) -> Option<(Label, usize)> {
 }
 
 /// The 1-based numbers of the lines that open a Markdown heading in `body`, outside fenced code
-/// blocks: an ATX heading (up to three spaces, one to six `#`, then a space, a tab or the end of
-/// the line) or the text line of a setext heading (a paragraph line underlined by `=` or `-`).
+/// and HTML blocks. An ATX heading starts with up to three spaces, one to six `#`, then a space,
+/// a tab or the end of the line. A setext heading starts on the line underlined by `=` or `-`.
 #[must_use]
 pub fn heading_lines(body: &str) -> Vec<usize> {
     let mut headings = Vec::new();
-    let mut fence: Option<&str> = None;
+    let masked = masked_lines(body);
     let mut previous_is_text = false;
     for (index, line) in body.lines().enumerate() {
+        if masked.get(index) == Some(&true) {
+            previous_is_text = false;
+            continue;
+        }
         let trimmed = line.trim_start_matches(' ');
         let indent = line.len() - trimmed.len();
-        if let Some(marker) = fence {
-            if indent < 4 && trimmed.starts_with(marker) {
-                fence = None;
-            }
-            previous_is_text = false;
-            continue;
-        }
-        if indent < 4 && (trimmed.starts_with("```") || trimmed.starts_with("~~~")) {
-            fence = Some(&trimmed[..3]);
-            previous_is_text = false;
-            continue;
-        }
         if indent < 4 && is_atx_heading(trimmed) {
             headings.push(index + 1);
             previous_is_text = false;
@@ -162,6 +157,83 @@ pub fn heading_lines(body: &str) -> Vec<usize> {
         previous_is_text = !line.trim().is_empty() && indent < 4;
     }
     headings
+}
+
+/// Heading detection and subset linting read `CommonMark` with GitHub tables, footnotes,
+/// strikethrough and task lists. Leave math and superscript off so that `$` and `^` in
+/// ordinary prose stay text.
+pub(crate) fn body_markdown(body: &str, mut visit: impl FnMut(Event<'_>, Range<usize>)) {
+    let options = Options::ENABLE_TABLES
+        | Options::ENABLE_FOOTNOTES
+        | Options::ENABLE_STRIKETHROUGH
+        | Options::ENABLE_TASKLISTS;
+    let input = parser_input(body);
+    for (event, range) in Parser::new_ext(&input, options).into_offset_iter() {
+        visit(event, range);
+    }
+}
+
+/// The parser matches raw HTML openers case-insensitively but looks for literal
+/// lowercase end tags. Keep all byte offsets intact for both callers.
+fn parser_input(body: &str) -> Cow<'_, str> {
+    let mut input = normalize_fence_tabs(body);
+    for (start, _) in body.match_indices("</") {
+        for tag in ["</pre>", "</style>", "</script>", "</textarea>"] {
+            let range = start..start + tag.len();
+            if let Some(text) = body.get(range.clone())
+                && text != tag
+                && text.eq_ignore_ascii_case(tag)
+            {
+                input.to_mut()[range].make_ascii_lowercase();
+                break;
+            }
+        }
+    }
+    input
+}
+
+/// The parser accepts only spaces after a closing fence. Replace each trailing tab
+/// with one space so the parser's byte offsets still refer to the original body.
+fn normalize_fence_tabs(body: &str) -> Cow<'_, str> {
+    let mut input = Cow::Borrowed(body);
+    if !body.contains('\t') {
+        return input;
+    }
+    let mut offset = 0;
+    for line in body.split_inclusive(['\r', '\n']) {
+        let trimmed = line.trim_end_matches([' ', '\t', '\r', '\n']);
+        if trimmed.ends_with("```") || trimmed.ends_with("~~~") {
+            for (index, _) in line[trimmed.len()..].match_indices('\t') {
+                let at = offset + trimmed.len() + index;
+                input.to_mut().replace_range(at..=at, " ");
+            }
+        }
+        offset += line.len();
+    }
+    input
+}
+
+/// Mark the lines overlapping a fenced code or HTML block, including its delimiters.
+/// Lines beyond the last block need no entries.
+fn masked_lines(body: &str) -> Vec<bool> {
+    let mut mask = Vec::new();
+    if !body.contains("```") && !body.contains("~~~") && !body.contains('<') {
+        return mask;
+    }
+    let mut lines = body.split_inclusive('\n');
+    let mut end = 0;
+    body_markdown(body, |event, range| {
+        let Event::Start(Tag::CodeBlock(CodeBlockKind::Fenced(_)) | Tag::HtmlBlock) = event else {
+            return;
+        };
+        while end < range.end
+            && let Some(line) = lines.next()
+        {
+            end += line.len();
+            mask.push(end > range.start);
+        }
+    });
+    mask
 }
 
 fn is_atx_heading(line: &str) -> bool {

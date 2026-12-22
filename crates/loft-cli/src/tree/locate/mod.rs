@@ -4,6 +4,7 @@
 //! parse. A grammar is chosen by the file's extension; a file of any other extension is not
 //! parsed, and the reconciler then looks for its tests as words.
 
+mod cache;
 mod canonical;
 mod go;
 mod java;
@@ -14,41 +15,10 @@ mod strings;
 #[cfg(test)]
 mod tests;
 
-use std::cell::RefCell;
-use std::collections::HashMap;
+pub use cache::parsed;
 
-use loftspec::inspect::trace::{Lines, LocatedTest, ParseError, ParsedFile, TestFile, TestFiles};
+use loftspec::inspect::trace::{Lines, LocatedTest, ParseError, ParsedFile};
 use tree_sitter::{Language, Node, Parser};
-
-/// The test files `files` reads, each parsed by the test locator once, however often the
-/// reconciler asks: the files do not change during a run.
-pub struct Parsed<F> {
-    files: F,
-    parsed: RefCell<HashMap<String, Option<ParsedFile>>>,
-}
-
-impl<F> Parsed<F> {
-    pub fn new(files: F) -> Self {
-        Self {
-            files,
-            parsed: RefCell::default(),
-        }
-    }
-}
-
-impl<F: TestFiles> TestFiles for Parsed<F> {
-    fn read(&self, path: &str) -> TestFile {
-        self.files.read(path)
-    }
-
-    fn tests(&self, path: &str, text: &str) -> Option<ParsedFile> {
-        self.parsed
-            .borrow_mut()
-            .entry(path.to_owned())
-            .or_insert_with(|| locate(path, text))
-            .clone()
-    }
-}
 
 /// A grammar the test locator parses with.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

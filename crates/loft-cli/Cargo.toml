@@ -54,6 +54,10 @@ tungstenite.workspace = true
 [target.'cfg(unix)'.dependencies]
 socket2.workspace = true
 
+[target.'cfg(target_env = "musl")'.dependencies]
+libmimalloc-sys.workspace = true
+mimalloc.workspace = true
+
 [target.'cfg(windows)'.dependencies]
 winsafe.workspace = true
 

@@ -40,6 +40,19 @@ use loftspec::model::tree::{
 };
 use loftspec::slug::Slug;
 
+/// The first example shows a complete fence, the second just an opener.
+pub const NESTED_FENCES: &str = "````md
+```text
+# Inside the example
+```
+````
+
+````md
+```js
+````
+
+# A real heading";
+
 /// A deterministic version 7 key numbered `n`.
 pub fn key(n: u32) -> Key {
     Key::parse(&format!("00000000-0000-7000-8000-{n:012x}")).unwrap()

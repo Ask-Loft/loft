@@ -215,10 +215,19 @@ fn the_github_release_carries_an_archive_of_each_platform_s_binary() {
     let platforms: Vec<String> = matrix(&builder).into_iter().map(|(p, _)| p).collect();
     assert_eq!(platforms.len(), 6, "{platforms:?}");
     let steps = job(&builder, "build");
+    let built = steps.position(
+        "- run: cargo build --release --locked -p loft-cli --target ${{ matrix.target }}",
+    );
+    let symbols =
+        steps.position(r#"nm --defined-only "target/${{ matrix.target }}/release/loft" | awk '"#);
+    let uploaded = steps.position("name: binary-${{ matrix.platform }}");
+    assert!(built < symbols && symbols < uploaded);
+    assert_eq!(steps[symbols - 2], "if: runner.os == 'Linux'");
+    steps.position(r#"split("malloc calloc realloc free", names)"#);
     for line in [
         "mkdir -p \"binaries/${{ matrix.platform }}\"",
         "cp \"target/${{ matrix.target }}/release/$executable\" \"binaries/${{ matrix.platform }}/\"",
-        "name: binary-${{ matrix.platform }}",
+        "cp NOTICE \"binaries/${{ matrix.platform }}/\"",
         "path: binaries",
     ] {
         steps.position(line);
