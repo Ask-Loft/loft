@@ -148,3 +148,21 @@ requirements:
         name: "A failed connection during a wait leaves the submission open and the agent checks the same submission for an answer after recovery."
       - key: 01a2870a-8e00-701d-89ee-98e6d73bd49a
         name: "The instructions distinguish a working page from available decision notifications and preserve the host's supported waiting method."
+  - key: 01a29fa2-e38d-73e5-96ca-2aefecf6f230
+    statement:
+      form: ubiquitous
+      system: "The GitHub Copilot adaptation of the Yard skill"
+      shall: "teach both local clients how to use Yard within the capabilities of their hooks."
+    criteria:
+      - key: 01a29fa2-e38d-73e5-96ca-2af0be8a22a5
+        name: "The adaptation requires the exact caller from the briefing, forbidding borrowed identities, stage keys as callers and subagents acting as the main agent."
+      - key: 01a29fa2-e38d-73e5-96ca-2af1a96dcec3
+        name: "The adaptation explains how to request Yard, recover from missing startup context and verify the page connection before directing the person to a decision."
+      - key: 01a29fa2-e38d-73e5-96ca-2af29bcba5fe
+        name: "The adaptation covers task ownership and plan submission."
+      - key: 01a29fa3-388c-7615-8ee1-1ebc16153ec7
+        name: "The adaptation teaches explicit waits with a heartbeat on the same submission while pending, without assuming an answer."
+      - key: 01a29fa2-e38d-73e5-96ca-2af396edfb66
+        name: "The adaptation distinguishes Yard decisions from native modes and permissions."
+      - key: 01a29fa3-388c-7615-8ee1-1ebda12c1634
+        name: "The adaptation describes the limits of tool guards and check results."
