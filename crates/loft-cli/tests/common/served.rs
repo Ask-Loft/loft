@@ -3,11 +3,12 @@
 //! machine. The client lives in the tests, not in `loft`, which opens no connection of its own but
 //! through its network client.
 
+use std::cell::RefCell;
 use std::io::{self, BufRead, BufReader, Read, Write};
 use std::net::{IpAddr, Ipv4Addr, SocketAddr, TcpListener, TcpStream, UdpSocket};
 use std::path::PathBuf;
 use std::process::Child;
-use std::sync::{Mutex, mpsc};
+use std::sync::mpsc;
 use std::time::Duration;
 use std::{fs, thread};
 
@@ -19,13 +20,15 @@ use crate::common::{schema, within, workspace};
 pub const LOOPBACK: IpAddr = IpAddr::V4(Ipv4Addr::LOCALHOST);
 
 /// A loopback UDP socket claims the number across test processes while leaving TCP free
-/// for the server. Keep it until process exit, above Yard's ports and below the default
+/// for the server. Keep it until the test thread exits, above Yard's ports and below the default
 /// ephemeral ranges on Linux, macOS and Windows.
 pub fn free_port() -> u16 {
-    static CLAIMS: Mutex<Vec<UdpSocket>> = Mutex::new(Vec::new());
+    thread_local! {
+        static CLAIMS: RefCell<Vec<UdpSocket>> = const { RefCell::new(Vec::new()) };
+    }
     let offset = u16::try_from(getrandom::u32().unwrap() % 10_000).unwrap();
     let (port, claim) = claim_from(20_000 + offset);
-    CLAIMS.lock().unwrap().push(claim);
+    CLAIMS.with_borrow_mut(|claims| claims.push(claim));
     port
 }
 
@@ -35,6 +38,9 @@ fn claim_from(first: u16) -> (u16, UdpSocket) {
         match UdpSocket::bind(address).and_then(|claim| TcpListener::bind(address).map(|_| claim)) {
             Ok(claim) => return (port, claim),
             Err(error) if error.kind() == io::ErrorKind::AddrInUse => {}
+            // Winsock can report WSAEACCES for an exclusively held or excluded port.
+            #[cfg(windows)]
+            Err(error) if error.kind() == io::ErrorKind::PermissionDenied => {}
             Err(error) => panic!("cannot check test port {port}: {error}"),
         }
     }
