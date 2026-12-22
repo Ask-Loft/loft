@@ -218,6 +218,7 @@ fn the_github_release_carries_an_archive_of_each_platform_s_binary() {
     for line in [
         "mkdir -p \"binaries/${{ matrix.platform }}\"",
         "cp \"target/${{ matrix.target }}/release/$executable\" \"binaries/${{ matrix.platform }}/\"",
+        "cp NOTICE \"binaries/${{ matrix.platform }}/\"",
         "name: binary-${{ matrix.platform }}",
         "path: binaries",
     ] {
@@ -231,7 +232,7 @@ fn the_github_release_carries_an_archive_of_each_platform_s_binary() {
         "(cd \"$dir\" && zip -q \"$OLDPWD/release/archives/loft-$version-$platform.zip\" loft.exe)",
         "if [[ $platform == linux-* ]]; then",
         "notice=(NOTICE)",
-        r#"tar -czf "release/archives/loft-$version-$platform.tar.gz" "${notice[@]}" -C "$dir" loft"#,
+        r#"tar -czf "release/archives/loft-$version-$platform.tar.gz" -C "$dir" loft "${notice[@]}""#,
         "name: release",
         "path: release",
     ] {

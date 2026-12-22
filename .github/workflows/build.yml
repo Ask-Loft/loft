@@ -43,7 +43,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           nm --defined-only "target/${{ matrix.target }}/release/loft" | awk '
-            $2 == "T" { address[$3] = $1 }
+            $2 == "T" { address[$3] = "0x" $1 }
             END {
               split("malloc calloc realloc free", names)
               for (i in names) {
@@ -60,6 +60,9 @@ jobs:
           [ "$RUNNER_OS" = Windows ] && executable=loft.exe
           mkdir -p "binaries/${{ matrix.platform }}"
           cp "target/${{ matrix.target }}/release/$executable" "binaries/${{ matrix.platform }}/"
+          if [ "$RUNNER_OS" = Linux ]; then
+            cp NOTICE "binaries/${{ matrix.platform }}/"
+          fi
       - uses: actions/upload-artifact@v7
         with:
           name: binary-${{ matrix.platform }}
