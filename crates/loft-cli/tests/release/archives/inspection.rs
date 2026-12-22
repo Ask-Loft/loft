@@ -76,7 +76,8 @@ fn an_archive_that_does_not_hold_exactly_the_packed_files_is_refused() {
             ("NOTICE", notice.as_str()),
         ];
         let mut added = whole.to_vec();
-        added.push(("extra", "more"));
+        // Empty, so that its name alone gives it away.
+        added.push(("extra", ""));
         let mut changed = whole.to_vec();
         changed[2].1 = "another notice";
         for (files, accepted) in [
@@ -124,6 +125,25 @@ fn a_tar_archive_whose_binary_cannot_be_run_is_refused() {
         report.contains(&archive("linux-x64")) && report.contains("not executable"),
         "{report}"
     );
+}
+
+#[test]
+fn an_archive_that_unpacks_to_one_byte_more_than_the_packed_files_is_refused_for_its_size() {
+    let (license, notice) = (read("LICENSE"), read("NOTICE"));
+    for platform in ["linux-x64", "win32-x64"] {
+        let release = unpacked();
+        let longer = stand_in(platform) + "\n";
+        let files = [
+            (executable(platform), longer.as_str()),
+            ("LICENSE", license.as_str()),
+            ("NOTICE", notice.as_str()),
+        ];
+        release.pack(platform, 0o755, &files);
+        let output = release.inspect(&digests_now(&release.archives));
+        assert_eq!(output.status.code(), Some(1), "{platform}");
+        let report = stderr(&output);
+        assert!(report.contains("unpacks to more"), "{platform}: {report}");
+    }
 }
 
 /// How far the bombs of the tests below unpack: far past the packed files, yet quick to make.

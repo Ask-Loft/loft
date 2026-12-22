@@ -11,13 +11,23 @@
 #   scripts/release-archives.sh inspect <binaries> <archives> <digests>
 #     Fails unless the archives have these digests and each holds exactly the files packed into it,
 #     with a `loft` that can be run. It reads an archive only once its digest matches, and no
-#     further than those files' size: a small archive can unpack to any size.
+#     further than those files' size, or a tar archive's headers beside them: a small archive can
+#     unpack to any size.
 #   scripts/release-archives.sh check <archives> <digests>
 #     Fails unless the directory holds exactly the archives with these digests. It unpacks nothing.
 set -eu
 root=$(cd "$(dirname "$0")/.." && pwd)
 stage=$(mktemp -d)
-trap 'rm -rf "$stage"' EXIT
+# The directory `pack` puts archives in, until it has finished. It was empty, so each archive in it
+# is one of these.
+unfinished=
+finish() {
+  rm -rf "$stage"
+  if [ -n "$unfinished" ]; then
+    rm -f "$unfinished"/loft-*
+  fi
+}
+trap finish EXIT
 platforms="darwin-arm64 darwin-x64 linux-arm64 linux-x64 win32-arm64 win32-x64"
 # macOS's tar would add a file of its own beside each file that has extended attributes.
 export COPYFILE_DISABLE=1
@@ -38,13 +48,23 @@ executable() {
 check() {
   found=$(cd "$1" && shasum -a 256 -- *) || fail "the archives in $1 cannot be read"
   [ "$found" = "$2" ] || fail "the archives in $1 are not the ones packed"
+  # `*` leaves out hidden files.
+  if ls -A "$1" | grep -q '^\.'; then
+    fail "$1 holds a hidden file beside the archives packed"
+  fi
 }
 
-# Everything the archive $1 unpacks to.
-unpacked() {
+# Reads at most $1 bytes, and one more to find that there are more, which fails.
+within() {
+  [ $(($(head -c $(($1 + 1)) | wc -c))) -le "$1" ]
+}
+
+# Fails when the files in the archive $1 hold more than $2 bytes together. A tar archive also holds
+# a header for each file, and padding, so what is read of those is bounded first.
+bounded() {
   case "$1" in
-    *.zip) unzip -p "$1" ;;
-    *) gzip -dc "$1" ;;
+    *.zip) unzip -p "$1" | within "$2" ;;
+    *) gzip -dc "$1" | within $(($2 + 65536)) && tar -xzOf "$1" | within "$2" ;;
   esac
 }
 
@@ -74,10 +94,8 @@ inspect() {
     executable=$(executable "$platform")
     binary="$1/$platform/$executable"
     [ -f "$binary" ] || fail "$name is of no platform with a binary"
-    # A tar archive also holds a header for each file, and padding.
-    limit=$(($(cat "$binary" "$root/LICENSE" "$root/NOTICE" | wc -c) + 65536))
-    read=$(($(unpacked "$archive" | head -c $((limit + 1)) | wc -c)))
-    [ "$read" -le "$limit" ] || fail "$name unpacks to more than the files packed into it"
+    bounded "$archive" $(($(cat "$binary" "$root/LICENSE" "$root/NOTICE" | wc -c))) ||
+      fail "$name unpacks to more than the files packed into it"
     held=$(names "$archive") || fail "$name cannot be read"
     [ "$held" = "$executable
 LICENSE
@@ -131,15 +149,14 @@ pack() {
 }$digest"
   done
   inspect "$1" "$stage/packed" "$digests"
-  # The directory was empty, so each archive in it is one of these.
-  (mv "$stage/packed"/* "$2/" && check "$2" "$digests") || {
-    rm -f "$2/loft-$3"-*
-    fail "the archives cannot be moved to $2"
-  }
+  unfinished=$2
+  mv "$stage/packed"/* "$2/" || fail "the archives cannot be moved to $2"
+  check "$2" "$digests"
   if [ -n "${GITHUB_OUTPUT:-}" ]; then
     printf 'digests<<END\n%s\nEND\n' "$digests" >>"$GITHUB_OUTPUT"
   fi
   echo "$digests"
+  unfinished=
 }
 
 case "${1-} $#" in

@@ -325,9 +325,28 @@ fn packing_that_fails_as_it_hands_the_archives_over_leaves_none() {
 }
 
 #[test]
+fn packing_that_cannot_give_a_workflow_its_digests_leaves_no_archive() {
+    let release = unpacked();
+    let root = workspace();
+    // A directory in place of the file for the step's outputs, so writing to it fails.
+    let output = Command::new(root.join(SCRIPT))
+        .env("GITHUB_OUTPUT", &release.scratch.0)
+        .args(["pack", text(&release.binaries), text(&release.archives)])
+        .arg(VERSION)
+        .output()
+        .unwrap();
+    assert!(!output.status.success());
+    assert_eq!(stdout(&output), "");
+    assert_eq!(fs::read_dir(&release.archives).unwrap().count(), 0);
+}
+
+#[test]
 fn an_archive_missing_added_or_changed_since_it_was_packed_fails_the_check() {
     type Change = fn(&Path);
-    let changes: [(&str, Change); 3] = [
+    let changes: [(&str, Change); 4] = [
+        ("hidden", |dir| {
+            fs::write(dir.join(".extra.zip"), "added").unwrap();
+        }),
         ("missing", |dir| {
             fs::remove_file(dir.join(archive("darwin-x64"))).unwrap();
         }),

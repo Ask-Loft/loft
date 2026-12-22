@@ -19203,6 +19203,9 @@ links:
       - file: "crates/loft-cli/tests/release/workflow.rs"
         name: "the_github_release_carries_an_archive_of_each_platform_s_binary"
         body: 147782cee514be0ecb4462715f417f2e059c0f8bf0c34e633410af2eee915cfb
+      - file: "crates/loft-cli/tests/release/archives/mod.rs"
+        name: "a_missing_binary_stops_the_packing_and_is_named"
+        body: beafbaa526f789496842548f41c690d9af6dfe9768f1fa3da891aa6f50457839
   - node: 01a136db-1a3c-76b9-8641-d0aff368382c
     reviewed: d62dec7d40b86fd176fa6ab0a5226b270caa8651039c24c16973b37c725182df
     unverified: "Checked by hand: the trusted-publishing identities are configured on crates.io and npm, which no test can reach."
@@ -19214,7 +19217,7 @@ links:
         body: 91b4248e297ad5b0f163ea3226f5f76690f8013aded49692834242049af98aca
       - file: "crates/loft-cli/tests/release/archives/inspection.rs"
         name: "an_archive_that_does_not_hold_exactly_the_packed_files_is_refused"
-        body: 7c6d0878b67e0394906a5658933d8d222b9f1f8eb8255036e7b0d80c0853ad01
+        body: ddf56169b30e0dfbf8d25f2cc70816486e2cddff6ca36116848d1b4893ed85ef
       - file: "crates/loft-cli/tests/release/archives/inspection.rs"
         name: "a_tar_archive_whose_binary_cannot_be_run_is_refused"
         body: 7046a94da292c4171e1c9d54ea94d0ce91408c977faac24e1d12cbc8357d7aec
@@ -19223,7 +19226,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/release/npm.rs"
         name: "every_package_holds_the_license_and_the_notices"
-        body: f42615008b8fe2059e6a276a0b844d2591f1cf3e7ffa94f81e5823595edb745b
+        body: 092e69c4902b91c814bfc8e981c6fe45bd5dd61ed6795cb1996c660132fc2c40
   - node: 01a29cc5-97b0-73b7-bd4a-c6eecf3fe8e0
     reviewed: 39d523cf5b515a637f530def5886db492ed81f5f7f37f6d551f819992ab5eb4b
     tests:
@@ -19260,6 +19263,9 @@ links:
       - file: "crates/loft-cli/tests/release/archives/inspection.rs"
         name: "a_zip_archive_that_unpacks_to_too_much_is_refused_without_being_read_to_its_end"
         body: efb6588cb1b269654baa1a66f8240c59fc3ec991163c8d2e5d60c244eb837f75
+      - file: "crates/loft-cli/tests/release/archives/inspection.rs"
+        name: "an_archive_that_unpacks_to_one_byte_more_than_the_packed_files_is_refused_for_its_size"
+        body: 4c1afde24952170db261eebb1b862082347f960f22257aa5b475f2ef810e8422
   - node: 01a29ce1-949c-742c-bf30-8a8ebea32788
     reviewed: 9ac6d175feab984c3cd24f032f1b16c4cf7b61991cd63300c0c5fa7dd5e7883a
     tests:
@@ -19274,7 +19280,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/release/archives/mod.rs"
         name: "an_archive_missing_added_or_changed_since_it_was_packed_fails_the_check"
-        body: e02b60511e3ee341718a1f8beac7ccdf257318f833a4cdc9feaac9bbf7949c30
+        body: d4f858e3fa7d6808d942dabe42e0045753635f03608eb1f5fff98952ea3af1ee
       - file: "crates/loft-cli/tests/release/archives/mod.rs"
         name: "a_check_without_digests_or_archives_fails"
         body: 5b0e6c18be255bd20da5a05079a1dbd63a4b7e3d410dadf268d563166a4cf387

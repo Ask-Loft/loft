@@ -62,19 +62,21 @@ fn every_package_holds_the_license_and_the_notices() {
     let ours = ["LICENSE", "NOTICE"].map(|file| {
         let text = fs::read_to_string(workspace().join(file)).unwrap();
         assert!(!text.is_empty(), "{file}");
-        text
+        (file, text)
     });
     let platforms = PLATFORMS.map(|platform| format!("loft-{platform}"));
     for name in platforms.iter().map(String::as_str).chain(["loft"]) {
-        // The two files alone, one after the other: each package also holds a whole `loft`.
-        let output = Command::new("tar")
-            .arg("-xzOf")
-            .arg(out.join(format!("{name}.tgz")))
-            .args(["package/LICENSE", "package/NOTICE"])
-            .output()
-            .unwrap();
-        assert_eq!(output.status.code(), Some(0), "{name}: {}", stderr(&output));
-        assert_eq!(stdout(&output), ours.concat(), "{name}");
+        // Each file alone: a package also holds a whole `loft`.
+        for (file, text) in &ours {
+            let output = Command::new("tar")
+                .arg("-xzOf")
+                .arg(out.join(format!("{name}.tgz")))
+                .arg(format!("package/{file}"))
+                .output()
+                .unwrap();
+            assert_eq!(output.status.code(), Some(0), "{name}: {}", stderr(&output));
+            assert_eq!(stdout(&output), *text, "{name}: {file}");
+        }
     }
 }
 
