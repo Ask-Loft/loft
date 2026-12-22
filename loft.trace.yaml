@@ -6368,7 +6368,7 @@ links:
         body: 67d1ca07c8d0d413cd721fdd57aa59be62d6a5148ea4f843e269170fcff751a1
       - file: "crates/loftspec/tests/model/prose.rs"
         name: "a_list_fence_hides_shell_comments_until_the_block_or_item_ends"
-        body: d41078eca8d07f926938f086328b6f34123dc9ea5db3cfe70d220952cd05d2f6
+        body: ba055cff06f88809c4c89985a4f250fa1093462258c8b50ac693d3ccc67ab982
       - file: "crates/loftspec/tests/model/prose.rs"
         name: "a_quoted_fence_is_not_paragraph_text_for_a_setext_underline"
         body: 4c08659f0c311805f42554a4a6ec07d31ddbb77a0c5b55b969195b68cba4a120

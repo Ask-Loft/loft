@@ -182,12 +182,11 @@ fn fenced_lines(body: &str) -> Vec<bool> {
         let Event::Start(Tag::CodeBlock(CodeBlockKind::Fenced(_))) = event else {
             continue;
         };
-        for line in lines.by_ref() {
+        while end < range.end
+            && let Some(line) = lines.next()
+        {
             end += line.len();
             mask.push(end > range.start);
-            if end >= range.end {
-                break;
-            }
         }
     }
     mask

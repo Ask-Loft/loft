@@ -89,6 +89,8 @@ fn a_list_fence_hides_shell_comments_until_the_block_or_item_ends() {
     for body in [
         "- ```sh\r\n  # comment\r\n  ```\r\n# Real\r\n",
         "- ```sh\n  # comment\n  echo hi\n# Real",
+        // A lone carriage return puts two fence delimiters on one body line.
+        "~~~\nx\n~~~\r- ~~~\n# Real",
     ] {
         assert_eq!(heading_lines(body), [4], "{body:?}");
     }
