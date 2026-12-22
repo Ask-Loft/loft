@@ -28625,7 +28625,7 @@ links:
         body: b6211414960f868b3aeada4bc3e85af58e4fe7c9035c612b54643775918b34f1
       - file: "crates/loft-cli/tests/yard/grok_build/contract/executor.rs"
         name: "the_real_agents_window_executor_runs_each_user_hook_once_briefs_the_agent_and_refuses_a_mixed_commit"
-        body: 42b51292997d37dc398db8c6c9bbf1bf408dfeb345f7cddbf04867aef50f095a
+        body: 9b56a844b2bc71088e1eb3f9e88f09b786d7195667ee3cccd876998d56ffc427
   - node: 01a297f6-db68-7271-b125-3483da001a5b
     reviewed: 25840152595e1de45af3f758182680a9396314a9241430d65087e0914ba53596
     tests:
@@ -28643,7 +28643,7 @@ links:
         body: 46079d64cda962abb3530cda48581663e2a1c3d0b322d082b85c2944e7a030c0
       - file: "crates/loft-cli/tests/yard/grok_build/contract/executor.rs"
         name: "the_real_agents_window_executor_runs_each_user_hook_once_briefs_the_agent_and_refuses_a_mixed_commit"
-        body: 42b51292997d37dc398db8c6c9bbf1bf408dfeb345f7cddbf04867aef50f095a
+        body: 9b56a844b2bc71088e1eb3f9e88f09b786d7195667ee3cccd876998d56ffc427
       - file: "crates/loft-cli/tests/project/plugins/user_hooks/conflicts.rs"
         name: "an_earlier_copy_of_the_plugin_with_hooks_of_its_own_is_replaced_before_the_hooks_are_installed"
         body: 40427e6a7f520e459bffa006d75d30d4b6d3100a28daa53525b549f17bfbbde8
@@ -28664,22 +28664,22 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/grok_build/contract/executor.rs"
         name: "the_real_agents_window_executor_runs_each_user_hook_once_briefs_the_agent_and_refuses_a_mixed_commit"
-        body: 42b51292997d37dc398db8c6c9bbf1bf408dfeb345f7cddbf04867aef50f095a
+        body: 9b56a844b2bc71088e1eb3f9e88f09b786d7195667ee3cccd876998d56ffc427
       - file: "crates/loft-cli/tests/yard/grok_build/contract/executor.rs"
         name: "the_real_agents_window_executor_briefs_and_guards_a_conversation_whose_prompt_comes_before_its_start"
-        body: efd36f6efd6bd10a4980de0c95a458d9b2d270a1a1dc2f8cd8ec706afdf892fc
+        body: 7606b3f0aff6da72607fc1beacb0bb770bef25d9e7ae544c6da4bf8cabdc7a1b
   - node: 01a29ae5-0c0e-71d5-bc83-dedf7aaef3fd
     reviewed: 8d7b304d93291f01bdd70d476bf605748ce03fb46ad02fb88ddda5e344014e95
     tests:
       - file: "crates/loft-cli/tests/yard/grok_build/contract/executor.rs"
         name: "the_real_agents_window_executor_runs_each_user_hook_once_briefs_the_agent_and_refuses_a_mixed_commit"
-        body: 42b51292997d37dc398db8c6c9bbf1bf408dfeb345f7cddbf04867aef50f095a
+        body: 9b56a844b2bc71088e1eb3f9e88f09b786d7195667ee3cccd876998d56ffc427
       - file: "crates/loft-cli/tests/yard/grok_build/contract/executor.rs"
         name: "the_real_agents_window_executor_lets_the_commit_go_on_without_a_refusal_and_runs_a_second_registration_too"
-        body: 77e7630714083316c98996eabe8a5c000447225569e3b6fea11ab163e3a4e142
+        body: d8f1e8c1964bb9265246d6be49391fb615e93227a421635be986b9ad6eb67814
       - file: "crates/loft-cli/tests/yard/grok_build/contract/executor.rs"
         name: "the_real_agents_window_executor_briefs_and_guards_a_conversation_whose_prompt_comes_before_its_start"
-        body: efd36f6efd6bd10a4980de0c95a458d9b2d270a1a1dc2f8cd8ec706afdf892fc
+        body: 7606b3f0aff6da72607fc1beacb0bb770bef25d9e7ae544c6da4bf8cabdc7a1b
   - node: 01a29ae5-0c0e-71d5-bc83-dee10e76eb80
     reviewed: a06a3627f665c8ddc703faef6d875f623daa584ed26f87f9fcce013e040fdf2f
     tests:
@@ -28700,7 +28700,7 @@ links:
         body: 53bc359c99d98233806470235f5b45fe5e47a8a8b2bd6d1f8513af8b3a23e62c
       - file: "crates/loft-cli/tests/yard/grok_build/contract/executor.rs"
         name: "the_real_agents_window_executor_runs_each_user_hook_once_briefs_the_agent_and_refuses_a_mixed_commit"
-        body: 42b51292997d37dc398db8c6c9bbf1bf408dfeb345f7cddbf04867aef50f095a
+        body: 9b56a844b2bc71088e1eb3f9e88f09b786d7195667ee3cccd876998d56ffc427
       - file: "crates/loft-cli/tests/project/plugins/user_hooks/mod.rs"
         name: "an_install_writes_only_its_own_entries_and_keeps_every_other_byte"
         body: 870e08856a7605de08cdef755f227e13884a730dd8302b93375f25cf703353c7
@@ -28727,7 +28727,7 @@ links:
         body: 9386d1e33738a50507638c32e714477b43479f2dd1b0ab26ad6bd24ed0ac55c5
       - file: "crates/loft-cli/tests/yard/grok_build/contract/executor.rs"
         name: "the_real_agents_window_executor_takes_each_hooks_file_the_tool_takes_and_still_does_after_an_install"
-        body: 8138c19e4ab664f211e2b81280ed7670c3650f393ed06a2d236bcd1eb60c6159
+        body: 2ea58d2f080f6df30443cfd13c52652b8041520e704dea108cff9d9401d3b4cb
   - node: 01a29ae5-0c0e-71d5-bc83-dee4c95ab18c
     reviewed: 36064110f15903150e7701dd4c34d6067bd1f0407338cdabfa6173cef3fa1460
     tests:
@@ -28787,7 +28787,22 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/grok_build/skill.rs"
         name: "the_agents_window_skill_takes_its_caller_from_the_briefing_alone_and_stops_without_one"
-        body: e11e29f5970c478beb8c10fe8b3e2b95f876a9a2ee3afa9d85c49608502cf6cd
+        body: 63e72d3a17142b541a897d0e37ad36431ab667fa26fe328a8bb5ffcab60fefb4
+  - node: 01a29b8d-3c88-76db-81ab-ab3904e8c18e
+    reviewed: 3fdf1fe0365a69158225ac98b6d93b1883c76f2794e964b261f4e6a3c0421699
+    tests:
+      - file: "crates/loft-cli/tests/yard/grok_build/skill.rs"
+        name: "the_agents_window_skill_takes_its_caller_from_the_briefing_alone_and_stops_without_one"
+        body: 63e72d3a17142b541a897d0e37ad36431ab667fa26fe328a8bb5ffcab60fefb4
+  - node: 01a29b8d-ae40-7063-8658-b27e96dd9a9d
+    reviewed: 720b4a3a827e72d7f3ac255ae7701cbfa02a8e0bbfef889e5aa9614f84fd6258
+    tests:
+      - file: "crates/loft-cli/tests/yard/grok_build/skill.rs"
+        name: "the_agents_window_skill_has_the_person_check_the_start_hook_before_a_new_conversation"
+        body: 9c28376b52c1481fe6e6fbf7e9a12c52e3007140312323d7cccdcb3ad856383f
+      - file: "crates/loft-cli/tests/yard/grok_build/guide.rs"
+        name: "the_guide_says_how_to_get_an_agents_window_caller_and_whose_a_failed_hook_is"
+        body: 04fdd3dcaac49fafae01e490f788ef2819472ba2423f8729f41ee31d65cc0b5b
   - node: 01a297f6-db68-7271-b125-348c77ca30db
     reviewed: 8062cb572cbb6f56465b0a1175e44897afd4c5f09f58579c8466e479087dba6b
     tests:
@@ -29219,7 +29234,7 @@ links:
         body: 3997dccc506d527a3bdffae1eee33d2e5b8c78655cd6dd202ee32f4dca7bb826
       - file: "crates/loft-cli/tests/yard/grok_build/answers.rs"
         name: "a_submission_stays_its_client_s_own_for_60_seconds_after_it_was_last_heard"
-        body: 0e92cb150159d2b036b3fb2f0e7aa1e0717ef77560e0a49e6c416024e6e3bd8e
+        body: 4b4e16893d8d33eebd6151cd28c0e716193e1a76677a962035d489a20a2b0bb1
   - node: 01a177f9-8294-77e4-aa6e-7071008b8433
     reviewed: ca4c91517d7a5d709ef1223dfca49020cdd127c2e45794baa052a4db687b848b
     tests:
@@ -29234,7 +29249,7 @@ links:
         body: d0db32d11d7553711c04b88151811eea68c5df405218bddd618fe956ad17f792
       - file: "crates/loft-cli/tests/yard/grok_build/answers.rs"
         name: "a_submission_stays_its_client_s_own_for_60_seconds_after_it_was_last_heard"
-        body: 0e92cb150159d2b036b3fb2f0e7aa1e0717ef77560e0a49e6c416024e6e3bd8e
+        body: 4b4e16893d8d33eebd6151cd28c0e716193e1a76677a962035d489a20a2b0bb1
   - node: 01a177f9-8294-77e4-aa6e-707342f97ff9
     reviewed: 76fef104aebc848d9b71029274e36403294a62842bef6148793935dd4337c80c
     tests:
@@ -31446,7 +31461,7 @@ links:
       - file: "crates/loft-cli/src/yard/hosts/translator/tests/mod.rs"
         name: "each_provider_names_its_own_host_whatever_host_its_hook_names"
         body: 5bce5fc6c4e22839beccda98afa53d8f432854330a71b38ffcba6b874b90cefe
-      - file: "crates/loft-cli/tests/yard/grok_build/identity.rs"
+      - file: "crates/loft-cli/tests/yard/grok_build/callers/identity.rs"
         name: "a_host_the_hook_names_does_not_change_the_caller"
         body: c33688bf38eee5223ee2c49ad8e9a820bc34c42aff24b4b126f219f6d9d03c50
   - node: 01a294cf-2b72-747a-8dce-227d8d810e62
@@ -31800,7 +31815,7 @@ links:
   - node: 01a29670-1e73-77dd-8509-2d67e15837e8
     reviewed: 6ec63db4309f695a1110fea2a6e0a025254172805347da954167914ebf99d715
     tests:
-      - file: "crates/loft-cli/tests/yard/grok_build/identity.rs"
+      - file: "crates/loft-cli/tests/yard/grok_build/callers/identity.rs"
         name: "the_agents_window_s_session_is_its_session_id_or_its_conversation_id"
         body: e72817d2c11b6794d3a938bf9d5af783b90c0c16069cfa0faafbd0b7272a9837
       - file: "crates/loft-cli/src/yard/hosts/grok_build/tests.rs"
@@ -31809,7 +31824,7 @@ links:
   - node: 01a29670-93a7-7183-b0e8-c718048006e9
     reviewed: 54fbc87327ca346afedc74dd6cd2610a62e64ea454f7eeb29fb76e6af79229ec
     tests:
-      - file: "crates/loft-cli/tests/yard/grok_build/identity.rs"
+      - file: "crates/loft-cli/tests/yard/grok_build/callers/identity.rs"
         name: "a_session_id_and_a_conversation_id_that_differ_are_refused_before_a_read"
         body: c097b9f691bbd51b6037948d4c02e25921c93cee8e1f5d868066693939a159b8
       - file: "crates/loft-cli/tests/yard/grok_build/wire.rs"
@@ -31830,13 +31845,13 @@ links:
   - node: 01a29670-93a7-7183-b0e8-c7198b50fa51
     reviewed: 4c3668f2c1a2c72009439c6e0f6f19ce64df0b66e75accca7db81f7ca5afe258
     tests:
-      - file: "crates/loft-cli/tests/yard/grok_build/identity.rs"
+      - file: "crates/loft-cli/tests/yard/grok_build/callers/identity.rs"
         name: "the_terminal_ui_s_aliases_may_be_absent_and_must_agree_where_they_are_given"
         body: c056aa85846aeb116a2adc40bc79e3e8eaedf76dd623b5ca10235c7440c525e2
   - node: 01a29670-1e73-77dd-8509-2d697450dd77
     reviewed: ac4db5093d9b80d657f75b9798ff82cf92b38130d074afe01436272298404f69
     tests:
-      - file: "crates/loft-cli/tests/yard/grok_build/identity.rs"
+      - file: "crates/loft-cli/tests/yard/grok_build/callers/identity.rs"
         name: "a_host_the_hook_names_does_not_change_the_caller"
         body: c33688bf38eee5223ee2c49ad8e9a820bc34c42aff24b4b126f219f6d9d03c50
       - file: "crates/loft-cli/src/yard/hosts/grok_build/tests.rs"
@@ -31848,7 +31863,7 @@ links:
   - node: 01a29670-93a7-7183-b0e8-c71a082382d0
     reviewed: 8bea9663eefc34bc70a206cc675a2e79693da6698b9899512f93398a12141c02
     tests:
-      - file: "crates/loft-cli/tests/yard/grok_build/identity.rs"
+      - file: "crates/loft-cli/tests/yard/grok_build/callers/identity.rs"
         name: "one_session_id_in_both_clients_claude_code_and_codex_is_four_callers_with_revisions_apart"
         body: a6c4e29866b5640d1316bad0922a28d630d7c3b56861a6b8e341aecb9abd143b
       - file: "crates/loft-cli/src/yard/hosts/translator/tests/startup.rs"
@@ -31857,7 +31872,7 @@ links:
   - node: 01a29670-1e73-77dd-8509-2d6a53f012cc
     reviewed: fe173d993eda3a1bfb202365599d023ea5c9695b4f0e07155717cffa9e24bcd2
     tests:
-      - file: "crates/loft-cli/tests/yard/grok_build/identity.rs"
+      - file: "crates/loft-cli/tests/yard/grok_build/callers/identity.rs"
         name: "a_missing_or_invalid_session_id_is_refused_before_anything_changes"
         body: b1fadfec7335cf5db8615cadd26516d80e35a9e2a60a1434c3a3f91a1c04c069
       - file: "crates/loft-cli/src/yard/hosts/translator/tests/startup.rs"
@@ -31866,10 +31881,10 @@ links:
   - node: 01a29670-93a7-7183-b0e8-c71b666cfb7d
     reviewed: e3527b3bcbbfcec8331219362bb3439d0931e9963a59134b56ef60b970e9ef8f
     tests:
-      - file: "crates/loft-cli/tests/yard/grok_build/identity.rs"
+      - file: "crates/loft-cli/tests/yard/grok_build/callers/identity.rs"
         name: "fields_of_both_clients_in_one_hook_are_refused"
-        body: 225c7d06129f0e3d36656011dd59a34eab26928445efb6a331a434cc0bba0f8c
-      - file: "crates/loft-cli/tests/yard/grok_build/identity.rs"
+        body: 8d1c99b8803399a61d5d76ab9418271eaa800d521fb3f933a1c20e308dc62b75
+      - file: "crates/loft-cli/tests/yard/grok_build/callers/identity.rs"
         name: "the_terminal_ui_s_aliases_may_be_absent_and_must_agree_where_they_are_given"
         body: c056aa85846aeb116a2adc40bc79e3e8eaedf76dd623b5ca10235c7440c525e2
       - file: "crates/loft-cli/tests/yard/grok_build/wire.rs"
@@ -31917,7 +31932,7 @@ links:
   - node: 01a29670-1e73-77dd-8509-2d6d1be65710
     reviewed: 5be7a8409b308f1df6ee64d0cdd1bd3be225019fcbf594ec95802336820bb99f
     tests:
-      - file: "crates/loft-cli/tests/yard/grok_build/identity.rs"
+      - file: "crates/loft-cli/tests/yard/grok_build/callers/identity.rs"
         name: "a_background_agent_or_an_uncertain_one_gets_no_context_and_marks_nothing_read"
         body: b676a0bf3953e18f9d939dbc1e04d6839d37449b54308b762df8c8165a92bfec
   - node: 01a29690-7036-715e-b743-6f764162a67f
@@ -31949,7 +31964,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/grok_build/startup.rs"
         name: "the_agents_window_is_briefed_as_a_marked_read_would_brief_its_caller"
-        body: b9f4f2985abfbea7659c8d51c045a996733d64531d0cf36644edbc3d2be41541
+        body: 1029ae586650036d8323ed3eb47fe4f05c19602cfe0d3c53c20892705db0aa38
       - file: "crates/loft-cli/src/yard/hosts/translator/tests/startup.rs"
         name: "each_host_s_start_gives_the_one_briefing_of_its_own_caller_and_marks_it_read"
         body: 520556dd461328b8c6a9cf2324f4afbb218bb60d79ea584d7b76916250bbb4c8
@@ -31967,7 +31982,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/grok_build/startup.rs"
         name: "a_start_whose_directory_cannot_be_kept_tells_the_agents_window_that_guards_are_unavailable"
-        body: 342897a5a02a1054ef0366aab3e29866968593677f4fbc17dceefb0cbbe1d9c4
+        body: 6416f7d18caf077183e843470aee47f61e0aff21e20aa45d314a5bc7a5103c46
       - file: "crates/loft-cli/tests/yard/grok_build/startup.rs"
         name: "a_conversation_that_starts_again_where_its_directory_is_known_is_guarded_though_nothing_saves"
         body: e98027672fd187676c060ccb85707011bb5bc36452afd507565111dd557922c4
@@ -32021,7 +32036,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/grok_build/wire.rs"
         name: "the_provider_reaches_a_tree_and_yard_log_only_through_the_yard_translator"
-        body: 9ef688efa0eb348b89da5d5d36e78f3d5883f6a6d62c57c059b338d126b09fc7
+        body: 4b2abe6652e687e3bc63481bcd1e86b20f8a9b4fa380ae64fe3183034219f7f9
       - file: "crates/loft-cli/tests/yard/grok_build/privacy.rs"
         name: "a_hook_never_opens_the_transcript_it_names_not_even_to_throw_it_away"
         body: 9a290e06e2581b3cb007c99a9b69209d33e2c2edf7e9ab67b41d3c5b4fd7a421
@@ -32031,6 +32046,90 @@ links:
       - file: "crates/loft-cli/tests/yard/grok_build/privacy.rs"
         name: "no_native_or_json_output_and_no_record_holds_the_hook_s_transcript_prompt_tool_or_email"
         body: d1f1c3294e1048120d7fca06c236274a57ecd08df5d94e38997b76f300d3888b
+  - node: 01a29b8d-3c89-7208-b9b6-d7c79063a1a2
+    reviewed: a6076ad7b26b105e3df5dbfed735ff5e5d893bc312c658e23a4ecccf63570837
+    tests:
+      - file: "crates/loft-cli/tests/yard/grok_build/callers/recorded.rs"
+        name: "a_stage_key_a_log_key_and_a_revision_read_before_make_no_caller_of_any_command"
+        body: 17c45edb4e84a829cd74f5caa2b8c4e26512e6c74348346a5c412adade1ee429
+  - node: 01a29b8d-3c89-7208-b9b6-d7c8987adbef
+    reviewed: fba305ae08f76226c59f90e68e222d64c96d66f3b5b5106cfbf254c0b6042371
+    tests:
+      - file: "crates/loft-cli/tests/yard/grok_build/callers/recorded.rs"
+        name: "a_prompt_tool_calls_and_a_stop_with_no_start_make_no_caller_and_no_activity"
+        body: 0e6b1acd78cc3cc13efc1e097b087efe25b96c6efd3a33dca2c729189f2847e3
+      - file: "crates/loft-cli/tests/yard/grok_build/contract/executor.rs"
+        name: "the_real_agents_window_executor_gives_a_conversation_without_a_start_no_caller_and_no_activity"
+        body: db834bf4086bcc5dc7a3c2892bc7fd0af5ecb429b43e0dccd7efe3f3fc235ffe
+  - node: 01a29b8d-3c89-7208-b9b6-d7c9acb4e994
+    reviewed: 14270f1583df147f9ba92258a2a47d77cbe4b9f700a086ea11aba22187cb9db6
+    tests:
+      - file: "crates/loft-cli/tests/yard/grok_build/callers/recorded.rs"
+        name: "an_id_no_session_can_have_selects_no_file_though_its_path_holds_a_recorded_start"
+        body: ef5379c7a2fbfddd8c0a8c7d96da2040441110fdb62bf031deb915d6ebb93582
+      - file: "crates/loft-cli/tests/yard/grok_build/callers/recorded.rs"
+        name: "a_state_that_is_absent_cannot_be_read_or_names_no_directory_makes_no_caller"
+        body: ea75ba6b2fe91c3db9d196cf2158c1e397b58863c2be8c4386a6d89cd707477b
+      - file: "crates/loft-cli/tests/yard/grok_build/callers/lifetime.rs"
+        name: "a_start_in_the_background_or_of_an_agent_no_one_names_ends_the_caller"
+        body: 366cdf596daf07b4a18efcb7c7204afad91fb53cad4eb2ac1232b1738f71f3fb
+      - file: "crates/loft-cli/tests/yard/grok_build/callers/recorded.rs"
+        name: "a_start_is_recorded_in_the_selected_yard_home_alone"
+        body: 4dc37c0eb95531be88323ef23fe9a74df1020e1298df0ee5a6bf39746cedd87f
+  - node: 01a29b8d-3c89-7208-b9b6-d7cad37783d3
+    reviewed: 32db33badf20d60065ab22ca5f7a1e0c9092483b8ffdadb6205d19fd28d3ef83
+    tests:
+      - file: "crates/loft-cli/tests/yard/grok_build/callers/lifetime.rs"
+        name: "a_start_in_the_background_or_of_an_agent_no_one_names_ends_the_caller"
+        body: 366cdf596daf07b4a18efcb7c7204afad91fb53cad4eb2ac1232b1738f71f3fb
+      - file: "crates/loft-cli/tests/yard/grok_build/callers/lifetime.rs"
+        name: "an_end_that_cannot_be_told_from_the_conversation_s_own_ends_its_caller_wherever_it_happens"
+        body: d51d7a80045ad7520018c53895710e899c691b9e2d098b789c1d1261dc3a3daa
+      - file: "crates/loft-cli/tests/yard/grok_build/callers/lifetime.rs"
+        name: "a_turn_s_end_leaves_the_caller_and_the_conversation_s_end_does_not_until_it_starts_again"
+        body: 6b45f03e5d8838213b37af02b9f1c97c10c648a023d321379cde26c89dbefa76
+      - file: "crates/loft-cli/tests/yard/grok_build/callers/lifetime.rs"
+        name: "an_end_told_again_returns_the_task_that_the_first_was_stopped_before_it_could"
+        body: ce5d84206e3cb537e97d0d93ebc5083b5ef3976240b4cf5a8cf305250da99396
+      - file: "crates/loft-cli/tests/yard/grok_build/callers/lifetime.rs"
+        name: "an_end_that_cannot_be_recorded_says_so_and_returns_the_task_all_the_same"
+        body: 269f9d52654408a558228ed246f2797634083585452e8dba3a5e4a0d02553ff5
+  - node: 01a29b8d-ae40-7063-8658-b27ff3f49e6c
+    reviewed: daf477c6053c331fcbf702c9cea3ec922b9edd9abaaeadecd9940cb3e48239a0
+    tests:
+      - file: "crates/loft-cli/tests/yard/grok_build/callers/lifetime.rs"
+        name: "a_turn_s_end_leaves_the_caller_and_the_conversation_s_end_does_not_until_it_starts_again"
+        body: 6b45f03e5d8838213b37af02b9f1c97c10c648a023d321379cde26c89dbefa76
+  - node: 01a29b8d-3c89-7208-b9b6-d7cb12972ef7
+    reviewed: be508726b07d8e7d0bdc2716f5acad680dcf341d272d7ccff9f74515c241549e
+    tests:
+      - file: "crates/loft-cli/tests/yard/grok_build/callers/recorded.rs"
+        name: "a_stage_key_a_log_key_and_a_revision_read_before_make_no_caller_of_any_command"
+        body: 17c45edb4e84a829cd74f5caa2b8c4e26512e6c74348346a5c412adade1ee429
+      - file: "crates/loft-cli/tests/yard/grok_build/callers/recorded.rs"
+        name: "a_person_at_a_terminal_reads_the_refusal_on_standard_error"
+        body: a26a215f4a65647266579c3dcd74034c6f00f167e7db24dd1c274b3d8a47ac93
+  - node: 01a29b8d-3c89-7208-b9b6-d7cc85d0a808
+    reviewed: 3edb66ec2d2f9c008c36ee54be59880343cc17679f4af22a80433bf17ffaeb47
+    tests:
+      - file: "crates/loft-cli/tests/yard/grok_build/callers/recorded.rs"
+        name: "a_stage_key_a_log_key_and_a_revision_read_before_make_no_caller_of_any_command"
+        body: 17c45edb4e84a829cd74f5caa2b8c4e26512e6c74348346a5c412adade1ee429
+      - file: "crates/loft-cli/tests/yard/grok_build/callers/recorded.rs"
+        name: "a_refusal_comes_before_a_page_server_is_started_and_before_the_input_is_read"
+        body: ce56a1863ec8ed4216802f6b322ba626c4f487f2d9fc2799528c75b5d14c26b4
+  - node: 01a29b8d-3c89-7208-b9b6-d7cda34292a5
+    reviewed: f9efddb1613efd678a2984fd180333d78355d60d3379e8e9a76c9e5986b1135e
+    tests:
+      - file: "crates/loft-cli/tests/yard/grok_build/callers/recorded.rs"
+        name: "a_started_caller_s_commands_run_in_its_own_tree_and_in_another_worktree"
+        body: f18eb5c316006004ca56123444abc570b9023fff158f6b7aca1c4811d78ee9ed
+  - node: 01a29b8d-3c89-7208-b9b6-d7cec11ec1bc
+    reviewed: 08cba470e2a55b18bc746a68b13265165e952c07371727f1cfe6e99ac77945d4
+    tests:
+      - file: "crates/loft-cli/tests/yard/grok_build/callers/recorded.rs"
+        name: "other_hosts_and_commands_that_name_no_caller_need_no_recorded_start"
+        body: 9acf69869c4218afc08795ac7712e6f3676f6a3b784b57b7e54ae87218e7c553
   - node: 01a2975c-ccae-7180-a631-42c9f8df1f21
     reviewed: b9933c217c277d601e709273e1b043d3e3aaf2d66f0191d2321ec162837d23b7
     tests:
@@ -32075,13 +32174,13 @@ links:
         body: d8971e931e73637db038bffd33ad835a68de3f5adb9587b8f5b9b33da62ad540
       - file: "crates/loft-cli/tests/yard/grok_build/guards.rs"
         name: "a_tool_that_works_outside_the_workspace_is_not_judged_as_the_session_s_own_files"
-        body: d597a49b7d6286ce31418ea595acec3f4f59434f1ebeccac39e38015454aecad
+        body: 08854d7260f4a0d9711116b0a12c6d7306121e9c03722072b1a6e35cc70330ff
       - file: "crates/loft-cli/tests/yard/grok_build/guards.rs"
         name: "a_mixed_commit_no_guard_could_read_is_recorded_in_the_worktree_the_call_ran_in"
-        body: 7fab525fe4f916c3008bda4ed50ef949b0418a3a90761a07ee6ea64358b8c93f
+        body: 666a1cc9719b14fe3e5261d4aeeb493280d0bbb28a68bbd75891481ade6205a1
       - file: "crates/loft-cli/tests/yard/grok_build/guards.rs"
         name: "a_call_that_runs_outside_the_session_s_tree_is_not_watched_for_a_commit_there"
-        body: b2016d787b70d531b93c8a379da3b69a13ea8402439cab341ab50ce1f2318ddd
+        body: b43b198bbb6bbf3f3953e4ca9dde1278a044da8da80ae779ca68349c78dfd86c
       - file: "crates/loft-cli/src/yard/session/consult/tests.rs"
         name: "a_path_from_a_windows_drive_or_share_is_absolute_and_moves_within_it"
         body: 34bf5a3a064884d6d4711c877c4f0eaf1aaba19f766cd804e944800906c180a6
@@ -32105,25 +32204,25 @@ links:
         body: 2ec8ef406a4b247752756b3d31eb8be5092800d591add2d3666ae2a61937d492
       - file: "crates/loft-cli/tests/yard/grok_build/guards.rs"
         name: "a_call_whose_input_is_cut_is_judged_by_what_it_holds_whole_and_by_nothing_made_up"
-        body: 01172161c904c5c4f906e4fd0a9b1f322a738d1b2e812afa9c9acbf63b21776d
+        body: 27a0ebca08d2e79bb759ae4b1799a7ca0f77441afafbb7f2526d1b71d4a6811c
       - file: "crates/loft-cli/tests/yard/grok_build/guards.rs"
         name: "a_mixed_commit_no_guard_could_read_is_recorded_in_the_worktree_the_call_ran_in"
-        body: 7fab525fe4f916c3008bda4ed50ef949b0418a3a90761a07ee6ea64358b8c93f
+        body: 666a1cc9719b14fe3e5261d4aeeb493280d0bbb28a68bbd75891481ade6205a1
   - node: 01a2978f-4f0a-7631-85b9-38ff7140543d
     reviewed: b7b31c6805ebec7b3a0fb865f3d1665354d50cdd24b844ac3f753d772f524941
     tests:
       - file: "crates/loft-cli/tests/yard/grok_build/guards.rs"
         name: "a_mixed_commit_no_guard_could_read_is_recorded_in_the_worktree_the_call_ran_in"
-        body: 7fab525fe4f916c3008bda4ed50ef949b0418a3a90761a07ee6ea64358b8c93f
+        body: 666a1cc9719b14fe3e5261d4aeeb493280d0bbb28a68bbd75891481ade6205a1
       - file: "crates/loft-cli/tests/yard/grok_build/guards.rs"
         name: "a_call_that_runs_outside_the_session_s_tree_is_not_watched_for_a_commit_there"
-        body: b2016d787b70d531b93c8a379da3b69a13ea8402439cab341ab50ce1f2318ddd
+        body: b43b198bbb6bbf3f3953e4ca9dde1278a044da8da80ae779ca68349c78dfd86c
   - node: 01a2975c-ccae-7180-a631-42cd1592e1f8
     reviewed: cf41224ee8feeaa6f7eac33db8f9de1254f2ec0794b1d0f1d2ece11ebfb16b3b
     tests:
       - file: "crates/loft-cli/tests/yard/grok_build/guards.rs"
         name: "a_call_that_names_no_id_is_held_to_the_guards_all_the_same"
-        body: 5aa96912459515ae54ff15c2ac2fad9d7a1f524132d252b995a5150a2c477cfe
+        body: 651ebbb8fbe329c34e4d3a4099e83758103eb255b96690329650189e7ee887fc
   - node: 01a2975c-ccae-7180-a631-42cef5ff8c13
     reviewed: 7465fc633b3a9ea9a89598b77ab24bf6ce2fe0c2134ea727270cc81974898148
     tests:
@@ -32132,13 +32231,13 @@ links:
         body: b4118f333c132d95327d06b73eb1b9e646f7564b1416b93bd9ae990d58c36a7d
       - file: "crates/loft-cli/tests/yard/grok_build/guards.rs"
         name: "a_tool_that_works_outside_the_workspace_is_not_judged_as_the_session_s_own_files"
-        body: d597a49b7d6286ce31418ea595acec3f4f59434f1ebeccac39e38015454aecad
+        body: 08854d7260f4a0d9711116b0a12c6d7306121e9c03722072b1a6e35cc70330ff
   - node: 01a2975c-ccae-7180-a631-42cf4ff871b0
     reviewed: d26091e3f6ceff08284f9e6437842303215c0ba03feed43f94f5522fb07234a5
     tests:
       - file: "crates/loft-cli/tests/yard/grok_build/guards.rs"
         name: "a_refused_call_is_denied_in_the_client_s_own_words_with_the_reason"
-        body: 59d3ca31c2ff760ce241debf9ebd9553ca2b7c93e540eecbd76c8a42f0201ded
+        body: 2ba12f06f4f399665b28c06709d0a9110c8dc094d8ccef21ba7758fa6ae302e3
       - file: "crates/loft-cli/tests/yard/grok_build/wire.rs"
         name: "the_schema_holds_each_client_s_own_replies_alone_and_no_error_that_carries_a_reply"
         body: 64df7971dfa660b8c4218d570b5630abf26b23d85c2281aea206c11ba5bd5b73
@@ -32147,7 +32246,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/grok_build/guards.rs"
         name: "a_refused_call_is_denied_in_the_client_s_own_words_with_the_reason"
-        body: 59d3ca31c2ff760ce241debf9ebd9553ca2b7c93e540eecbd76c8a42f0201ded
+        body: 2ba12f06f4f399665b28c06709d0a9110c8dc094d8ccef21ba7758fa6ae302e3
       - file: "crates/loft-cli/tests/yard/grok_build/wire.rs"
         name: "the_schema_holds_each_client_s_own_replies_alone_and_no_error_that_carries_a_reply"
         body: 64df7971dfa660b8c4218d570b5630abf26b23d85c2281aea206c11ba5bd5b73
@@ -32159,19 +32258,19 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/grok_build/guards.rs"
         name: "a_breach_the_level_lets_through_is_allowed_and_its_rule_kept"
-        body: cc4bd7494cc0d6beea57f7d49bff6d9a7b73989682dcb743dde842e98916bd1a
+        body: 20be27ab00fc7cada6af837eaa23fed46bc0bf1fa2789bd9f0151bfd11c10daf
   - node: 01a2975c-ccae-7180-a631-42d2d76e0dd9
     reviewed: e029500b0d40f1c5dba55de7b069c848dad6c5c6fe8cfca1a7e40858752ab73b
     tests:
       - file: "crates/loft-cli/tests/yard/grok_build/guards.rs"
         name: "a_refusal_stands_where_the_session_s_state_cannot_be_saved"
-        body: ccf2e5d54c8b7efca5224357ae22a8f91e11a1438b9a0e3777dff6969b1f9eae
+        body: 40636987117338550d26149a801103e837e2b8e94f6c1c7f87bc100edb6729dc
       - file: "crates/loft-cli/tests/yard/grok_build/guards.rs"
         name: "a_terminal_ui_refusal_stands_where_nothing_of_the_session_can_be_kept_or_read"
-        body: a6906f8e27ec2b6d8e89e9790cf53f1ca1effb8e255860f8e087480869500a98
+        body: 719415ef532619489e76e2aaabaaa3d5f1a745c5a17f383210e1d2271b259430
       - file: "crates/loft-cli/tests/yard/grok_build/guards.rs"
         name: "a_page_server_that_never_answers_holds_back_no_refusal_for_long"
-        body: 92f4eb323934c22e8f0c413d1b549b14923a7955495aeec14236ea604f45fbd8
+        body: 156c03dce56e6b831ea9fd452770818b8718a4dbefaa93365737c7e114128880
       - file: "crates/loft-cli/src/yard/hosts/grok_build/session/tests.rs"
         name: "a_post_ends_by_its_one_deadline_whichever_lock_another_hook_holds"
         body: a37659787726e6db9255ddf94d475ddd6094aff209d4187a236ae204c6d966f8
@@ -32186,10 +32285,10 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/grok_build/guards.rs"
         name: "a_refused_call_is_denied_in_the_client_s_own_words_with_the_reason"
-        body: 59d3ca31c2ff760ce241debf9ebd9553ca2b7c93e540eecbd76c8a42f0201ded
+        body: 2ba12f06f4f399665b28c06709d0a9110c8dc094d8ccef21ba7758fa6ae302e3
       - file: "crates/loft-cli/tests/yard/grok_build/guards.rs"
         name: "an_edit_under_spec_that_waits_to_be_delivered_also_holds_the_session_s_own_yard_writes"
-        body: 2e36834d4c672e125cff5fe3465b5f4b8bb0b896db831e239bf65d6e07bbd544
+        body: 19941e1dd91f095134a42ff591378673f3927553d4cb8958d0a3b78b1ece1779
   - node: 01a2975c-ccae-7180-a631-42d50deef411
     reviewed: 1a4f34dc9634bcf8bd40592fa3d98ef73fda76db70760779644e6336b78eae21
     tests:
@@ -32207,7 +32306,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/grok_build/answers.rs"
         name: "a_submission_stays_its_client_s_own_for_60_seconds_after_it_was_last_heard"
-        body: 0e92cb150159d2b036b3fb2f0e7aa1e0717ef77560e0a49e6c416024e6e3bd8e
+        body: 4b4e16893d8d33eebd6151cd28c0e716193e1a76677a962035d489a20a2b0bb1
   - node: 01a2975c-ccae-7180-a631-42d7f92eb9da
     reviewed: d96652cdd5a0558b723fa48031f3f3acf67dbd31e5c31d823bade906c35025ac
     tests:
@@ -32285,7 +32384,7 @@ links:
         body: 8ad8a70ab96decf607764cade835de01ba252b4e8a7c72ecd7297baea95c962a
       - file: "crates/loft-cli/tests/yard/grok_build/guards.rs"
         name: "a_first_event_that_is_a_guard_s_describes_the_adapter_as_it_waits_and_once_delivered"
-        body: 7a3354c2fe837536a2e11016d09e6f43c02f28131505a27340eac6c54fa3baf5
+        body: c59ed814ba5fff898b02cb83a4923edb9886e39111b85c9ff036360bbf07e31a
   - node: 01a2975c-ccae-7180-a631-42dd789bfa46
     reviewed: 18f2066cf713bab7b4c627551cc57fb43b43d5cec3a13a18961ced0a4faf67ec
     tests:
@@ -32312,7 +32411,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/grok_build/workspace.rs"
         name: "a_session_whose_state_cannot_be_read_is_judged_where_it_alone_wrote_yard_log"
-        body: d7121bf28f03dee0981a07e39dfbaba5b72e0477c69d83ec7a1e4dba72e41680
+        body: 7da7addfa2ce19c77e6ccf88d20075665ab7ab14d089f89206469991bdf1eac8
       - file: "crates/loft-cli/tests/yard/grok_build/workspace.rs"
         name: "a_prompt_whose_directory_cannot_be_saved_gives_a_session_back_no_tree_it_left"
         body: 306317c8d7a8a093e4f99cfb3baca26ef9e402cf1dfd10949567768b7897e606
@@ -32349,6 +32448,9 @@ links:
       - file: "crates/loft-cli/src/yard/hosts/grok_build/session/tests.rs"
         name: "a_batch_whose_acceptance_was_never_saved_is_posted_again_unchanged_and_then_let_go"
         body: 5421e86534eec4d25feaf5fdb47bcc60ca2540651f4371c178da71fb179163e6
+      - file: "crates/loft-cli/tests/yard/grok_build/callers/lifetime.rs"
+        name: "a_late_stop_delivers_what_an_ended_conversation_left_and_adds_nothing"
+        body: 026a0ae59bf3631aec2c1c17aaa4659981dda1f7843fd4631d8dc8ac1ada3c43
   - node: 01a2978f-4f0a-7631-85b9-390454c9c65e
     reviewed: 384f70b78a13213dd8377947d8a6c54172d0b8931b3f6dfab6a2e6d18fd56d3d
     tests:
@@ -34511,7 +34613,7 @@ links:
         body: 67e32da2d38b3f8a01a0e6448980b2bc21ba2d864e4af98861fdb4ef8f35e31a
       - file: "crates/loft-cli/tests/yard/grok_build/answers.rs"
         name: "a_submission_stays_its_client_s_own_for_60_seconds_after_it_was_last_heard"
-        body: 0e92cb150159d2b036b3fb2f0e7aa1e0717ef77560e0a49e6c416024e6e3bd8e
+        body: 4b4e16893d8d33eebd6151cd28c0e716193e1a76677a962035d489a20a2b0bb1
   - node: 01a2975c-ccae-7180-a631-42e28e40de42
     reviewed: 7b7816016c7e9838b176e7092f0aa699ccab4912ec591d5a1354605dfa0a614b
     tests:
@@ -34520,7 +34622,7 @@ links:
         body: 54c567070d3518da198539c90896f6777e112455a6c446963d9d4b97345a4fd6
       - file: "crates/loft-cli/tests/yard/grok_build/answers.rs"
         name: "a_submission_stays_its_client_s_own_for_60_seconds_after_it_was_last_heard"
-        body: 0e92cb150159d2b036b3fb2f0e7aa1e0717ef77560e0a49e6c416024e6e3bd8e
+        body: 4b4e16893d8d33eebd6151cd28c0e716193e1a76677a962035d489a20a2b0bb1
   - node: 01a2975c-ccae-7180-a631-42e312853991
     reviewed: 323bddddfee43ff29e3bfd266a630802779984dc331372c17850bd7b61b6b7b1
     tests:
@@ -34535,10 +34637,10 @@ links:
     tests:
       - file: "crates/loft-cli/tests/yard/commands/take_up.rs"
         name: "a_heartbeat_is_its_own_host_s_session_s_alone"
-        body: bd3125d529332cca1783f1629f4791619f0f3e2a895e74c3c564cf226dd3c222
+        body: f217fd59a1b63fb89544776c140f300f20367390362d32ea7db13d42855049d6
       - file: "crates/loft-cli/tests/yard/grok_build/answers.rs"
         name: "a_submission_stays_its_client_s_own_for_60_seconds_after_it_was_last_heard"
-        body: 0e92cb150159d2b036b3fb2f0e7aa1e0717ef77560e0a49e6c416024e6e3bd8e
+        body: 4b4e16893d8d33eebd6151cd28c0e716193e1a76677a962035d489a20a2b0bb1
   - node: 01a1647c-e680-7753-bf17-f17296e2f008
     reviewed: e353df661c19027bec47c6ca9ee6a767f698a7c1d926bf0c6f38363be9582221
     tests:

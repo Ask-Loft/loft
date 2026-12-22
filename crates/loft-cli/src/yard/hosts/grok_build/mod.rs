@@ -11,6 +11,9 @@
 //! interrupts its turn. A hook of an agent not known to be the main one records nothing and
 //! is never held back. Neither client's stop is held open, and a breach only told of or recorded
 //! is kept and not said.
+//!
+//! The commands of `loft yard` act for a conversation of the Agents Window from its start in the
+//! foreground until it ends or starts again as another agent's.
 
 mod call;
 mod deadline;
@@ -26,6 +29,7 @@ use serde_json::{Map, Value, json};
 use yardlog::Agent;
 
 use super::translator::{self, Actor, Provider, Scene};
+use crate::yard::failure::Failure;
 use call::Moved;
 use hook::{Client, Event, Hook, Named};
 use session::{Session, State};
@@ -42,7 +46,10 @@ const fn provider(host: &'static str) -> Provider {
     }
 }
 
-static AGENTS_WINDOW: Provider = provider("grok-build");
+/// The host of the Agents Window's sessions.
+pub const DESKTOP: &str = "grok-build";
+
+static AGENTS_WINDOW: Provider = provider(DESKTOP);
 static TERMINAL: Provider = provider("grok-build-tui");
 
 /// The events the provider still holds of `agent`'s session, for a command's guards; none where
@@ -56,16 +63,47 @@ pub fn pending(agent: &Agent) -> (Vec<Value>, Vec<Value>) {
     }
 }
 
+/// Why no command acts for a caller of the Agents Window. The words are the same for every id, and
+/// give none back to try.
+const UNRECORDED: &str = "the caller has no recorded start in the foreground, so Yard cannot act \
+    for it. Do not run another Yard command or try another ID. Ask the person to check that \
+    `sessionStart` ran in the client's Execution Log, then to start a new conversation in the \
+    Agents Window";
+
+/// Admits `session` of the Agents Window as a caller where a start placed its main agent and its
+/// conversation is neither over nor another agent's now. The start tells the agent its id, so this
+/// tells a mistaken id from the agent's own. It does not prove who runs the command.
+pub fn admit(session: &str) -> Result<(), Failure> {
+    let recorded = Session::of(DESKTOP, session).read().dir().is_some();
+    // `home` is the schemas' word for what the Yard home could not give.
+    let refused = || Failure::one("home", UNRECORDED);
+    recorded.then_some(()).ok_or_else(refused)
+}
+
 /// The native reply to the hook object `native`: an empty object where the client has nothing to
 /// do with one, or why the hook is refused.
 pub fn answer(native: &Map<String, Value>, port: u16) -> Result<Value, &'static str> {
     let Some(hook) = hook::read(native)? else {
         return Ok(json!({}));
     };
-    let passed = passed(&hook);
     let session = Session::of(hook.client.provider().host, hook.session);
-    let seen = session.read();
-    let Some(dir) = main_dir(&hook, &seen, &session) else {
+    let mut seen = session.read();
+    let ends = hook.ends_conversation();
+    // First, since the rest of an end may wait for Yard Log longer than the client does for the hook.
+    let recorded = !ends || session.end();
+    if ends && seen.dir().is_none() {
+        // Told again, the end settles what the first left undone.
+        seen.works_in(session.ended_in().as_deref());
+    }
+    let reply = settled(hook, &session, seen, port)?;
+    let failed = "the hook cannot record that the conversation ended";
+    recorded.then_some(reply).ok_or(failed)
+}
+
+/// The reply to `hook` of `session`, as it was `seen` before, once the hook is taken in.
+fn settled(hook: Hook, session: &Session, seen: State, port: u16) -> Result<Value, &'static str> {
+    let passed = passed(&hook);
+    let Some(dir) = main_dir(&hook, &seen, session) else {
         // A conversation that starts again as another agent's is the main agent's no longer.
         if hook.event == Event::SessionStart {
             match hook.client {
@@ -77,6 +115,10 @@ pub fn answer(native: &Map<String, Value>, port: u16) -> Result<Value, &'static 
                 Client::Terminal if seen.dir().is_some() => drop(session.displace()),
                 _ => {}
             }
+        }
+        // What the main agent of a conversation that is over left is still delivered.
+        if session.ended_in().is_some() {
+            session.post(session::deadline());
         }
         return Ok(passed);
     };
@@ -90,7 +132,7 @@ pub fn answer(native: &Map<String, Value>, port: u16) -> Result<Value, &'static 
         return Ok(passed);
     }
     if hook.event == Event::SessionStart {
-        return Ok(started(&hook, &scene, &session, port));
+        return Ok(started(&hook, &scene, session, port));
     }
     let client = hook.client;
     let until = session::deadline();
@@ -119,7 +161,7 @@ fn main_dir(hook: &Hook, seen: &State, session: &Session) -> Option<String> {
     let known = seen.dir();
     let dir = place.dir.to_str()?;
     match hook.named {
-        Named::Another => None,
+        Named::Another | Named::Background => None,
         // A start says whose the conversation is, or leaves it open.
         Named::NoOne if hook.event == Event::SessionStart => None,
         Named::NoOne => known.filter(|known| *known == dir),
@@ -176,8 +218,10 @@ fn started(hook: &Hook, scene: &Scene, session: &Session, port: u16) -> Value {
 const UNAVAILABLE: &str = "Yard is unavailable.";
 
 /// What the Agents Window's agent is told where nothing could be kept of where it works: only its
-/// conversation's start says that it is the main agent, so its later hooks are no one's.
-const UNGUARDED: &str = "Yard's guards are unavailable in this conversation.";
+/// conversation's start says that it is the main agent, so its later hooks are no one's, and no
+/// command knows its caller unless an earlier start was kept.
+const UNGUARDED: &str = "Yard's guards are unavailable in this conversation, and `loft yard` can \
+    refuse its caller.";
 
 /// The briefing of `agent`, which starts in `scene`, with a notice where its hooks will not be
 /// `guarded`, followed by the arguments that name it to

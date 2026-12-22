@@ -360,6 +360,7 @@ fn a_session_whose_state_cannot_be_read_is_judged_where_it_alone_wrote_yard_log(
     let sessions = yard.scratch.home().join(".yard").join(client.host());
     fs::write(&sessions, "no directory").unwrap();
     let commit = &calls_in(&yard, &root(&yard))[0];
+    reply(&yard, &Client::Window.start(&yard, "s2"));
     // The same id in the other client, another session of this one, and this one elsewhere.
     let stage = r#"[{"id": "own", "kind": "stage", "title": "Own", "status": "active"}]"#;
     let other = crate::common::Scratch::with_reading_list();
@@ -369,7 +370,8 @@ fn a_session_whose_state_cannot_be_read_is_judged_where_it_alone_wrote_yard_log(
         ["s3", super::TERMINAL, "."],
         ["s2", super::TERMINAL, &other],
     ] {
-        yard.write(session, stage, &["--host", host, "--tree", tree]);
+        let written = yard.write(session, stage, &["--host", host, "--tree", tree]);
+        assert_eq!(written["outcome"], "written", "{written}");
         assert_eq!(reply(&yard, commit), json!({}), "{session} {host} {tree}");
     }
     yard.write("s2", stage, &["--host", client.host(), "--tree", "."]);

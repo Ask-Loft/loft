@@ -11,7 +11,7 @@ use crate::yard::args::ContinueArgs;
 use crate::yard::caller::record_continuation;
 use crate::yard::failure::{self, Failure};
 
-const SCHEMA: &str = "loft-yard-continue/1";
+pub const SCHEMA: &str = "loft-yard-continue/1";
 const OUTCOME: &str = "recorded";
 
 pub fn run(args: &ContinueArgs) -> Finished {

@@ -55,7 +55,7 @@ use crate::yard::{clock, now};
 use events::Sessions;
 use listener::{Address, Listener, parse_address};
 
-const SCHEMA: &str = "loft-yard-serve/2";
+pub const SCHEMA: &str = "loft-yard-serve/2";
 
 /// The longest a run waits for another page server to stop, or to finish starting.
 const WAITING: Duration = Duration::from_secs(10);

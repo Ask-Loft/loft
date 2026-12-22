@@ -18,7 +18,7 @@ use crate::out::outln;
 use crate::yard::args::ProtocolArgs;
 use crate::yard::session::uses_loft::{self, Shown};
 
-const SCHEMA: &str = "loft-yard-protocol/4";
+pub const SCHEMA: &str = "loft-yard-protocol/4";
 const OUTCOME: &str = "reported";
 
 /// The protocol's version, raised with each release that changes the input or the output of a

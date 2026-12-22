@@ -4,13 +4,13 @@
 
 mod activity;
 mod answers;
+mod callers;
 #[cfg(target_os = "macos")]
 mod contract;
 mod delivery;
 mod guards;
 #[cfg(unix)]
 mod guide;
-mod identity;
 mod native;
 mod privacy;
 #[cfg(unix)]
@@ -26,14 +26,14 @@ use std::io::Write as _;
 use std::path::PathBuf;
 #[cfg(unix)]
 use std::process::Command;
-use std::process::{Output, Stdio};
+use std::process::{Child, Output, Stdio};
 
 use loft_ports::lock;
 use serde_json::{Value, json};
 
 use crate::common::snapshot::snapshot;
 use crate::common::yard::events::dir as root;
-use crate::common::yard::{ASK, Yard, document, name_server};
+use crate::common::yard::{ASK, BRANCH, Yard, document, name_server};
 use crate::common::{stderr, stdout};
 
 /// The arguments that run the hook.
@@ -176,23 +176,46 @@ fn open() -> Yard {
     yard
 }
 
+/// A repository that uses Loft, in which `client`'s session `s2` has started, whose person stopped
+/// the page server.
+fn begun(client: native::Client) -> Yard {
+    let yard = Yard::opted_in();
+    stopped(&yard);
+    reply(&yard, &client.start(&yard, "s2"));
+    yard
+}
+
 /// A file of the specification, one of the code, and the commit of both that the guards refuse.
 const SPEC: &str = "spec/shelf.yaml";
 const CODE: &str = "src/lib.rs";
 const COMMIT: &str = "git commit -m both";
 
-/// A repository at the guards' `level` whose next commit holds `spec/` and code, with the working
-/// stage of `client`'s session `s2`, whose person stopped the page server.
-fn staged(client: native::Client, level: &str) -> Yard {
-    let mut yard = Yard::new();
-    yard.git = yard
-        .git
-        .with_config("loft.guards", level)
-        .with("M ", SPEC)
-        .with("M ", CODE);
-    yard.write("s2", ASK, &["--host", client.host()]);
-    stopped(&yard);
+/// `yard` with a next commit that holds `spec/` and code, which a guard refuses.
+fn refusing(mut yard: Yard) -> Yard {
+    yard.git = yard.git.with("M ", SPEC).with("M ", CODE);
     yard
+}
+
+/// A repository at the guards' `level` whose next commit holds `spec/` and code, with the working
+/// stage of `client`'s session `s2`, which has started, whose person stopped the page server.
+fn staged(client: native::Client, level: &str) -> Yard {
+    let mut yard = refusing(begun(client));
+    yard.git = yard.git.with_config("loft.guards", level);
+    let written = yard.write("s2", ASK, &["--host", client.host()]);
+    assert_eq!(written["outcome"], "written", "{written}");
+    yard
+}
+
+/// Runs `hook` while another write holds Yard Log, whose lock it gives beside the running hook.
+fn beside_a_write(yard: &Yard, hook: &Value) -> (lock::Locked, Child) {
+    let path = yard.scratch.home().join("hook.json");
+    fs::write(&path, hook.to_string()).unwrap();
+    let locks = yard.scratch.0.join(".git/yard");
+    let log = locks.join(format!("{}.lock", BRANCH.replace('/', "%2F")));
+    assert!(log.exists(), "{:?}", snapshot(&locks).keys());
+    let held = lock::lock(&log).unwrap();
+    let input = ["--input", path.to_str().unwrap()];
+    (held, yard.spawn(&[&HOOK[..], &input].concat()))
 }
 
 fn stopped(yard: &Yard) {

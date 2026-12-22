@@ -28,7 +28,7 @@ use crate::yard::failure::{self, Failure};
 use crate::yard::page::views::Views;
 use crate::yard::working_tree::{Follows, target};
 
-const SCHEMA: &str = "loft-yard-published/1";
+pub const SCHEMA: &str = "loft-yard-published/1";
 const OUTCOME: &str = "recorded";
 
 pub fn run(root: &Path, args: PublishedArgs) -> Finished {

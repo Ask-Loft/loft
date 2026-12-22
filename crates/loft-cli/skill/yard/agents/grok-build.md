@@ -12,16 +12,29 @@ The briefing at the start of the conversation ends with the line that names you:
 those arguments to every operation below. The briefing is also your first marked read, whose
 revision it states.
 
-Without that line, leave Yard alone: run no `loft yard` command, and never take a session id from
-another conversation, a file, the directory or the latest start. Where the person expected Yard,
-tell them that no hook gave this conversation a caller, and that they can check for Loft's hooks in
-`~/.cursor/hooks.json` and start a new conversation. A conversation that began before the hooks
-were installed stays without one. Leave installing them to the person.
+Without that line, leave Yard alone: run no `loft yard` command, even where this skill was loaded by
+hand. Nothing replaces the line, so don't look for a substitute: open no file under `.yard/` or
+`~/.yard/` to find an id, and never take a session id from another conversation, a file, the
+directory or the latest start. The key of a stage, a task, a submission or Yard Log is no session.
+
+Tell the person that this conversation has no Yard caller, and how to get one:
+
+1. Check that `~/.cursor/hooks.json` holds Loft's hooks, and that `sessionStart` ran and succeeded
+   in the client's Execution Log. Leave installing or changing hooks to the person.
+2. Then open a new local conversation in the Agents Window. The editor's sidebar can leave the start
+   out, and a conversation that began before the hooks were installed had none.
+
+Go on with work that needs no Yard, if the person wants it. Use Yard only if a briefing with that
+line reaches this conversation after all.
+
+`loft` refuses a caller whose start no hook recorded, or whose conversation has ended or gone to
+the background. If it says `no recorded start`, stop using Yard and tell the person the same.
 
 - "Yard is unavailable." above the line means that the briefing failed: read Yard Log with your
   caller, and run `loft yard doctor` where that fails too.
-- "Yard's guards are unavailable in this conversation." means that nothing judges or records its
-  calls: tell the person, and that a new conversation can have them.
+- "Yard's guards are unavailable in this conversation" means that nothing judges or records its
+  calls, and that `loft yard` can refuse your caller: tell the person, and that a new conversation
+  can have both once the Yard home can be written.
 
 | Operation | Command |
 | --- | --- |

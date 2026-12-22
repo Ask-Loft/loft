@@ -4,27 +4,27 @@
 //! never hangs on either: a state that cannot be saved and a page server that does not answer
 //! leave a refusal standing.
 
+use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use loft_ports::sync::{remove_if_present, replace_synced};
-use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use yardlog::Agent;
-use yardlog::guards::Response;
+use yardlog::actor::identity::is_session_id;
 use yardlog_store::home::Home;
 
-use super::call::Moved;
 use super::deadline::{left, taken, within};
 use super::hook::{Event, Hook};
 use crate::yard::commands::task;
 use crate::yard::failure::Failure;
-use crate::yard::hosts::outbox::Outbox;
 use crate::yard::hosts::receipt::{self, Untaken};
-use crate::yard::hosts::translator::{self, Activity, Moment, Observation, Prepared, Scene, Work};
+use crate::yard::hosts::translator::Scene;
 use crate::yard::page::{self, post};
 use crate::yard::serve;
 use crate::yard::session::adapter_state::{self, LOCK};
+pub use state::State;
+use state::{Taken, moment, observed};
 
 /// The longest a session start waits for the session's state.
 const STATE_WITHIN: Duration = Duration::from_secs(1);
@@ -44,210 +44,24 @@ const JOIN_WITHIN: Duration = Duration::from_secs(3);
 const POSTING: &str = "posting.lock";
 
 /// The file that says, in a session's directory, that its main agent no longer works where the
-/// state names: its conversation is another agent's now, or it left for a tree that does not use
-/// Loft. It is written with no wait for the state, which may not read.
+/// state names: its conversation ended or is another agent's now, or it left for a tree that does
+/// not use Loft. It is written with no wait for the state, which may not read.
 const REVOKED: &str = "revoked";
 
-/// The most calls a session remembers as over.
-const OVER: usize = 64;
-
-/// What the provider keeps of a session.
-#[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
-#[serde(default)]
-pub struct State {
-    /// The events yet to be posted, their fields beside the provider's own.
-    #[serde(flatten)]
-    outbox: Outbox,
-    /// What the Yard translator keeps of the session.
-    #[serde(flatten)]
-    activity: Activity,
-    /// The directory the session's main agent works in, by its real path, as its start or its last
-    /// prompt gave it. The Agents Window tells its main agent apart only as a conversation
-    /// starts: this is what is known of it afterwards.
-    dir: Option<String>,
-    turn: Option<Turn>,
-    /// The calls that ended, oldest first, so that what a client tells of one again adds nothing.
-    over: Vec<Over>,
-}
-
-/// The session's latest turn.
-#[derive(Clone, PartialEq, Serialize, Deserialize)]
-struct Turn {
-    id: Option<String>,
-    open: bool,
-}
-
-#[derive(Clone, PartialEq, Serialize, Deserialize)]
-struct Over {
-    call: String,
-    /// Whether a guard refused it, so that it never ran.
-    refused: bool,
-}
-
-/// An observation of the session's main agent in `scene`, during `turn`. The guards judge its tool
-/// calls; neither client's hooks are asked to hold a turn open.
-fn observed<'a>(scene: &'a Scene, turn: Option<&'a str>, moment: Moment<'a>) -> Observation<'a> {
-    let guarded = matches!(moment, Moment::ToolStart(..) | Moment::ToolEnd(..));
-    Observation {
-        turn,
-        guarded,
-        ..Observation::new(scene, moment)
-    }
-}
-
-impl State {
-    /// Where the session's main agent is known to work.
-    pub fn dir(&self) -> Option<&str> {
-        self.dir.as_deref()
-    }
-
-    fn works_in(&mut self, dir: Option<&str>) {
-        self.dir = dir.map(str::to_owned);
-    }
-
-    /// Reads the facts of `observation` against what the session keeps and has yet to post.
-    fn prepare<'a>(
-        &self,
-        observation: &'a Observation<'a>,
-        held: &dyn Fn() -> (Vec<Value>, Vec<Value>),
-    ) -> Prepared<'a> {
-        translator::prepare(observation, &self.activity, held)
-    }
-
-    /// The turn under way, by its id.
-    fn under_way(&self) -> Option<&str> {
-        let turn = self.turn.as_ref().filter(|turn| turn.open)?;
-        turn.id.as_deref()
-    }
-
-    /// Queues `events`, each under an id of its own, by which the page server keeps one posted
-    /// again only once.
-    fn keep(&mut self, mut events: Vec<Value>) {
-        for event in &mut events {
-            event["eventId"] = json!(uuid::Uuid::new_v4().to_string());
-        }
-        self.outbox.keep(events);
-    }
-
-    /// Ends the turn under way, where one is.
-    fn end_turn(&mut self, scene: &Scene) -> Result<(), Failure> {
-        let Some(turn) = self.turn.as_mut().filter(|turn| turn.open) else {
-            return Ok(());
-        };
-        turn.open = false;
-        let id = turn.id.clone();
-        let ending = observed(scene, id.as_deref(), Moment::TurnEnd);
-        let nothing = || (Vec::new(), Vec::new());
-        let ended = self.prepare(&ending, &nothing);
-        let ended = ended.translate(&mut self.activity)?;
-        self.keep(ended.events);
-        Ok(())
-    }
-
-    /// Whether a stop of the turn `id` ends a turn of the session. A client may tell of a turn's
-    /// end late, twice, or once more with no turn named as its session ends.
-    fn stops(&mut self, id: Option<&str>) -> bool {
-        match (&self.turn, id) {
-            (Some(turn), Some(id)) => turn.open && turn.id.as_deref().is_none_or(|own| own == id),
-            (Some(turn), None) => turn.open,
-            // The hook was installed in the middle of a turn.
-            (None, Some(id)) => {
-                self.begins(Some(id));
-                true
-            }
-            (None, None) => false,
-        }
-    }
-
-    fn begins(&mut self, id: Option<&str>) {
-        self.turn = Some(Turn {
-            id: id.map(str::to_owned),
-            open: true,
-        });
-    }
-
-    /// Takes in `hook` as `prepared`, and gives what it came to. The main agent's work ends as its
-    /// session does, or where the person interrupted the very turn under way: a stop that names no
-    /// turn, or one that is over, may come late and says nothing of the work under way.
-    fn take(&mut self, hook: &Hook, scene: &Scene, prepared: Prepared) -> Result<Taken, Failure> {
-        let call = hook.call.as_ref().and_then(|call| call.tool.call());
-        let over = self.over.iter().find(|over| Some(&*over.call) == call);
-        let over = over.map(|over| over.refused);
-        match hook.event {
-            Event::Stop | Event::Interrupted => {
-                // An interruption that names no turn may be one of a turn before: the turn under
-                // way, where it has a name, has an end of its own to come. A stop with none ends
-                // it, as a client gives one while its session ends.
-                let interrupted = hook.event == Event::Interrupted;
-                let unsaid = interrupted && hook.turn.is_none();
-                let stopped = !(unsaid && self.under_way().is_some()) && self.stops(hook.turn);
-                if stopped {
-                    self.end_turn(scene)?;
-                }
-                let ended = stopped && interrupted && !unsaid;
-                return Ok(Taken {
-                    refused: None,
-                    ended,
-                });
-            }
-            Event::Prompt => {
-                let again = hook.turn.is_some() && self.under_way() == hook.turn;
-                if again {
-                    return Ok(Taken::default());
-                }
-                // A prompt sent while a turn runs replaces the turn, which no hook then ends.
-                self.end_turn(scene)?;
-                self.begins(hook.turn);
-                self.works_in(Some(scene.dir()));
-            }
-            Event::SessionEnd => self.end_turn(scene)?,
-            Event::Tool(Moved::Ran | Moved::Failed) if over.is_some() => {
-                return Ok(Taken::default());
-            }
-            _ => {}
-        }
-        let translated = prepared.translate(&mut self.activity)?;
-        let refused = translated
-            .judged
-            .filter(|judged| judged.response() == Response::Refuse);
-        if refused.is_none() || over != Some(true) {
-            self.keep(translated.events);
-        }
-        if let Some(call) = call {
-            self.over.retain(|over| over.call != call);
-            if refused.is_some() || hook.event != Event::Tool(Moved::Begins) {
-                let refused = refused.is_some();
-                let call = call.to_owned();
-                self.over.push(Over { call, refused });
-                let more = self.over.len().saturating_sub(OVER);
-                self.over.drain(..more);
-            }
-        }
-        Ok(Taken {
-            refused: refused.map(|judged| judged.breach.message()),
-            ended: hook.event == Event::SessionEnd,
-        })
-    }
-}
-
-/// What a hook of the main agent came to.
-#[derive(Default)]
-pub struct Taken {
-    /// The words of a guard's refusal of its call.
-    pub refused: Option<String>,
-    /// Whether it ended the agent's work: its session, or the turn under way by an interruption.
-    pub ended: bool,
-}
+/// What the file holds where the conversation ended, rather than nothing.
+const ENDED: &[u8] = b"ended";
 
 /// The files of one session of a client's host.
 pub struct Session {
-    /// None where the machine has no home, and nothing can be kept.
+    /// None where the machine has no home or the id is no session's, and nothing can be kept.
     dir: Option<PathBuf>,
 }
 
 impl Session {
     pub fn of(host: &str, session: &str) -> Self {
         let home = Home::from_env();
+        // An id no session can have would lead to another's files, or out of the home.
+        let home = home.filter(|_| is_session_id(session));
         Self {
             dir: home.map(|home| home.dir().join(host).join(session)),
         }
@@ -349,13 +163,32 @@ impl Session {
     /// what waits to be posted does. A session no hook placed, by a state that reads, has none to
     /// revoke.
     pub fn revoke(&self) -> bool {
+        self.mark(b"")
+    }
+
+    /// [`Self::revoke`] where the conversation ended, which may still have work to settle.
+    pub fn end(&self) -> bool {
+        self.mark(ENDED)
+    }
+
+    /// Where the main agent of a conversation that ended had worked.
+    pub fn ended_in(&self) -> Option<String> {
+        let mark = fs::read(self.dir.as_ref()?.join(REVOKED)).ok()?;
+        if mark != ENDED {
+            return None;
+        }
+        self.stored().ok()?.dir().map(str::to_owned)
+    }
+
+    /// Marks the session, by the first of its reasons `why`.
+    fn mark(&self, why: &[u8]) -> bool {
         let Some(session) = &self.dir else {
             return true;
         };
         let placed = self.stored().map_or(true, |state| state.dir().is_some());
         let mark = session.join(REVOKED);
         // Every later prompt outside Loft asks again, and a mark that is there says it already.
-        !placed || mark.exists() || replace_synced(&mark, b"", true).is_ok() || self.displace()
+        !placed || mark.exists() || replace_synced(&mark, why, true).is_ok() || self.displace()
     }
 
     /// Records `hook` of the main agent in `scene` by `until`, and gives what it came to, by the
@@ -391,8 +224,7 @@ impl Session {
 
     /// The events the session has yet to post, as the guards ask an adapter for them.
     pub fn held(&self) -> (Vec<Value>, Vec<Value>) {
-        let state = self.read();
-        (state.outbox.in_flight, state.outbox.events)
+        self.read().held()
     }
 
     /// Posts what waits to the page server that runs, one hook at a time and in order: first a
@@ -433,7 +265,7 @@ impl Session {
             if left(until).is_zero() {
                 return;
             }
-            let (batch, saved) = self.update(until, |state| state.outbox.detach());
+            let (batch, saved) = self.update(until, State::detach);
             let Some(batch) = batch.flatten().filter(|_| saved) else {
                 return;
             };
@@ -444,30 +276,11 @@ impl Session {
             let Some(untaken) = deliver(&batch, left) else {
                 return;
             };
-            let (more, saved) = self.update(until, |state| {
-                state.outbox.settle_by(&untaken);
-                !state.outbox.events.is_empty()
-            });
+            let (more, saved) = self.update(until, |state| state.settle(&untaken));
             if !saved || more != Some(true) || !untaken.again.is_empty() {
                 return;
             }
         }
-    }
-}
-
-/// What `hook` of the session's main agent reports, with the work of its call taken out of it.
-fn moment<'a>(hook: &mut Hook<'a>) -> Moment<'a> {
-    match (hook.event, &mut hook.call) {
-        (Event::SessionEnd, _) => Moment::SessionEnd,
-        (Event::Prompt, _) => Moment::TurnStart,
-        (Event::Stop, _) => Moment::TurnEnd,
-        (Event::Interrupted, _) => Moment::TurnInterrupted,
-        (Event::Tool(Moved::Begins), Some(call)) => {
-            let work = std::mem::replace(&mut call.work, Work::Other);
-            Moment::ToolStart(call.tool, work)
-        }
-        (Event::Tool(_), Some(call)) => Moment::ToolEnd(call.tool, call.ended),
-        _ => Moment::SessionStart,
     }
 }
 
@@ -488,5 +301,6 @@ pub fn deadline() -> Duration {
     within(HOOK_WITHIN)
 }
 
+mod state;
 #[cfg(test)]
 mod tests;

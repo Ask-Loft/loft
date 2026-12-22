@@ -84,6 +84,8 @@ fn a_submission_stays_its_client_s_own_for_60_seconds_after_it_was_last_heard() 
         // The same id in the other client, and another session of this one, are other sessions.
         let other = BOTH.into_iter().find(|other| *other != client).unwrap();
         let others = [[other.host(), "s2"], [client.host(), "s3"]];
+        reply(&yard, &other.start(&yard, "s2"));
+        reply(&yard, &client.start(&yard, "s3"));
         let refused = |yard: &Yard| {
             for other in others {
                 let (taken, answer) = wait(yard, other, &submission, "0");
@@ -132,9 +134,9 @@ fn assigned(client: Client) -> Yard {
         task("child", "active", child),
         task("other", "active", main(other, "s2")),
     ]);
+    reply(&yard, &client.start(&yard, "s2"));
     let written = yard.write("s2", &batch.to_string(), &["--host", client.host()]);
     assert_eq!(written["outcome"], "written", "{written}");
-    reply(&yard, &client.start(&yard, "s2"));
     reply(&yard, &client.prompt(&yard, "s2", "turn-one"));
     yard
 }
@@ -215,14 +217,7 @@ fn ends_during_a_write(client: Client, at: usize) {
     std::fs::remove_file(yard.scratch.home().join(".yard/paused.json")).unwrap();
     let _served = Served::start(&yard, &[]);
     let end = &work_ends(client, &yard)[at];
-    let path = yard.scratch.home().join("end.json");
-    std::fs::write(&path, end.to_string()).unwrap();
-    let locks = yard.scratch.0.join(".git/yard");
-    let lock = locks.join(format!("{}.lock", BRANCH.replace('/', "%2F")));
-    assert!(lock.exists(), "{:?}", snapshot(&locks).keys());
-    let held = loft_ports::lock::lock(&lock).unwrap();
-    let input = path.to_str().unwrap();
-    let mut running = yard.spawn(&["hook", "--provider", "grok-build", "--input", input]);
+    let (held, mut running) = super::beside_a_write(&yard, end);
     std::thread::sleep(Duration::from_millis(2500));
     let waits = running.try_wait().unwrap().is_none();
     drop(held);

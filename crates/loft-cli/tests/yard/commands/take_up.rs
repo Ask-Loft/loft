@@ -205,7 +205,7 @@ fn a_heartbeat_is_its_own_host_s_session_s_alone() {
     let heard = json!({"same": "2026-01-01T00:00:00Z"});
     assert_eq!(sessions(&yard), heard);
     // The same id under another host sent nothing here, and is another session.
-    let other = [&["--host", "grok-build"], &BEAT[..]].concat();
+    let other = [&["--host", "grok-build-tui"], &BEAT[..]].concat();
     let (code, refused) = wait(&yard, "same", &submission, &other);
     assert_eq!(code, Some(1));
     assert_eq!(refused["errors"][0]["kind"], "heard", "{refused}");
@@ -213,10 +213,11 @@ fn a_heartbeat_is_its_own_host_s_session_s_alone() {
     let ask = crate::common::yard::ASK
         .replace("shape", "own")
         .replace("q1", "q2");
-    let sent = yard.write("same", &ask, &["--host", "grok-build", "--send"]);
+    let sent = yard.write("same", &ask, &["--host", "grok-build-tui", "--send"]);
     let own = sent["submission"].as_str().unwrap();
     wait(&yard, "same", own, &other);
-    let heard = json!({"grok-build~same": "2026-01-01T00:00:00Z", "same": "2026-01-01T00:00:00Z"});
+    let heard =
+        json!({"grok-build-tui~same": "2026-01-01T00:00:00Z", "same": "2026-01-01T00:00:00Z"});
     assert_eq!(sessions(&yard), heard);
 }
 

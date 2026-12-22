@@ -274,6 +274,21 @@ fn the_guide_gives_each_client_s_install_path_its_trust_its_duplicates_and_its_c
     ]);
 }
 
+#[test]
+fn the_guide_says_how_to_get_an_agents_window_caller_and_whose_a_failed_hook_is() {
+    says(&[
+        "Find `sessionStart` in the client's Execution Log first, then open a new conversation",
+        "The editor's sidebar can leave it out",
+        "The guards judge the agent's calls either way, unless the output says that they are unavailable",
+        "A start can still reach the old conversation late",
+        "open a new local conversation in the **Agents Window**",
+        "The client imports Claude Code's hooks",
+        "Look at where a failed hook comes from",
+        "leave the other hooks on",
+        "It doesn't prove who runs the command",
+    ]);
+}
+
 /// The guide's TOML blocks, each line without the white space around it.
 fn toml_blocks() -> Vec<String> {
     let guide = fs::read_to_string(workspace().join("docs/yard.md")).unwrap();

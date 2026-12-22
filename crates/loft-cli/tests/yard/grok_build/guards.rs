@@ -16,13 +16,6 @@ use crate::common::Scratch;
 use crate::common::served::Served;
 use crate::common::yard::{Yard, document, events, name_server};
 
-/// [`staged`], in which `client`'s session `s2` has started.
-fn guarded(client: Client, level: &str) -> Yard {
-    let yard = staged(client, level);
-    reply(&yard, &client.start(&yard, "s2"));
-    yard
-}
-
 /// The rule and the response of each breach `client`'s session `s2` keeps.
 fn breaches(yard: &Yard, client: Client) -> Vec<(String, String)> {
     events::breaches(&queued(yard, client.host(), "s2"))
@@ -31,7 +24,7 @@ fn breaches(yard: &Yard, client: Client) -> Vec<(String, String)> {
 #[test]
 fn a_refused_call_is_denied_in_the_client_s_own_words_with_the_reason() {
     for client in BOTH {
-        let yard = guarded(client, "enforce");
+        let yard = staged(client, "enforce");
         let begins = |call, tool| reply(&yard, &client.begins(&yard, "s2", call, tool));
         let commit = client.refusal(&begins("one", Tool::Runs(COMMIT)));
         assert!(commit.contains("spec-and-code-in-one-commit"), "{commit}");
@@ -54,7 +47,7 @@ fn a_refused_call_is_denied_in_the_client_s_own_words_with_the_reason() {
 fn a_breach_the_level_lets_through_is_allowed_and_its_rule_kept() {
     for client in BOTH {
         for (level, response) in [("warn", "told"), ("record", "recorded")] {
-            let yard = guarded(client, level);
+            let yard = staged(client, level);
             let hooks = [
                 client.begins(&yard, "s2", "one", Tool::Runs(COMMIT)),
                 client.begins(&yard, "s2", "two", Tool::Writes(SPEC)),
@@ -84,7 +77,7 @@ fn a_breach_the_level_lets_through_is_allowed_and_its_rule_kept() {
 #[test]
 fn a_call_that_names_no_id_is_held_to_the_guards_all_the_same() {
     for client in BOTH {
-        let yard = guarded(client, "enforce");
+        let yard = staged(client, "enforce");
         let unnamed = |tool, id: Option<&str>| {
             let mut hook = client.begins(&yard, "s2", "call", tool);
             for name in ["tool_use_id", "toolUseId"] {
@@ -114,7 +107,7 @@ fn a_call_that_names_no_id_is_held_to_the_guards_all_the_same() {
 #[test]
 fn a_call_whose_input_is_cut_is_judged_by_what_it_holds_whole_and_by_nothing_made_up() {
     for client in BOTH {
-        let yard = guarded(client, "enforce");
+        let yard = staged(client, "enforce");
         let cut = json!({"toolInputTruncated": true});
         let runs = client.begins(&yard, "s2", "one", Tool::Runs(COMMIT));
         client.refusal(&reply(&yard, &merged(runs, &cut)));
@@ -130,7 +123,7 @@ fn a_call_whose_input_is_cut_is_judged_by_what_it_holds_whole_and_by_nothing_mad
 #[test]
 fn a_refusal_stands_where_the_session_s_state_cannot_be_saved() {
     for client in BOTH {
-        let yard = guarded(client, "enforce");
+        let yard = staged(client, "enforce");
         reply(
             &yard,
             &client.begins(&yard, "s2", "one", Tool::Writes(SPEC)),
@@ -151,7 +144,7 @@ fn a_refusal_stands_where_the_session_s_state_cannot_be_saved() {
 #[test]
 fn a_terminal_ui_refusal_stands_where_nothing_of_the_session_can_be_kept_or_read() {
     let client = Client::Terminal;
-    let yard = guarded(client, "enforce");
+    let yard = staged(client, "enforce");
     let state = state_path(&yard, client.host(), "s2");
     let sessions = state.parent().unwrap().parent().unwrap();
     let _ = fs::remove_dir_all(sessions);
@@ -169,7 +162,7 @@ fn a_terminal_ui_refusal_stands_where_nothing_of_the_session_can_be_kept_or_read
 #[test]
 fn a_page_server_that_never_answers_holds_back_no_refusal_for_long() {
     for client in BOTH {
-        let yard = guarded(client, "enforce");
+        let yard = staged(client, "enforce");
         // It takes the connection and says nothing.
         let silent = TcpListener::bind("127.0.0.1:0").unwrap();
         name_server(&yard, silent.local_addr().unwrap().port());
@@ -200,7 +193,7 @@ fn a_page_server_that_never_answers_holds_back_no_refusal_for_long() {
 fn an_edit_under_spec_that_waits_to_be_delivered_also_holds_the_session_s_own_yard_writes() {
     const STAGE: &str = r#"[{"id": "next", "kind": "stage", "title": "Next", "status": "active"}]"#;
     for client in BOTH {
-        let yard = guarded(client, "enforce");
+        let yard = staged(client, "enforce");
         let host = client.host();
         let write = |session| {
             let args = ["write", "--host", host, "--session", session];
@@ -214,7 +207,8 @@ fn an_edit_under_spec_that_waits_to_be_delivered_also_holds_the_session_s_own_ya
         assert_eq!(refused["outcome"], "refused", "{client:?}: {refused}");
         assert_eq!(refused["errors"][0]["kind"], "guard", "{refused}");
         // Another session of the same host edited nothing.
-        assert_ne!(write("s3")["errors"][0]["kind"], "guard", "{client:?}");
+        reply(&yard, &client.start(&yard, "s3"));
+        assert_eq!(write("s3")["outcome"], "written", "{client:?}");
     }
 }
 
@@ -223,7 +217,7 @@ fn a_tool_that_works_outside_the_workspace_is_not_judged_as_the_session_s_own_fi
     let outside = crate::common::Scratch::empty();
     let outside = outside.0.canonicalize().unwrap();
     for client in BOTH {
-        let yard = guarded(client, "enforce");
+        let yard = staged(client, "enforce");
         let begins = |call, tool| client.begins(&yard, "s2", call, tool);
         reply(&yard, &begins("one", Tool::Writes(SPEC)));
         // The one relative path is the workspace's file, or not, by where the tool runs.
@@ -284,7 +278,7 @@ fn a_mixed_commit_no_guard_could_read_is_recorded_in_the_worktree_the_call_ran_i
     for client in BOTH {
         for call in UNREAD {
             // The session's own tree holds no specification, so nothing of it would be watched.
-            let mut yard = guarded(client, "enforce");
+            let mut yard = staged(client, "enforce");
             let (_there, tree) = second_worktree(&yard);
             let before = committed(&mut yard, client, call, &tree);
             assert_eq!(
@@ -315,7 +309,7 @@ fn a_call_that_runs_outside_the_session_s_tree_is_not_watched_for_a_commit_there
     let outside = outside.0.canonicalize().unwrap().display().to_string();
     for client in BOTH {
         for call in UNREAD {
-            let mut yard = guarded(client, "enforce");
+            let mut yard = staged(client, "enforce");
             fs::create_dir(yard.scratch.0.join("spec")).unwrap();
             fs::write(yard.scratch.0.join("spec/loftspec.yaml"), "").unwrap();
             let own = root(&yard);
@@ -331,7 +325,7 @@ fn a_call_that_runs_outside_the_session_s_tree_is_not_watched_for_a_commit_there
 #[test]
 fn a_first_event_that_is_a_guard_s_describes_the_adapter_as_it_waits_and_once_delivered() {
     for client in BOTH {
-        let yard = guarded(client, "enforce");
+        let yard = staged(client, "enforce");
         let unnamed = |tool| {
             let mut hook = client.begins(&yard, "s2", "call", tool);
             for name in ["tool_use_id", "toolUseId"] {

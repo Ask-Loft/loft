@@ -14,7 +14,7 @@ use crate::yard::caller::Caller;
 use crate::yard::failure::{self, Failure};
 use crate::yard::working_tree::{Follows, sent_to};
 
-const SCHEMA: &str = "loft-yard-withdraw/1";
+pub const SCHEMA: &str = "loft-yard-withdraw/1";
 const OUTCOME: &str = "withdrawn";
 
 pub fn run(root: &Path, args: WithdrawArgs) -> Finished {

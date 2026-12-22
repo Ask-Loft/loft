@@ -21,7 +21,7 @@ use crate::yard::failure::{self, Failure};
 use crate::yard::now;
 use crate::yard::working_tree::{self, Follows, wrote};
 
-const SCHEMA: &str = "loft-yard-task/1";
+pub const SCHEMA: &str = "loft-yard-task/1";
 
 /// What the command changes.
 enum Target {

@@ -69,8 +69,10 @@ pub enum Event {
 pub enum Named {
     /// The main agent of a session a person has open.
     Main,
-    /// A background agent or a subagent.
+    /// A subagent, whose session's main agent may go on beside it.
     Another,
+    /// A background agent, whose own the whole conversation is.
+    Background,
     /// No one: the Agents Window says whether a conversation is a background agent's only as it
     /// starts and ends.
     NoOne,
@@ -112,6 +114,13 @@ impl Hook<'_> {
     pub fn places_main_agent(&self) -> bool {
         let moves = matches!(self.event, Event::SessionStart | Event::Prompt);
         moves && self.named == Named::Main
+    }
+
+    /// Whether the hook ends a conversation of the Agents Window, whoever's it was: not where it
+    /// names a subagent, whose end is not the conversation's.
+    pub fn ends_conversation(&self) -> bool {
+        let ends = self.client == Client::AgentsWindow && self.event == Event::SessionEnd;
+        ends && self.named != Named::Another
     }
 }
 
@@ -282,7 +291,8 @@ impl Client {
         };
         let another = OTHER_AGENTS.iter().any(|field| hook.contains_key(*field));
         Ok(match (self, background) {
-            _ if another || background == Some(true) => Named::Another,
+            _ if another => Named::Another,
+            (_, Some(true)) => Named::Background,
             (Self::AgentsWindow, Some(false)) if event == Event::SessionStart => Named::Main,
             (Self::AgentsWindow, _) => Named::NoOne,
             // Every hook of a subagent's session names the subagent.

@@ -3,7 +3,7 @@
 
 use serde_json::{Value, json};
 
-use super::{
+use super::super::{
     TERMINAL, WINDOW, context, open, readers, refused, reply, stopped, terminal, untouched, window,
     with,
 };
@@ -188,7 +188,7 @@ fn fields_of_both_clients_in_one_hook_are_refused() {
     untouched(|yard| {
         let of_window = [
             ("conversation_id", json!("s2")),
-            ("workspace_roots", json!([super::root(yard)])),
+            ("workspace_roots", json!([super::super::root(yard)])),
             ("is_background_agent", json!(false)),
         ];
         for (field, value) in of_window {
@@ -197,7 +197,7 @@ fn fields_of_both_clients_in_one_hook_are_refused() {
         let of_terminal = [
             ("hookEventName", json!("session_start")),
             ("sessionId", json!("s2")),
-            ("workspaceRoot", json!(super::root(yard))),
+            ("workspaceRoot", json!(super::super::root(yard))),
         ];
         for (field, value) in of_terminal {
             refused(yard, &with(window(yard, "s2"), &[(field, Some(value))]));

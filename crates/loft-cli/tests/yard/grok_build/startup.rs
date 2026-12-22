@@ -7,20 +7,21 @@ use serde_json::{Value, json};
 use software_plant::GitScenario;
 
 use super::native::{Client, Tool};
-use super::{TERMINAL, WINDOW, context, open, queued, reply, run, state, state_path, stopped};
+use super::{
+    TERMINAL, WINDOW, begun, context, open, queued, reply, run, state, state_path, stopped,
+};
 use super::{terminal, told, window, with};
 use crate::common::stderr;
 use crate::common::yard::{ASK, BRANCH, Yard, block, document};
 
 #[test]
 fn the_agents_window_is_briefed_as_a_marked_read_would_brief_its_caller() {
-    let hooked = Yard::new();
-    let by_hand = Yard::new();
+    let hooked = begun(Client::Window);
+    let by_hand = begun(Client::Window);
     // The conversation owns the stage and sent the question, which only its own briefing says.
     for yard in [&hooked, &by_hand] {
         yard.write("s2", ASK, &["--host", WINDOW, "--send"]);
         yard.answer("s1", r#"[{"block": "q1", "labels": ["Top"]}]"#);
-        stopped(yard);
     }
     let read = by_hand.read("s2", &["--host", WINDOW, "--context", "--mark-read"]);
     let briefing = read["context"]["text"].as_str().unwrap();
@@ -138,7 +139,7 @@ fn where_the_briefing_fails_the_agent_keeps_its_caller_and_is_told_only_that_yar
 }
 
 /// What an Agents Window agent is told where nothing could be kept of where it works.
-const UNGUARDED: &str = "\nYard's guards are unavailable in this conversation.\n\
+const UNGUARDED: &str = "\nYard's guards are unavailable in this conversation, and `loft yard` can refuse its caller.\n\
     Yard caller: --host grok-build --session=s2.";
 
 const COMMIT: Tool = Tool::Runs("git commit -m both");
@@ -168,6 +169,8 @@ fn a_start_whose_directory_cannot_be_kept_tells_the_agents_window_that_guards_ar
         assert!(text.contains(UNGUARDED), "{text}");
         assert!(!text.contains("SECRET"), "{text}");
         // Whose the conversation is was not kept, so no one is taken for its main agent.
+        let read = yard.read("s2", &["--host", WINDOW]);
+        assert_eq!(read["outcome"], "error", "{read}");
         let commit = window.begins(&yard, "s2", "one", COMMIT);
         assert_eq!(reply(&yard, &commit), window.allowed());
         assert!(path.with_extension("lock").is_dir() || path.join("SECRET").is_dir());
@@ -253,7 +256,7 @@ fn a_state_that_cannot_be_opened_is_reported_and_left_whole_where_it_could_be_re
 }
 
 /// A start of the conversation that is not, or not certainly, its main agent's.
-fn restarts(yard: &Yard) -> [Value; 3] {
+pub(super) fn restarts(yard: &Yard) -> [Value; 3] {
     let start = window(yard, "s2");
     let background = |said| with(start.clone(), &[("is_background_agent", said)]);
     [

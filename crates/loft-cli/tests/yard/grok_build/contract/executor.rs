@@ -21,7 +21,9 @@ use std::process::Stdio;
 use serde_json::{Value, json};
 
 use super::super::native::Client;
-use super::super::{COMMIT, HOOK, WINDOW, WINDOW_VERSION, agent_shell, queued, staged, told};
+use super::super::{
+    COMMIT, HOOK, WINDOW, WINDOW_VERSION, agent_shell, kept, open, queued, refusing, told,
+};
 use super::application;
 use crate::common::yard::grok_build::{
     claude_settings, earlier_hooks, hooks_files, three_plugins, user_hooks,
@@ -149,6 +151,14 @@ fn conversation(background: bool) -> Vec<(&'static str, Value)> {
     ]
 }
 
+/// A repository at the guards' `level` with Yard Log open and a next commit they refuse. No session
+/// of the client has started in it, so that a conversation starts by the executor's hooks alone.
+fn committing(level: &str) -> Yard {
+    let mut yard = refusing(open());
+    yard.git = yard.git.with_config("loft.guards", level);
+    yard
+}
+
 /// A folder of the scratch home that holds the `loft` under test, under its own name.
 fn bin(yard: &Yard) -> PathBuf {
     let bin = yard.scratch.home().canonicalize().unwrap().join("bin");
@@ -184,7 +194,7 @@ fn assert_each_ran_once(made: &Value, steps: &[(&str, Value)]) {
 #[ignore = "requires Grok Build's application 3.35.11, named by LOFT_GROK_CONTRACT_APP or in /Applications, and Node; reads it and never starts it"]
 fn the_real_agents_window_executor_runs_each_user_hook_once_briefs_the_agent_and_refuses_a_mixed_commit()
  {
-    let yard = staged(Client::Window, "enforce");
+    let yard = committing("enforce");
     let bin = bin(&yard);
     let steps = conversation(false);
     // The three plugins alone, an earlier one's hooks included, give the executor nothing to run.
@@ -240,7 +250,7 @@ fn the_real_agents_window_executor_runs_each_user_hook_once_briefs_the_agent_and
 fn the_real_agents_window_executor_lets_the_commit_go_on_without_a_refusal_and_runs_a_second_registration_too()
  {
     // The refusal is the guard's: at a level that only warns, the same call goes on.
-    let yard = staged(Client::Window, "warn");
+    let yard = committing("warn");
     let bin = bin(&yard);
     let steps = conversation(false);
     setup(&yard, "install");
@@ -252,7 +262,7 @@ fn the_real_agents_window_executor_lets_the_commit_go_on_without_a_refusal_and_r
     );
 
     // A background agent is given no caller, and nothing judges its calls.
-    let yard = staged(Client::Window, "enforce");
+    let yard = committing("enforce");
     setup(&yard, "install");
     let background = conversation(true);
     let made = executed(&yard, &bin, &background);
@@ -297,7 +307,7 @@ fn the_real_agents_window_executor_lets_the_commit_go_on_without_a_refusal_and_r
 #[ignore = "requires Grok Build's application 3.35.11, named by LOFT_GROK_CONTRACT_APP or in /Applications, and Node; reads it and never starts it"]
 fn the_real_agents_window_executor_takes_each_hooks_file_the_tool_takes_and_still_does_after_an_install()
  {
-    let yard = staged(Client::Window, "enforce");
+    let yard = committing("enforce");
     let bin = bin(&yard);
     let whole = yard.scratch.home().canonicalize().unwrap();
     // Each file as it is, then once the hooks were installed in it and once they were taken out.
@@ -329,7 +339,7 @@ fn the_real_agents_window_executor_takes_each_hooks_file_the_tool_takes_and_stil
 #[ignore = "requires Grok Build's application 3.35.11, named by LOFT_GROK_CONTRACT_APP or in /Applications, and Node; reads it and never starts it"]
 fn the_real_agents_window_executor_briefs_and_guards_a_conversation_whose_prompt_comes_before_its_start()
  {
-    let yard = staged(Client::Window, "enforce");
+    let yard = committing("enforce");
     setup(&yard, "install");
     let mut steps = conversation(false);
     // A live window sends the first prompt of a conversation, then its start.
@@ -342,4 +352,35 @@ fn the_real_agents_window_executor_briefs_and_guards_a_conversation_whose_prompt
     let kept = told(&queued(&yard, WINDOW, "s2"));
     assert_eq!(kept.first().unwrap(), "tool.start status", "{kept:?}");
     assert_eq!(kept.last().unwrap(), "turn.end", "{kept:?}");
+}
+
+#[test]
+#[ignore = "requires Grok Build's application 3.35.11, named by LOFT_GROK_CONTRACT_APP or in /Applications, and Node; reads it and never starts it"]
+fn the_real_agents_window_executor_gives_a_conversation_without_a_start_no_caller_and_no_activity()
+{
+    let yard = committing("enforce");
+    setup(&yard, "install");
+    let bin = bin(&yard);
+    let mut steps = conversation(false);
+    // As the editor's sidebar may send them: every hook of the turn, and no start. The conversation's
+    // end, which would refuse the caller by itself, is left out.
+    let start = steps.remove(0);
+    let (end, _) = steps.pop().unwrap();
+    assert_eq!(end, "sessionEnd");
+    let read = || yard.run(&["read", "--mark-read", "--host", WINDOW, "--session", "s2"]);
+    let [before, _] = kept(&yard);
+    let made = executed(&yard, &bin, &steps);
+    assert_each_ran_once(&made, &steps);
+    for call in ["status", "commit"] {
+        assert_eq!(
+            reply(&made, "preToolUse", Some(call)),
+            &Client::Window.allowed()
+        );
+    }
+    assert!(!made["replies"].to_string().contains("Yard caller"));
+    assert_eq!(read().status.code(), Some(1));
+    assert_eq!(kept(&yard)[0], before);
+    // Its start makes it a caller.
+    executed(&yard, &bin, &[start]);
+    assert!(read().status.success());
 }
