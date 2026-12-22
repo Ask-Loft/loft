@@ -5,6 +5,7 @@
 //! `loft yard answer`, on the channel `page`. Each session's activity says whether the session
 //! has stopped, unheard for a minute, so that the page ends what it left going on.
 
+pub mod assembly;
 pub mod markdown;
 pub mod token_sums;
 
@@ -21,15 +22,17 @@ use super::events::Sessions;
 use super::http::Response;
 use crate::json;
 use crate::yard::args::{Beyond, Runner};
-use crate::yard::branch::Branch;
+use crate::yard::branch::{Branch, log_of};
 use crate::yard::caller::{Caller, Continuations};
 use crate::yard::commands::answer::{OUTCOME, PARTLY, Recorded, answer_input, record};
 use crate::yard::commands::consultation;
-use crate::yard::commands::read::{SCHEMA as READ_SCHEMA, settler, shown};
+use crate::yard::commands::read::{
+    SCHEMA as READ_SCHEMA, named_nodes, settler, shown, with_models,
+};
 use crate::yard::failure::Failure;
 use crate::yard::page::render_log::Selection;
 use crate::yard::page::served::is_served;
-use crate::yard::page::sessions;
+use crate::yard::page::{render_spec_diff, sessions};
 use crate::yard::session::session_files;
 
 const ANSWER_SCHEMA: &str = "loft-yard-answer/1";
@@ -69,8 +72,14 @@ fn answer_failure(failure: Failure, schema: &str) -> Response {
     }
 }
 
-/// `branch`'s Yard Log in the served tree `tree`, as the page reads it.
-pub fn read(home: &Home, tree: Option<&str>, branch: Option<&str>, port: u16) -> Response {
+/// `branch`'s Yard Log in the served tree `tree`, as the page reads it, with the steps of each
+/// of an Assembly's tasks as `sessions` holds them.
+pub fn read(
+    home: &Home,
+    sessions: &Sessions,
+    (tree, branch): (Option<&str>, Option<&str>),
+    port: u16,
+) -> Response {
     let tree = match served_tree(home, tree) {
         Ok(tree) => tree,
         Err(refused) => return refused,
@@ -92,6 +101,9 @@ pub fn read(home: &Home, tree: Option<&str>, branch: Option<&str>, port: u16) ->
     match read {
         Ok(mut fields) => {
             mark_stopped(&mut fields["activity"], home);
+            if fields["yardLog"]["assembly"].is_object() {
+                fields["taskSteps"] = sessions.steps(home, &fields);
+            }
             Response::json(200, &json::result(READ_SCHEMA, "read", fields, Vec::new()))
         }
         Err(failure) => answer_failure(failure, READ_SCHEMA),
@@ -135,9 +147,9 @@ fn inherited(place: &Place, branch: &str, beyond: Beyond) -> Result<Value, Failu
 }
 
 /// Yard Log as a read with every version renders it, recording nothing, with its Markdown
-/// rendered, every submission it sent, the activity its sessions keep, the sums of their token
-/// totals and of their consultation files, and whether it is `inherited` from the branch the
-/// tree's was cut from.
+/// rendered, every submission it sent, the spec nodes an Assembly's tasks and decisions name with
+/// those around them, the activity its sessions keep, the sums of their token totals and of their
+/// consultation files, and whether it is `inherited` from the branch the tree's was cut from.
 fn shown_with_versions(branch: &Branch, held: Held, inherited: bool) -> Result<Value, Failure> {
     let selection = Selection {
         since: None,
@@ -146,40 +158,66 @@ fn shown_with_versions(branch: &Branch, held: Held, inherited: bool) -> Result<V
     };
     let continuations = Continuations::read(Home::from_env().as_ref())?;
     let stages = consultation::titled(&held);
+    let layout = match &held {
+        Held::Log(log) => token_sums::placing::Layout::of(log),
+        Held::Newer(_) | Held::Absent => token_sums::placing::Layout::default(),
+    };
+    // The nodes are read from what is held, which the read then takes.
+    let nodes = named_nodes(&held)
+        .and_then(|keys| render_spec_diff::around(log_of(&held)?, branch.tree(), &keys));
     let mut fields = shown(branch, held, &selection, &continuations)?.0;
+    if let Some(nodes) = nodes {
+        fields["yardLog"]["assembly"]["nodes"] = nodes;
+    }
     markdown::render_document(&mut fields);
     let activity = session_files::read(&branch.store, SessionFile::Activity);
     let totals = session_files::read(&branch.store, SessionFile::Tokens);
+    with_models(&mut fields, &totals);
     fields["tokenSums"] = token_sums::sums(&totals, &activity);
+    layout.fill(&mut fields["tokenSums"]);
     fields["consultationSums"] = consultation::report(&branch.store, &activity, &stages).into();
     fields["activity"] = Value::Array(activity);
     fields["inherited"] = json!(inherited);
     Ok(fields)
 }
 
+/// What the page sent, as JSON, with the branch of the served tree it names: `{ tree, branch }`,
+/// where the branch is the one the tree is on, since the page changes only that branch's Yard Log
+/// and never one it inherited.
+fn sent_to_branch(
+    home: &Home,
+    body: &[u8],
+    port: u16,
+    schema: &str,
+) -> Result<(Value, Branch), Response> {
+    let Ok(sent) = serde_json::from_slice::<Value>(body) else {
+        return Err(Response::refused(
+            400,
+            "input",
+            "the request's body is not JSON",
+        ));
+    };
+    let tree = served_tree(home, sent["tree"].as_str())?;
+    let branch = Branch::locate(&tree, Beyond { port })
+        .map_err(|failure| answer_failure(failure, schema))?;
+    if sent["branch"].as_str() != Some(branch.store.branch()) {
+        return Err(Response::refused(
+            409,
+            "inherited",
+            "the page changes only the Yard Log of the branch the tree is on",
+        ));
+    }
+    Ok((sent, branch))
+}
+
 /// Records the answers and decisions the page sent: `{ tree, branch, answers }`, each
 /// answer as `loft yard answer` takes it, and keeps in `sessions` the end of each session's plan
 /// mode that an approval makes.
 pub fn answer(home: &Home, sessions: &Sessions, body: &[u8], port: u16) -> Response {
-    let Ok(sent) = serde_json::from_slice::<Value>(body) else {
-        return Response::refused(400, "input", "the request's body is not JSON");
-    };
-    let tree = match served_tree(home, sent["tree"].as_str()) {
-        Ok(tree) => tree,
+    let (sent, branch) = match sent_to_branch(home, body, port, ANSWER_SCHEMA) {
+        Ok(found) => found,
         Err(refused) => return refused,
     };
-    let beyond = Beyond { port };
-    let branch = match Branch::locate(&tree, beyond) {
-        Ok(branch) => branch,
-        Err(failure) => return answer_failure(failure, ANSWER_SCHEMA),
-    };
-    if sent["branch"].as_str() != Some(branch.store.branch()) {
-        return Response::refused(
-            409,
-            "inherited",
-            "the page takes answers only for the Yard Log of the branch the tree is on",
-        );
-    }
     let named = match answer_input::read(&sent["answers"]) {
         Ok(named) => named,
         Err(failure) => return answer_failure(failure, ANSWER_SCHEMA),

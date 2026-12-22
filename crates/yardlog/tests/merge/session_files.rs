@@ -61,10 +61,13 @@ fn only_a_session_file_of_a_format_this_loft_writes_is_written_over() {
         "no format is the first"
     );
     assert!(writes_over("tokens", b"format: yardtokens/2\n"));
+    assert!(writes_over("tokens", b"format: yardtokens/3\n"));
+    assert!(!writes_over("tokens", b"format: yardtokens/4\n"));
     assert!(!writes_over("tokens", b"format: yardtokens/99\n"));
     assert!(!writes_over("tokens", b"format: another/1\n"));
     assert!(writes_over("consultation", b"format: yardconsult/1\n"));
-    assert!(!writes_over("consultation", b"format: yardconsult/2\n"));
+    assert!(writes_over("consultation", b"format: yardconsult/2\n"));
+    assert!(!writes_over("consultation", b"format: yardconsult/3\n"));
     assert!(!writes_over("consultation", b"session: s1\n"));
     assert!(
         !writes_over("consultation", b"- a\n- list\n"),

@@ -4,7 +4,7 @@
 
 import { expect, test } from '@playwright/test';
 
-import { atEpoch, address, answerInTerminal, unmeasuredCodexTotals, postAsMod, read, sendAs, setup, since, withdraw, write, unservedAddress, otherAddress, writeOther, writeUnserved } from './yard.js';
+import { atEpoch, address, answerInTerminal, unmeasuredCodexTotals, postAsMod, read, repositoryOf, sendAs, setup, since, withdraw, write, unservedAddress, otherAddress, writeOther, writeUnserved } from './yard.js';
 
 /** Live changes reach an open page within this many milliseconds. */
 const LIVE = 2000;
@@ -57,6 +57,11 @@ function foldOf(page, id) {
 async function chooseStage(page, id) {
   await page.locator(`#row-${id} .stage-choose`).click();
   await expect(page.locator(`.stage-pane #block-${id}`)).toBeVisible();
+}
+
+/** The page's title with the first tree's Yard Log shown and `waiting` blocks waiting on the person. */
+function titled(waiting) {
+  return `${waiting ? `(${waiting}) ` : ''}${setup.branch} · Yard`;
 }
 
 test('in the list, the active stage is open to its blocks and the planned one folded, and the person folds and opens each', async ({ page }) => {
@@ -305,13 +310,6 @@ test('the splitter narrows and widens the list by the keyboard and by a drag, an
   if (await waitingModal(page).isVisible()) await closeWaiting(page);
   expect((await box(list)).width).toBe(start + 44);
   await page.evaluate(() => localStorage.removeItem('yard.split'));
-});
-
-test('choosing a listed branch opens its Yard Log at its own address', async ({ page }) => {
-  await page.goto(setup.url);
-  await page.locator('.log-item a', { hasText: setup.branch }).first().click();
-  await expect(page.locator('#log-title')).toBeVisible();
-  expect(new URLSearchParams(new URL(page.url()).hash.slice(1)).get('tree')).toBe(setup.tree);
 });
 
 test('a diagram is drawn from the vendored Mermaid, and one that does not parse shows its source', async ({ page }) => {
@@ -741,7 +739,7 @@ test('content taller than the panel scrolls within it under its heading, and a c
   await page.setViewportSize({ width: 1280, height: 900 });
 });
 
-test('a fold the person toggled stays so through a change and after a reload, and a stage takes its default once its status changes', async ({ page }) => {
+test('a fold the person toggled stays so through a change and after a reload, and a stage they opened stays open once its status changes', async ({ page }) => {
   write([
     { id: 'kept-fold', kind: 'note', stage: 'shape', title: 'Folded at first', markdown: 'Held open.', folded: true },
     { id: 'kept-stage', kind: 'stage', title: 'A stage for later', status: 'planned' },
@@ -770,19 +768,19 @@ test('a fold the person toggled stays so through a change and after a reload, an
   await held();
   write([{ id: 'kept-stage', kind: 'stage', title: 'A stage for later', status: 'done' }]);
   await expect(page.locator('#row-kept-stage .status')).toHaveText('Done', { timeout: LIVE });
-  await expect(later).toHaveAttribute('aria-expanded', 'false');
+  await expect(later).toHaveAttribute('aria-expanded', 'true');
 });
 
 test('an answer given in Claude Code shows within 2 seconds, and the count of what waits changes with it', async ({ page }) => {
   await page.goto(address());
-  await expect(page).toHaveTitle('(1) Yard');
+  await expect(page).toHaveTitle(titled(1));
   answerInTerminal([{ block: 'q1', labels: ['Top'] }]);
   const card = page.locator('#block-q1');
   await expect(card.locator('.answer-text')).toHaveText('Top', { timeout: LIVE });
   await expect(card.locator('.answer .byline')).toContainText('in the terminal');
-  await expect(page).toHaveTitle('Yard', { timeout: LIVE });
+  await expect(page).toHaveTitle(titled(0), { timeout: LIVE });
   ask('q2', 'Which color?');
-  await expect(page).toHaveTitle('(1) Yard', { timeout: LIVE });
+  await expect(page).toHaveTitle(titled(1), { timeout: LIVE });
 });
 
 test('the page sends every answer of a submission at once, and shows them given on the page', async ({ page }) => {
@@ -821,19 +819,19 @@ test('the page shows the first answer with the channel it came from', async ({ p
 test('the page shows a block approved once the person approves it, and the count of what waits changes', async ({ page }) => {
   approval('ship', 'Ship it');
   await page.goto(address());
-  await expect(page).toHaveTitle('(1) Yard');
+  await expect(page).toHaveTitle(titled(1));
   await page.locator('#approve-ship').click();
   await expect(page.locator('#block-ship .verdict-word')).toHaveText('Approved', { timeout: LIVE });
   await expect(page.locator('#block-ship .outcome')).toContainText('on the page');
-  await expect(page).toHaveTitle('Yard', { timeout: LIVE });
+  await expect(page).toHaveTitle(titled(0), { timeout: LIVE });
 });
 
 test('the count of what waits changes within 2 seconds of a submission being withdrawn', async ({ page }) => {
   const key = approval('varnish', 'Varnish it');
   await page.goto(address());
-  await expect(page).toHaveTitle('(1) Yard');
+  await expect(page).toHaveTitle(titled(1));
   withdraw(key);
-  await expect(page).toHaveTitle('Yard', { timeout: LIVE });
+  await expect(page).toHaveTitle(titled(0), { timeout: LIVE });
 });
 
 test('a choice the person made and did not send is kept through a reload of the page', async ({ page }) => {
@@ -843,6 +841,22 @@ test('a choice the person made and did not send is kept through a reload of the 
   await page.reload();
   await expect(page.locator('input[name="answer-q5"][value="Blue"]')).toBeChecked();
   answerInTerminal([{ block: 'q5', labels: ['Blue'] }]);
+});
+
+test('an open page reloads once where a page server of the same version serves other page files, and not where it serves the same', async ({ page }) => {
+  // What the stream says at each connection: the same page server twice, then one built anew.
+  const hellos = ['first', 'first', 'second'];
+  let connections = 0;
+  let loads = 0;
+  page.on('load', () => (loads += 1));
+  await page.route('**/api/stream', (route) => {
+    const hello = { loft: '1.0.0', page: hellos[Math.min(connections, 2)] };
+    connections += 1;
+    return route.fulfill({ contentType: 'text/event-stream', body: `retry: 50\nevent: hello\ndata: ${JSON.stringify(hello)}\n\n` });
+  });
+  await page.goto(address());
+  await expect.poll(() => connections).toBeGreaterThan(5);
+  expect(loads).toBe(2);
 });
 
 test('a rejection without a reason records nothing and asks for the reason; with one, the page shows it rejected', async ({ page }) => {
@@ -878,12 +892,11 @@ test('a Yard Log opened in another tree the page server serves shows in the list
   const registered = await postAsMod('/api/register', { tree: setup.other.cwd });
   expect(registered.status).toBe(200);
   await page.goto(address());
-  await expect(page.locator('.trees > .repository')).toHaveCount(2, { timeout: LIVE });
-  // The other tree is its repository's main worktree, named once, by the repository's heading.
-  const other = page.locator(`.repository:has(> h2[title="${setup.other.cwd}"]) .log-item`);
+  await expect(repositoryOf(page, setup.tree)).toBeVisible();
+  const other = repositoryOf(page, setup.other.cwd);
   await expect(other).toHaveCount(0);
   writeOther([{ id: 'docs', kind: 'stage', title: 'Write the docs', status: 'active' }]);
-  await expect(other).toHaveCount(1, { timeout: LIVE });
+  await expect(other.locator('.log-item')).toHaveCount(1, { timeout: LIVE });
 });
 
 test('after a rejection on the page, a rejection in another tree’s Yard Log and one back in the first are each recorded', async ({ page }) => {
@@ -1007,26 +1020,6 @@ async function box(locator) {
   if (!found) throw new Error('nothing drawn');
   return found;
 }
-
-test('the inherited Yard Logs are folded beneath their count under the repository, listed when opened, filtered, and kept open', async ({ page }) => {
-  await page.goto(address());
-  const fold = page.locator('#side details.inherited');
-  await expect(fold.locator('summary')).toHaveText('Inherited (2)');
-  await expect(fold).not.toHaveAttribute('open', '');
-  await expect(page.locator('#side .log-item.is-inherited')).toHaveCount(0);
-  await fold.locator('summary').click();
-  const items = fold.locator('.log-item.is-inherited');
-  await expect(items).toHaveCount(2);
-  await fold.locator('.inherited-filter').fill('LAMP');
-  await expect(items).toHaveCount(1);
-  await expect(items.locator('.branch')).toHaveText('old/lamp');
-  await page.reload();
-  await expect(fold).toHaveAttribute('open', '');
-  await expect(items).toHaveCount(2);
-  await items.locator('a', { hasText: 'old/desk' }).click();
-  await expect(page.locator('#log-title')).toHaveText('old/desk');
-  await page.evaluate(() => localStorage.removeItem('yard.inherited'));
-});
 
 test('the sidebar runs down the window’s left from top to bottom, on a ground of its own, and stays while the Yard Log scrolls', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 400 });
@@ -1596,29 +1589,30 @@ test('same second submissions from different callers retain arrival order in the
   await expect(modal.locator(`#submission-${later}`)).toBeHidden({ timeout: LIVE });
 });
 
-test('typing selects the free form radio while a later named choice sends no retained text', async ({ page }) => {
+test('typing chooses the free form text while a later named choice sends no retained text', async ({ page }) => {
   const id = 'freeform-radio';
   const sent = write([{ id, kind: 'question', stage: 'shape', prompt: 'Which color?', header: 'Color', ownWords: true,
     options: [{ label: 'Red' }, { label: 'Blue' }] }], ['--send']);
   await page.goto(address());
   const panel = page.locator(`#submission-${sent.submission}`);
-  const own = panel.getByRole('radio', { name: 'In your own words', exact: true });
-  const text = panel.getByLabel('Your answer', { exact: true });
+  const text = panel.getByLabel('Answer in your own words', { exact: true });
   const send = panel.getByRole('button', { name: 'Send answers', exact: true });
   await panel.getByRole('radio', { name: 'Red', exact: true }).check();
+  await text.click();
+  await expect(panel.getByRole('radio', { name: 'Red', exact: true })).toBeChecked();
   await text.fill('Teal');
-  await expect(own).toBeChecked();
+  await expect(text).toHaveClass(/is-chosen/);
   await expect(panel.getByRole('radio', { name: 'Red', exact: true })).not.toBeChecked();
   await text.fill('');
-  await expect(own).toBeChecked();
+  await expect(text).not.toHaveClass(/is-chosen/);
   await expect(send).toBeDisabled();
   await text.fill('Teal');
   await panel.getByRole('radio', { name: 'Blue', exact: true }).check();
-  await expect(own).not.toBeChecked();
+  await expect(text).not.toHaveClass(/is-chosen/);
   await expect(text).toHaveValue('Teal');
   await page.reload();
   await expect(panel.getByRole('radio', { name: 'Blue', exact: true })).toBeChecked();
-  await expect(own).not.toBeChecked();
+  await expect(text).not.toHaveClass(/is-chosen/);
   await expect(text).toHaveValue('Teal');
   const sending = page.waitForRequest(request => request.url().endsWith('/api/answer') && request.method() === 'POST');
   await send.click();
@@ -1629,7 +1623,7 @@ test('typing selects the free form radio while a later named choice sends no ret
   expect(recorded.words).toBeUndefined();
 });
 
-test('legacy text stays unselected until editing and explicit free form selection survives reload', async ({ page }) => {
+test('legacy text stays unchosen until editing, and free form text chosen survives a reload', async ({ page }) => {
   const id = 'freeform-legacy';
   const sent = write([{ id, kind: 'question', stage: 'shape', prompt: 'Which color?', header: 'Color', ownWords: true,
     options: [{ label: 'Red', recommended: true }, { label: 'Blue' }] }], ['--send']);
@@ -1640,47 +1634,48 @@ test('legacy text stays unselected until editing and explicit free form selectio
   }, { submission: sent.submission, block });
   await page.reload();
   const panel = page.locator(`#submission-${sent.submission}`);
-  const own = panel.getByRole('radio', { name: 'In your own words', exact: true });
-  const text = panel.getByLabel('Your answer', { exact: true });
+  const text = panel.getByLabel('Answer in your own words', { exact: true });
   const send = panel.getByRole('button', { name: 'Send answers', exact: true });
   await expect(text).toHaveValue('Legacy text');
-  await expect(own).not.toBeChecked();
+  await expect(text).not.toHaveClass(/is-chosen/);
   await expect(send).toBeDisabled();
   await text.fill('Green');
-  await expect(own).toBeChecked();
+  await expect(text).toHaveClass(/is-chosen/);
   await page.reload();
   await expect(text).toHaveValue('Green');
-  await expect(own).toBeChecked();
+  await expect(text).toHaveClass(/is-chosen/);
   const sending = page.waitForRequest(request => request.url().endsWith('/api/answer') && request.method() === 'POST');
   await send.click();
   expect((await sending).postDataJSON().answers).toEqual([{ block, labels: [], words: 'Green' }]);
   await expect(panel).toBeHidden({ timeout: LIVE });
 });
 
-test('free form checkboxes combine with named choices and keep selection independently of text', async ({ page }) => {
+test('free form text combines with named choices and is chosen while it holds text', async ({ page }) => {
   const id = 'freeform-multi';
   const sent = write([{ id, kind: 'question', stage: 'shape', prompt: 'Which colors?', header: 'Colors', ownWords: true, multiple: true,
     options: [{ label: 'Red' }, { label: 'Blue' }] }], ['--send']);
   const block = (await read()).stages.flatMap(s => s.blocks).find(b => b.id === id).key;
   await page.goto(address());
   const panel = page.locator(`#submission-${sent.submission}`);
-  const own = panel.getByRole('checkbox', { name: 'In your own words', exact: true });
-  const text = panel.getByLabel('Your answer', { exact: true });
+  const text = panel.getByLabel('Answer in your own words', { exact: true });
   const send = panel.getByRole('button', { name: 'Send answers', exact: true });
   await panel.getByRole('checkbox', { name: 'Red', exact: true }).check();
   await text.fill('Teal');
-  await expect(own).toBeChecked();
+  await expect(text).toHaveClass(/is-chosen/);
   await panel.getByRole('checkbox', { name: 'Blue', exact: true }).check();
-  await own.uncheck();
+  await panel.locator('.clear-choice').click();
+  await panel.getByRole('checkbox', { name: 'Red', exact: true }).check();
+  await panel.getByRole('checkbox', { name: 'Blue', exact: true }).check();
   await page.reload();
-  await expect(own).not.toBeChecked();
+  await expect(text).not.toHaveClass(/is-chosen/);
   await expect(text).toHaveValue('Teal');
   await expect(panel.getByRole('checkbox', { name: 'Red', exact: true })).toBeChecked();
   await expect(panel.getByRole('checkbox', { name: 'Blue', exact: true })).toBeChecked();
-  await own.check();
+  await text.click();
+  await expect(text).toHaveClass(/is-chosen/);
   await text.fill('');
-  await expect(own).toBeChecked();
-  await expect(send).toBeDisabled();
+  await expect(text).not.toHaveClass(/is-chosen/);
+  await expect(send).toBeEnabled();
   await text.fill('Amber');
   const sending = page.waitForRequest(request => request.url().endsWith('/api/answer') && request.method() === 'POST');
   await send.click();
@@ -1851,8 +1846,9 @@ test('the cards of a question’s options stand side by side, at most three to a
     const clearing = form.locator('.question-head .clear-choice');
     await expect(clearing).toBeDisabled();
     await form.locator('label.choice', { hasText: 'Middle' }).click();
-    await expect(form.locator('.question-state')).toHaveText('Chosen: B');
-    expect(await color(cards.nth(1), 'outline-color')).toBe('rgb(20, 72, 143)');
+    await expect(form.locator('.question-state')).toHaveText('Chosen');
+    expect(await color(cards.nth(1), 'border-top-color')).toBe('rgb(20, 72, 143)');
+    expect(await color(cards.nth(0), 'border-top-color')).not.toBe('rgb(20, 72, 143)');
     await clearing.click();
     await expect(form.locator('.question-state')).toHaveText('Not chosen yet');
     await expect(clearing).toBeDisabled();

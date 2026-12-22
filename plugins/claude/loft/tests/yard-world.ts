@@ -132,11 +132,11 @@ export type World = ReturnType<typeof world>
 let settle: (() => Promise<unknown>) | undefined
 
 /**
- * Whether the working tree uses Loft, as `loft yard protocol` reports it: by default, as a `loft`
- * that reports it does in a tree that holds a specification; `unreported`, as an older `loft` that
- * reports nothing of the working tree.
+ * Whether the working tree uses Loft, and Yard Client waits in it to be asked, as `loft yard
+ * protocol` reports it: by default, as a `loft` that reports it does in a tree that holds a
+ * specification; `unreported`, as an older `loft` that reports nothing of the working tree.
  */
-export type WorkingTree = { usesLoft: boolean; by?: string } | 'unreported'
+export type WorkingTree = { usesLoft: boolean; by?: string; onRequest?: true } | 'unreported'
 
 export function world(
   on: On,
@@ -248,6 +248,19 @@ export function world(
     onAnswer: undefined as (() => void) | undefined,
     /** What a test has happen once the mod's slash command is registered, as an attach then. */
     onCommand: undefined as (() => void) | undefined,
+    /** Each compaction the mod asked Claude Code for, by its instructions. */
+    compactions: [] as string[],
+    /**
+     * How many compactions Claude Code refuses next, as it does while a turn runs; `Infinity` for
+     * every one, as in a session a program drives, which cannot compact.
+     */
+    compactRefusals: 0,
+    /** Whether a hook vetoes each compaction. */
+    compactVetoed: false,
+    /** Each prompt the mod submitted, in order. */
+    prompts: [] as string[],
+    /** Each conversation the mod loaded in place of the session's, as `/clear` does. */
+    loads: [] as Doc[],
   }
 
   on('session.id', () => ({ value: state.session }))
@@ -292,6 +305,25 @@ export function world(
     return { value: { isPlaced: true } }
   })
   on('session.surfaces', () => ({ value: state.surfaces }) as never)
+  // Beneath the mod, Claude Code compacts between turns, refusing while a turn runs, and takes a
+  // plugin's prompt as a turn of its own.
+  on('session.compact', ($, e) => {
+    if (state.compactRefusals > 0) {
+      state.compactRefusals -= 1
+      throw new Error('a turn is running')
+    }
+    state.compactions.push(String((e as Doc).instructions ?? ''))
+    const summary = { role: 'user', text: 'The summary of the conversation.', toolUses: [] }
+    return (state.compactVetoed ? { skip: 'A hook vetoed the compaction.' } : { messages: [summary] }) as never
+  })
+  on('prompt.submit', ($, e) => {
+    state.prompts.push(e.text)
+    return { text: e.text } as never
+  })
+  on('session.load', ($, e) => {
+    state.loads.push(e as Doc)
+    return { id: 'session-loaded' } as never
+  })
   on('mcp.call', (_$, e) => {
     const { server, tool, args } = e as { server: string; tool: string; args: Record<string, unknown> }
     const browser = state.browser
@@ -371,7 +403,7 @@ export function world(
       case 'protocol': {
         const reported = e.argv.includes('--session') ? (state.sessionTree ?? state.workingTree) : state.workingTree
         const tree = reported === 'unreported' ? {} : { workingTree: reported }
-        const schema = reported === 'unreported' ? 'loft-yard-protocol/2' : 'loft-yard-protocol/3'
+        const schema = reported === 'unreported' ? 'loft-yard-protocol/2' : 'loft-yard-protocol/4'
         return out({ schema, outcome: 'ok', errors: [], protocol: state.protocol, loft: '2.2.1', formats: {}, ...(state.home === undefined ? {} : { home: state.home }), ...tree })
       }
       case 'read':
@@ -442,9 +474,12 @@ export function world(
 export const yardRuns = (w: World) =>
   w.state.runs.filter(run => run.argv.includes('yard')).map(run => run.argv.slice(run.argv.indexOf('yard') + 1).join(' '))
 
-/** Starts the session, as Claude Code does, and lets what the start set going settle. */
-export async function start($: Engine, cwd = TREE) {
-  const started = await $.session.start({ cwd, surface: 'terminal', isInteractive: true })
+/**
+ * Starts the session, as Claude Code does, and lets what the start set going settle; a session a
+ * program drives, as `claude -p` or the SDK, is not `isInteractive` and draws nowhere.
+ */
+export async function start($: Engine, cwd = TREE, isInteractive = true) {
+  const started = await $.session.start({ cwd, surface: isInteractive ? 'terminal' : null, isInteractive })
   await settle?.()
   return started
 }

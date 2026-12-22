@@ -95,6 +95,8 @@ requirements:
         name: "A question's lettered option cards choose its options, and a field beneath them takes the person's own words."
       - key: 01a1cfe2-478e-75d1-b104-04f3892200ab
         name: "An approval or a plan shows its title and its Markdown, drawn as Markdown, with `Approve` and `Reject`."
+      - key: 01a280cd-0240-77bd-b875-4b2422bd7d27
+        name: "An intent shows after its Markdown its points by their numbers, each aim with its reason, and what the work leaves out, and the `approval` of a spec diff shows in place of Markdown each point of the intent with the names of the nodes that meet it."
   - key: 01a1d06f-b09f-73ae-a356-c4c03b6582b0
     statement:
       form: ubiquitous

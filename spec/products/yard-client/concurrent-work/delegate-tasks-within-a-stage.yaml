@@ -54,6 +54,8 @@ requirements:
         name: "A write based on a version preceding an assignment change is refused without changing any block."
       - key: 01a18053-9e08-72a7-ab94-f3ba1405ce1b
         name: "Tasks with no assignment history retain their existing write behavior."
+      - key: 01a279d0-cced-70e8-9b95-cf3fbf09f75f
+        name: "A read gives each execution of a task the agent that worked in it: its assignee, or where it had none, the agent that made the task active."
   - key: 01a18053-9e08-72a7-ab94-f3bb4253a6d1
     statement:
       form: event_driven
@@ -159,7 +161,7 @@ requirements:
       form: ubiquitous
       system: "`yardlog`"
       shall: "give each agent one working stage: the stage of the task its event names, else the one stage its active assigned tasks lie in, else its own active stage, else its session's main agent's active stage."
-    body: "Every part of Yard Client that asks which stage an agent works in asks this one rule, so that the stage its tokens count toward, the stage its activity is kept under, the stage its new native tasks are mirrored into and the stage its briefing names are the same stage."
+    body: "Every part of Yard Client that asks which stage an agent works in asks this one rule, so that the stage its tokens count toward, the stage its activity is kept under, the stage its new native tasks are mirrored into, the stage its questions are asked in and the stage its briefing names are the same stage."
     criteria:
       - key: 01a182be-ad52-75ba-879c-8ae4391118cc
         name: "Token totals, session activity, the mirroring of unbound native tasks and the briefing each take an agent's stage from its working stage."

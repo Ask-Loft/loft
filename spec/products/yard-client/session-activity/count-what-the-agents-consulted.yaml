@@ -24,7 +24,9 @@ requirements:
       shall: "add the call to the live copy of the session's consultation file, `.yard/<branch>/consultation/<session id>.yaml`."
     criteria:
       - key: 01a1c32b-8dbe-7792-8bde-87c9b9ea395a
-        name: "The consultation file holds the session's id, its host, the format `yardconsult/1`, and when its first and last counted calls started."
+        name: "The consultation file holds the session's id, its host, the format `yardconsult/2`, and when its first and last counted calls started."
+      - key: 01a23e6c-84f7-7473-bd28-e8f535724892
+        name: "A consultation file of `yardconsult/1` reads as before, and is brought up to `yardconsult/2` by the next call counted into it, keeping every count it held."
       - key: 01a1c361-e9c9-7789-a822-6c189b29c703
         name: "The file holds, as `lastEnded`, when the last event it took in happened, by which a merge takes the later of two copies."
       - key: 01a1c32b-8dbe-7792-8bde-87ca9c426d33
@@ -118,7 +120,7 @@ requirements:
   - key: 01a1c36e-0e5b-76ce-a046-ba0db0a1dcc5
     statement:
       form: unwanted
-      if: "a session's consultation file is of a format other than `yardconsult/1`"
+      if: "a session's consultation file is of a format other than `yardconsult/1` and `yardconsult/2`"
       system: "the page server"
       shall: "leave that file as it was and count the session's calls into no file."
     body: "As with the token totals, an older `loft` reads what it can of a newer format and never writes it."

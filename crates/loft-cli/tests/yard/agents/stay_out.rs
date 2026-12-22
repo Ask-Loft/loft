@@ -45,7 +45,7 @@ fn claude_start(yard: &Yard) -> Value {
 
 /// Each hook of a Claude Code session that the plugin's command hooks run the command for, in
 /// the order a session meets them, `/clear` and plan mode included.
-fn claude_session(yard: &Yard) -> Vec<Value> {
+pub fn claude_session(yard: &Yard) -> Vec<Value> {
     let mut subagent = input(yard, "SubagentStart", "s1");
     subagent["agent_id"] = json!("child");
     subagent["agent_type"] = json!("reviewer");
@@ -72,7 +72,7 @@ fn claude_session(yard: &Yard) -> Vec<Value> {
 }
 
 /// Each hook of a Codex session, a subagent's included.
-fn codex_session(yard: &Yard) -> Vec<Value> {
+pub fn codex_session(yard: &Yard) -> Vec<Value> {
     let mut subagent = event(yard, "SubagentStart");
     subagent["agent_id"] = json!("child");
     subagent["agent_type"] = json!("reviewer");
@@ -94,7 +94,7 @@ fn codex_session(yard: &Yard) -> Vec<Value> {
 }
 
 #[test]
-fn a_directory_below_one_that_holds_the_specification_uses_loft_with_no_git_asked() {
+fn a_directory_below_one_that_holds_the_specification_uses_loft_where_no_git_answers() {
     let scratch = Scratch::with_reading_list();
     mkdir(&scratch, "src/deep");
     assert_eq!(
@@ -223,13 +223,16 @@ fn loft_yard_set_to_false_to_no_boolean_or_unset_turns_nothing_on() {
 }
 
 #[test]
-fn what_the_working_tree_holds_shows_it_before_loft_yard_is_read() {
+fn what_the_working_tree_holds_shows_it_before_loft_yard_does_and_false_turns_nothing_off() {
     let scratch = Scratch::with_reading_list();
-    let git = GitScenario::clean_on(BRANCH).with_config("loft.yard", "true");
-    assert_eq!(
-        working_tree(&scratch, ".", Some(&git)),
-        json!({"usesLoft": true, "by": "spec"})
-    );
+    for value in ["true", "false", "maybe"] {
+        let git = GitScenario::clean_on(BRANCH).with_config("loft.yard", value);
+        assert_eq!(
+            working_tree(&scratch, ".", Some(&git)),
+            json!({"usesLoft": true, "by": "spec"}),
+            "{value}"
+        );
+    }
 }
 
 #[test]

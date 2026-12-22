@@ -5,7 +5,7 @@ use std::time::Duration;
 use loft_ports::clock::{Clock as _, SystemClock};
 use serde_json::json;
 use yardlog::input::read_batch;
-use yardlog::write::{Context, Reports};
+use yardlog::write::{Context, Facts, Reports};
 use yardlog::{Agent, Time, query};
 
 use super::apply;
@@ -30,9 +30,9 @@ fn a_prepared_batch_reads_its_write_time_only_when_it_is_applied() {
     let (log, _) = apply(
         None,
         ("feat/shelf", "develop"),
-        &inputs,
+        (&inputs, &[]),
         context,
-        &Reports::new(),
+        (&Reports::new(), &Facts::default()),
         || Ok(at()),
     )
     .unwrap_or_else(|_| panic!("the valid batch was refused"));

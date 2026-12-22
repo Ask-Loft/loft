@@ -77,12 +77,17 @@ requirements:
   - key: 01a1646f-546e-76cb-8b4f-f217e6cc3369
     statement:
       form: event_driven
-      when: "an open page connects to a page server of another version than the one that served it"
+      when: "an open page connects to a page server of another version than the one that served it, or of the same version with other page files"
       system: "the page"
       shall: "reload its own files from the page server."
+    body: "A person working on `loft` itself rebuilds it without changing its version, and sees the page they just built in the tab they have open."
     criteria:
       - key: 01a1646f-546e-76cb-8b4f-f218f2d20f06
         name: "A choice the person made and did not send is kept through the reload."
+      - key: 01a279a4-1855-7566-ae6f-e159e46ac114
+        name: "The page server gives each page that connects a digest of the page files it serves."
+      - key: 01a279a4-1855-7566-ae6f-e15a440840a6
+        name: "A page that connects again to a page server of the same version and the same digest is not reloaded."
   - key: 01a1646f-546e-76cb-8b4f-f219ecda70c7
     statement:
       form: unwanted

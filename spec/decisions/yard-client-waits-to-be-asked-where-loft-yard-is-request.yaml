@@ -1,0 +1,108 @@
+key: 01a279ab-3c58-770e-9e2c-85f062f38866
+slug: yard-client-waits-to-be-asked-where-loft-yard-is-request
+title: "Yard Client waits to be asked where `loft.yard` is `request`"
+context: "Yard Client acts in every session of a working tree that uses Loft: it briefs the agent, the `yard` skill has the agent keep Yard Log for any work on a branch, and the mod starts a page server. A team that takes only its larger work through an Assembly wants none of that in a small fix or a question, and cannot disable the plugin, since the command that starts an Assembly comes with it."
+state:
+  kind: accepted
+  selectedOption: 01a279ab-3c58-770e-9e2c-85f5dbc9f6f9
+  outcome: "`loft.yard` in git's configuration takes the value `request` besides a boolean. Yard Client then waits in each session, whatever the working tree holds, until the person types `/loft:assembly` or `/loft:yard`, or `$loft:yard` in Codex, or the agent loads the `assembly` skill for them; a session that keeps Yard Log, or works on a branch where an Assembly is under way, is served without asking. A waiting session is told so in one line and gets nothing else, and a call of the agent's own that loads the `yard` skill is refused."
+drivers:
+  - key: 01a279ab-3c58-770e-9e2c-85f1875c5ca4
+    kind: local
+    label: "The person starts it"
+    statement: "In such a repository, no Yard Log, page or briefing appears in a session whose person did not ask for one."
+  - key: 01a279ab-3c58-770e-9e2c-85f2fb85c2b4
+    kind: local
+    label: "One command away"
+    statement: "A session that asks gets Yard Client in the turn that asks, without a restart."
+  - key: 01a279ab-3c58-770e-9e2c-85f393e6a092
+    kind: local
+    label: "Every worktree"
+    statement: "The choice holds in each worktree of the repository, a new one included, with no setup of its own."
+  - key: 01a279ab-3c58-770e-9e2c-85f43953af96
+    kind: local
+    label: "A cheap check"
+    statement: "A repository that did not choose it pays little for the check."
+options:
+  - key: 01a279ab-3c58-770e-9e2c-85f5dbc9f6f9
+    title: "A value of the git setting"
+    description: "`loft.yard` set to `request` makes Yard Client wait."
+  - key: 01a279ab-3c58-770e-9e2c-85f628dc8441
+    title: "An option of the plugin"
+    description: "A setting of the Loft plugin makes the mod and the hooks wait in every repository the person opens."
+  - key: 01a279ab-3c58-770e-9e2c-85f7bd84063e
+    title: "The skills' own words"
+    description: "The `yard` skill and the briefing say to keep Yard Log only where the person asks, and nothing holds an agent to it."
+assessments:
+  - option: 01a279ab-3c58-770e-9e2c-85f5dbc9f6f9
+    driver: 01a279ab-3c58-770e-9e2c-85f1875c5ca4
+    rating: supports
+    rationale: "the hooks, the mod and the Codex adapter all ask the same check, and a waiting session refuses the `yard` skill"
+  - option: 01a279ab-3c58-770e-9e2c-85f5dbc9f6f9
+    driver: 01a279ab-3c58-770e-9e2c-85f2fb85c2b4
+    rating: supports
+    rationale: "the prompt's hook hears the command before the turn starts, and tools registered as it starts are usable in it"
+  - option: 01a279ab-3c58-770e-9e2c-85f5dbc9f6f9
+    driver: 01a279ab-3c58-770e-9e2c-85f393e6a092
+    rating: supports
+    rationale: "every worktree of a repository shares its configuration"
+  - option: 01a279ab-3c58-770e-9e2c-85f5dbc9f6f9
+    driver: 01a279ab-3c58-770e-9e2c-85f43953af96
+    rating: conflicts
+    rationale: "each hook asks git for the setting before it answers, unless the session asked already or keeps Yard Log"
+  - option: 01a279ab-3c58-770e-9e2c-85f628dc8441
+    driver: 01a279ab-3c58-770e-9e2c-85f1875c5ca4
+    rating: supports
+    rationale: "nothing acts before the person asks"
+  - option: 01a279ab-3c58-770e-9e2c-85f628dc8441
+    driver: 01a279ab-3c58-770e-9e2c-85f2fb85c2b4
+    rating: supports
+    rationale: "the command is heard the same way"
+  - option: 01a279ab-3c58-770e-9e2c-85f628dc8441
+    driver: 01a279ab-3c58-770e-9e2c-85f393e6a092
+    rating: conflicts
+    rationale: "the option is the account's, so a repository that wants Yard Client in every session gets it in none"
+  - option: 01a279ab-3c58-770e-9e2c-85f628dc8441
+    driver: 01a279ab-3c58-770e-9e2c-85f43953af96
+    rating: supports
+    rationale: "the host hands the option to the plugin"
+  - option: 01a279ab-3c58-770e-9e2c-85f7bd84063e
+    driver: 01a279ab-3c58-770e-9e2c-85f1875c5ca4
+    rating: conflicts
+    rationale: "the briefing, the page server and the events do not depend on the agent, and an agent may misread the words"
+  - option: 01a279ab-3c58-770e-9e2c-85f7bd84063e
+    driver: 01a279ab-3c58-770e-9e2c-85f2fb85c2b4
+    rating: supports
+    rationale: "Yard Client is on already"
+  - option: 01a279ab-3c58-770e-9e2c-85f7bd84063e
+    driver: 01a279ab-3c58-770e-9e2c-85f393e6a092
+    rating: neutral
+    rationale: "the words hold wherever the plugin is enabled, and differ by no repository"
+  - option: 01a279ab-3c58-770e-9e2c-85f7bd84063e
+    driver: 01a279ab-3c58-770e-9e2c-85f43953af96
+    rating: supports
+    rationale: "nothing is checked"
+consequences:
+  - key: 01a279ab-3c58-770e-9e2c-85f8b149a9f3
+    kind: benefit
+    statement: "A repository can keep the plugin enabled, its specification skill and the Assembly's command at hand, and run its ordinary sessions as without Yard."
+  - key: 01a279ab-3c58-770e-9e2c-85f939267fe9
+    kind: cost
+    statement: "In a repository that uses Loft, each hook of a session that neither asked nor keeps Yard Log starts one git process that reads `loft.yard`."
+  - key: 01a279ab-3c58-770e-9e2c-85fa20d9948f
+    kind: cost
+    statement: "Asking an agent for Yard in other words than an Assembly's does not turn Yard Client on: the agent is refused the `yard` skill and tells the person which command does."
+  - key: 01a279ab-3c58-770e-9e2c-85fb83dd8d7d
+    kind: obligation
+    statement: "`loft yard protocol` reports that Yard Client waits for the session it names, so that the mod decides as the command hooks do."
+subjects:
+  - role: affected
+    node: 01a1787c-f803-70b1-b946-b6ee1da9af0b
+  - role: affected
+    node: 01a1787c-f803-70b1-b946-b70ceb2b1660
+  - role: affected
+    node: 01a183e9-dfd2-74b1-a45a-149af1a33579
+  - role: affected
+    node: 01a21c37-045d-7584-a2b8-578bac0b7304
+  - role: outcome
+    node: 01a279ab-3c60-7602-9676-71788251b772

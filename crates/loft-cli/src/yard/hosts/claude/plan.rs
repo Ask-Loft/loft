@@ -7,8 +7,15 @@
 //! terminal first ends the wait, and the hook answers nothing. The hook takes no lease on the
 //! submission: where the host ends `ExitPlanMode` itself, the agent waits on the plan with
 //! `yard_wait`, and the hook, which still runs, must not refuse that wait.
+//!
+//! Such a host leaves the session in plan mode after the person approves the plan on the page, so
+//! Claude Code goes on asking for each call that plan mode holds back. The first call of the main
+//! agent that asks after the approval carries it to Claude Code: the hook allows it and moves the
+//! session to auto mode.
 
 use serde_json::{Value, json};
+use yardlog::actor::identity;
+use yardlog::modes::Input;
 use yardlog::query::{self, State};
 use yardlog::record::body::Body;
 use yardlog::{BlockKey, YardLog};
@@ -20,13 +27,15 @@ use crate::yard::args::{Beyond, WaitArgs, Writer};
 use crate::yard::branch::{Branch, log_of};
 use crate::yard::caller::{Caller, Continuations};
 use crate::yard::commands::wait::{LONGEST, watch};
+use crate::yard::session::{modes, totals};
 use crate::yard::working_tree::{Follows, target};
 
-/// Claude Code's answer to the `PermissionRequest` hook for `ExitPlanMode`: the page's decision,
-/// or nothing where there is no plan to wait on or the terminal decided it.
+/// Claude Code's answer to the `PermissionRequest` hook: for `ExitPlanMode`, the page's decision,
+/// or nothing where there is no plan to wait on or the terminal decided it; for any other tool,
+/// the approval of the main agent's plan that the session's plan mode outlived, where there is one.
 pub fn decide(hook: &Hook, port: u16) -> Value {
     if hook.field("tool_name") != Some("ExitPlanMode") {
-        return json!({});
+        return carried(hook);
     }
     let Some(submission) = newest(hook, port) else {
         return json!({});
@@ -109,12 +118,52 @@ fn answer(hook: &Hook, fields: &Value) -> Value {
         json!({
             "behavior": "allow",
             "updatedInput": kept,
-            "updatedPermissions": [{"type": "setMode", "mode": "auto", "destination": "session"}],
+            "updatedPermissions": [to_auto()],
         })
     } else {
         json!({"behavior": "deny", "message": rejection(outcome["reason"].as_str())})
     };
     json!({"hookSpecificOutput": {"hookEventName": hook.event(), "decision": decision}})
+}
+
+/// The change of the session's mode to auto mode that an approval brings.
+fn to_auto() -> Value {
+    json!({"type": "setMode", "mode": "auto", "destination": "session"})
+}
+
+/// Claude Code's answer to a call of the session's main agent that asks in plan mode after the
+/// person approved the agent's plan: allowed, with the session moved to auto mode. Nothing for a
+/// subagent's call, a call asked in another mode, or one asked while no approval stands.
+fn carried(hook: &Hook) -> Value {
+    if hook.is_subagent() || hook.field("permission_mode") != Some("plan") || !approved(hook) {
+        return json!({});
+    }
+    json!({"hookSpecificOutput": {"hookEventName": hook.event(), "decision": {
+        "behavior": "allow",
+        "updatedPermissions": [to_auto()],
+    }}})
+}
+
+/// Whether the person approved the main agent's plan after the agent last entered or left plan
+/// mode or sent a plan, as the session's event log gives them.
+fn approved(hook: &Hook) -> bool {
+    let Some(home) = Home::from_env() else {
+        return false;
+    };
+    let main = hook.agent();
+    let mut approved = false;
+    let key = identity::session_key(&main.host, &main.session);
+    totals::replay(&home, &key, |logged| {
+        if logged.event.agent() != main {
+            return;
+        }
+        match modes::input(&logged.event) {
+            Some(Input::PlanApproved) => approved = true,
+            Some(Input::HostPlan(_) | Input::PlanSent) => approved = false,
+            _ => {}
+        }
+    });
+    approved
 }
 
 /// What the agent is told of a rejection on the page, as the Loft mod words it.

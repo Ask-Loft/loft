@@ -3,11 +3,10 @@
 // `loft yard task --mirror`, which applies the delegation rules once, in Yard Log.
 import type { EngineInterface, ToolCallResult } from 'claude-code'
 
-import type { Doc } from '../loft'
 import { isObject } from '../model'
 import { taskId, taskState, taskType } from './asking/answers'
 import { HOST } from './contract'
-import { isAsker, stagesOf, whoOf } from './log'
+import { assemblyStation, whoOf, workingStage } from './log'
 import { callerArgs, type Caller } from './run'
 import { actorKey, callerOf, run, state, type prepare } from './state'
 
@@ -21,15 +20,6 @@ const binding = (metadata: unknown): string | null | undefined => {
 
 type Change = { taskId?: unknown; subject?: unknown; description?: unknown; status?: unknown; metadata?: unknown; agentId?: string }
 
-/** The agent's working stage, as its briefing names it, and whether the agent owns it. */
-function workingStage(doc: Doc, caller: Caller): { id: string; owned: boolean } | undefined {
-  const context = isObject(doc.context) ? doc.context : undefined
-  const stage = isObject(context?.stage) ? context.stage : undefined
-  if (typeof stage?.id !== 'string') return undefined
-  const owner = stagesOf(doc).find(each => each.id === stage.id)?.owner
-  return { id: stage.id, owned: isAsker(owner, { sessions: [caller.session], agent: caller.agent?.id }) }
-}
-
 /** The caller as a task's assignee. */
 const assigneeOf = (caller: Caller) => ({
   host: HOST,
@@ -39,19 +29,22 @@ const assigneeOf = (caller: Caller) => ({
 
 /**
  * Writes an unbound native task as a task block of the working stage its briefing named before
- * the native creation ran, assigned to the agent where the agent does not own that stage.
+ * the native creation ran, assigned to the agent where the agent does not own that stage. On an
+ * Assembly's branch it is written as a mirrored one, which `loft` asks for no spec node: an agent's
+ * own list names none. An older `loft`, which knows no Assembly, knows no such write either.
  */
 export async function mirrorCreated($: EngineInterface, e: Change, ran: ToolCallResult, asking: Prepared, signal?: AbortSignal) {
   const id = (ran.result as { task?: { id?: unknown } } | undefined)?.task?.id
   if (failed(ran) || typeof id !== 'string' || !asking || binding(e.metadata) !== undefined) return
   const { cwd, caller, doc } = asking
-  const stage = workingStage(doc, caller)
+  const stage = workingStage(doc, { sessions: [caller.session], agent: caller.agent?.id })
   if (!stage || signal?.aborted) return
   const title = typeof e.subject === 'string' && e.subject !== '' ? e.subject : `Task ${id}`
   const type = taskType(e.metadata)
   const block = { id: taskId(id, whoOf(caller)), kind: 'task', stage: stage.id, title, state: 'open',
     ...(type && type !== 'regular' ? { type } : {}), ...(stage.owned ? {} : { assignee: assigneeOf(caller) }) }
-  await run($, cwd, ['write', '--input', '-', ...callerArgs(caller)], JSON.stringify([block]))
+  const mirrored = assemblyStation(doc) === undefined ? [] : ['--mirror']
+  await run($, cwd, ['write', '--input', '-', ...mirrored, ...callerArgs(caller)], JSON.stringify([block]))
 }
 
 /** The `loft yard task` flags of the fields a native update changes. */

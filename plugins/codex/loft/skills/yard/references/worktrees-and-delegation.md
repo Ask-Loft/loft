@@ -19,6 +19,12 @@ A subagent that works on another branch keeps that branch's Yard Log.
 Delegate by naming the existing task's id and stage explicitly. Record its assignment, or have
 the worker claim the unassigned unfinished task for itself, before execution. Give the worker
 the recorded task id, stage and instructions to read Yard Log under its own caller identity.
+
+Put no agent id in the brief, nor a `loft yard` command that holds one: the host gives the worker
+its id only as it starts. Under an id you made up, Yard Log names a writer that does not exist, and
+the worker's tokens count toward none of its tasks. Leave the worker to name itself, as the host
+adaptation says.
+
 Keep the same task through handoff: never create a second task for the delegated work. The stage
 owner or current assignee can reassign or release it; other agents cannot overwrite its
 assignment or execution state. Use the host adaptation's explicit binding where supported, or

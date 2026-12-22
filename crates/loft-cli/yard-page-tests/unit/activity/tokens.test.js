@@ -13,17 +13,31 @@ beforeEach(forget);
 
 const counts = (input, cacheRead, cacheWrite, output) => ({ input, cacheRead, cacheWrite, output });
 
-/** The sums the page server gives of two sessions' totals files over the stage `shaping`. */
-function shown() {
+/**
+ * The sums the page server gives of two sessions' totals files over the stage `shaping`, where two
+ * Explore subagents worked for it.
+ * @param {object} [more]
+ */
+function shown(more = {}) {
   const shaping = stage('shape', 'Shaping', 'active', []);
   const tokenSums = {
     all: counts(101, 1002, 13, 54),
     noStage: counts(20, 0, 0, 5),
-    stages: [{ stage: shaping.key, tokens: counts(81, 1002, 13, 49), agents: [{ type: 'Explore', tokens: counts(30, 100, 0, 10) }] }],
+    stages: [
+      {
+        stage: shaping.key,
+        tokens: counts(81, 1002, 13, 49),
+        agents: [
+          { session: 's1', agent: 'a1', type: 'Explore', tokens: counts(20, 60, 0, 6) },
+          { session: 's1', agent: 'a2', type: 'Explore', tokens: counts(10, 40, 0, 4) },
+        ],
+      },
+    ],
     submissions: [{ submission: 'sub', tokens: counts(10, 0, 0, 1) }],
-    agents: [
-      { who: 'main agent', model: 'opus', tokens: counts(71, 902, 13, 44) },
-      { who: 'Explore', model: 'haiku', tokens: counts(30, 100, 0, 10) },
+    agentsApart: [
+      { host: 'claude-code', agent: 'main', model: 'opus', provider: 'anthropic', tokens: counts(71, 902, 13, 44) },
+      { host: 'claude-code', agent: 'a1', session: 's1', type: 'Explore', model: 'haiku', provider: 'anthropic', tokens: counts(20, 60, 0, 6) },
+      { host: 'claude-code', agent: 'a2', session: 's1', type: 'Explore', model: 'haiku', provider: 'anthropic', tokens: counts(10, 40, 0, 4) },
     ],
     sessions: [
       { host: 'claude-code', session: 's2', firstEnded: '2026-01-01T09:00:00Z', lastEnded: '2026-01-01T09:10:00Z', tokens: counts(1, 2, 3, 4) },
@@ -31,14 +45,15 @@ function shown() {
     ],
     partial: false,
     counted: true,
+    ...more,
   };
   const sent = [{ key: 'sub', blocks: [], state: 'answered', changes: [{ what: 'sent', act: act('2026-01-01T10:10:00Z', 2) }] }];
   return log([shaping], { tokenSums, sent });
 }
 
-/** The rows of one breakdown, under its group row. @param {string} by */
-function body(by) {
-  return [...tokensView(shown()).querySelectorAll(`tbody[data-by="${by}"] tr:not(.group)`)];
+/** The rows of one breakdown, under its group row. @param {string} by @param {Element} [view] */
+function body(by, view = tokensView(shown())) {
+  return [...view.querySelectorAll(`tbody[data-by="${by}"] tr:not(.group)`)];
 }
 
 test('the four counts in all are summed over every totals file', () => {
@@ -50,7 +65,8 @@ test('each stage has the counts of its requests, and those under no stage are sh
   const rows = body('stage').map((row) => [...row.cells].map((cell) => cell.textContent));
   assert.deepEqual(rows, [
     ['Shaping', '81', '1.0k', '13', '49'],
-    ['Explore subagent', '30', '100', '0', '10'],
+    ['Explore a1', '20', '60', '0', '6'],
+    ['Explore a2', '10', '40', '0', '4'],
     ['Under no stage', '20', '0', '0', '5'],
   ]);
 });
@@ -62,12 +78,42 @@ test('each session is listed with when its first and last counted requests ended
   assert.equal(rows[1].cells[1].textContent, '100');
 });
 
-test('the main agent and each type of subagent have their counts for each model they ran on', () => {
-  const rows = body('agent').map((row) => [row.cells[0].firstChild.textContent, row.cells[0].querySelector('.model').textContent, row.cells[1].textContent]);
+test('the main agent and each subagent, by its type and id, have their counts for each model they ran on', () => {
+  const rows = body('agent').map((row) => [row.cells[0].textContent, row.cells[0].querySelector('.model').textContent, row.cells[1].textContent]);
   assert.deepEqual(rows, [
-    ['Main agent', 'opus', '71'],
-    ['Explore', 'haiku', '30'],
+    ['Main agent Claude Code · anthropic · opus', ' Claude Code · anthropic · opus', '71'],
+    ['Explore a1 Claude Code · anthropic · haiku', ' Claude Code · anthropic · haiku', '20'],
+    ['Explore a2 Claude Code · anthropic · haiku', ' Claude Code · anthropic · haiku', '10'],
   ]);
+});
+
+/** Each row of the breakdown `by`: the agent it names, its kind of row and whether it bears a subagent's mark. */
+function nested(by, view) {
+  return body(by, view).map((row) => [row.cells[0].textContent.split(' ')[0], row.className, row.cells[0].querySelector('.subagent > .subagent-mark') !== null]);
+}
+
+test('a host’s subagents stand indented beneath its main agent, each with its mark and its shares in the subagents’ color, spent before Yard Log was opened too', () => {
+  const each = (host, agent, type) => ({ host, agent, type, model: 'opus', provider: 'unknown', tokens: counts(10, 0, 0, 0) });
+  const agents = [each('claude-code', 'a1', 'Explore'), each('codex', 'main'), each('claude-code', 'main'), each('codex', 'c1', 'Review')];
+  const view = tokensView(shown({ agentsApart: agents, before: agents }));
+  for (const by of ['agent', 'before']) {
+    assert.deepEqual(nested(by, view), [
+      ['Main', '', false],
+      ['Explore', 'within is-subagent', true],
+      ['Main', '', false],
+      ['Review', 'within is-subagent', true],
+    ], by);
+  }
+  assert.match(css, /\.tokens-table \.within th \{ padding-left: 28px;/);
+  assert.match(css, /\.tokens-table \.is-subagent \.share-fill \{ background: var\(--series-subagent\); \}/);
+  // Where the main agent has no counted request, its subagent has no row to stand beneath.
+  assert.deepEqual(nested('agent', tokensView(shown({ agentsApart: [agents[0]] }))), [['Explore', 'is-subagent', true]]);
+});
+
+test('an agent whose provider is unknown is shown with its host and model alone', () => {
+  const agentsApart = [{ host: 'codex', agent: 'main', model: 'fixture', provider: 'unknown', tokens: counts(1, 0, 0, 0) }];
+  const [row] = body('agent', tokensView(shown({ agentsApart })));
+  assert.equal(row.cells[0].textContent, 'Main agent Codex · fixture');
 });
 
 test('each submission has the counts of the requests that ended while it was open', () => {
@@ -101,7 +147,7 @@ test('the breakdowns share one table, whose columns are the four counts', () => 
 });
 
 test('each measured breakdown count shows its share of the recorded log subtotal', () => {
-  const [shaping, , noStage] = body('stage');
+  const [shaping, , , noStage] = body('stage');
   const share = (cell) => parseFloat(cell.querySelector('.share-fill').style.width);
   assert.equal(share(shaping.cells[1]).toFixed(1), '80.2');
   assert.equal(share(noStage.cells[1]).toFixed(1), '19.8');
@@ -111,11 +157,51 @@ test('each measured breakdown count shows its share of the recorded log subtotal
   assert.equal(shaping.cells[1].querySelector('.share').getAttribute('aria-hidden'), 'true');
 });
 
-test('beside a stage that subagents counted toward, each type of subagent’s counts are shown within the stage’s', () => {
+test('beside a stage that subagents counted toward, each subagent’s counts are shown within the stage’s, by its type and id', () => {
   const rows = body('stage');
   const within = rows.filter((row) => row.classList.contains('within'));
-  assert.deepEqual(within.map((row) => [...row.cells].map((cell) => cell.textContent)), [['Explore subagent', '30', '100', '0', '10']]);
-  assert.equal(rows.indexOf(within[0]), 1, 'the subagent’s row follows its stage’s');
+  assert.deepEqual(within.map((row) => [...row.cells].map((cell) => cell.textContent)), [
+    ['Explore a1', '20', '60', '0', '6'],
+    ['Explore a2', '10', '40', '0', '4'],
+  ]);
+  assert.deepEqual(within.map((row) => rows.indexOf(row)), [1, 2], 'the subagents’ rows follow their stage’s');
+});
+
+/** What two agents spent before Yard Log was opened. */
+const BEFORE = [
+  { host: 'claude-code', agent: 'main', model: 'opus', provider: 'unknown', tokens: counts(400, 9000, 50, 30) },
+  { host: 'claude-code', agent: 'a7', session: 's1', type: 'Plan', model: 'opus', provider: 'unknown', tokens: counts(60, 0, 0, 8) },
+];
+
+test('what the sessions spent before Yard Log was opened is shown apart beneath the table, for each agent and model, under a heading that says so', () => {
+  const view = tokensView(shown({ before: BEFORE }));
+  const apart = view.querySelector('.tokens-before');
+  assert.ok(view.querySelector('.tokens-table').compareDocumentPosition(apart) & Node.DOCUMENT_POSITION_FOLLOWING, 'beneath the table');
+  assert.equal(apart.querySelector('tbody[data-by="before"] .group').textContent, 'Before Yard Log was opened, in none of the counts above');
+  assert.deepEqual(body('before', view).map((row) => [...row.cells].map((cell) => cell.textContent)), [
+    ['Main agent Claude Code · opus', '400', '9.0k', '50', '30'],
+    ['Plan a7 Claude Code · opus', '60', '0', '0', '8'],
+  ]);
+});
+
+test('what was spent before Yard Log was opened adds to none of the other counts and to no share bar', () => {
+  const view = tokensView(shown({ before: BEFORE }));
+  const apart = view.querySelector('.tokens-before');
+  assert.equal(apart.querySelector('.share'), null);
+  assert.deepEqual([...view.querySelectorAll('.token-totals dd')].map((cell) => cell.getAttribute('title')), ['101', '1002', '13', '54']);
+  const [main] = view.querySelectorAll('.tokens-table');
+  assert.ok(!apart.contains(main));
+  assert.equal(main.querySelector('tbody[data-by="before"]'), null);
+  assert.equal(body('agent', view)[0].cells[1].textContent, '71');
+  assert.equal(tokensView(shown()).querySelector('.tokens-before'), null, 'nothing apart where nothing was spent before');
+});
+
+test('where requests were not counted, their number is shown beside the four totals', () => {
+  const figure = (notCounted) => tokensView(shown({ notCounted, partial: notCounted > 0 })).querySelector('.token-totals .not-counted');
+  assert.equal(figure(0), null);
+  assert.deepEqual([figure(1).querySelector('dt').textContent, figure(1).querySelector('dd').textContent], ['Not counted', '1 request']);
+  assert.equal(figure(3).querySelector('dd').textContent, '3 requests');
+  assert.match(tokensView(shown({ notCounted: 3, partial: true })).querySelector('.token-coverage').textContent, /partial/);
 });
 
 /** The sums the page server gives of a Codex totals file whose zero cache writes it holds unavailable. */
@@ -124,9 +210,9 @@ function legacyCodex(shaping) {
   return {
     all: { ...tokens, partial: ['cacheWrite'] },
     noStage: { input: 0, cacheRead: 0, output: 0 },
-    stages: [{ stage: shaping.key, tokens, agents: [{ type: 'review', tokens }] }],
+    stages: [{ stage: shaping.key, tokens, agents: [{ session: 'legacy', agent: 'r1', type: 'review', tokens }] }],
     submissions: [{ submission: 'sub', tokens }],
-    agents: [{ who: 'codex review', model: 'fixture', tokens }],
+    agentsApart: [{ host: 'codex', agent: 'r1', session: 'legacy', type: 'review', model: 'fixture', tokens }],
     sessions: [{ host: 'codex', session: 'legacy', tokens }],
     partial: true,
     counted: true,

@@ -3,6 +3,7 @@
 import { forget, root } from '../dom.js';
 
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { beforeEach, test } from 'node:test';
 
 import { FOLD_AFTER, chart, minimumWidth, place, scale, ticks } from '../../../yard-page/activity/lanes.js';
@@ -229,6 +230,22 @@ test('each session’s start in the main agent’s lane is a rule named by its n
   assert.equal(labels.length, 2);
   assert.match(labels[0], /^Session 1 · /);
   assert.match(labels[1], /^Session 2 · /);
+});
+
+test('the name of a subagent’s lane stands indented from the main agent’s, after the mark of a subagent', () => {
+  const shown = log([timed('one', MAIN, 0, 60), timed('scan', EXPLORE, 10, 40)], { activity: [activity()] });
+  const lanes = [...gantt(shown, { width: 1000, now: T0 + 600_000, onPick: () => {} }).querySelectorAll('.gantt-lane')];
+  assert.deepEqual(
+    lanes.map((lane) => [lane.querySelector('.lane-label').textContent, lane.classList.contains('lane--sub'), lane.querySelector('.lane-label > .subagent > .subagent-mark') !== null]),
+    [
+      ['main agent', false, false],
+      ['Explore', true, true],
+    ],
+  );
+  const css = readFileSync(new URL('../../../yard-page/yard.css', import.meta.url), 'utf8');
+  const [, own] = css.match(/\n\.lane-label \{ padding: 0 (\d+)px;/) ?? [];
+  const [, handed] = css.match(/\n\.lane--sub \.lane-label \{ padding-left: (\d+)px; \}/) ?? [];
+  assert.ok(Number(handed) > Number(own), 'indented from the main agent’s');
 });
 
 test('each lane, stage and task is named in the column beside the chart, a task beneath its stage, each on the row of its bar', () => {

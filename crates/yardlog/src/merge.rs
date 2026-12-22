@@ -6,8 +6,11 @@
 use std::collections::HashSet;
 
 use crate::actor::act::Act;
-use crate::codec::{FileError, ROOT, session};
-use crate::log::{Arrival, Block, Change, Root, StageFile, Submission};
+use crate::assembly::labels;
+use crate::codec::labels::{LABELS, read_labels, write_labels};
+use crate::codec::{FileError, ROOT, ReadError, session};
+use crate::log::{Arrival, Block, Change, Root, Run, StageFile, Submission};
+use crate::record::assembly::Assembly;
 
 /// Joins `theirs` into `ours`, this copy, over their common `base` where there is one.
 #[must_use]
@@ -83,7 +86,87 @@ pub fn merge_root(base: Option<&Root>, ours: &Root, theirs: &Root) -> Root {
         ),
         arriving,
         settlings,
+        assembly: if ours.key == theirs.key {
+            join_assembly(ours.assembly.as_deref(), theirs.assembly.as_deref())
+        } else {
+            first.assembly.clone()
+        },
     }
+}
+
+/// Joins two copies of one Assembly's section: every cycle, pause, return, pin and record of
+/// its pull request that either holds is kept once, by its key, in the order of its Act, and
+/// the earlier drop and merge.
+fn join_assembly(ours: Option<&Assembly>, theirs: Option<&Assembly>) -> Option<Box<Assembly>> {
+    let (ours, theirs) = match (ours, theirs) {
+        (Some(ours), Some(theirs)) => (ours, theirs),
+        (one, other) => return one.or(other).cloned().map(Box::new),
+    };
+    let mut cycles = union(&ours.cycles, &theirs.cycles, |c| c.key, |c| &c.act);
+    for cycle in &mut cycles {
+        if cycle.end.is_none() {
+            cycle.end = theirs
+                .cycles
+                .iter()
+                .chain(&ours.cycles)
+                .find(|other| other.key == cycle.key && other.end.is_some())
+                .and_then(|other| other.end.clone());
+        }
+    }
+    let mut pauses = union(&ours.pauses, &theirs.pauses, |p| p.key, |p| &p.deed.act);
+    for pause in &mut pauses {
+        if pause.resumed.is_none() {
+            pause.resumed = theirs
+                .pauses
+                .iter()
+                .find(|other| other.key == pause.key)
+                .and_then(|other| other.resumed.clone());
+        }
+    }
+    let mut pins = ours.pins.clone();
+    pins.extend(
+        theirs
+            .pins
+            .iter()
+            .filter(|p| !ours.pins.contains(p))
+            .cloned(),
+    );
+    pins.sort_by_key(|pin| (pin.act.at, pin.act.revision));
+    Some(Box::new(Assembly {
+        cycles,
+        pauses,
+        returns: union(&ours.returns, &theirs.returns, |r| r.key, |r| &r.deed.act),
+        pins,
+        pulls: union(&ours.pulls, &theirs.pulls, |p| p.key, |p| &p.act),
+        dropped: [&ours.dropped, &theirs.dropped]
+            .into_iter()
+            .flatten()
+            .min_by_key(|d| (d.act.at, d.act.revision))
+            .cloned(),
+        merged: [&ours.merged, &theirs.merged]
+            .into_iter()
+            .flatten()
+            .min_by_key(|m| (m.act.at, m.act.revision))
+            .cloned(),
+        ..ours.clone()
+    }))
+}
+
+/// The records of both copies, each once by its key, in the order of its Act.
+fn union<T: Clone, K: PartialEq + Ord + Copy>(
+    ours: &[T],
+    theirs: &[T],
+    key: impl Fn(&T) -> K,
+    act: impl Fn(&T) -> &crate::Act,
+) -> Vec<T> {
+    let mut result: Vec<T> = ours.to_vec();
+    for item in theirs {
+        if !result.iter().any(|other| key(other) == key(item)) {
+            result.push(item.clone());
+        }
+    }
+    result.sort_by_key(|item| (act(item).at, act(item).revision, key(item)));
+    result
 }
 
 /// Joins `theirs` into `ours`, two copies of one stage's file.
@@ -108,7 +191,29 @@ pub fn merge_stage(base: Option<&StageFile>, ours: &StageFile, theirs: &StageFil
                     .clone()
             })
             .collect(),
+        runs: join_runs(&ours.runs, &theirs.runs),
     }
+}
+
+/// The runs of both copies, each once by its key, with its end and summary where either holds
+/// them.
+fn join_runs(ours: &[Run], theirs: &[Run]) -> Vec<Run> {
+    let mut runs = union(ours, theirs, |run| run.key, |run| &run.act);
+    for run in &mut runs {
+        let other = theirs
+            .iter()
+            .chain(ours)
+            .filter(|other| other.key == run.key);
+        for other in other {
+            if run.end.is_none() {
+                run.end.clone_from(&other.end);
+            }
+            if run.summary.is_none() {
+                run.summary.clone_from(&other.summary);
+            }
+        }
+    }
+    runs
 }
 
 /// The base's records in its order, then each copy's new records in their order within it.
@@ -253,17 +358,33 @@ pub fn take_session_file(
 }
 
 /// Merges two copies of one file of Yard Log, named as in its folder, over their base, and
-/// gives the text of the result.
+/// gives the text of the result. Two copies of a labels file join where they agree, whatever
+/// their base held.
 ///
 /// # Errors
 ///
-/// A copy does not read as `yardlog`.
+/// A copy does not read as `yardlog`, or as `yardlabels`; or the two copies of a labels file
+/// disagree, as `both`.
 pub fn merge_file(
     name: &str,
     base: Option<&[u8]>,
     ours: &[u8],
     theirs: &[u8],
 ) -> Result<String, (&'static str, FileError)> {
+    if name == LABELS {
+        let read = |which, bytes: &[u8]| read_labels(bytes).map_err(|e| (which, e));
+        let joined = labels::join(&read("ours", ours)?, &read("theirs", theirs)?);
+        let disagree = |message| FileError {
+            file: LABELS.to_owned(),
+            error: ReadError {
+                position: None,
+                message,
+            },
+        };
+        return joined
+            .map(|joined| write_labels(&joined))
+            .map_err(|message| ("both", disagree(message)));
+    }
     if name == ROOT {
         let read = |which, bytes: &[u8]| crate::codec::read_root(bytes).map_err(|e| (which, e));
         let base = base.map(|bytes| read("base", bytes)).transpose()?;
