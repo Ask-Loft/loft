@@ -45280,14 +45280,17 @@ links:
     reviewed: 293a3279a155cd3ec71b1a79606fca3514e4f629261b00eee993c77fdd465b20
     tests:
       - file: "crates/loft-cli/tests/yard/outside_runs/recording.rs"
-        name: "a_recorder_waits_too_where_server_json_names_a_page_server_that_no_longer_runs"
-        body: 0f8fe86db7a7ea3b1a6fa08c6d91d534e8cccbec37f9a062eacc8d702cd4bcaf
+        name: "a_recorder_waits_when_another_instance_reuses_a_current_servers_port"
+        body: aca6f0fecf531bc2c43f3416e98fcbe2029ac86262dcb08d041fbabfcf25957d
       - file: "crates/loft-cli/tests/yard/outside_runs/recording.rs"
-        name: "a_recorder_waits_where_server_json_names_a_stopped_page_server_of_an_older_loft"
-        body: 9603c1e879036ddc686b31c36ea3db4fcacf79274e87e65eae083739908525e5
+        name: "a_recorder_waits_when_another_instance_reuses_an_older_servers_port"
+        body: d45a61dd772f29198650f61e8ff1fa6798ea11b9a32e557c7b4bd7a63410d417
       - file: "crates/loft-cli/tests/yard/outside_runs/recording.rs"
         name: "a_recorder_waits_when_another_version_answers_on_a_legacy_servers_port"
         body: 241983f3856c4650b967112c0076f58ccb275454b1d627dbb9872fe7e09155bb
+      - file: "crates/loft-cli/tests/yard/outside_runs/recording.rs"
+        name: "a_recorder_waits_after_an_older_server_with_an_instance_and_token_stops_listening"
+        body: 4af227bdcb443508f160389d643b80eecec7d79ac41312f3766c5261fed1b912
       - file: "crates/loft-cli/tests/yard/outside_runs/recording.rs"
         name: "a_recorder_waits_when_nothing_listens_on_a_legacy_servers_port"
         body: 2415506b4ec983c8e059a46cc394e1f7b2e2780453898c1ea5d55921c6c78d46

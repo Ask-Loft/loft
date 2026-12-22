@@ -129,6 +129,21 @@ fn a_recorder_waits_out_the_lock_after_the_page_server_stops_listening() {
 }
 
 #[test]
+fn a_recorder_waits_after_an_older_server_with_an_instance_and_token_stops_listening() {
+    let yard = reviewing();
+    drop(served(&yard));
+    let home = yard.scratch.home().join(".yard");
+    let mut named = yard.home_file("server.json");
+    assert!(named["instance"].is_string());
+    assert!(home.join("token").is_file());
+    named["version"] = json!(OLD);
+    fs::write(home.join("server.json"), named.to_string()).unwrap();
+    let held = loft_ports::lock::lock(&home.join("server.lock")).unwrap();
+    assert!(assert_lock_timeout(&yard).contains("loft yard serve"));
+    records_after_release(&yard, held);
+}
+
+#[test]
 fn a_recorder_waits_when_nothing_listens_on_a_legacy_servers_port() {
     let yard = reviewing();
     // The client end of a loopback connection owns a port without listening on it.
@@ -340,7 +355,7 @@ fn waits_for_lock(version: &str, instance: Option<&str>, listener: Listener) {
 }
 
 #[test]
-fn a_recorder_waits_too_where_server_json_names_a_page_server_that_no_longer_runs() {
+fn a_recorder_waits_when_another_instance_reuses_a_current_servers_port() {
     waits_for_lock(
         CURRENT,
         Some("stopped"),
@@ -352,7 +367,7 @@ fn a_recorder_waits_too_where_server_json_names_a_page_server_that_no_longer_run
 }
 
 #[test]
-fn a_recorder_waits_where_server_json_names_a_stopped_page_server_of_an_older_loft() {
+fn a_recorder_waits_when_another_instance_reuses_an_older_servers_port() {
     waits_for_lock(
         OLD,
         Some("stopped"),
