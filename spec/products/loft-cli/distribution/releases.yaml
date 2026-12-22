@@ -120,6 +120,8 @@ requirements:
         name: "The publishing job stops before it publishes anything when an archive is missing, added or changed since it was packed."
       - key: 01a29ce1-949c-742c-bf30-8a90fa0ad680
         name: "The publishing job compares the archives with their SHA-256 again right before it uploads them."
+      - key: 01a29d91-de4c-7500-ad5f-711c813f1d4d
+        name: "Packing that fails leaves no archive."
   - key: 01a183e8-7f64-7529-8822-36a3bc402a5d
     statement:
       form: optional
