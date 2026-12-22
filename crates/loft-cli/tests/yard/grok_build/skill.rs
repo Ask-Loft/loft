@@ -271,9 +271,31 @@ fn the_agents_window_skill_takes_its_caller_from_the_briefing_alone_and_stops_wi
             &format!("`{quoted}`"),
             "Without that line, leave Yard alone: run no `loft yard` command",
             "never take a session id from another conversation, a file, the directory or the latest start",
-            "start a new conversation",
+            // Loading the skill by hand makes no caller, and no key of Yard Log stands in for one.
+            "even where this skill was loaded by hand",
+            "don't look for a substitute",
+            "open no file under `.yard/` or `~/.yard/` to find an id",
+            "The key of a stage, a task, a submission or Yard Log is no session",
+            "If it says `no recorded start`, stop using Yard",
             "Yard's guards are unavailable in this conversation",
             "Yard is unavailable",
+        ],
+    );
+}
+
+#[test]
+fn the_agents_window_skill_has_the_person_check_the_start_hook_before_a_new_conversation() {
+    let text = package(WINDOW_PLUGIN);
+    let place = |said: &str| text.find(said).unwrap_or_else(|| panic!("omits: {said}"));
+    let hook = place("`sessionStart` ran and succeeded in the client's Execution Log");
+    let anew = place("Then open a new local conversation in the Agents Window");
+    assert!(hook < anew, "the hook is checked first");
+    says(
+        WINDOW_PLUGIN,
+        &[
+            "Leave installing or changing hooks to the person",
+            "The editor's sidebar can leave the start out",
+            "Use Yard only if a briefing with that line reaches this conversation after all",
         ],
     );
 }

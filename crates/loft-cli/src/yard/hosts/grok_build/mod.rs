@@ -11,7 +11,11 @@
 //! interrupts its turn. A hook of an agent not known to be the main one records nothing and
 //! is never held back. Neither client's stop is held open, and a breach only told of or recorded
 //! is kept and not said.
+//!
+//! The commands of `loft yard` act for a conversation of the Agents Window from its start in the
+//! foreground until it ends or starts again as another agent's.
 
+mod admission;
 mod call;
 mod deadline;
 mod fields;
@@ -26,6 +30,7 @@ use serde_json::{Map, Value, json};
 use yardlog::Agent;
 
 use super::translator::{self, Actor, Provider, Scene};
+pub use admission::{admit, admit_continued};
 use call::Moved;
 use hook::{Client, Event, Hook, Named};
 use session::{Session, State};
@@ -42,7 +47,10 @@ const fn provider(host: &'static str) -> Provider {
     }
 }
 
-static AGENTS_WINDOW: Provider = provider("grok-build");
+/// The host of the Agents Window's sessions.
+pub const DESKTOP: &str = "grok-build";
+
+static AGENTS_WINDOW: Provider = provider(DESKTOP);
 static TERMINAL: Provider = provider("grok-build-tui");
 
 /// The events the provider still holds of `agent`'s session, for a command's guards; none where
@@ -62,14 +70,33 @@ pub fn answer(native: &Map<String, Value>, port: u16) -> Result<Value, &'static 
     let Some(hook) = hook::read(native)? else {
         return Ok(json!({}));
     };
-    let passed = passed(&hook);
     let session = Session::of(hook.client.provider().host, hook.session);
-    let seen = session.read();
-    let Some(dir) = main_dir(&hook, &seen, &session) else {
-        // A conversation that starts again as another agent's is the main agent's no longer.
+    let mut seen = session.read();
+    let ends = hook.ends_conversation();
+    // First, since the rest of an end may wait for Yard Log longer than the client does for the hook.
+    let recorded = match hook.named {
+        _ if !ends => true,
+        Named::Background | Named::Unclear => session.revoke(),
+        _ => session.end(),
+    };
+    if ends && seen.dir().is_none() {
+        // Told again, the end settles what the first left undone.
+        seen.works_in(session.ended_in().as_deref());
+    }
+    let reply = settled(hook, &session, seen, port)?;
+    let failed = "the hook cannot record that the conversation ended";
+    recorded.then_some(reply).ok_or(failed)
+}
+
+/// The reply to `hook` of `session`, as it was `seen` before, once the hook is taken in.
+fn settled(hook: Hook, session: &Session, seen: State, port: u16) -> Result<Value, &'static str> {
+    let passed = passed(&hook);
+    let Some(dir) = main_dir(&hook, &seen, session) else {
+        // A conversation that starts again as another agent's is the main agent's no longer, and
+        // a subagent's start in it leaves it the main agent's.
         if hook.event == Event::SessionStart {
             match hook.client {
-                Client::AgentsWindow if !session.revoke() => {
+                Client::AgentsWindow if hook.named != Named::Another && !session.revoke() => {
                     return Err("the hook cannot record that the conversation is another agent's");
                 }
                 // A subagent names itself in each of its hooks, so that none is taken for the main
@@ -77,6 +104,10 @@ pub fn answer(native: &Map<String, Value>, port: u16) -> Result<Value, &'static 
                 Client::Terminal if seen.dir().is_some() => drop(session.displace()),
                 _ => {}
             }
+        }
+        // What the main agent of a conversation that is over left is still delivered.
+        if session.ended_in().is_some() {
+            session.post(session::deadline());
         }
         return Ok(passed);
     };
@@ -90,7 +121,7 @@ pub fn answer(native: &Map<String, Value>, port: u16) -> Result<Value, &'static 
         return Ok(passed);
     }
     if hook.event == Event::SessionStart {
-        return Ok(started(&hook, &scene, &session, port));
+        return Ok(started(&hook, &scene, session, port));
     }
     let client = hook.client;
     let until = session::deadline();
@@ -106,6 +137,8 @@ pub fn answer(native: &Map<String, Value>, port: u16) -> Result<Value, &'static 
 }
 
 /// The directory the session's main agent works in, where `hook` is that agent's beyond doubt.
+/// The end of a conversation is its main agent's where the conversation is, and settles the work
+/// where its start was recorded, whatever has become of the workspace since.
 /// The Agents Window's is by what the conversation's start said, of the same workspace; the
 /// Terminal UI's is where its start or last prompt was given, wherever a tool of it runs. Where
 /// neither was heard, a tool tells of no tree: its workspace may use Loft around a repository
@@ -114,12 +147,15 @@ pub fn answer(native: &Map<String, Value>, port: u16) -> Result<Value, &'static 
 /// in that worktree, which is known apart from its state, unless it runs in another repository
 /// within it.
 fn main_dir(hook: &Hook, seen: &State, session: &Session) -> Option<String> {
+    if hook.ends_conversation() && hook.named == Named::NoOne {
+        return seen.dir().map(str::to_owned);
+    }
     let place = hook.place.as_ref()?;
     let calls = matches!(hook.event, Event::Tool(_));
     let known = seen.dir();
     let dir = place.dir.to_str()?;
     match hook.named {
-        Named::Another => None,
+        Named::Another | Named::Background | Named::Unclear => None,
         // A start says whose the conversation is, or leaves it open.
         Named::NoOne if hook.event == Event::SessionStart => None,
         Named::NoOne => known.filter(|known| *known == dir),
@@ -176,8 +212,10 @@ fn started(hook: &Hook, scene: &Scene, session: &Session, port: u16) -> Value {
 const UNAVAILABLE: &str = "Yard is unavailable.";
 
 /// What the Agents Window's agent is told where nothing could be kept of where it works: only its
-/// conversation's start says that it is the main agent, so its later hooks are no one's.
-const UNGUARDED: &str = "Yard's guards are unavailable in this conversation.";
+/// conversation's start says that it is the main agent, so its later hooks are no one's, and no
+/// command knows its caller unless an earlier start was kept.
+const UNGUARDED: &str = "Yard's guards are unavailable in this conversation, and `loft yard` can \
+    refuse its caller.";
 
 /// The briefing of `agent`, which starts in `scene`, with a notice where its hooks will not be
 /// `guarded`, followed by the arguments that name it to

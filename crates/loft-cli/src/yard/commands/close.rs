@@ -10,7 +10,7 @@ use crate::yard::args::CloseArgs;
 use crate::yard::failure;
 use crate::yard::working_tree::Follows;
 
-const SCHEMA: &str = "loft-yard-close/1";
+pub const SCHEMA: &str = "loft-yard-close/1";
 const OUTCOME: &str = "closed";
 
 pub fn run(root: &Path, args: CloseArgs) -> Finished {

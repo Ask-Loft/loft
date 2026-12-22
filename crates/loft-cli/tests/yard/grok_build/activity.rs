@@ -7,7 +7,7 @@ use std::fs;
 use serde_json::{Value, json};
 
 use super::native::{BOTH, Client, INTERRUPTED, Tool, merged};
-use super::{SECRET, kept, open, queued, reply, root, state, told, turns};
+use super::{SECRET, kept, open, queued, refusing, reply, root, state, told, turns};
 use crate::common::served::Served;
 use crate::common::yard::events::posted_log;
 use crate::common::yard::{ASK, Yard};
@@ -131,12 +131,6 @@ fn the_first_event_and_each_turn_s_start_declare_only_what_the_client_supports()
             }
         }
     }
-}
-
-/// `yard` with a next commit that holds `spec/` and code, which a guard refuses.
-fn refusing(mut yard: Yard) -> Yard {
-    yard.git = yard.git.with("M ", "spec/shelf.yaml").with("M ", CODE);
-    yard
 }
 
 #[test]

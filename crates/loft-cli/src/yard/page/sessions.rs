@@ -23,13 +23,19 @@ pub fn heard(
     at: Time,
     deadline: Option<Duration>,
 ) -> Result<(), Failure> {
-    home_json::set_before(
-        home,
-        HomeFile::Sessions,
-        session,
-        json!(at.to_string()),
-        deadline,
-    )?;
+    heard_if(home, session, deadline, || Ok(at))
+}
+
+/// Records that `session` was heard when `at` says, asked once the lock on the times is had: where it
+/// gives an error instead, nothing is recorded.
+pub fn heard_if(
+    home: &Home,
+    session: &str,
+    deadline: Option<Duration>,
+    at: impl FnOnce() -> Result<Time, Failure>,
+) -> Result<(), Failure> {
+    let at = || Ok(json!(at()?.to_string()));
+    home_json::set_before(home, HomeFile::Sessions, session, deadline, at)?;
     Ok(())
 }
 

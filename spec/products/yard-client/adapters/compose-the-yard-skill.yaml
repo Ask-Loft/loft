@@ -18,6 +18,10 @@ requirements:
     criteria:
       - key: 01a297f6-db68-7271-b125-348b01b12f24
         name: "The Agents Window adaptation takes the `grok-build` caller from the session briefing and leaves Yard alone without that identity."
+      - key: 01a29b8d-3c88-76db-81ab-ab3904e8c18e
+        name: "Without the briefing's caller the desktop agent stops before looking for a substitute such as a log or stage key or running a Yard command."
+      - key: 01a29b8d-ae40-7063-8658-b27e96dd9a9d
+        name: "The desktop recovery instructions ask the person to check the start hook before opening a new conversation in the Agents Window."
       - key: 01a297f6-db68-7271-b125-348c77ca30db
         name: "The Terminal UI adaptation permits a context read only after `loft yard protocol` with `grok-build-tui` and the shell's nonempty `GROK_SESSION_ID` confirms the tree uses Loft."
       - key: 01a297f6-db68-7271-b125-348d12e93465

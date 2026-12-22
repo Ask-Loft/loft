@@ -384,16 +384,35 @@ grep -rls --include='*.json' --include='*.toml' 'loft yard' ~/.cursor/hooks.json
 - **Agents Window.** The plugin is listed in Customize with its two skills. Start a new conversation in a
   project that uses Loft and ask the agent for its Yard caller: it answers from a line that starts
   `Yard caller: --host grok-build`. A conversation that began before the hooks were installed has none.
-  If the agent cannot report its caller, find `sessionStart` in the client's Execution Log.
-  If the output includes the caller, Loft returned the briefing. The log cannot tell you whether
-  the model received it. Start a new conversation and ask again. If the hook failed or the caller
-  is missing from its output, check `~/.cursor/hooks.json` and make sure the client can find `loft`
-  on its search path. An agent that knows of no caller leaves Yard alone, though the guards still
-  judge its calls.
+  If the agent cannot report its caller, see [below](#when-the-agents-windows-agent-has-no-caller).
 - **Terminal UI.** `grok inspect` lists `loft-grok-build-tui` as enabled and, under its hooks, no plugin
   but that one for Loft. The session shows on the Yard page once you send a prompt.
 
 `loft yard doctor` doesn't check either plugin yet.
+
+#### When the Agents Window's agent has no caller
+
+An agent without its `Yard caller` line leaves Yard alone. If it tries an ID that no start recorded,
+such as a stage's key, `loft yard` refuses it. Only a start gives the agent its caller. Find
+`sessionStart` in the client's Execution Log first, then open a new conversation:
+
+1. **`sessionStart` isn't there.** The client sent no start. The editor's sidebar can leave it out and
+   still send prompts, tool calls and the turn's end, which don't say whose the conversation is.
+   Check that `~/.cursor/hooks.json` holds Loft's hooks.
+2. **It failed, or its output has no caller.** Make sure that the client can find `loft` on its search
+   path, that the project uses Loft and that the conversation has one workspace root.
+3. **Its output has the caller.** Loft returned the briefing. The log can't tell you whether the model
+   received it. The guards judge the agent's calls either way, unless the output says that they are
+   unavailable: then the start couldn't be saved, and `loft yard` can refuse the caller too.
+
+Once the hooks are ready, open a new local conversation in the **Agents Window** and ask for the
+caller again. A start can still reach the old conversation late, but don't count on it.
+
+The log can also show failures of hooks that aren't Loft's for this client. The client imports Claude
+Code's hooks from `~/.claude/settings.json`, and the editor's sidebar those of a Claude Code plugin
+too, and they were written for another host. Look at where a failed hook comes from: only the entries
+of `~/.cursor/hooks.json` that run `loft yard hook --provider grok-build` give the caller. A failure of
+an imported hook is a matter of its own, so leave the other hooks on.
 
 #### Turn off, update and remove
 
@@ -429,6 +448,9 @@ To update, remove the plugin and install it again from the new version: in the T
 `grok plugin update` leaves the installed copy as it was. For the Agents Window, run `remove` from the
 old checkout and `install` from the new one.
 
+After you update from a version that didn't check callers, open a new conversation in the Agents
+Window: one already open has no caller until it starts again. The events it hasn't posted yet are kept.
+
 #### What the hooks do
 
 Each client's hooks run `loft yard hook --provider grok-build` for the events below and no others. It reads one
@@ -447,12 +469,31 @@ hook object from standard input, or from the file `--input` names, and prints th
   does a hook that leaves out `is_background_agent`. Where Loft is used but Yard Log can't be read,
   the agent is told that Yard is unavailable, with its arguments. If the hook can't save where the
   conversation works, the agent is told that Yard's guards are unavailable: nothing later says whose
-  the conversation is, so its calls are neither judged nor recorded. Once `~/.yard/` can be written
-  again, start a new conversation. A conversation that starts again as a background agent's, or
-  without saying whose it is, loses its guards until a start says it's the main agent's. If the hook
+  the conversation is, so its calls are neither judged nor recorded, and `loft yard` can refuse its
+  caller. Once `~/.yard/` can be written again, start a new conversation. A conversation that starts
+  again as a background agent's, or without saying whose it is, loses its guards and its caller until
+  a start says it's the main agent's. The start of a subagent of the conversation, which names the
+  subagent and no other conversation, changes neither. If the hook
   can't record that, it exits 1, and later calls can still be judged as the main agent's. A damaged
   state file is repaired as the conversation starts, and the events in it that can still be read are
   kept.
+
+  Every `loft yard` command that names a `grok-build` caller checks that the hook recorded such a start
+  in the same Yard home, before it reads or changes anything. The record holds over the conversation's
+  turns and in every worktree, even once the workspace it started in is gone. It ends with the
+  conversation, or when the same conversation starts again without being the main agent's. Without it
+  the command exits 1. A running `loft yard wait` checks the caller on each poll and before recording
+  a heartbeat. If the check fails, the wait releases its lease without sending a heartbeat.
+  The id counts exactly as the client gave it: another spelling is no caller, even where
+  the file system takes both for one name. `loft yard continue --from` takes only a conversation whose
+  start and end were both recorded, and a caller recorded as continuing any other is refused. The
+  check catches a mistaken id. It doesn't prove who runs the command, so an id that a start did record
+  is taken from anyone.
+
+  The conversation's end closes its turn and returns its active tasks to open, in the workspace its
+  start recorded, whatever workspace the end names. An end that names a subagent, says that it is a
+  background agent's or doesn't tell whose it is settles nothing. If the client never sends an end, the
+  caller stays valid: Loft sets no time limit.
 - **Terminal UI.** It ignores what a session start hook prints, so the hook checks the session and
   answers `{}`. The agent reads Yard Log itself, from its shell, as `--host grok-build-tui`. It
   first asks whether the working tree uses Loft:

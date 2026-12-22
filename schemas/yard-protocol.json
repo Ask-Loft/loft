@@ -149,7 +149,8 @@
         "kind": {
           "type": "string",
           "enum": [
-            "clock"
+            "clock",
+            "home"
           ]
         },
         "message": {

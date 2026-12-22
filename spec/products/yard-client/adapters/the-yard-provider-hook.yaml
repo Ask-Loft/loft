@@ -6,6 +6,8 @@ body: |
 
   A session keeps its native identifier. Its Yard host is `grok-build` in the Agents Window and `grok-build-tui` in the Terminal UI. The host and the session together name the caller of every Yard command. An agent that lacks its own caller cannot borrow one from another session in the same directory.
 
+  A desktop conversation can send prompts and tool calls without a session start. Only the start tells Loft that the main agent is in the foreground. Checking the recorded start catches a mistaken caller, such as a stage key. It cannot authenticate the process that supplied a known session identifier.
+
   The local clients run short hooks. Joining the page server and posting events tell Yard when it last heard a session. Neither client supplies a continuous heartbeat. The agent sends questions and plans to the Yard page and runs `loft yard wait --heartbeat` on each submission, repeating the wait after a pending result. After 60 seconds without a sign of life the usual rule for taking up a submission applies.
 
   A guard can refuse a call only when the client runs its permission hook and acts on the reply. The Agents Window blocks a malformed permission reply. The Terminal UI allows malformed JSON by default. Both allow a crash or timeout by default and can be set to block on failure with `failClosed`. The Terminal UI can treat plain text as a successful reply even then.
@@ -96,6 +98,43 @@ requirements:
         name: "A startup hook reads no transcript."
       - key: 01a29670-93a7-7183-b0e8-c7218a4693e3
         name: "A reply, diagnostic or Yard record contains no prompt, tool input, tool result or user email from the hook."
+  - key: 01a29b8d-3c89-7208-b9b6-d7c6e5c7256b
+    statement:
+      form: event_driven
+      when: "a Yard command names a caller under the host `grok-build`"
+      system: "the Yard command"
+      shall: "require the provider's record of a foreground session start for that caller in the selected Yard home before acting for the caller."
+    criteria:
+      - key: 01a29b8d-3c89-7208-b9b6-d7c79063a1a2
+        name: "A Yard Log key, a stage key or a previous read revision alone cannot establish a desktop caller."
+      - key: 01a29b8d-3c89-7208-b9b6-d7c8987adbef
+        name: "A prompt, tool call or stop without a foreground start establishes no caller and attributes no main agent activity."
+      - key: 01a29b8d-3c89-7208-b9b6-d7c9acb4e994
+        name: "An invalid session identifier selects no file, and absent, unreadable or revoked session state admits no caller."
+      - key: 01a29b8d-3c89-7208-b9b6-d7cad37783d3
+        name: "A background start, an ambiguous start or a session end invalidates a previous foreground start."
+      - key: 01a29b8d-ae40-7063-8658-b27ff3f49e6c
+        name: "Ending a turn leaves the foreground caller valid."
+      - key: 01a29b8d-3c89-7208-b9b6-d7cb12972ef7
+        name: "Refusing an unrecorded caller exits 1 with the command's usual error document in JSON mode and directs the agent to start a new conversation in the Agents Window."
+      - key: 01a29b8d-3c89-7208-b9b6-d7cc85d0a808
+        name: "Refusal at command entry precedes reading or changing Yard Log, marking a revision read, claiming a task, sending a heartbeat or starting the page server."
+      - key: 01a29bdf-b00f-7116-9aac-a0f0062cb5e9
+        name: "The foreground record must contain the exact session identifier and an absolute directory, even on a file system that treats different identifiers as the same name."
+      - key: 01a29bdf-b00f-7116-9aac-a0f18ec1af6a
+        name: "A start that clearly identifies a subagent of the conversation leaves its main agent's caller valid."
+      - key: 01a29bdf-b00f-7116-9aac-a0f2feb2a5db
+        name: "A foreground session end settles the main agent's work from its recorded directory even if the hook omits the workspace or names a path that no longer exists."
+      - key: 01a29bdf-b00f-7116-9aac-a0f3894ea03d
+        name: "When the caller loses its foreground record during a wait, the wait releases its lease without sending a heartbeat."
+      - key: 01a29bdf-b00f-7116-9aac-a0f449e758e7
+        name: "For a desktop caller, `loft yard continue` accepts `--from` only for a session whose foreground start and end Yard recorded."
+      - key: 01a29bdf-b00f-7116-9aac-a0f55dff4ea5
+        name: "A desktop caller cannot act through a chain of continuations containing a session without a recorded foreground start."
+      - key: 01a29b8d-3c89-7208-b9b6-d7cda34292a5
+        name: "A fresh foreground start admits the main agent's commands, including commands that target another worktree."
+      - key: 01a29b8d-3c89-7208-b9b6-d7cec11ec1bc
+        name: "The desktop caller check leaves commands without a caller and callers under other hosts unchanged."
   - key: 01a2975c-ccae-7180-a631-42c8dead6edc
     statement:
       form: event_driven
