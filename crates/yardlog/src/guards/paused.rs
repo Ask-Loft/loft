@@ -10,11 +10,14 @@ use crate::modes::Mode;
 use crate::record::assembly::{Assembly, Cause, Pause};
 
 impl Action {
-    /// Whether the pause of an Assembly holds the action, whatever else stands: an edit, a commit or
-    /// any other tool call.
+    /// Whether the pause of an Assembly holds the action, whatever else stands: an edit, a commit,
+    /// a rebase, a merge or a pull of its base, or any other tool call.
     #[must_use]
     pub const fn held_by_pause(&self) -> bool {
-        matches!(self, Self::Edit(_) | Self::Commit { .. } | Self::ToolCall)
+        matches!(
+            self,
+            Self::Edit(_) | Self::Commit { .. } | Self::FollowBase(_) | Self::ToolCall
+        )
     }
 }
 

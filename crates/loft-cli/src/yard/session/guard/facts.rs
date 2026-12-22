@@ -9,8 +9,9 @@ use loftspec::codec::Files;
 use loftspec::inspect::lint::Severity;
 use loftspec_store::repository::GitCommand;
 use yardlog::assembly::gates::returned_since;
-use yardlog::guards::{Approval, Gate, Plans};
+use yardlog::guards::{Action, Approval, Gate, Plans};
 use yardlog::log::{Block, Given, Happened, Response};
+use yardlog::modes::Mode;
 use yardlog::record::body::{Body, Kind, Recorded, Verdict, View};
 use yardlog::strictness::Level;
 use yardlog::{Act, Agent, Time, YardLog, query};
@@ -30,6 +31,22 @@ pub fn level(root: &Path) -> (Level, Option<String>) {
 pub struct Read {
     pub root: bool,
     pub checks: bool,
+}
+
+impl Read {
+    /// What a guard reads of the tree for `actions` of an agent in `mode`, `viewed` where the
+    /// write that holds them records a `spec-change` view of the tree as it now stands: only a
+    /// commit of `spec/` and the rules of `spec` read where the gate stands, and the checks only
+    /// for a commit of `spec/`. No rule over a rebase, a merge or a pull of the base reads either.
+    pub fn of(actions: &[Action], mode: Mode, viewed: bool) -> Self {
+        let commits_spec = (actions.iter())
+            .any(|action| matches!(action, Action::Commit { .. }) && !action.inert());
+        let gated = (actions.iter()).any(|action| !matches!(action, Action::FollowBase(_)));
+        Self {
+            root: gated && !viewed && (mode == Mode::Spec || commits_spec),
+            checks: commits_spec,
+        }
+    }
 }
 
 /// Where the specification of the tree at `root` stands on its way through the spec gate, as

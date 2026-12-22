@@ -386,6 +386,37 @@ fn the_port_reads_a_stopped_merge_or_rebase_alike_from_the_simulator_and_real_gi
 }
 
 #[test]
+fn the_port_reads_the_unmerged_paths_from_the_top_level_alike_from_the_simulator_and_real_git() {
+    for (name, build, _) in CASES {
+        let repository = Scratch::new();
+        let (root, scenario) = build(&repository);
+        let plant = Scratch::new();
+        let real = GitCommand::from_command(real_git).stopped_unmerged(&root);
+        let spec = if name.contains("below") {
+            "sub/spec/labels.yaml"
+        } else {
+            "spec/labels.yaml"
+        };
+        assert!(
+            real.as_ref().is_ok_and(|paths| paths
+                .as_ref()
+                .is_some_and(|paths| paths.contains(&spec.to_owned()))),
+            "{name}: git: {real:?}"
+        );
+        let simulated = simulated(&scenario, &plant.0).stopped_unmerged(&root);
+        assert_eq!(simulated.ok(), real.ok(), "{name}: simulator");
+    }
+    let repository = Scratch::new();
+    two_sides(&repository, &TOP);
+    let plant = Scratch::new();
+    let real = GitCommand::from_command(real_git).stopped_unmerged(&repository.0);
+    assert_eq!(real.ok(), Some(None), "nothing stopped: git");
+    let clean = GitScenario::clean_on("main");
+    let simulated = simulated(&clean, &plant.0).stopped_unmerged(&repository.0);
+    assert_eq!(simulated.ok(), Some(None), "nothing stopped: simulator");
+}
+
+#[test]
 fn reading_a_stopped_merge_or_rebase_changes_no_file_of_the_repository() {
     for (name, build, _) in CASES {
         let repository = Scratch::new();

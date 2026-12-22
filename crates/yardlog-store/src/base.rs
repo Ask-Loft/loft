@@ -27,7 +27,11 @@ impl YardGit {
     /// The base branch `base` as git last fetched it, by its full reference name: the
     /// remote-tracking branch that the local branch `base` tracks, where it tracks a branch of a
     /// remote git's configuration names, else the local branch.
-    fn fetched_base(&self, dir: &Path, base: &str) -> Result<String, YardStoreError> {
+    ///
+    /// # Errors
+    ///
+    /// git fails or cannot be run.
+    pub fn fetched_base(&self, dir: &Path, base: &str) -> Result<String, YardStoreError> {
         if let Some(upstream) = self.upstream(dir, base)?
             && let Some((remote, _)) = upstream.split_once('/')
             && self.is_remote(dir, remote)?

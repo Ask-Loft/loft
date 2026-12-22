@@ -21,9 +21,9 @@ use crate::record::line::{Line, QA, SHIP, SPECIFY, StationId};
 /// The option of a base-move question that goes on at the Assembly's station.
 const GO_ON: &str = "Go on";
 /// The option of a base-move question that rebases at the Assembly's station.
-const REBASE: &str = "Rebase";
+pub(crate) const REBASE: &str = "Rebase";
 /// The start of the option of a base-move question that rebases and goes back to a station.
-const REBASE_AND_BACK: &str = "Rebase and go back to ";
+pub(crate) const REBASE_AND_BACK: &str = "Rebase and go back to ";
 /// The start of the option of a base-move question that goes back to a station.
 const BACK: &str = "Go back to ";
 
@@ -167,15 +167,32 @@ fn nodes(nodes: &[TouchedNode]) -> String {
     named.join(", ")
 }
 
-/// The commits the base-move questions of `log` name that the person answered.
-pub fn answered(log: &YardLog) -> impl Iterator<Item = &str> {
+/// The commit each base-move question of `log` that the person answered names, with the labels
+/// they chose.
+fn answers(log: &YardLog) -> impl Iterator<Item = (&str, &[String])> {
     log.blocks().filter_map(|block| {
         let Body::Question(question) = &block.current().body else {
             return None;
         };
         let moved = question.base_move.as_ref()?;
-        let response = query::counted(log, block)?;
-        matches!(response.given, Given::Answer { .. }).then_some(moved.commit.as_str())
+        match &query::counted(log, block)?.given {
+            Given::Answer { chosen, .. } => Some((moved.commit.as_str(), chosen.as_slice())),
+            Given::Outcome { .. } => None,
+        }
+    })
+}
+
+/// The commits the base-move questions of `log` name that the person answered.
+pub fn answered(log: &YardLog) -> impl Iterator<Item = &str> {
+    answers(log).map(|(commit, _)| commit)
+}
+
+/// The commits the base-move questions of `log` name that the person answered with a rebase: at
+/// the Assembly's station, or with a return to a station before it.
+pub fn rebase_chosen(log: &YardLog) -> impl Iterator<Item = &str> {
+    answers(log).filter_map(|(commit, chosen)| {
+        let first = chosen.first()?;
+        (first == REBASE || first.starts_with(REBASE_AND_BACK)).then_some(commit)
     })
 }
 

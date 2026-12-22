@@ -11,11 +11,15 @@ use std::path::{Component, Path};
 
 use crate::modes::Mode;
 use crate::record::assembly::Assembly;
-use crate::record::line::{GateId, SPEC_APPROVED, StationId};
 
+mod following;
 mod paused;
+mod specify;
 #[cfg(test)]
 mod tests;
+
+pub use following::{Follow, Integration, active_tasks};
+pub use specify::past_specify;
 
 /// Where a file lies, for the guards.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -102,6 +106,8 @@ pub enum Action {
     PlanSent,
     /// Sending an approval.
     ApprovalSent,
+    /// A rebase, a merge or a pull that brings an Assembly's base into its branch.
+    FollowBase(Follow),
     /// Any other tool call, which only the pause of an Assembly holds.
     ToolCall,
 }
@@ -120,7 +126,7 @@ impl Action {
             Self::Commit { files, .. } => files.iter().all(|file| file.place() != Place::Spec),
             Self::TurnEnd { kept_going } => *kept_going,
             Self::ToolCall => true,
-            Self::StageActive | Self::PlanSent | Self::ApprovalSent => false,
+            Self::StageActive | Self::PlanSent | Self::ApprovalSent | Self::FollowBase(_) => false,
         }
     }
 }
@@ -145,6 +151,9 @@ pub struct Facts<'a> {
     pub plans: Plans,
     /// The Assembly whose Yard Log holds the action; none where Yard Log is plain.
     pub assembly: Option<&'a Assembly>,
+    /// The paths of the tree git holds as unmerged, where a rebase or a merge is stopped in it;
+    /// none where neither is, or where no rule asks.
+    pub stopped: Option<&'a [String]>,
 }
 
 /// Where the specification stands on its way through the spec gate.
@@ -187,6 +196,8 @@ pub enum Rule {
     BuildWithoutPlan,
     SpecOutsideSpecify,
     AssemblyPaused,
+    FollowBaseMidTask,
+    FollowBaseUnasked,
 }
 
 impl Rule {
@@ -206,6 +217,8 @@ impl Rule {
             Self::BuildWithoutPlan => "build-without-approved-plan",
             Self::SpecOutsideSpecify => "spec-outside-specify",
             Self::AssemblyPaused => "assembly-paused",
+            Self::FollowBaseMidTask => "follow-base-mid-task",
+            Self::FollowBaseUnasked => "follow-base-unasked",
         }
     }
 
@@ -215,11 +228,18 @@ impl Rule {
         !matches!(self, Self::BuildWithoutPlan)
     }
 
-    /// Whether the rule refuses at every level the repository may choose: the rule that keeps an
-    /// Assembly's `spec/` to Specify, and the one that holds an Assembly the person paused.
+    /// Whether the rule refuses at every level the repository may choose: each of an Assembly's,
+    /// which keep its `spec/` to Specify, hold it while the person paused it, and hold a rebase or
+    /// a merge of its base.
     #[must_use]
     pub const fn always(self) -> bool {
-        matches!(self, Self::SpecOutsideSpecify | Self::AssemblyPaused)
+        matches!(
+            self,
+            Self::SpecOutsideSpecify
+                | Self::AssemblyPaused
+                | Self::FollowBaseMidTask
+                | Self::FollowBaseUnasked
+        )
     }
 }
 
@@ -271,6 +291,7 @@ pub fn judge(mode: Mode, action: &Action, facts: Facts) -> Option<Breach> {
     }
     match action {
         Action::ToolCall => None,
+        Action::FollowBase(follow) => following::follow(mode, follow, facts.assembly),
         Action::Edit(files) => edit(mode, files, facts),
         Action::Commit {
             files,
@@ -337,37 +358,6 @@ fn gate(facts: Gate, commit: bool) -> Vec<String> {
     steps
 }
 
-/// The station of `assembly` where it stands at one other than Specify, the station the gate
-/// spec approved ends: `spec/` changes at Specify alone. None for a plain Yard Log, a shipped
-/// Assembly and a line with no such gate.
-fn past_specify(assembly: Option<&Assembly>) -> Option<&StationId> {
-    let assembly = assembly.filter(|assembly| !assembly.merge_recorded())?;
-    let station = &assembly.current()?.station;
-    let (_, specify) = assembly
-        .line
-        .station_of_gate(&GateId::parse(SPEC_APPROVED).ok()?)?;
-    (&specify.id != station).then_some(station)
-}
-
-/// The breach of a change of `spec/` by an agent in `mode`, where the Assembly stands past
-/// Specify; the rule holds whatever the repository's level.
-fn outside_specify(mode: Mode, facts: Facts) -> Option<Breach> {
-    let station = past_specify(facts.assembly)?;
-    Some(Breach {
-        rule: Rule::SpecOutsideSpecify,
-        mode,
-        what: format!(
-            "`spec/` is changed while the Assembly is at `{station}`, and `spec/` changes only \
-             once the Assembly is sent back to Specify."
-        )
-        .into(),
-        steps: vec![
-            "Leave `spec/` as the person approved it, or ask the person to send the Assembly back to Specify."
-                .to_owned(),
-        ],
-    })
-}
-
 fn edit(mode: Mode, files: &[File], facts: Facts) -> Option<Breach> {
     let breach = |rule, what: &'static str, steps| Breach {
         rule,
@@ -378,7 +368,7 @@ fn edit(mode: Mode, files: &[File], facts: Facts) -> Option<Breach> {
     let places: Vec<Place> = files.iter().map(File::place).collect();
     let spec = places.contains(&Place::Spec);
     let elsewhere = places.contains(&Place::Elsewhere);
-    if spec && let Some(breach) = outside_specify(mode, facts) {
+    if spec && let Some(breach) = specify::edit(mode, files, facts) {
         return Some(breach);
     }
     if spec && elsewhere {
@@ -443,10 +433,10 @@ fn commit(
         .filter(|file| file.place() == Place::Spec)
         .filter_map(|file| file.path.as_deref())
         .collect();
-    if spec.is_empty() {
+    if spec.is_empty() || specify::continues(facts) {
         return None;
     }
-    if let Some(breach) = outside_specify(mode, facts) {
+    if let Some(breach) = specify::outside_specify(mode, facts) {
         return Some(breach);
     }
     let facts = facts.gate;

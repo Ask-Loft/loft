@@ -468,6 +468,7 @@ mod tests {
             mark: None,
             told_first: false,
             concludes: false,
+            stopped: None,
         };
         let tool = Tool::new(Some("shell"), Some(call));
         activity.watch(&Moment::ToolStart(tool, Work::Other), Some(kept));
