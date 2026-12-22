@@ -41507,7 +41507,7 @@ links:
         body: 406fa51a6c5f17aae4828dbe3c1d4daab7d6afaa88c6960d6b08874ce4300a87
       - file: "crates/loft-cli/tests/common/served.rs"
         name: "a_second_test_cannot_claim_the_port_before_the_page_server_starts"
-        body: cead8772dd5ce2ec6a956c131aa761af0d0cd6b261d4862888da4ec432853bc3
+        body: b7a4db2f1b10e2fc5ac1456ea12fd0cf97c0094d80523d4c18ad741711d29f77
   - node: 01a1eeea-3ba6-7330-8a73-2eb6cf9d9691
     reviewed: f974369971a03e5e8d5339222eb9580b265912ee51ee354a0f994528641adccd
     tests:
@@ -41768,7 +41768,7 @@ links:
         body: e3c750ce11589b48ea08f29b8e7ec823a0c40ccd11b8584d88461b2c98f18e63
       - file: "crates/loft-cli/tests/common/served.rs"
         name: "a_port_taken_after_selection_is_reported_by_serve_and_skipped_by_the_next_test"
-        body: 6c65bf1701de486ab8a4dd79022fcd6b302ca382e3cd6807ff64c88287be87be
+        body: 79e51c3a42fc6e8167de3fd40f109d6e0035998939e6b3f3b8138e9758729752
   - node: 01a286de-a1e3-7298-b17a-ce32ab19549c
     reviewed: 74375a0834ea603cb15b998c3f82e98383b53f64cf2d3f458afae198ad650a76
     tests:

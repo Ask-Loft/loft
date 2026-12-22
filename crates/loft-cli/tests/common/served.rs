@@ -26,49 +26,56 @@ const TEST_PORTS: Range<u16> = 20_000..30_000;
 /// A loopback UDP socket reserves the number across tests while leaving TCP free for the server.
 /// Release claims when the test thread exits so a shared runner won't exhaust its descriptors.
 pub fn free_port() -> u16 {
-    thread_local! {
-        static CLAIMS: RefCell<Vec<UdpSocket>> = const { RefCell::new(Vec::new()) };
-    }
-    let offset = getrandom::u32().unwrap() % u32::from(TEST_PORTS.end - TEST_PORTS.start);
-    let (port, claim) = claim_from(TEST_PORTS.start + u16::try_from(offset).unwrap());
-    CLAIMS.with_borrow_mut(|claims| claims.push(claim));
-    port
+    occupied_port().1
 }
 
 /// Dropping the listener frees TCP for a retry while the test keeps its claim.
 pub fn occupied_port() -> (TcpListener, u16) {
-    let port = free_port();
-    (TcpListener::bind((LOOPBACK, port)).unwrap(), port)
+    let offset = getrandom::u32().unwrap() % u32::from(TEST_PORTS.end - TEST_PORTS.start);
+    claim_from(TEST_PORTS.start + u16::try_from(offset).unwrap())
 }
 
-fn claim_from(first: u16) -> (u16, UdpSocket) {
+fn claim_from(first: u16) -> (TcpListener, u16) {
+    thread_local! {
+        static CLAIMS: RefCell<Vec<UdpSocket>> = const { RefCell::new(Vec::new()) };
+    }
     for port in (first..TEST_PORTS.end).chain(TEST_PORTS.start..first) {
         match claim_port(port) {
-            Ok(claim) => return (port, claim),
-            Err(error) if error.kind() == io::ErrorKind::AddrInUse => {}
-            // Winsock can report WSAEACCES for an exclusively held or excluded port.
-            #[cfg(windows)]
-            Err(error) if error.kind() == io::ErrorKind::PermissionDenied => {}
+            Ok((claim, listener)) => {
+                CLAIMS.with_borrow_mut(|claims| claims.push(claim));
+                return (listener, port);
+            }
+            Err(error) if busy(&error) => {}
             Err(error) => panic!("cannot check test port {port}: {error}"),
         }
     }
     panic!("no free test port in {TEST_PORTS:?}")
 }
 
-fn claim_port(port: u16) -> io::Result<UdpSocket> {
+fn busy(error: &io::Error) -> bool {
+    // Winsock can report WSAEACCES for an exclusively held or excluded port.
+    error.kind() == io::ErrorKind::AddrInUse
+        || (cfg!(windows) && error.kind() == io::ErrorKind::PermissionDenied)
+}
+
+fn claim_port(port: u16) -> io::Result<(UdpSocket, TcpListener)> {
     let address = SocketAddr::new(LOOPBACK, port);
     let claim = UdpSocket::bind(address)?;
-    drop(TcpListener::bind(address)?);
+    // On macOS a specific bind can coexist with a wildcard listener. Check without listening.
+    #[cfg(unix)]
+    {
+        use socket2::{Domain, Socket, Type};
+        let probe = Socket::new(Domain::IPV4, Type::STREAM, None)?;
+        probe.set_reuse_address(true)?;
+        probe.bind(&SocketAddr::from((Ipv4Addr::UNSPECIFIED, port)).into())?;
+    }
     // Some tests add --listen ::1. An unavailable IPv6 stack is fine.
-    if TcpListener::bind(("::1", port)).is_err_and(|e| e.kind() == io::ErrorKind::AddrInUse) {
-        return Err(io::ErrorKind::AddrInUse.into());
+    if let Err(error) = TcpListener::bind(("::1", port))
+        && busy(&error)
+    {
+        return Err(error);
     }
-    // On macOS a wildcard listener can still answer after the specific bind succeeds.
-    match TcpStream::connect_timeout(&address, Duration::from_secs(3)) {
-        Err(e) if e.kind() == io::ErrorKind::ConnectionRefused => Ok(claim),
-        Err(e) if e.kind() != io::ErrorKind::TimedOut => Err(e),
-        _ => Err(io::ErrorKind::AddrInUse.into()),
-    }
+    Ok((claim, TcpListener::bind(address)?))
 }
 
 #[test]
@@ -76,7 +83,7 @@ fn a_second_test_cannot_claim_the_port_before_the_page_server_starts() {
     let yard = Yard::new();
     let port = free_port();
     assert!((20_000..30_000).contains(&port));
-    let (other, _claim) = claim_from(port);
+    let other = claim_from(port).1;
     assert_ne!(other, port);
     let server = Served::start_on(&yard, port, &[]);
     let second = Yard::new();
@@ -88,7 +95,11 @@ fn a_second_test_cannot_claim_the_port_before_the_page_server_starts() {
 #[test]
 fn a_port_taken_after_selection_is_reported_by_serve_and_skipped_by_the_next_test() {
     let yard = Yard::new();
-    let (_other, port) = thread::spawn(occupied_port).join().unwrap();
+    let take_after_pick = || {
+        let port = free_port();
+        (TcpListener::bind((LOOPBACK, port)).unwrap(), port)
+    };
+    let (_other, port) = thread::spawn(take_after_pick).join().unwrap();
     // The test thread released its claim even though the TCP listener outlived it.
     let released = || UdpSocket::bind((LOOPBACK, port)).is_ok();
     assert!(within(Duration::from_secs(1), released));
@@ -104,7 +115,7 @@ fn a_port_taken_after_selection_is_reported_by_serve_and_skipped_by_the_next_tes
             .contains(&format!("port {port} is held by another program"))
     );
 
-    let (next, _claim) = claim_from(port);
+    let next = claim_from(port).1;
     assert_ne!(next, port);
 }
 
