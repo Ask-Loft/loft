@@ -73,6 +73,14 @@ pub fn section(log: &YardLog, on_base: bool) -> Option<Value> {
         })
         .collect();
     fields.insert("pins".to_owned(), Value::Array(pins));
+    let merge_bases: Vec<Value> = (assembly.merge_bases.iter())
+        .map(|kept| json!({ "act": act(&kept.act), "commit": kept.commit }))
+        .collect();
+    put(
+        &mut fields,
+        "mergeBases",
+        (!merge_bases.is_empty()).then(|| json!(merge_bases)),
+    );
     put(&mut fields, "qa", super::render_qa::of(log));
     endings(log, assembly, standing.state, &mut fields);
     Some(Value::Object(fields))
@@ -336,7 +344,12 @@ fn strings<T: ToString>(keys: &[T]) -> Vec<String> {
 }
 
 /// A sub-assembly by its number, its name and, once it has started, the key of its Yard Log.
-fn named_sub(sub: &NamedSub) -> Map<String, Value> {
+/// A sub-assembly as a main's records name it: its number, its name and, once started, its key.
+pub fn named_sub(sub: &NamedSub) -> Value {
+    Value::Object(sub_fields(sub))
+}
+
+fn sub_fields(sub: &NamedSub) -> Map<String, Value> {
     let mut fields = Map::new();
     fields.insert("number".to_owned(), json!(sub.number));
     fields.insert("name".to_owned(), json!(sub.name));
@@ -353,7 +366,7 @@ fn give_move(moved: &Move) -> Value {
     json!({
         "act": act(&moved.act),
         "kind": "merged",
-        "subAssembly": Value::Object(named_sub(sub)),
+        "subAssembly": named_sub(sub),
         "commit": commit,
     })
 }
@@ -362,7 +375,7 @@ fn give_move(moved: &Move) -> Value {
 /// order of the split, merged with its merge commit or dropped with its reason.
 pub fn split_shipped(shipped: &SplitShipped) -> Value {
     let subs = (shipped.subs.iter()).map(|ended| {
-        let mut fields = named_sub(&ended.sub);
+        let mut fields = sub_fields(&ended.sub);
         match &ended.how {
             SubEnding::Merged { commit } => {
                 fields.insert("ended".to_owned(), json!("merged"));

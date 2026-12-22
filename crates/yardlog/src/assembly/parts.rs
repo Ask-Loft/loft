@@ -261,15 +261,7 @@ pub enum Untaken {
 /// stand passed, or its spec diff gives the sub-assembly no part.
 pub fn taken<'a>(main: &'a YardLog, sub: &YardLog) -> Result<Taken<'a>, Untaken> {
     let branch = || main.root.branch.clone();
-    let task = (sub.root.parent.and_then(|parent| parent.task))
-        .and_then(|task| main.block(task))
-        .and_then(|(_, block)| match &block.current().body {
-            Body::Task(task) => task.sub_assembly.as_ref(),
-            _ => None,
-        });
-    let number = task
-        .ok_or_else(|| Untaken::Untasked { branch: branch() })?
-        .number;
+    let number = number_of(main, sub).ok_or_else(|| Untaken::Untasked { branch: branch() })?;
     let gate = GateId::parse(SPEC_APPROVED).expect("a gate's id");
     let (block, response) =
         gates::passing(main, &gate).ok_or_else(|| Untaken::Unapproved { branch: branch() })?;
@@ -296,6 +288,34 @@ pub fn taken<'a>(main: &'a YardLog, sub: &YardLog) -> Result<Taken<'a>, Untaken>
             channel: response.channel,
         },
     })
+}
+
+/// The number in the split of the sub-assembly whose Yard Log is `sub`, as the task of its main
+/// Assembly, whose Yard Log is `main`, that its root names gives it.
+fn number_of(main: &YardLog, sub: &YardLog) -> Option<u32> {
+    let task = (sub.root.parent.and_then(|parent| parent.task)).and_then(|task| main.block(task));
+    match &task?.1.current().body {
+        Body::Task(task) => task.sub_assembly.as_ref().map(|started| started.number),
+        _ => None,
+    }
+}
+
+/// The nodes that the answer approved with the last approved spec diff of the main Assembly whose
+/// Yard Log is `main` names under the aims that the sub-assembly whose Yard Log is `sub` meets: the
+/// sub-assembly's share of its main's answer to the intent (the Feature "Follow the base"). None
+/// where the main holds no task that names it, or no spec diff is approved.
+#[must_use]
+pub fn named_for(main: &YardLog, sub: &YardLog) -> BTreeSet<Key> {
+    let (Some(number), Some(approved)) = (number_of(main, sub), Approved::of(main)) else {
+        return BTreeSet::new();
+    };
+    let Some(planned) = (1..).zip(approved.split).find(|(at, _)| *at == number) else {
+        return BTreeSet::new();
+    };
+    (approved.answer.answers.iter())
+        .filter(|met| planned.1.aims.contains(&met.to))
+        .flat_map(|met| met.met_by.iter().copied())
+        .collect()
 }
 
 /// Each node of the part of the sub-assembly `number` of the main Assembly whose Yard Log is

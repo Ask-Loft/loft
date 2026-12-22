@@ -3,10 +3,11 @@
 //! ignores `.yard/`, who the person is, what its configuration gives a name and whether it sets
 //! one to true, such as the `loft.yard` that turns Yard Client on, whether a revision holds a
 //! path, which local branch a branch was cut from, which branch it tracks, whether its
-//! configuration names a remote, the commit checked out, the commits made since another, the
-//! commits its base as git last fetched it lacks, when a path first reached the branch, where the
-//! branch left its base, and the repository's worktrees with the branch each is on. Nothing else
-//! in this crate runs git.
+//! configuration names a remote, the commit checked out, the commits one commit reaches that
+//! another does not, whether one commit holds another, when a path first reached the branch, where
+//! the branch left a base, and the repository's worktrees with the branch each is on. Nothing else
+//! in this crate runs git; nothing here fetches. Where the branch stands against its base as git
+//! last fetched it is [`crate::base`]'s, from these answers.
 
 use std::path::{Component, Path, PathBuf};
 use std::process::{Command, Output};
@@ -65,6 +66,11 @@ pub const ADDED: [&str; 4] = ["log", "--first-parent", "--diff-filter=A", "--for
 const UNKNOWN_RANGE: [&str; 2] = ["fatal: Invalid revision range", "fatal: ambiguous argument"];
 /// The start of git's message for a log of a branch with no commit yet.
 const UNBORN: &str = "fatal: your current branch";
+/// Whether a commit is an ancestor of another, or the other itself, completed by the two; exit 1
+/// when it is not, and 128 where git holds no commit of either name.
+pub const IS_ANCESTOR: [&str; 2] = ["merge-base", "--is-ancestor"];
+/// The start of git's message for a commit name it holds no commit of.
+const NOT_A_COMMIT: &str = "fatal: Not a valid commit name";
 
 /// The subject git gives the reflog entry that created a branch, before what it was created from.
 const CREATED_FROM: &str = "branch: Created from ";
@@ -86,6 +92,11 @@ pub struct Person {
 pub struct Worktree {
     pub tree: PathBuf,
     pub branch: Option<String>,
+}
+
+/// Whether git would read `name` as an option rather than a revision, or it names nothing.
+fn unnamed(name: &str) -> bool {
+    name.is_empty() || name.starts_with('-')
 }
 
 /// Git, asked Yard Client's questions.
@@ -261,10 +272,21 @@ impl YardGit {
         dir: &Path,
         from: Option<&str>,
     ) -> Result<Option<Vec<Commit>>, YardStoreError> {
-        if from.is_some_and(|from| from.is_empty() || from.starts_with('-')) {
+        self.log(dir, from, "HEAD")
+    }
+
+    /// The commits `to` reaches that `from` does not, oldest first, or every commit it reaches
+    /// where `from` is none; none where either names no commit git holds.
+    pub(crate) fn log(
+        &self,
+        dir: &Path,
+        from: Option<&str>,
+        to: &str,
+    ) -> Result<Option<Vec<Commit>>, YardStoreError> {
+        if from.is_some_and(unnamed) || unnamed(to) {
             return Ok(None);
         }
-        let range = from.map_or_else(|| "HEAD".to_owned(), |from| format!("{from}..HEAD"));
+        let range = from.map_or_else(|| to.to_owned(), |from| format!("{from}..{to}"));
         let call: Vec<&str> = COMMITS.into_iter().chain([range.as_str()]).collect();
         let output = self.run(dir, &call)?;
         if output.status.code() == Some(128) {
@@ -399,47 +421,44 @@ impl YardGit {
     ///
     /// git fails or cannot be run.
     pub fn merge_base(&self, dir: &Path, base: &str) -> Result<Option<String>, YardStoreError> {
-        let local = format!("refs/heads/{base}");
-        Ok(match merge_base(&self.git, dir, &local)? {
+        self.merge_base_with(dir, &format!("refs/heads/{base}"))
+    }
+
+    /// The full id of the commit where the worktree's head left the full reference `reference`:
+    /// none where it names no commit git holds, or shares no history with the head.
+    ///
+    /// # Errors
+    ///
+    /// git fails or cannot be run.
+    pub(crate) fn merge_base_with(
+        &self,
+        dir: &Path,
+        reference: &str,
+    ) -> Result<Option<String>, YardStoreError> {
+        Ok(match merge_base(&self.git, dir, reference)? {
             Some(MergeBase::Commit(commit)) => Some(commit),
             Some(MergeBase::Unrelated) | None => None,
         })
     }
 
-    /// The base branch `base` as git last fetched it, by its full reference name: the
-    /// remote-tracking branch that the local branch `base` tracks, where it tracks a branch of a
-    /// remote git's configuration names, else the local branch. Nothing is fetched.
+    /// Whether the commit `of` holds the commit `commit`, as an ancestor or as itself; no where git
+    /// holds no commit of either name, as of a merge not fetched yet.
     ///
     /// # Errors
     ///
     /// git fails or cannot be run.
-    pub fn fetched_base(&self, dir: &Path, base: &str) -> Result<String, YardStoreError> {
-        if let Some(upstream) = self.upstream(dir, base)?
-            && let Some((remote, _)) = upstream.split_once('/')
-            && self.is_remote(dir, remote)?
+    pub fn holds_commit(&self, dir: &Path, commit: &str, of: &str) -> Result<bool, YardStoreError> {
+        if unnamed(commit) || unnamed(of) {
+            return Ok(false);
+        }
+        let call: Vec<&str> = IS_ANCESTOR.into_iter().chain([commit, of]).collect();
+        let output = self.run(dir, &call)?;
+        if output.status.code() == Some(128)
+            && String::from_utf8_lossy(&output.stderr).starts_with(NOT_A_COMMIT)
         {
-            return Ok(format!("refs/remotes/{upstream}"));
+            return Ok(false);
         }
-        Ok(format!("refs/heads/{base}"))
-    }
-
-    /// The commits the worktree's head reaches that the base branch `base`, as git last fetched
-    /// it ([`Self::fetched_base`]), lacks, oldest first: those made since the head left it. None
-    /// where that base names no commit git holds, or shares no history with the head.
-    ///
-    /// # Errors
-    ///
-    /// git fails, cannot be run or prints what is no log.
-    pub fn ahead_of(&self, dir: &Path, base: &str) -> Result<Option<Vec<Commit>>, YardStoreError> {
-        let fetched = self.fetched_base(dir, base)?;
-        let left = match merge_base(&self.git, dir, &fetched)? {
-            Some(MergeBase::Commit(commit)) => commit,
-            Some(MergeBase::Unrelated) | None => return Ok(None),
-        };
-        if self.head(dir)?.as_deref() == Some(left.as_str()) {
-            return Ok(Some(Vec::new()));
-        }
-        self.commits(dir, Some(&left))
+        Ok(yes_or_no(&call, output)?)
     }
 }
 

@@ -2657,6 +2657,72 @@
             }
           }
         },
+        "mergeBases": {
+          "description": "Each merge base of the branch with its base, as git last fetched the base, that a write found other than the one kept before it, in the order of its Act, where it keeps any: the last is the one it keeps",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "act",
+              "commit"
+            ],
+            "properties": {
+              "act": {
+                "$ref": "#/$defs/act"
+              },
+              "commit": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "behind": {
+          "description": "The agent's read only, for an Assembly at work whose base shares history with its branch: where its branch stands against its base as git last fetched it, which the read does not fetch",
+          "$ref": "#/$defs/behind"
+        },
+        "baseMoved": {
+          "description": "For a main Assembly, each recorded merge of a sub-assembly that moved its base and that its merge base with its base does not hold yet, where there is any; for a sub-assembly at work, the same of its main's other sub-assemblies, read from its main's Yard Log in the worktree on the main's branch, with whether that worktree holds it",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "merges"
+          ],
+          "properties": {
+            "main": {
+              "description": "For a sub-assembly: its main's key, and its branch where the worktree on it holds its Yard Log, or why it gives no merge",
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "key",
+                "found"
+              ],
+              "properties": {
+                "key": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "found": {
+                  "type": "boolean"
+                },
+                "branch": {
+                  "type": "string"
+                },
+                "why": {
+                  "type": "string"
+                }
+              }
+            },
+            "merges": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/baseMerge"
+              }
+            }
+          }
+        },
         "shipped": {
           "description": "A main Assembly's ship on its sub-assemblies' merges, with no pull request of its own: its Act, and how each sub-assembly of its split ended, in the order of the split",
           "type": "object",
@@ -4020,10 +4086,151 @@
             }
           }
         },
+        "baseMoved": {
+          "description": "For an Assembly whose read gives any, each recorded merge of a sub-assembly of its main that moved its base and that its merge base with its base does not hold yet, as `yardLog.assembly.baseMoved` gives it",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/baseMerge"
+          }
+        },
         "text": {
           "description": "The briefing as text of at most 2,000 characters, naming no host's tools",
           "type": "string",
           "maxLength": 2000
+        }
+      }
+    },
+    "behind": {
+      "description": "Where an Assembly's branch stands against its base: the base as git last fetched it, its tip and the branch's merge base with it; the move, the commits from that merge base to the tip, oldest first; and what the move touches: each file its commits change, a file under `spec/` counting only by its nodes, and each spec node it changes, by comparing `spec/` at the merge base and at the tip",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "base",
+        "tip",
+        "mergeBase",
+        "level",
+        "commits",
+        "files",
+        "nodes",
+        "touches"
+      ],
+      "properties": {
+        "base": {
+          "description": "The base by its full reference name: the remote-tracking branch the local base branch tracks, else the local base branch",
+          "type": "string"
+        },
+        "tip": {
+          "type": "string"
+        },
+        "mergeBase": {
+          "type": "string"
+        },
+        "level": {
+          "description": "Whether the base holds no commit the branch lacks",
+          "type": "boolean"
+        },
+        "commits": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "hash",
+              "subject"
+            ],
+            "properties": {
+              "hash": {
+                "type": "string"
+              },
+              "subject": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "path",
+              "touches"
+            ],
+            "properties": {
+              "path": {
+                "type": "string"
+              },
+              "touches": {
+                "description": "Whether a commit of the move changes it outside `spec/` and the branch's own commits since the merge base change it too",
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "nodes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "key",
+              "kind",
+              "name",
+              "change",
+              "touches"
+            ],
+            "properties": {
+              "key": {
+                "type": "string"
+              },
+              "kind": {
+                "description": "The node's kind, or `decision`",
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "change": {
+                "enum": [
+                  "added",
+                  "changed",
+                  "removed"
+                ]
+              },
+              "touches": {
+                "description": "Whether the Assembly's spec diff adds, changes or removes it, or its answer to the intent names it or a node above it, and it does not stand as the main Assembly's approved spec diff has it; never before the Assembly has a spec diff",
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "uncompared": {
+          "description": "Why the spec nodes were not compared, where `spec/` at either commit does not read",
+          "type": "string"
+        },
+        "touches": {
+          "description": "Whether any file or spec node the move changes touches the Assembly",
+          "type": "boolean"
+        }
+      }
+    },
+    "baseMerge": {
+      "description": "A merge of a sub-assembly of the main Assembly that moved the base, by the merged sub-assembly and its merge commit",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "subAssembly",
+        "commit"
+      ],
+      "properties": {
+        "subAssembly": {
+          "$ref": "#/$defs/namedSub"
+        },
+        "commit": {
+          "description": "The merge commit",
+          "type": "string"
         }
       }
     },

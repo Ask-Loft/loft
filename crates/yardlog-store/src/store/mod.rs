@@ -211,8 +211,9 @@ impl YardStore {
     }
 
     /// [`Self::update`], saving where the branch stands in git, as `git` answers, in `git.yaml`
-    /// where the write records an Act (the Feature "Keep the branch's position in git"); with no
-    /// git, it saves no position.
+    /// where the write records an Act (the Feature "Keep the branch's position in git"), and, for
+    /// an Assembly, the merge base with its base as git last fetched it in its `assembly` section
+    /// (the Feature "Follow the base"); with no git, it saves neither.
     ///
     /// # Errors
     ///
@@ -263,7 +264,10 @@ impl YardStore {
         let position_key = (git.is_some() && self.outbox.is_some()).then(VersionKey::mint);
         // Minted before the change as the position's key is, for a new version of the passport.
         let root_key = self.outbox.is_some().then(VersionKey::mint);
-        let (next, value) = change(current)?;
+        let (mut next, value) = change(current)?;
+        if let Some(git) = git {
+            self.keep_merge_base(git, revision, &mut next);
+        }
         let mut changes = self.folder.changes(&read, &next);
         let mut saved = self.save_live(&mut changes);
         let position = git.and_then(|git| self.save_position(git, &mut changes, revision, &next));

@@ -4,7 +4,12 @@
 //! `~/.yard/last-read.json`, the revision the calling agent read. How a read renders Yard Log is
 //! one function, [`shown`], which the page server renders every Yard Log it serves with too; a
 //! read then gives each `loft` block's report by its size unless `--reports` asks for it, while
-//! the page server keeps every report for the page to draw.
+//! the page server keeps every report for the page to draw. A read of an Assembly also gives where
+//! its branch stands against its base, and the merges of its main's sub-assemblies that moved it
+//! ([`following`]).
+
+mod behind;
+pub mod following;
 
 use std::collections::BTreeSet;
 use std::path::Path;
@@ -29,6 +34,7 @@ use crate::yard::page::render_log::{Selection, closed_by, root, stages, submissi
 use crate::yard::page::render_spec_diff;
 use crate::yard::session::{session_files, totals};
 use crate::yard::working_tree::{Follows, target};
+use following::Following;
 
 pub const SCHEMA: &str = "loft-yard-read/5";
 const OUTCOME: &str = "read";
@@ -129,8 +135,11 @@ pub fn document(dir: &Path, args: ReadArgs) -> Result<Value, Failure> {
     };
     let paused = pauses(&held);
     let nodes = nodes(&held, &dir);
+    let following = Following::of(&branch, &held, true);
+    let base_moved = following.moved().cloned();
     let (mut fields, read) = shown(&branch, held, &selection, &continuations)?;
     complete(&mut fields, &branch, nodes, (args.since, &args.details));
+    following.put(&mut fields);
     let mut before = None;
     if let (Some(agent), Some(home), Some((key, revision))) = (&caller.agent, &home, read) {
         let reader = continuations.identity(agent);
@@ -159,6 +168,7 @@ pub fn document(dir: &Path, args: ReadArgs) -> Result<Value, Failure> {
                 .as_str()
                 .is_some_and(|by| by != closed_by(false, false)),
             since: before.unwrap_or(0),
+            base_moved: base_moved.as_ref(),
         };
         fields["context"] = briefing(briefed.as_ref(), caller.agent(), &continuations, &at);
     }
@@ -269,6 +279,7 @@ fn detached_document(
             ignored: fields["ignored"] == true,
             closed: false,
             since: 0,
+            base_moved: None,
         };
         let continuations = Continuations::read(None)?;
         fields["context"] = briefing(None, caller.agent(), &continuations, &at);

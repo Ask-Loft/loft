@@ -16,7 +16,6 @@ use yardlog::record::line::{BUILD, ORDER, QA, SHIP, SPECIFY, Station};
 
 use super::points;
 use crate::yard::branch::Branch;
-use crate::yard::commands::assembly::part::main_of;
 use crate::yard::page::{render_qa, render_spec_diff};
 
 /// The sections of the inputs `station` takes from the stations before it, for the Assembly in
@@ -71,7 +70,7 @@ fn intent(log: &YardLog) -> String {
 /// at; or why the part could not be read.
 fn part(log: &YardLog, branch: &Branch) -> String {
     let heading = "## This sub-assembly's part of the main Assembly's approved spec diff";
-    let main = main_of(branch, log);
+    let main = branch.main_of(log);
     let taken = (main.as_ref().map_err(String::clone))
         .and_then(|main| parts::taken(main, log).map_err(|why| why.to_string()));
     let taken = match taken {

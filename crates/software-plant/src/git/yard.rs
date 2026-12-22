@@ -1,8 +1,8 @@
 //! The calls with which Yard Client finds Yard Log of a worktree, as the git simulator scripts
 //! them: the top of the worktree, the repository's common directory, whether git ignores a
 //! path, a name of git's configuration, whether a revision holds a path, a branch's reflog,
-//! whether a branch is local, the branch it tracks, the repository's worktrees, and the commits of
-//! the branch checked out that added a path.
+//! whether a branch is local, the branch it tracks, the repository's worktrees, the commits of the
+//! branch checked out that added a path, and whether one commit holds another.
 
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
@@ -40,6 +40,8 @@ pub enum YardCall {
     WorktreeList,
     /// `git log --first-parent --diff-filter=A --format=%ct -- <path>`
     Added,
+    /// `git merge-base --is-ancestor <commit> <of>`
+    IsAncestor,
 }
 
 /// A worktree of the repository, as `git worktree list` names it.
@@ -84,6 +86,10 @@ pub struct Yard {
     /// added a path, newest first, by the path.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub added: BTreeMap<String, Vec<u64>>,
+    /// Whether a commit is an ancestor of another, or the other itself, by `<commit> <of>`; a pair
+    /// the scenario does not give names a commit git does not hold.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub ancestry: BTreeMap<String, bool>,
 }
 
 impl Yard {
@@ -180,6 +186,17 @@ impl GitScenario {
         self
     }
 
+    /// The same repository, in which `of` holds `commit`, as an ancestor or as itself, where
+    /// `holds` says, and else does not, both commits git holds.
+    #[must_use]
+    pub fn ancestry(mut self, commit: &str, of: &str, holds: bool) -> Self {
+        self.repository_mut()
+            .yard
+            .ancestry
+            .insert(format!("{commit} {of}"), holds);
+        self
+    }
+
     /// The same repository, in which `revision` holds `path` as the object `object`.
     #[must_use]
     pub fn holding(mut self, revision: &str, path: &str, object: &str) -> Self {
@@ -225,6 +242,9 @@ pub(super) fn parse<'a>(rest: &[&'a str]) -> Option<(YardCall, Vec<&'a str>)> {
             "--",
             path,
         ] => Some((YardCall::Added, vec![*path])),
+        ["merge-base", "--is-ancestor", commit, of] => {
+            Some((YardCall::IsAncestor, vec![*commit, *of]))
+        }
         _ => None,
     }
 }
@@ -322,6 +342,17 @@ pub(super) fn answer(
             None => Reply::ok(""),
         },
         YardCall::Added => added(repository, operands[0]),
+        YardCall::IsAncestor => {
+            let pair = format!("{} {}", operands[0], operands[1]);
+            match repository.yard.ancestry.get(&pair) {
+                Some(true) => Reply::ok(""),
+                Some(false) => Reply::fail(1, ""),
+                None => Reply::fail(
+                    128,
+                    format!("fatal: Not a valid commit name {}\n", operands[0]),
+                ),
+            }
+        }
     }
 }
 

@@ -1,7 +1,8 @@
 //! The commit checked out and how it came to be, as the git simulator scripts it: the head
 //! commit, the reflog of `HEAD` with the newest entry first, the paths each scripted commit
 //! changes against its first parent, or holds where it has none, and the commits the head
-//! reaches as `git log` gives them, with the lines each changed.
+//! reaches as `git log` gives them, with the lines each changed, and those of each scripted range
+//! that does not end at the head, such as the commits a base holds since the head left it.
 
 use std::collections::BTreeMap;
 
@@ -32,7 +33,7 @@ pub enum HeadCall {
     /// `git log -g -z --date=unix -n <count> --format=%H%x09%gd%x09%gs HEAD`
     Reflog,
     /// `git log --reverse --no-renames --numstat -z --format=<COMMITS_FORMAT> <from>..HEAD`, or
-    /// `HEAD` alone for every commit.
+    /// `HEAD` alone for every commit, or a scripted range `<from>..<to>`.
     Log,
 }
 
@@ -55,6 +56,10 @@ pub struct Head {
     /// The commits the head reaches, oldest first, as `git log` gives them.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub made: Vec<Made>,
+    /// The commits `git log` gives each range that does not end at the head, oldest first, by the
+    /// range, such as `<merge base>..refs/remotes/origin/develop`.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub ranges: BTreeMap<String, Vec<Made>>,
 }
 
 /// A commit as `git log` gives it: its id, its author's name and email, its time in seconds,
@@ -144,6 +149,17 @@ impl GitScenario {
         self
     }
 
+    /// The same repository in which `git log` gives `range`, one that does not end at the head,
+    /// such as `<merge base>..refs/remotes/origin/develop`, the commits `made`, oldest first.
+    #[must_use]
+    pub fn logging(mut self, range: &str, made: &[Made]) -> Self {
+        self.repository_mut()
+            .head
+            .ranges
+            .insert(range.to_owned(), made.to_vec());
+        self
+    }
+
     /// The same repository on a branch with no commit yet, as `git switch --orphan` leaves it:
     /// the reflog of the other branches stays.
     #[must_use]
@@ -197,10 +213,14 @@ pub(super) fn parse<'a>(rest: &[&'a str]) -> Option<(HeadCall, Vec<&'a str>)> {
     }
 }
 
-/// The commits after `from`, or every commit where it is none, each as a NUL-ended line of
-/// `COMMITS_FORMAT`, followed, where it changed a file, by a newline and the lines it changed in
-/// each file, NUL-ended; for a range that names no commit the head reaches, what git prints.
+/// The commits after `from`, or every commit where it is none, or those of a scripted range, each
+/// as a NUL-ended line of `COMMITS_FORMAT`, followed, where it changed a file, by a newline and the
+/// lines it changed in each file, NUL-ended; for a range that names no commit the head reaches,
+/// and is not scripted, what git prints.
 fn log(range: &str, head: &Head) -> Reply {
+    if let Some(made) = head.ranges.get(range) {
+        return Reply::ok(printed(made));
+    }
     let from = match range.strip_suffix("..HEAD") {
         Some(from) => Some(from),
         None if range == "HEAD" => None,
@@ -216,8 +236,13 @@ fn log(range: &str, head: &Head) -> Reply {
             None => return Reply::fail(128, format!("fatal: Invalid revision range {range}\n")),
         },
     };
+    Reply::ok(printed(&head.made[start..]))
+}
+
+/// The commits `made` as `git log` prints them in [`COMMITS_FORMAT`] with `--numstat -z`.
+fn printed(made: &[Made]) -> Vec<u8> {
     let mut out = Vec::new();
-    for made in &head.made[start..] {
+    for made in made {
         let line = format!(
             "commit\t{}\t{}\t{}\t{}\t{}\0",
             made.commit, made.at, made.author, made.email, made.subject
@@ -238,7 +263,7 @@ fn log(range: &str, head: &Head) -> Reply {
             out.extend_from_slice(entry.as_bytes());
         }
     }
-    Reply::ok(out)
+    out
 }
 
 /// The head commit's id on a line, or exit 1 with nothing where none is checked out; a

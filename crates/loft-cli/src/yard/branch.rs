@@ -93,6 +93,33 @@ impl Branch {
         page::address(self.tree(), self.store.branch(), self.beyond.port)
     }
 
+    /// The Yard Log of the main Assembly of the sub-assembly whose Yard Log is `log`, on this
+    /// branch, whole, as the worktree on the main's branch holds it (the Features "Accept a
+    /// sub-assembly's part in its main" and "Follow the base"); or why there is none.
+    ///
+    /// # Errors
+    ///
+    /// `log` names no main, no worktree holds the main's Yard Log, or it does not read.
+    pub fn main_of(&self, log: &YardLog) -> Result<YardLog, String> {
+        let key = (log.root.parent)
+            .filter(|parent| parent.task.is_some())
+            .map(|parent| parent.key)
+            .ok_or_else(|| "Yard Log names no main Assembly".to_owned())?;
+        match self.store.main_by_key(&self.git, key) {
+            Ok(Some((_, Held::Log(main)))) => Ok(*main),
+            Ok(Some((_, Held::Newer(format)))) => Err(format!(
+                "the main Assembly's Yard Log, {key}, is `{format}`, newer than this `loft` reads"
+            )),
+            Ok(Some((_, Held::Absent)) | None) => Err(format!(
+                "no worktree holds the main Assembly's Yard Log, {key}: the sub-assembly reads its \
+                 part from the worktree on the main's branch"
+            )),
+            Err(error) => Err(format!(
+                "the main Assembly's Yard Log, {key}, cannot be read: {error}"
+            )),
+        }
+    }
+
     /// Whether the tip of the base branch `log`'s root records holds Yard Log's root, so that
     /// the merge closed it.
     pub fn closed_by_merge(&self, log: &YardLog) -> Result<bool, Failure> {

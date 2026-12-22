@@ -14,7 +14,6 @@ use serde_json::{Value, json};
 use yardlog::assembly::HeldPart;
 use yardlog::assembly::parts;
 use yardlog::{Handle, YardLog};
-use yardlog_store::Held;
 
 use crate::yard::branch::Branch;
 use crate::yard::page::views::part::{self as compare, Differing};
@@ -26,32 +25,6 @@ const GOES_THROUGH_THE_MAIN: &str = "The view does not hold the sub-assembly's p
      as the base holds it, and record the view again. A change of the part goes through the \
      main's Specify: ask the person to send the main Assembly back to Specify and approve its \
      revised spec diff there.";
-
-/// The Yard Log of the main Assembly of the sub-assembly whose Yard Log is `log`, on `branch`,
-/// whole, as the worktree on the main's branch holds it; or why there is none.
-///
-/// # Errors
-///
-/// `log` names no main, no worktree holds the main's Yard Log, or it does not read.
-pub fn main_of(branch: &Branch, log: &YardLog) -> Result<YardLog, String> {
-    let key = (log.root.parent)
-        .filter(|parent| parent.task.is_some())
-        .map(|parent| parent.key)
-        .ok_or_else(|| "Yard Log names no main Assembly".to_owned())?;
-    match branch.store.main_by_key(&branch.git, key) {
-        Ok(Some((_, Held::Log(main)))) => Ok(*main),
-        Ok(Some((_, Held::Newer(format)))) => Err(format!(
-            "the main Assembly's Yard Log, {key}, is `{format}`, newer than this `loft` reads"
-        )),
-        Ok(Some((_, Held::Absent)) | None) => Err(format!(
-            "no worktree holds the main Assembly's Yard Log, {key}: the sub-assembly reads its part \
-             from the worktree on the main's branch"
-        )),
-        Err(error) => Err(format!(
-            "the main Assembly's Yard Log, {key}, cannot be read: {error}"
-        )),
-    }
-}
 
 /// A sub-assembly's `spec-change` view compared with its part.
 pub struct Checked {
@@ -71,7 +44,7 @@ pub fn check(
     (tree, base): (&Path, &str),
     view: &Handle,
 ) -> Checked {
-    let main = match main_of(branch, log) {
+    let main = match branch.main_of(log) {
         Ok(main) => main,
         Err(why) => return unchecked(&why),
     };

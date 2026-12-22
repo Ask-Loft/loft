@@ -96,8 +96,9 @@ pub fn merge_root(base: Option<&Root>, ours: &Root, theirs: &Root) -> Root {
 }
 
 /// Joins two copies of one Assembly's section: every cycle, pause, return, pin, record of its
-/// pull request and move of its base that either holds is kept once, by its key or whole, in the
-/// order of its Act, and the earlier drop, merge and ship on its sub-assemblies' merges.
+/// pull request, move of its base and merge base found with it that either holds is kept once, by
+/// its key or whole, in the order of its Act, and the earlier drop, merge and ship on its
+/// sub-assemblies' merges.
 fn join_assembly(ours: Option<&Assembly>, theirs: Option<&Assembly>) -> Option<Box<Assembly>> {
     let (ours, theirs) = match (ours, theirs) {
         (Some(ours), Some(theirs)) => (ours, theirs),
@@ -140,6 +141,13 @@ fn join_assembly(ours: Option<&Assembly>, theirs: Option<&Assembly>) -> Option<B
             .cloned(),
     );
     moves.sort_by_key(|moved| (moved.act.at, moved.act.revision));
+    let mut merge_bases = ours.merge_bases.clone();
+    merge_bases.extend(
+        (theirs.merge_bases.iter())
+            .filter(|kept| !ours.merge_bases.contains(kept))
+            .cloned(),
+    );
+    merge_bases.sort_by_key(|kept| (kept.act.at, kept.act.revision));
     Some(Box::new(Assembly {
         cycles,
         pauses,
@@ -157,6 +165,7 @@ fn join_assembly(ours: Option<&Assembly>, theirs: Option<&Assembly>) -> Option<B
             .min_by_key(|m| (m.act.at, m.act.revision))
             .cloned(),
         moves,
+        merge_bases,
         shipped: [&ours.shipped, &theirs.shipped]
             .into_iter()
             .flatten()

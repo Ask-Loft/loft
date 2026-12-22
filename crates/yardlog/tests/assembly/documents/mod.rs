@@ -1,8 +1,10 @@
 //! The two documents the rest of an Assembly's work answers to: the intent, with the work's size
 //! and its split, and the spec diff with its answer to the intent, which gives each sub-assembly
-//! of the split its part and the task of Build that works it.
+//! of the split its part and the task of Build that works it, and by which a move of its base
+//! touches it.
 
 mod answer;
+mod base_move;
 mod beyond;
 mod intent;
 mod main_returns;

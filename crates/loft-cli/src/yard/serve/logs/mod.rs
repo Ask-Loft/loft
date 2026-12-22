@@ -26,6 +26,7 @@ use crate::yard::branch::{Branch, log_of};
 use crate::yard::caller::{Caller, Continuations};
 use crate::yard::commands::answer::{OUTCOME, PARTLY, Recorded, answer_input, record};
 use crate::yard::commands::consultation;
+use crate::yard::commands::read::following::Following;
 use crate::yard::commands::read::{
     SCHEMA as READ_SCHEMA, named_nodes, settler, shown, with_models,
 };
@@ -148,7 +149,8 @@ fn inherited(place: &Place, branch: &str, beyond: Beyond) -> Result<Value, Failu
 
 /// Yard Log as a read with every version renders it, recording nothing, with its Markdown
 /// rendered, every submission it sent, the spec nodes an Assembly's tasks and decisions name with
-/// those around them, the activity its sessions keep, the sums of their token totals and of their
+/// those around them, the merges of sub-assemblies that moved the base of the tree's own
+/// Assembly, the activity its sessions keep, the sums of their token totals and of their
 /// consultation files, and whether it is `inherited` from the branch the tree's was cut from.
 fn shown_with_versions(branch: &Branch, held: Held, inherited: bool) -> Result<Value, Failure> {
     let selection = Selection {
@@ -165,9 +167,14 @@ fn shown_with_versions(branch: &Branch, held: Held, inherited: bool) -> Result<V
     // The nodes are read from what is held, which the read then takes.
     let nodes = named_nodes(&held)
         .and_then(|keys| render_spec_diff::around(log_of(&held)?, branch.tree(), &keys));
+    // Only the tree's own branch stands against its base where the tree's HEAD is.
+    let following = (!inherited).then(|| Following::of(branch, &held, false));
     let mut fields = shown(branch, held, &selection, &continuations)?.0;
     if let Some(nodes) = nodes {
         fields["yardLog"]["assembly"]["nodes"] = nodes;
+    }
+    if let Some(following) = following {
+        following.put(&mut fields);
     }
     markdown::render_document(&mut fields);
     let activity = session_files::read(&branch.store, SessionFile::Activity);

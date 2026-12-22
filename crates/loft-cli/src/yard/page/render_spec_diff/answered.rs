@@ -2,6 +2,8 @@
 //! the intent" and "Specify the intent"): the fields of the two `approval` blocks that hold them,
 //! and what `loft` derives of an answer, which is the nodes beyond the intent.
 
+use std::collections::BTreeSet;
+
 use serde_json::{Map, Value, json};
 use yardlog::assembly::{answered, gates};
 use yardlog::log::{Block, Version};
@@ -128,6 +130,15 @@ pub fn beyond_the_intent(log: &YardLog) -> Vec<Key> {
     (found.into_iter().flatten())
         .map(|beyond| beyond.node)
         .collect()
+}
+
+/// The keys of the nodes the spec diff of `log` names in its answer to the intent.
+pub fn answer_names(log: &YardLog) -> BTreeSet<Key> {
+    (sent(log)
+        .and_then(|(_, version)| answer(version))
+        .into_iter())
+    .flat_map(answered::named)
+    .collect()
 }
 
 /// The `approval` that serves spec approved and its version: the one the person approved, while

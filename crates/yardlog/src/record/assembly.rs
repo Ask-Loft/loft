@@ -1,9 +1,9 @@
 //! The `assembly` section of an Assembly's root: what its blocks cannot say. Its name and line,
 //! the cycles it went through, its pauses and returns, the pins of its spec diff, its pull
-//! requests, the moves of its base, and its drop, its merge or, for a main Assembly, its ship on
-//! its sub-assemblies' merges. Each record is kept by its key, or whole, with the Act that made
-//! it, so two copies join as the rest of Yard Log does; everything else of an Assembly is read
-//! from its blocks.
+//! requests, the moves of its base, the merge bases its writes found with that base, and its
+//! drop, its merge or, for a main Assembly, its ship on its sub-assemblies' merges. Each record is
+//! kept by its key, or whole, with the Act that made it, so two copies join as the rest of Yard
+//! Log does; everything else of an Assembly is read from its blocks.
 
 use crate::actor::act::{Act, Agent, Channel, Time};
 use crate::record::body::words;
@@ -27,6 +27,9 @@ pub struct Assembly {
     pub pulls: Vec<PullRequest>,
     /// Each move of its base it records, in the order of its Act.
     pub moves: Vec<Move>,
+    /// Each merge base of the branch with its base, as git last fetched the base, that a write
+    /// found other than the one kept before it, in the order of its Act: the last is the one kept.
+    pub merge_bases: Vec<MergeBase>,
     pub dropped: Option<Dropped>,
     pub merged: Option<Merged>,
     /// A main Assembly's ship on its sub-assemblies' merges, with no pull request of its own.
@@ -255,6 +258,14 @@ pub enum Moved {
     Merged { sub: NamedSub, commit: String },
 }
 
+/// A merge base of the branch with its base, as git last fetched the base, that a write of the
+/// Assembly's Yard Log found (the Feature "Follow the base"): the Act of that write and the commit.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MergeBase {
+    pub act: Act,
+    pub commit: String,
+}
+
 /// A sub-assembly of a main Assembly as the main's records name it: its number in the split, from
 /// 1, its name, and its Yard Log, once it has started.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -301,6 +312,7 @@ impl Assembly {
             pins: Vec::new(),
             pulls: Vec::new(),
             moves: Vec::new(),
+            merge_bases: Vec::new(),
             dropped: None,
             merged: None,
             shipped: None,

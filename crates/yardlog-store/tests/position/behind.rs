@@ -1,0 +1,202 @@
+//! The git contract of where a branch stands against its base as git last fetched it (the Feature
+//! "Follow the base"): the commits that base holds since the head left it, each with the files it
+//! changed, and whether one commit holds another. A history is built with real git in a scratch
+//! repository, with fixed times, and the simulator is scripted with the commits real git made; the
+//! two must answer each call alike, byte for byte, and give the store the same answers. No call
+//! fetches: the simulator refuses any call it is not scripted for.
+
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
+use software_plant::GitScenario;
+use software_plant::git::{Changed, Made};
+use software_plant::real_git::{git, git_output, real_git, setup_git};
+use yardlog_store::base::Behind;
+use yardlog_store::git::{COMMITS, IS_ANCESTOR, YardGit};
+
+use crate::common::{Scratch, simulated};
+use crate::git_contract::reply;
+
+/// A commit id that names no commit of the repository, as a merge not fetched yet.
+const UNFETCHED: &str = "3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e";
+
+/// The full id of the commit `revision` names in `dir`.
+fn rev(dir: &Path, revision: &str) -> String {
+    let output = git_output(dir, &["rev-parse", revision]);
+    String::from_utf8(output.stdout)
+        .unwrap()
+        .trim_end()
+        .to_owned()
+}
+
+/// Commits what the index holds in `repo` at `at` seconds, as `Plant`, with `subject`.
+fn commit(repo: &Path, at: u64, subject: &str) {
+    let date = format!("@{at} +0000");
+    let output = setup_git()
+        .arg("-C")
+        .arg(repo)
+        .args(["commit", "--quiet", "--allow-empty", "-m", subject])
+        .env("GIT_AUTHOR_DATE", &date)
+        .env("GIT_COMMITTER_DATE", &date)
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{output:?}");
+}
+
+/// A history in `dir/repo` whose base `main` moved since `feature` left it, as last fetched:
+/// `main` holds `start`, `origin/main`, which `main` tracks, holds `fetched` past it and then
+/// `moved`, which changes `shelf.txt`; `feature` left `origin/main` at `fetched`, holds `work` and
+/// is checked out; and `alone`, a local branch that tracks none, holds `start`.
+fn moved_history(dir: &Scratch) -> PathBuf {
+    let repo = dir.0.join("repo");
+    dir.put("repo/README.md", "start\n");
+    git(&repo, &["init", "--quiet", "-b", "main"]);
+    git(&repo, &["add", "."]);
+    commit(&repo, 1_700_000_000, "start");
+    git(
+        &repo,
+        &["remote", "add", "origin", "https://forge.example/shelf.git"],
+    );
+    commit(&repo, 1_700_000_100, "fetched");
+    git(&repo, &["switch", "--quiet", "-c", "feature"]);
+    commit(&repo, 1_700_000_200, "work");
+    git(&repo, &["switch", "--quiet", "main"]);
+    dir.put("repo/shelf.txt", "a shelf\nof books\n");
+    git(&repo, &["add", "."]);
+    commit(&repo, 1_700_000_300, "moved");
+    git(&repo, &["update-ref", "refs/remotes/origin/main", "HEAD"]);
+    git(
+        &repo,
+        &["branch", "--quiet", "--set-upstream-to=origin/main", "main"],
+    );
+    git(&repo, &["switch", "--quiet", "feature"]);
+    git(&repo, &["branch", "--quiet", "--force", "main", "HEAD~2"]);
+    git(&repo, &["branch", "--quiet", "alone", "HEAD~2"]);
+    repo
+}
+
+/// The commit `revision` names in `repo`, made at `at` seconds with `subject`, as `git log`
+/// gives it, changing `changed`.
+fn made(repo: &Path, (revision, at, subject): (&str, u64, &str), changed: Vec<Changed>) -> Made {
+    Made {
+        commit: rev(repo, revision),
+        author: "Plant".to_owned(),
+        email: "plant@example.invalid".to_owned(),
+        at,
+        subject: subject.to_owned(),
+        changed,
+    }
+}
+
+/// The simulator's scenario for the history real git made in `repo` by [`moved_history`].
+fn moved_scripted(repo: &Path) -> GitScenario {
+    let (start, fetched) = (rev(repo, "main"), rev(repo, "feature~1"));
+    let shelf = Changed {
+        path: "shelf.txt".to_owned(),
+        added: Some(2),
+        removed: Some(0),
+    };
+    let moved = made(repo, ("origin/main", 1_700_000_300, "moved"), vec![shelf]);
+    GitScenario::clean_on("feature")
+        .made(made(repo, ("main", 1_700_000_000, "start"), Vec::new()))
+        .made(made(
+            repo,
+            ("feature~1", 1_700_000_100, "fetched"),
+            Vec::new(),
+        ))
+        .made(made(repo, ("feature", 1_700_000_200, "work"), Vec::new()))
+        .with_config("remote.origin.url", "https://forge.example/shelf.git")
+        .tracking("main", "origin/main")
+        .with_branch("alone")
+        .base("refs/remotes/origin/main", &fetched)
+        .base("refs/heads/alone", &start)
+        .logging(&format!("{fetched}..refs/remotes/origin/main"), &[moved])
+        .logging(&format!("{start}..refs/heads/alone"), &[])
+        .ancestry(&fetched, "HEAD", true)
+        .ancestry(&rev(repo, "origin/main"), "HEAD", false)
+}
+
+#[test]
+fn the_simulator_answers_the_log_of_a_moved_base_and_whether_a_commit_holds_another_as_git_does() {
+    let repository = Scratch::new();
+    let repo = moved_history(&repository);
+    let plant = Scratch::new();
+    let simulator = moved_scripted(&repo).install(&plant.0);
+    let (start, fetched, tip) = (
+        rev(&repo, "main"),
+        rev(&repo, "feature~1"),
+        rev(&repo, "origin/main"),
+    );
+    let log = |range: String| -> Vec<String> {
+        (COMMITS.iter().map(|part| (*part).to_owned()))
+            .chain([range])
+            .collect()
+    };
+    let holds = |commit: &str| -> Vec<String> {
+        (IS_ANCESTOR.iter().map(|part| (*part).to_owned()))
+            .chain([commit.to_owned(), "HEAD".to_owned()])
+            .collect()
+    };
+    let calls = [
+        log(format!("{fetched}..refs/remotes/origin/main")),
+        log(format!("{start}..refs/heads/alone")),
+        holds(&fetched),
+        holds(&tip),
+        holds(UNFETCHED),
+    ];
+    for call in calls {
+        let real = real_git()
+            .arg("-C")
+            .arg(&repo)
+            .args(&call)
+            .output()
+            .unwrap();
+        let simulated = simulator
+            .apply(&mut Command::new("git"))
+            .arg("-C")
+            .arg(&repo)
+            .args(&call)
+            .output()
+            .unwrap();
+        assert_eq!(reply(&simulated), reply(&real), "git {call:?}");
+    }
+}
+
+/// Where the branch stands against `main`, `alone` and a branch that does not exist, each as git
+/// last fetched it, and whether its head holds the commit it left `main` at, `main`'s tip and a
+/// commit not fetched.
+fn learned(git: &YardGit, dir: &Path) -> ([Option<Behind>; 3], [bool; 3]) {
+    let behind = |base| git.behind(dir, base).unwrap();
+    let (fetched, tip) = (rev(dir, "feature~1"), rev(dir, "origin/main"));
+    let holds = |commit: &str| git.holds_commit(dir, commit, "HEAD").unwrap();
+    (
+        [behind("main"), behind("alone"), behind("nope")],
+        [holds(&fetched), holds(&tip), holds(UNFETCHED)],
+    )
+}
+
+#[test]
+fn the_store_learns_the_same_move_of_a_base_as_last_fetched_from_the_simulator_and_real_git() {
+    let repository = Scratch::new();
+    let repo = moved_history(&repository);
+    let plant = Scratch::new();
+    let real = learned(&YardGit::from_command(real_git), &repo);
+    let simulated = learned(&simulated(&moved_scripted(&repo), &plant.0), &repo);
+    assert_eq!(simulated, real);
+    let ([main, alone, nope], holds) = real;
+    // `main` tracks `origin/main`, so the move is read from what was last fetched of it.
+    let main = main.unwrap();
+    assert_eq!(main.base, "refs/remotes/origin/main");
+    assert_eq!(main.merge_base, rev(&repo, "feature~1"));
+    let subjects: Vec<&str> = main.commits.iter().map(|c| c.subject.as_str()).collect();
+    assert_eq!(subjects, ["moved"]);
+    assert_eq!(main.commits[0].files[0].path, "shelf.txt");
+    assert_eq!(main.tip, rev(&repo, "origin/main"));
+    // `alone` tracks nothing, so the local branch is the base; it holds nothing the head lacks.
+    let alone = alone.unwrap();
+    assert_eq!(alone.base, "refs/heads/alone");
+    assert!(alone.commits.is_empty(), "{alone:?}");
+    assert_eq!(alone.tip, rev(&repo, "main"));
+    assert_eq!(nope, None);
+    assert_eq!(holds, [true, false, false]);
+}

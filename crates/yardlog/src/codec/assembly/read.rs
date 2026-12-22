@@ -7,7 +7,7 @@ use crate::codec::acts::{read_act, read_actor};
 use crate::codec::reader::{Fields, Read, at, each, id, key, scalar, time};
 use crate::record::assembly::{
     Accepted, Assembly, Cause, Commit, Cycle, CycleEnd, Deed, Dropped, Ending, FileChange,
-    MainReturn, Merged, Move, Moved, NamedSub, Pause, Pin, PullRequest, Resume, Return,
+    MainReturn, MergeBase, Merged, Move, Moved, NamedSub, Pause, Pin, PullRequest, Resume, Return,
     SplitShipped, SubEnded, SubEnding,
 };
 use crate::record::keys::{
@@ -25,6 +25,7 @@ pub(in crate::codec) fn read(node: &Node) -> Read<Assembly> {
     let pins = each(fields.list("pins")?, read_pin)?;
     let pulls = each(fields.list("pulls")?, read_pull)?;
     let moves = each(fields.list("moves")?, read_move)?;
+    let merge_bases = each(fields.list("mergeBases")?, read_merge_base)?;
     let dropped = fields.get("dropped").map(read_dropped).transpose()?;
     let merged = fields.get("merged").map(read_merged).transpose()?;
     let shipped = fields.get("shipped").map(read_shipped).transpose()?;
@@ -38,6 +39,7 @@ pub(in crate::codec) fn read(node: &Node) -> Read<Assembly> {
         pins,
         pulls,
         moves,
+        merge_bases,
         dropped,
         merged,
         shipped,
@@ -398,6 +400,16 @@ fn read_pin(node: &Node) -> Read<Pin> {
     };
     fields.finish()?;
     Ok(pin)
+}
+
+fn read_merge_base(node: &Node) -> Read<MergeBase> {
+    let mut fields = Fields::of(node)?;
+    let kept = MergeBase {
+        act: read_act(&mut fields)?,
+        commit: fields.text("commit")?,
+    };
+    fields.finish()?;
+    Ok(kept)
 }
 
 fn read_pull(node: &Node) -> Read<PullRequest> {

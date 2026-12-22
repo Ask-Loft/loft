@@ -154,7 +154,7 @@ fn compared(
 
 /// What one document does to a node or decision of another.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Change {
+pub(super) enum Change {
     Added,
     Changed,
     Removed,
@@ -162,7 +162,7 @@ enum Change {
 
 /// Each node and decision `now` adds, changes or removes against `then`, by its key: the nodes,
 /// then the decisions, each added, changed and removed in turn.
-fn changes(then: &Document, now: &Document) -> Vec<(Key, Change)> {
+pub(super) fn changes(then: &Document, now: &Document) -> Vec<(Key, Change)> {
     let nodes = content_changes(then, now);
     let decisions = decision_changes(then, now);
     let of_nodes = |ids: &[NodeId]| ids.iter().map(|id| id.key()).collect::<Vec<_>>();

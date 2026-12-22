@@ -2,7 +2,10 @@
 //! of its current cycle; its state; and the answers it waits on. Whether its base branch holds
 //! its Yard Log is git's to know, so the caller says; when each of its agents' sessions was last
 //! heard is the machine's to know, so the caller says that too, and an Assembly at work whose
-//! agents all went unheard for [`UNHEARD`] seconds reads as paused by an interruption.
+//! agents all went unheard for [`UNHEARD`] seconds reads as paused by an interruption. Where its
+//! branch stands against its base, and what a move of that base touches, is [`behind`]'s.
+
+pub mod behind;
 
 use std::collections::BTreeMap;
 

@@ -2,11 +2,12 @@
 //! of its own, beside the worktree of its main Assembly, which the git simulator lists on the
 //! main's branch: the start, the starts it refuses, which write no file in either worktree, what a
 //! sub-assembly is refused once started, its part of the main's approved spec diff, which a
-//! `spec-change` view of its own tree holds or not, the main's returns reaching it, and the split
-//! feature shipped.
+//! `spec-change` view of its own tree holds or not, the main's returns reaching it, the split
+//! feature shipped, and each of them following the base.
 
 mod accepted;
 mod differs;
+mod following;
 mod main_returns;
 mod refused;
 mod returns;

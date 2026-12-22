@@ -1,6 +1,6 @@
 //! The root's `assembly` section: the Assembly's name and line, its cycles, each with how it
-//! ended, its pauses, returns, pins, pull requests and the moves of its base, and its drop, its
-//! merge or its ship on its sub-assemblies' merges.
+//! ended, its pauses, returns, pins, pull requests, the moves of its base and the merge bases its
+//! writes found with it, and its drop, its merge or its ship on its sub-assemblies' merges.
 
 mod read;
 
@@ -34,6 +34,16 @@ pub(super) fn write(assembly: &Assembly) -> Out {
     list("pins", assembly.pins.iter().map(pin).collect());
     list("pulls", assembly.pulls.iter().map(pull).collect());
     list("moves", assembly.moves.iter().map(write_move).collect());
+    list(
+        "mergeBases",
+        (assembly.merge_bases.iter())
+            .map(|kept| {
+                let mut fields = write_act(&kept.act, None);
+                fields.push(("commit", token(&kept.commit)));
+                Out::Mapping(fields)
+            })
+            .collect(),
+    );
     if let Some(dropped) = &assembly.dropped {
         let mut drop = write_act(&dropped.act, None);
         drop.push(("reason", text(&dropped.reason)));

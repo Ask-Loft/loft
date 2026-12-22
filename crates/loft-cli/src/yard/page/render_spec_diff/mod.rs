@@ -20,7 +20,7 @@ use yardlog::record::body::{Body, Loft, View};
 use yardlog::record::datum::Datum;
 use yardlog::record::line::{GateId, SPEC_APPROVED};
 
-pub use answered::{beyond_the_intent, document_fields};
+pub use answered::{answer_names, beyond_the_intent, document_fields};
 pub use named::{around, named};
 
 /// The spec diff of the Assembly whose Yard Log is `log`, where a view gives one.

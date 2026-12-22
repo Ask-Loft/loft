@@ -11,7 +11,7 @@ use plant_fixture_cache::{Inputs, cached};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 
-use crate::git::{GitScenario, LOCKS_FILE, SCENARIO_ENV};
+use crate::git::{GitScenario, LOCKS_FILE, SCENARIO_ENV, UNSCRIPTED_FILE};
 
 /// How often a build is retried when another test process is re-linking its output.
 const ATTEMPTS: usize = 5;
@@ -233,6 +233,7 @@ impl GitScenario {
         let scenario = dir.join("git-scenario.json");
         self.with_git_files(dir).write(&scenario);
         let _ = fs::remove_file(dir.join(LOCKS_FILE));
+        let _ = fs::remove_file(dir.join(UNSCRIPTED_FILE));
         let search_path = git_executable()
             .parent()
             .expect("the executable lies in a directory")
