@@ -6,6 +6,8 @@ body: |
 
   The `github-copilot` provider serves the Copilot target in local VS Code workspaces and the standalone Copilot CLI. Both use the same runtime and session identifiers. Registering the PascalCase event names gives the command an explicit event name in the input. The deprecated Local target in VS Code has a different contract. Remote and cloud sessions are outside this scope.
 
+  Copilot runs short hooks. A refusal of `PreToolUse` blocks the tool. A hook that exits with an error also blocks it, but a timeout leaves the decision to Copilot's normal permission checks. Another hook can still refuse a call that Loft lets through. A shell tool can report success when its command failed. The text shown to the model is no evidence of an exit code.
+
   The `grok-build` provider knows the two local clients of Grok Build. The Agents Window can add context to a new conversation. The Terminal UI ignores the output of a session start hook, but its shell can tell the agent which session it belongs to.
 
   A session keeps its native identifier. Its Yard host is `github-copilot` in both Copilot clients, `grok-build` in the Agents Window and `grok-build-tui` in the Terminal UI. The host and the session together name the caller of every Yard command. An agent that lacks its own caller cannot borrow one from another session in the same directory.
@@ -41,7 +43,7 @@ requirements:
       - key: 01a29670-1e73-77dd-8509-2d655892f984
         name: "An unsupported event with a valid name yields an empty reply without reading Yard Log or recording activity."
       - key: 01a29e97-3379-7093-8417-d0cf2ee1101a
-        name: "The JSON schema admits the Copilot context reply and every existing Grok Build reply but rejects a mixture of their fields."
+        name: "The JSON schema admits the Copilot context and refusal replies and every existing Grok Build reply but rejects a mixture of their fields."
   - key: 01a29670-1e73-77dd-8509-2d66e0ec05e1
     statement:
       form: event_driven
@@ -351,3 +353,78 @@ requirements:
         name: "A different or invalid shell session identifier causes refusal before reading or changing Yard Log, even if the named session is active."
       - key: 01a29e97-3379-7093-8417-d0db86bdb5e7
         name: "The check leaves callers under other hosts and commands outside a Copilot shell unchanged."
+  - key: 01a29f15-ad53-7203-b913-84a73eed80f7
+    statement:
+      form: event_driven
+      when: "the person asks for Yard in a Copilot session that Yard Client already serves"
+      system: "the GitHub Copilot Yard provider"
+      shall: "give the agent its briefing if it has yet to read the current branch's Yard Log."
+    criteria:
+      - key: 01a29f15-ad54-7685-8195-73ebeeff4f98
+        name: "A prompt whose first line is exactly `Use Yard` recovers the briefing after a missing start or a failed read once the log can be read."
+      - key: 01a29f15-ad54-7685-8195-73eca9fa0130
+        name: "A read by another caller or of another branch's Yard Log does not suppress the briefing."
+      - key: 01a29f15-ad54-7685-8195-73edf7cf2629
+        name: "A repeated request gives an empty reply after a successful read and another briefing where the branch has no Yard Log to mark read."
+  - key: 01a29f15-ad54-7685-8195-73eee6ba7d93
+    statement:
+      form: event_driven
+      when: "a local Copilot client reports a tool call about to run for a main agent that Yard Client serves"
+      system: "the GitHub Copilot Yard provider"
+      shall: "return the Yard translator's guard judgment in the native reply to `PreToolUse`."
+    criteria:
+      - key: 01a29f15-ad54-7685-8195-73efcec41bd1
+        name: "Each tool hook applies the startup checks to its current caller and working directory."
+      - key: 01a29f15-f4fe-753e-99e9-63be5ce60ae0
+        name: "The guards apply without a start and follow the current branch after a change of branch or directory."
+      - key: 01a29f15-ad54-7685-8195-73f00a2f8f83
+        name: "A hook of a subagent or an ambiguous actor makes no guard judgment or activity record for the main agent."
+      - key: 01a29f15-ad54-7685-8195-73f1b88df5dc
+        name: "A tool in a tree that does not use Loft or a session still waiting for a request gets an empty reply without a guard judgment or activity."
+      - key: 01a29f15-ad54-7685-8195-73f2d747c1be
+        name: "The guards see the path of an Edit or Write and the command of a Bash call in `tool_input`, including when the call has no identifier."
+      - key: 01a29f15-ad54-7685-8195-73f3a3a81563
+        name: "Missing or malformed input supplies no invented command, path or caller."
+      - key: 01a29f15-ad54-7685-8195-73f462eef2e4
+        name: "Both clients give the shared guard judgments for specification edits and commits at record, warn and enforce, including an edit whose activity awaits delivery."
+      - key: 01a29f15-ad54-7685-8195-73f5790a74ff
+        name: "The guards detect a mixed commit made by a shell call they could not read in full when a matching result arrives."
+      - key: 01a29f15-ad54-7685-8195-73f6762d6f5c
+        name: "At every strictness a paused Assembly blocks every tool, including an unknown tool, except a call to read Yard Log or resume that Assembly."
+      - key: 01a29f15-ad54-7685-8195-73f7c394ce67
+        name: "At every strictness the main agent cannot use a shell call to act for another agent of its Yard session."
+      - key: 01a29f15-ad54-7685-8195-73f807757e92
+        name: "A refusal returns `permissionDecision` set to `deny` and the reason in `permissionDecisionReason` even if activity cannot be saved or posted."
+      - key: 01a29f15-ad54-7685-8195-73f999c1df00
+        name: "Every other judgment leaves Copilot's permission checks in force with an empty reply, including a breach recorded or warned about."
+  - key: 01a29f15-ad54-7685-8195-73fa58785e50
+    statement:
+      form: event_driven
+      when: "a local Copilot client reports activity for a main agent that Yard Client serves"
+      system: "the GitHub Copilot Yard provider"
+      shall: "report the observations the Yard translator can attribute to that caller."
+    criteria:
+      - key: 01a29f15-ad54-7685-8195-73fb3b715484
+        name: "A start, resume or request that gives the briefing joins the page server as the session's own caller unless the person stopped it."
+      - key: 01a29f15-ad54-7685-8195-73fcaf127a9c
+        name: "A prompt starts a turn, a Stop ends it and a SessionEnd settles the session's remaining activity and releases its active tasks."
+      - key: 01a29f15-ad54-7685-8195-73fdd6c86dce
+        name: "An event describes only the capabilities the client supplies, with no usage counters, native questions, native plans or task mirroring."
+      - key: 01a29f15-ad54-7685-8195-73fe9398e6cd
+        name: "A tool start and its result share the native `tool_use_id` and a denied call ends as failed even without a later hook."
+      - key: 01a29f15-ad54-7685-8195-73ffd9790237
+        name: "A reported tool failure ends the matching call as failed without disclosing its output."
+      - key: 01a29f15-ad54-7685-8195-74005301af13
+        name: "Repeated reports of the same identified call within a turn leave one start and one end and cannot reverse a refusal."
+      - key: 01a29f15-ad54-7685-8195-74010671ff46
+        name: "Concurrent hooks and a lost or partial receipt preserve unacknowledged activity for retry in order with the same event identifiers."
+      - key: 01a29f15-ad54-7685-8195-7402d424a6cd
+        name: "Only an allowed shell call can start a declared check and only its matching result with an unambiguous integer exit code can settle it."
+      - key: 01a29f15-ad54-7685-8195-7403d2723a86
+        name: "Neither tool success nor text in a tool result supplies an exit code."
+      - key: 01a29f15-ad54-7685-8195-740405fbe511
+        name: "No activity reads a transcript or retains prompt text, assistant text, raw tool arguments or tool output."
+      - key: 01a29f15-ad54-7685-8195-7405612890a7
+        name: "A question and a plan sent by either client can each be settled on the page and collected by an explicit wait, repeated after a pending result."
+      - key: 01a29f15-ad54-7685-8195-74063ee3e595
+        name: "A wait with `--heartbeat` keeps another session from taking up the submission while its caller is heard."
