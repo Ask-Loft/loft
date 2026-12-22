@@ -4387,11 +4387,17 @@ links:
     reviewed: a4dd265824904288060a6cf00cf21e6b3b1be29fc8f844ff66792f3f2e5d8010
     tests:
       - file: "crates/loftspec/tests/interop/v1/links.rs"
+        name: "conversion_reports_only_the_heading_after_nested_fences"
+        body: cbf889c83cb5c8b86234a0247ebe65b57b56988bcd8e36fb2f03d47a6525f4e7
+      - file: "crates/loftspec/tests/interop/v1/links.rs"
         name: "a_body_is_kept_byte_for_byte_and_a_heading_in_it_is_a_finding"
         body: 60e4f0063667d9db55d7f7383926fdb2fdfd02380eb209a2a442ec4f538a118a
   - node: 465f64b6-9060-48ca-9627-183d9c10e6e6
     reviewed: f20b2d400233286ef20f184fc7c57bf8af965c5d9d3c7ddaed366809f1cb5211
     tests:
+      - file: "crates/loftspec/tests/interop/v1/links.rs"
+        name: "conversion_reports_only_the_heading_after_nested_fences"
+        body: cbf889c83cb5c8b86234a0247ebe65b57b56988bcd8e36fb2f03d47a6525f4e7
       - file: "crates/loftspec/tests/interop/v1/reading_list.rs"
         name: "the_findings_are_one_text_statement_and_one_heading_in_export_order"
         body: f721f668f396ee83c4022dab6c0ffa01791190ac46e5c595fcf2527c296a5e5e
@@ -6357,6 +6363,42 @@ links:
   - node: bafdd3ca-8bac-44c2-bb6a-1973d4db3575
     reviewed: 98e008d0721bec926d5c5793c0260a5489f8182b3622f9e7af9c1b8091bc0586
     tests:
+      - file: "crates/loftspec/tests/check/lint/markdown.rs"
+        name: "mixed_case_html_end_tags_leave_later_headings_and_breaks_visible"
+        body: f740c368686dfdc70c59f11ccf777edda595d92f31fe46188f2ce79ea984fde9
+      - file: "crates/loftspec/tests/check/lint/markdown.rs"
+        name: "headings_after_a_fence_closed_with_a_tab_are_reported"
+        body: 12603da40eaba4dab7fd4b58292f014b20c1ec141ff497db018e1d2287ce8743
+      - file: "crates/loftspec/tests/check/lint/markdown.rs"
+        name: "a_tab_after_a_list_fence_keeps_later_findings_on_their_lines"
+        body: 7675ae9d491d3f331934650c550eba21cbb3c41994830c97782388614aa406e1
+      - file: "crates/loftspec/tests/check/lint/markdown.rs"
+        name: "a_heading_after_the_blank_line_ending_an_html_block_is_reported"
+        body: 92b9a7be1b38b4ca497d627983de8abdb3d4f93bb6ab2bb10abd22e3c46068a7
+      - file: "crates/loftspec/tests/model/prose.rs"
+        name: "list_fences_of_different_lengths_leave_the_following_heading_visible"
+        body: 67d1ca07c8d0d413cd721fdd57aa59be62d6a5148ea4f843e269170fcff751a1
+      - file: "crates/loftspec/tests/model/prose.rs"
+        name: "a_list_fence_hides_shell_comments_until_the_block_or_item_ends"
+        body: ba055cff06f88809c4c89985a4f250fa1093462258c8b50ac693d3ccc67ab982
+      - file: "crates/loftspec/tests/model/prose.rs"
+        name: "a_quoted_fence_is_not_paragraph_text_for_a_setext_underline"
+        body: 4c08659f0c311805f42554a4a6ec07d31ddbb77a0c5b55b969195b68cba4a120
+      - file: "crates/loftspec/tests/model/prose.rs"
+        name: "headings_before_and_between_fenced_blocks_remain_visible"
+        body: 4838d3a3168eda9875fe7ab9de038e2d8c06500c37b624697f41140a952e60e2
+      - file: "crates/loftspec/tests/check/lint/markdown.rs"
+        name: "only_the_heading_after_nested_fences_is_reported"
+        body: 6277fc8acc88a2ce688701dab6c0e3afbe07ffb68c46447405cf0f4e2e62527d
+      - file: "crates/loftspec/tests/model/prose.rs"
+        name: "a_fence_hides_headings_until_a_valid_closer"
+        body: 177e9ed295ec3b242470c2af352aa140cebb608d38ef86a8939776d46fa1034b
+      - file: "crates/loftspec/tests/model/prose.rs"
+        name: "a_backtick_in_the_info_string_leaves_the_line_as_paragraph_text"
+        body: e30f09338098ec3a70fdcea215624bc3e02dcc4ab2888c0b632171abd3763086
+      - file: "crates/loftspec/tests/model/prose.rs"
+        name: "a_setext_underline_after_a_fence_cannot_turn_the_closer_into_a_heading"
+        body: 3221db65362eb730959acbd382b1f1798a5ddd2dd3f1aee42500b0cca6d4cb16
       - file: "crates/loftspec/tests/check/lint/mod.rs"
         name: "each_heading_line_in_a_body_is_v2_001_naming_the_line"
         body: b8208d4241bb9be9491e9ddf02a62e434bff78498e1664fc6459a637f107c2d2
@@ -6366,6 +6408,12 @@ links:
   - node: 0dd1b0e1-e89c-4e17-8e01-e8efe4ab56f8
     reviewed: 7dd709439af60b7ca787ba6905f283eca2df2a6da3e8698259d3fa7531b0a997
     tests:
+      - file: "crates/loftspec/tests/check/lint/markdown.rs"
+        name: "hash_lines_in_html_blocks_are_not_headings"
+        body: e2d8597d9ec8f3632135043cca379218dbe85d41df2bc77b8690fbeeb15a226e
+      - file: "crates/loftspec/tests/model/prose.rs"
+        name: "an_unclosed_tilde_fence_allows_backticks_in_its_info_string"
+        body: 6b3586a889637794835fe750cccf09306b1e913ea49321719b6d769b4e9b6682
       - file: "crates/loftspec/tests/check/lint/mod.rs"
         name: "a_body_without_a_heading_is_not_v2_001"
         body: 2f4f9475cd12b12c9c6a448cab22b2c515018b9a7ab253f3210fc2b685a7e775
@@ -6669,6 +6717,15 @@ links:
   - node: 01a13a11-78db-72eb-a831-e9d136e5ebb5
     reviewed: c51f43f0698829695915c0f4500e9bb0c001f2cdf5b79299cbe298e27a197de9
     tests:
+      - file: "crates/loftspec/tests/check/lint/markdown.rs"
+        name: "mixed_case_html_end_tags_leave_later_headings_and_breaks_visible"
+        body: f740c368686dfdc70c59f11ccf777edda595d92f31fe46188f2ce79ea984fde9
+      - file: "crates/loftspec/tests/check/lint/markdown.rs"
+        name: "a_tab_after_a_list_fence_keeps_later_findings_on_their_lines"
+        body: 7675ae9d491d3f331934650c550eba21cbb3c41994830c97782388614aa406e1
+      - file: "crates/loftspec/tests/check/lint/markdown.rs"
+        name: "a_tab_after_a_closing_fence_does_not_hide_a_thematic_break"
+        body: 708006fafcfb728534893e6fce20d2accfe8d133c5f8ac50211f41870f9ddbca
       - file: "crates/loftspec/tests/check/lint/markdown.rs"
         name: "each_construct_outside_the_subset_is_one_v2_009_naming_the_node_and_its_first_line"
         body: 63a41ce0a4fdb9f2c0282e33902394d2765a6cdfe11829167e46062b8f9c71ea
