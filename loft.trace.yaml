@@ -36201,6 +36201,90 @@ links:
       - file: "crates/yardlog/tests/assembly/documents/sub_assembly_part.rs"
         name: "a_spec_diff_a_sub_assembly_sends_of_its_own_is_refused_saying_the_main_accepts_its_part"
         body: fdfd6828cb6e14045e58411e1f7d232ede3d945140ef2fb05ce41f0b001899fd
+  - node: 01a298c6-b80d-72be-b5a4-7a4176049847
+    reviewed: f143fe54854a25c10552680d39e333e1e53c2c4f0b673ab51d2ccd824d85b0f6
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/main_returns.rs"
+        name: "the_main_s_revised_spec_diff_approved_resumes_each_sub_assembly_sending_back_one_whose_part_changed"
+        body: 35fe21bcdfbb280b547d87ac9c5658d3920ef7f5ea795e4173266bb3e59e2713
+      - file: "crates/yardlog/tests/assembly/documents/main_returns.rs"
+        name: "a_sub_assembly_whose_part_is_unchanged_resumes_at_its_station"
+        body: e9509ba7608e3f44e89273cf4ea4251986a521144b4239b6a1aa53796e03e6d5
+      - file: "crates/yardlog/tests/assembly/documents/main_returns.rs"
+        name: "the_main_s_spec_diff_approved_again_names_the_nodes_it_changed_in_each_part"
+        body: 41dc12ed8717118193e6a0076cbcb7bf95c65d709bc64e869bb5b1bccaee596a
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/main_returns.rs"
+        name: "a_part_whose_node_changed_only_its_body_goes_back_to_specify_naming_it_and_the_other_stays"
+        body: c0365447c61a9d0cc2337159bd3957d204c56ce182e6f5352af98c6b11c54630
+      - file: "crates/yardlog/tests/assembly/documents/main_returns.rs"
+        name: "a_node_whose_own_content_changed_at_the_pinned_commits_counts_as_changed_in_its_part"
+        body: 4a65802b42239667a7f912d7fd14013b6369d901cad780a8660577a71ff97b36
+  - node: 01a298c6-b80d-72be-b5a4-7a429970a8b8
+    reviewed: 9007eade12f8795ef6c9913b02b5ded4be7671d280d9518d74986f79fd1229c9
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/main_returns.rs"
+        name: "a_shipped_or_dropped_sub_assembly_is_left_as_it_is_by_the_main_s_return_and_its_approval"
+        body: 09e85f872eac435f0c05c6304be0d005a7865e8813006a0affd9bd32d5d5c131
+      - file: "crates/yardlog/tests/assembly/documents/main_returns.rs"
+        name: "a_shipped_or_dropped_sub_assembly_is_left_as_it_is"
+        body: c555a0ce891cc6527f760e7394ecb3d3fd3d2d00c71e1408ecd8f6fdcc348ae6
+  - node: 01a298c6-b80d-72be-b5a4-7a43c4a30522
+    reviewed: 3c0faf906bf9d2c16872349ff203b951b23bdaa9719d19b983c435995efe2419
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/main_returns.rs"
+        name: "the_main_s_revised_spec_diff_approved_resumes_each_sub_assembly_sending_back_one_whose_part_changed"
+        body: 35fe21bcdfbb280b547d87ac9c5658d3920ef7f5ea795e4173266bb3e59e2713
+      - file: "crates/yardlog/tests/assembly/documents/main_returns.rs"
+        name: "a_sub_assembly_whose_part_changed_resumes_as_it_goes_back_to_specify_for_the_main_s_approval"
+        body: 4b35933bc0dddec4a7c8ee6f930707280bec641079885d0cea33f28ca079bce6
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/main_returns.rs"
+        name: "a_part_whose_node_changed_only_its_body_goes_back_to_specify_naming_it_and_the_other_stays"
+        body: c0365447c61a9d0cc2337159bd3957d204c56ce182e6f5352af98c6b11c54630
+  - node: 01a298d5-86f0-75c5-89ca-82a9e1c188d2
+    reviewed: 46548d040a771fc2454d5e6e0caa0e3669645e90116ca672c418ba8bd91c7254
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/main_returns.rs"
+        name: "the_main_s_revised_spec_diff_approved_resumes_each_sub_assembly_sending_back_one_whose_part_changed"
+        body: 35fe21bcdfbb280b547d87ac9c5658d3920ef7f5ea795e4173266bb3e59e2713
+      - file: "crates/yardlog/tests/assembly/documents/main_returns.rs"
+        name: "a_sub_assembly_whose_part_is_unchanged_resumes_at_its_station"
+        body: e9509ba7608e3f44e89273cf4ea4251986a521144b4239b6a1aa53796e03e6d5
+  - node: 01a298d5-86f0-75c5-89ca-82aa4f236e16
+    reviewed: f3ca2d45d305a246c5375e2b69ff5c198d64eb164a65fb5fdd4bf675df724b91
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/main_returns.rs"
+        name: "the_main_s_revised_spec_diff_approved_resumes_each_sub_assembly_sending_back_one_whose_part_changed"
+        body: 35fe21bcdfbb280b547d87ac9c5658d3920ef7f5ea795e4173266bb3e59e2713
+      - file: "crates/yardlog/tests/assembly/documents/main_returns.rs"
+        name: "a_sub_assembly_whose_part_changed_resumes_as_it_goes_back_to_specify_for_the_main_s_approval"
+        body: 4b35933bc0dddec4a7c8ee6f930707280bec641079885d0cea33f28ca079bce6
+  - node: 01a298d5-86f0-75c5-89ca-82abb9ecdf02
+    reviewed: 4e197e0bcbc75cfaba6e106cfac40dbd8bdf6a753df9178d2852981f1af3ee3d
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/main_returns.rs"
+        name: "a_shipped_or_dropped_sub_assembly_is_left_as_it_is_by_the_main_s_return_and_its_approval"
+        body: 09e85f872eac435f0c05c6304be0d005a7865e8813006a0affd9bd32d5d5c131
+      - file: "crates/yardlog/tests/assembly/documents/main_returns.rs"
+        name: "a_shipped_or_dropped_sub_assembly_is_left_as_it_is"
+        body: c555a0ce891cc6527f760e7394ecb3d3fd3d2d00c71e1408ecd8f6fdcc348ae6
+  - node: 01a298d5-86f0-75c5-89ca-82acba638f63
+    reviewed: adfbbdff0387a7321fac2d4fd68b7d1bc736afcfbbbc837fc9c5a9d3c1b35e3d
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/main_returns.rs"
+        name: "a_main_sent_back_to_specify_pauses_each_sub_assembly_at_work_naming_the_return_and_its_reason"
+        body: 37f8e13ab3fe8b7b7efa3206809e631dd73ecacf6828af2dcbf063579c919474
+      - file: "crates/yardlog/tests/assembly/documents/main_returns.rs"
+        name: "a_main_sent_back_to_specify_asks_each_sub_assembly_at_work_to_pause_by_its_return"
+        body: 3a00583faa2c5de8a4aaaf2437cd21a078685fbb449072dc2e232917db3eab81
+      - file: "crates/yardlog/tests/assembly/documents/main_returns.rs"
+        name: "a_rejection_that_sends_the_main_back_to_order_asks_each_sub_assembly_at_work_to_pause_too"
+        body: 1de0992a706ce95bdeac5f162dd7d1c70b4d4185f3e5dffce43fb27516126363
+      - file: "crates/yardlog/tests/assembly/documents/main_returns.rs"
+        name: "a_sub_assembly_paused_by_its_main_s_return_names_the_return_and_its_reason"
+        body: 0e7641af8ec12cf8ec44f97a65fb5bfa04d5c75f9e4ba2a850112d914c32673d
+      - file: "crates/yardlog/tests/assembly/documents/main_returns.rs"
+        name: "each_tool_call_of_a_sub_assembly_its_main_s_return_paused_is_refused_saying_how_it_resumes"
+        body: e57d00d5db37643ef66ea03c7a8bd5ea788d648d2d291988484b15cdc3e6ed23
   - node: 01a298c6-b80d-72be-b5a4-7a6a4b86a587
     reviewed: 6544f36ac1dfed6b75a1e38b19d4bb97b299a029843a9a176e93353777902749
     tests:

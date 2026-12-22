@@ -2,10 +2,12 @@
 //! of its own, beside the worktree of its main Assembly, which the git simulator lists on the
 //! main's branch: the start, the starts it refuses, which write no file in either worktree, what a
 //! sub-assembly is refused once started, its part of the main's approved spec diff, which a
-//! `spec-change` view of its own tree holds or not, and the split feature shipped.
+//! `spec-change` view of its own tree holds or not, the main's returns reaching it, and the split
+//! feature shipped.
 
 mod accepted;
 mod differs;
+mod main_returns;
 mod refused;
 mod returns;
 mod shipping;
@@ -149,20 +151,31 @@ pub fn pinned_at(yard: &Yard) -> String {
 /// [`SUB_HEAD`], its base `develop` holds `spec/` as `based` now holds it, and the commit at which
 /// the main pinned its approved spec diff holds the main's `spec/` as it now is.
 pub fn sub_git(yard: &Yard, sub: &Scratch, based: &Scratch) -> GitScenario {
+    sub_git_on(yard, (sub, SUB), based)
+}
+
+/// [`sub_git`], for the sub-assembly's worktree `sub` on `branch`.
+pub fn sub_git_on(yard: &Yard, (sub, branch): (&Scratch, &str), based: &Scratch) -> GitScenario {
     let pinned = pinned_at(yard);
-    let mut git = seen_from(yard, (sub, SUB), true, &[])
+    let git = seen_from(yard, (sub, branch), true, &[])
         .base("HEAD", SUB_HEAD)
         .base("develop", COMMIT)
         .base("pinned", &pinned);
-    for (revision, scratch, first) in [
-        ("develop", based, 0x1000),
-        ("pinned", &yard.scratch, 0x2000),
-    ] {
-        for (number, (path, bytes)) in tree(&scratch.0).iter().enumerate() {
-            let text = String::from_utf8(bytes.clone()).unwrap();
-            let object = format!("{:040x}", first + number);
-            git = git.file_at(revision, &path.to_string(), &object, &text);
-        }
+    let git = holding(git, ("develop", based), 0x1000);
+    holding(git, ("pinned", &yard.scratch), 0x2000)
+}
+
+/// `git` whose commit for `revision` holds each file of `spec/` as it now is under `scratch`, each
+/// stored as an object of its own, numbered from `first`.
+pub fn holding(
+    mut git: GitScenario,
+    (revision, scratch): (&str, &Scratch),
+    first: usize,
+) -> GitScenario {
+    for (number, (path, bytes)) in tree(&scratch.0).iter().enumerate() {
+        let text = String::from_utf8(bytes.clone()).unwrap();
+        let object = format!("{:040x}", first + number);
+        git = git.file_at(revision, &path.to_string(), &object, &text);
     }
     git
 }

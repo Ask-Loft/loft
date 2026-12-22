@@ -300,6 +300,10 @@ fn pause(pause: &Pause) -> Value {
         pause.reason.as_ref().map(|r| json!(r)),
     );
     put(&mut fields, "head", pause.head.as_ref().map(|h| json!(h)));
+    if let Some(by) = &pause.by_main {
+        fields.insert("main".to_owned(), json!(by.main.to_string()));
+        fields.insert("return".to_owned(), json!(by.back.to_string()));
+    }
     if let Some(resume) = &pause.resumed {
         let mut resumed = deed(&resume.deed);
         if let Some(model) = &resume.model {

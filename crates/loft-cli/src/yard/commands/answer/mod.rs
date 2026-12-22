@@ -2,7 +2,8 @@
 //! and decisions given in the agent host's own dialog, recorded with the person's Act and the
 //! channel `terminal`, all at one revision. A block answered or decided first elsewhere keeps
 //! that answer, and the later one is refused and named; a block in no open submission refuses
-//! the whole run.
+//! the whole run. Answers that send a main Assembly back to Order or Specify, or pass its gate
+//! spec approved again, then reach its sub-assemblies at work (`main_returns`).
 
 pub mod answer_input;
 
@@ -21,6 +22,7 @@ use crate::out::outln;
 use crate::yard::args::AnswerArgs;
 use crate::yard::branch::{self, Branch, Unapplied};
 use crate::yard::caller::{Caller, Continuations};
+use crate::yard::commands::main_returns::Reaching;
 use crate::yard::failure::{self, Failure};
 use crate::yard::session::plan_end;
 use crate::yard::working_tree::{Follows, sent_to, target};
@@ -115,6 +117,7 @@ pub fn record(branch: &Branch, named: &[Named], channel: Channel) -> Result<Reco
     };
     let applied = branch.update(|current| {
         let mut log = current.ok_or(Unapplied::Refused(branch::absent()))?;
+        let since = log.root.revision;
         let replies = replies(&log, named).map_err(Unapplied::Refused)?;
         // An approval that passes a gate ends the cycle with the commits made in it.
         let facts = branch.facts(Some(&log), None).map_err(Unapplied::Failed)?;
@@ -133,16 +136,22 @@ pub fn record(branch: &Branch, named: &[Named], channel: Channel) -> Result<Reco
             errors,
             plan_ends,
         };
-        Ok((log, recorded))
+        let reaching = Reaching::of(&log, since, branch.tree());
+        Ok((log, (recorded, reaching)))
     })?;
     match applied {
-        Ok(mut recorded) => {
+        Ok((mut recorded, reaching)) => {
             let revision = recorded.fields["revision"].as_u64().unwrap_or_default();
             let mut located = branch.fields(revision);
             if let (Some(all), Some(own)) =
                 (located.as_object_mut(), recorded.fields.as_object_mut())
             {
                 all.append(own);
+            }
+            // A main sent back to Order or Specify pauses its sub-assemblies at work, and its spec
+            // diff approved again resumes them.
+            if let Some(reaching) = reaching {
+                located["subAssemblies"] = reaching.carry_out(branch);
             }
             recorded.fields = located;
             Ok(recorded)

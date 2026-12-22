@@ -206,6 +206,10 @@ fn pause(pause: &Pause) -> Out {
     }
     optional(&mut fields, "reason", pause.reason.as_ref());
     optional(&mut fields, "head", pause.head.as_ref());
+    if let Some(by) = &pause.by_main {
+        fields.push(("main", token(&by.main)));
+        fields.push(("return", token(&by.back)));
+    }
     if let Some(resume) = &pause.resumed {
         let mut resumed = deed(&resume.deed);
         optional(&mut resumed, "model", resume.model.as_ref());

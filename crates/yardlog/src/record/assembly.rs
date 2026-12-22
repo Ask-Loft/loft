@@ -149,15 +149,28 @@ pub struct Pause {
     pub deed: Deed,
     /// When an interruption started: when the last of the Assembly's agents was last heard.
     pub since: Option<Time>,
+    /// The person's reason, or the reason of the main's return that paused a sub-assembly.
     pub reason: Option<String>,
     /// The branch's head commit at the pause.
     pub head: Option<String>,
+    /// The main Assembly's return that paused a sub-assembly, where the cause is `main`.
+    pub by_main: Option<MainReturn>,
     pub resumed: Option<Resume>,
 }
 
 words! {
-    /// What paused an Assembly.
-    Cause { Person = "person", Interruption = "interruption" }
+    /// What paused an Assembly: the person, an interruption, or, for a sub-assembly, its main
+    /// Assembly sent back to Order or Specify.
+    Cause { Person = "person", Interruption = "interruption", Main = "main" }
+}
+
+/// The return of a main Assembly that paused one of its sub-assemblies (the Feature "Accept a
+/// sub-assembly's part in its main"): the main's Yard Log and the return, whose reason the pause
+/// keeps as its own.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct MainReturn {
+    pub main: YardLogKey,
+    pub back: ReturnKey,
 }
 
 /// How a pause was lifted.
@@ -320,10 +333,16 @@ impl Assembly {
         cycles
     }
 
-    /// The pause not yet lifted, where the person paused the Assembly: an interruption is
-    /// recorded only once it ended.
+    /// The pause not yet lifted, where the person paused the Assembly or, for a sub-assembly, its
+    /// main's return did: an interruption is recorded only once it ended.
     #[must_use]
     pub fn open_pause(&self) -> Option<&Pause> {
         self.pauses.iter().find(|pause| pause.resumed.is_none())
+    }
+
+    /// The pause of `cause` not yet lifted.
+    #[must_use]
+    pub fn open_pause_by(&self, cause: Cause) -> Option<&Pause> {
+        (self.pauses.iter()).find(|pause| pause.resumed.is_none() && pause.cause == cause)
     }
 }

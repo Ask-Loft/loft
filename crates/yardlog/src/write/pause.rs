@@ -3,7 +3,9 @@
 //! stands, with an optional reason, and later resumes it. A pause keeps the station and the cycle
 //! and undoes nothing; an Assembly that shipped or was dropped is neither paused nor resumed. An
 //! interruption, every agent of an Assembly at work gone unheard, is read and not written; the
-//! first agent heard on the Assembly again records it, with its start, its end and its session.
+//! first agent heard on the Assembly again records it, with its start, its end and its session. A
+//! sub-assembly paused by its main's return (`super::reached`) is neither paused nor resumed by
+//! the person: it resumes as the main's spec diff is approved again.
 
 use super::Facts;
 use crate::actor::act::{Actor, Agent, Channel, Time};
@@ -41,6 +43,12 @@ pub enum Unheld {
          once a session carries on with it"
     )]
     NotPaused,
+    #[error(
+        "the sub-assembly is paused since its main Assembly was sent back, and resumes by itself \
+         once the person approves the main's spec diff again: it is neither paused nor resumed by \
+         hand until then"
+    )]
+    HeldByMain,
 }
 
 /// An interruption that ended: when the last of the Assembly's agents was last heard, when an
@@ -54,7 +62,7 @@ pub struct Gap {
 
 /// The Assembly whose Yard Log is `log`, where it may be paused or resumed: open, an Assembly,
 /// and neither shipped nor dropped. `on_base` says whether its base branch holds its Yard Log.
-fn holdable(log: &YardLog, on_base: bool) -> Result<(), Unheld> {
+pub(super) fn holdable(log: &YardLog, on_base: bool) -> Result<(), Unheld> {
     let standing = standing(log, on_base).ok_or(Unheld::Plain)?;
     if matches!(standing.state, State::Shipped | State::Dropped) {
         return Err(Unheld::Ended(standing.state));
@@ -80,7 +88,8 @@ fn deed(log: &mut YardLog, hold: &Hold) -> Deed {
 ///
 /// # Errors
 ///
-/// Yard Log is closed or plain, the Assembly has ended, or it is paused already.
+/// Yard Log is closed or plain, the Assembly has ended, or it is paused already, by the person or
+/// by its main's return.
 pub fn pause(
     log: &mut YardLog,
     hold: &Hold,
@@ -88,7 +97,10 @@ pub fn pause(
     on_base: bool,
 ) -> Result<(PauseKey, u64), Unheld> {
     holdable(log, on_base)?;
-    if open_pause(log).is_some() {
+    if open_pause(log, Cause::Main).is_some() {
+        return Err(Unheld::HeldByMain);
+    }
+    if open_pause(log, Cause::Person).is_some() {
         return Err(Unheld::Paused);
     }
     let key = PauseKey::mint();
@@ -102,6 +114,7 @@ pub fn pause(
             .clone()
             .filter(|reason| !reason.trim().is_empty()),
         head: facts.head.clone(),
+        by_main: None,
         resumed: None,
     };
     assembly_mut(log).pauses.push(pause);
@@ -110,6 +123,8 @@ pub fn pause(
 
 /// Resumes the Assembly whose Yard Log is `log` as `hold` says, with the model `facts` gives of
 /// the agent that recorded it, and gives the key of the pause it lifts and Yard Log's revision.
+/// A sub-assembly paused by its main's return resumes only as the main's spec diff is approved
+/// again.
 ///
 /// # Errors
 ///
@@ -121,18 +136,33 @@ pub fn resume(
     on_base: bool,
 ) -> Result<(PauseKey, u64), Unheld> {
     holdable(log, on_base)?;
-    let key = open_pause(log).ok_or(Unheld::NotPaused)?;
+    let Some(key) = open_pause(log, Cause::Person) else {
+        return Err(if open_pause(log, Cause::Main).is_some() {
+            Unheld::HeldByMain
+        } else {
+            Unheld::NotPaused
+        });
+    };
     let resumed = Resume {
         deed: deed(log, hold),
         model: facts.model.clone(),
     };
+    lift(log, key, resumed);
+    Ok((key, log.root.revision))
+}
+
+/// Lifts the pause `key` of the Assembly whose Yard Log is `log`, resumed as `resumed` says.
+///
+/// # Panics
+///
+/// Yard Log is plain, or holds no pause `key`.
+pub(super) fn lift(log: &mut YardLog, key: PauseKey, resumed: Resume) {
     let lifted = assembly_mut(log)
         .pauses
         .iter_mut()
         .find(|pause| pause.key == key)
         .expect("the open pause was found");
     lifted.resumed = Some(resumed);
-    Ok((key, log.root.revision))
 }
 
 /// Records the interruption `gap` of the Assembly whose Yard Log is `log`, ended as the agent
@@ -156,6 +186,7 @@ pub fn carried_on(log: &mut YardLog, gap: &Gap, facts: &Facts) -> PauseKey {
         since: Some(gap.since),
         reason: None,
         head: facts.head.clone(),
+        by_main: None,
         resumed: Some(Resume {
             deed,
             model: facts.model.clone(),
@@ -165,12 +196,12 @@ pub fn carried_on(log: &mut YardLog, gap: &Gap, facts: &Facts) -> PauseKey {
     key
 }
 
-/// The key of the pause not yet lifted, where the person paused the Assembly.
-fn open_pause(log: &YardLog) -> Option<PauseKey> {
-    Some(log.assembly()?.open_pause()?.key)
+/// The key of the pause of `cause` not yet lifted.
+pub(super) fn open_pause(log: &YardLog, cause: Cause) -> Option<PauseKey> {
+    Some(log.assembly()?.open_pause_by(cause)?.key)
 }
 
-fn assembly_mut(log: &mut YardLog) -> &mut crate::record::assembly::Assembly {
+pub(super) fn assembly_mut(log: &mut YardLog) -> &mut crate::record::assembly::Assembly {
     log.root
         .assembly
         .as_deref_mut()

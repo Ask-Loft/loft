@@ -6,16 +6,20 @@
 //! under the aims of two sub-assemblies is in the part of each. The main's own part holds each
 //! node of the spec diff in no sub-assembly's part, and the part of each sub-assembly whose task
 //! the main dropped, but for the nodes the base already holds. A sub-assembly takes its part,
-//! with the commit its main pinned and the person's approval, from its main (`taken`).
+//! with the commit its main pinned and the person's approval, from its main (`taken`). Once the
+//! main's revised spec diff is approved, each part is compared with the part the spec diff
+//! approved before gave, by the two reports and by the content of each node at the two pinned
+//! commits, which the caller reads (`revised`).
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use super::answered::{Change, Touch, Touched};
 use super::gates;
+use crate::actor::act::Time;
 use crate::log::{Block, Version, YardLog, order};
 use crate::query::spec_view;
 use crate::record::answer::Answer;
-use crate::record::assembly::Accepted;
+use crate::record::assembly::{Accepted, Pin};
 use crate::record::body::{Body, TaskState};
 use crate::record::datum::Datum;
 use crate::record::intent::SubPlan;
@@ -115,8 +119,8 @@ pub(crate) fn report(block: &Block) -> Option<&Datum> {
 }
 
 /// What the parts of a main Assembly's approved spec diff are taken from: the report of the view
-/// the gate spec approved last pinned, the answer the person approved with it, and the split of
-/// the intent that answer answers, which holds a sub-assembly.
+/// a pin of the gate spec approved holds, as the view stood then, the answer the person approved
+/// with it, and the split of the intent that answer answers, which holds a sub-assembly.
 struct Approved<'a> {
     report: &'a Datum,
     answer: &'a Answer,
@@ -124,12 +128,20 @@ struct Approved<'a> {
 }
 
 impl<'a> Approved<'a> {
+    /// What the spec diff the gate spec approved last pinned gives.
     fn of(log: &'a YardLog) -> Option<Self> {
-        let pin = (log.assembly()?.pins.iter()).max_by_key(|pin| (pin.act.at, pin.act.revision))?;
+        Self::at(log, pins(log).pop()?)
+    }
+
+    /// What the spec diff `pin` holds gives, each block as it stood at the pin.
+    fn at(log: &'a YardLog, pin: &Pin) -> Option<Self> {
+        let by = (pin.act.at, pin.act.revision);
         let (_, view) = log.block(pin.view)?;
-        let version = approval(log, pin.view)?;
-        let (Body::Approval(approval), Some((_, intent))) =
-            (&version.body, gates::intent_at(log, version))
+        let viewed = (view.ordered().into_iter().rev())
+            .find(|version| (version.act.at, version.act.revision) <= by)?;
+        let version = approval(log, pin.view, by)?;
+        let (Body::Loft(loft), Body::Approval(approval), Some((_, intent))) =
+            (&viewed.body, &version.body, gates::intent_at(log, version))
         else {
             return None;
         };
@@ -138,22 +150,43 @@ impl<'a> Approved<'a> {
         };
         let split = &agreed.intent.split[..];
         (!split.is_empty()).then_some(Self {
-            report: report(view)?,
+            report: &loft.report,
             answer: &approval.answer,
             split,
         })
     }
+
+    /// The parts it gives, with no sub-assembly dropped and no node settled.
+    fn parts(&self) -> Parts<'a> {
+        of(
+            self.report,
+            self.answer,
+            self.split,
+            &BTreeSet::new(),
+            &BTreeSet::new(),
+        )
+    }
+}
+
+/// The pins of the main Assembly whose Yard Log is `log`, each spec diff the person approved, in
+/// the order they were made.
+fn pins(log: &YardLog) -> Vec<&Pin> {
+    let mut pins: Vec<&Pin> = log
+        .assembly()
+        .map_or_else(Vec::new, |assembly| assembly.pins.iter().collect());
+    pins.sort_by_key(|pin| (pin.act.at, pin.act.revision));
+    pins
 }
 
 /// The version of the approval serving spec approved that follows the view `view` in its stage,
-/// as the person approved it last.
-fn approval(log: &YardLog, view: BlockKey) -> Option<&Version> {
+/// as the person approved it last by `by`, the time and the revision of a pin.
+fn approval(log: &YardLog, view: BlockKey, by: (Time, u64)) -> Option<&Version> {
     let serves = |block: &&Block| {
         gates::served(block).is_some_and(|gate| gate.as_str() == SPEC_APPROVED)
             && spec_view(log, block.key).is_some_and(|(found, _)| found.key == view)
     };
     (log.blocks().filter(serves))
-        .filter_map(gates::last_approval)
+        .filter_map(|block| gates::approval_by(block, by))
         .max_by_key(|(response, _)| order(&response.act, response.key.key()))
         .map(|(_, version)| version)
 }
@@ -275,13 +308,7 @@ pub fn unserved<'a>(log: &'a YardLog, number: u32, serves: &[Key]) -> Vec<Touche
     let Some(approved) = Approved::of(log) else {
         return Vec::new();
     };
-    let parts = of(
-        approved.report,
-        approved.answer,
-        approved.split,
-        &BTreeSet::new(),
-        &BTreeSet::new(),
-    );
+    let parts = approved.parts();
     let Some(part) = parts.subs.iter().find(|part| part.number == number) else {
         return Vec::new();
     };
@@ -290,4 +317,109 @@ pub fn unserved<'a>(log: &'a YardLog, number: u32, serves: &[Key]) -> Vec<Touche
         .collect();
     let named = serves.iter().copied().collect();
     Change::of(approved.report).uncounted_among(&among, &named)
+}
+
+/// A node of a sub-assembly's part that the main Assembly's revised spec diff changed (the Feature
+/// "Accept a sub-assembly's part in its main"): as the revised spec diff touches it, or, where it
+/// left the part, as the spec diff approved before it touched it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Revised {
+    pub key: Key,
+    pub kind: String,
+    pub name: String,
+    /// What the revised spec diff does to it; none where it left the part.
+    pub touch: Option<Touch>,
+}
+
+/// What comparing the main Assembly's last two approved spec diffs by the content of their parts'
+/// nodes needs, which only git knows: the commit and the state root each was pinned at, the one
+/// approved before first, and the key of each node of a sub-assembly's part in either.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Pinned<'a> {
+    pub before: (Option<&'a str>, &'a str),
+    pub last: (Option<&'a str>, &'a str),
+    pub keys: BTreeSet<Key>,
+}
+
+/// The nodes of [`Pinned::keys`] whose own content differs between the two pinned commits, as the
+/// caller compared what each node says itself, its children left out; or why it could not.
+pub type Contents = Result<BTreeSet<Key>, String>;
+
+/// What the main Assembly's revised spec diff changed in each sub-assembly's part.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Revisions {
+    /// Each sub-assembly's changed nodes, by its number; none for one whose part is unchanged.
+    pub parts: BTreeMap<u32, Vec<Revised>>,
+    /// Why the nodes were compared by the two spec diffs' reports alone, where their content was
+    /// not compared.
+    pub uncompared: Option<String>,
+}
+
+/// Each sub-assembly's nodes, by its number, that the spec diff the main Assembly whose Yard Log
+/// is `log` approved last changed in its part against the spec diff approved before it: each node
+/// the revised part holds otherwise than the earlier one held it, by its kind, its name or what
+/// the spec diff does to it, or holds alone, or whose own content `contents` finds changed between
+/// the two pinned commits, then each node that left the part. A sub-assembly whose part is
+/// unchanged gives none. None where the main approved its spec diff once only, or the one
+/// approved last answers an intent with no split; `contents` is asked only otherwise.
+pub fn revised(log: &YardLog, contents: impl FnOnce(&Pinned<'_>) -> Contents) -> Option<Revisions> {
+    let pins = pins(log);
+    let [.., before, last] = pins[..] else {
+        return None;
+    };
+    let now = Approved::at(log, last)?.parts();
+    let then = Approved::at(log, before).map(|approved| approved.parts());
+    let subs = || (now.subs.iter()).chain(then.iter().flat_map(|parts| &parts.subs));
+    let asked = Pinned {
+        before: pinned_at(before),
+        last: pinned_at(last),
+        keys: (subs().flat_map(|part| &part.nodes))
+            .map(|node| node.key)
+            .collect(),
+    };
+    let (differing, uncompared) = match contents(&asked) {
+        Ok(differing) => (differing, None),
+        Err(why) => (BTreeSet::new(), Some(why)),
+    };
+    let numbers: BTreeSet<u32> = subs().map(|part| part.number).collect();
+    let changed = |number: u32| {
+        let (was, is) = (nodes(then.as_ref(), number), nodes(Some(&now), number));
+        let entered = (is.iter())
+            .filter(|node| !was.contains(node) || differing.contains(&node.key))
+            .map(|node| {
+                let mut revised = revised_node(node);
+                revised.touch = Some(node.touch);
+                revised
+            });
+        let left = (was.iter())
+            .filter(|node| !is.iter().any(|other| other.key == node.key))
+            .map(revised_node);
+        entered.chain(left).collect()
+    };
+    let parts = (numbers.into_iter())
+        .map(|number| (number, changed(number)))
+        .collect();
+    Some(Revisions { parts, uncompared })
+}
+
+/// The commit `pin` names, where its view recorded one, and its state root.
+fn pinned_at(pin: &Pin) -> (Option<&str>, &str) {
+    (pin.commit.as_deref(), pin.state_root.as_str())
+}
+
+/// The nodes of the part of the sub-assembly `number` among `parts`, where it has one.
+fn nodes<'a>(parts: Option<&Parts<'a>>, number: u32) -> Vec<Touched<'a>> {
+    (parts.into_iter().flat_map(|parts| &parts.subs))
+        .find(|part| part.number == number)
+        .map_or_else(Vec::new, |part| part.nodes.clone())
+}
+
+/// `node` as a revised part names it, with no touch: one that left the part.
+fn revised_node(node: &Touched<'_>) -> Revised {
+    Revised {
+        key: node.key,
+        kind: node.kind.to_owned(),
+        name: node.name.to_owned(),
+        touch: None,
+    }
 }

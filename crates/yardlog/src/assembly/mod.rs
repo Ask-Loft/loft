@@ -11,6 +11,7 @@ pub mod labels;
 pub mod parts;
 pub mod placement;
 pub mod qa;
+pub mod reach;
 pub mod returns;
 pub mod shipped;
 pub mod sizing;

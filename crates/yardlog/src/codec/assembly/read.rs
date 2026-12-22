@@ -6,9 +6,9 @@ use crate::actor::act::{Actor, Channel};
 use crate::codec::acts::{read_act, read_actor};
 use crate::codec::reader::{Fields, Read, at, each, id, key, scalar, time};
 use crate::record::assembly::{
-    Accepted, Assembly, Cause, Commit, Cycle, CycleEnd, Deed, Dropped, Ending, FileChange, Merged,
-    Move, Moved, NamedSub, Pause, Pin, PullRequest, Resume, Return, SplitShipped, SubEnded,
-    SubEnding,
+    Accepted, Assembly, Cause, Commit, Cycle, CycleEnd, Deed, Dropped, Ending, FileChange,
+    MainReturn, Merged, Move, Moved, NamedSub, Pause, Pin, PullRequest, Resume, Return,
+    SplitShipped, SubEnded, SubEnding,
 };
 use crate::record::keys::{
     BlockKey, CycleKey, PauseKey, PullKey, ResponseKey, ReturnKey, StageKey, YardLogKey,
@@ -304,6 +304,7 @@ fn read_pause(node: &Node) -> Read<Pause> {
     let since = fields.get("since").map(time).transpose()?;
     let reason = fields.optional_text("reason")?;
     let head = fields.optional_text("head")?;
+    let by_main = read_main_return(&mut fields)?;
     let resumed = fields.get("resumed").map(read_resume).transpose()?;
     fields.finish()?;
     Ok(Pause {
@@ -313,8 +314,25 @@ fn read_pause(node: &Node) -> Read<Pause> {
         since,
         reason,
         head,
+        by_main,
         resumed,
     })
+}
+
+/// The main Assembly's return that paused a sub-assembly: the main's Yard Log, `main`, and the
+/// return, `return`, both or neither.
+fn read_main_return(fields: &mut Fields<'_>) -> Read<Option<MainReturn>> {
+    match (fields.get("main"), fields.get("return")) {
+        (Some(main), Some(back)) => Ok(Some(MainReturn {
+            main: YardLogKey::new(key(main)?),
+            back: ReturnKey::new(key(back)?),
+        })),
+        (None, None) => Ok(None),
+        (Some(found), None) | (None, Some(found)) => Err(at(
+            found.position,
+            "a pause by a main Assembly's return names the main's Yard Log and the return",
+        )),
+    }
 }
 
 fn read_resume(node: &Node) -> Read<Resume> {

@@ -149,12 +149,13 @@ pub fn approved<'a>(log: &'a YardLog, gate: &GateId) -> Option<(&'a Block, &'a V
     version_decided(block, response).map(|version| (block, version))
 }
 
-/// The person's latest approval of `block`, with the version of it that approval decided, though
-/// a return has unpassed the gate the block serves since.
-#[must_use]
-pub fn last_approval(block: &Block) -> Option<(&Response, &Version)> {
+/// The person's latest approval of `block` given by `by`, the time and the revision of an Act,
+/// with the version of it that approval decided, though a return has unpassed the gate the block
+/// serves since.
+pub(crate) fn approval_by(block: &Block, by: (Time, u64)) -> Option<(&Response, &Version)> {
     let response = (block.responses.iter())
         .filter(|response| approves(response))
+        .filter(|response| (response.act.at, response.act.revision) <= by)
         .max_by_key(|response| order(&response.act, response.key.key()))?;
     version_decided(block, response).map(|version| (response, version))
 }

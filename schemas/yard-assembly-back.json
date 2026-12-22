@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "loft-yard-assembly-back-1.json",
-  "title": "The result of `loft yard assembly back --format json`, version 1: the return recorded for the person, or why it was refused",
+  "title": "The result of `loft yard assembly back --format json`, version 1: the return recorded for the person, with what a main Assembly's sub-assemblies took of it, or why it was refused",
   "oneOf": [
     {
       "type": "object",
@@ -40,6 +40,13 @@
         },
         "return": {
           "$ref": "#/$defs/return"
+        },
+        "subAssemblies": {
+          "description": "Where the return sent a main Assembly back to Order or Specify while sub-assemblies of it were at work: what each took, in a write of its own Yard Log, the one the worktree on its branch holds, or why it was not reached",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/subAssembly"
+          }
         },
         "schema": {
           "const": "loft-yard-assembly-back/1"
@@ -267,6 +274,49 @@
           "type": "string"
         },
         "reason": {
+          "type": "string"
+        }
+      }
+    },
+    "subAssembly": {
+      "description": "A sub-assembly at work of the main Assembly sent back: its Yard Log's key, its branch, its number in the split, and what it took: `paused` by the main's return, with the pause's key; `ended`, where it shipped, was dropped or its Yard Log is closed, and took nothing; or `unreached`, where no worktree on its branch holds its Yard Log or it could not be written, saying why",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key",
+        "branch",
+        "number",
+        "outcome"
+      ],
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "branch": {
+          "type": "string"
+        },
+        "number": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "outcome": {
+          "type": "string",
+          "enum": [
+            "paused",
+            "ended",
+            "unreached"
+          ]
+        },
+        "revision": {
+          "description": "The revision of the sub-assembly's Yard Log, where it was reached",
+          "type": "integer",
+          "minimum": 0
+        },
+        "pause": {
+          "description": "The key of the pause by the main's return",
+          "type": "string"
+        },
+        "why": {
           "type": "string"
         }
       }

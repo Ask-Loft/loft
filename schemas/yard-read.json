@@ -2311,7 +2311,8 @@
                 "type": "string",
                 "enum": [
                   "person",
-                  "interruption"
+                  "interruption",
+                  "main"
                 ]
               },
               "paused": {
@@ -2324,6 +2325,14 @@
                 "type": "string"
               },
               "head": {
+                "type": "string"
+              },
+              "main": {
+                "description": "Where the main Assembly's return to Order or Specify paused a sub-assembly, the cause `main`: the key of the main's Yard Log",
+                "type": "string"
+              },
+              "return": {
+                "description": "Where the cause is `main`: the key of the main's return, whose reason is the pause's",
                 "type": "string"
               },
               "resumed": {

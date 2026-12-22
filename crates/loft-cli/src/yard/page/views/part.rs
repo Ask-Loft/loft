@@ -71,11 +71,37 @@ pub fn differing(
     let (_, held) = opened::document(tree).map_err(said)?;
     let git = GitCommand::default();
     let based = base::read_tree(&git, tree, base).map_err(said)?;
+    let pinned = main_at(&git, tree, commit)?;
+    Ok(compared(part, (&held, &pinned, &based.document)))
+}
+
+/// Each node and decision of those whose keys are `keys` whose own content differs between the
+/// main's `spec/` at the commit `then` and at the commit `now`, under `tree`: the revised spec diff
+/// of a main Assembly against the one approved before it (the Feature "Accept a sub-assembly's
+/// part in its main"), compared as [`differing`] compares them.
+///
+/// # Errors
+///
+/// The main's `spec/` at either commit does not read; the message says which.
+pub fn changed_between(
+    tree: &Path,
+    (then, now): (&str, &str),
+    keys: &BTreeSet<Key>,
+) -> Result<BTreeSet<Key>, String> {
+    let git = GitCommand::default();
+    let (then, now) = (main_at(&git, tree, then)?, main_at(&git, tree, now)?);
+    Ok((changes(&then, &now).into_iter())
+        .map(|(key, _)| key)
+        .filter(|key| keys.contains(key))
+        .collect())
+}
+
+/// The main's `spec/` at `commit`, read through `git` under `tree`.
+fn main_at(git: &GitCommand, tree: &Path, commit: &str) -> Result<Document, String> {
     let files = git.spec_files_at(tree, commit).map_err(|error| {
         format!("the main's `spec/` at the commit {commit} cannot be read: {error}")
     })?;
-    let pinned = codec::read(&files).map_err(|errors| said(base::unread(commit, &errors)))?;
-    Ok(compared(part, (&held, &pinned, &based.document)))
+    codec::read(&files).map_err(|errors| base::unread(commit, &errors).lines.join("; "))
 }
 
 /// Each node and decision of `held` that differs from the part whose keys are `part`, as `pinned`

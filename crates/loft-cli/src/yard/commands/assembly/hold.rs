@@ -199,6 +199,7 @@ fn refusal(unheld: Unheld) -> Value {
         Unheld::Ended(_) => "ended",
         Unheld::Paused => "paused",
         Unheld::NotPaused => "unpaused",
+        Unheld::HeldByMain => "main",
     };
     failure::error(kind, &unheld.to_string())
 }

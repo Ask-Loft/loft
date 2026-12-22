@@ -178,6 +178,7 @@ fn records(log: &mut YardLog) {
         since: Some(at(5)),
         reason: Some("Usage limit.".to_owned()),
         head: Some("c1".to_owned()),
+        by_main: None,
         resumed: Some(Resume {
             deed: deed(),
             model: Some("claude-opus-5-5".to_owned()),
