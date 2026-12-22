@@ -318,7 +318,10 @@ fn a_body_is_kept_byte_for_byte_and_a_heading_in_it_is_a_finding() {
 
 #[test]
 fn conversion_distinguishes_a_break_after_a_list_from_a_nested_heading() {
-    assert_only_heading("- item\n---\n\n> First\n> Last\n> ---", 5);
+    assert_only_heading(
+        "- item\n---\n\n> First\n> Last\n> ---\n#\x0cText\n#\x0bText",
+        5,
+    );
 }
 
 #[test]

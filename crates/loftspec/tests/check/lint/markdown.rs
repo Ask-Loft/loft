@@ -117,6 +117,7 @@ fn headings_at_any_depth_name_the_marker_or_last_text_line() {
         ("First  \nLast\n---\n", 2),
         ("Café\r\n\r\n> Title\r\n> ---\r\n", 3),
         ("Intro\n#", 2),
+        ("#\x0cText\n#\x0bText\n# Heading", 3),
     ] {
         let all = findings(&with_body(body));
         let found = of(&all, RuleId::V2001);

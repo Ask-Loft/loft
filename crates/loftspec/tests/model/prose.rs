@@ -53,6 +53,21 @@ fn an_atx_heading_line_is_found_with_its_line_number() {
 }
 
 #[test]
+fn vertical_tab_and_form_feed_are_text_in_heading_markers() {
+    for control in ['\x0b', '\x0c'] {
+        for body in [
+            format!("#{control}Title"),
+            format!("Title\n--- {control}"),
+            format!("Title\n==={control}"),
+        ] {
+            assert!(heading_lines(&body).is_empty(), "{body:?}");
+        }
+        let body = format!("> ##{control}First\n> Last\n> ---");
+        assert_eq!(heading_lines(&body), [2], "{body:?}");
+    }
+}
+
+#[test]
 fn a_setext_heading_is_found_at_its_text_line() {
     assert_eq!(heading_lines("Title\n=====\n\nSub\n---\nmore"), [1, 4]);
 }
