@@ -2,7 +2,7 @@
 //! as it records them under its lock.
 
 use std::fs;
-use std::io::{BufRead, BufReader, Read, Write};
+use std::io::{self, BufRead, BufReader, Read, Write};
 use std::net::TcpListener;
 use std::path::PathBuf;
 use std::process::{Child, Output};
@@ -118,11 +118,29 @@ fn a_recorder_waits_out_the_lock_after_the_page_server_stops_listening() {
     drop(served(&yard));
     let home = yard.scratch.home().join(".yard");
     assert!(home.join("server.json").is_file());
+    wait_out_lock(&yard);
+}
+
+#[test]
+fn a_recorder_waits_when_nothing_listens_on_a_legacy_servers_port() {
+    let yard = reviewing();
+    // The closed loopback port used by the command-line harness.
+    let named = json!({"version": OLD, "port": 9});
+    fs::write(
+        yard.scratch.home().join(".yard/server.json"),
+        named.to_string(),
+    )
+    .unwrap();
+    wait_out_lock(&yard);
+}
+
+fn wait_out_lock(yard: &Yard) {
+    let home = yard.scratch.home().join(".yard");
     let held = loft_ports::lock::lock(&home.join("server.lock")).unwrap();
-    assert_lock_timeout(&yard);
+    assert_lock_timeout(yard);
     drop(held);
     let run = run_of("r1", &[request("e1", "m", &counts(3, 0, 0, 1))]);
-    let (output, result) = usage(&yard, &run);
+    let (output, result) = usage(yard, &run);
     assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
     assert_eq!(result["recorded"], "written");
     assert_eq!(result["counted"], 1);
@@ -226,25 +244,30 @@ impl Listener<'_> {
             &["usage", "--input", &input(yard, &run)],
             &[("LOFT_CLOCK", "passing")],
         );
-        self.probe(&socket, &mut child, || {});
+        assert!(self.probe(&socket, &mut child, || {}));
         if registered != self.version || instance != self.instance {
-            self.probe(&socket, &mut child, || drop(held));
+            assert!(self.probe(&socket, &mut child, || drop(held)));
         }
-        let output = child.wait_with_output().unwrap();
-        assert_eq!(
-            socket.accept().unwrap_err().kind(),
-            std::io::ErrorKind::WouldBlock
-        );
-        output
+        // A probe that expired while this test was descheduled can have a retry
+        // queued already. Inspect every connection, including after child exit.
+        while self.probe(&socket, &mut child, || {}) {}
+        child.wait_with_output().unwrap()
     }
 
-    fn probe(&self, socket: &TcpListener, child: &mut Child, before_reply: impl FnOnce()) {
+    fn probe(&self, socket: &TcpListener, child: &mut Child, before_reply: impl FnOnce()) -> bool {
         let mut peer = None;
         assert!(eventually(|| {
-            peer = socket.accept().ok();
-            peer.is_some() || child.try_wait().unwrap().is_some()
+            let exited = child.try_wait().unwrap().is_some();
+            peer = match socket.accept() {
+                Ok(pair) => Some(pair),
+                Err(e) if e.kind() == io::ErrorKind::WouldBlock => None,
+                Err(e) => panic!("accept: {e}"),
+            };
+            peer.is_some() || exited
         }));
-        let mut stream = peer.expect("expected a probe").0;
+        let Some((mut stream, _)) = peer else {
+            return false;
+        };
         stream.set_nonblocking(false).unwrap();
         stream
             .set_read_timeout(Some(Duration::from_secs(2)))
@@ -258,13 +281,19 @@ impl Listener<'_> {
         assert_eq!(reader.buffer(), b"");
         let reply = self.answer(&request).to_string();
         before_reply();
-        write!(
+        let response = write!(
             stream,
             "HTTP/1.1 200 OK\r\nContent-Length: {}\r\n\r\n{reply}",
             reply.len()
-        )
-        .unwrap();
-        assert_eq!(stream.read(&mut [0]).unwrap(), 0, "data after probe");
+        );
+        match response.and_then(|()| stream.read(&mut [0])) {
+            Ok(n) => assert_eq!(n, 0, "data after probe"),
+            Err(error) => assert!(matches!(
+                error.kind(),
+                io::ErrorKind::BrokenPipe | io::ErrorKind::ConnectionReset
+            )),
+        }
+        true
     }
 }
 
