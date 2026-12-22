@@ -108,9 +108,29 @@ fn a_second_recorder_records_once_the_one_holding_the_lock_frees_it() {
 fn a_recorder_that_cannot_take_the_lock_within_ten_seconds_says_it_is_held() {
     let yard = reviewing();
     let held = loft_ports::lock::lock(&lock_of(&yard)).unwrap();
-    let run = run_of("r1", &[request("e1", "m", &counts(3, 0, 0, 1))]);
-    let (output, result) = usage_under(&yard, &run, &[("LOFT_CLOCK", "passing")]);
+    assert_lock_timeout(&yard);
     drop(held);
+}
+
+#[test]
+fn a_recorder_waits_out_the_lock_after_the_page_server_stops_listening() {
+    let yard = reviewing();
+    drop(served(&yard));
+    let home = yard.scratch.home().join(".yard");
+    assert!(home.join("server.json").is_file());
+    let held = loft_ports::lock::lock(&home.join("server.lock")).unwrap();
+    assert_lock_timeout(&yard);
+    drop(held);
+    let run = run_of("r1", &[request("e1", "m", &counts(3, 0, 0, 1))]);
+    let (output, result) = usage(&yard, &run);
+    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
+    assert_eq!(result["recorded"], "written");
+    assert_eq!(result["counted"], 1);
+}
+
+fn assert_lock_timeout(yard: &Yard) {
+    let run = run_of("r1", &[request("e1", "m", &counts(3, 0, 0, 1))]);
+    let (output, result) = usage_under(yard, &run, &[("LOFT_CLOCK", "passing")]);
     assert_eq!(output.status.code(), Some(1), "{result}");
     assert_eq!(result["errors"][0]["kind"], "page-server", "{result}");
     assert!(
