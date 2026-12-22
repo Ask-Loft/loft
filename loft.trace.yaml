@@ -11098,6 +11098,9 @@ links:
     reviewed: b74a57600b5862f2d32d3e1d45f1e6fbdc439fc2d62043cad211d3e4bc82daf6
     tests:
       - file: "crates/loftspec/tests/check/trace/located.rs"
+        name: "the_trace_lists_exactly_the_paths_the_reconciler_reads"
+        body: 1ef31431bbeae0cb040ad0c7a9f5482538b60c2b681a63a32814d10c75fc58bc
+      - file: "crates/loftspec/tests/check/trace/located.rs"
         name: "a_path_that_steps_up_and_back_inside_the_project_is_inside_it"
         body: 483990679abb233f31e6ef31b6a600f53e4db0ec16d5298a361c734b9e0c9c4b
       - file: "crates/loftspec/tests/check/trace/findings.rs"
@@ -11319,6 +11322,9 @@ links:
   - node: 01a1383a-4a94-72cc-9c61-112a0f44141e
     reviewed: fbb9b83687191c58fd7361c70d9d9500ff43070556f132027fafb01126e3fd77
     tests:
+      - file: "crates/loft-cli/src/tree/locate/tests/parallel.rs"
+        name: "parallel_parsing_keeps_findings_in_order_and_parses_each_source_once"
+        body: f6958fc97f467a40fc500fe8918fc3028618153e59af981733fd8b0b6cbb33d4
       - file: "crates/loftspec/tests/check/trace/findings.rs"
         name: "two_missing_tests_of_one_link_are_reported_in_the_link_s_order"
         body: c54fec34d40dc3b68cd297be6b042039a5b5151cfd201f8b5610a570f6460ec8
@@ -11652,6 +11658,9 @@ links:
   - node: 01a145e9-aa7f-769e-a7f5-f21f06bd5ce3
     reviewed: a3bef1f0885c276aea19b1614c02ccaf81f713de8dbdda82499d7c705f67e662
     tests:
+      - file: "crates/loft-cli/src/tree/locate/tests/parallel.rs"
+        name: "a_rust_file_changed_after_parsing_is_located_from_its_new_text"
+        body: 176d48e560069bcefc8439653896c465295f82b8cdd2328bddd2bac5a9c62ffe
       - file: "crates/loft-cli/src/tree/locate/tests/languages.rs"
         name: "a_rust_function_is_a_test_inside_modules_and_implementations"
         body: 743fa02e22f0c7b938fb64e82b05f4bc3f72f64462cde45d1c870ffc5aba1e16
@@ -19193,7 +19202,7 @@ links:
     tests:
       - file: "crates/loft-cli/tests/release/workflow.rs"
         name: "the_github_release_carries_an_archive_of_each_platform_s_binary"
-        body: 2437e0ff9aeb3b214b822e156e5f2afd89db7b9672cdc74d310f07e204ef39d1
+        body: 03bb3a5f29a55d4556e37fc701be5b5a81c2e82d78eda95b57a72ed388d16186
   - node: 01a136db-1a3c-76b9-8641-d0aff368382c
     reviewed: d62dec7d40b86fd176fa6ab0a5226b270caa8651039c24c16973b37c725182df
     unverified: "Checked by hand: the trusted-publishing identities are configured on crates.io and npm, which no test can reach."

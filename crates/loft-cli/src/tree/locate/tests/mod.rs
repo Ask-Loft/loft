@@ -3,6 +3,7 @@
 mod canonical;
 mod java;
 mod languages;
+mod parallel;
 mod script;
 
 use super::locate;

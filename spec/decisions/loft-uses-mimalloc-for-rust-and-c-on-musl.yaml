@@ -1,0 +1,83 @@
+key: 01a29c44-3a6c-7708-abea-6b72884426f2
+slug: loft-uses-mimalloc-for-rust-and-c-on-musl
+title: "`loft` uses mimalloc for Rust and C on musl"
+context: "The Linux releases link musl and compile tree-sitter and its grammars into `loft` (ADR-44). When several threads parse independent test files, they contend for a single lock in musl's allocator. On Linux ARM64, reconciling this repository on 18 cores took longer than on one. Most allocations during parsing come from C."
+state:
+  kind: accepted
+  selectedOption: 01a29c44-3a6c-7708-abea-6b751b950fba
+  outcome: "On musl targets, `loft` uses mimalloc as Rust's global allocator and overrides the C allocation functions with mimalloc. The test locator can use the available cores on every platform."
+drivers:
+  - key: 01a29c44-3a6c-7708-abea-6b730f0f8014
+    kind: local
+    label: "Parallel parsing"
+    statement: "Threads parsing different files can allocate memory independently."
+  - key: 01a29c44-3a6c-7708-abea-6b742c890529
+    kind: local
+    label: "Scope"
+    statement: "A change to the test locator leaves other commands and the published libraries alone."
+options:
+  - key: 01a29c44-3a6c-7708-abea-6b751b950fba
+    title: "mimalloc for Rust and C"
+    description: "Use mimalloc for Rust and override the C allocation functions in the musl binary."
+  - key: 01a29c44-3a6c-7708-abea-6b76c70d9add
+    title: "mimalloc for Rust alone"
+    description: "Change Rust's global allocator on musl and leave tree-sitter using musl."
+  - key: 01a29c44-3a6c-7708-abea-6b77f5aa76ac
+    title: "One worker on musl"
+    description: "Parse one file at a time on musl and use the available cores elsewhere."
+  - key: 01a29c44-3a6c-7708-abea-6b7847156d89
+    title: "Fewer allocations in the locator"
+    description: "Reuse buffers and reduce copying in the Rust code around tree-sitter."
+assessments:
+  - option: 01a29c44-3a6c-7708-abea-6b751b950fba
+    driver: 01a29c44-3a6c-7708-abea-6b730f0f8014
+    rating: supports
+    rationale: "both Rust and tree-sitter allocate from heaps local to each thread"
+  - option: 01a29c44-3a6c-7708-abea-6b751b950fba
+    driver: 01a29c44-3a6c-7708-abea-6b742c890529
+    rating: conflicts
+    rationale: "the choice applies to every command in the musl binary"
+  - option: 01a29c44-3a6c-7708-abea-6b76c70d9add
+    driver: 01a29c44-3a6c-7708-abea-6b730f0f8014
+    rating: conflicts
+    rationale: "the C calls still contend for the same lock, as the ARM64 measurements showed"
+  - option: 01a29c44-3a6c-7708-abea-6b76c70d9add
+    driver: 01a29c44-3a6c-7708-abea-6b742c890529
+    rating: conflicts
+    rationale: "every command uses the new Rust allocator"
+  - option: 01a29c44-3a6c-7708-abea-6b77f5aa76ac
+    driver: 01a29c44-3a6c-7708-abea-6b730f0f8014
+    rating: conflicts
+    rationale: "one worker avoids contention but leaves other cores idle on Linux releases"
+  - option: 01a29c44-3a6c-7708-abea-6b77f5aa76ac
+    driver: 01a29c44-3a6c-7708-abea-6b742c890529
+    rating: supports
+    rationale: "only the locator chooses the worker count"
+  - option: 01a29c44-3a6c-7708-abea-6b7847156d89
+    driver: 01a29c44-3a6c-7708-abea-6b730f0f8014
+    rating: conflicts
+    rationale: "tree-sitter still allocates through musl for each syntax tree"
+  - option: 01a29c44-3a6c-7708-abea-6b7847156d89
+    driver: 01a29c44-3a6c-7708-abea-6b742c890529
+    rating: supports
+    rationale: "only the locator changes"
+consequences:
+  - key: 01a29c44-3a6c-7708-abea-6b794cd123bf
+    kind: benefit
+    statement: "The Linux releases can parse several files at once without waiting for musl's allocator lock."
+  - key: 01a29c44-3a6c-7708-abea-6b7a8948fe9c
+    kind: cost
+    statement: "Both Linux releases compile and ship another native dependency. The libraries take no new dependency."
+  - key: 01a29c44-3a6c-7708-abea-6b7bb4a6fd5e
+    kind: risk
+    statement: "Every command on musl changes allocator, so its memory use and running time can change even when it reads no test files."
+  - key: 01a29c44-3a6c-7708-abea-6b7c36a1d247
+    kind: obligation
+    statement: "The release build checks that the C allocation functions in each Linux binary resolve to mimalloc."
+subjects:
+  - role: affected
+    node: 01a145e8-28eb-7b67-9fe2-edb5e0af3358
+  - role: outcome
+    node: bcd4525c-3adf-45dd-beed-527d654d517c
+mentions:
+  - 01a145e8-28eb-75e5-a920-d02b58cfcb78
