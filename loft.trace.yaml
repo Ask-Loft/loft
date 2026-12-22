@@ -32166,9 +32166,9 @@ links:
       - file: "crates/loft-cli/tests/yard/grok_build/wire.rs"
         name: "the_default_output_is_the_native_reply_alone_and_json_wraps_the_same_object"
         body: dfa741e5dacc2be31d88f3c003df823ecbd4237154fe9a1beb6ef81d8d3d7de7
-      - file: "crates/loft-cli/tests/yard/grok_build/wire.rs"
-        name: "the_schema_holds_each_client_s_own_replies_alone_and_no_error_that_carries_a_reply"
-        body: a7427a962cf7099deb50ddcc33fdb46feb6a70c2b10554f6f848b8d54f4c8d75
+      - file: "crates/loft-cli/tests/rules/schemas.rs"
+        name: "the_hook_s_schema_holds_each_provider_s_own_replies_alone_and_no_error_that_carries_a_reply"
+        body: d15adf7c25c8b642852d9d79d015ba77952270993b43b1b43f84275532944fde
       - file: "crates/loft-cli/tests/yard/github_copilot/wire.rs"
         name: "the_default_output_is_the_native_reply_alone_and_json_wraps_it_in_the_second_version"
         body: 28153ed02cea5a44acca3c485acd95e7d3947db0d347be9d43a0a2f9f2fdd937
@@ -32202,12 +32202,9 @@ links:
   - node: 01a29e97-3379-7093-8417-d0cf2ee1101a
     reviewed: 1f39f206e60c0665667e62599aa1ae8a44392302bf24d9006dc3ff8044e55916
     tests:
-      - file: "crates/loft-cli/tests/yard/github_copilot/wire.rs"
-        name: "the_schema_takes_the_context_of_either_provider_and_no_mixture_of_their_fields"
-        body: fe45b482d3f890141b2af2a56cc8ea230d025ff880e7c83bd0ad7631f57f8b70
-      - file: "crates/loft-cli/tests/yard/grok_build/wire.rs"
-        name: "the_schema_holds_each_client_s_own_replies_alone_and_no_error_that_carries_a_reply"
-        body: a7427a962cf7099deb50ddcc33fdb46feb6a70c2b10554f6f848b8d54f4c8d75
+      - file: "crates/loft-cli/tests/rules/schemas.rs"
+        name: "the_hook_s_schema_holds_each_provider_s_own_replies_alone_and_no_error_that_carries_a_reply"
+        body: d15adf7c25c8b642852d9d79d015ba77952270993b43b1b43f84275532944fde
   - node: 01a29670-1e73-77dd-8509-2d67e15837e8
     reviewed: 6ec63db4309f695a1110fea2a6e0a025254172805347da954167914ebf99d715
     tests:
@@ -32736,18 +32733,18 @@ links:
       - file: "crates/loft-cli/tests/yard/grok_build/guards.rs"
         name: "a_refused_call_is_denied_in_the_client_s_own_words_with_the_reason"
         body: 2ba12f06f4f399665b28c06709d0a9110c8dc094d8ccef21ba7758fa6ae302e3
-      - file: "crates/loft-cli/tests/yard/grok_build/wire.rs"
-        name: "the_schema_holds_each_client_s_own_replies_alone_and_no_error_that_carries_a_reply"
-        body: a7427a962cf7099deb50ddcc33fdb46feb6a70c2b10554f6f848b8d54f4c8d75
+      - file: "crates/loft-cli/tests/rules/schemas.rs"
+        name: "the_hook_s_schema_holds_each_provider_s_own_replies_alone_and_no_error_that_carries_a_reply"
+        body: d15adf7c25c8b642852d9d79d015ba77952270993b43b1b43f84275532944fde
   - node: 01a2975c-ccae-7180-a631-42d0a68d88e5
     reviewed: 775114012e80a29a0cf6c3eadaeeadab996370f6e29d21f2bf2be484fbb5c197
     tests:
       - file: "crates/loft-cli/tests/yard/grok_build/guards.rs"
         name: "a_refused_call_is_denied_in_the_client_s_own_words_with_the_reason"
         body: 2ba12f06f4f399665b28c06709d0a9110c8dc094d8ccef21ba7758fa6ae302e3
-      - file: "crates/loft-cli/tests/yard/grok_build/wire.rs"
-        name: "the_schema_holds_each_client_s_own_replies_alone_and_no_error_that_carries_a_reply"
-        body: a7427a962cf7099deb50ddcc33fdb46feb6a70c2b10554f6f848b8d54f4c8d75
+      - file: "crates/loft-cli/tests/rules/schemas.rs"
+        name: "the_hook_s_schema_holds_each_provider_s_own_replies_alone_and_no_error_that_carries_a_reply"
+        body: d15adf7c25c8b642852d9d79d015ba77952270993b43b1b43f84275532944fde
       - file: "crates/loft-cli/tests/yard/grok_build/contract/mod.rs"
         name: "real_terminal_ui_sessions_run_the_installed_plugin_s_hooks_once_read_only_where_loft_is_used_and_obey_a_refusal"
         body: 31992dbd8716f54a376eb03f04de97b8b25d1929a7314d49f1f73f5d9ac8c172
@@ -33210,6 +33207,9 @@ links:
       - file: "crates/loft-cli/tests/yard/github_copilot/request.rs"
         name: "a_prompt_that_asks_is_briefed_for_its_session_alone_and_only_that_it_asked_is_kept"
         body: dd4f9c89131c228525e9381db86f73168579376f34039f870c10ecf88099c645
+      - file: "crates/loft-cli/tests/yard/github_copilot/wire.rs"
+        name: "the_provider_reaches_a_tree_and_yard_log_only_through_the_yard_translator"
+        body: 51f79c8944e51fd70a623f6ccae2ab758d3aac2d3dc1eafa4a3b8f39f66e3aeb
   - node: 01a29e97-3379-7093-8417-d0ca190480f2
     reviewed: b05020ba5253e30334a8298803d2f95b393b195c292d8f7713e54c056df886e2
     tests:
@@ -33252,6 +33252,9 @@ links:
       - file: "crates/loft-cli/tests/yard/github_copilot/request.rs"
         name: "a_request_whose_briefing_cannot_be_had_is_told_that_yard_is_unavailable"
         body: 94b171a8dfe1a87ea6215ad76d9a0f5fc31e4d7c840893fc7a4e69956602efdd
+      - file: "crates/loft-cli/tests/yard/github_copilot/request.rs"
+        name: "an_explicit_request_retries_an_unavailable_first_briefing_after_repair"
+        body: d8d0fc10bc2d8e1d8e7717615e102655bc03e65abcdd0058ff4aba78029698b8
   - node: 01a29e97-8445-77bc-80e3-81d1b5b92bb9
     reviewed: d622552b6450ddec65a7ef2af0d24d837596c6eede67fb5653b6bd6f5f1fd0e1
     tests:
@@ -33261,6 +33264,9 @@ links:
       - file: "crates/loft-cli/tests/yard/github_copilot/request.rs"
         name: "a_session_is_served_whether_its_start_comes_before_the_prompt_that_asks_or_after_it_or_never"
         body: 271aad33196e49f630848c8242b9cffa53f8f7c348c08e29d504d8025c589d77
+      - file: "crates/loft-cli/tests/yard/github_copilot/request.rs"
+        name: "a_request_is_briefed_until_its_own_session_has_read_the_branch_and_nothing_else_is"
+        body: 3139dd0fd699218304271c5208e26dc48f74e4b9fedcbddd6af4cc7e57bcb49c
   - node: 01a29e97-3379-7093-8417-d0d18acf00f7
     reviewed: 9899b29a8c261fbf0da15994fbd5c7985219800a15322a5d2b0a4b2f6e63a7aa
     tests:
@@ -33282,6 +33288,9 @@ links:
       - file: "crates/loft-cli/tests/yard/github_copilot/request.rs"
         name: "a_prompt_that_asks_is_briefed_for_its_session_alone_and_only_that_it_asked_is_kept"
         body: dd4f9c89131c228525e9381db86f73168579376f34039f870c10ecf88099c645
+      - file: "crates/loft-cli/tests/yard/github_copilot/request.rs"
+        name: "a_request_is_briefed_until_its_own_session_has_read_the_branch_and_nothing_else_is"
+        body: 3139dd0fd699218304271c5208e26dc48f74e4b9fedcbddd6af4cc7e57bcb49c
   - node: 01a29e97-3379-7093-8417-d0d4a8faf621
     reviewed: 0d2e39ca03925cd89929e64712229cbc4dbad854053993db889525e680b766b9
     tests:
@@ -33294,6 +33303,15 @@ links:
       - file: "crates/loft-cli/tests/yard/github_copilot/request.rs"
         name: "a_session_is_served_whether_its_start_comes_before_the_prompt_that_asks_or_after_it_or_never"
         body: 271aad33196e49f630848c8242b9cffa53f8f7c348c08e29d504d8025c589d77
+      - file: "crates/loft-cli/tests/yard/github_copilot/request.rs"
+        name: "an_explicit_request_recovers_a_missing_start_in_a_served_session"
+        body: 7d892253661cf677852dc51899b503effe10d1739b5ff16f9774c408d7074730
+      - file: "crates/loft-cli/tests/yard/github_copilot/request.rs"
+        name: "an_explicit_request_retries_an_unavailable_first_briefing_after_repair"
+        body: d8d0fc10bc2d8e1d8e7717615e102655bc03e65abcdd0058ff4aba78029698b8
+      - file: "crates/loft-cli/tests/yard/github_copilot/request.rs"
+        name: "a_request_where_the_branch_has_no_yard_log_is_briefed_each_time_since_no_read_is_marked"
+        body: 8567befe8e532061ee98e040fefd2bddd86a71d3a41d5ebb2dba2ca61ecd0eaf
   - node: 01a29e97-3379-7093-8417-d0d6de4f04be
     reviewed: 8e077a291b32ad34343860d69089399c9e96d6c1bb830255884256684b990609
     tests:
@@ -54807,6 +54825,9 @@ links:
       - file: "crates/loft-cli/tests/yard/codex/watch.rs"
         name: "only_fresh_main_startup_after_a_deliberate_stop_resumes_automatic_service"
         body: 5e8dc55871b5588adb18e8640b316856898f34f60bde284ab4b170274ccdb28b
+      - file: "crates/loft-cli/tests/yard/github_copilot/context.rs"
+        name: "a_start_joins_the_page_server_and_leaves_a_deliberate_stop_of_it_in_effect"
+        body: de9bef3b529896a6ca270287a9d161da69bbf49d558abeabb11433e43bed6282
   - node: 01a286f5-dddc-7592-a3bb-7e10d845d77d
     reviewed: 85265d75cec2e354915403404627160d140523054aa840afb18d6fb58ea50884
     tests:
@@ -54855,6 +54876,9 @@ links:
       - file: "crates/loft-cli/tests/yard/grok_build/startup.rs"
         name: "a_session_start_leaves_a_deliberate_stop_of_the_page_server_in_effect"
         body: cd8bf4c95a5ab7f07929e8b5dcfcccad2063c17e3cca02414caabf183b5771ba
+      - file: "crates/loft-cli/tests/yard/github_copilot/context.rs"
+        name: "a_start_joins_the_page_server_and_leaves_a_deliberate_stop_of_it_in_effect"
+        body: de9bef3b529896a6ca270287a9d161da69bbf49d558abeabb11433e43bed6282
   - node: 01a286f5-dddc-7592-a3bb-7e13989b2755
     reviewed: b1e7d7870aeda1031f6a565bf800278a6d3a670a244d1bee5c8a29578ffc52f2
     tests:

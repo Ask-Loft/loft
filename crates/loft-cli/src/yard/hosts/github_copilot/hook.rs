@@ -32,15 +32,13 @@ const OTHER_AGENTS: [&str; 8] = [
 ];
 
 /// What a hook of an event the provider serves reports.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Event {
     /// The session started or was resumed. The prompt that may have opened it asks for nothing: the
     /// runtime gives that prompt in a hook of its own.
     Start,
     /// The person's prompt.
     Prompt,
-    /// The person's prompt by which a session in which Yard Client waits asks for it. Nothing else of
-    /// a prompt is read.
+    /// The person's prompt that asks for Yard. Nothing else of a prompt is read.
     Asks,
 }
 

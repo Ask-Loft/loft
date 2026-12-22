@@ -12,6 +12,8 @@ use serde_json::{Value, json};
 
 use crate::common::commands::{COMMANDS, tagged_commands};
 use crate::common::help;
+use crate::common::schema::violations;
+use crate::common::yard::events::merged;
 
 fn schemas() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../schemas")
@@ -338,4 +340,52 @@ fn every_outcome_a_schema_allows_is_named_in_words() {
     }
     assert!(in_words("passed") && in_words("up to date"));
     assert!(!in_words("") && !in_words("Passed") && !in_words("exit_1") && !in_words("2"));
+}
+
+/// The replies of every provider that `loft yard hook` answers, in the one document its schema gives them.
+#[test]
+fn the_hook_s_schema_holds_each_provider_s_own_replies_alone_and_no_error_that_carries_a_reply() {
+    let schema = read("yard-hook.json");
+    let breaks = |version: &str, output: &Value| {
+        let handled = json!({"schema": version, "outcome": "handled",
+            "hookOutput": output, "errors": []});
+        !violations(&handled, &schema).is_empty()
+    };
+    let current = "loft-yard-hook/2";
+    let grok_build = [
+        json!({"additional_context": "Yard"}),
+        json!({"continue": true}),
+        json!({"permission": "allow"}),
+        json!({"permission": "deny", "user_message": "Why", "agent_message": "Why"}),
+        json!({"decision": "deny", "reason": "Why"}),
+    ];
+    let copilot = json!({"additionalContext": "Yard"});
+    for output in grok_build.iter().chain([&copilot, &json!({})]) {
+        assert!(!breaks(current, output), "{output}");
+        assert!(breaks("loft-yard-hook/1", output), "{output}");
+    }
+    let mixed = grok_build.map(|output| merged(output, &copilot));
+    let others = [
+        json!({"additional_context": 3}),
+        json!({"additional_context": "Yard", "env": {}}),
+        json!({"additionalContext": 3}),
+        json!({"additionalContext": null}),
+        json!({"additionalContext": "Yard", "modifiedPrompt": "x"}),
+        json!({"continue": false}),
+        json!({"permission": "ask"}),
+        json!({"permission": "deny"}),
+        json!({"permission": "deny", "user_message": "Why"}),
+        json!({"permission": "allow", "agent_message": "Why"}),
+        json!({"permission": "allow", "decision": "deny", "reason": "Why"}),
+        json!({"decision": "allow"}),
+        json!({"decision": "deny"}),
+        json!([]),
+    ];
+    for output in mixed.iter().chain(&others) {
+        assert!(breaks(current, output), "{output}");
+    }
+    let mut failed = json!({"schema": current, "outcome": "error", "errors": []});
+    assert_eq!(violations(&failed, &schema), Vec::<String>::new());
+    failed["hookOutput"] = json!({});
+    assert_ne!(violations(&failed, &schema), Vec::<String>::new());
 }

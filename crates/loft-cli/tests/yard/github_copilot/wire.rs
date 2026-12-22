@@ -8,7 +8,6 @@ use serde_json::{Value, json};
 use super::{
     HOOK, answered, but, context, open, refused, reply, root, run_under, start, untouched, with,
 };
-use crate::common::schema::violations;
 use crate::common::yard::{Yard, document};
 use crate::common::{stderr, stdout};
 
@@ -54,39 +53,6 @@ fn the_default_output_is_the_native_reply_alone_and_json_wraps_it_in_the_second_
         json!({"schema": "loft-yard-hook/2", "outcome": "handled",
             "hookOutput": native, "errors": []})
     );
-}
-
-#[test]
-fn the_schema_takes_the_context_of_either_provider_and_no_mixture_of_their_fields() {
-    let schema: Value = serde_json::from_str(crate::schema_json!("yard-hook")).unwrap();
-    let broken = |version: &str, output: &Value| {
-        let handled = json!({"schema": version, "outcome": "handled",
-            "hookOutput": output, "errors": []});
-        !violations(&handled, &schema).is_empty()
-    };
-    let context = json!({"additionalContext": "Yard"});
-    let grok = [
-        json!({"additional_context": "Yard"}),
-        json!({"continue": true}),
-        json!({"permission": "allow"}),
-        json!({"permission": "deny", "user_message": "Why", "agent_message": "Why"}),
-        json!({"decision": "deny", "reason": "Why"}),
-    ];
-    for output in grok.iter().chain([&context, &json!({})]) {
-        assert!(!broken("loft-yard-hook/2", output), "{output}");
-        assert!(broken("loft-yard-hook/1", output), "{output}");
-    }
-    for mut output in grok {
-        output["additionalContext"] = json!("Yard");
-        assert!(broken("loft-yard-hook/2", &output), "{output}");
-    }
-    for output in [
-        json!({"additionalContext": 3}),
-        json!({"additionalContext": null}),
-        json!({"additionalContext": "Yard", "modifiedPrompt": "x"}),
-    ] {
-        assert!(broken("loft-yard-hook/2", &output), "{output}");
-    }
 }
 
 #[test]

@@ -4,9 +4,10 @@
 //!
 //! A session's start is answered with its agent's briefing in `additionalContext`, the one field the
 //! runtime takes for context: it passes over Grok Build's `additional_context`. Where Yard Client
-//! waits to be asked, the start says only that, and the person's first prompt that asks is answered
-//! with the briefing, since the runtime may run that prompt's hook before the start's or without it.
-//! Every other prompt is answered with nothing.
+//! waits to be asked, the start says only that. A prompt that asks is answered with the briefing
+//! where the agent has yet to read the branch's Yard Log, since the runtime may run that prompt's hook
+//! before the start's or without it, and a briefing may fail. Every other prompt is answered with
+//! nothing.
 //!
 //! The runtime names the session to the shell of its agent, so a command run there acts for that
 //! session's caller alone ([`admit`]).
@@ -58,19 +59,24 @@ pub fn admit(session: &str) -> std::result::Result<(), Failure> {
 /// with one, or why the hook is refused. A prompt that does not ask, and a hook of an agent not known
 /// to be the main one, are answered with nothing once they are checked.
 pub fn answer(native: &Fields, port: u16) -> Result<Value> {
-    let hook = hook::read(native)?;
-    let Some(hook) = hook.filter(|hook| hook.main && hook.event != Event::Prompt) else {
+    let Some(hook) = hook::read(native)?.filter(|hook| hook.main) else {
         return Ok(json!({}));
     };
     let scene = Scene::new(&COPILOT, hook.session, &hook.dir, Actor::Main)
         .map_err(|_| "the hook names no valid caller")?;
-    Ok(match (scene.acts(), hook.event) {
-        (Acts::On(_), Event::Start) => briefed(&scene, port),
-        (Acts::Waits(_), Event::Start) => context(&native::waiting()),
-        (Acts::Waits(_), Event::Asks) if scene.ask().is_ok() => briefed(&scene, port),
-        // The session waits on, and its person asked.
-        (Acts::Waits(_), Event::Asks) => context(native::UNAVAILABLE),
-        _ => json!({}),
+    Ok(match hook.event {
+        Event::Start => match scene.acts() {
+            Acts::On(_) => briefed(&scene, port),
+            Acts::Waits(_) => context(&native::waiting()),
+            Acts::Off => json!({}),
+        },
+        Event::Asks => match scene.ask_for_briefing() {
+            Ok(true) => briefed(&scene, port),
+            Ok(false) => json!({}),
+            // The session waits on, and its person asked.
+            Err(_) => context(native::UNAVAILABLE),
+        },
+        Event::Prompt => json!({}),
     })
 }
 

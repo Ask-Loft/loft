@@ -153,8 +153,11 @@ fn an_ordinary_prompt_of_a_served_session_is_answered_with_nothing_and_changes_n
 fn a_start_joins_the_page_server_and_leaves_a_deliberate_stop_of_it_in_effect() {
     let yard = open();
     let paused = yard.home_file("paused.json");
-    context(&yard, &start(&yard, "s2"));
-    assert_eq!(yard.home_file("paused.json"), paused);
+    let starts = ["new", "startup", "resume"].map(|source| from(&yard, "s2", source));
+    for hook in starts.iter().chain([&prompt(&yard, "s3", "Use Yard")]) {
+        context(&yard, hook);
+        assert_eq!(yard.home_file("paused.json"), paused, "{hook}");
+    }
     assert!(!yard.scratch.home().join(".yard/server.json").exists());
     let yard = Started(Yard::opted_in());
     let port = free_port();

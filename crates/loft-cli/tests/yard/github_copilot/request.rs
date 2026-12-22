@@ -8,11 +8,11 @@ use serde_json::{Value, json};
 
 use super::{HOST, but, context, context_at, open, prompt, reply, start, with};
 use crate::common::served::free_port;
-use crate::common::yard::{ASK, BRANCH, EPOCH_TEXT, Yard, document, name_server};
+use crate::common::yard::{ASK, BRANCH, EPOCH_TEXT, Yard, document, name_server, on_head};
 use crate::yard::agents::on_request::{ASKING, NOT_ASKING, asked, on_request, waiting};
 use crate::yard::assembly::started_with;
 use crate::yard::grok_build::delivery::Started;
-use crate::yard::grok_build::{kept, readers};
+use crate::yard::grok_build::{kept, readers, stopped};
 
 /// What a session's agent is told as it starts while Yard Client waits.
 const WAITING: &str = "Yard Client waits in this repository until the person asks for it with a \
@@ -115,6 +115,67 @@ fn a_prompt_that_asks_starts_the_page_server_and_the_start_that_waited_did_not()
     assert!(!yard.scratch.home().join(".yard/server.json").exists());
     context_at(yard, &prompt(yard, "s2", ASKING), port);
     assert_eq!(yard.home_file("server.json")["port"], port);
+}
+
+#[test]
+fn an_explicit_request_recovers_a_missing_start_in_a_served_session() {
+    let yard = open();
+    assert_briefed(&context(&yard, &prompt(&yard, "s2", ASKING)));
+    assert_eq!(readers(&yard), json!({"github-copilot~s2": 1}));
+}
+
+#[test]
+fn an_explicit_request_retries_an_unavailable_first_briefing_after_repair() {
+    let yard = waiting(open());
+    let file = yard.folder(BRANCH).join("yardlog.yaml");
+    let saved = fs::read(&file).unwrap();
+    fs::write(&file, "SECRET: [").unwrap();
+    let request = prompt(&yard, "s2", ASKING);
+    assert_eq!(
+        reply(&yard, &request),
+        json!({"additionalContext": "Yard is unavailable."})
+    );
+    fs::write(&file, saved).unwrap();
+    assert_briefed(&context(&yard, &request));
+    assert_eq!(readers(&yard), json!({"github-copilot~s2": 1}));
+}
+
+#[test]
+fn a_request_is_briefed_until_its_own_session_has_read_the_branch_and_nothing_else_is() {
+    let mut yard = open();
+    // Another session's read, and this id's under another host, are not its own.
+    context(&yard, &start(&yard, "s3"));
+    yard.read("s2", &["--host", "codex", "--mark-read"]);
+    let before = kept(&yard);
+    // An ordinary prompt gives no briefing for a start that was never heard.
+    assert_eq!(reply(&yard, &prompt(&yard, "s2", "Go on")), json!({}));
+    assert_eq!(kept(&yard), before, "Yard's state changed");
+    let asking = prompt(&yard, "s2", ASKING);
+    assert_briefed(&context(&yard, &asking));
+    let before = kept(&yard);
+    assert_eq!(reply(&yard, &asking), json!({}));
+    assert_eq!(kept(&yard), before, "Yard's state changed");
+    // Another branch's Yard Log is another to read.
+    yard.git = on_head("feat/other");
+    yard.write("s1", ASK, &[]);
+    let text = context(&yard, &asking);
+    assert!(text.contains("Yard Log of `feat/other`"), "{text}");
+    assert_eq!(reply(&yard, &asking), json!({}));
+}
+
+#[test]
+fn a_request_where_the_branch_has_no_yard_log_is_briefed_each_time_since_no_read_is_marked() {
+    for yard in [Yard::opted_in(), on_request(Yard::new())] {
+        stopped(&yard);
+        for _ in 0..2 {
+            let text = context(&yard, &prompt(&yard, "s2", ASKING));
+            assert!(text.contains("no Yard Log yet"), "{text}");
+            assert!(text.contains("--host github-copilot --session=s2"));
+        }
+        assert_eq!(reply(&yard, &prompt(&yard, "s2", "Go on")), json!({}));
+        assert!(!yard.scratch.home().join(".yard/last-read.json").exists());
+        assert!(!yard.scratch.0.join(".yard").exists());
+    }
 }
 
 #[test]

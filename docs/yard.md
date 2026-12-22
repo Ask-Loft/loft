@@ -168,10 +168,11 @@ follows the same rule.
 To keep Yard Client for the work you choose, set `git config loft.yard request` in a repository.
 Each session then runs without it until you type `/loft:assembly` or `/loft:yard`, or ask for an
 Assembly in your own words; in Codex, name `$loft:yard` in a prompt; in either Grok Build client or
-in GitHub Copilot, send a prompt whose first line is exactly `Use Yard`. From then on that session has
-its briefing, its tools and its page, and so has the one that continues it after `/clear`. A
-session that kept Yard Log before, and any session on a branch whose Assembly is under way, need
-not ask. `git config --unset loft.yard` goes back to the rule above.
+in GitHub Copilot, send a prompt whose first line is exactly `Use Yard`. From then on Yard Client serves
+that session as its host's section below says. In Claude Code it has its briefing, its tools and its page,
+and so has the session that continues it after `/clear`. A session that kept Yard Log before, and any
+session on a branch whose Assembly is under way, need not ask. `git config --unset loft.yard` goes back
+to the rule above.
 
 A session's work can lie in another worktree. Where a session already keeps its working stage in a
 worktree that uses Loft, as after a resume, Yard Client acts for it wherever it started: the
@@ -697,14 +698,23 @@ second one gives the agent its context twice.
   directory of the branch. The start joins the page server or starts one, and leaves one you stopped with
   `loft yard stop` as it is. If the briefing can't be had, the agent is told only that Yard is
   unavailable.
-- **On request.** Where `loft.yard` is `request`, the start says only that Yard waits and how you ask. A
-  prompt whose first line is exactly `Use Yard` gets the briefing itself, in that session alone, whether
-  the start's hook ran before it, runs after it or never does. Loft keeps the session's id and the time,
-  never the prompt. Any other prompt is answered with `{}`.
-- **The agent's shell.** Copilot sets `COPILOT_AGENT_SESSION_ID` there. A `loft yard` command that names a
-  `github-copilot` caller other than that session exits 1 before it reads or changes anything. Outside
-  such a shell the caller is taken as it is named. The check catches a mistaken id; it doesn't prove who
-  runs the command.
+- **On request.** Where `loft.yard` is `request`, the start says that Yard waits, how you ask, and that the
+  agent works without Yard until then. Your request is recorded for that session alone: its id and the time,
+  never the prompt. The session that follows a `/clear` is a new one and has to ask for itself. Copilot can
+  run the start's hook and your first prompt's at almost the same time. If the agent gets both texts, you
+  have asked, and the briefing is what counts.
+- **`Use Yard`.** A prompt whose first line is exactly `Use Yard` gives the agent its briefing if the session
+  has yet to read the branch's Yard Log, whatever `loft.yard` says. So it also helps where no start was
+  heard, as in a session older than the hook, after you switch branches, and once what made Yard unavailable
+  is repaired. A branch with no Yard Log yet keeps no record of a read, so there each such prompt gives the
+  briefing. Once the log is read, that prompt is answered with `{}`, as every other prompt always is. If a
+  briefing was read but never reached the agent, resume the session.
+- **The agent's shell.** Every `loft yard` command the agent runs has to name `--host github-copilot` with
+  its session, as the briefing gives them. Without `--host` a command acts for a session of Claude Code's,
+  and Loft doesn't notice the mistake. Copilot sets `COPILOT_AGENT_SESSION_ID` in the shell. A command that
+  names a `github-copilot` caller other than that session exits 1 before it reads or changes anything.
+  Outside such a shell the caller is taken as it is named. The check catches a mistaken id; it doesn't prove
+  who runs the command.
 - **What is refused.** A hook with no valid `hook_event_name` or `session_id`, with a second name for
   either that disagrees, with a start of an unknown `source`, with a prompt that isn't text, or with a
   `cwd` that isn't an existing absolute directory exits 1 and changes nothing. So does one whose `cwd` lies
