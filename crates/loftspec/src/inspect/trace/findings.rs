@@ -9,7 +9,7 @@
 use std::collections::{HashMap, HashSet};
 use std::fmt;
 
-use super::found::{Found, Seeker, TestFiles, Untracked, literals};
+use super::found::{Found, Seeker, TestFiles, Untracked, inside, literals};
 use super::{Evidence, Link, Place, Test, Trace, names, order, places};
 use crate::base::wire::wire_names;
 use crate::base::yaml::Position;
@@ -185,7 +185,7 @@ impl Trace {
             .iter()
             .flat_map(tests)
             .map(|test| test.file.as_str())
-            .filter(move |&path| seen.insert(path) && super::found::inside(path))
+            .filter(move |&path| seen.insert(path) && inside(path))
     }
 }
 

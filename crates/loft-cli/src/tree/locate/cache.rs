@@ -105,22 +105,13 @@ impl<F: TestFiles, L: Fn(&str, &str) -> Option<ParsedFile>> TestFiles for Parsed
 
     fn tests(&self, path: &str, text: &str) -> Option<ParsedFile> {
         Grammar::of(path)?;
-        let source = Sha256::digest(text).into();
+        let source: [u8; 32] = Sha256::digest(text).into();
         let mut cache = self.cache.borrow_mut();
         // The file may have changed since the worker read it or since acceptance.
-        if let Some(hit) = cache.get(path)
-            && hit.source == source
-        {
-            return hit.parsed.clone();
+        if cache.get(path).is_none_or(|hit| hit.source != source) {
+            let parsed = (self.locate)(path, text);
+            cache.insert(path.to_owned(), Cached { source, parsed });
         }
-        let parsed = (self.locate)(path, text);
-        cache.insert(
-            path.to_owned(),
-            Cached {
-                source,
-                parsed: parsed.clone(),
-            },
-        );
-        parsed
+        cache[path].parsed.clone()
     }
 }
