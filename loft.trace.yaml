@@ -19155,6 +19155,12 @@ links:
       - file: "crates/loft-cli/tests/release/npm.rs"
         name: "every_package_holds_the_license_and_the_notices"
         body: 6905d06c612f31abc27189062916fa05eab50329a56205732abb694d9f803e30
+  - node: 01a29cc5-97b0-73b7-bd4a-c6eecf3fe8e0
+    reviewed: 39d523cf5b515a637f530def5886db492ed81f5f7f37f6d551f819992ab5eb4b
+    tests:
+      - file: "crates/loft-cli/tests/release/archives.rs"
+        name: "the_notices_hold_the_whole_text_of_mermaid_s_license"
+        body: 6158d26c0b86b9eea778e30b080885a23f71f72ddecf3305e50b2ab85bf96b4d
   - node: 01a29cc5-97b0-73b7-bd4a-c6ef2885d7ef
     reviewed: 46dccf6dd0c88382dad1306661d6c668231fe5923e4dc59131c8b2e8f9b436ee
     tests:

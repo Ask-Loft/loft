@@ -447,3 +447,11 @@ fn a_check_without_digests_or_archives_fails() {
         assert_eq!(packed.check(digests).status.code(), Some(1), "{digests}");
     }
 }
+
+#[test]
+fn the_notices_hold_the_whole_text_of_mermaid_s_license() {
+    let license = read("crates/loft-cli/yard-page/vendor/mermaid.LICENSE");
+    assert!(license.contains("Permission is hereby granted"));
+    let notice = read("NOTICE");
+    assert!(notice.contains(license.trim_end()), "{notice}");
+}
