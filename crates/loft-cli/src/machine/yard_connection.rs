@@ -79,9 +79,11 @@ impl LocalServer {
             .as_str()
             .filter(|_| value["protocol"].is_number())
             .ok_or(ProbeFailure::Mismatch)?;
-        (reported == registered.ok_or(ProbeFailure::Unknown)?)
-            .then_some(())
-            .ok_or(ProbeFailure::Mismatch)
+        match registered {
+            None => Err(ProbeFailure::Unknown),
+            Some(version) if version == reported => Ok(()),
+            Some(_) => Err(ProbeFailure::Mismatch),
+        }
     }
 
     /// A public answer can justify refusing an older server. Without a proof
