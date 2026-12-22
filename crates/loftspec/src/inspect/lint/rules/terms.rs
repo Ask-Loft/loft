@@ -3,17 +3,20 @@
 
 use crate::inspect::lint::context::{Context, Item};
 use crate::inspect::lint::text::{Body, without_code_spans, words};
-use crate::inspect::lint::{Raw, RuleId};
+use crate::inspect::lint::{LintConfig, Raw, RuleId};
 use crate::model::document::TermEntry;
 
 use super::names::Name;
 
-pub(super) fn check(context: &Context<'_>, out: &mut Vec<Raw>) {
+pub(super) fn check(context: &Context<'_>, config: &LintConfig, out: &mut Vec<Raw>) {
     let terms = &context.document().terms;
     if terms.is_empty() {
         return;
     }
     shared_names(terms, out);
+    if !config.enabled(RuleId::Lq010) {
+        return;
+    }
     let aliases: Vec<(&TermEntry, &str, Name)> = terms
         .iter()
         .flat_map(|term| term.aliases.iter().map(move |alias| (term, alias.as_str())))
@@ -111,5 +114,62 @@ impl Prose {
     /// capitals: a reader is better given one term too many than one too few.
     pub fn uses(&self, name: &Name) -> bool {
         name.occurs(&self.name) || name.occurs(&self.body)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use uuid::Uuid;
+
+    use super::check;
+    use crate::identity::Key;
+    use crate::ids::{DocumentId, ProductId, TermId};
+    use crate::inspect::lint::context::Context;
+    use crate::inspect::lint::{LintConfig, RuleId};
+    use crate::model::document::{Document, TermEntry};
+    use crate::model::tree::{Details, Product};
+    use crate::slug::Slug;
+
+    fn key(n: u32) -> Key {
+        Key::from(Uuid::from_u128(n.into()))
+    }
+
+    /// A Product whose name uses an alias of the one term, whose other alias is its own name.
+    fn document() -> Document {
+        let mut document = Document::empty(DocumentId::new(key(0)));
+        document.products = vec![Product {
+            id: Some(ProductId::new(key(1))),
+            slug: Slug::parse("entries").unwrap(),
+            name: "Entries".to_owned(),
+            details: Details::default(),
+            feature_groups: Vec::new(),
+            constraints: Vec::new(),
+        }];
+        document.terms = vec![TermEntry {
+            id: TermId::new(key(2)),
+            name: "record".to_owned(),
+            definition: "What is kept.".to_owned(),
+            aliases: vec!["entry".to_owned(), "records".to_owned()],
+        }];
+        document
+    }
+
+    /// The rules `check` raises under `config`, before the linter drops those of a disabled rule.
+    fn raised(config: &LintConfig) -> Vec<RuleId> {
+        let document = document();
+        let mut out = Vec::new();
+        check(&Context::new(&document), config, &mut out);
+        out.iter().map(|raw| raw.rule).collect()
+    }
+
+    #[test]
+    fn a_disabled_alias_rule_reads_no_node_and_shared_names_are_still_found() {
+        let disabled =
+            LintConfig::read(Some(b"rules:\n  - rule: LQ-010\n    enabled: false\n")).unwrap();
+        assert_eq!(
+            raised(&LintConfig::default()),
+            [RuleId::Sh011, RuleId::Lq010]
+        );
+        assert_eq!(raised(&disabled), [RuleId::Sh011]);
     }
 }

@@ -22,7 +22,7 @@ use super::{LintConfig, Raw};
 pub(super) fn check(context: &Context<'_>, config: &LintConfig, raw: &mut Vec<Raw>) {
     structural::check(context, raw);
     language::check(context, config, raw);
-    terms::check(context, raw);
+    terms::check(context, config, raw);
     v2::check(context, raw);
     history::check(context, raw);
     interfaces::check(context, raw);
