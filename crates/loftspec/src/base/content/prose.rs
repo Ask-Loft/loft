@@ -135,14 +135,6 @@ pub fn heading_lines(body: &str) -> Vec<usize> {
     body_markdown(body, |_, _| {})
 }
 
-/// An ATX heading spans one Markdown line. A setext heading ends with its underline,
-/// so report the end of the preceding text line. A lone CR separates Markdown lines
-/// but only LF advances the body line number.
-fn heading_offset(body: &str, range: Range<usize>) -> usize {
-    let heading = body[range.clone()].trim_end_matches(['\r', '\n']);
-    range.start + heading.rfind(['\r', '\n']).unwrap_or(0)
-}
-
 /// Return the heading lines and let the linter inspect events and their starting
 /// lines in the same pass. Read `CommonMark` with GitHub tables, footnotes,
 /// strikethrough and task lists. Leave math and superscript off so that `$` and `^` in
@@ -152,13 +144,17 @@ pub(crate) fn body_markdown(body: &str, mut visit: impl FnMut(Event<'_>, usize))
         | Options::ENABLE_FOOTNOTES
         | Options::ENABLE_STRIKETHROUGH
         | Options::ENABLE_TASKLISTS;
+    // `parser_input` turns a lone CR into LF, but only an LF of `body` advances its line number.
     let breaks: Vec<_> = body.match_indices('\n').map(|(at, _)| at).collect();
     let line_of = |offset| 1 + breaks.partition_point(|at| *at < offset);
     let mut headings = Vec::new();
     let input = parser_input(body);
     for (event, range) in Parser::new_ext(&input, options).into_offset_iter() {
         if let Event::Start(Tag::Heading { .. }) = event {
-            headings.push(line_of(heading_offset(body, range.clone())));
+            // An ATX heading spans one Markdown line. A setext heading ends with its underline,
+            // so report the end of the text line above it.
+            let above = input[range.clone()].trim_end().rfind('\n').unwrap_or(0);
+            headings.push(line_of(range.start + above));
         }
         visit(event, line_of(range.start));
     }
@@ -166,9 +162,10 @@ pub(crate) fn body_markdown(body: &str, mut visit: impl FnMut(Event<'_>, usize))
     headings
 }
 
-/// Keep all byte offsets intact for both callers. The parser can read past a lone
-/// CR in indented code, and matches raw HTML openers case-insensitively but looks
-/// for literal lowercase end tags.
+/// `body` as the parser must read it, with every byte offset unchanged so that event
+/// ranges still refer to `body`. The parser can read past a lone CR in indented code,
+/// and matches raw HTML openers case-insensitively but looks for literal lowercase end
+/// tags.
 fn parser_input(body: &str) -> Cow<'_, str> {
     let mut input = normalize_fence_tabs(body);
     for (at, control) in body.match_indices(['\r', '\x0b', '\x0c']) {

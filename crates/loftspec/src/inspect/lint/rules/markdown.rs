@@ -1,4 +1,6 @@
-//! Headings (`V2-001`) and constructs outside the Format's Markdown subset (`V2-009`).
+//! Headings (`V2-001`) and constructs outside the Format's Markdown subset (`V2-009`). The subset
+//! is paragraphs, bullet and numbered lists, code spans, fenced code blocks, emphasis (strong
+//! included) and links, with the line breaks between them.
 
 use pulldown_cmark::{CodeBlockKind, Event, Tag};
 
@@ -6,8 +8,9 @@ use crate::base::content::prose::body_markdown;
 use crate::identity::Key;
 use crate::inspect::lint::{Raw, RuleId};
 
-/// A construct inside another counts on its own. The parser leaves text inside
-/// fenced code blocks and code spans as code.
+/// Report the headings of `body` and its constructs outside the subset, each on its body line.
+/// A construct inside another counts on its own. The parser leaves text inside fenced code
+/// blocks and code spans as code.
 pub(super) fn check(body: &str, key: Key, out: &mut Vec<Raw>) {
     let headings = body_markdown(body, |event, line| {
         if let Some(what) = construct(&event) {
