@@ -118,12 +118,16 @@ fn lock_timeout(home: &Home) -> Failure {
     Failure::one("page-server", message)
 }
 
-/// Verify every registered instance, even one running an older release. A legacy
-/// server can only report its public version. Another listener of that same old
-/// version can cause a restart refusal until the lock is free, but receives no data.
+/// Verify the registered instance whenever possible. Without an instance ID or
+/// a readable token, the public version can justify refusing an older server,
+/// never posting. Another listener of that same version can cause a false refusal.
 fn answers(home: &Home, running: &Running) -> bool {
     if running.instance.is_some() {
-        return post::healthy(home, running, Duration::from_secs(1));
+        match post::probe(home, running, Duration::from_secs(1)) {
+            Ok(_) => return true,
+            Err(post::ProbeFailure::TokenUnavailable) => {}
+            Err(_) => return false,
+        }
     }
     against_ours(&running.version).is_lt()
         && crate::machine::yard_connection::LocalServer::reported_version(running.port)

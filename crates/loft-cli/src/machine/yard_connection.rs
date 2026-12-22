@@ -17,6 +17,7 @@ pub fn yard_proof(token: &str, instance: &str, challenge: &str) -> String {
 }
 
 pub enum ProbeFailure {
+    TokenUnavailable,
     Unknown,
     Unresponsive,
     Mismatch,

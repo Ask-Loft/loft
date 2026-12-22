@@ -45274,23 +45274,29 @@ links:
         name: "a_recorder_that_cannot_take_the_lock_within_ten_seconds_says_it_is_held"
         body: 332df42c8eae4912bc78052d7e34204c1812d8c80d7583f946f0f9e965c486c5
       - file: "crates/loft-cli/tests/yard/outside_runs/recording.rs"
-        name: "a_timeout_without_a_token_suggests_a_restart_only_for_an_older_registration"
-        body: bf12dc3714fc2a9a2fabdbdcdad38b99a24c48f13d56e0aa393559b28b088e30
+        name: "a_current_registration_without_a_token_waits_without_contacting_the_listener"
+        body: 2b27915f94c8e20e4a04cf093e714466fa868d9fbec8785337ef3dccdd11bc35
   - node: 01a23c7a-c87a-73c9-8025-1f0d64396c7d
     reviewed: 293a3279a155cd3ec71b1a79606fca3514e4f629261b00eee993c77fdd465b20
     tests:
       - file: "crates/loft-cli/tests/yard/outside_runs/recording.rs"
         name: "a_recorder_waits_when_another_instance_reuses_a_current_servers_port"
-        body: aca6f0fecf531bc2c43f3416e98fcbe2029ac86262dcb08d041fbabfcf25957d
+        body: 5b4d5ba17517e9163aa1e4ee68a40b079f792ce16eae5af68e0569cec9fc303f
       - file: "crates/loft-cli/tests/yard/outside_runs/recording.rs"
         name: "a_recorder_waits_when_another_instance_reuses_an_older_servers_port"
-        body: d45a61dd772f29198650f61e8ff1fa6798ea11b9a32e557c7b4bd7a63410d417
+        body: 18fc00cec0a223a6b3c723080edcbdea8f21156e8ee9aee81f8b0ae799b0ce38
       - file: "crates/loft-cli/tests/yard/outside_runs/recording.rs"
         name: "a_recorder_waits_when_another_version_answers_on_a_legacy_servers_port"
-        body: 241983f3856c4650b967112c0076f58ccb275454b1d627dbb9872fe7e09155bb
+        body: 027c466a770404b95bc5893c2e5a0642635f8aa2a1c1acffca70a2ff977a87bf
       - file: "crates/loft-cli/tests/yard/outside_runs/recording.rs"
         name: "a_recorder_waits_after_an_older_server_with_an_instance_and_token_stops_listening"
         body: 4af227bdcb443508f160389d643b80eecec7d79ac41312f3766c5261fed1b912
+      - file: "crates/loft-cli/tests/yard/outside_runs/recording.rs"
+        name: "without_a_token_an_older_registration_waits_when_another_version_answers"
+        body: 494d7fde1751da40b4594f907969a5e3f0987f7f2e3f6504e281b571301f0f3c
+      - file: "crates/loft-cli/tests/yard/outside_runs/recording.rs"
+        name: "a_failed_proof_or_an_unavailable_server_never_falls_back_to_the_public_version"
+        body: 30ccd09994b63985d7b6fcca0700f2abcd9fe2d989da0f95a70cfaf94e582962
       - file: "crates/loft-cli/tests/yard/outside_runs/recording.rs"
         name: "a_recorder_waits_when_nothing_listens_on_a_legacy_servers_port"
         body: 2415506b4ec983c8e059a46cc394e1f7b2e2780453898c1ea5d55921c6c78d46
@@ -45529,8 +45535,11 @@ links:
     reviewed: 716af653c57393590c6bc4d9c163fb7bc54ef53547a9ca4a84955d8cdc3bd52a
     tests:
       - file: "crates/loft-cli/tests/yard/outside_runs/recording.rs"
+        name: "a_matching_older_server_is_refused_at_once_with_a_missing_or_unreadable_token"
+        body: c57e804a1b2284fae5bbe842e7ed6c3f2ff895293af1e4a98c6382c8d2f3cec4
+      - file: "crates/loft-cli/tests/yard/outside_runs/recording.rs"
         name: "a_page_server_of_an_older_loft_is_refused_before_anything_is_posted_to_it"
-        body: 6a1d036da8769fc7f9b0cf9680390674e6977242d616aec04d8c2366be9a1584
+        body: 337e868d631c13153dd3921f3713a67c9bdf90c602f6582a824c7f00540a5608
   - node: 01a23cbe-6145-74f9-b01b-28719132d97d
     reviewed: 29a0ae48a5911995e224e97a215734ca24d739e551058c44740b002a88ca4819
     tests:

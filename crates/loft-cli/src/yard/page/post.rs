@@ -43,7 +43,7 @@ pub fn probe(
         .read(HomeFile::Token)
         .ok()
         .flatten()
-        .ok_or(ProbeFailure::Unknown)?;
+        .ok_or(ProbeFailure::TokenUnavailable)?;
     let connection = LocalServer::verify(
         running.port,
         &running.version,

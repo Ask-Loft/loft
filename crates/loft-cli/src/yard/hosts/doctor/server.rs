@@ -191,7 +191,7 @@ fn probe(report: &mut Report, home: &Home, running: &page::Running) {
             "healthy",
             format!("Verified Yard over HTTP on port {port}."),
         ),
-        Err(ProbeFailure::Unknown) => unknown_health(report, port),
+        Err(ProbeFailure::TokenUnavailable | ProbeFailure::Unknown) => unknown_health(report, port),
         Err(ProbeFailure::Mismatch) => {
             let message = format!(
                 "The listener on port {port} did not match the registered Yard instance. Check the home and port before retrying."

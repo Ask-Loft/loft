@@ -161,29 +161,22 @@ fn a_recorder_waits_when_nothing_listens_on_a_legacy_servers_port() {
 }
 
 #[test]
-fn a_timeout_without_a_token_suggests_a_restart_only_for_an_older_registration() {
-    for version in [CURRENT, OLD] {
-        let yard = reviewing();
-        let home = yard.scratch.home().join(".yard");
-        let held = loft_ports::lock::lock(&home.join("server.lock")).unwrap();
-        let other = TcpListener::bind("127.0.0.1:0").unwrap();
-        other.set_nonblocking(true).unwrap();
-        let port = other.local_addr().unwrap().port();
-        let named = json!({"port": port, "version": version, "instance": "registered"});
-        fs::write(home.join("server.json"), named.to_string()).unwrap();
-        assert!(!home.join("token").exists());
-        let message = assert_lock_timeout(&yard);
-        assert_eq!(
-            message.contains("loft yard serve"),
-            version == OLD,
-            "{message}"
-        );
-        assert_eq!(
-            other.accept().unwrap_err().kind(),
-            io::ErrorKind::WouldBlock
-        );
-        drop(held);
-    }
+fn a_current_registration_without_a_token_waits_without_contacting_the_listener() {
+    let yard = reviewing();
+    let home = yard.scratch.home().join(".yard");
+    let held = loft_ports::lock::lock(&home.join("server.lock")).unwrap();
+    let other = TcpListener::bind("127.0.0.1:0").unwrap();
+    other.set_nonblocking(true).unwrap();
+    let port = other.local_addr().unwrap().port();
+    let named = json!({"port": port, "version": CURRENT, "instance": "registered"});
+    fs::write(home.join("server.json"), named.to_string()).unwrap();
+    assert!(!home.join("token").exists());
+    assert!(!assert_lock_timeout(&yard).contains("loft yard serve"));
+    assert_eq!(
+        other.accept().unwrap_err().kind(),
+        io::ErrorKind::WouldBlock
+    );
+    records_after_release(&yard, held);
 }
 
 fn assert_lock_timeout(yard: &Yard) -> String {
@@ -241,33 +234,52 @@ const OLD: &str = "0.0.1";
 const CURRENT: &str = env!("CARGO_PKG_VERSION");
 const TOKEN: &str = "private-token";
 
-/// The listener on the registered port. A legacy server has no instance to prove.
-struct Listener<'a> {
-    version: &'a str,
-    instance: Option<&'a str>,
+/// The only probe the listener on the registered port expects.
+enum Listener<'a> {
+    Version(&'a str),
+    Health { version: &'a str, instance: &'a str },
+    Unavailable,
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum Expect {
+    Retry,
+    Refusal,
 }
 
 impl Listener<'_> {
-    fn answer(&self, request: &str) -> Value {
-        if let Some(instance) = self.instance {
-            assert!(request.starts_with("GET /api/health "));
-            let challenge = request
-                .lines()
-                .find_map(|line| line.strip_prefix("Yard-Challenge: "))
-                .unwrap();
-            let mut proof = Hmac::<sha2::Sha256>::new_from_slice(TOKEN.as_bytes()).unwrap();
-            proof.update(format!("yard-health-v1\0{instance}\0{challenge}").as_bytes());
-            let proof = format!("{:x}", proof.finalize().into_bytes());
-            json!({"instance": instance, "version": self.version, "proof": proof})
-        } else {
+    fn answer(&self, request: &str) -> (&'static str, Value) {
+        if let Self::Version(version) = self {
             assert!(request.starts_with("GET /api/version "));
-            json!({"loft": self.version, "protocol": 4})
+            return ("200 OK", json!({"loft": version, "protocol": 4}));
         }
+        assert!(request.starts_with("GET /api/health "));
+        let Self::Health { version, instance } = self else {
+            return ("503 Service Unavailable", Value::Null);
+        };
+        let challenge = request
+            .lines()
+            .find_map(|line| line.strip_prefix("Yard-Challenge: "))
+            .unwrap();
+        let mut proof = Hmac::<sha2::Sha256>::new_from_slice(TOKEN.as_bytes()).unwrap();
+        proof.update(format!("yard-health-v1\0{instance}\0{challenge}").as_bytes());
+        let proof = format!("{:x}", proof.finalize().into_bytes());
+        (
+            "200 OK",
+            json!({"instance": instance, "version": version, "proof": proof}),
+        )
     }
 
     /// Keep the lock through the first response so a registration recheck still
     /// sees it held. For a stale registration, release it during the retry.
-    fn record(self, yard: &Yard, registered: &str, instance: Option<&str>) -> Output {
+    fn record(
+        self,
+        yard: &Yard,
+        registered: &str,
+        instance: Option<&str>,
+        token: Option<&str>,
+        expect: Expect,
+    ) -> Output {
         let home = yard.scratch.home().join(".yard");
         let socket = TcpListener::bind("127.0.0.1:0").unwrap();
         socket.set_nonblocking(true).unwrap();
@@ -277,7 +289,9 @@ impl Listener<'_> {
             named["instance"] = json!(id);
         }
         fs::write(home.join("server.json"), named.to_string()).unwrap();
-        fs::write(home.join("token"), TOKEN).unwrap();
+        if let Some(token) = token {
+            fs::write(home.join("token"), token).unwrap();
+        }
         let run = run_of("r1", &[request("e1", "m", &counts(3, 0, 0, 1))]);
         let started = Instant::now();
         let mut child = yard.spawn_with(
@@ -285,8 +299,7 @@ impl Listener<'_> {
             &[("LOFT_CLOCK", "passing")],
         );
         assert!(self.probe(&socket, &mut child, || {}));
-        let matches = registered == self.version && instance == self.instance;
-        if !matches {
+        if expect == Expect::Retry {
             assert!(self.probe(&socket, &mut child, || drop(held)));
         }
         // The first valid answer must suffice unless the probe could have
@@ -294,8 +307,8 @@ impl Listener<'_> {
         let could_expire = started.elapsed() >= Duration::from_secs(1);
         while self.probe(&socket, &mut child, || {}) {
             assert!(
-                !matches || could_expire,
-                "probed a verified older server again"
+                expect == Expect::Retry || could_expire,
+                "probed a matching older server again"
             );
         }
         child.wait_with_output().unwrap()
@@ -325,12 +338,14 @@ impl Listener<'_> {
             assert_ne!(reader.read_line(&mut request).unwrap(), 0);
         }
         assert!(!request.contains(TOKEN) && !request.contains("Authorization"));
+        assert!(!request.contains("wrong-token"));
         assert_eq!(reader.buffer(), b"");
-        let reply = self.answer(&request).to_string();
+        let (status, reply) = self.answer(&request);
+        let reply = reply.to_string();
         before_reply();
         let response = write!(
             stream,
-            "HTTP/1.1 200 OK\r\nContent-Length: {}\r\n\r\n{reply}",
+            "HTTP/1.1 {status}\r\nContent-Length: {}\r\n\r\n{reply}",
             reply.len()
         );
         match response.and_then(|()| stream.read(&mut [0])) {
@@ -344,9 +359,9 @@ impl Listener<'_> {
     }
 }
 
-fn waits_for_lock(version: &str, instance: Option<&str>, listener: Listener) {
+fn waits_for_lock(version: &str, instance: Option<&str>, token: Option<&str>, listener: Listener) {
     let yard = reviewing();
-    let output = listener.record(&yard, version, instance);
+    let output = listener.record(&yard, version, instance, token, Expect::Retry);
     assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
     let result = document("usage", &output);
     assert_eq!(result["recorded"], "written");
@@ -359,9 +374,10 @@ fn a_recorder_waits_when_another_instance_reuses_a_current_servers_port() {
     waits_for_lock(
         CURRENT,
         Some("stopped"),
-        Listener {
+        Some(TOKEN),
+        Listener::Health {
             version: CURRENT,
-            instance: Some("other"),
+            instance: "other",
         },
     );
 }
@@ -371,34 +387,63 @@ fn a_recorder_waits_when_another_instance_reuses_an_older_servers_port() {
     waits_for_lock(
         OLD,
         Some("stopped"),
-        Listener {
+        Some(TOKEN),
+        Listener::Health {
             version: OLD,
-            instance: Some("other"),
+            instance: "other",
         },
     );
 }
 
 #[test]
 fn a_recorder_waits_when_another_version_answers_on_a_legacy_servers_port() {
-    waits_for_lock(
-        OLD,
-        None,
-        Listener {
-            version: "0.0.2",
-            instance: None,
-        },
-    );
+    waits_for_lock(OLD, None, Some(TOKEN), Listener::Version("0.0.2"));
+}
+
+#[test]
+fn without_a_token_an_older_registration_waits_when_another_version_answers() {
+    waits_for_lock(OLD, Some("stopped"), None, Listener::Version("0.0.2"));
+}
+
+#[test]
+fn a_failed_proof_or_an_unavailable_server_never_falls_back_to_the_public_version() {
+    let server = Listener::Health {
+        version: OLD,
+        instance: "registered",
+    };
+    waits_for_lock(OLD, Some("registered"), Some("wrong-token"), server);
+    waits_for_lock(OLD, Some("registered"), Some(TOKEN), Listener::Unavailable);
 }
 
 #[test]
 fn a_page_server_of_an_older_loft_is_refused_before_anything_is_posted_to_it() {
-    for instance in [None, Some("running")] {
+    for (instance, server) in [
+        (None, Listener::Version(OLD)),
+        (
+            Some("running"),
+            Listener::Health {
+                version: OLD,
+                instance: "running",
+            },
+        ),
+    ] {
         let yard = reviewing();
-        let server = Listener {
-            version: OLD,
-            instance,
-        };
-        let output = server.record(&yard, OLD, instance);
+        let output = server.record(&yard, OLD, instance, Some(TOKEN), Expect::Refusal);
+        super::assert_refusal(&yard, &output, "page-server", "restart");
+    }
+}
+
+#[test]
+fn a_matching_older_server_is_refused_at_once_with_a_missing_or_unreadable_token() {
+    for unreadable in [false, true] {
+        let yard = reviewing();
+        let token = yard.scratch.home().join(".yard/token");
+        assert!(!token.exists());
+        if unreadable {
+            fs::create_dir(token).unwrap();
+        }
+        let output =
+            Listener::Version(OLD).record(&yard, OLD, Some("running"), None, Expect::Refusal);
         super::assert_refusal(&yard, &output, "page-server", "restart");
     }
 }
