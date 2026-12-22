@@ -1,8 +1,8 @@
 //! Where the branch stands against its base as git last fetched it (the Feature "Follow the
 //! base"), from what [`crate::git`] answers: the base read from the remote-tracking branch that
 //! the local base branch tracks, else from the local base branch; where the head left it; the
-//! commits the head made since; and the commits that base holds since, which the head lacks.
-//! Nothing is fetched.
+//! commits the head made since; the commits that base holds since, which the head lacks; and the
+//! commits between two of its commits. Nothing is fetched.
 
 use std::path::Path;
 
@@ -69,6 +69,21 @@ impl YardGit {
             return Ok(Some(Vec::new()));
         }
         self.commits(dir, Some(&left))
+    }
+
+    /// The commits the commit `to` reaches that the commit `from` does not, oldest first, each with
+    /// the files it changed, such as those of a move of the base up to one of its commits, or those
+    /// a rebase brought between two merge bases; none where either names no commit git holds.
+    ///
+    /// # Errors
+    ///
+    /// git fails, cannot be run or prints what is no log.
+    pub fn between(
+        &self,
+        dir: &Path,
+        (from, to): (&str, &str),
+    ) -> Result<Option<Vec<Commit>>, YardStoreError> {
+        self.log(dir, Some(from), to)
     }
 
     /// Where the worktree's head stands against the base branch `base` as git last fetched it:

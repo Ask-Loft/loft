@@ -6,8 +6,10 @@
 //! read then gives each `loft` block's report by its size unless `--reports` asks for it, while
 //! the page server keeps every report for the page to draw. A read of an Assembly also gives where
 //! its branch stands against its base, and the merges of its main's sub-assemblies that moved it
-//! ([`following`]).
+//! ([`following`]); a change measures that move as a read does, for what it holds back
+//! ([`base_facts`]).
 
+pub mod base_facts;
 mod behind;
 pub mod following;
 
@@ -53,7 +55,7 @@ pub fn settler(caller: &Caller, branch: &Branch) -> Result<Actor, Failure> {
     if let Some(agent) = &caller.agent {
         return Ok(Actor::Agent(agent.clone()));
     }
-    let (name, email) = super::answer::person(branch)?;
+    let (name, email) = branch.person()?;
     Ok(Actor::Person { name, email })
 }
 

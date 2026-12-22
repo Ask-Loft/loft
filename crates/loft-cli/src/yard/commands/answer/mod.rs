@@ -3,7 +3,9 @@
 //! channel `terminal`, all at one revision. A block answered or decided first elsewhere keeps
 //! that answer, and the later one is refused and named; a block in no open submission refuses
 //! the whole run. Answers that send a main Assembly back to Order or Specify, or pass its gate
-//! spec approved again, then reach its sub-assemblies at work (`main_returns`).
+//! spec approved again, then reach its sub-assemblies at work (`main_returns`). While a move of
+//! the base that touches the Assembly waits on the person, their answers pass no gate (the
+//! Feature "Follow the base").
 
 pub mod answer_input;
 
@@ -12,6 +14,7 @@ use std::process::ExitCode;
 
 use serde_json::{Value, json};
 use yardlog::query::{self, State};
+use yardlog::write::Facts;
 use yardlog::write::respond::{Answered, Answering, Reply};
 use yardlog::{Actor, BlockKey, Channel, Handle, Key, YardLog};
 
@@ -23,6 +26,7 @@ use crate::yard::args::AnswerArgs;
 use crate::yard::branch::{self, Branch, Unapplied};
 use crate::yard::caller::{Caller, Continuations};
 use crate::yard::commands::main_returns::Reaching;
+use crate::yard::commands::read::base_facts::{self, Learn};
 use crate::yard::failure::{self, Failure};
 use crate::yard::session::plan_end;
 use crate::yard::working_tree::{Follows, sent_to, target};
@@ -63,18 +67,6 @@ pub fn run(root: &Path, args: AnswerArgs) -> Finished {
     }
 }
 
-/// The person, as git names them for the repository: their name and email.
-pub fn person(branch: &Branch) -> Result<(String, String), Failure> {
-    let person = branch.git.person(branch.tree())?;
-    match (person.name, person.email) {
-        (Some(name), Some(email)) => Ok((name, email)),
-        _ => Err(Failure::one(
-            "person",
-            "git gives no `user.name` and `user.email` for the repository, which name the person",
-        )),
-    }
-}
-
 fn attempt(dir: &Path, args: AnswerArgs) -> Result<Recorded, Failure> {
     let caller = Caller::new(&args.writer.clone().into());
     let named = answer_input::read(&crate::yard::input::json(&args.input)?)?;
@@ -99,7 +91,7 @@ pub struct Recorded {
 /// Records the person's answers and decisions `named` in the branch's Yard Log, given on
 /// `channel`.
 pub fn record(branch: &Branch, named: &[Named], channel: Channel) -> Result<Recorded, Failure> {
-    let (name, email) = person(branch)?;
+    let (name, email) = branch.person()?;
     let at = crate::yard::now()?;
     // Read before Yard Log's lock is taken; an unreadable file only leaves continuations unknown.
     let continuations = Continuations::read(yardlog_store::home::Home::from_env().as_ref()).ok();
@@ -115,12 +107,21 @@ pub fn record(branch: &Branch, named: &[Named], channel: Channel) -> Result<Reco
         email,
         channel,
     };
+    // A move of the base that waits on the person passes no gate.
+    let learn = Learn {
+        moving: true,
+        ..Learn::default()
+    };
+    let base = base_facts::learned(branch, &held, &learn);
     let applied = branch.update(|current| {
         let mut log = current.ok_or(Unapplied::Refused(branch::absent()))?;
         let since = log.root.revision;
         let replies = replies(&log, named).map_err(Unapplied::Refused)?;
         // An approval that passes a gate ends the cycle with the commits made in it.
-        let facts = branch.facts(Some(&log), None).map_err(Unapplied::Failed)?;
+        let facts = Facts {
+            base: base.clone(),
+            ..branch.facts(Some(&log), None).map_err(Unapplied::Failed)?
+        };
         let answered = yardlog::write::respond::answer_with(&mut log, &replies, &who, &facts)
             .map_err(|refused| Unapplied::Refused(refusal(&refused)))?;
         let (fields, errors) = answered_fields(&log, &answered);

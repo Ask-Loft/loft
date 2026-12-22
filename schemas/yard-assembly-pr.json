@@ -262,7 +262,8 @@
             "commit",
             "url",
             "number",
-            "task"
+            "task",
+            "base-moved"
           ]
         },
         "message": {

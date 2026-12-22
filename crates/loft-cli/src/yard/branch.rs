@@ -88,6 +88,23 @@ impl Branch {
         Ok(cut_from.unwrap_or_else(|| default.unwrap_or(DEFAULT_BASE).to_owned()))
     }
 
+    /// The person, as git names them for the repository: their name and email.
+    ///
+    /// # Errors
+    ///
+    /// git fails, or names no `user.name` and `user.email`.
+    pub fn person(&self) -> Result<(String, String), Failure> {
+        let person = self.git.person(self.tree())?;
+        match (person.name, person.email) {
+            (Some(name), Some(email)) => Ok((name, email)),
+            _ => Err(Failure::one(
+                "person",
+                "git gives no `user.name` and `user.email` for the repository, which name the \
+                 person",
+            )),
+        }
+    }
+
     /// The branch's Yard Log on the page.
     pub fn page(&self) -> Value {
         page::address(self.tree(), self.store.branch(), self.beyond.port)

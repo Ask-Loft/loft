@@ -20,6 +20,7 @@ use std::collections::BTreeMap;
 
 use serde_json::{Value, json};
 use yardlog::actor::act::Channel;
+use yardlog::assembly::base_move::BaseFacts;
 use yardlog::codec::ROOT;
 use yardlog::log::Given;
 use yardlog::record::body::Verdict;
@@ -70,6 +71,7 @@ pub fn facts() -> Facts {
         state_root: Some(STATE_ROOT.to_owned()),
         mirrored: false,
         part: None,
+        base: BaseFacts::default(),
     }
 }
 

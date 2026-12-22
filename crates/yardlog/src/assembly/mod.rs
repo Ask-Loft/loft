@@ -1,15 +1,16 @@
 //! What an Assembly does with its Yard Log, apart from any I/O: moving along its line as its Yard
-//! Log changes, and reading where it stands and where its gates stand. The caller learns what
-//! only git and the machine know, such as the branch's head, and passes it in as [`Facts`].
+//! Log changes, reading where it stands and where its gates stand, and what a move of its base
+//! holds back until the person answers. The caller learns what only git and the machine know,
+//! such as the branch's head, and passes it in as [`Facts`].
 
 pub(crate) mod advance;
 pub mod answered;
+pub mod base_move;
 pub mod checks;
 pub mod figures;
 pub mod gates;
 pub mod labels;
 pub mod parts;
-pub mod placement;
 pub mod qa;
 pub mod reach;
 pub mod returns;
@@ -19,12 +20,14 @@ pub mod standing;
 
 use crate::record::assembly::{Accepted, Commit};
 use crate::record::keys::Handle;
+use base_move::BaseFacts;
 
 /// What the caller learned for a write to an Assembly's Yard Log, which this crate cannot learn
 /// itself: the person behind the session, the model its events last gave for the writing agent,
 /// the branch's head commit, the commits the head reaches that it did not reach when the
-/// current cycle started, the state root of the tree's specification, and whether a
-/// sub-assembly's `spec-change` view holds its part of its main's approved spec diff.
+/// current cycle started, the state root of the tree's specification, whether a sub-assembly's
+/// `spec-change` view holds its part of its main's approved spec diff, and what git and the
+/// specification say of its base.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Facts {
     /// The person, by git's `user.name` and `user.email`.
@@ -41,6 +44,8 @@ pub struct Facts {
     /// The `spec-change` view a sub-assembly's batch records at Specify, where it holds the
     /// sub-assembly's part of its main's approved spec diff and no other change.
     pub part: Option<HeldPart>,
+    /// What git and the specification say of the Assembly's base (the Feature "Follow the base").
+    pub base: BaseFacts,
 }
 
 /// A sub-assembly's `spec-change` view that holds its part of its main Assembly's approved spec

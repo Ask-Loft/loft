@@ -4,12 +4,16 @@
 //! it; the move, the commits from that merge base to the tip; and what the move touches, each file
 //! it changes and each spec node it changes, by comparing `spec/` at the merge base and at the
 //! tip, each marked where it touches the Assembly. Nothing is fetched, and where git fails or the
-//! base shares no history with the branch, the read gives no such position.
+//! base shares no history with the branch, the read gives no such position. A move of the base is
+//! measured so for the holds a write, an answer and a pull request's record are held to too
+//! ([`super::base_facts`]).
 
 use std::collections::BTreeSet;
 
 use serde_json::{Value, json};
-use yardlog::assembly::standing::behind::{HeldTo, MovedNode, touches};
+use yardlog::assembly::standing::behind::{HeldTo, MovedNode, Touches, touches};
+use yardlog::record::assembly::Commit;
+use yardlog::record::body::{Touched, TouchedNode};
 use yardlog::{Key, YardLog};
 use yardlog_store::base::Behind;
 
@@ -17,15 +21,146 @@ use crate::yard::branch::Branch;
 use crate::yard::page::render_spec_diff;
 use crate::yard::page::views::{moved, part};
 
-/// Where the branch of the Assembly whose Yard Log is `log` stands against its base, as `branch`'s
-/// git last fetched it, with `split`, the Yard Log of its main Assembly or its own where it is a
-/// main whose spec diff is approved, and `main`, the main's where it is a sub-assembly.
-pub fn behind(
-    branch: &Branch,
-    log: &YardLog,
-    (split, main): (Option<&YardLog>, Option<&YardLog>),
-    fork: &Behind,
-) -> Value {
+/// What a move of an Assembly's base is measured against: the branch, the Assembly's Yard Log, its
+/// main's where it is a sub-assembly, and the Yard Log whose approved spec diff gives the split,
+/// its main's or its own.
+pub struct Against<'a> {
+    branch: &'a Branch,
+    log: &'a YardLog,
+    split: Option<&'a YardLog>,
+    main: Option<&'a YardLog>,
+}
+
+/// A move of the base, measured: the files its commits change, the spec nodes it changes, why
+/// `spec/` was not compared where it was not, and what of it touches the Assembly.
+pub struct Measured {
+    files: BTreeSet<String>,
+    nodes: Vec<MovedNode>,
+    uncompared: Option<String>,
+    touches: Touches,
+}
+
+impl Measured {
+    /// What of the move touches the Assembly, each node by its key, its kind and its name.
+    pub fn touched(&self) -> Touched {
+        Touched {
+            files: self.touches.files.iter().cloned().collect(),
+            nodes: (self.nodes.iter())
+                .filter(|node| self.touches.nodes.contains(&node.key))
+                .map(|node| TouchedNode {
+                    key: node.key,
+                    kind: node.kind.clone(),
+                    name: node.name.clone(),
+                })
+                .collect(),
+        }
+    }
+}
+
+/// The main Assembly's Yard Log of the sub-assembly whose Yard Log is `log`, as `branch` finds it,
+/// or why it found none; none where `log` is no sub-assembly's.
+pub fn main_of(branch: &Branch, log: &YardLog) -> Option<Result<YardLog, String>> {
+    log.is_sub_assembly().then(|| branch.main_of(log))
+}
+
+/// Whether the Assembly whose Yard Log is `log` is a main whose approved spec diff gives its
+/// sub-assemblies their parts.
+fn is_main(log: &YardLog) -> bool {
+    yardlog::assembly::parts::approved(log, &BTreeSet::new()).is_some()
+}
+
+impl<'a> Against<'a> {
+    /// What a move of the base of the Assembly whose Yard Log is `log`, on `branch`, is measured
+    /// against, with `main`, its main's Yard Log as [`main_of`] found it.
+    pub fn new(
+        branch: &'a Branch,
+        log: &'a YardLog,
+        main: Option<&'a Result<YardLog, String>>,
+    ) -> Self {
+        let found = main.and_then(|found| found.as_ref().ok());
+        let split = match main {
+            Some(_) => found,
+            None => is_main(log).then_some(log),
+        };
+        Self {
+            branch,
+            log,
+            split,
+            main: found,
+        }
+    }
+
+    /// What the Assembly holds to against a move of its base: the files the branch's own commits
+    /// since `merge_base` change, the nodes its spec diff adds, changes or removes, and those its
+    /// answer to the intent names.
+    pub fn held_to(&self, merge_base: &str) -> HeldTo {
+        HeldTo {
+            files: own_files(self.branch, merge_base),
+            diff: spec_diff(self.log),
+            named: self.named(),
+            as_approved: BTreeSet::new(),
+        }
+    }
+
+    /// What the Assembly holds to against a rebase: the nodes its approved spec diff adds, changes
+    /// or removes, none before one is approved, and those its answer to the intent names; no file.
+    pub fn approved_to(&self) -> HeldTo {
+        let approved: BTreeSet<Key> = (render_spec_diff::approved_nodes(self.log).iter())
+            .filter_map(|key| Key::parse(key).ok())
+            .collect();
+        let pinned = self.log.assembly().is_some_and(|a| !a.pins.is_empty());
+        HeldTo {
+            files: BTreeSet::new(),
+            diff: pinned.then_some(approved),
+            named: self.named(),
+            as_approved: BTreeSet::new(),
+        }
+    }
+
+    /// The nodes the Assembly's answer to the intent names: its share of its main's, for a
+    /// sub-assembly.
+    fn named(&self) -> BTreeSet<Key> {
+        match self.main {
+            Some(main) => yardlog::assembly::parts::named_for(main, self.log),
+            None => render_spec_diff::answer_names(self.log),
+        }
+    }
+
+    /// The move of the base from the commit `from` to the commit `to`, whose commits are
+    /// `commits`, measured against what the Assembly holds to, `held`: a node that stands at `to`
+    /// as the approved spec diff of the split has it touches nothing.
+    pub fn measure(&self, (from, to): (&str, &str), commits: &[Commit], held: HeldTo) -> Measured {
+        let files: BTreeSet<String> = (commits.iter())
+            .flat_map(|commit| &commit.files)
+            .map(|file| file.path.clone())
+            .collect();
+        let (nodes, uncompared) = if commits.is_empty() {
+            (Vec::new(), None)
+        } else {
+            match moved::moved(self.branch.tree(), (from, to)) {
+                Ok(nodes) => (nodes, None),
+                Err(why) => (Vec::new(), Some(why)),
+            }
+        };
+        let held = HeldTo {
+            as_approved: self.split.map_or_else(BTreeSet::new, |split| {
+                as_approved(self.branch, split, &nodes, to)
+            }),
+            ..held
+        };
+        let touches = touches(files.iter().map(String::as_str), &nodes, &held);
+        Measured {
+            files,
+            nodes,
+            uncompared,
+            touches,
+        }
+    }
+}
+
+/// Where the branch of the Assembly `against` measures stands against its base, as the branch's
+/// git last fetched it, `fork`.
+pub fn behind(against: &Against<'_>, fork: &Behind) -> Value {
     let tip = fork.tip.as_str();
     let mut given = json!({
         "base": fork.base,
@@ -37,35 +172,13 @@ pub fn behind(
             "subject": commit.subject,
         })).collect::<Vec<_>>(),
     });
-    let files: BTreeSet<&str> = (fork.commits.iter())
-        .flat_map(|commit| &commit.files)
-        .map(|file| file.path.as_str())
+    let held = against.held_to(&fork.merge_base);
+    let measured = against.measure((&fork.merge_base, tip), &fork.commits, held);
+    let touched = &measured.touches;
+    given["files"] = (measured.files.iter())
+        .map(|path| json!({ "path": path, "touches": touched.files.contains(path) }))
         .collect();
-    let tree = branch.tree();
-    let (nodes, uncompared) = if fork.commits.is_empty() {
-        (Vec::new(), None)
-    } else {
-        match moved::moved(tree, (&fork.merge_base, tip)) {
-            Ok(nodes) => (nodes, None),
-            Err(why) => (Vec::new(), Some(why)),
-        }
-    };
-    let held = HeldTo {
-        files: own_files(branch, &fork.merge_base),
-        diff: spec_diff(log),
-        named: match main {
-            Some(main) => yardlog::assembly::parts::named_for(main, log),
-            None => render_spec_diff::answer_names(log),
-        },
-        as_approved: split.map_or_else(BTreeSet::new, |split| {
-            as_approved(branch, split, &nodes, tip)
-        }),
-    };
-    let touched = touches(files.iter().copied(), &nodes, &held);
-    given["files"] = (files.iter())
-        .map(|path| json!({ "path": path, "touches": touched.files.contains(*path) }))
-        .collect();
-    given["nodes"] = (nodes.iter())
+    given["nodes"] = (measured.nodes.iter())
         .map(|node| {
             json!({
                 "key": node.key.to_string(),
@@ -76,7 +189,7 @@ pub fn behind(
             })
         })
         .collect();
-    if let Some(why) = uncompared {
+    if let Some(why) = &measured.uncompared {
         given["uncompared"] = json!(why);
     }
     given["touches"] = json!(touched.any());

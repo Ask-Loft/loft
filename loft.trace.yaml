@@ -36398,7 +36398,7 @@ links:
         body: b0fdba0e24d8395f87887d9e8ed6d45205d6c31f8503aa46aa87664e363cdd31
       - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/following/touched.rs"
         name: "a_node_the_move_brings_in_as_the_main_s_approved_spec_diff_has_it_touches_no_sub_assembly"
-        body: 89640b75d426e408ebe700cb1f9fb2f6249d98d645214582ba521886d9250c7b
+        body: 88ffcd07dd09d22d7390b113729dc9c946619ae81195bd5e347d6b653a133965
   - node: 01a298c6-b80d-72be-b5a4-7a4e8bc17539
     reviewed: 4ec142ead073b48f2c42cceb112a2f5315861e4e6acce56f5a36129164f8ed99
     tests:
@@ -36441,6 +36441,156 @@ links:
       - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/following/merges.rs"
         name: "where_no_worktree_on_the_main_s_branch_holds_its_yard_log_a_sibling_reads_so_and_no_merge"
         body: cc7626ad86b36b376484457b297a1725c98e1e70e27dffaa2b310a0a524afe2a
+  - node: 01a298c6-b80d-72be-b5a4-7a59596f44ed
+    reviewed: 78dfaab42536a2f3a760e2a14ed448d1d8371959bd01e8f33b9862352390ad25
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/following/questions.rs"
+        name: "options_the_agent_writes_for_a_base_move_question_are_refused"
+        body: db632001d4de612ccb7d74cf9aeaa879846d57178f99380449e7b921cab7e3f7
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/following/questions.rs"
+        name: "a_question_on_a_move_the_branch_lacks_holds_going_on_rebasing_and_going_back_after_a_rebase"
+        body: c10a2a9d57be2fec244a4ba8ef6e0d88785c112a5461ebc632a5e4a719f339ed
+  - node: 01a298d5-86f0-75c5-89ca-82bc2fc74e73
+    reviewed: 71ff78558c34dd85fff7d24821857d4c4834afc367ffde65f99a256e69717e7b
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/following/questions.rs"
+        name: "a_sub_assembly_is_offered_no_station_before_build"
+        body: 4cbff8d45b5156f433e39ac8f42583327063324dce772b7ff5c85f34967c3446
+  - node: 01a298d5-86f0-75c5-89ca-82be758533ae
+    reviewed: 78dfaab42536a2f3a760e2a14ed448d1d8371959bd01e8f33b9862352390ad25
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/following/questions.rs"
+        name: "options_the_agent_writes_for_a_base_move_question_are_refused"
+        body: db632001d4de612ccb7d74cf9aeaa879846d57178f99380449e7b921cab7e3f7
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/following/questions.rs"
+        name: "a_question_on_a_move_the_branch_holds_holds_going_on_and_going_back"
+        body: 066471e47ad880b4891bb9cb908545a70cb0d0c417cd97c284d1dd283ca03bc6
+  - node: 01a298d5-86f0-75c5-89ca-82bfbace4b98
+    reviewed: a6c3c2e2e074322f8c951cf1e91ee7b171dff7d3722180c00431f7a6a7960214
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/following/questions.rs"
+        name: "a_sub_assembly_is_offered_no_station_before_build"
+        body: 4cbff8d45b5156f433e39ac8f42583327063324dce772b7ff5c85f34967c3446
+  - node: 01a298c6-b80d-72be-b5a4-7a5bf43e3b9d
+    reviewed: 702e815a0faa90bffcbda3ff2265e23016c5f01d1e985f929a6c17442e62edb2
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/following/answers.rs"
+        name: "a_base_move_question_answered_to_go_on_or_to_rebase_keeps_the_assembly_at_its_station"
+        body: 1e82dc5e3e3ce51ab2f8e5305eae609ebd0e52d4f1d5377f199248637eead8e1
+  - node: 01a298c6-b80d-72be-b5a4-7a5cf40ab0ec
+    reviewed: 5995ab3eb3eb35fd22649c80c243e206fc86c93d89288fba4c1787c7bbffd516
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/following/answers.rs"
+        name: "a_base_move_question_answered_with_a_station_sends_the_assembly_back_naming_the_move"
+        body: 7f9af63dd26e17ce325f20bf5eee6829cac15ea21f5be5ee9a04a4e7d8426357
+  - node: 01a298c6-b80d-72be-b5a4-7a5acd660503
+    reviewed: 9448a18c0160872f0448dd10e460934a0c198a21d17e128daa27fd2691659e0d
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/following/questions.rs"
+        name: "a_read_gives_with_a_base_move_question_what_its_move_touched_when_it_was_sent"
+        body: 5c3cac4b617ea23bf53dd327d095b93dbe62041f5127d1176e21d583ca7b25c8
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/following/rebase.rs"
+        name: "an_answer_naming_a_commit_at_or_after_the_new_merge_base_settles_the_rebase"
+        body: 5bf14eae8acd6e77492a38e09e2ded79bd614db0915f8271c79a4fe4ad0f4e89
+  - node: 01a298c6-b80d-72be-b5a4-7a5d19275ba8
+    reviewed: 95dab0dbfac115a9f7e0acfa39011bc8e5b1b2c685cebbeb58b3a6cfeb92b188
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/following/questions.rs"
+        name: "a_question_naming_a_commit_the_base_does_not_hold_is_refused_naming_it"
+        body: 278b1331f077b89e0c4451ed28a28ae4bffc6854611aac625af8ca1273c03829
+  - node: 01a298c6-b80d-72be-b5a4-7a5f90fa7fd2
+    reviewed: 674899f123d0819db7754b9e0c5b94be6689b1dd3de041b27448f05b8b589420
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/following/holds.rs"
+        name: "a_move_that_touches_nothing_of_the_assembly_holds_back_nothing"
+        body: c2319ff6c0b822822b63aa327cb2fcc0823a1df1faccc704c59abcf6226becf0
+  - node: 01a298c6-b80d-72be-b5a4-7a60dcdeaeb8
+    reviewed: 3cf841ffd54abb268e082d28c3e22c6aae11e148976f19b61005d35572db884d
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/following/holds.rs"
+        name: "a_move_the_person_answered_holds_back_nothing_whatever_they_chose"
+        body: c7a245ad63c4180c8988b4a16e7c6cc793af0a1bbbdd805aaa3f8ffab889810b
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/following/holds.rs"
+        name: "a_withdrawal_after_the_person_s_approval_passes_no_gate_while_a_touching_move_waits"
+        body: 6cebc12cca968c9a233a23b70e5ba78b0d77d5844f8a180b266fabfcfd6e1cc1
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/following/holds.rs"
+        name: "the_person_s_approval_passes_no_gate_while_a_touching_move_waits_and_does_once_they_answer"
+        body: c278b926bec13647f3687057500ee1939db027cd6e3fc8fb00b7f62ba16d3e59
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/following/holds.rs"
+        name: "a_pull_request_is_not_recorded_as_open_while_a_touching_move_waits"
+        body: 1288f80f9777a0728f31aa68cf36e4a6d6a4e34c814ee80341cefeb28d50fe2b
+  - node: 01a298d5-86f0-75c5-89ca-82c3353d8788
+    reviewed: 2518ee9f3a081bd7cc6875cdd28dda9d83575360bbeb086a2a31cf1f76b8b157
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/following/holds.rs"
+        name: "a_sub_assembly_s_spec_change_view_passes_no_gate_while_a_touching_move_waits"
+        body: cfa5163515fd0961a097f9afdf82959e1eba3ac5109a703cea6ac0da573a1698
+  - node: 01a298c6-b80d-72be-b5a4-7a615884a8c8
+    reviewed: 95dab0dbfac115a9f7e0acfa39011bc8e5b1b2c685cebbeb58b3a6cfeb92b188
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/following/holds.rs"
+        name: "a_move_that_touches_an_assembly_at_qa_holds_its_ship_request_naming_the_move"
+        body: 4c063f14d92922a98ce9f5b2d3b172560a73095f628c304db66946d0d002a369
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/following/holds.rs"
+        name: "a_block_that_serves_a_gate_is_not_sent_at_specify_while_a_touching_move_waits"
+        body: 13b5b17ecf7f204e8456c797268975f15e3f33e20f9de489805a47aff65d0aca
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/following/holds.rs"
+        name: "a_pull_request_is_not_recorded_as_open_while_a_touching_move_waits"
+        body: 1288f80f9777a0728f31aa68cf36e4a6d6a4e34c814ee80341cefeb28d50fe2b
+  - node: 01a298c6-b80d-72be-b5a4-7a6393fd6000
+    reviewed: eb36bcd636b78d103d57903beffee0fc43416de8911b006d398227aee8e55187
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/following/rebase.rs"
+        name: "a_rebase_is_seen_as_a_change_of_the_merge_base_the_assembly_keeps"
+        body: 20a1b0841c8fdbac64d6f188a4d7d02f16008f574ec14853d6e8e236fb0c6c8b
+  - node: 01a298c6-b80d-72be-b5a4-7a6439f1a741
+    reviewed: d0e384842a52df68f4cc7fbc4f5730963ee3d4df60870ed4e19ab78d96040288
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/following/rebase.rs"
+        name: "what_a_rebase_brought_is_the_commits_between_the_two_merge_bases"
+        body: f417967eef568d534463c4d8a743f3376db5b8b20425463e88eca63d86dc22e9
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/following/rebase.rs"
+        name: "a_rebase_that_changed_a_node_the_assembly_holds_to_holds_its_tasks_naming_the_node"
+        body: 4b43ee2f79f5fde930078ec83b0ba28a4b66d2c77196cc57bcf6761e1647908e
+  - node: 01a298c6-b80d-72be-b5a4-7a652db5a545
+    reviewed: 75dc31903e8b5709d33f875ffc3fe81d12cdb73bd1e6865f534a35a5d07d3fe0
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/following/rebase.rs"
+        name: "a_rebase_that_brought_no_change_to_a_node_the_assembly_holds_to_holds_back_nothing"
+        body: c5461d4313e0ed254d0aebfd3aac481475d50acc2dc3455dd3c31a2f8631b2a3
+  - node: 01a298d5-86f0-75c5-89ca-82c4b7df835b
+    reviewed: d625998b5812d4be3848668530be5b9d4e508acfd2b0dbe01be2e5fc08d952e5
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/following/rebase.rs"
+        name: "a_node_a_rebase_brought_as_the_main_s_approved_spec_diff_has_it_holds_back_nothing"
+        body: 9c1bbf927bf3ef96815b93600c1ed5e039f391d6a5cf7d5e0270ab3239003358
+  - node: 01a298c6-b80d-72be-b5a4-7a66ace879c1
+    reviewed: 02bdebac3c03edefdd4cca1f0c784f4fb4312bf828dd8ac3e9395b28561d88d8
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/following/rebase.rs"
+        name: "an_answer_naming_a_commit_at_or_after_the_new_merge_base_settles_the_rebase"
+        body: 5bf14eae8acd6e77492a38e09e2ded79bd614db0915f8271c79a4fe4ad0f4e89
+  - node: 01a298c6-b80d-72be-b5a4-7a676e605af7
+    reviewed: 95dab0dbfac115a9f7e0acfa39011bc8e5b1b2c685cebbeb58b3a6cfeb92b188
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/following/rebase.rs"
+        name: "a_rebase_that_changed_a_node_the_assembly_holds_to_holds_its_tasks_naming_the_node"
+        body: 4b43ee2f79f5fde930078ec83b0ba28a4b66d2c77196cc57bcf6761e1647908e
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/following/rebase.rs"
+        name: "a_rebase_that_changed_a_node_the_assembly_holds_to_holds_a_block_that_serves_a_gate"
+        body: cc18483135b7a116100664dce37d703a1feb8ac07bfbfc396e753e93667780d4
+  - node: 01a298d5-86f0-75c5-89ca-82c6f7218683
+    reviewed: 1d83b0e9574e8e1eeef59b4b09fdb6e7dab2eed0116111db46710ee9e22400c7
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/following/rebase.rs"
+        name: "a_check_whose_last_run_came_before_a_rebase_reads_as_not_run_and_one_run_after_counts"
+        body: ef60bb90cf104dc4340ba4a8468338b9b8dc43f6cd9c76f9a42eab6ca89b8196
+  - node: 01a298d5-86f0-75c5-89ca-82c7922740fb
+    reviewed: 90e44be398d25e6fb9e02748e20878c8f19afc30f42b8d336fddc76f56e86b0a
+    tests:
+      - file: "crates/loft-cli/tests/yard/assembly/specify/sub_assembly/following/rebase.rs"
+        name: "a_check_whose_last_run_came_before_a_rebase_reads_as_not_run_and_one_run_after_counts"
+        body: ef60bb90cf104dc4340ba4a8468338b9b8dc43f6cd9c76f9a42eab6ca89b8196
   - node: 01a298c6-b80d-72be-b5a4-7a6a4b86a587
     reviewed: 6544f36ac1dfed6b75a1e38b19d4bb97b299a029843a9a176e93353777902749
     tests:

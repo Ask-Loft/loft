@@ -2,10 +2,11 @@
 //! goes, what a decision may name, and which blocks may change at all. Each other subject has its
 //! own module: the fields of an Assembly, what its blocks are refused without, what its intent
 //! and its spec diff's answer hold, what its line lets move, who may work a task, what a main
-//! Assembly's split asks of its tasks, and what Yard Log may be left as.
+//! Assembly's split asks of its tasks, what its base holds back, and what Yard Log may be left as.
 
 mod answer;
 mod assignment;
+mod base_move;
 mod gated;
 mod intent;
 mod required;
@@ -26,8 +27,8 @@ pub(super) use gated::place;
 pub(super) use stations::words;
 
 /// The faults of a batch in what it leaves Yard Log as, once it brings it from `before` to
-/// `next`: what Yard Log may be left as, and what a main Assembly's split asks of the tasks it
-/// writes.
+/// `next`: what Yard Log may be left as, what a main Assembly's split asks of the tasks it
+/// writes, and what the Assembly's base holds back.
 pub(super) fn left(
     (before, next): (&YardLog, &YardLog),
     inputs: &[Input],
@@ -36,6 +37,7 @@ pub(super) fn left(
 ) -> Vec<Fault> {
     let mut faults = resulting::left((before, next), inputs, context, facts);
     faults.extend(sub_assemblies::tasks(before, next, inputs));
+    faults.extend(base_move::held((before, next), inputs, context, facts));
     faults
 }
 
@@ -67,6 +69,7 @@ fn faults(log: &YardLog, inputs: &[Input], input: &Input, facts: &Facts) -> Vec<
     .chain(required::faults(log, inputs, input, facts))
     .chain(gated::faults(log, inputs, input))
     .chain(approved(log, input))
+    .chain(base_move::asked(log, input, facts))
     .collect()
 }
 

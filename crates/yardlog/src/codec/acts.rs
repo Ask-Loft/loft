@@ -43,6 +43,13 @@ pub(super) fn optional(fields: &mut Vec<Field>, name: &'static str, value: Optio
     }
 }
 
+/// The flag `name`, where it is set.
+pub(super) fn flag(fields: &mut Vec<Field>, name: &'static str, value: bool) {
+    if value {
+        fields.push((name, Out::Plain("true".to_owned())));
+    }
+}
+
 /// The fields of an Act, then the arrival mark, as a record lists them.
 pub(super) fn write_act(act: &Act, arrived: Option<Arrival>) -> Vec<Field> {
     let mut fields = vec![

@@ -6,6 +6,7 @@
 use std::path::Path;
 
 use serde_json::{Value, json};
+use yardlog::assembly::base_move::{BaseFacts, move_waits};
 use yardlog::assembly::parts;
 use yardlog::input::{Fault, Input, Request, SummaryInput, Taker, read_batch, split_summaries};
 use yardlog::log::Parent;
@@ -19,6 +20,7 @@ use crate::yard::args::{ParentArg, WriteArgs};
 use crate::yard::branch::{Branch, Unapplied, log_of, revision_of};
 use crate::yard::caller::Caller;
 use crate::yard::commands::assembly::part::Checked;
+use crate::yard::commands::read::base_facts::{self, Learn};
 use crate::yard::failure::{self, Failure};
 use crate::yard::page::render;
 use crate::yard::page::views::Views;
@@ -55,6 +57,9 @@ struct Applied {
     upgraded_from: Option<Format>,
     moves: Vec<&'static str>,
     at: Time,
+    /// Why a sub-assembly's view that holds its part passed no gate: the move of the base that
+    /// waits on the person (the Feature "Follow the base").
+    part_held: Option<String>,
 }
 
 fn attempt(dir: &Path, args: WriteArgs, pending: Pending) -> Result<Value, Failure> {
@@ -109,6 +114,7 @@ fn attempt(dir: &Path, args: WriteArgs, pending: Pending) -> Result<Value, Failu
             state_root: learned.state_root.clone(),
             mirrored: args.mirror,
             part: learned.part.as_ref().and_then(|part| part.held.clone()),
+            base: learned.base.clone(),
             ..branch
                 .facts(current.as_ref(), learned.model.clone())
                 .map_err(Unapplied::Failed)?
@@ -123,26 +129,26 @@ fn attempt(dir: &Path, args: WriteArgs, pending: Pending) -> Result<Value, Failu
         )
     })?;
     match applied {
-        Ok(applied) => {
-            let mut written = finished(&branch, (&agent, at), &judged, &applied);
-            if let Some(part) = learned.part {
-                written["part"] = part.said;
-            }
-            Ok(written)
-        }
+        Ok(applied) => Ok(finished(
+            &branch,
+            (&agent, at),
+            &judged,
+            (&applied, learned.part),
+        )),
         Err(refusal) => Err(refusal_of(&branch, &branch.store.read()?, &refusal)),
     }
 }
 
 /// What a write learns from the specification and git before Yard Log's lock is taken, so that no
 /// other command waits on it: the report of each `loft` block, a sub-assembly's `spec-change` view
-/// compared with its part, the tree's state root where the write needs it, and the model of an
-/// agent that decides alone.
+/// compared with its part, the tree's state root where the write needs it, the model of an agent
+/// that decides alone, and what the Assembly's base holds back.
 struct Learned {
     reports: Reports,
     part: Option<Checked>,
     state_root: Option<String>,
     model: Option<String>,
+    base: BaseFacts,
 }
 
 /// What a write of `inputs` by `agent`, sent where `send` says, learns before Yard Log's lock is
@@ -160,21 +166,25 @@ fn learned(
     // A view that holds a sub-assembly's part passes its gate at the tree's state root only.
     let state_root = spec_root(held, inputs, send, views.tree)
         .or_else(|| holds.then(|| state_root_at(views.tree)).flatten());
+    let base = base_facts::learned(branch, held, &Learn::of_batch(inputs, send, holds));
     Learned {
         reports,
         part,
         state_root,
         model: model(inputs, agent),
+        base,
     }
 }
 
 /// The result of an applied write, once the write is kept as its writer's at `at` and the events
-/// of its guards and of its writer's mode are posted, with the guards' warnings.
+/// of its guards and of its writer's mode are posted, with the guards' warnings and a
+/// sub-assembly's view compared with its part, `part`, saying where a move of the base held its
+/// gate all the same.
 fn finished(
     branch: &Branch,
     (agent, at): (&Agent, Time),
     judged: &[Judged],
-    applied: &Applied,
+    (applied, part): (&Applied, Option<Checked>),
 ) -> Value {
     wrote(agent, branch.tree(), at);
     guard::post(judged, agent, branch.tree(), at);
@@ -183,6 +193,13 @@ fn finished(
     let warnings = guard::warnings(judged);
     if !warnings.is_empty() {
         written["warnings"] = json!(warnings);
+    }
+    if let Some(part) = part {
+        written["part"] = part.said;
+        if let Some(waits) = &applied.part_held {
+            written["part"]["held"] =
+                json!(format!("the gate spec approved stays unpassed: {waits}"));
+        }
     }
     written
 }
@@ -314,6 +331,7 @@ fn apply(
         .into_iter()
         .filter_map(|(moves, kind)| moves.then_some(kind))
         .collect();
+    let part_held = (facts.part.as_ref()).and_then(|_| move_waits(&log, &facts.base));
     Ok((
         log,
         Applied {
@@ -321,6 +339,7 @@ fn apply(
             upgraded_from,
             moves,
             at: context.at,
+            part_held,
         },
     ))
 }

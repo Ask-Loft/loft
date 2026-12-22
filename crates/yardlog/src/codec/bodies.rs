@@ -2,22 +2,16 @@
 
 use loft_common::yaml::Out;
 
-use super::acts::{Field, keys, optional, text, texts, token};
+use super::acts::{Field, flag, keys, optional, text, texts, token};
 use super::reader::{Fields, Read, at};
 use crate::record::answer::Answer;
 use crate::record::body::{
-    Approval, Body, Choice, Decision, Issue, Kind, Loft, Note, Plan, Question, Reason, Recorded,
-    Stage, Status, SubAssembly, SubAssemblyLog, TakenBy, Task, TaskState, TaskType, Tone, View,
+    Approval, Body, Decision, Kind, Loft, Note, Plan, Reason, Recorded, Stage, Status, SubAssembly,
+    SubAssemblyLog, TakenBy, Task, TaskState, TaskType, Tone, View,
 };
 use crate::record::datum::Datum;
-use crate::record::keys::{BlockKey, RunKey, YardLogKey};
+use crate::record::keys::{BlockKey, YardLogKey};
 use crate::record::line::{GateId, StationId};
-
-fn flag(fields: &mut Vec<Field>, name: &'static str, value: bool) {
-    if value {
-        fields.push((name, Out::Plain("true".to_owned())));
-    }
-}
 
 pub(super) fn write_body(body: &Body) -> Vec<Field> {
     let mut fields = Vec::new();
@@ -39,7 +33,7 @@ pub(super) fn write_body(body: &Body) -> Vec<Field> {
             }
             flag(&mut fields, "folded", note.folded);
         }
-        Body::Question(question) => write_question(&mut fields, question),
+        Body::Question(question) => super::question::write(&mut fields, question),
         Body::Approval(approval) => {
             fields.push(("title", text(&approval.title)));
             // Where the answer stands for the words, the file holds none.
@@ -99,40 +93,6 @@ pub(super) fn write_body(body: &Body) -> Vec<Field> {
         Body::Loft(loft) => write_loft(&mut fields, loft),
     }
     fields
-}
-
-fn write_question(fields: &mut Vec<Field>, question: &Question) {
-    fields.push(("prompt", text(&question.prompt)));
-    fields.push(("header", text(&question.header)));
-    optional(fields, "context", question.context.as_ref());
-    let options = question
-        .options
-        .iter()
-        .map(|choice| {
-            let mut option = vec![("label", text(&choice.label))];
-            optional(&mut option, "detail", choice.detail.as_ref());
-            flag(&mut option, "recommended", choice.recommended);
-            Out::Mapping(option)
-        })
-        .collect();
-    fields.push(("options", Out::Sequence(options)));
-    flag(fields, "multiple", question.multiple);
-    flag(fields, "ownWords", question.own_words);
-    texts(fields, "roles", &question.roles);
-    if let Some(issue) = &question.issue {
-        let on = match issue {
-            Issue::Run(run) => vec![("run", token(run))],
-            Issue::Finding { view, rule, node } => {
-                let mut on = vec![("view", token(view)), ("rule", token(rule))];
-                if let Some(node) = node {
-                    on.push(("node", token(node)));
-                }
-                on
-            }
-            Issue::Review(words) => vec![("review", text(words))],
-        };
-        fields.push(("issue", Out::Mapping(on)));
-    }
 }
 
 /// The sub-assembly that works a task: its number, and, once it has started, its Yard Log's key
@@ -250,23 +210,6 @@ fn read_approval(fields: &mut Fields<'_>) -> Read<Approval> {
     })
 }
 
-fn read_issue(node: &loft_common::yaml::Node) -> Read<Issue> {
-    let mut fields = Fields::of(node)?;
-    let issue = if let Some(run) = fields.get("run") {
-        Issue::Run(RunKey::new(super::reader::key(run)?))
-    } else if let Some(view) = fields.get("view") {
-        Issue::Finding {
-            view: BlockKey::new(super::reader::key(view)?),
-            rule: fields.text("rule")?,
-            node: fields.get("node").map(super::reader::key).transpose()?,
-        }
-    } else {
-        Issue::Review(fields.text("review")?)
-    };
-    fields.finish()?;
-    Ok(issue)
-}
-
 fn write_loft(fields: &mut Vec<Field>, loft: &Loft) {
     fields.push(("view", token(&loft.view.as_str())));
     optional(fields, "note", loft.note.as_ref());
@@ -315,7 +258,7 @@ pub(super) fn read_body(kind: Kind, fields: &mut Fields<'_>) -> Read<Body> {
             tone: fields.optional_word("tone", Tone::parse)?,
             folded: fields.flag("folded")?,
         }),
-        Kind::Question => Body::Question(read_question(fields)?),
+        Kind::Question => Body::Question(super::question::read(fields)?),
         Kind::Approval => Body::Approval(read_approval(fields)?),
         Kind::Decision => Body::Decision(Decision {
             title: fields.text("title")?,
@@ -371,32 +314,6 @@ pub(super) fn read_body(kind: Kind, fields: &mut Fields<'_>) -> Read<Body> {
             gate: read_gate(fields)?,
         }),
         Kind::Loft => Body::Loft(Box::new(read_loft(fields)?)),
-    })
-}
-
-fn read_question(fields: &mut Fields<'_>) -> Read<Question> {
-    let prompt = fields.text("prompt")?;
-    let header = fields.text("header")?;
-    let context = fields.optional_text("context")?;
-    let mut options = Vec::new();
-    for node in fields.list("options")? {
-        let mut option = Fields::of(node)?;
-        options.push(Choice {
-            label: option.text("label")?,
-            detail: option.optional_text("detail")?,
-            recommended: option.flag("recommended")?,
-        });
-        option.finish()?;
-    }
-    Ok(Question {
-        prompt,
-        header,
-        context,
-        options,
-        multiple: fields.flag("multiple")?,
-        own_words: fields.flag("ownWords")?,
-        roles: fields.texts("roles")?,
-        issue: fields.get("issue").map(read_issue).transpose()?,
     })
 }
 

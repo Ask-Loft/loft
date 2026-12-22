@@ -1,19 +1,27 @@
 //! A split feature following its base (the Feature "Follow the base"), with git as the simulator
 //! scripts it: a read of an Assembly gives where its branch stands against its base as git last
-//! fetched it, and what the move touches; and a read of a main, or of a sub-assembly of it at
-//! work, gives each recorded merge of a sub-assembly of that main that moved the base.
+//! fetched it, and what the move touches; a read of a main, or of a sub-assembly of it at work,
+//! gives each recorded merge of a sub-assembly of that main that moved the base; the person is
+//! asked of a move with a base-move question, whose answer may send the Assembly back; and a move
+//! or a rebase that waits on their answer holds the Assembly's gates and tasks.
 
+mod answers;
 mod behind;
+mod holds;
 mod merges;
+mod questions;
+mod rebase;
 mod touched;
 
-use serde_json::Value;
+use serde_json::{Value, json};
 use software_plant::GitScenario;
 use software_plant::git::{Changed, Made};
 
 use super::{holding, pinned_at};
 use crate::common::Scratch;
-use crate::common::yard::Yard;
+use crate::common::snapshot::snapshot;
+use crate::common::yard::{Yard, block, document};
+use crate::yard::assembly::{CHECK, planned, work};
 
 /// Where the branch left `origin/develop`, as git last fetched it.
 pub const MERGE_BASE: &str = "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1";
@@ -103,4 +111,94 @@ pub fn entry<'a>(behind: &'a Value, list: &str, (field, value): (&str, &str)) ->
     (behind[list].as_array().into_iter().flatten())
         .find(|entry| entry[field] == value)
         .unwrap_or_else(|| panic!("no {list} entry with {field} {value}: {behind}"))
+}
+
+/// The file of the criterion [`ABSENT`], from the top of the worktree.
+pub const ABSENT_PATH: &str = "spec/products/reading-list/shelf/remove-a-book.yaml";
+
+/// The name of the criterion [`ABSENT`] as [`absent_changed`] leaves it.
+pub const ABSENT_NAME: &str =
+    "Removing an absent book reports the book as absent and changes nothing at all.";
+
+/// Changes the criterion [`ABSENT`], beneath the Reading List, which an Assembly's answer names.
+pub fn absent_changed(scratch: &Scratch) {
+    scratch.edit(ABSENT_FILE, "changes nothing.", "changes nothing at all.");
+}
+
+/// An Assembly with no split at QA, in a tree that holds the Reading List, whose answer names the
+/// Reading List, its stage `qa` active for session `s1` and declaring [`CHECK`].
+pub fn at_qa() -> Yard {
+    let yard = planned(Yard::with_spec());
+    let qa = json!([{"id": "build", "kind": "stage", "title": "build", "status": "done"},
+                     {"id": "qa", "kind": "stage", "title": "qa", "status": "active",
+                      "checks": [CHECK]},
+                     work("done")]);
+    let written = yard.write("s1", &qa.to_string(), &[]);
+    assert_eq!(written["outcome"], "written", "{written}");
+    yard
+}
+
+/// `git`, in which `origin/develop` holds since the merge base [`TIP`], which changes `files`, with
+/// `spec/` at it as `tip` leaves the Reading List; the base holds [`TIP`], and the branch holds it
+/// where `held` says.
+pub fn moved_by(
+    git: GitScenario,
+    files: &[&str],
+    tip: impl Fn(&Scratch),
+    held: bool,
+) -> GitScenario {
+    let (based, tipped) = (Scratch::with_reading_list(), Scratch::with_reading_list());
+    tip(&tipped);
+    moved_base(git, &[made(TIP, "Lend books", files)], (&based, &tipped))
+        .ancestry(TIP, FETCHED, true)
+        .ancestry(TIP, "HEAD", held)
+        .ancestry(TIP, TIP, true)
+}
+
+/// [`moved_by`] with a move that changes `src/shelf.rs`, which the branch changes too, and the
+/// criterion [`ABSENT`]: it touches the Assembly by both.
+pub fn touching(git: GitScenario, held: bool) -> GitScenario {
+    moved_by(git, &["src/shelf.rs", ABSENT_PATH], absent_changed, held)
+}
+
+/// The base-move question `id` of the stage `stage` that names `commit`.
+pub fn asking(id: &str, stage: &str, commit: &str) -> Value {
+    json!([{"id": id, "kind": "question", "stage": stage, "header": "Base",
+            "prompt": "The base moved: how does the Assembly go on?", "baseMove": commit}])
+}
+
+/// The labels of the options of the question `id`, as `read` gives it.
+pub fn labels(read: &Value, id: &str) -> Vec<String> {
+    let options = block(read, id)["version"]["body"]["options"].clone();
+    (options.as_array().into_iter().flatten())
+        .map(|option| option["label"].as_str().unwrap().to_owned())
+        .collect()
+}
+
+/// The person answers the question `id` of `yard` with `label` in the terminal.
+pub fn answered_with(yard: &Yard, id: &str, label: &str) {
+    let answers = json!([{"block": id, "labels": [label]}]).to_string();
+    let answered = yard.answer("s1", &answers);
+    assert_eq!(answered["outcome"], "answered", "{answered}");
+}
+
+/// The messages that refuse `loft yard <args>` in `yard`, with `input` where it is given and
+/// printing the document of `command`, no file of the tree changing.
+pub fn refused(yard: &Yard, (command, args): (&str, &[&str]), input: Option<&str>) -> Vec<String> {
+    let before = snapshot(&yard.scratch.0);
+    let output = match input {
+        Some(input) => yard.run_with(args, input),
+        None => yard.run(args),
+    };
+    assert_eq!(output.status.code(), Some(1), "{args:?}");
+    assert!(snapshot(&yard.scratch.0) == before, "a file changed");
+    let refused = document(command, &output);
+    (refused["errors"].as_array().unwrap().iter())
+        .map(|error| error["message"].as_str().unwrap().to_owned())
+        .collect()
+}
+
+/// Whether one of `messages` holds each of `words`.
+pub fn says(messages: &[String], words: &[&str]) -> bool {
+    (messages.iter()).any(|message| words.iter().all(|word| message.contains(word)))
 }

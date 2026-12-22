@@ -694,6 +694,54 @@
                   "type": "string"
                 }
               }
+            },
+            "baseMove": {
+              "description": "The move of an Assembly's base a base-move question asks about: the commit of the base it names, whether the branch held it when the question was sent, and the files and the spec nodes of the Assembly the move touched then",
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "commit",
+                "held",
+                "files",
+                "nodes"
+              ],
+              "properties": {
+                "commit": {
+                  "type": "string"
+                },
+                "held": {
+                  "type": "boolean"
+                },
+                "files": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "nodes": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "key",
+                      "kind",
+                      "name"
+                    ],
+                    "properties": {
+                      "key": {
+                        "type": "string"
+                      },
+                      "kind": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
             }
           }
         },

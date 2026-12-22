@@ -18,6 +18,7 @@ use crate::finish::Finished;
 use crate::yard::args::CloseArgs;
 use crate::yard::branch::{self, Branch, Unapplied};
 use crate::yard::caller::Caller;
+use crate::yard::commands::read::base_facts::Learn;
 use crate::yard::failure::{self, Failure};
 use crate::yard::working_tree::{Follows, target, wrote};
 
@@ -33,9 +34,9 @@ pub fn run(root: &Path, args: CloseArgs) -> Finished {
         // it toward the agent's own branch.
         None => change::apply(
             root,
-            args.writer,
-            args.beyond,
+            (args.writer, args.beyond),
             Follows::Directory,
+            &Learn::default(),
             |log, agent, at, _| yardlog::write::respond::close(log, agent, at),
         )
         .map(|fields| (OUTCOME, fields)),

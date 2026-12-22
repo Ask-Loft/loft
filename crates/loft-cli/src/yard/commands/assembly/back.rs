@@ -18,7 +18,6 @@ use crate::out::format::Output;
 use crate::yard::args::{Beyond, Writer};
 use crate::yard::branch::{self, Branch, Unapplied};
 use crate::yard::caller::Caller;
-use crate::yard::commands::answer::person;
 use crate::yard::commands::main_returns::Reaching;
 use crate::yard::commands::read::page_line;
 use crate::yard::failure::{self, Failure};
@@ -83,7 +82,7 @@ pub fn record(
     reason: Option<String>,
     (channel, recorder): (Channel, Option<Agent>),
 ) -> Result<Value, Failure> {
-    let (name, email) = person(branch)?;
+    let (name, email) = branch.person()?;
     let at = crate::yard::now()?;
     let settler = Actor::Person {
         name: name.clone(),

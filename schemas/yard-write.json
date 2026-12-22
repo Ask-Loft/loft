@@ -168,6 +168,10 @@
         "holds": {
           "type": "boolean"
         },
+        "held": {
+          "description": "Where the view holds the part and the gate spec approved stays unpassed all the same: the move of the base that waits on the person, and that the person is asked with a base-move question",
+          "type": "string"
+        },
         "differs": {
           "description": "Each node and decision that differs, those of the part first",
           "type": "array",
@@ -610,6 +614,54 @@
                 },
                 "review": {
                   "type": "string"
+                }
+              }
+            },
+            "baseMove": {
+              "description": "The move of an Assembly's base a base-move question asks about: the commit of the base it names, whether the branch held it when the question was sent, and the files and the spec nodes of the Assembly the move touched then",
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "commit",
+                "held",
+                "files",
+                "nodes"
+              ],
+              "properties": {
+                "commit": {
+                  "type": "string"
+                },
+                "held": {
+                  "type": "boolean"
+                },
+                "files": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "nodes": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "key",
+                      "kind",
+                      "name"
+                    ],
+                    "properties": {
+                      "key": {
+                        "type": "string"
+                      },
+                      "kind": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      }
+                    }
+                  }
                 }
               }
             }

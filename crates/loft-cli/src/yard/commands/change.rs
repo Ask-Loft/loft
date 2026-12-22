@@ -12,16 +12,18 @@ use yardlog::{Agent, Time, YardLog};
 use crate::yard::args::{Beyond, Writer};
 use crate::yard::branch::{self, Branch, Unapplied};
 use crate::yard::caller::Caller;
+use crate::yard::commands::read::base_facts::{self, Learn};
 use crate::yard::failure::{self, Failure};
 use crate::yard::working_tree::{Follows, target, wrote};
 
 /// Applies `change` to the branch's Yard Log for the calling agent at the time the clock gives,
-/// with what git knows for an Assembly, and gives the result's fields at the revision it returns.
+/// with what git knows for an Assembly, and what `learn` asks of its base, learned before Yard
+/// Log's lock is taken, and gives the result's fields at the revision it returns.
 pub fn apply(
     dir: &Path,
-    writer: Writer,
-    beyond: Beyond,
+    (writer, beyond): (Writer, Beyond),
     follows: Follows,
+    learn: &Learn,
     change: impl FnOnce(&mut YardLog, Agent, Time, &Facts) -> Result<u64, Refused>,
 ) -> Result<Value, Failure> {
     let named = writer.tree.clone();
@@ -34,9 +36,13 @@ pub fn apply(
     let held = branch.open(at, || Ok(yardlog::Actor::Agent(settler)))?;
     let held = crate::yard::session::carry_on::carry_on(&branch, held, &agent, at)?;
     branch.refuse_if_merged(&held)?;
+    let base = base_facts::learned(&branch, &held, learn);
     let applied = branch.update(|current| {
         let mut log = current.ok_or(Unapplied::Refused(branch::absent()))?;
-        let facts = branch.facts(Some(&log), None).map_err(Unapplied::Failed)?;
+        let facts = Facts {
+            base: base.clone(),
+            ..branch.facts(Some(&log), None).map_err(Unapplied::Failed)?
+        };
         let revision = change(&mut log, agent, at, &facts)
             .map_err(|refused| Unapplied::Refused(refusal(&refused)))?;
         Ok((log, revision))

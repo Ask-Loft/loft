@@ -6,13 +6,12 @@
 //! is given until the branch's merge base with its base, as git last fetched it, holds its commit,
 //! whether or not git has fetched the merge. Nothing is fetched.
 
-use std::collections::BTreeSet;
-
 use serde_json::{Value, json};
 use yardlog::YardLog;
 use yardlog::record::assembly::{Move, Moved};
 use yardlog_store::Held;
 
+use super::behind::Against;
 use crate::yard::branch::{Branch, log_of};
 use crate::yard::page::render_assembly::named_sub;
 
@@ -35,7 +34,7 @@ impl Following {
             return Self::default();
         };
         let at_work = assembly.dropped.is_none() && !assembly.merge_recorded();
-        let main = log.is_sub_assembly().then(|| branch.main_of(log));
+        let main = super::behind::main_of(branch, log);
         let (tree, base) = (branch.tree(), log.root.base.as_str());
         let fork = (position && at_work)
             .then(|| branch.git.behind(tree, base).ok().flatten())
@@ -64,13 +63,9 @@ impl Following {
             })),
             Some(_) => None,
         };
-        let split = match &main {
-            Some(found) => found.as_ref().ok(),
-            None => is_main(log).then_some(log),
-        };
         let behind = fork.map(|fork| {
-            let own_main = main.as_ref().and_then(|found| found.as_ref().ok());
-            super::behind::behind(branch, log, (split, own_main), &fork)
+            let against = Against::new(branch, log, main.as_ref());
+            super::behind::behind(&against, &fork)
         });
         Self {
             behind,
@@ -95,12 +90,6 @@ impl Following {
             assembly["baseMoved"] = moved;
         }
     }
-}
-
-/// Whether the Assembly whose Yard Log is `log` is a main whose approved spec diff gives its
-/// sub-assemblies their parts.
-fn is_main(log: &YardLog) -> bool {
-    yardlog::assembly::parts::approved(log, &BTreeSet::new()).is_some()
 }
 
 /// The merges of the sub-assemblies of the main whose Yard Log is `main` but the one whose Yard

@@ -17,6 +17,7 @@ use crate::finish::Finished;
 use crate::yard::args::{Beyond, TaskArgs};
 use crate::yard::branch::{self, Branch, Unapplied};
 use crate::yard::caller::Caller;
+use crate::yard::commands::read::base_facts::{self, Learn};
 use crate::yard::failure::{self, Failure};
 use crate::yard::now;
 use crate::yard::working_tree::{self, Follows, wrote};
@@ -67,6 +68,13 @@ pub(in crate::yard) fn under_lock<T>(
     let held = branch.open(at, || Ok(Actor::Agent(settler)))?;
     let held = crate::yard::session::carry_on::carry_on(branch, held, agent, at)?;
     branch.refuse_if_merged(&held)?;
+    // A task is not made active while a rebase waits on the person (the Feature "Follow the
+    // base").
+    let learn = Learn {
+        rebase: true,
+        ..Learn::default()
+    };
+    let base = base_facts::learned(branch, &held, &learn);
     let applied = branch.update(|current| {
         let Some(mut log) = current else {
             return Err(Unapplied::Refused(Stop::Absent));
@@ -77,7 +85,10 @@ pub(in crate::yard) fn under_lock<T>(
             base: None,
             send: false,
         };
-        let facts = branch.facts(Some(&log), None).map_err(Unapplied::Failed)?;
+        let facts = Facts {
+            base: base.clone(),
+            ..branch.facts(Some(&log), None).map_err(Unapplied::Failed)?
+        };
         yardlog::write::upgrade_format(&mut log);
         match change(&mut log, &context, &facts) {
             Ok((true, value)) => Ok((log, value)),

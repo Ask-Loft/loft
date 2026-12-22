@@ -3,7 +3,7 @@
 //! its main agent each work their own. A change of one task is held to the rules of a batch.
 
 use serde_json::{Value, json};
-use yardlog::assembly::placement::place;
+use yardlog::assembly::standing::placement::place;
 use yardlog::record::body::{Body, Task, TaskState};
 use yardlog::write::Refusal;
 use yardlog::write::task_change::{TaskChange, TaskPatch, change_task};

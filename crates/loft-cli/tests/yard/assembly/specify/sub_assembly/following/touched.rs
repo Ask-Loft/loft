@@ -4,8 +4,6 @@
 //! sub-assembly; a move that changes neither touches nothing, and before the Assembly has a spec
 //! diff only the files count.
 
-use serde_json::json;
-
 use software_plant::GitScenario;
 use software_plant::git::Made;
 
@@ -102,7 +100,7 @@ fn a_node_the_move_brings_in_as_the_main_s_approved_spec_diff_has_it_touches_no_
     let (sub, git) = sub_moved(&yard, at_once, at_once);
     let (code, written) = write_in(&yard, &git, &sub, &viewed("view"), &[]);
     assert_eq!(code, Some(0), "{written}");
-    assert_eq!(written["part"], json!({"holds": true}));
+    assert_eq!(written["part"]["holds"], true, "{written}");
     let read = read(&yard, &git, &sub);
     let behind = behind_in(&read);
     // The sub-assembly's spec diff changes the criterion, as the main's approved one does.

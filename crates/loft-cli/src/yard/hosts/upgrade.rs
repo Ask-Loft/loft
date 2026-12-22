@@ -138,7 +138,7 @@ fn fate(branch: &Branch) -> Result<Fate, Failure> {
     if log.root.format >= Format::CURRENT {
         return Ok(Fate::Current { key });
     }
-    let (name, email) = crate::yard::commands::answer::person(branch)?;
+    let (name, email) = branch.person()?;
     let actor = Actor::Person { name, email };
     let at = crate::yard::now()?;
     let upgraded = branch.update(|current| {

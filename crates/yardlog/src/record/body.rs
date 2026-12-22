@@ -174,6 +174,34 @@ pub struct Question {
     pub roles: Vec<String>,
     /// What an issue of QA stands on.
     pub issue: Option<Issue>,
+    /// The move of the Assembly's base it asks the person about, whose options `loft` gives.
+    pub base_move: Option<BaseMove>,
+}
+
+/// The move of an Assembly's base that a question asks the person about (the Feature "Follow the
+/// base"): the commit of the base it names, the move's tip; whether the branch held that commit
+/// when the question was sent, as after a rebase; and what of the Assembly the move touched then.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BaseMove {
+    pub commit: String,
+    pub held: bool,
+    pub touched: Touched,
+}
+
+/// What of an Assembly a move of its base touches: the files, from the top of the worktree, and
+/// the spec nodes.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Touched {
+    pub files: Vec<String>,
+    pub nodes: Vec<TouchedNode>,
+}
+
+/// A spec node a move of the base touches: its key, its kind and its name.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TouchedNode {
+    pub key: Key,
+    pub kind: String,
+    pub name: String,
 }
 
 /// What an issue of QA stands on.

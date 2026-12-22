@@ -8,7 +8,7 @@
 use serde_json::{Map, Value, json};
 use yardlog::log::{Arrival, Block, Given, Response, Version};
 use yardlog::record::answer::Answer;
-use yardlog::record::body::{Body, Choice, Issue, Loft, Reason, Recorded, TakenBy};
+use yardlog::record::body::{BaseMove, Body, Choice, Issue, Loft, Reason, Recorded, TakenBy};
 use yardlog::{Act, Actor, BlockKey, YardLog, query};
 
 use super::render_spec_diff;
@@ -171,6 +171,11 @@ fn assembly_fields(body: &Body, fields: &mut Map<String, Value>) {
                 fields.insert("roles".to_owned(), json!(question.roles));
             }
             put(fields, "issue", question.issue.as_ref().map(issue));
+            put(
+                fields,
+                "baseMove",
+                question.base_move.as_ref().map(base_move),
+            );
         }
         Body::Decision(decision) => {
             put(fields, "takenBy", decision.taken_by.as_ref().map(taken_by));
@@ -213,6 +218,21 @@ pub fn issue(issue: &Issue) -> Value {
         }
         Issue::Review(words) => json!({ "review": words }),
     }
+}
+
+/// The move of the base a base-move question asks about (the Feature "Follow the base"): its
+/// commit, whether the branch held it, and the files and the spec nodes it touched when the
+/// question was sent.
+fn base_move(moved: &BaseMove) -> Value {
+    let nodes: Vec<Value> = (moved.touched.nodes.iter())
+        .map(|node| json!({ "key": node.key.to_string(), "kind": node.kind, "name": node.name }))
+        .collect();
+    json!({
+        "commit": moved.commit,
+        "held": moved.held,
+        "files": moved.touched.files,
+        "nodes": nodes,
+    })
 }
 
 fn taken_by(taken: &TakenBy) -> Value {

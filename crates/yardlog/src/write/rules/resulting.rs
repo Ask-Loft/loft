@@ -5,6 +5,7 @@
 //! for plan approved, and the passing checks, the proof and no open issue for ship approved.
 
 use crate::actor::act::Agent;
+use crate::assembly::base_move;
 use crate::assembly::gates::served;
 use crate::assembly::{Facts, qa};
 use crate::input::{Fault, Input, Request};
@@ -133,7 +134,7 @@ fn sent(next: &YardLog, input: &Input, gate: &GateId, facts: &Facts) -> Vec<Faul
         PLAN_APPROVED => (untasked(next, input).into_iter())
             .chain(super::sub_assemblies::unworked(next, input))
             .collect(),
-        SHIP_APPROVED => held_back(next, input),
+        SHIP_APPROVED => held_back(next, input, facts),
         _ => Vec::new(),
     }
 }
@@ -208,10 +209,10 @@ fn untasked(next: &YardLog, input: &Input) -> Option<Fault> {
 }
 
 /// A ship request sent while QA has not shown the work ready: it declares no check, a check it
-/// declares has no passing last run in its last cycle, an interrupted or running one counting as
-/// failed, that cycle holds no `trace` view, or an issue of it is open. Each names what holds it
-/// back.
-fn held_back(next: &YardLog, input: &Input) -> Vec<Fault> {
+/// declares has no passing last run in its last cycle since the latest rebase, an interrupted or
+/// running one counting as failed, that cycle holds no `trace` view, or an issue of it is open.
+/// Each names what holds it back.
+fn held_back(next: &YardLog, input: &Input, facts: &Facts) -> Vec<Fault> {
     let mut held: Vec<String> = Vec::new();
     if qa::declared(next).is_empty() {
         held.push(format!(
@@ -219,7 +220,8 @@ fn held_back(next: &YardLog, input: &Input) -> Vec<Fault> {
              pass, run it until it passes, then send the ship request"
         ));
     }
-    held.extend(qa::unpassed(next).into_iter().map(|check| {
+    let from = base_move::runs_from(next, &facts.base);
+    held.extend(qa::unpassed_from(next, from).into_iter().map(|check| {
         format!(
             "the check `{check}` declared at QA has no passing last run in this visit to it: run it \
              until it passes, in a `{QA}` stage whose `checks` list it, then send the ship \

@@ -20,7 +20,6 @@ use yardlog_store::home::Home;
 use crate::finish::Finished;
 use crate::yard::args::UsageArgs;
 use crate::yard::branch::{self, Branch};
-use crate::yard::commands::answer;
 use crate::yard::failure::{self, Failure};
 use crate::yard::{input, now, page, working_tree};
 
@@ -112,7 +111,7 @@ fn attempt(dir: &Path, args: &UsageArgs) -> Result<(&'static str, Value), Failur
 
 /// The person, who settles Yard Log where a merge left it unsettled.
 fn person(branch: &Branch) -> Result<Actor, Failure> {
-    let (name, email) = answer::person(branch)?;
+    let (name, email) = branch.person()?;
     Ok(Actor::Person { name, email })
 }
 

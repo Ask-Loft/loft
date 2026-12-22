@@ -1,6 +1,7 @@
 //! Shipping and dropping an Assembly (the Features "Ship an Assembly" and "Drop an Assembly").
 //! The agent records the pull request of the ship request as the forge gives it, each record kept
-//! beside the earlier ones, once the person approved the ship request; a pull request recorded as
+//! beside the earlier ones, once the person approved the ship request, and as open only while no
+//! move of the base waits on the person (the Feature "Follow the base"); a pull request recorded as
 //! merged, with its merge commit, records the merge, ends the cycle as merged and closes Yard Log
 //! as shipped. A drop closes Yard Log as any close does and records the person's reason and the
 //! branch's head, ending the cycle as dropped; it is final, and the closing of its pull request is
@@ -9,6 +10,7 @@
 use super::Facts;
 use crate::actor::act::{Actor, Agent, Time};
 use crate::assembly::advance::end_current;
+use crate::assembly::base_move;
 use crate::assembly::gates::passing;
 use crate::log::YardLog;
 use crate::record::assembly::{Dropped, Ending, Merged, PullRequest};
@@ -77,6 +79,10 @@ pub enum Unshipped {
     NoAddress,
     #[error("a pull request gives its number, which is 1 or more")]
     NoNumber,
+    /// A move of the base waits on the person (the Feature "Follow the base"), as the message
+    /// says.
+    #[error("the pull request is not recorded as open: {0}")]
+    BaseMoved(String),
 }
 
 /// Why a drop was refused; nothing is recorded.
@@ -116,6 +122,11 @@ pub fn pull(log: &mut YardLog, pull: &Pull, facts: &Facts) -> Result<(PullKey, u
         block.key
     };
     let merge = pull.checked()?;
+    if pull.state == PullState::Open
+        && let Some(waits) = base_move::move_waits(log, &facts.base)
+    {
+        return Err(Unshipped::BaseMoved(waits));
+    }
     let act = super::act(log, pull.at, Actor::Agent(pull.agent.clone()));
     let key = PullKey::mint();
     let record = PullRequest {

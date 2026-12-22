@@ -3,9 +3,11 @@
 //! its Yard Log is git's to know, so the caller says; when each of its agents' sessions was last
 //! heard is the machine's to know, so the caller says that too, and an Assembly at work whose
 //! agents all went unheard for [`UNHEARD`] seconds reads as paused by an interruption. Where its
-//! branch stands against its base, and what a move of that base touches, is [`behind`]'s.
+//! branch stands against its base, and what a move of that base touches, is [`behind`]'s; where a
+//! request made for it counts on its line is [`placement`]'s.
 
 pub mod behind;
+pub mod placement;
 
 use std::collections::BTreeMap;
 

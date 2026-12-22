@@ -2,16 +2,18 @@
 //! written again keeps what it leaves out, which is a stage's station and checks, the gate an
 //! approval or a plan serves, the parts of an intent and of an answer, the spec nodes a task serves or a decision
 //! bears on, and why a task was dropped; an issue and the issue a task closes are named by key; an
-//! issue's options are QA and each station before it; a task made done records the branch's head;
-//! and a decision records which agent or person took it.
+//! issue's options are QA and each station before it; a base-move question keeps what its move
+//! touched and holds the options `loft` gives it; a task made done records the branch's head; and
+//! a decision records which agent or person took it.
 
 use std::collections::BTreeMap;
 
 use super::{Context, Facts, Refusal};
+use crate::assembly::base_move;
 use crate::assembly::gates::served;
 use crate::input::{Fault, Input, IssueInput, Request, Taker};
 use crate::log::{Given, YardLog};
-use crate::record::body::{Body, Issue, TakenBy, Task, TaskState};
+use crate::record::body::{BaseMove, Body, Issue, Question, TakenBy, Task, TaskState};
 use crate::record::keys::{BlockKey, Handle};
 use crate::record::line::GateId;
 
@@ -53,21 +55,12 @@ pub(super) fn body(
             plan.gate = plan.gate.or_else(|| held_gate(log, input));
             Body::Plan(plan)
         }
-        (Body::Question(mut question), Request::Question { issue, .. }) => {
-            question.issue = issue.as_ref().map(|issue| match issue {
-                IssueInput::Run(run) => Issue::Run(*run),
-                IssueInput::Finding { view, rule, node } => Issue::Finding {
-                    view: keys[view],
-                    rule: rule.clone(),
-                    node: *node,
-                },
-                IssueInput::Review(words) => Issue::Review(words.clone()),
-            });
-            if let (Some(_), Some(assembly)) = (&question.issue, log.assembly()) {
-                question.options = crate::assembly::qa::options(log, &assembly.line);
-            }
-            Body::Question(question)
-        }
+        (
+            Body::Question(question),
+            Request::Question {
+                issue, base_move, ..
+            },
+        ) => Body::Question(asked(log, keys, question, (issue, base_move), facts)),
         (Body::Task(mut task), Request::Task { closes, .. }) => {
             task.closes = closes.as_ref().map(|id| keys[id]).or(task.closes);
             let held = match before {
@@ -105,6 +98,43 @@ pub(super) fn body(
         }
         (body, _) => body,
     })
+}
+
+/// Completes `question`, written to `log` with the issue it raises or the commit of the base whose
+/// move it asks about, as the batch names them: an issue's question names its view by key, a
+/// base-move question keeps what git says of its move, and either holds the options `loft` gives.
+fn asked(
+    log: &YardLog,
+    keys: &BTreeMap<Handle, BlockKey>,
+    mut question: Question,
+    (issue, base_move): (&Option<IssueInput>, &Option<String>),
+    facts: &Facts,
+) -> Question {
+    question.issue = issue.as_ref().map(|issue| match issue {
+        IssueInput::Run(run) => Issue::Run(*run),
+        IssueInput::Finding { view, rule, node } => Issue::Finding {
+            view: keys[view],
+            rule: rule.clone(),
+            node: *node,
+        },
+        IssueInput::Review(words) => Issue::Review(words.clone()),
+    });
+    question.base_move = base_move.as_ref().map(|commit| {
+        let asked = facts.base.asked.get(commit).cloned().unwrap_or_default();
+        BaseMove {
+            commit: commit.clone(),
+            held: asked.held,
+            touched: asked.touched,
+        }
+    });
+    if let Some(assembly) = log.assembly() {
+        if question.issue.is_some() {
+            question.options = crate::assembly::qa::options(log, &assembly.line);
+        } else if let Some(moved) = &question.base_move {
+            question.options = base_move::options(log, &assembly.line, moved.held);
+        }
+    }
+    question
 }
 
 /// Completes `task` from `held`, the same task as Yard Log holds it: it keeps the issue it closes,

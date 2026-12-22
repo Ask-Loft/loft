@@ -8,12 +8,14 @@
 //! pull request. An Assembly whose base branch holds its Yard Log is shipped, and takes only the
 //! record of its merge. A sub-assembly's merge then reaches its main Assembly, and a main's agent
 //! records the merge of the sub-assembly its task names with `--task` (the Feature "Ship a split
-//! feature").
+//! feature"). A pull request is not recorded as open while a move of the base that touches the
+//! Assembly waits on the person (the Feature "Follow the base").
 
 use std::path::Path;
 
 use clap::Args;
 use serde_json::{Value, json};
+use yardlog::write::Facts;
 use yardlog::write::ship::{Pull, PullState, Unshipped, pull};
 use yardlog::{Actor, Time, YardLog};
 
@@ -24,6 +26,7 @@ use crate::out::format::Output;
 use crate::yard::args::{Beyond, Writer};
 use crate::yard::branch::{self, Branch, Unapplied};
 use crate::yard::caller::Caller;
+use crate::yard::commands::read::base_facts::{self, Learn};
 use crate::yard::commands::read::page_line;
 use crate::yard::failure::{self, Failure};
 use crate::yard::working_tree::{Follows, target, wrote};
@@ -132,9 +135,18 @@ fn attempt(dir: &Path, args: PrArgs) -> Result<(&'static str, Value), Failure> {
         let (commit, _) = merge.expect("a merged pull request gives its merge");
         return from_main::record(&branch, &held, task, (&record, &commit));
     }
+    // A pull request recorded as open waits while a move of the base waits on the person.
+    let learn = Learn {
+        moving: state == PullState::Open,
+        ..Learn::default()
+    };
+    let base = base_facts::learned(&branch, &held, &learn);
     let applied = branch.update(|current| {
         let mut log = current.ok_or(Unapplied::Refused(branch::absent()))?;
-        let facts = branch.facts(Some(&log), None).map_err(Unapplied::Failed)?;
+        let facts = Facts {
+            base: base.clone(),
+            ..branch.facts(Some(&log), None).map_err(Unapplied::Failed)?
+        };
         let (key, revision) = pull(&mut log, &record, &facts)
             .map_err(|unshipped| Unapplied::Refused(refusal(&unshipped)))?;
         let fields = recorded(&log, key);
@@ -186,6 +198,7 @@ fn refusal(unshipped: &Unshipped) -> Value {
         Unshipped::NoCommit => "commit",
         Unshipped::NoAddress => "url",
         Unshipped::NoNumber => "number",
+        Unshipped::BaseMoved(_) => "base-moved",
     };
     failure::error(kind, &unshipped.to_string())
 }
