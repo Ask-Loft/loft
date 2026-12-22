@@ -101,6 +101,25 @@ requirements:
         name: "`NOTICE` holds the whole text of the license of Mermaid, which the binary embeds."
       - key: 01a29cc5-97b0-73b7-bd4a-c6ef2885d7ef
         name: "The release stops before the approval when `LICENSE` or `NOTICE` is missing."
+  - key: 01a29ce1-949c-742c-bf30-8a8a68755acc
+    statement:
+      form: ubiquitous
+      system: "The release workflow"
+      shall: "attach to the GitHub release only the archives it packed and checked before the approval."
+    body: "A check of an archive's contents says nothing about the file published later unless both are the same file. So each archive is known by the SHA-256 it had when it was packed, and that digest travels apart from the archives, where a change to them cannot reach it. An archive is compressed, so a small file can unpack to any size; the sizes of the packed files bound what a check reads."
+    criteria:
+      - key: 01a29ce1-949c-742c-bf30-8a8b884ff6c4
+        name: "The SHA-256 of each archive is taken as the archive is packed."
+      - key: 01a29ce1-949c-742c-bf30-8a8cd29f99cf
+        name: "The contents of an archive are read only once its SHA-256 is found to be the one taken as it was packed."
+      - key: 01a29ce1-949c-742c-bf30-8a8d407b1ffa
+        name: "An archive that unpacks to more than the files packed into it is refused without being read to its end."
+      - key: 01a29ce1-949c-742c-bf30-8a8ebea32788
+        name: "The publishing job receives the SHA-256 of each archive apart from the archives."
+      - key: 01a29ce1-949c-742c-bf30-8a8fee6b1ec4
+        name: "The publishing job stops before it publishes anything when an archive is missing, added or changed since it was packed."
+      - key: 01a29ce1-949c-742c-bf30-8a90fa0ad680
+        name: "The publishing job compares the archives with their SHA-256 again right before it uploads them."
   - key: 01a183e8-7f64-7529-8822-36a3bc402a5d
     statement:
       form: optional
