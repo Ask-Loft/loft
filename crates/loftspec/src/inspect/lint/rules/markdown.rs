@@ -1,27 +1,36 @@
-//! The Markdown constructs of a body outside the Format's subset (`V2-009`). The subset is
-//! paragraphs, bullet and numbered lists, code spans, fenced code blocks, emphasis (strong
-//! included) and links, with the line breaks between them; a heading is `V2-001`'s. The body is
-//! read in the dialect of `body_markdown`.
+//! Headings (`V2-001`) and constructs outside the Format's Markdown subset (`V2-009`).
 
 use pulldown_cmark::{CodeBlockKind, Event, Tag};
 
 use crate::base::content::prose::body_markdown;
+use crate::identity::Key;
+use crate::inspect::lint::{Raw, RuleId};
 
-/// The constructs of `body` outside the subset, in order, each as the body line it starts on,
-/// counted from 1, and what it is. A construct inside another counts on its own; text in a fenced
-/// code block or a code span is code, and yields nothing.
-pub(super) fn outside_subset(body: &str) -> Vec<(usize, &'static str)> {
-    let line_starts: Vec<usize> = std::iter::once(0)
-        .chain(body.match_indices('\n').map(|(at, _)| at + 1))
-        .collect();
-    let line_of = |offset: usize| line_starts.partition_point(|start| *start <= offset);
-    let mut constructs = Vec::new();
-    body_markdown(body, |event, range| {
+/// A construct inside another counts on its own. The parser leaves text inside
+/// fenced code blocks and code spans as code.
+pub(super) fn check(body: &str, key: Key, out: &mut Vec<Raw>) {
+    let headings = body_markdown(body, |event, line| {
         if let Some(what) = construct(&event) {
-            constructs.push((line_of(range.start), what));
+            out.push(
+                Raw::new(
+                    RuleId::V2009,
+                    vec![key],
+                    format!("The body holds {what}, outside the Markdown subset."),
+                )
+                .line(Some(line)),
+            );
         }
     });
-    constructs
+    for line in headings {
+        out.push(
+            Raw::new(
+                RuleId::V2001,
+                vec![key],
+                "The body holds a heading; use a Section.",
+            )
+            .line(Some(line)),
+        );
+    }
 }
 
 /// What an event starts, where it starts a construct outside the subset.

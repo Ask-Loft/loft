@@ -4387,8 +4387,11 @@ links:
     reviewed: a4dd265824904288060a6cf00cf21e6b3b1be29fc8f844ff66792f3f2e5d8010
     tests:
       - file: "crates/loftspec/tests/interop/v1/links.rs"
+        name: "conversion_distinguishes_a_break_after_a_list_from_a_nested_heading"
+        body: 4f8a2d0847d6e2c4cdd78eda767f48d3f201033e5e75dc47e28467c563869a4e
+      - file: "crates/loftspec/tests/interop/v1/links.rs"
         name: "conversion_reports_only_the_heading_after_nested_fences"
-        body: cbf889c83cb5c8b86234a0247ebe65b57b56988bcd8e36fb2f03d47a6525f4e7
+        body: 8f31a07d69de51e0fec61b6cd9803c73d4c1fc59e6a50721576805926aff492d
       - file: "crates/loftspec/tests/interop/v1/links.rs"
         name: "a_body_is_kept_byte_for_byte_and_a_heading_in_it_is_a_finding"
         body: 60e4f0063667d9db55d7f7383926fdb2fdfd02380eb209a2a442ec4f538a118a
@@ -4396,8 +4399,11 @@ links:
     reviewed: f20b2d400233286ef20f184fc7c57bf8af965c5d9d3c7ddaed366809f1cb5211
     tests:
       - file: "crates/loftspec/tests/interop/v1/links.rs"
+        name: "conversion_distinguishes_a_break_after_a_list_from_a_nested_heading"
+        body: 4f8a2d0847d6e2c4cdd78eda767f48d3f201033e5e75dc47e28467c563869a4e
+      - file: "crates/loftspec/tests/interop/v1/links.rs"
         name: "conversion_reports_only_the_heading_after_nested_fences"
-        body: cbf889c83cb5c8b86234a0247ebe65b57b56988bcd8e36fb2f03d47a6525f4e7
+        body: 8f31a07d69de51e0fec61b6cd9803c73d4c1fc59e6a50721576805926aff492d
       - file: "crates/loftspec/tests/interop/v1/reading_list.rs"
         name: "the_findings_are_one_text_statement_and_one_heading_in_export_order"
         body: f721f668f396ee83c4022dab6c0ffa01791190ac46e5c595fcf2527c296a5e5e
@@ -6367,8 +6373,17 @@ links:
         name: "an_acronym_in_capitals_that_ends_in_s_has_no_plural"
         body: 1f5b9d5a6f05668df090740a05a968c2dc0cf0bee3e3213b403b92c13aee925c
   - node: bafdd3ca-8bac-44c2-bb6a-1973d4db3575
-    reviewed: 98e008d0721bec926d5c5793c0260a5489f8182b3622f9e7af9c1b8091bc0586
+    reviewed: ef3af0d6bd355e900d077b4b1e87e8184963e10523cf5b761f25f98d761783fd
     tests:
+      - file: "crates/loftspec/tests/check/lint/markdown.rs"
+        name: "headings_at_any_depth_name_the_marker_or_last_text_line"
+        body: 5cbc9560228aa67b8ad0e8e8cd42a431f3518fb8d18f3d5aeb9d94280a1e66ff
+      - file: "crates/loftspec/tests/check/lint/markdown.rs"
+        name: "headings_separated_by_a_lone_carriage_return_share_a_body_line"
+        body: 67054f393b0ef6caf697e3ff5ba02acdc863453aa14d5efdec1240d6082af471
+      - file: "crates/loftspec/tests/check/lint/markdown.rs"
+        name: "indented_code_ends_at_a_lone_carriage_return_before_more_markdown"
+        body: 78e95ffcb51b41c27c4648a3a8904b6349a6cf0995943d47f96596d16e512ed4
       - file: "crates/loftspec/tests/check/lint/markdown.rs"
         name: "mixed_case_html_end_tags_leave_later_headings_and_breaks_visible"
         body: f740c368686dfdc70c59f11ccf777edda595d92f31fe46188f2ce79ea984fde9
@@ -6411,9 +6426,21 @@ links:
       - file: "crates/loftspec/tests/model/prose.rs"
         name: "an_atx_heading_line_is_found_with_its_line_number"
         body: aa6f8b5dab8881b9001aeb73d88b10b41a98b3061d0310727fb280cb34d1ffca
+  - node: 01a29d91-2376-7518-a6a7-31223574f845
+    reviewed: a73aaab7f54714cb5b3a2fd3a854b4b219f7fecc524014a103bafaf20adb9988
+    tests:
+      - file: "crates/loftspec/tests/check/lint/markdown.rs"
+        name: "headings_at_any_depth_name_the_marker_or_last_text_line"
+        body: 5cbc9560228aa67b8ad0e8e8cd42a431f3518fb8d18f3d5aeb9d94280a1e66ff
+      - file: "crates/loftspec/tests/check/lint/markdown.rs"
+        name: "headings_separated_by_a_lone_carriage_return_share_a_body_line"
+        body: 67054f393b0ef6caf697e3ff5ba02acdc863453aa14d5efdec1240d6082af471
   - node: 0dd1b0e1-e89c-4e17-8e01-e8efe4ab56f8
     reviewed: 7dd709439af60b7ca787ba6905f283eca2df2a6da3e8698259d3fa7531b0a997
     tests:
+      - file: "crates/loftspec/tests/check/lint/markdown.rs"
+        name: "a_break_after_a_nonparagraph_block_does_not_make_a_heading"
+        body: 03925dea938d55a1a825b71ee119570ccd729fe303038fcdf4ec5ccd4cee673e
       - file: "crates/loftspec/tests/check/lint/markdown.rs"
         name: "hash_lines_in_html_blocks_are_not_headings"
         body: e2d8597d9ec8f3632135043cca379218dbe85d41df2bc77b8690fbeeb15a226e
@@ -6723,6 +6750,9 @@ links:
   - node: 01a13a11-78db-72eb-a831-e9d136e5ebb5
     reviewed: c51f43f0698829695915c0f4500e9bb0c001f2cdf5b79299cbe298e27a197de9
     tests:
+      - file: "crates/loftspec/tests/check/lint/markdown.rs"
+        name: "indented_code_ends_at_a_lone_carriage_return_before_more_markdown"
+        body: 78e95ffcb51b41c27c4648a3a8904b6349a6cf0995943d47f96596d16e512ed4
       - file: "crates/loftspec/tests/check/lint/markdown.rs"
         name: "mixed_case_html_end_tags_leave_later_headings_and_breaks_visible"
         body: f740c368686dfdc70c59f11ccf777edda595d92f31fe46188f2ce79ea984fde9

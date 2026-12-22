@@ -85,6 +85,71 @@ fn each_listed_construct_is_outside_the_subset() {
 }
 
 #[test]
+fn a_break_after_a_nonparagraph_block_does_not_make_a_heading() {
+    for body in [
+        "- item\n---",
+        "1. item\n---",
+        "> quote\n---",
+        "***\n---",
+        "---\n---",
+        "| x | y |\n|---|---|\n| a | b |\n---",
+        "[id]: /url\n---",
+        "[id]: /url\n===",
+        "[id]: /url\n---\n[id]: /url\n---",
+        "\tcode\n---",
+    ] {
+        let all = findings(&with_body(body));
+        assert!(of(&all, RuleId::V2001).is_empty(), "{body:?}");
+    }
+}
+
+#[test]
+fn headings_at_any_depth_name_the_marker_or_last_text_line() {
+    for (body, line) in [
+        ("- # Item", 1),
+        ("> ## Quote", 1),
+        ("- Item\n  ---", 1),
+        ("> - First\n>   Last\n>   ===", 2),
+        ("[^a]: # Note\n\nSee [^a].", 1),
+        ("[^a]: # Note", 1),
+        ("x | y\n---", 1),
+        ("[a]: /url\n===\nText\n---", 3),
+        ("First  \nLast\n---\n", 2),
+        ("Café\r\n\r\n> Title\r\n> ---\r\n", 3),
+        ("Intro\n#", 2),
+    ] {
+        let all = findings(&with_body(body));
+        let found = of(&all, RuleId::V2001);
+        assert_eq!(found.len(), 1, "{body:?}");
+        assert_eq!(keys(found[0]), [key(3)], "{body:?}");
+        assert_eq!(found[0].body_line, Some(line), "{body:?}");
+    }
+}
+
+#[test]
+fn indented_code_ends_at_a_lone_carriage_return_before_more_markdown() {
+    let all = findings(&with_body("\tcode\r\rTitle\n---\n    code\r***"));
+    let headings = of(&all, RuleId::V2001);
+    assert_eq!(headings.len(), 1);
+    assert_eq!(headings[0].body_line, Some(1));
+    let constructs: Vec<_> = of(&all, RuleId::V2009)
+        .iter()
+        .map(|finding| finding.body_line)
+        .collect();
+    assert_eq!(constructs, [Some(1), Some(3), Some(3)]);
+}
+
+#[test]
+fn headings_separated_by_a_lone_carriage_return_share_a_body_line() {
+    let all = findings(&with_body("Intro\r# One\r# Two\nNext\nLast\r---\n# Final"));
+    let lines: Vec<_> = of(&all, RuleId::V2001)
+        .iter()
+        .map(|finding| finding.body_line)
+        .collect();
+    assert_eq!(lines, [Some(1), Some(3), Some(4)]);
+}
+
+#[test]
 fn hash_lines_in_html_blocks_are_not_headings() {
     for body in [
         "<details>\n<summary>Setup</summary>\n```sh\n# install\nnpm ci\n```\n</details>",
