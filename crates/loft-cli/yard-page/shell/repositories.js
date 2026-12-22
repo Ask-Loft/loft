@@ -78,7 +78,8 @@ export function repositoriesOf(listing) {
 
 /**
  * The total time of a Yard Log since it was started: to now while a session of it runs, when it
- * keeps its start so that `tick` takes it on, and else to when its work ended.
+ * keeps its start so that `tick` takes it on, and else to when its work ended. A running one is
+ * drawn from its start, so that the time that passed is no change of its row.
  * @param {any} entry
  * @param {number} now
  */
@@ -86,17 +87,20 @@ function total(entry, now) {
   const start = startOf(entry);
   const end = entry.running ? now : ms(entry.lastAt);
   if (Number.isNaN(start) || Number.isNaN(end)) return null;
-  return h('span', { class: 'total', title: 'Total time since it was started', dataset: entry.running ? { start } : {} }, span(end - start));
+  const running = entry.running ? { dataset: { start }, from: start } : {};
+  return h('span', { class: 'total', title: 'Total time since it was started', ...running }, span(end - start));
 }
 
 /**
- * Takes the times of the running Yard Logs in `list` on to `now`, where they stand.
+ * Takes the times of the running Yard Logs in `list` on to `now`, where they stand: each in the
+ * text it already is, so that nothing is added to the page.
  * @param {ParentNode} list
  * @param {number} now
  */
 export function tick(list, now) {
   for (const time of list.querySelectorAll('.total[data-start]')) {
-    time.textContent = span(now - Number(/** @type {HTMLElement} */ (time).dataset.start));
+    const words = /** @type {Text} */ (time.firstChild);
+    words.data = span(now - Number(/** @type {HTMLElement} */ (time).dataset.start));
   }
 }
 
