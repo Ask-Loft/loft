@@ -6,7 +6,9 @@
 //! prose as a construct, such as `$` as math or `^` as superscript, are left off, so that text
 //! stays text.
 
-use pulldown_cmark::{CodeBlockKind, Event, Options, Parser, Tag};
+use pulldown_cmark::{CodeBlockKind, Event, Tag};
+
+use crate::base::content::prose::body_markdown;
 
 /// The constructs of `body` outside the subset, in order, each as the body line it starts on,
 /// counted from 1, and what it is. A construct inside another counts on its own; text in a fenced
@@ -16,11 +18,7 @@ pub(super) fn outside_subset(body: &str) -> Vec<(usize, &'static str)> {
         .chain(body.match_indices('\n').map(|(at, _)| at + 1))
         .collect();
     let line_of = |offset: usize| line_starts.partition_point(|start| *start <= offset);
-    let options = Options::ENABLE_TABLES
-        | Options::ENABLE_FOOTNOTES
-        | Options::ENABLE_STRIKETHROUGH
-        | Options::ENABLE_TASKLISTS;
-    Parser::new_ext(body, options)
+    body_markdown(body)
         .into_offset_iter()
         .filter_map(|(event, range)| construct(&event).map(|what| (line_of(range.start), what)))
         .collect()

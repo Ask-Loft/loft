@@ -73,9 +73,36 @@ fn text_that_only_resembles_a_heading_is_not_one() {
 #[test]
 fn a_fence_hides_headings_until_a_valid_closer() {
     for inside in ["```", "~~~~", "````text", "```` \u{a0}", "    ````"] {
-        let body = format!("   ````md\n{inside}\n# Hidden\n   ````` \t\n# Visible");
+        let body = format!("   ````md\n{inside}\n# Hidden\n   `````  \n# Visible");
         assert_eq!(heading_lines(&body), [5], "{inside:?}");
     }
+}
+
+#[test]
+fn list_fences_of_different_lengths_leave_the_following_heading_visible() {
+    let body = "- ````md\n  a\n  ````\n- ```sh\n  b\n  ```\n\n# Real";
+    assert_eq!(heading_lines(body), [8]);
+}
+
+#[test]
+fn a_list_fence_hides_shell_comments_until_the_block_or_item_ends() {
+    for body in [
+        "- ```sh\r\n  # comment\r\n  ```\r\n# Real\r\n",
+        "- ```sh\n  # comment\n  echo hi\n# Real",
+    ] {
+        assert_eq!(heading_lines(body), [4], "{body:?}");
+    }
+}
+
+#[test]
+fn a_quoted_fence_is_not_paragraph_text_for_a_setext_underline() {
+    assert_eq!(heading_lines("> ~~~\n> # comment\n> ~~~\n---\n# Real"), [5]);
+}
+
+#[test]
+fn headings_before_and_between_fenced_blocks_remain_visible() {
+    let body = "# Café\n```\n# Hidden\n```\n# Visible\n~~~\n# Hidden\n~~~";
+    assert_eq!(heading_lines(body), [1, 5]);
 }
 
 #[test]

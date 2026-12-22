@@ -6363,12 +6363,24 @@ links:
   - node: bafdd3ca-8bac-44c2-bb6a-1973d4db3575
     reviewed: 98e008d0721bec926d5c5793c0260a5489f8182b3622f9e7af9c1b8091bc0586
     tests:
+      - file: "crates/loftspec/tests/model/prose.rs"
+        name: "list_fences_of_different_lengths_leave_the_following_heading_visible"
+        body: 67d1ca07c8d0d413cd721fdd57aa59be62d6a5148ea4f843e269170fcff751a1
+      - file: "crates/loftspec/tests/model/prose.rs"
+        name: "a_list_fence_hides_shell_comments_until_the_block_or_item_ends"
+        body: d41078eca8d07f926938f086328b6f34123dc9ea5db3cfe70d220952cd05d2f6
+      - file: "crates/loftspec/tests/model/prose.rs"
+        name: "a_quoted_fence_is_not_paragraph_text_for_a_setext_underline"
+        body: 4c08659f0c311805f42554a4a6ec07d31ddbb77a0c5b55b969195b68cba4a120
+      - file: "crates/loftspec/tests/model/prose.rs"
+        name: "headings_before_and_between_fenced_blocks_remain_visible"
+        body: 4838d3a3168eda9875fe7ab9de038e2d8c06500c37b624697f41140a952e60e2
       - file: "crates/loftspec/tests/check/lint/markdown.rs"
         name: "only_the_heading_after_nested_fences_is_reported"
         body: 6277fc8acc88a2ce688701dab6c0e3afbe07ffb68c46447405cf0f4e2e62527d
       - file: "crates/loftspec/tests/model/prose.rs"
         name: "a_fence_hides_headings_until_a_valid_closer"
-        body: e1a103b2632ecd5f8f2471a9a45e7f8a7c8641b0da13a843a89a6d846f0005fb
+        body: 177e9ed295ec3b242470c2af352aa140cebb608d38ef86a8939776d46fa1034b
       - file: "crates/loftspec/tests/model/prose.rs"
         name: "a_backtick_in_the_info_string_leaves_the_line_as_paragraph_text"
         body: e30f09338098ec3a70fdcea215624bc3e02dcc4ab2888c0b632171abd3763086
