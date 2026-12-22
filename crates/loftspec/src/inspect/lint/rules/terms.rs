@@ -156,7 +156,7 @@ mod tests {
     }
 
     #[test]
-    fn a_disabled_alias_rule_reads_no_node_and_shared_names_are_still_found() {
+    fn a_disabled_alias_rule_raises_nothing_and_shared_names_are_still_found() {
         let disabled =
             LintConfig::read(Some(b"rules:\n  - rule: LQ-010\n    enabled: false\n")).unwrap();
         assert_eq!(

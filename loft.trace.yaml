@@ -7290,6 +7290,9 @@ links:
       - file: "crates/loftspec/tests/check/lint/config.rs"
         name: "a_rule_listed_under_rules_can_be_disabled"
         body: a4847c8badfa25a3a25ebca026c1d8d1ad6a3f5c977bca0b919418d1725af4f5
+      - file: "crates/loftspec/src/inspect/lint/rules/terms.rs"
+        name: "a_disabled_alias_rule_raises_nothing_and_shared_names_are_still_found"
+        body: f3bad695ebfe0d11fae4023a616ceab3611991d1e8fe4d3d4a52f96fea9674ff
   - node: 099d6605-02c0-4d35-8417-31a857b83e91
     reviewed: 93f96e31f079ec952f8593316bc707163bb9e9a3703b8e030d5498ba3963df94
     tests:
